@@ -1,19 +1,21 @@
-// Browser check of design mock 24, revision 1 (the stage list of a procedure's first screen on the work side):
-// walks the flow from opening the procedure to finishing the round, at wide and narrow windows, and checks what shows.
-// usage: node check_mock.js MOCK.html REPORT.json [SHOTDIR] [REPO]
-//   REPO (the repository root) adds a comparison of the mock's stage screen with what the product code draws.
+// Browser check of design mock 24, revision 2 (a procedure on the work side as one screen: its stages, and under the
+// open stage that stage's jobs): walks the flow from opening the procedure to finishing the round, at wide and narrow
+// windows, and checks what shows. Revision 1's check is in commit 254b88d.
+// usage: node check_mock.js MOCK.html REPORT.json [SHOTDIR]
 const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
-const [file, reportPath, shotDir, repo] = process.argv.slice(2);
+const [file, reportPath, shotDir] = process.argv.slice(2);
 const results = []; let current = '';
 const check = (name, ok, detail) => { results.push({ size: current, name, ok: !!ok, detail: detail === undefined ? '' : String(detail) }); };
 const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const ACCENT = 'rgb(43, 95, 168)', P = '#ees-work-panel ';
+const stageRow = id => `${P}[data-stage=${id}]>.ew-run-stage-row`, jobRow = id => `${P}[data-stage-job=${id}]>.ew-run-job-row`;
 
 async function run(browser, width, height) {
   current = width + 'x' + height;
-  const wide = width >= 1000, page = await browser.newPage({ viewport: { width, height } });
+  // columns: the list is wider than 560px, so the three places stand side by side; under that they go under the name
+  const wide = width >= 1000, columnsLaidOut = width > 600, page = await browser.newPage({ viewport: { width, height } });
   const errors = [], requests = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) requests.push(r.url()); });
   await page.goto('file://' + path.resolve(file)); await page.evaluate(() => document.fonts.ready);
@@ -25,263 +27,188 @@ async function run(browser, width, height) {
   const box = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; }, sel);
   const badge = async () => (await text('#mock-badge')).split(' · ').pop();
   const focused = () => page.evaluate(() => { const e = document.activeElement; return e ? (e.getAttribute('aria-label') || e.textContent.replace(/\s+/g, ' ').trim()) : ''; });
+  const focusClass = () => page.evaluate(() => document.activeElement ? document.activeElement.className : '');
   const note = () => text('#mock-note');
   const click = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(60); };
-  const rows = () => page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-row')].map(row => { const b = row.querySelector('.ew-operation-stage'), r = row.getBoundingClientRect(), n = row.querySelector('.ew-center-task-number'); return { state: row.dataset.stageState, current: row.dataset.current === 'true', tag: b.tagName, action: b.dataset.action, node: b.dataset.nodeId, number: n.textContent, numberBg: getComputedStyle(n).backgroundColor, name: row.querySelector('strong').textContent, line: (row.querySelector('small') || { textContent: '' }).textContent, right: row.querySelector('.ew-overview-stage-state').textContent.replace(/\s+/g, ' ').trim(), marks: [...row.querySelectorAll('.ew-overview-mark')].map(m => m.textContent), dot: !!row.querySelector('.ew-vd-dot[data-verdict=ok]'), h: Math.round(r.height), buttons: row.querySelectorAll('button').length }; }));
+  const stages = () => page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-run-stage')].map(st => { const row = st.querySelector('.ew-run-stage-row'), n = row.querySelector('.ew-center-task-number'), s = row.querySelector('.ew-run-state'), d = s.querySelector('.ew-vd-dot'), a = row.querySelector('.ew-run-act'); return { id: st.dataset.stage, state: st.dataset.stageState, open: st.dataset.open === 'true', current: st.dataset.current === 'true', fixed: st.dataset.static === 'true', number: n.textContent, numberBg: getComputedStyle(n).backgroundColor, name: row.querySelector('strong').textContent, says: s.textContent.trim(), dot: d ? d.dataset.verdict : '', quiet: s.hasAttribute('data-quiet'), act: a.textContent.trim(), h: Math.round(row.getBoundingClientRect().height), jobs: st.querySelectorAll('.ew-run-job').length }; }));
+  const jobs = () => page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-run-job')].map(j => { const row = j.querySelector('.ew-run-job-row'), s = row.querySelector('.ew-run-state'), d = s.querySelector('.ew-vd-dot'), a = row.querySelector('.ew-run-act'); return { id: j.dataset.stageJob, open: j.dataset.expanded === 'true', name: row.querySelector('strong').textContent, line: row.querySelector('small').textContent, says: s.textContent.trim(), dot: d ? d.dataset.verdict : '', act: a.textContent.trim(), buttons: a.querySelectorAll('button').length, h: Math.round(row.getBoundingClientRect().height) }; }));
+  // the left edge of each of the three places at the right end, for every row on the screen
+  const columns = () => page.evaluate(() => [...document.querySelectorAll('#ees-work-panel :is(.ew-run-stage-row,.ew-run-job-row)')].map(row => { const x = e => e ? Math.round(e.getBoundingClientRect().left) : null, b = row.querySelector('.ew-run-act>*'); return { state: x(row.querySelector('.ew-run-state')), act: x(row.querySelector('.ew-run-act')), fold: x(row.lastElementChild), button: b ? Math.round(b.getBoundingClientRect().width) : null }; }));
   const overflow = () => page.evaluate(() => { const c = document.querySelector('#ees-work-content'), d = document.documentElement; return { page: d.scrollWidth - d.clientWidth, panel: c.scrollWidth - c.clientWidth, cut: [...c.querySelectorAll('strong,small,h2,h3,p,span,button')].filter(e => e.scrollWidth - e.clientWidth > 1 && getComputedStyle(e).overflow !== 'visible').length }; });
   const noOverflow = async where => { const o = await overflow(); check(`${where}: nothing runs off sideways or is cut`, o.page <= 0 && o.panel <= 0 && o.cut === 0, JSON.stringify(o)); };
   const shot = async name => { if (shotDir) { await page.mouse.move(2, 2); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shotDir, `${name}-${width}.png`) }); } };
   const summary = () => page.evaluate(() => { const s = document.querySelector('#ees-work-panel .ew-stage-summary'), b = s.querySelector('.ew-stage-run-button'); return { title: s.querySelector('h3').textContent, done: (s.querySelector('.ew-stage-completed') || { textContent: '' }).textContent, button: b ? b.textContent.trim() : '', disabled: b ? b.disabled : null, action: b ? b.dataset.action : '' }; });
+  const aligned = async where => { const c = await columns(), one = key => new Set(c.map(x => x[key])).size === 1, widths = [...new Set(c.map(x => x.button).filter(Boolean))]; if (columnsLaidOut) check(`${where}: every row, stage or job, has its state, its button and its fold on the same three vertical lines; buttons are one width`, one('state') && one('act') && one('fold') && widths.length <= 1, JSON.stringify({ state: [...new Set(c.map(x => x.state))], act: [...new Set(c.map(x => x.act))], fold: [...new Set(c.map(x => x.fold))], widths })); };
 
   // ---- the strip above the screen ----
-  check('the mock opens on the first screen, marked as a mock that neither saves nor runs', (await text('#mock-badge')) === '시안 1 · 저장·실행 안 됨 · SL1', await text('#mock-badge'));
+  check('the mock opens on the first screen, marked as a mock that neither saves nor runs', (await text('#mock-badge')) === '시안 2 · 저장·실행 안 됨 · SL1', await text('#mock-badge'));
   check('seven screens can be picked from the strip', (await count('#mock-guide [data-step]')) === 7);
   const startsFolded = height < 900 || !wide, folded = await page.evaluate(() => document.querySelector('#mock-guide').dataset.collapsed === 'true');
   check('on a short or narrow window the explanation starts folded, on a tall wide one it is open', folded === startsFolded, folded);
-  check('folding hides the explanation only: the screen buttons stay', (await page.evaluate(() => [...document.querySelectorAll('#mock-guide [data-step]')].every(b => b.getBoundingClientRect().width > 1 && b.getBoundingClientRect().right <= innerWidth + 1))));
-  await click('#mock-fold'); check('the fold button toggles the explanation', (await page.evaluate(() => document.querySelector('#mock-guide').dataset.collapsed === 'true')) !== folded);
-  await click('#mock-fold');
+  check('folding hides the explanation only: the screen buttons stay within the window', (await page.evaluate(() => [...document.querySelectorAll('#mock-guide [data-step]')].every(b => b.getBoundingClientRect().width > 1 && b.getBoundingClientRect().right <= innerWidth + 1))));
+  await click('#mock-fold'); check('the fold button toggles the explanation', (await page.evaluate(() => document.querySelector('#mock-guide').dataset.collapsed === 'true')) !== folded); await click('#mock-fold');
   check('a narrow window shows the work panel alone; a wide one keeps the left menu', (await page.evaluate(() => getComputedStyle(document.querySelector('.fu-side')).display !== 'none')) === wide);
+  check('one version only: nothing to compare or switch in the strip', (await count('#mock-guide button:not([data-step]):not(#mock-fold)')) === 0);
 
   // ---- SL1: the procedure before a round ----
   await show('SL1');
-  check('SL1 title is the procedure name at the title step (24px, bold)', (await text(P + '.ew-overview-head h2')) === '방화벽 확인' && (await css(P + '.ew-overview-head h2', 'fontSize')) === '24px' && (await css(P + '.ew-overview-head h2', 'fontWeight')) === '700');
-  check('SL1 purpose and place are one line each under the title; the 적용 대상 list is gone', (await text(P + '.ew-overview-purpose')) === '서버에서 OA망으로 통신이 되는지 확인합니다.' && (await text(P + '.ew-center-scope')) === '1공장 · EES' && (await count(P + '.ew-operation-context')) === 0);
+  check('SL1 head: the procedure name at the title step (24px bold), its purpose and its place under it, no path above it', (await text(P + '.ew-vd-title h2')) === '방화벽 확인' && (await css(P + '.ew-vd-title h2', 'fontSize')) === '24px' && (await css(P + '.ew-vd-title h2', 'fontWeight')) === '700' && (await text(P + '.ew-overview-purpose')) === '서버에서 OA망으로 통신이 되는지 확인합니다.' && (await text(P + '.ew-center-scope')) === '1공장 · EES' && (await count(P + '.ew-center-breadcrumb')) === 0);
+  check('SL1 the three tabs stand under the head, for the whole procedure', (await text(P + '.ew-center-tabs')).replace(/\s/g, '') === '업무내용실행기록판정기준' && (await page.evaluate(() => document.querySelector('#ees-work-panel .ew-center-tabs [data-tab=work]').getAttribute('aria-pressed'))) === 'true');
   let s = await summary();
-  check('SL1 list heading counts the stages and shows no progress before a round', s.title === '단계 3개' && s.done === '' && (await css(P + '.ew-stage-summary h3', 'fontSize')) === '16px', JSON.stringify(s));
-  check('SL1 the one action is 시작, on', s.button === '시작' && s.disabled === false && s.action === 'overview_start');
-  let list = await box(P + '.ew-operation-stages'), button = await box(P + '.ew-stage-summary .ew-stage-run-button');
-  check('SL1 시작 stands at the right end of the list heading, in line with the list edge', Math.abs(button.r - list.r) <= 1 && button.b <= list.y, `${button.r} / ${list.r}`);
-  check('SL1 the list is one surface like the job list (1px line, 12px corner, a light shadow)', (await css(P + '.ew-operation-stages', 'borderTopWidth')) === '1px' && (await css(P + '.ew-operation-stages', 'borderTopLeftRadius')) === '12px' && (await css(P + '.ew-operation-stages', 'boxShadow')) !== 'none');
-  let r = await rows();
-  check('SL1 three stage rows, numbered in order, each one button across the row', r.length === 3 && r.map(x => x.number).join('') === '123' && r.every(x => x.tag === 'BUTTON' && x.action === 'stage_open' && x.buttons === 1), JSON.stringify(r.map(x => [x.number, x.name])));
-  check('SL1 a row says its name and how many jobs, nothing at the right', r.every(x => x.line === '작업 2개' && x.right === '' && !x.current), JSON.stringify(r.map(x => [x.line, x.right])));
-  check('SL1 a row is as tall as a job row (56 to 58px)', r.every(x => x.h >= 56 && x.h <= 58), r.map(x => x.h).join(','));
-  check('SL1 row name is 14px semi-bold, the line under it 13px', (await css(P + '.ew-overview-stage-text strong', 'fontSize')) === '14px' && (await css(P + '.ew-overview-stage-text strong', 'fontWeight')) === '600' && (await css(P + '.ew-overview-stage-text small', 'fontSize')) === '13px');
-  check('SL1 numbers are joined by the rail of the job list', (await page.evaluate(() => getComputedStyle(document.querySelector('#ees-work-panel .ew-overview-stage-row'), '::before').width)) === '1px');
+  check('SL1 heading row: 단계 3개 (16px), no progress before a round, 시작 on', s.title === '단계 3개' && s.done === '' && s.button === '시작' && s.disabled === false && (await css(P + '.ew-stage-summary h3', 'fontSize')) === '16px', JSON.stringify(s));
+  let list = await box(P + '.ew-run-tree'), button = await box(P + '.ew-stage-summary .ew-stage-run-button');
+  check('SL1 시작 stands at the right end of the heading row, in line with the list edge', Math.abs(button.r - list.r) <= 1 && button.b <= list.y, `${button.r} / ${list.r}`);
+  check('SL1 the list is one surface (1px line, 12px corner, a light shadow)', (await css(P + '.ew-run-tree', 'borderTopWidth')) === '1px' && (await css(P + '.ew-run-tree', 'borderTopLeftRadius')) === '12px' && (await css(P + '.ew-run-tree', 'boxShadow')) !== 'none');
+  let st = await stages();
+  check('SL1 three stages in order, none open, each saying how many jobs it has', st.length === 3 && st.map(x => x.number).join('') === '123' && st.every(x => !x.open && x.says === '작업 2개' && x.quiet && x.jobs === 0 && !x.current), JSON.stringify(st.map(x => [x.name, x.says])));
+  check('SL1 a stage is set apart by its level: number 28px, name 16px bold', (await box(stageRow('s1') + ' .ew-center-task-number')).w === 28 && (await css(stageRow('s1') + ' strong', 'fontSize')) === '16px' && (await css(stageRow('s1') + ' strong', 'fontWeight')) === '700');
+  if (columnsLaidOut) check('SL1 a closed stage is one line, 56 to 58px', st.every(x => x.h >= 56 && x.h <= 58), st.map(x => x.h).join(','));
+  check('SL1 the stage numbers are joined by the rail', (await page.evaluate(() => getComputedStyle(document.querySelector('#ees-work-panel .ew-run-stage'), '::before').width)) === '1px');
   check('SL1 the left menu marks this procedure', width < 1440 || (await text('#ees-work-entry [aria-current=page]')) === '방화벽 확인');
   await noOverflow('SL1'); await shot('SL1');
 
-  // keyboard: a row is reached and opened without a mouse, and the focus line is drawn inside the row
-  await page.focus(P + '.ew-operation-stage[data-node-id=s2]');
-  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
-  check('a stage row shows a focus line inside the row', (await css(P + '.ew-operation-stage[data-node-id=s2]', 'outlineStyle')) === 'solid' && (await css(P + '.ew-operation-stage[data-node-id=s2]', 'outlineOffset')) === '-2px');
-  await page.keyboard.press('Enter'); await page.waitForTimeout(60);
-  check('Enter on a row opens that stage; before a round its jobs can be read and 시작 is there', (await state()).view === 'stage' && (await state()).stage === 's2' && (await summary()).button === '시작', JSON.stringify(await summary()));
-  await click(P + '.ew-run-back');
-  check('the procedure name above a stage goes back to the stage list, focus on the row one came from', (await state()).view === 'overview' && (await focused()).startsWith('2OA망 IP 확인'), await focused());
+  // a stage opens in place, one at a time; before a round its jobs can be read
+  await click(stageRow('s2') + ' .ew-run-stage-toggle'); st = await stages(); let jb = await jobs();
+  check('pressing a stage shows its jobs under it, indented, in the same list (no second screen)', st[1].open && st[1].jobs === 2 && (await state()).open === 's2' && (await box(jobRow('c') + ' strong')).x > (await box(stageRow('s2') + ' strong')).x && (await count(P + '.ew-run-tree .ew-center-task-list')) === 0);
+  check('a job is set a level below: number 22px, name 14px semi-bold, a line under it saying who settles it', (await box(jobRow('c') + ' .ew-center-task-number')).w === 22 && (await css(jobRow('c') + ' strong', 'fontSize')) === '14px' && (await css(jobRow('c') + ' strong', 'fontWeight')) === '600' && jb[0].line === '자동 판정 · OA망 대역을 가져옵니다.' && jb[1].line === '직접 판정 · 조회한 IP가 OA망 대역인지 봅니다.', JSON.stringify(jb.map(x => x.line)));
+  check('before a round: a tool job offers 실행 (it starts the round), a person\'s job waits', jb[0].says === '실행 필요' && jb[0].act === '실행' && jb[1].says === '확인 필요' && jb[1].act === '', JSON.stringify(jb.map(x => [x.says, x.act])));
+  check('the opened stage\'s toggle says so to a screen reader', (await page.evaluate(() => { const b = document.querySelector('#ees-work-panel [data-stage=s2] .ew-run-stage-toggle'); return b.getAttribute('aria-expanded') === 'true' && Boolean(document.getElementById(b.getAttribute('aria-controls'))); })));
+  await click(stageRow('s3') + ' .ew-run-state'); st = await stages();
+  check('pressing anywhere on another stage\'s row opens it and folds the one that was open (one open at a time)', st[2].open && !st[1].open && st.filter(x => x.open).length === 1);
+  await click(stageRow('s3') + ' .ew-run-stage-toggle'); st = await stages();
+  check('pressing the open stage again folds it', st.every(x => !x.open));
+  await page.focus(stageRow('s1') + ' .ew-run-stage-toggle'); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  check('a stage row shows a focus line inside the row', (await css(stageRow('s1') + ' .ew-run-stage-toggle', 'outlineStyle')) === 'solid' && (await css(stageRow('s1') + ' .ew-run-stage-toggle', 'outlineOffset')) === '-2px');
 
   // ---- the flow: 시작 opens the first stage ----
   await click(P + '[data-action=overview_start]');
-  let st = await state();
-  check('시작 starts the round and opens the first stage (SL2)', st.view === 'stage' && st.stage === 's1' && (await badge()) === 'SL2', JSON.stringify([st.view, st.stage]));
-  check('SL2 path, title, place and the three tabs are the product\'s', (await text(P + '.ew-center-breadcrumb')).replace(/\s/g, '') === '방화벽확인›서버IP확인' && (await text(P + '.ew-vd-title h2')) === '서버 IP 확인' && (await text(P + '.ew-center-scope')) === '1공장 · EES' && (await count(P + '.ew-center-tabs button')) === 3);
-  s = await summary();
-  check('SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행', s.title === '작업 2개' && s.done === '0 / 2 완료' && s.button === '지금 실행' && s.disabled === false, JSON.stringify(s));
-  check('SL2 focus is at the first job, on its name (not on a button that decides)', (await focused()) === '대상 서버 확인' && (await page.evaluate(() => document.activeElement.className)) === 'ew-vd-name', await focused());
-  await noOverflow('SL2'); await shot('SL2');
-  await click(P + '[data-stage-job=a] .ew-vd-confirm-main');
-  check('적합 settles the job and focus stays on that job\'s row', (await text(P + '[data-stage-job=a] .ew-vd-pick')) === '적합' && (await summary()).done === '1 / 2 완료' && (await focused()) === '대상 서버 확인 적합', await focused());
-  await click(P + '[data-stage-job=b] .ew-vd-run');
-  check('실행 shows 실행 중 and cannot be pressed twice', (await text(P + '[data-stage-job=b] .ew-vd-run')) === '실행 중' && (await page.evaluate(() => document.querySelector('#ees-work-panel [data-stage-job=b] .ew-vd-run').disabled)));
-  await page.waitForTimeout(900);
-  s = await summary();
-  check('when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계', (await text(P + '[data-stage-job=b] .ew-vd-final')) === '실행 완료' && s.done === '2 / 2 완료' && s.button === '다음 단계' && s.action === 'stage_next' && (await focused()) === '서버 IP 조회 다시 실행', JSON.stringify(s) + ' ' + await focused());
-  check('the product\'s fold of finished jobs is kept (완료 작업 1건 접기)', (await text(P + '.ew-vd-group-label')) === '완료 작업 1건 접기');
-  await shot('SL2-stage-done');
-  await click(P + '.ew-vd-group');
-  check('folding hides the job that came out well except the tool\'s first', (await count(P + '.ew-center-task-row')) === 1 && (await text(P + '.ew-vd-group-label')) === '완료 작업 1건 더 보기');
-  await click(P + '.ew-vd-group');
-  await click(P + '[data-action=stage_next]');
-  st = await state();
-  check('다음 단계 opens the next stage with work left', st.view === 'stage' && st.stage === 's2' && (await text(P + '.ew-vd-title h2')) === 'OA망 IP 확인');
-
-  // ---- SL3: back on the stage list in the middle of a round ----
-  await click(P + '.ew-run-back');
-  check('back on the stage list in the middle of a round (SL3)', (await badge()) === 'SL3');
-  s = await summary(); r = await rows();
-  check('SL3 heading: 단계 3개 · 1 / 3 완료, the action is 이어서 하기', s.title === '단계 3개' && s.done === '1 / 3 완료' && s.button === '이어서 하기' && s.action === 'overview_continue', JSON.stringify(s));
-  check('SL3 the finished stage: a green dot and 완료', r[0].state === 'done' && r[0].right === '완료' && r[0].dot && !r[0].current, JSON.stringify(r[0]));
-  check('SL3 the stage to go on with: the accent on its number, and how far it is', r[1].current && r[1].numberBg === ACCENT && r[1].right === '0 / 2 완료' && !r[0].current && !r[2].current, JSON.stringify(r[1]));
-  check('SL3 a stage not begun says 0 / 2 완료 more quietly', r[2].right === '0 / 2 완료' && (await page.evaluate(() => document.querySelector('#ees-work-panel .ew-overview-stage-row:nth-child(3) .ew-vd-count').hasAttribute('data-untouched'))));
-  check('SL3 every row keeps its name and job count, and a row is still one button', r.every(x => x.line === '작업 2개' && x.buttons === 1 && x.h >= 56 && x.h <= 58), r.map(x => x.h).join(','));
-  check('SL3 only one number carries the accent', r.filter(x => x.numberBg === ACCENT).length === 1);
-  check('SL3 the row of the stage to go on with is marked for a screen reader (aria-current=step)', (await page.evaluate(() => document.querySelector('#ees-work-panel .ew-operation-stage[data-node-id=s2]').getAttribute('aria-current'))) === 'step');
-  await noOverflow('SL3');
-  await show('SL3'); r = await rows();
-  check('SL3 from the strip: the second stage is half done (1 / 2 완료)', r[1].right === '1 / 2 완료' && r[1].current && (await summary()).done === '1 / 3 완료');
-  await shot('SL3');
-  await click(P + '[data-action=overview_continue]');
-  st = await state();
-  check('이어서 하기 opens the stage to go on with, focus at its next job', st.view === 'stage' && st.stage === 's2' && (await focused()) === 'OA망 대역 확인', await focused());
-  await click(P + '[data-stage-job=d] .ew-vd-confirm-main');
-  await click(P + '[data-action=stage_next]');
-  check('the last stage opens; 지금 실행 runs its tool job', (await state()).stage === 's3' && (await summary()).button === '지금 실행');
-  await click(P + '[data-action=execute_scope]'); await page.waitForTimeout(900);
-  await click(P + '[data-stage-job=f] .ew-vd-confirm-main');
-  s = await summary();
-  check('when every job is settled the stage screen offers 끝내기 (the product\'s rule)', s.button === '끝내기' && s.action === 'finish_run' && (await state()).finishable);
-
-  // ---- SL5: everything done ----
-  await click(P + '.ew-run-back');
-  s = await summary(); r = await rows();
-  check('SL5 the stage list: 3 / 3 완료, every stage 완료, no stage marked to go on with, 끝내기', (await badge()) === 'SL5' && s.done === '3 / 3 완료' && s.button === '끝내기' && r.every(x => x.right === '완료' && x.dot && !x.current), JSON.stringify(s));
+  let now = await state(); st = await stages(); jb = await jobs(); s = await summary();
+  check('시작 starts the round and opens the first stage in place (SL2)', now.runs.fw !== null && now.open === 's1' && st[0].open && st[0].current && st[0].numberBg === ACCENT && (await badge()) === 'SL2', JSON.stringify([now.open, await badge()]));
+  check('SL2 the heading row now counts 0 / 3 완료 and has no dark button until the end', s.done === '0 / 3 완료' && s.button === '', JSON.stringify(s));
+  check('SL2 focus is at the first job, on its name (not on a button that decides)', (await focusClass()) === 'ew-run-job-toggle' && (await focused()).startsWith('1대상 서버 확인'), await focused());
+  check('SL2 only rows with something to do have a button: 적합 on the person\'s job, 실행 on the tool job, 지금 실행 on the open stage', jb[0].act === '적합' && jb[0].buttons === 2 && jb[1].act === '실행' && st[0].act === '지금 실행' && st[1].act === '' && st[2].act === '', JSON.stringify([jb.map(x => x.act), st.map(x => x.act)]));
+  check('SL2 states: the open stage 0 / 2 완료, its jobs 확인 필요 and 실행 필요 in the quiet colour, the stages not begun quieter', st[0].says === '0 / 2 완료' && jb[0].says === '확인 필요' && jb[1].says === '실행 필요' && st[1].says === '0 / 2 완료' && st[1].quiet, JSON.stringify(st.map(x => x.says)));
+  await aligned('SL2'); await noOverflow('SL2'); await shot('SL2');
+  await click(jobRow('a') + ' .ew-vd-confirm-main'); jb = await jobs();
+  check('적합 settles the job: a green dot and 적합, the button gone, focus still on that job', jb[0].says === '적합' && jb[0].dot === 'ok' && jb[0].act === '' && (await focused()).startsWith('1대상 서버 확인') && (await stages())[0].says === '1 / 2 완료', JSON.stringify(jb[0]) + ' ' + await focused());
+  // a job opened under its row: what used to be on the row
+  await click(jobRow('a') + ' .ew-run-job-toggle');
+  check('pressing a job\'s name opens it under its row: its record, 판정 바꾸기 and 자세히', (await jobs())[0].open && /^적합 · EES 공용 계정 · \d{4}\. \d{2}\. \d{2}\. \d{2}:\d{2}$/.test(await text(P + '#job-under-a p')) && (await text(P + '#job-under-a')).includes('판정 바꾸기') && (await text(P + '#job-under-a')).includes('자세히') && (await css(jobRow('a'), 'backgroundColor')) === 'rgb(237, 242, 250)', await text(P + '#job-under-a'));
+  await shot('SL2-job-open');
+  await click(P + '#job-under-a [data-action=job_verdict]'); check('판정 바꾸기 says what it would open', (await note() || '').includes('다른 판정'), await note());
+  await click(P + '#job-under-a [data-action=job_detail]'); check('자세히 says what it would open', (await note() || '').includes('작업 화면'), await note());
+  await click(jobRow('a') + ' .ew-run-fold'); check('pressing the fold closes it again', !(await jobs())[0].open);
+  await click(jobRow('b') + ' .ew-vd-run'); jb = await jobs(); st = await stages();
+  check('실행 shows 실행 중 on the job and on its stage, and cannot be pressed twice', jb[1].says === '실행 중' && jb[1].act === '실행 중' && st[0].says === '실행 중' && (await page.evaluate(() => document.querySelector('#ees-work-panel [data-stage-job=b] .ew-vd-run').disabled)), JSON.stringify([jb[1], st[0].says]));
+  await page.waitForTimeout(900); st = await stages(); now = await state();
+  check('when the open stage is done it folds to 완료 and the next stage opens (SL3)', !st[0].open && st[0].says === '완료' && st[0].dot === 'ok' && st[1].open && st[1].current && now.open === 's2' && (await summary()).done === '1 / 3 완료' && (await badge()) === 'SL3', JSON.stringify(st.map(x => [x.open, x.says])));
+  check('the focus is on the newly opened stage\'s row, not on a button that decides or runs', (await focusClass()) === 'ew-run-stage-toggle' && (await focused()).startsWith('2OA망 IP 확인'), await focused());
+  check('only one number carries the accent: the stage to go on with', st.filter(x => x.numberBg === ACCENT).length === 1 && st[1].numberBg === ACCENT);
+  await aligned('SL3'); await noOverflow('SL3');
+  await click(stageRow('s2') + ' [data-action=stage_run]'); await page.waitForTimeout(900); jb = await jobs();
+  check('지금 실행 on the open stage runs its tool job; the stage button goes when nothing is left to run', jb[0].says === '실행 완료' && (await stages())[1].act === '', JSON.stringify(jb[0]));
+  await click(jobRow('c') + ' .ew-run-job-toggle');
+  check('a tool job that ran: its record and 다시 실행 are under the row, not on it', (await jobs())[0].act === '' && /^1차 실행 · .* · 실행 완료$/.test(await text(P + '#job-under-c p')) && (await text(P + '#job-under-c [data-action=job_run]')) === '다시 실행', await text(P + '#job-under-c'));
+  await click(jobRow('d') + ' .ew-vd-confirm-main');
+  check('the last stage opens in turn', (await state()).open === 's3' && (await stages())[2].open);
+  await click(jobRow('e') + ' .ew-vd-run'); await page.waitForTimeout(900); await click(jobRow('f') + ' .ew-vd-confirm-main');
+  st = await stages(); s = await summary();
+  check('when every job is settled every stage is folded to 완료 and the heading row offers 끝내기 (SL5)', st.every(x => !x.open && x.says === '완료' && !x.current) && s.done === '3 / 3 완료' && s.button === '끝내기' && (await badge()) === 'SL5', JSON.stringify(s));
+  check('the focus is on the last stage\'s row, not on 끝내기', (await focusClass()) === 'ew-run-stage-toggle', await focused());
   await noOverflow('SL5'); await shot('SL5');
-  await click(P + '[data-action=finish_run]');
-  s = await summary(); r = await rows();
-  check('끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title', (await badge()) === 'SL1' && s.button === '시작' && s.done === '' && r.every(x => x.right === '') && /^지난 회차 · \d{4}\. \d{2}\. \d{2}\. \d{2}:\d{2} 끝남$/.test(await text(P + '.ew-last-run')), await text(P + '.ew-last-run'));
-  check('after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)', (await focused()) === '업무 패널', await focused());
+  await click(P + '[data-action=finish_run]'); s = await summary(); st = await stages();
+  check('끝내기 ends the round: 시작 again, the stages say their job counts, the last round is said under the title', (await badge()) === 'SL1' && s.button === '시작' && s.done === '' && st.every(x => x.says === '작업 2개') && /^지난 회차 · \d{4}\. \d{2}\. \d{2}\. \d{2}:\d{2} 끝남$/.test(await text(P + '.ew-last-run')), await text(P + '.ew-last-run'));
+  check('after 끝내기 the focus is on the panel, not on 시작', (await focused()) === '업무 패널', await focused());
   await page.keyboard.press('Enter'); await page.waitForTimeout(60);
   check('Enter after 끝내기 does not start a round', (await state()).runs.fw === null);
   await shot('SL1-after-finish');
 
-  // ---- SL4: something to see to ----
-  await show('SL4'); r = await rows();
-  check('SL4 the stage with a failed job carries a filled amber mark in the job\'s own word', r[1].marks.join() === '실행 실패 1' && r[1].right === '실행 실패 1 0 / 2 완료' && r[0].marks.length === 0 && r[2].marks.length === 0, JSON.stringify(r[1]));
-  const mark = P + '.ew-overview-mark', ratio = contrast(await css(mark, 'color'), await css(mark, 'backgroundColor'));
-  check('SL4 the mark is a filled shape and its text reads at 4.5:1 or more', (await css(mark, 'backgroundColor')) !== 'rgba(0, 0, 0, 0)' && ratio >= 4.5, ratio.toFixed(2));
-  check('SL4 the mark stands left of the count, on the row\'s one line of state', (await box(mark)).r <= (await box(P + '.ew-overview-stage-row:nth-child(2) .ew-vd-count')).x + 1 && r[1].h <= 58, r[1].h);
-  check('SL4 the stage to go on with is still the first one with work left (the one with the failure)', r[1].current && (await summary()).button === '이어서 하기');
-  await noOverflow('SL4'); await shot('SL4');
-  await click(P + '.ew-operation-stage[data-node-id=s2]');
-  check('SL4 inside: the product\'s words (실행 실패, 다시 실행), focus at that job', (await text(P + '[data-stage-job=c] .ew-vd-final')) === '실행 실패' && (await text(P + '[data-stage-job=c] .ew-vd-run')) === '다시 실행' && (await focused()) === 'OA망 IP 조회', await focused());
-  await shot('SL4-stage');
-  await click(P + '[data-stage-job=c] .ew-vd-run'); await page.waitForTimeout(900);
-  await click(P + '.ew-run-back'); r = await rows();
-  check('after the job is run again the mark is gone from the stage row', r[1].marks.length === 0 && r[1].right === '1 / 2 완료');
-
-  // ---- SL6: stages without jobs (the case the user saw) ----
-  await show('SL6'); s = await summary(); r = await rows();
-  check('SL6 시작 is off while a stage has no job', s.button === '시작' && s.disabled === true, JSON.stringify(s));
-  check('SL6 each such row carries the mark 작업 없음 and no job count', r.length === 3 && r.every(x => x.state === 'empty' && x.marks.join() === '작업 없음' && x.line === ''), JSON.stringify(r.map(x => [x.line, x.right])));
-  check('SL6 one line says what to do, with the way to do it beside it', (await text(P + '.ew-overview-blocked span')) === '작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다' && (await text(P + '.ew-overview-blocked button')) === '워크스페이스에서 열기');
-  check('SL6 the line is the product\'s warning line and stands above the heading row, where the stage screen has its tool line', (await css(P + '.ew-overview-blocked', 'backgroundColor')) === 'rgb(255, 248, 236)' && (await css(P + '.ew-overview-blocked', 'fontSize')) === '12px' && (await box(P + '.ew-overview-blocked')).b <= (await box(P + '.ew-stage-summary')).y);
-  check('SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)', (await page.evaluate(() => { const b = document.querySelector('#ees-work-panel [data-action=overview_start]'); return b.title === '작업이 없는 단계가 있어 시작할 수 없습니다' && document.getElementById(b.getAttribute('aria-describedby')) === document.querySelector('#ees-work-panel .ew-overview-blocked'); })));
-  const centres = await page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-row')].map(row => { const c = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(c(row.querySelector('.ew-center-task-number')) - c(row.querySelector('strong'))); }));
-  if (wide) check('SL6 on a one-line row the number and the name share a centre line', centres.every(d => d <= 1), centres.join(','));
-  const warn = contrast(await css(P + '.ew-overview-blocked', 'color'), await css(P + '.ew-overview-blocked', 'backgroundColor'));
-  check('SL6 the line reads at 4.5:1 or more', warn >= 4.5, warn.toFixed(2));
-  await click(P + '[data-action=workspace_open]');
-  check('SL6 워크스페이스에서 열기 says what it would open (the mock opens nothing)', /워크스페이스에서 이 절차의 편집 화면/.test(await note()), await note());
-  await page.locator(P + '[data-action=overview_start]').click({ force: true }).catch(() => {}); await page.waitForTimeout(60);
-  check('SL6 pressing the turned-off 시작 does nothing', (await state()).view === 'overview' && (await state()).runs.fw === null);
-  await noOverflow('SL6'); await shot('SL6');
-  await click(P + '.ew-operation-stage[data-node-id=s1]');
-  s = await summary();
-  check('SL6 inside a stage without jobs: the product\'s empty list, 시작 off there too, and the same line with its way out', (await text(P + '.ew-center-task-list .ew-empty')) === '등록된 작업이 없습니다.' && s.button === '시작' && s.disabled === true && (await text(P + '.ew-stage-runtime .ew-overview-blocked span')) === '작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다' && (await count(P + '.ew-stage-runtime [data-action=workspace_open]')) === 1, JSON.stringify(s));
-  await shot('SL6-stage');
-
-  // ---- SL7: a long procedure in the middle of a round ----
-  await show('SL7'); s = await summary(); r = await rows();
-  check('SL7 eight stages: 3 / 8 완료, the round is named on the place line', r.length === 8 && s.title === '단계 8개' && s.done === '3 / 8 완료' && (await text(P + '.ew-center-scope')) === '11월 회차 · 1공장 · EES', JSON.stringify(s));
-  check('SL7 states read down one column: 완료 ×3, 2 / 5 완료, a mark, then 0 / N 완료', r.slice(0, 3).every(x => x.right === '완료') && r[3].right === '2 / 5 완료' && r[3].current && r[4].right === '실행 실패 1 0 / 3 완료' && r.slice(5).every(x => /^0 \/ \d 완료$/.test(x.right)), JSON.stringify(r.map(x => x.right)));
-  check('SL7 every row is 56 to 58px', r.every(x => x.h >= 56 && x.h <= 58), r.map(x => x.h).join(','));
-  const seen = await page.evaluate(() => { const c = document.querySelector('#ees-work-content').getBoundingClientRect(); return [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-row')].filter(row => row.getBoundingClientRect().bottom <= c.bottom).length; });
-  check('SL7 how many of the eight rows are whole above the fold (reported)', seen >= (height >= 768 ? 6 : 1), seen);
-  if (wide) { const ends = await page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-state')].filter(e => e.children.length).map(e => Math.round(e.getBoundingClientRect().right))); check('SL7 the states end on one vertical line', new Set(ends).size === 1, ends.join(',')); }
-  await noOverflow('SL7'); await shot('SL7');
-  await click(P + '[data-action=overview_continue]');
-  check('SL7 이어서 하기 opens the fourth stage, at its first job not settled', (await state()).stage === 'u4' && (await focused()) === '태그 목록 조회', await focused());
-  // under 1440 the left menu is the product's folded rail, whose groups are closed
-  if (width >= 1440) {
-    await click('#ees-work-entry [data-workflow-id=fw]');
-    check('the left menu opens the other procedure on its stage list', (await state()).proc === 'fw' && (await state()).view === 'overview' && (await text(P + '.ew-overview-head h2')) === '방화벽 확인');
-    await click('#ees-work-entry [data-workflow-id=setup]');
-    check('and back, with the round as it was left', (await state()).proc === 'setup' && (await summary()).done === '3 / 8 완료');
-  }
-
   // ---- a key held down decides nothing ----
   await show('SL1'); await page.focus(P + '[data-action=overview_start]');
   for (let i = 0; i < 8; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(40); }
-  st = await state();
-  check('Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job', st.view === 'stage' && st.stage === 's1' && Object.keys(st.runs.fw.jobs).length === 0, JSON.stringify(st.runs.fw));
-  // ---- 다음 단계 goes on, never back ----
-  await show('SL3'); await click(P + '.ew-operation-stage[data-node-id=s3]');
-  await click(P + '[data-stage-job=e] .ew-vd-run'); await page.waitForTimeout(900); await click(P + '[data-stage-job=f] .ew-vd-confirm-main');
-  s = await summary();
-  check('the last stage done while an earlier one has work left: no 다음 단계 (the product\'s turned-off 지금 실행), and the stage to go on with is still the earlier one', s.action === 'execute_scope' && s.disabled === true && (await count(P + '[data-action=stage_next]')) === 0 && (await state()).current === 's2', JSON.stringify(s));
-  await click(P + '.ew-run-back'); r = await rows();
-  check('back on the list: the last stage 완료, the second still marked to go on with', r[2].right === '완료' && r[1].current && (await summary()).done === '2 / 3 완료');
-  // ---- a job running shows on the stage row ----
-  await click(P + '.ew-operation-stage[data-node-id=s2]'); await show('SL2');
-  await click(P + '[data-stage-job=b] .ew-vd-run'); await click(P + '.ew-run-back'); r = await rows();
-  check('a stage with a job running says 실행 중 on its row', r[0].right === '실행 중', r[0].right);
-  await page.waitForTimeout(900); r = await rows();
-  check('and the row follows when the run ends', r[0].right === '1 / 2 완료', r[0].right);
-  // ---- the two screens share their measures ----
-  await show('SL3'); const overviewRow = await box(P + '.ew-stage-summary'), overviewGap = (await box(P + '.ew-operation-stages')).y - (await box(P + '.ew-stage-summary .ew-stage-run-button')).b, overviewTop = await css(P + '#ees-work-content', 'paddingTop');
-  await show('SL2'); const stageRow = await box(P + '.ew-stage-summary'), stageGap = (await box(P + '.ew-center-task-list')).y - (await box(P + '.ew-stage-summary .ew-stage-run-button')).b, stageTop = await css(P + '#ees-work-content', 'paddingTop');
-  if (wide) check('the heading row is as tall on the stage list as on the stage screen, the action as far from the list, the page top the same', Math.abs(overviewRow.h - stageRow.h) <= 1 && Math.abs(overviewGap - stageGap) <= 1 && overviewTop === stageTop, `${overviewRow.h}/${stageRow.h} ${overviewGap}/${stageGap} ${overviewTop}/${stageTop}`);
-  await show('SL3');
-  check('name and the line under it are 2px apart, as in a job row', (await css(P + '.ew-overview-stage-text', 'rowGap')) === '2px' || !wide);
-  if (width <= 420) check('on a narrow panel the job count and the state are parted by a dot', (await page.evaluate(() => getComputedStyle(document.querySelector('#ees-work-panel .ew-overview-stage-row small'), '::after').content)) === '"·"');
+  now = await state();
+  check('Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job', now.open === 's1' && Object.keys(now.runs.fw.jobs).length === 0, JSON.stringify(now.runs.fw.jobs));
+
+  // ---- SL3 from the strip: coming back in the middle of a round ----
+  await show('SL3'); st = await stages(); jb = await jobs();
+  check('SL3 opens with the stage to go on with unfolded: 1 / 2 완료, its number in the accent, the finished stage folded', st[0].says === '완료' && !st[0].open && st[1].open && st[1].says === '1 / 2 완료' && st[1].numberBg === ACCENT && st[2].says === '0 / 2 완료' && st[2].quiet && jb.length === 2, JSON.stringify(st.map(x => [x.open, x.says])));
+  check('SL3 the job that is done has no button; the job to do has 적합', jb[0].says === '실행 완료' && jb[0].act === '' && jb[1].says === '확인 필요' && jb[1].act === '적합', JSON.stringify(jb.map(x => [x.says, x.act])));
+  await aligned('SL3 from the strip'); await shot('SL3');
+  // out of order: a later stage first
+  await click(stageRow('s3') + ' .ew-run-stage-toggle'); await click(jobRow('e') + ' .ew-vd-run'); await page.waitForTimeout(900); await click(jobRow('f') + ' .ew-vd-confirm-main');
+  st = await stages();
+  check('a later stage done first: it folds to 완료 and the stage still to do opens (nothing claims to be next)', st[2].says === '완료' && !st[2].open && st[1].open && st[1].current && (await summary()).done === '2 / 3 완료', JSON.stringify(st.map(x => [x.open, x.says])));
+
+  // ---- SL4: a failed job ----
+  await show('SL4'); st = await stages(); jb = await jobs();
+  check('SL4 the failed job: a red dot, 실행 실패, and 다시 실행 on the row; its stage says 실행 실패 1 with the same dot', jb[0].says === '실행 실패' && jb[0].dot === 'bad' && jb[0].act === '다시 실행' && st[1].says === '실행 실패 1' && st[1].dot === 'bad' && st[1].open, JSON.stringify([jb[0], st[1].says]));
+  check('SL4 the dot is the product\'s danger colour', (await css(jobRow('c') + ' .ew-vd-dot', 'backgroundColor')) === 'rgb(191, 58, 43)');
+  await aligned('SL4'); await noOverflow('SL4'); await shot('SL4');
+  await click(stageRow('s2') + ' .ew-run-stage-toggle'); st = await stages();
+  check('SL4 folded, the stage still says 실행 실패 1', !st[1].open && st[1].says === '실행 실패 1');
+  await click(stageRow('s2') + ' .ew-run-stage-toggle'); await click(jobRow('c') + ' .ew-vd-run'); await page.waitForTimeout(900);
+  st = await stages(); jb = await jobs();
+  check('after 다시 실행 the job is 실행 완료 and the stage counts 1 / 2 완료', jb[0].says === '실행 완료' && jb[0].act === '' && st[1].says === '1 / 2 완료', JSON.stringify([jb[0], st[1].says]));
+
+  // ---- SL6: stages without jobs (the case the user saw) ----
+  await show('SL6'); s = await summary(); st = await stages();
+  check('SL6 시작 is off, says why (title) and points at the line (aria-describedby)', s.button === '시작' && s.disabled === true && (await page.evaluate(() => { const b = document.querySelector('#ees-work-panel [data-action=overview_start]'); return b.title === '작업이 없는 단계가 있어 시작할 수 없습니다' && document.getElementById(b.getAttribute('aria-describedby')) === document.querySelector('#ees-work-panel .ew-run-blocked'); })), JSON.stringify(s));
+  check('SL6 the product\'s warning line stands above the heading row with the way to mend it', (await text(P + '.ew-run-blocked span')) === '작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다' && (await text(P + '.ew-run-blocked button')) === '워크스페이스에서 열기' && (await css(P + '.ew-run-blocked', 'backgroundColor')) === 'rgb(255, 248, 236)' && (await box(P + '.ew-run-blocked')).b <= (await box(P + '.ew-stage-summary')).y);
+  const warn = contrast(await css(P + '.ew-run-blocked', 'color'), await css(P + '.ew-run-blocked', 'backgroundColor'));
+  check('SL6 the line reads at 4.5:1 or more', warn >= 4.5, warn.toFixed(2));
+  check('SL6 each stage says 작업 없음 with a dot and has nothing to unfold', st.length === 3 && st.every(x => x.state === 'empty' && x.says === '작업 없음' && x.dot === 'cond' && x.fixed) && (await count(P + '.ew-run-stage-toggle[data-action]')) === 0 && (await count(P + '.ew-run-fold')) === 0, JSON.stringify(st.map(x => x.says)));
+  await click(stageRow('s1')); check('SL6 pressing such a row does nothing', (await state()).open === '' && (await stages()).every(x => !x.open));
+  await click(P + '[data-action=workspace_open]'); check('SL6 워크스페이스에서 열기 says what it would open', /워크스페이스에서 이 절차의 편집 화면/.test(await note()), await note());
+  await page.locator(P + '[data-action=overview_start]').click({ force: true }).catch(() => {}); await page.waitForTimeout(60);
+  check('SL6 pressing the turned-off 시작 does nothing', (await state()).runs.fw === null);
+  await noOverflow('SL6'); await shot('SL6');
+
+  // ---- SL7: a long procedure in the middle of a round ----
+  await show('SL7'); s = await summary(); st = await stages(); jb = await jobs();
+  check('SL7 eight stages: 3 / 8 완료, the round named on the place line, the fourth stage open with its five jobs', st.length === 8 && s.title === '단계 8개' && s.done === '3 / 8 완료' && (await text(P + '.ew-center-scope')) === '11월 회차 · 1공장 · EES' && st[3].open && jb.length === 5 && st.filter(x => x.open).length === 1, JSON.stringify(s));
+  check('SL7 the states read down one column: 완료 ×3, 2 / 5 완료, 실행 실패 1, then 0 / N 완료', st.slice(0, 3).every(x => x.says === '완료' && x.dot === 'ok') && st[3].says === '2 / 5 완료' && st[3].current && st[4].says === '실행 실패 1' && st[4].dot === 'bad' && st.slice(5).every(x => /^0 \/ \d 완료$/.test(x.says) && x.quiet), JSON.stringify(st.map(x => x.says)));
+  check('SL7 in the open stage: done jobs have no button, jobs to do have one each, the stage has 지금 실행', jb.map(x => x.act).join('|') === '||실행|적합|적합' && st[3].act === '지금 실행', jb.map(x => x.act).join('|'));
+  if (columnsLaidOut) check('SL7 closed stages are 56 to 58px, job rows 56 to 58px', st.filter(x => !x.open).every(x => x.h >= 56 && x.h <= 58) && jb.every(x => x.h >= 56 && x.h <= 58), st.map(x => x.h).join(',') + ' / ' + jb.map(x => x.h).join(','));
+  const view = await page.evaluate(() => { const c = document.querySelector('#ees-work-content').getBoundingClientRect(), o = document.querySelector('#ees-work-panel [data-stage=u4]').getBoundingClientRect(); return { openTopIn: o.top >= c.top - 1, openWhole: o.bottom <= c.bottom + 1, tall: Math.round(o.height), room: Math.round(c.height), rows: [...document.querySelectorAll('#ees-work-panel .ew-run-stage-row')].filter(r => r.getBoundingClientRect().top >= c.top - 1 && r.getBoundingClientRect().bottom <= c.bottom + 1).length }; });
+  check('SL7 the open stage is brought into view (whole when it fits)', view.openTopIn && (view.openWhole || view.tall > view.room - 80), JSON.stringify(view));
+  await aligned('SL7'); await noOverflow('SL7'); await shot('SL7');
+  await click(stageRow('u5') + ' .ew-run-stage-toggle'); st = await stages(); jb = await jobs();
+  check('SL7 opening the stage with the failure folds the fourth and shows 다시 실행 on the failed job', st[4].open && !st[3].open && jb.length === 3 && jb[0].says === '실행 실패' && jb[0].act === '다시 실행', JSON.stringify(jb.map(x => [x.says, x.act])));
+  await shot('SL7-failed-open');
+  if (width >= 1440) {
+    await click('#ees-work-entry [data-workflow-id=fw]');
+    check('the left menu opens the other procedure', (await state()).proc === 'fw' && (await text(P + '.ew-vd-title h2')) === '방화벽 확인');
+    await click('#ees-work-entry [data-workflow-id=setup]');
+    check('and back, with the round as it was left and the stage to go on with open', (await state()).proc === 'setup' && (await summary()).done === '3 / 8 완료' && (await state()).open === 'u4');
+  }
 
   // ---- what the mock does not cover is said, not silently ignored ----
   await show('SL2');
-  for (const [sel, word] of [['[data-tab=log]', '실행 기록'], ['[data-action=stage_details]', '진행 건 상세'], ['[data-action=job]', '작업 화면'], ['[data-action=stage_evidence]', '판정 기록'], ['.ew-vd-confirm-more', '다른 판정']]) {
-    await click(P + sel); check(`a press the mock does not cover says so: ${word}`, (await note() || '').includes(word), await note());
-  }
+  for (const [sel, word] of [['[data-tab=log]', '실행 기록'], ['[data-action=run_details]', '진행 건 상세'], ['.ew-vd-confirm-more', '다른 판정']]) { await click(P + sel); check(`a press the mock does not cover says so: ${word}`, (await note() || '').includes(word), await note()); }
 
   // ---- a long stage name wraps and nothing is pushed off ----
   await show('SL3');
-  await page.evaluate(() => { document.querySelector('#ees-work-panel .ew-overview-stage-row:nth-child(2) strong').textContent = '서버에서 OA망으로 나가는 통신을 막는 방화벽 규칙이 있는지 대역별로 하나씩 확인하는 단계'; });
-  const long = await page.evaluate(() => { const row = document.querySelector('#ees-work-panel .ew-overview-stage-row:nth-child(2)'), c = document.querySelector('#ees-work-content'), n = row.querySelector('.ew-center-task-number').getBoundingClientRect(), r = row.getBoundingClientRect(), state = row.querySelector('.ew-overview-stage-state').getBoundingClientRect(), icon = row.querySelector('.ew-icon').getBoundingClientRect(); return { over: c.scrollWidth - c.clientWidth, numberCentre: Math.round(n.top + n.height / 2 - r.top - row.clientTop), stateRight: Math.round(state.right), iconLeft: Math.round(icon.left), rowRight: Math.round(r.right) }; });
-  check('a long stage name wraps inside the row; the number stays on the first line so the rail still meets it', long.over <= 0 && long.numberCentre === 28 && long.stateRight <= long.iconLeft && long.iconLeft < long.rowRight, JSON.stringify(long));
-  await shot('SL3-long-name');
+  await page.evaluate(() => { document.querySelector('#ees-work-panel [data-stage=s2] .ew-run-stage-toggle strong').textContent = '서버에서 OA망으로 나가는 통신을 막는 방화벽 규칙이 있는지 대역별로 하나씩 확인하는 단계'; document.querySelector('#ees-work-panel [data-stage-job=d] strong').textContent = '조회한 OA망 IP가 허용 대역 목록에 들어 있는지 한 줄씩 대조해서 확인하는 작업'; });
+  const long = await page.evaluate(() => { const st = document.querySelector('#ees-work-panel [data-stage=s2]'), c = document.querySelector('#ees-work-content'), n = st.querySelector('.ew-center-task-number').getBoundingClientRect(), r = st.getBoundingClientRect(); return { over: c.scrollWidth - c.clientWidth, numberCentre: Math.round(n.top + n.height / 2 - r.top - st.clientTop), overlap: [...st.querySelectorAll('.ew-run-stage-row,.ew-run-job-row')].some(row => { const a = row.firstElementChild.getBoundingClientRect(), b = row.querySelector('.ew-run-state').getBoundingClientRect(); return b.top < a.bottom && b.left < a.right - 1 && b.bottom > a.top; }) }; });
+  check('long names wrap inside their rows; the stage number stays on the first line so the rail still meets it; nothing overlaps', long.over <= 0 && long.numberCentre === 28 && (!columnsLaidOut || !long.overlap), JSON.stringify(long));
+  await shot('SL3-long-names');
 
+  // ---- a narrow panel ----
+  if (!columnsLaidOut) {
+    await show('SL3'); const c = await columns(), heights = (await stages()).map(x => x.h);
+    check('on a narrow panel the state and the button go under the name, the button still one width', (await box(stageRow('s1') + ' .ew-run-state')).y > (await box(stageRow('s1') + ' strong')).y + 10 && [...new Set(c.map(x => x.button).filter(Boolean))].length <= 1, JSON.stringify(heights));
+    check('on a narrow panel the dot-and-word state of a job starts at its name\'s edge', Math.abs((await box(jobRow('d') + ' .ew-run-state')).x - (await box(jobRow('d') + ' strong')).x) <= 1);
+  }
   check('no script error and no request left the page', errors.length === 0 && requests.length === 0, errors.concat(requests).join(' | '));
   await page.close();
-}
-
-// The stage screen of the mock is meant to be the product's. Draw the same data with the product's own code and compare.
-async function compare(browser) {
-  current = 'product';
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-  await page.goto('file://' + path.resolve(file));
-  const norm = html => html.replace(/ src="[^"]*"/g, '').replace(/\s+/g, ' ').replace(/> </g, '><').replace(/=""/g, '').trim();
-  const cut = html => html.replace(/<button type="button" class="ew-secondary ew-stage-run-button"[\s\S]*?<\/button>/, '');
-  const mock = async (preset, stage) => { await page.evaluate(s => window.mockShow(s), preset); if ((await page.evaluate(() => window.mockState().view)) !== 'stage') await page.locator(`#ees-work-panel .ew-operation-stage[data-node-id=${stage}]`).click(); return page.evaluate(() => document.querySelector('#ees-work-content').innerHTML); };
-  const product = await browser.newPage();
-  await product.setContent('<!doctype html><html><body></body></html>');
-  await product.addScriptTag({ content: fs.readFileSync(path.join(repo, 'branding/ees/ui/ees-work-view.js'), 'utf8') });
-  const draw = (jobs, attempts, stage, live) => product.evaluate(([jobs, attempts, stage, live]) => {
-    const tool = { mode: 'tool', human_confirmation: false, result_block: 'values', tool_reference: { tool_id: 'native', function: 'read', content_hash: 'x' } }, human = { mode: 'human', result_block: 'human_confirm' };
-    const J = (id, parent, name, kind, line) => ({ id, type: 'j', parent, name, ...(kind === 'T' ? tool : human), instructions: line });
-    const nodes = { p: { id: 'p', type: 'p', children: ['s1', 's2', 's3'] }, s1: { id: 's1', type: 't', parent: 'p', name: '서버 IP 확인', children: ['a', 'b'] }, s2: { id: 's2', type: 't', parent: 'p', name: 'OA망 IP 확인', children: ['c', 'd'] }, s3: { id: 's3', type: 't', parent: 'p', name: '서버 → OA망 ping 테스트', children: ['e', 'f'] },
-      a: J('a', 's1', '대상 서버 확인', 'H', '이번에 확인할 서버를 정합니다.'), b: J('b', 's1', '서버 IP 조회', 'T', '자산 목록에서 서버 IP를 가져옵니다.'), c: J('c', 's2', 'OA망 IP 조회', 'T', 'OA망 대역을 가져옵니다.'), d: J('d', 's2', 'OA망 대역 확인', 'H', '조회한 IP가 OA망 대역인지 봅니다.'), e: J('e', 's3', 'ping 실행', 'T', '서버에서 OA망으로 ping을 보냅니다.'), f: J('f', 's3', '응답 확인', 'H', '응답이 왔는지 봅니다.') };
-    const definition = { name: '방화벽 확인', nodes }, saved = {};
-    for (const id of 'abcdef') { const v = jobs[id] || '', human = nodes[id].mode === 'human'; saved[id] = v === 'ok' ? { status: 'completed', can_decide: true, decisions: { job: { id: 'd' + id, item_id: 'job', verdict: 'completed', actor_id: 'me', created_at: '2026-11-30T00:00:00Z' } } } : v === 'done' ? { status: 'completed', attempt_id: 'at' + id, can_execute: true } : v === 'failed' ? { status: 'failed', attempt_id: 'at' + id, can_execute: true } : human ? { status: 'ready', can_decide: true } : { status: 'ready', can_execute: true }; }
-    const base = { ok: true, capabilities: { actor_id: 'me' }, factories: [{ id: 'F1', name: '1공장' }], people: [], workflow: { id: 'w', name: '방화벽 확인', system_id: 'EES', published_version: 1, published: definition }, operations: {}, runs: [] };
-    const run = { id: 'r', workflow_id: 'w', status: 'open', revision: 1, factory_id: 'F1', system_id: 'EES', definition, attempts: attempts.map(([id, status]) => ({ id: 'at' + id, job_id: id, number: 1, status, created_at: '2026-11-30T00:00:00Z', finished_at: '2026-11-30T00:00:01Z', result: {} })), jobs: saved };
-    const sel = { mode: 'work', workflow_id: 'w', factory_id: 'F1', system_id: 'EES', tab: 'overview', stage_id: stage };
-    const holder = document.createElement('div'); holder.innerHTML = workStageHTML(live ? { ...base, run } : base, live ? { ...sel, run_id: 'r' } : sel, nodes[stage]).body; return holder.innerHTML;
-  }, [jobs, attempts, stage, live]);
-  const cases = [
-    ['before a round (SL1, first stage)', await mock('SL1', 's1'), await draw({}, [], 's1', false), false],
-    ['a round just started (SL2)', await mock('SL2', 's1'), await draw({}, [], 's1', true), false],
-    ['a failed tool job beside a job to decide (SL4, second stage)', await mock('SL4', 's2'), await draw({ a: 'ok', b: 'done', c: 'failed' }, [['b', 'succeeded'], ['c', 'failed']], 's2', true), false],
-    ['a stage half done (SL3, second stage)', await mock('SL3', 's2'), await draw({ a: 'ok', b: 'done', c: 'done' }, [['b', 'succeeded'], ['c', 'succeeded']], 's2', true), false],
-    ['every job settled: 끝내기 (SL5, last stage)', await mock('SL5', 's3'), await draw({ a: 'ok', b: 'done', c: 'done', d: 'ok', e: 'done', f: 'ok' }, [['b', 'succeeded'], ['c', 'succeeded'], ['e', 'succeeded']], 's3', true), false],
-    // the one place the mock adds to the stage screen: its action when the stage is done. Everything else must match.
-    ['a finished stage with work left elsewhere, apart from the action of the page (SL3, first stage)', await mock('SL3', 's1'), await draw({ a: 'ok', b: 'done', c: 'done' }, [['b', 'succeeded'], ['c', 'succeeded']], 's1', true), true]
-  ];
-  for (const [name, mine, theirs, apart] of cases) {
-    const a = norm(apart ? cut(mine) : mine), b = norm(apart ? cut(theirs) : theirs);
-    let at = 0; while (at < a.length && a[at] === b[at]) at++;
-    check(`the stage screen is what the product code draws: ${name}`, a === b, a === b ? `${a.length} chars` : `differs at ${at}: mock …${a.slice(Math.max(0, at - 60), at + 80)}… product …${b.slice(Math.max(0, at - 60), at + 80)}…`);
-  }
-  const mineDone = await mock('SL3', 's1'), theirsDone = await draw({ a: 'ok', b: 'done', c: 'done' }, [['b', 'succeeded'], ['c', 'succeeded']], 's1', true);
-  check('in that case the product offers a turned-off 지금 실행 and the mock offers 다음 단계', /data-action="execute_scope"[^>]*data-own-disabled="true"[^>]*>[\s\S]*?지금 실행/.test(theirsDone) && /data-action="stage_next"/.test(mineDone) && !/data-action="stage_next"/.test(theirsDone));
-  await page.close(); await product.close();
 }
 
 (async () => {
   const browser = await chromium.launch();
   for (const [w, h] of [[1920, 1080], [1366, 768], [640, 900], [420, 800]]) await run(browser, w, h);
-  if (repo) await compare(browser);
   await browser.close();
   const failed = results.filter(r => !r.ok);
-  const report = { mock: path.basename(file), sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), sizes: ['1920x1080', '1366x768', '640x900', '420x800'], product_comparison: Boolean(repo), checks: results.length, passed: results.length - failed.length, failed: failed.length, results };
+  const report = { mock: path.basename(file), revision: 2, sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), sizes: ['1920x1080', '1366x768', '640x900', '420x800'], checks: results.length, passed: results.length - failed.length, failed: failed.length, results };
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 1) + '\n');
   console.log(`${report.passed}/${report.checks} passed`); for (const f of failed) console.log('FAIL', f.size, f.name, '|', f.detail);
   process.exit(failed.length ? 1 : 0);

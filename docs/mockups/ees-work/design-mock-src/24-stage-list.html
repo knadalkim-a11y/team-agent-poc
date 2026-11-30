@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>단계 목록 시안 1 · EES Workflow</title>
+<title>단계 목록 시안 2 · EES Workflow</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -83,80 +83,97 @@ body{display:flex;flex-direction:column}
 @media (max-width:1439px){.fu-shell{grid-template-columns:56px minmax(0,1fr) 480px}.fu-brand{justify-content:center;padding:0}.fu-brand strong,.fu-brand svg,.fu-user span,.fu-native{display:none}.fu-user{justify-content:center;padding:0}.fu-welcome{padding:0 40px}}
 @media (max-width:1199px){.fu-shell{grid-template-columns:56px minmax(0,1fr)}.fu-chat{display:none}}
 </style>
-<!-- New screen CSS for this proposal: the first screen of a procedure on the work side (업무 개요). Written with
-     product tokens and product selectors, to be reused when a version of this mock is chosen for the product. -->
+<!-- New screen CSS for this proposal: a procedure on the work side as one screen (stages, and the jobs of the open
+     stage under it). Written with product tokens and product selectors, to be reused when a version of this mock is
+     chosen for the product. -->
 <style data-new-screen="stage-list">
-/* 1판 · 업무 개요, the first screen of a procedure on the work side. The stages are drawn with the parts the jobs of a
-   stage already use (.ew-center-task-list: one surface, numbers joined by a rail, a 56px row), so the two lists read
-   the same way. A stage row stays a way in: its name, how many jobs, and at the right where it stands.
-   In the product these rules take the place of the .ew-operation-stage rules (a 71px row under a hairline), the
-   .ew-operation-context list (적용 대상) and the .ew-overview-head button rules of ees-work-launcher.css. */
-/* head: the title step every screen uses, and under it the one quiet line the stage screen has for place and round */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-overview-head h2{font:var(--ees-type-title);letter-spacing:-.01em;overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-overview-purpose{margin:4px 0 0;font:var(--ees-type-body);color:var(--ees-text-secondary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-center-scope{margin:4px 0 0;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-last-run{margin:8px 0 0}
-/* how many stages, how far, and the one action of the page: the row the stage screen has, the action in the same place */
-/* the top of the page and the heading row keep the measures of the stage screen, so the action stands at the same height from the list */
-[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-centered-overview{padding-top:24px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-overview-summary{margin:16px 0 12px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-overview-summary>.ew-stage-run-button{margin-left:auto}
-/* why a round cannot start: the product's warning line (.ew-warning), above the heading row where the stage screen has
-   its tool line, with the way to mend it at its end */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-blocked{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:16px 0 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-blocked>span{flex:1 1 280px;min-width:0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-blocked>.ew-text{flex:none;min-height:24px;padding:2px 8px;margin:0 -8px 0 0;border-radius:var(--ees-radius-control);font:inherit;font-weight:600;color:var(--ees-accent);text-decoration:none}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-blocked>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-overview .ew-overview-blocked+.ew-overview-summary{margin-top:4px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-centered-stage .ew-stage-runtime>.ew-overview-blocked{margin:0 0 4px}
-/* the list: a narrow panel puts a row's state under its name */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-operation-stages{container:ees-overview-stages / inline-size}
-/* a stage row is one button across the row */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage{display:grid;grid-template-columns:24px minmax(96px,1fr) minmax(0,auto) 14px;align-items:center;gap:0 12px;min-height:56px;margin:0;padding:6px 16px;overflow:visible;border:0;border-radius:0;background:transparent;font:var(--ees-type-body);color:var(--ees-text-primary);text-align:left}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage::after{content:none}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage:hover{background:var(--ees-surface-hover)}
-/* the list does not clip, so the first and last rows keep the corner, and the focus line is drawn inside the row */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row:first-child>.ew-operation-stage{border-radius:11px 11px 0 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row:last-child>.ew-operation-stage{border-radius:0 0 11px 11px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row:only-child>.ew-operation-stage{border-radius:11px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px;box-shadow:none}
-/* the number stays on the first line, so the rail meets it whatever the height of the row */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage>.ew-center-task-number{align-self:start;margin-top:10px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text{display:grid;gap:2px;min-width:0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text>small{font:var(--ees-type-label);color:var(--ees-text-tertiary)}
-/* where the stage stands: one column at the right */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px 12px;min-width:0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state>.ew-vd-final{height:auto;padding:0;font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state>.ew-vd-count{min-width:0;white-space:nowrap}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state>.ew-vd-count[data-untouched]{font-weight:400;color:var(--ees-text-tertiary)}
-/* something to see to: a filled mark in the amber the editor's 손볼 작업 mark has */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-mark{display:inline-flex;align-items:center;flex:none;padding:1px 6px;border-radius:4px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;white-space:nowrap;color:var(--ees-status-attention);background:var(--ees-status-attention-bg)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage>.ew-icon{width:14px;height:14px}
-/* the stage to go on with: the accent on its number, as on the number of the job in hand */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row[data-current=true] .ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
-@container ees-overview-stages (max-width:420px){
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage{grid-template-columns:24px auto minmax(0,1fr) 14px;row-gap:2px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage>.ew-center-task-number{grid-row:1 / 3}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text>small::after{content:"·";margin-left:6px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row:has(.ew-overview-stage-state:empty) .ew-overview-stage-text>small::after{content:none}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text{display:contents}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text>strong{grid-column:2 / 4;grid-row:1}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-text>small{grid-column:2;grid-row:2;align-self:start;white-space:nowrap}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state{grid-column:3;grid-row:2;align-self:start;justify-content:flex-start;min-height:20px;margin-left:-6px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row[data-stage-state=empty] .ew-overview-stage-state{grid-column:2 / 4;margin-left:0}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row .ew-overview-stage-state:empty{display:none}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-stage-row>.ew-operation-stage>.ew-icon{grid-column:4;grid-row:1 / 3}
+/* 2판 · a procedure on the work side as one screen: its stages, and under the open stage that stage's jobs.
+   The head, the tabs and the heading row are the stage screen's own parts (.ew-centered-stage), one level up.
+   Every row, stage or job, keeps the same three places at its right end: where it stands, the one thing to do,
+   and the fold. A stage is set apart by its level, not by decoration: a larger number and name, and its jobs indented
+   under it beside the rail. In the product these rules take the place of the .ew-operation-* rules (the separate
+   first screen) and of the right-hand side of a job row (.ew-vd-item-meta), which had no columns. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-overview-purpose{flex-basis:100%;margin:0;font:var(--ees-type-body);color:var(--ees-text-secondary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>.ew-center-scope{flex-basis:100%}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-last-run{flex-basis:100%;margin:4px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:auto}
+/* why a round cannot start: the product's warning line, above the heading row, with the way to mend it at its end */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 0 4px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>span{flex:1 1 280px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text{flex:none;min-height:24px;padding:2px 8px;margin:0 -8px 0 0;border-radius:var(--ees-radius-control);font:inherit;font-weight:600;color:var(--ees-accent);text-decoration:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint)}
+/* the tree */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree{container:ees-run-tree / inline-size}
+/* the three places at the right end of every row */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) 112px 108px 14px;align-items:center;column-gap:12px;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row):hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){display:flex;align-items:flex-start;min-width:0;min-height:0;margin:0;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):hover{background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px;box-shadow:none;border-radius:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{display:flex;align-items:center;gap:6px;min-width:0;font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state[data-quiet]{font-weight:400;color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{display:flex;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-confirm){width:100%}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run{justify-content:center;padding:0 8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>.ew-vd-confirm-main{flex:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{width:14px;height:14px;transition:transform var(--ees-motion-fast) var(--ees-motion-open-easing)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-open=true]>.ew-run-stage-row>.ew-run-fold,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-expanded=true]>.ew-run-job-row>.ew-run-fold{transform:rotate(90deg)}
+/* a stage: the larger number on the rail, its name at the heading step */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:56px;padding:0 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:first-child>.ew-run-stage-row{border-radius:11px 11px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:last-child:not([data-open=true])>.ew-run-stage-row{border-radius:0 0 11px 11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{gap:14px;padding:14px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>strong{margin-top:2px;font:var(--ees-type-heading);letter-spacing:-.01em;color:var(--ees-text-primary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>.ew-center-task-number{flex:0 0 28px;width:28px;height:28px;font:var(--ees-type-label);font-weight:700;color:var(--ees-text-primary);border-color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-current=true] .ew-run-stage-toggle>.ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row{cursor:default}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row:hover{background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row::before{left:29px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:first-child::before{top:28px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:last-child::before{height:28px}
+/* its jobs: indented to the stage's name, one line between them, no box inside the list */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs{padding:0 0 10px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job{position:relative}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{content:"";position:absolute;top:0;left:58px;right:16px;height:1px;background:var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{min-height:56px;padding:0 16px 0 58px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle{gap:12px;padding:6px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle>.ew-center-task-number{flex:0 0 22px;width:22px;height:22px;margin-top:11px;border-color:var(--ees-line-control);background:var(--ees-surface-default);font:var(--ees-type-meta);font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text{display:grid;gap:2px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small{font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small>b{font-weight:600;color:var(--ees-text-label)}
+/* the job opened: the accent of the job in hand; what was moved off the row is here */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true]>.ew-run-job-row{background:var(--ees-accent-tint)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true] .ew-run-job-toggle>.ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px 14px 92px;background:var(--ees-accent-tint)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>p{flex:1 1 220px;min-width:0;margin:0;font:var(--ees-type-label);color:var(--ees-text-secondary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-run{flex:none;background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text{flex:none;min-height:28px;padding:4px 8px;margin-right:-8px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:500;color:var(--ees-accent);text-decoration:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-none{margin:0;padding:10px 16px 6px 58px;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+/* a narrow panel: the state and the thing to do go under the name, in the same order */
+@container ees-run-tree (max-width:560px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto minmax(0,1fr) 14px;row-gap:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){grid-column:1 / 3;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:3;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{grid-column:1;grid-row:2;margin:-6px 0 12px 42px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{grid-column:2;grid-row:2;justify-self:start;width:108px;margin:-6px 0 12px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row .ew-run-state{margin-left:34px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-state,.ew-run-act):empty{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{padding-left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding-left:78px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-none{padding-left:44px}
 }
 </style>
 </head>
 <body>
 <div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
  <div class="mk-row">
-  <strong class="mk-tag" id="mock-badge">시안 1 · 저장·실행 안 됨 · SL1</strong>
+  <strong class="mk-tag" id="mock-badge">시안 2 · 저장·실행 안 됨 · SL1</strong>
   <div class="mk-group" role="group" aria-label="화면 바로 보기">
    <button data-step="SL1" aria-pressed="true">처음 열었을 때 <small>SL1</small></button>
-   <button data-step="SL2" aria-pressed="false">단계 화면 <small>SL2</small></button>
+   <button data-step="SL2" aria-pressed="false">시작한 뒤 <small>SL2</small></button>
    <button data-step="SL3" aria-pressed="false">하는 중 <small>SL3</small></button>
    <button data-step="SL4" aria-pressed="false">손볼 것 <small>SL4</small></button>
    <button data-step="SL5" aria-pressed="false">다 했을 때 <small>SL5</small></button>
@@ -232,8 +249,9 @@ const PROCS={
 };
 const TARGET='1공장 · EES';
 // A round under way on the long procedure: three stages done, the fourth half done, a failed run in the fifth.
-const setupRun=()=>({jobs:{u1a:'ok',u1b:'ok',u2a:'done',u2b:'ok',u2c:'done',u3a:'done',u3b:'ok',u4a:'done',u4b:'ok',u5a:'failed'}});
-const fresh=()=>({proc:'fw',empty:false,view:'overview',stage:'',runs:{fw:null,setup:setupRun()},last:{fw:null,setup:null},folded:{},from:''});
+const setupRun=()=>({jobs:{u1a:'ok',u1b:'ok',u2a:'done',u2b:'ok',u2c:'done',u3a:'done',u3b:'ok',u4a:'done',u4b:'ok',u5a:'failed'},at:{}});
+// open: the one stage whose jobs show. job: the one job opened under its row.
+const fresh=()=>({proc:'fw',empty:false,open:'',job:'',runs:{fw:null,setup:setupRun()},last:{fw:null,setup:null}});
 let S=fresh(),serial=0;
 
 // ---- what the screens read of a round. The product would compute these in one place (see the mock's record). ----
@@ -265,122 +283,110 @@ function entryHTML(){
   +`<nav class="ew-workflows">${category('ops','126c7','운영',item('fw'))}${category('setup','f6bbc','셋업',item('setup'))}${category('incident','4fb09','장애대응','')}</nav>`;
 }
 
-// ---- 업무 개요 (new in this mock): the first screen of a procedure on the work side ----
+// ---- the one screen (new in this mock): the stages of a procedure, and under the open stage its jobs ----
 const FINISH='<button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation><span>끝내기</span></button>';
-// A round cannot start while a stage has no job (the server refuses it). Both screens say so in the product's warning
-// line, with the way to mend it; 시작 is off and names the line as its reason.
+const SAMPLE_AT='2026. 11. 30. 09:12';
+const dot=tone=>`<i class="ew-vd-dot" data-verdict="${tone}"></i>`;
+const stateHTML=(label,tone,quiet,mark='data-stage-status')=>`<span class="ew-run-state" ${mark}${quiet?' data-quiet':''}>${tone?dot(tone):''}<span>${label}</span></span>`;
+// A round cannot start while a stage has no job (the server refuses it): said in the product's warning line, with the
+// way to mend it; 시작 is off and names the line as its reason.
 const WHY_OFF=' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"';
 function blockedHTML(){
  const holes=emptyStages().length;
- return holes?`<p class="ew-warning ew-overview-blocked" id="ees-stage-jobs-required" data-stage-jobs-required><span>작업 없는 단계 ${holes}개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다</span><button type="button" class="ew-text" data-action="workspace_open">워크스페이스에서 열기</button></p>`:'';
+ return holes?`<p class="ew-warning ew-run-blocked" id="ees-stage-jobs-required" data-stage-jobs-required><span>작업 없는 단계 ${holes}개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다</span><button type="button" class="ew-text" data-action="workspace_open">워크스페이스에서 열기</button></p>`:'';
 }
-// A stage row: number, name, how many jobs, and at the right where it stands. One button across the row.
-function stageRowHTML(st,index,current){
- const info=stageInfo(st),live=Boolean(run()),mine=Boolean(current)&&current.id===st.id,marks=[];
- if(info.state==='empty')marks.push('<span class="ew-overview-mark">작업 없음</span>');
- else if(live){
-  // what to see to, in the words the stage screen uses for the job
-  const failed=st.jobs.filter(j=>val(j)==='failed').length,poor=st.jobs.filter(j=>val(j)==='bad').length;
-  const kinds=[['실행 실패',failed],['미흡',poor]].filter(kind=>kind[1]);
-  // a row carries two marks at most; with more kinds than that it says 손볼 작업 N개 once (none of the mock's data has three)
-  if(kinds.length>2)marks.push(`<span class="ew-overview-mark">손볼 작업 ${kinds.reduce((sum,kind)=>sum+kind[1],0)}개</span>`);
-  else kinds.forEach(([word,count])=>marks.push(`<span class="ew-overview-mark">${word} ${count}</span>`));
-  marks.push(info.state==='done'?'<span class="ew-vd-final" data-stage-status><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span>'
-   :info.busy?'<span class="ew-vd-count" data-stage-status data-running>실행 중</span>'
-   :`<span class="ew-vd-count" data-stage-status${st.jobs.some(j=>val(j))?'':' data-untouched'}>${info.done} / ${info.n} 완료</span>`);
- }
- return `<div class="ew-center-task-row ew-overview-stage-row" role="listitem" data-stage-state="${info.state}"${mine?' data-current="true"':''}><button type="button" class="ew-operation-stage" data-action="stage_open" data-node-id="${st.id}"${mine?' aria-current="step"':''}><span class="ew-center-task-number" aria-hidden="true">${index+1}</span><span class="ew-overview-stage-text"><strong>${esc(st.name)}</strong>${info.n?`<small>작업 ${info.n}개</small>`:''}</span> <span class="ew-overview-stage-state">${marks.join(' ')}</span>${I('69549')}</button></div>`;
+// Where a stage stands, as one thing: what to see to comes first, then running, then done, then how far.
+function stageState(st){
+ const info=stageInfo(st);
+ if(info.state==='empty')return stateHTML('작업 없음','cond');
+ if(!run())return stateHTML(`작업 ${info.n}개`,'',true);
+ const failed=st.jobs.filter(j=>val(j)==='failed').length,poor=st.jobs.filter(j=>val(j)==='bad').length;
+ if(failed&&poor)return stateHTML(`손볼 작업 ${failed+poor}개`,'bad');
+ if(failed)return stateHTML(`실행 실패 ${failed}`,'bad');
+ if(poor)return stateHTML(`미흡 ${poor}`,'bad');
+ if(info.busy)return stateHTML('실행 중','');
+ if(info.state==='done')return stateHTML('완료','ok');
+ return stateHTML(`${info.done} / ${info.n} 완료`,'',!st.jobs.some(j=>val(j)));
 }
-function overviewHTML(){
+// A job: where it stands and, only when there is something to do, the one button for it.
+function jobView(j){
+ const v=val(j),human=j.kind===H;
+ if(v==='running')return {label:'실행 중',tone:''};
+ if(v==='ok')return {label:'적합',tone:'ok'};
+ if(v==='bad')return {label:'미흡',tone:'bad'};
+ if(v==='done')return {label:'실행 완료',tone:'ok'};
+ if(v==='failed')return {label:'실행 실패',tone:'bad'};
+ return {label:human?'확인 필요':'실행 필요',tone:'',quiet:true};
+}
+const runButton=(j,label,icon,off='')=>`<button type="button" class="ew-vd-run" data-action="job_run" data-job-id="${j.id}" aria-label="${esc(j.name)} ${label}"${off}>${icon}<span>${label}</span></button>`;
+function jobAct(j){
+ const v=val(j),human=j.kind===H,live=Boolean(run()),name=esc(j.name);
+ if(v==='running')return runButton(j,'실행 중',PLAY,' disabled data-own-disabled="true"');
+ if(v==='failed')return runButton(j,'다시 실행',RETRY);
+ if(v)return '';
+ if(!human)return runButton(j,'실행',PLAY);
+ return live?`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="job_decide" data-job-id="${j.id}" data-verdict="completed" aria-label="${name} 적합">적합</button><button type="button" class="ew-vd-confirm-more" data-action="job_verdict" data-job-id="${j.id}" aria-haspopup="menu" aria-expanded="false" aria-label="${name} 다른 판정">${I('f17e6')}</button></span>`:'';
+}
+// What was on the row before and is now one press away: the record of the job, running it again, changing the verdict.
+function jobUnder(j){
+ const v=val(j),human=j.kind===H,at=run()?.at?.[j.id]||SAMPLE_AT;
+ const record=v==='ok'||v==='bad'?`${v==='ok'?'적합':'미흡'} · EES 공용 계정 · ${at}`:v==='done'||v==='failed'?`1차 실행 · ${at} · ${v==='done'?'실행 완료':'실행 실패'}`:v==='running'?'실행 중':'아직 기록이 없습니다.';
+ const again=v==='done'?`<button type="button" class="ew-vd-run" data-action="job_run" data-job-id="${j.id}" aria-label="${esc(j.name)} 다시 실행">${RETRY}<span>다시 실행</span></button>`
+  :human&&(v==='ok'||v==='bad')?`<button type="button" class="ew-vd-run" data-action="job_verdict" data-job-id="${j.id}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(j.name)} 판정 바꾸기"><span>판정 바꾸기</span></button>`:'';
+ return `<div class="ew-run-job-under" id="job-under-${j.id}"><p>${esc(record)}</p>${again}<button type="button" class="ew-text" data-action="job_detail" data-job-id="${j.id}" aria-label="${esc(j.name)} 자세히">자세히</button></div>`;
+}
+function jobHTML(j,number){
+ const open=S.job===j.id,view=jobView(j),human=j.kind===H;
+ return `<div class="ew-run-job" role="listitem" data-stage-job="${j.id}" data-handler="${human?'human':'service'}" data-expanded="${open}"><div class="ew-run-job-row" data-row="job" data-job-id="${j.id}"><button type="button" class="ew-run-job-toggle" data-action="job_toggle" data-job-id="${j.id}" aria-expanded="${open}"${open?` aria-controls="job-under-${j.id}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(j.name)}</strong><small><b>${human?'직접 판정':'자동 판정'}</b>${j.line?' · '+esc(j.line):''}</small></span></button> ${stateHTML(view.label,view.tone,view.quiet,'data-decision-status')} <span class="ew-run-act">${jobAct(j)}</span>${I('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${open?jobUnder(j):''}</div>`;
+}
+function stageHTML(st,index,current){
+ const info=stageInfo(st),live=Boolean(run()),mine=Boolean(current)&&current.id===st.id,open=S.open===st.id&&info.n>0,name=esc(st.name),fixed=!info.n;
+ // the open stage offers 지금 실행 for its tool jobs not yet run, in the same place a job has its button
+ const fresh=open&&live&&st.jobs.some(j=>j.kind===T&&!val(j)),act=open&&live&&info.busy?`<button type="button" class="ew-vd-run" disabled data-own-disabled="true" aria-label="${name} 단계 실행 중">${PLAY}<span>실행 중</span></button>`
+  :fresh?`<button type="button" class="ew-vd-run" data-action="stage_run" data-node-id="${st.id}" aria-label="${name} 단계 지금 실행">${PLAY}<span>지금 실행</span></button>`:'';
+ const head=fixed?`<span class="ew-run-stage-toggle"><span class="ew-center-task-number" aria-hidden="true">${index+1}</span><strong>${name}</strong></span>`
+  :`<button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="${st.id}" aria-expanded="${open}"${open?` aria-controls="stage-jobs-${st.id}"`:''}${mine?' aria-current="step"':''}><span class="ew-center-task-number" aria-hidden="true">${index+1}</span><strong>${name}</strong></button>`;
+ return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-stage="${st.id}" data-stage-state="${info.state}" data-open="${open}"${mine?' data-current="true"':''}${fixed?' data-static="true"':''}><div class="ew-run-stage-row" data-row="stage" data-node-id="${st.id}">${head} ${stageState(st)} <span class="ew-run-act">${act}</span>${fixed?'<span></span>':I('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${open?`<div class="ew-run-jobs" id="stage-jobs-${st.id}" role="list" aria-label="${name} 작업">${st.jobs.map((j,n)=>jobHTML(j,n+1)).join('')}</div>`:''}</div>`;
+}
+function screenHTML(){
  const p=proc(),live=Boolean(run()),current=currentStage(),holes=emptyStages().length,last=S.last[S.proc],name=esc(p.name);
  const withJobs=p.stages.filter(st=>st.jobs.length),doneStages=withJobs.filter(st=>st.jobs.every(settled)).length;
- // the one action of the page: 시작, then 이어서 하기 (the stage to go on with), then 끝내기
- const action=finishable()?FINISH
-  :live?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_continue" data-node-id="${current.id}" aria-label="${name} 이어서 하기 · ${esc(current.name)}">${PLAY}<span>이어서 하기</span></button>`
-  :`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${name} 시작"${holes?WHY_OFF:''}>${PLAY}<span>시작</span></button>`;
- // a round cannot start while a stage has no job (the server refuses it): said where 시작 is, with the way to mend it
- const blocked=blockedHTML();
- return `<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-overview"><section class="ew-operation-overview">`
-  +`<div class="ew-overview-head"><div><h2>${name}</h2>${p.purpose?`<p class="ew-overview-purpose">${esc(p.purpose)}</p>`:''}<p class="ew-center-scope">${esc(scopeLine())}</p>${!live&&last?`<p class="ew-last-run"><i aria-hidden="true"></i>지난 회차 · ${esc(last.at)} 끝남</p>`:''}</div></div>${blocked}`
-  +`<div class="ew-center-task-heading ew-stage-summary ew-overview-summary"><h3>단계 ${p.stages.length}개</h3>${live?`<span class="ew-stage-completed">${doneStages} / ${withJobs.length} 완료</span>`:''}${action}</div>`
-  +`<div class="ew-center-task-list ew-operation-stages" role="list" aria-label="업무 단계">${p.stages.map((st,index)=>stageRowHTML(st,index,current)).join('')}</div></section></div>`;
-}
-
-// ---- the stage screen: the product's own markup for the same data (ees-work-view.js workStageHTML) ----
-function rowView(j){
- const v=val(j),human=j.kind===H;
- if(v==='running')return {group:'running',label:'실행 중',tone:'none'};
- if(v==='ok')return {group:'result',label:'적합',tone:'ok'};
- if(v==='bad')return {group:'result',label:'미흡',tone:'bad'};
- if(v==='done')return {group:'result',label:'실행 완료',tone:'ok'};
- if(v==='failed')return {group:'result',label:'실행 실패',tone:'none'};
- return {group:'waiting',label:human?'확인 필요':'실행 필요',tone:'none'};
-}
-function rowHTML(j,number){
- const v=val(j),human=j.kind===H,live=Boolean(run()),{group,label,tone}=rowView(j),id=esc(j.id),name=esc(j.name);
- const tried=!human&&(v==='done'||v==='failed'),runLabel=v==='running'?'실행 중':tried?'다시 실행':'실행';
- const execution=human?'':`<button type="button" class="ew-vd-run" data-action="${live?'stage_execute':'stage_start'}" data-job-id="${id}" aria-label="${name} ${runLabel}"${live?' data-mutation':''}${v==='running'?' disabled data-own-disabled="true"':''}>${tried?RETRY:PLAY}<span>${runLabel}</span></button>`;
- const dot=group==='result'?`<i class="ew-vd-dot" data-verdict="${tone}"></i>`:'';
- const state=`<span class="${group==='result'?'ew-vd-final':'ew-vd-state'}" data-decision-status>${dot}<span>${label}</span></span>`;
- const choice=human&&live&&!v?`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="${id}" data-verdict="completed" data-mutation aria-label="${name} 적합">적합</button><button type="button" class="ew-vd-confirm-more" data-action="stage_verdict" data-job-id="${id}" aria-haspopup="menu" aria-expanded="false" aria-controls="ees-stage-verdict-menu" aria-label="${name} 다른 판정">${I('f17e6')}</button></span>`
-  :human&&live?`<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="${id}" data-verdict="${tone}" aria-haspopup="menu" aria-expanded="false" aria-controls="ees-stage-verdict-menu" aria-label="${name} ${label}">${dot}<span>${label}</span>${I('f17e6')}</button>`:state;
- const word=human?'판정 기록':'판정 근거',evidence=human||tried?`<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="${id}" aria-expanded="false" aria-label="${name} ${word} 펼치기">${word}${I('f17e6')}</button>`:'';
- return `<section class="ew-vd-entry ew-center-task-row" data-key="stage-job-${id}" data-stage-job="${id}" data-vd-item="${id}" data-handler="${human?'human':'service'}" data-expanded="false"><div class="ew-vd-item"><span class="ew-center-task-number" aria-hidden="true">${number}</span><div class="ew-vd-item-top"><button type="button" class="ew-vd-name" data-action="job" data-job-id="${id}">${name}</button><small class="ew-center-task-description"><b data-decision-actor>${human?'직접 판정':'자동 판정'}</b>${j.line?' · '+esc(j.line):''}</small></div><div class="ew-vd-item-meta">${execution}<div class="ew-vd-decision">${choice}${evidence}</div></div></div></section>`;
-}
-function stageHTML(){
- const p=proc(),st=stageOf(S.stage),jobs=st.jobs,live=Boolean(run()),name=esc(st.name);
- const views=jobs.map(rowView),completed=jobs.filter(settled).length,counts=new Map();
- views.forEach(view=>{const key=view.tone+'|'+view.label;if(!counts.has(key))counts.set(key,{...view,n:0});counts.get(key).n++;});
- const legend=[...counts.values()].map(c=>`<span><i class="ew-vd-dot" data-verdict="${c.tone}"></i>${c.label} ${c.n}</span>`).join('');
- const busy=views.some(view=>view.group==='running'),hasTool=jobs.some(j=>j.kind===T),fresh=jobs.some(j=>j.kind===T&&!val(j));
- const runButton=`<button type="button" class="ew-secondary ew-stage-run-button" data-action="${live?'execute_scope':'stage_start'}" data-node-id="${st.id}"${live?' data-mutation':''} aria-label="${name} 단계 ${live?'실행':'시작'}"${(!live||fresh)&&!busy?'':' disabled data-own-disabled="true"'}>${PLAY}<span>${busy?'실행 중':live?'지금 실행':'시작'}</span></button>`;
- // New in this mock, one thing only: when this stage is done and a later one still has work, the place of 지금 실행
- // offers the way on (to the next such stage in order, never back to an earlier one). And 시작 is off here too while a stage has no job, as on the first screen.
- const later=p.stages.slice(p.stages.indexOf(st)+1).find(next=>next.jobs.length&&!next.jobs.every(settled));
- const onward=live&&jobs.length&&jobs.every(settled)?later||null:null;
- const action=finishable()?FINISH
-  :onward?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="${onward.id}" aria-label="다음 단계 ${esc(onward.name)} 열기"><span>다음 단계</span></button>`
-  :!live&&emptyStages().length?runButton.replace(' aria-label=',WHY_OFF+' aria-label=')
-  :!live||hasTool||busy?runButton:'';
- // The product folds the jobs that came out well, except the first one a tool settled.
- const good=jobs.filter((j,i)=>views[i].group==='result'&&views[i].tone==='ok'),kept=good.find(j=>j.kind===T),rest=good.filter(j=>j!==kept),open=S.folded[st.id]!==true;
- const fold=rest.length?`<button type="button" class="ew-vd-group" data-action="stage_approved" aria-expanded="${open}" aria-controls="ees-stage-tasks">${I('69549')}<span class="ew-vd-group-label">완료 작업 ${rest.length}건 ${open?'접기':'더 보기'}</span></button>`:'';
- const list=jobs.map((j,i)=>open||!rest.includes(j)?rowHTML(j,i+1):'').join('');
- return `<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage"><nav class="ew-center-breadcrumb" aria-label="업무 경로"><button type="button" class="ew-run-back" data-action="stage_back">${esc(p.name)}</button><span aria-hidden="true">›</span><span aria-current="page">${name}</span></nav>`
-  +`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>${name}</h2><p class="ew-center-scope">${esc(scopeLine())}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="단계 더 보기" data-action="stage_details">${I('a953c')}</button></div></div></header>`
-  +`<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button><button type="button" data-action="stage_tab" data-tab="rules" aria-pressed="false">판정 기준</button></nav>`
-  +(!live&&emptyStages().length?`<div class="ew-stage-runtime">${blockedHTML()}</div>`:'')
-  +`<div class="ew-center-task-heading ew-stage-summary"><h3>작업 ${jobs.length}개</h3><span class="ew-stage-completed">${completed} / ${jobs.length} 완료</span><div class="ew-center-counts">${legend}</div>${action}</div>`
-  +`<div class="ew-vd-body ew-center-task-list" id="ees-stage-tasks">${list||'<p class="ew-empty">등록된 작업이 없습니다.</p>'}${fold}</div></div>`;
+ // the one dark button of the page: 시작 before a round, 끝내기 when every job is settled, none in between
+ const action=finishable()?FINISH:live?'':`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${name} 시작"${holes?WHY_OFF:''}>${PLAY}<span>시작</span></button>`;
+ return `<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run">`
+  +`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>${name}</h2>${p.purpose?`<p class="ew-overview-purpose">${esc(p.purpose)}</p>`:''}<p class="ew-center-scope">${esc(scopeLine())}</p>${!live&&last?`<p class="ew-last-run"><i aria-hidden="true"></i>지난 회차 · ${esc(last.at)} 끝남</p>`:''}</div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="run_details">${I('a953c')}</button></div></div></header>`
+  +`<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="run_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="run_tab" data-tab="log" aria-pressed="false">실행 기록</button><button type="button" data-action="run_tab" data-tab="rules" aria-pressed="false">판정 기준</button></nav>`
+  +blockedHTML()
+  +`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${p.stages.length}개</h3>${live?`<span class="ew-stage-completed">${doneStages} / ${withJobs.length} 완료</span>`:''}${action}</div>`
+  +`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">${p.stages.map((st,index)=>stageHTML(st,index,current)).join('')}</div></div>`;
 }
 
 // ---- what the strip says about each screen. Guide text only. ----
 const SCREENS={
- SL1:{when:'절차를 처음 열었을 때(시작 전)',what:'단계 목록을 작업 목록과 같은 모양으로: 한 면, 번호와 세로선, 이름과 작업 수. 제목 24px, 그 아래 목적과 작업 위치 한 줄. ‘시작’은 목록 제목 줄 오른쪽(단계 화면과 같은 자리)이고 누르면 첫 단계가 바로 열림'},
- SL2:{when:'단계 화면(시작한 뒤, 또는 단계 줄을 눌렀을 때)',what:'지금 제품 그대로. 하나만 더함: 이 단계를 다 하고 뒤에 남은 단계가 있으면 ‘지금 실행’ 자리에 ‘다음 단계’. 왼쪽 위 절차 이름을 누르면 단계 목록'},
- SL3:{when:'하는 중에 단계 목록으로 돌아왔을 때',what:'끝난 단계는 초록 점과 ‘완료’, 나머지는 ‘n / N 완료’. 이어서 할 단계는 번호가 파랑이고 ‘이어서 하기’가 그 단계를 엶'},
- SL4:{when:'실패했거나 손볼 작업이 있을 때',what:'그 단계 줄에 주황 표시(실행 실패 1). 단계 화면이 그 작업에 쓰는 말 그대로'},
- SL5:{when:'모든 단계를 끝냈을 때',what:'‘3 / 3 완료’와 ‘끝내기’. 끝내면 지난 회차가 남고 다시 ‘시작’'},
- SL6:{when:'작업이 없는 단계가 있는 절차(말씀하신 경우)',what:'‘시작’이 꺼지고 그 단계 줄에 ‘작업 없음’, 위에 할 일 한 줄과 ‘워크스페이스에서 열기’(단계 화면에도 같은 줄). 지금 제품은 ‘시작’이 켜져 있고 누르면 서버가 거절함'},
- SL7:{when:'단계가 많고 상태가 섞인 회차(단계 8개)',what:'줄 높이 56px(지금 71px). 완료 · 하는 중 · 손볼 것 · 아직이 오른쪽 한 열에서 구분됨'}
+ SL1:{when:'절차를 처음 열었을 때(시작 전)',what:'한 화면에 단계가 차례로 보임. 단계 줄은 큰 번호와 이름, 오른쪽에 작업 수. 줄을 누르면 그 자리에서 작업이 펼쳐짐. ‘시작’을 누르면 첫 단계가 펼쳐짐'},
+ SL2:{when:'‘시작’을 누른 뒤',what:'첫 단계 아래에 그 단계의 작업이 들여쓰여 보임. 모든 줄의 오른쪽이 같은 세 자리: 상태 · 할 일 단추 하나 · 펼치기. 단추는 할 일이 있는 줄에만 있음'},
+ SL3:{when:'하는 중(다시 들어왔을 때도 이 모습)',what:'끝난 단계는 접혀서 초록 점과 ‘완료’. 이어서 할 단계가 펼쳐져 있고 번호가 파랑. 단계를 다 하면 접히고 다음 단계가 펼쳐짐'},
+ SL4:{when:'실패한 작업이 있을 때',what:'그 작업 줄에 빨간 점 ‘실행 실패’와 ‘다시 실행’. 단계 줄에도 ‘실행 실패 1’'},
+ SL5:{when:'모든 단계를 끝냈을 때',what:'단계가 모두 접혀 ‘완료’, 목록 제목 줄에 ‘끝내기’. 끝내면 지난 회차가 남고 다시 ‘시작’'},
+ SL6:{when:'작업이 없는 단계가 있는 절차(말씀하신 경우)',what:'‘시작’이 꺼지고 그 단계 줄에 ‘작업 없음’, 위에 할 일 한 줄과 ‘워크스페이스에서 열기’. 지금 제품은 ‘시작’이 켜져 있고 누르면 서버가 거절함'},
+ SL7:{when:'단계가 많고 상태가 섞인 회차(단계 8개)',what:'접힌 단계는 한 줄씩이라 여덟 단계의 상태가 한눈에 보이고, 하던 단계만 펼쳐져 있음'}
 };
-
 function where(){
- if(S.view==='stage')return 'SL2';
  if(S.proc==='setup')return 'SL7';
  if(S.empty)return 'SL6';
  if(!run())return 'SL1';
  if(finishable())return 'SL5';
  if(jobsOf().some(trouble))return 'SL4';
- return 'SL3';
+ return jobsOf().some(j=>val(j))?'SL3':'SL2';
 }
 const compact=()=>window.innerWidth<1440,narrow=()=>window.innerWidth<1000;
 // Drawing replaces the panel: what had the focus is found again by what it is, not by where the next button happens to be.
 function focusKey(){
- const el=document.activeElement;if(!el||!panel.contains(el))return '';
- const row=el.closest('[data-stage-job]');
- if(row)return `[data-stage-job="${row.dataset.stageJob}"] .${el.classList[0]}`;
- return el.dataset.action?`[data-action="${el.dataset.action}"]`+(el.dataset.nodeId?`[data-node-id="${el.dataset.nodeId}"]`:'')+(el.dataset.tab?`[data-tab="${el.dataset.tab}"]`:''):el.classList[0]?'.'+el.classList[0]:'';
+ const el=document.activeElement;if(!el||!panel.contains(el)||el===panel)return '';
+ const job=el.closest('[data-stage-job]'),stage=el.closest('[data-stage]');
+ if(job)return `[data-stage-job="${job.dataset.stageJob}"] .${el.classList[0]}`+(el.dataset.action?`[data-action="${el.dataset.action}"]`:'');
+ if(stage)return `[data-stage="${stage.dataset.stage}"]>.ew-run-stage-row .${el.classList[0]}`;
+ return el.dataset.action?`[data-action="${el.dataset.action}"]`+(el.dataset.tab?`[data-tab="${el.dataset.tab}"]`:''):'';
 }
 function render({keep=false}={}){
  const box=$('#ees-work-content',panel),top=keep&&box?box.scrollTop:0,had=keep?focusKey():'';
@@ -388,81 +394,93 @@ function render({keep=false}={}){
  // under 1440 the product folds the left menu to a rail: the same markup, marked compact, its groups closed
  rail.setAttribute('data-compact',String(compact()));
  if(compact()){all('.ew-category-toggle',rail).forEach(button=>button.setAttribute('aria-expanded','false'));all('.ew-category-body',rail).forEach(body=>{body.setAttribute('aria-hidden','true');body.setAttribute('inert','');});}
- panel.innerHTML=S.view==='stage'?stageHTML():overviewHTML();
+ panel.innerHTML=screenHTML();
  if(top)$('#ees-work-content',panel).scrollTop=top;
  if(had){const again=$(had,panel);if(again&&!again.disabled)again.focus({preventScroll:true});}
  const id=where(),info=SCREENS[id];
- $('#mock-badge').textContent='시안 1 · 저장·실행 안 됨 · '+id;
+ $('#mock-badge').textContent='시안 2 · 저장·실행 안 됨 · '+id;
  all('[data-step]',guide).forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.step===id)));
  $('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>이 시안</b>${esc(info.what)}</span>`;
 }
-function focus(selector){const target=$(selector,panel);if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}return Boolean(target);}
+function focus(selector){const target=$(selector,panel);if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}return Boolean(target&&!target.disabled);}
+const inPanel=()=>panel.contains(document.activeElement)&&document.activeElement!==panel;
 function note(text){noteBox.textContent=text;clearTimeout(note.timer);note.timer=setTimeout(()=>{noteBox.textContent='';},3600);}
 const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
 
 // ---- what a press does. Nothing is saved or run: a 'run' is a short wait that ends well. ----
-function startRun(){S.runs[S.proc]={jobs:{}};S.folded={};serial++;}
-// Entering a stage puts the focus at the next job, on its name: a key held down must not decide a job or move on.
-function focusNext(){
- const next=stageOf(S.stage).jobs.find(j=>!settled(j));
- return Boolean(next)&&focus(`[data-stage-job="${next.id}"] .ew-vd-name`)||focus('.ew-run-back');
+const stageToggle=id=>`[data-stage="${id}"]>.ew-run-stage-row>.ew-run-stage-toggle`,jobToggle=id=>`[data-stage-job="${id}"] .ew-run-job-toggle`;
+function startRun(){S.runs[S.proc]={jobs:{},at:{}};S.job='';serial++;}
+const stageOfJob=id=>proc().stages.find(st=>st.jobs.some(j=>j.id===id));
+// Opening a stage shows its jobs and closes the stage that was open: one stage is open at a time.
+// The open stage is brought into view whole when it fits, else from its own row down.
+function reveal(id){
+ const box=id&&$(`[data-stage="${id}"]`,panel),view=$('#ees-work-content',panel);if(!box)return;
+ const b=box.getBoundingClientRect(),v=view.getBoundingClientRect(),over=b.bottom-(v.bottom-16);
+ if(b.top<v.top)view.scrollTop-=v.top-b.top+8;else if(over>0)view.scrollTop+=Math.min(over,b.top-v.top-8);
 }
-const inPanel=()=>panel.contains(document.activeElement)&&document.activeElement!==panel;
-function openStage(id){S.view='stage';S.stage=id;render();focusNext();}
-function backToOverview(){const from=S.stage;S.view='overview';render();focus(`[data-action=stage_open][data-node-id="${from}"]`);}
-// A run turns its button off for a moment. The focus waits on that job's name and returns to the button when the run
-// ends, unless the person has gone elsewhere meanwhile. It never moves on to the action of the page.
+function openStage(id){S.open=id;S.job='';render({keep:true});reveal(id);}
+// When the open stage is done it folds, and the stage to go on with opens: the next one in order with work left, or,
+// when none follows, the first one with work left. The focus goes to that stage's row, never to a button that decides.
+function settle(jobId){
+ const st=stageOfJob(jobId);
+ // the button just pressed may be gone from the row: the focus then stays on that job, on its name
+ if(S.open!==st.id||!st.jobs.every(settled)){render({keep:true});if(!inPanel())focus(jobToggle(jobId));return;}
+ const stages=proc().stages,later=stages.slice(stages.indexOf(st)+1).find(next=>next.jobs.length&&!next.jobs.every(settled)),next=later||currentStage();
+ const held=inPanel()&&Boolean(document.activeElement.closest(`[data-stage="${st.id}"]`));
+ S.open=next?next.id:'';S.job='';render({keep:true});
+ if(held||!inPanel())focus(stageToggle(next?next.id:st.id));
+ reveal(next?next.id:'');
+}
+// A run turns its button off for a moment. The focus waits on that job's name and returns to the row when the run
+// ends, unless the person has gone elsewhere meanwhile.
 function execute(ids){
- const live=run(),mine=serial,queue=[...ids];let parked='';
- const park=id=>{if(S.view==='stage'&&!inPanel()&&focus(`[data-stage-job="${id}"] .ew-vd-name`))parked=id;};
- const step=()=>{const id=queue.shift();
-  if(!id){render({keep:true});const at=document.activeElement?.closest('[data-stage-job]');
-   if(parked&&S.view==='stage'&&at&&at.dataset.stageJob===parked&&document.activeElement.classList.contains('ew-vd-name'))focus(`[data-stage-job="${parked}"] .ew-vd-run:not(:disabled)`);
-   return;}
-  live.jobs[id]='running';render({keep:true});park(id);
-  setTimeout(()=>{if(run()!==live||serial!==mine)return;live.jobs[id]='done';step();},700);};
+ const live=run(),mine=serial,queue=[...ids];
+ const step=()=>{const id=queue.shift();if(!id)return;
+  live.jobs[id]='running';render({keep:true});const parked=!inPanel()&&focus(jobToggle(id));
+  setTimeout(()=>{if(run()!==live||serial!==mine)return;live.jobs[id]='done';live.at[id]=stamp();
+   if(queue.length){render({keep:true});step();return;}
+   settle(id);if(parked&&!inPanel())focus(jobToggle(id));},700);};
  step();
 }
 // After 끝내기 the focus goes to the panel, not to 시작: one more press of the same key must not start a round.
-function finish(){S.runs[S.proc]=null;S.last[S.proc]={at:stamp()};S.view='overview';S.folded={};serial++;render();panel.focus({preventScroll:true});}
+function finish(){S.runs[S.proc]=null;S.last[S.proc]={at:stamp()};S.open='';S.job='';serial++;render();panel.focus({preventScroll:true});}
 
 document.addEventListener('click',event=>{
  const target=event.target;
  if(target.closest('#mock-guide'))return;
- const el=target.closest('[data-action],[data-none]');if(!el||el.disabled)return;
+ const el=target.closest('[data-action],[data-none]'),row=target.closest('[data-row]');
+ // a press on a row outside its buttons folds or unfolds it, as a press on its name does
+ if(!el&&row){if(row.dataset.row==='stage'){if(stageOf(row.dataset.nodeId).jobs.length)openStage(S.open===row.dataset.nodeId?'':row.dataset.nodeId);}else{S.job=S.job===row.dataset.jobId?'':row.dataset.jobId;render({keep:true});}return;}
+ if(!el||el.disabled)return;
  if(el.hasAttribute('data-none')){note(NOT_HERE);return;}
  const action=el.dataset.action,jobId=el.dataset.jobId||'',nodeId=el.dataset.nodeId||'';
- if(action==='workflow'){S.proc=el.dataset.workflowId;S.empty=false;S.view='overview';S.stage='';render();return;}
- if(action==='stage_open'){openStage(nodeId);return;}
- if(action==='stage_back'){backToOverview();return;}
- if(action==='overview_start'){startRun();openStage(currentStage().id);return;}
- if(action==='overview_continue'){openStage(currentStage().id);return;}
- if(action==='stage_next'){openStage(nodeId);return;}
- if(action==='stage_start'){startRun();if(jobId){render();focus(`[data-stage-job="${jobId}"] .ew-vd-run`);execute([jobId]);}else{render();focus('.ew-stage-summary>.ew-stage-run-button:not(:disabled)')||focusNext();}return;}
- if(action==='stage_execute'){execute([jobId]);return;}
- if(action==='execute_scope'){execute(stageOf(S.stage).jobs.filter(j=>j.kind===T&&!val(j)).map(j=>j.id));return;}
- if(action==='stage_decide'){run().jobs[jobId]='ok';render({keep:true});focus(`[data-stage-job="${jobId}"] .ew-vd-pick`);return;}
- if(action==='stage_approved'){S.folded[S.stage]=S.folded[S.stage]!==true;render({keep:true});focus('.ew-vd-group');return;}
+ if(action==='workflow'){S.proc=el.dataset.workflowId;S.empty=false;S.job='';S.open=currentStage()?.id||'';render();reveal(S.open);return;}
+ if(action==='stage_toggle'){openStage(S.open===nodeId?'':nodeId);return;}
+ if(action==='job_toggle'){S.job=S.job===jobId?'':jobId;render({keep:true});return;}
+ if(action==='overview_start'){startRun();S.open=currentStage().id;render();reveal(S.open);focus(jobToggle(currentStage().jobs[0].id));return;}
+ if(action==='job_run'){if(!run())startRun();if(S.open!==stageOfJob(jobId).id)S.open=stageOfJob(jobId).id;execute([jobId]);return;}
+ if(action==='stage_run'){execute(stageOf(nodeId).jobs.filter(j=>j.kind===T&&!val(j)).map(j=>j.id));return;}
+ if(action==='job_decide'){run().jobs[jobId]='ok';run().at[jobId]=stamp();settle(jobId);return;}
  if(action==='finish_run'){finish();return;}
  if(action==='workspace_open'){note('시안입니다. 제품에서는 워크스페이스에서 이 절차의 편집 화면이 열립니다.');return;}
- if(action==='stage_tab'){if(el.dataset.tab!=='work')note('시안입니다. 실행 기록과 판정 기준 탭은 지금 제품 그대로이고 이번 시안에서 다루지 않습니다.');return;}
- if(action==='stage_details'){note('시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다.');return;}
- if(action==='job'){note('시안입니다. 작업 이름을 누르면 지금 제품처럼 작업 화면이 열립니다. 이번 시안에서 다루지 않습니다.');return;}
- if(action==='stage_evidence'){note('시안입니다. 판정 기록·판정 근거는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다.');return;}
- if(action==='stage_verdict'){note('시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다.');return;}
+ if(action==='run_tab'){if(el.dataset.tab!=='work')note('시안입니다. 실행 기록과 판정 기준은 절차 전체의 탭으로 옮깁니다. 이번 시안에서 내용은 그리지 않았습니다.');return;}
+ if(action==='run_details'){note('시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다.');return;}
+ if(action==='job_detail'){note('시안입니다. ‘자세히’는 지금 제품처럼 작업 화면을 엽니다. 이번 시안에서 다루지 않습니다.');return;}
+ if(action==='job_verdict'){note('시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다.');return;}
 });
 
 // ---- the strip: jump to a screen as a person would have reached it ----
+const at=ids=>Object.fromEntries(ids.map(id=>[id,SAMPLE_AT]));
 const PRESET={
  SL1:s=>s,
- SL2:s=>Object.assign(s,{view:'stage',stage:'s1',runs:{...s.runs,fw:{jobs:{}}}}),
- SL3:s=>Object.assign(s,{runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'done'}}}}),
- SL4:s=>Object.assign(s,{runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'failed'}}}}),
- SL5:s=>Object.assign(s,{runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'done',d:'ok',e:'done',f:'ok'}}}}),
+ SL2:s=>Object.assign(s,{open:'s1',runs:{...s.runs,fw:{jobs:{},at:{}}}}),
+ SL3:s=>Object.assign(s,{open:'s2',runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'done'},at:at(['a','b','c'])}}}),
+ SL4:s=>Object.assign(s,{open:'s2',runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'failed'},at:at(['a','b','c'])}}}),
+ SL5:s=>Object.assign(s,{runs:{...s.runs,fw:{jobs:{a:'ok',b:'done',c:'done',d:'ok',e:'done',f:'ok'},at:at(['a','b','c','d','e','f'])}}}),
  SL6:s=>Object.assign(s,{empty:true}),
- SL7:s=>Object.assign(s,{proc:'setup'})
+ SL7:s=>Object.assign(s,{proc:'setup',open:'u4'})
 };
-function show(id){if(!PRESET[id])return;S=PRESET[id](fresh());serial++;clearTimeout(note.timer);noteBox.textContent='';render();}
+function show(id){if(!PRESET[id])return;S=PRESET[id](fresh());serial++;clearTimeout(note.timer);noteBox.textContent='';render();reveal(S.open);}
 function fold(collapsed){guide.dataset.collapsed=String(collapsed);const button=$('#mock-fold');button.textContent=collapsed?'안내 펴기':'안내 접기';button.setAttribute('aria-expanded',String(!collapsed));}
 guide.addEventListener('click',event=>{
  const step=event.target.closest('[data-step]');if(step){show(step.dataset.step);return;}
