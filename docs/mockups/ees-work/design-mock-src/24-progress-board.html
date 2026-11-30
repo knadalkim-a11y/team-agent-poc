@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>현황 시안 1 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<!-- Mock only: the guide strip above the frame. Not product UI; excluded from comparison. -->
+<style data-mock-frame>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff}
+body{display:flex;flex-direction:column}
+.mk-guide{flex:none;position:relative;z-index:90;font:400 13px/20px var(--ees-font-sans);color:#1d2128;background:#fff;border-bottom:1px dashed #5e6573;padding:8px 16px 10px}
+.mk-guide *{box-sizing:border-box}
+.mk-row{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;min-width:0}
+.mk-tag{font-size:12px;line-height:18px;font-weight:500;padding:4px 8px;border:1px dashed #5e6573;border-radius:2px;white-space:nowrap}
+.mk-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mk-guide button{font:inherit;font-size:13px;line-height:20px;font-weight:500;color:#1d2128;background:#fff;border:1px solid #c9ccd2;border-radius:2px;min-height:28px;padding:0 10px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.mk-guide button small{font-size:12px;font-weight:400;color:#5e6573}
+.mk-guide button:hover{background:#f8f9fa}
+.mk-guide button[aria-pressed="true"]{background:#e7e8eb;border-color:#1d2128}
+.mk-guide button:focus-visible{outline:2px solid #1d2128;outline-offset:2px}
+.mk-guide .mk-fold{margin-left:auto;border-color:transparent}
+.mk-text{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 20px;min-width:0}
+.mk-text b{font-weight:400;font-size:12px;color:#5e6573;margin-right:6px}
+/* folding takes the explanation away, not the buttons: the screens stay within reach on a short window */
+.mk-guide[data-collapsed="true"] .mk-text{display:none}
+.mk-stage{flex:1;min-height:0;display:flex;position:relative}
+.fu-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:10px 16px;border-radius:4px;background:#fff;color:#1d2128;border:1px dashed #5e6573;font:400 13px/20px var(--ees-font-sans);box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:100}
+.fu-toast[hidden]{display:none}
+/* a narrower window (a laptop): the strip stays short */
+@media (max-width:1699px){.mk-row{column-gap:10px}.mk-group{gap:4px}.mk-guide button{padding:0 8px}}
+/* a window too narrow for the frame (a preview panel beside a chat, a phone): the work panel only, and the screens of
+   the strip on one line that scrolls sideways so the strip never takes the screen */
+@media (max-width:999px){
+ .mk-guide{padding:6px 12px 8px}
+ .mk-guide button small{display:none}
+ .mk-row{flex-wrap:nowrap}
+ .mk-group{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+ .mk-guide .mk-fold{margin-left:0;flex:none}
+ .mk-tag{flex:none}
+ .mk-stage .fu-shell{grid-template-columns:minmax(0,1fr)}
+ .mk-stage :is(.fu-side,.fu-chat){display:none}
+}
+@media (max-width:559px){.mk-tag span{display:none}}
+</style>
+<!-- Context only: the frame around the work panel (left menu shell, top bar, chat). The product draws these in its
+     Svelte shell; the mock copies their measured sizes and colours from mock 23. The left menu content is the
+     product's own markup with one new entry (현황); the work panel uses the product's style sheet. -->
+<style data-mock-context="frame">
+.fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr) 560px;color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
+.fu-shell *{box-sizing:border-box}
+.fu-side{background:var(--ees-surface-sidebar);border-right:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0}
+.fu-brand{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:15px}
+.fu-brand svg{margin-left:auto;margin-right:6px;color:var(--ees-text-secondary)}
+.fu-logo{width:22px;height:22px;border-radius:6px;background:var(--ees-brand-solid);color:#fff;font-size:12px;display:grid;place-items:center}
+.fu-side-scroll{flex:1;min-height:0;overflow:auto;padding:0 8px}
+.fu-native{display:grid;gap:2px;margin:10px 0 0}
+.fu-native span{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;font-size:14px}
+.fu-native svg{flex:none;color:var(--ees-text-primary)}
+.fu-user{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--ees-line-divider);font-size:14px}
+.fu-user i{position:relative;width:22px;height:22px;border-radius:50%;background:var(--ees-line-control)}
+.fu-user i::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#22a559;border:1.5px solid var(--ees-surface-sidebar)}
+.fu-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.fu-top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--ees-line-divider)}
+.fu-top strong{font-size:15px;font-weight:700}
+.fu-top span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-panel-slot,.fu-chat-slot{flex:1;min-height:0;display:flex;flex-direction:column}
+.fu-main #ees-work-panel{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.fu-main #ees-work-panel>div,.fu-main #ees-work-panel>section{flex:1;min-height:0}
+/* the program's base style sheet (not one of the two product files) takes the native arrow off a select */
+.fu-main select{-webkit-appearance:none;appearance:none}
+/* the same sheet draws a check box itself (1px, grey 300, 4px corner) and makes every scroll bar .45rem */
+.fu-main input[type=checkbox]{-webkit-appearance:none;appearance:none;border:1px solid #cecece;border-radius:4px;background:#fff;cursor:pointer}
+.fu-main ::-webkit-scrollbar{width:.45rem;height:.45rem}
+.fu-main ::-webkit-scrollbar-thumb{border:1px solid #fff;border-radius:9999px;background-color:#d7d7d799}
+.fu-chat{border-left:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0;background:#fff}
+.fu-chat header{height:48px;flex:none;display:flex;align-items:center;gap:14px;padding:0 12px;font-size:14px}
+.fu-chat header b{font-weight:500;margin-right:auto}
+.fu-chat header svg{color:var(--ees-text-primary)}
+.fu-chat header small{font-size:12px}
+.fu-welcome{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 80px}
+.fu-welcome-mark{width:36px;height:36px;border-radius:50%;background:#f5f7fa;display:grid;place-items:center;margin:0 0 14px}
+.fu-welcome h3{margin:0;font-size:30px;line-height:36px;font-weight:400;color:var(--ees-text-primary)}
+.fu-welcome h3 span{display:block;color:#a4a9b3}
+.fu-welcome h4{display:flex;align-items:center;gap:4px;margin:22px 0 10px;font-size:12px;line-height:18px;font-weight:400;color:var(--ees-text-secondary)}
+.fu-prompts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;padding:0 10px}
+.fu-prompts>div{min-width:0}
+.fu-prompts p{margin:0;font-size:14.5px;line-height:20px;font-weight:500;color:var(--ees-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-prompts small{display:block;font-size:12.5px;line-height:18px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-composer{margin:0 24px 16px;border:1px solid var(--ees-text-primary);border-radius:8px;padding:16px 8px 8px 16px;font-size:14px;color:var(--ees-text-secondary)}
+.fu-composer p{margin:0 0 14px}
+.fu-composer div{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ees-text-primary)}
+.fu-composer div span{display:inline-flex;align-items:center;gap:6px}
+.fu-composer div i{margin-left:auto}
+.fu-composer div u{text-decoration:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e2e3e7;color:#fff}
+@media (max-width:1439px){.fu-shell{grid-template-columns:56px minmax(0,1fr) 480px}.fu-brand{justify-content:center;padding:0}.fu-brand strong,.fu-brand svg,.fu-user span,.fu-native{display:none}.fu-user{justify-content:center;padding:0}.fu-welcome{padding:0 40px}}
+.fu-side[data-compact=true] :is(.ew-recent,.ew-empty){display:none}
+@media (max-width:1199px){.fu-shell{grid-template-columns:56px minmax(0,1fr)}.fu-chat{display:none}}
+/* the new entry of the left menu has no product icon yet: drawn here in the stroke of the menu's other icons */
+#ees-work-entry .ew-nav-links button>svg.ew-pb-nav-icon{flex:none;width:18px;height:18px;color:#3b4252}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-scope-wrap[data-collapsed=true]{display:none}
+</style>
+<!-- New screen CSS for this proposal. Written with product tokens and product parts (the page head, the tabs, the
+     segmented bar and the dot); to be reused when a version of this mock is chosen for the product. -->
+<style data-new-screen="progress-board">
+/* 1판 · 현황: where every work stands, for the one who looks over all factories and systems. Viewing only.
+   Layout follows the width of the work panel (a named container, as the product's other list pages do). */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb{container-type:inline-size;container-name:ees-progress}
+[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-centered-stage:has(>.ew-pb){max-width:1200px}
+/* the head: when the numbers were read, and reading them again */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-heading-actions{display:flex;align-items:center;gap:10px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-heading-actions>.ew-icon-button>svg{display:block;width:16px;height:16px}
+/* the line above the list: how many, and the two things that need a look as switches */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading h3{margin:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-flags{display:flex;flex-wrap:wrap;gap:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-flag{display:inline-flex;align-items:center;gap:6px;min-height:28px;height:28px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-mark);background:var(--ees-surface-default);font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label);font-variant-numeric:tabular-nums;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-flag:hover{border-color:var(--ees-line-control-hover);background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-flag[aria-pressed=true]{border-color:var(--ees-text-primary);background:var(--ees-surface-selected);color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-flag:disabled{cursor:default;color:var(--ees-text-disabled);border-color:var(--ees-line-disabled);background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-dot{width:6px;height:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-switch{display:inline-flex;margin-left:auto;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-control);overflow:hidden}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-switch>button{min-height:30px;height:30px;padding:0 12px;border:0;border-radius:0;background:var(--ees-surface-default);font:var(--ees-type-label);font-weight:500;color:var(--ees-text-tertiary);cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-switch>button+button{border-left:1px solid var(--ees-line-control)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-switch>button[aria-pressed=true]{background:var(--ees-surface-selected);color:var(--ees-text-primary)}
+/* a mark: late (behind) or failed (stopped). Said in words, the dot only repeats it */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark{display:inline-flex;align-items:center;gap:5px;font:var(--ees-type-meta);font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=late]{color:var(--ees-status-attention)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=failed]{color:var(--ees-status-danger)}
+/* the percent with its bar: the bar is the product's segmented bar (done, failed, the rest) */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar{height:6px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i{min-width:0;border-radius:3px;background:var(--ees-surface-muted)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-part=done]{background:var(--ees-accent)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-part=failed]{background:var(--ees-status-danger)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-empty]{display:none}
+/* MN1 · every factory by every system. A cell is one press away from its works */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix[data-cols="1"]{width:min(100%,560px)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(th,td){padding:0;font-weight:400;text-align:left;vertical-align:top}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead :is(th,td){height:40px;vertical-align:middle;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead td{width:132px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody tr+tr>*{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(th,td)+:is(th,td){border-left:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix th>button{display:flex;align-items:center;width:100%;min-height:0;height:100%;padding:0 16px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead th>button{height:40px;font-weight:500;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody th{height:1px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody th>button{align-items:flex-start;padding:18px 16px;font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix th>button:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;width:100%;min-height:92px;padding:16px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>strong{font:700 22px/28px var(--ees-font-sans);letter-spacing:-.01em;color:var(--ees-text-primary);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>.ew-vd-bar{align-self:center}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>small{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>small>.ew-icon{width:14px;height:14px;margin-left:auto;opacity:.55}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell:hover>small>.ew-icon{opacity:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-none{display:flex;align-items:center;min-height:92px;padding:16px;font:var(--ees-type-label);color:var(--ees-text-disabled)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(button):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead tr>:first-child{border-top-left-radius:11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody tr:last-child>th>button{border-bottom-left-radius:11px}
+/* MN2 · the works of what was pressed: name and who, when it is next due, how far it is */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list-head,
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main{display:grid;grid-template-columns:minmax(0,1fr) auto 132px 232px 16px;align-items:center;column-gap:20px;padding:0 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main)>:is(.ew-pb-name,.ew-pb-h-name){grid-column:1;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-pb-marks{grid-column:2;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main)>:is(.ew-pb-due,.ew-pb-h-due){grid-column:3;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main)>:is(.ew-pb-progress,.ew-pb-h-progress){grid-column:4;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-icon{grid-column:5;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list-head{min-height:36px;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row+.ew-pb-row{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main{width:100%;min-height:60px;padding-top:8px;padding-bottom:8px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row[data-expanded=true]>.ew-pb-row-main{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list>.ew-pb-row:last-child[data-expanded=false]>.ew-pb-row-main{border-radius:0 0 11px 11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name{display:grid;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>small{font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-marks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due{display:grid;min-width:0;font:var(--ees-type-label);color:var(--ees-text-label);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due[data-late=true]>small{color:var(--ees-status-attention);font-weight:500}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress{display:grid;grid-template-columns:minmax(0,1fr) 44px 56px;align-items:center;column-gap:10px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress>strong{font:var(--ees-type-body);font-weight:700;color:var(--ees-text-primary);text-align:right;font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-icon{width:16px;height:16px;transition:transform var(--ees-motion-fast)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row[data-expanded=true]>.ew-pb-row-main>.ew-icon{transform:rotate(90deg)}
+/* MN3 · under a work: its stages, what needs a look, and the way to the work itself */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail{display:grid;gap:16px;padding:14px 16px 16px 16px;border-top:1px solid var(--ees-line-divider);background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list>.ew-pb-row:last-child>.ew-pb-detail{border-radius:0 0 11px 11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail h4{margin:0 0 6px;font:var(--ees-type-meta);font-weight:500;color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages{margin:0;padding:0;list-style:none;display:grid}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li{display:grid;grid-template-columns:20px minmax(0,1fr) auto 132px 232px 16px;align-items:center;column-gap:20px;min-height:32px;margin:0 -16px;padding:0 16px 0 16px;font:var(--ees-type-label);color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>b{grid-column:1;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>span:first-of-type{grid-column:2;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-marks{grid-column:3;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-due{grid-column:4;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-progress{grid-column:5;grid-row:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>b{font-weight:400;color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li[data-done=true]>span:first-of-type{color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>span:first-of-type>small{margin-left:8px;font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-progress>strong{font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-due{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-issues{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-issues>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font:var(--ees-type-label);color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-issues>li>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail-foot>button{min-height:34px;height:34px;padding:0 14px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:600}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail-foot>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+/* MN5 · what is due, by when: the late first, the far ones folded */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-group+.ew-pb-due-group{margin-top:20px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-group>h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:var(--ees-type-label);font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-group>h4>small{font:var(--ees-type-meta);font-weight:400;color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-group[data-kind=late]>h4{color:var(--ees-status-attention)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 4px;border:0;background:transparent;font:var(--ees-type-label);font-weight:600;color:var(--ees-text-label);cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold>.ew-icon{width:14px;height:14px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold[aria-expanded=true]>.ew-icon{transform:rotate(90deg)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row{display:grid;grid-template-columns:112px minmax(0,1fr) 148px 16px;align-items:center;column-gap:20px;width:100%;min-height:52px;padding:6px 16px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row+.ew-pb-due-row{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list>.ew-pb-due-row:first-child{border-radius:11px 11px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list>.ew-pb-due-row:last-child{border-radius:0 0 11px 11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list>.ew-pb-due-row:only-child{border-radius:11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-pb-date{font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-pb-when{font:var(--ees-type-label);color:var(--ees-text-tertiary);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row[data-late=true]>.ew-pb-when{color:var(--ees-status-attention);font-weight:500}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-icon{width:16px;height:16px}
+/* MN6 · the same dates on a line of weeks: a work from its start to its last due day, filled as far as it is done */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default);overflow-x:auto}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-inner{min-width:640px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row{display:grid;grid-template-columns:minmax(150px,240px) minmax(0,1fr);align-items:stretch}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row+.ew-pb-chart-row{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row>.ew-pb-chart-name{display:grid;align-content:center;width:100%;min-width:0;min-height:48px;padding:6px 16px;border:0;border-radius:0;border-right:1px solid var(--ees-line-divider);background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row>.ew-pb-chart-name{position:sticky;left:0;z-index:2;background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row>.ew-pb-chart-name:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row>.ew-pb-chart-name:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-name>strong{font:var(--ees-type-label);font-weight:600;color:var(--ees-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-name>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-track{position:relative;min-height:48px;background-image:linear-gradient(to right,var(--ees-line-divider) 1px,transparent 1px);background-size:calc(100% / var(--pb-weeks)) 100%}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-head .ew-pb-chart-track{min-height:32px;background-image:none;font:var(--ees-type-meta);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-head .ew-pb-chart-name{min-height:32px;cursor:default;font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-head .ew-pb-chart-track>span{position:absolute;top:7px;padding-left:6px;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-today{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--ees-text-primary);z-index:1}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-head .ew-pb-chart-today::after{content:"오늘";position:absolute;left:5px;top:7px;padding:0 4px;white-space:nowrap;background:var(--ees-surface-default);font:var(--ees-type-meta);font-weight:600;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-bar{position:absolute;top:50%;height:4px;margin-top:-2px;min-width:2px;border-radius:2px;background:var(--ees-line-control)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-point{position:absolute;top:50%;box-sizing:border-box;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ees-text-secondary);border-radius:50%;background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-point[data-state=done]{border-color:var(--ees-accent);background:var(--ees-accent)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-point[data-state=late]{border-color:var(--ees-status-attention);background:var(--ees-status-attention);border-radius:2px;transform:rotate(45deg)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-key>span{display:inline-flex;align-items:center;gap:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-key .ew-pb-chart-point{position:static;margin:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-nodue{position:absolute;top:50%;left:12px;transform:translateY(-50%);font:var(--ees-type-meta);color:var(--ees-text-disabled)}
+/* nothing running, and a part that could not be read: said where the list would be, with the one thing to do */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-empty{display:grid;justify-items:start;gap:12px;padding:28px 0 8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-empty h3{margin:0;font:var(--ees-type-heading);letter-spacing:-.01em;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-empty>button,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-problem>button{min-height:34px;height:34px;padding:0 14px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:600}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-problem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;padding:10px 12px 10px 14px;border-left:3px solid var(--ees-status-danger);border-radius:0 8px 8px 0;background:var(--ees-status-danger-bg)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-problem>strong{flex:1;min-width:0;font:var(--ees-type-label);font-weight:600;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-problem>button{background:var(--ees-surface-default)}
+/* a panel a little narrower than the columns need (a laptop with the chat open): the marks go under the name */
+@container ees-progress (max-width:819px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main){grid-template-columns:minmax(0,1fr) 120px 190px 16px;column-gap:16px;row-gap:2px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main)>:is(.ew-pb-due,.ew-pb-h-due){grid-column:2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-pb-list-head,.ew-pb-row-main)>:is(.ew-pb-progress,.ew-pb-h-progress){grid-column:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-icon{grid-column:4}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-pb-marks{grid-column:1;grid-row:2;justify-content:flex-start}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li{grid-template-columns:20px minmax(0,1fr) 120px 190px 16px;column-gap:16px;row-gap:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-due{grid-column:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-progress{grid-column:4}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-marks{grid-column:2;grid-row:2;justify-content:flex-start;padding-bottom:4px}
+}
+/* a narrow panel (a preview beside a chat, a phone): how far and by when go under the name */
+@container ees-progress (max-width:599px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-list-head{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main{grid-template-columns:minmax(0,1fr) 16px;column-gap:10px;row-gap:6px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-icon{grid-column:2;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-pb-marks{grid-column:1 / -1;grid-row:2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-pb-progress{grid-column:1 / -1;grid-row:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row-main>.ew-pb-due{grid-column:1 / -1;grid-row:4;display:flex;gap:8px;align-items:baseline}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li{grid-template-columns:20px minmax(0,1fr);column-gap:8px;row-gap:2px;padding-top:6px;padding-bottom:6px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-marks{grid-column:2;grid-row:2;padding-bottom:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-progress{grid-column:2;grid-row:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>li>.ew-pb-due{grid-column:2;grid-row:4}
+}
+/* a panel too narrow for a table of factories by systems: one factory after another, its systems as lines */
+@container ees-progress (max-width:559px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(tbody,tr,th,td){display:block}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(th,td)+:is(th,td){border-left:0;border-top:1px solid var(--ees-line-divider)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody th{height:auto;background:var(--ees-surface-note)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody th>button{padding:8px 16px;font:var(--ees-type-label);font-weight:600}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody tr:first-child>th{border-radius:11px 11px 0 0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix tbody tr:last-child>th>button{border-radius:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell{grid-template-columns:44px 52px minmax(0,1fr);min-height:0;padding:10px 16px;gap:4px 10px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell::before{content:attr(data-system);font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>strong{font:var(--ees-type-body);font-weight:700;text-align:right}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-cell>small{grid-column:2 / -1;justify-content:flex-end}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-none{min-height:0;padding:10px 16px;gap:10px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-none::before{content:attr(data-system);width:44px;font-weight:500;color:var(--ees-text-label)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row{grid-template-columns:132px minmax(0,1fr)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-chart-row>.ew-pb-chart-name{padding:6px 10px 6px 12px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row{grid-template-columns:minmax(0,1fr) auto 16px;column-gap:10px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-pb-date{grid-column:1;grid-row:2;font:var(--ees-type-meta);font-weight:400;color:var(--ees-text-tertiary)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-pb-name{grid-column:1;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-pb-when{grid-column:2;grid-row:1 / span 2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due-row>.ew-icon{grid-column:3;grid-row:1 / span 2}
+}
+</style>
+</head>
+<body>
+<div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
+ <div class="mk-row">
+  <strong class="mk-tag" id="mock-badge">시안 1 · 저장·실행 안 됨 · MN1</strong>
+  <div class="mk-group" role="group" aria-label="화면 바로 보기">
+   <button data-step="MN1" aria-pressed="true">전체 현황 <small>MN1</small></button>
+   <button data-step="MN2" aria-pressed="false">공장·시스템 <small>MN2</small></button>
+   <button data-step="MN3" aria-pressed="false">업무 펼침 <small>MN3</small></button>
+   <button data-step="MN4" aria-pressed="false">기한 지남만 <small>MN4</small></button>
+   <button data-step="MN5" aria-pressed="false">일정 <small>MN5</small></button>
+   <button data-step="MN6" aria-pressed="false">일정표 <small>MN6</small></button>
+   <button data-step="MN7" aria-pressed="false">업무 없음 <small>MN7</small></button>
+   <button data-step="MN8" aria-pressed="false">맡은 시스템만 <small>MN8</small></button>
+   <button data-step="MN9" aria-pressed="false">일부 못 불러옴 <small>MN9</small></button>
+  </div>
+  <button class="mk-fold" id="mock-fold" aria-expanded="true">안내 접기</button>
+ </div>
+ <p class="mk-text" id="mock-step-text"></p>
+</div>
+<div class="mk-stage" id="mock-stage">
+<div class="fu-shell" id="fu-shell">
+ <aside class="fu-side" aria-label="탐색" data-ees-source-sidebar data-compact="false">
+  <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></div>
+  <div class="fu-side-scroll"><section id="ees-work-entry" data-ees-work data-work-mode="work" aria-label="업무 탐색"></section>
+   <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
+  <div class="fu-user"><i></i><span id="fu-account">관리자</span></div>
+ </aside>
+ <main class="fu-main" data-ees-work-surface>
+  <header class="fu-top"><strong>업무</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
+  <section id="ees-work-panel" class="ew-vd" tabindex="-1" data-ees-work data-ees-source-slot aria-label="업무 패널" data-ees-mode="work"></section>
+ </main>
+ <aside class="fu-chat" aria-label="업무 도우미 대화(맥락)"><header><b>업무 도우미</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><small>새 대화</small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></header>
+<div class="fu-welcome"><span class="fu-welcome-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#37658B" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span><h3>안녕하세요, <span id="fu-hello" style="display:inline;color:inherit">관리자</span><span>무엇을 도와드릴까요?</span></h3>
+</div>
+<div class="fu-composer"><p>업무를 물어보거나, 필요한 작업을 요청하세요</p><div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></svg><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>저장한 프롬프트<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><i></i><span>모델 선택<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 12a6 6 0 0 0 12 0M12 18v2"/></svg><span>음성 모드 사용</span><u><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></u></div></div></aside>
+</div>
+</div>
+<div class="fu-toast" id="mock-toast" role="status" hidden></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),panel=$('#ees-work-panel'),entry=$('#ees-work-entry'),guide=$('#mock-guide');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Icon files are written out in full so the mock builder can embed each one.
+const ICON={
+ '093d6':'v4/093d6.svg',
+ '126c7':'v4/126c7.svg',
+ '40095':'v4/40095.svg',
+ '4df0d':'v4/4df0d.svg',
+ '4fb09':'v4/4fb09.svg',
+ '69549':'v4/69549.svg',
+ 'c325d':'v4/c325d.svg',
+ 'cece5':'v4/cece5.svg',
+ 'ead50':'v4/ead50.svg',
+ 'f34f3':'v4/f34f3.svg',
+ 'f6bbc':'v4/f6bbc.svg'
+};
+const I=n=>`<img class="ew-icon" src="${ICON[n]}" alt="" aria-hidden="true">`;
+const CHART='<svg class="ew-pb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';
+const REFRESH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>';
+
+// ---- Example data. Not real factories, works or people. The day of the mock is fixed so every opening looks the same.
+const TODAY=new Date(2026,11,1),ASOF='12. 1.(화) 09:00 기준';
+const FACTORIES=[['f1','1공장'],['f2','2공장'],['f3','3공장'],['f4','4공장']],SYSTEMS=['EMS','APC','FDC'];
+const day=s=>s?new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)):null;
+// A stage: name, done, all (those left out are not counted), its due day, and what needs a look.
+const st=(name,done,all,due,more)=>Object.assign({name,done,all,due:day(due),out:0,failed:[]},more||{});
+const WORKS=[
+ {id:'w1',f:'f1',s:'EMS',kind:'운영',name:'일일 시스템 점검',who:'EMS 운영 담당',start:'2026-12-01',stages:[st('일일 점검',3,5,'2026-12-01')]},
+ {id:'w2',f:'f1',s:'EMS',kind:'운영',name:'주간 설비 점검',who:'EMS 운영 담당',start:'2026-11-30',stages:[st('점검',2,4,'2026-12-04'),st('결과 정리',0,2,'2026-12-04')]},
+ {id:'w3',f:'f1',s:'APC',kind:'운영',name:'배포 CR 판정',who:'APC 운영 담당',start:'2026-11-26',stages:[st('대상 확정',3,3,'2026-11-27'),st('CR별 판정',4,5,'2026-12-02'),st('최종 결과 송부',0,1,'2026-12-03')]},
+ {id:'w4',f:'f1',s:'FDC',kind:'장애대응',name:'FDC 수집 지연 대응',who:'FDC 운영 담당',start:'2026-11-25',stages:[st('원인 확인',1,2,'2026-11-26',{failed:['수집 서버 상태 조회']}),st('조치',0,1,'2026-12-01'),st('재발 방지',0,1,'2026-12-04')]},
+ {id:'w5',f:'f2',s:'EMS',kind:'운영',name:'일일 시스템 점검',who:'EMS 운영 담당',start:'2026-12-01',stages:[st('일일 점검',4,5,'2026-12-01')]},
+ {id:'w6',f:'f2',s:'FDC',kind:'운영',name:'주간 설비 점검',who:'FDC 운영 담당',start:'2026-11-30',stages:[st('점검',1,4,''),st('결과 정리',0,2,'')]},
+ {id:'w7',f:'f3',s:'EMS',kind:'셋업',name:'신규 라인 EES 셋업',who:'EMS 셋업 담당',start:'2026-11-09',stages:[st('사전준비',8,8,'2026-11-20'),st('인프라 준비',7,8,'2026-11-27'),st('시스템 설치',3,12,'2026-12-08'),st('인터페이스 검증',0,8,'2026-12-15',{out:2}),st('최종 점검',0,4,'2026-12-18')]},
+ {id:'w8',f:'f3',s:'APC',kind:'셋업',name:'APC 모델 이관',who:'APC 셋업 담당',start:'2026-11-16',stages:[st('대상 확정',4,4,'2026-11-20'),st('이관',2,10,'2026-12-04',{failed:['모델 파일 검증']}),st('검증',0,6,'2026-12-11')]},
+ {id:'w9',f:'f4',s:'EMS',kind:'셋업',name:'신규 공장 횡전개',who:'EMS 셋업 담당',start:'2026-11-02',stages:[st('사전준비',10,10,'2026-11-13'),st('AP·DB 인프라 준비',2,12,'2026-11-25'),st('시스템 설치',0,14,'2026-12-18'),st('인터페이스 검증',0,8,'2027-01-08'),st('최종 점검',0,4,'2027-01-15')]},
+ {id:'w10',f:'f4',s:'APC',kind:'셋업',name:'신규 공장 횡전개',who:'APC 셋업 담당',start:'2026-11-16',stages:[st('사전준비',4,8,'2026-12-04'),st('인프라 준비',0,10,'2026-12-18'),st('시스템 설치',0,12,'2027-01-12'),st('검증',0,6,'2027-01-22')]},
+ {id:'w11',f:'f4',s:'FDC',kind:'셋업',name:'신규 공장 횡전개',who:'FDC 셋업 담당',start:'2026-11-23',stages:[st('사전준비',0,8,'2026-12-11'),st('인프라 준비',0,10,'2026-12-24'),st('설치·검증',0,12,'2027-01-29')]}
+];
+const fname=id=>FACTORIES.find(f=>f[0]===id)[1];
+const WD='일월화수목금토';
+const fmt=d=>`${d.getMonth()+1}. ${d.getDate()}.(${WD[d.getDay()]})`;
+const diff=d=>Math.round((d-TODAY)/864e5);
+const when=d=>{const n=diff(d);return n<0?`${-n}일 지남`:n===0?'오늘':n===1?'내일':`${n}일 남음`;};
+// How far: jobs done over jobs that apply. A failed or waiting job is not done; a job left out is not counted.
+const lateStage=s=>s.due&&s.done<s.all&&diff(s.due)<0;
+function sum(works){
+ let done=0,all=0,failed=0;
+ for(const w of works)for(const s of w.stages){done+=s.done;all+=s.all;failed+=s.failed.length;}
+ return {done,all,failed,pct:all?Math.round(done/all*100):0};
+}
+const isLate=w=>w.stages.some(lateStage),isFailed=w=>w.stages.some(s=>s.failed.length);
+const nextDue=w=>w.stages.filter(s=>s.due&&s.done<s.all).map(s=>s.due).sort((a,b)=>a-b)[0]||null;
+const lastDue=w=>w.stages.filter(s=>s.due).map(s=>s.due).sort((a,b)=>b-a)[0]||null;
+
+// ---- State. Viewing only: nothing here is saved or run.
+const fresh=()=>({tab:'progress',f:'',s:'',filter:'',open:'',view:'list',far:false,account:'top',load:'ok'});
+let S=fresh();
+const PRESET={
+ MN1:s=>s,
+ MN2:s=>Object.assign(s,{f:'f3',s:'EMS'}),
+ MN3:s=>Object.assign(s,{f:'f3',s:'EMS',open:'w7'}),
+ MN4:s=>Object.assign(s,{filter:'late'}),
+ MN5:s=>Object.assign(s,{tab:'schedule'}),
+ MN6:s=>Object.assign(s,{tab:'schedule',view:'chart'}),
+ MN7:s=>Object.assign(s,{load:'empty'}),
+ MN8:s=>Object.assign(s,{account:'system'}),
+ MN9:s=>Object.assign(s,{load:'partial'})
+};
+const SCREENS={
+ MN1:{when:'왼쪽 메뉴에서 ‘현황’을 열었을 때',what:'공장과 시스템마다 진행 중인 업무가 몇 %까지 왔는지. 칸, 공장 이름, 시스템 이름을 누르면 그 범위의 업무 목록',ask:'몇 %는 끝난 작업 ÷ 해당 작업(적용 제외는 빼고, 실패·대기는 안 끝난 것)으로 셈'},
+ MN2:{when:'표의 칸을 누른 뒤',what:'그 공장·시스템의 업무마다 이름과 담당, 기한, 진행. 공장이나 시스템 이름을 눌렀으면 담당 대신 어디 것인지',ask:'끝난 업무는 여기 없고 실행 기록에 있음'},
+ MN3:{when:'업무 한 줄을 누른 뒤',what:'단계마다 기한과 진행, 기한이 지났거나 실패한 작업. ‘업무 화면 열기’로 지금 제품의 업무 화면으로 감',ask:'여기서는 고치지 않음(보기만)'},
+ MN4:{when:'‘기한 지남’을 누른 뒤',what:'모든 공장·시스템에서 기한이 지난 업무만. 한 번 더 누르면 풀림',ask:'표시하는 문제는 기한 지남과 실패 둘'},
+ MN5:{when:'‘일정’ 탭',what:'안 끝난 단계를 기한 순서로. 지난 것이 맨 위, 먼 것과 기한 없는 것은 접혀 있음',ask:'일정의 단위는 단계. 기한은 업무 절차에 적은 값이고 여기서는 못 고침'},
+ MN6:{when:'‘일정’ 탭에서 ‘일정표’',what:'업무마다 시작한 날부터 마지막 기한까지의 선, 단계의 기한은 점(끝남·지남·남음)',ask:'일정표를 둘지. 몇 %는 날짜 위에 그리지 않고 이름 옆 숫자로만 둠'},
+ MN7:{when:'진행 중인 업무가 하나도 없을 때',what:'표 대신 한 줄과 단추 하나',ask:''},
+ MN8:{when:'시스템 하나만 맡은 계정이 열었을 때',what:'맡은 시스템만 보임',ask:'누가 어디까지 보는지'},
+ MN9:{when:'한 시스템의 현황을 못 불러왔을 때',what:'못 불러온 곳과 ‘다시 불러오기’. 불러온 곳은 그대로 보임',ask:''}
+};
+const compact=()=>window.innerWidth<1440;
+function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},3200);}
+const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
+
+// What this account may see, then what was pressed.
+function visible(){
+ if(S.load==='empty')return [];
+ let list=WORKS;
+ if(S.account==='system')list=list.filter(w=>w.s==='EMS');
+ if(S.load==='partial')list=list.filter(w=>w.s!=='FDC');
+ return list;
+}
+const systems=()=>S.account==='system'?['EMS']:SYSTEMS;
+function scoped(){
+ let list=visible();
+ if(S.f)list=list.filter(w=>w.f===S.f);
+ if(S.s)list=list.filter(w=>w.s===S.s);
+ return list;
+}
+const scopeText=()=>`${S.f?fname(S.f):'전체 공장'} · ${S.s||(S.account==='system'?'EMS':'전체 시스템')}`;
+
+// The left menu is the product's with one new entry. 현황 does not follow 작업 위치, so that part is folded here.
+function entryHTML(){
+ const modes=`<nav class="ew-mode" aria-label="작업 모드"><button data-mode="work" aria-pressed="true" data-none>${I('4df0d')}<span>업무</span></button> <button data-mode="author" aria-pressed="false" data-none>${I('cece5')}<span>워크스페이스</span></button></nav>`;
+ const scope=`<div class="ew-scope-wrap" data-collapsed="true" aria-hidden="true"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p><div class="ew-scope"><div class="ew-scope-field"><button type="button" tabindex="-1">${I('40095')}<small>공장</small><span>전체 공장</span>${I('ead50')}</button></div><div class="ew-scope-field"><button type="button" tabindex="-1">${I('f34f3')}<small>시스템</small><span>EMS</span>${I('ead50')}</button></div></div></div></div>`;
+ const category=(key,icon,label,body)=>`<div class="ew-category" data-category="${key}"><button class="ew-category-toggle" aria-label="${label}" aria-expanded="true" data-none>${I(icon)}<span>${label}</span>${I('ead50')}</button><div class="ew-category-body" aria-hidden="false"><div class="ew-category-items">${body}</div></div></div>`;
+ const item=name=>`<button data-none><span>${name}</span></button>`;
+ return modes+scope+`<nav class="ew-nav-links"><button data-home aria-label="현황" aria-current="page">${CHART}<span>현황</span></button><button data-none aria-label="실행 기록">${I('c325d')}<span>실행 기록</span></button><button data-none aria-label="대화 기록">${I('093d6')}<span>대화 기록</span></button></nav><p class="ew-nav-caption">업무</p><nav class="ew-workflows">${category('ops','126c7','운영',item('일일 시스템 점검')+item('주간 설비 점검'))}${category('setup','f6bbc','셋업',item('신규 공장 횡전개'))}${category('incident','4fb09','장애대응','')}</nav>`;
+}
+
+const bar=(done,all,failed)=>{const rest=Math.max(all-done-failed,0);return `<span class="ew-vd-bar" aria-hidden="true"><i data-part="done" style="flex-grow:${done}"${done?'':' data-empty'}></i><i data-part="failed" style="flex-grow:${failed}"${failed?'':' data-empty'}></i><i style="flex-grow:${rest}"${rest?'':' data-empty'}></i></span>`;};
+const mark=(kind,text)=>`<span class="ew-pb-mark" data-kind="${kind}"><i class="ew-vd-dot" data-verdict="${kind==='late'?'cond':'bad'}"></i>${esc(text)}</span>`;
+const marks=(late,failed)=>(late?mark('late',`기한 지남 ${late}`):'')+(failed?mark('failed',`실패 ${failed}`):'');
+
+function headHTML(list){
+ const crumb=S.f||S.s?`<nav class="ew-center-breadcrumb" aria-label="현황 경로"><button type="button" class="ew-run-back" data-scope-clear>현황</button><span aria-hidden="true">›</span><span aria-current="page">${esc(scopeText())}</span></nav>`:'';
+ const title=S.f||S.s?esc(scopeText()):'현황';
+ const sub=`<p class="ew-center-scope">${S.f||S.s?'':esc(scopeText())+' · '}${ASOF}</p>`;
+ const tabs=`<nav class="ew-tabs ew-center-tabs" aria-label="현황 보기"><button type="button" data-tab="progress" aria-pressed="${S.tab==='progress'}">진행</button><button type="button" data-tab="schedule" aria-pressed="${S.tab==='schedule'}">일정</button></nav>`;
+ return crumb+`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">${title}</h2>${sub}</div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`+(list.length||S.load!=='empty'?tabs:'');
+}
+
+// MN1 · a cell: how far the works of one factory and one system are, and whether any needs a look.
+function matrixHTML(list){
+ const cols=systems();
+ const head=`<thead><tr><td></td>${cols.map(s=>`<th scope="col"><button type="button" data-scope-s="${s}">${s}</button></th>`).join('')}</tr></thead>`;
+ const rows=FACTORIES.map(([id,name])=>`<tr><th scope="row"><button type="button" data-scope-f="${id}">${name}</button></th>${cols.map(s=>{
+  if(S.load==='partial'&&s==='FDC')return `<td><span class="ew-pb-none" data-system="${s}">불러오지 못함</span></td>`;
+  const works=list.filter(w=>w.f===id&&w.s===s);
+  if(!works.length)return `<td><span class="ew-pb-none" data-system="${s}">진행 중 없음</span></td>`;
+  const t=sum(works),late=works.filter(isLate).length,failed=works.filter(isFailed).length;
+  const label=`${name} ${s}, 업무 ${works.length}개, ${t.pct}% 완료${late?`, 기한 지남 ${late}`:''}${failed?`, 실패 ${failed}`:''}`;
+  return `<td><button type="button" class="ew-pb-cell" data-system="${s}" data-scope-f="${id}" data-scope-s="${s}" aria-label="${label}"><strong>${t.pct}%</strong>${bar(t.done,t.all,t.failed)}<small><span>업무 ${works.length}개</span>${marks(late,failed)}${I('69549')}</small></button></td>`;
+ }).join('')}</tr>`).join('');
+ return `<table class="ew-pb-matrix" data-cols="${cols.length}" aria-label="공장·시스템별 진행">${head}<tbody>${rows}</tbody></table>`;
+}
+
+// MN2–MN4 · a work on one line; MN3 · what is under it.
+function detailHTML(w){
+ const stages=w.stages.map((s,i)=>{const late=lateStage(s),done=s.done>=s.all;
+  return `<li data-done="${done}"><b>${i+1}</b><span>${esc(s.name)}${s.out?`<small>제외 ${s.out}</small>`:''}</span>${s.failed.length?`<span class="ew-pb-marks">${mark('failed',`실패 ${s.failed.length}`)}</span>`:''}<span class="ew-pb-due" data-late="${late}">${s.due?(late?`<span>${fmt(s.due)}</span><small>${when(s.due)}</small>`:done?'끝남':fmt(s.due)):'기한 없음'}</span><span class="ew-pb-progress">${bar(s.done,s.all,s.failed.length)}<strong>${s.all?Math.round(s.done/s.all*100):0}%</strong><small>${s.done} / ${s.all}</small></span></li>`;}).join('');
+ const issues=[];
+ for(const s of w.stages){for(const job of s.failed)issues.push(`<li>${mark('failed','실패')}<span>${esc(job)}</span><small>${esc(s.name)}</small></li>`);
+  if(lateStage(s))issues.push(`<li>${mark('late','기한 지남')}<span>${esc(s.name)} · 남은 작업 ${s.all-s.done}개</span><small>${fmt(s.due)}까지였음</small></li>`);}
+ return `<div class="ew-pb-detail" id="pb-detail-${w.id}"><div><h4>단계</h4><ol class="ew-pb-stages" aria-label="${esc(w.name)} 단계별 진행">${stages}</ol></div>`
+  +(issues.length?`<div><h4>확인할 것</h4><ul class="ew-pb-issues">${issues.join('')}</ul></div>`:'')
+  +`<div class="ew-pb-detail-foot"><button type="button" class="ew-secondary" data-open-work="${w.id}">업무 화면 열기</button><small>${esc(w.kind)} · ${fmt(day(w.start))} 시작 · ${esc(w.who)}</small></div></div>`;
+}
+function rowHTML(w){
+ const t=sum([w]),due=nextDue(w),late=isLate(w),open=S.open===w.id;
+ const lateDay=late?w.stages.filter(lateStage).map(s=>s.due).sort((a,b)=>a-b)[0]:null;
+ const under=S.f&&S.s?w.who:S.f?w.s:S.s?fname(w.f):`${fname(w.f)} · ${w.s}`;
+ const dueHTML=late?`<span>${fmt(lateDay)}</span><small>${when(lateDay)}</small>`:due?`<span>${fmt(due)}</span><small>${when(due)}</small>`:'<span>기한 없음</span>';
+ return `<section class="ew-pb-row" data-work="${w.id}" data-expanded="${open}"><button type="button" class="ew-pb-row-main" data-toggle="${w.id}" aria-expanded="${open}" aria-controls="pb-detail-${w.id}"><span class="ew-pb-name"><strong>${esc(w.name)}</strong><small>${esc(under)}</small></span>${late||t.failed?`<span class="ew-pb-marks">${marks(late?1:0,t.failed).replace('기한 지남 1','기한 지남')}</span>`:''}<span class="ew-pb-due" data-late="${late}">${dueHTML}</span><span class="ew-pb-progress">${bar(t.done,t.all,t.failed)}<strong>${t.pct}%</strong><small>${t.done} / ${t.all}</small></span>${I('69549')}</button>${open?detailHTML(w):''}</section>`;
+}
+function listHTML(list){
+ return `<div class="ew-pb-list" role="group" aria-label="업무 목록"><div class="ew-pb-list-head" aria-hidden="true"><span class="ew-pb-h-name">업무</span><span class="ew-pb-h-due">기한</span><span class="ew-pb-h-progress">진행</span></div>${list.map(w=>rowHTML(w)).join('')}</div>`;
+}
+
+// MN5 · unfinished stages by their due day.
+function dueRows(list){
+ const rows=[];
+ for(const w of list)for(const s of w.stages)if(s.done<s.all)rows.push({w,s,name:s.name,due:s.due});
+ return rows.sort((a,b)=>(a.due||Infinity)-(b.due||Infinity));
+}
+function scheduleListHTML(list){
+ const rows=dueRows(list),end=6-((TODAY.getDay()+6)%7); // days left to Sunday
+ const groups=[['late','기한 지남',r=>r.due&&diff(r.due)<0],['week','이번 주',r=>r.due&&diff(r.due)>=0&&diff(r.due)<=end],['next','다음 주',r=>r.due&&diff(r.due)>end&&diff(r.due)<=end+7],['far','그 뒤',r=>r.due&&diff(r.due)>end+7],['none','기한 없음',r=>!r.due]];
+ const row=r=>`<button type="button" class="ew-pb-due-row" data-goto="${r.w.id}" data-late="${!!(r.due&&diff(r.due)<0)}"><span class="ew-pb-date">${r.due?fmt(r.due):'—'}</span><span class="ew-pb-name"><strong>${esc(r.name)}</strong><small>${esc(r.w.name+' · '+fname(r.w.f)+' · '+r.w.s)}</small></span><span class="ew-pb-when">${r.due?when(r.due):'기한 없음'}</span>${I('69549')}</button>`;
+ return groups.map(([kind,label,test])=>{const part=rows.filter(test);if(!part.length)return '';
+  const folded=(kind==='far'||kind==='none')&&!S.far;
+  const head=kind==='far'||kind==='none'?`<h4><button type="button" class="ew-pb-fold" data-far aria-expanded="${!folded}">${I('69549')}${label}</button><small>${part.length}</small></h4>`:`<h4>${label}<small>${part.length}</small></h4>`;
+  return `<section class="ew-pb-due-group" data-kind="${kind}">${head}${folded?'':`<div class="ew-pb-list">${part.map(row).join('')}</div>`}</section>`;}).join('');
+}
+// MN6 · the same on a line of weeks: a work from its start to its last due day, each stage's due day as a point.
+// How far a work is stays a number beside its name: a share of jobs is not drawn along the days.
+function chartHTML(list){
+ const monday=new Date(TODAY);monday.setDate(TODAY.getDate()-((TODAY.getDay()+6)%7)-28);
+ const weeks=14,span=weeks*7,pos=d=>Math.min(Math.max((d-monday)/864e5/span*100,0),100),noon=d=>new Date(+d+432e5);
+ const thisWeek=Math.floor((TODAY-monday)/864e5/7);
+ const ticks=Array.from({length:weeks},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i*7);return i%2||i===thisWeek?'':`<span style="left:${i/weeks*100}%">${d.getMonth()+1}. ${d.getDate()}.</span>`;}).join('');
+ const today=`<i class="ew-pb-chart-today" style="left:${pos(noon(TODAY))}%"></i>`;
+ const rows=list.map(w=>{const t=sum([w]),end=lastDue(w),start=day(w.start);
+  const points=w.stages.filter(s=>s.due).map(s=>`<i class="ew-pb-chart-point" data-state="${s.done>=s.all?'done':lateStage(s)?'late':'open'}" style="left:${pos(noon(s.due))}%"></i>`).join('');
+  const body=end?`<span class="ew-pb-chart-bar" style="left:${pos(start)}%;width:${pos(noon(end))-pos(start)}%"></span>${points}`:'<span class="ew-pb-chart-nodue">기한 없음</span>';
+  const label=`${w.name}, ${fname(w.f)} ${w.s}, ${t.pct}% 완료${end?`, ${fmt(start)}부터 ${fmt(end)}까지`:', 기한 없음'}${isLate(w)?', 기한 지남':''}`;
+  return `<div class="ew-pb-chart-row"><button type="button" class="ew-pb-chart-name" data-goto="${w.id}" aria-label="${esc(label)}"><strong>${esc(w.name)}</strong><small>${esc(fname(w.f)+' · '+w.s+' · '+t.pct+'%')}</small></button><div class="ew-pb-chart-track" aria-hidden="true">${today}${body}</div></div>`;}).join('');
+ const key='<p class="ew-pb-chart-key" aria-hidden="true"><span><i class="ew-pb-chart-point" data-state="done"></i>끝난 단계</span><span><i class="ew-pb-chart-point" data-state="late"></i>기한 지난 단계</span><span><i class="ew-pb-chart-point" data-state="open"></i>남은 단계</span></p>';
+ return `<div class="ew-pb-chart" tabindex="0" role="group" aria-label="일정표"><div class="ew-pb-chart-inner" style="--pb-weeks:${weeks}"><div class="ew-pb-chart-row ew-pb-chart-head"><div class="ew-pb-chart-name">업무</div><div class="ew-pb-chart-track" aria-hidden="true">${ticks}${today}</div></div>${rows}</div></div>${key}`;
+}
+
+function panelHTML(){
+ const all=visible(),list=scoped();
+ const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage"><div class="ew-pb">${headHTML(all)}${body}</div></div>`;
+ if(S.load==='empty')return wrap(`<div class="ew-pb-empty"><h3>진행 중인 업무가 없습니다</h3><button type="button" class="ew-secondary" data-none>실행 기록 보기</button></div>`);
+ const problem=S.load==='partial'?`<div class="ew-pb-problem" role="alert"><strong>FDC 현황을 불러오지 못했습니다</strong><button type="button" class="ew-secondary" data-reload>다시 불러오기</button></div>`:'';
+ if(S.tab==='schedule'){
+  const heading=`<div class="ew-center-task-heading ew-stage-summary"><h3>${S.view==='chart'?`진행 중인 업무 ${list.length}개`:`안 끝난 단계 ${dueRows(list).length}개`}</h3><div class="ew-pb-switch" role="group" aria-label="일정 보기"><button type="button" data-view="list" aria-pressed="${S.view==='list'}">목록</button><button type="button" data-view="chart" aria-pressed="${S.view==='chart'}">일정표</button></div></div>`;
+  return wrap(problem+heading+(S.view==='chart'?chartHTML(list):scheduleListHTML(list)));
+ }
+ const late=list.filter(isLate),failed=list.filter(isFailed);
+ const shown=S.filter==='late'?late:S.filter==='failed'?failed:list;
+ const flag=(key,kind,label,n)=>`<button type="button" class="ew-pb-flag" data-filter="${key}" aria-pressed="${S.filter===key}"${n?'':' disabled'}><i class="ew-vd-dot" data-verdict="${kind}"></i>${label} ${n}</button>`;
+ const heading=`<div class="ew-center-task-heading ew-stage-summary"><h3>진행 중인 업무 ${list.length}개</h3><div class="ew-pb-flags" role="group" aria-label="확인할 업무만 보기">${flag('late','cond','기한 지남',late.length)}${flag('failed','bad','실패',failed.length)}</div></div>`;
+ const body=!S.f&&!S.s&&!S.filter?matrixHTML(all):listHTML(shown);
+ return wrap(problem+heading+body);
+}
+
+function screenId(){
+ if(S.load==='empty')return 'MN7';
+ if(S.load==='partial')return 'MN9';
+ if(S.tab==='schedule')return S.view==='chart'?'MN6':'MN5';
+ if(S.open)return 'MN3';
+ if(S.filter)return 'MN4';
+ if(S.f||S.s)return 'MN2';
+ return S.account==='system'?'MN8':'MN1';
+}
+function render(){
+ entry.innerHTML=entryHTML();
+ // under 1440 the product folds the left menu to a rail: the same markup, marked compact, its groups closed
+ const rail=$('.fu-side');rail.setAttribute('data-compact',String(compact()));
+ if(compact()){for(const button of rail.querySelectorAll('.ew-category-toggle'))button.setAttribute('aria-expanded','false');for(const body of rail.querySelectorAll('.ew-category-body')){body.setAttribute('aria-hidden','true');body.setAttribute('inert','');}}
+ panel.innerHTML=panelHTML();
+ const account=S.account==='system'?'EMS 공용 계정':'관리자';$('#fu-account').textContent=account;$('#fu-hello').textContent=account;
+ const id=screenId();
+ $('#mock-badge').innerHTML='시안 1 · 저장·실행 안 됨<span> · 현황</span> · '+id;
+ for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
+ // a chart wider than its box starts with today in view
+ const chart=panel.querySelector('.ew-pb-chart'),line=chart&&chart.querySelector('.ew-pb-chart-head .ew-pb-chart-today');
+ if(chart&&chart.scrollWidth>chart.clientWidth){const name=chart.querySelector('.ew-pb-chart-name').offsetWidth;chart.scrollLeft=Math.max(line.parentElement.offsetLeft+line.offsetLeft-name-(chart.clientWidth-name)/3,0);}
+ const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>${info.ask?`<span><b>정할 것</b>${esc(info.ask)}</span>`:''}`;
+}
+function focus(selector){const target=panel.querySelector(selector);if(target)target.focus({preventScroll:false});}
+
+guide.addEventListener('click',event=>{
+ const step=event.target.closest('[data-step]');
+ if(step){S=PRESET[step.dataset.step](fresh());render();step.scrollIntoView({block:'nearest',inline:'nearest'});return;}
+ if(event.target.closest('#mock-fold')){const collapsed=guide.dataset.collapsed!=='true';guide.dataset.collapsed=String(collapsed);const button=event.target.closest('#mock-fold');button.textContent=collapsed?'안내 펴기':'안내 접기';button.setAttribute('aria-expanded',String(!collapsed));}
+});
+document.addEventListener('click',event=>{
+ const target=event.target;
+ if(target.closest('#mock-guide'))return;
+ if(target.closest('[data-home]')){const keep={account:S.account,load:S.load};S=Object.assign(fresh(),keep);render();focus('h2');return;}
+ if(target.closest('[data-scope-clear]')){Object.assign(S,{f:'',s:'',open:'',filter:''});render();focus('h2');return;}
+ const scope=target.closest('[data-scope-f],[data-scope-s]');
+ if(scope){Object.assign(S,{f:scope.dataset.scopeF||'',s:scope.dataset.scopeS||'',open:'',filter:''});render();focus('h2');return;}
+ const tab=target.closest('[data-tab]');
+ if(tab){S.tab=tab.dataset.tab;S.open='';render();focus(`[data-tab="${S.tab}"]`);return;}
+ const filter=target.closest('[data-filter]');
+ if(filter){const key=filter.dataset.filter;S.filter=S.filter===key?'':key;S.open='';render();focus(`[data-filter="${key}"]`);return;}
+ const toggle=target.closest('[data-toggle]');
+ if(toggle){const id=toggle.dataset.toggle;S.open=S.open===id?'':id;render();focus(`[data-toggle="${id}"]`);return;}
+ const view=target.closest('[data-view]');
+ if(view){S.view=view.dataset.view;render();focus(`[data-view="${S.view}"]`);return;}
+ if(target.closest('[data-far]')){S.far=!S.far;render();focus('[data-far]');return;}
+ const go=target.closest('[data-goto]');
+ if(go){const w=WORKS.find(item=>item.id===go.dataset.goto);Object.assign(S,{tab:'progress',f:w.f,s:w.s,filter:'',open:w.id});render();focus(`[data-toggle="${w.id}"]`);return;}
+ if(target.closest('[data-reload]')){S.load='ok';render();focus('h2');toast('시안입니다. 제품에서는 못 불러온 곳만 다시 불러옵니다.');return;}
+ if(target.closest('[data-refresh]')){toast('시안입니다. 제품에서는 지금 현황을 다시 불러오고 기준 시각이 바뀝니다.');return;}
+ if(target.closest('[data-open-work]')){toast('시안입니다. 제품에서는 이 업무의 화면(지금 있는 업무 화면)으로 갑니다.');return;}
+ if(target.closest('[data-none]')){event.preventDefault();toast(NOT_HERE);}
+});
+if(window.innerWidth<1000){guide.dataset.collapsed='true';const fold=$('#mock-fold');fold.textContent='안내 펴기';fold.setAttribute('aria-expanded','false');}
+let wasCompact=compact();window.addEventListener('resize',()=>{if(compact()!==wasCompact){wasCompact=compact();render();}});
+render();
+})();
+</script>
+<!--@mock:font-licenses-->
+</body>
+</html>
