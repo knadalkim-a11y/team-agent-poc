@@ -1,0 +1,210 @@
+{
+ "revision": 1,
+ "status": "review_mock_ready",
+ "date": "2026-11-30",
+ "request": "5번 현황 화면부터 목업 그려줘",
+ "context": "보기 중심이고, 최상이 관리자 입장에서 전체 공장/시스템 별로 각 업무들이 몇프로 진행되어있고.. 이런것들 있잖아? 일정관리도 포함되는 개념이겠네",
+ "base_commit": "f4667f5",
+ "product_commit": "f4667f5",
+ "implementation_revision": null,
+ "mock": {
+  "file": "docs/mockups/ees-work/design-mock-24-progress-board.html",
+  "sha256": "6f3b35c999110acc88f0f2760ebe50c893d8494aa518232db77aea0e1bcd02a9",
+  "bytes": 635548,
+  "source": "docs/mockups/ees-work/design-mock-src/24-progress-board.html",
+  "source_sha256": "29a80ea3fbfdeed93838778e7704acfceca936debbf128eba2ca1a81f7322fc9",
+  "product_css": {
+   "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
+   "ees-work-launcher.css": "78beb979a8c8ae2f603543ecf486386c81e0b48844190a4fda86eb972b143d30"
+  }
+ },
+ "screens": {
+  "MN1": "전체 현황 · 공장×시스템 표(몇 %, 업무 수와 작업 수, 기한 지남·실패 표시)",
+  "MN2": "칸·공장 이름·시스템 이름을 누른 뒤 · 그 범위의 업무 줄(이름, 어디 것 또는 담당, 단계 기한, 작업 완료 %)",
+  "MN3": "업무 한 줄을 누른 뒤 · 단계별 작업 수·기한·완료 %, 확인할 것, 업무 화면 열기",
+  "MN4": "기한 지남이나 실패를 누른 뒤 · 모든 공장·시스템에서 그 업무만",
+  "MN5": "일정 탭 · 완료 안 된 단계를 기한 순서로(기한 지남, 이번 주, 다음 주, 접힌 그 뒤와 기한 없음)",
+  "MN6": "일정 탭의 일정표 · 업무마다 시작~마지막 기한의 선, 단계 기한의 점, 오늘 선",
+  "MN7": "진행 중인 업무가 없을 때 · 한 줄과 단추 하나",
+  "MN8": "시스템 하나만 맡은 계정 · 맡은 시스템만",
+  "MN9": "한 시스템의 현황을 못 불러왔을 때 · 못 불러온 곳과 다시 불러오기"
+ },
+ "data": "만든 예시. 공장 넷과 공장 공통 한 줄, 시스템 셋, 진행 중인 업무 12건, 단계 34개. 화면의 오늘은 2026-12-01(화) 09:00으로 고정",
+ "new_parts": "가운데 화면은 제품 부품(페이지 머리, 경로, 탭, 구간 막대, 상태 점)과 제품 값으로 쓴 새 CSS(data-new-screen=\"progress-board\"). 왼쪽 메뉴 안쪽은 제품 HTML에 현황 한 줄을 더한 것. 바깥 틀, 윗줄, 오른쪽 대화는 목업 23번의 모양 재현. 현황 메뉴와 새로 고침의 그림은 새로 그림",
+ "window": {
+  "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px",
+  "1440x900": "왼쪽 메뉴 256px, 가운데 624px(데스크톱에서 가장 좁은 가운데), 대화 560px",
+  "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px",
+  "900·640·420x800": "가운데 업무 화면만(왼쪽 메뉴와 대화 없음), 안내 글은 접힌 채 시작"
+ },
+ "independent_review": {
+  "when": "고치기 전의 1판(커밋 107b060의 빌드에서 일정표 점 모양만 바뀐 판)",
+  "by": "결론을 받지 않은 검토자 하나",
+  "findings": "결함 18건(높음 1, 중간 5, 낮음 12)과 사용자가 정할 것 12건",
+  "handled": "결함 18건을 모두 고치거나 까닭을 적음. 정할 것은 TASK의 결정 필요에 옮김. 고친 뒤의 판을 다시 독립 검토하지 않음"
+ },
+ "captures": [
+  {
+   "file": "MN1-1366.png",
+   "shows": "전체 현황 · 창 폭 1366px",
+   "sha256": "fc1a139436345fecfc53cfc07d9ad154cc41e25fb3066ffe7877168e9847791f"
+  },
+  {
+   "file": "MN1-1440.png",
+   "shows": "전체 현황 · 창 폭 1440px",
+   "sha256": "b0f8e22045f08c95b7f9de221bf667a866f79b7bcd2a967ede5e9ee003e539a4"
+  },
+  {
+   "file": "MN1.png",
+   "shows": "전체 현황 · 창 폭 1920px",
+   "sha256": "4bae43414daaf1e6662d00d0d21fae3c30981ccb333324587e4565e1971d02a4"
+  },
+  {
+   "file": "MN2.png",
+   "shows": "칸·공장 이름·시스템 이름을 누른 뒤 · 창 폭 1920px",
+   "sha256": "037c2e657838d12fa346c5df238ca96f9099d042a42a15f6bbf79221bdfd0152"
+  },
+  {
+   "file": "MN3-1366.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 1366px",
+   "sha256": "9dbbb44852ee2224e33b885492e61cc4d07ee34e2b46e4f192b495edc3d01056"
+  },
+  {
+   "file": "MN3-1440.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 1440px",
+   "sha256": "481c4f00d0b7180b9c36a9ec75d247a9ad8ed36665e6f433bed0a630aeaf5e6d"
+  },
+  {
+   "file": "MN3.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 1920px",
+   "sha256": "2daeddc82590f78b79ca12e1c785db454419bcc1a8081a0e6ffc75ba578c61f7"
+  },
+  {
+   "file": "MN4.png",
+   "shows": "기한 지남이나 실패를 누른 뒤 · 창 폭 1920px",
+   "sha256": "93413fdd5238ab834d7be126d7aeaa7eb4861d0c6f94d8a974135fe7b6504b81"
+  },
+  {
+   "file": "MN5-1366.png",
+   "shows": "일정 탭 · 창 폭 1366px",
+   "sha256": "a30dfa33a45030812761a9c4b2a2f80dea53560d5808ab5644cf6b3862c29b89"
+  },
+  {
+   "file": "MN5-1440.png",
+   "shows": "일정 탭 · 창 폭 1440px",
+   "sha256": "ebe32dc222c8326adf35aafed22f434f031ffa47b3cc0b93d9f970e02528fa47"
+  },
+  {
+   "file": "MN5.png",
+   "shows": "일정 탭 · 창 폭 1920px",
+   "sha256": "5e0fa97ec2698da47b0a392d805424bf27a9218718b094636266d1a25040b453"
+  },
+  {
+   "file": "MN6-1366.png",
+   "shows": "일정 탭의 일정표 · 창 폭 1366px",
+   "sha256": "22874c698ff6ba650d4da1fb0cd1aa27187435738dc709ca942d08b08970d6b4"
+  },
+  {
+   "file": "MN6-1440.png",
+   "shows": "일정 탭의 일정표 · 창 폭 1440px",
+   "sha256": "ac123b61af5f4c14dc290ae64531933f3d4a676f3f2b050ce2fa0e1e55f52449"
+  },
+  {
+   "file": "MN6.png",
+   "shows": "일정 탭의 일정표 · 창 폭 1920px",
+   "sha256": "5a09a2290ebbd8489d514838becb935f1866c237ab13608b6e3f56c57d24f526"
+  },
+  {
+   "file": "MN7.png",
+   "shows": "진행 중인 업무가 없을 때 · 창 폭 1920px",
+   "sha256": "93637ad3d7d629ebee39d42c0aec00403cab727465357a1a47d98fdfc1bbab0f"
+  },
+  {
+   "file": "MN8.png",
+   "shows": "시스템 하나만 맡은 계정 · 창 폭 1920px",
+   "sha256": "b85755c9c85a31f329ff4cfe175d3bda64d993fc43cd1d147e2a9f916183a74b"
+  },
+  {
+   "file": "MN9.png",
+   "shows": "한 시스템의 현황을 못 불러왔을 때 · 창 폭 1920px",
+   "sha256": "e3e9e4070ff22bfedd2d807a84da5b0901098d57646e53add37aa6dd44c9a198"
+  },
+  {
+   "file": "narrow-MN1-420.png",
+   "shows": "전체 현황 · 창 폭 420px",
+   "sha256": "a35b7ddd110a76498234b4ba6af4db1dac6106439fe95b47147580be2e9a5661"
+  },
+  {
+   "file": "narrow-MN1-640.png",
+   "shows": "전체 현황 · 창 폭 640px",
+   "sha256": "5c63e09a9eec08101009431eb20e6c2e678952ce5a8148abd18d3a27901ae178"
+  },
+  {
+   "file": "narrow-MN1-900.png",
+   "shows": "전체 현황 · 창 폭 900px",
+   "sha256": "2f4a0470ae2cef43dc1d1f03e7b89728703866b529e4509602558e0a685592f8"
+  },
+  {
+   "file": "narrow-MN3-420.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 420px",
+   "sha256": "e870400287117210ca6251cd153fce38caee15110988f7c96ada9bca9e335ed0"
+  },
+  {
+   "file": "narrow-MN3-640.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 640px",
+   "sha256": "5eddc05597a8b4f56a16043ef8479e307923a900ad0e8bec1e6718c8f67cac74"
+  },
+  {
+   "file": "narrow-MN3-900.png",
+   "shows": "업무 한 줄을 누른 뒤 · 창 폭 900px",
+   "sha256": "9e3e775cc83e82fcd2bf1b22494b27581a59fc38027c21431a50735291c44c98"
+  },
+  {
+   "file": "narrow-MN5-420.png",
+   "shows": "일정 탭 · 창 폭 420px",
+   "sha256": "fdcbdf774ebb8ec843d8e3dbb94cc920def371ec73997d586411a72df21d8994"
+  },
+  {
+   "file": "narrow-MN5-640.png",
+   "shows": "일정 탭 · 창 폭 640px",
+   "sha256": "4639bcce1e57f5344a579630f1569dc2bf4d02ea2fafbc7c5eb45262b1fb59a0"
+  },
+  {
+   "file": "narrow-MN5-900.png",
+   "shows": "일정 탭 · 창 폭 900px",
+   "sha256": "4d5e8af764695170cbd46a5549c603254e9f580b3628787af8258ee5ac295b8f"
+  },
+  {
+   "file": "narrow-MN6-420.png",
+   "shows": "일정 탭의 일정표 · 창 폭 420px",
+   "sha256": "e837984244b64c42422de5edb73ae2e8b058aa842bd228482a5f1b4f0ecb1d1d"
+  },
+  {
+   "file": "narrow-MN6-640.png",
+   "shows": "일정 탭의 일정표 · 창 폭 640px",
+   "sha256": "afb5a87b47db5eb56d4ec505cfbddc63055099a45e45b896743a66b1a204b5ef"
+  },
+  {
+   "file": "narrow-MN6-900.png",
+   "shows": "일정 탭의 일정표 · 창 폭 900px",
+   "sha256": "0081458a92893703c7f1453525593e947dfc65fc42ea62f708bfa6b81ce920a7"
+  }
+ ],
+ "checks": {
+  "browser": "524/524",
+  "sizes": [
+   "1920x1080",
+   "1440x900",
+   "1366x768",
+   "900x800",
+   "640x800",
+   "420x800"
+  ],
+  "report": "evals/artifacts/progress-board-20261130/validation-report.json",
+  "problems": {
+   "pageErrors": [],
+   "consoleErrors": [],
+   "requests": []
+  }
+ }
+}
