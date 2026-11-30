@@ -1,41 +1,48 @@
 {
- "revision": 1,
+ "revision": 2,
  "status": "review_mock_ready",
  "date": "2026-11-30",
- "request": "여러 관점으로 검토하고 최선이라고 생각되는 방향 하나를 만들고 목업으로 보여줘. 기존안과 비교할필요는 없어.",
- "context": "'단계'들을 한번에 보여주는 ui가, '작업'들을 한번에 보여주는 ui에 비해 너무 단순하게 되어있더라고. 너생각은 어때? (운영 > 방화벽 확인: 단계 3개, 작업은 아직 없음)",
+ "request": "너가 여러관점에서 개선하고 가장 괜찮은 하나의 목업으로만 보여줘",
+ "previous_revisions": [
+  {
+   "revision": 1,
+   "commit": "254b88d",
+   "request": "여러 관점으로 검토하고 최선이라고 생각되는 방향 하나를 만들고 목업으로 보여줘. 기존안과 비교할필요는 없어.",
+   "note": "두 화면(단계 목록 → 단계 화면)을 두고 단계 목록을 작업 목록과 같은 부품으로 그림. 사용자가 본 뒤 단계와 작업이 너무 똑같다, 트리로 한 화면에 합치면 어떠냐, 줄마다 단추·상태·근거가 들쭉날쭉하다고 했고 2판에 묶어 그림"
+  }
+ ],
+ "context": "'단계'들을 한번에 보여주는 ui가, '작업'들을 한번에 보여주는 ui에 비해 너무 단순하게 되어있더라고 · 단계랑 작업이랑 너무 똑같이생겨서 좀 애매한가? · 단계랑 작업이랑 tree가 같이보이는 느낌은 어때? 화면을 차라리 합치는 느낌으로 · 각 row마다 버튼/상태/근거 이런것들 너무 들쭉날쭉해서 보기안좋아",
  "base_commit": "a95b75e",
  "product_commit": "a95b75e",
  "implementation_revision": null,
  "mock": {
   "file": "docs/mockups/ees-work/design-mock-24-stage-list.html",
-  "sha256": "7d43ea1e4af8dffd8850e70d2ed5a182addc9c4663a6c136867d5aee21d8e51f",
-  "bytes": 608605,
+  "sha256": "8f0d397c9c485b924d8831b5014513902aeb3937fe04c1023b27c9ddb53ddfd1",
+  "bytes": 611836,
   "source": "docs/mockups/ees-work/design-mock-src/24-stage-list.html",
-  "source_sha256": "77e151aa50b963a9575614e94705531cbab6dc1733463788bfcc908b9529ad81",
+  "source_sha256": "29a63e2849da39dfe6ce073148185a3c8ad297d9c40e86c243d61579efbf9d61",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
    "ees-work-launcher.css": "78beb979a8c8ae2f603543ecf486386c81e0b48844190a4fda86eb972b143d30"
   }
  },
  "screens": {
-  "SL1": "절차를 처음 열었을 때(시작 전) · 단계 목록이 작업 목록과 같은 부품: 한 면, 번호와 세로선, 이름과 작업 수. 목록 제목 줄 오른쪽에 '시작'",
-  "SL2": "단계 화면 · 지금 제품 그대로. 그 단계를 다 하면 '지금 실행' 자리에 '다음 단계'",
-  "SL3": "하는 중에 단계 목록으로 돌아왔을 때 · 완료 / n / N 완료 / 0 / N 완료, 이어서 할 단계의 번호가 파랑, '이어서 하기'",
-  "SL4": "손볼 작업이 있을 때 · 그 단계 줄에 주황 표시 '실행 실패 1'",
-  "SL5": "모든 단계를 끝냈을 때 · 3 / 3 완료와 '끝내기'. 끝내면 지난 회차 줄과 '시작'",
+  "SL1": "절차를 처음 열었을 때(시작 전) · 단계가 한 줄씩, 오른쪽에 작업 수. 목록 제목 줄 오른쪽에 '시작'",
+  "SL2": "'시작'을 누른 뒤 · 첫 단계가 펼쳐져 그 아래에 작업. 모든 줄의 오른쪽이 상태 · 할 일 단추 · 펼치기",
+  "SL3": "하는 중 · 끝난 단계는 접혀 '완료', 이어서 할 단계가 펼쳐져 있고 번호가 파랑",
+  "SL4": "실패한 작업이 있을 때 · 작업 줄에 '실행 실패'와 '다시 실행', 단계 줄에 '실행 실패 1'",
+  "SL5": "모든 단계를 끝냈을 때 · 모두 접혀 '완료', '끝내기'",
   "SL6": "작업이 없는 단계가 있는 절차(사용자가 본 경우) · '시작'이 꺼지고 한 줄 안내와 '워크스페이스에서 열기', 줄에는 '작업 없음'",
-  "SL7": "단계 8개, 상태가 섞인 회차(신규 라인 셋업 점검)"
+  "SL7": "단계 8개, 상태가 섞인 회차(신규 라인 셋업 점검) · 하던 단계만 펼쳐짐"
  },
- "new_screen": "업무 개요(단계 목록). data-new-screen=\"stage-list\" 블록. 단계 화면은 제품 코드(ees-work-view.js의 workStageHTML)가 같은 자료로 그리는 HTML을 옮긴 것이고 '다음 단계' 한 곳만 더함. 왼쪽 메뉴 안쪽은 제품 HTML. 바깥 틀, 윗줄, 오른쪽 대화는 모양을 그린 것",
- "comparison": "사용자 지시대로 지금 화면과 나란히 놓지 않음. 지금 화면의 잰 값은 TASK.md#stage-list-20261130",
+ "new_screen": "가운데 화면 전체(data-new-screen=\"stage-list\" 블록). 머리·탭·목록 제목 줄·목록의 면과 세로선·단추·점은 제품 부품, 줄의 배치와 펼침이 새것. 왼쪽 메뉴 안쪽은 제품 HTML. 바깥 틀, 윗줄, 오른쪽 대화는 모양을 그린 것",
+ "comparison": "사용자 지시대로 한 가지 모습만 담음. 지금 화면의 잰 값은 TASK.md#stage-list-20261130",
  "capture_notes": {
   "SL1-after-finish": "흐름을 끝까지 눌러 '끝내기'한 뒤의 처음 화면(지난 회차 줄)",
-  "SL2-stage-done": "첫 단계의 작업 둘을 끝낸 단계 화면('다음 단계')",
-  "SL3-long-name": "검사가 긴 단계 이름을 넣어 본 모습. 시안의 자료에는 없는 값",
-  "SL4-stage": "실패한 작업이 있는 단계 화면(제품의 말 그대로)",
-  "SL6-stage": "작업이 없는 단계의 단계 화면('시작' 꺼짐)",
-  "narrow-*": "좁은 창(640×900, 420×800)에서 연 모습. 가운데 화면만 보이고 안내는 접힌 채 열림"
+  "SL2-job-open": "끝난 작업 줄을 펼친 모습(기록, 판정 바꾸기, 자세히)",
+  "SL3-long-names": "검사가 긴 단계 이름과 작업 이름을 넣어 본 모습. 시안의 자료에는 없는 값",
+  "SL7-failed-open": "실패한 작업이 있는 단계를 펼친 모습(하던 단계는 접힘)",
+  "narrow-*": "좁은 창(640×900, 420×800)에서 연 모습. 가운데 화면만 보이고 안내는 접힌 채 열림. 420에서는 상태와 단추가 이름 아래 줄"
  },
  "window": {
   "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px",
@@ -44,8 +51,8 @@
  },
  "review": {
   "record": "evals/figma-product-parity-20261111.md#stage-list-mock-20261130",
-  "first_round": "네 관점이 따로 지금 화면과 구조를 봄(2026-11-30)",
-  "second_round": "같은 검토자 넷이 그려진 1판(고치기 전)을 눌러 보고 최종 입장과 결함을 냄. 방향에 반대는 없었고 결함은 전달 전에 반영함. 고친 뒤의 판을 다시 독립 검토하지는 않음"
+  "revision_1": "네 관점이 방향을 따로 보고(1차) 그려진 1판을 눌러 봄(2차)",
+  "revision_2": "개발 AI의 판단을 받지 않은 검토자 하나가 고치기 전의 2판을 네 관점으로 눌러 봄. 꼭 고칠 것 셋(연달아 누르면 다음 단계의 작업이 실행됨, 1440px에서 좁은 배치가 됨, 열자마자 제목이 화면 밖)과 그 밖의 지적을 전달 전에 반영함. 고친 뒤의 판을 다시 독립 검토하지는 않음"
  },
  "captures": [
   "SL1-1366.png",
@@ -54,30 +61,32 @@
   "SL1-after-finish-1920.png",
   "SL2-1366.png",
   "SL2-1920.png",
+  "SL2-job-open-1366.png",
+  "SL2-job-open-1920.png",
   "SL2-stage-done-1366.png",
   "SL2-stage-done-1920.png",
   "SL3-1366.png",
   "SL3-1920.png",
-  "SL3-long-name-1366.png",
-  "SL3-long-name-1920.png",
+  "SL3-long-names-1366.png",
+  "SL3-long-names-1920.png",
   "SL4-1366.png",
   "SL4-1920.png",
-  "SL4-stage-1366.png",
-  "SL4-stage-1920.png",
   "SL5-1366.png",
   "SL5-1920.png",
   "SL6-1366.png",
   "SL6-1920.png",
-  "SL6-stage-1366.png",
-  "SL6-stage-1920.png",
   "SL7-1366.png",
   "SL7-1920.png",
+  "SL7-two-open-1366.png",
+  "SL7-two-open-1920.png",
   "narrow-SL1-420.png",
   "narrow-SL1-640.png",
   "narrow-SL2-420.png",
   "narrow-SL2-640.png",
   "narrow-SL3-420.png",
   "narrow-SL3-640.png",
+  "narrow-SL4-420.png",
+  "narrow-SL4-640.png",
   "narrow-SL6-420.png",
   "narrow-SL6-640.png",
   "narrow-SL7-420.png",
@@ -86,8 +95,8 @@
  "checks": {
   "file": "evals/artifacts/stage-list-20261130/validation-report.json",
   "script": "evals/artifacts/stage-list-20261130/check_mock.js",
-  "checks": 364,
-  "passed": 364,
+  "checks": 560,
+  "passed": 560,
   "failed": 0
  }
 }
