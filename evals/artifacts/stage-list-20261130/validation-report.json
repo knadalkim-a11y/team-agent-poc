@@ -1,0 +1,2200 @@
+{
+ "mock": "design-mock-24-stage-list.html",
+ "sha256": "7d43ea1e4af8dffd8850e70d2ed5a182addc9c4663a6c136867d5aee21d8e51f",
+ "sizes": [
+  "1920x1080",
+  "1366x768",
+  "640x900",
+  "420x800"
+ ],
+ "product_comparison": true,
+ "checks": 364,
+ "passed": 364,
+ "failed": 0,
+ "results": [
+  {
+   "size": "1920x1080",
+   "name": "the mock opens on the first screen, marked as a mock that neither saves nor runs",
+   "ok": true,
+   "detail": "시안 1 · 저장·실행 안 됨 · SL1"
+  },
+  {
+   "size": "1920x1080",
+   "name": "seven screens can be picked from the strip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "on a short or narrow window the explanation starts folded, on a tall wide one it is open",
+   "ok": true,
+   "detail": "false"
+  },
+  {
+   "size": "1920x1080",
+   "name": "folding hides the explanation only: the screen buttons stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "the fold button toggles the explanation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "a narrow window shows the work panel alone; a wide one keeps the left menu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 title is the procedure name at the title step (24px, bold)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 purpose and place are one line each under the title; the 적용 대상 list is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 list heading counts the stages and shows no progress before a round",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":false,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 the one action is 시작, on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 시작 stands at the right end of the list heading, in line with the list edge",
+   "ok": true,
+   "detail": "1281 / 1281"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 the list is one surface like the job list (1px line, 12px corner, a light shadow)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 three stage rows, numbered in order, each one button across the row",
+   "ok": true,
+   "detail": "[[\"1\",\"서버 IP 확인\"],[\"2\",\"OA망 IP 확인\"],[\"3\",\"서버 → OA망 ping 테스트\"]]"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 a row says its name and how many jobs, nothing at the right",
+   "ok": true,
+   "detail": "[[\"작업 2개\",\"\"],[\"작업 2개\",\"\"],[\"작업 2개\",\"\"]]"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 a row is as tall as a job row (56 to 58px)",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 row name is 14px semi-bold, the line under it 13px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 numbers are joined by the rail of the job list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1 the left menu marks this procedure",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL1: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "a stage row shows a focus line inside the row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "Enter on a row opens that stage; before a round its jobs can be read and 시작 is there",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"시작\",\"disabled\":false,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the procedure name above a stage goes back to the stage list, focus on the row one came from",
+   "ok": true,
+   "detail": "2OA망 IP 확인작업 2개"
+  },
+  {
+   "size": "1920x1080",
+   "name": "시작 starts the round and opens the first stage (SL2)",
+   "ok": true,
+   "detail": "[\"stage\",\"s1\"]"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL2 path, title, place and the three tabs are the product's",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":false,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL2 focus is at the first job, on its name (not on a button that decides)",
+   "ok": true,
+   "detail": "대상 서버 확인"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL2: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "적합 settles the job and focus stays on that job's row",
+   "ok": true,
+   "detail": "대상 서버 확인 적합"
+  },
+  {
+   "size": "1920x1080",
+   "name": "실행 shows 실행 중 and cannot be pressed twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"다음 단계\",\"disabled\":false,\"action\":\"stage_next\"} 서버 IP 조회 다시 실행"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the product's fold of finished jobs is kept (완료 작업 1건 접기)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "folding hides the job that came out well except the tool's first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "다음 단계 opens the next stage with work left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "back on the stage list in the middle of a round (SL3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 heading: 단계 3개 · 1 / 3 완료, the action is 이어서 하기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"1 / 3 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 the finished stage: a green dot and 완료",
+   "ok": true,
+   "detail": "{\"state\":\"done\",\"current\":false,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s1\",\"number\":\"1\",\"numberBg\":\"rgb(255, 255, 255)\",\"name\":\"서버 IP 확인\",\"line\":\"작업 2개\",\"right\":\"완료\",\"marks\":[],\"dot\":true,\"h\":56,\"buttons\":1}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 the stage to go on with: the accent on its number, and how far it is",
+   "ok": true,
+   "detail": "{\"state\":\"todo\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"0 / 2 완료\",\"marks\":[],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 a stage not begun says 0 / 2 완료 more quietly",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 every row keeps its name and job count, and a row is still one button",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 only one number carries the accent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 the row of the stage to go on with is marked for a screen reader (aria-current=step)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL3 from the strip: the second stage is half done (1 / 2 완료)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "이어서 하기 opens the stage to go on with, focus at its next job",
+   "ok": true,
+   "detail": "OA망 대역 확인"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the last stage opens; 지금 실행 runs its tool job",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "when every job is settled the stage screen offers 끝내기 (the product's rule)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL5 the stage list: 3 / 3 완료, every stage 완료, no stage marked to go on with, 끝내기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"3 / 3 완료\",\"button\":\"끝내기\",\"disabled\":false,\"action\":\"finish_run\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL5: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title",
+   "ok": true,
+   "detail": "지난 회차 · 2026. 11. 30. 05:02 끝남"
+  },
+  {
+   "size": "1920x1080",
+   "name": "after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)",
+   "ok": true,
+   "detail": "업무 패널"
+  },
+  {
+   "size": "1920x1080",
+   "name": "Enter after 끝내기 does not start a round",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4 the stage with a failed job carries a filled amber mark in the job's own word",
+   "ok": true,
+   "detail": "{\"state\":\"attention\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"실행 실패 1 0 / 2 완료\",\"marks\":[\"실행 실패 1\"],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4 the mark is a filled shape and its text reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.03"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4 the mark stands left of the count, on the row's one line of state",
+   "ok": true,
+   "detail": "57"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4 the stage to go on with is still the first one with work left (the one with the failure)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL4 inside: the product's words (실행 실패, 다시 실행), focus at that job",
+   "ok": true,
+   "detail": "OA망 IP 조회"
+  },
+  {
+   "size": "1920x1080",
+   "name": "after the job is run again the mark is gone from the stage row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 시작 is off while a stage has no job",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":true,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 each such row carries the mark 작업 없음 and no job count",
+   "ok": true,
+   "detail": "[[\"\",\"작업 없음\"],[\"\",\"작업 없음\"],[\"\",\"작업 없음\"]]"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 one line says what to do, with the way to do it beside it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 the line is the product's warning line and stands above the heading row, where the stage screen has its tool line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 on a one-line row the number and the name share a centre line",
+   "ok": true,
+   "detail": "0,0,0"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 the line reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.39"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 워크스페이스에서 열기 says what it would open (the mock opens nothing)",
+   "ok": true,
+   "detail": "시안입니다. 제품에서는 워크스페이스에서 이 절차의 편집 화면이 열립니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 pressing the turned-off 시작 does nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL6 inside a stage without jobs: the product's empty list, 시작 off there too, and the same line with its way out",
+   "ok": true,
+   "detail": "{\"title\":\"작업 0개\",\"done\":\"0 / 0 완료\",\"button\":\"시작\",\"disabled\":true,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 eight stages: 3 / 8 완료, the round is named on the place line",
+   "ok": true,
+   "detail": "{\"title\":\"단계 8개\",\"done\":\"3 / 8 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 states read down one column: 완료 ×3, 2 / 5 완료, a mark, then 0 / N 완료",
+   "ok": true,
+   "detail": "[\"완료\",\"완료\",\"완료\",\"2 / 5 완료\",\"실행 실패 1 0 / 3 완료\",\"0 / 3 완료\",\"0 / 2 완료\",\"0 / 2 완료\"]"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 every row is 56 to 58px",
+   "ok": true,
+   "detail": "56,57,57,57,57,57,57,57"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 how many of the eight rows are whole above the fold (reported)",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 the states end on one vertical line",
+   "ok": true,
+   "detail": "1238,1238,1238,1238,1238,1238,1238,1238"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "SL7 이어서 하기 opens the fourth stage, at its first job not settled",
+   "ok": true,
+   "detail": "태그 목록 조회"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the left menu opens the other procedure on its stage list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "and back, with the round as it was left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job",
+   "ok": true,
+   "detail": "{\"jobs\":{}}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the last stage done while an earlier one has work left: no 다음 단계 (the product's turned-off 지금 실행), and the stage to go on with is still the earlier one",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":true,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "back on the list: the last stage 완료, the second still marked to go on with",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "a stage with a job running says 실행 중 on its row",
+   "ok": true,
+   "detail": "실행 중"
+  },
+  {
+   "size": "1920x1080",
+   "name": "and the row follows when the run ends",
+   "ok": true,
+   "detail": "1 / 2 완료"
+  },
+  {
+   "size": "1920x1080",
+   "name": "the heading row is as tall on the stage list as on the stage screen, the action as far from the list, the page top the same",
+   "ok": true,
+   "detail": "54/54 21/21 24px/24px"
+  },
+  {
+   "size": "1920x1080",
+   "name": "name and the line under it are 2px apart, as in a job row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1920x1080",
+   "name": "a press the mock does not cover says so: 실행 기록",
+   "ok": true,
+   "detail": "시안입니다. 실행 기록과 판정 기준 탭은 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "a press the mock does not cover says so: 진행 건 상세",
+   "ok": true,
+   "detail": "시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "a press the mock does not cover says so: 작업 화면",
+   "ok": true,
+   "detail": "시안입니다. 작업 이름을 누르면 지금 제품처럼 작업 화면이 열립니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "a press the mock does not cover says so: 판정 기록",
+   "ok": true,
+   "detail": "시안입니다. 판정 기록·판정 근거는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "a press the mock does not cover says so: 다른 판정",
+   "ok": true,
+   "detail": "시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1920x1080",
+   "name": "a long stage name wraps inside the row; the number stays on the first line so the rail still meets it",
+   "ok": true,
+   "detail": "{\"over\":0,\"numberCentre\":28,\"stateRight\":1238,\"iconLeft\":1250,\"rowRight\":1280}"
+  },
+  {
+   "size": "1920x1080",
+   "name": "no script error and no request left the page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "the mock opens on the first screen, marked as a mock that neither saves nor runs",
+   "ok": true,
+   "detail": "시안 1 · 저장·실행 안 됨 · SL1"
+  },
+  {
+   "size": "1366x768",
+   "name": "seven screens can be picked from the strip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "on a short or narrow window the explanation starts folded, on a tall wide one it is open",
+   "ok": true,
+   "detail": "true"
+  },
+  {
+   "size": "1366x768",
+   "name": "folding hides the explanation only: the screen buttons stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "the fold button toggles the explanation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "a narrow window shows the work panel alone; a wide one keeps the left menu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 title is the procedure name at the title step (24px, bold)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 purpose and place are one line each under the title; the 적용 대상 list is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 list heading counts the stages and shows no progress before a round",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":false,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 the one action is 시작, on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 시작 stands at the right end of the list heading, in line with the list edge",
+   "ok": true,
+   "detail": "847 / 847"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 the list is one surface like the job list (1px line, 12px corner, a light shadow)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 three stage rows, numbered in order, each one button across the row",
+   "ok": true,
+   "detail": "[[\"1\",\"서버 IP 확인\"],[\"2\",\"OA망 IP 확인\"],[\"3\",\"서버 → OA망 ping 테스트\"]]"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 a row says its name and how many jobs, nothing at the right",
+   "ok": true,
+   "detail": "[[\"작업 2개\",\"\"],[\"작업 2개\",\"\"],[\"작업 2개\",\"\"]]"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 a row is as tall as a job row (56 to 58px)",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 row name is 14px semi-bold, the line under it 13px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 numbers are joined by the rail of the job list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1 the left menu marks this procedure",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL1: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "a stage row shows a focus line inside the row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "Enter on a row opens that stage; before a round its jobs can be read and 시작 is there",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"시작\",\"disabled\":false,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "the procedure name above a stage goes back to the stage list, focus on the row one came from",
+   "ok": true,
+   "detail": "2OA망 IP 확인작업 2개"
+  },
+  {
+   "size": "1366x768",
+   "name": "시작 starts the round and opens the first stage (SL2)",
+   "ok": true,
+   "detail": "[\"stage\",\"s1\"]"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL2 path, title, place and the three tabs are the product's",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":false,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL2 focus is at the first job, on its name (not on a button that decides)",
+   "ok": true,
+   "detail": "대상 서버 확인"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL2: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "적합 settles the job and focus stays on that job's row",
+   "ok": true,
+   "detail": "대상 서버 확인 적합"
+  },
+  {
+   "size": "1366x768",
+   "name": "실행 shows 실행 중 and cannot be pressed twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"다음 단계\",\"disabled\":false,\"action\":\"stage_next\"} 서버 IP 조회 다시 실행"
+  },
+  {
+   "size": "1366x768",
+   "name": "the product's fold of finished jobs is kept (완료 작업 1건 접기)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "folding hides the job that came out well except the tool's first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "다음 단계 opens the next stage with work left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "back on the stage list in the middle of a round (SL3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 heading: 단계 3개 · 1 / 3 완료, the action is 이어서 하기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"1 / 3 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 the finished stage: a green dot and 완료",
+   "ok": true,
+   "detail": "{\"state\":\"done\",\"current\":false,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s1\",\"number\":\"1\",\"numberBg\":\"rgb(255, 255, 255)\",\"name\":\"서버 IP 확인\",\"line\":\"작업 2개\",\"right\":\"완료\",\"marks\":[],\"dot\":true,\"h\":56,\"buttons\":1}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 the stage to go on with: the accent on its number, and how far it is",
+   "ok": true,
+   "detail": "{\"state\":\"todo\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"0 / 2 완료\",\"marks\":[],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 a stage not begun says 0 / 2 완료 more quietly",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 every row keeps its name and job count, and a row is still one button",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 only one number carries the accent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 the row of the stage to go on with is marked for a screen reader (aria-current=step)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL3 from the strip: the second stage is half done (1 / 2 완료)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "이어서 하기 opens the stage to go on with, focus at its next job",
+   "ok": true,
+   "detail": "OA망 대역 확인"
+  },
+  {
+   "size": "1366x768",
+   "name": "the last stage opens; 지금 실행 runs its tool job",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "when every job is settled the stage screen offers 끝내기 (the product's rule)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL5 the stage list: 3 / 3 완료, every stage 완료, no stage marked to go on with, 끝내기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"3 / 3 완료\",\"button\":\"끝내기\",\"disabled\":false,\"action\":\"finish_run\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL5: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title",
+   "ok": true,
+   "detail": "지난 회차 · 2026. 11. 30. 05:02 끝남"
+  },
+  {
+   "size": "1366x768",
+   "name": "after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)",
+   "ok": true,
+   "detail": "업무 패널"
+  },
+  {
+   "size": "1366x768",
+   "name": "Enter after 끝내기 does not start a round",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4 the stage with a failed job carries a filled amber mark in the job's own word",
+   "ok": true,
+   "detail": "{\"state\":\"attention\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"실행 실패 1 0 / 2 완료\",\"marks\":[\"실행 실패 1\"],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4 the mark is a filled shape and its text reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.03"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4 the mark stands left of the count, on the row's one line of state",
+   "ok": true,
+   "detail": "57"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4 the stage to go on with is still the first one with work left (the one with the failure)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL4 inside: the product's words (실행 실패, 다시 실행), focus at that job",
+   "ok": true,
+   "detail": "OA망 IP 조회"
+  },
+  {
+   "size": "1366x768",
+   "name": "after the job is run again the mark is gone from the stage row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 시작 is off while a stage has no job",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":true,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 each such row carries the mark 작업 없음 and no job count",
+   "ok": true,
+   "detail": "[[\"\",\"작업 없음\"],[\"\",\"작업 없음\"],[\"\",\"작업 없음\"]]"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 one line says what to do, with the way to do it beside it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 the line is the product's warning line and stands above the heading row, where the stage screen has its tool line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 on a one-line row the number and the name share a centre line",
+   "ok": true,
+   "detail": "0,0,0"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 the line reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.39"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 워크스페이스에서 열기 says what it would open (the mock opens nothing)",
+   "ok": true,
+   "detail": "시안입니다. 제품에서는 워크스페이스에서 이 절차의 편집 화면이 열립니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 pressing the turned-off 시작 does nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL6 inside a stage without jobs: the product's empty list, 시작 off there too, and the same line with its way out",
+   "ok": true,
+   "detail": "{\"title\":\"작업 0개\",\"done\":\"0 / 0 완료\",\"button\":\"시작\",\"disabled\":true,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 eight stages: 3 / 8 완료, the round is named on the place line",
+   "ok": true,
+   "detail": "{\"title\":\"단계 8개\",\"done\":\"3 / 8 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 states read down one column: 완료 ×3, 2 / 5 완료, a mark, then 0 / N 완료",
+   "ok": true,
+   "detail": "[\"완료\",\"완료\",\"완료\",\"2 / 5 완료\",\"실행 실패 1 0 / 3 완료\",\"0 / 3 완료\",\"0 / 2 완료\",\"0 / 2 완료\"]"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 every row is 56 to 58px",
+   "ok": true,
+   "detail": "56,57,57,57,57,57,57,57"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 how many of the eight rows are whole above the fold (reported)",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 the states end on one vertical line",
+   "ok": true,
+   "detail": "804,804,804,804,804,804,804,804"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "1366x768",
+   "name": "SL7 이어서 하기 opens the fourth stage, at its first job not settled",
+   "ok": true,
+   "detail": "태그 목록 조회"
+  },
+  {
+   "size": "1366x768",
+   "name": "Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job",
+   "ok": true,
+   "detail": "{\"jobs\":{}}"
+  },
+  {
+   "size": "1366x768",
+   "name": "the last stage done while an earlier one has work left: no 다음 단계 (the product's turned-off 지금 실행), and the stage to go on with is still the earlier one",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":true,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "1366x768",
+   "name": "back on the list: the last stage 완료, the second still marked to go on with",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "a stage with a job running says 실행 중 on its row",
+   "ok": true,
+   "detail": "실행 중"
+  },
+  {
+   "size": "1366x768",
+   "name": "and the row follows when the run ends",
+   "ok": true,
+   "detail": "1 / 2 완료"
+  },
+  {
+   "size": "1366x768",
+   "name": "the heading row is as tall on the stage list as on the stage screen, the action as far from the list, the page top the same",
+   "ok": true,
+   "detail": "54/54 21/21 24px/24px"
+  },
+  {
+   "size": "1366x768",
+   "name": "name and the line under it are 2px apart, as in a job row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "1366x768",
+   "name": "a press the mock does not cover says so: 실행 기록",
+   "ok": true,
+   "detail": "시안입니다. 실행 기록과 판정 기준 탭은 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "a press the mock does not cover says so: 진행 건 상세",
+   "ok": true,
+   "detail": "시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "a press the mock does not cover says so: 작업 화면",
+   "ok": true,
+   "detail": "시안입니다. 작업 이름을 누르면 지금 제품처럼 작업 화면이 열립니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "a press the mock does not cover says so: 판정 기록",
+   "ok": true,
+   "detail": "시안입니다. 판정 기록·판정 근거는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "a press the mock does not cover says so: 다른 판정",
+   "ok": true,
+   "detail": "시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "1366x768",
+   "name": "a long stage name wraps inside the row; the number stays on the first line so the rail still meets it",
+   "ok": true,
+   "detail": "{\"over\":0,\"numberCentre\":28,\"stateRight\":804,\"iconLeft\":816,\"rowRight\":846}"
+  },
+  {
+   "size": "1366x768",
+   "name": "no script error and no request left the page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "the mock opens on the first screen, marked as a mock that neither saves nor runs",
+   "ok": true,
+   "detail": "시안 1 · 저장·실행 안 됨 · SL1"
+  },
+  {
+   "size": "640x900",
+   "name": "seven screens can be picked from the strip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "on a short or narrow window the explanation starts folded, on a tall wide one it is open",
+   "ok": true,
+   "detail": "true"
+  },
+  {
+   "size": "640x900",
+   "name": "folding hides the explanation only: the screen buttons stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "the fold button toggles the explanation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "a narrow window shows the work panel alone; a wide one keeps the left menu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 title is the procedure name at the title step (24px, bold)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 purpose and place are one line each under the title; the 적용 대상 list is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 list heading counts the stages and shows no progress before a round",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":false,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 the one action is 시작, on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 시작 stands at the right end of the list heading, in line with the list edge",
+   "ok": true,
+   "detail": "617 / 617"
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 the list is one surface like the job list (1px line, 12px corner, a light shadow)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 three stage rows, numbered in order, each one button across the row",
+   "ok": true,
+   "detail": "[[\"1\",\"서버 IP 확인\"],[\"2\",\"OA망 IP 확인\"],[\"3\",\"서버 → OA망 ping 테스트\"]]"
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 a row says its name and how many jobs, nothing at the right",
+   "ok": true,
+   "detail": "[[\"작업 2개\",\"\"],[\"작업 2개\",\"\"],[\"작업 2개\",\"\"]]"
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 a row is as tall as a job row (56 to 58px)",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 row name is 14px semi-bold, the line under it 13px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 numbers are joined by the rail of the job list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1 the left menu marks this procedure",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL1: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "a stage row shows a focus line inside the row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "Enter on a row opens that stage; before a round its jobs can be read and 시작 is there",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"시작\",\"disabled\":false,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "the procedure name above a stage goes back to the stage list, focus on the row one came from",
+   "ok": true,
+   "detail": "2OA망 IP 확인작업 2개"
+  },
+  {
+   "size": "640x900",
+   "name": "시작 starts the round and opens the first stage (SL2)",
+   "ok": true,
+   "detail": "[\"stage\",\"s1\"]"
+  },
+  {
+   "size": "640x900",
+   "name": "SL2 path, title, place and the three tabs are the product's",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":false,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL2 focus is at the first job, on its name (not on a button that decides)",
+   "ok": true,
+   "detail": "대상 서버 확인"
+  },
+  {
+   "size": "640x900",
+   "name": "SL2: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "적합 settles the job and focus stays on that job's row",
+   "ok": true,
+   "detail": "대상 서버 확인 적합"
+  },
+  {
+   "size": "640x900",
+   "name": "실행 shows 실행 중 and cannot be pressed twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"다음 단계\",\"disabled\":false,\"action\":\"stage_next\"} 서버 IP 조회 다시 실행"
+  },
+  {
+   "size": "640x900",
+   "name": "the product's fold of finished jobs is kept (완료 작업 1건 접기)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "folding hides the job that came out well except the tool's first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "다음 단계 opens the next stage with work left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "back on the stage list in the middle of a round (SL3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 heading: 단계 3개 · 1 / 3 완료, the action is 이어서 하기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"1 / 3 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 the finished stage: a green dot and 완료",
+   "ok": true,
+   "detail": "{\"state\":\"done\",\"current\":false,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s1\",\"number\":\"1\",\"numberBg\":\"rgb(255, 255, 255)\",\"name\":\"서버 IP 확인\",\"line\":\"작업 2개\",\"right\":\"완료\",\"marks\":[],\"dot\":true,\"h\":56,\"buttons\":1}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 the stage to go on with: the accent on its number, and how far it is",
+   "ok": true,
+   "detail": "{\"state\":\"todo\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"0 / 2 완료\",\"marks\":[],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 a stage not begun says 0 / 2 완료 more quietly",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 every row keeps its name and job count, and a row is still one button",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 only one number carries the accent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 the row of the stage to go on with is marked for a screen reader (aria-current=step)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL3: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL3 from the strip: the second stage is half done (1 / 2 완료)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "이어서 하기 opens the stage to go on with, focus at its next job",
+   "ok": true,
+   "detail": "OA망 대역 확인"
+  },
+  {
+   "size": "640x900",
+   "name": "the last stage opens; 지금 실행 runs its tool job",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "when every job is settled the stage screen offers 끝내기 (the product's rule)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL5 the stage list: 3 / 3 완료, every stage 완료, no stage marked to go on with, 끝내기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"3 / 3 완료\",\"button\":\"끝내기\",\"disabled\":false,\"action\":\"finish_run\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL5: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title",
+   "ok": true,
+   "detail": "지난 회차 · 2026. 11. 30. 05:02 끝남"
+  },
+  {
+   "size": "640x900",
+   "name": "after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)",
+   "ok": true,
+   "detail": "업무 패널"
+  },
+  {
+   "size": "640x900",
+   "name": "Enter after 끝내기 does not start a round",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL4 the stage with a failed job carries a filled amber mark in the job's own word",
+   "ok": true,
+   "detail": "{\"state\":\"attention\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"실행 실패 1 0 / 2 완료\",\"marks\":[\"실행 실패 1\"],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL4 the mark is a filled shape and its text reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.03"
+  },
+  {
+   "size": "640x900",
+   "name": "SL4 the mark stands left of the count, on the row's one line of state",
+   "ok": true,
+   "detail": "57"
+  },
+  {
+   "size": "640x900",
+   "name": "SL4 the stage to go on with is still the first one with work left (the one with the failure)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL4: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL4 inside: the product's words (실행 실패, 다시 실행), focus at that job",
+   "ok": true,
+   "detail": "OA망 IP 조회"
+  },
+  {
+   "size": "640x900",
+   "name": "after the job is run again the mark is gone from the stage row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 시작 is off while a stage has no job",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":true,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 each such row carries the mark 작업 없음 and no job count",
+   "ok": true,
+   "detail": "[[\"\",\"작업 없음\"],[\"\",\"작업 없음\"],[\"\",\"작업 없음\"]]"
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 one line says what to do, with the way to do it beside it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 the line is the product's warning line and stands above the heading row, where the stage screen has its tool line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 the line reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.39"
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 워크스페이스에서 열기 says what it would open (the mock opens nothing)",
+   "ok": true,
+   "detail": "시안입니다. 제품에서는 워크스페이스에서 이 절차의 편집 화면이 열립니다."
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 pressing the turned-off 시작 does nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "SL6: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL6 inside a stage without jobs: the product's empty list, 시작 off there too, and the same line with its way out",
+   "ok": true,
+   "detail": "{\"title\":\"작업 0개\",\"done\":\"0 / 0 완료\",\"button\":\"시작\",\"disabled\":true,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7 eight stages: 3 / 8 완료, the round is named on the place line",
+   "ok": true,
+   "detail": "{\"title\":\"단계 8개\",\"done\":\"3 / 8 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7 states read down one column: 완료 ×3, 2 / 5 완료, a mark, then 0 / N 완료",
+   "ok": true,
+   "detail": "[\"완료\",\"완료\",\"완료\",\"2 / 5 완료\",\"실행 실패 1 0 / 3 완료\",\"0 / 3 완료\",\"0 / 2 완료\",\"0 / 2 완료\"]"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7 every row is 56 to 58px",
+   "ok": true,
+   "detail": "56,57,57,57,57,57,57,57"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7 how many of the eight rows are whole above the fold (reported)",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "640x900",
+   "name": "SL7 이어서 하기 opens the fourth stage, at its first job not settled",
+   "ok": true,
+   "detail": "태그 목록 조회"
+  },
+  {
+   "size": "640x900",
+   "name": "Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job",
+   "ok": true,
+   "detail": "{\"jobs\":{}}"
+  },
+  {
+   "size": "640x900",
+   "name": "the last stage done while an earlier one has work left: no 다음 단계 (the product's turned-off 지금 실행), and the stage to go on with is still the earlier one",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":true,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "640x900",
+   "name": "back on the list: the last stage 완료, the second still marked to go on with",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "a stage with a job running says 실행 중 on its row",
+   "ok": true,
+   "detail": "실행 중"
+  },
+  {
+   "size": "640x900",
+   "name": "and the row follows when the run ends",
+   "ok": true,
+   "detail": "1 / 2 완료"
+  },
+  {
+   "size": "640x900",
+   "name": "name and the line under it are 2px apart, as in a job row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "640x900",
+   "name": "a press the mock does not cover says so: 실행 기록",
+   "ok": true,
+   "detail": "시안입니다. 실행 기록과 판정 기준 탭은 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "640x900",
+   "name": "a press the mock does not cover says so: 진행 건 상세",
+   "ok": true,
+   "detail": "시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "640x900",
+   "name": "a press the mock does not cover says so: 작업 화면",
+   "ok": true,
+   "detail": "시안입니다. 작업 이름을 누르면 지금 제품처럼 작업 화면이 열립니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "640x900",
+   "name": "a press the mock does not cover says so: 판정 기록",
+   "ok": true,
+   "detail": "시안입니다. 판정 기록·판정 근거는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "640x900",
+   "name": "a press the mock does not cover says so: 다른 판정",
+   "ok": true,
+   "detail": "시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "640x900",
+   "name": "a long stage name wraps inside the row; the number stays on the first line so the rail still meets it",
+   "ok": true,
+   "detail": "{\"over\":0,\"numberCentre\":28,\"stateRight\":574,\"iconLeft\":586,\"rowRight\":616}"
+  },
+  {
+   "size": "640x900",
+   "name": "no script error and no request left the page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "the mock opens on the first screen, marked as a mock that neither saves nor runs",
+   "ok": true,
+   "detail": "시안 1 · 저장·실행 안 됨 · SL1"
+  },
+  {
+   "size": "420x800",
+   "name": "seven screens can be picked from the strip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "on a short or narrow window the explanation starts folded, on a tall wide one it is open",
+   "ok": true,
+   "detail": "true"
+  },
+  {
+   "size": "420x800",
+   "name": "folding hides the explanation only: the screen buttons stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "the fold button toggles the explanation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "a narrow window shows the work panel alone; a wide one keeps the left menu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 title is the procedure name at the title step (24px, bold)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 purpose and place are one line each under the title; the 적용 대상 list is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 list heading counts the stages and shows no progress before a round",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":false,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 the one action is 시작, on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 시작 stands at the right end of the list heading, in line with the list edge",
+   "ok": true,
+   "detail": "397 / 397"
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 the list is one surface like the job list (1px line, 12px corner, a light shadow)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 three stage rows, numbered in order, each one button across the row",
+   "ok": true,
+   "detail": "[[\"1\",\"서버 IP 확인\"],[\"2\",\"OA망 IP 확인\"],[\"3\",\"서버 → OA망 ping 테스트\"]]"
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 a row says its name and how many jobs, nothing at the right",
+   "ok": true,
+   "detail": "[[\"작업 2개\",\"\"],[\"작업 2개\",\"\"],[\"작업 2개\",\"\"]]"
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 a row is as tall as a job row (56 to 58px)",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 row name is 14px semi-bold, the line under it 13px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 numbers are joined by the rail of the job list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1 the left menu marks this procedure",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL1: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "a stage row shows a focus line inside the row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "Enter on a row opens that stage; before a round its jobs can be read and 시작 is there",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"시작\",\"disabled\":false,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "the procedure name above a stage goes back to the stage list, focus on the row one came from",
+   "ok": true,
+   "detail": "2OA망 IP 확인작업 2개"
+  },
+  {
+   "size": "420x800",
+   "name": "시작 starts the round and opens the first stage (SL2)",
+   "ok": true,
+   "detail": "[\"stage\",\"s1\"]"
+  },
+  {
+   "size": "420x800",
+   "name": "SL2 path, title, place and the three tabs are the product's",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"0 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":false,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL2 focus is at the first job, on its name (not on a button that decides)",
+   "ok": true,
+   "detail": "대상 서버 확인"
+  },
+  {
+   "size": "420x800",
+   "name": "SL2: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "적합 settles the job and focus stays on that job's row",
+   "ok": true,
+   "detail": "대상 서버 확인 적합"
+  },
+  {
+   "size": "420x800",
+   "name": "실행 shows 실행 중 and cannot be pressed twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"다음 단계\",\"disabled\":false,\"action\":\"stage_next\"} 서버 IP 조회 다시 실행"
+  },
+  {
+   "size": "420x800",
+   "name": "the product's fold of finished jobs is kept (완료 작업 1건 접기)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "folding hides the job that came out well except the tool's first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "다음 단계 opens the next stage with work left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "back on the stage list in the middle of a round (SL3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 heading: 단계 3개 · 1 / 3 완료, the action is 이어서 하기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"1 / 3 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 the finished stage: a green dot and 완료",
+   "ok": true,
+   "detail": "{\"state\":\"done\",\"current\":false,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s1\",\"number\":\"1\",\"numberBg\":\"rgb(255, 255, 255)\",\"name\":\"서버 IP 확인\",\"line\":\"작업 2개\",\"right\":\"완료\",\"marks\":[],\"dot\":true,\"h\":56,\"buttons\":1}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 the stage to go on with: the accent on its number, and how far it is",
+   "ok": true,
+   "detail": "{\"state\":\"todo\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"0 / 2 완료\",\"marks\":[],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 a stage not begun says 0 / 2 완료 more quietly",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 every row keeps its name and job count, and a row is still one button",
+   "ok": true,
+   "detail": "56,57,57"
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 only one number carries the accent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 the row of the stage to go on with is marked for a screen reader (aria-current=step)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL3: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL3 from the strip: the second stage is half done (1 / 2 완료)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "이어서 하기 opens the stage to go on with, focus at its next job",
+   "ok": true,
+   "detail": "OA망 대역 확인"
+  },
+  {
+   "size": "420x800",
+   "name": "the last stage opens; 지금 실행 runs its tool job",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "when every job is settled the stage screen offers 끝내기 (the product's rule)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL5 the stage list: 3 / 3 완료, every stage 완료, no stage marked to go on with, 끝내기",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"3 / 3 완료\",\"button\":\"끝내기\",\"disabled\":false,\"action\":\"finish_run\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL5: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title",
+   "ok": true,
+   "detail": "지난 회차 · 2026. 11. 30. 05:02 끝남"
+  },
+  {
+   "size": "420x800",
+   "name": "after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)",
+   "ok": true,
+   "detail": "업무 패널"
+  },
+  {
+   "size": "420x800",
+   "name": "Enter after 끝내기 does not start a round",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL4 the stage with a failed job carries a filled amber mark in the job's own word",
+   "ok": true,
+   "detail": "{\"state\":\"attention\",\"current\":true,\"tag\":\"BUTTON\",\"action\":\"stage_open\",\"node\":\"s2\",\"number\":\"2\",\"numberBg\":\"rgb(43, 95, 168)\",\"name\":\"OA망 IP 확인\",\"line\":\"작업 2개\",\"right\":\"실행 실패 1 0 / 2 완료\",\"marks\":[\"실행 실패 1\"],\"dot\":false,\"h\":57,\"buttons\":1}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL4 the mark is a filled shape and its text reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.03"
+  },
+  {
+   "size": "420x800",
+   "name": "SL4 the mark stands left of the count, on the row's one line of state",
+   "ok": true,
+   "detail": "57"
+  },
+  {
+   "size": "420x800",
+   "name": "SL4 the stage to go on with is still the first one with work left (the one with the failure)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL4: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL4 inside: the product's words (실행 실패, 다시 실행), focus at that job",
+   "ok": true,
+   "detail": "OA망 IP 조회"
+  },
+  {
+   "size": "420x800",
+   "name": "after the job is run again the mark is gone from the stage row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 시작 is off while a stage has no job",
+   "ok": true,
+   "detail": "{\"title\":\"단계 3개\",\"done\":\"\",\"button\":\"시작\",\"disabled\":true,\"action\":\"overview_start\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 each such row carries the mark 작업 없음 and no job count",
+   "ok": true,
+   "detail": "[[\"\",\"작업 없음\"],[\"\",\"작업 없음\"],[\"\",\"작업 없음\"]]"
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 one line says what to do, with the way to do it beside it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 the line is the product's warning line and stands above the heading row, where the stage screen has its tool line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 the line reads at 4.5:1 or more",
+   "ok": true,
+   "detail": "5.39"
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 워크스페이스에서 열기 says what it would open (the mock opens nothing)",
+   "ok": true,
+   "detail": "시안입니다. 제품에서는 워크스페이스에서 이 절차의 편집 화면이 열립니다."
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 pressing the turned-off 시작 does nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "SL6: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL6 inside a stage without jobs: the product's empty list, 시작 off there too, and the same line with its way out",
+   "ok": true,
+   "detail": "{\"title\":\"작업 0개\",\"done\":\"0 / 0 완료\",\"button\":\"시작\",\"disabled\":true,\"action\":\"stage_start\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7 eight stages: 3 / 8 완료, the round is named on the place line",
+   "ok": true,
+   "detail": "{\"title\":\"단계 8개\",\"done\":\"3 / 8 완료\",\"button\":\"이어서 하기\",\"disabled\":false,\"action\":\"overview_continue\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7 states read down one column: 완료 ×3, 2 / 5 완료, a mark, then 0 / N 완료",
+   "ok": true,
+   "detail": "[\"완료\",\"완료\",\"완료\",\"2 / 5 완료\",\"실행 실패 1 0 / 3 완료\",\"0 / 3 완료\",\"0 / 2 완료\",\"0 / 2 완료\"]"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7 every row is 56 to 58px",
+   "ok": true,
+   "detail": "56,57,57,57,57,57,57,57"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7 how many of the eight rows are whole above the fold (reported)",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7: nothing runs off sideways or is cut",
+   "ok": true,
+   "detail": "{\"page\":0,\"panel\":0,\"cut\":0}"
+  },
+  {
+   "size": "420x800",
+   "name": "SL7 이어서 하기 opens the fourth stage, at its first job not settled",
+   "ok": true,
+   "detail": "태그 목록 조회"
+  },
+  {
+   "size": "420x800",
+   "name": "Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job",
+   "ok": true,
+   "detail": "{\"jobs\":{}}"
+  },
+  {
+   "size": "420x800",
+   "name": "the last stage done while an earlier one has work left: no 다음 단계 (the product's turned-off 지금 실행), and the stage to go on with is still the earlier one",
+   "ok": true,
+   "detail": "{\"title\":\"작업 2개\",\"done\":\"2 / 2 완료\",\"button\":\"지금 실행\",\"disabled\":true,\"action\":\"execute_scope\"}"
+  },
+  {
+   "size": "420x800",
+   "name": "back on the list: the last stage 완료, the second still marked to go on with",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "a stage with a job running says 실행 중 on its row",
+   "ok": true,
+   "detail": "실행 중"
+  },
+  {
+   "size": "420x800",
+   "name": "and the row follows when the run ends",
+   "ok": true,
+   "detail": "1 / 2 완료"
+  },
+  {
+   "size": "420x800",
+   "name": "name and the line under it are 2px apart, as in a job row",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "on a narrow panel the job count and the state are parted by a dot",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "420x800",
+   "name": "a press the mock does not cover says so: 실행 기록",
+   "ok": true,
+   "detail": "시안입니다. 실행 기록과 판정 기준 탭은 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "420x800",
+   "name": "a press the mock does not cover says so: 진행 건 상세",
+   "ok": true,
+   "detail": "시안입니다. ⋯ 는 지금 제품처럼 진행 건 상세를 엽니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "420x800",
+   "name": "a press the mock does not cover says so: 작업 화면",
+   "ok": true,
+   "detail": "시안입니다. 작업 이름을 누르면 지금 제품처럼 작업 화면이 열립니다. 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "420x800",
+   "name": "a press the mock does not cover says so: 판정 기록",
+   "ok": true,
+   "detail": "시안입니다. 판정 기록·판정 근거는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "420x800",
+   "name": "a press the mock does not cover says so: 다른 판정",
+   "ok": true,
+   "detail": "시안입니다. 다른 판정(미흡 · 판단 불가)을 고르는 메뉴는 지금 제품 그대로이고 이번 시안에서 다루지 않습니다."
+  },
+  {
+   "size": "420x800",
+   "name": "a long stage name wraps inside the row; the number stays on the first line so the rail still meets it",
+   "ok": true,
+   "detail": "{\"over\":0,\"numberCentre\":28,\"stateRight\":354,\"iconLeft\":366,\"rowRight\":396}"
+  },
+  {
+   "size": "420x800",
+   "name": "no script error and no request left the page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: before a round (SL1, first stage)",
+   "ok": true,
+   "detail": "3426 chars"
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: a round just started (SL2)",
+   "ok": true,
+   "detail": "3847 chars"
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: a failed tool job beside a job to decide (SL4, second stage)",
+   "ok": true,
+   "detail": "4177 chars"
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: a stage half done (SL3, second stage)",
+   "ok": true,
+   "detail": "4173 chars"
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: every job settled: 끝내기 (SL5, last stage)",
+   "ok": true,
+   "detail": "3969 chars"
+  },
+  {
+   "size": "product",
+   "name": "the stage screen is what the product code draws: a finished stage with work left elsewhere, apart from the action of the page (SL3, first stage)",
+   "ok": true,
+   "detail": "3840 chars"
+  },
+  {
+   "size": "product",
+   "name": "in that case the product offers a turned-off 지금 실행 and the mock offers 다음 단계",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

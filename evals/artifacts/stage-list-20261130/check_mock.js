@@ -78,15 +78,15 @@ async function run(browser, width, height) {
   check('SL2 path, title, place and the three tabs are the product\'s', (await text(P + '.ew-center-breadcrumb')).replace(/\s/g, '') === '방화벽확인›서버IP확인' && (await text(P + '.ew-vd-title h2')) === '서버 IP 확인' && (await text(P + '.ew-center-scope')) === '1공장 · EES' && (await count(P + '.ew-center-tabs button')) === 3);
   s = await summary();
   check('SL2 the stage screen as the product draws it: 작업 2개, 0 / 2 완료, 지금 실행', s.title === '작업 2개' && s.done === '0 / 2 완료' && s.button === '지금 실행' && s.disabled === false, JSON.stringify(s));
-  check('SL2 focus is on the first thing to do (the first job\'s 적합)', (await focused()) === '대상 서버 확인 적합', await focused());
+  check('SL2 focus is at the first job, on its name (not on a button that decides)', (await focused()) === '대상 서버 확인' && (await page.evaluate(() => document.activeElement.className)) === 'ew-vd-name', await focused());
   await noOverflow('SL2'); await shot('SL2');
   await click(P + '[data-stage-job=a] .ew-vd-confirm-main');
-  check('적합 settles the job and focus moves to the next job\'s 실행', (await text(P + '[data-stage-job=a] .ew-vd-pick')) === '적합' && (await summary()).done === '1 / 2 완료' && (await focused()) === '서버 IP 조회 실행', await focused());
+  check('적합 settles the job and focus stays on that job\'s row', (await text(P + '[data-stage-job=a] .ew-vd-pick')) === '적합' && (await summary()).done === '1 / 2 완료' && (await focused()) === '대상 서버 확인 적합', await focused());
   await click(P + '[data-stage-job=b] .ew-vd-run');
   check('실행 shows 실행 중 and cannot be pressed twice', (await text(P + '[data-stage-job=b] .ew-vd-run')) === '실행 중' && (await page.evaluate(() => document.querySelector('#ees-work-panel [data-stage-job=b] .ew-vd-run').disabled)));
   await page.waitForTimeout(900);
   s = await summary();
-  check('when the stage is done the place of 지금 실행 offers 다음 단계, with focus on it', (await text(P + '[data-stage-job=b] .ew-vd-final')) === '실행 완료' && s.done === '2 / 2 완료' && s.button === '다음 단계' && s.action === 'stage_next' && (await focused()) === '다음 단계 OA망 IP 확인 열기', JSON.stringify(s) + ' ' + await focused());
+  check('when the stage is done the place of 지금 실행 offers 다음 단계; focus is back on the job that ran, not on 다음 단계', (await text(P + '[data-stage-job=b] .ew-vd-final')) === '실행 완료' && s.done === '2 / 2 완료' && s.button === '다음 단계' && s.action === 'stage_next' && (await focused()) === '서버 IP 조회 다시 실행', JSON.stringify(s) + ' ' + await focused());
   check('the product\'s fold of finished jobs is kept (완료 작업 1건 접기)', (await text(P + '.ew-vd-group-label')) === '완료 작업 1건 접기');
   await shot('SL2-stage-done');
   await click(P + '.ew-vd-group');
@@ -113,7 +113,7 @@ async function run(browser, width, height) {
   await shot('SL3');
   await click(P + '[data-action=overview_continue]');
   st = await state();
-  check('이어서 하기 opens the stage to go on with, focus on its next job', st.view === 'stage' && st.stage === 's2' && (await focused()) === 'OA망 대역 확인 적합', await focused());
+  check('이어서 하기 opens the stage to go on with, focus at its next job', st.view === 'stage' && st.stage === 's2' && (await focused()) === 'OA망 대역 확인', await focused());
   await click(P + '[data-stage-job=d] .ew-vd-confirm-main');
   await click(P + '[data-action=stage_next]');
   check('the last stage opens; 지금 실행 runs its tool job', (await state()).stage === 's3' && (await summary()).button === '지금 실행');
@@ -129,7 +129,10 @@ async function run(browser, width, height) {
   await noOverflow('SL5'); await shot('SL5');
   await click(P + '[data-action=finish_run]');
   s = await summary(); r = await rows();
-  check('끝내기 ends the round: 시작 again (focused), the rows clear, and the last round is said under the title', (await badge()) === 'SL1' && s.button === '시작' && s.done === '' && r.every(x => x.right === '') && /^지난 회차 · \d{4}\. \d{2}\. \d{2}\. \d{2}:\d{2} 끝남$/.test(await text(P + '.ew-last-run')) && (await focused()) === '방화벽 확인 시작', (await text(P + '.ew-last-run')) + ' / ' + await focused());
+  check('끝내기 ends the round: 시작 again, the rows clear, and the last round is said under the title', (await badge()) === 'SL1' && s.button === '시작' && s.done === '' && r.every(x => x.right === '') && /^지난 회차 · \d{4}\. \d{2}\. \d{2}\. \d{2}:\d{2} 끝남$/.test(await text(P + '.ew-last-run')), await text(P + '.ew-last-run'));
+  check('after 끝내기 the focus is on the panel, not on 시작 (one more Enter starts nothing)', (await focused()) === '업무 패널', await focused());
+  await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  check('Enter after 끝내기 does not start a round', (await state()).runs.fw === null);
   await shot('SL1-after-finish');
 
   // ---- SL4: something to see to ----
@@ -141,7 +144,7 @@ async function run(browser, width, height) {
   check('SL4 the stage to go on with is still the first one with work left (the one with the failure)', r[1].current && (await summary()).button === '이어서 하기');
   await noOverflow('SL4'); await shot('SL4');
   await click(P + '.ew-operation-stage[data-node-id=s2]');
-  check('SL4 inside: the product\'s words (실행 실패, 다시 실행), focus on 다시 실행', (await text(P + '[data-stage-job=c] .ew-vd-final')) === '실행 실패' && (await text(P + '[data-stage-job=c] .ew-vd-run')) === '다시 실행' && (await focused()) === 'OA망 IP 조회 다시 실행', await focused());
+  check('SL4 inside: the product\'s words (실행 실패, 다시 실행), focus at that job', (await text(P + '[data-stage-job=c] .ew-vd-final')) === '실행 실패' && (await text(P + '[data-stage-job=c] .ew-vd-run')) === '다시 실행' && (await focused()) === 'OA망 IP 조회', await focused());
   await shot('SL4-stage');
   await click(P + '[data-stage-job=c] .ew-vd-run'); await page.waitForTimeout(900);
   await click(P + '.ew-run-back'); r = await rows();
@@ -152,6 +155,10 @@ async function run(browser, width, height) {
   check('SL6 시작 is off while a stage has no job', s.button === '시작' && s.disabled === true, JSON.stringify(s));
   check('SL6 each such row carries the mark 작업 없음 and no job count', r.length === 3 && r.every(x => x.state === 'empty' && x.marks.join() === '작업 없음' && x.line === ''), JSON.stringify(r.map(x => [x.line, x.right])));
   check('SL6 one line says what to do, with the way to do it beside it', (await text(P + '.ew-overview-blocked span')) === '작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다' && (await text(P + '.ew-overview-blocked button')) === '워크스페이스에서 열기');
+  check('SL6 the line is the product\'s warning line and stands above the heading row, where the stage screen has its tool line', (await css(P + '.ew-overview-blocked', 'backgroundColor')) === 'rgb(255, 248, 236)' && (await css(P + '.ew-overview-blocked', 'fontSize')) === '12px' && (await box(P + '.ew-overview-blocked')).b <= (await box(P + '.ew-stage-summary')).y);
+  check('SL6 the turned-off 시작 says why (title) and points at the line (aria-describedby)', (await page.evaluate(() => { const b = document.querySelector('#ees-work-panel [data-action=overview_start]'); return b.title === '작업이 없는 단계가 있어 시작할 수 없습니다' && document.getElementById(b.getAttribute('aria-describedby')) === document.querySelector('#ees-work-panel .ew-overview-blocked'); })));
+  const centres = await page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-row')].map(row => { const c = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(c(row.querySelector('.ew-center-task-number')) - c(row.querySelector('strong'))); }));
+  if (wide) check('SL6 on a one-line row the number and the name share a centre line', centres.every(d => d <= 1), centres.join(','));
   const warn = contrast(await css(P + '.ew-overview-blocked', 'color'), await css(P + '.ew-overview-blocked', 'backgroundColor'));
   check('SL6 the line reads at 4.5:1 or more', warn >= 4.5, warn.toFixed(2));
   await click(P + '[data-action=workspace_open]');
@@ -161,7 +168,7 @@ async function run(browser, width, height) {
   await noOverflow('SL6'); await shot('SL6');
   await click(P + '.ew-operation-stage[data-node-id=s1]');
   s = await summary();
-  check('SL6 inside a stage without jobs: the product\'s empty list, and 시작 is off there too', (await text(P + '.ew-center-task-list .ew-empty')) === '등록된 작업이 없습니다.' && s.button === '시작' && s.disabled === true, JSON.stringify(s));
+  check('SL6 inside a stage without jobs: the product\'s empty list, 시작 off there too, and the same line with its way out', (await text(P + '.ew-center-task-list .ew-empty')) === '등록된 작업이 없습니다.' && s.button === '시작' && s.disabled === true && (await text(P + '.ew-stage-runtime .ew-overview-blocked span')) === '작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해 다시 게시해야 시작됩니다' && (await count(P + '.ew-stage-runtime [data-action=workspace_open]')) === 1, JSON.stringify(s));
   await shot('SL6-stage');
 
   // ---- SL7: a long procedure in the middle of a round ----
@@ -174,7 +181,7 @@ async function run(browser, width, height) {
   if (wide) { const ends = await page.evaluate(() => [...document.querySelectorAll('#ees-work-panel .ew-overview-stage-state')].filter(e => e.children.length).map(e => Math.round(e.getBoundingClientRect().right))); check('SL7 the states end on one vertical line', new Set(ends).size === 1, ends.join(',')); }
   await noOverflow('SL7'); await shot('SL7');
   await click(P + '[data-action=overview_continue]');
-  check('SL7 이어서 하기 opens the fourth stage, at its first job not settled', (await state()).stage === 'u4' && (await focused()) === '태그 목록 조회 실행', await focused());
+  check('SL7 이어서 하기 opens the fourth stage, at its first job not settled', (await state()).stage === 'u4' && (await focused()) === '태그 목록 조회', await focused());
   // under 1440 the left menu is the product's folded rail, whose groups are closed
   if (width >= 1440) {
     await click('#ees-work-entry [data-workflow-id=fw]');
@@ -182,6 +189,32 @@ async function run(browser, width, height) {
     await click('#ees-work-entry [data-workflow-id=setup]');
     check('and back, with the round as it was left', (await state()).proc === 'setup' && (await summary()).done === '3 / 8 완료');
   }
+
+  // ---- a key held down decides nothing ----
+  await show('SL1'); await page.focus(P + '[data-action=overview_start]');
+  for (let i = 0; i < 8; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(40); }
+  st = await state();
+  check('Enter pressed eight times from 시작 starts the round and opens the first stage, and decides or runs no job', st.view === 'stage' && st.stage === 's1' && Object.keys(st.runs.fw.jobs).length === 0, JSON.stringify(st.runs.fw));
+  // ---- 다음 단계 goes on, never back ----
+  await show('SL3'); await click(P + '.ew-operation-stage[data-node-id=s3]');
+  await click(P + '[data-stage-job=e] .ew-vd-run'); await page.waitForTimeout(900); await click(P + '[data-stage-job=f] .ew-vd-confirm-main');
+  s = await summary();
+  check('the last stage done while an earlier one has work left: no 다음 단계 (the product\'s turned-off 지금 실행), and the stage to go on with is still the earlier one', s.action === 'execute_scope' && s.disabled === true && (await count(P + '[data-action=stage_next]')) === 0 && (await state()).current === 's2', JSON.stringify(s));
+  await click(P + '.ew-run-back'); r = await rows();
+  check('back on the list: the last stage 완료, the second still marked to go on with', r[2].right === '완료' && r[1].current && (await summary()).done === '2 / 3 완료');
+  // ---- a job running shows on the stage row ----
+  await click(P + '.ew-operation-stage[data-node-id=s2]'); await show('SL2');
+  await click(P + '[data-stage-job=b] .ew-vd-run'); await click(P + '.ew-run-back'); r = await rows();
+  check('a stage with a job running says 실행 중 on its row', r[0].right === '실행 중', r[0].right);
+  await page.waitForTimeout(900); r = await rows();
+  check('and the row follows when the run ends', r[0].right === '1 / 2 완료', r[0].right);
+  // ---- the two screens share their measures ----
+  await show('SL3'); const overviewRow = await box(P + '.ew-stage-summary'), overviewGap = (await box(P + '.ew-operation-stages')).y - (await box(P + '.ew-stage-summary .ew-stage-run-button')).b, overviewTop = await css(P + '#ees-work-content', 'paddingTop');
+  await show('SL2'); const stageRow = await box(P + '.ew-stage-summary'), stageGap = (await box(P + '.ew-center-task-list')).y - (await box(P + '.ew-stage-summary .ew-stage-run-button')).b, stageTop = await css(P + '#ees-work-content', 'paddingTop');
+  if (wide) check('the heading row is as tall on the stage list as on the stage screen, the action as far from the list, the page top the same', Math.abs(overviewRow.h - stageRow.h) <= 1 && Math.abs(overviewGap - stageGap) <= 1 && overviewTop === stageTop, `${overviewRow.h}/${stageRow.h} ${overviewGap}/${stageGap} ${overviewTop}/${stageTop}`);
+  await show('SL3');
+  check('name and the line under it are 2px apart, as in a job row', (await css(P + '.ew-overview-stage-text', 'rowGap')) === '2px' || !wide);
+  if (width <= 420) check('on a narrow panel the job count and the state are parted by a dot', (await page.evaluate(() => getComputedStyle(document.querySelector('#ees-work-panel .ew-overview-stage-row small'), '::after').content)) === '"·"');
 
   // ---- what the mock does not cover is said, not silently ignored ----
   await show('SL2');
