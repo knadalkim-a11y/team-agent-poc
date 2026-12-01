@@ -28,9 +28,8 @@ class CPhaseOneNativeTests(IntegratedNativeCase):
             run=self.command('human_confirm',run_id=run['id'],job_id=job,expected_revision=run['revision'])['run']
         run=self.command('close_run',run_id=run['id'],expected_revision=run['revision'])['run']
         self.refresh();self.click('[data-action="records"]');self.click('[data-action="open_run"][data-run-id="'+run['id']+'"]')
-        self.click('[data-action=stage_open][data-node-id=stage]')
-        self.wait("document.querySelector('[data-action=job][data-job-id=job-0]')")
-        self.click('[data-action="job"][data-job-id="job-0"]')
+        # A closed round opens on the procedure screen with its stages folded; a job's row unfolds the way to its screen.
+        self.unfold_stage('stage');self.open_stage_job('job-0')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-action=confirm],[data-action=execute],[data-action=save_inputs]')"))
         self.assertEqual(run['progress']['completed'],2)
         self.click('[data-action="tab"][data-tab="history"]'); self.assertEqual(self.browser.evaluate("document.querySelectorAll('.ew-history').length"),1)
@@ -42,7 +41,7 @@ class CPhaseOneNativeTests(IntegratedNativeCase):
         self.fill('[data-work-input][name="value-19"]','마지막 값')
         self.assertEqual(self.read('[data-work-input][name="value-19"]','value'),'마지막 값')
         self.assertTrue(self.browser.evaluate("document.querySelector('#ees-work-content').scrollHeight > document.querySelector('#ees-work-content').clientHeight"))
-        self.click('[data-action="overview"]');self.click('[data-action=stage_open][data-node-id=stage]');self.click('[data-action="job"][data-job-id="job-0"]')
+        self.click('[data-action="overview"]');self.unfold_stage('stage');self.open_stage_job('job-0')
         self.assertEqual(self.read('[data-work-input][name="value-19"]','value'),'마지막 값')
         self.assertEqual(self.state(run_id=run['id'])['run']['inputs'],{})
         self.screenshot('integrated-long-korean-form')

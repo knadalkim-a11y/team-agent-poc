@@ -1661,7 +1661,7 @@ class SourceShellNativeTests(IntegratedNativeCase):
         returned = assert_preserved('Native return')
         # The current published procedure remains selected when returning to work mode.
         self.delayed_step('preservation-work-home', '[data-action=mode][data-mode=work]',
-                          "document.querySelector('#ees-work-panel .ew-operation-overview')?.innerText.includes('증분 갱신 보존 절차')")
+                          "document.querySelector('#ees-work-panel .ew-procedure-run')?.innerText.includes('증분 갱신 보존 절차')")
         self.delayed_step('preservation-author-return', '[data-action=mode][data-mode=author]',
                           "document.querySelector('#ew-author-policies [name=completion_notes]')")
         # Work mode deliberately mounts a different panel. Returning must
@@ -1698,13 +1698,15 @@ class SourceShellNativeTests(IntegratedNativeCase):
         frame_monitor.collect(self, labels=('work-open',))
         labels.append('work-open')
         frame_monitor.guard_loading(self)
+        # 2026-12-01 (design mock 24 revision 2): the procedure screen shows the stage to go on with unfolded;
+        # a job's row unfolds the area under it, and 자세히 there goes to the job's own screen.
         self.step('right-overview', '#ees-work-panel [data-action=overview]',
-                  "document.querySelector('#ees-work-panel .ew-operation-overview [data-action=stage_open]')")
+                  "document.querySelector('#ees-work-panel .ew-run-stage[data-open=true] [data-stage-job=job-1] .ew-run-job-toggle')")
         labels.append('right-overview')
-        self.step('right-stage', '#ees-work-panel .ew-operation-overview [data-action=stage_open]',
-                  "document.querySelector('#ees-work-panel [data-action=job]')")
+        self.step('right-stage', '#ees-work-panel [data-stage-job=job-1] .ew-run-job-toggle',
+                  "document.querySelector('#ees-work-panel #stage-under-job-1 [data-action=job]')")
         labels.append('right-stage')
-        self.step('right-other-task', '#ees-work-panel [data-action=job][data-job-id=job-1]',
+        self.step('right-other-task', '#ees-work-panel #stage-under-job-1 [data-action=job][data-job-id=job-1]',
                   "document.querySelector('#ees-work-panel h2')?.textContent === '합성 작업 1'")
         labels.append('right-other-task')
 

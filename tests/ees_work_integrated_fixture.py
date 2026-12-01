@@ -466,27 +466,50 @@ class IntegratedNativeCase(unittest.TestCase):
         self.wait('document.querySelector(' + json.dumps(run_control) + ')')
         self.click(run_control)
         self.wait('window.__eesNativeWorkV1.captureReference()?.run_id === ' + json.dumps(run['id']) +
-            ' && document.querySelector("#ees-work-panel .ew-vd-head,#ees-work-panel .ew-operation-overview")')
+            ' && document.querySelector("#ees-work-panel .ew-vd-head")')
         if job:
             selector = '#ees-work-panel [data-action="job"][data-job-id="' + job + '"]'
             if not self.browser.evaluate('!!document.querySelector(' + json.dumps(selector) + ')'):
-                if self.browser.evaluate("!!document.querySelector('.ew-operation-overview')"):
-                    self.click('.ew-operation-stage[data-action=stage_open]')
-                    self.wait("document.querySelector('#ees-work-panel .ew-run-nav [data-action=stage_details]')")
+                # The procedure screen lists stages and jobs; the run's details (⋯) list every job as a way in.
                 self.click('[data-action=stage_details]')
             self.wait('document.querySelector(' + json.dumps(selector) + ')')
             self.click(selector)
             self.wait("document.querySelector('#ees-work-panel h2')?.textContent === " + json.dumps(run['definition']['nodes'][job]['name']))
 
-    def open_stage_job(self, job):
-        """Go from the stage screen to a job's own screen.
+    def unfold_stage(self, stage=''):
+        """Show a stage's jobs on the procedure screen (2026-12-01, design mock 24 revision 2).
 
-        2026-11-19: the name of a job that has values opens the area under its row, and 자세히 at the end of
-        that area is the way to its screen. The name of any other job goes there directly, as before.
+        The first stage when none is named. A stage that already shows its jobs is left as it is.
+        """
+        target = '#ees-work-panel .ew-run-stage' + ('[data-stage="' + stage + '"]' if stage else '')
+        self.wait('document.querySelector(' + json.dumps(target) + ')')
+        if self.browser.evaluate('document.querySelector(' + json.dumps(target) + ').dataset.open !== "true"'):
+            self.click(target + ' .ew-run-stage-toggle')
+        self.wait('document.querySelector(' + json.dumps(target) + ').dataset.open === "true"')
+
+    def unfold_job(self, job):
+        """Show the area under a job's row (its values, its record line and the way to its screen)."""
+        row = '#ees-work-panel [data-stage-job="' + job + '"]'
+        if not self.browser.evaluate('!!document.querySelector(' + json.dumps(row) + ')'):
+            # The job's stage is folded: unfold the closed stages until its row shows.
+            for stage in self.browser.evaluate("[...document.querySelectorAll('#ees-work-panel .ew-run-stage[data-open=false]:not([data-static])')].map(item=>item.dataset.stage)"):
+                self.unfold_stage(stage)
+                if self.browser.evaluate('!!document.querySelector(' + json.dumps(row) + ')'):
+                    break
+        self.wait('document.querySelector(' + json.dumps(row) + ')')
+        if self.browser.evaluate('document.querySelector(' + json.dumps(row) + ').dataset.expanded !== "true"'):
+            self.click(row + ' .ew-run-job-toggle')
+        self.wait('document.querySelector(' + json.dumps(row) + ').dataset.expanded === "true"')
+
+    def open_stage_job(self, job):
+        """Go from the procedure screen to a job's own screen.
+
+        2026-12-01 (design mock 24 revision 2): a job's row unfolds the area under it, and 자세히 at the end of
+        that area is the way to its screen. A job that is done on its own screen has 열기 on its row.
         """
         direct = '#ees-work-panel [data-action="job"][data-job-id="' + job + '"]'
         if not self.browser.evaluate('!!document.querySelector(' + json.dumps(direct) + ')'):
-            self.click('#ees-work-panel [data-stage-job="' + job + '"] .ew-vd-name')
+            self.unfold_job(job)
             self.wait('document.querySelector(' + json.dumps(direct) + ')')
         self.click(direct)
 

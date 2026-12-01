@@ -765,7 +765,8 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.click('#ees-work-panel [data-action=overview_start]')
         self.wait("document.querySelectorAll('#ees-work-panel input[data-stage-check]:not(:disabled)').length === 2")
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog')"))
-        self.assertEqual(self.text('#ees-work-panel .ew-vd-count'), '0 / 2')
+        # 2026-12-01 (design mock 24 revision 2): the count of ticks is where the job's row says how it stands.
+        self.assertEqual(self.text('#ees-work-panel .ew-run-job [data-decision-status]'), '0 / 2')
         for done in (1, 2):
             self.click('#ees-work-panel input[data-stage-check]')
             self.wait("document.querySelectorAll('#ees-work-panel .ew-vd-check-done').length === %d" % done)
@@ -817,12 +818,14 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         changed = command(action='save_inputs', run_id=second['id'], expected_revision=second['revision'], inputs={'note': '밸브 손잡이 헐거움'})
         self.assertEqual(changed['run']['jobs'][job_id]['status'], 'review_required')
         open_stage()
-        self.wait("document.querySelector('#ees-work-panel [data-action=stage_open]') || document.querySelector('#ees-work-panel input[data-stage-check]')")
+        self.wait("document.querySelector('#ees-work-panel .ew-run-stage')")
         if self.browser.evaluate("!document.querySelector('#ees-work-panel input[data-stage-check]')"):
-            self.click('#ees-work-panel [data-action=stage_open]')
+            self.unfold_stage()
         self.wait("document.querySelectorAll('#ees-work-panel input[data-stage-check]:not(:disabled)').length === 2")
+        # The row says one thing about how the job stands: that it is to be looked at again. The two boxes above
+        # are empty again, which is what the count used to say.
         self.assertEqual(self.text('#ees-work-panel [data-recheck]'), '다시 검토 필요')
-        self.assertEqual(self.text('#ees-work-panel .ew-vd-count'), '0 / 2')
+        self.assertEqual(self.browser.evaluate("document.querySelectorAll('#ees-work-panel input[data-stage-check]:checked').length"), 0)
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-vd-check-done,#ees-work-panel [data-action=finish_run]')"))
         self.screenshot('check-items-tick-again')
         for done in (1, 2):
