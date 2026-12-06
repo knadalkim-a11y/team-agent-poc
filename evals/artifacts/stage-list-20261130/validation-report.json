@@ -1,8 +1,8 @@
 {
  "summary": {
   "mock": "design-mock-24-stage-list.html",
-  "sha256": "cf9ce84ca474fb83fb2de64cd710e10bc7cae523f3c6bdd745ad96f87d236ff9",
-  "revision": 3,
+  "sha256": "a23cc60ae840694cc6500f0e6318b46021597602b16021cba09fa2cac9824175",
+  "revision": 4,
   "sizes": [
    "1920x1080",
    "1440x900",
@@ -23,11 +23,11 @@
    "SL8",
    "SL9"
   ],
-  "checks": 4211,
-  "passed": 4211,
+  "checks": 5344,
+  "passed": 5344,
   "failed": 0
  },
- "sha256": "cf9ce84ca474fb83fb2de64cd710e10bc7cae523f3c6bdd745ad96f87d236ff9",
+ "sha256": "a23cc60ae840694cc6500f0e6318b46021597602b16021cba09fa2cac9824175",
  "failed": [],
  "kinds": {
   "the screen the strip names": {
@@ -35,83 +35,107 @@
    "failed": 0
   },
   "no sideways scroll": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "every row has the two places in order: run, person": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the run place holds only what the tool does": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the person place holds only what the person does": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "nothing that runs or decides is outside the two places": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "under an open row there is no button but 기록 and 작업 화면 열기": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the state starts on one line for every row": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "the words of the state start on one line, with or without a dot": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "the run place is one column": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "the person place is one column": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "the fold is one column": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "the name ends before the state": {
-   "held": 86,
+   "held": 88,
    "failed": 0
   },
   "every button of the run place starts at its place and is as wide as it": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "every button of the person place starts at its place and is as wide as it": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the places of a row do not overlap": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "at most one dark button on the page, and it is the way on with the procedure": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the heading row with the dark button is in sight wherever the list is scrolled": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "a stage row uses only the place of what the tool does": {
-   "held": 178,
+   "held": 182,
    "failed": 0
   },
   "the record line starts under the job name and the last way on ends at the fold": {
-   "held": 178,
+   "held": 182,
+   "failed": 0
+  },
+  "every button of the two places is one shape: the same frame, corner, height and weight": {
+   "held": 182,
    "failed": 0
   },
   "a job has one way to its own screen, not two": {
-   "held": 178,
+   "held": 182,
+   "failed": 0
+  },
+  "what is to do now has one look: filled with the accent, framed with the accent": {
+   "held": 175,
+   "failed": 0
+  },
+  "what is done and still possible has one look: the plain frame on the surface": {
+   "held": 175,
+   "failed": 0
+  },
+  "a button that is off while the tool runs has the look of a control that is off": {
+   "held": 175,
+   "failed": 0
+  },
+  "the fill of what is to do is not the fill of what is done, nor of the row it stands on": {
+   "held": 175,
+   "failed": 0
+  },
+  "the words of every button stand out from its fill": {
+   "held": 175,
    "failed": 0
   },
   "a person's job to do has its button in the person place": {
@@ -167,19 +191,19 @@
    "failed": 0
   },
   "the run place starts on one line for stages and jobs": {
-   "held": 92,
+   "held": 94,
    "failed": 0
   },
   "the person place starts on one line for stages and jobs": {
-   "held": 92,
+   "held": 94,
    "failed": 0
   },
   "the words of the state start on one line among jobs and among stages": {
-   "held": 92,
+   "held": 94,
    "failed": 0
   },
   "the places stay inside the list": {
-   "held": 92,
+   "held": 94,
    "failed": 0
   },
   "first screen: every stage folded, one 시작": {

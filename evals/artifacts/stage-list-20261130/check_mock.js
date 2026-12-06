@@ -1,8 +1,11 @@
-// Checks design mock 24 revision 3 in a browser: the same thing to do is in the same place on every row.
+// Checks design mock 24 revision 4 in a browser: the same thing to do is in the same place on every row (revision 3)
+// and every button of the two places is one shape, with only the fill saying what is to do now (revision 4).
 // Every row keeps the places of revision 2 (where it stands, the fold) and two places for what can be done: what the
 // tool does (run) and what the person does (person). The way on with the procedure (시작, 이어서 하기, 끝내기) is the one
 // dark button above the list, which stays in sight. The check presses only what is drawn, from the first screen to
 // 끝내기 on two procedures (one with every kind of job), and after every press reads every row again.
+// A button's data-quiet marks what is done and still possible (다시 실행 after a good run, 판정 바꾸기 after a good
+// answer): in revision 4 that is the plain frame, and everything else that can be pressed is filled with the accent.
 // usage: node check_mock.js MOCK.html REPORT.json [SHOTDIR]
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const [,, file, reportFile, shots]=process.argv;
@@ -17,11 +20,19 @@ const READ=()=>{
   const root=document.querySelector('#ees-work-content'),tree=document.querySelector('#ees-run-tree'),T=tree.getBoundingClientRect(),n=v=>Math.round(v*10)/10;
   const box=el=>{if(!el)return null;const r=el.getBoundingClientRect();return {l:n(r.left-T.left),r:n(r.right-T.left),t:n(r.top),b:n(r.bottom),w:n(r.width),h:n(r.height)};};
   const shown=el=>Boolean(el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0);
+  // the look of what stands in a place: the frame is the piece's own (a split button's frame is its wrapper's), the
+  // words are its first button's, and the fill is the button's unless that is clear and the wrapper's shows through
+  const clear=v=>v==='rgba(0, 0, 0, 0)'||v==='transparent';
+  const look=el=>{if(!el)return null;const inner=el.matches('button')?el:el.querySelector('button'),c=getComputedStyle(el),ci=getComputedStyle(inner);
+    return {label:el.textContent.trim(),frame:c.borderTopWidth+' '+c.borderTopStyle,sides:[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth,c.borderLeftWidth].join(' '),line:c.borderTopColor,corner:c.borderTopLeftRadius,height:n(el.getBoundingClientRect().height),weight:ci.fontWeight,size:ci.fontSize,ink:ci.color,fill:clear(ci.backgroundColor)?c.backgroundColor:ci.backgroundColor,
+      parts:[...el.querySelectorAll('button')].map(b=>{const cb=getComputedStyle(b);return clear(cb.backgroundColor)?c.backgroundColor:cb.backgroundColor;}),plain:inner.hasAttribute('data-quiet'),off:inner.disabled};};
+  const token=name=>{const probe=document.createElement('i');probe.style.color=`var(${name})`;tree.appendChild(probe);const value=getComputedStyle(probe).color;probe.remove();return value;};
   const rows=[...tree.querySelectorAll('.ew-run-stage-row,.ew-run-job-row')].map(row=>{
     const acts=[...row.querySelectorAll(':scope>.ew-run-act')],state=row.querySelector(':scope>.ew-run-state');
     return {kind:row.dataset.row,id:row.dataset.nodeId||row.dataset.jobId,row:box(row),slots:acts.map(act=>act.dataset.slot),
       state:box(state),word:state?state.textContent.trim():'',word_left:box(state&&state.lastElementChild)?.l,dot:Boolean(state&&state.querySelector('.ew-vd-dot')),tone:state?.querySelector('.ew-vd-dot')?.dataset.verdict||'',quiet:state?state.hasAttribute('data-quiet'):false,
       run:shown(acts[0])?box(acts[0]):null,person:shown(acts[1])?box(acts[1]):null,run_box:box(acts[0].firstElementChild),person_box:box(acts[1].firstElementChild),
+      run_look:shown(acts[0])?look(acts[0].firstElementChild):null,person_look:shown(acts[1])?look(acts[1].firstElementChild):null,row_fill:getComputedStyle(row).backgroundColor,
       run_buttons:[...acts[0].querySelectorAll('button')].map(b=>({action:b.dataset.action||'',label:b.textContent.trim(),disabled:b.disabled,quiet:b.hasAttribute('data-quiet'),box:box(b)})),
       person_buttons:[...acts[1].querySelectorAll('button')].map(b=>({action:b.dataset.action||'',label:b.textContent.trim(),disabled:b.disabled,quiet:b.hasAttribute('data-quiet'),box:box(b)})),
       fold:box(row.querySelector(':scope>.ew-run-fold')),name:box(row.querySelector('strong')),open:row.dataset.row==='stage'?row.parentElement.dataset.open:row.parentElement.dataset.expanded};});
@@ -31,6 +42,7 @@ const READ=()=>{
   const active=document.activeElement,job=active?.closest?.('[data-stage-job]'),stage=active?.closest?.('[data-stage]');
   const cols=getComputedStyle(tree.querySelector('.ew-run-stage-row')).gridTemplateColumns.split(' ').length;
   return {width:n(T.width),layout:cols===5?'wide':cols===4?'under':'stacked',sideways:root.scrollWidth>root.clientWidth+1,rows,stray,under,
+    tokens:{accent:token('--ees-accent'),strong:token('--ees-accent-strong'),tint:token('--ees-accent-tint'),line:token('--ees-line-control'),surface:token('--ees-surface-default'),ink:token('--ees-text-primary'),off:token('--ees-surface-muted'),off_line:token('--ees-line-disabled'),off_ink:token('--ees-text-tertiary')},
     focus:active&&active!==document.body?{action:active.dataset?.action||'',id:active.id||'',job:job?.dataset.stageJob||'',stage:stage?.dataset.stage||'',tag:active.tagName,field:active.matches?.('[data-work-input]')||false}:null,
     dark:[...root.querySelectorAll('.ew-stage-run-button')].map(b=>({label:b.textContent.trim(),disabled:b.disabled,action:b.dataset.action,box:{l:n(b.getBoundingClientRect().left-view.left),t:n(b.getBoundingClientRect().top-view.top)}})),
     summary_in_sight:sr.top>=view.top-1&&sr.bottom<=view.bottom+1,summary_gap:n(sr.top-view.top),scrolled:n(root.scrollTop),heights:Object.fromEntries([...tree.querySelectorAll('.ew-run-stage-row,.ew-run-job-row')].map(row=>[row.dataset.nodeId||row.dataset.jobId,n(row.getBoundingClientRect().height)])),menu:Boolean(document.querySelector('#ees-stage-verdict-menu')),state:window.mockState()};
@@ -72,7 +84,28 @@ function rules(where,m){
   check(where,'a stage row uses only the place of what the tool does',m.rows.filter(r=>r.kind==='stage').every(r=>!r.person_buttons.length));
   check(where,'the record line starts under the job name and the last way on ends at the fold',m.under.every(u=>{const row=m.rows.find(r=>r.id===u.id);return !row||(Math.abs(u.record_left-row.name.l)<=0.5&&(m.layout!=='wide'||Math.abs(u.last_right-row.fold.r)<=8.5));}),JSON.stringify(m.under.map(u=>[u.id,u.record_left,u.last_right])));
   // one way to a job's own screen: in the person place of a job that is done there, else at the end of the opened row
+  // revision 4: one shape for every button of the two places, whatever it does and however far the job has got
+  const pieces=m.rows.flatMap(r=>['run','person'].flatMap(kind=>r[kind+'_look']?[{row:r.id,kind,...r[kind+'_look']}]:[]));
+  const odd=pieces.filter(b=>b.frame!=='1px solid'||b.sides!=='1px 1px 1px 1px'||b.corner!=='6px'||b.height!==32||b.weight!=='500'||b.size!=='13px'||/rgba\(0, 0, 0, 0\)|transparent/.test(b.line));
+  check(where,'every button of the two places is one shape: the same frame, corner, height and weight',!odd.length,JSON.stringify(odd.map(b=>[b.row,b.kind,b.label,b.frame,b.corner,b.height,b.weight,b.line])));
   check(where,'a job has one way to its own screen, not two',m.under.every(u=>{const row=m.rows.find(r=>r.id===u.id);return !row||(row.person_buttons.some(b=>b.action==='job_open')?!u.buttons.includes('job_detail'):u.buttons.includes('job_detail'));}),JSON.stringify(m.under));
+}
+// Revision 4: only the fill says which is which. Read with the pointer away from the list (a button under the pointer
+// shows its hover fill).
+const rgb=text=>{const v=(text.match(/[\d.]+/g)||[]).map(Number);return /^color\(srgb/.test(text)?v.slice(0,3):v.slice(0,3).map(x=>x/255);};
+const luminance=text=>{const [r,g,b]=rgb(text).map(c=>c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4);return 0.2126*r+0.7152*g+0.0722*b;};
+const contrast=(a,b)=>{const [hi,lo]=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05);};
+const far=(a,b)=>Math.max(...rgb(a).map((v,i)=>Math.abs(v-rgb(b)[i])))>=0.02;
+function looks(where,m){
+  const t=m.tokens,pieces=m.rows.flatMap(r=>['run','person'].flatMap(kind=>r[kind+'_look']?[{row:r.id,kind,row_fill:r.row_fill,...r[kind+'_look']}]:[]));
+  const todo=pieces.filter(b=>!b.plain&&!b.off),done=pieces.filter(b=>b.plain&&!b.off),off=pieces.filter(b=>b.off),say=list=>JSON.stringify(list.map(b=>[b.row,b.label,b.fill,b.line,b.ink]));
+  const one=list=>new Set(list.map(b=>[b.fill,b.line,b.ink].join('|'))).size<=1;
+  check(where,'what is to do now has one look: filled with the accent, framed with the accent',one(todo)&&todo.every(b=>b.line===t.accent&&b.ink===t.strong&&far(b.fill,t.surface)&&b.parts.every(part=>part===b.fill)),say(todo));
+  check(where,'what is done and still possible has one look: the plain frame on the surface',one(done)&&done.every(b=>b.fill===t.surface&&b.line===t.line&&b.ink===t.ink),say(done));
+  check(where,'a button that is off while the tool runs has the look of a control that is off',off.every(b=>b.fill===t.off&&b.line===t.off_line&&b.ink===t.off_ink),say(off));
+  check(where,'the fill of what is to do is not the fill of what is done, nor of the row it stands on',todo.every(b=>far(b.fill,t.surface)&&far(b.fill,t.tint)&&(/rgba\(0, 0, 0, 0\)/.test(b.row_fill)||far(b.fill,b.row_fill))),say(todo));
+  const dim=[...todo,...done].filter(b=>contrast(b.ink,b.fill)<4.5).concat(todo.filter(b=>contrast(b.line,t.surface)<3));
+  check(where,'the words of every button stand out from its fill (4.5 to 1), and the accent frame from the surface (3 to 1)',!dim.length,say(dim));
 }
 // What a state means for the buttons: a place shows what can be done now, in the look that says whether it must be.
 function meaning(where,m){
@@ -97,7 +130,7 @@ function meaning(where,m){
   for(const [w,h] of SIZES)for(const id of SCREENS){
     const page=await open(w,h,id),where=`${id}@${w}`,m=await page.evaluate(READ);
     check(where,'the screen the strip names',m.state.where===id,m.state.where);
-    rules(where,m);meaning(where,m);
+    rules(where,m);meaning(where,m);looks(where,m);
     if(id==='SL6')check(where,'시작 is off and nothing else can be pressed in the list',m.dark.length===1&&m.dark[0].disabled&&m.rows.every(r=>!r.run_buttons.length&&!r.person_buttons.length));
     if(id==='SL7'){const s=m.rows.find(r=>r.id==='u4');check(where,'an open stage with two jobs to run has 모두 실행 in the run place',s.run_buttons[0]?.label==='모두 실행'&&!s.person_buttons.length,JSON.stringify(s.run_buttons));}
     if(id==='SL8'){
@@ -116,8 +149,11 @@ function meaning(where,m){
   const act=(job,place)=>`[data-stage-job="${job}"] [data-slot="${place}"] button:not(:disabled)`;
   const settled=async(page,job,word)=>page.waitForFunction(([id,want])=>document.querySelector(`[data-stage-job="${id}"] [data-decision-status]`)?.textContent.trim()===want,[job,word]);
   let heights=null;
+  // the pointer away from the list and every fill at rest (a button fades between its fills), so a look is read as it stays
+  const calm=async page=>{await page.mouse.move(1,1);await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'),null,{timeout:2000}).catch(()=>{});};
   const after=async(page,where,{folds=null,job=''}={})=>{
-    const m=await page.evaluate(READ);rules(where,m);meaning(where,m);
+    await calm(page);
+    const m=await page.evaluate(READ);rules(where,m);meaning(where,m);looks(where,m);
     // a press that folds nothing changes no row's height: nothing below the pointer moves when a button comes or goes
     if(folds&&heights){const moved=Object.keys(m.heights).filter(id=>id in heights&&Math.abs(heights[id]-m.heights[id])>0.5);check(where,'no row changed its height',!moved.length,JSON.stringify(moved.map(id=>[id,heights[id],m.heights[id]])));}
     heights=m.heights;
@@ -138,7 +174,7 @@ function meaning(where,m){
     await settled(page,'a','적합');m=await after(page,where+' a 적합',{folds,job:'a'});remember(m,'a 적합');
     check(where,'a second press right after 적합 does not open the menu that now stands in its place',!m.menu);
     check(where,'an answered job keeps a quiet 판정 바꾸기 where 적합 was',m.rows.find(r=>r.id==='a').person_buttons[0]?.label==='판정 바꾸기');
-    await click(page,act('b','run'));m=await page.evaluate(READ);check(where,'while it runs the button is off in the same place',m.rows.find(r=>r.id==='b').run_buttons[0]?.disabled===true);remember(m,'b 실행 중');
+    await click(page,act('b','run'));await calm(page);m=await page.evaluate(READ);check(where,'while it runs the button is off in the same place',m.rows.find(r=>r.id==='b').run_buttons[0]?.disabled===true);looks(where+' b 실행 중',m);rules(where+' b 실행 중',m);remember(m,'b 실행 중');
     await settled(page,'b','실행 완료');m=await after(page,where+' b 실행 완료',{folds,job:'b'});remember(m,'b 실행 완료');
     // a second press right after the run ended lands on 다시 실행 in the same place: it must not run the job again
     await page.locator(act('b','run')).first().click();await page.waitForTimeout(120);m=await page.evaluate(READ);
@@ -246,7 +282,7 @@ function meaning(where,m){
   }
   await browser.close();
   const sha256=require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-  const summary={mock:path.basename(file),sha256,revision:3,sizes:SIZES.map(s=>s.join('x')),screens:SCREENS,checks:results.length,passed:results.length-failures,failed:failures};
+  const summary={mock:path.basename(file),sha256,revision:4,sizes:SIZES.map(s=>s.join('x')),screens:SCREENS,checks:results.length,passed:results.length-failures,failed:failures};
   // one line for each kind of check and how often it held, so the report stays small
   const kinds={};for(const r of results){const k=r.what.replace(/^[a-z0-9]+(\/(run|person))?: ?/,'').replace(/ \(.*\)$/,'');kinds[k]=kinds[k]||{held:0,failed:0};kinds[k][r.ok?'held':'failed']++;}
   fs.writeFileSync(reportFile,JSON.stringify({summary,sha256,failed:results.filter(r=>!r.ok),kinds},null,1)+'\n');
