@@ -701,7 +701,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertEqual(upstream.records, [
             ('/rest/api/content/' + PAGE_ID, {}, True),
             ('/rest/api/content/' + PAGE_ID + '/child/page', {'limit': ['5']}, True)])
-        # The row opens and closes the area under it; the way to the job screen is 자세히 at its end.
+        # The row opens and closes the area under it; the way to the job screen is 작업 화면 열기 at its end.
         self.click('[data-stage-job=children] .ew-run-job-toggle')
         self.click('#stage-under-children [data-action=job]')
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes('주간 점검표')")

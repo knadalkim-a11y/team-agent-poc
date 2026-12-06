@@ -1098,10 +1098,12 @@ function workStageRowHTML(row,data,selection,number,options={}){
   return `<section class="ew-vd-entry ew-center-task-row" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-vd-item"><span class="ew-center-task-number" aria-hidden="true">${number}</span><div class="ew-vd-item-top">${name}<small class="ew-center-task-description"><b data-decision-actor>${actor}</b>${description?' · '+esc(description):''}</small></div><div class="ew-vd-item-meta">${execution}<div class="ew-vd-decision">${progress || choice}${evidence}</div>${options.fix || ''}</div></div>${checkList}${!opened?'':hasValues?`<div class="ew-vd-under" id="stage-under-${esc(id)}">${values}${record&&hasEvidence?workStageEvidenceHTML(row,data,selection):''}${more}</div>`:workStageEvidenceHTML(row,data,selection)}</section>`;
 }
 // The verdict menu opens under its control, inside the frame that positions it (work screen and editor's try).
-function workPlaceStageMenu(frame,menu,trigger){
+// end: its right edge is at the control's right edge. On the procedure screen every control that opens it (the arrow
+// of the usual answer, 판정 선택, 판정 바꾸기) ends at the right edge of the person place, so the menu is in one place.
+function workPlaceStageMenu(frame,menu,trigger,{end=false}={}){
   const bounds=frame.getBoundingClientRect(),anchor=trigger.getBoundingClientRect(),rect=menu.getBoundingClientRect();
   const top=anchor.bottom+6+rect.height<=bounds.bottom-8?anchor.bottom+6:anchor.top-6-rect.height;
-  menu.style.left=Math.max(8,Math.min(anchor.left-bounds.left,bounds.width-rect.width-8))+'px';
+  menu.style.left=Math.max(8,Math.min((end?anchor.right-rect.width:anchor.left)-bounds.left,bounds.width-rect.width-8))+'px';
   menu.style.top=Math.max(8,top-bounds.top)+'px';
 }
 function workStageMenuHTML(data,selection,rows){
@@ -1127,14 +1129,22 @@ function workStageTally(rows){
   for(const row of rows){const key=row.tone+'|'+row.label;if(!counts.has(key))counts.set(key,{label:row.label,tone:row.tone,n:0});counts.get(key).n++;}
   return {completed,legend:[...counts.values()].map(({label,tone,n})=>`<span><i class="ew-vd-dot" data-verdict="${esc(tone)}"></i>${esc(label)} ${n}</span>`).join('')};
 }
-// ---- A procedure on the work side as one screen (2026-12-01, design mock 24 revision 2) ----
-// Its stages in order and, under each open stage, that stage's jobs. Every row, stage or job, keeps three places at
-// its right end: where it stands, the one thing to do (only when there is one), and the fold. What a finished job had
-// on its row before (running it again, changing its answer, its record) is under the row, one press away.
+// ---- A procedure on the work side as one screen (2026-12-06, design mock 24 revision 4) ----
+// Its stages in order and, under each open stage, that stage's jobs. Every row, stage or job, keeps the same places at
+// its right end: where it stands, what the tool does (run), what the person does (person), and the fold. The same thing
+// to do is in the same place whatever the job is and however far it has got, and it never moves under the row: under
+// an open row there is only what the job holds (its values, its record). The way on with the procedure (시작, 이어서
+// 하기, 끝내기) is the one dark button of the heading row.
 // The editor's try keeps the row it was drawn with (workStageRowHTML): no mock has drawn it with these rows.
 const workHas=(value,id)=>Array.isArray(value)?value.includes(id):Boolean(id)&&value===id;
 const workRowSettled=row=>['completed','excluded'].includes(row.state)||row.saved.partial_confirmed===true;
 const workRowRuns=row=>['tool','ai'].includes(row.node.mode)&&row.node.result_block!=='change_request';
+// A job whose work is done on its own screen: items to judge, a list a person makes, a check list without items on the
+// row, a draft to review, a request to EES. A list a tool brings back is confirmed from its row.
+const workRowOwnScreen=row=>!workHumanCheckItems(row.node).length&&(['item_verdict','checklist','ai_review','change_request'].includes(row.node.result_block)||row.node.result_block==='list_confirm'&&!workRowRuns(row));
+// The rows have buttons only in a round that is open and that this account may write: before a round they are read
+// only (시작 starts it), and so are a closed round and a round the account may only read.
+const workRunWritable=data=>Boolean(data.run)&&!workUI.finished(data.run)&&data.run.can_write!==false;
 function workRunGroups(data){return workOrderedNodes(workOperationDefinition(data)).filter(node=>node.type==='t').map(stage=>({stage,rows:workStageRows(data,stage)}));}
 // The stage to go on with: the first one in order that still has something to do.
 function workRunStageToGo(data,groups=workRunGroups(data)){return data.run&&!workUI.finished(data.run)?groups.find(group=>group.rows.length&&!group.rows.every(workRowSettled))?.stage || null:null;}
@@ -1163,9 +1173,10 @@ function workRunStageState(data,stage,rows){
   const touched=done>0||rows.some(row=>row.group!=='waiting'||row.attempts.length||Object.keys(workCheckDecisions(row.saved)).length);
   return {key:touched?'doing':'todo',label:`${done} / ${n} 완료`,quiet:!touched};
 }
+// The dot's place is kept also when there is no dot: the words of every row start on one line.
 function workRunStateHTML(view,mark){
   const {esc}=workUI;
-  return `<span class="ew-run-state" ${mark}${view.quiet?' data-quiet':''}>${view.tone?`<i class="ew-vd-dot" data-verdict="${esc(view.tone)}"></i>`:''}<span>${esc(view.label)}</span></span>`;
+  return `<span class="ew-run-state" ${mark}${view.quiet?' data-quiet':''}>${view.tone?`<i class="ew-vd-dot" data-verdict="${esc(view.tone)}"></i>`:'<i class="ew-run-nodot" aria-hidden="true"></i>'}<span>${esc(view.label)}</span></span>`;
 }
 // Where a job stands. A failed run is said in the colour of what needs seeing to; what waits to be done is quiet.
 function workRunJobState(row){
@@ -1175,36 +1186,53 @@ function workRunJobState(row){
   if(checks.length&&!workCheckStale(row.saved)){const ticks=workCheckDecisions(row.saved),ticked=checks.filter(item=>ticks[item.id]).length;return {label:`${ticked} / ${checks.length}`,quiet:!ticked};}
   return {label:row.label,quiet:['확인 필요','실행 필요','판정 필요','대기'].includes(row.label)};
 }
-// The one thing to do on a job's row, when there is one: a person's usual answer, the list to confirm, the verdict
-// to choose, the run (again after a failure), or the job's own screen for what is done there. Before a round the
-// rows are read only (시작 starts it), and a job that is settled has no button.
-function workRunJobAct(row,data,selection){
+// The two places of a job's row.
+// run: what the tool or AI does. Its button stays in this place through every state of the job: 실행 before it has run,
+// 실행 중 while it runs, 다시 실행 after it.
+// person: what the person does: the usual answer with the other answers behind its arrow, the verdict to choose on a
+// tool's result, the answer to change, the list to confirm, or the job's own screen for what is done there.
+// A button that is the thing to do now stands out; one for what is done and can be done again is quiet (data-quiet).
+// The run is the thing to do when the job is not settled and nothing waits for the person.
+// screen: the way to the job's own screen is in the person place (then it is not repeated under the row).
+function workRunJobPlaces(row,data,selection){
   const {esc,icon}=workUI,{node,saved,canDecide,canExecute}=row,run=data.run,id=esc(node.id),name=esc(node.name);
-  if(!run||workUI.finished(run)||run.can_write===false)return {kind:'',html:''};
-  if(row.state==='running')return {kind:'running',html:workRowRuns(row)?`<button type="button" class="ew-vd-run" data-job-id="${id}" disabled data-own-disabled="true" aria-label="${name} 실행 중">${workStageActionIcons.play}<span>실행 중</span></button>`:''};
-  const primary=workStagePrimaryJudgment(row,data);
+  if(!workRunWritable(data))return {run:'',person:'',screen:false,live:false};
+  const settled=workRowSettled(row),runs=workRowRuns(row),ran=row.attempts.length>0,running=row.state==='running';
+  const menu=`aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===node.id}" aria-controls="ees-stage-verdict-menu"`;
+  const pick=(label,quiet)=>`<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="${id}" ${menu} aria-label="${name} ${label}"${quiet?' data-quiet':''}><span>${label}</span>${icon('f17e6')}</button>`;
+  let person='',todo=false,screen=false;
+  const primary=running?null:workStagePrimaryJudgment(row,data);
   if(primary){
     const others=workStageJudgments(node,workOperationDefinition(data)).filter(word=>word.id!==primary.id);
-    return {kind:'decide',html:`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="${id}"${primary.legacy?'':` data-judgment-id="${esc(primary.id)}"`} data-verdict="${esc(primary.status)}" data-mutation aria-label="${esc(node.name+' '+primary.label)}">${esc(primary.label)}</button>${others.length?`<button type="button" class="ew-vd-confirm-more" data-action="stage_verdict" data-job-id="${id}" aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===node.id}" aria-controls="ees-stage-verdict-menu" aria-label="${name} 다른 판정">${icon('f17e6')}</button>`:''}</span>`};
+    todo=true;person=`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="${id}"${primary.legacy?'':` data-judgment-id="${esc(primary.id)}"`} data-verdict="${esc(primary.status)}" data-mutation aria-label="${esc(node.name+' '+primary.label)}">${esc(primary.label)}</button>${others.length?`<button type="button" class="ew-vd-confirm-more" data-action="stage_verdict" data-job-id="${id}" ${menu} aria-label="${name} 다른 판정">${icon('f17e6')}</button>`:''}</span>`;
+  }else if(!running&&workStageCanConfirmList(node,saved,run)){
+    todo=true;person=`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_confirm_list" data-job-id="${id}" data-mutation aria-label="${name} 목록 확정">목록 확정</button></span>`;
+  }else if(!running&&canDecide){
+    // A person's answer can be changed (a tool's result cannot, without another run): to do while the answer leaves
+    // the job to see to, quiet once the job is settled.
+    todo=!row.decision||!settled;person=row.decision?pick('판정 바꾸기',settled):pick('판정 선택',false);
+  }else if(!running&&workRowOwnScreen(row)&&saved.can_execute!==false){
+    // What is done on the job's own screen is opened from here whenever there is something on that screen: at once for
+    // a person's job, after its run for a tool's or AI's. To do while the work is to do, quiet once it is done.
+    const waits=['waiting_confirmation','awaiting_confirmation'].includes(row.state)&&!saved.result_stale;
+    if(!runs||ran&&(settled||waits)){screen=true;todo=!settled;person=`<button type="button" class="ew-vd-run" data-action="job" data-job-id="${id}" aria-label="${name} 작업 화면 열기"${settled?' data-quiet':''}><span>작업 화면 열기</span></button>`;}
   }
-  if(workStageCanConfirmList(node,saved,run))return {kind:'confirm',html:`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_confirm_list" data-job-id="${id}" data-mutation aria-label="${name} 목록 확정">목록 확정</button></span>`};
-  if(canDecide&&!row.decision)return {kind:'pick',html:`<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="${id}" aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===node.id}" aria-controls="ees-stage-verdict-menu" aria-label="${name} 판정 선택"><span>판정 선택</span>${icon('f17e6')}</button>`};
-  if(workRowSettled(row))return {kind:'',html:''};
-  const waits=['waiting_confirmation','awaiting_confirmation'].includes(row.state)&&!saved.result_stale;
-  if(workRowRuns(row)&&!(row.attempts.length&&waits)){
-    const label=row.attempts.length?'다시 실행':'실행';
-    return {kind:'run',html:`<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="${id}" aria-label="${esc(node.name+' '+label)}" data-mutation${row.toolMissing?' disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"':canExecute?'':' disabled data-own-disabled="true" data-run-blocked'}>${row.attempts.length?workStageActionIcons.retry:workStageActionIcons.play}<span>${label}</span></button>`};
+  let tool='';
+  if(runs){
+    const button=(label,svg,more)=>`<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="${id}" aria-label="${name} ${label}"${more}>${svg}<span>${label}</span></button>`;
+    if(running)tool=button('실행 중',workStageActionIcons.play,' disabled data-own-disabled="true"');
+    // A first run that cannot be made yet (the tool is not connected, a value of an earlier job is awaited) is off in
+    // its place, as the product had it. A job settled without a run has nothing to run.
+    else if(!ran)tool=settled?'':button('실행',workStageActionIcons.play,' data-mutation'+(row.toolMissing?' disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"':canExecute?'':' disabled data-own-disabled="true" data-run-blocked'));
+    else if(canExecute)tool=button('다시 실행',workStageActionIcons.retry,' data-mutation'+(settled||todo?' data-quiet':''));
   }
-  // What is done on the job's own screen (items to judge, a list, a check list without items on the row, a draft to
-  // review, a request to EES) is opened from here.
-  if(!workHumanCheckItems(node).length&&['item_verdict','list_confirm','checklist','ai_review','change_request'].includes(node.result_block)&&saved.can_execute!==false)return {kind:'open',html:`<button type="button" class="ew-vd-run" data-action="job" data-job-id="${id}" aria-label="${name} 열기"><span>열기</span></button>`};
-  return {kind:'',html:''};
+  return {run:tool,person,screen,live:true};
 }
 // One line of what the job has on record: the answer and who gave it, or the last run and how it ended.
 function workRunJobRecord(row,data){
-  const {time}=workUI,{saved,decision,attempts}=row;
+  const {time}=workUI,{saved,decision,attempts}=row,who=id=>{const person=(data.people || []).find(item=>item.id===id||item.value?.id===id);return person?.name || person?.label || id;};
   if(row.state==='running')return '실행 중';
-  if(decision){const person=(data.people || []).find(item=>item.id===decision.actor_id||item.value?.id===decision.actor_id);return [decision.label,person?.name || person?.label || decision.actor_id,time(decision.created_at)].filter(Boolean).join(' · ');}
+  if(decision)return [decision.label,who(decision.actor_id),time(decision.created_at)].filter(Boolean).join(' · ');
   const attempt=row.attempt || attempts.at(-1);
   if(attempt){
     const failed=attempt.status==='failed',status=attempt.status==='succeeded'?'실행 완료':failed?'실행 실패':workUI.statuses[attempt.status] || attempt.status;
@@ -1213,49 +1241,58 @@ function workRunJobRecord(row,data){
   }
   const checks=workHumanCheckItems(row.node);
   if(checks.length){const ticks=workCheckDecisions(saved),ticked=checks.filter(item=>ticks[item.id]).length;if(ticked)return `확인 ${ticked} / ${checks.length}`;}
+  // What was done on the job's own screen: who did the last of it and when, as far as the round keeps it.
+  if(workRowOwnScreen(row)&&row.state==='completed'){
+    const last=Object.values(saved.decisions || {}).filter(item=>item&&item.created_at).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
+    return ['작업 화면에서 처리',last&&who(last.actor_id),last&&time(last.created_at)].filter(Boolean).join(' · ');
+  }
   return '아직 기록이 없습니다.';
 }
 function workRunJobHTML(row,data,selection,number){
   const {esc,icon,time}=workUI,{node,saved,automatic}=row,id=node.id;
   // A job run by a tool written here keeps its own card (its input, its result and the person's answer in one place).
   if(workAuthoredStageTool(row,data))return `<div class="ew-run-job ew-run-job-authored" role="listitem">${workAuthoredStageRowHTML(row,data,selection,number)}</div>`;
-  const opened=workHas(selection.stage_evidence,id),act=workRunJobAct(row,data,selection),human=!node.mode||node.mode==='human';
+  const opened=workHas(selection.stage_evidence,id),places=workRunJobPlaces(row,data,selection);
   const description=node.description || node.instructions || '';
   // A person's check list is ticked under the row. A tick is a record, so a ticked item is no longer a control.
   const checks=workHumanCheckItems(node),ticks=workCheckDecisions(saved),canCheck=Boolean(data.run)&&workStageCanCheck(node,saved,data.run || {});
   const person=decision=>{const found=(data.people || []).find(item=>item.id===decision.actor_id||item.value?.id===decision.actor_id);return found?.name || found?.label || decision.actor_id;};
   const checkList=checks.length?`<ol class="ew-vd-checks" aria-label="${esc(node.name)} 확인 항목">${checks.map(item=>{const decision=ticks[item.id];return `<li data-done="${Boolean(decision)}">${decision?`<span class="ew-vd-check-done" role="img" aria-label="확인함">${icon('9d8d5')}</span><span>${esc(item.name)}</span><small>${esc(time(decision.created_at))} · ${esc(person(decision))}</small>`:`<label><input type="checkbox" data-stage-check data-job-id="${esc(id)}" data-item-id="${esc(item.id)}"${canCheck?' data-mutation':' disabled data-own-disabled="true"'}><span>${esc(item.name)}</span></label>`}</li>`;}).join('')}</ol>`:'';
+  // Under an open row there is only what the job holds: the values it asks for and what came back, one line of its
+  // record, and at the end of that line the ways on (its record, and its own screen unless that is in the person place
+  // of the row). Nothing here runs or decides.
   let under='';
   if(opened){
     // Before a round the rows are read only: a value is typed once 시작 has opened the job that asks for it.
     const values=workStageHasValues(row,data)?workStageJobValuesHTML(row,data,selection,{readOnly:!data.run}):'';
-    const hasRecord=!checks.length&&(human||row.attempts.length>0),record=hasRecord&&workHas(selection.stage_record,id),recordLabel=human?'판정 기록':'판정 근거';
-    const again=workRowRuns(row)&&row.attempts.length&&row.canExecute&&act.kind!=='run'?`<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="${esc(id)}" data-mutation aria-label="${esc(node.name)} 다시 실행">${workStageActionIcons.retry}<span>다시 실행</span></button>`
-      :human&&row.decision&&row.canDecide?`<button type="button" class="ew-vd-run" data-action="stage_verdict" data-job-id="${esc(id)}" aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===id}" aria-controls="ees-stage-verdict-menu" aria-label="${esc(node.name)} 판정 바꾸기"><span>판정 바꾸기</span></button>`:'';
-    const toggle=hasRecord?`<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="${esc(id)}" aria-expanded="${record}"${record?` aria-controls="stage-evidence-${esc(id)}"`:''} aria-label="${esc(node.name+' '+recordLabel+' '+(record?'접기':'펼치기'))}">${recordLabel}${icon('f17e6')}</button>`:'';
-    under=`<div class="ew-run-job-under" id="stage-under-${esc(id)}">${values}<p data-job-record>${esc(workRunJobRecord(row,data))}</p>${again}${toggle}<button type="button" class="ew-text" data-action="job" data-job-id="${esc(id)}" aria-label="${esc(node.name)} 자세히">자세히</button>${record?workStageEvidenceHTML(row,data,selection):''}</div>`;
+    const record=!checks.length&&workHas(selection.stage_record,id);
+    const toggle=checks.length?'':`<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="${esc(id)}" aria-expanded="${record}"${record?` aria-controls="stage-evidence-${esc(id)}"`:''} aria-label="${esc(node.name)} 기록 ${record?'접기':'펼치기'}">기록${icon('f17e6')}</button>`;
+    const screen=places.screen?'':`<button type="button" class="ew-text" data-action="job" data-job-id="${esc(id)}" aria-label="${esc(node.name)} 작업 화면 열기">작업 화면 열기</button>`;
+    under=`<div class="ew-run-job-under" id="stage-under-${esc(id)}">${values}<p data-job-record>${esc(workRunJobRecord(row,data))}</p>${toggle}${screen}${record?workStageEvidenceHTML(row,data,selection):''}</div>`;
   }
-  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong><small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b>${description?' · '+esc(description):''}</small></span></button>${workRunStateHTML(workRunJobState(row),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act">${act.html}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${checkList}${under}</div>`;
+  // A row that may have a button in this round keeps the height of one also while its places are empty (data-places).
+  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}" data-places="${places.live&&!checks.length?'keep':'none'}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong><small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b>${description?' · '+esc(description):''}</small></span></button>${workRunStateHTML(workRunJobState(row),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act" data-slot="run">${places.run}</span><span class="ew-run-act" data-slot="person">${places.person}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${checkList}${under}</div>`;
 }
-function workRunStageHTML(group,index,groups,data,selection,open){
-  const {esc,icon}=workUI,{stage,rows}=group,run=data.run,name=esc(stage.name),fixed=!rows.length,opened=!fixed&&open.includes(stage.id),view=workRunStageState(data,stage,rows);
-  const writable=Boolean(run)&&!workUI.finished(run)&&run.can_write!==false;
-  // An open stage has, where a job has its button, the one thing to do for the stage: 지금 실행 when two or more of
-  // its tool or AI jobs have not run (one job has its own 실행), and 다음 단계 when it is done and a later one is not.
-  let act='';
-  if(opened&&writable){
+function workRunStageHTML(group,index,data,selection,open){
+  const {esc,icon}=workUI,{stage,rows}=group,name=esc(stage.name),fixed=!rows.length,opened=!fixed&&open.includes(stage.id),view=workRunStageState(data,stage,rows);
+  // An open stage has, in the place of what the tool does, 모두 실행 when two or more of its tool or AI jobs can be run
+  // and have not run yet (one job has its own 실행; a job that has run is run again from its own row: the server's
+  // run of a stage leaves it for a person to look at). While the run of the stage goes on the button is off, in its
+  // place. The place of what the person does is not used on a stage row: going on with the procedure is the dark
+  // button above the list. A stage whose jobs are all cards of a written tool has no run of its own, as before.
+  const cards=rows.every(row=>workAuthoredStageTool(row,data)),tools=cards?[]:rows.filter(workRowRuns),live=opened&&workRunWritable(data);
+  let tool='';
+  if(live){
     const scopes=workRunStageScopes(data,stage,rows),running=rows.some(row=>row.state==='running')||scopes.some(scope=>scope.status==='running');
-    const cards=rows.every(row=>workAuthoredStageTool(row,data)),fresh=cards?0:rows.filter(row=>row.canExecute&&!row.attempts.length).length,blocked=rows.some(row=>row.toolMissing&&!workRowSettled(row));
-    const later=groups.slice(index+1).find(next=>next.rows.length&&!next.rows.every(workRowSettled));
-    act=running||scopes.length?`<button type="button" class="ew-vd-run" disabled data-own-disabled="true" aria-label="${name} 단계 ${running?'실행 중':'실행 대기'}">${workStageActionIcons.play}<span>${running?'실행 중':'실행 대기'}</span></button>`
-      :fresh>1?`<button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="${esc(stage.id)}" data-mutation aria-label="${name} 단계 지금 실행"${blocked?' disabled data-own-disabled="true" title="도구가 연결되지 않은 작업이 있어 이 단계를 실행할 수 없습니다"':''}>${workStageActionIcons.play}<span>지금 실행</span></button>`
-      :rows.every(workRowSettled)&&later?`<button type="button" class="ew-vd-run" data-action="stage_next" data-node-id="${esc(later.stage.id)}" aria-label="다음 단계 ${esc(later.stage.name)} 열기"><span>다음 단계</span></button>`:'';
+    const fresh=tools.filter(row=>row.canExecute&&!row.attempts.length).length,blocked=rows.some(row=>row.toolMissing&&!workRowSettled(row));
+    tool=scopes.length?`<button type="button" class="ew-vd-run" disabled data-own-disabled="true" aria-label="${name} 단계 ${running?'실행 중':'실행 대기'}">${workStageActionIcons.play}<span>${running?'실행 중':'실행 대기'}</span></button>`
+      :fresh>1&&!running?`<button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="${esc(stage.id)}" data-mutation aria-label="${name} 단계의 도구 작업 모두 실행"${blocked?' disabled data-own-disabled="true" title="도구가 연결되지 않은 작업이 있어 이 단계를 실행할 수 없습니다"':''}>${workStageActionIcons.play}<span>모두 실행</span></button>`:'';
   }
   const mark=`<span class="ew-center-task-number" aria-hidden="true">${index+1}</span><strong>${name}</strong>`;
   const head=fixed?`<span class="ew-run-stage-toggle">${mark}</span>`:`<button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="${esc(stage.id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-jobs-${esc(stage.id)}"`:''}>${mark}</button>`;
-  const authored=opened&&rows.every(row=>workAuthoredStageTool(row,data));
+  const authored=opened&&cards,run=data.run;
   const note=!authored?'':!run?'<aside class="ew-authored-start-note"><strong>먼저 문서를 조회합니다</strong><p>실행 결과를 확인한 뒤 사람이 승인 여부를 기록합니다.</p></aside>':rows.every(row=>row.decision)?'<p class="ew-authored-run-caption">저장됨 · 판정과 실행 근거를 함께 확인할 수 있습니다.</p>':'';
-  return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-${esc(stage.id)}" data-stage="${esc(stage.id)}" data-stage-state="${view.key}" data-open="${opened}"${fixed?' data-static="true"':''}><div class="ew-run-stage-row" data-row="stage" data-node-id="${esc(stage.id)}">${head}${workRunStateHTML(view,'data-stage-status')}<span class="ew-run-act">${act}</span>${fixed?'<span></span>':icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${opened?`<div class="ew-run-jobs" id="stage-jobs-${esc(stage.id)}" role="list" aria-label="${name} 작업">${rows.map((row,n)=>workRunJobHTML(row,data,selection,n+1)).join('')}${note}</div>`:''}</div>`;
+  return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-${esc(stage.id)}" data-stage="${esc(stage.id)}" data-stage-state="${view.key}" data-open="${opened}"${fixed?' data-static="true"':''}><div class="ew-run-stage-row" data-row="stage" data-node-id="${esc(stage.id)}" data-places="${live&&tools.length>1?'keep':'none'}">${head}${workRunStateHTML(view,'data-stage-status')}<span class="ew-run-act" data-slot="run">${tool}</span><span class="ew-run-act" data-slot="person"></span>${fixed?'<span></span>':icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${opened?`<div class="ew-run-jobs" id="stage-jobs-${esc(stage.id)}" role="list" aria-label="${name} 작업">${rows.map((row,n)=>workRunJobHTML(row,data,selection,n+1)).join('')}${note}</div>`:''}</div>`;
 }
 // options.modelControls: the view's own model control (it keeps the choice); without it the plain one is drawn.
 function workRunTreeHTML(data,selection,options={}){
@@ -1277,11 +1314,16 @@ function workRunTreeHTML(data,selection,options={}){
   const modelControls=live&&rows.some(row=>row.node.mode==='ai')&&!workUI.finished(run)?(options.modelControls ?? workExecutionModelHTML(data.operations || {},selection.stage_model_id || '')):'';
   const scopeNotice=groups.flatMap(group=>workRunStageScopes(data,group.stage,group.rows)).filter((scope,at,all)=>scope.reason&&all.indexOf(scope)===at).map(scope=>`<p class="ew-muted" role="status">${esc(workReasonText(scope.reason,data.operations?.shared_tool_messages))}</p>`).join('');
   const runtime=modelControls||scopeNotice||blocked?`<div class="ew-stage-runtime">${modelControls}${scopeNotice}${blocked}</div>`:'';
-  // The one dark button of the page: 시작 before a round, 끝내기 when every job is settled, none in between.
+  // The one dark button of the page is the way on with the procedure, always in this place and always in sight (the
+  // heading row stays while the list scrolls): 시작 before a round, 이어서 하기 when the stage to go on with is folded
+  // (the open ones are done), 끝내기 when every job is settled. While the stage to go on with is open there is none:
+  // what to do is on its rows.
   const withJobs=groups.filter(group=>group.rows.length),doneStages=withJobs.filter(group=>group.rows.every(workRowSettled)).length;
-  const action=workRunFinishable(data)?workFinishButtonHTML:!live&&data.workflow?.published_version?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${esc(name+' 시작')}"${holes?' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"':''}>${workStageActionIcons.play}<span>시작</span></button>`:'';
+  const go=workRunWritable(data)?workRunStageToGo(data,groups):null;
+  const action=workRunFinishable(data)?workFinishButtonHTML:!live&&data.workflow?.published_version?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${esc(name+' 시작')}"${holes?' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"':''}>${workStageActionIcons.play}<span>시작</span></button>`
+    :go&&!open.includes(go.id)?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="${esc(go.id)}" aria-label="${esc('이어서 하기: '+go.name+' 단계 열기')}"><span>이어서 하기</span></button>`:'';
   const summary=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${groups.length}개</h3>${live?`<span class="ew-stage-completed">${doneStages} / ${withJobs.length} 완료</span>`:''}${action}</div>`;
-  const list=`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">${groups.map((group,index)=>workRunStageHTML(group,index,groups,data,selection,open)).join('')}</div>`;
+  const list=`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">${groups.map((group,index)=>workRunStageHTML(group,index,data,selection,open)).join('')}</div>`;
   return {body:head+tabs+runtime+empty+summary+list,menu:workStageMenuHTML(data,selection,rows)};
 }
 

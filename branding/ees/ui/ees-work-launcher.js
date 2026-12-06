@@ -706,8 +706,9 @@
     try{const result=await setupAPI({expected_token:status.expected_token,source_sha256:status.source_sha256,confirmation,...body},path);if(!current())return;commandError='';await refresh();if(!current())return;const message=path==='restore'?'비공개 백업의 코드 원본으로 되돌렸습니다.':confirmation==='update_readonly_work_tool'?'지금 프로그램 원본으로 바꿨습니다. 이전 코드 원본은 비공개 백업으로 보존했습니다.':result.changed?'확인한 제품 원본을 등록했습니다.':'기존 원본과 권한을 유지했습니다.';return dialog({title:'Native Work 도구 확인',readOnlyDetail:true,html:`<p>${esc(message)}</p>${confirmation==='register_readonly_work_tool'?'':'<p>이름·소유자·읽기 권한·설정을 유지했습니다.</p>'}<p>업무 도우미의 사용 가능 상태를 다시 확인해 주세요. 현재 대화의 도구 선택은 자동으로 바꾸지 않았습니다.</p>`});}
     catch(failure){if(current()){commandError=failure.message;render();}throw failure;}
   }
-  // ---- The procedure screen: stages and, under the open ones, their jobs (2026-12-01, design mock 24 revision 2) ----
-  // Each fold is its own: opening one never folds another, and nothing folds or unfolds by itself.
+  // ---- The procedure screen: stages and, under the open ones, their jobs (2026-12-06, design mock 24 revision 4) ----
+  // Each fold is its own: opening one never folds another, and nothing folds or unfolds by itself. Only 이어서 하기
+  // (the way on with the procedure, above the list) folds the open stages that are done and opens the next.
   const idList=value=>Array.isArray(value)?value:value?[value]:[];
   // The stages that show their jobs are kept as a list from the first time a procedure is shown: the stage to go on
   // with opens once, and what the person folds or unfolds after that stays as it is.
@@ -732,8 +733,13 @@
   // land on a button that decides or runs something else.
   function settleRunFocus(jobId){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)))return;focusRunRow(jobToggle(jobId));}
   function settleRunFocusTo(target){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)&&active.closest?.('[data-stage-values]')))return;focusRunRow(target);}
-  // After 다음 단계 what lies under the pointer has changed: a press that comes right after it folds nothing.
+  // After 이어서 하기 the list has moved and what lies under the pointer has changed: a press that comes right after it
+  // folds nothing.
   let stageQuietUntil=0;
+  // Where a button gives way to another in its own place, a second press that comes right after the first must not
+  // do what the new button does. Each waits half a second: 다시 실행 where 실행 just ended, 판정 바꾸기 where the usual
+  // answer was just given, 시작 where 끝내기 just closed the round.
+  let startQuietUntil=0;const runQuietUntil=new Map(),answerQuietUntil=new Map();
   function stageJob(id){
     const run=state?.run,definition=workOperationDefinition(state),node=definition?.nodes?.[id],stage=node?.type==='j'?workUI.lineage(id,definition).find(parent=>parent.type==='t'):null;
     if(selection.mode!=='work'||!stage)return null;
@@ -744,7 +750,9 @@
     const menu=source()?.hosts?.()?.panel?.querySelector?.('#ees-stage-verdict-menu');if(!menu?.getBoundingClientRect)return;
     const panel=menu.parentElement,trigger=[...(panel?.querySelectorAll('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===selection.stage_verdict_job);
     if(!trigger?.getBoundingClientRect)return;
-    workPlaceStageMenu(panel,menu,trigger);
+    // On a row the menu ends at the right edge of the person place, whichever control of that place opened it. The
+    // card of a written tool keeps its menu under the start of its control.
+    workPlaceStageMenu(panel,menu,trigger,{end:Boolean(trigger.closest?.('.ew-run-act'))});
   }
   function closeStageMenu(restoreFocus=false){
     const id=selection.stage_verdict_job;if(!id)return;selection.stage_verdict_job='';render();
@@ -925,7 +933,7 @@
   }
   // One press of 실행 on a row: check the values where they are typed, start the run if there is none, save, run.
   async function runStageJob(jobId){
-    let current=stageJob(jobId);if(!current||busy)return;
+    let current=stageJob(jobId);if(!current||busy||Date.now()<(runQuietUntil.get(jobId) || 0))return;
     if(!['tool','ai'].includes(current.node.mode)||workStageAwaitsValue(current.node,current.definition,current.run))return;
     if(!captureStageValues(jobId))return stageValuesUnread();
     if(!checkStageValues(current)){openStageValues(jobId);render();focusStageValue(jobId);return;}
@@ -941,7 +949,7 @@
       current=stageJob(jobId);if(!current)return;
       setBusy(true);
       try{const model=executionModel();await operationsCommand({action:'execute_job',run_id:current.run.id,job_id:current.node.id,expected_revision:current.run.revision,...(model?{model_id:model}:{})});await refresh();}
-      finally{setBusy(false);}
+      finally{runQuietUntil.set(jobId,Date.now()+500);setBusy(false);}
       if(workStageHasValues({node:current.node,saved:state?.run?.jobs?.[jobId] || {}},state)){openStageValues(jobId);render();}
       settleRunFocus(jobId);
     }catch(failure){if(!showStageValueFailure(failure,jobId))throw failure;}
@@ -955,10 +963,13 @@
       const open=workRunOpenStages(state,selection);
       setStageOpen(open.includes(data.nodeId)?open.filter(id=>id!==data.nodeId):[...open,data.nodeId]);selection.stage_verdict_job='';render();return;
     }
-    // 다음 단계 on a finished stage: that stage folds and the next one with work left opens under it.
+    // 이어서 하기 (above the list): the open stages that are done fold, and the stage to go on with opens and comes
+    // into sight. The focus goes to the first value to type there, else to that stage's name.
     if(action==='stage_next'){
-      const from=target.closest?.('[data-stage]')?.dataset?.stage || '';if(!stageNode(data.nodeId))return;
-      setStageOpen([...workRunOpenStages(state,selection).filter(id=>id!==from&&id!==data.nodeId),data.nodeId]);selection.stage_verdict_job='';stageQuietUntil=Date.now()+500;render();
+      if(!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
+      const done=id=>stageValueRows(id).every(workRowSettled);
+      setStageOpen([...workRunOpenStages(state,selection).filter(id=>id!==data.nodeId&&!done(id)),data.nodeId]);selection.stage_verdict_job='';stageQuietUntil=Date.now()+500;render();
+      runRow('data-stage',data.nodeId)?.scrollIntoView?.({block:'nearest'});
       openNextStageJob({focus:true,stageId:data.nodeId});
       settleRunFocusTo(stageToggle(data.nodeId));return;
     }
@@ -987,7 +998,7 @@
       if(jobOpen(node.id)){captureStageValues(node.id);closeJob(node.id);}else openJob(node.id);
       selection.stage_tool='';selection.stage_verdict_job='';render();return;
     }
-    // 판정 근거 · 판정 기록 under an open job shows and hides its record. From the log it opens the job at that run.
+    // 기록 under an open job shows and hides its record. From the log it opens the job at that run.
     if(action==='stage_evidence'){
       if(data.attemptId){
         if(!(run.attempts || []).some(attempt=>attempt.id===data.attemptId&&attempt.job_id===node.id))return;
@@ -1011,16 +1022,20 @@
     }
     if(!workStageCanDecide(node,saved,run))return;
     if(action==='stage_verdict'){
+      if(Date.now()<(answerQuietUntil.get(node.id) || 0))return;
       selection.stage_verdict_job=selection.stage_verdict_job===node.id?'':node.id;render();
       if(selection.stage_verdict_job)source()?.hosts?.()?.panel?.querySelector?.('#ees-work-content')?.addEventListener?.('scroll',()=>closeStageMenu(),{once:true});
       const menu=source()?.hosts?.()?.panel?.querySelector?.('#ees-stage-verdict-menu');(menu?.querySelector?.('[aria-checked="true"]') || menu?.querySelector?.('[role="menuitemradio"]'))?.focus?.({preventScroll:true});return;
     }
     if(action==='stage_decide'){
       if(busy||!inputsSaved(true))return;
+      // A press on the row's usual answer first closes a menu that is open, so an answer given while the menu of this
+      // job is open came from the menu.
+      const menu=selection.stage_verdict_job===node.id;
       const judgment=workStageJudgments(node,definition).find(item=>String(item.id)===(data.judgmentId || data.verdict)&&String(item.status)===data.verdict);
       if(!judgment)return;
       // A tool's result is about the values it ran with: changed values are saved and the job is run again first.
-      if(['tool','ai'].includes(node.mode)){if(await stageValuesChangeResult(node))return;return decideStageJob(node.id,judgment);}
+      if(['tool','ai'].includes(node.mode)){if(await stageValuesChangeResult(node))return;return decideStageJob(node.id,judgment,{menu});}
       // The values asked under a person's row go with the answer: checked at their fields, then saved.
       if(workStageAskFields(node,definition).length){
         if(!captureStageValues(node.id))return stageValuesUnread();
@@ -1029,9 +1044,9 @@
         // answer the job already has, whoever gave that one.
         const changed=stageValuesPending([node]).length>0;
         if(!await saveStageValues([node])){showStageValueFailure({message:commandError},node.id);return;}
-        return decideStageJob(node.id,judgment,{again:changed});
+        return decideStageJob(node.id,judgment,{again:changed,menu});
       }
-      return decideStageJob(node.id,judgment);
+      return decideStageJob(node.id,judgment,{menu});
     }
   }
   // A tick of a check item. The values asked under the row go with it, as with an answer: checked at their fields,
@@ -1049,7 +1064,7 @@
     // A ticked item is a record, no longer a box: the focus stays with the job.
     settleRunFocus(jobId);
   }
-  async function decideStageJob(jobId,judgment,{again=false}={}){
+  async function decideStageJob(jobId,judgment,{again=false,menu=false}={}){
     const current=stageJob(jobId);if(!current||!state.run)return;
     const {run,node,saved,definition,stage}=current;
     {
@@ -1060,7 +1075,10 @@
       const noteLimit=workStageNoteLimit(node,definition);if(Array.from(note).length>noteLimit){commandError=`판정 사유를 ${noteLimit}자 이내로 줄여 주세요. 사유와 판정은 아직 저장하지 않았습니다.`;render();return;}
       const decided=await mutate({action:(node.mode || 'human')==='human'?'human_confirm':'decide',run_id:run.id,job_id:node.id,item_id:'job',expected_revision:run.revision,result_revision:saved.result_revision,verdict:judgment.status,...(note?{note}:{}),...(!judgment.legacy?{judgment_id:judgment.id}:{})},{accept:()=>{if(stageNotes.get(noteKey)===note)stageNotes.delete(noteKey);}});
       if(!decided&&showStageValueFailure({message:commandError},node.id))return;
-      [...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===node.id)?.focus?.({preventScroll:true});
+      // An answer picked in the menu gives the focus back to the control that opened the menu. After the usual answer
+      // of the row the control that now stands in its place (판정 바꾸기) waits, and the focus stays with the job.
+      if(menu)[...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===node.id)?.focus?.({preventScroll:true});
+      else if(decided)answerQuietUntil.set(node.id,Date.now()+500);
       // An answered job that was open closes and the next job that asks for a value opens.
       if(decided&&jobOpen(node.id)&&workStageHasValues({node,saved:state?.run?.jobs?.[node.id] || {}},state))openNextStageJob({focus:true,stageId:stage.id,from:node.id});
       settleRunFocus(node.id);
@@ -1148,7 +1166,7 @@
     // 시작: the round starts and the first stage with work shows its jobs. The focus goes to the first value to type,
     // else to the first job's name, never to a button that decides or runs.
     if(action==='overview_start'){
-      if(!await startRun({dataset:{overview:'true'}}))return;
+      if(Date.now()<startQuietUntil||!await startRun({dataset:{overview:'true'}}))return;
       const first=workRunStageToGo(state);if(!first)return;
       setStageOpen([...workRunOpenStages(state,selection),first.id]);render();
       openNextStageJob({focus:true,stageId:first.id});
@@ -1164,8 +1182,11 @@
       if(busy||!state?.run||!workRunFinishable(state))return;
       const at=context(),run=state.run,result=await mutate({action:'close_run',run_id:run.id,expected_revision:run.revision});
       if(!result||at!==context())return;
+      startQuietUntil=Date.now()+500;
       await select({run_id:'',job_id:'',stage_id:'',stage_verdict_job:'',tab:'overview'});
-      // 시작 now stands where 끝내기 stood: the focus goes to the screen, so that the same key pressed again starts nothing.
+      startQuietUntil=Date.now()+500;
+      // 시작 now stands where 끝내기 stood: it waits half a second, and the focus goes to the screen, so that the same
+      // key pressed again starts nothing.
       runPanel()?.querySelector?.('#ees-work-content')?.focus?.({preventScroll:true});
       return;
     }

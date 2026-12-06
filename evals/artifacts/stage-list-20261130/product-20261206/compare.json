@@ -1,0 +1,3015 @@
+[
+ {
+  "note": "the line of a failed command above the screen (not in the mock), taken out before reading",
+  "where": {
+   "SL4/1920": "요청을 완료하지 못했습니다. 권한과 입력을 확인해 주세요.",
+   "SL4-open/1920": "요청을 완료하지 못했습니다. 권한과 입력을 확인해 주세요."
+  },
+  "model_line": {
+   "note": "the line for choosing the AI model above the list (not in the mock), taken out before reading",
+   "where": {
+    "SL8/1920": "사용할 수 있는 모델이 없습니다. Native 모델 연결과 권한을 확인해 주세요.",
+    "SL9/1920": "사용할 수 있는 모델이 없습니다. Native 모델 연결과 권한을 확인해 주세요."
+   }
+  },
+  "after_finish": {
+   "focus": "ees-work-content",
+   "folded": true,
+   "rounds": 1
+  }
+ },
+ {
+  "state": "SL1",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 54,
+   "product": 54
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL2",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 확인",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 이번에 확인할 서버를 정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 52,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 53,
+    "element": "strong.",
+    "text": "서버 IP 조회",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 54,
+    "element": "small.",
+    "text": "· 자산 목록에서 서버 IP를 가져옵니다.",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4-open",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 93,
+   "product": 93
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 60,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 실패 · 대상에서 응답이 없습니다",
+      "1차 실행 · 2026. 12. 06. 23:47 · 실행 실패"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 68,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3-open",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 98,
+   "product": 98
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 60,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "2차 실행 · 2026. 12. 06. 23:47 · 실행 완료"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 68,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL5",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 53,
+   "product": 53
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL6",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 57,
+   "product": 57
+  },
+  "differences": [
+   {
+    "kind": "screen",
+    "at": 4,
+    "element": "h2.",
+    "text": "방화벽 확인",
+    "differs": {
+     "text": [
+      "방화벽 확인",
+      "방화벽 확인(작업 전)"
+     ],
+     "w": [
+      116,
+      205
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 15,
+    "element": "span.",
+    "text": "작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해",
+    "differs": {
+     "w": [
+      795,
+      796
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 16,
+    "element": "button.ew-text",
+    "text": "워크스페이스에서 열기",
+    "differs": {
+     "x": [
+      891,
+      892
+     ],
+     "w": [
+      130,
+      129
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL7",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 200,
+   "product": 200
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "11월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "11월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL8",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 230,
+   "product": 230
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "12월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "12월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 입력",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 확인할 서버를 적습니다.",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 51,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 52,
+    "element": "strong.",
+    "text": "서버 IP 조회",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 53,
+    "element": "small.",
+    "text": "· 자산 목록에서 서버 IP를 가져옵니다.",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "strong.",
+    "text": "측정값 조회",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 71,
+    "element": "small.",
+    "text": "· 결과를 사람이 보고 판정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 102,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 103,
+    "element": "strong.",
+    "text": "현장 확인 목록",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 104,
+    "element": "small.",
+    "text": "· 항목을 하나씩 확인합니다.",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 117,
+    "element": "small.",
+    "text": "2026. 11. 30. 09:12 · EES 공용 계",
+    "differs": {
+     "text": [
+      "2026. 11. 30. 09:12 · EES 공용 계정",
+      "2026. 12. 06. 23:47 · Fixture Administrator"
+     ],
+     "x": [
+      824,
+      778
+     ],
+     "w": [
+      184,
+      230
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 130,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 131,
+    "element": "strong.",
+    "text": "최종 승인",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 132,
+    "element": "small.",
+    "text": "· 승인 여부를 정합니다.",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 148,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      268,
+      266
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 149,
+    "element": "strong.",
+    "text": "OA망 ping 실행",
+    "differs": {
+     "w": [
+      268,
+      266
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 150,
+    "element": "small.",
+    "text": "· 서버에서 OA망으로 ping을 보냅니다.",
+    "differs": {
+     "w": [
+      268,
+      266
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 182,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 183,
+    "element": "strong.",
+    "text": "대상 목록 조회",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 184,
+    "element": "small.",
+    "text": "· 조회한 목록을 확인해 확정합니다.",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 200,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      287,
+      286
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 201,
+    "element": "strong.",
+    "text": "보고서 초안",
+    "differs": {
+     "w": [
+      287,
+      286
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 202,
+    "element": "small.",
+    "text": "· AI가 쓴 초안을 작업 화면에서 검토합니다.",
+    "differs": {
+     "w": [
+      287,
+      286
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 218,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      302,
+      301
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 219,
+    "element": "strong.",
+    "text": "EES 변경 요청",
+    "differs": {
+     "w": [
+      302,
+      301
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 220,
+    "element": "small.",
+    "text": "· 작업 화면에서 요청 내용을 확인해 보냅니다.",
+    "differs": {
+     "w": [
+      302,
+      301
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 228,
+    "element": "span.",
+    "text": "작업 화면 열기",
+    "differs": {
+     "x": [
+      888,
+      889
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL9",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 140,
+   "product": 140
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "12월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "12월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 입력",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 확인할 서버를 적습니다.",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 56,
+    "element": "input.",
+    "text": "",
+    "differs": {
+     "disabled": [
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "input.",
+    "text": "",
+    "differs": {
+     "w": [
+      148,
+      76
+     ],
+     "disabled": [
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 61,
+    "element": "p.",
+    "text": "적합 · EES 공용 계정 · 2026. 11. 30.",
+    "differs": {
+     "text": [
+      "적합 · EES 공용 계정 · 2026. 11. 30. 09:12",
+      "적합 · Fixture Administrator · 2026. 12. 06. 23:47"
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 69,
+    "element": "span.",
+    "text": "EES 공용 계정 · 2026. 11. 30. 09:1",
+    "differs": {
+     "text": [
+      "EES 공용 계정 · 2026. 11. 30. 09:12",
+      "Fixture Administrator · 2026. 12. 06. 23:47"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 78,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 79,
+    "element": "strong.",
+    "text": "서버 IP 조회",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 80,
+    "element": "small.",
+    "text": "· 자산 목록에서 서버 IP를 가져옵니다.",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 96,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 97,
+    "element": "strong.",
+    "text": "측정값 조회",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 98,
+    "element": "small.",
+    "text": "· 결과를 사람이 보고 판정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 114,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "1차 실행 · 2026. 12. 06. 23:47 · 실행 완료"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL1",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 54,
+   "product": 54
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL2",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 확인",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 이번에 확인할 서버를 정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4-open",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 93,
+   "product": 93
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 60,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 실패 · 대상에서 응답이 없습니다",
+      "1차 실행 · 2026. 12. 06. 23:47 · 실행 실패"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 68,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   883
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 88,
+   "product": 88
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3-open",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   883
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 98,
+   "product": 98
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 46,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 47,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 60,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "2차 실행 · 2026. 12. 06. 23:47 · 실행 완료"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 68,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL5",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 53,
+   "product": 53
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL6",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 57,
+   "product": 57
+  },
+  "differences": [
+   {
+    "kind": "screen",
+    "at": 4,
+    "element": "h2.",
+    "text": "방화벽 확인",
+    "differs": {
+     "text": [
+      "방화벽 확인",
+      "방화벽 확인(작업 전)"
+     ],
+     "w": [
+      116,
+      205
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 15,
+    "element": "span.",
+    "text": "작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해",
+    "differs": {
+     "w": [
+      601,
+      602
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 16,
+    "element": "button.ew-text",
+    "text": "워크스페이스에서 열기",
+    "differs": {
+     "x": [
+      657,
+      658
+     ],
+     "w": [
+      130,
+      129
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL7",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 200,
+   "product": 200
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "11월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "11월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL8",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   863
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 230,
+   "product": 230
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "12월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "12월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 입력",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 확인할 서버를 적습니다.",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 69,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 70,
+    "element": "strong.",
+    "text": "측정값 조회",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 71,
+    "element": "small.",
+    "text": "· 결과를 사람이 보고 판정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 102,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 103,
+    "element": "strong.",
+    "text": "현장 확인 목록",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 104,
+    "element": "small.",
+    "text": "· 항목을 하나씩 확인합니다.",
+    "differs": {
+     "w": [
+      208,
+      207
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 117,
+    "element": "small.",
+    "text": "2026. 11. 30. 09:12 · EES 공용 계",
+    "differs": {
+     "text": [
+      "2026. 11. 30. 09:12 · EES 공용 계정",
+      "2026. 12. 06. 23:47 · Fixture Administrator"
+     ],
+     "x": [
+      590,
+      544
+     ],
+     "w": [
+      184,
+      230
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 130,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 131,
+    "element": "strong.",
+    "text": "최종 승인",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 132,
+    "element": "small.",
+    "text": "· 승인 여부를 정합니다.",
+    "differs": {
+     "w": [
+      184,
+      183
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 182,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 183,
+    "element": "strong.",
+    "text": "대상 목록 조회",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 184,
+    "element": "small.",
+    "text": "· 조회한 목록을 확인해 확정합니다.",
+    "differs": {
+     "w": [
+      247,
+      246
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 228,
+    "element": "span.",
+    "text": "작업 화면 열기",
+    "differs": {
+     "x": [
+      654,
+      655
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL9",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 140,
+   "product": 140
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "12월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "12월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 35,
+    "element": "strong.",
+    "text": "대상 서버 입력",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 36,
+    "element": "small.",
+    "text": "· 확인할 서버를 적습니다.",
+    "differs": {
+     "w": [
+      196,
+      195
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 56,
+    "element": "input.",
+    "text": "",
+    "differs": {
+     "disabled": [
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "input.",
+    "text": "",
+    "differs": {
+     "w": [
+      148,
+      76
+     ],
+     "disabled": [
+      true,
+      false
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 61,
+    "element": "p.",
+    "text": "적합 · EES 공용 계정 · 2026. 11. 30.",
+    "differs": {
+     "text": [
+      "적합 · EES 공용 계정 · 2026. 11. 30. 09:12",
+      "적합 · Fixture Administrator · 2026. 12. 06. 23:47"
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 69,
+    "element": "span.",
+    "text": "EES 공용 계정 · 2026. 11. 30. 09:1",
+    "differs": {
+     "text": [
+      "EES 공용 계정 · 2026. 11. 30. 09:12",
+      "Fixture Administrator · 2026. 12. 06. 23:47"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 96,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 97,
+    "element": "strong.",
+    "text": "측정값 조회",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 98,
+    "element": "small.",
+    "text": "· 결과를 사람이 보고 판정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 114,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "1차 실행 · 2026. 12. 06. 23:47 · 실행 완료"
+     ]
+    }
+   }
+  ]
+ }
+]

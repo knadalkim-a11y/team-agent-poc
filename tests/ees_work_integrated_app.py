@@ -233,7 +233,7 @@ if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check
         self.wait('document.querySelector('+json.dumps(target)+').dataset.open === "true"')
 
     def open_stage_job(self, job):
-        """Go from a job's row to its own screen: the row unfolds, and 자세히 under it (or 열기 on it) goes there."""
+        """Go from a job's row to its own screen: the row unfolds, and 작업 화면 열기 under it (or on it) goes there."""
         direct='#ees-work-panel [data-action="job"][data-job-id="'+job+'"]'
         if not self.browser.evaluate('!!document.querySelector('+json.dumps(direct)+')'):
             self.click('#ees-work-panel [data-stage-job="'+job+'"] .ew-run-job-toggle')

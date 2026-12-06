@@ -1699,7 +1699,8 @@ class SourceShellNativeTests(IntegratedNativeCase):
         labels.append('work-open')
         frame_monitor.guard_loading(self)
         # 2026-12-01 (design mock 24 revision 2): the procedure screen shows the stage to go on with unfolded;
-        # a job's row unfolds the area under it, and 자세히 there goes to the job's own screen.
+        # a job's row unfolds the area under it, and 작업 화면 열기 there goes to the job's own screen
+        # (2026-12-06 revision 4: the words of that link; for a job a person judges it stays under the row).
         self.step('right-overview', '#ees-work-panel [data-action=overview]',
                   "document.querySelector('#ees-work-panel .ew-run-stage[data-open=true] [data-stage-job=job-1] .ew-run-job-toggle')")
         labels.append('right-overview')

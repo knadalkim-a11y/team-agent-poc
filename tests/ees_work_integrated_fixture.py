@@ -501,11 +501,20 @@ class IntegratedNativeCase(unittest.TestCase):
             self.click(row + ' .ew-run-job-toggle')
         self.wait('document.querySelector(' + json.dumps(row) + ').dataset.expanded === "true"')
 
+    def after_press(self):
+        """Let pass the half second in which a button that took the place of the one just pressed does nothing.
+
+        2026-12-06 (design mock 24 revision 4): 다시 실행 where 실행 just ended, 판정 바꾸기 where the usual answer was
+        just given, 시작 where 끝내기 just closed the round. A test that presses the new button waits first.
+        """
+        time.sleep(.55)
+
     def open_stage_job(self, job):
         """Go from the procedure screen to a job's own screen.
 
-        2026-12-01 (design mock 24 revision 2): a job's row unfolds the area under it, and 자세히 at the end of
-        that area is the way to its screen. A job that is done on its own screen has 열기 on its row.
+        2026-12-06 (design mock 24 revision 4): a job's row unfolds the area under it, and 작업 화면 열기 at the end
+        of that area is the way to its screen (자세히 in revision 2). A job that is done on its own screen has
+        작업 화면 열기 in the person place of its row instead (열기 in revision 2).
         """
         direct = '#ees-work-panel [data-action="job"][data-job-id="' + job + '"]'
         if not self.browser.evaluate('!!document.querySelector(' + json.dumps(direct) + ')'):

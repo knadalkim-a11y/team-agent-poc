@@ -864,10 +864,16 @@ function jobOf(body,id){
  const starts=['<div class="ew-run-job" role="listitem"','<div class="ew-run-job ew-run-job-authored" role="listitem"'],ends=[...starts,'<div class="ew-center-task-row ew-run-stage"'].map(mark=>body.indexOf(mark,at)).filter(next=>next>=0);
  return body.slice(Math.max(...starts.map(mark=>body.lastIndexOf(mark,at))),ends.length?Math.min(...ends):undefined);
 }
-// The row itself of a job or of a stage: its name, where it stands, the place of its one button, the fold.
-const rowOf=(body,id)=>body.match(new RegExp('<div class="ew-run-job-row" data-row="job" data-job-id="'+id+'">[\\s\\S]*?</div>'))?.[0] || '';
-const stageRowOf=(body,id)=>body.match(new RegExp('<div class="ew-run-stage-row" data-row="stage" data-node-id="'+id+'">[\\s\\S]*?</div>'))?.[0] || '';
-const actOf=row=>row.match(/<span class="ew-run-act">([\s\S]*?)<\/span>(?=<img class="ew-icon ew-run-fold"|<span><\/span><\/div>)/)?.[1];
+// The row itself of a job or of a stage: its name, where it stands, its two places (what the tool does, what the
+// person does) and the fold (2026-12-06, design mock 24 revision 4: one place for a button became two).
+const rowOf=(body,id)=>body.match(new RegExp('<div class="ew-run-job-row" data-row="job" data-job-id="'+id+'" data-places="(?:keep|none)">[\\s\\S]*?</div>'))?.[0] || '';
+const stageRowOf=(body,id)=>body.match(new RegExp('<div class="ew-run-stage-row" data-row="stage" data-node-id="'+id+'" data-places="(?:keep|none)">[\\s\\S]*?</div>'))?.[0] || '';
+const placeOf=(row,slot)=>row.match(new RegExp('<span class="ew-run-act" data-slot="'+slot+'">([\\s\\S]*?)</span>(?=<span class="ew-run-act" data-slot="person">|<img class="ew-icon ew-run-fold"|<span></span></div>)'))?.[1];
+const runOf=row=>placeOf(row,'run'),personOf=row=>placeOf(row,'person');
+// What is under an open row of a job (its values, its record line and the ways on).
+const underOf=(body,id)=>{const job=jobOf(body,id),at=job.indexOf('<div class="ew-run-job-under"');return at<0?'':job.slice(at);};
+// Everything a row offers, whichever place it is in: for the tests that ask what a row offers, not where.
+const actOf=row=>runOf(row)===undefined||personOf(row)===undefined?undefined:runOf(row)+personOf(row);
 
 test('stage and job execution buttons use the current tool of a preserved run', () => {
  const {state} = stageRuntimeFixture();
@@ -877,7 +883,7 @@ test('stage and job execution buttons use the current tool of a preserved run', 
  const tool = {id:job.shared_tool_id, version:1, state:'available', can_use:true};
  const access = {can_use:true, current_tool:tool};
  state.run.shared_tools = [{id:tool.id, version:tool.version}];
- // 지금 실행 of a stage is offered while two or more of its jobs can still be run: a second job of the same tool.
+ // 모두 실행 of a stage is offered while two or more of its jobs have not run: a second job of the same tool.
  state.run.definition.nodes.a2 = {...job, id:'a2', name:'실제 도구 둘째'};
  state.run.jobs.a2 = {status:'ready', can_execute:true};
  state.operations = {shared_tools:[], shared_tool_access:{a:access, a2:access}};
@@ -944,17 +950,18 @@ test('stage actions mutate the exact row Job using existing execution and judgme
 });
 
 test('2026-11-02 an unconnected tool job shows a reason and disables its run and the whole stage run',async()=>{
- // The run of a whole stage (지금 실행 on its row) is offered while two or more of its jobs can still be run.
+ // The run of a whole stage (모두 실행 in the run place of its row, 지금 실행 until mock 24 revision 4) is offered while
+ // two or more of its tool or AI jobs have not run.
  const more=fixture=>{for(const id of ['a2','a3']){fixture.state.run.definition.nodes[id]={...fixture.state.run.definition.nodes.a,id,name:'실제 도구 '+id};fixture.state.run.jobs[id]={status:'ready',can_execute:true};}return fixture;};
  const connected=more(stageRuntimeFixture()),connectedStage=tree(connected.state,{stage_tab:'work'});
- assert.doesNotMatch(connectedStage,/도구 연결 필요|data-tool-connection-required/);assert.match(stageRowOf(connectedStage,'t'),/data-action="execute_scope" data-node-id="t" data-mutation aria-label="1차 점검 단계 지금 실행">/);
+ assert.doesNotMatch(connectedStage,/도구 연결 필요|data-tool-connection-required/);assert.match(stageRowOf(connectedStage,'t'),/data-action="execute_scope" data-node-id="t" data-mutation aria-label="1차 점검 단계의 도구 작업 모두 실행">/);
  const h=more(stageRuntimeFixture()),nodes=h.state.run.definition.nodes;delete nodes.a.tool_reference;
  h.state.run.jobs.a={status:'pending',can_execute:false,permission_reason:'tool_connection_required',tool_connection_required:true};h.api.setState(h.state);
  const rendered=tree(h.state,{stage_tab:'work'});
  assert.match(rendered,/data-tool-connection-required>도구 연결 필요 1개 · 워크스페이스에서 연결해 다시 게시해야 실행됩니다</);
- assert.match(stageRowOf(rendered,'t'),/aria-label="1차 점검 단계 지금 실행" disabled data-own-disabled="true" title="도구가 연결되지 않은 작업이 있어 이 단계를 실행할 수 없습니다"/);
+ assert.match(stageRowOf(rendered,'t'),/aria-label="1차 점검 단계의 도구 작업 모두 실행" disabled data-own-disabled="true" title="도구가 연결되지 않은 작업이 있어 이 단계를 실행할 수 없습니다"/);
  assert.match(rowOf(rendered,'a'),/aria-label="실제 도구 실행" data-mutation disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"/);
- assert.match(rowOf(rendered,'a'),/data-decision-status><span>도구 연결 필요<\/span>/);
+ assert.match(rowOf(rendered,'a'),/data-decision-status><i class="ew-run-nodot" aria-hidden="true"><\/i><span>도구 연결 필요<\/span>/);
  await h.api.handleClick({dataset:{action:'stage_execute',jobId:'a'}});assert.equal(h.mutations().length,0);
  // A shared tool or a contract counts as connected; only a missing tool blocks.
  for(const connection of [{shared_tool_id:'managed-read'},{tool_contract_id:'contract'},{execution:{reference:{tool_id:'native',function:'read'}}}])
@@ -1046,13 +1053,13 @@ test('stage log does not promote result item decisions to whole Job judgments',(
 });
 
 test('queued stage execution is visible and prevents a second stage start',()=>{
- // Two jobs that can run: without the queued run the stage row would offer 지금 실행.
+ // Two jobs that can run: without the queued run the stage row would offer 모두 실행.
  const {state}=stageRuntimeFixture();state.run.definition.nodes.a2={...state.run.definition.nodes.a,id:'a2',name:'실제 도구 둘째'};state.run.jobs.a2={status:'ready',can_execute:true};
  assert.match(stageRowOf(tree(state),'t'),/data-action="execute_scope"/);
  state.operations.scope_runs=[{id:'scope1',run_id:'r',node_id:'t',status:'queued'}];
  const out=tree(state),row=stageRowOf(out,'t');
- assert.doesNotMatch(out,/data-action="execute_scope"/);assert.match(row,/<span class="ew-run-state" data-stage-status><span>실행 대기<\/span><\/span>/);
- assert.match(actOf(row),/^<button type="button" class="ew-vd-run" disabled data-own-disabled="true" aria-label="1차 점검 단계 실행 대기">[\s\S]*<span>실행 대기<\/span><\/button>$/);
+ assert.doesNotMatch(out,/data-action="execute_scope"/);assert.match(row,/<span class="ew-run-state" data-stage-status><i class="ew-run-nodot" aria-hidden="true"><\/i><span>실행 대기<\/span><\/span>/);
+ assert.match(runOf(row),/^<button type="button" class="ew-vd-run" disabled data-own-disabled="true" aria-label="1차 점검 단계 실행 대기">[\s\S]*<span>실행 대기<\/span><\/button>$/);assert.equal(personOf(row),'');
 });
 
 test('history link selects only an attempt belonging to its actual row and opens that evidence',async()=>{
@@ -1106,19 +1113,21 @@ test('stage log names the person who judged a job the way the judgment record do
 // Before a run exists the one dark button only starts one. "실행" is kept for tool work in a started run.
 // 2026-12-01 (mock 24 revision 2): the per-stage 시작 · 지금 실행 of the summary is gone on purpose. 시작 starts the whole
 // procedure; 지금 실행 is on the row of an open stage while two or more of its tool or AI jobs have not run.
-test('the summary button reads 시작 until a run exists; afterwards 지금 실행 is on the open stage row for two or more jobs that have not run',()=>{
+// 2026-12-06 (mock 24 revision 4): that run is called 모두 실행 and sits in the run place of the stage's row, the place
+// where each of its jobs has 실행. The dark button of the heading row is kept for going on with the procedure.
+test('the summary button reads 시작 until a run exists; afterwards 모두 실행 is in the run place of the open stage row for two or more jobs that have not run',()=>{
  const started=stageRuntimeFixture().state,nodes=started.run.definition.nodes;
  const summary=body=>body.match(/<div class="ew-center-task-heading ew-stage-summary">[\s\S]*?<\/div>/)[0];
  const idle={...started,run:null,workflow:{...started.workflow,published_version:1,published:{name:'배포 산출물 점검',nodes}}};
  const waiting=tree(idle,{stage_tab:'work'});
  assert.match(summary(waiting),/<h3>단계 1개<\/h3><button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="배포 산출물 점검 시작">(?:<svg[\s\S]*?<\/svg>)?<span>시작<\/span><\/button><\/div>$/);
- assert.doesNotMatch(waiting,/지금 실행|data-action="(?:stage_start|execute_scope|stage_execute)"/);assert.equal([...waiting.matchAll(/ew-stage-run-button/g)].length,1);
+ assert.doesNotMatch(waiting,/지금 실행|모두 실행|data-action="(?:stage_start|execute_scope|stage_execute)"/);assert.equal([...waiting.matchAll(/ew-stage-run-button/g)].length,1);
  // one job that can run has its own 실행: the stage offers nothing more, and the summary has no button during a run
  let running=tree(started,{stage_tab:'work'});
  assert.equal(summary(running),'<div class="ew-center-task-heading ew-stage-summary"><h3>단계 1개</h3><span class="ew-stage-completed">0 / 1 완료</span></div>');
- assert.doesNotMatch(running,/지금 실행|ew-stage-run-button|data-action="(?:execute_scope|stage_start|overview_start)"/);assert.match(actOf(rowOf(running,'a')),/data-action="stage_execute" data-job-id="a" aria-label="실제 도구 실행" data-mutation>/);
+ assert.doesNotMatch(running,/지금 실행|모두 실행|ew-stage-run-button|data-action="(?:execute_scope|stage_start|overview_start)"/);assert.match(runOf(rowOf(running,'a')),/data-action="stage_execute" data-job-id="a" aria-label="실제 도구 실행" data-mutation>/);
  nodes.a2={...nodes.a,id:'a2',name:'실제 도구 둘째'};started.run.jobs.a2={status:'ready',can_execute:true};running=tree(started,{stage_tab:'work'});
- assert.match(actOf(stageRowOf(running,'t')),/^<button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="1차 점검 단계 지금 실행">(?:<svg[\s\S]*?<\/svg>)?<span>지금 실행<\/span><\/button>$/);
+ assert.match(runOf(stageRowOf(running,'t')),/^<button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="1차 점검 단계의 도구 작업 모두 실행">(?:<svg[\s\S]*?<\/svg>)?<span>모두 실행<\/span><\/button>$/);assert.equal(personOf(stageRowOf(running,'t')),'','a stage has nothing a person answers');assert.doesNotMatch(running,/지금 실행/);
  assert.doesNotMatch(summary(running),/button/);
  // a folded stage has no button on its row, and once one of the two has run the other has its own 실행 only
  assert.equal(actOf(stageRowOf(html('workRunTreeHTML(state,{stage_open:[]}).body',{state:started}),'t')),'');
@@ -1140,7 +1149,7 @@ test('operations31 preview reads only published stages without a run or factory'
  const h=stagePreviewFixture(),picked=()=>h.api.snapshot().selection,screen=()=>html('workRunTreeHTML(state,selection).body',{state:h.state,selection:picked()});
  // Before a round no stage shows its jobs until the person unfolds one.
  assert.deepEqual(copy(html('workRunOpenStages(state,selection)',{state:h.state,selection:picked()})),[]);
- const overview=screen();assert.match(overview,/aria-label="업무 단계"/);assert.match(overview,/<h3>단계 1개<\/h3>/);assert.match(stageRowOf(overview,'t'),/data-stage-status data-quiet><span>작업 2개<\/span>/);assert.match(overview,/전체 공장 · EMS/);assert.doesNotMatch(overview,/비공개 초안|진행 건 시작|ew-adhoc-start|data-stage-job=/);
+ const overview=screen();assert.match(overview,/aria-label="업무 단계"/);assert.match(overview,/<h3>단계 1개<\/h3>/);assert.match(stageRowOf(overview,'t'),/data-stage-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>작업 2개<\/span>/);assert.match(overview,/전체 공장 · EMS/);assert.doesNotMatch(overview,/비공개 초안|진행 건 시작|ew-adhoc-start|data-stage-job=/);
  for(const action of ['stage_toggle','stage_open','stage_next'])await h.api.handleClick({dataset:{action,nodeId:'secret'}});
  assert.deepEqual(many(copy(picked().stage_open ?? [])),[],'a stage of the unpublished draft is not a stage of this screen');assert.equal(picked().stage_id,'');
  await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});assert.deepEqual(copy(picked().stage_open),['t']);assert.match(screen(),/data-stage-job="h"[\s\S]*data-stage-job="a"/);
@@ -1352,7 +1361,7 @@ test('published job order survives changing decisions, with successful execution
  const out=render({stage_approved_expanded:false,...recordOf('h')});assert.deepEqual(ids(out),['a','h']);assert.match(out,/stage-evidence-h/);
  // each row says where it stands in its own word; the stage is done and counts as one finished stage of one
  assert.match(rowOf(out,'a'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>실행 완료<\/span>/);assert.match(rowOf(out,'h'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>승인<\/span>/);
- assert.match(out,/data-handler="service" data-expanded="false"><div class="ew-run-job-row" data-row="job" data-job-id="a">/);assert.match(out,/data-handler="human" data-expanded="true"><div class="ew-run-job-row" data-row="job" data-job-id="h">/);
+ assert.match(out,/data-handler="service" data-expanded="false"><div class="ew-run-job-row" data-row="job" data-job-id="a" data-places="keep">/);assert.match(out,/data-handler="human" data-expanded="true"><div class="ew-run-job-row" data-row="job" data-job-id="h" data-places="keep">/);
  assert.match(out,/data-stage="t" data-stage-state="done"/);assert.match(stageRowOf(out,'t'),/data-stage-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>완료<\/span>/);assert.match(out,/<span class="ew-stage-completed">1 \/ 1 완료<\/span>/);
  nodes.t.children.reverse();state.run.jobs.a={status:'failed'};const revised=render({});assert.deepEqual(ids(revised),['h','a']);assert.match(revised,/<span class="ew-stage-completed">0 \/ 1 완료<\/span>/);assert.match(stageRowOf(revised,'t'),/<span>실행 실패 1<\/span>/);assert.match(rowOf(revised,'a'),/<span>실행 실패<\/span>/);
 });
@@ -1434,38 +1443,70 @@ function drawnPanel(h){
  };
  return {draw,focused,press,active:()=>drawn().find(item=>item.key===doc.activeElement?.key)?.key || ''};
 }
-test('mock 24: every stage and job row keeps three places in order (where it stands, the one button, the fold), and a settled job has no button',()=>{
+// 2026-12-06 (mock 24 revision 4): the one place for a button became two, so that the same kind of thing is in the same
+// place on every row whatever state the job is in: what the tool or AI does (실행, 실행 중, 다시 실행, 모두 실행) and
+// what the person does (the answer, the verdict, the list to confirm, the job's own screen). A settled job keeps
+// 다시 실행 on its row, quietly. Under an open row nothing runs or decides any more (revision 2 had 다시 실행 and
+// 판정 바꾸기 there).
+test('mock 24: every stage and job row keeps its places in order (where it stands, what the tool does, what the person does, the fold), and nothing under a row runs or decides',()=>{
  const h=treeFixture(),{run,nodes}=h;nodes.t4={id:'t4',type:'t',parent:'p',name:'빈 단계',children:[]};nodes.p.children.push('t4');
  run.attempts=[{id:'m1',job_id:'m',number:1,status:'succeeded'},{id:'n1',job_id:'n',number:1,status:'failed'}];
  Object.assign(run.jobs,{m:{status:'completed',can_execute:true,attempt_id:'m1'},n:{status:'failed',can_execute:true,attempt_id:'n1'}});
  const rows=(body,kind)=>[...body.matchAll(new RegExp('<div class="ew-run-'+kind+'-row"[\\s\\S]*?</div>','g'))].map(match=>match[0]);
- const shape=kind=>new RegExp('^<div class="ew-run-'+kind+'-row" data-row="'+kind+'" data-(?:node|job)-id="\\w+"><button type="button" class="ew-run-'+kind+'-toggle" data-action="stage_'+(kind==='stage'?'toggle" data-node-id':'job" data-job-id')+'="\\w+" aria-expanded="(?:true|false)"[^>]*>[\\s\\S]*?</button><span class="ew-run-state" data-'+(kind==='stage'?'stage':'decision')+'-status(?: data-quiet)?>(?:<i class="ew-vd-dot" data-verdict="\\w+"></i>)?<span>[^<]+</span></span><span class="ew-run-act">[\\s\\S]*?</span><img class="ew-icon ew-run-fold"[^>]*></div>$');
+ const shape=kind=>new RegExp('^<div class="ew-run-'+kind+'-row" data-row="'+kind+'" data-(?:node|job)-id="\\w+" data-places="(?:keep|none)"><button type="button" class="ew-run-'+kind+'-toggle" data-action="stage_'+(kind==='stage'?'toggle" data-node-id':'job" data-job-id')+'="\\w+" aria-expanded="(?:true|false)"[^>]*>[\\s\\S]*?</button><span class="ew-run-state" data-'+(kind==='stage'?'stage':'decision')+'-status(?: data-quiet)?>(?:<i class="ew-vd-dot" data-verdict="\\w+"></i>|<i class="ew-run-nodot" aria-hidden="true"></i>)<span>[^<]+</span></span><span class="ew-run-act" data-slot="run">[\\s\\S]*?</span><span class="ew-run-act" data-slot="person">[\\s\\S]*?</span><img class="ew-icon ew-run-fold"[^>]*></div>$');
  const draw=(state,selection)=>html('workRunTreeHTML(state,selection).body',{state,selection}),folded={stage_open:['t','t2','t3','t4']},unfolded={...folded,stage_evidence:['h','a','m','n','z']};
  const body=draw(h.state,unfolded);
  assert.deepEqual(rows(body,'stage').map(row=>row.match(/data-node-id="(\w+)"/)[1]),['t','t2','t3','t4']);assert.deepEqual(rows(body,'job').map(row=>row.match(/data-job-id="(\w+)"/)[1]),['h','a','m','n','z']);
  for(const row of rows(body,'stage').slice(0,3))assert.match(row,shape('stage'));for(const row of rows(body,'job'))assert.match(row,shape('job'));
- // the place of the button holds one thing at most; the usual answer with its arrow is one control
- const things=row=>(actOf(row).replace(/^<span class="ew-vd-confirm">[\s\S]*<\/span>$/,'<button>').match(/<button/g) || []).length;
- assert.deepEqual(rows(body,'job').map(things),[1,1,0,1,1]);assert.deepEqual(rows(body,'stage').map(things),[0,0,0,0]);
- assert.match(actOf(rowOf(body,'h')),/^<span class="ew-vd-confirm"><button[^>]*data-action="stage_decide"[^>]*>승인<\/button><button[^>]*data-action="stage_verdict"[^>]*>[\s\S]*<\/button><\/span>$/);
- assert.match(actOf(rowOf(body,'a')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" aria-label="실제 도구 실행" data-mutation>[\s\S]*<span>실행<\/span><\/button>$/);
- assert.match(actOf(rowOf(body,'n')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="n" aria-label="지표 수집 다시 실행" data-mutation>[\s\S]*<span>다시 실행<\/span><\/button>$/);
- // a settled job: nothing on its row; running it again, its record and the way to its own screen are under it
- assert.match(rowOf(body,'m'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>실행 완료<\/span><\/span><span class="ew-run-act"><\/span>/);
- assert.match(jobOf(body,'m'),/<div class="ew-run-job-under" id="stage-under-m"><p data-job-record>1차 실행 · [^<]*실행 완료<\/p><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="m" data-mutation aria-label="로그 수집 다시 실행">[\s\S]*?<span>다시 실행<\/span><\/button><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="m" aria-expanded="false" aria-label="로그 수집 판정 근거 펼치기">[\s\S]*?<\/button><button type="button" class="ew-text" data-action="job" data-job-id="m" aria-label="로그 수집 자세히">자세히<\/button><\/div>/);
+ // each place holds one thing at most (the usual answer with its arrow is one control), and a kind of thing has one place
+ const things=place=>(place.replace(/^<span class="ew-vd-confirm">[\s\S]*<\/span>$/,'<button>').match(/<button/g) || []).length;
+ assert.deepEqual(rows(body,'job').map(row=>things(runOf(row))+'|'+things(personOf(row))),['0|1','1|0','1|0','1|0','0|1']);assert.deepEqual(rows(body,'stage').map(row=>things(runOf(row))+'|'+things(personOf(row))),['0|0','0|0','0|0','0|0']);
+ for(const row of [...rows(body,'job'),...rows(body,'stage')]){assert.doesNotMatch(runOf(row),/data-action="(?!stage_execute"|execute_scope")/);assert.doesNotMatch(personOf(row),/data-action="(?:stage_execute|execute_scope)"/);}
+ assert.match(personOf(rowOf(body,'h')),/^<span class="ew-vd-confirm"><button[^>]*data-action="stage_decide"[^>]*>승인<\/button><button[^>]*data-action="stage_verdict"[^>]*>[\s\S]*<\/button><\/span>$/);
+ assert.match(runOf(rowOf(body,'a')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" aria-label="실제 도구 실행" data-mutation>[\s\S]*<span>실행<\/span><\/button>$/);
+ // a run that failed is the thing to do: 다시 실행 stands out, in the place where 실행 was
+ assert.match(runOf(rowOf(body,'n')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="n" aria-label="지표 수집 다시 실행" data-mutation>[\s\S]*<span>다시 실행<\/span><\/button>$/);
+ // a settled job: 다시 실행 stays in that place, quietly; its record and the way to its own screen are under it
+ assert.match(rowOf(body,'m'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>실행 완료<\/span><\/span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="m" aria-label="로그 수집 다시 실행" data-mutation data-quiet>[\s\S]*?<span>다시 실행<\/span><\/button><\/span><span class="ew-run-act" data-slot="person"><\/span>/);
+ assert.match(jobOf(body,'m'),/<div class="ew-run-job-under" id="stage-under-m"><p data-job-record>1차 실행 · [^<]*실행 완료<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="m" aria-expanded="false" aria-label="로그 수집 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="m" aria-label="로그 수집 작업 화면 열기">작업 화면 열기<\/button><\/div>/);
+ // under a row: what the job holds and the two ways on, in the same order for every job, and nothing that runs or decides
+ for(const id of ['h','a','m','n','z']){const under=underOf(body,id);assert.deepEqual([...under.matchAll(/data-action="(\w+)"/g)].map(match=>match[1]),['stage_evidence','job'],id);assert.doesNotMatch(under,/class="ew-vd-(?:run|pick|confirm)/,id);}
  // a stage without jobs keeps the places but is no control: nothing to press, nothing to unfold
- assert.match(body,/data-stage="t4" data-stage-state="empty" data-open="false" data-static="true"><div class="ew-run-stage-row" data-row="stage" data-node-id="t4"><span class="ew-run-stage-toggle"><span class="ew-center-task-number" aria-hidden="true">4<\/span><strong>빈 단계<\/strong><\/span><span class="ew-run-state" data-stage-status><i class="ew-vd-dot" data-verdict="cond"><\/i><span>작업 없음<\/span><\/span><span class="ew-run-act"><\/span><span><\/span><\/div><\/div>/);
+ assert.match(body,/data-stage="t4" data-stage-state="empty" data-open="false" data-static="true"><div class="ew-run-stage-row" data-row="stage" data-node-id="t4" data-places="none"><span class="ew-run-stage-toggle"><span class="ew-center-task-number" aria-hidden="true">4<\/span><strong>빈 단계<\/strong><\/span><span class="ew-run-state" data-stage-status><i class="ew-vd-dot" data-verdict="cond"><\/i><span>작업 없음<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span><span><\/span><\/div><\/div>/);
  // unfolding a job changes nothing on its row
  const plain=row=>row.replace(/ aria-(?:expanded|controls)="[^"]*"/g,'');assert.deepEqual(rows(draw(h.state,folded),'job').map(plain),rows(body,'job').map(plain));
  // before a round, in a round that is closed and for someone who may only read it, no row has a button
  for(const [name,state] of [['before',{...h.state,run:null}],['closed',{...h.state,run:{...run,status:'completed'}}],['reader',{...h.state,run:{...run,can_write:false}}]]){
-  const read=draw(state,unfolded);assert.equal(rows(read,'job').length,5,name);for(const row of [...rows(read,'stage'),...rows(read,'job')])assert.equal(actOf(row),'',name+' '+row.slice(0,90));
+  const read=draw(state,unfolded);assert.equal(rows(read,'job').length,5,name);for(const row of [...rows(read,'stage'),...rows(read,'job')]){assert.equal(actOf(row),'',name+' '+row.slice(0,90));assert.match(row,/ data-places="none">/,name);}
   assert.doesNotMatch(read,/data-action="(?:stage_decide|stage_execute|stage_verdict|stage_confirm_list|execute_scope|stage_next|stage_start)"/,name);
  }
 });
+// 2026-12-06 (mock 24 revision 4): which button stands out. One shape for every button of the two places; the thing to
+// do now is filled, what is done and can be done again is quiet (data-quiet), and a run that goes on is off in its place.
+test('mock 24 revision 4: a button of a row is quiet when its job is settled or the other place holds the thing to do, and it never leaves its place',()=>{
+ const h=treeFixture(),{run,nodes}=h,jobs=run.jobs,row=id=>rowOf(html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{stage_open:['t','t2','t3']}}),id);
+ const label=place=>place.replace(/<svg[\s\S]*?<\/svg>|<img[^>]*>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),quiet=place=>/ data-quiet/.test(place),off=place=>/ disabled /.test(place);
+ const says=id=>{const drawn=row(id),r=runOf(drawn),p=personOf(drawn);return [label(r)+(quiet(r)?'(quiet)':'')+(off(r)?'(off)':''),label(p)+(quiet(p)?'(quiet)':'')].join(' | ');};
+ const answer=(verdict,word)=>({status:verdict,can_decide:true,can_execute:true,decisions:{job:{item_id:'job',verdict,actor_id:'actor',note:'\n선택한 판정: '+word}}});
+ // a tool job: 실행 → 실행 중 → 다시 실행, always in the run place
+ assert.equal(says('a'),'실행 | ');
+ jobs.a={status:'running',can_execute:false};assert.equal(says('a'),'실행 중(off) | ');
+ run.attempts=[{id:'a1',job_id:'a',number:1,status:'succeeded'}];jobs.a={status:'completed',can_execute:true,attempt_id:'a1'};assert.equal(says('a'),'다시 실행(quiet) | ');
+ run.attempts=[{id:'a1',job_id:'a',number:1,status:'failed'}];jobs.a={status:'failed',can_execute:true,attempt_id:'a1'};assert.equal(says('a'),'다시 실행 | ');
+ // a tool job whose result a person judges: once it has run the verdict is the thing to do and 다시 실행 is quiet
+ nodes.a.human_confirmation=true;nodes.a.judgments=nodes.h.judgments;
+ run.attempts=[{id:'a1',job_id:'a',number:1,status:'succeeded'}];jobs.a={status:'waiting_confirmation',can_execute:true,can_decide:true,attempt_id:'a1'};assert.equal(says('a'),'다시 실행(quiet) | 판정 선택');
+ // a person's job: the usual answer; after it the answer can be changed, quietly once the job is settled
+ assert.equal(says('h'),' | 승인');
+ jobs.h=answer('completed','승인 (yes)');assert.equal(says('h'),' | 판정 바꾸기(quiet)');
+ jobs.h=answer('failed','미승인 (no)');assert.equal(says('h'),' | 판정 바꾸기');
+ // what is done on the job's own screen is opened from the person place: to do while it is to do, quiet once done
+ nodes.z.result_block='checklist';jobs.z={status:'ready',can_decide:false,can_execute:true};assert.equal(says('z'),' | 작업 화면 열기');
+ jobs.z={status:'completed',can_decide:false,can_execute:true};assert.equal(says('z'),' | 작업 화면 열기(quiet)');
+});
 test("mock 24: a stage's row says one thing, by priority: no jobs, the jobs to count, what needs seeing to, running, done, then how far",()=>{
  const h=treeFixture(),{run,nodes}=h,jobs=run.jobs;nodes.t4={id:'t4',type:'t',parent:'p',name:'빈 단계',children:[]};nodes.p.children.push('t4');
- const says=(id='t',state=h.state)=>{const body=html('workRunTreeHTML(state,{stage_open:[]}).body',{state}),place=stageRowOf(body,id).match(/<span class="ew-run-state" data-stage-status( data-quiet)?>(?:<i class="ew-vd-dot" data-verdict="(\w+)"><\/i>)?<span>([^<]+)<\/span><\/span>/);return [body.match(new RegExp('data-stage="'+id+'" data-stage-state="(\\w+)"'))[1],place[2] || '',place[3],place[1]?'quiet':''].join('|');};
+ const says=(id='t',state=h.state)=>{const body=html('workRunTreeHTML(state,{stage_open:[]}).body',{state}),place=stageRowOf(body,id).match(/<span class="ew-run-state" data-stage-status( data-quiet)?>(?:<i class="ew-vd-dot" data-verdict="(\w+)"><\/i>|<i class="ew-run-nodot" aria-hidden="true"><\/i>)<span>([^<]+)<\/span><\/span>/);return [body.match(new RegExp('data-stage="'+id+'" data-stage-state="(\\w+)"'))[1],place[2] || '',place[3],place[1]?'quiet':''].join('|');};
  const answer=(verdict,word)=>({status:verdict,can_decide:true,can_execute:true,decisions:{job:{item_id:'job',verdict,actor_id:'actor',note:'\n선택한 판정: '+word}}});
  // no jobs: said before a round and in one
  assert.equal(says('t4',{...h.state,run:null}),'empty|cond|작업 없음|');assert.equal(says('t4'),'empty|cond|작업 없음|');
@@ -1520,30 +1561,42 @@ test('mock 24: a press on a stage row folds or unfolds that stage alone; folds o
  await typed.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});assert.deepEqual(copy(typed.api.snapshot().selection.stage_open),[]);
  await typed.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});assert.match(typed.row('a'),/id="ew-stage-a-page-id"[^>]* type="text" value="222">/);assert.deepEqual(typed.sent('save_inputs'),[]);
 });
-test('mock 24: a finished stage offers 다음 단계; pressing it folds that stage and unfolds the next one with work left, and a press right after it folds nothing',async()=>{
- const h=treeFixture(),round=h.run,panel=drawnPanel(h),act=id=>actOf(stageRowOf(h.screen(),id));
- await h.api.refresh();assert.equal(act('t'),'');
- // the last job of the stage is done: the stage stays as it is and now offers the way on
- await panel.press('stage_decide','h');assert.equal(act('t'),'');await panel.press('stage_execute','a');
+// 2026-12-06 (mock 24 revision 4): 다음 단계 on the row of a finished stage is gone (the place of what a person answers
+// is not used on a stage row). The way on is the one dark button of the heading row: 이어서 하기, shown while the stage
+// to go on with is folded. It folds the open stages that are done and unfolds that stage.
+test('mock 24 revision 4: 이어서 하기 is in the heading row while the stage to go on with is folded; it folds the open stages that are done and unfolds that one, and a press right after it folds nothing',async()=>{
+ const h=treeFixture(),round=h.run,panel=drawnPanel(h),toggle=nodeId=>h.api.handleClick({dataset:{action:'stage_toggle',nodeId}});
+ const go=()=>h.screen().match(/<div class="ew-center-task-heading ew-stage-summary">[\s\S]*?<\/div>/)[0].match(/<button[\s\S]*<\/button>/)?.[0] || '';
+ await h.api.refresh();assert.equal(go(),'','the stage to go on with is open: what to do is on its rows');
+ // the last job of the stage is done: the stage stays as it is, and the way on is above the list
+ await panel.press('stage_decide','h');assert.equal(go(),'');await panel.press('stage_execute','a');
  assert.deepEqual(h.stages(),['t'],'nothing moves on by itself');assert.match(stageRowOf(h.screen(),'t'),/data-stage-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>완료<\/span>/);
- assert.equal(act('t'),'<button type="button" class="ew-vd-run" data-action="stage_next" data-node-id="t2" aria-label="다음 단계 2차 점검 열기"><span>다음 단계</span></button>');
- // only on an unfolded stage, only while a later stage has work left, and it names the next such stage
- await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t3'}});assert.deepEqual(h.stages(),['t','t3']);
+ assert.equal(go(),'<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="t2" aria-label="이어서 하기: 2차 점검 단계 열기"><span>이어서 하기</span></button>');
+ for(const id of ['t','t2','t3'])assert.equal(actOf(stageRowOf(h.screen(),id)),'',id);assert.doesNotMatch(h.screen(),/다음 단계/);
+ assert.equal([...h.screen().matchAll(/ew-stage-run-button/g)].length,1,'one dark button on the page');
+ await toggle('t3');assert.deepEqual(h.stages(),['t','t3']);
  // the launcher's clock, held still so that "right after" does not depend on how fast this test runs
  const clock=run(h.context,'Date');let time=clock.now();clock.now=()=>time;
  await panel.press('stage_next','t2');
- assert.deepEqual(h.stages(),['t3','t2'],'the finished stage folds, the next unfolds, what else was unfolded stays');assert.deepEqual(h.jobs(),[]);assert.deepEqual(panel.focused,['stage_toggle:t2']);assert.equal(panel.active(),'stage_toggle:t2','the focus is on the row of the stage that unfolded, not on its 지금 실행');
- assert.match(act('t2'),/data-action="execute_scope" data-node-id="t2"/);assert.deepEqual(h.sent(),['human_confirm','execute_job']);
+ assert.deepEqual(h.stages(),['t3','t2'],'the stage that is done folds, the one to go on with unfolds, an open stage with work left stays');assert.deepEqual(h.jobs(),[]);assert.deepEqual(panel.focused,['stage_toggle:t2']);assert.equal(panel.active(),'stage_toggle:t2','the focus is on the row of the stage that unfolded, not on its 모두 실행');
+ assert.equal(go(),'','with that stage open there is no dark button');assert.match(runOf(stageRowOf(h.screen(),'t2')),/data-action="execute_scope" data-node-id="t2"/);assert.deepEqual(h.sent(),['human_confirm','execute_job']);
  // what lies under the pointer has changed: a second press right after it folds and unfolds nothing
- await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t2'}});await h.api.handleClick({dataset:{action:'stage_job',jobId:'m'}});assert.deepEqual(h.stages(),['t3','t2']);assert.deepEqual(h.jobs(),[]);
+ await toggle('t2');await h.api.handleClick({dataset:{action:'stage_job',jobId:'m'}});assert.deepEqual(h.stages(),['t3','t2']);assert.deepEqual(h.jobs(),[]);
  time+=499;await h.api.handleClick({dataset:{action:'stage_job',jobId:'m'}});assert.deepEqual(h.jobs(),[]);
- time+=2;await h.api.handleClick({dataset:{action:'stage_job',jobId:'m'}});assert.deepEqual(h.jobs(),['m']);await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});assert.deepEqual(h.stages(),['t3','t2','t']);
- assert.equal(act('t'),'<button type="button" class="ew-vd-run" data-action="stage_next" data-node-id="t2" aria-label="다음 단계 2차 점검 열기"><span>다음 단계</span></button>');
- // a later stage that is finished is passed over; with nothing left later there is no way on (끝내기 is the summary's)
+ time+=2;await h.api.handleClick({dataset:{action:'stage_job',jobId:'m'}});assert.deepEqual(h.jobs(),['m']);
+ // folded again, the stage to go on with is offered again; every open stage that is done folds with the press
+ await toggle('t');await toggle('t2');assert.deepEqual(h.stages(),['t3','t']);assert.match(go(),/data-action="stage_next" data-node-id="t2"/);
+ await panel.press('stage_next','t2');assert.deepEqual(h.stages(),['t3','t2']);time+=501;
+ // a later stage that is finished is passed over; with every job settled the dark button is 끝내기
  round.attempts=[...round.attempts,...['m','n'].map(id=>({id:'at-'+id,job_id:id,number:1,status:'succeeded'}))];Object.assign(round.jobs,{m:{status:'completed',attempt_id:'at-m'},n:{status:'completed',attempt_id:'at-n'}});h.api.setState(h.state);
- assert.match(act('t'),/data-action="stage_next" data-node-id="t3" aria-label="다음 단계 마무리 열기"/);assert.match(act('t2'),/data-action="stage_next" data-node-id="t3"/);assert.equal(act('t3'),'');
- round.jobs.z={status:'completed'};h.api.setState(h.state);for(const id of ['t','t2','t3'])assert.equal(act(id),'',id);assert.match(h.screen(),/<span class="ew-stage-completed">3 \/ 3 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation>/);
- // the next stage has a job that asks for a value: it unfolds with that job open and the focus in its field
+ assert.equal(go(),'','the stage to go on with (마무리) is open');await toggle('t3');
+ assert.equal(go(),'<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="t3" aria-label="이어서 하기: 마무리 단계 열기"><span>이어서 하기</span></button>');
+ round.jobs.z={status:'completed'};h.api.setState(h.state);assert.match(h.screen(),/<span class="ew-stage-completed">3 \/ 3 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation>/);assert.doesNotMatch(h.screen(),/data-action="stage_next"/);
+ // only for someone who can go on with the round: not for a reader, and before a round the dark button is 시작
+ const reader=treeFixture();reader.api.setSelection({stage_open:[]});assert.match(reader.screen(),/data-action="stage_next" data-node-id="t" /);
+ reader.run.can_write=false;reader.api.setState(reader.state);assert.doesNotMatch(reader.screen(),/data-action="stage_next"|ew-stage-run-button/);
+ const before=treeFixture({started:false});before.api.setSelection({stage_open:[]});assert.doesNotMatch(before.screen(),/data-action="stage_next"/);assert.match(before.screen(),/data-action="overview_start"/);
+ // the stage to go on with has a job that asks for a value: it unfolds with that job open and the focus in its field
  const asks=treeFixture(),value=drawnPanel(asks);delete asks.nodes.m.tool_reference;Object.assign(asks.nodes.m,{api_binding:{operation_id:'page',version:1,inputs:{id:{input:'page-id'}},outputs:['title']},inputs:[{id:'page-id',name:'페이지 ID',type:'text',scope:'run',required:true}]});
  Object.assign(asks.run.jobs,{h:{status:'completed'},a:{status:'completed'}});asks.api.setState(asks.state);await asks.api.refresh();assert.deepEqual(asks.stages(),['t2'],'opened anew, the stage to go on with is the one unfolded');
  await asks.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});await asks.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t2'}});assert.deepEqual(asks.stages(),['t']);
@@ -1589,28 +1642,58 @@ test('mock 24: a stage without jobs turns 시작 off and says why; the way to th
  // with every stage holding a job there is no line and 시작 is on
  const whole=treeFixture({started:false});assert.doesNotMatch(whole.screen(),/ees-stage-jobs-required|ew-run-blocked/);assert.doesNotMatch(whole.screen().match(/<button type="button" class="ew-secondary ew-stage-run-button"[^>]*>/)[0],/disabled|aria-describedby/);
 });
+// 2026-12-06 (mock 24 revision 4): what can be done again stays on the row (판정 바꾸기, 다시 실행), quietly, in the place
+// where the answer or the run was; under the row there is only the record and the ways on.
 test('mock 24: after an answer or a run of a job without values nothing folds or unfolds, and the focus stays on that job',async()=>{
  const h=treeFixture(),panel=drawnPanel(h),shape=()=>[h.stages(),h.jobs(),h.records()];
  await h.api.refresh();await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t2'}});
  // folded jobs: an answer and a run change their rows only
  let before=shape();assert.deepEqual(before,[['t','t2'],[],[]]);
- await panel.press('stage_decide','h');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_job:h');assert.equal(actOf(rowOf(h.screen(),'h')),'');
- await panel.press('stage_execute','m');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_job:m');assert.match(rowOf(h.screen(),'m'),/<span>실행 완료<\/span>/);
+ await panel.press('stage_decide','h');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_job:h','the name of the job, not the 판정 바꾸기 that took the place of 승인');assert.equal(runOf(rowOf(h.screen(),'h')),'');assert.match(personOf(rowOf(h.screen(),'h')),/^<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="h"[^>]*aria-label="직접 확인 판정 바꾸기" data-quiet><span>판정 바꾸기<\/span>/);
+ await panel.press('stage_execute','m');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_execute:m','the button did not leave its place, so the focus is still on it (it waits before it runs again)');assert.match(rowOf(h.screen(),'m'),/<span>실행 완료<\/span>/);
  // the stage that is now done does not fold and the next does not unfold (t3 was never unfolded)
- await panel.press('stage_execute','a');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_job:a');assert.match(stageRowOf(h.screen(),'t'),/<span>완료<\/span>/);
+ await panel.press('stage_execute','a');assert.deepEqual(shape(),before);assert.equal(panel.active(),'stage_execute:a');assert.match(stageRowOf(h.screen(),'t'),/<span>완료<\/span>/);
  assert.doesNotMatch(h.screen(),/data-stage-job="z"/);
  // an unfolded job with its record shown stays unfolded with its record, and so does the job beside it
  await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t3'}});await h.api.handleClick({dataset:{action:'stage_evidence',jobId:'z'}});await h.api.handleClick({dataset:{action:'stage_job',jobId:'n'}});
  before=shape();assert.deepEqual(before,[['t','t2','t3'],['z','n'],['z']]);
  await panel.press('stage_execute','n');assert.deepEqual(shape(),before);assert.match(panel.active(),/^stage_(?:job|execute):n$/,'on the job that ran: its name, or its own 다시 실행');
  await panel.press('stage_decide','z');assert.deepEqual(shape(),before);assert.match(panel.active(),/^stage_(?:job|verdict):z$/,'on the job that was answered: its name, or its own 판정 바꾸기');
- assert.match(jobOf(h.screen(),'z'),/<p data-job-record>적합 · actor[^<]*<\/p><button type="button" class="ew-vd-run" data-action="stage_verdict" data-job-id="z"[^>]*aria-label="최종 확인 판정 바꾸기"><span>판정 바꾸기<\/span><\/button>[\s\S]*id="stage-evidence-z"/);
+ assert.match(underOf(h.screen(),'z'),/<p data-job-record>적합 · actor[^<]*<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="z" aria-expanded="true" aria-controls="stage-evidence-z" aria-label="최종 확인 기록 접기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="z" aria-label="최종 확인 작업 화면 열기">작업 화면 열기<\/button><div[^>]*id="stage-evidence-z"/);
+ assert.match(personOf(rowOf(h.screen(),'z')),/aria-label="최종 확인 판정 바꾸기" data-quiet>/);assert.match(runOf(rowOf(h.screen(),'n')),/aria-label="지표 수집 다시 실행" data-mutation data-quiet>/);
  assert.deepEqual(h.sent(),['human_confirm','execute_job','execute_job','execute_job','human_confirm']);
  // an answer that leaves the job to see to (미승인) changes its row and the stage's, and folds nothing either
  const poor=treeFixture(),poorPanel=drawnPanel(poor);await poor.api.refresh();
  await poor.api.handleClick({dataset:{action:'stage_decide',jobId:'h',judgmentId:'no',verdict:'failed'}});
- assert.deepEqual([poor.stages(),poor.jobs()],[['t'],[]]);assert.match(rowOf(poor.screen(),'h'),/data-decision-status><i class="ew-vd-dot" data-verdict="bad"><\/i><span>미승인<\/span><\/span><span class="ew-run-act"><\/span>/);assert.match(stageRowOf(poor.screen(),'t'),/<span>미승인 1<\/span>/);
+ assert.deepEqual([poor.stages(),poor.jobs()],[['t'],[]]);assert.match(rowOf(poor.screen(),'h'),/data-decision-status><i class="ew-vd-dot" data-verdict="bad"><\/i><span>미승인<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="h"[^>]*aria-label="직접 확인 판정 바꾸기"><span>판정 바꾸기<\/span>/,'an answer that leaves the job to see to: changing it is the thing to do, so it is not quiet');assert.match(stageRowOf(poor.screen(),'t'),/<span>미승인 1<\/span>/);
  assert.equal(poorPanel.active(),'stage_job:h');
+});
+// 2026-12-06 (mock 24 revision 4): a button gives way to another in its own place (실행 → 다시 실행, 승인 → 판정 바꾸기,
+// 끝내기 → 시작). A second press that comes right after the first must not do what the new button does.
+test('mock 24 revision 4: for half a second after a run, the usual answer or 끝내기, the button that took its place does nothing',async()=>{
+ const h=treeFixture(),panel=drawnPanel(h),clock=run(h.context,'Date');let time=clock.now();clock.now=()=>time;
+ await h.api.refresh();await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t2'}});
+ // 실행 → 다시 실행
+ await panel.press('stage_execute','a');assert.deepEqual(h.sent(),['execute_job']);assert.match(runOf(rowOf(h.screen(),'a')),/<span>다시 실행<\/span>/);
+ await panel.press('stage_execute','a');time+=499;await panel.press('stage_execute','a');assert.deepEqual(h.sent(),['execute_job'],'pressed again at once, it does not run again');
+ await panel.press('stage_execute','m');assert.deepEqual(h.sent(),['execute_job','execute_job'],'the wait is of that job only');
+ time+=2;await panel.press('stage_execute','a');assert.deepEqual(h.sent(),['execute_job','execute_job','execute_job']);
+ // 승인 → 판정 바꾸기
+ await panel.press('stage_decide','h');assert.match(personOf(rowOf(h.screen(),'h')),/<span>판정 바꾸기<\/span>/);
+ await panel.press('stage_verdict','h');time+=499;await panel.press('stage_verdict','h');assert.ok(!h.picked().stage_verdict_job,'pressed again at once, it opens no menu');
+ await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t3'}});await panel.press('stage_verdict','z');assert.equal(h.picked().stage_verdict_job,'z','the wait is of that job only');await panel.press('stage_verdict','z');
+ time+=2;await panel.press('stage_verdict','h');assert.equal(h.picked().stage_verdict_job,'h');
+ // an answer picked in the menu gives the focus back to the button that opened it, and nothing waits
+ await h.api.handleClick({dataset:{action:'stage_decide',jobId:'h',judgmentId:'conditional',verdict:'completed'}});assert.ok(!h.picked().stage_verdict_job);assert.equal(panel.active(),'stage_verdict:h');
+ await panel.press('stage_verdict','h');assert.equal(h.picked().stage_verdict_job,'h');await panel.press('stage_verdict','h');
+ assert.deepEqual(h.sent().filter(action=>action==='human_confirm').length,2);
+ // 끝내기 → 시작
+ const done=treeFixture(),end=drawnPanel(done),doneClock=run(done.context,'Date');let at=doneClock.now();doneClock.now=()=>at;
+ for(const id of ['h','a','m','n','z'])done.run.jobs[id]={status:'completed'};done.api.setState(done.state);
+ done.setReply(call=>{const action=call.body?.action;if(action==='close_run')delete done.state.run;if(action==='start_run'){done.state.run=done.run;return {ok:true,run:{id:'r'}};}return call.url.startsWith('/api/ees-work/workspace?')?done.state:call.url.startsWith('/api/ees-work/operations?')?{}:{ok:true,revision:9};});
+ await end.press('finish_run');assert.deepEqual(done.sent(),['close_run']);assert.match(done.screen(),/data-action="overview_start"/);
+ await end.press('overview_start');at+=499;await end.press('overview_start');assert.deepEqual(done.sent(),['close_run'],'시작 stands where 끝내기 was: pressed again at once, it starts nothing');
+ at+=2;await end.press('overview_start');assert.deepEqual(done.sent(),['close_run','start_run']);
 });
 test('mock 24: 실행 내역 보기 on the log tab opens the stage, the job and its record at that run, and leaves the other folds as they were',async()=>{
  const h=treeFixture(),{run}=h,panel=drawnPanel(h);
@@ -1639,20 +1722,24 @@ test('mock 24: 실행 내역 보기 on the log tab opens the stage, the job and 
 // type there the focus is put on that next job's 실행 (focusStageValue); settleRunFocus then leaves it there because it
 // is inside the panel. The same key pressed again runs the next job.
 // 2026-12-01: three things found when the built screen was read again (the report of the test migration).
-test('mock 24 (after review): the line about empty stages is said only before a round; a check list done on its own screen has 열기; a stage of written-tool cards has no stage run',()=>{
+// 2026-12-06 (mock 24 revision 4): 열기 is called 작업 화면 열기 (the same words as the way under a row) and is in the
+// place of what a person does; 지금 실행 is 모두 실행 in the place of what the tool does.
+test('mock 24 (after review): the line about empty stages is said only before a round; a check list done on its own screen has 작업 화면 열기; a stage of written-tool cards has no stage run',()=>{
  const h=treeFixture(),{nodes}=h,draw=(state=h.state)=>html('workRunTreeHTML(state,selection).body',{state,selection:{stage_open:['t','t2','t3']}});
  // a round is under way: nothing is said about starting, and the stage without jobs still says what it lacks
  nodes.t4={id:'t4',type:'t',parent:'p',name:'빈 단계',children:[]};nodes.p.children.push('t4');
  assert.doesNotMatch(draw(),/ees-stage-jobs-required|ew-run-blocked/);assert.match(draw(),/data-stage="t4" data-stage-state="empty"/);assert.match(stageRowOf(draw(),'t4'),/<span>작업 없음<\/span>/);
  assert.match(draw({...h.state,run:null}),/id="ees-stage-jobs-required"/,'before a round the line is there');
- // a person's check list without items is done on the job's own screen: 열기 on the row; with items it is ticked under the row
+ // a person's check list without items is done on the job's own screen: 작업 화면 열기 on the row (and then not again
+ // under it); with items it is ticked under the row
  Object.assign(nodes.z,{result_block:'checklist'});
- assert.equal(actOf(rowOf(draw(),'z')),'<button type="button" class="ew-vd-run" data-action="job" data-job-id="z" aria-label="최종 확인 열기"><span>열기</span></button>');
+ assert.equal(runOf(rowOf(draw(),'z')),'');assert.equal(personOf(rowOf(draw(),'z')),'<button type="button" class="ew-vd-run" data-action="job" data-job-id="z" aria-label="최종 확인 작업 화면 열기"><span>작업 화면 열기</span></button>');
+ const opened=html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{stage_open:['t3'],stage_evidence:['z']}});assert.equal([...jobOf(opened,'z').matchAll(/data-action="job"/g)].length,1,'the way to the job screen is in one place');assert.doesNotMatch(underOf(opened,'z'),/data-action="job"/);
  nodes.z.confirmation_items=[{id:'one',name:'하나'}];
  assert.equal(actOf(rowOf(draw(),'z')),'');assert.match(jobOf(draw(),'z'),/data-stage-check data-job-id="z" data-item-id="one"/);assert.match(rowOf(draw(),'z'),/<span>0 \/ 1<\/span>/);
- // two tool jobs that have not run: 지금 실행 on the open stage. The same two as cards of a written tool: each card has
+ // two tool jobs that have not run: 모두 실행 on the open stage. The same two as cards of a written tool: each card has
  // its own button and the stage has none, as before this screen.
- assert.match(actOf(stageRowOf(draw(),'t2')),/data-action="execute_scope" data-node-id="t2"/);
+ assert.match(runOf(stageRowOf(draw(),'t2')),/data-action="execute_scope" data-node-id="t2"/);
  for(const id of ['m','n'])nodes[id].shared_tool_id='written';
  h.state.operations={shared_tools:[{id:'written',source:'authored',name:'문서 조회',version:1,state:'available',can_use:true}]};
  assert.equal(actOf(stageRowOf(draw(),'t2')),'');assert.equal([...draw().matchAll(/data-authored-stage/g)].length,2);
@@ -1674,7 +1761,7 @@ test('mock 24: after an answer on a job with values the earlier flow stands: the
 });
 // A refusal of a stage run is said at the field it names (the handler once named a variable of an inner loop, which
 // in the browser resolved to window.open: mended 2026-12-01).
-test('mock 24: a refusal of the server on 지금 실행 of a stage is said at the field of the job that asks for the value',async()=>{
+test('mock 24: a refusal of the server on 모두 실행 of a stage is said at the field of the job that asks for the value',async()=>{
  const h=askFixture(),nodes=h.state.run.definition.nodes;
  nodes.c={id:'c',type:'j',parent:'t',name:'둘째 조회',mode:'tool',result_block:'values',human_confirmation:false,api_binding:{operation_id:'page',version:1,inputs:{id:{input:'other-id'}},outputs:['title']},inputs:[{id:'other-id',name:'다른 ID',type:'text',scope:'run',required:true}]};
  h.state.run.jobs.c={status:'ready',can_execute:true};h.state.run.inputs={'page-id':'1','other-id':'둘'};h.api.setState(h.state);h.api.setSelection({stage_open:['t'],stage_evidence:[]});
@@ -1721,17 +1808,17 @@ test("first-user: a person's check is confirmed with one click and the other ans
  const h=stageRuntimeFixture(),view=part=>tree(h.state,h.api.snapshot().selection,part);
  const row=rowOf(view('body'),'h');
  assert.match(actOf(row),/^<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="h" data-judgment-id="yes" data-verdict="completed" data-mutation aria-label="직접 확인 승인">승인<\/button><button type="button" class="ew-vd-confirm-more" data-action="stage_verdict" data-job-id="h" aria-haspopup="menu" aria-expanded="false" aria-controls="ees-stage-verdict-menu" aria-label="직접 확인 다른 판정">[^<]*<img[^>]*><\/button><\/span>$/);
- assert.doesNotMatch(row,/ew-vd-pick|판정 필요/);assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><span>확인 필요<\/span><\/span>/);
+ assert.doesNotMatch(row,/ew-vd-pick|판정 필요/);assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>확인 필요<\/span><\/span>/);
  await h.api.handleClick({dataset:{action:'stage_verdict',jobId:'h'}});
  assert.deepEqual([...view('menu').matchAll(/data-judgment-id="([^"]+)"/g)].map(match=>match[1]),['conditional','no']);
  await h.api.handleClick({dataset:{action:'stage_decide',jobId:'h',judgmentId:'yes',verdict:'completed'}});
  const sent=h.mutations();assert.equal(sent.length,1);assert.equal(sent[0].body.action,'human_confirm');assert.equal(sent[0].body.verdict,'completed');assert.equal(sent[0].body.judgment_id,'yes');
- // once decided, the row says the answer and has nothing to press; the way to change it (every word again) is under
- // the row, one press away (2026-12-01, mock 24 revision 2)
+ // once decided, the row says the answer and, in the place where the answer was given, has the way to change it (every
+ // word again), quietly (2026-12-06, mock 24 revision 4; revision 2 had it under the row)
  h.state.run.jobs.h={status:'completed',can_decide:true,decisions:{job:{verdict:'completed',note:'\n선택한 판정: 승인 (yes)',actor_id:'actor',created_at:'2026-11-18T00:00:00Z'}}};
- const decided=jobOf(view('body'),'h');assert.match(decided,/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>승인<\/span>/);assert.equal(actOf(rowOf(decided,'h')),'');assert.doesNotMatch(decided,/ew-vd-confirm|ew-vd-pick|data-action="stage_(?:verdict|decide)"/);
+ const decided=jobOf(view('body'),'h');assert.match(decided,/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>승인<\/span>/);assert.equal(runOf(rowOf(decided,'h')),'');assert.match(personOf(rowOf(decided,'h')),/^<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="h" aria-haspopup="menu" aria-expanded="false" aria-controls="ees-stage-verdict-menu" aria-label="직접 확인 판정 바꾸기" data-quiet><span>판정 바꾸기<\/span><img[^>]*><\/button>$/);assert.doesNotMatch(decided,/ew-vd-confirm|data-action="stage_decide"/);
  h.api.setState(h.state);await h.api.handleClick({dataset:{action:'stage_job',jobId:'h'}});
- assert.match(jobOf(view('body'),'h'),/<div class="ew-run-job-under" id="stage-under-h"><p data-job-record>승인 · actor · [^<]+<\/p><button type="button" class="ew-vd-run" data-action="stage_verdict" data-job-id="h" aria-haspopup="menu" aria-expanded="false" aria-controls="ees-stage-verdict-menu" aria-label="직접 확인 판정 바꾸기"><span>판정 바꾸기<\/span><\/button>/);
+ assert.match(underOf(view('body'),'h'),/^<div class="ew-run-job-under" id="stage-under-h"><p data-job-record>승인 · actor · [^<]+<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence"/);assert.doesNotMatch(underOf(view('body'),'h'),/data-action="stage_(?:verdict|decide)"/,'nothing under the row decides');
  await h.api.handleClick({dataset:{action:'stage_verdict',jobId:'h'}});assert.equal(h.api.snapshot().selection.stage_verdict_job,'h');assert.deepEqual([...view('menu').matchAll(/data-judgment-id="([^"]+)"/g)].map(match=>match[1]),['yes','conditional','no']);
 });
 test('first-user: before a run a row shows its state and only the start control starts the run',()=>{
@@ -1739,8 +1826,8 @@ test('first-user: before a run a row shows its state and only the start control 
  // and for the stage's row; 시작 of the procedure is the one button of the screen.
  const h=stagePreviewFixture(),body=html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{stage_id:'t',...recordOf('h','a')}});
  const row=jobOf(body,'h');
- assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><span>확인 필요<\/span><\/span><span class="ew-run-act"><\/span>/);assert.doesNotMatch(row,/stage_start|ew-vd-pick|ew-vd-confirm|data-mutation/);
- assert.match(rowOf(body,'a'),/<span class="ew-run-state" data-decision-status data-quiet><span>실행 필요<\/span><\/span><span class="ew-run-act"><\/span>/);assert.equal(actOf(stageRowOf(body,'t')),'');
+ assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>확인 필요<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.doesNotMatch(row,/stage_start|ew-vd-pick|ew-vd-confirm|data-mutation/);
+ assert.match(rowOf(body,'a'),/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>실행 필요<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.equal(actOf(stageRowOf(body,'t')),'');
  assert.match(body,/class="ew-secondary ew-stage-run-button" data-action="overview_start"[^>]*>[\s\S]*?<span>시작<\/span>/);
  // unfolded jobs included, nothing else on the screen starts, runs or answers
  assert.deepEqual([...body.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>!['stage_tab','stage_toggle','stage_job','stage_evidence','stage_details','job'].includes(action)),['overview_start']);
@@ -1749,7 +1836,7 @@ test('first-user: before a run a row shows its state and only the start control 
 test('first-user: a stage of human checks shows no run control during a run, then 끝내기 once every job is settled',async()=>{
  const h=stageRuntimeFixture(),nodes=h.state.run.definition.nodes;delete nodes.a;delete nodes.other;delete h.state.run.jobs.a;
  const body=()=>tree(h.state,h.api.snapshot().selection);
- assert.doesNotMatch(body(),/ew-stage-run-button|지금 실행|data-action="execute_scope"|data-action="finish_run"|data-action="overview_start"/);assert.equal(actOf(stageRowOf(body(),'t')),'');
+ assert.doesNotMatch(body(),/ew-stage-run-button|지금 실행|모두 실행|data-action="execute_scope"|data-action="finish_run"|data-action="overview_start"/);assert.equal(actOf(stageRowOf(body(),'t')),'');
  h.state.run.jobs.h={status:'failed',can_decide:true,decisions:{job:{verdict:'failed',note:'\n선택한 판정: 미승인 (no)',actor_id:'actor',created_at:'2026-11-18T00:00:00Z'}}};
  assert.doesNotMatch(body(),/data-action="finish_run"/,'the server does not close a run with an unsettled job');
  h.state.run.jobs.h={status:'completed',can_decide:true,decisions:{job:{verdict:'completed',note:'\n선택한 판정: 승인 (yes)',actor_id:'actor',created_at:'2026-11-18T00:00:00Z'}}};
@@ -1816,7 +1903,7 @@ function checkListFixture(){
 }
 test("check items: a person's list shows under its job with a count, and each item is ticked in place",async()=>{
  const h=checkListFixture();
- assert.equal(h.place(),'<span class="ew-run-state" data-decision-status data-quiet><span>0 / 2</span></span>');assert.doesNotMatch(h.row(),/ew-vd-confirm|ew-vd-pick/);assert.equal(actOf(rowOf(h.row(),'h')),'');
+ assert.equal(h.place(),'<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 2</span></span>');assert.doesNotMatch(h.row(),/ew-vd-confirm|ew-vd-pick/);assert.equal(actOf(rowOf(h.row(),'h')),'');
  // the list is under the row whether or not the job is unfolded
  assert.match(h.row(),/data-expanded="false">[\s\S]*<\/div><ol class="ew-vd-checks" aria-label="직접 확인 확인 항목">/);
  assert.deepEqual([...h.row().matchAll(/<label><input type="checkbox" data-stage-check data-job-id="h" data-item-id="([^"]+)" data-mutation><span>([^<]+)<\/span><\/label>/g)].map(match=>[match[1],match[2]]),[['pump','펌프 누수 없음'],['valve','밸브 개폐 정상']]);
@@ -1825,7 +1912,7 @@ test("check items: a person's list shows under its job with a count, and each it
  // a recorded tick is shown with who and when, and is no longer a control
  h.state.run.jobs.h={status:'waiting_confirmation',can_decide:true,can_execute:true,decisions:{pump:{item_id:'pump',verdict:'completed',actor_id:'actor',created_at:'2026-11-18T01:00:00Z'}}};
  assert.match(h.row(),/<li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함">[\s\S]*?<\/span><span>펌프 누수 없음<\/span><small>[^<]+ · 담당자<\/small><\/li>/);
- assert.equal(h.place(),'<span class="ew-run-state" data-decision-status><span>1 / 2</span></span>');assert.equal([...h.row().matchAll(/data-stage-check/g)].length,1);
+ assert.equal(h.place(),'<span class="ew-run-state" data-decision-status><i class="ew-run-nodot" aria-hidden="true"></i><span>1 / 2</span></span>');assert.equal([...h.row().matchAll(/data-stage-check/g)].length,1);
  h.api.setSelection({stage_evidence:['h'],stage_record:['h']});assert.match(h.row(),/<div class="ew-run-job-under" id="stage-under-h"><p data-job-record>확인 1 \/ 2<\/p>/);
  assert.doesNotMatch(h.row(),/data-action="stage_evidence"|id="stage-evidence-h"/,'each item carries its own record');h.api.setSelection({stage_evidence:[],stage_record:[]});
  assert.match(html('workStageLogHTML(workStageRows(state,state.run.definition.nodes.t),state)',{state:h.state}),/직접 확인 · 펌프 누수 없음 확인 · 담당자/);
@@ -1844,7 +1931,7 @@ test('check items: after an input or an earlier job changes, the list is ticked 
   assert.equal([...h.row().matchAll(/<label><input type="checkbox" data-stage-check data-job-id="h" data-item-id="[^"]+" data-mutation>/g)].length,2,JSON.stringify(stale));
   assert.doesNotMatch(h.row(),/ew-vd-check-done/);
   // the one state place of the row says that the list is to be ticked again; the two open boxes say how far it is
-  assert.equal(h.place(),'<span class="ew-run-state" data-decision-status data-recheck><span>다시 검토 필요</span></span>');
+  assert.equal(h.place(),'<span class="ew-run-state" data-decision-status data-recheck><i class="ew-run-nodot" aria-hidden="true"></i><span>다시 검토 필요</span></span>');
   const log=html('workStageLogHTML(workStageRows(state,state.run.definition.nodes.t),state)',{state:h.state});assert.match(log,/펌프 누수 없음 확인 · 담당자/);assert.match(log,/밸브 개폐 정상 확인 · 담당자/);
   assert.doesNotMatch(html('workResultHTML(state.run.definition.nodes.h,state.run.jobs.h,state)',{state:h.state}),/확인 · actor/,'the job panel does not show the earlier ticks as current');
  }
@@ -1852,7 +1939,7 @@ test('check items: after an input or an earlier job changes, the list is ticked 
  assert.equal(h.sent().length,1,'a tick that no longer counts can be made again');assert.equal(h.sent()[0].body.item_id,'pump');
  // the new ticks are on a new result: only they count
  h.state.run.jobs.h={status:'waiting_confirmation',can_decide:true,can_execute:true,decisions:{pump:{item_id:'pump',verdict:'completed',actor_id:'actor',created_at:'2026-11-18T02:00:00Z',result_revision:2}}};
- assert.equal(h.place(),'<span class="ew-run-state" data-decision-status><span>1 / 2</span></span>');assert.doesNotMatch(h.row(),/data-recheck/);
+ assert.equal(h.place(),'<span class="ew-run-state" data-decision-status><i class="ew-run-nodot" aria-hidden="true"></i><span>1 / 2</span></span>');assert.doesNotMatch(h.row(),/data-recheck/);
 });
 // ---- Values of a job under its row (2026-11-19, design mock 19 revision 3) ----
 function askFixture({started=true}={}){
@@ -1886,9 +1973,10 @@ test('values of a job: the row is unchanged, its name opens the area under it, a
  // what is on the row itself does not change when the area opens
  const head=text=>rowOf(text,'a').replace(/ aria-(expanded|controls)="[^"]*"/g,'');assert.ok(head(closed));assert.equal(head(open),head(closed));assert.match(open,/data-stage-job="a" data-vd-item="a" data-handler="human" data-expanded="true">/);
  assert.match(open,/<div class="ew-run-job-under" id="stage-under-a"><div class="ew-vd-evidence ew-vd-job-values" id="stage-values-a"><div class="ew-vd-tool-detail" data-stage-values data-job-id="a"><section><h4>입력<\/h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-a-page-id">페이지 ID<\/label><\/dt><dd><input name="page-id" data-work-input[^>]* id="ew-stage-a-page-id" required placeholder="예: 123456789" type="text" value=""><\/dd><\/dl><\/section><\/div><\/div>/);
- // under the values: one line of what is on record, then the way to the job's own screen
- assert.match(open,/<\/div><\/div><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 자세히">자세히<\/button><\/div><\/div>/);
- assert.doesNotMatch(open,/아직 실행하지 않았습니다|data-stage-result|data-action="stage_evidence"/,'nothing is shown for a run that has not happened');
+ // under the values: one line of what is on record, then the ways on, the same two for every job: its record and its
+ // own screen (2026-12-06, mock 24 revision 4: 기록 is there before a run too, 자세히 is called 작업 화면 열기)
+ assert.match(open,/<\/div><\/div><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><\/div><\/div>/);
+ assert.doesNotMatch(open,/아직 실행하지 않았습니다|data-stage-result|id="stage-evidence-a"/,'nothing is shown for a run that has not happened');
  // a value already saved with the run, then a value being typed over it
  h.state.run.inputs={'page-id':'111'};assert.match(h.row('a'),/id="ew-stage-a-page-id" required placeholder="예: 123456789" type="text" value="111">/);
  h.type('a','page-id','222');h.api.handleClick({dataset:{action:'stage_job',jobId:'a'}});assert.deepEqual(h.open(),[]);assert.doesNotMatch(h.row('a'),/ew-run-job-under/);h.api.handleClick({dataset:{action:'stage_job',jobId:'a'}});assert.deepEqual(h.open(),['a']);
@@ -1896,10 +1984,10 @@ test('values of a job: the row is unchanged, its name opens the area under it, a
 });
 test('values of a job: a value from an earlier job is shown, and the job waits until that job is confirmed',()=>{
  const h=askFixture();h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['b']});let row=h.row('b');
- assert.match(row,/<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="b"[^>]* disabled data-own-disabled="true" data-run-blocked>/);assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><span>대기<\/span><\/span>/);
+ assert.match(row,/<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="b"[^>]* disabled data-own-disabled="true" data-run-blocked>/);assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>대기<\/span><\/span>/);
  assert.match(row,/<section><h4>입력<\/h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt>페이지 ID<\/dt><dd><span class="ew-vd-given">기준 문서 확인에서<\/span><\/dd><\/dl><\/section>/);assert.doesNotMatch(row,/<input/);
  // each row says its own state; the stage has not been touched yet
- assert.match(rowOf(h.body(),'a'),/data-decision-status data-quiet><span>실행 필요<\/span>/);assert.match(stageRowOf(h.body(),'t'),/data-stage-status data-quiet><span>0 \/ 2 완료<\/span>/);
+ assert.match(rowOf(h.body(),'a'),/data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>실행 필요<\/span>/);assert.match(stageRowOf(h.body(),'t'),/data-stage-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>0 \/ 2 완료<\/span>/);
  // run but not confirmed yet: still waiting. The server marks the job after a job that ran for another review;
  // a job that has done nothing yet has nothing to review again and stays 대기, then 실행 필요.
  Object.assign(h.state.run.jobs.a,{status:'waiting_confirmation',attempt_id:'at',result_revision:1,result:{items:[{id:'row-1',row:{title:'점검 기준서',id:'27182'}}],field_labels:{title:'문서 제목',id:'페이지 ID'}}});
@@ -1922,18 +2010,20 @@ test('values of a job: what an API job brought back is shown under 입력, one r
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['a']});let row=h.row('a');
  assert.match(row,/<section data-stage-result><h4>결과<span>1차 · [^<]+<\/span><\/h4><dl class="ew-vd-tool-values"><dt>문서 제목<\/dt><dd>점검 기준서<\/dd><dt>페이지 ID<\/dt><dd>27182<\/dd><\/dl><\/section>/);
  assert.ok(row.indexOf('data-stage-result')>row.indexOf('<h4>입력</h4>'),'입력, then 결과');
- // unfolded, the area holds the values and one line of the last run; 판정 근거 under it adds the record the product
- // keeps, and pressed again takes the record away and leaves the job unfolded (2026-12-01, mock 24 revision 2)
+ // unfolded, the area holds the values and one line of the last run; 기록 under it (판정 근거 until mock 24 revision 4)
+ // adds the record the product keeps, and pressed again takes the record away and leaves the job unfolded
  assert.doesNotMatch(row,/id="stage-evidence-a"/);assert.match(row,/data-stage-result>[\s\S]*<\/section><\/div><\/div><p data-job-record>1차 실행 · [^<]+ · 실행 완료<\/p>/);
- // the row has the one thing to do now (the verdict to choose); running it again is under the row, then the record
- assert.match(actOf(rowOf(row,'a')),/^<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="a"[^>]*aria-label="기준 문서 확인 판정 선택"><span>판정 선택<\/span>/);
- assert.match(row,/<\/p><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" data-mutation aria-label="기준 문서 확인 다시 실행">(?:<svg[\s\S]*?<\/svg>)?<span>다시 실행<\/span><\/button><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 판정 근거 펼치기"/);assert.doesNotMatch(rowOf(row,'a'),/stage_evidence|stage_execute/,'the row itself has no record control and no second button');
+ // the row has the thing to do now in the place of what a person does (the verdict to choose), and running it again
+ // stays in the place of what the tool does, quietly (2026-12-06, mock 24 revision 4; under the row in revision 2)
+ assert.match(personOf(rowOf(row,'a')),/^<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="a"[^>]*aria-label="기준 문서 확인 판정 선택"><span>판정 선택<\/span>/);assert.doesNotMatch(personOf(rowOf(row,'a')),/data-quiet/);
+ assert.match(runOf(rowOf(row,'a')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" aria-label="기준 문서 확인 다시 실행" data-mutation data-quiet>(?:<svg[\s\S]*?<\/svg>)?<span>다시 실행<\/span><\/button>$/);
+ assert.match(row,/<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><\/div>/);assert.doesNotMatch(underOf(row,'a'),/stage_execute|stage_verdict|stage_decide/,'nothing under the row runs or decides');assert.doesNotMatch(rowOf(row,'a'),/stage_evidence/,'the row itself has no record control');
  h.api.handleClick({dataset:{action:'stage_evidence',jobId:'a'}});row=h.row('a');
  assert.ok(row.indexOf('data-stage-result')<row.indexOf('id="stage-evidence-a"'),'the record comes after 결과');
- assert.match(row,/자세히<\/button><div class="ew-vd-evidence ew-vd-service-evidence" id="stage-evidence-a">[\s\S]*현재 실행 결과 · 1차/);assert.match(row,/class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="true" aria-controls="stage-evidence-a" aria-label="기준 문서 확인 판정 근거 접기"/);
+ assert.match(row,/작업 화면 열기<\/button><div class="ew-vd-evidence ew-vd-service-evidence" id="stage-evidence-a">[\s\S]*현재 실행 결과 · 1차/);assert.match(row,/class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="true" aria-controls="stage-evidence-a" aria-label="기준 문서 확인 기록 접기"/);
  h.api.handleClick({dataset:{action:'stage_evidence',jobId:'a'}});assert.deepEqual(h.open(),['a']);assert.deepEqual(copy(h.api.snapshot().selection.stage_record),[]);assert.match(h.row('a'),/id="stage-values-a"/);assert.doesNotMatch(h.row('a'),/id="stage-evidence-a"/);
  h.api.handleClick({dataset:{action:'stage_job',jobId:'a'}});assert.deepEqual(h.open(),[]);assert.doesNotMatch(h.row('a'),/ew-run-job-under/);
- h.api.handleClick({dataset:{action:'stage_evidence',jobId:'a'}});assert.match(h.row('a'),/id="stage-values-a"[\s\S]*id="stage-evidence-a"/,'for a folded job 판정 근거 unfolds it with the record');
+ h.api.handleClick({dataset:{action:'stage_evidence',jobId:'a'}});assert.match(h.row('a'),/id="stage-values-a"[\s\S]*id="stage-evidence-a"/,'for a folded job the way to its record (실행 내역 보기 of the log) unfolds it with the record');
  h.api.handleClick({dataset:{action:'stage_job',jobId:'a'}});h.api.handleClick({dataset:{action:'stage_job',jobId:'a'}});row=h.row('a');assert.match(row,/id="stage-values-a"/);assert.doesNotMatch(row,/id="stage-evidence-a"/,'unfolded again by its row: the values only');
  // a run that failed brought nothing back: no 결과, the record of the run stays
  const came=h.state.run.jobs.a;h.state.run.jobs.a={...came,status:'failed',result:{items:[],field_labels:{}}};
@@ -1943,7 +2033,7 @@ test('values of a job: what an API job brought back is shown under 입력, one r
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['b']});row=h.row('b');
  assert.match(row,/<section data-stage-result><h4>결과<span>2건 · 1차 · [^<]+<\/span><\/h4><ol class="ew-vd-rows" aria-label="하위 문서 목록 조회 결과"><li><span>주간 점검표<\/span><span>301<\/span><\/li><li><span>월간 점검표<\/span><span>302<\/span><\/li><\/ol><\/section>/);
  // the list is confirmed from its row
- assert.equal(actOf(rowOf(row,'b')),'<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_confirm_list" data-job-id="b" data-mutation aria-label="하위 문서 목록 조회 목록 확정">목록 확정</button></span>');
+ assert.equal(personOf(rowOf(row,'b')),'<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_confirm_list" data-job-id="b" data-mutation aria-label="하위 문서 목록 조회 목록 확정">목록 확정</button></span>');assert.match(runOf(rowOf(row,'b')),/aria-label="하위 문서 목록 조회 다시 실행" data-mutation data-quiet>/,'the list to confirm is the thing to do, so running again is quiet');
  h.state.run.jobs.b.result_stale=true;assert.doesNotMatch(h.row('b'),/stage_confirm_list/);
 });
 // 2026-12-01 (mock 24 revision 2): before a round no row has a button, so nothing on a row could save a value typed
@@ -1983,7 +2073,7 @@ test('values of a job: a person\'s answer carries the values typed under the row
  const open=h.row('c');
  assert.match(open,/<dt><label for="ew-stage-c-pressure">압력<\/label><\/dt><dd><input name="pressure" data-work-input[^>]* id="ew-stage-c-pressure" required placeholder="예: 3\.2" type="number" step="any" value=""><span class="ew-unit">bar<\/span><\/dd><dt><label for="ew-stage-c-memo">비고<\/label><\/dt><dd><input name="memo"[^>]* type="text" value=""><\/dd>/);
  assert.match(actOf(rowOf(open,'c')),/^<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="c"/,'the row keeps its one-click answer');
- assert.doesNotMatch(open,/id="stage-evidence-c"/,'the record of answers is opened by 판정 기록, as before');assert.match(open,/class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="c" aria-expanded="false" aria-label="펌프 상태 기록 판정 기록 펼치기"/);
+ assert.doesNotMatch(open,/id="stage-evidence-c"/,'the record of answers is opened by 기록 (판정 기록 until mock 24 revision 4)');assert.match(open,/class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="c" aria-expanded="false" aria-label="펌프 상태 기록 기록 펼치기"/);
  h.api.handleClick({dataset:{action:'stage_evidence',jobId:'c'}});assert.ok(h.row('c').indexOf('id="stage-values-c"')<h.row('c').indexOf('id="stage-evidence-c"'),'the values come before the record of answers');
  await h.api.handleClick({dataset:{action:'stage_decide',jobId:'c',verdict:'completed'}});
  assert.deepEqual(h.sent('save_inputs','human_confirm'),[]);assert.match(h.row('c'),/id="ew-stage-c-pressure" aria-invalid="true"[^>]*><span class="ew-unit">bar<\/span><small class="ew-vd-ask-error"[^>]*>값을 넣어 주세요<\/small>/);assert.doesNotMatch(h.row('c'),/id="ew-stage-c-memo" aria-invalid/);
@@ -1996,9 +2086,10 @@ test('values of a job: a person\'s answer carries the values typed under the row
  const before=askFixture({started:false});before.state.workflow.published.nodes.c=nodes.c;before.api.setSelection({...before.api.snapshot().selection,run_id:'',stage_evidence:['c']});
  assert.match(before.row('c'),/id="ew-stage-c-pressure" required disabled placeholder/);assert.equal(actOf(rowOf(before.row('c'),'c')),'');
 });
-// 2026-12-01 (mock 24 revision 2): a stage is entered from another screen (the run's details name it) or by 다음 단계;
+// 2026-12-01 (mock 24 revision 2): a stage is entered from another screen (the run's details name it) or by 다음 단계
+// (이어서 하기 since revision 4);
 // a press on a stage's own row only folds and unfolds it. The name of a job no longer goes to the job screen: that
-// way is 자세히 under the unfolded job.
+// way is 작업 화면 열기 under the unfolded job (자세히 until revision 4).
 test('values of a job: a stage opened from another screen opens the job that asks for a value; a job with nothing to show keeps the way to the job screen',async()=>{
  const h=askFixture(),nodes=h.state.run.definition.nodes;
  nodes.plain={id:'plain',type:'j',parent:'t',name:'도구만 실행',mode:'tool',result_block:'values',human_confirmation:false,tool_reference:{tool_id:'native',function:'read',content_hash:'synthetic'}};h.state.run.jobs.plain={status:'ready',can_execute:true};
@@ -2007,7 +2098,7 @@ test('values of a job: a stage opened from another screen opens the job that ask
  // folded, a job without values has its row only; unfolded, the way to its own screen
  assert.doesNotMatch(h.row('plain'),/data-action="job"|ew-run-job-under/);assert.match(rowOf(h.row('plain'),'plain'),/data-action="stage_job" data-job-id="plain" aria-expanded="false">/);
  await h.api.handleClick({dataset:{action:'stage_job',jobId:'plain'}});assert.deepEqual(h.open(),['a','plain'],'the job that was open stays open');
- assert.match(h.row('plain'),/<div class="ew-run-job-under" id="stage-under-plain"><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-text" data-action="job" data-job-id="plain" aria-label="도구만 실행 자세히">자세히<\/button><\/div>/);assert.doesNotMatch(h.row('plain'),/data-stage-values/);
+ assert.match(h.row('plain'),/<div class="ew-run-job-under" id="stage-under-plain"><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="plain" aria-expanded="false" aria-label="도구만 실행 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="plain" aria-label="도구만 실행 작업 화면 열기">작업 화면 열기<\/button><\/div>/);assert.doesNotMatch(h.row('plain'),/data-stage-values/);
  // a job that is done is not reopened; the next one that asks or is given a value is
  Object.assign(h.state.run.jobs.a,{status:'completed',decisions:{job:{item_id:'job',verdict:'completed'}},result:{items:[{id:'r',row:{id:'27182'}}],field_labels:{id:'페이지 ID'}}});
  h.api.setSelection({...h.api.snapshot().selection,stage_open:[],stage_evidence:[]});await h.api.handleClick({dataset:{action:'stage_open',nodeId:'t'}});assert.deepEqual(h.open(),['b']);
@@ -2232,10 +2323,10 @@ test('check items: before a run and for someone who may not act, the list is sho
  assert.equal([...h.row().matchAll(/<input type="checkbox" data-stage-check[^>]* disabled data-own-disabled="true">/g)].length,2);
  const preview=stagePreviewFixture(),nodes=preview.state.workflow.published.nodes;Object.assign(nodes.h,{result_block:'checklist',confirmation_items:[{id:'pump',name:'펌프 누수 없음'}]});
  const body=html('workRunTreeHTML(state,selection).body',{state:preview.state,selection:{stage_id:'t'}}),row=jobOf(body,'h');
- assert.match(row,/<input type="checkbox" data-stage-check data-job-id="h" data-item-id="pump" disabled data-own-disabled="true"><span>펌프 누수 없음<\/span>/);assert.match(rowOf(row,'h'),/data-decision-status data-quiet><span>0 \/ 1<\/span>/);assert.doesNotMatch(row,/data-mutation/);
+ assert.match(row,/<input type="checkbox" data-stage-check data-job-id="h" data-item-id="pump" disabled data-own-disabled="true"><span>펌프 누수 없음<\/span>/);assert.match(rowOf(row,'h'),/data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>0 \/ 1<\/span>/);assert.doesNotMatch(row,/data-mutation/);
 });
 test('check items: a list without items and a tool check list behave as before',()=>{
- const empty=checkListFixture();empty.state.run.definition.nodes.h.confirmation_items=[];assert.doesNotMatch(empty.row(),/ew-vd-checks|data-stage-check|\d \/ \d/);assert.equal(empty.place(),'<span class="ew-run-state" data-decision-status data-quiet><span>확인 필요</span></span>');
+ const empty=checkListFixture();empty.state.run.definition.nodes.h.confirmation_items=[];assert.doesNotMatch(empty.row(),/ew-vd-checks|data-stage-check|\d \/ \d/);assert.equal(empty.place(),'<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"></i><span>확인 필요</span></span>');
  assert.equal(html('workHumanCheckItems(node).length',{node:{mode:'tool',result_block:'checklist',confirmation_items:[{id:'a',name:'하나'}]}}),0);
  assert.equal(html('workHumanCheckItems(node).length',{node:{result_block:'human_confirm',confirmation_items:[{id:'a',name:'하나'}]}}),0);
  assert.equal(html('workHumanCheckItems(node).map(item=>item.id).join()',{node:{result_block:'checklist',confirmation_items:[{id:'a',name:'하나'},{id:'b',name:' '},null]}}),'a');
@@ -2290,6 +2381,34 @@ test('mock 21: the stage counts stay the helper of the try, and the run shape an
  assert.deepEqual(copy(viaView),copy(viaLauncher));
  const placed=run(renderer(),'(()=>{const menu={style:{},getBoundingClientRect:()=>({height:90,width:180})};workPlaceStageMenu({getBoundingClientRect:()=>({left:100,top:50,bottom:650,width:800})},menu,{getBoundingClientRect:()=>({left:400,top:200,bottom:230})});return menu.style;})()');
  assert.deepEqual(copy(placed),{left:'300px',top:'186px'});
+ // 2026-12-06 (mock 24 revision 4): under a button of a row's place the menu ends where the button ends, so it does
+ // not run out of the list at its right edge; the launcher asks for that only for a button of a row
+ const ended=run(renderer(),'(()=>{const menu={style:{},getBoundingClientRect:()=>({height:90,width:180})};workPlaceStageMenu({getBoundingClientRect:()=>({left:100,top:50,bottom:650,width:800})},menu,{getBoundingClientRect:()=>({left:400,right:508,top:200,bottom:230})},{end:true});return menu.style;})()');
+ assert.deepEqual(copy(ended),{left:'228px',top:'186px'});
+ assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../branding/ees/ui/ees-work-launcher.js'),'utf8'),/workPlaceStageMenu\(panel,menu,trigger,\{end:Boolean\(trigger\.closest\?\.\('\.ew-run-act'\)\)\}\)/);
+});
+// 2026-12-06 (mock 24 revision 4): the rules of the screen that only its style sheet holds. The values are the mock's.
+test('mock 24 revision 4: the style sheet keeps two places of 108px on every row, one shape for their buttons, the fill for what is to do, and the heading row in sight',()=>{
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../branding/ees/ui/ees-work-launcher.css'),'utf8'),tree='[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree ';
+ assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) 112px 108px 108px 14px;'),'where it stands, what the tool does, what the person does, the fold');
+ assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}'),'one shape');
+ assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),'+tree+'.ew-run-act>.ew-vd-confirm{border-color:var(--ees-accent);background:color-mix(in srgb,var(--ees-accent) 14%,var(--ees-surface-default));color:var(--ees-accent-strong)}'),'what is to do is filled');
+ assert.ok(css.includes(tree+'.ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}'),'a run that goes on is off in its place');
+ assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-pick,.ew-vd-confirm),'+tree+'.ew-run-act>.ew-vd-confirm>button{height:32px;min-height:32px}'),'one height');
+ assert.ok(css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;'),'the heading row stays in sight');
+ // a narrow list: the places go under the name and keep their own columns; a row without buttons has no line for them
+ assert.deepEqual([...css.matchAll(/@container ees-run-tree \(max-width:(\d+)px\)/g)].map(match=>match[1]),['640','445','318']);
+ // 2026-12-06, found on the built program: a list narrower than the narrowest the mock drew (319px inside) starts the
+ // line of the two places at the left edge of the row (stage rows and job rows on one line: a job row is set in 28px
+ // more than a stage row). At 319px and wider the places stand where the mock drew them.
+ assert.ok(css.includes('@container ees-run-tree (max-width:318px){\n '+tree+'.ew-run-act[data-slot=run]{margin-left:0}\n '+tree+'.ew-run-job-row .ew-run-act[data-slot=run]{margin-left:-28px}\n}'));
+ assert.ok(css.includes(tree+'.ew-run-job-row{padding-left:44px}')&&css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:56px;padding:0 16px}'),'the 28px is the 44px a job row is set in less the 16px of a stage row');
+ // and what is brought into sight in the list stops under the heading row that stays (54px, and 4px under it)
+ assert.ok(css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-tree :is(.ew-run-stage,button,input,select,textarea,a){scroll-margin-top:58px}'));
+ assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row)[data-places=keep] .ew-run-act{min-height:32px}'));assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row)[data-places=none] .ew-run-act{display:none}'));
+ assert.ok(css.includes(tree+'.ew-run-act[data-slot=run]{grid-column:2}')&&css.includes(tree+'.ew-run-act[data-slot=person]{grid-column:3 / 5}'));
+ // nothing under a row is styled as a button any more
+ assert.doesNotMatch(css,/\.ew-run-job-under>\.ew-vd-run/);
 });
 test('mock 21: opening the procedure menu puts its first item in reach; other menus keep their focus',()=>{
  const context=renderer(),ui=run(context,'workUI');

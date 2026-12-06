@@ -65,11 +65,12 @@ test('authored execution rows use frozen metadata and whole-job verdict with no 
  assert.match(out,/data-action="stage_verdict"/);assert.match(out,/data-authored-result/);assert.match(out,/href="https:\/\/example.test\/doc"/);
  assert.doesNotMatch(out,/새 카탈로그|새 질문|숨기기로 정한 값|data-item-confirm|data-list-include|data-action="execute_scope"/);
  const menu=authoredScreen(data,{stage_verdict_job:'j'}).menu;assert.match(menu,/data-action="stage_decide"/);
- // 2026-12-01: the stage's own run (지금 실행 on its row) is for two or more jobs that have not run. This card ran, so
+ // 2026-12-01: the stage's own run (모두 실행 in the run place of its row since mock 24 revision 4, 2026-12-06; 지금 실행
+ // before) is for two or more jobs that have not run. This card ran, so
  // other jobs beside it bring the stage's run only when two of them can still be run.
  const mixed=structuredClone(data);mixed.run.definition.nodes.h={id:'h',type:'j',parent:'t',mode:'human',name:'다른 확인'};mixed.run.definition.nodes.t.children.push('h');assert.doesNotMatch(authoredScreen(mixed).body,/data-action="execute_scope"/);
  for(const id of ['x','y']){mixed.run.definition.nodes[id]={id,type:'j',parent:'t',mode:'tool',name:'다른 조회 '+id,human_confirmation:false,result_block:'values',tool_reference:{tool_id:'native',function:'read'}};mixed.run.definition.nodes.t.children.push(id);mixed.run.jobs[id]={status:'ready',can_execute:true};}
- const both=authoredScreen(mixed).body;assert.match(both,/<span class="ew-run-act"><button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="문서 점검 단계 지금 실행">/);assert.match(both,/data-authored-stage/);
+ const both=authoredScreen(mixed).body;assert.match(both,/<span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="문서 점검 단계의 도구 작업 모두 실행">/);assert.match(both,/data-authored-stage/);
 });
 test('authored result fields reject unsafe URLs and unavailable snapshots without latest metadata fallback',()=>{
  for(const url of ['javascript:alert(1)','data:text/html,bad','https://name:password@example.test/doc','//example.test/doc','https://example.test\\bad','https://example.test/a b']){const {attempt}=authoredExecutionData();attempt.result.items[0].row.url=url;const out=html('workAuthoredResultHTML(attempt)',{attempt});assert.doesNotMatch(out,/<a /);}
