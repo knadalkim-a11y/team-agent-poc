@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>현황 시안 3 · EES Workflow</title>
+<title>현황 시안 4 · EES Workflow</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -118,6 +118,7 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb h2:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default);overflow:hidden}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-quiet{margin:0;padding:16px;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-clear{display:flex;align-items:center;gap:8px;margin:0;font:var(--ees-type-heading);letter-spacing:-.01em;color:var(--ees-text-primary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card+.ew-pb-quiet{padding:8px 2px 0}
 /* which kind of work: works that repeat and works that run for months are not put into one number */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-switch{display:inline-flex;margin-left:auto;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-control);overflow:hidden}
@@ -133,6 +134,7 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=late]{color:var(--ees-status-attention)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=failed]{color:var(--ees-status-danger)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-dot{width:6px;height:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=failed]>.ew-vd-dot{margin:0 3px;outline:1.5px solid var(--ees-status-danger);outline-offset:1.5px}
 /* the percent with its bar: the bar is the product's segmented bar (done, failed, the rest) */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar{height:6px;min-width:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i{min-width:0;border-radius:3px;background:var(--ees-line-control)}
@@ -243,11 +245,12 @@ body{display:flex;flex-direction:column}
 <body>
 <div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
  <div class="mk-row">
-  <strong class="mk-tag" id="mock-badge">시안 3 · 저장·실행 안 됨 · MN1</strong>
+  <strong class="mk-tag" id="mock-badge">시안 4 · 저장·실행 안 됨 · MN1</strong>
   <div class="mk-group" role="group" aria-label="화면 바로 보기">
    <button data-step="MN1" aria-pressed="true">전체 현황 <small>MN1</small></button>
    <button data-step="MN10" aria-pressed="false">분류를 바꾼 뒤 <small>MN10</small></button>
    <button data-step="MN11" aria-pressed="false">손볼 업무가 많을 때 <small>MN11</small></button>
+   <button data-step="MN12" aria-pressed="false">손볼 업무가 없을 때 <small>MN12</small></button>
    <button data-step="MN2" aria-pressed="false">공장·시스템 <small>MN2</small></button>
    <button data-step="MN3" aria-pressed="false">업무 펼침 <small>MN3</small></button>
    <button data-step="MN5" aria-pressed="false">일정 <small>MN5</small></button>
@@ -363,7 +366,8 @@ const PRESET={
  MN8:s=>Object.assign(s,{account:'system'}),
  MN9:s=>Object.assign(s,{load:'failed'}),
  MN10:s=>Object.assign(s,{kind:'운영'}),
- MN11:s=>Object.assign(s,{load:'many'})
+ MN11:s=>Object.assign(s,{load:'many'}),
+ MN12:s=>Object.assign(s,{load:'calm'})
 };
 const SCREENS={
  MN1:{when:'왼쪽 메뉴에서 ‘현황’을 열었을 때',what:'맨 위에 기한이 지났거나 실패한 업무(분류와 상관없이, 오래 지난 것부터, 다섯까지). 그 아래 표는 고른 분류의 업무가 공장·시스템마다 몇 % 왔는지. 문제 있는 칸만 색과 글자가 붙음',ask:''},
@@ -374,6 +378,7 @@ const SCREENS={
  MN8:{when:'시스템 하나만 맡은 계정이 열었을 때',what:'맡은 시스템만 보임',ask:''},
  MN9:{when:'현황을 못 불러왔을 때',what:'무엇이 안 됐는지와 ‘다시 불러오기’',ask:''},
  MN11:{when:'손볼 업무가 다섯을 넘을 때',what:'가장 오래 지난 다섯만 보이고 나머지는 ‘나머지 n개’ 한 줄. 제목의 수는 전체. 표가 화면 밖으로 밀리지 않게 하려는 것',ask:''},
+ MN12:{when:'기한이 지났거나 실패한 업무가 하나도 없을 때',what:'묶음이 사라지지 않고 ‘손볼 업무 없음’ 한 줄. 못 불러온 것과 구분됨',ask:''},
  MN10:{when:'표의 분류를 바꾼 뒤(운영, 장애대응)',what:'그 분류의 업무만으로 그린 표. 손볼 업무, 범위의 목록, 일정은 분류와 상관없이 전부',ask:''}
 };
 const compact=()=>window.innerWidth<1440;
@@ -381,7 +386,8 @@ function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;
 const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
 
 // What this account may see, then what was pressed.
-const visible=()=>S.load==='empty'||S.load==='failed'?[]:(S.load==='many'?WORKS.concat(MORE):WORKS).filter(w=>S.account!=='system'||w.s==='EMS');
+// 'calm' is a day on which no work is late or failed: the same example works without the four that are
+const visible=()=>S.load==='empty'||S.load==='failed'?[]:(S.load==='many'?WORKS.concat(MORE):S.load==='calm'?WORKS.filter(w=>!isLate(w)&&!isFailed(w)):WORKS).filter(w=>S.account!=='system'||w.s==='EMS');
 const systems=()=>S.account==='system'?['EMS']:SYSTEMS;
 const scoped=()=>visible().filter(w=>(!S.f||w.f===S.f)&&(!S.s||w.s===S.s));
 const scopeText=()=>`${S.f?fname(S.f):'전체 공장'} · ${S.s||(S.account==='system'?'EMS':'전체 시스템')}`;
@@ -403,7 +409,7 @@ function lineHTML(o){
  const inner=`<span class="ew-pb-name">${o.num?`<b>${o.num}</b>`:''}<strong title="${esc(o.title)}">${esc(o.title)}</strong><span class="ew-pb-under">${o.sub?`<small title="${esc(o.sub)}">${esc(o.sub)}</small>`:''}${o.marks||''}</span></span>`
   +`<span class="ew-pb-due" data-late="${!!o.late}"><span>${esc(o.day)}</span>${o.note?`<small title="${esc(o.note)}">${esc(o.note)}</small>`:''}</span>`
   +`<span class="ew-pb-progress">${bar(o.done,o.all,o.failed)}<strong>${pct(o.done,o.all)}%</strong></span>`;
- return o.key?`<button type="button" class="ew-pb-line" data-toggle="${o.key}" aria-expanded="${S.open===o.key}" aria-controls="pb-detail-${o.key}">${inner}${I('ead50')}</button>`:`<li class="ew-pb-line" data-done="${o.done>=o.all}">${inner}</li>`;
+ return o.key?`<button type="button" class="ew-pb-line" data-toggle="${o.key}" aria-expanded="${S.open===o.key}"${S.open===o.key?` aria-controls="pb-detail-${o.key}"`:''}>${inner}${I('ead50')}</button>`:`<li class="ew-pb-line" data-done="${o.done>=o.all}">${inner}</li>`;
 }
 const headLine='<div class="ew-pb-line ew-pb-head" aria-hidden="true"><span>업무</span><span>단계 기한</span><span>작업 완료율</span></div>';
 
@@ -478,7 +484,7 @@ function panelHTML(){
  const kinds=`<div class="ew-pb-switch" role="group" aria-label="표에 보일 업무 분류">${KINDS.map(k=>{const n=all.filter(w=>w.kind===k).length;return `<button type="button" data-pick="${k}" aria-pressed="${S.kind===k}"${n||S.kind===k?'':' disabled'}>${k}<small>${n}</small></button>`;}).join('')}</div>`;
  const rest=watch.length-WATCH,all8=rest<=0||S.unfolded.watch;
  const more=rest>0?`<button type="button" class="ew-pb-fold" data-fold="watch" aria-expanded="${!!S.unfolded.watch}">${S.unfolded.watch?'접기':`나머지 ${rest}개`}${I('ead50')}</button>`:'';
- return wrap((watch.length?`<section>${heading(`손볼 업무 ${watch.length}개`)}${worksHTML(all8?watch:watch.slice(0,WATCH),'손볼 업무',more)}</section>`:'')
+ return wrap((watch.length?`<section>${heading(`손볼 업무 ${watch.length}개`)}${worksHTML(all8?watch:watch.slice(0,WATCH),'손볼 업무',more)}</section>`:`<section><p class="ew-pb-clear"><i class="ew-vd-dot" data-verdict="ok" aria-hidden="true"></i>손볼 업무 없음</p></section>`)
   +`<section>${heading(`진행 중인 업무 ${all.length}개`,kinds)}${matrixHTML(all.filter(w=>w.kind===S.kind),all)}</section>`,true);
 }
 
@@ -489,7 +495,7 @@ function screenId(){
  if(S.tab==='schedule')return 'MN5';
  if(S.open)return 'MN3';
  if(S.f||S.s)return 'MN2';
- return S.account==='system'?'MN8':S.kind!=='셋업'?'MN10':S.load==='many'?'MN11':'MN1';
+ return S.account==='system'?'MN8':S.kind!=='셋업'?'MN10':S.load==='many'?'MN11':S.load==='calm'?'MN12':'MN1';
 }
 const scroller=()=>panel.querySelector('#ees-work-content');
 let homeTop=0; // where the first screen was when one went into a factory or a system
@@ -505,7 +511,7 @@ function render(keep){
  if(at){const now=panel.querySelector(keep);scroller().scrollTop=top;if(now){scroller().scrollTop+=now.getBoundingClientRect().top-y;const under=now.nextElementSibling;if(under&&under.classList.contains('ew-pb-detail'))under.scrollIntoView({block:'nearest'});}}
  const account=S.account==='system'?'EMS 공용 계정':'관리자';$('#fu-account').textContent=account;$('#fu-hello').textContent=account;
  const id=screenId();
- $('#mock-badge').innerHTML='시안 3 · 저장·실행 안 됨<span> · 현황</span> · '+id;
+ $('#mock-badge').innerHTML='시안 4 · 저장·실행 안 됨<span> · 현황</span> · '+id;
  for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
  const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>${info.ask?`<span><b>정할 것</b>${esc(info.ask)}</span>`:''}`;
 }
