@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>현황 시안 2 · EES Workflow</title>
+<title>현황 시안 3 · EES Workflow</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -149,8 +149,8 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-head{min-height:36px;padding-top:0;padding-bottom:0;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name{display:grid;min-width:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>small{font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>.ew-pb-marks{margin-top:2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-under{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-under>small{min-width:0;font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due{display:grid;min-width:0;font:var(--ees-type-label);color:var(--ees-text-label);font-variant-numeric:tabular-nums}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due>small{font:var(--ees-type-meta);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-due[data-late=true]>small{color:var(--ees-status-attention);font-weight:500}
@@ -166,8 +166,7 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>b{flex:none;width:14px;font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>strong{font:var(--ees-type-label);color:var(--ees-text-primary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>[data-done=true] .ew-pb-name>strong{color:var(--ees-text-tertiary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>small{font:var(--ees-type-meta);font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>.ew-pb-marks{margin-top:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-under>small{font:var(--ees-type-meta);font-variant-numeric:tabular-nums}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-progress>strong{font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;padding:0 16px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-foot>button{min-height:34px;height:34px;padding:0 14px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:600}
@@ -180,6 +179,10 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold>.ew-icon{width:14px;height:14px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold[aria-expanded=true]>.ew-icon{transform:rotate(90deg)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card>.ew-pb-fold{width:100%;min-height:40px;padding:0 16px;border-top:1px solid var(--ees-line-divider);font:var(--ees-type-label);font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card>.ew-pb-fold[aria-expanded=true]>.ew-icon{transform:rotate(180deg)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card>.ew-pb-fold:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card>.ew-pb-fold:focus-visible{outline-offset:-2px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-fold:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
 /* every factory by every system: a number and its bar. Only a cell that needs a look says more, and is tinted */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
@@ -240,10 +243,11 @@ body{display:flex;flex-direction:column}
 <body>
 <div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
  <div class="mk-row">
-  <strong class="mk-tag" id="mock-badge">시안 2 · 저장·실행 안 됨 · MN1</strong>
+  <strong class="mk-tag" id="mock-badge">시안 3 · 저장·실행 안 됨 · MN1</strong>
   <div class="mk-group" role="group" aria-label="화면 바로 보기">
    <button data-step="MN1" aria-pressed="true">전체 현황 <small>MN1</small></button>
    <button data-step="MN10" aria-pressed="false">분류를 바꾼 뒤 <small>MN10</small></button>
+   <button data-step="MN11" aria-pressed="false">손볼 업무가 많을 때 <small>MN11</small></button>
    <button data-step="MN2" aria-pressed="false">공장·시스템 <small>MN2</small></button>
    <button data-step="MN3" aria-pressed="false">업무 펼침 <small>MN3</small></button>
    <button data-step="MN5" aria-pressed="false">일정 <small>MN5</small></button>
@@ -319,6 +323,12 @@ const WORKS=[
  {id:'w10',f:'f4',s:'APC',kind:'셋업',name:'신규 공장 횡전개',who:'APC 셋업 담당',start:'2026-11-16',stages:[st('사전준비',4,8,'2026-12-04'),st('인프라 준비',0,10,'2026-12-18'),st('시스템 설치',0,12,'2027-01-12'),st('검증',0,6,'2027-01-22')]},
  {id:'w11',f:'f4',s:'FDC',kind:'셋업',name:'신규 공장 횡전개',who:'FDC 셋업 담당',start:'2026-11-23',stages:[st('사전준비',0,8,'2026-12-11'),st('인프라 준비',0,10,'2026-12-24'),st('설치·검증',0,12,'2027-01-29')]}
 ];
+const MORE=[
+ {id:'x1',f:'f2',s:'EMS',kind:'셋업',name:'EES 버전 올리기',who:'EMS 셋업 담당',start:'2026-11-09',stages:[st('사전 점검',5,5,'2026-11-16'),st('적용',1,6,'2026-11-24'),st('확인',0,4,'2026-12-10')]},
+ {id:'x2',f:'f2',s:'APC',kind:'셋업',name:'APC 모델 이관',who:'APC 셋업 담당',start:'2026-11-16',stages:[st('대상 확정',3,3,'2026-11-20'),st('이관',1,8,'2026-11-30'),st('검증',0,5,'2026-12-14')]},
+ {id:'x3',f:'f1',s:'APC',kind:'운영',name:'주간 설비 점검',who:'APC 운영 담당',start:'2026-11-30',stages:[st('점검',2,4,'2026-12-04',{failed:['설비 상태 조회']}),st('결과 정리',0,2,'2026-12-04')]},
+ {id:'x4',f:'all',s:'FDC',kind:'운영',name:'월간 정기 점검',who:'FDC 운영 담당',start:'2026-11-23',stages:[st('점검',1,6,'2026-11-27'),st('결과 보고',0,1,'2026-12-04')]}
+];
 const fname=id=>FACTORIES.find(f=>f[0]===id)[1];
 const WD='일월화수목금토';
 const fmt=d=>`${d.getFullYear()===TODAY.getFullYear()?'':d.getFullYear()+'. '}${d.getMonth()+1}. ${d.getDate()}.(${WD[d.getDay()]})`;
@@ -342,7 +352,7 @@ const urgency=w=>isLate(w)?diff(dueStage(w).due):isFailed(w)?0:1;
 const order=list=>list.slice().sort((a,b)=>urgency(a)-urgency(b));
 
 // ---- State. Viewing only: nothing here is saved or run.
-const fresh=()=>({tab:'progress',kind:'셋업',f:'',s:'',open:'',unfolded:{far:false,none:false},account:'top',load:'ok'});
+const fresh=()=>({tab:'progress',kind:'셋업',f:'',s:'',open:'',unfolded:{far:false,none:false,watch:false},account:'top',load:'ok'});
 let S=fresh();
 const PRESET={
  MN1:s=>s,
@@ -352,24 +362,26 @@ const PRESET={
  MN7:s=>Object.assign(s,{load:'empty'}),
  MN8:s=>Object.assign(s,{account:'system'}),
  MN9:s=>Object.assign(s,{load:'failed'}),
- MN10:s=>Object.assign(s,{kind:'운영'})
+ MN10:s=>Object.assign(s,{kind:'운영'}),
+ MN11:s=>Object.assign(s,{load:'many'})
 };
 const SCREENS={
- MN1:{when:'왼쪽 메뉴에서 ‘현황’을 열었을 때',what:'맨 위에 기한이 지났거나 실패한 업무(분류와 상관없이, 오래 지난 것부터). 그 아래 표는 고른 분류의 업무가 공장·시스템마다 몇 % 왔는지. 문제 있는 칸만 색과 글자가 붙음',ask:'몇 %는 완료한 작업 ÷ 해당 작업. 손볼 업무가 많으면 표가 아래로 밀림'},
- MN2:{when:'공장 이름, 시스템 이름, 칸을 누른 뒤',what:'그 범위의 업무 전부(분류와 상관없이, 문제 있는 것부터): 이름, 어디의 무슨 분류인지, 기한이 가장 가까운(또는 가장 오래 지난) 단계, 작업 완료율',ask:'줄의 기한을 단계 기한으로 둘지 업무의 마지막 기한으로 둘지'},
- MN3:{when:'업무 한 줄을 누른 뒤',what:'그 줄 아래에 단계마다 작업 수, 기한, 완료 %. ‘업무 화면 열기’로 지금 제품의 업무 화면으로 감',ask:'여기서는 고치지 않음(보기만)'},
- MN5:{when:'‘일정’ 탭',what:'모든 분류의 완료 안 된 단계를 기한 순서로. 지난 것이 맨 위, 먼 것은 접혀 있음. 줄을 누르면 제자리에서 그 업무가 펼쳐짐',ask:'일정표는 뺐음(1판에는 있었음). 기한은 업무 절차에 적은 값이고 여기서는 못 고침'},
+ MN1:{when:'왼쪽 메뉴에서 ‘현황’을 열었을 때',what:'맨 위에 기한이 지났거나 실패한 업무(분류와 상관없이, 오래 지난 것부터, 다섯까지). 그 아래 표는 고른 분류의 업무가 공장·시스템마다 몇 % 왔는지. 문제 있는 칸만 색과 글자가 붙음',ask:''},
+ MN2:{when:'공장 이름, 시스템 이름, 칸을 누른 뒤',what:'그 범위의 업무 전부(분류와 상관없이, 문제 있는 것부터): 이름, 어디의 무슨 분류인지, 기한이 가장 가까운(또는 가장 오래 지난) 단계, 작업 완료율',ask:''},
+ MN3:{when:'업무 한 줄을 누른 뒤',what:'그 줄 아래에 단계마다 작업 수, 기한, 완료 %. ‘업무 화면 열기’로 지금 제품의 업무 화면으로 감',ask:''},
+ MN5:{when:'‘일정’ 탭',what:'모든 분류의 완료 안 된 단계를 기한 순서로. 지난 것이 맨 위, 먼 것은 접혀 있음. 줄을 누르면 제자리에서 그 업무가 펼쳐짐',ask:''},
  MN7:{when:'진행 중인 업무가 하나도 없을 때',what:'한 줄과 단추 하나',ask:''},
- MN8:{when:'시스템 하나만 맡은 계정이 열었을 때',what:'맡은 시스템만 보임',ask:'누가 어디까지 보는지'},
+ MN8:{when:'시스템 하나만 맡은 계정이 열었을 때',what:'맡은 시스템만 보임',ask:''},
  MN9:{when:'현황을 못 불러왔을 때',what:'무엇이 안 됐는지와 ‘다시 불러오기’',ask:''},
- MN10:{when:'표의 분류를 바꾼 뒤(운영, 장애대응)',what:'그 분류의 업무만으로 그린 표. 손볼 업무, 범위의 목록, 일정은 분류와 상관없이 전부',ask:'표를 분류로 나눠 볼지, 처음에 무엇을 보일지(이 판은 셋업)'}
+ MN11:{when:'손볼 업무가 다섯을 넘을 때',what:'가장 오래 지난 다섯만 보이고 나머지는 ‘나머지 n개’ 한 줄. 제목의 수는 전체. 표가 화면 밖으로 밀리지 않게 하려는 것',ask:''},
+ MN10:{when:'표의 분류를 바꾼 뒤(운영, 장애대응)',what:'그 분류의 업무만으로 그린 표. 손볼 업무, 범위의 목록, 일정은 분류와 상관없이 전부',ask:''}
 };
 const compact=()=>window.innerWidth<1440;
 function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},3200);}
 const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
 
 // What this account may see, then what was pressed.
-const visible=()=>S.load!=='ok'?[]:S.account==='system'?WORKS.filter(w=>w.s==='EMS'):WORKS;
+const visible=()=>S.load==='empty'||S.load==='failed'?[]:(S.load==='many'?WORKS.concat(MORE):WORKS).filter(w=>S.account!=='system'||w.s==='EMS');
 const systems=()=>S.account==='system'?['EMS']:SYSTEMS;
 const scoped=()=>visible().filter(w=>(!S.f||w.f===S.f)&&(!S.s||w.s===S.s));
 const scopeText=()=>`${S.f?fname(S.f):'전체 공장'} · ${S.s||(S.account==='system'?'EMS':'전체 시스템')}`;
@@ -388,7 +400,7 @@ const mark=(kind,text)=>`<span class="ew-pb-mark" data-kind="${kind}"><i class="
 
 // The one line: a name with one thing under it, a day, how far. A line with a key opens what is under it.
 function lineHTML(o){
- const inner=`<span class="ew-pb-name">${o.num?`<b>${o.num}</b>`:''}<strong title="${esc(o.title)}">${esc(o.title)}</strong>${o.sub?`<small title="${esc(o.sub)}">${esc(o.sub)}</small>`:''}${o.marks?`<span class="ew-pb-marks">${o.marks}</span>`:''}</span>`
+ const inner=`<span class="ew-pb-name">${o.num?`<b>${o.num}</b>`:''}<strong title="${esc(o.title)}">${esc(o.title)}</strong><span class="ew-pb-under">${o.sub?`<small title="${esc(o.sub)}">${esc(o.sub)}</small>`:''}${o.marks||''}</span></span>`
   +`<span class="ew-pb-due" data-late="${!!o.late}"><span>${esc(o.day)}</span>${o.note?`<small title="${esc(o.note)}">${esc(o.note)}</small>`:''}</span>`
   +`<span class="ew-pb-progress">${bar(o.done,o.all,o.failed)}<strong>${pct(o.done,o.all)}%</strong></span>`;
  return o.key?`<button type="button" class="ew-pb-line" data-toggle="${o.key}" aria-expanded="${S.open===o.key}" aria-controls="pb-detail-${o.key}">${inner}${I('ead50')}</button>`:`<li class="ew-pb-line" data-done="${o.done>=o.all}">${inner}</li>`;
@@ -409,7 +421,8 @@ function workRow(w){
  const marks=t.failed?mark('failed',`실패한 작업 ${t.failed}`):'';
  return `<div class="ew-pb-row">${lineHTML({key:w.id,title:w.name,sub:under,marks,late,day:stage?fmt(stage.due):'기한 없음',note:stage?`${when(stage.due)} · ${stage.name}`:'',done:t.done,all:t.all,failed:t.failed})}${S.open===w.id?detailHTML(w,w.id):''}</div>`;
 }
-const worksHTML=(list,label)=>`<div class="ew-pb-card" role="group" aria-label="${label}">${headLine}${list.length?list.map(workRow).join(''):'<p class="ew-pb-quiet">진행 중 없음</p>'}</div>`;
+const worksHTML=(list,label,more)=>`<div class="ew-pb-card" role="group" aria-label="${label}">${headLine}${list.length?list.map(workRow).join(''):'<p class="ew-pb-quiet">진행 중 없음</p>'}${more||''}</div>`;
+const WATCH=5; // how many works that need a look are shown before the rest are folded
 
 // Every factory by every system, for one kind of work: a number and its bar. A cell that needs a look says so.
 function matrixHTML(list,any){
@@ -463,7 +476,9 @@ function panelHTML(){
  // works up into one number, so only the table is split by kind.
  const watch=order(all.filter(w=>isLate(w)||isFailed(w)));
  const kinds=`<div class="ew-pb-switch" role="group" aria-label="표에 보일 업무 분류">${KINDS.map(k=>{const n=all.filter(w=>w.kind===k).length;return `<button type="button" data-pick="${k}" aria-pressed="${S.kind===k}"${n||S.kind===k?'':' disabled'}>${k}<small>${n}</small></button>`;}).join('')}</div>`;
- return wrap((watch.length?`<section>${heading(`손볼 업무 ${watch.length}개`)}${worksHTML(watch,'손볼 업무')}</section>`:'')
+ const rest=watch.length-WATCH,all8=rest<=0||S.unfolded.watch;
+ const more=rest>0?`<button type="button" class="ew-pb-fold" data-fold="watch" aria-expanded="${!!S.unfolded.watch}">${S.unfolded.watch?'접기':`나머지 ${rest}개`}${I('ead50')}</button>`:'';
+ return wrap((watch.length?`<section>${heading(`손볼 업무 ${watch.length}개`)}${worksHTML(all8?watch:watch.slice(0,WATCH),'손볼 업무',more)}</section>`:'')
   +`<section>${heading(`진행 중인 업무 ${all.length}개`,kinds)}${matrixHTML(all.filter(w=>w.kind===S.kind),all)}</section>`,true);
 }
 
@@ -474,7 +489,7 @@ function screenId(){
  if(S.tab==='schedule')return 'MN5';
  if(S.open)return 'MN3';
  if(S.f||S.s)return 'MN2';
- return S.account==='system'?'MN8':S.kind!=='셋업'?'MN10':'MN1';
+ return S.account==='system'?'MN8':S.kind!=='셋업'?'MN10':S.load==='many'?'MN11':'MN1';
 }
 const scroller=()=>panel.querySelector('#ees-work-content');
 let homeTop=0; // where the first screen was when one went into a factory or a system
@@ -490,7 +505,7 @@ function render(keep){
  if(at){const now=panel.querySelector(keep);scroller().scrollTop=top;if(now){scroller().scrollTop+=now.getBoundingClientRect().top-y;const under=now.nextElementSibling;if(under&&under.classList.contains('ew-pb-detail'))under.scrollIntoView({block:'nearest'});}}
  const account=S.account==='system'?'EMS 공용 계정':'관리자';$('#fu-account').textContent=account;$('#fu-hello').textContent=account;
  const id=screenId();
- $('#mock-badge').innerHTML='시안 2 · 저장·실행 안 됨<span> · 현황</span> · '+id;
+ $('#mock-badge').innerHTML='시안 3 · 저장·실행 안 됨<span> · 현황</span> · '+id;
  for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
  const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>${info.ask?`<span><b>정할 것</b>${esc(info.ask)}</span>`:''}`;
 }

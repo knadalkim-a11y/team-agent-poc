@@ -1,4 +1,4 @@
-// Browser check of design mock 24 (현황), revision 2. Walks the mock from its first screen to the end at six window
+// Browser check of design mock 24 (현황), revision 3. Walks the mock from its first screen to the end at six window
 // sizes and writes the captures and a report. Nothing of the product is started; the mock is one local HTML file.
 //
 //   node docs/mockups/ees-work/progress-board-20261130/check.cjs [mock.html] [captures dir] [report.json]
@@ -12,7 +12,7 @@ const OUT=path.resolve(process.argv[3]||__dirname);
 const REPORT=path.resolve(process.argv[4]||path.join(ROOT,'evals/artifacts/progress-board-20261130/validation-report.json'));
 const SIZES=[[1920,1080],[1440,900],[1366,768],[900,800],[640,800],[420,800]];
 // which screens are kept as pictures, by window width
-const SHOTS={1920:['MN1','MN10','MN2','MN3','MN5','MN7','MN8','MN9'],1440:['MN1'],1366:['MN1','MN3'],420:['MN1','MN3','MN5']};
+const SHOTS={1920:['MN1','MN10','MN11','MN2','MN3','MN5','MN7','MN8','MN9'],1440:['MN1'],1366:['MN1','MN11','MN3'],420:['MN1','MN3','MN5']};
 const checks=[];const problems={pageErrors:[],consoleErrors:[],requests:[]};
 let where='';
 const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${name}`,pass:!!cond},cond?{}:{detail:detail===undefined?null:detail}));};
@@ -55,14 +55,14 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   const cells=()=>page.$$eval('.ew-pb-cell',els=>els.map(e=>({f:e.dataset.scopeF,s:e.dataset.scopeS,pct:e.querySelector('strong').textContent,flag:e.dataset.flag||'',n:+e.getAttribute('aria-label').match(/업무 (\d+)개/)[1]})));
 
   // ---- the strip above the mock
-  ok('시안 표시: 2판, 저장·실행 안 됨, 화면 번호',/시안 2 · 저장·실행 안 됨/.test(await text('#mock-badge'))&&await sid()==='MN1');
+  ok('시안 표시: 3판, 저장·실행 안 됨, 화면 번호',/시안 3 · 저장·실행 안 됨/.test(await text('#mock-badge'))&&await sid()==='MN1');
   ok('CSP: 바깥 자원을 부르지 않음',await page.evaluate(()=>/default-src 'none'/.test(document.querySelector('meta[http-equiv="Content-Security-Policy"]').content)));
   const guideHeight=await page.evaluate(()=>document.querySelector('#mock-guide').getBoundingClientRect().height);
   ok('안내 줄이 화면 높이의 1/5을 넘지 않음',guideHeight<=h/5,guideHeight);
   ok(narrow?'좁은 창에서는 안내 글이 접힌 채 시작':'넓은 창에서는 안내 글이 펴진 채 시작',(await page.isVisible('#mock-step-text'))===wide);
   await page.click('#mock-fold');ok('안내 접기/펴기가 바뀜',(await page.isVisible('#mock-step-text'))===narrow);
   await page.click('#mock-fold');
-  ok('화면 바로 보기 단추 8개',await count('#mock-guide [data-step]')===8);
+  ok('화면 바로 보기 단추 9개',await count('#mock-guide [data-step]')===9);
 
   // ---- MN1 · the first screen: what needs a look, then the table of one kind of work
   if(wide){
@@ -83,6 +83,9 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   ok('MN1: 칸의 단추가 칸을 다 채움',await page.evaluate(()=>[...document.querySelectorAll('.ew-pb-cell')].every(b=>b.getBoundingClientRect().height>=b.parentElement.getBoundingClientRect().height-1.5)));
   ok('MN1: 가운데 폭이 480px 이상이면 표 그대로',await page.evaluate(()=>{const pb=document.querySelector('.ew-pb'),table=getComputedStyle(document.querySelector('.ew-pb-matrix')).display;return pb.clientWidth>=480?table==='table':table==='block';}));
   ok('일정표와 걸러 보기 단추는 없음(1판에서 뺌)',await count('[data-view]')===0&&await count('[data-filter]')===0);
+  ok('MN1: 표시가 붙은 줄도 다른 줄과 같은 높이(넓은 화면)',await page.evaluate(()=>{if(document.querySelector('.ew-pb').clientWidth<700)return true;const h=[...document.querySelectorAll('.ew-pb-card[aria-label="손볼 업무"] button.ew-pb-line')].map(e=>e.getBoundingClientRect().height);return Math.max(...h)-Math.min(...h)<=1;}));
+  ok('MN1: 손볼 업무가 다섯 이하면 접는 단추가 없음',await count('[data-fold=watch]')===0);
+  if(h>=768&&wide)ok('MN1: 노트북 크기에서도 표가 첫 화면에 걸림',await page.evaluate(()=>document.querySelector('.ew-pb-matrix').getBoundingClientRect().top<document.querySelector('#ees-work-content').getBoundingClientRect().bottom));
   await fits('MN1');await pressable('MN1');await tight('MN1');await shot('MN1');
 
   // ---- MN3 · a line opens what is under it, where it is
@@ -161,6 +164,16 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   ok('MN5: 범위 안의 일정은 그 범위만, 접힌 묶음뿐이면 펴서 보임',/완료 안 된 단계 2개/.test(await text('.ew-center-task-heading h3'))&&await count('.ew-pb-row')===2&&await count('[data-fold]')===0);
   if(wide){await page.click('#ees-work-entry [data-home]');ok('왼쪽 메뉴의 현황을 누르면 처음으로',await sid()==='MN1'&&await page.getAttribute('[data-pick="셋업"]','aria-pressed')==='true');}
 
+  // ---- MN11 · many works that need a look: five are shown, the rest are one press away
+  await step('MN11');
+  ok('MN11: 손볼 업무 8개 가운데 가장 오래 지난 다섯만 보이고 나머지는 한 줄',await sid()==='MN11'&&(await texts('.ew-center-task-heading h3')).join('|')==='손볼 업무 8개|진행 중인 업무 16개'&&(await texts('.ew-pb-card[aria-label="손볼 업무"] .ew-pb-name strong')).join('|')==='EES 버전 올리기|신규 공장 횡전개|FDC 수집 지연 대응|신규 라인 EES 셋업|월간 정기 점검'&&await text('[data-fold=watch]')==='나머지 3개'&&(await texts('[data-pick]')).join('|')==='셋업7|운영8|장애대응1');
+  await fits('MN11');await pressable('MN11');await shot('MN11');
+  await page.click('[data-fold=watch]');
+  ok('MN11: 나머지를 펴면 8줄, 초점과 자리가 그 단추에 남음',await count('.ew-pb-card[aria-label="손볼 업무"] .ew-pb-row')===8&&await text('[data-fold=watch]')==='접기'&&(await focused())==='BUTTON:watch'&&await page.evaluate(()=>{const e=document.querySelector('[data-fold=watch]').getBoundingClientRect(),b=document.querySelector('#ees-work-content').getBoundingClientRect();return e.top>=b.top-1&&e.bottom<=b.bottom+1;}));
+  await tight('MN11 편 뒤');
+  await page.click('[data-fold=watch]');
+  ok('MN11: 다시 누르면 다섯 줄',await count('.ew-pb-card[aria-label="손볼 업무"] .ew-pb-row')===5);
+
   // ---- the other states, from the strip
   await step('MN7');
   ok('MN7: 진행 중인 업무가 없으면 한 줄과 단추 하나',await sid()==='MN7'&&/진행 중인 업무가 없습니다/.test(await text('.ew-pb-empty'))&&await count('.ew-pb-empty button')===1&&await count('.ew-center-tabs')===0);
@@ -181,7 +194,7 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   await page.click('[data-refresh]');
   ok('새로 고침은 시안 알림',/시안/.test(await text('#mock-toast')));
   if(w>=1440){await page.click('#ees-work-entry .ew-nav-links button[aria-label="실행 기록"]');ok('왼쪽 메뉴의 다른 항목은 이번 시안에서 다루지 않는다고 알림',/다루지 않습니다/.test(await text('#mock-toast')));}
-  for(const id of ['MN1','MN10','MN2','MN3','MN5','MN7','MN8','MN9']){await step(id);ok(`화면 바로 보기 ${id}`,await sid()===id);}
+  for(const id of ['MN1','MN10','MN11','MN2','MN3','MN5','MN7','MN8','MN9']){await step(id);ok(`화면 바로 보기 ${id}`,await sid()===id);}
   ok('같은 id가 두 번 쓰이지 않음',await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return new Set(ids).size===ids.length;}));
   await page.close();
  }
@@ -189,7 +202,7 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
  const failed=checks.filter(c=>!c.pass);
  const clean=!problems.pageErrors.length&&!problems.consoleErrors.length&&!problems.requests.length;
  fs.mkdirSync(path.dirname(REPORT),{recursive:true});
- fs.writeFileSync(REPORT,JSON.stringify({file:path.basename(FILE),revision:2,sizes:SIZES.map(s=>s.join('x')),checks:checks.length,passed:checks.length-failed.length,failed,problems,names:checks.map(c=>c.name)},null,1)+'\n');
+ fs.writeFileSync(REPORT,JSON.stringify({file:path.basename(FILE),revision:3,sizes:SIZES.map(s=>s.join('x')),checks:checks.length,passed:checks.length-failed.length,failed,problems,names:checks.map(c=>c.name)},null,1)+'\n');
  console.log(`${checks.length-failed.length}/${checks.length}`,clean?'no page errors':JSON.stringify(problems));
  for(const f of failed)console.log('FAIL',f.name,JSON.stringify(f.detail));
  process.exit(failed.length||!clean?1:0);
