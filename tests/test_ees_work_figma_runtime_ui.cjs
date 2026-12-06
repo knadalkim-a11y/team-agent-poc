@@ -1638,6 +1638,25 @@ test('mock 24: 실행 내역 보기 on the log tab opens the stage, the job and 
 // something else". After an answer to a job with values the next job that is given a value opens, and with nothing to
 // type there the focus is put on that next job's 실행 (focusStageValue); settleRunFocus then leaves it there because it
 // is inside the panel. The same key pressed again runs the next job.
+// 2026-12-01: three things found when the built screen was read again (the report of the test migration).
+test('mock 24 (after review): the line about empty stages is said only before a round; a check list done on its own screen has 열기; a stage of written-tool cards has no stage run',()=>{
+ const h=treeFixture(),{nodes}=h,draw=(state=h.state)=>html('workRunTreeHTML(state,selection).body',{state,selection:{stage_open:['t','t2','t3']}});
+ // a round is under way: nothing is said about starting, and the stage without jobs still says what it lacks
+ nodes.t4={id:'t4',type:'t',parent:'p',name:'빈 단계',children:[]};nodes.p.children.push('t4');
+ assert.doesNotMatch(draw(),/ees-stage-jobs-required|ew-run-blocked/);assert.match(draw(),/data-stage="t4" data-stage-state="empty"/);assert.match(stageRowOf(draw(),'t4'),/<span>작업 없음<\/span>/);
+ assert.match(draw({...h.state,run:null}),/id="ees-stage-jobs-required"/,'before a round the line is there');
+ // a person's check list without items is done on the job's own screen: 열기 on the row; with items it is ticked under the row
+ Object.assign(nodes.z,{result_block:'checklist'});
+ assert.equal(actOf(rowOf(draw(),'z')),'<button type="button" class="ew-vd-run" data-action="job" data-job-id="z" aria-label="최종 확인 열기"><span>열기</span></button>');
+ nodes.z.confirmation_items=[{id:'one',name:'하나'}];
+ assert.equal(actOf(rowOf(draw(),'z')),'');assert.match(jobOf(draw(),'z'),/data-stage-check data-job-id="z" data-item-id="one"/);assert.match(rowOf(draw(),'z'),/<span>0 \/ 1<\/span>/);
+ // two tool jobs that have not run: 지금 실행 on the open stage. The same two as cards of a written tool: each card has
+ // its own button and the stage has none, as before this screen.
+ assert.match(actOf(stageRowOf(draw(),'t2')),/data-action="execute_scope" data-node-id="t2"/);
+ for(const id of ['m','n'])nodes[id].shared_tool_id='written';
+ h.state.operations={shared_tools:[{id:'written',source:'authored',name:'문서 조회',version:1,state:'available',can_use:true}]};
+ assert.equal(actOf(stageRowOf(draw(),'t2')),'');assert.equal([...draw().matchAll(/data-authored-stage/g)].length,2);
+});
 // Jobs with values keep the flow the product had before this screen (design mock 19 revision 3 and mock 20): the
 // answered job closes, the next job that is given the value opens, and with nothing to type there its 실행 has the
 // focus. Mock 24 did not draw jobs with values; its rule (the focus never lands on a button that runs or decides) is

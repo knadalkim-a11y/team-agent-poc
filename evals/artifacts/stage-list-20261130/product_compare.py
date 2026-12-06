@@ -193,7 +193,14 @@ class StageListCompare(IntegratedNativeCase):
         self.click('[data-stage=s3] .ew-run-stage-toggle')
         self.wait("document.querySelector('[data-stage=s3]')?.dataset.open === 'false'")
         self.take('SL5', product)
-        self.size(1920, 1080); self.click(workflow % empty)
+        # 끝내기: the first screen again with the round that just ended, every stage folded, and the focus on the screen
+        # itself (시작 now stands where 끝내기 stood; the same key pressed again must start nothing).
+        self.size(1920, 1080); self.click('#ees-work-panel [data-action=finish_run]')
+        self.wait("document.querySelector('#ees-work-panel [data-action=overview_start]') && document.querySelector('#ees-work-panel .ew-last-run')")
+        self.after_finish = self.browser.evaluate("({focus:document.activeElement?.id||document.activeElement?.tagName,folded:[...document.querySelectorAll('.ew-run-stage')].every(stage=>stage.dataset.open==='false'),rounds:1})")
+        self.assertEqual(self.after_finish, {'focus': 'ees-work-content', 'folded': True, 'rounds': 1})
+        self.picture('product-after-finish-1920')
+        self.click(workflow % empty)
         self.wait("document.querySelector('#ees-work-panel [data-stage-jobs-required]')")
         self.take('SL6', product)
         # The long procedure with a round under way, brought to the mock's state through the service, then opened.
@@ -212,7 +219,8 @@ class StageListCompare(IntegratedNativeCase):
         self.wait("document.querySelector('[data-stage=u4]')?.dataset.open === 'true' && document.querySelector('[data-stage=u8]')")
         self.take('SL7', product)
         mock = self.read_mock(product)
-        report = [{'note': 'the line of a failed command above the screen (not in the mock), taken out before reading', 'where': self.error_lines}]
+        report = [{'note': 'the line of a failed command above the screen (not in the mock), taken out before reading', 'where': self.error_lines,
+            'after_finish': self.after_finish}]
         for (state, width), drawn in mock.items():
             made = product[(state, width)]; a, b = drawn['elements'], made['elements']; rows = []
             if len(a) != len(b):
