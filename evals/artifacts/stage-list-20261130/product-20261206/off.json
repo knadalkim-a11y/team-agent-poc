@@ -1,0 +1,60 @@
+{
+ "live": {
+  "off": false,
+  "answer": {
+   "border": "rgb(43, 95, 168)",
+   "fill": "color(srgb 0.883608 0.912157 0.952235)",
+   "ink": "rgb(31, 74, 135)",
+   "left": "rgb(43, 95, 168)"
+  },
+  "main": {
+   "border": "rgb(31, 74, 135)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "ink": "rgb(31, 74, 135)",
+   "left": "rgb(31, 74, 135)"
+  },
+  "more": {
+   "border": "rgb(31, 74, 135)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "ink": "rgb(31, 74, 135)",
+   "left": "rgb(43, 95, 168)"
+  },
+  "run": {
+   "label": "실행",
+   "off": false,
+   "border": "rgb(43, 95, 168)",
+   "fill": "color(srgb 0.883608 0.912157 0.952235)",
+   "ink": "rgb(31, 74, 135)",
+   "left": "rgb(43, 95, 168)"
+  }
+ },
+ "off": {
+  "off": true,
+  "answer": {
+   "border": "rgb(220, 223, 230)",
+   "fill": "rgb(231, 232, 235)",
+   "ink": "rgb(31, 74, 135)",
+   "left": "rgb(220, 223, 230)"
+  },
+  "main": {
+   "border": "rgb(94, 101, 115)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "ink": "rgb(94, 101, 115)",
+   "left": "rgb(94, 101, 115)"
+  },
+  "more": {
+   "border": "rgb(94, 101, 115)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "ink": "rgb(94, 101, 115)",
+   "left": "rgb(220, 223, 230)"
+  },
+  "run": {
+   "label": "실행",
+   "off": true,
+   "border": "rgb(220, 223, 230)",
+   "fill": "rgb(231, 232, 235)",
+   "ink": "rgb(94, 101, 115)",
+   "left": "rgb(220, 223, 230)"
+  }
+ }
+}

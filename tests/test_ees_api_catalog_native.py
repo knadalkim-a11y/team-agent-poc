@@ -639,23 +639,28 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.click('[data-action=mode][data-mode=work]')
         self.click('[data-action=workflow][data-workflow-id=guide-confluence-documents]')
         self.assertNotIn(old_workflow, self.browser.evaluate("[...document.querySelectorAll('[data-action=workflow]')].map(e=>e.dataset.workflowId)"))
-        self.click('[data-action=stage_open][data-node-id=documents]')
-        # 2026-11-19: no window asks for the value. The job that asks for it is open under its row with the field
-        # ready, and the job that waits for the first job's result cannot run yet.
+        # 2026-12-01 (design mock 24 revision 2): the stages and their jobs are one screen. Before the round the
+        # rows are read only and have no button: 시작 starts the round, the stage unfolds and the job that asks for
+        # a value opens under its row with the field ready. No window asks for the value (2026-11-19).
+        self.wait("document.querySelector('#ees-work-panel .ew-run-stage[data-stage=documents]')")
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-run-tree .ew-run-act button')"))
+        self.click('#ees-work-panel .ew-stage-run-button[data-action=overview_start]')
         field = '#stage-values-page [data-work-input][name="page-id"]'
         no_window = "!document.querySelector('#ees-work-dialog[open]')"
         self.wait('document.activeElement?.matches(' + json.dumps(field) + ')')
+        self.assertTrue(self.browser.evaluate(no_window + ' && !!window.__eesNativeWorkV1.captureReference()?.run_id'))
+        self.assertEqual(self.read('[data-stage=documents]', 'dataset.open'), 'true')
         self.assertEqual(self.read(field, 'placeholder'), '예: 123456789')
         self.assertEqual(self.read('[data-stage-job=page]', 'dataset.expanded'), 'true')
         self.assertTrue(self.read('[data-stage-job=children] .ew-vd-run', 'disabled'))
         self.assertEqual(self.text('[data-stage-job=children] [data-decision-status]'), '대기')
-        # 실행 without the value starts nothing and says so at the field.
+        # 실행 without the value runs nothing and says so at the field.
         self.click('[data-stage-job=page] .ew-vd-run')
         self.wait("document.querySelector('#stage-values-page .ew-vd-ask-error')?.textContent === '값을 넣어 주세요'")
         self.assertEqual(self.read(field, 'ariaInvalid'), 'true')
-        self.assertTrue(self.browser.evaluate(no_window + ' && !window.__eesNativeWorkV1.captureReference()?.run_id'))
+        self.assertTrue(self.browser.evaluate(no_window))
         self.assertEqual(upstream.records, [])
-        # Enter in the field does what the row's 실행 does: the round starts with the value and the job runs.
+        # Enter in the field does what the row's 실행 does: the value is saved with the round and the job runs.
         self.click(field); self.browser.call('Input.insertText', {'text': PAGE_ID})
         self.wait("!document.querySelector('#stage-values-page .ew-vd-ask-error')")
         self.key('Enter', 13)
@@ -696,9 +701,9 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertEqual(upstream.records, [
             ('/rest/api/content/' + PAGE_ID, {}, True),
             ('/rest/api/content/' + PAGE_ID + '/child/page', {'limit': ['5']}, True)])
-        # The name opens and closes the area; the way to the job screen is 자세히 at its end.
-        self.click('[data-stage-job=children] .ew-vd-name')
-        self.click('#stage-under-children .ew-vd-more [data-action=job]')
+        # The row opens and closes the area under it; the way to the job screen is 작업 화면 열기 at its end.
+        self.click('[data-stage-job=children] .ew-run-job-toggle')
+        self.click('#stage-under-children [data-action=job]')
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes('주간 점검표')")
         self.assertEqual(self.text('#ees-work-panel h2'), run['definition']['nodes']['children']['name'])
 

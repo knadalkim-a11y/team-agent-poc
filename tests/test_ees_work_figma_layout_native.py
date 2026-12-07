@@ -301,12 +301,12 @@ class FigmaLayoutNativeTests(IntegratedNativeCase):
         self.click('[data-action=mode][data-mode=work]')
         self.wait("document.querySelector('[data-action=records]')")
         self.open_run(workflow_id, run, job=None)
-        if not self.browser.evaluate("!!document.querySelector('.ew-operation-overview')"):
-            self.click('[data-action=stage_back]')
-        self.wait("document.querySelector('.ew-operation-overview')")
+        # 2026-12-01 (design mock 24 revision 2): the stages and their jobs are one screen with the tabs of the
+        # whole procedure; the stage to go on with shows its jobs.
+        self.wait("document.querySelector('#ees-work-panel.ew-vd .ew-procedure-run .ew-tabs')")
         capture_style('work-overview')
-        self.click('.ew-operation-stage[data-action=stage_open]')
-        self.wait("document.querySelector('#ees-work-panel.ew-vd .ew-tabs')")
+        self.unfold_stage()
+        self.wait("document.querySelector('#ees-work-panel.ew-vd .ew-run-stage[data-open=true] .ew-run-job')")
         capture_style('work-stage', '.ew-tabs')
         capture_tab_focus('work-stage', '.ew-tabs')
         self.screenshot('shared-panel-stage-1366')

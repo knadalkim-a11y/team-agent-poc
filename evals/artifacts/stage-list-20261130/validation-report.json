@@ -1,0 +1,422 @@
+{
+ "summary": {
+  "mock": "design-mock-24-stage-list.html",
+  "sha256": "a23cc60ae840694cc6500f0e6318b46021597602b16021cba09fa2cac9824175",
+  "revision": 4,
+  "sizes": [
+   "1920x1080",
+   "1440x900",
+   "1366x768",
+   "1280x720",
+   "640x900",
+   "420x800",
+   "360x740"
+  ],
+  "screens": [
+   "SL1",
+   "SL2",
+   "SL3",
+   "SL4",
+   "SL5",
+   "SL6",
+   "SL7",
+   "SL8",
+   "SL9"
+  ],
+  "checks": 5344,
+  "passed": 5344,
+  "failed": 0
+ },
+ "sha256": "a23cc60ae840694cc6500f0e6318b46021597602b16021cba09fa2cac9824175",
+ "failed": [],
+ "kinds": {
+  "the screen the strip names": {
+   "held": 63,
+   "failed": 0
+  },
+  "no sideways scroll": {
+   "held": 182,
+   "failed": 0
+  },
+  "every row has the two places in order: run, person": {
+   "held": 182,
+   "failed": 0
+  },
+  "the run place holds only what the tool does": {
+   "held": 182,
+   "failed": 0
+  },
+  "the person place holds only what the person does": {
+   "held": 182,
+   "failed": 0
+  },
+  "nothing that runs or decides is outside the two places": {
+   "held": 182,
+   "failed": 0
+  },
+  "under an open row there is no button but 기록 and 작업 화면 열기": {
+   "held": 182,
+   "failed": 0
+  },
+  "the state starts on one line for every row": {
+   "held": 88,
+   "failed": 0
+  },
+  "the words of the state start on one line, with or without a dot": {
+   "held": 88,
+   "failed": 0
+  },
+  "the run place is one column": {
+   "held": 88,
+   "failed": 0
+  },
+  "the person place is one column": {
+   "held": 88,
+   "failed": 0
+  },
+  "the fold is one column": {
+   "held": 88,
+   "failed": 0
+  },
+  "the name ends before the state": {
+   "held": 88,
+   "failed": 0
+  },
+  "every button of the run place starts at its place and is as wide as it": {
+   "held": 182,
+   "failed": 0
+  },
+  "every button of the person place starts at its place and is as wide as it": {
+   "held": 182,
+   "failed": 0
+  },
+  "the places of a row do not overlap": {
+   "held": 182,
+   "failed": 0
+  },
+  "at most one dark button on the page, and it is the way on with the procedure": {
+   "held": 182,
+   "failed": 0
+  },
+  "the heading row with the dark button is in sight wherever the list is scrolled": {
+   "held": 182,
+   "failed": 0
+  },
+  "a stage row uses only the place of what the tool does": {
+   "held": 182,
+   "failed": 0
+  },
+  "the record line starts under the job name and the last way on ends at the fold": {
+   "held": 182,
+   "failed": 0
+  },
+  "every button of the two places is one shape: the same frame, corner, height and weight": {
+   "held": 182,
+   "failed": 0
+  },
+  "a job has one way to its own screen, not two": {
+   "held": 182,
+   "failed": 0
+  },
+  "what is to do now has one look: filled with the accent, framed with the accent": {
+   "held": 175,
+   "failed": 0
+  },
+  "what is done and still possible has one look: the plain frame on the surface": {
+   "held": 175,
+   "failed": 0
+  },
+  "a button that is off while the tool runs has the look of a control that is off": {
+   "held": 175,
+   "failed": 0
+  },
+  "the fill of what is to do is not the fill of what is done, nor of the row it stands on": {
+   "held": 175,
+   "failed": 0
+  },
+  "the words of every button stand out from its fill": {
+   "held": 175,
+   "failed": 0
+  },
+  "a person's job to do has its button in the person place": {
+   "held": 86,
+   "failed": 0
+  },
+  "a job to run has 실행 in the run place": {
+   "held": 96,
+   "failed": 0
+  },
+  "a finished run keeps 다시 실행, quiet, in the run place": {
+   "held": 60,
+   "failed": 0
+  },
+  "a failed run has 다시 실행 standing out in the run place": {
+   "held": 14,
+   "failed": 0
+  },
+  "시작 is off and nothing else can be pressed in the list": {
+   "held": 7,
+   "failed": 0
+  },
+  "an answer that settles the job is quiet in its place; one that does not stands out": {
+   "held": 66,
+   "failed": 0
+  },
+  "an open stage with two jobs to run has 모두 실행 in the run place": {
+   "held": 7,
+   "failed": 0
+  },
+  "a result waiting for a person has a button in the person place": {
+   "held": 30,
+   "failed": 0
+  },
+  "a job with both: 다시 실행 in the run place and 판정 선택 in the person place": {
+   "held": 7,
+   "failed": 0
+  },
+  "a check list has no button and says how many are ticked": {
+   "held": 7,
+   "failed": 0
+  },
+  "a person's job with its own words offers its usual answer": {
+   "held": 7,
+   "failed": 0
+  },
+  "a job done on its own screen has 작업 화면 열기 in the person place": {
+   "held": 7,
+   "failed": 0
+  },
+  "jobs the tool runs first have 실행 and nothing yet for the person": {
+   "held": 7,
+   "failed": 0
+  },
+  "the run place starts on one line for stages and jobs": {
+   "held": 94,
+   "failed": 0
+  },
+  "the person place starts on one line for stages and jobs": {
+   "held": 94,
+   "failed": 0
+  },
+  "the words of the state start on one line among jobs and among stages": {
+   "held": 94,
+   "failed": 0
+  },
+  "the places stay inside the list": {
+   "held": 94,
+   "failed": 0
+  },
+  "first screen: every stage folded, one 시작": {
+   "held": 4,
+   "failed": 0
+  },
+  "시작 unfolds the first stage and the focus is on the first job's name, not on a button that decides or runs": {
+   "held": 4,
+   "failed": 0
+  },
+  "no row changed its height": {
+   "held": 36,
+   "failed": 0
+  },
+  "nothing folded or unfolded by itself": {
+   "held": 36,
+   "failed": 0
+  },
+  "the focus stays with the job that was acted on (or in a field), never on a button of another job": {
+   "held": 64,
+   "failed": 0
+  },
+  "a/person keeps its place through the states of the job": {
+   "held": 12,
+   "failed": 0
+  },
+  "b/run keeps its place through the states of the job": {
+   "held": 12,
+   "failed": 0
+  },
+  "a second press right after 적합 does not open the menu that now stands in its place": {
+   "held": 4,
+   "failed": 0
+  },
+  "an answered job keeps a quiet 판정 바꾸기 where 적합 was": {
+   "held": 4,
+   "failed": 0
+  },
+  "while it runs the button is off in the same place": {
+   "held": 4,
+   "failed": 0
+  },
+  "a press right after a run ended does not run the job again": {
+   "held": 4,
+   "failed": 0
+  },
+  "when the open stage is done the dark button above the list reads 이어서 하기, and the stage row has no button": {
+   "held": 4,
+   "failed": 0
+  },
+  "이어서 하기 folds the finished stage and unfolds the next; a second press at once does nothing more": {
+   "held": 4,
+   "failed": 0
+  },
+  "c/run keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "d/person keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "when every job is settled the one dark button is 끝내기": {
+   "held": 4,
+   "failed": 0
+  },
+  "a second press right after 끝내기 does not start a round with 시작, which now stands there": {
+   "held": 4,
+   "failed": 0
+  },
+  "끝내기: the first screen again, every stage folded, the focus on the screen itself": {
+   "held": 4,
+   "failed": 0
+  },
+  "the procedure with every kind of job opens folded with one 시작": {
+   "held": 4,
+   "failed": 0
+  },
+  "시작 opens the job that asks for values with its field ready": {
+   "held": 4,
+   "failed": 0
+  },
+  "적합 without a value the job must have is not taken; the field says so and has the focus": {
+   "held": 4,
+   "failed": 0
+  },
+  "m1/run keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "ma/person keeps its place through the states of the job": {
+   "held": 16,
+   "failed": 0
+  },
+  "mb/run keeps its place through the states of the job": {
+   "held": 16,
+   "failed": 0
+  },
+  "mc/run keeps its place through the states of the job": {
+   "held": 16,
+   "failed": 0
+  },
+  "what was typed is still there after the answer": {
+   "held": 4,
+   "failed": 0
+  },
+  "after the tool ran, 판정 선택 appears in the person place and 다시 실행 stays in the run place": {
+   "held": 4,
+   "failed": 0
+  },
+  "the verdict menu opens by its control, inside the panel, with the answers": {
+   "held": 4,
+   "failed": 0
+  },
+  "Escape closes the menu and the focus is back on its control": {
+   "held": 4,
+   "failed": 0
+  },
+  "이어서 하기 opens the next stage and folds the finished one": {
+   "held": 4,
+   "failed": 0
+  },
+  "a ticked list is done without a button": {
+   "held": 4,
+   "failed": 0
+  },
+  "판정 바꾸기 opens every answer with the one that holds": {
+   "held": 4,
+   "failed": 0
+  },
+  "me/person keeps its place through the states of the job": {
+   "held": 8,
+   "failed": 0
+  },
+  "mf/run keeps its place through the states of the job": {
+   "held": 8,
+   "failed": 0
+  },
+  "an open stage with two jobs to run has 모두 실행 in the run place of its row": {
+   "held": 4,
+   "failed": 0
+  },
+  "while the stage runs its button is off in the same place": {
+   "held": 4,
+   "failed": 0
+  },
+  "after the stage ran: 목록 확정 and 작업 화면 열기 in the person place, 다시 실행 quiet in the run place, no stage button": {
+   "held": 4,
+   "failed": 0
+  },
+  "mg/run keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "mh/run keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "mh/person keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "mi/person keeps its place through the states of the job": {
+   "held": 4,
+   "failed": 0
+  },
+  "a job done on its own screen keeps 작업 화면 열기 in the same place, quiet": {
+   "held": 4,
+   "failed": 0
+  },
+  "every kind of job done: 끝내기, in sight without scrolling back": {
+   "held": 4,
+   "failed": 0
+  },
+  "끝내기 returns to the first screen": {
+   "held": 4,
+   "failed": 0
+  },
+  "미흡: red on the job, 미흡 1 on its stage, and 판정 바꾸기 standing out in the person place": {
+   "held": 1,
+   "failed": 0
+  },
+  "the round cannot be finished while an answer is poor": {
+   "held": 1,
+   "failed": 0
+  },
+  "a press on the state of a row unfolds that row and nothing else": {
+   "held": 1,
+   "failed": 0
+  },
+  "a press on an empty place does nothing": {
+   "held": 1,
+   "failed": 0
+  },
+  "the opened row shows its record line, 기록 and 작업 화면 열기, and its buttons are still on the row": {
+   "held": 1,
+   "failed": 0
+  },
+  "기록 shows the record under the line": {
+   "held": 1,
+   "failed": 0
+  },
+  "folding one stage leaves the others and the open job as they were": {
+   "held": 1,
+   "failed": 0
+  },
+  "under a job done on its own screen there is only 기록": {
+   "held": 1,
+   "failed": 0
+  },
+  "scrolled to the end, the heading row is in sight at the top edge, with nothing showing above it": {
+   "held": 3,
+   "failed": 0
+  }
+ }
+}

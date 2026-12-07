@@ -1,0 +1,6292 @@
+[
+ {
+  "note": "the line of a failed command above the screen (not in the mock), taken out before reading",
+  "where": {
+   "SL4/1920": "요청을 완료하지 못했습니다. 권한과 입력을 확인해 주세요.",
+   "SL4-open/1920": "요청을 완료하지 못했습니다. 권한과 입력을 확인해 주세요."
+  },
+  "after_finish": {
+   "focus": "ees-work-content",
+   "folded": true,
+   "rounds": 1
+  }
+ },
+ {
+  "state": "SL1",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 48,
+   "product": 48
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 8,
+    "element": "button.ew-icon-button",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "disabled": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 9,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL2",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 78,
+   "product": 78
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 32,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 33,
+    "element": "strong.",
+    "text": "대상 서버 확인",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "small.",
+    "text": "· 이번에 확인할 서버를 정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 48,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 49,
+    "element": "strong.",
+    "text": "서버 IP 조회",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 50,
+    "element": "small.",
+    "text": "· 자산 목록에서 서버 IP를 가져옵니다.",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 81,
+   "product": 81
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 60,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 61,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 62,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4-open",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 84,
+   "product": 86
+  },
+  "differences": [
+   {
+    "kind": "count",
+    "mock": 84,
+    "product": 86
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 57,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 실패 · 대상에서 응답이 없습니다",
+      "1차 실행 · 2026. 12. 06. 10:24 · 실행 실패"
+     ],
+     "w": [
+      787,
+      696
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 58,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "자세히",
+      "판정 근거"
+     ],
+     "x": [
+      964,
+      873
+     ],
+     "y": [
+      425,
+      426
+     ],
+     "w": [
+      52,
+      79
+     ],
+     "h": [
+      28,
+      26
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "8px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 59,
+    "element": "div.ew-run-job",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job",
+      "img.ew-icon"
+     ],
+     "x": [
+      73,
+      933
+     ],
+     "y": [
+      467,
+      432
+     ],
+     "w": [
+      951,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "div.ew-run-job-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-row",
+      "button.ew-text"
+     ],
+     "text": [
+      "",
+      "자세히"
+     ],
+     "x": [
+      73,
+      964
+     ],
+     "y": [
+      467,
+      425
+     ],
+     "w": [
+      951,
+      52
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 61,
+    "element": "button.ew-run-job-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-job-toggle",
+      "div.ew-run-job"
+     ],
+     "x": [
+      131,
+      73
+     ],
+     "w": [
+      607,
+      951
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 62,
+    "element": "span.ew-center-task-number",
+    "text": "2",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-job-row"
+     ],
+     "text": [
+      "2",
+      ""
+     ],
+     "x": [
+      131,
+      73
+     ],
+     "y": [
+      484,
+      467
+     ],
+     "w": [
+      22,
+      951
+     ],
+     "h": [
+      22,
+      56
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "600 12px/18px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-job-text",
+      "button.ew-run-job-toggle"
+     ],
+     "x": [
+      165,
+      131
+     ],
+     "y": [
+      473,
+      467
+     ],
+     "w": [
+      256,
+      607
+     ],
+     "h": [
+      44,
+      56
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "sig": [
+      "strong.",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "OA망 대역 확인",
+      "2"
+     ],
+     "x": [
+      165,
+      131
+     ],
+     "y": [
+      473,
+      484
+     ],
+     "w": [
+      256,
+      22
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(65, 73, 89)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "600 14px/22px",
+      "600 12px/18px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "sig": [
+      "small.",
+      "span.ew-run-job-text"
+     ],
+     "text": [
+      "· 조회한 IP가 OA망 대역인지 봅니다.",
+      ""
+     ],
+     "y": [
+      497,
+      473
+     ],
+     "w": [
+      256,
+      255
+     ],
+     "h": [
+      20,
+      44
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 66,
+    "element": "b.",
+    "text": "직접 판정",
+    "differs": {
+     "sig": [
+      "b.",
+      "strong."
+     ],
+     "text": [
+      "직접 판정",
+      "OA망 대역 확인"
+     ],
+     "y": [
+      497,
+      473
+     ],
+     "w": [
+      51,
+      255
+     ],
+     "h": [
+      19,
+      22
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "600 13px/20px",
+      "600 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 67,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "small."
+     ],
+     "text": [
+      "",
+      "· 조회한 IP가 OA망 대역인지 봅니다."
+     ],
+     "x": [
+      750,
+      165
+     ],
+     "y": [
+      485,
+      497
+     ],
+     "w": [
+      112,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 68,
+    "element": "span.",
+    "text": "확인 필요",
+    "differs": {
+     "sig": [
+      "span.",
+      "b."
+     ],
+     "text": [
+      "확인 필요",
+      "직접 판정"
+     ],
+     "x": [
+      750,
+      165
+     ],
+     "y": [
+      485,
+      497
+     ],
+     "h": [
+      20,
+      19
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(65, 73, 89)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "600 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 69,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      874,
+      750
+     ],
+     "y": [
+      467,
+      485
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 70,
+    "element": "span.ew-vd-confirm",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-vd-confirm",
+      "span."
+     ],
+     "text": [
+      "",
+      "확인 필요"
+     ],
+     "x": [
+      874,
+      750
+     ],
+     "y": [
+      479,
+      485
+     ],
+     "w": [
+      108,
+      51
+     ],
+     "h": [
+      32,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "6px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 71,
+    "element": "button.ew-vd-confirm-main",
+    "text": "적합",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-main",
+      "span.ew-run-act"
+     ],
+     "text": [
+      "적합",
+      ""
+     ],
+     "x": [
+      875,
+      874
+     ],
+     "y": [
+      480,
+      467
+     ],
+     "w": [
+      75,
+      108
+     ],
+     "h": [
+      30,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 72,
+    "element": "button.ew-vd-confirm-more",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-more",
+      "span.ew-vd-confirm"
+     ],
+     "x": [
+      950,
+      874
+     ],
+     "y": [
+      480,
+      479
+     ],
+     "w": [
+      31,
+      108
+     ],
+     "h": [
+      30,
+      32
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "6px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 73,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon",
+      "button.ew-vd-confirm-main"
+     ],
+     "text": [
+      "",
+      "적합"
+     ],
+     "x": [
+      959,
+      875
+     ],
+     "y": [
+      488,
+      480
+     ],
+     "w": [
+      14,
+      75
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 74,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "button.ew-vd-confirm-more"
+     ],
+     "x": [
+      994,
+      950
+     ],
+     "y": [
+      488,
+      480
+     ],
+     "w": [
+      14,
+      31
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 75,
+    "element": "div.ew-center-task-row.ew-run-stage",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-center-task-row.ew-run-stage",
+      "img.ew-icon"
+     ],
+     "x": [
+      73,
+      959
+     ],
+     "y": [
+      533,
+      488
+     ],
+     "w": [
+      951,
+      14
+     ],
+     "h": [
+      57,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "border": [
+      "1px rgb(233, 235, 239)",
+      "none"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 76,
+    "element": "div.ew-run-stage-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-stage-row",
+      "img.ew-icon.ew-run-fold"
+     ],
+     "x": [
+      73,
+      994
+     ],
+     "y": [
+      534,
+      488
+     ],
+     "w": [
+      951,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 77,
+    "element": "button.ew-run-stage-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-stage-toggle",
+      "div.ew-center-task-row.ew-run-stage"
+     ],
+     "x": [
+      89,
+      73
+     ],
+     "y": [
+      534,
+      533
+     ],
+     "w": [
+      649,
+      951
+     ],
+     "h": [
+      56,
+      57
+     ],
+     "border": [
+      "none",
+      "1px rgb(233, 235, 239)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 78,
+    "element": "span.ew-center-task-number",
+    "text": "3",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-stage-row"
+     ],
+     "text": [
+      "3",
+      ""
+     ],
+     "x": [
+      89,
+      73
+     ],
+     "y": [
+      548,
+      534
+     ],
+     "w": [
+      28,
+      951
+     ],
+     "h": [
+      28,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "700 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(23, 27, 34)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 79,
+    "element": "strong.",
+    "text": "서버 → OA망 ping 테스트",
+    "differs": {
+     "sig": [
+      "strong.",
+      "button.ew-run-stage-toggle"
+     ],
+     "text": [
+      "서버 → OA망 ping 테스트",
+      ""
+     ],
+     "x": [
+      131,
+      89
+     ],
+     "y": [
+      550,
+      534
+     ],
+     "w": [
+      177,
+      649
+     ],
+     "h": [
+      24,
+      56
+     ],
+     "font": [
+      "700 16px/24px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 80,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "",
+      "3"
+     ],
+     "x": [
+      750,
+      89
+     ],
+     "y": [
+      552,
+      548
+     ],
+     "w": [
+      112,
+      28
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "700 13px/20px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 81,
+    "element": "span.",
+    "text": "0 / 2 완료",
+    "differs": {
+     "sig": [
+      "span.",
+      "strong."
+     ],
+     "text": [
+      "0 / 2 완료",
+      "서버 → OA망 ping 테스트"
+     ],
+     "x": [
+      750,
+      131
+     ],
+     "y": [
+      552,
+      550
+     ],
+     "w": [
+      54,
+      177
+     ],
+     "h": [
+      20,
+      24
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "700 16px/24px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 82,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      874,
+      750
+     ],
+     "y": [
+      534,
+      552
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 83,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "span."
+     ],
+     "text": [
+      "",
+      "0 / 2 완료"
+     ],
+     "x": [
+      994,
+      750
+     ],
+     "y": [
+      555,
+      552
+     ],
+     "w": [
+      14,
+      54
+     ],
+     "h": [
+      14,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 76,
+   "product": 76
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 42,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 55,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 56,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 57,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 63,
+    "element": "button.ew-vd-confirm-main",
+    "text": "적합",
+    "differs": {
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgb(243, 245, 248)"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3-open",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 86,
+   "product": 90
+  },
+  "differences": [
+   {
+    "kind": "count",
+    "mock": 86,
+    "product": 90
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 42,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 52,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "2차 실행 · 2026. 12. 06. 10:24 · 실행 완료"
+     ],
+     "w": [
+      669,
+      578
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 53,
+    "element": "button.ew-vd-run",
+    "text": "",
+    "differs": {
+     "x": [
+      846,
+      755
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 54,
+    "element": "svg.",
+    "text": "",
+    "differs": {
+     "x": [
+      863,
+      772
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 55,
+    "element": "path.",
+    "text": "",
+    "differs": {
+     "x": [
+      866,
+      775
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 56,
+    "element": "span.",
+    "text": "다시 실행",
+    "differs": {
+     "x": [
+      883,
+      792
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 57,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "자세히",
+      "판정 근거"
+     ],
+     "x": [
+      964,
+      873
+     ],
+     "y": [
+      427,
+      428
+     ],
+     "w": [
+      52,
+      79
+     ],
+     "h": [
+      28,
+      26
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "8px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 58,
+    "element": "div.ew-run-job",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job",
+      "img.ew-icon"
+     ],
+     "x": [
+      73,
+      933
+     ],
+     "y": [
+      471,
+      434
+     ],
+     "w": [
+      951,
+      14
+     ],
+     "h": [
+      108,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 59,
+    "element": "div.ew-run-job-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-row",
+      "button.ew-text"
+     ],
+     "text": [
+      "",
+      "자세히"
+     ],
+     "x": [
+      73,
+      964
+     ],
+     "y": [
+      471,
+      427
+     ],
+     "w": [
+      951,
+      52
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "bg": [
+      "rgb(237, 242, 250)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "button.ew-run-job-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-job-toggle",
+      "div.ew-run-job"
+     ],
+     "x": [
+      131,
+      73
+     ],
+     "w": [
+      607,
+      951
+     ],
+     "h": [
+      56,
+      108
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 61,
+    "element": "span.ew-center-task-number",
+    "text": "2",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-job-row"
+     ],
+     "text": [
+      "2",
+      ""
+     ],
+     "x": [
+      131,
+      73
+     ],
+     "y": [
+      488,
+      471
+     ],
+     "w": [
+      22,
+      951
+     ],
+     "h": [
+      22,
+      56
+     ],
+     "color": [
+      "rgb(255, 255, 255)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgb(43, 95, 168)",
+      "rgb(237, 242, 250)"
+     ],
+     "font": [
+      "600 12px/18px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(43, 95, 168)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 62,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-job-text",
+      "button.ew-run-job-toggle"
+     ],
+     "x": [
+      165,
+      131
+     ],
+     "y": [
+      477,
+      471
+     ],
+     "w": [
+      256,
+      607
+     ],
+     "h": [
+      44,
+      56
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 63,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "sig": [
+      "strong.",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "OA망 대역 확인",
+      "2"
+     ],
+     "x": [
+      165,
+      131
+     ],
+     "y": [
+      477,
+      488
+     ],
+     "w": [
+      256,
+      22
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(255, 255, 255)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(43, 95, 168)"
+     ],
+     "font": [
+      "600 14px/22px",
+      "600 12px/18px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(43, 95, 168)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 64,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "sig": [
+      "small.",
+      "span.ew-run-job-text"
+     ],
+     "text": [
+      "· 조회한 IP가 OA망 대역인지 봅니다.",
+      ""
+     ],
+     "y": [
+      501,
+      477
+     ],
+     "w": [
+      256,
+      255
+     ],
+     "h": [
+      20,
+      44
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 65,
+    "element": "b.",
+    "text": "직접 판정",
+    "differs": {
+     "sig": [
+      "b.",
+      "strong."
+     ],
+     "text": [
+      "직접 판정",
+      "OA망 대역 확인"
+     ],
+     "y": [
+      501,
+      477
+     ],
+     "w": [
+      51,
+      255
+     ],
+     "h": [
+      19,
+      22
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "600 13px/20px",
+      "600 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 66,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "small."
+     ],
+     "text": [
+      "",
+      "· 조회한 IP가 OA망 대역인지 봅니다."
+     ],
+     "x": [
+      750,
+      165
+     ],
+     "y": [
+      489,
+      501
+     ],
+     "w": [
+      112,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 67,
+    "element": "span.",
+    "text": "확인 필요",
+    "differs": {
+     "sig": [
+      "span.",
+      "b."
+     ],
+     "text": [
+      "확인 필요",
+      "직접 판정"
+     ],
+     "x": [
+      750,
+      165
+     ],
+     "y": [
+      489,
+      501
+     ],
+     "h": [
+      20,
+      19
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(65, 73, 89)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "600 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 68,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      874,
+      750
+     ],
+     "y": [
+      471,
+      489
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 69,
+    "element": "span.ew-vd-confirm",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-vd-confirm",
+      "span."
+     ],
+     "text": [
+      "",
+      "확인 필요"
+     ],
+     "x": [
+      874,
+      750
+     ],
+     "y": [
+      483,
+      489
+     ],
+     "w": [
+      108,
+      51
+     ],
+     "h": [
+      32,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "6px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 70,
+    "element": "button.ew-vd-confirm-main",
+    "text": "적합",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-main",
+      "span.ew-run-act"
+     ],
+     "text": [
+      "적합",
+      ""
+     ],
+     "x": [
+      875,
+      874
+     ],
+     "y": [
+      484,
+      471
+     ],
+     "w": [
+      75,
+      108
+     ],
+     "h": [
+      30,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 71,
+    "element": "button.ew-vd-confirm-more",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-more",
+      "span.ew-vd-confirm"
+     ],
+     "x": [
+      950,
+      874
+     ],
+     "y": [
+      484,
+      483
+     ],
+     "w": [
+      31,
+      108
+     ],
+     "h": [
+      30,
+      32
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "6px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 72,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon",
+      "button.ew-vd-confirm-main"
+     ],
+     "text": [
+      "",
+      "적합"
+     ],
+     "x": [
+      959,
+      875
+     ],
+     "y": [
+      492,
+      484
+     ],
+     "w": [
+      14,
+      75
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 73,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "button.ew-vd-confirm-more"
+     ],
+     "x": [
+      994,
+      950
+     ],
+     "y": [
+      492,
+      484
+     ],
+     "w": [
+      14,
+      31
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 74,
+    "element": "div.ew-run-job-under",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-under",
+      "img.ew-icon"
+     ],
+     "x": [
+      73,
+      959
+     ],
+     "y": [
+      527,
+      492
+     ],
+     "w": [
+      951,
+      14
+     ],
+     "h": [
+      52,
+      14
+     ],
+     "bg": [
+      "rgb(237, 242, 250)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 75,
+    "element": "p.",
+    "text": "아직 기록이 없습니다.",
+    "differs": {
+     "sig": [
+      "p.",
+      "img.ew-icon.ew-run-fold"
+     ],
+     "text": [
+      "아직 기록이 없습니다.",
+      ""
+     ],
+     "x": [
+      165,
+      994
+     ],
+     "y": [
+      541,
+      492
+     ],
+     "w": [
+      787,
+      14
+     ],
+     "h": [
+      20,
+      14
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 76,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "div.ew-run-job-under"
+     ],
+     "text": [
+      "자세히",
+      ""
+     ],
+     "x": [
+      964,
+      73
+     ],
+     "y": [
+      537,
+      527
+     ],
+     "w": [
+      52,
+      951
+     ],
+     "h": [
+      28,
+      52
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(237, 242, 250)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "radius": [
+      "8px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 77,
+    "element": "div.ew-center-task-row.ew-run-stage",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-center-task-row.ew-run-stage",
+      "p."
+     ],
+     "text": [
+      "",
+      "아직 기록이 없습니다."
+     ],
+     "x": [
+      73,
+      165
+     ],
+     "y": [
+      589,
+      541
+     ],
+     "w": [
+      951,
+      696
+     ],
+     "h": [
+      57,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(233, 235, 239)",
+      "none"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 78,
+    "element": "div.ew-run-stage-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-stage-row",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "",
+      "판정 기록"
+     ],
+     "x": [
+      73,
+      873
+     ],
+     "y": [
+      590,
+      538
+     ],
+     "w": [
+      951,
+      79
+     ],
+     "h": [
+      56,
+      26
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 79,
+    "element": "button.ew-run-stage-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-stage-toggle",
+      "img.ew-icon"
+     ],
+     "x": [
+      89,
+      933
+     ],
+     "y": [
+      590,
+      544
+     ],
+     "w": [
+      649,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 80,
+    "element": "span.ew-center-task-number",
+    "text": "3",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "button.ew-text"
+     ],
+     "text": [
+      "3",
+      "자세히"
+     ],
+     "x": [
+      89,
+      964
+     ],
+     "y": [
+      604,
+      537
+     ],
+     "w": [
+      28,
+      52
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "700 13px/20px",
+      "500 13px/20px"
+     ],
+     "border": [
+      "1px rgb(23, 27, 34)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 81,
+    "element": "strong.",
+    "text": "서버 → OA망 ping 테스트",
+    "differs": {
+     "sig": [
+      "strong.",
+      "div.ew-center-task-row.ew-run-stage"
+     ],
+     "text": [
+      "서버 → OA망 ping 테스트",
+      ""
+     ],
+     "x": [
+      131,
+      73
+     ],
+     "y": [
+      606,
+      589
+     ],
+     "w": [
+      177,
+      951
+     ],
+     "h": [
+      24,
+      57
+     ],
+     "font": [
+      "700 16px/24px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(233, 235, 239)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 82,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "div.ew-run-stage-row"
+     ],
+     "x": [
+      750,
+      73
+     ],
+     "y": [
+      608,
+      590
+     ],
+     "w": [
+      112,
+      951
+     ],
+     "h": [
+      20,
+      56
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 83,
+    "element": "span.",
+    "text": "0 / 2 완료",
+    "differs": {
+     "sig": [
+      "span.",
+      "button.ew-run-stage-toggle"
+     ],
+     "text": [
+      "0 / 2 완료",
+      ""
+     ],
+     "x": [
+      750,
+      89
+     ],
+     "y": [
+      608,
+      590
+     ],
+     "w": [
+      54,
+      649
+     ],
+     "h": [
+      20,
+      56
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 84,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "",
+      "3"
+     ],
+     "x": [
+      874,
+      89
+     ],
+     "y": [
+      590,
+      604
+     ],
+     "w": [
+      108,
+      28
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "700 13px/20px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 85,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "strong."
+     ],
+     "text": [
+      "",
+      "서버 → OA망 ping 테스트"
+     ],
+     "x": [
+      994,
+      131
+     ],
+     "y": [
+      611,
+      606
+     ],
+     "w": [
+      14,
+      177
+     ],
+     "h": [
+      14,
+      24
+     ],
+     "font": [
+      "400 14px/22px",
+      "700 16px/24px"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL5",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 50,
+   "product": 50
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL6",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 54,
+   "product": 54
+  },
+  "differences": [
+   {
+    "kind": "screen",
+    "at": 4,
+    "element": "h2.",
+    "text": "방화벽 확인",
+    "differs": {
+     "text": [
+      "방화벽 확인",
+      "방화벽 확인(작업 전)"
+     ],
+     "w": [
+      116,
+      205
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 8,
+    "element": "button.ew-icon-button",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "disabled": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 9,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 15,
+    "element": "span.",
+    "text": "작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해",
+    "differs": {
+     "w": [
+      795,
+      796
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 16,
+    "element": "button.ew-text",
+    "text": "워크스페이스에서 열기",
+    "differs": {
+     "x": [
+      891,
+      892
+     ],
+     "w": [
+      130,
+      129
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL7",
+  "window": 1920,
+  "mock_window": [
+   1920,
+   1153
+  ],
+  "mock_first": [
+   [
+    1920,
+    1080
+   ],
+   1104
+  ],
+  "middle": {
+   "mock": [
+    1104,
+    1032
+   ],
+   "product": [
+    1104,
+    1032
+   ]
+  },
+  "elements": {
+   "mock": 173,
+   "product": 173
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "11월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "11월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      239,
+      238
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL1",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 48,
+   "product": 48
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 8,
+    "element": "button.ew-icon-button",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "disabled": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 9,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL2",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 78,
+   "product": 78
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 32,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 33,
+    "element": "strong.",
+    "text": "대상 서버 확인",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 34,
+    "element": "small.",
+    "text": "· 이번에 확인할 서버를 정합니다.",
+    "differs": {
+     "w": [
+      235,
+      234
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 48,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 49,
+    "element": "strong.",
+    "text": "서버 IP 조회",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 50,
+    "element": "small.",
+    "text": "· 자산 목록에서 서버 IP를 가져옵니다.",
+    "differs": {
+     "w": [
+      263,
+      262
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 81,
+   "product": 81
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 60,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 61,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 62,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL4-open",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 84,
+   "product": 86
+  },
+  "differences": [
+   {
+    "kind": "count",
+    "mock": 84,
+    "product": 86
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 45,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 57,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 실패 · 대상에서 응답이 없습니다",
+      "1차 실행 · 2026. 12. 06. 10:24 · 실행 실패"
+     ],
+     "w": [
+      593,
+      502
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 58,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "자세히",
+      "판정 근거"
+     ],
+     "x": [
+      730,
+      639
+     ],
+     "y": [
+      425,
+      426
+     ],
+     "w": [
+      52,
+      79
+     ],
+     "h": [
+      28,
+      26
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "8px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 59,
+    "element": "div.ew-run-job",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job",
+      "img.ew-icon"
+     ],
+     "x": [
+      33,
+      699
+     ],
+     "y": [
+      467,
+      432
+     ],
+     "w": [
+      757,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "div.ew-run-job-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-row",
+      "button.ew-text"
+     ],
+     "text": [
+      "",
+      "자세히"
+     ],
+     "x": [
+      33,
+      730
+     ],
+     "y": [
+      467,
+      425
+     ],
+     "w": [
+      757,
+      52
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 61,
+    "element": "button.ew-run-job-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-job-toggle",
+      "div.ew-run-job"
+     ],
+     "x": [
+      91,
+      33
+     ],
+     "w": [
+      413,
+      757
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 62,
+    "element": "span.ew-center-task-number",
+    "text": "2",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-job-row"
+     ],
+     "text": [
+      "2",
+      ""
+     ],
+     "x": [
+      91,
+      33
+     ],
+     "y": [
+      484,
+      467
+     ],
+     "w": [
+      22,
+      757
+     ],
+     "h": [
+      22,
+      56
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "600 12px/18px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 63,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-job-text",
+      "button.ew-run-job-toggle"
+     ],
+     "x": [
+      125,
+      91
+     ],
+     "y": [
+      473,
+      467
+     ],
+     "w": [
+      256,
+      413
+     ],
+     "h": [
+      44,
+      56
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 64,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "sig": [
+      "strong.",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "OA망 대역 확인",
+      "2"
+     ],
+     "x": [
+      125,
+      91
+     ],
+     "y": [
+      473,
+      484
+     ],
+     "w": [
+      256,
+      22
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(65, 73, 89)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "600 14px/22px",
+      "600 12px/18px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 65,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "sig": [
+      "small.",
+      "span.ew-run-job-text"
+     ],
+     "text": [
+      "· 조회한 IP가 OA망 대역인지 봅니다.",
+      ""
+     ],
+     "y": [
+      497,
+      473
+     ],
+     "w": [
+      256,
+      255
+     ],
+     "h": [
+      20,
+      44
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 66,
+    "element": "b.",
+    "text": "직접 판정",
+    "differs": {
+     "sig": [
+      "b.",
+      "strong."
+     ],
+     "text": [
+      "직접 판정",
+      "OA망 대역 확인"
+     ],
+     "y": [
+      497,
+      473
+     ],
+     "w": [
+      51,
+      255
+     ],
+     "h": [
+      19,
+      22
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "600 13px/20px",
+      "600 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 67,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "small."
+     ],
+     "text": [
+      "",
+      "· 조회한 IP가 OA망 대역인지 봅니다."
+     ],
+     "x": [
+      516,
+      125
+     ],
+     "y": [
+      485,
+      497
+     ],
+     "w": [
+      112,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 68,
+    "element": "span.",
+    "text": "확인 필요",
+    "differs": {
+     "sig": [
+      "span.",
+      "b."
+     ],
+     "text": [
+      "확인 필요",
+      "직접 판정"
+     ],
+     "x": [
+      516,
+      125
+     ],
+     "y": [
+      485,
+      497
+     ],
+     "h": [
+      20,
+      19
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(65, 73, 89)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "600 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 69,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      640,
+      516
+     ],
+     "y": [
+      467,
+      485
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 70,
+    "element": "span.ew-vd-confirm",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-vd-confirm",
+      "span."
+     ],
+     "text": [
+      "",
+      "확인 필요"
+     ],
+     "x": [
+      640,
+      516
+     ],
+     "y": [
+      479,
+      485
+     ],
+     "w": [
+      108,
+      51
+     ],
+     "h": [
+      32,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "6px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 71,
+    "element": "button.ew-vd-confirm-main",
+    "text": "적합",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-main",
+      "span.ew-run-act"
+     ],
+     "text": [
+      "적합",
+      ""
+     ],
+     "x": [
+      641,
+      640
+     ],
+     "y": [
+      480,
+      467
+     ],
+     "w": [
+      75,
+      108
+     ],
+     "h": [
+      30,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 72,
+    "element": "button.ew-vd-confirm-more",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-more",
+      "span.ew-vd-confirm"
+     ],
+     "x": [
+      716,
+      640
+     ],
+     "y": [
+      480,
+      479
+     ],
+     "w": [
+      31,
+      108
+     ],
+     "h": [
+      30,
+      32
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "6px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 73,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon",
+      "button.ew-vd-confirm-main"
+     ],
+     "text": [
+      "",
+      "적합"
+     ],
+     "x": [
+      725,
+      641
+     ],
+     "y": [
+      488,
+      480
+     ],
+     "w": [
+      14,
+      75
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 74,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "button.ew-vd-confirm-more"
+     ],
+     "x": [
+      760,
+      716
+     ],
+     "y": [
+      488,
+      480
+     ],
+     "w": [
+      14,
+      31
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 75,
+    "element": "div.ew-center-task-row.ew-run-stage",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-center-task-row.ew-run-stage",
+      "img.ew-icon"
+     ],
+     "x": [
+      33,
+      725
+     ],
+     "y": [
+      533,
+      488
+     ],
+     "w": [
+      757,
+      14
+     ],
+     "h": [
+      57,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "border": [
+      "1px rgb(233, 235, 239)",
+      "none"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 76,
+    "element": "div.ew-run-stage-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-stage-row",
+      "img.ew-icon.ew-run-fold"
+     ],
+     "x": [
+      33,
+      760
+     ],
+     "y": [
+      534,
+      488
+     ],
+     "w": [
+      757,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 77,
+    "element": "button.ew-run-stage-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-stage-toggle",
+      "div.ew-center-task-row.ew-run-stage"
+     ],
+     "x": [
+      49,
+      33
+     ],
+     "y": [
+      534,
+      533
+     ],
+     "w": [
+      455,
+      757
+     ],
+     "h": [
+      56,
+      57
+     ],
+     "border": [
+      "none",
+      "1px rgb(233, 235, 239)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 78,
+    "element": "span.ew-center-task-number",
+    "text": "3",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-stage-row"
+     ],
+     "text": [
+      "3",
+      ""
+     ],
+     "x": [
+      49,
+      33
+     ],
+     "y": [
+      548,
+      534
+     ],
+     "w": [
+      28,
+      757
+     ],
+     "h": [
+      28,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "700 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(23, 27, 34)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 79,
+    "element": "strong.",
+    "text": "서버 → OA망 ping 테스트",
+    "differs": {
+     "sig": [
+      "strong.",
+      "button.ew-run-stage-toggle"
+     ],
+     "text": [
+      "서버 → OA망 ping 테스트",
+      ""
+     ],
+     "x": [
+      91,
+      49
+     ],
+     "y": [
+      550,
+      534
+     ],
+     "w": [
+      177,
+      455
+     ],
+     "h": [
+      24,
+      56
+     ],
+     "font": [
+      "700 16px/24px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 80,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "",
+      "3"
+     ],
+     "x": [
+      516,
+      49
+     ],
+     "y": [
+      552,
+      548
+     ],
+     "w": [
+      112,
+      28
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "700 13px/20px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 81,
+    "element": "span.",
+    "text": "0 / 2 완료",
+    "differs": {
+     "sig": [
+      "span.",
+      "strong."
+     ],
+     "text": [
+      "0 / 2 완료",
+      "서버 → OA망 ping 테스트"
+     ],
+     "x": [
+      516,
+      91
+     ],
+     "y": [
+      552,
+      550
+     ],
+     "w": [
+      54,
+      177
+     ],
+     "h": [
+      20,
+      24
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "700 16px/24px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 82,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      640,
+      516
+     ],
+     "y": [
+      534,
+      552
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 83,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "span."
+     ],
+     "text": [
+      "",
+      "0 / 2 완료"
+     ],
+     "x": [
+      760,
+      516
+     ],
+     "y": [
+      555,
+      552
+     ],
+     "w": [
+      14,
+      54
+     ],
+     "h": [
+      14,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 76,
+   "product": 76
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 42,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 55,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 56,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 57,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "w": [
+      256,
+      255
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL3-open",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 86,
+   "product": 90
+  },
+  "differences": [
+   {
+    "kind": "count",
+    "mock": 86,
+    "product": 90
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 42,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 43,
+    "element": "strong.",
+    "text": "OA망 IP 조회",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 44,
+    "element": "small.",
+    "text": "· OA망 대역을 가져옵니다.",
+    "differs": {
+     "w": [
+      198,
+      197
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 52,
+    "element": "p.",
+    "text": "1차 실행 · 2026. 11. 30. 09:12 · ",
+    "differs": {
+     "text": [
+      "1차 실행 · 2026. 11. 30. 09:12 · 실행 완료",
+      "2차 실행 · 2026. 12. 06. 10:24 · 실행 완료"
+     ],
+     "w": [
+      475,
+      384
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 53,
+    "element": "button.ew-vd-run",
+    "text": "",
+    "differs": {
+     "x": [
+      612,
+      521
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 54,
+    "element": "svg.",
+    "text": "",
+    "differs": {
+     "x": [
+      629,
+      538
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 55,
+    "element": "path.",
+    "text": "",
+    "differs": {
+     "x": [
+      632,
+      541
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 56,
+    "element": "span.",
+    "text": "다시 실행",
+    "differs": {
+     "x": [
+      649,
+      558
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 57,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "자세히",
+      "판정 근거"
+     ],
+     "x": [
+      730,
+      639
+     ],
+     "y": [
+      427,
+      428
+     ],
+     "w": [
+      52,
+      79
+     ],
+     "h": [
+      28,
+      26
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "8px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 58,
+    "element": "div.ew-run-job",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job",
+      "img.ew-icon"
+     ],
+     "x": [
+      33,
+      699
+     ],
+     "y": [
+      471,
+      434
+     ],
+     "w": [
+      757,
+      14
+     ],
+     "h": [
+      108,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 59,
+    "element": "div.ew-run-job-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-row",
+      "button.ew-text"
+     ],
+     "text": [
+      "",
+      "자세히"
+     ],
+     "x": [
+      33,
+      730
+     ],
+     "y": [
+      471,
+      427
+     ],
+     "w": [
+      757,
+      52
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "bg": [
+      "rgb(237, 242, 250)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 60,
+    "element": "button.ew-run-job-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-job-toggle",
+      "div.ew-run-job"
+     ],
+     "x": [
+      91,
+      33
+     ],
+     "w": [
+      413,
+      757
+     ],
+     "h": [
+      56,
+      108
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 61,
+    "element": "span.ew-center-task-number",
+    "text": "2",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "div.ew-run-job-row"
+     ],
+     "text": [
+      "2",
+      ""
+     ],
+     "x": [
+      91,
+      33
+     ],
+     "y": [
+      488,
+      471
+     ],
+     "w": [
+      22,
+      757
+     ],
+     "h": [
+      22,
+      56
+     ],
+     "color": [
+      "rgb(255, 255, 255)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgb(43, 95, 168)",
+      "rgb(237, 242, 250)"
+     ],
+     "font": [
+      "600 12px/18px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "1px rgb(43, 95, 168)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 62,
+    "element": "span.ew-run-job-text",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-job-text",
+      "button.ew-run-job-toggle"
+     ],
+     "x": [
+      125,
+      91
+     ],
+     "y": [
+      477,
+      471
+     ],
+     "w": [
+      256,
+      413
+     ],
+     "h": [
+      44,
+      56
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 63,
+    "element": "strong.",
+    "text": "OA망 대역 확인",
+    "differs": {
+     "sig": [
+      "strong.",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "OA망 대역 확인",
+      "2"
+     ],
+     "x": [
+      125,
+      91
+     ],
+     "y": [
+      477,
+      488
+     ],
+     "w": [
+      256,
+      22
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(255, 255, 255)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(43, 95, 168)"
+     ],
+     "font": [
+      "600 14px/22px",
+      "600 12px/18px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(43, 95, 168)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 64,
+    "element": "small.",
+    "text": "· 조회한 IP가 OA망 대역인지 봅니다.",
+    "differs": {
+     "sig": [
+      "small.",
+      "span.ew-run-job-text"
+     ],
+     "text": [
+      "· 조회한 IP가 OA망 대역인지 봅니다.",
+      ""
+     ],
+     "y": [
+      501,
+      477
+     ],
+     "w": [
+      256,
+      255
+     ],
+     "h": [
+      20,
+      44
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 65,
+    "element": "b.",
+    "text": "직접 판정",
+    "differs": {
+     "sig": [
+      "b.",
+      "strong."
+     ],
+     "text": [
+      "직접 판정",
+      "OA망 대역 확인"
+     ],
+     "y": [
+      501,
+      477
+     ],
+     "w": [
+      51,
+      255
+     ],
+     "h": [
+      19,
+      22
+     ],
+     "color": [
+      "rgb(65, 73, 89)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "600 13px/20px",
+      "600 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 66,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "small."
+     ],
+     "text": [
+      "",
+      "· 조회한 IP가 OA망 대역인지 봅니다."
+     ],
+     "x": [
+      516,
+      125
+     ],
+     "y": [
+      489,
+      501
+     ],
+     "w": [
+      112,
+      255
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 67,
+    "element": "span.",
+    "text": "확인 필요",
+    "differs": {
+     "sig": [
+      "span.",
+      "b."
+     ],
+     "text": [
+      "확인 필요",
+      "직접 판정"
+     ],
+     "x": [
+      516,
+      125
+     ],
+     "y": [
+      489,
+      501
+     ],
+     "h": [
+      20,
+      19
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(65, 73, 89)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "600 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 68,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-run-state"
+     ],
+     "x": [
+      640,
+      516
+     ],
+     "y": [
+      471,
+      489
+     ],
+     "w": [
+      108,
+      112
+     ],
+     "h": [
+      56,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 69,
+    "element": "span.ew-vd-confirm",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-vd-confirm",
+      "span."
+     ],
+     "text": [
+      "",
+      "확인 필요"
+     ],
+     "x": [
+      640,
+      516
+     ],
+     "y": [
+      483,
+      489
+     ],
+     "w": [
+      108,
+      51
+     ],
+     "h": [
+      32,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(195, 200, 209)",
+      "none"
+     ],
+     "radius": [
+      "6px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 70,
+    "element": "button.ew-vd-confirm-main",
+    "text": "적합",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-main",
+      "span.ew-run-act"
+     ],
+     "text": [
+      "적합",
+      ""
+     ],
+     "x": [
+      641,
+      640
+     ],
+     "y": [
+      484,
+      471
+     ],
+     "w": [
+      75,
+      108
+     ],
+     "h": [
+      30,
+      56
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 71,
+    "element": "button.ew-vd-confirm-more",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-vd-confirm-more",
+      "span.ew-vd-confirm"
+     ],
+     "x": [
+      716,
+      640
+     ],
+     "y": [
+      484,
+      483
+     ],
+     "w": [
+      31,
+      108
+     ],
+     "h": [
+      30,
+      32
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(195, 200, 209)"
+     ],
+     "radius": [
+      "0px",
+      "6px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 72,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon",
+      "button.ew-vd-confirm-main"
+     ],
+     "text": [
+      "",
+      "적합"
+     ],
+     "x": [
+      725,
+      641
+     ],
+     "y": [
+      492,
+      484
+     ],
+     "w": [
+      14,
+      75
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 73,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "button.ew-vd-confirm-more"
+     ],
+     "x": [
+      760,
+      716
+     ],
+     "y": [
+      492,
+      484
+     ],
+     "w": [
+      14,
+      31
+     ],
+     "h": [
+      14,
+      30
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 74,
+    "element": "div.ew-run-job-under",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-job-under",
+      "img.ew-icon"
+     ],
+     "x": [
+      33,
+      725
+     ],
+     "y": [
+      527,
+      492
+     ],
+     "w": [
+      757,
+      14
+     ],
+     "h": [
+      52,
+      14
+     ],
+     "bg": [
+      "rgb(237, 242, 250)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 75,
+    "element": "p.",
+    "text": "아직 기록이 없습니다.",
+    "differs": {
+     "sig": [
+      "p.",
+      "img.ew-icon.ew-run-fold"
+     ],
+     "text": [
+      "아직 기록이 없습니다.",
+      ""
+     ],
+     "x": [
+      125,
+      760
+     ],
+     "y": [
+      541,
+      492
+     ],
+     "w": [
+      593,
+      14
+     ],
+     "h": [
+      20,
+      14
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 76,
+    "element": "button.ew-text",
+    "text": "자세히",
+    "differs": {
+     "sig": [
+      "button.ew-text",
+      "div.ew-run-job-under"
+     ],
+     "text": [
+      "자세히",
+      ""
+     ],
+     "x": [
+      730,
+      33
+     ],
+     "y": [
+      537,
+      527
+     ],
+     "w": [
+      52,
+      757
+     ],
+     "h": [
+      28,
+      52
+     ],
+     "color": [
+      "rgb(43, 95, 168)",
+      "rgb(23, 27, 34)"
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(237, 242, 250)"
+     ],
+     "font": [
+      "500 13px/20px",
+      "400 14px/22px"
+     ],
+     "radius": [
+      "8px",
+      "0px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 77,
+    "element": "div.ew-center-task-row.ew-run-stage",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-center-task-row.ew-run-stage",
+      "p."
+     ],
+     "text": [
+      "",
+      "아직 기록이 없습니다."
+     ],
+     "x": [
+      33,
+      125
+     ],
+     "y": [
+      589,
+      541
+     ],
+     "w": [
+      757,
+      502
+     ],
+     "h": [
+      57,
+      20
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "400 13px/20px"
+     ],
+     "border": [
+      "1px rgb(233, 235, 239)",
+      "none"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 78,
+    "element": "div.ew-run-stage-row",
+    "text": "",
+    "differs": {
+     "sig": [
+      "div.ew-run-stage-row",
+      "button.ew-vd-evidence-toggle"
+     ],
+     "text": [
+      "",
+      "판정 기록"
+     ],
+     "x": [
+      33,
+      639
+     ],
+     "y": [
+      590,
+      538
+     ],
+     "w": [
+      757,
+      79
+     ],
+     "h": [
+      56,
+      26
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ],
+     "radius": [
+      "0px",
+      "4px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 79,
+    "element": "button.ew-run-stage-toggle",
+    "text": "",
+    "differs": {
+     "sig": [
+      "button.ew-run-stage-toggle",
+      "img.ew-icon"
+     ],
+     "x": [
+      49,
+      699
+     ],
+     "y": [
+      590,
+      544
+     ],
+     "w": [
+      455,
+      14
+     ],
+     "h": [
+      56,
+      14
+     ],
+     "font": [
+      "400 14px/22px",
+      "500 13px/20px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 80,
+    "element": "span.ew-center-task-number",
+    "text": "3",
+    "differs": {
+     "sig": [
+      "span.ew-center-task-number",
+      "button.ew-text"
+     ],
+     "text": [
+      "3",
+      "자세히"
+     ],
+     "x": [
+      49,
+      730
+     ],
+     "y": [
+      604,
+      537
+     ],
+     "w": [
+      28,
+      52
+     ],
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(43, 95, 168)"
+     ],
+     "bg": [
+      "rgb(255, 255, 255)",
+      "rgba(0, 0, 0, 0)"
+     ],
+     "font": [
+      "700 13px/20px",
+      "500 13px/20px"
+     ],
+     "border": [
+      "1px rgb(23, 27, 34)",
+      "none"
+     ],
+     "radius": [
+      "50%",
+      "8px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 81,
+    "element": "strong.",
+    "text": "서버 → OA망 ping 테스트",
+    "differs": {
+     "sig": [
+      "strong.",
+      "div.ew-center-task-row.ew-run-stage"
+     ],
+     "text": [
+      "서버 → OA망 ping 테스트",
+      ""
+     ],
+     "x": [
+      91,
+      33
+     ],
+     "y": [
+      606,
+      589
+     ],
+     "w": [
+      177,
+      757
+     ],
+     "h": [
+      24,
+      57
+     ],
+     "font": [
+      "700 16px/24px",
+      "400 14px/22px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(233, 235, 239)"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 82,
+    "element": "span.ew-run-state",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-state",
+      "div.ew-run-stage-row"
+     ],
+     "x": [
+      516,
+      33
+     ],
+     "y": [
+      608,
+      590
+     ],
+     "w": [
+      112,
+      757
+     ],
+     "h": [
+      20,
+      56
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 83,
+    "element": "span.",
+    "text": "0 / 2 완료",
+    "differs": {
+     "sig": [
+      "span.",
+      "button.ew-run-stage-toggle"
+     ],
+     "text": [
+      "0 / 2 완료",
+      ""
+     ],
+     "x": [
+      516,
+      49
+     ],
+     "y": [
+      608,
+      590
+     ],
+     "w": [
+      54,
+      455
+     ],
+     "h": [
+      20,
+      56
+     ],
+     "color": [
+      "rgb(94, 101, 115)",
+      "rgb(23, 27, 34)"
+     ],
+     "font": [
+      "400 13px/20px",
+      "400 14px/22px"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 84,
+    "element": "span.ew-run-act",
+    "text": "",
+    "differs": {
+     "sig": [
+      "span.ew-run-act",
+      "span.ew-center-task-number"
+     ],
+     "text": [
+      "",
+      "3"
+     ],
+     "x": [
+      640,
+      49
+     ],
+     "y": [
+      590,
+      604
+     ],
+     "w": [
+      108,
+      28
+     ],
+     "h": [
+      56,
+      28
+     ],
+     "bg": [
+      "rgba(0, 0, 0, 0)",
+      "rgb(255, 255, 255)"
+     ],
+     "font": [
+      "400 14px/22px",
+      "700 13px/20px"
+     ],
+     "border": [
+      "none",
+      "1px rgb(23, 27, 34)"
+     ],
+     "radius": [
+      "0px",
+      "50%"
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 85,
+    "element": "img.ew-icon.ew-run-fold",
+    "text": "",
+    "differs": {
+     "sig": [
+      "img.ew-icon.ew-run-fold",
+      "strong."
+     ],
+     "text": [
+      "",
+      "서버 → OA망 ping 테스트"
+     ],
+     "x": [
+      760,
+      91
+     ],
+     "y": [
+      611,
+      606
+     ],
+     "w": [
+      14,
+      177
+     ],
+     "h": [
+      14,
+      24
+     ],
+     "font": [
+      "400 14px/22px",
+      "700 16px/24px"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL5",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 50,
+   "product": 50
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL6",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 54,
+   "product": 54
+  },
+  "differences": [
+   {
+    "kind": "screen",
+    "at": 4,
+    "element": "h2.",
+    "text": "방화벽 확인",
+    "differs": {
+     "text": [
+      "방화벽 확인",
+      "방화벽 확인(작업 전)"
+     ],
+     "w": [
+      116,
+      205
+     ]
+    }
+   },
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "1공장 · EES",
+    "differs": {
+     "text": [
+      "1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      65,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 8,
+    "element": "button.ew-icon-button",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ],
+     "disabled": [
+      false,
+      true
+     ]
+    }
+   },
+   {
+    "kind": "screen",
+    "at": 9,
+    "element": "img.ew-icon",
+    "text": "",
+    "differs": {
+     "color": [
+      "rgb(23, 27, 34)",
+      "rgb(94, 101, 115)"
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 15,
+    "element": "span.",
+    "text": "작업 없는 단계 3개 · 워크스페이스에서 작업을 추가해",
+    "differs": {
+     "w": [
+      601,
+      602
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 16,
+    "element": "button.ew-text",
+    "text": "워크스페이스에서 열기",
+    "differs": {
+     "x": [
+      657,
+      658
+     ],
+     "w": [
+      130,
+      129
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "state": "SL7",
+  "window": 1366,
+  "mock_window": [
+   1366,
+   841
+  ],
+  "mock_first": [
+   [
+    1366,
+    768
+   ],
+   830
+  ],
+  "middle": {
+   "mock": [
+    830,
+    720
+   ],
+   "product": [
+    830,
+    720
+   ]
+  },
+  "elements": {
+   "mock": 173,
+   "product": 173
+  },
+  "differences": [
+   {
+    "kind": "data",
+    "at": 6,
+    "element": "p.ew-center-scope",
+    "text": "11월 회차 · 1공장 · EES",
+    "differs": {
+     "text": [
+      "11월 회차 · 1공장 · EES",
+      "1공장 · EMS"
+     ],
+     "w": [
+      132,
+      68
+     ]
+    }
+   },
+   {
+    "kind": "one pixel",
+    "at": 13,
+    "element": "button.",
+    "text": "판정 기준",
+    "differs": {
+     "x": [
+      199,
+      198
+     ]
+    }
+   }
+  ]
+ }
+]

@@ -215,29 +215,49 @@ if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check
         self.record('initial author list ready before physical creation',workflow_ids=workflow_ids)
 
     def open_operation_stage(self):
-        """Follow the published overview's first stage through physical input."""
-        self.wait_work_ready(selector='.ew-operation-overview [data-action="stage_open"]')
-        self.click('.ew-operation-overview [data-action="stage_open"]')
+        """Show the first stage's jobs on the procedure screen through physical input.
+
+        2026-12-01 (design mock 24 revision 2): the stages and their jobs are one screen; a stage that
+        already shows its jobs is left as it is.
+        """
+        self.wait_work_ready(selector='#ees-work-panel .ew-run-stage-toggle[data-action="stage_toggle"]')
+        self.unfold_stage()
         self.wait_work_ready(selector='[data-action="stage_details"]')
 
+    def unfold_stage(self, stage=''):
+        """Show a stage's jobs on the procedure screen; one that already shows them is left as it is."""
+        target='#ees-work-panel .ew-run-stage'+('[data-stage="'+stage+'"]' if stage else '')
+        self.wait('document.querySelector('+json.dumps(target)+')')
+        if self.browser.evaluate('document.querySelector('+json.dumps(target)+').dataset.open !== "true"'):
+            self.click(target+' .ew-run-stage-toggle')
+        self.wait('document.querySelector('+json.dumps(target)+').dataset.open === "true"')
+
+    def open_stage_job(self, job):
+        """Go from a job's row to its own screen: the row unfolds, and 작업 화면 열기 under it (or on it) goes there."""
+        direct='#ees-work-panel [data-action="job"][data-job-id="'+job+'"]'
+        if not self.browser.evaluate('!!document.querySelector('+json.dumps(direct)+')'):
+            self.click('#ees-work-panel [data-stage-job="'+job+'"] .ew-run-job-toggle')
+            self.wait('document.querySelector('+json.dumps(direct)+')')
+        self.click(direct)
+
     def open_operation_start(self, *, expect_form=None):
-        """Press the stage's start control and report whether the start form opened.
+        """Press the procedure's start control and report whether the start form opened.
 
         2026-11-18: the form opens only for a procedure that asks something at the start;
         otherwise the control starts the run at once.
         """
         self.open_operation_stage()
-        self.click('.ew-stage-run-button[data-action="stage_start"]')
-        self.wait("document.querySelector('#ees-work-dialog[open]') || !document.querySelector('.ew-stage-run-button[data-action=\"stage_start\"]')")
+        self.click('.ew-stage-run-button[data-action="overview_start"]')
+        self.wait("document.querySelector('#ees-work-dialog[open]') || !document.querySelector('.ew-stage-run-button[data-action=\"overview_start\"]')")
         opened = self.browser.evaluate("!!document.querySelector('#ees-work-dialog[open]')")
         if expect_form is not None:
             assert opened == expect_form, ('Start form presence', opened, expect_form)
         if opened:
-            assert self.browser.evaluate("!!document.querySelector('.ew-vd-head')"), 'Execution preparation must keep the stage behind its dialog'
+            assert self.browser.evaluate("!!document.querySelector('.ew-vd-head')"), 'Execution preparation must keep the procedure behind its dialog'
         else:
-            # Without a form the run starts at once and the view returns to the stage that
-            # started it; a procedure with several stages passes through its first screen.
-            self.wait("document.querySelector('.ew-vd-head') && !document.querySelector('.ew-stage-run-button[data-action=\"stage_start\"]')")
+            # Without a form the run starts at once on the same screen and the first stage with
+            # work shows its jobs.
+            self.wait("document.querySelector('.ew-vd-head') && !document.querySelector('.ew-stage-run-button[data-action=\"overview_start\"]') && document.querySelector('.ew-run-stage[data-open=true]')")
         assert not self.browser.evaluate("!!document.querySelector('.ew-adhoc-start,.ew-active-runs,#ees-start-factory')"), 'The removed start screen and duplicate factory picker must remain absent'
         if opened:
             self.wait_work_ready(selector='#ees-work-dialog #ees-work-start')
@@ -814,12 +834,12 @@ def integrated_flow(gate):
     g.type('#ees-work-start [name="evidence_note"]','개발용 시작 근거')
     g.capture('figma-a8-first-start')
     g.click('#ees-work-dialog [data-dialog-confirm]')
-    run_id=g.wait_work_ready(workflow_id=identifier,require_run=True,selector='[data-action="job"]')['reference']['run_id']
+    run_id=g.wait_work_ready(workflow_id=identifier,require_run=True,selector='.ew-run-stage[data-open=true] .ew-run-job')['reference']['run_id']
     run=g.api('/api/ees-work/workspace?run_id='+run_id)['run']
     assert run['workflow_id']==identifier
     assert run['inputs']['evidence_note']=='개발용 시작 근거'
     job_id=next(key for key,node in run['definition']['nodes'].items() if node['type']=='j')
-    g.click('[data-action="job"][data-job-id="'+job_id+'"]')
+    g.open_stage_job(job_id)
     g.type('#ees-work-inputs [name="evidence_note"]','개발용 합성 근거 v1')
     g.click('[data-action="save_inputs"]')
     g.wait('!document.querySelector(\'[data-action="save_inputs"]\')?.disabled')
@@ -1289,12 +1309,11 @@ def figma_delta_flow(g):
     g.record('2026-11-02 authoring without an execution-mode tab keeps stored schedule data',draft_revision=saved['revision'],published_version=1,reservation_created=False)
     g.click('[data-action="mode"][data-mode="work"]');g.click('[data-action="workflow"][data-workflow-id="'+workflow_id+'"]')
     g.confirm_operation_start()
-    # A single-stage run opens its stage first. Inspect that entry separately,
-    # then physically open run details for the existing A5 checks.
-    run_id=g.wait_work_ready(workflow_id=workflow_id,require_run=True,selector='[data-action="stage_back"]')['reference']['run_id']
+    # A run opens on the procedure screen with the stage to go on with unfolded. Inspect that
+    # entry separately, then physically open run details for the existing A5 checks.
+    run_id=g.wait_work_ready(workflow_id=workflow_id,require_run=True,selector='.ew-run-stage[data-open=true] .ew-run-job')['reference']['run_id']
     assert g.api('/api/ees-work/workspace?run_id='+run_id)['run']['workflow_id']==workflow_id
     g.capture('figma-stage-single-entry')
-    g.click('[data-action="stage_back"]')
     g.open_operation_details()
     g.wait_work_ready(workflow_id=workflow_id,run_id=run_id,selector='.ew-phase-job[data-job-id="qa-list"]')
     assets('figma-a5-cycle',{'a28e3.svg':13,'b22ad.svg':13,'69549.svg':14});g.capture('figma-a5-cycle-overview')
@@ -1307,7 +1326,7 @@ def figma_delta_flow(g):
     assert failed['status']=='failed' and failed['result']['http_status']==503 and failed['result']['error']['code']=='api_http_error'
     # Reopen the job through normal navigation. Its retry uses the latest
     # persisted revision even if the prior HTTP failure surfaced a command error.
-    g.click('[data-action="overview"]');g.open_operation_stage();g.click('[data-action="job"][data-job-id="qa-list"]')
+    g.click('[data-action="overview"]');g.open_operation_stage();g.open_stage_job("qa-list")
     g.wait("document.querySelector('[data-action=execute]')?.innerText.includes('다시 조회')")
     g.click('[data-action="execute"]')
     retried=settle_server(lambda value:len([a for a in value['attempts'] if a['job_id']=='qa-list'])==2
@@ -1336,7 +1355,7 @@ def figma_delta_flow(g):
     g.wait_work_ready(run_id=run_id);g.capture('figma-a6-list-confirmed')
     g.record('Figma A6 registered API list selection and atomic confirmation',attempts=3,original_result_preserved=True,confirmed_items=1)
 
-    g.click('[data-action="overview"]');g.open_operation_stage();g.click('[data-action="job"][data-job-id="qa-report"]')
+    g.click('[data-action="overview"]');g.open_operation_stage();g.open_stage_job("qa-report")
     select_execution_model();g.click('[data-action="execute"]')
     g.wait('document.querySelector("#ees-review-text")?.value.includes("합성 AI 검토 원문")',20000)
     original_report=next(item for item in run_state()['attempts'] if item['job_id']=='qa-report')['result']
@@ -1471,8 +1490,8 @@ def figma_delta_flow(g):
     opened=g.open_operation_start()
     g.capture('figma-a8-factory-ready')
     if opened:g.click('#ees-work-dialog [data-dialog-confirm]')
-    delivery_run_id=g.wait_work_ready(workflow_id=delivery_id,require_run=True,selector='[data-action="job"][data-job-id="delivery-report"]')['reference']['run_id']
-    g.click('[data-action="job"][data-job-id="delivery-report"]');select_execution_model();g.click('[data-action="execute"]')
+    delivery_run_id=g.wait_work_ready(workflow_id=delivery_id,require_run=True,selector='[data-stage-job="delivery-report"]')['reference']['run_id']
+    g.open_stage_job('delivery-report');select_execution_model();g.click('[data-action="execute"]')
     g.wait('document.querySelector("#ees-review-text")?.value.includes("합성 AI 검토 원문")',20000)
     g.click('[data-action="confirm"]');g.click('#ees-work-dialog [data-dialog-confirm]')
     g.wait('document.querySelector("#ees-work-panel")?.innerText.includes("실제 송부와 결과 확인 전")')
@@ -1495,7 +1514,7 @@ def figma_delta_flow(g):
     # Opening ordinary work resumes the selected factory's active run. The
     # single-stage product view is ready before checking that it offers no
     # second start; entering work must preserve the reviewed blocked result.
-    resumed=g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='#ees-work-panel .ew-stage-run-button[data-action="execute_scope"]')
+    resumed=g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='#ees-work-panel .ew-run-tree .ew-run-stage')
     assert resumed['reference']['factory_id']==factory_id,resumed
     g.wait('!document.querySelector("#ees-work-dialog")')
     start_controls=g.browser.evaluate('[...document.querySelectorAll(\'#ees-work-panel #ees-work-start,#ees-work-panel [data-action="stage_start"],#ees-work-panel [data-action="start_run"],#ees-work-panel [data-action="overview_start"]\')].map(e=>e.outerHTML)')
@@ -1505,7 +1524,7 @@ def figma_delta_flow(g):
     g.click('[data-action="records"]')
     g.wait_work_ready(selector='[data-action="open_run"][data-run-id="'+delivery_run_id+'"]')
     g.click('[data-action="open_run"][data-run-id="'+delivery_run_id+'"]')
-    g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='[data-action="stage_back"]')
+    g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='#ees-work-panel .ew-run-tree .ew-run-stage')
     assert g.api('/api/ees-work/workspace?run_id='+delivery_run_id)['run']==blocked
     assert len([item for item in g.api('/api/ees-work/workspace?workflow_id='+delivery_id)['runs'] if item['factory_id']==factory_id])==1
     g.record('Figma A8 active factory remains visible and duplicate start is disabled',factory_id=factory_id,
