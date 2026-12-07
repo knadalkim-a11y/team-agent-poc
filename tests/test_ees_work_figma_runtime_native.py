@@ -1007,7 +1007,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # The answer of the job that was not typed under saves the typed value; it does not put the old one back.
         self.after_press()
         self.click('[data-stage-job=look] .ew-vd-confirm-main')
-        self.wait("document.querySelector('[data-stage-job=look]')?.dataset.expanded === 'false'")
+        # The answered row stays open here: the other job that asks is still open and still to do.
+        self.wait("document.querySelector('[data-stage-job=look] [data-decision-status]')?.innerText.trim() === '적합'")
         sent = [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
         self.assertEqual([(body['action'], body.get('inputs'), body.get('verdict')) for body in sent],
             [('save_inputs', {'memo': '이상 없음'}, None), ('human_confirm', None, 'completed')])
