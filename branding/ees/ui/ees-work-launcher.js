@@ -1269,6 +1269,16 @@
     // while it is typed in: a mark of a wrong value is taken off in place.
     if(['input','change'].includes(event.type)&&target.matches?.('[data-work-input]')&&target.closest?.('[data-stage-values]')){
       const jobId=target.closest('[data-stage-values]').dataset.jobId;captureStageValues(jobId);
+      // A value two jobs ask together has a field under each open row. The other field shows what was just typed:
+      // read later with its row, it would put the old value back over the new one (2026-12-07, review of PR #162).
+      for(const other of source()?.hosts?.()?.panel?.querySelectorAll?.('[data-stage-values]') || []){
+        if(other.dataset.jobId===jobId)continue;
+        for(const twin of other.querySelectorAll('[data-work-input]')){
+          if(twin.name!==target.name)continue;
+          if(target.multiple){const chosen=new Set([...target.selectedOptions].map(option=>option.value));for(const option of twin.options)option.selected=chosen.has(option.value);}
+          else twin.value=target.value;
+        }
+      }
       const scope=workStageValueScope(state,selection),errors=stageValueErrors.get(scope);
       if(errors&&Object.hasOwn(errors,target.name)){const next={...errors};delete next[target.name];setStageValueErrors(next);target.removeAttribute('aria-invalid');target.removeAttribute('aria-describedby');target.closest('dd')?.querySelector('.ew-vd-ask-error')?.remove();}
       return;

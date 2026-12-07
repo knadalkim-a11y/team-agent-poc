@@ -972,6 +972,49 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual(self.read(pressure, 'value'), '3.4')
         self.assertEqual(self.state(run_id=run_id)['run'], again)
 
+    def test_a_value_two_open_jobs_ask_together_is_the_same_under_both_rows(self):
+        """2026-12-07 (automated review of PR #162): a value two jobs ask together has a field under each open row.
+
+        Since several rows can be open at once (design mock 24 revision 2), the field under the other row kept the old
+        value while one was typed in. Answering or running that other job then read the old value back over the new
+        one: nothing was saved and the typed text was gone.
+        """
+        created = self.command('create_workflow', name='공동 값 점검', system_id='EMS')
+        key = created['workflow_id']; definition = created['workflow']['draft']; root = next(iter(definition['nodes']))
+        definition['nodes'][root]['children'] = ['stage']
+        definition['nodes']['stage'] = {'id': 'stage', 'type': 't', 'name': '현장 점검', 'parent': root, 'children': ['pump', 'look'], 'deps': []}
+        # The server takes one input ID in two jobs when the two definitions are the same.
+        for job, name in (('pump', '펌프 상태 기록'), ('look', '외관 확인')):
+            definition['nodes'][job] = {'id': job, 'type': 'j', 'name': name, 'parent': 'stage', 'children': [], 'deps': [],
+                'mode': 'human', 'result_block': 'human_confirm', 'instructions': '본 것을 적습니다.',
+                'inputs': [{'id': 'memo', 'name': '비고', 'type': 'text', 'scope': 'run'}]}
+        self.command('save_draft', workflow_id=key, expected_revision=1, definition=definition)
+        self.assertEqual(self.command('validate_workflow', workflow_id=key, expected_revision=2)['validation']['errors'], [])
+        self.command('publish_workflow', workflow_id=key, expected_revision=2)
+        self.open_sidebar(); self.refresh()
+        self.open_procedure(key, '공동 값 점검')
+        first = '#stage-values-pump [data-work-input][name=memo]'
+        second = '#stage-values-look [data-work-input][name=memo]'
+        self.click('#ees-work-panel .ew-stage-run-button[data-action=overview_start]')
+        self.wait('document.activeElement?.matches(' + json.dumps(first) + ')')
+        self.unfold_job('look')
+        self.assertEqual([self.read(first, 'value'), self.read(second, 'value')], ['', ''])
+        # Typed under the row that was opened first: the field under the other row shows the same text at once.
+        self.click(first)
+        self.browser.call('Input.insertText', {'text': '이상 없음'})
+        self.assertEqual([self.read(first, 'value'), self.read(second, 'value')], ['이상 없음', '이상 없음'])
+        writes = len(self.server.workspace_commands)
+        # The answer of the job that was not typed under saves the typed value; it does not put the old one back.
+        self.after_press()
+        self.click('[data-stage-job=look] .ew-vd-confirm-main')
+        self.wait("document.querySelector('[data-stage-job=look]')?.dataset.expanded === 'false'")
+        sent = [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
+        self.assertEqual([(body['action'], body.get('inputs'), body.get('verdict')) for body in sent],
+            [('save_inputs', {'memo': '이상 없음'}, None), ('human_confirm', None, 'completed')])
+        run_id = self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id')
+        self.assertEqual(self.state(run_id=run_id)['run']['inputs'], {'memo': '이상 없음'})
+        self.assertEqual(self.read(first, 'value'), '이상 없음')
+
     def test_going_on_shows_the_stage_under_the_heading_row_and_a_narrow_list_keeps_both_places_inside(self):
         """2026-12-06 (design mock 24 revision 4): two defects found on the built program, outside what the mock drew.
 
