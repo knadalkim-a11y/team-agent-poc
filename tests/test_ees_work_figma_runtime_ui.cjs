@@ -2323,6 +2323,41 @@ test('values of a job (second review): running a stage saves the values of the j
  assert.deepEqual(h.sent('save_inputs').map(body=>body.inputs),[{'page-id':'27182'}],'the answered person job is not sent back for review by a stage run');
  assert.equal(h.sent('execute_scope').length,1);
 });
+// 2026-12-07 (automated review of PR #162): since several rows can be open, a value two jobs ask together has a field
+// under each of them. Typed under one row, the field under the other kept the old value, and reading that row put the
+// old value back: the stage ran with it and nothing was saved.
+test('values of a job (review of PR #162): a value two open jobs ask together shows under both what was typed, and the stage or the other job runs with it',async()=>{
+ const shared={id:'page-id',name:'페이지 ID',type:'text',scope:'run',required:true,example:'123456789'};
+ const start=()=>{
+  const h=askFixture(),nodes=h.state.run.definition.nodes;
+  nodes.a.inputs=[shared];
+  // the server allows one input ID in two jobs when the two definitions are the same
+  nodes.c={id:'c',type:'j',parent:'t',name:'같은 문서 다시 조회',mode:'tool',result_block:'human_confirm',human_confirmation:true,api_binding:{operation_id:'page',version:1,inputs:{id:{input:'page-id'}},outputs:['title','id']},inputs:[shared]};
+  h.state.run.jobs.c={status:'ready',can_execute:true,can_decide:true};h.state.run.inputs={'page-id':'OLD'};
+  // one field under each open row; as on the screen, a field keeps its value until someone or something changes it
+  const field=()=>({name:'page-id',value:'OLD',type:'text',disabled:false,dataset:{inputType:'text'},getAttribute:()=>null,removeAttribute(){},focus(){}}),fields={a:field(),c:field()};
+  const panelOf=job=>({dataset:{jobId:job},querySelectorAll:selector=>selector==='[data-work-input]'?[fields[job]]:[]});
+  h.context.window.__eesSourceShellV1.hosts=()=>({panel:{isConnected:true,addEventListener(){},removeEventListener(){},querySelectorAll:selector=>selector==='[data-stage-values]'?Object.keys(fields).map(panelOf):[],querySelector:()=>null}});
+  const type=(job,value)=>{fields[job].value=value;h.api.handleEvent({type:'input',target:Object.assign(fields[job],{matches:selector=>selector==='[data-work-input]'||selector==='input[data-work-input]',closest:selector=>selector==='[data-stage-values]'?panelOf(job):selector==='[data-ees-work]'?{}:null})});};
+  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['a','c']});
+  replies(h,call=>{if(call.body?.action==='save_inputs')h.state.run.inputs=call.body.inputs;});
+  return {h,fields,type};
+ };
+ // typed under the row that was opened first, then the whole stage: the row read last is the one not typed in
+ let {h,fields,type}=start();
+ type('a','NEW');assert.equal(fields.c.value,'NEW','the field under the other open row shows what was typed');
+ await h.api.handleClick({dataset:{action:'execute_scope',nodeId:'t'}});
+ assert.deepEqual(h.sent('save_inputs').map(body=>body.inputs),[{'page-id':'NEW'}],'the stage runs with the typed value');assert.equal(h.sent('execute_scope').length,1);
+ // typed under one row, then 실행 of the other row that asks the same value
+ ({h,fields,type}=start());
+ type('a','NEW');await h.api.handleClick({dataset:{action:'stage_execute',jobId:'c'}});
+ assert.deepEqual(h.sent('save_inputs').map(body=>body.inputs),[{'page-id':'NEW'}],'the other job runs with the typed value');assert.deepEqual(h.sent('execute_job').map(body=>body.job_id),['c']);
+ // typed under the row that was opened last: the same value, the other way round
+ ({h,fields,type}=start());
+ type('c','NEW');assert.equal(fields.a.value,'NEW');
+ await h.api.handleClick({dataset:{action:'execute_scope',nodeId:'t'}});
+ assert.deepEqual(h.sent('save_inputs').map(body=>body.inputs),[{'page-id':'NEW'}]);
+});
 test('values of a job (second review): a job placed directly under the procedure keeps its question in the start form',()=>{
  const definition={nodes:{p:{id:'p',type:'p'},t:{id:'t',type:'t',parent:'p'},
   loose:{id:'loose',type:'j',parent:'p',mode:'human',result_block:'human_confirm',inputs:[{id:'note',name:'메모',type:'text',scope:'run'}]},
