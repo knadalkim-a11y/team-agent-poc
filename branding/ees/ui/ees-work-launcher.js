@@ -731,14 +731,14 @@
   function focusRunRow(target){if(!target||target.disabled||!target.focus)return;target.focus({preventScroll:true});target.scrollIntoView?.({block:'nearest'});}
   // A job that was acted on keeps the focus on its row: the button just pressed may be gone, and the focus must not
   // land on a button that decides or runs something else.
-  function settleRunFocus(jobId){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)))return;focusRunRow(jobToggle(jobId));}
+  function settleRunFocus(jobId,target){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)))return;focusRunRow(target || jobToggle(jobId));}
   function settleRunFocusTo(target){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)&&active.closest?.('[data-stage-values]')))return;focusRunRow(target);}
   // After 이어서 하기 the list has moved and what lies under the pointer has changed: a press that comes right after it
   // folds nothing.
   let stageQuietUntil=0;
   // Where a button gives way to another in its own place, a second press that comes right after the first must not
   // do what the new button does. Each waits half a second: 다시 실행 where 실행 just ended, 판정 바꾸기 where the usual
-  // answer was just given, 시작 where 끝내기 just closed the round.
+  // answer was just given, 작업 화면 열기 where 목록 확정 was just pressed, 시작 where 끝내기 just closed the round.
   let startQuietUntil=0;const runQuietUntil=new Map(),answerQuietUntil=new Map();
   function stageJob(id){
     const run=state?.run,definition=workOperationDefinition(state),node=definition?.nodes?.[id],stage=node?.type==='j'?workUI.lineage(id,definition).find(parent=>parent.type==='t'):null;
@@ -1015,6 +1015,8 @@
       if(!workStageCanConfirmList(node,saved,run))return;
       if(await stageValuesChangeResult(node))return;
       await confirmList(true,node.id);
+      // 목록 확정 gives way to 작업 화면 열기 in its place: a second press that comes right after it opens nothing.
+      if(state?.run?.jobs?.[node.id]?.status==='completed')answerQuietUntil.set(node.id,Date.now()+500);
       // As with an answer: the confirmed job closes and the next job that asks for a value opens.
       if(state?.run?.jobs?.[node.id]?.status==='completed'&&jobOpen(node.id))openNextStageJob({focus:true,stageId:current.stage.id,from:node.id});
       settleRunFocus(node.id);
@@ -1152,7 +1154,8 @@
       return;
     }
     if(action==='open_run')return select({workflow_id:target.dataset.workflowId,run_id:target.dataset.runId,job_id:'',stage_id:'',stage_overview:false,mode:'work',tab:'overview',panel_open:true});
-    if(action==='job')return select({job_id:target.dataset.jobId,tab:'current'});
+    // The wait after 목록 확정 is of the button that took its place on the row. The way under the row is another place.
+    if(action==='job'){if(target.closest?.('.ew-run-act')&&Date.now()<(answerQuietUntil.get(target.dataset.jobId) || 0))return;return select({job_id:target.dataset.jobId,tab:'current'});}
     if(action==='overview')return select({job_id:'',stage_id:'',stage_overview:true,tab:'overview'},{fetch:false});
     if(action==='tab')return select({tab:target.dataset.tab},{fetch:false});
     if(action==='close_panel'||action==='open_panel')return setPanelOpen(action==='open_panel');
@@ -1210,6 +1213,8 @@
       try{const model=executionModel();await operationsCommand({action:'execute_scope',run_id:selection.run_id,node_id:target.dataset.nodeId,expected_revision:state.run.revision,...(model?{model_id:model}:{})});await refresh();}
       catch(failure){if(!showStageValueFailure(failure))throw failure;}
       finally{setBusy(false);}
+      // 모두 실행 is gone from its place (실행 중 stands there, off): the focus stays with the stage.
+      settleRunFocus('',stageToggle(target.dataset.nodeId));
       return;
     }
     if (action === 'shared_accept_version') {

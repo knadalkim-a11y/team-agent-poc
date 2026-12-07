@@ -1200,6 +1200,7 @@ function workRunJobPlaces(row,data,selection){
   const settled=workRowSettled(row),runs=workRowRuns(row),ran=row.attempts.length>0,running=row.state==='running';
   const menu=`aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===node.id}" aria-controls="ees-stage-verdict-menu"`;
   const pick=(label,quiet)=>`<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="${id}" ${menu} aria-label="${name} ${label}"${quiet?' data-quiet':''}><span>${label}</span>${icon('f17e6')}</button>`;
+  const waits=['waiting_confirmation','awaiting_confirmation'].includes(row.state)&&!saved.result_stale;
   let person='',todo=false,screen=false;
   const primary=running?null:workStagePrimaryJudgment(row,data);
   if(primary){
@@ -1211,20 +1212,25 @@ function workRunJobPlaces(row,data,selection){
     // A person's answer can be changed (a tool's result cannot, without another run): to do while the answer leaves
     // the job to see to, quiet once the job is settled.
     todo=!row.decision||!settled;person=row.decision?pick('판정 바꾸기',settled):pick('판정 선택',false);
-  }else if(!running&&workRowOwnScreen(row)&&saved.can_execute!==false){
+  }else if(workRowOwnScreen(row)&&saved.can_execute!==false){
     // What is done on the job's own screen is opened from here whenever there is something on that screen: at once for
     // a person's job, after its run for a tool's or AI's. To do while the work is to do, quiet once it is done.
-    const waits=['waiting_confirmation','awaiting_confirmation'].includes(row.state)&&!saved.result_stale;
-    if(!runs||ran&&(settled||waits)){screen=true;todo=!settled;person=`<button type="button" class="ew-vd-run" data-action="job" data-job-id="${id}" aria-label="${name} 작업 화면 열기"${settled?' data-quiet':''}><span>작업 화면 열기</span></button>`;}
+    // A job that never runs on its row (a request to EES) has no 실행 중 in the other place, so the way to its screen
+    // stays also while the request is on its way, as the product had it (found in review, 2026-12-07).
+    if(!runs||!running&&ran&&(settled||waits)){screen=true;todo=!settled;person=`<button type="button" class="ew-vd-run" data-action="job" data-job-id="${id}" aria-label="${name} 작업 화면 열기"${settled?' data-quiet':''}><span>작업 화면 열기</span></button>`;}
   }
   let tool='';
   if(runs){
     const button=(label,svg,more)=>`<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="${id}" aria-label="${name} ${label}"${more}>${svg}<span>${label}</span></button>`;
+    const off=' disabled data-own-disabled="true" data-run-blocked'+(row.toolMissing?' title="도구가 연결되지 않아 실행할 수 없습니다"':'');
     if(running)tool=button('실행 중',workStageActionIcons.play,' disabled data-own-disabled="true"');
-    // A first run that cannot be made yet (the tool is not connected, a value of an earlier job is awaited) is off in
-    // its place, as the product had it. A job settled without a run has nothing to run.
-    else if(!ran)tool=settled?'':button('실행',workStageActionIcons.play,' data-mutation'+(row.toolMissing?' disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"':canExecute?'':' disabled data-own-disabled="true" data-run-blocked'));
+    // A run that cannot be made yet (the tool is not connected, a value of an earlier job is awaited) is off in its
+    // place, as the product had it: the first run, and a run to make again while the job is still to see to (found
+    // in review, 2026-12-07: after a failed run with the tool gone the row had nothing in the place). A job settled
+    // without a run has nothing to run; one that waits for a person or is settled has no run that is off.
+    else if(!ran)tool=settled?'':button('실행',workStageActionIcons.play,' data-mutation'+(row.toolMissing||!canExecute?off:''));
     else if(canExecute)tool=button('다시 실행',workStageActionIcons.retry,' data-mutation'+(settled||todo?' data-quiet':''));
+    else if(!settled&&!waits)tool=button('다시 실행',workStageActionIcons.retry,' data-mutation'+off);
   }
   return {run:tool,person,screen,live:true};
 }
@@ -1292,7 +1298,7 @@ function workRunStageHTML(group,index,data,selection,open){
   const head=fixed?`<span class="ew-run-stage-toggle">${mark}</span>`:`<button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="${esc(stage.id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-jobs-${esc(stage.id)}"`:''}>${mark}</button>`;
   const authored=opened&&cards,run=data.run;
   const note=!authored?'':!run?'<aside class="ew-authored-start-note"><strong>먼저 문서를 조회합니다</strong><p>실행 결과를 확인한 뒤 사람이 승인 여부를 기록합니다.</p></aside>':rows.every(row=>row.decision)?'<p class="ew-authored-run-caption">저장됨 · 판정과 실행 근거를 함께 확인할 수 있습니다.</p>':'';
-  return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-${esc(stage.id)}" data-stage="${esc(stage.id)}" data-stage-state="${view.key}" data-open="${opened}"${fixed?' data-static="true"':''}><div class="ew-run-stage-row" data-row="stage" data-node-id="${esc(stage.id)}" data-places="${live&&tools.length>1?'keep':'none'}">${head}${workRunStateHTML(view,'data-stage-status')}<span class="ew-run-act" data-slot="run">${tool}</span><span class="ew-run-act" data-slot="person"></span>${fixed?'<span></span>':icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${opened?`<div class="ew-run-jobs" id="stage-jobs-${esc(stage.id)}" role="list" aria-label="${name} 작업">${rows.map((row,n)=>workRunJobHTML(row,data,selection,n+1)).join('')}${note}</div>`:''}</div>`;
+  return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-${esc(stage.id)}" data-stage="${esc(stage.id)}" data-stage-state="${view.key}" data-open="${opened}"${fixed?' data-static="true"':''}><div class="ew-run-stage-row" data-row="stage" data-node-id="${esc(stage.id)}" data-places="${live&&(tools.length>1||tool)?'keep':'none'}">${head}${workRunStateHTML(view,'data-stage-status')}<span class="ew-run-act" data-slot="run">${tool}</span><span class="ew-run-act" data-slot="person"></span>${fixed?'<span></span>':icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${opened?`<div class="ew-run-jobs" id="stage-jobs-${esc(stage.id)}" role="list" aria-label="${name} 작업">${rows.map((row,n)=>workRunJobHTML(row,data,selection,n+1)).join('')}${note}</div>`:''}</div>`;
 }
 // options.modelControls: the view's own model control (it keeps the choice); without it the plain one is drawn.
 function workRunTreeHTML(data,selection,options={}){

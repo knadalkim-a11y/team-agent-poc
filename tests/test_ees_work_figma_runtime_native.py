@@ -1277,6 +1277,9 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual(self.text(scope), '모두 실행')
         self.click(scope)
         self.wait("!document.querySelector('#ees-work-panel[aria-busy=true]')")
+        # (found in review, 2026-12-07) once pressed 모두 실행 is gone from its place (the run of the stage stands there,
+        # off): the focus is on the name of that stage, not lost to the page.
+        self.wait("!document.querySelector('" + scope + "') && document.activeElement?.matches?.('.ew-run-stage[data-stage=stage] .ew-run-stage-toggle')")
         business = [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
         self.assertEqual([(b['action'], b.get('node_id')) for b in business], [('execute_scope', 'stage')])
         for _ in range(3):

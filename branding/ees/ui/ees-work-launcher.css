@@ -3145,6 +3145,11 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button+button{border-left-color:var(--ees-accent)}
 /* while the tool runs the button is off in its place: the same shape, the product's look of a control that is off */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}
+/* (not drawn; found in review 2026-12-07) while something is being saved or run the usual answer of a row cannot be
+   pressed: it looks off as 실행 beside it does, not like a thing to do now */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled){border-color:var(--ees-line-disabled);background:var(--ees-surface-muted)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button:hover{background:transparent;color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button+button{border-left-color:var(--ees-line-disabled)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled):hover,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button:hover:not(:disabled){background:color-mix(in srgb,var(--ees-accent) 22%,var(--ees-surface-default))}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-evidence-toggle{color:var(--ees-accent)}
 /* every button of the two places is one height */

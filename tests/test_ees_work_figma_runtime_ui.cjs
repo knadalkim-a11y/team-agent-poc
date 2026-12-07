@@ -1503,6 +1503,25 @@ test('mock 24 revision 4: a button of a row is quiet when its job is settled or 
  // what is done on the job's own screen is opened from the person place: to do while it is to do, quiet once done
  nodes.z.result_block='checklist';jobs.z={status:'ready',can_decide:false,can_execute:true};assert.equal(says('z'),' | 작업 화면 열기');
  jobs.z={status:'completed',can_decide:false,can_execute:true};assert.equal(says('z'),' | 작업 화면 열기(quiet)');
+ // (found in review of the built revision 4, 2026-12-07) a request to EES never runs on its row, so there is no 실행 중
+ // in the other place: the way to its screen stays while the request is on its way, as before revision 4
+ nodes.z.result_block='change_request';jobs.z={status:'running',can_decide:false,can_execute:true};assert.equal(says('z'),' | 작업 화면 열기');
+ // (the same review) a run that cannot be made again while the job is still to see to is off in its place, as the
+ // first run is and as it was before revision 4; with the reason when the tool is not connected. A job that is
+ // settled, or waits for a person's answer (which an account that may not run the job may not give), has no run
+ // that is off.
+ nodes.a.human_confirmation=false;delete nodes.a.judgments;
+ run.attempts=[{id:'a1',job_id:'a',number:1,status:'failed'}];jobs.a={status:'failed',can_execute:false,attempt_id:'a1'};assert.equal(says('a'),'다시 실행(off) | ');
+ assert.match(runOf(row('a')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" aria-label="실제 도구 다시 실행" data-mutation disabled data-own-disabled="true" data-run-blocked>/);
+ jobs.a={status:'failed',can_execute:true,attempt_id:'a1'};const reference=nodes.a.tool_reference;delete nodes.a.tool_reference;
+ assert.equal(says('a'),'다시 실행(off) | ');assert.match(runOf(row('a')),/ data-mutation disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다">/);nodes.a.tool_reference=reference;
+ run.attempts=[{id:'a1',job_id:'a',number:1,status:'succeeded'}];jobs.a={status:'completed',can_execute:false,attempt_id:'a1'};assert.equal(says('a'),' | ');
+ nodes.a.human_confirmation=true;nodes.a.judgments=nodes.h.judgments;jobs.a={status:'waiting_confirmation',can_execute:false,can_decide:true,attempt_id:'a1'};assert.equal(says('a'),' | ');
+ // (the same review) a stage row that draws a button keeps the line of its places on a narrow list, whatever the
+ // number of its tool jobs: a run of the whole procedure covers a stage with one tool job too
+ const stage=state=>stageRowOf(html('workRunTreeHTML(state,selection).body',{state,selection:{stage_open:['t']}}),'t');
+ assert.match(stage(h.state),/data-places="none"/);
+ const covered=stage({...h.state,operations:{scope_runs:[{run_id:run.id,node_id:'p',job_ids:['a'],status:'running'}]}});assert.match(covered,/data-places="keep"/);assert.match(runOf(covered),/<span>실행 중<\/span>/);
 });
 test("mock 24: a stage's row says one thing, by priority: no jobs, the jobs to count, what needs seeing to, running, done, then how far",()=>{
  const h=treeFixture(),{run,nodes}=h,jobs=run.jobs;nodes.t4={id:'t4',type:'t',parent:'p',name:'빈 단계',children:[]};nodes.p.children.push('t4');
@@ -1694,6 +1713,36 @@ test('mock 24 revision 4: for half a second after a run, the usual answer or 끝
  await end.press('finish_run');assert.deepEqual(done.sent(),['close_run']);assert.match(done.screen(),/data-action="overview_start"/);
  await end.press('overview_start');at+=499;await end.press('overview_start');assert.deepEqual(done.sent(),['close_run'],'시작 stands where 끝내기 was: pressed again at once, it starts nothing');
  at+=2;await end.press('overview_start');assert.deepEqual(done.sent(),['close_run','start_run']);
+});
+// 2026-12-07 (review of the built revision 4): two presses the launcher had left as they were. A list a person makes
+// is done on the job's own screen, so 작업 화면 열기 takes the place of 목록 확정 when it is confirmed from the row (the
+// mock's list is a tool's and leaves the place empty). And 모두 실행 is gone once pressed (실행 중 stands there, off).
+test('mock 24 revision 4 (after review): 작업 화면 열기 that takes the place of 목록 확정 waits half a second, and after 모두 실행 the focus stays with the stage',async()=>{
+ const listed=async()=>{
+ const h=treeFixture(),{nodes}=h,round=h.run,clock=run(h.context,'Date');let time=clock.now();clock.now=()=>time;
+ nodes.z.result_block='list_confirm';round.attempts=[{id:'z1',job_id:'z',number:1,status:'succeeded'}];
+ round.jobs.z={status:'waiting_confirmation',can_decide:true,can_execute:true,attempt_id:'z1',current_attempt:'z1',result_revision:1,result:{items:[{id:'r1',title:'하나',row:{title:'하나',id:'1'},required:false}]}};
+ h.api.setState(h.state);h.api.setSelection({...h.api.snapshot().selection,stage_open:['t3']});
+ const place=()=>personOf(rowOf(html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{stage_open:['t3']}}),'z'));
+ assert.match(place(),/data-action="stage_confirm_list" data-job-id="z"/);
+ h.context.document.querySelector=selector=>selector==='#ees-list-confirm-reason'?{addEventListener:(kind,fn)=>fn({target:{value:'확인'}})}:{};h.setDialog(()=>Promise.resolve(true));
+ h.setReply(call=>{if(call.body?.action==='confirm_list')Object.assign(round.jobs.z,{status:'completed'});return call.url.startsWith('/api/ees-work/workspace?')?h.state:call.url.startsWith('/api/ees-work/operations?')?{}:{ok:true,revision:9};});
+ await h.api.handleClick({dataset:{action:'stage_confirm_list',jobId:'z'}});assert.equal(h.sent('confirm_list').length,1);
+ assert.match(place(),/^<button type="button" class="ew-vd-run" data-action="job" data-job-id="z" aria-label="최종 확인 작업 화면 열기" data-quiet>/);
+ return {h,later:ms=>{time+=ms;}};};
+ // the button of the row's place waits; the way under the row is another place and opens at once (the first form of
+ // this wait held every way to the job's screen, and the browser test of the Confluence guide, which unfolds the row
+ // and takes the way under it right after 목록 확정, failed on it)
+ const inPlace={dataset:{action:'job',jobId:'z'},closest:query=>query==='.ew-run-act'?{}:null},under={dataset:{action:'job',jobId:'z'},closest:()=>null};
+ const {h,later}=await listed();
+ await h.api.handleClick(inPlace);later(499);await h.api.handleClick(inPlace);assert.equal(h.api.snapshot().selection.job_id,'','pressed again at once, it opens nothing');
+ later(2);await h.api.handleClick(inPlace);assert.equal(h.api.snapshot().selection.job_id,'z');
+ const other=await listed();await other.h.api.handleClick(under);assert.equal(other.h.api.snapshot().selection.job_id,'z','the way under the row does not wait');
+ // 모두 실행: the button gives way to 실행 중 (off), and the focus is on the name of that stage, not on the page
+ const g=treeFixture(),panel=drawnPanel(g);await g.api.refresh();await g.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t2'}});
+ let scopes=[];g.setReply(call=>{if(call.body?.action==='execute_scope')scopes=[{id:'scope1',run_id:g.run.id,node_id:'t2',status:'running'}];return call.url.startsWith('/api/ees-work/workspace?')?g.state:call.url.startsWith('/api/ees-work/operations?')?{scope_runs:scopes}:{ok:true,revision:9};});
+ await panel.press('execute_scope','t2');assert.deepEqual(g.sent(),['execute_scope']);
+ assert.match(runOf(stageRowOf(g.screen(),'t2')),/disabled data-own-disabled="true" aria-label="2차 점검 단계 실행 중"/);assert.equal(panel.active(),'stage_toggle:t2');
 });
 test('mock 24: 실행 내역 보기 on the log tab opens the stage, the job and its record at that run, and leaves the other folds as they were',async()=>{
  const h=treeFixture(),{run}=h,panel=drawnPanel(h);
@@ -2394,6 +2443,9 @@ test('mock 24 revision 4: the style sheet keeps two places of 108px on every row
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}'),'one shape');
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),'+tree+'.ew-run-act>.ew-vd-confirm{border-color:var(--ees-accent);background:color-mix(in srgb,var(--ees-accent) 14%,var(--ees-surface-default));color:var(--ees-accent-strong)}'),'what is to do is filled');
  assert.ok(css.includes(tree+'.ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}'),'a run that goes on is off in its place');
+ // (found in review, 2026-12-07) the usual answer that cannot be pressed while something is saved or run looks off too
+ const offAnswer=tree+'.ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)';
+ assert.ok(css.includes(offAnswer+'{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted)}\n'+offAnswer+'>button,'+offAnswer+'>button:hover{background:transparent;color:var(--ees-text-tertiary)}'),'an answer that is off does not look like a thing to do');
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-pick,.ew-vd-confirm),'+tree+'.ew-run-act>.ew-vd-confirm>button{height:32px;min-height:32px}'),'one height');
  assert.ok(css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;'),'the heading row stays in sight');
  // a narrow list: the places go under the name and keep their own columns; a row without buttons has no line for them
