@@ -49,6 +49,9 @@ class RegisterFromJobTests(IntegratedNativeCase):
         if not self.read(cta,'isConnected'):
             self.click('[data-author-action=stage_toggle][data-id=stage]')
         self.click(cta)
+        self.fill('[data-api-search]', '일치하는 API 없음')
+        self.wait("!document.querySelector('[data-api-candidate]')")
+        self.fill('[data-api-search]', '기존')
         self.click('[data-api-candidate="'+original['id']+'"]')
         self.choose('[data-api-source=query]','constant')
         self.fill('[data-api-value=query]','보존할 입력')

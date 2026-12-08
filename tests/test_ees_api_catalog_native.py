@@ -47,7 +47,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             sidebar:rect('[data-ees-source-sidebar]'), work:rect('[data-ees-work-surface]'),
             chat:rect('[data-ees-chat-surface]'), form:rect('[data-api-catalog]'),
             save:rect('[data-api-action=save]'), title:rect('[data-api-catalog] h2'),
-            search:rect('[name=api-search]'), create:rect('[data-api-action=create]'),
+            search:rect('.ew-api-toolbar input[type=search]'), create:rect('[data-api-action=create]'),
             thead:rect('.ew-api-thead'), columns:[...document.querySelectorAll('.ew-api-columns>div')].map(e=>{
               const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height};}),
             mapping:rect('[data-api-mapping]'), foot:rect('.ew-api-foot'),
@@ -72,14 +72,15 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                 self.assertAlmostEqual(field['y'], y, delta=2, msg=name)
                 self.assertAlmostEqual(field['height'], 46, delta=2, msg=name)
         if name == 'tools-list':
-            # One search row, then one table: no second title above them.
-            self.assertAlmostEqual(report['search']['x'], 328, delta=1)
-            self.assertLess(report['search']['y'], 100)
+            # The count and registration action share the header above the grouped list.
+            self.assertIsNone(report['search'])
+            self.assertAlmostEqual(report['title']['x'], 328, delta=1)
+            self.assertLess(report['title']['y'], 100)
             self.assertAlmostEqual(report['create']['x'] + report['create']['width'], 1288, delta=1)
             self.assertLess(abs(report['create']['y'] + report['create']['height'] / 2 -
-                                report['search']['y'] - report['search']['height'] / 2), 2)
+                                report['title']['y'] - report['title']['height'] / 2), 2)
             self.assertAlmostEqual(report['thead']['width'], 960, delta=1)
-            self.assertGreater(report['thead']['y'], report['search']['y'] + report['search']['height'])
+            self.assertGreater(report['thead']['y'], report['create']['y'] + report['create']['height'])
         if name in ('tools-detail', 'tools-edit'):
             # What is sent sits beside what comes back.
             left, right = report['columns']
@@ -151,11 +152,11 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         # The ink is #171b22 since design mock 22 revision 1 (2026-11-26).
         self.assertEqual(methods['GET'], ['rgba(0, 0, 0, 0)', 'rgb(23, 27, 34)', 'rgba(0, 0, 0, 0)'])
         self.assertEqual(methods['POST'], ['rgb(23, 27, 34)', 'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'])
-        self.fill('[name=api-search]', '재처리')
-        self.wait("document.querySelector('[data-api-screen=list] h2')?.textContent === 'API 명세 3개 중 1개'")
-        self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-api-action=open]').length"), 1)
-        self.fill('[name=api-search]', '사내')
-        self.wait("document.querySelector('[data-api-screen=list] h2')?.textContent === 'API 명세 3개 중 3개'")
+        group = '[data-group="' + backup + '"]'
+        self.click(group + ' > summary')
+        self.wait("!document.querySelector(" + json.dumps(group) + ").open")
+        self.assertEqual(self.text('.ew-api-toolbar h2'), 'API 명세 3개')
+        self.click(group + ' > summary')
         opener = '[data-api-action=open][data-id="' + row['id'] + '"]'
         self.click(opener)
         self.wait("document.querySelector('[data-api-screen=detail]')?.textContent.includes('연결된 작업이 없습니다.')")
@@ -307,6 +308,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                          (256, 420, 676, 1920), beside)
         self.assertEqual((beside['current'], beside['rows'], beside['title']), (['백업 결과 조회'], 2, '백업 결과 조회'), beside)
         # The 420px list shows the method and the name; the opened API is marked, so no link back to the list is needed.
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-api-pane input[type=search]')"))
         self.assertFalse(beside['address'] or beside['toList'] or beside['overflow'], beside)
         self.screenshot('ws3-ws4-wide')
 
