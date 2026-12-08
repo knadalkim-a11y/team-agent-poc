@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>도구 · 서비스 편집 | EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-frame>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#fff;color:var(--ees-text-primary);font:400 14px/1.5 var(--ees-font-sans,"Malgun Gothic",sans-serif)}
+button,input{font:inherit}
+button:focus-visible,summary:focus-visible{outline:2px solid #38658c;outline-offset:2px}
+.mockbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px clamp(14px,3vw,36px);background:#f6f7f8;border-bottom:1px solid #dddfe3;font-size:12px;color:#555d66}
+.mockbar nav{display:inline-flex;gap:2px;background:#e6e8eb;border-radius:6px;padding:2px}
+.mockbar button{border:none;color:inherit;background:transparent;padding:4px 12px;border-radius:4px;cursor:pointer}
+.mockbar button[aria-pressed=true]{background:white;color:#17212b;box-shadow:0 1px 3px #17212b22;font-weight:600}
+.workspace-top{border-bottom:1px solid var(--ees-line-divider);height:48px;display:flex;gap:12px;align-items:center;padding:0 clamp(16px,3vw,40px)}
+.workspace-top strong{font-weight:650}
+.workspace-top span{color:var(--ees-text-secondary);font-size:13px}
+main{max-width:1060px;margin:0 auto;padding:36px clamp(16px,3vw,48px)}
+h1{font-size:24px;line-height:32px;margin:0 0 26px;font-weight:650}
+#ees-work-designer [data-api-catalog]{max-width:none}
+#ees-work-designer .mock-dialog{position:fixed;inset:0;margin:auto;width:min(450px,calc(100vw - 32px));height:fit-content;max-height:85vh;overflow:auto;border:1px solid var(--ees-line-control);border-radius:10px;background:white;padding:20px;color:inherit}
+.mock-dialog::backdrop{background:#171c2547}
+#notice{color:var(--ees-text-secondary);font-size:13px;margin:10px 0;min-height:20px}
+#ees-work-designer .ew-api-group>summary span:first-of-type{overflow-wrap:anywhere}
+@media(max-width:620px){main{padding-top:24px}.mockbar{gap:6px 10px}.workspace-top{height:44px}h1{margin-bottom:18px}#ees-work-designer [data-api-catalog] .ew-api-search{max-width:none;flex-basis:100%}#ees-work-designer [data-api-catalog] .ew-api-toolbar h2{margin:0 auto 0 0}}
+</style>
+<style data-new-screen>
+.service-group{position:relative}
+/* The rename button is a sibling of the disclosure, so it never folds a group. */
+#ees-work-designer .service-group>.ew-api-group>summary{padding-right:96px}
+#ees-work-designer .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 6px;gap:5px;color:var(--ees-text-secondary);font-size:12px;background:transparent}
+#ees-work-designer .service-group>.rename:hover{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+.rename svg{width:13px;height:13px;flex:none}
+#ees-work-designer .service-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;padding:10px 4px;border-bottom:1px solid var(--ees-line-control)}
+#ees-work-designer .service-form label{flex:1 1 180px;max-width:340px}
+#ees-work-designer [data-api-catalog] .service-form input:not([type=checkbox]){height:36px;padding:4px 10px}
+#ees-work-designer .service-form>button{align-self:flex-end;min-height:36px}
+#ees-work-designer .empty-service{display:flex;gap:8px;align-items:center;min-height:44px;padding:14px 96px 6px 28px;border-bottom:1px solid var(--ees-line-control);font-weight:500;overflow-wrap:anywhere}
+#ees-work-designer .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}
+#ees-work-designer .service-form .err{width:100%;margin:0;color:#983c31;font-size:13px}
+#ees-work-designer .service-form .remove{margin-left:auto}
+</style>
+</head>
+<body>
+<header class="mockbar">
+  <strong>화면 25 · 1판</strong>
+  <nav aria-label="화면 비교">
+    <button type="button" data-view="current" aria-pressed="false">기존 화면</button>
+    <button type="button" data-view="proposed" aria-pressed="true">변경안</button>
+  </nav>
+  <span>시안 · 저장·실행 안 됨</span>
+</header>
+<div class="workspace-top"><strong>EES Workflow</strong><span>／</span><span>워크스페이스</span></div>
+<main id="ees-work-designer">
+<h1>도구</h1>
+<section data-api-catalog data-api-screen="list" aria-label="서비스별 API 명세">
+  <div class="ew-api-toolbar">
+    <label class="ew-api-search"><span>API 찾기</span><input id="query" type="search" placeholder="이름, 용도, 서비스, 주소로 찾기"></label>
+    <h2 id="count"></h2>
+    <button class="ew-api-btn" id="service-action" type="button"></button>
+    <button class="ew-api-btn primary" data-action="register-api" type="button">API 명세 등록</button>
+  </div>
+  <div id="create-here"></div>
+  <div id="groups" class="ew-api-groups"></div>
+  <p id="notice" role="status"></p>
+  <dialog class="mock-dialog" id="legacy" aria-labelledby="legacy-title">
+    <div class="ew-api-head"><h2 id="legacy-title">서비스 관리</h2><button class="ew-api-btn" data-action="add">서비스 추가</button></div>
+    <div id="legacy-editor"></div><div id="legacy-services"></div>
+    <div class="ew-api-actions ew-api-service-close"><button class="ew-api-btn" data-action="close">닫기</button></div>
+  </dialog>
+</section>
+</main>
+<!--@mock:font-licenses-->
+<script>
+const seed = [
+  {id:'wiki', name:'Confluence', apis:[
+    ['GET','기준 문서 확인','입력한 문서의 제목과 ID를 확인합니다.','/{id}'],
+    ['GET','하위 문서 목록 조회','기준 문서의 하위 문서를 조회합니다.','/{id}/child/page']
+  ]},
+  {id:'ems', name:'EMS', apis:[
+    ['GET','설비 고장 이력 조회','설비번호로 고장 이력을 조회합니다.','/equipment/{id}/faults']
+  ]}
+];
+const data = {current:structuredClone(seed),proposed:structuredClone(seed)};
+let view='proposed', editing=null, serial=0;
+const folded=new Set(), $=selector=>document.querySelector(selector);
+const escapeHTML=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const pen='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m4 20 4.4-1 12-12a2 2 0 0 0-3.4-3.4l-12 12L4 20zM15.6 5l3.4 3.4"/></svg>';
+function button(action,label,style='',attrs=''){
+  return '<button type="button" class="ew-api-btn '+style+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';
+}
+function form(){
+  const record=data[view].find(item=>item.id===editing.id);
+  const remove=record&&!record.apis.length?button('remove',editing.confirm?'삭제 확정':'서비스 삭제','link remove'):'';
+  return '<form class="service-form" novalidate><label><span>'+(record?'서비스 이름':'새 서비스 이름')+'</span><input maxlength="80" aria-describedby="name-error" placeholder="예: 설비보전" value="'+escapeHTML(editing.name)+'"></label><button type="submit" class="ew-api-btn primary">저장</button>'+button('cancel','취소')+remove+'<p class="err" id="name-error" role="alert" hidden></p></form>';
+}
+function apiRow(api){
+  const [method,name,purpose,path]=api.map(escapeHTML);
+  return '<button type="button" class="ew-api-row" data-action="inspect-api" data-method="'+method+'"><b class="ew-api-method">'+method+'</b><span class="ew-api-name"><strong>'+name+'</strong><span class="ew-api-description">'+purpose+'</span></span><span class="ew-api-path">'+path+'</span><i aria-hidden="true">›</i></button>';
+}
+function draw(){
+  const proposed=view==='proposed', list=data[view];
+  const needle=$('#query').value.trim().toLowerCase();
+  const total=list.reduce((n,s)=>n+s.apis.length,0);
+  let visible=0;
+  $('#service-action').textContent=proposed?'서비스 추가':'서비스 관리';
+  $('#service-action').dataset.action=proposed?'add':'manage';
+  $('#create-here').innerHTML=proposed&&editing&&!editing.id?form():'';
+  const parts=list.map(service=>{
+    const name=escapeHTML(service.name);
+    const matches=service.name.toLowerCase().includes(needle);
+    const rows=service.apis.filter(api=>matches||api.join(' ').toLowerCase().includes(needle));
+    const editingThis=proposed&&editing?.id===service.id;
+    if(!rows.length&&!(proposed&&!service.apis.length&&matches)&&!editingThis)return '';
+    visible+=rows.length;
+    const key=escapeHTML(service.id);
+    if(editingThis)return '<section class="service-group">'+form()+(!folded.has(service.id)?rows.map(apiRow).join(''):'')+'</section>';
+    const details='<details class="ew-api-group" data-group="'+key+'" '+(folded.has(service.id)?'':'open')+'><summary><span>'+name+'</span><span>'+rows.length+'개</span></summary>'+rows.map(apiRow).join('')+'</details>';
+    const rename=button('rename',pen+'이름 변경','link rename','data-id="'+key+'" aria-label="'+name+' 이름 변경"');
+    if(!proposed)return details;
+    const heading=service.apis.length?details:'<div class="empty-service"><span>'+name+'</span><small>0개</small></div>';
+    return '<div class="service-group">'+heading+rename+'</div>';
+  }).join('');
+  $('#count').textContent='API 명세 '+total+'개'+(needle?' 중 '+visible+'개':'');
+  $('#groups').innerHTML=parts?'<div class="ew-api-thead" aria-hidden="true"><span>방식</span><span>이름 · 용도</span><span>주소</span></div>'+parts:'<p class="ew-api-empty">검색 결과가 없습니다.</p>';
+  if(!proposed){
+    $('#legacy-services').innerHTML=list.map(s=>'<div class="ew-api-service"><strong>'+escapeHTML(s.name)+'</strong><small>API '+s.apis.length+'개</small>'+button('rename','이름 변경','link','data-id="'+escapeHTML(s.id)+'"')+'</div>').join('');
+    $('#legacy-editor').innerHTML=editing?form():'';
+  } else {$('#legacy-editor').replaceChildren();$('#legacy-services').replaceChildren();}
+  document.querySelectorAll('[data-action=add],[data-action=rename],#query').forEach(el=>{el.disabled=Boolean(editing)});
+}
+function focusAction(id){
+  const host=view==='current'&&$('#legacy').open?$('#legacy'):document;
+  const target=id?host.querySelector('[data-action=rename][data-id="'+CSS.escape(id)+'"]'):null;
+  (target||host.querySelector('[data-action=add]')||$('#service-action')).focus();
+}
+function endEdit(message,id){
+  editing=null;draw();$('#notice').textContent=message;focusAction(id);
+}
+document.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-view]');
+  if(toggle){
+    if(toggle.dataset.view===view)return;
+    if($('#legacy').open)$('#legacy').close();
+    view=toggle.dataset.view;editing=null;folded.clear();$('#query').value='';$('#notice').textContent='';
+    document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===toggle)));
+    draw();return;
+  }
+  const selected=event.target.closest('[data-action]');
+  if(!selected)return;
+  const action=selected.dataset.action;
+  if(action==='manage'){$('#legacy').showModal();return}
+  if(action==='close'){$('#legacy').close();return}
+  if(action==='add'||action==='rename'){
+    const record=data[view].find(s=>s.id===selected.dataset.id);
+    editing={id:record?.id||'',name:record?.name||'',confirm:false};
+    $('#notice').textContent='';draw();const input=$('.service-form input');input.focus();input.select();return;
+  }
+  if(action==='cancel'){endEdit('',editing.id);return}
+  if(action==='remove'){
+    if(!editing.confirm){editing.confirm=true;selected.textContent='삭제 확정';return}
+    data[view]=data[view].filter(s=>s.id!==editing.id);endEdit('서비스를 삭제했습니다.','');return;
+  }
+  if(action==='register-api'||action==='inspect-api')$('#notice').textContent='이 시안에서는 서비스 추가와 이름 변경을 시험할 수 있습니다.';
+});
+document.addEventListener('input',event=>{
+  if(event.target.id==='query'){draw();return}
+  if(event.target.matches('.service-form input')){
+    editing.name=event.target.value;
+    $('#name-error').hidden=true;event.target.removeAttribute('aria-invalid');
+  }
+});
+document.addEventListener('submit',event=>{
+  if(!event.target.matches('.service-form'))return;
+  event.preventDefault();
+  const name=editing.name.trim(), list=data[view];
+  const duplicate=list.some(s=>s.id!==editing.id&&s.name.toLowerCase()===name.toLowerCase());
+  if(!name||duplicate){
+    const err=$('#name-error');err.textContent=name?'같은 이름의 서비스가 있습니다.':'서비스 이름을 입력하세요.';err.hidden=false;
+    const input=event.target.querySelector('input');input.setAttribute('aria-invalid','true');input.focus();return;
+  }
+  let id=editing.id;
+  if(id)list.find(s=>s.id===id).name=name;
+  else{id='service-'+(++serial);list.push({id,name,apis:[]})}
+  list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  if(view==='proposed'){
+    const filter=$('#query').value.trim().toLowerCase();
+    const entry=list.find(s=>s.id===id);
+    if(filter&&![name,...entry.apis.flat()].some(value=>value.toLowerCase().includes(filter)))$('#query').value='';
+  }
+  endEdit(name+' 서비스를 '+(editing.id?'수정':'추가')+'했습니다.',id);
+});
+document.addEventListener('keydown',event=>{
+  if(event.isComposing||event.key!=='Escape'||!editing)return;
+  event.preventDefault();endEdit('',editing.id);
+});
+$('#groups').addEventListener('toggle',event=>{
+  const group=event.target;if(!group.matches('details[data-group]')||!group.isConnected)return;
+  if(group.open)folded.delete(group.dataset.group);else folded.add(group.dataset.group);
+},true);
+$('#legacy').addEventListener('close',()=>{editing=null;draw();$('#service-action').focus()});
+draw();
+</script>
+</body>
+</html>
