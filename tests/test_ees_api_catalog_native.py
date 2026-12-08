@@ -516,6 +516,9 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.key('Escape', 27)
         self.wait("document.activeElement?.matches('[data-api-action=service-new]')")
         self.click(rename)
+        # An empty service has a textual delete action; the small parameter-row × style would wrap every syllable.
+        self.assertGreater(self.read('[data-api-action=service-delete]', 'offsetWidth'), 40)
+        self.assertLessEqual(self.read('[data-api-action=service-delete]', 'offsetHeight'), 40)
         self.fill(name_input,'현장 설비')
         self.click('[data-api-action=service-save]')
         self.wait("document.activeElement?.ariaLabel === '현장 설비 이름 변경'")

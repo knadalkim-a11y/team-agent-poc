@@ -3230,4 +3230,4 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .empty-service{display:flex;gap:8px;align-items:center;min-height:44px;padding:14px 96px 6px 28px;border-bottom:1px solid var(--ees-line-control);font-weight:500;overflow-wrap:anywhere}
 #ees-work-designer [data-api-catalog] .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}
 #ees-work-designer [data-api-catalog] .service-form .err{width:100%;margin:0;color:#983c31;font-size:13px}
-#ees-work-designer [data-api-catalog] .service-form .remove{margin-left:auto}
+#ees-work-designer [data-api-catalog] .service-form [data-api-action=service-delete]{margin-left:auto;white-space:nowrap}

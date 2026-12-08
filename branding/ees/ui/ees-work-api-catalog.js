@@ -67,7 +67,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const errorAttrs=s.error?'aria-invalid="true" aria-describedby="ew-service-error"':'';
     const input=field('service_edit',s.id?'서비스 이름':'새 서비스 이름',s.name,`maxlength="80" required placeholder="예: 설비보전" ${errorAttrs}`);
     return `<div class="service-form">${input}${btn('저장','service-save','primary')}${btn('취소','service-cancel')}
-      ${mayDelete?btn(s.confirm?'삭제 확정':'서비스 삭제','service-delete','link remove'):''}
+      ${mayDelete?btn(s.confirm?'삭제 확정':'서비스 삭제','service-delete','link'):''}
       ${s.error?`<p id="ew-service-error" class="err" role="alert">${esc(s.error)}</p>`:''}</div>`;
   }
   function listHTML(pane=false){
