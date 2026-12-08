@@ -31,6 +31,11 @@ h1{font-size:24px;line-height:32px;margin:0 0 26px;font-weight:650}
 </style>
 <style data-new-screen>
 .service-group{position:relative}
+#ees-work-designer #service-action[hidden]{display:none}
+.service-add-row{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:7px 4px;border:0;border-bottom:1px solid var(--ees-line-divider);background:transparent;color:var(--ees-text-secondary);text-align:left;font:500 13px/20px var(--ees-font-sans);cursor:pointer}
+.service-add-row span:first-child{display:inline-grid;place-items:center;width:16px;font-size:17px;font-weight:400}
+.service-add-row:hover,.service-add-row:focus-visible{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+.service-add-row:disabled{cursor:default;opacity:.6}
 /* The rename button is a sibling of the disclosure, so it never folds a group. */
 #ees-work-designer .service-group>.ew-api-group>summary{padding-right:96px}
 #ees-work-designer .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 6px;gap:5px;color:var(--ees-text-secondary);font-size:12px;background:transparent}
@@ -48,7 +53,7 @@ h1{font-size:24px;line-height:32px;margin:0 0 26px;font-weight:650}
 </head>
 <body>
 <header class="mockbar">
-  <strong>화면 25 · 1판</strong>
+  <strong>화면 25 · 2판</strong>
   <nav aria-label="화면 비교">
     <button type="button" data-view="current" aria-pressed="false">기존 화면</button>
     <button type="button" data-view="proposed" aria-pressed="true">변경안</button>
@@ -62,11 +67,11 @@ h1{font-size:24px;line-height:32px;margin:0 0 26px;font-weight:650}
   <div class="ew-api-toolbar">
     <label class="ew-api-search"><span>API 찾기</span><input id="query" type="search" placeholder="이름, 용도, 서비스, 주소로 찾기"></label>
     <h2 id="count"></h2>
-    <button class="ew-api-btn" id="service-action" type="button"></button>
+    <button class="ew-api-btn" id="service-action" data-action="manage" type="button" hidden>서비스 관리</button>
     <button class="ew-api-btn primary" data-action="register-api" type="button">API 명세 등록</button>
   </div>
-  <div id="create-here"></div>
   <div id="groups" class="ew-api-groups"></div>
+  <div id="create-here"></div>
   <p id="notice" role="status"></p>
   <dialog class="mock-dialog" id="legacy" aria-labelledby="legacy-title">
     <div class="ew-api-head"><h2 id="legacy-title">서비스 관리</h2><button class="ew-api-btn" data-action="add">서비스 추가</button></div>
@@ -108,9 +113,9 @@ function draw(){
   const needle=$('#query').value.trim().toLowerCase();
   const total=list.reduce((n,s)=>n+s.apis.length,0);
   let visible=0;
-  $('#service-action').textContent=proposed?'서비스 추가':'서비스 관리';
-  $('#service-action').dataset.action=proposed?'add':'manage';
-  $('#create-here').innerHTML=proposed&&editing&&!editing.id?form():'';
+  $('#service-action').hidden=proposed;
+  const addRow='<button type="button" class="service-add-row" data-action="add"><span aria-hidden="true">＋</span><span>서비스 추가</span></button>';
+  $('#create-here').innerHTML=proposed?(editing&&!editing.id?form():addRow):'';
   const parts=list.map(service=>{
     const name=escapeHTML(service.name);
     const matches=service.name.toLowerCase().includes(needle);
