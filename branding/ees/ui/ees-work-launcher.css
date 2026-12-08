@@ -1274,13 +1274,11 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-stage-deadline>h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-stage-deadline>.ew-schedule-offset-fields{margin-top:10px;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-note{min-height:21px;margin-top:12px;font-size:12px;line-height:18px;font-weight:500;color:var(--ees-text-secondary);}
-#ees-work-designer:not([data-author-tab=tools]) .ew-schedule-section>[data-author-action=start_input_add]{display:block;width:auto;min-height:34px;margin-top:12px;padding:6px;font-size:14px;line-height:22px;font-weight:500;text-align:left;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition){min-width:0;margin-top:16px;padding:20px 0;border-top:1px solid var(--ew-line);}
-#ees-work-designer:not([data-author-tab=tools]) .ew-start-input-definition+.ew-start-input-definition,#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition+.ew-judgment-definition{margin-top:0;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition)>.ew-author-heading{justify-content:space-between;margin:0;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition) h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition)>.ew-author-fields{margin:18px 0 0;}
-#ees-work-designer:not([data-author-tab=tools]) .ew-start-input-definition .ew-author-inline{font-weight:400;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition{min-width:0;margin-top:16px;padding:20px 0;border-top:1px solid var(--ew-line);}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition+.ew-judgment-definition{margin-top:0;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition>.ew-author-heading{justify-content:space-between;margin:0;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition>.ew-author-fields{margin:18px 0 0;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-section>.ew-author-empty{min-height:21px;margin:0;padding:0;text-align:left;font-size:12px;line-height:18px;font-weight:500;color:var(--ees-text-secondary);}
 #ees-work-designer:not([data-author-tab=tools]) .ew-author-rule-card{display:block;margin:0;padding:16px 0 0;border:0;border-radius:0;background:var(--ees-surface-sidebar);}
 #ees-work-designer:not([data-author-tab=tools]) .ew-author-rule-card h3{margin:0 0 12px;font-size:15px;line-height:22px;font-weight:500;}
@@ -2667,12 +2665,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-add-row > .ew-inline-error {flex-basis:100%;margin:0;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-stage-body > .ew-add-row {margin:4px 0 4px 10px;}
 /* Start questions: the heading, the count and the add control on one row. */
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs {margin-top:24px;padding-top:16px;border-top:1px solid var(--ees-line-divider);}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row {justify-content:flex-start;gap:8px;margin:0;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > h3 {font-size:14px;line-height:20px;font-weight:700;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > small {margin-left:0;font-weight:400;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > .ew-author-link {margin-left:8px;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-input-definition:first-of-type {margin-top:12px;}
 /* A human job: the task on the left, how it is confirmed on the right. The order is unchanged. */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-job-col {display:grid;gap:18px;align-content:start;min-width:0;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-job-col > p {margin:0;color:var(--ees-text-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere;}
@@ -2814,10 +2806,8 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 /* a section: its name, how many, then its rows */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading{align-items:baseline;gap:8px;margin-top:24px;padding:0 0 10px}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading .ew-help-trigger{align-self:center;border-radius:var(--ees-radius-control)}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-content-heading,.ew-start-row) h3{font:var(--ees-type-heading);letter-spacing:-.01em}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-content-heading,.ew-start-row) small{font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-start-row{align-items:baseline;gap:8px}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-start-inputs{margin-top:24px;padding-top:20px;border-top-color:var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading h3{font:var(--ees-type-heading);letter-spacing:-.01em}
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading small{font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
 /* stages: one surface, hairlines between them; an open one shows a line under its name. Its number is not filled:
    only where I am takes a fill, and an open stage is not that. */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-stage-list{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default)}
@@ -2865,9 +2855,9 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer:not([data-author-tab=tools])[data-api-overview=false][data-author-split=false]>footer>.ew-primary:not(:disabled){box-shadow:var(--ees-shadow-raised)}
 
 /* -- what adds something or opens more reads as a link: one shape, the accent, a tint on hover, never an underline -- */
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=start_input_add],[data-author-action=stage_edit]),
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=stage_edit]),
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-under>.ew-vd-more>.ew-text{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:28px;padding:4px 8px;border:0;border-radius:var(--ees-radius-control);background:transparent;font:var(--ees-type-label);font-weight:500;color:var(--ees-accent);text-decoration:none;cursor:pointer}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=start_input_add],[data-author-action=stage_edit]):hover,
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=stage_edit]):hover,
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-under>.ew-vd-more>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint);text-decoration:none}
 /* at a left edge the word, not the hover shape, keeps the edge */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job]),

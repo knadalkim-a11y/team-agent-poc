@@ -136,12 +136,12 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.wait("document.querySelector('[data-authored-stage]')")
         self.phase3_capture('tools-phase3-o15a-before-execution')
         self.click('[data-action=stage_start][data-job-id=job-0]')
-        self.wait("document.querySelector('#ees-work-dialog #ees-work-start')")
+        self.wait("document.querySelector('#ees-work-dialog #ees-job-arguments')")
         self.assertIn('어떤 문서를 찾을까요?', self.text('#ees-work-dialog'))
         select = '#ees-work-dialog [data-work-input][name=doc_types]'
         self.click(select); self.key('Home', 36); self.key('ArrowDown', 40, 8)
         self.assertEqual(self.browser.evaluate("[...document.querySelector(" + json.dumps(select) + ").selectedOptions].map(e=>JSON.parse(e.value))"), fixture['inputs']['doc_types'])
-        self.screenshot('tools-phase3-o15-start-inputs-1920')
+        self.screenshot('tools-phase3-o15-job-inputs-1920')
         self.click('#ees-work-dialog [data-dialog-confirm]')
         self.wait("!document.querySelector('#ees-work-dialog') && window.__eesNativeWorkV1.captureReference()?.run_id")
         run_id = self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id')
@@ -617,27 +617,6 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.wait("document.querySelector('[data-stage-job=job-2]')?.dataset.expanded === 'false' && !document.querySelector('#stage-under-job-2')")
             self.click(stage + ' .ew-run-stage-toggle')
             self.wait("document.querySelector(" + json.dumps(stage) + ")?.dataset.open === 'false' && !document.querySelector('[data-stage-job]')")
-        self.unfold_stage('stage')
-        self.click(start)
-        self.wait("document.querySelector('#ees-work-dialog[open] #ees-work-start')")
-        self.assertEqual(self.text('#ees-work-panel.ew-vd h2'), '배포 산출물 점검')
-        self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel #ees-work-start,#ees-start-factory')"))
-        self.assertNotIn('새로 시작', self.text('#ees-work-panel'))
-        self.wait("!document.querySelector('#ees-work-dialog[data-ees-motion=opening]') && [...document.querySelector('#ees-work-dialog').getAnimations({subtree:true})].every(animation=>animation.effect?.getTiming().iterations===Infinity||(!animation.pending&&animation.playState!=='running'))")
-        dialog = self.browser.evaluate("(()=>{const element=document.querySelector('#ees-work-dialog'),r=element.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,overflow:element.scrollWidth-element.clientWidth};})()")
-        self.assertGreaterEqual(dialog['left'], 0, dialog)
-        self.assertGreaterEqual(dialog['top'], 0, dialog)
-        self.assertLessEqual(dialog['right'], dialog['width'], dialog)
-        self.assertLessEqual(dialog['bottom'], dialog['height'], dialog)
-        self.assertLessEqual(dialog['overflow'], 1, dialog)
-        self.screenshot('operations31-explicit-start-form-480')
-        self.click('#ees-work-dialog [data-dialog-cancel]')
-        self.wait("!document.querySelector('#ees-work-dialog[open]')")
-        self.assertEqual(self.text('#ees-work-panel.ew-vd h2'), '배포 산출물 점검')
-        self.wait("document.activeElement?.matches(" + json.dumps(start) + ")")
-        # The cancelled start changed no fold and started nothing.
-        self.assertEqual(self.read(stage, 'dataset.open'), 'true')
-        self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
         self.browser.call('Emulation.setDeviceMetricsOverride', {'width': 1920, 'height': 1080, 'deviceScaleFactor': 1, 'mobile': False})
         self.wait('innerWidth===1920')
         # Responsive expansion is asynchronous. Otherwise open_sidebar can
@@ -757,7 +736,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM work_runs').fetchone()[0], 0)
         self.assertEqual(self.bridge.calls, [])
 
-    def test_stage_start_dialog_preserves_inputs_and_groups_without_executing_jobs(self):
+    def test_procedure_with_legacy_start_questions_starts_directly_without_executing_jobs(self):
         async def native_groups():
             return [{'id': 'synthetic-review-team', 'name': '합성 점검팀'}]
         self.server.workflow._native_groups = native_groups
@@ -765,8 +744,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             with self.subTest(reduced_motion=reduced):
                 self.browser.call('Emulation.setEmulatedMedia', {'features': [
                     {'name': 'prefers-reduced-motion', 'value': 'reduce' if reduced else 'no-preference'}]})
-                # The start form asks what is asked of the whole procedure (2026-11-19: a job's own values are asked
-                # under its row, so the question of this test is written on the procedure).
+                # Reopen a published definition that previously required a procedure-level answer.
                 key = self.author(name='실행 준비 검증 ' + str(reduced), jobs=1,
                     start_fields=[{'id': 'query', 'name': '조회 조건', 'type': 'text', 'scope': 'run', 'required': True}])
                 self.open_sidebar()
@@ -782,35 +760,18 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
                 self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-run-tree .ew-run-act button')"))
                 writes = len(self.server.workspace_commands)
                 self.click(start)
-                self.wait("document.querySelector('#ees-work-dialog[open] #ees-work-start')")
-                self.assertEqual(self.text('#ees-work-panel.ew-vd h2'), name)
-                self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-start-factory,#ees-work-panel #ees-work-start')"))
-                self.fill('#ees-work-dialog [data-work-input][name=query]', '취소한 입력')
-                self.click('#ees-work-dialog [data-dialog-cancel]')
-                self.wait("!document.querySelector('#ees-work-dialog[open]')")
-                self.assert_only_selection_remembered(writes)
-                self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
-                # A cancelled start folds nothing: the stage shows its job as before.
-                self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
-                self.click(start)
-                self.wait("document.querySelector('#ees-work-dialog[open] #ees-work-start')")
-                value = '확정한 조회 조건 · ' + ('움직임 줄이기' if reduced else '기본 움직임')
-                self.fill('#ees-work-dialog [data-work-input][name=query]', value)
-                self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog [data-start-group]')"))
-                self.assertIn('진행 상태를 함께 봅니다', self.text('#ees-work-dialog'))
-                self.screenshot('operations-start-dialog-' + ('reduced' if reduced else 'normal'))
-                self.click('#ees-work-dialog [data-dialog-confirm]')
-                self.wait("!document.querySelector('#ees-work-dialog[open]') && window.__eesNativeWorkV1.captureReference()?.run_id")
+                self.wait("window.__eesNativeWorkV1.captureReference()?.run_id")
+                self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog[open]')"))
                 # The round has started: the same screen, with the stage to go on with showing its job and no 시작.
                 self.wait("document.querySelector('#ees-work-panel.ew-vd h2')?.textContent===" + json.dumps(name) +
                     " && document.querySelector('.ew-run-stage[data-stage=stage]')?.dataset.open==='true' && !document.querySelector(" + json.dumps(start) + ")")
                 commands = [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
                 self.assertEqual([body['action'] for body in commands], ['start_run'], commands)
-                self.assertEqual(commands[0]['inputs'], {'query': value})
+                self.assertEqual(commands[0]['inputs'], {})
                 self.assertNotIn('sharing', commands[0])
                 run_id = self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id')
                 run = self.state(run_id=run_id)['run']
-                self.assertEqual(run['inputs'], {'query': value})
+                self.assertEqual(run['inputs'], {})
                 self.assertEqual(run['sharing'], {'group_ids': []})
                 self.assertEqual(run['attempts'], [])
                 self.assertNotIn('새로 시작', self.text('#ees-work-panel'))

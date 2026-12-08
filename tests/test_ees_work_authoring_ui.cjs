@@ -328,17 +328,12 @@ test('a job opened from 내용 확인 has its stage open when the person goes ba
  assert.equal(h.document.activeElement?.dataset.authorAction,'node');assert.equal(h.document.activeElement?.dataset.id,'j1-0');
 });
 // 2026-11-25 (user: decide and merge): what is asked at the start is always kept with that run.
-test('시작할 때 물어볼 것: the dialog offers no 저장 범위, and the value added stays in the list',async()=>{
- const h=harness();installDefinition(h,stagedDefinition(1,1));
- h.dialogs.push({name:'대상 라인',type:'text',description:'',required:true,id:'line',unit:'',options_source:'manual',options:'',depends_on:''});
- h.click('start_input_add');await flush();
- const dialog=h.dialogHistory.at(-1);assert.equal(dialog.title,'값 추가');assert.doesNotMatch(dialog.html,/name="scope"/);assert.doesNotMatch(dialog.html,/업무 설정/);
- const root=Object.values(h.draft().definition.nodes).find(node=>node.type==='p');
- assert.equal(root.inputs.length,1);assert.equal(root.inputs[0].scope,'run');assert.equal(root.inputs[0].name,'대상 라인');
- assert.match(h.markup,/<h3>시작할 때 물어볼 것<\/h3><small>1개<\/small>/);
- // A job's own value still chooses where it is kept.
- await h.node('j0-0');h.dialogs.push(null);h.click('input_add');await flush();
- assert.match(h.dialogHistory.at(-1).html,/name="scope"/);assert.match(h.dialogHistory.at(-1).html,/업무 설정 · 공장별 값 지원/);
+test('job inputs can be edited and legacy procedure fields survive saving the job',async()=>{
+ const h=harness(),value=stagedDefinition(1,1);value.nodes.p.inputs=[{id:'line',name:'대상 라인',type:'text',scope:'run',required:true}];installDefinition(h,value);
+ assert.doesNotMatch(h.markup,/시작할 때 물어볼 것|data-author-action="start_input_/);
+ await h.node('j0-0');h.dialogs.push({name:'설비 ID',type:'text',scope:'run',id:'equipment',options_source:'manual',required:true});h.click('input_add');await flush();
+ h.click('save');await flush();const saved=h.writes[0].definition;
+ assert.deepEqual(saved.nodes.p.inputs,value.nodes.p.inputs);assert.equal(saved.nodes['j0-0'].inputs.at(-1).id,'equipment');
 });
 function apiPickerConfig({factoryAvailable,inputs={}}={}){
  const slots={'[data-api-choices]':{innerHTML:'',children:[1]},'[data-api-config]':{innerHTML:''},'[data-dialog-confirm]':{disabled:false},'[data-api-picker-error]':{textContent:''}};
@@ -434,14 +429,14 @@ test('2026-11-02 start inputs sit in the stage-and-job view and a new job detail
  // Start inputs stay on the stage-and-job view while a new job is added.
  const h=harness();h.click('add_stage');await flush();await h.inline('자료 검토');
  const stage=Object.values(h.draft().definition.nodes).find(node=>node.type==='t'&&node.name==='자료 검토');
- assert.match(h.markup,/class="ew-schedule-section ew-content-start-inputs"[\s\S]*data-author-action="start_input_add"/);
+ assert.doesNotMatch(h.markup,/ew-content-start-inputs|data-author-action="start_input_add"/);
  h.click('add_job',{parent:stage.id});await flush();await h.inline('사람의 근거 확인');
- assert.ok(actionButton(h,'start_input_add'));
+ assert.equal(actionButton(h,'start_input_add'),undefined);
  await h.node(h.draft().definition.nodes[stage.id].children[0]);
  assert.ok(h.forms['ew-author-node']);assert.doesNotMatch(h.markup,/data-author-action="start_input_add"/);
  assert.match(h.markup,/<header class="ew-job-detail-header"><button type="button" data-author-action="node" data-id="" class="ew-author-back">/);
  h.click('node',{id:''});await flush();
- assert.equal(h.forms['ew-author-node'],undefined);assert.match(h.markup,/class="ew-schedule-section ew-content-start-inputs"[\s\S]*data-author-action="start_input_add"/);
+ assert.equal(h.forms['ew-author-node'],undefined);assert.doesNotMatch(h.markup,/ew-content-start-inputs|data-author-action="start_input_add"/);
  assert.ok(Object.values(h.draft().definition.nodes).some(node=>node.type==='j'&&node.name==='사람의 근거 확인'));
 });
 
@@ -1311,27 +1306,26 @@ test('A12 unknown legacy automatic completion is shown as preserved and is not s
  const h=harness(),tool=c66LegacyTool(h,{properties:{value:{type:'string'}}}),value=definition();Object.assign(value.nodes.j,{mode:'tool',tool_contract_id:tool.id,tool_reference:copy(tool.reference),argument_bindings:{value:{constant:'대상'}},human_confirmation:false,completion:{rule:'기존 확인 기준'}});installDefinition(h,value);await h.node();const auto=h.fields.find(field=>field.name==='result_confirmation'&&field.value==='automatic');assert.equal(auto.checked,true);assert.equal(auto.disabled,true);assert.match(h.markup,/기존 자동 완료 설정을 유지합니다/);assert.deepEqual(h.draft().definition,value);await a12Open(h);await h.modalClose('apply');assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.equal(h.writes.length,0);
 });
 
-function a12DefinitionField(h,kind,id,key,value,event='input',index){
- const control=h.fields.find(field=>field.dataset.definitionField===key&&(kind==='input'?field.dataset.startInputId===id:field.dataset.judgmentJobId===id&&field.dataset.judgmentIndex===String(index)));
- assert.ok(control,'definition field '+kind+' '+id+' '+key);if(control.type==='checkbox')control.checked=value;else control.value=value;control.focus();h.designer.handleEvent({type:event,target:control});return control;
+function a12JudgmentField(h,id,key,value,event='input',index){
+ const control=h.fields.find(field=>field.dataset.definitionField===key&&field.dataset.judgmentJobId===id&&field.dataset.judgmentIndex===String(index));
+ assert.ok(control,'judgment field '+id+' '+key);if(control.type==='checkbox')control.checked=value;else control.value=value;control.focus();h.designer.handleEvent({type:event,target:control});return control;
 }
-test('A12 inline start definitions preserve object choices and metadata on no-op, and edit only the selected input',async()=>{
+test('editing a job preserves legacy procedure choices and extension metadata',async()=>{
  const h=harness(),value=definition();value.nodes.p.inputs=[{id:'kind',name:'문서 종류',type:'single',scope:'run',options:[{id:'a',name:'설계서',extension:'keep'}],options_source:'manual',custom:{keep:true}},{id:'count',name:'개수',type:'number',scope:'run',unit:'건',required:true,default:0},{id:'private',name:'공장 설정',type:'text',scope:'workflow',custom:{keep:true}}];installDefinition(h,value);h.click('tab',{tab:'schedule'});await flush();
- a12DefinitionField(h,'input','kind','options','설계서');a12DefinitionField(h,'input','kind','required',false,'change');assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.equal(h.fields.some(field=>field.dataset.startInputId==='private'),false);
- const control=a12DefinitionField(h,'input','count','name','대상 개수');assert.equal(h.document.activeElement,control);assert.equal(h.draft().dirty,true);assert.equal(actionButton(h,'save').disabled,false);
- h.click('tab',{tab:'history'});await flush();h.click('tab',{tab:'schedule'});await flush();h.click('save');await flush();const expected=copy(value);expected.nodes.p.inputs[1].name='대상 개수';assert.deepEqual(h.writes[0].definition,expected);assert.equal(h.operations.length,0);
+ assert.doesNotMatch(h.markup,/data-start-input-id/);assert.deepEqual(h.draft().definition,value);
+ await h.node();h.field('name','변경한 작업');h.click('save');await flush();assert.deepEqual(h.writes[0].definition.nodes.p.inputs,value.nodes.p.inputs);
 });
 test('A12 inline judgment edits clone inherited IDs only on change and preserve unrelated guidance and references',async()=>{
  const h=harness(),value=definition();value.judgments=[{id:'old-id',label:'승인',status:'completed',consequence:'기존 안내',extension:{keep:true}}];value.nodes.j.result_block='item_verdict';value.nodes.j.suggestion_rules={rules:[{id:'rule',judgment_id:'old-id',condition:'기존 조건'}],human_only_judgment_ids:['old-id'],opaque:true};value.nodes.j.confirmation_notes='기존 확정 안내';installDefinition(h,value);h.click('tab',{tab:'rules'});await flush();
- a12DefinitionField(h,'judgment','j','label','승인','input',0);assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.match(h.markup,/기존 제안 설정/);
- a12DefinitionField(h,'judgment','j','consequence','새 후속 설명','input',0);h.click('save');await flush();const saved=h.writes[0].definition;assert.deepEqual(saved.judgments,value.judgments);assert.deepEqual(saved.nodes.j.judgments,[{...value.judgments[0],consequence:'새 후속 설명'}]);assert.deepEqual(saved.nodes.j.suggestion_rules,value.nodes.j.suggestion_rules);assert.equal(saved.nodes.j.confirmation_notes,'기존 확정 안내');
+ a12JudgmentField(h,'j','label','승인','input',0);assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.match(h.markup,/기존 제안 설정/);
+ a12JudgmentField(h,'j','consequence','새 후속 설명','input',0);h.click('save');await flush();const saved=h.writes[0].definition;assert.deepEqual(saved.judgments,value.judgments);assert.deepEqual(saved.nodes.j.judgments,[{...value.judgments[0],consequence:'새 후속 설명'}]);assert.deepEqual(saved.nodes.j.suggestion_rules,value.nodes.j.suggestion_rules);assert.equal(saved.nodes.j.confirmation_notes,'기존 확정 안내');
 });
 test('A12 policy notes preserve supported, unknown and absent policy enums through tab visits and save',async()=>{
  const h=harness(),value=definition();value.completion_policy='legacy-private';value.delivery_policy='draft_only';value.completion_notes='기존 설명';installDefinition(h,value);h.click('tab',{tab:'rules'});await flush();assert.equal(h.fields.some(field=>['completion_policy','unapproved_policy','delivery_policy'].includes(field.name)),false);assert.match(h.markup,/기존 정책 · 지원 여부 확인 필요/);assert.equal(h.forms['ew-author-rules'],undefined);assert.deepEqual(h.draft().definition,value);
  h.field('completion_notes','새 설명');h.click('tab',{tab:'history'});await flush();assert.equal(h.writes.length,0);h.click('tab',{tab:'rules'});await flush();h.click('save');await flush();const expected=copy(value);expected.completion_notes='새 설명';expected.unapproved_notes='';expected.delivery_notes='';assert.deepEqual(h.writes[0].definition,expected);assert.equal(h.operations.length,0);
 });
 test('A12 read-only inline definitions cannot mutate stored inputs or judgment defaults',async()=>{
- const h=harness(),value=definition();value.nodes.p.inputs=[{id:'target',name:'대상',type:'text',scope:'run'}];value.nodes.j.result_block='item_verdict';installDefinition(h,value);h.state.workflow.can_manage=false;h.state.capabilities.can_author=false;h.state.capabilities.managed_systems=[];h.render();h.click('tab',{tab:'schedule'});await flush();a12DefinitionField(h,'input','target','name','금지된 이름');h.click('tab',{tab:'rules'});await flush();a12DefinitionField(h,'judgment','j','label','금지된 판정','input',0);assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.equal(h.writes.length,0);
+ const h=harness(),value=definition();value.nodes.p.inputs=[{id:'target',name:'대상',type:'text',scope:'run'}];value.nodes.j.result_block='item_verdict';installDefinition(h,value);h.state.workflow.can_manage=false;h.state.capabilities.can_author=false;h.state.capabilities.managed_systems=[];h.render();h.click('tab',{tab:'schedule'});await flush();assert.doesNotMatch(h.markup,/data-start-input-id/);h.click('tab',{tab:'rules'});await flush();a12JudgmentField(h,'j','label','금지된 판정','input',0);assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.equal(h.writes.length,0);
 });
 test('A12 followup tab clicks and arrow keys focus the selected tab without changing the definition',async()=>{
  const h=harness(),before=h.draft();for(const tab of ['rules','history','content']){h.click('tab',{tab});await flush();const selected=h.buttons.find(button=>button.dataset.authorAction==='tab'&&button.dataset.tab===tab);assert.equal(h.document.activeElement,selected);assert.equal(selected.getAttribute('aria-selected'),'true');}
@@ -1995,9 +1989,8 @@ test('first-user: a new procedure shows its scope as a chip and puts the add but
  assert.match(form,/<span class="ew-scope-chip">[^<]+ · EMS<\/span>/);assert.doesNotMatch(form,/초기 범위|160자 이내/);
  assert.deepEqual([...form.matchAll(/data-author-action="(procedure_[a-z]+)"/g)].map(match=>match[1]),['procedure_create','procedure_cancel']);
 });
-test('first-user: start questions are one row with the add control and no explanation',async()=>{
- const h=harness();installDefinition(h,stagedDefinition(1,1));const section=h.markup.match(/<section class="ew-schedule-section ew-content-start-inputs">[\s\S]*?<\/section>/)[0];
- assert.match(section,/<h3>시작할 때 물어볼 것<\/h3><small>0개<\/small><button\b[^>]*data-author-action="start_input_add"/);assert.doesNotMatch(section,/<p\b/);assert.doesNotMatch(h.markup,/시작할 때 받는 값|시작 입력 추가/);
+test('first-user: a new procedure is edited from its stages and jobs',async()=>{
+ const h=harness();installDefinition(h,stagedDefinition(1,1));assert.match(h.markup,/단계와 작업/);assert.doesNotMatch(h.markup,/시작할 때 물어볼 것|ew-content-start-inputs/);
 });
 test('first-user: a human job is laid out as the task and how it is confirmed, in the order it had',async()=>{
  const h=harness();await h.node();const main=h.markup.match(/<section class="ew-job-card ew-job-main" data-job-mode="human">([\s\S]*?)<\/section>/)[1];
@@ -2524,7 +2517,7 @@ const boardInfo=h=>h.markup.match(/<section class="ew-content-overview"[^>]*>[\s
 test('a procedure whose jobs all use tools opens in the editing screen; no view hides its adding buttons',async()=>{
  const h=toolBoard();
  assert.match(h.markup,/data-author-tab="content" data-api-overview="false" data-author-detail="false"/);
- assert.ok(actionButton(h,'add_stage'));assert.ok(actionButton(h,'start_input_add'));
+ assert.ok(actionButton(h,'add_stage'));assert.equal(actionButton(h,'start_input_add'),undefined);
  assert.equal(actionButton(h,'api_structure_edit'),undefined);
  assert.doesNotMatch(h.markup,/>절차 편집<|도구 연결 보기|data-api-structure|data-api-overview="true"/);
  assert.deepEqual(h.buttons.filter(button=>button.className==='ew-author-link'&&['edit_workflow','copy','validate'].includes(button.dataset.authorAction)).map(button=>button.dataset.authorAction),['edit_workflow','copy','validate']);

@@ -771,14 +771,12 @@
     }
     return false;
   }
-  async function startRun(target){
+  async function startRun(target,jobInputs={}){
     const workflow=state?.workflow,definition=workPublishedDefinition(state);
     if(busy||state?.run||!workflow?.id||!workflow.published_version||!definition.nodes)return;
     const at=context(),auth=token(),owner=actor();
     const fromOverview=target.dataset.overview==='true',requestedStage=fromOverview?'':target.dataset.startStageId || selection.start_stage_id,returnStage=definition.nodes[requestedStage]?.type==='t'?requestedStage:'';
-    // 2026-11-02: execution modes are no longer authored. Every start uses the same
-    // start-input form; earlier periodic/emergency versions and incident work keep
-    // parallel runs (same rule as concurrent_runs_allowed()).
+    // Earlier periodic/emergency versions and incident work allow parallel runs.
     const parallel=workParallelRuns(workflow);
     const factory=definition.execution_scope==='system'?'':selection.factory_id || '';
     // Only a round this call started is answered with its id: a caller that goes on to run a job must not run it in
@@ -786,34 +784,12 @@
     if(definition.execution_scope==='factory'&&!factory){await dialog({title:'공장을 선택해 주세요',readOnlyDetail:true,html:'<p>왼쪽 작업 위치에서 공장을 선택한 뒤 다시 실행해 주세요.</p>'});return null;}
     const active=workUnitActiveRuns(state,selection);
     if(!parallel&&active.length){await select({run_id:active.length===1?active[0].id:'',job_id:'',stage_id:'',stage_overview:false,tab:active.length===1?'overview':'active_runs'});return null;}
-    let version=workflow.published_version,inputs={};
-    // The start control starts the run. A form appears only for what is asked of the whole procedure; a job asks
-    // for its own values under its row on the stage screen (2026-11-19).
-    if(workRunStartFields(definition).length){
-      const html=workRunStartFieldsHTML(state,selection,definition);
-      const pending=dialog({title:'실행 준비',note:'선택한 게시 버전과 이번 진행 건을 따로 보존합니다.',html,confirmLabel:'시작'}),element=$('#ees-work-dialog');
-      // A value that cannot be read yet (a required number still empty when the window opens) must not end the
-      // start: it is read again as the person types, and what is still wrong is said when 시작 is pressed.
-      let inputError='';
-      const read=()=>{
-        if(at!==context()||auth!==token()||owner!==actor())return;
-        const form=element.querySelector('#ees-work-start');if(!form)return;
-        try{inputs=workReadInputs(form);inputError='';}
-        catch(failure){inputError=failure.message;}
-      };
-      read();element.addEventListener('input',read);element.addEventListener('change',read);
-      // Capture before the dialog removes itself, including reduced-motion closes.
-      element.addEventListener('click',event=>{if(event.target.closest?.('[data-dialog-confirm]'))read();},true);
-      if(!await pending||at!==context()||auth!==token()||owner!==actor())return;
-      if(inputError){commandError=inputError;render();return null;}
-    }
-    // Values typed under a job before the run exists start with it.
-    const typedScope=workStageValueScope(state,selection),typed=stageValues.get(typedScope) || {};
-    inputs={...inputs,...typed};
+    const version=workflow.published_version,typedScope=workStageValueScope(state,selection);
+    const inputs={...stageValues.get(typedScope),...jobInputs};
     const result=await mutate({action:'start_run',expected_revision:workflow.revision,workflow_id:workflow.id,factory_id:factory,version,inputs},{refreshAfter:false});
-    if(!result||at!==context())return;
+    if(!result||at!==context()||auth!==token()||owner!==actor())return;
     const id=result.run?.id || result.run_id || result.id;
-    delete selection.start_inputs?.[workflow.id];stageValues.delete(typedScope);stageValueErrors.delete(typedScope);stageValueBases.delete(typedScope);
+    stageValues.delete(typedScope);stageValueErrors.delete(typedScope);stageValueBases.delete(typedScope);
     const openJobs=idList(selection.stage_evidence);
     await select({factory_id:factory,run_id:id,start_stage_id:'',tab:'overview'});
     // A round started from a job's row comes back to that job, open as it was.
@@ -937,9 +913,26 @@
     if(!['tool','ai'].includes(current.node.mode)||workStageAwaitsValue(current.node,current.definition,current.run))return;
     if(!captureStageValues(jobId))return stageValuesUnread();
     if(!checkStageValues(current)){openStageValues(jobId);render();focusStageValue(jobId);return;}
+    const authored=workAuthoredStageTool({node:current.node},state);
+    const questions=authored?(current.node.inputs || []).filter(field=>field.authored_schema&&(field.scope || 'run')==='run'):[];
+    let jobInputs={};
+    if(questions.length&&!current.saved?.attempt_id){
+      const at=context(),auth=token(),revision=state.run?.revision ?? state.workflow.revision;
+      const saved=state.run?.inputs || {};
+      const controls=questions.map(field=>workInputHTML(field,Object.hasOwn(saved,field.id)?saved[field.id]:field.default,{prefix:'job-argument',people:state.people || []})).join('');
+      const pending=dialog({title:current.node.name,html:'<form id="ees-job-arguments">'+controls+'</form>',confirmLabel:'실행'});
+      const form=$('#ees-job-arguments');
+      if(!await pending||at!==context()||auth!==token())return;
+      try{jobInputs=workReadInputs(form);}catch(failure){commandError=failure.message;render();return;}
+      const inputs={...saved};for(const field of questions)delete inputs[field.id];Object.assign(inputs,jobInputs);
+      if(revision!==(state.run?.revision ?? state.workflow.revision)){commandError='작업이 변경되었습니다. 입력을 다시 확인해 주세요.';render();return;}
+      if(state.run){
+        if(!workValuesEqual(inputs,saved)&&!await mutate({action:'save_inputs',run_id:state.run.id,inputs,expected_revision:revision}))return;
+      }
+    }
     if(!state.run){
       if(workStageHasValues({node:current.node,saved:{}},state))openStageValues(jobId);
-      const started=await startRun({dataset:{startStageId:current.stage.id}});
+      const started=await startRun({dataset:{startStageId:current.stage.id}},jobInputs);
       if(!started){showStageValueFailure({message:commandError},jobId);return;}
       current=stageJob(jobId);if(!current||state.run?.id!==started)return;
     }
@@ -1297,12 +1290,6 @@
     }
     if(event.type==='input'){
       if(target.matches?.('[data-stage-note]')){const current=stageJob(target.dataset.jobId);if(current&&state.run&&!target.readOnly&&workStageCanDecide(current.node,current.saved,current.run)&&!current.saved.decisions?.job)stageNotes.set(workStageNoteKey(state,current.node),String(target.value));return;}
-      if(target.closest?.('#ees-work-start')){
-        // What cannot be read yet (a required number just emptied) is not kept as the draft; typing goes on.
-        const form=target.closest('#ees-work-start');let typed;
-        try{typed=workReadInputs(form);}catch(_){return;}
-        selection.start_inputs ||= {};selection.start_inputs[selection.workflow_id]=typed;remember();return;
-      }
       if(target.id==='ees-request-reason'){selection.request_reasons ||= {};selection.request_reasons[selection.run_id+'/'+selection.job_id]=target.value;remember();return;}
       if(target.id==='ees-review-text'){view.capture();scheduleReviewSave();}
     }

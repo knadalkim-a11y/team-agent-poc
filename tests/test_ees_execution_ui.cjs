@@ -224,31 +224,12 @@ test('unmatched Native creation finish cannot bless an arbitrary old chat contex
 
 
 test('start-run mutation uses workflow revision rather than absent run revision',async()=>{const h=controller();h.api.setState({workflow:{revision:7}});await h.api.command({action:'start_run',workflow_id:'w',version:1});assert.equal(h.calls[0].body.expected_revision,7);});
-test('start dialog retains its captured workflow revision across a concurrent refresh',async()=>{
- for(const mode of ['on_demand','periodic']){
-  const h=controller(),pending=deferred(),dialogs=[],form={querySelectorAll:()=>[]};
-  const published={mode,execution_scope:'system',nodes:{p:{id:'p',type:'p',children:['t'],inputs:[{id:'note',name:'시작 메모',type:'text',scope:'run'}]},t:{id:'t',type:'t',parent:'p',name:'검토',children:['j']},j:{id:'j',type:'j',parent:'t',name:'확인',mode:'human'}}};
-  const element={addEventListener(){},querySelector:selector=>selector==='#ees-work-start'?form:selector==='#ees-start-version'?{value:'1'}:null,querySelectorAll:()=>[]};
-  h.context.document.querySelector=selector=>selector==='#ees-work-dialog'?element:null;
-  h.api.setState({workflow:{id:'w',revision:6,published_version:1,published,versions:[{version:1,definition:published}]}});
-  h.api.setSelection({mode:'work',workflow_id:'w',stage_id:'t',tab:'overview'});
-  h.setDialog(options=>{dialogs.push(options);return pending.promise;});
-  // 2026-12-01 (mock 24 revision 2): 시작 of the procedure is the start; a stage has none of its own.
-  await h.api.handleClick({dataset:{action:'stage_start',nodeId:'t'}});assert.equal(dialogs.length,0);
-  const waiting=h.api.handleClick({dataset:{action:'overview_start'}});
-  assert.equal(dialogs.length,1);assert.equal(dialogs[0].confirmLabel,'시작');
-  // 2026-11-02: every start, including a version saved as periodic, uses the start-input form.
-  // 2026-11-18: the form opens only when the procedure asks something at the start.
-  assert.match(dialogs[0].html,/id="ees-work-start"/);assert.doesNotMatch(dialogs[0].html,/id="ees-start-version"/);
-  assert.equal(h.calls.length,0,'Opening the start dialog must not create or execute a run');
-  h.api.setState({workflow:{id:'w',revision:7,published_version:2,published,versions:[{version:2,definition:published}]}});
-  h.setReply(()=>({ok:false,httpError:true,status:409,error:{message:'revision conflict'}}));
-  pending.resolve(true);await waiting;
-  const commands=h.calls.filter(call=>call.body?.action==='start_run');
-  assert.equal(commands.length,1);assert.equal(commands[0].body.expected_revision,6);assert.equal(commands[0].body.version,1);
-  assert.match(h.api.snapshot().error,/revision conflict/);assert.equal(h.api.snapshot().state.workflow.revision,7);
-  assert.equal(h.calls.some(call=>['execute_job','execute_scope'].includes(call.body?.action)),false);
- }
+test('direct start uses the selected published version and reports a concurrent revision conflict',async()=>{
+ const h=controller(),published={execution_scope:'system',nodes:{p:{id:'p',type:'p',inputs:[{id:'note',type:'text'}]}}};
+ h.api.setState({workflow:{id:'w',revision:6,published_version:1,published}});h.api.setSelection({mode:'work',workflow_id:'w'});
+ h.setReply(()=>({ok:false,httpError:true,status:409,error:{message:'revision conflict'}}));await h.api.handleClick({dataset:{action:'start_run'}});
+ const commands=h.calls.filter(call=>call.body?.action==='start_run');assert.equal(commands.length,1);assert.equal(commands[0].body.expected_revision,6);assert.equal(commands[0].body.version,1);
+ assert.match(h.api.snapshot().error,/revision conflict/);assert.equal(h.calls.some(call=>['execute_job','execute_scope'].includes(call.body?.action)),false);
 });
 test('successful read polling preserves command rejection until successful command or explicit context change',async()=>{const h=controller();h.api.setState({workflow:{revision:3}});h.setReply(call=>call.options.method==='POST'?{ok:false,httpError:true,status:409,error:{message:'revision conflict'}}:{ok:true,systems:[],workflows:[],runs:[],ui_state:{revision:0,state:{}}});await assert.rejects(h.api.command({action:'start_run'}));await h.api.refresh();assert.match(h.api.snapshot().error,/revision conflict/);h.setReply(()=>({ok:true}));await h.api.command({action:'save_inputs'});assert.equal(h.api.snapshot().error,'');});
 
@@ -698,8 +679,9 @@ test('closing the panel and changing selection end private connection dialogs',a
 
 test('authored execution preparation uses typed question defaults only before a user has captured answers',()=>{
  const data={workflow:{id:'w'}},fields=[{id:'text',type:'text',required:true,authored_schema:{type:'string'},default:'기본 검색어'},{id:'choice',type:'multi',required:true,authored_schema:{type:'array',items:{type:'integer',enum:[0,2]}},options:[{value:0,label:'영점'},{value:2,label:'둘'}],default:[0]},{id:'number',type:'number',authored_schema:{type:'number'},default:0},{id:'bool',type:'boolean',authored_schema:{type:'boolean'},default:false},{id:'nullable',type:'text',authored_schema:{anyOf:[{type:'string'},{type:'null'}]},default:null},{id:'legacy',type:'text',default:'legacy-default'}],definition={nodes:{j:{inputs:fields}}};
- const fresh=html('workRunStartFieldsHTML(data,selection,definition)',{data,selection:{},definition});assert.match(fresh,/value="기본 검색어"/);assert.match(fresh,/value="0" selected>영점/);assert.match(fresh,/id="ew-start-number"[^>]*value="0"/);assert.match(fresh,/value="false" selected/);assert.match(fresh,/data-authored-null-for="nullable"[^>]* checked/);assert.doesNotMatch(fresh,/value="legacy-default"/);
- const resumed=html('workRunStartFieldsHTML(data,selection,definition)',{data,selection:{start_inputs:{w:{text:'',choice:[],number:2,bool:true}}},definition});assert.doesNotMatch(resumed,/value="기본 검색어"|value="0" selected>영점/);assert.match(resumed,/id="ew-start-text"[^>]*value=""/);assert.match(resumed,/id="ew-start-number"[^>]*value="2"/);assert.match(resumed,/value="true" selected/);assert.doesNotMatch(resumed,/data-authored-present-for="nullable"[^>]* checked/);assert.doesNotMatch(resumed,/data-authored-null-for="nullable"[^>]* checked/);
+ const render=values=>html("fields.map(f=>workInputHTML(f,Object.hasOwn(values,f.id)?values[f.id]:f.authored_schema?f.default:undefined,{prefix:'job-argument'})).join('')",{fields,values});
+ const fresh=render({});assert.match(fresh,/value="기본 검색어"/);assert.match(fresh,/value="0" selected>영점/);assert.match(fresh,/id="ew-job-argument-number"[^>]*value="0"/);assert.match(fresh,/value="false" selected/);assert.match(fresh,/data-authored-null-for="nullable"[^>]* checked/);assert.doesNotMatch(fresh,/value="legacy-default"/);
+ const resumed=render({text:'',choice:[],number:2,bool:true});assert.doesNotMatch(resumed,/value="기본 검색어"|value="0" selected>영점/);assert.match(resumed,/id="ew-job-argument-number"[^>]*value="2"/);assert.match(resumed,/value="true" selected/);
 });
 
 test('authored evidence uses server effective arguments and labels omitted defaults without guessing from schemas',()=>{

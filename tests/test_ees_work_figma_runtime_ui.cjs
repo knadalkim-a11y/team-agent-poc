@@ -597,9 +597,9 @@ test('request proposal cannot apply a field hidden by a later schema refresh',()
  assert.throws(()=>h.api.applyInputProposal(),/다른 입력 제안/);assert.equal(applied,0);assert.equal(runState.inputs.wait,60);assert.equal(h.calls.length,0);
  tools[0].input_schema.properties.timeout=timeout;h.api.applyInputProposal();assert.equal(applied,1);assert.equal(h.calls.length,0);
 });
-test('execution preparation keeps declared inputs and groups while using only the left selected target',()=>{
- const data={workflow:{id:'w',name:'Setup',published_version:2},factories:[{id:'b',name:'Beta',system_id:'EMS'}],native_groups:[{id:'g',name:'운영 담당'}]},selection={system_id:'EMS',factory_id:'b',start_inputs:{w:{note:'보존할 <값>'}},start_groups:{w:['g']}},definition={execution_scope:'factory',nodes:{p:{inputs:[{id:'note',name:'입력 근거',type:'text',scope:'run',required:true}]}}};
- const out=html('workRunStartFieldsHTML(data,selection,definition)',{data,selection,definition});assert.match(out,/적용 대상 · Beta · EMS/);assert.match(out,/id="ees-work-start"/);assert.match(out,/보존할 &lt;값&gt;/);assert.doesNotMatch(out,/data-start-group|함께 처리할 Native 그룹|개인 진행 건/);assert.match(out,/진행 상태를 함께 봅니다/);assert.match(out,/required/);assert.doesNotMatch(out,/새로 시작|진행 중|ees-start-factory|ew-adhoc-start|data-action="start_run"/);
+test('stored answers from the retired start form are not sent on the next start',async()=>{
+ const h=stagePreviewFixture();h.api.setSelection({system_id:'EMS',workflow_id:'w',factory_id:'factory',start_inputs:{w:{note:'이전 입력'}},start_groups:{w:['old-group']}});
+ await h.api.handleClick({dataset:{action:'start_run'}});const start=h.calls.find(call=>call.body?.action==='start_run');assert.deepEqual(start.body.inputs,{});assert.equal(Object.hasOwn(start.body,'sharing'),false);
 });
 test('item verdict options stay pending and AI suggestions cannot enable final confirmation',()=>{
  const job={result_block:'item_verdict',judgments:[{id:'approved',label:'승인',status:'completed'},{id:'unknown',label:'판단 불가',status:'unknown'}]},saved={result:{items:[{id:'one',ai_suggestion:'completed'},{id:'two'}]}};
@@ -1159,46 +1159,30 @@ test('operations31 preview reads only published stages without a run or factory'
  const body=screen();assert.match(body,/판정 단어/);
 });
 function stageStartDialog(h){
- // The start form opens only for a procedure that asks something at the start.
- const root=Object.values(h.state.workflow?.published?.nodes || {}).find(node=>node.type==='p');if(root)root.inputs=[...(root.inputs || []),{id:'note',name:'시작 메모',type:'text',scope:'run'}];
- const pending=deferred(),options=[],listeners=new Map(),fields=[{name:'note',value:'입력한 근거',dataset:{inputType:'text'}}],groups=[{value:'ops-group'}];
- const form={querySelectorAll:selector=>selector==='[data-work-input]'?fields:selector==='[data-start-group]:checked'?groups:[]};
- const element={querySelector:selector=>selector==='#ees-work-start'?form:selector==='#ees-start-version'?{value:'3'}:null,querySelectorAll:selector=>selector==='[data-start-group]:checked'?groups:[],addEventListener:(kind,fn)=>listeners.set(kind,fn)};
- h.context.document.querySelector=selector=>selector==='#ees-work-dialog'?element:null;h.setDialog(value=>{options.push(value);return pending.promise;});
- return {pending,options,fields,groups,confirm(){listeners.get('click')?.({target:{closest:selector=>selector==='[data-dialog-confirm]'?{}:null}});pending.resolve(true);}};
+ const root=Object.values(h.state.workflow?.published?.nodes || {}).find(node=>node.type==='p');
+ if(root)root.inputs=[{id:'note',name:'이전 시작 메모',type:'text',scope:'run'}];
+ const pending=deferred(),options=[];h.setDialog(value=>{options.push(value);return pending.promise;});return {pending,options};
 }
 // 2026-12-01 (mock 24 revision 2): 시작 of the procedure is the only start before a round; a stage has none of its own.
-test('preview start opens preparation over the same procedure screen and cancel creates no run',async()=>{
+test('preview start uses the procedure start control and never opens a questions dialog',async()=>{
  const h=stagePreviewFixture(),dialog=stageStartDialog(h);await h.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});
  const body=html('workRunTreeHTML(state,selection).body',{state:h.state,selection:h.api.snapshot().selection});assert.equal([...body.matchAll(/data-action="overview_start"/g)].length,1);assert.doesNotMatch(body,/data-action="(?:stage_start|execute_scope|stage_execute|stage_decide|stage_verdict)"/);assert.ok([...body.matchAll(/<button[^>]*data-action="overview_start"[^>]*>/g)].every(match=>!match[0].includes('aria-haspopup')&&!match[0].includes('aria-controls')&&!match[0].includes('disabled')));const emptyRecord=tree(h.state,recordOf('h'));assert.match(emptyRecord,/title="읽기 전용 판정 사유"/);assert.doesNotMatch(emptyRecord,/title="저장된 판정 사유"/);
  // a start that names a stage, or a job outside every stage, starts nothing
  await h.api.handleClick({dataset:{action:'stage_start',jobId:'other'}});await h.api.handleClick({dataset:{action:'stage_start',nodeId:'t'}});assert.equal(dialog.options.length,0);
- const action=h.api.handleClick({dataset:{action:'overview_start'}});assert.equal(dialog.options[0].title,'실행 준비');assert.equal(h.api.snapshot().selection.tab,'overview');assert.deepEqual(copy(h.api.snapshot().selection.stage_open),['t']);dialog.pending.resolve(false);await action;
- assert.equal(h.calls.filter(call=>call.body&&call.body.action!=='save_ui').length,0);assert.deepEqual(copy(h.api.snapshot().selection.stage_open),['t'],'what the person unfolded stays as it was');assert.equal(h.api.snapshot().selection.run_id,'');
+ await h.api.handleClick({dataset:{action:'overview_start'}});assert.equal(dialog.options.length,0);
+ assert.deepEqual(h.calls.filter(call=>call.body?.action==='start_run').map(call=>call.body.inputs),[{}]);
 });
 // 2026-11-25 (PR #156 review): a required value that cannot be read yet when the window opens (an empty required
 // number) must not end the start before the person has typed it; what is wrong is said when 시작 is pressed.
-test('start window: an empty required value at opening keeps the window working, and is refused only at 시작',async()=>{
- const required=()=>({name:'count',value:'',dataset:{inputType:'number',authoredSchema:JSON.stringify({type:'integer'}),authoredRequired:'true'},setCustomValidity(){}});
- const started=h=>h.calls.filter(call=>call.body?.action==='start_run');
- const flush=async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));};
- const filled=stagePreviewFixture(),dialog=stageStartDialog(filled);dialog.fields.splice(0,dialog.fields.length,required());
- filled.setReply(call=>{if(call.body?.action==='start_run'){filled.state.run={id:'new-run',workflow_id:'w',definition:html('workPublishedDefinition(state)',{state:filled.state}),status:'open',jobs:{},attempts:[],revision:1};return {ok:true,run:filled.state.run};}return call.url.includes('workspace?')?filled.state:{ok:true};});
- await filled.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});
- const action=filled.api.handleClick({dataset:{action:'overview_start'}});await flush();
- assert.equal(dialog.options.length,1);dialog.fields[0].value='3';dialog.confirm();await action;
- assert.equal(started(filled).length,1);assert.deepEqual(started(filled)[0].body.inputs,{count:3});
- const empty=stagePreviewFixture(),second=stageStartDialog(empty);second.fields.splice(0,second.fields.length,required());
- await empty.api.handleClick({dataset:{action:'stage_toggle',nodeId:'t'}});
- const refused=empty.api.handleClick({dataset:{action:'overview_start'}});await flush();assert.equal(second.options.length,1);second.confirm();await refused;
- assert.equal(started(empty).length,0);assert.equal(empty.api.snapshot().selection.run_id,'');
+test('a required field on a later job does not block starting or run that job',async()=>{
+ const h=stagePreviewFixture(),d=stageStartDialog(h);h.state.workflow.published.nodes.a.inputs=[{id:'count',type:'number',required:true,scope:'run'}];
+ await h.api.handleClick({dataset:{action:'overview_start'}});assert.equal(d.options.length,0);
+ assert.deepEqual(h.calls.filter(call=>call.body?.action==='start_run').map(call=>call.body.inputs),[{}]);assert.equal(h.calls.some(call=>call.body?.action==='execute_job'),false);
 });
-test('start window: typing that cannot be read yet does not break, and the last readable values stay as the draft',async()=>{
- const h=stagePreviewFixture(),field={name:'count',value:'3',dataset:{inputType:'number',authoredSchema:JSON.stringify({type:'integer'}),authoredRequired:'true'},setCustomValidity(){}};
- const form={querySelectorAll:selector=>selector==='[data-work-input]'?[field]:[]};
- const type=()=>h.api.handleEvent({type:'input',target:{dataset:{},matches:()=>false,closest:selector=>selector==='[data-ees-work]'?{}:selector==='#ees-work-start'?form:null}});
- type();assert.deepEqual(copy(h.api.snapshot().selection.start_inputs.w),{count:3});
- field.value='';assert.doesNotThrow(type);assert.deepEqual(copy(h.api.snapshot().selection.start_inputs.w),{count:3});
+test('a saved deadline can be entered on the job that refers to the legacy date',async()=>{
+ const field={id:'release',name:'배포일',type:'datetime',scope:'run'},definition={nodes:{p:{type:'p',inputs:[field,{id:'unrelated',type:'text'}]},j:{type:'j',mode:'human',deadline:{input:'release'}}}};
+ assert.equal(html('workStageAskFields(definition.nodes.j,definition).map(f=>f.id).join()',{definition}),'release');
+ assert.equal(html('workJobInputFields({},definition).length',{definition}),0);
 });
 test('unpublished workflows never expose author drafts to operations preview',()=>{
  const h=stagePreviewFixture();delete h.state.workflow.published;delete h.state.workflow.published_version;
@@ -1253,20 +1237,22 @@ test('stale workflow actions are blocked in operations but drafts still open in 
 });
 // 2026-12-01 (mock 24 revision 2): a round is started for the procedure, not for a stage. It comes back to the
 // procedure screen with the first stage that has work unfolded, whichever stage was unfolded before.
-test('all explicit start dialogs return to the procedure screen with its first stage unfolded, without automatically executing it',async()=>{
+test('all explicit starts return to the procedure screen with its first stage unfolded, without automatically executing it',async()=>{
  for(const mode of ['on_demand','periodic','emergency']){
   const h=stagePreviewFixture(),definition=h.state.workflow.published,dialog=stageStartDialog(h);definition.mode=mode;definition.execution_scope='factory';definition.nodes.t2={id:'t2',parent:'p',type:'t',name:'후속 단계'};definition.nodes.z={id:'z',parent:'t2',type:'j',name:'후속 확인',mode:'human'};
   h.api.setSelection({system_id:'EMS',factory_id:'factory',stage_open:['t2']});
   h.setReply(call=>{if(call.body?.action==='start_run'){h.state.run={id:'new-run',workflow_id:'w',factory_id:'factory',definition,status:'open',jobs:{},attempts:[],revision:1};return {ok:true,run:h.state.run};}return call.url.includes('workspace?')?h.state:{ok:true};});
-  const action=h.api.handleClick({dataset:{action:'overview_start'}});dialog.fields[0].value='확정 직전 입력';dialog.confirm();await action;
-  const starts=h.calls.filter(call=>call.body?.action==='start_run');assert.equal(starts.length,1);assert.equal(starts[0].body.factory_id,'factory');assert.equal(starts[0].body.version,3);assert.equal(Object.hasOwn(starts[0].body,'sharing'),false);assert.deepEqual(starts[0].body.inputs,{note:'확정 직전 입력'},'2026-11-02: every start uses the start-input form');
+  await h.api.handleClick({dataset:{action:'overview_start'}});assert.equal(dialog.options.length,0);
+  const starts=h.calls.filter(call=>call.body?.action==='start_run');assert.equal(starts.length,1);assert.equal(starts[0].body.factory_id,'factory');assert.equal(starts[0].body.version,3);assert.equal(Object.hasOwn(starts[0].body,'sharing'),false);assert.deepEqual(starts[0].body.inputs,{});
   assert.equal(h.api.snapshot().selection.run_id,'new-run',mode);assert.deepEqual(copy(h.api.snapshot().selection.stage_open),['t'],mode);assert.equal(h.api.snapshot().selection.stage_id,'',mode);assert.equal(h.api.snapshot().selection.start_stage_id,'',mode);assert.equal(h.api.snapshot().selection.tab,'overview',mode);assert.equal(h.calls.filter(call=>['execute_scope','execute_job'].includes(call.body?.action)).length,0);
  }
 });
-test('unpublished and changed-account preparation never creates a run',async()=>{
+test('unpublished procedures cannot start and stale start replies cannot select a run',async()=>{
  const unpublished=stagePreviewFixture(),blocked=stageStartDialog(unpublished);delete unpublished.state.workflow.published_version;delete unpublished.state.workflow.published;
  await unpublished.api.handleClick({dataset:{action:'start_run'}});assert.equal(blocked.options.length,0);assert.equal(unpublished.calls.length,0);
- const h=stagePreviewFixture(),dialog=stageStartDialog(h);h.api.setSelection({stage_id:'t'});const action=h.api.handleClick({dataset:{action:'overview_start'}});assert.equal(dialog.options.length,1,'the preparation window was open when the account changed');h.setAuth('different-account');dialog.confirm();await action;assert.equal(h.calls.filter(call=>call.body?.action==='start_run').length,0);
+ const h=stagePreviewFixture(),reply=deferred();h.setReply(call=>call.body?.action==='start_run'?reply.promise:{ok:true});
+ const action=h.api.handleClick({dataset:{action:'overview_start'}});h.setAuth('different-account');reply.resolve({ok:true,run_id:'old-account-run'});await action;
+ assert.notEqual(h.api.snapshot().selection.run_id,'old-account-run');
 });
 test('missing left factory and an active run show a notice without a second picker or start action',async()=>{
  for(const duplicate of [false,true]){
@@ -1300,7 +1286,7 @@ test('a system common start ignores the left factory and never sends remembered 
  const h=stagePreviewFixture(),dialog=stageStartDialog(h);h.state.workflow.published.execution_scope='system';h.state.runs=[{id:'elsewhere',workflow_id:'w',factory_id:'f1',status:'open'}];
  h.api.setSelection({system_id:'EMS',factory_id:'f1',start_groups:{w:['old-group']}});
  h.setReply(call=>call.body?.action==='start_run'?{ok:true,run_id:'system-run'}:call.url.includes('workspace?')?h.state:{ok:true});
- const action=h.api.handleClick({dataset:{action:'start_run'}});dialog.confirm();await action;
+ await h.api.handleClick({dataset:{action:'start_run'}});assert.equal(dialog.options.length,0);
  const start=h.calls.find(call=>call.body?.action==='start_run');assert.equal(start.body.factory_id,'');assert.equal(Object.hasOwn(start.body,'sharing'),false);assert.equal(h.api.snapshot().selection.start_groups,undefined);
 });
 function typeStageNote(h,value,readonly=false){const target={dataset:{jobId:'h'},value,readOnly:readonly,closest:selector=>selector==='[data-ees-work]'?{}:null,matches:selector=>selector==='[data-stage-note]'};h.api.handleEvent({type:'input',target});}
@@ -2156,23 +2142,16 @@ test('values of a job: a stage opened from another screen opens the job that ask
  // a stage where nothing is asked opens nothing
  const quiet=stageRuntimeFixture();quiet.api.setSelection({...quiet.api.snapshot().selection,stage_id:'',stage_open:[],stage_evidence:[]});await quiet.api.handleClick({dataset:{action:'stage_open',nodeId:'t'}});assert.deepEqual(copy(many(quiet.api.snapshot().selection.stage_evidence)),[]);assert.deepEqual(copy(quiet.api.snapshot().selection.stage_open),['t']);
 });
-test('values of a job: the start form asks only what belongs to the whole procedure',async()=>{
+test('values of a job: the procedure starts directly and its API asks even if a legacy field shares its ID',async()=>{
  const h=askFixture({started:false}),definition=h.state.workflow.published;
- assert.equal(html('workRunStartFields(definition).length',{definition}),0);
  let dialogs=0;h.setDialog(()=>{dialogs++;return Promise.resolve(false);});h.api.setSelection({...h.api.snapshot().selection,run_id:''});
  h.setReply(call=>{if(call.body?.action==='start_run'){h.state.run={...h.run};return {ok:true,run:{id:'r'}};}return call.url.startsWith('/api/ees-work/workspace?')?h.state:call.url.startsWith('/api/ees-work/operations?')?{}:{ok:true};});
  await h.api.handleClick({dataset:{action:'overview_start'}});
  assert.equal(dialogs,0);assert.equal(h.sent('start_run').length,1);assert.deepEqual(h.sent('start_run')[0].inputs,{});assert.deepEqual(h.open(),['a'],'after starting, the job that asks for a value is open');assert.deepEqual(copy(h.api.snapshot().selection.stage_open),['t']);
  definition.nodes.p.inputs=[{id:'target',name:'점검 대상',type:'text',scope:'run'},{id:'page-id',name:'페이지 ID',type:'text',scope:'run',required:true,example:'123456789'}];
- // a value asked of the whole procedure is asked once, at the start, also when a job names the same value
- assert.equal(html('workRunStartFields(definition).map(field=>field.id).join()',{definition}),'target,page-id');
- assert.equal(html('workStageAskFields(definition.nodes.a,definition).length',{definition}),0);
- h.state.workflow.published=definition;assert.doesNotMatch(html('workStageRowHTML(workStageRows(state,workOperationDefinition(state).nodes.t)[0],state,{},1)',{state:{...h.state,run:null}}),/stage_values|ew-vd-under/,'and the row of that job is as it was');
- for(const state of [{...h.state,run:null},h.state])assert.doesNotMatch(jobOf(tree(state,{stage_evidence:['a']}),'a'),/data-stage-values|<input/,'unfolded on the procedure screen it asks nothing either');
- // a value the row cannot draw as it is (choices read from a tool, choices that depend on another value, the form
- // of a shared tool) keeps the start form and is not drawn under the row
+ assert.equal(html('workStageAskFields(definition.nodes.a,definition).map(field=>field.id).join()',{definition}),'page-id');
+ for(const state of [{...h.state,run:null},h.state])assert.match(jobOf(tree(state,{stage_evidence:['a']}),'a'),/data-stage-values/);
  definition.nodes.b.inputs=[{id:'project',name:'프로젝트',type:'single',scope:'run',options_source:'tool'},{id:'status',name:'상태',type:'single',scope:'run',options:['열림'],depends_on:['project']},{id:'shape',name:'조건',type:'text',scope:'run',authored_schema:{type:'string'}},{id:'limit',name:'건수',type:'number',scope:'run'},{id:'site',name:'공장 값',type:'text',scope:'workflow'}];
- assert.equal(html('workRunStartFields(definition).map(field=>field.id).join()',{definition}),'target,page-id,project,status,shape');
  assert.equal(html('workStageAskFields(definition.nodes.b,definition).map(field=>field.id).join()',{definition}),'limit');
 });
 test('values of a job: a list is confirmed from its row as it came back, with the reason the product asks for',async()=>{
@@ -2260,7 +2239,6 @@ test('values of a job (review): what is typed is saved and shown for the job tha
   verdicts:{id:'verdicts',type:'j',parent:'t',mode:'human',result_block:'item_verdict',inputs:[{id:'basis',name:'기준',type:'text',scope:'run'}]},
   shape:{id:'shape',type:'j',parent:'t',mode:'tool',result_block:'values',inputs:[{id:'filter',name:'조건',type:'json_object',scope:'run'},{id:'count',name:'건수',type:'number',scope:'run'}]}}};
  assert.equal(html('["request","verdicts","shape"].map(id=>workStageAskFields(definition.nodes[id],definition).map(field=>field.id).join("+")).join()',{definition}),',,count');
- assert.equal(html('workRunStartFields(definition).map(field=>field.id).join()',{definition}),'lot,basis,filter');
 });
 test('values of a job (review): a value typed before a round belongs to the place that round would start in',async()=>{
  const h=askFixture({started:false});h.state.workflow.published.execution_scope='factory';h.state.factories=[{id:'F1',name:'1공장'},{id:'F2',name:'2공장'}];
@@ -2358,11 +2336,11 @@ test('values of a job (review of PR #162): a value two open jobs ask together sh
  await h.api.handleClick({dataset:{action:'execute_scope',nodeId:'t'}});
  assert.deepEqual(h.sent('save_inputs').map(body=>body.inputs),[{'page-id':'NEW'}]);
 });
-test('values of a job (second review): a job placed directly under the procedure keeps its question in the start form',()=>{
+test('values of a job (second review): a job directly under the procedure owns its own question',()=>{
  const definition={nodes:{p:{id:'p',type:'p'},t:{id:'t',type:'t',parent:'p'},
   loose:{id:'loose',type:'j',parent:'p',mode:'human',result_block:'human_confirm',inputs:[{id:'note',name:'메모',type:'text',scope:'run'}]},
   staged:{id:'staged',type:'j',parent:'t',mode:'human',result_block:'human_confirm',inputs:[{id:'lot',name:'LOT',type:'text',scope:'run'}]}}};
- assert.equal(html('workRunStartFields(definition).map(field=>field.id).join()',{definition}),'note');
+ assert.equal(html('workJobInputFields(definition.nodes.loose,definition).map(field=>field.id).join()',{definition}),'note');
 });
 // ---- The PR's automated review (Codex, PR #153, 2026-11-19). Each failed before its fix. ----
 test('values of a job (PR review): a tool result is not confirmed or answered while its values were changed under the row',async()=>{
