@@ -3220,12 +3220,12 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .service-add-row:disabled{cursor:default;opacity:.6}
 /* The rename button is a sibling of the disclosure, so it never folds a group. */
 #ees-work-designer [data-api-catalog] .service-group>.ew-api-group>summary{padding-right:96px}
-#ees-work-designer [data-api-catalog] .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 6px;gap:5px;color:var(--ees-text-secondary);font-size:12px;background:transparent}
+#ees-work-designer [data-api-catalog] .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 5px;gap:5px;color:var(--ees-brand-text);font-size:12px;background:transparent}
 #ees-work-designer [data-api-catalog] .service-group>.rename:hover{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
 #ees-work-designer [data-api-catalog] .rename svg{width:13px;height:13px;flex:none}
 #ees-work-designer [data-api-catalog] .service-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;padding:10px 4px;border-bottom:1px solid var(--ees-line-control)}
 #ees-work-designer [data-api-catalog] .service-form label{flex:1 1 180px;max-width:340px}
-#ees-work-designer [data-api-catalog] .service-form input:not([type=checkbox]){height:36px;padding:4px 10px}
+#ees-work-designer [data-api-catalog] .service-form input:not([type=checkbox]){height:36px;padding:4px 10px;font-size:13px}
 #ees-work-designer [data-api-catalog] .service-form>button{align-self:flex-end;min-height:36px}
 #ees-work-designer [data-api-catalog] .empty-service{display:flex;gap:8px;align-items:center;min-height:44px;padding:14px 96px 6px 28px;border-bottom:1px solid var(--ees-line-control);font-weight:500;overflow-wrap:anywhere}
 #ees-work-designer [data-api-catalog] .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}

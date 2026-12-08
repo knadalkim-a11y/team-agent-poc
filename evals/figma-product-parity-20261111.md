@@ -1240,4 +1240,5 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 - [목업 25번 2판](../docs/mockups/ees-work/design-mock-25-tool-services.html), 제품 반영 [PR #164](https://github.com/knadalkim-a11y/team-agent-poc/pull/164). 도구 목록 끝의 추가 행, 서비스 줄의 이름 변경, 빈 서비스 0개, ‘미분류’와 조회 권한의 편집 제한을 확인 대상으로 삼았다.
 - main의 프런트엔드 아티팩트는 변경한 제품 소스와 입력 해시가 달라 빌더가 거절했다. 고정 Open WebUI 소스와 공식 wheel, 고정 Node/npm으로 변경본을 다시 빌드했다. 첫 제품 wheel(해시 앞 16자리 `f3722d00736fac8a`)에서 Linux Chromium과 임시 SQLite로 추가·재명명, 빈 이름·중복 거부, Enter·Esc, 명세 가져오기, 두 패널에서 선택한 API와 서비스 ID 유지 시험 두 건이 통과했다.
 - 폭 1366·768·400px에서 추가 행과 입력 포커스를 확인했다. 빈 서비스의 삭제 문구가 API 파라미터의 × 버튼 스타일을 받아 400px 화면에서 28×82px가 됐다. 해당 스타일을 분리하고 실제 버튼의 너비·높이를 Native 회귀 시험에 넣었다. 최종 검사 결과는 PR 본문에서 확인할 수 있다.
+- 폭 1366·400px에서 같은 목록 너비로 추가 행, 이름 변경, 이름 입력칸, 저장을 시안과 비교했다. 제품에서 다르던 이름 변경의 색·좌우 여백과 입력칸의 글자 크기를 2판에 맞췄다.
 - 사내 배포·사용자 계정과 운영 데이터는 확인 범위 밖이다.
