@@ -548,7 +548,8 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             'EES_WORK_API_SERVICES':json.dumps({'confluence': {'base_url':upstream.base_url, 'credential_headers':{'Authorization':'EES_CONFLUENCE_AUTHORIZATION'}}})}))
         spec = json.loads((Path(__file__).resolve().parents[1] / 'examples/confluence/confluence-readonly.openapi.json').read_text(encoding='utf-8'))
         spec['servers'][0]['url'] = upstream.base_url
-        key = self.author(name='Confluence 점검 문서 확인', jobs=2)
+        key = self.author(name='Confluence 점검 문서 확인', jobs=2, start_fields=[
+            {'id':'legacy-note','name':'이전 시작 메모','type':'text','scope':'run','required':True}])
         base = self.state(workflow_id=key)['workflow']
         definition = deepcopy(base['draft'])
         names = ['기준 문서 확인','하위 문서 목록 조회']
@@ -593,10 +594,16 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         input_id = jobs['job-0']['api_binding']['inputs']['id']['input']
         self.assertEqual(jobs['job-1']['api_binding']['inputs']['id']['result']['field'],'id')
         self.command('publish_workflow', workflow_id=key, expected_revision=saved['revision'])
-        run = self.start(key, inputs={input_id: PAGE_ID})
         self.refresh()
         self.click('[data-action=mode][data-mode=work]')
-        self.check_confluence_results(key, run, 'job-0', 'job-1', upstream, 'confluence')
+        self.click('[data-action=workflow][data-workflow-id="' + key + '"]')
+        self.click('[data-action=overview_start]')
+        self.wait("window.__eesNativeWorkV1.captureReference()?.run_id && !document.querySelector('#ees-work-dialog[open]')")
+        run_id = self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id')
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['inputs'], {})
+        self.assertEqual(upstream.records, [])
+        self.check_confluence_results(key, run, 'job-0', 'job-1', upstream, 'confluence', input_id)
 
     def test_upgrade_shows_only_shipped_confluence_guide_and_starts_it_from_operations(self):
         """Exercise the operator's first run from an existing installation with old assets."""
@@ -740,8 +747,12 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes('주간 점검표')")
         self.assertEqual(self.text('#ees-work-panel h2'), run['definition']['nodes']['children']['name'])
 
-    def check_confluence_results(self, key, run, page_job, children_job, upstream, capture_name):
+    def check_confluence_results(self, key, run, page_job, children_job, upstream, capture_name, input_id):
         self.open_run(key, run, job=page_job)
+        self.fill('#ees-work-inputs [name="' + input_id + '"]', PAGE_ID)
+        self.click('[data-action=save_inputs]')
+        self.wait("!document.querySelector('[data-action=save_inputs]')?.disabled")
+        self.assertEqual(self.state(run_id=run['id'])['run']['inputs'], {input_id: PAGE_ID})
         self.assertEqual(upstream.records, [])
         self.click('[data-action=execute]')
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes(" + json.dumps(PAGE['title']) + ")")

@@ -240,33 +240,12 @@ if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check
             self.wait('document.querySelector('+json.dumps(direct)+')')
         self.click(direct)
 
-    def open_operation_start(self, *, expect_form=None):
-        """Press the procedure's start control and report whether the start form opened.
-
-        2026-11-18: the form opens only for a procedure that asks something at the start;
-        otherwise the control starts the run at once.
-        """
+    def confirm_operation_start(self):
+        """Start directly from the procedure, without executing a job."""
         self.open_operation_stage()
         self.click('.ew-stage-run-button[data-action="overview_start"]')
-        self.wait("document.querySelector('#ees-work-dialog[open]') || !document.querySelector('.ew-stage-run-button[data-action=\"overview_start\"]')")
-        opened = self.browser.evaluate("!!document.querySelector('#ees-work-dialog[open]')")
-        if expect_form is not None:
-            assert opened == expect_form, ('Start form presence', opened, expect_form)
-        if opened:
-            assert self.browser.evaluate("!!document.querySelector('.ew-vd-head')"), 'Execution preparation must keep the procedure behind its dialog'
-        else:
-            # Without a form the run starts at once on the same screen and the first stage with
-            # work shows its jobs.
-            self.wait("document.querySelector('.ew-vd-head') && !document.querySelector('.ew-stage-run-button[data-action=\"overview_start\"]') && document.querySelector('.ew-run-stage[data-open=true]')")
-        assert not self.browser.evaluate("!!document.querySelector('.ew-adhoc-start,.ew-active-runs,#ees-start-factory')"), 'The removed start screen and duplicate factory picker must remain absent'
-        if opened:
-            self.wait_work_ready(selector='#ees-work-dialog #ees-work-start')
-        return opened
-
-    def confirm_operation_start(self):
-        """Start through the form when the procedure has one, or directly when it has none."""
-        if self.open_operation_start():
-            self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.wait("window.__eesNativeWorkV1.captureReference()?.run_id && document.querySelector('.ew-run-stage[data-open=true]')")
+        assert not self.browser.evaluate("!!document.querySelector('#ees-work-dialog[open],#ees-work-start,#ees-start-factory')")
 
     def open_operation_details(self):
         self.open_operation_stage()
@@ -769,16 +748,7 @@ def integrated_flow(gate):
     g.wait('!!document.querySelector(\'#ew-stage-editor input[name="name"][aria-label="새 작업 이름"]\')')
     g.type('#ew-stage-editor input[name="name"]','사람의 근거 확인')
     g.click('[data-author-action=inline_apply]')
-    # 2026-11-02 moves run start inputs from the removed execution-mode tab to
-    # the content tab's stage-and-job view. Check it from the stage after
-    # adding the task before preparing the legacy job-input fixture below.
-    assert not g.browser.evaluate('!!document.querySelector(\'[data-author-action="tab"][data-tab="schedule"]\')')
-    g.click('.ew-content-start-inputs [data-author-action="start_input_add"]')
-    g.type('#ees-work-dialog input[name="name"]','확인할 자료')
-    g.click('#ees-work-dialog .ew-input-advanced > summary')
-    g.type('#ees-work-dialog input[name="id"]','evidence_note')
-    g.click('#ees-work-dialog input[name="required"]')
-    g.click('#ees-work-dialog [data-dialog-confirm]')
+    assert not g.browser.evaluate("!!document.querySelector('.ew-content-start-inputs')")
     g.click('[data-author-action="save"]')
     g.wait('document.querySelector("[data-author-status]")?.textContent.includes("저장됨")')
     g.capture('b3-saved-authoring')
@@ -788,19 +758,18 @@ def integrated_flow(gate):
     authored=g.api('/api/ees-work/workspace?workflow_id='+identifier)['workflow']
     assert authored['draft']['description']==purpose
     root=next(node for node in authored['draft']['nodes'].values() if node['type']=='p')
-    evidence=next(field for field in root['inputs'] if field['id']=='evidence_note')
-    assert evidence['name']=='확인할 자료' and evidence['scope']=='run' and evidence['required']
+    assert not root.get('inputs')
     assert not authored['published_version']
     assert g.browser.evaluate('document.querySelector("#chat-input").innerText.trim()')==authoring_chat_draft
     g.record('physical authoring create and draft save',workflow_id=identifier,
-        revision=authored['revision'],purpose_saved=True,start_input='evidence_note',chat_draft_preserved=True)
+        revision=authored['revision'],purpose_saved=True,chat_draft_preserved=True)
     # Runtime job forms intentionally list job.inputs, not root start inputs.
     # Existing job-local input definitions remain supported even though their
-    # authoring control was retired. Copy this exact field through the real API
+    # authoring control was retired. Declare the field through the real API
     # only as an isolated compatibility fixture; do not claim a UI edit for it.
     runtime_definition=json.loads(json.dumps(authored['draft']))
     legacy_job=next(node for node in runtime_definition['nodes'].values() if node['type']=='j')
-    legacy_job['inputs']=[dict(evidence)]
+    legacy_job['inputs']=[{'id':'evidence_note','name':'확인할 자료','scope':'run','type':'text','required':True}]
     prepared=g.api('/api/ees-work/workspace/command',{'action':'save_draft','workflow_id':identifier,
         'expected_revision':authored['revision'],'request_id':str(uuid4()),'definition':runtime_definition})
     g.record('explicit legacy job-input API fixture',workflow_id=identifier,job_id=legacy_job['id'],
@@ -830,14 +799,11 @@ def integrated_flow(gate):
     g.record('physical validate and publish with legacy job-input fixture',workflow_id=identifier,version=1)
     g.click('[data-action="mode"][data-mode="work"]')
     g.click('[data-action="workflow"][data-workflow-id="'+identifier+'"]')
-    g.open_operation_start(expect_form=True)
-    g.type('#ees-work-start [name="evidence_note"]','개발용 시작 근거')
-    g.capture('figma-a8-first-start')
-    g.click('#ees-work-dialog [data-dialog-confirm]')
+    g.confirm_operation_start()
     run_id=g.wait_work_ready(workflow_id=identifier,require_run=True,selector='.ew-run-stage[data-open=true] .ew-run-job')['reference']['run_id']
     run=g.api('/api/ees-work/workspace?run_id='+run_id)['run']
     assert run['workflow_id']==identifier
-    assert run['inputs']['evidence_note']=='개발용 시작 근거'
+    assert not run['inputs']
     job_id=next(key for key,node in run['definition']['nodes'].items() if node['type']=='j')
     g.open_stage_job(job_id)
     g.type('#ees-work-inputs [name="evidence_note"]','개발용 합성 근거 v1')
@@ -1300,7 +1266,7 @@ def figma_delta_flow(g):
     # earlier stays data in the draft and in the immutable publication.
     assert g.browser.evaluate("[...document.querySelectorAll('.ew-author-tabs>button')].map(e=>e.textContent.trim()).join('|')")=='업무 내용|시험해 보기|판정 단어|게시 기록'
     assert not g.browser.evaluate('!!document.querySelector("#ew-author-schedule,[data-author-action=run_mode],[data-author-action=schedule_tools],[data-author-action=schedule_preview]")')
-    assert '시작할 때 물어볼 것' in g.browser.evaluate('document.querySelector(".ew-content-start-inputs")?.innerText || ""')
+    assert not g.browser.evaluate('!!document.querySelector(".ew-content-start-inputs")')
     g.capture('no-run-mode-content-tab')
     saved=g.api('/api/ees-work/workspace?workflow_id='+workflow_id)['workflow']
     assert saved['draft']['schedule']==saved['published']['schedule'] and saved['draft']['schedule']['opening']=='after_previous_closed'
@@ -1487,9 +1453,8 @@ def figma_delta_flow(g):
     g.click('[data-action="choose_factory"][data-factory-id="'+factory_id+'"]')
     g.wait('document.querySelector("#ees-work-site-trigger")?.innerText.includes("합성 C12 검수 공장")')
     g.click('[data-action="workflow"][data-workflow-id="'+delivery_id+'"]')
-    opened=g.open_operation_start()
+    g.confirm_operation_start()
     g.capture('figma-a8-factory-ready')
-    if opened:g.click('#ees-work-dialog [data-dialog-confirm]')
     delivery_run_id=g.wait_work_ready(workflow_id=delivery_id,require_run=True,selector='[data-stage-job="delivery-report"]')['reference']['run_id']
     g.open_stage_job('delivery-report');select_execution_model();g.click('[data-action="execute"]')
     g.wait('document.querySelector("#ees-review-text")?.value.includes("합성 AI 검토 원문")',20000)

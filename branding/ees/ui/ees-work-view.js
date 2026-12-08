@@ -405,21 +405,6 @@ function workChecklistHTML(items,saved={},human=false){
   if(!items.length)return `<p class="ew-empty">${human?'항목별 확인 기준이 등록되지 않았습니다. 작업의 확인 기준을 따릅니다.':'아직 저장된 결과가 없습니다.'}</p>`;
   return `<div class="ew-check-block"><header><strong>${human?'확인할 항목':'확인 항목'}</strong><small>${esc(workUI.time(saved.updated_at || saved.created_at))}</small></header>${items.map(item=>{const decision=saved.decisions?.[item.id],itemStatus=decision?.verdict || item.status || 'unknown';return `<article class="ew-check-item">${status(itemStatus,item.name || item.title || item.id)}${item.criterion || item.pass_criteria?`<p>통과 기준 · ${esc(item.criterion || item.pass_criteria)}</p>`:''}${decision?`<small>확인 · ${esc(decision.actor_id)} · ${esc(workUI.time(decision.created_at))}${decision.note?' · '+esc(decision.note):''}</small>`:''}${(item.evidence || []).map(e=>`<details class="ew-check-evidence"><summary>${status(e.status || 'unknown',e.name || e.label || '도구 결과')}<span class="ew-check-chevron">${icon('1a06f')}</span><small>${esc(e.tool_id || '')}</small></summary><p>한 일 · ${esc(e.action || e.description || '기록 없음')}</p><p>정상 실행 기준 · ${esc(e.success_criterion || '기록 없음')}</p><p>실제 결과 · ${esc(typeof e.result==='object'?JSON.stringify(e.result):e.result || e.summary || '미확인')}</p></details>`).join('')}${safeURL(item.url)?`<a href="${esc(safeURL(item.url))}" target="_blank" rel="noopener noreferrer">근거 열기</a>`:''}</article>`;}).join('')}</div>`;
 }
-// What is asked when a round starts: the questions written for the whole procedure or a stage, and a job's value
-// that cannot be drawn under its row. A job asks for its plain values under its row on the stage screen
-// (2026-11-19), so those are not asked here.
-function workRunStartFields(definition={}){
-  // Only a job inside a stage has a row to ask under; a job placed directly under the procedure keeps the form.
-  const nodes=Object.values(definition.nodes || {}),staged=node=>workUI.lineage(node.id,definition).some(parent=>parent.type==='t');
-  const own=new Set(nodes.filter(node=>node.type==='j'&&staged(node)).flatMap(node=>workStageAskFields(node,definition).map(field=>field.id)));
-  return [...new Map(nodes.flatMap(node=>Array.isArray(node.inputs)?node.inputs:[]).filter(field=>field&&field.id&&(field.scope || 'run')==='run'&&!own.has(field.id)).map(field=>[field.id,field])).values()];
-}
-function workRunStartFieldsHTML(data,selection,definition){
-  const {esc}=workUI,workflow=data.workflow || {},draft=selection.start_inputs?.[workflow.id] || {},captured=Object.hasOwn(selection.start_inputs || {},workflow.id);
-  const fields=workRunStartFields(definition);
-  return `<form id="ees-work-start"><p class="ew-muted">적용 대상 · ${esc(workOperationTarget(data,selection))}</p><p class="ew-muted">이 공장·시스템에 접근할 수 있는 사람과 진행 상태를 함께 봅니다. 개인 대화는 공유하지 않습니다.</p>${fields.map(field=>workInputHTML(field,!captured&&field.authored_schema&&Object.hasOwn(field,'default')?field.default:draft[field.id],{prefix:'start',people:data.people || []})).join('')}</form>`;
-}
-
 function workValuesEqual(left,right){
   const order=value=>Array.isArray(value)?value.map(order):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,order(value[key])])):value;
   return JSON.stringify(order(left))===JSON.stringify(order(right));
@@ -868,23 +853,30 @@ function workOrderedNodes(definition){
 // A job asks for its own run inputs under its row instead of in a window when the run starts. A value it takes
 // from an earlier job's confirmed result is shown there, not asked.
 // A job asks under its row for the values it can draw there as they are. A value whose choices are read from a
-// tool or depend on another value, and the form of a shared tool, keep the start form and the job screen.
+// tool or depend on another value, and the form of a shared tool, use the job screen.
 function workStageAsksInRow(field){
   return Boolean(field&&field.id&&(field.scope || 'run')==='run'&&!field.authored_schema&&field.type!=='json_object'&&(field.options_source || 'manual')==='manual'&&!(Array.isArray(field.depends_on)?field.depends_on.length:field.depends_on));
 }
 // The values typed under a row are saved by what the row itself does: 실행 of a tool or AI job, a person's answer,
 // a person's tick. A job whose row has none of these (a change request, a person's item verdicts or list) keeps the
-// start form and its own screen.
+// inputs on its own screen.
 function workStageRowCarriesValues(node={}){
   if(['tool','ai'].includes(node.mode))return node.result_block!=='change_request';
   return workHumanCheckItems(node).length>0||!['item_verdict','list_confirm','checklist','ai_review','change_request'].includes(node.result_block);
 }
-// A value that is asked of the whole procedure or of a stage is asked once, when the round starts, also when a job
-// names the same value. The editor's try has no start form (startForm false): there the job that names it asks it.
-function workStageAskFields(node={},definition={},{startForm=true}={}){
-  const atStart=new Set(startForm?Object.values(definition.nodes || {}).filter(item=>item&&item.type!=='j').flatMap(item=>Array.isArray(item.inputs)?item.inputs:[]).filter(field=>field&&(field.scope || 'run')==='run').map(field=>field.id):[]);
-  if(!workStageRowCarriesValues(node))return [];
-  return (Array.isArray(node.inputs)?node.inputs:[]).filter(field=>workStageAsksInRow(field)&&!atStart.has(field.id));
+// A job's deadline may refer to a date declared on an older procedure or stage.
+function workJobInputFields(node={},definition={},local=node.inputs || []){
+  const dateId=node.deadline?.input;
+  if(!dateId||local.some(field=>field.id===dateId))return local;
+  for(const owner of Object.values(definition.nodes || {})){
+    if(owner?.type!=='p'&&owner?.type!=='t')continue;
+    const date=owner.inputs?.find(field=>field.id===dateId&&(field.scope || 'run')==='run');
+    if(date)return [...local,date];
+  }
+  return local;
+}
+function workStageAskFields(node={},definition={}){
+  return workStageRowCarriesValues(node)?workJobInputFields(node,definition).filter(workStageAsksInRow):[];
 }
 function workStageGivenValues(node={},definition={},run={}){
   const given=[];
@@ -1068,7 +1060,7 @@ function workStageEvidenceHTML(row,data,selection){
   return `<div class="ew-vd-evidence ew-vd-service-evidence" id="stage-evidence-${esc(id)}">${pending}${selector}<p class="ew-attempt-caption" data-attempt-number="${esc(attempt.number)}"><b>${old?'이전 실행 결과':'현재 실행 결과'} · ${esc(attempt.number)}차</b><span>${esc(time(attempt.finished_at || attempt.created_at))}</span></p><div class="ew-vd-evidence-caption"><b>${node.mode==='tool'&&['succeeded','failed','partial'].includes(attempt.status)?'실행 도구 1개':'실행 기록'}</b></div><section class="ew-vd-tool"><button type="button" class="ew-vd-tool-toggle" data-action="stage_tool" data-job-id="${esc(id)}" data-tool-key="${esc(toolKey)}" aria-expanded="${opened}"${opened?' aria-controls="stage-tool-'+esc(id)+'"':''}><span class="ew-vd-tool-heading"><span><b>${esc(toolName)}</b></span><small>${esc(status)} · ${esc(time(attempt.finished_at || attempt.created_at))}</small></span>${icon('f17e6')}</button>${opened?details:''}</section>${attemptDecision?`<p class="ew-vd-task-result"><b>${old?'당시 작업 판정':'작업 판정'} · ${esc(attemptDecision.label)}</b>${attemptDecision.note?`<span>${esc(attemptDecision.note)}</span>`:''}</p>`:''}</div>`;
 }
 // options, from the editor's try only (2026-11-20, design mock 21 revision 2): try (no way to the work job screen;
-// a running job keeps its control focusable), startForm, changed ('바뀜'), fix (markup at the end of the row's
+// a running job keeps its control focusable), changed ('바뀜'), fix (markup at the end of the row's
 // controls) and problem (markup said first under the row). The work screen passes none and draws as before.
 function workStageRowHTML(row,data,selection,number,options={}){
   if(workAuthoredStageTool(row,data))return workAuthoredStageRowHTML(row,data,selection,number);
@@ -1393,7 +1385,7 @@ function createWorkView({callbacks}){
     const progress=run?.progress || {},confirmedPartial=progress.confirmed_partial ?? Object.values(run?.jobs || {}).filter(item=>item.partial_confirmed).length,excluded=progress.excluded ?? Object.values(run?.jobs || {}).filter(item=>item.status==='excluded').length,remaining=progress.remaining ?? Math.max(0,(progress.total ?? jobs.length-excluded)-(progress.completed || 0)-confirmedPartial);
     return `${workCycleBarHTML(run,def)}<header class="ew-work-heading"><h2>${esc(run?(run.cycle?.name || run.name || def.name || '진행 건'):'진행 건 시작')}</h2>${run?`<p>${badge(run.status)} · 게시 v${esc(run.version || run.published_version)}${finished(run)?' · 읽기 전용':''}</p><p>단계 ${groups.length} · 작업 ${jobs.length} · 완료 ${progress.completed || 0}${confirmedPartial?' · 부분 결과 확정 '+confirmedPartial:''} · 남은 작업 ${remaining}</p>`:'<p>게시한 절차 버전으로 새 진행 건을 시작합니다.</p>'}</header>${!run?`<div class="ew-empty">${data.workflow?.published_version?button('진행 건 시작','start_run','class="ew-primary"'):'게시된 버전이 없습니다. 워크스페이스에서 검사하고 게시해 주세요.'}</div>`:`${(run.cycle?.warnings || []).map(warning=>workNoticeHTML('일정 확인 필요',warning.message || warning.code)).join('')}${run.cycle?.holidays_checked===false?'<p class="ew-muted">공휴일 달력 미연결 · 공휴일 여부는 확인하지 않았으며 날짜를 자동 이동하지 않았습니다.</p>':''}${steps}${finished(run)?`${run.closure_summary?.partial_jobs?.length?workNoticeHTML('부분 결과로 확정한 작업',run.closure_summary.partial_jobs.map(item=>item.name || item.job_id).join(' · ')):''}<section><h3>당시 실행 기록</h3>${workHistoryHTML(run,'',data.settings?.values)}<button type="button" data-action="ask_record" class="ew-text">${icon('1c98e')} 최근 기록에 대해 묻기</button></section>`:`<p class="ew-muted">작업을 누르면 이 패널에서 작업을 엽니다. 작업 이름 옆 아이콘은 사람 · 도구 · AI 초안을 구분합니다.</p>${models}${scopeStatus}${next?`<footer class="ew-next-action"><small>다음 할 일 · ${esc(next.name)}</small>${button(next.name+' 열기','job',`data-job-id="${esc(next.id)}" class="ew-primary"`)}</footer>`:''}${root&&scopeButton(root)?`<div class="ew-scope-execution">${scopeButton(root)}<small>저장한 입력으로 실행 가능한 도구·AI 작업을 진행합니다. 사람 확인과 EES 변경 요청은 자동 확정하지 않습니다.</small></div>`:''}`}<footer class="ew-actions">${button('기록 JSON 내보내기','export_json')}${button('기록 텍스트 내보내기','export_text')}${!finished(run)&&run.can_write!==false?button('진행 건 종료','close_run')+button('진행 건 취소','cancel_run'):''}</footer>`}`;
   }
-  function jobPanel(){const data=state(),s=selection(),node=job(),run=data.run,saved=run?.jobs?.[node.id] || {},readonly=finished(run)||run?.can_write===false,fields=node.result_block==='change_request'?(workRequestFields(node,data.operations?.tools) || []):node.inputs || [],settings=s.tab==='settings',source=settings?data.settings?.values || {}:run?.inputs || {},revision=settings?data.settings?.revision || 0:run?.revision || 0;
+  function jobPanel(){const data=state(),s=selection(),node=job(),run=data.run,saved=run?.jobs?.[node.id] || {},readonly=finished(run)||run?.can_write===false,fields=workJobInputFields(node,definition(),node.result_block==='change_request'?(workRequestFields(node,data.operations?.tools) || []):node.inputs || []),settings=s.tab==='settings',source=settings?data.settings?.values || {}:run?.inputs || {},revision=settings?data.settings?.revision || 0:run?.revision || 0;
     currentDraftKey=inputKey();const draft=drafts.read(currentDraftKey,source,revision),visibleFields=fields.filter(field=>(['workflow','factory'].includes(field.scope))===settings);
     const header=`${workCycleBarHTML(run,definition())}<button class="ew-text" type="button" data-action="overview">← 회차 개요</button><header class="ew-work-heading"><h2>${esc(node.name)}</h2>${workStatusHTML(saved.status || 'unstarted')}<p>${esc(node.instructions || '')}</p>${workAssignmentHTML(node,saved,data.people)}${saved.partial_prerequisites?.length?workNoticeHTML('부분 결과에서 시작함',saved.partial_prerequisites.map(source=>source.name || source.job_id).join(' · ')):''}${saved.claim_actor===data.capabilities?.actor_id&&!readonly&&saved.status!=='running'?button('맡기 해제','release_task','class="ew-text"'):''}</header><nav class="ew-tabs" aria-label="작업 보기">${[['current','현재 상태'],['history','실행 기록'],['settings','업무 설정']].map(([tab,label])=>button(label,'tab',`data-tab="${tab}" aria-pressed="${s.tab===tab}"`)).join('')}</nav>`;
     if(s.tab==='history')return header+`<div class="ew-export-actions">${button('기록 JSON 내보내기','export_json')}${button('기록 텍스트 내보내기','export_text')}</div>`+workHistoryHTML(run,node.id,data.settings?.values)+`<button type="button" data-action="ask_record" data-job-id="${esc(node.id)}" class="ew-text">${icon('1c98e')} 최근 기록에 대해 묻기</button>`;

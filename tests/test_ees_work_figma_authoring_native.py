@@ -941,20 +941,24 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertEqual([body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui'], [])
 
     def test_c44_input_definition_dialog_preserves_cancelled_values_and_narrow_focus(self):
-        created = self.command('create_workflow', name='합성 입력 절차', system_id='EMS')
-        identifier = created['workflow_id']
+        identifier = self.author(name='합성 입력 절차', jobs=1)
+        revision = self.state(workflow_id=identifier)['workflow']['revision']
+        self.refresh()
         self.click('[data-action="mode"][data-mode="author"]')
         self.click('[data-author-action=open][data-id="' + identifier + '"]')
         self.wait("document.querySelector('[data-author-action=tab][data-tab=content]')")
-        # 2026-11-02 removes the execution-mode tab; start inputs keep the same
-        # cancel/save contract in the content tab.
-        self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-author-action=tab][data-tab=schedule]')"))
-        self.click('[data-author-action=start_input_add]')
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-content-start-inputs')"))
+        self.click('[data-author-action=stage_toggle][data-id=stage]')
+        self.click('[data-author-action=stage_edit][data-id=stage]')
+        self.click('#ew-stage-editor .ew-stage-advanced > summary')
+        self.click('#ew-stage-editor [data-author-action=node][data-id=stage]')
+        self.click('#ew-author-node details:has([data-author-action=input_add]) > summary')
+        self.click('[data-author-action=input_add]')
         self.fill('#ees-work-dialog [name=name]', '취소할 입력')
         self.key('Escape', 27)
         self.assertFalse(any(node.get('inputs') for node in self.state(workflow_id=identifier)['workflow']['draft']['nodes'].values()))
         self.browser.call('Emulation.setDeviceMetricsOverride', {'width': 540, 'height': 768, 'deviceScaleFactor': 1, 'mobile': False})
-        self.click('[data-author-action=start_input_add]')
+        self.click('[data-author-action=input_add]')
         self.assertEqual(self.browser.evaluate('document.activeElement.name'), 'name')
         self.fill('#ees-work-dialog [name=name]', '설치 경로')
         self.fill('#ees-work-dialog [name=description]', '실행자가 실제 설치할 폴더를 입력합니다.')
@@ -963,7 +967,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertLessEqual(self.browser.evaluate("document.querySelector('#ees-work-dialog').scrollWidth-document.querySelector('#ees-work-dialog').clientWidth"), 1)
         self.screenshot('c44-input-definition-540')
         self.click('#ees-work-dialog [data-dialog-confirm]')
-        self.assertEqual(self.state(workflow_id=identifier)['workflow']['revision'], 1)
+        self.assertEqual(self.state(workflow_id=identifier)['workflow']['revision'], revision)
         self.click('[data-author-action=save]')
         self.wait("document.querySelector('[data-author-status]')?.textContent.includes('저장됨')")
         fields = [field for node in self.state(workflow_id=identifier)['workflow']['draft']['nodes'].values() for field in node.get('inputs', [])]
@@ -3671,7 +3675,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertEqual(self.state(workflow_id=key)['workflow']['draft'], saved['draft'])
         self.screenshot('http-id-native-create-save-reload')
 
-    def test_saved_periodic_draft_has_no_mode_tab_and_keeps_schedule_while_start_inputs_change(self):
+    def test_saved_periodic_draft_preserves_legacy_start_fields_and_schedule_on_edit(self):
         """2026-11-02: the execution-mode tab is removed; stored values remain data."""
         key = self.author(name='합성 실행 방식 제거 검증', jobs=1)
         workflow = self.state(workflow_id=key)['workflow']
@@ -3679,6 +3683,8 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         schedule = {'timezone': 'Asia/Seoul', 'anchor': '2026-10-06T09:00', 'frequency': 'weekly',
                     'interval': 1, 'weekday': 1, 'name_template': '기존 {date} 회차'}
         definition.update(mode='periodic', schedule=deepcopy(schedule))
+        root = next(node for node in definition['nodes'].values() if node['type'] == 'p')
+        root['inputs'] = [{'id': 'release_date', 'name': '배포일', 'type': 'datetime', 'scope': 'run'}]
         self.command('save_draft', workflow_id=key, expected_revision=workflow['revision'], definition=definition)
         self.refresh()
         self.click('[data-action="mode"][data-mode="author"]')
@@ -3689,12 +3695,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-author-tabs>button')].map(e=>e.textContent.trim())"),
                          ['업무 내용', '시험해 보기', '판정 단어', '게시 기록'])
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ew-author-schedule,[data-author-action=run_mode],[data-author-action=schedule_tools]')"))
-        self.assertIn('시작할 때 물어볼 것', self.text('.ew-content-start-inputs'))
-        self.assertGreater(self.browser.evaluate("document.querySelector('.ew-content-start-inputs').getBoundingClientRect().y"),
-                        self.browser.evaluate("document.querySelector('.ew-content-heading').getBoundingClientRect().y"))
-        self.click('[data-author-action=start_input_add]')
-        self.fill('#ees-work-dialog [name=name]', '배포일')
-        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-content-start-inputs')"))
+        self.open_procedure_info()
+        self.fill('#ew-procedure-info [name=overview_description]', '기존 예약 보존 확인')
         self.click('[data-author-action="save"]')
         self.wait("document.querySelector('[data-author-status]')?.textContent.includes('저장됨')")
         saved = self.state(workflow_id=key)['workflow']['draft']
