@@ -915,13 +915,20 @@
     if(!checkStageValues(current)){openStageValues(jobId);render();focusStageValue(jobId);return;}
     const authored=workAuthoredStageTool({node:current.node},state);
     const questions=authored?(current.node.inputs || []).filter(field=>field.authored_schema&&(field.scope || 'run')==='run'):[];
+    const saved=current.run.inputs || {};
+    const missing=questions.some(field=>field.required&&!Object.hasOwn(saved,field.id));
+    const firstInput=questions.length&&!current.saved.attempt_id&&!questions.some(field=>Object.hasOwn(saved,field.id));
     let jobInputs={};
-    if(questions.length&&!current.saved?.attempt_id){
+    if(missing||firstInput){
       const at=context(),auth=token(),revision=state.run?.revision ?? state.workflow.revision;
-      const saved=state.run?.inputs || {};
       const controls=questions.map(field=>workInputHTML(field,Object.hasOwn(saved,field.id)?saved[field.id]:field.default,{prefix:'job-argument',people:state.people || []})).join('');
       const pending=dialog({title:current.node.name,html:'<form id="ees-job-arguments">'+controls+'</form>',confirmLabel:'실행'});
       const form=$('#ees-job-arguments');
+      const validateField=event=>{
+        const row=event.target.closest('.ew-authored-input');
+        if(row)try{workReadInputs(row);}catch{/* workReadInputs sets the invalid control's message. */}
+      };
+      form.addEventListener('input',validateField);form.addEventListener('change',validateField);
       if(!await pending||at!==context()||auth!==token())return;
       try{jobInputs=workReadInputs(form);}catch(failure){commandError=failure.message;render();return;}
       const inputs={...saved};for(const field of questions)delete inputs[field.id];Object.assign(inputs,jobInputs);
@@ -1288,6 +1295,7 @@
       if(control&&!control.disabled)Promise.resolve(handleClick(control)).catch(failure=>{error=failure.message;render();});
       return;
     }
+    if(target.closest?.('#ees-job-arguments'))return;
     if(event.type==='input'){
       if(target.matches?.('[data-stage-note]')){const current=stageJob(target.dataset.jobId);if(current&&state.run&&!target.readOnly&&workStageCanDecide(current.node,current.saved,current.run)&&!current.saved.decisions?.job)stageNotes.set(workStageNoteKey(state,current.node),String(target.value));return;}
       if(target.id==='ees-request-reason'){selection.request_reasons ||= {};selection.request_reasons[selection.run_id+'/'+selection.job_id]=target.value;remember();return;}

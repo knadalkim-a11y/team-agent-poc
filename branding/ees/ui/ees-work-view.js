@@ -864,22 +864,16 @@ function workStageRowCarriesValues(node={}){
   if(['tool','ai'].includes(node.mode))return node.result_block!=='change_request';
   return workHumanCheckItems(node).length>0||!['item_verdict','list_confirm','checklist','ai_review','change_request'].includes(node.result_block);
 }
-// Older definitions can use a procedure or stage field as a job's deadline or tool argument.
-// Resolve only fields the job actually uses, keeping its own declaration authoritative.
+// A job's deadline may refer to a date declared on an older procedure or stage.
 function workJobInputFields(node={},definition={},local=node.inputs || []){
-  const refs=new Set([node.deadline?.input]);
-  for(const source of Object.values(node.argument_bindings ?? node.execution?.argument_bindings ?? {}))
-    refs.add(typeof source==='string'?source:source?.input);
-  for(const source of Object.values(node.api_binding?.inputs || {}))refs.add(source?.input);
-  refs.delete(undefined);
-  for(const field of local)refs.delete(field.id);
-  if(!refs.size)return local;
-  const fields=[...local];
+  const dateId=node.deadline?.input;
+  if(!dateId||local.some(field=>field.id===dateId))return local;
   for(const owner of Object.values(definition.nodes || {})){
     if(owner?.type!=='p'&&owner?.type!=='t')continue;
-    for(const field of owner.inputs || [])if((field.scope || 'run')==='run'&&refs.delete(field.id))fields.push(field);
+    const date=owner.inputs?.find(field=>field.id===dateId&&(field.scope || 'run')==='run');
+    if(date)return [...local,date];
   }
-  return fields;
+  return local;
 }
 function workStageAskFields(node={},definition={}){
   return workStageRowCarriesValues(node)?workJobInputFields(node,definition).filter(workStageAsksInRow):[];

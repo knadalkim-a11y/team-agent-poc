@@ -677,12 +677,7 @@ test('closing the panel and changing selection end private connection dialogs',a
  const h=controller();let closes=0;h.designer.closePrivateDialogs=()=>{closes++;};h.api.setState({capabilities:{actor_id:'a'},run:{revision:1}});await h.api.select({mode:'author',tab:'tools'},{fetch:false});assert.equal(closes,1);await h.api.handleClick({dataset:{action:'close_panel'}});assert.equal(closes,2);
 });
 
-test('authored execution preparation uses typed question defaults only before a user has captured answers',()=>{
- const data={workflow:{id:'w'}},fields=[{id:'text',type:'text',required:true,authored_schema:{type:'string'},default:'기본 검색어'},{id:'choice',type:'multi',required:true,authored_schema:{type:'array',items:{type:'integer',enum:[0,2]}},options:[{value:0,label:'영점'},{value:2,label:'둘'}],default:[0]},{id:'number',type:'number',authored_schema:{type:'number'},default:0},{id:'bool',type:'boolean',authored_schema:{type:'boolean'},default:false},{id:'nullable',type:'text',authored_schema:{anyOf:[{type:'string'},{type:'null'}]},default:null},{id:'legacy',type:'text',default:'legacy-default'}],definition={nodes:{j:{inputs:fields}}};
- const render=values=>html("fields.map(f=>workInputHTML(f,Object.hasOwn(values,f.id)?values[f.id]:f.authored_schema?f.default:undefined,{prefix:'job-argument'})).join('')",{fields,values});
- const fresh=render({});assert.match(fresh,/value="기본 검색어"/);assert.match(fresh,/value="0" selected>영점/);assert.match(fresh,/id="ew-job-argument-number"[^>]*value="0"/);assert.match(fresh,/value="false" selected/);assert.match(fresh,/data-authored-null-for="nullable"[^>]* checked/);assert.doesNotMatch(fresh,/value="legacy-default"/);
- const resumed=render({text:'',choice:[],number:2,bool:true});assert.doesNotMatch(resumed,/value="기본 검색어"|value="0" selected>영점/);assert.match(resumed,/id="ew-job-argument-number"[^>]*value="2"/);assert.match(resumed,/value="true" selected/);
-});
+
 
 test('authored evidence uses server effective arguments and labels omitted defaults without guessing from schemas',()=>{
  const tool={source:'authored',version:1,input_schema:{properties:{unrecorded:{type:'string',default:'must-not-guess'}}},input_ui:{kept:{label:'직접 입력'},empty:{label:'빈 값'},flag:{label:'사용 여부'},fallback:{label:'기본 검색어'}}},attempt={snapshot:{shared_tool:tool,arguments:{kept:0,empty:[],flag:false},effective_arguments:{kept:0,empty:[],flag:false,fallback:'서버가 사용한 값'}},inputs:{fallback:'wrong-input-field'}};

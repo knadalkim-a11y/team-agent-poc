@@ -2174,6 +2174,22 @@ const settle=()=>new Promise(resolve=>setTimeout(resolve,20));
 const replies=(h,change=()=>{})=>h.setReply(call=>{const answer=change(call);return answer || (call.url.startsWith('/api/ees-work/workspace?')?h.state:call.url.startsWith('/api/ees-work/operations?')?{}:{ok:true,revision:9});});
 // 2026-12-01 (design mock 24 revision 2): before a round only the card of a written tool starts one from its own
 // button. An ordinary job has no button then, and the action does nothing for it.
+test('a written tool opens only its own argument form, with defaults and previously saved values',async()=>{
+ const fields=[{id:'text',type:'text',required:true,authored_schema:{type:'string'},default:'기본 검색어'},{id:'choice',type:'multi',required:true,authored_schema:{type:'array',items:{type:'integer',enum:[0,2]}},options:[{value:0,label:'영점'},{value:2,label:'둘'}],default:[0]},{id:'number',type:'number',authored_schema:{type:'number'},default:0},{id:'bool',type:'boolean',authored_schema:{type:'boolean'},default:false},{id:'nullable',type:'text',authored_schema:{anyOf:[{type:'string'},{type:'null'}]},default:null},{id:'legacy',type:'text',default:'legacy-default'}];
+ async function render(saved){
+  const started=Object.keys(saved).length>0,h=askFixture({started});
+  const definition=started?h.state.run.definition:h.state.workflow.published,node=definition.nodes.a;
+  node.shared_tool_id='writer';node.inputs=[...fields,{id:'another',type:'text',required:true,authored_schema:{type:'string'}}];delete node.api_binding;
+  h.state.operations.shared_tools=[{id:'writer',source:'authored',state:'available',can_use:true}];
+  if(started)h.state.run.inputs=saved;
+  let markup;h.setDialog(options=>{markup=options.html;return Promise.resolve(false);});
+  h.context.document.querySelector=selector=>selector==='#ees-job-arguments'?{addEventListener(){}}:null;
+  await h.api.handleClick({dataset:{action:started?'stage_execute':'stage_start',jobId:'a'}});
+  assert.deepEqual(h.sent('start_run','save_inputs','execute_job'),[]);return markup;
+ }
+ const fresh=await render({});assert.match(fresh,/value="기본 검색어"/);assert.match(fresh,/value="0" selected>영점/);assert.match(fresh,/id="ew-job-argument-number"[^>]*value="0"/);assert.match(fresh,/value="false" selected/);assert.match(fresh,/data-authored-null-for="nullable"[^>]* checked/);assert.doesNotMatch(fresh,/value="legacy-default"/);
+ const resumed=await render({text:'',choice:[],number:2,bool:true});assert.doesNotMatch(resumed,/value="기본 검색어"|value="0" selected>영점/);assert.match(resumed,/id="ew-job-argument-number"[^>]*value="2"/);assert.match(resumed,/value="true" selected/);
+});
 test('values of a job (review): 실행 before a round never runs the job in a round that is already open',async()=>{
  const h=askFixture({started:false}),existing={...h.run,id:'r-other',inputs:{'page-id':'999'}};
  await h.api.handleClick({dataset:{action:'stage_start',jobId:'a'}});
