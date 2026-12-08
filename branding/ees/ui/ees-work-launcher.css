@@ -2483,7 +2483,7 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .ew-api-advanced[open]>.ew-api-map {margin-bottom:0;}
 #ees-work-designer [data-api-catalog] .ew-api-map :is(input,select) {height:34px;padding:4px 8px;font-size:13px;line-height:20px;}
 #ees-work-designer [data-api-catalog] .ew-api-map select {padding-inline:6px 2px;}
-#ees-work-designer [data-api-catalog] :is(.ew-api-search,.ew-api-map label)>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#ees-work-designer [data-api-catalog] .ew-api-map label>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 #ees-work-designer [data-api-catalog] .ew-api-btn.remove {width:28px;min-height:28px;padding:0;color:var(--ees-text-secondary);font-size:16px;line-height:1;}
 #ees-work-designer [data-api-catalog] .ew-api-choice {display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px 0;}
 #ees-work-designer [data-api-catalog] .ew-api-choice small {display:block;}
@@ -2528,13 +2528,11 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .ew-api-choice {display:flex;flex-direction:row;gap:8px;min-height:42px;padding:7px 10px;margin:10px 0;background:var(--ees-surface-hover);border-radius:5px;}
 #ees-work-designer [data-api-catalog] .ew-api-choice input {width:16px;height:16px;min-height:0;margin:0;}
 #ees-work-designer [data-api-catalog] .ew-api-destination {margin:12px 0;border:0;background:transparent;font-size:13px;}
-/* Workspace design mock 17, revision 2, step 1: the API list is one table under a search row,
+/* Workspace design mock 17, revision 2, step 1: the API list is one grouped table,
    an opened API shows what is sent beside what comes back, and editing keeps save at the bottom. */
 #ees-work-designer [data-api-catalog] {container:ees-api-catalog / inline-size;}
 #ees-work-designer [data-api-catalog] .ew-api-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;}
-#ees-work-designer [data-api-catalog] .ew-api-search {flex:1 1 220px;max-width:360px;}
-#ees-work-designer [data-api-catalog] .ew-api-search input {height:36px;padding:5px 12px;}
-#ees-work-designer [data-api-catalog] .ew-api-toolbar h2 {margin-left:auto;color:var(--ees-text-secondary);font-size:13px;line-height:20px;font-weight:400;white-space:nowrap;}
+#ees-work-designer [data-api-catalog] .ew-api-toolbar h2 {margin-right:auto;color:var(--ees-text-secondary);font-size:13px;line-height:20px;font-weight:400;white-space:nowrap;}
 #ees-work-designer [data-api-screen=detail] .ew-api-head {align-items:flex-start;flex-wrap:nowrap;margin-bottom:12px;}
 #ees-work-designer [data-api-catalog] .ew-api-head>.ew-api-title {display:block;flex:1;min-width:0;}
 #ees-work-designer [data-api-catalog] .ew-api-title p {margin:4px 0 0;color:var(--ees-text-secondary);word-break:keep-all;overflow-wrap:anywhere;}

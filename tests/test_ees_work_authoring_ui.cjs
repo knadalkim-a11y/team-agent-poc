@@ -1742,12 +1742,12 @@ function apiCatalogHarness(){
    click:async(action,attrs={})=>{component.handle({type:'click',target:element({apiAction:action,...attrs})});await flush();}};
 }
 
-test('only managers edit real service groups and can add a service even when the list is filtered empty',async()=>{
+test('only managers edit real service groups and can add a service when no APIs are registered',async()=>{
  const h=apiCatalogHarness();
  h.data.apis.push({id:'unassigned',method:'GET',name:'기타 조회',url:'/rows',service_id:''});
  assert.match(h.html(),/data-api-action="service-edit" data-id="s"/);
  assert.doesNotMatch(h.html(),/data-api-action="service-edit" data-id=""/);
- h.field('search','일치 없음');assert.match(h.html(),/검색 결과가 없습니다/);
+ h.data.apis=[];assert.match(h.html(),/<h2>API 명세 0개<\/h2>/);
  assert.match(h.html(),/data-api-action="service-new"/);
  await h.click('service-new');assert.match(h.html(),/새 서비스 이름/);
  h.data.can_manage=false;h.component.reconcile(undefined,h.data);
@@ -1936,7 +1936,7 @@ test('an opened API shows what is sent beside what comes back and editing keeps 
  assert.match(html,/<h2>API 명세 2개<\/h2>/);assert.doesNotMatch(html,/ew-api-head/);
  assert.match(html,/class="ew-api-thead"[^>]*><span>방식<\/span><span>이름 · 용도<\/span><span>주소<\/span>/);
  assert.match(html,/data-id="a"><b class="ew-api-method">GET<\/b><span class="ew-api-name"><strong>백업 결과 조회<\/strong><span class="ew-api-description">백업 결과를 확인합니다.<\/span><\/span><span class="ew-api-path">\/backups<\/span>/);
- h.field('search','재처리');assert.match(h.html(),/<h2>API 명세 2개 중 1개<\/h2>/);assert.doesNotMatch(h.html(),/data-id="a"/);h.field('search','');
+ assert.doesNotMatch(html,/type="search"/);assert.match(html,/data-id="b"/);
  await h.click('open',{id:'a'});html=h.html();
  assert.match(html,/class="ew-api-route" data-method="GET" title="서비스 기본 주소 \+ \/backups"><b class="ew-api-method">GET<\/b><span>사내 백업<\/span><strong>\/backups<\/strong><\/div>/);
  assert.match(html,/<div class="ew-api-columns"><div><h3>요청 파라미터<\/h3>[\s\S]*<h3>사용 중인 작업<\/h3>[\s\S]*<\/div>\s*<div><h3>응답<\/h3>[\s\S]*<h3>응답 예시<\/h3>/);
