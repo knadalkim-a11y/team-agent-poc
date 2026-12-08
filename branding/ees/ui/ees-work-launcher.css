@@ -2426,7 +2426,7 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 }
 #ees-work-designer [data-api-catalog] *, #ees-work-designer [data-api-catalog] *::before { box-sizing:border-box; }
 #ees-work-designer [data-api-catalog] .ew-api-controls { display:block; border:0; padding:0; margin:0; min-width:0; }
-#ees-work-designer [data-api-catalog] :is(.ew-api-head,.ew-api-head>div,.ew-api-actions,.ew-api-subhead,.ew-api-tabs,.ew-api-foot,.ew-api-service) {display:flex;align-items:center;gap:8px;}
+#ees-work-designer [data-api-catalog] :is(.ew-api-head,.ew-api-head>div,.ew-api-actions,.ew-api-subhead,.ew-api-tabs,.ew-api-foot) {display:flex;align-items:center;gap:8px;}
 #ees-work-designer [data-api-catalog] .ew-api-head {justify-content:space-between;gap:16px;min-height:34px;margin:0 0 16px;flex-wrap:wrap;}
 #ees-work-designer [data-api-catalog] :is(h2,h3) {margin:0;line-height:1.5;color:var(--ees-text-strong);}
 #ees-work-designer [data-api-catalog] h2 {font-size:20px;font-weight:700;}
@@ -2475,8 +2475,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] :is([data-method=GET],[data-method=HEAD],[data-method=OPTIONS]) .ew-api-method {border-color:var(--ees-line-control);background:transparent;color:var(--ees-text-primary);}
 #ees-work-designer [data-api-catalog] .ew-api-legacy {margin-top:18px;font-size:13px;}
 #ees-work-designer [data-api-catalog] .ew-api-card {border:1px solid var(--ees-line-control);background:#fff;border-radius:6px;padding:15px;margin:12px 0;}
-#ees-work-designer [data-api-catalog] .ew-api-service {padding:12px 0;border-bottom:1px solid var(--ees-line-divider);}
-#ees-work-designer [data-api-catalog] .ew-api-service button {margin-left:auto;}
 #ees-work-designer [data-api-catalog] :is(.ew-api-map-head,.ew-api-map) {display:grid;align-items:center;gap:8px;}
 #ees-work-designer [data-api-catalog] [data-map-kind=inputs] {grid-template-columns:minmax(0,1fr) 84px 96px 72px minmax(0,1fr) 28px;}
 #ees-work-designer [data-api-catalog] [data-map-kind=fields] {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 96px 28px;}
@@ -2519,7 +2517,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] dialog[data-api-modal] {position:fixed;inset:0;width:min(620px,calc(100vw - 32px));max-height:85vh;overflow:auto;margin:auto;padding:22px 26px;background:var(--ees-surface-panel);color:var(--ees-text-strong);border:1px solid var(--ees-line-divider);border-radius:8px;}
 #ees-work-designer [data-api-screen=impact] dialog[data-api-modal] {width:min(716px,calc(100vw - 32px));}
 #ees-work-designer [data-api-catalog] dialog[data-api-modal]::backdrop {background:rgb(31 36 46 / 30%);}
-#ees-work-designer [data-api-catalog] .ew-api-service-close {justify-content:flex-end;margin-top:14px;}
 #ees-work-designer [data-api-catalog] .ew-api-route {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 18px;overflow-wrap:anywhere;}
 #ees-work-designer [data-api-catalog] .ew-api-route>span {color:var(--ees-text-secondary);}
 #ees-work-designer [data-api-catalog] .ew-api-route strong {font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;font-weight:500;}
@@ -3214,3 +3211,23 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=run]{margin-left:0}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row .ew-run-act[data-slot=run]{margin-left:-28px}
 }
+
+/* Tools catalog, mock 25 revision 2. */
+#ees-work-designer [data-api-catalog] .service-group{position:relative}
+#ees-work-designer [data-api-catalog] .service-add-row{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:7px 4px;border:0;border-bottom:1px solid var(--ees-line-divider);background:transparent;color:var(--ees-text-secondary);text-align:left;font:500 13px/20px var(--ees-font-sans);cursor:pointer}
+#ees-work-designer [data-api-catalog] .service-add-row span:first-child{display:inline-grid;place-items:center;width:16px;font-size:17px;font-weight:400}
+#ees-work-designer [data-api-catalog] .service-add-row:hover,#ees-work-designer [data-api-catalog] .service-add-row:focus-visible{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+#ees-work-designer [data-api-catalog] .service-add-row:disabled{cursor:default;opacity:.6}
+/* The rename button is a sibling of the disclosure, so it never folds a group. */
+#ees-work-designer [data-api-catalog] .service-group>.ew-api-group>summary{padding-right:96px}
+#ees-work-designer [data-api-catalog] .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 5px;gap:5px;color:var(--ees-brand-text);font-size:12px;background:transparent}
+#ees-work-designer [data-api-catalog] .service-group>.rename:hover{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+#ees-work-designer [data-api-catalog] .rename svg{width:13px;height:13px;flex:none}
+#ees-work-designer [data-api-catalog] .service-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;padding:10px 4px;border-bottom:1px solid var(--ees-line-control)}
+#ees-work-designer [data-api-catalog] .service-form label{flex:1 1 180px;max-width:340px}
+#ees-work-designer [data-api-catalog] .service-form input:not([type=checkbox]){height:36px;padding:4px 10px;font-size:13px}
+#ees-work-designer [data-api-catalog] .service-form>button{align-self:flex-end;min-height:36px}
+#ees-work-designer [data-api-catalog] .empty-service{display:flex;gap:8px;align-items:center;min-height:44px;padding:14px 96px 6px 28px;border-bottom:1px solid var(--ees-line-control);font-weight:500;overflow-wrap:anywhere}
+#ees-work-designer [data-api-catalog] .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}
+#ees-work-designer [data-api-catalog] .service-form .err{width:100%;margin:0;color:#983c31;font-size:13px}
+#ees-work-designer [data-api-catalog] .service-form [data-api-action=service-delete]{margin-left:auto;white-space:nowrap}

@@ -3,11 +3,11 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
   const {esc}=workUI;
   const clone=value=>JSON.parse(JSON.stringify(value));
   const blank=()=>({name:'',purpose:'',service_id:'',method:'GET',url:'',inputs:[],result_path:'',fields:[]});
-  const screenNames={list:'API 명세 목록',detail:'API 상세',create:'API 명세 등록',edit:'API 명세 편집',services:'서비스 관리',import:'서비스 명세 URL',impact:'명세 변경 영향',test:'시험 실행'};
+  const screenNames={list:'API 명세 목록',detail:'API 상세',create:'API 명세 등록',edit:'API 명세 편집',import:'서비스 명세 URL',impact:'명세 변경 영향',test:'시험 실행'};
   let screen='list', id='', draft=null, original='', serviceName='', query='', filterGroups=new Set();
   let error='', status='', busy=false, advanced=false, missing=false, leave=false;
   let generation=0, serviceEdit=null, importing=null, impact=null, trial=null, example='', fromJob=false;
-  let receiptKey='', receiptId='', detailUses=null, detailVersion=0, leaveNext=null, serviceReturn='list';
+  let receiptKey='', receiptId='', detailUses=null, detailVersion=0, leaveNext=null;
   // An opened API keeps the list in view when the work area is wide enough for both.
   const split=()=>wide()&&['detail','edit','test'].includes(screen);
   const current=()=>catalog()||{services:[],apis:[],can_manage:false};
@@ -38,12 +38,12 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       inputs:(record?.inputs||[]).slice(0,20).map(p=>p.label||p.name),fields:(record?.fields||[]).slice(0,20).map(p=>p.label||p.path)};
   }
   function go(next,focusSelector){
-    screen=next;error='';leave=false;leaveNext=null;generation++;busy=false;paint();announce();
+    screen=next;serviceEdit=null;error='';leave=false;leaveNext=null;generation++;busy=false;paint();announce();
     if(focusSelector)focus?.(focusSelector);
   }
   function reset(){
     generation++;screen='list';id='';draft=null;original='';serviceName='';query='';filterGroups=new Set();
-    error='';status='';busy=false;advanced=false;missing=false;leave=false;fromJob=false;leaveNext=null;serviceReturn='list';
+    error='';status='';busy=false;advanced=false;missing=false;leave=false;fromJob=false;leaveNext=null;
     serviceEdit=null;importing=null;impact=null;trial=null;example='';receiptKey='';receiptId='';detailUses=null;detailVersion=0;
   }
   function start(record=null,job=false){
@@ -56,21 +56,48 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const edit=Boolean(draft?.id),job=fromJob;draft=null;original='';serviceName='';importing=null;impact=null;fromJob=false;go(edit?'detail':'list');
     if(job)await returnToJob(null);
   }
+  function matchesQuery(record,name,needle){
+    return [record.name,record.purpose,record.url,name].join(' ').toLocaleLowerCase().includes(needle);
+  }
+  function apiRow(x,pane){
+    return `<button type="button" class="ew-api-row" data-method="${esc(x.method)}" data-api-action="open" data-id="${esc(x.id)}"${pane&&x.id===id?' aria-current="true"':''}><b class="ew-api-method">${esc(x.method)}</b><span class="ew-api-name"><strong>${esc(x.name)}</strong><span class="ew-api-description">${esc(x.purpose)}</span></span><span class="ew-api-path">${esc(addr(x.url))}</span><i aria-hidden="true">›</i></button>`;
+  }
+  function serviceForm(mayDelete=false){
+    const s=serviceEdit;
+    const errorAttrs=s.error?'aria-invalid="true" aria-describedby="ew-service-error"':'';
+    const input=field('service_edit',s.id?'서비스 이름':'새 서비스 이름',s.name,`maxlength="80" required placeholder="예: 설비보전" ${errorAttrs}`);
+    return `<div class="service-form">${input}${btn('저장','service-save','primary')}${btn('취소','service-cancel')}
+      ${mayDelete?btn(s.confirm?'삭제 확정':'서비스 삭제','service-delete','link'):''}
+      ${s.error?`<p id="ew-service-error" class="err" role="alert">${esc(s.error)}</p>`:''}</div>`;
+  }
   function listHTML(pane=false){
     const needle=query.trim().toLocaleLowerCase(), records=all();
     const groups=[...services().map(s=>[s.id,s.name]),['','미분류']];
+    const managing=admin(), disabled=serviceEdit?'disabled':'';
     let shown=0;
     const parts=groups.map(([sid,name])=>{
       const members=records.filter(x=>(x.service_id||'')===sid).sort((a,b)=>addr(a.url).localeCompare(addr(b.url))||methods.indexOf(a.method)-methods.indexOf(b.method)||a.name.localeCompare(b.name));
-      const rows=members.filter(x=>[x.name,x.purpose,x.url,name].join(' ').toLocaleLowerCase().includes(needle));
-      if(!rows.length)return '';
+      const rows=members.filter(x=>matchesQuery(x,name,needle));
+      const editable=Boolean(sid)&&managing;
+      const empty=editable&&!members.length&&name.toLocaleLowerCase().includes(needle);
+      const editing=editable&&serviceEdit?.id===sid;
+      if(!rows.length&&!empty&&!editing)return '';
       shown+=rows.length;
-      return `<details class="ew-api-group" data-group="${esc(sid)}" ${filterGroups.has(sid)?'':'open'}><summary><span>${esc(name)}</span><span>${rows.length}개</span></summary>${rows.map(x=>`<button type="button" class="ew-api-row" data-method="${esc(x.method)}" data-api-action="open" data-id="${esc(x.id)}"${pane&&x.id===id?' aria-current="true"':''}><b class="ew-api-method">${esc(x.method)}</b><span class="ew-api-name"><strong>${esc(x.name)}</strong><span class="ew-api-description">${esc(x.purpose)}</span></span><span class="ew-api-path">${esc(addr(x.url))}</span><i aria-hidden="true">›</i></button>`).join('')}</details>`;
+      const items=rows.map(x=>apiRow(x,pane)).join('');
+      const open=!filterGroups.has(sid);
+      const count=`${rows.length}개`;
+      if(editing)return `<section class="service-group">${serviceForm(!members.length)}${open?items:''}</section>`;
+      const group=empty?`<div class="empty-service"><span>${esc(name)}</span><small>${count}</small></div>`
+        :`<details class="ew-api-group" data-group="${esc(sid)}" ${open?'open':''}><summary><span>${esc(name)}</span><span>${count}</span></summary>${items}</details>`;
+      if(!editable)return group;
+      const rename=`<button type="button" data-api-action="service-edit" data-id="${esc(sid)}" class="ew-api-btn link rename" aria-label="${esc(name)} 이름 변경" ${disabled}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m4 20 4.4-1 12-12a2 2 0 0 0-3.4-3.4l-12 12L4 20zM15.6 5l3.4 3.4"/></svg>이름 변경</button>`;
+      return `<div class="service-group">${group}${rename}</div>`;
     }).join('');
-    // The header band names the menu, so the list carries its count instead of a second title.
+    const addRow=`<button type="button" class="service-add-row" data-api-action="service-new" ${disabled}><span aria-hidden="true">＋</span><span>서비스 추가</span></button>`;
+    const add=managing?(serviceEdit&&!serviceEdit.id?serviceForm():addRow):'';
     const count=`API 명세 ${records.length}개`+(needle?` 중 ${shown}개`:'');
-    return `<div class="ew-api-toolbar"><label class="ew-api-search"><span>API 찾기</span><input name="api-search" type="search" value="${esc(query)}" placeholder="이름, 용도, 서비스, 주소로 찾기"></label><h2>${count}</h2>${admin()?btn('서비스 관리','services')+btn('API 명세 등록','create','primary'):''}</div>
-      <div class="ew-api-groups" aria-label="서비스별 API 명세">${parts?`<div class="ew-api-thead" aria-hidden="true"><span>방식</span><span>이름 · 용도</span><span>주소</span></div>${parts}`:`<p class="ew-api-empty">${needle?'검색 결과가 없습니다.':'등록된 API 명세가 없습니다.'}</p>`}</div>`;
+    return `<div class="ew-api-toolbar"><label class="ew-api-search"><span>API 찾기</span><input name="api-search" type="search" value="${esc(query)}" ${disabled} placeholder="이름, 용도, 서비스, 주소로 찾기"></label><h2>${count}</h2>${managing?btn('API 명세 등록','create','primary'):''}</div>
+      <div class="ew-api-groups" aria-label="서비스별 API 명세">${parts?`<div class="ew-api-thead" aria-hidden="true"><span>방식</span><span>이름 · 용도</span><span>주소</span></div>${parts}`:`<p class="ew-api-empty">${needle?'검색 결과가 없습니다.':'등록된 API 명세가 없습니다.'}</p>`}${add}</div>`;
   }
   function gridCell(list,i,key,value,label,choices){
     const attrs=`name="api-${list}-${i}-${key}" data-map="${list}" data-index="${i}" data-key="${key}" aria-label="${esc(label)} ${i+1}"`;
@@ -146,12 +173,6 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       <h3>사용 중인 작업</h3>${uses}</div>
       <div><h3>응답</h3><small>결과 위치　${esc(x.result_path||'전체 응답')}</small>${table(['응답 필드','자료형','표시 이름'],(x.fields||[]).map(p=>[p.path,p.type,p.label]))}
       ${exampleHTML(x)}</div></div>`;
-  }
-  function servicesHTML(){
-    const editing=serviceEdit;
-    return `<div class="ew-api-head"><h2 id="ew-api-modal-title" tabindex="-1">서비스 관리</h2>${editing?'':btn('서비스 추가','service-new')}</div>
-      ${editing?`<div class="ew-api-card">${field('service_edit','서비스 이름',editing.name,'maxlength="80" required')}<div class="ew-api-actions">${editing.id&&!all().some(x=>x.service_id===editing.id)?btn(editing.confirm?'삭제 확정':'서비스 삭제','service-delete','link'):''}${btn('취소','service-cancel')}${btn('저장','service-save','primary')}</div></div>`:''}
-      ${services().map(s=>`<div class="ew-api-service"><strong>${esc(s.name)}</strong><small>API ${all().filter(x=>x.service_id===s.id).length}개</small>${btn('이름 변경','service-edit','link',`data-id="${esc(s.id)}"`)}</div>`).join('')||'<p class="ew-api-empty">등록된 서비스가 없습니다.</p>'}<div class="ew-api-actions ew-api-service-close">${btn('닫기','list')}</div>`;
   }
   const sampleSpecification=()=>JSON.stringify({openapi:'3.0.3',info:{title:'EMS 설비 이력',version:'1.0.0'},servers:[{url:'https://ems.example/api'}],paths:{
     '/equipment/{equipmentId}/alarms':{
@@ -229,13 +250,13 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     }catch(err){if(token===generation){detailUses=[];error=err.message;paint();}}
   }
   function html(){
-    const views={list:listHTML,edit:editorHTML,create:editorHTML,detail:detailHTML,services:servicesHTML,import:importHTML,impact:impactHTML,test:trialHTML};
+    const views={list:listHTML,edit:editorHTML,create:editorHTML,detail:detailHTML,import:importHTML,impact:impactHTML,test:trialHTML};
     const message=error?`<p class="ew-api-error" role="alert">${esc(error)}</p>`:status?`<p class="ew-api-status" role="status">${esc(status)}</p>`:'';
     const confirmLeave=`<div class="ew-api-card" role="alert"><h3>저장하지 않은 변경사항</h3><p>이 화면을 떠나면 편집 중인 내용이 사라집니다.</p>${btn('변경 버리고 이동','discard')}${btn('계속 편집','stay','primary')}</div>`;
-    const modal=['services','impact'].includes(screen);
+    const modal=screen==='impact';
     const pinned=screen==='edit'&&!leave;
     const body=modal?`<dialog data-api-modal aria-labelledby="ew-api-modal-title">${views[screen]()} ${message}</dialog>`:pinned?editorHTML(message):(leave?confirmLeave:views[screen]())+message;
-    const surface=split()?`<div class="ew-api-pane">${listHTML(true)}</div><div class="ew-api-main">${body}</div>`:body;
+    const surface=serviceEdit&&!split()&&screen!=='list'?listHTML()+message:split()?`<div class="ew-api-pane">${listHTML(true)}</div><div class="ew-api-main">${body}</div>`:body;
     return `<section data-api-catalog data-api-screen="${screen}" data-api-split="${split()}" aria-label="${esc(screenNames[screen])}" ${busy?'aria-busy="true"':''}><fieldset class="ew-api-controls" ${busy?'disabled':''}>${surface}</fieldset></section>`;
   }
   function recordForSave(){
@@ -297,7 +318,19 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     if(!deleting&&!s.name.trim())throw Error('서비스 이름을 입력하세요.');
     const payload=deleting?{service_id:s.id}:{service:{...(s.id?{id:s.id}:{}),name:s.name.trim()}};
     const result=await request(deleting?'api_service_delete':'api_service_save',{...payload,expected_revision:s.revision||0},{write:true});
-    if(result){serviceEdit=null;status=deleting?'서비스를 삭제했습니다.':'서비스 이름을 저장했습니다.';paint();}
+    if(!result)return;
+    const saved=result.service;
+    if(!deleting){
+      const needle=query.trim().toLocaleLowerCase();
+      if(!saved.name.toLocaleLowerCase().includes(needle)&&!all().some(x=>x.service_id===saved.id&&matchesQuery(x,saved.name,needle)))query='';
+    }
+    status=deleting?'서비스를 삭제했습니다.':s.id?'서비스 이름을 저장했습니다.':'서비스를 추가했습니다.';
+    closeServiceEdit(deleting?'':saved.id);
+  }
+  function closeServiceEdit(sid){
+    serviceEdit=null;
+    paint();
+    focus?.(sid?`[data-api-action="service-edit"][data-id="${CSS.escape(sid)}"]`:'[data-api-action="service-new"]',true);
   }
   async function previewImport(url,detectService=true){
     const m=importing;
@@ -363,7 +396,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     if(!['open','list','detail','test','test-run'].includes(action)&&!admin())throw Error('도구를 편집할 권한이 없습니다.');
     error='';status='';
     // The list beside an open editor can start another screen; unsaved changes are confirmed first, as with Cancel.
-    if(draft&&screen==='edit'&&['open','create','services'].includes(action)){
+    if(draft&&screen==='edit'&&['open','create'].includes(action)){
       if(dirty()){leave=true;leaveNext={action,id:data.id||''};paint();focus?.('[data-api-action=stay]');return;}
       draft=null;original='';serviceName='';importing=null;impact=null;
     }
@@ -371,7 +404,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       case 'create':start();break;
       // In the list beside the API the opened row keeps keyboard focus; without that list nothing matches.
       case 'open':id=data.id;detailUses=null;go('detail','.ew-api-pane .ew-api-row[aria-current=true]');await loadUses(id);break;
-      case 'list':{const wasService=screen==='services';serviceEdit=null;go(wasService&&api()?serviceReturn:'list',wasService?'[data-api-action=services]':null);break;}
+      case 'list':go('list');break;
       case 'detail':trial=null;go('detail');break;
       case 'edit':if(api())start(api());break;
       case 'cancel':await exitEditor();break;
@@ -387,10 +420,14 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       case 'add-input':draft.inputs.push({name:'',in:'query',type:'string',required:true,label:''});advanced=true;paint();break;
       case 'add-field':draft.fields.push({path:'',type:'string',label:''});advanced=true;paint();break;
       case 'remove-row':if(['inputs','fields'].includes(data.list))draft[data.list].splice(Number(data.index),1);advanced=true;paint();break;
-      case 'services':serviceReturn=split()?'detail':'list';trial=null;serviceEdit=null;go('services','#ew-api-modal-title');break;
-      case 'service-new':serviceEdit={name:''};paint();focus?.('[name=api-service_edit]');break;
-      case 'service-edit':{const s=services().find(x=>x.id===data.id);if(s)serviceEdit=clone(s);paint();focus?.('[name=api-service_edit]');break;}
-      case 'service-cancel':serviceEdit=null;paint();break;
+      case 'service-new':
+      case 'service-edit':{
+        const service=action==='service-new'?{name:''}:services().find(x=>x.id===data.id);
+        if(!service||serviceEdit)break;
+        serviceEdit=clone(service);
+        paint();focus?.('[name=api-service_edit]',true);break;
+      }
+      case 'service-cancel':if(serviceEdit)closeServiceEdit(serviceEdit.id);break;
       case 'service-save':await serviceSave();break;
       case 'service-delete':await serviceSave(true);break;
       case 'direct':if(!draft)start();else go('create');break;
@@ -439,7 +476,15 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     }
     if(data.repairWorkflow&&impact){(impact.values[data.repairWorkflow]||={})[data.repairPath]=v;paint();return;}
     if(data.opIndex!==undefined&&importing){const i=Number(data.opIndex);importing.selected=importing.selected.filter(x=>x!==i);if(target.checked)importing.selected.push(i);paint();return;}
-    if(name==='service_edit'&&serviceEdit){serviceEdit.name=v;return;}
+    if(name==='service_edit'&&serviceEdit){
+      serviceEdit.name=v;
+      if(serviceEdit.error){
+        delete serviceEdit.error;
+        target.removeAttribute('aria-invalid');target.removeAttribute('aria-describedby');
+        target.closest('.service-form')?.querySelector('.err')?.remove();
+      }
+      return;
+    }
     if(name==='import_url'||name==='import_text'){
       importing[name==='import_url'?'source_url':'source_text']=v;
       if(importing.preview){importing.preview=null;importing.selected=[];paint();}return;
@@ -464,16 +509,29 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const target=event.target;
     if(!target.closest?.('[data-api-catalog]'))return null;
     const buttons=target.closest?.('[data-api-action]');
-    const report=(err,token)=>{if(generation===token){error=err.message||'요청을 완료하지 못했습니다.';paint();}};
+    const report=(err,token)=>{
+      if(generation!==token)return;
+      const message=err.message||'요청을 완료하지 못했습니다.';
+      if(serviceEdit&&target.closest?.('.service-form')){
+        serviceEdit.error=message;
+        paint();focus?.('[name=api-service_edit]',true);
+      }else{error=message;paint();}
+    };
     const token=generation;
-    if(event.type==='keydown'&&event.key==='Escape'&&!busy&&['services','impact'].includes(screen)){
-      const action=screen==='services'?'list':'impact-back';act(action,target).catch(err=>report(err,token));return {handled:true,preventDefault:true};
+    if(event.type==='keydown'&&!busy&&!event.isComposing&&event.keyCode!==229){
+      if(serviceEdit&&target.closest?.('.service-form')&&(event.key==='Escape'||(event.key==='Enter'&&target.name==='api-service_edit'))){
+        act(event.key==='Escape'?'service-cancel':'service-save',target).catch(err=>report(err,token));
+        return {handled:true,preventDefault:true};
+      }
+      if(event.key==='Escape'&&screen==='impact'){
+        act('impact-back',target).catch(err=>report(err,token));return {handled:true,preventDefault:true};
+      }
     }
     if(event.type==='click'&&target.matches?.('dialog[data-api-modal]')){
       if(busy)return {handled:true,preventDefault:true};
       const box=target.getBoundingClientRect();
       if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom){
-        act(screen==='services'?'list':'impact-back',target).catch(err=>report(err,token));return {handled:true,preventDefault:true};
+        act('impact-back',target).catch(err=>report(err,token));return {handled:true,preventDefault:true};
       }
     }
     if(event.type==='click'&&buttons){act(buttons.dataset.apiAction,buttons).catch(err=>report(err,token));return {handled:true,preventDefault:true};}
@@ -495,7 +553,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     // Loading a different workspace temporarily omits operations before its authenticated read.
     // The designer resets the whole controller on identity changes and read authorization failures.
     if(!after)return;
-    if(!after.can_manage&&(before?.can_manage||draft||importing||impact||serviceEdit||screen==='services')){reset();return;}
+    if(!after.can_manage&&(before?.can_manage||draft||importing||impact||serviceEdit)){reset();return;}
     if(id&&!after.apis?.some(x=>x.id===id)&&!['create','list'].includes(screen)){reset();}
   }
   function suggest(values,expected){
@@ -511,5 +569,5 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const dialog=host?.querySelector?.('dialog[data-api-modal]');
     if(dialog&&!dialog.open&&typeof dialog.showModal==='function')dialog.showModal();
   }
-  return {html,handle,start,reset,reconcile,afterPaint,context,suggest,pending:()=>busy,signature:()=>[screen,id,serviceEdit?.id||''],showList:()=>go('list')};
+  return {html,handle,start,reset,reconcile,afterPaint,context,suggest,pending:()=>busy,signature:()=>[screen,id],showList:()=>go('list')};
 }
