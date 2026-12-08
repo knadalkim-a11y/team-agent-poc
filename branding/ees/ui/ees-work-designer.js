@@ -155,7 +155,7 @@ function createWorkDesigner({callbacks}) {
     catalog:catalogFeature,command:body=>callbacks.operationsCommand(body),changed:()=>callbacks.changed?.(),paint,
     sampleImport:legacyAuthoring,
     returnToJob:returnToApiJob,contextChanged:value=>callbacks.apiContextChanged?.(value),newId:()=>workUI.newId(),
-    focus:selector=>host?.querySelector?.(selector)?.focus?.({preventScroll:true}),wide:()=>wide
+    focus:(selector,reveal=false)=>{const el=host?.querySelector?.(selector);if(reveal)el?.scrollIntoView?.({block:'nearest'});el?.focus?.({preventScroll:true});},wide:()=>wide
   });
   function readApiContext(){return catalogActive()?apiCatalog.context():null;}
   async function openApiCatalogForJob(onReturn,jobId=selectedNode){
@@ -1797,7 +1797,7 @@ function createWorkDesigner({callbacks}) {
     widthObserver.observe(host);
   }
   const itemScroller=()=>host?.querySelector?.('.ew-api-main')||host?.querySelector?.('.ew-author-scroll');
-  function capturePosition(){if(!paintedTarget||!host||host.isConnected===false)return;const box=host.querySelector?.('.ew-author-scroll');if(box)panelPositions.set(paintedTarget,{scroll:itemScroller().scrollTop,details:[...(box.querySelectorAll?.('details:not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].map(item=>item.open)});}
+  function capturePosition(){if(!paintedTarget||!host||host.isConnected===false)return;const box=host.querySelector?.('.ew-author-scroll');if(box)panelPositions.set(paintedTarget,{scroll:itemScroller().scrollTop,details:[...(box.querySelectorAll?.('details:not([data-group]):not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].map(item=>item.open)});}
   function paint(){if(!host)return;capturePosition();captureProposalDetails();captureToolAdvanced();const focus=host.contains?.(document.activeElement)?document.activeElement:null,tryFocus=focus?.closest?.('#ew-try')?tryFocusKey(focus):null,focusData=focus?{button:focus.tagName==='BUTTON',name:focus.name,id:focus.id,start:focus.selectionStart,end:focus.selectionEnd,create:focus.dataset?.authorAction==='create',action:focus.dataset?.authorAction,nodeId:focus.dataset?.id,parent:focus.dataset?.parent,tab:focus.dataset?.tab,value:focus.value}:null,scroll=itemScroller()?.scrollTop || 0,paneBefore=host.querySelector?.('.ew-author-pane,.ew-api-pane'),paneScroll=paneBefore?.scrollTop || 0;
     if(!showFactoryView())factory='';
     syncAutoInline();
@@ -1810,7 +1810,7 @@ function createWorkDesigner({callbacks}) {
     if(catalogActive())apiCatalog.afterPaint(host);
     if(authoredModal?.type==='connection'){const secret=host.querySelector?.('[name=draft_connection_token]');if(secret)secret.value=authoredModal.token;}
     renderedToolSession=toolSession;renderedProposal=pendingProposal;formBaselines.clear();for(const id of ['ew-author-node','ew-author-rules','ew-author-policies','ew-author-tool']){const form=host.querySelector?.('#'+id);if(form){formBaselines.set(form,formSignature(form));if(id==='ew-author-node')jobFormBaselines.set(form,Array.from(new FormData(form).entries()));}}
-    const box=host.querySelector?.('.ew-author-scroll'),position=panelPositions.get(target);if(box){if(position)[...(box.querySelectorAll?.('details:not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].forEach((item,index)=>{if(index<position.details.length)item.open=position.details[index];});itemScroller().scrollTop=position?.scroll ?? (sameTarget?scroll:0);}
+    const box=host.querySelector?.('.ew-author-scroll'),position=panelPositions.get(target);if(box){if(position)[...(box.querySelectorAll?.('details:not([data-group]):not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].forEach((item,index)=>{if(index<position.details.length)item.open=position.details[index];});itemScroller().scrollTop=position?.scroll ?? (sameTarget?scroll:0);}
     // The list beside the item keeps its place; when it first appears the opened row is brought into view.
     const pane=host.querySelector?.('.ew-author-pane,.ew-api-pane');if(pane){if(paneBefore?.className===pane.className)pane.scrollTop=paneScroll;else pane.querySelector?.('[aria-current=true]')?.scrollIntoView?.({block:'nearest'});}
     if(tryFocus)tryRestoreFocus(tryFocus);else if(focusData){let field=focusData.create?host.querySelector?.('[data-author-action=create]'):focusData.action?Array.from(host.querySelectorAll?.('[data-author-action]') || []).find(item=>item.dataset.authorAction===focusData.action&&item.dataset.id===focusData.nodeId&&item.dataset.parent===focusData.parent&&item.dataset.tab===focusData.tab):Array.from(host.querySelectorAll?.('input,select,textarea') || []).find(item=>focusData.id?item.id===focusData.id:item.name===focusData.name);if(!field&&focusData.button&&inlineConflict())field=host.querySelector?.('[data-author-action=inline_cancel]');field?.focus?.({preventScroll:true});if(typeof focusData.start==='number'&&field?.setSelectionRange&&['text','search','textarea','url',''].includes(field.type || ''))try{field.setSelectionRange(focusData.start,focusData.end);}catch(_){} }

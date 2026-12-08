@@ -1742,6 +1742,19 @@ function apiCatalogHarness(){
    click:async(action,attrs={})=>{component.handle({type:'click',target:element({apiAction:action,...attrs})});await flush();}};
 }
 
+test('only managers edit real service groups and can add a service even when the list is filtered empty',async()=>{
+ const h=apiCatalogHarness();
+ h.data.apis.push({id:'unassigned',method:'GET',name:'기타 조회',url:'/rows',service_id:''});
+ assert.match(h.html(),/data-api-action="service-edit" data-id="s"/);
+ assert.doesNotMatch(h.html(),/data-api-action="service-edit" data-id=""/);
+ h.field('search','일치 없음');assert.match(h.html(),/검색 결과가 없습니다/);
+ assert.match(h.html(),/data-api-action="service-new"/);
+ await h.click('service-new');assert.match(h.html(),/새 서비스 이름/);
+ h.data.can_manage=false;h.component.reconcile(undefined,h.data);
+ assert.doesNotMatch(h.html(),/data-api-action="service-(?:new|edit|save|delete)"|사내 백업/);
+ await h.click('service-new');assert.deepEqual(h.requests,[]);assert.doesNotMatch(h.html(),/name="api-service_edit"/);
+});
+
 test('registered API catalog saves a typed form and does not persist discarded changes',async()=>{
  const h=apiCatalogHarness();await h.click('create');assert.match(h.html(),/name="api-name" value=""/);
  h.field('url','https://ems.example/alarm?private=omit');h.field('name','알람 조회');h.field('purpose','알람 확인');
