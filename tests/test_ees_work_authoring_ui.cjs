@@ -1921,7 +1921,7 @@ test('workspace procedure list is one table with a count and no second title or 
  assert.equal(h.writes.length,0);
 });
 
-test('an opened API shows what is sent beside what comes back and editing keeps save below',async()=>{
+test('API detail shows business inputs and examples before its disclosures and keeps the real editor',async()=>{
  const h=apiCatalogHarness();
  h.data.apis=[{id:'a',revision:1,version:1,service_id:'s',method:'GET',url:'/backups',name:'백업 결과 조회',purpose:'백업 결과를 확인합니다.',
    inputs:[{name:'date',in:'query',type:'string',required:true,label:'조회 날짜'}],result_path:'items',fields:[{path:'job_name',type:'string',label:'작업 이름'}],example:{items:[{job_name:'DB 백업'}]}},
@@ -1933,9 +1933,15 @@ test('an opened API shows what is sent beside what comes back and editing keeps 
  assert.doesNotMatch(html,/type="search"/);assert.match(html,/data-id="b"/);
  await h.click('open',{id:'a'});html=h.html();
  assert.match(html,/class="ew-api-route" data-method="GET" title="서비스 기본 주소 \+ \/backups"><b class="ew-api-method">GET<\/b><span>사내 백업<\/span><strong>\/backups<\/strong><\/div>/);
- assert.match(html,/<div class="ew-api-columns"><div><h3>요청 파라미터<\/h3>[\s\S]*<h3>사용 중인 작업<\/h3>[\s\S]*<\/div>\s*<div><h3>응답<\/h3>[\s\S]*<h3>응답 예시<\/h3>/);
+ assert.match(html,/<h3>필요한 값<\/h3>[\s\S]*조회 날짜[\s\S]*필수[\s\S]*조회 결과 예시[\s\S]*DB 백업[\s\S]*<summary>연결된 작업[\s\S]*<summary>API 상세 정보<\/summary>/);
+ assert.match(html,/조회 테스트<\/button>/);
+ assert.match(html,/응답 예시 원문/);
  await h.click('open',{id:'b'});html=h.html();
  assert.match(html,/class="ew-api-route" data-method="POST"><b class="ew-api-method">POST<\/b><span>미분류<\/span><strong>https:\/\/backup.example\/backups\/retries<\/strong>/);
+ assert.match(html,/요청 미리보기<\/button>/);
+ assert.match(html,/처리 결과 예시/);
+ assert.match(html,/필요한 입력값이 없습니다/);
+ assert.match(html,/등록된 결과 예시가 없습니다/);
  await h.click('list');await h.click('open',{id:'a'});await h.click('edit');html=h.html();
  // Editing lays the settings open in two columns; registration still starts from the address alone.
  assert.doesNotMatch(html,/data-api-advanced|입력·결과 설정/);
@@ -2658,4 +2664,25 @@ test('the tool of a job is one card on its page: what goes in and comes back sho
  // an account that may not edit reads the card without its button
  h.state.capabilities.can_author=false;h.state.capabilities.managed_systems=[];h.state.workflow.can_manage=false;h.render();
  assert.match(boardCard(h),/<div class="ew-tool-card"><p class="ew-tool-card-name"><span>기준 문서 확인<\/span><small>사내 Confluence<\/small><\/p><p class="ew-tool-card-purpose">/);
+});
+
+test('detail counts unique procedure jobs and keeps differing bindings and example values',async()=>{
+ const h=apiCatalogHarness();
+ h.data.can_manage=false;
+ h.data.apis=[{id:'a',version:1,method:'GET',url:'/data',name:'목록',inputs:[{name:'n',label:'건수'}],
+   result_path:'items',fields:[{path:'$',root_value:true,label:'값'}],example:{items:[0,false,'<tag>']}}];
+ const use={workflow_id:'w',workflow_name:'절차',job_id:'j',job_name:'작업',version:1,input_sources:{n:{value:0}}};
+ h.responses.api_detail=()=>({uses:[{...use,kind:'draft'},{...use,kind:'published'},{...use,kind:'schedule',input_sources:{n:{job:'기준 작업'}}}]});
+ await h.click('open',{id:'a'});
+ const html=h.html();
+ assert.match(html,/연결된 작업 <span class="count">1개/);
+ assert.equal(html.split('건수 · 고정값 0').length,2);
+ assert.match(html,/편집본 · 게시본/);assert.match(html,/예약본/);assert.match(html,/기준 작업/);
+ assert.match(html,/<td>0<\/td>/);assert.match(html,/<td>false<\/td>/);assert.match(html,/<td>&lt;tag/);
+ assert.doesNotMatch(html,/data-api-action="(?:edit|test)"/);
+ h.data.apis[0].example={items:[]};
+ assert.match(h.html(),/예시 결과가 0건/);
+ h.responses.api_detail=()=>({ok:false,error:{message:'읽을 수 없습니다.'}});
+ await h.click('open',{id:'a'});assert.match(h.html(),/사용처를 확인하지 못했습니다/);
+ assert.doesNotMatch(h.html(),/연결된 작업이 없습니다/);
 });
