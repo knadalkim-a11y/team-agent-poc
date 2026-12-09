@@ -54,14 +54,23 @@ function authoredExecutionData(){
  const attempt={id:'a1',job_id:'j',number:1,status:'succeeded',created_at:'2026-11-05T13:10:00Z',finished_at:'2026-11-05T13:10:01.200Z',inputs:{kinds:['design','test']},snapshot:{job:structuredClone(node),shared_tool:structuredClone(tool),arguments:{kinds:['design','test']}},result:{source:'authored',status:'succeeded',completeness:'complete',items:[{id:'row-1',row:{document:{title:'기록 당시 문서'},kind:'설계서',url:'https://example.test/doc',private:'숨기기로 정한 값'}}],count:1}};
  return {tool,attempt,node,data:{capabilities:{actor_id:'actor'},workflow:{id:'w',published_version:1,published:definition},operations:{shared_tools:[tool]},people:[{id:'actor',name:'확인 담당자'}],run:{id:'r',name:'진행 24',status:'open',definition,inputs:{kinds:['changed']},shared_tools:[structuredClone(tool)],attempts:[attempt],jobs:{j:{status:'awaiting_confirmation',current_attempt:'a1',attempt_id:'a1',result_revision:1,result:attempt.result,can_execute:true,can_decide:true,decisions:{}}}}}};
 }
+// The procedure screen (2026-12-01, design mock 24 revision 2) with the stage of these fixtures unfolded: the card of a
+// job run by a written tool is drawn under its stage's row as it was drawn on the stage screen.
+const authoredScreen=(data,selection={})=>html('workRunTreeHTML(data,selection)',{data,selection:{...selection,stage_open:['t']}});
 test('authored execution rows use frozen metadata and whole-job verdict with no item selection',()=>{
  const {data}=authoredExecutionData();data.operations.shared_tools[0]={...data.operations.shared_tools[0],name:'새 카탈로그 도구',version:9,input_ui:{kinds:{label:'새 질문'}},output_ui:{fields:[{path:'private',role:'title'}]}};
- const rendered=html('workStageHTML(data,{},data.run.definition.nodes.t)',{data}),out=rendered.body;
+ const rendered=authoredScreen(data),out=rendered.body;
+ assert.match(out,/<div class="ew-run-job ew-run-job-authored" role="listitem"><section class="ew-vd-entry ew-center-task-row ew-authored-stage-card" data-key="stage-job-j" data-stage-job="j"/);assert.doesNotMatch(out,/ew-authored-stage-status|ew-authored-stage-head/);
  for(const text of ['기록 당시 도구','v1','찾을 문서','설계서, 테스트 결과','기록 당시 문서','조회 완료 · 문서 1건 · 1.2초','기록 당시 확인 기준'])assert.ok(out.includes(text),text);
  assert.match(out,/data-action="stage_verdict"/);assert.match(out,/data-authored-result/);assert.match(out,/href="https:\/\/example.test\/doc"/);
  assert.doesNotMatch(out,/새 카탈로그|새 질문|숨기기로 정한 값|data-item-confirm|data-list-include|data-action="execute_scope"/);
- const menu=html('workStageHTML(data,{stage_verdict_job:"j"},data.run.definition.nodes.t).menu',{data});assert.match(menu,/data-action="stage_decide"/);
- const mixed=structuredClone(data);mixed.run.definition.nodes.h={id:'h',type:'j',parent:'t',mode:'human',name:'다른 확인'};mixed.run.definition.nodes.t.children.push('h');assert.match(html('workStageHTML(data,{},data.run.definition.nodes.t).body',{data:mixed}),/data-action="execute_scope"/);
+ const menu=authoredScreen(data,{stage_verdict_job:'j'}).menu;assert.match(menu,/data-action="stage_decide"/);
+ // 2026-12-01: the stage's own run (모두 실행 in the run place of its row since mock 24 revision 4, 2026-12-06; 지금 실행
+ // before) is for two or more jobs that have not run. This card ran, so
+ // other jobs beside it bring the stage's run only when two of them can still be run.
+ const mixed=structuredClone(data);mixed.run.definition.nodes.h={id:'h',type:'j',parent:'t',mode:'human',name:'다른 확인'};mixed.run.definition.nodes.t.children.push('h');assert.doesNotMatch(authoredScreen(mixed).body,/data-action="execute_scope"/);
+ for(const id of ['x','y']){mixed.run.definition.nodes[id]={id,type:'j',parent:'t',mode:'tool',name:'다른 조회 '+id,human_confirmation:false,result_block:'values',tool_reference:{tool_id:'native',function:'read'}};mixed.run.definition.nodes.t.children.push(id);mixed.run.jobs[id]={status:'ready',can_execute:true};}
+ const both=authoredScreen(mixed).body;assert.match(both,/<span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="문서 점검 단계의 도구 작업 모두 실행">/);assert.match(both,/data-authored-stage/);
 });
 test('authored result fields reject unsafe URLs and unavailable snapshots without latest metadata fallback',()=>{
  for(const url of ['javascript:alert(1)','data:text/html,bad','https://name:password@example.test/doc','//example.test/doc','https://example.test\\bad','https://example.test/a b']){const {attempt}=authoredExecutionData();attempt.result.items[0].row.url=url;const out=html('workAuthoredResultHTML(attempt)',{attempt});assert.doesNotMatch(out,/<a /);}
@@ -71,21 +80,23 @@ test('authored result fields reject unsafe URLs and unavailable snapshots withou
 test('authored empty failure partial and redacted results stay distinct and never reuse prior rows',()=>{
  const {attempt}=authoredExecutionData();attempt.result.items=[];const empty=html('workAuthoredResultHTML(attempt)',{attempt});assert.match(empty,/문서 0건/);assert.match(empty,/찾은 문서가 없습니다/);
  for(const status of ['failed','unknown','running']){const {attempt}=authoredExecutionData();attempt.status=status;const out=html('workAuthoredResultHTML(attempt)',{attempt});assert.doesNotMatch(out,/기록 당시 문서|조회 완료 ·/);}
- const partial=authoredExecutionData();partial.attempt.status='partial';partial.attempt.result.completeness='partial';partial.data.run.jobs.j.status='partial';assert.match(html('workAuthoredResultHTML(attempt)',partial),/부분 결과/);const partialUI=html('workStageHTML(data,{stage_verdict_job:"j"},data.run.definition.nodes.t)',partial);assert.match(partialUI.body,/data-action="stage_verdict"/);assert.match(partialUI.menu,/data-action="stage_decide"/);
- const redacted=authoredExecutionData();redacted.attempt.evidence_access='requires_current_source_access';const masked=html('workStageHTML(data,{stage_verdict_job:"j"},data.run.definition.nodes.t)',redacted);assert.doesNotMatch(masked.body,/기록 당시 문서|설계서, 테스트 결과|data-action="stage_verdict"/);assert.match(masked.body,/근거를 다시 확인/);assert.equal(masked.menu,'');
+ const partial=authoredExecutionData();partial.attempt.status='partial';partial.attempt.result.completeness='partial';partial.data.run.jobs.j.status='partial';assert.match(html('workAuthoredResultHTML(attempt)',partial),/부분 결과/);const partialUI=authoredScreen(partial.data,{stage_verdict_job:'j'});assert.match(partialUI.body,/data-action="stage_verdict"/);assert.match(partialUI.menu,/data-action="stage_decide"/);
+ const redacted=authoredExecutionData();redacted.attempt.evidence_access='requires_current_source_access';const masked=authoredScreen(redacted.data,{stage_verdict_job:'j'});assert.doesNotMatch(masked.body,/기록 당시 문서|설계서, 테스트 결과|data-action="stage_verdict"/);assert.match(masked.body,/근거를 다시 확인/);assert.equal(masked.menu,'');
 });
 test('authored dispatch rejection renders blocked notice rather than successful empty results',()=>{
  const {data,attempt}=authoredExecutionData();attempt.status='blocked';attempt.result={error:{code:'shared_tool_disabled'}};data.run.jobs.j.status='blocked';data.run.jobs.j.result=attempt.result;
- const out=html('workStageHTML(data,{},data.run.definition.nodes.t).body',{data});assert.match(out,/조회 실행이 차단되었습니다/);assert.doesNotMatch(out,/조회 완료|문서 0건|찾은 문서가 없습니다|기록 당시 문서|data-action="stage_verdict"/);
+ const out=authoredScreen(data).body;assert.match(out,/조회 실행이 차단되었습니다/);assert.doesNotMatch(out,/조회 완료|문서 0건|찾은 문서가 없습니다|기록 당시 문서|data-action="stage_verdict"/);
  attempt.status='succeeded';attempt.result.status='blocked';assert.match(html('workAuthoredResultHTML(attempt)',{attempt}),/조회 실행이 차단되었습니다/);
 });
 test('authored stage before execution and saved historical verdict preserve correct controls and evidence',()=>{
  const {data,attempt}=authoredExecutionData(),unstarted=structuredClone(data);delete unstarted.run;
- const before=html('workStageHTML(data,{},data.workflow.published.nodes.t).body',{data:unstarted});assert.match(before,/data-action="stage_start"/);assert.match(before,/먼저 문서를 조회합니다/);assert.doesNotMatch(before,/data-action="stage_verdict"|data-authored-result/);
+ const before=authoredScreen(unstarted).body;assert.match(before,/<button type="button" class="ew-authored-run" data-action="stage_start" data-job-id="j">지금 실행<\/button>/);assert.match(before,/<\/section><\/div><aside class="ew-authored-start-note"><strong>먼저 문서를 조회합니다<\/strong>/);assert.doesNotMatch(before,/data-action="stage_verdict"|data-authored-result/);
+ // the note belongs to an unfolded stage whose jobs are all cards; the procedure's 시작 is there as on every procedure
+ assert.doesNotMatch(html('workRunTreeHTML(data,{stage_open:[]}).body',{data:unstarted}),/먼저 문서를 조회합니다|data-action="stage_start"/);assert.match(before,/data-action="overview_start"/);
  data.run.jobs.j.status='completed';data.run.jobs.j.decisions.job={item_id:'job',attempt_id:'a1',verdict:'completed',actor_id:'actor',created_at:'2026-11-05T13:12:00Z',note:'실제 문서를 확인했습니다.'};
- const current=html('workStageHTML(data,{},data.run.definition.nodes.t).body',{data});assert.match(current,/확인 담당자/);assert.match(current,/실제 문서를 확인했습니다/);assert.match(current,/실행 근거/);assert.doesNotMatch(current,/data-action="stage_verdict"/);
+ const current=authoredScreen(data).body;assert.match(current,/확인 담당자/);assert.match(current,/실제 문서를 확인했습니다/);assert.match(current,/실행 근거/);assert.doesNotMatch(current,/data-action="stage_verdict"/);assert.match(current,/<p class="ew-authored-run-caption">저장됨 · 판정과 실행 근거를 함께 확인할 수 있습니다\.<\/p>/);
  const next=structuredClone(attempt);next.id='a2';next.number=2;next.snapshot.shared_tool.version=2;next.snapshot.shared_tool.input_ui.kinds.label='새 입력';next.result.items[0].row.document.title='새 실행 문서';data.run.attempts.push(next);data.run.jobs.j.current_attempt=data.run.jobs.j.attempt_id='a2';data.run.jobs.j.status='awaiting_confirmation';data.run.jobs.j.decision_history=[data.run.jobs.j.decisions.job];data.run.jobs.j.decisions={};
- const old=html('workStageHTML(data,{stage_attempts:{j:"a1"}},data.run.definition.nodes.t).body',{data});assert.match(old,/이전 실행의 입력·결과·판정/);assert.match(old,/기록 당시 문서/);assert.match(old,/실제 문서를 확인했습니다/);assert.doesNotMatch(old,/새 입력|새 실행 문서|data-action="stage_verdict"/);
+ const old=authoredScreen(data,{stage_attempts:{j:'a1'}}).body;assert.match(old,/이전 실행의 입력·결과·판정/);assert.match(old,/기록 당시 문서/);assert.match(old,/실제 문서를 확인했습니다/);assert.doesNotMatch(old,/새 입력|새 실행 문서|data-action="stage_verdict"/);
 });
 test('all eight result blocks render from the same job definition contract',()=>{for(const block of ['values','schedule','checklist','list_confirm','item_verdict','ai_review','human_confirm','change_request'])assert.match(html('workResultHTML(job)',{job:{result_block:block}}),new RegExp('data-result-block="'+block+'"'));});
 test('untrusted job output and names are escaped and unsafe links omitted',()=>{const out=html('workResultHTML(job,saved)',{job:{result_block:'item_verdict'},saved:{result:{items:[{id:'a',name:'<script>bad</script>',url:'javascript:alert(1)',ai_suggestion:'<img onerror=x>'}]}}});assert.match(out,/&lt;script&gt;/);assert.doesNotMatch(out,/<script|<img onerror|javascript:/);});
@@ -213,29 +224,12 @@ test('unmatched Native creation finish cannot bless an arbitrary old chat contex
 
 
 test('start-run mutation uses workflow revision rather than absent run revision',async()=>{const h=controller();h.api.setState({workflow:{revision:7}});await h.api.command({action:'start_run',workflow_id:'w',version:1});assert.equal(h.calls[0].body.expected_revision,7);});
-test('start dialog retains its captured workflow revision across a concurrent refresh',async()=>{
- for(const mode of ['on_demand','periodic']){
-  const h=controller(),pending=deferred(),dialogs=[],form={querySelectorAll:()=>[]};
-  const published={mode,execution_scope:'system',nodes:{p:{id:'p',type:'p',children:['t'],inputs:[{id:'note',name:'시작 메모',type:'text',scope:'run'}]},t:{id:'t',type:'t',parent:'p',name:'검토',children:[]}}};
-  const element={addEventListener(){},querySelector:selector=>selector==='#ees-work-start'?form:selector==='#ees-start-version'?{value:'1'}:null,querySelectorAll:()=>[]};
-  h.context.document.querySelector=selector=>selector==='#ees-work-dialog'?element:null;
-  h.api.setState({workflow:{id:'w',revision:6,published_version:1,published,versions:[{version:1,definition:published}]}});
-  h.api.setSelection({mode:'work',workflow_id:'w',stage_id:'t',tab:'overview'});
-  h.setDialog(options=>{dialogs.push(options);return pending.promise;});
-  const waiting=h.api.handleClick({dataset:{action:'stage_start',nodeId:'t'}});
-  assert.equal(dialogs.length,1);assert.equal(dialogs[0].confirmLabel,'시작');
-  // 2026-11-02: every start, including a version saved as periodic, uses the start-input form.
-  // 2026-11-18: the form opens only when the procedure asks something at the start.
-  assert.match(dialogs[0].html,/id="ees-work-start"/);assert.doesNotMatch(dialogs[0].html,/id="ees-start-version"/);
-  assert.equal(h.calls.length,0,'Opening the start dialog must not create or execute a run');
-  h.api.setState({workflow:{id:'w',revision:7,published_version:2,published,versions:[{version:2,definition:published}]}});
-  h.setReply(()=>({ok:false,httpError:true,status:409,error:{message:'revision conflict'}}));
-  pending.resolve(true);await waiting;
-  const commands=h.calls.filter(call=>call.body?.action==='start_run');
-  assert.equal(commands.length,1);assert.equal(commands[0].body.expected_revision,6);assert.equal(commands[0].body.version,1);
-  assert.match(h.api.snapshot().error,/revision conflict/);assert.equal(h.api.snapshot().state.workflow.revision,7);
-  assert.equal(h.calls.some(call=>['execute_job','execute_scope'].includes(call.body?.action)),false);
- }
+test('direct start uses the selected published version and reports a concurrent revision conflict',async()=>{
+ const h=controller(),published={execution_scope:'system',nodes:{p:{id:'p',type:'p',inputs:[{id:'note',type:'text'}]}}};
+ h.api.setState({workflow:{id:'w',revision:6,published_version:1,published}});h.api.setSelection({mode:'work',workflow_id:'w'});
+ h.setReply(()=>({ok:false,httpError:true,status:409,error:{message:'revision conflict'}}));await h.api.handleClick({dataset:{action:'start_run'}});
+ const commands=h.calls.filter(call=>call.body?.action==='start_run');assert.equal(commands.length,1);assert.equal(commands[0].body.expected_revision,6);assert.equal(commands[0].body.version,1);
+ assert.match(h.api.snapshot().error,/revision conflict/);assert.equal(h.calls.some(call=>['execute_job','execute_scope'].includes(call.body?.action)),false);
 });
 test('successful read polling preserves command rejection until successful command or explicit context change',async()=>{const h=controller();h.api.setState({workflow:{revision:3}});h.setReply(call=>call.options.method==='POST'?{ok:false,httpError:true,status:409,error:{message:'revision conflict'}}:{ok:true,systems:[],workflows:[],runs:[],ui_state:{revision:0,state:{}}});await assert.rejects(h.api.command({action:'start_run'}));await h.api.refresh();assert.match(h.api.snapshot().error,/revision conflict/);h.setReply(()=>({ok:true}));await h.api.command({action:'save_inputs'});assert.equal(h.api.snapshot().error,'');});
 
@@ -683,11 +677,7 @@ test('closing the panel and changing selection end private connection dialogs',a
  const h=controller();let closes=0;h.designer.closePrivateDialogs=()=>{closes++;};h.api.setState({capabilities:{actor_id:'a'},run:{revision:1}});await h.api.select({mode:'author',tab:'tools'},{fetch:false});assert.equal(closes,1);await h.api.handleClick({dataset:{action:'close_panel'}});assert.equal(closes,2);
 });
 
-test('authored execution preparation uses typed question defaults only before a user has captured answers',()=>{
- const data={workflow:{id:'w'}},fields=[{id:'text',type:'text',required:true,authored_schema:{type:'string'},default:'기본 검색어'},{id:'choice',type:'multi',required:true,authored_schema:{type:'array',items:{type:'integer',enum:[0,2]}},options:[{value:0,label:'영점'},{value:2,label:'둘'}],default:[0]},{id:'number',type:'number',authored_schema:{type:'number'},default:0},{id:'bool',type:'boolean',authored_schema:{type:'boolean'},default:false},{id:'nullable',type:'text',authored_schema:{anyOf:[{type:'string'},{type:'null'}]},default:null},{id:'legacy',type:'text',default:'legacy-default'}],definition={nodes:{j:{inputs:fields}}};
- const fresh=html('workRunStartFieldsHTML(data,selection,definition)',{data,selection:{},definition});assert.match(fresh,/value="기본 검색어"/);assert.match(fresh,/value="0" selected>영점/);assert.match(fresh,/id="ew-start-number"[^>]*value="0"/);assert.match(fresh,/value="false" selected/);assert.match(fresh,/data-authored-null-for="nullable"[^>]* checked/);assert.doesNotMatch(fresh,/value="legacy-default"/);
- const resumed=html('workRunStartFieldsHTML(data,selection,definition)',{data,selection:{start_inputs:{w:{text:'',choice:[],number:2,bool:true}}},definition});assert.doesNotMatch(resumed,/value="기본 검색어"|value="0" selected>영점/);assert.match(resumed,/id="ew-start-text"[^>]*value=""/);assert.match(resumed,/id="ew-start-number"[^>]*value="2"/);assert.match(resumed,/value="true" selected/);assert.doesNotMatch(resumed,/data-authored-present-for="nullable"[^>]* checked/);assert.doesNotMatch(resumed,/data-authored-null-for="nullable"[^>]* checked/);
-});
+
 
 test('authored evidence uses server effective arguments and labels omitted defaults without guessing from schemas',()=>{
  const tool={source:'authored',version:1,input_schema:{properties:{unrecorded:{type:'string',default:'must-not-guess'}}},input_ui:{kept:{label:'직접 입력'},empty:{label:'빈 값'},flag:{label:'사용 여부'},fallback:{label:'기본 검색어'}}},attempt={snapshot:{shared_tool:tool,arguments:{kept:0,empty:[],flag:false},effective_arguments:{kept:0,empty:[],flag:false,fallback:'서버가 사용한 값'}},inputs:{fallback:'wrong-input-field'}};
@@ -696,7 +686,7 @@ test('authored evidence uses server effective arguments and labels omitted defau
 });
 
 test('authored unknown and blocked cards show their unavailable verdict status only once',()=>{
- for(const status of ['unknown','blocked']){const {data,attempt}=authoredExecutionData();attempt.status=status;attempt.result={source:'authored',status,completeness:'unknown',items:[],count:0};Object.assign(data.run.jobs.j,{status,result:attempt.result,can_decide:false});const out=html('workStageHTML(data,{},data.run.definition.nodes.t).body',{data}),section=out.match(/<section class="ew-authored-verdict">([\s\S]*?)<\/section>/)?.[1];assert.ok(section);assert.match(section,/<h4>사람이 확인<\/h4><span>[^<]+<\/span>/);assert.equal((section.match(/<span\b/g)||[]).length,1,status);assert.doesNotMatch(section,/ew-authored-awaiting|data-action="stage_verdict"/);}
+ for(const status of ['unknown','blocked']){const {data,attempt}=authoredExecutionData();attempt.status=status;attempt.result={source:'authored',status,completeness:'unknown',items:[],count:0};Object.assign(data.run.jobs.j,{status,result:attempt.result,can_decide:false});const out=authoredScreen(data).body,section=out.match(/<section class="ew-authored-verdict">([\s\S]*?)<\/section>/)?.[1];assert.ok(section);assert.match(section,/<h4>사람이 확인<\/h4><span>[^<]+<\/span>/);assert.equal((section.match(/<span\b/g)||[]).length,1,status);assert.doesNotMatch(section,/ew-authored-awaiting|data-action="stage_verdict"/);}
 });
 
 test('tools keep the selected screen while changing factory and system',async()=>{

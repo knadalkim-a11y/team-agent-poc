@@ -155,7 +155,7 @@ function createWorkDesigner({callbacks}) {
     catalog:catalogFeature,command:body=>callbacks.operationsCommand(body),changed:()=>callbacks.changed?.(),paint,
     sampleImport:legacyAuthoring,
     returnToJob:returnToApiJob,contextChanged:value=>callbacks.apiContextChanged?.(value),newId:()=>workUI.newId(),
-    focus:selector=>host?.querySelector?.(selector)?.focus?.({preventScroll:true}),wide:()=>wide
+    focus:(selector,reveal=false)=>{const el=host?.querySelector?.(selector);if(reveal)el?.scrollIntoView?.({block:'nearest'});el?.focus?.({preventScroll:true});},wide:()=>wide
   });
   function readApiContext(){return catalogActive()?apiCatalog.context():null;}
   async function openApiCatalogForJob(onReturn,jobId=selectedNode){
@@ -273,7 +273,7 @@ function createWorkDesigner({callbacks}) {
   const statusHTML=()=>statusState()==='published'?saveStatus()+b('업무에서 보기','view_in_work','class="ew-text"'):saveStatus();
   const authorTabs=()=>canAuthor()?{content:'업무 내용',try:'시험해 보기',rules:'판정 단어',history:'게시 기록'}:{content:'업무 내용',rules:'판정 단어',history:'게시 기록'};
   const orderedNodes=()=>{const all=nodes(editor),map=new Map(all.map(n=>[n.id,n])),ordered=[];const walk=id=>{const n=map.get(id);if(!n||ordered.includes(n))return;ordered.push(n);(n.children || []).forEach(walk);};all.filter(n=>n.type==='p').forEach(n=>walk(n.id));return [...ordered,...all.filter(n=>!ordered.includes(n))];};
-  const b=(label,action,attrs='')=>editor&&tab!=='tools'&&!canAuthor()&&['delete_node','move_up','move_down','input_add','input_edit','input_delete','start_input_add','start_input_edit','start_input_delete','summary_edit','edit_workflow','copy','skill_remove','pick_job_tool','job_tool_setup','save','validate','publish','unpublish','factory_settings','schedule_disable','judgment_add','judgment_edit','judgment_delete','suggestion_add','suggestion_edit'].includes(action)?'':`<button type="button" data-author-action="${esc(action)}" ${attrs}>${label}</button>`;
+  const b=(label,action,attrs='')=>editor&&tab!=='tools'&&!canAuthor()&&['delete_node','move_up','move_down','input_add','input_edit','input_delete','summary_edit','edit_workflow','copy','skill_remove','pick_job_tool','job_tool_setup','save','validate','publish','unpublish','factory_settings','schedule_disable','judgment_add','judgment_edit','judgment_delete','suggestion_add','suggestion_edit'].includes(action)?'':`<button type="button" data-author-action="${esc(action)}" ${attrs}>${label}</button>`;
   const textInput=(name,label,value='',attrs='')=>`<label>${esc(label)}<input name="${esc(name)}" value="${esc(value)}" ${attrs}></label>`;
   const area=(name,label,value='',attrs='')=>`<label>${esc(label)}<textarea name="${esc(name)}" ${attrs}>${esc(value)}</textarea></label>`;
   const select=(name,label,value,options,attrs='')=>`<label>${esc(label)}<select name="${esc(name)}" ${attrs}>${Object.entries(options).map(([id,title])=>`<option value="${esc(id)}" ${id===String(value)?'selected':''}>${esc(title)}</option>`).join('')}</select></label>`;
@@ -609,7 +609,7 @@ function createWorkDesigner({callbacks}) {
       const tool=new Map(children.map(job=>[job.id,toolStatus(job,orderedJobs)])),attention=children.filter(job=>toolStateLabels[tool.get(job.id).state]).length;
       return `<section class="ew-content-stage" data-stage-id="${esc(stage.id)}"><div class="ew-stage-head">${b(`<span class="ew-author-stage-number">${index+1}</span><span class="ew-stage-name">${esc(stage.name)}${attention?`<small class="ew-author-tag" data-tool-state="count">손볼 작업 ${attention}개</small>`:''}${proposalMark(stage.id,diff)}</span>${conditionBadge(stage.id)}<small class="ew-stage-count">${children.length}개 작업</small>${icon(open?'e1049':'f0554')}`,'stage_toggle',`data-id="${esc(stage.id)}" class="ew-stage-toggle" aria-expanded="${open}" aria-controls="ew-stage-body-${esc(stage.id)}"`)}${open&&canAuthor()?b(icon('a953c'),'stage_menu',`data-id="${esc(stage.id)}" class="ew-job-menu-button ew-stage-menu-button" aria-label="${esc(stage.name)} 메뉴" aria-expanded="${jobMenu===stage.id}" aria-haspopup="menu"`):''}${open&&jobMenu===stage.id&&canAuthor()?`<div class="ew-job-menu" role="menu" aria-label="${esc(stage.name)} 메뉴">${mutationButtons(stage,index,stages.length)}</div>`:''}</div>${open?`<div id="ew-stage-body-${esc(stage.id)}" class="ew-stage-body">${inlineEdit?.kind==='stage'&&inlineEdit.id===stage.id?inlineHTML():`<div class="ew-stage-description"><p>${esc(stage.description || '설명 없음')}</p>${canAuthor()?b('단계 정보 수정','stage_edit',`data-id="${esc(stage.id)}" class="ew-author-link"`):''}</div>`}<div class="ew-stage-jobs">${children.map((job,jobIndex)=>`<div class="ew-job-row" data-job-id="${esc(job.id)}" data-returned="${returnedJob===job.id}">${b(`<span class="ew-job-row-label"><span>${esc(job.name)}${toolChipHTML(tool.get(job.id).state)}</span><small class="ew-job-meta">${esc(tool.get(job.id).state==='unconnected'?'도구 사용':jobModeText(job))}${toolSourceHTML(tool.get(job.id))}</small></span>${conditionBadge(job.id)}${proposalMark(job.id,diff)}${icon('f0554')}`,'node',`data-id="${esc(job.id)}" class="ew-author-job"`)}${job.mode==='tool'&&!job.api_binding&&catalogFeature()&&canAuthor()?b('도구 연결','job_api_setup',`data-id="${esc(job.id)}" class="ew-author-link ew-api-row-action" aria-label="${esc(job.name)} 도구 연결"`):''}${canAuthor()?b(icon('a953c'),'job_menu',`data-id="${esc(job.id)}" class="ew-job-menu-button" aria-label="${esc(job.name)} 메뉴" aria-expanded="${jobMenu===job.id}" aria-haspopup="menu"`):''}${jobMenu===job.id&&canAuthor()?`<div class="ew-job-menu" role="menu" aria-label="${esc(job.name)} 메뉴">${mutationButtons(job,jobIndex,children.length)}</div>`:''}</div>`).join('')}${!children.length&&!canAuthor()?'<p class="ew-author-empty">이 단계에는 아직 작업이 없습니다.</p>':''}${canAuthor()&&children.length&&!inlineEdit?b(icon('9ce50')+'작업 추가','add_job',`data-parent="${esc(stage.id)}" class="ew-author-link"`):''}</div>${inlineEdit?.kind==='add_job'&&inlineEdit.parent===stage.id?inlineHTML():''}</div>`:''}</section>`;
     };
-    return `<section class="ew-work-content">${proposalHTML(diff)}${procedureInfoHTML()}${factoryDifferencesHTML(selectedSite,preview)}<div class="ew-content-heading"><h3>단계와 작업</h3><small>${stages.length}개 단계</small>${b(icon('41b38'), 'help','data-id="stages_and_jobs" class="ew-help-trigger" aria-label="단계와 작업 도움말" aria-haspopup="dialog"')}</div><div class="ew-stage-list">${stages.map(stageHTML).join('') || (canAuthor()?'':'<p class="ew-author-empty">아직 단계가 없습니다.</p>')}</div>${canAuthor()&&stages.length&&(!inlineEdit||idleInline())?b(icon('9ce50')+'단계 추가','add_stage','class="ew-author-link ew-stage-add"'):''}${inlineEdit?.kind==='add_stage'||detachedInline?inlineHTML():''}<section class="ew-schedule-section ew-content-start-inputs">${startInputsHTML(nodes(editor).find(node=>node.type==='p'))}</section>${canAuthor()&&inputList(editor).some(input=>input.scope==='workflow')?b('업무 설정 값 편집','factory_settings','class="ew-author-link"'):''}</section>`;
+    return `<section class="ew-work-content">${proposalHTML(diff)}${procedureInfoHTML()}${factoryDifferencesHTML(selectedSite,preview)}<div class="ew-content-heading"><h3>단계와 작업</h3><small>${stages.length}개 단계</small>${b(icon('41b38'), 'help','data-id="stages_and_jobs" class="ew-help-trigger" aria-label="단계와 작업 도움말" aria-haspopup="dialog"')}</div><div class="ew-stage-list">${stages.map(stageHTML).join('') || (canAuthor()?'':'<p class="ew-author-empty">아직 단계가 없습니다.</p>')}</div>${canAuthor()&&stages.length&&(!inlineEdit||idleInline())?b(icon('9ce50')+'단계 추가','add_stage','class="ew-author-link ew-stage-add"'):''}${inlineEdit?.kind==='add_stage'||detachedInline?inlineHTML():''}${canAuthor()&&inputList(editor).some(input=>input.scope==='workflow')?b('업무 설정 값 편집','factory_settings','class="ew-author-link"'):''}</section>`;
   }
   const jobPanelKey=node=>key()+'/'+node.id;
   function jobPanel(node){const id=jobPanelKey(node);if(!jobPanels.has(id))jobPanels.set(id,{argument:'',completion:false,advanced:false,tool:false});return jobPanels.get(id);}
@@ -923,10 +923,15 @@ function createWorkDesigner({callbacks}) {
   async function loadResources(){const generation=epoch;resourcesLoading=true;resourcesError='';try{const result=await callbacks.resources();if(generation!==epoch)return;capture();resources={skills:result.skills || [],available:result.available!==false};resourcesLoaded=true;if(!resources.available)resourcesError='Native 스킬 목록을 확인하지 못했습니다. 기존 연결은 유지합니다.';}catch(reason){if(generation===epoch){resources={skills:[],available:false};resourcesLoaded=true;resourcesError='Native 스킬 목록을 읽지 못했습니다. 기존 연결은 유지합니다.';}}finally{if(generation===epoch){resourcesLoading=false;paint();}}}
   function inputTable(node){const inputs=node.inputs || [];return `<table><thead><tr><th>값 이름</th><th>형식</th><th>쓰이는 곳</th><th>저장 범위</th><th>편집</th></tr></thead><tbody>${inputs.map(input=>`<tr><td>${canAuthor()?b(esc(input.name || input.title || input.id),'input_edit',`data-id="${esc(input.id)}"`):esc(input.name || input.title || input.id)}</td><td>${esc(workAuthoring.inputTypes[input.type] || input.type)}</td><td>${esc(input.tool_argument || input.description || '미연결')}</td><td>${esc({workflow:'업무 설정',factory:'공장별',run:'이번 진행 건'}[input.scope] || '이번 진행 건')}</td><td>${b('삭제','input_delete',`data-id="${esc(input.id)}" aria-label="${esc(input.name || input.id)} 삭제"`)}</td></tr>`).join('') || '<tr><td colspan="5">선언한 값이 없습니다.</td></tr>'}</tbody></table>`;}
   function conditionHTML(node){const c=node.condition&&typeof node.condition==='object'?node.condition:{};return `<div class="ew-author-fields">${select('condition_kind','조건 종류',c.all||c.any?'compound':c.field==='factory_id'?'factory':c.field?'attribute':'',{'':'모든 공장',attribute:'공장 속성',factory:'특정 공장',...(c.all||c.any?{compound:'기존 복합 조건 유지'}:{})})}${textInput('condition_field','공장 속성 ID',c.field || '')}${select('condition_op','비교',c.op || 'eq',{eq:'같음',ne:'다름',in:'목록에 포함',not_in:'목록에 없음',gt:'초과',gte:'이상',lt:'미만',lte:'이하'})}${textInput('condition_value','비교 값',Array.isArray(c.value)?JSON.stringify(c.value):String(c.value ?? ''))}${select('condition_type','값 형식',Array.isArray(c.value)?'list':typeof c.value==='boolean'?'boolean':typeof c.value==='number'?'number':'text',{text:'문자',number:'숫자',boolean:'예 / 아니오',list:'목록 · JSON 배열'})}</div>`;}
-  function startInputsHTML(root){const inputs=(root?.inputs||[]).filter(input=>(input.scope||'run')==='run');return `<div class="ew-author-heading ew-start-row"><h3>시작할 때 물어볼 것</h3><small>${inputs.length}개</small>${b('＋ 추가','start_input_add','class="ew-author-link" data-mutation aria-label="시작할 때 물어볼 것 추가"')}</div>${inputs.map((input,index)=>{const attrs=`data-start-input-id="${esc(input.id)}"`,control=(key,label,value,type='input',extra='')=>(type==='textarea'?area(key,label,value,`${attrs} data-definition-field="${key}" ${extra}`):textInput(key,label,value,`${attrs} data-definition-field="${key}" ${extra}`));return `<section class="ew-start-input-definition"><div class="ew-author-heading"><h4>입력 ${index+1}</h4>${b('삭제','start_input_delete',`data-id="${esc(input.id)}" class="ew-author-link" aria-label="${esc(input.name||'입력 '+(index+1))} 삭제"`)}</div><div class="ew-author-fields">${control('name','값 이름',input.name||'','input','maxlength="160"')}${select('input_type','형식',input.type,workAuthoring.inputTypes,`${attrs} data-definition-field="type"`)}${control('description','설명 · 선택',input.description||'','textarea')}${input.type==='number'?control('unit','단위 · 선택',input.unit||''):''}${['single','multi'].includes(input.type)?(!input.options_source||input.options_source==='manual'?control('options','선택지 · 한 줄에 하나',(input.options||[]).map(option=>typeof option==='string'?option:option.name||option.id).join('\n'),'textarea'):`<p class="ew-author-muted">기존 선택지 연결을 유지합니다. ${b('설정 확인','start_input_edit',`data-id="${esc(input.id)}" class="ew-author-link"`)}</p>`):''}<div class="ew-author-inline"><small>저장 범위 · 이번 진행 건</small><label><input type="checkbox" ${attrs} data-definition-field="required" ${input.required?'checked':''}>필수 값</label></div></div></section>`;}).join('')}`;}
-  function definitionFieldEvent(event){const target=event.target,key=target.dataset?.definitionField,inputId=target.dataset?.startInputId,judgmentId=target.dataset?.judgmentJobId;if(!key||inputId===undefined&&judgmentId===undefined)return false;if(!canAuthor())return true;if(!['input','change'].includes(event.type))return false;let object,judgmentNode,judgmentIndex;
-    if(inputId!==undefined)object=nodes(editor).find(node=>node.type==='p')?.inputs?.find(input=>input.id===inputId);else{const node=jobs(editor).find(item=>item.id===judgmentId),index=Number(target.dataset.judgmentIndex);if(!node||!nodeJudgments(node)?.[index])return true;judgmentNode=node;judgmentIndex=index;object=nodeJudgments(node)[index];}
-    if(!object)return true;const before=JSON.stringify(object);let value=target.type==='checkbox'?target.checked:target.value;if(key==='options'){const current=(object.options||[]).map(option=>typeof option==='string'?option:option.name||option.id).join('\n');if(value===current)return true;value=String(value).split('\n').map(item=>item.trim()).filter(Boolean);}if(!['name','type','description','unit','options','required','label','status','consequence'].includes(key))return true;if(JSON.stringify(object[key]??(target.type==='checkbox'?false:''))===JSON.stringify(value))return true;if(judgmentNode){if(!judgmentNode.judgments)judgmentNode.judgments=clone(nodeJudgments(judgmentNode));object=judgmentNode.judgments[judgmentIndex];}object[key]=value;if(JSON.stringify(object)!==before){dirty=true;justPublished='';stash();updateFooter();if(key==='type'){focusRequest={field:'[data-start-input-id="'+inputId+'"][data-definition-field="type"]'};paint();}}return true;
+  function definitionFieldEvent(event){
+    const target=event.target,key=target.dataset?.definitionField,jobId=target.dataset?.judgmentJobId;
+    if(!jobId||!['label','status','consequence'].includes(key))return false;
+    if(!canAuthor())return true;
+    if(!['input','change'].includes(event.type))return false;
+    const node=jobs(editor).find(item=>item.id===jobId),index=Number(target.dataset.judgmentIndex);
+    if(!node||!nodeJudgments(node)?.[index]||(nodeJudgments(node)[index][key] ?? '')===target.value)return true;
+    if(!node.judgments)node.judgments=clone(nodeJudgments(node));
+    node.judgments[index][key]=target.value;dirty=true;justPublished='';stash();updateFooter();return true;
   }
   const ruleJobs=()=>jobs(editor).filter(node=>['checklist','item_verdict'].includes(node.result_block));
   const ruleNode=()=>ruleJobs().find(node=>node.id===ruleNodeId) || ruleJobs()[0];
@@ -1114,7 +1119,7 @@ function createWorkDesigner({callbacks}) {
   function tryRetyped(node,attempt,run,typed){
     if(!['tool','ai'].includes(node.mode)||!attempt||attempt.evidence_access||!['succeeded','partial','waiting_confirmation'].includes(attempt.status))return false;
     const blank=value=>value===undefined||value===null||value===''||Array.isArray(value)&&!value.length;
-    return workStageAskFields(node,run.definition || {},{startForm:false}).some(field=>{const value=Object.hasOwn(typed,field.id)?typed[field.id]:run.inputs?.[field.id],ran=attempt.inputs?.[field.id];return !(blank(value)&&blank(ran))&&!workValuesEqual(value,ran);});
+    return workStageAskFields(node,run.definition || {}).some(field=>{const value=Object.hasOwn(typed,field.id)?typed[field.id]:run.inputs?.[field.id],ran=attempt.inputs?.[field.id];return !(blank(value)&&blank(ran))&&!workValuesEqual(value,ran);});
   }
   // The rows of each stage, in order. A job placed outside every stage has no row, as on the work screen.
   function tryGroups(view,data){
@@ -1138,7 +1143,7 @@ function createWorkDesigner({callbacks}) {
   function tryOpenRow(groups,run){
     if(tryUI.open!==null)return tryUI.open;
     const definition=run.definition || {};
-    return groups.flatMap(group=>group.rows).find(row=>tryCounted(row)&&row.state!=='completed'&&(row.problem||workStageAskFields(row.node,definition,{startForm:false}).length||workStageGivenValues(row.node,definition,run).length))?.node.id || '';
+    return groups.flatMap(group=>group.rows).find(row=>tryCounted(row)&&row.state!=='completed'&&(row.problem||workStageAskFields(row.node,definition).length||workStageGivenValues(row.node,definition,run).length))?.node.id || '';
   }
   // The row state the work screen keeps in its selection lives here, per try; none of it is saved for the account.
   function trySelection(data,groups){
@@ -1161,10 +1166,10 @@ function createWorkDesigner({callbacks}) {
     return `<div class="ew-try-problem" role="alert"><strong>실행하지 못했어요</strong>${problem.message?`<small>${esc(problem.message)}</small>`:''}</div>`;
   }
   function tryRowOptions(row,run){
-    const {node}=row,fields=workStageAskFields(node,run.definition || {},{startForm:false});
+    const {node}=row,fields=workStageAskFields(node,run.definition || {});
     const answered=row.attempts.length||row.saved.decision_history?.length||Object.keys(row.saved.decisions || {}).length;
     const editable=canAuthor()&&nodes(editor || {}).some(item=>item.id===node.id&&item.type==='j');
-    return {try:true,startForm:false,changed:(run.try?.changed || []).includes(node.id)&&!answered,problem:row.problem?tryProblemHTML(row.problem,node,fields):'',fix:editable?b('고치기','try_fix',`data-id="${esc(node.id)}" class="ew-try-fix" aria-label="${esc(node.name+' 고치기')}"`):''};
+    return {try:true,changed:(run.try?.changed || []).includes(node.id)&&!answered,problem:row.problem?tryProblemHTML(row.problem,node,fields):'',fix:editable?b('고치기','try_fix',`data-id="${esc(node.id)}" class="ew-try-fix" aria-label="${esc(node.name+' 고치기')}"`):''};
   }
   // The bar stays above the rows: what this is, that the team does not see it, which saved content it tries. A newer
   // save from this window is not announced: its own restart replaces the try (rule 4).
@@ -1221,7 +1226,7 @@ function createWorkDesigner({callbacks}) {
     if(tryTake(tryControl('[data-stage-check]',id)))return true;
     if(row.canDecide&&tryTake(tryControl('.ew-vd-confirm-main',id) || tryControl('[data-action="stage_verdict"]',id)))return true;
     if(row.problem&&tryTake(tryControl('[data-author-action="try_refix"]',id)))return true;
-    const typed=tryValues.get(tryKey()) || {},empty=row.canExecute&&workStageAskFields(row.node,now.data.run.definition || {},{startForm:false}).find(field=>{const value=Object.hasOwn(typed,field.id)?typed[field.id]:now.data.run.inputs?.[field.id];return value===undefined||value===null||value==='';});
+    const typed=tryValues.get(tryKey()) || {},empty=row.canExecute&&workStageAskFields(row.node,now.data.run.definition || {}).find(field=>{const value=Object.hasOwn(typed,field.id)?typed[field.id]:now.data.run.inputs?.[field.id];return value===undefined||value===null||value==='';});
     if(empty){if(now.selection.stage_evidence!==id){tryUI.open=id;paint();}if(tryTake(tryField(id,empty.id)))return true;}
     return tryTake(tryControl('[data-action="stage_execute"]',id));
   }
@@ -1239,7 +1244,7 @@ function createWorkDesigner({callbacks}) {
     const panel=tryPanel(id),run=tryCurrent()?.run,node=run?.definition?.nodes?.[id];if(!panel||!node)return true;
     let read={};try{read=workReadInputs(panel);}catch(_){return false;}
     const kept={...(tryValues.get(tryKey()) || {})},controls=[...panel.querySelectorAll('[data-work-input]')];
-    for(const field of workStageAskFields(node,run.definition,{startForm:false})){
+    for(const field of workStageAskFields(node,run.definition)){
       if(!controls.some(item=>item.name===field.id)||controls.some(item=>item.name===field.id&&item.disabled))continue;
       const value=read[field.id];kept[field.id]=value===undefined||value===''||Array.isArray(value)&&!value.length?null:value;
     }
@@ -1248,7 +1253,7 @@ function createWorkDesigner({callbacks}) {
   // What is missing or of the wrong kind is said at the field, with the work screen's words.
   function tryCheckValues(row){
     const run=tryCurrent()?.run,typed=tryValues.get(tryKey()) || {},errors={};
-    for(const field of workStageAskFields(row.node,run?.definition || {},{startForm:false})){
+    for(const field of workStageAskFields(row.node,run?.definition || {})){
       const value=Object.hasOwn(typed,field.id)?typed[field.id]:run.inputs?.[field.id],empty=value===undefined||value===null||value===''||Array.isArray(value)&&!value.length;
       if(empty){if(field.required)errors[field.id]='값을 넣어 주세요';}
       else if(field.type==='number'&&(typeof value!=='number'||!Number.isFinite(value)))errors[field.id]='숫자만 넣어 주세요';
@@ -1257,7 +1262,7 @@ function createWorkDesigner({callbacks}) {
   }
   async function trySaveValues(row){
     const run=tryCurrent()?.run,typed=tryValues.get(tryKey()) || {};if(!run)return false;
-    const ids=workStageAskFields(row.node,run.definition || {},{startForm:false}).map(field=>field.id).filter(id=>Object.hasOwn(typed,id)&&!workValuesEqual(typed[id]===null?undefined:typed[id],run.inputs?.[id]));
+    const ids=workStageAskFields(row.node,run.definition || {}).map(field=>field.id).filter(id=>Object.hasOwn(typed,id)&&!workValuesEqual(typed[id]===null?undefined:typed[id],run.inputs?.[id]));
     if(!ids.length)return true;
     const inputs={...(run.inputs || {})};for(const id of ids){if(typed[id]===null)delete inputs[id];else inputs[id]=typed[id];}
     return tryAct('save_inputs',{inputs},{job:row.node.id});
@@ -1282,7 +1287,7 @@ function createWorkDesigner({callbacks}) {
     // A try nobody touched for a day is gone; reading again opens a new one.
     if(failure.code==='run_not_found')return;
     const definition=view.run?.definition || {},fields=new Map(),errors={},rest=[];
-    for(const node of Object.values(definition.nodes || {}))if(node?.type==='j')for(const field of workStageAskFields(node,definition,{startForm:false}))if(!fields.has(field.id)||node.id===job)fields.set(field.id,node.id);
+    for(const node of Object.values(definition.nodes || {}))if(node?.type==='j')for(const field of workStageAskFields(node,definition))if(!fields.has(field.id)||node.id===job)fields.set(field.id,node.id);
     // The server answers "field id: what is wrong" line by line; a line about a field goes to that field.
     for(const line of String(failure.message || '').split('\n')){const at=line.indexOf(': '),id=at>0?line.slice(0,at):'';if(fields.has(id))errors[id]=line.slice(at+2);else if(line.trim())rest.push(line);}
     if(Object.keys(errors).length){tryUI.errors=errors;tryUI.open=fields.get(Object.keys(errors)[0]);trySay(rest.join('\n'),runId);return;}
@@ -1319,7 +1324,7 @@ function createWorkDesigner({callbacks}) {
     const {node,saved}=row,definition=tryCurrent()?.run?.definition || {};
     // The same answer again is nothing to do, as on the work screen.
     if(row.decision?.judgment_id===judgment.id&&row.decision.verdict===judgment.status&&!saved.result_stale&&saved.status!=='review_required'){tryUI.menu='';paint();return ()=>tryFocusVerdict(node.id);}
-    if((node.mode || 'human')==='human'&&workStageAskFields(node,definition,{startForm:false}).length){
+    if((node.mode || 'human')==='human'&&workStageAskFields(node,definition).length){
       if(!tryCaptureValues(node.id)){trySay('입력값을 확인해 주세요.');paint();return null;}
       if(!tryCheckValues(row)){tryUI.open=node.id;tryUI.menu='';paint();tryFocusField(node.id);return null;}
       if(!await trySaveValues(row))return null;
@@ -1335,7 +1340,7 @@ function createWorkDesigner({callbacks}) {
     return ()=>tryFocusVerdict(node.id);
   });}
   function tryTick(row,item){return tryHeld(async()=>{
-    if(workStageAskFields(row.node,tryCurrent()?.run?.definition || {},{startForm:false}).length){
+    if(workStageAskFields(row.node,tryCurrent()?.run?.definition || {}).length){
       if(!tryCaptureValues(row.node.id)){trySay('입력값을 확인해 주세요.');paint();return null;}
       if(!tryCheckValues(row)){tryUI.open=row.node.id;paint();tryFocusField(row.node.id);return null;}
       if(!await trySaveValues(row))return null;
@@ -1352,7 +1357,7 @@ function createWorkDesigner({callbacks}) {
   async function tryClick(control){
     const action=control.dataset.action,id=control.dataset.jobId,now=tryState(),row=tryRowIn(now,id);if(!row)return;
     if(action==='stage_values'){const open=now.selection.stage_evidence===id;if(open)tryCaptureValues(id);tryUI.open=open?'':id;tryUI.record='';tryUI.tool='';tryUI.menu='';paint();return;}
-    if(action==='stage_evidence'){const values=workStageHasValues(row,now.data,{startForm:false,problem:row.problem?'problem':''}),shown=now.selection.stage_evidence===id&&(now.selection.stage_record===id||!values);if(now.selection.stage_evidence===id)tryCaptureValues(id);tryUI.open=shown?'':id;tryUI.record=shown?'':id;tryUI.tool='';tryUI.menu='';paint();return;}
+    if(action==='stage_evidence'){const values=workStageHasValues(row,now.data,{problem:row.problem?'problem':''}),shown=now.selection.stage_evidence===id&&(now.selection.stage_record===id||!values);if(now.selection.stage_evidence===id)tryCaptureValues(id);tryUI.open=shown?'':id;tryUI.record=shown?'':id;tryUI.tool='';tryUI.menu='';paint();return;}
     if(action==='stage_tool'){tryUI.open=id;tryUI.record=id;tryUI.tool=tryUI.tool===control.dataset.toolKey?'':control.dataset.toolKey;paint();return;}
     if(action==='stage_verdict'){if(!row.canDecide)return;tryUI.menu=tryUI.menu===id?'':id;paint();if(tryUI.menu){const options=[...(host?.querySelectorAll?.('[role="menuitemradio"]') || [])];(options.find(item=>item.getAttribute?.('aria-checked')==='true') || options[0])?.focus?.({preventScroll:true});}return;}
     if(action==='stage_decide'){const judgment=workStageJudgments(row.node,now.data.run.definition).find(item=>String(item.id)===(control.dataset.judgmentId || control.dataset.verdict)&&String(item.status)===control.dataset.verdict);if(judgment)await tryDecide(row,judgment);return;}
@@ -1797,7 +1802,7 @@ function createWorkDesigner({callbacks}) {
     widthObserver.observe(host);
   }
   const itemScroller=()=>host?.querySelector?.('.ew-api-main')||host?.querySelector?.('.ew-author-scroll');
-  function capturePosition(){if(!paintedTarget||!host||host.isConnected===false)return;const box=host.querySelector?.('.ew-author-scroll');if(box)panelPositions.set(paintedTarget,{scroll:itemScroller().scrollTop,details:[...(box.querySelectorAll?.('details:not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].map(item=>item.open)});}
+  function capturePosition(){if(!paintedTarget||!host||host.isConnected===false)return;const box=host.querySelector?.('.ew-author-scroll');if(box)panelPositions.set(paintedTarget,{scroll:itemScroller().scrollTop,details:[...(box.querySelectorAll?.('details:not([data-group]):not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].map(item=>item.open)});}
   function paint(){if(!host)return;capturePosition();captureProposalDetails();captureToolAdvanced();const focus=host.contains?.(document.activeElement)?document.activeElement:null,tryFocus=focus?.closest?.('#ew-try')?tryFocusKey(focus):null,focusData=focus?{button:focus.tagName==='BUTTON',name:focus.name,id:focus.id,start:focus.selectionStart,end:focus.selectionEnd,create:focus.dataset?.authorAction==='create',action:focus.dataset?.authorAction,nodeId:focus.dataset?.id,parent:focus.dataset?.parent,tab:focus.dataset?.tab,value:focus.value}:null,scroll=itemScroller()?.scrollTop || 0,paneBefore=host.querySelector?.('.ew-author-pane,.ew-api-pane'),paneScroll=paneBefore?.scrollTop || 0;
     if(!showFactoryView())factory='';
     syncAutoInline();
@@ -1810,7 +1815,7 @@ function createWorkDesigner({callbacks}) {
     if(catalogActive())apiCatalog.afterPaint(host);
     if(authoredModal?.type==='connection'){const secret=host.querySelector?.('[name=draft_connection_token]');if(secret)secret.value=authoredModal.token;}
     renderedToolSession=toolSession;renderedProposal=pendingProposal;formBaselines.clear();for(const id of ['ew-author-node','ew-author-rules','ew-author-policies','ew-author-tool']){const form=host.querySelector?.('#'+id);if(form){formBaselines.set(form,formSignature(form));if(id==='ew-author-node')jobFormBaselines.set(form,Array.from(new FormData(form).entries()));}}
-    const box=host.querySelector?.('.ew-author-scroll'),position=panelPositions.get(target);if(box){if(position)[...(box.querySelectorAll?.('details:not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].forEach((item,index)=>{if(index<position.details.length)item.open=position.details[index];});itemScroller().scrollTop=position?.scroll ?? (sameTarget?scroll:0);}
+    const box=host.querySelector?.('.ew-author-scroll'),position=panelPositions.get(target);if(box){if(position)[...(box.querySelectorAll?.('details:not([data-group]):not(.ew-stage-advanced):not(.ew-tool-advanced):not(.ew-proposal-other):not(.ew-tool-card>details)') || [])].forEach((item,index)=>{if(index<position.details.length)item.open=position.details[index];});itemScroller().scrollTop=position?.scroll ?? (sameTarget?scroll:0);}
     // The list beside the item keeps its place; when it first appears the opened row is brought into view.
     const pane=host.querySelector?.('.ew-author-pane,.ew-api-pane');if(pane){if(paneBefore?.className===pane.className)pane.scrollTop=paneScroll;else pane.querySelector?.('[aria-current=true]')?.scrollIntoView?.({block:'nearest'});}
     if(tryFocus)tryRestoreFocus(tryFocus);else if(focusData){let field=focusData.create?host.querySelector?.('[data-author-action=create]'):focusData.action?Array.from(host.querySelectorAll?.('[data-author-action]') || []).find(item=>item.dataset.authorAction===focusData.action&&item.dataset.id===focusData.nodeId&&item.dataset.parent===focusData.parent&&item.dataset.tab===focusData.tab):Array.from(host.querySelectorAll?.('input,select,textarea') || []).find(item=>focusData.id?item.id===focusData.id:item.name===focusData.name);if(!field&&focusData.button&&inlineConflict())field=host.querySelector?.('[data-author-action=inline_cancel]');field?.focus?.({preventScroll:true});if(typeof focusData.start==='number'&&field?.setSelectionRange&&['text','search','textarea','url',''].includes(field.type || ''))try{field.setSelectionRange(focusData.start,focusData.end);}catch(_){} }
@@ -1979,8 +1984,6 @@ function createWorkDesigner({callbacks}) {
     else if(action==='judgment_delete'){const node=ruleNode(),index=Number(target.dataset.id);if(node&&Number.isInteger(index)&&nodeJudgments(node)[index]){node.judgments=clone(nodeJudgments(node));node.judgments.splice(index,1);dirty=true;stash();paint();}}
     else if(action==='judgment_add'||action==='judgment_edit')await editJudgment(action==='judgment_add'?null:Number(target.dataset.id));
     else if(action==='suggestion_add'||action==='suggestion_edit')await editSuggestion(action==='suggestion_add'?null:Number(target.dataset.id));
-    else if(action==='start_input_add'||action==='start_input_edit'){const root=nodes(editor).find(node=>node.type==='p');if(root)await editInput(target.dataset.id || '',root.id);}
-    else if(action==='start_input_delete'){const root=nodes(editor).find(node=>node.type==='p'),field=root?.inputs?.find(input=>input.id===target.dataset.id);if(field&&await confirmDialog({title:'시작 입력을 삭제할까요?',html:`<p>${esc(field.name || field.id)} 입력 선언을 초안에서 삭제합니다. 기존 진행 건과 기록은 유지하며 남은 참조는 내용 확인에서 검사합니다.</p>`,confirmLabel:'입력 삭제'})){root.inputs=root.inputs.filter(input=>input.id!==field.id);dirty=true;stash();paint();}}
     else if(action==='compare')await compare();else if(action==='create')await create();else if(action==='guide_create'){const guide=scopeGuideTemplate();if(guide)await create(guide.id);}else if(action==='procedure_create')await createProcedure();else if(action==='edit_workflow')await editWorkflow();else if(action==='save'){if(await command(actions.save,{definition:clone(editor)})){focusRequest={field:canPublish()?'[data-author-action=publish]':'[data-author-status]'};paint();}}
     // 게시 publishes the saved content; with unsaved edits it saves and publishes them in one command (rule 2).
     else if(action==='publish'){if(await (unsaved()?command(actions.save,{definition:clone(editor),publication_state:'published'}):command(actions.publish))){justPublished=key();tab='content';tryUI.menu='';focusRequest={field:'[data-author-action=view_in_work]'};stash();paint();}}

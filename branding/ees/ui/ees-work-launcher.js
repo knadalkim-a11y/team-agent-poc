@@ -367,7 +367,7 @@
         const retired=['my_work','workspace_admin'].includes(saved.tab)?{tab:'overview',workflow_id:'',run_id:'',job_id:'',stage_id:'',stage_overview:false}:{};
         lastLocalSelection={...initialSelection(),...clone(saved),...retired};
         if(!lastLocalSelection.system_id)lastLocalSelection.system_id=result.systems?.[0]?.id || result.systems?.[0] || '';
-        selection={...selection,...saved,...retired,...explicit};
+        selection={...selection,...saved,...retired,...explicit,stage_open:null};
         if(!selection.system_id)selection.system_id=result.systems?.[0]?.id || result.systems?.[0] || '';
         if(explicit){
           const chat=chatPreferences(explicit);
@@ -389,7 +389,7 @@
       }
       const operations=await workspaceOperations(result);
       if(at!==context()||n!==serial)return null;
-      let legacy;if(selection.tab==='records'){try{legacy=await api('legacy');}catch(failure){legacy={error:failure.message};}if(at!==context()||n!==serial)return null;}acceptWorkspace(normalized({...result,operations,legacy}));if(selection.mode==='author'&&!workCanWorkspace(state.capabilities)){selection={...selection,mode:'work',tab:'overview'};}error='';readyRoute=route;syncNativeReturn();render();loadOptions();
+      let legacy;if(selection.tab==='records'){try{legacy=await api('legacy');}catch(failure){legacy={error:failure.message};}if(at!==context()||n!==serial)return null;}acceptWorkspace(normalized({...result,operations,legacy}));pinStageOpen();if(selection.mode==='author'&&!workCanWorkspace(state.capabilities)){selection={...selection,mode:'work',tab:'overview'};}error='';readyRoute=route;syncNativeReturn();render();loadOptions();
       if(selection.mode==='author')designer.refreshTry?.();
       const active=Object.values(state.run?.jobs || {}).some(job=>job.status==='running')||(state.operations?.scope_runs || []).some(scope=>['queued','running'].includes(scope.status))||(state.operations?.requests || []).some(request=>['requested','accepted','running','reported_complete'].includes(request.state))||selection.mode==='author'&&Boolean(designer.tryActive?.());refreshTimer=setTimeout(refresh,active||busy?2500:30000);
       return state;
@@ -526,7 +526,7 @@
     designer.closePrivateDialogs?.();
     if(pendingNativeAction?.applied)pendingNativeAction=null;clearTimeout(reviewTimer);
     const previous={...selection},before=context(),next={...selection,chat_reference:null,...patch};
-    if(['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_evidence:'',stage_record:'',stage_tool:'',stage_attempts:{},stage_approved_expanded:true,stage_verdict_job:''});
+    if(['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_open:null,stage_evidence:[],stage_record:[],stage_tool:'',stage_attempts:{},stage_verdict_job:''});
     const sameInputTarget=token()===identity&&previous.run_id&&previous.job_id&&
       ['mode','system_id','factory_id','workflow_id','run_id','job_id'].every(key=>previous[key]===next[key])&&
       Object.keys(patch).every(key=>key==='tab'||JSON.stringify(patch[key])===JSON.stringify(previous[key]));
@@ -706,17 +706,53 @@
     try{const result=await setupAPI({expected_token:status.expected_token,source_sha256:status.source_sha256,confirmation,...body},path);if(!current())return;commandError='';await refresh();if(!current())return;const message=path==='restore'?'비공개 백업의 코드 원본으로 되돌렸습니다.':confirmation==='update_readonly_work_tool'?'지금 프로그램 원본으로 바꿨습니다. 이전 코드 원본은 비공개 백업으로 보존했습니다.':result.changed?'확인한 제품 원본을 등록했습니다.':'기존 원본과 권한을 유지했습니다.';return dialog({title:'Native Work 도구 확인',readOnlyDetail:true,html:`<p>${esc(message)}</p>${confirmation==='register_readonly_work_tool'?'':'<p>이름·소유자·읽기 권한·설정을 유지했습니다.</p>'}<p>업무 도우미의 사용 가능 상태를 다시 확인해 주세요. 현재 대화의 도구 선택은 자동으로 바꾸지 않았습니다.</p>`});}
     catch(failure){if(current()){commandError=failure.message;render();}throw failure;}
   }
+  // ---- The procedure screen: stages and, under the open ones, their jobs (2026-12-06, design mock 24 revision 4) ----
+  // Each fold is its own: opening one never folds another, and nothing folds or unfolds by itself. Only 이어서 하기
+  // (the way on with the procedure, above the list) folds the open stages that are done and opens the next.
+  const idList=value=>Array.isArray(value)?value:value?[value]:[];
+  // The stages that show their jobs are kept as a list from the first time a procedure is shown: the stage to go on
+  // with opens once, and what the person folds or unfolds after that stays as it is.
+  function pinStageOpen(){
+    if(Array.isArray(selection.stage_open)||selection.mode==='author'||!state?.workflow?.id||state.workflow.id!==selection.workflow_id||(state.run?.id || '')!==(selection.run_id || ''))return;
+    selection.stage_open=workRunOpenStages(state,{stage_id:selection.stage_id});selection.stage_id='';
+  }
+  function setStageOpen(ids){selection.stage_open=[...new Set(ids)];selection.stage_id='';}
+  const jobOpen=id=>workHas(selection.stage_evidence,id);
+  function openJob(id){
+    const stage=workUI.lineage(id,workOperationDefinition(state)).find(parent=>parent.type==='t');
+    if(stage)setStageOpen([...workRunOpenStages(state,selection),stage.id]);
+    selection.stage_evidence=[...new Set([...idList(selection.stage_evidence),id])];
+  }
+  function closeJob(id){selection.stage_evidence=idList(selection.stage_evidence).filter(item=>item!==id);showJobRecord(id,false);}
+  function showJobRecord(id,shown){selection.stage_record=shown?[...new Set([...idList(selection.stage_record),id])]:idList(selection.stage_record).filter(item=>item!==id);}
+  const runPanel=()=>source()?.hosts?.()?.panel || null;
+  const runRow=(attribute,id)=>[...(runPanel()?.querySelectorAll?.('['+attribute+']') || [])].find(item=>item.getAttribute(attribute)===id) || null;
+  const stageToggle=id=>runRow('data-stage',id)?.querySelector?.('.ew-run-stage-toggle') || null,jobToggle=id=>runRow('data-stage-job',id)?.querySelector?.('.ew-run-job-toggle') || null;
+  function focusRunRow(target){if(!target||target.disabled||!target.focus)return;target.focus({preventScroll:true});target.scrollIntoView?.({block:'nearest'});}
+  // A job that was acted on keeps the focus on its row: the button just pressed may be gone, and the focus must not
+  // land on a button that decides or runs something else.
+  function settleRunFocus(jobId,target){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)))return;focusRunRow(target || jobToggle(jobId));}
+  function settleRunFocusTo(target){const panel=runPanel(),active=document.activeElement;if(!panel||(active&&active!==document.body&&panel.contains?.(active)&&active.closest?.('[data-stage-values]')))return;focusRunRow(target);}
+  // After 이어서 하기 the list has moved and what lies under the pointer has changed: a press that comes right after it
+  // folds nothing.
+  let stageQuietUntil=0;
+  // Where a button gives way to another in its own place, a second press that comes right after the first must not
+  // do what the new button does. Each waits half a second: 다시 실행 where 실행 just ended, 판정 바꾸기 where the usual
+  // answer was just given, 작업 화면 열기 where 목록 확정 was just pressed, 시작 where 끝내기 just closed the round.
+  let startQuietUntil=0;const runQuietUntil=new Map(),answerQuietUntil=new Map();
   function stageJob(id){
-    const run=state?.run,definition=workOperationDefinition(state),node=definition?.nodes?.[id],stage=workStageTarget(state,selection);
-    if(selection.mode!=='work'||!stage||node?.type!=='j'||!workUI.lineage(id,definition).some(parent=>parent.id===stage.id))return null;
-    return {run:run || {},node,saved:run?.jobs?.[id] || {},definition};
+    const run=state?.run,definition=workOperationDefinition(state),node=definition?.nodes?.[id],stage=node?.type==='j'?workUI.lineage(id,definition).find(parent=>parent.type==='t'):null;
+    if(selection.mode!=='work'||!stage)return null;
+    return {run:run || {},node,saved:run?.jobs?.[id] || {},definition,stage};
   }
   function positionStageMenu(){
     if(!selection.stage_verdict_job)return;
     const menu=source()?.hosts?.()?.panel?.querySelector?.('#ees-stage-verdict-menu');if(!menu?.getBoundingClientRect)return;
     const panel=menu.parentElement,trigger=[...(panel?.querySelectorAll('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===selection.stage_verdict_job);
     if(!trigger?.getBoundingClientRect)return;
-    workPlaceStageMenu(panel,menu,trigger);
+    // On a row the menu ends at the right edge of the person place, whichever control of that place opened it. The
+    // card of a written tool keeps its menu under the start of its control.
+    workPlaceStageMenu(panel,menu,trigger,{end:Boolean(trigger.closest?.('.ew-run-act'))});
   }
   function closeStageMenu(restoreFocus=false){
     const id=selection.stage_verdict_job;if(!id)return;selection.stage_verdict_job='';render();
@@ -735,14 +771,12 @@
     }
     return false;
   }
-  async function startRun(target){
+  async function startRun(target,jobInputs={}){
     const workflow=state?.workflow,definition=workPublishedDefinition(state);
     if(busy||state?.run||!workflow?.id||!workflow.published_version||!definition.nodes)return;
     const at=context(),auth=token(),owner=actor();
     const fromOverview=target.dataset.overview==='true',requestedStage=fromOverview?'':target.dataset.startStageId || selection.start_stage_id,returnStage=definition.nodes[requestedStage]?.type==='t'?requestedStage:'';
-    // 2026-11-02: execution modes are no longer authored. Every start uses the same
-    // start-input form; earlier periodic/emergency versions and incident work keep
-    // parallel runs (same rule as concurrent_runs_allowed()).
+    // Earlier periodic/emergency versions and incident work allow parallel runs.
     const parallel=workParallelRuns(workflow);
     const factory=definition.execution_scope==='system'?'':selection.factory_id || '';
     // Only a round this call started is answered with its id: a caller that goes on to run a job must not run it in
@@ -750,48 +784,27 @@
     if(definition.execution_scope==='factory'&&!factory){await dialog({title:'공장을 선택해 주세요',readOnlyDetail:true,html:'<p>왼쪽 작업 위치에서 공장을 선택한 뒤 다시 실행해 주세요.</p>'});return null;}
     const active=workUnitActiveRuns(state,selection);
     if(!parallel&&active.length){await select({run_id:active.length===1?active[0].id:'',job_id:'',stage_id:'',stage_overview:false,tab:active.length===1?'overview':'active_runs'});return null;}
-    let version=workflow.published_version,inputs={};
-    // The start control starts the run. A form appears only for what is asked of the whole procedure; a job asks
-    // for its own values under its row on the stage screen (2026-11-19).
-    if(workRunStartFields(definition).length){
-      const html=workRunStartFieldsHTML(state,selection,definition);
-      const pending=dialog({title:'실행 준비',note:'선택한 게시 버전과 이번 진행 건을 따로 보존합니다.',html,confirmLabel:'시작'}),element=$('#ees-work-dialog');
-      // A value that cannot be read yet (a required number still empty when the window opens) must not end the
-      // start: it is read again as the person types, and what is still wrong is said when 시작 is pressed.
-      let inputError='';
-      const read=()=>{
-        if(at!==context()||auth!==token()||owner!==actor())return;
-        const form=element.querySelector('#ees-work-start');if(!form)return;
-        try{inputs=workReadInputs(form);inputError='';}
-        catch(failure){inputError=failure.message;}
-      };
-      read();element.addEventListener('input',read);element.addEventListener('change',read);
-      // Capture before the dialog removes itself, including reduced-motion closes.
-      element.addEventListener('click',event=>{if(event.target.closest?.('[data-dialog-confirm]'))read();},true);
-      if(!await pending||at!==context()||auth!==token()||owner!==actor())return;
-      if(inputError){commandError=inputError;render();return null;}
-    }
-    // Values typed under a job before the run exists start with it.
-    const typedScope=workStageValueScope(state,selection),typed=stageValues.get(typedScope) || {};
-    inputs={...inputs,...typed};
+    const version=workflow.published_version,typedScope=workStageValueScope(state,selection);
+    const inputs={...stageValues.get(typedScope),...jobInputs};
     const result=await mutate({action:'start_run',expected_revision:workflow.revision,workflow_id:workflow.id,factory_id:factory,version,inputs},{refreshAfter:false});
-    if(!result||at!==context())return;
+    if(!result||at!==context()||auth!==token()||owner!==actor())return;
     const id=result.run?.id || result.run_id || result.id;
-    delete selection.start_inputs?.[workflow.id];stageValues.delete(typedScope);stageValueErrors.delete(typedScope);stageValueBases.delete(typedScope);
-    const openJob=selection.stage_evidence;
+    stageValues.delete(typedScope);stageValueErrors.delete(typedScope);stageValueBases.delete(typedScope);
+    const openJobs=idList(selection.stage_evidence);
     await select({factory_id:factory,run_id:id,start_stage_id:'',tab:'overview'});
-    if(returnStage&&state?.run?.id===id&&state.run.definition?.nodes?.[returnStage]?.type==='t')await select({stage_id:returnStage,stage_overview:false,stage_evidence:openJob,tab:'overview'},{fetch:false});
+    // A round started from a job's row comes back to that job, open as it was.
+    if(returnStage&&state?.run?.id===id&&state.run.definition?.nodes?.[returnStage]?.type==='t'){setStageOpen([...workRunOpenStages(state,selection),returnStage]);selection.stage_evidence=openJobs;render();}
     return state?.run?.id===id?id:null;
   }
   // ---- Values a job asks for under its row (2026-11-19, design mock 19 revision 3) ----
-  function stageValueRows(){const stage=workStageTarget(state,selection);return stage?workStageRows(state,stage):[];}
+  function stageValueRows(stageId=''){return state?workRunGroups(state).filter(group=>!stageId||group.stage.id===stageId).flatMap(group=>group.rows):[];}
   function stageValuePanel(jobId){return [...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-stage-values]') || [])].find(item=>item.dataset.jobId===jobId) || null;}
   function focusStageValue(jobId,fieldId=''){
     const panel=stageValuePanel(jobId);if(!panel)return;
     const fields=[...panel.querySelectorAll('[data-work-input]')].filter(field=>!field.disabled&&field.type!=='checkbox');
     const field=(fieldId&&fields.find(item=>item.name===fieldId)) || fields.find(item=>item.getAttribute('aria-invalid')==='true') || fields.find(item=>!String(item.value || '').trim()) || fields[0];
     // With nothing to type in, what comes next is the row's own 실행.
-    (field || panel.closest?.('[data-stage-job]')?.querySelector?.('.ew-vd-run:not(:disabled)'))?.focus?.({preventScroll:true});
+    (field || panel.closest?.('[data-stage-job]')?.querySelector?.('[data-action="stage_execute"]:not(:disabled)'))?.focus?.({preventScroll:true});
   }
   // Read what is typed under the open job into the kept values. A field left empty is not a value.
   function captureStageValues(jobId){
@@ -814,7 +827,7 @@
   }
   function stageValuesUnread(){commandError='입력값을 확인해 주세요.';render();}
   // Open the area under a job for its values. An area that is already open keeps what it shows.
-  function openStageValues(jobId){if(selection.stage_evidence!==jobId)selection.stage_record='';selection.stage_evidence=jobId;selection.stage_tool='';}
+  function openStageValues(jobId){openJob(jobId);selection.stage_tool='';}
   function setStageValueErrors(errors){const scope=workStageValueScope(state,selection);if(Object.keys(errors).length)stageValueErrors.set(scope,errors);else stageValueErrors.delete(scope);}
   // What is missing or of the wrong kind is said at the field. The server says the rest in the same place.
   function checkStageValues(current,{complete=true}={}){
@@ -835,7 +848,7 @@
     for(const line of String(failure?.message || '').split('\n')){const at=line.indexOf(': '),id=at>0?line.slice(0,at):'';if(fields.has(id))errors[id]=line.slice(at+2);else if(line.trim())rest.push(line);}
     if(!Object.keys(errors).length)return false;
     setStageValueErrors(errors);commandError=rest.join('\n');
-    const job=fields.get(Object.keys(errors)[0]);if(selection.stage_evidence!==job)selection.stage_record='';selection.stage_evidence=job;selection.stage_tool='';render();focusStageValue(job,Object.keys(errors)[0]);
+    const job=fields.get(Object.keys(errors)[0]);openJob(job);selection.stage_tool='';render();focusStageValue(job,Object.keys(errors)[0]);
     return true;
   }
   // Save with the run what was typed for the jobs that are acted on. A value typed under another job waits for
@@ -850,7 +863,7 @@
     selection.stage_verdict_job='';
     if(!await saveStageValues([node])){showStageValueFailure({message:commandError},node.id);return true;}
     openStageValues(node.id);render();
-    [...(source()?.hosts?.()?.panel?.querySelectorAll?.('.ew-vd-run') || [])].find(item=>item.dataset.jobId===node.id&&!item.disabled)?.focus?.({preventScroll:true});
+    [...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-action="stage_execute"]') || [])].find(item=>item.dataset.jobId===node.id&&!item.disabled)?.focus?.({preventScroll:true});
     return true;
   }
   // The values typed for these jobs that are not saved yet.
@@ -880,27 +893,53 @@
     }});
     return Boolean(result);
   }
-  // The job to do now that asks for a value or is given one is open; an answered job closes and the next one opens.
-  function openNextStageJob({focus=false}={}){
-    const rows=stageValueRows();if(!rows.length||selection.mode!=='work')return;
-    const done=row=>['completed','excluded'].includes(row.state),open=rows.find(row=>row.node.id===selection.stage_evidence);
-    if(open&&!done(open)){if(focus)focusStageValue(open.node.id);return;}
-    const definition=workOperationDefinition(state),run=state.run || {};
-    const next=rows.find(row=>!done(row)&&!workAuthoredStageTool(row,state)&&(workStageAskFields(row.node,definition).length||workStageGivenValues(row.node,definition,run).length));
-    if(!next&&!open)return;
-    selection.stage_evidence=next?next.node.id:'';selection.stage_record='';selection.stage_tool='';selection.stage_verdict_job='';render();
+  // In a stage, the job to do now that asks for a value or is given one is open: an answered job (from) closes and
+  // the next one opens. Jobs without values are left as the person folded them.
+  function openNextStageJob({focus=false,stageId='',from=''}={}){
+    const rows=stageId?stageValueRows(stageId):[];if(!rows.length||selection.mode!=='work')return;
+    const done=row=>['completed','excluded'].includes(row.state),definition=workOperationDefinition(state),run=state.run || {};
+    const asks=row=>!workAuthoredStageTool(row,state)&&(workStageAskFields(row.node,definition).length||workStageGivenValues(row.node,definition,run).length);
+    const open=rows.find(row=>!done(row)&&asks(row)&&jobOpen(row.node.id));
+    if(open){if(focus)focusStageValue(open.node.id);return;}
+    const next=rows.find(row=>!done(row)&&asks(row)),answered=Boolean(from)&&jobOpen(from)&&rows.some(row=>row.node.id===from&&done(row));
+    if(!next&&!answered)return;
+    if(answered)closeJob(from);if(next)openJob(next.node.id);
+    selection.stage_tool='';selection.stage_verdict_job='';render();
     if(focus&&next)focusStageValue(next.node.id);
   }
   // One press of 실행 on a row: check the values where they are typed, start the run if there is none, save, run.
   async function runStageJob(jobId){
-    let current=stageJob(jobId);if(!current||busy)return;
+    let current=stageJob(jobId);if(!current||busy||Date.now()<(runQuietUntil.get(jobId) || 0))return;
     if(!['tool','ai'].includes(current.node.mode)||workStageAwaitsValue(current.node,current.definition,current.run))return;
     if(!captureStageValues(jobId))return stageValuesUnread();
     if(!checkStageValues(current)){openStageValues(jobId);render();focusStageValue(jobId);return;}
+    const authored=workAuthoredStageTool({node:current.node},state);
+    const questions=authored?(current.node.inputs || []).filter(field=>field.authored_schema&&(field.scope || 'run')==='run'):[];
+    const saved=current.run.inputs || {};
+    const missing=questions.some(field=>field.required&&!Object.hasOwn(saved,field.id));
+    const firstInput=questions.length&&!current.saved.attempt_id&&!questions.some(field=>Object.hasOwn(saved,field.id));
+    let jobInputs={};
+    if(missing||firstInput){
+      const at=context(),auth=token(),revision=state.run?.revision ?? state.workflow.revision;
+      const controls=questions.map(field=>workInputHTML(field,Object.hasOwn(saved,field.id)?saved[field.id]:field.default,{prefix:'job-argument',people:state.people || []})).join('');
+      const pending=dialog({title:current.node.name,html:'<form id="ees-job-arguments">'+controls+'</form>',confirmLabel:'실행'});
+      const form=$('#ees-job-arguments');
+      const validateField=event=>{
+        const row=event.target.closest('.ew-authored-input');
+        if(row)try{workReadInputs(row);}catch{/* workReadInputs sets the invalid control's message. */}
+      };
+      form.addEventListener('input',validateField);form.addEventListener('change',validateField);
+      if(!await pending||at!==context()||auth!==token())return;
+      try{jobInputs=workReadInputs(form);}catch(failure){commandError=failure.message;render();return;}
+      const inputs={...saved};for(const field of questions)delete inputs[field.id];Object.assign(inputs,jobInputs);
+      if(revision!==(state.run?.revision ?? state.workflow.revision)){commandError='작업이 변경되었습니다. 입력을 다시 확인해 주세요.';render();return;}
+      if(state.run){
+        if(!workValuesEqual(inputs,saved)&&!await mutate({action:'save_inputs',run_id:state.run.id,inputs,expected_revision:revision}))return;
+      }
+    }
     if(!state.run){
-      const stage=workStageTarget(state,selection);if(!stage)return;
       if(workStageHasValues({node:current.node,saved:{}},state))openStageValues(jobId);
-      const started=await startRun({dataset:{startStageId:stage.id}});
+      const started=await startRun({dataset:{startStageId:current.stage.id}},jobInputs);
       if(!started){showStageValueFailure({message:commandError},jobId);return;}
       current=stageJob(jobId);if(!current||state.run?.id!==started)return;
     }
@@ -910,67 +949,95 @@
       current=stageJob(jobId);if(!current)return;
       setBusy(true);
       try{const model=executionModel();await operationsCommand({action:'execute_job',run_id:current.run.id,job_id:current.node.id,expected_revision:current.run.revision,...(model?{model_id:model}:{})});await refresh();}
-      finally{setBusy(false);}
+      finally{runQuietUntil.set(jobId,Date.now()+500);setBusy(false);}
       if(workStageHasValues({node:current.node,saved:state?.run?.jobs?.[jobId] || {}},state)){openStageValues(jobId);render();}
+      settleRunFocus(jobId);
     }catch(failure){if(!showStageValueFailure(failure,jobId))throw failure;}
   }
   async function stageAction(action,target){
     const data=target.dataset;
-    if(action==='stage_open'){
-      if(workOperationDefinition(state).nodes?.[data.nodeId]?.type!=='t')return;
-      await select({stage_id:data.nodeId,stage_overview:false,stage_tab:'work',stage_evidence:'',stage_record:'',stage_tool:'',stage_verdict_job:'',job_id:'',tab:'overview'},{fetch:false});
-      openNextStageJob({focus:true});return;
+    const stageNode=id=>workOperationDefinition(state).nodes?.[id]?.type==='t';
+    // A press on a stage's row shows or folds its jobs. Nothing else on the screen folds with it.
+    if(action==='stage_toggle'){
+      if(Date.now()<stageQuietUntil||!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
+      const open=workRunOpenStages(state,selection);
+      setStageOpen(open.includes(data.nodeId)?open.filter(id=>id!==data.nodeId):[...open,data.nodeId]);selection.stage_verdict_job='';render();return;
     }
-    if(action==='stage_back')return select({stage_id:'',stage_overview:true,stage_verdict_job:'',job_id:'',tab:'overview'},{fetch:false});
-    if(action==='stage_return')return select({stage_id:selection.stage_id || selection.start_stage_id || '',stage_overview:false,job_id:'',tab:'overview'},{fetch:false});
-    if(!workStageTarget(state,selection))return;
-    if(action==='stage_start'||action==='stage_details'){
-      const stage=workStageTarget(state,selection);
-      if(action==='stage_start'&&(state.run||data.jobId&&!stageJob(data.jobId)||data.nodeId&&data.nodeId!==stage.id))return;
-      // 실행 on a row before the run exists starts the run and runs that job in one press.
-      if(action==='stage_start'&&data.jobId)return runStageJob(data.jobId);
-      if(!state.run){if(await startRun({dataset:{startStageId:stage.id}}))openNextStageJob({focus:true});return;}
-      return select({start_stage_id:stage.id,job_id:'',stage_verdict_job:'',tab:'run_details'},{fetch:false});
+    // 이어서 하기 (above the list): the open stages that are done fold, and the stage to go on with opens and comes
+    // into sight. The focus goes to the first value to type there, else to that stage's name.
+    if(action==='stage_next'){
+      if(!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
+      const done=id=>stageValueRows(id).every(workRowSettled);
+      setStageOpen([...workRunOpenStages(state,selection).filter(id=>id!==data.nodeId&&!done(id)),data.nodeId]);selection.stage_verdict_job='';stageQuietUntil=Date.now()+500;render();
+      runRow('data-stage',data.nodeId)?.scrollIntoView?.({block:'nearest'});
+      openNextStageJob({focus:true,stageId:data.nodeId});
+      settleRunFocusTo(stageToggle(data.nodeId));return;
+    }
+    // A stage named on another screen (the run's details): the procedure screen with that stage open.
+    if(action==='stage_open'){
+      if(!stageNode(data.nodeId))return;
+      setStageOpen([...workRunOpenStages(state,selection),data.nodeId]);
+      await select({stage_tab:'work',stage_tool:'',stage_verdict_job:'',job_id:'',tab:'overview'},{fetch:false});
+      openNextStageJob({focus:true,stageId:data.nodeId});
+      settleRunFocusTo(stageToggle(data.nodeId));return;
+    }
+    if(action==='stage_back'||action==='stage_return')return select({stage_verdict_job:'',job_id:'',tab:'overview'},{fetch:false});
+    if(action==='stage_details')return state?.run?select({job_id:'',stage_verdict_job:'',tab:'run_details'},{fetch:false}):undefined;
+    // 실행 on the card of a written tool before the round exists starts the round and runs that job in one press.
+    if(action==='stage_start'){
+      const asked=!state?.run&&data.jobId?stageJob(data.jobId):null;
+      if(!asked||!workAuthoredStageTool(stageValueRows(asked.stage.id).find(row=>row.node.id===data.jobId),state))return;
+      return runStageJob(data.jobId);
     }
     if(action==='stage_tab'){if(!['work','log','rules'].includes(data.tab))return;selection.stage_tab=data.tab;selection.stage_verdict_job='';render();remember();return;}
-    if(action==='stage_approved'){const group=workStagePositiveGroup(workStageRows(state,workStageTarget(state,selection)),selection);selection.stage_approved_expanded=!group.expanded;if(group.expanded&&group.rest.some(row=>row.node.id===selection.stage_evidence)){selection.stage_evidence='';selection.stage_tool='';}selection.stage_verdict_job='';render();remember();return;}
     const current=stageJob(data.jobId);if(!current)return;
     const {run,node,saved,definition}=current;
-    // The name of a job with values opens and closes the area under its row: what it asks for and what came back.
-    if(action==='stage_values'){
-      if(selection.stage_evidence===node.id)captureStageValues(node.id);
-      selection.stage_evidence=selection.stage_evidence===node.id?'':node.id;selection.stage_record='';selection.stage_tool='';selection.stage_verdict_job='';render();return;
-    }
-    // 판정 근거 · 판정 기록 opens and closes the record. Under a job with values the record is added to the open area.
-    if(action==='stage_evidence'){
-      const shown=selection.stage_evidence===node.id&&(selection.stage_record===node.id||!workStageHasValues({node,saved},state));
-      if(data.attemptId){if(!(run.attempts || []).some(attempt=>attempt.id===data.attemptId&&attempt.job_id===node.id))return;selection.stage_attempts={...(selection.stage_attempts || {}),[node.id]:data.attemptId};selection.stage_tab='work';selection.stage_evidence=node.id;selection.stage_record=node.id;}
-      else{if(selection.stage_evidence===node.id)captureStageValues(node.id);selection.stage_evidence=shown?'':node.id;selection.stage_record=shown?'':node.id;}
+    // A press on a job's row opens and closes the area under it: what it asks for, what came back, and its record.
+    if(action==='stage_job'){
+      if(Date.now()<stageQuietUntil)return;
+      if(jobOpen(node.id)){captureStageValues(node.id);closeJob(node.id);}else openJob(node.id);
       selection.stage_tool='';selection.stage_verdict_job='';render();return;
     }
-    if(action==='stage_tool'){selection.stage_evidence=node.id;selection.stage_record=node.id;selection.stage_tool=selection.stage_tool===data.toolKey?'':data.toolKey;render();return;}
+    // 기록 under an open job shows and hides its record. From the log it opens the job at that run.
+    if(action==='stage_evidence'){
+      if(data.attemptId){
+        if(!(run.attempts || []).some(attempt=>attempt.id===data.attemptId&&attempt.job_id===node.id))return;
+        selection.stage_attempts={...(selection.stage_attempts || {}),[node.id]:data.attemptId};selection.stage_tab='work';openJob(node.id);showJobRecord(node.id,true);
+        selection.stage_tool='';selection.stage_verdict_job='';render();focusRunRow(jobToggle(node.id));return;
+      }
+      const shown=jobOpen(node.id)&&workHas(selection.stage_record,node.id);openJob(node.id);showJobRecord(node.id,!shown);
+      selection.stage_tool='';selection.stage_verdict_job='';render();return;
+    }
+    if(action==='stage_tool'){openJob(node.id);showJobRecord(node.id,true);selection.stage_tool=selection.stage_tool===data.toolKey?'':data.toolKey;render();return;}
     if(!state.run)return;
     if(action==='stage_execute')return runStageJob(node.id);
     if(action==='stage_confirm_list'){
       if(!workStageCanConfirmList(node,saved,run))return;
       if(await stageValuesChangeResult(node))return;
       await confirmList(true,node.id);
+      // 목록 확정 gives way to 작업 화면 열기 in its place: a second press that comes right after it opens nothing.
+      if(state?.run?.jobs?.[node.id]?.status==='completed')answerQuietUntil.set(node.id,Date.now()+500);
       // As with an answer: the confirmed job closes and the next job that asks for a value opens.
-      if(state?.run?.jobs?.[node.id]?.status==='completed'&&selection.stage_evidence===node.id)openNextStageJob({focus:true});
+      if(state?.run?.jobs?.[node.id]?.status==='completed'&&jobOpen(node.id))openNextStageJob({focus:true,stageId:current.stage.id,from:node.id});
+      settleRunFocus(node.id);
       return;
     }
     if(!workStageCanDecide(node,saved,run))return;
     if(action==='stage_verdict'){
+      if(Date.now()<(answerQuietUntil.get(node.id) || 0))return;
       selection.stage_verdict_job=selection.stage_verdict_job===node.id?'':node.id;render();
       if(selection.stage_verdict_job)source()?.hosts?.()?.panel?.querySelector?.('#ees-work-content')?.addEventListener?.('scroll',()=>closeStageMenu(),{once:true});
       const menu=source()?.hosts?.()?.panel?.querySelector?.('#ees-stage-verdict-menu');(menu?.querySelector?.('[aria-checked="true"]') || menu?.querySelector?.('[role="menuitemradio"]'))?.focus?.({preventScroll:true});return;
     }
     if(action==='stage_decide'){
       if(busy||!inputsSaved(true))return;
+      // A press on the row's usual answer first closes a menu that is open, so an answer given while the menu of this
+      // job is open came from the menu.
+      const menu=selection.stage_verdict_job===node.id;
       const judgment=workStageJudgments(node,definition).find(item=>String(item.id)===(data.judgmentId || data.verdict)&&String(item.status)===data.verdict);
       if(!judgment)return;
       // A tool's result is about the values it ran with: changed values are saved and the job is run again first.
-      if(['tool','ai'].includes(node.mode)){if(await stageValuesChangeResult(node))return;return decideStageJob(node.id,judgment);}
+      if(['tool','ai'].includes(node.mode)){if(await stageValuesChangeResult(node))return;return decideStageJob(node.id,judgment,{menu});}
       // The values asked under a person's row go with the answer: checked at their fields, then saved.
       if(workStageAskFields(node,definition).length){
         if(!captureStageValues(node.id))return stageValuesUnread();
@@ -979,9 +1046,9 @@
         // answer the job already has, whoever gave that one.
         const changed=stageValuesPending([node]).length>0;
         if(!await saveStageValues([node])){showStageValueFailure({message:commandError},node.id);return;}
-        return decideStageJob(node.id,judgment,{again:changed});
+        return decideStageJob(node.id,judgment,{again:changed,menu});
       }
-      return decideStageJob(node.id,judgment);
+      return decideStageJob(node.id,judgment,{menu});
     }
   }
   // A tick of a check item. The values asked under the row go with it, as with an answer: checked at their fields,
@@ -996,21 +1063,27 @@
     }
     const result=await mutate({action:'human_confirm',run_id:current.run.id,job_id:current.node.id,item_id:item,expected_revision:current.run.revision,verdict:'completed'});
     if(!result&&!showStageValueFailure({message:commandError},jobId))render();
+    // A ticked item is a record, no longer a box: the focus stays with the job.
+    settleRunFocus(jobId);
   }
-  async function decideStageJob(jobId,judgment,{again=false}={}){
+  async function decideStageJob(jobId,judgment,{again=false,menu=false}={}){
     const current=stageJob(jobId);if(!current||!state.run)return;
-    const {run,node,saved,definition}=current;
+    const {run,node,saved,definition,stage}=current;
     {
       // The same answer again is nothing to do, unless the job waits for another review (a value of it changed).
       const existing=workStageDecision(node,saved,definition);if(existing?.judgment_id===judgment.id&&!again&&!saved.result_stale&&saved.status!=='review_required')return closeStageMenu(true);
-      selection.stage_verdict_job='';selection.stage_approved_expanded=true;
+      selection.stage_verdict_job='';
       const noteKey=workStageNoteKey(state,node),note=stageNotes.get(noteKey) || '';
       const noteLimit=workStageNoteLimit(node,definition);if(Array.from(note).length>noteLimit){commandError=`판정 사유를 ${noteLimit}자 이내로 줄여 주세요. 사유와 판정은 아직 저장하지 않았습니다.`;render();return;}
       const decided=await mutate({action:(node.mode || 'human')==='human'?'human_confirm':'decide',run_id:run.id,job_id:node.id,item_id:'job',expected_revision:run.revision,result_revision:saved.result_revision,verdict:judgment.status,...(note?{note}:{}),...(!judgment.legacy?{judgment_id:judgment.id}:{})},{accept:()=>{if(stageNotes.get(noteKey)===note)stageNotes.delete(noteKey);}});
       if(!decided&&showStageValueFailure({message:commandError},node.id))return;
-      [...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===node.id)?.focus?.({preventScroll:true});
+      // An answer picked in the menu gives the focus back to the control that opened the menu. After the usual answer
+      // of the row the control that now stands in its place (판정 바꾸기) waits, and the focus stays with the job.
+      if(menu)[...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-action="stage_verdict"]') || [])].find(item=>item.dataset.jobId===node.id)?.focus?.({preventScroll:true});
+      else if(decided)answerQuietUntil.set(node.id,Date.now()+500);
       // An answered job that was open closes and the next job that asks for a value opens.
-      if(decided&&selection.stage_evidence===node.id&&workStageHasValues({node,saved:state?.run?.jobs?.[node.id] || {}},state))openNextStageJob({focus:true});
+      if(decided&&jobOpen(node.id)&&workStageHasValues({node,saved:state?.run?.jobs?.[node.id] || {}},state))openNextStageJob({focus:true,stageId:stage.id,from:node.id});
+      settleRunFocus(node.id);
       return;
     }
   }
@@ -1081,7 +1154,8 @@
       return;
     }
     if(action==='open_run')return select({workflow_id:target.dataset.workflowId,run_id:target.dataset.runId,job_id:'',stage_id:'',stage_overview:false,mode:'work',tab:'overview',panel_open:true});
-    if(action==='job')return select({job_id:target.dataset.jobId,tab:'current'});
+    // The wait after 목록 확정 is of the button that took its place on the row. The way under the row is another place.
+    if(action==='job'){if(target.closest?.('.ew-run-act')&&Date.now()<(answerQuietUntil.get(target.dataset.jobId) || 0))return;return select({job_id:target.dataset.jobId,tab:'current'});}
     if(action==='overview')return select({job_id:'',stage_id:'',stage_overview:true,tab:'overview'},{fetch:false});
     if(action==='tab')return select({tab:target.dataset.tab},{fetch:false});
     if(action==='close_panel'||action==='open_panel')return setPanelOpen(action==='open_panel');
@@ -1092,13 +1166,32 @@
     if(action==='native_open')return openNative(target.dataset.nativeId);
     if(action==='new_chat'){return source()?.newChat?.();}
     if(action==='start_run')return startRun(target);
-    if(action==='overview_start'){if(await startRun({dataset:{overview:'true'}}))openNextStageJob({focus:true});return;}
+    // 시작: the round starts and the first stage with work shows its jobs. The focus goes to the first value to type,
+    // else to the first job's name, never to a button that decides or runs.
+    if(action==='overview_start'){
+      if(Date.now()<startQuietUntil||!await startRun({dataset:{overview:'true'}}))return;
+      const first=workRunStageToGo(state);if(!first)return;
+      setStageOpen([...workRunOpenStages(state,selection),first.id]);render();
+      openNextStageJob({focus:true,stageId:first.id});
+      settleRunFocusTo(jobToggle(stageValueRows(first.id)[0]?.node.id));return;
+    }
+    // The way to mend a procedure that cannot start: its editing screen in the workspace.
+    if(action==='workspace_open'){
+      if(!workCanWorkspace(capabilities())||!state?.workflow?.id||state.workflow.can_manage===false)return;
+      return select({mode:'author',tab:'overview',workflow_id:state.workflow.id,run_id:'',job_id:'',stage_id:'',stage_overview:false,panel_open:true});
+    }
     // Finishing is offered only when every job is settled, so it needs no further question.
     if(action==='finish_run'){
       if(busy||!state?.run||!workRunFinishable(state))return;
       const at=context(),run=state.run,result=await mutate({action:'close_run',run_id:run.id,expected_revision:run.revision});
       if(!result||at!==context())return;
-      return select({run_id:'',job_id:'',stage_id:'',stage_verdict_job:'',tab:'overview'});
+      startQuietUntil=Date.now()+500;
+      await select({run_id:'',job_id:'',stage_id:'',stage_verdict_job:'',tab:'overview'});
+      startQuietUntil=Date.now()+500;
+      // 시작 now stands where 끝내기 stood: it waits half a second, and the focus goes to the screen, so that the same
+      // key pressed again starts nothing.
+      runPanel()?.querySelector?.('#ees-work-content')?.focus?.({preventScroll:true});
+      return;
     }
     if(action==='procedure_new'){
       if(!workCanCreate(capabilities()))return;
@@ -1114,12 +1207,14 @@
       if(busy||!state?.run||!inputsSaved(true))return;
       // Values typed under the tool and AI rows of this stage are saved first; what the server refuses is said at its
       // field. A person's values wait for that person's answer or tick, which saves them.
-      const open=selection.stage_evidence;if(open&&!captureStageValues(open))return stageValuesUnread();
-      if(!await saveStageValues(stageValueRows().filter(row=>['tool','ai'].includes(row.node.mode)).map(row=>row.node))){showStageValueFailure({message:commandError},open);return;}
+      for(const open of idList(selection.stage_evidence))if(!captureStageValues(open))return stageValuesUnread();
+      if(!await saveStageValues(stageValueRows(target.dataset.nodeId).filter(row=>['tool','ai'].includes(row.node.mode)).map(row=>row.node))){showStageValueFailure({message:commandError});return;}
       setBusy(true);
       try{const model=executionModel();await operationsCommand({action:'execute_scope',run_id:selection.run_id,node_id:target.dataset.nodeId,expected_revision:state.run.revision,...(model?{model_id:model}:{})});await refresh();}
-      catch(failure){if(!showStageValueFailure(failure,open))throw failure;}
+      catch(failure){if(!showStageValueFailure(failure))throw failure;}
       finally{setBusy(false);}
+      // 모두 실행 is gone from its place (실행 중 stands there, off): the focus stays with the stage.
+      settleRunFocus('',stageToggle(target.dataset.nodeId));
       return;
     }
     if (action === 'shared_accept_version') {
@@ -1165,11 +1260,25 @@
     if(stageMenuEvent(event)||workUI.menuEvent(event))return;
     const author=designer.handleEvent?.(event);if(author?.handled){if(author.preventDefault){event.preventDefault();if(event.type==='keydown'&&event.key==='Escape')event.stopPropagation();}return;}
     const target=event.target;if(event.type==='submit'&&target.closest?.('[data-ees-work]')){event.preventDefault();return;}if(event.type==='keydown'&&event.repeat&&target.closest?.('[data-mutation]')){event.preventDefault();event.stopImmediatePropagation();return;}if(!target?.closest?.('[data-ees-work]'))return;
-    if(event.type==='click'){const buttonTarget=target.closest('button[data-action]');if(!buttonTarget||buttonTarget.disabled)return;event.preventDefault();if(nativePage()&&buttonTarget.closest('#ees-work-entry')&&!['native_open','refresh'].includes(buttonTarget.dataset.action)){returnFromNative(buttonTarget);return;}Promise.resolve(handleClick(buttonTarget)).catch(failure=>{error=failure.message;render();});}
+    if(event.type==='click'){const buttonTarget=target.closest('button[data-action]'),runRowTarget=buttonTarget?null:target.closest('#ees-run-tree [data-row]');
+      // A press on a row outside its buttons folds or unfolds it, as a press on its name does. The place of the button is
+      // left out: a press that lands where a button was must do nothing.
+      if(runRowTarget&&!target.closest('.ew-run-act,button,a,input,select,textarea,label')){event.preventDefault();Promise.resolve(handleClick({dataset:{action:runRowTarget.dataset.row==='stage'?'stage_toggle':'stage_job',nodeId:runRowTarget.dataset.nodeId || '',jobId:runRowTarget.dataset.jobId || ''}})).catch(failure=>{error=failure.message;render();});return;}
+      if(!buttonTarget||buttonTarget.disabled)return;event.preventDefault();if(nativePage()&&buttonTarget.closest('#ees-work-entry')&&!['native_open','refresh'].includes(buttonTarget.dataset.action)){returnFromNative(buttonTarget);return;}Promise.resolve(handleClick(buttonTarget)).catch(failure=>{error=failure.message;render();});}
     // Values typed under a job row are kept until they are saved with the run. The field in use is never redrawn
     // while it is typed in: a mark of a wrong value is taken off in place.
     if(['input','change'].includes(event.type)&&target.matches?.('[data-work-input]')&&target.closest?.('[data-stage-values]')){
       const jobId=target.closest('[data-stage-values]').dataset.jobId;captureStageValues(jobId);
+      // A value two jobs ask together has a field under each open row. The other field shows what was just typed:
+      // read later with its row, it would put the old value back over the new one (2026-12-07, review of PR #162).
+      for(const other of source()?.hosts?.()?.panel?.querySelectorAll?.('[data-stage-values]') || []){
+        if(other.dataset.jobId===jobId)continue;
+        for(const twin of other.querySelectorAll('[data-work-input]')){
+          if(twin.name!==target.name)continue;
+          if(target.multiple){const chosen=new Set([...target.selectedOptions].map(option=>option.value));for(const option of twin.options)option.selected=chosen.has(option.value);}
+          else twin.value=target.value;
+        }
+      }
       const scope=workStageValueScope(state,selection),errors=stageValueErrors.get(scope);
       if(errors&&Object.hasOwn(errors,target.name)){const next={...errors};delete next[target.name];setStageValueErrors(next);target.removeAttribute('aria-invalid');target.removeAttribute('aria-describedby');target.closest('dd')?.querySelector('.ew-vd-ask-error')?.remove();}
       return;
@@ -1182,18 +1291,13 @@
       const panel=target.closest('[data-stage-values]'),jobId=panel.dataset.jobId,current=stageJob(jobId);if(!current)return;
       const fields=[...panel.querySelectorAll('input[data-work-input],select[data-work-input],textarea[data-work-input]')].filter(field=>!field.disabled&&field.type!=='checkbox'),next=fields[fields.indexOf(target)+1];
       if(next){next.focus({preventScroll:true});return;}
-      const row=target.closest('[data-stage-job]'),control=['tool','ai'].includes(current.node.mode)?row?.querySelector('.ew-vd-run'):row?.querySelector('.ew-vd-confirm-main[data-action="stage_decide"]');
+      const row=target.closest('[data-stage-job]'),control=['tool','ai'].includes(current.node.mode)?row?.querySelector('[data-action="stage_execute"]'):row?.querySelector('.ew-vd-confirm-main[data-action="stage_decide"]');
       if(control&&!control.disabled)Promise.resolve(handleClick(control)).catch(failure=>{error=failure.message;render();});
       return;
     }
+    if(target.closest?.('#ees-job-arguments'))return;
     if(event.type==='input'){
       if(target.matches?.('[data-stage-note]')){const current=stageJob(target.dataset.jobId);if(current&&state.run&&!target.readOnly&&workStageCanDecide(current.node,current.saved,current.run)&&!current.saved.decisions?.job)stageNotes.set(workStageNoteKey(state,current.node),String(target.value));return;}
-      if(target.closest?.('#ees-work-start')){
-        // What cannot be read yet (a required number just emptied) is not kept as the draft; typing goes on.
-        const form=target.closest('#ees-work-start');let typed;
-        try{typed=workReadInputs(form);}catch(_){return;}
-        selection.start_inputs ||= {};selection.start_inputs[selection.workflow_id]=typed;remember();return;
-      }
       if(target.id==='ees-request-reason'){selection.request_reasons ||= {};selection.request_reasons[selection.run_id+'/'+selection.job_id]=target.value;remember();return;}
       if(target.id==='ees-review-text'){view.capture();scheduleReviewSave();}
     }

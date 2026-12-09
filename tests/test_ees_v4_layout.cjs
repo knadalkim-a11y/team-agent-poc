@@ -69,15 +69,22 @@ test('published procedure overview opens before a run exists without dereferenci
   if(withStage)nodes.t={id:'t',type:'t',parent:'p',name:'검토',children:['j']};
   value.state.workflow={id:'w',name:'게시한 절차',published_version:1,published:{nodes}};
   view.render(value);const overview=h.panel.innerHTML;
-  assert.match(overview,/class="ew-operation-overview"/);assert.match(overview,/<h2>게시한 절차<\/h2>/);
-  assert.doesNotMatch(overview,/data-action="(?:start_run|stage_start|execute_scope)"|ew-active-runs|ew-adhoc-start/);
+  // 2026-12-01 (design mock 24 revision 2): a procedure is one screen, its stages with their jobs under the open ones.
+  assert.match(overview,/^<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1"><header class="ew-vd-head">/);assert.match(overview,/<h2>게시한 절차<\/h2>/);assert.equal(h.panel.classList.contains('ew-vd'),true);
+  assert.doesNotMatch(overview,/data-action="(?:start_run|stage_start|execute_scope|stage_execute)"|ew-active-runs|ew-adhoc-start|ew-operation-overview/);
   if(withStage){
-   assert.match(overview,/data-action="stage_open" data-node-id="t"/);
-   value.selection.stage_id='t';view.render(value);
-   assert.match(h.panel.innerHTML,/class="ew-vd-head"/);assert.match(h.panel.innerHTML,/data-action="stage_start" data-node-id="t"/);
-   assert.doesNotMatch(h.panel.innerHTML,/data-action="(?:start_run|execute_scope)"|ew-active-runs|ew-adhoc-start/);
+   // before a round the stage is folded: its row says how many jobs it has, and 시작 of the procedure is the one start
+   assert.match(overview,/data-stage="t" data-stage-state="idle" data-open="false"><div class="ew-run-stage-row" data-row="stage" data-node-id="t" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="t" aria-expanded="false">/);assert.match(overview,/<span>작업 1개<\/span>/);assert.doesNotMatch(overview,/data-stage-job=/);
+   assert.equal([...overview.matchAll(/data-action="overview_start"/g)].length,1);
+   // a stage another screen named, and the stage the person unfolded, show their jobs on the same screen
+   for(const patch of [{stage_id:'t'},{stage_id:'',stage_open:['t']}]){
+    Object.assign(value.selection,patch);view.render(value);
+    assert.match(h.panel.innerHTML,/class="ew-vd-head"/);assert.match(h.panel.innerHTML,/data-stage="t" data-stage-state="idle" data-open="true">/);assert.match(h.panel.innerHTML,/data-stage-job="j"[\s\S]*<span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);
+    assert.equal([...h.panel.innerHTML.matchAll(/data-action="overview_start"/g)].length,1);
+    assert.doesNotMatch(h.panel.innerHTML,/data-action="(?:start_run|stage_start|execute_scope|stage_execute)"|ew-active-runs|ew-adhoc-start/);
+   }
   }else{
-   assert.match(overview,/게시된 단계가 없습니다/);assert.doesNotMatch(overview,/data-action="stage_open"/);
+   assert.match(overview,/게시된 단계가 없습니다/);assert.doesNotMatch(overview,/data-action="(?:stage_open|stage_toggle|overview_start)"|ew-run-tree/);
   }
  }
 });

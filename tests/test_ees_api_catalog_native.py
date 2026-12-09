@@ -47,7 +47,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             sidebar:rect('[data-ees-source-sidebar]'), work:rect('[data-ees-work-surface]'),
             chat:rect('[data-ees-chat-surface]'), form:rect('[data-api-catalog]'),
             save:rect('[data-api-action=save]'), title:rect('[data-api-catalog] h2'),
-            search:rect('[name=api-search]'), create:rect('[data-api-action=create]'),
+            search:rect('.ew-api-toolbar input[type=search]'), create:rect('[data-api-action=create]'),
             thead:rect('.ew-api-thead'), columns:[...document.querySelectorAll('.ew-api-columns>div')].map(e=>{
               const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height};}),
             mapping:rect('[data-api-mapping]'), foot:rect('.ew-api-foot'),
@@ -72,14 +72,15 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                 self.assertAlmostEqual(field['y'], y, delta=2, msg=name)
                 self.assertAlmostEqual(field['height'], 46, delta=2, msg=name)
         if name == 'tools-list':
-            # One search row, then one table: no second title above them.
-            self.assertAlmostEqual(report['search']['x'], 328, delta=1)
-            self.assertLess(report['search']['y'], 100)
+            # The count and registration action share the header above the grouped list.
+            self.assertIsNone(report['search'])
+            self.assertAlmostEqual(report['title']['x'], 328, delta=1)
+            self.assertLess(report['title']['y'], 100)
             self.assertAlmostEqual(report['create']['x'] + report['create']['width'], 1288, delta=1)
             self.assertLess(abs(report['create']['y'] + report['create']['height'] / 2 -
-                                report['search']['y'] - report['search']['height'] / 2), 2)
+                                report['title']['y'] - report['title']['height'] / 2), 2)
             self.assertAlmostEqual(report['thead']['width'], 960, delta=1)
-            self.assertGreater(report['thead']['y'], report['search']['y'] + report['search']['height'])
+            self.assertGreater(report['thead']['y'], report['create']['y'] + report['create']['height'])
         if name in ('tools-detail', 'tools-edit'):
             # What is sent sits beside what comes back.
             left, right = report['columns']
@@ -151,11 +152,11 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         # The ink is #171b22 since design mock 22 revision 1 (2026-11-26).
         self.assertEqual(methods['GET'], ['rgba(0, 0, 0, 0)', 'rgb(23, 27, 34)', 'rgba(0, 0, 0, 0)'])
         self.assertEqual(methods['POST'], ['rgb(23, 27, 34)', 'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'])
-        self.fill('[name=api-search]', '재처리')
-        self.wait("document.querySelector('[data-api-screen=list] h2')?.textContent === 'API 명세 3개 중 1개'")
-        self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-api-action=open]').length"), 1)
-        self.fill('[name=api-search]', '사내')
-        self.wait("document.querySelector('[data-api-screen=list] h2')?.textContent === 'API 명세 3개 중 3개'")
+        group = '[data-group="' + backup + '"]'
+        self.click(group + ' > summary')
+        self.wait("!document.querySelector(" + json.dumps(group) + ").open")
+        self.assertEqual(self.text('.ew-api-toolbar h2'), 'API 명세 3개')
+        self.click(group + ' > summary')
         opener = '[data-api-action=open][data-id="' + row['id'] + '"]'
         self.click(opener)
         self.wait("document.querySelector('[data-api-screen=detail]')?.textContent.includes('연결된 작업이 없습니다.')")
@@ -307,6 +308,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                          (256, 420, 676, 1920), beside)
         self.assertEqual((beside['current'], beside['rows'], beside['title']), (['백업 결과 조회'], 2, '백업 결과 조회'), beside)
         # The 420px list shows the method and the name; the opened API is marked, so no link back to the list is needed.
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-api-pane input[type=search]')"))
         self.assertFalse(beside['address'] or beside['toList'] or beside['overflow'], beside)
         self.screenshot('ws3-ws4-wide')
 
@@ -350,11 +352,22 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertTrue(self.browser.evaluate("document.activeElement?.matches('.ew-api-pane .ew-api-row[aria-current=true]')"))
         apis = asyncio.run(self.server.workflow.api_catalog.state(self.server.user))['apis']
         self.assertEqual(next(item for item in apis if item['id'] == api['id'])['purpose'], purpose)
-        # Service management opened from the list returns to the opened API.
-        self.click('[data-api-action=services]')
-        self.wait("document.querySelector('dialog[data-api-modal]')?.matches(':modal')")
-        self.click('dialog[data-api-modal] [data-api-action=list]')
+        # The inline row leaves the selected API visible in the other pane.
+        self.click('.ew-api-pane [data-api-action=service-new]')
+        self.wait("document.activeElement?.matches('.ew-api-pane [name=api-service_edit]')")
+        self.assertEqual(self.text('.ew-api-main .ew-api-head h2'), '실패 백업 재처리')
+        self.key('Escape', 27)
+        self.wait("document.activeElement?.matches('.ew-api-pane [data-api-action=service-new]')")
         self.wait("document.querySelector('[data-api-screen=detail][data-api-split=true] .ew-api-main .ew-api-head h2')?.textContent === '실패 백업 재처리'")
+
+        self.click('.ew-api-pane [data-api-action=service-edit][data-id="' + backup + '"]')
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-api-action=service-delete]')"))
+        self.fill('[name=api-service_edit]', '백업 서비스')
+        self.click('[data-api-action=service-save]')
+        self.wait("document.querySelector('.ew-api-main .ew-api-route')?.textContent.includes('백업 서비스')")
+        catalog = asyncio.run(self.server.workflow.api_catalog.state(self.server.user))
+        self.assertEqual({(item['id'], item['service_id']) for item in catalog['apis']},
+                         {(api['id'], backup), (retry['id'], backup)})
 
     def test_open_workflow_connect_apis_and_persist_handoff(self):
         service = self.register_service('EMS 설비 이력')
@@ -481,17 +494,37 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.click('[data-action=mode][data-mode=author]')
         self.open_workspace_assets()
         self.click('[data-action=tools]')
-        self.click('[data-api-action=services]')
-        self.wait("document.querySelector('dialog[data-api-modal]')?.matches(':modal')")
-        self.click('[data-api-action=service-new]')
-        self.fill('[name=api-service_edit]','설비 이력')
+        add = '.ew-api-groups > [data-api-action=service-new]:last-child'
+        name_input = '[name=api-service_edit]'
+        self.wait("document.querySelector('.ew-api-groups > [data-api-action=service-new]:last-child')")
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-api-toolbar [data-api-action=service-new], [data-api-action=services]')"))
+        self.click(add)
+        self.wait("document.activeElement?.matches('[name=api-service_edit]')")
+        self.key('Enter', 13)
+        self.wait("document.querySelector('.service-form [role=alert]')?.textContent.includes('서비스 이름')")
+        self.fill(name_input, '설비 이력')
+        self.click(name_input)
+        self.key('Enter', 13)
+        self.wait("document.activeElement?.ariaLabel === '설비 이력 이름 변경' && !document.querySelector('.service-form')")
+        rename = '[data-api-action=service-edit][aria-label="설비 이력 이름 변경"]'
+        service_id = self.read(rename, 'dataset.id')
+        self.assertIn('0개', self.text('.empty-service'))
+        self.click(add)
+        self.fill(name_input, '설비 이력')
         self.click('[data-api-action=service-save]')
-        self.wait("document.querySelector('.ew-api-service')?.textContent.includes('설비 이력')")
-        self.click('[data-api-action=service-edit]')
-        self.fill('[name=api-service_edit]','현장 설비')
+        self.wait("document.querySelector('.service-form [role=alert]')?.textContent.includes('같은 이름')")
+        self.assertEqual(self.read(name_input, 'value'), '설비 이력')
+        self.click(name_input)
+        self.key('Escape', 27)
+        self.wait("document.activeElement?.matches('[data-api-action=service-new]')")
+        self.click(rename)
+        # An empty service has a textual delete action; the small parameter-row × style would wrap every syllable.
+        self.assertGreater(self.read('[data-api-action=service-delete]', 'offsetWidth'), 40)
+        self.assertLessEqual(self.read('[data-api-action=service-delete]', 'offsetHeight'), 40)
+        self.fill(name_input,'현장 설비')
         self.click('[data-api-action=service-save]')
-        self.wait("document.querySelector('.ew-api-service')?.textContent.includes('현장 설비')")
-        self.click('[data-api-action=list]')
+        self.wait("document.activeElement?.ariaLabel === '현장 설비 이름 변경'")
+        self.assertEqual(self.read('[aria-label="현장 설비 이름 변경"]','dataset.id'), service_id)
         self.click('[data-api-action=create]')
         self.click('[data-api-action=import]')
         self.click('[data-api-action=import-example]')
@@ -515,7 +548,8 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             'EES_WORK_API_SERVICES':json.dumps({'confluence': {'base_url':upstream.base_url, 'credential_headers':{'Authorization':'EES_CONFLUENCE_AUTHORIZATION'}}})}))
         spec = json.loads((Path(__file__).resolve().parents[1] / 'examples/confluence/confluence-readonly.openapi.json').read_text(encoding='utf-8'))
         spec['servers'][0]['url'] = upstream.base_url
-        key = self.author(name='Confluence 점검 문서 확인', jobs=2)
+        key = self.author(name='Confluence 점검 문서 확인', jobs=2, start_fields=[
+            {'id':'legacy-note','name':'이전 시작 메모','type':'text','scope':'run','required':True}])
         base = self.state(workflow_id=key)['workflow']
         definition = deepcopy(base['draft'])
         names = ['기준 문서 확인','하위 문서 목록 조회']
@@ -560,10 +594,16 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         input_id = jobs['job-0']['api_binding']['inputs']['id']['input']
         self.assertEqual(jobs['job-1']['api_binding']['inputs']['id']['result']['field'],'id')
         self.command('publish_workflow', workflow_id=key, expected_revision=saved['revision'])
-        run = self.start(key, inputs={input_id: PAGE_ID})
         self.refresh()
         self.click('[data-action=mode][data-mode=work]')
-        self.check_confluence_results(key, run, 'job-0', 'job-1', upstream, 'confluence')
+        self.click('[data-action=workflow][data-workflow-id="' + key + '"]')
+        self.click('[data-action=overview_start]')
+        self.wait("window.__eesNativeWorkV1.captureReference()?.run_id && !document.querySelector('#ees-work-dialog[open]')")
+        run_id = self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id')
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['inputs'], {})
+        self.assertEqual(upstream.records, [])
+        self.check_confluence_results(key, run, 'job-0', 'job-1', upstream, 'confluence', input_id)
 
     def test_upgrade_shows_only_shipped_confluence_guide_and_starts_it_from_operations(self):
         """Exercise the operator's first run from an existing installation with old assets."""
@@ -639,23 +679,28 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.click('[data-action=mode][data-mode=work]')
         self.click('[data-action=workflow][data-workflow-id=guide-confluence-documents]')
         self.assertNotIn(old_workflow, self.browser.evaluate("[...document.querySelectorAll('[data-action=workflow]')].map(e=>e.dataset.workflowId)"))
-        self.click('[data-action=stage_open][data-node-id=documents]')
-        # 2026-11-19: no window asks for the value. The job that asks for it is open under its row with the field
-        # ready, and the job that waits for the first job's result cannot run yet.
+        # 2026-12-01 (design mock 24 revision 2): the stages and their jobs are one screen. Before the round the
+        # rows are read only and have no button: 시작 starts the round, the stage unfolds and the job that asks for
+        # a value opens under its row with the field ready. No window asks for the value (2026-11-19).
+        self.wait("document.querySelector('#ees-work-panel .ew-run-stage[data-stage=documents]')")
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-run-tree .ew-run-act button')"))
+        self.click('#ees-work-panel .ew-stage-run-button[data-action=overview_start]')
         field = '#stage-values-page [data-work-input][name="page-id"]'
         no_window = "!document.querySelector('#ees-work-dialog[open]')"
         self.wait('document.activeElement?.matches(' + json.dumps(field) + ')')
+        self.assertTrue(self.browser.evaluate(no_window + ' && !!window.__eesNativeWorkV1.captureReference()?.run_id'))
+        self.assertEqual(self.read('[data-stage=documents]', 'dataset.open'), 'true')
         self.assertEqual(self.read(field, 'placeholder'), '예: 123456789')
         self.assertEqual(self.read('[data-stage-job=page]', 'dataset.expanded'), 'true')
         self.assertTrue(self.read('[data-stage-job=children] .ew-vd-run', 'disabled'))
         self.assertEqual(self.text('[data-stage-job=children] [data-decision-status]'), '대기')
-        # 실행 without the value starts nothing and says so at the field.
+        # 실행 without the value runs nothing and says so at the field.
         self.click('[data-stage-job=page] .ew-vd-run')
         self.wait("document.querySelector('#stage-values-page .ew-vd-ask-error')?.textContent === '값을 넣어 주세요'")
         self.assertEqual(self.read(field, 'ariaInvalid'), 'true')
-        self.assertTrue(self.browser.evaluate(no_window + ' && !window.__eesNativeWorkV1.captureReference()?.run_id'))
+        self.assertTrue(self.browser.evaluate(no_window))
         self.assertEqual(upstream.records, [])
-        # Enter in the field does what the row's 실행 does: the round starts with the value and the job runs.
+        # Enter in the field does what the row's 실행 does: the value is saved with the round and the job runs.
         self.click(field); self.browser.call('Input.insertText', {'text': PAGE_ID})
         self.wait("!document.querySelector('#stage-values-page .ew-vd-ask-error')")
         self.key('Enter', 13)
@@ -696,14 +741,18 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertEqual(upstream.records, [
             ('/rest/api/content/' + PAGE_ID, {}, True),
             ('/rest/api/content/' + PAGE_ID + '/child/page', {'limit': ['5']}, True)])
-        # The name opens and closes the area; the way to the job screen is 자세히 at its end.
-        self.click('[data-stage-job=children] .ew-vd-name')
-        self.click('#stage-under-children .ew-vd-more [data-action=job]')
+        # The row opens and closes the area under it; the way to the job screen is 작업 화면 열기 at its end.
+        self.click('[data-stage-job=children] .ew-run-job-toggle')
+        self.click('#stage-under-children [data-action=job]')
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes('주간 점검표')")
         self.assertEqual(self.text('#ees-work-panel h2'), run['definition']['nodes']['children']['name'])
 
-    def check_confluence_results(self, key, run, page_job, children_job, upstream, capture_name):
+    def check_confluence_results(self, key, run, page_job, children_job, upstream, capture_name, input_id):
         self.open_run(key, run, job=page_job)
+        self.fill('#ees-work-inputs [name="' + input_id + '"]', PAGE_ID)
+        self.click('[data-action=save_inputs]')
+        self.wait("!document.querySelector('[data-action=save_inputs]')?.disabled")
+        self.assertEqual(self.state(run_id=run['id'])['run']['inputs'], {input_id: PAGE_ID})
         self.assertEqual(upstream.records, [])
         self.click('[data-action=execute]')
         self.wait("document.querySelector('.ew-api-table')?.innerText.includes(" + json.dumps(PAGE['title']) + ")")

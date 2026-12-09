@@ -976,10 +976,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-panel.ew-vd :is(.ew-vd-pick,.ew-vd-group,.ew-vd-option,.ew-run-back,.ew-run-nav>.ew-icon-button):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
 #ees-work-panel.ew-vd .ew-vd-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--ees-line-control)}
 #ees-work-panel.ew-vd .ew-vd-final{display:flex;align-items:center;gap:6px;height:30px;padding-left:11px;box-sizing:border-box;font-size:13px;line-height:20px;font-weight:500;color:var(--ees-text-primary)}
-#ees-work-panel.ew-vd .ew-vd-group{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:10px 12px;border:0;border-radius:6px;background:transparent;text-align:left;font-size:14px;line-height:20px;font-weight:400;color:var(--ees-text-strong)}
-#ees-work-panel.ew-vd .ew-vd-group-label{flex:1}
-#ees-work-panel.ew-vd .ew-vd-group>.ew-icon:first-child{transition:transform var(--ees-motion-fast)}
-#ees-work-panel.ew-vd .ew-vd-group[aria-expanded=true]>.ew-icon:first-child{transform:rotate(90deg)}
 #ees-work-panel.ew-vd .ew-vd-menu{position:absolute;z-index:30;display:grid;gap:2px;width:180px;box-sizing:border-box;padding:4px;border:1px solid var(--ees-line-divider);border-radius:8px;background:var(--ees-surface-default);box-shadow:0 4px 12px #1118270d,0 1px 2px #11182708;animation:ew-vd-open var(--ees-motion-open) var(--ees-motion-open-easing)}
 @keyframes ew-vd-open{from{opacity:0;transform:var(--ees-motion-offset,translateY(-4px))}to{opacity:1;transform:none}}
 #ees-work-panel.ew-vd .ew-vd-option{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:0;padding:6px 8px;border:0;border-radius:6px;background:transparent;text-align:left;font-weight:400}
@@ -1088,20 +1084,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-panel.ew-vd>.ew-operation-nav>span{flex:1;}
 #ees-work-panel.ew-vd>.ew-operation-nav>.ew-icon-button{display:flex;align-items:center;justify-content:center;flex:none;width:32px;min-height:32px;padding:0;border:0;background:transparent;}
 #ees-work-panel.ew-vd>.ew-operation-nav>.ew-icon-button>.ew-icon{width:14px;height:14px;}
-#ees-work-panel.ew-vd .ew-operation-overview{padding:20px;}
-#ees-work-panel.ew-vd .ew-operation-overview>h2{margin:0;font-size:20px;font-weight:700;line-height:28px;color:var(--ees-text-primary);}
-#ees-work-panel.ew-vd .ew-operation-context{display:grid;grid-template-columns:68px minmax(0,1fr);gap:6px 12px;margin:20px 0 24px;font-size:13px;font-weight:400;line-height:20px;}
-#ees-work-panel.ew-vd .ew-operation-context>dt{color:var(--ees-text-tertiary);}
-#ees-work-panel.ew-vd .ew-operation-context>dd{margin:0;overflow-wrap:anywhere;color:var(--ees-text-primary);}
-#ees-work-panel.ew-vd .ew-operation-stages{margin:0;}
-#ees-work-panel.ew-vd .ew-operation-stages>h3{height:28px;margin:0;font-size:14px;font-weight:700;line-height:20px;color:var(--ees-text-primary);}
-#ees-work-panel.ew-vd .ew-operation-stage{position:relative;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:71px;padding:12px 0 13px;overflow:hidden;border:0;border-radius:6px;background:transparent;text-align:left;}
-#ees-work-panel.ew-vd .ew-operation-stage::after{position:absolute;bottom:0;left:0;width:100%;height:1px;background:var(--ees-line-divider);content:"";}
-#ees-work-panel.ew-vd .ew-operation-stage>span{display:grid;flex:1;min-width:0;gap:4px;}
-#ees-work-panel.ew-vd .ew-operation-stage strong{font-size:15px;font-weight:500;line-height:22px;color:var(--ees-text-primary);}
-#ees-work-panel.ew-vd .ew-operation-stage small{font-size:13px;font-weight:400;line-height:20px;color:var(--ees-text-tertiary);}
-#ees-work-panel.ew-vd .ew-operation-stage>.ew-icon{width:14px;height:14px;}
-#ees-work-panel.ew-vd .ew-operation-stage:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px;}
 #ees-work-panel.ew-vd .ew-vd-prior-selections{margin-top:12px;}
 #ees-work-panel.ew-vd .ew-vd-prior-selections>.ew-vd-selection-record{margin-top:12px;}
 
@@ -1292,13 +1274,11 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-stage-deadline>h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-stage-deadline>.ew-schedule-offset-fields{margin-top:10px;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-note{min-height:21px;margin-top:12px;font-size:12px;line-height:18px;font-weight:500;color:var(--ees-text-secondary);}
-#ees-work-designer:not([data-author-tab=tools]) .ew-schedule-section>[data-author-action=start_input_add]{display:block;width:auto;min-height:34px;margin-top:12px;padding:6px;font-size:14px;line-height:22px;font-weight:500;text-align:left;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition){min-width:0;margin-top:16px;padding:20px 0;border-top:1px solid var(--ew-line);}
-#ees-work-designer:not([data-author-tab=tools]) .ew-start-input-definition+.ew-start-input-definition,#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition+.ew-judgment-definition{margin-top:0;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition)>.ew-author-heading{justify-content:space-between;margin:0;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition) h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
-#ees-work-designer:not([data-author-tab=tools]) :is(.ew-start-input-definition,.ew-judgment-definition)>.ew-author-fields{margin:18px 0 0;}
-#ees-work-designer:not([data-author-tab=tools]) .ew-start-input-definition .ew-author-inline{font-weight:400;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition{min-width:0;margin-top:16px;padding:20px 0;border-top:1px solid var(--ew-line);}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition+.ew-judgment-definition{margin-top:0;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition>.ew-author-heading{justify-content:space-between;margin:0;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition h4{margin:0;font-size:13px;line-height:22.1px;font-weight:500;}
+#ees-work-designer:not([data-author-tab=tools]) .ew-judgment-definition>.ew-author-fields{margin:18px 0 0;}
 #ees-work-designer:not([data-author-tab=tools]) .ew-schedule-section>.ew-author-empty{min-height:21px;margin:0;padding:0;text-align:left;font-size:12px;line-height:18px;font-weight:500;color:var(--ees-text-secondary);}
 #ees-work-designer:not([data-author-tab=tools]) .ew-author-rule-card{display:block;margin:0;padding:16px 0 0;border:0;border-radius:0;background:var(--ees-surface-sidebar);}
 #ees-work-designer:not([data-author-tab=tools]) .ew-author-rule-card h3{margin:0 0 12px;font-size:15px;line-height:22px;font-weight:500;}
@@ -1722,7 +1702,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-panel.ew-vd .ew-authored-confirmed-by{margin:0 0 14px;font-size:12px;line-height:18px;color:var(--ees-text-secondary);}
 #ees-work-panel.ew-vd .ew-authored-evidence{margin-top:16px;padding-top:16px;border-top:1px solid var(--ees-line-divider);}
 #ees-work-panel.ew-vd .ew-authored-old{margin:0 0 12px;color:var(--ees-text-secondary);font-size:12px;}
-#ees-work-panel.ew-vd .ew-authored-stage-status{flex:none;font-size:13px;line-height:21px;color:var(--ees-text-secondary);}
 #ees-work-panel.ew-vd .ew-authored-progress{margin:10px 0 0;font-size:12px;line-height:18px;color:var(--ees-text-secondary);}
 #ees-work-panel.ew-vd .ew-authored-run-caption{margin:14px 8px 0;font-size:12px;line-height:18px;color:var(--ees-text-secondary);}
 #ees-work-panel.ew-vd .ew-authored-start-note{margin:16px 8px 0;padding:16px;border-radius:8px;background:var(--ees-surface-muted);font-size:13px;line-height:21px;}
@@ -1998,8 +1977,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel:has(#ees-work-designer, .ew-centered-stage, .ew-records-screen) {
   --ees-surface-panel: var(--ees-surface-work-canvas);
 }
-[data-ees-work-surface] #ees-work-panel #ees-work-content.ew-centered-overview { padding-top: 20px; }
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-operation-overview { padding: 0; }
 [data-ees-work-surface] #ees-work-panel #ees-work-content.ew-centered-stage,
 [data-ees-work-surface] #ees-work-panel #ees-work-content:has(.ew-records-screen) { padding-top: 28px; }
 [data-ees-work-surface] #ees-work-panel .ew-center-breadcrumb {
@@ -2447,7 +2424,7 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 }
 #ees-work-designer [data-api-catalog] *, #ees-work-designer [data-api-catalog] *::before { box-sizing:border-box; }
 #ees-work-designer [data-api-catalog] .ew-api-controls { display:block; border:0; padding:0; margin:0; min-width:0; }
-#ees-work-designer [data-api-catalog] :is(.ew-api-head,.ew-api-head>div,.ew-api-actions,.ew-api-subhead,.ew-api-tabs,.ew-api-foot,.ew-api-service) {display:flex;align-items:center;gap:8px;}
+#ees-work-designer [data-api-catalog] :is(.ew-api-head,.ew-api-head>div,.ew-api-actions,.ew-api-subhead,.ew-api-tabs,.ew-api-foot) {display:flex;align-items:center;gap:8px;}
 #ees-work-designer [data-api-catalog] .ew-api-head {justify-content:space-between;gap:16px;min-height:34px;margin:0 0 16px;flex-wrap:wrap;}
 #ees-work-designer [data-api-catalog] :is(h2,h3) {margin:0;line-height:1.5;color:var(--ees-text-strong);}
 #ees-work-designer [data-api-catalog] h2 {font-size:20px;font-weight:700;}
@@ -2496,8 +2473,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] :is([data-method=GET],[data-method=HEAD],[data-method=OPTIONS]) .ew-api-method {border-color:var(--ees-line-control);background:transparent;color:var(--ees-text-primary);}
 #ees-work-designer [data-api-catalog] .ew-api-legacy {margin-top:18px;font-size:13px;}
 #ees-work-designer [data-api-catalog] .ew-api-card {border:1px solid var(--ees-line-control);background:#fff;border-radius:6px;padding:15px;margin:12px 0;}
-#ees-work-designer [data-api-catalog] .ew-api-service {padding:12px 0;border-bottom:1px solid var(--ees-line-divider);}
-#ees-work-designer [data-api-catalog] .ew-api-service button {margin-left:auto;}
 #ees-work-designer [data-api-catalog] :is(.ew-api-map-head,.ew-api-map) {display:grid;align-items:center;gap:8px;}
 #ees-work-designer [data-api-catalog] [data-map-kind=inputs] {grid-template-columns:minmax(0,1fr) 84px 96px 72px minmax(0,1fr) 28px;}
 #ees-work-designer [data-api-catalog] [data-map-kind=fields] {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 96px 28px;}
@@ -2506,7 +2481,7 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .ew-api-advanced[open]>.ew-api-map {margin-bottom:0;}
 #ees-work-designer [data-api-catalog] .ew-api-map :is(input,select) {height:34px;padding:4px 8px;font-size:13px;line-height:20px;}
 #ees-work-designer [data-api-catalog] .ew-api-map select {padding-inline:6px 2px;}
-#ees-work-designer [data-api-catalog] :is(.ew-api-search,.ew-api-map label)>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#ees-work-designer [data-api-catalog] .ew-api-map label>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 #ees-work-designer [data-api-catalog] .ew-api-btn.remove {width:28px;min-height:28px;padding:0;color:var(--ees-text-secondary);font-size:16px;line-height:1;}
 #ees-work-designer [data-api-catalog] .ew-api-choice {display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px 0;}
 #ees-work-designer [data-api-catalog] .ew-api-choice small {display:block;}
@@ -2540,7 +2515,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] dialog[data-api-modal] {position:fixed;inset:0;width:min(620px,calc(100vw - 32px));max-height:85vh;overflow:auto;margin:auto;padding:22px 26px;background:var(--ees-surface-panel);color:var(--ees-text-strong);border:1px solid var(--ees-line-divider);border-radius:8px;}
 #ees-work-designer [data-api-screen=impact] dialog[data-api-modal] {width:min(716px,calc(100vw - 32px));}
 #ees-work-designer [data-api-catalog] dialog[data-api-modal]::backdrop {background:rgb(31 36 46 / 30%);}
-#ees-work-designer [data-api-catalog] .ew-api-service-close {justify-content:flex-end;margin-top:14px;}
 #ees-work-designer [data-api-catalog] .ew-api-route {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 18px;overflow-wrap:anywhere;}
 #ees-work-designer [data-api-catalog] .ew-api-route>span {color:var(--ees-text-secondary);}
 #ees-work-designer [data-api-catalog] .ew-api-route strong {font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;font-weight:500;}
@@ -2552,13 +2526,11 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .ew-api-choice {display:flex;flex-direction:row;gap:8px;min-height:42px;padding:7px 10px;margin:10px 0;background:var(--ees-surface-hover);border-radius:5px;}
 #ees-work-designer [data-api-catalog] .ew-api-choice input {width:16px;height:16px;min-height:0;margin:0;}
 #ees-work-designer [data-api-catalog] .ew-api-destination {margin:12px 0;border:0;background:transparent;font-size:13px;}
-/* Workspace design mock 17, revision 2, step 1: the API list is one table under a search row,
+/* Workspace design mock 17, revision 2, step 1: the API list is one grouped table,
    an opened API shows what is sent beside what comes back, and editing keeps save at the bottom. */
 #ees-work-designer [data-api-catalog] {container:ees-api-catalog / inline-size;}
 #ees-work-designer [data-api-catalog] .ew-api-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;}
-#ees-work-designer [data-api-catalog] .ew-api-search {flex:1 1 220px;max-width:360px;}
-#ees-work-designer [data-api-catalog] .ew-api-search input {height:36px;padding:5px 12px;}
-#ees-work-designer [data-api-catalog] .ew-api-toolbar h2 {margin-left:auto;color:var(--ees-text-secondary);font-size:13px;line-height:20px;font-weight:400;white-space:nowrap;}
+#ees-work-designer [data-api-catalog] .ew-api-toolbar h2 {margin-right:auto;color:var(--ees-text-secondary);font-size:13px;line-height:20px;font-weight:400;white-space:nowrap;}
 #ees-work-designer [data-api-screen=detail] .ew-api-head {align-items:flex-start;flex-wrap:nowrap;margin-bottom:12px;}
 #ees-work-designer [data-api-catalog] .ew-api-head>.ew-api-title {display:block;flex:1;min-width:0;}
 #ees-work-designer [data-api-catalog] .ew-api-title p {margin:4px 0 0;color:var(--ees-text-secondary);word-break:keep-all;overflow-wrap:anywhere;}
@@ -2693,12 +2665,6 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-add-row > .ew-inline-error {flex-basis:100%;margin:0;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-stage-body > .ew-add-row {margin:4px 0 4px 10px;}
 /* Start questions: the heading, the count and the add control on one row. */
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs {margin-top:24px;padding-top:16px;border-top:1px solid var(--ees-line-divider);}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row {justify-content:flex-start;gap:8px;margin:0;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > h3 {font-size:14px;line-height:20px;font-weight:700;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > small {margin-left:0;font-weight:400;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-row > .ew-author-link {margin-left:8px;}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-content-start-inputs > .ew-start-input-definition:first-of-type {margin-top:12px;}
 /* A human job: the task on the left, how it is confirmed on the right. The order is unchanged. */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-job-col {display:grid;gap:18px;align-content:start;min-width:0;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-job-col > p {margin:0;color:var(--ees-text-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere;}
@@ -2714,15 +2680,9 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel .ew-home-pending button:hover {background:var(--ees-surface-hover);}
 [data-ees-work-surface] #ees-work-panel .ew-home-pending button strong {flex:1;min-width:0;font-weight:500;}
 [data-ees-work-surface] #ees-work-panel .ew-home-pending button small {font-size:12px;color:var(--ees-text-secondary);}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head {display:flex;align-items:flex-start;gap:16px;}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head > div {flex:1;min-width:0;}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head h2 {margin:0;font-size:20px;font-weight:700;line-height:28px;color:var(--ees-text-primary);}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-purpose {margin:6px 0 0;color:var(--ees-text-secondary);overflow-wrap:anywhere;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-last-run {display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12px;line-height:18px;color:var(--ees-text-secondary);}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-last-run > i {flex:none;width:6px;height:6px;border-radius:50%;background:var(--ees-status-success,#2a7d4f);}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head .ew-stage-run-button {width:108px;height:34px;}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head .ew-stage-run-button:not(:disabled) {background:var(--ees-brand-solid);color:var(--ees-text-inverse);}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-overview-head .ew-stage-run-button:not(:disabled):hover {background:var(--ees-brand-hover);}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-confirm {display:inline-flex;align-items:stretch;flex:none;border:1px solid var(--ees-line-control);border-radius:6px;overflow:hidden;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-confirm > button {min-height:30px;padding:0 12px;border:0;border-radius:0;background:var(--ees-surface-default);box-shadow:none;font-size:13px;line-height:20px;font-weight:500;color:var(--ees-text-primary);cursor:pointer;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-confirm > button + button {display:inline-flex;align-items:center;padding:0 8px;border-left:1px solid var(--ees-line-control);}
@@ -2846,10 +2806,8 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 /* a section: its name, how many, then its rows */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading{align-items:baseline;gap:8px;margin-top:24px;padding:0 0 10px}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading .ew-help-trigger{align-self:center;border-radius:var(--ees-radius-control)}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-content-heading,.ew-start-row) h3{font:var(--ees-type-heading);letter-spacing:-.01em}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-content-heading,.ew-start-row) small{font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-start-row{align-items:baseline;gap:8px}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-start-inputs{margin-top:24px;padding-top:20px;border-top-color:var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading h3{font:var(--ees-type-heading);letter-spacing:-.01em}
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-content-heading small{font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
 /* stages: one surface, hairlines between them; an open one shows a line under its name. Its number is not filled:
    only where I am takes a fill, and an open stage is not that. */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] .ew-stage-list{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default)}
@@ -2897,9 +2855,9 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer:not([data-author-tab=tools])[data-api-overview=false][data-author-split=false]>footer>.ew-primary:not(:disabled){box-shadow:var(--ees-shadow-raised)}
 
 /* -- what adds something or opens more reads as a link: one shape, the accent, a tint on hover, never an underline -- */
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=start_input_add],[data-author-action=stage_edit]),
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=stage_edit]),
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-under>.ew-vd-more>.ew-text{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:28px;padding:4px 8px;border:0;border-radius:var(--ees-radius-control);background:transparent;font:var(--ees-type-label);font-weight:500;color:var(--ees-accent);text-decoration:none;cursor:pointer}
-[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=start_input_add],[data-author-action=stage_edit]):hover,
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job],[data-author-action=stage_edit]):hover,
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-vd-under>.ew-vd-more>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint);text-decoration:none}
 /* at a left edge the word, not the hover shape, keeps the edge */
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false][data-api-overview=false] :is(.ew-stage-add,[data-author-action=add_job]),
@@ -2950,26 +2908,26 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-list>.ew-center-task-row[data-expanded=true]>.ew-vd-item{background:var(--ees-accent-tint);box-shadow:inset 3px 0 0 var(--ees-accent)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-list>.ew-center-task-row[data-expanded=true] .ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
 /* the checks of a job: on the job name's edge */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks{margin:0 16px 0 52px;padding-bottom:8px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks>li{gap:12px;font:var(--ees-type-body)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks label{gap:12px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:1.5px solid var(--ees-line-check);border-radius:5px;background-color:var(--ees-surface-default)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks label:hover input[type=checkbox]:not(:disabled){border-color:var(--ees-accent)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks input[type=checkbox]:checked{border-color:var(--ees-brand-solid);background-color:var(--ees-brand-solid)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks input[type=checkbox]:disabled{border-color:var(--ees-line-disabled);background-color:var(--ees-surface-note)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks .ew-vd-check-done{width:18px;height:18px;border-radius:5px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks li[data-done=true]>span:not(.ew-vd-check-done){color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-checks small{font:var(--ees-type-meta);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks{margin:0 16px 0 52px;padding-bottom:8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks>li{gap:12px;font:var(--ees-type-body)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks label{gap:12px}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:1.5px solid var(--ees-line-check);border-radius:5px;background-color:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks label:hover input[type=checkbox]:not(:disabled){border-color:var(--ees-accent)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks input[type=checkbox]:checked{border-color:var(--ees-brand-solid);background-color:var(--ees-brand-solid)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks input[type=checkbox]:disabled{border-color:var(--ees-line-disabled);background-color:var(--ees-surface-note)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks .ew-vd-check-done{width:18px;height:18px;border-radius:5px}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks li[data-done=true]>span:not(.ew-vd-check-done){color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row,.ew-run-job)>.ew-vd-checks small{font:var(--ees-type-meta);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
 /* what a job asks for, under its row: the same edge, no box inside the row */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under{padding-left:52px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under>.ew-vd-job-values{margin:0;padding:14px 20px 10px 0;border:0;border-radius:0;background:transparent}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under>.ew-vd-more{padding:0 20px 12px 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-tool-detail h4{font:var(--ees-type-label);font-weight:600;color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-ask-values :is(dt,dt label){font:var(--ees-type-label);color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-ask-values :is(input,textarea){min-height:40px;padding:8px 12px;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-control);font:var(--ees-type-body);color:var(--ees-text-primary);background-color:var(--ees-surface-default)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-ask-values :is(input,textarea):hover{border-color:var(--ees-line-control-hover)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-ask-values :is(input,textarea):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-1px;border-color:var(--ees-accent);box-shadow:none}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-center-task-row>.ew-vd-under .ew-vd-ask-values :is(input,textarea)[aria-invalid=true]{border-color:var(--ees-status-danger)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-tool-detail h4{font:var(--ees-type-label);font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-ask-values :is(dt,dt label){font:var(--ees-type-label);color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-ask-values :is(input,textarea){min-height:40px;padding:8px 12px;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-control);font:var(--ees-type-body);color:var(--ees-text-primary);background-color:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-ask-values :is(input,textarea):hover{border-color:var(--ees-line-control-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-ask-values :is(input,textarea):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-1px;border-color:var(--ees-accent);box-shadow:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd :is(.ew-center-task-row>.ew-vd-under,.ew-run-job-under) .ew-vd-ask-values :is(input,textarea)[aria-invalid=true]{border-color:var(--ees-status-danger)}
 
 /* -- the first screen of 업무 (P3): the same words on the scale ------------------------------------------------------ */
 [data-ees-work-surface] #ees-work-panel .ew-empty.ew-work-home{padding:0}
@@ -3068,3 +3026,196 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=true] .ew-tool-card dd{margin:0;min-width:0;font:inherit;color:var(--ees-text-primary);overflow-wrap:anywhere}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=true] .ew-tool-card dd>[data-author-action=job_api_example]{display:inline-block;margin:-4px 0 -4px -8px;padding:4px 8px;border:0;border-radius:6px;background:transparent;font:inherit;font-weight:500;color:var(--ees-accent);cursor:pointer}
 [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=true] .ew-tool-card dd>[data-author-action=job_api_example]:hover{background:var(--ees-accent-tint)}
+
+/* ---- A procedure on the work side as one screen (2026-12-06, design mock 24 revision 4) ----
+   Its stages and, under the open stage, that stage's jobs. The head, the tabs and the heading row are the stage
+   screen's own parts (.ew-centered-stage), one level up. Every row, stage or job, keeps the same places at its right
+   end: where it stands, what the tool does (실행, 다시 실행, 모두 실행), what the person does (적합, 판정 선택, 판정 바꾸기,
+   목록 확정, 작업 화면 열기), and the fold. The same thing to do is in the same place on every row, whatever the job is
+   and however far it has got, and a button never moves under the row: under an open row there is only what the job
+   holds (its values, its record). The way on with the procedure (시작, 이어서 하기, 끝내기) is the one dark button of the
+   heading row, which stays in sight. A stage is set apart by its level, not by decoration: a larger number and name,
+   and its jobs indented under it beside the rail.
+   The rules are the mock's new-screen blocks as they were drawn (revision 2, then what revisions 3 and 4 changed);
+   what the mocks did not draw is marked (not drawn). */
+/* the screen itself takes the focus after 끝내기; it is not a control and shows no ring */
+[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-procedure-run:focus{outline:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-overview-purpose{flex-basis:100%;margin:0;font:var(--ees-type-body);color:var(--ees-text-secondary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>.ew-center-scope{flex-basis:100%}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-last-run{flex-basis:100%;margin:4px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:auto}
+/* why a round cannot start: the product's warning line, above the heading row, with the way to mend it at its end */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 0 4px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>span{flex:1 1 280px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text{flex:none;min-height:24px;padding:2px 8px;margin:0 -8px 0 0;border-radius:var(--ees-radius-control);font:inherit;font-weight:600;color:var(--ees-accent);text-decoration:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint)}
+/* the tree */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree{container:ees-run-tree / inline-size}
+/* the places at the right end of every row: where it stands (112), what the tool does (108), what the person does
+   (108), the fold (14) */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) 112px 108px 108px 14px;align-items:center;column-gap:12px;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row):hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){display:flex;align-items:flex-start;min-width:0;min-height:0;margin:0;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):hover{background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px;box-shadow:none;border-radius:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{display:flex;align-items:center;gap:6px;min-width:0;font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state[data-quiet]{font-weight:400;color:var(--ees-text-tertiary)}
+/* the dot's place is kept on every row, so the words of the state start on one line */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state>.ew-run-nodot{flex:none;width:8px;height:8px}
+/* the place of the button is not part of the fold: a press there that misses a button does nothing */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{display:flex;align-self:stretch;align-items:center;min-width:0;cursor:default}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-confirm){width:100%}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run{justify-content:center;padding:0 8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>.ew-vd-confirm-main{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{width:14px;height:14px;transition:transform var(--ees-motion-fast) var(--ees-motion-open-easing)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-open=true]>.ew-run-stage-row>.ew-run-fold,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-expanded=true]>.ew-run-job-row>.ew-run-fold{transform:rotate(90deg)}
+/* a stage: the larger number on the rail, its name at the heading step */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:56px;padding:0 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:first-child>.ew-run-stage-row{border-radius:11px 11px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:last-child:not([data-open=true])>.ew-run-stage-row{border-radius:0 0 11px 11px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{gap:14px;padding:14px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>strong{margin-top:2px;font:var(--ees-type-heading);letter-spacing:-.01em;color:var(--ees-text-primary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>.ew-center-task-number{flex:0 0 28px;width:28px;height:28px;font:var(--ees-type-label);font-weight:700;color:var(--ees-text-primary);border-color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row{cursor:default}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row:hover{background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row::before{left:29px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:first-child::before{top:28px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:last-child::before{height:28px}
+/* its jobs: indented to the stage's name, one line between them, no box inside the list */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs{padding:0 0 10px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job{position:relative}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{content:"";position:absolute;top:0;left:58px;right:16px;height:1px;background:var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{min-height:56px;padding:0 16px 0 58px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle{gap:12px;padding:6px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle>.ew-center-task-number{flex:0 0 22px;width:22px;height:22px;margin-top:11px;border-color:var(--ees-line-control);background:var(--ees-surface-default);font:var(--ees-type-meta);font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text{display:grid;gap:2px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small{font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small>b{font-weight:600;color:var(--ees-text-label)}
+/* the job opened: the accent of the job in hand; under its row, what the job holds */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true]>.ew-run-job-row{background:var(--ees-accent-tint)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true] .ew-run-job-toggle>.ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px 14px 92px;background:var(--ees-accent-tint)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>p{flex:1 1 220px;min-width:0;margin:0;font:var(--ees-type-label);color:var(--ees-text-secondary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text{flex:none;min-height:28px;padding:4px 8px;margin-right:-8px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:500;color:var(--ees-accent);text-decoration:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-none{margin:0;padding:10px 16px 6px 58px;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+/* (not drawn) the controls of the person place take its width */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-pick{width:100%}
+/* a person's check list stays under its row, in line with the job's name */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin:0 16px 0 92px;padding-bottom:8px}
+/* under an open job: the values it asks for and what came back first, then the record line; the record itself opens
+   below the line */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>:is(.ew-vd-job-values,.ew-vd-evidence){flex:1 1 100%;min-width:0;margin:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-job-values{padding:4px 0 6px;border:0;border-radius:0;background:transparent}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-evidence-toggle{flex:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-evidence-toggle:hover{background:var(--ees-surface-default)}
+/* (not drawn) a job run by a tool written here keeps its card, set in at the jobs' indent */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-authored>.ew-authored-stage-card{margin:8px 16px 8px 58px;border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-control)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-authored>.ew-authored-stage-card::before{content:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs>:is(.ew-authored-start-note,.ew-authored-run-caption){margin:8px 16px 0 58px}
+/* one shape (revision 4) · every button of the two places is one shape: the same frame, corner, height and weight, whatever it
+   does and however far the job has got. The owner asked for the framed and the frameless buttons to be made one, and
+   then, seeing them all alike, that what is to do must still stand out, with 다시 실행 in sight on a folded row.
+   So the shape never changes, and only the fill says which is which:
+   - to do now (실행, 모두 실행, 적합, 판정 선택, 목록 확정, 작업 화면 열기; 다시 실행 after a failure, 판정 바꾸기 after a poor
+     answer): filled with the accent, framed with the accent
+   - done, and still possible (다시 실행, 판정 바꾸기, 작업 화면 열기 to look again): the plain frame on the surface
+   The fill is a step deeper than the tint of an unfolded row, so a button to do does not sink into that row. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{font-weight:500;color:var(--ees-text-primary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick)[data-quiet]:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm{border-color:var(--ees-accent);background:color-mix(in srgb,var(--ees-accent) 14%,var(--ees-surface-default));color:var(--ees-accent-strong)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{background:transparent;color:var(--ees-accent-strong)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button+button{border-left-color:var(--ees-accent)}
+/* while the tool runs the button is off in its place: the same shape, the product's look of a control that is off */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}
+/* (not drawn; found in review 2026-12-07) while something is being saved or run the usual answer of a row cannot be
+   pressed: it looks off as 실행 beside it does, not like a thing to do now */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled){border-color:var(--ees-line-disabled);background:var(--ees-surface-muted)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button:hover{background:transparent;color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button+button{border-left-color:var(--ees-line-disabled)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled):hover,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button:hover:not(:disabled){background:color-mix(in srgb,var(--ees-accent) 22%,var(--ees-surface-default))}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-evidence-toggle{color:var(--ees-accent)}
+/* every button of the two places is one height */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-pick,.ew-vd-confirm),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{height:32px;min-height:32px}
+/* names and descriptions break between words */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle>strong,.ew-run-job-text>strong,.ew-run-job-text>small){word-break:keep-all}
+/* the heading row stays in sight while the list scrolls: the one dark button (시작, 이어서 하기, 끝내기) is always there.
+   It sticks to the top edge of the screen: the screen's own top padding (24px) is taken off, or the list would show
+   through above it */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;padding:8px 0;margin-top:-8px;margin-bottom:4px;background:var(--ees-surface-default)}
+/* (not drawn; found on the built program 2026-12-06) what is brought into sight in the list stops under the heading
+   row that stays, not behind it: the stage that 이어서 하기 opens, and a row or a button that takes the focus. The row
+   covers 54px at the top of the list and has 4px under it. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-tree :is(.ew-run-stage,button,input,select,textarea,a){scroll-margin-top:58px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-pick{justify-content:center;padding:0 8px;text-align:center}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-pick>span{flex:0 1 auto}
+/* a ticked item keeps its name whole on a narrow list: when and who go to the next line */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks>li{flex-wrap:wrap;row-gap:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks>li>span:not(.ew-vd-check-done){flex:none}
+/* a list 640px or less: the state and the two places go under the name on one line, each still at its own place */
+@container ees-run-tree (max-width:640px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto 108px minmax(0,1fr) 14px;row-gap:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){grid-column:1 / 4;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:4;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{padding-bottom:6px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{grid-column:1;grid-row:2;align-self:center;box-sizing:border-box;width:132px;min-height:20px;margin:0 0 12px 42px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row .ew-run-state{width:112px;margin-left:34px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{display:flex;grid-row:2;align-self:center;justify-self:start;width:108px;margin:0 0 12px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act:empty{display:flex}
+ /* a row that may have a button in this round keeps the height of one also while its places are empty, so nothing
+    below it moves when a button comes or goes */
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row)[data-places=keep] .ew-run-act{min-height:32px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=run]{grid-column:2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=person]{grid-column:3 / 5}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{padding-left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding-left:78px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin-left:78px}
+ /* (not drawn) the card of a written tool is set in with the rows */
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-authored>.ew-authored-stage-card{margin-left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs>:is(.ew-authored-start-note,.ew-authored-run-caption){margin-left:44px}
+}
+/* a list 445px or less: the state on its own line and the two places under it */
+@container ees-run-tree (max-width:445px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto minmax(0,1fr) 14px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){grid-column:1 / 3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{grid-column:1 / 4;margin-bottom:8px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{grid-row:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=run]{grid-column:1;margin-left:62px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row .ew-run-act[data-slot=run]{margin-left:34px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=person]{grid-column:2 / 4}
+ /* a row that has no button in this round (a check list, a folded stage, any row before the round) has no third line */
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row)[data-places=none] .ew-run-act{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks>li>small{flex-basis:100%;margin:0 0 6px 30px}
+}
+/* (not drawn; found on the built program 2026-12-06) the narrowest list the mock drew is 319px inside (a 360px
+   window). The product keeps its rail of icons beside the list, so in a window under about 416px its list is narrower
+   than that (263px inside at 360px) and the second place left the list. Under the mock's narrowest the line of the two
+   places starts at the left edge of the row (the same line on a stage row and on a job row), so both stay inside. */
+@container ees-run-tree (max-width:318px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=run]{margin-left:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row .ew-run-act[data-slot=run]{margin-left:-28px}
+}
+
+/* Tools catalog, mock 25 revision 2. */
+#ees-work-designer [data-api-catalog] .service-group{position:relative}
+#ees-work-designer [data-api-catalog] .service-add-row{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:7px 4px;border:0;border-bottom:1px solid var(--ees-line-divider);background:transparent;color:var(--ees-text-secondary);text-align:left;font:500 13px/20px var(--ees-font-sans);cursor:pointer}
+#ees-work-designer [data-api-catalog] .service-add-row span:first-child{display:inline-grid;place-items:center;width:16px;font-size:17px;font-weight:400}
+#ees-work-designer [data-api-catalog] .service-add-row:hover,#ees-work-designer [data-api-catalog] .service-add-row:focus-visible{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+#ees-work-designer [data-api-catalog] .service-add-row:disabled{cursor:default;opacity:.6}
+/* The rename button is a sibling of the disclosure, so it never folds a group. */
+#ees-work-designer [data-api-catalog] .service-group>.ew-api-group>summary{padding-right:96px}
+#ees-work-designer [data-api-catalog] .service-group>.rename{position:absolute;top:12px;right:4px;min-height:30px;padding:2px 5px;gap:5px;color:var(--ees-brand-text);font-size:12px;background:transparent}
+#ees-work-designer [data-api-catalog] .service-group>.rename:hover{background:var(--ees-surface-hover);color:var(--ees-text-strong)}
+#ees-work-designer [data-api-catalog] .rename svg{width:13px;height:13px;flex:none}
+#ees-work-designer [data-api-catalog] .service-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;padding:10px 4px;border-bottom:1px solid var(--ees-line-control)}
+#ees-work-designer [data-api-catalog] .service-form label{flex:1 1 180px;max-width:340px}
+#ees-work-designer [data-api-catalog] .service-form input:not([type=checkbox]){height:36px;padding:4px 10px;font-size:13px}
+#ees-work-designer [data-api-catalog] .service-form>button{align-self:flex-end;min-height:36px}
+#ees-work-designer [data-api-catalog] .empty-service{display:flex;gap:8px;align-items:center;min-height:44px;padding:14px 96px 6px 28px;border-bottom:1px solid var(--ees-line-control);font-weight:500;overflow-wrap:anywhere}
+#ees-work-designer [data-api-catalog] .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}
+#ees-work-designer [data-api-catalog] .service-form .err{width:100%;margin:0;color:#983c31;font-size:13px}
+#ees-work-designer [data-api-catalog] .service-form [data-api-action=service-delete]{margin-left:auto;white-space:nowrap}
