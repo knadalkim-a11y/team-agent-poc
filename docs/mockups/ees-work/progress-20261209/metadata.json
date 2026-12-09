@@ -9,17 +9,18 @@
   "why": "날짜(기한)를 전제로 그렸고 화면 10개와 결정 14가지라 파악하기 어려웠음"
  },
  "base_commit": "1313461",
- "product_commit": "28ccae6",
+ "product_commit": "9dedcbe",
+ "renumbered": "이 브랜치에서 26번으로 그렸으나 main이 같은 번호를 도구 상세 목업에 써 27번으로 옮김(2026-12-09). 2판의 26번 시절 파일은 커밋 84347a7",
  "implementation_revision": null,
  "mock": {
-  "file": "docs/mockups/ees-work/design-mock-26-progress.html",
-  "sha256": "1e5e5acfe0239aa1cc37bbad575cd1681fc0462c3aa5c99bd94d687423679624",
-  "bytes": 618901,
-  "source": "docs/mockups/ees-work/design-mock-src/26-progress.html",
-  "source_sha256": "b5ad44aefce68ff8ac2aef191f3dc29eb1a096c37da18e83e4191056d598a714",
+  "file": "docs/mockups/ees-work/design-mock-27-progress.html",
+  "sha256": "03b3ea00f60e5994c3503d705f6dcb64448aa587c95964fe24a225599a9f729c",
+  "bytes": 620874,
+  "source": "docs/mockups/ees-work/design-mock-src/27-progress.html",
+  "source_sha256": "300ea87d61c66cc9d7a62b52933ca64cf16440cfc0d3f2267fc31fa3582dd915",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
-   "ees-work-launcher.css": "8e27942b8f03eb84ef36410bc2234eac230ff10c6b834f6c19e54b621ede169c"
+   "ees-work-launcher.css": "9a53bef0ffca1fae11639d56f2e2196993758dd06e94952edcb0ec6cce8717a7"
   }
  },
  "screens": {
@@ -52,7 +53,7 @@
   "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
  },
  "independent_review": {
-  "revision_1": "네 관점 검토(부서 관리자, 숫자의 정확성, 구현·유지보수, 정보 디자인·접근성), TASK의 26번 항목",
+  "revision_1": "네 관점 검토(부서 관리자, 숫자의 정확성, 구현·유지보수, 정보 디자인·접근성), TASK의 27번 항목",
   "revision_2": "받지 않음"
  },
  "captures": [

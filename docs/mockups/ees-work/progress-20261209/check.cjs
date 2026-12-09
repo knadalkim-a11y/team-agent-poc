@@ -7,7 +7,7 @@
 // evals/artifacts/progress-20261209/validation-report.json for the report. Needs Playwright with Chromium.
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const ROOT=path.resolve(__dirname,'../../../..');
-const FILE=path.resolve(process.argv[2]||path.join(__dirname,'../design-mock-26-progress.html'));
+const FILE=path.resolve(process.argv[2]||path.join(__dirname,'../design-mock-27-progress.html'));
 const OUT=path.resolve(process.argv[3]||__dirname);
 const REPORT=path.resolve(process.argv[4]||path.join(ROOT,'evals/artifacts/progress-20261209/validation-report.json'));
 const SIZES=[[1920,1080],[1440,900],[1366,768],[900,800],[420,800]];
