@@ -793,7 +793,7 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 ## 2026-12-09 · 현황 다시 설계 · 목업 26번 1판(날짜 없이, 화면 셋)
 
 - **요청·범위:** 기한의 전제가 틀린 것을 들은 사용자가 날짜 없이 처음부터 다시 만들자고 했다. 목업만 만들었고 제품 UI·서버·저장 형식은 바꾸지 않았다. [경위·화면·그리지 않은 것](../docs/mockups/ees-work/TASK.md#progress-20261209)
-- **번호가 겹친 것:** 이 브랜치의 지난 현황 시안은 2026-11-30부터 ‘24번’이었는데, 같은 날 다른 세션이 업무 쪽 절차 화면을 24번으로 만들어 main에 넣었고(PR #162) 25번도 main에서 쓰였다. 이 브랜치는 그동안 main을 합치지 않아 몰랐다. 2026-12-09 main `28ccae6`을 합치며 알았고 새 현황은 26번으로 했다. 지난 현황 시안의 파일(`design-mock-24-progress-board.html` 등)은 이 브랜치에 그대로 있다. 재발 방지로 [작업 규칙](../AGENTS.md#design-mock-first)에 목업 번호를 정하기 전과 main을 합칠 때 최신 main의 번호를 확인한다는 문장을 넣었다.
+- **번호가 겹친 것:** 이 브랜치의 지난 현황 시안은 2026-11-30부터 ‘24번’이었는데, 같은 날 다른 세션이 업무 쪽 절차 화면을 24번으로 만들어 main에 넣었고(PR #162) 25번도 main에서 쓰였다. 이 브랜치는 그동안 main을 합치지 않아 몰랐다. 2026-12-09 main `28ccae6`을 합치며 알았고 새 현황은 26번으로 했다. 지난 현황 시안의 파일(`design-mock-24-progress-board.html`, 편집 원본, 캡처 19장, 검사 스크립트, 검사 결과)은 사용자가 지우라고 해 같은 날 지웠다. 커밋 `a9d6cd4`에 남아 있고, 이 문서와 TASK·STATUS·CHANGELOG의 링크 21개를 그 커밋을 가리키게 바꿨다. 재발 방지로 [작업 규칙](../AGENTS.md#design-mock-first)에 목업 번호를 정하기 전과 main을 합칠 때 최신 main의 번호를 확인한다는 문장을 넣었다.
 - **화면의 값 확인(새 작업 규칙대로):** main `28ccae6`의 코드를 읽어 화면의 값이 제품에 있는지 보았다. 작업 상태 `completed`·`excluded`·`failed`, 절차의 `category`(ops·setup·incident), 진행 건의 공장과 시스템이 있다. 날짜·담당·시작한 날은 넣지 않았다. main에 새로 들어온 기한 관련 변경(`f153531`)은 예전에 저장된 기한 값을 읽을 때의 처리이고 기한을 넣는 화면은 아니다.
 - **환경:** Linux 개발 환경, 합성 자료, Chromium(headless, 배율 1), 고정 공식 wheel(0.11.3)의 글꼴로 빌드. 사내 PC에서는 열어 보지 않았다.
 - **브라우저 검사:** [검사 스크립트](../docs/mockups/ees-work/progress-20261209/check.cjs)로 다섯 창 크기에서 241/241, 페이지 오류·콘솔 오류·바깥 요청 0건. 처음 돌렸을 때 모두 통과했으나 캡처를 보니 머리와 첫 목록이 붙어 있었다(지난 시안에서는 탭이 띄워 주던 자리). 머리 아래에 간격을 두고 그 간격을 검사에 더했다. [결과](artifacts/progress-20261209/validation-report.json) · [캡처 6장과 기준 정보](../docs/mockups/ees-work/progress-20261209/metadata.json)
@@ -837,7 +837,7 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 
 - **넣지 않은 것과 까닭:** 완료율 막대의 ‘오늘까지 예정’ 선. ‘예정’을 새로 정의해야 하고, 늦은 업무는 이미 손볼 업무 묶음과 칸의 색이 말하며, 실제로 써 본 사람이 아직 없다. 사이트의 코드와 모양은 쓰지 않았다(제품은 Svelte와 자체 CSS 값을 쓰고, 작업 규칙이 제품 부품을 재사용하라고 한다).
 - **4판에서 바뀐 것:** `손볼 업무 없음` 한 줄(화면 MN12), 접힌 줄에서 `aria-controls` 빼기, 실패 점의 고리. 새 CSS 규칙 116개, 스크립트 266줄.
-- **브라우저 검사:** 저장소의 검사 스크립트로 여섯 창 크기 566/566, 페이지 오류·콘솔 오류·바깥 요청 0건. 더한 검사: 접힌 줄은 없는 요소를 가리키지 않음, 펼친 줄만 있는 요소를 가리킴, 실패 점과 기한 지남 점의 모양이 다름, 손볼 업무가 없을 때 한 줄로 알림. [결과](artifacts/progress-board-20261130/validation-report.json) · [캡처와 기준 정보](../docs/mockups/ees-work/progress-board-20261130/metadata.json)
+- **브라우저 검사:** 저장소의 검사 스크립트로 여섯 창 크기 566/566, 페이지 오류·콘솔 오류·바깥 요청 0건. 더한 검사: 접힌 줄은 없는 요소를 가리키지 않음, 펼친 줄만 있는 요소를 가리킴, 실패 점과 기한 지남 점의 모양이 다름, 손볼 업무가 없을 때 한 줄로 알림. [결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/evals/artifacts/progress-board-20261130/validation-report.json) · [캡처와 기준 정보](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/docs/mockups/ees-work/progress-board-20261130/metadata.json)
 - **미확인:** 4판은 독립 검토를 받지 않았다. 사이트의 라이선스와 나머지 쪽, 화면 낭독기로 실제 듣기, 사내 PC에서 열기, 사용자 의견, 실제 관리자·팀원, Figma(반영하지 않음).
 
 <a id="progress-board-mock-v3-20261206"></a>
@@ -848,7 +848,7 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 - **3판에서 바뀐 것:** 손볼 업무는 가장 오래 지난 다섯까지 보이고 나머지는 `나머지 n개`로 접는다. 줄의 표시를 이름 아래 글과 같은 줄에 두었다. 손볼 업무가 여덟인 예시 화면(MN11)을 더했다. 새 CSS 규칙 111 → 114, 스크립트 252 → 263줄.
 - **노트북 크기에서 표가 보이는지:** 2판은 1366×768에서 표의 머리줄만 걸렸다(독립 검토가 잰 값, 제목 y≈687). 3판은 표시가 붙은 줄도 두 줄 높이라 손볼 업무 넷일 때 표가 첫 화면에 걸리고, 여덟일 때도 다섯만 보여 표의 제목까지 온다. 검사에 ‘노트북 크기에서도 표가 첫 화면에 걸림’을 넣었다. 목업 위의 안내 줄(제품에는 없음)만큼 제품에서는 더 보인다.
 - **몇 %와 기한을 함께 보이는 것:** 현황 화면에서는 보이기로 정했다. [2026-09-22 규칙](../docs/mockups/ees-work/TASK.md#right-panel-20260922)에는 이 화면에 한한 결정과 조건을 한 줄 달았고, 오른쪽 업무 내용 화면의 규칙은 바꾸지 않았다.
-- **브라우저 검사:** 저장소의 검사 스크립트로 여섯 창 크기 524/524, 페이지 오류·콘솔 오류·바깥 요청 0건. [결과](artifacts/progress-board-20261130/validation-report.json) · [캡처 16장과 기준 정보](../docs/mockups/ees-work/progress-board-20261130/metadata.json)
+- **브라우저 검사:** 저장소의 검사 스크립트로 여섯 창 크기 524/524, 페이지 오류·콘솔 오류·바깥 요청 0건. [결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/evals/artifacts/progress-board-20261130/validation-report.json) · [캡처 16장과 기준 정보](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/docs/mockups/ees-work/progress-board-20261130/metadata.json)
 - **미확인:** 3판은 독립 검토를 받지 않았다(2판 검토 뒤에 고친 것과 3판에서 달라진 곳 모두). 사내 PC에서 열기, 사용자 의견, 실제 관리자·팀원, 실제 공장 수와 업무 수, Figma(반영하지 않음).
 
 <a id="progress-board-mock-v2-20261206"></a>
@@ -859,7 +859,7 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 - **1판을 잰 값(2026-12-01, 물음에 답하려고):** 새 CSS 규칙 194개(줄 세 종류 87, 표 50, 일정표 26, 나머지 31), 폭에 따른 배치 단계 4개에 딸린 규칙 51개, 그리는 함수 9개, 화면 상태 값 10개. 처음 화면의 표에 글자 39개, 화살표 19개, 같은 굵기의 % 11개, 문제 표시는 12px 글자 5개였다.
 - **2판에서 줄어든 것:** 새 CSS 규칙 111개, 배치 단계 1개(딸린 규칙 21개), 새 클래스 41 → 22, 스크립트 291 → 252줄, 화면 상태 값 10 → 8, 캡처 29 → 14장. 추정(100~110개)보다 규칙이 하나 많다.
 - **환경:** 작업 브랜치 `claude/dazzling-curie-9pgs9u`(main `f4667f5`), Linux 개발 환경, 합성 자료, Chromium(headless, 배율 1). 사내 PC에서는 열어 보지 않았다.
-- **브라우저 검사:** [검사 스크립트](../docs/mockups/ees-work/progress-board-20261130/check.cjs)를 저장소에 넣었다(`node docs/mockups/ees-work/progress-board-20261130/check.cjs`). 여섯 창 크기에서 467/467 통과, 페이지 오류·콘솔 오류·바깥 요청 0건. 처음에는 437개 중 6개가 실패했는데 검사 쪽 선택자가 화면 밖의 `section`까지 센 탓이었고 화면은 고치지 않았다. [결과와 검사 이름](artifacts/progress-board-20261130/validation-report.json) · [캡처 14장과 기준 정보](../docs/mockups/ees-work/progress-board-20261130/metadata.json)
+- **브라우저 검사:** [검사 스크립트](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/docs/mockups/ees-work/progress-board-20261130/check.cjs)를 저장소에 넣었다(`node docs/mockups/ees-work/progress-board-20261130/check.cjs`). 여섯 창 크기에서 467/467 통과, 페이지 오류·콘솔 오류·바깥 요청 0건. 처음에는 437개 중 6개가 실패했는데 검사 쪽 선택자가 화면 밖의 `section`까지 센 탓이었고 화면은 고치지 않았다. [결과와 검사 이름](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/evals/artifacts/progress-board-20261130/validation-report.json) · [캡처 14장과 기준 정보](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/docs/mockups/ees-work/progress-board-20261130/metadata.json)
 - **독립 검토(처음 그린 2판, 커밋 `cd1956f`):** 결론을 받지 않은 검토자 하나가 네 창 크기와 열세 폭에서 눌러 보고 숫자를 자료와 대조했다. 숫자·요일·넘침·키보드 도달은 문제없었다.
 
   | 지적 | 처리 |
@@ -885,7 +885,7 @@ PR의 최신 EES delivery 실행에서 `ees-work-browser-evidence-native-compose
 
 - **요청·범위:** 사용자가 “5번 현황 화면부터 목업 그려줘”라고 했다(2026-11-30). 새 화면이므로 목업만 만들었고 제품 UI·서버·저장 형식은 바꾸지 않았다. [경위, 화면, 개발 AI가 정해 그린 것, 결정 필요](../docs/mockups/ees-work/TASK.md#progress-board-20261130)
 - **환경:** 작업 브랜치 `claude/dazzling-curie-9pgs9u`(main `f4667f5`에서 시작), Linux 개발 환경, 합성 자료, Chromium(headless, 배율 1). 고정 공식 wheel(0.11.3)의 글꼴로 `scripts/build_design_mock.py`를 돌려 단일 HTML을 만들었다. 사내 PC에서는 열어 보지 않았다.
-- **브라우저 검사:** 여섯 창 크기(1920×1080, 1440×900, 1366×768, 900×800, 640×800, 420×800)에서 처음 화면 → 칸·공장 이름·시스템 이름 → 업무 줄 → 단계, 걸러 보기, 일정 목록과 일정표, 일정에서 업무로 갔다가 돌아오기, 빈 상태·맡은 시스템만·일부를 못 불러옴까지 눌렀다. 524/524 통과, 페이지 오류·콘솔 오류·바깥 요청 0건. 본 것: 숫자(업무 수, 몇 %, 묶음별 단계 수), 옆으로 넘치는 요소 없음, 단추의 이름과 높이, 누른 뒤의 초점, 키보드(Enter)와 초점 표시, 줄 사이 빈 띠 없음, 칸의 단추가 칸을 다 채움, 일정표가 옆으로 밀리지 않음, 안내 줄이 화면 높이의 1/5 이하. [결과와 검사 이름](artifacts/progress-board-20261130/validation-report.json) · [캡처 29장과 기준 정보](../docs/mockups/ees-work/progress-board-20261130/metadata.json). 검사 스크립트는 저장소에 넣지 않았다(이전 목업과 같다).
+- **브라우저 검사:** 여섯 창 크기(1920×1080, 1440×900, 1366×768, 900×800, 640×800, 420×800)에서 처음 화면 → 칸·공장 이름·시스템 이름 → 업무 줄 → 단계, 걸러 보기, 일정 목록과 일정표, 일정에서 업무로 갔다가 돌아오기, 빈 상태·맡은 시스템만·일부를 못 불러옴까지 눌렀다. 524/524 통과, 페이지 오류·콘솔 오류·바깥 요청 0건. 본 것: 숫자(업무 수, 몇 %, 묶음별 단계 수), 옆으로 넘치는 요소 없음, 단추의 이름과 높이, 누른 뒤의 초점, 키보드(Enter)와 초점 표시, 줄 사이 빈 띠 없음, 칸의 단추가 칸을 다 채움, 일정표가 옆으로 밀리지 않음, 안내 줄이 화면 높이의 1/5 이하. [결과와 검사 이름](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/evals/artifacts/progress-board-20261130/validation-report.json) · [캡처 29장과 기준 정보](https://github.com/knadalkim-a11y/team-agent-poc/blob/a9d6cd4/docs/mockups/ees-work/progress-board-20261130/metadata.json). 검사 스크립트는 저장소에 넣지 않았다(이전 목업과 같다).
 - **독립 검토(고치기 전의 판):** 결론을 받지 않은 검토자 하나가 실제 브라우저로 열두 가지 폭에서 눌러 보고 자료와 숫자를 따로 계산해 대조했다. 숫자 불일치는 없었고 결함 18건과 사용자가 정할 것 12건을 냈다.
 
   | 지적 | 처리 |
