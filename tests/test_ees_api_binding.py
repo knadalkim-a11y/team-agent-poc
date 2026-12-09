@@ -53,6 +53,22 @@ class WorkflowApiBindingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(saved['ok'],saved)
         return query, wf['id'], definition
 
+    async def test_detail_identifies_input_sources_without_exposing_fixed_text(self):
+        _, workflow, definition = await self.prepare()
+        binding = definition['nodes']['confirm']['api_binding']
+        published = await self.api('api_detail', api_id=binding['operation_id'])
+        for use in published['uses']:
+            self.assertEqual(use['input_sources']['code'], {'job': '조회', 'field': 'code'})
+        definition = deepcopy(definition)
+        definition['nodes']['confirm']['api_binding']['inputs']['code'] = {'constant': 'private configuration'}
+        saved = await self.work('save_draft', workflow_id=workflow, expected_revision=2, definition=definition)
+        self.assertTrue(saved['ok'], saved)
+        detail = await self.api('api_detail', api_id=binding['operation_id'])
+        by_kind = {use['kind']: use['input_sources']['code'] for use in detail['uses']}
+        self.assertEqual(by_kind['published'], {'job': '조회', 'field': 'code'})
+        self.assertEqual(by_kind['draft'], {})
+        self.assertNotIn('private configuration', json.dumps(detail['uses']))
+
     async def test_apply_field_repair_atomically_and_keep_previous_publication_and_run(self):
         query, wf, definition = await self.prepare()
         run = await self.work('start_run',workflow_id=wf,expected_revision=2)

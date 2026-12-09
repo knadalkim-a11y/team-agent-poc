@@ -136,7 +136,25 @@ def binding_errors(service, db, groups, definition, *, previous=None, for_new=Fa
     return errors
 
 
-def _uses_in(definition, api_id, state, row, *, selected=None):
+def _input_sources(node, nodes):
+    sources = {}
+    fields = {f['id']: f.get('name') or f['id'] for f in node.get('inputs', [])}
+    for name, source in node['api_binding']['inputs'].items():
+        if 'result' in source:
+            job_id = source['result']['job_id']
+            sources[name] = {'job': nodes.get(job_id, {}).get('name') or job_id, 'field': source['result']['field']}
+        elif 'input' in source:
+            sources[name] = {'input': fields.get(source['input'], source['input'])}
+        elif 'context' in source:
+            sources[name] = {'context': source['context']}
+        else:
+            # A count is useful in the overview. Keep arbitrary text and structured constants in the procedure.
+            value = source.get('constant')
+            sources[name] = {'value': value} if type(value) in (int, float, bool) else {}
+    return sources
+
+
+def _uses_in(definition, api_id, state, row, *, selected=None, include_sources=False):
     nodes = definition.get('nodes', {})
     for node in nodes.values():
         b = node.get('api_binding') or {}
@@ -151,10 +169,11 @@ def _uses_in(definition, api_id, state, row, *, selected=None):
         yield {'workflow_id': row['id'], 'workflow_name': definition['name'], 'revision': row['revision'],
                'stage_name': nodes.get(node.get('parent'), {}).get('name', ''), 'job_id': node['id'],
                'job_name': node['name'], 'kind': state, 'version': b['version'], 'fields': b['outputs'],
-               'dependent_inputs': deps, 'editable': state == 'draft'}
+               'dependent_inputs': deps, 'editable': state == 'draft',
+               **({'input_sources': _input_sources(node, nodes)} if include_sources else {})}
 
 
-def api_uses(service, db, actor, groups, api_id):
+def api_uses(service, db, actor, groups, api_id, *, include_sources=False):
     uses = []
     for row in db.execute('SELECT * FROM work_definitions'):
         try:
@@ -166,11 +185,11 @@ def api_uses(service, db, actor, groups, api_id):
         except WorkflowError:
             pass
         else:
-            uses.extend(_uses_in(json.loads(row['draft']), api_id, 'draft', row))
+            uses.extend(_uses_in(json.loads(row['draft']), api_id, 'draft', row, include_sources=include_sources))
         saved = db.execute('SELECT definition FROM work_versions WHERE workflow_id=? AND version=?',
                            (row['id'], row['published_version'])).fetchone()
         if saved:
-            uses.extend(_uses_in(json.loads(saved[0]), api_id, 'published', row))
+            uses.extend(_uses_in(json.loads(saved[0]), api_id, 'published', row, include_sources=include_sources))
         for sched in db.execute('SELECT id,data FROM work_schedules WHERE workflow_id=?', (row['id'],)):
             cfg = json.loads(sched['data'])
             if not cfg.get('delegated'):
@@ -182,7 +201,7 @@ def api_uses(service, db, actor, groups, api_id):
             version = db.execute('SELECT definition FROM work_versions WHERE workflow_id=? AND version=?',
                                  (row['id'], cfg['version'])).fetchone()
             if version:
-                uses.extend(dict(u, schedule_id=sched['id']) for u in _uses_in(json.loads(version[0]), api_id, 'schedule', row, selected=cfg.get('job_ids', [])))
+                uses.extend(dict(u, schedule_id=sched['id']) for u in _uses_in(json.loads(version[0]), api_id, 'schedule', row, selected=cfg.get('job_ids', []), include_sources=include_sources))
     return uses
 
 

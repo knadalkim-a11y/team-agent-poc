@@ -379,7 +379,7 @@ class ApiCatalog:
                 allowed = self._allowed(item,groups)
                 if not allowed and not caps["is_admin"]:
                     invalid("이 API를 볼 권한이 없습니다.","api_forbidden")
-                return {"ok":True,"api":dict(item,can_use=allowed),"uses":api_uses(self.service,db,actor,groups,item["id"])}
+                return {"ok":True,"api":dict(item,can_use=allowed),"uses":api_uses(self.service,db,actor,groups,item["id"],include_sources=True)}
         if not caps["is_admin"]:
             invalid("관리자만 API 명세를 관리할 수 있습니다.","admin_required")
         actions = {"api_service_save","api_service_delete","api_save","api_change_preview","api_import_preview","api_import_apply"}

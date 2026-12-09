@@ -1,7 +1,7 @@
 """Product browser evidence for the API screens.
 
-Registration and task connection follow the v11 frames. The list, the opened API and editing follow
-design mock 17 revision 2 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
+Registration and task connection follow the v11 frames. The list and editing follow
+design mock 17 revision 2. API detail follows mock 26 revision 2 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
 """
 import asyncio
 from copy import deepcopy
@@ -81,7 +81,11 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                                 report['title']['y'] - report['title']['height'] / 2), 2)
             self.assertAlmostEqual(report['thead']['width'], 960, delta=1)
             self.assertGreater(report['thead']['y'], report['create']['y'] + report['create']['height'])
-        if name in ('tools-detail', 'tools-edit'):
+        if name == 'tools-detail':
+            self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('#ew-api-detail .part>h3')].map(e=>e.innerText)"),
+                             ['필요한 값', '조회 결과 예시'])
+            self.assertFalse(self.browser.evaluate("document.querySelector('[data-detail-api]').open"))
+        if name == 'tools-edit':
             # What is sent sits beside what comes back.
             left, right = report['columns']
             self.assertAlmostEqual(left['x'], 328, delta=1, msg=name)
@@ -160,9 +164,11 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         opener = '[data-api-action=open][data-id="' + row['id'] + '"]'
         self.click(opener)
         self.wait("document.querySelector('[data-api-screen=detail]')?.textContent.includes('연결된 작업이 없습니다.')")
+        self.click('[data-detail-api]>summary')
         self.assertEqual(self.text('[data-api-screen=detail] .ew-api-route').split(), ['GET', '사내', '백업', 'https://backup.example/backups'])
+        self.click('[data-detail-api]>summary')
         self.assertEqual([line for line in self.text('[data-api-screen=detail] .ew-api-title').split('\n') if line],
-                         ['백업 결과 조회', '백업 작업별 성공 여부와 완료 시각을 확인합니다.'])
+                         ['사내 백업', '백업 결과 조회', '백업 작업별 성공 여부와 완료 시각을 확인합니다.'])
         self.capture_state('tools-detail', '[data-api-screen=detail]')
         self.click('[data-api-action=edit]')
         self.assertEqual(self.read('[name=api-service_id]', 'value'), backup)
@@ -537,6 +543,8 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.click('[data-api-action=open]')
         self.wait("document.querySelector('[data-api-screen=detail]')?.textContent.includes('연결된 작업이 없습니다.')")
         self.assertIn(apis[0]['name'],self.text('[data-api-screen=detail]'))
+        self.assertIn('필요한 값',self.text('[data-api-screen=detail]'))
+        self.click('[data-detail-api]>summary')
         self.assertIn('요청 파라미터',self.text('[data-api-screen=detail]'))
 
     def test_confluence_readonly_import_mapping_and_execution(self):
@@ -669,9 +677,21 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-api-screen=list] .ew-api-row').length"), 2)
             operations.assert_not_awaited()
         self.click('[data-api-action=open][data-id=guide-confluence-page]')
+        self.click('[data-detail-api]>summary')
         # A path is shown with its service; the route keeps the base-address wording as its description.
         self.assertEqual(self.text('[data-api-screen=detail] .ew-api-route').split()[-1], '/{id}')
         self.assertEqual(self.read('[data-api-screen=detail] .ew-api-route', 'title'), '서비스 기본 주소 + /{id}')
+        self.click('[data-api-action=list]')
+        self.click('[data-api-action=open][data-id=guide-confluence-children]')
+        self.wait("document.querySelector('[data-detail-uses] .count')?.textContent === '1개'")
+        self.assertEqual(self.text('.sections .part .ew-api-table tbody tr').split(), ['일상','점검표','(예시)','23456','페이지'])
+        self.assertFalse(self.browser.evaluate("document.querySelector('[data-detail-api]').open"))
+        self.click('[data-detail-uses]>summary')
+        self.assertIn('기준 문서 확인', self.text('[data-detail-uses]'))
+        self.assertIn('5개로 설정', self.text('[data-detail-uses]'))
+        self.click('[data-detail-api]>summary')
+        self.click('[data-detail-api] .raw>summary')
+        self.assertEqual(json.loads(self.text('[data-detail-api] pre'))['results'][0]['type'], 'page')
         self.click('[data-action=procedures]')
         key = 'guide-confluence-documents'
         self.wait("document.querySelector('[data-author-action=open][data-id=guide-confluence-documents]')")
