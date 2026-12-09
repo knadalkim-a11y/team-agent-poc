@@ -1,0 +1,95 @@
+{
+ "revision": 1,
+ "status": "review_mock_ready",
+ "date": "2026-12-09",
+ "request": "날짜 없이 가는걸로 다시 만들어줘. 목업 분량이 몇페이지정도야? 한번에 너무 많이 설계된거면 내가 파악하기 곤란하니 처음부터 다시 설계하는것도 하나의 방법인거같아",
+ "replaces": {
+  "what": "이 브랜치의 현황 시안(당시 번호 24, main에 들어간 적 없음)",
+  "last_commit": "a9d6cd4",
+  "why": "날짜(기한)를 전제로 그렸고 화면 10개와 결정 14가지라 파악하기 어려웠음"
+ },
+ "base_commit": "92913dc",
+ "product_commit": "28ccae6",
+ "implementation_revision": null,
+ "mock": {
+  "file": "docs/mockups/ees-work/design-mock-26-progress.html",
+  "sha256": "5c617fa772a3905f3f9e6deb7b9f353359082c7b16c2af25524ee7eda8e3b23d",
+  "bytes": 616370,
+  "source": "docs/mockups/ees-work/design-mock-src/26-progress.html",
+  "source_sha256": "04767ffe1e20b54a61781e1fca7bfb8309c54246659be91cd0489766340f4058",
+  "product_css": {
+   "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
+   "ees-work-launcher.css": "8e27942b8f03eb84ef36410bc2234eac230ff10c6b834f6c19e54b621ede169c"
+  }
+ },
+ "screens": {
+  "ST1": "전체 현황 · 맨 위 실패한 업무, 그 아래 고른 분류의 공장×시스템 표",
+  "ST2": "공장을 누른 뒤 · 그 범위의 업무 전부",
+  "ST3": "업무를 펼친 뒤 · 단계별 작업 수와 완료율"
+ },
+ "data": "만든 예시. 공장 넷, 시스템 셋, 진행 중인 업무 11건(셋업 5, 운영 5, 장애대응 1), 실패한 업무 2건. 날짜·담당은 없음",
+ "values_in_product": "공장·시스템(진행 건), 업무 이름과 분류(절차의 name·category), 단계, 작업 상태 completed·excluded·failed. main 28ccae6의 코드를 읽어 확인",
+ "size": {
+  "css_rules": 86,
+  "classes": 17,
+  "script_lines": 173,
+  "state_values": 4,
+  "container_breakpoints": 1
+ },
+ "window": {
+  "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px",
+  "1440x900": "왼쪽 메뉴 256px, 가운데 624px, 대화 560px",
+  "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px",
+  "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
+ },
+ "independent_review": "받지 않음",
+ "captures": [
+  {
+   "file": "ST1-1366.png",
+   "shows": "전체 현황 · 창 폭 1366px",
+   "sha256": "9d4fc8bdcdf259d7a9454bf7ac4712d6ee59078347c516778027b30e32dbeb1c"
+  },
+  {
+   "file": "ST1.png",
+   "shows": "전체 현황 · 창 폭 1920px",
+   "sha256": "ac3889d3becaeeb8a4c251bdbc2b6483ec6eb4c63a6fc5ba26110fc24a5bc5d6"
+  },
+  {
+   "file": "ST2.png",
+   "shows": "공장을 누른 뒤 · 창 폭 1920px",
+   "sha256": "8ec252d918cb16e18d2d81ed2b31ddeeae0d9a0447eb57c6bbdebaf02893f3d5"
+  },
+  {
+   "file": "ST3.png",
+   "shows": "업무를 펼친 뒤 · 창 폭 1920px",
+   "sha256": "d82b5ad760f4221df6f85cf5e3a329c7dd81b18a04a5132c3e60d917443ac5b0"
+  },
+  {
+   "file": "narrow-ST1-420.png",
+   "shows": "전체 현황 · 창 폭 420px",
+   "sha256": "24f39173326f7ee906ef597b696696326235b52122171749c48994c9038cecdc"
+  },
+  {
+   "file": "narrow-ST3-420.png",
+   "shows": "업무를 펼친 뒤 · 창 폭 420px",
+   "sha256": "c92449d3a0a405119846e0753093abae5fd24060afa3926d9e52ec86e3faa9b6"
+  }
+ ],
+ "checks": {
+  "browser": "241/241",
+  "sizes": [
+   "1920x1080",
+   "1440x900",
+   "1366x768",
+   "900x800",
+   "420x800"
+  ],
+  "script": "docs/mockups/ees-work/progress-20261209/check.cjs",
+  "report": "evals/artifacts/progress-20261209/validation-report.json",
+  "problems": {
+   "pageErrors": [],
+   "consoleErrors": [],
+   "requests": []
+  }
+ }
+}
