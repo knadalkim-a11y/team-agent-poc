@@ -1,40 +1,49 @@
 {
- "revision": 1,
+ "revision": 2,
  "status": "review_mock_ready",
  "date": "2026-12-09",
- "request": "날짜 없이 가는걸로 다시 만들어줘. 목업 분량이 몇페이지정도야? 한번에 너무 많이 설계된거면 내가 파악하기 곤란하니 처음부터 다시 설계하는것도 하나의 방법인거같아",
+ "request": "너 추천대로 정해서 2판 그려줘",
  "replaces": {
   "what": "이 브랜치의 현황 시안(당시 번호 24, main에 들어간 적 없음)",
   "last_commit": "a9d6cd4",
   "why": "날짜(기한)를 전제로 그렸고 화면 10개와 결정 14가지라 파악하기 어려웠음"
  },
- "base_commit": "92913dc",
+ "base_commit": "1313461",
  "product_commit": "28ccae6",
  "implementation_revision": null,
  "mock": {
   "file": "docs/mockups/ees-work/design-mock-26-progress.html",
-  "sha256": "5c617fa772a3905f3f9e6deb7b9f353359082c7b16c2af25524ee7eda8e3b23d",
-  "bytes": 616370,
+  "sha256": "1e5e5acfe0239aa1cc37bbad575cd1681fc0462c3aa5c99bd94d687423679624",
+  "bytes": 618901,
   "source": "docs/mockups/ees-work/design-mock-src/26-progress.html",
-  "source_sha256": "04767ffe1e20b54a61781e1fca7bfb8309c54246659be91cd0489766340f4058",
+  "source_sha256": "b5ad44aefce68ff8ac2aef191f3dc29eb1a096c37da18e83e4191056d598a714",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
    "ees-work-launcher.css": "8e27942b8f03eb84ef36410bc2234eac230ff10c6b834f6c19e54b621ede169c"
   }
  },
  "screens": {
-  "ST1": "전체 현황 · 맨 위 실패한 업무, 그 아래 고른 분류의 공장×시스템 표",
-  "ST2": "공장을 누른 뒤 · 그 범위의 업무 전부",
+  "ST1": "전체 현황 · 맨 위 지금 봐야 할 업무, 그 아래 셋업 업무의 공장×시스템 표",
+  "ST2": "공장을 누른 뒤 · 그 범위의 업무 전부와 지금 단계",
   "ST3": "업무를 펼친 뒤 · 단계별 작업 수와 완료율"
  },
- "data": "만든 예시. 공장 넷, 시스템 셋, 진행 중인 업무 11건(셋업 5, 운영 5, 장애대응 1), 실패한 업무 2건. 날짜·담당은 없음",
- "values_in_product": "공장·시스템(진행 건), 업무 이름과 분류(절차의 name·category), 단계, 작업 상태 completed·excluded·failed. main 28ccae6의 코드를 읽어 확인",
+ "data": "만든 예시. 공장 넷, 시스템 셋, 진행 중인 업무 11건(셋업 5, 운영 5, 장애대응 1), 지금 봐야 할 업무 5건(실패 2, 판정 필요 1, 7일 넘게 움직임 없음 2). 며칠째는 기준 시각부터 거꾸로 센 일수. 기한·담당은 없음",
+ "values_in_product": "공장·시스템(진행 건), 업무 이름과 분류, 단계, 작업 상태 completed·excluded·failed·waiting_confirmation, 실행이 끝난 때(work_attempts.finished_at), 판정한 때(work_decisions.created_at), 시작한 때(work_runs.created_at). main 28ccae6의 코드를 읽어 확인",
  "size": {
-  "css_rules": 86,
-  "classes": 17,
-  "script_lines": 173,
-  "state_values": 4,
-  "container_breakpoints": 1
+  "revision_1": {
+   "css_rules": 86,
+   "classes": 17,
+   "script_lines": 173,
+   "state_values": 4,
+   "container_breakpoints": 1
+  },
+  "revision_2": {
+   "css_rules": 81,
+   "classes": 16,
+   "script_lines": 188,
+   "state_values": 3,
+   "container_breakpoints": 1
+  }
  },
  "window": {
   "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px",
@@ -42,41 +51,44 @@
   "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px",
   "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
  },
- "independent_review": "받지 않음",
+ "independent_review": {
+  "revision_1": "네 관점 검토(부서 관리자, 숫자의 정확성, 구현·유지보수, 정보 디자인·접근성), TASK의 26번 항목",
+  "revision_2": "받지 않음"
+ },
  "captures": [
   {
    "file": "ST1-1366.png",
    "shows": "전체 현황 · 창 폭 1366px",
-   "sha256": "9d4fc8bdcdf259d7a9454bf7ac4712d6ee59078347c516778027b30e32dbeb1c"
+   "sha256": "fdaaf192bd11b29500a0bd2cb1cdab8133e8916098444909a2a23ff40abea89b"
   },
   {
    "file": "ST1.png",
    "shows": "전체 현황 · 창 폭 1920px",
-   "sha256": "ac3889d3becaeeb8a4c251bdbc2b6483ec6eb4c63a6fc5ba26110fc24a5bc5d6"
+   "sha256": "ed6f8b26da421774ad6afa2f41db84cbdbb2d8b9cd72847ca5aa52bc9bb97214"
   },
   {
    "file": "ST2.png",
    "shows": "공장을 누른 뒤 · 창 폭 1920px",
-   "sha256": "8ec252d918cb16e18d2d81ed2b31ddeeae0d9a0447eb57c6bbdebaf02893f3d5"
+   "sha256": "0f50c193e4573ffc34d47aa13e63801905092f3c76c6c816bb37c74c45a5233f"
   },
   {
    "file": "ST3.png",
    "shows": "업무를 펼친 뒤 · 창 폭 1920px",
-   "sha256": "d82b5ad760f4221df6f85cf5e3a329c7dd81b18a04a5132c3e60d917443ac5b0"
+   "sha256": "685dd5643b63c79a73b661b35b09c6ce112e468c28065777eb8de75cff64c606"
   },
   {
    "file": "narrow-ST1-420.png",
    "shows": "전체 현황 · 창 폭 420px",
-   "sha256": "24f39173326f7ee906ef597b696696326235b52122171749c48994c9038cecdc"
+   "sha256": "151e100337dc0199e4bfab9155a7033e65d4e36e034da674d4a8d22cbc2b2d97"
   },
   {
    "file": "narrow-ST3-420.png",
    "shows": "업무를 펼친 뒤 · 창 폭 420px",
-   "sha256": "c92449d3a0a405119846e0753093abae5fd24060afa3926d9e52ec86e3faa9b6"
+   "sha256": "badbd324db85dfe4242e8181d061e04e809c62079a66238531a9f96d094d838f"
   }
  ],
  "checks": {
-  "browser": "241/241",
+  "browser": "236/236",
   "sizes": [
    "1920x1080",
    "1440x900",
@@ -91,5 +103,13 @@
    "consoleErrors": [],
    "requests": []
   }
- }
+ },
+ "previous_revisions": [
+  {
+   "revision": 1,
+   "date": "2026-12-09",
+   "commit": "a765427",
+   "sha256": "5c617fa772a3905f3f9e6deb7b9f353359082c7b16c2af25524ee7eda8e3b23d"
+  }
+ ]
 }

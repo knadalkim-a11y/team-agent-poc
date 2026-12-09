@@ -1,4 +1,4 @@
-// Browser check of design mock 26 (현황, redesigned without dates), revision 1. Walks the mock from its first screen
+// Browser check of design mock 26 (현황, redesigned without dates), revision 2. Walks the mock from its first screen
 // to the end at five window sizes and writes the captures and a report. The mock is one local HTML file.
 //
 //   node docs/mockups/ees-work/progress-20261209/check.cjs [mock.html] [captures dir] [report.json]
@@ -13,6 +13,7 @@ const REPORT=path.resolve(process.argv[4]||path.join(ROOT,'evals/artifacts/progr
 const SIZES=[[1920,1080],[1440,900],[1366,768],[900,800],[420,800]];
 // which screens are kept as pictures, by window width
 const SHOTS={1920:['ST1','ST2','ST3'],1366:['ST1'],420:['ST1','ST3']};
+const WATCH=['APC 모델 이관|3공장 · APC · 이관 단계 2/3|failed|실패 · 5일째','FDC 수집 지연 대응|1공장 · FDC · 원인 확인 단계 1/3|failed|실패 · 2일째','배포 CR 판정|1공장 · APC · CR별 판정 단계 2/3|judge|판정 필요 1 · 4일째','신규 공장 횡전개|4공장 · EMS · AP·DB 인프라 준비 단계 2/5|idle|9일째 움직임 없음','신규 공장 횡전개|4공장 · FDC · 사전준비 단계 1/3|idle|8일째 움직임 없음'];
 const checks=[];const problems={pageErrors:[],consoleErrors:[],requests:[]};
 let where='';
 const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${name}`,pass:!!cond},cond?{}:{detail:detail===undefined?null:detail}));};
@@ -57,7 +58,7 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   const controls=()=>page.evaluate(()=>{const a=[...document.querySelectorAll('#ees-work-panel [aria-controls]')];return {n:a.length,ok:a.every(e=>document.getElementById(e.getAttribute('aria-controls')))};});
 
   // ---- the strip above the mock
-  ok('시안 표시: 1판, 저장·실행 안 됨, 화면 번호',/시안 1 · 저장·실행 안 됨/.test(await text('#mock-badge'))&&await sid()==='ST1');
+  ok('시안 표시: 2판, 저장·실행 안 됨, 화면 번호',/시안 2 · 저장·실행 안 됨/.test(await text('#mock-badge'))&&await sid()==='ST1');
   ok('CSP: 바깥 자원을 부르지 않음',await page.evaluate(()=>/default-src 'none'/.test(document.querySelector('meta[http-equiv="Content-Security-Policy"]').content)));
   ok('안내 줄이 화면 높이의 1/5을 넘지 않음',await page.evaluate(h=>document.querySelector('#mock-guide').getBoundingClientRect().height<=h/5,h));
   ok('화면 바로 보기 단추 3개',await count('#mock-guide [data-step]')===3);
@@ -69,63 +70,53 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
    ok('왼쪽 메뉴: 폭 1440 미만이면 그림만 남김',(await page.getAttribute('.fu-side','data-compact'))===String(w<1440));
   }else ok('좁은 창: 왼쪽 메뉴와 대화를 빼고 업무 화면만',!(await page.isVisible('.fu-side'))&&!(await page.isVisible('.fu-chat')));
   ok('ST1: 머리와 첫 목록 사이에 간격(20px 이상)',await page.evaluate(()=>document.querySelector('.ew-pb .ew-center-task-heading').getBoundingClientRect().top-document.querySelector('.ew-pb>.ew-vd-head').getBoundingClientRect().bottom>=20));
-  ok('ST1: 제목과 기준 시각',await text('#ees-work-panel h2')==='현황'&&/전체 공장 · 전체 시스템 · 12\. 1\.\(화\) 09:00 기준/.test(await text('.ew-center-scope')));
-  ok('ST1: 실패한 업무 2개가 먼저, 그 아래 진행 중인 업무 11개',(await texts('.ew-center-task-heading h3')).join('|')==='실패한 업무 2개|진행 중인 업무 11개');
-  ok('ST1: 실패한 업무 줄에 어디의 무슨 분류인지와 실패한 작업 수',(await texts('.ew-pb-card[aria-label="실패한 업무"] .ew-pb-name strong')).join('|')==='FDC 수집 지연 대응|APC 모델 이관'&&(await texts('.ew-pb-card[aria-label="실패한 업무"] .ew-pb-under small')).join('|')==='1공장 · FDC · 장애대응|3공장 · APC · 셋업'&&await count('.ew-pb-card[aria-label="실패한 업무"] .ew-pb-mark')===2);
-  ok('ST1: 실패 점은 고리가 있어 모양으로도 구분',await page.evaluate(()=>getComputedStyle(document.querySelector('.ew-pb-mark>.ew-vd-dot')).outlineStyle==='solid'));
-  ok('ST1: 표의 분류는 셋업 5 · 운영 5 · 장애대응 1, 처음은 셋업',(await texts('[data-pick]')).join('|')==='셋업5|운영5|장애대응1'&&await page.getAttribute('[data-pick="셋업"]','aria-pressed')==='true');
+  ok('ST1: 제목, 진행 중인 업무 수, 기준 시각',await text('#ees-work-panel h2')==='현황'&&await text('.ew-center-scope')==='전체 공장 · 전체 시스템 · 진행 중인 업무 11개 · 12. 1.(화) 09:00 기준');
+  ok('ST1: 지금 봐야 할 업무 5개가 먼저, 그 아래 셋업 업무 5개',(await texts('.ew-center-task-heading h3')).join('|')==='지금 봐야 할 업무 5개|셋업 업무 5개');
+  const watch=await page.$$eval('.ew-pb-card[aria-label="지금 봐야 할 업무"] .ew-pb-row',rows=>rows.map(r=>[r.querySelector('.ew-pb-name strong').textContent,r.querySelector('.ew-pb-under small').textContent,r.querySelector('.ew-pb-mark').dataset.kind,r.querySelector('.ew-pb-mark').textContent].join('|')));
+  ok('ST1: 줄마다 어디·지금 단계와 이유 하나(실패 > 판정 필요 > 움직임 없음, 오래된 것부터)',watch.join(',')===WATCH.join(','),watch);
+  ok('ST1: 줄마다 이유 표시는 하나',await page.evaluate(()=>[...document.querySelectorAll('.ew-pb-card[aria-label="지금 봐야 할 업무"] .ew-pb-row>.ew-pb-line')].every(l=>l.querySelectorAll('.ew-pb-mark').length===1)));
+  ok('ST1: 실패 점만 고리가 있어 모양으로도 구분',await page.evaluate(()=>{const ring=k=>getComputedStyle(document.querySelector(`.ew-pb-mark[data-kind=${k}]>.ew-vd-dot`)).outlineStyle;return ring('failed')==='solid'&&ring('judge')==='none'&&ring('idle')==='none';}));
+  ok('ST1: 분류 단추가 없음(표는 셋업만)',await count('.ew-pb-switch')===0&&await count('#ees-work-panel button[aria-pressed]')===0);
   let c=await cells();
   ok('ST1: 셋업 표는 업무가 있는 공장만(칸 5개), 없는 공장은 아래 한 줄',c.length===5&&await count('.ew-pb-matrix tbody tr')===2&&await text('.ew-pb-card+.ew-pb-quiet')==='셋업 업무 없음: 1공장, 2공장',c);
-  ok('ST1: 칸의 %(작업 수로 셈), 실패가 있는 칸만 색과 글자',c.map(x=>x.f+x.s+x.pct+(x.failed?'!':'')).join(',')==='f3EMS45%,f3APC30%!,f4EMS25%,f4APC11%,f4FDC0%'&&(await texts('.ew-pb-cell .ew-pb-mark')).join('|')==='실패한 업무 1');
-  ok('ST1: 표 머리에 어느 분류의 무슨 숫자인지',await text('.ew-pb-matrix thead td')==='셋업 작업 완료율');
+  ok('ST1: 칸의 %(작업 수로 셈), 실패 칸만 색',c.map(x=>x.f+x.s+x.pct+(x.failed?'!':'')).join(',')==='f3EMS48%,f3APC30%!,f4EMS25%,f4APC11%,f4FDC0%');
+  ok('ST1: 봐야 할 업무가 있는 칸은 그 이유를 같은 말로',(await texts('.ew-pb-cell .ew-pb-mark')).join('|')==='실패 · 5일째|9일째 움직임 없음|8일째 움직임 없음');
+  ok('ST1: 표 머리는 무슨 숫자인지',await text('.ew-pb-matrix thead td')==='작업 완료율');
   ok('ST1: 칸의 단추가 칸을 다 채움',await page.evaluate(()=>[...document.querySelectorAll('.ew-pb-cell')].every(b=>b.getBoundingClientRect().height>=b.parentElement.getBoundingClientRect().height-1.5)));
   ok('ST1: 가운데 폭이 480px 이상이면 표 그대로',await page.evaluate(()=>{const pb=document.querySelector('.ew-pb'),table=getComputedStyle(document.querySelector('.ew-pb-matrix')).display;return pb.clientWidth>=480?table==='table':table==='block';}));
   if(h>=768&&wide)ok('ST1: 노트북 크기에서도 표가 첫 화면에 걸림',await page.evaluate(()=>document.querySelector('.ew-pb-matrix').getBoundingClientRect().top<document.querySelector('#ees-work-content').getBoundingClientRect().bottom));
   let ctl=await controls();ok('ST1: 접힌 줄은 없는 요소를 가리키지 않음',ctl.n===0,ctl);
   await fits('ST1');await pressable('ST1');await tight('ST1');await shot('ST1');
 
-  // ---- another kind of work in the table
-  await page.click('[data-pick="운영"]');
-  c=await cells();
-  ok('분류를 운영으로: 칸 4개, 실패한 업무는 그대로, 초점은 누른 단추',c.map(x=>x.f+x.s+x.pct).join(',')==='f1EMS45%,f1APC78%,f2EMS80%,f2FDC17%'&&await text('.ew-pb-card+.ew-pb-quiet')==='운영 업무 없음: 3공장, 4공장'&&(await texts('.ew-center-task-heading h3'))[0]==='실패한 업무 2개'&&(await focused())==='BUTTON:운영'&&await inView('[data-pick="운영"]')&&await sid()==='ST1');
-  await page.click('[data-pick="장애대응"]');
-  c=await cells();
-  ok('분류를 장애대응으로: 한 칸, 실패 색',c.length===1&&c[0].f==='f1'&&c[0].s==='FDC'&&c[0].failed&&c[0].pct==='25%');
-  await page.click('[data-pick="셋업"]');
-
-  // ---- ST3 from the first screen · a work with a failure opens its stages where it is
+  // ---- ST3 from the first screen · a work opens its stages where it is
   await page.click('[data-toggle=w4]');
   ctl=await controls();
-  ok('ST3: 실패한 업무 줄을 누르면 그 아래에 단계 3개, 실패한 작업의 이름',await sid()==='ST3'&&await count('#pb-detail-w4 .ew-pb-stages>li')===3&&/원인 확인\s*작업 1 \/ 2\s*실패: 수집 서버 상태 조회/.test(await text('#pb-detail-w4 .ew-pb-stages>li:nth-child(1) .ew-pb-name'))&&(await focused())==='BUTTON:w4'&&ctl.n===1&&ctl.ok);
+  ok('ST3: 줄을 누르면 그 아래에 단계 3개, 실패한 작업의 이름',await sid()==='ST3'&&await count('#pb-detail-w4 .ew-pb-stages>li')===3&&/원인 확인\s*작업 1 \/ 2\s*실패: 수집 서버 상태 조회/.test(await text('#pb-detail-w4 .ew-pb-stages>li:nth-child(1) .ew-pb-name'))&&(await focused())==='BUTTON:w4'&&ctl.n===1&&ctl.ok);
   await page.click('[data-open-work]');
   ok('ST3: 업무 화면 열기는 시안 알림(실행 안 됨)',await page.isVisible('#mock-toast')&&/시안/.test(await text('#mock-toast')));
-  await page.click('[data-toggle=w8]');
-  ok('ST3: 다른 줄을 누르면 앞의 것은 접히고 누른 줄이 화면 안에 남음',await count('#pb-detail-w4')===0&&await count('#pb-detail-w8')===1&&await inView('[data-toggle=w8]'));
-  await page.click('[data-toggle=w8]');
+  await page.click('[data-toggle=w3]');
+  ok('ST3: 판정을 기다리는 작업은 그 단계 줄에 수로',await count('#pb-detail-w4')===0&&/CR별 판정\s*작업 4 \/ 5\s*판정 필요 1/.test(await text('#pb-detail-w3 .ew-pb-stages>li:nth-child(2) .ew-pb-name'))&&await inView('[data-toggle=w3]'));
+  await page.click('[data-toggle=w3]');
   ok('다시 누르면 접힘',await sid()==='ST1'&&await count('.ew-pb-detail')===0);
 
   // ---- ST2 · a cell, a factory's name, a system's name: every work there, whatever its kind
   await page.evaluate(()=>{document.querySelector('#ees-work-content').scrollTop=1e5;});
   const home=await page.evaluate(()=>document.querySelector('#ees-work-content').scrollTop);
   await page.click('.ew-pb-cell[data-scope-f=f3][data-scope-s=EMS]');
-  ok('ST2: 칸을 누르면 그 범위의 목록, 제목으로 초점, 분류 단추 없음',await sid()==='ST2'&&await text('#ees-work-panel h2')==='3공장 · EMS'&&await count('.ew-pb-row')===1&&(await focused())==='H2:'&&await count('[data-pick]')===0);
-  ok('ST2: 범위가 다 정해지면 줄 아래는 분류만',await text('.ew-pb-row .ew-pb-under small')==='셋업');
+  ok('ST2: 칸을 누르면 그 범위의 목록, 제목으로 초점',await sid()==='ST2'&&await text('#ees-work-panel h2')==='3공장 · EMS'&&await count('.ew-pb-row')===1&&(await focused())==='H2:');
+  ok('ST2: 범위가 다 정해지면 줄 아래는 지금 단계만',await text('.ew-pb-row .ew-pb-under small')==='시스템 설치 단계 3/5');
   await page.click('[data-scope-clear]');
   const back=await page.evaluate(()=>document.querySelector('#ees-work-content').scrollTop);
   ok('경로의 현황을 누르면 전체로, 보던 자리로',await sid()==='ST1'&&Math.abs(back-home)<=48,{home,back});
   await page.click('.ew-pb-matrix tbody th button[data-scope-f=f3]');
-  ok('ST2: 공장 이름은 그 공장의 업무 전부, 실패가 있는 것부터, 줄 아래에 시스템과 분류',await text('#ees-work-panel h2')==='3공장 · 전체 시스템'&&await text('.ew-center-task-heading h3')==='진행 중인 업무 2개'&&(await texts('.ew-pb-row .ew-pb-name strong')).join('|')==='APC 모델 이관|신규 라인 EES 셋업'&&(await texts('.ew-pb-row .ew-pb-under small')).join('|')==='APC · 셋업|EMS · 셋업');
+  ok('ST2: 공장 이름은 그 공장의 업무 전부, 봐야 할 것부터, 줄 아래에 시스템과 지금 단계',await text('#ees-work-panel h2')==='3공장 · 전체 시스템'&&await text('.ew-center-task-heading h3')==='진행 중인 업무 2개'&&(await texts('.ew-pb-row .ew-pb-name strong')).join('|')==='APC 모델 이관|신규 라인 EES 셋업'&&(await texts('.ew-pb-row .ew-pb-under small')).join('|')==='APC · 이관 단계 2/3|EMS · 시스템 설치 단계 3/5');
   await fits('ST2');await tight('ST2');await shot('ST2');
   await page.click('[data-scope-clear]');
   await page.click('.ew-pb-matrix thead th button[data-scope-s=APC]');
-  ok('ST2: 시스템 이름은 모든 분류의 업무 3개(제목의 수와 줄 수가 같음)',await text('#ees-work-panel h2')==='전체 공장 · APC'&&await text('.ew-center-task-heading h3')==='진행 중인 업무 3개'&&(await texts('.ew-pb-row .ew-pb-under small')).join('|')==='3공장 · 셋업|1공장 · 운영|4공장 · 셋업');
+  ok('ST2: 시스템 이름은 모든 분류의 업무 3개, 실패 > 판정 필요 > 나머지',await text('#ees-work-panel h2')==='전체 공장 · APC'&&await text('.ew-center-task-heading h3')==='진행 중인 업무 3개'&&(await texts('.ew-pb-row .ew-pb-under small')).join('|')==='3공장 · 이관 단계 2/3|1공장 · CR별 판정 단계 2/3|4공장 · 사전준비 단계 1/4'&&(await texts('.ew-pb-row .ew-pb-mark')).join('|')==='실패 · 5일째|판정 필요 1 · 4일째');
   await page.click('[data-scope-clear]');
-  await page.click('[data-pick="운영"]');
-  await page.click('.ew-pb-matrix tbody th button[data-scope-f=f1]');
-  ok('ST2: 운영 표에서 들어가도 다른 분류의 실패한 업무가 맨 위에 보임',(await texts('.ew-pb-row .ew-pb-name strong')).join('|')==='FDC 수집 지연 대응|일일 시스템 점검|주간 설비 점검|배포 CR 판정'&&/실패한 작업 1/.test(await text('.ew-pb-row:nth-child(2) .ew-pb-under')));
 
   // ---- the keyboard
-  await step('ST1');
   await page.focus('.ew-pb-cell[data-scope-f=f4][data-scope-s=APC]');await page.keyboard.press('Enter');
   ok('키보드: 칸에서 Enter로 들어감, 제목의 초점 표시는 2px',await text('#ees-work-panel h2')==='4공장 · APC'&&await page.evaluate(()=>document.activeElement.tagName==='H2'&&parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2));
   await page.focus('[data-toggle=w10]');await page.keyboard.press('Enter');
@@ -137,7 +128,7 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
   await fits('ST3');await pressable('ST3');await shot('ST3');
   await page.click('[data-toggle=w7]');
   ok('ST3: 적용 제외는 단계 줄에 따로 적음(분모에서 뺌)',/인터페이스 검증\s*작업 0 \/ 8 · 적용 제외 2/.test(await text('#pb-detail-w7 .ew-pb-stages>li:nth-child(4)')));
-  if(wide){await page.click('#ees-work-entry [data-home]');ok('왼쪽 메뉴의 현황을 누르면 처음으로',await sid()==='ST1'&&await page.getAttribute('[data-pick="셋업"]','aria-pressed')==='true');}
+  if(wide){await page.click('#ees-work-entry [data-home]');ok('왼쪽 메뉴의 현황을 누르면 처음으로',await sid()==='ST1'&&await count('.ew-pb-detail')===0);}
   await step('ST1');
   await page.click('[data-refresh]');
   ok('새로 고침은 시안 알림',/시안/.test(await text('#mock-toast')));
@@ -150,7 +141,7 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
  const failed=checks.filter(c=>!c.pass);
  const clean=!problems.pageErrors.length&&!problems.consoleErrors.length&&!problems.requests.length;
  fs.mkdirSync(path.dirname(REPORT),{recursive:true});
- fs.writeFileSync(REPORT,JSON.stringify({file:path.basename(FILE),revision:1,sizes:SIZES.map(s=>s.join('x')),checks:checks.length,passed:checks.length-failed.length,failed,problems,names:checks.map(c=>c.name)},null,1)+'\n');
+ fs.writeFileSync(REPORT,JSON.stringify({file:path.basename(FILE),revision:2,sizes:SIZES.map(s=>s.join('x')),checks:checks.length,passed:checks.length-failed.length,failed,problems,names:checks.map(c=>c.name)},null,1)+'\n');
  console.log(`${checks.length-failed.length}/${checks.length}`,clean?'no page errors':JSON.stringify(problems));
  for(const f of failed)console.log('FAIL',f.name,JSON.stringify(f.detail));
  process.exit(failed.length||!clean?1:0);
