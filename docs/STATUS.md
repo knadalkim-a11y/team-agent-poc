@@ -1,5 +1,9 @@
 # 현재 작업 상태
 
+## 2026-12-10 · 워크스페이스 도구 상세
+
+[목업 26번 2판](mockups/ees-work/design-mock-26-api-detail.html)을 기준으로 필요한 값과 결과 예시를 먼저 보여주고, 작업 연결과 API 명세를 펼쳐 볼 수 있게 했다. [동작과 권한](specs/shared-tools.md#api-tools-v11) · [제품 화면 대조와 실행 검증](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210). 사내 배포 확인은 별도다.
+
 ## 2026-12-08 · 업무절차 입력을 작업에서 받기
 
 기본 Confluence 가이드와 절차 예시 3개의 정의에서 절차·단계 시작 입력은 0개였다. Confluence 등록 예제도 페이지 ID를 첫 작업에만 선언한다. 사내 DB에 개별 등록한 절차는 미확인이다. 작성 화면과 실행 시 시작 입력 창을 제거했다. [작업별 입력과 기존 정의 처리](specs/shared-tools.md#api-tools-v11)

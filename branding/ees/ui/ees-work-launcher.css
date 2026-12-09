@@ -3219,3 +3219,20 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-designer [data-api-catalog] .empty-service small{font-size:12px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap}
 #ees-work-designer [data-api-catalog] .service-form .err{width:100%;margin:0;color:#983c31;font-size:13px}
 #ees-work-designer [data-api-catalog] .service-form [data-api-action=service-delete]{margin-left:auto;white-space:nowrap}
+
+/* Workspace tool detail, design mock 26 revision 2. */
+#ew-api-detail .service-name{margin:0 0 4px;font-size:12px;line-height:18px;color:var(--ees-text-secondary)}
+#ees-work-panel #ees-work-designer #ew-api-detail .sections{display:block}
+#ew-api-detail .part{min-width:0;margin:0 0 20px}
+#ew-api-detail .params{margin:0}
+#ew-api-detail .param{display:grid;grid-template-columns:minmax(180px,34%) minmax(0,1fr);align-items:baseline;gap:16px;padding:8px 8px;border-bottom:1px solid var(--ees-line-divider);font-size:13px;line-height:22px}
+#ew-api-detail .param dt,#ew-api-detail .param dd{margin:0}
+#ew-api-detail .param dt{font-weight:500}#ew-api-detail .param dd,#ew-api-detail .flag,#ew-api-detail .count{color:var(--ees-text-secondary)}
+#ew-api-detail .flag,#ew-api-detail .count{font-weight:400;font-size:12px;margin-left:6px}
+#ew-api-detail .fold>summary{list-style:none;display:flex;align-items:center;min-height:44px;cursor:pointer;padding:8px 4px;color:var(--ees-text-primary);font-size:14px;font-weight:500}
+#ew-api-detail .fold>summary::-webkit-details-marker{display:none}
+#ew-api-detail .fold>summary::before{content:'›';display:inline-block;width:16px;color:var(--ees-text-secondary);text-align:center;margin-right:6px;font-size:16px}
+#ew-api-detail .fold[open]>summary::before{transform:rotate(90deg)}
+#ew-api-detail .fold>summary:hover{background:var(--ees-surface-hover)}#ew-api-detail .inside{padding:0 0 12px 26px}
+#ew-api-detail .inside h3{margin:12px 0 4px}#ew-api-detail .inside p{margin:2px 0 8px}#ew-api-detail .inside ul{margin:4px 0 8px;padding-left:17px;font-size:13px}#ew-api-detail .raw{margin-top:10px}
+@container ees-api-catalog (max-width:560px){#ees-work-designer [data-api-screen=detail] .ew-api-head{flex-wrap:wrap;gap:10px}#ees-work-designer [data-api-screen=detail] .ew-api-head>.ew-api-title{flex-basis:100%}#ew-api-detail .param{grid-template-columns:minmax(0,1fr);gap:2px;padding:8px 4px}#ew-api-detail .inside{padding-left:4px}}

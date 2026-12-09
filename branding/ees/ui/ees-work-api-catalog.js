@@ -33,7 +33,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const record=draft||(['detail','test','impact','import'].includes(screen)?api():null);
     let path='';
     try{path=new URL(record?.url).pathname;}catch{}
-    return {screen:screenNames[screen],draftName:record?.name||'',api_id:record?.id||'',method:record?.method||'',
+    return {screen:screen==='test'&&record?trialLabel(record):screenNames[screen],draftName:record?.name||'',api_id:record?.id||'',method:record?.method||'',
       service:record?(record.service_id==='__new__'?serviceName:serviceLabel(record.service_id)):'',purpose:record?.purpose||'',path,
       inputs:(record?.inputs||[]).slice(0,20).map(p=>p.label||p.name),fields:(record?.fields||[]).slice(0,20).map(p=>p.label||p.path)};
   }
@@ -55,6 +55,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     if(!force&&(dirty()||importing?.source_text||importing?.source_url)){leave=true;paint();focus?.('[data-api-action=stay]');return;}
     const edit=Boolean(draft?.id),job=fromJob;draft=null;original='';serviceName='';importing=null;impact=null;fromJob=false;go(edit?'detail':'list');
     if(job)await returnToJob(null);
+    else if(edit&&!detailUses)await loadUses(id);
   }
   function apiRow(x,pane){
     return `<button type="button" class="ew-api-row" data-method="${esc(x.method)}" data-api-action="open" data-id="${esc(x.id)}"${pane&&x.id===id?' aria-current="true"':''}><b class="ew-api-method">${esc(x.method)}</b><span class="ew-api-name"><strong>${esc(x.name)}</strong><span class="ew-api-description">${esc(x.purpose)}</span></span><span class="ew-api-path">${esc(addr(x.url))}</span><i aria-hidden="true">›</i></button>`;
@@ -140,31 +141,86 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       ${mappingHTML()}<div class="ew-api-foot">${actions}</div>`;
   }
   const table=(headers,rows)=>rows.length?`<div class="ew-api-table"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="ew-api-empty">등록된 항목이 없습니다.</p>';
+  const readOnly=operation=>['GET','HEAD','OPTIONS'].includes(operation.method);
+  const trialLabel=operation=>readOnly(operation)?'조회 테스트':'요청 미리보기';
+  const guideChildren=operation=>operation.id==='guide-confluence-children'&&operation.method==='GET'&&operation.url==='/{id}/child/page';
+  function inputInfo(operation,input){
+    const label=input.label||input.name;
+    if(guideChildren(operation)){
+      if(input.in==='path'&&input.name==='id'&&label==='페이지 ID')return {label:'기준 문서의 페이지 ID',hint:'Confluence의 ‘페이지 정보’에서 확인할 수 있는 번호'};
+      if(input.in==='query'&&input.name==='limit'&&label==='표시할 문서 수')return {label:'가져올 문서 수',hint:'한 번에 조회할 최대 문서 수'};
+    }
+    const types={string:'텍스트',integer:'정수',number:'숫자',boolean:'참 또는 거짓',array:'목록',object:'여러 항목으로 구성된 값'};
+    return {label,hint:input.description||types[input.type]||''};
+  }
   function exampleHTML(operation){
-    if(operation.example==null)return '';
+    const empty=text=>`<p class="ew-api-empty">${esc(text)}</p>`;
+    if(operation.example==null)return empty('등록된 결과 예시가 없습니다.');
     const at=(record,path)=>path?path.split('.').reduce((value,key)=>value!=null&&Object.hasOwn(Object(value),key)?value[key]:undefined,record):record;
     const extracted=at(operation.example,operation.result_path);
-    const records=Array.isArray(extracted)?extracted:extracted===undefined?[]:[extracted];
-    const headers=operation.fields||[];
-    const rows=records.slice(0,20).map(record=>headers.map(f=>{
-      const value=at(record,f.path);return value===undefined?'':typeof value==='object'?JSON.stringify(value):String(value);
+    if(extracted===undefined)return empty('등록된 예시에서 결과 위치를 찾을 수 없습니다.');
+    const records=Array.isArray(extracted)?extracted:[extracted];
+    if(!records.length)return empty('예시 결과가 0건입니다.');
+    const fields=operation.fields||[];
+    if(!fields.length)return empty('표시할 결과 항목이 없습니다. API 상세 정보에서 응답 예시 원문을 볼 수 있습니다.');
+    const rows=records.slice(0,20).map(record=>fields.map(f=>{
+      const value=f.root_value&&f.path==='$'?record:at(record,f.path);
+      if(guideChildren(operation)&&f.path==='type'&&value==='page')return '페이지';
+      return value===undefined?'':typeof value==='object'?JSON.stringify(value):String(value);
     }));
-    return `<h3>응답 예시</h3>${headers.length?table(headers.map(f=>f.label||f.path),rows):''}${records.length>20?'<p>처음 20개 결과</p>':''}
-      <details><summary>응답 원문</summary><pre>${esc(json(operation.example))}</pre></details>`;
+    return table(fields.map(f=>f.label||f.path),rows)+(records.length>20?'<p>처음 20개 결과</p>':'');
+  }
+  function bindingText(operation,name,source,pinnedVersion){
+    const input=pinnedVersion===operation.version&&(operation.inputs||[]).find(p=>p.name===name);
+    const label=input?inputInfo(operation,input).label:name;
+    if(source.job){
+      if(guideChildren(operation)&&label==='기준 문서의 페이지 ID'&&source.field==='id')return `기준 문서의 페이지 ID는 앞 작업 ‘${source.job}’에서 확정한 값을 사용합니다.`;
+      return `${label} · 앞 작업 ‘${source.job}’에서 확정한 값${source.field?' ('+source.field+')':''}`;
+    }
+    if(guideChildren(operation)&&label==='가져올 문서 수'&&Number.isInteger(source.value))return `이 작업에서 가져올 문서 수는 ${source.value}개로 설정되어 있습니다.`;
+    if(source.input)return `${label} · 작업에서 입력 (${source.input})`;
+    if(source.context)return `${label} · 업무의 ${source.context==='factory_id'?'공장':'시스템'}`;
+    return `${label} · 고정값${Object.hasOwn(source,'value')?' '+String(source.value):''}`;
+  }
+  function usageHTML(operation,uses){
+    const jobs=new Map();
+    for(const use of uses||[]){
+      const key=JSON.stringify([use.workflow_id||use.workflow_name,use.job_id||use.job_name]);
+      if(!jobs.has(key))jobs.set(key,new Map());
+      const notes=Object.entries(use.input_sources||{}).map(([name,source])=>bindingText(operation,name,source,use.version));
+      const workflow=use.workflow_name||use.workflow_id, job=use.job_name||use.job_id;
+      const variants=jobs.get(key), variant=JSON.stringify([workflow,job,notes,use.version]);
+      if(!variants.has(variant))variants.set(variant,{workflow,job,notes,version:use.version,kinds:new Set()});
+      variants.get(variant).kinds.add(({draft:'편집본',published:'게시본',schedule:'예약본'})[use.kind]||'');
+    }
+    const cards=[];
+    for(const variants of jobs.values()){
+      for(const {workflow,job,notes,version,kinds} of variants.values()){
+        const versionInfo=variants.size>1?' · '+[...kinds].filter(Boolean).join(' · ')+(version?' · API v'+version:''):'';
+        cards.push(`<h3>${esc(workflow)}</h3><p>작업 · ${esc(job)}${esc(versionInfo)}</p>${notes.length?`<ul>${notes.map(note=>`<li>${esc(note)}</li>`).join('')}</ul>`:''}`);
+      }
+    }
+    const message=uses?'연결된 작업이 없습니다.':error?'사용처를 확인하지 못했습니다.':'사용처를 확인하고 있습니다.';
+    return `<details class="fold ew-api-advanced" data-detail-uses><summary>연결된 작업${uses?` <span class="count">${jobs.size}개</span>`:''}</summary><div class="inside">${cards.join('')||`<p>${message}</p>`}</div></details>`;
   }
   function detailHTML(){
     const toList=split()?'':back('API 명세 목록','list');
     const x=api();if(!x)return toList+'<p role="status">API를 찾을 수 없거나 접근 권한이 변경되었습니다.</p>';
-    const used=detailUses||x.uses, source=x.source_url||x.source?.url;
-    const uses=!used?'<p class="ew-api-empty">사용처를 확인하고 있습니다.</p>':used.length?table(['업무 절차','작업'],used.map(u=>[u.workflow_name||u.workflow_id,u.job_name||u.job_id])):'<p class="ew-api-empty">연결된 작업이 없습니다.</p>';
-    // A path is called behind the address the server holds for its service.
-    return `${toList}<div class="ew-api-head"><div class="ew-api-title"><h2>${esc(x.name)}</h2><p>${esc(x.purpose)}</p></div><div>${admin()?btn('명세 편집','edit'):''}${btn('시험 실행','test','strong')}</div></div>
-      <div class="ew-api-route" data-method="${esc(x.method)}"${x.url.startsWith('/')?` title="서비스 기본 주소 + ${esc(x.url)}"`:''}><b class="ew-api-method">${esc(x.method)}</b><span>${esc(serviceLabel(x.service_id))}</span><strong>${esc(x.url)}</strong></div>
+    const inputs=x.inputs||[],source=x.source_url||x.source?.url;
+    const purpose=guideChildren(x)&&x.purpose==='기준 문서 바로 아래에서 읽을 수 있는 페이지를 한 번에 지정한 수만큼 조회합니다.'?'기준 문서 바로 아래에 있는 문서 중 열람 권한이 있는 항목을 보여줍니다.':x.purpose;
+    const params=inputs.map(p=>{
+      const info=inputInfo(x,p);
+      return `<div class="param"><dt>${esc(info.label)} <span class="flag">${p.required?'필수':'선택'}</span></dt><dd>${esc(info.hint)}</dd></div>`;
+    }).join('');
+    return `${toList}<div id="ew-api-detail"><div class="ew-api-head"><div class="ew-api-title"><div class="service-name">${esc(serviceLabel(x.service_id))}</div><h2>${esc(x.name)}</h2><p>${esc(purpose)}</p></div><div>${admin()?btn('명세 편집','edit')+btn(trialLabel(x),'test','strong'):''}</div></div>
+      <div class="ew-api-columns sections"><section class="part"><h3>필요한 값</h3>${params?`<dl class="params">${params}</dl>`:'<p class="ew-api-empty">필요한 입력값이 없습니다.</p>'}</section>
+      <section class="part"><h3>${readOnly(x)?'조회 결과 예시':'처리 결과 예시'}</h3>${exampleHTML(x)}</section>
+      ${usageHTML(x,detailUses||x.uses)}
+      <details class="fold ew-api-advanced" data-detail-api><summary>API 상세 정보</summary><div class="inside"><div class="ew-api-route" data-method="${esc(x.method)}"${x.url.startsWith('/')?` title="서비스 기본 주소 + ${esc(x.url)}"`:''}><b class="ew-api-method">${esc(x.method)}</b><span>${esc(serviceLabel(x.service_id))}</span><strong>${esc(x.url)}</strong></div>
       ${source?`<p class="ew-api-source">서비스 명세　${esc(source)} ${admin()?btn('변경 확인','refresh-import','link'):''}</p>`:''}
-      <div class="ew-api-columns"><div><h3>요청 파라미터</h3>${table(['이름','위치','필수','업무에서 쓰는 값'],(x.inputs||[]).map(p=>[p.wire_name||p.name,p.in,p.required?'필수':'—',p.label||p.name]))}
-      <h3>사용 중인 작업</h3>${uses}</div>
-      <div><h3>응답</h3><small>결과 위치　${esc(x.result_path||'전체 응답')}</small>${table(['응답 필드','자료형','표시 이름'],(x.fields||[]).map(p=>[p.path,p.type,p.label]))}
-      ${exampleHTML(x)}</div></div>`;
+      <h3>요청 파라미터</h3>${table(['이름','위치','필수','업무에서 쓰는 값'],inputs.map(p=>[p.wire_name||p.name,p.in,p.required?'필수':'—',p.label||p.name]))}
+      <h3>응답 필드</h3><small>결과 위치　${esc(x.result_path||'전체 응답')}</small>${table(['응답 필드','자료형','표시 이름'],(x.fields||[]).map(p=>[p.path,p.type,p.label]))}
+      ${x.example==null?'':`<details class="raw"><summary>응답 예시 원문</summary><pre>${esc(json(x.example))}</pre></details>`}</div></details></div></div>`;
   }
   const sampleSpecification=()=>JSON.stringify({openapi:'3.0.3',info:{title:'EMS 설비 이력',version:'1.0.0'},servers:[{url:'https://ems.example/api'}],paths:{
     '/equipment/{equipmentId}/alarms':{
@@ -227,8 +283,8 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
   function trialHTML(){
     const x=api();if(!x)return detailHTML();
     return `${back('API 상세','detail')}<div class="ew-api-head"><h2>시험 실행</h2></div><p>${esc(x.method)}　${esc(x.url)}</p>
-      ${(x.inputs||[]).map((p,i)=>field('trial-'+i,p.label||p.name,trial.values[p.name],`data-trial="${esc(p.name)}" placeholder="${esc(p.type||'string')}"`)).join('')}
-      ${btn('시험 실행','test-run','primary')}
+      ${(x.inputs||[]).map((p,i)=>field('trial-'+i,inputInfo(x,p).label,trial.values[p.name],`data-trial="${esc(p.name)}" placeholder="${esc(p.type||'string')}"`)).join('')}
+      ${btn(trialLabel(x),'test-run','primary')}
       ${trial.result?`<h3>${trial.result.preview?'요청 미리보기':'시험 결과'}</h3><pre>${esc(json(trial.result))}</pre>`:''}`;
   }
   async function loadUses(selected){
@@ -239,7 +295,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       if(token!==generation||id!==selected||!result)return;
       if(result.ok===false)throw Error(result.error?.message||'사용처를 불러오지 못했습니다.');
       detailUses=result.uses||[];paint();
-    }catch(err){if(token===generation){detailUses=[];error=err.message;paint();}}
+    }catch(err){if(token===generation){detailUses=null;error=err.message;paint();}}
   }
   function html(){
     const views={list:listHTML,edit:editorHTML,create:editorHTML,detail:detailHTML,import:importHTML,impact:impactHTML,test:trialHTML};
@@ -249,7 +305,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const pinned=screen==='edit'&&!leave;
     const body=modal?`<dialog data-api-modal aria-labelledby="ew-api-modal-title">${views[screen]()} ${message}</dialog>`:pinned?editorHTML(message):(leave?confirmLeave:views[screen]())+message;
     const surface=serviceEdit&&!split()&&screen!=='list'?listHTML()+message:split()?`<div class="ew-api-pane">${listHTML(true)}</div><div class="ew-api-main">${body}</div>`:body;
-    return `<section data-api-catalog data-api-screen="${screen}" data-api-split="${split()}" aria-label="${esc(screenNames[screen])}" ${busy?'aria-busy="true"':''}><fieldset class="ew-api-controls" ${busy?'disabled':''}>${surface}</fieldset></section>`;
+    return `<section data-api-catalog data-api-screen="${screen}" data-api-split="${split()}" aria-label="${esc(screen==='test'&&api()?trialLabel(api()):screenNames[screen])}" ${busy?'aria-busy="true"':''}><fieldset class="ew-api-controls" ${busy?'disabled':''}>${surface}</fieldset></section>`;
   }
   function recordForSave(){
     const source=clone(draft);
@@ -393,7 +449,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       // In the list beside the API the opened row keeps keyboard focus; without that list nothing matches.
       case 'open':id=data.id;detailUses=null;go('detail','.ew-api-pane .ew-api-row[aria-current=true]');await loadUses(id);break;
       case 'list':go('list');break;
-      case 'detail':trial=null;go('detail');break;
+      case 'detail':trial=null;go('detail');if(!detailUses)await loadUses(id);break;
       case 'edit':if(api())start(api());break;
       case 'cancel':await exitEditor();break;
       case 'discard':{
@@ -429,7 +485,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       case 'import-confirm':await applyImport();break;
       case 'impact-back':{const origin=impact.from;impact=null;go(origin);break;}
       case 'impact-apply':{const fixed=repairs();if(impact.from==='import')await applyImport(fixed);else await save(fixed);break;}
-      case 'test':trial={values:{},result:null};go('test');break;
+      case 'test':if(!admin())break;trial={values:{},result:null};go('test');break;
       case 'test-run':await testRun();break;
     }
   }
