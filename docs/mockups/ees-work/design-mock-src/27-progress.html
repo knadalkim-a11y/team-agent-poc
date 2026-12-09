@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>현황 다시 설계 시안 2 · EES Workflow</title>
+<title>대시보드 시안 3 · EES Workflow</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -30,6 +30,8 @@ body{display:flex;flex-direction:column}
 .mk-stage{flex:1;min-height:0;display:flex;position:relative}
 .fu-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:10px 16px;border-radius:4px;background:#fff;color:#1d2128;border:1px dashed #5e6573;font:400 13px/20px var(--ees-font-sans);box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:100}
 .fu-toast[hidden]{display:none}
+/* a mock-only note inside the panel, in the strip's dashed line so it is not taken for the product */
+.mk-note{margin:0;padding:14px 16px;border:1px dashed #5e6573;border-radius:2px;background:#fff;color:#1d2128;font:400 13px/20px var(--ees-font-sans)}
 /* a narrower window (a laptop): the strip stays short */
 @media (max-width:1699px){.mk-row{column-gap:10px}.mk-group{gap:4px}.mk-guide button{padding:0 8px}}
 /* a window too narrow for the frame (a preview panel beside a chat, a phone): the work panel only, and the screens of
@@ -48,7 +50,8 @@ body{display:flex;flex-direction:column}
 </style>
 <!-- Context only: the frame around the work panel (left menu shell, top bar, chat). The product draws these in its
      Svelte shell; the mock copies their measured sizes and colours from mock 23. The left menu content is the
-     product's own markup with one new entry (현황); the work panel uses the product's style sheet. -->
+     product's own markup with a third mode (대시보드, drawn in the new screen CSS below); the work panel uses the
+     product's style sheet. -->
 <style data-mock-context="frame">
 .fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr) 560px;color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
 .fu-shell *{box-sizing:border-box}
@@ -99,24 +102,36 @@ body{display:flex;flex-direction:column}
 @media (max-width:1439px){.fu-shell{grid-template-columns:56px minmax(0,1fr) 480px}.fu-brand{justify-content:center;padding:0}.fu-brand strong,.fu-brand svg,.fu-user span,.fu-native{display:none}.fu-user{justify-content:center;padding:0}.fu-welcome{padding:0 40px}}
 .fu-side[data-compact=true] :is(.ew-recent,.ew-empty){display:none}
 @media (max-width:1199px){.fu-shell{grid-template-columns:56px minmax(0,1fr)}.fu-chat{display:none}}
-/* the new entry of the left menu has no product icon yet: drawn here in the stroke of the menu's other icons */
-#ees-work-entry .ew-nav-links button>svg.ew-pb-nav-icon{flex:none;width:18px;height:18px;color:#3b4252}
-[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-scope-wrap[data-collapsed=true]{display:none}
 </style>
-<!-- New screen CSS for this proposal (mock 27, 현황 redesigned without dates, revision 2). Written with product tokens and product
-     parts (the page head, the segmented bar and the dot); to be reused when a version of this mock is chosen. -->
-<style data-new-screen="progress">
-/* 2판 · 현황: what needs a look now and how far setup works are, for the one who looks over all factories and
-   systems. Viewing only, no due dates (the product keeps none per work). Three screens: everything, one factory or
-   system, one work.
-   One line is used for a work and a stage. One width (480px of the work panel, a named container as on the
-   product's other list pages) is where columns turn into lines. */
+<!-- New screen CSS for this proposal (mock 27, revision 3: 대시보드 as a mode of its own in the left menu, a tab for each
+     kind of work, 셋업 drawn and 운영·장애대응 left to their own design). Written with product tokens and product parts
+     (the mode switch, the page head, the centre tabs, the segmented bar and the dot); to be reused when a version of
+     this mock is chosen. -->
+<style data-new-screen="dashboard">
+/* 3판 · 대시보드: beside 업무 and 워크스페이스, a mode that does not follow 작업 위치 and lists nothing under the switch.
+   Inside, one tab for each kind of work. How far one work's stages are is the work screen's (a work's line goes there).
+   No due dates (the product keeps none per work). */
+/* The switch takes a third button. The product's switch slides one white back between two halves; a third of the
+   switch (71px of 223px) does not hold 워크스페이스 (72px of words, 93px with its icon). With three, each button is as
+   wide as its words and has no icon, as the product's switch had before, and the pressed one carries the white back.
+   On the rail (under 1440) they stack, icon only. */
+#ees-work-entry .ew-mode[data-count="3"]{display:flex;height:auto;gap:2px;padding:3px}
+#ees-work-entry .ew-mode[data-count="3"]::before{display:none}
+#ees-work-entry .ew-mode[data-count="3"]>button{position:static;flex:1 1 auto;width:auto;padding:5px 6px}
+#ees-work-entry .ew-mode[data-count="3"]>button>:is(.ew-icon,svg){display:none}
+#ees-work-entry .ew-mode[data-count="3"]>button[aria-pressed=true]{border-radius:5px;background:var(--ees-surface-default);box-shadow:0 1px 3px #1f202314}
+#ees-work-entry .ew-mode[data-count="3"]>button:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]{flex-direction:column;height:auto}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]>button{width:auto;padding-inline:4px}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]>button>:is(.ew-icon,svg){display:inline-flex;width:16px;height:16px}
+/* 대시보드 has no product icon yet: drawn here in the stroke of the menu's other icons */
+#ees-work-entry .ew-mode>button>svg.ew-pb-nav-icon{flex:none;color:#3b4252}
+[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-centered-stage.ew-db{max-width:1200px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db .ew-center-heading-actions>.ew-icon-button>svg{display:block;width:16px;height:16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db h2:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
+/* inside one factory or system there are no tabs: the head keeps the room the tabs give */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db>.ew-vd-head+.ew-pb{margin-top:28px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb{container-type:inline-size;container-name:ees-progress}
-[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-centered-stage:has(>.ew-pb){max-width:1200px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-heading-actions>.ew-icon-button>svg{display:block;width:16px;height:16px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb h2:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
-/* no tabs under the head: the page head keeps the room the tabs gave before the first list */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb>.ew-vd-head{margin-bottom:28px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading h3{margin:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default);overflow:hidden}
@@ -134,10 +149,10 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-part=done]{background:var(--ees-accent)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-part=failed]{background:var(--ees-status-danger)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-vd-bar>i[data-empty]{display:none}
-/* the one line: a name with one thing under it, and how far. A work's line opens its stages under it */
+/* the one line: a name with one thing under it, and how far. A work's line goes to the work screen */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,260px) 16px;align-items:center;column-gap:20px;width:100%;min-height:56px;margin:0;padding:8px 16px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
 [data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line{cursor:pointer}
-[data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line:is(:hover,[aria-expanded=true]){background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line:hover{background:var(--ees-surface-hover)}
 [data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row+.ew-pb-row{border-top:1px solid var(--ees-line-divider)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-head{min-height:36px;padding-top:0;padding-bottom:0;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
@@ -147,21 +162,8 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-under>small{min-width:0;font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;column-gap:10px;min-width:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress>strong{font:var(--ees-type-body);font-weight:700;color:var(--ees-text-primary);text-align:right;font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{width:16px;height:16px;transition:transform var(--ees-motion-fast)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line[aria-expanded=true]>.ew-icon{transform:rotate(180deg)}
-/* under a work: its stages on the same line, and the way to the work itself */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-detail{padding:4px 0 16px;border-top:1px solid var(--ees-line-divider)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages{margin:0;padding:0;list-style:none}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>.ew-pb-line{min-height:36px;padding-top:4px;padding-bottom:4px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>b{flex:none;width:14px;font:var(--ees-type-label);color:var(--ees-text-tertiary);font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-name>strong{font:var(--ees-type-label);color:var(--ees-text-primary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages>[data-done=true] .ew-pb-name>strong{color:var(--ees-text-tertiary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-under>small{font:var(--ees-type-meta);font-variant-numeric:tabular-nums}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-stages .ew-pb-progress>strong{font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-foot{margin-top:10px;padding:0 16px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-foot>button{min-height:34px;height:34px;padding:0 14px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:600}
-/* every factory by every system, for one kind of work: a number and its bar. A cell with a failure says so, tinted */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{width:16px;height:16px}
+/* every factory by every system, for setup works: a number and its bar. A cell with a work that needs a look says so */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix :is(th,td){padding:0;font-weight:400;text-align:left;vertical-align:top}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-matrix thead :is(th,td){height:40px;vertical-align:middle;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label)}
@@ -209,11 +211,11 @@ body{display:flex;flex-direction:column}
 <body>
 <div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
  <div class="mk-row">
-  <strong class="mk-tag" id="mock-badge">시안 2 · 저장·실행 안 됨 · ST1</strong>
+  <strong class="mk-tag" id="mock-badge">시안 3 · 저장·실행 안 됨 · ST1</strong>
   <div class="mk-group" role="group" aria-label="화면 바로 보기">
-   <button data-step="ST1" aria-pressed="true">전체 현황 <small>ST1</small></button>
-   <button data-step="ST2" aria-pressed="false">공장을 누른 뒤 <small>ST2</small></button>
-   <button data-step="ST3" aria-pressed="false">업무를 펼친 뒤 <small>ST3</small></button>
+   <button data-step="ST1" aria-pressed="true">셋업 탭 <small>ST1</small></button>
+   <button data-step="ST2" aria-pressed="false">칸을 누른 뒤 <small>ST2</small></button>
+   <button data-step="ST3" aria-pressed="false">운영·장애대응 탭 <small>ST3</small></button>
   </div>
   <button class="mk-fold" id="mock-fold" aria-expanded="true">안내 접기</button>
  </div>
@@ -223,13 +225,13 @@ body{display:flex;flex-direction:column}
 <div class="fu-shell" id="fu-shell">
  <aside class="fu-side" aria-label="탐색" data-ees-source-sidebar data-compact="false">
   <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></div>
-  <div class="fu-side-scroll"><section id="ees-work-entry" data-ees-work data-work-mode="work" aria-label="업무 탐색"></section>
+  <div class="fu-side-scroll"><section id="ees-work-entry" data-ees-work data-work-mode="dashboard" aria-label="업무 탐색"></section>
    <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
   <div class="fu-user"><i></i><span id="fu-account">관리자</span></div>
  </aside>
  <main class="fu-main" data-ees-work-surface>
-  <header class="fu-top"><strong>업무</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
-  <section id="ees-work-panel" class="ew-vd" tabindex="-1" data-ees-work data-ees-source-slot aria-label="업무 패널" data-ees-mode="work"></section>
+  <header class="fu-top"><strong>대시보드</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
+  <section id="ees-work-panel" class="ew-vd" tabindex="-1" data-ees-work data-ees-source-slot aria-label="업무 패널" data-ees-mode="dashboard"></section>
  </main>
  <aside class="fu-chat" aria-label="업무 도우미 대화(맥락)"><header><b>업무 도우미</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><small>새 대화</small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></header>
 <div class="fu-welcome"><span class="fu-welcome-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#37658B" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span><h3>안녕하세요, <span id="fu-hello" style="display:inline;color:inherit">관리자</span><span>무엇을 도와드릴까요?</span></h3>
@@ -244,17 +246,9 @@ const $=s=>document.querySelector(s),panel=$('#ees-work-panel'),entry=$('#ees-wo
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Icon files are written out in full so the mock builder can embed each one.
 const ICON={
- '093d6':'v4/093d6.svg',
- '126c7':'v4/126c7.svg',
- '40095':'v4/40095.svg',
  '4df0d':'v4/4df0d.svg',
- '4fb09':'v4/4fb09.svg',
  '69549':'v4/69549.svg',
- 'c325d':'v4/c325d.svg',
- 'cece5':'v4/cece5.svg',
- 'ead50':'v4/ead50.svg',
- 'f34f3':'v4/f34f3.svg',
- 'f6bbc':'v4/f6bbc.svg'
+ 'cece5':'v4/cece5.svg'
 };
 const I=n=>`<img class="ew-icon" src="${ICON[n]}" alt="" aria-hidden="true">`;
 const CHART='<svg class="ew-pb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';
@@ -263,7 +257,7 @@ const REFRESH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // ---- Example data. Not real factories, works or people. Only values the product keeps for a run: its factory and
 // system, the procedure's name and kind, for every job whether it is done, left out, failed or waiting for a
 // judgment, and when attempts finished and judgments were made. No due dates. Days are counted back from the time
-// the numbers were read (ASOF).
+// the numbers were read (ASOF). Only setup works: the 운영 and 장애대응 tabs are designed on their own.
 const ASOF='12. 1.(화) 09:00 기준',STALL=7;
 const FACTORIES=[['f1','1공장'],['f2','2공장'],['f3','3공장'],['f4','4공장']],SYSTEMS=['EMS','APC','FDC'];
 // A stage: its name, jobs done, jobs that apply (those left out are not counted), how many were left out, failed
@@ -273,17 +267,11 @@ const st=(name,done,all,more)=>Object.assign({name,done,all,out:0,failed:[],judg
 // (judgeDays: the attempt that asks for it finished then), and how many days ago anything last moved (idle: the
 // latest finished attempt or judgment, or the start of the work when there is none).
 const WORKS=[
- {id:'w1',f:'f1',s:'EMS',kind:'운영',name:'일일 시스템 점검',idle:0,stages:[st('일일 점검',3,5)]},
- {id:'w2',f:'f1',s:'EMS',kind:'운영',name:'주간 설비 점검',idle:1,stages:[st('점검',2,4),st('결과 정리',0,2)]},
- {id:'w3',f:'f1',s:'APC',kind:'운영',name:'배포 CR 판정',idle:4,judgeDays:4,stages:[st('대상 확정',3,3),st('CR별 판정',4,5,{judge:1}),st('최종 결과 송부',0,1)]},
- {id:'w4',f:'f1',s:'FDC',kind:'장애대응',name:'FDC 수집 지연 대응',idle:2,failedDays:2,stages:[st('원인 확인',1,2,{failed:['수집 서버 상태 조회']}),st('조치',0,1),st('재발 방지',0,1)]},
- {id:'w5',f:'f2',s:'EMS',kind:'운영',name:'일일 시스템 점검',idle:0,stages:[st('일일 점검',4,5)]},
- {id:'w6',f:'f2',s:'FDC',kind:'운영',name:'주간 설비 점검',idle:1,stages:[st('점검',1,4),st('결과 정리',0,2)]},
- {id:'w7',f:'f3',s:'EMS',kind:'셋업',name:'신규 라인 EES 셋업',idle:1,stages:[st('사전준비',8,8),st('인프라 준비',8,8),st('시스템 설치',3,12),st('인터페이스 검증',0,8,{out:2}),st('최종 점검',0,4)]},
- {id:'w8',f:'f3',s:'APC',kind:'셋업',name:'APC 모델 이관',idle:5,failedDays:5,stages:[st('대상 확정',4,4),st('이관',2,10,{failed:['모델 파일 검증']}),st('검증',0,6)]},
- {id:'w9',f:'f4',s:'EMS',kind:'셋업',name:'신규 공장 횡전개',idle:9,stages:[st('사전준비',10,10),st('AP·DB 인프라 준비',2,12),st('시스템 설치',0,14),st('인터페이스 검증',0,8),st('최종 점검',0,4)]},
- {id:'w10',f:'f4',s:'APC',kind:'셋업',name:'신규 공장 횡전개',idle:3,stages:[st('사전준비',4,8),st('인프라 준비',0,10),st('시스템 설치',0,12),st('검증',0,6)]},
- {id:'w11',f:'f4',s:'FDC',kind:'셋업',name:'신규 공장 횡전개',idle:8,stages:[st('사전준비',0,8),st('인프라 준비',0,10),st('설치·검증',0,12)]}
+ {id:'w7',f:'f3',s:'EMS',name:'신규 라인 EES 셋업',idle:1,judgeDays:1,stages:[st('사전준비',8,8),st('인프라 준비',8,8),st('시스템 설치',3,12,{judge:1}),st('인터페이스 검증',0,8,{out:2}),st('최종 점검',0,4)]},
+ {id:'w8',f:'f3',s:'APC',name:'APC 모델 이관',idle:5,failedDays:5,stages:[st('대상 확정',4,4),st('이관',2,10,{failed:['모델 파일 검증']}),st('검증',0,6)]},
+ {id:'w9',f:'f4',s:'EMS',name:'신규 공장 횡전개',idle:9,stages:[st('사전준비',10,10),st('AP·DB 인프라 준비',2,12),st('시스템 설치',0,14),st('인터페이스 검증',0,8),st('최종 점검',0,4)]},
+ {id:'w10',f:'f4',s:'APC',name:'신규 공장 횡전개',idle:3,stages:[st('사전준비',4,8),st('인프라 준비',0,10),st('시스템 설치',0,12),st('검증',0,6)]},
+ {id:'w11',f:'f4',s:'FDC',name:'신규 공장 횡전개',idle:8,stages:[st('사전준비',0,8),st('인프라 준비',0,10),st('설치·검증',0,12)]}
 ];
 const fname=id=>FACTORIES.find(f=>f[0]===id)[1];
 // How far: jobs done over jobs that apply. A failed or waiting job is not done; a job left out is not counted.
@@ -306,13 +294,14 @@ const order=list=>list.map((w,i)=>({w,i,r:reason(w)})).sort((a,b)=>(a.r?a.r.rank
 function stageOf(w){const i=w.stages.findIndex(s=>s.done<s.all);return i<0?'모든 단계 완료':`${w.stages[i].name} 단계 ${i+1}/${w.stages.length}`;}
 
 // ---- State. Viewing only: nothing here is saved or run.
-const fresh=()=>({f:'',s:'',open:''});
+const TABS=[['setup','셋업'],['ops','운영'],['incident','장애대응']];
+const fresh=()=>({tab:'setup',f:'',s:''});
 let S=fresh();
-const PRESET={ST1:s=>s,ST2:s=>Object.assign(s,{f:'f3'}),ST3:s=>Object.assign(s,{f:'f3',open:'w8'})};
+const PRESET={ST1:s=>s,ST2:s=>Object.assign(s,{f:'f3'}),ST3:s=>Object.assign(s,{tab:'ops'})};
 const SCREENS={
- ST1:{when:'왼쪽 메뉴에서 ‘현황’을 열었을 때',what:'맨 위에 지금 봐야 할 업무(실패, 판정 필요, 7일 넘게 움직임 없음)를 줄마다 이유 하나와 며칠째인지와 함께. 그 아래 셋업 업무가 공장·시스템마다 몇 % 완료됐는지'},
- ST2:{when:'표의 칸, 공장 이름, 시스템 이름을 누른 뒤',what:'그 범위의 진행 중인 업무 전부(봐야 할 것부터): 이름, 지금 단계, 이유, 작업 완료율'},
- ST3:{when:'업무 한 줄을 누른 뒤',what:'그 줄 아래에 단계마다 작업 수와 완료율, 실패한 작업의 이름, 판정을 기다리는 작업 수. ‘업무 화면 열기’로 지금 있는 업무 화면으로 감'}
+ ST1:{when:'왼쪽 메뉴 맨 위의 ‘대시보드’를 눌렀을 때(셋업 탭)',what:'셋업 업무가 공장·시스템마다 작업의 몇 %까지 끝났는지. 실패한 칸은 색과 이유, 판정을 기다리거나 7일 넘게 움직임 없는 칸은 이유'},
+ ST2:{when:'표의 칸, 공장 이름, 시스템 이름을 누른 뒤',what:'그 범위의 셋업 업무: 이름, 지금 단계, 이유, 작업 완료율. 줄을 누르면 그 업무의 화면으로 감'},
+ ST3:{when:'운영이나 장애대응 탭을 눌렀을 때',what:'이 판에서는 비워 둠. 무엇을 보일지는 따로 설계함'}
 };
 const compact=()=>window.innerWidth<1440;
 function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},3200);}
@@ -320,39 +309,23 @@ const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않
 const scoped=()=>WORKS.filter(w=>(!S.f||w.f===S.f)&&(!S.s||w.s===S.s));
 const scopeText=()=>`${S.f?fname(S.f):'전체 공장'} · ${S.s||'전체 시스템'}`;
 
-// The left menu is the product's with one new entry. 현황 does not follow 작업 위치, so that part is folded here.
-function entryHTML(){
- const modes=`<nav class="ew-mode" aria-label="작업 모드"><button data-mode="work" aria-pressed="true" data-none>${I('4df0d')}<span>업무</span></button> <button data-mode="author" aria-pressed="false" data-none>${I('cece5')}<span>워크스페이스</span></button></nav>`;
- const scope=`<div class="ew-scope-wrap" data-collapsed="true" aria-hidden="true"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p><div class="ew-scope"><div class="ew-scope-field"><button type="button" tabindex="-1">${I('40095')}<small>공장</small><span>전체 공장</span>${I('ead50')}</button></div><div class="ew-scope-field"><button type="button" tabindex="-1">${I('f34f3')}<small>시스템</small><span>EMS</span>${I('ead50')}</button></div></div></div></div>`;
- const category=(key,icon,label,body)=>`<div class="ew-category" data-category="${key}"><button class="ew-category-toggle" aria-label="${label}" aria-expanded="true" data-none>${I(icon)}<span>${label}</span>${I('ead50')}</button><div class="ew-category-body" aria-hidden="false"><div class="ew-category-items">${body}</div></div></div>`;
- const item=name=>`<button data-none><span>${name}</span></button>`;
- return modes+scope+`<nav class="ew-nav-links"><button data-home aria-label="현황" aria-current="page">${CHART}<span>현황</span></button><button data-none aria-label="실행 기록">${I('c325d')}<span>실행 기록</span></button><button data-none aria-label="대화 기록">${I('093d6')}<span>대화 기록</span></button></nav><p class="ew-nav-caption">업무</p><nav class="ew-workflows">${category('ops','126c7','운영',item('일일 시스템 점검')+item('주간 설비 점검'))}${category('setup','f6bbc','셋업',item('신규 공장 횡전개'))}${category('incident','4fb09','장애대응','')}</nav>`;
-}
+// The left menu: the product's mode switch with a third mode. 대시보드 does not follow 작업 위치 and lists nothing
+// under the switch.
+const entryHTML=()=>`<nav class="ew-mode" data-count="3" aria-label="작업 모드"><button data-mode="work" aria-pressed="false" aria-label="업무" data-none>${I('4df0d')}<span>업무</span></button><button data-mode="author" aria-pressed="false" aria-label="워크스페이스" data-none>${I('cece5')}<span>워크스페이스</span></button><button data-mode="dashboard" aria-pressed="true" aria-label="대시보드" data-home>${CHART}<span>대시보드</span></button></nav>`;
 
 const bar=(done,all,failed)=>{const rest=Math.max(all-done-failed,0);return `<span class="ew-vd-bar" aria-hidden="true"><i data-part="done" style="flex-grow:${done}"${done?'':' data-empty'}></i><i data-part="failed" style="flex-grow:${failed}"${failed?'':' data-empty'}></i><i style="flex-grow:${rest}"${rest?'':' data-empty'}></i></span>`;};
 const mark=(kind,text)=>`<span class="ew-pb-mark" data-kind="${kind}"><i class="ew-vd-dot" aria-hidden="true"></i>${esc(text)}</span>`;
 
-// The one line: a name with one thing under it, and how far. A line with a key opens what is under it.
-function lineHTML(o){
- const inner=`<span class="ew-pb-name">${o.num?`<b>${o.num}</b>`:''}<strong title="${esc(o.title)}">${esc(o.title)}</strong><span class="ew-pb-under">${o.sub?`<small title="${esc(o.sub)}">${esc(o.sub)}</small>`:''}${o.marks||''}</span></span><span class="ew-pb-progress">${bar(o.done,o.all,o.failed)}<strong>${pct(o.done,o.all)}%</strong></span>`;
- const open=S.open===o.key;
- return o.key?`<button type="button" class="ew-pb-line" data-toggle="${o.key}" aria-expanded="${open}"${open?` aria-controls="pb-detail-${o.key}"`:''}>${inner}${I('ead50')}</button>`:`<li class="ew-pb-line" data-done="${o.done>=o.all}">${inner}</li>`;
-}
-const headLine='<div class="ew-pb-line ew-pb-head" aria-hidden="true"><span>업무</span><span>작업 완료율</span></div>';
-function detailHTML(w){
- const stages=w.stages.map((s,i)=>lineHTML({num:i+1,title:s.name,sub:`작업 ${s.done} / ${s.all}${s.out?` · 적용 제외 ${s.out}`:''}`,marks:s.failed.length?mark('failed',`실패: ${s.failed.join(', ')}`):s.judge?mark('judge',`판정 필요 ${s.judge}`):'',done:s.done,all:s.all,failed:s.failed.length})).join('');
- return `<div class="ew-pb-detail" id="pb-detail-${w.id}"><ol class="ew-pb-stages" aria-label="${esc(w.name)} 단계별 진행">${stages}</ol><div class="ew-pb-foot"><button type="button" class="ew-secondary" data-open-work="${w.id}">업무 화면 열기</button></div></div>`;
-}
 // A work: under its name where it is, as far as the place on the screen does not say it, and the stage it is at;
-// then why it needs a look, if it does.
+// then why it needs a look, if it does. The line goes to the work screen, where its stages are.
 function workRow(w){
  const t=sum([w]),r=reason(w),under=[S.f?'':fname(w.f),S.s?'':w.s,stageOf(w)].filter(Boolean).join(' · ');
- return `<div class="ew-pb-row">${lineHTML({key:w.id,title:w.name,sub:under,marks:r?mark(r.kind,r.text):'',done:t.done,all:t.all,failed:t.failed})}${S.open===w.id?detailHTML(w):''}</div>`;
+ return `<div class="ew-pb-row"><button type="button" class="ew-pb-line" data-open-work="${w.id}"><span class="ew-pb-name"><strong title="${esc(w.name)}">${esc(w.name)}</strong><span class="ew-pb-under"><small title="${esc(under)}">${esc(under)}</small>${r?mark(r.kind,r.text):''}</span></span><span class="ew-pb-progress">${bar(t.done,t.all,t.failed)}<strong>${pct(t.done,t.all)}%</strong></span>${I('69549')}</button></div>`;
 }
+const headLine='<div class="ew-pb-line ew-pb-head" aria-hidden="true"><span>업무</span><span>작업 완료율</span></div>';
 const worksHTML=(list,label)=>`<div class="ew-pb-card" role="group" aria-label="${label}">${headLine}${list.length?list.map(workRow).join(''):'<p class="ew-pb-quiet">진행 중인 업무 없음</p>'}</div>`;
 
-// Every factory by every system, for setup works: a number and its bar. Works that repeat (운영) and incidents are not
-// put into a percent; they show up above when they need a look. A cell with a work that needs a look says why.
+// Every factory by every system, for setup works: a number and its bar. A cell with a work that needs a look says why.
 function matrixHTML(list){
  const rows=FACTORIES.filter(([id])=>list.some(w=>w.f===id)),idle=FACTORIES.filter(([id])=>!rows.some(r=>r[0]===id)).map(f=>f[1]);
  const head=`<thead><tr><td>작업 완료율</td>${SYSTEMS.map(s=>`<th scope="col"><button type="button" data-scope-s="${s}">${s}${I('69549')}</button></th>`).join('')}</tr></thead>`;
@@ -369,34 +342,29 @@ function matrixHTML(list){
 
 function headHTML(){
  const narrowed=S.f||S.s;
- const crumb=narrowed?`<nav class="ew-center-breadcrumb" aria-label="현황 경로"><button type="button" class="ew-run-back" data-scope-clear>현황</button><span aria-hidden="true">›</span><span aria-current="page">${esc(scopeText())}</span></nav>`:'';
- return crumb+`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">${narrowed?esc(scopeText()):'현황'}</h2><p class="ew-center-scope">${narrowed?'':esc(scopeText())+' · '+`진행 중인 업무 ${WORKS.length}개 · `}${ASOF}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`;
+ const crumb=narrowed?`<nav class="ew-center-breadcrumb" aria-label="대시보드 경로"><button type="button" class="ew-run-back" data-scope-clear>대시보드 · 셋업</button><span aria-hidden="true">›</span><span aria-current="page">${esc(scopeText())}</span></nav>`:'';
+ return crumb+`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">${narrowed?esc(scopeText()):'대시보드'}</h2><p class="ew-center-scope">${narrowed?'':esc(scopeText())+' · '}${ASOF}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`;
 }
+// The tabs are the product's centre tabs, as on the work screen.
+const tabsHTML=()=>`<nav class="ew-tabs ew-center-tabs" aria-label="업무 종류">${TABS.map(([key,label])=>`<button type="button" data-tab="${key}" aria-pressed="${S.tab===key}">${label}</button>`).join('')}</nav>`;
 function panelHTML(){
- const heading=(text,more)=>`<div class="ew-center-task-heading"><h3>${text}</h3>${more||''}</div>`;
- const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage"><div class="ew-pb">${headHTML()}${body}</div></div>`;
- const list=scoped();
- if(S.f||S.s)return wrap(heading(`진행 중인 업무 ${list.length}개`)+worksHTML(order(list),'업무 목록'));
- // the first screen: the works that need a look, whatever their kind, then the table of setup works
- const watch=order(WORKS.filter(reason)),setup=WORKS.filter(w=>w.kind==='셋업');
- return wrap(`<section>${heading(`지금 봐야 할 업무 ${watch.length}개`)}${worksHTML(watch,'지금 봐야 할 업무')}</section>`
-  +`<section>${heading(`셋업 업무 ${setup.length}개`)}${matrixHTML(setup)}</section>`);
+ const heading=text=>`<div class="ew-center-task-heading"><h3>${text}</h3></div>`;
+ const narrowed=S.f||S.s;
+ const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-db">${headHTML()}${narrowed?'':tabsHTML()}<div class="ew-pb">${body}</div></div>`;
+ if(narrowed){const list=order(scoped());return wrap(heading(`셋업 업무 ${list.length}개`)+worksHTML(list,'셋업 업무 목록'));}
+ if(S.tab!=='setup'){const label=TABS.find(t=>t[0]===S.tab)[1];return wrap(`<p class="mk-note" role="note">시안 · ${label} 탭에서 무엇을 보일지는 따로 설계합니다. 이 판에서는 비워 둡니다.</p>`);}
+ return wrap(`<section>${heading(`진행 중인 셋업 업무 ${WORKS.length}개`)}${matrixHTML(WORKS)}</section>`);
 }
 
-const screenId=()=>S.open?'ST3':S.f||S.s?'ST2':'ST1';
+const screenId=()=>S.f||S.s?'ST2':S.tab!=='setup'?'ST3':'ST1';
 const scroller=()=>panel.querySelector('#ees-work-content');
-// keep: the same screen is drawn again (a line opened, a kind picked). What was pressed stays where it was on the
-// window even when something above it closes, and what opened under it is brought into view.
-function render(keep){
- const at=keep&&panel.querySelector(keep),y=at?at.getBoundingClientRect().top:0,top=at?scroller().scrollTop:0;
+function render(){
  entry.innerHTML=entryHTML();
- // under 1440 the product folds the left menu to a rail: the same markup, marked compact, its groups closed
- const rail=$('.fu-side');rail.setAttribute('data-compact',String(compact()));
- if(compact()){for(const button of rail.querySelectorAll('.ew-category-toggle'))button.setAttribute('aria-expanded','false');for(const body of rail.querySelectorAll('.ew-category-body')){body.setAttribute('aria-hidden','true');body.setAttribute('inert','');}}
+ // under 1440 the product folds the left menu to a rail: the same markup, marked compact
+ $('.fu-side').setAttribute('data-compact',String(compact()));
  panel.innerHTML=panelHTML();
- if(at){const now=panel.querySelector(keep);scroller().scrollTop=top;if(now){scroller().scrollTop+=now.getBoundingClientRect().top-y;const under=now.nextElementSibling;if(under&&under.classList.contains('ew-pb-detail'))under.scrollIntoView({block:'nearest'});}}
  const id=screenId();
- $('#mock-badge').innerHTML='시안 2 · 저장·실행 안 됨<span> · 현황</span> · '+id;
+ $('#mock-badge').innerHTML='시안 3 · 저장·실행 안 됨<span> · 대시보드</span> · '+id;
  for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
  const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>`;
 }
@@ -407,18 +375,18 @@ guide.addEventListener('click',event=>{
  if(step){S=PRESET[step.dataset.step](fresh());render();step.scrollIntoView({block:'nearest',inline:'nearest'});return;}
  if(event.target.closest('#mock-fold')){const collapsed=guide.dataset.collapsed!=='true';guide.dataset.collapsed=String(collapsed);const button=event.target.closest('#mock-fold');button.textContent=collapsed?'안내 펴기':'안내 접기';button.setAttribute('aria-expanded',String(!collapsed));}
 });
-let homeTop=0; // where the first screen was when one went into a factory or a system
+let homeTop=0; // where the table was when one went into a factory or a system
 document.addEventListener('click',event=>{
  const target=event.target;
  if(target.closest('#mock-guide'))return;
  if(target.closest('[data-home]')){S=fresh();render();focus('h2');return;}
- if(target.closest('[data-scope-clear]')){Object.assign(S,{f:'',s:'',open:''});render();scroller().scrollTop=homeTop;focus('h2');return;}
+ const tab=target.closest('[data-tab]');
+ if(tab){S.tab=tab.dataset.tab;render();focus(`[data-tab="${S.tab}"]`);return;}
+ if(target.closest('[data-scope-clear]')){Object.assign(S,{tab:'setup',f:'',s:''});render();scroller().scrollTop=homeTop;focus('h2');return;}
  const scope=target.closest('[data-scope-f],[data-scope-s]');
- if(scope){if(!S.f&&!S.s)homeTop=scroller().scrollTop;Object.assign(S,{f:scope.dataset.scopeF||'',s:scope.dataset.scopeS||'',open:''});render();focus('h2');return;}
- const toggle=target.closest('[data-toggle]');
- if(toggle){const key=toggle.dataset.toggle;S.open=S.open===key?'':key;render(`[data-toggle="${key}"]`);focus(`[data-toggle="${key}"]`);return;}
- if(target.closest('[data-refresh]')){toast('시안입니다. 제품에서는 지금 현황을 다시 불러오고 기준 시각이 바뀝니다.');return;}
- if(target.closest('[data-open-work]')){toast('시안입니다. 제품에서는 이 업무의 화면(지금 있는 업무 화면)으로 갑니다.');return;}
+ if(scope){if(!S.f&&!S.s)homeTop=scroller().scrollTop;Object.assign(S,{f:scope.dataset.scopeF||'',s:scope.dataset.scopeS||''});render();focus('h2');return;}
+ if(target.closest('[data-refresh]')){toast('시안입니다. 제품에서는 대시보드를 다시 불러오고 기준 시각이 바뀝니다.');return;}
+ if(target.closest('[data-open-work]')){toast('시안입니다. 제품에서는 이 업무의 화면(단계 목록)으로 갑니다.');return;}
  if(target.closest('[data-none]')){event.preventDefault();toast(NOT_HERE);}
 });
 // on a narrow window the strip starts folded: the screen comes first

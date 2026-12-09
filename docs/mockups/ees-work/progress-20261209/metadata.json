@@ -1,34 +1,34 @@
 {
- "revision": 2,
+ "revision": 3,
  "status": "review_mock_ready",
  "date": "2026-12-09",
- "request": "너 추천대로 정해서 2판 그려줘",
+ "request": "일단 목업을 최근 설계까지 반영해서 한번 더 만들어줘",
  "replaces": {
   "what": "이 브랜치의 현황 시안(당시 번호 24, main에 들어간 적 없음)",
   "last_commit": "a9d6cd4",
   "why": "날짜(기한)를 전제로 그렸고 화면 10개와 결정 14가지라 파악하기 어려웠음"
  },
- "base_commit": "1313461",
+ "base_commit": "76f5c05",
  "product_commit": "9dedcbe",
  "renumbered": "이 브랜치에서 26번으로 그렸으나 main이 같은 번호를 도구 상세 목업에 써 27번으로 옮김(2026-12-09). 2판의 26번 시절 파일은 커밋 84347a7",
  "implementation_revision": null,
  "mock": {
   "file": "docs/mockups/ees-work/design-mock-27-progress.html",
-  "sha256": "03b3ea00f60e5994c3503d705f6dcb64448aa587c95964fe24a225599a9f729c",
-  "bytes": 620874,
+  "sha256": "e9d4dd942ab964fb065ed2a78434bc879c7532bb32c7c525c41654ab9a72467e",
+  "bytes": 605688,
   "source": "docs/mockups/ees-work/design-mock-src/27-progress.html",
-  "source_sha256": "300ea87d61c66cc9d7a62b52933ca64cf16440cfc0d3f2267fc31fa3582dd915",
+  "source_sha256": "a7a050eadd604e20bb91d5a35522bccdd7c6af781aedd7283fb886c75006a8d4",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
    "ees-work-launcher.css": "9a53bef0ffca1fae11639d56f2e2196993758dd06e94952edcb0ec6cce8717a7"
   }
  },
  "screens": {
-  "ST1": "전체 현황 · 맨 위 지금 봐야 할 업무, 그 아래 셋업 업무의 공장×시스템 표",
-  "ST2": "공장을 누른 뒤 · 그 범위의 업무 전부와 지금 단계",
-  "ST3": "업무를 펼친 뒤 · 단계별 작업 수와 완료율"
+  "ST1": "왼쪽 메뉴의 모드 ‘대시보드’를 누른 뒤 · 셋업 탭: 셋업 업무의 공장×시스템 표(칸마다 작업 완료율, 봐야 할 칸은 이유)",
+  "ST2": "표의 칸·공장·시스템을 누른 뒤 · 그 범위의 셋업 업무 목록, 줄을 누르면 업무 화면으로",
+  "ST3": "운영·장애대응 탭 · 이 판에서는 시안 표시로 비워 둠"
  },
- "data": "만든 예시. 공장 넷, 시스템 셋, 진행 중인 업무 11건(셋업 5, 운영 5, 장애대응 1), 지금 봐야 할 업무 5건(실패 2, 판정 필요 1, 7일 넘게 움직임 없음 2). 며칠째는 기준 시각부터 거꾸로 센 일수. 기한·담당은 없음",
+ "data": "만든 예시. 공장 넷, 시스템 셋, 진행 중인 셋업 업무 5건(실패 1, 판정 필요 1, 7일 넘게 움직임 없음 2). 운영·장애대응 예시는 뺐다. 며칠째는 기준 시각부터 거꾸로 센 일수. 기한·담당은 없음",
  "values_in_product": "공장·시스템(진행 건), 업무 이름과 분류, 단계, 작업 상태 completed·excluded·failed·waiting_confirmation, 실행이 끝난 때(work_attempts.finished_at), 판정한 때(work_decisions.created_at), 시작한 때(work_runs.created_at). main 28ccae6의 코드를 읽어 확인",
  "size": {
   "revision_1": {
@@ -44,52 +44,55 @@
    "script_lines": 188,
    "state_values": 3,
    "container_breakpoints": 1
+  },
+  "revision_3": {
+   "css_rules": 79,
+   "classes": 15,
+   "script_lines": 154,
+   "state_values": 3,
+   "container_breakpoints": 1
   }
  },
  "window": {
   "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px",
   "1440x900": "왼쪽 메뉴 256px, 가운데 624px, 대화 560px",
-  "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px",
+  "1366x768": "왼쪽 메뉴 그림만 56px(모드 단추 셋이 세로로), 가운데 830px, 대화 480px",
   "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
  },
  "independent_review": {
   "revision_1": "네 관점 검토(부서 관리자, 숫자의 정확성, 구현·유지보수, 정보 디자인·접근성), TASK의 27번 항목",
-  "revision_2": "받지 않음"
+  "revision_2": "받지 않음",
+  "revision_3": "받지 않음"
  },
  "captures": [
   {
    "file": "ST1-1366.png",
-   "shows": "전체 현황 · 창 폭 1366px",
-   "sha256": "fdaaf192bd11b29500a0bd2cb1cdab8133e8916098444909a2a23ff40abea89b"
+   "shows": "셋업 탭 · 창 폭 1366px(접힌 메뉴)",
+   "sha256": "9c280fdcadb98f1b5b162743433d36e84166ef82085eadfcda1305073cc51144"
   },
   {
    "file": "ST1.png",
-   "shows": "전체 현황 · 창 폭 1920px",
-   "sha256": "ed6f8b26da421774ad6afa2f41db84cbdbb2d8b9cd72847ca5aa52bc9bb97214"
+   "shows": "셋업 탭 · 창 폭 1920px",
+   "sha256": "2afd3e131ebf315e21f4ebd70a1cf270719465ee34a1935f749d3a4e6462797d"
   },
   {
    "file": "ST2.png",
    "shows": "공장을 누른 뒤 · 창 폭 1920px",
-   "sha256": "0f50c193e4573ffc34d47aa13e63801905092f3c76c6c816bb37c74c45a5233f"
+   "sha256": "ab2a9a251911b742f84e8ccc90d9d8b14c5738614f27cba55cb00a48c6aabbeb"
   },
   {
    "file": "ST3.png",
-   "shows": "업무를 펼친 뒤 · 창 폭 1920px",
-   "sha256": "685dd5643b63c79a73b661b35b09c6ce112e468c28065777eb8de75cff64c606"
+   "shows": "운영 탭(비워 둠) · 창 폭 1920px",
+   "sha256": "954fca49276e61bdb0f0a16f0a47a9e5a4e2d733508f1bfe903df9effc8713a7"
   },
   {
    "file": "narrow-ST1-420.png",
-   "shows": "전체 현황 · 창 폭 420px",
-   "sha256": "151e100337dc0199e4bfab9155a7033e65d4e36e034da674d4a8d22cbc2b2d97"
-  },
-  {
-   "file": "narrow-ST3-420.png",
-   "shows": "업무를 펼친 뒤 · 창 폭 420px",
-   "sha256": "badbd324db85dfe4242e8181d061e04e809c62079a66238531a9f96d094d838f"
+   "shows": "셋업 탭 · 창 폭 420px",
+   "sha256": "190afa88f9477bdffbd90b6c4ba4bf62cc230e4c92e136f55793c89b7c11773a"
   }
  ],
  "checks": {
-  "browser": "236/236",
+  "browser": "250/250",
   "sizes": [
    "1920x1080",
    "1440x900",
@@ -111,6 +114,13 @@
    "date": "2026-12-09",
    "commit": "a765427",
    "sha256": "5c617fa772a3905f3f9e6deb7b9f353359082c7b16c2af25524ee7eda8e3b23d"
+  },
+  {
+   "revision": 2,
+   "date": "2026-12-09",
+   "commit": "76f5c05",
+   "sha256": "03b3ea00f60e5994c3503d705f6dcb64448aa587c95964fe24a225599a9f729c"
   }
- ]
+ ],
+ "design": "TASK의 dashboard-20261209: 대시보드는 왼쪽 패널의 독립 모드, 안에 셋업·운영·장애대응 탭. 이 판은 틀과 셋업 탭만 그리고 운영·장애대응 탭은 다른 세션이 설계하도록 비워 둠"
 }
