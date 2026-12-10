@@ -1,0 +1,62 @@
+{
+ "revision": 1,
+ "status": "review_mock_ready",
+ "date": "2026-12-10",
+ "request": "모니터링 대시보드의 '운영'과 '장애대응' 탭을 설계해 줘. 목업만 그리고 제품 코드·서버·저장 형식은 바꾸지 않는다.",
+ "user_decisions": {
+  "incident_first": "어디서 자주 나는지(기간 동안 시스템별·공장별로 시작된 장애 수)",
+  "incident_count": "제품에서 시작한 장애대응 업무만 셈(제품 밖에서 처리한 장애는 빠짐)",
+  "period": "기간 단추 7일·30일·90일, 처음은 30일",
+  "layout": "전체 한 줄 아래 시스템별·공장별 목록을 나란히",
+  "judgment_failed": "사람의 미흡 판정은 도구 실행 실패와 같이 '실패'로",
+  "who_sees": "대시보드에 들어온 사람은 모두 같은 권한으로 보고 전부 본다(지금 제품과 다름)",
+  "ops_tab": "비워 두고 나중에(실행은 덤이라 제품의 실행 기록으로 센 운영 숫자는 실제 운영과 다름)"
+ },
+ "frame": "목업 27번 3판의 틀(왼쪽 메뉴의 대시보드 모드, 머리, 탭)을 그대로 옮김. 셋업 탭은 27번 3판에 있어 이 시안에서는 비워 둠",
+ "base_commit": "42f9f0e",
+ "product_commit": "42f9f0e",
+ "implementation_revision": null,
+ "mock": {
+  "file": "docs/mockups/ees-work/design-mock-28-incident.html",
+  "sha256": "3ee6566c35771e4fa1747930065a231684333275742299236137bc975731789d",
+  "bytes": 603860,
+  "source": "docs/mockups/ees-work/design-mock-src/28-incident.html",
+  "source_sha256": "0e871aaf4cbe2a85a9f017d79b5cdd19e4573bd6bfa0c6bf9bc08090e72370e3",
+  "product_css": {
+   "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
+   "ees-work-launcher.css": "9a53bef0ffca1fae11639d56f2e2196993758dd06e94952edcb0ec6cce8717a7"
+  }
+ },
+ "screens": {
+  "IN1": "대시보드에서 장애대응 탭을 누른 뒤: 기간 단추, 기간 동안 시작된 장애 수와 지금 진행 중인 수, 시스템별·공장별 목록(많은 순서, 같은 잣대의 막대)",
+  "IN2": "목록의 시스템이나 공장을 누른 뒤: 그 범위의 진행 중인 장애(언제 시작했든)와 기간 안에 시작해 닫은 장애. 줄을 누르면 업무 화면으로(시안에서는 알림)"
+ },
+ "data": "만든 예시. 공장 넷, 제품의 시스템 다섯(EMS, APC, FDC, EGIS, EPT), 장애대응 절차 넷, 장애 19건(진행 중 3: 실패 1, 판정 필요 1, 41일째 진행 중 1). 며칠 전 시작은 기준 시각부터 거꾸로 센 일수. 기한·담당은 없음",
+ "values_in_product": "장애대응 업무(work_runs): 공장 factory_id, 시스템 system_id, 상태 status(open·completed·cancelled), 시작 created_at. 절차 이름과 분류 category=incident(절차 정의). 지금 단계(절차의 단계와 작업 상태), 실패(work_jobs.status=failed, 사람의 미흡 판정 포함), 판정 필요(waiting_confirmation). main 42f9f0e의 코드를 읽어 확인. 여러 업무를 기간·시스템·공장으로 모아 세는 서버 조회는 아직 없음",
+ "size": {
+  "how": "data-new-screen 블록의 한 줄 규칙 수, 그 안의 ew-pb·ew-in·ew-db·ew-vd-dot 클래스 수, 스크립트 줄 수. 같은 방법으로 센 27번 3판은 80·16·153",
+  "revision_1": {
+   "css_rules": 61,
+   "css_rules_new": 18,
+   "css_rules_from_27": 43,
+   "classes": 20,
+   "classes_new": 7,
+   "script_lines": 177,
+   "container_queries": 2
+  }
+ },
+ "window": {
+  "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px · 두 목록이 나란히",
+  "1440x900": "왼쪽 메뉴 256px, 가운데 624px, 대화 560px · 두 목록이 위아래",
+  "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px · 두 목록이 나란히",
+  "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
+ },
+ "captures": ["IN1.png", "IN2.png", "IN1-1440.png", "IN1-1366.png", "narrow-IN1-420.png"],
+ "browser_check": {
+  "script": "docs/mockups/ees-work/incident-20261210/check.cjs",
+  "report": "evals/artifacts/incident-20261210/validation-report.json",
+  "result": "311/311, 페이지 오류·콘솔 오류·바깥 요청 0건",
+  "environment": "Linux 개발 환경, Chromium(headless, 배율 1), 고정 공식 wheel(0.11.3)의 글꼴",
+  "not_run": "사내 PC에서 열기, Figma"
+ }
+}
