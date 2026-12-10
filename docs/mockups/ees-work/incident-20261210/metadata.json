@@ -1,16 +1,27 @@
 {
- "revision": 1,
+ "revision": 2,
  "status": "review_mock_ready",
  "date": "2026-12-10",
  "request": "모니터링 대시보드의 '운영'과 '장애대응' 탭을 설계해 줘. 목업만 그리고 제품 코드·서버·저장 형식은 바꾸지 않는다.",
+ "revision_1": "커밋 bfe0bbc(시스템별·공장별 장애 수, 화면 IN1·IN2). 2판은 1판을 대신한다",
  "user_decisions": {
-  "incident_first": "어디서 자주 나는지(기간 동안 시스템별·공장별로 시작된 장애 수)",
-  "incident_count": "제품에서 시작한 장애대응 업무만 셈(제품 밖에서 처리한 장애는 빠짐)",
-  "period": "기간 단추 7일·30일·90일, 처음은 30일",
-  "layout": "전체 한 줄 아래 시스템별·공장별 목록을 나란히",
-  "judgment_failed": "사람의 미흡 판정은 도구 실행 실패와 같이 '실패'로",
-  "who_sees": "대시보드에 들어온 사람은 모두 같은 권한으로 보고 전부 본다(지금 제품과 다름)",
-  "ops_tab": "비워 두고 나중에(실행은 덤이라 제품의 실행 기록으로 센 운영 숫자는 실제 운영과 다름)"
+  "why_revision_2": "“제조 MES팀 소속이라 산업 특성상 장애가 빈번하게 일어나는건 아니야. 그대신 장애가 발생했을 때 크리티컬하지. 그래서 어떤 장애대응 목록으로 예방하고있는지를 보여주는게 핵심이지 않으려나?”",
+  "respond_and_prevent": "“장애대응에는 크게, 실제 장애가 발생했을때 빠르게 조치위한 워크플로우들과 장애를 예방하기위한 워크플로우들이 있으면 좋을거같은데 / 예를들면 운영중인 서버들의 AMS가 정상적으로 켜져있는지 확인해보는 워크플로우라던지”",
+  "where_prevention_goes": "네 관점 검토의 세 안(가: 새 값 없음, 나: 운영 + 예방 표시, 다: 장애대응 안에 대응·예방 구분) 가운데 사용자가 ‘다’: “'다' 관점이 제일 보기 편할거같은데..?”",
+  "period": "기간 단추 7일·30일·90일, 처음은 30일(1판 결정). 2판에서는 ‘지난 장애’ 묶음에만 둔다",
+  "incident_count": "제품에서 시작한 장애대응 업무만(1판 결정)",
+  "judgment_failed": "사람의 미흡 판정은 도구 실행 실패와 같이 ‘실패’로(1판 결정)",
+  "who_sees": "대시보드에 들어온 사람은 모두 같은 권한으로 보고 전부 본다(1판 결정, 지금 제품과 다름)",
+  "ops_tab": "비워 두고 나중에(1판 결정)"
+ },
+ "product_value_missing": {
+  "value": "장애대응 절차의 ‘대응·예방’ 구분. 제품에는 없다. 시안의 화면 맨 앞 안내 줄과 TASK 맨 앞에 적음",
+  "rules_proposed": [
+   "같은 범위(공장·시스템)에서 업무를 여럿 함께 여는 것은 대응만. 예방은 운영처럼 하나씩(제품의 concurrent_runs_allowed는 지금 장애대응 전체에 참)",
+   "값이 없는 절차는 대응으로 본다(지금 있는 장애대응 절차는 모두 대응)",
+   "장애 수와 ‘진행 중인 장애’는 대응 업무만 센다. 예방 점검의 실패는 장애가 아니다"
+  ],
+  "open": "예방과 운영의 경계. 제품 도움말은 “일일 점검은 운영”이라 적고 기본 예시의 ‘1차 점검’·‘배포 산출물 점검’도 운영이다. 사용자 확인 필요"
  },
  "frame": "목업 27번 3판의 틀(왼쪽 메뉴의 대시보드 모드, 머리, 탭)을 그대로 옮김. 셋업 탭은 27번 3판에 있어 이 시안에서는 비워 둠",
  "base_commit": "42f9f0e",
@@ -18,21 +29,22 @@
  "implementation_revision": null,
  "mock": {
   "file": "docs/mockups/ees-work/design-mock-28-incident.html",
-  "sha256": "3ee6566c35771e4fa1747930065a231684333275742299236137bc975731789d",
-  "bytes": 603860,
+  "sha256": "b2bb6c606a5f2ac29747498e651824e78de7d6b0c9442f931ad876a9d22d9a08",
+  "bytes": 610285,
   "source": "docs/mockups/ees-work/design-mock-src/28-incident.html",
-  "source_sha256": "0e871aaf4cbe2a85a9f017d79b5cdd19e4573bd6bfa0c6bf9bc08090e72370e3",
+  "source_sha256": "551d64563954a8cd10d26d200b436726587c3b43ae5cbc8f5c052b1f499a185e",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
    "ees-work-launcher.css": "9a53bef0ffca1fae11639d56f2e2196993758dd06e94952edcb0ec6cce8717a7"
   }
  },
  "screens": {
-  "IN1": "대시보드에서 장애대응 탭을 누른 뒤: 기간 단추, 기간 동안 시작된 장애 수와 지금 진행 중인 수, 시스템별·공장별 목록(많은 순서, 같은 잣대의 막대)",
-  "IN2": "목록의 시스템이나 공장을 누른 뒤: 그 범위의 진행 중인 장애(언제 시작했든)와 기간 안에 시작해 닫은 장애. 줄을 누르면 업무 화면으로(시안에서는 알림)"
+  "IN1": "대시보드에서 장애대응 탭을 누른 뒤: 진행 중인 장애(대응 업무, 있을 때만), 장애 예방 점검과 장애 대응 절차를 나란히, 그 아래 지난 장애와 기간 단추",
+  "IN2": "공장별로 하는 예방 점검 줄을 누른 뒤: 그 줄이 제자리에서 펼쳐져 공장마다 마지막 점검 상태가 보인다",
+  "IN3": "진행 중인 장애가 없을 때: 진행 중인 장애 묶음이 없고 예방 점검과 대응 절차부터 보인다"
  },
- "data": "만든 예시. 공장 넷, 제품의 시스템 다섯(EMS, APC, FDC, EGIS, EPT), 장애대응 절차 넷, 장애 19건(진행 중 3: 실패 1, 판정 필요 1, 41일째 진행 중 1). 며칠 전 시작은 기준 시각부터 거꾸로 센 일수. 기한·담당은 없음",
- "values_in_product": "장애대응 업무(work_runs): 공장 factory_id, 시스템 system_id, 상태 status(open·completed·cancelled), 시작 created_at. 절차 이름과 분류 category=incident(절차 정의). 지금 단계(절차의 단계와 작업 상태), 실패(work_jobs.status=failed, 사람의 미흡 판정 포함), 판정 필요(waiting_confirmation). main 42f9f0e의 코드를 읽어 확인. 여러 업무를 기간·시스템·공장으로 모아 세는 서버 조회는 아직 없음",
+ "data": "만든 예시. 공장 넷, 시스템 여섯(EMS, APC, FDC, EGIS, EPT, COMMON), 대응 절차 여섯(도구 연결 전 하나, 미게시 하나), 예방 점검 넷(공장별 둘, 시스템 공통 둘, 그중 한 번도 안 한 것 하나), 장애 넷(진행 중 하나는 실패, 닫은 셋 가운데 하나는 취소). 며칠 전은 기준 시각부터 거꾸로 센 일수. 기한·담당·예약 실행은 없음",
+ "values_in_product": "업무(work_runs): 공장 factory_id(시스템 공통은 빈 값), 시스템 system_id, 상태 status(open·completed·cancelled), 시작 created_at, 끝 closed_at, mode(try는 24시간 뒤 지워져 세지 않음). 절차: 이름, 분류 category=incident, 시스템, 수행 범위 execution_scope, 게시 published_version(‘미게시’), 도구 연결 전(tool_connection_required). 작업: 실패(status=failed, 미흡 판정 포함), 판정 필요(waiting_confirmation), 적용 제외. main 42f9f0e의 코드를 읽어 확인. 대응·예방 구분은 없음. 절차별·공장별 마지막 점검을 모아 보이는 서버 조회도 없음",
  "size": {
   "how": "data-new-screen 블록의 한 줄 규칙 수, 그 안의 ew-pb·ew-in·ew-db·ew-vd-dot 클래스 수, 스크립트 줄 수. 같은 방법으로 센 27번 3판은 80·16·153",
   "revision_1": {
@@ -43,19 +55,37 @@
    "classes_new": 7,
    "script_lines": 177,
    "container_queries": 2
+  },
+  "revision_2": {
+   "css_rules": 61,
+   "css_rules_new": 18,
+   "css_rules_from_27": 43,
+   "classes": 20,
+   "classes_new": 7,
+   "script_lines": 197,
+   "container_queries": 2
   }
  },
  "window": {
-  "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px · 두 목록이 나란히",
+  "1920x1080": "왼쪽 메뉴 256px, 가운데 1104px, 대화 560px · 예방 점검과 대응 절차가 나란히",
   "1440x900": "왼쪽 메뉴 256px, 가운데 624px, 대화 560px · 두 목록이 위아래",
   "1366x768": "왼쪽 메뉴 그림만 56px, 가운데 830px, 대화 480px · 두 목록이 나란히",
-  "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작"
+  "900·420x800": "가운데 업무 화면만, 안내 글은 접힌 채 시작. 420에서는 ‘며칠 전’이 이름 아래로"
  },
- "captures": ["IN1.png", "IN2.png", "IN1-1440.png", "IN1-1366.png", "narrow-IN1-420.png"],
+ "captures": [
+  "IN1.png",
+  "IN2.png",
+  "IN3.png",
+  "IN1-1440.png",
+  "IN1-1366.png",
+  "IN2-1366.png",
+  "narrow-IN1-420.png",
+  "narrow-IN2-420.png"
+ ],
  "browser_check": {
   "script": "docs/mockups/ees-work/incident-20261210/check.cjs",
   "report": "evals/artifacts/incident-20261210/validation-report.json",
-  "result": "311/311, 페이지 오류·콘솔 오류·바깥 요청 0건",
+  "result": "326/326, 페이지 오류·콘솔 오류·바깥 요청 0건(첫 실행 306/326, 실패 20건은 모두 검사 스크립트의 잘못: 빈 칸의 끝 공백, 아이콘을 파일 이름으로 비교)",
   "environment": "Linux 개발 환경, Chromium(headless, 배율 1), 고정 공식 wheel(0.11.3)의 글꼴",
   "not_run": "사내 PC에서 열기, Figma"
  }

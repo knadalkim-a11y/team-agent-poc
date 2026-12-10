@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>대시보드 장애대응 시안 1 · EES Workflow</title>
+<title>대시보드 장애대응 시안 2 · EES Workflow</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -103,7 +103,7 @@ body{display:flex;flex-direction:column}
 .fu-side[data-compact=true] :is(.ew-recent,.ew-empty){display:none}
 @media (max-width:1199px){.fu-shell{grid-template-columns:56px minmax(0,1fr)}.fu-chat{display:none}}
 </style>
-<!-- New screen CSS for this proposal (mock 28, revision 1: the 장애대응 tab of the dashboard). The frame rules
+<!-- New screen CSS for this proposal (mock 28, revision 2: the 장애대응 tab of the dashboard). The frame rules
      (the third mode, the page head, the one-line list parts) are copied unchanged from mock 27 revision 3; the
      incident rules below them are new. Written with product tokens and product parts; to be reused when a version
      of this mock is chosen. -->
@@ -157,40 +157,41 @@ body{display:flex;flex-direction:column}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;column-gap:10px;min-width:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress>strong{font:var(--ees-type-body);font-weight:700;color:var(--ees-text-primary);text-align:right;font-variant-numeric:tabular-nums}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{width:16px;height:16px}
-/* 1판 · 장애대응 탭: how many incidents started in the chosen time, by system and by factory, most first. An incident is
-   a work of a 장애대응 procedure started in the product (incidents handled outside it are not counted). Everyone who can
-   open the dashboard sees every factory and system (2026-12-10 user decision). No due dates; days are counted back
-   from the time the numbers were read. */
-/* the time: the product's segmented control (.ew-schedule-modes of the authoring screen), with its values. It stays
-   at the top of the tab and of a narrowed list, so it is always in one place */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-tools{display:flex;align-items:center;gap:10px;margin:0 0 20px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-tools>span{font:var(--ees-type-label);color:var(--ees-text-label)}
+/* 2판 · 장애대응 탭: ready for an incident, not how many there were (incidents are rare, 2026-12-10 user). Open
+   incidents first, and only when there is one; then the 예방 checks and the 대응 procedures side by side; then past
+   incidents. NOT IN THE PRODUCT: a 장애대응 procedure being 대응 or 예방 (this mock's premise). Everyone who can open the
+   dashboard sees every factory and system (2026-12-10 user decision). No due dates; days are counted back from the
+   time the numbers were read. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb>section+section{margin-top:28px}
+/* the time of past incidents: the product's segmented control (.ew-schedule-modes of the authoring screen), with its
+   values, beside the heading it counts for */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:6px;background:var(--ees-surface-muted)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button{border:0;border-radius:4px;min-height:32px;padding:5px 16px;background:transparent;color:var(--ees-text-secondary);font-size:14px;line-height:22px;font-weight:400;cursor:pointer}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button[aria-pressed=true]{background:var(--ees-surface-default);color:var(--ees-text-primary);font-weight:500}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb>section+section{margin-top:28px}
 /* the two lists side by side when there is room, one under the other otherwise */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 16px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists>div{min-width:0}
 @container ees-progress (min-width:720px){[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-/* the count's bar: one kind of number, one colour (the accent of the setup bars), one scale for both lists so a system
-   and a factory compare. No track behind it: a count is not a part of a whole. The number is written beside it */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-bar{display:block;height:6px;min-width:0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-bar>i{display:block;height:100%;min-width:4px;border-radius:3px;background:var(--ees-accent)}
-/* a count's line: the name keeps two fifths of the line (96px at least) so a narrow list does not crush it */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-count{grid-template-columns:minmax(96px,2fr) minmax(0,3fr) 16px}
-/* an incident's line: its procedure, where and how far under it, and how long ago it started */
+/* every line: the name with one line under it, the time, the way on */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-line{grid-template-columns:minmax(0,1fr) auto 16px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-when{font:var(--ees-type-label);color:var(--ees-text-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
-/* a panel too narrow for columns (a preview beside a chat, a phone): the count and the start go under the name */
+/* a line that opens here: the product's down arrow (the menu's category toggle), turned up while open. A line that goes
+   to another screen keeps the right arrow */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-fold{transition:transform var(--ees-motion-open) var(--ees-motion-open-easing)}
+[data-ees-work-surface] #ees-work-panel.ew-vd [aria-expanded=true]>.ew-in-fold{transform:rotate(180deg)}
+/* a factory's line under an opened check: set in by the width of the arrow column, a lighter name */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-subs{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-sub{min-height:48px;padding-left:36px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-sub+.ew-in-sub{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-sub .ew-pb-name>strong{font-weight:500}
+/* a panel too narrow for columns (a preview beside a chat, a phone): the time goes under the name */
 @container ees-progress (max-width:479px){
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-head{display:none}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line{grid-template-columns:minmax(0,1fr) 16px;column-gap:10px;row-gap:6px}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-pb-name{grid-column:1;grid-row:1}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{grid-column:2;grid-row:1}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-pb-progress{grid-column:1 / -1;grid-row:2}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-count{grid-template-columns:minmax(0,1fr) 16px}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-line{grid-template-columns:minmax(0,1fr) 16px}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-line>.ew-in-when{grid-column:1 / -1;grid-row:2}
 }
@@ -199,10 +200,11 @@ body{display:flex;flex-direction:column}
 <body>
 <div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
  <div class="mk-row">
-  <strong class="mk-tag" id="mock-badge">시안 1 · 저장·실행 안 됨 · IN1</strong>
+  <strong class="mk-tag" id="mock-badge">시안 2 · 저장·실행 안 됨 · IN1</strong>
   <div class="mk-group" role="group" aria-label="화면 바로 보기">
    <button data-step="IN1" aria-pressed="true">장애대응 탭 <small>IN1</small></button>
-   <button data-step="IN2" aria-pressed="false">목록의 줄을 누른 뒤 <small>IN2</small></button>
+   <button data-step="IN2" aria-pressed="false">예방 점검 줄을 누른 뒤 <small>IN2</small></button>
+   <button data-step="IN3" aria-pressed="false">진행 중인 장애가 없을 때 <small>IN3</small></button>
   </div>
   <button class="mk-fold" id="mock-fold" aria-expanded="true">안내 접기</button>
  </div>
@@ -235,147 +237,167 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const ICON={
  '4df0d':'v4/4df0d.svg',
  '69549':'v4/69549.svg',
- 'cece5':'v4/cece5.svg'
+ 'cece5':'v4/cece5.svg',
+ 'ead50':'v4/ead50.svg'
 };
-const I=n=>`<img class="ew-icon" src="${ICON[n]}" alt="" aria-hidden="true">`;
+const I=(n,cls)=>`<img class="ew-icon${cls?' '+cls:''}" src="${ICON[n]}" alt="" aria-hidden="true">`;
 const CHART='<svg class="ew-pb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';
 const REFRESH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>';
 
-// ---- Example data. Not real factories, incidents or people. Only values the product keeps for a work of a 장애대응
-// procedure: its factory and system, the procedure's name, whether the work is open, completed or cancelled, the
-// stage it is at, whether a job failed (a tool that failed and a person's 미흡 are both 실패, 2026-12-10 user
-// decision) or waits for a judgment, and when it started (work_runs.created_at). No due dates, no people. Days are
-// counted back from the time the numbers were read (ASOF). The five systems are the product's.
+// ---- Example data. Not real factories, procedures, incidents or people. Incidents are rare (2026-12-10 user: "장애가
+// 빈번하게 일어나는건 아니야. 그대신 장애가 발생했을 때 크리티컬하지").
+// NOT IN THE PRODUCT: a 장애대응 procedure is either 대응 (opened when an incident has happened or is suspected) or
+// 예방 (a check done in ordinary times to catch a problem before it becomes an incident). This mock is drawn on that
+// proposed value (kind). Everything else is the product's: a procedure's system, name, whether it is published
+// (미게시 is not shown to team members who cannot manage it) and whether a tool job still waits for its tool (도구
+// 연결 전), and whether it runs per factory or once for the system (시스템 공통). A work's factory, state (open,
+// completed, cancelled), stage, failed job (a tool that failed and a person's 미흡 are both 실패) or job waiting for
+// a judgment, and how many jobs were excluded (적용 제외). No due dates, no people, no schedules. Days are counted back
+// from the time the numbers were read (ASOF). The systems are the product's, COMMON included.
 const ASOF='12. 1.(화) 09:00 기준',PERIODS=[7,30,90];
-const FACTORIES=[['f1','1공장'],['f2','2공장'],['f3','3공장'],['f4','4공장']],SYSTEMS=['EMS','APC','FDC','EGIS','EPT'];
-// every example procedure has these four stages
+const FACTORIES=[['f1','1공장'],['f2','2공장'],['f3','3공장'],['f4','4공장']],SYSTEMS=['EMS','APC','FDC','EGIS','EPT','COMMON'];
 const STAGES=['접수·영향 확인','원인 조치','복구 확인','사후 기록'];
-// An incident: where, its procedure, how many days ago it started (0 = today), its state, and while open the stage
-// it is at (at), a failed job (failed) or the jobs waiting for a judgment (judge).
-const N=(id,f,s,name,ago,state,more)=>Object.assign({id,f,s,name,ago,state},more||{});
-const INCIDENTS=[
- N('i1','f3','EMS','설비 알람 장애 대응',2,'open',{at:1,failed:true}),
- N('i2','f3','EMS','설비 알람 장애 대응',5,'completed'),
- N('i3','f1','EMS','인터페이스 장애 대응',9,'completed'),
- N('i4','f3','EMS','설비 알람 장애 대응',12,'completed'),
- N('i5','f2','EMS','설비 알람 장애 대응',18,'cancelled'),
- N('i6','f3','EMS','인터페이스 장애 대응',26,'completed'),
- N('i7','f1','FDC','데이터 수집 장애 대응',1,'open',{at:0,judge:1}),
- N('i8','f2','FDC','데이터 수집 장애 대응',4,'completed'),
- N('i9','f3','FDC','데이터 수집 장애 대응',11,'completed'),
- N('i10','f2','FDC','데이터 수집 장애 대응',20,'completed'),
- N('i11','f1','FDC','데이터 수집 장애 대응',28,'completed'),
- N('i12','f3','APC','모델 적용 장애 대응',6,'completed'),
- N('i13','f2','APC','모델 적용 장애 대응',15,'completed'),
- N('i14','f3','APC','모델 적용 장애 대응',24,'completed'),
- N('i15','f2','APC','모델 적용 장애 대응',41,'open',{at:2}),
- N('i16','f4','EGIS','인터페이스 장애 대응',45,'completed'),
- N('i17','f1','EMS','설비 알람 장애 대응',60,'completed'),
- N('i18','f3','FDC','데이터 수집 장애 대응',75,'completed'),
- N('i19','f2','EMS','설비 알람 장애 대응',52,'completed')
+const P=(id,s,name,kind,more)=>Object.assign({id,s,name,kind,published:true,tool:true,scope:'factory'},more||{});
+const PROCEDURES=[
+ P('r1','EMS','설비 알람 장애 대응','respond'),
+ P('r2','EMS','인터페이스 장애 대응','respond',{tool:false}),
+ P('r3','APC','모델 적용 장애 대응','respond',{published:false}),
+ P('r4','FDC','데이터 수집 장애 대응','respond'),
+ P('r5','EPT','측정 데이터 연동 장애 대응','respond'),
+ P('r6','COMMON','DB 서버 장애 대응','respond',{scope:'system'}),
+ P('q1','COMMON','서버 AMS 켜짐 확인','prevent'),
+ P('q2','EMS','수집 서버 디스크 여유 확인','prevent'),
+ P('q3','FDC','인터페이스 대기열 확인','prevent',{scope:'system'}),
+ P('q4','APC','모델 서버 상태 확인','prevent',{scope:'system'})
 ];
-const fname=id=>FACTORIES.find(f=>f[0]===id)[1];
-const isOpen=x=>x.state==='open';
-// started within the chosen days: today is day 0, so 30일 is days 0 to 29
-const started=x=>x.ago<S.days;
-// How many started in the chosen days, how many are open now (whenever they started: an old incident left open is
-// not hidden), and of the open ones how many have a failed job or wait for a judgment.
-function tally(match){
- const all=INCIDENTS.filter(match),open=all.filter(isOpen);
- return {count:all.filter(started).length,open:open.length,failed:open.filter(x=>x.failed).length,judge:open.filter(x=>x.judge).length};
-}
-// One mark, the stronger first: a failure, then a judgment waited for.
-const mark=(kind,text)=>`<span class="ew-pb-mark" data-kind="${kind}"><i class="ew-vd-dot" aria-hidden="true"></i>${esc(text)}</span>`;
-const reason=t=>t.failed?{kind:'failed',text:`실패 ${t.failed}`}:t.judge?{kind:'judge',text:`판정 필요 ${t.judge}`}:null;
-// The lines of one list: a system or a factory each, most incidents first (then most open, then the product's order).
-// A system or factory with none started and none open is said on one quiet line under the list.
-function rows(dim){
- const names=dim==='s'?SYSTEMS.map(s=>[s,s]):FACTORIES;
- return names.map(([key,name],i)=>Object.assign({key,name,i},tally(x=>(dim==='s'?x.s:x.f)===key)))
-  .sort((a,b)=>b.count-a.count||b.open-a.open||a.i-b.i);
-}
+// An incident is a work of a 대응 procedure: where ('' = 시스템 공통), how many days ago it started (0 = today), its
+// state, and while open its stage (at) and a failed job (failed) or the jobs waiting for a judgment (judge).
+const N=(id,p,f,ago,state,more)=>Object.assign({id,p,f,ago,state},more||{});
+const INCIDENTS=[
+ N('i1','r1','f3',2,'open',{at:1,failed:true}),
+ N('i2','r2','f1',12,'completed'),
+ N('i3','r4','f2',41,'completed'),
+ N('i4','r6','',70,'cancelled')
+];
+// The last check of a 예방 procedure at a place: its newest work there ('시험해 보기' tries do not count), how many days
+// ago it last ran, and how it stands. A place with no work is 확인 기록 없음.
+const C=(p,f,ago,state,more)=>Object.assign({p,f,ago,state},more||{});
+const CHECKS=[
+ C('q1','f1',1,'completed'),C('q1','f2',1,'completed',{excluded:1}),C('q1','f3',0,'open',{failed:true}),
+ C('q2','f1',6,'completed'),C('q2','f2',2,'open',{judge:1}),C('q2','f3',6,'completed'),C('q2','f4',6,'completed'),
+ C('q3','',15,'completed')
+];
+const proc=id=>PROCEDURES.find(p=>p.id===id);
+const fname=id=>id?FACTORIES.find(f=>f[0]===id)[1]:'시스템 공통';
+const order=p=>SYSTEMS.indexOf(p.s)*100+PROCEDURES.indexOf(p);
+const day=n=>n?`${n}일 전`:'오늘';
 
 // ---- State. Viewing only: nothing here is saved or run.
 const TABS=[['setup','셋업'],['ops','운영'],['incident','장애대응']];
-const fresh=()=>({tab:'incident',days:30,dim:'',key:''});
+const fresh=()=>({tab:'incident',days:30,open:[],none:false});
 let S=fresh();
-const PRESET={IN1:s=>s,IN2:s=>Object.assign(s,{dim:'s',key:'EMS'})};
+const PRESET={IN1:s=>s,IN2:s=>Object.assign(s,{open:['q1']}),IN3:s=>Object.assign(s,{none:true})};
 const SCREENS={
- IN1:{when:'대시보드에서 장애대응 탭을 눌렀을 때',what:'고른 기간(처음 30일) 동안 제품에서 시작된 장애 수를 시스템별·공장별로, 많은 순서. 지금 진행 중인 장애와 그중 실패도 함께'},
- IN2:{when:'목록에서 시스템이나 공장을 누른 뒤',what:'그 범위의 진행 중인 장애(언제 시작했든)와, 기간 안에 시작해 닫은 장애. 줄을 누르면 그 업무의 화면으로 감'},
+ IN1:{when:'대시보드에서 장애대응 탭을 눌렀을 때',what:'진행 중인 장애(있을 때만), 그 아래 장애 예방 점검과 장애 대응 절차를 나란히, 맨 아래 지난 장애(기간 단추, 처음 30일)'},
+ IN2:{when:'공장마다 하는 예방 점검의 줄을 누른 뒤',what:'그 자리에서 공장별 마지막 확인이 펼쳐짐. 공장 줄을 누르면 그 점검의 업무 화면으로 감'},
+ IN3:{when:'진행 중인 장애가 없을 때',what:'진행 중인 장애 묶음이 없고 예방 점검과 대응 절차부터 보임'},
  EMPTY:{when:'셋업이나 운영 탭을 눌렀을 때',what:'셋업 탭은 목업 27번 3판에 있고, 운영 탭은 나중에 설계함. 이 시안에서는 비워 둠'}
 };
+const PREMISE='장애대응 절차의 ‘대응·예방’ 구분. 같은 범위에서 업무를 여럿 함께 여는 것은 대응만';
 const compact=()=>window.innerWidth<1440;
 function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},3200);}
 const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
-const scopeText=()=>!S.dim?'전체 공장 · 전체 시스템':S.dim==='s'?`전체 공장 · ${S.key}`:`${fname(S.key)} · 전체 시스템`;
 
 // The left menu: the product's mode switch with a third mode, as in mock 27 revision 3.
 const entryHTML=()=>`<nav class="ew-mode" data-count="3" aria-label="작업 모드"><button data-mode="work" aria-pressed="false" aria-label="업무" data-none>${I('4df0d')}<span>업무</span></button><button data-mode="author" aria-pressed="false" aria-label="워크스페이스" data-none>${I('cece5')}<span>워크스페이스</span></button><button data-mode="dashboard" aria-pressed="true" aria-label="대시보드" data-home>${CHART}<span>대시보드</span></button></nav>`;
 
 const heading=(text,extra)=>`<div class="ew-center-task-heading"><h3>${esc(text)}</h3>${extra||''}</div>`;
-const openNote=t=>{const r=reason(t);return t.open?`<span class="ew-pb-under"><small>진행 중 ${t.open}</small>${r?mark(r.kind,r.text):''}</span>`:'';};
-// The time: one control at the top of the tab and of a narrowed list.
-const toolsHTML=()=>`<div class="ew-in-tools"><span id="in-period-label">기간</span><div class="ew-in-period" role="group" aria-labelledby="in-period-label">${PERIODS.map(d=>`<button type="button" data-days="${d}" aria-pressed="${S.days===d}">${d}일</button>`).join('')}</div></div>`;
-
-// A system's or a factory's line: its name with how many are open now under it, and the count with its bar. The bar
-// is on one scale for both lists. The line goes to the incidents there.
-function countRow(dim,r,max){
- const why=reason(r),label=`${r.name}, ${S.days}일 동안 시작된 장애 ${r.count}건${r.open?`, 진행 중 ${r.open}`:''}${why?`, ${why.text}`:''}`;
- return `<div class="ew-pb-row"><button type="button" class="ew-pb-line ew-in-count" data-scope-dim="${dim}" data-scope-key="${r.key}" aria-label="${esc(label)}"><span class="ew-pb-name"><strong>${esc(r.name)}</strong>${openNote(r)}</span><span class="ew-pb-progress"><span class="ew-in-bar" aria-hidden="true">${r.count?`<i style="width:${(r.count/max*100).toFixed(1)}%"></i>`:''}</span><strong>${r.count}</strong></span>${I('69549')}</button></div>`;
+// One mark per line, the stronger first. A failure has the ring; the rest share the attention colour.
+const mark=m=>m?`<span class="ew-pb-mark" data-kind="${m.kind}"><i class="ew-vd-dot" aria-hidden="true"></i>${esc(m.text)}</span>`:'';
+// Every line has the same four places: the name with one line under it (where, how it stands, one mark), the time,
+// and the way on (› goes to another screen, ▾ opens here, nothing when there is nowhere to go).
+function line({cls='',attrs='',name,under,m,when='',icon}){
+ const tag=attrs?'button':'div',label=[name,under,m&&m.text,when].filter(Boolean).join(', ');
+ return `<${tag}${attrs?` type="button"${attrs} aria-label="${esc(label)}"`:''} class="ew-pb-line ew-in-line${cls}"><span class="ew-pb-name"><strong title="${esc(name)}">${esc(name)}</strong><span class="ew-pb-under"><small>${esc(under)}</small>${mark(m)}</span></span><span class="ew-in-when">${esc(when)}</span>${icon||'<span aria-hidden="true"></span>'}</${tag}>`;
 }
-function listHTML(dim,title,max){
- const all=rows(dim),shown=all.filter(r=>r.count||r.open),none=all.filter(r=>!r.count&&!r.open).map(r=>r.name);
- const head=`<div class="ew-pb-line ew-pb-head ew-in-count" aria-hidden="true"><span>${title}별</span><span>${S.days}일 동안 시작된 장애</span></div>`;
- return `<div><div class="ew-pb-card" role="group" aria-label="${title}별 장애 수">${head}${shown.length?shown.map(r=>countRow(dim,r,max)).join(''):`<p class="ew-pb-quiet">${S.days}일 동안 시작된 장애 없음</p>`}</div>${shown.length&&none.length?`<p class="ew-pb-quiet">${S.days}일 동안 장애 없음: ${none.join(', ')}</p>`:''}</div>`;
-}
+const card=(label,rows,quiet)=>`<div class="ew-pb-card" role="group" aria-label="${esc(label)}">${rows.length?rows.join(''):`<p class="ew-pb-quiet">${esc(quiet)}</p>`}</div>`;
+const missing=(kind,text)=>{const none=SYSTEMS.filter(s=>!PROCEDURES.some(p=>p.kind===kind&&p.s===s));return none.length?`<p class="ew-pb-quiet">${text}: ${none.join(', ')}</p>`:'';};
+// what keeps a procedure from being used: not published (team members cannot open it), or a tool job without its tool
+const readiness=p=>!p.published?{kind:'attention',text:'미게시'}:!p.tool?{kind:'attention',text:'도구 연결 전'}:null;
 
-// An incident's line: its procedure, under it where (as far as the narrowed list does not say it) and its stage or
-// how it ended, and a mark when a job failed or waits for a judgment; then how long ago it started.
+// An incident's line: its procedure; where, the system and its stage or how it ended, a mark when a job failed or waits
+// for a judgment; how long ago it started. It goes to the work screen.
 function incidentRow(x){
- const where=S.dim==='s'?fname(x.f):x.s;
- const state=isOpen(x)?`${STAGES[x.at]} 단계 ${x.at+1}/${STAGES.length}`:x.state==='completed'?'완료':'취소';
- const why=isOpen(x)?(x.failed?{kind:'failed',text:'실패'}:x.judge?{kind:'judge',text:`판정 필요 ${x.judge}`}:null):null;
- const when=x.ago?`${x.ago}일 전 시작`:'오늘 시작';
- const label=`${x.name}, ${where}, ${state}${why?`, ${why.text}`:''}, ${when}`;
- return `<div class="ew-pb-row"><button type="button" class="ew-pb-line ew-in-line" data-open-work="${x.id}" aria-label="${esc(label)}"><span class="ew-pb-name"><strong title="${esc(x.name)}">${esc(x.name)}</strong><span class="ew-pb-under"><small>${esc(where+' · '+state)}</small>${why?mark(why.kind,why.text):''}</span></span><span class="ew-in-when">${when}</span>${I('69549')}</button></div>`;
+ const p=proc(x.p),open=x.state==='open';
+ const state=open?`${STAGES[x.at]} 단계 ${x.at+1}/${STAGES.length}`:x.state==='completed'?'완료':'취소';
+ const m=open?(x.failed?{kind:'failed',text:'실패'}:x.judge?{kind:'attention',text:`판정 필요 ${x.judge}`}:null):null;
+ return `<div class="ew-pb-row">${line({attrs:` data-open-work="${x.id}"`,name:p.name,under:`${fname(x.f)} · ${p.s} · ${state}`,m,when:`${day(x.ago)} 시작`,icon:I('69549')})}</div>`;
 }
-const incidentsHTML=(list,label,empty)=>`<div class="ew-pb-card" role="group" aria-label="${label}">${list.length?list.map(incidentRow).join(''):`<p class="ew-pb-quiet">${empty}</p>`}</div>`;
+// A 대응 procedure's line: its system and one mark when it cannot be used. It goes to the procedure in 워크스페이스.
+// The ones that cannot be used come first, then the product's order.
+function respondRows(){
+ return PROCEDURES.filter(p=>p.kind==='respond').map(p=>({p,m:readiness(p)}))
+  .sort((a,b)=>(a.m?0:1)-(b.m?0:1)||order(a.p)-order(b.p))
+  .map(({p,m})=>`<div class="ew-pb-row">${line({attrs:` data-open-procedure="${p.id}"`,name:p.name,under:p.scope==='system'?`${p.s} · 시스템 공통`:p.s,m,icon:I('69549')})}</div>`);
+}
+// A place's last check, said the same way on a check's line and on a factory's line.
+function checkState(c){
+ if(!c)return {under:'',m:{kind:'attention',text:'확인 기록 없음'},when:''};
+ if(c.state==='open')return {under:'진행 중',m:c.failed?{kind:'failed',text:'실패'}:c.judge?{kind:'attention',text:`판정 필요 ${c.judge}`}:null,when:`${day(c.ago)} 확인`};
+ return {under:c.excluded?`완료 · 적용 제외 ${c.excluded}`:'완료',m:null,when:`${day(c.ago)} 확인`};
+}
+// A 예방 check, summed over its places: the worst mark with how many places, and the span of its last checks.
+function checkSum(p){
+ const places=p.scope==='system'?['']:FACTORIES.map(f=>f[0]),last=places.map(f=>({f,c:CHECKS.find(c=>c.p===p.id&&c.f===f)}));
+ const n=t=>last.filter(t).length,per=k=>p.scope==='system'?'':` ${k}곳`;
+ const failed=n(x=>x.c&&x.c.failed),judge=n(x=>x.c&&x.c.judge),never=n(x=>!x.c),ready=readiness(p);
+ const m=failed?{kind:'failed',text:'실패'+per(failed)}:judge?{kind:'attention',text:'판정 필요'+per(judge)}:ready?ready:never?{kind:'attention',text:'확인 기록 없음'+per(never)}:null;
+ const rank=failed?0:judge?1:ready?2:never?3:4,ages=last.filter(x=>x.c).map(x=>x.c.ago),lo=Math.min(...ages),hi=Math.max(...ages);
+ const when=!ages.length?'':lo===hi?`${day(lo)} 확인`:`${lo?lo:'오늘'}~${hi}일 전 확인`;
+ return {p,last,m,rank,oldest:ages.length?hi:-1,when};
+}
+// A check's line. Per factory: it opens here into one line for each factory. 시스템 공통: it goes to its last work.
+// The ones with a mark come first (실패, 판정 필요, cannot be used, never checked), then the oldest check.
+function preventRows(){
+ return PROCEDURES.filter(p=>p.kind==='prevent').map(checkSum).sort((a,b)=>a.rank-b.rank||b.oldest-a.oldest||order(a.p)-order(b.p)).map(x=>{
+  const {p}=x,opened=S.open.includes(p.id);
+  if(p.scope==='system'){const c=x.last[0].c;return `<div class="ew-pb-row">${line({attrs:c?` data-open-check="${p.id}"`:'',name:p.name,under:`${p.s} · 시스템 공통`,m:x.m,when:x.when,icon:c?I('69549'):''})}</div>`;}
+  const subs=opened?`<div class="ew-in-subs" id="in-sub-${p.id}" role="group" aria-label="${esc(p.name)} 공장별 마지막 확인">${x.last.map(({f,c})=>{const st=checkState(c);return line({cls:' ew-in-sub',attrs:c?` data-open-check="${p.id}:${f}"`:'',name:fname(f),under:st.under,m:st.m,when:st.when,icon:c?I('69549'):''});}).join('')}</div>`:'';
+  return `<div class="ew-pb-row">${line({attrs:` data-expand="${p.id}" aria-expanded="${opened}" aria-controls="in-sub-${p.id}"`,name:p.name,under:`${p.s} · 공장 ${x.last.length}곳`,m:x.m,when:x.when,icon:I('ead50','ew-in-fold')})}${subs}</div>`;
+ });
+}
 
 function headHTML(){
- const narrowed=!!S.dim;
- const crumb=narrowed?`<nav class="ew-center-breadcrumb" aria-label="대시보드 경로"><button type="button" class="ew-run-back" data-scope-clear>대시보드 · 장애대응</button><span aria-hidden="true">›</span><span aria-current="page">${esc(scopeText())}</span></nav>`:'';
- return crumb+`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">${narrowed?esc(scopeText()):'대시보드'}</h2><p class="ew-center-scope">${narrowed?'':esc(scopeText())+' · '}${ASOF}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`;
+ return `<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">대시보드</h2><p class="ew-center-scope">전체 공장 · 전체 시스템 · ${ASOF}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`;
 }
 // The tabs are the product's centre tabs, as on the work screen.
 const tabsHTML=()=>`<nav class="ew-tabs ew-center-tabs" aria-label="업무 종류">${TABS.map(([key,label])=>`<button type="button" data-tab="${key}" aria-pressed="${S.tab===key}">${label}</button>`).join('')}</nav>`;
+// The time, for past incidents only: the product's segmented control (.ew-schedule-modes of the authoring screen).
+const periodHTML=()=>`<div class="ew-in-period" role="group" aria-label="지난 장애 기간">${PERIODS.map(d=>`<button type="button" data-days="${d}" aria-pressed="${S.days===d}">${d}일</button>`).join('')}</div>`;
 function panelHTML(){
- const narrowed=!!S.dim;
- const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-db">${headHTML()}${narrowed?'':tabsHTML()}<div class="ew-pb">${body}</div></div>`;
- if(narrowed){
-  const mine=INCIDENTS.filter(x=>(S.dim==='s'?x.s:x.f)===S.key);
-  const open=mine.filter(isOpen).sort((a,b)=>b.ago-a.ago),closed=mine.filter(x=>!isOpen(x)&&started(x)).sort((a,b)=>a.ago-b.ago);
-  return wrap(toolsHTML()
-   +`<section>${heading(`진행 중인 장애 ${open.length}`)}${incidentsHTML(open,'진행 중인 장애','진행 중인 장애 없음')}</section>`
-   +`<section>${heading(`${S.days}일 동안 시작해 닫은 장애 ${closed.length}`)}${incidentsHTML(closed,'기간 안에 시작해 닫은 장애',`${S.days}일 동안 닫은 장애 없음`)}</section>`);
- }
+ const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-db">${headHTML()}${tabsHTML()}<div class="ew-pb">${body}</div></div>`;
  if(S.tab==='setup')return wrap('<p class="mk-note" role="note">시안 · 셋업 탭은 목업 27번 3판에 그렸습니다. 이 시안에서는 비워 둡니다.</p>');
  if(S.tab==='ops')return wrap('<p class="mk-note" role="note">시안 · 운영 탭은 나중에 설계합니다. 이 판에서는 비워 둡니다.</p>');
- const all=tally(()=>true),max=Math.max(1,...rows('s').map(r=>r.count),...rows('f').map(r=>r.count));
- return wrap(toolsHTML()+`<section>${heading(`${S.days}일 동안 시작된 장애 ${all.count}건`,openNote(all))}<div class="ew-in-lists">${listHTML('s','시스템',max)}${listHTML('f','공장',max)}</div></section>`);
+ // open incidents, oldest first; they show only when there is one (a 예방 check that failed is not an incident)
+ const open=S.none?[]:INCIDENTS.filter(x=>x.state==='open').sort((a,b)=>b.ago-a.ago);
+ const past=INCIDENTS.filter(x=>x.state!=='open'&&x.ago<S.days).sort((a,b)=>a.ago-b.ago);
+ const prevent=preventRows(),respond=respondRows();
+ return wrap((open.length?`<section>${heading(`진행 중인 장애 ${open.length}`)}${card('진행 중인 장애',open.map(incidentRow),'')}</section>`:'')
+  +`<section><div class="ew-in-lists"><div>${heading(`장애 예방 점검 ${prevent.length}`)}${card('장애 예방 점검',prevent,'장애 예방 점검 없음')}${missing('prevent','예방 점검 없음')}</div>`
+  +`<div>${heading(`장애 대응 절차 ${respond.length}`)}${card('장애 대응 절차',respond,'장애 대응 절차 없음')}${missing('respond','대응 절차 없음')}</div></div></section>`
+  +`<section>${heading(`지난 장애 ${past.length}`,periodHTML())}${card('지난 장애',past.map(incidentRow),`${S.days}일 동안 시작해 닫은 장애 없음`)}</section>`);
 }
 
-const screenId=()=>S.dim?'IN2':S.tab==='incident'?'IN1':'EMPTY';
-const scroller=()=>panel.querySelector('#ees-work-content');
+const screenId=()=>S.tab!=='incident'?'EMPTY':S.open.length?'IN2':S.none?'IN3':'IN1';
 function render(){
  entry.innerHTML=entryHTML();
  // under 1440 the product folds the left menu to a rail: the same markup, marked compact
  $('.fu-side').setAttribute('data-compact',String(compact()));
  panel.innerHTML=panelHTML();
  const id=screenId();
- $('#mock-badge').innerHTML='시안 1 · 저장·실행 안 됨<span> · 대시보드 · 장애대응</span> · '+(id==='EMPTY'?'빈 탭':id);
+ $('#mock-badge').innerHTML='시안 2 · 저장·실행 안 됨<span> · 대시보드 · 장애대응</span> · '+(id==='EMPTY'?'빈 탭':id);
  for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
- const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>`;
+ const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>제품에 없는 값</b>${esc(PREMISE)}</span><span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>`;
 }
 function focus(selector){const target=panel.querySelector(selector);if(target)target.focus({preventScroll:true});}
 
@@ -384,7 +406,6 @@ guide.addEventListener('click',event=>{
  if(step){S=PRESET[step.dataset.step](fresh());render();step.scrollIntoView({block:'nearest',inline:'nearest'});return;}
  if(event.target.closest('#mock-fold')){const collapsed=guide.dataset.collapsed!=='true';guide.dataset.collapsed=String(collapsed);const button=event.target.closest('#mock-fold');button.textContent=collapsed?'안내 펴기':'안내 접기';button.setAttribute('aria-expanded',String(!collapsed));}
 });
-let homeTop=0; // where the lists were when one went into a system or a factory
 document.addEventListener('click',event=>{
  const target=event.target;
  if(target.closest('#mock-guide'))return;
@@ -393,11 +414,12 @@ document.addEventListener('click',event=>{
  if(tab){S.tab=tab.dataset.tab;render();focus(`[data-tab="${S.tab}"]`);return;}
  const days=target.closest('[data-days]');
  if(days){S.days=+days.dataset.days;render();focus(`[data-days="${S.days}"]`);return;}
- if(target.closest('[data-scope-clear]')){Object.assign(S,{tab:'incident',dim:'',key:''});render();scroller().scrollTop=homeTop;focus('h2');return;}
- const scope=target.closest('[data-scope-dim]');
- if(scope){if(!S.dim)homeTop=scroller().scrollTop;Object.assign(S,{dim:scope.dataset.scopeDim,key:scope.dataset.scopeKey});render();focus('h2');return;}
+ const fold=target.closest('[data-expand]');
+ if(fold){const id=fold.dataset.expand;S.open=S.open.includes(id)?S.open.filter(x=>x!==id):[...S.open,id];render();focus(`[data-expand="${id}"]`);return;}
  if(target.closest('[data-refresh]')){toast('시안입니다. 제품에서는 대시보드를 다시 불러오고 기준 시각이 바뀝니다.');return;}
  if(target.closest('[data-open-work]')){toast('시안입니다. 제품에서는 이 장애의 업무 화면(단계 목록)으로 갑니다.');return;}
+ if(target.closest('[data-open-check]')){toast('시안입니다. 제품에서는 이 점검의 마지막 업무 화면으로 갑니다.');return;}
+ if(target.closest('[data-open-procedure]')){toast('시안입니다. 제품에서는 워크스페이스에서 이 절차를 엽니다.');return;}
  if(target.closest('[data-none]')){event.preventDefault();toast(NOT_HERE);}
 });
 // on a narrow window the strip starts folded: the screen comes first
