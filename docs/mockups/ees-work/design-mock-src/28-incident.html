@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>대시보드 장애대응 시안 2 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<!-- Mock only: the guide strip above the frame. Not product UI; excluded from comparison. -->
+<style data-mock-frame>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff}
+body{display:flex;flex-direction:column}
+.mk-guide{flex:none;position:relative;z-index:90;font:400 13px/20px var(--ees-font-sans);color:#1d2128;background:#fff;border-bottom:1px dashed #5e6573;padding:8px 16px 10px}
+.mk-guide *{box-sizing:border-box}
+.mk-row{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;min-width:0}
+.mk-tag{font-size:12px;line-height:18px;font-weight:500;padding:4px 8px;border:1px dashed #5e6573;border-radius:2px;white-space:nowrap}
+.mk-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mk-guide button{font:inherit;font-size:13px;line-height:20px;font-weight:500;color:#1d2128;background:#fff;border:1px solid #c9ccd2;border-radius:2px;min-height:28px;padding:0 10px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.mk-guide button small{font-size:12px;font-weight:400;color:#5e6573}
+.mk-guide button:hover{background:#f8f9fa}
+.mk-guide button[aria-pressed="true"]{background:#e7e8eb;border-color:#1d2128}
+.mk-guide button:focus-visible{outline:2px solid #1d2128;outline-offset:2px}
+.mk-guide .mk-fold{margin-left:auto;border-color:transparent}
+.mk-text{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 20px;min-width:0}
+.mk-text b{font-weight:400;font-size:12px;color:#5e6573;margin-right:6px}
+/* folding takes the explanation away, not the buttons: the screens stay within reach on a short window */
+.mk-guide[data-collapsed="true"] .mk-text{display:none}
+.mk-stage{flex:1;min-height:0;display:flex;position:relative}
+.fu-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:10px 16px;border-radius:4px;background:#fff;color:#1d2128;border:1px dashed #5e6573;font:400 13px/20px var(--ees-font-sans);box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:100}
+.fu-toast[hidden]{display:none}
+/* a mock-only note inside the panel, in the strip's dashed line so it is not taken for the product */
+.mk-note{margin:0;padding:14px 16px;border:1px dashed #5e6573;border-radius:2px;background:#fff;color:#1d2128;font:400 13px/20px var(--ees-font-sans)}
+/* a narrower window (a laptop): the strip stays short */
+@media (max-width:1699px){.mk-row{column-gap:10px}.mk-group{gap:4px}.mk-guide button{padding:0 8px}}
+/* a window too narrow for the frame (a preview panel beside a chat, a phone): the work panel only, and the screens of
+   the strip on one line that scrolls sideways so the strip never takes the screen */
+@media (max-width:999px){
+ .mk-guide{padding:6px 12px 8px}
+ .mk-guide button small{display:none}
+ .mk-row{flex-wrap:nowrap}
+ .mk-group{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+ .mk-guide .mk-fold{margin-left:0;flex:none}
+ .mk-tag{flex:none}
+ .mk-stage .fu-shell{grid-template-columns:minmax(0,1fr)}
+ .mk-stage :is(.fu-side,.fu-chat){display:none}
+}
+@media (max-width:559px){.mk-tag span{display:none}}
+</style>
+<!-- Context only: the frame around the work panel (left menu shell, top bar, chat). The product draws these in its
+     Svelte shell; the mock copies their measured sizes and colours from mock 23. The left menu content is the
+     product's own markup with a third mode (대시보드, drawn in the new screen CSS below); the work panel uses the
+     product's style sheet. -->
+<style data-mock-context="frame">
+.fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr) 560px;color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
+.fu-shell *{box-sizing:border-box}
+.fu-side{background:var(--ees-surface-sidebar);border-right:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0}
+.fu-brand{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:15px}
+.fu-brand svg{margin-left:auto;margin-right:6px;color:var(--ees-text-secondary)}
+.fu-logo{width:22px;height:22px;border-radius:6px;background:var(--ees-brand-solid);color:#fff;font-size:12px;display:grid;place-items:center}
+.fu-side-scroll{flex:1;min-height:0;overflow:auto;padding:0 8px}
+.fu-native{display:grid;gap:2px;margin:10px 0 0}
+.fu-native span{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;font-size:14px}
+.fu-native svg{flex:none;color:var(--ees-text-primary)}
+.fu-user{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--ees-line-divider);font-size:14px}
+.fu-user i{position:relative;width:22px;height:22px;border-radius:50%;background:var(--ees-line-control)}
+.fu-user i::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#22a559;border:1.5px solid var(--ees-surface-sidebar)}
+.fu-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.fu-top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--ees-line-divider)}
+.fu-top strong{font-size:15px;font-weight:700}
+.fu-top span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-panel-slot,.fu-chat-slot{flex:1;min-height:0;display:flex;flex-direction:column}
+.fu-main #ees-work-panel{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.fu-main #ees-work-panel>div,.fu-main #ees-work-panel>section{flex:1;min-height:0}
+/* the program's base style sheet (not one of the two product files) takes the native arrow off a select */
+.fu-main select{-webkit-appearance:none;appearance:none}
+/* the same sheet draws a check box itself (1px, grey 300, 4px corner) and makes every scroll bar .45rem */
+.fu-main input[type=checkbox]{-webkit-appearance:none;appearance:none;border:1px solid #cecece;border-radius:4px;background:#fff;cursor:pointer}
+.fu-main ::-webkit-scrollbar{width:.45rem;height:.45rem}
+.fu-main ::-webkit-scrollbar-thumb{border:1px solid #fff;border-radius:9999px;background-color:#d7d7d799}
+.fu-chat{border-left:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0;background:#fff}
+.fu-chat header{height:48px;flex:none;display:flex;align-items:center;gap:14px;padding:0 12px;font-size:14px}
+.fu-chat header b{font-weight:500;margin-right:auto}
+.fu-chat header svg{color:var(--ees-text-primary)}
+.fu-chat header small{font-size:12px}
+.fu-welcome{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 80px}
+.fu-welcome-mark{width:36px;height:36px;border-radius:50%;background:#f5f7fa;display:grid;place-items:center;margin:0 0 14px}
+.fu-welcome h3{margin:0;font-size:30px;line-height:36px;font-weight:400;color:var(--ees-text-primary)}
+.fu-welcome h3 span{display:block;color:#a4a9b3}
+.fu-welcome h4{display:flex;align-items:center;gap:4px;margin:22px 0 10px;font-size:12px;line-height:18px;font-weight:400;color:var(--ees-text-secondary)}
+.fu-prompts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;padding:0 10px}
+.fu-prompts>div{min-width:0}
+.fu-prompts p{margin:0;font-size:14.5px;line-height:20px;font-weight:500;color:var(--ees-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-prompts small{display:block;font-size:12.5px;line-height:18px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-composer{margin:0 24px 16px;border:1px solid var(--ees-text-primary);border-radius:8px;padding:16px 8px 8px 16px;font-size:14px;color:var(--ees-text-secondary)}
+.fu-composer p{margin:0 0 14px}
+.fu-composer div{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ees-text-primary)}
+.fu-composer div span{display:inline-flex;align-items:center;gap:6px}
+.fu-composer div i{margin-left:auto}
+.fu-composer div u{text-decoration:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e2e3e7;color:#fff}
+@media (max-width:1439px){.fu-shell{grid-template-columns:56px minmax(0,1fr) 480px}.fu-brand{justify-content:center;padding:0}.fu-brand strong,.fu-brand svg,.fu-user span,.fu-native{display:none}.fu-user{justify-content:center;padding:0}.fu-welcome{padding:0 40px}}
+.fu-side[data-compact=true] :is(.ew-recent,.ew-empty){display:none}
+@media (max-width:1199px){.fu-shell{grid-template-columns:56px minmax(0,1fr)}.fu-chat{display:none}}
+</style>
+<!-- New screen CSS for this proposal (mock 28, revision 2: the 장애대응 tab of the dashboard). The frame rules
+     (the third mode, the page head, the one-line list parts) are copied unchanged from mock 27 revision 3; the
+     incident rules below them are new. Written with product tokens and product parts; to be reused when a version
+     of this mock is chosen. -->
+<style data-new-screen="dashboard-incident">
+/* 3판 · 대시보드: beside 업무 and 워크스페이스, a mode that does not follow 작업 위치 and lists nothing under the switch.
+   Inside, one tab for each kind of work. How far one work's stages are is the work screen's (a work's line goes there).
+   No due dates (the product keeps none per work). */
+/* The switch takes a third button. The product's switch slides one white back between two halves; a third of the
+   switch (71px of 223px) does not hold 워크스페이스 (72px of words, 93px with its icon). With three, each button is as
+   wide as its words and has no icon, as the product's switch had before, and the pressed one carries the white back.
+   On the rail (under 1440) they stack, icon only. */
+#ees-work-entry .ew-mode[data-count="3"]{display:flex;height:auto;gap:2px;padding:3px}
+#ees-work-entry .ew-mode[data-count="3"]::before{display:none}
+#ees-work-entry .ew-mode[data-count="3"]>button{position:static;flex:1 1 auto;width:auto;padding:5px 6px}
+#ees-work-entry .ew-mode[data-count="3"]>button>:is(.ew-icon,svg){display:none}
+#ees-work-entry .ew-mode[data-count="3"]>button[aria-pressed=true]{border-radius:5px;background:var(--ees-surface-default);box-shadow:0 1px 3px #1f202314}
+#ees-work-entry .ew-mode[data-count="3"]>button:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]{flex-direction:column;height:auto}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]>button{width:auto;padding-inline:4px}
+[data-ees-source-sidebar][data-compact=true] #ees-work-entry .ew-mode[data-count="3"]>button>:is(.ew-icon,svg){display:inline-flex;width:16px;height:16px}
+/* 대시보드 has no product icon yet: drawn here in the stroke of the menu's other icons */
+#ees-work-entry .ew-mode>button>svg.ew-pb-nav-icon{flex:none;color:#3b4252}
+[data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-centered-stage.ew-db{max-width:1200px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db .ew-center-heading-actions>.ew-icon-button>svg{display:block;width:16px;height:16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db h2:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:2px}
+/* inside one factory or system there are no tabs: the head keeps the room the tabs give */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-db>.ew-vd-head+.ew-pb{margin-top:28px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb{container-type:inline-size;container-name:ees-progress}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb .ew-center-task-heading h3{margin:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card{border:1px solid var(--ees-line-divider);border-radius:var(--ees-radius-surface);box-shadow:var(--ees-shadow-raised);background:var(--ees-surface-default);overflow:hidden}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-quiet{margin:0;padding:8px 2px 0;font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-card>.ew-pb-quiet{padding:16px}
+/* why a work needs a look: one mark per line, said in words with how long. A failure's dot has a ring so it is told
+   by shape as well as colour; waiting for a judgment and no movement share the attention colour */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark{display:inline-flex;align-items:center;gap:5px;font:var(--ees-type-meta);font-weight:500;color:var(--ees-status-attention);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark>.ew-vd-dot{width:6px;height:6px;background:currentColor}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=failed]{color:var(--ees-status-danger)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-mark[data-kind=failed]>.ew-vd-dot{margin:0 3px;outline:1.5px solid currentColor;outline-offset:1.5px}
+/* the one line: a name with one thing under it, and how far. A work's line goes to the work screen */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,260px) 16px;align-items:center;column-gap:20px;width:100%;min-height:56px;margin:0;padding:8px 16px;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
+[data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line{cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line:hover{background:var(--ees-surface-hover)}
+[data-ees-work-surface] #ees-work-panel.ew-vd button.ew-pb-line:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-row+.ew-pb-row{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-head{min-height:36px;padding-top:0;padding-bottom:0;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-meta);color:var(--ees-text-tertiary)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name{display:grid;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-name>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-under{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-under>small{min-width:0;font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;column-gap:10px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-progress>strong{font:var(--ees-type-body);font-weight:700;color:var(--ees-text-primary);text-align:right;font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{width:16px;height:16px}
+/* 2판 · 장애대응 탭: ready for an incident, not how many there were (incidents are rare, 2026-12-10 user). Open
+   incidents first, and only when there is one; then the 예방 checks and the 대응 procedures side by side; then past
+   incidents. NOT IN THE PRODUCT: a 장애대응 procedure being 대응 or 예방 (this mock's premise). Everyone who can open the
+   dashboard sees every factory and system (2026-12-10 user decision). No due dates; days are counted back from the
+   time the numbers were read. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb>section+section{margin-top:28px}
+/* the time of past incidents: the product's segmented control (.ew-schedule-modes of the authoring screen), with its
+   values, beside the heading it counts for */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:6px;background:var(--ees-surface-muted)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button{border:0;border-radius:4px;min-height:32px;padding:5px 16px;background:transparent;color:var(--ees-text-secondary);font-size:14px;line-height:22px;font-weight:400;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button[aria-pressed=true]{background:var(--ees-surface-default);color:var(--ees-text-primary);font-weight:500}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-period>button:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px}
+/* the two lists side by side when there is room, one under the other otherwise */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists>div{min-width:0}
+@container ees-progress (min-width:720px){[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-lists{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+/* every line: the name with one line under it, the time, the way on */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-line{grid-template-columns:minmax(0,1fr) auto 16px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-when{font:var(--ees-type-label);color:var(--ees-text-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* a line that opens here: the product's down arrow (the menu's category toggle), turned up while open. A line that goes
+   to another screen keeps the right arrow */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-fold{transition:transform var(--ees-motion-open) var(--ees-motion-open-easing)}
+[data-ees-work-surface] #ees-work-panel.ew-vd [aria-expanded=true]>.ew-in-fold{transform:rotate(180deg)}
+/* a factory's line under an opened check: set in by the width of the arrow column, a lighter name */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-subs{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-sub{min-height:48px;padding-left:36px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-sub+.ew-in-sub{border-top:1px solid var(--ees-line-divider)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-sub .ew-pb-name>strong{font-weight:500}
+/* a panel too narrow for columns (a preview beside a chat, a phone): the time goes under the name */
+@container ees-progress (max-width:479px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-head{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line{grid-template-columns:minmax(0,1fr) 16px;column-gap:10px;row-gap:6px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-pb-name{grid-column:1;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-icon{grid-column:2;grid-row:1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line>.ew-pb-progress{grid-column:1 / -1;grid-row:2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-pb-line.ew-in-line{grid-template-columns:minmax(0,1fr) 16px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-in-line>.ew-in-when{grid-column:1 / -1;grid-row:2}
+}
+</style>
+</head>
+<body>
+<div class="mk-guide" id="mock-guide" data-collapsed="false" role="region" aria-label="시안 안내 · 제품 화면 아님">
+ <div class="mk-row">
+  <strong class="mk-tag" id="mock-badge">시안 2 · 저장·실행 안 됨 · IN1</strong>
+  <div class="mk-group" role="group" aria-label="화면 바로 보기">
+   <button data-step="IN1" aria-pressed="true">장애대응 탭 <small>IN1</small></button>
+   <button data-step="IN2" aria-pressed="false">예방 점검 줄을 누른 뒤 <small>IN2</small></button>
+   <button data-step="IN3" aria-pressed="false">진행 중인 장애가 없을 때 <small>IN3</small></button>
+  </div>
+  <button class="mk-fold" id="mock-fold" aria-expanded="true">안내 접기</button>
+ </div>
+ <p class="mk-text" id="mock-step-text"></p>
+</div>
+<div class="mk-stage" id="mock-stage">
+<div class="fu-shell" id="fu-shell">
+ <aside class="fu-side" aria-label="탐색" data-ees-source-sidebar data-compact="false">
+  <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></div>
+  <div class="fu-side-scroll"><section id="ees-work-entry" data-ees-work data-work-mode="dashboard" aria-label="업무 탐색"></section>
+   <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
+  <div class="fu-user"><i></i><span id="fu-account">관리자</span></div>
+ </aside>
+ <main class="fu-main" data-ees-work-surface>
+  <header class="fu-top"><strong>대시보드</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
+  <section id="ees-work-panel" class="ew-vd" tabindex="-1" data-ees-work data-ees-source-slot aria-label="업무 패널" data-ees-mode="dashboard"></section>
+ </main>
+ <aside class="fu-chat" aria-label="업무 도우미 대화(맥락)"><header><b>업무 도우미</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><small>새 대화</small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></header>
+<div class="fu-welcome"><span class="fu-welcome-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#37658B" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span><h3>안녕하세요, <span id="fu-hello" style="display:inline;color:inherit">관리자</span><span>무엇을 도와드릴까요?</span></h3>
+</div>
+<div class="fu-composer"><p>업무를 물어보거나, 필요한 작업을 요청하세요</p><div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></svg><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>저장한 프롬프트<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><i></i><span>모델 선택<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 12a6 6 0 0 0 12 0M12 18v2"/></svg><span>음성 모드 사용</span><u><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></u></div></div></aside>
+</div>
+</div>
+<div class="fu-toast" id="mock-toast" role="status" hidden></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),panel=$('#ees-work-panel'),entry=$('#ees-work-entry'),guide=$('#mock-guide');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Icon files are written out in full so the mock builder can embed each one.
+const ICON={
+ '4df0d':'v4/4df0d.svg',
+ '69549':'v4/69549.svg',
+ 'cece5':'v4/cece5.svg',
+ 'ead50':'v4/ead50.svg'
+};
+const I=(n,cls)=>`<img class="ew-icon${cls?' '+cls:''}" src="${ICON[n]}" alt="" aria-hidden="true">`;
+const CHART='<svg class="ew-pb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';
+const REFRESH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>';
+
+// ---- Example data. Not real factories, procedures, incidents or people. Incidents are rare (2026-12-10 user: "장애가
+// 빈번하게 일어나는건 아니야. 그대신 장애가 발생했을 때 크리티컬하지").
+// NOT IN THE PRODUCT: a 장애대응 procedure is either 대응 (opened when an incident has happened or is suspected) or
+// 예방 (a check done in ordinary times to catch a problem before it becomes an incident). This mock is drawn on that
+// proposed value (kind). Everything else is the product's: a procedure's system, name, whether it is published
+// (미게시 is not shown to team members who cannot manage it) and whether a tool job still waits for its tool (도구
+// 연결 전), and whether it runs per factory or once for the system (시스템 공통). A work's factory, state (open,
+// completed, cancelled), stage, failed job (a tool that failed and a person's 미흡 are both 실패) or job waiting for
+// a judgment, and how many jobs were excluded (적용 제외). No due dates, no people, no schedules. Days are counted back
+// from the time the numbers were read (ASOF). The systems are the product's, COMMON included.
+const ASOF='12. 1.(화) 09:00 기준',PERIODS=[7,30,90];
+const FACTORIES=[['f1','1공장'],['f2','2공장'],['f3','3공장'],['f4','4공장']],SYSTEMS=['EMS','APC','FDC','EGIS','EPT','COMMON'];
+const STAGES=['접수·영향 확인','원인 조치','복구 확인','사후 기록'];
+const P=(id,s,name,kind,more)=>Object.assign({id,s,name,kind,published:true,tool:true,scope:'factory'},more||{});
+const PROCEDURES=[
+ P('r1','EMS','설비 알람 장애 대응','respond'),
+ P('r2','EMS','인터페이스 장애 대응','respond',{tool:false}),
+ P('r3','APC','모델 적용 장애 대응','respond',{published:false}),
+ P('r4','FDC','데이터 수집 장애 대응','respond'),
+ P('r5','EPT','측정 데이터 연동 장애 대응','respond'),
+ P('r6','COMMON','DB 서버 장애 대응','respond',{scope:'system'}),
+ P('q1','COMMON','서버 AMS 켜짐 확인','prevent'),
+ P('q2','EMS','수집 서버 디스크 여유 확인','prevent'),
+ P('q3','FDC','인터페이스 대기열 확인','prevent',{scope:'system'}),
+ P('q4','APC','모델 서버 상태 확인','prevent',{scope:'system'})
+];
+// An incident is a work of a 대응 procedure: where ('' = 시스템 공통), how many days ago it started (0 = today), its
+// state, and while open its stage (at) and a failed job (failed) or the jobs waiting for a judgment (judge).
+const N=(id,p,f,ago,state,more)=>Object.assign({id,p,f,ago,state},more||{});
+const INCIDENTS=[
+ N('i1','r1','f3',2,'open',{at:1,failed:true}),
+ N('i2','r2','f1',12,'completed'),
+ N('i3','r4','f2',41,'completed'),
+ N('i4','r6','',70,'cancelled')
+];
+// The last check of a 예방 procedure at a place: its newest work there ('시험해 보기' tries do not count), how many days
+// ago it last ran, and how it stands. A place with no work is 확인 기록 없음.
+const C=(p,f,ago,state,more)=>Object.assign({p,f,ago,state},more||{});
+const CHECKS=[
+ C('q1','f1',1,'completed'),C('q1','f2',1,'completed',{excluded:1}),C('q1','f3',0,'open',{failed:true}),
+ C('q2','f1',6,'completed'),C('q2','f2',2,'open',{judge:1}),C('q2','f3',6,'completed'),C('q2','f4',6,'completed'),
+ C('q3','',15,'completed')
+];
+const proc=id=>PROCEDURES.find(p=>p.id===id);
+const fname=id=>id?FACTORIES.find(f=>f[0]===id)[1]:'시스템 공통';
+const order=p=>SYSTEMS.indexOf(p.s)*100+PROCEDURES.indexOf(p);
+const day=n=>n?`${n}일 전`:'오늘';
+
+// ---- State. Viewing only: nothing here is saved or run.
+const TABS=[['setup','셋업'],['ops','운영'],['incident','장애대응']];
+const fresh=()=>({tab:'incident',days:30,open:[],none:false});
+let S=fresh();
+const PRESET={IN1:s=>s,IN2:s=>Object.assign(s,{open:['q1']}),IN3:s=>Object.assign(s,{none:true})};
+const SCREENS={
+ IN1:{when:'대시보드에서 장애대응 탭을 눌렀을 때',what:'진행 중인 장애(있을 때만), 그 아래 장애 예방 점검과 장애 대응 절차를 나란히, 맨 아래 지난 장애(기간 단추, 처음 30일)'},
+ IN2:{when:'공장마다 하는 예방 점검의 줄을 누른 뒤',what:'그 자리에서 공장별 마지막 확인이 펼쳐짐. 공장 줄을 누르면 그 점검의 업무 화면으로 감'},
+ IN3:{when:'진행 중인 장애가 없을 때',what:'진행 중인 장애 묶음이 없고 예방 점검과 대응 절차부터 보임'},
+ EMPTY:{when:'셋업이나 운영 탭을 눌렀을 때',what:'셋업 탭은 목업 27번 3판에 있고, 운영 탭은 나중에 설계함. 이 시안에서는 비워 둠'}
+};
+const PREMISE='장애대응 절차의 ‘대응·예방’ 구분. 같은 범위에서 업무를 여럿 함께 여는 것은 대응만';
+const compact=()=>window.innerWidth<1440;
+function toast(text){const t=$('#mock-toast');t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},3200);}
+const NOT_HERE='시안입니다. 이 단추는 이번 시안에서 다루지 않습니다.';
+
+// The left menu: the product's mode switch with a third mode, as in mock 27 revision 3.
+const entryHTML=()=>`<nav class="ew-mode" data-count="3" aria-label="작업 모드"><button data-mode="work" aria-pressed="false" aria-label="업무" data-none>${I('4df0d')}<span>업무</span></button><button data-mode="author" aria-pressed="false" aria-label="워크스페이스" data-none>${I('cece5')}<span>워크스페이스</span></button><button data-mode="dashboard" aria-pressed="true" aria-label="대시보드" data-home>${CHART}<span>대시보드</span></button></nav>`;
+
+const heading=(text,extra)=>`<div class="ew-center-task-heading"><h3>${esc(text)}</h3>${extra||''}</div>`;
+// One mark per line, the stronger first. A failure has the ring; the rest share the attention colour.
+const mark=m=>m?`<span class="ew-pb-mark" data-kind="${m.kind}"><i class="ew-vd-dot" aria-hidden="true"></i>${esc(m.text)}</span>`:'';
+// Every line has the same four places: the name with one line under it (where, how it stands, one mark), the time,
+// and the way on (› goes to another screen, ▾ opens here, nothing when there is nowhere to go).
+function line({cls='',attrs='',name,under,m,when='',icon}){
+ const tag=attrs?'button':'div',label=[name,under,m&&m.text,when].filter(Boolean).join(', ');
+ return `<${tag}${attrs?` type="button"${attrs} aria-label="${esc(label)}"`:''} class="ew-pb-line ew-in-line${cls}"><span class="ew-pb-name"><strong title="${esc(name)}">${esc(name)}</strong><span class="ew-pb-under">${under?`<small>${esc(under)}</small>`:''}${mark(m)}</span></span><span class="ew-in-when">${esc(when)}</span>${icon||'<span aria-hidden="true"></span>'}</${tag}>`;
+}
+const card=(label,rows,quiet)=>`<div class="ew-pb-card" role="group" aria-label="${esc(label)}">${rows.length?rows.join(''):`<p class="ew-pb-quiet">${esc(quiet)}</p>`}</div>`;
+const missing=(kind,text)=>{const none=SYSTEMS.filter(s=>!PROCEDURES.some(p=>p.kind===kind&&p.s===s));return none.length?`<p class="ew-pb-quiet">${text}: ${none.join(', ')}</p>`:'';};
+// what keeps a procedure from being used: not published (team members cannot open it), or a tool job without its tool
+const readiness=p=>!p.published?{kind:'attention',text:'미게시'}:!p.tool?{kind:'attention',text:'도구 연결 전'}:null;
+
+// An incident's line: its procedure; where, the system and its stage or how it ended, a mark when a job failed or waits
+// for a judgment; how long ago it started. It goes to the work screen.
+function incidentRow(x){
+ const p=proc(x.p),open=x.state==='open';
+ const state=open?`${STAGES[x.at]} 단계 ${x.at+1}/${STAGES.length}`:x.state==='completed'?'완료':'취소';
+ const m=open?(x.failed?{kind:'failed',text:'실패'}:x.judge?{kind:'attention',text:`판정 필요 ${x.judge}`}:null):null;
+ return `<div class="ew-pb-row">${line({attrs:` data-open-work="${x.id}"`,name:p.name,under:`${fname(x.f)} · ${p.s} · ${state}`,m,when:`${day(x.ago)} 시작`,icon:I('69549')})}</div>`;
+}
+// A 대응 procedure's line: its system and one mark when it cannot be used. It goes to the procedure in 워크스페이스.
+// The ones that cannot be used come first, then the product's order.
+function respondRows(){
+ return PROCEDURES.filter(p=>p.kind==='respond').map(p=>({p,m:readiness(p)}))
+  .sort((a,b)=>(a.m?0:1)-(b.m?0:1)||order(a.p)-order(b.p))
+  .map(({p,m})=>`<div class="ew-pb-row">${line({attrs:` data-open-procedure="${p.id}"`,name:p.name,under:p.scope==='system'?`${p.s} · 시스템 공통`:p.s,m,icon:I('69549')})}</div>`);
+}
+// A place's last check, said the same way on a check's line and on a factory's line.
+function checkState(c){
+ if(!c)return {under:'',m:{kind:'attention',text:'확인 기록 없음'},when:''};
+ if(c.state==='open')return {under:'진행 중',m:c.failed?{kind:'failed',text:'실패'}:c.judge?{kind:'attention',text:`판정 필요 ${c.judge}`}:null,when:`${day(c.ago)} 확인`};
+ return {under:c.excluded?`완료 · 적용 제외 ${c.excluded}`:'완료',m:null,when:`${day(c.ago)} 확인`};
+}
+// A 예방 check, summed over its places: the worst mark with how many places, and the span of its last checks.
+function checkSum(p){
+ const places=p.scope==='system'?['']:FACTORIES.map(f=>f[0]),last=places.map(f=>({f,c:CHECKS.find(c=>c.p===p.id&&c.f===f)}));
+ const n=t=>last.filter(t).length,per=k=>p.scope==='system'?'':` ${k}곳`;
+ const failed=n(x=>x.c&&x.c.failed),judge=n(x=>x.c&&x.c.judge),never=n(x=>!x.c),ready=readiness(p);
+ const m=failed?{kind:'failed',text:'실패'+per(failed)}:judge?{kind:'attention',text:'판정 필요'+per(judge)}:ready?ready:never?{kind:'attention',text:'확인 기록 없음'+per(never)}:null;
+ const rank=failed?0:judge?1:ready?2:never?3:4,ages=last.filter(x=>x.c).map(x=>x.c.ago),lo=Math.min(...ages),hi=Math.max(...ages);
+ const when=!ages.length?'':lo===hi?`${day(lo)} 확인`:`${lo?lo:'오늘'}~${hi}일 전 확인`;
+ return {p,last,m,rank,oldest:ages.length?hi:-1,when};
+}
+// A check's line. Per factory: it opens here into one line for each factory. 시스템 공통: it goes to its last work.
+// The ones with a mark come first (실패, 판정 필요, cannot be used, never checked), then the oldest check.
+function preventRows(){
+ return PROCEDURES.filter(p=>p.kind==='prevent').map(checkSum).sort((a,b)=>a.rank-b.rank||b.oldest-a.oldest||order(a.p)-order(b.p)).map(x=>{
+  const {p}=x,opened=S.open.includes(p.id);
+  if(p.scope==='system'){const c=x.last[0].c;return `<div class="ew-pb-row">${line({attrs:c?` data-open-check="${p.id}"`:'',name:p.name,under:`${p.s} · 시스템 공통`,m:x.m,when:x.when,icon:c?I('69549'):''})}</div>`;}
+  const subs=opened?`<div class="ew-in-subs" id="in-sub-${p.id}" role="group" aria-label="${esc(p.name)} 공장별 마지막 확인">${x.last.map(({f,c})=>{const st=checkState(c);return line({cls:' ew-in-sub',attrs:c?` data-open-check="${p.id}:${f}"`:'',name:fname(f),under:st.under,m:st.m,when:st.when,icon:c?I('69549'):''});}).join('')}</div>`:'';
+  return `<div class="ew-pb-row">${line({attrs:` data-expand="${p.id}" aria-expanded="${opened}" aria-controls="in-sub-${p.id}"`,name:p.name,under:`${p.s} · 공장 ${x.last.length}곳`,m:x.m,when:x.when,icon:I('ead50','ew-in-fold')})}${subs}</div>`;
+ });
+}
+
+function headHTML(){
+ return `<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2 tabindex="-1">대시보드</h2><p class="ew-center-scope">전체 공장 · 전체 시스템 · ${ASOF}</p></div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="새로 고침" title="새로 고침" data-refresh>${REFRESH}</button></div></div></header>`;
+}
+// The tabs are the product's centre tabs, as on the work screen.
+const tabsHTML=()=>`<nav class="ew-tabs ew-center-tabs" aria-label="업무 종류">${TABS.map(([key,label])=>`<button type="button" data-tab="${key}" aria-pressed="${S.tab===key}">${label}</button>`).join('')}</nav>`;
+// The time, for past incidents only: the product's segmented control (.ew-schedule-modes of the authoring screen).
+const periodHTML=()=>`<div class="ew-in-period" role="group" aria-label="지난 장애 기간">${PERIODS.map(d=>`<button type="button" data-days="${d}" aria-pressed="${S.days===d}">${d}일</button>`).join('')}</div>`;
+function panelHTML(){
+ const wrap=body=>`<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-db">${headHTML()}${tabsHTML()}<div class="ew-pb">${body}</div></div>`;
+ if(S.tab==='setup')return wrap('<p class="mk-note" role="note">시안 · 셋업 탭은 목업 27번 3판에 그렸습니다. 이 시안에서는 비워 둡니다.</p>');
+ if(S.tab==='ops')return wrap('<p class="mk-note" role="note">시안 · 운영 탭은 나중에 설계합니다. 이 판에서는 비워 둡니다.</p>');
+ // open incidents, oldest first; they show only when there is one (a 예방 check that failed is not an incident)
+ const open=S.none?[]:INCIDENTS.filter(x=>x.state==='open').sort((a,b)=>b.ago-a.ago);
+ const past=INCIDENTS.filter(x=>x.state!=='open'&&x.ago<S.days).sort((a,b)=>a.ago-b.ago);
+ const prevent=preventRows(),respond=respondRows();
+ return wrap((open.length?`<section>${heading(`진행 중인 장애 ${open.length}`)}${card('진행 중인 장애',open.map(incidentRow),'')}</section>`:'')
+  +`<section><div class="ew-in-lists"><div>${heading(`장애 예방 점검 ${prevent.length}`)}${card('장애 예방 점검',prevent,'장애 예방 점검 없음')}${missing('prevent','예방 점검 없음')}</div>`
+  +`<div>${heading(`장애 대응 절차 ${respond.length}`)}${card('장애 대응 절차',respond,'장애 대응 절차 없음')}${missing('respond','대응 절차 없음')}</div></div></section>`
+  +`<section>${heading(`지난 장애 ${past.length}`,periodHTML())}${card('지난 장애',past.map(incidentRow),`${S.days}일 동안 시작해 닫은 장애 없음`)}</section>`);
+}
+
+const screenId=()=>S.tab!=='incident'?'EMPTY':S.open.length?'IN2':S.none?'IN3':'IN1';
+function render(){
+ entry.innerHTML=entryHTML();
+ // under 1440 the product folds the left menu to a rail: the same markup, marked compact
+ $('.fu-side').setAttribute('data-compact',String(compact()));
+ panel.innerHTML=panelHTML();
+ const id=screenId();
+ $('#mock-badge').innerHTML='시안 2 · 저장·실행 안 됨<span> · 대시보드 · 장애대응</span> · '+(id==='EMPTY'?'빈 탭':id);
+ for(const button of guide.querySelectorAll('[data-step]'))button.setAttribute('aria-pressed',String(button.dataset.step===id));
+ const info=SCREENS[id];$('#mock-step-text').innerHTML=`<span><b>제품에 없는 값</b>${esc(PREMISE)}</span><span><b>언제</b>${esc(info.when)}</span><span><b>보이는 것</b>${esc(info.what)}</span>`;
+}
+function focus(selector){const target=panel.querySelector(selector);if(target)target.focus({preventScroll:true});}
+
+guide.addEventListener('click',event=>{
+ const step=event.target.closest('[data-step]');
+ if(step){S=PRESET[step.dataset.step](fresh());render();step.scrollIntoView({block:'nearest',inline:'nearest'});return;}
+ if(event.target.closest('#mock-fold')){const collapsed=guide.dataset.collapsed!=='true';guide.dataset.collapsed=String(collapsed);const button=event.target.closest('#mock-fold');button.textContent=collapsed?'안내 펴기':'안내 접기';button.setAttribute('aria-expanded',String(!collapsed));}
+});
+document.addEventListener('click',event=>{
+ const target=event.target;
+ if(target.closest('#mock-guide'))return;
+ if(target.closest('[data-home]')){S=fresh();render();focus('h2');return;}
+ const tab=target.closest('[data-tab]');
+ if(tab){S.tab=tab.dataset.tab;render();focus(`[data-tab="${S.tab}"]`);return;}
+ const days=target.closest('[data-days]');
+ if(days){S.days=+days.dataset.days;render();focus(`[data-days="${S.days}"]`);return;}
+ const fold=target.closest('[data-expand]');
+ if(fold){const id=fold.dataset.expand;S.open=S.open.includes(id)?S.open.filter(x=>x!==id):[...S.open,id];render();focus(`[data-expand="${id}"]`);return;}
+ if(target.closest('[data-refresh]')){toast('시안입니다. 제품에서는 대시보드를 다시 불러오고 기준 시각이 바뀝니다.');return;}
+ if(target.closest('[data-open-work]')){toast('시안입니다. 제품에서는 이 장애의 업무 화면(단계 목록)으로 갑니다.');return;}
+ if(target.closest('[data-open-check]')){toast('시안입니다. 제품에서는 이 점검의 마지막 업무 화면으로 갑니다.');return;}
+ if(target.closest('[data-open-procedure]')){toast('시안입니다. 제품에서는 워크스페이스에서 이 절차를 엽니다.');return;}
+ if(target.closest('[data-none]')){event.preventDefault();toast(NOT_HERE);}
+});
+// on a narrow window the strip starts folded: the screen comes first
+if(window.innerWidth<1000){guide.dataset.collapsed='true';const fold=$('#mock-fold');fold.textContent='안내 펴기';fold.setAttribute('aria-expanded','false');}
+let wasCompact=compact();window.addEventListener('resize',()=>{if(compact()!==wasCompact){wasCompact=compact();render();}});
+render();
+})();
+</script>
+<!--@mock:font-licenses-->
+</body>
+</html>
