@@ -29,10 +29,10 @@
  "implementation_revision": null,
  "mock": {
   "file": "docs/mockups/ees-work/design-mock-28-incident.html",
-  "sha256": "b2bb6c606a5f2ac29747498e651824e78de7d6b0c9442f931ad876a9d22d9a08",
-  "bytes": 610285,
+  "sha256": "8bd1d5bc8707f32da282cf0f921d3a7cffe24c241c311eb70482867ce1f64812",
+  "bytes": 610299,
   "source": "docs/mockups/ees-work/design-mock-src/28-incident.html",
-  "source_sha256": "551d64563954a8cd10d26d200b436726587c3b43ae5cbc8f5c052b1f499a185e",
+  "source_sha256": "020fa34afd1234161e4cb4417d304554ee9d709b62ad1cbec12d5cc21a083a01",
   "product_css": {
    "chat-theme.css": "b0c9b3298702fe77d758839265370080b9cf33f403c558c96dc4e95e114f222e",
    "ees-work-launcher.css": "9a53bef0ffca1fae11639d56f2e2196993758dd06e94952edcb0ec6cce8717a7"
@@ -85,7 +85,7 @@
  "browser_check": {
   "script": "docs/mockups/ees-work/incident-20261210/check.cjs",
   "report": "evals/artifacts/incident-20261210/validation-report.json",
-  "result": "326/326, 페이지 오류·콘솔 오류·바깥 요청 0건(첫 실행 306/326, 실패 20건은 모두 검사 스크립트의 잘못: 빈 칸의 끝 공백, 아이콘을 파일 이름으로 비교)",
+  "result": "346/346, 페이지 오류·콘솔 오류·바깥 요청 0건(첫 실행 306/326, 실패 20건은 모두 검사 스크립트의 잘못: 빈 칸의 끝 공백, 아이콘을 파일 이름으로 비교. 그 뒤 줄 아래 글자의 시작을 맞추는 검사 20개를 더했고, 고치기 전의 빌드에서는 실패함을 확인)",
   "environment": "Linux 개발 환경, Chromium(headless, 배율 1), 고정 공식 wheel(0.11.3)의 글꼴",
   "not_run": "사내 PC에서 열기, Figma"
  }

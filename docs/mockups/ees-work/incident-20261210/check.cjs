@@ -71,6 +71,12 @@ const ok=(name,cond,detail)=>{checks.push(Object.assign({name:`${where} · ${nam
     return {card:card.getAttribute('aria-label'),when:[...when],way:[...way]};
    }));
    ok(`${label}: 카드마다 시각의 끝과 › ▾ 자리가 한 세로선`,r.every(c=>c.when.length<=1&&c.way.length===1),r);
+   // the small text or, when a line has none, its mark starts on one line per card (factory lines on their own indented one)
+   const u=await page.evaluate(()=>[...document.querySelectorAll('.ew-pb-card')].map(card=>{
+    const at=sel=>[...new Set([...card.querySelectorAll(sel)].map(e=>[...e.children].find(c=>c.textContent.trim())).filter(Boolean).map(e=>Math.round(e.getBoundingClientRect().left)))];
+    return {card:card.getAttribute('aria-label'),lines:at('.ew-pb-line:not(.ew-in-sub) .ew-pb-under'),subs:at('.ew-in-sub .ew-pb-under')};
+   }));
+   ok(`${label}: 카드마다 줄 아래 글자(없으면 표시)의 시작이 한 세로선`,u.every(c=>c.lines.length<=1&&c.subs.length<=1),u);
   };
 
   // ---- the strip above the mock

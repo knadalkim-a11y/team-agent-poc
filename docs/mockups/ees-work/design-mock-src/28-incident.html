@@ -318,7 +318,7 @@ const mark=m=>m?`<span class="ew-pb-mark" data-kind="${m.kind}"><i class="ew-vd-
 // and the way on (› goes to another screen, ▾ opens here, nothing when there is nowhere to go).
 function line({cls='',attrs='',name,under,m,when='',icon}){
  const tag=attrs?'button':'div',label=[name,under,m&&m.text,when].filter(Boolean).join(', ');
- return `<${tag}${attrs?` type="button"${attrs} aria-label="${esc(label)}"`:''} class="ew-pb-line ew-in-line${cls}"><span class="ew-pb-name"><strong title="${esc(name)}">${esc(name)}</strong><span class="ew-pb-under"><small>${esc(under)}</small>${mark(m)}</span></span><span class="ew-in-when">${esc(when)}</span>${icon||'<span aria-hidden="true"></span>'}</${tag}>`;
+ return `<${tag}${attrs?` type="button"${attrs} aria-label="${esc(label)}"`:''} class="ew-pb-line ew-in-line${cls}"><span class="ew-pb-name"><strong title="${esc(name)}">${esc(name)}</strong><span class="ew-pb-under">${under?`<small>${esc(under)}</small>`:''}${mark(m)}</span></span><span class="ew-in-when">${esc(when)}</span>${icon||'<span aria-hidden="true"></span>'}</${tag}>`;
 }
 const card=(label,rows,quiet)=>`<div class="ew-pb-card" role="group" aria-label="${esc(label)}">${rows.length?rows.join(''):`<p class="ew-pb-quiet">${esc(quiet)}</p>`}</div>`;
 const missing=(kind,text)=>{const none=SYSTEMS.filter(s=>!PROCEDURES.some(p=>p.kind===kind&&p.s===s));return none.length?`<p class="ew-pb-quiet">${text}: ${none.join(', ')}</p>`:'';};
