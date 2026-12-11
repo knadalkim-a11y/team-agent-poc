@@ -1,3 +1,4 @@
+// 2026-12-10부터 쓰지 않는다(사용자 결정). 지난 기록이 가리켜 남겨 둔다. 근거: evals/figma-page-structure-20261110.md#figma-removed-20261210
 // Figma 설계 파일 고정 점검 (읽기 전용, 활성 기능 페이지 4개)
 // 실행: 이 파일 내용 전체를 Figma MCP use_figma의 code로 넘긴다 (파일 XK2wTos6sEuxSHhIj7cqg6).
 // Figma를 고친 뒤, 00 변경 기록에 한 줄을 쓰기 전에 실행한다. 아무것도 고치지 않고 보고만 한다.

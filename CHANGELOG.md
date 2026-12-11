@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 · Figma를 개발 과정에서 뺌
+
+사용자 결정(2026-12-10)으로 화면 설계·의견 반영·구현 기준을 디자인 목업으로만 하고 Figma는 쓰지 않는다. AGENTS의 Figma 관리 규칙 3개를 지우고 나머지 규칙·README·명세 기준 문장에서 Figma를 뺐으며, README의 Figma 기능 지도는 목업·STATUS 안내로 바꿨다(앵커는 유지). README의 Figma 표를 읽던 점검기 시험 하나를 지웠다. 지난 기록의 Figma 링크·노드 ID·캡처, `figma`가 이름에 들어간 제품 시험·CI 단계, `scripts/figma_check.js`는 그대로 둔다. [근거](evals/figma-page-structure-20261110.md#figma-removed-20261210)
+
 ## 2026-12-11 · 새 설계 기록은 목업 폴더의 README에
 
 TASK.md가 문서 점검의 1 MiB 한도에 가까워져(main `38c32e6` 기준 CRLF 여유 82,491바이트), 사용자 결정으로 새 항목을 더하지 않고 지난 기록으로 둔다. 새 설계 기록은 그 목업 폴더의 `README.md`에 쓴다. AGENTS §2 표에 줄을 넣고 §1-7·목업 규칙·README 설계 문서 표의 ‘TASK’ 문구를 맞췄다. 옛 항목과 앵커는 그대로다. [기록](evals/no-run-mode-20261102.md#doc-size-crlf-20261111)

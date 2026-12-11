@@ -77,7 +77,7 @@ flowchart TD
 
 **AI의 역할(2026-10-26 사용자 결정):** 이 제품에는 업무 패널에서 ‘AI에게 초안을 맡기는 기능’이 따로 없습니다. AI는 두 가지로 쓰입니다. 하나는 오른쪽 대화에서 사용자의 요청을 받아 제품 기능과 상호작용하는 것으로, 업무 상태를 읽고 업무 패널의 입력·판정·보고 칸을 사람 확인 전 값으로 채우며 다음 할 일을 안내합니다. 다른 하나는 절차 안의 AI(LLM)로 처리하는 작업으로, 회차와 예약 실행이 다른 작업처럼 실행합니다. 어느 쪽이든 AI가 채운 값은 구분해 보이고, 사람 확인이 필요한 결과의 확정과 저장·게시는 사람이 합니다. 현재 구현된 대화 도구는 조회·입력 제안·화면 안내입니다. 수행 방법 ‘AI 초안’과 결과 형태 ‘AI 초안 검토’는 두 번째 방식의 현재 이름이며, 실행 방식은 유지하고 이름과 화면만 [화면이 바뀌는 기능의 개발 순서](AGENTS.md#design-mock-first)로 바꿉니다.
 
-일부 자산 관리는 Native 화면을 사용합니다. EES 화면 틀과 Native 관리 화면의 전환 범위는 [메뉴 안내](docs/03-openwebui-native-agent.md#menu-integration-20261006)가 원본입니다. Figma의 목표 화면과 현재 구현의 예외를 구분합니다.
+일부 자산 관리는 Native 화면을 사용합니다. EES 화면 틀과 Native 관리 화면의 전환 범위는 [메뉴 안내](docs/03-openwebui-native-agent.md#menu-integration-20261006)가 원본입니다. 지정한 판의 목업과 현재 구현의 예외를 구분합니다.
 
 ### 핵심 데이터와 변경 영향
 
@@ -108,7 +108,7 @@ flowchart TD
 구현은 AI 코딩 에이전트(ChatGPT·Codex·Claude)가 맡고, 요구사항·구현할 판 지정·병합·사내 적용은 사람이 결정합니다. 에이전트가 대화 기억 대신 저장소를 읽고 이어서 일하도록 규칙과 기록의 위치를 정해 두었습니다.
 
 - **규칙은 한 곳에 둡니다.** 작업 범위, 검증, 종료 절차는 [AGENTS.md](AGENTS.md)가 원본이고 현재 상태는 [STATUS](docs/STATUS.md)가 원본입니다.
-- **화면은 목업부터 만듭니다.** 눌러 볼 수 있는 HTML 목업과 Figma 시안을 먼저 확인하고, 사람이 구현할 판을 지정하면 제품을 그 판과 같은 창 크기·상태에서 대조합니다. [개발 순서](AGENTS.md#design-mock-first)
+- **화면은 목업부터 만듭니다.** 눌러 볼 수 있는 HTML 목업을 먼저 확인하고, 사람이 구현할 판을 지정하면 제품을 그 판과 같은 창 크기·상태에서 대조합니다. [개발 순서](AGENTS.md#design-mock-first)
 - **실패를 지우지 않습니다.** 최초 실패, 재시도 이유, 원인 판단과 조치를 [평가 기록](evals/scenarios.md#evidence-index)에 남기고, 개발 환경의 자동 검증과 사내 실제 확인을 구분합니다.
 - **CI가 제품을 빌드해 검사합니다.** 고정 소스를 빌드해 실제 브라우저로 화면을 검사하고, Linux와 Windows에서 설치와 이전 버전 복원을 검사합니다. PR에서는 빌드 없는 빠른 검사만 자동으로 돌고, 이 전체 검사는 사내 배포 전에 직접 실행합니다. [EES delivery](.github/workflows/ees-delivery.yml) · [범위와 실행 방법](docs/03-openwebui-native-agent.md#ci-scopes)
 
@@ -128,16 +128,7 @@ flowchart TD
 
 <a id="figma-active-pages"></a>
 
-[Figma 기능 지도](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1288-2)에서 현재 설계를 찾습니다. 네 기능 페이지의 링크는 해당 페이지 헤더를 가리킵니다. 페이지 맨 위에는 머리말과 세부 기능별 구역만 있으므로, 머리말의 ‘구역 색인’에서 필요한 구역을 골라 그 안의 화면만 읽습니다.
-
-| 활성 기능 페이지 | 확인할 화면 |
-|---|---|
-| [공통 · 화면 틀](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1284-3047) | 왼쪽 탐색, 가운데 업무, 오른쪽 대화, 채팅 접기·확대와 작은 화면 배치 |
-| [업무 · 운영](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1284-3107) | 업무 선택, 진행 단계, 작업 결과와 판정. 셋업·장애대응 사례와 공통 운영 기준을 함께 찾습니다. |
-| [워크 · 업무 절차](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1285-1830) | 절차 목록, 단계·작업 작성, 게시와 변경 기록 |
-| [워크 · 도구](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1285-1842) | 도구 정의, 연결, 시험과 사용 |
-
-[00 설계 관리](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=897-760)에서 관리 규칙을, [70 작업실](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=897-761)에서 검토 중인 시안을 찾습니다. [91 보관](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1722-1395)에는 [이전 92 작업실 보드](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=2207-28518)가 있습니다.
+화면 설계는 디자인 목업으로 합니다. 눌러 볼 수 있는 HTML은 `docs/mockups/ees-work/design-mock-<번호>-<화면>.html`, 원본은 `docs/mockups/ees-work/design-mock-src/`에 있습니다. 화면별 사용자 결정과 구현 계약은 그 목업 폴더의 `README.md`(2026-12-10까지는 [TASK.md](docs/mockups/ees-work/TASK.md))에, 진행 상태는 [STATUS](docs/STATUS.md)의 날짜별 항목에서 찾습니다. 2026-12-10부터 Figma는 쓰지 않으며, 지난 기록의 Figma 링크는 당시 근거입니다. [개발 순서](AGENTS.md#design-mock-first)
 
 구현 기준은 사용자가 지정한 [업무 중심 화면 1판](docs/mockups/ees-work/TASK.md#work-centered-20261106)입니다. 이전 설계는 [운영31·작성12 비교 기록](docs/mockups/ees-work/TASK.md#operations31-authoring12-parity-20261030), [업무 공통 기준](docs/mockups/ees-work/TASK.md#workflow-stage-common-standard), [워크스페이스 메뉴 2판](docs/mockups/ees-work/TASK.md#workspace-assets-prompts-20261106)에서 당시 판의 화면과 함께 확인할 수 있습니다.
 
@@ -146,14 +137,12 @@ flowchart TD
 | 필요한 답 | 관리 원본 | 읽고 고치는 범위 |
 |---|---|---|
 | 무엇을 만들고 각 부분은 어떻게 연결되는가 | 이 README의 목표·실행 구조·코드 책임 표 | 기능 간 책임이나 데이터·권한 경계가 바뀔 때 갱신 |
-| 어떤 화면과 문구를 보여 주는가 | [Figma 기능 지도](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1288-2) → [네 기능 페이지의 헤더](#figma-active-pages) → 해당 화면·명세 카드 | 화면 배치·문구·상태·이동. 현재 기능마다 화면 한 벌을 유지하고 헤더에 판 번호를 기록합니다. |
-| 어떤 조건에서 저장·실행·완료되는가 | 대상 브랜치의 기능 명세가 있으면 그 명세, 없으면 그 목업 폴더 `README.md`의 구현 계약(2026-12-10까지 쓴 계약은 [TASK의 해당 기능 계약](docs/mockups/ees-work/TASK.md)) | 입력·권한·상태 변화·저장/반영·완료 조건. 화면 카드에는 규칙 ID와 기능별 표시 차이만 연결 |
+| 어떤 화면과 문구를 보여 주는가 | 구현할 판으로 지정한 [디자인 목업](#figma-active-pages)의 고정 커밋(HTML·캡처) | 화면 배치·문구·상태·이동 |
+| 어떤 조건에서 저장·실행·완료되는가 | 대상 브랜치의 기능 명세가 있으면 그 명세, 없으면 그 목업 폴더 `README.md`의 구현 계약(2026-12-10까지 쓴 계약은 [TASK의 해당 기능 계약](docs/mockups/ees-work/TASK.md)) | 입력·권한·상태 변화·저장/반영·완료 조건 |
 | 어디까지 구현·검증·사내 적용됐는가 | [STATUS](docs/STATUS.md)와 거기서 연결한 PR·Checks·[평가 기록](evals/v4-ui-20260930.md) | 구현할 판 지정·코드 구현·CI 검증·사내 확인을 구분 |
 | 개발 AI는 어떻게 작업하는가 | [AGENTS.md](AGENTS.md), Claude Code 진입은 [CLAUDE.md](CLAUDE.md) | 같은 지침 원본을 사용하며 기능별 상세 문서는 필요할 때 읽음 |
 
 **워크스페이스 → 도구**에서 서비스 API의 이름, 용도, 주소, 입력과 응답을 등록합니다. **업무 절차 → 단계 → 작업**에서 등록한 API를 선택해 사용할 값을 연결합니다. Confluence 문서 조회는 기본 가이드에서 바로 시작할 수 있습니다. [API 명세 관리](docs/specs/shared-tools.md#api-tools-v11) · [가이드 실행 및 서비스 연결](docs/specs/shared-tools.md#confluence-starter) · [워크 · 도구 화면](docs/mockups/ees-work/api-tools-20261113/README.md)
-
-설계 관리의 이번 정리 범위와 Figma 후속 대상은 [작은 개선 계획](docs/mockups/ees-work/TASK.md#design-maintenance-20261016)에 모았습니다.
 
 ## 어디부터 읽나
 
@@ -166,7 +155,7 @@ flowchart TD
 <details>
 <summary>이전 계약과 당시 근거 찾기</summary>
 
-아래는 지난 기능 계약과 적용 이력으로 가는 색인입니다. 현재 화면 기준은 위 [Figma 기능 페이지](#figma-active-pages)와 업무 중심 화면 1판입니다.
+아래는 지난 기능 계약과 적용 이력으로 가는 색인입니다. 현재 화면 기준은 위 [디자인 목업](#figma-active-pages)과 업무 중심 화면 1판입니다.
 
 - **1단계 적용 이력·첫 실제 업무**: [소스 프런트엔드 적용·실패 대응](docs/03-openwebui-native-agent.md#source-frontend-apply-20261013) → [도구 등록·게시·팀원 완료](docs/07-team-quickstart.md#first-work-20261012). GitHub 토큰이 없으면 [브라우저 ZIP 적용](docs/03-openwebui-native-agent.md#source-frontend-local-zip-20261013)을 처음부터 사용합니다.
 - **권한별 메뉴와 Open WebUI 왕복**: [메뉴 사용 안내](docs/03-openwebui-native-agent.md#menu-integration-20261006) · [C18 PR 1 구현 계약](docs/mockups/ees-work/TASK.md#merge-ui-20261011). EES 작성 권한과 원래 Open WebUI 권한을 구분하며 작성 중인 내용을 같은 로그인 세션에서 보존합니다.
@@ -192,7 +181,7 @@ flowchart TD
 | [.github/workflows/](.github/workflows/ees-delivery.yml) | 빌드·설치·복원·브라우저 검사를 실행하는 CI |
 | [evals/](evals/) | 합격 기준·실환경 판정·날짜별 검증 증거 |
 | [docs/](docs/) | 설치·연동·장애 대응 방법 |
-| [docs/specs/](docs/specs/shared-tools.md) | 기능별 명세(시범): 입력 조건·상태 변화·권한·저장/반영 시점·완료 기준. 화면 배치·문구는 Figma 명세 카드 |
+| [docs/specs/](docs/specs/shared-tools.md) | 기능별 명세(시범): 입력 조건·상태 변화·권한·저장/반영 시점·완료 기준. 화면 배치·문구는 지정한 판의 디자인 목업 |
 | [versions.md](versions.md) | 의존 버전·환경 기준 |
 | [CHANGELOG.md](CHANGELOG.md) | 완료된 변경과 과거 관찰·결정 |
 
@@ -252,7 +241,7 @@ AI 개발을 위한 다음 내부 정리는 [제한적 리팩토링 설계](docs
 | 고정 소스 프런트엔드 빌드·검증 | [build_ees_frontend.py](scripts/build_ees_frontend.py) |
 | 소스 조립·wheel 파일 목록·해시 | [build_ees_webui.py](scripts/build_ees_webui.py) |
 | 사내 확인용 디자인 목업(제품 CSS·아이콘·글꼴로 만든 단일 HTML, 테마 시험 글꼴은 선택) | [build_design_mock.py](scripts/build_design_mock.py), 원본 `docs/mockups/ees-work/design-mock-src/`, [개발 순서](AGENTS.md#design-mock-first) |
-| Figma 설계 파일 고정 점검(읽기 전용, Figma 도구 use_figma로 실행) | [figma_check.js](scripts/figma_check.js), 시험 [test_figma_check.cjs](tests/test_figma_check.cjs), [규칙](AGENTS.md#design-mock-first) |
+| Figma 설계 파일 고정 점검(2026-12-10부터 쓰지 않음. 지난 기록이 가리켜 남겨 둠) | [figma_check.js](scripts/figma_check.js), 시험 [test_figma_check.cjs](tests/test_figma_check.cjs) |
 
 factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 유지합니다. ees.11의 P별 작성 프로토콜·추가 메타데이터와 기존 전체 초안 호환은 [별도 계약](docs/mockups/ees-work/TASK.md#system-authoring-20260924)을 따릅니다. 화면 분리와 이전 프로그램 복원 검증의 실제 범위는 [R2/R3 기록](evals/scenarios.md#work-ui-refactor-20260915)을 따릅니다.
 
@@ -325,7 +314,7 @@ ChatGPT·Claude의 웹 대화에서 개발할 때는 아래 시작 지침을 프
 이 프로젝트의 개발 원본은 GitHub knadalkim-a11y/team-agent-poc이다.
 개발 작업 시작 시 요청 대상 브랜치(미지정 시 main)의 최신 커밋을 확인하고,
 그 커밋의 AGENTS.md와 docs/STATUS.md를 읽어 작업 범위·검증·문서 관리·종료 규칙을 따른다.
-그다음 README.md의 project-design·design-sources에서 해당 기능의 명세·Figma·코드·시험만 찾아 읽는다.
+그다음 README.md의 project-design·design-sources에서 해당 기능의 명세·목업·코드·시험만 찾아 읽는다.
 작업 전에 읽은 커밋과 설계 근거를 짧게 밝히고, 동작 변경은 같은 PR에서 해당 명세를 갱신한다.
 읽지 못한 문서를 기억으로 대신하지 않고, 기존 사용자 변경을 보존한다.
 저장소 접근이나 검사 실행이 불가능하면 추정해서 완료 처리하지 말고 제한을 알린다.
