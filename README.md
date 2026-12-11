@@ -128,7 +128,7 @@ flowchart TD
 
 <a id="figma-active-pages"></a>
 
-화면 설계는 디자인 목업으로 합니다. 눌러 볼 수 있는 HTML은 `docs/mockups/ees-work/design-mock-<번호>-<화면>.html`, 원본은 `docs/mockups/ees-work/design-mock-src/`에 있습니다. 화면별 사용자 결정과 구현 계약은 그 목업 폴더의 `README.md`(2026-12-10까지는 [TASK.md](docs/mockups/ees-work/TASK.md))에, 진행 상태는 [STATUS](docs/STATUS.md)의 날짜별 항목에서 찾습니다. 2026-12-10부터 Figma는 쓰지 않으며, 지난 기록의 Figma 링크는 당시 근거입니다. [개발 순서](AGENTS.md#design-mock-first)
+화면 설계는 디자인 목업으로 합니다. 눌러 볼 수 있는 HTML은 `docs/mockups/ees-work/design-mock-<번호>-<화면>.html`, 원본은 `docs/mockups/ees-work/design-mock-src/`에 있습니다. 화면별 사용자 결정과 구현 계약은 그 목업 폴더의 `README.md`(2026-12-10까지는 [TASK.md](docs/mockups/ees-work/TASK.md))에, 진행 상태는 [STATUS](docs/STATUS.md)의 ‘진행 중인 화면 일’ 표에서 찾습니다(2026-12-11까지의 날짜별 항목은 [지난 기록](evals/status-history-20261211.md)). 2026-12-10부터 Figma는 쓰지 않으며, 지난 기록의 Figma 링크는 당시 근거입니다. [개발 순서](AGENTS.md#design-mock-first)
 
 구현 기준은 사용자가 지정한 [업무 중심 화면 1판](docs/mockups/ees-work/TASK.md#work-centered-20261106)입니다. 이전 설계는 [운영31·작성12 비교 기록](docs/mockups/ees-work/TASK.md#operations31-authoring12-parity-20261030), [업무 공통 기준](docs/mockups/ees-work/TASK.md#workflow-stage-common-standard), [워크스페이스 메뉴 2판](docs/mockups/ees-work/TASK.md#workspace-assets-prompts-20261106)에서 당시 판의 화면과 함께 확인할 수 있습니다.
 
