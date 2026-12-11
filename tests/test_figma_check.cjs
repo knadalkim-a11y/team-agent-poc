@@ -215,15 +215,6 @@ test('removing the feature map is an error', async () => {
   assert.ok(result.errors.some(e => e.includes('00 기능 지도 1288:2을 찾지 못함')));
 });
 
-test('README sends each current feature to the same named header as the file checker', async () => {
-  const { result } = await check(base());
-  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
-  const index = readme.split('<a id="figma-active-pages"></a>')[1].split('### 설계 문서의 역할')[0];
-  const rows = [...index.matchAll(/^\| \[([^\]]+)\]\(https:\/\/www\.figma\.com\/design\/([A-Za-z0-9]+)\?node-id=(\d+)-(\d+)\)/gm)]
-    .map(([, name, key, first, last]) => ({ name, key, header: first + ':' + last }));
-  assert.deepEqual(rows, result.activePages.map(({ name, header }) => ({ name, key: KEY, header })));
-});
-
 test('every feature page keeps only its header and sections at the top, and the header indexes every section', async () => {
   const pages = base();
   const tools = pages.find((p) => p.id === '1285:1841');

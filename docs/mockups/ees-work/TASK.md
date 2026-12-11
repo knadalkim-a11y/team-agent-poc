@@ -4388,6 +4388,8 @@ controller → designer는 `acceptServer(result)`, `readDraft()`의 `{definition
 
 ### 변경 가능한 Figma 비교 기준
 
+(→ 2026-12-10부터 Figma는 쓰지 않는다. 아래 Figma 조회·대조 지시는 당시 기록이다. [결정](../../../AGENTS.md#design-mock-first))
+
 file `XK2wTos6sEuxSHhIj7cqg6`, page `832:131`, 2026-10-02 착수 조회. 페이지 metadata에서 최상위 20개 프레임을 확인했다. 페이지 자체 design context는 선택 레이어 필요 오류였으므로 개별 화면 context와 렌더를 조회한다. 이 제한은 화면 조회 성공으로 기록하지 않는다. 원본/노드 ID는 수정하지 않는다. 노드·렌더·context 해시와 화면→서비스→시험 대응은 이번 평가 근거에 기록한다. 버전 식별자를 제공하지 않는 도구의 조회 시점을 영구 디자인 버전으로 취급하지 않는다.
 
 | 영역 | 현재 노드 |
