@@ -4,10 +4,12 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import socket
+import ssl
 import stat
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError, URLError
 import warnings
 import zipfile
@@ -174,10 +176,11 @@ class DownloadTests(unittest.TestCase):
         return row
 
     def test_download_verifies_digest_and_strips_api_auth_on_redirect(self):
-        row = self.prepare()
+        expected = inner_zip()
+        row = self.prepare(outer_zip(expected))
         result = self.client.download_artifact(row, self.root)
         self.assertEqual(result.name, "EES-demo-" + HEAD[:12] + ".zip")
-        self.assertEqual(result.read_bytes(), inner_zip())
+        self.assertEqual(result.read_bytes(), expected)
         calls = self.client._opener.open.call_args_list
         first, second = calls[0].args[0], calls[1].args[0]
         self.assertEqual(first.get_header("Authorization"), "Bearer " + TOKEN)
@@ -191,6 +194,57 @@ class DownloadTests(unittest.TestCase):
             "https://api.github.com/private", 302, "Found", {"Location": STORAGE}, io.BytesIO())
         with self.client._request("https://api.github.com" + download.API_PREFIX + "/actions/artifacts/1/zip", True) as response:
             self.assertEqual(response.status, 302)
+
+    @patch.object(download.time, "sleep")
+    def test_transient_get_retries_do_not_forward_api_credentials(self, sleep):
+        expected = inner_zip()
+        content = outer_zip(expected)
+        row = self.prepare(content)
+        busy = HTTPError(STORAGE, 503, TOKEN, {}, io.BytesIO())
+        self.client._opener.open.side_effect = [
+            Response(status=302, headers={"Location": STORAGE}), URLError(TimeoutError()),
+            busy, Response(content)]
+        self.assertEqual(self.client.download_artifact(row, self.root).read_bytes(), expected)
+        self.assertTrue(busy.closed)
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
+        requests = [c.args[0] for c in self.client._opener.open.call_args_list]
+        self.assertEqual(len(requests), 4)
+        for request in requests[1:]:
+            self.assertEqual(request.full_url, STORAGE)
+            self.assertIsNone(request.get_header("Authorization"))
+
+    @patch.object(download.time, "sleep")
+    def test_api_get_limits_retries_to_transient_failures(self, sleep):
+        for failure, code, attempts in (
+            (URLError(socket.gaierror(socket.EAI_AGAIN, TOKEN)), "github_connection_failed", 3),
+            (ConnectionResetError(TOKEN), "github_connection_failed", 3),
+            (URLError(ssl.SSLCertVerificationError(TOKEN)), "github_connection_failed", 1),
+            (500, "github_http_error", 3), (502, "github_http_error", 3),
+            (504, "github_http_error", 3), (401, "credentials_rejected", 1),
+            (403, "credentials_rejected", 1), (404, "artifact_unavailable", 1),
+            (429, "github_http_error", 1)
+        ):
+            with self.subTest(error=failure):
+                self.client._opener.open.reset_mock()
+                sleep.reset_mock()
+                self.client._opener.open.side_effect = (
+                    [HTTPError(STORAGE, failure, TOKEN, {}, io.BytesIO()) for _ in range(attempts)]
+                    if isinstance(failure, int) else failure)
+                with self.assertRaises(download.DownloadError) as captured:
+                    self.client.json(download.API_PREFIX + "/actions/artifacts")
+                self.assertEqual(str(captured.exception), "GitHub update: " + code)
+                self.assertEqual(self.client._opener.open.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
+
+    def test_interrupted_zip_body_does_not_restart_or_leave_a_bundle(self):
+        row = self.prepare()
+        response = Response()
+        response.read1 = Mock(side_effect=[b"partial", ConnectionResetError(TOKEN)])
+        self.client._opener.open.side_effect = [response]
+        with self.assertRaisesRegex(download.DownloadError, "artifact_download_failed"):
+            self.client.download_artifact(row, self.root)
+        self.client._opener.open.assert_called_once()
+        self.assertEqual(list(self.root.iterdir()), [])
 
     def test_host_and_scheme_limits_before_second_request(self):
         for url in ("https://evil.example/download", "http://productionresultssa1.blob.core.windows.net/a",

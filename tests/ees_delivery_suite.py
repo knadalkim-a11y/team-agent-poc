@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from concurrent.futures import ThreadPoolExecutor
 import fnmatch
 import hashlib
 import json
@@ -54,6 +55,7 @@ SUITES = {
         "test_ees_update_download.py",
         "test_ees_asset_guard.py", "test_ees_asset_native.py", "test_ees_branding_build.py", "test_ees_frontend*.py",
         "test_demo_bundle.py", "test_ees_trial_*.py", "test_ees_delivery_suite.py", "test_ees_delivery_fixtures.py",
+        "test_ees_delivery_workflow.py",
         "test_check_docs.py", "test_openwebui_windows_launcher.py", "test_dev_ees.py", "test_build_design_mock.py",
         "test_ees_changes.py", "test_ees_pr_ready.py", "test_ees_mock_check.py", "test_ees_measure.py"],
     "program-install": ["test_ees_webui_customization.py"],
@@ -97,6 +99,20 @@ NODE_SCRIPTS = {
 
 NODE_WRAPPERS = {"test_ees_work_v4.py", "test_ees_work_controller.py",
                  "test_ees_work_panel.py", "test_ees_work_designer.py"}
+
+# Run 667 timings. Keep the existing suites, one child process and one JSON
+# per module. These modules use private DBs/profiles and ephemeral ports.
+# The other modules stay in their original order, including new additions.
+# Browser captures for both groups are reviewed together after the join.
+PARALLEL_MODULES = {
+    "native-compose": {"test_ees_source_shell_native.py", "test_ees_work_figma_runtime_native.py",
+                       "test_ees_work_c_phase1_native.py"},
+    "contracts": {"test_ees_shared_tools_native.py"},
+    "native-contracts": {"test_ees_workflow_examples_native.py"},
+    "platform": {"test_ees_asset_native.py"},
+    "services": {"test_ees_work_workspace.py", "test_ees_work_operations.py", "test_ees_work_try.py",
+                 "test_ees_work_figma_schedule.py", "test_ees_work_figma_contracts.py"},
+}
 
 # Which fixtures each service job downloads and verifies. The Windows platform
 # job also rebuilds the legacy program from its pinned source.
@@ -433,9 +449,34 @@ def run_node_group(scripts, wrappers, output):
     return outcomes
 
 
+def run_python_modules(suite, modules, output, *, parallel):
+    def run_group(names):
+        results = {}
+        for filename in names:
+            command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
+                       str(Path(__file__).resolve()), "--module", filename, "--output", str(output)]
+            if filename in CASE_PARTITIONS:
+                command.extend(["--partition", suite])
+            results[filename] = subprocess.run(command, cwd=ROOT, check=False).returncode
+        return results
+
+    secondary = PARALLEL_MODULES.get(suite, set()) if parallel else set()
+    first = [name for name in modules if name not in secondary]
+    second = [name for name in modules if name in secondary]
+    if first and second:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            left = pool.submit(run_group, first)
+            right = pool.submit(run_group, second)
+            codes = left.result() | right.result()
+    else:
+        codes = run_group(modules)
+    return [{"module": name, "exit_code": codes[name]} for name in modules]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=SUITES)
+    parser.add_argument("--parallel", action="store_true", help="run two independent module groups in selected CI suites")
     parser.add_argument("--module")
     parser.add_argument("--partition", choices=SUITES)
     parser.add_argument("--audit", action="store_true")
@@ -502,18 +543,10 @@ def main():
         return bool(report["errors"])
     if not args.suite:
         parser.error("--suite, --module, --audit, --quick, --plan or --check-results is required")
-    results = []
-    wrappers = []
-    for filename in selected(args.suite):
-        if filename in NODE_WRAPPERS:
-            wrappers.append(filename)
-            continue
-        command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
-                   str(Path(__file__).resolve()), "--module", filename, "--output", str(args.output)]
-        if filename in CASE_PARTITIONS:
-            command.extend(["--partition", args.suite])
-        completed = subprocess.run(command, cwd=ROOT, check=False)
-        results.append({"module": filename, "exit_code": completed.returncode})
+    files = selected(args.suite)
+    wrappers = [name for name in files if name in NODE_WRAPPERS]
+    modules = [name for name in files if name not in NODE_WRAPPERS]
+    results = run_python_modules(args.suite, modules, args.output, parallel=args.parallel)
     results.extend(run_node_group(NODE_SCRIPTS.get(args.suite, []), wrappers, args.output))
     (args.output / "suite.json").write_text(json.dumps({"suite": args.suite, "results": results}, indent=2) + "\n", encoding="utf-8")
     return int(any(item["exit_code"] for item in results))

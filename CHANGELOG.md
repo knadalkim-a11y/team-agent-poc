@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · 사내 배포 전에 전체 검사와 프로그램 ZIP 준비
+
+[배포 요청](.github/ees-release.txt)이 포함된 PR을 main에 병합하면 GitHub에서 자동으로 전체 검사를 시작한다. 프런트엔드 빌드와 긴 시험 묶음을 병렬로 처리한다. 성공한 프로그램 실행의 요약에서 해당 커밋을 지정한 짧은 PowerShell 블록을 제공한다. 사내에서는 GitHub 읽기 권한을 유지하고, 일시적인 조회 연결 오류만 제한적으로 다시 시도한다. [배포 방법](docs/03-openwebui-native-agent.md#ci-scopes) · [발생 경위와 시험](evals/gsop-40-20261214.md#prepare-delivery)
+
 ## 2026-12-14 · 게시한 업무 절차에서 작업 순서와 API 결과 따라가기
 
 [40번 게시 업무 화면](docs/mockups/ees-work/gsop-40-20261214/README.md)에서 작업을 펼치면 수행 안내와 판정 근거, 연결된 API의 입력과 결과를 볼 수 있다. 다음 작업에 자동으로 전달되는 값과 사람이 참고할 결과를 구분했다. 수정한 목록은 현재 버전에서 확정한 항목만 다음 API에 전달한다. 후속 작업에 기록이 있으면 다시 실행하기 전에 영향을 안내한다. [전달 규칙](docs/specs/shared-tools.md#published-gsop-40) · [검증 기록](evals/gsop-40-20261214.md)

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -169,6 +170,67 @@ class DeliveryCoverageTests(unittest.TestCase):
         self.assertFalse(result["no_test_failures"])
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["outcomes"][0]["status"], "failed")
+
+
+class ModuleParallelismTests(unittest.TestCase):
+    def test_parallel_assignments_are_nonempty_subsets_and_exclude_node_wrappers(self):
+        for suite, group in runner.PARALLEL_MODULES.items():
+            with self.subTest(suite=suite):
+                self.assertTrue(group)
+                self.assertLess(group, set(runner.selected(suite)) - runner.NODE_WRAPPERS)
+
+    def test_both_groups_overlap_and_failures_reach_ordered_suite_results(self):
+        suite = "native-contracts"
+        files = ["test_ees_workflow_examples_native.py", "test_ees_workflow_native.py"]
+        self.enterContext(patch.object(runner, "selected", return_value=files))
+        output = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for failed in (None, files[0], files[1]):
+            with self.subTest(failed=failed):
+                started = threading.Barrier(2, timeout=10)
+
+                def child(command, **kwargs):
+                    name = command[command.index("--module") + 1]
+                    self.assertEqual(command[command.index("--output") + 1], str(output))
+                    if name in runner.CASE_PARTITIONS:
+                        self.assertEqual(command[-2:], ["--partition", suite])
+                    started.wait()
+                    return subprocess.CompletedProcess(command, int(name == failed))
+
+                args = ["suite", "--suite", suite, "--parallel", "--output", str(output)]
+                with patch.object(sys, "argv", args), patch.object(subprocess, "run", side_effect=child) as run:
+                    self.assertEqual(runner.main(), int(failed is not None))
+                self.assertEqual(run.call_count, len(files))
+                report = json.loads((output / "suite.json").read_text(encoding="utf-8"))
+                self.assertEqual(report["results"],
+                                 [{"module": name, "exit_code": int(name == failed)} for name in files])
+
+    def test_node_wrappers_follow_both_groups_even_when_a_module_fails(self):
+        modules = ["test_ees_tool_drafts.py", "test_ees_work_workspace.py"]
+        wrappers = sorted(runner.NODE_WRAPPERS)
+        output = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        args = ["suite", "--suite", "services", "--parallel", "--output", str(output)]
+        self.enterContext(patch.object(sys, "argv", args))
+        self.enterContext(patch.object(runner, "selected", return_value=modules + wrappers))
+        run = self.enterContext(patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1)))
+
+        def nodes(scripts, files, target):
+            self.assertEqual(files, wrappers)
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertCountEqual([cmd[cmd.index("--module") + 1] for cmd in commands], modules)
+            return []
+
+        with patch.object(runner, "run_node_group", side_effect=nodes) as node_group:
+            self.assertEqual(runner.main(), 1)
+        node_group.assert_called_once_with(runner.NODE_SCRIPTS["services"], wrappers, output)
+
+    def test_no_opt_in_or_single_group_preserves_serial_execution(self):
+        for suite, parallel in (("contracts", False), ("native-account", True)):
+            files = runner.selected(suite)
+            with patch.object(runner, "ThreadPoolExecutor") as pool, patch.object(subprocess, "run") as run:
+                runner.run_python_modules(suite, files, Path("unused"), parallel=parallel)
+            pool.assert_not_called()
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual([command[command.index("--module") + 1] for command in commands], files)
 
 
 class NodeContractTests(unittest.TestCase):
