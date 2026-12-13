@@ -257,6 +257,55 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["attempt"]["status"], "succeeded", result)
         self.assertEqual(self.http.requests[-1], ("/backups", {"line": ["nightly-ok"]}))
 
+    async def start_list_handoff(self):
+        api = await self.register_backup(line_type="array")
+
+        def select_rows(definition):
+            source = definition["nodes"]["backup-job"]
+            source["result_block"] = "list_confirm"
+            source["api_binding"]["inputs"] = {"line": {"constant": ["L01"]}}
+
+        run_id = await self.start_workflow(api, handoff=True, adjust=select_rows)
+        self.http.payload = {"backup": {"entries": [{"label": item} for item in ("EQ-01", "EQ-02", "EQ-03")]}}
+        actor, runtime = self.users["operator"], self.service.operations
+        source = (await runtime.command(actor, self.execution_command(run_id)))["attempt"]
+        revision = (await self.service.workspace_state(actor, run_id=run_id))["run"]["revision"]
+        items = [{"id": item["id"], "selected": i != 1} for i, item in enumerate(source["result"]["items"])]
+        return run_id, source, revision, items
+
+    async def test_successor_receives_only_the_confirmed_subset_of_api_rows(self):
+        run_id, source, revision, items = await self.start_list_handoff()
+        actor, runtime = self.users["operator"], self.service.operations
+        with self.assertRaises(workflow.WorkflowError):
+            await runtime.command(actor, self.command(
+                "execute_job", run_id=run_id, job_id="follow-up", expected_revision=revision))
+        confirmed = await self.workspace("confirm_list", actor="operator", run_id=run_id, job_id="backup-job",
+            expected_revision=revision, attempt_id=source["id"], result_revision=source["number"],
+            items=items, reason="Exclude the equipment under maintenance")
+        self.assertEqual(confirmed["run"]["jobs"]["backup-job"]["status"], "completed")
+        result = await runtime.command(actor, self.command(
+            "execute_job", run_id=run_id, job_id="follow-up", expected_revision=confirmed["run"]["revision"]))
+        self.assertEqual(result["attempt"]["status"], "succeeded", result)
+        self.assertEqual(self.http.requests, [("/backups", {"line": ["L01"]}),
+                                              ("/backups", {"line": ["EQ-01", "EQ-03"]})])
+
+    async def test_selected_api_rows_without_a_decision_are_never_forwarded(self):
+        run_id, source, revision, items = await self.start_list_handoff()
+        # A separate list edit can mark an included item optional. Completing
+        # just the required item does not confirm the optional one for handoff.
+        items[-1]["required"] = False
+        edited = await self.workspace("amend_items", actor="operator", run_id=run_id, job_id="backup-job",
+            expected_revision=revision, result_revision=source["number"], items=items, reason="Optional row")
+        decided = await self.workspace("decide", actor="operator", run_id=run_id, job_id="backup-job",
+            expected_revision=edited["run"]["revision"], result_revision=edited["run"]["attempts"][-1]["number"],
+            item_id=items[0]["id"], verdict="completed")
+        self.assertEqual(decided["run"]["jobs"]["backup-job"]["status"], "completed")
+        with self.assertRaises(workflow.WorkflowError) as denied:
+            await self.service.operations.command(self.users["operator"], self.command(
+                "execute_job", run_id=run_id, job_id="follow-up", expected_revision=decided["run"]["revision"]))
+        self.assertEqual(denied.exception.code, "confirmed_result_required")
+        self.assertEqual(len(self.http.requests), 1)
+
     async def test_reviewer_revoked_while_dispatch_is_resolving_inputs_blocks_http(self):
         api = await self.register_backup('POST')
         run_id = await self.start_workflow(api, approvals=1)

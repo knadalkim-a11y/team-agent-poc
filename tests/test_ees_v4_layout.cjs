@@ -73,8 +73,12 @@ test('published procedure overview opens before a run exists without dereferenci
   assert.match(overview,/^<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1"><header class="ew-vd-head">/);assert.match(overview,/<h2>게시한 절차<\/h2>/);assert.equal(h.panel.classList.contains('ew-vd'),true);
   assert.doesNotMatch(overview,/data-action="(?:start_run|stage_start|execute_scope|stage_execute)"|ew-active-runs|ew-adhoc-start|ew-operation-overview/);
   if(withStage){
-   // before a round the stage is folded: its row says how many jobs it has, and 시작 of the procedure is the one start
-   assert.match(overview,/data-stage="t" data-stage-state="idle" data-open="false"><div class="ew-run-stage-row" data-row="stage" data-node-id="t" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="t" aria-expanded="false">/);assert.match(overview,/<span>작업 1개<\/span>/);assert.doesNotMatch(overview,/data-stage-job=/);
+   // The first nonempty stage previews the procedure. An explicit fold stays folded.
+   assert.match(overview,/data-stage="t" data-stage-state="idle" data-open="true">/);
+   assert.match(overview,/data-stage-job="j"/);
+   value.selection.stage_open=[];view.render(value);
+   assert.match(h.panel.innerHTML,/data-stage="t" data-stage-state="idle" data-open="false">/);
+   assert.doesNotMatch(h.panel.innerHTML,/data-stage-job=/);
    assert.equal([...overview.matchAll(/data-action="overview_start"/g)].length,1);
    // a stage another screen named, and the stage the person unfolded, show their jobs on the same screen
    for(const patch of [{stage_id:'t'},{stage_id:'',stage_open:['t']}]){

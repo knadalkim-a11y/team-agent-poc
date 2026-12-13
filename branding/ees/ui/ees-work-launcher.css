@@ -3434,3 +3434,110 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ees-work-dialog [data-order-rows] li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--ees-line-divider);padding:8px 0}
 #ees-work-dialog [data-order-rows] strong{font-weight:550;overflow-wrap:anywhere}
 #ees-work-dialog [data-order-rows] button{font-size:13px;padding:4px 9px;min-height:32px}
+
+/* 40. Published procedures: order on the left, actions and state on the right. */
+#ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary .ew-run-fold-all{margin-left:auto;min-height:32px;font:var(--ees-type-label);font-weight:550;color:#324f73;white-space:nowrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:0;min-height:32px;height:auto;padding:5px 14px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button.ew-go-current:not(:disabled){background:white;color:#205992;border:1px solid #b4cbe4}
+#ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log{padding-inline:0}
+#ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log>li{grid-template-columns:56px minmax(160px,30%) minmax(0,1fr);align-items:baseline;overflow-wrap:anywhere;line-height:1.55}
+#ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log>li>strong{font-weight:600}
+#ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log>li>span{color:#244d77}
+@container ees-procedure (max-width:620px){
+ #ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log>li{grid-template-columns:46px minmax(0,1fr);row-gap:4px}
+ #ees-work-panel.ew-vd .ew-procedure-run>.ew-vd-log>li>span{grid-column:2}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{flex-wrap:wrap;gap:4px 7px}
+}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree{border:0;border-block:1px solid #d3dfed;border-radius:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:43px;background:white}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{padding-block:7px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>strong{font:var(--ees-type-body);font-weight:650}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>.ew-center-task-number{background:#eef3f9;color:#395776;border:0;border-radius:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage[data-open=true]>.ew-run-stage-row{background:#f1f5f9}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage[data-stage-state=doing]>.ew-run-stage-row{color:#1b4d8b;background:#eaf2fe;box-shadow:inset 3px 0 0 #285e9f,0 1px 0 #ceddf0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage[data-stage-state=doing] .ew-run-stage-toggle>.ew-center-task-number{color:white;background:#2c61a0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-meter{margin-left:auto;flex:none;width:74px;height:5px;border:0;border-radius:4px;background:#cedff4;accent-color:#2d66a7}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-meter::-webkit-progress-bar{background:#cedff4;border-radius:4px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-meter::-webkit-progress-value{background:#2d66a7;border-radius:4px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs{padding:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{min-height:43px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle{gap:9px;padding-block:9px;min-height:42px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle>.ew-center-task-number{width:auto;min-width:34px;flex:0 0 auto;justify-content:flex-start;font:var(--ees-type-label);font-variant-numeric:tabular-nums;color:#4c6581}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>strong{font:var(--ees-type-body);font-weight:550}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-api-tag{font:var(--ees-type-meta);font-size:12px;font-weight:600;line-height:18px;padding-inline:5px;background:#eef4fb;border:1px solid #d4e2f1;border-radius:4px;color:#3c6088}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true]>.ew-run-job-row{background:white}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding:0 16px 12px 97px;background:white}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-guide{order:-3;flex:1 0 100%;min-width:0;overflow-wrap:anywhere;font:var(--ees-type-label);line-height:1.55;color:#354f70}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-guide p{margin:0 0 3px;white-space:pre-wrap}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-guide summary{cursor:pointer;color:var(--ees-accent)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-purpose,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel-hint{padding:9px 14px 9px 54px;margin:0;color:#425d7d;font:var(--ees-type-label);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel{position:relative}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel-hint{border-top:1px solid #e0e8f2}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel-hint b{font-weight:650;margin-right:12px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel::before{content:"";position:absolute;inset:16px auto 8px 36px;width:8px;border:solid #a8bfda;border-width:1px 0 1px 1px;z-index:1;pointer-events:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state>.ew-vd-dot[data-verdict=ok]{width:11px;height:6px;flex:none;transform:rotate(-45deg);border:solid #1b7753;border-width:0 0 2px 2px;border-radius:0;background:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state[data-recheck]{color:#954711}
+@container ees-run-tree (min-width:641px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-row,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{grid-template-columns:minmax(0,1fr) minmax(0,max-content) auto auto 16px;column-gap:10px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{justify-content:flex-end;text-align:right;max-width:210px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act:not(:empty){width:112px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act:empty{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:5}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree[data-preview] .ew-run-fold{grid-column:3}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act:has(>[data-run-blocked]){width:auto}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{min-height:42px}
+}
+@container ees-run-tree (max-width:640px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding-left:36px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-meter{display:none}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel::before{left:18px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-purpose,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-parallel-hint{padding-left:36px}
+}
+/* Work 40. Keep editable inputs in the job and show the read-only mapping once. */
+#ees-work-panel .ew-run-tree .ew-run-job-under:has(.ew-run-flow)>.ew-vd-job-values{order:-2}
+#ees-work-panel .ew-run-tree .ew-run-job-under:has(.ew-run-flow)>.ew-vd-job-values :is([data-stage-result],dd:has(.ew-vd-given),dt:has(+dd .ew-vd-given)),
+#ees-work-panel .ew-run-tree .ew-run-job-under:has(.ew-run-flow)>.ew-vd-job-values:not(:has([data-work-input],.ew-vd-ask-error,[role=alert])){display:none}
+#ees-work-panel .ew-run-tree .ew-run-flow{flex:1 1 100%;min-width:0;max-width:100%;order:-1;container:ew-flow / inline-size;font:var(--ees-type-label);line-height:1.5;overflow-wrap:anywhere;color:#203853}
+#ees-work-panel .ew-run-tree .ew-flow-diagram{display:flex;min-width:0;align-items:stretch;--ew-flow-gap:clamp(72px,10cqi,94px)}
+#ees-work-panel .ew-run-tree .ew-flow-box{display:flex;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:10px 12px;background:white;border:1px solid #cdd9e8;border-radius:6px}
+#ees-work-panel .ew-run-tree .ew-flow-box strong{font:var(--ees-type-label);line-height:1.45;font-weight:600;color:#334e6c}
+#ees-work-panel .ew-run-tree .ew-flow-now{background:#f1f6fd;border-color:#aac7e8}
+#ees-work-panel .ew-run-tree .ew-flow-now>strong{font:var(--ees-type-body);font-weight:620;line-height:1.45;color:#134c87}
+#ees-work-panel .ew-run-tree .ew-flow-targets{flex:1.2 1 var(--ew-flow-gap);display:grid;gap:6px;min-width:0}
+#ees-work-panel .ew-run-tree .ew-flow-destination{display:flex;min-width:0}
+#ees-work-panel .ew-run-tree .ew-flow-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+#ees-work-panel .ew-run-tree .ew-flow-item+.ew-flow-item{padding-top:4px;border-top:1px solid #dde6f1}
+#ees-work-panel .ew-run-tree .ew-flow-pair{display:flex;gap:1px 8px;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
+#ees-work-panel .ew-run-tree .ew-flow-pair>span{color:#455f7f}
+#ees-work-panel .ew-run-tree .ew-flow-pair>b{font-weight:600;white-space:pre-wrap}
+#ees-work-panel .ew-run-tree .ew-flow-note{color:#50647f;white-space:pre-line}
+#ees-work-panel .ew-run-tree button.ew-flow-jump{display:block;align-self:flex-start;max-width:100%;min-width:0;min-height:25px;background:transparent;border:0;box-shadow:none;border-radius:3px;font:var(--ees-type-label);line-height:1.5;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#aec6e3;color:#205a99;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:0}
+#ees-work-panel .ew-run-tree button.ew-flow-jump:hover{background:#f3f7fc;text-decoration-color:currentColor}
+#ees-work-panel .ew-run-tree .ew-run-flow :is(button,summary):focus-visible{outline:2px solid var(--ees-focus-line,#2369af);outline-offset:2px}
+#ees-work-panel .ew-run-tree .ew-flow-arrow{position:relative;flex:none;min-height:32px;width:var(--ew-flow-gap);color:#617899}
+#ees-work-panel .ew-run-tree .ew-flow-arrow.ew-flow-auto{color:#2262a7}
+#ees-work-panel .ew-run-tree .ew-flow-arrow>span{position:absolute;bottom:calc(50% + 4px);left:0;width:100%;text-align:center;font:var(--ees-type-meta);line-height:1.35;font-weight:550;color:#455f7f}
+#ees-work-panel .ew-run-tree .ew-flow-arrow.ew-flow-auto>span{color:#225b9d}
+#ees-work-panel .ew-run-tree .ew-flow-arrow:before{content:"";position:absolute;top:50%;right:9px;left:3px;border-top:2px dashed currentColor}
+#ees-work-panel .ew-run-tree .ew-flow-arrow.ew-flow-auto:before{border-top-style:solid}
+#ees-work-panel .ew-run-tree .ew-flow-arrow:after{content:"";position:absolute;right:2px;top:calc(50% - 3px);border:4px solid transparent;border-right:0;border-left:8px solid currentColor}
+#ees-work-panel .ew-run-tree .ew-run-flow details{font:var(--ees-type-label);color:#304b69}
+#ees-work-panel .ew-run-tree .ew-run-flow summary{cursor:pointer;width:fit-content;max-width:100%;font:var(--ees-type-label);color:#205a99;font-weight:550;padding:5px 0}
+#ees-work-panel .ew-run-tree .ew-run-flow summary:hover{text-decoration:underline;text-underline-offset:3px}
+#ees-work-panel .ew-run-tree .ew-flow-api{margin-top:4px}
+#ees-work-panel .ew-run-tree .ew-flow-api .ew-flow-pair{display:grid;grid-template-columns:minmax(95px,25%) minmax(0,1fr);padding:5px 8px;background:#f5f8fc}
+#ees-work-panel .ew-run-tree .ew-flow-api .ew-flow-pair>b{font-weight:500}
+#ees-work-panel .ew-run-tree .ew-flow-api strong{display:block;margin:8px 0 4px}
+@container ew-flow (max-width:590px){
+  #ees-work-panel .ew-run-tree :is(.ew-flow-diagram,.ew-flow-destination){flex-direction:column}
+  #ees-work-panel .ew-run-tree :is(.ew-flow-box,.ew-flow-targets){flex:auto}
+  #ees-work-panel .ew-run-tree .ew-flow-arrow{width:100%;height:32px}
+  #ees-work-panel .ew-run-tree .ew-flow-arrow>span{top:7px;bottom:auto;left:32px;width:auto}
+  #ees-work-panel .ew-run-tree .ew-flow-arrow:before{left:18px;top:3px;bottom:8px;right:auto;border-top:none;border-left:2px dashed currentColor}
+  #ees-work-panel .ew-run-tree .ew-flow-arrow.ew-flow-auto:before{border-left-style:solid}
+  #ees-work-panel .ew-run-tree .ew-flow-arrow:after{left:15px;right:auto;top:auto;bottom:2px;border:4px solid transparent;border-bottom:0;border-top:8px solid currentColor}
+}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>.ew-vd-confirm-main{padding-inline:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-run-retry{margin:0 0 9px;padding:8px 12px;border-left:3px solid #aa5e18;background:#fff5e4;color:#763c08;line-height:1.55;overflow-wrap:anywhere}

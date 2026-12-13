@@ -719,6 +719,14 @@
   function setStageOpen(ids){selection.stage_open=[...new Set(ids)];selection.stage_id='';}
   const jobOpen=id=>workHas(selection.stage_evidence,id);
   function openJob(id){
+    const definition=workOperationDefinition(state),nodes=definition.nodes||{};
+    if(nodes[id]&&workFlowJob(nodes[id],definition)){
+      for(const old of idList(selection.stage_evidence)){
+        if(old===id||!nodes[old]||!workFlowJob(nodes[old],definition))continue;
+        // Never discard an invalid or still-composing entry on another row.
+        if(captureStageValues(old))closeJob(old);
+      }
+    }
     const stage=workUI.lineage(id,workOperationDefinition(state)).find(parent=>parent.type==='t');
     if(stage)setStageOpen([...workRunOpenStages(state,selection),stage.id]);
     selection.stage_evidence=[...new Set([...idList(selection.stage_evidence),id])];
@@ -958,6 +966,21 @@
     const data=target.dataset;
     const stageNode=id=>workOperationDefinition(state).nodes?.[id]?.type==='t';
     // A press on a stage's row shows or folds its jobs. Nothing else on the screen folds with it.
+    if(action==='stage_fold_all'){
+      const stages=workRunGroups(state).filter(g=>g.rows.length).map(g=>g.stage.id);
+      const open=workRunOpenStages(state,selection);
+      for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
+      setStageOpen(stages.every(id=>open.includes(id))?[]:stages);
+      selection.stage_verdict_job='';render();
+      focusRunRow(runPanel()?.querySelector?.('[data-action=stage_fold_all]'));return;
+    }
+    if(action==='stage_jump'){
+      const job=stageJob(data.nodeId);if(!job)return;
+      for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
+      openJob(job.node.id);selection.stage_tab='work';selection.stage_tool='';selection.stage_verdict_job='';
+      render();const toggle=jobToggle(job.node.id);
+      focusRunRow(toggle);toggle?.scrollIntoView?.({block:'center'});return;
+    }
     if(action==='stage_toggle'){
       if(Date.now()<stageQuietUntil||!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
       const open=workRunOpenStages(state,selection);
@@ -971,7 +994,8 @@
       setStageOpen([...workRunOpenStages(state,selection).filter(id=>id!==data.nodeId&&!done(id)),data.nodeId]);selection.stage_verdict_job='';stageQuietUntil=Date.now()+500;render();
       runRow('data-stage',data.nodeId)?.scrollIntoView?.({block:'nearest'});
       openNextStageJob({focus:true,stageId:data.nodeId});
-      settleRunFocusTo(stageToggle(data.nodeId));return;
+      const first=stageValueRows(data.nodeId).find(row=>!workRowSettled(row));
+      settleRunFocusTo(first&&jobToggle(first.node.id)||stageToggle(data.nodeId));return;
     }
     // A stage named on another screen (the run's details): the procedure screen with that stage open.
     if(action==='stage_open'){
@@ -989,7 +1013,7 @@
       if(!asked||!workAuthoredStageTool(stageValueRows(asked.stage.id).find(row=>row.node.id===data.jobId),state))return;
       return runStageJob(data.jobId);
     }
-    if(action==='stage_tab'){if(!['work','log','rules'].includes(data.tab))return;selection.stage_tab=data.tab;selection.stage_verdict_job='';render();remember();return;}
+    if(action==='stage_tab'){if(!['work','log'].includes(data.tab))return;selection.stage_tab=data.tab;selection.stage_verdict_job='';render();remember();return;}
     const current=stageJob(data.jobId);if(!current)return;
     const {run,node,saved,definition}=current;
     // A press on a job's row opens and closes the area under it: what it asks for, what came back, and its record.
@@ -1010,7 +1034,13 @@
     }
     if(action==='stage_tool'){openJob(node.id);showJobRecord(node.id,true);selection.stage_tool=selection.stage_tool===data.toolKey?'':data.toolKey;render();return;}
     if(!state.run)return;
-    if(action==='stage_execute')return runStageJob(node.id);
+    if(action==='stage_execute'){
+      if(target.hasAttribute?.('data-retry-preview')){
+        openJob(node.id);runQuietUntil.set(node.id,Date.now()+500);
+        render();focusRunRow(jobToggle(node.id));return;
+      }
+      return runStageJob(node.id);
+    }
     if(action==='stage_confirm_list'){
       if(!workStageCanConfirmList(node,saved,run))return;
       if(await stageValuesChangeResult(node))return;

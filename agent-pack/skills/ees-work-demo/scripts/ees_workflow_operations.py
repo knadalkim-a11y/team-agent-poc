@@ -1791,11 +1791,22 @@ class OperationsRuntime:
                 spec = source.get('result') or {}
                 if spec.get('job_id') not in prerequisites or spec.get('confirmed') is not True: fail('result_binding_invalid')
                 row = db.execute('SELECT a.*,j.status AS business_status FROM work_jobs j JOIN work_attempts a ON a.id=j.current_attempt WHERE j.run_id=? AND j.job_id=?', (run['id'],spec['job_id'])).fetchone()
-                if not row or row['business_status'] != 'completed' or row['status'] != 'succeeded': fail('confirmed_result_required')
+                if not row or row['business_status'] != 'completed' or row['status'] not in ('succeeded', 'waiting_confirmation'):
+                    fail('confirmed_result_required')
                 previous = json.loads(row['result'])
                 if previous.get('completeness') not in ('complete','empty'): fail('complete_result_required')
                 if json.loads(row['inputs']) != self.service._work_snapshot(db,run,spec['job_id'])['inputs']: fail('result_source_changed')
                 chosen = [item for item in previous.get('items',[]) if item.get('selected',True) is not False]
+                if row['status'] == 'waiting_confirmation':
+                    # A list edit keeps the attempt in waiting_confirmation. The job and
+                    # decisions for this exact revision record the user's confirmation.
+                    if not previous.get('amendment') or definition['nodes'][spec['job_id']].get('result_block') != 'list_confirm':
+                        fail('confirmed_result_required')
+                    confirmed = {decision['item_id'] for decision in db.execute(
+                        "SELECT item_id FROM work_decisions WHERE run_id=? AND job_id=? AND attempt_id=? AND result_revision=? AND verdict='completed'",
+                        (run['id'], row['job_id'], row['id'], row['number']))}
+                    if not chosen or confirmed != {item['id'] for item in chosen}:
+                        fail('confirmed_result_required')
                 if any(spec.get('field') not in item.get('row',{}) for item in chosen): fail('result_binding_invalid')
                 values = [item['row'][spec['field']] for item in chosen]
                 if len(values) == 1 and api_http._matches(values[0], fields[name]['type']): arguments[name] = values[0]
