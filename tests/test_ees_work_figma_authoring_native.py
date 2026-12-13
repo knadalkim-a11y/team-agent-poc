@@ -37,9 +37,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
     def publish_from_editor(self):
         if not self.read('[data-author-action=publish]', 'disabled'):
             self.click('[data-author-action=publish]')
-            self.wait("document.querySelector('[data-author-status]')?.dataset.status === 'published'")
-        self.wait("document.querySelector('[data-author-status]')?.dataset.dirty === 'false'")
-        self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog')"))
+            self.click('#ees-work-dialog [data-dialog-confirm]')
+            self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
+        self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.dirty === 'false'")
 
     def wait_for_publication(self):
         self.wait("document.querySelector('[data-author-status]')?.dataset.dirty === 'false'")
@@ -145,7 +145,8 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertIsNone(saved['published_version'])
         writes = len(self.server.workspace_commands)
         self.click('[data-author-action=publish]')
-        self.wait("document.querySelector('[data-author-status]')?.dataset.status === 'published'")
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
         commands = self.server.workspace_commands[writes:]
         self.assertEqual([body['action'] for body in commands if body['action'] != 'save_ui'], ['publish_workflow'])
         self.assertEqual(self.state(workflow_id=key)['workflow']['published_version'], 1)
@@ -170,7 +171,8 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.fill('#ew-procedure-info [name=overview_description]', '게시하며 저장한 최신 내용')
         writes = len(self.server.workspace_commands)
         self.click('[data-author-action=publish]')
-        self.wait("document.querySelector('[data-author-status]')?.dataset.status === 'published'")
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
         commands = [body for body in self.server.workspace_commands[writes:] if body['action'] != 'save_ui']
         self.assertEqual([(body['action'], body.get('publication_state')) for body in commands], [('save_draft', 'published')])
         published = self.state(workflow_id=key)['workflow']
@@ -555,7 +557,8 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
             self.assertEqual(cleaned['authoring_review'], original['authoring_review'])
             self.assertEqual(self.state(workflow_id=key)['workflow']['published_version'], 1)
             self.click('[data-author-action=publish]')
-            self.wait("document.querySelector('[data-author-status]')?.dataset.status === 'published'")
+            self.click('#ees-work-dialog [data-dialog-confirm]')
+            self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
             self.assertGreater(self.state(workflow_id=key)['workflow']['published_version'], 1)
             self.assertEqual(self.state(workflow_id=key)['workflow']['published']['nodes']['job-0'], job)
             # A read tool permits automatic completion, and changing that UI
@@ -660,13 +663,12 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.wait("document.querySelector('#ees-work-entry')")
         self.open_sidebar()
         self.open_initialized_author_list()
-        self.click('[data-author-action=create]')
-        self.fill('#ew-procedure-create [name=name]', 'EES Workflow 셋업 · 합성 검증')
-        self.assertEqual(self.read('#ew-procedure-category', 'value'), 'ops')
-        self.choose('#ew-procedure-category', 'incident')
-        self.click('#ew-procedure-create [data-author-action=procedure_create]')
+        # Pre-existing empty drafts still start with a stage name.
+        identifier = self.command('create_workflow', system_id='EMS', name='EES Workflow 셋업 · 합성 검증',
+                                  category='incident')['workflow_id']
+        self.refresh()
+        self.click('[data-author-action=open][data-id="' + identifier + '"]')
         self.wait("document.querySelector('[data-author-action=tab][data-tab=content]')")
-        identifier = next(item['id'] for item in self.state()['workflows'] if item['name'] == 'EES Workflow 셋업 · 합성 검증')
         self.assertIn('업무 도우미가 아직 연결되지 않았습니다', self.text('[data-ees-procedure-fallback]'))
         self.assertEqual(self.state(workflow_id=identifier)['workflow']['draft']['category'], 'incident')
         self.assertEqual(self.read('#ew-overview-category', 'value'), 'incident')
@@ -1065,18 +1067,18 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
                 json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
             return observed
 
-        def capture_inline_bottom(label, buttons=2):
+        def capture_inline_bottom(label, actions):
             self.browser.evaluate("document.querySelector('#ew-stage-editor').scrollIntoView({block:'end',inline:'nearest'})")
             geometry = self.browser.evaluate("""(() => {
                 const form=document.querySelector('#ew-stage-editor'),scroll=document.querySelector('.ew-author-scroll').getBoundingClientRect(),box=form.getBoundingClientRect();
                 return {formBottom:box.bottom,scrollBottom:scroll.bottom,bottomVisible:box.bottom<=scroll.bottom+1,
-                    buttons:[...form.querySelectorAll('.ew-summary-actions button, :scope > button')].map(button=>{
+                    buttons:[...form.querySelectorAll('.ew-summary-actions button, :scope > button, .ew-sequence-paste > button')].map(button=>{
                         const r=button.getBoundingClientRect();return {action:button.dataset.authorAction,top:r.top,bottom:r.bottom,
                             withinScroll:r.top>=scroll.top&&r.bottom<=scroll.bottom,
                             hitTest:button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})};
             })()""")
             self.assertTrue(geometry['bottomVisible'], geometry)
-            self.assertEqual(len(geometry['buttons']), buttons, geometry)
+            self.assertCountEqual([button['action'] for button in geometry['buttons']], actions, geometry)
             for button in geometry['buttons']:
                 self.assertTrue(button['withinScroll'], geometry)
                 self.assertTrue(button['hitTest'], geometry)
@@ -1233,7 +1235,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
             self.click('[data-author-action=add_stage]')
             self.assertEqual(self.read('#ew-stage-editor [name=name]', 'placeholder'), '단계 이름 · 예: 점검')
             capture('e1-c2-stage-add-' + str(width))
-            capture_inline_bottom('e1-c2-stage-add-bottom-' + str(width))
+            capture_inline_bottom('e1-c2-stage-add-bottom-' + str(width), ('inline_apply', 'inline_cancel'))
             self.click('[data-author-action=inline_apply]')
             self.assertIn('단계 이름을 입력해 주세요.', self.text('#ew-stage-editor'))
             capture('e1-example6-empty-name-' + str(width))
@@ -1246,8 +1248,8 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
             capture('e1-example2-empty-stage-' + str(width))
             self.assertEqual(self.read('#ew-stage-editor [name=name]', 'placeholder'), '작업 이름 · 예: 설비 외관 확인')
             capture('e1-example5-job-add-' + str(width))
-            # The row that opens by itself has nothing to cancel.
-            capture_inline_bottom('e1-example5-job-add-bottom-' + str(width), buttons=1)
+            # Both single-line and multiple-line entry are reachable at the bottom of the stage.
+            capture_inline_bottom('e1-example5-job-add-bottom-' + str(width), ('inline_apply', 'sequence_paste'))
             stage_id = self.read('[data-author-action=stage_toggle][aria-expanded=true]', 'dataset.id')
             job_name = '#ew-stage-editor [name=name]'
             for name in ('인계 범위 확인', '인계 문서 확인'):
@@ -3534,7 +3536,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertTrue(self.browser.evaluate("""(() => {
             const section = document.querySelector('.ew-work-content');
             const stages = section.querySelector('.ew-stage-list');
-            const add = section.querySelector(':scope > [data-author-action=add_stage]');
+            const add = section.querySelector(':scope > .ew-sequence-add > [data-author-action=add_stage]');
             return !!add && !!stages && add.getBoundingClientRect().top >= stages.getBoundingClientRect().bottom - 1;
         })()"""))
         self.screenshot('procedure-initial-editable')
@@ -3621,6 +3623,74 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertEqual(len(self.state()['workflows']), 4)
         self.assertEqual(self.server.completions, [])
 
+    def test_registration_first_tasks_reorder_save_find_try_and_publish(self):
+        self.open_initialized_author_list()
+        name = '합성 서버 점검'
+        jobs = ['서버 접속 확인', '디스크 여유 공간 확인', '오류 로그 확인']
+        self.click('[data-author-action=create]')
+        self.fill('#ew-procedure-name', name)
+        self.assertEqual(self.read('#ew-procedure-category', 'value'), 'ops')
+        self.choose('#ew-procedure-category', 'incident')
+        self.click('[data-author-action=procedure_create]')
+        self.wait("document.activeElement?.matches('#ew-stage-editor [aria-label=\"새 작업 이름\"]')")
+        self.assertTrue(self.read('[data-author-action=save]', 'disabled'))
+        self.assertFalse(self.read('[data-author-action=publish]', 'isConnected'))
+        self.assertNotIn(name, [row['name'] for row in self.state()['workflows']])
+        self.screenshot('registration-first-task')
+        self.click('[data-author-action=sequence_paste]')
+        self.fill('#ees-work-dialog textarea[name=lines]', '\n'.join(jobs[:2]))
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.fill('#ew-new-job', jobs[2])
+        up = '#ees-work-dialog [data-order-index="2"][data-order-step="-1"]'
+        self.click('[data-author-action=sequence_order]')
+        self.click(up)
+        self.click('#ees-work-dialog [data-dialog-cancel]')
+        self.assertEqual(self.read('#ew-new-job', 'value'), jobs[2])
+        self.click('[data-author-action=sequence_order]')
+        self.click(up)
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.wait("!document.querySelector('#ees-work-dialog') && document.querySelectorAll('.ew-job-row').length === 3")
+        self.assertFalse(any(body['action'] == 'create_workflow' for body in self.server.workspace_commands))
+        self.screenshot('registration-before-first-save')
+        self.click('[data-author-action=save]')
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '1'")
+        key, = [item['id'] for item in self.state()['workflows'] if item['name'] == name]
+        saved = self.state(workflow_id=key)['workflow']
+        self.assertEqual(saved['draft']['category'], 'incident')
+        self.assertIsNone(saved['published_version'])
+        nodes = saved['draft']['nodes']
+        stage, = [node for node in nodes.values() if node['type'] == 't']
+        self.assertEqual(stage['name'], '작업 순서')
+        ordered = [jobs[0], jobs[2], jobs[1]]
+        self.assertEqual([nodes[job_id]['name'] for job_id in stage['children']], ordered)
+        self.click('[data-author-action=list]')
+        self.click('[data-author-action=list_filter][data-id=draft]')
+        self.choose('#ew-author-category', 'incident')
+        self.fill('#ew-author-search', name)
+        self.wait("document.querySelectorAll('.ew-author-list [data-author-action=open]').length === 1")
+        self.click('.ew-author-list [data-author-action=open][data-id="' + key + '"]')
+        self.wait("document.querySelectorAll('.ew-job-row').length === 3")
+        self.fill('#ew-new-job', '담당자에게 결과 전달')
+        self.click('[data-author-action=save]')
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '2'")
+        self.click('[data-author-action=tab][data-tab=try]')
+        self.wait("document.querySelector('#ew-try .ew-stage-summary')")
+        self.assertIn('담당자에게 결과 전달', self.text('#ew-try'))
+        self.assertIn('팀에 안 보임', self.text('#ew-try-bar'))
+        for completed in range(1, 5):
+            self.click('#ew-try .ew-vd-confirm-main:not([disabled])[data-action=stage_decide]')
+            self.wait("document.querySelector('#ew-try .ew-stage-completed')?.textContent.includes('" + str(completed) + " / 4')")
+        self.wait("document.querySelector('#ew-try .ew-try-done')")
+        self.assertEqual(self.state()['runs'], [])
+        self.screenshot('registration-private-try-complete')
+        self.click('[data-author-action=publish]')
+        self.click('#ees-work-dialog [data-dialog-cancel]')
+        self.wait("!document.querySelector('#ees-work-dialog')")
+        self.assertIsNone(self.state(workflow_id=key)['workflow']['published_version'])
+        self.publish_from_editor()
+        self.assertEqual(self.state(workflow_id=key)['workflow']['published_version'], 1)
+        self.assertEqual(self.state()['runs'], [])
+
     def test_missing_random_uuid_creates_and_saves_draft_in_native_ui(self):
         # Loopback is trustworthy in Chrome. Explicit API removal reproduces
         # the intranet capability boundary, not a real insecure-origin test.
@@ -3632,7 +3702,10 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.fill('#ew-procedure-create [name=name]', 'HTTP 초안 생성 검증')
         self.click('#ew-procedure-create [data-author-action=procedure_create]')
         self.wait("document.querySelector('[data-author-action=tab][data-tab=content]')")
-        self.click('[data-author-action="tab"][data-tab="content"]')
+        self.assertFalse(any(body.get('action') == 'create_workflow' for body in self.server.workspace_commands))
+        self.fill('#ew-stage-editor [name=name]', 'HTTP 생성 작업')
+        self.click('[data-author-action=save]')
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '1'")
         creations = [body for body in self.server.workspace_commands
                      if body.get('action') == 'create_workflow']
         self.assertEqual(len(creations), 1)
@@ -3642,10 +3715,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         record = next(item for item in self.state()['workflows']
                       if item['name'] == created['name'])
         key = record['id']
-        self.add_stage_ui('HTTP 생성 단계')
-        self.add_job_ui('HTTP 생성 작업')
+        self.add_job_ui('HTTP 추가 작업')
         self.click('[data-author-action="save"]')
-        self.wait("!document.querySelector('[data-author-action=validate]')?.disabled")
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '2'")
         saved = self.state(workflow_id=key)['workflow']
         self.assertEqual(saved['revision'], 2)
         self.assertEqual(saved['draft']['category'], 'ops')

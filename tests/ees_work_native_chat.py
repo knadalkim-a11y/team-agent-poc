@@ -220,8 +220,13 @@ def central_flow(g):
     g.open_initialized_author_list();g.click('[data-author-action="create"]')
     g.type('#ew-procedure-create #ew-procedure-name','중앙 대화 제안 검증')
     g.click('#ew-procedure-create [data-author-action=procedure_create]')
-    # 2026-11-18: a new procedure opens with its stage name field ready.
-    g.wait('document.querySelector("#ew-stage-editor [name=name][aria-label=\\"새 단계 이름\\"]")')
+    # The first save creates the procedure with a real job. Add a named
+    # stage to exercise the stage-description proposal before publication.
+    g.wait('document.querySelector("#ew-new-job")')
+    g.type('#ew-new-job','입력 제안과 과거 근거')
+    g.click('[data-author-action=save]')
+    g.wait('document.querySelector("[data-author-status]")?.dataset.authorRevision === "1"')
+    g.click('[data-author-action=add_stage]')
     g.type('#ew-stage-editor [name=name]','대화 제안 검토 단계')
     g.click('[data-author-action=inline_apply]')
     g.click('[data-author-action=stage_edit]');g.type('#ew-stage-editor [name=description]','저장된 기준 안내')
@@ -280,7 +285,7 @@ def input_and_history_flow(g,key,chat_id):
     # A stage with no job already shows its job name field; otherwise press the add control.
     if g.browser.evaluate("!!document.querySelector('[data-author-action=add_job]')"):g.click('[data-author-action=add_job]')
     g.wait('document.querySelector("#ew-stage-editor [name=name][aria-label=\\"새 작업 이름\\"]")')
-    g.type('#ew-stage-editor [name=name]','입력 제안과 과거 근거');g.click('[data-author-action=inline_apply]')
+    g.type('#ew-stage-editor [name=name]','대화 제안 검토 결과 확인');g.click('[data-author-action=inline_apply]')
     g.click('[data-author-action=save]')
     g.wait('document.querySelector("[data-author-status]")?.textContent.includes("저장됨")')
     # HTML 12 no longer exposes the old job-input definition editor. Prepare
@@ -315,6 +320,7 @@ def input_and_history_flow(g,key,chat_id):
            +json.dumps(str(seeded['revision'])))
     g.click('.ew-procedure-menu>summary');g.click('[data-author-action=validate]');g.wait('!!document.querySelector(".ew-author-validation")')
     g.click('[data-author-action=publish]')
+    g.click('#ees-work-dialog [data-dialog-confirm]')
     g.wait('!document.querySelector("#ees-work-dialog") && document.querySelector("[data-author-status]")?.dataset.status === "published"')
     g.click('[data-author-action=tab][data-tab=history]')
     g.wait('document.querySelector(".ew-author-history")?.textContent.includes("게시 v1")')
@@ -325,7 +331,7 @@ def input_and_history_flow(g,key,chat_id):
     run=g.api('/api/ees-work/workspace?run_id='+run_id)['run']
     assert run['workflow_id']==key and run['version']==1 and run['status']=='open' and not run['attempts'],run
     g.wait_work_ready(workflow_id=key,run_id=run_id)
-    job=next(node for node in run['definition']['nodes'].values() if node['type']=='j')
+    job=run['definition']['nodes'][declared_job['id']]
     assert job['id']==declared_job['id'] and job['inputs']==[note_field],job
     assert run['inputs']=={},run
     g.click('[data-action=job][data-job-id="'+job['id']+'"]')

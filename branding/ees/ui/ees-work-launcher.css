@@ -3236,3 +3236,175 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 #ew-api-detail .fold>summary:hover{background:var(--ees-surface-hover)}#ew-api-detail .inside{padding:0 0 12px 26px}
 #ew-api-detail .inside h3{margin:12px 0 4px}#ew-api-detail .inside p{margin:2px 0 8px}#ew-api-detail .inside ul{margin:4px 0 8px;padding-left:17px;font-size:13px}#ew-api-detail .raw{margin-top:10px}
 @container ees-api-catalog (max-width:560px){#ees-work-designer [data-api-screen=detail] .ew-api-head{flex-wrap:wrap;gap:10px}#ees-work-designer [data-api-screen=detail] .ew-api-head>.ew-api-title{flex-basis:100%}#ew-api-detail .param{grid-template-columns:minmax(0,1fr);gap:2px;padding:8px 4px}#ew-api-detail .inside{padding-left:4px}}
+
+/* Workflow registration 29-01. The full table and its compact companion share filter state. */
+[data-ees-work-surface] #ees-work-panel #ees-work-designer > .ew-author-scroll:has(> .ew-reg-catalog) {width:100%;max-width:1368px;margin-inline:auto;padding:30px clamp(16px,3.2vw,44px) 42px;box-sizing:border-box}
+#ees-work-designer .ew-reg-catalog {container:ew-registration / inline-size;min-width:0}
+#ees-work-designer .ew-reg-catalog .ew-list-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading create" "filters query";align-items:center;gap:23px 14px;margin:0 0 15px}
+#ees-work-designer .ew-reg-heading {grid-area:heading}
+#ees-work-designer .ew-reg-heading h1 {font-size:24px;line-height:33px;letter-spacing:-.024em;font-weight:700;color:var(--ees-text-primary);margin:0}
+#ees-work-designer .ew-reg-heading p {font-size:14px;line-height:22px;margin:5px 0 0;color:var(--ees-text-secondary)}
+#ees-work-designer .ew-reg-catalog .ew-list-toolbar .ew-new-workflow {grid-area:create;justify-self:end;gap:7px;min-height:40px;padding:8px 16px;border-radius:7px;white-space:nowrap;color:#fff;background:var(--ees-accent);border-color:var(--ees-accent);font-weight:550}
+#ees-work-designer .ew-reg-catalog .ew-list-toolbar .ew-new-workflow:hover:not(:disabled) {background:var(--ees-accent-strong)}
+#ees-work-designer .ew-reg-catalog .ew-new-workflow .ew-icon {width:17px;height:17px;filter:brightness(0) invert(1)}
+#ees-work-designer .ew-reg-catalog .ew-list-count {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ees-work-designer .ew-reg-filters {grid-area:filters;display:flex;flex-wrap:wrap;align-items:center}
+#ees-work-designer .ew-reg-filters button {display:inline-flex;justify-content:center;align-items:baseline;gap:6px;padding:9px 13px;background:transparent;color:var(--ees-text-secondary);font-size:14px;line-height:21px;white-space:nowrap;font-weight:500;border:0;border-bottom:2px solid transparent;border-radius:0}
+#ees-work-designer .ew-reg-filters button[aria-pressed=true] {color:var(--ees-accent);font-weight:650;border-bottom-color:currentColor}
+#ees-work-designer .ew-reg-filters button:hover {background:var(--ees-surface-hover)}
+#ees-work-designer .ew-reg-filters button small {font-size:12px;font-weight:inherit;color:inherit}
+#ees-work-designer .ew-reg-query {grid-area:query;display:flex;gap:9px;align-items:center;min-width:0}
+#ees-work-designer .ew-reg-query #ew-author-category,#ees-work-designer .ew-reg-catalog .ew-reg-query #ew-author-search {box-sizing:border-box;margin:0;min-width:0;height:38px;border:1px solid var(--ees-line-control);border-radius:7px;background-color:var(--ees-surface-default);padding:6px 11px;font-size:14px}
+#ees-work-designer .ew-reg-query #ew-author-category {width:112px;font-size:13px}
+#ees-work-designer .ew-reg-catalog .ew-reg-query #ew-author-search {width:235px;flex:1;max-width:none}
+#ees-work-designer .ew-reg-catalog .ew-author-list .ew-author-tag {display:inline-flex;align-items:center;gap:6px;padding:3px 9px;white-space:nowrap;line-height:19px;font-size:12px;font-weight:550;border-radius:5px}
+#ees-work-designer .ew-reg-catalog .ew-author-tag:before {content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+#ees-work-designer .ew-reg-catalog .ew-author-tag[data-state=draft] {color:#545f70;background:#eff1f4}
+#ees-work-designer .ew-reg-catalog .ew-author-tag[data-state=published] {color:#126b56;background:#e6f5ef}
+#ees-work-designer .ew-reg-catalog .ew-author-tag[data-state=changed] {color:#225a9c;background:#eaf2ff}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list:not(:empty) {display:grid;grid-template-columns:minmax(0,1fr) 54px;border:1px solid #e0e5ed;border-radius:10px}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-list-thead,#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list>button {grid-template-columns:minmax(0,1fr) 12% 17% 17% 85px;align-items:center;gap:10px;padding:10px 5px 10px 18px;border-bottom:1px solid #e0e5ed;min-height:66px;min-width:0}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-list-thead {grid-column:1/-1;background:#f5f7fa;padding-right:59px;color:#4d5c70;font-weight:550;font-size:13px;min-height:41px}
+#ees-work-designer .ew-author-scroll .ew-list-thead span:last-child,#ees-work-designer .ew-list-edit {text-align:right;white-space:nowrap}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-row-main strong {font-size:15px;letter-spacing:-.012em;font-weight:600;line-height:22px}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-row-main small {font-size:13px;line-height:20px;margin:3px 0 0}
+#ees-work-designer .ew-list-edit {font-size:14px;font-weight:550;color:var(--ees-accent)}
+#ees-work-designer .ew-list-actions {display:flex;align-items:center;justify-content:center;padding-right:11px;border-bottom:1px solid #e0e5ed}
+#ees-work-designer .ew-list-actions button {display:inline-flex;align-items:center;justify-content:center;height:36px;width:36px;min-width:0;border:0;border-radius:6px;background:transparent;padding:0}
+#ees-work-designer .ew-list-actions button:hover {background:var(--ees-accent-tint)}
+#ees-work-designer .ew-list-actions .ew-icon {width:18px;height:18px}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list>:nth-last-child(-n+2) {border-bottom:0}
+#ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list>button:focus-visible {outline-offset:-2px}
+#ees-work-dialog .ew-list-versions h3 {margin:20px 0 8px}
+#ees-work-dialog .ew-list-versions details {padding:12px 0;border-top:1px solid var(--ees-line-divider)}
+#ees-work-dialog .ew-list-versions summary {cursor:pointer;font-weight:550;color:var(--ees-text-primary)}
+#ees-work-dialog .ew-list-versions strong {display:block;margin-top:12px}
+#ees-work-dialog .ew-list-versions ol {margin:4px 0;padding-left:22px;list-style:decimal}
+@container ew-registration (max-width:820px) {
+ #ees-work-designer .ew-reg-catalog .ew-list-toolbar {grid-template-areas:"heading create" "filters filters" "query query";gap:10px 8px}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-list-thead {display:none}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list>button {grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"name name status" "kind total edit";gap:5px 10px;padding:12px 5px 10px 14px}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-row-main {grid-area:name}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-row-main :is(strong,small) {white-space:normal;overflow-wrap:anywhere}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list .ew-list-cell {grid-area:kind;display:block}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list .ew-list-cell+.ew-list-cell {grid-area:total}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-tag {grid-area:status;justify-self:end}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-list-edit {grid-area:edit}
+ #ees-work-designer .ew-list-actions {align-items:flex-end;padding-bottom:4px}
+}
+@container ew-registration (max-width:540px) {
+ #ees-work-designer .ew-reg-catalog .ew-list-toolbar {grid-template-areas:"heading create" "lead lead" "filters filters" "query query"}
+ #ees-work-designer .ew-reg-heading {display:contents}
+ #ees-work-designer .ew-reg-heading h1 {grid-area:heading;font-size:22px}
+ #ees-work-designer .ew-reg-heading p {grid-area:lead;margin:0}
+ #ees-work-designer .ew-reg-filters {justify-content:space-between}
+ #ees-work-designer .ew-reg-filters button {padding:7px 3px;font-size:13px;gap:3px}
+ #ees-work-designer .ew-reg-filters small {font-size:11px}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list:not(:empty) {grid-template-columns:minmax(0,1fr) 38px}
+ #ees-work-designer .ew-list-actions {padding-right:3px}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list .ew-list-cell {font-size:12px;white-space:normal}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-row-main strong {font-size:14px}
+}
+@container ew-registration (max-width:350px) {
+ #ees-work-designer .ew-reg-filters {display:grid;grid-template-columns:1fr 1fr}
+ #ees-work-designer .ew-reg-query #ew-author-category {width:92px;padding-inline:5px}
+ #ees-work-designer .ew-reg-catalog .ew-list-toolbar .ew-new-workflow {padding-inline:9px}
+ #ees-work-designer .ew-author-scroll .ew-reg-catalog .ew-author-list>button {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "kind status" "total edit"}
+}
+#ees-work-designer .ew-author-pane .ew-reg-catalog .ew-list-toolbar {grid-template-areas:"create create" "filters filters" "query query"}
+#ees-work-designer[data-author-split=true] .ew-author-pane .ew-reg-catalog :is(.ew-list-thead,.ew-author-list>button) {grid-template-columns:minmax(0,1fr) 100px}
+
+/* New workflow. Keep the name and category together, with optional details below. */
+[data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-register-start {
+  margin:0 auto 20px;padding:20px 24px;width:min(100%,600px);min-width:0;
+  border:1px solid var(--ees-line-control);border-radius:12px;background:var(--ees-surface-default);
+  & h3{font-size:18px;font-weight:650;margin:0}
+  & .ew-workflow-create{margin:0;border:none;padding:0;background:transparent}
+  & .ew-scope-chip-row{margin:6px 0 0}
+  & .ew-scope-chip{font-size:13px}
+  & .ew-author-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,30%);gap:12px;margin-top:18px}
+  & .ew-author-fields>label{margin:0;display:grid;align-content:end;min-width:0;gap:7px;font-size:14px}
+  & .ew-author-fields :is(input,select,textarea){margin:0;width:100%;max-width:none;min-width:0;font-size:14px;border-radius:6px}
+  & .ew-author-fields :is(input,select){min-height:40px}
+  & #ew-procedure-create-reason{grid-column:1/-1;color:var(--ees-text-danger,#ab3232);font-size:13px}
+  & #ew-procedure-create-reason:empty{display:none}
+  & details.ew-procedure-description{grid-column:1/-1;min-width:0;padding:0;margin:2px 0 0;background:transparent;border:0}
+  & details.ew-procedure-description summary{font-size:13px;color:var(--ees-text-secondary);cursor:pointer}
+  & details.ew-procedure-description textarea{margin-top:8px}
+  & .ew-start-alternatives{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:14px 0 0;font-size:13px;color:var(--ees-text-secondary)}
+  & .ew-start-alternatives button{font-weight:500;color:var(--ees-accent);padding:0;font-size:13px}
+  & .ew-procedure-create-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:15px;border-top:1px solid var(--ees-line-divider)}
+  & .ew-procedure-create-actions button{font-size:14px;font-weight:550;min-height:38px;padding:6px 18px}
+  & .ew-procedure-create-actions button.ew-primary:not(:disabled){background:var(--ees-accent);color:var(--ees-text-inverse);border-color:var(--ees-accent)}
+}
+@container ew-registration (max-width:540px) {
+  [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-register-start{padding:16px}
+  [data-ees-work-surface] #ees-work-panel #ees-work-designer .ew-register-start .ew-author-fields{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Procedure registration, 29 revision 7. Menus can still open beyond a stage. */
+[data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false] .ew-work-content.ew-sequence {
+  --sequence-number:34px;
+  & .ew-content-heading{margin:0;padding:0 0 10px;align-items:center}
+  & .ew-stage-head>[data-author-action=sequence_undo]{min-height:32px;padding:4px 7px;font-size:13px;font-weight:500;color:var(--ees-text-label);white-space:nowrap}
+  & .ew-content-heading>[data-author-action=sequence_undo]{width:auto;min-height:32px;padding:4px 9px;margin-left:auto;font-weight:500;color:var(--ees-text-label)}
+  & .ew-stage-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;box-shadow:none}
+  & .ew-stage-list>.ew-content-stage{border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-surface)}
+  & .ew-stage-list>.ew-content-stage>.ew-stage-head{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 13px 0 16px;background:#f4f7fb;border-radius:11px 11px 0 0}
+  & .ew-sequence-label,& .ew-stage-head>.ew-stage-toggle{display:flex;align-items:center;flex:1;min-width:0;gap:10px}
+  & .ew-stage-head>.ew-stage-menu-button{position:static;transform:none;flex:none}
+  & .ew-stage-head>.ew-stage-toggle .ew-stage-count,& .ew-sequence-label .ew-stage-count{font:var(--ees-type-label);margin:0;color:var(--ees-text-secondary)}
+  & .ew-stage-head [data-author-action=sequence_order]{padding:4px 10px;font-size:13px;min-height:32px;flex:none;white-space:nowrap;background:var(--ees-surface-default)}
+  & [hidden]{display:none}
+  & .ew-sequence-label .ew-stage-name{flex:0 1 auto;font-size:15px;font-weight:650}
+  & .ew-stage-body{padding:0 20px;gap:0}
+  & .ew-stage-body>.ew-stage-description{min-height:36px;padding-top:4px}
+  & .ew-stage-description p:empty{margin:0}
+  & .ew-job-row{grid-template-columns:minmax(0,1fr) 30px;column-gap:7px;min-height:48px}
+  & .ew-job-row>.ew-author-job{display:flex;grid-column:1;align-items:center;gap:10px;min-width:0;width:100%;border:0;padding:6px 0;text-align:left}
+  & .ew-job-row .ew-job-row-label>span{font-size:15px;font-weight:550}
+  & .ew-job-row>.ew-author-job:hover .ew-job-row-label>span{color:var(--ees-accent)}
+  & .ew-job-edit-label{flex:none;color:var(--ees-text-label);font-weight:500;font-size:14px;margin-left:auto;padding:4px 7px}
+  & .ew-job-row:has(.ew-api-row-action) .ew-job-row-label{padding-right:0}
+  & .ew-job-row:has(.ew-api-row-action){grid-template-columns:minmax(0,1fr) auto 30px}
+  & .ew-job-row>.ew-api-row-action{grid-column:2;grid-row:1}
+  & .ew-job-row>.ew-job-menu-button{grid-column:-2/-1;grid-row:1}
+  & .ew-sequence-no{flex:none;width:var(--sequence-number);font:var(--ees-type-body);font-weight:500;font-variant-numeric:tabular-nums;color:var(--ees-text-secondary);text-align:center}
+  & .ew-stage-body>.ew-sequence-entry{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:13px 0}
+  & .ew-stage-body>.ew-sequence-entry:has(label){padding:22px 0 18px}
+  & .ew-sequence-entry>label,& .ew-sequence-entry>small{flex:1 0 100%;margin:0}
+  & .ew-sequence-entry>label{font:var(--ees-type-body);font-weight:600}
+  & .ew-sequence-entry>small,& .ew-sequence-hint{font:var(--ees-type-label);color:var(--ees-text-secondary)}
+  & .ew-sequence-entry>input{flex:1 1 140px;min-height:39px;padding:8px 12px}
+  & .ew-sequence-entry>button{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-height:39px}
+  & .ew-sequence-paste>button{min-height:36px;padding:4px 8px;color:var(--ees-text-label);font-weight:500}
+  & .ew-sequence-add{display:flex;align-items:center;gap:12px;margin-top:12px}
+  & .ew-sequence-add>.ew-stage-add{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 0;white-space:nowrap}
+}
+@container ees-author-content (max-width:580px) {
+  [data-ees-work-surface] #ees-work-panel #ees-work-designer[data-author-tab=content][data-author-detail=false] .ew-work-content.ew-sequence {
+    --sequence-number:22px;
+    & .ew-stage-list>.ew-content-stage>.ew-stage-head{gap:5px;padding-inline:9px;flex-wrap:wrap}
+    & .ew-sequence-label{flex:1 1 130px;gap:4px}
+    & .ew-stage-head>.ew-stage-toggle{flex:1 1 150px;gap:6px;flex-wrap:wrap}
+    & .ew-stage-head>.ew-stage-toggle .ew-stage-name{flex:1 1 70px}
+    & .ew-stage-body{padding-inline:10px}
+    & .ew-stage-body>.ew-sequence-entry{gap:6px}
+    & .ew-sequence-entry>input{flex:1 1 88px}
+    & .ew-sequence-entry>button{padding-inline:8px}
+    & .ew-sequence-paste{flex:1 0 100%;text-align:right}
+    & .ew-sequence-paste>button{padding-inline:0;font-size:13px}
+    & .ew-job-row>.ew-author-job{gap:6px;flex-wrap:wrap}
+    & .ew-job-row>.ew-author-job .ew-job-row-label{flex:1 1 72px}
+    & .ew-job-edit-label{padding-inline:0}
+    & .ew-job-row:has(.ew-api-row-action){grid-template-columns:minmax(0,1fr) 30px}
+    & .ew-job-row>.ew-api-row-action{grid-column:1;grid-row:2;margin-bottom:6px}
+  }
+}
+#ees-work-dialog .ew-sequence-lines{display:grid;gap:8px;font-weight:600}
+#ees-work-dialog .ew-sequence-lines small,#ees-work-dialog [data-order-notice]{color:var(--ees-text-secondary);font-size:13px;font-weight:400}
+#ees-work-dialog .ew-sequence-lines textarea{box-sizing:border-box;min-width:0;width:100%;padding:10px 12px;border:1px solid var(--ees-line-control);border-radius:var(--ees-radius-control);resize:vertical;background:var(--ees-surface-default)}
+#ees-work-dialog [data-order-rows]{padding:0;list-style:none;margin-top:12px}
+#ees-work-dialog [data-order-rows] li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--ees-line-divider);padding:8px 0}
+#ees-work-dialog [data-order-rows] strong{font-weight:550;overflow-wrap:anywhere}
+#ees-work-dialog [data-order-rows] button{font-size:13px;padding:4px 9px;min-height:32px}

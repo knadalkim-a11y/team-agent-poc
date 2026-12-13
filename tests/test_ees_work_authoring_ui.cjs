@@ -114,7 +114,7 @@ function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObser
    h.buttons=h.buttons.filter(b=>b.dataset.authorAction!=='schedule_preview');for(const m of next.matchAll(/<button\b([^>]*)>/g)){const attributes=controlAttributes(m[1]);h.buttons.push(decorate({tagName:'BUTTON',className:attr(m[1],'class'),disabled:isDisabled(m[1]),mutation:/data-mutation/.test(m[1])},attributes));}
   }});}
  },get innerHTML(){return h.markup;}};
- const callbacks={startContextChanged:value=>h.startContexts.push(value),read:async query=>{h.reads.push(copy(query));if(h.readOverride)return h.readOverride(query);return query.workflow_id?{workflow:copy(h.workflows.get(query.workflow_id)),capabilities:copy(h.state.capabilities)}:{workflows:copy([...h.workflows.values()]),capabilities:copy(h.state.capabilities)};},command:async body=>{h.writes.push(copy(body));if(h.writeOverride)return h.writeOverride(body);if(body.action==='create_workflow'){const id='created-'+h.writes.length,draft=definition(id);draft.name=body.name;draft.system_id=body.system_id;if(body.category)draft.category=body.category;if(body.description&&!h.ignoreCreateDescription)draft.description=body.description;draft.nodes={p:{id:'p',type:'p',name:body.name,parent:null,children:[]}};const record=h.withDraftState({id,name:body.name,system_id:body.system_id,can_manage:true,revision:1,published_version:null,draft,draft_saved_at:'2026-11-20T02:42:00Z',validation:null,versions:[]});h.workflows.set(id,record);h.state.workflows=[...h.workflows.values()];return {ok:true,workflow_id:id,revision:1,workflow:copy(record)};}const record=h.workflows.get(body.workflow_id);if(body.action==='save_draft'){record.draft=copy(body.definition);record.revision++;record.validation=null;record.draft_saved_at=new Date(Date.UTC(2026,10,20,2,42+5*++h.saves)).toISOString();if(body.publication_state==='published'){record.published_version=Math.max(record.published_version||0,...record.versions.map(v=>v.version))+1;record.published=copy(record.draft);record.versions.push({version:record.published_version,definition:copy(record.draft)});}else if(body.publication_state==='unpublished')record.published_version=null;return {ok:true,revision:record.revision,published_version:record.published_version};}if(body.action==='validate_workflow'){record.validation={revision:record.revision,errors:[],warnings:[]};return {ok:true,revision:record.revision,validation:copy(record.validation)};}if(body.action==='unpublish_workflow'){record.revision++;record.published_version=null;record.validation=null;return {ok:true,revision:record.revision};}if(body.action==='publish_workflow'){record.revision++;record.published_version=Math.max(record.published_version||0,...record.versions.map(v=>v.version))+1;record.published=copy(record.draft);record.versions.push({version:record.published_version,definition:copy(record.draft)});record.validation=null;return {ok:true,revision:record.revision,version:record.published_version,published_version:record.published_version};}return {ok:true};},operationsRead:async query=>{(h.operationReads ||= []).push(copy(query));return h.operationReadOverride?h.operationReadOverride(query):{reviewers:copy(h.state.reviewers || []),can_author_direct:h.state.can_author_direct ?? h.state.operations?.can_author_direct ?? false};},operationsCommand:async body=>{h.operations.push(copy(body));if(h.operationOverride)return h.operationOverride(body);return {ok:true,tool:{...copy(body.tool || h.state.tools.find(t=>t.id===body.tool_contract_id)),id:'tool',revision:2,state:body.action==='tool_submit'?'review_requested':'draft'}};},models:async()=>{h.modelReads=(h.modelReads || 0)+1;return h.modelsOverride?h.modelsOverride():{models:[{id:'m',name:'Native 모델'}],preferred:['m']};},propose:async body=>{h.proposals.push(body);return h.proposeOverride?h.proposeOverride(body):{workflow_id:body.workflow_id,base_revision:body.expected_revision,context_id:body.context_id,definition:{...copy(body.definition),name:'AI 제안'},summary:'초안 제안'};},openWorkflow:async id=>{h.selection.workflow_id=id;h.state.workflow=h.workflows.get(id) || null;h.designer.render({state:h.state,selection:h.selection,host});},changed:async()=>{h.state.workflow=h.workflows.get(h.selection.workflow_id) || null;h.designer.render({state:h.state,selection:h.selection,host});},tryRead:body=>h.tryRead(body),tryCommand:(path,body)=>h.tryCommand(path,body),navigate:async(mode,patch)=>{(h.navigations ||= []).push({mode,...copy(patch || {})});}};
+ const callbacks={startContextChanged:value=>h.startContexts.push(value),read:async query=>{h.reads.push(copy(query));if(h.readOverride)return h.readOverride(query);return query.workflow_id?{workflow:copy(h.workflows.get(query.workflow_id)),capabilities:copy(h.state.capabilities)}:{workflows:copy([...h.workflows.values()]),capabilities:copy(h.state.capabilities)};},command:async body=>{h.writes.push(copy(body));if(h.writeOverride)return h.writeOverride(body);if(body.action==='create_workflow'){const id='created-'+h.writes.length,draft=body.definition?copy(body.definition):definition(id);draft.id=id;draft.name=body.name;draft.system_id=body.system_id;if(body.category)draft.category=body.category;if(body.description)draft.description=body.description;if(h.ignoreCreateDescription)delete draft.description;if(!body.definition)draft.nodes={p:{id:'p',type:'p',name:body.name,parent:null,children:[]}};const record=h.withDraftState({id,name:body.name,system_id:body.system_id,can_manage:true,revision:1,published_version:null,draft,draft_saved_at:'2026-11-20T02:42:00Z',validation:null,versions:[]});h.workflows.set(id,record);h.state.workflows=[...h.workflows.values()];return {ok:true,workflow_id:id,revision:1,workflow:copy(record)};}const record=h.workflows.get(body.workflow_id);if(body.action==='save_draft'){record.draft=copy(body.definition);record.revision++;record.validation=null;record.draft_saved_at=new Date(Date.UTC(2026,10,20,2,42+5*++h.saves)).toISOString();if(body.publication_state==='published'){record.published_version=Math.max(record.published_version||0,...record.versions.map(v=>v.version))+1;record.published=copy(record.draft);record.versions.push({version:record.published_version,definition:copy(record.draft)});}else if(body.publication_state==='unpublished')record.published_version=null;return {ok:true,revision:record.revision,published_version:record.published_version};}if(body.action==='validate_workflow'){record.validation={revision:record.revision,errors:[],warnings:[]};return {ok:true,revision:record.revision,validation:copy(record.validation)};}if(body.action==='unpublish_workflow'){record.revision++;record.published_version=null;record.validation=null;return {ok:true,revision:record.revision};}if(body.action==='publish_workflow'){record.revision++;record.published_version=Math.max(record.published_version||0,...record.versions.map(v=>v.version))+1;record.published=copy(record.draft);record.versions.push({version:record.published_version,definition:copy(record.draft)});record.validation=null;return {ok:true,revision:record.revision,version:record.published_version,published_version:record.published_version};}return {ok:true};},operationsRead:async query=>{(h.operationReads ||= []).push(copy(query));return h.operationReadOverride?h.operationReadOverride(query):{reviewers:copy(h.state.reviewers || []),can_author_direct:h.state.can_author_direct ?? h.state.operations?.can_author_direct ?? false};},operationsCommand:async body=>{h.operations.push(copy(body));if(h.operationOverride)return h.operationOverride(body);return {ok:true,tool:{...copy(body.tool || h.state.tools.find(t=>t.id===body.tool_contract_id)),id:'tool',revision:2,state:body.action==='tool_submit'?'review_requested':'draft'}};},models:async()=>{h.modelReads=(h.modelReads || 0)+1;return h.modelsOverride?h.modelsOverride():{models:[{id:'m',name:'Native 모델'}],preferred:['m']};},propose:async body=>{h.proposals.push(body);return h.proposeOverride?h.proposeOverride(body):{workflow_id:body.workflow_id,base_revision:body.expected_revision,context_id:body.context_id,definition:{...copy(body.definition),name:'AI 제안'},summary:'초안 제안'};},openWorkflow:async id=>{h.selection.workflow_id=id;h.state.workflow=h.workflows.get(id) || null;h.designer.render({state:h.state,selection:h.selection,host});},changed:async()=>{h.state.workflow=h.workflows.get(h.selection.workflow_id) || null;h.designer.render({state:h.state,selection:h.selection,host});},tryRead:body=>h.tryRead(body),tryCommand:(path,body)=>h.tryCommand(path,body),navigate:async(mode,patch)=>{(h.navigations ||= []).push({mode,...copy(patch || {})});}};
  // A simulated try server (2026-11-20, mock 21 rev 2): one try per workflow and window key; another key sees none.
  h.tries=new Map();h.tryReads=[];h.tryWrites=[];h.tryCount=0;
  const tryJobs=draft=>Object.fromEntries(Object.values(draft.nodes).filter(node=>node.type==='j').map(node=>[node.id,{job_id:node.id,status:'pending',current_attempt:null,result_revision:null,decisions:[],can_execute:true,can_decide:true}]));
@@ -139,7 +139,7 @@ function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObser
  // are the product handlers; the fixture does not apply drafts on their behalf.
  function toolDialog(options){
   let markup=options.html+'<footer><button data-dialog-cancel>취소</button><button data-dialog-confirm>적용</button></footer>',resolve;
-  const listeners={},surface={id:'ees-work-dialog',closest:()=>null,classList:{add(){},remove(){}},addEventListener(type,fn){(listeners[type] ||= []).push(fn);},contains(target){return h.modalNodes.includes(target);}};
+  const listeners={},surface={id:'ees-work-dialog',closest:()=>null,classList:{add(){},remove(){}},addEventListener(type,fn){(listeners[type] ||= []).push(fn);},removeEventListener(type,fn){listeners[type]=listeners[type].filter(handler=>handler!==fn);},contains(target){return h.modalNodes.includes(target);}};
   const bounds=node=>{const start=markup.indexOf('>',node.offset)+1;let depth=1,end=start;const re=/<(\/?)([a-z][\w-]*)\b[^>]*>/gi;re.lastIndex=start;for(let m;(m=re.exec(markup));){if(m[2].toLowerCase()!==node.tagName.toLowerCase())continue;depth+=m[1]?-1:1;if(!depth){end=m.index;break;}}return [start,end];};
   const select=(selector,within)=>{
    if(selector.includes(','))return [...new Set(selector.split(',').flatMap(s=>select(s.trim(),within)))];
@@ -155,7 +155,7 @@ function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObser
   };
   const parse=()=>{const parents=ancestorMap(markup),fields=controls(markup);h.modalNodes=[...markup.matchAll(/<(?!\/)([a-z][\w-]*)\b([^>]*)>/gi)].map(m=>{
     const attributes=controlAttributes(m[2]),field=fields.find(f=>f.offset===m.index),node=decorate({offset:m.index,tagName:m[1],id:attr(m[2],'id'),className:attr(m[2],'class'),parentElement:parents.get(m.index),...field},attributes);
-    node.addEventListener=(type,fn)=>{(node.listeners ||= {})[type] ||= [];node.listeners[type].push(fn);};node.classList={add(){},remove(){},toggle(){}};node.removeAttribute=name=>{delete node.attributes[name];};node.hasAttribute=name=>Object.hasOwn(node.attributes,name);node.querySelector=s=>select(s,node)[0]||null;node.querySelectorAll=s=>select(s,node);node.checkValidity=()=>true;node.reportValidity=noop;
+    node.addEventListener=(type,fn)=>{(node.listeners ||= {})[type] ||= [];node.listeners[type].push(fn);};node.classList={add(){},remove(){},toggle(){}};node.removeAttribute=name=>{delete node.attributes[name];};node.hasAttribute=name=>Object.hasOwn(node.attributes,name);node.querySelector=s=>select(s,node)[0]||null;node.querySelectorAll=s=>select(s,node);node.setCustomValidity=error=>{node.validationMessage=error;};node.checkValidity=()=>!node.validationMessage;node.reportValidity=noop;
     const end=markup.indexOf('<',markup.indexOf('>',m.index)+1);node.textContent=decode(markup.slice(markup.indexOf('>',m.index)+1,end));
     Object.defineProperty(node,'innerHTML',{get(){const [a,b]=bounds(node);return markup.slice(a,b);},set(value){const [a,b]=bounds(node);markup=markup.slice(0,a)+value+markup.slice(b);parse();}});
     return node;
@@ -167,7 +167,7 @@ function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObser
   h.modalClose=async(kind='cancel',{immediate=false}={})=>{const finish=accepted=>{if(immediate)options.restoreFocus?.();resolve(accepted);};if(kind==='apply'){const button=surface.querySelector('[data-dialog-confirm]');if(button.disabled)return false;if(!h.modalEvent('click',button))return false;finish(true);}else {h.modalEvent(kind==='escape'?'keydown':'click',kind==='escape'?surface:surface.querySelector('[data-dialog-cancel]'),{key:kind==='escape'?'Escape':undefined});finish(false);}await flush();if(!immediate)options.restoreFocus?.();if(h.modal===surface){h.modal=null;dialog=null;}return true;};
   surface.eesClose=()=>resolve(false);return new Promise(done=>{resolve=done;});
  }
- const workUI={showHelp:options=>{(h.helpCalls ||= []).push(options);},newId:run(renderer({crypto:cryptoProvider}),'workUI.newId'),esc:value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),icon:id=>'<img src="/_ees13/v4/'+id+'.svg" alt="">',$:selector=>selector==='#ees-work-dialog'?dialog:null,dialog:options=>{h.dialogHistory ||= [];h.dialogHistory.push(options);if(options.html?.includes('ew-workflow-tool-setup')||options.html?.includes('ew-tool-workflow-target'))return toolDialog(options);const answer=h.dialogs.shift();assert.notEqual(answer,undefined,'dialog answer is explicit');const listeners={};dialog={addEventListener:(event,cb)=>{(listeners[event] ||= []).push(cb);},querySelectorAll:()=>Object.entries(answer || {}).map(([name,value])=>({name,value,type:typeof value==='boolean'?'checkbox':'text',checked:!!value}))};return Promise.resolve().then(async()=>{await h.dialogHook?.();for(const listener of listeners.click || [])listener({target:{closest:selector=>selector==='[data-dialog-confirm]'?true:null},preventDefault:noop,stopPropagation:noop});return answer!==null;});}};
+ const workUI={showHelp:options=>{(h.helpCalls ||= []).push(options);},newId:run(renderer({crypto:cryptoProvider}),'workUI.newId'),esc:value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),icon:id=>'<img src="/_ees13/v4/'+id+'.svg" alt="">',$:selector=>selector==='#ees-work-dialog'?dialog:null,dialog:options=>{h.dialogHistory ||= [];h.dialogHistory.push(options);if(options.html?.includes('ew-workflow-tool-setup')||options.html?.includes('ew-tool-workflow-target')||options.html?.includes('ew-sequence-lines')||options.html?.includes('data-order-rows'))return toolDialog(options);const answer=h.dialogs.shift();assert.notEqual(answer,undefined,'dialog answer is explicit');const listeners={};dialog={addEventListener:(event,cb)=>{(listeners[event] ||= []).push(cb);},querySelectorAll:()=>Object.entries(answer || {}).map(([name,value])=>({name,value,type:typeof value==='boolean'?'checkbox':'text',checked:!!value}))};return Promise.resolve().then(async()=>{await h.dialogHook?.();for(const listener of listeners.click || [])listener({target:{closest:selector=>selector==='[data-dialog-confirm]'?true:null},preventDefault:noop,stopPropagation:noop});return answer!==null;});}};
  const FormData=class{constructor(form){this.data=form.controls.filter(c=>c.name&&!c.disabled&&(!['checkbox','radio'].includes(c.type)||c.checked)).map(c=>[c.name,c.value || (c.type==='checkbox'?'on':'')]);}has(key){return this.data.some(([name])=>name===key);}get(key){return this.data.find(([name])=>name===key)?.[1]??null;}getAll(key){return this.data.filter(([name])=>name===key).map(([,v])=>v);}entries(){return this.data.values();}};
  const viewContext=renderer(),context={workToolCatalog:run(viewContext,'workToolCatalog'),workToolMatchesScope:run(viewContext,'workToolMatchesScope'),...Object.fromEntries(tryViewFunctions.map(name=>[name,run(viewContext,name)])),...(sessionStorage?{sessionStorage}:{}),workUI,URL,ResizeObserver:resizeObserver,crypto:cryptoProvider,AbortController,FormData,document:{activeElement:null},console,proposalChangesObserver};vm.createContext(context);const observedSource=proposalChangesObserver?source.replace('function proposalChanges(before,after) {','function proposalChanges(before,after) { proposalChangesObserver();'):source;vm.runInContext(apiSources,context);vm.runInContext(observedSource,context);context.callbacks=callbacks;h.designer=vm.runInContext('createWorkDesigner({callbacks})',context);h.helpers=vm.runInContext('workAuthoring',context);h.host=host;h.callbacks=callbacks;h.document=context.document;
  h.render=()=>{if(legacyToolAuthoring)(h.state.operations ||= {}).legacy_tool_authoring=true;h.designer.render({state:h.state,selection:h.selection,host});};h.render();
@@ -180,6 +180,14 @@ function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObser
 
 async function beginCreation(h,name='',description=''){h.click('create');await flush();assert.ok(h.forms['ew-procedure-create']);h.field('ew-procedure-name',name);h.field('ew-procedure-description',description);}
 async function submitCreation(h){h.click('procedure_create');await flush();}
+async function saveFirstJob(h,name='기록 확인'){
+ h.field('name',name);h.click('save');await flush();
+}
+async function confirmPublish(h){
+ const count=h.dialogHistory?.length||0;
+ h.dialogs.push({});h.click('publish');await flush();
+ assert.equal(h.dialogHistory.length,count+1);assert.match(h.dialogHistory.at(-1).confirmLabel,/게시/);
+}
 
 test('definition editor renders inside its workspace host without changing the Native conversation',async()=>{const h=harness();await flush();assert.match(h.markup,/class="ew-author(?:\s[^"]*)?"/);assert.match(h.markup,/업무 내용/);assert.doesNotMatch(h.markup,/data-tab="(?:summary|structure)"/);assert.doesNotMatch(source,/hideWorkspaceContent|chat\.hidden|ees-work-native-hidden/);});
 test('C66 content removes the needed-summary surface while preserving stored review decisions',async()=>{
@@ -232,7 +240,7 @@ for(const view of ['stage','job detail'])test('C66 clicking dialog Cancel restor
  if(view==='stage')assert.equal(stageButton(h,id).getAttribute('aria-expanded'),'true');else assert.ok(h.forms['ew-author-node']);
 });
 test('C66 a stale deletion cancellation cannot close another workflow menu with the same stage ID',async()=>{
- const h=harness(),other=stagedDefinition(1);other.id='q';other.name='다른 절차';h.workflows.get('q').draft=copy(other);installDefinition(h,stagedDefinition(2));h.click('stage_toggle',{id:'t0'});h.click('stage_menu',{id:'t0'});await flush();
+ const h=harness(),other=stagedDefinition(2);other.id='q';other.name='다른 절차';h.workflows.get('q').draft=copy(other);installDefinition(h,stagedDefinition(2));h.click('stage_toggle',{id:'t0'});h.click('stage_menu',{id:'t0'});await flush();
  h.dialogs.push(null);h.dialogHook=async()=>{await h.open('q');h.click('stage_toggle',{id:'t0'});h.click('stage_menu',{id:'t0'});await flush();};h.click('delete_node',{id:'t0'});await flush();
  assert.equal(h.draft().definition.id,'q');assert.deepEqual(h.draft().definition,other);assert.equal(actionButton(h,'stage_menu','t0').getAttribute('aria-expanded'),'true');assert.equal(h.document.activeElement,actionButton(h,'stage_menu','t0'));assert.equal(h.writes.length,0);
 });
@@ -291,7 +299,7 @@ test('a job name typed into the open add row while my 게시 is pending is kept 
  assert.equal(name()?.value,'');assert.equal(h.draft().dirty,false);
  // A saved draft is published as it is; the server answers with the next revision.
  h.writeOverride=async body=>{assert.equal(body.action,'publish_workflow');await pending.promise;const record=h.workflows.get('w');record.revision++;record.published=copy(record.draft);record.published_version=1;return {ok:true,revision:record.revision,published_version:1};};
- h.click('publish');await flush();assert.equal(h.writes.length,1);
+ await confirmPublish(h);assert.equal(h.writes.length,1);
  const field=name();assert.ok(field,'the add row is still open');field.value='게시 중에 적은 작업';field.focus();h.designer.handleEvent({type:'input',target:field});
  pending.resolve();await flush();h.writeOverride=null;h.render();await flush();
  assert.equal(name()?.value,'게시 중에 적은 작업');assert.doesNotMatch(h.markup,/id="ew-stage-inline-warning"/);
@@ -335,16 +343,25 @@ test('job inputs can be edited and legacy procedure fields survive saving the jo
  h.click('save');await flush();const saved=h.writes[0].definition;
  assert.deepEqual(saved.nodes.p.inputs,value.nodes.p.inputs);assert.equal(saved.nodes['j0-0'].inputs.at(-1).id,'equipment');
 });
-function apiPickerConfig({factoryAvailable,inputs={}}={}){
+function apiPickerConfig({factoryAvailable,inputs={},canManage=false,needsFirstSave=false}={}){
  const slots={'[data-api-choices]':{innerHTML:'',children:[1]},'[data-api-config]':{innerHTML:''},'[data-dialog-confirm]':{disabled:false},'[data-api-picker-error]':{textContent:''}};
  const dialog={classList:{add(){}},querySelector:selector=>slots[selector],addEventListener(){},removeEventListener(){}};
  const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker',{URL,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
  const api={id:'a',version:1,state:'active',service_id:'s',name:'백업 조회',purpose:'확인',method:'GET',url:'https://example.test/backups',inputs:[{name:'site',type:'string',required:true,label:'공장'}],fields:[{path:'label',label:'이름',type:'string'}]};
  const node={id:'j',name:'조회',api_binding:{operation_id:'a',version:1,inputs,outputs:['label']}};
  const options=factoryAvailable===undefined?{}:{factoryAvailable};
- factory().open({node,catalog:{services:[{id:'s',name:'사내'}],apis:[api]},jobs:[node],confirm:()=>new Promise(()=>{}),...options});
- return slots['[data-api-config]'].innerHTML;
+ let picker;
+ factory().open({node,catalog:{services:[{id:'s',name:'사내'}],apis:[api],can_manage:canManage},jobs:[node],needsFirstSave,confirm:({html})=>{picker=html;return new Promise(()=>{});},...options});
+ return picker+slots['[data-api-config]'].innerHTML;
 }
+test('new procedures can select an existing API and explain when registration becomes available',()=>{
+ const local=apiPickerConfig({canManage:true,needsFirstSave:true});
+ assert.match(local,/새 API 명세를 등록하려면 업무 절차를 먼저 저장하세요/);
+ assert.match(local,/백업 조회/);assert.doesNotMatch(local,/data-api-register/);
+ const saved=apiPickerConfig({canManage:true});
+ assert.match(saved,/data-api-register/);assert.doesNotMatch(saved,/먼저 저장하세요/);
+ assert.doesNotMatch(apiPickerConfig({needsFirstSave:true}),/먼저 저장하세요|data-api-register/);
+});
 test('도구 연결: 현재 업무의 공장 is offered only where the procedure runs for a factory',()=>{
  assert.match(apiPickerConfig(),/<option value="factory_id"/);
  assert.match(apiPickerConfig({factoryAvailable:true}),/<option value="factory_id"/);
@@ -364,9 +381,12 @@ test('mock 21: 저장 keeps the draft only and 게시 with unsaved edits saves a
  assert.equal(h.writes.length,1);assert.equal(h.writes[0].action,'save_draft');assert.equal(Object.hasOwn(h.writes[0],'publication_state'),false);assert.equal(h.workflows.get('w').published_version,null);assert.equal(h.draft().dirty,false);
  // 저장 leaves 게시 to press next: the cursor goes there.
  assert.equal(h.document.activeElement,actionButton(h,'publish'));
- h.field('job_guidance','게시 전 변경');h.click('publish');await flush();
+ h.field('job_guidance','게시 전 변경');
+ h.dialogs.push(null);h.click('publish');await flush();
+ assert.equal(h.writes.length,1);assert.equal(h.draft().dirty,true);assert.equal(h.workflows.get('w').published_version,null);
+ await confirmPublish(h);
  assert.equal(h.writes.length,2,'one command, not a save and then a publish');assert.equal(h.writes[1].action,'save_draft');assert.equal(h.writes[1].publication_state,'published');assert.equal(h.writes[1].expected_revision,2);assert.equal(h.writes[1].definition.nodes.j.instructions,'게시 전 변경');
- assert.equal(h.workflows.get('w').published_version,1);assert.equal(h.draft().dirty,false);assert.equal(h.dialogHistory?.length||0,0);
+ assert.equal(h.workflows.get('w').published_version,1);assert.equal(h.draft().dirty,false);assert.equal(h.dialogHistory.length,2);
  // Published with nothing to publish: 게시 is off.
  assert.equal(actionButton(h,'publish').disabled,true);h.click('publish');await flush();assert.equal(h.writes.length,2);
 });
@@ -511,7 +531,7 @@ test('readiness errors remain visible without disabling manual publication',asyn
  h.click('validate');await flush();assert.match(h.markup,/실행 전 보완 0/);assert.match(h.markup,/확인 권장 1/);assert.match(h.markup,/통과 1/);assert.match(h.markup,/2026-10-05T08:00:00Z/);assert.equal(actionButton(h,'publish').disabled,false);
  h.click('validation_open',{id:'warnings:0'});await flush();assert.match(h.markup,/ew-author-rule-policy/);
  h.writeOverride=async body=>{if(body.action==='validate_workflow'){record.validation={revision:1,errors:['j: 결과 형태 없음'],warnings:[],checks:[]};return {ok:true,validation:copy(record.validation)};}return {ok:true};};h.click('validate');await flush();assert.match(h.markup,/실행 전 보완 1/);assert.equal(actionButton(h,'publish').disabled,false);
- h.click('publish');await flush();assert.equal(h.writes.filter(body=>body.action==='publish_workflow').length,1);assert.equal(h.writes.some(body=>body.action==='save_draft'),false);h.click('validation_open',{id:'errors:0'});await flush();assert.match(h.markup,/id="ew-author-node"/);
+ await confirmPublish(h);assert.equal(h.writes.filter(body=>body.action==='publish_workflow').length,1);assert.equal(h.writes.some(body=>body.action==='save_draft'),false);h.click('validation_open',{id:'errors:0'});await flush();assert.match(h.markup,/id="ew-author-node"/);
 });
 test('B5 direct execution stores only declared exception metadata and retains absent adapter reason',async()=>{
  const h=harness();h.selection.tab='tools';h.state.native_users=[{id:'owner',name:'시스템 담당자'}];h.state.reviewers=[{id:'owner',name:'시스템 담당자'}];h.state.can_author_direct=true;h.render();await h.example('restart-service');h.click('tool_direct');await flush();
@@ -534,10 +554,10 @@ const uuidV4=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const httpCrypto=()=>({getRandomValues:bytes=>crypto.webcrypto.getRandomValues(bytes)});
 test('missing randomUUID permits create and authoring IDs through the shared helper',async()=>{
  const h=harness({cryptoProvider:httpCrypto()});await flush();
- await beginCreation(h,'HTTP 새 절차');await submitCreation(h);h.click('tab',{tab:'content'});assert.equal(h.writes[0].action,'create_workflow');assert.match(h.writes[0].request_id,uuidV4);
+ await beginCreation(h,'HTTP 새 절차');await submitCreation(h);assert.equal(h.writes.length,0);await saveFirstJob(h);assert.equal(h.writes[0].action,'create_workflow');assert.match(h.writes[0].request_id,uuidV4);
  assert.equal(h.writes[0].name,'HTTP 새 절차');assert.equal(h.writes[0].expected_revision,0);
- h.click('add_stage');await flush();await h.inline('추가 단계');const stage=Object.values(h.draft().definition.nodes).find(node=>node.id.startsWith('stage-'));
- assert.match(stage.id.slice(6),uuidV4);h.click('add_job',{parent:stage.id});await flush();await h.inline('추가 작업');
+ const stage=Object.values(h.writes[0].definition.nodes).find(node=>node.id.startsWith('stage-'));
+ assert.match(stage.id.slice(6),uuidV4);
  const job=Object.values(h.draft().definition.nodes).find(node=>node.id.startsWith('job-'));assert.match(job.id.slice(4),uuidV4);
  await h.node(job.id);
  const answer={name:'대상 서버',type:'text',scope:'run',options_source:'manual'};
@@ -642,11 +662,112 @@ test('new procedure offers name purpose and category directly, and cancellation 
  assert.match(h.markup,/업무 분류[\s\S]*<option value="ops"[^>]*>운영<\/option>[\s\S]*<option value="setup"[^>]*>셋업<\/option>[\s\S]*<option value="incident"[^>]*>장애대응<\/option>/);
  assert.doesNotMatch(h.markup,/procedure_template|name="(?:mode|execution_scope)"/);assert.equal((h.dialogHistory||[]).length,0);h.click('procedure_cancel');await flush();assert.equal(h.writes.length,0);assert.doesNotMatch(h.markup,/기본 제공 절차|예시에서 시작|직접 만들기/);
 });
-test('named blank creation saves the default category and opens content',async()=>{
+test('a local first task is saved exactly once with the named workflow, default stage and category',async()=>{
  const h=harness();await beginCreation(h,'  직접 작성  ');await submitCreation(h);
- assert.equal(h.writes.length,1);assert.equal(h.writes[0].name,'직접 작성');assert.equal(h.writes[0].system_id,'EMS');assert.equal(h.writes[0].category,'ops');
- for(const field of ['template_id','definition','description','factory_id','mode','execution_scope','schedule'])assert.equal(Object.hasOwn(h.writes[0],field),false,field);
- assert.equal(h.selection.workflow_id,'created-1');assert.match(h.markup,/업무 내용/);assert.doesNotMatch(h.markup,/아직 단계가 없습니다/);assert.match(inlineMarkup(h),/<input\b[^>]*name="name"[^>]*aria-label="새 단계 이름"[^>]*placeholder="단계 이름 · 예: 점검"/);assert.equal(h.document.activeElement,h.forms['ew-stage-editor'].controls.find(field=>field.name==='name'));assert.doesNotMatch(h.markup,/class="ew-summary-card"/);assert.equal(h.operations.length,0);
+ assert.equal(h.writes.length,0);assert.equal(h.selection.workflow_id,'');
+ assert.match(h.markup,/업무 내용/);assert.doesNotMatch(h.markup,/아직 단계가 없습니다|class="ew-summary-card"/);
+ assert.match(inlineMarkup(h),/aria-label="새 작업 이름"/);
+ assert.equal(h.document.activeElement,h.forms['ew-stage-editor'].controls.find(field=>field.name==='name'));
+ assert.equal(actionButton(h,'save').disabled,true);
+ await saveFirstJob(h);
+ assert.equal(h.writes.length,1);const body=h.writes[0];
+ assert.equal(body.name,'직접 작성');assert.equal(body.system_id,'EMS');assert.equal(body.category,'ops');
+ for(const field of ['template_id','description','factory_id','mode','execution_scope','schedule'])assert.equal(Object.hasOwn(body,field),false,field);
+ const nodes=Object.values(body.definition.nodes);
+ assert.equal(nodes.length,3);
+ const stage=nodes.find(n=>n.type==='t'),job=nodes.find(n=>n.type==='j');
+ assert.equal(stage.name,'작업 순서');assert.equal(job.name,'기록 확인');
+ assert.equal(job.parent,stage.id);assert.deepEqual(stage.children,[job.id]);
+ assert.equal(h.selection.workflow_id,'created-1');assert.equal(h.operations.length,0);
+ assert.equal(h.workflows.get('created-1').published_version,null);
+});
+test('procedure information edited during first save stays unsaved under the assigned workflow ID',async()=>{
+ const h=harness(),pending=deferred(),send=h.callbacks.command;
+ await beginCreation(h,'처음 이름','처음 목적');await submitCreation(h);
+ h.callbacks.command=async body=>{const response=await send(body);await pending.promise;return response;};
+ await saveFirstJob(h);
+ h.click('info_toggle');await flush();
+ h.field('overview_name','수정한 이름');h.field('overview_category','setup','change');h.field('overview_description','수정한 목적');
+ pending.resolve();await flush();
+ assert.equal(h.selection.workflow_id,'created-1');assert.equal(h.writes.length,1);
+ assert.equal(h.writes[0].name,'처음 이름');assert.equal(h.writes[0].description,'처음 목적');assert.equal(h.writes[0].category,'ops');
+ assert.match(h.markup,/data-info-open="true"/);
+ for(const [name,value] of Object.entries({overview_name:'수정한 이름',overview_category:'setup',overview_description:'수정한 목적'})){
+  assert.equal(h.fields.find(field=>field.name===name).value,value);
+ }
+ assert.equal(h.status.dataset.dirty,'true');assert.equal(actionButton(h,'save').disabled,false);
+ h.click('save');await flush();
+ assert.deepEqual(h.writes.map(item=>item.action),['create_workflow','save_draft']);
+ const saved=h.writes[1];assert.equal(saved.workflow_id,'created-1');assert.equal(saved.expected_revision,1);
+ assert.equal(saved.definition.name,'수정한 이름');assert.equal(saved.definition.category,'setup');assert.equal(saved.definition.description,'수정한 목적');
+ assert.equal(h.status.dataset.dirty,'false');
+});
+test('starting from the wide list restores the unsaved procedure and its pending task instead of covering it',async()=>{
+ const h=harness();h.host.getBoundingClientRect=()=>({width:1664});
+ await beginCreation(h,'작업 중인 절차');await submitCreation(h);
+ await h.inline('첫 번째 확인');h.field('name','입력 중인 확인');
+ const before=h.draft().definition;
+ await h.open('w');assert.match(h.markup,/data-author-split="true"/);assert.ok(actionButton(h,'create'));
+ h.click('create');await flush();
+ assert.equal(h.selection.workflow_id,'');assert.equal(h.forms['ew-procedure-create'],undefined);
+ assert.match(h.markup,/저장하지 않은 절차를 다시 열었습니다/);assert.deepEqual(h.draft().definition,before);
+ const field=h.forms['ew-stage-editor'].controls.find(item=>item.name==='name');
+ assert.equal(field.value,'입력 중인 확인');assert.equal(h.document.activeElement,field);assert.equal(h.writes.length,0);
+ h.click('save');await flush();assert.deepEqual(h.writes.map(body=>body.action),['create_workflow']);
+ const {nodes}=h.writes[0].definition,stage=Object.values(nodes).find(node=>node.type==='t');
+ assert.deepEqual(stage.children.map(id=>nodes[id].name),['첫 번째 확인','입력 중인 확인']);
+});
+test('leaving a new procedure keeps the last task on cancel and only saves on confirmation',async()=>{
+ const h=harness();await beginCreation(h,'목록에서 다시 찾을 절차');await submitCreation(h);
+ h.field('name','마지막 줄 확인');
+ h.dialogs.push(null);h.click('list');await flush();
+ assert.equal(h.writes.length,0);
+ assert.equal(h.forms['ew-stage-editor'].controls.find(field=>field.name==='name').value,'마지막 줄 확인');
+ h.dialogs.push({});h.click('list');await flush();
+ assert.deepEqual(h.writes.map(body=>body.action),['create_workflow']);
+ assert.equal(h.selection.workflow_id,'');assert.match(h.markup,/목록에서 다시 찾을 절차/);
+ const stored=h.workflows.get('created-1');assert.equal(stored.published_version,null);
+ assert.deepEqual(Object.values(stored.draft.nodes).filter(node=>node.type==='j').map(node=>node.name),['마지막 줄 확인']);
+});
+test('a rejected first save still allows cancelling or discarding only the local procedure',async()=>{
+ const h=harness();await beginCreation(h,'권한 변경 전 절차');await submitCreation(h);
+ h.writeOverride=async()=>{throw Object.assign(new Error('권한 회수'),{status:403});};
+ await saveFirstJob(h);assert.equal(h.designer.canAuthor(),false);
+ h.dialogs.push(null);h.click('list');await flush();
+ assert.equal(h.dialogHistory.at(-1).confirmLabel,'저장하지 않고 나가기');
+ assert.equal(h.draft().definition.name,'권한 변경 전 절차');
+ h.dialogs.push({});h.click('list');await flush();
+ assert.equal(h.draft().definition,null);assert.match(h.markup,/ew-author-search/);
+ assert.equal(h.designer.canAuthor(),false);assert.equal(h.writes.length,1);
+});
+test('leaving before entering a first task never stores an empty procedure',async()=>{
+ const h=harness();await beginCreation(h,'저장하지 않을 절차');await submitCreation(h);
+ h.dialogs.push({});h.click('list');await flush();
+ assert.equal(h.writes.length,0);assert.equal(h.selection.workflow_id,'');
+ assert.ok(actionButton(h,'create'));assert.doesNotMatch(h.markup,/저장하지 않을 절차/);
+});
+test('trying a new procedure saves its pending first task once and opens only a private try',async()=>{
+ const h=harness();await beginCreation(h,'시험할 절차');await submitCreation(h);
+ h.field('name','게시 전 확인');await enterTry(h);
+ assert.deepEqual(h.writes.map(body=>body.action),['create_workflow']);
+ assert.deepEqual(h.tryWrites.map(body=>[body.action,body.workflow_id,body.expected_revision]),[['try_open','created-1',1]]);
+ assert.match(tryMarkup(h),/게시 전 확인/);assert.equal(h.workflows.get('created-1').published_version,null);
+});
+test('starting from an example or a saved procedure copies only the selected source after confirmation',async()=>{
+ for(const example of [true,false]){
+  const h=harness(),action=example?'start_example':'start_copy',source=example?'confluence_documents':'w';
+  h.state.procedure_examples=[{id:'confluence_documents',name:'문서 확인 예시'}];
+  await beginCreation(h,'복사한 절차');assert.ok(actionButton(h,action));
+  h.dialogs.push(null);h.click(action);await flush();
+  assert.equal(h.writes.length,0);assert.equal(h.fields.find(field=>field.id==='ew-procedure-name').value,'복사한 절차');
+  h.dialogs.push({source,name:'복사한 절차'});h.click(action);await flush();
+  assert.equal(h.writes.length,1);
+  const body=h.writes[0];
+  assert.equal(body.action,example?'create_workflow':'copy_workflow');
+  assert.equal(example?body.template_id:body.workflow_id,source);
+  assert.equal(body.name,'복사한 절차');
+  assert.equal(body.publication_state,undefined);assert.equal(body.definition,undefined);
+ }
 });
 test('empty or whitespace name never creates a procedure',async()=>{
  for(const name of ['','   ']){const h=harness();await beginCreation(h,name);assert.equal(actionButton(h,'procedure_create').disabled,true);h.designer.handleEvent({type:'submit',target:h.forms['ew-procedure-create']});await flush();assert.equal(h.writes.length,0);assert.match(h.markup,/업무 절차 이름을 입력/);}
@@ -659,16 +780,19 @@ test('initial procedures use the same list, editor and save command as authored 
 });
 test('failed creation retries the same request while a later successful creation is distinct',async()=>{
  const h=harness({cryptoProvider:httpCrypto()});h.writeOverride=async()=>{throw new Error('응답을 받지 못했습니다');};await beginCreation(h,'반복 생성','보존할 업무 목적');h.field('ew-procedure-category','incident','change');
- for(let attempt=0;attempt<2;attempt++)await submitCreation(h);
- assert.deepEqual(h.writes[0],h.writes[1]);assert.match(h.writes[0].request_id,uuidV4);assert.equal(h.fields.find(field=>field.id==='ew-procedure-description').value,'보존할 업무 목적');
- h.writeOverride=null;await submitCreation(h);assert.equal(h.writes[2].request_id,h.writes[0].request_id);assert.equal(h.writes[2].category,'incident');assert.equal(h.fields.find(field=>field.name==='overview_category').value,'incident');
- await beginCreation(h,'반복 생성');assert.equal(h.fields.find(field=>field.name==='category').value,'ops');h.field('ew-procedure-category','setup','change');await submitCreation(h);assert.notEqual(h.writes[3].request_id,h.writes[2].request_id);assert.equal(h.writes[3].category,'setup');assert.equal(h.fields.find(field=>field.name==='overview_category').value,'setup');
+ await submitCreation(h);await saveFirstJob(h);h.click('save');await flush();
+ assert.deepEqual(h.writes[0],h.writes[1]);assert.match(h.writes[0].request_id,uuidV4);assert.equal(h.host.querySelector('#ew-procedure-info [name=overview_description]').value,'보존할 업무 목적');
+ h.writeOverride=null;h.click('save');await flush();assert.equal(h.writes[2].request_id,h.writes[0].request_id);assert.equal(h.writes[2].category,'incident');assert.equal(h.fields.find(field=>field.name==='overview_category').value,'incident');
+ await beginCreation(h,'반복 생성');assert.equal(actionButton(h,'procedure_create').disabled,true);
+ h.designer.handleEvent({type:'submit',target:h.forms['ew-procedure-create']});await flush();
+ assert.equal(h.writes.length,3);assert.match(h.markup,/같은 이름의 절차가 있습니다/);
+ h.field('ew-procedure-name','별도 절차');assert.equal(h.fields.find(field=>field.name==='category').value,'ops');h.field('ew-procedure-category','setup','change');await submitCreation(h);await saveFirstJob(h);assert.notEqual(h.writes[3].request_id,h.writes[2].request_id);assert.equal(h.writes[3].category,'setup');assert.equal(h.fields.find(field=>field.name==='overview_category').value,'setup');
 });
 test('system or account changes during inline creation never submit the former context',async()=>{
  for(const change of ['system','actor']){const h=harness();await beginCreation(h,'다른 위치로 보내지 않음','기존 비공개 목적');if(change==='system')h.selection.system_id='APC';else h.state.capabilities.actor_id='another';h.render();assert.equal(h.writes.length,0);assert.doesNotMatch(h.markup,/기존 비공개 목적|다른 위치로 보내지 않음/);}
 });
 test('late creation response never opens a procedure in a different system',async()=>{
- const h=harness(),pending=deferred();h.writeOverride=()=>pending.promise;await beginCreation(h,'요청 당시 이름','다른 시스템에 보내지 않을 목적');h.click('procedure_create');await flush();assert.equal(h.writes.length,1);
+ const h=harness(),pending=deferred();h.writeOverride=()=>pending.promise;await beginCreation(h,'요청 당시 이름','다른 시스템에 보내지 않을 목적');await submitCreation(h);await saveFirstJob(h);assert.equal(h.writes.length,1);
  h.selection.system_id='APC';h.render();pending.resolve({ok:true,workflow_id:'late-created',revision:1});await flush();
  assert.equal(h.selection.system_id,'APC');assert.notEqual(h.selection.workflow_id,'late-created');assert.doesNotMatch(h.markup,/다른 시스템에 보내지 않을 목적/);
 });
@@ -678,7 +802,7 @@ test('needed information remains direct-editable without a model and publication
  await h.node();h.field('job_guidance','직접 고침');h.click('validate');await flush();
  assert.equal(actionButton(h,'validate').disabled,true);assert.equal(h.writes.length,0);assert.equal(h.draft().definition.nodes.j.instructions,'직접 고침');
  // Only an explicit 게시 publishes; with the unsaved edit it saves and publishes it in one command.
- h.click('publish');await flush();assert.deepEqual(h.writes.map(body=>[body.action,body.publication_state]),[['save_draft','published']]);assert.equal(h.writes[0].definition.nodes.j.instructions,'직접 고침');assert.equal(h.modelReads || 0,0);
+ await confirmPublish(h);assert.deepEqual(h.writes.map(body=>[body.action,body.publication_state]),[['save_draft','published']]);assert.equal(h.writes[0].definition.nodes.j.instructions,'직접 고침');assert.equal(h.modelReads || 0,0);
  // Publishing from a job's screen keeps that job open, as saving does.
  assert.ok(h.forms['ew-author-node']);assert.equal(h.document.activeElement?.dataset.authorAction,'view_in_work');
 });
@@ -816,7 +940,7 @@ test('stored optional review metadata does not control publication',async()=>{
  assert.equal(actionButton(h,'publish').disabled,false);assert.equal(h.writes.length,0);
  await h.node();h.field('result_block','item_verdict');await flush();assert.deepEqual(h.draft().definition.authoring_review,review);
  h.click('save');await flush();assert.deepEqual(h.writes.at(-1).definition.authoring_review,review);assert.equal(h.workflows.get('w').validation,null);
- h.click('publish');await flush();assert.equal(h.writes.at(-1).action,'publish_workflow');
+ await confirmPublish(h);assert.equal(h.writes.at(-1).action,'publish_workflow');
  await h.open('q');await h.open('w');h.click('tab',{tab:'content'});await flush();assert.deepEqual(h.draft().definition.authoring_review,review);
 });
 test('C44 summary edits preserve stored schedule extensions without a mode editor',async()=>{
@@ -946,7 +1070,7 @@ for(const kind of ['stage','add_stage','add_job']){
 }
 test('same revision polls allow inline apply and same revision proposal replacement closes only a clean form',async()=>{
  const h=harness();installDefinition(h,stagedDefinition(1,1));h.click('stage_edit',{id:'t0'});await flush();h.field('name','같은 버전에서 수정');h.render();await h.inline('같은 버전에서 수정');assert.equal(h.draft().definition.nodes.t0.name,'같은 버전에서 수정');assert.equal(h.draft().revision,1);
- h.click('stage_edit',{id:'t0'});await flush();const next=h.draft().definition;next.nodes.t0.name='대화 제안의 단계';h.proposal(next);h.click('ai_apply');await flush();assert.equal(h.forms['ew-stage-editor'],undefined);assert.equal(h.draft().definition.nodes.t0.name,'대화 제안의 단계');assert.equal(h.writes.length,0);
+ h.click('stage_edit',{id:'t0'});await flush();const next=h.draft().definition;next.nodes.t0.name='대화 제안의 단계';h.proposal(next);h.click('ai_apply');await flush();assert.match(inlineMarkup(h),/<input[^>]*name="name" value=""[^>]*aria-label="새 작업 이름"/);assert.doesNotMatch(inlineMarkup(h),/name="description"/);assert.equal(h.draft().definition.nodes.t0.name,'대화 제안의 단계');assert.equal(h.writes.length,0);
  h.click('stage_edit',{id:'t0'});await flush();h.field('description','아직 적용 안 한 설명');const later=h.draft().definition;later.nodes.t0.name='적용하면 안 되는 제안';h.proposal(later);h.click('ai_apply');await flush();assert.equal(h.fields.find(field=>field.name==='description').value,'아직 적용 안 한 설명');assert.equal(h.draft().definition.nodes.t0.name,'대화 제안의 단계');assert.match(h.markup,/편집 중인 항목을 먼저 적용하거나 취소/);assert.equal(h.writes.length,0);
 });
 test('changed inline stage form blocks stage job add and menu actions until apply or cancel',async()=>{
@@ -1002,7 +1126,8 @@ test('stage and job ordering targets explicit IDs and preserves parents deadline
  const h=harness(),value=stagedDefinition(3,3);value.schedule={stage_deadlines:{t0:{offset_days:-2},t1:{offset_days:0},t2:{offset_days:2}}};installDefinition(h,value);
  h.click('stage_toggle',{id:'t0'});h.click('stage_menu',{id:'t0'});await flush();assert.equal(actionButton(h,'move_up','t0').disabled,true);h.click('stage_toggle',{id:'t2'});h.click('stage_menu',{id:'t2'});await flush();assert.equal(actionButton(h,'move_down','t2').disabled,true);
  h.click('stage_toggle',{id:'t1'});h.click('stage_menu',{id:'t1'});await flush();h.click('move_up',{id:'t1'});await flush();assert.deepEqual(h.draft().definition.nodes.p.children,['t1','t0','t2']);assert.equal(stageButton(h,'t1').getAttribute('aria-expanded'),'true');assert.equal(h.document.activeElement.dataset.id,'t1');assert.equal(h.document.activeElement.dataset.authorAction,'stage_menu');assert.equal(actionButton(h,'stage_menu','t1').getAttribute('aria-expanded'),'false');assert.match(h.markup,/<span class="ew-visually-hidden" data-author-live aria-live="polite" aria-atomic="true">1번째로 옮겼습니다/);assert.doesNotMatch(h.markup,/class="ew-author-note"/);
- h.click('job_menu',{id:'j1-0'});await flush();assert.equal(actionButton(h,'move_up','j1-0').disabled,true);h.click('job_menu',{id:'j1-2'});await flush();assert.equal(actionButton(h,'move_down','j1-2').disabled,true);h.click('move_up',{id:'j1-2'});await flush();const draft=h.draft().definition;assert.deepEqual(draft.nodes.t1.children,['j1-0','j1-2','j1-1']);assert.equal(draft.nodes['j1-2'].parent,'t1');assert.deepEqual(draft.schedule,value.schedule);assert.deepEqual(Object.keys(draft.nodes),Object.keys(value.nodes));assert.equal(stageButton(h,'t1').getAttribute('aria-expanded'),'true');assert.equal(h.writes.length,0);
+ h.click('node',{id:'j1-0'});await flush();h.click('job_menu',{id:'j1-0'});await flush();assert.equal(actionButton(h,'move_up','j1-0').disabled,true);
+ h.click('node',{id:''});await flush();h.click('node',{id:'j1-2'});await flush();h.click('job_menu',{id:'j1-2'});await flush();assert.equal(actionButton(h,'move_down','j1-2').disabled,true);h.click('move_up',{id:'j1-2'});await flush();h.click('node',{id:''});await flush();const draft=h.draft().definition;assert.deepEqual(draft.nodes.t1.children,['j1-0','j1-2','j1-1']);assert.equal(draft.nodes['j1-2'].parent,'t1');assert.deepEqual(draft.schedule,value.schedule);assert.deepEqual(Object.keys(draft.nodes),Object.keys(value.nodes));assert.equal(stageButton(h,'t1').getAttribute('aria-expanded'),'true');assert.equal(h.writes.length,0);
 });
 test('stage deletion confirmation lists affected jobs and deadline cleanup only when present',async()=>{
  for(const deadline of [false,true]){const h=harness(),value=stagedDefinition(2,2);if(deadline)value.schedule={stage_deadlines:{t0:{offset_days:-1},t1:{offset_days:1}}};value.nodes['j1-0'].deps=['j0-0'];installDefinition(h,value);h.click('stage_toggle',{id:'t0'});await flush();h.dialogs.push({});h.click('delete_node',{id:'t0'});await flush();const options=h.dialogHistory.at(-1);assert.match(options.html,/단계 1/);assert.match(options.html,/2개/);assert.match(options.html,/작업 1-1/);assert.match(options.html,/작업 1-2/);assert.match(options.html,/게시/);if(deadline){assert.match(options.html,/이 단계의 기간 설정도 함께 지웁니다./);assert.doesNotMatch(options.html,/실행 방식/);}else assert.doesNotMatch(options.html,/기간 설정/);
@@ -1104,6 +1229,59 @@ test('stage reorder updates hidden live text without adding a visible notice and
  h.click('stage_menu',{id:'t1'});h.click('move_up',{id:'t1'});await flush();assert.match(h.markup,/data-author-live aria-live="polite" aria-atomic="true">2번째로 옮겼습니다/);assert.doesNotMatch(h.markup,/3번째로 옮겼습니다/);
 });
 
+
+test('read-only access shows the default task sequence even without an expansion control',async()=>{
+ const h=harness(),value=stagedDefinition(1,1);Object.assign(value.nodes.t0,{name:'작업 순서',description:''});
+ h.state.capabilities.can_author=false;h.state.capabilities.managed_systems=[];h.state.workflow.can_manage=false;installDefinition(h,value);
+ assert.equal(stageButton(h,'t0'),undefined);assert.ok(actionButton(h,'node','j0-0'));
+ assert.equal(h.forms['ew-stage-editor'],undefined);assert.equal(actionButton(h,'sequence_order'),undefined);assert.equal(actionButton(h,'job_menu','j0-0'),undefined);
+ await h.node('j0-0');assert.ok(h.forms['ew-author-node']);assert.deepEqual(h.draft().definition,value);assert.equal(h.writes.length,0);
+});
+test('the one-line task entry accepts a batch only on confirmation and can undo the whole batch',async()=>{
+ const h=harness(),value=stagedDefinition(1,0);Object.assign(value.nodes.t0,{name:'작업 순서',description:''});installDefinition(h,value);
+ assert.equal(stageButton(h,'t0'),undefined);assert.equal(actionButton(h,'stage_menu','t0'),undefined);
+ assert.match(inlineMarkup(h),/할 일을 한 줄에 하나씩 적어 주세요/);
+ h.field('name','첫 확인');h.click('sequence_paste');await flush();
+ assert.equal(h.modal.querySelector('textarea').value,'첫 확인');await h.modalClose('cancel');
+ assert.equal(h.fields.find(field=>field.id==='ew-new-job').value,'첫 확인');assert.deepEqual(h.draft().definition,value);
+ h.click('sequence_paste');await flush();h.modalField('name','lines','긴'.repeat(161));
+ assert.equal(h.modal.querySelector('textarea').checkValidity(),false);
+ h.modalField('name','lines','첫 확인\r\n  \n   다음 확인  \n');assert.ok(h.modal.querySelector('textarea').checkValidity());
+ h.render();await h.modalClose('apply');
+ const draft=h.draft().definition;assert.deepEqual(draft.nodes.t0.children.map(id=>draft.nodes[id].name),['첫 확인','다음 확인']);
+ h.click('sequence_undo');await flush();assert.deepEqual(h.draft().definition,value);assert.equal(h.draft().dirty,false);assert.equal(h.writes.length,0);
+});
+test('order preview includes the pending line, cancels cleanly and only reorders IDs on apply',async()=>{
+ const h=harness(),value=stagedDefinition(1,1);Object.assign(value.nodes.t0,{name:'작업 순서',description:''});
+ value.nodes['j0-0'].condition={kind:'factory',value:'f'};installDefinition(h,value);
+ h.field('name','두 번째 확인');
+ for(const choice of ['cancel','apply']){
+  h.click('sequence_order',{id:'t0'});await flush();
+  assert.match(h.modalMarkup,/두 번째 확인/);
+  h.modalEvent('click',h.modal.querySelector('[data-order-index="1"][data-order-step="-1"]'));
+  assert.equal(h.modal.querySelector('strong').textContent,'두 번째 확인');h.render();await h.modalClose(choice);
+  if(choice==='cancel'){
+   assert.equal(h.fields.find(field=>field.id==='ew-new-job').value,'두 번째 확인');
+   assert.deepEqual(h.draft().definition,value);
+  }
+ }
+ const draft=h.draft().definition,added=draft.nodes.t0.children[0];assert.deepEqual(draft.nodes.t0.children,[added,'j0-0']);
+ assert.equal(draft.nodes[added].name,'두 번째 확인');assert.deepEqual(draft.nodes['j0-0'],value.nodes['j0-0']);
+ h.click('sequence_undo');await flush();assert.deepEqual(h.draft().definition.nodes.t0.children,['j0-0',added]);assert.equal(h.writes.length,0);
+});
+test('copy and move retain the original job settings without breaking incoming references, and undo stays local',async()=>{
+ const h=harness(),value=stagedDefinition(2,1),id='j0-0';value.nodes['j1-0'].deps=[id];value.nodes[id].completion={rule:'이상 없음'};
+ installDefinition(h,value);h.click('stage_toggle',{id:'t0'});await flush();
+ h.click('job_menu',{id});await flush();assert.ok(actionButton(h,'sequence_copy',id));h.click('sequence_copy',{id});await flush();
+ const copy=h.draft().definition,newId=copy.nodes.t0.children[1];assert.notEqual(newId,id);
+ assert.deepEqual(copy.nodes[newId],{...value.nodes[id],id:newId,name:value.nodes[id].name+' 복사'});
+ h.click('job_menu',{id});await flush();assert.ok(actionButton(h,'sequence_move',id));h.dialogs.push({destination:'t1'});h.click('sequence_move',{id});await flush();
+ const moved=h.draft().definition;assert.deepEqual(moved.nodes.t0.children,[newId]);assert.deepEqual(moved.nodes.t1.children,['j1-0',id]);
+ assert.deepEqual(moved.nodes[id],{...value.nodes[id],parent:'t1'});assert.deepEqual(moved.nodes['j1-0'],value.nodes['j1-0']);
+ h.click('sequence_undo');await flush();assert.deepEqual(h.draft().definition,copy);
+ h.click('sequence_undo');await flush();assert.deepEqual(h.draft().definition,value);assert.equal(h.writes.length,0);
+});
+
 test('new stage and job name fields say what to type and show an example',async()=>{
  const h=harness();installDefinition(h,stagedDefinition(1,1));h.click('add_stage');await flush();assert.match(h.markup,/name="name"[^>]*placeholder="단계 이름 · 예: 점검"/);h.click('inline_cancel');await flush();h.click('stage_toggle',{id:'t0'});await flush();h.click('add_job',{parent:'t0'});await flush();assert.match(h.markup,/name="name"[^>]*placeholder="작업 이름 · 예: 설비 외관 확인"/);
 });
@@ -1118,7 +1296,7 @@ test('stage movement skips other kinds in a mixed draft and preserves their slot
 
 test('job movement skips other kinds in a mixed draft and keeps endpoints unchanged',async()=>{
  const h=harness(),value=stagedDefinition(1,2);value.nodes.mixed={id:'mixed',type:'t',name:'초안 구조 확인 대상',parent:'t0',children:[],deps:[]};value.nodes.t0.children=['j0-0','mixed','j0-1'];installDefinition(h,value);
- h.click('stage_toggle',{id:'t0'});await flush();h.click('job_menu',{id:'j0-0'});await flush();h.click('move_down',{id:'j0-0'});await flush();assert.deepEqual(h.draft().definition.nodes.t0.children,['j0-1','mixed','j0-0']);assert.deepEqual(h.draft().definition.nodes.mixed,value.nodes.mixed);assert.equal(h.document.activeElement.dataset.authorAction,'job_menu');assert.equal(actionButton(h,'job_menu','j0-0').getAttribute('aria-expanded'),'false');h.click('job_menu',{id:'j0-0'});await flush();assert.equal(actionButton(h,'move_down','j0-0').disabled,true);
+ h.click('stage_toggle',{id:'t0'});await flush();h.click('node',{id:'j0-0'});await flush();h.click('job_menu',{id:'j0-0'});await flush();h.click('move_down',{id:'j0-0'});await flush();assert.deepEqual(h.draft().definition.nodes.t0.children,['j0-1','mixed','j0-0']);assert.deepEqual(h.draft().definition.nodes.mixed,value.nodes.mixed);assert.equal(h.document.activeElement.dataset.authorAction,'job_menu');assert.equal(actionButton(h,'job_menu','j0-0').getAttribute('aria-expanded'),'false');h.click('job_menu',{id:'j0-0'});await flush();assert.equal(actionButton(h,'move_down','j0-0').disabled,true);
  h.click('move_down',{id:'j0-0'});await flush();assert.deepEqual(h.draft().definition.nodes.t0.children,['j0-1','mixed','j0-0']);assert.equal(h.writes.length,0);
 });
 
@@ -1349,16 +1527,16 @@ test('A12 followup the workflow menu has no schedule tools and earlier reservati
 // that the first inline-create change needed no server change, and a first-time author met
 // '저장하지 않은 변경 있음' right after pressing 추가.
 test('A12 followup inline purpose is stored with the new procedure and never gains factory ownership',async()=>{
- const h=harness();h.selection.factory_id='f';await beginCreation(h,'설계한 업무','직접 적은 목적');const button=actionButton(h,'procedure_create'),field=h.fields.find(item=>item.id==='ew-procedure-description');h.field('ew-procedure-description','최종 목적','change');assert.equal(actionButton(h,'procedure_create'),button);assert.equal(h.fields.find(item=>item.id==='ew-procedure-description'),field);await submitCreation(h);
+ const h=harness();h.selection.factory_id='f';await beginCreation(h,'설계한 업무','직접 적은 목적');const button=actionButton(h,'procedure_create'),field=h.fields.find(item=>item.id==='ew-procedure-description');h.field('ew-procedure-description','최종 목적','change');assert.equal(actionButton(h,'procedure_create'),button);assert.equal(h.fields.find(item=>item.id==='ew-procedure-description'),field);await submitCreation(h);assert.equal(h.writes.length,0);await saveFirstJob(h);
  assert.equal(h.writes.length,1);assert.equal(h.writes[0].description,'최종 목적');assert.equal(h.writes[0].factory_id,undefined);assert.equal(h.workflows.get('created-1').draft.description,'최종 목적');assert.equal(h.draft().definition.description,'최종 목적');assert.equal(h.draft().dirty,false);assert.equal(h.draft().definition.factory_id,undefined);assert.equal(h.operations.length,0);
 });
 test('A12 followup inline purpose survives as an unsaved edit when the server did not store it',async()=>{
- const h=harness();h.ignoreCreateDescription=true;await beginCreation(h,'설계한 업무','직접 적은 목적');await submitCreation(h);
+ const h=harness();h.ignoreCreateDescription=true;await beginCreation(h,'설계한 업무','직접 적은 목적');await submitCreation(h);assert.equal(h.writes.length,0);await saveFirstJob(h);
  assert.equal(h.writes.length,1);assert.equal(h.workflows.get('created-1').draft.description,undefined);assert.equal(h.draft().definition.description,'직접 적은 목적');assert.equal(h.draft().dirty,true);
  h.click('save');await flush();assert.equal(h.writes[1].action,'save_draft');assert.equal(h.writes[1].definition.description,'직접 적은 목적');assert.equal(h.draft().dirty,false);
 });
 test('A12 followup a new procedure without a purpose sends none',async()=>{
- const h=harness();await beginCreation(h,'이름만 적은 업무','   ');await submitCreation(h);
+ const h=harness();await beginCreation(h,'이름만 적은 업무','   ');await submitCreation(h);assert.equal(h.writes.length,0);await saveFirstJob(h);
  assert.equal(h.writes.length,1);assert.equal(Object.hasOwn(h.writes[0],'description'),false);assert.equal(h.draft().dirty,false);
 });
 test('A12 followup opening another workflow protects the unfinished creation buffer and the old private draft',async()=>{
@@ -1425,7 +1603,7 @@ test('mock 21 T9: saving a published procedure keeps its version until 게시, a
  h.click('edit_workflow');await flush();h.field('name','직접 저장');h.click('save');await flush();
  assert.equal(h.writes.length,1);assert.equal(h.writes[0].definition.name,'직접 저장');assert.equal(Object.hasOwn(h.writes[0],'publication_state'),false);assert.equal(record.published_version,2);assert.notEqual(record.published.name,'직접 저장');assert.equal(h.draft().dirty,false);
  assert.match(h.markup,/<p class="ew-author-muted">EMS · 게시 v2 · 게시 안 한 변경 있음<\/p>/);assert.equal(actionButton(h,'publish').disabled,false);assert.equal(h.document.activeElement,actionButton(h,'publish'));
- h.click('publish');await flush();
+ await confirmPublish(h);
  assert.equal(h.writes.at(-1).action,'publish_workflow');assert.equal(h.writes.at(-1).expected_revision,2);assert.equal(record.published_version,3);assert.equal(record.published.name,'직접 저장');
  assert.match(h.markup,/<p class="ew-author-muted">EMS · 게시 v3<\/p>/);assert.match(h.markup,/>게시함 · 방금<button type="button" data-author-action="view_in_work" class="ew-text">업무에서 보기<\/button><\/small>/);assert.equal(h.document.activeElement?.dataset.authorAction,'view_in_work');
  h.click('view_in_work');await flush();assert.deepEqual(h.navigations,[{mode:'work',tab:'overview',workflow_id:'w',run_id:'',job_id:'',stage_id:'',stage_overview:false}]);
@@ -1900,25 +2078,83 @@ test('an empty managed system can create the Confluence guide from its template 
  assert.equal(Object.hasOwn(h.writes[0],'category'),false);
 });
 
-// Design mock 17 revision 2, step 1 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
-test('workspace procedure list is one table with a count and no second title or description',async()=>{
+// Design mock 29, workspace procedure list.
+test('workspace procedure list shows the saved draft, counts, category and state filters',async()=>{
  const h=harness();
  // The editor's list shows each saved draft; the team's list shows the published version (mock 21 rule 1).
  h.state.workflows=[{id:'w',name:'게시된 이름',system_id:'EMS',category:'setup',published_version:3,draft:{definition:{...definition('w'),name:'배포 산출물 점검',description:'정기 배포 전 문서를 확인하는 업무'}}},
   {id:'q',name:'설비 알람 처리',system_id:'EMS',category:'incident',published_version:null,draft:{definition:{...definition('q'),name:'설비 알람 처리',category:'incident'}}}];
  await h.open('');
  assert.match(h.markup,/<h2 class="ew-list-count">2개<\/h2>/);
- assert.match(h.markup,/class="ew-list-thead"[^>]*><span>이름<\/span><span>분류<\/span><span>단계 · 작업<\/span><span>게시<\/span>/);
- assert.match(h.markup,/<strong>배포 산출물 점검<\/strong><small>정기 배포 전 문서를 확인하는 업무<\/small><\/span><span class="ew-list-cell">운영<\/span><span class="ew-list-cell">단계 1 · 작업 1<\/span><span class="ew-author-tag" data-state="published">게시<\/span>/);
+ assert.match(h.markup,/class="ew-list-thead"[^>]*><span>업무 절차 이름<\/span><span>업무 분류<\/span><span>구성<\/span><span>상태<\/span><span>관리<\/span>/);
+ assert.match(h.markup,/<strong>배포 산출물 점검<\/strong><small>정기 배포 전 문서를 확인하는 업무<\/small><\/span><span class="ew-list-cell">운영<\/span><span class="ew-list-cell">단계 1 · 작업 1<\/span><span class="ew-author-tag" data-state="published">게시 완료<\/span>/);
  assert.match(h.markup,/<strong>설비 알람 처리<\/strong><\/span><span class="ew-list-cell">장애대응<\/span><span class="ew-list-cell">단계 1 · 작업 1<\/span><span class="ew-author-tag" data-state="draft">미게시<\/span>/);
  assert.doesNotMatch(h.markup,/게시된 이름/);h.field('ew-author-search','배포');assert.match(h.markup,/2개 중 1개/);h.field('ew-author-search','');
- // The header band names the menu; the list repeats neither that name nor what the screen is for.
+ h.field('ew-author-category','incident','change');assert.doesNotMatch(h.markup,/배포 산출물 점검/);assert.match(h.markup,/설비 알람 처리/);
+ h.click('list_filter',{id:'published'});assert.match(h.markup,/일치하는 업무 절차가 없습니다/);h.click('list_reset');
+ h.state.workflows[0].unpublished_changes=true;h.render();h.click('list_filter',{id:'changed'});
+ assert.match(h.markup,/data-state="changed">수정본 저장됨/);assert.doesNotMatch(h.markup,/설비 알람 처리/);h.click('list_filter',{id:'all'});
  assert.doesNotMatch(h.markup,/워크플로우|에서 사용할 업무를 작성합니다|미완성이어도/);
  assert.ok(h.markup.indexOf('data-author-action="create"')<h.markup.indexOf('class="ew-author-list"'),'the new-procedure button sits in the search row');
  await beginCreation(h,'주간 백업 점검');
  assert.ok(h.markup.indexOf('id="ew-procedure-create"')<h.markup.indexOf('class="ew-author-list"'),'a new procedure opens above the rows it will join');
  assert.doesNotMatch(h.markup,/data-author-action="create"/);
  assert.equal(h.writes.length,0);
+});
+
+test('workspace procedure list clears only the stale publication filter after a revision-only save',async()=>{
+ const h=harness(),source=h.workflows.get('w');
+ source.published=copy(source.draft);source.published_version=1;
+ h.state.workflows=copy([...h.workflows.values()]);
+ const changed=h.callbacks.changed;
+ h.callbacks.changed=async()=>{h.state.workflows=copy([...h.workflows.values()]);await changed();};
+ await h.open('');
+ h.field('ew-author-search','절차 w');h.field('ew-author-category','ops','change');
+ h.click('list_filter',{id:'published'});assert.match(h.markup,/data-state="published">게시 완료/);
+ await h.open('w');await h.node();h.field('job_guidance','수정한 안내');h.click('save');await flush();
+ assert.equal(source.unpublished_changes,true);await h.open('');
+ assert.match(h.markup,/data-id="all" aria-pressed="true"/);
+ assert.match(h.markup,/data-state="changed">수정본 저장됨/);
+ assert.match(h.markup,/value="절차 w"/);assert.match(h.markup,/<option value="ops" selected>/);
+});
+
+test('workspace procedure list reads published versions and copies only an editable source at its revision',async()=>{
+ const h=harness(),source=h.workflows.get('w'),snapshot=copy(source.draft);
+ snapshot.name='이전 게시 제목';source.versions=[{version:2,definition:snapshot}];source.revision=7;
+ source.can_edit=false;await h.open('');
+ const more=async answer=>{h.dialogs.push(...answer);h.click('list_more',{id:'w'});await flush();};
+ await more([null]);assert.match(h.dialogHistory.at(-1).html,/이전 게시 제목/);assert.equal(h.dialogHistory.at(-1).confirmLabel,'');
+ source.can_edit=true;h.render();await more([{}, {name:'절차 q'}]);
+ assert.equal(h.writes.length,0);assert.match(h.markup,/이미 있는 이름/);
+ await more([{}, {name:'사본'}]);assert.equal(h.writes.length,1);
+ const {action,workflow_id,expected_revision,system_id,name}=h.writes[0];
+ assert.deepEqual([action,workflow_id,expected_revision,system_id,name],['copy_workflow','w',7,'EMS','사본']);
+});
+
+test('a copy retry keeps its request id but reusing a renamed copy’s old name starts a new request',async()=>{
+ for(const example of [false,true]){
+  const h=harness(),name='공용 복사 이름';
+  h.state.procedure_examples=[{id:'example',name:'예시 절차'}];
+  h.writeOverride=async body=>{
+   if(h.writes.length===1)throw new Error('일시적인 연결 오류');
+   const id='copy-'+h.writes.length,draft={...definition(id),name:body.name};
+   const workflow={id,name:body.name,draft,system_id:body.system_id,can_manage:true,revision:1,versions:[]};
+   h.workflows.set(id,workflow);h.state.workflows=[...h.workflows.values()];
+   return {ok:true,workflow_id:id,workflow:copy(workflow)};
+  };
+  const makeCopy=async()=>{
+   if(example){h.dialogs.push({source:'example',name});h.click('start_example');}
+   else{h.dialogs.push({},{name});h.click('list_more',{id:'w'});}
+   await flush();
+  };
+  await h.open('');if(example)await beginCreation(h);
+  await makeCopy();await makeCopy();
+  assert.equal(h.writes[0].request_id,h.writes[1].request_id);
+  const previous=h.workflows.get('copy-2');previous.name=previous.draft.name='변경한 절차 이름';
+  await h.open('');if(example)await beginCreation(h);
+  await makeCopy();
+  assert.notEqual(h.writes[1].request_id,h.writes[2].request_id);
+ }
 });
 
 test('API detail shows business inputs and examples before its disclosures and keeps the real editor',async()=>{
@@ -1990,10 +2226,10 @@ test('changing the overview category preserves existing scope and shows the save
  h.state.workflow.can_manage=false;h.state.capabilities.can_author=false;h.state.capabilities.managed_systems=[];h.render();
  assert.equal(category(),undefined);assert.match(h.markup,/업무 분류[\s\S]*장애대응/);assert.equal(actionButton(h,'edit_workflow'),undefined);
 });
-test('first-user: a new procedure shows its scope as a chip and puts the add button first',async()=>{
+test('first-user: a new procedure shows its scope as a chip and ends with the start button',async()=>{
  const h=harness();await beginCreation(h);const form=h.markup.match(/<form id="ew-procedure-create"[\s\S]*?<\/form>/)[0];
  assert.match(form,/<span class="ew-scope-chip">[^<]+ · EMS<\/span>/);assert.doesNotMatch(form,/초기 범위|160자 이내/);
- assert.deepEqual([...form.matchAll(/data-author-action="(procedure_[a-z]+)"/g)].map(match=>match[1]),['procedure_create','procedure_cancel']);
+ assert.deepEqual([...form.matchAll(/data-author-action="(procedure_[a-z]+)"/g)].map(match=>match[1]),['procedure_cancel','procedure_create']);assert.match(form,/작성 시작/);
 });
 test('first-user: a new procedure is edited from its stages and jobs',async()=>{
  const h=harness();installDefinition(h,stagedDefinition(1,1));assert.match(h.markup,/단계와 작업/);assert.doesNotMatch(h.markup,/시작할 때 물어볼 것|ew-content-start-inputs/);
@@ -2250,7 +2486,7 @@ test('mock 21 rule 12: 게시 is the main button only after a passed try of the 
  h.click('tab',{tab:'content'});await flush();assert.match(h.markup,/class="ew-primary">게시/,'the passed try still counts on the other tabs');
  h.field('overview_name','새 이름');assert.equal(actionButton(h,'publish').classList.contains('ew-primary'),false);assert.equal(actionButton(h,'save').classList.contains('ew-primary'),true);
  h.click('save');await flush();assert.doesNotMatch(h.markup,/class="ew-primary">게시/,'the try was of the earlier saved content');
- h.click('publish');await flush();assert.equal(h.writes.at(-1).action,'publish_workflow');assert.match(h.markup,/data-author-tab="content"/);assert.equal(h.document.activeElement?.dataset.authorAction,'view_in_work');
+ await confirmPublish(h);assert.equal(h.writes.at(-1).action,'publish_workflow');assert.match(h.markup,/data-author-tab="content"/);assert.equal(h.document.activeElement?.dataset.authorAction,'view_in_work');
 });
 
 test('mock 21: try values, rows and keys stay in the editor; busy updates keep each control that says why it is off',async()=>{
@@ -2516,7 +2752,7 @@ const toolBoardCatalog=()=>({apis:[
  {id:'children',service_id:'confluence',name:'하위 문서 목록 조회',purpose:'기준 문서 바로 아래의 페이지를 조회합니다.',method:'GET',url:'https://wiki.example.invalid/rest/api/content/{id}/child/page',version:1,state:'active',can_use:true,inputs:[{name:'id',in:'path',type:'string',required:true,label:'페이지 ID'},{name:'limit',in:'query',type:'integer',required:false,label:'표시할 문서 수'}],fields:[{path:'title',type:'string',label:'문서 제목'},{path:'id',type:'string',label:'페이지 ID'}],example:null,result_path:''}],
  services:[{id:'confluence',name:'사내 Confluence'}],can_manage:true});
 function toolBoard(value=toolBoardDefinition()){const h=harness({legacyToolAuthoring:false});h.state.operations={api_catalog:toolBoardCatalog()};h.render();installDefinition(h,value);return h;}
-const boardRow=(h,id)=>h.markup.match(new RegExp('<div class="ew-job-row" data-job-id="'+id+'"[\\s\\S]*?(?=<div class="ew-job-row"|<button type="button" data-author-action="add_job")'))[0];
+const boardRow=(h,id)=>h.markup.match(new RegExp('<div class="ew-job-row" data-job-id="'+id+'"[\\s\\S]*?</div>'))[0];
 const boardCard=h=>h.markup.match(/<section class="ew-job-tool-summary">[\s\S]*?<\/section>/)[0];
 const boardInfo=h=>h.markup.match(/<section class="ew-content-overview"[^>]*>[\s\S]*?<\/section>/)[0];
 
@@ -2528,7 +2764,7 @@ test('a procedure whose jobs all use tools opens in the editing screen; no view 
  assert.doesNotMatch(h.markup,/>절차 편집<|도구 연결 보기|data-api-structure|data-api-overview="true"/);
  assert.deepEqual(h.buttons.filter(button=>button.className==='ew-author-link'&&['edit_workflow','copy','validate'].includes(button.dataset.authorAction)).map(button=>button.dataset.authorAction),['edit_workflow','copy','validate']);
  h.click('stage_toggle',{id:'t'});await flush();
- assert.ok(actionButton(h,'add_job'));
+ assert.match(inlineMarkup(h),/aria-label="새 작업 이름"/);assert.ok(actionButton(h,'inline_apply'));assert.ok(actionButton(h,'sequence_paste'));
  // what a job takes and gives back, and the two buttons under the list, moved to the job's page
  assert.doesNotMatch(h.markup,/data-api-job-binding|ew-api-stage-actions|조회 결과 예시 보기|입력 연결 변경|ew-procedure-unconnected/);
 });

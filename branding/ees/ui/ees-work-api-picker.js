@@ -134,14 +134,16 @@ function createWorkApiPicker(){
     next.api_binding = {operation_id:op.id,version:op.version,inputs,outputs:[...draft.outputs]};
     return next;
   }
-  async function open({node,catalog,jobs,factoryAvailable=true,confirm,initial={},restoreFocus}) {
+  async function open({node,catalog,jobs,factoryAvailable=true,needsFirstSave=false,confirm,initial={},restoreFocus}) {
     let query = initial.query || '', selected = initial.id || node.api_binding?.operation_id || '';
     const drafts = initial.drafts || new Map();
     const choices = catalog.apis.filter(selectable);
     if (!selected && choices.length) selected = choices[0].id;
     const getOp = ()=>choices.find(x=>x.id===selected);
     const getDraft = ()=>{const op=getOp();if(!op)return null;if(!drafts.has(op.id))drafts.set(op.id,defaultDraft(op,node));return drafts.get(op.id);};
-    const label = catalog.can_manage ? '<button type="button" class="ew-author-link" data-api-register>API 명세 등록</button>' : '';
+    const label = !catalog.can_manage ? '' : needsFirstSave
+      ? '<p class="ew-author-muted">새 API 명세를 등록하려면 업무 절차를 먼저 저장하세요.</p>'
+      : '<button type="button" class="ew-author-link" data-api-register>API 명세 등록</button>';
     const pending = confirm({title:'작업에 도구 연결', confirmLabel:'연결 저장',restoreFocus,
       html:`<div class="ew-workflow-tool-layout ew-api-picker"><div><label>API 찾기<input type="search" data-api-search placeholder="이름, 용도, 서비스 또는 주소" value="${esc(query)}"></label><div data-api-choices></div>${label}</div><section data-api-config></section></div><p role="alert" data-api-picker-error></p>`});
     const dialog = workUI.$('#ees-work-dialog');

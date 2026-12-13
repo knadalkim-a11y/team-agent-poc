@@ -81,6 +81,7 @@ class SourceShellNativeTests(IntegratedNativeCase):
         self.assertTrue(self.browser.evaluate("!!document.querySelector('[data-ees-chat-resize]')"))
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog')"))
         self.fill('#ew-procedure-create [name=name]', '닫았다 열어도 남을 새 절차 이름')
+        self.click('#ew-procedure-create .ew-procedure-description > summary')
         self.fill('#ew-procedure-create [name=description]', '취소해도 작성 중인 이름과 함께 보존할 목적')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[name=procedure_template]')"))
         self.key('Escape', 27)

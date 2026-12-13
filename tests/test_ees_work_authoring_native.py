@@ -543,7 +543,7 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.open_sidebar();self.click('[data-action="mode"][data-mode="author"]')
         self.wait("document.querySelector('#ees-work-designer')")
 
-    def create_ui_procedure(self,name):
+    def create_ui_procedure(self, name, first_job):
         self.enter_authoring()
         # Match the initialized-list boundary used by the other authoring
         # fixture before physical clicks can race the default rows' arrival.
@@ -559,8 +559,12 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.wait("document.querySelector('#ew-procedure-create #ew-procedure-name')")
         self.fill('#ew-procedure-name',name);self.click('[data-author-action=procedure_create]')
         self.wait("document.querySelector('[data-author-action=tab][data-tab=content]')")
-        # A new procedure has no stage yet: its stage name field is already open.
-        self.wait("document.querySelector('#ew-stage-editor [name=name][aria-label=\"새 단계 이름\"]')")
+        self.wait("document.querySelector('#ew-stage-editor [name=name][aria-label=\"새 작업 이름\"]')")
+        before = self.browser_api("GET", "/api/ees-work/workspace")["data"]
+        self.assertNotIn(name, [item["name"] for item in before["workflows"]])
+        self.fill('#ew-stage-editor [name=name]', first_job)
+        self.click('[data-author-action=save]')
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '1'")
         state=self.browser_api("GET","/api/ees-work/workspace")["data"]
         return next(item["id"] for item in state["workflows"] if item["name"]==name)
 
@@ -635,14 +639,14 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
 
     def test_native_authoring_conflict_keeps_unsaved_draft_and_published_version(self):
         self.login_ui("administrator@example.test","Fixture-admin-only-42!")
-        key=self.create_ui_procedure("동시 편집 검증")
+        key=self.create_ui_procedure("동시 편집 검증", "저장된 작업")
         self.add_stage_ui('아직 저장하지 않은 단계')
         prior=self.browser_api("GET","/api/ees-work/workspace?workflow_id="+key)["data"]["workflow"]
         changed=deepcopy(prior["draft"]);changed["name"]='다른 요청의 저장'
         saved=self.work_command('save_draft',expected_revision=prior['revision'],workflow_id=key,definition=changed)
         self.click('[data-author-action="save"]')
         self.wait("document.querySelector('#ees-work-designer [role=alert]')")
-        self.assertIn('아직 저장하지 않은 단계', self.text('[data-author-action=stage_toggle]'))
+        self.assertIn('아직 저장하지 않은 단계', self.text('[data-author-action=stage_toggle][aria-expanded=true]'))
         after=self.browser_api("GET","/api/ees-work/workspace?workflow_id="+key)["data"]["workflow"]
         self.assertEqual(after['draft']['name'],'다른 요청의 저장');self.assertEqual(after['revision'],saved['revision'])
         self.assertIsNone(after['published_version']);self.screenshot('integrated-native-authoring-conflict')
@@ -655,11 +659,9 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         chat['user_id'] = self.admin['id']
         self.fixture.chats[chat['id']] = chat
         self.navigate('/c/' + chat['id'])
-        key = self.create_ui_procedure("제안 경계 검증")
-        self.add_stage_ui('제안 검증 단계')
-        self.add_job_ui('직접 편집할 작업')
-        self.click('[data-author-action=save]')
-        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '2'")
+        key = self.create_ui_procedure('제안 경계 검증', '직접 편집할 작업')
+        self.click('.ew-stage-body .ew-job-row:last-child [data-author-action=node]')
+        self.wait("document.querySelector('#ew-author-node [name=job_guidance]')")
         before = self.browser_api('GET', '/api/ees-work/workspace?workflow_id=' + key)['data']['workflow']
         self.fill('#ew-author-node [name=job_guidance]', '직접 편집한 미저장 값')
         proposed = deepcopy(before['draft'])
@@ -685,7 +687,7 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.assertEqual(self.read('#ew-author-node [name=job_guidance]', 'value'), '반영 전 합성 제안')
         self.assertEqual(self.browser_api('GET', '/api/ees-work/workspace?workflow_id=' + key)['data']['workflow'], before)
         self.click('[data-author-action=save]')
-        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '3'")
+        self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '2'")
         after = self.browser_api('GET', '/api/ees-work/workspace?workflow_id=' + key)['data']['workflow']
         self.assertEqual(after['draft']['description'], '반영 전 합성 제안')
         self.assertIsNone(after['published_version'])
@@ -694,9 +696,9 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
     def test_native_check_items_are_written_ticked_and_finish_the_round(self):
         # 2026-11-18: a person's check list is written with the job and ticked on the job row.
         self.login_ui("administrator@example.test", "Fixture-admin-only-42!")
-        key = self.create_ui_procedure("확인 항목 검증")
-        self.add_stage_ui('점검')
-        self.add_job_ui('설비 두 곳 점검')
+        key = self.create_ui_procedure('확인 항목 검증', '설비 두 곳 점검')
+        self.click('.ew-stage-body .ew-job-row:last-child [data-author-action=node]')
+        self.wait("document.querySelector('#ew-author-node [name=job_guidance]')")
         kinds = "[...document.querySelectorAll('#ew-author-node [name=result_block]')].filter(e=>e.checked).map(e=>e.value).join()"
         self.assertEqual(self.browser.evaluate(kinds), 'human_confirm')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-check-items')"))
@@ -722,7 +724,8 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         # 저장 keeps the draft; 게시 publishes it (mock 21 rev 2).
         self.assertEqual(self.text('[data-author-action=publish]'), '게시')
         self.click('[data-author-action=publish]')
-        self.wait("document.querySelector('[data-author-status]')?.dataset.status === 'published'")
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
         saved = self.browser_api('GET', '/api/ees-work/workspace?workflow_id=' + key)['data']['workflow']
         job = next(node for node in saved['draft']['nodes'].values() if node['type'] == 'j')
         self.assertEqual(saved['published_version'], 1)
@@ -875,12 +878,10 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.click('#ees-work-system-trigger')
         self.wait("document.querySelector('[data-action=choose_system][data-system-id=EMS]')")
         self.click('[data-action=choose_system][data-system-id=EMS]')
-        key=self.create_ui_procedure('합성 담당자 작성 절차')
-        self.add_stage_ui('현장 확인')
-        self.add_job_ui('사람의 명시적 판정')
-        self.click('[data-author-action="save"]');self.wait("document.querySelector('[data-author-status]')?.dataset.authorRevision === '2'")
+        key = self.create_ui_procedure('합성 담당자 작성 절차', '사람의 명시적 판정')
         self.click('.ew-procedure-menu>summary');self.click('[data-author-action="validate"]');self.wait("document.querySelector('.ew-author-validation')")
         self.click('[data-author-action=publish]')
+        self.click('#ees-work-dialog [data-dialog-confirm]')
         self.wait("!document.querySelector('#ees-work-dialog') && document.querySelector('[data-author-status]')?.dataset.status === 'published'")
         self.click('[data-author-action=tab][data-tab=history]')
         self.wait("[...document.querySelectorAll('.ew-author-history strong')].some(node=>node.textContent.trim()==='게시 v1')")
