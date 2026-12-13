@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -222,7 +223,10 @@ class BuildExecutableTests(unittest.TestCase):
                 pass
             config = {"patches": [{"path": "new.patch"}],
                       "patched_files": {"icon.svg": frontend._sha(b"<svg>\n</svg>\n")}}
-            with patch.object(frontend, "SOURCE_CONFIG", root / "config.json"):
+            # Upgrade tests can put scripts/ on sys.path. Mock the same builder
+            # for both import paths so the empty wheel never needs real fonts.
+            with patch.object(frontend, "SOURCE_CONFIG", root / "config.json"), \
+                    patch.dict(sys.modules, {"build_ees_webui": builder}):
                 with patch.object(builder, "prepare_additions", side_effect=RuntimeError("hashes verified")):
                     with self.assertRaisesRegex(RuntimeError, "hashes verified"):
                         frontend._apply_ees(source, config, wheel)

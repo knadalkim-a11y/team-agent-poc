@@ -5,7 +5,7 @@
 ## 사내 적용본
 
 - **사내:** main `38c32e6`(PR #169 병합). 전체 검사 [실행 667](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/48482930627)(2026-12-10, 성공)로 만든 적용 블록이다. 사용자 보고(2026-12-11): “그 블럭으로 사내적용까지 한 상태야”. [기록](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6)
-- **이후 변경**으로 [29번 등록 화면](../evals/registration-20261213.md)과 [24번 목록 개선](../evals/stage-list-20261213.md)이 main에 들어갔다. [40번 게시 업무 화면](mockups/ees-work/gsop-40-20261214/README.md)은 PR로 반영한다. 모두 사내 적용 전이다. 적용 대상 main 커밋에서 전체 검사를 다시 한다. [CHANGELOG](../CHANGELOG.md)
+- **이후 변경**으로 [29번 등록 화면](../evals/registration-20261213.md)과 [24번 목록 개선](../evals/stage-list-20261213.md)이 main에 들어갔다. [40번 게시 업무 화면](mockups/ees-work/gsop-40-20261214/README.md)은 [PR #179](https://github.com/knadalkim-a11y/team-agent-poc/pull/179)로 병합했다. 모두 사내 적용 전이다. `8d167c5`의 전체 검사 요청은 HTTP 403에서 중단됐다. [배포 준비 변경과 확인 범위](../evals/gsop-40-20261214.md#prepare-delivery) 참고. [CHANGELOG](../CHANGELOG.md)
 - **이 블록의 준비 기록:** main에 없다. 브랜치 `claude/funny-darwin-gd1osp`의 커밋 [`188f50e`](https://github.com/knadalkim-a11y/team-agent-poc/commit/188f50ef71f31d9adb991f7f16715506782ac40c)(38c32e6 준비)에만 있다.
 - **미확인:** 적용 결과 줄(result/stage/running/commit), 서버 정지가 정상이었는지, 화면별 사내 확인(아래 미확인).
 

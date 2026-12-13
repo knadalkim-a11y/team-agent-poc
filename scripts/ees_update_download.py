@@ -13,6 +13,7 @@ import http.client
 import json
 from pathlib import Path
 import re
+import socket
 import ssl
 import stat
 import tempfile
@@ -94,18 +95,25 @@ class GithubClient:
             headers.update({"Authorization": "Bearer " + self._token,
                             "Accept": "application/vnd.github+json",
                             "X-GitHub-Api-Version": "2022-11-28"})
-        request = Request(url, headers=headers)
-        try:
-            return self._opener.open(request, timeout=30)
-        except HTTPError as error:
-            if error.code in (301, 302, 303, 307, 308):
-                return error
-            code = ("credentials_rejected" if error.code in (401, 403) else
-                    "artifact_unavailable" if error.code in (404, 410) else "github_http_error")
-            error.close()
-            raise DownloadError(code) from None
-        except (OSError, URLError, http.client.HTTPException, ValueError):
-            raise DownloadError("github_connection_failed") from None
+        # Only retry opening the same GET. Never replay a partial body or deployment.
+        for delay in (1, 2, 0):
+            try:
+                return self._opener.open(Request(url, headers=headers), timeout=30)
+            except HTTPError as error:
+                if error.code in (301, 302, 303, 307, 308):
+                    return error
+                error.close()
+                transient = error.code in (500, 502, 503, 504)
+                code = ("credentials_rejected" if error.code in (401, 403) else
+                        "artifact_unavailable" if error.code in (404, 410) else "github_http_error")
+            except (OSError, http.client.HTTPException, ValueError) as error:
+                cause = error.reason if isinstance(error, URLError) else error
+                transient = (isinstance(cause, (TimeoutError, ConnectionError)) or
+                             isinstance(cause, socket.gaierror) and cause.errno == socket.EAI_AGAIN)
+                code = "github_connection_failed"
+            if not transient or not delay:
+                raise DownloadError(code) from None
+            time.sleep(delay)
 
     def json(self, path):
         try:

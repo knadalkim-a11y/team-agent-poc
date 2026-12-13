@@ -1,13 +1,12 @@
 name: EES delivery
 
-# 검사는 필요한 만큼만 돌린다(2026-11-17 사용자 결정).
-# - PR: 빌드 없이 도는 빠른 검사(quick)만 자동으로 실행한다.
-# - 그 밖의 검사는 Actions의 Run workflow에서 범위를 골라 직접 실행한다.
-# - main에서는 전체(full)만 실행된다. 사내 Upgrade가 main의 성공한 실행을
-#   전체 검사 통과로 믿기 때문이다. 프로그램 ZIP도 이때만 만든다.
-# 범위별 작업과 묶음별 자료는 tests/ees_delivery_suite.py의 plan()이 정한다.
+# PR은 quick, 배포 요청을 포함하는 main 변경은 full. 일반 병합은 건너뛴다.
+# 빈 작업이 성공한 main 검사로 기록되지 않도록 트리거에서 경로를 제한한다.
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths: ['.github/ees-release.txt']
   workflow_dispatch:
     inputs:
       scope:
@@ -112,9 +111,14 @@ jobs:
           retention-days: 7
 
   source-frontend:
-    name: Pinned Native source baseline and EES frontend build
+    name: Build frontend (${{ matrix.variant }})
     needs: plan
     if: needs.plan.outputs.run_source_frontend == 'true'
+    # Separate pristine checkouts. Both legs must succeed before fixtures run.
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, ees]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -154,21 +158,26 @@ jobs:
         run: |
           python -m pip download --no-deps --only-binary=:all: --dest dist/upstream open-webui==0.11.3
       - name: Build the unchanged pinned Native frontend
+        if: matrix.variant == 'baseline'
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: python scripts/build_ees_frontend.py --source-dir dist/open-webui-source --wheel dist/upstream/open_webui-0.11.3-py3-none-any.whl --output-dir dist/frontend-baseline --baseline
       - name: Compare official and source-built Native behavior
         id: baseline
+        if: matrix.variant == 'baseline'
         run: python tests/ees_frontend_native_baseline.py --wheel dist/upstream/open_webui-0.11.3-py3-none-any.whl --frontend-dir dist/frontend-baseline --chrome "$(command -v google-chrome)" --output dist/ees-source-baseline
       - name: Build the reviewed EES source patches
+        if: matrix.variant == 'ees'
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: python scripts/build_ees_frontend.py --source-dir dist/open-webui-source --wheel dist/upstream/open_webui-0.11.3-py3-none-any.whl --output-dir dist/frontend
       - name: Verify the actual patched Native source hooks
+        if: matrix.variant == 'ees'
         env:
           EES_TEST_FRONTEND_SOURCE_DIR: dist/open-webui-source
         run: python -X warn_default_encoding -W error::EncodingWarning -m unittest tests.test_ees_frontend_build -v
       - name: Share the verified frontend bytes
+        if: matrix.variant == 'ees'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ees-source-frontend-${{ github.sha }}
@@ -178,7 +187,7 @@ jobs:
           compression-level: 0
           retention-days: 7
       - name: Keep the first Native baseline result and screenshots
-        if: always() && steps.baseline.outcome != 'skipped'
+        if: always() && matrix.variant == 'baseline' && steps.baseline.outcome != 'skipped'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ees-source-baseline-${{ github.sha }}
@@ -470,7 +479,7 @@ jobs:
           }
       - name: Run the complete assigned module set
         id: suite
-        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --suite ${{ matrix.suite }} --output dist/ees-results
+        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --suite ${{ matrix.suite }} --parallel --output dist/ees-results
       - name: Require real Windows IOCP accept and subprocess validation
         if: runner.os == 'Windows' && matrix.suite == 'platform'
         run: python -I -B tests/test_ees_deploy_accept.py --require-windows -v
@@ -559,7 +568,7 @@ jobs:
         run: python tests/ees_delivery_fixtures.py --fixture upstream --verify-transfer
       - name: Run the assigned real Native browser integration
         id: native
-        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --suite ${{ matrix.suite }} --output dist/ees-results
+        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --suite ${{ matrix.suite }} --parallel --output dist/ees-results
       - name: Verify actual browser files before artifact upload
         if: always() && steps.native.outcome != 'skipped'
         run: python tests/ees_delivery_suite.py --browser-evidence dist/ees-work-screenshots --output dist/ees-results
@@ -757,3 +766,26 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: ${{ steps.branding.outputs.enabled == 'true' && 90 || 14 }}
+      - name: Show the pinned PowerShell command after upload
+        if: github.ref == 'refs/heads/main' && steps.branding.outputs.enabled == 'true'
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
+          ### EES Workflow 사내 배포
+
+          이 실행이 성공하면 점검 시간에 기존 Windows 계정으로 아래 블록을 한 번 실행하세요.
+          검증된 프로그램이 바뀌면 서비스가 자동으로 재시작됩니다.
+
+          ```powershell
+          & {
+              $ErrorActionPreference = 'Stop'
+              $manage = "$env:USERPROFILE\team-agent-poc\scripts\manage-ees.ps1"
+              $s = & $manage -Action Status | ConvertFrom-Json
+              if ($s.phase -ne 'idle' -or !$s.program_valid -or $s.program_incomplete -ne $false -or !$s.managed_process_running) {
+                  throw 'Check EES status before upgrade.'
+              }
+              & $manage -Action Upgrade -Commit '${{ github.sha }}' -HealthTimeout 120 -Summary
+          }
+          ```
+
+          마지막 줄에서 `result=ok`와 `running=true`를 확인하세요. 실패 시 `stage`, `code`, `changed`를 먼저 확인하세요.
+          EES

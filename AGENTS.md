@@ -63,9 +63,10 @@
 
 ### CI 실행 비용 관리
 
-- PR에서는 빠른 검사만 자동 실행합니다. 브랜치에서 필요한 범위만 추가 실행합니다. 화면 흐름·첫 화면 변경 시 [제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 로컬에서도 실행합니다. main 병합만으로 CI가 실행되지는 않습니다.
+- PR에서는 빠른 검사만 자동 실행합니다. 브랜치에서 필요한 범위만 추가 실행합니다. 화면 흐름·첫 화면 변경 시 [제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 로컬에서도 실행합니다. 일반 병합에는 전체 검사를 추가하지 않습니다.
 - **병합 직전** PR의 최신 커밋에서 빠른 검사 성공과 필요한 추가 검사 결과를 확인합니다. 자동 리뷰가 걸린 PR은 **같은 커밋의 리뷰가 끝난 뒤** 지적을 확인·처리합니다. `python scripts/dev_ees.py ready <PR번호>` 또는 [동일한 직접 대조](docs/development-plan.md)로 점검하고, 승인된 병합에는 확인한 커밋 SHA를 전달합니다. 새 커밋에서는 다시 확인합니다.
-- [사내 배포](docs/ai-development-details.md#delivery) 전에는 대상 main 커밋에서 수동 전체 검사(`full`)를 한 번 실행합니다. 그 실행의 성공과 검증된 프로그램 ZIP만 배포 근거로 씁니다.
+- 사내 배포 준비를 요청받았으면 해당 PR에서 [배포 요청](.github/ees-release.txt) 한 줄을 날짜와 변경 내용으로 갱신합니다. 병합 전에 요청 파일이 main과 다른지 확인합니다. 이미 병합한 버전은 [기존 main 준비 절차](docs/03-openwebui-native-agent.md#ci-scopes)를 따릅니다. 목업·문서·일반 수정만으로 배포를 요청하지 않습니다.
+- 병합 후에는 정확한 main SHA의 전체 검사(`full`)와 프로그램 ZIP을 확인하고 [실행 요약의 짧은 적용 블록](docs/ai-development-details.md#delivery)만 전달합니다. 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다.
 
 <a id="failure-learning"></a>
 
