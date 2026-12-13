@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>EES Workflow · 업무 절차 등록 시안 29 · 6판</title>
+<title>EES Workflow · 업무 절차 등록 시안 29 · 7판</title>
 <!--@mock:provenance-->
 <!--@mock:fonts-->
 <!--@mock:product-css-->
@@ -207,22 +207,12 @@ details>summary{cursor:pointer;font-weight:550;color:#375e98}
 .rx{container-name:rx;container-type:inline-size;max-width:980px;margin:0 auto;min-width:0;padding-bottom:38px;word-break:keep-all;overflow-wrap:anywhere}
 #main>.rx{padding:30px var(--space) 38px;max-width:1110px}
 .rx *{min-width:0}
-.rx .rx-top,.rx .rx-flow,.rx .rx-card{margin-bottom:20px}
+.rx .rx-top,.rx .rx-card{margin-bottom:20px}
 .rx .rx-top,.rx .rx-actions,.rx .rx-cluster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .rx .rx-top,.rx .rx-actions{justify-content:space-between}
 .rx .rx-top h1{font-size:25px;line-height:1.35;margin:6px 0}
 .rx .rx-kicker,.rx .rx-note{font-size:13px;line-height:1.6;color:var(--muted)}
-.rx .rx-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:16px 22px;background:#f3f7fe;border:1px solid #dce6f8;border-radius:12px}
-.rx .rx-node{display:flex;align-items:center;gap:10px;color:#5e687b;line-height:1.5}
-.rx .rx-num{display:inline-flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px;background:white;border:1px solid #d5ddeb;border-radius:50%;font-weight:650}
-.rx .rx-node.active,.rx .rx-bridge{color:var(--blue)}
-.rx .rx-node.active .rx-num{background:var(--blue);border-color:var(--blue);color:white}
-.rx .rx-node.past .rx-num,.rx .rx-check{color:var(--green);background:#e8f6f0;border-color:#c5e8d5}
-.rx .rx-node strong,.rx .rx-node small{display:block}
-.rx .rx-node strong{font-size:15px}
-.rx .rx-node small{font-size:12px;font-weight:500;color:var(--muted)}
-.rx .rx-bridge{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600}
-.rx .rx-bridge:before,.rx .rx-bridge:after{content:"";width:clamp(16px,3vw,56px);height:0;border-top:1px dashed #9ab6e5}
+.rx .rx-check{color:var(--green);background:#e8f6f0;border-color:#c5e8d5}
 .rx .rx-progress{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:13px;color:var(--muted)}
 .rx .rx-progress strong{color:var(--ink);font-size:14px}
 .rx .rx-progress span{margin-left:auto}
@@ -281,19 +271,12 @@ details>summary{cursor:pointer;font-weight:550;color:#375e98}
 .rx .rx-actions .btn,.rx .rx-top .btn{height:auto;min-height:36px;white-space:normal}
 .rx .rx-summary,.rx .rx-body,.rx .rx-card{min-width:0}
 @container rx (max-width:820px){
- .rx .rx-flow{gap:10px;padding:13px}
- .rx .rx-bridge:before,.rx .rx-bridge:after{display:none}
- .rx .rx-node strong{font-size:13px}
- .rx .rx-num{height:26px;width:26px}
  .rx .rx-body,.rx .rx-summary,.rx .rx-card>header,.rx .rx-card>footer{padding:15px}
 }
 @media(max-width:620px){#main>.rx{padding:16px 14px 32px}}
 @container rx (max-width:620px){
- .rx .rx-flow{display:flex;align-items:flex-start;flex-direction:column;gap:9px}
- .rx .rx-bridge{margin-left:12px;padding-left:22px;border-left:1px dashed #96b0d4}
- .rx .rx-node small{font-size:12px}
  .rx .rx-top h1{font-size:22px}
- .rx .rx-top,.rx .rx-flow,.rx .rx-card{margin-bottom:12px}
+ .rx .rx-top,.rx .rx-card{margin-bottom:12px}
  .rx .rx-origin{padding:12px}
  .rx .rx-kv{flex-wrap:wrap;gap:4px}
  .rx .rx-tr{padding:10px 9px;font-size:13px;gap:6px;grid-template-columns:minmax(53px,.75fr) 1fr minmax(65px,.7fr)}
@@ -461,6 +444,7 @@ h2{letter-spacing:-.018em}
 }
 @container workarea (max-width:540px){
  #bar .crumb button,#bar .crumb>svg,.context svg{display:none}
+ #bar .current button[data-act=side]{display:inline-flex}
  .crumb .current{font-size:13px}
  #bar{padding-inline:7px}
  .shell,.editorFoot{--space:14px}
@@ -511,7 +495,34 @@ input[type=search].searchbox{font-size:14px}
 #rows .rowActions{gap:5px}
 #rows .rowActions .ico{width:32px;height:34px;border:none;background:none}
 #rows .rowActions .ico:hover{background:#e7edf5}
-.teamTabs{margin:0 0 14px}
+/* Reuse the existing product work surface and its responsive stage tree. */
+#main[data-ees-work-surface]{overflow:hidden;display:flex}
+#main[data-ees-work-surface] #ees-work-panel{width:100%;flex:1;border:0}
+#main[data-ees-work-surface] #ees-work-content{min-height:0;flex:1;scroll-padding-block:60px 24px}
+.side:has(#ees-work-entry) .switcher{margin-bottom:13px}
+.side #ees-work-entry{margin:0 -6px;flex:none}
+#ees-work-entry .ew-category-body[hidden]{display:none!important}
+#ees-work-entry .ew-category-items button span{overflow-wrap:anywhere}
+#main[data-ees-work-surface] .ew-run-job-under>.rx{flex:1 1 100%;max-width:100%;padding-bottom:0}
+#main[data-ees-work-surface] .rx .rx-card{margin:0}
+#main[data-ees-work-surface] .rx .rx-body{padding:14px}
+#main[data-ees-work-surface] .rx .rx-actions{padding:10px 14px}
+#main[data-ees-work-surface] .rx .rx-linkbox{margin-top:16px}
+#main[data-ees-work-surface] .rx .rx-card>header{display:none}
+#main[data-ees-work-surface] .ew-stage-heading .ew-vd-title h2{white-space:normal;overflow-wrap:anywhere}
+.workNote,.workNotes{min-width:0;overflow-wrap:anywhere}
+.workNote ul{padding-left:18px}
+.workNotes>h3{margin:8px 0 12px}
+.workNotes>div,.workNotes>details{padding:16px 4px;border-top:1px solid var(--line)}
+.workNotes summary{cursor:pointer;font-weight:600}
+.workNotes p,.workNote p{color:var(--muted);margin:4px 0;line-height:1.6}
+.workNote .rx-ids{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
+#main[data-ees-work-surface] .ew-run-job-under .row{min-width:0}
+@container workarea (max-width:640px){
+ #main[data-ees-work-surface] #ees-work-panel .ew-run-tree .ew-run-job-under{padding:11px 8px}
+ #main[data-ees-work-surface] .rx .rx-body{padding:10px}
+}
+
 .teamRow{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:10px;flex-wrap:wrap}
 .teamRow+.teamRow{border-top:1px solid var(--line)}
 .teamRow h3{font-size:15px;letter-spacing:-.015em;font-weight:600}
@@ -695,14 +706,9 @@ input[type=search].searchbox{font-size:14px}
 
 /* 29-05/06. The app bar retains scope, revision and run while results scroll. */
 .rx{max-width:none;padding-bottom:12px}
-.rx .rx-top,.rx .rx-flow{margin-bottom:16px}
+.rx .rx-top{margin-bottom:16px}
 .rx .rx-top h1{font-size:24px;margin:0 0 4px}
 .rx .rx-top>div:first-child{flex:1 1 285px}
-.rx .rx-flow{background:var(--soft);border-color:var(--line);padding:11px 16px;border-radius:8px}
-.rx .rx-bridge{color:var(--muted)}
-.rx .rx-bridge:before,.rx .rx-bridge:after{border-color:var(--ees-line-control)}
-.rx .rx-node strong{font-size:14px}
-.rx .rx-num{height:26px;width:26px}
 .rx .rx-progress{margin-bottom:10px}
 .rx .rx-card h2{font-size:17px}
 .rx .rx-card>header{background:#f7f8fa;border-radius:12px 12px 0 0;padding:12px 20px}
@@ -716,8 +722,7 @@ input[type=search].searchbox{font-size:14px}
 .rx .rx-tr:has(input:focus-visible),.rx .rx-checkline:has(input:focus-visible){box-shadow:inset 0 0 0 2px var(--blue)}
 .rx .rx-card button:disabled{background:var(--ees-surface-hover);border-color:var(--line);color:var(--muted);opacity:1}
 @media(min-width:961px) and (max-height:850px){
- .rx .rx-top,.rx .rx-flow{margin-bottom:11px}
- .rx .rx-flow{padding:8px 14px}
+ .rx .rx-top{margin-bottom:11px}
  .rx .rx-card>header,.rx .rx-card>footer{padding:9px 18px}
  .rx .rx-body{padding:12px 18px}
  .rx .rx-body>div+div,.rx .rx-body>details,.rx .rx-card .rx-checkgroup{margin-top:10px}
@@ -728,14 +733,13 @@ input[type=search].searchbox{font-size:14px}
 @container rx (max-width:620px){
  .rx .rx-top h1{font-size:21px}
  .rx .rx-card>header,.rx .rx-card>footer,.rx .rx-body{padding:12px}
- .rx .rx-flow{padding:10px 12px}
  .rx .rx-progress{flex-wrap:wrap;gap:6px}
  .rx .rx-progress progress{width:60px}
  .rx .rx-subheader{gap:4px 8px}
 }
 </style></head>
 <body>
-<div class="ribbon"><span class="row"><b id="screenNo">29-01</b><b class="edition">6판</b><span>시안 · 저장·실행 안 됨</span></span><span class="noticeText">예시 데이터로만 동작합니다. 새로고침하면 초기화됩니다.</span><button data-act="reset" title="시안 초기화">처음 상태로</button></div>
+<div class="ribbon"><span class="row"><b id="screenNo">29-01</b><b class="edition">7판</b><span>시안 · 저장·실행 안 됨</span></span><span class="noticeText">예시 데이터로만 동작합니다. 새로고침하면 초기화됩니다.</span><button data-act="reset" title="시안 초기화">처음 상태로</button></div>
 <div id="app"><div id="side"></div><div id="view"><div id="bar"></div><main id="main" tabindex="-1"></main><div id="bottom"></div></div><div id="support"></div></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
 <div id="toast" role="status"></div>
@@ -814,9 +818,6 @@ function statusOf(d){return !d.pub?'미게시':differs(d)?'수정본 저장됨':
 function stateBadge(d){
  const label=statusOf(d),tone=!d.pub?'gray':differs(d)?'blue':'green';
  return `<span class="pill state ${tone}">${label}</span>`;
-}
-function teamRun(p,cls='small'){
- return btn('execute','시작',cls,'',p.id,`aria-label="${esc(p.name)} 게시본 v${p.version} 시작"`);
 }
 let runs=[{id:'R-103',time:'10:40',ids:['EQ-101','EQ-102','EQ-103']},{id:'R-102',time:'09:15',ids:['EQ-101','EQ-103']}].map(x=>({id:x.id,docId:'a',name:sourceDef.name,time:x.time,version:1,trial:false,outputs:{a1:x.ids},inputs:{},exports:['a1'],sourceRuns:{},jobNames:{a1:'점검 대상 설비 확인'}}));
 let page='home',work=null,filter='전체',query='',recent=['pm','a',docs[1].id],fold=new Set(),undoList=[],navHidden=false,mobOpen=false;
@@ -907,7 +908,7 @@ function cycleIn(next){
  return visit(next,[]);
 }
 const narrow=()=>innerWidth<=960,overlayChat=()=>innerWidth<1420;
-let chatOn=false,chatQuestion='',teamCat='전체';
+let chatOn=false,chatQuestion='';
 const topics=[
  ['첫 절차는 어떻게 만드나요?', '‘새 업무 절차’에서 이름을 적고 ‘작성 시작’을 누르세요. 첫 칸에 ‘서버 접속 확인’처럼 할 일을 적고 ‘작업 추가’를 누르세요.'],
  ['도구를 써도 확인할 수 있나요?', '네. 작업 옆 ‘수정’에서 확인 항목과 도구를 함께 추가할 수 있어요. ‘대상 설비 선정’에는 목록 조회와 현장 확인 두 항목이 함께 들어 있습니다.'],
@@ -922,10 +923,8 @@ function sideHTML(){
  <aside class="side ${compact?'rail':''}" aria-label="주 메뉴">
  <div class="logo row"><b>E</b><span>EES Workflow</span>${narrow()?ico('side','메뉴 닫기','x'):''}</div>
  <div class="switcher">${nav('team','업무','brief',team)}${nav('home','워크스페이스','wrench',!team)}</div>
- <div class="cap">${team?'팀 업무':'업무 관리'}</div>
- ${team?nav('team','게시된 업무','list',true,docs.filter(d=>d.pub).length)+nav('drafts','미게시 절차','edit',false,docs.filter(d=>!d.pub).length):
- nav('home','업무 절차','flow',page==='home'||page==='edit'||page==='run',docs.length)+nav('tools','도구','box',page==='tools',3)}
- ${nav('history','실행 기록','clock',page==='history')}
+ ${team?(compact?nav('side','업무 선택','list'):publishedNav()):`<div class="cap">업무 관리</div>
+ ${nav('home','업무 절차','flow',page==='home'||page==='edit'||page==='run',docs.length)+nav('tools','도구','box',page==='tools',3)+nav('history','실행 기록','clock',page==='history')}`}
  ${!team&&!compact?`<div class="sideLine"></div><div class="cap">최근 열어본 절차</div>
  ${recent.filter(docBy).map(id=>`<button class="navBtn recent" data-act="edit" data-id="${id}" title="${esc(docBy(id).name)}">${ic('file',15)}<span>${esc(docBy(id).name)}</span></button>`).join('')}`:''}
  <div class="footNav">${nav('help','사용 안내','help')}
@@ -948,17 +947,17 @@ function supportHTML(){
 }
 function drawFrame(){
  const run=page==='run',r=run?live.record:null;
- const team=page==='team'||run&&!r.trial;
- const place=run?live.doc.name:({team:'팀 업무',home:'업무 절차',edit:'작성',tools:'도구',history:'실행 기록'}[page]);
+ const team=page==='team';
+ const place=run?live.doc.name:({team:'업무',home:'업무 절차',edit:'작성',tools:'도구',history:'실행 기록'}[page]);
  $('#side').innerHTML=sideHTML();
  $('#support').innerHTML=supportHTML();
  $('#bar').innerHTML=ico('side','메뉴 접기·펼치기','pane','',`aria-expanded="${narrow()?mobOpen:!navHidden}"`)+`<div class="crumb">
- <span class="parent">${team?'업무':'워크스페이스'}</span><span class="parent">${ic('right',14)}</span>
+ ${team?'':`<span class="parent">워크스페이스</span><span class="parent">${ic('right',14)}</span>`}
  ${page==='edit'||run?`<button data-act="${team?'team':'home'}">${team?'팀 업무':'업무 절차'}</button>${ic('right',14)}`:''}
- <span class="current">${esc(place)}</span></div>
+ <span class="current">${team&&(narrow()||navHidden)?'<button data-act="side" class="linkBtn">업무 선택</button>':esc(place)}</span></div>
  <div class="barEnd">
  ${run?`<div class="runContext"><strong class="pill ${r.trial?'blue':'green'}">${r.trial?'시험':'게시본 v'+r.version}</strong><strong>${esc(r.id)}</strong></div>`:''}
- <button class="context" data-act="scope" aria-label="작업 위치 · 헝가리 공장 · EMS">${ic('building',16)}헝가리 공장 <i></i> EMS</button>
+ ${team?'':`<button class="context" data-act="scope" aria-label="작업 위치 · 헝가리 공장 · EMS">${ic('building',16)}헝가리 공장 <i></i> EMS</button>`}
  ${btn('chat','<span>업무 도우미</span>','small'+(chatOn?' is-open':''),'chat','',`aria-label="업무 도우미" aria-expanded="${chatOn}"`)}</div>`;
  $('#view').inert=mobOpen||chatOn&&overlayChat();
  $('#side').inert=chatOn&&overlayChat();
@@ -991,9 +990,10 @@ function beginEdit(d){
  go('edit');
 }
 function render(){
- $('#screenNo').textContent='29-'+({home:'01',edit:'03',tools:'07',history:'08',team:'09',run:page==='run'&&live.record.trial?'05':'06'}[page]);
+ $('#screenNo').textContent='29-'+({home:'01',edit:'03',tools:'07',history:'08',team:live?'06':'09',run:'05'}[page]);
  drawFrame();
- $('#main').innerHTML=`<div class="shell ${page==='edit'?'editing':''}">${page==='edit'?editHTML():page==='run'?runHTML():page==='tools'?toolsHTML():page==='history'?historyHTML():page==='team'?teamHTML():homeHTML()}</div>`;
+ $('#main').toggleAttribute('data-ees-work-surface',page==='team');
+ $('#main').innerHTML=page==='team'?teamHTML():`<div class="shell ${page==='edit'?'editing':''}">${page==='edit'?editHTML():page==='run'?runHTML():page==='tools'?toolsHTML():page==='history'?historyHTML():homeHTML()}</div>`;
  $('#bottom').innerHTML=page==='edit'?footerHTML():'';
 }
 
@@ -1050,11 +1050,177 @@ function showVersions(id){
  const d=docBy(id);
  modal('게시 기록',`<div class="results">${d.history.map(h=>`<div class="teamRow"><div><strong>v${h.version} · ${esc(h.name)}</strong><p class="muted">${esc(h.time)} · 작업 ${h.count}개</p></div>${btn('snapshot','내용 보기','textAct','',id,`data-version="${h.version}"`)}</div>`).join('')}</div>`,btn('close','닫기'));
 }
+// Published work uses the product's stage list. Drafts and past versions stay in the workspace.
+let teamId='pm',tab='work',detail='',picking='',opened=new Set();
+const activeRuns=new Map(),closedGroups=new Set();
+const currentPublication=()=>live?.doc||docBy(teamId).pub;
+const teamStage=(id)=>currentPublication().stages.find(s=>s.jobs.some(j=>j.id===id));
+const taskResult=j=>live?.record.results[j.id];
+const accepted=j=>['적합','완료','실행 완료'].includes(taskResult(j));
+const firstUnfinished=()=>currentPublication().stages.find(s=>!s.jobs.every(accepted));
+function enterTeam(id){
+ teamId=docBy(id)?.pub?id:teamId;
+ live=activeRuns.get(teamId)||null;
+ const d=currentPublication();
+ closedGroups.delete(d.cat);
+ tab='work';detail=picking='';
+ opened=live?.opened||new Set(simpleList(d)?[d.stages[0].id]:[]);
+ if(live&&!opened.size&&firstUnfinished())opened.add(firstUnfinished().id);
+ work=null;go('team');
+}
+const catIcons=['<img class="ew-icon" alt="" src="v4/126c7.svg">','<img class="ew-icon" alt="" src="v4/f6bbc.svg">','<img class="ew-icon" alt="" src="v4/4fb09.svg">'];
+function publishedNav(){
+ const groups=categories.map((cat,i)=>{
+   const items=docs.map(d=>d.pub).filter(p=>p?.cat===cat);
+   const open=!closedGroups.has(cat);
+   return `<div class="ew-category" data-category="${['ops','setup','incident'][i]}">
+   <button class="ew-category-toggle" data-act="group" data-id="${i}" aria-expanded="${open}" aria-controls="group-${i}">${catIcons[i]}<span>${cat}</span><img class="ew-icon" alt="" src="v4/ead50.svg"></button>
+   <div class="ew-category-body" id="group-${i}" aria-hidden="${!open}" ${open?'':'hidden'}><div class="ew-category-items">
+   ${items.map(p=>`<button data-action="workflow" data-act="team" data-id="${p.id}" title="${esc(p.name)}"${teamId===p.id?' aria-current="page"':''}><span>${esc(p.name)}</span></button>`).join('')}
+   </div></div></div>`;
+ }).join('');
+ return `<section id="ees-work-entry" data-ees-work data-work-mode="work" aria-label="업무 탐색">
+ <div class="ew-scope-wrap" data-collapsed="false"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p>
+ <div class="ew-scope"><div class="ew-scope-field"><button data-act="scope" data-scope-trigger="factory"><img class="ew-icon" alt="" src="v4/40095.svg"><small>공장</small><span>헝가리 공장</span><img class="ew-icon" alt="" src="v4/ead50.svg"></button></div>
+ <div class="ew-scope-field"><button data-act="scope" data-scope-trigger="system"><img class="ew-icon" alt="" src="v4/f34f3.svg"><small>시스템</small><span>EMS</span><img class="ew-icon" alt="" src="v4/ead50.svg"></button></div></div></div></div>
+ <nav class="ew-nav-links"><button data-act="tab" data-id="log"><img class="ew-icon" src="v4/c325d.svg" alt=""><span>실행 기록</span></button></nav>
+ <p class="ew-nav-caption">업무</p><nav class="ew-workflows">${groups}</nav></section>`;
+}
+const foldMark='<img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="">';
+const progressText=(label,tone='',quiet=false)=>`<span class="ew-run-state"${quiet?' data-quiet':''}>${tone?`<i class="ew-vd-dot" data-verdict="${tone}"></i>`:'<i class="ew-run-nodot"></i>'}<span>${esc(label)}</span></span>`;
+const places=(tool='',person='')=>`<span class="ew-run-act" data-slot="run">${tool}</span><span class="ew-run-act" data-slot="person">${person}</span>${foldMark}`;
+function publicationJob(j,i){
+ const tool=j.how!=='human',plain=!tool&&!j.checks.length,step=live&&rxStep(j),result=taskResult(j),show=detail===j.id;
+ const title=esc(j.name),todo=tool&&!step?.ran?'실행 필요':'확인 필요';
+ let run='',person='',under='';
+ const mode=tool?rxTool(j):j.checks.length?'항목 확인':'직접 판정';
+ const action=(act,txt,quiet=false)=>`<button class="ew-vd-run" data-act="${act}" data-id="${j.id}" aria-label="${title} ${txt}"${quiet?' data-quiet':''}>${txt}</button>`;
+ if(live){
+  if(plain){
+   person=result?action('pick','판정 바꾸기',accepted(j)):`<span class="ew-vd-confirm"><button class="ew-vd-confirm-main" data-act="approve" data-id="${j.id}" aria-label="${title} 적합">적합</button><button class="ew-vd-confirm-more" data-act="pick" data-id="${j.id}" aria-expanded="${picking===j.id}" aria-label="${title} 다른 판정"><img class="ew-icon" alt="" src="v4/f17e6.svg"></button></span>`;
+  }else if(tool){
+   run=action('tool',step.ran?'다시 실행':'실행',step.ran);
+   if(step.ran&&!result&&!show)person=action('job','결과 확인');
+  }else if(!result)person=action('job',show?'접기':'항목 확인');
+ }
+ if(show){
+  const checks=j.checks.map(t=>`<li>${esc(t)}</li>`).join('');
+  const info=`${j.criteria?`<p>완료 기준 · ${esc(j.criteria)}</p>`:''}${checks?`<ul>${checks}</ul>`:''}`;
+  const evidence=live&&(live.record.outputs[j.id]||live.record.inputs[j.id]);
+  if(picking===j.id){
+   under=`<div class="row wrap" role="group" aria-label="${title} 판정">${['적합','미흡','판단 불가'].map(v=>btn('decide',v,'small','',j.id,`data-value="${v}"`)).join('')}</div>`;
+  }else if(live&&!plain&&!result)under=`<div class="rx">${rxTask(j)}</div>`;
+  else under=`<div class="workNote">${result?`<p>${result} · 김담당 · ${esc(step.time)}</p>`:''}${evidence?rxIDs(evidence):''}${info||(!result?`<p>${esc(j.note||'별도 안내 없음')}</p>`:'')}</div>`;
+ }
+ return `<div class="ew-run-job" role="listitem" data-stage-job="${j.id}" data-expanded="${show}">
+ <div class="ew-run-job-row" data-places="${run||person?'keep':'none'}">
+ <button class="ew-run-job-toggle" data-act="job" data-id="${j.id}" aria-expanded="${show}"><span class="ew-center-task-number" aria-hidden="true">${i+1}</span>
+ <span class="ew-run-job-text"><strong>${title}</strong><small><b>${mode}</b>${j.note?' · '+esc(j.note):''}</small></span></button>
+ ${progressText(result||todo,result?(accepted(j)?'ok':'bad'):'',!result)}${places(run,person)}</div>
+ ${show?`<div class="ew-run-job-under">${under}</div>`:''}</div>`;
+}
+function publicationStage(s,i){
+ const open=opened.has(s.id),n=s.jobs.length,count=s.jobs.filter(accepted).length;
+ const bad=s.jobs.filter(j=>taskResult(j)&&!accepted(j));
+ const state=bad.length?'bad':count===n?'done':count?'doing':'todo';
+ const title=simpleList(currentPublication())?'작업 순서':esc(s.name);
+ const status=!live?progressText(`작업 ${n}개`,'',true):bad.length?progressText(`손볼 작업 ${bad.length}개`,'bad'):count===n?progressText('완료','ok'):progressText(`${count} / ${n} 완료`,'',!count);
+ return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-stage="${s.id}" data-stage-state="${state}" data-open="${open}">
+ <div class="ew-run-stage-row" data-places="none"><button class="ew-run-stage-toggle" data-act="stage" data-id="${s.id}" aria-expanded="${open}">
+ <span class="ew-center-task-number" aria-hidden="true">${i+1}</span><strong>${title}</strong></button>${status}${places()}</div>
+ ${open?`<div class="ew-run-jobs" role="list" aria-label="${title} 작업">${s.jobs.map(publicationJob).join('')}</div>`:''}</div>`;
+}
 function teamHTML(){
- const list=docs.map(d=>d.pub).filter(p=>p&&(teamCat==='전체'||p.cat===teamCat));
- return `<div class="spread headline wrap"><div><h1>팀 업무</h1><p class="muted">팀에 게시된 업무를 예시 데이터로 실행해 보세요.</p></div>${btn('new','새 업무 절차','primary','plus')}</div>
- <div class="tabstrip teamTabs" role="group" aria-label="업무 분류">${['전체',...categories].map(c=>`<button data-act="team" data-id="${c}" class="${c===teamCat?'on':''}" aria-pressed="${c===teamCat}">${c}</button>`).join('')}</div>
- <div class="results teamList">${list.map(p=>`<section class="teamRow"><div><h3>${esc(p.name)}</h3><p class="muted">${p.cat} · ${docCount(p)} · 게시 v${p.version}</p></div><div class="row">${btn('pubDetail','내용 보기','textAct','',p.id)}${teamRun(p,'small')}</div></section>`).join('')||'<div class="noRows">이 분류에는 게시된 절차가 없습니다.</div>'}</div>`;
+ const d=currentPublication(),latest=docBy(teamId).pub,stages=d.stages;
+ const records=runs.filter(r=>!r.trial&&r.docId===teamId),last=records[0];
+ const next=firstUnfinished(),count=stages.filter(s=>s.jobs.every(accepted)).length;
+ let body='';
+ if(tab==='work'){
+  const action=!live?btn('execute',ic('play',14)+'<span>시작</span>','ew-secondary ew-stage-run-button','',d.id)
+    :!next?btn('finish','끝내기','ew-secondary ew-stage-run-button')
+    :!opened.has(next.id)?btn('resume','이어서 하기','ew-secondary ew-stage-run-button','',next.id):'';
+  body=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${stages.length}개</h3>${live?`<span class="ew-stage-completed">${count} / ${stages.length} 완료</span>`:''}${action}</div>
+  <div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">${stages.map(publicationStage).join('')}</div>`;
+  if(!live&&last?.results&&last.exports.length)body+=`<div class="rx">${nextProcedure(last)}</div>`;
+ }else if(tab==='log'){
+  body=`<section class="workNotes"><h3>실행 기록</h3>${live?`<p>${live.record.id} · 진행 중 · 작업 ${live.jobs.filter(accepted).length} / ${live.jobs.length} 완료</p>`:''}
+  ${records.map(r=>`<details><summary>${r.id} · 게시 v${r.version} · ${esc(r.time)} 완료</summary>${Object.entries(r.jobNames).map(([id,name])=>`<p>${esc(name)} · ${esc(r.results?.[id]||'완료')} ${esc((r.outputs[id]||r.inputs[id]||[]).join(', '))}</p>`).join('')}</details>`).join('')||'<p>완료한 회차가 없습니다.</p>'}</section>`;
+ }else body=`<section class="workNotes"><h3>판정 기준</h3>${allJobs(d).map(j=>`<div><strong>${esc(j.name)}</strong><p>${esc(j.criteria||j.note||(j.checks.length?'모든 항목을 확인하세요.':j.how==='human'?'작업을 마치고 적합 여부를 판정하세요.':'조회 결과를 확인하고 확정하세요.'))}</p>${j.checks.map(t=>`<p>· ${esc(t)}</p>`).join('')}</div>`).join('')}</section>`;
+ return `<section id="ees-work-panel" class="ew-vd" data-ees-work data-ees-source-slot data-ees-mode="work" aria-label="업무 패널">
+ <div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+ <header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>${esc(d.name)}</h2>
+ ${d.purpose?`<p class="ew-overview-purpose">${esc(d.purpose)}</p>`:''}
+ <p class="ew-center-scope">헝가리 공장 · EMS · 게시 v${d.version}${live?' · '+live.record.id:''}${latest.version!==d.version?' · 새 회차부터 v'+latest.version:''}</p>
+ ${!live&&last?`<p class="ew-last-run"><i></i>지난 회차 · ${esc(last.time)} 끝남</p>`:''}</div></div></header>
+ <nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기">${Object.entries({work:'업무 내용',log:'실행 기록',rules:'판정 기준'}).map(([id,name])=>`<button data-act="tab" data-id="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</nav>
+ ${body}</div></section>`;
+}
+function paintWork(target,reset=false){
+ const top=reset?0:$('#ees-work-content')?.scrollTop||0;
+ $('#main').innerHTML=teamHTML();
+ const area=$('#ees-work-content');
+ area.scrollTop=top;
+ if(target){
+  const f=area.querySelector(target)||area;
+  f.focus({preventScroll:true});
+  if(f!==area)f.scrollIntoView({block:'nearest'});
+ }
+}
+function markResult(j,value){
+ live.record.results[j.id]=value;
+ rxStep(j).time=now();
+ detail=picking='';
+ paintWork(`[data-act="job"][data-id="${j.id}"]`);
+}
+function workAct(a,el){
+ const id=el.dataset.id;
+ if(a==='group'){
+  const cat=categories[Number(id)],close=!closedGroups.has(cat);
+  if(close)closedGroups.add(cat);else closedGroups.delete(cat);
+  el.setAttribute('aria-expanded',String(!close));
+  const group=$('#group-'+id);group.hidden=close;group.setAttribute('aria-hidden',String(close));return;
+ }
+ if(a==='tab'){if(mobOpen){mobOpen=false;drawFrame()}tab=id;paintWork(`[data-act="tab"][data-id="${tab}"]`,true);return}
+ if(a==='stage'||a==='resume'){
+  if(opened.has(id)&&a==='stage')opened.delete(id);else opened.add(id);
+  paintWork(`[data-act="stage"][data-id="${id}"]`);return;
+ }
+ if(a==='finish'){
+  if(!live||firstUnfinished())return;
+  const r=live.record;r.time=stamp();runs.unshift(clone(r));
+  activeRuns.delete(teamId);enterTeam(teamId);toast('업무를 마쳤습니다. 실행 기록에서 확인할 수 있습니다.');return;
+ }
+ const j=allJobs(currentPublication()).find(x=>x.id===id);
+ if(!j)return;
+ if(a==='approve'||a==='decide'){markResult(j,el.dataset.value||'적합');return}
+ if(live)live.index=live.jobs.indexOf(j);
+ if(a==='tool'){
+  detail=id;picking='';
+  const step=rxStep(j);
+  if(step.ran){
+   const r=live.record;
+   for(const x of live.jobs.filter(x=>x.id===id||x.source==='prev'&&x.fromJob===id)){
+    for(const field of ['outputs','inputs','signatures','sourceRuns','results','checked'])delete r[field][x.id];
+    if(x!==j)delete live.steps[x.id];
+   }
+   r.exports=r.exports.filter(x=>x!==id);
+   step.ran=false;step.checked=[];step.selected=[];step.queried=[];
+  }
+  paintWork();
+  const form=$('.rx');
+  if(j.how==='list'||!rxInfo(j).error)return runAct('run-query',el);
+  const first=form.querySelector('input,select');
+  if(first)first.focus();else form.scrollIntoView({block:'nearest'});
+  return;
+ }
+ picking=a==='pick'&&picking!==id?id:'';
+ detail=a==='pick'||detail!==id?id:'';
+ paintWork(`[data-act="job"][data-id="${id}"]`);
+ if(detail){
+  const under=$(`[data-stage-job="${id}"] .ew-run-job-under`);
+  if(picking)under.querySelector('button')?.focus();
+  if(under.clientHeight<$('#ees-work-content').clientHeight*.7)under.scrollIntoView({block:'nearest'});
+ }
 }
 let creation,creationDrafts;
 function createOpen(id=''){
@@ -1225,7 +1391,7 @@ function footerHTML(){
  if(unsaved||!any)action=btn('save','저장',any?'primary':'','','',any?'':'disabled');
  else if(issue||empty)action=btn('try','문제 확인','small');
  else if(!p||differs(d))action=btn('publish',p?'다시 게시':'팀에 게시','primary');
- else action=btn('team','팀 업무 보기','','',p.cat);
+ else action=btn('team','팀 업무 보기','','',p.id);
  return `<div class="editorFoot">${btn('home','목록','small','left','','aria-label="업무 절차 목록으로"')}
  <span class="statusText ${unsaved?'pendingText':''} ${any&&(issue||empty)?'problem':''}" role="status">${state}</span>${action}</div>`;
 }
@@ -1267,12 +1433,12 @@ function taskMode(j){
 }
 function snapshotView(id,version){
  const d=docBy(id);
- const p=version?d.history?.find(h=>h.version===version)?.snapshot:d.pub;
+ const p=d.history?.find(h=>h.version===version)?.snapshot;
  if(!p)return;
  const current=p.version===d.pub.version;
  modal(`게시본 v${p.version}`,`<div class="stack"><div><h3>${esc(p.name)}</h3><p class="muted">${p.cat} · ${docCount(p)} · ${current?'최신 게시본':'이전 버전'}</p></div>
  ${p.purpose?`<p>${esc(p.purpose)}</p>`:''}
- ${p.stages.map((s,i)=>`<section class="snapshot"><strong>${simpleList(p)?'작업 순서':(i+1)+'단계 · '+esc(s.name)}</strong>${s.jobs.map((j,k)=>`<details><summary>${k+1}. ${esc(j.name)} <small>${taskMode(j)}</small></summary><p>${esc(j.note||'별도 안내 없음')}</p>${j.how!=='human'?`<p>${methods[j.how]} · ${esc(explainJob(j))}</p>`:''}${j.criteria?`<p>완료 기준 · ${esc(j.criteria)}</p>`:''}${j.checks.length?`<ul>${j.checks.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}</details>`).join('')}</section>`).join('')}</div>`,btn('close','닫기')+(current&&page==='team'?teamRun(p,'primary'):''));
+ ${p.stages.map((s,i)=>`<section class="snapshot"><strong>${simpleList(p)?'작업 순서':(i+1)+'단계 · '+esc(s.name)}</strong>${s.jobs.map((j,k)=>`<details><summary>${k+1}. ${esc(j.name)} <small>${taskMode(j)}</small></summary><p>${esc(j.note||'별도 안내 없음')}</p>${j.how!=='human'?`<p>${methods[j.how]} · ${esc(explainJob(j))}</p>`:''}${j.criteria?`<p>완료 기준 · ${esc(j.criteria)}</p>`:''}${j.checks.length?`<ul>${j.checks.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}</details>`).join('')}</section>`).join('')}</div>`,btn('close','닫기'));
 }
 function refreshFoot(){
  if(page!=='edit')return;
@@ -1348,7 +1514,7 @@ function publish(){
  const {pub,history,...content}=clone(work);
  work.pub={...content,version:n};work.history=[{version:n,name:work.name,time:stamp(),count:allJobs(work).length,snapshot:clone(work.pub)},...(history||[])];
  remember(work);undoList=[];render();
- modal('게시가 완료되었습니다',`<div class="stack"><div class="row">${sign('checkCircle','teal')}<h3>${esc(work.name)} · v${n}</h3></div><p>팀 업무 목록에 반영했습니다. 이 창에서만 확인할 수 있습니다.</p>${share.length?'<p class="infoBox">실행할 때 선택해 확정한 설비 ID를 다른 절차에서 사용할 수 있습니다.</p>':''}</div>`,btn('home','절차 목록')+btn('team','팀 업무 보기','primary'));
+ modal('게시가 완료되었습니다',`<div class="stack"><div class="row">${sign('checkCircle','teal')}<h3>${esc(work.name)} · v${n}</h3></div><p>팀 업무 목록에 반영했습니다. 이 창에서만 확인할 수 있습니다.</p>${share.length?'<p class="infoBox">실행할 때 선택해 확정한 설비 ID를 다른 절차에서 사용할 수 있습니다.</p>':''}</div>`,btn('home','절차 목록')+btn('team','팀 업무 보기','primary','',work.id));
  });
 }
 function optionsFor(id){
@@ -1688,26 +1854,36 @@ function taskChange(el){taskDrawer.change(el);}
 
 /* Mock 29. A run snapshots its definition. Only completed, published, shared
    list results can leave a run. No timer, storage or external request. */
-let live=null;
-function startRun(id,trial=false,sourceRunId='',guided=false){
+let live=null,serial=103;
+function startRun(id,trial=false,sourceRunId=''){
   const origin=docBy(id), snapshot=trial?origin:origin?.pub;
   if(!snapshot) return toast('게시한 업무 절차를 선택해 주세요.');
   const {pub:ignored,...content}=snapshot, doc=JSON.parse(JSON.stringify(content));
   const jobs=allJobs(doc);
   if(!jobs.length) return toast('작업을 추가한 뒤 다시 시도해 주세요.');
-  const n=Math.max(103,...runs.map(row=>Number(String(row.id).replace(/^R-/,''))||0))+1;
+  if(!trial&&activeRuns.has(id)){
+    enterTeam(id);return toast('진행 중인 회차를 이어서 엽니다.');
+  }
+  const n=++serial;
   const record={id:'R-'+n,docId:id,name:doc.name,version:Number(doc.version||1),trial,time:'',
-    outputs:{},signatures:{},checked:{},inputs:{},exports:[],jobNames:Object.fromEntries(jobs.map(job=>[job.id,job.name])),sourceRuns:{}};
-  // Show the pathway only when the sample producer and recipient still match.
-  if(!trial&&id==='a'&&jobs.some(j=>j.id==='a1'&&j.share)&&
-      allJobs(docBy('b')?.pub).some(j=>j.id==='b1'&&j.source==='external'&&j.fromDoc==='a'&&j.fromJob==='a1'))guided=true;
-  live={doc,record,jobs,guided,index:0,done:false,sourceRunId,steps:{}};
+    results:{},outputs:{},signatures:{},checked:{},inputs:{},exports:[],jobNames:Object.fromEntries(jobs.map(job=>[job.id,job.name])),sourceRuns:{}};
+  live={doc,record,jobs,index:0,done:false,sourceRunId,steps:{}};
+  if(!trial){
+    live.opened=new Set(page==='team'&&id===teamId?opened:[]);
+    live.opened.add(doc.stages[0].id);
+    activeRuns.set(id,live);enterTeam(id);
+    if(sourceRunId&&jobs[0].source==='external'){
+      detail=jobs[0].id;
+      paintWork('[data-rx="source"]');
+    }
+    return;
+  }
   page='run';
   rxPaint(true);
   document.querySelector('.rx-top h1')?.focus({preventScroll:true});
 }
 function rxPaint(top=false){
-  render();
+  if(page==='team')paintWork();else render();
   const main=document.querySelector('#main');
   if(main&&top)main.scrollTop=0;
   const all=main?.querySelector('[data-rx="all"]');
@@ -1773,16 +1949,6 @@ function rxInfo(job){
   const unknown=resolved.filter(id=>!machines.some(m=>m.id===id));
   if(unknown.length)error='예시에 없는 설비 ID입니다. '+unknown.join(', ')+' 값을 확인해 주세요.';
   return {ids,resolved,error,record,srcName,origin,candidates};
-}
-function rxRoute(){
-  if(!live.guided)return '';
-  const left=live.record.docId==='a',a=docBy('a')?.pub,b=docBy('b')?.pub;
-  const from=left?live.record:runs.find(r=>r.id===live.steps.b1?.source);
-  const ids=from?.outputs?.a1||[];
-  const node=(i,label,state,caption)=>'<div class="rx-node '+state+'"><span class="rx-num">'+(state==='past'?ic('check',18):i)+'</span><div><strong>'+esc(label)+'</strong><small>'+esc(caption)+'</small></div></div>';
-  return '<div class="rx-flow">'+node(1,a?.name||'대상 설비 선정',left&&!live.done?'active':ids.length?'past':'',ids.length?from.id+' · '+ids.length+'대 확정':'조회 결과에서 대상 선택')+
-    '<div class="rx-bridge">'+ic('link',15)+' 설비 ID 전달 '+ic('arrow',15)+'</div>'+
-    node(2,b?.name||'설비 상태 점검',left?'':live.done?'past':'active',!left&&live.done?'상태 확인 완료':'선택한 설비의 상태 조회')+'</div>';
 }
 function rxUpstream(job,info){
   const step=rxStep(job),{ids,record,candidates,srcName,origin}=info;
@@ -1899,37 +2065,38 @@ function rxHistory(){
     return '<div class="rx-done"><div class="rx-cluster"><span class="rx-check">'+ic('check',16)+'</span><div><strong>'+esc(job.name)+'</strong><p class="rx-note">'+esc(detail.join(' · '))+'</p></div></div>'+rxIDs(ids)+'</div>';
   }).join('');
 }
-function rxFinished(){
-  const r=live.record;
-  const targets=docs.filter(d=>d.id!==r.docId&&d.pub&&allJobs(d.pub).some(j=>['single','status'].includes(j.how)&&j.source==='external'&&j.fromDoc===r.docId&&r.exports.includes(j.fromJob)));
-  if(live.guided)targets.sort((a,b)=>Number(b.id==='b')-Number(a.id==='b'));
-  const lead=r.trial?'이 시험 결과는 다른 업무 절차에서 사용할 수 없습니다.':r.exports.length?'확정한 설비 ID를 연결된 절차에서 사용할 수 있습니다.':'이 회차에서 확인한 작업과 결과입니다.';
-  const next=targets.length?'<div class="rx-origin rx-linkbox"><div class="rx-heading">'+ic('link',16)+' 다른 절차에서 결과 사용 '+rxTag('기능 제안')+'</div><p>받는 절차를 열면 '+esc(r.id)+' 회차의 설비 ID가 입력됩니다. 조회 전에 회차를 바꿀 수 있어요.</p>'+
+function nextProcedure(r){
+  const targets=docs.filter(d=>d.id!==r.docId&&d.pub&&allJobs(d.pub).some(j=>['single','status'].includes(j.how)&&j.source==='external'&&j.fromDoc===r.docId&&compatible(r,docBy(r.docId).pub,j.fromJob)));
+  if(r.docId==='a')targets.sort((a,b)=>Number(b.id==='b')-Number(a.id==='b'));
+  return targets.length?'<div class="rx-origin rx-linkbox"><div class="rx-heading">'+ic('link',16)+' 다른 절차에서 결과 사용 '+rxTag('기능 제안')+'</div><p>받는 절차를 열면 '+esc(r.id)+' 회차의 설비 ID가 입력됩니다. 조회 전에 회차를 바꿀 수 있어요.</p>'+
     targets.map((d,i)=>rxButton('continue',esc(d.pub.name)+' 이어서 실행 '+ic('arrow',16),i===0?'primary':'',d.id)).join('')+'</div>':'';
-  const action=rxButton('edit',r.trial?'작성 화면으로 돌아가기':'절차 편집',r.trial?'primary':'','','edit');
-  return '<section class="panel rx-card rx-summary"><div class="rx-result-head"><span class="rx-check big">'+ic('check',22)+'</span><div><h2 tabindex="-1">'+(r.trial?'시험을 마쳤습니다':'모든 작업을 확인했습니다')+'</h2><p class="rx-note">'+esc(lead)+'</p></div></div>'+rxHistory()+next+
-    '<div class="rx-actions">'+rxButton('again',r.trial?'다시 시험':'새 회차 시작','ghost','','refresh')+'<div class="rx-cluster">'+action+rxButton('home','절차 목록',r.trial||next?'':'primary')+'</div></div></section>';
+}
+function rxFinished(){
+  const lead='이 시험 결과는 다른 업무 절차에서 사용할 수 없습니다.';
+  const action=rxButton('edit','작성 화면으로 돌아가기','primary','','edit');
+  return '<section class="panel rx-card rx-summary"><div class="rx-result-head"><span class="rx-check big">'+ic('check',22)+'</span><div><h2 tabindex="-1">시험을 마쳤습니다</h2><p class="rx-note">'+esc(lead)+'</p></div></div>'+rxHistory()+
+    '<div class="rx-actions">'+rxButton('again','다시 시험','ghost','','refresh')+'<div class="rx-cluster">'+action+rxButton('home','절차 목록','')+'</div></div></section>';
 }
 function runHTML(){
   if(!live)return '';
   const {doc,record:r,index,jobs,done}=live;
   const job=jobs[index],stage=doc.stages.find(s=>s.jobs.some(j=>j.id===job?.id));
   const content=done?rxFinished():rxTask(job);
-  const context=r.trial?'시험 중에는 팀 업무와 다른 절차에 결과가 전달되지 않습니다.':'게시 v'+r.version+' · 예시 데이터로 실행합니다.';
+  const context='시험 중에는 팀 업무와 다른 절차에 결과가 전달되지 않습니다.';
   const top='<div class="rx-top"><div><h1 tabindex="-1">'+esc(doc.name)+'</h1><p class="rx-note">'+esc(context)+'</p></div>'+
     (!done?'<div class="rx-cluster">'+rxButton('again','진행 초기화','ghost')+rxButton('edit','작성 화면','',r.docId,'left')+'</div>':'')+'</div>';
   const stageLabel=simpleList(doc)?'작업 순서':stage?(doc.stages.indexOf(stage)+1)+'단계 · '+esc(stage.name):'작업';
   const progress=done?'':'<div class="rx-progress"><strong>'+stageLabel+'</strong><span>작업 '+index+' / '+jobs.length+' 완료</span><progress max="'+jobs.length+'" value="'+index+'" aria-label="완료한 작업"></progress></div>';
   const passed=index&&!done?'<details class="rx-payload"><summary>완료한 작업 '+index+'개</summary>'+rxHistory()+'</details>':'';
-  return '<section class="rx">'+top+rxRoute()+progress+content+passed+'</section>';
+  return '<section class="rx">'+top+progress+content+passed+'</section>';
 }
 function runAct(action,el){
-  if(!live||page!=='run')return;
+  if(!live||!['team','run'].includes(page))return;
   const {record:r,done}=live;
   if(action==='run-home')return home();
   if(action==='run-edit')return edit(r.docId);
   if(action==='run-again'){
-    const restart=()=>startRun(r.docId,r.trial,live.sourceRunId,live.guided);
+    const restart=()=>startRun(r.docId,r.trial,live.sourceRunId);
     if(done)return restart();
     const current=rxStep(live.jobs[live.index]);
     const manual=document.querySelector('.rx [data-rx="manual"]')?.value.trim();
@@ -1948,7 +2115,6 @@ function runAct(action,el){
     return;
   }
   if(action==='run-source')return startRun(el.dataset.id);
-  if(action==='run-continue')return startRun(el.dataset.id,false,r.id,live.guided&&r.docId==='a'&&el.dataset.id==='b');
   if(done)return;
   const job=live.jobs[live.index],step=rxStep(job);
   function warn(text){step.error=text;rxPaint();document.querySelector('.rx-warn')?.scrollIntoView({block:'nearest'});}
@@ -1999,6 +2165,7 @@ function runAct(action,el){
     if(info.record)r.sourceRuns[job.id]=info.record.id;
   }
   if(checks.length)r.checked[job.id]=checks.slice();
+  if(page==='team')return markResult(job,job.how==='human'||checks.length?'완료':'실행 완료');
   live.index++;
   if(live.index===live.jobs.length){
     live.done=true;
@@ -2010,7 +2177,7 @@ function runAct(action,el){
 }
 function runChange(el){
   const kind=el?.dataset?.rx;
-  if(!kind||!live||live.done||page!=='run')return;
+  if(!kind||!live||live.done||!['team','run'].includes(page))return;
   const job=live.jobs[live.index],step=rxStep(job);
   step.error='';step.notice='';
   if(['manual','source','one'].includes(kind)){
@@ -2043,7 +2210,7 @@ function handleAction(a,el){
  if(a==='scope')return modal('작업 위치','<div class="stack"><h3>헝가리 공장 · EMS</h3><p>이 시안에서는 헝가리 공장의 EMS 업무만 예시로 보여 줍니다.</p></div>',btn('close','확인','primary'));
  if(a==='team'||a==='drafts'){
   if(dlg.open)closeModal();mobOpen=false;drawFrame();
-  return exitGuard(()=>{if(a==='drafts'){home();filter='미게시';render();return}teamCat=id||'전체';go('team')});
+  return exitGuard(()=>{if(a==='drafts'){home();filter='미게시';render();return}enterTeam(id)});
  }
  if(a==='yes'){closeModal();yes?.();return}
  if(a==='guardSave'){if(saveDoc()){closeModal();yes?.()}return}
@@ -2051,8 +2218,13 @@ function handleAction(a,el){
  if(a==='reset'){ask('시안을 초기화할까요?','<p>이 창에서 만든 절차와 체험 기록이 사라지고 시작 예시로 돌아갑니다.</p>','초기화',()=>location.reload(),true);return}
  if(a==='help'){mobOpen=false;drawFrame();return guide()}
  if(a.startsWith('task-'))return taskAct(a,el);
+ if(page==='team'&&['stage','job','tab','group','resume','approve','pick','decide','tool','finish'].includes(a))return workAct(a,el);
+ if(page==='team'&&a==='run-continue'){
+  const r=runs.find(x=>!x.trial&&x.docId===teamId);
+  if(r)return startRun(id,false,r.id);
+ }
  if(a.startsWith('run-')){
-  if(['run-edit','run-source'].includes(a)&&!live.done)return exitGuard(()=>runAct(a,el));
+  if(page==='run'&&['run-edit','run-source'].includes(a)&&!live.done)return exitGuard(()=>runAct(a,el));
   return runAct(a,el);
  }
  if(['home','history','tools','new','edit','execute','copy','useRecord'].includes(a)){
@@ -2069,7 +2241,6 @@ function handleAction(a,el){
  }
  if(a==='docOps')return docOps(id);
  if(a==='versions')return showVersions(id);
- if(a==='pubDetail')return snapshotView(id);
  if(a==='snapshot')return snapshotView(id,Number(el.dataset.version));
  if(a==='record')return showRecord(id);
  if(a==='creationMode'){
@@ -2159,7 +2330,9 @@ function handleAction(a,el){
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');
  if(el&&!el.disabled){handleAction(el.dataset.act,el);return}
- const row=e.target.closest('[data-row]');if(row)edit(row.dataset.row);
+ const treeRow=e.target.closest('.ew-run-stage-row,.ew-run-job-row');
+ if(treeRow&&!e.target.closest('.ew-run-act')){treeRow.querySelector('button')?.click();return}
+ const row=e.target.closest('#rows .dataRow[data-row]');if(row)edit(row.dataset.row);
 });
 document.addEventListener('input',e=>{
  const f=e.target;
@@ -2183,7 +2356,7 @@ document.addEventListener('change',e=>{
  if(f.id==='newSource')return chooseSource(f.value);
  if(f.id==='moveTo'&&f.value)return mutate('moveTo',f.dataset.job,f.value);
  if(dlg.open&&f.dataset.tpChange)return taskChange(f);
- if(page==='run'&&f.dataset.rx)runChange(f);
+ if(f.dataset.rx)runChange(f);
 });
 document.addEventListener('paste',e=>{
  const f=e.target;if(!f.dataset.add||f.dataset.add==='stage'||!e.clipboardData)return;
@@ -2209,5 +2382,9 @@ document.addEventListener('keydown',e=>{
 dlg.addEventListener('cancel',e=>{e.preventDefault();if($('#tp-root'))taskClose();else closeModal()});
  dlg.addEventListener('click',e=>{if(e.target===dlg&&$('#tp-root')&&e.clientX<dlg.getBoundingClientRect().left)taskClose()});
 for(const bp of [961,1420])window.matchMedia('(min-width:'+bp+'px)').addEventListener('change',()=>{mobOpen=false;navHidden=false;drawFrame()});
-render();
+if(location.hash==='#work'){
+ enterTeam('pm');
+ opened.add(currentPublication().stages[0].id);
+ paintWork();
+}else render();
 </script></body></html>

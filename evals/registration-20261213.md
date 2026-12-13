@@ -2,9 +2,23 @@
 
 [시안과 범위](../docs/mockups/ees-work/registration-20261213/README.md) · [첫 사용자 확인 기준](scenarios.md#workflow-usability)
 
+## 7판
+
+[7판 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)을 공식 wheel 글꼴로 두 번 빌드해 바이트 일치를 확인했다. SHA-256은 `1a134b35384828487d8babf3175c0dbd14e5f38a4f88736a3f858fd4a32b8fbe`다. Chromium 158.0.8127.0에서 Playwright로 외부 연결을 끄고 합성 자료만 사용했다.
+
+| 확인 범위 | 관찰한 결과 |
+|---|---|
+| [시작 전](../docs/mockups/ees-work/registration-20261213/v7-open.png) | 업무 분류를 접고 펼쳤다. 게시한 업무를 선택하고 단계·작업을 열거나 판정 기준과 실행 기록을 볼 때 팝업이 열리지 않았다. 미게시 절차와 수정본의 추가 작업은 업무 목록과 본문에 나타나지 않았다. |
+| [진행 중](../docs/mockups/ees-work/registration-20261213/v7-run.png) | 교대 근무 인수인계에서 미흡 판정을 적합으로 바꾸고 다른 업무를 열었다가 돌아왔다. 진행 상태가 유지됐고 나머지 작업을 마치자 완료 회차가 기록됐다. |
+| 조회와 전달 | 예방점검의 대상을 EQ-101에서 EQ-102로 바꾸고 뒤 작업의 기존 확인이 해제되는지 확인했다. 대상 설비 선정에서 확정한 EQ-101·EQ-103만 설비 상태 점검으로 전달됐다. 회차를 바꾸면 다시 조회해야 했다. |
+| 게시와 재게시 | 작업 두 개를 새로 게시해 ‘팀 업무 보기’로 열었다. 진행 중 세 번째 작업을 추가해 v2를 게시했다. 진행 중인 v1은 두 작업 그대로 마쳤고 다음 회차에는 세 작업이 표시됐다. |
+| 등록 화면 유지 | 여러 줄 입력, 순서 변경과 취소, 미게시 재진입, 단계 추가·삭제·되돌리기, 게시·재게시와 게시 기록의 v1·v2 읽기 전용 창을 확인했다. |
+
+업무 화면은 너비 360·400·540·760·820·960·961·1000·1200·1280·1366·1440·1536·1920px에서 확인했다. 주요 영역의 가로 넘침, 페이지 오류, 외부 네트워크 요청이 없었다. 등록과 게시 기록은 360·400·760·1000·1366·1920px에서 확인했다. 실제 사용자 관찰, 제품의 동시 실행 정책, 사내 연동과 권한은 검증하지 않았다.
+
 ## 6판
 
-[5판](https://github.com/knadalkim-a11y/team-agent-poc/blob/1cde6c541d8bcfe87d9e264596c2eaed69cd8827/docs/mockups/ees-work/design-mock-29-registration.html)에서 마지막 줄이 순서 변경에서 빠지고, 선택한 문구가 여러 줄 붙여넣기에 남고, 저장한 절차가 이전 검색 조건에 가리는 현상을 재현했다. [6판 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)을 공식 wheel 글꼴로 두 번 빌드해 바이트가 일치하는지 확인했다. SHA-256은 `59c7d9f3f2be326a7c7dd331e40802c460a86fc38884dcd0b833bd2a74338f62`다. Chromium 158.0.8127.0에서 Playwright로 외부 연결을 끄고 합성 자료만 사용했다.
+[5판](https://github.com/knadalkim-a11y/team-agent-poc/blob/1cde6c541d8bcfe87d9e264596c2eaed69cd8827/docs/mockups/ees-work/design-mock-29-registration.html)에서 마지막 줄이 순서 변경에서 빠지고, 선택한 문구가 여러 줄 붙여넣기에 남고, 저장한 절차가 이전 검색 조건에 가리는 현상을 재현했다. [6판 HTML](https://github.com/knadalkim-a11y/team-agent-poc/blob/48b5018b23cbfc11a11bb662a125009458c4b638/docs/mockups/ees-work/design-mock-29-registration.html)을 공식 wheel 글꼴로 두 번 빌드해 바이트가 일치하는지 확인했다. SHA-256은 `59c7d9f3f2be326a7c7dd331e40802c460a86fc38884dcd0b833bd2a74338f62`다. Chromium 158.0.8127.0에서 Playwright로 외부 연결을 끄고 합성 자료만 사용했다.
 
 | 확인 범위 | 창 너비(px) | 관찰한 결과 |
 |---|---|---|
