@@ -130,8 +130,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.click('#ees-work-site-trigger')
         self.click('[data-action=choose_factory][data-factory-id=phase3-factory]')
         self.open_procedure(key, fixture['workflow']['name'])
-        # Before a round every stage is folded; the card of the written tool is under its stage.
-        self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'false')
+        # A published tool card stays visible under the initially open first stage.
+        self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
         self.unfold_stage('stage')
         self.wait("document.querySelector('[data-authored-stage]')")
         self.phase3_capture('tools-phase3-o15a-before-execution')
@@ -403,10 +403,9 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         return key, run
 
     def stage_capture(self, label):
-        """Layout of the procedure screen (2026-12-01, design mock 24 revision 2).
+        """Mock 40 keeps the procedure control and visible row actions aligned at the right.
 
-        Also check the 2026-12-13 revision of the heading row. The procedure button keeps its right edge,
-        and column captions, when visible in its place, line up with the status, tool and person columns.
+        An empty action no longer reserves a captioned column. Collapsed rows stay compact on desktop.
         """
         self.wait_for_work_layout(self.browser.evaluate('innerWidth'))
         self.wait("!document.querySelector('[data-ees-motion=opening],[data-ees-motion=closing]')")
@@ -415,11 +414,13 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             const styled=e=>{const s=getComputedStyle(e);return {...rect(e),fontSize:s.fontSize,lineHeight:s.lineHeight,background:s.backgroundColor,border:s.borderWidth};};
             const shown=e=>e.getClientRects().length>0;
             const button=panel.querySelector('.ew-stage-summary .ew-stage-run-button');
-            const columns=[...panel.querySelectorAll('.ew-run-columns>span')].filter(shown);
-            const job=panel.querySelector('.ew-run-tree .ew-run-job-row');
+            const jobActions=[...panel.querySelectorAll('.ew-run-job-row')].map(row=>{
+                const buttons=[...row.querySelectorAll('.ew-run-act button')].filter(shown);
+                return {row:rect(row),buttons:buttons.map(rect)};
+            });
             return {viewport:{width:innerWidth,height:innerHeight},panel:rect(panel),overflow:panel.scrollWidth-panel.clientWidth,
-                button:button?rect(button):null,columns:columns.map(rect),
-                slots:job?[...job.querySelectorAll(':scope>.ew-run-state,:scope>.ew-run-act')].map(rect):[],
+                button:button?rect(button):null,jobActions,
+                columns:panel.querySelectorAll('.ew-run-columns').length,
                 header:styled(document.querySelector('[data-ees-work-toolbar]')),title:styled(panel.querySelector('.ew-procedure-run .ew-vd-head h2')),
                 tree:panel.querySelector('#ees-run-tree')?{...rect(panel.querySelector('#ees-run-tree')),inner:panel.querySelector('#ees-run-tree').clientWidth}:null,
                 stages:[...panel.querySelectorAll('.ew-run-tree .ew-run-stage')].map(e=>({stage:e.dataset.stage,open:e.dataset.open,...rect(e.querySelector('.ew-run-stage-row'))})),
@@ -435,22 +436,29 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # The title step is 24px/32px since design mock 22 revision 1 (2026-11-26).
         self.assertEqual(observed['title']['lineHeight'], '32px', observed)
         if observed['button']:
-            self.assertFalse(observed['columns'])
             button, tree = observed['button'], observed['tree']
             self.assertAlmostEqual(button['x'] + button['width'], tree['x'] + tree['width'], delta=1)
-        if observed['columns']:
-            self.assertEqual(len(observed['columns']), 3)
-            self.assertEqual(len(observed['slots']), 3)
-            for column, slot in zip(observed['columns'], observed['slots']):
-                self.assertAlmostEqual(column['x'] + column['width']/2, slot['x'] + slot['width']/2, delta=1)
-        # Stage rows and job rows are one list: each fills the list's width and none reaches past the panel.
+        self.assertEqual(observed['columns'], 0, observed)
+        for job in observed['jobActions']:
+            row = job['row']
+            self.assertGreaterEqual(row['height'], 43 - .5, job)
+            for button in job['buttons']:
+                self.assertGreater(button['width'], 0, job)
+                self.assertGreaterEqual(button['x'], row['x'] - 1, job)
+                self.assertLessEqual(button['x'] + button['width'], row['x'] + row['width'] + 1, job)
+            if job['buttons'] and observed['viewport']['width'] >= 1366:
+                end = max(b['x'] + b['width'] for b in job['buttons'])
+                # Right padding, disclosure icon and the two grid gaps leave 52px.
+                self.assertAlmostEqual(end, row['x'] + row['width'] - 52, delta=2, msg=job)
+        # Stage and job rows fill the tree and stay within the panel.
         left, right = observed['panel']['x'], observed['panel']['x'] + observed['panel']['width']
         for row in observed['stages'] + observed['rows']:
             self.assertGreaterEqual(row['x'], left - 1, (row, observed['panel']))
             self.assertLessEqual(row['x'] + row['width'], right + 1, (row, observed['panel']))
-            self.assertAlmostEqual(row['width'], observed['tree']['inner'], delta=1, msg=(row, observed['tree']))
+            self.assertAlmostEqual(row['x'], observed['tree']['x'], delta=1, msg=row)
+            self.assertAlmostEqual(row['width'], observed['tree']['inner'], delta=1, msg=row)
         for stage in observed['stages']:
-            self.assertGreaterEqual(stage['height'], 52 - .5, stage)
+            self.assertGreaterEqual(stage['height'], 43 - .5, stage)
         # Each of the two places of a row (what the tool does, what the person does) holds one button (a person's
         # usual answer is one button in two parts).
         for act in observed['acts']:
@@ -479,15 +487,14 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertIn('전체 공장 · EMS', self.text('.ew-center-scope'))
         self.assertEqual(self.text('.ew-stage-heading h2'), '배포 산출물 점검')
         self.assertEqual(self.text(stage + ' .ew-run-stage-toggle strong'), '1차 점검')
-        self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-tabs [data-action=stage_tab]')].map(e=>e.textContent.trim())"), ['업무 내용','실행 기록','판정 기준'])
+        self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-tabs [data-action=stage_tab]')].map(e=>e.textContent.trim())"), ['업무 내용','실행 기록'])
         # The round is under way: its stage shows its jobs, and says first what needs seeing to (the failed run).
         self.assertEqual([self.read(stage, 'dataset.open'), self.read(stage, 'dataset.stageState'), self.text(stage + ' [data-stage-status]')],
             ['true', 'attention', '실행 실패 1'])
         self.assertEqual(self.text('.ew-stage-summary h3'), '단계 1개')
         self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '작업 6 / 12 완료')
-        self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-run-columns>span')].filter(e=>e.offsetWidth).map(e=>e.innerText)"),
-                         ['진행 상태', '도구 실행', '직접 확인'])
-        self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-stage-run-button')"))
+        self.assertEqual(self.text('.ew-stage-summary [data-action=stage_next]'), '진행 위치로')
+        self.assertEqual(self.text('.ew-stage-summary [data-action=stage_fold_all]'), '모두 접기')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-stage-job=internal-one],[data-stage-job=internal-two]')"))
         order=run['definition']['nodes']['stage']['children']
         self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('" + stage + " .ew-run-job[data-stage-job]')].map(e=>e.dataset.stageJob)"),
@@ -495,9 +502,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual(self.text('[data-stage-job=job-3] [data-decision-status]'), '실행 실패')
         self.assertEqual(self.text('[data-stage-job=job-0] [data-decision-status]'), '실행 완료')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-stage-job=job-0] [data-action=stage_verdict]')"))
-        # 2026-12-06 (design mock 24 revision 4): every row has two places, what the tool does and what the person
-        # does, and a button never leaves its place. A job that ran keeps 다시 실행, quietly (True); after a failure
-        # it is the thing to do. A person's usual answer has the other answers behind its arrow. 실행 for a job
+        # Only populated tool and person slots take space on desktop. A job that ran keeps 다시 실행,
+        # quietly (True) unless it failed. A person's usual answer has the other answers behind its arrow. 실행 for a job
         # that has not run. The stage has 모두 실행 for its two jobs that have not run.
         acts = self.browser.evaluate("Object.fromEntries([...document.querySelectorAll('" + stage + " .ew-run-job[data-stage-job]')].map(e=>[e.dataset.stageJob,['run','person'].map(slot=>[...e.querySelectorAll('.ew-run-job-row .ew-run-act[data-slot='+slot+'] button')].map(b=>[b.dataset.action || '',b.innerText.trim(),b.hasAttribute('data-quiet')]))]))")
         self.assertEqual(acts, {**{'job-' + str(index): [[['stage_execute', '다시 실행', True]], []] for index in (0, 1, 4, 5, 7, 8)},
@@ -512,14 +518,15 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             const look=(selector,words=selector)=>{const s=getComputedStyle(document.querySelector(selector)),w=getComputedStyle(document.querySelector(words));return [s.borderTopWidth,s.borderTopLeftRadius,s.height,w.fontWeight,s.backgroundColor,s.borderTopColor];};
             return {todo:look('[data-stage-job=job-10] .ew-run-act[data-slot=run]>.ew-vd-run'),retry:look('[data-stage-job=job-3] .ew-run-act[data-slot=run]>.ew-vd-run'),quiet:look('[data-stage-job=job-0] .ew-run-act[data-slot=run]>.ew-vd-run'),
                 answer:look('[data-stage-job=job-2] .ew-run-act[data-slot=person]>.ew-vd-confirm','[data-stage-job=job-2] .ew-run-act[data-slot=person] .ew-vd-confirm-main'),all:look('""" + stage + """ .ew-run-stage-row .ew-run-act[data-slot=run]>.ew-vd-run'),
-                places:[...document.querySelectorAll('[data-stage-job=job-0] .ew-run-job-row .ew-run-act')].map(e=>Math.round(e.getBoundingClientRect().width))};
+                places:[...document.querySelectorAll('.ew-run-job-row .ew-run-act:not(:empty)')].map(e=>Math.round(e.getBoundingClientRect().right))};
         })()""")
         self.assertEqual({tuple(look[:3]) for name, look in looks.items() if name != 'places'}, {('1px', '6px', '34px')}, looks)
         self.assertEqual([looks[name][3] for name in ('todo', 'retry', 'all', 'quiet', 'answer')],
                          ['600', '600', '600', '500', '500'], looks)
         self.assertEqual(looks['todo'][4:], looks['retry'][4:], looks); self.assertEqual(looks['todo'][4:], looks['answer'][4:], looks); self.assertEqual(looks['todo'][4:], looks['all'][4:], looks)
         self.assertNotEqual(looks['quiet'][4], looks['todo'][4], looks)
-        self.assertEqual(looks['places'], [108, 108], looks)
+        self.assertEqual(len(looks['places']), 12, looks)
+        self.assertLessEqual(max(looks['places']) - min(looks['places']), 1, looks)
         self.stage_capture('operations-stage-default-1920')
         # The fold of finished rows is gone; a stage folds as a whole and comes back as it was.
         self.click(stage + ' .ew-run-stage-toggle')
@@ -580,11 +587,12 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertIn('조건부 승인', self.text('#stage-evidence-job-2'))
         self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('#stage-evidence-job-2 [data-human-selection] b')].map(e=>e.textContent)"), ['조건부 승인 선택', '승인 선택'])
         self.stage_capture('operations-stage-human-record-480')
-        for tab in ('log', 'rules'):
-            self.click('[data-action=stage_tab][data-tab=' + tab + ']')
-            self.wait("document.querySelector('[data-action=stage_tab][data-tab=" + tab + "][aria-pressed=true]')")
-            self.stage_capture('operations-stage-' + tab + '-480')
-        self.assertIn('조건부 승인', self.text('.ew-vd-rules'))
+        self.click('[data-action=stage_tab][data-tab=log]')
+        self.wait("document.querySelector('[data-action=stage_tab][data-tab=log][aria-pressed=true]')")
+        self.stage_capture('operations-stage-log-480')
+        self.assertIn('1.3 보고서 출력 양식 변경', self.text('.ew-vd-log'))
+        self.assertIn('조건부 승인', self.text('.ew-vd-log'))
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-tab=rules],.ew-vd-rules')"))
 
     def test_operations31_preexecution_navigation_creates_no_run_or_attempt(self):
         self.command('save_factory', factory_id='figma-factory-a', system_id='EMS', name='공장 A', attributes={})
@@ -603,16 +611,25 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.wait('innerWidth===' + str(width))
             self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-start')"))
             self.assertEqual(self.text('#ees-work-panel.ew-vd h2'), '배포 산출물 점검')
-            # Before a round every stage is folded and says how many jobs it has; ⋯ (the run's details) is off.
-            self.assertEqual([self.read(stage, 'dataset.open'), self.read(stage, 'dataset.stageState')], ['false', 'idle'])
+            # On first entry the first nonempty stage is open; the explicit fold at the end of this
+            # iteration survives a resize. Neither opening nor folding starts a round.
+            initial = width == 1920
+            self.assertEqual([self.read(stage, 'dataset.open'), self.read(stage, 'dataset.stageState')], ['true' if initial else 'false', 'idle'])
             self.assertEqual(self.text(stage + ' .ew-run-stage-toggle strong'), '1차 점검')
             self.assertEqual(self.text(stage + ' [data-stage-status]'), '작업 12개')
             self.assertEqual(self.text('.ew-stage-summary h3'), '단계 1개')
             self.assertEqual(self.text('.ew-stage-summary .ew-run-count'), '작업 12개')
             self.assertTrue(self.read('.ew-vd-head [data-action=stage_details]', 'disabled'))
-            self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 0)
+            self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 12 if initial else 0)
+            fold = '.ew-stage-summary [data-action=stage_fold_all]'
+            if initial:
+                self.assertEqual(self.text(fold), '모두 접기')
+                self.click(fold)
+                self.wait("!document.querySelector('[data-stage-job]')")
+            self.assertEqual(self.text(fold), '모두 펼치기')
             self.screenshot('operations31-overview-before-' + str(width))
-            self.unfold_stage('stage')
+            self.click(fold)
+            self.wait("document.querySelectorAll('[data-stage-job]').length === 12")
             self.assertEqual(self.text('#ees-work-panel.ew-vd h2'), '배포 산출물 점검')
             self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 12)
             # No row has a button before the round: 시작 is the one way to begin, and nothing can be run or answered.
@@ -621,7 +638,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('#ees-work-panel .ew-stage-run-button')].map(e=>e.innerText.trim())"), ['시작'])
             self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
             self.stage_capture('operations31-stage-before-' + str(width))
-            for tab in ('log', 'rules', 'work'):
+            for tab in ('log', 'work'):
                 self.click('[data-action=stage_tab][data-tab=' + tab + ']')
                 self.wait("document.querySelector('[data-action=stage_tab][data-tab=" + tab + "][aria-pressed=true]')")
             # The tabs fold nothing: the stage still shows its jobs. A person's job shows its (empty) record read only.
@@ -648,8 +665,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.wait("document.querySelector('#ees-work-site-trigger')?.textContent.includes('공장 A')")
         self.click(control)
         self.wait("document.querySelector('#ees-work-content.ew-procedure-run .ew-center-scope')?.textContent.includes('공장 A · EMS')")
-        # Another factory is another place to work in: the procedure opens folded again.
-        self.assertEqual(self.read(stage, 'dataset.open'), 'false')
+        # Another factory is another place to work in. Its first stage opens afresh.
+        self.assertEqual(self.read(stage, 'dataset.open'), 'true')
         self.screenshot('operations31-overview-factory-a-1920')
         self.unfold_stage('stage')
         self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 12)
@@ -771,9 +788,9 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
                 name = '실행 준비 검증 ' + str(reduced)
                 self.open_procedure(key, name)
                 # 2026-12-01 (design mock 24 revision 2): 시작 of the procedure screen is the one start control. Before the
-                # round the stage is folded and, shown, its rows have no button of their own.
+                # round the first stage is open and its rows have no button of their own.
                 start = '#ees-work-panel .ew-stage-run-button[data-action=overview_start]'
-                self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'false')
+                self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
                 self.unfold_stage('stage')
                 self.assertEqual(self.browser.evaluate("document.querySelectorAll('.ew-run-tree [data-stage-job]').length"), 1)
                 self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-run-tree .ew-run-act button')"))
@@ -828,9 +845,9 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         record = '#stage-under-pump .ew-vd-evidence-toggle[data-action=stage_evidence]'
         folds = lambda: self.browser.evaluate("[...document.querySelectorAll('.ew-run-stage[data-stage=stage] [data-stage-job]')].map(e=>[e.dataset.stageJob,e.dataset.expanded,e.querySelector('.ew-run-job-toggle').dataset.action])")
         sent = lambda: [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
-        # Before the round starts nothing is unfolded and no row has a button. Unfolded by hand, the job that asks
-        # shows its fields, which wait for 시작 as its answer does.
-        self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'false')
+        # Before the round the first stage shows jobs without mutation controls. Opening a job
+        # reveals its instructions and fields which wait for 시작 as its answer does.
+        self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
         self.unfold_stage('stage')
         self.assertEqual(folds(), [['pump', 'false', 'stage_job'], ['look', 'false', 'stage_job']])
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-run-tree .ew-run-act button')"))
@@ -839,7 +856,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # The area holds the values, one line of what is on record and the ways on; the record of answers itself
         # stays behind its own control.
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#stage-evidence-pump')"))
-        self.assertEqual(self.text('#stage-under-pump').split(), ['입력', '압력', 'bar', '비고', '아직', '기록이', '없습니다.', '기록', '작업', '화면', '열기'])
+        self.assertEqual(self.text('#stage-under-pump').split(),
+                         '펌프 압력계의 값을 읽어 적습니다. 입력 압력 bar 비고 아직 기록이 없습니다. 기록 작업 화면 열기'.split())
         self.assertEqual(self.read(record, 'ariaExpanded'), 'false')
         # Folded again, so that what shows after 시작 is what 시작 opened.
         self.click('[data-stage-job=pump] .ew-run-job-toggle')
@@ -859,7 +877,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # its screen (자세히 until design mock 24 revision 4).
         self.unfold_job('look')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#stage-values-look,#stage-evidence-look')"))
-        self.assertEqual(self.text('#stage-under-look').split(), ['아직', '기록이', '없습니다.', '기록', '작업', '화면', '열기'])
+        self.assertEqual(self.text('#stage-under-look').split(),
+                         '누수나 파손이 없는지 봅니다. 아직 기록이 없습니다. 기록 작업 화면 열기'.split())
         self.assertEqual(self.read('#stage-under-look [data-action=job]', 'dataset.jobId'), 'look')
         self.click('[data-stage-job=look] .ew-run-job-toggle')
         self.wait("document.querySelector('[data-stage-job=look]')?.dataset.expanded === 'false'")
@@ -1025,12 +1044,12 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         opened = lambda stage, value: self.wait("document.querySelector('.ew-run-stage[data-stage=" + stage + "]')?.dataset.open === '" + value + "'")
         opened('s2', 'true')
         go = '#ees-work-panel .ew-stage-summary [data-action=stage_next]'
-        # The stage to go on with is open: what to do is on its rows and the heading row has no button. Folded, the
-        # heading row has 이어서 하기.
-        self.assertFalse(self.browser.evaluate('!!document.querySelector(' + json.dumps(go) + ')'))
+        # The shortcut stays visible in either state, and changes from locating to reopening.
+        self.assertEqual(self.text(go), '진행 위치로')
         self.click('.ew-run-stage[data-stage=s2] .ew-run-stage-toggle'); opened('s2', 'false')
         self.wait('document.querySelector(' + json.dumps(go) + ')?.innerText.trim() === "이어서 하기"')
-        for stage in ('s4', 's5', 's6'):
+        # Expand enough rows to scroll the folded stage completely out of sight.
+        for stage in ('s3', 's4', 's5', 's6'):
             self.click('.ew-run-stage[data-stage=' + stage + '] .ew-run-stage-toggle'); opened(stage, 'true')
         measure = """(() => {
             const content=document.querySelector('#ees-work-content'),rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};};
@@ -1052,15 +1071,15 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.browser.call('Input.dispatchMouseEvent', {'type': kind, 'x': point['x'], 'y': point['y'],
                 'button': 'left', 'buttons': int(kind == 'mousePressed'), 'clickCount': 1})
         opened('s2', 'true')
-        self.wait('!document.querySelector(' + json.dumps(go) + ')')
+        self.wait('document.querySelector(' + json.dumps(go) + ')?.innerText.trim() === "진행 위치로"')
         after = self.browser.evaluate(measure)
         # The stage it opened is in sight under the heading row, whole. The stages that were open and are not done
         # stay open (only a stage that is done folds).
         self.assertGreaterEqual(after['row']['top'], after['heading']['bottom'] - .5, after)
         self.assertLessEqual(after['row']['bottom'], after['content']['bottom'], after)
         self.assertAlmostEqual(after['heading']['top'], after['content']['top'], delta=1, msg=after)
-        self.assertEqual(after['open'], ['s2', 's4', 's5', 's6'], after)
-        self.assertTrue(self.browser.evaluate("document.activeElement?.matches('.ew-run-stage[data-stage=s2] .ew-run-stage-toggle')"))
+        self.assertEqual(after['open'], ['s2', 's3', 's4', 's5', 's6'], after)
+        self.assertTrue(self.browser.evaluate("document.activeElement?.matches('.ew-run-stage[data-stage=s2] [data-stage-job=s2a] .ew-run-job-toggle')"))
         self.screenshot('stage-go-on-after')
         # The two places of every row stay inside the list and on their own lines, down to a window of 360px.
         places = """(() => {
@@ -1078,7 +1097,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.browser.evaluate("document.querySelector('#ees-work-content').scrollTop=0")
             got = self.browser.evaluate(places)
             self.assertLessEqual(got['overflow'], 1, got)
-            self.assertGreaterEqual(len(got['rows']), 6, got)
+            self.assertGreaterEqual(len(got['rows']), 10, got)
             self.assertEqual({(row['run'][0], row['run'][2], row['person'][0], row['person'][2]) for row in got['rows']},
                 {(got['rows'][0]['run'][0], 108, got['rows'][0]['person'][0], 108)}, got)
             for row in got['rows']:

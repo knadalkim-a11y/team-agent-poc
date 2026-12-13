@@ -1,0 +1,2144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>40 · 주간 설비 예방점검 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-context="frame">
+.fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr);color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
+.fu-shell *{box-sizing:border-box}
+.fu-side{background:var(--ees-surface-sidebar);border-right:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0}
+.fu-brand{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:15px}
+.fu-brand svg{margin-left:auto;margin-right:6px;color:var(--ees-text-secondary)}
+.fu-logo{width:22px;height:22px;border-radius:6px;background:var(--ees-brand-solid);color:#fff;font-size:12px;display:grid;place-items:center}
+.fu-side-scroll{flex:1;min-height:0;overflow:auto;padding:0 8px}
+.fu-native{display:grid;gap:2px;margin:10px 0 0}
+.fu-native span{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;font-size:14px}
+.fu-native svg{flex:none;color:var(--ees-text-primary)}
+.fu-user{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--ees-line-divider);font-size:14px}
+.fu-user i{position:relative;width:22px;height:22px;border-radius:50%;background:var(--ees-line-control)}
+.fu-user i::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#22a559;border:1.5px solid var(--ees-surface-sidebar)}
+.fu-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.fu-top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--ees-line-divider)}
+.fu-top strong{font-size:15px;font-weight:700}
+.fu-top span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-main #ees-work-panel{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.fu-main #ees-work-panel>div{flex:1;min-height:0}
+/* the program's base style sheet (not one of the two product files) makes every scroll bar .45rem */
+.fu-main ::-webkit-scrollbar{width:.45rem;height:.45rem}
+.fu-main ::-webkit-scrollbar-thumb{border:1px solid #fff;border-radius:9999px;background-color:#d7d7d799}
+</style>
+<style data-demo>
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:white;font:var(--ees-type-body);color:var(--ees-text-primary);word-break:keep-all;overflow-wrap:anywhere}
+body *{box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:1px}
+button img{flex:none}
+.fu-side-scroll{padding:0 7px 0 0}
+.fu-brand strong{font-weight:700;font-size:14px}
+.fu-pref{display:flex;align-items:center;gap:12px;padding:18px 24px 26px}
+.fu-pref svg{color:var(--ees-text-secondary)}
+.fu-user i{background:radial-gradient(circle at 50% 40%,#fff 4px,transparent 5px),radial-gradient(circle at 50% 95%,#fff 7px,#c9c9c9 8px)}
+.fu-side-scroll::-webkit-scrollbar{width:7px}
+.fu-side-scroll::-webkit-scrollbar-thumb{background:#c9ced7;border-radius:6px}
+.fu-main #ees-work-panel{overflow:hidden}
+#message:empty{display:none}
+#message{position:fixed;z-index:100;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 18px;color:white;background:#273d56;font:var(--ees-type-label);border-radius:8px;box-shadow:0 3px 9px #14273f1f;text-align:center;width:max-content;max-width:92vw}
+#message{pointer-events:none}
+#ees-work-panel [hidden]{display:none!important}
+.lab{display:flex;align-items:center;flex:none;gap:18px;padding:6px 16px;background:#f1f4f8;border-bottom:1px solid #d6dee9;font:var(--ees-type-label);color:#485a71}
+.lab b{color:#243b5b}
+.lab label{display:flex;align-items:center;gap:8px}
+.lab small{margin-left:auto;font:var(--ees-type-meta);color:#53647d}
+.lab select{background:#fff;border:1px solid #bcc8d9;color:#233957;border-radius:5px;font:var(--ees-type-label);font-weight:500;padding:4px 9px;min-height:32px;cursor:pointer;min-width:0}
+@media(max-width:1070px){.fu-shell{grid-template-columns:minmax(0,1fr)}.fu-side{display:none}.lab{gap:12px;padding-inline:12px}}
+@media(max-width:948px){.lab label span{display:none}.lab small{max-width:230px;text-align:right}}
+@media(max-width:790px){.fu-top{display:none}.lab{display:grid;grid-template-columns:auto 1fr;gap:4px 8px}.lab small{grid-area:1/2/2/3;font-size:11px;line-height:15px}.lab label{grid-row:2}.lab select{width:100%;font-size:12px}.lab label:nth-child(2){min-width:150px}.lab label:nth-child(3){max-width:210px}}
+@media(max-width:400px){.lab{padding-inline:8px;font-size:12px}.lab select{padding-inline:5px}.lab small{font-size:10.5px;letter-spacing:-.01em}}
+</style>
+<style data-new-screen="simple">
+/* Selection and history retain the controls and type of the previous design. */
+#ees-work-panel .flow-sub{color:var(--ees-text-secondary);font:var(--ees-type-label);font-weight:400}
+#ees-work-panel .flow-body{flex:1 1 100%;display:grid;min-width:0;gap:10px;font:var(--ees-type-label);color:#24364a}
+#ees-work-panel .flow-body :is(p,dl,dt,dd){margin:0}
+#ees-work-panel .flow-link{background:transparent;border:0;padding:0;min-height:24px;display:inline-flex;align-items:center;justify-content:flex-start;text-align:left;gap:5px;font:var(--ees-type-label);color:#20579b;font-weight:500;border-radius:3px;overflow-wrap:anywhere}
+#ees-work-panel .flow-link:hover{text-decoration:underline;text-underline-offset:3px;color:#133e73;background:transparent}
+#ees-work-panel .flow-link.jump{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a3b8d3}
+#ees-work-panel .flow-link.jump:hover{text-decoration-color:currentColor}
+#ees-work-panel .flow-link img{width:14px;height:14px}
+#ees-work-panel .flow-link[aria-expanded=true] img{transform:rotate(180deg)}
+#ees-work-panel .flow-body :is(.flow-facts,.eq-list,.review-grid){display:grid;gap:6px;min-width:0}
+#ees-work-panel .flow-body .flow-facts>div,#ees-work-panel .flow-body .links-row{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:baseline;gap:6px 14px}
+#ees-work-panel .flow-body .flow-facts>div>dt,#ees-work-panel .links-row>span{font:var(--ees-type-label);font-weight:500;color:#51627a}
+#ees-work-panel .flow-facts .flow-link{justify-self:start}
+#ees-work-panel .flow-body .links-row{display:flex;flex-wrap:wrap;gap:4px 18px}
+#ees-work-panel .flow-body .links-row>span{min-width:101px}
+#ees-work-panel .flow-body .links-row:not(.need),#ees-work-panel .flow-body .back-row{border-top:1px solid #d9e3ee;padding-top:8px}
+#ees-work-panel .flow-body .eq-piece{display:grid;grid-template-columns:83px minmax(0,1fr);gap:10px}
+#ees-work-panel .flow-results,#ees-work-panel .pick-box{overflow:hidden;border-radius:7px;border:1px solid #d4dfec;background:#fff}
+#ees-work-panel .flow-results>div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(118px,1.9fr) minmax(90px,1.35fr);gap:8px;align-items:center;padding:7px 14px;min-height:34px;border-bottom:1px solid var(--ees-line-divider)}
+#ees-work-panel .flow-results>div:first-child{background:#f6f8fb;color:#536580;font:var(--ees-type-meta);font-weight:500;min-height:30px;padding-top:5px;padding-bottom:5px}
+#ees-work-panel .flow-results>div:last-child,#ees-work-panel .pick-box label:last-child{border-bottom:0}
+#ees-work-panel .flow-results>div:not(:first-child)>span:last-child{font-weight:600}
+#ees-work-panel .halt{color:#8c4c18}
+#ees-work-panel :is(.flow-body,.bridge) .difference{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d5e0ef;background:#fff;max-width:710px;overflow:hidden;border-radius:7px}
+#ees-work-panel .difference>div{display:grid;gap:5px;padding:12px 16px}
+#ees-work-panel .difference>div:first-child{background:#f8f9fb;border-right:1px solid #dce3ec;color:#57647a}
+#ees-work-panel .difference>div:last-child{color:#183e72}
+#ees-work-panel .difference strong{font:var(--ees-type-label);font-weight:500}
+#ees-work-panel .difference b{font-weight:700}
+#ees-work-panel .difference span{font:var(--ees-type-body);font-weight:400;font-variant-numeric:tabular-nums}
+#ees-work-panel .previous summary,#ees-work-panel .completed-list summary{cursor:pointer}
+#ees-work-panel .previous summary{color:var(--ees-accent);width:fit-content;font-weight:500;padding:2px 0}
+#ees-work-panel .previous[open] .flow-results{margin-top:6px}
+#ees-work-panel .pick,#ees-work-panel .audit{display:grid;gap:10px;max-width:740px}
+#ees-work-panel .pick-top,#ees-work-panel .picked,#ees-work-panel .pick-actions,#ees-work-panel .audit-head{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center}
+#ees-work-panel .pick-actions{justify-content:flex-end;gap:8px}
+#ees-work-panel .pick-actions button{font:var(--ees-type-label);font-weight:600;min-height:34px;padding:4px 14px;border-radius:6px}
+#ees-work-panel .pick-actions .ew-primary:not(:disabled){background:#285e9f;color:#fff;border-color:#285e9f}
+#ees-work-panel .audit-head{justify-content:space-between}
+#ees-work-panel .audit-head span,#ees-work-panel .pick-top span,#ees-work-panel .picked span{color:#536580;font:var(--ees-type-label)}
+#ees-work-panel :is(.pick-top,.picked) strong{font:var(--ees-type-body);font-weight:700}
+#ees-work-panel .pick-box label{display:grid;grid-template-columns:20px 90px 1fr;align-items:center;gap:10px;min-height:38px;cursor:pointer;padding:6px 12px;margin:0;border-bottom:1px solid var(--ees-line-divider);font:var(--ees-type-label)}
+#ees-work-panel .pick-box label:hover{background:#f6f9fd}
+#ees-work-panel .pick-box label:has(input:not(:checked)){color:#626e81;background:#f7f9fc}
+#ees-work-panel .pick-box input{width:16px;height:16px;margin:0;accent-color:#285e9f;cursor:pointer}
+#ees-work-panel .reason{display:grid;gap:6px;grid-template-columns:80px 1fr;align-items:center;font:var(--ees-type-label)}
+#ees-work-panel .reason input{width:100%;min-width:0;padding:7px 10px;border:1px solid var(--ees-line-control);border-radius:6px;background:white;font:var(--ees-type-label);color:var(--ees-text-primary)}
+#ees-work-panel .selection-note{font:var(--ees-type-label);color:#8b471a}
+#ees-work-panel .selection-note:empty{display:none}
+#ees-work-panel .audit{background:white;border:1px solid #d7e0eb;border-radius:8px;padding:14px 16px;gap:6px}
+#ees-work-panel .audit-item{display:grid;grid-template-columns:90px minmax(0,222px) 42px;gap:10px}
+#ees-work-panel .audit-item b:not(.warn){color:#166846}
+#ees-work-panel .audit p{border-top:1px solid var(--ees-line-divider);margin-top:4px;padding-top:9px;white-space:pre-wrap}
+#ees-work-panel .audit p b{padding-right:8px}
+#ees-work-panel .flow-body .review-grid>div{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:baseline;gap:10px}
+#ees-work-panel .flow-section,#ees-work-panel .history-title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:20px 0 12px}
+#ees-work-panel .history-title{align-items:center;justify-content:space-between;padding:20px 0 0}
+#ees-work-panel .flow-section h3{margin:0;font:var(--ees-type-heading);color:#192c42}
+#ees-work-panel .flow-section span,#ees-work-panel .history-title span{font:var(--ees-type-label);color:var(--ees-text-tertiary)}
+#ees-work-panel .history-title span{padding:2px 8px;background:var(--ees-surface-note);border-radius:4px}
+#ees-work-panel .timeline{margin:0;padding:0;list-style:none}
+#ees-work-panel .timeline li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;border-bottom:1px solid #e4e9f0;padding:12px 2px;font:var(--ees-type-label)}
+#ees-work-panel .timeline li>div{display:flex;align-items:baseline;gap:3px 16px;flex-wrap:wrap}
+#ees-work-panel .timeline li>div>strong{min-width:143px;font-weight:600}
+#ees-work-panel .timeline li>div>small{width:100%;font:var(--ees-type-label);color:#58667a;white-space:pre-wrap}
+#ees-work-panel .timeline li span{color:#465a73}
+#ees-work-panel .timeline li span.event{min-width:124px;color:#204d7a}
+#ees-work-panel time{font-variant-numeric:tabular-nums}
+#ees-work-panel .timeline time,#ees-work-panel .completed-list time{color:#566477}
+#ees-work-panel .recent-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;border:1px solid #d7e0ec;border-radius:var(--ees-radius-control);padding:16px 20px}
+#ees-work-panel .recent-line time{font:var(--ees-type-body);font-weight:600;color:#22334a}
+#ees-work-panel .recent-line strong{font-size:14px;display:flex;align-items:center;gap:8px;color:#166846;font-weight:600}
+#ees-work-panel .recent-line strong:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#28754d}
+#ees-work-panel .recent-line .ew-secondary{display:inline-flex;align-items:center;gap:8px;margin-left:auto;color:#214b7e;min-height:34px;padding:6px 12px;font:var(--ees-type-label);font-weight:600}
+#ees-work-panel .recent-line img{width:14px;height:14px}
+#ees-work-panel .completed-list{border:1px solid #d9e1eb;border-radius:9px;overflow:hidden}
+#ees-work-panel .completed-list details+details{border-top:1px solid #e4e9f0}
+#ees-work-panel .completed-list summary{display:grid;align-items:center;grid-template-columns:24px 1fr 60px 40px 15px;padding:14px 16px;gap:10px;font:var(--ees-type-label)}
+#ees-work-panel .completed-list summary:hover{background:#f5f8fd}
+#ees-work-panel .completed-list summary:after{content:"";width:6px;height:6px;transform:rotate(45deg);border-right:1px solid #596a7f;border-bottom:1px solid #596a7f}
+#ees-work-panel .completed-list details[open] summary:after{transform:rotate(225deg)}
+#ees-work-panel .completed-list summary b{color:#196b50}
+#ees-work-panel .record-info{background:#f6f9fd;padding:0 18px 14px;font:var(--ees-type-label)}
+#ees-work-panel .record-info .timeline li{border:0;padding:8px 0}
+#ees-work-panel .nothing{font:var(--ees-type-body);color:var(--ees-text-secondary)}
+@container focus-panel (max-width:643px){
+ #ees-work-panel .flow-body .flow-facts>div{grid-template-columns:95px minmax(0,1fr);gap:4px}
+ #ees-work-panel .flow-body .links-row>span{min-width:82px}
+ #ees-work-panel .flow-body .links-row{gap:6px 12px}
+}
+@container focus-panel (max-width:535px){
+ #ees-work-panel .flow-body .flow-facts>div,#ees-work-panel .flow-body .review-grid>div,#ees-work-panel .flow-body .difference{grid-template-columns:minmax(0,1fr);gap:4px}
+ #ees-work-panel .difference>div{padding:8px 10px}
+ #ees-work-panel .difference>div:first-child{border-right:none;border-bottom:1px solid #dce3ec}
+ #ees-work-panel .flow-body .links-row>span{width:100%}
+ #ees-work-panel .flow-body .eq-piece{grid-template-columns:66px minmax(0,1fr);gap:6px}
+ #ees-work-panel .pick-box label{grid-template-columns:17px 62px 1fr;padding:7px;gap:5px}
+ #ees-work-panel .reason{grid-template-columns:minmax(0,1fr)}
+ #ees-work-panel .audit{padding:10px}
+ #ees-work-panel .audit-item{grid-template-columns:59px minmax(0,1fr) 28px;gap:6px}
+}
+@media(max-width:670px){
+ #ees-work-panel .flow-results>div{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);padding:6px 7px;gap:6px;font-size:12px}
+ #ees-work-panel .flow-results>div span{overflow-wrap:anywhere}
+ #ees-work-panel .recent-line{padding:14px;gap:10px}
+ #ees-work-panel .recent-line time{width:100%}
+ #ees-work-panel .recent-line .ew-secondary{padding:5px 9px}
+ #ees-work-panel .completed-list summary{grid-template-columns:14px minmax(0,1fr) 45px 28px 8px;padding:12px 10px;gap:7px}
+ #ees-work-panel .timeline li{grid-template-columns:38px minmax(0,1fr);gap:6px}
+ #ees-work-panel .record-info{padding:0 10px 10px}
+ #ees-work-panel .timeline li>div>strong{width:100%}
+ #ees-work-panel .timeline li span.event{min-width:0}
+}
+
+
+#ees-work-panel .sop{container:focus-panel / inline-size;position:relative;isolation:isolate;--ink:#192d46;--muted:#52647c;--blue:#245999;--line:#dce4ee;--soft:#f3f7fc;--pass:#227251;font:var(--ees-type-body);color:var(--ink);font-variant-numeric:tabular-nums}
+#ees-work-panel .sop :is(.doc-tools,.doc-actions,.doc-summary,.stage-command,.ch-state,.line34,.job-name,.state34,.tail-tools,.done-info,.bridge-line,:where(.bridge-line>div)){display:flex;align-items:center}
+#ees-work-panel .sop :is(.plain,.cmd,.stage-command,.job-name){border:none;background:transparent;color:inherit;font:inherit;padding:0;min-width:0;box-shadow:none;letter-spacing:inherit}
+#ees-work-panel .sop button:focus-visible{outline:2px solid #2867b6;outline-offset:-2px}
+#ees-work-panel .sop .doc-tools{position:sticky;top:-24px;background:white;z-index:5;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;min-height:52px;padding:8px 0;border-bottom:1px solid #cad6e6}
+#ees-work-panel .sop .doc-summary{gap:12px;font:var(--ees-type-label);color:var(--muted)}
+#ees-work-panel .sop .doc-summary strong{color:var(--ink);font:var(--ees-type-body);font-weight:650}
+#ees-work-panel .sop .doc-actions{gap:12px}
+#ees-work-panel .sop .plain,#ees-work-panel .sop .cmd{font:var(--ees-type-label);font-weight:550;min-height:32px;color:#344e70;border-radius:5px;white-space:nowrap}
+#ees-work-panel .sop .plain{padding:0 3px}
+#ees-work-panel .sop .plain:disabled{color:#8391a4}
+#ees-work-panel .sop .cmd{padding:4px 13px;color:var(--blue);background:white;border:1px solid #b9cbe1}
+#ees-work-panel .sop .cmd:hover,#ees-work-panel .sop .plain:enabled:hover{color:#1b4b87;border-color:#94afd0;background:#f0f6ff}
+#ees-work-panel .sop .cmd.main-action{background:#285e9f;border-color:#285e9f;color:white}
+#ees-work-panel .sop .cmd.main-action:hover{background:#15477f}
+#ees-work-panel .sop .chapter{position:relative;margin-top:0;border-bottom:1px solid #d5dfeb}
+#ees-work-panel .sop .ch-head{background:white;margin:0;line-height:1}
+#ees-work-panel .sop .chapter[data-open=true] .ch-head{position:sticky;top:calc(var(--tools-height) - 24px);z-index:2;background:#f1f5f9;box-shadow:0 1px 0 #dce4ed}
+#ees-work-panel .sop .stage-command{width:100%;text-align:left;border-radius:0;padding:8px 15px;gap:12px;font:var(--ees-type-body);font-weight:600;min-height:43px;color:var(--ink)}
+#ees-work-panel .sop .stage-command:hover{background:#ecf3fc}
+#ees-work-panel .sop .number34{display:grid;place-items:center;min-width:26px;height:26px;border-radius:6px;background:#edf1f7;color:#435771;font:var(--ees-type-label);font-weight:650}
+#ees-work-panel .sop .ch-name{flex:1;line-height:1.5}
+#ees-work-panel .sop .chapter[data-mode=live] .ch-head{background:#eaf2fe;box-shadow:inset 3px 0 0 #285e9f,0 1px 0 #ceddf0}
+#ees-work-panel .sop .chapter[data-mode=live] :is(.ch-name,.ch-state){color:#1a4c88;font-weight:700}
+#ees-work-panel .sop .chapter[data-mode=live] .number34{background:#2b609f;color:white}
+#ees-work-panel .sop :is(.ch-state,.ch-count,.flagged,.index34,.state34,.hint-type,.cta34 time){font:var(--ees-type-label);color:var(--muted);white-space:nowrap}
+#ees-work-panel .sop .ch-count{width:55px;text-align:right}
+#ees-work-panel .sop .ch-state{gap:4px;justify-content:center;min-width:50px}
+#ees-work-panel .sop .flagged{color:#925118}
+#ees-work-panel .sop :is(.stage-command,.job-name)>img{width:16px;height:16px;opacity:.72;margin-left:6px}
+#ees-work-panel .sop :is(.stage-command,.job-name)[aria-expanded=true]>img{transform:rotate(180deg)}
+#ees-work-panel .sop .chapter[data-mode=done] .ch-state,#ees-work-panel .sop [data-tone=done] .state34,#ees-work-panel .sop .done-info{color:var(--pass)}
+#ees-work-panel .sop .section-body{padding-left:28px;border-left:1px solid #d4dfef;margin-left:27px}
+#ees-work-panel .sop .purpose34{margin:0;padding:9px 14px 9px 0;font:var(--ees-type-label);color:#425670}
+#ees-work-panel .sop .item34{border-top:1px solid #e4eaf1}
+#ees-work-panel .sop .line34{gap:15px;min-height:42px;padding-right:15px}
+#ees-work-panel .sop .job-name{flex:1 1 0;min-height:40px;text-align:left;gap:10px;padding:7px 0;align-self:stretch}
+#ees-work-panel .sop .index34{min-width:33px;font-weight:550;color:#586d89}
+#ees-work-panel .sop .job-copy{display:grid;gap:2px;flex:1}
+#ees-work-panel .sop .job-copy strong{font:var(--ees-type-body);font-weight:500}
+#ees-work-panel .sop .job-copy small{font:var(--ees-type-label);color:var(--muted)}
+#ees-work-panel .sop .job-name>img{width:14px;height:14px;opacity:.62}
+#ees-work-panel .sop .job-name:hover .job-copy strong{color:#19579f;text-decoration:underline;text-underline-offset:3px}
+#ees-work-panel .sop .item34:is([data-tone=focus],[data-expanded=true]) .job-copy strong{color:#174c8c;font-weight:650}
+#ees-work-panel .sop .state34{gap:3px;min-width:76px;justify-content:center}
+#ees-work-panel .sop [data-tone=focus] .state34{color:var(--blue);font-weight:600}
+#ees-work-panel .sop [data-tone=stale] .state34{color:#8d4716;font-weight:600}
+#ees-work-panel .sop [data-tone=wait] .job-copy strong{color:#465771}
+#ees-work-panel .sop .cta34{width:140px;flex:none;display:flex;justify-content:flex-end;align-items:center;min-height:40px}
+#ees-work-panel .sop .cta34 .cmd{min-width:125px}
+#ees-work-panel .sop .cta34 time{color:#5b6b80}
+#ees-work-panel .sop .bridge{background:#f2f6fc;padding:7px 14px;font:var(--ees-type-label);color:#435974;border-top:1px solid #dae5f0;margin-top:3px}
+#ees-work-panel .sop .bridge-line{flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
+#ees-work-panel .sop .bridge-line>div{gap:6px;flex-wrap:wrap}
+#ees-work-panel .sop .bridge-line strong{color:var(--ink);font-weight:650}
+#ees-work-panel .sop .change-copy{padding:7px 0}
+#ees-work-panel .sop .detail34{padding:14px 18px;margin:1px 14px 13px 43px;background:#f6f8fb;border:1px solid var(--line);border-radius:6px}
+#ees-work-panel .sop .guide-text{display:grid;grid-template-columns:106px 1fr;gap:8px;align-items:baseline}
+#ees-work-panel .sop .guide-text b{font-weight:600;color:#344962}
+#ees-work-panel .sop .sources{display:flex;flex-wrap:wrap;align-items:center;gap:4px 15px}
+#ees-work-panel .sop .tail-tools{justify-content:space-between;gap:10px;flex-wrap:wrap;color:#44566b}
+#ees-work-panel .sop .tail-tools>button{margin-left:auto}
+#ees-work-panel .sop .done-info{gap:5px}
+#ees-work-panel .sop :is(button,input){scroll-margin-top:calc(var(--tools-height,58px) + 64px);scroll-margin-bottom:12px}
+#ees-work-panel .sop .doc-tools button{scroll-margin-top:0}
+#ees-work-panel .sop .stage-command{scroll-margin-top:calc(var(--tools-height,58px) + 4px)}
+@container focus-panel (max-width:700px){
+ #ees-work-panel .sop .section-body{margin-left:15px;padding-left:16px}
+ #ees-work-panel .sop .line34{gap:5px;padding-right:5px}
+ #ees-work-panel .sop .stage-command{gap:7px;padding:8px 6px}
+ #ees-work-panel .sop .cta34{width:119px}
+ #ees-work-panel .sop .cta34 .cmd{min-width:110px;padding-inline:8px}
+ #ees-work-panel .sop .doc-actions{gap:8px}
+ #ees-work-panel .sop .detail34{margin-left:0;padding:12px;margin-right:5px}
+ #ees-work-panel .sop .bridge-line{display:grid}
+}
+@container focus-panel (max-width:535px){
+ #ees-work-panel .sop .doc-tools{display:grid;padding-block:8px;gap:4px;grid-template-columns:1fr}
+ #ees-work-panel .sop .doc-actions,#ees-work-panel .sop .doc-summary{justify-content:space-between;gap:2px}
+ #ees-work-panel .sop .doc-actions .cmd{padding-inline:9px}
+ #ees-work-panel .sop .section-body{margin-left:0;padding-left:9px}
+ #ees-work-panel .sop .stage-command{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 15px;column-gap:6px;row-gap:2px;padding-inline:3px}
+ #ees-work-panel .sop .ch-count{width:auto;min-width:35px;font-size:12px}
+ #ees-work-panel .sop .ch-state{min-width:0;font-size:12px}
+ #ees-work-panel .sop .flagged{grid-row:2;grid-column:2/-1;font-size:12px}
+ #ees-work-panel .sop .stage-command>img{margin:0}
+ #ees-work-panel .sop .ch-name{font-size:14px}
+ #ees-work-panel .sop .line34{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;padding:0 2px 0 0}
+ #ees-work-panel .sop .job-name{gap:5px}
+ #ees-work-panel .sop .index34{min-width:28px;font-size:12px}
+ #ees-work-panel .sop .job-copy strong{font-size:14px}
+ #ees-work-panel .sop .job-copy small{font-size:12px}
+ #ees-work-panel .sop .state34{min-width:0;font-size:12px}
+ #ees-work-panel .sop .cta34:empty{display:none}
+ #ees-work-panel .sop .cta34:has(time){display:none}
+ #ees-work-panel .sop .cta34:has(button){width:auto;grid-column:1/-1;min-height:0;margin:0 0 8px 34px}
+ #ees-work-panel .sop .cta34 .cmd{width:100%;min-height:36px}
+ #ees-work-panel .sop .guide-text{grid-template-columns:1fr;gap:3px}
+ #ees-work-panel .sop .detail34{padding:10px}
+ #ees-work-panel .sop .bridge{padding:8px}
+ #ees-work-panel .sop .bridge-line>div{gap:2px}
+ #ees-work-panel .sop .bridge-line{font-size:12px}
+ #ees-work-panel .sop .difference{grid-template-columns:minmax(0,1fr)}
+}
+
+#ees-work-panel .sop .when34{font:var(--ees-type-label);color:#52647c}
+#ees-work-panel #ees-work-content .ew-tabs:has(+.sop){margin:9px 0 0}
+@container focus-panel (max-width:535px){
+ #ees-work-panel .sop .cta34:has(.when34){width:auto;grid-column:1/-1;justify-content:flex-start;min-height:0;margin:-5px 0 8px 33px}
+ #ees-work-panel .sop .when34{font-size:12px}
+ #ees-work-panel .sop .line34:has(.hint-type){grid-template-columns:minmax(0,1fr) 60px}
+ #ees-work-panel .sop .cta34:has(.hint-type){width:auto}
+ #ees-work-panel .sop .hint-type{font-size:12px}
+}
+
+/* 같은 절차에서 수행 안내, 판정, 재조회 비교를 확인한다. */
+#ees-work-panel .sop .run-scope{border-left:1px solid #d1dae6;padding-left:12px;white-space:nowrap}
+#ees-work-panel .sop .doc-summary{flex-wrap:wrap;row-gap:4px}
+#ees-work-panel .sop .attention{border:0;border-radius:5px;background:#fff3e2;color:#854110;font:var(--ees-type-label);font-weight:600;padding:3px 8px}
+#ees-work-panel .sop .check-values{display:grid;gap:5px;padding:9px 0;border:solid #dae3ee;border-width:1px 0}
+#ees-work-panel .sop .guide-text>b{font-weight:600;color:#405675}
+#ees-work-panel .sop .guide-text>div{min-width:0}
+#ees-work-panel .sop .decision{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:3px 0}
+#ees-work-panel .sop .decision strong{font:var(--ees-type-body);font-weight:600;color:#1e395a}
+#ees-work-panel .sop .decision small{display:block;font:var(--ees-type-label);color:#51647c;margin-top:3px}
+#ees-work-panel .sop .verdicts,#ees-work-panel .sop .review-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+#ees-work-panel .sop .verdicts .cmd{min-height:35px}
+#ees-work-panel .sop .verdicts .cmd:disabled{background:#e7edf5;color:#384e6a;border-color:#d1dce8}
+#ees-work-panel .sop .verdicts .cmd[data-value=ok]:disabled{background:#e7f4ee;color:#1c6e50;border-color:#a8d7c1}
+#ees-work-panel .sop .option-warning,#ees-work-panel .sop .change-copy{color:#8c4818;font-weight:500}
+#ees-work-panel .sop .impact,#ees-work-panel .sop .explain-stop{background:#fff6e9;border-left:3px solid #ba7337;padding:10px 13px;color:#7d401b}
+#ees-work-panel .sop .impact ul{color:#4d443e;margin:4px 0 0;padding:0;list-style:none;display:grid;gap:2px;max-height:126px;overflow:auto}
+#ees-work-panel .sop .reassess{margin:0;display:grid;gap:12px;min-width:0}
+#ees-work-panel .sop .rehead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+#ees-work-panel .sop .rehead>strong{font:var(--ees-type-body);font-weight:650;color:#243d5f}
+#ees-work-panel .sop .rehead>span{font-weight:600}
+#ees-work-panel .sop .delta{color:#96531a}
+#ees-work-panel .sop .stable{color:#186849}
+#ees-work-panel .sop .stable-msg{color:#305c50;background:#ecf5f1;padding:10px 13px;border-left:3px solid #449376}
+#ees-work-panel .sop .compare{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;border:1px solid #d4dfec;border-radius:6px;overflow:hidden;background:white;color:#22364e;font:var(--ees-type-label)}
+#ees-work-panel .sop .compare :is(th,td){text-align:left;border:none;vertical-align:middle;padding:8px 14px;font:var(--ees-type-label);word-break:keep-all}
+#ees-work-panel .sop .compare thead th{background:#eef3fa;color:#455973;font-weight:600}
+#ees-work-panel .sop .compare tbody :is(td,th){border-top:1px solid #e0e7f0}
+#ees-work-panel .sop .compare small{font:var(--ees-type-label);color:#5a6d82;margin-left:5px}
+#ees-work-panel .sop .compare tr.changed td:last-child{color:#89440e;font-weight:650;background:#fff6e8}
+#ees-work-panel .sop .when34{line-height:1.4;text-align:right}
+#ees-work-panel .sop .line34 .cmd{max-width:100%}
+#ees-work-panel .sop .judge-state{color:#91531f}
+#ees-work-panel .sop .job-copy small{overflow-wrap:anywhere}
+#ees-work-panel .sop .tail-tools>span{min-width:0}
+#ees-work-panel .sop .tail-tools .cmd{min-height:34px}
+#ees-work-panel .sop .review-btns .cmd{padding-inline:10px}
+#ees-work-panel .sop .guide-text .sources{gap:2px 10px}
+#ees-work-panel .sop .reassess .tail-tools{flex-wrap:wrap}
+#ees-work-panel .sop .flagged{font-size:12px}
+#ees-work-panel .sop .detail34{padding:14px 18px}
+@container focus-panel (max-width:740px){
+ #ees-work-panel .sop .doc-tools{gap:4px 12px}
+ #ees-work-panel .sop .doc-summary{gap:3px 8px}
+ #ees-work-panel .sop .run-scope{padding-left:8px}
+ #ees-work-panel .sop .doc-actions{margin-left:auto}
+ #ees-work-panel .sop .cta34 .cmd{padding-inline:5px}
+ #ees-work-panel .sop .compare :is(th,td){padding:6px 9px}
+ #ees-work-panel .sop .compare small{display:block;margin-left:0}
+}
+@container focus-panel (max-width:535px){
+ #ees-work-panel .sop .doc-summary{justify-content:flex-start;font-size:12px}
+ #ees-work-panel .sop .doc-summary strong{font-size:13px}
+ #ees-work-panel .sop .doc-actions{margin-left:0}
+ #ees-work-panel .sop .run-scope{margin-left:auto}
+ #ees-work-panel .sop .detail34{padding:11px;margin:1px 3px 12px 0}
+ #ees-work-panel .sop .guide-text{gap:2px}
+ #ees-work-panel .sop .check-values .guide-text{gap:1px}
+ #ees-work-panel .sop .compare :is(th,td,small){padding:7px 5px;font-size:12px}
+ #ees-work-panel .sop .compare small{padding:0;font-size:11px}
+ #ees-work-panel .sop .decision small{font-size:12px}
+ #ees-work-panel .sop .decision strong{font-size:14px}
+ #ees-work-panel .sop .verdicts,#ees-work-panel .sop .review-btns{display:flex;gap:5px;width:100%;justify-content:flex-end}
+ #ees-work-panel .sop :is(.review-btns,.verdicts) .cmd{padding-inline:6px;min-height:37px;font-size:12px;flex:1 1 auto}
+ #ees-work-panel .sop .line34 .job-name>img{margin-left:0}
+ #ees-work-panel .sop .cta34:has(.when34){justify-content:flex-start}
+ #ees-work-panel .sop .cta34 .hint-type{font-size:11.5px}
+ #ees-work-panel .sop .impact{padding:8px}
+}
+
+
+#ees-work-panel .sop .impact{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+#ees-work-panel .sop .new-count{font:var(--ees-type-label);font-weight:650;margin-left:auto;white-space:nowrap}
+#ees-work-panel .sop .impact ul{width:100%}
+#ees-work-panel .sop .verdicts .cmd.main-action{color:var(--blue);border-color:#b9cbe1;background:white}
+#ees-work-panel .sop .verdicts .cmd:enabled:hover{color:#1b4b87;border-color:#94afd0;background:#f0f6ff}
+@container focus-panel (max-width:620px){
+ #ees-work-panel .sop .new-count{margin-left:0}
+}
+
+/* 36. 업무에 필요한 문구와 행동 */
+#ees-work-panel .sop .job-name{position:relative;gap:9px;padding-block:9px;min-height:43px}
+#ees-work-panel .sop .job-copy{flex:1;min-width:0;row-gap:2px}
+#ees-work-panel .sop .name36{display:flex;align-items:center;gap:7px;min-width:0}
+#ees-work-panel .sop .name36 img{width:14px;height:14px;opacity:.6}
+#ees-work-panel .sop .job-name[aria-expanded=true] .name36 img{transform:rotate(180deg)}
+#ees-work-panel .sop .state34{justify-content:flex-end;min-width:0;gap:4px}
+#ees-work-panel .sop .accessible36{position:absolute;width:1px;height:1px;white-space:nowrap;margin:-1px;padding:0;clip-path:inset(50%);overflow:hidden}
+#ees-work-panel .sop [data-tone=wait] .when34{color:#5a6b81}
+#ees-work-panel .sop .line34{min-height:43px;gap:12px;padding-right:15px}
+#ees-work-panel .sop .cta34{width:auto;max-width:46%;min-height:0;text-align:right}
+#ees-work-panel .sop .cta34 .cmd{min-width:89px;padding-inline:11px;min-height:31px;font-weight:550}
+#ees-work-panel .sop .item34[data-tone=done] .line34 .cta34 .cmd{padding:3px 0;border:0;background:none;min-width:0;text-align:right;font-weight:500}
+#ees-work-panel .sop .item34[data-tone=done] .line34 .cta34 .cmd:hover{text-decoration:underline;text-underline-offset:3px}
+#ees-work-panel .sop .doc-summary{gap:4px 12px}
+#ees-work-panel .sop .doc-summary strong{font:var(--ees-type-label);font-weight:650}
+#ees-work-panel .sop .run-scope{color:#51637a}
+#ees-work-panel .sop .ch-state{font-weight:500;white-space:nowrap;justify-content:flex-end;gap:4px}
+#ees-work-panel .sop .chapter[data-mode=wait] .ch-state,#ees-work-panel .sop .chapter[data-mode=read] .ch-state{color:#5a6b82;font-weight:400}
+#ees-work-panel .sop .chapter .ch-state.amber36{color:#9f4e20}
+#ees-work-panel .sop .purpose34{padding-block:10px}
+#ees-work-panel .sop .bridge{margin-top:0;padding:8px 15px 8px 1px;background:white}
+#ees-work-panel .sop .bridge .flow-link{font-weight:500}
+#ees-work-panel .sop .bridge-line>div{gap:10px}
+#ees-work-panel .sop .bridge-line>span{color:#52657e}
+#ees-work-panel .sop .bridge-line>.option-warning{color:#93501b}
+#ees-work-panel .sop .detail34{padding:14px 17px;gap:10px;background:#f6f8fc;border:1px solid #dbe4ef;border-radius:6px;min-width:0}
+#ees-work-panel .sop p.instruction36{font:var(--ees-type-body);font-weight:500;color:#223b5e;line-height:1.55}
+#ees-work-panel .sop .facts36{display:grid;gap:4px}
+#ees-work-panel .sop .source36{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:baseline;gap:5px 10px;font:var(--ees-type-label)}
+#ees-work-panel .sop .source36>span{color:#556781}
+#ees-work-panel .sop .source36 time{font:var(--ees-type-label);color:#52647b;margin-left:10px;white-space:nowrap}
+#ees-work-panel .sop .source36 .sources{gap:5px 14px}
+#ees-work-panel .sop .decision{padding:1px 0}
+#ees-work-panel .sop .decision .verdicts{margin-left:0;gap:8px}
+#ees-work-panel .sop .decision .cmd{padding-inline:13px}
+#ees-work-panel .sop .when34{font-size:13px}
+#ees-work-panel .sop .impact ul{grid-template-columns:1fr;row-gap:0}
+#ees-work-panel .sop .review-btns .main-action{border-color:#b9cbe1;color:#265e9d;background:white}
+#ees-work-panel .sop .review-btns .main-action:hover{border-color:#94afd0;background:#e8f1ff}
+#ees-work-panel .sop .rehead{gap:3px 10px}
+#ees-work-panel .sop .rehead>span{font-weight:400;color:#4a644f}
+#ees-work-panel .sop .detail34>.tail-tools:has(.cmd:only-child){padding-top:1px}
+#ees-work-panel .sop .detail34>.tail-tools>.cmd:only-child{margin-left:0}
+#ees-work-panel .sop .item34[data-expanded=true] .line34{padding-right:15px}
+#ees-work-panel .sop .flagged{margin-right:10px}
+@container focus-panel (max-width:700px){
+ #ees-work-panel .sop .line34{padding-right:5px;gap:7px}
+ #ees-work-panel .sop .cta34 .cmd{min-width:78px;padding-inline:8px}
+ #ees-work-panel .sop .bridge{padding-right:6px}
+ #ees-work-panel .sop .bridge-line{display:flex}
+ #ees-work-panel .sop .detail34{padding:11px}
+ #ees-work-panel .sop .doc-actions{margin-left:auto;gap:8px}
+}
+@container focus-panel (max-width:535px){
+ #ees-work-panel .sop .stage-command{grid-template-columns:25px minmax(0,1fr) auto 16px;gap:3px 7px}
+ #ees-work-panel .sop .doc-actions{margin-left:0}
+ #ees-work-panel .sop .doc-tools{padding-block:6px;gap:4px}
+ #ees-work-panel .sop .doc-summary{gap:4px 7px}
+ #ees-work-panel .sop .run-scope{border:0;margin-left:auto;padding-left:0}
+ #ees-work-panel .sop .section-body{margin:0;padding-inline-start:7px}
+ #ees-work-panel .sop .line34,#ees-work-panel .sop .item34[data-expanded=true] .line34{display:flex;flex-wrap:nowrap;gap:5px;padding:0 2px}
+ #ees-work-panel .sop .job-name{gap:5px;min-height:45px}
+ #ees-work-panel .sop .name36{gap:2px}
+ #ees-work-panel .sop .name36 img{width:13px;height:13px}
+ #ees-work-panel .sop .cta34:has(button){margin:0;max-width:38%}
+ #ees-work-panel .sop .cta34:has(.when34){margin:0}
+ #ees-work-panel .sop .cta34 .cmd{min-width:0;min-height:34px;font-size:12px;padding:3px 8px}
+ #ees-work-panel .sop .item34[data-tone=wait] .line34:has(.when34){display:grid;grid-template-columns:1fr;gap:0}
+ #ees-work-panel .sop .item34[data-tone=wait] .line34:has(.when34) .job-name{min-height:0;padding-bottom:1px}
+ #ees-work-panel .sop .item34[data-tone=wait] .cta34:has(.when34){margin:0 0 7px 33px;max-width:100%}
+ #ees-work-panel .sop .item34 .when34{font-size:12px;text-align:left;color:#52647e}
+ #ees-work-panel .sop .detail34{padding:10px 11px;gap:8px}
+ #ees-work-panel .sop .source36{grid-template-columns:68px minmax(0,1fr);gap:4px;font-size:12.5px}
+ #ees-work-panel .sop p.instruction36{font-size:14px;line-height:1.5}
+ #ees-work-panel .sop .source36 time{margin:0;display:block;font-size:12px}
+ #ees-work-panel .sop .decision .verdicts{gap:5px}
+ #ees-work-panel .sop .decision .cmd{padding-inline:4px}
+ #ees-work-panel .sop .line34 .job-copy small{line-height:1.4}
+ #ees-work-panel .sop .flagged{margin:0}
+ #ees-work-panel .sop .bridge-line>div{gap:1px 10px}
+ #ees-work-panel .sop .bridge-line>span:empty{display:none}
+}
+
+
+
+/* 39. 선택한 작업과 앞뒤 연결 */
+#ees-work-panel .sop .job-copy.r-compact{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap}
+#ees-work-panel .sop .job-copy.r-compact small{font:var(--ees-type-label);color:#415570}
+#ees-work-panel .sop .api-tag39{display:inline-block;font:var(--ees-type-meta);font-weight:600;color:#3b5e85;background:#eef3fa;border:1px solid #d8e3f0;border-radius:4px;line-height:18px;padding:0 6px;white-space:nowrap}
+#ees-work-panel .sop .detail34:has(.route39){--blue39:#225f9f;--ink39:#203853;--note39:#526781;padding:0 0 9px;margin:0 15px 5px 42px;background:white;border:0;gap:8px}
+#ees-work-panel .sop .detail34:has(.route39) .instruction36{font:var(--ees-type-label);color:#3c516e}
+#ees-work-panel .sop .route39{display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) 96px minmax(0,1.13fr) 110px minmax(0,1.20fr);min-height:112px;color:var(--ink39);padding:2px 0}
+#ees-work-panel .sop .route39.r-manualview{grid-template-columns:minmax(0,1fr) 116px minmax(0,1fr)}
+#ees-work-panel .sop .r-stack{display:grid;grid-auto-rows:1fr;gap:6px;min-width:0}
+#ees-work-panel .sop .route39 .r-node{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;justify-content:center;line-height:1.45;border-radius:6px;background:#fff;border:1px solid #cdd9e8;min-width:0;width:100%;padding:10px 13px;outline-offset:2px;overflow-wrap:anywhere;box-shadow:none;white-space:normal}
+#ees-work-panel .sop .r-stack .r-node{padding:6px 11px;gap:1px}
+#ees-work-panel .sop .r-node .r-title,#ees-work-panel .sop .r-node strong{display:block;color:var(--ink39);font:var(--ees-type-body);font-weight:610;line-height:1.42}
+#ees-work-panel .sop .route39 .r-hit .r-title{font:var(--ees-type-label);font-weight:600;color:#205a99;text-decoration:underline;text-decoration-color:#acc5e0;text-underline-offset:3px}
+#ees-work-panel .sop .r-no{margin-right:7px;font-variant-numeric:tabular-nums}
+#ees-work-panel .sop .route39 .r-hit:hover,#ees-work-panel .sop .route39 .r-hit:focus-visible{background:#f7faff;border-color:#759ed0}
+#ees-work-panel .sop .route39 .r-main{background:#f1f6fd;border-color:#aac7e8}
+#ees-work-panel .sop .r-main strong{color:#134c87}
+#ees-work-panel .sop .r-cap,#ees-work-panel .sop .r-val{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;justify-content:space-between}
+#ees-work-panel .sop .r-cap{margin-bottom:1px}
+#ees-work-panel .sop .r-cap>span,#ees-work-panel .sop .r-note{font:var(--ees-type-label);color:var(--note39);line-height:1.48}
+#ees-work-panel .sop .r-note .r-val{color:var(--ink39);line-height:1.8}
+#ees-work-panel .sop .r-val{font:var(--ees-type-label);color:#344b66}
+#ees-work-panel .sop .r-val b{font-weight:600;color:var(--ink39);font-variant-numeric:tabular-nums}
+#ees-work-panel .sop .r-val .r-stop,#ees-work-panel .sop .r-stop,#ees-work-panel .sop .r-warn .r-note{color:#964705}
+#ees-work-panel .sop .r-task{font:var(--ees-type-body);color:var(--ink39);line-height:1.55}
+#ees-work-panel .sop .r-edge{position:relative;color:#697d98}
+#ees-work-panel .sop .r-edge.r-auto{color:#2b6ab0}
+#ees-work-panel .sop .r-edge>svg{position:absolute;inset:0 2px;width:calc(100% - 4px);height:100%;overflow:visible}
+#ees-work-panel .sop .r-edge>span{position:absolute;top:50%;left:50%;transform:translate(-50%,-130%);width:max-content;white-space:nowrap;font:var(--ees-type-meta);color:#435b77;font-weight:500}
+#ees-work-panel .sop .r-auto>span{color:#215e9f}
+#ees-work-panel .sop .r-join>span,#ees-work-panel .sop .r-triple>span{left:62%}
+#ees-work-panel .sop .r-fork>span{left:38%;transform:translate(-50%,-136%)}
+#ees-work-panel .sop .r-foot{display:flex;align-items:center;gap:6px 18px;min-height:32px;flex-wrap:wrap}
+#ees-work-panel .sop .r-foot .cmd{margin-left:auto;white-space:nowrap}
+#ees-work-panel .sop .r-aside{font:var(--ees-type-label);color:#51637a}
+#ees-work-panel .sop .r-excluded{padding:7px 12px;background:#f5f7fa;overflow-wrap:anywhere}
+#ees-work-panel .sop details.api39-tech{font:var(--ees-type-label);color:#455b77;background:none;min-width:0}
+#ees-work-panel .sop .api39-tech summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font:var(--ees-type-label);color:#2d5b91;font-weight:550;min-height:32px;list-style:none;outline-offset:2px}
+#ees-work-panel .sop .api39-tech summary:hover{text-decoration:underline;text-underline-offset:4px}
+#ees-work-panel .sop .api39-tech summary img{width:14px;opacity:.75}
+#ees-work-panel .sop .api39-tech[open]{flex-basis:100%}
+#ees-work-panel .sop .api39-tech[open] summary img{transform:rotate(180deg)}
+#ees-work-panel .sop .r-techdata{background:#f7f9fc;padding:12px 15px;border:1px solid #d9e3ef;border-radius:5px;overflow-wrap:anywhere}
+#ees-work-panel .sop .r-techdata dl{display:grid;grid-template-columns:108px minmax(0,1fr);gap:7px;align-items:baseline;line-height:1.6}
+#ees-work-panel .sop .r-techdata dt{font-weight:600}
+#ees-work-panel .sop .r-techdata dd{color:#2e4561}
+#ees-work-panel .sop .r-techdata code,#ees-work-panel .sop .r-techdata .r-raw th,#ees-work-panel .timeline .request38{font:12px/1.5 Consolas,monospace;color:#2a4e76;overflow-wrap:anywhere}
+#ees-work-panel .sop .r-techset{display:flex;gap:4px 22px;flex-wrap:wrap}
+#ees-work-panel .sop .r-raw{width:100%;text-align:left;border-collapse:collapse;background:white}
+#ees-work-panel .sop .r-raw caption{color:#475a73;text-align:left;font-weight:600;padding:10px 0 6px}
+#ees-work-panel .sop .r-raw :is(th,td){padding:4px 10px;border:1px solid #dfe6f0;text-align:left;background:white}
+#ees-work-panel .sop .r-raw th{background:#eef3fa}
+#ees-work-panel .sop .detail34:has(.route39) .decision{padding-top:3px}
+#ees-work-panel .sop .detail34:has(.route39) .verdicts{justify-content:flex-end}
+@media(min-width:1080px){.lab #scene{min-width:165px}}
+@container focus-panel (max-width:780px){
+ #ees-work-panel .sop .route39{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr) 96px minmax(0,1.1fr)}
+ #ees-work-panel .sop .r-edge>span{font-size:12px}
+ #ees-work-panel .sop .route39 .r-node{padding-inline:8px}
+}
+@container focus-panel (max-width:670px){
+ #ees-work-panel .sop .route39,#ees-work-panel .sop .route39.r-manualview{grid-template-columns:minmax(0,1fr)}
+ #ees-work-panel .sop .r-edge{height:39px;display:flex;justify-content:center;align-items:center}
+ #ees-work-panel .sop .r-edge>svg{display:none}
+ #ees-work-panel .sop .r-edge>span{position:static;transform:none}
+ #ees-work-panel .sop .r-edge>span::before{content:'↓  '}
+ #ees-work-panel .sop .detail34:has(.route39){margin-inline:4px}
+ #ees-work-panel .sop .r-techdata dl{grid-template-columns:1fr}
+ #ees-work-panel .sop .r-raw{table-layout:fixed}
+}
+
+#ees-work-panel .sop details.api39-tech:not([open])>.r-techdata{display:none}
+#ees-work-panel .sop .detail34:has(.route39) .decision .verdicts{margin-left:auto}
+/* API data relationships live inside the expanded job only. */
+#ees-work-panel .sop .route39.r-query40{grid-template-columns:minmax(0,1fr) 104px minmax(0,1.04fr) 84px minmax(0,1.30fr);min-height:106px}
+#ees-work-panel .sop .route39 .r-refs40{padding:9px 12px;gap:2px}
+#ees-work-panel .sop .route39 .r-refs40>strong{font:var(--ees-type-label);font-weight:600;color:#425a76;line-height:1.48;margin-bottom:2px}
+#ees-work-panel .sop .route39 .r-refs40 .r-node.r-hit{border:0;border-radius:3px;padding:2px 0;min-height:26px}
+#ees-work-panel .sop .route39 .r-refs40 .r-hit:is(:hover,:focus-visible) .r-title{text-decoration-color:currentColor;color:#124d91}
+#ees-work-panel .sop .r-query40 .r-source>.r-note{display:grid;gap:4px}
+#ees-work-panel .sop .r-query40 .r-source .r-note .r-val{line-height:1.48}
+#ees-work-panel .sop .r-query40+.r-foot [data-do="refresh"]{background:none;border-color:transparent;padding-inline:7px;color:#365372}
+#ees-work-panel .sop .r-query40+.r-foot [data-do="refresh"]:hover{color:#124f91;background:#f0f6fd;border-color:#bed4ed}
+@container focus-panel (max-width:820px){
+ #ees-work-panel .sop .route39.r-query40{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr) 56px minmax(0,1.35fr)}
+}
+@container focus-panel (max-width:670px){
+ #ees-work-panel .sop .route39.r-query40{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 실행 기록 */
+#ees-work-panel .timeline.log40{border-top:1px solid #dce4ed}
+#ees-work-panel .timeline.log40>li{display:grid;grid-template-columns:56px minmax(185px,31%) minmax(0,1fr);align-items:baseline;column-gap:18px;padding:12px 4px;line-height:1.55}
+#ees-work-panel .log40 li time{font-variant-numeric:tabular-nums;color:#4e627b}
+#ees-work-panel .log40 li>strong{color:#203754;overflow-wrap:anywhere;word-break:keep-all;font-weight:600}
+#ees-work-panel .log40 li>.log-result40{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 13px;overflow-wrap:anywhere;min-width:0}
+#ees-work-panel .log40 li>.log-result40 span.event{min-width:0;color:#214a75;font-weight:550;word-break:keep-all}
+#ees-work-panel .log40 li>.log-result40 small{width:100%;white-space:pre-wrap;color:#485e78;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+#ees-work-panel .log40 li .log-impact40,#ees-work-panel .log40 li>.log-result40 .event.log-problem40{color:#8b460e;font-weight:620}
+#ees-work-panel .log40 li>.log-result40:has(.log-api40)>.event{max-width:calc(100% - 82px)}
+#ees-work-panel .log40 .log-api40{min-width:0;width:100%}
+#ees-work-panel .log40 .log-api40:not([open]){margin-top:-3px}
+#ees-work-panel .log40 .log-api40 summary{position:absolute;right:0;top:0;display:inline-flex;align-items:center;color:#215c9a;cursor:pointer;font:var(--ees-type-label);gap:5px;list-style:none;padding:1px 0;background:transparent}
+#ees-work-panel .log40 .log-api40 summary:hover{text-decoration:underline;text-underline-offset:3px}
+#ees-work-panel .log40 .log-api40 summary:focus-visible{outline:2px solid #2a68aa;outline-offset:2px}
+#ees-work-panel .log40 .log-api40 summary:after{display:none}
+#ees-work-panel .log40 .log-api40 summary img{width:14px;opacity:.75}
+#ees-work-panel .log40 .log-api40[open] summary img{transform:rotate(180deg)}
+#ees-work-panel .log40 .log-api40:not([open])>div{display:none}
+#ees-work-panel .log40 .log-api40[open]>div{padding:9px 11px;margin-top:4px;background:#f5f8fd;border:1px solid #dce5f0;border-radius:4px}
+#ees-work-panel .log40 .log-api40 code{display:block;font:13px/1.6 Consolas,monospace;color:#294e76;white-space:pre-wrap;overflow-wrap:anywhere}
+#ees-work-panel .timeline.log40.log-in-row40{border-top:0}
+#ees-work-panel .timeline.log40.log-in-row40>li{grid-template-columns:53px minmax(0,1fr);padding:9px 0}
+@container focus-panel (max-width:760px){
+ #ees-work-panel .timeline.log40>li{grid-template-columns:45px minmax(0,1fr);gap:5px 12px}
+ #ees-work-panel .log40 li>.log-result40{grid-column:2}
+}
+
+
+/* 40 · 절차와 결과 사용처 */
+#ees-work-panel .sop .parallel40{position:relative}
+#ees-work-panel .sop .parallel40::before{content:"";position:absolute;pointer-events:none;inset:17px auto 8px -16px;width:8px;border:solid #afc5df;border-width:1.5px 0 1.5px 1.5px}
+#ees-work-panel .sop .section-body:has(>.parallel40){border-left-color:transparent}
+#ees-work-panel .sop .hint40{min-height:38px;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;justify-content:space-between;padding:6px 15px 5px 0;color:#405a79;border-top:1px solid #dae4ef;font:var(--ees-type-label)}
+#ees-work-panel .sop .hint40 b{font-weight:650;margin-right:12px;font-variant-numeric:tabular-nums}
+#ees-work-panel .sop .context40{font-weight:550}
+#ees-work-panel .sop .context40 .flow-link{font-weight:500}
+#ees-work-panel .sop .parallel40 .item34:first-of-type{border-top-color:transparent}
+#ees-work-panel .sop .parallel40 .line34 .cmd.main-action:is([data-do=run],[data-do=job]){background:#f7fbff;border-color:#a8c1df;color:#1b5699}
+#ees-work-panel .sop .parallel40 .item34[data-expanded=false][data-tone=focus] .job-copy strong{color:var(--ink);font-weight:550}
+#ees-work-panel .sop .parallel40 .item34[data-expanded=false][data-tone=ready] .cmd{background:#f7fbff;border-color:#a8c1df}
+#ees-work-panel .sop .parallel40 .line34 .cmd:enabled:hover{border-color:#2863a6;color:#174e8e;background:#eaf3ff}
+#ees-work-panel .sop .bar40{width:80px;height:5px;border-radius:3px;background:#cfdef0;overflow:hidden;margin-right:8px}
+#ees-work-panel .sop .bar40 i{display:block;height:100%;border-radius:inherit;background:#3068aa}
+#ees-work-panel .sop .amber36 .bar40 i{background:#ae6320}
+#ees-work-panel .sop .flagged,#ees-work-panel .completed-list .halt{color:#445c78;font-weight:500}
+#ees-work-panel .sop .job-copy.r-compact{gap:3px 19px}
+#ees-work-panel .sop .item34[data-tone=failed] .state34{color:#aa2f29;font-weight:650}
+#ees-work-panel .sop .item34[data-tone=done] .state34{font-weight:550}
+#ees-work-panel .sop .item34[data-tone=wait] .name36 strong{color:#465b76}
+#ees-work-panel .sop .item34[data-tone=stale] .cta34 .cmd{color:#854313;background:#fffbf4;border-color:#e8c291}
+#ees-work-panel .sop .item34[data-tone=stale] .cta34 .cmd:hover{background:#fcefdc}
+#ees-work-panel .sop .problem40{border-left:3px solid #c1473a;background:#fef5f4;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;font:var(--ees-type-label);color:#273f5a}
+#ees-work-panel .sop .problem40 strong{color:#9c2b22;font:var(--ees-type-body);font-weight:650}
+#ees-work-panel .sop .problem40.empty40{border-color:#bf7c28;background:#fff8ec}
+#ees-work-panel .sop .problem40.empty40 strong{color:#864610}
+#ees-work-panel .sop .problem40 p{margin:3px 0 6px;line-height:1.6}
+#ees-work-panel .sop .detail34:has(.problem40){padding:0 0 8px 0;margin:0 15px 5px 42px;background:white;border:0}
+#ees-work-panel .sop .detail34>.tail-tools>.cmd:only-child,#ees-work-panel .sop .detail34>.tail-tools>.cmd:last-child{margin-left:auto}
+#ees-work-panel .sop .obsUnits40{display:flex;flex-wrap:wrap;gap:6px 25px}
+#ees-work-panel .sop .obsUnits40 small{font:var(--ees-type-label);margin-left:5px;color:#455c78}
+#ees-work-panel .sop .where40{font:var(--ees-type-label);color:#425b79}
+#ees-work-panel .sop .r-manualview .r-main .where40{margin-top:3px}
+#ees-work-panel .sop .hold40{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;color:#435c7a;font:var(--ees-type-label)}
+#ees-work-panel .sop .hold40 .flow-link{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#afc4dd}
+#ees-work-panel .sop .decision .verdicts{margin-left:auto;justify-content:flex-end}
+#ees-work-panel .sop .r-edge span:empty{display:none}
+#ees-work-panel .sop .chapter[data-mode=live] .ch-state.amber36{color:#854313}
+#ees-work-panel .sop .r-node.r-refs40 .r-title{word-break:keep-all}
+#ees-work-panel .sop .item34[data-stage-job=e] .detail34{margin-right:15px}
+#ees-work-panel .sop .item34[data-stage-job=e] .tail-tools .cmd{margin-right:0}
+#ees-work-panel .sop .detail34>.done-info{color:#395d52}
+@container focus-panel (max-width:770px){
+ #ees-work-panel .sop .parallel40::before{left:-10px;width:6px}
+ #ees-work-panel .sop .hint40{gap:4px;justify-content:flex-start}
+ #ees-work-panel .sop .bar40{display:none}
+}
+
+
+</style>
+</head>
+<body>
+<section class="lab" aria-label="시안 예시 선택">
+ <div><b>40 시안</b> · 체험용</div>
+ <label><span>업무 규모</span><select id="size" aria-label="업무 규모 선택">
+ <option value="small">3단계 · 작업 7개</option><option value="medium" selected>7단계 · 작업 30개</option><option value="large">15단계 · 작업 100개</option>
+ </select></label>
+ <label><span>장면</span><select id="scene" aria-label="예시 장면 선택">
+ <option value="" disabled hidden>직접 진행 중</option>
+ <optgroup label="업무 절차"><option value="read">시작 전 열람</option><option value="start">처음부터 진행</option><option value="ready">조회 전</option></optgroup>
+ <optgroup label="작업과 데이터"><option value="targets">점검 대상 선택</option><option value="after">조회 직후</option><option value="trace" selected>가동 상태 조회</option><option value="faults">고장 이력 조회</option><option value="onsite">현장 상태 기록</option><option value="decision">현장 기록 대조</option></optgroup>
+ <optgroup label="확인과 변경"><option value="error">조회 실패</option><option value="empty">조회 결과 없음</option><option value="hold">자료 부족</option><option value="same">재조회 · 동일</option><option value="changed">재조회 · 변경</option><option value="change">점검 대상 변경</option></optgroup>
+ <optgroup label="실행 기록"><option value="history">대상 변경 기록</option><option value="end">점검 종료 후</option></optgroup>
+ </select></label>
+ <small>예시 데이터 · 실제 호출과 저장은 하지 않습니다</small>
+</section>
+<output id="message" role="status" aria-live="polite"></output>
+ <div class="fu-shell" id="fu-shell">
+  <aside class="fu-side" aria-label="업무 탐색" data-ees-source-sidebar data-compact="false">
+   <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></div>
+   <div class="fu-side-scroll"><section aria-label="업무 탐색" data-ees-work="" data-work-mode="work" id="ees-work-entry"><nav aria-label="작업 모드" class="ew-mode"><button aria-pressed="true" data-action="mode" data-do="home" data-mode="work"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4df0d.svg"/><span>업무</span></button> <button aria-pressed="false" data-action="mode" data-mode="author"><img alt="" aria-hidden="true" class="ew-icon" src="v4/cece5.svg"/><span>워크스페이스</span></button></nav> <div class="ew-scope-wrap" data-collapsed="false"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p> <div class="ew-scope"><div class="ew-scope-field"><button aria-expanded="false" aria-haspopup="listbox" aria-label="공장 선택: 전체 공장" data-scope-trigger="factory" id="ees-work-site-trigger" title="공장: 전체 공장" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/40095.svg"/><small>공장</small><span>전체 공장</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button> </div> <div class="ew-scope-field"><button aria-expanded="false" aria-haspopup="listbox" aria-label="시스템 선택: EMS" data-scope-trigger="system" id="ees-work-system-trigger" title="시스템: EMS" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f34f3.svg"/><small>시스템</small><span>EMS</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button> </div></div></div></div> <nav class="ew-nav-links"><button aria-label="실행 기록" data-action="records" data-do="records"><img alt="" aria-hidden="true" class="ew-icon" src="v4/c325d.svg"/><span>실행 기록</span></button><button aria-controls="ees-chat-history" aria-expanded="false" aria-label="대화 기록" data-action="chats"><img alt="" aria-hidden="true" class="ew-icon" src="v4/093d6.svg"/><span>대화 기록</span></button></nav> <p class="ew-nav-caption">업무</p> <nav class="ew-workflows"><div class="ew-category" data-category="ops"><button aria-controls="ees-category-ops" aria-expanded="true" aria-label="운영" class="ew-category-toggle"><img alt="" aria-hidden="true" class="ew-icon" src="v4/126c7.svg"/><span>운영</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button> <div aria-hidden="false" class="ew-category-body" id="ees-category-ops"><div class="ew-category-items"><button aria-current="page" data-action="workflow" data-do="home" data-workflow-id="sample"><span>주간 설비 예방점검</span></button><button data-action="workflow" data-workflow-id="guide-confluence-documents"><span>Confluence 문서 확인 가이드</span></button></div></div></div><div class="ew-category" data-category="setup"><button aria-controls="ees-category-setup" aria-expanded="true" aria-label="셋업" class="ew-category-toggle"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f6bbc.svg"/><span>셋업</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button> <div aria-hidden="false" class="ew-category-body" id="ees-category-setup"><div class="ew-category-items"></div></div></div><div class="ew-category" data-category="incident"><button aria-controls="ees-category-incident" aria-expanded="true" aria-label="장애대응" class="ew-category-toggle"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4fb09.svg"/><span>장애대응</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button> <div aria-hidden="false" class="ew-category-body" id="ees-category-incident"><div class="ew-category-items"></div></div></div> </nav> </section>
+    <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
+   <div class="fu-pref"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M5 19l3-3m8-8l3-3"/></svg>설정</div>
+   <div class="fu-user"><i></i><span>통합 검증 관리자</span></div>
+  </aside>
+  <main class="fu-main" data-ees-work-surface>
+   <header class="fu-top"><strong>업무</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
+   <section aria-busy="false" aria-label="업무 패널" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" id="ees-work-panel" tabindex="-1"><div class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" id="ees-work-content" tabindex="-1"><header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>주간 설비 예방점검</h2><p class="ew-overview-purpose">L01 라인 · 2026년 12월 13일</p><p class="ew-center-scope">전체 공장 · EMS</p></div></div></header><nav aria-label="업무 진행 보기" class="ew-tabs ew-center-tabs"><button aria-pressed="true" data-do="tab" data-id="work" data-tab="work" type="button">업무 내용</button><button aria-pressed="false" data-do="tab" data-id="log" data-tab="log" type="button">실행 기록</button></nav></div></section>
+  </main>
+</div>
+<script>
+'use strict';
+const plans={
+  "small": [
+    {
+      "name": "점검 준비",
+      "jobs": [
+        "@a",
+        "@b"
+      ]
+    },
+    {
+      "name": "설비 점검",
+      "jobs": [
+        "@c",
+        "@d",
+        "@e"
+      ]
+    },
+    {
+      "name": "결과 정리",
+      "jobs": [
+        "@f",
+        "@g"
+      ]
+    }
+  ],
+  "medium": [
+    {
+      "name": "점검 준비",
+      "jobs": [
+        "@a",
+        "L01라인 생산 일정 대조",
+        "교대조별 점검 담당자 확인"
+      ]
+    },
+    {
+      "name": "인수인계",
+      "jobs": [
+        "전날 야간조 인계 사항 확인",
+        "지난주 미완료 항목 검토",
+        "생산팀 추가 요청 사항 정리"
+      ]
+    },
+    {
+      "name": "대상 선정",
+      "jobs": [
+        "주간 점검 대상 공정 확인",
+        "설비 대장과 배치도 대조",
+        "점검 제외 설비 사유 검토",
+        "@b"
+      ]
+    },
+    {
+      "name": "설비 점검",
+      "jobs": [
+        "라인 공통 점검 기준 확인",
+        "당일 생산 계획 변경 사항 확인",
+        "@c",
+        "@d",
+        "@e",
+        "가동 상태와 현장 기록 대조",
+        "과거 고장과 유사한 증상 확인",
+        "설비별 점검 판정 근거 기록"
+      ]
+    },
+    {
+      "name": "이상 분류",
+      "jobs": [
+        "신규 이상과 재발 건 구분",
+        "공정별 생산 영향 범위 확인",
+        "기존 정비 요청과 중복 여부 확인",
+        "우선 검토할 항목 목록 작성"
+      ]
+    },
+    {
+      "name": "후속 계획",
+      "jobs": [
+        "보전팀 검토 담당자 지정",
+        "추가 확인이 필요한 자료 정리",
+        "재점검 가능 시간대 검토",
+        "다음 교대조 인계 사항 작성"
+      ]
+    },
+    {
+      "name": "결과 정리",
+      "jobs": [
+        "설비별 점검표 누락 항목 확인",
+        "주간 점검 보고서 요약 작성",
+        "@f",
+        "@g"
+      ]
+    }
+  ],
+  "large": [
+    {
+      "name": "일정 검토",
+      "jobs": [
+        "@a",
+        "L01라인 주간 생산 계획 확인",
+        "정기 휴무일과 점검일 대조",
+        "생산팀 협의 시간대 기록"
+      ]
+    },
+    {
+      "name": "인력 배정",
+      "jobs": [
+        "보전팀 주간 근무표 확인",
+        "공정별 점검 담당자 배정",
+        "교대 시간대 대체 인력 확인",
+        "생산조별 연락 담당자 확인",
+        "점검 결과 검토자 지정"
+      ]
+    },
+    {
+      "name": "인수인계",
+      "jobs": [
+        "직전 교대조 일지 검토",
+        "지난주 보류 항목 사유 확인",
+        "생산팀 불편 사항 목록 정리",
+        "품질팀 전달 사항 검토",
+        "보전 회의 결정 사항 확인"
+      ]
+    },
+    {
+      "name": "이력 검토",
+      "jobs": [
+        "최근 한 달간 라인 정지 건수 확인",
+        "공정별 누적 정지 시간 비교",
+        "지난달 반복 고장 유형 정리",
+        "기한이 지난 정비 요청 확인",
+        "지난주 조치 완료 보고서 검토"
+      ]
+    },
+    {
+      "name": "기준 확인",
+      "jobs": [
+        "예방점검 기준서 개정일 확인",
+        "개정 전후 점검 항목 대조",
+        "설비 유형별 점검 주기 검토",
+        "이상 등급별 판정 기준 확인",
+        "점검 보류 사유별 기록 기준 확인"
+      ]
+    },
+    {
+      "name": "대상 선정",
+      "jobs": [
+        "이번 주 점검 대상 구역 확인",
+        "구역별 설비 대장 대조",
+        "신규 등록 설비 포함 여부 검토",
+        "장기 휴지 설비 제외 사유 확인",
+        "지난주 이월 설비 반영 여부 확인",
+        "@b"
+      ]
+    },
+    {
+      "name": "설비 점검",
+      "jobs": [
+        "L01라인 당일 근무조 확인",
+        "라인 전체 가동 계획 변경 내역 확인",
+        "공정별 생산 품목 기록",
+        "품목 전환 예정 시각 확인",
+        "라인 공통 공지 사항 검토",
+        "당일 현장 출입 가능 구역 확인",
+        "타 부서 작업과 점검 시간 대조",
+        "라인 공용 점검표 양식 확인",
+        "공통 점검 항목의 필수 입력란 확인",
+        "현장 사진 첨부 기준 검토",
+        "라인 가동 기록 갱신 시각 확인",
+        "현장 확인 시작 시각 기록",
+        "@c",
+        "@d",
+        "@e",
+        "가동 표시와 현장 상태 대조",
+        "최근 고장 증상과 관찰 내용 비교",
+        "이상 징후별 발생 시점 기록",
+        "설비별 종합 판정 결과 기재",
+        "추가 확인이 필요한 판정 사유 기록"
+      ]
+    },
+    {
+      "name": "자료 대조",
+      "jobs": [
+        "점검표와 사진의 설비 번호 대조",
+        "점검 시각과 사진 촬영 시각 비교",
+        "현장 메모와 교대 일지 대조",
+        "생산 기록과 가동 시간 비교",
+        "정지 내역과 고장 접수 건 대조",
+        "자료 간 불일치 항목 정리"
+      ]
+    },
+    {
+      "name": "이상 분류",
+      "jobs": [
+        "이상 징후별 해당 공정 확인",
+        "신규 발생 건과 재발 건 구분",
+        "같은 증상의 중복 신고 확인",
+        "이상 유형별 발생 건수 집계",
+        "공정 간 공통 증상 검토",
+        "원인 미확인 항목 별도 기록"
+      ]
+    },
+    {
+      "name": "영향 검토",
+      "jobs": [
+        "이상 발생 시간대 생산량 비교",
+        "품질 검사 결과와 이상 시점 대조",
+        "후속 공정 대기 기록 확인",
+        "납기 영향이 예상되는 품목 정리",
+        "생산팀의 영향 평가 의견 검토",
+        "이상 항목별 검토 순위 기록"
+      ]
+    },
+    {
+      "name": "정비 요청",
+      "jobs": [
+        "기존 정비 요청서 번호 확인",
+        "진행 중인 요청의 처리 상태 검토",
+        "신규 정비 검토 대상 선별",
+        "요청 건별 증상 요약 작성",
+        "정비 요청서 첨부 자료 확인",
+        "요청 건별 담당 부서 기록"
+      ]
+    },
+    {
+      "name": "재점검 계획",
+      "jobs": [
+        "재점검 대상 설비 목록 작성",
+        "재점검 항목별 확인 기준 기록",
+        "다음 주 생산 일정과 후보일 대조",
+        "담당자별 점검 가능 시간 확인",
+        "재점검 예정일과 담당자 기록",
+        "일정 미확정 건의 협의 사항 정리"
+      ]
+    },
+    {
+      "name": "기록 검수",
+      "jobs": [
+        "계획 대비 점검 완료 대수 대조",
+        "미점검 설비별 사유 기재 여부 확인",
+        "판정 등급과 근거 내용 대조",
+        "필수 증빙 자료 누락 여부 확인",
+        "점검자별 서명 누락 확인",
+        "검수 중 수정한 항목 기록"
+      ]
+    },
+    {
+      "name": "주간 보고",
+      "jobs": [
+        "L01라인 주간 점검률 집계",
+        "지난주 대비 이상 건수 비교",
+        "주요 이상 사례 요약 작성",
+        "공정별 정비 요청 현황 정리",
+        "재점검 일정표 첨부 여부 확인",
+        "부서 간 협의가 필요한 안건 정리",
+        "보고서 수치와 점검 원본 대조"
+      ]
+    },
+    {
+      "name": "결과 공유",
+      "jobs": [
+        "보전팀 검토 의견 반영 여부 확인",
+        "교대조 인계용 요약 작성",
+        "생산팀에 전달할 항목 선별",
+        "주간 보고서 수신자 명단 대조",
+        "최종 보고서와 첨부 파일 확인",
+        "@f",
+        "@g"
+      ]
+    }
+  ]
+}
+;
+const special={
+ a:{name:'점검 일정 확인',needs:[],button:'일정 확인'},
+ b:{name:'점검 대상 설비 선택',needs:['a'],query:true},
+ c:{name:'설비 가동 상태 조회',needs:['b'],query:true,input:'b',field:'가동 상태'},
+ d:{name:'최근 고장 이력 조회',needs:['b'],query:true,input:'b',field:'최근 30일 고장 이력'},
+ e:{name:'현장 상태 관찰·기록',needs:['b'],button:'점검 확인'},
+ f:{name:'점검 결과 검토',needs:['c','d','e'],button:'검토 완료'},
+ g:{name:'보전 담당자 공유 확인',needs:['f'],button:'공유 확인'}
+};
+const equipment={
+ 'EQ-101':{name:'1호기 이송 장치',status:'가동',fault:'없음'},
+ 'EQ-102':{name:'2호기 이송 장치',status:'정지',fault:'1건 · 센서 오류'},
+ 'EQ-103':{name:'3호기 이송 장치',status:'가동',fault:'없음'}
+};
+const allIds=Object.keys(equipment);
+const $=(s,root=document)=>root.querySelector(s);
+const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
+const escapeText=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const joinIds=a=>a.join(', ');
+const count=a=>`${a.length}대`;
+const same=(a,b)=>joinIds(a)===joinIds(b);
+const clock=t=>String(9+Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+const day='2026. 12. 13.';
+const main=$('#ees-work-content');
+const heading=$('.ew-vd-head',main).outerHTML;
+const tabs=$('.ew-tabs',main).outerHTML;
+
+let stages,tasks,ids,inspection,milestone,scope,data,ui,noticeTimer;
+const sessions={};
+let checks, proof;
+const stageOf=id=>stages.find(s=>s.jobs.includes(id));
+const step=id=>data.steps[id];
+const done=id=>step(id).done&&!step(id).stale;
+const doneCount=(list=ids)=>list.filter(done).length;
+const total=()=>`작업 ${doneCount()} / ${ids.length} 완료`;
+const block=id=>tasks[id].needs.filter(x=>!done(x));
+const doneStage=s=>s.jobs.every(done);
+const active=()=>stages.find(s=>!doneStage(s))||stages.at(-1);
+
+const numberOf=s=>stages.indexOf(s)+1;
+
+function setScope(key){
+ scope=key;
+ tasks={};
+ stages=plans[key].map((s,i)=>({id:`s${i+1}`,name:s.name,jobs:s.jobs.map((name,j)=>{
+   const id=name.startsWith('@')?name.slice(1):`m${i+1}_${j+1}`;
+   tasks[id]={...(special[id]||{name}),needs:[]};
+   return id;
+ })}));
+ ids=stages.flatMap(s=>s.jobs);
+ inspection=stageOf('c');milestone=['c','d','e'];
+ // Each phase follows the previous one in these examples. The line-wide checks do not take the chosen IDs.
+ stages.forEach((s,i)=>{
+   s.jobs.forEach((id,j)=>{
+     const t=tasks[id];t.stage=i;
+     t.needs=i?stages[i-1].jobs:[];
+     if(!i&&j)t.needs=['a'];
+     if(id==='b'||id==='f'||id==='g')t.needs=j?s.jobs.slice(0,j):t.needs;
+     if(s===inspection){
+       const border=s.jobs.indexOf('c');
+       if(j<border)t.common=true;
+       if(milestone.includes(id))t.needs=['b',...s.jobs.slice(0,border)];
+       if(j>s.jobs.indexOf('e'))t.needs=milestone;
+     }
+   });
+ });
+ const post=inspection.jobs.slice(inspection.jobs.indexOf('e')+1);
+ checks=post.length?post.slice(0,2):['f'];
+ proof=post.at(-1);
+ if(post.length){
+   tasks[post[0]].needs=['c','e'];tasks[post[1]].needs=['d','e'];
+   post.slice(2).forEach((id,i)=>tasks[id].needs=i?[post[i+1]]:[...checks]);
+ }
+ checks.forEach(id=>tasks[id].judge=true);
+ // 사람이 참고하는 항목은 명시한 관계만 사용한다.
+ tasks.e.sources=['b'];
+ tasks.f.sources=['c','d','e'];
+ for(const id of checks)if(id!=='f')tasks[id].sources=[...tasks[id].needs];
+ if(proof)tasks[proof].proof=true;
+}
+function init(){
+ data={time:0,records:[],steps:{},target:[],closed:false,closedTime:null,previous:null};
+ for(const id of ids)data.steps[id]={done:false,stale:false,run:null,confirmed:null};
+ ui={review:null,tab:'work',expanded:new Set(),details:new Set(),edit:null,audit:false,detail:false,back:null,scene:'start',reading:false,preferred:''};
+}
+function info(s){
+  clearTimeout(noticeTimer);$('#message').textContent=s;
+  if(s)noticeTimer=setTimeout(()=>{$('#message').textContent=''},2600);
+}
+const btn=(action,id,label,cls='flow-link',extra='')=>`<button type="button" class="${cls}" data-do="${action}" data-id="${id}" ${extra}>${label}</button>`;
+const jump=(id,label)=>btn('jump',id,label||tasks[id].name,'flow-link jump');
+
+const check='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m3 8 3.3 3.2L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const arrow='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h11m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const down='<img alt="" src="v4/f17e6.svg">';
+const shortName=k=>equipment[k].name.split(' ')[0];
+const units=list=>list.map(shortName).join(' · ');
+const natural=list=>list.map((k,i)=>i===0?shortName(k):(i===list.length-1?'와 ':', ')+shortName(k)).join('');
+const idsText=list=>list.map(k=>`${shortName(k)} (${k})`).join(', ');
+
+const guide={
+  "stages": {
+    "점검 준비": "이번 주 L01라인 점검 일정과 대상을 확인해 현장 점검 범위를 정합니다.",
+    "설비 점검": "설비별 가동 상태와 고장 이력을 현장 점검 결과와 비교해 이상 여부를 판단합니다.",
+    "결과 정리": "설비별 점검 결과를 검토하고 관련 부서와 공유할 내용을 정리합니다.",
+    "인수인계": "앞선 근무조와 관련 부서가 남긴 기록에서 이번 점검에 반영할 내용을 찾습니다.",
+    "대상 선정": "주간 계획과 설비 대장을 바탕으로 이번에 점검할 설비와 제외할 설비를 구분합니다.",
+    "이상 분류": "확인한 이상 징후를 증상과 발생 이력에 따라 나눠 중복 집계를 줄입니다.",
+    "후속 계획": "추가 검토가 필요한 항목별로 담당자와 일정을 정해 다음 근무조가 이어서 확인할 수 있게 합니다.",
+    "일정 검토": "L01라인의 생산 계획과 휴무일을 살펴 점검 일정에 조정이 필요한지 판단합니다.",
+    "인력 배정": "점검부터 결과 검토까지 담당자를 정하고 교대 시간에 업무 공백이 없는지 확인합니다.",
+    "이력 검토": "이전 정지 기록과 정비 내역에서 이번 점검 때 살펴볼 반복 증상과 미결 건을 찾습니다.",
+    "기준 확인": "각 설비에 적용할 점검 주기와 판정 방법을 확인해 담당자들이 같은 기준으로 점검하도록 합니다.",
+    "자료 대조": "점검표와 현장 자료를 맞춰 보며 설비 번호나 시각 등 다시 확인할 기록을 찾습니다.",
+    "영향 검토": "이상 발생 전후의 생산과 품질 기록을 검토해 먼저 살펴볼 항목을 정합니다.",
+    "정비 요청": "기존 요청과 새로 검토할 건을 구분하고 담당 부서가 증상을 파악할 자료를 준비합니다.",
+    "재점검 계획": "다시 확인할 대상과 기준을 정하고 생산 일정에 맞춰 담당자와 날짜를 조율합니다.",
+    "기록 검수": "점검 대상과 결과를 대조해 보고서 작성 전에 누락이나 판정 오류를 찾습니다.",
+    "주간 보고": "L01라인의 한 주간 점검 실적과 주요 이상 사례를 모아 후속 협의에 필요한 내용을 정리합니다.",
+    "결과 공유": "검토 의견이 반영된 보고서와 교대조 및 생산팀에 전달할 내용을 최종 확인합니다."
+  },
+  "jobs": {
+    "L01라인 생산 일정 대조": "L01라인 생산 일정과 점검 예정 시간을 비교해 일정 조율이 필요한 구간을 표시하세요.",
+    "교대조별 점검 담당자 확인": "근무표와 점검 배정표를 대조해 각 교대조의 담당자가 해당 시간에 근무하는지 확인하세요.",
+    "전날 야간조 인계 사항 확인": "야간조 일지에서 L01라인 관련 메모를 찾아 주간조가 이어서 확인할 내용을 표시하세요.",
+    "지난주 미완료 항목 검토": "지난주 점검표의 미완료 항목을 최근 처리 기록과 대조해 아직 남은 건을 추려 두세요.",
+    "생산팀 추가 요청 사항 정리": "생산팀이 추가로 요청한 내용을 설비별로 묶고 이번 점검에서 확인할 사항을 적어 두세요.",
+    "주간 점검 대상 공정 확인": "주간 계획의 공정 목록과 L01라인 공정표를 비교해 이번 점검에 포함할 공정을 표시하세요.",
+    "설비 대장과 배치도 대조": "대장의 설비 번호를 배치도에서 찾아 위치나 소속 공정이 다른 건을 표시하세요.",
+    "점검 제외 설비 사유 검토": "제외 사유를 정비 일정이나 휴지 기록과 대조해 이번 점검일에도 사유가 유효한지 확인하세요.",
+    "라인 공통 점검 기준 확인": "L01라인 공통 기준서에서 대상 설비에 공통으로 적용할 항목과 판정 조건을 확인하세요.",
+    "당일 생산 계획 변경 사항 확인": "당일 생산표의 변경 전후를 비교해 점검 예정 시간에 달라진 품목이나 공정을 표시하세요.",
+    "가동 상태와 현장 기록 대조": "설비별 조회 결과와 같은 시간대의 현장 기록을 대조해 가동 상태가 서로 다른 건을 표시하세요.",
+    "과거 고장과 유사한 증상 확인": "설비별 고장 이력에서 현장 메모와 비슷한 증상을 찾아 당시 발생일과 일치하는 특징을 적어 두세요.",
+    "설비별 점검 판정 근거 기록": "설비별 판정 옆에 판단의 근거가 된 관찰 내용과 해당 기록의 시각을 적으세요.",
+    "신규 이상과 재발 건 구분": "같은 설비의 이전 조치 기록을 보고 조치 후 다시 나타난 증상과 처음 보고된 증상을 나누세요.",
+    "공정별 생산 영향 범위 확인": "생산 일지에서 이상 발생 이후 생산 지연이나 대기가 기록된 공정과 시간대를 확인하세요.",
+    "기존 정비 요청과 중복 여부 확인": "설비 번호와 증상을 기존 요청서와 비교해 이미 접수된 건에는 해당 요청 번호를 표시하세요.",
+    "우선 검토할 항목 목록 작성": "공정별 영향 기록을 바탕으로 먼저 검토할 항목을 고르고 선정 이유를 한 줄씩 적어 두세요.",
+    "보전팀 검토 담당자 지정": "보전팀 담당 업무와 근무 일정을 확인해 이상 항목마다 검토를 맡을 사람의 이름을 적으세요.",
+    "추가 확인이 필요한 자료 정리": "판정 근거가 부족한 항목별로 어느 시점의 사진이나 기록이 더 필요한지 정리하세요.",
+    "재점검 가능 시간대 검토": "생산 계획과 담당자 근무표를 비교해 두 일정에 모두 맞는 재점검 시간을 표시하세요.",
+    "다음 교대조 인계 사항 작성": "다음 교대조가 이어갈 건마다 설비 번호와 지금까지 확인한 내용, 남은 확인 사항을 적으세요.",
+    "설비별 점검표 누락 항목 확인": "설비마다 점검 대상 항목을 하나씩 짚어 보며 결과와 보류 사유가 모두 비어 있는 칸을 찾으세요.",
+    "주간 점검 보고서 요약 작성": "이번 주 점검 대상과 완료 대수, 주요 이상 사례와 남은 조치를 보고서 첫 부분에 요약하세요.",
+    "L01라인 주간 생산 계획 확인": "이번 주 생산 계획표에서 L01라인의 날짜별 가동 예정 시간과 생산 품목을 확인하세요.",
+    "정기 휴무일과 점검일 대조": "휴무 달력과 주간 점검표를 나란히 보고 휴무일에 잡힌 점검 일정이 있는지 확인하세요.",
+    "생산팀 협의 시간대 기록": "생산팀과 협의한 메모를 보고 점검 가능 시간과 아직 조율 중인 시간을 구분해 적으세요.",
+    "보전팀 주간 근무표 확인": "이번 주 보전팀 근무표에서 휴가와 교대 내역을 반영해 날짜별 근무 가능 인원을 확인하세요.",
+    "공정별 점검 담당자 배정": "점검 공정 목록에 담당자 이름을 적고 같은 시간에 여러 공정에 배정된 사람이 있는지 확인하세요.",
+    "교대 시간대 대체 인력 확인": "교대 시각과 점검 일정이 겹치는 구간마다 업무를 이어받을 사람이 있는지 근무표에서 확인하세요.",
+    "생산조별 연락 담당자 확인": "생산조별 근무 명단에서 점검 시간에 연락을 맡을 사람을 찾아 조 이름과 함께 적어 두세요.",
+    "점검 결과 검토자 지정": "검토 일정과 업무 분장을 대조해 이번 주 점검 결과를 검토할 담당자를 보고서에 명시하세요.",
+    "직전 교대조 일지 검토": "직전 근무조 일지에서 평소와 달랐던 기록을 찾아 설비 번호와 관찰 시각을 짚어 두세요.",
+    "지난주 보류 항목 사유 확인": "지난주 보류 사유를 최근 기록과 비교해 이번 주에 다시 확인할 수 있는 항목을 가려내세요.",
+    "생산팀 불편 사항 목록 정리": "생산팀 메모에서 작업 중 불편을 겪은 공정과 상황을 추려 같은 내용끼리 묶어 두세요.",
+    "품질팀 전달 사항 검토": "품질팀이 전달한 품목과 생산 시각을 생산 일지에서 찾아 관련 공정과 설비를 표시하세요.",
+    "보전 회의 결정 사항 확인": "보전 회의록에서 이번 주 점검에 반영하기로 한 사항을 찾아 담당자와 기한을 확인하세요.",
+    "최근 한 달간 라인 정지 건수 확인": "최근 한 달간 L01라인 정지 일지에서 같은 정지 건의 중복 기록을 제외하고 전체 건수를 세어 보세요.",
+    "공정별 누적 정지 시간 비교": "같은 기간의 정지 시간을 공정별로 합산해 누적 시간이 긴 공정부터 차례로 적어 두세요.",
+    "지난달 반복 고장 유형 정리": "지난달 고장 기록을 설비와 증상별로 묶고 반복해서 나타난 유형마다 발생일을 적으세요.",
+    "기한이 지난 정비 요청 확인": "정비 요청 목록에서 예정 기한이 지났는데 완료 기록이 없는 건을 찾아 요청 번호를 표시하세요.",
+    "지난주 조치 완료 보고서 검토": "지난주 완료 보고서의 조치 결과를 원래 요청 내용과 비교해 확인이 더 필요한 증상을 표시하세요.",
+    "예방점검 기준서 개정일 확인": "보유한 예방점검 기준서의 개정일을 문서 목록과 비교해 이번 점검일에 적용할 판본을 확인하세요.",
+    "개정 전후 점검 항목 대조": "이전 기준서와 개정본의 항목을 나란히 놓고 신설되거나 삭제된 항목과 판정 조건이 바뀐 항목을 구분하세요.",
+    "설비 유형별 점검 주기 검토": "기준서의 설비 유형별 점검 주기와 마지막 점검일을 기준으로 이번 주 점검 대상인지 확인하세요.",
+    "이상 등급별 판정 기준 확인": "기준서에서 등급별 판정 조건을 찾아 인접한 두 등급을 구분하는 기준을 짚어 두세요.",
+    "점검 보류 사유별 기록 기준 확인": "보류 사유에 따라 점검표에 적어야 할 내용이 어떻게 다른지 기준서와 양식을 대조하세요.",
+    "이번 주 점검 대상 구역 확인": "주간 점검 계획에 적힌 구역의 범위가 L01라인 배치도와 일치하는지 확인하세요.",
+    "구역별 설비 대장 대조": "구역별 설비 목록과 대장의 설비 번호를 맞춰 보고 한쪽에만 있는 설비를 표시하세요.",
+    "신규 등록 설비 포함 여부 검토": "새로 등록한 설비의 소속 구역과 첫 점검 예정일을 확인해 이번 주 목록에 넣을지 판단하세요.",
+    "장기 휴지 설비 제외 사유 확인": "장기 휴지로 제외한 설비의 휴지 기간에 이번 점검일이 포함되는지 설비 기록에서 확인하세요.",
+    "지난주 이월 설비 반영 여부 확인": "지난주 이월 목록의 설비 번호를 이번 주 계획에서 찾아 빠진 설비가 있는지 확인하세요.",
+    "L01라인 당일 근무조 확인": "오늘 근무표의 교대 시각을 보고 점검 시간에 L01라인을 담당하는 조를 확인하세요.",
+    "라인 전체 가동 계획 변경 내역 확인": "최초 가동 계획과 변경 공지를 비교해 L01라인 전체의 가동 예정 시간이 어떻게 달라졌는지 적으세요.",
+    "공정별 생산 품목 기록": "점검 시간대의 생산 계획표에서 각 공정에 배정된 품목을 찾아 공정명 옆에 기록하세요.",
+    "품목 전환 예정 시각 확인": "당일 품목별 생산 순서를 살펴 점검 시간대에 품목이 바뀌는 공정과 전환 예정 시각을 표시하세요.",
+    "라인 공통 공지 사항 검토": "L01라인 공지의 적용 기간과 대상을 살펴 오늘 점검 일정이나 기록 방식에 영향을 주는 내용을 정리하세요.",
+    "당일 현장 출입 가능 구역 확인": "당일 출입 안내와 점검 구역 목록을 대조해 출입 가능 여부를 더 확인해야 할 구역을 표시하세요.",
+    "타 부서 작업과 점검 시간 대조": "다른 부서의 작업 계획에서 점검 장소와 시간이 모두 겹치는 건을 찾아 해당 부서와 시간대를 적으세요.",
+    "라인 공용 점검표 양식 확인": "사용할 점검표의 양식 번호와 개정일이 L01라인 공용 양식과 일치하는지 확인하세요.",
+    "공통 점검 항목의 필수 입력란 확인": "공용 점검표에서 필수 표시가 있는 칸을 찾아 설비마다 어떤 내용을 기입해야 하는지 확인하세요.",
+    "현장 사진 첨부 기준 검토": "사진 첨부 안내에서 어떤 항목에 사진이 필요하고 사진에 무엇이 보여야 하는지 확인하세요.",
+    "라인 가동 기록 갱신 시각 확인": "가동 기록의 마지막 갱신 시각과 점검 예정 시각을 비교해 기록이 비는 시간대가 있는지 확인하세요.",
+    "현장 확인 시작 시각 기록": "현장에서 확인을 시작한 실제 날짜와 시각을 점검표의 시작 시각란에 적으세요.",
+    "가동 표시와 현장 상태 대조": "설비별 가동 표시와 같은 시각의 현장 관찰 메모를 비교해 상태가 일치하는지 기록하세요.",
+    "최근 고장 증상과 관찰 내용 비교": "최근 고장 기록과 이번 관찰 메모를 설비별로 비교해 증상이 비슷한 점과 다른 점을 적으세요.",
+    "이상 징후별 발생 시점 기록": "각 징후가 처음 나타난 시각을 기록에서 찾고 발생 시각이 불분명하면 처음 관찰한 시각임을 밝혀 두세요.",
+    "설비별 종합 판정 결과 기재": "설비별로 세부 점검 결과를 모아 판정 기준과 대조한 뒤 종합 판정란에 결과를 적으세요.",
+    "추가 확인이 필요한 판정 사유 기록": "판단이 어려운 설비마다 어떤 기록이 부족하거나 서로 달라 추가 확인이 필요한지 적으세요.",
+    "점검표와 사진의 설비 번호 대조": "점검표의 설비 번호와 사진에 보이는 번호를 맞춰 보고 다르거나 읽기 어려운 사진을 표시하세요.",
+    "점검 시각과 사진 촬영 시각 비교": "사진의 촬영 일시가 해당 설비의 점검 시간 안에 드는지 확인하고 차이가 있는 사진을 표시하세요.",
+    "현장 메모와 교대 일지 대조": "같은 교대 시간의 메모와 일지를 설비별로 대조해 한쪽에만 적힌 증상이나 시각 차이를 표시하세요.",
+    "생산 기록과 가동 시간 비교": "생산 실적에 적힌 작업 시간과 가동 기록을 비교해 두 기록이 맞지 않는 구간을 찾으세요.",
+    "정지 내역과 고장 접수 건 대조": "설비 번호와 발생 시각으로 정지 기록과 고장 접수 건을 짝지어 보고 대응하는 기록이 없는 건을 표시하세요.",
+    "자료 간 불일치 항목 정리": "내용이 일치하지 않는 항목마다 자료명과 각 자료에 적힌 내용을 나란히 적어 두세요.",
+    "이상 징후별 해당 공정 확인": "이상 징후가 관찰된 설비의 번호를 공정별 설비 목록에서 찾아 해당 공정명을 적으세요.",
+    "신규 발생 건과 재발 건 구분": "설비별 과거 고장 내역을 대조해 같은 증상이 다시 나타난 건에는 이전 발생일을 함께 표시하세요.",
+    "같은 증상의 중복 신고 확인": "신고 내용에서 설비 번호와 발생 시각, 증상이 겹치는 건을 모아 같은 사건인지 확인하세요.",
+    "이상 유형별 발생 건수 집계": "같은 사건을 여러 번 신고한 건은 한 번만 세고 증상 유형별 합계가 전체 건수와 맞는지 확인하세요.",
+    "공정 간 공통 증상 검토": "여러 공정의 관찰 메모에서 공통으로 나타난 증상을 찾아 공정명과 발생 시간대를 함께 적으세요.",
+    "원인 미확인 항목 별도 기록": "원인을 뒷받침할 기록이 없는 건은 따로 모아 확인된 증상과 아직 밝혀지지 않은 점을 구분해 적으세요.",
+    "이상 발생 시간대 생산량 비교": "이상이 발생한 시간대의 계획 생산량과 실제 생산량을 비교해 품목별 차이를 적어 두세요.",
+    "품질 검사 결과와 이상 시점 대조": "이상 발생 직전과 직후에 생산한 품목의 검사 결과를 대조해 달라진 점을 기록하세요.",
+    "후속 공정 대기 기록 확인": "후속 공정의 대기 일지에서 이상 발생 시간과 겹치는 구간을 찾아 대기 시간을 적어 두세요.",
+    "납기 영향이 예상되는 품목 정리": "품목별 남은 생산량과 납기 일정을 대조해 지연이 예상되는 품목과 그 이유를 정리하세요.",
+    "생산팀의 영향 평가 의견 검토": "생산팀 의견을 생산 기록과 비교해 판단의 근거가 불분명하거나 추가 설명이 필요한 부분을 표시하세요.",
+    "이상 항목별 검토 순위 기록": "각 이상이 생산량과 품질, 납기에 미친 영향을 바탕으로 검토 순서와 그 이유를 적어 두세요.",
+    "기존 정비 요청서 번호 확인": "설비 번호와 증상이 일치하는 기존 정비 요청을 찾아 해당 항목 옆에 요청서 번호를 기록하세요.",
+    "진행 중인 요청의 처리 상태 검토": "진행 중인 요청마다 최근 처리 기록을 읽고 현재 상태와 남은 작업을 구분해 적어 두세요.",
+    "신규 정비 검토 대상 선별": "기존 요청에 포함되지 않은 증상 중 정비 검토가 필요한 항목을 골라 선정 이유를 기록하세요.",
+    "요청 건별 증상 요약 작성": "요청 건마다 어느 설비에서 언제 어떤 증상이 나타났는지 현장 기록을 바탕으로 요약하세요.",
+    "정비 요청서 첨부 자료 확인": "요청서에 언급한 사진과 점검표를 열어 해당 설비와 증상을 확인할 수 있는지 살펴보세요.",
+    "요청 건별 담당 부서 기록": "업무 분장표에서 각 요청을 검토할 부서를 찾아 요청 내용 옆에 부서명을 적어 두세요.",
+    "재점검 대상 설비 목록 작성": "판정을 보류했거나 추가 확인이 필요한 설비를 골라 설비 번호와 재점검 사유를 정리하세요.",
+    "재점검 항목별 확인 기준 기록": "점검 기준서에서 각 항목의 판정 조건을 찾아 재점검 때 어떤 내용을 확인할지 적어 두세요.",
+    "다음 주 생산 일정과 후보일 대조": "다음 주 생산 계획과 재점검 후보일을 대조해 일정이 겹치는 공정과 시간대를 표시하세요.",
+    "담당자별 점검 가능 시간 확인": "담당자별 근무표와 기존 일정을 대조해 재점검에 참여할 수 있는 시간대를 기록하세요.",
+    "재점검 예정일과 담당자 기록": "설비별로 생산 일정과 담당자 근무 시간이 맞는 날짜를 골라 예정일과 담당자 이름을 적어 두세요.",
+    "일정 미확정 건의 협의 사항 정리": "일정이 정해지지 않은 건마다 조율할 시간대와 협의할 부서, 남은 쟁점을 정리하세요.",
+    "계획 대비 점검 완료 대수 대조": "계획표와 완료한 점검표의 설비 번호를 대조해 전체 대상 중 몇 대를 점검했는지 확인하세요.",
+    "미점검 설비별 사유 기재 여부 확인": "미점검 설비마다 점검하지 못한 이유가 적혀 있는지 살펴보고 사유가 빠진 설비를 표시하세요.",
+    "판정 등급과 근거 내용 대조": "각 설비의 판정 근거를 등급별 기준과 대조해 기록한 등급이 관찰 내용과 맞는지 확인하세요.",
+    "필수 증빙 자료 누락 여부 확인": "점검표에 필요한 증빙 목록과 실제 첨부 자료를 비교해 빠진 자료를 항목별로 표시하세요.",
+    "점검자별 서명 누락 확인": "담당자 명단과 점검표 서명란을 대조해 어느 설비에 누구의 서명이 빠졌는지 확인하세요.",
+    "검수 중 수정한 항목 기록": "검수하면서 고친 항목마다 수정 전후 내용과 변경 이유를 함께 적어 두세요.",
+    "L01라인 주간 점검률 집계": "이번 주 L01라인에서 점검을 마친 설비 대수를 전체 점검 대상 대수로 나눠 백분율로 적으세요.",
+    "지난주 대비 이상 건수 비교": "지난주와 이번 주의 이상 건수를 같은 기준으로 집계해 공정별로 얼마나 늘거나 줄었는지 적어 두세요.",
+    "주요 이상 사례 요약 작성": "주요 사례마다 해당 설비와 관찰한 증상, 확인된 생산 영향과 남은 검토 사항을 요약하세요.",
+    "공정별 정비 요청 현황 정리": "정비 요청을 공정별로 나누고 각 공정에서 처리 상태별로 몇 건이 있는지 정리하세요.",
+    "재점검 일정표 첨부 여부 확인": "보고서에 첨부한 재점검 일정표를 열어 대상 설비와 예정일이 검토한 계획과 일치하는지 확인하세요.",
+    "부서 간 협의가 필요한 안건 정리": "여러 부서의 의견이 필요한 항목을 골라 안건마다 참여할 부서와 결정할 내용을 적어 두세요.",
+    "보고서 수치와 점검 원본 대조": "원본 점검표에서 점검 대수와 이상 건수를 다시 집계해 주간 보고서의 수치와 일치하는지 확인하세요.",
+    "보전팀 검토 의견 반영 여부 확인": "보전팀의 검토 의견을 보고서와 하나씩 대조해 반영한 위치와 아직 남은 의견을 표시하세요.",
+    "교대조 인계용 요약 작성": "다음 교대조가 이어서 확인할 설비와 증상, 마지막으로 확인한 내용과 남은 작업을 요약하세요.",
+    "생산팀에 전달할 항목 선별": "생산 일정이나 품질에 영향을 줄 수 있는 항목을 골라 생산팀이 확인할 내용을 함께 적어 두세요.",
+    "주간 보고서 수신자 명단 대조": "이번 점검에 참여한 부서와 후속 업무 담당자를 수신자 명단과 대조해 누락이나 중복을 확인하세요.",
+    "최종 보고서와 첨부 파일 확인": "최종 보고서와 첨부 파일을 각각 열어 점검 주차와 라인명이 맞고 본문에 언급한 자료가 모두 있는지 확인하세요."
+  }
+}
+;
+function facts(rows){
+  return `<dl class="flow-facts">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
+const targetNames=items=>items.map(key=>`<span class="eq-piece"><b>${key}</b> ${equipment[key].name}</span>`).join('');
+function selection(){
+  const draft=ui.edit;
+  return `<div class="pick">
+   <div class="pick-top"><strong>점검할 설비 선택</strong><span>L01 라인 · 3대 조회</span></div>
+   <div class="pick-box">${allIds.map(k=>`<label><input type="checkbox" data-eq="${k}" ${draft.items.includes(k)?'checked':''}><span>${k}</span><span>${equipment[k].name}</span></label>`).join('')}</div>
+   <label class="reason" ${draft.items.length===3?'hidden':''}><span>제외 사유</span><input type="text" data-reason value="${escapeText(draft.reason)}" maxlength="140" placeholder="예) 정기 정비 중"></label>
+   <div class="selection-note" role="alert"></div>
+   <div class="pick-actions">${btn('cancel','b','취소','ew-secondary')}${btn('confirm','b',`${count(draft.items)} 확정`,'ew-primary')}</div>
+  </div>`;
+}
+// 회차 기록은 현재 작업 상태 대신 그때 저장한 값만 읽는다.
+function historyAPI40(r){
+ const api=sampleApi[r.id];
+ if(!api||!r.params)return '';
+ const params=Object.entries(r.params).map(([k,v])=>`<code>${escapeText(k)} = ${escapeText(JSON.stringify(v))}</code>`).join('');
+ return `<details class="log-api40"><summary>API 상세${down}</summary><div><code>GET ${escapeText(api.url)}</code>${params}</div></details>`;
+}
+function historyEvent40(r){
+ const affected=r.affected||[];
+ const event=affected.length?r.what.split(' · 재확인 ')[0]:r.what;
+ const note=r.note?`<small>제외 사유 · ${escapeText(r.note)}</small>`:'';
+ const changed=r.previousValues&&r.values?r.items.filter(k=>r.values[k]!==r.previousValues[k]):[];
+ let summary='';
+ if(r.problem)summary=r.problem==='empty'?'조회 조건에 맞는 설비가 없습니다.':'조회 결과를 받지 못했습니다.';
+ else if(r.previousItems?.length)summary=idsText(r.previousItems)+' → '+idsText(r.items);
+ else if(r.values)summary=r.items.map(k=>`${shortName(k)} (${k}) ${changed.includes(k)?r.previousValues[k]+' → ':''}${r.values[k]}`).join('　');
+ else if(r.items.length)summary=joinIds(r.items);
+ const impact=affected.length?`<b class="log-impact40">재확인 ${affected.length}개 · ${codeText(affected)}</b>`:'';
+ return `<div class="log-result40"><span class="event${r.problem?' log-problem40':''}">${escapeText(event)}</span>${impact}
+   ${summary?`<small>${escapeText(summary)}</small>`:''}${note}${historyAPI40(r)}</div>`;
+}
+function entries40(source,compact=false){
+ return `<ol class="timeline log40${compact?' log-in-row40':''}" aria-label="실행 기록 · 최신순">${source.slice().reverse().map(r=>`<li>
+ <time>${r.time}</time>${compact?'':`<strong>${escapeText(label(r.id))}</strong>`}${historyEvent40(r)}
+ </li>`).join('')}</ol>`;
+}
+function recent(record,previous=false){
+  return `<div class="recent-line"><time>${day} ${record.closedTime} 종료</time><strong>작업 ${ids.length} / ${ids.length} 완료</strong>${btn('detail',previous?'previous':'current','상세 보기 <img alt="" src="v4/69549.svg">','ew-secondary')}</div>`;
+}
+function history(){
+  if(ui.detail){
+    const chosen=ui.detail==='previous'?data.previous:data;
+    return `<div class="history-title">${btn('logback','','← 실행 기록')}<span>읽기 전용</span></div>
+     <div class="flow-section"><h3>점검 완료 · 작업 ${ids.length} / ${ids.length}</h3><span>${day} ${chosen.closedTime} 종료</span></div>
+     <div class="completed-list">
+     ${ids.map((id,i)=>{
+       const st=chosen.steps[id];
+       return `<details><summary><span class="history-num">${i+1}</span><strong>${seq(id)} ${tasks[id].name}</strong><time>${st.confirmed.time}</time><b>완료</b></summary>
+        <div class="record-info">${entries40(chosen.records.filter(r=>r.id===id),true)}
+        ${tasks[id].input?results(id,st.run):''}</div></details>`;
+     }).join('')}</div>`;
+  }
+  if(data.closed)return `<div class="flow-section"><h3>최근 회차</h3></div>${recent(data)}`;
+  const list=data.records.length?entries40(data.records):'<p class="nothing">이번 회차에는 아직 실행한 작업이 없습니다.</p>';
+  return `<div class="flow-section"><h3>이번 회차</h3><span>${total()}</span></div>${list}${data.previous?`<div class="flow-section"><h3>지난 회차</h3></div>${recent(data.previous,true)}`:''}`;
+}
+
+
+const seq=id=>`${numberOf(stageOf(id))}.${stageOf(id).jobs.indexOf(id)+1}`;
+const label=id=>`${seq(id)} ${tasks[id].name}`;
+const completed=()=>doneCount()===ids.length;
+const help=id=>guide.jobs[id]||guide.jobs[tasks[id].name]||'';
+const allowed=id=>!ui.reading&&!data.closed&&!done(id)&&!block(id).length;
+const actionId=()=>{
+ if(ui.review||data.closed||ui.reading||completed())return '';
+ const pending=active().jobs.filter(allowed);
+ return pending.find(x=>x===ui.preferred)||pending.find(x=>step(x).run&&!step(x).stale)||pending[0]||'';
+};
+const chip=(act,id,txt,strong=false,extras='')=>btn(act,id,txt,'cmd'+(strong&&!ui.edit?' main-action':''),extras);
+const link=(id,txt=label(id))=>jump(id,txt);
+const codeText=list=>{
+ const a=list.map(seq);
+ return list.length>=3&&list.every((id,i)=>i===0||ids.indexOf(list[i-1])+1===ids.indexOf(id))?`${a[0]}~${a.at(-1)}`:a.join(', ');
+};
+
+
+const verdict={ok:'적합',fix:'미흡',unknown:'판단 불가'};
+const notePlace='L01 주간 점검표';
+const snapshots=run=>run?.values?run.items.map(k=>shortName(k)+' '+run.values[k]).join(' · '):'';
+const performed=id=>!!(step(id).done||step(id).issue||step(id).problem||step(id).run)&&!step(id).stale;
+function log(id,what,items=[],note='',values=null){
+ const entry={id,what,items:[...items],note,values,time:clock(data.time++)};
+ data.records.push(entry);return entry;
+}
+function affected(id){
+ const touched=new Set([id]);
+ for(const next of ids){
+   if(id==='b'&&tasks[next].common)continue;
+   if(tasks[next].needs.some(n=>touched.has(n)))touched.add(next);
+ }
+ return ids.filter(n=>n!==id&&touched.has(n)&&performed(n));
+}
+const influence=list=>list.length?`재확인 ${list.length}개 · ${codeText(list)}`:'후속 작업에 영향 없음';
+const impactMessage=id=>{
+ const list=affected(id);
+ return list.length?`확정하면 작업 ${list.length}개를 다시 확인해야 합니다.`:'';
+};
+function invalidate(id){
+ const list=affected(id);
+ for(const next of list){
+   const x=step(next);
+   x.stale=true;x.issue='';x.problem='';x.done=false;
+   ui.details.delete(next);
+ }
+ return list;
+}
+function saveTargets(items,reason){
+ const x=step('b');
+ if(x.done&&same(data.target,items))return;
+ const changed=x.done, previousItems=[...data.target];
+ const list=changed?invalidate('b'):[];
+ data.target=[...items];
+ x.confirmed=log('b',`점검 대상 ${count(items)} ${changed?'변경':'확정'}${list.length?' · '+influence(list):''}`,items,reason);
+ if(changed)Object.assign(x.confirmed,{previousItems,affected:list});
+ x.done=true;x.stale=false;
+}
+function sample(id,items){
+ return Object.fromEntries(items.map(k=>[k,id==='c'?equipment[k].status:equipment[k].fault]));
+}
+function query(id){
+ const x=step(id),params=requestFor(id),items=id==='b'?allIds:params.equipmentIds;
+ if(!items?.length)return;
+ x.problem='';x.run=log(id,id==='b'?'L01 라인 · 설비 3대 조회':`${count(items)} 조회 성공`,items,'',id==='b'?null:sample(id,items));
+ captureRequest(id,x.run,params);
+ x.done=false;x.stale=false;x.confirmed=null;
+}
+function refresh(id,change){
+ const run=step(id).run;
+ const items=[...run.items],values={...run.values};
+ const key=items.includes('EQ-102')?'EQ-102':items[0];
+ if(change)values[key]=id==='c'?(values[key]==='가동'?'정지':'가동'):(values[key]==='없음'?'1건 · 센서 오류':'없음');
+ const changed=items.filter(k=>values[k]!==run.values[k]);
+ const next=log(id,'재조회 · '+(changed.length?'결과 변경':'같은 결과'),items,'',values);
+ captureRequest(id,next,run.params);next.previousValues={...run.values};
+ ui.review={id,next,old:run,changed};
+ ui.expanded.add(stageOf(id).id);openJob39(id);
+}
+function applyReview(accept){
+ const {id,next,old,changed}=ui.review;
+ const x=step(id);
+ ui.review=null;ui.preferred='';
+ if(!accept){log(id,'기존 결과 유지',old.items,'',old.values);return}
+ const list=changed.length?invalidate(id):[];
+ const msg=changed.length?changed.map(k=>shortName(k)+' '+old.values[k]+' → '+next.values[k]).join(', '):'결과 동일';
+ x.run=next;
+ x.confirmed=log(id,`재조회 확정 · ${msg} · ${influence(list)}`,next.items);x.confirmed.affected=list;
+ x.done=true;x.stale=false;
+ ui.expanded.add(active().id);
+}
+function approve(id){
+ const x=step(id);
+ const action={a:'일정 확인',c:'조회 대상과 결과 확인',d:'조회 대상과 결과 확인',e:notePlace+' · 현장 기록 확인',f:'검토 완료',g:'공유 사실 확인'};
+ x.confirmed=log(id,action[id]||(tasks[id].proof?notePlace+' · 판정 근거 및 시각 기록 확인':'직접 확인'),x.run?.items||(['e','f','g'].includes(id)||tasks[id].proof?data.target:[]));
+ x.done=true;x.stale=false;
+}
+function judge(id,value){
+ const x=step(id),list=done(id)&&value!=='ok'?invalidate(id):[];
+ x.confirmed=log(id,'담당자 판정 · '+outcome(id,value)+' ('+verdict[value]+')'+(list.length?' · '+influence(list):''),data.target);
+ x.issue=value==='ok'?'':value;x.done=!x.issue;x.stale=false;
+}
+function finish(){data.closed=true;data.closedTime=clock(data.time++)}
+function results(id,run){
+  return `<div class="flow-results" role="table" aria-label="${tasks[id].field} 조회 결과">
+   <div role="row"><span role="columnheader">설비 ID</span><span role="columnheader">설비명</span><span role="columnheader">${id==='c'?'가동 상태':'고장 이력 · 30일'}</span></div>
+   ${run.items.map(k=>`<div role="row"><span role="cell">${k}</span><span role="cell">${equipment[k].name}</span><span role="cell" class="${run.values[k]==='정지'?'halt':''}">${run.values[k]}</span></div>`).join('')}
+  </div>`;
+}
+const blockedVerdict=()=>ids.filter(id=>step(id).issue||step(id).stale||step(id).problem);
+const inReview=id=>ui.review?.id===id;
+const specialStep=id=>tasks[id].judge||tasks[id].proof||['e','f'].includes(id);
+const fieldLabel=id=>id==='c'?'가동 상태':'고장 이력';
+const shortTask=id=>({a:'점검 일정 확인',b:'대상 선정',c:'가동 상태 조회',d:'고장 이력 조회',e:'현장 기록',f:'결과 검토',g:'담당자 공유'})[id]||(id===checks[0]?'가동 상태 대조':id===checks[1]?'고장 이력 대조':tasks[id].name);
+const groupName=id=>stageOf(id)?.name||'';
+const outcome=(id,v)=>v==='ok'?(id==='f'?'검토 완료':'대조 완료'):v==='fix'?'보완 필요':'자료 부족';
+const decisionText=id=>id==='f'?'조회 결과와 현장 점검표를 대조하고 빠진 항목이 없는지 확인하세요.':id===checks[0]?'주간 점검표에 설비별로 조회 상태와 현장 상태가 일치하는지 기록하세요.':'주간 점검표에 이전 고장과 비슷한 증상이 있는지 적고, 있으면 발생일도 기록하세요.';
+function instruction(id){
+ if(tasks[id].judge)return decisionText(id);
+ return ({
+ a:'공유 일정을 보고 이번 점검 날짜와 라인이 맞는지 확인하세요.',
+ b:'이번에 점검할 설비를 선택하세요. 제외한 설비가 있으면 이유를 남겨 주세요.',
+ c:'선택한 설비가 모두 조회됐는지, 가동 상태가 빠진 곳은 없는지 확인하세요.',
+ d:'각 설비의 최근 30일 고장 건수와 증상을 확인하세요.',
+ e:'별도의 L01 주간 점검표에 설비별 현장 상태와 관찰 시각을 적어 주세요.',
+ f:'가동 상태와 고장 이력을 현장 기록과 비교해 빠진 항목이 없는지 확인하세요.',
+ g:'보전 담당자에게 점검 결과와 후속 조치를 직접 전달한 뒤 완료를 눌러 주세요.'
+ })[id]||shortGuides[tasks[id].name]||help(id);
+}
+function toolbar(){
+ const n=actionId(),needs=blockedVerdict(),all=ui.expanded.size===stages.length;
+ let action='';
+ if(ui.reading)action=chip('begin','','점검 시작',true);
+ else if(data.closed)action=chip('restart','','새 회차 시작',true);
+ else if(ui.review)action=chip('seeCompare','','비교 결과로');
+ else if(completed())action=chip('finish','','점검 종료',true);
+ else action=chip('resume','','진행 위치로',!ui.expanded.has(active().id),`aria-label="진행 위치로 이동 · ${n?label(n):''}"`);
+ return `<div class="doc-tools"><div class="doc-summary">
+ <strong>${ui.reading?`${stages.length}단계 · 작업 ${ids.length}개`:data.closed?'점검 종료':`작업 ${doneCount()} / ${ids.length} 완료`}</strong>
+ <span class="run-scope">L01 · 12월 13일</span>
+ ${needs.length?btn('jump',needs[0],`재확인 ${needs.length}건`,'attention'):''}</div>
+ <div class="doc-actions">${btn(all?'collapse':'expand','',all?'모두 접기':'모두 펼치기','plain')}${action}</div></div>`;
+}
+
+function groupRows40(s,priority){
+ // Only group neighboring jobs that use the same input and have identical prerequisites.
+ const signature=id=>{
+   const sources=[...new Set([...Object.values(sampleApi[id]?.params||{}).map(x=>x.from).filter(Boolean),...(tasks[id].sources||[])])];
+   return sources.length===1?JSON.stringify([sources[0],[...tasks[id].needs].sort()]):'';
+ };
+ let out='';
+ for(let i=0;i<s.jobs.length;){
+   const id=s.jobs[i],key=signature(id);
+   let j=i+1;
+   if(key)while(j<s.jobs.length&&key===signature(s.jobs[j]))j++;
+   const batch=s.jobs.slice(i,j);
+   if(batch.length===1)out+=job(id,priority);
+   else{
+    const source=JSON.parse(key)[0],span=codeText(batch);
+    const context=!ui.reading&&done(source)&&!batch.some(k=>ui.details.has(k))?`<span class="context40">${go38(source,'점검 대상')}　${units(step(source).confirmed.items)}</span>`:'';
+    out+=`<div class="parallel40" role="group" aria-label="${span} 순서 자유"><div class="hint40"><span><b>${span}</b>순서에 관계없이 진행할 수 있습니다</span>${context}</div>${batch.map(k=>job(k,priority)).join('')}</div>`;
+   }
+   i=j;
+ }
+ return out;
+}
+
+
+function reviewPanel(id){
+ const {next,old,changed}=ui.review;
+ const list=affected(id),diff=!!changed.length,n=list.filter(done).length;
+ const question=id==='c'?'현장에서 상태를 확인한 시각에 맞는 결과를 선택하세요.':'점검에 사용할 기간에 맞는 고장 이력을 선택하세요.';
+ const changeText=`${changed.map(shortName).join(' · ')} ${fieldLabel(id)} 변경`;
+ return `<section class="reassess">
+ <div class="rehead"><strong>${diff?changeText:'조회 결과 동일'}</strong>${!diff?'<span>완료한 작업은 그대로 유지됩니다.</span>':''}</div>
+ <table class="compare"><thead><tr><th>설비</th><th>기존 · ${old.time}</th><th>새 조회 · ${next.time}</th></tr></thead>
+ <tbody>${next.items.map(k=>`<tr class="${changed.includes(k)?'changed':''}"><th>${shortName(k)} <small>${k}</small></th><td>${old.values[k]}</td><td>${next.values[k]}</td></tr>`).join('')}</tbody></table>
+ ${diff&&list.length?`<div class="impact"><strong>새 결과로 바꾸면 작업 ${list.length}개를 다시 확인해야 합니다.</strong>${n?`<span class="new-count">완료 ${doneCount()}개 → ${doneCount()-n}개</span>`:''}
+ <ul>${list.map(j=>`<li>${label(j)}</li>`).join('')}</ul></div>`:''}
+ <div class="tail-tools">${diff?`<span>${question}</span>`:''}<div class="review-btns">${chip('keep',id,diff?old.time+' 유지':'그대로 두기')}${chip('apply',id,diff?next.time+' 반영':'조회 시각 갱신',true)}</div></div>
+ </section>`;
+}
+function references(list){
+ if(!list.length)return '';
+ if(list.length>3&&list.every(n=>stageOf(n)===stageOf(list[0])))return `${link(list[0],groupName(list[0]))} 단계의 남은 작업 ${list.length}개`;
+ return list.map(n=>link(n,shortTask(n))).join(' ');
+}
+const sourceLine=(label,content)=>`<div class="source36"><span>${label}</span><div>${content}</div></div>`;
+
+/* 38. 합성 명세와 이번 회차의 값. 선행 조건과 필드 연결을 따로 계산한다. */
+const sampleApi={
+ b:{title:'라인별 설비 목록',url:'/v1/equipment',params:{lineId:{fixed:'L01'}},fields:['equipmentId','equipmentName']},
+ c:{title:'설비 가동 상태',resultField:'status',url:'/v1/equipment/status',params:{equipmentIds:{from:'b',field:'equipmentId'}},fields:['equipmentId','equipmentName','status']},
+ d:{title:'설비 고장 이력',resultField:'fault',url:'/v1/equipment/faults',params:{equipmentIds:{from:'b',field:'equipmentId'},days:{fixed:30}},fields:['equipmentId','equipmentName','fault']}
+};
+const names38={lineId:'라인',equipmentId:'설비 ID',equipmentName:'설비명',equipmentIds:'설비 ID',days:'조회 기간',status:'가동 상태',fault:'고장 이력'};
+function requestFor(id){
+ const params={};
+ for(const [key,ref] of Object.entries(sampleApi[id].params)){
+   if(!ref.from)params[key]=ref.fixed;
+   else if(done(ref.from)){
+     const src=step(ref.from);
+     params[key]=src.confirmed.items.map(k=>src.run.rows[k][ref.field]);
+   }
+ }
+ return params;
+}
+function captureRequest(id,run,params){
+ run.params={...params};
+ run.rows=Object.fromEntries(run.items.map(k=>{
+   const row={equipmentId:k,equipmentName:equipment[k].name};
+   if(id!=='b')row[sampleApi[id].fields.at(-1)]=run.values[k];
+   return [k,row];
+ }));
+}
+function consumers(id){
+ const links=[];
+ for(const [to,api] of Object.entries(sampleApi)){
+   for(const [param,source] of Object.entries(api.params))
+     if(source.from===id)links.push({to,param,field:source.field});
+ }
+ return links;
+}
+function readers(id){
+ return ids.filter(key=>tasks[key].sources?.includes(id));
+}
+const go38=(id,text)=>link(id,seq(id)+' '+(text||tasks[id].name));
+
+/* 39. 값의 출처와 직접 사용하는 곳만 현재 작업 옆에서 보여 준다. */
+const routeJob=id=>!!(sampleApi[id]||tasks[id]?.judge||id==='f');
+function openJob39(id){
+ if(routeJob(id)||id==='e')for(const old of [...ui.details])if(old!==id&&routeJob(old))ui.details.delete(old);
+ ui.details.add(id);
+}
+const jump39=(id,name,note='',cls='')=>btn('jump',id,`<span class="r-title"><span class="r-no">${seq(id)}</span>${name}</span>${note?`<span class="r-note">${note}</span>`:''}`,`r-node r-hit ${cls}`,`title="${label(id)} 열기"`);
+const value39=(k,v,style='')=>`<span class="r-val"><span>${k}</span><b class="${style}">${v}</b></span>`;
+function arrow39(label,kind='manual',shape='direct'){
+ const branch=shape==='fork',merge=shape==='join';
+ const ids=branch?[25,75]:[50];
+ const path=branch?'M1 50 H76 M76 50 V25 H94 M76 50 V75 H94':merge?'M1 25 H24 V50 H94 M1 75 H24 V50':shape==='triple'?'M1 17 H24 V83 H1 M1 50 H94':'M1 50 H94';
+ return `<div class="r-edge r-${kind} r-${shape}"><span>${label}</span><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="1.65" ${kind==='manual'?'stroke-dasharray="5 4"':''}/>${ids.map(y=>`<path fill="currentColor" d="M92 ${y-4} L100 ${y} L92 ${y+4} Z"/>`).join('')}</svg></div>`;
+}
+function tech39(id,run){
+ const api=sampleApi[id],params=run?.params||requestFor(id);
+ const incoming=Object.entries(api.params).map(([k,ref])=>{
+   const from=ref.from?`${seq(ref.from)}에서 확정한 <code>${ref.field}</code> → `:'고정값 · ';
+   return `<div>${from}<code>${k}</code> = <code>${params[k]===undefined?'확정 전':escapeText(JSON.stringify(params[k]))}</code></div>`;
+ }).join('');
+ const output=api.fields.map(k=>`<span>${names38[k]} <code>${k}</code></span>`).join('');
+ const use=consumers(id).map(u=>`<span><code>${u.field}</code> → ${seq(u.to)} ${shortTask(u.to)} <code>${u.param}</code></span>`).join('');
+ return `<details class="api39-tech"><summary>API 상세${down}</summary><div class="r-techdata">
+ <dl><dt>연결 API</dt><dd>EMS · ${api.title}　<code>GET ${api.url}</code></dd>
+ <dt>${run?'조회한 입력값':'입력 예정'}</dt><dd>${incoming}</dd>
+ <dt>응답 항목</dt><dd class="r-techset">${output}</dd>
+ ${use?`<dt>다음 API 입력</dt><dd class="r-techset">${use}</dd>`:''}</dl>
+ ${run?`<table class="r-raw"><caption>${run.time} 조회 결과</caption><thead><tr>${api.fields.map(k=>`<th scope="col">${k}</th>`).join('')}</tr></thead><tbody>${run.items.map(k=>`<tr>${api.fields.map(f=>`<td>${escapeText(run.rows[k][f])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:''}
+ </div></details>`;
+}
+function foot39(id,run,copy,action){
+ return `<div class="r-foot">${tech39(id,run)}${copy?`<div class="r-aside">${copy}</div>`:''}${action||''}</div>`;
+}
+
+/* Links describe which jobs use a value. Only the row controls show what to do now. */
+function inputArrow40(field,ready,shape='direct'){
+ const label=names38[field]||field;
+ const value=label?.endsWith(' ID')?'ID':label;
+ return arrow39(!ready?'확정 후 입력':value&&value.length<5?`${value} 자동 입력`:'자동 입력','auto',shape);
+}
+function sourceView39(id='b'){
+ const x=step(id),ok=done(id),run=x.run,api=sampleApi[id];
+ if(ui.edit)return selection()+tech39(id,run);
+ const picked=ok?x.confirmed.items:[],excl=ok?run.items.filter(k=>!picked.includes(k)):[];
+ const params=run?.params||requestFor(id);
+ const source=`<div class="r-node"><strong>${escapeText(params.lineId)} 라인 설비</strong><span class="r-note">${run?`${count(run.items)} 조회`:'목록 조회 전'}</span>${excl.length?btn('audit',id,`${count(excl)} 제외${down}`,'flow-link audit-toggle',`aria-expanded="${ui.audit}"`):''}</div>`;
+ const links=consumers(id);
+ const field=links[0]?.field||api.fields[0];
+ const current=`<div class="r-node r-main"><strong>${ok?`점검 대상 ${count(picked)} 확정`:'점검 대상 선택'}</strong>${ok?picked.map(k=>value39(shortName(k),escapeText(run.rows[k][field]))).join(''):`<span class="r-note">선택한 ${names38[field]}만 사용</span>`}</div>`;
+ const next=links.map(({to})=>{
+  const s=step(to);
+  return jump39(to,shortTask(to),s.problem==='error'?'조회 실패':s.problem?'조회 결과 없음':s.stale?'다시 조회 필요':s.run?`${s.run.time} 사용`:ok?'입력 예정':'확정 후 입력',s.stale||s.problem?'r-warn':'');
+ }).join('');
+ const outgoing=links.length?inputArrow40(field,ok,links.length===2?'fork':'direct')+`<div class="r-stack">${next}</div>`:'';
+ const info=ui.audit&&excl.length?`<div class="r-excluded">${units(excl)} (${joinIds(excl)}) 제외　${escapeText(x.confirmed.note)}</div>`:'';
+ const refs=readers(id).map(j=>go38(j,shortTask(j))).join(' · ');
+ return `<div class="route39 r-pick40">${source}${arrow39('직접 선택')}${current}${outgoing}</div>${info}`+
+  foot39(id,run,refs?'담당자 참고　'+refs:'',ok&&!data.closed?chip('edit',id,'대상 변경'):'');
+}
+function queryView39(id,primary){
+ const x=step(id),ok=done(id),run=x.stale?null:x.run,api=sampleApi[id];
+ const req=run?.params||requestFor(id);
+ const sources=Object.entries(api.params).filter(([,ref])=>ref.from);
+ const left=sources.map(([key,ref])=>{
+    const values=req[key]??[],items=Array.isArray(values)?values:[values];
+    const note=items.length?items.map((v,i)=>value39(equipment[v]?shortName(v):names38[ref.field]||`${i+1}`,escapeText(v))).join(''):'확정 전';
+    return jump39(ref.from,ref.from===tasks[id].input?'점검 대상':shortTask(ref.from),note,'r-source');
+ }).join('');
+ const from=sources.length===1?left:`<div class="r-stack">${left}</div>`;
+ const when=run?(ok?run.time:'확인 전'):x.stale?'재조회 필요':'조회 전';
+ const output=api.resultField||api.fields.at(-1);
+ const cap=(names38[output]||api.title)+(req.days!==undefined?` · ${req.days}일`:'');
+ const result=run?run.items.map(k=>value39(shortName(k),escapeText(run.rows[k][output]))).join(''):`<span class="r-note">조회 후 설비별 결과 표시</span>`;
+ const current=`<div class="r-node r-main"><div class="r-cap"><strong>${cap}</strong><span class="${x.stale?'r-stop':''}">${when}</span></div>${result}</div>`;
+ const people=readers(id);
+ const uses=people.length?arrow39('')+`<div class="r-node r-refs40" role="group" aria-label="이 결과를 참고하는 작업"><strong>이 결과를 참고하는 작업</strong>${people.map(j=>jump39(j,tasks[j].name)).join('')}</div>`:'';
+ const diagram=`<div class="route39 r-query40">${from}${inputArrow40(sources[0]?.[1].field,sources.every(([key])=>req[key]!==undefined))}${current}${uses}</div>`;
+ const note=x.stale?'<span class="r-stop">대상이 바뀌어 이전 결과를 제외했습니다.</span>':!ok&&run&&Object.values(run.values).includes('정지')?'‘정지’ 표시만으로는 고장 여부를 알 수 없습니다.':'';
+ const cmd=run?(allowed(id)?chip('approve',id,'결과 확인 완료',primary):ok&&!data.closed?chip('refresh',id,'다시 조회'):''):'';
+ return diagram+foot39(id,run,note,cmd);
+}
+
+
+
+function fault40(id,kind){
+ const x=step(id);
+ x.problem=kind;x.run=null;x.stale=false;x.done=false;x.confirmed=null;
+ const event=log(id,kind==='empty'?'조회 결과 없음':'조회 실패');
+ event.params=requestFor(id);event.problem=kind;
+ ui.preferred=id;
+}
+function problem40(id,primary){
+ const empty=step(id).problem==='empty';
+ const head=empty?'조회된 설비가 없습니다':'가동 상태를 불러오지 못했습니다';
+ const msg=empty?'점검 대상과 조회 조건이 맞는지 확인한 뒤 다시 조회하세요.':'EMS 응답 시간이 초과됐습니다. 잠시 후 다시 시도하세요.';
+ const source=tasks[id].input;
+ return `<div class="problem40 ${empty?'empty40':''}" role="alert"><div><strong>${head}</strong><p>${msg}</p>
+ <span>${go38(source,'점검 대상')}　${idsText(data.target)}</span></div>${chip('run',id,empty?'다시 조회':'재시도',primary)}</div>${tech39(id,null)}`;
+}
+function observation40(id,primary){
+ const from=tasks[id].sources[0];
+ const target=done(from)?`<div class="obsUnits40">${data.target.map(k=>`<span>${equipment[k].name} <small>${k}</small></span>`).join('')}</div>`:'점검할 설비를 먼저 확정하세요.';
+ return `<p class="instruction36">${instruction(id)}</p>${sourceLine(go38(from,'점검 대상'),target)}
+ ${allowed(id)?`<div class="tail-tools"><span class="where40">점검표에 적은 뒤 완료를 눌러 주세요.</span>${chip('approve',id,'현장 기록 완료',primary)}</div>`:''}`;
+}
+function resourcePanel(id){
+ const keys=tasks[id].sources;
+ const inputs=keys.map(k=>{
+  const x=step(k);
+  if(!sampleApi[k])return jump39(k,'현장 기록',done(k)?`${notePlace}에 기록 완료`:ui.reading?'별도 '+notePlace:'주간 점검표 기록 필요');
+  const msg=done(k)?snapshots(x.run):x.problem?(x.problem==='error'?'조회 실패':'조회 결과 없음'):x.stale?'다시 조회 필요':x.run?'결과 확인 필요':'조회 전';
+  return jump39(k,shortTask(k),msg,x.stale||x.problem?'r-warn':'');
+ }).join('');
+ const what=id==='f'?'점검표 최종 검토':id===checks[0]?'가동 상태 대조':'유사 증상 확인';
+ const text=id==='f'?'두 조회 결과와 현장 기록을 대조하고 누락된 항목이 없는지 확인하세요.':id===checks[0]?'설비별로 조회 상태와 실제 상태를 비교해 일치 여부를 점검표에 적으세요.':'점검표에서 비슷한 증상을 찾아 과거 고장 발생일과 함께 기록하세요.';
+ const missing=ui.reading?[]:block(id);
+ const pre=missing.length?`<div class="hold40">먼저 할 일　${references(missing)}</div>`:'';
+ return `<div class="route39 r-manualview"><div class="r-stack">${inputs}</div>${arrow39('직접 대조','manual',keys.length===2?'join':'triple')}<div class="r-node r-main"><strong>${what}</strong><span class="r-task">${text}</span><span class="r-note where40">기록 위치　${notePlace} (별도 문서)</span></div></div>${pre}`;
+}
+
+
+function positionAPI(id){
+ const row=getRow(id);
+ if(scope!=='large'&&row.getBoundingClientRect().bottom+55<main.getBoundingClientRect().bottom)return;
+ const preceding=row.previousElementSibling;
+ const context=preceding?Math.max(0,Math.min(74,preceding.offsetHeight-7)):0;
+ reveal(row,context,true);
+}
+
+
+function decision(id,primary){
+ const x=step(id),ok=done(id),pending=x.issue;
+ const canEdit=!ui.reading&&!data.closed&&(allowed(id)||ok);
+ const stop=pending==='fix'?'점검표를 보완한 뒤 다시 확인하세요.':'누락된 자료를 확보한 뒤 다시 대조하세요.';
+ const change=ok?affected(id).length:0;
+ return `${resourcePanel(id)}
+ ${pending?`<p class="explain-stop">${stop}</p>`:''}
+ ${canEdit?`<div class="decision">
+ ${change?`<div class="option-warning">판정을 바꾸면 후속 작업 ${change}개를 다시 확인해야 합니다.</div>`:''}
+ <div class="verdicts">${['ok','fix','unknown'].map(v=>chip('judge',id,outcome(id,v),v==='ok'&&primary&&!pending,`data-value="${v}" title="${verdict[v]}" ${ok&&v==='ok'||pending===v?'disabled':''}`)).join('')}</div></div>`:''}`;
+}
+function detail(id,primary){
+ const x=step(id),t=tasks[id],show=done(id);
+ let body='';
+ if(inReview(id))body=reviewPanel(id)+tech39(id,x.run);
+ else if(x.problem)body=problem40(id,primary);
+ else if(id==='b'&&ui.edit)body=sourceView39();
+ else{
+   const before=ui.reading?t.needs:block(id);
+
+   if((!show||!t.query)&&!t.judge&&id!=='f'&&id!=='e')body+=`<p class="instruction36">${instruction(id)}</p>`;
+   if(before.length&&!show&&!t.judge&&id!=='f')body+=sourceLine('먼저 할 일',`<span class="sources">${references(before)}</span>`);
+   if(id==='a')body+=sourceLine('점검 일정','12월 13일 오전 9시 · L01 라인');
+   if(id==='b')body+=sourceView39();
+   if(t.input)body+=queryView39(id,primary);
+   if((t.judge||id==='f')&&(ui.reading||before.length))body+=resourcePanel(id);
+   if(id==='e')body+=observation40(id,primary);
+   if(t.judge&&!ui.reading&&!block(id).length)body+=decision(id,primary);
+   if(t.proof){
+     body+=sourceLine('기록할 곳',notePlace+' · 설비별 판정란');
+     if(allowed(id))body+=`<div class="tail-tools">${chip('approve',id,'기록 완료',primary)}</div>`;
+   }
+   if(id==='f'&&!t.judge&&!ui.reading&&!before.length&&milestone.every(done)){
+     body+=resourcePanel(id);
+     if(allowed(id))body+=`<div class="tail-tools">${chip('approve',id,'검토 완료',primary)}</div>`;
+   }
+   if(show&&!t.input&&id!=='b')body+=`<div class="done-info">${check} ${x.confirmed.time} ${x.confirmed.what}</div>`;
+ }
+ return `<div class="flow-body detail34" id="body-${id}">${body}</div>`;
+}
+
+
+
+function waitingFor(id){
+ const need=ui.reading?tasks[id].needs:block(id);
+ if(!need.length)return '';
+ if(need.some(k=>stageOf(k)!==stageOf(id))){
+   if(need.every(k=>stageOf(k)===stageOf(need[0])))return `${groupName(need[0])} 후`;
+   return '앞 단계 완료 후';
+ }
+ if(need.length===1){
+   const from=need[0];
+   let then=step(from).issue||step(from).stale?' 재확인 후':' 후';
+   if(tasks[id].judge&&!ui.reading)then+=' 대조 가능';
+   return `${seq(from)} ${shortTask(from)}${then}`;
+ }
+ if(need.some(k=>step(k).issue))return '대조 내용 보완 후';
+ if(need.every(k=>tasks[k].judge))return `${codeText(need)} 대조 완료 후`;
+ if(tasks[id].judge)return `${codeText(need)} 완료 후 대조 가능`;
+ if(need.every(k=>tasks[k].common))return '공통 점검 후';
+ return `${codeText(need)} 완료 후`;
+}
+function command(id,open,primary){
+ const t=tasks[id],x=step(id);
+ const button=(a,txt,em=primary)=>chip(a,id,txt,em,`aria-label="${label(id)} · ${txt}" ${a==='job'?`aria-expanded="${open}"`:''}`);
+ if(ui.reading)return '';
+ if(inReview(id))return open?'':button('job','비교하기',false);
+ if(done(id))return '';
+ if(!allowed(id))return open?'':`<span class="when34">${waitingFor(id)}</span>`;
+ if(id==='b')return ui.edit?'':x.run?button('edit','설비 선택'):button('run','목록 조회');
+ if(t.input){
+   if(x.problem)return open?'':button('job',x.problem==='empty'?'대상 확인':'오류 확인');
+   if(!x.run||x.stale)return button('run',x.stale?'다시 조회':'조회하기');
+   return open?'':button('job','결과 확인');
+ }
+ if(specialStep(id)){
+   const txt=t.judge?(x.issue||x.stale?'다시 확인':id==='f'?'검토하기':'대조하기'):id==='f'?'검토하기':id==='e'?'기록 안내':'기록 확인';
+   return open?'':button('job',txt);
+ }
+ return button('approve',id==='g'?'공유 완료':x.stale?'재확인 완료':'확인 완료');
+}
+function job(id,priority){
+ const x=step(id),open=ui.details.has(id),t=tasks[id],passed=done(id);
+ const waiting=!ui.reading&&!passed&&!allowed(id),primary=priority===id;
+ const trouble=x.problem==='error'?'조회 실패':x.problem?'조회 결과 없음':x.issue?outcome(id,x.issue):x.stale?(t.input?'재조회 필요':'재확인 필요'):'';
+ const state=inReview(id)?'비교 중':x.issue?verdict[x.issue]:passed?(t.judge?'적합':'완료'):waiting?'대기':trouble?trouble:id==='b'&&x.run?'선택 필요':t.input&&x.run?'조회 성공':t.query?'조회 전':t.judge?'판정 필요':'확인 전';
+ const action=command(id,open,primary);
+ let sub='';
+ if(!open){
+   if(ui.reading){
+     if(t.judge||t.proof||id==='g'||id==='f')sub=waitingFor(id);
+   }else if(id==='a')sub='12월 13일 오전 9시 · L01 라인';
+   else if(id==='b'&&passed)sub=units(data.target);
+   else if(t.input&&x.run&&!x.stale&&!inReview(id))sub=snapshots(x.run);
+   else if(id==='g'&&allowed(id))sub='보전 담당자에게 직접 전달한 후 완료하세요.';
+ }
+ const tone=x.problem==='error'?'failed':inReview(id)?'focus':passed?'done':trouble?'stale':waiting?'wait':primary?'focus':'ready';
+ const status=ui.reading?'':inReview(id)?'결과 비교 중':passed?check+'완료':trouble?trouble:'';
+ const heading=`<span class="index34">${seq(id)}</span><span class="job-copy r-compact"><span class="name36"><strong>${t.name}</strong>${t.query?'<span class="api-tag39">EMS API</span>':''}${down}</span>${sub?`<small>${sub}</small>`:''}</span>`;
+ return `<article class="item34" data-stage-job="${id}" data-tone="${tone}" data-status="${ui.reading?'열람':state}" data-expanded="${open}">
+   <div class="line34">
+    <button class="job-name" type="button" data-do="job" data-id="${id}" aria-expanded="${open}" ${open?`aria-controls="body-${id}"`:''}>
+    ${heading}${!ui.reading?`<span class="state34${status?'':' accessible36'}">${status||state}</span>`:''}
+    </button>
+    ${action?`<div class="cta34">${action}</div>`:''}
+   </div>${open?detail(id,primary):''}</article>`;
+}
+
+
+function stage(s,priority){
+ const opened=ui.expanded.has(s.id),passed=doneStage(s),live=!ui.reading&&active()===s&&!passed;
+ const tone=ui.reading?'read':passed?'done':live?'live':'wait';
+ const flagged=s===inspection&&done('c')&&step('c').run.items.some(k=>step('c').run.values[k]==='정지');
+ const alert=s.jobs.some(i=>!!step(i).issue||step(i).stale||step(i).problem),failed=s.jobs.some(i=>step(i).problem==='error');
+ const tag=flagged&&!opened?`<span class="flagged">${step('c').run.items.filter(k=>step('c').run.values[k]==='정지').map(shortName).join(' · ')} 정지</span>`:'';
+ const note=ui.reading?`작업 ${s.jobs.length}개`:passed?check+'완료':live?`<span class="bar40" aria-hidden="true"><i style="width:${100*doneCount(s.jobs)/s.jobs.length}%"></i></span>${failed?'조회 실패 · ':alert?'재확인 · ':''}${doneCount(s.jobs)} / ${s.jobs.length} 완료`:alert?'재확인 필요':`작업 ${s.jobs.length}개`;
+ return `<section class="chapter" data-chapter="${s.id}" data-mode="${tone}" data-open="${opened}">
+   <h3 class="ch-head"><button class="stage-command" type="button" data-do="stage" data-id="${s.id}" aria-expanded="${opened}" ${opened?`aria-controls="ch-${s.id}"`:''}>
+   <span class="number34">${numberOf(s)}</span><span class="ch-name">${s.name}</span>${tag}
+   <span class="ch-state${alert?' amber36':''}">${note}</span>${down}</button></h3>
+   ${opened?`<div class="section-body" id="ch-${s.id}"><p class="purpose34">${guide.stages[s.name]||''}</p>
+    ${groupRows40(s,priority)}</div>`:''}
+  </section>`;
+}
+function work(){
+ const priority=actionId();
+ return `<div class="focus-panel sop" data-reading="${ui.reading}">${toolbar()}
+   <div class="chapters">${stages.map(s=>stage(s,priority)).join('')}</div></div>`;
+}
+
+
+const shortGuides={
+  "L01라인 생산 일정 대조": "L01라인 생산 일정과 점검 시간이 겹치는 구간을 표시하고, 없으면 ‘겹침 없음’으로 표시하세요.",
+  "교대조별 점검 담당자 확인": "점검 배정표와 근무표를 맞춰 보고 각 조 담당자가 점검 시간에 근무하는지 확인하세요.",
+  "전날 야간조 인계 사항 확인": "야간조 일지의 L01라인 메모에서 주간조가 이어서 확인할 내용을 표시하세요.",
+  "지난주 미완료 항목 검토": "지난주 점검표의 미완료 건을 최근 처리 기록과 비교해 아직 남은 건만 추리세요.",
+  "생산팀 추가 요청 사항 정리": "생산팀이 추가로 요청한 내용 중 이번에 확인할 사항을 설비별로 적어 주세요.",
+  "주간 점검 대상 공정 확인": "주간 계획과 L01라인 공정표를 비교해 이번에 점검할 공정을 표시하세요.",
+  "설비 대장과 배치도 대조": "대장의 설비 번호를 배치도에서 찾아 위치나 소속 공정이 다르면 표시하세요.",
+  "점검 제외 설비 사유 검토": "제외한 설비마다 정비 일정이나 휴지 기록을 보고 점검일에도 제외 사유가 유효한지 확인하세요.",
+  "라인 공통 점검 기준 확인": "L01라인 기준서에서 모든 대상 설비에 적용할 점검 항목과 판정 조건을 찾으세요.",
+  "당일 생산 계획 변경 사항 확인": "오늘 생산표의 변경 전후를 비교해 점검 시간에 바뀐 품목이나 공정을 표시하세요.",
+  "가동 상태와 현장 기록 대조": "설비별 조회 결과와 같은 시각의 현장 기록을 비교해 가동 상태가 일치하는지 점검표에 적으세요.",
+  "과거 고장과 유사한 증상 확인": "현장 메모와 고장 이력을 비교해 점검표에 유사 증상이 없으면 ‘없음’, 있으면 발생일과 공통점을 적으세요.",
+  "설비별 점검 판정 근거 기록": "이상이 없는 설비도 점검표의 판정 옆에 근거가 된 관찰 내용과 시각을 적으세요.",
+  "신규 이상과 재발 건 구분": "설비별 조치 기록을 보고 처음 나타난 증상과 조치 후 다시 나타난 증상을 나누세요.",
+  "공정별 생산 영향 범위 확인": "생산 일지에서 이상 발생 후 지연이나 대기가 있었는지, 있었다면 어느 공정에서 언제였는지 살펴보세요.",
+  "기존 정비 요청과 중복 여부 확인": "기존 정비 요청서에서 설비 번호와 증상이 같은 건을 찾아 요청 번호를 표시하세요.",
+  "우선 검토할 항목 목록 작성": "공정별 영향 기록을 보고 먼저 검토할 항목을 골라 이유를 한 줄씩 적으세요.",
+  "보전팀 검토 담당자 지정": "보전팀의 담당 업무와 근무표를 보고 이상 항목마다 검토할 사람의 이름을 적으세요.",
+  "추가 확인이 필요한 자료 정리": "판정 근거가 부족한 항목마다 어느 시점의 사진이나 기록이 더 필요한지 적으세요.",
+  "재점검 가능 시간대 검토": "생산 계획과 담당자 근무표를 대조해 두 일정에 모두 맞는 재점검 시간을 표시하세요.",
+  "다음 교대조 인계 사항 작성": "다음 교대조에 넘길 설비 번호와 함께 확인한 내용과 남은 일을 나눠 적으세요.",
+  "설비별 점검표 누락 항목 확인": "설비별 점검표에서 결과와 보류 사유가 모두 비어 있는 항목을 찾으세요.",
+  "주간 점검 보고서 요약 작성": "보고서 첫머리에 이번 주 점검 대상과 완료 대수, 주요 이상 유무와 남은 조치를 요약하세요.",
+  "L01라인 주간 생산 계획 확인": "이번 주 생산 계획표에서 L01라인의 가동 예정 시간과 생산 품목을 날짜별로 살펴보세요.",
+  "정기 휴무일과 점검일 대조": "주간 점검표와 휴무 달력을 비교해 점검 일정이 휴무일과 겹치는지 확인하세요.",
+  "생산팀 협의 시간대 기록": "생산팀과 협의한 메모를 보고 점검 가능한 시간과 더 조율할 시간을 나눠 적으세요.",
+  "보전팀 주간 근무표 확인": "이번 주 보전팀 근무표에서 휴가와 교대를 반영해 날짜별 근무 인원을 세어 보세요.",
+  "공정별 점검 담당자 배정": "공정 목록에 담당자 이름을 적고 같은 시간에 두 곳 이상 맡은 사람이 있는지 확인하세요.",
+  "교대 시간대 대체 인력 확인": "교대와 점검 시간이 겹칠 때마다 업무를 이어받을 사람이 있는지 근무표를 살펴보세요.",
+  "생산조별 연락 담당자 확인": "생산조별 근무 명단에서 점검 시간에 연락할 사람을 찾아 조 이름과 함께 적으세요.",
+  "점검 결과 검토자 지정": "검토 일정과 업무 분장표를 보고 이번 주 점검 결과를 검토할 사람의 이름을 보고서에 적으세요.",
+  "직전 교대조 일지 검토": "직전 근무조 일지에서 평소와 다른 기록을 찾아 설비 번호와 관찰 시각을 짚어 보세요.",
+  "지난주 보류 항목 사유 확인": "지난주 보류 사유와 최근 기록을 비교해 이번 주에 다시 확인할 수 있는 건을 추리세요.",
+  "생산팀 불편 사항 목록 정리": "생산팀 메모에서 불편을 겪은 공정과 상황을 찾아 같은 내용끼리 묶으세요.",
+  "품질팀 전달 사항 검토": "품질팀이 알려 준 품목과 생산 시각을 생산 일지에서 찾아 관련 공정과 설비를 표시하세요.",
+  "보전 회의 결정 사항 확인": "보전 회의록에서 이번 주 점검에 반영할 사항별로 담당자와 기한을 찾으세요.",
+  "최근 한 달간 라인 정지 건수 확인": "최근 한 달간 L01라인 정지 일지에서 같은 정지는 한 번만 세어 총건수를 구하세요.",
+  "공정별 누적 정지 시간 비교": "같은 기간의 정지 시간을 공정별로 더해 시간이 긴 공정부터 순서대로 적으세요.",
+  "지난달 반복 고장 유형 정리": "지난달 고장 기록을 설비별로 나눠 같은 증상이 반복된 경우 발생일을 모두 적으세요.",
+  "기한이 지난 정비 요청 확인": "정비 요청 목록에서 기한이 지났는데 완료 기록이 없는 건의 요청 번호를 표시하세요.",
+  "지난주 조치 완료 보고서 검토": "지난주 완료 보고서와 원래 요청서를 비교해 조치 후에도 확인이 필요한 증상을 표시하세요.",
+  "예방점검 기준서 개정일 확인": "기준서와 문서 목록의 개정일을 맞춰 보고 이번 점검일에 적용할 판본을 찾으세요.",
+  "개정 전후 점검 항목 대조": "개정 전후 기준서를 비교해 추가된 항목, 빠진 항목, 판정 조건이 바뀐 항목을 나누세요.",
+  "설비 유형별 점검 주기 검토": "기준서의 설비 유형별 점검 주기와 마지막 점검일을 보고 이번 주 점검 대상을 가려내세요.",
+  "이상 등급별 판정 기준 확인": "기준서에서 서로 인접한 두 이상 등급을 구분하는 판정 조건을 찾아보세요.",
+  "점검 보류 사유별 기록 기준 확인": "기준서와 점검표 양식을 대조해 보류 사유마다 무엇을 적어야 하는지 확인하세요.",
+  "이번 주 점검 대상 구역 확인": "주간 점검 계획과 L01라인 배치도에서 이번 주 점검 구역의 범위가 일치하는지 확인하세요.",
+  "구역별 설비 대장 대조": "구역별 목록과 대장의 설비 번호를 대조해 한쪽에만 있는 설비를 표시하세요.",
+  "신규 등록 설비 포함 여부 검토": "새로 등록한 설비의 구역과 첫 점검 예정일을 보고 이번 주 점검에 포함할지 정하세요.",
+  "장기 휴지 설비 제외 사유 확인": "장기 휴지로 제외한 설비마다 이번 점검일이 휴지 기간에 드는지 설비 기록을 살펴보세요.",
+  "지난주 이월 설비 반영 여부 확인": "지난주 이월 목록의 설비 번호를 이번 주 계획과 대조해 빠진 설비를 찾으세요.",
+  "L01라인 당일 근무조 확인": "오늘 근무표의 교대 시각을 보고 점검 시간에 L01라인을 맡는 조를 찾으세요.",
+  "라인 전체 가동 계획 변경 내역 확인": "최초 가동 계획과 변경 공지를 비교해 L01라인의 가동 시간 변동 여부와 바뀐 시간대를 적으세요.",
+  "공정별 생산 품목 기록": "생산 계획표에서 점검 시간에 생산할 품목을 찾아 해당 공정명 옆에 적으세요.",
+  "품목 전환 예정 시각 확인": "오늘 생산 순서를 보고 점검 중 품목이 바뀌는 공정과 전환 예정 시각을 표시하세요.",
+  "라인 공통 공지 사항 검토": "L01라인 공지의 적용 기간과 대상을 보고 오늘 점검 일정이나 기록 방식에 영향을 주는 내용을 추리세요.",
+  "당일 현장 출입 가능 구역 확인": "오늘 출입 안내와 점검 구역 목록을 비교해 출입 가능 여부를 더 확인할 구역을 표시하세요.",
+  "타 부서 작업과 점검 시간 대조": "다른 부서의 작업 계획에서 점검 장소와 시간이 모두 겹치는 건을 찾아 부서와 시간대를 적으세요.",
+  "라인 공용 점검표 양식 확인": "사용할 점검표의 양식 번호와 개정일이 L01라인 공용 양식과 같은지 확인하세요.",
+  "공통 점검 항목의 필수 입력란 확인": "공용 점검표의 필수 표시를 보고 설비마다 빠짐없이 적어야 할 항목을 찾으세요.",
+  "현장 사진 첨부 기준 검토": "사진 첨부 안내에서 사진이 필요한 항목과 사진에 꼭 보여야 할 내용을 찾으세요.",
+  "라인 가동 기록 갱신 시각 확인": "가동 기록의 마지막 갱신 시각과 점검 예정 시각을 비교해 기록이 비는 시간대가 있는지 확인하세요.",
+  "현장 확인 시작 시각 기록": "점검표의 시작 시각란에 현장 확인을 실제로 시작한 날짜와 시각을 적으세요.",
+  "가동 표시와 현장 상태 대조": "설비별 가동 표시와 같은 시각의 현장 관찰 메모를 비교해 상태가 일치하는지 적으세요.",
+  "최근 고장 증상과 관찰 내용 비교": "설비별 고장 기록과 현장 메모에서 증상의 공통점과 차이를 적고, 비슷한 증상이 없으면 ‘없음’으로 적으세요.",
+  "이상 징후별 발생 시점 기록": "징후별 최초 발생 시각을 기록에서 찾아 적고, 불분명하면 첫 관찰 시각임을 밝혀 주세요.",
+  "설비별 종합 판정 결과 기재": "설비별 세부 결과를 판정 기준과 대조해 점검표의 종합 판정란에 결과를 적으세요.",
+  "추가 확인이 필요한 판정 사유 기록": "판단하기 어려운 설비마다 어떤 기록이 부족하거나 서로 다른지 적으세요.",
+  "점검표와 사진의 설비 번호 대조": "사진 속 설비 번호가 점검표와 다르거나 번호를 읽기 어려운 사진을 표시하세요.",
+  "점검 시각과 사진 촬영 시각 비교": "사진의 촬영 일시를 해당 설비의 점검 시간과 비교해 그 시간 밖에 찍힌 사진을 표시하세요.",
+  "현장 메모와 교대 일지 대조": "같은 교대 시간의 현장 메모와 일지를 설비별로 비교해 증상이나 시각이 다른 부분을 표시하세요.",
+  "생산 기록과 가동 시간 비교": "생산 실적의 작업 시간과 가동 기록을 맞춰 보고 두 기록이 다른 구간을 찾으세요.",
+  "정지 내역과 고장 접수 건 대조": "설비 번호와 발생 시각으로 정지 기록과 고장 접수 건을 짝지어 짝이 없는 건을 표시하세요.",
+  "자료 간 불일치 항목 정리": "내용이 다른 항목마다 자료 이름과 각 자료에 적힌 내용을 나란히 적으세요.",
+  "이상 징후별 해당 공정 확인": "공정별 설비 목록에서 이상 징후가 나타난 설비의 번호를 찾아 공정명과 함께 적으세요.",
+  "신규 발생 건과 재발 건 구분": "설비별 고장 내역과 비교해 처음 나타난 증상과 재발을 구분하고 재발한 건에는 이전 발생일을 표시하세요.",
+  "같은 증상의 중복 신고 확인": "설비 번호와 발생 시각, 증상이 같은 신고를 모아 한 사건을 여러 번 신고했는지 확인하세요.",
+  "이상 유형별 발생 건수 집계": "중복 신고는 한 번만 세고 증상 유형별 건수의 합이 전체 건수와 맞는지 확인하세요.",
+  "공정 간 공통 증상 검토": "공정별 관찰 메모에서 여러 공정에 공통으로 나타난 증상을 찾아 공정명과 발생 시간대를 적으세요.",
+  "원인 미확인 항목 별도 기록": "원인을 뒷받침할 기록이 없는 건은 따로 모아 관찰한 증상과 더 확인할 점을 나눠 적으세요.",
+  "이상 발생 시간대 생산량 비교": "이상이 발생한 시간대의 계획 생산량과 실제 생산량을 비교해 품목별 차이를 적으세요.",
+  "품질 검사 결과와 이상 시점 대조": "이상 발생 직전과 직후에 생산한 품목의 품질 검사 결과를 비교해 차이가 있었는지 적으세요.",
+  "후속 공정 대기 기록 확인": "후속 공정의 대기 일지에서 이상 발생 시간과 겹치는 구간을 찾아 대기 시간을 적으세요.",
+  "납기 영향이 예상되는 품목 정리": "남은 생산량과 납기 일정을 비교해 납기가 늦어질 것으로 보이는 품목과 그 이유를 적으세요.",
+  "생산팀의 영향 평가 의견 검토": "생산팀 의견을 생산 기록과 대조해 판단 근거가 불분명하거나 설명이 더 필요한 부분을 표시하세요.",
+  "이상 항목별 검토 순위 기록": "이상 항목마다 생산량과 품질, 납기에 미친 영향을 살펴 검토 순서와 이유를 적으세요.",
+  "기존 정비 요청서 번호 확인": "기존 정비 요청 중 설비 번호와 증상이 같은 건을 찾아 해당 항목 옆에 요청서 번호를 적으세요.",
+  "진행 중인 요청의 처리 상태 검토": "진행 중인 요청마다 최근 처리 기록을 보고 현재 상태와 남은 작업을 나눠 적으세요.",
+  "신규 정비 검토 대상 선별": "기존 요청에 없는 증상 중 새로 정비를 검토할 항목을 골라 그 이유를 적으세요.",
+  "요청 건별 증상 요약 작성": "현장 기록을 보고 요청 건마다 어느 설비에서 언제 어떤 증상이 나타났는지 요약하세요.",
+  "정비 요청서 첨부 자료 확인": "요청서에 첨부한 사진과 점검표를 열어 해당 설비와 증상을 알아볼 수 있는지 확인하세요.",
+  "요청 건별 담당 부서 기록": "업무 분장표에서 각 요청을 검토할 부서를 찾아 요청 내용 옆에 부서명을 적으세요.",
+  "재점검 대상 설비 목록 작성": "판정을 보류했거나 더 확인할 설비를 골라 설비 번호와 재점검 사유를 적으세요.",
+  "재점검 항목별 확인 기준 기록": "점검 기준서의 판정 조건을 보고 재점검 때 확인할 내용을 항목별로 적으세요.",
+  "다음 주 생산 일정과 후보일 대조": "재점검 후보일과 다음 주 생산 계획을 비교해 일정이 겹치는 공정과 시간대를 표시하세요.",
+  "담당자별 점검 가능 시간 확인": "근무표와 기존 일정을 맞춰 보고 담당자별로 재점검에 참여할 수 있는 시간대를 적으세요.",
+  "재점검 예정일과 담당자 기록": "설비별 생산 일정과 담당자 근무 시간이 맞는 날짜를 골라 재점검 예정일과 담당자 이름을 적으세요.",
+  "일정 미확정 건의 협의 사항 정리": "일정이 정해지지 않은 건마다 조율할 시간대와 협의할 부서, 남은 쟁점을 적으세요.",
+  "계획 대비 점검 완료 대수 대조": "계획표와 완료한 점검표의 설비 번호를 맞춰 보고 전체 대상 중 몇 대를 점검했는지 세어 보세요.",
+  "미점검 설비별 사유 기재 여부 확인": "점검하지 못한 설비 중 점검표에 사유가 빠진 설비를 찾아 표시하세요.",
+  "판정 등급과 근거 내용 대조": "설비별 관찰 내용과 등급별 기준을 비교해 점검표의 판정 등급이 맞는지 확인하세요.",
+  "필수 증빙 자료 누락 여부 확인": "점검표의 필수 증빙 목록과 첨부 자료를 비교해 빠진 자료를 항목별로 표시하세요.",
+  "점검자별 서명 누락 확인": "담당자 명단과 점검표 서명란을 대조해 어느 설비에 누구의 서명이 빠졌는지 찾으세요.",
+  "검수 중 수정한 항목 기록": "검수하면서 고친 항목마다 수정 전후 내용과 바꾼 이유를 함께 적으세요.",
+  "L01라인 주간 점검률 집계": "이번 주 L01라인에서 점검을 마친 대수를 전체 대상 대수로 나눠 보고서에 백분율로 적으세요.",
+  "지난주 대비 이상 건수 비교": "지난주와 이번 주 이상 건수를 같은 기준으로 세어 공정별로 얼마나 늘거나 줄었는지 적으세요.",
+  "주요 이상 사례 요약 작성": "주요 이상 사례마다 설비와 증상, 확인된 생산 영향과 남은 검토 사항을 요약하세요.",
+  "공정별 정비 요청 현황 정리": "정비 요청을 공정별로 나눠 각 공정에서 처리 상태별로 몇 건인지 정리하세요.",
+  "재점검 일정표 첨부 여부 확인": "보고서에 첨부한 재점검 일정표를 열어 대상 설비와 예정일이 검토한 계획과 같은지 확인하세요.",
+  "부서 간 협의가 필요한 안건 정리": "여러 부서가 협의할 안건마다 참여할 부서와 함께 결정할 내용을 적으세요.",
+  "보고서 수치와 점검 원본 대조": "원본 점검표에서 점검 대수와 이상 건수를 다시 세어 주간 보고서와 일치하는지 확인하세요.",
+  "보전팀 검토 의견 반영 여부 확인": "보전팀 의견을 보고서와 하나씩 대조해 반영한 위치와 아직 반영하지 않은 내용을 표시하세요.",
+  "교대조 인계용 요약 작성": "다음 교대조에 넘길 설비마다 증상과 마지막으로 확인한 내용, 남은 작업을 요약하세요.",
+  "생산팀에 전달할 항목 선별": "생산 일정이나 품질에 영향을 줄 수 있는 항목을 골라 생산팀이 확인할 내용을 함께 적으세요.",
+  "주간 보고서 수신자 명단 대조": "수신자 명단과 이번 점검에 참여한 부서 및 후속 담당자를 대조해 누락과 중복을 찾으세요.",
+  "최종 보고서와 첨부 파일 확인": "보고서와 첨부 파일을 열어 점검 주차와 라인명이 맞는지, 본문에서 언급한 자료가 모두 있는지 확인하세요."
+}
+;
+function updateEditor(){
+  const d=ui.edit; if(!d||!$('[data-do=confirm]'))return;
+  const n=d.items.length, noChange=done('b')&&same(data.target,d.items);
+  const button=$('[data-do=confirm]');
+  $('.reason').hidden=n===3;
+  button.textContent=`${n}대 확정`;
+  button.disabled=!n||noChange;
+  const downstream=['c','d','e'].some(id=>step(id).run||step(id).confirmed);
+  $('.selection-note').textContent=!n?'점검할 설비를 한 대 이상 선택하세요.':noChange?'변경할 설비를 선택하세요.':downstream?impactMessage('b'):'';
+}
+
+
+document.addEventListener('change',ev=>{
+  if(ev.target.id==='size'){info('');switchSize(ev.target.value);return}
+  if(ev.target.id==='scene'){info('');preset(ev.target.value);return}
+  if(!ev.target.matches('[data-eq]'))return;
+  ui.edit.items=$$('[data-eq]:checked').map(x=>x.dataset.eq);
+  // A reason belongs to a specific selection. Do not reuse it for a different set.
+  ui.edit.reason=same(ui.edit.items,ui.edit.base)&&step('b').done?step('b').confirmed.note:'';
+  $('[data-reason]').value=ui.edit.reason;
+  updateEditor();
+});
+document.addEventListener('input',e=>{
+  if(e.target.matches('[data-reason]')){ui.edit.reason=e.target.value;updateEditor()}
+});
+
+
+
+
+
+
+
+function preset(key){
+ init();ui.scene=key;ui.reading=key==='read';
+ if(!ui.reading&&key!=='start'){
+   for(const id of ids){
+     if(id==='c'&&['error','empty'].includes(key)){fault40(id,key);break}
+     if(id==='e'&&key==='onsite'){openJob39(id);ui.preferred=id;break}
+     if(id==='c'&&key==='ready')break;
+     if((id==='d'&&['trace','targets'].includes(key))||(id==='e'&&key==='faults'))break;
+     if(id===checks[0]&&['decision','hold'].includes(key)){
+       if(key==='hold')judge(id,'unknown');
+       openJob39(id);ui.preferred=id;break;
+     }
+     if(id==='b'){
+       query('b');saveTargets(allIds.slice(0,2),'3호기는 정비 중으로 이번 주 점검에서 제외합니다.');
+     }else{
+       if(tasks[id].input)query(id);
+       if(id==='c'&&key==='after'){openJob39(id);ui.preferred=id;break}
+       if(tasks[id].judge)judge(id,'ok');else approve(id);
+     }
+     if(['same','changed'].includes(key)&&id===(scope==='small'?'f':stages[numberOf(inspection)].jobs[0])){
+        refresh('c',key==='changed');break;
+     }
+     if(id==='e'&&['history','change'].includes(key)){saveTargets([allIds[0],allIds[2]],'3호기 정비가 끝나 2호기 대신 점검합니다.');break}
+   }
+   if(key==='end'){finish();ui.tab='log'}
+   if(key==='history')ui.tab='log';
+ }
+ const inspect={trace:'c',targets:'b',faults:'d',error:'c',empty:'c',onsite:'e'}[key];
+ ui.expanded.add(active().id);
+ if(inspect){ui.expanded.add(stageOf(inspect).id);openJob39(inspect)}
+ render('',false);
+ if(inspect)positionAPI(inspect);
+ if(['ready','after','change'].includes(key))positionProgress(true);
+ if(ui.review)reveal(getRow('c'),0,true);
+ if(key==='hold'||key==='decision')reveal(getRow(checks[0]),0,true);
+}
+function switchSize(key){
+ if(scope)sessions[scope]={data,ui,top:main.scrollTop};
+ setScope(key);
+ if(sessions[scope]){
+   ({data,ui}=sessions[scope]);render();main.scrollTop=sessions[scope].top;
+ }else preset('trace');
+}
+function measure(){
+ const bar=$('.doc-tools',main);
+ if(bar)main.style.setProperty('--tools-height',bar.offsetHeight+'px');
+}
+function render(focus='',keep=true){
+ const old=main.scrollTop;
+ $('#size').value=scope;
+ $('#scene').value=ui.scene;
+ const pane=ui.tab==='log'?history():work();
+ main.innerHTML=heading+tabs+pane;
+ $('.ew-overview-purpose',main).textContent='설비의 이상 징후를 찾고 필요한 조치를 정합니다.';
+ if(data.closed&&ui.tab==='work')$('.ew-vd-title',main).insertAdjacentHTML('beforeend',`<p class="ew-last-run"><i aria-hidden="true"></i>지난 회차 · ${day} ${data.closedTime} 종료</p>`);
+ $$('[data-do=tab]',main).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.id===ui.tab)));
+ measure();
+ main.scrollTop=keep?old:0;
+ if(ui.edit)updateEditor();
+ if(focus)$(focus,main)?.focus({preventScroll:true});
+}
+const getRow=id=>$(`[data-stage-job="${id}"]`,main);
+function reveal(el,space=0,force=false){
+ if(!el)return;
+ const r=el.getBoundingClientRect(),frame=main.getBoundingClientRect();
+ const offset=($('.doc-tools',main)?.offsetHeight||0)+(el.closest('.item34')?el.closest('.chapter').querySelector('.ch-head').offsetHeight:0)+9;
+ const limit=frame.height-offset-16;
+ if(force||r.top<frame.top+offset||r.height>limit&&r.bottom>frame.bottom-12){
+   main.scrollTop+=r.top-frame.top-offset-Math.min(space,Math.max(0,limit-r.height));
+ }else if(r.bottom>frame.bottom-12)main.scrollTop+=r.bottom-frame.bottom+14;
+}
+function positionProgress(initial=false){
+ if(ui.tab!=='work'||ui.reading)return;
+ const id=actionId();
+ const el=getRow(id);
+ if(!el)return;
+ const group=el.closest('.chapter');
+ const first=group.querySelector('.purpose34');
+ const prior=getRow(active().jobs[active().jobs.indexOf(id)-2]);
+ const contextFrom=prior&&scope==='large'?prior:first;
+ const span=el.getBoundingClientRect().top-contextFrom.getBoundingClientRect().top;
+ const context=span>=0&&span<=Math.max(180,main.clientHeight*.39)?Math.max(0,span-9):50;
+ if(initial){
+   const frame=main.getBoundingClientRect();
+   const end=(id==='c'&&!ui.details.has('c')?getRow('e'):el).getBoundingClientRect();
+   if(end.bottom<frame.bottom-3)return;
+
+ }
+ reveal(el,context,true);
+ if(!initial)el.querySelector('.job-name').focus({preventScroll:true});
+}
+function focusJob(id,selector='',force=false){
+ render();
+ const row=getRow(id);
+ if(!row)return;
+ const hint=row.closest('.parallel40')?.querySelector('.hint40');
+ const space=hint?row.getBoundingClientRect().top-hint.getBoundingClientRect().top:18;
+ reveal(row,Math.min(160,space),force);
+ const node=(selector&&$(selector,row))||$('.job-name',row);
+ node.focus({preventScroll:true});
+ if(selector)reveal(node);
+}
+function enterEdit(){
+ ui.edit={items:done('b')?[...data.target]:[...allIds],reason:done('b')?step('b').confirmed.note:'',base:done('b')?[...data.target]:[...allIds]};
+ ui.expanded.add(stageOf('b').id);openJob39('b');ui.audit=false;
+ focusJob('b','[data-eq]');
+}
+function advance(id){
+ ui.details.delete(id);ui.preferred='';ui.audit=false;
+ ui.expanded.add(active().id);render();
+ const next=$('.main-action',main);
+ if(next){
+   reveal(next.closest('.item34')||next);
+   next.focus({preventScroll:true});
+ }
+}
+function goTab(tab){
+ if(ui.tab==='work')ui.workScroll=main.scrollTop;
+ ui.tab=tab;ui.detail=false;
+ render(`[data-do=tab][data-id=${ui.tab}]`,false);
+ if(ui.tab==='work')main.scrollTop=ui.workScroll||0;
+}
+window.addEventListener('resize',measure);
+main.addEventListener('toggle',event=>{
+ if(event.target.matches('details.api39-tech[open]'))reveal(event.target.closest('.item34'));
+ if(event.target.matches('details.log-api40[open]'))event.target.closest('li')?.scrollIntoView({block:'nearest'});
+},true);
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Enter'&&!ev.isComposing&&ev.target.matches('[data-reason]')){ev.preventDefault();$('[data-do=confirm]').click();return}
+ if(ev.key!=='Escape'||ev.target.matches('select'))return;
+ const panel=ev.target.closest('.api39-tech[open],.log-api40[open]');
+ if(panel){panel.open=false;panel.querySelector('summary').focus();return}
+ if(ui.review&&ui.tab==='work'){const key=ui.review.id;applyReview(false);focusJob(key);return}
+ if(ui.edit){$('[data-do=cancel]').click();return}
+ if(ui.detail){ui.detail=false;render('[data-do=detail]',false);return}
+ if(ui.tab!=='work'){goTab('work');return}
+ const id=ev.target.closest('[data-stage-job]')?.dataset.stageJob;
+ if(id==='b'&&ui.audit){ui.audit=false;focusJob('b','[data-do=audit]');return}
+ if(id&&ui.details.delete(id))focusJob(id);
+});
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');
+ if(!b||b.disabled)return;
+ if(ev.detail>1&&b.dataset.do==='approve')return;
+ const action=b.dataset.do,id=b.dataset.id;
+ info('');
+   if(ui.edit&&!['confirm','cancel'].includes(action)){
+    info('점검 대상을 확정하거나 취소한 뒤 이동하세요.');
+    $('.pick')?.scrollIntoView({block:'nearest'});return;
+  }
+  if(b.classList.contains('ew-category-toggle')){
+    const hide=b.getAttribute('aria-expanded')==='true';
+    b.setAttribute('aria-expanded',String(!hide));
+    if(b.nextElementSibling){b.nextElementSibling.hidden=hide;b.nextElementSibling.setAttribute('aria-hidden',String(hide))}
+    return;
+  }
+
+
+ if(ui.review&&['run','approve','edit','confirm','refresh','judge','finish','home','seeCompare'].includes(action)){
+   const key=ui.review.id;
+   ui.tab='work';ui.expanded.add(stageOf(key).id);openJob39(key);focusJob(key,'',true);
+   if(action!=='seeCompare')info('비교 중인 결과를 유지하거나 확정한 뒤 진행하세요.');
+   return;
+ }
+ if(['run','approve','edit','confirm','refresh','judge','apply','keep'].includes(action)){
+   if(data.closed||ui.reading||block(id).length)return;
+   ui.scene='';
+ }
+ switch(action){
+   case 'stage':{
+     if(!ui.expanded.delete(id))ui.expanded.add(id);
+     const sel=`[data-do=stage][data-id=${id}]`;
+     render(sel);
+     const header=$(sel);
+     reveal(header);
+     if(ui.expanded.has(id)){
+       const row=header.closest('.chapter').querySelector('.item34');
+       const delta=row.getBoundingClientRect().bottom-main.getBoundingClientRect().bottom+10;
+       if(delta>0)main.scrollTop+=delta;
+     }
+     break;
+   }
+   case 'collapse':case 'expand':
+     ui.expanded=new Set(action==='expand'?stages.map(x=>x.id):[]);
+     render(action==='collapse'?'[data-do=expand]':'[data-do=collapse]',false);break;
+   case 'resume':case 'home':
+     ui.tab='work';ui.detail=false;ui.expanded.add(active().id);
+     render();if(ui.reading||completed())main.scrollTop=0;else positionProgress();break;
+   case 'begin':
+     ui.reading=false;ui.scene='start';ui.expanded.add('s1');render('.main-action',false);break;
+   case 'job':
+     if(!ui.details.delete(id))openJob39(id);
+     if(id==='b')ui.audit=false;
+     if(allowed(id))ui.preferred=id;
+     focusJob(id);break;
+   case 'jump':
+     ui.expanded.add(stageOf(id).id);openJob39(id);
+     if(allowed(id))ui.preferred=id;
+     focusJob(id,'',true);break;
+   case 'tab':case 'records':goTab(action==='records'?'log':id);break;
+   case 'detail':ui.detail=id;render('[data-do=logback]',false);break;
+   case 'logback':ui.detail=false;render('[data-do=detail]',false);break;
+   case 'edit':enterEdit();break;
+   case 'audit':ui.audit=!ui.audit;focusJob('b','[data-do=audit]');break;
+   case 'cancel':ui.edit=null;focusJob('b','[data-do=edit]');break;
+   case 'confirm':{
+     const {items,reason}=ui.edit;
+     if(!items.length||(done('b')&&same(data.target,items)))return;
+     if(items.length<3&&!reason.trim()){
+       $('.selection-note').textContent='제외한 설비가 있습니다. 제외 사유를 입력하세요.';
+       $('[data-reason]').focus();return;
+     }
+     const changed=done('b');
+     saveTargets(items,items.length===3?'':reason.trim());ui.edit=null;
+     advance('b');
+     if(changed)positionProgress();
+     break;
+   }
+   case 'judge':{
+     if(!tasks[id].judge||!ui.details.has(id)||!(b.dataset.value in verdict))return;
+     judge(id,b.dataset.value);
+     if(done(id))advance(id);
+     else{ui.preferred=id;focusJob(id);info(outcome(id,step(id).issue)+'로 기록했습니다.')}
+     break;
+   }
+   case 'refresh':{
+     if(!tasks[id].input||!done(id))return;
+     refresh(id,true);focusJob(id,'',true);break;
+   }
+   case 'keep':case 'apply':{
+     if(!inReview(id))return;
+     const accepted=action==='apply',changed=ui.review.changed.length>0&&accepted;
+     const n=changed?affected(id).length:0;
+     applyReview(accepted);
+     const message=accepted?(changed?'새 결과를 확정했습니다.'+(n?' 작업 '+n+'개를 다시 확인하세요.':''):'조회 시각을 갱신했습니다. 후속 작업은 유지됩니다.'):'기존 결과와 완료 상태를 유지했습니다.';
+     if(n)advance(id);else focusJob(id);
+     info(message);break;
+   }
+   case 'run':
+     if(!tasks[id].query||!allowed(id))return;
+     query(id);ui.preferred=id;
+     if(id==='b')enterEdit();
+     else{openJob39(id);focusJob(id,'[data-do=approve]')}
+     break;
+   case 'approve':
+     if(tasks[id].judge||!allowed(id)||((specialStep(id))&&!ui.details.has(id))||(tasks[id].input&&(!step(id).run||step(id).stale))||(['c','d','e','f'].includes(id)&&!ui.details.has(id)))return;
+     approve(id);advance(id);break;
+   case 'finish':
+     if(!completed()||data.closed)return;
+     finish();ui.tab='log';ui.scene='end';render('[data-do=detail]',false);break;
+   case 'restart':{
+     if(!data.closed)return;
+     const past={...data,previous:null};
+     preset('start');data.previous=past;data.time=past.time+5;render('.main-action');break;
+   }
+   default:info('이 시안에서는 점검 업무와 실행 기록을 확인할 수 있습니다.');
+ }
+});
+switchSize('medium');
+document.fonts.ready.then(()=>{measure();if(ui.scene==='trace')positionAPI('c');else if(ui.scene==='ready'&&!main.scrollTop)positionProgress(true)});
+
+
+</script>
+<!--@mock:font-licenses-->
+</body>
+</html>
