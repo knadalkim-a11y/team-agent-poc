@@ -1,9 +1,11 @@
 """The split release gate must not silently lose old checks or failures."""
 import importlib.util
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -50,6 +52,20 @@ class DeliveryCoverageTests(unittest.TestCase):
         with patch.object(runner, "NODE_SCRIPTS", {"services":["test_contract.cjs"]}):
             self.assertIn("Missing mapped JavaScript test: private isolation", self.audit()["errors"])
             (self.root / "test_contract.cjs").write_text("test('private isolation',()=>{});",encoding="utf-8")
+            self.assertEqual(self.audit()["errors"], [])
+
+    def test_real_empty_node_module_cannot_pass_as_a_single_file(self):
+        (self.root / "empty.cjs").touch()
+        self.assertNotEqual(runner.run_node("empty.cjs")[0], 0)
+
+    def test_unregistered_and_duplicate_node_scripts_fail_audit(self):
+        self.data["modules"] = {}
+        name = "test_new.cjs"
+        (self.root / name).touch()
+        for assigned in ([], [name, name]):
+            with patch.object(runner, "NODE_SCRIPTS", {"services": assigned}):
+                self.assertIn("Expected exactly one Node assignment: " + name, self.audit()["errors"])
+        with patch.object(runner, "NODE_SCRIPTS", {"services": [name]}):
             self.assertEqual(self.audit()["errors"], [])
 
     def test_retained_module_must_run_in_exactly_one_shard(self):
@@ -153,6 +169,63 @@ class DeliveryCoverageTests(unittest.TestCase):
         self.assertFalse(result["no_test_failures"])
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["outcomes"][0]["status"], "failed")
+
+
+class NodeContractTests(unittest.TestCase):
+    tap = "# tests 1\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n"
+
+    def setUp(self):
+        self.out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(redirect_stderr(io.StringIO()))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        self.node = self.enterContext(patch.object(subprocess, "run"))
+        self.node.return_value = subprocess.CompletedProcess([], 0, self.tap, "")
+
+    def test_services_runs_each_node_script_once_and_never_reuses_a_previous_run(self):
+        names = runner.NODE_SCRIPTS["services"]
+        self.assertEqual(set(names), {path.name for path in runner.TESTS.glob("test_*.cjs")})
+        self.assertEqual(len(names), len(set(names)))
+        self.enterContext(patch.object(sys, "argv", ["suite", "--suite", "services", "--output", str(self.out)]))
+        self.enterContext(patch.object(runner, "selected", return_value=sorted(runner.NODE_WRAPPERS)))
+        self.assertEqual(runner.main(), 0)
+        self.assertEqual([Path(call.args[0][-1]).name for call in self.node.call_args_list], names)
+        for module in runner.NODE_WRAPPERS:
+            record = json.loads((self.out / Path(module).with_suffix(".json")).read_text(encoding="utf-8"))
+            self.assertEqual(record["status"], "passed")
+            self.assertEqual({t["id"] for t in record["outcomes"]}, runner.declared_ids(runner.TESTS / module))
+        self.node.side_effect = lambda cmd, **kwargs: subprocess.CompletedProcess(
+            cmd, 1 if Path(cmd[-1]).name == "test_ees_execution_ui.cjs" else 0, self.tap, "")
+        self.assertEqual(runner.main(), 1)
+        self.assertEqual(self.node.call_count, 2 * len(names))
+        results = json.loads((self.out / "suite.json").read_text(encoding="utf-8"))["results"]
+        self.assertEqual({r.get("module", r.get("node")) for r in results if r["exit_code"]},
+                         {"test_ees_execution_ui.cjs", "test_ees_work_panel.py",
+                          "test_ees_work_controller.py", "test_ees_work_v4.py"})
+
+    def test_standalone_wrapper_runs_its_scripts_and_missing_shared_result_fails(self):
+        for wrapper, scripts in (("controller", ["execution_ui", "native_return_selection"]),
+                                 ("designer", ["work_authoring_ui"]),
+                                 ("panel", ["v4_drafts", "work_authoring_ui", "execution_ui"]),
+                                 ("v4", ["v4_layout", "execution_ui"])):
+            self.node.reset_mock()
+            filename = f"test_ees_work_{wrapper}.py"
+            report = self.out / "wrapper.json"
+            self.assertEqual(runner.run_module(filename, report), 0)
+            self.assertEqual([Path(call.args[0][-1]).name for call in self.node.call_args_list],
+                             [f"test_ees_{s}.cjs" for s in scripts])
+            self.assertEqual(runner.run_module(filename, report, node_results={}), 1)
+            self.assertEqual(self.node.call_count, len(scripts))
+
+    def test_empty_missing_skipped_and_failed_tap_never_pass(self):
+        for output in ("", self.tap.replace("1", "0"), self.tap.replace("# fail 0", ""),
+                       self.tap.replace("# cancelled 0", ""), self.tap.replace("# todo 0", ""),
+                       self.tap.replace("skipped 0", "skipped 1"), self.tap.replace("fail 0", "fail 1"),
+                       self.tap + "# fail 0\n"):
+            self.node.return_value = subprocess.CompletedProcess([], 0, output, "")
+            self.assertNotEqual(runner.run_node("test.cjs")[0], 0, output)
+        for error in (FileNotFoundError(), subprocess.TimeoutExpired("node", 30)):
+            self.node.side_effect = error
+            self.assertNotEqual(runner.run_node("test.cjs")[0], 0)
 
 
 class DeliveryPlanTests(unittest.TestCase):

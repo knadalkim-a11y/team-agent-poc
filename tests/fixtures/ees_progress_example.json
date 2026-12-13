@@ -1,0 +1,11 @@
+{
+  "jobs": {
+    "install": {"status": "completed", "partial_confirmed": false},
+    "inspect": {"status": "completed", "partial_confirmed": false},
+    "standby": {"status": "excluded", "partial_confirmed": false},
+    "changes": {"status": "partial", "partial_confirmed": true},
+    "review": {"status": "waiting_confirmation", "partial_confirmed": false}
+  },
+  "progress": {"total": 4, "completed": 2, "excluded": 1, "confirmed_partial": 1, "remaining": 1},
+  "display_candidates_percent": {"completed_only": 50, "including_confirmed_partial": 75}
+}

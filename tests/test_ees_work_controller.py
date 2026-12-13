@@ -5,27 +5,11 @@ current production JavaScript via the shared unit fixtures, not a Native app.
 Old test-ID decisions and preserved protections are in ees_delivery_baseline.json.
 Real browser layout and storage gates are separate required CI jobs.
 """
-from pathlib import Path
-import re
-import shutil
-import subprocess
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.ees_delivery_suite import check_scripts
 
 
 class IntegratedControllerTests(unittest.TestCase):
     def test_async_identity_receipt_and_evidence_contracts(self):
-        node = shutil.which("node")
-        self.assertIsNotNone(node, "Required Node contract runtime is unavailable")
-        for filename in ['test_ees_execution_ui.cjs', 'test_ees_native_return_selection.cjs']:
-            with self.subTest(script=filename):
-                result = subprocess.run([node, "--test", "--test-reporter=tap", str(ROOT / "tests" / filename)],
-                    cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=30)
-                output = result.stdout + result.stderr
-                self.assertEqual(result.returncode, 0, output)
-                count = re.search(r"# pass (\d+)", output)
-                self.assertIsNotNone(count, output)
-                self.assertGreater(int(count.group(1)), 0, output)
-                self.assertRegex(output, r"# fail 0(?:\n|$)")
-                self.assertRegex(output, r"# skipped 0(?:\n|$)")
+        check_scripts(self, "test_ees_execution_ui.cjs", "test_ees_native_return_selection.cjs")

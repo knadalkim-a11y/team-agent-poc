@@ -1,4 +1,4 @@
-"""Personal loopback development using the existing EES builders and process controller."""
+"""EES 개발 도구. context, check, mock, ready, measure는 개발 서버를 설치하거나 기동하지 않습니다."""
 
 import argparse
 import hashlib
@@ -136,7 +136,15 @@ def start(health_timeout=600):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    # Keep offline development commands independent of the Windows server venv.
+    helpers = {"context": "ees_changes.py", "check": "ees_changes.py",
+               "ready": "ees_pr_ready.py", "mock": "ees_mock_check.py", "measure": "ees_measure.py"}
+    if len(sys.argv) > 1 and sys.argv[1] in helpers:
+        name = sys.argv[1]
+        args = sys.argv[1:] if name in ("context", "check") else sys.argv[2:]
+        raise SystemExit(subprocess.call([sys.executable, str(ROOT / "scripts" / helpers[name]), *args]))
+    parser = argparse.ArgumentParser(description=__doc__,
+        epilog="추가 명령  context <기능> | check [--plan] [--base REF] | mock <화면> | ready <PR 번호> | measure {start,finish,report}")
     parser.add_argument("action", choices=("start", "stop", "status", "build", "install-main"))
     parser.add_argument("--health-timeout", type=int, default=600)
     args = parser.parse_args()

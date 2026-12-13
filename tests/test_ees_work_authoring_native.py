@@ -409,34 +409,6 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.assertEqual(session["role"], "user")
         self.assertFalse(any(session["permissions"]["workspace"].values()), session["permissions"])
 
-    def group_member_ui(self, group_id, account, member):
-        self.navigate("/admin/users/groups?id=" + group_id)
-        self.wait("!!document.querySelector('#admin-settings-tabs-container')")
-        self.click_text("사용자", selector="#admin-settings-tabs-container button")
-        selector = '[role="checkbox"][aria-label="' + account.name + '"]'
-        self.wait("!!document.querySelector(" + json.dumps(selector) + ")")
-        self.assertEqual(self.read(selector, "getAttribute('aria-checked')"), "false" if member else "true")
-        self.click(selector)
-        # Native checkbox is optimistic. Verify its real membership commit.
-        self.eventually(lambda: (group_id in [g.id for g in self.fixture.run(
-            self.fixture.groups.Groups.get_groups_by_member_id(account.id))]) == member)
-        self.wait("document.querySelector(" + json.dumps(selector) + ")?.getAttribute('aria-checked') === " + json.dumps("true" if member else "false"))
-
-    def new_browser(self, name):
-        from test_ees_chat_theme import ChromePipe
-        browser = ChromePipe(self.chrome, str(Path(self.temporary.name) / name))
-        self.addCleanup(browser.close)
-        self.addCleanup(self.capture_failure_evidence)
-        browser.navigate("about:blank")
-        browser.call("Runtime.enable")
-        browser.call("Network.enable")
-        browser.call("Page.addScriptToEvaluateOnNewDocument", {"source":
-            "localStorage.setItem('locale','ko-KR');localStorage.setItem('version','0.11.3');"})
-        self.browser = browser
-        self.navigate("/auth")
-        self.wait("!!document.querySelector('#email')")
-        return browser
-
     def wait(self, expression, timeout=9000):
         self.last_wait_expression = expression
         # Native signout performs a full navigation, destroying the old JS
