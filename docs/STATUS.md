@@ -33,7 +33,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [29번](mockups/ees-work/design-mock-29-registration.html) 업무 절차 등록 | 3판(2026-12-13). 첫 작업부터 작성하고 저장·수정·팀 게시 | 없음 | 처음 쓰는 담당자의 등록·시험 과정과 절차 간 전달 검토. 사내 확인 전. [기록](mockups/ees-work/registration-20261213/README.md) |
+| [29번](mockups/ees-work/design-mock-29-registration.html) 업무 절차 등록 | 4판(2026-12-13). 첫 작업 입력과 수정본 시험, 팀 사용 버전 비교 | 없음 | 처음 쓰는 담당자가 혼자 등록하고 팀에 반영되는 시점을 구분하는지 확인. 사내 확인 전. [기록](mockups/ees-work/registration-20261213/README.md) |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
 | [24번](mockups/ees-work/design-mock-24-stage-list.html) 업무 쪽 절차 화면 | 4판 | 4판 구현(PR #162·#163), 사내에 들어감 | 목업과 다른 곳 ①~⑥ 등(아래 결정 필요). [구현 계약](mockups/ees-work/TASK.md#stage-list-implementation-20261206) |
