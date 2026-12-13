@@ -343,16 +343,25 @@ test('job inputs can be edited and legacy procedure fields survive saving the jo
  h.click('save');await flush();const saved=h.writes[0].definition;
  assert.deepEqual(saved.nodes.p.inputs,value.nodes.p.inputs);assert.equal(saved.nodes['j0-0'].inputs.at(-1).id,'equipment');
 });
-function apiPickerConfig({factoryAvailable,inputs={}}={}){
+function apiPickerConfig({factoryAvailable,inputs={},canManage=false,needsFirstSave=false}={}){
  const slots={'[data-api-choices]':{innerHTML:'',children:[1]},'[data-api-config]':{innerHTML:''},'[data-dialog-confirm]':{disabled:false},'[data-api-picker-error]':{textContent:''}};
  const dialog={classList:{add(){}},querySelector:selector=>slots[selector],addEventListener(){},removeEventListener(){}};
  const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker',{URL,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
  const api={id:'a',version:1,state:'active',service_id:'s',name:'백업 조회',purpose:'확인',method:'GET',url:'https://example.test/backups',inputs:[{name:'site',type:'string',required:true,label:'공장'}],fields:[{path:'label',label:'이름',type:'string'}]};
  const node={id:'j',name:'조회',api_binding:{operation_id:'a',version:1,inputs,outputs:['label']}};
  const options=factoryAvailable===undefined?{}:{factoryAvailable};
- factory().open({node,catalog:{services:[{id:'s',name:'사내'}],apis:[api]},jobs:[node],confirm:()=>new Promise(()=>{}),...options});
- return slots['[data-api-config]'].innerHTML;
+ let picker;
+ factory().open({node,catalog:{services:[{id:'s',name:'사내'}],apis:[api],can_manage:canManage},jobs:[node],needsFirstSave,confirm:({html})=>{picker=html;return new Promise(()=>{});},...options});
+ return picker+slots['[data-api-config]'].innerHTML;
 }
+test('new procedures can select an existing API and explain when registration becomes available',()=>{
+ const local=apiPickerConfig({canManage:true,needsFirstSave:true});
+ assert.match(local,/새 API 명세를 등록하려면 업무 절차를 먼저 저장하세요/);
+ assert.match(local,/백업 조회/);assert.doesNotMatch(local,/data-api-register/);
+ const saved=apiPickerConfig({canManage:true});
+ assert.match(saved,/data-api-register/);assert.doesNotMatch(saved,/먼저 저장하세요/);
+ assert.doesNotMatch(apiPickerConfig({needsFirstSave:true}),/먼저 저장하세요|data-api-register/);
+});
 test('도구 연결: 현재 업무의 공장 is offered only where the procedure runs for a factory',()=>{
  assert.match(apiPickerConfig(),/<option value="factory_id"/);
  assert.match(apiPickerConfig({factoryAvailable:true}),/<option value="factory_id"/);
@@ -671,6 +680,42 @@ test('a local first task is saved exactly once with the named workflow, default 
  assert.equal(job.parent,stage.id);assert.deepEqual(stage.children,[job.id]);
  assert.equal(h.selection.workflow_id,'created-1');assert.equal(h.operations.length,0);
  assert.equal(h.workflows.get('created-1').published_version,null);
+});
+test('procedure information edited during first save stays unsaved under the assigned workflow ID',async()=>{
+ const h=harness(),pending=deferred(),send=h.callbacks.command;
+ await beginCreation(h,'처음 이름','처음 목적');await submitCreation(h);
+ h.callbacks.command=async body=>{const response=await send(body);await pending.promise;return response;};
+ await saveFirstJob(h);
+ h.click('info_toggle');await flush();
+ h.field('overview_name','수정한 이름');h.field('overview_category','setup','change');h.field('overview_description','수정한 목적');
+ pending.resolve();await flush();
+ assert.equal(h.selection.workflow_id,'created-1');assert.equal(h.writes.length,1);
+ assert.equal(h.writes[0].name,'처음 이름');assert.equal(h.writes[0].description,'처음 목적');assert.equal(h.writes[0].category,'ops');
+ assert.match(h.markup,/data-info-open="true"/);
+ for(const [name,value] of Object.entries({overview_name:'수정한 이름',overview_category:'setup',overview_description:'수정한 목적'})){
+  assert.equal(h.fields.find(field=>field.name===name).value,value);
+ }
+ assert.equal(h.status.dataset.dirty,'true');assert.equal(actionButton(h,'save').disabled,false);
+ h.click('save');await flush();
+ assert.deepEqual(h.writes.map(item=>item.action),['create_workflow','save_draft']);
+ const saved=h.writes[1];assert.equal(saved.workflow_id,'created-1');assert.equal(saved.expected_revision,1);
+ assert.equal(saved.definition.name,'수정한 이름');assert.equal(saved.definition.category,'setup');assert.equal(saved.definition.description,'수정한 목적');
+ assert.equal(h.status.dataset.dirty,'false');
+});
+test('starting from the wide list restores the unsaved procedure and its pending task instead of covering it',async()=>{
+ const h=harness();h.host.getBoundingClientRect=()=>({width:1664});
+ await beginCreation(h,'작업 중인 절차');await submitCreation(h);
+ await h.inline('첫 번째 확인');h.field('name','입력 중인 확인');
+ const before=h.draft().definition;
+ await h.open('w');assert.match(h.markup,/data-author-split="true"/);assert.ok(actionButton(h,'create'));
+ h.click('create');await flush();
+ assert.equal(h.selection.workflow_id,'');assert.equal(h.forms['ew-procedure-create'],undefined);
+ assert.match(h.markup,/저장하지 않은 절차를 다시 열었습니다/);assert.deepEqual(h.draft().definition,before);
+ const field=h.forms['ew-stage-editor'].controls.find(item=>item.name==='name');
+ assert.equal(field.value,'입력 중인 확인');assert.equal(h.document.activeElement,field);assert.equal(h.writes.length,0);
+ h.click('save');await flush();assert.deepEqual(h.writes.map(body=>body.action),['create_workflow']);
+ const {nodes}=h.writes[0].definition,stage=Object.values(nodes).find(node=>node.type==='t');
+ assert.deepEqual(stage.children.map(id=>nodes[id].name),['첫 번째 확인','입력 중인 확인']);
 });
 test('leaving a new procedure keeps the last task on cancel and only saves on confirmation',async()=>{
  const h=harness();await beginCreation(h,'목록에서 다시 찾을 절차');await submitCreation(h);
@@ -2055,6 +2100,22 @@ test('workspace procedure list shows the saved draft, counts, category and state
  assert.ok(h.markup.indexOf('id="ew-procedure-create"')<h.markup.indexOf('class="ew-author-list"'),'a new procedure opens above the rows it will join');
  assert.doesNotMatch(h.markup,/data-author-action="create"/);
  assert.equal(h.writes.length,0);
+});
+
+test('workspace procedure list clears only the stale publication filter after a revision-only save',async()=>{
+ const h=harness(),source=h.workflows.get('w');
+ source.published=copy(source.draft);source.published_version=1;
+ h.state.workflows=copy([...h.workflows.values()]);
+ const changed=h.callbacks.changed;
+ h.callbacks.changed=async()=>{h.state.workflows=copy([...h.workflows.values()]);await changed();};
+ await h.open('');
+ h.field('ew-author-search','절차 w');h.field('ew-author-category','ops','change');
+ h.click('list_filter',{id:'published'});assert.match(h.markup,/data-state="published">게시 완료/);
+ await h.open('w');await h.node();h.field('job_guidance','수정한 안내');h.click('save');await flush();
+ assert.equal(source.unpublished_changes,true);await h.open('');
+ assert.match(h.markup,/data-id="all" aria-pressed="true"/);
+ assert.match(h.markup,/data-state="changed">수정본 저장됨/);
+ assert.match(h.markup,/value="절차 w"/);assert.match(h.markup,/<option value="ops" selected>/);
 });
 
 test('workspace procedure list reads published versions and copies only an editable source at its revision',async()=>{

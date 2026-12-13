@@ -1082,7 +1082,7 @@ function createWorkDesigner({callbacks}) {
     let result;
     try{
       result=await workApiPicker.open({
-        node:original,catalog:catalogFeature(),jobs:orderedNodes().filter(job=>job.type==='j'),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
+        node:original,catalog:catalogFeature(),needsFirstSave:isNewProcedure(),jobs:orderedNodes().filter(job=>job.type==='j'),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
         restoreFocus:()=>{if(key()===context&&selectedNode===view)(host?.querySelector?.('[data-author-action=job_api_setup][data-id='+JSON.stringify(jobId)+']')||host?.querySelector?.('[data-author-action=job_api_setup]'))?.focus?.({preventScroll:true});}
       });
     }finally{jobToolSetupPending=false;}
@@ -2173,6 +2173,9 @@ function createWorkDesigner({callbacks}) {
         const saved=result.workflow,id=saved?.id||result.workflow_id;
         if(!id)throw new Error('저장 결과를 확인하지 못했습니다. 절차 목록을 확인하세요.');
         const localKey=key(),savedKey=JSON.stringify([actor,selection.system_id||'',id]),savedRevision=revisionOf(saved||result);
+        // Edits made after submission belong to the newly assigned workflow, outside its saved definition.
+        const pendingSummary=summaryEdits.get(localKey),infoWasOpen=procedureInfoOpen;
+        if(pendingSummary)summaryEdits.set(savedKey,{...clone(pendingSummary),revision:savedRevision});
         const changed=JSON.stringify(editor)!==JSON.stringify(submitted);
         const content=changed?{...editor,id}:definitionOf(saved)||{...payload.definition,id};
         if(inlineEdit)inlineEdit.revision=savedRevision;
@@ -2184,6 +2187,7 @@ function createWorkDesigner({callbacks}) {
         await callbacks.openWorkflow?.(id);
         if(epoch===generation&&key()===savedKey){
           drafts.delete(localKey);summaryEdits.delete(localKey);
+          if(pendingSummary?.overview)procedureInfoOpen=infoWasOpen;
           if(!editor&&saved)accept(saved);
           applyCreatedDescription();
           await callbacks.changed?.();
@@ -2192,9 +2196,17 @@ function createWorkDesigner({callbacks}) {
       }
       if(result.workflow&&![actions.create,actions.copy].includes(action)){const old=dirty?clone(editor):null;record=clone(result.workflow);if(!old)accept(result.workflow);else{editor=old;stash();}}
       if(action===actions.validate){tab='validation';validationCheckedAt=new Date().toLocaleString('ko-KR');record={...(record || {}),validation:result.validation || result.workflow?.validation || result};notice=!record.validation.errors?.length?'내용 확인을 마쳤습니다.':'실행 전에 보완할 내용을 확인해 주세요. 게시는 가능합니다.';}
-      if([actions.save,actions.create,actions.copy,actions.publish,actions.unpublish].includes(action))revealProcedure(result.workflow||{...record,draft:editor});
-      if(action===actions.create||action===actions.copy){const id=result.workflow?.id || result.workflow_id || result.id;if(id){if(action===actions.create&&options.createDescription)pendingProcedureDescriptions.set(JSON.stringify([actor,selection.system_id||'',id]),options.createDescription);stash();await callbacks.openWorkflow?.(id);applyCreatedDescription();}}
-      await callbacks.changed?.();return result;
+      if(action===actions.create||action===actions.copy){
+        revealProcedure(result.workflow||{...record,draft:editor});
+        const id=result.workflow?.id || result.workflow_id || result.id;
+        if(id){if(action===actions.create&&options.createDescription)pendingProcedureDescriptions.set(JSON.stringify([actor,selection.system_id||'',id]),options.createDescription);stash();await callbacks.openWorkflow?.(id);applyCreatedDescription();}
+      }
+      await callbacks.changed?.();
+      // A save receipt may omit the workflow. Only the refreshed draft knows if it differs from publication.
+      if(generation===epoch&&context===key()&&[actions.save,actions.publish,actions.unpublish].includes(action)){
+        revealProcedure(result.workflow||allWorkflows().find(item=>listId(item)===body.workflow_id)||record);
+      }
+      return result;
     }catch(reason){if(generation===epoch&&context===key()&&(!options.current||options.current())){error=(options.operations&&action.startsWith('tool_')?toolErrors[reason.code]:'') || reason.message || '변경을 저장하지 못했습니다.';if([401,403,404].includes(reason.status)){record={...(record || {}),can_edit:false};clearProposal();}if(reason.status===409)error+=' 작성 중인 변경을 유지했습니다. 최신 저장본과 비교해 주세요.';}return null;}
     finally{if(operation===writeSerial){busy=false;paint();}}
   }
@@ -2210,9 +2222,14 @@ function createWorkDesigner({callbacks}) {
   function closeStart(){capturePosition();captureProcedure();procedureStart=false;procedureSession++;stashProcedure();reportStartContext();}
   async function create(templateId='blank'){
     const context=toolKey(),generation=epoch;
-    if(isNewProcedure()){error='작성 중인 절차를 저장하거나 목록으로 돌아간 뒤 시작하세요.';paint();return;}
     if(workflowId())await callbacks.openWorkflow?.('');
     if(context!==toolKey()||generation!==epoch||workflowId())return;
+    // Opening the list from a saved procedure can restore a local draft.
+    if(isNewProcedure()){
+      notice='저장하지 않은 절차를 다시 열었습니다. 이어서 작성하거나 목록으로 돌아가세요.';
+      focusRequest={field:'#ew-stage-editor [name=name]',fallback:'[data-author-status]'};
+      paint();return;
+    }
     procedureChoice=templateId;procedureStart=true;error='';notice='';if(!procedureScopes[templateId])procedureScopes[templateId]={factoryName:factories().find(item=>item.id===selection.factory_id)?.name||'전체 공장',system:selection.system_id||'시스템 미지정'};stashProcedure();if(templateId==='blank'){focusRequest={field:'#ew-procedure-name'};paint();return;}paint();
     const example=selectedProcedure(),copying=templateId!=='blank';
     const value=await formDialog(copying?'다른 이름으로 저장':'새 업무 절차',`<div class="ew-new-procedure">${textInput('name','절차 이름',procedureNames[templateId] ?? (copying?(example?.name || '')+' 복사':''),'required maxlength="160" autocomplete="off"')}<p class="ew-author-note">${copying?`저장 위치 · ${esc(selection.system_id)}<br>절차 정의만 복사합니다. 게시 기록·진행 건·자동 실행 예약·업무 설정 값은 복사하지 않습니다.`:icon('f95ba')+'<span>업무 도우미가 연결되어 있으면 가운데 대화창에서 필요한 내용을 물을 수 있습니다. 대화 없이 오른쪽에서 직접 채워도 됩니다.</span>'}</p>${copying?'':`<p class="ew-author-note">${icon('d73ca')}<span>비슷한 절차가 있으면 목록에서 열어 다른 이름으로 저장하는 편이 빠릅니다.</span></p>`}</div>`,copying?'저장':'만들기',element=>{
