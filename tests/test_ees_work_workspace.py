@@ -73,6 +73,62 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         listed = await self.service.workspace_state(self.users['admin'])
         self.assertNotIn('잘못된 목적', [item['name'] for item in listed['workflows']])
 
+    @staticmethod
+    def initial_draft():
+        return {'id': 'temporary', 'name': '교대 전 서버 점검', 'system_id': 'FDC', 'category': 'ops',
+                'description': '서버 접속과 오류 로그를 확인합니다.', 'nodes': {
+                    'p': {'id': 'p', 'type': 'p', 'name': '교대 전 서버 점검', 'children': ['t']},
+                    't': {'id': 't', 'type': 't', 'name': '작업 순서', 'parent': 'p', 'children': ['j2', 'j1']},
+                    'j1': {'id': 'j1', 'type': 'j', 'name': '오류 로그 확인', 'parent': 't', 'mode': 'human', 'deps': ['j2']},
+                    'j2': {'id': 'j2', 'type': 'j', 'name': '서버 접속', 'parent': 't', 'mode': 'human'}}}
+
+    async def test_first_save_persists_the_edited_draft_once_with_server_identity_and_scope(self):
+        draft = self.initial_draft()
+        body = dict(action='create_workflow', system_id='EMS', expected_revision=0,
+                    request_id='first-save', definition=deepcopy(draft))
+        first = await self.service.workspace_command(self.users['a'], body)
+        self.assertTrue(first['ok'], first)
+        key = first['workflow_id']
+        self.assertNotEqual(key, draft['id'])
+        self.assertEqual(first['revision'], 1)
+        self.assertIsNone(first['workflow']['published_version'])
+        self.assertEqual(first['workflow']['draft'], dict(draft, id=key, system_id='EMS'))
+        self.assertEqual(body['definition'], draft)
+        self.service = self.new_service()
+        self.assertEqual(await self.service.workspace_command(self.users['a'], body), first)
+        self.assertEqual((await self.state(workflow_id=key))['workflow']['draft'], first['workflow']['draft'])
+        changed = await self.service.workspace_command(self.users['a'], {**body, 'definition': dict(draft, name='다른 절차')})
+        self.assertEqual(changed['error']['code'], 'request_conflict')
+        with self.service._db() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM work_definitions').fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM work_audit WHERE action IN ('create_workflow', 'save_draft')").fetchone()[0], 1)
+        published = await self.command('publish_workflow', actor='a', workflow_id=key, expected_revision=1)
+        self.assertTrue(published['ok'], published)
+        run = await self.start(key, revision=published['revision'])
+        self.assertEqual(run['definition']['nodes']['t']['children'], ['j2', 'j1'])
+
+    async def test_first_save_validates_access_structure_and_new_api_bindings_before_insert(self):
+        draft = self.initial_draft()
+        empty = self.initial_draft()
+        empty['nodes']['t']['children'] = []
+        del empty['nodes']['j1'], empty['nodes']['j2']
+        broken = self.initial_draft()
+        broken['nodes']['j1']['deps'] = ['missing']
+        unregistered = self.initial_draft()
+        unregistered['nodes']['j2'].update(mode='tool', api_binding={
+            'operation_id': 'missing', 'version': 1, 'inputs': {}, 'outputs': []})
+        for invalid in (None, empty, broken, unregistered, dict(draft, description=[])):
+            with self.subTest(definition=invalid):
+                result = await self.command('create_workflow', actor='a', system_id='EMS', definition=invalid)
+                self.assertEqual(result['error']['code'], 'invalid_definition')
+        denied = await self.command('create_workflow', actor='c', system_id='EMS', definition=draft)
+        self.assertEqual(denied['error']['code'], 'scope_forbidden')
+        stale = await self.command('create_workflow', actor='a', system_id='EMS', expected_revision=1, definition=draft)
+        self.assertEqual(stale['error']['code'], 'revision_conflict')
+        with self.service._db() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM work_definitions').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM work_audit WHERE action='create_workflow'").fetchone()[0], 0)
+
     async def check_list_procedure(self, items, fields=None):
         created = await self.command('create_workflow', name='주간 설비 점검', system_id='EMS')
         key = created['workflow_id']; definition = created['workflow']['draft']; root = next(iter(definition['nodes']))

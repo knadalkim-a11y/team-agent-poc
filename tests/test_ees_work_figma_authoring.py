@@ -131,7 +131,7 @@ h.click('save');await flush();assert.equal(h.writes[0].definition.nodes.j.mode,'
 assert.equal(Object.hasOwn(h.writes[0],'publication_state'),false);assert.equal(record.published.nodes.j.mode,'human');assert.equal(record.published_version,1);assert.equal(record.definition.nodes.j.instructions,'원래 안내');
 assert.match(h.markup,/EMS · 게시 v1 · 게시 안 한 변경 있음/);
 h.render();assert.equal(h.draft().definition.nodes.j.mode,'tool');assert.equal(h.draft().dirty,false);
-h.click('publish');await flush();assert.equal(h.writes[1].action,'publish_workflow');assert.equal(record.published_version,2);assert.equal(record.published.nodes.j.mode,'tool');assert.equal(record.published.nodes.j.instructions,'현재 편집 중인 초안');assert.equal(h.draft().definition.nodes.j.instructions,'현재 편집 중인 초안');
+await confirmPublish(h);assert.equal(h.writes[1].action,'publish_workflow');assert.equal(record.published_version,2);assert.equal(record.published.nodes.j.mode,'tool');assert.equal(record.published.nodes.j.instructions,'현재 편집 중인 초안');assert.equal(h.draft().definition.nodes.j.instructions,'현재 편집 중인 초안');
 const wrapped=copy(record.draft);wrapped.name='중첩 초안';record.draft={definition:wrapped};h.render();assert.equal(h.draft().definition.name,'중첩 초안');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """)

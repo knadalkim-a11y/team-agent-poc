@@ -1912,6 +1912,18 @@ class WorkspaceMixin:
                 definition.update(id=key, name=body.get('name', example['name']), system_id=system)
                 for node in definition['nodes'].values():
                     if node['type'] == 'p': node['name'] = definition['name']
+            elif 'definition' in body:
+                # The first save submits the edited draft in one transaction. Keep node
+                # references, but assign identity and scope here just as for a blank draft.
+                draft = body['definition']
+                if not isinstance(draft, dict) or not isinstance(draft.get('nodes'), dict):
+                    _fail('invalid_definition', '절차·단계·작업 구조를 확인해 주세요.')
+                if not isinstance(draft.get('description', ''), str):
+                    _fail('invalid_definition', '업무 목적은 글로 입력해 주세요.')
+                kinds = [node.get('type') for node in draft['nodes'].values() if isinstance(node, dict)]
+                if len(kinds) != len(draft['nodes']) or kinds.count('p') != 1 or 'j' not in kinds:
+                    _fail('invalid_definition', '절차 하나와 하나 이상의 작업이 필요합니다.')
+                definition = dict(draft, id=key, system_id=system)
             else:
                 definition = {'id': key, 'name': body.get('name', '새 업무 절차'), 'system_id': system, 'category': body.get('category', 'ops'),
                               'nodes': {root: {'id': root, 'name': body.get('name', '새 업무 절차'), 'type': 'p', 'parent': None, 'children': [], 'deps': []}}}

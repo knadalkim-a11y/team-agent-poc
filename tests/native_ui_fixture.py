@@ -397,6 +397,8 @@ class NativeUIHandler(BaseHTTPRequestHandler):
                         raise
                     result = {'ok': False, 'error': {'code': error.code, 'message': error.message}}
                 return self.send_workflow(result)
+            if path == "/api/ees-work/workspace/try" and self.server.workflow:
+                return self.send_workflow(asyncio.run(self.server.workflow.try_state(self.server.user, body)))
             if path == "/api/ees-work/workspace/options" and self.server.workflow:
                 return self.send_workflow(asyncio.run(self.server.workflow.input_options(self.server.user, body)))
             if path == "/api/ees-work/workspace/command" and self.server.workflow:

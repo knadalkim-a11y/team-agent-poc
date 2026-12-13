@@ -736,18 +736,16 @@ def integrated_flow(gate):
     g.click('[data-author-action="create"]')
     g.wait('!!document.querySelector("#ew-procedure-create")')
     g.type('#ew-procedure-create [name=name]','합성 배포 자료 확인')
+    g.click('#ew-procedure-create .ew-procedure-description > summary')
     g.type('#ew-procedure-create [name=description]',purpose)
     g.click('[data-author-action="procedure_create"]')
     g.wait('!!document.querySelector("[data-author-action=tab][data-tab=content]")')
-    # 2026-11-18: a new procedure opens with its stage name field ready, and a new stage
-    # with its job name field ready; there is no add control to press first.
-    g.wait('!!document.querySelector(\'#ew-stage-editor input[name="name"][aria-label="새 단계 이름"]\')')
+    # No blank record is created before the first task is saved. Saving the
+    # last line must work without pressing Enter or adding another empty row.
+    g.wait("document.querySelector('#ew-new-job')")
     assert not g.browser.evaluate('!!document.querySelector(\'[data-author-action="add_stage"]\')')
-    g.type('#ew-stage-editor input[name="name"]','자료 검토')
-    g.click('[data-author-action=inline_apply]')
-    g.wait('!!document.querySelector(\'#ew-stage-editor input[name="name"][aria-label="새 작업 이름"]\')')
-    g.type('#ew-stage-editor input[name="name"]','사람의 근거 확인')
-    g.click('[data-author-action=inline_apply]')
+    assert all(item['name']!='합성 배포 자료 확인' for item in g.api('/api/ees-work/workspace')['workflows'])
+    g.type('#ew-new-job','사람의 근거 확인')
     assert not g.browser.evaluate("!!document.querySelector('.ew-content-start-inputs')")
     g.click('[data-author-action="save"]')
     g.wait('document.querySelector("[data-author-status]")?.textContent.includes("저장됨")')
@@ -757,6 +755,9 @@ def integrated_flow(gate):
     identifier=workflow['id']
     authored=g.api('/api/ees-work/workspace?workflow_id='+identifier)['workflow']
     assert authored['draft']['description']==purpose
+    assert authored['revision']==1
+    assert [item['name'] for item in authored['draft']['nodes'].values() if item['type']=='j']==['사람의 근거 확인']
+    assert [item['name'] for item in authored['draft']['nodes'].values() if item['type']=='t']==['작업 순서']
     root=next(node for node in authored['draft']['nodes'].values() if node['type']=='p')
     assert not root.get('inputs')
     assert not authored['published_version']
@@ -786,8 +787,9 @@ def integrated_flow(gate):
     g.capture('figma-b23-publish-review')
     assert g.api('/api/ees-work/workspace?workflow_id='+identifier)['workflow']['published_version'] is None
     g.click('[data-author-action="publish"]')
-    g.wait('document.querySelector("[data-author-status]")?.dataset.status === "published"')
-    assert not g.browser.evaluate('!!document.querySelector("#ees-work-dialog")')
+    g.click('#ees-work-dialog [data-dialog-confirm]')
+    # Publication can finish before the confirmation dialog's closing animation.
+    g.wait('!document.querySelector("#ees-work-dialog") && document.querySelector("[data-author-status]")?.dataset.status === "published"')
     g.capture('publication-state-saved')
     g.click('[data-author-action="tab"][data-tab="history"]')
     g.wait('document.querySelector(".ew-author-history")?.innerText.includes("게시 v1")')
@@ -1443,6 +1445,7 @@ def figma_delta_flow(g):
     assert g.browser.evaluate('!document.querySelector(\'[data-author-action="publish"]\').disabled')
     g.capture('figma-b23-delivery-advisory-publish-enabled')
     g.click('[data-author-action="publish"]')
+    g.click('#ees-work-dialog [data-dialog-confirm]')
     g.wait('!document.querySelector("#ees-work-dialog") && document.querySelector("[data-author-status]")?.dataset.status === "published"')
     g.click('[data-author-action="tab"][data-tab="history"]')
     g.wait('document.querySelector(".ew-author-history")?.innerText.includes("게시 v1")')
