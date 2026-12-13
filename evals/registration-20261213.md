@@ -2,6 +2,21 @@
 
 [시안과 범위](../docs/mockups/ees-work/registration-20261213/README.md) · [첫 사용자 확인 기준](scenarios.md#workflow-usability)
 
+## 6판
+
+[5판](https://github.com/knadalkim-a11y/team-agent-poc/blob/1cde6c541d8bcfe87d9e264596c2eaed69cd8827/docs/mockups/ees-work/design-mock-29-registration.html)에서 마지막 줄이 순서 변경에서 빠지고, 선택한 문구가 여러 줄 붙여넣기에 남고, 저장한 절차가 이전 검색 조건에 가리는 현상을 재현했다. [6판 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)을 공식 wheel 글꼴로 두 번 빌드해 바이트가 일치하는지 확인했다. SHA-256은 `59c7d9f3f2be326a7c7dd331e40802c460a86fc38884dcd0b833bd2a74338f62`다. Chromium 158.0.8127.0에서 Playwright로 외부 연결을 끄고 합성 자료만 사용했다.
+
+| 확인 범위 | 창 너비(px) | 관찰한 결과 |
+|---|---|---|
+| 등록부터 게시까지 | 360, 400, 760, 820, 1000, 1200, 1280, 1366, 1440, 1536, 1920 | 이름 누락·중복, 작업 추가·수정·순서 변경, 미게시 검색·재진입, 단계 추가 후 이름 변경, 빈 단계 안내, 시험·게시·재게시를 확인했다. 단일 단계에서는 단계 관리가 숨겨지고 작업 메뉴에는 복제·삭제만 보였다. |
+| 마지막 줄과 복구 | 400, 1366, 1920 | 두 번째와 세 번째 작업을 입력한 채 순서 변경 창을 열었다. 취소하면 원래 내용이 남고 적용하면 각 작업이 한 번씩 표시됐다. 되돌리기 후 저장하고 다시 열어 원래 순서와 개수가 유지됐다. |
+| 붙여넣기와 목록 | 400, 1366, 1920 | Ctrl+C와 Ctrl+V로 전체·부분 선택을 바꾸고 취소·적용과 재진입을 확인했다. 검색어와 분류, 상태가 계속 맞으면 보존됐다. 이름·분류 변경, 나가면서 저장, 게시·재게시와 게시본 편집 후에도 목록에서 찾았다. |
+| 기존 연결 시안 | 400, 1366, 1920 | 같은 회차의 앞 작업 결과, 다른 절차에서 확정한 설비 ID 전달, 시험 결과 제외, 공유 철회와 순환 차단을 확인했다. |
+
+[화면](../docs/mockups/ees-work/registration-20261213/README.md)은 1366×768에서 캡처했다. 순서 적용 직후 저장해도 저장을 요청하는 알림이 잠시 남아서, 저장 시 지우도록 고쳤다. 수정 후 즉시 저장했을 때 알림이 사라졌다. 400, 1366, 1920px에서 ‘교대 전 서버 점검’을 작성하고 Ctrl+S로 저장한 뒤 검색해 다시 열었다. 세 번째에 있던 오류 로그 확인을 두 번째로 옮겨 저장·게시했다. ‘팀 업무’의 ‘내용 보기’에서 서버 접속 → 오류 로그 → 디스크 여유 공간 순서를 확인했다.
+
+`python scripts/dev_ees.py check`의 공백·문서·시험 목록 검사와 quick이 통과했다. 실제 연동, Windows 등 별도 환경·조건이 필요한 Python 시험 107건은 건너뛰었다. 처음 쓰는 현업 담당자, 사내 PC, 서버 저장과 권한, 실제 API 실행은 미확인이다.
+
 ## 5판
 
 [4판](https://github.com/knadalkim-a11y/team-agent-poc/blob/f082fd58a8be70a6d6cdabca50f17e7467596b64/docs/mockups/ees-work/design-mock-29-registration.html)의 작성 흐름을 줄였다. [확인한 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)과 [원본](../docs/mockups/ees-work/design-mock-src/29-registration.html)을 공식 글꼴로 재빌드한 파일이 일치했다. SHA-256은 `c2f9f33a1857020fea8a2281a750a6edc70ab0c81b2aa6df6e72fd6459377497`이다. Chromium 158.0.8127.0에서 외부 연결을 끄고 Playwright로 조작했다.
