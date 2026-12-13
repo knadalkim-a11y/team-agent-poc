@@ -2,6 +2,27 @@
 
 [시안과 범위](../docs/mockups/ees-work/registration-20261213/README.md) · [첫 사용자 확인 기준](scenarios.md#workflow-usability)
 
+## 5판
+
+[4판](https://github.com/knadalkim-a11y/team-agent-poc/blob/f082fd58a8be70a6d6cdabca50f17e7467596b64/docs/mockups/ees-work/design-mock-29-registration.html)의 작성 흐름을 줄였다. [확인한 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)과 [원본](../docs/mockups/ees-work/design-mock-src/29-registration.html)을 공식 글꼴로 재빌드한 파일이 일치했다. SHA-256은 `c2f9f33a1857020fea8a2281a750a6edc70ab0c81b2aa6df6e72fd6459377497`이다. Chromium 158.0.8127.0에서 외부 연결을 끄고 Playwright로 조작했다.
+
+**화면 비교** — 1366×768에서 ‘주간 설비 예방점검’을 처음 열었다. 왼쪽 메뉴는 펼치고 업무 도우미는 닫았다. 4판과 5판 모두 본문 하단은 창 위에서 705px 지점이다. 작업 행 높이는 2px 늘리고 상단의 중복 정보를 줄였다.
+
+| 위치 또는 크기(px, 반올림) | 4판 | 5판 |
+|---|---:|---:|
+| 첫 작업 시작 위치 | 434 | 250 |
+| 첫 작업 행 높이 | 46 | 48 |
+| 접힌 두 번째 단계 제목의 하단 | 748 | 572 |
+| 단계 추가 버튼 하단 | 803 | 622 |
+
+| 확인 시나리오 | 창 너비(px) | 결과 |
+|---|---|---|
+| 최초 작성 | 360, 400, 760, 820, 1000, 1200, 1280, 1366, 1440, 1536, 1920 | 빈 이름·중복 안내, 첫 작업 포커스, 저장 전 이탈 확인, 한 줄과 여러 줄 추가, 미게시 검색, 순서 변경과 되돌리기, 작업 편집, 단계 추가, 빈 단계 시험 안내, 시험·게시·재게시, 복사·예시 시작·초기화를 확인했다. |
+| 저장 상태와 게시본 | 360, 400, 760, 820, 1024, 1280, 1366, 1440, 1536, 1920 | 처음에는 단계 추가가 숨겨져 있었다. 마지막 작업을 입력하고 바로 저장하니 3개 모두 남았다. 저장 필요, 미게시, 수정본 저장됨을 구분했다. 미게시 검색 후 목록 복귀, 업무 도우미 열기·닫기, 수정본 시험 6개와 게시 취소 후 v1 시작 5개, 재게시 후 v2 시작 6개 및 게시 기록을 확인했다. 중복 고정 ID는 작업 수정에서 차단했다. |
+| 입력 복구와 도구 연결 | 400, 1366, 1920 | 정보 수정에서 목적 입력, 여러 줄 붙여넣기, 단계에 적는 중인 작업의 삭제·되돌리기 방지, 복제·삭제 후 복구를 확인했다. 업무 탭에서 실행한 예시의 EQ-101과 EQ-103, 새로 만든 절차의 EQ-201과 EQ-203만 다음 절차에 전달됐다. 시험 결과 제외, 공유 철회, 순환 차단과 진행 초기화도 확인했다. |
+
+[시안 설명과 화면](../docs/mockups/ees-work/registration-20261213/README.md)의 목록은 1440×900, 나머지는 1366×768에서 캡처했다. 검사한 영역과 경로에서 가로 넘침, 자바스크립트 오류, 외부 HTTP 요청이 없었다. `python scripts/dev_ees.py check`에서 공백·문서·시험 목록 검사와 quick을 통과했다. Python 시험 107건은 건너뛰었다. 처음 쓰는 담당자가 안내 없이 등록할 수 있는지, 사내 PC, 서버 저장·권한, 공동 진행 건, 실제 API 연동은 확인하지 않았다.
+
 ## 4판
 
 [3판](https://github.com/knadalkim-a11y/team-agent-poc/blob/bd53ae9fdcc93f88053c09230c23040ac6d2841c/docs/mockups/ees-work/design-mock-29-registration.html)에서 이어서 [편집 원본](../docs/mockups/ees-work/design-mock-src/29-registration.html)을 빌드했다. 공식 글꼴을 포함해 독립적으로 재빌드한 파일과 [확인한 HTML](../docs/mockups/ees-work/design-mock-29-registration.html)이 바이트 단위로 일치했다. SHA-256은 `7cac7561273b22c4a594aef2c4e0984960a80e18795943f5b5b754b6dc8d178f`이다. Playwright로 Chromium 158.0.8127.0에서 외부 연결을 끄고 조작했다.
