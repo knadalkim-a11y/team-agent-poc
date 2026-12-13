@@ -2052,6 +2052,23 @@ test('mock 40: the published stage and its expanded job carry their own instruct
  assert.doesNotMatch(open,/data-mutation|data-action="stage_decide"/);
 });
 
+test('mock 40: authored tools retain the instructions and consequences on the card used for judgment',()=>{
+ const h=treeFixture(),{nodes,run:round}=h;
+ const tool={id:'written',source:'authored',name:'문서 조회',version:1,state:'available',can_use:true};
+ Object.assign(nodes.m,{shared_tool_id:tool.id,human_confirmation:true,result_block:'human_confirm',instructions:'문서 대조',completion:{rule:'개정 번호 일치'},judgments:nodes.h.judgments});
+ nodes.m.judgments[0].consequence='후속 점검 허용';
+ h.state.operations={shared_tools:[tool]};
+ h.api.setSelection({stage_open:['t2']});
+ assert.match(jobOf(h.screen(),'m'),/data-authored-stage[\s\S]*문서 대조[\s\S]*개정 번호 일치[\s\S]*판정별 처리 방법[\s\S]*후속 점검 허용/);
+ const job={...nodes.m,judgments:[{...nodes.m.judgments[0],consequence:'기록 시점 <처리>'}]};
+ round.attempts=[{job_id:'m',id:'a-m',number:1,status:'succeeded',snapshot:{job,shared_tool:tool},result:{source:'authored'}}];
+ round.jobs.m={current_attempt:'a-m',attempt_id:'a-m',status:'waiting_confirmation',can_decide:true};
+ h.api.setState(h.state);
+ const card=jobOf(h.screen(),'m');
+ assert.match(card,/판정별 처리 방법[\s\S]*기록 시점 &lt;처리&gt;[\s\S]*data-action="stage_verdict"/);
+ assert.doesNotMatch(card,/후속 점검 허용/);
+});
+
 // Mock 40. These links describe published input bindings, not a guess based on job order.
 test('mock 40: the graph follows one-to-many API inputs and distinguishes a manual prerequisite',async()=>{
  const h=treeFixture(),{nodes}=h;
