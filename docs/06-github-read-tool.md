@@ -79,7 +79,7 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 
 ## 5. 작은 사내 확인 묶음과 복구
 
-현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](../evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](STATUS.md#delivery-plan)에 유지합니다.
+현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](../evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](../evals/status-history-20261211.md#delivery-plan)에 유지합니다.
 
 새 환경에서는 저장 확인 통과 후 한 저장소의 열린 PR 목록 → 하나의 본문 요약 → 원문을 한 흐름으로 확인합니다. 같은 개인 계정의 GitHub 화면과 제목·상태·본문·링크를 대조합니다. 빈 목록이면 정상 빈 결과를 확인하고 PR이 있는 다른 허용 저장소로 대표 상세를 확인합니다. 필요할 때만 다음 페이지나 닫힌 PR을 확인합니다.
 

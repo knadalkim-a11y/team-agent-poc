@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 · STATUS를 한 화면으로 줄이고 옛 기록을 evals로 옮김
+
+사용자 결정으로 [STATUS](docs/STATUS.md)를 정해진 칸을 고쳐 쓰는 한 화면 문서(88줄)로 바꿨다. 그때까지의 날짜별 항목 142개(369,767바이트)는 [지난 기록](evals/status-history-20261211.md)에 글자 그대로 옮겼고, 열린 항목 가운데 지금 판단에 필요한 것을 골라 새 STATUS에 옮겼다(옮기지 않은 열린 항목은 기록에 남김). AGENTS §2에 이 기준을, §3에 옛 STATUS 꼬리에만 있던 ‘이모지를 쓰지 않는다’를 더했다. 옛 STATUS의 지난 내용을 가리키던 링크 일곱 곳은 주소만 지난 기록으로 바꿨다. [기록](evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
+
 ## 2026-12-11 · 쓰지 않는 Figma 점검 파일 삭제
 
 사용자 요청으로 `scripts/figma_check.js`와 그 시험 `tests/test_figma_check.cjs`를 지우고 빠른 검사 목록에서 뺐다. 지난 기록의 링크 13곳은 지우기 전 커밋 `e71f51d`의 GitHub 주소로 바꿨다. [기록](evals/figma-page-structure-20261110.md#figma-removed-20261210)
