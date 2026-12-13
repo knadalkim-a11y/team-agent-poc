@@ -1120,11 +1120,11 @@ test('the summary button reads 시작 until a run exists; afterwards 모두 실�
  const summary=body=>body.match(/<div class="ew-center-task-heading ew-stage-summary">[\s\S]*?<\/div>/)[0];
  const idle={...started,run:null,workflow:{...started.workflow,published_version:1,published:{name:'배포 산출물 점검',nodes}}};
  const waiting=tree(idle,{stage_tab:'work'});
- assert.match(summary(waiting),/<h3>단계 1개<\/h3><button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="배포 산출물 점검 시작">(?:<svg[\s\S]*?<\/svg>)?<span>시작<\/span><\/button><\/div>$/);
+ assert.match(summary(waiting),/<h3>단계 1개<\/h3><span class="ew-run-count">작업 2개<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="배포 산출물 점검 시작">(?:<svg[\s\S]*?<\/svg>)?<span>시작<\/span><\/button><\/div>$/);
  assert.doesNotMatch(waiting,/지금 실행|모두 실행|data-action="(?:stage_start|execute_scope|stage_execute)"/);assert.equal([...waiting.matchAll(/ew-stage-run-button/g)].length,1);
  // one job that can run has its own 실행: the stage offers nothing more, and the summary has no button during a run
  let running=tree(started,{stage_tab:'work'});
- assert.equal(summary(running),'<div class="ew-center-task-heading ew-stage-summary"><h3>단계 1개</h3><span class="ew-stage-completed">0 / 1 완료</span></div>');
+ assert.equal(summary(running),'<div class="ew-center-task-heading ew-stage-summary"><h3>단계 1개</h3><span class="ew-stage-completed">작업 0 / 2 완료</span><span class="ew-run-columns" aria-hidden="true"><span>진행 상태</span><span>도구 실행</span><span>직접 확인</span></span></div>');
  assert.doesNotMatch(running,/지금 실행|모두 실행|ew-stage-run-button|data-action="(?:execute_scope|stage_start|overview_start)"/);assert.match(runOf(rowOf(running,'a')),/data-action="stage_execute" data-job-id="a" aria-label="실제 도구 실행" data-mutation>/);
  nodes.a2={...nodes.a,id:'a2',name:'실제 도구 둘째'};started.run.jobs.a2={status:'ready',can_execute:true};running=tree(started,{stage_tab:'work'});
  assert.match(runOf(stageRowOf(running,'t')),/^<button type="button" class="ew-vd-run" data-action="execute_scope" data-node-id="t" data-mutation aria-label="1차 점검 단계의 도구 작업 모두 실행">(?:<svg[\s\S]*?<\/svg>)?<span>모두 실행<\/span><\/button>$/);assert.equal(personOf(stageRowOf(running,'t')),'','a stage has nothing a person answers');assert.doesNotMatch(running,/지금 실행/);
@@ -1133,6 +1133,33 @@ test('the summary button reads 시작 until a run exists; afterwards 모두 실�
  assert.equal(actOf(stageRowOf(html('workRunTreeHTML(state,{stage_open:[]}).body',{state:started}),'t')),'');
  started.run.attempts=[{id:'x1',job_id:'a2',number:1,status:'succeeded'}];Object.assign(started.run.jobs.a2,{status:'completed',attempt_id:'x1'});
  assert.equal(actOf(stageRowOf(tree(started,{stage_tab:'work'}),'t')),'');
+});
+
+test('work progress counts settled jobs, distinguishing exclusion and confirmed partial reads from completion',()=>{
+ const {state}=stageRuntimeFixture(),jobs=state.run.jobs;
+ delete state.run.definition.nodes.other;
+ jobs.a={status:'partial'};jobs.h={status:'excluded'};
+ const view=()=>tree(state);
+ assert.match(view(),/작업 1 \/ 2 처리/);
+ assert.match(view(),/완료 0개 · 적용 제외 1개/);
+ assert.doesNotMatch(view(),/data-action="finish_run"/);
+ jobs.a.partial_confirmed=true;
+ const body=view();
+ assert.match(body,/작업 2 \/ 2 처리/);
+ assert.match(body,/완료 0개 · 적용 제외 1개 · 부분 확인 1개/);
+ assert.match(rowOf(body,'a'),/>부분 확인</);
+ assert.match(rowOf(body,'h'),/>적용 제외</);
+ assert.doesNotMatch(body,/2 \/ 2 완료|ew-run-columns/);
+ assert.match(body,/data-action="finish_run"/);
+ // A saved partial flag must not count an excluded job a second time.
+ jobs.h.partial_confirmed=true;
+ assert.match(view(),/완료 0개 · 적용 제외 1개 · 부분 확인 1개/);
+ assert.match(rowOf(view(),'h'),/>적용 제외</);
+ jobs.h={status:'completed'};jobs.a={status:'ready'};
+ assert.match(view(),/작업 1 \/ 2 완료/);
+ assert.doesNotMatch(view(),/ew-run-breakdown/);
+ state.run.can_write=false;
+ assert.doesNotMatch(view(),/ew-run-columns|data-action="finish_run"/);
 });
 
 test('stage log keeps its compact time column and retains the full timestamp accessibly',()=>{
@@ -1345,11 +1372,11 @@ test('published job order survives changing decisions, with successful execution
  // finished rows are never folded away (the earlier stage_approved_expanded has no say)
  assert.deepEqual(ids(render({})),['a','h']);assert.deepEqual(ids(render({stage_approved_expanded:false})),['a','h']);
  const out=render({stage_approved_expanded:false,...recordOf('h')});assert.deepEqual(ids(out),['a','h']);assert.match(out,/stage-evidence-h/);
- // each row says where it stands in its own word; the stage is done and counts as one finished stage of one
+ // each row says where it stands in its own word; the stage is done and both jobs count toward the displayed total
  assert.match(rowOf(out,'a'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>실행 완료<\/span>/);assert.match(rowOf(out,'h'),/data-decision-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>승인<\/span>/);
  assert.match(out,/data-handler="service" data-expanded="false"><div class="ew-run-job-row" data-row="job" data-job-id="a" data-places="keep">/);assert.match(out,/data-handler="human" data-expanded="true"><div class="ew-run-job-row" data-row="job" data-job-id="h" data-places="keep">/);
- assert.match(out,/data-stage="t" data-stage-state="done"/);assert.match(stageRowOf(out,'t'),/data-stage-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>완료<\/span>/);assert.match(out,/<span class="ew-stage-completed">1 \/ 1 완료<\/span>/);
- nodes.t.children.reverse();state.run.jobs.a={status:'failed'};const revised=render({});assert.deepEqual(ids(revised),['h','a']);assert.match(revised,/<span class="ew-stage-completed">0 \/ 1 완료<\/span>/);assert.match(stageRowOf(revised,'t'),/<span>실행 실패 1<\/span>/);assert.match(rowOf(revised,'a'),/<span>실행 실패<\/span>/);
+ assert.match(out,/data-stage="t" data-stage-state="done"/);assert.match(stageRowOf(out,'t'),/data-stage-status><i class="ew-vd-dot" data-verdict="ok"><\/i><span>완료<\/span>/);assert.match(out,/<span class="ew-stage-completed">작업 2 \/ 2 완료<\/span>/);
+ nodes.t.children.reverse();state.run.jobs.a={status:'failed'};const revised=render({});assert.deepEqual(ids(revised),['h','a']);assert.match(revised,/<span class="ew-stage-completed">작업 1 \/ 2 완료<\/span>/);assert.match(stageRowOf(revised,'t'),/<span>실행 실패 1<\/span>/);assert.match(rowOf(revised,'a'),/<span>실행 실패<\/span>/);
 });
 
 // 2026-12-01 (mock 24 revision 2): the stages are folds of one screen, so a fold keeps the viewport; each tab of
@@ -1522,8 +1549,8 @@ test("mock 24: a stage's row says one thing, by priority: no jobs, the jobs to c
  run.attempts=[{id:'a1',job_id:'a',number:1,status:'succeeded'}];assert.equal(says(),'doing||0 / 2 완료|','a job that ran is a stage that was touched');run.attempts=[];
  jobs.h=answer('completed','승인 (yes)');assert.equal(says(),'doing||1 / 2 완료|');
  // done: every job settled (finished, left out, or a part of a result that was accepted)
- for(const settled of [{status:'completed'},{status:'excluded'},{status:'partial',partial_confirmed:true}]){jobs.a=settled;assert.equal(says(),'done|ok|완료|',settled.status);}
- jobs.h=answer('completed','조건부 승인 (conditional)');assert.equal(says(),'done|ok|완료|');
+ for(const settled of [{status:'completed'},{status:'excluded'},{status:'partial',partial_confirmed:true}]){jobs.a=settled;assert.equal(says(),settled.status==='completed'?'done|ok|완료|':'done|cond|처리됨|',settled.status);}
+ jobs.a={status:'completed'};jobs.h=answer('completed','조건부 승인 (conditional)');assert.equal(says(),'done|ok|완료|');
  // running comes before how far
  jobs.h={status:'ready',can_decide:true,can_execute:true};jobs.a={status:'running'};assert.equal(says(),'doing||실행 중|');
  jobs.a={status:'ready',can_execute:true};h.state.operations.scope_runs=[{id:'s',run_id:'r',node_id:'t',status:'queued'}];assert.equal(says(),'doing||실행 대기|');
@@ -1596,7 +1623,7 @@ test('mock 24 revision 4: 이어서 하기 is in the heading row while the stage
  round.attempts=[...round.attempts,...['m','n'].map(id=>({id:'at-'+id,job_id:id,number:1,status:'succeeded'}))];Object.assign(round.jobs,{m:{status:'completed',attempt_id:'at-m'},n:{status:'completed',attempt_id:'at-n'}});h.api.setState(h.state);
  assert.equal(go(),'','the stage to go on with (마무리) is open');await toggle('t3');
  assert.equal(go(),'<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="t3" aria-label="이어서 하기: 마무리 단계 열기"><span>이어서 하기</span></button>');
- round.jobs.z={status:'completed'};h.api.setState(h.state);assert.match(h.screen(),/<span class="ew-stage-completed">3 \/ 3 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation>/);assert.doesNotMatch(h.screen(),/data-action="stage_next"/);
+ round.jobs.z={status:'completed'};h.api.setState(h.state);assert.match(h.screen(),/<span class="ew-stage-completed">작업 5 \/ 5 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation>/);assert.doesNotMatch(h.screen(),/data-action="stage_next"/);
  // only for someone who can go on with the round: not for a reader, and before a round the dark button is 시작
  const reader=treeFixture();reader.api.setSelection({stage_open:[]});assert.match(reader.screen(),/data-action="stage_next" data-node-id="t" /);
  reader.run.can_write=false;reader.api.setState(reader.state);assert.doesNotMatch(reader.screen(),/data-action="stage_next"|ew-stage-run-button/);
@@ -1861,8 +1888,8 @@ test('first-user: before a run a row shows its state and only the start control 
  // and for the stage's row; 시작 of the procedure is the one button of the screen.
  const h=stagePreviewFixture(),body=html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{stage_id:'t',...recordOf('h','a')}});
  const row=jobOf(body,'h');
- assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>확인 필요<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.doesNotMatch(row,/stage_start|ew-vd-pick|ew-vd-confirm|data-mutation/);
- assert.match(rowOf(body,'a'),/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>실행 필요<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.equal(actOf(stageRowOf(body,'t')),'');
+ assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>직접 확인<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.doesNotMatch(row,/stage_start|ew-vd-pick|ew-vd-confirm|data-mutation/);
+ assert.match(rowOf(body,'a'),/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>도구 실행<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.equal(actOf(stageRowOf(body,'t')),'');
  assert.match(body,/class="ew-secondary ew-stage-run-button" data-action="overview_start"[^>]*>[\s\S]*?<span>시작<\/span>/);
  // unfolded jobs included, nothing else on the screen starts, runs or answers
  assert.deepEqual([...body.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>!['stage_tab','stage_toggle','stage_job','stage_evidence','stage_details','job'].includes(action)),['overview_start']);
@@ -1875,7 +1902,7 @@ test('first-user: a stage of human checks shows no run control during a run, the
  h.state.run.jobs.h={status:'failed',can_decide:true,decisions:{job:{verdict:'failed',note:'\n선택한 판정: 미승인 (no)',actor_id:'actor',created_at:'2026-11-18T00:00:00Z'}}};
  assert.doesNotMatch(body(),/data-action="finish_run"/,'the server does not close a run with an unsettled job');
  h.state.run.jobs.h={status:'completed',can_decide:true,decisions:{job:{verdict:'completed',note:'\n선택한 판정: 승인 (yes)',actor_id:'actor',created_at:'2026-11-18T00:00:00Z'}}};
- assert.match(body(),/<div class="ew-center-task-heading ew-stage-summary"><h3>단계 1개<\/h3><span class="ew-stage-completed">1 \/ 1 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation><span>끝내기<\/span><\/button><\/div>/);
+ assert.match(body(),/<div class="ew-center-task-heading ew-stage-summary"><h3>단계 1개<\/h3><span class="ew-stage-completed">작업 1 \/ 1 완료<\/span><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation><span>끝내기<\/span><\/button><\/div>/);
  // also with every stage folded, and nowhere twice
  const folded=html('workRunTreeHTML(state,{stage_open:[]}).body',{state:h.state});assert.equal([...folded.matchAll(/data-action="finish_run"/g)].length,1);assert.equal([...body().matchAll(/data-action="finish_run"/g)].length,1);assert.doesNotMatch(folded,/data-stage-job=/);
  let dialogs=0;h.setDialog(()=>{dialogs++;return Promise.resolve(true);});h.api.setState(h.state);
@@ -2466,16 +2493,20 @@ test('mock 21: the stage counts stay the helper of the try, and the run shape an
  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../branding/ees/ui/ees-work-launcher.js'),'utf8'),/workPlaceStageMenu\(panel,menu,trigger,\{end:Boolean\(trigger\.closest\?\.\('\.ew-run-act'\)\)\}\)/);
 });
 // 2026-12-06 (mock 24 revision 4): the rules of the screen that only its style sheet holds. The values are the mock's.
-test('mock 24 revision 4: the style sheet keeps two places of 108px on every row, one shape for their buttons, the fill for what is to do, and the heading row in sight',()=>{
+test('work screen: captions align with two 108px places on every row, with the same heights and a fixed heading action',()=>{
  const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../branding/ees/ui/ees-work-launcher.css'),'utf8'),tree='[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree ';
- assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) 112px 108px 108px 14px;'),'where it stands, what the tool does, what the person does, the fold');
+ assert.ok(css.includes('--ew-run-slots:112px 108px 108px 16px;'));
+ assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) var(--ew-run-slots);'),'where it stands, what the tool does, what the person does, the fold');
+ assert.ok(css.includes('.ew-run-columns{display:grid;grid-template-columns:var(--ew-run-slots);'));
+ assert.ok(css.includes('.ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:auto;'));
+ assert.ok(css.includes('.ew-vd-title>.ew-center-scope:not([data-run-schedules]){grid-column:2;grid-row:1;'));
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}'),'one shape');
- assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),'+tree+'.ew-run-act>.ew-vd-confirm{border-color:var(--ees-accent);background:color-mix(in srgb,var(--ees-accent) 14%,var(--ees-surface-default));color:var(--ees-accent-strong)}'),'what is to do is filled');
+ assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),'+tree+'.ew-run-act>.ew-vd-confirm{border-color:#adc2e0;background:#f0f5fc;color:#205395;font-weight:600}'),'what is to do is filled');
  assert.ok(css.includes(tree+'.ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}'),'a run that goes on is off in its place');
  // (found in review, 2026-12-07) the usual answer that cannot be pressed while something is saved or run looks off too
  const offAnswer=tree+'.ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)';
  assert.ok(css.includes(offAnswer+'{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted)}\n'+offAnswer+'>button,'+offAnswer+'>button:hover{background:transparent;color:var(--ees-text-tertiary)}'),'an answer that is off does not look like a thing to do');
- assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-pick,.ew-vd-confirm),'+tree+'.ew-run-act>.ew-vd-confirm>button{height:32px;min-height:32px}'),'one height');
+ assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm),'+tree+'.ew-run-act>.ew-vd-confirm>button{height:34px;min-height:34px;font-size:13px}'),'one height');
  assert.ok(css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;'),'the heading row stays in sight');
  // a narrow list: the places go under the name and keep their own columns; a row without buttons has no line for them
  assert.deepEqual([...css.matchAll(/@container ees-run-tree \(max-width:(\d+)px\)/g)].map(match=>match[1]),['640','445','318']);
@@ -2483,7 +2514,7 @@ test('mock 24 revision 4: the style sheet keeps two places of 108px on every row
  // line of the two places at the left edge of the row (stage rows and job rows on one line: a job row is set in 28px
  // more than a stage row). At 319px and wider the places stand where the mock drew them.
  assert.ok(css.includes('@container ees-run-tree (max-width:318px){\n '+tree+'.ew-run-act[data-slot=run]{margin-left:0}\n '+tree+'.ew-run-job-row .ew-run-act[data-slot=run]{margin-left:-28px}\n}'));
- assert.ok(css.includes(tree+'.ew-run-job-row{padding-left:44px}')&&css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:56px;padding:0 16px}'),'the 28px is the 44px a job row is set in less the 16px of a stage row');
+ assert.ok(css.includes(tree+'.ew-run-job-row{padding-left:44px}')&&css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:52px;padding:0 16px;background:#f7f9fc}'),'the 28px is the 44px a job row is set in less the 16px of a stage row');
  // and what is brought into sight in the list stops under the heading row that stays (54px, and 4px under it)
  assert.ok(css.includes('[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-tree :is(.ew-run-stage,button,input,select,textarea,a){scroll-margin-top:58px}'));
  assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row)[data-places=keep] .ew-run-act{min-height:32px}'));assert.ok(css.includes(tree+':is(.ew-run-stage-row,.ew-run-job-row)[data-places=none] .ew-run-act{display:none}'));

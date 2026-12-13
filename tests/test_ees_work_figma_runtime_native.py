@@ -405,8 +405,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
     def stage_capture(self, label):
         """Layout of the procedure screen (2026-12-01, design mock 24 revision 2).
 
-        The title is the procedure's name, where the stage's name stood. The breadcrumb, the legend of counts and
-        the fold of finished rows are gone: the stage rows and the job rows under them are measured in their place.
+        Also check the 2026-12-13 revision of the heading row. The procedure button keeps its right edge,
+        and column captions, when visible in its place, line up with the status, tool and person columns.
         """
         self.wait_for_work_layout(self.browser.evaluate('innerWidth'))
         self.wait("!document.querySelector('[data-ees-motion=opening],[data-ees-motion=closing]')")
@@ -414,7 +414,12 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             const panel=document.querySelector('#ees-work-panel'), rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
             const styled=e=>{const s=getComputedStyle(e);return {...rect(e),fontSize:s.fontSize,lineHeight:s.lineHeight,background:s.backgroundColor,border:s.borderWidth};};
             const shown=e=>e.getClientRects().length>0;
+            const button=panel.querySelector('.ew-stage-summary .ew-stage-run-button');
+            const columns=[...panel.querySelectorAll('.ew-run-columns>span')].filter(shown);
+            const job=panel.querySelector('.ew-run-tree .ew-run-job-row');
             return {viewport:{width:innerWidth,height:innerHeight},panel:rect(panel),overflow:panel.scrollWidth-panel.clientWidth,
+                button:button?rect(button):null,columns:columns.map(rect),
+                slots:job?[...job.querySelectorAll(':scope>.ew-run-state,:scope>.ew-run-act')].map(rect):[],
                 header:styled(document.querySelector('[data-ees-work-toolbar]')),title:styled(panel.querySelector('.ew-procedure-run .ew-vd-head h2')),
                 tree:panel.querySelector('#ees-run-tree')?{...rect(panel.querySelector('#ees-run-tree')),inner:panel.querySelector('#ees-run-tree').clientWidth}:null,
                 stages:[...panel.querySelectorAll('.ew-run-tree .ew-run-stage')].map(e=>({stage:e.dataset.stage,open:e.dataset.open,...rect(e.querySelector('.ew-run-stage-row'))})),
@@ -429,6 +434,15 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual(observed['title']['fontSize'], '24px', observed)
         # The title step is 24px/32px since design mock 22 revision 1 (2026-11-26).
         self.assertEqual(observed['title']['lineHeight'], '32px', observed)
+        if observed['button']:
+            self.assertFalse(observed['columns'])
+            button, tree = observed['button'], observed['tree']
+            self.assertAlmostEqual(button['x'] + button['width'], tree['x'] + tree['width'], delta=1)
+        if observed['columns']:
+            self.assertEqual(len(observed['columns']), 3)
+            self.assertEqual(len(observed['slots']), 3)
+            for column, slot in zip(observed['columns'], observed['slots']):
+                self.assertAlmostEqual(column['x'] + column['width']/2, slot['x'] + slot['width']/2, delta=1)
         # Stage rows and job rows are one list: each fills the list's width and none reaches past the panel.
         left, right = observed['panel']['x'], observed['panel']['x'] + observed['panel']['width']
         for row in observed['stages'] + observed['rows']:
@@ -436,7 +450,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.assertLessEqual(row['x'] + row['width'], right + 1, (row, observed['panel']))
             self.assertAlmostEqual(row['width'], observed['tree']['inner'], delta=1, msg=(row, observed['tree']))
         for stage in observed['stages']:
-            self.assertGreaterEqual(stage['height'], 56 - .5, stage)
+            self.assertGreaterEqual(stage['height'], 52 - .5, stage)
         # Each of the two places of a row (what the tool does, what the person does) holds one button (a person's
         # usual answer is one button in two parts).
         for act in observed['acts']:
@@ -470,7 +484,9 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual([self.read(stage, 'dataset.open'), self.read(stage, 'dataset.stageState'), self.text(stage + ' [data-stage-status]')],
             ['true', 'attention', '실행 실패 1'])
         self.assertEqual(self.text('.ew-stage-summary h3'), '단계 1개')
-        self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '0 / 1 완료')
+        self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '작업 6 / 12 완료')
+        self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-run-columns>span')].filter(e=>e.offsetWidth).map(e=>e.innerText)"),
+                         ['진행 상태', '도구 실행', '직접 확인'])
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-panel .ew-stage-run-button')"))
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-stage-job=internal-one],[data-stage-job=internal-two]')"))
         order=run['definition']['nodes']['stage']['children']
@@ -490,15 +506,17 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             **{'job-' + str(index): [[['stage_execute', '실행', False]], []] for index in (10, 11)}})
         self.assertEqual(self.browser.evaluate("['run','person'].map(slot=>[...document.querySelectorAll('" + stage + " .ew-run-stage-row .ew-run-act[data-slot='+slot+'] button')].map(b=>[b.dataset.action,b.dataset.nodeId,b.innerText.trim()]))"),
             [[['execute_scope', 'stage', '모두 실행']], []])
-        # One shape for every button of the two places; only the fill says what is to do. The usual answer is one
-        # button in two parts: its frame is around both, its words are in the first part.
+        # Shared frame and fill for pending actions. Tool actions also use heavier type until settled.
+        # A person's answer is in two parts with a single frame around them.
         looks = self.browser.evaluate("""(() => {
             const look=(selector,words=selector)=>{const s=getComputedStyle(document.querySelector(selector)),w=getComputedStyle(document.querySelector(words));return [s.borderTopWidth,s.borderTopLeftRadius,s.height,w.fontWeight,s.backgroundColor,s.borderTopColor];};
             return {todo:look('[data-stage-job=job-10] .ew-run-act[data-slot=run]>.ew-vd-run'),retry:look('[data-stage-job=job-3] .ew-run-act[data-slot=run]>.ew-vd-run'),quiet:look('[data-stage-job=job-0] .ew-run-act[data-slot=run]>.ew-vd-run'),
                 answer:look('[data-stage-job=job-2] .ew-run-act[data-slot=person]>.ew-vd-confirm','[data-stage-job=job-2] .ew-run-act[data-slot=person] .ew-vd-confirm-main'),all:look('""" + stage + """ .ew-run-stage-row .ew-run-act[data-slot=run]>.ew-vd-run'),
                 places:[...document.querySelectorAll('[data-stage-job=job-0] .ew-run-job-row .ew-run-act')].map(e=>Math.round(e.getBoundingClientRect().width))};
         })()""")
-        self.assertEqual({tuple(look[:4]) for name, look in looks.items() if name != 'places'}, {('1px', '6px', '32px', '500')}, looks)
+        self.assertEqual({tuple(look[:3]) for name, look in looks.items() if name != 'places'}, {('1px', '6px', '34px')}, looks)
+        self.assertEqual([looks[name][3] for name in ('todo', 'retry', 'all', 'quiet', 'answer')],
+                         ['600', '600', '600', '500', '500'], looks)
         self.assertEqual(looks['todo'][4:], looks['retry'][4:], looks); self.assertEqual(looks['todo'][4:], looks['answer'][4:], looks); self.assertEqual(looks['todo'][4:], looks['all'][4:], looks)
         self.assertNotEqual(looks['quiet'][4], looks['todo'][4], looks)
         self.assertEqual(looks['places'], [108, 108], looks)
@@ -590,6 +608,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.assertEqual(self.text(stage + ' .ew-run-stage-toggle strong'), '1차 점검')
             self.assertEqual(self.text(stage + ' [data-stage-status]'), '작업 12개')
             self.assertEqual(self.text('.ew-stage-summary h3'), '단계 1개')
+            self.assertEqual(self.text('.ew-stage-summary .ew-run-count'), '작업 12개')
             self.assertTrue(self.read('.ew-vd-head [data-action=stage_details]', 'disabled'))
             self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 0)
             self.screenshot('operations31-overview-before-' + str(width))
@@ -1102,7 +1121,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # on with is the one that shows its jobs. The two stages the other person finished stay folded.
         self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-run-tree .ew-run-stage')].map(e=>[e.dataset.stage,e.dataset.stageState,e.querySelector('[data-stage-status]').innerText.trim(),e.dataset.open])"),
             [['stage', 'done', '완료', 'false'], ['deploy', 'done', '완료', 'false'], ['followup', 'todo', '0 / 1 완료', 'true']])
-        self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '2 / 3 완료')
+        self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '작업 2 / 3 완료')
         self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-run-tree [data-stage-job]')].map(e=>e.dataset.stageJob)"), ['job-2'])
         self.assert_only_selection_remembered(writes)
         self.screenshot('operations34-shared-two-stages-complete')
