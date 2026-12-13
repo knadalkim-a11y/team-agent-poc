@@ -1150,9 +1150,19 @@ function workRunStageScopes(data,stage,rows){
   const run=data.run || {};
   return (data.operations?.scope_runs || []).filter(scope=>scope.run_id===run.id&&(scope.node_id===stage.id||(scope.job_ids || []).some(id=>rows.some(row=>row.node.id===id)))&&['queued','running','waiting'].includes(scope.status));
 }
+// Count the jobs shown on the work side with the same rule that allows going on to the next stage.
+// A confirmed partial result or an excluded job can advance the round without being a full completion.
+function workRunProgress(rows){
+  const settled=rows.filter(workRowSettled),excluded=settled.filter(row=>row.state==='excluded').length;
+  const partial=settled.filter(row=>row.state!=='excluded'&&row.saved.partial_confirmed===true).length;
+  const total=rows.length,done=settled.length;
+  const special=excluded||partial;
+  const detail=special?[`완료 ${done-excluded-partial}개`,excluded&&`적용 제외 ${excluded}개`,partial&&`부분 확인 ${partial}개`].filter(Boolean).join(' · '):'';
+  return {done,detail,label:`${done} / ${total} ${special?'처리':'완료'}`};
+}
 // Where a stage stands, as one thing: what to see to comes first, then running, then done, then how far.
 function workRunStageState(data,stage,rows){
-  const n=rows.length,done=rows.filter(workRowSettled).length;
+  const n=rows.length;
   if(!n)return {key:'empty',label:'작업 없음',tone:'cond'};
   if(!data.run)return {key:'idle',label:`작업 ${n}개`,quiet:true};
   const failed=rows.filter(row=>!row.decision&&row.state==='failed').length,poor=rows.filter(row=>row.decision&&row.tone==='bad'&&!workRowSettled(row)),words=new Set(poor.map(row=>row.label));
@@ -1161,9 +1171,10 @@ function workRunStageState(data,stage,rows){
   if(poor.length)return {key:'attention',label:`${poor[0].label} ${poor.length}`,tone:'bad'};
   const scopes=workRunStageScopes(data,stage,rows),running=rows.some(row=>row.state==='running')||scopes.some(scope=>scope.status==='running');
   if(running||scopes.length)return {key:'doing',label:running?'실행 중':'실행 대기'};
-  if(done===n)return {key:'done',label:'완료',tone:'ok'};
+  const {done,label,detail}=workRunProgress(rows);
+  if(done===n)return detail?{key:'done',label:'처리됨',tone:'cond'}:{key:'done',label:'완료',tone:'ok'};
   const touched=done>0||rows.some(row=>row.group!=='waiting'||row.attempts.length||Object.keys(workCheckDecisions(row.saved)).length);
-  return {key:touched?'doing':'todo',label:`${done} / ${n} 완료`,quiet:!touched};
+  return {key:touched?'doing':'todo',label,quiet:!touched};
 }
 // The dot's place is kept also when there is no dot: the words of every row start on one line.
 function workRunStateHTML(view,mark){
@@ -1171,11 +1182,14 @@ function workRunStateHTML(view,mark){
   return `<span class="ew-run-state" ${mark}${view.quiet?' data-quiet':''}>${view.tone?`<i class="ew-vd-dot" data-verdict="${esc(view.tone)}"></i>`:'<i class="ew-run-nodot" aria-hidden="true"></i>'}<span>${esc(view.label)}</span></span>`;
 }
 // Where a job stands. A failed run is said in the colour of what needs seeing to; what waits to be done is quiet.
-function workRunJobState(row){
+function workRunJobState(row,preview){
+  if(row.state!=='excluded'&&row.saved.partial_confirmed===true)return {label:'부분 확인',tone:'cond'};
   if(row.group==='running')return {label:'실행 중'};
   if(row.group==='result')return {label:row.label,tone:!row.decision&&row.state==='failed'?'bad':row.tone};
   const checks=workHumanCheckItems(row.node);
   if(checks.length&&!workCheckStale(row.saved)){const ticks=workCheckDecisions(row.saved),ticked=checks.filter(item=>ticks[item.id]).length;return {label:`${ticked} / ${checks.length}`,quiet:!ticked};}
+  // Looking through a publication never asks someone to act. A missing tool still needs attention.
+  if(preview&&['실행 필요','확인 필요'].includes(row.label))return {label:workRowRuns(row)?(row.node.mode==='ai'?'AI 실행':'도구 실행'):'직접 확인',quiet:true};
   return {label:row.label,quiet:['확인 필요','실행 필요','판정 필요','대기'].includes(row.label)};
 }
 // The two places of a job's row.
@@ -1269,7 +1283,7 @@ function workRunJobHTML(row,data,selection,number){
     under=`<div class="ew-run-job-under" id="stage-under-${esc(id)}">${values}<p data-job-record>${esc(workRunJobRecord(row,data))}</p>${toggle}${screen}${record?workStageEvidenceHTML(row,data,selection):''}</div>`;
   }
   // A row that may have a button in this round keeps the height of one also while its places are empty (data-places).
-  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}" data-places="${places.live&&!checks.length?'keep':'none'}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong><small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b>${description?' · '+esc(description):''}</small></span></button>${workRunStateHTML(workRunJobState(row),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act" data-slot="run">${places.run}</span><span class="ew-run-act" data-slot="person">${places.person}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${checkList}${under}</div>`;
+  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}" data-places="${places.live&&!checks.length?'keep':'none'}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong><small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b>${description?' · '+esc(description):''}</small></span></button>${workRunStateHTML(workRunJobState(row,!data.run),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act" data-slot="run">${places.run}</span><span class="ew-run-act" data-slot="person">${places.person}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${checkList}${under}</div>`;
 }
 function workRunStageHTML(group,index,data,selection,open){
   const {esc,icon}=workUI,{stage,rows}=group,name=esc(stage.name),fixed=!rows.length,opened=!fixed&&open.includes(stage.id),view=workRunStageState(data,stage,rows);
@@ -1316,13 +1330,18 @@ function workRunTreeHTML(data,selection,options={}){
   // heading row stays while the list scrolls): 시작 before a round, 이어서 하기 when the stage to go on with is folded
   // (the open ones are done), 끝내기 when every job is settled. While the stage to go on with is open there is none:
   // what to do is on its rows.
-  const withJobs=groups.filter(group=>group.rows.length),doneStages=withJobs.filter(group=>group.rows.every(workRowSettled)).length;
+  const progress=live?workRunProgress(rows):null;
   const go=workRunWritable(data)?workRunStageToGo(data,groups):null;
   const action=workRunFinishable(data)?workFinishButtonHTML:!live&&data.workflow?.published_version?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${esc(name+' 시작')}"${holes?' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"':''}>${workStageActionIcons.play}<span>시작</span></button>`
     :go&&!open.includes(go.id)?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="stage_next" data-node-id="${esc(go.id)}" aria-label="${esc('이어서 하기: '+go.name+' 단계 열기')}"><span>이어서 하기</span></button>`:'';
-  const summary=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${groups.length}개</h3>${live?`<span class="ew-stage-completed">${doneStages} / ${withJobs.length} 완료</span>`:''}${action}</div>`;
-  const list=`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">${groups.map((group,index)=>workRunStageHTML(group,index,data,selection,open)).join('')}</div>`;
-  return {body:head+tabs+runtime+empty+summary+list,menu:workStageMenuHTML(data,selection,rows)};
+  // The column captions give way to the procedure button, so it never moves from the right edge.
+  const headings=!action&&workRunWritable(data)&&groups.some(group=>open.includes(group.stage.id)&&group.rows.some(row=>!workAuthoredStageTool(row,data)))
+    ?`<span class="ew-run-columns" aria-hidden="true"><span>진행 상태</span><span>${rows.some(row=>row.node.mode==='ai')?'도구·AI 실행':'도구 실행'}</span><span>직접 확인</span></span>`:'';
+  const count=live?`<span class="ew-stage-completed">작업 ${progress.label}</span>`:`<span class="ew-run-count">작업 ${rows.length}개</span>`;
+  const detail=progress?.detail?`<p class="ew-run-breakdown">${progress.detail}</p>`:'';
+  const summary=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${groups.length}개</h3>${count}${action||headings}</div>`;
+  const list=`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계"${live?'':' data-preview'}>${groups.map((group,index)=>workRunStageHTML(group,index,data,selection,open)).join('')}</div>`;
+  return {body:head+tabs+runtime+empty+detail+summary+list,menu:workStageMenuHTML(data,selection,rows)};
 }
 
 // First screen of the work side. An account that may author sees where to make a procedure,

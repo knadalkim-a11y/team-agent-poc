@@ -3040,62 +3040,83 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
    what the mocks did not draw is marked (not drawn). */
 /* the screen itself takes the focus after 끝내기; it is not a control and shows no ring */
 [data-ees-work-surface] #ees-work-panel.ew-vd #ees-work-content.ew-procedure-run:focus{outline:none}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-overview-purpose{flex-basis:100%;margin:0;font:var(--ees-type-body);color:var(--ees-text-secondary);overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>.ew-center-scope{flex-basis:100%}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-last-run{flex-basis:100%;margin:4px 0 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:auto}
+/* Publication and in-progress views share this heading. Only the location has the right-hand title slot.
+   A schedule, a description and the previous round each use their own line even with a long location. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run{container:ees-procedure / inline-size;--ew-run-slots:112px 108px 108px 16px;--ew-run-sub:#53657a;--ew-run-action:#22589f}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-stage-heading>.ew-vd-title{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px;align-items:center}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title h2{color:#182637;letter-spacing:-.035em;overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-overview-purpose{margin:0;font:var(--ees-type-body);color:var(--ew-run-sub);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>.ew-center-scope{margin:0;max-width:100%;color:var(--ew-run-sub);overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-last-run{margin:4px 0 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-breakdown{margin:0 0 12px;font:var(--ees-type-label);color:var(--ew-run-sub)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{margin-left:auto;box-shadow:none;padding:0 18px;gap:7px;border-radius:6px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button:not(:disabled){background:#23599f;box-shadow:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button:hover:not(:disabled){background:#17457f}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary h3{color:#192c42;letter-spacing:-.02em}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary :is(.ew-run-count,.ew-stage-completed){font:var(--ees-type-body);font-weight:500;color:var(--ew-run-sub);font-variant-numeric:tabular-nums}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary :is(.ew-run-count,.ew-stage-completed)::before{content:"·";color:var(--ew-run-sub);margin-right:10px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary .ew-stage-completed{color:var(--ew-run-action);font-weight:600}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary .ew-run-columns{display:none}
+@container ees-procedure (min-width: 644px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-stage-heading>.ew-vd-title{grid-template-columns:minmax(0,1fr) fit-content(45%)}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>:is(.ew-overview-purpose,[data-run-schedules],.ew-last-run){grid-column:1/-1}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-vd-title>.ew-center-scope:not([data-run-schedules]){grid-column:2;grid-row:1;justify-self:end;text-align:right}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary .ew-run-columns{display:grid;grid-template-columns:var(--ew-run-slots);gap:12px;margin-left:auto;padding-right:17px;text-align:center;font:var(--ees-type-label);font-weight:500;color:#4c6079}
+}
+@container ees-procedure (max-width: 445px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary h3{font-size:14px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary :is(.ew-run-count,.ew-stage-completed){font-size:13px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary :is(.ew-run-count,.ew-stage-completed)::before{margin-right:6px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary>.ew-stage-run-button{font-size:13px;padding:0 10px}
+}
 /* why a round cannot start: the product's warning line, above the heading row, with the way to mend it at its end */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 0 4px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>span{flex:1 1 280px;min-width:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text{flex:none;min-height:24px;padding:2px 8px;margin:0 -8px 0 0;border-radius:var(--ees-radius-control);font:inherit;font-weight:600;color:var(--ees-accent);text-decoration:none}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run .ew-run-blocked>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-accent-tint)}
-/* the tree */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree{container:ees-run-tree / inline-size}
-/* the places at the right end of every row: where it stands (112), what the tool does (108), what the person does
-   (108), the fold (14) */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) 112px 108px 108px 14px;align-items:center;column-gap:12px;cursor:pointer}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row):hover{background:var(--ees-surface-hover)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){display:flex;align-items:flex-start;min-width:0;min-height:0;margin:0;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
+/* The column captions and both row types share one set of slots, including the fold. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree{container:ees-run-tree / inline-size;border:1px solid #d6dfe9;border-radius:9px;box-shadow:none;overflow:clip}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){display:grid;grid-template-columns:minmax(0,1fr) var(--ew-run-slots);align-items:center;column-gap:12px;cursor:pointer}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){display:flex;align-items:center;min-width:0;min-height:0;margin:0;border:0;border-radius:0;background:transparent;font:inherit;color:inherit;text-align:left}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):hover{background:transparent}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle):focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:-2px;box-shadow:none;border-radius:6px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{display:flex;align-items:center;gap:6px;min-width:0;font:var(--ees-type-label);font-weight:500;color:var(--ees-text-label);font-variant-numeric:tabular-nums;white-space:nowrap}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state[data-quiet]{font-weight:400;color:var(--ees-text-tertiary)}
-/* the dot's place is kept on every row, so the words of the state start on one line */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state>.ew-run-nodot{flex:none;width:8px;height:8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{display:flex;align-items:center;gap:6px;min-width:0;font:var(--ees-type-label);font-weight:500;color:#435872;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state[data-quiet]{font-weight:400;color:#4e6179}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state:has([data-verdict=ok]){color:#11644c;font-weight:600}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state:has([data-verdict=bad]){color:#a1392c;font-weight:600}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state>.ew-run-nodot{display:none}
 /* the place of the button is not part of the fold: a press there that misses a button does nothing */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act{display:flex;align-self:stretch;align-items:center;min-width:0;cursor:default}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-confirm){width:100%}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run{justify-content:center;padding:0 8px}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>.ew-vd-confirm-main{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{width:14px;height:14px;transition:transform var(--ees-motion-fast) var(--ees-motion-open-easing)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{width:16px;height:16px;opacity:.85;transition:transform var(--ees-motion-fast) var(--ees-motion-open-easing)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-open=true]>.ew-run-stage-row>.ew-run-fold,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-expanded=true]>.ew-run-job-row>.ew-run-fold{transform:rotate(90deg)}
-/* a stage: the larger number on the rail, its name at the heading step */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:56px;padding:0 16px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:first-child>.ew-run-stage-row{border-radius:11px 11px 0 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage:last-child:not([data-open=true])>.ew-run-stage-row{border-radius:0 0 11px 11px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{gap:14px;padding:14px 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>strong{margin-top:2px;font:var(--ees-type-heading);letter-spacing:-.01em;color:var(--ees-text-primary);overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>.ew-center-task-number{flex:0 0 28px;width:28px;height:28px;font:var(--ees-type-label);font-weight:700;color:var(--ees-text-primary);border-color:var(--ees-text-primary)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row{cursor:default}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row:hover{background:transparent}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row::before{left:29px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:first-child::before{top:28px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row:last-child::before{height:28px}
-/* its jobs: indented to the stage's name, one line between them, no box inside the list */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs{padding:0 0 10px}
+/* A filled stage number and a plain job number distinguish the two levels. */
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row{min-height:52px;padding:0 16px;background:#f7f9fc}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-open=true]>.ew-run-stage-row{background:#eef3f9;box-shadow:inset 0 -1px #dce3ec}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage>.ew-run-stage-row:hover{background:#e7eef7}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-row>.ew-run-fold{filter:brightness(.66)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{gap:12px;padding:12px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>strong{font:var(--ees-type-heading);letter-spacing:-.01em;color:#1c3049;overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle>.ew-center-task-number{flex:0 0 26px;width:26px;height:26px;background:var(--ees-surface-default);box-shadow:none;border:1px solid #b7c5d6;color:#374e6a;font:var(--ees-type-body);font-weight:700;border-radius:7px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree [data-open=true]>.ew-run-stage-row .ew-center-task-number{background:#304e72;border-color:#304e72;color:#fff}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-run-stage[data-static=true]>.ew-run-stage-row{cursor:default;background:#f7f9fc}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree>.ew-center-task-row::before{display:none}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs{padding:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job{position:relative}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{content:"";position:absolute;top:0;left:58px;right:16px;height:1px;background:var(--ees-line-divider)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{min-height:56px;padding:0 16px 0 58px}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle{gap:12px;padding:6px 0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle>.ew-center-task-number{flex:0 0 22px;width:22px;height:22px;margin-top:11px;border-color:var(--ees-line-control);background:var(--ees-surface-default);font:var(--ees-type-meta);font-weight:600;color:var(--ees-text-label)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text{display:grid;gap:2px;min-width:0}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>strong{font:var(--ees-type-body);font-weight:600;color:var(--ees-text-primary);overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small{font:var(--ees-type-label);color:var(--ees-text-tertiary);overflow-wrap:anywhere}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small>b{font-weight:600;color:var(--ees-text-label)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job:not(:first-child)::before{content:"";position:absolute;top:0;left:54px;right:18px;height:1px;background:#e8edf3}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{min-height:62px;padding:0 16px 0 54px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row:hover{background:#f6f9fc}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle{gap:10px;padding:9px 0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-toggle>.ew-center-task-number{flex:0 0 22px;width:22px;height:22px;margin:0;border:0;background:transparent;font:var(--ees-type-body);font-weight:500;color:#607389}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text{display:grid;gap:3px;min-width:0}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>strong{font:var(--ees-type-body);font-size:15px;font-weight:600;color:#1c293b;overflow-wrap:anywhere}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-text>small>b{font:var(--ees-type-label);color:var(--ew-run-sub);overflow-wrap:anywhere}
 /* the job opened: the accent of the job in hand; under its row, what the job holds */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true]>.ew-run-job-row{background:var(--ees-accent-tint)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true] .ew-run-job-toggle>.ew-center-task-number{border-color:var(--ees-accent);background:var(--ees-accent);color:#fff}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px 14px 92px;background:var(--ees-accent-tint)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true]>.ew-run-job-row{background:#f2f7fd}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job[data-expanded=true] .ew-run-job-toggle :is(.ew-center-task-number,.ew-run-job-text>strong){color:var(--ew-run-action);font-weight:700}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px 14px 86px;background:#f2f7fd}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>p{flex:1 1 220px;min-width:0;margin:0;font:var(--ees-type-label);color:var(--ees-text-secondary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text{flex:none;min-height:28px;padding:4px 8px;margin-right:-8px;border-radius:var(--ees-radius-control);font:var(--ees-type-label);font-weight:500;color:var(--ees-accent);text-decoration:none}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-text:hover{color:var(--ees-accent-strong);background:var(--ees-surface-default)}
@@ -3103,7 +3124,7 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 /* (not drawn) the controls of the person place take its width */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-pick{width:100%}
 /* a person's check list stays under its row, in line with the job's name */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin:0 16px 0 92px;padding-bottom:8px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin:0 16px 0 86px;padding-bottom:8px}
 /* under an open job: the values it asks for and what came back first, then the record line; the record itself opens
    below the line */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>:is(.ew-vd-job-values,.ew-vd-evidence){flex:1 1 100%;min-width:0;margin:0}
@@ -3125,9 +3146,9 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{font-weight:500;color:var(--ees-text-primary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick)[data-quiet]:hover{background:var(--ees-surface-hover)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm{border-color:var(--ees-accent);background:color-mix(in srgb,var(--ees-accent) 14%,var(--ees-surface-default));color:var(--ees-accent-strong)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm{border-color:#adc2e0;background:#f0f5fc;color:#205395;font-weight:600}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{background:transparent;color:var(--ees-accent-strong)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button+button{border-left-color:var(--ees-accent)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button+button{border-left-color:#c3cfdf}
 /* while the tool runs the button is off in its place: the same shape, the product's look of a control that is off */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-run:disabled{border-color:var(--ees-line-disabled);background:var(--ees-surface-muted);color:var(--ees-text-tertiary)}
 /* (not drawn; found in review 2026-12-07) while something is being saved or run the usual answer of a row cannot be
@@ -3135,16 +3156,16 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled){border-color:var(--ees-line-disabled);background:var(--ees-surface-muted)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button:hover{background:transparent;color:var(--ees-text-tertiary)}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm:has(>.ew-vd-confirm-main:disabled)>button+button{border-left-color:var(--ees-line-disabled)}
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled):hover,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button:hover:not(:disabled){background:color-mix(in srgb,var(--ees-accent) 22%,var(--ees-surface-default))}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled):hover,[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button:hover:not(:disabled){background:#dce9fa}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under>.ew-vd-evidence-toggle{color:var(--ees-accent)}
 /* every button of the two places is one height */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-pick,.ew-vd-confirm),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{height:32px;min-height:32px}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm),[data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act>.ew-vd-confirm>button{height:34px;min-height:34px;font-size:13px}
 /* names and descriptions break between words */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle>strong,.ew-run-job-text>strong,.ew-run-job-text>small){word-break:keep-all}
 /* the heading row stays in sight while the list scrolls: the one dark button (시작, 이어서 하기, 끝내기) is always there.
    It sticks to the top edge of the screen: the screen's own top padding (24px) is taken off, or the list would show
    through above it */
-[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;padding:8px 0;margin-top:-8px;margin-bottom:4px;background:var(--ees-surface-default)}
+[data-ees-work-surface] #ees-work-panel.ew-vd .ew-procedure-run>.ew-stage-summary{position:sticky;top:-24px;z-index:5;gap:2px 10px;padding:8px 0;margin-top:-8px;margin-bottom:4px;background:var(--ees-surface-default)}
 /* (not drawn; found on the built program 2026-12-06) what is brought into sight in the list stops under the heading
    row that stays, not behind it: the stage that 이어서 하기 opens, and a row or a button that takes the focus. The row
    covers 54px at the top of the list and has 4px under it. */
@@ -3154,9 +3175,14 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
 /* a ticked item keeps its name whole on a narrow list: when and who go to the next line */
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks>li{flex-wrap:wrap;row-gap:0}
 [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks>li>span:not(.ew-vd-check-done){flex:none}
+@container ees-run-tree (min-width:641px){
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{justify-content:center;text-align:center}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree[data-preview] :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:minmax(0,1fr) auto 16px;gap:20px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree[data-preview] .ew-run-act{display:none}
+}
 /* a list 640px or less: the state and the two places go under the name on one line, each still at its own place */
 @container ees-run-tree (max-width:640px){
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto 108px minmax(0,1fr) 14px;row-gap:0}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto 108px minmax(0,1fr) 16px;row-gap:0}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){grid-column:1 / 4;grid-row:1}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:4;grid-row:1}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-stage-toggle{padding-bottom:6px}
@@ -3170,16 +3196,16 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=run]{grid-column:2}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-act[data-slot=person]{grid-column:3 / 5}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-row{padding-left:44px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job::before{left:44px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding-left:78px}
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin-left:78px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job:not(:first-child)::before{left:44px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-under{padding-left:76px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job>.ew-vd-checks{margin-left:76px}
  /* (not drawn) the card of a written tool is set in with the rows */
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-job-authored>.ew-authored-stage-card{margin-left:44px}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-jobs>:is(.ew-authored-start-note,.ew-authored-run-caption){margin-left:44px}
 }
 /* a list 445px or less: the state on its own line and the two places under it */
 @container ees-run-tree (max-width:445px){
- [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto minmax(0,1fr) 14px}
+ [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-row,.ew-run-job-row){grid-template-columns:auto minmax(0,1fr) 16px}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree :is(.ew-run-stage-toggle,.ew-run-job-toggle){grid-column:1 / 3}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-fold{grid-column:3}
  [data-ees-work-surface] #ees-work-panel.ew-vd .ew-run-tree .ew-run-state{grid-column:1 / 4;margin-bottom:8px}
