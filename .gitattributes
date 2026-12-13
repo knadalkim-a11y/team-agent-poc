@@ -14,3 +14,7 @@
 # Unified diff context starts with a space; preserve those required bytes.
 /frontend/patches/*.patch -whitespace
 /tests/ees_delivery_fixtures.py text eol=lf
+
+# Keep the editable source visible. Dashboard exports are replayed by dev_ees.py mock.
+/docs/mockups/ees-work/design-mock-27-progress.html linguist-generated=true
+/docs/mockups/ees-work/design-mock-28-incident.html linguist-generated=true

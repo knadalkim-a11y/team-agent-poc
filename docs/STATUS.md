@@ -5,7 +5,7 @@
 ## 사내 적용본
 
 - **사내:** main `38c32e6`(PR #169 병합). 전체 검사 [실행 667](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/48482930627)(2026-12-10, 성공)로 만든 적용 블록이다. 사용자 보고(2026-12-11): “그 블럭으로 사내적용까지 한 상태야”. [기록](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6)
-- **그 뒤 main:** PR #170·#171·#172와 이 문서 정리. 문서와 Figma 점검 파일·시험 삭제뿐이라 제품 파일은 `38c32e6`과 같다. 다음 사내 적용은 그때의 main 커밋에서 전체 검사를 다시 한다. [CHANGELOG](../CHANGELOG.md)
+- **그 뒤 main:** #170~173의 문서·검사 정리는 제품을 변경하지 않았다. 다음 사내 적용은 그때의 main 커밋에서 전체 검사를 다시 한다. [CHANGELOG](../CHANGELOG.md)
 - **이 블록의 준비 기록:** main에 없다. 브랜치 `claude/funny-darwin-gd1osp`의 커밋 [`188f50e`](https://github.com/knadalkim-a11y/team-agent-poc/commit/188f50ef71f31d9adb991f7f16715506782ac40c)(38c32e6 준비)에만 있다.
 - **미확인:** 적용 결과 줄(result/stage/running/commit), 서버 정지가 정상이었는지, 화면별 사내 확인(아래 미확인).
 
@@ -29,7 +29,7 @@
 **대시보드(목표 5)**
 - 28번 2판에서 개발 AI가 정한 것(함께 여는 것, 값 없는 절차, 장애 수, 줄 순서, 예방을 왼쪽에)과 27번 3판의 모드 단추 칸 모양. [28번](mockups/ees-work/TASK.md#dashboard-incident-20261210) · [27번](mockups/ees-work/TASK.md#dashboard-20261209)
 - 예방과 운영의 경계는 운영 탭을 설계할 때 함께 정한다(사용자 2026-12-10 “나중에 생각하는게 좋겟다”). 대시보드가 셋업 탭으로 열려 진행 중인 장애가 처음에 안 보임. 워크스페이스 권한이 없는 관리자에게 대시보드를 어떻게 보일지(모드 단추는 `canWorkspace` 계정에만 보임). 28번이 그리지 않은 것(작성 화면에서 대응·예방 고르기, 못 불러왔을 때). [28번](mockups/ees-work/TASK.md#dashboard-incident-20261210)
-- 구현 전에 정할 것: ‘7일 넘게 움직임 없음’의 7일, 진행률을 서버 계산으로 쓸지, 결과 미확인·막힘 표시, 움직임 없음에서 뺄 기다림, 쌓이는 회차, 실제 공장 수와 동시 진행 업무 수. [기록](mockups/ees-work/TASK.md#progress-20261209)
+- 구현 전에 정할 것: ‘7일 넘게 움직임 없음’의 7일, 진행률에 [확인된 부분 결과](../tests/fixtures/ees_progress_example.json)를 포함할지, 결과 미확인·막힘 표시, 움직임 없음에서 뺄 기다림, 쌓이는 회차, 실제 공장 수와 동시 진행 업무 수. [기록](mockups/ees-work/TASK.md#progress-20261209)
 
 **업무 쪽 절차 화면(24번 4판, 사내에 들어감)**
 - 목업과 다른 곳 ①~⑥을 받아들일지 시안에 맞출지(먼저 ①: 문서 조회 카드). 사용자는 “병합해줘”만 했고 받아들인다고 하지 않았다. 판정·확정한 작업의 `다시 실행`이 묻지 않고 바로 실행되는 것, 4판 시안·2판 구현의 남은 결정 필요, `모두 실행`이 다 돌린 단계를 다시 돌리지 못하는 것. [구현 계약](mockups/ees-work/TASK.md#stage-list-implementation-20261206) · [4판 시안](mockups/ees-work/TASK.md#stage-list-20261206)
@@ -57,12 +57,11 @@
 - **서버 종료 실패**(`process_stop`/`stop_timeout`): 2026-09-10·10-01·11-26 세 번, 원인 미확정. 멈추면 적용 블록을 다시 돌리지 않고, 서버가 접속을 받지 않고 사용자가 복구를 고를 때만 [종료 실패 복구 경로](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 쓴다. 원인 조사를 하기로 하면 복구 전에 `Status -Summary` 한 줄과 접속 여부를 받는다. [기록](../evals/no-run-mode-20261102.md#main-62d58c2-apply-prep-20261125)
 - **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)(마지막 CI508), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
 - **알려진 제품 한계(고친 기록 없음):** 연결한 도구가 내려갔거나 권한이 없을 때 손볼 표시가 없고 저장 거부 오류에 작업 ID가 보임([23번](mockups/ees-work/TASK.md#tool-job-list-implementation-20261127)). 시험해 보기에서 끝낼 수 없는 작업(항목별 판정, AI 초안 검토 등)과 그 밖의 [21번 한계](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124). 정책 값 오류의 ‘열기’가 ‘업무 내용’ 탭으로 감([기록](../evals/figma-product-parity-20261111.md#pr156-basis-20261125)). 22번 다듬기는 작성·단계·처음 화면만 시안대로임([22번](mockups/ees-work/TASK.md#visual-polish-implementation-20261126)).
-- **살아 있는 문서의 낡은 문장:** [README](../README.md#프로젝트-목표) 목표 5의 보는 범위(‘관리자는 전부, 그 밖은 볼 수 있는 공장·시스템만’)가 2026-12-10 결정 ‘들어온 사람 모두가 전부 본다’와 다름. [가이드 03](03-openwebui-native-agent.md) 맨 위의 ‘현재 사내 기준’이 `6b1c256`(사내는 `38c32e6`).
 
 ## 미확인
 
 - **사내 화면별 확인(보고받지 않음):** `38c32e6`에 든 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
-- 사내 DB에 따로 등록한 절차에 이전 절차·단계 시작 입력이 있는지(PR #166이 사내에 들어감). [처리 규칙](specs/shared-tools.md#api-tools-v11) · PR #164의 마지막 CSS 두 줄(`738b6a8`)은 자동 리뷰를 받지 않았고, PR #166 지적 수정(`f153531`)은 실행해 보지 않았다.
+- 사내 DB에 따로 등록한 절차에 이전 절차·단계 시작 입력이 있는지(PR #166이 사내에 들어감). [처리 규칙](specs/shared-tools.md#api-tools-v11) · PR #164의 마지막 CSS 두 줄(`738b6a8`)은 자동 리뷰를 받지 않았고, [#166](https://github.com/knadalkim-a11y/team-agent-poc/pull/166) 지적 수정(`f153531`)은 PR에 로컬 Chromium 재검이 기록됐다. 사내 확인은 별도다.
 - 24번 4판 구현의 개발 환경 밖 확인(검토 뒤 고친 두 상태, 360px보다 좁은 창, 화면 낭독기, 터치). [기록](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206)
 - **실제 연결:** 사내 Confluence 연결과 응답, 실제 사내 업무 API(EMS/APC/FDC), 시스템 토큰으로 도구·API 작업이 성공하는지, 실제 모델 답변 품질. [Confluence](specs/shared-tools.md#confluence-starter) · [공용 계정](../evals/figma-product-parity-20261111.md#shared-account-20261120)
 - **실제 팀원:** 관리자가 아닌 팀원이 진행 건을 끝까지 마치는지, 여러 PC·시간 간격 사용. 사용성 검증 완료로 적지 않는다.
@@ -71,7 +70,7 @@
 
 ## 최근 점검
 
-2026-12-11: STATUS를 한 화면으로 줄였다. 옛 본문(main `2cd02e5`, 369,767 B)은 [지난 기록](../evals/status-history-20261211.md)에 글자 그대로 옮겼다. 열린 항목 가운데 지금 판단에 필요한 것을 골라 이 문서에 옮겼고, 옮기지 않은 열린 항목은 [점검 기록](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)에 적었다.
+2026-12-13 개발 지침과 변경별 검사 도구를 정리했다. [개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
 
 <a id="delivery-plan"></a>
 
@@ -85,4 +84,4 @@
 | 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 입력·결과 연결, 실행 때 호출](specs/shared-tools.md#api-tools-v11). 12-11: 서비스 추가·이름 변경([25번 2판](mockups/ees-work/TASK.md#tool-services-20261208)), 도구 상세(26번 2판, [대조](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210)) | 실제 사내 업무 API(EMS/APC/FDC)에 연결해 확인한 기록이 없음 |
 | 3. 워크플로우를 API로 제공 | 없다. `/api/ees-work/*`는 로그인한 사용자의 화면용이다 | 정할 것 넷([README](../README.md#프로젝트-목표)) → 설계 |
 | 4. 사람이 직접 실행하며 확인 | 구현이 있다. 게시 전 [시험해 보기](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), 게시한 절차의 실행·판정·여럿이 이어받기. 12-11: 업무 쪽 절차 화면을 24번 4판으로 다시 구현 | 시험에서 끝낼 수 없는 작업 종류, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
-| 5. 진행 현황 관리·모니터링 | 한 진행 건 안의 단계별 완료 수와 손볼 작업·대기 표시만 있다. 여러 업무를 모아 보는 화면은 제품에 없다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. 대시보드는 들어온 사람 모두가 전부 본다(2026-12-10 사용자 결정, 지금 제품 권한과 다름) | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |
+| 5. 진행 현황 관리·모니터링 | 한 진행 건 안의 단계별 완료 수와 손볼 작업·대기 표시만 있다. 여러 업무를 모아 보는 화면은 제품에 없다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. [대시보드 조회 범위](../README.md#프로젝트-목표)는 설계 단계 | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |
