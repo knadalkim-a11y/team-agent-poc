@@ -70,7 +70,7 @@
 
 ## 최근 점검
 
-2026-12-13 개발 지침과 변경별 검사 도구를 정리했다. [개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
+2026-12-13 개발 지침과 기능별 검사를 정리했다. 절차 저장·결과 전달·재시도 예시와 작업별 측정을 추가하고 중복 검사를 줄였다. [개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
 
 <a id="delivery-plan"></a>
 

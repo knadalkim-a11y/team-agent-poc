@@ -1,7 +1,7 @@
 """Bounded CI suites with complete per-test results and a retained-ID audit.
 
-Each module runs in its own Python process, as in the original workflow. This
-avoids sharing Native fixture module replacements across unrelated suites.
+Native fixture modules run in isolated Python processes. The four pure Node
+wrappers consume only results produced in this same invocation of services.
 The manifest audit rejects unclassified old test IDs; replacements must point
 to an existing test and explain the retired behavior/protection carried over.
 
@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -45,7 +46,7 @@ SUITES = {
         "test_ees_work_figma_schedule.py", "test_ees_work_history_reference.py", "test_ees_work_try.py", "test_ees_tool_drafts.py",
         "test_ees_tool_draft_check.py", "test_ees_tool_lifecycle.py", "test_ees_tool_runtime.py",
         "test_ees_api_spec_execution.py", "test_ees_api_http.py", "test_ees_api_catalog.py", "test_ees_api_binding.py",
-        "test_ees_progress_example.py"],
+        "test_ees_progress_example.py", "test_ees_workflow_examples.py"],
     "contracts": ["test_ees_workflow_execution.py", "test_ees_shared_tools_native.py",
         "test_ees_workflow_model_native.py", "test_ees_tool_native.py", "test_ees_tool_runtime_native.py",
         "test_ees_work_authoring.py"],
@@ -54,7 +55,7 @@ SUITES = {
         "test_ees_asset_guard.py", "test_ees_asset_native.py", "test_ees_branding_build.py", "test_ees_frontend*.py",
         "test_demo_bundle.py", "test_ees_trial_*.py", "test_ees_delivery_suite.py", "test_ees_delivery_fixtures.py",
         "test_check_docs.py", "test_openwebui_windows_launcher.py", "test_dev_ees.py", "test_build_design_mock.py",
-        "test_ees_changes.py", "test_ees_pr_ready.py", "test_ees_mock_check.py"],
+        "test_ees_changes.py", "test_ees_pr_ready.py", "test_ees_mock_check.py", "test_ees_measure.py"],
     "program-install": ["test_ees_webui_customization.py"],
     "program-wheel": ["test_ees_webui_customization.py"],
     # Keep the same tests and ten-minute jobs: Windows contracts spent 501s
@@ -91,9 +92,11 @@ NODE_SCRIPTS = {
     "services": ["test_wo_demo_state.cjs", "test_ees_cooperation_panel.cjs", "test_ees_execution_ui.cjs",
                  "test_ees_work_authoring_ui.cjs", "test_ees_v4_layout.cjs", "test_ees_v4_drafts.cjs",
                  "test_ees_work_figma_runtime_ui.cjs", "test_ees_motion.cjs", "test_ees_motion_svelte.cjs",
-                 "test_ees_saved_prompts.cjs"],
+                 "test_ees_saved_prompts.cjs", "test_ees_native_return_selection.cjs"],
 }
 
+NODE_WRAPPERS = {"test_ees_work_v4.py", "test_ees_work_controller.py",
+                 "test_ees_work_panel.py", "test_ees_work_designer.py"}
 
 # Which fixtures each service job downloads and verifies. The Windows platform
 # job also rebuilds the legacy program from its pinned source.
@@ -293,8 +296,12 @@ def audit():
         for filename in scripts:
             if not (TESTS / filename).is_file():
                 errors.append("Missing required JavaScript test: " + filename)
+    registered = [name for scripts in NODE_SCRIPTS.values() for name in scripts]
+    for script in sorted(TESTS.glob("test_*.cjs")):
+        if registered.count(script.name) != 1:
+            errors.append("Expected exactly one Node assignment: " + script.name)
     for original in baseline["node_scripts"]:
-        if Path(original).name not in {name for names in NODE_SCRIPTS.values() for name in names}:
+        if Path(original).name not in registered:
             errors.append("Unassigned original JavaScript test: " + original)
     for filename, names in baseline.get("javascript_migrations", {}).get("new", {}).items():
         path = TESTS / filename
@@ -349,9 +356,12 @@ class EvidenceResult(unittest.TextTestResult):
                          self._exc_info_to_string(err, test))
 
 
-def run_module(filename, output, partition=None):
+def run_module(filename, output, partition=None, *, node_results=None):
     started = time.monotonic()
     suite = unittest.TestLoader().discover(str(TESTS), pattern=filename)
+    if node_results is not None:
+        for case in flatten_tests(suite):
+            case.node_results = node_results
     selected_ids = None
     if partition:
         selected_ids = partition_ids(filename, partition)
@@ -374,6 +384,53 @@ def run_module(filename, output, partition=None):
               "outcomes": result.outcomes}
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0 if result.wasSuccessful() and result.testsRun else 1
+
+
+def run_node(filename):
+    """Require a complete, nonempty TAP summary, even on a zero exit status."""
+    try:
+        # --test would count even an empty file as one passing test.
+        result = subprocess.run(["node", "--test-reporter=tap", str(TESTS / filename)],
+                                cwd=ROOT, capture_output=True, encoding="utf-8", timeout=30)
+    except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
+        return 1, 0, str(error)
+    counts = re.findall(r"^# (pass|fail|skipped|cancelled|todo|tests) (\d+)$", result.stdout, re.M)
+    totals = {key: int(value) for key, value in counts}
+    passed = totals.get("pass", 0)
+    complete = (passed > 0 and len(counts) == len(totals) and totals.get("tests") == passed
+                and totals.get("fail") == totals.get("skipped") == 0
+                and totals.get("cancelled") == totals.get("todo") == 0)
+    code = result.returncode or int(not complete)
+    return code, passed, result.stdout + result.stderr
+
+
+def check_scripts(case, *scripts):
+    """Standalone unittest runs execute the same scripts without any cached input."""
+    results = getattr(case, "node_results", None)
+    for name in scripts:
+        with case.subTest(script=name):
+            if results is None:
+                status, _, output = run_node(name)
+            else:
+                case.assertIn(name, results, "Missing required Node result: " + name)
+                status, _, output = results[name]
+            case.assertEqual(status, 0, output)
+
+
+def run_node_group(scripts, wrappers, output):
+    # Keep results on this stack only. A second --suite, even with the same output
+    # path, must repeat all checks. Failed checks are shared with every consumer.
+    outcomes = []
+    results = {}
+    for name in scripts:
+        status, passed, log = run_node(name)
+        results[name] = (status, passed, log)
+        print(f"{name} · {passed} passed · exit {status}\n{log}")
+        outcomes.append({"node": name, "exit_code": status, "passed": passed})
+    for name in wrappers:
+        status = run_module(name, output / (Path(name).stem + ".json"), node_results=results)
+        outcomes.append({"module": name, "exit_code": status})
+    return outcomes
 
 
 def main():
@@ -446,19 +503,22 @@ def main():
     if not args.suite:
         parser.error("--suite, --module, --audit, --quick, --plan or --check-results is required")
     results = []
+    wrappers = []
     for filename in selected(args.suite):
+        if filename in NODE_WRAPPERS:
+            wrappers.append(filename)
+            continue
         command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
                    str(Path(__file__).resolve()), "--module", filename, "--output", str(args.output)]
         if filename in CASE_PARTITIONS:
             command.extend(["--partition", args.suite])
         completed = subprocess.run(command, cwd=ROOT, check=False)
         results.append({"module": filename, "exit_code": completed.returncode})
-    for filename in NODE_SCRIPTS.get(args.suite, []):
-        completed = subprocess.run(["node", str(TESTS / filename)], cwd=ROOT, check=False)
-        results.append({"node": filename, "exit_code": completed.returncode})
+    results.extend(run_node_group(NODE_SCRIPTS.get(args.suite, []), wrappers, args.output))
     (args.output / "suite.json").write_text(json.dumps({"suite": args.suite, "results": results}, indent=2) + "\n", encoding="utf-8")
     return int(any(item["exit_code"] for item in results))
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

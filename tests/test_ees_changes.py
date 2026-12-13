@@ -21,8 +21,13 @@ class ChangeTests(unittest.TestCase):
             local.update(suite.selected(name))
             local.update(suite.NODE_SCRIPTS.get(name, []))
         for name, area in changes.AREAS.items():
-            for path in area.paths:
+            for path in area.paths + area.quick_paths:
                 self.assertTrue((changes.ROOT / path).is_file(), path)
+                areas, _, fallback = changes.selection([path])
+                self.assertIn(name, areas)
+                self.assertEqual(bool(fallback), path in area.quick_paths, path)
+            for test in area.tests:
+                self.assertIn(test, changes.selection(["tests/" + test])[1])
             self.assertFalse(set(area.tests) - local, name)
 
     def test_shared_code_uses_union_and_unknown_mixed_changes_fall_back(self):
@@ -35,6 +40,55 @@ class ChangeTests(unittest.TestCase):
         for path in ["some/new.py", "agent-pack/SKILL.md", "tests/test_new.py",
                      "branding/ees/ui/ees-work-launcher.css", ".github/workflows/ees-delivery.yml"]:
             self.assertEqual(changes.selection([changes.UI + "api-catalog.js", path])[2], [path])
+
+    def test_workflow_example_covers_api_authoring_and_execution_once(self):
+        for path in ("tests/fixtures/ees_workflow_examples.json", "tests/test_ees_workflow_examples.py"):
+            names, tests, fallback = changes.selection([path])
+            self.assertEqual(names, ["authoring", "execution", "tools"])
+            self.assertEqual(tests.count("test_ees_workflow_examples.py"), 1)
+            self.assertTrue({"test_ees_api_binding.py", "test_ees_work_try.py",
+                             "test_ees_workflow_execution.py"} <= set(tests))
+            self.assertFalse(fallback)
+
+    def test_core_and_confluence_paths_select_existing_product_contracts(self):
+        for path, areas, expected in (
+            (changes.SERVER + "view.py", {"core", "dashboard", "execution"},
+             {"test_ees_work_history_reference.py", "test_ees_progress_example.py", "test_ees_work_operations.py"}),
+            (changes.SERVER + "definition.py", {"core", "authoring", "execution"},
+             {"test_ees_workflow_contract.py", "test_ees_work_try.py", "test_ees_workflow_execution.py"}),
+            (changes.WORK + "workflow_confluence_guide.json", {"confluence", "tools"},
+             {"test_confluence_workflow_sample.py", "test_ees_api_http.py", "test_ees_api_spec_execution.py"}),
+        ):
+            names, tests, fallback = changes.selection([path])
+            self.assertEqual(set(names), areas)
+            self.assertTrue(expected <= set(tests))
+            self.assertFalse(fallback)
+
+    def test_launcher_fix_keeps_runtime_and_cross_screen_checks(self):
+        # PR #163 changed a shared input handler while two rows could be open.
+        paths = [changes.UI + "launcher.js", "tests/test_ees_work_figma_runtime_native.py",
+                 "tests/test_ees_work_figma_runtime_ui.cjs"]
+        names, tests, fallback = changes.selection(paths)
+        self.assertEqual(names, ["execution", "frontend"])
+        self.assertFalse(fallback)
+        for test in ("test_ees_execution_ui.cjs", "test_ees_work_figma_runtime_ui.cjs",
+                     "test_ees_v4_layout.cjs", "test_ees_v4_drafts.cjs", "test_ees_native_return_selection.cjs",
+                     "test_ees_branding_build.py", "test_ees_workflow_examples.py"):
+            self.assertEqual(tests.count(test), 1)
+        self.assertNotIn("test_ees_work_figma_runtime_native.py", tests)
+
+    def test_shared_css_or_patch_keeps_quick_and_mock_checks_in_mixed_change(self):
+        # Common CSS in #162 and #164–167 also affects screens outside the named feature.
+        for path in (changes.UI + "launcher.css", "branding/ees/ui/chat-theme.css",
+                     "frontend/patches/0001-ees-native-hooks.patch"):
+            paths = [path, changes.UI + "api-catalog.js", changes.MOCKS + "design-mock-src/27-progress.html"]
+            with patch.object(changes, "changes", return_value=("a"*40, paths)), redirect_stdout(io.StringIO()) as log:
+                self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
+            plan = log.getvalue()
+            self.assertEqual(plan.count("--quick"), 1)
+            self.assertNotIn("--module", plan)
+            self.assertIn("ees_mock_check.py progress", plan)
+            self.assertIn("ees_work_integrated_app.py", plan)
 
     def test_dashboard_review_includes_browser_on_source_capture_or_report_change(self):
         for feature, page, folder in (("progress", "27-progress", "progress-20261209"),
@@ -51,6 +105,8 @@ class ChangeTests(unittest.TestCase):
             self.assertIn("ees_mock_check.py " + feature, log.getvalue())
             self.assertNotIn("--quick", log.getvalue())
             self.assertIsNone(changes.mock_screen(changes.MOCKS + folder + "/new.cjs"))
+            other = changes.MOCKS + folder + "/unknown/other.png"
+            self.assertEqual(changes.selection(paths + [other])[2], [other])
 
     def test_git_includes_branch_staged_deleted_and_untracked(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp)):

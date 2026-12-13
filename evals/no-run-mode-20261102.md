@@ -167,6 +167,17 @@ CI456 (`77ca5cd`)의 실제 전체 제품과 새 미완성 게시/360px 흐름�
 - [진행률 사례](../tests/test_ees_progress_example.py)는 임시 SQLite에 절차를 저장·검증·게시·실행하고 합성 도구 결과를 사람이 확인한 뒤 다시 조회했다. 현재 목업·제품 규칙은 유지했다.
 - #162~169 공식 리뷰 요약을 최종 SHA와 대조했다. #162는 미해결 지적, #164는 커밋 불일치로 걸렸고 나머지 여섯 건은 리뷰 요약 조건에 맞았다. 이 환경에서 인증되지 않은 GitHub CLI는 `CHECK_FAILED`로 끝났다. 전체 온라인 판정은 미확인이다. 실제 사내 데이터·배포·Windows 전체 검사는 실행하지 않았다.
 
+### #174 후속 검증과 측정
+
+- [절차와 API 예시](../tests/test_ees_workflow_examples.py) 세 건을 실행했다. 편집본만 바뀌고 게시본·진행 회차는 유지됐다. 입력이나 선행 결과 확인이 빠지면 로컬 서버 호출이 없었다. 확인 후 다음 요청에 `nightly-ok`가 들어갔다. 503 후 재실행했을 때 두 시도가 재조회됐다. 실제 SQLite와 127.0.0.1 HTTP를 썼다.
+- `85b2afc`와 비교해 [기능 표](../scripts/ees_changes.py)의 영역은 5→8개, 고유한 `paths`는 27→45개, 시험 파일은 18→37개다. 별도로 14개 공유 경로에는 관련 기능을 안내하고 빠른 검사 전체를 실행한다. #162~169의 선별 가능 건수는 3건 그대로다. #163의 실행·화면 검사는 14개 파일로 넓어졌다. #168·169는 각 2개와 해당 목업 브라우저 검사를 선택했다.
+- **중복 제거** · [services](../tests/ees_delivery_suite.py)의 Node 파일 11개와 해당 Python 진입점 4개만 같은 환경에서 세 번씩 실행했다. 기존 `85b2afc`는 Node 호출 18회, 27.076·26.339·27.007초였다. 현재는 11회, 9.997·10.053·10.097초다. 이 구간의 중앙값은 27.007→10.053초로 62.8% 줄었다. 다른 Python 시험·빌드·PR 대기 시간은 포함하지 않았다. 같은 실행의 결과만 재사용하고 실패도 해당 진입점에 전파한다.
+- 빈 파일을 `node --test`로 실행하면 파일 자체가 1건 성공으로 집계됐다. 직접 실행에서 TAP 합계와 실제 통과 건수를 대조하도록 고쳤다. 기존 최상위 단언 두 파일도 명시적인 시험으로 등록했다. 새 실행마다 881건 통과, 0건 건너뜀을 확인했다. 빈 파일과 등록 누락·중복은 회귀 시험에서 거부한다.
+- **정리** · [기존 호출부 제거](https://github.com/knadalkim-a11y/team-agent-poc/commit/611c2cc) 이후 `composer_gate`·`integrated_gate`와 작성 화면의 `group_member_ui`·`new_browser`를 부르는 코드가 없었다. [옛 화면 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/85b2afca039536258dc9708644a1aa2cb22d3d41/tests/ees_work_c_phase3_fullapp.py)와 [작성 도우미](https://github.com/knadalkim-a11y/team-agent-poc/blob/85b2afca039536258dc9708644a1aa2cb22d3d41/tests/test_ees_work_authoring_native.py)의 네 함수와 전용 import를 정리했다. [현재 통합 검사](../tests/ees_work_integrated_app.py)가 쓰는 `SyntheticProvider`는 이전과 본문이 동일하다. 모델 목록·합성 페이지 응답 200과 서버 종료, 작성 화면 시험 메서드 11개 보존을 확인했다. 원본 0.11.3 wheel로 계정 시험 2개 통과, 빌드 제품이 필요한 4개와 브라우저 클래스는 건너뛰었다.
+- **초기 문서량** · `js-tiktoken` 1.0.21의 `o200k_base`로 LF 원본을 파일별로 인코딩했다. `5b16c9b`의 AGENTS와 STATUS 전체는 11,440 + 4,590 = 16,030토큰이다. 새 지침의 첫 열람 범위는 AGENTS 전체 2,864와 STATUS의 ‘결정 필요’ 제목 직전까지 973, 합계 3,837토큰이다. 관련 절과 기능 문서를 추가로 읽는 양, 실제 모델 사용량은 포함하지 않았다.
+- **작업 기록** · [측정 명령](../scripts/ees_measure.py)으로 후속 코드 작업의 기준 확인(2026-12-13 13시 02분 24초 KST, 시작 시각을 직접 기록)부터 중복 제거 재검까지 377.57초를 기록했다. 빈 파일 오판을 고쳐 재작업 있음 1건으로 표시했다. 종료 후 문서 작성·전체 빠른 검사·CI는 제외했다. 이번 환경은 모델 사용량을 제공하지 않아 입력·출력 합계는 미상이다. 합성 사용량으로 미입력, 캐시 중복 합산 방지와 본문 미저장을 시험했다.
+- **비교 기준** · [#162](https://github.com/knadalkim-a11y/team-agent-poc/pull/162)부터 [#169](https://github.com/knadalkim-a11y/team-agent-poc/pull/169)까지 PR 생성부터 병합까지는 차례로 9,794·2,619·590·238·441·232·210·206초, 중앙값 339.5초다. 직전 PR의 결함을 고친다고 제목과 본문에 명시한 후속 PR은 [#163](https://github.com/knadalkim-a11y/team-agent-poc/pull/163) 한 건(1/8)이었다. PR 비중과 개별 작업의 재작업률은 분모가 다르다. [잘못된 전제로 다시 그린 대시보드](figma-product-parity-20261111.md#progress-board-deadline-premise-20261208)는 설계 오류 사례 하나로 구분했다.
+
 <a id="ci-on-demand-20261117"></a>
 
 ## CI를 필요한 만큼만 실행 (2026-11-17)

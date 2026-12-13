@@ -1,0 +1,31 @@
+{
+  "published": {
+    "backup-job": {
+      "name": "백업 이력 조회",
+      "inputs": {"line": {"input": "line_name"}}
+    },
+    "follow-up": {
+      "name": "확정한 백업 이름으로 다시 조회",
+      "inputs": {"line": {"result": {"job_id": "backup-job", "field": "label", "confirmed": true}}}
+    }
+  },
+  "edited_draft": {
+    "name": "지정 라인 백업 조회",
+    "inputs": {"line": {"constant": "라인 B/3"}}
+  },
+  "execution": {
+    "missing_input": "api_input_required",
+    "inputs": {"line_name": "라인 A/2"},
+    "first_query": {"line": ["라인 A/2"]},
+    "response_row": {"label": "nightly-ok"},
+    "before_confirmation": "confirmed_result_required",
+    "next_query": {"line": ["nightly-ok"]},
+    "jobs_after_handoff": {"backup-job": "completed", "follow-up": "waiting_confirmation"}
+  },
+  "retry": {
+    "http_status": 503,
+    "error": "api_http_error",
+    "attempts": ["failed", "succeeded"],
+    "jobs_after_retry": {"backup-job": "waiting_confirmation", "follow-up": "review_required"}
+  }
+}
