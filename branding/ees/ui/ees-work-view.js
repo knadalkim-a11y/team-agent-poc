@@ -885,7 +885,17 @@ function workFlowCurrent(saved={}){
   return !saved.evidence_access&&!saved.result_stale&&!['running','failed','unknown','blocked','cancelled','excluded','review_required'].includes(saved.status)&&!['failed','unknown'].includes(saved.result?.status);
 }
 function workFlowReady(saved={}){
-  return saved.status==='completed'&&workFlowCurrent(saved)&&(!saved.result?.completeness||['complete','empty'].includes(saved.result.completeness));
+  if(saved.status!=='completed'||!workFlowCurrent(saved))return false;
+  const result=saved.result;
+  if(result?.completeness&&!['complete','empty'].includes(result.completeness))return false;
+  if(!result?.amendment)return true;
+  // Optional items may be selected but still lack a verdict. As in the API
+  // executor, require all and only the selected items of this attempt.
+  const selected=(result.items||[]).filter(item=>item.selected!==false);
+  const confirmed=new Set(Object.values(saved.decisions||{})
+    .filter(d=>d.verdict==='completed'&&d.attempt_id===saved.current_attempt&&d.result_revision===saved.result_revision)
+    .map(d=>d.item_id));
+  return selected.length>0&&selected.length===confirmed.size&&selected.every(item=>confirmed.has(item.id));
 }
 function workFlowJob(node,definition){
   if(node.api_binding)return true;
@@ -918,7 +928,20 @@ function workRunFlowHTML(row,data,selection){
   const compact=(parts,limit=3)=>parts.slice(0,limit).join('')+(parts.length>limit?`<details class="ew-flow-extra"><summary>${parts.length-limit}개 더 보기</summary>${parts.slice(limit).join('')}</details>`:'');
   const pair=(key,value)=>`<span class="ew-flow-pair"><span>${esc(key)}</span><b>${esc(value)}</b></span>`;
   const note=txt=>`<span class="ew-flow-note">${esc(txt)}</span>`;
-  const state=s=>s.evidence_access?'현재 권한으로 확인 불가':s.result_stale||s.status==='review_required'?'재확인 필요':s.status==='failed'||s.result?.status==='failed'?'실행 실패':s.status==='unknown'||s.result?.status==='unknown'?'결과 미확인':s.status==='running'?'실행 중':s.status==='blocked'?'대기':s.status==='cancelled'?'취소':s.status==='partial'||s.result?.completeness==='partial'?'부분 결과':s.status==='excluded'?'제외':workFlowReady(s)?'완료':s.result?.items?'확인 전':'실행 전';
+  function state(s){
+    if(s.evidence_access)return '현재 권한으로 확인 불가';
+    if(s.result_stale||s.status==='review_required')return '재확인 필요';
+    if(['failed','unknown'].includes(s.status)&&s.decisions?.job?.verdict===s.status&&
+       data.run?.attempts?.some(a=>a.id===s.current_attempt&&a.status==='succeeded')){
+      return s.status==='failed'?'담당자 판정 미통과':'담당자 판정 보류';
+    }
+    if(s.status==='failed'||s.result?.status==='failed')return '실행 실패';
+    if(s.status==='unknown'||s.result?.status==='unknown')return '결과 미확인';
+    if(s.status==='partial'||s.result?.completeness==='partial')return '부분 결과';
+    if(workFlowReady(s))return '완료';
+    if(s.status==='completed'&&s.result?.amendment)return '선택 항목 확인 필요';
+    return ({running:'실행 중',blocked:'대기',cancelled:'취소',excluded:'제외'})[s.status]||(s.result?.items?'확인 전':'실행 전');
+  }
   function values(task,fields,source=false){
     const s=jobs[task.id]||{};
     if(!workFlowCurrent(s)||source&&!workFlowReady(s)||!Array.isArray(s.result?.items)||task===node&&row.retyped)return note(task===node&&row.retyped?'입력 변경됨':state(s));

@@ -2099,6 +2099,35 @@ test('mock 40: unconfirmed, partial, denied and stale API results never supply i
  assert.match(h.body(),/현재 권한으로 확인 불가/);
  assert.doesNotMatch(h.body(),/private-label|source-value/);
 });
+test('mock 40: a completed amendment only supplies the exact selected items confirmed in this revision',()=>{
+ const h=askFixture();h.api.setSelection({stage_evidence:['b']});
+ h.run.definition.nodes.a.result_block='list_confirm';
+ const decision={verdict:'completed',attempt_id:'new',result_revision:2};
+ const a=h.run.jobs.a={status:'completed',current_attempt:'new',result_revision:2,decisions:{one:{...decision,item_id:'one'}},
+  result:{amendment:{previous_attempt:'old'},completeness:'complete',items:[
+   {id:'one',row:{id:'EQ-1'}},{id:'two',required:false,row:{id:'EQ-2'}},{id:'three',selected:false,row:{id:'EQ-3'}}
+  ]}};
+ function blocked(){
+  const row=h.row('b');
+  assert.match(row,/선택 항목 확인 필요/);
+  assert.doesNotMatch(row,/자동 입력|EQ-[123]/);
+  assert.match(runOf(rowOf(row,'b')),/disabled[^>]*data-run-blocked/);
+ }
+ blocked();
+ a.decisions.two={...decision,item_id:'two',result_revision:1};blocked();
+ a.decisions.two={...decision,item_id:'two',attempt_id:'old'};blocked();
+ a.decisions.two={...decision,item_id:'two'};
+ a.decisions.three={...decision,item_id:'three'};blocked();
+ delete a.decisions.three;
+ assert.match(h.row('b'),/자동 입력/);assert.match(h.row('b'),/EQ-2/);assert.doesNotMatch(h.row('b'),/EQ-3|data-run-blocked/);
+});
+test('mock 40: a negative human verdict after a successful call is distinct from a failed call',()=>{
+ const h=askFixture();h.api.setSelection({stage_evidence:['b']});
+ h.run.attempts=[{job_id:'a',id:'first',status:'succeeded'}];
+ h.run.jobs.a={status:'failed',current_attempt:'first',decisions:{job:{verdict:'failed'}}};
+ assert.match(h.row('b'),/담당자 판정 미통과/);assert.doesNotMatch(h.row('b'),/실행 실패|자동 입력/);
+ h.run.attempts[0].status='failed';assert.match(h.row('b'),/실행 실패/);
+});
 test('mock 40: 영향 확인 opens the API job first and blocks a double press before a deliberate re-run',async()=>{
  const h=treeFixture(),{nodes,run:round}=h;
  delete nodes.a.tool_reference;
