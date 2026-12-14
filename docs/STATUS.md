@@ -37,6 +37,8 @@
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
+| [47번](mockups/ees-work/handoff-20261214/README.md) GSOP과 편집 화면의 데이터 연결 | [47차 검토안](mockups/ees-work/design-mock-47-handoff.html) | 구현 미지정 · 게시 화면은 45차 유지 | [검증](../evals/handoff-47-20261214.md) · 출처와 전달처를 설명 없이 찾는지 검토 |
+| [46번](mockups/ees-work/mapping-20261214/README.md) 도구 등록과 작업 간 연결 | [46차 검토안](mockups/ees-work/design-mock-46-mapping.html) | 구현 대상 미지정 | [시안 점검](../evals/mapping-46-20261214.md) · 담당자가 값의 출처와 전달처를 구분하는지 확인 |
 | [45번](mockups/ees-work/width-20261214/README.md) 게시 업무 절차(GSOP) | [45차 본문 폭](mockups/ees-work/design-mock-45-width.html) | 45차 1,280px 지정·구현. [44차 도구와 직접 확인](mockups/ees-work/common-20261214/README.md), [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/width-45-20261214.md) · 사내 적용과 동료 확인 대기 |
 | [20번](mockups/ees-work/design-mock-20-first-guide.html) 처음 쓰는 흐름 | 1판 | 구현했다가 2026-11-23 되돌림(커밋 `47f0895`에 보존) | 다시 넣을지(아래 결정 필요). [기록](mockups/ees-work/TASK.md#first-guide-implementation-20261120) |
 
