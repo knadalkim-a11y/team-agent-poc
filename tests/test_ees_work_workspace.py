@@ -107,6 +107,40 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         run = await self.start(key, revision=published['revision'])
         self.assertEqual(run['definition']['nodes']['t']['children'], ['j2', 'j1'])
 
+    async def test_manual_job_evidence_is_scoped_to_the_published_version_and_node(self):
+        draft = self.initial_draft()
+        nodes = draft['nodes']
+        nodes['t']['description'] = '교대 전 이상 여부를 확인한다.'
+        # The same label and display order do not identify a job or imply a dependency.
+        nodes['j2']['name'] = '확인'
+        nodes['j1'].update(name='확인', deps=[], description='오류 로그를 읽는다.',
+                           instructions='이전 교대 기록과 비교한다.', completion={'rule': '새 오류가 없으면 완료'})
+        created = await self.command('create_workflow', actor='a', system_id='EMS', definition=draft)
+        self.assertTrue(created['ok'], created)
+        key = created['workflow_id']
+        first = await self.command('publish_workflow', actor='a', workflow_id=key, expected_revision=created['revision'])
+        self.assertTrue(first['ok'], first)
+        edit = deepcopy(created['workflow']['draft'])
+        edit['nodes']['j1'].update(description='', instructions='새 오류를 확인한다.', deps=['j2'])
+        saved = await self.command('save_draft', actor='a', workflow_id=key, definition=edit,
+                                   expected_revision=first['revision'])
+        self.assertTrue(saved['ok'], saved)
+        self.service = self.new_service()
+        current = (await self.state(workflow_id=key))['workflow']
+        self.assertEqual(current['published_version'], first['version'])
+        self.assertEqual(current['published']['description'], draft['description'])
+        self.assertEqual(current['published']['nodes'], nodes)
+        self.assertEqual(self.service._work_prerequisite_jobs(current['published'], 'j1'), set())
+        second = await self.command('publish_workflow', actor='a', workflow_id=key, expected_revision=saved['revision'])
+        self.assertTrue(second['ok'], second)
+        updated = (await self.state(workflow_id=key))['workflow']
+        versions = {v['version']: v for v in updated['versions']}
+        self.assertEqual(versions[first['version']]['definition'], current['published'])
+        self.assertEqual(versions[second['version']]['definition'], updated['published'])
+        self.assertNotEqual(versions[first['version']]['hash'], versions[second['version']]['hash'])
+        self.assertEqual(updated['published']['nodes'], edit['nodes'])
+        self.assertEqual(self.service._work_prerequisite_jobs(updated['published'], 'j1'), {'j2'})
+
     async def test_first_save_validates_access_structure_and_new_api_bindings_before_insert(self):
         draft = self.initial_draft()
         empty = self.initial_draft()

@@ -69,6 +69,35 @@ class WorkflowApiBindingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(by_kind['draft'], {})
         self.assertNotIn('private configuration', json.dumps(detail['uses']))
 
+    async def test_published_api_use_distinguishes_inherited_prerequisites_from_field_transfers(self):
+        query, workflow, definition = await self.prepare()
+        nodes = definition['nodes']
+        root = nodes['checks']['parent']
+        nodes[root]['children'].append('review')
+        nodes['review'] = {'id': 'review', 'type': 't', 'parent': root, 'name': '검토',
+                           'deps': ['lookup'], 'children': ['manual']}
+        nodes['manual'] = {'id': 'manual', 'type': 'j', 'parent': 'review', 'name': nodes['confirm']['name'],
+                           'mode': 'human', 'instructions': '조회한 알람 코드를 확인한다.'}
+        saved = await self.work('save_draft', workflow_id=workflow, expected_revision=2,
+                                definition=definition, publication_state='published')
+        self.assertTrue(saved['ok'], saved)
+        state = await self.service.workspace_state(self.admin, workflow_id=workflow)
+        published = state['workflow']['published']
+        for job in ('manual', 'confirm'):
+            self.assertEqual(self.service._work_prerequisite_jobs(published, job), {'lookup'})
+        detail = await self.api('api_detail', api_id=query['id'])
+        uses = [use for use in detail['uses'] if use['kind'] == 'published']
+        self.assertEqual(len(uses), 1)
+        source = uses[0]
+        self.assertEqual((source['workflow_id'], source['job_id'], source['version']),
+                         (workflow, 'lookup', query['version']))
+        self.assertEqual(source['dependent_inputs'], [
+            {'job_id': 'confirm', 'job_name': nodes['confirm']['name'], 'input': 'code', 'field': 'code'}])
+        hidden = await self.work('unpublish_workflow', workflow_id=workflow, expected_revision=saved['revision'])
+        self.assertTrue(hidden['ok'], hidden)
+        detail = await self.api('api_detail', api_id=query['id'])
+        self.assertEqual([use['kind'] for use in detail['uses']], ['draft'])
+
     async def test_apply_field_repair_atomically_and_keep_previous_publication_and_run(self):
         query, wf, definition = await self.prepare()
         run = await self.work('start_run',workflow_id=wf,expected_revision=2)
