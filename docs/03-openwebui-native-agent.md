@@ -1949,7 +1949,7 @@ ees.9는 공통 자산 갱신과 다른 사용자의 편집이 겹칠 때 최신
 
 **이 변경이 main에 반영되고 EES delivery CI와 프로그램 산출물 생성이 성공한 뒤 사용합니다.** 이미 등록한 Windows 계정·기존 checkout·Python 환경이 필요합니다. `Upgrade`는 프로그램·래퍼 업데이트만 처리하고 WebUI에 저장한 Tool·Skill·Prompt는 기존 등록 절차로 관리합니다.
 
-2026-09-14의 프로그램 복구·ees.7 실행과 `76e566622e74` ApplyDemo 성공은 [기존 기록](../evals/scenarios.md#specialists-editor-format-20260914)에 보존합니다. 이번 ees.8 사이드바 개선은 별도 프로그램 변경이므로 해당 main CI와 프로그램 산출물 성공을 확인한 뒤 아래 Update → Upgrade → ApplyDemo를 사용합니다. 기존 주소·Python·등록 상태를 재사용하며 앞 단계 실패 시 멈춥니다.
+**아래 세 명령은 과거 ees.8 사이드바 적용 예시입니다. 현재 배포에서는 실행하지 않습니다.** 당시에는 기존 주소·Python·등록 상태를 재사용하고 앞 단계가 실패하면 중단했습니다. [2026-09-14의 ees.7 복구와 `76e566622e74` ApplyDemo 성공 기록](../evals/scenarios.md#specialists-editor-format-20260914)
 
 ```powershell
 & {
@@ -1977,6 +1977,14 @@ GitHub URL에 저장된 기존 Git 프록시 설정을 API·artifact 다운로�
 2. 새 main과 프로그램 빌드 입력이 같은 조상 커밋 중 가장 최근의 유효한 프로그램 artifact를 선택합니다. 임의의 최신 ZIP·실패한 CI·Agent Pack 전용 ZIP으로 대체하지 않습니다. 해당 프로그램이 없거나 만료됐다면 관리자가 Actions의 **EES delivery → Run workflow → main**(범위 `full`·프로그램 포함은 기본값)으로 생성하고 성공 뒤 다시 실행합니다. Upgrade가 workflow를 자동 실행하거나 쓰기 토큰을 요구하지 않습니다.
 3. 바깥 artifact ZIP의 digest를 확인하고 안쪽 EES-demo ZIP을 자동 선택합니다. manifest·프로그램 해시·버전/의존성과 등록 상태를 확인한 뒤 기존 잠금·Stop/Apply/Start를 사용합니다. Python·의존성 전체 재설치와 데이터·키 재생성은 없습니다. Start의 정상 응답 확인은 기본 120초로 한 번만 수행합니다.
 4. 적용 기록과 현재 설치본이 일치하면 다운로드와 재시작을 생략합니다. 다른 커밋의 ZIP이라도 프로그램 wheel이 같으면 다시 시작하지 않습니다. 이 경우에도 현재 관리 프로세스·정상 응답을 확인하고, 정지/비정상이면 실패를 알리며 자동 복구하지 않습니다.
+
+<a id="upgrade-stop-grace"></a>
+
+**Windows에서 서버가 늦게 종료돼도 적용 블록은 한 번만 실행하세요.** `Upgrade`는 정상 종료 신호를 한 번 보냅니다. 30초가 지나도 등록한 프로세스의 PID·실행 파일·생성 시각이 일치하고 포트를 다시 사용할 수 있을 때만 최대 60초 더 기다립니다. 서버가 종료되는 즉시 포트를 재검사하고 백업 검증 → 프로그램 교체 → 기동 순으로 진행합니다. 등록 정보가 달라지거나 프로세스 신원을 확인할 수 없으면 중단합니다. 대기 시간이 끝나도 프로세스가 남아 있으면 교체하지 않습니다. 자동 강제 종료는 없습니다. 일반 `Stop`의 대기 시간과 기동 확인용 `-HealthTimeout`은 그대로입니다.
+
+- `stop_state`는 기존 서버를 종료할 때 마지막으로 확인한 상태입니다. `running`은 실행 중, `exited`는 종료, `changed`는 신원 변경, `unknown`은 확인 불가입니다. `stop_grace`는 추가 대기 여부, `stop_seconds`는 종료 처리에 걸린 시간(초)입니다.
+- `port_free=false/true/true`는 신호 전, 30초 경과 시, 마지막 확인 때의 포트 사용 가능 여부를 차례로 표시한 예입니다. `-`는 미측정입니다. `false`는 포트 바인딩에 실패했다는 뜻입니다. 이 값만으로 점유 프로세스나 종료 지연 원인을 판단할 수 없습니다.
+- `stage=process_stop`에서 실패하면 **마지막 `EES action=upgrade` 요약 한 줄만** 전달합니다. 접속이 돌아오지 않고 운영자가 이번 건의 복구를 선택한 경우에만 [종료 실패 복구](#internal-pilot-stop-recovery-20261012)를 진행합니다.
 
 마지막 `EES action=upgrade` 줄에서 `wrapper`는 래퍼 커밋, `commit`은 실제 프로그램 원본입니다. 두 값은 달라도 정상일 수 있으며 `changed`는 프로그램 변경, `wrapper_changed`는 래퍼 변경입니다. `result=ok` 후 브라우저를 새로고침하고 EES Work 이름·기존 대화 접근을 확인합니다. 외부에는 마지막 요약과 화면 확인 1~2줄만 입력합니다.
 

@@ -468,7 +468,7 @@ def start_selected(config, selected, env, registry, health_timeout=DEFAULT_HEALT
     return identity
 
 
-def stop_registered(config, registry, *, progress=None):
+def stop_registered(config, registry, *, progress=None, upgrading=False):
     progress = progress if progress is not None else {}
     progress["stage"] = "process_stop"
     if registry.get("launch_uncertain"):
@@ -477,7 +477,15 @@ def stop_registered(config, registry, *, progress=None):
         log_file = registry["process"].get("log_file")
         progress["log_id"] = safe_log_id(Path(log_file).name) if isinstance(log_file, str) else None
         try:
-            processes.stop_server(registry["process"])
+            identity = registry["process"]
+            if upgrading and sys.platform == "win32":
+                if identity.get("host") != config["host"] or identity.get("port") != config["port"]:
+                    raise processes.ProcessError("The registered listen address changed; no signal was sent.",
+                                                 operation="process_inspect", reason="identity_changed")
+                progress["stop_wait"] = {}
+                processes.stop_server(identity, upgrade_stop=progress["stop_wait"])
+            else:
+                processes.stop_server(identity)
         except processes.ProcessError as error:
             error.stage = "process_stop"
             if not error.log_id:

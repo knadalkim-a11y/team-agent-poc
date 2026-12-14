@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · Windows 업데이트 중 늦게 종료되는 서버 처리
+
+`Upgrade`에서 정상 종료 신호를 한 번 보낸 뒤 30초가 지나도 같은 프로세스가 남고 포트가 비었을 때만 최대 60초 더 기다린다. 종료를 확인해야 백업과 프로그램 교체를 진행한다. [종료 상태와 포트 확인 방법](docs/03-openwebui-native-agent.md#upgrade-stop-grace) · [재발 경위와 검증](evals/gsop-40-20261214.md#upgrade-stop-grace)
+
 ## 2026-12-14 · 업무를 선택하면 최신 게시본 열기
 
 다른 업무를 보고 돌아와도 [최신 게시본](docs/mockups/ees-work/published-20261214/README.md)이 열린다. 하던 일을 계속할 때는 **진행 중 1건**에서 게시 버전과 시작 시각을 확인한 뒤 **열기**를 누른다. 최신 게시본으로 돌아가도 진행 건의 버전과 작업 기록은 유지된다. [사용 방법](docs/07-team-quickstart.md#진행-건-시작과-작업) · [제품 점검](evals/gsop-40-20261214.md#product-41)
