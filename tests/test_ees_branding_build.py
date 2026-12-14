@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 from zipfile import ZipFile
@@ -64,7 +65,7 @@ def assert_css_icon_cache_keys(test, original, built, icons):
 LAUNCHER_ASSEMBLY_PROBE = r"""
 const fs=require('node:fs');
 const stage = name => fs.writeSync(2, 'ees_probe=' + name + '\n');
-stage('launcher-node-entry version=' + process.version);
+stage('launcher-node-entry version=' + process.version + ' uptime=' + process.uptime());
 const vm=require('node:vm'),assert=require('node:assert/strict');
 const scope={window:{}};vm.createContext(scope);
 stage('launcher-vm-entry');
@@ -84,38 +85,59 @@ def run_launcher_assembly_probe(node, source):
     # synchronous fixture. That log had no entry evidence, so it cannot tell
     # whether Node startup, the VM, or process/pipe completion stalled. Do not
     # infer a launcher defect or a successful assertion from an absent marker.
+    # Use the Node suite's process allowance on Windows. The VM still has 1s.
+    timeout = 30 if sys.platform == "win32" else 10
+    started = time.monotonic()
     try:
-        return subprocess.run([node, "-e", LAUNCHER_ASSEMBLY_PROBE, source.decode("utf-8")],
-                              capture_output=True, text=True, encoding="utf-8", timeout=10)
+        result = subprocess.run([node, "-e", LAUNCHER_ASSEMBLY_PROBE, source.decode("utf-8")],
+                                capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     except subprocess.TimeoutExpired as error:
         stderr = error.stderr or ""
         if isinstance(stderr, bytes):
             stderr = stderr.decode("utf-8", errors="replace")
         stages = [line for line in stderr.splitlines() if line.startswith("ees_probe=")]
         raise AssertionError(
-            "Node launcher probe timed out after 10s; stderr stages: "
+            f"Node launcher probe timed out after {timeout}s; stderr stages: "
             + (", ".join(stages) or "entry not observed")
             + f"; fixture_bytes={len(source)}; fixture_sha256={hashlib.sha256(source).hexdigest()}"
         ) from None
+    elapsed = time.monotonic() - started
+    if elapsed >= 10:
+        stages = [line for line in result.stderr.splitlines() if line.startswith("ees_probe=")]
+        print(f"Slow Node launcher probe ({sys.platform}, {elapsed:.1f}s): {stages}", file=sys.stderr)
+    return result
 
 
 class LauncherProbeDiagnosticsTests(unittest.TestCase):
     def test_timeout_retains_observed_stages_and_never_reports_assertion_success(self):
         source = b"synthetic fixture"
-        for stderr in (None, b"ees_probe=launcher-node-entry version=v-test\n"
-                       b"ees_probe=launcher-vm-entry\n"):
-            with self.subTest(stderr=stderr), mock.patch.object(subprocess, "run") as run:
-                run.side_effect = subprocess.TimeoutExpired(["node"], 10, stderr=stderr)
+        stages = b"ees_probe=launcher-node-entry version=v-test\nees_probe=launcher-vm-entry\n"
+        for platform, timeout, stderr in (("linux", 10, None), ("linux", 10, stages),
+                                          ("win32", 30, None), ("win32", 30, stages)):
+            with self.subTest(platform=platform, stderr=stderr), mock.patch.object(sys, "platform", platform), \
+                    mock.patch.object(subprocess, "run") as run:
+                run.side_effect = subprocess.TimeoutExpired(["node"], timeout, stderr=stderr)
                 with self.assertRaises(AssertionError) as raised:
                     run_launcher_assembly_probe("node", source)
                 message = str(raised.exception)
-                self.assertIn("timed out after 10s", message)
+                self.assertIn(f"timed out after {timeout}s", message)
                 self.assertIn("fixture_sha256=" + hashlib.sha256(source).hexdigest(), message)
                 self.assertIn("launcher-vm-entry" if stderr else "entry not observed", message)
                 self.assertNotIn("launcher-assertions-complete", message)
                 self.assertEqual(run.call_count, 1)
-                self.assertEqual(run.call_args.kwargs["timeout"], 10)
+                self.assertEqual(run.call_args.kwargs["timeout"], timeout)
                 self.assertEqual(run.call_args.args[0][-1], source.decode("utf-8"))
+
+    def test_slow_exit_reports_observed_stages_without_hiding_failure(self):
+        failed = subprocess.CompletedProcess(["node"], 1, "", "ees_probe=launcher-vm-entry\nother output\n")
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(sys, "stderr", io.StringIO()) as log, \
+                mock.patch.object(time, "monotonic", side_effect=[2.0, 13.0]), \
+                mock.patch.object(subprocess, "run", return_value=failed) as run:
+            self.assertEqual(run_launcher_assembly_probe("node", b"fixture").returncode, 1)
+            self.assertIn("11.0s", log.getvalue())
+            self.assertIn("launcher-vm-entry", log.getvalue())
+            self.assertNotIn("other output", log.getvalue())
+            run.assert_called_once()
 
 
 class CssCacheIntegrityTests(unittest.TestCase):

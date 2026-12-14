@@ -109,7 +109,7 @@ class ChangeTests(unittest.TestCase):
             self.assertEqual(changes.selection(paths + [other])[2], [other])
 
     def test_git_includes_branch_staged_deleted_and_untracked(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp)):
+        with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp).resolve()):
             root = changes.ROOT
             changes.git("init", "--quiet")
             def commit():
@@ -129,8 +129,26 @@ class ChangeTests(unittest.TestCase):
             (root / "새 파일").touch()
             self.assertEqual(changes.changes(base), (base, ["edit", "remove", "renamed", "staged", "새 파일"]))
 
+    def test_redirected_dist_still_fails_before_spawning_checks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            outside = root / "outside"
+            outside.mkdir()
+            try:
+                (root / "dist").symlink_to(outside, target_is_directory=True)
+            except OSError:
+                self.skipTest("Directory symlinks are unavailable")
+            with patch.object(changes, "ROOT", root), redirect_stdout(io.StringIO()), \
+                    patch.object(changes, "changes", return_value=("a"*40, ["new.py"])), \
+                    patch.object(changes.subprocess, "run") as run:
+                with self.assertRaisesRegex(ValueError, "Redirected dist directory"):
+                    changes.run_checks(Namespace(base="main", plan=False))
+                run.assert_not_called()
+                self.assertEqual(list(outside.iterdir()), [])
+
     def test_plan_has_no_side_effects_and_run_keeps_failures(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp)), \
+        # Match the real ROOT even if Windows TEMP uses an 8.3 parent alias.
+        with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp).resolve()), \
                 patch.object(changes, "changes", return_value=("a"*40, ["new.py"])), \
                 patch.object(changes, "git", return_value="b"*40), \
                 patch.object(changes.subprocess, "run") as run, redirect_stdout(io.StringIO()) as log:

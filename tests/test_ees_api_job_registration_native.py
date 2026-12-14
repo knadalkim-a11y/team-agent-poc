@@ -105,13 +105,19 @@ class RegisterFromJobTests(IntegratedNativeCase):
         self.wait("document.querySelector('[data-job-id=job-0] [data-author-action=job_api_setup]')?.checkVisibility()")
         self.assertEqual(self.text('[data-job-id=job-0] .ew-author-tag[data-tool-state]'),'도구 연결 전')
         # A factory-condition or proposal mark on the row stays clear of the row's 도구 연결 (it was under the button).
-        gap=self.browser.evaluate("""(() => {
-            const job=document.querySelector('[data-job-id=job-0] .ew-author-job'),mark=document.createElement('small');
-            mark.className='ew-author-tag';mark.dataset.factoryCondition='excluded';mark.textContent='이 공장 제외';
-            job.insertBefore(mark,job.querySelector(':scope>img:last-child'));
-            const a=mark.getBoundingClientRect(),b=document.querySelector('[data-job-id=job-0] [data-author-action=job_api_setup]').getBoundingClientRect();
-            mark.remove();return b.left-a.right;})()""")
-        self.assertGreaterEqual(gap,8)
+        gaps=self.browser.evaluate("""(() => {
+            const row=document.querySelector('[data-job-id=job-0]'),job=row.querySelector('.ew-author-job');
+            const edit=job.querySelector(':scope>.ew-job-edit-label');
+            // Match jobRow in the designer: the two marks precede 수정.
+            edit.insertAdjacentHTML('beforebegin','<small class="ew-author-tag" data-factory-condition="excluded">이 공장 제외</small>'
+                +'<small class="ew-proposal-mark" data-change="changed">바뀜</small>');
+            const left=row.querySelector('[data-author-action=job_api_setup]').getBoundingClientRect().left;
+            const marks=[job.querySelector(':scope>[data-factory-condition]'),job.querySelector(':scope>.ew-proposal-mark')];
+            const gaps=marks.map(mark=>{const box=mark.getBoundingClientRect();return box.width>0 ? left-box.right : -1;});
+            const editGap=left-edit.getBoundingClientRect().right;
+            marks.forEach(mark=>mark.remove());return {gaps,editGap};})()""")
+        self.assertGreaterEqual(min(gaps['gaps']),8,gaps)
+        self.assertGreaterEqual(gaps['editGap'],0,gaps)
         # In the narrowest panel the button is in the row's own flow: the name keeps its width (it wrapped a letter a line).
         self.authoring_viewport(360,768,overlay=True)
         narrow=self.browser.evaluate("""(() => {const row=document.querySelector('[data-job-id=job-0]');

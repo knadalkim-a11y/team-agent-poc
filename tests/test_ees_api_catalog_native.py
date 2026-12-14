@@ -101,12 +101,11 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             self.assertAlmostEqual(purpose['width'], 960, delta=1)
             self.assertGreater(report['mapping']['y'], purpose['y'] + purpose['height'])
         if name.startswith('task-'):
-            # 2026-11-27 (design mock 23, revision 3): a procedure whose jobs all use tools opens in the editing
-            # screen like any other; the summary view these numbers came from (x 328, width 960, y 237) is gone.
-            # The stage keeps the column's left edge, under the folded procedure information.
+            # Registration 29-7 removed the heading's 24px top margin and moved the
+            # list's 1px border onto the stage. Both connection states keep that origin.
             self.assertAlmostEqual(report['stage']['x'], 328, delta=2)
-            self.assertAlmostEqual(report['stage']['width'], 948, delta=2)
-            self.assertAlmostEqual(report['stage']['y'], 348, delta=2)
+            self.assertAlmostEqual(report['stage']['width'], 950, delta=2)
+            self.assertAlmostEqual(report['stage']['y'], 323, delta=2)
             for job in report['jobs']:
                 self.assertLessEqual(job['height'], 64)
         if name == 'tools-edit':
@@ -713,7 +712,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertEqual(self.read(field, 'placeholder'), '예: 123456789')
         self.assertEqual(self.read('[data-stage-job=page]', 'dataset.expanded'), 'true')
         self.assertTrue(self.read('[data-stage-job=children] .ew-vd-run', 'disabled'))
-        self.assertEqual(self.text('[data-stage-job=children] [data-decision-status]'), '대기')
+        self.assertEqual(self.text('[data-stage-job=children] [data-decision-status]'), '1.1 기준 문서 확인 후')
         # 실행 without the value runs nothing and says so at the field.
         self.click('[data-stage-job=page] .ew-vd-run')
         self.wait("document.querySelector('#stage-values-page .ew-vd-ask-error')?.textContent === '값을 넣어 주세요'")
