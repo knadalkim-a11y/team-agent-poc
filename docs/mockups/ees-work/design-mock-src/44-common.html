@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>44 · 업무 절차와 데이터 흐름 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-new-screen="common-44">
+*{box-sizing:border-box}
+:root{--blue:var(--ees-accent);--ink:#192d46;--label:#4b627e;--line:#dae3ed;--quiet:#f4f7fb;--green:#106854;--amber:#91500b}
+body{margin:0;color:var(--ink);background:white;font:var(--ees-type-body);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:transparent;padding:0;text-align:inherit}
+button,summary,select{cursor:pointer}
+:focus-visible{outline:3px solid #547db4;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+
+strong,b{font-weight:650}
+svg{display:inline-block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none;vertical-align:middle}
+.frame{width:min(1104px,calc(100% - 72px));margin:auto}
+.appbar{background:#f7f9fc;border-bottom:1px solid var(--line)}
+.appbar .frame,.brand,.lab,.btn,.link,.mast,.heading,.step,.status,.job,.flowtitle,.leg,.exit,.origin,.gate,.counts,.tablebar,.page,.apirow,.options,.traceitem{display:flex;align-items:center;gap:8px}
+.appbar .frame{min-height:53px;justify-content:space-between;gap:16px}
+.brand{font:660 15px/22px var(--ees-font-sans);letter-spacing:-.2px;white-space:nowrap}
+.mark{display:grid;place-items:center;width:24px;height:24px;background:#19293c;color:white;border-radius:6px;font-size:14px}
+.lab{color:var(--label);font-size:12px;border-left:1px solid #cbd7e6;padding-left:16px;margin-right:auto}
+.lab b{color:#2c5689}
+.options{font-size:13px;color:var(--label);gap:9px}
+.btn,select{background:#fff;min-height:34px;justify-content:center;border:1px solid #bfcee1;border-radius:6px;padding:6px 12px;font:550 13px/20px var(--ees-font-sans);color:#23476e}
+select{padding:4px 9px}
+.btn:not(:disabled):hover,select:hover{background:#edf3fc;border-color:#82a6ce}
+.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.btn.primary:hover{background:#1e4983}
+.link{color:#245b9d;gap:5px;width:fit-content;line-height:1.5;font-weight:550;font-size:13px}
+.link:not(:disabled):hover,summary:hover{text-decoration:underline;text-underline-offset:3px}
+.btn svg,.link svg{width:16px;height:16px}
+main.frame{padding-bottom:36px}
+.mast{justify-content:space-between;margin:27px 0 18px;gap:14px}
+h1{font:var(--ees-type-title);letter-spacing:-.55px}
+.mast p{margin:5px 0 0;color:var(--label)}
+.heading{margin:25px 0 10px;gap:12px}
+.heading h2{font:var(--ees-type-heading)}
+.heading span{color:var(--label);font-size:13px}
+.heading button{margin-left:auto}
+.stage{border-top:1px solid var(--line);scroll-margin-top:9px}
+.stage:last-child{border-bottom:1px solid var(--line)}
+.step{width:100%;min-height:51px;padding:10px 17px;gap:13px;text-align:left;font:var(--ees-type-body)}
+.step:hover{background:var(--quiet)}
+.step .num{display:grid;place-items:center;width:26px;height:26px;background:#ecf1f7;color:#405f80;font-size:14px;font-weight:650;border-radius:5px;flex:none}
+.name{font-size:15px;letter-spacing:-.12px;font-weight:650}
+.step .result{margin-left:auto;font-size:13px;font-weight:520;color:#405979;text-align:right}
+.step .caret{width:16px;height:16px;color:#617b98;margin-left:5px}
+.status{font-weight:500;justify-content:flex-end;min-width:101px;font-size:13px;color:#4e657d;gap:5px}
+.status svg{width:15px;height:15px;stroke-width:2}
+.status.done svg{color:#17765e}
+.status.warn,.warn{color:var(--amber)}
+.status.working{color:var(--blue)}
+.step[aria-expanded=true]{background:#edf3fb}
+.step[aria-expanded=true] .num{background:#325379;color:white}
+.step[aria-expanded=true] .caret{transform:rotate(180deg)}
+.step[data-warn=true] .result{color:var(--amber);font-weight:650}
+.step[data-warn=true][aria-expanded=true]{background:#fff7e7}
+.step[data-warn=true][aria-expanded=true] .num{background:#915513}
+.content{padding:18px 18px 15px 56px}
+.job{font-size:15px;gap:11px;font-weight:650;letter-spacing:-.1px}
+.job span{font-size:14px;color:#506c8e;font-weight:500}
+details{min-width:0}
+details[open]{flex-basis:100%;max-width:100%}
+summary{width:fit-content;cursor:pointer;color:#2a598e;font:550 13px/20px var(--ees-font-sans);max-width:100%;padding:2px 0}
+details.api summary{color:#566c85;font-weight:450}
+details[open]>summary{margin-bottom:8px}
+details.data[open]{width:100%}
+.meta .exit{margin:0 0 0 auto}
+.apiinfo,.well{background:#f5f8fc;border:1px solid #dae4f0;border-radius:6px;padding:12px 15px;line-height:1.7;font-size:13px;color:#425d7a}
+.apirow{display:grid;grid-template-columns:115px 1fr;gap:8px}
+.apirow+.apirow{border-top:1px solid #dbe6f2;margin-top:7px;padding-top:7px}
+.apirow b{font-weight:600;color:#2c4668}
+.tablebar,.page{justify-content:space-between;flex-wrap:wrap;gap:9px;font-size:13px;color:var(--label)}
+.tablebar{margin:10px 0 9px}
+.tablebar input{border:1px solid #bfcee1;border-radius:6px;min-width:0;width:min(100%,290px);height:35px;padding:5px 10px;color:var(--ink)}
+.tablebar select{margin-right:auto}
+.tablebar span{margin-left:auto}
+.page{margin:10px 0 3px;justify-content:flex-end;gap:11px}
+.page button{padding:4px 12px;min-height:30px}
+.grid{border:1px solid #d8e2ec;overflow:hidden;border-radius:7px}
+table{width:100%;border-spacing:0;border-collapse:collapse;text-align:left;font-size:13px}
+td,th{padding:8px 14px;line-height:21px}
+th{background:#f2f6fb;color:#415a78;font-weight:550}
+td{border-top:1px solid #e0e7ef}
+tr.picked{background:#eef5ff}
+tr:has(td .warn){background:#fffbf4}
+.good{color:var(--green)}
+
+.appbar .frame{min-height:48px}
+.appbar .small{color:#62738a;font-size:12px}
+#flows{display:flex;flex-wrap:wrap;gap:0 26px;align-items:stretch;border-bottom:1px solid var(--line)}
+#flows button{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:55px;padding:12px 7px;color:#506177;font-weight:530;font-size:15px}
+#flows button:hover{background:#f6f9fe;color:var(--blue)}
+#flows button[aria-pressed=true]{font-weight:680;color:#245392}
+#flows button[aria-pressed=true]:after{content:"";height:3px;position:absolute;inset:auto 0 -1px;background:#2b5fa8;border-radius:3px 3px 0 0}
+#flows .index{font:600 12px/18px var(--ees-font-sans);color:#6b7e95}
+#flows button[aria-pressed=true] .index{color:var(--blue)}
+.mast{margin:25px 0 21px;gap:18px}
+.switch{display:inline-flex;border:1px solid #bdcfe5;border-radius:7px;overflow:hidden;flex:none}
+.switch button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:37px;min-width:100px;padding:7px 13px;color:#405979;background:white;font-weight:550}
+.switch button:hover{background:#f0f6ff}
+.switch button[aria-pressed=true]{color:white;background:#285c9f}
+.heading{margin:0 0 11px}
+.status{min-width:95px}
+.step .result{font-size:13px;max-width:40%}
+.step .result:empty{display:block}
+.status[data-tone=human]{color:#516881}
+.status[data-tone=done]{color:var(--green)}
+.status[data-tone=wait]{color:#95580c}
+.role{margin-left:auto;color:#4c6482;font-size:12px;font-weight:500}
+.subtask{scroll-margin-top:18px;outline:none}
+.subtask+.subtask{padding-top:18px;margin-top:16px;border-top:1px solid #dfe6ef}
+.subtask:focus-visible .job{text-decoration:underline;text-decoration-color:#3b6fa6;text-underline-offset:4px}
+.job{font-size:16px}
+.job span{font-size:14px}
+.detail{margin:12px 0 0 31px}
+.diagram{display:grid;grid-template-columns:minmax(0,1.08fr) 5.5% minmax(0,1fr) 5.5% minmax(0,1.05fr);align-items:stretch}
+.diagram.noInput,.diagram.noOutput{grid-template-columns:minmax(0,1fr) 6% minmax(0,1fr)}
+.diagram.noOutput.noInput{grid-template-columns:1fr}
+.sources{display:flex;flex-direction:column;gap:8px;min-width:0}
+.panel,.port{border-radius:8px;padding:14px 16px;border:1px solid #c7d6e7;background:#fff;display:flex;min-width:0;flex-direction:column;justify-content:center;align-items:stretch;gap:7px}
+.port{flex:1;padding:10px 14px;gap:5px}
+.port .label,.port button,.port .caption{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.port .label{font-size:14px;font-weight:600;line-height:21px}
+.port .label .value{font-size:14px;font-weight:650;color:#1f518d;text-align:right}
+.port .caption{font-size:13px;color:#526980}
+.port button{align-self:flex-start;font-weight:500;color:#285a93;font-size:13px;line-height:20px}
+.port button:hover,.jump:hover{text-decoration:underline;text-underline-offset:3px}
+.port button svg,.jump svg{width:14px;height:14px;stroke-width:1.8}
+.cable{position:relative;color:#7697bb}
+.cable svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.cable path{vector-effect:non-scaling-stroke}
+.action{background:#f1f6ff;border-color:#aec7e9}
+.panel h5,.manual h5{font-size:14px;margin:0;display:flex;align-items:center;gap:6px;color:#265792;letter-spacing:-.15px;font-weight:650}
+.action p{color:#193b67;line-height:1.65}
+.output{background:#f2f9f7;border-color:#badbcf;color:#165845}
+.output h5{color:#1b6655}
+.output h5 b{margin-left:auto;color:#115d4a;font-weight:700;font-size:21px}
+.output h5 span{margin-left:auto;font-weight:500;font-size:12px}
+.output p{color:#2e564f}
+.output .minor{color:#47635f;font-size:12px}
+.field{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;gap:10px;color:#375c54}
+.field strong{font-size:14px;font-weight:650;color:#134d40;text-align:right}
+.field.long{display:block}
+.field.long strong{display:block;text-align:left;line-height:1.65;font-weight:490}
+.output .big{font-size:24px;letter-spacing:-.3px;font-weight:700}
+.tail{margin-top:10px;display:flex;align-items:baseline;justify-content:space-between;gap:9px 15px;flex-wrap:wrap}
+.destinations{margin-left:auto;display:grid;gap:6px;font-size:13px}
+.jump,.route,.prior,.arrive{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jump{color:#265c9d;font-weight:600;text-align:left;font-size:13px;gap:4px}
+.route{justify-content:flex-end;color:#3e5875}
+.route span,.prior{font-size:13px;color:#516580}
+.route .lineTo{height:0;width:30px;border-top:1.5px solid #507caf;position:relative;margin-inline:4px}
+.route .lineTo:after{content:"";position:absolute;width:6px;height:6px;right:0;top:-4.5px;transform:rotate(45deg);border-top:1.5px solid #507caf;border-right:1.5px solid #507caf}
+.route.passive .lineTo{border-top-style:dashed;border-color:#77869a}
+.prior{margin-bottom:11px}
+.prior+.prior{margin-top:-4px}
+summary{color:#22558f;font-size:13px}
+details.api{order:1}
+details.data{order:0}
+.tail .destinations{order:2}
+details[open]{order:3}
+.tail details.api[open]{order:4}
+.apiinfo{font-size:13px}
+.apirow{grid-template-columns:116px minmax(0,1fr);line-height:1.6}
+.manual{border:1px solid #d2deec;background:#f9fbfe;border-radius:8px;padding:17px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.manual.simple{grid-template-columns:1fr}
+.manual h5{margin-bottom:8px}
+.manual h5 span{font-size:13px;font-weight:500;margin-left:auto}
+.manual p{line-height:1.7}
+.manual .checklist{border-left:1px solid #d6e0ed;padding-left:21px}
+.checklist ul{display:grid;gap:7px;margin:0;list-style:none;padding:0}
+.checklist li{display:flex;gap:9px;align-items:flex-start}
+.tick{border:1px solid #8297af;border-radius:4px;font-size:11px;width:15px;height:15px;display:inline-grid;place-items:center;flex:none;margin-top:3px;background:white}
+.tick.y{background:#1d735c;color:white;border-color:#1d735c}
+.tick.y svg{width:13px;height:13px;stroke-width:2.4}
+.flatnote{padding:8px 0;color:var(--label);font-size:13px}
+footer{display:flex;justify-content:space-between;gap:18px;font-size:12px;margin-top:14px;color:#61738a}
+footer button{font-weight:550;color:#3f648c}
+footer button:hover{text-decoration:underline}
+#basis{margin-top:9px;border-radius:6px;padding:13px 16px;font-size:13px;line-height:1.6;background:#f5f8fc;color:#425a77}
+#basis strong{color:#1d405f;display:block;margin-bottom:4px}
+.output .cap{font-size:13px;line-height:1.65}
+.linked{font-weight:600;color:#245996}
+.tablebar{gap:12px}
+td{vertical-align:top}
+.result:first-child{margin-left:auto}
+@media(min-width:901px) and (max-height:850px){
+ .appbar .frame{min-height:40px}#flows button{min-height:47px;padding-block:10px}.mast{margin:17px 0 15px}.heading{margin-bottom:8px}
+ .step{min-height:44px;padding-block:7px}.content{padding-block:13px}.detail{margin-top:9px}.port{padding-block:8px}.tail{margin-top:7px}
+}
+@media(max-width:1030px){
+ .frame{width:calc(100% - 40px)}#flows{gap:0 16px}#flows button{font-size:14px}
+ .content{padding:15px 12px}.detail{margin-left:0}.panel,.port{padding-inline:12px}.port .label,.field{flex-wrap:wrap;gap:4px 7px}
+}
+@media(max-width:835px){
+ #flows{justify-content:space-between;gap:0 7px}#flows button{font-size:13px;min-height:44px;padding-inline:4px;gap:6px}
+ .index{display:none!important}.mast{margin:18px 0;gap:8px}.mast h1{font-size:21px;line-height:30px}.mast p{font-size:13px}
+ .switch button{font-size:13px;min-width:78px;padding-inline:10px}.frame{width:calc(100% - 28px)}
+ .diagram{grid-template-columns:minmax(0,1.1fr) 4% minmax(0,1fr) 4% minmax(0,1.07fr)}.panel{padding:12px 10px}.port{padding:9px}
+ .step{padding-inline:10px;gap:9px}.panel p,.port .label,.port .label .value,.field strong{font-size:13px}
+ .content{padding:14px 4px}.job{font-size:15px}.job span{font-size:13px}.status{min-width:81px}.manual{padding:14px 15px}.route{justify-content:flex-start}.destinations{margin-left:0}
+ .appbar .small{display:none}.appbar .lab{padding-left:0;border:0;margin-left:auto;margin-right:0}
+}
+@media(max-width:690px){
+ #flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}
+ .mast{display:block}.switch{margin-top:12px;width:100%}.switch button{flex:1;min-height:34px}
+ .appbar .frame{min-height:43px;gap:4px}.brand{font-size:13px}.lab{font-size:11px;gap:3px}
+ .step{display:grid;grid-template-columns:22px minmax(0,1fr) auto 16px;grid-template-rows:auto auto;row-gap:1px;padding:9px 3px;column-gap:6px}
+ .step .num{width:22px;height:23px;font-size:13px}.step .num,.step .name,.step .caret{grid-row:1/3}.step .result,.status{font-size:12px;line-height:18px;grid-column:3;max-width:120px}.step .result{grid-row:1}.status{grid-row:2}.step .caret{grid-column:4;margin-left:0}.name{font-size:14px}
+ .diagram,.diagram.noInput,.diagram.noOutput{grid-template-columns:1fr}.sources{gap:5px}.cable{height:23px;display:grid;place-items:center}.cable svg{display:none}.cable:after{content:"↓";font-size:21px;line-height:20px}
+ .manual{grid-template-columns:1fr;gap:11px}.manual .checklist{border-left:0;padding:9px 0 0;border-top:1px solid #d6e0ed}
+ .panel{padding:12px 14px}.port{padding:9px 13px}.tail{gap:8px 17px}.apirow{grid-template-columns:1fr}.tablebar span{margin-left:0}
+ th,td{font-size:12px;padding:7px 5px}.grid{overflow:auto}.grid table{min-width:310px}.job{align-items:baseline;gap:7px}.job .role{flex:none}
+ footer{gap:8px;flex-wrap:wrap}.mast h1{font-size:20px}.heading h2{font-size:15px}.step .result:empty+.status{grid-row:1/3}
+}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="frame">
+<div class="brand"><span class="mark">E</span>EES Workflow</div>
+<div class="lab"><b>44차 시안</b> · 저장·실행 안 됨</div>
+<div class="small">예시 업무를 선택해 처리 과정을 비교해 보세요.</div>
+</div></header>
+<main class="frame">
+<nav aria-label="예시 업무 선택" id="flows"></nav>
+<div class="mast">
+ <div><h1 id="title"></h1><p id="purpose"></p></div>
+ <div class="switch" role="group" aria-label="표시할 시점">
+  <button id="before" aria-pressed="true">실행 전</button><button id="after" aria-pressed="false">예시 결과</button>
+ </div>
+</div>
+<div class="heading"><h2>업무 절차</h2><span id="totals"></span><button id="all" class="link" aria-controls="procedure">모두 펼치기</button></div>
+<div id="procedure"></div>
+<footer><span id="explain" role="status"></span><button id="verify" aria-expanded="false" aria-controls="basis">화면 구성 근거 보기</button></footer>
+<div id="basis" hidden></div>
+<noscript>이 업무 예시는 자바스크립트를 사용할 수 있는 브라우저에서 열어 주세요.</noscript>
+</main>
+<!--@mock:font-licenses-->
+<script type="application/json" id="examples">
+[{"workflow":{"id":"de79a436-9ac5-4a26-a927-e0b26c333dbb","name":"인터락 메시지 전송 확인","description":"EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.","published_version":1,"published":{"id":"de79a436-9ac5-4a26-a927-e0b26c333dbb","name":"인터락 메시지 전송 확인","system_id":"EMS","category":"ops","nodes":{"s1":{"type":"t","id":"s1","name":"점검 대상 설비 조회","parent":"p-a1337b628230","children":["equipment"],"deps":[]},"equipment":{"id":"equipment","parent":"s1","type":"j","name":"점검할 설비 목록 가져오기","children":[],"deps":[],"human_confirmation":true,"mode":"tool","result_block":"list_confirm","api_binding":{"operation_id":"api-72836d86431040cf919a699c11e67821","version":1,"inputs":{"line":{"constant":"1라인"}},"outputs":["code"]}},"s2":{"type":"t","id":"s2","name":"EES 송신 이력 조회","parent":"p-a1337b628230","children":["sent"],"deps":[]},"sent":{"id":"sent","parent":"s2","type":"j","name":"EES가 보낸 메시지 조회","children":[],"deps":[],"human_confirmation":true,"mode":"tool","result_block":"human_confirm","api_binding":{"operation_id":"api-c9a0d36696314aa9935ccee1e3cedef0","version":1,"inputs":{"range":{"constant":"09:00 ~ 09:10"}},"outputs":["batch","count"]}},"s3":{"type":"t","id":"s3","name":"대상 설비 결과 확인","parent":"p-a1337b628230","children":["match"],"deps":[]},"match":{"id":"match","parent":"s3","type":"j","name":"대상 설비의 메시지만 추리기","children":[],"deps":["equipment","sent"],"human_confirmation":true,"mode":"tool","result_block":"list_confirm","api_binding":{"operation_id":"api-eebf63d64ce14ceeb4eed0ba65731872","version":1,"inputs":{"targets":{"result":{"confirmed":true,"job_id":"equipment","field":"code"}},"batch":{"result":{"confirmed":true,"job_id":"sent","field":"batch"}}},"outputs":["code","id","sent"]}},"s4":{"type":"t","id":"s4","name":"MES 수신 기록 대조","parent":"p-a1337b628230","children":["miss"],"deps":[]},"miss":{"id":"miss","parent":"s4","type":"j","name":"수신 기록이 없는 메시지 찾기","children":[],"deps":["match"],"human_confirmation":true,"mode":"tool","result_block":"list_confirm","api_binding":{"operation_id":"api-3b560e174ab849b3b8c84752929d9b97","version":1,"inputs":{"ids":{"result":{"confirmed":true,"job_id":"match","field":"id"}},"range":{"constant":"09:00 ~ 09:10"}},"outputs":["code","id","sent","state"]}},"s5":{"type":"t","id":"s5","name":"추가 확인 및 후속 조치","parent":"p-a1337b628230","children":["check"],"deps":[]},"check":{"id":"check","parent":"s5","type":"j","name":"수신 기록이 없는 건 검토","children":[],"deps":["miss"],"human_confirmation":true,"mode":"human","instructions":"조회 시간 안에 기록이 없어도 전송이 실패했다고 단정할 수 없습니다. 메시지 번호와 송신 시각을 기준으로 확인하세요.","result_block":"human_confirm","confirmation_items":[{"id":"chk0","name":"MES에서 조회 시간대를 넓혀 다시 확인"},{"id":"chk1","name":"기록이 계속 없으면 메시지 번호와 송신 시각을 MES 담당자에게 전달"}]},"p-a1337b628230":{"id":"p-a1337b628230","name":"인터락 메시지 전송 확인","type":"p","parent":null,"children":["s1","s2","s3","s4","s5"],"deps":[]}},"description":"EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.","resource_versions":{"skills":{}}}},"operations":{"api_catalog":{"apis":[{"example":null,"fields":[{"label":"설비 코드","path":"code","type":"string"}],"group_ids":[],"id":"api-72836d86431040cf919a699c11e67821","inputs":[{"in":"query","label":"생산 라인","name":"line","required":true,"type":"string","wire_name":"line"}],"method":"GET","name":"점검 설비 조회","purpose":"선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.","result_path":"records","revision":1,"service_id":"svc-2edc6258e13f4097977fdb2470281feb","state":"active","url":"https://tools.example/equipment","version":1,"can_use":true},{"example":null,"fields":[{"label":"조회 번호","path":"batch","type":"string"},{"label":"전체 송신 건수","path":"count","type":"integer"}],"group_ids":[],"id":"api-c9a0d36696314aa9935ccee1e3cedef0","inputs":[{"in":"query","label":"조회 시간","name":"range","required":true,"type":"string","wire_name":"range"}],"method":"GET","name":"송신 이력 검색","purpose":"조회 기간에 EES가 보낸 메시지를 묶어 보관하고, 그 목록을 다시 찾을 수 있는 조회 번호를 받습니다.","result_path":"","revision":1,"service_id":"svc-2edc6258e13f4097977fdb2470281feb","state":"active","url":"https://tools.example/batches","version":1,"can_use":true},{"example":null,"fields":[{"label":"설비 코드","path":"code","type":"string"},{"label":"메시지 번호","path":"id","type":"string"},{"label":"송신 시각","path":"sent","type":"string"}],"group_ids":[],"id":"api-eebf63d64ce14ceeb4eed0ba65731872","inputs":[{"in":"query","label":"대상 설비 코드","name":"targets","required":true,"type":"array","wire_name":"targets"},{"in":"query","label":"송신 이력 조회 번호","name":"batch","required":true,"type":"string","wire_name":"batch"}],"method":"GET","name":"인터락 메시지 추출","purpose":"송신 이력에서 점검 목록의 설비 코드와 일치하는 메시지만 남깁니다.","result_path":"records","revision":1,"service_id":"svc-2edc6258e13f4097977fdb2470281feb","state":"active","url":"https://tools.example/messages","version":1,"can_use":true},{"example":null,"fields":[{"label":"설비 코드","path":"code","type":"string"},{"label":"메시지 번호","path":"id","type":"string"},{"label":"송신 시각","path":"sent","type":"string"},{"label":"수신 기록","path":"state","type":"string"}],"group_ids":[],"id":"api-3b560e174ab849b3b8c84752929d9b97","inputs":[{"in":"query","label":"메시지 번호","name":"ids","required":true,"type":"array","wire_name":"ids"},{"in":"query","label":"조회 시간","name":"range","required":true,"type":"string","wire_name":"range"}],"method":"GET","name":"MES 미수신 내역 대조","purpose":"메시지 번호로 MES 수신 기록을 찾아, 조회 시간 안에 일치하는 기록이 없는 건만 돌려줍니다.","result_path":"records","revision":1,"service_id":"svc-e8db6e6e2c8245f9895fa9702fc40ce0","state":"active","url":"https://tools.example/unmatched","version":1,"can_use":true}],"services":[{"id":"svc-2edc6258e13f4097977fdb2470281feb","name":"EES","revision":1},{"id":"svc-e8db6e6e2c8245f9895fa9702fc40ce0","name":"MES","revision":1}]}},"run":{"jobs":{"equipment":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"code":"EQP-001"},"selected":true},{"id":"row-2","row":{"code":"EQP-002"},"selected":true},{"id":"row-3","row":{"code":"EQP-003"},"selected":true},{"id":"row-4","row":{"code":"EQP-004"},"selected":true},{"id":"row-5","row":{"code":"EQP-005"},"selected":true},{"id":"row-6","row":{"code":"EQP-006"},"selected":true},{"id":"row-7","row":{"code":"EQP-007"},"selected":true},{"id":"row-8","row":{"code":"EQP-008"},"selected":true},{"id":"row-9","row":{"code":"EQP-009"},"selected":true},{"id":"row-10","row":{"code":"EQP-010"},"selected":true},{"id":"row-11","row":{"code":"EQP-011"},"selected":true},{"id":"row-12","row":{"code":"EQP-012"},"selected":true},{"id":"row-13","row":{"code":"EQP-013"},"selected":true},{"id":"row-14","row":{"code":"EQP-014"},"selected":true},{"id":"row-15","row":{"code":"EQP-015"},"selected":true},{"id":"row-16","row":{"code":"EQP-016"},"selected":true},{"id":"row-17","row":{"code":"EQP-017"},"selected":true},{"id":"row-18","row":{"code":"EQP-018"},"selected":true},{"id":"row-19","row":{"code":"EQP-019"},"selected":true},{"id":"row-20","row":{"code":"EQP-020"},"selected":true},{"id":"row-21","row":{"code":"EQP-021"},"selected":true},{"id":"row-22","row":{"code":"EQP-022"},"selected":true},{"id":"row-23","row":{"code":"EQP-023"},"selected":true},{"id":"row-24","row":{"code":"EQP-024"},"selected":true},{"id":"row-25","row":{"code":"EQP-025"},"selected":true},{"id":"row-26","row":{"code":"EQP-026"},"selected":true},{"id":"row-27","row":{"code":"EQP-027"},"selected":true},{"id":"row-28","row":{"code":"EQP-028"},"selected":true},{"id":"row-29","row":{"code":"EQP-029"},"selected":true},{"id":"row-30","row":{"code":"EQP-030"},"selected":true},{"id":"row-31","row":{"code":"EQP-031"},"selected":true},{"id":"row-32","row":{"code":"EQP-032"},"selected":true},{"id":"row-33","row":{"code":"EQP-033"},"selected":true},{"id":"row-34","row":{"code":"EQP-034"},"selected":true},{"id":"row-35","row":{"code":"EQP-035"},"selected":true},{"id":"row-36","row":{"code":"EQP-036"},"selected":true},{"id":"row-37","row":{"code":"EQP-037"},"selected":true},{"id":"row-38","row":{"code":"EQP-038"},"selected":true},{"id":"row-39","row":{"code":"EQP-039"},"selected":true},{"id":"row-40","row":{"code":"EQP-040"},"selected":true},{"id":"row-41","row":{"code":"EQP-041"},"selected":true},{"id":"row-42","row":{"code":"EQP-042"},"selected":true},{"id":"row-43","row":{"code":"EQP-043"},"selected":true},{"id":"row-44","row":{"code":"EQP-044"},"selected":true},{"id":"row-45","row":{"code":"EQP-045"},"selected":true},{"id":"row-46","row":{"code":"EQP-046"},"selected":true},{"id":"row-47","row":{"code":"EQP-047"},"selected":true},{"id":"row-48","row":{"code":"EQP-048"},"selected":true},{"id":"row-49","row":{"code":"EQP-049"},"selected":true},{"id":"row-50","row":{"code":"EQP-050"},"selected":true},{"id":"row-51","row":{"code":"EQP-051"},"selected":true},{"id":"row-52","row":{"code":"EQP-052"},"selected":true},{"id":"row-53","row":{"code":"EQP-053"},"selected":true},{"id":"row-54","row":{"code":"EQP-054"},"selected":true},{"id":"row-55","row":{"code":"EQP-055"},"selected":true},{"id":"row-56","row":{"code":"EQP-056"},"selected":true},{"id":"row-57","row":{"code":"EQP-057"},"selected":true},{"id":"row-58","row":{"code":"EQP-058"},"selected":true},{"id":"row-59","row":{"code":"EQP-059"},"selected":true},{"id":"row-60","row":{"code":"EQP-060"},"selected":true},{"id":"row-61","row":{"code":"EQP-061"},"selected":true},{"id":"row-62","row":{"code":"EQP-062"},"selected":true},{"id":"row-63","row":{"code":"EQP-063"},"selected":true},{"id":"row-64","row":{"code":"EQP-064"},"selected":true},{"id":"row-65","row":{"code":"EQP-065"},"selected":true},{"id":"row-66","row":{"code":"EQP-066"},"selected":true},{"id":"row-67","row":{"code":"EQP-067"},"selected":true},{"id":"row-68","row":{"code":"EQP-068"},"selected":true},{"id":"row-69","row":{"code":"EQP-069"},"selected":true},{"id":"row-70","row":{"code":"EQP-070"},"selected":true},{"id":"row-71","row":{"code":"EQP-071"},"selected":true},{"id":"row-72","row":{"code":"EQP-072"},"selected":true},{"id":"row-73","row":{"code":"EQP-073"},"selected":true},{"id":"row-74","row":{"code":"EQP-074"},"selected":true},{"id":"row-75","row":{"code":"EQP-075"},"selected":true},{"id":"row-76","row":{"code":"EQP-076"},"selected":true},{"id":"row-77","row":{"code":"EQP-077"},"selected":true},{"id":"row-78","row":{"code":"EQP-078"},"selected":true},{"id":"row-79","row":{"code":"EQP-079"},"selected":true},{"id":"row-80","row":{"code":"EQP-080"},"selected":true},{"id":"row-81","row":{"code":"EQP-081"},"selected":true},{"id":"row-82","row":{"code":"EQP-082"},"selected":true},{"id":"row-83","row":{"code":"EQP-083"},"selected":true},{"id":"row-84","row":{"code":"EQP-084"},"selected":true},{"id":"row-85","row":{"code":"EQP-085"},"selected":true},{"id":"row-86","row":{"code":"EQP-086"},"selected":true},{"id":"row-87","row":{"code":"EQP-087"},"selected":true},{"id":"row-88","row":{"code":"EQP-088"},"selected":true},{"id":"row-89","row":{"code":"EQP-089"},"selected":true},{"id":"row-90","row":{"code":"EQP-090"},"selected":true},{"id":"row-91","row":{"code":"EQP-091"},"selected":true},{"id":"row-92","row":{"code":"EQP-092"},"selected":true},{"id":"row-93","row":{"code":"EQP-093"},"selected":true},{"id":"row-94","row":{"code":"EQP-094"},"selected":true},{"id":"row-95","row":{"code":"EQP-095"},"selected":true},{"id":"row-96","row":{"code":"EQP-096"},"selected":true},{"id":"row-97","row":{"code":"EQP-097"},"selected":true},{"id":"row-98","row":{"code":"EQP-098"},"selected":true},{"id":"row-99","row":{"code":"EQP-099"},"selected":true},{"id":"row-100","row":{"code":"EQP-100"},"selected":true},{"id":"row-101","row":{"code":"EQP-101"},"selected":true},{"id":"row-102","row":{"code":"EQP-102"},"selected":true},{"id":"row-103","row":{"code":"EQP-103"},"selected":true},{"id":"row-104","row":{"code":"EQP-104"},"selected":true},{"id":"row-105","row":{"code":"EQP-105"},"selected":true},{"id":"row-106","row":{"code":"EQP-106"},"selected":true},{"id":"row-107","row":{"code":"EQP-107"},"selected":true},{"id":"row-108","row":{"code":"EQP-108"},"selected":true},{"id":"row-109","row":{"code":"EQP-109"},"selected":true},{"id":"row-110","row":{"code":"EQP-110"},"selected":true},{"id":"row-111","row":{"code":"EQP-111"},"selected":true},{"id":"row-112","row":{"code":"EQP-112"},"selected":true},{"id":"row-113","row":{"code":"EQP-113"},"selected":true},{"id":"row-114","row":{"code":"EQP-114"},"selected":true},{"id":"row-115","row":{"code":"EQP-115"},"selected":true},{"id":"row-116","row":{"code":"EQP-116"},"selected":true},{"id":"row-117","row":{"code":"EQP-117"},"selected":true},{"id":"row-118","row":{"code":"EQP-118"},"selected":true},{"id":"row-119","row":{"code":"EQP-119"},"selected":true},{"id":"row-120","row":{"code":"EQP-120"},"selected":true}],"count":120,"field_labels":{"code":"설비 코드"}}},"sent":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"batch":"EES-0910","count":1248},"selected":true}],"count":1,"field_labels":{"batch":"조회 번호","count":"전체 송신 건수"}}},"match":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"code":"EQP-003","id":"M-10001","sent":"09:00:05"},"selected":true},{"id":"row-2","row":{"code":"EQP-040","id":"M-10004","sent":"09:00:06"},"selected":true},{"id":"row-3","row":{"code":"EQP-077","id":"M-10007","sent":"09:00:08"},"selected":true},{"id":"row-4","row":{"code":"EQP-114","id":"M-10010","sent":"09:00:10"},"selected":true},{"id":"row-5","row":{"code":"EQP-031","id":"M-10013","sent":"09:00:12"},"selected":true},{"id":"row-6","row":{"code":"EQP-068","id":"M-10016","sent":"09:00:14"},"selected":true},{"id":"row-7","row":{"code":"EQP-105","id":"M-10019","sent":"09:00:15"},"selected":true},{"id":"row-8","row":{"code":"EQP-022","id":"M-10022","sent":"09:00:17"},"selected":true},{"id":"row-9","row":{"code":"EQP-059","id":"M-10025","sent":"09:00:19"},"selected":true},{"id":"row-10","row":{"code":"EQP-096","id":"M-10028","sent":"09:00:21"},"selected":true},{"id":"row-11","row":{"code":"EQP-013","id":"M-10031","sent":"09:00:23"},"selected":true},{"id":"row-12","row":{"code":"EQP-050","id":"M-10034","sent":"09:00:24"},"selected":true},{"id":"row-13","row":{"code":"EQP-087","id":"M-10037","sent":"09:00:26"},"selected":true},{"id":"row-14","row":{"code":"EQP-004","id":"M-10040","sent":"09:00:28"},"selected":true},{"id":"row-15","row":{"code":"EQP-041","id":"M-10043","sent":"09:00:30"},"selected":true},{"id":"row-16","row":{"code":"EQP-078","id":"M-10046","sent":"09:00:32"},"selected":true},{"id":"row-17","row":{"code":"EQP-115","id":"M-10049","sent":"09:00:33"},"selected":true},{"id":"row-18","row":{"code":"EQP-032","id":"M-10052","sent":"09:00:35"},"selected":true},{"id":"row-19","row":{"code":"EQP-069","id":"M-10055","sent":"09:00:37"},"selected":true},{"id":"row-20","row":{"code":"EQP-106","id":"M-10058","sent":"09:00:39"},"selected":true},{"id":"row-21","row":{"code":"EQP-023","id":"M-10061","sent":"09:00:41"},"selected":true},{"id":"row-22","row":{"code":"EQP-060","id":"M-10064","sent":"09:00:42"},"selected":true},{"id":"row-23","row":{"code":"EQP-097","id":"M-10067","sent":"09:00:44"},"selected":true},{"id":"row-24","row":{"code":"EQP-014","id":"M-10070","sent":"09:00:46"},"selected":true},{"id":"row-25","row":{"code":"EQP-051","id":"M-10073","sent":"09:00:48"},"selected":true},{"id":"row-26","row":{"code":"EQP-088","id":"M-10076","sent":"09:00:50"},"selected":true},{"id":"row-27","row":{"code":"EQP-005","id":"M-10079","sent":"09:00:52"},"selected":true},{"id":"row-28","row":{"code":"EQP-042","id":"M-10082","sent":"09:00:53"},"selected":true},{"id":"row-29","row":{"code":"EQP-079","id":"M-10085","sent":"09:00:55"},"selected":true},{"id":"row-30","row":{"code":"EQP-116","id":"M-10088","sent":"09:00:57"},"selected":true},{"id":"row-31","row":{"code":"EQP-033","id":"M-10091","sent":"09:00:59"},"selected":true},{"id":"row-32","row":{"code":"EQP-070","id":"M-10094","sent":"09:01:01"},"selected":true},{"id":"row-33","row":{"code":"EQP-107","id":"M-10097","sent":"09:01:02"},"selected":true},{"id":"row-34","row":{"code":"EQP-024","id":"M-10100","sent":"09:01:04"},"selected":true},{"id":"row-35","row":{"code":"EQP-061","id":"M-10103","sent":"09:01:06"},"selected":true},{"id":"row-36","row":{"code":"EQP-098","id":"M-10106","sent":"09:01:08"},"selected":true},{"id":"row-37","row":{"code":"EQP-015","id":"M-10109","sent":"09:01:10"},"selected":true},{"id":"row-38","row":{"code":"EQP-052","id":"M-10112","sent":"09:01:11"},"selected":true},{"id":"row-39","row":{"code":"EQP-089","id":"M-10115","sent":"09:01:13"},"selected":true},{"id":"row-40","row":{"code":"EQP-006","id":"M-10118","sent":"09:01:15"},"selected":true},{"id":"row-41","row":{"code":"EQP-043","id":"M-10121","sent":"09:01:17"},"selected":true},{"id":"row-42","row":{"code":"EQP-080","id":"M-10124","sent":"09:01:19"},"selected":true},{"id":"row-43","row":{"code":"EQP-117","id":"M-10127","sent":"09:01:20"},"selected":true},{"id":"row-44","row":{"code":"EQP-034","id":"M-10130","sent":"09:01:22"},"selected":true},{"id":"row-45","row":{"code":"EQP-071","id":"M-10133","sent":"09:01:24"},"selected":true},{"id":"row-46","row":{"code":"EQP-108","id":"M-10136","sent":"09:01:26"},"selected":true},{"id":"row-47","row":{"code":"EQP-025","id":"M-10139","sent":"09:01:28"},"selected":true},{"id":"row-48","row":{"code":"EQP-062","id":"M-10142","sent":"09:01:29"},"selected":true},{"id":"row-49","row":{"code":"EQP-099","id":"M-10145","sent":"09:01:31"},"selected":true},{"id":"row-50","row":{"code":"EQP-016","id":"M-10148","sent":"09:01:33"},"selected":true},{"id":"row-51","row":{"code":"EQP-053","id":"M-10151","sent":"09:01:35"},"selected":true},{"id":"row-52","row":{"code":"EQP-090","id":"M-10154","sent":"09:01:37"},"selected":true},{"id":"row-53","row":{"code":"EQP-007","id":"M-10157","sent":"09:01:39"},"selected":true},{"id":"row-54","row":{"code":"EQP-044","id":"M-10160","sent":"09:01:40"},"selected":true},{"id":"row-55","row":{"code":"EQP-081","id":"M-10163","sent":"09:01:42"},"selected":true},{"id":"row-56","row":{"code":"EQP-118","id":"M-10166","sent":"09:01:44"},"selected":true},{"id":"row-57","row":{"code":"EQP-035","id":"M-10169","sent":"09:01:46"},"selected":true},{"id":"row-58","row":{"code":"EQP-072","id":"M-10172","sent":"09:01:48"},"selected":true},{"id":"row-59","row":{"code":"EQP-109","id":"M-10175","sent":"09:01:49"},"selected":true},{"id":"row-60","row":{"code":"EQP-026","id":"M-10178","sent":"09:01:51"},"selected":true},{"id":"row-61","row":{"code":"EQP-063","id":"M-10181","sent":"09:01:53"},"selected":true},{"id":"row-62","row":{"code":"EQP-100","id":"M-10184","sent":"09:01:55"},"selected":true},{"id":"row-63","row":{"code":"EQP-017","id":"M-10187","sent":"09:01:57"},"selected":true},{"id":"row-64","row":{"code":"EQP-054","id":"M-10190","sent":"09:01:58"},"selected":true},{"id":"row-65","row":{"code":"EQP-091","id":"M-10193","sent":"09:02:00"},"selected":true},{"id":"row-66","row":{"code":"EQP-008","id":"M-10196","sent":"09:02:02"},"selected":true},{"id":"row-67","row":{"code":"EQP-045","id":"M-10199","sent":"09:02:04"},"selected":true},{"id":"row-68","row":{"code":"EQP-082","id":"M-10202","sent":"09:02:06"},"selected":true},{"id":"row-69","row":{"code":"EQP-119","id":"M-10205","sent":"09:02:07"},"selected":true},{"id":"row-70","row":{"code":"EQP-036","id":"M-10208","sent":"09:02:09"},"selected":true},{"id":"row-71","row":{"code":"EQP-073","id":"M-10211","sent":"09:02:11"},"selected":true},{"id":"row-72","row":{"code":"EQP-110","id":"M-10214","sent":"09:02:13"},"selected":true},{"id":"row-73","row":{"code":"EQP-027","id":"M-10217","sent":"09:02:15"},"selected":true},{"id":"row-74","row":{"code":"EQP-064","id":"M-10220","sent":"09:02:16"},"selected":true},{"id":"row-75","row":{"code":"EQP-101","id":"M-10223","sent":"09:02:18"},"selected":true},{"id":"row-76","row":{"code":"EQP-018","id":"M-10226","sent":"09:02:20"},"selected":true},{"id":"row-77","row":{"code":"EQP-055","id":"M-10229","sent":"09:02:22"},"selected":true},{"id":"row-78","row":{"code":"EQP-092","id":"M-10232","sent":"09:02:24"},"selected":true},{"id":"row-79","row":{"code":"EQP-009","id":"M-10235","sent":"09:02:26"},"selected":true},{"id":"row-80","row":{"code":"EQP-046","id":"M-10238","sent":"09:02:27"},"selected":true},{"id":"row-81","row":{"code":"EQP-083","id":"M-10241","sent":"09:02:29"},"selected":true},{"id":"row-82","row":{"code":"EQP-120","id":"M-10244","sent":"09:02:31"},"selected":true},{"id":"row-83","row":{"code":"EQP-037","id":"M-10247","sent":"09:02:33"},"selected":true},{"id":"row-84","row":{"code":"EQP-074","id":"M-10250","sent":"09:02:35"},"selected":true},{"id":"row-85","row":{"code":"EQP-111","id":"M-10253","sent":"09:02:36"},"selected":true},{"id":"row-86","row":{"code":"EQP-028","id":"M-10256","sent":"09:02:38"},"selected":true},{"id":"row-87","row":{"code":"EQP-065","id":"M-10259","sent":"09:02:40"},"selected":true},{"id":"row-88","row":{"code":"EQP-102","id":"M-10262","sent":"09:02:42"},"selected":true},{"id":"row-89","row":{"code":"EQP-019","id":"M-10265","sent":"09:02:44"},"selected":true},{"id":"row-90","row":{"code":"EQP-056","id":"M-10268","sent":"09:02:45"},"selected":true},{"id":"row-91","row":{"code":"EQP-093","id":"M-10271","sent":"09:02:47"},"selected":true},{"id":"row-92","row":{"code":"EQP-010","id":"M-10274","sent":"09:02:49"},"selected":true},{"id":"row-93","row":{"code":"EQP-047","id":"M-10277","sent":"09:02:51"},"selected":true},{"id":"row-94","row":{"code":"EQP-084","id":"M-10280","sent":"09:02:53"},"selected":true},{"id":"row-95","row":{"code":"EQP-001","id":"M-10283","sent":"09:02:54"},"selected":true},{"id":"row-96","row":{"code":"EQP-038","id":"M-10286","sent":"09:02:56"},"selected":true},{"id":"row-97","row":{"code":"EQP-075","id":"M-10289","sent":"09:02:58"},"selected":true},{"id":"row-98","row":{"code":"EQP-112","id":"M-10292","sent":"09:03:00"},"selected":true},{"id":"row-99","row":{"code":"EQP-029","id":"M-10295","sent":"09:03:02"},"selected":true},{"id":"row-100","row":{"code":"EQP-066","id":"M-10298","sent":"09:03:03"},"selected":true},{"id":"row-101","row":{"code":"EQP-103","id":"M-10301","sent":"09:03:05"},"selected":true},{"id":"row-102","row":{"code":"EQP-020","id":"M-10304","sent":"09:03:07"},"selected":true},{"id":"row-103","row":{"code":"EQP-057","id":"M-10307","sent":"09:03:09"},"selected":true},{"id":"row-104","row":{"code":"EQP-094","id":"M-10310","sent":"09:03:11"},"selected":true},{"id":"row-105","row":{"code":"EQP-011","id":"M-10313","sent":"09:03:13"},"selected":true},{"id":"row-106","row":{"code":"EQP-048","id":"M-10316","sent":"09:03:14"},"selected":true},{"id":"row-107","row":{"code":"EQP-085","id":"M-10319","sent":"09:03:16"},"selected":true},{"id":"row-108","row":{"code":"EQP-002","id":"M-10322","sent":"09:03:18"},"selected":true},{"id":"row-109","row":{"code":"EQP-039","id":"M-10325","sent":"09:03:20"},"selected":true},{"id":"row-110","row":{"code":"EQP-076","id":"M-10328","sent":"09:03:22"},"selected":true},{"id":"row-111","row":{"code":"EQP-113","id":"M-10331","sent":"09:03:23"},"selected":true},{"id":"row-112","row":{"code":"EQP-030","id":"M-10334","sent":"09:03:25"},"selected":true},{"id":"row-113","row":{"code":"EQP-067","id":"M-10337","sent":"09:03:27"},"selected":true},{"id":"row-114","row":{"code":"EQP-104","id":"M-10340","sent":"09:03:29"},"selected":true},{"id":"row-115","row":{"code":"EQP-021","id":"M-10343","sent":"09:03:31"},"selected":true},{"id":"row-116","row":{"code":"EQP-058","id":"M-10346","sent":"09:03:32"},"selected":true},{"id":"row-117","row":{"code":"EQP-095","id":"M-10349","sent":"09:03:34"},"selected":true},{"id":"row-118","row":{"code":"EQP-012","id":"M-10352","sent":"09:03:36"},"selected":true},{"id":"row-119","row":{"code":"EQP-049","id":"M-10355","sent":"09:03:38"},"selected":true},{"id":"row-120","row":{"code":"EQP-086","id":"M-10358","sent":"09:03:40"},"selected":true},{"id":"row-121","row":{"code":"EQP-003","id":"M-10361","sent":"09:03:41"},"selected":true},{"id":"row-122","row":{"code":"EQP-040","id":"M-10364","sent":"09:03:43"},"selected":true},{"id":"row-123","row":{"code":"EQP-077","id":"M-10367","sent":"09:03:45"},"selected":true},{"id":"row-124","row":{"code":"EQP-114","id":"M-10370","sent":"09:03:47"},"selected":true},{"id":"row-125","row":{"code":"EQP-031","id":"M-10373","sent":"09:03:49"},"selected":true},{"id":"row-126","row":{"code":"EQP-068","id":"M-10376","sent":"09:03:50"},"selected":true},{"id":"row-127","row":{"code":"EQP-105","id":"M-10379","sent":"09:03:52"},"selected":true},{"id":"row-128","row":{"code":"EQP-022","id":"M-10382","sent":"09:03:54"},"selected":true},{"id":"row-129","row":{"code":"EQP-059","id":"M-10385","sent":"09:03:56"},"selected":true},{"id":"row-130","row":{"code":"EQP-096","id":"M-10388","sent":"09:03:58"},"selected":true},{"id":"row-131","row":{"code":"EQP-013","id":"M-10391","sent":"09:04:00"},"selected":true},{"id":"row-132","row":{"code":"EQP-050","id":"M-10394","sent":"09:04:01"},"selected":true},{"id":"row-133","row":{"code":"EQP-087","id":"M-10397","sent":"09:04:03"},"selected":true},{"id":"row-134","row":{"code":"EQP-004","id":"M-10400","sent":"09:04:05"},"selected":true},{"id":"row-135","row":{"code":"EQP-041","id":"M-10403","sent":"09:04:07"},"selected":true},{"id":"row-136","row":{"code":"EQP-078","id":"M-10406","sent":"09:04:09"},"selected":true},{"id":"row-137","row":{"code":"EQP-115","id":"M-10409","sent":"09:04:10"},"selected":true},{"id":"row-138","row":{"code":"EQP-032","id":"M-10412","sent":"09:04:12"},"selected":true},{"id":"row-139","row":{"code":"EQP-069","id":"M-10415","sent":"09:04:14"},"selected":true},{"id":"row-140","row":{"code":"EQP-106","id":"M-10418","sent":"09:04:16"},"selected":true},{"id":"row-141","row":{"code":"EQP-023","id":"M-10421","sent":"09:04:18"},"selected":true},{"id":"row-142","row":{"code":"EQP-060","id":"M-10424","sent":"09:04:19"},"selected":true},{"id":"row-143","row":{"code":"EQP-097","id":"M-10427","sent":"09:04:21"},"selected":true},{"id":"row-144","row":{"code":"EQP-014","id":"M-10430","sent":"09:04:23"},"selected":true},{"id":"row-145","row":{"code":"EQP-051","id":"M-10433","sent":"09:04:25"},"selected":true},{"id":"row-146","row":{"code":"EQP-088","id":"M-10436","sent":"09:04:27"},"selected":true},{"id":"row-147","row":{"code":"EQP-005","id":"M-10439","sent":"09:04:28"},"selected":true},{"id":"row-148","row":{"code":"EQP-042","id":"M-10442","sent":"09:04:30"},"selected":true},{"id":"row-149","row":{"code":"EQP-079","id":"M-10445","sent":"09:04:32"},"selected":true},{"id":"row-150","row":{"code":"EQP-116","id":"M-10448","sent":"09:04:34"},"selected":true},{"id":"row-151","row":{"code":"EQP-033","id":"M-10451","sent":"09:04:36"},"selected":true},{"id":"row-152","row":{"code":"EQP-070","id":"M-10454","sent":"09:04:37"},"selected":true},{"id":"row-153","row":{"code":"EQP-107","id":"M-10457","sent":"09:04:39"},"selected":true},{"id":"row-154","row":{"code":"EQP-024","id":"M-10460","sent":"09:04:41"},"selected":true},{"id":"row-155","row":{"code":"EQP-061","id":"M-10463","sent":"09:04:43"},"selected":true},{"id":"row-156","row":{"code":"EQP-098","id":"M-10466","sent":"09:04:45"},"selected":true},{"id":"row-157","row":{"code":"EQP-015","id":"M-10469","sent":"09:04:47"},"selected":true},{"id":"row-158","row":{"code":"EQP-052","id":"M-10472","sent":"09:04:48"},"selected":true},{"id":"row-159","row":{"code":"EQP-089","id":"M-10475","sent":"09:04:50"},"selected":true},{"id":"row-160","row":{"code":"EQP-006","id":"M-10478","sent":"09:04:52"},"selected":true},{"id":"row-161","row":{"code":"EQP-043","id":"M-10481","sent":"09:04:54"},"selected":true},{"id":"row-162","row":{"code":"EQP-080","id":"M-10484","sent":"09:04:56"},"selected":true},{"id":"row-163","row":{"code":"EQP-117","id":"M-10487","sent":"09:04:57"},"selected":true},{"id":"row-164","row":{"code":"EQP-034","id":"M-10490","sent":"09:04:59"},"selected":true},{"id":"row-165","row":{"code":"EQP-071","id":"M-10493","sent":"09:05:01"},"selected":true},{"id":"row-166","row":{"code":"EQP-108","id":"M-10496","sent":"09:05:03"},"selected":true},{"id":"row-167","row":{"code":"EQP-025","id":"M-10499","sent":"09:05:05"},"selected":true},{"id":"row-168","row":{"code":"EQP-062","id":"M-10502","sent":"09:05:06"},"selected":true},{"id":"row-169","row":{"code":"EQP-099","id":"M-10505","sent":"09:05:08"},"selected":true},{"id":"row-170","row":{"code":"EQP-016","id":"M-10508","sent":"09:05:10"},"selected":true},{"id":"row-171","row":{"code":"EQP-053","id":"M-10511","sent":"09:05:12"},"selected":true},{"id":"row-172","row":{"code":"EQP-090","id":"M-10514","sent":"09:05:14"},"selected":true},{"id":"row-173","row":{"code":"EQP-007","id":"M-10517","sent":"09:05:15"},"selected":true},{"id":"row-174","row":{"code":"EQP-044","id":"M-10520","sent":"09:05:17"},"selected":true},{"id":"row-175","row":{"code":"EQP-081","id":"M-10523","sent":"09:05:19"},"selected":true},{"id":"row-176","row":{"code":"EQP-118","id":"M-10526","sent":"09:05:21"},"selected":true},{"id":"row-177","row":{"code":"EQP-035","id":"M-10529","sent":"09:05:23"},"selected":true},{"id":"row-178","row":{"code":"EQP-072","id":"M-10532","sent":"09:05:25"},"selected":true},{"id":"row-179","row":{"code":"EQP-109","id":"M-10535","sent":"09:05:26"},"selected":true},{"id":"row-180","row":{"code":"EQP-026","id":"M-10538","sent":"09:05:28"},"selected":true},{"id":"row-181","row":{"code":"EQP-063","id":"M-10541","sent":"09:05:30"},"selected":true},{"id":"row-182","row":{"code":"EQP-100","id":"M-10544","sent":"09:05:32"},"selected":true},{"id":"row-183","row":{"code":"EQP-017","id":"M-10547","sent":"09:05:34"},"selected":true},{"id":"row-184","row":{"code":"EQP-054","id":"M-10550","sent":"09:05:35"},"selected":true},{"id":"row-185","row":{"code":"EQP-091","id":"M-10553","sent":"09:05:37"},"selected":true},{"id":"row-186","row":{"code":"EQP-008","id":"M-10556","sent":"09:05:39"},"selected":true},{"id":"row-187","row":{"code":"EQP-045","id":"M-10559","sent":"09:05:41"},"selected":true},{"id":"row-188","row":{"code":"EQP-082","id":"M-10562","sent":"09:05:43"},"selected":true},{"id":"row-189","row":{"code":"EQP-119","id":"M-10565","sent":"09:05:44"},"selected":true},{"id":"row-190","row":{"code":"EQP-036","id":"M-10568","sent":"09:05:46"},"selected":true},{"id":"row-191","row":{"code":"EQP-073","id":"M-10571","sent":"09:05:48"},"selected":true},{"id":"row-192","row":{"code":"EQP-110","id":"M-10574","sent":"09:05:50"},"selected":true},{"id":"row-193","row":{"code":"EQP-027","id":"M-10577","sent":"09:05:52"},"selected":true},{"id":"row-194","row":{"code":"EQP-064","id":"M-10580","sent":"09:05:53"},"selected":true},{"id":"row-195","row":{"code":"EQP-101","id":"M-10583","sent":"09:05:55"},"selected":true},{"id":"row-196","row":{"code":"EQP-018","id":"M-10586","sent":"09:05:57"},"selected":true},{"id":"row-197","row":{"code":"EQP-055","id":"M-10589","sent":"09:05:59"},"selected":true},{"id":"row-198","row":{"code":"EQP-092","id":"M-10592","sent":"09:06:01"},"selected":true},{"id":"row-199","row":{"code":"EQP-009","id":"M-10595","sent":"09:06:02"},"selected":true},{"id":"row-200","row":{"code":"EQP-046","id":"M-10598","sent":"09:06:04"},"selected":true},{"id":"row-201","row":{"code":"EQP-083","id":"M-10601","sent":"09:06:06"},"selected":true},{"id":"row-202","row":{"code":"EQP-120","id":"M-10604","sent":"09:06:08"},"selected":true},{"id":"row-203","row":{"code":"EQP-037","id":"M-10607","sent":"09:06:10"},"selected":true},{"id":"row-204","row":{"code":"EQP-074","id":"M-10610","sent":"09:06:12"},"selected":true},{"id":"row-205","row":{"code":"EQP-111","id":"M-10613","sent":"09:06:13"},"selected":true},{"id":"row-206","row":{"code":"EQP-028","id":"M-10616","sent":"09:06:15"},"selected":true},{"id":"row-207","row":{"code":"EQP-065","id":"M-10619","sent":"09:06:17"},"selected":true},{"id":"row-208","row":{"code":"EQP-102","id":"M-10622","sent":"09:06:19"},"selected":true},{"id":"row-209","row":{"code":"EQP-019","id":"M-10625","sent":"09:06:21"},"selected":true},{"id":"row-210","row":{"code":"EQP-056","id":"M-10628","sent":"09:06:22"},"selected":true},{"id":"row-211","row":{"code":"EQP-093","id":"M-10631","sent":"09:06:24"},"selected":true},{"id":"row-212","row":{"code":"EQP-010","id":"M-10634","sent":"09:06:26"},"selected":true},{"id":"row-213","row":{"code":"EQP-047","id":"M-10637","sent":"09:06:28"},"selected":true},{"id":"row-214","row":{"code":"EQP-084","id":"M-10640","sent":"09:06:30"},"selected":true},{"id":"row-215","row":{"code":"EQP-001","id":"M-10643","sent":"09:06:31"},"selected":true},{"id":"row-216","row":{"code":"EQP-038","id":"M-10646","sent":"09:06:33"},"selected":true},{"id":"row-217","row":{"code":"EQP-075","id":"M-10649","sent":"09:06:35"},"selected":true},{"id":"row-218","row":{"code":"EQP-112","id":"M-10652","sent":"09:06:37"},"selected":true},{"id":"row-219","row":{"code":"EQP-029","id":"M-10655","sent":"09:06:39"},"selected":true},{"id":"row-220","row":{"code":"EQP-066","id":"M-10658","sent":"09:06:40"},"selected":true},{"id":"row-221","row":{"code":"EQP-103","id":"M-10661","sent":"09:06:42"},"selected":true},{"id":"row-222","row":{"code":"EQP-020","id":"M-10664","sent":"09:06:44"},"selected":true},{"id":"row-223","row":{"code":"EQP-057","id":"M-10667","sent":"09:06:46"},"selected":true},{"id":"row-224","row":{"code":"EQP-094","id":"M-10670","sent":"09:06:48"},"selected":true},{"id":"row-225","row":{"code":"EQP-011","id":"M-10673","sent":"09:06:49"},"selected":true},{"id":"row-226","row":{"code":"EQP-048","id":"M-10676","sent":"09:06:51"},"selected":true},{"id":"row-227","row":{"code":"EQP-085","id":"M-10679","sent":"09:06:53"},"selected":true},{"id":"row-228","row":{"code":"EQP-002","id":"M-10682","sent":"09:06:55"},"selected":true},{"id":"row-229","row":{"code":"EQP-039","id":"M-10685","sent":"09:06:57"},"selected":true},{"id":"row-230","row":{"code":"EQP-076","id":"M-10688","sent":"09:06:59"},"selected":true},{"id":"row-231","row":{"code":"EQP-113","id":"M-10691","sent":"09:07:00"},"selected":true},{"id":"row-232","row":{"code":"EQP-030","id":"M-10694","sent":"09:07:02"},"selected":true},{"id":"row-233","row":{"code":"EQP-067","id":"M-10697","sent":"09:07:04"},"selected":true},{"id":"row-234","row":{"code":"EQP-104","id":"M-10700","sent":"09:07:06"},"selected":true},{"id":"row-235","row":{"code":"EQP-021","id":"M-10703","sent":"09:07:08"},"selected":true},{"id":"row-236","row":{"code":"EQP-058","id":"M-10706","sent":"09:07:09"},"selected":true},{"id":"row-237","row":{"code":"EQP-095","id":"M-10709","sent":"09:07:11"},"selected":true},{"id":"row-238","row":{"code":"EQP-012","id":"M-10712","sent":"09:07:13"},"selected":true},{"id":"row-239","row":{"code":"EQP-049","id":"M-10715","sent":"09:07:15"},"selected":true},{"id":"row-240","row":{"code":"EQP-086","id":"M-10718","sent":"09:07:17"},"selected":true},{"id":"row-241","row":{"code":"EQP-003","id":"M-10721","sent":"09:07:18"},"selected":true},{"id":"row-242","row":{"code":"EQP-040","id":"M-10724","sent":"09:07:20"},"selected":true},{"id":"row-243","row":{"code":"EQP-077","id":"M-10727","sent":"09:07:22"},"selected":true},{"id":"row-244","row":{"code":"EQP-114","id":"M-10730","sent":"09:07:24"},"selected":true},{"id":"row-245","row":{"code":"EQP-031","id":"M-10733","sent":"09:07:26"},"selected":true},{"id":"row-246","row":{"code":"EQP-068","id":"M-10736","sent":"09:07:27"},"selected":true},{"id":"row-247","row":{"code":"EQP-105","id":"M-10739","sent":"09:07:29"},"selected":true},{"id":"row-248","row":{"code":"EQP-022","id":"M-10742","sent":"09:07:31"},"selected":true},{"id":"row-249","row":{"code":"EQP-059","id":"M-10745","sent":"09:07:33"},"selected":true},{"id":"row-250","row":{"code":"EQP-096","id":"M-10748","sent":"09:07:35"},"selected":true},{"id":"row-251","row":{"code":"EQP-013","id":"M-10751","sent":"09:07:36"},"selected":true},{"id":"row-252","row":{"code":"EQP-050","id":"M-10754","sent":"09:07:38"},"selected":true},{"id":"row-253","row":{"code":"EQP-087","id":"M-10757","sent":"09:07:40"},"selected":true},{"id":"row-254","row":{"code":"EQP-004","id":"M-10760","sent":"09:07:42"},"selected":true},{"id":"row-255","row":{"code":"EQP-041","id":"M-10763","sent":"09:07:44"},"selected":true},{"id":"row-256","row":{"code":"EQP-078","id":"M-10766","sent":"09:07:46"},"selected":true},{"id":"row-257","row":{"code":"EQP-115","id":"M-10769","sent":"09:07:47"},"selected":true},{"id":"row-258","row":{"code":"EQP-032","id":"M-10772","sent":"09:07:49"},"selected":true},{"id":"row-259","row":{"code":"EQP-069","id":"M-10775","sent":"09:07:51"},"selected":true},{"id":"row-260","row":{"code":"EQP-106","id":"M-10778","sent":"09:07:53"},"selected":true},{"id":"row-261","row":{"code":"EQP-023","id":"M-10781","sent":"09:07:55"},"selected":true},{"id":"row-262","row":{"code":"EQP-060","id":"M-10784","sent":"09:07:56"},"selected":true},{"id":"row-263","row":{"code":"EQP-097","id":"M-10787","sent":"09:07:58"},"selected":true},{"id":"row-264","row":{"code":"EQP-014","id":"M-10790","sent":"09:08:00"},"selected":true},{"id":"row-265","row":{"code":"EQP-051","id":"M-10793","sent":"09:08:02"},"selected":true},{"id":"row-266","row":{"code":"EQP-088","id":"M-10796","sent":"09:08:04"},"selected":true},{"id":"row-267","row":{"code":"EQP-005","id":"M-10799","sent":"09:08:05"},"selected":true},{"id":"row-268","row":{"code":"EQP-042","id":"M-10802","sent":"09:08:07"},"selected":true},{"id":"row-269","row":{"code":"EQP-079","id":"M-10805","sent":"09:08:09"},"selected":true},{"id":"row-270","row":{"code":"EQP-116","id":"M-10808","sent":"09:08:11"},"selected":true},{"id":"row-271","row":{"code":"EQP-033","id":"M-10811","sent":"09:08:13"},"selected":true},{"id":"row-272","row":{"code":"EQP-070","id":"M-10814","sent":"09:08:14"},"selected":true},{"id":"row-273","row":{"code":"EQP-107","id":"M-10817","sent":"09:08:16"},"selected":true},{"id":"row-274","row":{"code":"EQP-024","id":"M-10820","sent":"09:08:18"},"selected":true},{"id":"row-275","row":{"code":"EQP-061","id":"M-10823","sent":"09:08:20"},"selected":true},{"id":"row-276","row":{"code":"EQP-098","id":"M-10826","sent":"09:08:22"},"selected":true},{"id":"row-277","row":{"code":"EQP-015","id":"M-10829","sent":"09:08:23"},"selected":true},{"id":"row-278","row":{"code":"EQP-052","id":"M-10832","sent":"09:08:25"},"selected":true},{"id":"row-279","row":{"code":"EQP-089","id":"M-10835","sent":"09:08:27"},"selected":true},{"id":"row-280","row":{"code":"EQP-006","id":"M-10838","sent":"09:08:29"},"selected":true},{"id":"row-281","row":{"code":"EQP-043","id":"M-10841","sent":"09:08:31"},"selected":true},{"id":"row-282","row":{"code":"EQP-080","id":"M-10844","sent":"09:08:33"},"selected":true},{"id":"row-283","row":{"code":"EQP-117","id":"M-10847","sent":"09:08:34"},"selected":true},{"id":"row-284","row":{"code":"EQP-034","id":"M-10850","sent":"09:08:36"},"selected":true},{"id":"row-285","row":{"code":"EQP-071","id":"M-10853","sent":"09:08:38"},"selected":true},{"id":"row-286","row":{"code":"EQP-108","id":"M-10856","sent":"09:08:40"},"selected":true},{"id":"row-287","row":{"code":"EQP-025","id":"M-10859","sent":"09:08:42"},"selected":true},{"id":"row-288","row":{"code":"EQP-062","id":"M-10862","sent":"09:08:43"},"selected":true},{"id":"row-289","row":{"code":"EQP-099","id":"M-10865","sent":"09:08:45"},"selected":true},{"id":"row-290","row":{"code":"EQP-016","id":"M-10868","sent":"09:08:47"},"selected":true},{"id":"row-291","row":{"code":"EQP-053","id":"M-10871","sent":"09:08:49"},"selected":true},{"id":"row-292","row":{"code":"EQP-090","id":"M-10874","sent":"09:08:51"},"selected":true},{"id":"row-293","row":{"code":"EQP-007","id":"M-10877","sent":"09:08:52"},"selected":true},{"id":"row-294","row":{"code":"EQP-044","id":"M-10880","sent":"09:08:54"},"selected":true},{"id":"row-295","row":{"code":"EQP-081","id":"M-10883","sent":"09:08:56"},"selected":true},{"id":"row-296","row":{"code":"EQP-118","id":"M-10886","sent":"09:08:58"},"selected":true},{"id":"row-297","row":{"code":"EQP-035","id":"M-10889","sent":"09:09:00"},"selected":true},{"id":"row-298","row":{"code":"EQP-072","id":"M-10892","sent":"09:09:01"},"selected":true},{"id":"row-299","row":{"code":"EQP-109","id":"M-10895","sent":"09:09:03"},"selected":true},{"id":"row-300","row":{"code":"EQP-026","id":"M-10898","sent":"09:09:05"},"selected":true},{"id":"row-301","row":{"code":"EQP-063","id":"M-10901","sent":"09:09:07"},"selected":true},{"id":"row-302","row":{"code":"EQP-100","id":"M-10904","sent":"09:09:09"},"selected":true},{"id":"row-303","row":{"code":"EQP-017","id":"M-10907","sent":"09:09:10"},"selected":true},{"id":"row-304","row":{"code":"EQP-054","id":"M-10910","sent":"09:09:12"},"selected":true},{"id":"row-305","row":{"code":"EQP-091","id":"M-10913","sent":"09:09:14"},"selected":true},{"id":"row-306","row":{"code":"EQP-008","id":"M-10916","sent":"09:09:16"},"selected":true},{"id":"row-307","row":{"code":"EQP-045","id":"M-10919","sent":"09:09:18"},"selected":true},{"id":"row-308","row":{"code":"EQP-082","id":"M-10922","sent":"09:09:20"},"selected":true},{"id":"row-309","row":{"code":"EQP-119","id":"M-10925","sent":"09:09:21"},"selected":true},{"id":"row-310","row":{"code":"EQP-036","id":"M-10928","sent":"09:09:23"},"selected":true},{"id":"row-311","row":{"code":"EQP-073","id":"M-10931","sent":"09:09:25"},"selected":true},{"id":"row-312","row":{"code":"EQP-110","id":"M-10934","sent":"09:09:27"},"selected":true},{"id":"row-313","row":{"code":"EQP-027","id":"M-10937","sent":"09:09:29"},"selected":true},{"id":"row-314","row":{"code":"EQP-064","id":"M-10940","sent":"09:09:30"},"selected":true},{"id":"row-315","row":{"code":"EQP-101","id":"M-10943","sent":"09:09:32"},"selected":true},{"id":"row-316","row":{"code":"EQP-018","id":"M-10946","sent":"09:09:34"},"selected":true},{"id":"row-317","row":{"code":"EQP-055","id":"M-10949","sent":"09:09:36"},"selected":true},{"id":"row-318","row":{"code":"EQP-092","id":"M-10952","sent":"09:09:38"},"selected":true},{"id":"row-319","row":{"code":"EQP-009","id":"M-10955","sent":"09:09:39"},"selected":true},{"id":"row-320","row":{"code":"EQP-046","id":"M-10958","sent":"09:09:41"},"selected":true},{"id":"row-321","row":{"code":"EQP-083","id":"M-10961","sent":"09:09:43"},"selected":true},{"id":"row-322","row":{"code":"EQP-120","id":"M-10964","sent":"09:09:45"},"selected":true},{"id":"row-323","row":{"code":"EQP-037","id":"M-10967","sent":"09:09:47"},"selected":true},{"id":"row-324","row":{"code":"EQP-074","id":"M-10970","sent":"09:09:48"},"selected":true},{"id":"row-325","row":{"code":"EQP-111","id":"M-10973","sent":"09:09:50"},"selected":true},{"id":"row-326","row":{"code":"EQP-028","id":"M-10976","sent":"09:09:52"},"selected":true},{"id":"row-327","row":{"code":"EQP-065","id":"M-10979","sent":"09:09:54"},"selected":true},{"id":"row-328","row":{"code":"EQP-102","id":"M-10982","sent":"09:09:56"},"selected":true}],"count":328,"field_labels":{"code":"설비 코드","id":"메시지 번호","sent":"송신 시각"}}},"miss":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"code":"EQP-065","id":"M-10259","sent":"09:02:40","state":"기록 없음"},"selected":true},{"id":"row-2","row":{"code":"EQP-116","id":"M-10808","sent":"09:08:11","state":"기록 없음"},"selected":true}],"count":2,"field_labels":{"code":"설비 코드","id":"메시지 번호","sent":"송신 시각","state":"수신 기록"}}},"check":{"status":"waiting_confirmation","decisions":{}}}}},{"workflow":{"id":"f5ae6ed4-8a0b-416d-b766-79dc3bd67e62","name":"EMS 서버 상태 점검","description":"운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.","published_version":1,"published":{"id":"f5ae6ed4-8a0b-416d-b766-79dc3bd67e62","name":"EMS 서버 상태 점검","system_id":"EMS","category":"ops","nodes":{"s1":{"type":"t","id":"s1","name":"서버 상태 조회","parent":"p-30494afb68bd","children":["disk","monitor"],"deps":[]},"disk":{"id":"disk","parent":"s1","type":"j","name":"디스크 사용률 확인","children":[],"deps":[],"human_confirmation":true,"mode":"tool","result_block":"human_confirm","api_binding":{"operation_id":"api-cf633b611be14c39ad9e69807054bdc8","version":1,"inputs":{"server":{"input":"server"}},"outputs":["usage"]},"inputs":[{"id":"server","name":"서버명","type":"text","scope":"run","required":true,"source":{"api_operation_id":"api-cf633b611be14c39ad9e69807054bdc8"}}]},"monitor":{"id":"monitor","parent":"s1","type":"j","name":"서비스 동작 확인","children":[],"deps":[],"human_confirmation":true,"mode":"tool","result_block":"human_confirm","api_binding":{"operation_id":"api-35435480889c453d9133b0b2db7dede7","version":1,"inputs":{"name":{"constant":"EMS-01 / EMS Web"}},"outputs":["health","last"]}},"s2":{"type":"t","id":"s2","name":"운영 기준 확인","parent":"p-30494afb68bd","children":["judge"],"deps":[]},"judge":{"id":"judge","parent":"s2","type":"j","name":"조치 필요 여부 판단","children":[],"deps":["disk","monitor"],"human_confirmation":true,"mode":"human","instructions":"팀의 운영 기준과 조회한 두 결과를 비교하고, 조치가 필요하면 담당자에게 알립니다.","result_block":"human_confirm","confirmation_items":[{"id":"chk0","name":"디스크 사용률을 운영 기준과 비교"},{"id":"chk1","name":"서비스 상태와 마지막 응답 시각 확인"}]},"p-30494afb68bd":{"id":"p-30494afb68bd","name":"EMS 서버 상태 점검","type":"p","parent":null,"children":["s1","s2"],"deps":[]}},"description":"운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.","resource_versions":{"skills":{}}}},"operations":{"api_catalog":{"apis":[{"example":null,"fields":[{"label":"디스크 사용률 (%)","path":"usage","type":"integer"}],"group_ids":[],"id":"api-cf633b611be14c39ad9e69807054bdc8","inputs":[{"in":"query","label":"서버명","name":"server","required":true,"type":"string","wire_name":"server"}],"method":"GET","name":"디스크 사용률 조회","purpose":"입력한 서버의 전체 저장 공간 중 사용 중인 비율을 조회합니다.","result_path":"","revision":1,"service_id":"svc-6e88ac8692df4c2aac3b13338ec1aa5b","state":"active","url":"https://tools.example/usage","version":1,"can_use":true},{"example":null,"fields":[{"label":"서비스 상태","path":"health","type":"string"},{"label":"마지막 응답","path":"last","type":"string"}],"group_ids":[],"id":"api-35435480889c453d9133b0b2db7dede7","inputs":[{"in":"query","label":"서비스명","name":"name","required":true,"type":"string","wire_name":"name"}],"method":"GET","name":"서비스 상태 조회","purpose":"서버에서 실행 중인 EMS 서비스의 상태와 마지막 응답 시각을 확인합니다.","result_path":"","revision":1,"service_id":"svc-6e88ac8692df4c2aac3b13338ec1aa5b","state":"active","url":"https://tools.example/health","version":1,"can_use":true}],"services":[{"id":"svc-6e88ac8692df4c2aac3b13338ec1aa5b","name":"EMS","revision":1}]}},"run":{"jobs":{"disk":{"status":"completed","inputs":{"server":"EMS-01"},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"usage":82},"selected":true}],"count":1,"field_labels":{"usage":"디스크 사용률 (%)"}}},"monitor":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"health":"가동 중","last":"09:10:05"},"selected":true}],"count":1,"field_labels":{"health":"서비스 상태","last":"마지막 응답"}}},"judge":{"status":"waiting_confirmation","decisions":{"chk0":{"item_id":"chk0","verdict":"completed"}}}}}},{"workflow":{"id":"9e41ae77-4753-469a-bae6-ba64800988e6","name":"Confluence 문서 조회","description":"검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.","published_version":1,"published":{"id":"9e41ae77-4753-469a-bae6-ba64800988e6","name":"Confluence 문서 조회","system_id":"EMS","category":"ops","nodes":{"s1":{"type":"t","id":"s1","name":"관련 문서 검색","parent":"p-4ed0a5d15c28","children":["query"],"deps":[]},"query":{"id":"query","parent":"s1","type":"j","name":"점검 문서 검색","children":[],"deps":[],"human_confirmation":true,"mode":"tool","result_block":"list_confirm","api_binding":{"operation_id":"api-0b31c1dfc3634f67969bb39a9f8620b4","version":1,"inputs":{"text":{"input":"text"}},"outputs":["page","title"]},"inputs":[{"id":"text","name":"검색어","type":"text","scope":"run","required":true,"source":{"api_operation_id":"api-0b31c1dfc3634f67969bb39a9f8620b4"}}]},"s2":{"type":"t","id":"s2","name":"선택한 문서 읽기","parent":"p-4ed0a5d15c28","children":["page"],"deps":[]},"page":{"id":"page","parent":"s2","type":"j","name":"선택한 문서 본문 조회","children":[],"deps":["query"],"human_confirmation":true,"mode":"tool","result_block":"human_confirm","api_binding":{"operation_id":"api-66749f0e76614b1984568669b3a0d6cd","version":1,"inputs":{"key":{"result":{"confirmed":true,"job_id":"query","field":"page"}}},"outputs":["title","date","body"]}},"p-4ed0a5d15c28":{"id":"p-4ed0a5d15c28","name":"Confluence 문서 조회","type":"p","parent":null,"children":["s1","s2"],"deps":[]}},"description":"검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.","resource_versions":{"skills":{}}}},"operations":{"api_catalog":{"apis":[{"example":null,"fields":[{"label":"문서 번호","path":"page","type":"string"},{"label":"문서 제목","path":"title","type":"string"}],"group_ids":[],"id":"api-0b31c1dfc3634f67969bb39a9f8620b4","inputs":[{"in":"query","label":"검색어","name":"text","required":true,"type":"string","wire_name":"text"}],"method":"GET","name":"Confluence 문서 검색","purpose":"검색어가 포함된 문서를 찾습니다. 읽을 문서 한 건을 선택해 확정하세요.","result_path":"records","revision":1,"service_id":"svc-f9d80fb8177e4921babd339756e78cfd","state":"active","url":"https://tools.example/search","version":1,"can_use":true},{"example":null,"fields":[{"label":"문서 제목","path":"title","type":"string"},{"label":"개정일","path":"date","type":"string"},{"label":"본문","path":"body","type":"string"}],"group_ids":[],"id":"api-66749f0e76614b1984568669b3a0d6cd","inputs":[{"in":"query","label":"문서 번호","name":"key","required":true,"type":"string","wire_name":"key"}],"method":"GET","name":"Confluence 본문 조회","purpose":"선택한 문서 번호로 최신 개정일과 내용을 불러옵니다.","result_path":"","revision":1,"service_id":"svc-f9d80fb8177e4921babd339756e78cfd","state":"active","url":"https://tools.example/page","version":1,"can_use":true}],"services":[{"id":"svc-f9d80fb8177e4921babd339756e78cfd","name":"Confluence","revision":1}]}},"run":{"jobs":{"query":{"status":"completed","inputs":{"text":"점검"},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"page":"DOC-014","title":"설비 인수인계 점검표"},"selected":false},{"id":"row-2","row":{"page":"DOC-027","title":"라인 점검 표준 절차"},"selected":true},{"id":"row-3","row":{"page":"DOC-031","title":"주간 점검 현황"},"selected":false},{"id":"row-4","row":{"page":"DOC-045","title":"점검 계획서 작성 방법"},"selected":false}],"count":4,"field_labels":{"page":"문서 번호","title":"문서 제목"}}},"page":{"status":"completed","inputs":{},"result":{"completeness":"complete","status":"succeeded","items":[{"id":"row-1","row":{"title":"라인 점검 표준 절차","date":"2026-12-09","body":"점검표에서 담당 라인을 확인합니다. 설비 번호와 점검 시각을 기록하고, 이상이 있으면 관련 내역을 첨부합니다."},"selected":true}],"count":1,"field_labels":{"title":"문서 제목","date":"개정일","body":"본문"}}}}}},{"workflow":{"id":"62f588cf-deee-4ad1-b7ad-134b9f4c3aa9","name":"설비 외관 점검","description":"설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.","published_version":1,"published":{"id":"62f588cf-deee-4ad1-b7ad-134b9f4c3aa9","name":"설비 외관 점검","system_id":"EMS","category":"ops","nodes":{"s1":{"type":"t","id":"s1","name":"점검 대상 확인","parent":"p-0b30b1067def","children":["identify"],"deps":[]},"identify":{"id":"identify","parent":"s1","type":"j","name":"설비 번호 대조","children":[],"deps":[],"human_confirmation":true,"mode":"human","instructions":"점검표의 설비 번호와 설비에 부착된 라벨을 비교하세요.","result_block":"human_confirm","confirmation_items":[{"id":"chk0","name":"설비 번호 일치"},{"id":"chk1","name":"대상 라인 일치"}]},"s2":{"type":"t","id":"s2","name":"설비 외관 확인","parent":"p-0b30b1067def","children":["inspect"],"deps":[]},"inspect":{"id":"inspect","parent":"s2","type":"j","name":"외관과 표시 상태 살펴보기","children":[],"deps":["identify"],"human_confirmation":true,"mode":"human","instructions":"지정된 점검 위치에서 설비의 외관과 표시 상태를 확인하세요.","result_block":"human_confirm","confirmation_items":[{"id":"chk0","name":"외관의 파손 여부 확인"},{"id":"chk1","name":"표시등과 표시창의 상태 확인"},{"id":"chk2","name":"바닥의 누유 흔적 확인"}]},"s3":{"type":"t","id":"s3","name":"점검 내용 기록","parent":"p-0b30b1067def","children":["note"],"deps":[]},"note":{"id":"note","parent":"s3","type":"j","name":"점검 기록 마무리","children":[],"deps":["inspect"],"human_confirmation":true,"mode":"human","instructions":"현장 점검표에 결과를 남기고 이상이 있으면 담당자에게 공유합니다.","result_block":"human_confirm","confirmation_items":[{"id":"chk0","name":"점검표에 결과 기록"},{"id":"chk1","name":"이상 유무와 공유 대상 확인"}]},"p-0b30b1067def":{"id":"p-0b30b1067def","name":"설비 외관 점검","type":"p","parent":null,"children":["s1","s2","s3"],"deps":[]}},"description":"설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.","resource_versions":{"skills":{}}}},"operations":{"api_catalog":{"apis":[],"services":[]}},"run":{"jobs":{"identify":{"status":"completed","decisions":{"chk0":{"item_id":"chk0","verdict":"completed"},"chk1":{"item_id":"chk1","verdict":"completed"}}},"inspect":{"status":"waiting_confirmation","decisions":{"chk0":{"item_id":"chk0","verdict":"completed"},"chk1":{"item_id":"chk1","verdict":"completed"}}},"note":{"status":"blocked","decisions":{}}}}}]
+</script>
+<script id="renderer">
+'use strict';
+const $=id=>document.getElementById(id);
+const examples=JSON.parse($('examples').textContent);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>x.toLocaleString('ko-KR');
+const showVal=x=>x==null?'값 없음':typeof x==='number'?fmt(x):typeof x==='boolean'?(x?'예':'아니요'):Array.isArray(x)?'목록 '+fmt(x.length)+'건':typeof x==='object'?JSON.stringify(x):x===''?'빈 값':String(x);
+const short=(x,n=42)=>x.length>n?x.slice(0,n)+'…':x;
+const icons={
+ down:'m6 9 6 6 6-6',jump:'M6 18 18 6H8m10 0v10',
+ tickmark:'m5 12 4 4L19 6',person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a8 6 0 0 1 16 0v2',
+ screen:'M3 4h18v12H3zM12 16v4m-4 0h8',
+ box:'m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9',
+ ok:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-15 0 3 3 7-7',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2'
+};
+const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`;
+// Build the same view model for each publication. Order comes from the tree,
+// and consumers are the reverse of field bindings, never just the next row.
+function model(record,withRun){
+ const w=record.workflow,def=w.published?.definition||w.published, nodes=def.nodes;
+ const cat=record.operations?.api_catalog?.apis||[];
+ const root=Object.values(nodes).find(n=>n.type==='p');
+ const children=n=>(n.children||[]).map(k=>nodes[k]).filter(Boolean);
+ const jobs=new Map(),stages=children(root).filter(n=>n.type==='t').map((s,i)=>{
+  const stage={title:s.name,desc:s.instructions||s.description,idx:i,rows:[]};
+  for(const node of children(s).filter(n=>n.type==='j')){
+   const b=node.api_binding, op=b&&cat.find(a=>a.id===b.operation_id&&a.version===b.version&&a.can_use!==false);
+   const log=withRun?record.run?.jobs?.[node.id]:undefined;
+   const forbidden=!!(b&&!op||log?.evidence_access);
+   const invalid=forbidden||log?.result_stale||['review_required','blocked','unknown','failed','partial','cancelled','running'].includes(log?.status)||
+        ['partial','unknown','failed'].includes(log?.result?.status)||['partial','unknown'].includes(log?.result?.completeness);
+   const rows=!invalid&&Array.isArray(log?.result?.items)?log.result.items.filter(x=>x.row):null;
+   const selected=(rows||[]).filter(item=>item.selected!==false);
+   const usable=!invalid&&rows&&log?.status==='completed';
+   const cols=(b?.outputs||[]).map(path=>({path,label:op?.fields?.find(f=>f.path===path)?.label||path}));
+   const id=node.id;
+   const j={id,stage,node,num:(i+1)+'.'+(stage.rows.length+1),b,op,cols,log,rows,selected,usable,invalid,forbidden,
+    many:!!(op?.result_path||Array.isArray(op?.example)||node.result_block==='list_confirm'||rows?.length>1),
+    checks:node.confirmation_items||[],bindings:[],consumers:[],requires:[],dependents:[]};
+   stage.rows.push(j);jobs.set(id,j);
+  }
+  return stage;
+ });
+ for(const j of jobs.values()){
+  const upstream=new Set();
+  for(const [key,spec] of Object.entries(j.b?.inputs||{})){
+   const input=j.op?.inputs?.find(x=>x.name===key);
+   const entry={key,label:input?.label||key,spec};
+   if(spec.result){
+    const from=jobs.get(spec.result.job_id);
+    const field=from?.cols.find(f=>f.path===spec.result.field);
+    entry.from=from;entry.field=field;
+    if(from&&field){
+     from.consumers.push({to:j,entry});upstream.add(from.id);
+    }
+   }
+   j.bindings.push(entry);
+  }
+  for(const k of new Set([...(j.node.deps||[]),j.node.result_source_job_id].filter(Boolean))){
+   const prior=jobs.get(k);if(!prior||upstream.has(k))continue;
+   const why=k===j.node.result_source_job_id?'결과 참고':'선행 작업';
+   j.requires.push({prior,why});prior.dependents.push({to:j,why});
+  }
+ }
+ return {w,def,stages,jobs,withRun};
+}
+let view,active=0,after=false;
+const expanded=new Set();
+const caption=j=>j.num+' '+j.node.name;
+const jump=(j,txt=caption(j))=>`<button class="jump" data-jump="${esc(j.id)}">${esc(txt)}${icon('jump')}</button>`;
+function fieldValue(row,field){return showVal(row?.row?.[field.path]);}
+function status(j){
+ if(j.forbidden)return '확인 권한 없음';
+ if(j.log?.result_stale)return '재확인 필요';
+ const states={failed:'실행 실패',unknown:'결과 미확인',partial:'일부만 조회',blocked:'선행 작업 대기',running:'실행 중',cancelled:'취소됨',review_required:'재확인 필요',excluded:'제외'};
+ if(j.invalid)return states[j.log?.status]||'결과 확인 필요';
+ if(!j.log)return '실행 전';
+ if(j.log.status==='completed')return j.b?'결과 확정':'확인 완료';
+ return '확인 필요';
+}
+function checked(j,x){
+ return !j.invalid&&Object.values(j.log?.decisions||{}).some(d=>d.item_id===x.id&&d.verdict==='completed');
+}
+function count(j){
+ if(!after||j.invalid)return '';
+ if(j.checks.length)return j.checks.filter(x=>checked(j,x)).length+' / '+j.checks.length+'개 확인';
+ if(!j.rows)return '';
+ if(!j.rows.length)return '조회 결과 없음';
+ if(j.many)return fmt(j.rows.length)+'건'+(j.selected.length!==j.rows.length?' 중 '+j.selected.length+'건 선택':'');
+ return short(j.cols.slice(0,2).map(c=>c.label+' '+fieldValue(j.rows[0],c)).join(' · '),44);
+}
+function rowState(stage){
+ const rows=stage.rows, single=rows.length===1, first=rows[0];
+ const types=new Set(rows.map(j=>j.b?'도구 사용':'직접 확인'));
+ const common=rows.length&&rows.every(j=>status(j)===status(first));
+ const statusText=after?(common?status(first):rows.filter(j=>j.log?.status==='completed'&&!j.invalid).length+' / '+rows.length+' 완료'):types.size===1?[...types][0]:'혼합 작업';
+ const text=single?count(first):'작업 '+rows.length+'개';
+ const done=after&&rows.length&&rows.every(j=>j.log?.status==='completed'&&!j.invalid);
+ const tone=done?'done':after?'wait':first?.b?'tool':'human';
+ return `<span class="result">${esc(text)}</span><span class="status" data-tone="${tone}">${icon(done?'ok':after?'clock':first?.b?'screen':'person')}${esc(statusText)}</span>`;
+}
+function cable(n=1){
+ const anchors=Array.from({length:n},(_,i)=>(i+.5)*100/n);
+ const d=n===1?'M0 50H56':anchors.map(v=>'M0 '+v+' H22').join(' ')+
+  ' M22 '+anchors[0]+' V'+anchors.at(-1)+' M22 50 H56';
+ return `<div class="cable" aria-hidden="true"><svg viewBox="0 0 60 100" preserveAspectRatio="none"><path d="${d} M49 46 L56 50 49 54"/></svg></div>`;
+}
+function port(j,entry){
+ const {from,spec,label,field}=entry;
+ let value='',origin='',title=label,detail='';
+ if(spec.result){
+  if(!from||!field||from.forbidden)return `<div class="port">${esc(label)} · 연결 확인 필요</div>`;
+  title=field.label;
+  if(after&&from.usable){
+   value=from.selected.length===1?fieldValue(from.selected[0],field):fmt(from.selected.length)+'건';
+   if(from.selected.length!==from.rows.length)detail='선택한 값';
+  }else if(after)detail='앞 작업 확인 필요';
+  origin=jump(from);
+ }else if(spec.input){
+  const local=j.node.inputs?.find(i=>i.id===spec.input);
+  title=local?.name||label;
+  origin='실행할 때 직접 입력';
+  if(after&&Object.hasOwn(j.log?.inputs||{},spec.input))value=showVal(j.log.inputs[spec.input]);
+ }else if(spec.context){
+  origin='업무 설정에서 가져옴';value=spec.context==='system_id'?'시스템':'공장';
+ }else if(Object.hasOwn(spec,'constant')){
+  origin='미리 지정된 값';value=showVal(spec.constant);
+ }else origin='입력 설정 확인 필요';
+ return `<div class="port"><div class="label"><span>${esc(title)}</span>${value!==''?`<span class="value">${esc(short(value,26))}</span>`:''}</div><div class="caption">${origin}${detail?`<span>${detail}</span>`:''}</div></div>`;
+}
+function resultBox(j){
+ if(!j.cols.length)return '';
+ const title=after?'조회 결과':'받을 결과';
+ let body='',number='';
+ if(!after){
+  number=j.many?'<span>목록</span>':'';
+  body=`<p>${esc(j.cols.map(c=>c.label).join(' · '))}</p>`;
+ }else if(!j.rows){body='<p>'+esc(status(j))+'</p>';}
+ else if(!j.rows.length)body='<p>조회 결과 없음</p>';
+ else if(j.many){
+  number='<b>'+fmt(j.rows.length)+'건</b>';
+  const chosen=j.selected.length!==j.rows.length;
+  const label=j.cols.map(c=>c.label).join(' · ');
+  body='<p class="cap">'+esc(label)+'</p>';
+  if(chosen){
+   body+=`<div class="minor">선택한 ${j.selected.length}건${j.selected.length===1?' · '+esc(short(fieldValue(j.selected[0],j.cols[0]))):''}</div>`;
+  }else if(j.rows.length<=3){
+   body+=j.rows.map(r=>'<div class="minor">'+esc(short(j.cols.map(c=>fieldValue(r,c)).join(' · '),65))+'</div>').join('');
+  }else{
+   body+='<div class="minor">첫 번째 결과　'+esc(short(j.cols.map(c=>fieldValue(j.rows[0],c)).join(' · '),58))+'</div>';
+  }
+ }else{
+  body=j.cols.map(c=>{
+   const value=fieldValue(j.rows[0],c);
+   const single=j.cols.length===1;
+   const long=value.length>24;
+   return `<div class="field${long?' long':''}">${esc(c.label)}<strong class="${single&&!long?'big':''}">${esc(value)}</strong></div>`;
+  }).join('');
+ }
+ return `<div class="panel output"><h5>${title}${number}</h5>${body}</div>`;
+}
+function connection(j){
+ if(j.forbidden)return '';
+ const mapped=j.consumers.map(({to,entry})=>{
+  let verb=!after?'확정 후 전달':j.usable&&j.selected.length?'전달 항목':'전달 대기';
+  const name=entry.field.label+(after&&j.usable&&j.selected.length?' '+(j.selected.length===1?short(fieldValue(j.selected[0],entry.field),22):fmt(j.selected.length)+'건'):'');
+  return `<div class="route"><span>${verb}</span><b class="linked">${esc(name)}</b><span class="lineTo"></span>${jump(to)}</div>`;
+ });
+ const related=j.dependents.map(({to,why})=>`<div class="route passive"><span>${why==='결과 참고'?why:'다음 순서'}</span><span class="lineTo"></span>${jump(to)}</div>`);
+ return mapped.length+related.length?'<div class="destinations">'+mapped.join('')+related.join('')+'</div>':'';
+}
+function human(j){
+ const instructions=j.node.instructions||j.node.description||'등록된 안내가 없습니다.';
+ const choices=j.checks.map(x=>{
+  const yes=after&&checked(j,x);
+  return `<li><span role="img" aria-label="${yes?'확인 완료':'미확인'}" class="tick${yes?' y':''}">${yes?icon('tickmark'):''}</span><span>${esc(x.name)}</span></li>`;
+ }).join('');
+ return `<div class="manual${choices?'':' simple'}"><div><h5>${icon('person')}담당자가 할 일</h5><p>${esc(instructions)}</p></div>
+ ${choices?`<div class="checklist"><h5>확인 항목<span>${after?esc(count(j)):j.checks.length+'개'}</span></h5><ul>${choices}</ul></div>`:''}</div>`;
+}
+function tool(j){
+ if(j.forbidden)return '<div class="well">연결된 도구의 버전과 사용 권한을 확인해 주세요.</div>';
+ const inputs=j.bindings.map(e=>port(j,e));
+ const outputs=resultBox(j);
+ const txt=j.node.instructions||j.node.description||j.op.purpose||j.op.name;
+ return `<div class="diagram${!inputs.length?' noInput':''}${!outputs?' noOutput':''}">
+ ${inputs.length?`<div class="sources" style="grid-template-rows:repeat(${inputs.length},1fr)">${inputs.join('')}</div>${cable(inputs.length)}`:''}
+ <div class="panel action"><h5>${icon('screen')}처리 방법</h5><p>${esc(txt)}</p></div>
+ ${outputs?cable()+outputs:''}</div>`;
+}
+function api(j){
+ if(!j.op||j.forbidden)return '';
+ const row=(label,text)=>`<div class="apirow"><b>${esc(label)}</b><span>${esc(text)}</span></div>`;
+ const inputs=j.bindings.map(e=>{
+  const origin=e.from?caption(e.from)+' · '+(e.field?.label||e.spec.result.field):e.spec.input?'실행 입력':e.spec.context?'업무 설정':'고정값';
+  return row(e.label+' ('+e.key+')',origin);
+ });
+ return `<details class="api"><summary>API 상세 · ${esc(j.op.name)}</summary><div class="apiinfo">
+ ${row('연결 도구',j.op.name+' · v'+j.op.version+' · '+j.op.method+' '+j.op.url)}
+ ${row('용도',j.op.purpose)}${inputs.join('')}${j.cols.length?row('응답 항목',j.cols.map(c=>c.label+' ('+c.path+')').join(' · ')):''}
+ ${j.consumers.map(x=>row('전달 항목',x.entry.field.path+' → '+caption(x.to)+' · '+x.entry.label+' ('+x.entry.key+')')).join('')}
+ </div></details>`;
+}
+function listDetail(j){
+ if(!after||!j.rows?.length||!j.many||!j.cols.length)return '';
+ const chosen=j.selected.length!==j.rows.length;
+ return `<details class="data" data-data="${esc(j.id)}"><summary>결과 ${fmt(j.rows.length)}건 보기</summary>
+ <div class="tablebar"><input type="search" aria-label="결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+ <div class="grid"><table><thead><tr>${j.cols.map(c=>'<th scope="col">'+esc(c.label)+'</th>').join('')}${chosen?'<th scope="col">선택</th>':''}</tr></thead><tbody></tbody></table></div>
+ <div class="page"><button class="btn" data-page="-1">이전</button><span></span><button class="btn" data-page="1">다음</button></div></details>`;
+}
+function fill(det,page=0){
+ const j=view.jobs.get(det.dataset.data);
+ const q=det.querySelector('input').value.trim().toLowerCase();
+ const rows=j.rows.filter(r=>!q||j.cols.some(c=>fieldValue(r,c).toLowerCase().includes(q)));
+ const chosen=j.selected.length!==j.rows.length,size=8,pages=Math.ceil(rows.length/size);
+ page=Math.max(0,Math.min(pages-1,page));det.dataset.current=page;
+ const a=page*size;
+ det.querySelector('tbody').innerHTML=rows.slice(a,a+size).map(r=>`<tr class="${chosen&&r.selected!==false?'picked':''}">${j.cols.map(c=>'<td>'+esc(fieldValue(r,c))+'</td>').join('')}${chosen?'<td>'+(r.selected===false?'—':'선택됨')+'</td>':''}</tr>`).join('')||
+  `<tr><td colspan="${j.cols.length+Number(chosen)}">검색 결과가 없습니다.</td></tr>`;
+ det.querySelector('.tablebar span').textContent=rows.length?`${a+1}–${Math.min(a+size,rows.length)} / ${fmt(rows.length)}건`:'0건';
+ det.querySelector('.page').hidden=pages<=1;
+ det.querySelector('.page span').textContent=(page+1)+' / '+pages;
+ det.querySelector('[data-page="-1"]').disabled=page===0;
+ det.querySelector('[data-page="1"]').disabled=page===pages-1;
+}
+function job(j){
+ const references=j.requires.map(({prior,why})=>`<div class="prior">${why}　${jump(prior)}${after&&count(prior)?' · '+esc(count(prior)):''}</div>`).join('');
+ const tail=listDetail(j)+api(j)+connection(j);
+ return `<article class="subtask" data-job="${esc(j.id)}" tabindex="-1">
+ <h4 class="job"><span>${j.num}</span>${esc(j.node.name)}${j.stage.rows.length>1?'<small class="role">'+(after?esc(status(j)):j.b?'도구 사용':'직접 확인')+'</small>':''}</h4>
+ <div class="detail">${references}${j.b?tool(j):human(j)}${tail?'<div class="tail">'+tail+'</div>':''}</div></article>`;
+}
+function stage(s){
+ return `<section class="stage"><h3><button class="step" aria-controls="group-${s.idx}" data-stage="${s.idx}" aria-expanded="false"><span class="num">${s.idx+1}</span><span class="name">${esc(s.title)}</span>${rowState(s)}<span class="caret">${icon('down')}</span></button></h3>
+ <div class="content" id="group-${s.idx}" hidden>${s.desc?'<p class="flatnote">'+esc(s.desc)+'</p>':''}${s.rows.map(job).join('')}</div></section>`;
+}
+function fold(){
+ document.querySelectorAll('[data-stage]').forEach(b=>{
+  const open=expanded.has(+b.dataset.stage);
+  b.setAttribute('aria-expanded',open);$(b.getAttribute('aria-controls')).hidden=!open;
+ });
+ $('all').textContent=expanded.size===view.stages.length?'모두 접기':'모두 펼치기';
+}
+function render(first=false){
+ view=model(examples[active],after);
+ const all=Array.from(view.jobs.values());
+ if(first){
+  expanded.clear();
+  // Start on the richest handoff, or on a checklist for a manual procedure.
+  const rank=j=>Number(!!j.b)*3+j.bindings.filter(e=>e.from).length*4+j.consumers.length*3+j.bindings.length+Math.min(3,j.checks.length);
+  const item=all.reduce((a,j)=>!a||rank(j)>rank(a)?j:a,null);
+  if(all.length<=2&&view.stages.length===2&&all.some(j=>j.consumers.length))view.stages.forEach(s=>expanded.add(s.idx));
+  else expanded.add(item?.stage.idx??0);
+ }
+ document.querySelectorAll('[data-flow]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.flow===active));
+ $('title').textContent=view.w.name;
+ $('purpose').textContent=view.def.description||view.w.description||'';
+ $('totals').textContent='단계 '+view.stages.length+'개 · 작업 '+all.length+'개';
+ $('before').setAttribute('aria-pressed',!after);$('after').setAttribute('aria-pressed',after);
+ $('procedure').innerHTML=view.stages.map(stage).join('');fold();
+ const apiCount=all.filter(j=>j.b).length;
+ const pairs=all.reduce((sum,j)=>sum+j.consumers.length,0);
+ $('explain').textContent=after?'예시 결과와 확인 이력은 가상 데이터입니다.':'실행 전에는 등록된 절차와 받을 결과 항목을 보여줍니다.';
+ $('basis').innerHTML=`<strong>도구 작업 ${apiCount}개 · 직접 확인 작업 ${all.length-apiCount}개 · 작업 간 값 연결 ${pairs}개</strong>${apiCount?'도구의 입력 설정에서 값의 출처를 찾고, 다음 작업이 그 값을 사용할 때 연결선을 표시합니다. 실선은 값의 전달, 점선은 선행 관계나 참고를 뜻합니다. 결과를 입력으로 연결해도 다음 작업이 자동으로 실행되지는 않습니다.':'등록한 작업 안내와 확인 항목을 그대로 표시합니다. 도구가 없어도 업무 절차를 읽을 수 있습니다.'}`;
+}
+function openJob(id){
+ const j=view.jobs.get(id);if(!j)return;
+ expanded.clear();expanded.add(j.stage.idx);fold();
+ const el=Array.from(document.querySelectorAll('[data-job]')).find(node=>node.dataset.job===j.id);
+ el.focus({preventScroll:true});const r=el.getBoundingClientRect();
+ if(r.top<30||r.bottom>innerHeight-12)el.scrollIntoView({block:'center'});
+}
+$('flows').innerHTML=examples.map((it,i)=>`<button data-flow="${i}"><span class="index">${String(i+1).padStart(2,'0')}</span>${esc(it.workflow.name)}</button>`).join('');
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.flow!==undefined){active=Number(b.dataset.flow);render(true);}
+ else if(b.id==='before'||b.id==='after'){after=b.id==='after';render();}
+ else if(b.id==='all'){
+  if(expanded.size===view.stages.length)expanded.clear();
+  else view.stages.forEach(s=>expanded.add(s.idx));
+  fold();
+ }else if(b.dataset.stage!==undefined){
+  const k=+b.dataset.stage;if(expanded.has(k))expanded.delete(k);else expanded.add(k);fold();
+ }else if(b.dataset.jump!==undefined)openJob(b.dataset.jump);
+ else if(b.dataset.page){
+  const det=b.closest('.data');fill(det,Number(det.dataset.current)+Number(b.dataset.page));
+ }else if(b.id==='verify'){
+  const el=$('basis');el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden);b.textContent=el.hidden?'화면 구성 근거 보기':'화면 구성 근거 닫기';
+  if(!el.hidden)el.scrollIntoView({block:'nearest'});
+ }
+});
+$('procedure').addEventListener('toggle',e=>{if(e.target.matches('details.data')&&e.target.open)fill(e.target);},true);
+$('procedure').addEventListener('input',e=>{if(e.target.matches('details.data input'))fill(e.target.closest('details'));});
+render(true);
+</script>
+</body>
+</html>

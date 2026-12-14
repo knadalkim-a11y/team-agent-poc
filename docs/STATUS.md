@@ -4,13 +4,13 @@
 
 ## 사내 적용본
 
-- **사내 적용 성공(2026-12-14 사용자 보고)** — [PR #181 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/181) `9e10a9fd4ff0`으로 복구, 백업 검증과 기동 확인을 마쳤다. 버전은 복구 명령의 고정값과 [실행 687](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49182198904)을 대조해 식별했다. [보고값과 판단 근거](../evals/gsop-40-20261214.md#onsite-40)
+- **커밋까지 대조한 사내 적용본(2026-12-14 사용자 보고)** — [PR #181 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/181) `9e10a9fd4ff0`으로 복구, 백업 검증과 기동 확인을 마쳤다. 버전은 복구 명령의 고정값과 [실행 687](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49182198904)을 대조해 식별했다. [보고값과 판단 근거](../evals/gsop-40-20261214.md#onsite-40)
 - **포함된 화면** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md). [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
-- **사내 확인** — 게시 업무에 접속해 최신 v6의 5단계와 기존 v2 회차의 3단계를 확인했다. [회차 자동 선택 재현](../evals/gsop-40-20261214.md#published-41). 기존 자료 전반과 동료의 첫 등록은 미확인이다.
+- **사내 확인** — [41차](mockups/ees-work/published-20261214/README.md) 변경 이후 사용자가 업무 재선택 시 최신 게시본이 정상 표시된다고 확인했다. 당시의 전체 배포 SHA는 미확인이다. [기존 현상](../evals/gsop-40-20261214.md#published-41)
 
 ## 다음 하나
 
-**1단계 · 워크플로우 등록 편의성**을 먼저 점검한다. 처음 쓰는 담당자가 도구나 AI 없이 EMS 서버 점검 절차에 단계와 작업을 추가하고, 저장한 뒤 다시 찾아 수정하고 팀에 게시할 수 있는지 본다. [첫 등록 과정](07-team-quickstart.md#first-procedure-20261117)에서 [막히는 곳과 불필요한 조작](../evals/scenarios.md#workflow-usability)을 기록한다. 특히 마지막 줄이 저장됐는지, 동료가 볼 수 있는 게시본과 저장한 수정본을 구분하는지 확인한다.
+**다음 개선은 API 도구 등록과 작업 간 데이터 연결이다.** 처음 쓰는 담당자가 도구의 용도와 입력·응답 이름을 등록하고, 앞 작업에서 확정한 한 건 또는 여러 건을 후속 작업에 연결해 시험하는 과정을 [대표 과제](../evals/scenarios.md#workflow-usability)로 확인한다. 목록 조회와 선택 확정을 어디서 구분하기 어려운지 먼저 본다. [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117)의 사내 사용자 점검도 남아 있다.
 
 <a id="delivery-plan"></a>
 
@@ -18,9 +18,9 @@
 
 | 개발 우선순위 | 집중할 업무 | 현재 상태 |
 |---|---|---|
-| 1. 워크플로우 등록 | 처음 쓰는 담당자의 절차 작성·저장·재편집·게시 | [등록 화면 구현, 첫 사용자 확인 대기](#다음-하나) · [게시본 구조 점검](../evals/workflow-knowledge-20261214.md) |
-| 2. 도구 등록 및 사용 | 서비스와 API 등록, 입력과 응답 이해, 조회 테스트와 변경 요청 미리보기 | 기존 기능 개선 대상 |
-| 3. 도구 연결 및 테스트 | 작업에 도구 연결, 입력 설정, 확정 결과 전달, 게시 전 시험과 오류 복구 | 기존 기능 개선 대상 |
+| 1. 워크플로우 등록 | 처음 쓰는 담당자의 절차 작성·저장·재편집·게시 | [등록 화면 구현, 첫 사용자 확인 대기](07-team-quickstart.md#first-procedure-20261117) · [게시본 구조 점검](../evals/workflow-knowledge-20261214.md) |
+| 2. 도구 등록 및 사용 | 서비스와 API 등록, 입력과 응답 이해, 조회 테스트와 변경 요청 미리보기 | [다음 개선](#다음-하나) |
+| 3. 도구 연결 및 테스트 | 작업에 도구 연결, 입력 설정, 확정 결과 전달, 게시 전 시험과 오류 복구 | [다음 개선](#다음-하나) |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
@@ -37,7 +37,7 @@
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
-| [41번](mockups/ees-work/published-20261214/README.md) 게시 업무 절차(GSOP) | 41차 · [최신 게시본 먼저 보기](mockups/ees-work/design-mock-41-published.html) | 41차 지정·구현. [40차](mockups/ees-work/gsop-40-20261214/README.md) 사내 적용 | [제품 점검](../evals/gsop-40-20261214.md#product-41) · 사내에서 업무 재선택 시 v6의 5단계가 유지되는지 확인 대기 |
+| [44번](mockups/ees-work/common-20261214/README.md) 게시 업무 절차(GSOP) | [44차 도구와 직접 확인](mockups/ees-work/design-mock-44-common.html) | 44차 지정·구현. [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/common-44-20261214.md) · 44차 사내 적용과 동료 확인 대기 |
 | [20번](mockups/ees-work/design-mock-20-first-guide.html) 처음 쓰는 흐름 | 1판 | 구현했다가 2026-11-23 되돌림(커밋 `47f0895`에 보존) | 다시 넣을지(아래 결정 필요). [기록](mockups/ees-work/TASK.md#first-guide-implementation-20261120) |
 
 27·28번의 다음 설계 기록은 그 목업 폴더(`progress-20261209/`, `incident-20261210/`)의 `README.md`에 쓴다(아직 없음). 운영 탭은 사용자 결정으로 비워 두었고 목업이 없다. 27·28번을 사내 PC에서 열어 본 것, 실제 관리자 확인, 독립 검토는 미확인이다.
@@ -78,7 +78,7 @@
 
 ## 미확인
 
-- **사내 화면별 남은 확인:** 40번 게시 업무의 정보량·시각적 표현, 29번 등록 화면과 이전부터 제공한 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
+- **사내 화면별 남은 확인:** 44번 게시 업무의 정보량·시각적 표현, 29번 등록 화면과 이전부터 제공한 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
 - 사내 DB에 따로 등록한 절차에 이전 절차·단계 시작 입력이 있는지(PR #166이 사내에 들어감). [처리 규칙](specs/shared-tools.md#api-tools-v11) · PR #164의 마지막 CSS 두 줄(`738b6a8`)은 자동 리뷰를 받지 않았고, [#166](https://github.com/knadalkim-a11y/team-agent-poc/pull/166) 지적 수정(`f153531`)은 PR에 로컬 Chromium 재검이 기록됐다. 사내 확인은 별도다.
 - 24번 4판 구현의 개발 환경 밖 확인(검토 뒤 고친 두 상태, 360px보다 좁은 창, 화면 낭독기, 터치). [기록](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206)
 - **실제 연결:** 사내 Confluence 연결과 응답, 실제 사내 업무 API(EMS/APC/FDC), 시스템 토큰으로 도구·API 작업이 성공하는지, 실제 모델 답변 품질. [Confluence](specs/shared-tools.md#confluence-starter) · [공용 계정](../evals/figma-product-parity-20261111.md#shared-account-20261120)
@@ -88,7 +88,7 @@
 
 ## 최근 점검
 
-2026-12-14 [40차 사내 복구 적용](../evals/gsop-40-20261214.md#onsite-40), [41차 최신 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41), [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace). 동료가 설명 없이 작업 순서와 API 결과를 받는 작업을 찾는지 [사용성 점검 기준](../evals/scenarios.md#workflow-usability)에 따라 확인한다. 실제 첫 등록과 게시본 사용성은 미확인이다. [이전 점검](../evals/figma-product-parity-20261111.md#first-user-usability-20261118) · [개발 개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
+2026-12-14 [44차 게시 업무와 값 전달](../evals/common-44-20261214.md), [41차 최신 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41), [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace). 실제 사내 API 및 동료의 사용성은 별도 확인한다.
 
 ## 목표별 구현 현황
 

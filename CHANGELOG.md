@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · 게시 업무에서 도구 처리와 다음 작업 연결을 한눈에 확인
+
+[44차 화면](docs/mockups/ees-work/common-20261214/README.md)에 등록한 입력 출처, 수행 안내, 결과와 전달 항목을 표시한다. 결과를 검색해도 확정한 선택은 유지한다. 수동 작업은 담당자 안내와 기존 체크리스트를 함께 보여 준다. [제품 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/848232a48f998d9c5de3719b9de0766403f79518) · [검증](evals/common-44-20261214.md)
+
 ## 2026-12-14 · Windows 업데이트 중 늦게 종료되는 서버 처리
 
 `Upgrade`에서 정상 종료 신호를 한 번 보낸 뒤 30초가 지나도 같은 프로세스가 남고 포트가 비었을 때만 최대 60초 더 기다린다. 종료를 확인해야 백업과 프로그램 교체를 진행한다. [종료 상태와 포트 확인 방법](docs/03-openwebui-native-agent.md#upgrade-stop-grace) · [재발 경위와 검증](evals/gsop-40-20261214.md#upgrade-stop-grace)

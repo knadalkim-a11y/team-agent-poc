@@ -827,7 +827,12 @@
   function stageValueRows(stageId=''){return state?workRunGroups(state).filter(group=>!stageId||group.stage.id===stageId).flatMap(group=>group.rows):[];}
   function stageValuePanel(jobId){return [...(source()?.hosts?.()?.panel?.querySelectorAll?.('[data-stage-values]') || [])].find(item=>item.dataset.jobId===jobId) || null;}
   function focusStageValue(jobId,fieldId=''){
-    const panel=stageValuePanel(jobId);if(!panel)return;
+    const panel=stageValuePanel(jobId);
+    if(!panel){
+      // A job with only mapped values has no editable panel.
+      runRow('data-stage-job',jobId)?.querySelector?.('[data-action="stage_execute"]:not(:disabled)')?.focus?.({preventScroll:true});
+      return;
+    }
     const fields=[...panel.querySelectorAll('[data-work-input]')].filter(field=>!field.disabled&&field.type!=='checkbox');
     const field=(fieldId&&fields.find(item=>item.name===fieldId)) || fields.find(item=>item.getAttribute('aria-invalid')==='true') || fields.find(item=>!String(item.value || '').trim()) || fields[0];
     // With nothing to type in, what comes next is the row's own 실행.
@@ -1315,6 +1320,16 @@
     if(stageMenuEvent(event)||workUI.menuEvent(event))return;
     const author=designer.handleEvent?.(event);if(author?.handled){if(author.preventDefault){event.preventDefault();if(event.type==='keydown'&&event.key==='Escape')event.stopPropagation();}return;}
     const target=event.target;if(event.type==='submit'&&target.closest?.('[data-ees-work]')){event.preventDefault();return;}if(event.type==='keydown'&&event.repeat&&target.closest?.('[data-mutation]')){event.preventDefault();event.stopImmediatePropagation();return;}if(!target?.closest?.('[data-ees-work]'))return;
+    // Browse the current result locally. Searching is never a change to a job input.
+    const table=target.closest('details.ew-flow-data');
+    if(table){
+      const page=event.type==='click'&&target.closest('button[data-flow-page]');
+      if(page||event.type==='input'||(event.type==='toggle'&&table.open)){
+        const move=page?Number(page.dataset.flowPage):event.type==='input'?null:0;
+        workFlowTableUpdate(table,stageJob(table.dataset.jobId),move);
+      }
+      return;
+    }
     if(event.type==='keydown'&&event.key==='Escape'&&selection.show_active_runs&&target.closest('#list41,[data-action="active_runs"]')){
       event.preventDefault();event.stopPropagation();return showActiveRuns(false);
     }
