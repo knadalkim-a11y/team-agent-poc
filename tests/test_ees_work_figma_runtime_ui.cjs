@@ -926,15 +926,15 @@ test('procedure screen names the published procedure and the actual run scope in
  assert.doesNotMatch(body,/ew-center-breadcrumb|data-action="stage_back"|aria-current="page"/);
  assert.match(body,/<h2>배포 산출물 점검<\/h2>/);assert.equal([...body.matchAll(/<h2>/g)].length,1);
  assert.match(stageRowOf(body,'t'),/<button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="t" aria-expanded="true" aria-controls="stage-jobs-t"><span class="ew-center-task-number" aria-hidden="true">1<\/span><strong>1차 점검<\/strong><\/button>/);
- assert.match(body,/<p class="ew-center-scope">10.27 배포 회차 · 운영 공장 · EMS<\/p>/);
+ assert.match(body,/<p class="ew-center-scope">10.27 배포 회차 · 운영 공장 · EMS · <span class="version old">진행 중<\/span><\/p>/);
  assert.deepEqual([...body.matchAll(/data-action="stage_tab" data-tab="([^"]+)" aria-pressed="([^"]+)">([^<]+)</g)].map(m=>m.slice(1,4)),[['work','true','업무 내용'],['log','false','실행 기록']]);
  assert.doesNotMatch(body,/업무절차|직접 시작|자동실행 예약 없음|수시|ew-panel-header|close_panel/);
- delete state.run.name;body=render();assert.match(body,/<p class="ew-center-scope">운영 공장 · EMS<\/p>/);assert.doesNotMatch(body,/회차|ew-stage-context/);
+ delete state.run.name;body=render();assert.match(body,/<p class="ew-center-scope">운영 공장 · EMS · <span class="version old">진행 중<\/span><\/p>/);assert.doesNotMatch(body,/회차|ew-stage-context/);
  // Older saved selections for the retired rules tab fall back to the publication.
  state.run.name='접근 권한 신청 A';const legacy=render({stage_tab:'rules'});
  assert.doesNotMatch(legacy,/data-tab="rules"|ew-vd-rules/);
  assert.match(legacy,/data-tab="work" aria-pressed="true"/);
- assert.match(legacy,/<p class="ew-center-scope">접근 권한 신청 A · 운영 공장 · EMS<\/p>/);
+ assert.match(legacy,/<p class="ew-center-scope">접근 권한 신청 A · 운영 공장 · EMS · <span class="version old">진행 중<\/span><\/p>/);
 });
 
 test('stage rows use Jobs, preserve configured judgment meaning and distinguish failed execution',()=>{
@@ -1006,7 +1006,7 @@ test('2026-11-02 operations overview lists only reservations made earlier, witho
  const h=stagePreviewFixture();h.state.workflow.published.mode='periodic';
  h.state.operations={schedules:[{id:'s1',workflow_id:h.state.workflow.id,enabled:true},{id:'s2',workflow_id:h.state.workflow.id,enabled:false},{id:'s3',workflow_id:'other',enabled:true}]};
  const out=html('workRunTreeHTML(state,{}).body',{state:h.state});
- assert.match(out,/<p class="ew-center-scope">전체 공장 · EMS<\/p><p class="ew-center-scope" data-run-schedules>자동 실행 · 이전에 맡긴 예약 1개<\/p>/);assert.doesNotMatch(out,/주기|예약 없음|periodic/);
+ assert.match(out,/<p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v3<\/span><\/p><p class="ew-center-scope" data-run-schedules>자동 실행 · 이전에 맡긴 예약 1개<\/p>/);assert.doesNotMatch(out,/주기|예약 없음|periodic/);
  const cycle=html('workCycleBarHTML(run,definition)',{run:{mode:'emergency',name:'14:20 장애',created_at:'2026-11-02T00:00:00Z'},definition:{nodes:{}}});
  assert.match(cycle,/<span>진행 건<\/span>/);assert.match(cycle,/다른 진행 건/);assert.doesNotMatch(cycle,/진행 중인 대응|다른 대응|이번 회차|지난 회차/);
 });
@@ -1240,7 +1240,7 @@ test('unpublished operation entry and saved start tabs keep the new empty overvi
 test('operations overview shows no execution mode and uses the published name ahead of author draft metadata',()=>{
  const h=stagePreviewFixture();h.state.workflow.name='미게시 이름';h.state.workflow.mode='on_demand';
  for(const mode of ['periodic','emergency','on_demand',undefined]){
-  h.state.workflow.published.mode=mode;const out=html('workRunTreeHTML(state,{}).body',{state:h.state});assert.doesNotMatch(out,/주기|예약 없음|수시|비상|자동 실행|periodic|emergency|on_demand/);assert.match(out,/<p class="ew-center-scope">전체 공장 · EMS<\/p>/);assert.match(out,/<h2>배포 산출물 점검<\/h2>/);assert.doesNotMatch(out,/미게시 이름/);
+  h.state.workflow.published.mode=mode;const out=html('workRunTreeHTML(state,{}).body',{state:h.state});assert.doesNotMatch(out,/주기|예약 없음|수시|비상|자동 실행|periodic|emergency|on_demand/);assert.match(out,/<p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v3<\/span><\/p>/);assert.match(out,/<h2>배포 산출물 점검<\/h2>/);assert.doesNotMatch(out,/미게시 이름/);
   // with a stage unfolded and on the other tabs the head is the same one
   for(const stage_tab of ['work','log']){const stage=tree(h.state,{stage_tab});assert.match(stage,/<h2>배포 산출물 점검<\/h2>/);assert.match(stage,/aria-label="배포 산출물 점검 시작"|<h3>실행 기록<\/h3>/);assert.doesNotMatch(stage,/미게시 이름|수시|비상|periodic|emergency|on_demand/);}
  }
@@ -1291,32 +1291,123 @@ test('unpublished procedures cannot start and stale start replies cannot select 
  const action=h.api.handleClick({dataset:{action:'overview_start'}});h.setAuth('different-account');reply.resolve({ok:true,run_id:'old-account-run'});await action;
  assert.notEqual(h.api.snapshot().selection.run_id,'old-account-run');
 });
-test('missing left factory and an active run show a notice without a second picker or start action',async()=>{
- for(const duplicate of [false,true]){
-  const h=stagePreviewFixture(),dialog=stageStartDialog(h);h.state.workflow.published.execution_scope='factory';h.state.workflow.published.mode='on_demand';h.api.setSelection({stage_id:'t',factory_id:duplicate?'factory':''});if(duplicate)h.state.workflow_active_runs=[{id:'kept',workflow_id:h.state.workflow.id,factory_id:'factory',status:'open'}];
-  const action=h.api.handleClick({dataset:{action:'overview_start'}});if(duplicate){await action;assert.equal(dialog.options.length,0);assert.equal(h.api.snapshot().selection.run_id,'kept');}else{assert.equal(dialog.options[0].readOnlyDetail,true);assert.doesNotMatch(dialog.options[0].html,/ees-work-start|ees-start-factory/);dialog.pending.resolve(false);await action;}assert.equal(h.calls.filter(call=>call.body?.action==='start_run').length,0);
+test('missing left factory shows a notice without a second picker or start action',async()=>{
+ const h=stagePreviewFixture(),dialog=stageStartDialog(h);h.state.workflow.published.execution_scope='factory';h.api.setSelection({stage_id:'t',factory_id:''});
+ const action=h.api.handleClick({dataset:{action:'overview_start'}});
+ assert.equal(dialog.options[0].readOnlyDetail,true);assert.doesNotMatch(dialog.options[0].html,/ees-work-start|ees-start-factory/);
+ dialog.pending.resolve(false);await action;assert.equal(h.calls.filter(call=>call.body?.action==='start_run').length,0);
+});
+
+// Mock 41: opening a procedure and opening one of its rounds are separate choices.
+function publishedEntry(scope='system',count=1){
+ const h=stagePreviewFixture(),{state}=h,{workflow}=state;
+ Object.assign(workflow,{published_version:6,mode:'emergency',category:'incident',execution_scope:scope==='factory'?'system':'factory'});
+ workflow.draft.execution_scope=workflow.execution_scope;
+ Object.assign(workflow.published,{execution_scope:scope,category:'ops'});
+ const {nodes}=workflow.published;
+ for(let i=2;i<=5;i++){
+  nodes['t'+i]={id:'t'+i,type:'t',parent:'p',name:i+'차 점검'};
+  nodes['j'+i]={id:'j'+i,type:'j',parent:'t'+i,name:i+'차 확인',mode:'human'};
+ }
+ const old=copy(workflow.published);
+ for(const id of ['t4','j4','t5','j5'])delete old.nodes[id];
+ const first={id:'first',workflow_id:'w',system_id:'EMS',factory_id:scope==='system'?'':'f1',owner:'another-user',status:'open',version:2,progress:{completed:2,total:3},created_at:'2026-12-12T01:15:00Z'};
+ state.workflow_active_runs=[first,{...first,id:'other-factory',factory_id:'f2'}];
+ if(count===2)state.workflow_active_runs.push({...first,id:'second',version:6});
+ state.runs=[first,{...first,id:'other-workflow',workflow_id:'else'},{...first,id:'other-system',system_id:'APC'},{...first,id:'closed',status:'completed'},{...first,id:'cancelled',status:'cancelled'},{...first,id:'test',mode:'try'}];
+ const firewall={id:'firewall',system_id:'EMS',published_version:1,published:{...old,name:'방화벽 확인'}};
+ state.workflows=[workflow,firewall];
+ const run={...first,definition:old,revision:7,jobs:{h:{status:'completed'}},inputs:{note:'기존 입력'},attempts:[]};
+ h.api.setSelection({system_id:'EMS',factory_id:'f1'});
+ h.setReply(call=>{
+  if(!call.url.includes('workspace?'))return {ok:true};
+  const params=new URL(call.url,'http://native.test').searchParams;
+  return {...state,workflow:params.get('workflow_id')==='firewall'?firewall:workflow,run:params.get('run_id')===run.id?run:undefined};
+ });
+ return {...h,run,...drawnPanel(h),choose:(workflowId='w')=>h.api.handleClick({dataset:{action:'workflow',workflowId}})};
+}
+test('mock 41: switching back and reselecting the same procedure always show the published work tab',async()=>{
+ const h=publishedEntry();
+ await h.choose('firewall');assert.match(h.draw(),/방화벽 확인/);
+ await h.choose();assert.match(h.draw(),/최신 게시본 v6/);assert.match(h.draw(),/<h3>단계 5개<\/h3>/);
+ h.api.setSelection({stage_id:'t2',stage_tab:'log',stage_open:['t2'],stage_evidence:['j2'],job_id:'j2',show_active_runs:true});
+ await h.choose();
+ const {selection}=h.api.snapshot();
+ assert.equal(selection.tab,'overview');assert.equal(selection.run_id,'');assert.equal(selection.job_id,'');assert.equal(selection.stage_id,'');assert.equal(selection.stage_tab,'work');
+ assert.deepEqual(copy(selection.stage_open),['t']);assert.deepEqual(copy(selection.stage_evidence),[]);assert.ok(!selection.show_active_runs);
+ assert.match(h.draw(),/data-tab="work" aria-pressed="true"/);assert.doesNotMatch(h.draw(),/비공개 초안|data-action="(?:open_run|stage_details)"/);
+ assert.ok(h.calls.every(call=>!call.url.includes('run_id=first')&&(!call.body||call.body.action==='save_ui')));
+});
+test('mock 41: both the workspace link and the retired chooser open the publication on the work tab',async()=>{
+ for(const source of ['workspace','active_runs']){
+  const h=publishedEntry('system',2),old={workflow_id:'w',tab:'active_runs',stage_tab:'log',job_id:'j2',run_id:'first'};
+  if(source==='workspace'){
+   h.api.setSelection({...old,mode:'author',tab:'overview',stage_open:['t2']});
+   await h.designer.callbacks.navigate('work',{tab:'overview',workflow_id:'w',run_id:'',job_id:'',stage_id:'',stage_overview:false});
+  }else{
+   h.state.ui_state={revision:1,state:{selection:old}};h.api.setRestored(false);await h.api.refresh();
+  }
+  const {selection}=h.api.snapshot();assert.equal(selection.tab,'overview');assert.equal(selection.stage_tab,'work');assert.equal(selection.run_id,'');
+  assert.match(h.draw(),/최신 게시본 v6/);assert.match(h.draw(),/진행 중 2건/);assert.doesNotMatch(h.draw(),/data-action="open_run"/);
  }
 });
-test('workflow entry resumes the selected unit for every category and uses published scope',async()=>{
- for(const scope of ['factory','system'])for(const category of ['ops','incident']){
-  const h=stagePreviewFixture(),workflow=h.state.workflow;workflow.published.execution_scope=scope;workflow.published.category=category;
-  workflow.execution_scope=scope==='factory'?'system':'factory';workflow.draft.execution_scope=workflow.execution_scope;
-  h.state.workflows=[workflow];h.state.runs=[{id:'other-factory',workflow_id:'w',factory_id:'f2',status:'open'},{id:'closed',workflow_id:'w',factory_id:scope==='system'?'':'f1',status:'completed'},{id:'shared',workflow_id:'w',system_id:'EMS',factory_id:scope==='system'?'':'f1',owner:'another-user',status:'open'},{id:'other-workflow',workflow_id:'else',factory_id:'f1',status:'open'}];
-  h.api.setSelection({mode:'work',system_id:'EMS',factory_id:'f1',stage_id:'old-stage',job_id:'old-job'});
-  await h.api.handleClick({dataset:{action:'workflow',workflowId:'w'}});
-  const selection=h.api.snapshot().selection;assert.equal(selection.run_id,'shared',scope+'/'+category);assert.equal(selection.stage_id,'');assert.equal(selection.job_id,'');assert.equal(selection.tab,'overview');
-  assert.equal(h.calls.filter(call=>call.body&&call.body.action!=='save_ui').length,0);
+test('mock 41: only opening a listed round selects v2, refresh keeps it and latest returns to v6 without writes',async()=>{
+ const h=publishedEntry(),before=copy(h.run);
+ await h.choose();
+ assert.match(h.draw(),/진행 중 1건/);assert.doesNotMatch(h.draw(),/data-action="(?:overview_start|open_run)"/);
+ await h.press('active_runs');assert.match(h.draw(),/id="current-runs"/);assert.match(h.draw(),/data-run-id="first"/);assert.match(h.draw(),/게시 v2<\/b><small>[^<]+ 시작 · 작업 2\/3 완료/);
+ assert.equal(h.api.snapshot().selection.run_id,'');assert.match(h.draw(),/<h3>단계 5개<\/h3>/);
+ await h.press('active_runs');assert.doesNotMatch(h.draw(),/data-action="open_run"/);
+ await h.press('active_runs');await h.press('open_run');
+ assert.equal(h.api.snapshot().selection.run_id,'first');assert.match(h.draw(),/진행 중 · v2/);assert.match(h.draw(),/<h3>단계 3개<\/h3>/);
+ assert.match(h.draw(),/최신 게시본 v6 보기/);assert.match(h.draw(),/data-action="stage_details"/);
+ await h.api.refresh();assert.equal(h.api.snapshot().state.run.inputs.note,before.inputs.note);
+ await h.press('latest');assert.equal(h.api.snapshot().selection.run_id,'');assert.match(h.draw(),/<h3>단계 5개<\/h3>/);assert.doesNotMatch(h.draw(),/data-action="open_run"/);
+ assert.deepEqual(h.run,before);assert.ok(h.calls.every(call=>!call.body||call.body.action==='save_ui'));
+});
+test('mock 41: a cached procedure is not shown as latest until the selected version and active runs arrive',async()=>{
+ const h=publishedEntry(),pending=deferred();
+ await h.choose();await h.choose('firewall');
+ h.setReply(call=>call.url.includes('workspace?')?pending.promise:{ok:true});
+ const returning=h.choose();
+ assert.equal(h.api.snapshot().target_loading,true);
+ pending.resolve({...h.state,workflow:{...h.state.workflow,published_version:7},runs:[],workflow_active_runs:[]});
+ await returning;
+ assert.equal(h.api.snapshot().target_loading,false);
+ assert.match(h.draw(),/최신 게시본 v7/);assert.doesNotMatch(h.draw(),/data-action="active_runs"/);
+});
+test('mock 41: a late response for a record cannot replace the reselected publication',async()=>{
+ const h=publishedEntry(),pending=deferred();
+ h.setReply(call=>call.url.includes('run_id=first')?pending.promise:call.url.includes('workspace?')?h.state:{ok:true});
+ const opening=h.api.handleClick({dataset:{action:'open_run',workflowId:'w',runId:'first'}});
+ assert.ok(h.calls.some(call=>call.url.includes('run_id=first')));
+ await h.choose();pending.resolve({...h.state,run:h.run});await opening;
+ assert.equal(h.api.snapshot().selection.run_id,'');assert.match(h.draw(),/최신 게시본 v6/);assert.match(h.draw(),/<h3>단계 5개<\/h3>/);
+});
+test('mock 41: one or several active rounds are listed only for the published scope and stale starts never resume or duplicate them',async()=>{
+ for(const scope of ['factory','system'])for(const count of [1,2]){
+  const h=publishedEntry(scope,count);await h.choose();
+  assert.equal(h.api.snapshot().selection.tab,'overview');assert.equal(h.api.snapshot().selection.run_id,'');
+  assert.ok(h.draw().includes('진행 중 '+count+'건'));assert.doesNotMatch(h.draw(),/data-action="(?:open_run|overview_start|start_run)"/);
+  await h.press('active_runs');
+  const ids=[...h.draw().matchAll(/data-run-id="([^"]+)"/g)].map(match=>match[1]).sort();
+  assert.deepEqual(ids,count===1?['first']:['first','second']);
+  for(const action of ['overview_start','start_run'])await h.api.handleClick({dataset:{action}});
+  assert.equal(h.api.snapshot().selection.run_id,'');assert.equal(h.api.snapshot().selection.tab,'overview');
+  assert.ok(h.calls.every(call=>!call.body||call.body.action==='save_ui'));
  }
 });
-test('legacy duplicate runs open a chooser and ordinary work cannot start another unit run',async()=>{
- for(const scope of ['factory','system']){
-  const h=stagePreviewFixture(),workflow=h.state.workflow,dialog=stageStartDialog(h);workflow.published.execution_scope=scope;workflow.published.category='ops';delete workflow.published.mode;workflow.mode='emergency';workflow.category='incident';
-  h.state.workflows=[workflow];h.state.runs=['first','second'].map(id=>({id,workflow_id:'w',system_id:'EMS',factory_id:scope==='system'?'':'f1',status:'open',progress:{completed:2,total:3}}));
-  h.state.workflow_active_runs=[...h.state.runs,{id:'elsewhere',workflow_id:'w',system_id:'EMS',factory_id:'f2',status:'open'}];h.api.setSelection({mode:'work',system_id:'EMS',factory_id:'f1'});
-  await h.api.handleClick({dataset:{action:'workflow',workflowId:'w'}});const selection=h.api.snapshot().selection;assert.equal(selection.tab,'active_runs');assert.equal(selection.run_id,'');
-  const out=html('workActiveRunsHTML(state,selection)',{state:h.state,selection});assert.match(out,/data-run-id="first"/);assert.match(out,/data-run-id="second"/);assert.doesNotMatch(out,/elsewhere|data-action="start_run"/);assert.match(out,/완료 2\/3/);
-  await h.api.handleClick({dataset:{action:'start_run'}});assert.equal(dialog.options.length,0);assert.equal(h.api.snapshot().selection.tab,'active_runs');assert.equal(h.calls.filter(call=>call.body?.action==='start_run').length,0);
-  for(const mode of [null,'periodic','emergency']){workflow.published.category=mode?'ops':'incident';workflow.published.mode=mode;assert.match(html('workActiveRunsHTML(state,selection)',{state:h.state,selection}),/data-action="start_run"/);}
+test('mock 41: incident and legacy periodic or emergency work keep both choices, even when versions match',async()=>{
+ for(const mode of [null,'periodic','emergency']){
+  const h=publishedEntry();
+  Object.assign(h.state.workflow.published,{mode,category:mode?'ops':'incident'});h.state.runs[0].version=6;
+  await h.choose();assert.equal(h.api.snapshot().selection.run_id,'');assert.match(h.draw(),/진행 중 1건/);
+  const pending=deferred();
+  h.setReply(call=>call.body?.action==='start_run'?pending.promise:call.url.includes('workspace?')?{...h.state,run:{...h.run,id:'new',definition:h.state.workflow.published}}:{ok:true});
+  const start=h.press('overview_start');await h.api.handleClick({dataset:{action:'overview_start'}});
+  pending.resolve({ok:true,run_id:'new'});await start;
+  assert.equal(h.api.snapshot().selection.run_id,'new');
+  assert.deepEqual(h.calls.filter(call=>call.body&&call.body.action!=='save_ui').map(call=>call.body.action),['start_run']);
  }
 });
 test('a system common start ignores the left factory and never sends remembered sharing',async()=>{
@@ -1937,7 +2028,7 @@ test('first-user: with nothing to ask, start creates the run at once, with every
 });
 test('first-user: the first screen of a procedure shows its purpose, one start control and the last finished run',()=>{
  const h=stagePreviewFixture(),view=()=>html('workRunTreeHTML(state,selection).body',{state:h.state,selection:{system_id:'EMS'}});h.state.workflow.published.description='매주 설비를 점검합니다.';
- assert.match(view(),/<div class="ew-vd-title"><h2>배포 산출물 점검<\/h2><p class="ew-overview-purpose">매주 설비를 점검합니다.<\/p><p class="ew-center-scope">전체 공장 · EMS<\/p><\/div>/);assert.match(view(),/<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="배포 산출물 점검 시작">/);assert.doesNotMatch(view(),/ew-last-run/);
+ assert.match(view(),/<div class="ew-vd-title"><h2>배포 산출물 점검<\/h2><p class="ew-overview-purpose">매주 설비를 점검합니다.<\/p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v3<\/span><\/p><\/div>/);assert.match(view(),/<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="배포 산출물 점검 시작">/);assert.doesNotMatch(view(),/ew-last-run/);
  assert.equal([...view().matchAll(/ew-stage-run-button|data-action="(?:overview_start|start_run|stage_start)"/g)].length,2,'one start control: its class and its action, once each');
  h.state.runs=[{id:'old',workflow_id:'w',status:'completed',factory_id:'',closed_at:'2026-11-17T05:41:00Z'},{id:'older',workflow_id:'w',status:'cancelled',factory_id:'',closed_at:'2026-11-10T05:41:00Z'},{id:'x',workflow_id:'other',status:'completed',factory_id:'',closed_at:'2026-11-18T00:00:00Z'},{id:'open',workflow_id:'w',status:'open',factory_id:''}];
  assert.equal([...view().matchAll(/<p class="ew-last-run"><i aria-hidden="true"><\/i>지난 회차 · [^<]+ 끝남<\/p>/g)].length,1);
@@ -2389,8 +2480,27 @@ test('values of a job (review): 실행 before a round never runs the job in a ro
  h.setReply(call=>{if(call.url.startsWith('/api/ees-work/workspace?'))return new URL('http://x'+call.url).searchParams.get('run_id')==='r-other'?{...h.state,run:existing}:h.state;return call.url.startsWith('/api/ees-work/operations?')?{}:{ok:true,revision:9};});
  h.type('a','page-id','123');
  await h.api.handleClick({dataset:{action:'stage_start',jobId:'a'}});
- assert.deepEqual(h.sent('start_run','save_inputs','execute_job'),[],'the open round is shown and nothing is started, saved or run');
- assert.equal(h.api.snapshot().state.run?.id,'r-other');
+ assert.deepEqual(h.sent('start_run','save_inputs','execute_job','execute_scope'),[],'a previous round must be opened explicitly');
+ assert.equal(h.api.snapshot().selection.run_id,'');assert.ok(!h.api.snapshot().state.run);
+ assert.ok(!h.calls.some(call=>call.url.includes('run_id=r-other')));
+});
+test('mock 41: a concurrent start conflict never submits entered arguments to the other round',async()=>{
+ const h=askFixture({started:false});
+ h.state.workflow.published.nodes.a.shared_tool_id='written';
+ h.state.operations.shared_tools=[{id:'written',source:'authored',name:'문서 조회',version:1,state:'available',can_use:true}];
+ h.api.setSelection({run_id:'',stage_evidence:['a']});h.type('a','page-id','123');
+ h.setReply(call=>{
+  if(call.body?.action==='start_run'){
+   h.state.runs=[{id:'concurrent',workflow_id:'w',factory_id:'',status:'open'}];
+   return {ok:false,httpError:true,status:409,error:{code:'system_run_active',message:'이미 진행 중입니다.'}};
+  }
+  return call.url.includes('workspace?')?h.state:{ok:true};
+ });
+ await h.api.handleClick({dataset:{action:'stage_start',jobId:'a'}});
+ assert.deepEqual(h.sent('start_run','save_inputs','execute_job','execute_scope').map(body=>body.action),['start_run']);
+ assert.equal(h.api.snapshot().selection.run_id,'');assert.ok(!h.calls.some(call=>call.url.includes('run_id=concurrent')));
+ assert.ok(h.calls.some(call=>call.url.includes('workspace?')));
+ assert.match(drawnPanel(h).draw(),/진행 중 1건/);
 });
 test('values of a job (review): a tick carries the values typed under its row, and a missing value stops the tick',async()=>{
  const h=askFixture(),nodes=h.state.run.definition.nodes;

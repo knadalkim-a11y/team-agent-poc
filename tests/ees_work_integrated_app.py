@@ -222,7 +222,7 @@ if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check
         """
         self.wait_work_ready(selector='#ees-work-panel .ew-run-stage-toggle[data-action="stage_toggle"]')
         self.unfold_stage()
-        self.wait_work_ready(selector='[data-action="stage_details"]')
+        self.wait_work_ready(selector='.ew-run-stage[data-open=true] .ew-run-job')
 
     def unfold_stage(self, stage=''):
         """Show a stage's jobs on the procedure screen; one that already shows them is left as it is."""
@@ -627,7 +627,10 @@ def authored_workflow_flow(g):
     g.click('#ees-work-site-trigger');g.click('[data-action=choose_factory][data-factory-id="'+factory_id+'"]')
     g.wait("document.querySelector('#ees-work-site-trigger')?.innerText.includes('합성 작성 도구 공장')")
     g.click('[data-action=workflow][data-workflow-id="'+workflow_id+'"]')
-    g.wait_work_ready(workflow_id=workflow_id,run_id=run_id)
+    published=g.wait_work_ready(workflow_id=workflow_id,selector='[data-action=active_runs]')
+    assert not published['reference'].get('run_id'),published
+    g.click('[data-action=active_runs]')
+    g.click('#current-runs [data-action=open_run][data-run-id="'+run_id+'"]')
     g.wait_work_ready(run_id=run_id,selector='[data-authored-stage][data-stage-job="'+job_id+'"]')
     g.capture('tools-phase3-full-native-member-before-execution')
     g.click('[data-action=stage_execute][data-job-id="'+job_id+'"]')
@@ -1479,16 +1482,19 @@ def figma_delta_flow(g):
         business_status='blocked',reason='delivery_unconfigured',actual_delivery=False)
     assert blocked['factory_id']==factory_id
     g.click('[data-action="workflow"][data-workflow-id="'+delivery_id+'"]')
-    # Opening ordinary work resumes the selected factory's active run. The
-    # single-stage product view is ready before checking that it offers no
-    # second start; entering work must preserve the reviewed blocked result.
-    resumed=g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='#ees-work-panel .ew-run-tree .ew-run-stage')
-    assert resumed['reference']['factory_id']==factory_id,resumed
+    # Selecting this workflow again returns to its publication. The existing
+    # factory round still blocks a second start and keeps its reviewed result.
+    published=g.wait_work_ready(workflow_id=delivery_id,selector='[data-action=active_runs]')
+    assert published['reference']['factory_id']==factory_id and not published['reference'].get('run_id'),published
     g.wait('!document.querySelector("#ees-work-dialog")')
     start_controls=g.browser.evaluate('[...document.querySelectorAll(\'#ees-work-panel #ees-work-start,#ees-work-panel [data-action="stage_start"],#ees-work-panel [data-action="start_run"],#ees-work-panel [data-action="overview_start"]\')].map(e=>e.outerHTML)')
     assert start_controls==[],start_controls
     assert g.api('/api/ees-work/workspace?run_id='+delivery_run_id)['run']==blocked
     g.capture('figma-a8-active-factory-duplicate-disabled')
+    g.click('[data-action=active_runs]')
+    g.click('#current-runs [data-action=open_run][data-run-id="'+delivery_run_id+'"]')
+    g.wait_work_ready(workflow_id=delivery_id,run_id=delivery_run_id,selector='#ees-work-panel .ew-run-tree .ew-run-stage')
+    assert g.api('/api/ees-work/workspace?run_id='+delivery_run_id)['run']==blocked
     g.click('[data-action="records"]')
     g.wait_work_ready(selector='[data-action="open_run"][data-run-id="'+delivery_run_id+'"]')
     g.click('[data-action="open_run"][data-run-id="'+delivery_run_id+'"]')

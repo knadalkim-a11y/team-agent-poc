@@ -338,8 +338,19 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.click('[data-action=overview]')
         self.wait("document.querySelector('#ees-work-content.ew-procedure-run .ew-run-stage')")
 
+    def reveal_active_run(self, run):
+        control = '#current-runs [data-action=open_run][data-run-id="' + run['id'] + '"]'
+        self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('#current-runs')"))
+        self.click('[data-action=active_runs]')
+        self.wait('document.querySelector(' + json.dumps(control) + ')')
+        self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
+        self.assertIn('게시 v' + str(run['version']), self.text(control))
+        self.assertIn(f"작업 {run['progress']['completed']}/{run['progress']['total']} 완료", self.text(control))
+        return control
+
     def open_run_details(self):
-        """The run's details behind ⋯ of the procedure screen. Before a round there are none and ⋯ is off."""
+        """The run's details behind ⋯ appear only after opening a round."""
         self.wait("document.querySelector('#ees-work-content.ew-procedure-run .ew-vd-head [data-action=stage_details]')?.disabled === false")
         self.click('.ew-vd-head [data-action=stage_details]')
         self.wait("document.querySelector('.ew-phase-overview')")
@@ -619,7 +630,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             self.assertEqual(self.text(stage + ' [data-stage-status]'), '작업 12개')
             self.assertEqual(self.text('.ew-stage-summary h3'), '단계 1개')
             self.assertEqual(self.text('.ew-stage-summary .ew-run-count'), '작업 12개')
-            self.assertTrue(self.read('.ew-vd-head [data-action=stage_details]', 'disabled'))
+            self.assertFalse(self.browser.evaluate("!!document.querySelector('.ew-vd-head [data-action=stage_details]')"))
             self.assertEqual(self.browser.evaluate("document.querySelectorAll('[data-stage-job]').length"), 12 if initial else 0)
             fold = '.ew-stage-summary [data-action=stage_fold_all]'
             if initial:
@@ -1133,8 +1144,11 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.click('[data-action=choose_factory][data-factory-id=shared-factory]')
         self.wait("document.querySelector('#ees-work-site-trigger')?.textContent.includes('공장 A')")
         self.open_procedure(key, '배포')
+        # Even when versions match, viewing a procedure does not enter a colleague's round.
+        self.assertEqual(self.text('.ew-center-scope .version'), '최신 게시본 v2')
+        self.click(self.reveal_active_run(run))
+        self.wait('window.__eesNativeWorkV1.captureReference()?.run_id === ' + json.dumps(run['id']))
         self.wait("document.querySelector('.ew-run-stage[data-stage=followup] .ew-run-stage-toggle strong')?.textContent === '후속 점검'")
-        self.assertEqual(self.browser.evaluate('window.__eesNativeWorkV1.captureReference().run_id'), run['id'])
         self.assertIn('공장 A · EMS', self.text('.ew-center-scope'))
         # 2026-12-01 (design mock 24 revision 2): each stage says on its row where it stands, and the stage to go
         # on with is the one that shows its jobs. The two stages the other person finished stay folded.
@@ -1186,6 +1200,72 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.screenshot('operations-run-pinned-before-publication')
         self.assertEqual(self.state(run_id=run['id'])['run'], original)
         self.assertEqual(self.state(workflow_id=key)['workflow'], saved)
+        self.assert_only_selection_remembered(writes)
+        self.assertEqual(self.bridge.calls, [])
+
+    def test_workflow_entry_keeps_latest_until_explicit_run_selection(self):
+        title = 'EES → MES 메시지 전송 확인 (인터락)'
+        key = self.author(name=title, jobs=1, start_fields=[{'id': 'line', 'name': '라인', 'type': 'text', 'scope': 'run'}])
+        previous = ['점검 대상 확인', '메시지 송수신 확인', '결과 기록']
+        latest = ['점검 대상 확인', 'EES 송신 이력 확인', 'MES 수신 이력 확인', '전송 결과 대조', '점검 결과 기록']
+        for version in range(2, 7):
+            workflow = self.state(workflow_id=key)['workflow']
+            draft = deepcopy(workflow['draft'])
+            nodes = draft['nodes']
+            root = nodes['stage']['parent']
+            stages = previous if version == 2 else latest[:version]
+            nodes[root]['children'] = []
+            for index, name in enumerate(stages):
+                stage = 'stage-' + str(index) if index else 'stage'
+                job = 'job-' + str(index)
+                nodes[root]['children'].append(stage)
+                nodes[stage] = dict(id=stage, name=name, type='t', parent=root, children=[job], deps=[])
+                nodes[job] = dict(nodes['job-0'], id=job, parent=stage, name=f'{name} 기록', instructions=f'점검 기준 v{version}을 확인합니다.')
+            saved = self.command('save_draft', workflow_id=key, expected_revision=workflow['revision'],
+                                 definition=draft, publication_state='published')
+            self.assertEqual(saved['published_version'], version)
+            if version == 2:
+                run = self.start(key, inputs={'line': '합성 라인 A'})
+                run = self.command('human_confirm', run_id=run['id'], job_id='job-0', expected_revision=run['revision'])['run']
+        firewall = self.author(name='방화벽 확인')
+        original = deepcopy(self.state(run_id=run['id'])['run'])
+        writes = len(self.server.workspace_commands)
+        self.browser.call('Emulation.setDeviceMetricsOverride', {'width': 1366, 'height': 768, 'deviceScaleFactor': 1, 'mobile': False})
+        self.viewport_applied()
+        self.open_sidebar()
+        self.refresh()
+
+        def check_procedure(names, version, run_id=None):
+            reference = self.browser.evaluate('window.__eesNativeWorkV1.captureReference()')
+            self.assertEqual(reference['workflow_id'], key)
+            self.assertEqual(reference.get('run_id') or None, run_id)
+            self.assertEqual(reference['version'], version)
+            self.assertEqual(self.text('.ew-center-scope .version'), ('진행 중 · v' if run_id else '최신 게시본 v') + str(version))
+            self.assertEqual(self.text('.ew-stage-summary h3'), f'단계 {len(names)}개')
+            self.assertEqual(self.browser.evaluate("[...document.querySelectorAll('.ew-run-stage .ew-run-stage-toggle strong')].map(e=>e.textContent)"), names)
+            self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-action=overview_start]')"))
+            self.assertEqual(self.browser.evaluate("!!document.querySelector('.ew-vd-head [data-action=stage_details]')"), bool(run_id))
+
+        self.open_procedure(key, title)
+        check_procedure(latest, 6)
+        self.open_procedure(firewall, '방화벽 확인')
+        self.assertTrue(self.browser.evaluate("!!document.querySelector('[data-action=overview_start]:enabled')"))
+        self.open_procedure(key, title)
+        check_procedure(latest, 6)
+        self.screenshot('operations41-interlock-after-firewall')
+        control = self.reveal_active_run(run)
+        check_procedure(latest, 6)
+        self.screenshot('operations41-interlock-active-list')
+        self.click(control)
+        self.wait('window.__eesNativeWorkV1.captureReference()?.run_id === ' + json.dumps(run['id']))
+        check_procedure(previous, 2, run['id'])
+        self.assertEqual(self.text('.ew-stage-summary .ew-stage-completed'), '작업 1 / 3 완료')
+        self.assertEqual(self.text('[data-action=latest]'), '최신 게시본 v6 보기')
+        self.screenshot('operations41-interlock-explicit-v2')
+        self.click('[data-action=latest]')
+        self.wait("document.querySelector('.ew-center-scope .version')?.textContent === '최신 게시본 v6'")
+        check_procedure(latest, 6)
+        self.assertEqual(self.state(run_id=run['id'])['run'], original)
         self.assert_only_selection_remembered(writes)
         self.assertEqual(self.bridge.calls, [])
 
