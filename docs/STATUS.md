@@ -4,10 +4,9 @@
 
 ## 사내 적용본
 
-- **사내:** main `38c32e6`(PR #169 병합). 전체 검사 [실행 667](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/48482930627)(2026-12-10, 성공)로 만든 적용 블록이다. 사용자 보고(2026-12-11): “그 블럭으로 사내적용까지 한 상태야”. [기록](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6)
-- **이후 변경**으로 [29번 등록 화면](../evals/registration-20261213.md)과 [24번 목록 개선](../evals/stage-list-20261213.md)이 main에 들어갔다. [40번 게시 업무 화면](mockups/ees-work/gsop-40-20261214/README.md)은 [PR #179](https://github.com/knadalkim-a11y/team-agent-poc/pull/179)로 병합했다. 모두 사내 적용 전이다. `8d167c5`의 전체 검사 요청은 HTTP 403에서 중단됐다. [배포 준비 변경과 확인 범위](../evals/gsop-40-20261214.md#prepare-delivery) 참고. [CHANGELOG](../CHANGELOG.md)
-- **이 블록의 준비 기록:** main에 없다. 브랜치 `claude/funny-darwin-gd1osp`의 커밋 [`188f50e`](https://github.com/knadalkim-a11y/team-agent-poc/commit/188f50ef71f31d9adb991f7f16715506782ac40c)(38c32e6 준비)에만 있다.
-- **미확인:** 적용 결과 줄(result/stage/running/commit), 서버 정지가 정상이었는지, 화면별 사내 확인(아래 미확인).
+- **사내 적용 성공(2026-12-14 사용자 보고)** — [PR #181 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/181) `9e10a9fd4ff0`으로 복구, 백업 검증과 기동 확인을 마쳤다. 버전은 복구 명령의 고정값과 [실행 687](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49182198904)을 대조해 식별했다. [보고값과 판단 근거](../evals/gsop-40-20261214.md#onsite-40)
+- **포함된 화면** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md). [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
+- **사내 확인** — 게시 업무에 접속해 최신 v6의 5단계와 기존 v2 회차의 3단계를 확인했다. [회차 자동 선택 재현](../evals/gsop-40-20261214.md#published-41). 기존 자료 전반과 동료의 첫 등록은 미확인이다.
 
 ## 다음 하나
 
@@ -38,7 +37,7 @@
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
-| [40번](mockups/ees-work/gsop-40-20261214/README.md) 게시한 표준 업무 절차(GSOP) | 40차 | [24번의 단계·작업 목록](mockups/ees-work/stage-list-20261130/README.md)에 수행 안내·API 입력과 결과 흐름 구현 | [제품 대조](../evals/gsop-40-20261214.md) · 사내 적용 후 사용자가 정보량과 시각적 표현 확인 |
+| [41번](mockups/ees-work/published-20261214/README.md) 게시 업무 절차(GSOP) | 41차 · [최신 게시본 먼저 보기](mockups/ees-work/design-mock-41-published.html) | [40차](mockups/ees-work/gsop-40-20261214/README.md) 사내 적용. 41차는 시안 | [자동 이어하기 제거 시안 검증](../evals/gsop-40-20261214.md#published-41) · 사내 사용 흐름 확인 대기 |
 | [20번](mockups/ees-work/design-mock-20-first-guide.html) 처음 쓰는 흐름 | 1판 | 구현했다가 2026-11-23 되돌림(커밋 `47f0895`에 보존) | 다시 넣을지(아래 결정 필요). [기록](mockups/ees-work/TASK.md#first-guide-implementation-20261120) |
 
 27·28번의 다음 설계 기록은 그 목업 폴더(`progress-20261209/`, `incident-20261210/`)의 `README.md`에 쓴다(아직 없음). 운영 탭은 사용자 결정으로 비워 두었고 목업이 없다. 27·28번을 사내 PC에서 열어 본 것, 실제 관리자 확인, 독립 검토는 미확인이다.
@@ -73,13 +72,13 @@
 
 ## 미해결
 
-- **서버 종료 실패**(`process_stop`/`stop_timeout`): 2026-09-10·10-01·11-26 세 번, 원인 미확정. 멈추면 적용 블록을 다시 돌리지 않고, 서버가 접속을 받지 않고 사용자가 복구를 고를 때만 [종료 실패 복구 경로](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 쓴다. 원인 조사를 하기로 하면 복구 전에 `Status -Summary` 한 줄과 접속 여부를 받는다. [기록](../evals/no-run-mode-20261102.md#main-62d58c2-apply-prep-20261125)
+- **서버 종료 지연** — `process_stop / stop_timeout`이 네 번째 발생했다. [12월 14일 복구 기록](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 다음 배포 시 종료 직전과 대기 만료 시점의 프로세스·포트 상태를 구분해 확인한다. 재발하면 Upgrade를 반복하지 않는다. 접속 불가 상태에서 운영자가 선택한 경우에만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
 - **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)(마지막 CI508), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
 - **알려진 제품 한계(고친 기록 없음):** 연결한 도구가 내려갔거나 권한이 없을 때 손볼 표시가 없고 저장 거부 오류에 작업 ID가 보임([23번](mockups/ees-work/TASK.md#tool-job-list-implementation-20261127)). 시험해 보기에서 끝낼 수 없는 작업(항목별 판정, AI 초안 검토 등)과 그 밖의 [21번 한계](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124). 정책 값 오류의 ‘열기’가 ‘업무 내용’ 탭으로 감([기록](../evals/figma-product-parity-20261111.md#pr156-basis-20261125)). 22번 다듬기는 작성·단계·처음 화면만 시안대로임([22번](mockups/ees-work/TASK.md#visual-polish-implementation-20261126)).
 
 ## 미확인
 
-- **사내 화면별 확인(보고받지 않음):** `38c32e6`에 든 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
+- **사내 화면별 남은 확인:** 40번 게시 업무의 정보량·시각적 표현, 29번 등록 화면과 이전부터 제공한 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
 - 사내 DB에 따로 등록한 절차에 이전 절차·단계 시작 입력이 있는지(PR #166이 사내에 들어감). [처리 규칙](specs/shared-tools.md#api-tools-v11) · PR #164의 마지막 CSS 두 줄(`738b6a8`)은 자동 리뷰를 받지 않았고, [#166](https://github.com/knadalkim-a11y/team-agent-poc/pull/166) 지적 수정(`f153531`)은 PR에 로컬 Chromium 재검이 기록됐다. 사내 확인은 별도다.
 - 24번 4판 구현의 개발 환경 밖 확인(검토 뒤 고친 두 상태, 360px보다 좁은 창, 화면 낭독기, 터치). [기록](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206)
 - **실제 연결:** 사내 Confluence 연결과 응답, 실제 사내 업무 API(EMS/APC/FDC), 시스템 토큰으로 도구·API 작업이 성공하는지, 실제 모델 답변 품질. [Confluence](specs/shared-tools.md#confluence-starter) · [공용 계정](../evals/figma-product-parity-20261111.md#shared-account-20261120)
@@ -89,7 +88,7 @@
 
 ## 최근 점검
 
-2026-12-14 [40번 게시 업무 화면 검증](../evals/gsop-40-20261214.md). 동료가 설명 없이 작업 순서와 API 결과를 받는 작업을 찾는지 [사용성 점검 기준](../evals/scenarios.md#workflow-usability)에 따라 확인한다. 실제 첫 등록과 게시본 사용성은 미확인이다. [이전 점검](../evals/figma-product-parity-20261111.md#first-user-usability-20261118) · [개발 개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
+2026-12-14 [40차 사내 복구 적용](../evals/gsop-40-20261214.md#onsite-40) 및 [41차 업무 재선택 시안 점검](../evals/gsop-40-20261214.md#published-41). 동료가 설명 없이 작업 순서와 API 결과를 받는 작업을 찾는지 [사용성 점검 기준](../evals/scenarios.md#workflow-usability)에 따라 확인한다. 실제 첫 등록과 게시본 사용성은 미확인이다. [이전 점검](../evals/figma-product-parity-20261111.md#first-user-usability-20261118) · [개발 개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
 
 ## 목표별 구현 현황
 
@@ -100,5 +99,5 @@
 | 1. 워크플로우 등록·관리 | 구현이 있다. 단계·작업 편집, 초안 저장, 게시와 게시 내림. 12-11: 절차·단계 시작 입력을 없애고 입력은 작업에서 받는다([PR #166](specs/shared-tools.md#api-tools-v11)) | 화면별 사내 확인 |
 | 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 입력·결과 연결, 실행 때 호출](specs/shared-tools.md#api-tools-v11). 12-11: 서비스 추가·이름 변경([25번 2판](mockups/ees-work/TASK.md#tool-services-20261208)), 도구 상세(26번 2판, [대조](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210)) | 실제 사내 업무 API(EMS/APC/FDC)에 연결해 확인한 기록이 없음 |
 | 3. 워크플로우를 API로 제공 | 없다. `/api/ees-work/*`는 로그인한 사용자의 화면용이다 | 정할 것 넷([README](../README.md#프로젝트-목표)) → 설계 |
-| 4. 사람이 직접 실행하며 확인 | 구현이 있다. 게시 전 [시험해 보기](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), 게시한 절차의 실행·판정·여럿이 이어받기. 사내 24번 4판 이후 [40번 화면](#진행-중인-화면-일)에 API 연결 표시 | 시험에서 끝낼 수 없는 작업 종류, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
+| 4. 사람이 직접 실행하며 확인 | 구현이 있다. 게시 전 [시험해 보기](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), 게시한 절차의 실행·판정·여럿이 이어받기. 사내 적용한 [40번 화면](mockups/ees-work/gsop-40-20261214/README.md)에 API 연결 표시 | 시험에서 끝낼 수 없는 작업 종류, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
 | 5. 진행 현황 관리·모니터링 | 한 진행 건 안의 단계별 완료 수와 손볼 작업·대기 표시만 있다. 여러 업무를 모아 보는 화면은 제품에 없다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. [대시보드 조회 범위](../README.md#프로젝트-목표)는 설계 단계 | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>41 · 최신 게시본과 진행 건 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-context="frame">
+.fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr);color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
+.fu-shell *{box-sizing:border-box}
+.fu-side{background:var(--ees-surface-sidebar);border-right:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0}
+.fu-brand{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:15px}
+.fu-brand svg{margin-left:auto;margin-right:6px;color:var(--ees-text-secondary)}
+.fu-logo{width:22px;height:22px;border-radius:6px;background:var(--ees-brand-solid);color:#fff;font-size:12px;display:grid;place-items:center}
+.fu-side-scroll{flex:1;min-height:0;overflow:auto;padding:0 8px}
+.fu-native{display:grid;gap:2px;margin:10px 0 0}
+.fu-native span{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;font-size:14px}
+.fu-native svg{flex:none;color:var(--ees-text-primary)}
+.fu-user{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--ees-line-divider);font-size:14px}
+.fu-user i{position:relative;width:22px;height:22px;border-radius:50%;background:var(--ees-line-control)}
+.fu-user i::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#22a559;border:1.5px solid var(--ees-surface-sidebar)}
+.fu-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.fu-top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--ees-line-divider)}
+.fu-top strong{font-size:15px;font-weight:700}
+.fu-top span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-main #ees-work-panel{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.fu-main #ees-work-panel>div{flex:1;min-height:0}
+/* the program's base style sheet (not one of the two product files) makes every scroll bar .45rem */
+.fu-main ::-webkit-scrollbar{width:.45rem;height:.45rem}
+.fu-main ::-webkit-scrollbar-thumb{border:1px solid #fff;border-radius:9999px;background-color:#d7d7d799}
+</style>
+<style data-demo>
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:white;font:var(--ees-type-body);color:var(--ees-text-primary);word-break:keep-all;overflow-wrap:anywhere}
+body *{box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:1px}
+button img{flex:none}
+.fu-side-scroll{padding:0 7px 0 0}
+.fu-brand strong{font-weight:700;font-size:14px}
+.fu-pref{display:flex;align-items:center;gap:12px;padding:18px 24px 26px}
+.fu-pref svg{color:var(--ees-text-secondary)}
+.fu-user i{background:radial-gradient(circle at 50% 40%,#fff 4px,transparent 5px),radial-gradient(circle at 50% 95%,#fff 7px,#c9c9c9 8px)}
+.fu-side-scroll::-webkit-scrollbar{width:7px}
+.fu-side-scroll::-webkit-scrollbar-thumb{background:#c9ced7;border-radius:6px}
+.fu-main #ees-work-panel{overflow:hidden}
+#ees-work-panel [hidden]{display:none!important}
+.lab{display:flex;align-items:center;flex:none;gap:18px;padding:6px 16px;background:#f1f4f8;border-bottom:1px solid #d6dee9;font:var(--ees-type-label);color:#485a71}
+.lab b{color:#243b5b}
+.lab label{display:flex;align-items:center;gap:8px}
+.lab select{background:#fff;border:1px solid #bcc8d9;color:#233957;border-radius:5px;font:var(--ees-type-label);font-weight:500;padding:4px 9px;min-height:32px;cursor:pointer;min-width:0}
+.lab{min-height:36px;gap:10px;flex-wrap:wrap}
+@media(max-height:810px){.fu-native{display:none}.fu-pref{padding-block:7px}.fu-user{height:42px}}
+.lab button{margin-left:auto;border:0;background:none;padding:4px 0;font:inherit;color:#39577c}
+.lab b{font-weight:650}
+.lab .mini{display:none}
+.fu-side [hidden]{display:none!important}
+#ees-work-entry .ew-workflows button[data-action=workflow]>span{overflow:visible;white-space:normal;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#ees-work-entry .ew-workflows button[data-action=workflow]{height:auto;padding-block:8px;text-align:left}
+@media(max-width:880px){
+ .fu-shell{grid-template-columns:minmax(0,1fr)}.fu-side{display:none}
+ .fu-top{height:42px;padding:0 15px}.lab{padding:5px 14px;gap:4px 10px}
+ .lab .mini{display:flex;min-width:0;flex-basis:100%}.mini select{flex:1;width:0;text-overflow:ellipsis}
+}
+</style>
+<style data-new-screen="published-41">
+#ees-work-panel.ew-vd .ew-center-scope .version{font-weight:600;color:#315f92}
+#ees-work-panel.ew-vd .ew-center-scope .old{color:#805624}
+#ees-work-panel.ew-vd button.v41-link{border:0;background:transparent;padding:3px 0;color:#235f9c;font:var(--ees-type-label);font-weight:550;text-decoration:underline;text-underline-offset:3px}
+#ees-work-panel.ew-vd .ew-center-scope .v41-link{margin-left:12px}
+#ees-work-panel.ew-vd .ew-stage-summary .list41{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:5px 11px;border-radius:6px;border:1px solid #b6cbe0;background:white;color:#214f83;font:var(--ees-type-label);font-weight:600}
+#ees-work-panel.ew-vd .ew-stage-summary .list41:is(:hover,[aria-expanded=true]){background:#edf4fc}
+.list41::after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg)}
+.list41[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#ees-work-panel.ew-vd .records41{margin:0 0 16px;padding:6px 16px;border:1px solid #c9d9eb;border-radius:8px;background:#f7fafe}
+#ees-work-panel.ew-vd .record41{display:flex;align-items:center;gap:10px;width:100%;padding:11px 0;text-align:left;color:#203952;font:var(--ees-type-body);border:0;background:none;white-space:normal}
+#ees-work-panel.ew-vd .record41+.record41{border-top:1px solid #dce6f0}
+#ees-work-panel.ew-vd .record41 b{display:block;font-weight:600}
+#ees-work-panel.ew-vd .record41 small{display:block;font:var(--ees-type-label);color:#53677e;margin-top:3px}
+#ees-work-panel.ew-vd .record41 span:last-child{margin-left:auto;color:#285b91;font-weight:600;flex:none}
+#ees-work-panel.ew-vd .record41:hover span:last-child{text-decoration:underline}
+#ees-work-panel.ew-vd .note41{margin:10px 0 16px;font:var(--ees-type-label);color:#526781;line-height:1.6}
+#ees-work-panel.ew-vd .ew-center-scope{line-height:1.7}
+#ees-work-panel.ew-vd :is(button,summary):focus-visible{outline:2px solid #2563a6;outline-offset:2px}
+#ees-work-panel.ew-vd .records41 .note41{margin:6px 0 0}
+#ees-work-panel.ew-vd .ew-stage-summary{flex-wrap:wrap}
+@media(max-width:560px){
+ #ees-work-panel.ew-vd .ew-center-scope .v41-link{margin-left:0;display:block}
+ #ees-work-panel.ew-vd .ew-stage-summary .list41{padding-inline:8px}
+}
+</style>
+</head>
+<body>
+<section class="lab" aria-label="시안 설정">
+ <b>41차 시안</b><span>· 저장·실행 안 됨</span>
+ <button type="button" data-action="reset">처음 상태로</button>
+ <label class="mini">업무<select id="choose" aria-label="업무 선택"></select></label>
+</section>
+ <div class="fu-shell" id="fu-shell">
+  <aside class="fu-side" aria-label="업무 탐색" data-ees-source-sidebar data-compact="false">
+   <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></div>
+   <div class="fu-side-scroll"><section aria-label="업무 탐색" data-ees-work="" data-work-mode="work" id="ees-work-entry"><nav aria-label="작업 모드" class="ew-mode"><button aria-pressed="true" data-action="latest" data-mode="work"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4df0d.svg"/><span>업무</span></button>
+<button aria-pressed="false" data-action="catalog" data-mode="author"><img alt="" aria-hidden="true" class="ew-icon" src="v4/cece5.svg"/><span>워크스페이스</span></button></nav>
+<div class="ew-scope-wrap" data-collapsed="false"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p>
+<div class="ew-scope"><div class="ew-scope-field"><button disabled aria-expanded="false" aria-haspopup="listbox" aria-label="공장 선택: 전체 공장" data-scope-trigger="factory" id="ees-work-site-trigger" title="공장: 전체 공장" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/40095.svg"/><small>공장</small><span>전체 공장</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+</div>
+<div class="ew-scope-field"><button disabled aria-expanded="false" aria-haspopup="listbox" aria-label="시스템 선택: EMS" data-scope-trigger="system" id="ees-work-system-trigger" title="시스템: EMS" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f34f3.svg"/><small>시스템</small><span>EMS</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+</div></div></div></div>
+<nav class="ew-nav-links"><button aria-label="실행 기록" data-action="records"><img alt="" aria-hidden="true" class="ew-icon" src="v4/c325d.svg"/><span>실행 기록</span></button><button disabled aria-controls="ees-chat-history" aria-expanded="false" aria-label="대화 기록" data-action="chats"><img alt="" aria-hidden="true" class="ew-icon" src="v4/093d6.svg"/><span>대화 기록</span></button></nav>
+<p class="ew-nav-caption">업무</p>
+<nav class="ew-workflows"><div class="ew-category" data-category="ops"><button aria-controls="ees-category-ops" aria-expanded="true" aria-label="운영" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/126c7.svg"/><span>운영</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-ops"><div class="ew-category-items"></div></div></div><div class="ew-category" data-category="setup"><button aria-controls="ees-category-setup" aria-expanded="true" aria-label="셋업" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f6bbc.svg"/><span>셋업</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-setup"><div class="ew-category-items"></div></div></div><div class="ew-category" data-category="incident"><button aria-controls="ees-category-incident" aria-expanded="true" aria-label="장애대응" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4fb09.svg"/><span>장애대응</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-incident"><div class="ew-category-items"></div></div></div>
+</nav>
+</section>
+    <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
+   <div class="fu-pref"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M5 19l3-3m8-8l3-3"/></svg>설정</div>
+   <div class="fu-user"><i></i><span>김담당</span></div>
+  </aside>
+  <main class="fu-main" data-ees-work-surface>
+   <header class="fu-top"><strong>업무</strong><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</span></header>
+   <section aria-busy="false" aria-label="업무 패널" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" id="ees-work-panel" tabindex="-1"><div class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" id="ees-work-content" tabindex="-1">
+   </div></section>
+  </main>
+ </div>
+ <!--@mock:font-licenses-->
+<script>
+'use strict';
+// This offline fixture never calls the server. The lists below are synthetic.
+const interlock=[
+ ['점검 대상 확인',
+   ['대상 설비와 라인 확인','점검 요청서에서 라인과 설비 번호를 확인합니다.'],
+   ['확인할 시간대 지정','인터락이 발생한 시각을 기준으로 점검할 범위를 정합니다.']],
+ ['EES 송신 이력 확인',
+   ['인터락 메시지 조회','설비 번호와 시간대로 송신 내역을 확인합니다.','설비 번호 · 시간대 → EES 송신 이력 → 메시지 ID'],
+   ['송신 결과 확인','송신 시각과 처리 결과를 기록합니다.']],
+ ['MES 수신 이력 확인',
+   ['동일한 메시지 ID로 수신 이력 조회','앞 단계의 메시지 ID가 일치하는 수신 건을 확인합니다.','2.1 메시지 ID → MES 수신 이력 → 수신 시각 · 처리 결과']],
+ ['전송 결과 대조',
+   ['송신·수신 시각과 처리 상태 비교','같은 메시지의 양쪽 기록을 대조합니다.'],
+   ['누락 또는 중복 여부 확인','수신 건수와 송신 건수를 비교합니다.']],
+ ['점검 결과 기록',
+   ['확인 결과와 후속 조치 기록','확인한 근거와 담당자에게 전달할 내용을 정리합니다.']]
+];
+const network=[
+ ['연결 대상 확인',['요청서와 대상 시스템 대조','승인된 요청서에 적힌 출발지와 목적지를 확인합니다.']],
+ ['승인 이력 확인',['요청 상태와 적용 일자 확인','승인 이력에서 처리 상태와 적용 기간을 확인합니다.']]
+];
+const delay=[
+ ['영향 범위 확인',['지연 발생 구간 확인','발생 시각과 영향을 받은 라인을 확인합니다.']],
+ ['처리 상태 확인',['처리 완료 시각 대조','처리 기록을 확인해 정상화 여부를 기록합니다.']]
+];
+const catalog={
+ interlock:{name:'EES → MES 메시지 전송 확인 (인터락)',v:6,category:'ops',stages:interlock},
+ network:{name:'방화벽 확인',v:3,category:'ops',stages:network},
+ setup:{name:'신규 설비 등록 확인',v:1,category:'setup',stages:[
+  ['등록 정보 확인',['설비 기본 정보 확인','설비 목록과 요청서의 설비명을 비교합니다.']],
+  ['반영 결과 기록',['등록 결과 남기기','확인일과 반영 상태를 남깁니다.']]]},
+ delay:{name:'메시지 지연 대응',v:4,category:'incident',parallel:true,stages:delay}
+};
+const initial=[
+ {id:'previous',key:'interlock',v:2,time:'12.11 09:20',done:1,stages:[
+  ['점검 대상 확인',['설비 번호 확인','점검할 설비 번호를 확인합니다.']],
+  ['메시지 송수신 확인',['송신 이력 확인','EES 송신 결과를 확인합니다.'],['수신 이력 확인','MES 수신 여부를 확인합니다.']],
+  ['결과 기록',['점검 결과 남기기','송수신 확인 결과를 기록합니다.']]]},
+ {id:'same',key:'setup',v:1,time:'12.14 08:20',done:1,stages:catalog.setup.stages},
+ {id:'later',key:'delay',v:4,time:'12.14 09:00',done:0,stages:delay},
+ {id:'early',key:'delay',v:3,time:'12.14 08:10',done:1,stages:[delay[0],['후속 대응',['조치 이력 남기기','확인한 내용을 기록합니다.']]]}
+];
+const $=selector=>document.querySelector(selector);
+const content=$('#ees-work-content');
+const choose=$('#choose');
+const nav=$('#ees-work-entry');
+const items=stages=>stages.flatMap(stage=>stage.slice(1));
+let runs, key, run, open, expanded, showRuns, page, serial;
+for(const [id,work] of Object.entries(catalog)){
+ const group=$('#ees-category-'+work.category+' .ew-category-items');
+ group.insertAdjacentHTML('beforeend',`<button data-action="workflow" data-workflow-id="${id}"><span>${work.name}</span></button>`);
+ choose.add(new Option(work.name,id));
+}
+function viewWorkflow(id,selected=null){
+ // Never resolve an implicit run here, even for the current workflow or one match.
+ key=id;run=selected;page='work';showRuns=false;expanded=new Set();
+ const stages=(run||catalog[key]).stages;
+ const current=run?stages.findIndex((s,i)=>items(stages.slice(0,i+1)).length>run.done):0;
+ open=new Set([Math.max(0,current)]);
+ render();
+}
+function reset(){
+ runs=initial.slice();serial=0;viewWorkflow('interlock');
+}
+function recordList(rows,all=false){
+ return `<section class="records41" id="current-runs" aria-label="진행 건 선택">
+  ${!all&&!catalog[key].parallel?'<p class="note41">이 업무는 한 번에 한 건만 진행할 수 있습니다.</p>':''}
+  ${rows.map(r=>`
+  <button class="record41" data-action="open_run" data-id="${r.id}">
+   <span><b>${all?catalog[r.key].name+' · ':''}게시 v${r.v}</b>
+    <small>${r.time} 시작 · 작업 ${r.done}/${items(r.stages).length} 완료</small></span>
+   <span>열기 ›</span>
+  </button>`).join('')}</section>`;
+}
+function title(text,meta=''){
+ return `<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title">
+  <h2 tabindex="-1">${text}</h2>${meta?`<p class="ew-center-scope">${meta}</p>`:''}
+ </div></div></header>`;
+}
+function publication(){
+ const w=catalog[key];
+ const label=run?`<span class="version old">진행 중 · v${run.v}</span><button data-action="latest" class="v41-link">최신 게시본 v${w.v} 보기</button>`
+    :`<span class="version">최신 게시본 v${w.v}</span>`;
+ return title(w.name,'전체 공장 · EMS · '+label);
+}
+function toolbar(stages){
+ const rows=items(stages),active=runs.filter(r=>r.key===key);
+ const start=!run&&(!active.length||catalog[key].parallel);
+ const count=run?`작업 ${run.done} / ${rows.length} 완료`:`작업 ${rows.length}개`;
+ return `<div class="ew-center-task-heading ew-stage-summary">
+  <h3>단계 ${stages.length}개</h3><span class="ew-run-count">${count}</span>
+  <button class="ew-text ew-run-fold-all" data-action="fold" aria-controls="ees-run-tree">${open.size===stages.length?'모두 접기':'모두 펼치기'}</button>
+  ${!run&&active.length?`<button class="list41" data-action="active" aria-expanded="${showRuns}" aria-controls="list41">진행 중 ${active.length}건</button>`:''}
+  ${start?'<button class="ew-secondary ew-stage-run-button" data-action="start">시작</button>':''}
+ </div><div id="list41">${showRuns?recordList(active):''}</div>`;
+}
+const foldIcon='<img alt="" class="ew-icon ew-run-fold" src="v4/69549.svg">';
+function tail(status){
+ const done=status==='완료';
+ return `<span class="ew-run-state" ${!status?'data-quiet':''}>
+ ${done?'<i class="ew-vd-dot" data-verdict="ok"></i>':''}<span>${status}</span></span>
+ <span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span>${foldIcon}`;
+}
+function jobHTML(job,i,j,number){
+ const id=`${i+1}.${j+1}`,visible=expanded.has(id);
+ return `<div class="ew-run-job" role="listitem" data-stage-job="${id}" data-handler="human" data-expanded="${visible}">
+  <div class="ew-run-job-row" data-row="job" data-places="none">
+   <button class="ew-run-job-toggle" data-action="job" data-id="${id}" aria-expanded="${visible}">
+   <span class="ew-center-task-number">${id}</span><span class="ew-run-job-text"><strong>${job[0]}</strong>${job[2]?'<span class="ew-run-api-tag">API</span>':''}</span>
+   </button>${tail(!run?'':number<run.done?'완료':number===run.done?'확인 필요':'대기')}
+  </div>
+  ${visible?`<div class="ew-run-job-under"><div class="ew-run-guide"><p>${job[1]}</p>${job[2]?`<p>${job[2]}</p>`:''}</div></div>`:''}
+ </div>`;
+}
+function tree(stages){
+ let offset=0;
+ const html=stages.map(([name,...jobs],i)=>{
+  const visible=open.has(i),first=offset;
+  offset+=jobs.length;
+  const state=!run?'preview':offset<=run.done?'done':first<=run.done?'doing':'waiting';
+  return `<div class="ew-center-task-row ew-run-stage" role="listitem" data-stage="${i}" data-stage-state="${state}" data-open="${visible}">
+   <div class="ew-run-stage-row" data-row="stage" data-places="none">
+    <button class="ew-run-stage-toggle" data-action="stage" data-id="${i}" aria-expanded="${visible}">
+     <span class="ew-center-task-number">${i+1}</span><strong>${name}</strong>
+    </button>${tail(run?({done:'완료',doing:'진행 중',waiting:'대기'})[state]:`작업 ${jobs.length}개`)}
+   </div>
+   ${visible?`<div class="ew-run-jobs" role="list" aria-label="${name} 작업">${jobs.map((job,j)=>jobHTML(job,i,j,first+j)).join('')}</div>`:''}
+  </div>`;
+ }).join('');
+ return `<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계" ${run?'':'data-preview'}>${html}</div>`;
+}
+function screen(){
+ if(page==='records')return title('실행 기록','전체 공장 · EMS')+recordList(runs,true);
+ if(page==='catalog'){
+  return title('업무 절차','워크스페이스 · 게시 완료')+`<section class="records41">${Object.entries(catalog).map(([id,w])=>`
+   <button class="record41" data-action="workflow" data-workflow-id="${id}"><span><b>${w.name}</b>
+   <small>게시 v${w.v} · 단계 ${w.stages.length}개</small></span><span>업무에서 보기 ›</span></button>`).join('')}</section>`;
+ }
+ const stages=(run||catalog[key]).stages;
+ const header=publication()+`<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기">
+  <button data-action="work" aria-pressed="${page==='work'}">업무 내용</button>
+  <button data-action="log" aria-pressed="${page==='log'}">실행 기록</button></nav>`;
+ if(page==='log'){
+  const done=run?items(stages).slice(0,run.done):[];
+  return header+`<p class="note41">${run?`v${run.v} · ${run.time} 시작`:'현재 열어 둔 진행 건이 없습니다.'}</p>`+
+   (done.length?done.map(task=>`<p>${task[0]} · 완료</p>`).join(''):(run?'<p>아직 완료한 작업이 없습니다.</p>':''))+
+   '<button class="v41-link" data-action="records">전체 실행 기록 보기</button>';
+ }
+ return header+toolbar(stages)+tree(stages);
+}
+function render(focus){
+ const oldTop=content.scrollTop,shouldFocus=document.activeElement!==document.body;
+ choose.value=key;
+ for(const b of nav.querySelectorAll('[data-workflow-id]')){
+  if(b.dataset.workflowId===key&&['work','log'].includes(page))b.setAttribute('aria-current','page');
+  else b.removeAttribute('aria-current');
+ }
+ for(const b of nav.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String((page==='catalog')===(b.dataset.mode==='author')));
+ $('.fu-top strong').textContent=page==='catalog'?'워크스페이스':'업무';
+ content.innerHTML=screen();
+ content.scrollTop=focus?oldTop:0;
+ const target=content.querySelector(focus||'h2');
+ if(target&&shouldFocus)target.focus({preventScroll:true});
+}
+function toggle(set,id){
+ if(set.has(id))set.delete(id);else set.add(id);
+}
+function start(){
+ const work=catalog[key];
+ if(run||(!work.parallel&&runs.some(r=>r.key===key)))return;
+ const created={key,id:'local-'+(++serial),v:work.v,stages:work.stages,done:0,time:'시안 '+serial+'회차'};
+ runs.unshift(created);viewWorkflow(key,created);
+}
+choose.addEventListener('change',()=>viewWorkflow(choose.value));
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button[data-action]')||event.target.closest('[data-row]')?.querySelector('button');
+ if(!button||button.disabled)return;
+ const {action,id,workflowId}=button.dataset;
+ const focus=`[data-action="${action}"]${id?'[data-id="'+id+'"]':''}`;
+ switch(action){
+  case 'workflow':return viewWorkflow(workflowId);
+  case 'latest':return viewWorkflow(key);
+  case 'reset':return reset();
+  case 'open_run':{
+   const selected=runs.find(r=>r.id===id);
+   if(selected)viewWorkflow(selected.key,selected);
+   return;
+  }
+  case 'active':showRuns=!showRuns;return render(focus);
+  case 'start':return start();
+  case 'work':case 'log':case 'records':case 'catalog':
+   page=action;showRuns=false;return render();
+  case 'stage':toggle(open,Number(id));return render(focus);
+  case 'job':toggle(expanded,id);return render(focus);
+  case 'fold':{
+   const stages=(run||catalog[key]).stages;
+   open=open.size===stages.length?new Set():new Set(stages.map((_,i)=>i));
+   return render(focus);
+  }
+  case 'category':{
+   const body=document.getElementById(button.getAttribute('aria-controls'));
+   body.hidden=!body.hidden;
+   body.setAttribute('aria-hidden',String(body.hidden));button.setAttribute('aria-expanded',String(!body.hidden));
+  }
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&showRuns){showRuns=false;render('[data-action="active"]');}
+});
+reset();
+</script>
+</body>
+</html>
