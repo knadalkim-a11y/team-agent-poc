@@ -138,6 +138,7 @@ class ChangeTests(unittest.TestCase):
                 self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
             plan = log.getvalue()
             self.assertEqual(plan.count("--quick"), 1)
+            self.assertIn("--quick --parallel", plan)
             self.assertNotIn("--module", plan)
             self.assertIn("ees_mock_check.py progress", plan)
             self.assertIn("ees_work_integrated_app.py", plan)

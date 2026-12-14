@@ -192,6 +192,42 @@ class DeliveryCoverageTests(unittest.TestCase):
 
 
 class ModuleParallelismTests(unittest.TestCase):
+    def test_quick_parallel_preserves_serial_plan_and_reports_both_failures(self):
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        jobs = [("suite", name, name) for name in runner.QUICK_SUITES]
+        jobs.extend(("module", name, "modules") for name in runner.QUICK_MODULES)
+        for parallel, failures in ((False, ()), (True, ()), (True, ("services",)),
+                                   (True, ("platform",)), (True, ("services", runner.QUICK_MODULES[0]))):
+            with self.subTest(parallel=parallel, failures=failures):
+                barrier = threading.Barrier(2, timeout=10)
+                def child(cmd, **kwargs):
+                    if parallel and "--suite" in cmd:
+                        barrier.wait()
+                    return subprocess.CompletedProcess(cmd, int(cmd[-3] in failures))
+
+                args = ["suite", "--quick", "--output", str(out)] + (["--parallel"] if parallel else [])
+                with patch.object(sys, "argv", args), patch.object(subprocess, "run", side_effect=child) as run:
+                    self.assertEqual(runner.main(), int(bool(failures)))
+                commands = [call.args[0] for call in run.call_args_list]
+                self.assertCountEqual([c[-4:] for c in commands],
+                                      [["--" + k, n, "--output", str(out / d)] for k, n, d in jobs])
+                self.assertFalse(any("--parallel" in c for c in commands))
+                serial = [c[-3] for c in commands if not parallel or c[-3] != "services"]
+                self.assertEqual(serial, [n for _, n, _ in jobs if not parallel or n != "services"])
+                report = json.loads((out / "quick.json").read_text(encoding="utf-8"))
+                self.assertEqual(report["results"], [{k: n, "exit_code": int(n in failures)} for k, n, _ in jobs])
+
+    def test_quick_spawn_error_does_not_hide_later_results(self):
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        def child(cmd, **kwargs):
+            if "platform" in cmd:
+                raise OSError("process unavailable")
+            return subprocess.CompletedProcess(cmd, 0)
+        with patch.object(subprocess, "run", side_effect=child), redirect_stderr(io.StringIO()):
+            results = runner.run_quick(out, parallel=True)
+        self.assertEqual([item["exit_code"] for item in results], [0, 1, 0, 0])
+
     def test_parallel_assignments_are_nonempty_subsets_and_exclude_node_wrappers(self):
         for suite, group in runner.PARALLEL_MODULES.items():
             with self.subTest(suite=suite):

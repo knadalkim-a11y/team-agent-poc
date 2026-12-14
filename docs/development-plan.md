@@ -23,6 +23,8 @@ python scripts/dev_ees.py mock progress
 python scripts/dev_ees.py ready 174
 ```
 
+로컬에서 `quick` 전체가 선택되거나 PR 검사가 실행되면 서비스 시험과 나머지 시험을 두 묶음으로 동시에 실행한다. 한쪽이 실패해도 각 시험 기록과 `quick.json`에 결과를 남긴다. 작업 순서에 따른 오류를 조사할 때는 `python tests/ees_delivery_suite.py --quick --output dist/quick-serial`로 같은 범위를 순서대로 실행한다. 병렬 비교에는 다른 출력 폴더와 `--parallel`을 사용한다.
+
 - **context** 입력값은 `tools`(API), `authoring`(절차 편집), `execution`(실행), `dashboard`(대시보드), `core`(상태와 저장), `confluence`(문서 조회), `frontend`(공통 화면), `dev`(개발 도구)다. [경로와 시험 표](../scripts/ees_changes.py)가 탐색과 검사 선택에 함께 쓰인다. 의존성을 모두 추론하지 않으므로 표시한 추가 검증 조건도 확인한다.
 - **check** 기본 기준은 로컬 `origin/main`과 HEAD의 공통 조상이다. 최신 원격을 먼저 확인하고 필요하면 `--base <참조>`를 쓴다. 커밋·스테이징·작업 트리·추적 전 파일을 고려한다. `--plan`은 실행 없이 범위를 보여 준다. 겹치는 기능의 시험은 합쳐서 한 번 실행한다. 공통 CSS·빌드·권한 정책과 미분류 경로는 `quick` 전체를 실행한다. 대시보드 목업 묶음이 바뀌면 해당 화면의 브라우저 검사도 실행한다. 검사에는 Git과 [시험 환경](../versions.md#독립-자동-시험-환경)이 필요하다. `dist/change-*/checks.json`에 선택 결과·실행 시간·종료 코드가 남는다. 개별 JavaScript 시험도 CI와 같은 방식으로 결과 요약(TAP)을 읽는다. 종료 코드가 0이어도 통과한 시험이 없거나 건너뜀·누락이 있으면 실패한다. 건너뛴 Python 시험은 별도 집계한다. 실패 시 같은 폴더의 번호별 로그를 본다. 로그는 로컬에만 두고 PR에는 관련 결과와 미실행 범위만 적는다.
 - **화면 시험 준비**는 화면 소스·Native 시험을 바꿨거나 변경이 없을 때 `check --plan`에서 확인한다. 현재 Python과 [제품 통합 검사](../.github/workflows/ees-delivery.yml)의 고정 패키지, 브라우저 실행 파일(`EES_TEST_CHROME` 또는 `google-chrome`), 제품 휠(`EES_TEST_BRANDING_DIR`, 기본 `dist/branding`)을 확인한다. 휠은 화면 입력 지문·업무 모듈·파일 해시를 대조한다. 별도 화면 빌드의 manifest가 있으면 그 입력 지문도 비교한다(`EES_TEST_FRONTEND_DIR`, 기본 `dist/frontend`). 설치·기동 없이 확인한 참고 정보다. 제품용 Python이 따로 있으면 그 환경에서도 계획을 확인한다. 실제 통합 시험과 배포 검증은 별도로 실행한다.

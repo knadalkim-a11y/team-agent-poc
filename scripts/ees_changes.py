@@ -212,7 +212,7 @@ def run_checks(args):
                 [*py, "scripts/check_docs.py"], [*py, SUITE, "--audit"]]
     if fallback:
         print("공통·미분류 변경 → quick:", ", ".join(fallback[:5]))
-        commands.append([*py, SUITE, "--quick"])
+        commands.append([*py, SUITE, "--quick", "--parallel"])
     else:
         for test in tests:
             commands.append([*py, SUITE, "--module", test])

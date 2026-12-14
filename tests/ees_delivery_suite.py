@@ -449,34 +449,51 @@ def run_node_group(scripts, wrappers, output):
     return outcomes
 
 
-def run_python_modules(suite, modules, output, *, parallel):
-    def run_group(names):
+def run_jobs(jobs, secondary, *, partition=None):
+    """Use at most two serial groups. Keep all failures and the declared report order."""
+    def run_group(group):
         results = {}
-        for filename in names:
+        for kind, name, output in group:
             command = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
-                       str(Path(__file__).resolve()), "--module", filename, "--output", str(output)]
-            if filename in CASE_PARTITIONS:
-                command.extend(["--partition", suite])
-            results[filename] = subprocess.run(command, cwd=ROOT, check=False).returncode
+                       str(Path(__file__).resolve()), "--" + kind, name, "--output", str(output)]
+            if partition and name in CASE_PARTITIONS:
+                command.extend(["--partition", partition])
+            try:
+                results[name] = subprocess.run(command, cwd=ROOT, check=False).returncode
+            except OSError as error:
+                print(f"Could not start {kind} {name}: {error}", file=sys.stderr)
+                results[name] = 1
         return results
 
-    secondary = PARALLEL_MODULES.get(suite, set()) if parallel else set()
-    first = [name for name in modules if name not in secondary]
-    second = [name for name in modules if name in secondary]
+    first = [job for job in jobs if job[1] not in secondary]
+    second = [job for job in jobs if job[1] in secondary]
     if first and second:
         with ThreadPoolExecutor(max_workers=2) as pool:
             left = pool.submit(run_group, first)
             right = pool.submit(run_group, second)
             codes = left.result() | right.result()
     else:
-        codes = run_group(modules)
-    return [{"module": name, "exit_code": codes[name]} for name in modules]
+        codes = run_group(jobs)
+    return [{kind: name, "exit_code": codes[name]} for kind, name, _ in jobs]
+
+
+def run_python_modules(suite, modules, output, *, parallel):
+    secondary = PARALLEL_MODULES.get(suite, set()) if parallel else set()
+    return run_jobs([("module", name, output) for name in modules], secondary, partition=suite)
+
+
+def run_quick(output, *, parallel):
+    # One group runs services. The other runs platform and both extra modules.
+    # Do not forward --parallel to the children or multiply the worker count.
+    jobs = [("suite", name, output / name) for name in QUICK_SUITES]
+    jobs.extend(("module", name, output / "modules") for name in QUICK_MODULES)
+    return run_jobs(jobs, {"services"} if parallel else set())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=SUITES)
-    parser.add_argument("--parallel", action="store_true", help="run two independent module groups in selected CI suites")
+    parser.add_argument("--parallel", action="store_true", help="run two independent groups in --quick or selected suites")
     parser.add_argument("--module", help="one Python test module or registered Node test script")
     parser.add_argument("--partition", choices=SUITES)
     parser.add_argument("--audit", action="store_true")
@@ -511,15 +528,7 @@ def main():
         parser.error("--output is required")
     args.output.mkdir(parents=True, exist_ok=True)
     if args.quick:
-        results = []
-        for suite in QUICK_SUITES:
-            completed = subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
-                str(Path(__file__).resolve()), "--suite", suite, "--output", str(args.output / suite)], cwd=ROOT, check=False)
-            results.append({"suite": suite, "exit_code": completed.returncode})
-        for filename in QUICK_MODULES:
-            completed = subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
-                str(Path(__file__).resolve()), "--module", filename, "--output", str(args.output / "modules")], cwd=ROOT, check=False)
-            results.append({"module": filename, "exit_code": completed.returncode})
+        results = run_quick(args.output, parallel=args.parallel)
         (args.output / "quick.json").write_text(json.dumps({"results": results}, indent=2) + "\n", encoding="utf-8")
         failed = [item for item in results if item["exit_code"]]
         print("Quick source checks:", "failed " + json.dumps(failed) if failed else "passed")

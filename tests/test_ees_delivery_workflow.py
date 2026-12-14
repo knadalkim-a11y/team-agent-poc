@@ -20,6 +20,14 @@ SHA = "a" * 40
 
 
 class DeliveryWorkflowTests(unittest.TestCase):
+    def test_quick_runs_in_two_groups_and_keeps_the_same_evidence(self):
+        steps = JOBS["quick"]["steps"]
+        commands = [step["run"] for step in steps if step.get("id") == "suites"]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("ees_delivery_suite.py --quick --parallel --output dist/ees-results", commands[0])
+        self.assertEqual(steps[-1]["with"]["path"], "dist/ees-results")
+        self.assertIn("always()", steps[-1]["if"])
+
     def test_only_a_release_request_on_main_adds_an_automatic_full_run(self):
         triggers = WORKFLOW["on"]
         self.assertEqual(set(triggers), {"pull_request", "push", "workflow_dispatch"})
