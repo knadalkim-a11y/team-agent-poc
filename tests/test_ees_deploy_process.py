@@ -61,6 +61,10 @@ deadline = time.monotonic() + float(os.environ.get('EES_TEST_LIFETIME', '12'))
 while running and time.monotonic() < deadline:
     server.handle_request()
 server.server_close()
+if os.environ.get('EES_TEST_DRAIN'):
+    # Keep the registered process alive after releasing the port, until the test observes it.
+    while not Path('drain.txt').exists() and time.monotonic() < deadline:
+        time.sleep(.02)
 Path('graceful.txt').write_text('stopped', encoding='utf-8')
 '''
 
@@ -178,6 +182,27 @@ class DeployProcessTests(unittest.TestCase):
         self.assertFalse(manager.verify_identity(identity))
         self.assertTrue(manager.port_is_free('127.0.0.1', self.port))
         manager.stop_server(identity)  # Already stopped is harmless.
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Real CTRL_BREAK and Windows bind')
+    def test_windows_upgrade_allows_cleanup_after_listener_closes(self):
+        identity = self.start(EES_TEST_DRAIN='1')
+        self.wait_started()
+        observation = {}
+        probe = manager.port_is_free
+
+        def release_after_probe(host, port):
+            free = probe(host, port)
+            if free:
+                (self.root / 'drain.txt').touch()
+            return free
+
+        with patch.object(manager, 'port_is_free', release_after_probe):
+            manager.stop_server(identity, timeout=2, upgrade_stop=observation)
+        self.assertFalse(observation['before_free'])
+        self.assertTrue(observation['extended'] and observation['at_timeout_free'])
+        self.assertEqual(observation['state'], 'exited')
+        self.assertFalse(manager.verify_identity(identity))
+        self.assertTrue((self.root / 'graceful.txt').is_file())
 
     def test_another_process_can_stop_saved_identity(self):
         identity = self.start()
@@ -875,6 +900,92 @@ class StopFailureContracts(unittest.TestCase):
         with patch.object(manager, '_identity', side_effect=[self.saved, None]):
             manager.stop_server(self.saved)
         self.assertTrue(self.helper.stdout.closed)
+
+    def test_upgrade_only_extends_a_draining_windows_server_and_checks_both_deadlines(self):
+        saved = dict(self.saved, host='127.0.0.1', port=8080)
+        # Exit exactly at either deadline must be observed before timing out.
+        for exit_at, free, limit in ((2, True, 30), (30, True, 30), (42, True, 90),
+                                     (90, True, 90), (91, True, 90), (31, False, 30)):
+            now, probes, observation = 0, [], {}
+
+            def advance(delay):
+                nonlocal now
+                self.assertGreater(delay, 0)
+                now = round(now + delay, 6)
+                self.assertLessEqual(now, limit)
+
+            def probe(host, port):
+                self.assertEqual((host, port), (saved['host'], saved['port']))
+                probes.append(now)
+                return len(probes) > 1 and free
+
+            with self.subTest(exit_at=exit_at, free=free), \
+                    patch.object(manager.time, 'monotonic', lambda: now), \
+                    patch.object(manager.time, 'sleep', advance), \
+                    patch.object(manager, '_identity', lambda pid: saved if now < exit_at else None), \
+                    patch.object(manager, 'port_is_free', probe), \
+                    patch.object(manager, '_request_windows_stop', side_effect=lambda _: self.assertEqual(probes, [0])) as send, \
+                    patch.object(manager, 'terminate_registered_process') as force:
+                if exit_at <= limit:
+                    manager.stop_server(saved, upgrade_stop=observation)
+                    self.assertEqual(observation['state'], 'exited')
+                else:
+                    with self.assertRaises(manager.ProcessError) as failure:
+                        manager.stop_server(saved, upgrade_stop=observation)
+                    self.assertEqual((failure.exception.operation, failure.exception.reason,
+                                      failure.exception.timeout_seconds), ('process_wait', 'stop_timeout', limit))
+                    self.assertEqual(observation['state'], 'running')
+                self.assertEqual(observation['seconds'], min(exit_at, limit))
+                self.assertIs(observation['before_free'], False)
+                self.assertIs(observation['extended'], limit == 90)
+                if exit_at > 30:
+                    self.assertIs(observation['at_timeout_free'], free)
+                else:
+                    self.assertNotIn('at_timeout_free', observation)
+                self.assertIs(observation['final_free'], free)
+                send.assert_called_once_with(saved)
+                force.assert_not_called()
+
+    def test_upgrade_never_treats_identity_change_or_inspection_failure_as_a_clean_exit(self):
+        saved = dict(self.saved, host='127.0.0.1', port=8080)
+        for result, reason, state in ((dict(saved, created_at='new'), 'identity_changed', 'changed'),
+                                      (OSError(errno.EACCES, 'synthetic-private'), 'identity_unavailable', 'unknown')):
+            observation = {}
+
+            def identity(pid):
+                if not observation.get('extended'):
+                    return saved
+                if isinstance(result, OSError):
+                    raise result
+                return result
+
+            with self.subTest(reason=reason), patch.object(manager, '_identity', identity), \
+                    patch.object(manager.time, 'sleep') as pause, \
+                    patch.object(manager.time, 'monotonic', lambda: 30 * pause.call_count), \
+                    patch.object(manager, 'port_is_free', return_value=True), \
+                    patch.object(manager, '_request_windows_stop') as send, \
+                    patch.object(manager, 'terminate_registered_process') as force:
+                with self.assertRaises(manager.ProcessError) as failure:
+                    manager.stop_server(saved, upgrade_stop=observation)
+                self.assertEqual(failure.exception.reason, reason)
+                self.assertEqual(observation['state'], state)
+                self.assertTrue(observation['extended'])
+                self.assertNotIn('synthetic-private', json.dumps(observation))
+                send.assert_called_once_with(saved)
+                force.assert_not_called()
+
+    def test_ordinary_stop_and_linux_upgrade_do_not_probe_the_port_or_extend_the_wait(self):
+        for platform, options in (('nt', {}), ('posix', {'upgrade_stop': {}})):
+            with self.subTest(platform=platform), patch.object(manager.os, 'name', platform), \
+                    patch.object(manager.os, 'getpgid', return_value=123, create=True), \
+                    patch.object(manager.os, 'killpg', create=True) as interrupt, \
+                    patch.object(manager, '_request_windows_stop') as send, \
+                    patch.object(manager, 'port_is_free') as probe:
+                with self.assertRaises(manager.ProcessError) as failure:
+                    manager.stop_server(self.saved, timeout=.01, **options)
+                self.assertEqual((failure.exception.reason, failure.exception.timeout_seconds), ('stop_timeout', .01))
+                self.assertEqual(interrupt.call_count + send.call_count, 1)
+                probe.assert_not_called()
 
     def test_identity_failure_is_not_hidden_or_echoed(self):
         original = OSError(13, 'synthetic-private-identity')

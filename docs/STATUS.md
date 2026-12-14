@@ -72,7 +72,7 @@
 
 ## 미해결
 
-- **서버 종료 지연** — `process_stop / stop_timeout`이 네 번째 발생했다. [12월 14일 복구 기록](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 다음 배포 시 종료 직전과 대기 만료 시점의 프로세스·포트 상태를 구분해 확인한다. 재발하면 Upgrade를 반복하지 않는다. 접속 불가 상태에서 운영자가 선택한 경우에만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
+- **서버 종료 지연** — [네 번째 `stop_timeout`과 40차 복구](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 41차와 함께 배포할 [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace)은 사내 확인 전이다. 재발하면 Upgrade를 반복하지 않고 [마지막 요약](03-openwebui-native-agent.md#upgrade-stop-grace)을 확인한다. 계속 접속할 수 없고 운영자가 이번 복구를 선택했을 때만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
 - **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)(마지막 CI508), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
 - **알려진 제품 한계(고친 기록 없음):** 연결한 도구가 내려갔거나 권한이 없을 때 손볼 표시가 없고 저장 거부 오류에 작업 ID가 보임([23번](mockups/ees-work/TASK.md#tool-job-list-implementation-20261127)). 시험해 보기에서 끝낼 수 없는 작업(항목별 판정, AI 초안 검토 등)과 그 밖의 [21번 한계](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124). 정책 값 오류의 ‘열기’가 ‘업무 내용’ 탭으로 감([기록](../evals/figma-product-parity-20261111.md#pr156-basis-20261125)). 22번 다듬기는 작성·단계·처음 화면만 시안대로임([22번](mockups/ees-work/TASK.md#visual-polish-implementation-20261126)).
 
@@ -88,7 +88,7 @@
 
 ## 최근 점검
 
-2026-12-14 [40차 사내 복구 적용](../evals/gsop-40-20261214.md#onsite-40) 및 [41차 최신 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41). 동료가 설명 없이 작업 순서와 API 결과를 받는 작업을 찾는지 [사용성 점검 기준](../evals/scenarios.md#workflow-usability)에 따라 확인한다. 실제 첫 등록과 게시본 사용성은 미확인이다. [이전 점검](../evals/figma-product-parity-20261111.md#first-user-usability-20261118) · [개발 개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
+2026-12-14 [40차 사내 복구 적용](../evals/gsop-40-20261214.md#onsite-40), [41차 최신 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41), [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace). 동료가 설명 없이 작업 순서와 API 결과를 받는 작업을 찾는지 [사용성 점검 기준](../evals/scenarios.md#workflow-usability)에 따라 확인한다. 실제 첫 등록과 게시본 사용성은 미확인이다. [이전 점검](../evals/figma-product-parity-20261111.md#first-user-usability-20261118) · [개발 개선 계획](development-plan.md) · [검증 기록](../evals/no-run-mode-20261102.md#dev-loop-20261213) · [이전 STATUS 정리 근거](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111)
 
 ## 목표별 구현 현황
 

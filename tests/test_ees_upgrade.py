@@ -141,14 +141,16 @@ class UpgradeDeploymentTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.config = {"state_root": str(self.root), "source_python": "registered-python", "cwd": "registered-cwd"}
+        self.config = {"state_root": str(self.root), "source_python": "registered-python", "cwd": "registered-cwd",
+                       "host": "127.0.0.1", "port": 18080}
         self.active = {"source_commit": OLDER, "wheel_sha256": "1" * 64,
                        "record_sha256": "2" * 64, "webui_version": "0.11.3+ees.2"}
         self.selected = dict(self.active, source_commit=HEAD, wheel_sha256="3" * 64)
         self.registry = {"schema_version": 2, "phase": "idle", "pending": None,
                          "current": {"kind": "original", "source_commit": None,
                                      "python": "registered-python"},
-                         "process": {"pid": 123, "executable": "registered-python"},
+                         "process": {"pid": 123, "executable": "registered-python",
+                                     "host": self.config["host"], "port": self.config["port"]},
                          "customization": {"active": self.active, "previous": None, "pending": None}}
         self.artifact = {"id": 10, "digest": "sha256:" + "4" * 64, "source_commit": HEAD}
         self.events = []
@@ -163,7 +165,8 @@ class UpgradeDeploymentTests(unittest.TestCase):
             bundle.write_bytes(b"synthetic program bundle")
             return bundle
 
-        def stop(config, registry, *, progress):
+        def stop(config, registry, *, progress, upgrading):
+            self.assertTrue(upgrading)
             self.events.append("stop")
             registry["process"] = None
 
@@ -389,7 +392,7 @@ class UpgradeDeploymentTests(unittest.TestCase):
 
     def test_reused_artifact_commit_is_saved_separately_in_stop_failure(self):
         self.artifact["source_commit"] = OLDER
-        def stop(*args, progress):
+        def stop(*args, progress, upgrading):
             progress["stage"] = "process_stop"
             raise upgrade.manager.processes.ProcessError("private stop failure")
         self.mock["stop"].side_effect = stop
@@ -639,6 +642,73 @@ class UpgradeDeploymentTests(unittest.TestCase):
                 self.assertNotIn(private, self.output.getvalue() + json.dumps(saved))
                 check.assert_not_called()
                 self.mock["start"].assert_not_called()
+
+    def windows_stop_result(self, *, exited):
+        self.mock["stop"].side_effect = self.original_stop_registered
+        observation = {"before_free": False, "at_timeout_free": True, "final_free": True, "extended": True,
+                       "state": "exited" if exited else "running", "seconds": 36.25 if exited else 90.25}
+
+        def stop(identity, *, upgrade_stop):
+            self.assertEqual(identity, self.registry["process"])
+            self.events.append("stop")
+            upgrade_stop.update(observation)
+            if not exited:
+                raise upgrade.manager.processes.ProcessError(TOKEN, operation="process_wait", reason="stop_timeout",
+                                                            elapsed_seconds=90.25, timeout_seconds=90)
+
+        with patch.object(upgrade.manager, "sys", platform="win32"), \
+                patch.object(upgrade.manager.states, "load_config", return_value=self.config), \
+                patch.object(upgrade, "github_client", return_value=self.client), \
+                patch.object(upgrade, "bootstrap", return_value=(None, HEAD, OLDER)), \
+                patch.object(upgrade.manager.processes, "stop_server", side_effect=stop), \
+                patch.object(upgrade.manager, "require_free_port", side_effect=lambda _: self.events.append("port")), \
+                redirect_stdout(self.output):
+            self.assertEqual(upgrade.main(["--config", "synthetic.json"]), 0 if exited else 1)
+        saved = json.loads((self.root / "last-operation.json").read_bytes())
+        self.assertEqual(saved["result"]["stop_wait"], observation)
+        summary = self.output.getvalue()
+        for field in ("stop_state=" + observation["state"], "stop_grace=true",
+                      "stop_seconds=" + str(observation["seconds"]), "port_free=false/true/true"):
+            self.assertIn(field, summary)
+        self.assertNotIn(TOKEN, summary + json.dumps(saved))
+        self.assertNotIn(str(self.root), summary)
+        return saved["result"]
+
+    def test_delayed_windows_exit_proceeds_through_port_check_and_backup_once(self):
+        result = self.windows_stop_result(exited=True)
+        self.assertEqual(self.events, ["download", "stop", "port", "require_stopped", "backup", "apply", "start"])
+        self.assertTrue(result["changed"] and result["backup_verified"] and result["started"])
+        self.assertTrue(upgrade.receipt_matches(self.config, self.artifact, self.selected))
+
+    def test_windows_timeout_with_free_port_preserves_registry_bundle_and_failure(self):
+        result = self.windows_stop_result(exited=False)
+        self.assertEqual(self.events, ["download", "stop"])
+        self.assertEqual(result, json.loads((self.root / "last-failure.json").read_bytes())["result"])
+        self.assertEqual((result["stage"], result["code"]), ("process_stop", "stop_timeout"))
+        self.assertIs(result["changed"], False)
+        self.assertFalse(result["backup_verified"])
+        self.assertEqual(Path(result["bundle"]).read_bytes(), b"synthetic program bundle")
+        self.assertEqual(self.mock["stop"].call_args.args[1], self.registry)
+        self.mock["record"].assert_not_called()
+        self.assertFalse((self.root / "upgrade-receipt.json").exists())
+
+    def test_windows_stop_refuses_mismatched_registration_before_signalling(self):
+        self.mock["stop"].side_effect = self.original_stop_registered
+        self.registry["process"]["port"] += 1
+        with patch.object(upgrade.manager, "sys", platform="win32"), \
+                patch.object(upgrade.manager.processes, "stop_server") as stop, \
+                self.assertRaises(upgrade.manager.processes.ProcessError) as raised:
+            self.deploy()
+        self.assertEqual(raised.exception.reason, "identity_changed")
+        stop.assert_not_called()
+        self.mock["backup"].assert_not_called()
+
+    def test_stop_summary_never_prints_free_form_observation_values(self):
+        result = {"stop_wait": dict.fromkeys(
+            ("state", "extended", "before_free", "at_timeout_free", "final_free", "seconds"), TOKEN)}
+        with patch.object(upgrade.manager, "save_operation", return_value=True) as save, redirect_stdout(self.output):
+            upgrade.report(argparse.Namespace(config="synthetic.json"), result, failed=True)
+        self.assertNotIn(TOKEN, self.output.getvalue() + json.dumps(save.call_args.args[1]))
 
     def test_main_preserves_structured_stop_failures_and_registered_log_id(self):
         log_id = "server-" + "e" * 32 + ".log"

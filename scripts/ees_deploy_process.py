@@ -671,7 +671,10 @@ def _request_windows_stop(identity):
             helper.stdout.close()
 
 
-def _stop_server(identity, timeout):
+_UPGRADE_DRAIN_SECONDS = 60
+
+
+def _stop_server(identity, timeout, upgrade_stop=None):
     if not isinstance(identity, dict) or identity.get('group_id') != identity.get('pid'):
         raise ProcessError("The saved process group is invalid; no signal was sent.",
                            operation='process_inspect', reason='identity_changed')
@@ -682,6 +685,8 @@ def _stop_server(identity, timeout):
         raise ProcessError("Process identity changed; no signal was sent.",
                            operation='process_inspect', reason='identity_changed')
     if os.name == 'nt':
+        if upgrade_stop is not None:
+            upgrade_stop['before_free'] = port_is_free(identity['host'], identity['port'])
         _request_windows_stop(identity)
     else:
         if os.getpgid(identity['pid']) != identity['group_id'] or not verify_identity(identity):
@@ -693,22 +698,53 @@ def _stop_server(identity, timeout):
             raise ProcessError("The graceful stop signal could not be delivered.", cause=error,
                                operation='console_signal', reason='stop_signal_failed') from None
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if not _same(_identity(identity['pid']), identity):
+    while True:
+        # Inspect after the last sleep too. A released port alone is never proof of exit.
+        current = _identity(identity['pid'])
+        if current is None:
             return
-        time.sleep(min(0.1, max(0, deadline - time.monotonic())))
+        if not _same(current, identity):
+            if upgrade_stop is None:
+                return
+            raise ProcessError("Process identity changed while waiting for exit.",
+                               operation='process_inspect', reason='identity_changed')
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(0.1, remaining))
+            continue
+        if upgrade_stop is not None and not upgrade_stop['extended']:
+            free = port_is_free(identity['host'], identity['port'])
+            upgrade_stop['at_timeout_free'] = free
+            if free:
+                # The server may still be draining requests. Never repeat CTRL_BREAK.
+                upgrade_stop['extended'] = True
+                timeout += _UPGRADE_DRAIN_SECONDS
+                deadline += _UPGRADE_DRAIN_SECONDS
+                print(f"EES upgrade step=process_wait port_free=true grace={_UPGRADE_DRAIN_SECONDS}", flush=True)
+                continue
+        break
+    if upgrade_stop is not None:
+        upgrade_stop['state'] = 'running'
     raise ProcessError("Graceful stop timed out; the process was not force-killed.",
                        operation='process_wait', reason='stop_timeout', timeout_seconds=timeout)
 
 
-def stop_server(identity, timeout=30):
+def stop_server(identity, timeout=30, *, upgrade_stop=None):
     started = time.monotonic()
+    if os.name != 'nt':
+        upgrade_stop = None
+    if upgrade_stop is not None:
+        upgrade_stop.update(state='unknown', extended=False)
     try:
-        _stop_server(identity, timeout)
+        _stop_server(identity, timeout, upgrade_stop)
+        if upgrade_stop is not None:
+            upgrade_stop['state'] = 'exited'
     except (ProcessError, OSError) as error:
+        if upgrade_stop is not None and getattr(error, 'reason', None) == 'identity_changed':
+            upgrade_stop['state'] = 'changed'
         log_file = identity.get('log_file') if isinstance(identity, dict) else None
         messages = {
-            'identity_changed': "Process identity changed; no signal was sent.",
+            'identity_changed': "Process identity changed; the stop could not be verified.",
             'stop_signal_failed': "The graceful stop signal could not be delivered.",
             'stop_helper_failed': "Graceful stop could not be delivered; use the original server console.",
             'stop_helper_timeout': "The console helper did not finish; no force kill was attempted.",
@@ -725,6 +761,11 @@ def stop_server(identity, timeout=30):
                                exit_code=getattr(error, 'exit_code', None),
                                log_id=Path(log_file).name if type(log_file) is str else None)
         raise failure from None
+    finally:
+        if upgrade_stop is not None:
+            upgrade_stop['seconds'] = round(time.monotonic() - started, 3)
+            if 'before_free' in upgrade_stop:
+                upgrade_stop['final_free'] = port_is_free(identity['host'], identity['port'])
 
 
 def _console_helper_main():

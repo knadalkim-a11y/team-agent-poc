@@ -92,7 +92,7 @@
 | 선택·펼침과 시각 계층 후속 | [09-22 설치 수락 이후 Native 수정 전후·대비·회귀](#visual-hierarchy-20260922) |
 | 통합 UX 제한 베타 | [09-21 관리·대량 작업 탐색·작성·기존 설정 연결과 새 검증](#integrated-work-beta-20260921) |
 | Figma 단순 UX 1차 구현 | [09-21 업무명 중심 Runtime·단순 Work Panel·Workspace 편집 UX와 검증 한계](#simplified-work-ux-implementation-20260921) |
-| Windows Upgrade `process_wait / stop_timeout` | [종료 지연과 40차 복구 적용](gsop-40-20261214.md#onsite-40) |
+| Windows Upgrade `process_wait / stop_timeout` | [종료 지연과 40차 복구 적용](gsop-40-20261214.md#onsite-40), [추가 대기 조건과 중단 기준](gsop-40-20261214.md#upgrade-stop-grace) |
 | 배포 검사 미실행·시작 요청 HTTP 403 | [배포 전 준비와 병렬 검증](gsop-40-20261214.md#prepare-delivery) |
 | 업데이트·패치 반복 실패 | [원인별 구분, 확정 결함, 사내 래퍼 갱신, 종료 로그 해석과 조사 종결](#ees-update-failure-causes) |
 | Windows Upgrade 종료 뒤 `port_bind` 10048 | [09-18 단발 포트 검사 결함·제한 재확인·Start 단독 복구와 남은 Windows 확인](#windows-port-bind-10048-20260918) |

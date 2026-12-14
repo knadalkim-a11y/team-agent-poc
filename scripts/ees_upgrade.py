@@ -361,7 +361,7 @@ def deploy(config, client, head, timeout, progress, *, local_artifact=None):
             else:
                 # All network/identity/applicability checks finished before Stop.
                 checkout(head)
-                manager.stop_registered(config, registry, progress=progress)
+                manager.stop_registered(config, registry, progress=progress, upgrading=True)
                 manager.require_stopped(config, registry)
                 progress["stage"] = "backup"
                 print("EES upgrade step=backup", flush=True)
@@ -386,6 +386,7 @@ def deploy(config, client, head, timeout, progress, *, local_artifact=None):
             work_tool = (work_tool_update_status(config)
                          if changed and baseline.get("customization", {}).get("active") else None)
             return {"changed": changed, "downloaded": True, "started": True,
+                    **({"stop_wait": progress["stop_wait"]} if progress.get("stop_wait") else {}),
                     "backup_verified": progress.get("backup_verified", False),
                     **({"work_tool": work_tool} if work_tool else {}),
                     "version": active["webui_version"], **manager.program_result(registry)}
@@ -401,7 +402,6 @@ def deploy(config, client, head, timeout, progress, *, local_artifact=None):
 
 def report(args, result, failed=False):
     action = "update" if getattr(args, "update_only", False) else "upgrade"
-    saved = manager.save_operation(argparse.Namespace(action=action, config=args.config), result, failed=failed)
     def sha(value):
         return value[:12] if isinstance(value, str) and HEX40.fullmatch(value) else "-"
     def word(value):
@@ -412,6 +412,19 @@ def report(args, result, failed=False):
                  and result.get("changed") is True
                  and result.get("work_tool") in ("update_needed", "check_needed") else None)
     flag = lambda x: "true" if x is True else "false" if x is False else "-"
+    stop_fields = ""
+    wait = result.pop("stop_wait", None)
+    if isinstance(wait, dict) and wait:
+        state = wait.get("state")
+        state = state if state in ("running", "changed", "exited") else "unknown"
+        seconds = manager.safe_seconds(wait.get("seconds"))
+        ports = ("before_free", "at_timeout_free", "final_free")
+        result["stop_wait"] = {"state": state, "seconds": seconds,
+                               **{key: wait[key] for key in (*ports, "extended") if type(wait.get(key)) is bool}}
+        stop_fields = (f" stop_state={state} stop_grace={flag(wait.get('extended'))}"
+                       f" stop_seconds={seconds if seconds is not None else '-'}"
+                       " port_free=" + "/".join(flag(wait.get(key)) for key in ports))
+    saved = manager.save_operation(argparse.Namespace(action=action, config=args.config), result, failed=failed)
     print(f"EES action={action} result={'failed' if failed else 'ok'} "
           f"changed={flag(result.get('changed'))} wrapper_changed={flag(result.get('wrapper_changed'))} "
           f"wrapper={sha(result.get('wrapper_commit'))} commit={sha(result.get('source_commit'))} "
@@ -422,6 +435,7 @@ def report(args, result, failed=False):
              if result.get("asset_registration") == "not_applicable" else "")
           + (" work_tool=" + work_tool if work_tool else "")
           + (manager.failure_fields(result) if failed else "")
+          + stop_fields
           + (" report=unavailable" if not saved else ""))
     if work_tool:
         print("EES 적용 뒤 업무 도우미 연결 확인")
@@ -528,7 +542,7 @@ def main(argv=None):
                   "next": next_step, "process": manager.failure_detail(progress, error),
                   "local_error": manager.local_error_detail(error)}
         result["backup_verified"] = progress.get("backup_verified", False)
-        for key in ("artifact_commit", "source_verification"):
+        for key in ("artifact_commit", "source_verification", "stop_wait"):
             if key in progress:
                 result[key] = progress[key]
         if "bundle" in progress:
