@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · 게시한 업무 절차를 부서 공통 지식으로 활용하는 계획
+
+담당자가 이미 작성한 절차를 재사용하도록 [개발 순서](docs/STATUS.md#delivery-plan)에 1~4단계의 자료 점검과 5단계의 [지식 추출·온톨로지·에이전트 활용 계획](docs/specs/workflow-knowledge.md#knowledge-plan)을 반영했다. [게시 버전과 작업 간 값 전달](evals/workflow-knowledge-20261214.md)을 검사하는 자동 시험을 추가했다. 등록 화면, 저장 형식과 실행 동작은 유지한다.
+
 ## 2026-12-14 · 사내 배포 전에 전체 검사와 프로그램 ZIP 준비
 
 [배포 요청](.github/ees-release.txt)이 포함된 PR을 main에 병합하면 GitHub에서 자동으로 전체 검사를 시작한다. 프런트엔드 빌드와 긴 시험 묶음을 병렬로 처리한다. 성공한 프로그램 실행의 요약에서 해당 커밋을 지정한 짧은 PowerShell 블록을 제공한다. 사내에서는 GitHub 읽기 권한을 유지하고, 일시적인 조회 연결 오류만 제한적으로 다시 시도한다. [배포 방법](docs/03-openwebui-native-agent.md#ci-scopes) · [발생 경위와 시험](evals/gsop-40-20261214.md#prepare-delivery)
