@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · 업무를 선택하면 최신 게시본 열기
+
+다른 업무를 보고 돌아와도 [최신 게시본](docs/mockups/ees-work/published-20261214/README.md)이 열린다. 하던 일을 계속할 때는 **진행 중 1건**에서 게시 버전과 시작 시각을 확인한 뒤 **열기**를 누른다. 최신 게시본으로 돌아가도 진행 건의 버전과 작업 기록은 유지된다. [사용 방법](docs/07-team-quickstart.md#진행-건-시작과-작업) · [제품 점검](evals/gsop-40-20261214.md#product-41)
+
 ## 2026-12-14 · 게시한 업무 절차를 부서 공통 지식으로 활용하는 계획
 
 담당자가 이미 작성한 절차를 재사용하도록 [개발 순서](docs/STATUS.md#delivery-plan)에 1~4단계의 자료 점검과 5단계의 [지식 추출·온톨로지·에이전트 활용 계획](docs/specs/workflow-knowledge.md#knowledge-plan)을 반영했다. [게시 버전과 작업 간 값 전달](evals/workflow-knowledge-20261214.md)을 검사하는 자동 시험을 추가했다. 등록 화면, 저장 형식과 실행 동작은 유지한다.

@@ -156,7 +156,7 @@
   }
   function navigationPatch(dataset){
     const action=dataset.action;
-    if(action==='mode')return ['work','author'].includes(dataset.mode)&&(dataset.mode!=='author'||workCanWorkspace(capabilities()))?{mode:dataset.mode,tab:'overview',...(dataset.mode==='work'?{job_id:'',stage_id:'',stage_overview:false}:{})}:null;
+    if(action==='mode')return ['work','author'].includes(dataset.mode)&&(dataset.mode!=='author'||workCanWorkspace(capabilities()))?{mode:dataset.mode,tab:'overview',...(dataset.mode==='work'?{job_id:'',stage_id:'',stage_overview:false,...(selection.mode==='author'?{run_id:'',stage_tab:'work'}:{})}:{})}:null;
     if(action==='procedures'||action==='tools')return workCanCreate(capabilities())?{mode:'author',tab:action==='tools'?'tools':'overview',workflow_id:'',run_id:'',job_id:''}:null;
     if(action==='records')return {mode:'work',tab:action,panel_open:true,workflow_id:'',run_id:'',job_id:'',records_workflow:''};
     if(action==='chats')return {mode:'work',tab:'chats'};
@@ -364,7 +364,7 @@
         restored=true;
         const saved=savedUIState.selection || {},explicit=initialSelectionPatch;
         initialSelectionPatch=null;
-        const retired=['my_work','workspace_admin'].includes(saved.tab)?{tab:'overview',workflow_id:'',run_id:'',job_id:'',stage_id:'',stage_overview:false}:{};
+        const retired=saved.tab==='active_runs'?{tab:'overview',stage_tab:'work',run_id:'',job_id:''}:['my_work','workspace_admin'].includes(saved.tab)?{tab:'overview',workflow_id:'',run_id:'',job_id:'',stage_id:'',stage_overview:false}:{};
         lastLocalSelection={...initialSelection(),...clone(saved),...retired};
         if(!lastLocalSelection.system_id)lastLocalSelection.system_id=result.systems?.[0]?.id || result.systems?.[0] || '';
         selection={...selection,...saved,...retired,...explicit,stage_open:null};
@@ -492,7 +492,7 @@
       if(at!==context()||!sameAccount()||!available())return;
       try{
         // A queued work edit must not roll back subsequent display changes.
-        const {chat_open,chat_width,...workSelection}=saved;
+        const {chat_open,chat_width,show_active_runs,...workSelection}=saved;
         const {chat_open:priorOpen,chat_width:priorWidth,...previous}=lastLocalSelection;
         let next={...savedUIState,selection:mergeLocalUI(previous,workSelection,savedUIState.selection || {})},result;
         let widthOnly=false;
@@ -526,13 +526,17 @@
     designer.closePrivateDialogs?.();
     if(pendingNativeAction?.applied)pendingNativeAction=null;clearTimeout(reviewTimer);
     const previous={...selection},before=context(),next={...selection,chat_reference:null,...patch};
-    if(['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_open:null,stage_evidence:[],stage_record:[],stage_tool:'',stage_attempts:{},stage_verdict_job:''});
+    delete next.show_active_runs;
+    const reopen=patch.workflow_id&&patch.tab==='overview'&&patch.run_id==='';
+    if(reopen||['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_open:null,stage_evidence:[],stage_record:[],stage_tool:'',stage_attempts:{},stage_verdict_job:''});
     const sameInputTarget=token()===identity&&previous.run_id&&previous.job_id&&
       ['mode','system_id','factory_id','workflow_id','run_id','job_id'].every(key=>previous[key]===next[key])&&
       Object.keys(patch).every(key=>key==='tab'||JSON.stringify(patch[key])===JSON.stringify(previous[key]));
     if(state&&!stateKey)stateKey=workspaceKey();cacheWorkspace();
     if(!restored)initialSelectionPatch={...initialSelectionPatch,chat_reference:null,...patch};
     selection=next;changeWorkspace(previous);
+    // A publication or its active runs may have changed while another procedure was open.
+    if(reopen&&next.mode==='work')targetLoading=true;
     // Record previews contain historical inputs. Reauthorize the selected target before painting even a cached detail.
     if(next.tab==='records' && next.run_id && (previous.tab!=='records' || previous.run_id!==next.run_id))targetLoading=true;
     epoch++;workEpoch++;chatCreations.clear();chatAliases.clear();
@@ -543,7 +547,21 @@
     error='';commandError='';clearTimeout(refreshTimer);remember();
   }
   async function select(patch,{fetch=true,validate=null,preserveAuthorStart=false}={}){workUI.closeHelp({restoreFocus:false});if(!preserveAuthorStart){designer.closeStart?.();procedureStart=null;}view.capture();const before=context();while(state?.run?.definition?.nodes?.[selection.job_id]?.result_block==='ai_review'&&view.readReview?.().dirty){if(!await saveReviewDraft()||before!==context())return null;view.capture();}if(validate&&!validate())return null;commitSelection(patch);render();if(fetch)return refresh();refreshTimer=setTimeout(refresh,2500);loadOptions();return state;}
-  async function mutate(body,{refreshAfter=true,accept=null}={}){if(busy)return null;const at=context();setBusy(true);try{const result=await command(body);if(result&&accept)accept(result);if(result&&refreshAfter&&!await refresh())return null;return at===context()?result:null;}catch(failure){if(at===context()){commandError=failure.message;render();}return null;}finally{setBusy(false);}}
+  async function mutate(body,{refreshAfter=true,accept=null}={}){
+    if(busy)return null;const at=context();setBusy(true);
+    try{
+      const result=await command(body);if(result&&accept)accept(result);
+      if(result&&refreshAfter&&!await refresh())return null;
+      return at===context()?result:null;
+    }catch(failure){
+      if(at===context()){
+        commandError=failure.message;render();
+        // Another person started it after our last read. Refresh the choices without entering their run.
+        if(body.action==='start_run'&&['factory_run_active','system_run_active'].includes(failure.code))await refresh();
+      }
+      return null;
+    }finally{setBusy(false);}
+  }
   async function models(){
     const auth=token(),headers={Accept:'application/json',Authorization:'Bearer '+auth};
     const response=await fetch('/api/models',{headers,credentials:'same-origin',cache:'no-store'});if(!response.ok)throw new Error('사용 가능한 모델을 조회하지 못했습니다.');
@@ -779,19 +797,20 @@
     }
     return false;
   }
+  function showActiveRuns(open){
+    selection.show_active_runs=open;selection.stage_tab='work';render();
+    $('#ees-work-content [data-action="active_runs"]')?.focus?.({preventScroll:true});
+  }
   async function startRun(target,jobInputs={}){
     const workflow=state?.workflow,definition=workPublishedDefinition(state);
     if(busy||state?.run||!workflow?.id||!workflow.published_version||!definition.nodes)return;
     const at=context(),auth=token(),owner=actor();
     const fromOverview=target.dataset.overview==='true',requestedStage=fromOverview?'':target.dataset.startStageId || selection.start_stage_id,returnStage=definition.nodes[requestedStage]?.type==='t'?requestedStage:'';
-    // Earlier periodic/emergency versions and incident work allow parallel runs.
-    const parallel=workParallelRuns(workflow);
     const factory=definition.execution_scope==='system'?'':selection.factory_id || '';
     // Only a round this call started is answered with its id: a caller that goes on to run a job must not run it in
     // a round that was already open.
     if(definition.execution_scope==='factory'&&!factory){await dialog({title:'공장을 선택해 주세요',readOnlyDetail:true,html:'<p>왼쪽 작업 위치에서 공장을 선택한 뒤 다시 실행해 주세요.</p>'});return null;}
-    const active=workUnitActiveRuns(state,selection);
-    if(!parallel&&active.length){await select({run_id:active.length===1?active[0].id:'',job_id:'',stage_id:'',stage_overview:false,tab:active.length===1?'overview':'active_runs'});return null;}
+    if(workSingleRunActive(state,selection)){showActiveRuns(true);return null;}
     const version=workflow.published_version,typedScope=workStageValueScope(state,selection);
     const inputs={...stageValues.get(typedScope),...jobInputs};
     const result=await mutate({action:'start_run',expected_revision:workflow.revision,workflow_id:workflow.id,factory_id:factory,version,inputs},{refreshAfter:false});
@@ -919,6 +938,7 @@
   async function runStageJob(jobId){
     let current=stageJob(jobId);if(!current||busy||Date.now()<(runQuietUntil.get(jobId) || 0))return;
     if(!['tool','ai'].includes(current.node.mode)||workStageAwaitsValue(current.node,current.definition,current.run))return;
+    if(workSingleRunActive(state,selection))return showActiveRuns(true);
     if(!captureStageValues(jobId))return stageValuesUnread();
     if(!checkStageValues(current)){openStageValues(jobId);render();focusStageValue(jobId);return;}
     const authored=workAuthoredStageTool({node:current.node},state);
@@ -1167,7 +1187,12 @@
       if(factory&&author)return select({factory_id:id},{preserveAuthorStart:true});
       return select({[factory?'factory_id':'system_id']:id,...(!factory?{factory_id:''}:{}),...(author?{mode:'author'}:{}),workflow_id:'',run_id:'',job_id:'',tab:author?'overview':'overview'});
     }
-    if(action==='workflow'){const id=target.dataset.workflowId,workflow=(state?.workflows || []).find(item=>item.id===id);if(selection.mode!=='author'&&workflow?.published_version==null)return;const runs=selection.mode==='author'?[]:workUnitActiveRuns(state,selection,workflow);return select({workflow_id:id,run_id:runs.length===1?runs[0].id:'',job_id:'',stage_id:'',stage_overview:false,tab:runs.length>1?'active_runs':'overview',panel_open:true});}
+    if(action==='workflow'||action==='latest'){
+      const workflow=action==='latest'?state?.workflow:(state?.workflows || []).find(item=>item.id===target.dataset.workflowId);
+      if(!workflow||selection.mode!=='author'&&workflow.published_version==null)return;
+      return select({workflow_id:workflow.id,run_id:'',job_id:'',stage_id:'',stage_overview:false,stage_tab:'work',tab:'overview',panel_open:true});
+    }
+    if(action==='active_runs'&&!state?.run&&state?.workflow?.published_version)return showActiveRuns(!selection.show_active_runs);
     if(action==='preview_record'||action==='record_list_back'){
       if(selection.tab!=='records'||scopeLoading||evidenceUnavailable)return;
       const opening=action==='preview_record';
@@ -1290,6 +1315,9 @@
     if(stageMenuEvent(event)||workUI.menuEvent(event))return;
     const author=designer.handleEvent?.(event);if(author?.handled){if(author.preventDefault){event.preventDefault();if(event.type==='keydown'&&event.key==='Escape')event.stopPropagation();}return;}
     const target=event.target;if(event.type==='submit'&&target.closest?.('[data-ees-work]')){event.preventDefault();return;}if(event.type==='keydown'&&event.repeat&&target.closest?.('[data-mutation]')){event.preventDefault();event.stopImmediatePropagation();return;}if(!target?.closest?.('[data-ees-work]'))return;
+    if(event.type==='keydown'&&event.key==='Escape'&&selection.show_active_runs&&target.closest('#list41,[data-action="active_runs"]')){
+      event.preventDefault();event.stopPropagation();return showActiveRuns(false);
+    }
     if(event.type==='click'){const buttonTarget=target.closest('button[data-action]'),runRowTarget=buttonTarget?null:target.closest('#ees-run-tree [data-row]');
       // A press on a row outside its buttons folds or unfolds it, as a press on its name does. The place of the button is
       // left out: a press that lands where a button was must do nothing.

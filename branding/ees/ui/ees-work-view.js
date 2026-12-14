@@ -782,11 +782,28 @@ function workParallelRuns(workflow={}){
 function workUnitActiveRuns(data={},selection={},workflow=data.workflow || {}){
   const definition=workPublishedDefinition({workflow}),factory=definition.execution_scope==='system'?'':selection.factory_id || '',system=workflow.system_id || selection.system_id;
   const rows=new Map([...(data.workflow_active_runs || []),...(data.runs || [])].map(run=>[run.id,run]));
-  return [...rows.values()].filter(run=>run.workflow_id===workflow.id&&!workUI.finished(run)&&(run.factory_id || '')===factory&&(!system||!run.system_id||run.system_id===system));
+  return [...rows.values()].filter(run=>run.mode!=='try'&&run.workflow_id===workflow.id&&!workUI.finished(run)&&(run.factory_id || '')===factory&&(!system||!run.system_id||run.system_id===system));
 }
-function workActiveRunsHTML(data,selection){
-  const {esc,button}=workUI;
-  return `<h2>진행 중인 건 선택</h2><p class="ew-muted">적용 대상 · ${esc(workOperationTarget(data,selection))}</p><p>이어서 처리할 진행 건을 선택해 주세요.</p><div class="ew-active-runs">${workRunRecordsHTML(workUnitActiveRuns(data,selection))}</div>${workParallelRuns(data.workflow)?button('새 진행 건 시작','start_run','data-mutation'):''}`;
+function workSingleRunActive(data,selection){
+  return !data.run&&data.workflow&&!workParallelRuns(data.workflow)&&workUnitActiveRuns(data,selection).length>0;
+}
+function workActiveRunsHTML(runs,parallel){
+  const {esc,time}=workUI;
+  const note=parallel?'':'<p class="note41">이 업무는 한 번에 한 건만 진행할 수 있습니다.</p>';
+  const rows=runs.map(run=>{
+    const version=run.version || run.published_version;
+    const detail=[run.created_at&&time(run.created_at)+' 시작',run.progress?.total!=null&&run.progress.completed!=null&&`작업 ${run.progress.completed}/${run.progress.total} 완료`].filter(Boolean);
+    return `<button type="button" class="record41" data-action="open_run" data-workflow-id="${esc(run.workflow_id)}" data-run-id="${esc(run.id)}"><span><b>${version?'게시 v'+esc(version):'진행 중'}</b><small>${esc(detail.join(' · '))}</small></span><span>열기 ›</span></button>`;
+  });
+  return `<section class="records41" id="current-runs" aria-label="진행 건 선택">${note}${rows.join('')}</section>`;
+}
+function workPublicationHTML({workflow,run}){
+  const {esc}=workUI,latest=workflow?.published_version;
+  if(!run)return latest?`<span class="version">최신 게시본 v${esc(latest)}</span>`:'';
+  const version=run.version || run.published_version;
+  const status=run.status==='cancelled'?'취소':workUI.finished(run)?'완료':'진행 중';
+  const link=latest?`<button type="button" data-action="latest" class="v41-link">최신 게시본 v${esc(latest)} 보기</button>`:'';
+  return `<span class="version old">${status}${version?' · v'+esc(version):''}</span>${link}`;
 }
 function workOperationTarget(data={},selection={}){
   const definition=workOperationDefinition(data),factoryId=data.run?.factory_id ?? selection.factory_id,factory=(data.factories || []).find(item=>item.id===factoryId);
@@ -1167,7 +1184,7 @@ function workAuthoredStageValues(node,data,attempt){
 }
 function workAuthoredStageRowHTML(row,data,selection,number){
   const {esc,icon,time}=workUI,{node,saved,attempts}=row,id=node.id,selected=attempts.find(item=>item.id===selection.stage_attempts?.[id]),attempt=selected || row.attempt,old=Boolean(attempt&&attempt.id!==(saved.attempt_id || saved.current_attempt)),tool=attempt?(attempt.snapshot?.shared_tool || {source:'authored'}):workAuthoredStageTool(row,data),historical=(saved.decision_history || []).find(item=>item.item_id==='job'&&item.attempt_id===attempt?.id),decision=old?(historical?workStageDecision(node,{decisions:{job:historical}},workOperationDefinition(data),attempt):null):row.decision,sourceNode=attempt?.snapshot?.job || node,canDecide=!old&&row.canDecide&&!attempt?.evidence_access&&!saved.evidence_access&&!['failed','unknown','running'].includes(attempt?.status),blocked=Boolean(data.run)&&!row.canExecute,label=row.state==='running'?'조회 중':attempts.length?'다시 실행':'지금 실행',redacted=Boolean(attempt?.evidence_access||!old&&saved.evidence_access);
-  const execute=!decision?`<button type="button" class="ew-authored-run" data-action="${data.run?'stage_execute':'stage_start'}" data-job-id="${esc(id)}"${data.run?' data-mutation':''}${blocked?' disabled data-own-disabled="true"':''}>${label}</button>`:`<span class="ew-authored-approved" data-verdict="${workStageTone(decision.verdict,decision.label)}">${esc(decision.label)}</span>`;
+  const execute=workSingleRunActive(data,selection)?'':!decision?`<button type="button" class="ew-authored-run" data-action="${data.run?'stage_execute':'stage_start'}" data-job-id="${esc(id)}"${data.run?' data-mutation':''}${blocked?' disabled data-own-disabled="true"':''}>${label}</button>`:`<span class="ew-authored-approved" data-verdict="${workStageTone(decision.verdict,decision.label)}">${esc(decision.label)}</span>`;
   const selector=attempts.length>1?`<label class="ew-attempt-select"><span>실행 내역</span><select data-stage-attempt data-job-id="${esc(id)}" aria-label="${esc(node.name)} 실행 내역">${attempts.slice().reverse().map(item=>`<option value="${esc(item.id)}"${item.id===attempt?.id?' selected':''}>${esc(item.number)}차 · ${esc(time(item.finished_at || item.created_at))}</option>`).join('')}</select></label>`:'';
   const toolLabel=`<p class="ew-authored-tool">${esc(tool?.name || '도구 정보 확인 필요')}${tool?.version?' · v'+esc(tool.version):''}</p>`,values=redacted?'':workAuthoredValuesHTML(tool,workAuthoredStageValues(node,data,attempt),attempt?.snapshot?.arguments),result=attempt?workAuthoredResultHTML(redacted?{...attempt,evidence_access:'requires_current_source_access'}:attempt,{compact:Boolean(decision)}):'',person=decision?(data.people || []).find(item=>item.id===decision.actor_id||item.value?.id===decision.actor_id):null,notice=saved.block_reason || saved.reason;
   const verdict=canDecide?`<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="${esc(id)}" aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===id}" aria-controls="ees-stage-verdict-menu" aria-label="${esc(node.name+' 판정 선택')}"><span>판정 선택</span>${icon('f17e6')}</button>`:!old&&['unknown','blocked'].includes(attempt?.status)?'':'<span class="ew-authored-awaiting">'+esc(old?'이전 실행 결과':row.label)+'</span>';
@@ -1199,7 +1216,7 @@ function workStageRowHTML(row,data,selection,number,options={}){
   if(workAuthoredStageTool(row,data))return workAuthoredStageRowHTML(row,data,selection,number);
   const {esc,icon}=workUI,{node,saved,automatic,group,label,tone,canDecide,canExecute}=row,id=node.id,opened=selection.stage_evidence===id;
   const hasExecution=['tool','ai'].includes(node.mode)&&node.result_block!=='change_request',runLabel=row.state==='running'?'실행 중':row.attempts.length?'다시 실행':'실행',held=options.try&&row.state==='running';
-  const execution=hasExecution?`<button type="button" class="ew-vd-run" data-action="${data.run?'stage_execute':'stage_start'}" data-job-id="${esc(id)}" aria-label="${esc(node.name+' '+runLabel)}"${data.run&&!held?' data-mutation':''}${row.toolMissing?' disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"':(!data.run&&!row.awaits)||canExecute?'':held?' aria-disabled="true"':` disabled data-own-disabled="true"${row.state==='running'?'':' data-run-blocked'}`}>${row.attempts.length?workStageActionIcons.retry:workStageActionIcons.play}<span>${runLabel}</span></button>`:'';
+  const execution=hasExecution&&!workSingleRunActive(data,selection)?`<button type="button" class="ew-vd-run" data-action="${data.run?'stage_execute':'stage_start'}" data-job-id="${esc(id)}" aria-label="${esc(node.name+' '+runLabel)}"${data.run&&!held?' data-mutation':''}${row.toolMissing?' disabled data-own-disabled="true" data-run-blocked title="도구가 연결되지 않아 실행할 수 없습니다"':(!data.run&&!row.awaits)||canExecute?'':held?' aria-disabled="true"':` disabled data-own-disabled="true"${row.state==='running'?'':' data-run-blocked'}`}>${row.attempts.length?workStageActionIcons.retry:workStageActionIcons.play}<span>${runLabel}</span></button>`:'';
   const dot=group==='result'?`<i class="ew-vd-dot" data-verdict="${tone}"></i>`:'',primary=workStagePrimaryJudgment(row,data),others=primary?workStageJudgments(node,workOperationDefinition(data)).filter(word=>word.id!==primary.id):[];
   const state=`<span class="${group==='result'?'ew-vd-final':'ew-vd-state'}" data-decision-status>${dot}<span>${esc(label)}</span></span>`;
   const choice=primary?`<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_decide" data-job-id="${esc(id)}"${primary.legacy?'':` data-judgment-id="${esc(primary.id)}"`} data-verdict="${esc(primary.status)}" data-mutation aria-label="${esc(node.name+' '+primary.label)}">${esc(primary.label)}</button>${others.length?`<button type="button" class="ew-vd-confirm-more" data-action="stage_verdict" data-job-id="${esc(id)}" aria-haspopup="menu" aria-expanded="${selection.stage_verdict_job===id}" aria-controls="ees-stage-verdict-menu" aria-label="${esc(node.name)} 다른 판정">${icon('f17e6')}</button>`:''}</span>`
@@ -1545,7 +1562,9 @@ function workRunTreeHTML(data,selection,options={}){
   const tab=selection.stage_tab==='log'?'log':'work',tabLabels={work:'업무 내용',log:'실행 기록'};
   const last=!run?workLastFinishedRun(data,selection):null,schedules=(data.operations?.schedules || []).filter(item=>item.workflow_id===data.workflow?.id&&item.enabled);
   const scope=[run&&(run.cycle?.name || run.name),workOperationTarget(data,selection)].filter(Boolean).join(' · ');
-  const head=`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>${esc(name)}</h2>${definition.description?`<p class="ew-overview-purpose">${esc(definition.description)}</p>`:''}<p class="ew-center-scope">${esc(scope)}</p>${schedules.length?`<p class="ew-center-scope" data-run-schedules>자동 실행 · 이전에 맡긴 예약 ${schedules.length}개</p>`:''}${last?`<p class="ew-last-run"><i aria-hidden="true"></i>지난 회차 · ${esc(workUI.time(last.closed_at))} ${last.status==='cancelled'?'취소':'끝남'}</p>`:''}</div><div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"${live?'':' disabled data-own-disabled="true" title="시작한 뒤에 볼 수 있습니다"'}>${icon('a953c')}</button></div></div></header>`;
+  const publication=workPublicationHTML(data);
+  const details=live?`<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details">${icon('a953c')}</button></div>`:'';
+  const head=`<header class="ew-vd-head"><div class="ew-stage-heading"><div class="ew-vd-title"><h2>${esc(name)}</h2>${definition.description?`<p class="ew-overview-purpose">${esc(definition.description)}</p>`:''}<p class="ew-center-scope">${[esc(scope),publication].filter(Boolean).join(' · ')}</p>${schedules.length?`<p class="ew-center-scope" data-run-schedules>자동 실행 · 이전에 맡긴 예약 ${schedules.length}개</p>`:''}${last?`<p class="ew-last-run"><i aria-hidden="true"></i>지난 회차 · ${esc(workUI.time(last.closed_at))} ${last.status==='cancelled'?'취소':'끝남'}</p>`:''}</div>${details}</div></header>`;
   if(!groups.length)return {body:head+`<p class="ew-empty">${!run&&!data.workflow?.published_version?'아직 게시되지 않은 업무 절차입니다. 워크스페이스에서 검사하고 게시해 주세요.':'게시된 단계가 없습니다.'}</p>`,menu:''};
   const tabs=`<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기">${Object.entries(tabLabels).map(([key,label])=>`<button type="button" data-action="stage_tab" data-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>`;
   if(tab!=='work')return {body:head+tabs+`<div class="ew-center-task-heading"><h3>${tabLabels[tab]}</h3></div>`+workStageLogHTML(rows,data),menu:''};
@@ -1561,15 +1580,19 @@ function workRunTreeHTML(data,selection,options={}){
   // The progress controls remain available even when the current stage is open.
   const progress=live?workRunProgress(rows):null;
   const go=workRunWritable(data)?workRunStageToGo(data,groups):null;
-  const action=workRunFinishable(data)?workFinishButtonHTML:!live&&data.workflow?.published_version?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${esc(name+' 시작')}"${holes?' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"':''}>${workStageActionIcons.play}<span>시작</span></button>`
+  const published=!live&&data.workflow?.published_version;
+  const active=published?workUnitActiveRuns(data,selection):[],parallel=published&&workParallelRuns(data.workflow);
+  const toggle=active.length?`<button type="button" class="list41" data-action="active_runs" aria-expanded="${Boolean(selection.show_active_runs)}" aria-controls="list41">진행 중 ${active.length}건</button>`:'';
+  const records=active.length?`<div id="list41">${selection.show_active_runs?workActiveRunsHTML(active,parallel):''}</div>`:'';
+  const action=workRunFinishable(data)?workFinishButtonHTML:published&&(!active.length||parallel)?`<button type="button" class="ew-secondary ew-stage-run-button" data-action="overview_start" aria-label="${esc(name+' 시작')}"${holes?' disabled data-own-disabled="true" title="작업이 없는 단계가 있어 시작할 수 없습니다" aria-describedby="ees-stage-jobs-required"':''}>${workStageActionIcons.play}<span>시작</span></button>`
     :go?`<button type="button" class="ew-secondary ew-stage-run-button${open.includes(go.id)?' ew-go-current':''}" data-action="stage_next" data-node-id="${esc(go.id)}" aria-label="${esc((open.includes(go.id)?'진행 위치로: ':'이어서 하기: ')+go.name+' 단계 열기')}"><span>${open.includes(go.id)?'진행 위치로':'이어서 하기'}</span></button>`:'';
   const all=groups.filter(g=>g.rows.length).every(g=>open.includes(g.stage.id));
   const fold=groups.some(g=>g.rows.length)?`<button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">${all?'모두 접기':'모두 펼치기'}</button>`:'';
   const count=live?`<span class="ew-stage-completed">작업 ${progress.label}</span>`:`<span class="ew-run-count">작업 ${rows.length}개</span>`;
   const detail=progress?.detail?`<p class="ew-run-breakdown">${progress.detail}</p>`:'';
-  const summary=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${groups.length}개</h3>${count}${fold}${action}</div>`;
+  const summary=`<div class="ew-center-task-heading ew-stage-summary"><h3>단계 ${groups.length}개</h3>${count}${fold}${toggle}${action}</div>`;
   const list=`<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계"${live?'':' data-preview'}>${groups.map((group,index)=>workRunStageHTML(group,index,data,selection,open)).join('')}</div>`;
-  return {body:head+tabs+runtime+empty+detail+summary+list,menu:workStageMenuHTML(data,selection,rows)};
+  return {body:head+tabs+runtime+empty+detail+summary+records+list,menu:workStageMenuHTML(data,selection,rows)};
 }
 
 // First screen of the work side. An account that may author sees where to make a procedure,
@@ -1652,7 +1675,7 @@ function createWorkView({callbacks}){
   function panel(){if(!host)return;const s=selection(),data=state(),ready=!snapshot.target_loading&&!snapshot.scope_loading&&!snapshot.evidence_unavailable&&Boolean(snapshot.state);
     // A procedure with stages is one screen (2026-12-01, design mock 24 revision 2): its stages and, under the open
     // ones, their jobs. A run without stages and the run's details keep the earlier overview.
-    const tree=ready&&s.mode!=='author'&&Boolean(s.workflow_id)&&!job()&&!['historical_reference','records','active_runs'].includes(s.tab)&&(!data.run||s.tab!=='run_details'&&Object.values(definition().nodes || {}).some(node=>node.type==='t'));
+    const tree=ready&&s.mode!=='author'&&Boolean(s.workflow_id)&&!job()&&!['historical_reference','records'].includes(s.tab)&&(!data.run||s.tab!=='run_details'&&Object.values(definition().nodes || {}).some(node=>node.type==='t'));
     // Each tab restores its own viewport; a fold does not change which screen this is. Chat visibility and width
     // intentionally do not participate in the work surface's identity.
     const key=[data.capabilities?.actor_id,s.system_id,s.factory_id,s.mode,s.tab,s.run_id,s.workflow_id,s.job_id,tree?'tree':'',tree?s.stage_tab || 'work':''].join('/'),sameTarget=lastKey===key;lastKey=key;host.dataset.eesMode=s.mode || 'work';
@@ -1669,7 +1692,6 @@ function createWorkView({callbacks}){
     else if(s.tab==='records'&&snapshot.state&&snapshot.target_loading)body=workRecordsScreenHTML(data,s,true);
     else if(!snapshot.state||snapshot.target_loading)body='<p role="status" class="ew-empty" data-ees-target-loading>업무 정보를 불러오는 중입니다.</p>';
     else if(s.tab==='historical_reference')body=workHistoricalReferenceHTML(data.run,s.historical_reference,data.workflow,data.settings?.values);
-    else if(s.tab==='active_runs')body=workActiveRunsHTML(data,s);
     else if(s.tab==='records')body=workRecordsScreenHTML(data,s);
     else if(!s.workflow_id)body=workHomeHTML(data,s);
     else if(treeScreen)body=treeScreen.body;
