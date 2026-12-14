@@ -599,6 +599,45 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         with self.service._db() as db:
             self.assertEqual(db.execute('SELECT status FROM work_scope_runs').fetchone()[0], 'completed')
 
+    async def test_partial_sources_follow_dependencies_even_when_displayed_after_consumers(self):
+        wid = await self.make_workflow()
+        with self.service._db() as db:
+            definition = json.loads(db.execute('SELECT draft FROM work_definitions WHERE id=?', (wid,)).fetchone()[0])
+        nodes = definition['nodes']
+        nodes['t1']['children'] = ['j1', 'j2', 'j3']
+        nodes['j3'] = dict(nodes['j1'], id='j3', name='목록', result_block='list_confirm')
+        nodes['j2'] = dict(nodes['j1'], id='j2', name='중간', deps=['j3'])
+        nodes['j1']['deps'] = ['j2']
+        await self.core('save_draft', 3, workflow_id=wid, definition=definition)
+        await self.core('publish_workflow', 4, workflow_id=wid)
+        run = await self.core('start_run', 5, workflow_id=wid, inputs={'target': 'synthetic'})
+        run_id = run['run_id']
+        self.bridge.result = {'status': 'succeeded', 'completeness': 'partial', 'items': [{'id': 'one'}]}
+        await self.runtime.command(self.user, self.body('execute_job', 1, run_id=run_id, job_id='j3'))
+        before = (await self.service.workspace_state(self.user, run_id=run_id))['run']
+        self.assertEqual(before['jobs']['j1']['partial_prerequisites'], [])
+        approved = await self.confirm_current(run_id, 'j3', 'one')
+        expected = [{'job_id': 'j3', 'name': '목록', 'attempt_id': approved['run']['jobs']['j3']['current_attempt']}]
+        self.assertEqual(approved['run']['jobs']['j1']['partial_prerequisites'], expected)
+        with patch.object(self.service, '_work_partial_confirmed', wraps=self.service._work_partial_confirmed) as checks:
+            listed = (await self.service.workspace_state(self.user, run_id=run_id))['run']
+        self.assertEqual(checks.call_count, 3)
+        self.assertEqual(listed['jobs']['j2']['partial_prerequisites'], expected)
+        self.assertEqual(listed['jobs']['j3']['partial_prerequisites'], [])
+        self.bridge.result = {'status': 'succeeded', 'completeness': 'complete', 'data': {'ok': True}}
+        executed = await self.runtime.command(
+            self.user, self.body('execute_job', approved['revision'], run_id=run_id, job_id='j2'))
+        self.assertTrue(executed['ok'], executed)
+        self.assertEqual(executed['attempt']['snapshot']['partial_prerequisites'], expected)
+        current = (await self.service.workspace_state(self.user, run_id=run_id))['run']
+        self.bridge.result = {'status': 'succeeded', 'completeness': 'complete', 'items': [{'id': 'two'}]}
+        retried = await self.runtime.command(
+            self.user, self.body('execute_job', current['revision'], run_id=run_id, job_id='j3'))
+        self.assertTrue(retried['ok'], retried)
+        changed = (await self.service.workspace_state(self.user, run_id=run_id))['run']
+        self.assertEqual(changed['jobs']['j1']['partial_prerequisites'], [])
+        self.assertEqual(changed['jobs']['j2']['partial_prerequisites'], expected)
+
     async def test_ai_successor_can_review_human_confirmed_partial_read(self):
         run = await self.chain(second_mode='ai', block='ai_review')
         self.bridge.result = {'status':'succeeded','completeness':'partial','items':[{'id':'SYN-1','required':True}]}

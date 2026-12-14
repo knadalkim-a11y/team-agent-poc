@@ -600,7 +600,10 @@ class WorkspaceMixin:
 
     def _work_input_errors(self, db, definition, fields, values, complete=True, options_snapshot=None, run_id=None):
         """Validate authored bindings from server-owned schemas, never UI hints."""
-        from .ees_workflow_tool_draft_check import _matches
+        schemas = self._work_input_schemas(db, definition, run_id)
+        return self._work_check_fields(schemas, fields, values, complete, options_snapshot)
+
+    def _work_input_schemas(self, db, definition, run_id):
         schemas = {}
         for node in definition.get('nodes', {}).values():
             key = node.get('shared_tool_id')
@@ -619,6 +622,11 @@ class WorkspaceMixin:
                 field_id = binding if isinstance(binding, str) else binding.get('input') if isinstance(binding, dict) and set(binding) == {'input'} else None
                 if field_id and name in schema.get('properties', {}):
                     schemas.setdefault(field_id, []).append((schema['properties'][name], name in schema.get('required', [])))
+        return schemas
+
+    @staticmethod
+    def _work_check_fields(schemas, fields, values, complete=True, options_snapshot=None):
+        from .ees_workflow_tool_draft_check import _matches
         authored = {field['id'] for field in fields if field['id'] in schemas}
         errors = input_errors([field for field in fields if field['id'] not in authored], {key: value for key, value in values.items() if key not in authored}, complete, options_snapshot)
         for key in authored:
@@ -838,16 +846,10 @@ class WorkspaceMixin:
         except (ValueError, AttributeError, TypeError, ZoneInfoNotFoundError):
             return {'at': None, 'calendar_status': 'unknown', 'reason': 'deadline_invalid'}
 
-    def _work_snapshot(self, db, run, job_id, *, read=None):
-        saved = json.loads(run['snapshot'])
-        definition = saved['definition']
-        job = definition['nodes'].get(job_id)
-        if not job or job.get('type') != 'j':
-            _fail('job_not_found', '작업을 찾지 못했습니다.')
+    def _work_run_inputs(self, db, run, *, read=None):
+        """Resolve common, factory and run values once, in override order."""
         values, sources = {}, {}
-        for factory in ('', run['factory_id']):
-            if factory == '' and '' in sources:
-                continue
+        for factory in dict.fromkeys(('', run['factory_id'])):
             key = ('settings', run['workflow_id'], factory)
             if read is not None and key in read:
                 setting = read[key]
@@ -861,10 +863,25 @@ class WorkspaceMixin:
                     sources[key] = {'scope': 'factory' if factory else 'workflow', 'factory_id': factory, 'revision': setting['revision']}
         for key, value in json.loads(run['inputs']).items():
             values[key] = value; sources[key] = {'scope': 'run', 'revision': run['revision']}
+        return values, sources
+
+    def _work_effective_inputs(self, job, values, sources):
+        """Give each displayed or executed job its own inputs, including mutable lists."""
+        if not job or job.get('type') != 'j':
+            _fail('job_not_found', '작업을 찾지 못했습니다.')
         deadline = self._work_deadline(job, values)
         deadline_id = (job.get('deadline') or {}).get('input')
         deadline_source = {'input': deadline_id, 'value': deepcopy(values.get(deadline_id)), 'source': sources.get(deadline_id)} if deadline_id else None
-        values = {field['id']: values[field['id']] for field in job.get('inputs', []) if field['id'] in values and (field.get('scope') != 'factory' or sources[field['id']]['scope'] == 'factory')}
+        inputs = {field['id']: deepcopy(values[field['id']]) for field in job.get('inputs', [])
+                  if field['id'] in values and (field.get('scope') != 'factory' or sources[field['id']]['scope'] == 'factory')}
+        return {'inputs': inputs, 'settings_sources': {key: dict(sources[key]) for key in inputs},
+                'deadline': deadline, 'deadline_source': deadline_source}
+
+    def _work_snapshot(self, db, run, job_id, *, read=None):
+        saved = json.loads(run['snapshot'])
+        definition = saved['definition']
+        job = definition['nodes'].get(job_id)
+        effective = self._work_effective_inputs(job, *self._work_run_inputs(db, run, read=read))
         pin = None
         if job.get('shared_tool_id'):
             row = db.execute('SELECT data FROM work_shared_tool_pins WHERE run_kind=? AND run_id=? AND tool_id=?', ('work', run['id'], job['shared_tool_id'])).fetchone()
@@ -877,9 +894,10 @@ class WorkspaceMixin:
             reference = {'kind': 'api', 'tool_id': binding['operation_id'], 'version': binding['version']}
         return {'job': deepcopy(job), 'definition': deepcopy(definition), 'version': run['version'],
                 'definition_hash': saved['definition_hash'], 'factory': saved.get('factory'),
-                'condition_results': saved.get('condition_results', {}), 'inputs': values,
-                'settings_sources': {key: sources[key] for key in values},
-                **({'shared_tool': pin} if pin else {}), 'tool_reference': reference, 'model_id': job.get('model_id'), 'deadline': deadline, 'deadline_source': deadline_source}
+                'condition_results': saved.get('condition_results', {}), 'inputs': effective['inputs'],
+                'settings_sources': effective['settings_sources'],
+                **({'shared_tool': pin} if pin else {}), 'tool_reference': reference, 'model_id': job.get('model_id'),
+                'deadline': effective['deadline'], 'deadline_source': effective['deadline_source']}
 
     @staticmethod
     def _work_dependent_ids(definition, job_id):
@@ -927,15 +945,24 @@ class WorkspaceMixin:
         return all(decisions.get(item) == 'completed' for item in (required or {'job'}))
 
     def _work_partial_prerequisites(self, db, run, job_id):
+        # Capture fresh evidence when starting an attempt, including after retries.
+        def confirmed_attempt(key):
+            row = db.execute('SELECT * FROM work_jobs WHERE run_id=? AND job_id=?', (run['id'], key)).fetchone()
+            if row and self._work_partial_confirmed(db, run, row):
+                return row['current_attempt']
+
         definition = json.loads(run['snapshot'])['definition']
+        return self._work_partial_sources(definition, job_id, confirmed_attempt)
+
+    def _work_partial_sources(self, definition, job_id, confirmed_attempt):
         pending = list(self._work_prerequisite_jobs(definition, job_id)); seen = set(); partials = []
         while pending:
             key = pending.pop()
             if key in seen: continue
             seen.add(key)
-            row = db.execute('SELECT * FROM work_jobs WHERE run_id=? AND job_id=?', (run['id'], key)).fetchone()
-            if row and self._work_partial_confirmed(db, run, row):
-                partials.append({'job_id': key, 'name': definition['nodes'][key]['name'], 'attempt_id': row['current_attempt']})
+            attempt_id = confirmed_attempt(key)
+            if attempt_id:
+                partials.append({'job_id': key, 'name': definition['nodes'][key]['name'], 'attempt_id': attempt_id})
             pending.extend(self._work_prerequisite_jobs(definition, key))
         return sorted(partials, key=lambda item: item['job_id'])
 
@@ -976,6 +1003,12 @@ class WorkspaceMixin:
             if not required <= decisions: return False
         return True
 
+    @staticmethod
+    def _work_source_record(job, effective, decision_ids):
+        return {'attempt_id': job['current_attempt'], 'status': job['status'], 'decision_ids': decision_ids,
+                'input_hash': _hash({'inputs': effective['inputs'],
+                                     'deadline_value': (effective.get('deadline_source') or {}).get('value')})}
+
     def _work_prerequisite_sources(self, db, run, job_id):
         """Bind every transitive prerequisite to the evidence used at start.
 
@@ -983,17 +1016,26 @@ class WorkspaceMixin:
         the actual result, but never let it confirm a newly changed source.
         Claim/release and unrelated run revisions do not change these values.
         """
-        definition = json.loads(run['snapshot'])['definition']
+        def fetch(source_id):
+            row = db.execute('SELECT * FROM work_jobs WHERE run_id=? AND job_id=?', (run['id'], source_id)).fetchone()
+            if not row:
+                return None
+            snapshot = self._work_snapshot(db, run, source_id)
+            decisions = [item['id'] for item in db.execute(
+                'SELECT id FROM work_decisions WHERE run_id=? AND job_id=? AND attempt_id=? ORDER BY id',
+                (run['id'], source_id, row['current_attempt']))]
+            return self._work_source_record(row, snapshot, decisions)
+
+        return self._work_collect_sources(json.loads(run['snapshot'])['definition'], job_id, fetch)
+
+    def _work_collect_sources(self, definition, job_id, lookup):
         pending = list(self._work_prerequisite_jobs(definition, job_id)); sources = {}
         while pending:
             source_id = pending.pop()
             if source_id in sources: continue
-            row = db.execute('SELECT * FROM work_jobs WHERE run_id=? AND job_id=?', (run['id'], source_id)).fetchone()
-            if not row: continue
-            snapshot = self._work_snapshot(db, run, source_id)
-            decisions = [item['id'] for item in db.execute('SELECT id FROM work_decisions WHERE run_id=? AND job_id=? AND attempt_id=? ORDER BY id', (run['id'], source_id, row['current_attempt']))]
-            sources[source_id] = {'attempt_id': row['current_attempt'], 'status': row['status'], 'decision_ids': decisions,
-                                  'input_hash': _hash({'inputs': snapshot['inputs'], 'deadline_value': (snapshot.get('deadline_source') or {}).get('value')})}
+            record = lookup(source_id)
+            if record is None: continue
+            sources[source_id] = record
             pending.extend(self._work_prerequisite_jobs(definition, source_id))
         return sources
 
@@ -1156,6 +1198,48 @@ class WorkspaceMixin:
                 pass
         return allowed
 
+    def _work_view_attempts(self, db, actor, run_id, evidence_access):
+        # Keep display order and only fetch review text for authorized attempts.
+        by_attempt = {}
+        visible = []
+        allowed = evidence_access or frozenset()
+        for attempt in db.execute('SELECT * FROM work_attempts WHERE run_id=? ORDER BY job_id,number', (run_id,)):
+            item = dict(attempt); item['snapshot'] = json.loads(item['snapshot']); item['inputs'] = json.loads(item['inputs'])
+            item['result'] = json.loads(item['result']) if item['result'] else None
+            # Native/external source permission is not inherited from sharing a
+            # run. Until re-fetched as this actor, evidence stays actor-private.
+            private = item['snapshot']['job'].get('mode') != 'human' or self._work_evidence_references(item['snapshot'])
+            if private and (item['actor_id'] != _value(actor, 'id') or item['id'] not in allowed):
+                item['result'] = None; item['inputs'] = {}; item['snapshot'] = {'job': item['snapshot']['job']}
+                item['evidence_access'] = 'requires_current_source_access'
+            item['review_history'] = []
+            by_attempt[item['id']] = item
+            if not item.get('evidence_access'):
+                visible.append(item['id'])
+        if visible:
+            for record in db.execute(
+                    'SELECT * FROM work_review_revisions WHERE attempt_id IN (SELECT value FROM json_each(?)) '
+                    'ORDER BY attempt_id,revision', (_dump(visible),)):
+                by_attempt[record['attempt_id']]['review_history'].append(dict(record))
+        return by_attempt
+
+    def _work_view_inputs(self, db, row, definition, jobs, by_attempt, *, read):
+        # Historical inputs take precedence even when the actor's access changed.
+        inputs = {}
+        live = None
+        closed = _closed(row)
+        for key, job in jobs.items():
+            current = by_attempt.get(job['current_attempt'])
+            if closed and current:
+                prior = current['snapshot']
+                inputs[key] = {'inputs': current['inputs'], 'settings_sources': prior.get('settings_sources', {}),
+                               'deadline': prior.get('deadline')}
+            else:
+                if live is None:
+                    live = self._work_run_inputs(db, row, read=read)
+                inputs[key] = self._work_effective_inputs(definition['nodes'][key], *live)
+        return inputs
+
     def _work_run_view(self, db, actor, groups, row, evidence_access=None, *, read=None):
         value = dict(row)
         value['can_write'], value['permission_reason'] = True, ''
@@ -1166,13 +1250,13 @@ class WorkspaceMixin:
                 self._work_check_run(db, actor, groups, row, write=True, read=read)
         except WorkflowError as error:
             value['can_write'], value['permission_reason'] = False, error.code
-        request_roles = {}
-        for role in ('requester', 'reviewer'):
+        roles = {}
+        for role in ('requester', 'reviewer', 'manager'):
             try:
                 self._work_authorize_scope(db, actor, groups, row['system_id'], row['factory_id'], role, read=read)
-                request_roles[role] = True
+                roles[role] = True
             except WorkflowError:
-                request_roles[role] = False
+                roles[role] = False
         value['sharing'] = json.loads(value['sharing']); value['inputs'] = json.loads(value['inputs'])
         snapshot = json.loads(value.pop('snapshot')); value.update(snapshot)
         trying = _is_try(row)
@@ -1182,20 +1266,25 @@ class WorkspaceMixin:
             binding = value.pop('try', None) or {}
             value['status'] = 'open'
         jobs = {item['job_id']: dict(item) for item in db.execute('SELECT * FROM work_jobs WHERE run_id=?', (row['id'],))}
-        attempts = []
-        for attempt in db.execute('SELECT * FROM work_attempts WHERE run_id=? ORDER BY job_id,number', (row['id'],)):
-            item = dict(attempt); item['snapshot'] = json.loads(item['snapshot']); item['inputs'] = json.loads(item['inputs'])
-            item['result'] = json.loads(item['result']) if item['result'] else None
-            # Native/external source permission is not inherited from sharing a
-            # run. Until re-fetched as this actor, evidence stays actor-private.
-            if (item['snapshot']['job'].get('mode') != 'human' or self._work_evidence_references(item['snapshot'])) and (item['actor_id'] != _value(actor, 'id') or item['id'] not in (evidence_access or set())):
-                item['result'] = None; item['inputs'] = {}; item['snapshot'] = {'job': item['snapshot']['job']}
-                item['evidence_access'] = 'requires_current_source_access'
-            item['review_history'] = [] if item.get('evidence_access') else [dict(record) for record in db.execute('SELECT * FROM work_review_revisions WHERE attempt_id=? ORDER BY revision', (item['id'],))]
-            attempts.append(item)
+        by_attempt = self._work_view_attempts(db, actor, row['id'], evidence_access)
+        attempts = list(by_attempt.values())
+        decisions = {}
+        for item in db.execute('SELECT * FROM work_decisions WHERE run_id=? ORDER BY job_id,created_at,id', (row['id'],)):
+            decisions.setdefault(item['job_id'], []).append(dict(item))
+        definition = value['definition']
+        schemas = self._work_input_schemas(db, definition, row['id'])
+        # Compare against the same evidence as a fresh command, without reading
+        # each ancestor once per descendant. Closed attempts keep their inputs.
+        closed = _closed(row)
+        inputs = self._work_view_inputs(db, row, definition, jobs, by_attempt, read=read)
+        sources = {}
+        if attempts and not closed:
+            for key, job in jobs.items():
+                ids = sorted(item['id'] for item in decisions.get(key, ()) if item['attempt_id'] == job['current_attempt'])
+                sources[key] = self._work_source_record(job, inputs[key], ids)
         for job in jobs.values():
-            current = next((item for item in attempts if item['id'] == job['current_attempt']), None)
-            node = value['definition']['nodes'][job['job_id']]
+            current = by_attempt.get(job['current_attempt'])
+            node = definition['nodes'][job['job_id']]
             job['can_execute'], job['permission_reason'] = value['can_write'], value['permission_reason']
             assignee = node.get('assignee')
             assigned = not assignee or assignee.get('id') in ({_value(actor, 'id')} if assignee.get('kind') == 'user' else groups)
@@ -1210,28 +1299,37 @@ class WorkspaceMixin:
             # Request preparation/approval/status lookup have distinct existing
             # server roles; an approver need not be the current job claimant.
             # A try never sends an EES change request.
-            job['can_request'] = bool(value['can_write'] and request_roles['requester'] and not trying)
-            job['can_review_request'] = bool(value['can_write'] and request_roles['reviewer'] and not trying)
-            job['can_reconcile'] = request_roles['requester'] and not trying
-            job['can_manage_settings'] = True
-            try:
-                self._work_authorize_scope(db, actor, groups, row['system_id'], row['factory_id'], 'manager', read=read)
-            except WorkflowError:
-                job['can_manage_settings'] = False
+            job['can_request'] = bool(value['can_write'] and roles['requester'] and not trying)
+            job['can_review_request'] = bool(value['can_write'] and roles['reviewer'] and not trying)
+            job['can_reconcile'] = roles['requester'] and not trying
+            job['can_manage_settings'] = roles['manager']
             job['review_draft'] = deepcopy(current['review_history'][-1]) if current and current.get('review_history') else None
             job['result_revision'] = current['number'] if current else None
-            effective = ({'inputs': current['inputs'], 'settings_sources': current.get('snapshot', {}).get('settings_sources', {}), 'deadline': current.get('snapshot', {}).get('deadline')} if _closed(row) and current else self._work_snapshot(db, row, job['job_id'], read=read))
+            prior = current['snapshot'] if current else {}
+            effective = inputs[job['job_id']]
             job['effective_inputs'] = effective['inputs']
-            job['deadline'] = effective.get('deadline')
+            job['deadline'] = effective['deadline']
             job['settings_sources'] = effective['settings_sources']
-            job['missing_inputs'] = self._work_input_errors(db, value['definition'], value['definition']['nodes'][job['job_id']].get('inputs', []), effective['inputs'], options_snapshot=(current or {}).get('snapshot', {}).get('options'), run_id=row['id'])
-            job['result_stale'] = bool(not _closed(row) and current and current['actor_id'] == _value(actor, 'id') and not current.get('evidence_access') and (current['inputs'] != effective['inputs'] or (current['snapshot'].get('deadline_source') or {}).get('value') != (effective.get('deadline_source') or {}).get('value') or not self._work_sources_current(db, row, current['snapshot'])))
-            job['decisions'] = [dict(item) for item in db.execute('SELECT * FROM work_decisions WHERE run_id=? AND job_id=? ORDER BY created_at,id', (row['id'], job['job_id']))]
+            job['missing_inputs'] = self._work_check_fields(schemas, node.get('inputs', []), effective['inputs'],
+                                                          options_snapshot=prior.get('options'))
+            job['result_stale'] = bool(
+                not closed and current and current['actor_id'] == _value(actor, 'id')
+                and not current.get('evidence_access') and (
+                    current['inputs'] != effective['inputs']
+                    or (prior.get('deadline_source') or {}).get('value') != (effective.get('deadline_source') or {}).get('value')
+                    or prior.get('prerequisite_sources', {}) != self._work_collect_sources(
+                        definition, prior['job']['id'], sources.get)))
+            job['decisions'] = decisions.get(job['job_id'], [])
             job['partial_confirmed'] = self._work_partial_confirmed(db, row, job)
-            job['partial_prerequisites'] = (current.get('snapshot', {}).get('partial_prerequisites') if current else None)
-            if job['partial_prerequisites'] is None:
-                job['partial_prerequisites'] = self._work_partial_prerequisites(db, row, job['job_id'])
+            job['partial_prerequisites'] = prior.get('partial_prerequisites')
+
+        # A prerequisite may come after its consumer in display order. Preserve
+        # any attempt's frozen list (even an empty one) before deriving live data.
+        confirmed = {key: job['current_attempt'] for key, job in jobs.items() if job['partial_confirmed']}
         for job in jobs.values():
+            if job['partial_prerequisites'] is None:
+                job['partial_prerequisites'] = (
+                    self._work_partial_sources(definition, job['job_id'], confirmed.get) if confirmed else [])
             current_decisions = [item for item in job['decisions'] if item['attempt_id'] == job['current_attempt']]
             job['decision_summary'] = {'confirmed': len(current_decisions), 'all_approved': job['status'] == 'completed' and bool(current_decisions) and all(item['verdict'] == 'completed' for item in current_decisions)}
         value['shared_tools'] = []
