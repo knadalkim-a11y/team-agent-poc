@@ -1739,6 +1739,14 @@ body.ees-panel-resizing{cursor:col-resize;user-select:none;}
   padding: 30px var(--ees-work-page-inset) 32px;
   scrollbar-gutter: stable;
 }
+/* Mock 45. Only the procedure and its own log share this wider reading area. */
+@media (width > 700px) {
+  [data-ees-work-surface] #ees-work-panel #ees-work-content.ew-procedure-run {
+    --ees-work-page-inset: max(32px, calc((100% - 1280px) / 2));
+  }
+}
+[data-ees-work-surface] #ees-work-content.ew-procedure-run .ew-overview-purpose { max-inline-size: 56em; }
+[data-ees-work-surface] #ees-work-content.ew-procedure-run .ew-flow-manual p { max-inline-size: 52em; }
 [data-ees-work-surface] #ees-work-panel > :is(.ew-job-actions, .ew-next-action),
 [data-ees-work-surface] #ees-work-panel #ees-work-designer > footer:not(:empty) {
   min-height: 64px;
