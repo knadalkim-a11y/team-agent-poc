@@ -902,7 +902,7 @@ function workFlowCurrent(saved={}){
   return !saved.evidence_access&&!saved.result_stale&&!['running','failed','unknown','blocked','cancelled','excluded','review_required'].includes(saved.status)&&!['failed','unknown'].includes(saved.result?.status);
 }
 function workFlowReady(saved={}){
-  if(saved.status!=='completed'||!workFlowCurrent(saved))return false;
+  if(saved.status!=='completed'||saved.result?.status==='partial'||!workFlowCurrent(saved))return false;
   const result=saved.result;
   if(result?.completeness&&!['complete','empty'].includes(result.completeness))return false;
   if(!result?.amendment)return true;
@@ -914,115 +914,210 @@ function workFlowReady(saved={}){
     .map(d=>d.item_id));
   return selected.length>0&&selected.length===confirmed.size&&selected.every(item=>confirmed.has(item.id));
 }
-function workFlowJob(node,definition){
-  if(node.api_binding)return true;
-  if((node.mode||'human')!=='human')return false;
-  return [...(node.deps||[]),node.result_source_job_id].some(id=>id&&definition.nodes?.[id]?.api_binding);
+// The table renders at most eight rows, only while the result is open.
+function workFlowTableHTML(node,fields,items,total){
+  if(!items.length||!fields.length)return '';
+  const {esc}=workUI;
+  return `<details class="ew-flow-data" data-job-id="${esc(node.id)}"><summary>${total>items.length?'선택한':'결과'} ${items.length}건 보기</summary>
+    <div class="ew-flow-search"><input type="search" aria-label="${esc(node.name)} 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+    <div class="ew-flow-scroll"><table aria-label="${esc(node.name)} 결과"><thead><tr>${fields.map(f=>`<th scope="col">${esc(f.label)}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
+    <div class="ew-flow-pages" hidden><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
+  </details>`;
 }
-function workRunFlowHTML(row,data,selection){
-  const {node,saved}=row,binding=node.api_binding,definition=workOperationDefinition(data),jobs=data.run?.jobs || {};
-  if(!workFlowJob(node,definition))return '';
-  const ordered=workOrderedNodes(definition),tasks=ordered.filter(n=>n.type==='j');
-  const manual=task=>task.result_source_job_id;
-  const depends=(task,id)=>Array.isArray(task.deps)&&task.deps.includes(id);
-  const evidence=tasks.filter(t=>manual(node)===t.id||depends(node,t.id));
-  if(!binding&&(!evidence.length||(node.mode||'human')!=='human'))return '';
-  const esc=value=>workUI.esc(String(value??'')),ops=data.operations?.api_catalog?.apis||[];
-  const stages=ordered.filter(n=>n.type==='t'),numbers=new Map();
-  const counters=new Map(stages.map((stage,i)=>[stage.id,{stage:i+1,count:0}]));
-  for(const task of tasks){
-    const group=counters.get(task.parent);
-    if(group)numbers.set(task.id,`${group.stage}.${++group.count}`);
+function workFlowTableUpdate(table,job,move){
+  const result=job&&workStageResultView(job.node,job.saved);
+  if(!result){table.remove();return;}
+  const {fields,items}=result,query=table.querySelector('input').value.trim().toLowerCase();
+  const cell=(item,{path})=>workFlowCell(item,path);
+  const rows=items.filter(item=>item?.row&&item.selected!==false&&(!query||fields.some(f=>cell(item,f).toLowerCase().includes(query))));
+  const size=8,pages=Math.ceil(rows.length/size),page=move?Math.max(0,Math.min(pages-1,Number(table.dataset.page)+move)):0;
+  const start=page*size;
+  table.dataset.page=page;
+  table.querySelector('tbody').innerHTML=rows.slice(start,start+size).map(item=>
+    `<tr>${fields.map(f=>`<td>${workUI.esc(cell(item,f))}</td>`).join('')}</tr>`).join('')||
+    `<tr><td colspan="${fields.length}">검색 결과가 없습니다.</td></tr>`;
+  table.querySelector('[role="status"]').textContent=rows.length?`${start+1}–${Math.min(start+size,rows.length)} / ${rows.length}건`:'0건';
+  const nav=table.querySelector('.ew-flow-pages');
+  nav.hidden=pages<=1;
+  nav.querySelector('span').textContent=`${page+1} / ${pages}`;
+  nav.querySelector('[data-flow-page="-1"]').disabled=page===0;
+  nav.querySelector('[data-flow-page="1"]').disabled=page>=pages-1;
+}
+function workFlowJob(node,definition){
+  return Boolean(node.api_binding||((node.mode||'human')==='human'&&
+    [...(node.deps||[]),node.result_source_job_id].some(id=>id&&definition.nodes?.[id]?.api_binding)));
+}
+// The publication (or the round's snapshot) owns the graph. Keep each edge once,
+// linking its actual source field to its consumer. Ordering alone creates no edge.
+function workRunLinks(rows,data){
+  const byId=new Map(rows.map(r=>[r.node.id,r]));
+  const ops=data.operations?.api_catalog?.apis||[];
+  for(const row of rows){
+    const binding=row.node.api_binding;
+    row.api=binding&&ops.find(o=>o.id===binding.operation_id&&o.version===binding.version&&o.can_use!==false);
+    row.sources=[];row.prior=[];row.next=[];
   }
-  const op=task=>task.api_binding&&ops.find(o=>o.id===task.api_binding.operation_id&&o.version===task.api_binding.version&&o.can_use!==false);
-  const jump=t=>`<button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="${esc(t.id)}">${esc([numbers.get(t.id),t.name].filter(Boolean).join(' '))}</button>`;
-  const entries=task=>Object.entries(task.api_binding?.inputs||{});
-  const paths=task=>Array.isArray(task.api_binding?.outputs)?task.api_binding.outputs:[];
-  const field=(t,k)=>{
-    const job=jobs[t.id]||{},labels=job.result?.field_labels;
-    return (workFlowCurrent(job)&&labels&&Object.hasOwn(labels,k)&&labels[k])||op(t)?.fields?.find(f=>f.path===k)?.label||k;
-  };
-  const compact=(parts,limit=3)=>parts.slice(0,limit).join('')+(parts.length>limit?`<details class="ew-flow-extra"><summary>${parts.length-limit}개 더 보기</summary>${parts.slice(limit).join('')}</details>`:'');
+  for(const row of rows){
+    const {node,api}=row,mapped=new Set();
+    for(const [key,spec] of Object.entries(node.api_binding?.inputs||{})){
+      const ref=spec.result,from=ref&&byId.get(ref.job_id);
+      const param=api?.inputs?.find(f=>f.name===key);
+      const input={key,spec,from,label:param?.label||key,type:param?.type};
+      row.sources.push(input);
+      if(from){
+        mapped.add(from.node.id);
+        from.next.push({to:row,input});
+      }
+    }
+    for(const id of new Set([...row.prerequisites,node.result_source_job_id])){
+      const from=byId.get(id);
+      if(!from||from===row||mapped.has(id))continue;
+      const reason=node.result_source_job_id===id?'결과 참고':'선행 조건';
+      row.prior.push({from,reason});from.next.push({to:row,reason});
+    }
+  }
+}
+function workFlowState(s){
+  if(s.evidence_access)return '현재 권한으로 확인 불가';
+  if(s.result_stale||s.status==='review_required')return '재확인 필요';
+  if(s.status==='failed'||s.result?.status==='failed')return '실행 실패';
+  if(s.status==='unknown'||s.result?.status==='unknown')return '결과 미확인';
+  if(s.status==='partial'||s.result?.status==='partial'||s.result?.completeness==='partial')return '부분 결과';
+  if(workFlowReady(s))return '완료';
+  if(s.status==='completed'&&s.result?.amendment)return '선택 항목 확인 필요';
+  return ({running:'실행 중',blocked:'대기',cancelled:'취소',excluded:'제외'})[s.status]||(s.result?.items?'확인 전':'실행 전');
+}
+function workFlowFields(row){
+  const {node,api,saved}=row,labels=workFlowCurrent(saved)&&saved.result?.field_labels;
+  return (node.api_binding?.outputs||[]).map(path=>({path,label:
+    (labels&&Object.hasOwn(labels,path)&&labels[path])||api?.fields?.find(f=>f.path===path)?.label||path}));
+}
+function workFlowCell(item,path){
+  const value=item?.row&&Object.hasOwn(item.row,path)?item.row[path]:null;
+  return value==null?'—':typeof value==='object'?JSON.stringify(value):String(value);
+}
+function workFlowResult(row){
+  const {node,saved}=row;
+  const result=!row.retyped&&workStageResultView(node,saved);
+  if(!result)return null;
+  const fields=workFlowFields(row);
+  const items=result.items.filter(i=>i?.row&&i.selected!==false);
+  const total=result.items.length;
+  const many=total>1||node.result_block==='list_confirm'||Array.isArray(row.api?.example);
+  return {fields,items,total,many};
+}
+function workFlowCompact(result){
+  if(!result)return '';
+  const {fields,items,total,many}=result;
+  if(!total)return '조회 결과 없음';
+  if(!items.length)return '선택 항목 없음';
+  if(many)return total+'건'+(total!==items.length?' 중 '+items.length+'건 선택':'');
+  return fields.slice(0,2).map(f=>f.label+' '+workFlowCell(items[0],f.path)).join(' · ');
+}
+function workRunFlowHTML(row,data,checkList=''){
+  const {node,saved,api,sources,prior,next}=row,{esc}=workUI,binding=node.api_binding;
+  const manual=(node.mode||'human')==='human'&&!binding;
+  if(!binding&&!manual)return '';
+  const cut=(s,n=48)=>s.length>n?s.slice(0,n)+'…':s;
+  const caption=r=>[r.number,r.node.name].filter(Boolean).join(' ');
+  const jump=r=>`<button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="${esc(r.node.id)}">${esc(caption(r))}</button>`;
   const pair=(key,value)=>`<span class="ew-flow-pair"><span>${esc(key)}</span><b>${esc(value)}</b></span>`;
   const note=txt=>`<span class="ew-flow-note">${esc(txt)}</span>`;
-  function state(s){
-    if(s.evidence_access)return '현재 권한으로 확인 불가';
-    if(s.result_stale||s.status==='review_required')return '재확인 필요';
-    if(['failed','unknown'].includes(s.status)&&s.decisions?.job?.verdict===s.status&&
+  const detail=(style,body)=>`<div class="ew-flow-box ${style}">${body}</div>`;
+  const compact=(parts,limit=3)=>parts.slice(0,limit).join('')+(parts.length>limit?`<details class="ew-flow-extra"><summary>${parts.length-limit}개 더 보기</summary>${parts.slice(limit).join('')}</details>`:'');
+  function state(r){
+    const s=r.saved;
+    if(!s.evidence_access&&!s.result_stale&&['failed','unknown'].includes(s.status)&&s.decisions?.job?.verdict===s.status&&
        data.run?.attempts?.some(a=>a.id===s.current_attempt&&a.status==='succeeded')){
       return s.status==='failed'?'담당자 판정 미통과':'담당자 판정 보류';
     }
-    if(s.status==='failed'||s.result?.status==='failed')return '실행 실패';
-    if(s.status==='unknown'||s.result?.status==='unknown')return '결과 미확인';
-    if(s.status==='partial'||s.result?.completeness==='partial')return '부분 결과';
-    if(workFlowReady(s))return '완료';
-    if(s.status==='completed'&&s.result?.amendment)return '선택 항목 확인 필요';
-    return ({running:'실행 중',blocked:'대기',cancelled:'취소',excluded:'제외'})[s.status]||(s.result?.items?'확인 전':'실행 전');
+    return workFlowState(s);
   }
-  function values(task,fields,source=false){
-    const s=jobs[task.id]||{};
-    if(!workFlowCurrent(s)||source&&!workFlowReady(s)||!Array.isArray(s.result?.items)||task===node&&row.retyped)return note(task===node&&row.retyped?'입력 변경됨':state(s));
-    const rows=s.result.items.filter(item=>item?.selected!==false&&item?.row);
-    if(!rows.length)return note(s.result.items.length?'선택 항목 없음':'조회 결과 없음');
-    const selected=fields.filter(k=>paths(task).includes(k));
-    if(!selected.length)return note('표시할 항목 없음');
-    const list=rows.map(item=>{
-      const cells=selected.map(k=>{
-        const value=Object.hasOwn(item.row,k)?item.row[k]:null;
-        return pair(field(task,k),value===null?'—':typeof value==='object'?JSON.stringify(value):value);
-      });
-      return `<div class="ew-flow-item">${compact(cells,4)}</div>`;
-    });
-    const skipped=s.result.items.length-rows.length;
-    return compact(list)+(skipped?note(`선택에서 제외 ${skipped}건`):'');
+  const field=(r,key)=>workFlowFields(r).find(f=>f.path===key);
+  // Never use an unconfirmed selection, an inaccessible result or an old attempt as an input.
+  function transfer(from,path,type){
+    if(!field(from,path))return {issue:'연결 확인 필요'};
+    if(!workFlowReady(from.saved))return {};
+    const items=workFlowResult(from)?.items||[];
+    if(!items.length||items.some(it=>!Object.hasOwn(it.row,path)||it.row[path]==null))return {issue:'전달할 값 없음'};
+    if(items.length>1&&type&&type!=='array')return {issue:'한 건 선택 필요'};
+    return {items,value:items.length===1?cut(workFlowCell(items[0],path),32):items.length+'건'};
   }
-  const box=(title,body,active=false)=>`<div class="ew-flow-box${active?' ew-flow-now':''}"><strong>${esc(title)}</strong>${body}</div>`;
-  const edge=(label,solid=false)=>`<span class="ew-flow-arrow${solid?' ew-flow-auto':''}"><span>${esc(label)}</span></span>`;
-  const panel=(diagram,extra='')=>`<div class="ew-run-flow"><div class="ew-flow-diagram">${diagram}</div>${extra}</div>`;
-  if(!binding){
-    const incoming=evidence.map(t=>`<div class="ew-flow-item">${jump(t)}${t.api_binding?values(t,paths(t),true):note(state(jobs[t.id]||{}))}</div>`);
-    return panel(box(manual(node)?'관련 작업':'선행 작업',compact(incoming))+edge('직접 확인')+box('담당자 확인',note(node.instructions||node.description||node.name),true));
+  const refs=compact(prior.map(({from,reason})=>{
+    const summary=workFlowReady(from.saved)&&workFlowCompact(workFlowResult(from));
+    return `<div class="ew-flow-prior">${esc(reason==='선행 조건'?'선행 작업':reason)} ${jump(from)}${summary?note('· '+cut(summary,52)):''}</div>`;
+  }));
+  const mappings=[];
+  const links=compact(next.map(({to,input,reason})=>{
+    if(!input)return `<div class="ew-flow-destination"><span>${esc(reason)}</span><i></i>${jump(to)}</div>`;
+    const path=input.spec.result.field,label=field(row,path)?.label||path,{value,issue}=transfer(row,path,input.type);
+    mappings.push(pair(`${label} → ${input.label}`,`${path} → ${caption(to)} · ${input.key}`));
+    return `<div class="ew-flow-destination ew-flow-auto"><span>${issue||(value?'전달 항목':'확정 후 입력')}</span><b>${esc(label)}${value?' '+esc(value):''}</b><i></i>${jump(to)}</div>`;
+  }),2);
+  const routes=links?`<div class="ew-flow-targets">${links}</div>`:'';
+  const instructions=node.instructions||node.description;
+  if(manual){
+    if(!instructions&&!checkList&&!workFlowJob(node,workOperationDefinition(data)))return '';
+    const guide=`<div><strong>담당자가 할 일</strong><p>${esc(instructions||node.name)}</p></div>`;
+    const checks=checkList?`<div><strong>확인 항목</strong>${checkList}</div>`:'';
+    return `<div class="ew-run-flow">${refs}<div class="ew-flow-manual">${guide}${checks}</div>${routes}</div>`;
   }
-  const api=op(node),inputs=[],mappings=[],consumers=[],related=[];
-  let automatic=false,waiting=false;
-  for(const [key,src] of entries(node)){
-    const ref=src?.result,from=ref&&tasks.find(t=>t.id===ref.job_id);
-    const name=api?.inputs?.find(f=>f.name===key)?.label||key;
+  const ports=sources.map(({key,spec,from,label,type})=>{
+    const ref=spec.result,local=spec.input&&node.inputs?.find(f=>f.id===spec.input);
+    let title=local?.name||label,origin='',value='';
     if(from){
-      automatic=true;
-      if(!workFlowReady(jobs[from.id]||{}))waiting=true;
-      inputs.push(`<div class="ew-flow-item">${jump(from)}${values(from,[ref.field],true)}</div>`);
-      mappings.push(pair(key,`${from.name} · ${ref.field}`));
+      const output=field(from,ref.field);
+      const sourceInput=from.node.api_binding?.inputs?.[ref.field]?.input;
+      const fallback=from.node.inputs?.find(f=>f.id===sourceInput)?.name;
+      title=output?.label===ref.field?(fallback||label):output?.label||label;
+      const mapped=transfer(from,ref.field,type);
+      value=mapped.value||'';
+      origin=jump(from)+note(mapped.issue||(value?'자동 입력':'확정 후 입력'));
+      const items=mapped.items||[];
+      if(items.length>1&&items.length<=3)origin+=note(cut(items.map(item=>workFlowCell(item,ref.field)).join(' · '),52));
+      if(!value&&!mapped.issue&&data.run)origin+=note(state(from));
+      mappings.push(pair(`${label} (${key})`,`${caption(from)} · ${ref.field}`));
     }else{
-      const input=src?.input&&node.inputs?.find(f=>f.id===src.input);
-      const value=ref?'연결 확인 필요':src?.input?'실행 시 입력':src?.context?(src.context==='factory_id'?'업무 공장':'업무 시스템'):['number','boolean'].includes(typeof src?.constant)?String(src.constant):'고정값';
-      inputs.push(pair(input?.name||name,value));
-      mappings.push(pair(key,input?.name||value));
+      // A constant may contain credentials. Only display ordinary editable inputs.
+      const text=ref?'연결 확인 필요':spec.input?'실행할 때 직접 입력':spec.context?(spec.context==='factory_id'?'업무 공장':'업무 시스템'):'미리 지정된 값';
+      origin=note(text);
+      if(local&&!saved.evidence_access&&workStageAsksInRow(local)&&!['password','secret'].includes(local.type)){
+        const raw=data.run?.inputs?.[local.id];
+        if(raw!=null&&typeof raw!=='object')value=cut(String(raw),32);
+      }else if(!ref&&['number','boolean'].includes(typeof spec.constant))value=String(spec.constant);
+      mappings.push(pair(`${label} (${key})`,local?.name||text));
     }
-  }
-  for(const task of tasks){
-    if(task===node)continue;
-    const mapped=entries(task).filter(([,src])=>src?.result?.job_id===node.id);
-    if(mapped.length){
-      const fields=mapped.map(([key,src])=>`${field(node,src.result.field)} → ${op(task)?.inputs?.find(f=>f.name===key)?.label||key}`);
-      consumers.push(`<div class="ew-flow-item">${jump(task)}${note(fields.join(' · '))}</div>`);
-      for(const [key,src] of mapped)mappings.push(pair(src.result.field,`${task.name} · ${key}`));
-    }else if(manual(task)===node.id||depends(task,node.id)){
-      related.push(`<div class="ew-flow-item">${jump(task)}${note(manual(task)===node.id?'결과 참고':'선행 조건')}</div>`);
-    }
-  }
-  const left=inputs.length?box('입력',compact(inputs))+edge(waiting?'확정 후 입력':automatic?'자동 입력':'입력',true):'';
-  const outcome=state(saved);
-  const body=values(node,paths(node));
-  const center=box(api?.name||node.name,(body===note(outcome)?'':note(outcome))+body,true);
-  const destination=(label,items,input)=>items.length?`<div class="ew-flow-destination">${edge(input?(workFlowReady(saved)?'자동 입력':'확정 후 입력'):'',input)}${box(label,compact(items,2))}</div>`:'';
-  const right=destination('결과를 입력받는 작업',consumers,true)+destination('관련 작업',related,false);
-  const destinations=right?`<div class="ew-flow-targets">${right}</div>`:'';
+    return detail('ew-flow-port',pair(title,value)+`<div class="ew-flow-origin">${origin}</div>`);
+  });
+  const arrow='<span class="ew-flow-arrow" aria-hidden="true"></span>';
+  const left=ports.length?`<div class="ew-flow-sources">${compact(ports)}</div>${arrow}`:'';
+  const action=detail('ew-flow-now',`<strong>처리 방법</strong><p>${esc(instructions||api?.purpose||api?.name||node.name)}</p>`);
+  const fields=workFlowFields(row),result=workFlowResult(row);
+  const names=fields.map(f=>f.label).join(' · ');
+  let body='',count='',table='';
+  if(result){
+    const {items,total,many}=result;
+    if(!items.length)body=note(total?'선택 항목 없음':'조회 결과 없음');
+    else if(many){
+      count=`<b>${total}건</b>`;
+      const summarize=item=>cut(fields.map(f=>workFlowCell(item,f.path)).join(' · '),74);
+      body=note(names);
+      if(items.length!==total)body+=note(`선택한 ${items.length}건${items.length===1?' · '+summarize(items[0]):''}`);
+      else if(items.length<=3)body+=items.map(item=>note(summarize(item))).join('');
+      else body+=note('첫 번째 결과　'+summarize(items[0]));
+      table=workFlowTableHTML(node,fields,items,total);
+    }else body=compact(fields.map(f=>pair(f.label,workFlowCell(items[0],f.path))),4);
+    if(!workFlowReady(saved))body=note(state(row))+body;
+  }else if(state(row)==='실행 전'){
+    body=note(names||'표시할 항목 없음');
+    if(node.result_block==='list_confirm'||Array.isArray(api?.example))count='<small>목록</small>';
+  }else body=note(state(row));
+  const output=detail('ew-flow-output',`<strong>${!result&&state(row)==='실행 전'?'받을 결과':node.result_block==='change_request'?'처리 결과':'조회 결과'}${count}</strong>${body}`);
   let path='';
   if(api?.url)try{path=new URL(api.url).pathname;}catch{}
   const desc=[api?.name||binding.operation_id,binding.version?`v${binding.version}`:'',api?.method,path].filter(Boolean).join(' · ');
-  const extra=`<details class="ew-flow-api"><summary>API 상세</summary>${pair('연결 API',desc)}${mappings.length?`<strong>입력과 결과 연결</strong>${compact(mappings,6)}`:''}${paths(node).length?pair('응답 항목',paths(node).join(', ')):''}</details>`;
-  return panel(left+center+destinations,extra);
+  const info=`<details class="ew-flow-api"><summary>API 상세${api?.name?' · '+esc(api.name):''}</summary>${pair('연결 API',desc)}${api?.purpose?pair('용도',api.purpose):''}${mappings.length?`<strong>입력과 결과 연결</strong>${compact(mappings,6)}`:''}${fields.length?pair('응답 항목',fields.map(f=>`${f.label} (${f.path})`).join(' · ')):''}</details>`;
+  return `<div class="ew-run-flow">${refs}<div class="ew-flow-diagram">${left}${action}${arrow}${output}</div><div class="ew-flow-tail">${table}${info}${routes}</div></div>`;
 }
 
 
@@ -1060,7 +1155,7 @@ function workStageHasValues(row,data,options={}){
 }
 function workStageJobValuesHTML(row,data,selection,options={}){
   const {esc,time}=workUI,{node,saved,attempt}=row,run=data.run || {},id=node.id,definition=workOperationDefinition(data);
-  const asks=workStageAskFields(node,definition,options),given=workStageGivenValues(node,definition,run),result=data.run&&!row.retyped?workStageResultView(node,saved):null;
+  const asks=workStageAskFields(node,definition,options),given=options.flow?[]:workStageGivenValues(node,definition,run),result=!options.flow&&data.run&&!row.retyped?workStageResultView(node,saved):null;
   if(!asks.length&&!given.length&&!result&&!options.problem)return '';
   const errors=selection.stage_value_errors?.[workStageValueScope(data,selection)] || {};
   // Before the run a person's job is not started from its row, so its fields wait for 시작 as its answer does.
@@ -1357,9 +1452,9 @@ function workRunStageJobs(rows,data,selection){
   }
   return html;
 }
-function workRunGuidance(node,definition){
+function workRunGuidance(node,definition,hasFlow=false){
   const {esc}=workUI;
-  const inline=!node.api_binding&&workFlowJob(node,definition)?node.instructions||node.description:null;
+  const inline=hasFlow?node.instructions||node.description:null;
   const details=[...new Set([node.description,node.instructions,node.completion?.rule].filter(t=>t!==inline).filter(t=>typeof t==='string'&&t.trim()))];
   const words=workStageJudgments(node,definition).filter(w=>w.consequence);
   const guide=details.map(t=>`<p>${esc(t)}</p>`).join('');
@@ -1383,6 +1478,19 @@ function workRunStageToGo(data,groups=workRunGroups(data)){return data.run&&!wor
 // The stages that show their jobs. Each fold is its own. Until the list is kept (stage_open is not a list yet) the
 // stage to go on with is the open one. stage_id is a stage another screen sent the person to.
 function workRunOpenStages(data,selection={},groups=workRunGroups(data)){
+  // Only choose an initial preview. Never move a person away from their open stages or active round.
+  if(!data.run&&!selection.stage_id&&!Array.isArray(selection.stage_open)){
+    const jobs=groups.flatMap(g=>g.rows);
+    const inputs=r=>Object.values(r.node.api_binding?.inputs||{}).filter(s=>s.result).length;
+    const connected=jobs.filter(inputs);
+    if(connected.length&&groups.length===2&&jobs.length===2)return groups.map(g=>g.stage.id);
+    const candidates=connected.length?connected:jobs.filter(r=>workHumanCheckItems(r.node).length);
+    if(connected.length||!jobs.some(r=>r.node.api_binding)){
+      const score=r=>connected.length?inputs(r):workHumanCheckItems(r.node).length;
+      const focus=candidates.reduce((best,r)=>!best||score(r)>score(best)?r:best,null);
+      if(focus)return [groups.find(g=>g.rows.includes(focus)).stage.id];
+    }
+  }
   const initial=data.run?workRunStageToGo(data,groups):groups.find(g=>g.rows.length)?.stage;
   const open=Array.isArray(selection.stage_open)?selection.stage_open:[selection.stage_id||initial?.id].filter(Boolean);
   return selection.stage_id&&!open.includes(selection.stage_id)?[...open,selection.stage_id]:open;
@@ -1514,22 +1622,24 @@ function workRunJobHTML(row,data,selection,number){
   const checks=workHumanCheckItems(node),ticks=workCheckDecisions(saved),canCheck=Boolean(data.run)&&workStageCanCheck(node,saved,data.run || {});
   const person=decision=>{const found=(data.people || []).find(item=>item.id===decision.actor_id||item.value?.id===decision.actor_id);return found?.name || found?.label || decision.actor_id;};
   const checkList=checks.length?`<ol class="ew-vd-checks" aria-label="${esc(node.name)} 확인 항목">${checks.map(item=>{const decision=ticks[item.id];return `<li data-done="${Boolean(decision)}">${decision?`<span class="ew-vd-check-done" role="img" aria-label="확인함">${icon('9d8d5')}</span><span>${esc(item.name)}</span><small>${esc(time(decision.created_at))} · ${esc(person(decision))}</small>`:`<label><input type="checkbox" data-stage-check data-job-id="${esc(id)}" data-item-id="${esc(item.id)}"${canCheck?' data-mutation':' disabled data-own-disabled="true"'}><span>${esc(item.name)}</span></label>`}</li>`;}).join('')}</ol>`:'';
+  // Opening a stage exposes its flow. Opening the job still owns the live fields and records.
+  const flow=workRunFlowHTML(row,data,checkList);
   // Under an open row there is only what the job holds: the values it asks for and what came back, one line of its
   // record, and at the end of that line the ways on (its record, and its own screen unless that is in the person place
   // of the row). Nothing here runs or decides.
   let under='';
   if(opened){
     // Before a round the rows are read only: a value is typed once 시작 has opened the job that asks for it.
-    const values=workStageHasValues(row,data)?workStageJobValuesHTML(row,data,selection,{readOnly:!data.run}):'';
+    const values=workStageJobValuesHTML(row,data,selection,{readOnly:!data.run,flow:Boolean(flow)});
     const record=!checks.length&&workHas(selection.stage_record,id);
     const toggle=checks.length?'':`<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="${esc(id)}" aria-expanded="${record}"${record?` aria-controls="stage-evidence-${esc(id)}"`:''} aria-label="${esc(node.name)} 기록 ${record?'접기':'펼치기'}">기록${icon('f17e6')}</button>`;
     const screen=places.screen?'':`<button type="button" class="ew-text" data-action="job" data-job-id="${esc(id)}" aria-label="${esc(node.name)} 작업 화면 열기">작업 화면 열기</button>`;
     const affected=row.retryImpact||[];
     const warning=affected.length?`<p class="ew-run-retry" role="status">다시 실행하면 후속 작업 ${affected.length}개를 다시 검토해야 합니다. ${affected.slice(0,3).map(r=>r.number+' '+esc(r.node.name)).join(', ')}${affected.length>3?' 외 '+(affected.length-3)+'개':''}</p>`:'';
-    under=`<div class="ew-run-job-under" id="stage-under-${esc(id)}">${warning}${workRunGuidance(node,workOperationDefinition(data))}${values}<p data-job-record>${esc(workRunJobRecord(row,data))}</p>${toggle}${screen}${record?workStageEvidenceHTML(row,data,selection):''}${workRunFlowHTML(row,data,selection)}</div>`;
+    under=`<div class="ew-run-job-under" id="stage-under-${esc(id)}">${warning}${workRunGuidance(node,workOperationDefinition(data),Boolean(flow))}${values}<p data-job-record>${esc(workRunJobRecord(row,data))}</p>${toggle}${screen}${record?workStageEvidenceHTML(row,data,selection):''}${flow}</div>`;
   }
   // A row that may have a button in this round keeps the height of one also while its places are empty (data-places).
-  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}" data-places="${places.live&&!checks.length?'keep':'none'}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong>${node.api_binding?'<span class="ew-run-api-tag">API</span>':''}<small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b></small></span></button>${workRunStateHTML(workRunJobState(row,!data.run),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act" data-slot="run">${places.run}</span><span class="ew-run-act" data-slot="person">${places.person}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${checkList}${under}</div>`;
+  return `<div class="ew-run-job" role="listitem" data-key="stage-job-${esc(id)}" data-stage-job="${esc(id)}" data-vd-item="${esc(id)}" data-handler="${automatic?'service':'human'}" data-expanded="${opened}"><div class="ew-run-job-row" data-row="job" data-job-id="${esc(id)}" data-places="${places.live&&!checks.length?'keep':'none'}"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="${esc(id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-under-${esc(id)}"`:''}><span class="ew-center-task-number" aria-hidden="true">${number}</span><span class="ew-run-job-text"><strong>${esc(node.name)}</strong>${node.api_binding?'<span class="ew-run-api-tag">API</span>':''}<small><b data-decision-actor>${automatic?'자동 판정':'직접 판정'}</b></small></span></button>${workRunStateHTML(workRunJobState(row,!data.run),'data-decision-status'+(workCheckStale(saved)&&checks.length?' data-recheck':''))}<span class="ew-run-act" data-slot="run">${places.run}</span><span class="ew-run-act" data-slot="person">${places.person}</span>${icon('69549').replace('class="ew-icon"','class="ew-icon ew-run-fold"')}</div>${!opened&&flow?'<div class="ew-flow-preview">'+flow+'</div>':''}${under}</div>`;
 }
 function workRunStageHTML(group,index,data,selection,open){
   const {esc,icon}=workUI,{stage,rows}=group,name=esc(stage.name),fixed=!rows.length,opened=!fixed&&open.includes(stage.id),view=workRunStageState(data,stage,rows);
@@ -1548,7 +1658,10 @@ function workRunStageHTML(group,index,data,selection,open){
   }
   const progress=workRunProgress(rows);
   const meter=view.key==='doing'&&rows.length?`<progress class="ew-run-meter" value="${progress.done}" max="${rows.length}" aria-label="${name} 진행률"></progress>`:'';
-  const mark=`<span class="ew-center-task-number" aria-hidden="true">${index+1}</span><strong>${name}</strong>${meter}`;
+  const one=rows.length===1?rows[0]:null;
+  const result=one&&one.node.api_binding&&workFlowReady(one.saved)?workFlowCompact(workFlowResult(one)):'';
+  const hint=result||(!data.run&&one?(one.node.api_binding?'도구 사용':workHumanCheckItems(one.node).length?'직접 확인':''):'');
+  const mark=`<span class="ew-center-task-number" aria-hidden="true">${index+1}</span><strong>${name}</strong>${meter}${hint?`<span class="ew-flow-summary">${esc(hint.slice(0,65))}</span>`:""}`;
   const head=fixed?`<span class="ew-run-stage-toggle">${mark}</span>`:`<button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="${esc(stage.id)}" aria-expanded="${opened}"${opened?` aria-controls="stage-jobs-${esc(stage.id)}"`:''}>${mark}</button>`;
   const authored=opened&&cards,run=data.run;
   const note=!authored?'':!run?'<aside class="ew-authored-start-note"><strong>먼저 문서를 조회합니다</strong><p>실행 결과를 확인한 뒤 사람이 승인 여부를 기록합니다.</p></aside>':rows.every(row=>row.decision)?'<p class="ew-authored-run-caption">저장됨 · 판정과 실행 근거를 함께 확인할 수 있습니다.</p>':'';
@@ -1559,6 +1672,7 @@ function workRunTreeHTML(data,selection,options={}){
   const {esc,icon}=workUI,run=data.run || null,definition=workOperationDefinition(data),groups=workRunGroups(data),rows=groups.flatMap(group=>group.rows);
   const name=definition.name || data.workflow?.name || '업무',live=Boolean(run),open=workRunOpenStages(data,selection,groups);
   workRunOrder(groups,definition);
+  workRunLinks(rows,data);
   const tab=selection.stage_tab==='log'?'log':'work',tabLabels={work:'업무 내용',log:'실행 기록'};
   const last=!run?workLastFinishedRun(data,selection):null,schedules=(data.operations?.schedules || []).filter(item=>item.workflow_id===data.workflow?.id&&item.enabled);
   const scope=[run&&(run.cycle?.name || run.name),workOperationTarget(data,selection)].filter(Boolean).join(' · ');
