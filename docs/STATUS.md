@@ -37,7 +37,7 @@
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
-| [44번](mockups/ees-work/common-20261214/README.md) 게시 업무 절차(GSOP) | [44차 도구와 직접 확인](mockups/ees-work/design-mock-44-common.html) | 44차 지정·구현. [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/common-44-20261214.md) · 44차 사내 적용과 동료 확인 대기 |
+| [45번](mockups/ees-work/width-20261214/README.md) 게시 업무 절차(GSOP) | [45차 본문 폭](mockups/ees-work/design-mock-45-width.html) | 45차 1,280px 지정·구현. [44차 도구와 직접 확인](mockups/ees-work/common-20261214/README.md), [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/width-45-20261214.md) · 사내 적용과 동료 확인 대기 |
 | [20번](mockups/ees-work/design-mock-20-first-guide.html) 처음 쓰는 흐름 | 1판 | 구현했다가 2026-11-23 되돌림(커밋 `47f0895`에 보존) | 다시 넣을지(아래 결정 필요). [기록](mockups/ees-work/TASK.md#first-guide-implementation-20261120) |
 
 27·28번의 다음 설계 기록은 그 목업 폴더(`progress-20261209/`, `incident-20261210/`)의 `README.md`에 쓴다(아직 없음). 운영 탭은 사용자 결정으로 비워 두었고 목업이 없다. 27·28번을 사내 PC에서 열어 본 것, 실제 관리자 확인, 독립 검토는 미확인이다.

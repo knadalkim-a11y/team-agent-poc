@@ -425,11 +425,13 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
             const styled=e=>{const s=getComputedStyle(e);return {...rect(e),fontSize:s.fontSize,lineHeight:s.lineHeight,background:s.backgroundColor,border:s.borderWidth};};
             const shown=e=>e.getClientRects().length>0;
             const button=panel.querySelector('.ew-stage-summary .ew-stage-run-button');
+            const page=panel.querySelector('#ees-work-content.ew-procedure-run'), style=getComputedStyle(page);
             const jobActions=[...panel.querySelectorAll('.ew-run-job-row')].map(row=>{
                 const buttons=[...row.querySelectorAll('.ew-run-act button')].filter(shown);
                 return {row:rect(row),buttons:buttons.map(rect)};
             });
             return {viewport:{width:innerWidth,height:innerHeight},panel:rect(panel),overflow:panel.scrollWidth-panel.clientWidth,
+                page:{width:page.offsetWidth,left:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight)},
                 button:button?rect(button):null,jobActions,
                 columns:panel.querySelectorAll('.ew-run-columns').length,
                 header:styled(document.querySelector('[data-ees-work-toolbar]')),title:styled(panel.querySelector('.ew-procedure-run .ew-vd-head h2')),
@@ -442,6 +444,11 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
                 controls:[...panel.querySelectorAll('.ew-stage-run-button,.ew-vd-confirm-main,.ew-vd-confirm-more,.ew-vd-pick,.ew-vd-run,.ew-vd-evidence-toggle')].filter(shown).map(e=>({text:e.innerText,...styled(e)}))};
         })()""")
         self.assertLessEqual(observed['overflow'], 1, observed)
+        # Mock 45 sizes the procedure and its log against the remaining pane, including the scrollbar gutter.
+        page = observed['page']
+        inset = 16 if observed['viewport']['width'] <= 700 else max(32, (page['width'] - 1280) / 2)
+        for edge in ('left', 'right'):
+            self.assertAlmostEqual(page[edge], inset, delta=1, msg=observed)
         self.assertAlmostEqual(observed['header']['height'], 48, delta=1, msg=observed)
         self.assertEqual(observed['title']['fontSize'], '24px', observed)
         # The title step is 24px/32px since design mock 22 revision 1 (2026-11-26).

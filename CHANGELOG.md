@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 · 넓은 화면에서 게시 업무 여백 조정
+
+[45차 화면](docs/mockups/ees-work/width-20261214/README.md)부터 업무 내용과 해당 실행 기록을 최대 1,280px까지 넓혀 API의 입력·처리·결과를 나란히 읽을 공간을 확보했다.
+
 ## 2026-12-14 · 게시 업무에서 도구 처리와 다음 작업 연결을 한눈에 확인
 
 [44차 화면](docs/mockups/ees-work/common-20261214/README.md)에 등록한 입력 출처, 수행 안내, 결과와 전달 항목을 표시한다. 결과를 검색해도 확정한 선택은 유지한다. 수동 작업은 담당자 안내와 기존 체크리스트를 함께 보여 준다. [제품 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/848232a48f998d9c5de3719b9de0766403f79518) · [검증](evals/common-44-20261214.md)

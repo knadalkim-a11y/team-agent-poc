@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>45 · 업무 화면 너비 비교 · EES Workflow</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-context="frame">
+.fu-shell{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr);color:var(--ees-text-primary);font:400 14px/20px var(--ees-font-sans);letter-spacing:0}
+.fu-shell *{box-sizing:border-box}
+.fu-side{background:var(--ees-surface-sidebar);border-right:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0}
+.fu-brand{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:15px}
+.fu-brand svg{margin-left:auto;margin-right:6px;color:var(--ees-text-secondary)}
+.fu-logo{width:22px;height:22px;border-radius:6px;background:var(--ees-brand-solid);color:#fff;font-size:12px;display:grid;place-items:center}
+.fu-side-scroll{flex:1;min-height:0;overflow:auto;padding:0 8px}
+.fu-native{display:grid;gap:2px;margin:10px 0 0}
+.fu-native span{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;font-size:14px}
+.fu-native svg{flex:none;color:var(--ees-text-primary)}
+.fu-user{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--ees-line-divider);font-size:14px}
+.fu-user i{position:relative;width:22px;height:22px;border-radius:50%;background:var(--ees-line-control)}
+.fu-user i::after{content:"";position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#22a559;border:1.5px solid var(--ees-surface-sidebar)}
+.fu-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.fu-top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--ees-line-divider)}
+.fu-top strong{font-size:15px;font-weight:700}
+.fu-top span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-main #ees-work-panel{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;background:#fff}
+.fu-main #ees-work-panel>div{flex:1;min-height:0}
+/* the program's base style sheet (not one of the two product files) makes every scroll bar .45rem */
+.fu-main ::-webkit-scrollbar{width:.45rem;height:.45rem}
+.fu-main ::-webkit-scrollbar-thumb{border:1px solid #fff;border-radius:9999px;background-color:#d7d7d799}
+</style>
+<style data-demo>
+
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:white;font:var(--ees-type-body);color:var(--ees-text-primary);word-break:keep-all;overflow-wrap:anywhere}
+body *{box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--ees-focus-line);outline-offset:1px}
+button img{flex:none}
+.fu-side-scroll{padding:0 7px 0 0}
+.fu-brand strong{font-weight:700;font-size:14px}
+.fu-pref{display:flex;align-items:center;gap:12px;padding:18px 24px 26px}
+.fu-pref svg{color:var(--ees-text-secondary)}
+.fu-user i{background:radial-gradient(circle at 50% 40%,#fff 4px,transparent 5px),radial-gradient(circle at 50% 95%,#fff 7px,#c9c9c9 8px)}
+.fu-side-scroll::-webkit-scrollbar{width:7px}
+.fu-side-scroll::-webkit-scrollbar-thumb{background:#c9ced7;border-radius:6px}
+.fu-main #ees-work-panel{overflow:hidden}
+#ees-work-panel [hidden]{display:none!important}.fu-side [hidden]{display:none!important}
+#ees-work-entry .ew-workflows button[data-action=workflow]>span{overflow:visible;white-space:normal;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#ees-work-entry .ew-workflows button[data-action=workflow]{height:auto;padding-block:8px;text-align:left}
+.fu-chat{border-left:1px solid var(--ees-line-divider);display:flex;flex-direction:column;min-height:0;background:#fff}
+.fu-chat header{height:48px;flex:none;display:flex;align-items:center;gap:14px;padding:0 12px;font-size:14px}
+.fu-chat header b{font-weight:500;margin-right:auto}
+.fu-chat header svg{color:var(--ees-text-primary)}
+.fu-chat header small{font-size:12px}
+.fu-welcome{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 80px}
+.fu-welcome-mark{width:36px;height:36px;border-radius:50%;background:#f5f7fa;display:grid;place-items:center;margin:0 0 14px}
+.fu-welcome h3{margin:0;font-size:30px;line-height:36px;font-weight:400;color:var(--ees-text-primary)}
+.fu-welcome h3 span{display:block;color:#a4a9b3}
+.fu-welcome h4{display:flex;align-items:center;gap:4px;margin:22px 0 10px;font-size:12px;line-height:18px;font-weight:400;color:var(--ees-text-secondary)}
+.fu-prompts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;padding:0 10px}
+.fu-prompts>div{min-width:0}
+.fu-prompts p{margin:0;font-size:14.5px;line-height:20px;font-weight:500;color:var(--ees-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-prompts small{display:block;font-size:12.5px;line-height:18px;font-weight:400;color:var(--ees-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-composer{margin:0 24px 16px;border:1px solid var(--ees-text-primary);border-radius:8px;padding:16px 8px 8px 16px;font-size:14px;color:var(--ees-text-secondary)}
+.fu-composer p{margin:0 0 14px}
+.fu-composer div{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ees-text-primary)}
+.fu-composer div span{display:inline-flex;align-items:center;gap:6px}
+.fu-composer div i{margin-left:auto}
+.fu-composer div u{text-decoration:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e2e3e7;color:#fff}
+/* Only the published workflow canvas changes. The toolbar and guides are review controls. */
+#fu-shell[data-cap="1280"] #ees-work-content.ew-procedure-run{
+  --ees-work-page-inset:max(32px,calc((100% - 1280px) / 2));
+}
+#fu-shell[data-cap="1280"] #ees-work-content.ew-procedure-run .ew-overview-purpose{max-inline-size:56em}
+#fu-shell[data-cap="1280"] .ew-flow-manual p{max-inline-size:52em}
+#fu-shell[data-small="true"] #ees-work-content.ew-procedure-run{--ees-work-page-inset:16px}
+[hidden]{display:none!important}
+.controls{
+  position:relative;z-index:3;flex:none;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;padding:10px 20px;background:#edf3f9;border-bottom:1px solid #cdd9e7;
+  color:#364c67;font:500 13px/20px var(--ees-font-sans);
+}
+.intro,.options,.options label,.switches{display:flex;align-items:center}
+.intro{gap:12px;color:#52667d}
+.intro b{font-size:14px;font-weight:700;color:#193e69}
+.intro span{border-left:1px solid #bdcada;padding-inline-start:12px;line-height:16px}
+.switches{border:1px solid #bfcedf;background:white;border-radius:8px;padding:3px;gap:3px}
+.switches button{border:0;background:transparent;color:#405873;border-radius:5px;min-width:128px;padding:6px 16px;font-weight:650;line-height:20px;font-size:14px}
+.switches span{margin-left:4px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:500}
+.switches button:hover{background:#edf4fc}
+.switches button[aria-pressed=true]{background:#22589a;color:#fff}
+.options{gap:10px}
+.options label{white-space:nowrap;gap:7px;margin-right:6px;cursor:pointer;min-height:32px}
+.options input{width:15px;height:15px;accent-color:#23599c;cursor:pointer;margin:0}
+.options select{cursor:pointer;font:inherit;border:1px solid #c6d3e1;padding:5px 7px 5px 10px;border-radius:6px;color:#2d445f;background:white;min-height:33px}
+@media(min-width:1100px){.controls{display:grid;grid-template-columns:1fr auto 1fr}.options{justify-self:end}}
+@media(max-width:940px){.controls{padding:8px 12px}.intro span{display:none}.switches button{min-width:unset;padding-inline:11px}.options{gap:6px}}
+@media(max-width:760px){
+ .controls{flex-wrap:wrap;gap:6px;padding:8px}.options{justify-content:space-between;width:100%;gap:3px}
+ .options select{font-size:12px;max-width:38%;padding:4px 3px}.options label{font-size:12px;gap:4px;margin-right:0}
+ .switches button{padding:5px 9px;font-size:13px}.switches span{font-size:12px;margin-left:0}
+ .intro{flex-direction:column;align-items:start;gap:0}.intro span{display:block;border:none;padding:0;font-size:11px}
+}
+#viewport{position:relative;min-height:0;flex:1;overflow:hidden;background:#e9eef4}
+#fu-shell{position:absolute;left:0;top:0;transform-origin:0 0;grid-template-columns:var(--nav) minmax(0,1fr) var(--chat);grid-template-rows:minmax(0,1fr);background:#fff}
+.fu-main{position:relative;overflow:hidden}
+#desk{display:flex;flex:1;min-width:0;min-height:0}
+.plain,.fu-top button{background:transparent;display:inline-flex;align-items:center;justify-content:center;color:inherit}
+.plain{padding:0;border:0;width:28px;height:28px;border-radius:5px}
+.fu-brand .plain{margin-left:auto}
+.fu-brand .plain svg{margin:0}
+.fu-top button{height:32px;padding-inline:10px;gap:6px;border:1px solid var(--ees-line-control);border-radius:6px;font-size:13px}
+.fu-top strong{font-weight:600}
+.plain:hover,.fu-top button:hover,.fu-top button[aria-expanded=true]{background:#e9eff6}
+.fu-side{min-width:0}
+.fu-side[data-compact=true] :is(.fu-logo,.fu-brand strong,.fu-user span,.fu-category-label,.ew-category-body){display:none}
+.fu-side[data-compact=true] .fu-brand,.fu-side[data-compact=true] .fu-user{justify-content:center;padding:0}
+.fu-side[data-compact=true] .fu-brand .plain{margin:auto}
+.fu-side[data-compact=true] .fu-pref{font-size:0;gap:0;padding:14px 0;justify-content:center}
+.fu-side[data-compact=true] .fu-native span{font-size:0;gap:0;justify-content:center;padding:0}
+.fu-side [aria-disabled=true]{cursor:default}
+#fu-shell[data-narrow=true] .fu-side[data-compact=false]{position:absolute;inset:0 auto 0 0;width:256px;z-index:15;box-shadow:6px 0 18px #172b4024}
+#helper{min-width:0;overflow:hidden;container-type:inline-size}
+#helper header{border-bottom:1px solid var(--ees-line-divider);gap:12px}
+#helper header b{white-space:nowrap}
+#helper[data-float=true]{position:absolute;right:0;top:0;bottom:0;z-index:20;width:min(560px,calc(100% - 56px));box-shadow:-4px 0 16px #182d4510}
+#helper .fu-welcome{padding:0 clamp(20px,12cqw,80px)}
+@container(max-width:480px){.fu-composer{margin-inline:14px}.fu-composer div span:last-of-type{display:none}.fu-welcome h3{font-size:24px}}
+@container(max-width:380px){.fu-composer div span{display:none}#helper header>:not(b,button){display:none}}
+#guides{position:absolute;inset:48px 0 0;display:flex;justify-content:space-between;pointer-events:none;z-index:3}
+#guides>div{position:relative;display:flex;align-items:center;justify-content:center;background:rgba(41,113,191,.065);height:100%;border-inline-end:1px dashed #6292bf}
+#guides>div+div{border-inline-end:0;border-inline-start:1px dashed #6292bf}
+#guides b{position:absolute;top:43%;background:#f3f8fe;color:#22568c;padding:3px 7px;font-size:14px;line-height:20px;font-weight:650;white-space:nowrap}
+#guides>div:before{content:"";position:absolute;inset-inline:0;top:calc(43% + 13px);height:1px;background:#739fc8}
+#guides .slim b{transform:rotate(-90deg);padding:1px 5px;font-size:12px}
+#guides .slim:before{display:none}
+#message{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:40;background:#1e344f;color:#fff;padding:11px 18px;border-radius:7px;max-width:92%;font-size:14px;box-shadow:0 3px 12px #243b5b2b}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+</head>
+<body>
+<header class="controls" aria-label="시안 비교">
+ <div class="intro"><b>45차 시안</b><span>저장·실행 안 됨</span></div>
+ <div class="switches" role="group" aria-label="본문 최대 너비">
+  <button type="button" data-cap="960" aria-pressed="false">현재 <span>960px</span></button>
+  <button type="button" data-cap="1280" aria-pressed="true">제안 <span>1,280px</span></button>
+ </div>
+ <div class="options">
+  <label for="mark"><input id="mark" type="checkbox"> 여백 표시</label>
+  <select id="sample" aria-label="업무 실행 상태"><option value="after">예시 결과</option><option value="before">실행 전</option></select>
+  <select id="screen" aria-label="비교할 화면 너비">
+    <option value="1920">1,920px 화면</option><option value="1366">1,366px 화면</option>
+    <option value="2560">2,560px 화면</option><option value="0">내 창에 맞춤</option>
+  </select>
+ </div>
+</header>
+
+<div id="viewport">
+ <div class="fu-shell" id="fu-shell">
+  <aside class="fu-side" aria-label="업무 탐색" data-ees-source-sidebar data-compact="false">
+   <div class="fu-brand"><span class="fu-logo">E</span><strong>EES Workflow</strong><button class="plain" id="sideBtn" aria-label="왼쪽 메뉴 접기" aria-expanded="true" aria-controls="ees-work-entry"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button></div>
+   <div class="fu-side-scroll"><section aria-label="업무 탐색" data-ees-work="" data-work-mode="work" id="ees-work-entry"><nav aria-label="작업 모드" class="ew-mode"><button aria-pressed="true" data-action="latest" data-mode="work"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4df0d.svg"/><span>업무</span></button>
+<button aria-pressed="false" data-action="catalog" data-mode="author"><img alt="" aria-hidden="true" class="ew-icon" src="v4/cece5.svg"/><span>워크스페이스</span></button></nav>
+<div class="ew-scope-wrap" data-collapsed="false"><div class="ew-scope-inner"><p class="ew-nav-caption">작업 위치</p>
+<div class="ew-scope"><div class="ew-scope-field"><button disabled aria-expanded="false" aria-haspopup="listbox" aria-label="공장 선택: 전체 공장" data-scope-trigger="factory" id="ees-work-site-trigger" title="공장: 전체 공장" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/40095.svg"/><small>공장</small><span>전체 공장</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+</div>
+<div class="ew-scope-field"><button disabled aria-expanded="false" aria-haspopup="listbox" aria-label="시스템 선택: EMS" data-scope-trigger="system" id="ees-work-system-trigger" title="시스템: EMS" type="button"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f34f3.svg"/><small>시스템</small><span>EMS</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+</div></div></div></div>
+<nav class="ew-nav-links"><button aria-label="실행 기록" data-action="records"><img alt="" aria-hidden="true" class="ew-icon" src="v4/c325d.svg"/><span>실행 기록</span></button><button disabled aria-controls="ees-chat-history" aria-expanded="false" aria-label="대화 기록" data-action="chats"><img alt="" aria-hidden="true" class="ew-icon" src="v4/093d6.svg"/><span>대화 기록</span></button></nav>
+<p class="ew-nav-caption">업무</p>
+<nav class="ew-workflows"><div class="ew-category" data-category="ops"><button aria-controls="ees-category-ops" aria-expanded="true" aria-label="운영" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/126c7.svg"/><span>운영</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-ops"><div class="ew-category-items">
+<button type="button" data-action="workflow" data-workflow-id="0"><span>인터락 메시지 전송 확인</span></button>
+<button type="button" data-action="workflow" data-workflow-id="1"><span>EMS 서버 상태 점검</span></button>
+<button type="button" data-action="workflow" data-workflow-id="2"><span>Confluence 문서 조회</span></button>
+<button type="button" data-action="workflow" data-workflow-id="3"><span>설비 외관 점검</span></button>
+</div></div></div><div class="ew-category" data-category="setup"><button aria-controls="ees-category-setup" aria-expanded="true" aria-label="셋업" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/f6bbc.svg"/><span>셋업</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-setup"><div class="ew-category-items"></div></div></div><div class="ew-category" data-category="incident"><button aria-controls="ees-category-incident" aria-expanded="true" aria-label="장애대응" class="ew-category-toggle" data-action="category"><img alt="" aria-hidden="true" class="ew-icon" src="v4/4fb09.svg"/><span>장애대응</span><img alt="" aria-hidden="true" class="ew-icon" src="v4/ead50.svg"/></button>
+<div aria-hidden="false" class="ew-category-body" id="ees-category-incident"><div class="ew-category-items"></div></div></div>
+</nav>
+</section>
+    <div class="fu-native"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>새 대화</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>대화 검색</span></div></div>
+   <div class="fu-pref"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8l3 3M5 19l3-3m8-8l3-3"/></svg>설정</div>
+   <div class="fu-user"><i></i><span>예시 사용자</span></div>
+  </aside>
+  <main class="fu-main" data-ees-work-surface>
+   <header class="fu-top"><strong>업무</strong><button type="button" id="chatBtn" aria-controls="helper" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>대화</button></header>
+<div id="desk"></div><div id="guides" aria-hidden="true" hidden><div><b></b></div><div><b></b></div></div>
+</main>
+ <aside class="fu-chat" id="helper" hidden aria-label="업무 도우미 대화(맥락)"><header><b>업무 도우미</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg><button type="button" class="plain" id="closeChat" title="대화 닫기" aria-label="대화 닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><small>새 대화</small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></header>
+<div class="fu-welcome"><span class="fu-welcome-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#37658B" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span><h3>안녕하세요, <span id="fu-hello" style="display:inline;color:inherit">예시 사용자</span><span>무엇을 도와드릴까요?</span></h3>
+</div>
+<div class="fu-composer"><p>업무를 물어보거나, 필요한 작업을 요청하세요</p><div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></svg><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>저장한 프롬프트<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><i></i><span>모델 선택<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="4" width="6" height="10" rx="3"/><path d="M6 12a6 6 0 0 0 12 0M12 18v2"/></svg><span>음성 모드 사용</span><u><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></u></div></div></aside>
+</div></div>
+<div id="message" role="status" hidden></div>
+<noscript>너비 비교 기능을 사용하려면 자바스크립트를 켜 주세요.</noscript>
+<!--@mock:font-licenses-->
+<template id="v-0-after-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>인터락 메시지 전송 확인</h2><p class="ew-overview-purpose">EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 5개</h3><span class="ew-stage-completed">작업 4 / 5 완료</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="ew-secondary ew-stage-run-button ew-go-current" data-action="stage_next" data-node-id="s5" aria-label="진행 위치로: 추가 확인 및 후속 조치 단계 열기"><span>진행 위치로</span></button></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>점검 대상 설비 조회</strong><span class="ew-flow-summary">120건</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="점검 대상 설비 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-equipment" data-stage-job="equipment" data-vd-item="equipment" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="equipment" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="equipment" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>점검할 설비 목록 가져오기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="equipment" aria-label="점검할 설비 목록 가져오기 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>생산 라인</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과<b>120건</b></strong><span class="ew-flow-note">설비 코드</span><span class="ew-flow-note">첫 번째 결과　EQP-001</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-data" data-job-id="equipment"><summary>결과 120건 보기</summary>
+
+<div class="ew-flow-search"><input type="search" aria-label="점검할 설비 목록 가져오기 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+
+<div class="ew-flow-scroll"><table aria-label="점검할 설비 목록 가져오기 결과"><thead><tr><th scope="col">설비 코드</th></tr></thead><tbody></tbody></table></div>
+
+<div class="ew-flow-pages" hidden=""><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
+  </details>
+<details class="ew-flow-api"><summary>API 상세 · 점검 설비 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>점검 설비 조회 · v1 · GET · /equipment</b></span><span class="ew-flow-pair"><span>용도</span><b>선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>설비 코드 → 대상 설비 코드</span><b>code → 3.1 대상 설비의 메시지만 추리기 · targets</b></span><span class="ew-flow-pair"><span>생산 라인 (line)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>전달 항목</span><b>설비 코드 120건</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>EES 송신 이력 조회</strong><span class="ew-flow-summary">조회 번호 EES-0910 · 전체 송신 건수 1248</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="EES 송신 이력 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-sent" data-stage-job="sent" data-vd-item="sent" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="sent" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="sent" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>EES가 보낸 메시지 조회</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>적합</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="sent" aria-label="EES가 보낸 메시지 조회 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 시간</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>조회 기간에 EES가 보낸 메시지를 묶어 보관하고, 그 목록을 다시 찾을 수 있는 조회 번호를 받습니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과</strong><span class="ew-flow-pair"><span>조회 번호</span><b>EES-0910</b></span><span class="ew-flow-pair"><span>전체 송신 건수</span><b>1248</b></span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 송신 이력 검색</summary><span class="ew-flow-pair"><span>연결 API</span><b>송신 이력 검색 · v1 · GET · /batches</b></span><span class="ew-flow-pair"><span>용도</span><b>조회 기간에 EES가 보낸 메시지를 묶어 보관하고, 그 목록을 다시 찾을 수 있는 조회 번호를 받습니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>조회 번호 → 송신 이력 조회 번호</span><b>batch → 3.1 대상 설비의 메시지만 추리기 · batch</b></span><span class="ew-flow-pair"><span>조회 시간 (range)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>조회 번호 (batch) · 전체 송신 건수 (count)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>전달 항목</span><b>조회 번호 EES-0910</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s3" data-stage="s3" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s3" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s3" aria-expanded="true" aria-controls="stage-jobs-s3"><span class="ew-center-task-number" aria-hidden="true">3</span><strong>대상 설비 결과 확인</strong><span class="ew-flow-summary">328건</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s3" role="list" aria-label="대상 설비 결과 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-match" data-stage-job="match" data-vd-item="match" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="match" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="match" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">3.1</span><span class="ew-run-job-text"><strong>대상 설비의 메시지만 추리기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="match" aria-label="대상 설비의 메시지만 추리기 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>설비 코드</span><b>120건</b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="equipment">1.1 점검할 설비 목록 가져오기</button><span class="ew-flow-note">자동 입력</span></div></div>
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 번호</span><b>EES-0910</b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="sent">2.1 EES가 보낸 메시지 조회</button><span class="ew-flow-note">자동 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>송신 이력에서 점검 목록의 설비 코드와 일치하는 메시지만 남깁니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과<b>328건</b></strong><span class="ew-flow-note">설비 코드 · 메시지 번호 · 송신 시각</span><span class="ew-flow-note">첫 번째 결과　EQP-003 · M-10001 · 09:00:05</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-data" data-job-id="match"><summary>결과 328건 보기</summary>
+
+<div class="ew-flow-search"><input type="search" aria-label="대상 설비의 메시지만 추리기 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+
+<div class="ew-flow-scroll"><table aria-label="대상 설비의 메시지만 추리기 결과"><thead><tr><th scope="col">설비 코드</th><th scope="col">메시지 번호</th><th scope="col">송신 시각</th></tr></thead><tbody></tbody></table></div>
+
+<div class="ew-flow-pages" hidden=""><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
+  </details>
+<details class="ew-flow-api"><summary>API 상세 · 인터락 메시지 추출</summary><span class="ew-flow-pair"><span>연결 API</span><b>인터락 메시지 추출 · v1 · GET · /messages</b></span><span class="ew-flow-pair"><span>용도</span><b>송신 이력에서 점검 목록의 설비 코드와 일치하는 메시지만 남깁니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>메시지 번호 → 메시지 번호</span><b>id → 4.1 수신 기록이 없는 메시지 찾기 · ids</b></span><span class="ew-flow-pair"><span>대상 설비 코드 (targets)</span><b>1.1 점검할 설비 목록 가져오기 · code</b></span><span class="ew-flow-pair"><span>송신 이력 조회 번호 (batch)</span><b>2.1 EES가 보낸 메시지 조회 · batch</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>전달 항목</span><b>메시지 번호 328건</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="miss">4.1 수신 기록이 없는 메시지 찾기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s4" data-stage="s4" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s4" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s4" aria-expanded="true" aria-controls="stage-jobs-s4"><span class="ew-center-task-number" aria-hidden="true">4</span><strong>MES 수신 기록 대조</strong><span class="ew-flow-summary">2건</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s4" role="list" aria-label="MES 수신 기록 대조 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-miss" data-stage-job="miss" data-vd-item="miss" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="miss" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="miss" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">4.1</span><span class="ew-run-job-text"><strong>수신 기록이 없는 메시지 찾기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="miss" aria-label="수신 기록이 없는 메시지 찾기 다시 실행" data-mutation="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>다시 실행</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>메시지 번호</span><b>328건</b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button><span class="ew-flow-note">자동 입력</span></div></div>
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 시간</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>메시지 번호로 MES 수신 기록을 찾아, 조회 시간 안에 일치하는 기록이 없는 건만 돌려줍니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과<b>2건</b></strong><span class="ew-flow-note">설비 코드 · 메시지 번호 · 송신 시각 · 수신 기록</span><span class="ew-flow-note">EQP-065 · M-10259 · 09:02:40 · 기록 없음</span><span class="ew-flow-note">EQP-116 · M-10808 · 09:08:11 · 기록 없음</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-data" data-job-id="miss"><summary>결과 2건 보기</summary>
+
+<div class="ew-flow-search"><input type="search" aria-label="수신 기록이 없는 메시지 찾기 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+
+<div class="ew-flow-scroll"><table aria-label="수신 기록이 없는 메시지 찾기 결과"><thead><tr><th scope="col">설비 코드</th><th scope="col">메시지 번호</th><th scope="col">송신 시각</th><th scope="col">수신 기록</th></tr></thead><tbody></tbody></table></div>
+
+<div class="ew-flow-pages" hidden=""><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
+  </details>
+<details class="ew-flow-api"><summary>API 상세 · MES 미수신 내역 대조</summary><span class="ew-flow-pair"><span>연결 API</span><b>MES 미수신 내역 대조 · v1 · GET · /unmatched</b></span><span class="ew-flow-pair"><span>용도</span><b>메시지 번호로 MES 수신 기록을 찾아, 조회 시간 안에 일치하는 기록이 없는 건만 돌려줍니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>메시지 번호 (ids)</span><b>3.1 대상 설비의 메시지만 추리기 · id</b></span><span class="ew-flow-pair"><span>조회 시간 (range)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent) · 수신 기록 (state)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="check">5.1 수신 기록이 없는 건 검토</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s5" data-stage="s5" data-stage-state="todo" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s5" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s5" aria-expanded="true" aria-controls="stage-jobs-s5"><span class="ew-center-task-number" aria-hidden="true">5</span><strong>추가 확인 및 후속 조치</strong></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 1 완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s5" role="list" aria-label="추가 확인 및 후속 조치 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-check" data-stage-job="check" data-vd-item="check" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="check" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="check" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">5.1</span><span class="ew-run-job-text"><strong>수신 기록이 없는 건 검토</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-recheck="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>확인 필요</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="miss">4.1 수신 기록이 없는 메시지 찾기</button><span class="ew-flow-note">· 2건</span></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>조회 시간 안에 기록이 없어도 전송이 실패했다고 단정할 수 없습니다. 메시지 번호와 송신 시각을 기준으로 확인하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="수신 기록이 없는 건 검토 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="check" data-item-id="chk0" data-mutation=""><span>MES에서 조회 시간대를 넓혀 다시 확인</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="check" data-item-id="chk1" data-mutation=""><span>기록이 계속 없으면 메시지 번호와 송신 시각을 MES 담당자에게 전달</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-0-after-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>인터락 메시지 전송 확인</h2><p class="ew-overview-purpose">EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><time datetime="2026-12-14T07:06:03.390+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>4.1 수신 기록이 없는 메시지 찾기</strong><span>1차 · 실행 완료 · 2건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="miss">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:02.704+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>3.1 대상 설비의 메시지만 추리기</strong><span>1차 · 실행 완료 · 328건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="match">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:02.649+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 EES가 보낸 메시지 조회</strong><span>적합 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:02.621+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 EES가 보낸 메시지 조회</strong><span>1차 · 실행 완료 · 1건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="sent">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:02.500+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 점검할 설비 목록 가져오기</strong><span>1차 · 실행 완료 · 120건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="equipment">실행 내역 보기</button></span></li></ol></div></section>
+</template>
+<template id="job-0-after-equipment">
+<div class="ew-run-job-under" id="stage-under-equipment"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 2개를 다시 검토해야 합니다. 3.1 대상 설비의 메시지만 추리기, 4.1 수신 기록이 없는 메시지 찾기</p><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="equipment" aria-expanded="false" aria-label="점검할 설비 목록 가져오기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="equipment" aria-label="점검할 설비 목록 가져오기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-after-sent">
+<div class="ew-run-job-under" id="stage-under-sent"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 2개를 다시 검토해야 합니다. 3.1 대상 설비의 메시지만 추리기, 4.1 수신 기록이 없는 메시지 찾기</p><p data-job-record="">적합 · 모의 담당자 · 2026. 12. 14. 16:06</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="sent" aria-expanded="false" aria-label="EES가 보낸 메시지 조회 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="sent" aria-label="EES가 보낸 메시지 조회 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-after-match">
+<div class="ew-run-job-under" id="stage-under-match"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 1개를 다시 검토해야 합니다. 4.1 수신 기록이 없는 메시지 찾기</p><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="match" aria-expanded="false" aria-label="대상 설비의 메시지만 추리기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="match" aria-label="대상 설비의 메시지만 추리기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-after-miss">
+<div class="ew-run-job-under" id="stage-under-miss"><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="miss" aria-expanded="false" aria-label="수신 기록이 없는 메시지 찾기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="miss" aria-label="수신 기록이 없는 메시지 찾기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-after-check">
+<div class="ew-run-job-under" id="stage-under-check"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="check" aria-label="수신 기록이 없는 건 검토 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-0-before-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>인터락 메시지 전송 확인</h2><p class="ew-overview-purpose">EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 5개</h3><span class="ew-run-count">작업 5개</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="list41" data-action="active_runs" aria-expanded="false" aria-controls="list41">진행 중 1건</button></div>
+<div id="list41"></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계" data-preview="">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>점검 대상 설비 조회</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="점검 대상 설비 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-equipment" data-stage-job="equipment" data-vd-item="equipment" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="equipment" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="equipment" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>점검할 설비 목록 가져오기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>도구 실행</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>생산 라인</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과<small>목록</small></strong><span class="ew-flow-note">설비 코드</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 점검 설비 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>점검 설비 조회 · v1 · GET · /equipment</b></span><span class="ew-flow-pair"><span>용도</span><b>선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>설비 코드 → 대상 설비 코드</span><b>code → 3.1 대상 설비의 메시지만 추리기 · targets</b></span><span class="ew-flow-pair"><span>생산 라인 (line)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>확정 후 입력</span><b>설비 코드</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>EES 송신 이력 조회</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="EES 송신 이력 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-sent" data-stage-job="sent" data-vd-item="sent" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="sent" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="sent" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>EES가 보낸 메시지 조회</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>도구 실행</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 시간</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>조회 기간에 EES가 보낸 메시지를 묶어 보관하고, 그 목록을 다시 찾을 수 있는 조회 번호를 받습니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과</strong><span class="ew-flow-note">조회 번호 · 전체 송신 건수</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 송신 이력 검색</summary><span class="ew-flow-pair"><span>연결 API</span><b>송신 이력 검색 · v1 · GET · /batches</b></span><span class="ew-flow-pair"><span>용도</span><b>조회 기간에 EES가 보낸 메시지를 묶어 보관하고, 그 목록을 다시 찾을 수 있는 조회 번호를 받습니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>조회 번호 → 송신 이력 조회 번호</span><b>batch → 3.1 대상 설비의 메시지만 추리기 · batch</b></span><span class="ew-flow-pair"><span>조회 시간 (range)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>조회 번호 (batch) · 전체 송신 건수 (count)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>확정 후 입력</span><b>조회 번호</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s3" data-stage="s3" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s3" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s3" aria-expanded="true" aria-controls="stage-jobs-s3"><span class="ew-center-task-number" aria-hidden="true">3</span><strong>대상 설비 결과 확인</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s3" role="list" aria-label="대상 설비 결과 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-match" data-stage-job="match" data-vd-item="match" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="match" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="match" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">3.1</span><span class="ew-run-job-text"><strong>대상 설비의 메시지만 추리기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>대기</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>설비 코드</span><b></b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="equipment">1.1 점검할 설비 목록 가져오기</button><span class="ew-flow-note">확정 후 입력</span></div></div>
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 번호</span><b></b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="sent">2.1 EES가 보낸 메시지 조회</button><span class="ew-flow-note">확정 후 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>송신 이력에서 점검 목록의 설비 코드와 일치하는 메시지만 남깁니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과<small>목록</small></strong><span class="ew-flow-note">설비 코드 · 메시지 번호 · 송신 시각</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 인터락 메시지 추출</summary><span class="ew-flow-pair"><span>연결 API</span><b>인터락 메시지 추출 · v1 · GET · /messages</b></span><span class="ew-flow-pair"><span>용도</span><b>송신 이력에서 점검 목록의 설비 코드와 일치하는 메시지만 남깁니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>메시지 번호 → 메시지 번호</span><b>id → 4.1 수신 기록이 없는 메시지 찾기 · ids</b></span><span class="ew-flow-pair"><span>대상 설비 코드 (targets)</span><b>1.1 점검할 설비 목록 가져오기 · code</b></span><span class="ew-flow-pair"><span>송신 이력 조회 번호 (batch)</span><b>2.1 EES가 보낸 메시지 조회 · batch</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>확정 후 입력</span><b>메시지 번호</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="miss">4.1 수신 기록이 없는 메시지 찾기</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s4" data-stage="s4" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s4" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s4" aria-expanded="true" aria-controls="stage-jobs-s4"><span class="ew-center-task-number" aria-hidden="true">4</span><strong>MES 수신 기록 대조</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s4" role="list" aria-label="MES 수신 기록 대조 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-miss" data-stage-job="miss" data-vd-item="miss" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="miss" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="miss" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">4.1</span><span class="ew-run-job-text"><strong>수신 기록이 없는 메시지 찾기</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>대기</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>메시지 번호</span><b></b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="match">3.1 대상 설비의 메시지만 추리기</button><span class="ew-flow-note">확정 후 입력</span></div></div>
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>조회 시간</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>메시지 번호로 MES 수신 기록을 찾아, 조회 시간 안에 일치하는 기록이 없는 건만 돌려줍니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과<small>목록</small></strong><span class="ew-flow-note">설비 코드 · 메시지 번호 · 송신 시각 · 수신 기록</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · MES 미수신 내역 대조</summary><span class="ew-flow-pair"><span>연결 API</span><b>MES 미수신 내역 대조 · v1 · GET · /unmatched</b></span><span class="ew-flow-pair"><span>용도</span><b>메시지 번호로 MES 수신 기록을 찾아, 조회 시간 안에 일치하는 기록이 없는 건만 돌려줍니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>메시지 번호 (ids)</span><b>3.1 대상 설비의 메시지만 추리기 · id</b></span><span class="ew-flow-pair"><span>조회 시간 (range)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent) · 수신 기록 (state)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="check">5.1 수신 기록이 없는 건 검토</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s5" data-stage="s5" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s5" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s5" aria-expanded="true" aria-controls="stage-jobs-s5"><span class="ew-center-task-number" aria-hidden="true">5</span><strong>추가 확인 및 후속 조치</strong><span class="ew-flow-summary">직접 확인</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s5" role="list" aria-label="추가 확인 및 후속 조치 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-check" data-stage-job="check" data-vd-item="check" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="check" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="check" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">5.1</span><span class="ew-run-job-text"><strong>수신 기록이 없는 건 검토</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 2</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="miss">4.1 수신 기록이 없는 메시지 찾기</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>조회 시간 안에 기록이 없어도 전송이 실패했다고 단정할 수 없습니다. 메시지 번호와 송신 시각을 기준으로 확인하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="수신 기록이 없는 건 검토 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="check" data-item-id="chk0" disabled="" data-own-disabled="true"><span>MES에서 조회 시간대를 넓혀 다시 확인</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="check" data-item-id="chk1" disabled="" data-own-disabled="true"><span>기록이 계속 없으면 메시지 번호와 송신 시각을 MES 담당자에게 전달</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-0-before-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>인터락 메시지 전송 확인</h2><p class="ew-overview-purpose">EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><span>아직 기록이 없습니다.</span></li></ol></div></section>
+</template>
+<template id="job-0-before-equipment">
+<div class="ew-run-job-under" id="stage-under-equipment"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="equipment" aria-expanded="false" aria-label="점검할 설비 목록 가져오기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="equipment" aria-label="점검할 설비 목록 가져오기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-before-sent">
+<div class="ew-run-job-under" id="stage-under-sent"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="sent" aria-expanded="false" aria-label="EES가 보낸 메시지 조회 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="sent" aria-label="EES가 보낸 메시지 조회 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-before-match">
+<div class="ew-run-job-under" id="stage-under-match"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="match" aria-expanded="false" aria-label="대상 설비의 메시지만 추리기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="match" aria-label="대상 설비의 메시지만 추리기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-before-miss">
+<div class="ew-run-job-under" id="stage-under-miss"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="miss" aria-expanded="false" aria-label="수신 기록이 없는 메시지 찾기 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="miss" aria-label="수신 기록이 없는 메시지 찾기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-0-before-check">
+<div class="ew-run-job-under" id="stage-under-check"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="check" aria-label="수신 기록이 없는 건 검토 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-1-after-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>EMS 서버 상태 점검</h2><p class="ew-overview-purpose">운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 2개</h3><span class="ew-stage-completed">작업 2 / 3 완료</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="ew-secondary ew-stage-run-button ew-go-current" data-action="stage_next" data-node-id="s2" aria-label="진행 위치로: 운영 기준 확인 단계 열기"><span>진행 위치로</span></button></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="keep"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>서버 상태 조회</strong></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="서버 상태 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-disk" data-stage-job="disk" data-vd-item="disk" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="disk" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="disk" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>디스크 사용률 확인</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>적합</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="disk" aria-label="디스크 사용률 확인 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>서버명</span><b>EMS-01</b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">실행할 때 직접 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>입력한 서버의 전체 저장 공간 중 사용 중인 비율을 조회합니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과</strong><span class="ew-flow-pair"><span>디스크 사용률 (%)</span><b>82</b></span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 디스크 사용률 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>디스크 사용률 조회 · v1 · GET · /usage</b></span><span class="ew-flow-pair"><span>용도</span><b>입력한 서버의 전체 저장 공간 중 사용 중인 비율을 조회합니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>서버명 (server)</span><b>서버명</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>디스크 사용률 (%) (usage)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="judge">2.1 조치 필요 여부 판단</button></div></div></div></div></div></div>
+<div class="ew-run-job" role="listitem" data-key="stage-job-monitor" data-stage-job="monitor" data-vd-item="monitor" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="monitor" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="monitor" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.2</span><span class="ew-run-job-text"><strong>서비스 동작 확인</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>적합</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="monitor" aria-label="서비스 동작 확인 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>서비스명</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>서버에서 실행 중인 EMS 서비스의 상태와 마지막 응답 시각을 확인합니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과</strong><span class="ew-flow-pair"><span>서비스 상태</span><b>가동 중</b></span><span class="ew-flow-pair"><span>마지막 응답</span><b>09:10:05</b></span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 서비스 상태 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>서비스 상태 조회 · v1 · GET · /health</b></span><span class="ew-flow-pair"><span>용도</span><b>서버에서 실행 중인 EMS 서비스의 상태와 마지막 응답 시각을 확인합니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>서비스명 (name)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>서비스 상태 (health) · 마지막 응답 (last)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="judge">2.1 조치 필요 여부 판단</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="doing" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>운영 기준 확인</strong><progress class="ew-run-meter" value="0" max="1" aria-label="운영 기준 확인 진행률"></progress></button><span class="ew-run-state" data-stage-status=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 1 완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="운영 기준 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-judge" data-stage-job="judge" data-vd-item="judge" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="judge" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="judge" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>조치 필요 여부 판단</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-run-nodot" aria-hidden="true"></i><span>1 / 2</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="monitor">1.2 서비스 동작 확인</button><span class="ew-flow-note">· 서비스 상태 가동 중 · 마지막 응답 09:10:05</span></div>
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="disk">1.1 디스크 사용률 확인</button><span class="ew-flow-note">· 디스크 사용률 (%) 82</span></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>팀의 운영 기준과 조회한 두 결과를 비교하고, 조치가 필요하면 담당자에게 알립니다.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="조치 필요 여부 판단 확인 항목"><li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함"><img class="ew-icon" src="v4/9d8d5.svg" alt="" aria-hidden="true"></span><span>디스크 사용률을 운영 기준과 비교</span><small>2026. 12. 14. 16:06 · 모의 담당자</small></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="judge" data-item-id="chk1" data-mutation=""><span>서비스 상태와 마지막 응답 시각 확인</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-1-after-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>EMS 서버 상태 점검</h2><p class="ew-overview-purpose">운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><time datetime="2026-12-14T07:06:03.677+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 조치 필요 여부 판단</strong><span>1차 · 실행 완료<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="judge">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:03.677+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 조치 필요 여부 판단</strong><span>디스크 사용률을 운영 기준과 비교 확인 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:03.649+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.2 서비스 동작 확인</strong><span>적합 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:03.615+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.2 서비스 동작 확인</strong><span>1차 · 실행 완료 · 1건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="monitor">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:03.583+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 디스크 사용률 확인</strong><span>적합 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:03.556+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 디스크 사용률 확인</strong><span>1차 · 실행 완료 · 1건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="disk">실행 내역 보기</button></span></li></ol></div></section>
+</template>
+<template id="job-1-after-disk">
+<div class="ew-run-job-under" id="stage-under-disk"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 1개를 다시 검토해야 합니다. 2.1 조치 필요 여부 판단</p>
+<div class="ew-vd-evidence ew-vd-job-values" id="stage-values-disk">
+<div class="ew-vd-tool-detail" data-stage-values="" data-job-id="disk"><section><h4>입력</h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-disk-server">서버명</label></dt><dd><input name="server" data-work-input="" data-value-present="true" data-input-type="text" id="ew-stage-disk-server" required="" type="text" value="EMS-01"></dd></dl></section></div></div><p data-job-record="">적합 · 모의 담당자 · 2026. 12. 14. 16:06</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="disk" aria-expanded="false" aria-label="디스크 사용률 확인 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="disk" aria-label="디스크 사용률 확인 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-1-after-monitor">
+<div class="ew-run-job-under" id="stage-under-monitor"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 1개를 다시 검토해야 합니다. 2.1 조치 필요 여부 판단</p><p data-job-record="">적합 · 모의 담당자 · 2026. 12. 14. 16:06</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="monitor" aria-expanded="false" aria-label="서비스 동작 확인 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="monitor" aria-label="서비스 동작 확인 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-1-after-judge">
+<div class="ew-run-job-under" id="stage-under-judge"><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-text" data-action="job" data-job-id="judge" aria-label="조치 필요 여부 판단 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-1-before-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>EMS 서버 상태 점검</h2><p class="ew-overview-purpose">운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 2개</h3><span class="ew-run-count">작업 3개</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="list41" data-action="active_runs" aria-expanded="false" aria-controls="list41">진행 중 1건</button></div>
+<div id="list41"></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계" data-preview="">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>서버 상태 조회</strong></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 2개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="서버 상태 조회 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-disk" data-stage-job="disk" data-vd-item="disk" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="disk" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="disk" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>디스크 사용률 확인</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>도구 실행</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>서버명</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">실행할 때 직접 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>입력한 서버의 전체 저장 공간 중 사용 중인 비율을 조회합니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과</strong><span class="ew-flow-note">디스크 사용률 (%)</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 디스크 사용률 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>디스크 사용률 조회 · v1 · GET · /usage</b></span><span class="ew-flow-pair"><span>용도</span><b>입력한 서버의 전체 저장 공간 중 사용 중인 비율을 조회합니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>서버명 (server)</span><b>서버명</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>디스크 사용률 (%) (usage)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="judge">2.1 조치 필요 여부 판단</button></div></div></div></div></div></div>
+<div class="ew-run-job" role="listitem" data-key="stage-job-monitor" data-stage-job="monitor" data-vd-item="monitor" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="monitor" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="monitor" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.2</span><span class="ew-run-job-text"><strong>서비스 동작 확인</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>도구 실행</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>서비스명</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">미리 지정된 값</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>서버에서 실행 중인 EMS 서비스의 상태와 마지막 응답 시각을 확인합니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과</strong><span class="ew-flow-note">서비스 상태 · 마지막 응답</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · 서비스 상태 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>서비스 상태 조회 · v1 · GET · /health</b></span><span class="ew-flow-pair"><span>용도</span><b>서버에서 실행 중인 EMS 서비스의 상태와 마지막 응답 시각을 확인합니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>서비스명 (name)</span><b>미리 지정된 값</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>서비스 상태 (health) · 마지막 응답 (last)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="judge">2.1 조치 필요 여부 판단</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>운영 기준 확인</strong><span class="ew-flow-summary">직접 확인</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="운영 기준 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-judge" data-stage-job="judge" data-vd-item="judge" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="judge" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="judge" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>조치 필요 여부 판단</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 2</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="monitor">1.2 서비스 동작 확인</button></div>
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="disk">1.1 디스크 사용률 확인</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>팀의 운영 기준과 조회한 두 결과를 비교하고, 조치가 필요하면 담당자에게 알립니다.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="조치 필요 여부 판단 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="judge" data-item-id="chk0" disabled="" data-own-disabled="true"><span>디스크 사용률을 운영 기준과 비교</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="judge" data-item-id="chk1" disabled="" data-own-disabled="true"><span>서비스 상태와 마지막 응답 시각 확인</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-1-before-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>EMS 서버 상태 점검</h2><p class="ew-overview-purpose">운영 서버의 디스크 사용률과 서비스 상태를 확인한 뒤 조치가 필요한지 판단합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><span>아직 기록이 없습니다.</span></li></ol></div></section>
+</template>
+<template id="job-1-before-disk">
+<div class="ew-run-job-under" id="stage-under-disk">
+<div class="ew-vd-evidence ew-vd-job-values" id="stage-values-disk">
+<div class="ew-vd-tool-detail" data-stage-values="" data-job-id="disk"><section><h4>입력</h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-disk-server">서버명</label></dt><dd><input name="server" data-work-input="" data-value-present="false" data-input-type="text" id="ew-stage-disk-server" required="" disabled="" type="text" value=""></dd></dl></section></div></div><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="disk" aria-expanded="false" aria-label="디스크 사용률 확인 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="disk" aria-label="디스크 사용률 확인 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-1-before-monitor">
+<div class="ew-run-job-under" id="stage-under-monitor"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="monitor" aria-expanded="false" aria-label="서비스 동작 확인 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="monitor" aria-label="서비스 동작 확인 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-1-before-judge">
+<div class="ew-run-job-under" id="stage-under-judge"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="judge" aria-label="조치 필요 여부 판단 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-2-after-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>Confluence 문서 조회</h2><p class="ew-overview-purpose">검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 2개</h3><span class="ew-stage-completed">작업 2 / 2 완료</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="ew-secondary ew-stage-run-button" data-action="finish_run" data-mutation=""><span>끝내기</span></button></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>관련 문서 검색</strong><span class="ew-flow-summary">4건 중 1건 선택</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="관련 문서 검색 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-query" data-stage-job="query" data-vd-item="query" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="query" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="query" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>점검 문서 검색</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="query" aria-label="점검 문서 검색 영향 확인" data-mutation="" data-retry-preview="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>영향 확인</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>검색어</span><b>점검</b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">실행할 때 직접 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>검색어가 포함된 문서를 찾습니다. 읽을 문서 한 건을 선택해 확정하세요.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과<b>4건</b></strong><span class="ew-flow-note">문서 번호 · 문서 제목</span><span class="ew-flow-note">선택한 1건 · DOC-027 · 라인 점검 표준 절차</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-data" data-job-id="query"><summary>선택한 1건 보기</summary>
+
+<div class="ew-flow-search"><input type="search" aria-label="점검 문서 검색 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
+
+<div class="ew-flow-scroll"><table aria-label="점검 문서 검색 결과"><thead><tr><th scope="col">문서 번호</th><th scope="col">문서 제목</th></tr></thead><tbody></tbody></table></div>
+
+<div class="ew-flow-pages" hidden=""><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
+  </details>
+<details class="ew-flow-api"><summary>API 상세 · Confluence 문서 검색</summary><span class="ew-flow-pair"><span>연결 API</span><b>Confluence 문서 검색 · v1 · GET · /search</b></span><span class="ew-flow-pair"><span>용도</span><b>검색어가 포함된 문서를 찾습니다. 읽을 문서 한 건을 선택해 확정하세요.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>문서 번호 → 문서 번호</span><b>page → 2.1 선택한 문서 본문 조회 · key</b></span><span class="ew-flow-pair"><span>검색어 (text)</span><b>검색어</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>문서 번호 (page) · 문서 제목 (title)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>전달 항목</span><b>문서 번호 DOC-027</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="page">2.1 선택한 문서 본문 조회</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>선택한 문서 읽기</strong><span class="ew-flow-summary">문서 제목 라인 점검 표준 절차 · 개정일 2026-12-09</span></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="선택한 문서 읽기 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-page" data-stage-job="page" data-vd-item="page" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="page" data-places="keep"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="page" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>선택한 문서 본문 조회</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>적합</span></span><span class="ew-run-act" data-slot="run"><button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="page" aria-label="선택한 문서 본문 조회 다시 실행" data-mutation="" data-quiet=""><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>다시 실행</span></button></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>문서 번호</span><b>DOC-027</b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="query">1.1 점검 문서 검색</button><span class="ew-flow-note">자동 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>선택한 문서 번호로 최신 개정일과 내용을 불러옵니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>조회 결과</strong><span class="ew-flow-pair"><span>문서 제목</span><b>라인 점검 표준 절차</b></span><span class="ew-flow-pair"><span>개정일</span><b>2026-12-09</b></span><span class="ew-flow-pair"><span>본문</span><b>점검표에서 담당 라인을 확인합니다. 설비 번호와 점검 시각을 기록하고, 이상이 있으면 관련 내역을 첨부합니다.</b></span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · Confluence 본문 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>Confluence 본문 조회 · v1 · GET · /page</b></span><span class="ew-flow-pair"><span>용도</span><b>선택한 문서 번호로 최신 개정일과 내용을 불러옵니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>문서 번호 (key)</span><b>1.1 점검 문서 검색 · page</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>문서 제목 (title) · 개정일 (date) · 본문 (body)</b></span></details></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-2-after-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>Confluence 문서 조회</h2><p class="ew-overview-purpose">검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><time datetime="2026-12-14T07:06:03.872+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 선택한 문서 본문 조회</strong><span>적합 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:03.837+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 선택한 문서 본문 조회</strong><span>1차 · 실행 완료 · 1건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="page">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:03.792+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 점검 문서 검색</strong><span>2차 · 사람 확인 필요 · 4건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="query">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:03.758+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 점검 문서 검색</strong><span>1차 · 실행 완료 · 4건<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="query">실행 내역 보기</button></span></li></ol></div></section>
+</template>
+<template id="job-2-after-query">
+<div class="ew-run-job-under" id="stage-under-query"><p class="ew-run-retry" role="status">다시 실행하면 후속 작업 1개를 다시 검토해야 합니다. 2.1 선택한 문서 본문 조회</p>
+<div class="ew-vd-evidence ew-vd-job-values" id="stage-values-query">
+<div class="ew-vd-tool-detail" data-stage-values="" data-job-id="query"><section><h4>입력</h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-query-text">검색어</label></dt><dd><input name="text" data-work-input="" data-value-present="true" data-input-type="text" id="ew-stage-query-text" required="" type="text" value="점검"></dd></dl></section></div></div><p data-job-record="">2차 실행 · 2026. 12. 14. 16:06 · 사람 확인 필요</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="query" aria-expanded="false" aria-label="점검 문서 검색 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="query" aria-label="점검 문서 검색 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-2-after-page">
+<div class="ew-run-job-under" id="stage-under-page"><p data-job-record="">적합 · 모의 담당자 · 2026. 12. 14. 16:06</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="page" aria-expanded="false" aria-label="선택한 문서 본문 조회 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="page" aria-label="선택한 문서 본문 조회 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-2-before-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>Confluence 문서 조회</h2><p class="ew-overview-purpose">검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 2개</h3><span class="ew-run-count">작업 2개</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="list41" data-action="active_runs" aria-expanded="false" aria-controls="list41">진행 중 1건</button></div>
+<div id="list41"></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계" data-preview="">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>관련 문서 검색</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="관련 문서 검색 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-query" data-stage-job="query" data-vd-item="query" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="query" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="query" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>점검 문서 검색</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>도구 실행</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>검색어</span><b></b></span>
+<div class="ew-flow-origin"><span class="ew-flow-note">실행할 때 직접 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>검색어가 포함된 문서를 찾습니다. 읽을 문서 한 건을 선택해 확정하세요.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과<small>목록</small></strong><span class="ew-flow-note">문서 번호 · 문서 제목</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · Confluence 문서 검색</summary><span class="ew-flow-pair"><span>연결 API</span><b>Confluence 문서 검색 · v1 · GET · /search</b></span><span class="ew-flow-pair"><span>용도</span><b>검색어가 포함된 문서를 찾습니다. 읽을 문서 한 건을 선택해 확정하세요.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>문서 번호 → 문서 번호</span><b>page → 2.1 선택한 문서 본문 조회 · key</b></span><span class="ew-flow-pair"><span>검색어 (text)</span><b>검색어</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>문서 번호 (page) · 문서 제목 (title)</b></span></details>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination ew-flow-auto"><span>확정 후 입력</span><b>문서 번호</b><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="page">2.1 선택한 문서 본문 조회</button></div></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>선택한 문서 읽기</strong><span class="ew-flow-summary">도구 사용</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="선택한 문서 읽기 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-page" data-stage-job="page" data-vd-item="page" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="page" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="page" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>선택한 문서 본문 조회</strong><span class="ew-run-api-tag">API</span><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>대기</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-diagram">
+<div class="ew-flow-sources">
+<div class="ew-flow-box ew-flow-port"><span class="ew-flow-pair"><span>문서 번호</span><b></b></span>
+<div class="ew-flow-origin"><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="query">1.1 점검 문서 검색</button><span class="ew-flow-note">확정 후 입력</span></div></div></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-now"><strong>처리 방법</strong><p>선택한 문서 번호로 최신 개정일과 내용을 불러옵니다.</p></div><span class="ew-flow-arrow" aria-hidden="true"></span>
+<div class="ew-flow-box ew-flow-output"><strong>받을 결과</strong><span class="ew-flow-note">문서 제목 · 개정일 · 본문</span></div></div>
+<div class="ew-flow-tail">
+<details class="ew-flow-api"><summary>API 상세 · Confluence 본문 조회</summary><span class="ew-flow-pair"><span>연결 API</span><b>Confluence 본문 조회 · v1 · GET · /page</b></span><span class="ew-flow-pair"><span>용도</span><b>선택한 문서 번호로 최신 개정일과 내용을 불러옵니다.</b></span><strong>입력과 결과 연결</strong><span class="ew-flow-pair"><span>문서 번호 (key)</span><b>1.1 점검 문서 검색 · page</b></span><span class="ew-flow-pair"><span>응답 항목</span><b>문서 제목 (title) · 개정일 (date) · 본문 (body)</b></span></details></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-2-before-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>Confluence 문서 조회</h2><p class="ew-overview-purpose">검색한 문서 중 필요한 한 건을 선택해 본문과 개정일을 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><span>아직 기록이 없습니다.</span></li></ol></div></section>
+</template>
+<template id="job-2-before-query">
+<div class="ew-run-job-under" id="stage-under-query">
+<div class="ew-vd-evidence ew-vd-job-values" id="stage-values-query">
+<div class="ew-vd-tool-detail" data-stage-values="" data-job-id="query"><section><h4>입력</h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-query-text">검색어</label></dt><dd><input name="text" data-work-input="" data-value-present="false" data-input-type="text" id="ew-stage-query-text" required="" disabled="" type="text" value=""></dd></dl></section></div></div><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="query" aria-expanded="false" aria-label="점검 문서 검색 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="query" aria-label="점검 문서 검색 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-2-before-page">
+<div class="ew-run-job-under" id="stage-under-page"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="page" aria-expanded="false" aria-label="선택한 문서 본문 조회 기록 펼치기">기록<img class="ew-icon" src="v4/f17e6.svg" alt="" aria-hidden="true"></button><button type="button" class="ew-text" data-action="job" data-job-id="page" aria-label="선택한 문서 본문 조회 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-3-after-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>설비 외관 점검</h2><p class="ew-overview-purpose">설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 3개</h3><span class="ew-stage-completed">작업 1 / 3 완료</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="ew-secondary ew-stage-run-button ew-go-current" data-action="stage_next" data-node-id="s2" aria-label="진행 위치로: 설비 외관 확인 단계 열기"><span>진행 위치로</span></button></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="done" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>점검 대상 확인</strong></button><span class="ew-run-state" data-stage-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="점검 대상 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-identify" data-stage-job="identify" data-vd-item="identify" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="identify" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="identify" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>설비 번호 대조</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-vd-dot" data-verdict="ok"></i><span>완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>점검표의 설비 번호와 설비에 부착된 라벨을 비교하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="설비 번호 대조 확인 항목"><li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함"><img class="ew-icon" src="v4/9d8d5.svg" alt="" aria-hidden="true"></span><span>설비 번호 일치</span><small>2026. 12. 14. 16:06 · 모의 담당자</small></li><li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함"><img class="ew-icon" src="v4/9d8d5.svg" alt="" aria-hidden="true"></span><span>대상 라인 일치</span><small>2026. 12. 14. 16:06 · 모의 담당자</small></li></ol></div></div>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="inspect">2.1 외관과 표시 상태 살펴보기</button></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="doing" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>설비 외관 확인</strong><progress class="ew-run-meter" value="0" max="1" aria-label="설비 외관 확인 진행률"></progress></button><span class="ew-run-state" data-stage-status=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 1 완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="설비 외관 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-inspect" data-stage-job="inspect" data-vd-item="inspect" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="inspect" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="inspect" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>외관과 표시 상태 살펴보기</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status=""><i class="ew-run-nodot" aria-hidden="true"></i><span>2 / 3</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="identify">1.1 설비 번호 대조</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>지정된 점검 위치에서 설비의 외관과 표시 상태를 확인하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="외관과 표시 상태 살펴보기 확인 항목"><li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함"><img class="ew-icon" src="v4/9d8d5.svg" alt="" aria-hidden="true"></span><span>외관의 파손 여부 확인</span><small>2026. 12. 14. 16:06 · 모의 담당자</small></li><li data-done="true"><span class="ew-vd-check-done" role="img" aria-label="확인함"><img class="ew-icon" src="v4/9d8d5.svg" alt="" aria-hidden="true"></span><span>표시등과 표시창의 상태 확인</span><small>2026. 12. 14. 16:06 · 모의 담당자</small></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="inspect" data-item-id="chk2" data-mutation=""><span>바닥의 누유 흔적 확인</span></label></li></ol></div></div>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="note">3.1 점검 기록 마무리</button></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s3" data-stage="s3" data-stage-state="todo" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s3" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s3" aria-expanded="true" aria-controls="stage-jobs-s3"><span class="ew-center-task-number" aria-hidden="true">3</span><strong>점검 내용 기록</strong></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 1 완료</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s3" role="list" aria-label="점검 내용 기록 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-note" data-stage-job="note" data-vd-item="note" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="note" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="note" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">3.1</span><span class="ew-run-job-text"><strong>점검 기록 마무리</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-recheck="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>2.1 외관과 표시 상태 살펴보기 후</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="inspect">2.1 외관과 표시 상태 살펴보기</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>현장 점검표에 결과를 남기고 이상이 있으면 담당자에게 공유합니다.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="점검 기록 마무리 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="note" data-item-id="chk0" data-mutation=""><span>점검표에 결과 기록</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="note" data-item-id="chk1" data-mutation=""><span>이상 유무와 공유 대상 확인</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-3-after-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>설비 외관 점검</h2><p class="ew-overview-purpose">설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version old">진행 중 · v1</span><button type="button" data-action="latest" class="v41-link">최신 게시본 v1 보기</button></p></div>
+<div class="ew-center-heading-actions"><button type="button" class="ew-icon-button" aria-label="더 보기" data-action="stage_details"><img class="ew-icon" src="v4/a953c.svg" alt="" aria-hidden="true"></button></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><time datetime="2026-12-14T07:06:04.084+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 외관과 표시 상태 살펴보기</strong><span>표시등과 표시창의 상태 확인 확인 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:04.074+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 외관과 표시 상태 살펴보기</strong><span>외관의 파손 여부 확인 확인 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:04.073+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>2.1 외관과 표시 상태 살펴보기</strong><span>1차 · 실행 완료<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="inspect">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:04.043+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 설비 번호 대조</strong><span>대상 라인 일치 확인 · 모의 담당자</span></li><li><time datetime="2026-12-14T07:06:04.034+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 설비 번호 대조</strong><span>1차 · 실행 완료<button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="identify">실행 내역 보기</button></span></li><li><time datetime="2026-12-14T07:06:04.034+00:00" title="2026. 12. 14. 16:06" aria-label="2026. 12. 14. 16:06">16:06</time><strong>1.1 설비 번호 대조</strong><span>설비 번호 일치 확인 · 모의 담당자</span></li></ol></div></section>
+</template>
+<template id="job-3-after-identify">
+<div class="ew-run-job-under" id="stage-under-identify"><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-text" data-action="job" data-job-id="identify" aria-label="설비 번호 대조 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-3-after-inspect">
+<div class="ew-run-job-under" id="stage-under-inspect"><p data-job-record="">1차 실행 · 2026. 12. 14. 16:06 · 실행 완료</p><button type="button" class="ew-text" data-action="job" data-job-id="inspect" aria-label="외관과 표시 상태 살펴보기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-3-after-note">
+<div class="ew-run-job-under" id="stage-under-note"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="note" aria-label="점검 기록 마무리 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="v-3-before-work">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>설비 외관 점검</h2><p class="ew-overview-purpose">설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="true">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="false">실행 기록</button></nav>
+<div class="ew-center-task-heading ew-stage-summary"><h3>단계 3개</h3><span class="ew-run-count">작업 3개</span><button type="button" class="ew-text ew-run-fold-all" data-action="stage_fold_all" aria-controls="ees-run-tree">모두 접기</button><button type="button" class="list41" data-action="active_runs" aria-expanded="false" aria-controls="list41">진행 중 1건</button></div>
+<div id="list41"></div>
+<div class="ew-center-task-list ew-run-tree" id="ees-run-tree" role="list" aria-label="업무 단계" data-preview="">
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s1" data-stage="s1" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s1" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s1" aria-expanded="true" aria-controls="stage-jobs-s1"><span class="ew-center-task-number" aria-hidden="true">1</span><strong>점검 대상 확인</strong><span class="ew-flow-summary">직접 확인</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s1" role="list" aria-label="점검 대상 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-identify" data-stage-job="identify" data-vd-item="identify" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="identify" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="identify" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">1.1</span><span class="ew-run-job-text"><strong>설비 번호 대조</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 2</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>점검표의 설비 번호와 설비에 부착된 라벨을 비교하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="설비 번호 대조 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="identify" data-item-id="chk0" disabled="" data-own-disabled="true"><span>설비 번호 일치</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="identify" data-item-id="chk1" disabled="" data-own-disabled="true"><span>대상 라인 일치</span></label></li></ol></div></div>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="inspect">2.1 외관과 표시 상태 살펴보기</button></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s2" data-stage="s2" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s2" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s2" aria-expanded="true" aria-controls="stage-jobs-s2"><span class="ew-center-task-number" aria-hidden="true">2</span><strong>설비 외관 확인</strong><span class="ew-flow-summary">직접 확인</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s2" role="list" aria-label="설비 외관 확인 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-inspect" data-stage-job="inspect" data-vd-item="inspect" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="inspect" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="inspect" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">2.1</span><span class="ew-run-job-text"><strong>외관과 표시 상태 살펴보기</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 3</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="identify">1.1 설비 번호 대조</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>지정된 점검 위치에서 설비의 외관과 표시 상태를 확인하세요.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="외관과 표시 상태 살펴보기 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="inspect" data-item-id="chk0" disabled="" data-own-disabled="true"><span>외관의 파손 여부 확인</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="inspect" data-item-id="chk1" disabled="" data-own-disabled="true"><span>표시등과 표시창의 상태 확인</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="inspect" data-item-id="chk2" disabled="" data-own-disabled="true"><span>바닥의 누유 흔적 확인</span></label></li></ol></div></div>
+<div class="ew-flow-targets">
+<div class="ew-flow-destination"><span>선행 조건</span><i></i><button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="note">3.1 점검 기록 마무리</button></div></div></div></div></div></div></div>
+<div class="ew-center-task-row ew-run-stage" role="listitem" data-key="run-stage-s3" data-stage="s3" data-stage-state="idle" data-open="true">
+<div class="ew-run-stage-row" data-row="stage" data-node-id="s3" data-places="none"><button type="button" class="ew-run-stage-toggle" data-action="stage_toggle" data-node-id="s3" aria-expanded="true" aria-controls="stage-jobs-s3"><span class="ew-center-task-number" aria-hidden="true">3</span><strong>점검 내용 기록</strong><span class="ew-flow-summary">직접 확인</span></button><span class="ew-run-state" data-stage-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>작업 1개</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-run-jobs" id="stage-jobs-s3" role="list" aria-label="점검 내용 기록 작업">
+<div class="ew-run-job" role="listitem" data-key="stage-job-note" data-stage-job="note" data-vd-item="note" data-handler="human" data-expanded="false">
+<div class="ew-run-job-row" data-row="job" data-job-id="note" data-places="none"><button type="button" class="ew-run-job-toggle" data-action="stage_job" data-job-id="note" aria-expanded="false"><span class="ew-center-task-number" aria-hidden="true">3.1</span><span class="ew-run-job-text"><strong>점검 기록 마무리</strong><small><b data-decision-actor="">직접 판정</b></small></span></button><span class="ew-run-state" data-decision-status="" data-quiet=""><i class="ew-run-nodot" aria-hidden="true"></i><span>0 / 2</span></span><span class="ew-run-act" data-slot="run"></span><span class="ew-run-act" data-slot="person"></span><img class="ew-icon ew-run-fold" src="v4/69549.svg" alt="" aria-hidden="true"></div>
+<div class="ew-flow-preview">
+<div class="ew-run-flow">
+<div class="ew-flow-prior">선행 작업 <button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="inspect">2.1 외관과 표시 상태 살펴보기</button></div>
+<div class="ew-flow-manual"><div><strong>담당자가 할 일</strong><p>현장 점검표에 결과를 남기고 이상이 있으면 담당자에게 공유합니다.</p></div><div><strong>확인 항목</strong>
+<ol class="ew-vd-checks" aria-label="점검 기록 마무리 확인 항목"><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="note" data-item-id="chk0" disabled="" data-own-disabled="true"><span>점검표에 결과 기록</span></label></li><li data-done="false"><label><input type="checkbox" data-stage-check="" data-job-id="note" data-item-id="chk1" disabled="" data-own-disabled="true"><span>이상 유무와 공유 대상 확인</span></label></li></ol></div></div></div></div></div></div></div></div></div></section>
+</template>
+<template id="v-3-before-log">
+<section id="ees-work-panel" class="ew-vd" data-ees-mode="work" data-ees-source-slot="" data-ees-work="" tabindex="-1" aria-busy="false">
+<div id="ees-work-content" class="ew-scroll ew-center-content ew-centered-stage ew-procedure-run" tabindex="-1">
+<header class="ew-vd-head">
+<div class="ew-stage-heading">
+<div class="ew-vd-title"><h2>설비 외관 점검</h2><p class="ew-overview-purpose">설비 번호와 점검표를 대조하고, 외관에 이상이 있는지 현장에서 직접 확인합니다.</p><p class="ew-center-scope">전체 공장 · EMS · <span class="version">최신 게시본 v1</span></p></div></div></header>
+<nav class="ew-tabs ew-center-tabs" aria-label="업무 진행 보기"><button type="button" data-action="stage_tab" data-tab="work" aria-pressed="false">업무 내용</button><button type="button" data-action="stage_tab" data-tab="log" aria-pressed="true">실행 기록</button></nav>
+<div class="ew-center-task-heading"><h3>실행 기록</h3></div>
+<ol class="ew-vd-log"><li><span>아직 기록이 없습니다.</span></li></ol></div></section>
+</template>
+<template id="job-3-before-identify">
+<div class="ew-run-job-under" id="stage-under-identify"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="identify" aria-label="설비 번호 대조 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-3-before-inspect">
+<div class="ew-run-job-under" id="stage-under-inspect"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="inspect" aria-label="외관과 표시 상태 살펴보기 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<template id="job-3-before-note">
+<div class="ew-run-job-under" id="stage-under-note"><p data-job-record="">아직 기록이 없습니다.</p><button type="button" class="ew-text" data-action="job" data-job-id="note" aria-label="점검 기록 마무리 작업 화면 열기">작업 화면 열기</button></div>
+</template>
+<script type="application/json" id="cases">[{"focus": "match", "name": "인터락 메시지 전송 확인", "stages": ["s1", "s2", "s3", "s4", "s5"], "jobs": ["equipment", "sent", "match", "miss", "check"], "opened": [false, false, true, false, false]}, {"focus": "disk", "name": "EMS 서버 상태 점검", "stages": ["s1", "s2"], "jobs": ["disk", "monitor", "judge"], "opened": [true, false]}, {"focus": "query", "name": "Confluence 문서 조회", "stages": ["s1", "s2"], "jobs": ["query", "page"], "opened": [true, true]}, {"focus": "inspect", "name": "설비 외관 점검", "stages": ["s1", "s2", "s3"], "jobs": ["identify", "inspect", "note"], "opened": [false, true, false]}]</script>
+<script type="application/json" id="rows">{"equipment":[["EQP-001"],["EQP-002"],["EQP-003"],["EQP-004"],["EQP-005"],["EQP-006"],["EQP-007"],["EQP-008"],["EQP-009"],["EQP-010"],["EQP-011"],["EQP-012"],["EQP-013"],["EQP-014"],["EQP-015"],["EQP-016"],["EQP-017"],["EQP-018"],["EQP-019"],["EQP-020"],["EQP-021"],["EQP-022"],["EQP-023"],["EQP-024"],["EQP-025"],["EQP-026"],["EQP-027"],["EQP-028"],["EQP-029"],["EQP-030"],["EQP-031"],["EQP-032"],["EQP-033"],["EQP-034"],["EQP-035"],["EQP-036"],["EQP-037"],["EQP-038"],["EQP-039"],["EQP-040"],["EQP-041"],["EQP-042"],["EQP-043"],["EQP-044"],["EQP-045"],["EQP-046"],["EQP-047"],["EQP-048"],["EQP-049"],["EQP-050"],["EQP-051"],["EQP-052"],["EQP-053"],["EQP-054"],["EQP-055"],["EQP-056"],["EQP-057"],["EQP-058"],["EQP-059"],["EQP-060"],["EQP-061"],["EQP-062"],["EQP-063"],["EQP-064"],["EQP-065"],["EQP-066"],["EQP-067"],["EQP-068"],["EQP-069"],["EQP-070"],["EQP-071"],["EQP-072"],["EQP-073"],["EQP-074"],["EQP-075"],["EQP-076"],["EQP-077"],["EQP-078"],["EQP-079"],["EQP-080"],["EQP-081"],["EQP-082"],["EQP-083"],["EQP-084"],["EQP-085"],["EQP-086"],["EQP-087"],["EQP-088"],["EQP-089"],["EQP-090"],["EQP-091"],["EQP-092"],["EQP-093"],["EQP-094"],["EQP-095"],["EQP-096"],["EQP-097"],["EQP-098"],["EQP-099"],["EQP-100"],["EQP-101"],["EQP-102"],["EQP-103"],["EQP-104"],["EQP-105"],["EQP-106"],["EQP-107"],["EQP-108"],["EQP-109"],["EQP-110"],["EQP-111"],["EQP-112"],["EQP-113"],["EQP-114"],["EQP-115"],["EQP-116"],["EQP-117"],["EQP-118"],["EQP-119"],["EQP-120"]],"match":[["EQP-003","M-10001","09:00:05"],["EQP-040","M-10004","09:00:06"],["EQP-077","M-10007","09:00:08"],["EQP-114","M-10010","09:00:10"],["EQP-031","M-10013","09:00:12"],["EQP-068","M-10016","09:00:14"],["EQP-105","M-10019","09:00:15"],["EQP-022","M-10022","09:00:17"],["EQP-059","M-10025","09:00:19"],["EQP-096","M-10028","09:00:21"],["EQP-013","M-10031","09:00:23"],["EQP-050","M-10034","09:00:24"],["EQP-087","M-10037","09:00:26"],["EQP-004","M-10040","09:00:28"],["EQP-041","M-10043","09:00:30"],["EQP-078","M-10046","09:00:32"],["EQP-115","M-10049","09:00:33"],["EQP-032","M-10052","09:00:35"],["EQP-069","M-10055","09:00:37"],["EQP-106","M-10058","09:00:39"],["EQP-023","M-10061","09:00:41"],["EQP-060","M-10064","09:00:42"],["EQP-097","M-10067","09:00:44"],["EQP-014","M-10070","09:00:46"],["EQP-051","M-10073","09:00:48"],["EQP-088","M-10076","09:00:50"],["EQP-005","M-10079","09:00:52"],["EQP-042","M-10082","09:00:53"],["EQP-079","M-10085","09:00:55"],["EQP-116","M-10088","09:00:57"],["EQP-033","M-10091","09:00:59"],["EQP-070","M-10094","09:01:01"],["EQP-107","M-10097","09:01:02"],["EQP-024","M-10100","09:01:04"],["EQP-061","M-10103","09:01:06"],["EQP-098","M-10106","09:01:08"],["EQP-015","M-10109","09:01:10"],["EQP-052","M-10112","09:01:11"],["EQP-089","M-10115","09:01:13"],["EQP-006","M-10118","09:01:15"],["EQP-043","M-10121","09:01:17"],["EQP-080","M-10124","09:01:19"],["EQP-117","M-10127","09:01:20"],["EQP-034","M-10130","09:01:22"],["EQP-071","M-10133","09:01:24"],["EQP-108","M-10136","09:01:26"],["EQP-025","M-10139","09:01:28"],["EQP-062","M-10142","09:01:29"],["EQP-099","M-10145","09:01:31"],["EQP-016","M-10148","09:01:33"],["EQP-053","M-10151","09:01:35"],["EQP-090","M-10154","09:01:37"],["EQP-007","M-10157","09:01:39"],["EQP-044","M-10160","09:01:40"],["EQP-081","M-10163","09:01:42"],["EQP-118","M-10166","09:01:44"],["EQP-035","M-10169","09:01:46"],["EQP-072","M-10172","09:01:48"],["EQP-109","M-10175","09:01:49"],["EQP-026","M-10178","09:01:51"],["EQP-063","M-10181","09:01:53"],["EQP-100","M-10184","09:01:55"],["EQP-017","M-10187","09:01:57"],["EQP-054","M-10190","09:01:58"],["EQP-091","M-10193","09:02:00"],["EQP-008","M-10196","09:02:02"],["EQP-045","M-10199","09:02:04"],["EQP-082","M-10202","09:02:06"],["EQP-119","M-10205","09:02:07"],["EQP-036","M-10208","09:02:09"],["EQP-073","M-10211","09:02:11"],["EQP-110","M-10214","09:02:13"],["EQP-027","M-10217","09:02:15"],["EQP-064","M-10220","09:02:16"],["EQP-101","M-10223","09:02:18"],["EQP-018","M-10226","09:02:20"],["EQP-055","M-10229","09:02:22"],["EQP-092","M-10232","09:02:24"],["EQP-009","M-10235","09:02:26"],["EQP-046","M-10238","09:02:27"],["EQP-083","M-10241","09:02:29"],["EQP-120","M-10244","09:02:31"],["EQP-037","M-10247","09:02:33"],["EQP-074","M-10250","09:02:35"],["EQP-111","M-10253","09:02:36"],["EQP-028","M-10256","09:02:38"],["EQP-065","M-10259","09:02:40"],["EQP-102","M-10262","09:02:42"],["EQP-019","M-10265","09:02:44"],["EQP-056","M-10268","09:02:45"],["EQP-093","M-10271","09:02:47"],["EQP-010","M-10274","09:02:49"],["EQP-047","M-10277","09:02:51"],["EQP-084","M-10280","09:02:53"],["EQP-001","M-10283","09:02:54"],["EQP-038","M-10286","09:02:56"],["EQP-075","M-10289","09:02:58"],["EQP-112","M-10292","09:03:00"],["EQP-029","M-10295","09:03:02"],["EQP-066","M-10298","09:03:03"],["EQP-103","M-10301","09:03:05"],["EQP-020","M-10304","09:03:07"],["EQP-057","M-10307","09:03:09"],["EQP-094","M-10310","09:03:11"],["EQP-011","M-10313","09:03:13"],["EQP-048","M-10316","09:03:14"],["EQP-085","M-10319","09:03:16"],["EQP-002","M-10322","09:03:18"],["EQP-039","M-10325","09:03:20"],["EQP-076","M-10328","09:03:22"],["EQP-113","M-10331","09:03:23"],["EQP-030","M-10334","09:03:25"],["EQP-067","M-10337","09:03:27"],["EQP-104","M-10340","09:03:29"],["EQP-021","M-10343","09:03:31"],["EQP-058","M-10346","09:03:32"],["EQP-095","M-10349","09:03:34"],["EQP-012","M-10352","09:03:36"],["EQP-049","M-10355","09:03:38"],["EQP-086","M-10358","09:03:40"],["EQP-003","M-10361","09:03:41"],["EQP-040","M-10364","09:03:43"],["EQP-077","M-10367","09:03:45"],["EQP-114","M-10370","09:03:47"],["EQP-031","M-10373","09:03:49"],["EQP-068","M-10376","09:03:50"],["EQP-105","M-10379","09:03:52"],["EQP-022","M-10382","09:03:54"],["EQP-059","M-10385","09:03:56"],["EQP-096","M-10388","09:03:58"],["EQP-013","M-10391","09:04:00"],["EQP-050","M-10394","09:04:01"],["EQP-087","M-10397","09:04:03"],["EQP-004","M-10400","09:04:05"],["EQP-041","M-10403","09:04:07"],["EQP-078","M-10406","09:04:09"],["EQP-115","M-10409","09:04:10"],["EQP-032","M-10412","09:04:12"],["EQP-069","M-10415","09:04:14"],["EQP-106","M-10418","09:04:16"],["EQP-023","M-10421","09:04:18"],["EQP-060","M-10424","09:04:19"],["EQP-097","M-10427","09:04:21"],["EQP-014","M-10430","09:04:23"],["EQP-051","M-10433","09:04:25"],["EQP-088","M-10436","09:04:27"],["EQP-005","M-10439","09:04:28"],["EQP-042","M-10442","09:04:30"],["EQP-079","M-10445","09:04:32"],["EQP-116","M-10448","09:04:34"],["EQP-033","M-10451","09:04:36"],["EQP-070","M-10454","09:04:37"],["EQP-107","M-10457","09:04:39"],["EQP-024","M-10460","09:04:41"],["EQP-061","M-10463","09:04:43"],["EQP-098","M-10466","09:04:45"],["EQP-015","M-10469","09:04:47"],["EQP-052","M-10472","09:04:48"],["EQP-089","M-10475","09:04:50"],["EQP-006","M-10478","09:04:52"],["EQP-043","M-10481","09:04:54"],["EQP-080","M-10484","09:04:56"],["EQP-117","M-10487","09:04:57"],["EQP-034","M-10490","09:04:59"],["EQP-071","M-10493","09:05:01"],["EQP-108","M-10496","09:05:03"],["EQP-025","M-10499","09:05:05"],["EQP-062","M-10502","09:05:06"],["EQP-099","M-10505","09:05:08"],["EQP-016","M-10508","09:05:10"],["EQP-053","M-10511","09:05:12"],["EQP-090","M-10514","09:05:14"],["EQP-007","M-10517","09:05:15"],["EQP-044","M-10520","09:05:17"],["EQP-081","M-10523","09:05:19"],["EQP-118","M-10526","09:05:21"],["EQP-035","M-10529","09:05:23"],["EQP-072","M-10532","09:05:25"],["EQP-109","M-10535","09:05:26"],["EQP-026","M-10538","09:05:28"],["EQP-063","M-10541","09:05:30"],["EQP-100","M-10544","09:05:32"],["EQP-017","M-10547","09:05:34"],["EQP-054","M-10550","09:05:35"],["EQP-091","M-10553","09:05:37"],["EQP-008","M-10556","09:05:39"],["EQP-045","M-10559","09:05:41"],["EQP-082","M-10562","09:05:43"],["EQP-119","M-10565","09:05:44"],["EQP-036","M-10568","09:05:46"],["EQP-073","M-10571","09:05:48"],["EQP-110","M-10574","09:05:50"],["EQP-027","M-10577","09:05:52"],["EQP-064","M-10580","09:05:53"],["EQP-101","M-10583","09:05:55"],["EQP-018","M-10586","09:05:57"],["EQP-055","M-10589","09:05:59"],["EQP-092","M-10592","09:06:01"],["EQP-009","M-10595","09:06:02"],["EQP-046","M-10598","09:06:04"],["EQP-083","M-10601","09:06:06"],["EQP-120","M-10604","09:06:08"],["EQP-037","M-10607","09:06:10"],["EQP-074","M-10610","09:06:12"],["EQP-111","M-10613","09:06:13"],["EQP-028","M-10616","09:06:15"],["EQP-065","M-10619","09:06:17"],["EQP-102","M-10622","09:06:19"],["EQP-019","M-10625","09:06:21"],["EQP-056","M-10628","09:06:22"],["EQP-093","M-10631","09:06:24"],["EQP-010","M-10634","09:06:26"],["EQP-047","M-10637","09:06:28"],["EQP-084","M-10640","09:06:30"],["EQP-001","M-10643","09:06:31"],["EQP-038","M-10646","09:06:33"],["EQP-075","M-10649","09:06:35"],["EQP-112","M-10652","09:06:37"],["EQP-029","M-10655","09:06:39"],["EQP-066","M-10658","09:06:40"],["EQP-103","M-10661","09:06:42"],["EQP-020","M-10664","09:06:44"],["EQP-057","M-10667","09:06:46"],["EQP-094","M-10670","09:06:48"],["EQP-011","M-10673","09:06:49"],["EQP-048","M-10676","09:06:51"],["EQP-085","M-10679","09:06:53"],["EQP-002","M-10682","09:06:55"],["EQP-039","M-10685","09:06:57"],["EQP-076","M-10688","09:06:59"],["EQP-113","M-10691","09:07:00"],["EQP-030","M-10694","09:07:02"],["EQP-067","M-10697","09:07:04"],["EQP-104","M-10700","09:07:06"],["EQP-021","M-10703","09:07:08"],["EQP-058","M-10706","09:07:09"],["EQP-095","M-10709","09:07:11"],["EQP-012","M-10712","09:07:13"],["EQP-049","M-10715","09:07:15"],["EQP-086","M-10718","09:07:17"],["EQP-003","M-10721","09:07:18"],["EQP-040","M-10724","09:07:20"],["EQP-077","M-10727","09:07:22"],["EQP-114","M-10730","09:07:24"],["EQP-031","M-10733","09:07:26"],["EQP-068","M-10736","09:07:27"],["EQP-105","M-10739","09:07:29"],["EQP-022","M-10742","09:07:31"],["EQP-059","M-10745","09:07:33"],["EQP-096","M-10748","09:07:35"],["EQP-013","M-10751","09:07:36"],["EQP-050","M-10754","09:07:38"],["EQP-087","M-10757","09:07:40"],["EQP-004","M-10760","09:07:42"],["EQP-041","M-10763","09:07:44"],["EQP-078","M-10766","09:07:46"],["EQP-115","M-10769","09:07:47"],["EQP-032","M-10772","09:07:49"],["EQP-069","M-10775","09:07:51"],["EQP-106","M-10778","09:07:53"],["EQP-023","M-10781","09:07:55"],["EQP-060","M-10784","09:07:56"],["EQP-097","M-10787","09:07:58"],["EQP-014","M-10790","09:08:00"],["EQP-051","M-10793","09:08:02"],["EQP-088","M-10796","09:08:04"],["EQP-005","M-10799","09:08:05"],["EQP-042","M-10802","09:08:07"],["EQP-079","M-10805","09:08:09"],["EQP-116","M-10808","09:08:11"],["EQP-033","M-10811","09:08:13"],["EQP-070","M-10814","09:08:14"],["EQP-107","M-10817","09:08:16"],["EQP-024","M-10820","09:08:18"],["EQP-061","M-10823","09:08:20"],["EQP-098","M-10826","09:08:22"],["EQP-015","M-10829","09:08:23"],["EQP-052","M-10832","09:08:25"],["EQP-089","M-10835","09:08:27"],["EQP-006","M-10838","09:08:29"],["EQP-043","M-10841","09:08:31"],["EQP-080","M-10844","09:08:33"],["EQP-117","M-10847","09:08:34"],["EQP-034","M-10850","09:08:36"],["EQP-071","M-10853","09:08:38"],["EQP-108","M-10856","09:08:40"],["EQP-025","M-10859","09:08:42"],["EQP-062","M-10862","09:08:43"],["EQP-099","M-10865","09:08:45"],["EQP-016","M-10868","09:08:47"],["EQP-053","M-10871","09:08:49"],["EQP-090","M-10874","09:08:51"],["EQP-007","M-10877","09:08:52"],["EQP-044","M-10880","09:08:54"],["EQP-081","M-10883","09:08:56"],["EQP-118","M-10886","09:08:58"],["EQP-035","M-10889","09:09:00"],["EQP-072","M-10892","09:09:01"],["EQP-109","M-10895","09:09:03"],["EQP-026","M-10898","09:09:05"],["EQP-063","M-10901","09:09:07"],["EQP-100","M-10904","09:09:09"],["EQP-017","M-10907","09:09:10"],["EQP-054","M-10910","09:09:12"],["EQP-091","M-10913","09:09:14"],["EQP-008","M-10916","09:09:16"],["EQP-045","M-10919","09:09:18"],["EQP-082","M-10922","09:09:20"],["EQP-119","M-10925","09:09:21"],["EQP-036","M-10928","09:09:23"],["EQP-073","M-10931","09:09:25"],["EQP-110","M-10934","09:09:27"],["EQP-027","M-10937","09:09:29"],["EQP-064","M-10940","09:09:30"],["EQP-101","M-10943","09:09:32"],["EQP-018","M-10946","09:09:34"],["EQP-055","M-10949","09:09:36"],["EQP-092","M-10952","09:09:38"],["EQP-009","M-10955","09:09:39"],["EQP-046","M-10958","09:09:41"],["EQP-083","M-10961","09:09:43"],["EQP-120","M-10964","09:09:45"],["EQP-037","M-10967","09:09:47"],["EQP-074","M-10970","09:09:48"],["EQP-111","M-10973","09:09:50"],["EQP-028","M-10976","09:09:52"],["EQP-065","M-10979","09:09:54"],["EQP-102","M-10982","09:09:56"]],"miss":[["EQP-065","M-10259","09:02:40","기록 없음"],["EQP-116","M-10808","09:08:11","기록 없음"]],"query":[["DOC-027","라인 점검 표준 절차"]]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const list=(s,scope=document)=>Array.from(scope.querySelectorAll(s));
+const shell=$('fu-shell'),scene=$('viewport'),side=document.querySelector('.fu-side'),desk=$('desk');
+const data=JSON.parse($('cases').textContent),rows=JSON.parse($('rows').textContent);
+let current=0,prevWidth=0,sideOpen=true,chat=false,cap=1280,timer;
+const key=()=>current+'-'+$('sample').value;
+function notice(s){
+  clearTimeout(timer);$('message').textContent=s;$('message').hidden=false;
+  timer=setTimeout(()=>$('message').hidden=true,2600);
+}
+function category(group,open){
+  group.querySelector('.ew-category-toggle').setAttribute('aria-expanded',String(open));
+  const body=group.querySelector('.ew-category-body');
+  body.setAttribute('aria-hidden',String(!open));body.hidden=!open;
+}
+function measure(){
+  const view=$('ees-work-content');
+  if(!view)return;
+  const margin=parseFloat(getComputedStyle(view).paddingLeft);
+  const label=Math.round(margin).toLocaleString('ko-KR')+'px';
+  for(const mark of $('guides').children){
+    mark.style.width=margin+'px';mark.querySelector('b').textContent=label;mark.classList.toggle('slim',margin<95);
+  }
+  $('guides').hidden=!$('mark').checked;
+  $('guides').setAttribute('aria-label','한쪽 여백 '+label);
+}
+function layout(){
+  const width=Number($('screen').value)||scene.clientWidth,scale=Math.min(1,scene.clientWidth/width);
+  if(!prevWidth||(width<1440)!==(prevWidth<1440))sideOpen=width>=1440;
+  prevWidth=width;
+  const narrow=width<920,n=sideOpen&&!narrow?256:56;
+  const free=width-n-640,float=free<420;
+  const c=chat&&!float?Math.min(free,width>=1440?560:480):0;
+  Object.assign(shell.style,{width:width+'px',height:Math.max(1,Math.floor(scene.clientHeight/scale))+'px',
+    transform:'scale('+scale+')',left:Math.max(0,(scene.clientWidth-width*scale)/2)+'px'});
+  shell.style.setProperty('--nav',n+'px');shell.style.setProperty('--chat',c+'px');
+  shell.dataset.cap=cap;shell.dataset.narrow=narrow;shell.dataset.small=width<=700;
+  side.dataset.compact=String(!sideOpen);
+  $('sideBtn').setAttribute('aria-expanded',sideOpen);
+  $('sideBtn').setAttribute('aria-label',sideOpen?'왼쪽 메뉴 접기':'왼쪽 메뉴 펼치기');
+  $('sideBtn').title=$('sideBtn').getAttribute('aria-label');
+  for(const g of list('.ew-category',side))category(g,sideOpen&&g.dataset.closed!=='yes');
+  $('helper').hidden=!chat;$('helper').dataset.float=String(float);
+  $('chatBtn').setAttribute('aria-expanded',String(chat));
+  for(const b of list('.switches [data-cap]'))b.setAttribute('aria-pressed',String(Number(b.dataset.cap)===cap));
+  measure();
+}
+function stage(el,open){
+  const btn=el.querySelector('[data-action=stage_toggle]');
+  el.dataset.open=String(open);
+  btn.setAttribute('aria-expanded',String(open));
+  el.querySelector('.ew-run-jobs').hidden=!open;
+}
+function foldLabel(){
+  const b=desk.querySelector('[data-action=stage_fold_all]');
+  if(b)b.textContent=desk.querySelector('.ew-run-stage[data-open=false]')?'모두 펼치기':'모두 접기';
+  const next=desk.querySelector('[data-action=stage_next]');
+  if(next){
+    const at=$('stage-jobs-'+next.dataset.nodeId);
+    const label=at.hidden?'이어서 하기':'진행 위치로';
+    next.classList.toggle('ew-go-current',!at.hidden);
+    next.querySelector('span').textContent=label;
+    next.setAttribute('aria-label',label+' · '+at.getAttribute('aria-label').replace(/ 작업$/,'')+' 단계 열기');
+  }
+}
+function showJob(el){
+  const btn=el.querySelector('[data-action=stage_job]'),id=el.dataset.stageJob;
+  const expanded=el.dataset.expanded!=='true';
+  let prev=el.querySelector('.ew-flow-preview');
+  if(expanded){
+    const below=$('job-'+key()+'-'+id).content.firstElementChild.cloneNode(true);
+    if(prev){below.append(...prev.children);prev.hidden=true}
+    el.append(below);btn.setAttribute('aria-controls',below.id);
+    for(const input of list('input:not([type=search]),textarea,select',below))input.disabled=true;
+  }else{
+    const below=el.querySelector('.ew-run-job-under');
+    if(prev){prev.append(...list(':scope > .ew-run-flow',below));prev.hidden=false}
+    below.remove();btn.removeAttribute('aria-controls');
+  }
+  el.dataset.expanded=String(expanded);btn.setAttribute('aria-expanded',String(expanded));
+}
+function jump(id){
+  const job=list('.ew-run-job',desk).find(j=>j.dataset.stageJob===id);
+  if(!job)return;
+  stage(job.closest('.ew-run-stage'),true);foldLabel();
+  job.scrollIntoView({block:'center'});job.querySelector('[data-action=stage_job]').focus({preventScroll:true});
+}
+function refreshTable(table,delta=null){
+  const q=table.querySelector('input').value.trim().toLowerCase();
+  const filtered=(rows[table.dataset.jobId]||[]).filter(row=>row.some(x=>String(x).toLowerCase().includes(q)));
+  const total=filtered.length,pages=Math.max(1,Math.ceil(total/8));
+  const page=delta==null?0:Math.min(pages-1,Math.max(0,Number(table.dataset.page||0)+delta));
+  const start=page*8,body=table.querySelector('tbody'),nav=table.querySelector('.ew-flow-pages');
+  table.dataset.page=page;body.replaceChildren();
+  for(const row of filtered.slice(start,start+8)){
+    const tr=body.insertRow();for(const value of row)tr.insertCell().textContent=value;
+  }
+  if(!total){const td=body.insertRow().insertCell();td.colSpan=table.querySelectorAll('th').length;td.textContent='검색 결과가 없습니다.'}
+  table.querySelector('[role=status]').textContent=total?(start+1)+'–'+Math.min(start+8,total)+' / '+total+'건':'0건';
+  nav.hidden=pages<=1;nav.querySelector('span').textContent=(page+1)+' / '+pages;
+  nav.firstElementChild.disabled=page===0;nav.lastElementChild.disabled=page===pages-1;
+}
+function render(tab='work'){
+  desk.replaceChildren($('v-'+key()+'-'+tab).content.cloneNode(true));
+  list('.ew-run-stage',desk).forEach((el,i)=>stage(el,data[current].opened[i]));
+  for(const b of list('[data-workflow-id]',side)){
+    if(Number(b.dataset.workflowId)===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  }
+  for(const input of list('input[type=checkbox]',desk))input.disabled=true;
+  for(const t of list('details.ew-flow-data',desk))refreshTable(t);
+  foldLabel();layout();
+}
+function setMode(mode){$('sample').value=mode;render()}
+function chooseWidth(v){
+  cap=Number(v);layout();
+  const view=$('ees-work-content');
+  if(view&&view.clientWidth<=1017)notice('현재 업무 영역이 좁아 두 안의 폭이 같아요. 대화를 닫거나 넓은 화면을 선택해 보세요.');
+}
+$('sample').addEventListener('change',()=>render());
+$('screen').addEventListener('change',layout);
+$('mark').addEventListener('change',measure);
+$('sideBtn').onclick=()=>{sideOpen=!sideOpen;layout()};
+$('chatBtn').onclick=()=>{chat=!chat;layout();if(chat&&$('helper').dataset.float==='true')$('closeChat').focus()};
+$('closeChat').onclick=()=>{chat=false;layout();$('chatBtn').focus()};
+for(const b of list('.switches button'))b.onclick=()=>chooseWidth(b.dataset.cap);
+side.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.id==='sideBtn')return;
+  const group=b.closest('.ew-category');
+  if(b.dataset.action==='workflow'){
+    current=Number(b.dataset.workflowId);
+    if(shell.dataset.narrow==='true')sideOpen=false;
+    render();
+  }else if(b.dataset.action==='category'){
+    if(!group.querySelector('[data-workflow-id]')){notice('이 분류에는 예시 업무가 없어요.');return}
+    group.dataset.closed=sideOpen&&b.getAttribute('aria-expanded')==='true'?'yes':'no';sideOpen=true;layout();
+  }else if(b.dataset.action==='records')render('log');
+  else if(b.dataset.mode==='work')render();
+  else notice('이 시안에서는 업무 화면의 너비만 비교할 수 있어요.');
+});
+desk.addEventListener('input',e=>{const t=e.target.closest('.ew-flow-data');if(t)refreshTable(t)});
+desk.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-flow-page')){refreshTable(b.closest('details'),Number(b.dataset.flowPage));return}
+  switch(b.dataset.action){
+    case 'stage_toggle':stage(b.closest('.ew-run-stage'),b.getAttribute('aria-expanded')==='false');foldLabel();break;
+    case 'stage_fold_all':{const open=!!desk.querySelector('.ew-run-stage[data-open=false]');list('.ew-run-stage',desk).forEach(el=>stage(el,open));foldLabel();break}
+    case 'stage_job':showJob(b.closest('.ew-run-job'));break;
+    case 'stage_jump':jump(b.dataset.nodeId);break;
+    case 'stage_tab':render(b.dataset.tab);break;
+    case 'latest':setMode('before');break;
+    case 'active_runs':setMode('after');break;
+    case 'stage_next':{
+      const next=$('stage-jobs-'+b.dataset.nodeId)?.querySelector('.ew-run-job');
+      if(next)jump(next.dataset.stageJob);else notice('예시 업무의 모든 단계가 완료됐어요.');
+      break;
+    }
+    case 'stage_evidence':if(b.closest('.ew-vd-log')){render();jump(b.dataset.jobId)}else render('log');break;
+    case 'stage_details':notice('이 시안에서는 상단의 예시 결과와 실행 전을 바꿔 볼 수 있어요.');break;
+    case 'job':notice('시안에서는 현재 작업의 입력과 결과만 확인할 수 있어요.');break;
+    default:notice('화면 비교용 예시예요. 실제 저장이나 실행은 하지 않아요.');
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&chat){chat=false;layout();$('chatBtn').focus()}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(e.target.closest('.switches')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();
+    const b=document.querySelector('.switches [data-cap="'+(e.key==='ArrowLeft'?960:1280)+'"]');
+    b.focus();b.click();return;
+  }
+  if(e.target.closest('input,textarea,select,button,summary'))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();chooseWidth(e.key==='ArrowLeft'?960:1280)}
+});
+window.addEventListener('resize',layout);new ResizeObserver(layout).observe(scene);
+render();
+
+</script>
+</body>
+</html>
