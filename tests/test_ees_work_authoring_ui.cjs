@@ -62,7 +62,7 @@ async function submitInline(h){const result=h.designer.handleEvent({type:'submit
 async function beginInline(h,kind){h.click(kind==='stage'?'stage_edit':kind,kind==='stage'?{id:'t0'}:kind==='add_job'?{parent:'t0'}:{});await flush();}
 
 // The work screen's row functions the editor's try calls; the product assembles them into one scope with the editor.
-const tryViewFunctions=['workExecutionModelHTML','workNormalizeRun','workOrderedNodes','workStageRows','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
+const tryViewFunctions=['workFlowEdgeHTML','workFlowVisit','workFlowVisits','workFlowCard','workFlowMark','workExecutionModelHTML','workNormalizeRun','workOrderedNodes','workStageRows','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
 function footerNodes(html){const result={};for(const m of html.matchAll(/<(small|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)){const attributes=m[2],id=attr(attributes,'id'),summary=attributes.match(/data-(procedure|tool)-summary/)?.[0],node={textContent:decode(m[3])};if(id)result['#'+id]=node;if(summary)result['['+summary+']']=node;}return result;}
 function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObserver,legacyToolAuthoring=true,sessionStorage=null}={}){const h={startContexts:[],writes:[],operations:[],reads:[],dialogs:[],proposals:[],markup:'',forms:{},buttons:[],fields:[]};h.hashOf=value=>JSON.stringify(value,(name,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);h.withDraftState=record=>Object.defineProperties(record,{draft_hash:{get(){return h.hashOf(this.draft);},enumerable:true,configurable:true},unpublished_changes:{get(){return Boolean(this.published_version&&this.published&&h.hashOf(this.published)!==h.hashOf(this.draft));},enumerable:true,configurable:true}});h.saves=0;h.workflows=new Map(['w','q'].map(id=>[id,h.withDraftState({id,name:'절차 '+id,system_id:'EMS',can_manage:true,revision:1,published_version:null,draft:definition(id),draft_saved_at:'2026-11-20T02:42:00Z',validation:{revision:1,errors:[],warnings:[]},versions:[]})]));h.state={help:workflowHelp,capabilities:{actor_id:'a',can_author:true,managed_systems:['EMS']},workflows:[...h.workflows.values()],workflow:h.workflows.get('w'),factories:[{id:'f',name:'공장'}],tools:[],native_functions:[],tool_examples:copy(toolExamples),procedure_examples:copy(procedureExamples)};h.selection={system_id:'EMS',workflow_id:'w',mode:'author',chat_id:'private-chat'};
  const noop=()=>{};let dialog=null;
@@ -369,6 +369,56 @@ test('도구 연결: 현재 업무의 공장 is offered only where the procedure
  assert.doesNotMatch(system,/value="factory_id"/);assert.match(system,/<option value="system_id"/);
  // A connection that already uses it stays visible, so the author can see and change it.
  assert.match(apiPickerConfig({factoryAvailable:false,inputs:{site:{context:'factory_id'}}}),/<option value="factory_id" selected/);
+});
+test('47차 도구 찾기: select explicitly, never apply a filtered-out candidate, and keep typed values on return',()=>{
+ const slots={'[data-api-choices]':{},'[data-api-config]':{},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
+ const handlers={};
+ const dialog={classList:{add(){}},querySelector:sel=>slots[sel],addEventListener(k,fn){handlers[k]=fn;},removeEventListener(){}};
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()', {URL,workUI:{esc:x=>String(x??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
+ const op={id:'foo',name:'설비 조회',version:1,state:'active',method:'GET',inputs:[{name:'line',required:true,type:'string',default:'기준'}],fields:[{path:'id',label:'설비 번호',type:'string'}]};
+ const catalog={apis:[op,{...op,id:'hidden',name:'접근 불가',can_use:false}]};
+ const node={id:'first',name:'설비 확인'};
+ picker.open({node,jobs:[node],catalog,confirm:({confirmLabel})=>{assert.equal(confirmLabel,'작업에 적용');return new Promise(()=>{});}});
+ const send=(type,dataset,value='')=>handlers[type]({type,target:{dataset,value,closest(selector){return selector==='[data-api-candidate]'&&dataset.apiCandidate?this:null;},hasAttribute(){return false;}}});
+ const confirm=slots['[data-dialog-confirm]'],list=slots['[data-api-choices]'],config=slots['[data-api-config]'];
+ assert.equal(confirm.disabled,true);assert.equal(config.innerHTML,'');
+ assert.match(list.innerHTML,/설비 조회/);assert.doesNotMatch(list.innerHTML,/접근 불가/);
+ send('click',{apiCandidate:'foo'});
+ assert.equal(confirm.disabled,false);assert.equal(list.hidden,true);assert.match(config.innerHTML,/flow47/);
+ send('input',{apiValue:'line'},'임시 <값>');
+ send('input',{apiSearch:''},'결과 없음');
+ assert.equal(confirm.disabled,true);assert.equal(config.innerHTML,'');assert.doesNotMatch(list.innerHTML,/data-api-candidate/);
+ send('input',{apiSearch:''},'');
+ assert.equal(confirm.disabled,true);
+ send('click',{apiCandidate:'foo'});
+ assert.match(config.innerHTML,/임시 &lt;값/);
+ assert.equal(node.api_binding,undefined);
+});
+test('47차 도구 연결: check prior sources, downstream fields and permissions without replacing confirmation settings',()=>{
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()',{URL});
+ const from={id:'a',name:'설비 조회',api_binding:{operation_id:'query',version:1,inputs:{},outputs:['code']},deps:['manual'],human_confirmation:false,result_block:'list_confirm'};
+ const to={id:'b',name:'상태 확인',api_binding:{operation_id:'check',version:1,inputs:{id:{result:{job_id:'a',field:'code',confirmed:true}}},outputs:[]}};
+ const jobs=[from,to],numbers=new Map([['a','1-1'],['b','2-1']]);
+ const query={id:'query',version:1,inputs:[],fields:[{path:'code',type:'string',label:'설비 번호'}],name:'사내 전용 조회'};
+ const param={name:'id',label:'대상 설비',type:'string'};
+ const catalog={apis:[query,{id:'check',version:1,inputs:[param],fields:[]}]};
+ const choices=picker.sourceChoices(jobs,to,catalog,param,numbers);
+ assert.equal(choices[0].value,'["a","code"]');assert.match(choices[0].label,/1-1 설비 조회 · 설비 번호/);
+ assert.equal(picker.sourceChoices([to,from],to,catalog,param).length,0);
+ const use=picker.receivers(from,jobs,catalog,numbers)[0];
+ assert.equal(use.jobId,'b');assert.equal(use.key,'id');assert.equal(use.targetLabel,'대상 설비');
+ assert.equal(picker.outputIssue(query,['code'],use),'');
+ assert.match(picker.outputIssue(query,[],use),/2-1 상태 확인 · 대상 설비/);
+ assert.match(picker.outputIssue({fields:[]},[],use),/설비 번호/);
+ assert.match(picker.outputIssue({fields:[{path:'code',type:'number'}]},['code'],use),/형식/);
+ from.read_retry=true;
+ const next=picker.buildNode(from,query,{inputs:{},outputs:['code'],raw:{}},jobs);
+ assert.equal(next.read_retry,true);assert.equal(next.human_confirmation,false);assert.equal(next.result_block,'list_confirm');assert.equal(next.deps[0],'manual');
+ query.can_use=false;
+ assert.equal(picker.sourceChoices(jobs,to,catalog,param).length,0);
+ const restricted=picker.describe(from,catalog,jobs);
+ assert.equal(restricted.state,'review');assert.doesNotMatch(JSON.stringify(restricted),/사내 전용 조회|설비 번호/);
+ assert.doesNotMatch(JSON.stringify(picker.describe(to,catalog,jobs)),/설비 번호/);
 });
 test('same failed payload reuses request identity; different payload receives new identity',async()=>{const h=harness();await h.node();h.writeOverride=async()=>{throw new Error('response lost');};h.field('job_guidance','첫 글');h.click('save');await flush();h.click('save');await flush();assert.equal(h.writes[0].request_id,h.writes[1].request_id);h.field('job_guidance','다른 글');h.click('save');await flush();assert.notEqual(h.writes[1].request_id,h.writes[2].request_id);});
 test('revision conflict preserves unsaved text and never silently rebases',async()=>{const h=harness();await h.node();h.field('job_guidance','충돌 전 글');h.writeOverride=async()=>({ok:false,error:{code:'revision_conflict',message:'다른 담당자가 저장했습니다.'}});h.click('save');await flush();assert.equal(h.draft().revision,1);assert.equal(h.draft().dirty,true);assert.equal(h.draft().definition.nodes.j.instructions,'충돌 전 글');assert.match(h.markup,/최신 저장본과 비교/);});
@@ -2755,6 +2805,65 @@ function toolBoard(value=toolBoardDefinition()){const h=harness({legacyToolAutho
 const boardRow=(h,id)=>h.markup.match(new RegExp('<div class="ew-job-row" data-job-id="'+id+'"[\\s\\S]*?</div>'))[0];
 const boardCard=h=>h.markup.match(/<section class="ew-job-tool-summary">[\s\S]*?<\/section>/)[0];
 const boardInfo=h=>h.markup.match(/<section class="ew-content-overview"[^>]*>[\s\S]*?<\/section>/)[0];
+
+test('47차 편집 보드: both ends identify the exact output and input, including after changing the source',async()=>{
+ const value=toolBoardDefinition();
+ const binding=value.nodes.children.api_binding;
+ binding.inputs.id.result.field='title';
+ binding.inputs.limit.constant=724091;
+ const h=toolBoard(value);h.click('stage_toggle',{id:'t'});await flush();
+ const inCard=(el,id)=>el.closest('.ew-editor-flow')?.dataset.flowJob47===id;
+ const field=(id,key,name)=>h.fields.find(el=>inCard(el,id)&&el.dataset[key]===name);
+ const pair=()=>[
+  h.buttons.find(el=>inCard(el,'page')&&el.dataset.to47==='children'),
+  h.buttons.find(el=>inCard(el,'children')&&el.dataset.from47==='page')
+ ];
+ assert.match(boardRow(h,'page'),/class="ew-sequence-no" aria-hidden="true">1\.1<\/span>/);
+ assert.ok(field('page','field47','title').checked);
+ assert.ok(field('children','source47','id'));
+ assert.match(h.markup,/data-in47="limit".*?표시할 문서 수.*?고정값/);
+ assert.doesNotMatch(h.markup,/724091/);
+ for(const edge of pair()){
+  assert.equal(edge.dataset.authorAction,'flow_jump');
+  assert.equal(edge.dataset.path47,'title');assert.equal(edge.dataset.input47,'id');
+  assert.equal(edge.dataset.sourceLabel47,'문서 제목');assert.equal(edge.dataset.targetLabel47,'페이지 ID');
+  assert.match(edge.getAttribute('aria-label'),/1\.1 문서 제목 → 1\.3 페이지 ID/);
+ }
+ const select=field('children','source47','id'),card=select.closest('.ew-editor-flow');
+ // This synthetic board starts without a return link. Use the real change handler for the draft update.
+ card.querySelector=selector=>card.querySelectorAll(selector)[0]||null;
+ select.value=JSON.stringify(['page','id']);
+ h.designer.handleEvent({type:'change',target:select});await flush();
+ const changed=h.draft().definition.nodes.children.api_binding;
+ assert.deepEqual(copy(changed.inputs.id.result),{job_id:'page',field:'id',confirmed:true});
+ assert.equal(changed.inputs.limit.constant,724091);
+ assert.equal(h.draft().dirty,true);assert.equal(h.writes.length,0);
+ for(const edge of pair()){
+  assert.equal(edge.dataset.path47,'id');assert.equal(edge.dataset.input47,'id');
+  assert.equal(edge.dataset.sourceLabel47,'페이지 ID');
+ }
+});
+
+test('47차 편집 보드: incomplete outputs never become editable fields, source options or handoff links',async()=>{
+ for(const outputs of ['title',{title:true}]){
+  const value=toolBoardDefinition();
+  value.nodes.page.api_binding.outputs=outputs;
+  value.nodes.children.api_binding.inputs.id.result.field='title';
+  // At the other end of the board valid earlier sources exist. Its select must be read-only as well.
+  value.nodes.notify.api_binding.outputs=outputs;
+  value.nodes.notify.api_binding.inputs.id.result.job_id='children';
+  const h=toolBoard(value);h.click('stage_toggle',{id:'t'});await flush();
+  for(const id of value.nodes.t.children)assert.ok(boardRow(h,id));
+  const cardId=el=>el.closest('.ew-editor-flow')?.dataset.flowJob47;
+  const controls=h.fields.filter(el=>el.dataset.source47!==undefined||el.dataset.field47!==undefined);
+  assert.ok(controls.some(el=>cardId(el)==='children'));
+  assert.ok(!controls.some(el=>['page','notify'].includes(cardId(el))));
+  assert.ok(!h.buttons.some(el=>el.dataset.from47==='page'||(cardId(el)==='page'&&el.dataset.to47)));
+  assert.doesNotMatch(decode(h.markup),/<option value="\["page","title"\]"/);
+  assert.deepEqual(copy(h.draft().definition.nodes.page.api_binding.outputs),outputs);
+  assert.equal(h.draft().dirty,false);assert.equal(h.writes.length,0);
+ }
+});
 
 test('a procedure whose jobs all use tools opens in the editing screen; no view hides its adding buttons',async()=>{
  const h=toolBoard();
