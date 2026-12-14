@@ -663,10 +663,24 @@ function workMessageReferenceHTML(reference,messageId){
 
 // Reconcile only the source-supplied EES content slot. Retained controls keep
 // focus, selection and browser state; no Native-owned DOM is read or changed.
-function workPatchContent(host,html){
+function workPatchContent(host,html,run){
   const template=document.createElement('template');
   if(!template.content){host.innerHTML=html;return;} // lightweight test DOM
   template.innerHTML=html;
+  // Keep only browsing state for the same job, attempt and result revision.
+  // Rebuild the visible rows from the new, permission-filtered snapshot.
+  if(run){
+    const open=new Map([...host.querySelectorAll('details.ew-flow-data[open]')].map(t=>[t.dataset.key,t]));
+    for(const table of template.content.querySelectorAll('details.ew-flow-data')){
+      const previous=open.get(table.dataset.key);
+      if(!previous)continue;
+      const id=table.dataset.jobId;
+      table.open=true;
+      table.querySelector('input').value=previous.querySelector('input').value;
+      table.dataset.page=previous.dataset.page||'0';
+      workFlowTableUpdate(table,{node:run.definition.nodes[id],saved:run.jobs[id]},0);
+    }
+  }
   const footer=template.content.querySelector('#ees-work-content>.ew-job-actions, #ees-work-content>.ew-next-action');if(footer)template.content.append(footer);
   const key=node=>node.nodeType===1?(node.id || ['name','data-key','data-author-action','data-action'].map(name=>node.getAttribute(name) || '').join('|')+'|'+['data-id','data-job-id','data-workflow-id','data-tab'].map(name=>node.getAttribute(name) || '').join('|')+(['checkbox','radio'].includes(node.type)||node.tagName==='OPTION'?'|'+node.getAttribute('value'):'')):'';
   const same=(a,b)=>a.nodeType===b.nodeType&&a.nodeName===b.nodeName&&key(a)===key(b);
@@ -915,10 +929,11 @@ function workFlowReady(saved={}){
   return selected.length>0&&selected.length===confirmed.size&&selected.every(item=>confirmed.has(item.id));
 }
 // The table renders at most eight rows, only while the result is open.
-function workFlowTableHTML(node,fields,items,total){
+function workFlowTableHTML(node,fields,items,total,saved){
   if(!items.length||!fields.length)return '';
   const {esc}=workUI;
-  return `<details class="ew-flow-data" data-job-id="${esc(node.id)}"><summary>${total>items.length?'선택한':'결과'} ${items.length}건 보기</summary>
+  const identity=JSON.stringify([node.id,saved.current_attempt||saved.attempt_id,saved.result_revision]);
+  return `<details class="ew-flow-data" data-job-id="${esc(node.id)}" data-key="${esc(identity)}"><summary>${total>items.length?'선택한':'결과'} ${items.length}건 보기</summary>
     <div class="ew-flow-search"><input type="search" aria-label="${esc(node.name)} 결과 검색" placeholder="결과에서 검색"><span role="status"></span></div>
     <div class="ew-flow-scroll"><table aria-label="${esc(node.name)} 결과"><thead><tr>${fields.map(f=>`<th scope="col">${esc(f.label)}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
     <div class="ew-flow-pages" hidden><button type="button" data-flow-page="-1">이전</button><span></span><button type="button" data-flow-page="1">다음</button></div>
@@ -930,7 +945,7 @@ function workFlowTableUpdate(table,job,move){
   const {fields,items}=result,query=table.querySelector('input').value.trim().toLowerCase();
   const cell=(item,{path})=>workFlowCell(item,path);
   const rows=items.filter(item=>item?.row&&item.selected!==false&&(!query||fields.some(f=>cell(item,f).toLowerCase().includes(query))));
-  const size=8,pages=Math.ceil(rows.length/size),page=move?Math.max(0,Math.min(pages-1,Number(table.dataset.page)+move)):0;
+  const size=8,pages=Math.ceil(rows.length/size),page=move==null?0:Math.max(0,Math.min(pages-1,Number(table.dataset.page||0)+move));
   const start=page*size;
   table.dataset.page=page;
   table.querySelector('tbody').innerHTML=rows.slice(start,start+size).map(item=>
@@ -1105,7 +1120,7 @@ function workRunFlowHTML(row,data,checkList=''){
       if(items.length!==total)body+=note(`선택한 ${items.length}건${items.length===1?' · '+summarize(items[0]):''}`);
       else if(items.length<=3)body+=items.map(item=>note(summarize(item))).join('');
       else body+=note('첫 번째 결과　'+summarize(items[0]));
-      table=workFlowTableHTML(node,fields,items,total);
+      table=workFlowTableHTML(node,fields,items,total,saved);
     }else body=compact(fields.map(f=>pair(f.label,workFlowCell(items[0],f.path))),4);
     if(!workFlowReady(saved))body=note(state(row))+body;
   }else if(state(row)==='실행 전'){
@@ -1793,7 +1808,7 @@ function createWorkView({callbacks}){
     // Each tab restores its own viewport; a fold does not change which screen this is. Chat visibility and width
     // intentionally do not participate in the work surface's identity.
     const key=[data.capabilities?.actor_id,s.system_id,s.factory_id,s.mode,s.tab,s.run_id,s.workflow_id,s.job_id,tree?'tree':'',tree?s.stage_tab || 'work':''].join('/'),sameTarget=lastKey===key;lastKey=key;host.dataset.eesMode=s.mode || 'work';
-    const paint=html=>{if(sameTarget)workPatchContent(host,html);else host.innerHTML=html;};
+    const paint=html=>{if(sameTarget)workPatchContent(host,html,data.run);else host.innerHTML=html;};
     const treeScreen=tree?workRunTreeHTML(data,s,Object.values(data.run?.definition?.nodes || {}).some(node=>node.type==='j'&&node.mode==='ai')?{modelControls:executionModels()}:{}):null;
     // The editor's try draws work rows inside the editor (design mock 21 revision 2); they need the scope too.
     const authorTry=s.mode==='author'&&Boolean($('#ees-work-designer[data-author-tab="try"]',host));

@@ -756,6 +756,10 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.wait("document.querySelectorAll('[data-stage-job=children] .ew-flow-data tbody tr').length === 1")
         self.assertIn(CHILDREN[1]['title'], self.text(table + ' tbody'))
         self.assertNotIn(CHILDREN[0]['title'], self.text(table + ' tbody'))
+        self.browser.evaluate('window.__eesNativeWorkV1.refresh()')
+        self.assertEqual(self.read(table + ' input[type=search]', 'value'), CHILDREN[1]['id'])
+        self.assertIn(CHILDREN[1]['title'], self.text(table + ' tbody'))
+        self.assertNotIn(CHILDREN[0]['title'], self.text(table + ' tbody'))
         self.click(table + ' summary')
         # The list is confirmed from its row with the reason the product asks for.
         self.click('[data-action=stage_confirm_list][data-job-id=children]')

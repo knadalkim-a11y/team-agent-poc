@@ -1325,7 +1325,8 @@
     if(table){
       const page=event.type==='click'&&target.closest('button[data-flow-page]');
       if(page||event.type==='input'||(event.type==='toggle'&&table.open)){
-        workFlowTableUpdate(table,stageJob(table.dataset.jobId),page?Number(page.dataset.flowPage):0);
+        const move=page?Number(page.dataset.flowPage):event.type==='input'?null:0;
+        workFlowTableUpdate(table,stageJob(table.dataset.jobId),move);
       }
       return;
     }
