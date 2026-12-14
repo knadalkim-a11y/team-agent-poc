@@ -226,7 +226,9 @@ class ModuleParallelismTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0)
         with patch.object(subprocess, "run", side_effect=child), redirect_stderr(io.StringIO()):
             results = runner.run_quick(out, parallel=True)
-        self.assertEqual([item["exit_code"] for item in results], [0, 1, 0, 0])
+        expected = [{"suite": name, "exit_code": int(name == "platform")} for name in runner.QUICK_SUITES]
+        expected.extend({"module": name, "exit_code": 0} for name in runner.QUICK_MODULES)
+        self.assertEqual(results, expected)
 
     def test_parallel_assignments_are_nonempty_subsets_and_exclude_node_wrappers(self):
         for suite, group in runner.PARALLEL_MODULES.items():

@@ -11,6 +11,7 @@ import tempfile
 import time
 from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
+from zlib import error as CompressionError
 
 if __package__:
     from . import build_ees_frontend as frontend, build_ees_webui as branding
@@ -171,12 +172,21 @@ def product_inputs():
     built = ROOT / (os.environ.get("EES_TEST_FRONTEND_DIR") or "dist/frontend")
     try:
         inputs = frontend._source_inputs()
-        if (built / "manifest.json").is_file():
-            matches = frontend._json(built / "manifest.json")["source_inputs"] == inputs
-            yield "화면 빌드 입력 · " + ("소스 일치" if matches else "소스 불일치, 다시 빌드 필요")
+    except (OSError, ValueError, KeyError, TypeError):
+        yield "빌드 자료 확인 불가 · 화면 원본을 확인해 주세요."
+        return
+    try:
+        matches = frontend._json(built / "manifest.json")["source_inputs"] == inputs
+        yield "화면 빌드 입력 · " + ("소스 일치" if matches else "소스 불일치, 다시 빌드 필요")
+    except FileNotFoundError:
+        yield "화면 빌드 입력 · 없음, EES_TEST_FRONTEND_DIR 확인 필요"
+    except (OSError, ValueError, KeyError, TypeError):
+        yield "화면 빌드 자료 확인 불가 · manifest.json 확인 필요"
+    # A packaged product can still be tested without the local frontend build.
+    try:
         yield "제품 wheel · " + wheel_status(directory, inputs)
-    except (OSError, ValueError, KeyError, TypeError, BadZipFile):
-        yield "빌드 자료 확인 불가 · 화면 원본과 manifest.json, 제품 wheel 확인 필요"
+    except (OSError, ValueError, KeyError, TypeError, BadZipFile, CompressionError, RuntimeError, EOFError):
+        yield "제품 wheel · 빌드 자료 확인 불가, manifest.json과 제품 파일 확인 필요"
 
 
 def wheel_status(directory, inputs):

@@ -91,6 +91,7 @@ class ChangeTests(unittest.TestCase):
         plan = log.getvalue()
         self.assertIn("제품 의존성 목록 확인 불가", plan)
         self.assertIn("EES_TEST_CHROME 설정 필요", plan)
+        self.assertIn("화면 빌드 입력 · 없음", plan)
         self.assertIn("제품 wheel · 없음", plan)
         self.assertIn("ees_delivery_suite.py --module test_ees_execution_ui.cjs", plan)
         self.assertNotIn("node tests/", plan)
@@ -127,7 +128,12 @@ class ChangeTests(unittest.TestCase):
         self.assertIn("누락·버전 차이 201개", report)
         self.assertIn("화면 빌드 입력 · 소스 불일치", report)
         (root / "manifest.json").write_text("{", encoding="utf-8")
-        self.assertIn("빌드 자료 확인 불가", "\n".join(changes.product_inputs()))
+        with patch.object(changes, "wheel_status", return_value="독립 확인"):
+            report = "\n".join(changes.product_inputs())
+        self.assertIn("화면 빌드 자료 확인 불가", report)
+        self.assertIn("제품 wheel · 독립 확인", report)
+        with patch.object(changes, "wheel_status", side_effect=changes.CompressionError):
+            self.assertIn("제품 wheel · 빌드 자료 확인 불가", "\n".join(changes.product_inputs()))
 
     def test_shared_css_or_patch_keeps_quick_and_mock_checks_in_mixed_change(self):
         # Common CSS in #162 and #164–167 also affects screens outside the named feature.
