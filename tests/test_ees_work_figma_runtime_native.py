@@ -856,8 +856,15 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         record = '#stage-under-pump .ew-vd-evidence-toggle[data-action=stage_evidence]'
         folds = lambda: self.browser.evaluate("[...document.querySelectorAll('.ew-run-stage[data-stage=stage] [data-stage-job]')].map(e=>[e.dataset.stageJob,e.dataset.expanded,e.querySelector('.ew-run-job-toggle').dataset.action])")
         sent = lambda: [body for body in self.server.workspace_commands[writes:] if body.get('action') != 'save_ui']
-        # Before the round the first stage shows jobs without mutation controls. Opening a job
-        # reveals its instructions and fields which wait for 시작 as its answer does.
+        def assert_manual_job(job_id, instructions):
+            # The guide and controls occupy separate areas. Check their visible text independently of DOM order.
+            under = f'#stage-under-{job_id}'
+            self.assertEqual(self.text(under + ' .ew-flow-manual').split(), ('담당자가 할 일 ' + instructions).split())
+            self.assertEqual(self.text(under + ' [data-job-record]').strip(), '아직 기록이 없습니다.')
+            self.assertEqual(self.text(under + ' [data-action=stage_evidence]').strip(), '기록')
+            self.assertEqual(self.text(under + ' [data-action=job]').strip(), '작업 화면 열기')
+
+        # Before the round the stage shows the instructions. Opening the job reveals fields that wait for 시작.
         self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
         self.unfold_stage('stage')
         self.assertEqual(folds(), [['pump', 'false', 'stage_job'], ['look', 'false', 'stage_job']])
@@ -867,8 +874,8 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # The area holds the values, one line of what is on record and the ways on; the record of answers itself
         # stays behind its own control.
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#stage-evidence-pump')"))
-        self.assertEqual(self.text('#stage-under-pump').split(),
-                         '펌프 압력계의 값을 읽어 적습니다. 입력 압력 bar 비고 아직 기록이 없습니다. 기록 작업 화면 열기'.split())
+        assert_manual_job('pump', '펌프 압력계의 값을 읽어 적습니다.')
+        self.assertEqual(self.text('#stage-values-pump').split(), '입력 압력 bar 비고'.split())
         self.assertEqual(self.read(record, 'ariaExpanded'), 'false')
         # Folded again, so that what shows after 시작 is what 시작 opened.
         self.click('[data-stage-job=pump] .ew-run-job-toggle')
@@ -888,8 +895,7 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         # its screen (자세히 until design mock 24 revision 4).
         self.unfold_job('look')
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#stage-values-look,#stage-evidence-look')"))
-        self.assertEqual(self.text('#stage-under-look').split(),
-                         '누수나 파손이 없는지 봅니다. 아직 기록이 없습니다. 기록 작업 화면 열기'.split())
+        assert_manual_job('look', '누수나 파손이 없는지 봅니다.')
         self.assertEqual(self.read('#stage-under-look [data-action=job]', 'dataset.jobId'), 'look')
         self.click('[data-stage-job=look] .ew-run-job-toggle')
         self.wait("document.querySelector('[data-stage-job=look]')?.dataset.expanded === 'false'")
