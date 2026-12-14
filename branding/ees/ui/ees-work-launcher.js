@@ -999,11 +999,26 @@
       selection.stage_verdict_job='';render();
       focusRunRow(runPanel()?.querySelector?.('[data-action=stage_fold_all]'));return;
     }
+    if(action==='stage_flow_back'){
+      const visit=workFlowVisits.get(target);
+      if(!visit||visit.state.scope!==workStageValueScope(state,selection))return;
+      for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
+      setStageOpen(visit.state.open);
+      selection.stage_evidence=visit.state.evidence;
+      selection.stage_record=visit.state.records;
+      render();workFlowMark(runPanel().querySelector('#ees-work-content'),visit,true);return;
+    }
     if(action==='stage_jump'){
       const job=stageJob(data.nodeId);if(!job)return;
       for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
+      const visit=data.other47&&workFlowVisit(target,runPanel().querySelector('#ees-work-content'),{
+        scope:workStageValueScope(state,selection),open:workRunOpenStages(state,selection),
+        evidence:idList(selection.stage_evidence),records:idList(selection.stage_record)
+      });
       openJob(job.node.id);selection.stage_tab='work';selection.stage_tool='';selection.stage_verdict_job='';
-      render();const toggle=jobToggle(job.node.id);
+      render();
+      if(visit){workFlowMark(runPanel().querySelector('#ees-work-content'),visit);return;}
+      const toggle=jobToggle(job.node.id);
       focusRunRow(toggle);toggle?.scrollIntoView?.({block:'center'});return;
     }
     if(action==='stage_toggle'){
@@ -1317,6 +1332,11 @@
     catch(failure){error=failure.message;render();}
   }
   function handleEvent(event){
+    if(['mouseover','mouseout','focusin','focusout'].includes(event.type)){workFlowPoint(event);return;}
+    if(event.type==='keydown'&&event.key==='Escape'&&!event.isComposing&&event.keyCode!==229&&event.target.closest?.('[data-flow-job47]')&&!event.target.closest('input,select,textarea')){
+      const back=event.target.closest('[data-flow-job47]').querySelector('[data-back47]');
+      if(back){event.preventDefault();event.stopPropagation();back.click();return;}
+    }
     if(stageMenuEvent(event)||workUI.menuEvent(event))return;
     const author=designer.handleEvent?.(event);if(author?.handled){if(author.preventDefault){event.preventDefault();if(event.type==='keydown'&&event.key==='Escape')event.stopPropagation();}return;}
     const target=event.target;if(event.type==='submit'&&target.closest?.('[data-ees-work]')){event.preventDefault();return;}if(event.type==='keydown'&&event.repeat&&target.closest?.('[data-mutation]')){event.preventDefault();event.stopImmediatePropagation();return;}if(!target?.closest?.('[data-ees-work]'))return;
@@ -1420,7 +1440,7 @@
     if(screen().chatReady)syncMessageReferences();
   }
   function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
-  const boundHosts=new Set(),renderedReferenceHosts=new Set(),eventTypes=['click','input','compositionend','change','toggle','keydown','submit'];
+  const boundHosts=new Set(),renderedReferenceHosts=new Set(),eventTypes=['click','input','compositionend','change','toggle','keydown','submit','mouseover','mouseout','focusin','focusout'];
   function bindHosts(){
     // Visible message cards remain owned hosts between reference polls.
     const hosts=source()?.hosts?.() || {},current=new Set([hosts.panel,hosts.overlays,...[...renderedReferenceHosts].filter(host=>host.isConnected)].filter(Boolean));

@@ -877,6 +877,112 @@ function createWorkDesigner({callbacks}) {
     return `<section class="ew-factory-differences" aria-label="공장별 적용 내용"><h3>${esc(heading)}</h3>${preview ? `<p>저장한 절차 기준 · 제외 작업 ${skipped}개 · 확인 필요 ${undecided}개</p>` : ''}${values ? `<dl class="ew-factory-values">${values}</dl>` : ''}</section>`;
   }
 
+  // Keep stage prerequisites available to the picker without writing them into the draft.
+  function apiJobs(all=orderedNodes()){
+    const byId=Object.fromEntries(all.map(n=>[n.id,n]));
+    return all.filter(n=>n.type==='j').map(job=>({...job,prerequisites:workJobPrerequisites(job,byId)}));
+  }
+  function apiJobNumbers(all=orderedNodes()){
+    const stages=all.filter(n=>n.type==='t'),numbers=new Map();
+    stages.forEach((stage,s)=>all.filter(n=>n.type==='j'&&parentOf(n)===stage.id).forEach((job,i)=>numbers.set(job.id,`${s+1}.${i+1}`)));
+    return numbers;
+  }
+  // The board and picker both edit the procedure draft. Only show the labels
+  // of fixed values here, never their contents or historical response samples.
+  function apiBoardFlow(node,jobs,numbers){
+    const catalog=catalogFeature(),binding=node.api_binding;
+    if(!catalog||!binding||node.mode!=='tool')return '';
+    const operation=job=>catalog.apis.find(t=>t.id===job.api_binding?.operation_id&&t.version===job.api_binding.version&&t.can_use!==false);
+    const op=operation(node);
+    if(!op)return '';
+    const selectedOutputs=Array.isArray(binding.outputs)?binding.outputs:null;
+    const edit=canAuthor()&&op.state==='active'&&!pendingProposal&&!!selectedOutputs;
+    const edge=(direction,other,path,input,sourceLabel,targetLabel)=>{
+      const number=numbers.get(other.id);
+      const endpoints=direction==='from'?[number,numbers.get(node.id)]:[numbers.get(node.id),number];
+      const title=`${endpoints[0]} ${sourceLabel} → ${endpoints[1]} ${targetLabel} · ${other.name} 작업으로 이동`;
+      return workFlowEdgeHTML({direction,other:other.id,stage:parentOf(other),number,name:other.name,path,input,title,sourceLabel,targetLabel,author:true});
+    };
+    const parts=op.inputs.map(f=>{
+      const name=f.label||f.name,src=binding.inputs?.[f.name],ref=src?.result;
+      const previous=ref&&jobs.find(j=>j.id===ref.job_id);
+      const output=previous&&operation(previous)?.fields.find(x=>x.path===ref.field&&Array.isArray(previous.api_binding.outputs)&&previous.api_binding.outputs.includes(x.path));
+      const label=output?.label||ref?.field;
+      const origin=ref?output?edge('from',previous,ref.field,f.name,label,name):'<span class="problem47">앞 작업 연결을 확인해 주세요.</span>':'';
+      const current=ref?output?numbers.get(previous.id)+' · '+label:'연결 확인 필요':src?.input?'실행할 때 직접 입력':src?.context==='factory_id'?'현재 업무의 공장':src?.context?'현재 업무의 시스템':src?'고정값':'전달하지 않음';
+      const choices=edit?workApiPicker.sourceChoices(jobs,node,catalog,f,numbers):[];
+      const selected=ref&&JSON.stringify([ref.job_id,ref.field]);
+      const options=choices.filter(c=>c.value!==selected).map(c=>`<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
+      const source=edit&&choices.length?`<select data-source47="${esc(f.name)}" aria-label="${esc(name)}의 출처"><option value="">${esc(current)}</option>${options}<option value="settings">입력 방식 변경…</option></select>`:ref?'':`<div class="sub47">${esc(current)}</div>`;
+      return `<section class="in47" data-in47="${esc(f.name)}"><div class="row47"><b>${esc(name)}</b><span class="amount47">${f.type==='array'?'여러 개를 한 번에':'한 개만'}</span></div>${source}${origin}</section>`;
+    });
+    const arrow='<div class="arrow47" aria-hidden="true"><i></i></div>';
+    const inputs=`<div class="left47"><h4>필요한 데이터</h4>${parts.join('')||'<div class="in47">따로 넣을 값이 없어요.</div>'}</div>`;
+    const button=canAuthor()&&!pendingProposal?b('도구 변경','job_api_setup',`data-id="${esc(node.id)}" class="btn47" aria-label="${esc(node.name)} 도구 변경" aria-haspopup="dialog"`):'';
+    const action=`<div class="now47"><h4>도구 동작</h4><div class="tool47"><div class="toolText47"><strong>${esc(op.name)}</strong><p>${esc(op.purpose||node.instructions||'')}</p></div>${button}</div></div>`;
+    const outputs=op.fields.map(f=>{
+      const checked=selectedOutputs?.includes(f.path),label=esc(f.label||f.path);
+      if(!checked&&!edit)return '';
+      const control=edit?`<label><input type="checkbox" data-field47="${esc(f.path)}" ${checked?'checked':''}>${label}</label>`:`<span>${label}</span>`;
+      return `<div class="outRow47" data-out47="${esc(f.path)}">${control}</div>`;
+    }).join('');
+    const links=workApiPicker.receivers(node,jobs,catalog,numbers).map(use=>{
+      const target=jobs.find(j=>j.id===use.jobId);
+      if(!target||!operation(target))return '';
+      const issue=workApiPicker.outputIssue(op,selectedOutputs||[],use);
+      if(issue)return `<div class="problem47">${esc(issue)}</div>`;
+      return `<div class="send47"><div><b>${esc(use.label)}</b> 연결</div>${edge('to',target,use.path,use.key,use.label,use.targetLabel)}</div>`;
+    }).join('');
+    const result=`<div class="out47"><h4>받을 결과</h4><div class="result47">${outputs||'받을 항목이 없습니다.'}</div>${links}</div>`;
+    const info=op.inputs.map(f=>esc(f.label||f.name)+' ('+esc(f.name)+')').join(' · ');
+    const fields=op.fields.map(f=>esc(f.label||f.path)+' ('+esc(f.path)+')').join(' · ');
+    return `<div class="ew-editor-flow" data-flow-job47="${esc(node.id)}" data-flow-number47="${esc(numbers.get(node.id))}"><div class="trace47" hidden></div><div class="flow47">${inputs}${arrow}${action}${arrow}${result}</div>
+      <div class="problem47" role="alert"></div><details class="api47"><summary>API 상세</summary><div>입력　${info||'없음'}</div><div>결과　${fields||'없음'}</div></details></div>`;
+  }
+  function updateApiBoard(target){
+    const card=target.closest('.ew-editor-flow'),catalog=catalogFeature();
+    const jobs=orderedNodes().filter(j=>j.type==='j'),node=jobs.find(j=>j.id===card.dataset.flowJob47);
+    const binding=node?.api_binding;
+    const op=binding&&catalog?.apis.find(t=>t.id===binding.operation_id&&t.version===binding.version&&t.can_use!==false&&t.state==='active');
+    if(!op||!Array.isArray(binding.outputs)||busy||!canAuthor()||pendingProposal){paint();return;}
+    const {source47:input,field47:path}=target.dataset;
+    const errorBox=card.querySelector('[role=alert]');
+    const undo=reason=>{
+      if(input)target.value='';else target.checked=binding.outputs.includes(path);
+      errorBox.textContent=reason;target.focus({preventScroll:true});errorBox.scrollIntoView({block:'nearest'});
+    };
+    capture();
+    try{
+      if(input){
+        if(!target.value)return;
+        if(target.value==='settings'){target.value='';return openApiJobSetup(node.id);}
+        const field=op.inputs.find(f=>f.name===input);
+        const source=field&&workApiPicker.sourceChoices(apiJobs(),node,catalog,field).find(c=>c.value===target.value);
+        if(!source)return undo('이 작업에 사용할 수 있는 결과를 선택해 주세요.');
+        const [job_id,path]=JSON.parse(source.value);
+        const inputs={...binding.inputs,[input]:{result:{job_id,field:path,confirmed:true}}};
+        const changed=workApiPicker.buildNode(node,op,{inputs,outputs:binding.outputs,raw:{}},jobs);
+        node.inputs=changed.inputs;node.deps=changed.deps;
+        if(changed.api_generated_deps)node.api_generated_deps=changed.api_generated_deps;
+        else delete node.api_generated_deps;
+        binding.inputs=inputs;
+      }else{
+        const outputs=op.fields.filter(f=>f.path===path?target.checked:binding.outputs.includes(f.path)).map(f=>f.path);
+        const uses=workApiPicker.receivers(node,jobs,catalog,apiJobNumbers());
+        const issue=uses.filter(u=>u.path===path).map(u=>workApiPicker.outputIssue(op,outputs,u)).find(Boolean);
+        if(issue)return undo(issue);
+        if(op.fields.length&&!outputs.length)return undo('받을 항목을 하나 이상 선택해 주세요.');
+        binding.outputs=outputs;
+      }
+    }catch(e){return undo(e.message);}
+    const trace=workFlowVisits.get(card.querySelector('[data-back47]'));
+    clearJobArgumentDrafts(node);dirty=true;stash();paint();
+    const root=itemScroller(),current=workFlowCard(root,node.id);
+    if(trace)workFlowMark(root,trace);
+    const next=Array.from(current?.querySelectorAll('[data-source47],[data-field47]')||[]).find(el=>input?el.dataset.source47===input:el.dataset.field47===path);
+    next?.focus({preventScroll:true});
+  }
+
   function structureHTML(diff){
     const all=orderedNodes(),stages=all.filter(node=>node.type==='t'),detachedInline=inlineEdit&&inlineEdit.kind!=='add_stage'&&!stages.some(stage=>stage.id===(inlineEdit.kind==='stage'?inlineEdit.id:inlineEdit.parent));
     const selectedSite = !scopeLoading && factories().find(item => item.id === selection.factory_id && (!item.system_id || item.system_id === workflowSystemName()));
@@ -888,8 +994,9 @@ function createWorkDesigner({callbacks}) {
       if (result === null) return '<small class="ew-author-tag" data-factory-condition="unknown">공장 조건 확인 필요</small>';
       return '';
     };
-    const orderedJobs=all.filter(node=>node.type==='j');
-    const simple=simpleSequence(stages),grouped=stages.length>1;
+    const orderedJobs=apiJobs(all);
+    const simple=simpleSequence(stages),grouped=stages.length>1,numbers=apiJobNumbers(all);
+    const showStageNumber=orderedJobs.some(job=>job.api_binding);
     const stageHTML=(stage,index)=>{
       const children=orderedJobs.filter(node=>parentOf(node)===stage.id),open=simple||expandedStage===stage.id;
       const tool=new Map(children.map(job=>[job.id,toolStatus(job,orderedJobs)]));
@@ -906,12 +1013,12 @@ function createWorkDesigner({callbacks}) {
         const status=tool.get(job.id),id=esc(job.id);
         const method=status.state==='unconnected'?'도구 사용':jobModeText(job);
         const details=method==='사람이 확인'&&manual?'':`<small class="ew-job-meta">${esc(method)}${toolSourceHTML(status)}</small>`;
-        const text=`<span class="ew-sequence-no" aria-hidden="true">${i+1}</span><span class="ew-job-row-label"><span>${esc(job.name)}${toolChipHTML(status.state)}</span>${details}</span>${conditionBadge(job.id)}${proposalMark(job.id,diff)}`;
+        const text=`<span class="ew-sequence-no" aria-hidden="true">${showStageNumber?numbers.get(job.id):i+1}</span><span class="ew-job-row-label"><span>${esc(job.name)}${toolChipHTML(status.state)}</span>${details}</span>${conditionBadge(job.id)}${proposalMark(job.id,diff)}`;
         const openJob=b(text+`<span class="ew-job-edit-label">${canAuthor()?'수정':'보기'}</span>`,'node',`data-id="${id}" class="ew-author-job"`);
         const connect=job.mode==='tool'&&!job.api_binding&&catalogFeature()&&canAuthor()?b('도구 연결','job_api_setup',`data-id="${id}" class="ew-author-link ew-api-row-action" aria-label="${esc(job.name)} 도구 연결"`):'';
         const button=canAuthor()?b(icon('a953c'),'job_menu',`data-id="${id}" class="ew-job-menu-button" aria-label="${esc(job.name)} 메뉴" aria-expanded="${jobMenu===job.id}" aria-haspopup="menu"`):'';
         const actions=button&&jobMenu===job.id?`<div class="ew-job-menu" role="menu" aria-label="${esc(job.name)} 메뉴">${b('작업 복제','sequence_copy',`data-id="${id}" data-mutation`)}${grouped?b('다른 단계로 옮기기','sequence_move',`data-id="${id}" data-mutation`):''}${b('작업 삭제','delete_node',`data-id="${id}" class="ew-danger" data-mutation`)}</div>`:'';
-        return `<div class="ew-job-row" data-job-id="${id}" data-returned="${returnedJob===job.id}">${openJob}${connect}${button}${actions}</div>`;
+        return `<div class="ew-job-row" data-job-id="${id}" data-returned="${returnedJob===job.id}">${openJob}${connect}${button}${actions}</div>${apiBoardFlow(job,orderedJobs,numbers)}`;
       };
       const description=inlineEdit?.kind==='stage'&&inlineEdit.id===stage.id?inlineHTML():simple?'':`<div class="ew-stage-description"><p>${esc(stage.description || '')}</p>${canAuthor()?b('단계 정보 수정','stage_edit',`data-id="${esc(stage.id)}" class="ew-author-link"`):''}</div>`;
       const add=canAuthor()&&children.length&&!inlineEdit?b(icon('9ce50')+'작업 추가','add_job',`data-parent="${esc(stage.id)}" class="ew-author-link"`):'';
@@ -1082,7 +1189,7 @@ function createWorkDesigner({callbacks}) {
     let result;
     try{
       result=await workApiPicker.open({
-        node:original,catalog:catalogFeature(),needsFirstSave:isNewProcedure(),jobs:orderedNodes().filter(job=>job.type==='j'),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
+        node:original,catalog:catalogFeature(),numbers:apiJobNumbers(),needsFirstSave:isNewProcedure(),jobs:apiJobs(),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
         restoreFocus:()=>{if(key()===context&&selectedNode===view)(host?.querySelector?.('[data-author-action=job_api_setup][data-id='+JSON.stringify(jobId)+']')||host?.querySelector?.('[data-author-action=job_api_setup]'))?.focus?.({preventScroll:true});}
       });
     }finally{jobToolSetupPending=false;}
@@ -1092,7 +1199,7 @@ function createWorkDesigner({callbacks}) {
       await openApiCatalogForJob(async id=>{
         if(context===key()&&atRevision===revision&&canAuthor()){
           const retained=nodes(editor).find(job=>job.id===jobId);
-          if(JSON.stringify(retained)===before)await openApiJobSetup(jobId,{...result.register,...(id?{id,query:''}:{})});
+          if(JSON.stringify(retained)===before)await openApiJobSetup(jobId,{...result.register,...(id?{id,query:'',choosing:false}:{})});
         }
       },jobId);
       return;
@@ -2348,6 +2455,18 @@ function createWorkDesigner({callbacks}) {
     if(action==='inline_cancel'){const edit=inlineEdit,stage=nodes(editor).find(node=>node.type==='t'&&node.id===(edit?.kind==='stage'?edit.id:edit?.parent));inlineEdit=null;if(!stage)focusAction('add_stage');else if(edit?.kind==='stage')focusAction('stage_edit',edit.id);else focusAction('add_job','',edit.parent,edit.repeat);stash();paint();return;}
     if(action==='inline_apply'){applyInline();return;}
     if(action==='check_item_remove'){const node=nodes(editor).find(item=>item.id===selectedNode),items=Array.isArray(node?.confirmation_items)?node.confirmation_items:[],index=items.findIndex(item=>item.id===target.dataset.item);if(!node)return;if(index>=0){items.splice(index,1);dirty=true;}focusRequest={field:'#ew-check-item-'+(index>=0?Math.min(index,items.length):items.length)};stash();paint();return;}
+    if(action==='flow_jump'){
+      const job=nodes(editor).find(n=>n.id===target.dataset.id&&n.type==='j');
+      if(!job)return;
+      const visit=workFlowVisit(target,itemScroller(),{context:key(),stage:expandedStage});
+      if(!visit)return;
+      expandedStage=parentOf(job);jobMenu='';stash();paint();workFlowMark(itemScroller(),visit);return;
+    }
+    if(action==='flow_back'){
+      const visit=workFlowVisits.get(target);
+      if(!visit||visit.state.context!==key())return;
+      expandedStage=visit.state.stage;jobMenu='';stash();paint();workFlowMark(itemScroller(),visit,true);return;
+    }
     if(action==='stage_toggle'){expandedStage=expandedStage===target.dataset.id?'':target.dataset.id;jobMenu='';focusAction('stage_toggle',target.dataset.id);stash();paint();return;}
     if(action==='job_menu'||action==='stage_menu'){if(!canAuthor())return;jobMenu=jobMenu===target.dataset.id?'':target.dataset.id;focusAction(action,target.dataset.id);paint();return;}
     if(action==='api_catalog_return'){legacyListOpen=false;apiCatalog.showList();return;}
@@ -2471,6 +2590,9 @@ function createWorkDesigner({callbacks}) {
     // A key pressed while a name is still being composed (Korean input) belongs to the input method: Esc there ends
     // the composition, and must not close the row and drop the name.
     if(event.type==='keydown'&&(event.isComposing||event.keyCode===229)&&target.closest?.('#ew-stage-editor'))return {handled:false,preventDefault:false};
+    if(event.type==='change'&&(target.dataset?.source47!==undefined||target.dataset?.field47!==undefined)&&target.closest?.('.ew-editor-flow')){
+      updateApiBoard(target)?.catch(reason=>{error=reason.message;paint();});return {handled:true,preventDefault:false};
+    }
     const listEvent=procedureListEvent(event);if(listEvent)return listEvent;
     if(catalogActive()){const result=apiCatalog.handle(event);if(result)return result;}const tryResult=tryEvent(event);if(tryResult)return tryResult;const authoredResult=legacyAuthoring()&&authoredEvent(event);if(authoredResult)return authoredResult;if(['input','change'].includes(event.type)&&target.closest?.('#ew-procedure-info')&&['overview_name','overview_category','overview_description'].includes(target.name)){
       if(canAuthor()&&editor)capture();

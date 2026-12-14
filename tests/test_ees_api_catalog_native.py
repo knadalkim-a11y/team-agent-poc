@@ -1,6 +1,6 @@
 """Product browser evidence for the API screens.
 
-Registration and task connection follow the v11 frames. The list and editing follow
+Registration follows v11, with the task connection flow from design mock 47. The list and editing follow
 design mock 17 revision 2. API detail follows mock 26 revision 2 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
 """
 import asyncio
@@ -405,19 +405,54 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertFalse(self.read('[data-api-job-binding]', 'isConnected'))
         for job, op in (('job-0', reader), ('job-1', writer)):
             self.click('[data-job-id="' + job + '"] [data-author-action=job_api_setup]')
+            self.assertTrue(self.read('#ees-work-dialog[open] [data-dialog-confirm]', 'disabled'))
             self.click('[data-api-candidate="' + op['id'] + '"]')
+            self.assertFalse(self.read('#ees-work-dialog[open] [data-api-choices]', 'checkVisibility()'))
+            self.assertEqual(self.text('[data-api-config] .tool47 strong'), op['name'])
             self.choose('[data-api-source="equipmentId"]', 'constant')
             self.fill('[data-api-value="equipmentId"]', 'EQ-100')
             if job == 'job-1':
                 self.choose('[data-api-source="code"]', 'result')
+                self.click('#ees-work-dialog [data-dialog-confirm]')
+                self.assertTrue(self.browser.evaluate("document.activeElement.matches('[data-api-result=code]')"))
+                self.assertIn('앞 작업', self.text('[data-api-picker-error]'))
+                self.assertEqual(self.read('[data-api-value="equipmentId"]', 'value'), 'EQ-100')
                 self.choose('[data-api-result="code"]', '["job-0","code"]')
+                self.assertIn('설비 알람 조회 · 알람 코드', self.read('[data-api-result=code]', 'selectedOptions[0].textContent'))
             self.click('#ees-work-dialog [data-dialog-confirm]')
             self.wait("!document.querySelector('#ees-work-dialog[open]')")
-        # What a job takes and gives back is on its page; its row says which job it takes a result from.
+        # Both directions describe the same output → input without exposing literal values in the board.
+        # The tool cards can scroll the last focused job into view. Compare the same scroll origin.
+        self.browser.evaluate("document.querySelector('[data-stage-id=stage]').closest('.ew-author-scroll').scrollTop = 0")
         self.capture_state('task-mapped', '[data-job-id=job-1] .ew-job-from')
         self.assertFalse(self.read('[data-api-job-binding]', 'isConnected'))
         self.assertFalse(self.read('.ew-job-row [data-author-action=job_api_setup]', 'isConnected'))
         self.assertEqual(self.text('[data-job-id=job-1] .ew-job-from'), '앞 작업 ‘설비 알람 조회’ 결과 사용')
+        board = '[data-flow-job47=job-0]'
+        self.assertNotIn('EQ-100', self.text(board))
+        self.assertIn('알람 확인 등록', self.text(board + ' [data-to47=job-1][data-path47=code][data-input47=code]'))
+        self.assertIn('설비 알람 조회', self.text('[data-flow-job47=job-1] [data-from47=job-0][data-path47=code][data-input47=code]'))
+        self.click(board + ' [data-field47=code]')
+        self.assertTrue(self.read(board + ' [data-field47=code]', 'checked'))
+        self.assertIn('알람 확인 등록', self.text(board + ' [role=alert]'))
+        # The full editor must also prevent removing a referenced output or changing to a tool without it.
+        self.click(board + ' [data-author-action=job_api_setup]')
+        self.assertEqual(self.read('[data-api-value=equipmentId]', 'value'), 'EQ-100')
+        self.assertIn('알람 확인 등록', self.text('[data-api-config] .send47'))
+        self.click('[data-api-output=code]')
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.assertTrue(self.browser.evaluate("document.activeElement.matches('[data-api-output=code]')"))
+        self.assertIn('알람 확인 등록', self.text('[data-api-picker-error]'))
+        self.click('[data-api-output=code]')
+        self.click('[data-api-change]')
+        self.click('[data-api-candidate="' + writer['id'] + '"]')
+        self.click('#ees-work-dialog [data-dialog-confirm]')
+        self.assertTrue(self.read('#ees-work-dialog[open] [data-api-change]', 'checkVisibility()'))
+        self.assertIn('알람 코드', self.text('[data-api-picker-error]'))
+        self.click('#ees-work-dialog [data-dialog-cancel]')
+        self.wait("!document.querySelector('#ees-work-dialog[open]')")
+        self.assertTrue(self.read(board + ' [data-field47=code]', 'checked'))
+        self.assertEqual(self.text(board + ' .tool47 strong'), '설비 알람 조회')
         self.click('[data-author-action=node][data-id=job-0]')
         self.wait("document.querySelector('.ew-tool-card .ew-tool-card-io')?.checkVisibility()")
         self.assertIn('EQ-100', self.text('.ew-tool-card-io'))
@@ -433,6 +468,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.wait("document.querySelector('[data-author-status]')?.dataset.dirty === 'false'")
         saved = self.state(workflow_id=key)['workflow']['draft']['nodes']
         self.assertEqual(saved['job-0']['api_binding']['operation_id'], reader['id'])
+        self.assertEqual(saved['job-0']['api_binding']['outputs'], ['code', 'state'])
         self.assertEqual(saved['job-1']['api_binding']['operation_id'], writer['id'])
         source = saved['job-1']['api_binding']['inputs']['code']['result']
         self.assertEqual(source, {'job_id':'job-0', 'field':'code', 'confirmed':True})

@@ -1004,7 +1004,7 @@ function workFlowState(s){
 }
 function workFlowFields(row){
   const {node,api,saved}=row,labels=workFlowCurrent(saved)&&saved.result?.field_labels;
-  return (node.api_binding?.outputs||[]).map(path=>({path,label:
+  return (Array.isArray(node.api_binding?.outputs)?node.api_binding.outputs:[]).map(path=>({path,label:
     (labels&&Object.hasOwn(labels,path)&&labels[path])||api?.fields?.find(f=>f.path===path)?.label||path}));
 }
 function workFlowCell(item,path){
@@ -1029,6 +1029,13 @@ function workFlowCompact(result){
   if(many)return total+'건'+(total!==items.length?' 중 '+items.length+'건 선택':'');
   return fields.slice(0,2).map(f=>f.label+' '+workFlowCell(items[0],f.path)).join(' · ');
 }
+function workFlowEdgeHTML({direction,other,number,name,path,input,title,sourceLabel,targetLabel,stage,author=false}){
+  const {esc}=workUI,id=esc(other);
+  const action=author?`data-author-action="flow_jump" data-id="${id}"`:`data-action="stage_jump" data-node-id="${id}"`;
+  const arrow=direction==='to'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>':'';
+  const go='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>';
+  return `<button type="button" class="edge47 ${direction}" ${action} data-${direction}47="${id}" data-other47="${id}" data-stage47="${esc(stage||'')}" data-path47="${esc(path)}" data-input47="${esc(input)}" data-source-label47="${esc(sourceLabel||path)}" data-target-label47="${esc(targetLabel||input)}" title="${esc(title)}" aria-label="${esc(title)}">${arrow}<span class="num47">${esc(number)}</span><span class="edgeName">${esc(name)}</span>${go}</button>`;
+}
 function workRunFlowHTML(row,data,checkList=''){
   const {node,saved,api,sources,prior,next}=row,{esc}=workUI,binding=node.api_binding;
   const manual=(node.mode||'human')==='human'&&!binding;
@@ -1038,7 +1045,6 @@ function workRunFlowHTML(row,data,checkList=''){
   const jump=r=>`<button type="button" class="ew-flow-jump" data-action="stage_jump" data-node-id="${esc(r.node.id)}">${esc(caption(r))}</button>`;
   const pair=(key,value)=>`<span class="ew-flow-pair"><span>${esc(key)}</span><b>${esc(value)}</b></span>`;
   const note=txt=>`<span class="ew-flow-note">${esc(txt)}</span>`;
-  const detail=(style,body)=>`<div class="ew-flow-box ${style}">${body}</div>`;
   const compact=(parts,limit=3)=>parts.slice(0,limit).join('')+(parts.length>limit?`<details class="ew-flow-extra"><summary>${parts.length-limit}개 더 보기</summary>${parts.slice(limit).join('')}</details>`:'');
   function state(r){
     const s=r.saved;
@@ -1048,93 +1054,109 @@ function workRunFlowHTML(row,data,checkList=''){
     }
     return workFlowState(s);
   }
-  const field=(r,key)=>workFlowFields(r).find(f=>f.path===key);
-  // Never use an unconfirmed selection, an inaccessible result or an old attempt as an input.
-  function transfer(from,path,type){
-    if(!field(from,path))return {issue:'연결 확인 필요'};
-    if(!workFlowReady(from.saved))return {};
-    const items=workFlowResult(from)?.items||[];
-    if(!items.length||items.some(it=>!Object.hasOwn(it.row,path)||it.row[path]==null))return {issue:'전달할 값 없음'};
-    if(items.length>1&&type&&type!=='array')return {issue:'한 건 선택 필요'};
-    return {items,value:items.length===1?cut(workFlowCell(items[0],path),32):items.length+'건'};
-  }
+  // Dependencies and references are navigation only. They never identify a field.
   const refs=compact(prior.map(({from,reason})=>{
     const summary=workFlowReady(from.saved)&&workFlowCompact(workFlowResult(from));
     return `<div class="ew-flow-prior">${esc(reason==='선행 조건'?'선행 작업':reason)} ${jump(from)}${summary?note('· '+cut(summary,52)):''}</div>`;
   }));
-  const mappings=[];
-  const links=compact(next.map(({to,input,reason})=>{
-    if(!input)return `<div class="ew-flow-destination"><span>${esc(reason)}</span><i></i>${jump(to)}</div>`;
-    const path=input.spec.result.field,label=field(row,path)?.label||path,{value,issue}=transfer(row,path,input.type);
-    mappings.push(pair(`${label} → ${input.label}`,`${path} → ${caption(to)} · ${input.key}`));
-    return `<div class="ew-flow-destination ew-flow-auto"><span>${issue||(value?'전달 항목':'확정 후 입력')}</span><b>${esc(label)}${value?' '+esc(value):''}</b><i></i>${jump(to)}</div>`;
-  }),2);
-  const routes=links?`<div class="ew-flow-targets">${links}</div>`:'';
+  const related=compact(next.filter(item=>!item.input).map(({to,reason})=>
+    `<div class="ew-flow-prior">${esc(reason)} ${jump(to)}</div>`),2);
   const instructions=node.instructions||node.description;
   if(manual){
     if(!instructions&&!checkList&&!workFlowJob(node,workOperationDefinition(data)))return '';
     const guide=`<div><strong>담당자가 할 일</strong><p>${esc(instructions||node.name)}</p></div>`;
     const checks=checkList?`<div><strong>확인 항목</strong>${checkList}</div>`:'';
-    return `<div class="ew-run-flow">${refs}<div class="ew-flow-manual">${guide}${checks}</div>${routes}</div>`;
+    return `<div class="ew-run-flow">${refs}<div class="ew-flow-manual">${guide}${checks}</div>${related}</div>`;
   }
-  const ports=sources.map(({key,spec,from,label,type})=>{
-    const ref=spec.result,local=spec.input&&node.inputs?.find(f=>f.id===spec.input);
-    let title=local?.name||label,origin='',value='';
+
+  // Use the same binding in both directions. The link describes a configuration;
+  // only a complete, confirmed selection from this round can supply its preview.
+  const mappings=[];
+  function handoff(input,to){
+    const {from,key,label,type}=input,ref=input.spec.result,path=ref.field;
+    const output=workFlowFields(from).find(f=>f.path===path);
+    if(!output||ref.confirmed!==true)return {issue:'연결 확인 필요',link:jump(from===row?to:from)};
+    const incoming=to===row,other=incoming?from:to;
+    const name=output.label===path?from.node.inputs?.find(f=>f.id===from.node.api_binding?.inputs?.[path]?.input)?.name||output.label:output.label;
+    const title=`${from.number} ${name} → ${to.number} ${label} · ${other.node.name} 작업으로 이동`;
+    const link=workFlowEdgeHTML({direction:incoming?'from':'to',other:other.node.id,stage:other.node.parent,number:other.number,name:other.node.name,path,input:key,title,sourceLabel:name,targetLabel:label});
+    const edge={name,link};
+    if(!workFlowReady(from.saved))return edge;
+    const result=workFlowResult(from),items=result?.items||[];
+    if(!items.length||items.some(item=>!Object.hasOwn(item.row,path)||item.row[path]==null))return {...edge,issue:'전달할 값 없음'};
+    if(items.length>1&&type&&type!=='array')return {...edge,issue:'한 건 선택 필요'};
+    const sample=items.slice(0,2).map(item=>cut(workFlowCell(item,path),32)).join(', ')+(items.length>2?` 외 ${items.length-2}개`:'');
+    return {...edge,amount:items.length,total:result.total,sample};
+  }
+  const incoming=sources.map(input=>input.from&&handoff(input,row));
+  const allReady=incoming.length>0&&incoming.every(edge=>edge?.amount);
+  const ports=sources.map((input,index)=>{
+    const {key,spec,from,label}=input,ref=spec.result,local=spec.input&&node.inputs?.find(f=>f.id===spec.input);
+    let title=local?.name||label,amount='',body='';
     if(from){
-      const output=field(from,ref.field);
-      const sourceInput=from.node.api_binding?.inputs?.[ref.field]?.input;
-      const fallback=from.node.inputs?.find(f=>f.id===sourceInput)?.name;
-      title=output?.label===ref.field?(fallback||label):output?.label||label;
-      const mapped=transfer(from,ref.field,type);
-      value=mapped.value||'';
-      origin=jump(from)+note(mapped.issue||(value?'자동 입력':'확정 후 입력'));
-      const items=mapped.items||[];
-      if(items.length>1&&items.length<=3)origin+=note(cut(items.map(item=>workFlowCell(item,ref.field)).join(' · '),52));
-      if(!value&&!mapped.issue&&data.run)origin+=note(state(from));
+      const edge=incoming[index];
+      if(label===key&&edge.name)title=edge.name;
+      const source=edge.name&&edge.name!==title?edge.name:'';
+      if(edge.amount)amount=edge.total>edge.amount?`${edge.total}건 중 ${edge.amount}건 확정`:`${edge.amount}개`;
+      const status=edge.issue||(edge.amount?(allReady?'':'자동 입력'):'결과 확정 후 입력'+(data.run?' · '+state(from):''));
+      const detail=[source,status,edge.amount?(edge.sample||'빈 값'):''].filter(Boolean).join('　');
+      body=edge.link+(detail?`<div class="sub47">${esc(detail)}</div>`:'');
       mappings.push(pair(`${label} (${key})`,`${caption(from)} · ${ref.field}`));
     }else{
-      // A constant may contain credentials. Only display ordinary editable inputs.
+      // A string or a structured constant may contain credentials. Show only saved, ordinary input values.
       const text=ref?'연결 확인 필요':spec.input?'실행할 때 직접 입력':spec.context?(spec.context==='factory_id'?'업무 공장':'업무 시스템'):'미리 지정된 값';
-      origin=note(text);
+      let value='';
       if(local&&!saved.evidence_access&&workStageAsksInRow(local)&&!['password','secret'].includes(local.type)){
         const raw=data.run?.inputs?.[local.id];
         if(raw!=null&&typeof raw!=='object')value=cut(String(raw),32);
       }else if(!ref&&['number','boolean'].includes(typeof spec.constant))value=String(spec.constant);
+      body=`<div class="sub47">${esc(value&&local?'직접 입력한 값':text)}</div>`+(value?`<div class="sample47">${esc(value)}</div>`:'');
       mappings.push(pair(`${label} (${key})`,local?.name||text));
     }
-    return detail('ew-flow-port',pair(title,value)+`<div class="ew-flow-origin">${origin}</div>`);
+    return `<section class="in47" data-in47="${esc(key)}"><div class="row47"><b>${esc(title)}</b>${amount?`<span class="amount47">${amount}</span>`:''}</div>${body}</section>`;
   });
-  const arrow='<span class="ew-flow-arrow" aria-hidden="true"></span>';
-  const left=ports.length?`<div class="ew-flow-sources">${compact(ports)}</div>${arrow}`:'';
-  const action=detail('ew-flow-now',`<strong>처리 방법</strong><p>${esc(instructions||api?.purpose||api?.name||node.name)}</p>`);
-  const fields=workFlowFields(row),result=workFlowResult(row);
-  const names=fields.map(f=>f.label).join(' · ');
-  let body='',count='',table='';
+  const left=`<div class="left47 ew-flow-sources"><div class="row47"><h4>필요한 데이터</h4>${allReady?'<span class="auto47">앞 작업에서 자동 입력</span>':''}</div>${compact(ports)||'<div class="in47">따로 넣을 값이 없어요.</div>'}</div>`;
+  const purpose=instructions||api?.purpose;
+  const action=`<div class="now47"><h4>도구 동작</h4><div class="tool47"><div class="toolText47"><strong>${esc(api?.name||node.name)}</strong>${purpose?`<p>${esc(purpose)}</p>`:''}</div></div></div>`;
+
+  const chain='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 15l6-6m-3.5-2.5L14 4a4.25 4.25 0 0 1 6 6l-3 3a4.25 4.25 0 0 1-5.9.1M12.5 17.5L10 20a4.25 4.25 0 0 1-6-6l3-3a4.25 4.25 0 0 1 5.9-.1"/></svg>';
+  const links=compact(next.filter(item=>item.input).map(({to,input})=>{
+    const edge=handoff(input,to),path=input.spec.result.field,label=edge.name||path;
+    mappings.push(pair(`${label} → ${input.label}`,`${path} → ${caption(to)} · ${input.key}`));
+    const count=edge.amount>1?` ${edge.amount}개`:edge.amount&&edge.total>1?' '+edge.sample:'';
+    const status=edge.issue||(edge.amount?'자동 입력':'확정 후 입력');
+    return `<div class="send47" data-send47="${esc(path)}"><div>${chain}<b>${esc(label+count)}</b> ${esc(status)}</div>${edge.link}</div>`;
+  }),2);
+  const fields=workFlowFields(row),result=workFlowResult(row),items=result?.items||[],first=items[0];
+  const before=!result&&state(row)==='실행 전';
+  let message='',count='',table='';
   if(result){
-    const {items,total,many}=result;
-    if(!items.length)body=note(total?'선택 항목 없음':'조회 결과 없음');
+    const {total,many}=result;
+    if(!workFlowReady(saved))message=note(state(row));
+    if(!items.length)message+=note(total?'선택 항목 없음':'조회 결과 없음');
     else if(many){
-      count=`<b>${total}건</b>`;
-      const summarize=item=>cut(fields.map(f=>workFlowCell(item,f.path)).join(' · '),74);
-      body=note(names);
-      if(items.length!==total)body+=note(`선택한 ${items.length}건${items.length===1?' · '+summarize(items[0]):''}`);
-      else if(items.length<=3)body+=items.map(item=>note(summarize(item))).join('');
-      else body+=note('첫 번째 결과　'+summarize(items[0]));
+      count=`<strong>${total}건${items.length<total?` 중 ${items.length}건 ${workFlowReady(saved)?'확정':'선택'}`:''}</strong>`;
+      if(items.length>1)message+='<div class="first47">첫 번째 결과</div>';
       table=workFlowTableHTML(node,fields,items,total,saved);
-    }else body=compact(fields.map(f=>pair(f.label,workFlowCell(items[0],f.path))),4);
-    if(!workFlowReady(saved))body=note(state(row))+body;
-  }else if(state(row)==='실행 전'){
-    body=note(names||'표시할 항목 없음');
-    if(node.result_block==='list_confirm'||Array.isArray(api?.example))count='<small>목록</small>';
-  }else body=note(state(row));
-  const output=detail('ew-flow-output',`<strong>${!result&&state(row)==='실행 전'?'받을 결과':node.result_block==='change_request'?'처리 결과':'조회 결과'}${count}</strong>${body}`);
+    }
+  }else if(!before)message=note(state(row));
+  else if(node.result_block==='list_confirm'||Array.isArray(api?.example))count='<small>목록</small>';
+  const preview=path=>{
+    const value=workFlowCell(first,path);
+    return result.many?cut(value,74):value;
+  };
+  const values=compact(fields.map(f=>
+    `<div class="outRow47" data-out47="${esc(f.path)}"><span>${esc(f.label)}</span>${first?`<b>${esc(preview(f.path))}</b>`:''}</div>`),4);
+  const more=items.length>1&&items.length<=3?items.slice(1).map(item=>note(cut(fields.map(f=>workFlowCell(item,f.path)).join(' · '),74))).join(''):'';
+  const heading=before?'예상 결과':node.result_block==='change_request'?'처리 결과':'실행 결과';
+  const output=`<div class="out47 ew-flow-output"><div class="row47"><h4>${heading}</h4>${count}</div>${message}<div class="result47">${values||note('표시할 항목 없음')}${more}</div>${links}</div>`;
   let path='';
   if(api?.url)try{path=new URL(api.url).pathname;}catch{}
   const desc=[api?.name||binding.operation_id,binding.version?`v${binding.version}`:'',api?.method,path].filter(Boolean).join(' · ');
-  const info=`<details class="ew-flow-api"><summary>API 상세${api?.name?' · '+esc(api.name):''}</summary>${pair('연결 API',desc)}${api?.purpose?pair('용도',api.purpose):''}${mappings.length?`<strong>입력과 결과 연결</strong>${compact(mappings,6)}`:''}${fields.length?pair('응답 항목',fields.map(f=>`${f.label} (${f.path})`).join(' · ')):''}</details>`;
-  return `<div class="ew-run-flow">${refs}<div class="ew-flow-diagram">${left}${action}${arrow}${output}</div><div class="ew-flow-tail">${table}${info}${routes}</div></div>`;
+  const info=`<details class="ew-flow-api"><summary>API 상세</summary>${pair('연결 API',desc)}${api?.purpose?pair('용도',api.purpose):''}${mappings.length?`<strong>입력과 결과 연결</strong>${compact(mappings,6)}`:''}${fields.length?pair('응답 항목',fields.map(f=>`${f.label} (${f.path})`).join(' · ')):''}</details>`;
+  const arrow='<div class="arrow47" aria-hidden="true"><i></i></div>';
+  return `<div class="ew-run-flow" data-flow-number47="${esc(row.number)}" data-flow-job47="${esc(node.id)}"><div class="trace47" hidden></div><div class="flow47">${left}${arrow}${action}${arrow}${output}</div><div class="tail47">${table}${info}</div>${refs}${related}</div>`;
 }
-
 
 function workStageGivenValues(node={},definition={},run={}){
   const given=[];
@@ -1408,22 +1430,26 @@ function workStageTally(rows){
 
 // Derive numbering and direct prerequisites from this publication, including
 // dependencies inherited from parent stages. Never infer them from list order.
+function workJobPrerequisites(node,nodes){
+  const ids=new Set(),seen=new Set(),pending=[];
+  for(let n=node;n&&!seen.has(n.id);n=nodes[n.parent_id||n.parent]){
+    seen.add(n.id);pending.push(...(n.deps||[]));
+  }
+  const visited=new Set();
+  while(pending.length){
+    const id=pending.pop(),n=nodes[id];
+    if(!n||visited.has(id))continue;
+    visited.add(id);
+    if(n.type==='j')ids.add(id);else pending.push(...(n.children||[]));
+  }
+  return ids;
+}
 function workRunOrder(groups,definition){
   const nodes=definition.nodes || {},numbers=new Map();
   groups.forEach(({rows},s)=>rows.forEach((row,i)=>numbers.set(row.node.id,`${s+1}.${i+1}`)));
   for(const {rows} of groups)for(const row of rows){
     row.number=numbers.get(row.node.id);
-    const ids=new Set(),seen=new Set(),pending=[];
-    for(let n=row.node;n&&!seen.has(n.id);n=nodes[n.parent]){
-      seen.add(n.id);pending.push(...(n.deps||[]));
-    }
-    const visited=new Set();
-    while(pending.length){
-      const id=pending.pop(),n=nodes[id];
-      if(!n||visited.has(id))continue;
-      visited.add(id);
-      if(n.type==='j')ids.add(id);else pending.push(...(n.children||[]));
-    }
+    const ids=workJobPrerequisites(row.node,nodes);
     row.prerequisites=ids;
     row.sequence=(row.node.deps||[]).length&&ids.size&&row.node.dependency_policy!=='all_resolved'
       ?JSON.stringify([...ids].sort()):'';
@@ -1737,6 +1763,88 @@ function workHomeHTML(data,selection){
   if(published)return `<div class="ew-empty ew-work-home"><h3>업무 절차를 선택해 주세요</h3><p>공장·시스템을 선택한 뒤 왼쪽 업무 목록에서 절차를 여세요.</p>${drafts}</div>`;
   return `<div class="ew-empty ew-work-home"><h3>아직 업무가 없습니다</h3>${workCanCreate(data.capabilities)?'<button type="button" class="ew-primary" data-action="procedure_new">새 업무 절차</button>':''}${drafts}</div>`;
 }
+// Field identity is scoped to the currently rendered procedure. Do not store
+// resolved values or the navigation trail in a shared definition or a run.
+const workFlowVisits=new WeakMap();
+function workFlowVisit(button,root,state){
+  const card=button.closest?.('[data-flow-job47]');
+  if(!card||!button.dataset.other47)return null;
+  const {other47:to,path47:path,input47:input,sourceLabel47:source,targetLabel47:target}=button.dataset;
+  const previous=workFlowVisits.get(root.querySelector('[data-back47]'));
+  return {from:card.dataset.flowJob47,number:card.dataset.flowNumber47,to,path,input,source,target,
+    upstream:button.dataset.from47!==undefined,scroll:root.scrollTop,state,previous};
+}
+function workFlowCard(root,id){
+  return Array.from(root.querySelectorAll('[data-flow-job47]')).find(el=>el.dataset.flowJob47===id);
+}
+function workFlowMark(root,visit,back=false){
+  const {esc}=workUI;
+  for(const el of root.querySelectorAll('.refFocus47'))el.classList.remove('refFocus47');
+  for(const el of root.querySelectorAll('.trace47:not([hidden])')){el.hidden=true;el.replaceChildren();}
+  const shown=back?visit.previous:visit;
+  if(shown){
+    const {to,path,input,source,target,upstream,number}=shown;
+    const card=workFlowCard(root,to),trace=card?.querySelector('.trace47');
+    if(trace){
+      // A draft can be rewired while following a link. Keep the way back,
+      // but only highlight a field that still belongs to this connection.
+      const author=card.classList.contains('ew-editor-flow'),other=card.dataset.flowNumber47;
+      const connected=!author||Array.from(card.querySelectorAll('[data-other47]')).some(({dataset:d})=>d.other47===shown.from&&d.path47===path&&d.input47===input);
+      const field=connected&&Array.from(card.querySelectorAll(upstream?'[data-out47]':'[data-in47]')).find(el=>upstream?el.dataset.out47===path:el.dataset.in47===input);
+      if(field){const more=field.closest('details.ew-flow-extra');if(more)more.open=true;field.classList.add('refFocus47');}
+      const label=!connected?'작업 간 연결이 변경되었습니다.':field?'<b>'+esc(upstream?other:number)+'</b> '+esc(source)+' → <b>'+esc(upstream?number:other)+'</b> '+esc(target):'연결 항목을 확인해 주세요.';
+      trace.innerHTML='<div role="status">'+label+'</div><button type="button" class="btn47 link47" data-back47 '+(author?'data-author-action="flow_back"':'data-action="stage_flow_back"')+'>↩ '+esc(number)+'로 돌아가기</button>';
+      trace.hidden=false;
+      const control=trace.querySelector('button');workFlowVisits.set(control,shown);
+      if(!back){
+        const row=card.closest('.ew-run-job,.ew-job-row')||trace;
+        const y=row.getBoundingClientRect().top-root.getBoundingClientRect().top;
+        root.scrollTop+=y-(root.querySelector('.ew-stage-summary')?.offsetHeight||0)-56;
+        control.focus({preventScroll:true});
+        if(field&&field.getBoundingClientRect().top>root.getBoundingClientRect().bottom-30)field.scrollIntoView({block:'center'});
+      }
+    }
+  }
+  if(back){
+    const card=workFlowCard(root,visit.from);
+    const button=Array.from(card?.querySelectorAll('[data-other47]')||[]).find(({dataset:d})=>d.other47===visit.to&&d.path47===visit.path&&d.input47===visit.input);
+    const details=button?.closest('details.ew-flow-extra');if(details)details.open=true;
+    root.scrollTop=visit.scroll;
+    // Rewiring can remove the original link. Return focus to its source field.
+    const fallback=button||Array.from(card?.querySelectorAll('[data-field47],[data-source47]')||[]).find(({dataset:d})=>visit.upstream?d.source47===visit.input:d.field47===visit.path);
+    (fallback||card?.querySelector('[data-author-action="job_api_setup"]'))?.focus({preventScroll:true});
+  }
+}
+// One connector at a time, in the outer gutter. The text links and the back
+// button remain usable with no pointer, or when either end is off screen.
+function workFlowPoint(event){
+  const port=event.target.closest?.('.in47,.send47'),button=port?.querySelector('[data-other47]');
+  if(!button||port.contains(event.relatedTarget))return;
+  const root=port.closest('#ees-work-content,.ew-author-scroll');if(!root)return;
+  const enter=event.type==='mouseover'||event.type==='focusin';
+  for(const el of root.querySelectorAll('.hot47,.refHover47'))el.classList.remove('hot47','refHover47');
+  root.querySelector('.ew-path47')?.remove();
+  if(!enter)return;
+  const {other47:id,from47,path47,input47}=button.dataset,up=from47!==undefined;
+  const target=workFlowCard(root,id);
+  const field=Array.from(target?.querySelectorAll(up?'[data-out47]':'[data-in47]')||[]).find(el=>up?el.dataset.out47===path47:el.dataset.in47===input47);
+  const stage=target?.closest('.ew-run-stage,.ew-content-stage')||Array.from(root.querySelectorAll('.ew-content-stage,.ew-run-stage')).find(el=>(el.dataset.stageId||el.dataset.stage)===button.dataset.stage47);
+  if(!stage)return;
+  const row=stage.querySelector('.ew-run-stage-row,.ew-stage-head');
+  row?.classList.add('refHover47');port.classList.add('hot47');field?.classList.add('refHover47');
+  const card=port.closest('[data-flow-job47]');
+  if(!row||!card||card.clientWidth<=748||stage.contains(card))return;
+  const r=row.getBoundingClientRect(),p=port.getBoundingClientRect(),c=card.getBoundingClientRect(),a=root.getBoundingClientRect();
+  const y0=r.top+r.height/2-c.top,y1=p.top+p.height/2-c.top;
+  if(Math.abs(y0-y1)>560||Math.abs(y0-y1)<22||Math.min(y0,y1)+c.top<a.top||Math.max(y0,y1)+c.top>a.bottom)return;
+  const x0=up?r.left-c.left+7:r.right-c.left-4,x1=up?-2:c.width+2;
+  const bend=up?r.left-c.left-12:r.right-c.left+12;
+  const start=up?x0:x1,end=up?x1:x0,top=up?y0:y1,bottom=up?y1:y0,sign=Math.sign(bottom-top);
+  const dir=up?1:-1,x=bend+dir*8;
+  const path=`M${start} ${top} H${x} Q${bend} ${top} ${bend} ${top+8*sign} V${bottom-8*sign} Q${bend} ${bottom} ${x} ${bottom} H${end} M${end-dir*6} ${bottom-5} L${end} ${bottom} l${-dir*6} 5`;
+  card.insertAdjacentHTML('beforeend',`<svg class="ew-path47" aria-hidden="true" fill="none" stroke="${up?'#3774b8':'#21846f'}" stroke-width="1.8" stroke-linecap="round"><path d="${path}"/><circle cx="${start}" cy="${top}" r="2.3" fill="currentColor"/></svg>`);
+}
+
 function createWorkView({callbacks}){
   const {$,esc,button,icon,categories,badge,finished}=workUI;
   let snapshot={state:null,selection:{}},host=null,lastKey='';

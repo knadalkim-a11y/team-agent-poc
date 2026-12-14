@@ -2160,16 +2160,55 @@ test('mock 40: authored tools retain the instructions and consequences on the ca
  assert.doesNotMatch(card,/후속 점검 허용/);
 });
 
-test('mock 44: opening a stage explains the API before any run and follows catalog labels without workflow-specific code',()=>{
+test('mock 47: opening a stage explains the API before any run and follows catalog labels without workflow-specific code',()=>{
  const h=askFixture({started:false}),nodes=h.state.workflow.published.nodes;
  delete nodes.a.instructions;
  nodes.a.name='대상 부품 찾기';
  h.state.operations={api_catalog:{apis:[{id:'page',version:1,name:'품목 검색',result_path:'data.detail',purpose:'조건에 맞는 자재를 찾습니다.',fields:[{path:'id',label:'자재 번호'},{path:'title',label:'품목 이름'}]}]}};
  const body=h.body();
- assert.match(jobOf(body,'a'),/처리 방법[\s\S]*조건에 맞는 자재를 찾습니다\.[\s\S]*받을 결과[\s\S]*품목 이름 · 자재 번호/);
- assert.match(jobOf(body,'b'),/자재 번호[\s\S]*1\.1 대상 부품 찾기[\s\S]*확정 후 입력/);
+ assert.match(jobOf(body,'a'),/필요한 데이터[\s\S]*도구 동작[\s\S]*<strong>품목 검색<\/strong><p>조건에 맞는 자재를 찾습니다\.<\/p>[\s\S]*예상 결과[\s\S]*data-out47="title"><span>품목 이름<\/span>[\s\S]*data-out47="id"><span>자재 번호<\/span>/);
+ assert.match(jobOf(body,'b'),/자재 번호[\s\S]*<span class="num47">1\.1<\/span><span class="edgeName">대상 부품 찾기<\/span>[\s\S]*확정 후 입력/);
  assert.doesNotMatch(jobOf(body,'a'),/<small>목록/);
  assert.doesNotMatch(body,/data-stage-result|data-flow-page|data-action="stage_execute"/);
+});
+test('mock 47: each edge carries its exact source field and target input, including repeated labels and consumers',()=>{
+ const h=askFixture(),{a,b}=h.run.definition.nodes;
+ a.name='설비 <검색>';
+ a.api_binding.outputs=['site','vendor','model','floor','asset.id'];
+ const ref={result:{job_id:'a',field:'asset.id',confirmed:true}};
+ b.api_binding.inputs={site:{constant:'hidden-value'},area:{constant:5},primary:ref,secondary:ref};
+ h.state.operations={api_catalog:{apis:[
+  {id:'page',version:1,name:'대상 조회',fields:[{path:'asset.id',label:'설비 "번호"'}]},
+  {id:'children',version:1,name:'이력 조회',inputs:['primary','secondary'].map(name=>({name,type:'array',label:'설비 & 번호'}))}
+ ]}};
+ h.run.jobs.a={status:'completed',result:{items:Array.from({length:320},(_,i)=>({row:{'asset.id':'EQ-'+i},selected:i!==0}))}};
+ const left=h.row('a'),right=h.row('b');
+ assert.match(left,/data-flow-number47="1\.1" data-flow-job47="a"><div class="trace47" hidden><\/div><div class="flow47">/);
+ assert.match(left,/ew-flow-extra[\s\S]*data-out47="asset.id"><span>설비 &quot;번호&quot;<\/span><b>EQ-1<\/b>/);
+ for(const key of ['primary','secondary']){
+  const shared='data-stage47="t" data-path47="asset.id" data-input47="'+key+'" data-source-label47="설비 &quot;번호&quot;" data-target-label47="설비 &amp; 번호"';
+  assert.ok(left.includes('class="edge47 to" data-action="stage_jump" data-node-id="b" data-to47="b" data-other47="b" '+shared));
+  assert.ok(right.includes('class="edge47 from" data-action="stage_jump" data-node-id="a" data-from47="a" data-other47="a" '+shared));
+  assert.ok(right.includes('class="in47" data-in47="'+key+'"'));
+ }
+ assert.equal(left.match(/class="send47" data-send47="asset.id"/g).length,2);
+ assert.match(right,/320건 중 319건 확정[\s\S]*설비 &lt;검색&gt;[\s\S]*EQ-1, EQ-2 외 317개/);
+ assert.doesNotMatch(right,/EQ-0|EQ-319|hidden-value|설비 <검색>/);
+ assert.doesNotMatch(left,/EQ-0|EQ-319|hidden-value/);
+});
+test('mock 47: reference, prerequisite and broken bindings cannot draw a live transfer',()=>{
+ const h=askFixture(),{a,b}=h.run.definition.nodes;
+ delete b.api_binding.inputs.id;
+ assert.match(h.row('a'),/선행 조건[\s\S]*data-action="stage_jump" data-node-id="b"/);
+ assert.doesNotMatch(h.body(),/class="edge47 |data-send47=/);
+ b.result_source_job_id='a';
+ assert.match(h.row('b'),/결과 참고[\s\S]*data-node-id="a"/);
+ assert.doesNotMatch(h.body(),/class="edge47 |data-send47=/);
+ delete b.result_source_job_id;
+ b.api_binding.inputs.id={result:{job_id:'a',field:'removed',confirmed:true}};
+ h.run.jobs.a={status:'completed',result:{items:[{row:{removed:'not-for-use'}}]}};
+ assert.match(h.row('b'),/연결 확인 필요/);
+ assert.doesNotMatch(h.body(),/class="edge47 |not-for-use|자동 입력/);
 });
 test('mock 44: selected rows only, no invisible large table, distinguish a single input from a list',()=>{
  const h=askFixture(),catalog={id:'children',version:1,inputs:[{name:'id',type:'string',label:'문서 번호'}]};
@@ -2184,13 +2223,26 @@ test('mock 44: selected rows only, no invisible large table, distinguish a singl
  assert.match(h.row('b'),/327건[\s\S]*자동 입력/);
  h.run.jobs.a.result.items=[];assert.match(h.row('a'),/조회 결과 없음/);assert.doesNotMatch(h.row('b'),/자동 입력/);
 });
+test('mock 47: a collapsed job never exposes a secret, structured constant, inaccessible value or a different tool version',()=>{
+ const h=askFixture(),{a}=h.run.definition.nodes;
+ h.state.operations={api_catalog:{apis:[{id:'page',version:2,name:'other-version',purpose:'other-purpose',fields:[{path:'id',label:'other-field'}]}]}};
+ a.api_binding.inputs.options={constant:{name:'sensitive-setting'}};
+ a.api_binding.inputs.access={input:'auth'};
+ a.inputs.push({id:'auth',name:'접근 정보',type:'secret',scope:'run'});
+ h.run.inputs={'page-id':'own-value',auth:'sensitive-input'};
+ const flow=()=>h.row('a').split('class="ew-run-flow"').at(-1);
+ assert.match(flow(),/own-value/);
+ assert.doesNotMatch(flow(),/sensitive-|other-/);
+ h.run.jobs.a.evidence_access='requires_current_source_access';
+ assert.doesNotMatch(flow(),/own-value|sensitive-|other-/);
+});
 test('mock 44: editable drafts do not replace the last saved input in the flow, and numeric zero survives',()=>{
  const h=askFixture();h.run.inputs={'page-id':'12345'};
  h.run.jobs.a={status:'completed',result:{items:[{row:{id:0,title:'<계측값>'}}]}};
  h.api.setSelection({stage_evidence:['a']});h.type('a','page-id','98765');
  const flow=h.row('a').split('class="ew-run-flow"').at(-1);
  assert.match(flow,/12345/);assert.doesNotMatch(flow,/98765|<계측값>/);assert.match(flow,/&lt;계측값&gt;/);
- assert.match(h.row('b'),/<b>0<\/b>[\s\S]*자동 입력/);
+ assert.match(h.row('b'),/class="sub47">자동 입력　0<\/div>/);
 });
 
 // Mock 40. These links describe published input bindings, not a guess based on job order.
@@ -2232,6 +2284,9 @@ test('mock 40: unconfirmed, partial, denied and stale API results never supply i
    h.run.jobs.a={...sample,...update};
    const row=h.row('b');
    assert.doesNotMatch(row,/source-value|자동 입력/);
+   const outlet=h.row('a').split('class="send47"').at(-1);
+   assert.match(outlet,/확정 후 입력/);
+   assert.doesNotMatch(outlet,/source-value|자동 입력/);
    assert.match(row,/확정 후 입력/);
    assert.match(runOf(rowOf(row,'b')),/disabled[^>]*data-run-blocked/);
  }
@@ -2319,10 +2374,10 @@ test('values of a job: the row is unchanged, its name opens the area under it, a
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['a']});const open=h.row('a');
  // what is on the row itself does not change when the area opens
  const head=text=>rowOf(text,'a').replace(/ aria-(expanded|controls)="[^"]*"/g,'');assert.ok(head(closed));assert.equal(head(open),head(closed));assert.match(open,/data-stage-job="a" data-vd-item="a" data-handler="human" data-expanded="true">/);
- assert.match(open,/<div class="ew-run-job-under" id="stage-under-a"><div class="ew-vd-evidence ew-vd-job-values" id="stage-values-a"><div class="ew-vd-tool-detail" data-stage-values data-job-id="a"><section><h4>입력<\/h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-a-page-id">페이지 ID<\/label><\/dt><dd><input name="page-id" data-work-input[^>]* id="ew-stage-a-page-id" required placeholder="예: 123456789" type="text" value=""><\/dd><\/dl><\/section><\/div><\/div>/); assert.match(open,/처리 방법<\/strong><p>페이지 ID를 입력하세요\.<\/p>/);
+ assert.match(open,/<div class="ew-run-job-under" id="stage-under-a"><div class="ew-vd-evidence ew-vd-job-values" id="stage-values-a"><div class="ew-vd-tool-detail" data-stage-values data-job-id="a"><section><h4>입력<\/h4><dl class="ew-vd-tool-values ew-vd-ask-values"><dt><label for="ew-stage-a-page-id">페이지 ID<\/label><\/dt><dd><input name="page-id" data-work-input[^>]* id="ew-stage-a-page-id" required placeholder="예: 123456789" type="text" value=""><\/dd><\/dl><\/section><\/div><\/div>/); assert.match(open,/도구 동작[\s\S]*<p>페이지 ID를 입력하세요\.<\/p>/);
  // under the values: one line of what is on record, then the ways on, the same two for every job: its record and its
  // own screen (2026-12-06, mock 24 revision 4: 기록 is there before a run too, 자세히 is called 작업 화면 열기)
- assert.match(open,/<\/div><\/div><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><div class="ew-run-flow">/);
+ assert.match(open,/<\/div><\/div><p data-job-record>아직 기록이 없습니다\.<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><div class="ew-run-flow" data-flow-number47="1\.1" data-flow-job47="a">/);
  assert.doesNotMatch(open,/아직 실행하지 않았습니다|data-stage-result|id="stage-evidence-a"/,'nothing is shown for a run that has not happened');
  // a value already saved with the run, then a value being typed over it
  h.state.run.inputs={'page-id':'111'};assert.match(h.row('a'),/id="ew-stage-a-page-id" required placeholder="예: 123456789" type="text" value="111">/);
@@ -2332,7 +2387,7 @@ test('values of a job: the row is unchanged, its name opens the area under it, a
 test('values of a job: a value from an earlier job is shown, and the job waits until that job is confirmed',()=>{
  const h=askFixture();h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['b']});let row=h.row('b');
  assert.match(row,/<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="b"[^>]* disabled data-own-disabled="true" data-run-blocked>/);assert.match(row,/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>1\.1 기준 문서 확인 후<\/span><\/span>/);
- assert.match(row,/ew-flow-port[\s\S]*페이지 ID[\s\S]*data-node-id="a">1\.1 기준 문서 확인<\/button>[\s\S]*확정 후 입력/);assert.doesNotMatch(row,/<input/);
+ assert.match(row,/data-in47="id"[\s\S]*페이지 ID[\s\S]*data-node-id="a"[^>]*><span class="num47">1\.1<\/span><span class="edgeName">기준 문서 확인<\/span>[\s\S]*확정 후 입력/);assert.doesNotMatch(row,/<input/);
  // each row says its own state; the stage has not been touched yet
  assert.match(rowOf(h.body(),'a'),/data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>실행 필요<\/span>/);assert.match(stageRowOf(h.body(),'t'),/data-stage-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>0 \/ 2 완료<\/span>/);
  // run but not confirmed yet: still waiting. The server marks the job after a job that ran for another review;
@@ -2341,7 +2396,7 @@ test('values of a job: a value from an earlier job is shown, and the job waits u
  h.state.run.jobs.b.status='review_required';
  assert.match(h.row('b'),/<span>1\.1 기준 문서 확인 후<\/span>/);assert.doesNotMatch(h.body(),/다시 검토 필요/);
  Object.assign(h.state.run.jobs.a,{status:'completed',decisions:{job:{item_id:'job',verdict:'completed'}}});row=h.row('b');
- assert.match(row,/페이지 ID<\/span><b>27182<\/b>[\s\S]*data-node-id="a">1\.1 기준 문서 확인<\/button>[\s\S]*자동 입력/);
+ assert.match(row,/페이지 ID<\/b>[\s\S]*data-node-id="a"[^>]*><span class="num47">1\.1<\/span><span class="edgeName">기준 문서 확인<\/span>[\s\S]*<div class="sub47">자동 입력　27182<\/div>/);
  assert.match(row,/<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="b" aria-label="하위 문서 목록 조회 실행" data-mutation>/);assert.match(row,/<span>실행 필요<\/span>/);
  // once it has run, a run of the job before it does ask for another review
  h.state.run.attempts=[...(h.state.run.attempts || []),{id:'bt',job_id:'b',number:1,status:'succeeded'}];Object.assign(h.state.run.jobs.b,{attempt_id:'bt',current_attempt:'bt'});
@@ -2349,13 +2404,13 @@ test('values of a job: a value from an earlier job is shown, and the job waits u
  // before a run exists no row starts it (시작 does): neither job has a button, and what the job is given is still shown
  const before=askFixture({started:false});before.api.setSelection({...before.api.snapshot().selection,run_id:'',stage_evidence:['a','b']});
  for(const id of ['a','b']){assert.equal(actOf(rowOf(before.row(id),id)),'',id);assert.doesNotMatch(before.row(id),/data-action="stage_(?:start|execute)"|data-mutation/,id);}
- assert.match(before.row('b'),/ew-flow-port[\s\S]*페이지 ID[\s\S]*data-node-id="a">1\.1 기준 문서 확인<\/button>[\s\S]*확정 후 입력/);assert.match(rowOf(before.row('b'),'b'),/<span>대기<\/span>/);
+ assert.match(before.row('b'),/data-in47="id"[\s\S]*페이지 ID[\s\S]*data-node-id="a"[^>]*><span class="num47">1\.1<\/span><span class="edgeName">기준 문서 확인<\/span>[\s\S]*확정 후 입력/);assert.match(rowOf(before.row('b'),'b'),/<span>대기<\/span>/);
 });
 test('mock 44: the open job shows results once in the diagram with the record available separately',()=>{
  const h=askFixture();h.state.run.inputs={'page-id':'27182'};h.state.run.attempts=[{id:'at',job_id:'a',number:1,status:'succeeded',finished_at:'2026-11-19T01:00:00Z'},{id:'bt',job_id:'b',number:1,status:'succeeded',finished_at:'2026-11-19T01:05:00Z'}];
  Object.assign(h.state.run.jobs.a,{status:'waiting_confirmation',attempt_id:'at',current_attempt:'at',result_revision:1,result:{items:[{id:'row-1',row:{title:'점검 기준서',id:'27182'}}],field_labels:{title:'문서 제목',id:'페이지 ID'}}});
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['a']});let row=h.row('a');
- assert.match(row,/ew-flow-output[\s\S]*조회 결과[\s\S]*문서 제목<\/span><b>점검 기준서<\/b>[\s\S]*페이지 ID<\/span><b>27182<\/b>/);
+ assert.match(row,/ew-flow-output[\s\S]*실행 결과[\s\S]*문서 제목<\/span><b>점검 기준서<\/b>[\s\S]*페이지 ID<\/span><b>27182<\/b>/);
  assert.ok(row.indexOf('ew-flow-output')>row.indexOf('ew-flow-sources'));assert.equal(row.match(/점검 기준서/g).length,1);
  // unfolded, the area holds the values and one line of the last run; 기록 under it (판정 근거 until mock 24 revision 4)
  // adds the record the product keeps, and pressed again takes the record away and leaves the job unfolded
@@ -2364,7 +2419,7 @@ test('mock 44: the open job shows results once in the diagram with the record av
  // stays in the place of what the tool does, quietly (2026-12-06, mock 24 revision 4; under the row in revision 2)
  assert.match(personOf(rowOf(row,'a')),/^<button type="button" class="ew-vd-pick" data-action="stage_verdict" data-job-id="a"[^>]*aria-label="기준 문서 확인 판정 선택"><span>판정 선택<\/span>/);assert.doesNotMatch(personOf(rowOf(row,'a')),/data-quiet/);
  assert.match(runOf(rowOf(row,'a')),/^<button type="button" class="ew-vd-run" data-action="stage_execute" data-job-id="a" aria-label="기준 문서 확인 다시 실행" data-mutation data-quiet>(?:<svg[\s\S]*?<\/svg>)?<span>다시 실행<\/span><\/button>$/);
- assert.match(row,/<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><div class="ew-run-flow">/);assert.doesNotMatch(underOf(row,'a'),/stage_execute|stage_verdict|stage_decide/,'nothing under the row runs or decides');assert.doesNotMatch(rowOf(row,'a'),/stage_evidence/,'the row itself has no record control');
+ assert.match(row,/<\/p><button type="button" class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="false" aria-label="기준 문서 확인 기록 펼치기">기록<img[^>]*><\/button><button type="button" class="ew-text" data-action="job" data-job-id="a" aria-label="기준 문서 확인 작업 화면 열기">작업 화면 열기<\/button><div class="ew-run-flow" data-flow-number47="1\.1" data-flow-job47="a">/);assert.doesNotMatch(underOf(row,'a'),/stage_execute|stage_verdict|stage_decide/,'nothing under the row runs or decides');assert.doesNotMatch(rowOf(row,'a'),/stage_evidence/,'the row itself has no record control');
  h.api.handleClick({dataset:{action:'stage_evidence',jobId:'a'}});row=h.row('a');
  assert.match(row,/id="stage-evidence-a"/);assert.match(row,/ew-flow-output[\s\S]*점검 기준서/);
  assert.match(row,/작업 화면 열기<\/button><div class="ew-vd-evidence ew-vd-service-evidence" id="stage-evidence-a">[\s\S]*현재 실행 결과 · 1차/);assert.match(row,/class="ew-vd-evidence-toggle" data-action="stage_evidence" data-job-id="a" aria-expanded="true" aria-controls="stage-evidence-a" aria-label="기준 문서 확인 기록 접기"/);
@@ -2378,7 +2433,7 @@ test('mock 44: the open job shows results once in the diagram with the record av
  Object.assign(h.state.run.jobs.a,{status:'completed',decisions:{job:{item_id:'job',verdict:'completed',attempt_id:'at'}}});
  Object.assign(h.state.run.jobs.b,{status:'waiting_confirmation',attempt_id:'bt',current_attempt:'bt',result_revision:1,result:{items:[{id:'r1',row:{title:'주간 점검표',id:'301'}},{id:'r2',row:{title:'월간 점검표',id:'302'}}],field_labels:{title:'문서 제목',id:'페이지 ID'}}});
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['b']});row=h.row('b');
- assert.match(row,/ew-flow-output[\s\S]*<b>2건<\/b>[\s\S]*주간 점검표 · 301[\s\S]*월간 점검표 · 302[\s\S]*ew-flow-data[\s\S]*결과 2건 보기/);
+ assert.match(row,/ew-flow-output[\s\S]*<strong>2건<\/strong>[\s\S]*<b>주간 점검표<\/b>[\s\S]*<b>301<\/b>[\s\S]*월간 점검표 · 302[\s\S]*ew-flow-data[\s\S]*결과 2건 보기/);
  // the list is confirmed from its row
  assert.equal(personOf(rowOf(row,'b')),'<span class="ew-vd-confirm"><button type="button" class="ew-vd-confirm-main" data-action="stage_confirm_list" data-job-id="b" data-mutation aria-label="하위 문서 목록 조회 목록 확정">목록 확정</button></span>');assert.match(runOf(rowOf(row,'b')),/aria-label="하위 문서 목록 조회 다시 실행" data-mutation data-quiet>/,'the list to confirm is the thing to do, so running again is quiet');
  h.state.run.jobs.b.result_stale=true;assert.doesNotMatch(h.row('b'),/stage_confirm_list/);
@@ -2598,7 +2653,7 @@ test('values of a job (review): a value typed before a round belongs to the plac
 test('values of a job (review): only the rows a list hands over count as the value a job is given',()=>{
  const h=askFixture();Object.assign(h.state.run.jobs.a,{status:'completed',decisions:{job:{item_id:'job',verdict:'completed'}},result:{items:[{id:'r1',selected:false,row:{id:'1'}},{id:'r2',row:{id:'27182'}}],field_labels:{id:'페이지 ID'}}});
  h.api.setSelection({...h.api.snapshot().selection,stage_evidence:['b']});
- assert.match(h.row('b'),/페이지 ID<\/span><b>27182<\/b>[\s\S]*data-node-id="a">1\.1 기준 문서 확인<\/button>/);
+ assert.match(h.row('b'),/페이지 ID<\/b>[\s\S]*2건 중 1건 확정[\s\S]*data-node-id="a"[^>]*><span class="num47">1\.1<\/span><span class="edgeName">기준 문서 확인<\/span>[\s\S]*<div class="sub47">자동 입력　27182<\/div>/);
 });
 // ---- A second review, of the fixes above (2026-11-19). Each failed before its fix. ----
 test('values of a job (second review): a field is open only while something on its row can save it',()=>{
@@ -2802,7 +2857,7 @@ test('work screen: actions use available space, flow stacks in narrow panels and
  assert.ok(css.includes(tree+'.ew-run-stage-row,'+tree+'.ew-run-job-row{grid-template-columns:minmax(0,1fr) minmax(0,max-content) auto auto 16px;'),'stage and job rows reserve room for status, actions and fold');
  assert.ok(css.includes(tree+'.ew-run-act:empty{display:none}'));
  assert.ok(css.includes('.ew-procedure-run>.ew-stage-summary .ew-run-fold-all{margin-left:auto;'));
- assert.ok(css.includes('.ew-run-tree .ew-flow-diagram{flex-direction:column}'));
+ assert.match(css,/@container ew-flow \(max-width:748px\)\{\s*\.flow47\{grid-template-columns:minmax\(0,1fr\)\}/);
  assert.ok(css.includes('.ew-vd-title>.ew-center-scope:not([data-run-schedules]){grid-column:2;grid-row:1;'));
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick,.ew-vd-confirm){border:1px solid var(--ees-line-control);border-radius:6px;background:var(--ees-surface-default);box-shadow:none}'),'one shape');
  assert.ok(css.includes(tree+'.ew-run-act>:is(.ew-vd-run,.ew-vd-pick):not([data-quiet]):not(:disabled),'+tree+'.ew-run-act>.ew-vd-confirm{border-color:#adc2e0;background:#f0f5fc;color:#205395;font-weight:600}'),'what is to do is filled');
