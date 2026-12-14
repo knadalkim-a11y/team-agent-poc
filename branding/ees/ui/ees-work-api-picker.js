@@ -18,9 +18,23 @@ function createWorkApiPicker(){
     return b&&catalog.apis.find(op=>op.id===b.operation_id&&op.version===b.version&&op.can_use!==false);
   }
   function sourceChoices(jobs,node,catalog,target,numbers){
+    // A prerequisite can be displayed below its consumer. Conversely an
+    // earlier row that depends on this job would create a cycle.
+    const children=new Map(),required=new Set();
+    for(const job of jobs){
+      for(const id of job.prerequisites||job.deps||[]){
+        if(job.id===node.id)required.add(id);
+        if(!children.has(id))children.set(id,[]);
+        children.get(id).push(job.id);
+      }
+    }
+    const blocked=new Set([node.id]);
+    for(const id of blocked)for(const dependent of children.get(id)||[])blocked.add(dependent);
     const candidates=[];
+    let later=false;
     for(const previous of jobs){
-      if(previous.id===node.id)break;
+      if(previous.id===node.id)later=true;
+      if(blocked.has(previous.id)||(later&&!required.has(previous.id)))continue;
       const op=linkedOperation(catalog,previous);
       for(const field of op?.fields||[]){
         if(!Array.isArray(previous.api_binding.outputs)||!previous.api_binding.outputs.includes(field.path)||!fits(field.type,target.type))continue;

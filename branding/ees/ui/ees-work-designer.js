@@ -877,6 +877,11 @@ function createWorkDesigner({callbacks}) {
     return `<section class="ew-factory-differences" aria-label="공장별 적용 내용"><h3>${esc(heading)}</h3>${preview ? `<p>저장한 절차 기준 · 제외 작업 ${skipped}개 · 확인 필요 ${undecided}개</p>` : ''}${values ? `<dl class="ew-factory-values">${values}</dl>` : ''}</section>`;
   }
 
+  // Keep stage prerequisites available to the picker without writing them into the draft.
+  function apiJobs(all=orderedNodes()){
+    const byId=Object.fromEntries(all.map(n=>[n.id,n]));
+    return all.filter(n=>n.type==='j').map(job=>({...job,prerequisites:workJobPrerequisites(job,byId)}));
+  }
   function apiJobNumbers(all=orderedNodes()){
     const stages=all.filter(n=>n.type==='t'),numbers=new Map();
     stages.forEach((stage,s)=>all.filter(n=>n.type==='j'&&parentOf(n)===stage.id).forEach((job,i)=>numbers.set(job.id,`${s+1}.${i+1}`)));
@@ -952,7 +957,7 @@ function createWorkDesigner({callbacks}) {
         if(!target.value)return;
         if(target.value==='settings'){target.value='';return openApiJobSetup(node.id);}
         const field=op.inputs.find(f=>f.name===input);
-        const source=field&&workApiPicker.sourceChoices(jobs,node,catalog,field).find(c=>c.value===target.value);
+        const source=field&&workApiPicker.sourceChoices(apiJobs(),node,catalog,field).find(c=>c.value===target.value);
         if(!source)return undo('이 작업에 사용할 수 있는 결과를 선택해 주세요.');
         const [job_id,path]=JSON.parse(source.value);
         const inputs={...binding.inputs,[input]:{result:{job_id,field:path,confirmed:true}}};
@@ -989,7 +994,7 @@ function createWorkDesigner({callbacks}) {
       if (result === null) return '<small class="ew-author-tag" data-factory-condition="unknown">공장 조건 확인 필요</small>';
       return '';
     };
-    const orderedJobs=all.filter(node=>node.type==='j');
+    const orderedJobs=apiJobs(all);
     const simple=simpleSequence(stages),grouped=stages.length>1,numbers=apiJobNumbers(all);
     const showStageNumber=orderedJobs.some(job=>job.api_binding);
     const stageHTML=(stage,index)=>{
@@ -1184,7 +1189,7 @@ function createWorkDesigner({callbacks}) {
     let result;
     try{
       result=await workApiPicker.open({
-        node:original,catalog:catalogFeature(),numbers:apiJobNumbers(),needsFirstSave:isNewProcedure(),jobs:orderedNodes().filter(job=>job.type==='j'),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
+        node:original,catalog:catalogFeature(),numbers:apiJobNumbers(),needsFirstSave:isNewProcedure(),jobs:apiJobs(),factoryAvailable:editor.execution_scope!=='system',initial,confirm:dialog,
         restoreFocus:()=>{if(key()===context&&selectedNode===view)(host?.querySelector?.('[data-author-action=job_api_setup][data-id='+JSON.stringify(jobId)+']')||host?.querySelector?.('[data-author-action=job_api_setup]'))?.focus?.({preventScroll:true});}
       });
     }finally{jobToolSetupPending=false;}

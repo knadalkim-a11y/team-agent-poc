@@ -62,7 +62,7 @@ async function submitInline(h){const result=h.designer.handleEvent({type:'submit
 async function beginInline(h,kind){h.click(kind==='stage'?'stage_edit':kind,kind==='stage'?{id:'t0'}:kind==='add_job'?{parent:'t0'}:{});await flush();}
 
 // The work screen's row functions the editor's try calls; the product assembles them into one scope with the editor.
-const tryViewFunctions=['workFlowEdgeHTML','workFlowVisit','workFlowVisits','workFlowCard','workFlowMark','workExecutionModelHTML','workNormalizeRun','workOrderedNodes','workStageRows','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
+const tryViewFunctions=['workJobPrerequisites','workFlowEdgeHTML','workFlowVisit','workFlowVisits','workFlowCard','workFlowMark','workExecutionModelHTML','workNormalizeRun','workOrderedNodes','workStageRows','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
 function footerNodes(html){const result={};for(const m of html.matchAll(/<(small|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)){const attributes=m[2],id=attr(attributes,'id'),summary=attributes.match(/data-(procedure|tool)-summary/)?.[0],node={textContent:decode(m[3])};if(id)result['#'+id]=node;if(summary)result['['+summary+']']=node;}return result;}
 function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObserver,legacyToolAuthoring=true,sessionStorage=null}={}){const h={startContexts:[],writes:[],operations:[],reads:[],dialogs:[],proposals:[],markup:'',forms:{},buttons:[],fields:[]};h.hashOf=value=>JSON.stringify(value,(name,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);h.withDraftState=record=>Object.defineProperties(record,{draft_hash:{get(){return h.hashOf(this.draft);},enumerable:true,configurable:true},unpublished_changes:{get(){return Boolean(this.published_version&&this.published&&h.hashOf(this.published)!==h.hashOf(this.draft));},enumerable:true,configurable:true}});h.saves=0;h.workflows=new Map(['w','q'].map(id=>[id,h.withDraftState({id,name:'절차 '+id,system_id:'EMS',can_manage:true,revision:1,published_version:null,draft:definition(id),draft_saved_at:'2026-11-20T02:42:00Z',validation:{revision:1,errors:[],warnings:[]},versions:[]})]));h.state={help:workflowHelp,capabilities:{actor_id:'a',can_author:true,managed_systems:['EMS']},workflows:[...h.workflows.values()],workflow:h.workflows.get('w'),factories:[{id:'f',name:'공장'}],tools:[],native_functions:[],tool_examples:copy(toolExamples),procedure_examples:copy(procedureExamples)};h.selection={system_id:'EMS',workflow_id:'w',mode:'author',chat_id:'private-chat'};
  const noop=()=>{};let dialog=null;
@@ -2806,6 +2806,34 @@ const boardRow=(h,id)=>h.markup.match(new RegExp('<div class="ew-job-row" data-j
 const boardCard=h=>h.markup.match(/<section class="ew-job-tool-summary">[\s\S]*?<\/section>/)[0];
 const boardInfo=h=>h.markup.match(/<section class="ew-content-overview"[^>]*>[\s\S]*?<\/section>/)[0];
 
+test('47차 도구 연결: preserve an existing later-listed prerequisite when editing a different output',async()=>{
+ const slots={'[data-api-choices]':{},'[data-api-config]':{},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
+ const handlers={};
+ const dialog={classList:{add(){}},querySelector:key=>slots[key],addEventListener(key,fn){handlers[key]=fn;},removeEventListener(){}};
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()',{URL,workUI:{esc:value=>String(value).replaceAll('"','&quot;'),$:()=>dialog}});
+ const {nodes}=toolBoardDefinition(),jobs=[nodes.page,nodes.digest,nodes.children],catalog=toolBoardCatalog();
+ const pending=picker.open({node:nodes.digest,jobs,catalog,confirm:async()=>true});
+ assert.match(slots['[data-api-config]'].innerHTML,/value="\[&quot;children&quot;,&quot;id&quot;\]" selected/);
+ handlers.change({type:'change',target:{dataset:{apiOutput:'title'},checked:false}});
+ handlers.click({type:'click',target:{closest:s=>s==='[data-dialog-confirm]'}});
+ const {node}=await pending;
+ assert.deepEqual(copy(node.api_binding.inputs),nodes.digest.api_binding.inputs);
+ assert.deepEqual(copy(node.deps),['children']);
+ assert.deepEqual(copy(node.api_binding.outputs),['id']);
+});
+test('47차 도구 연결: respect stage dependencies, reject direct and indirect cycles, and check later field types',()=>{
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()',{URL});
+ const {nodes}=toolBoardDefinition(),catalog=toolBoardCatalog();
+ const {page,digest,children}=nodes,field=catalog.apis[0].inputs[0];
+ const refs=(node,jobList)=>Array.from(picker.sourceChoices(jobList,node,catalog,field),x=>JSON.parse(x.value)[0]);
+ // digest depends on children, which depends on page. Neither may feed page.
+ assert.deepEqual(refs(page,[digest,children,page]),[]);
+ assert.deepEqual(refs(children,[digest,page,children]),['page','page']);
+ const inherited={...digest,deps:[],prerequisites:new Set(['children'])};
+ assert.deepEqual(refs(inherited,[inherited,children,page]),['children','children']);
+ catalog.apis[1].fields.forEach(f=>f.type='number');
+ assert.deepEqual(refs(inherited,[inherited,children,page]),[]);
+});
 test('47차 편집 보드: both ends identify the exact output and input, including after changing the source',async()=>{
  const value=toolBoardDefinition();
  const binding=value.nodes.children.api_binding;

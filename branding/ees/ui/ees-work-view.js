@@ -1430,22 +1430,26 @@ function workStageTally(rows){
 
 // Derive numbering and direct prerequisites from this publication, including
 // dependencies inherited from parent stages. Never infer them from list order.
+function workJobPrerequisites(node,nodes){
+  const ids=new Set(),seen=new Set(),pending=[];
+  for(let n=node;n&&!seen.has(n.id);n=nodes[n.parent_id||n.parent]){
+    seen.add(n.id);pending.push(...(n.deps||[]));
+  }
+  const visited=new Set();
+  while(pending.length){
+    const id=pending.pop(),n=nodes[id];
+    if(!n||visited.has(id))continue;
+    visited.add(id);
+    if(n.type==='j')ids.add(id);else pending.push(...(n.children||[]));
+  }
+  return ids;
+}
 function workRunOrder(groups,definition){
   const nodes=definition.nodes || {},numbers=new Map();
   groups.forEach(({rows},s)=>rows.forEach((row,i)=>numbers.set(row.node.id,`${s+1}.${i+1}`)));
   for(const {rows} of groups)for(const row of rows){
     row.number=numbers.get(row.node.id);
-    const ids=new Set(),seen=new Set(),pending=[];
-    for(let n=row.node;n&&!seen.has(n.id);n=nodes[n.parent]){
-      seen.add(n.id);pending.push(...(n.deps||[]));
-    }
-    const visited=new Set();
-    while(pending.length){
-      const id=pending.pop(),n=nodes[id];
-      if(!n||visited.has(id))continue;
-      visited.add(id);
-      if(n.type==='j')ids.add(id);else pending.push(...(n.children||[]));
-    }
+    const ids=workJobPrerequisites(row.node,nodes);
     row.prerequisites=ids;
     row.sequence=(row.node.deps||[]).length&&ids.size&&row.node.dependency_policy!=='all_resolved'
       ?JSON.stringify([...ids].sort()):'';
