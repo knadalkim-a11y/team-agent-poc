@@ -59,6 +59,25 @@ class DeliveryCoverageTests(unittest.TestCase):
         (self.root / "empty.cjs").touch()
         self.assertNotEqual(runner.run_node("empty.cjs")[0], 0)
 
+    def test_selected_node_files_use_the_service_gate_and_record_the_verdict(self):
+        output = self.root / "out"
+        name = "test_example.cjs"
+        args = ["suite", "--module", name, "--output", str(output)]
+        self.enterContext(patch.object(sys, "argv", args))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            runner.main()  # Only manifest entries can be launched.
+        self.enterContext(patch.object(runner, "NODE_SCRIPTS", {"services": [name]}))
+        for source, code, passed in (
+            ("", 1, 0), ("test.skip('skip', () => {})", 1, 0),
+            ("test('pass', () => {})", 0, 1), ("test('fail', () => { throw Error() })", 1, 0),
+        ):
+            with self.subTest(source=source):
+                (self.root / name).write_text("const test = require('node:test');\n" + source, encoding="utf-8")
+                self.assertEqual(runner.main(), code)
+                result = json.loads((output / (name + ".json")).read_text(encoding="utf-8"))
+                self.assertEqual(result, {"node": name, "exit_code": code, "passed": passed})
+
     def test_unregistered_and_duplicate_node_scripts_fail_audit(self):
         self.data["modules"] = {}
         name = "test_new.cjs"

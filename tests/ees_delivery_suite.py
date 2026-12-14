@@ -477,7 +477,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=SUITES)
     parser.add_argument("--parallel", action="store_true", help="run two independent module groups in selected CI suites")
-    parser.add_argument("--module")
+    parser.add_argument("--module", help="one Python test module or registered Node test script")
     parser.add_argument("--partition", choices=SUITES)
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--quick", action="store_true", help="run the pull-request source checks")
@@ -535,6 +535,12 @@ def main():
         print("Actual browser evidence:", len(screenshots), "PNG files; valid:", valid)
         return int(not valid)
     if args.module:
+        if args.module.endswith(".cjs"):
+            if args.partition or not any(args.module in files for files in NODE_SCRIPTS.values()):
+                parser.error("Expected a registered, unpartitioned Node test script")
+            result, = run_node_group([args.module], [], args.output)
+            (args.output / (args.module + ".json")).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            return result["exit_code"]
         return run_module(args.module, args.output / (Path(args.module).stem + ".json"), args.partition)
     if args.audit:
         report = audit()
