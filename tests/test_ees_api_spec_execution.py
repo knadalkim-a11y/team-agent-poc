@@ -257,7 +257,7 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["attempt"]["status"], "succeeded", result)
         self.assertEqual(self.http.requests[-1], ("/backups", {"line": ["nightly-ok"]}))
 
-    async def start_list_handoff(self):
+    async def start_list_handoff(self, labels=("EQ-01", "EQ-02", "EQ-03")):
         api = await self.register_backup(line_type="array")
 
         def select_rows(definition):
@@ -266,7 +266,7 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
             source["api_binding"]["inputs"] = {"line": {"constant": ["L01"]}}
 
         run_id = await self.start_workflow(api, handoff=True, adjust=select_rows)
-        self.http.payload = {"backup": {"entries": [{"label": item} for item in ("EQ-01", "EQ-02", "EQ-03")]}}
+        self.http.payload = {"backup": {"entries": [{"label": item} for item in labels]}}
         actor, runtime = self.users["operator"], self.service.operations
         source = (await runtime.command(actor, self.execution_command(run_id)))["attempt"]
         revision = (await self.service.workspace_state(actor, run_id=run_id))["run"]["revision"]
@@ -288,6 +288,25 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["attempt"]["status"], "succeeded", result)
         self.assertEqual(self.http.requests, [("/backups", {"line": ["L01"]}),
                                               ("/backups", {"line": ["EQ-01", "EQ-03"]})])
+
+    async def test_one_of_four_confirmed_rows_survives_reopening_and_reaches_only_the_next_query(self):
+        run_id, source, revision, items = await self.start_list_handoff(("EQ-01", "EQ-02", "EQ-03", "EQ-04"))
+        self.assertEqual(len(items), 4)
+        for index, item in enumerate(items):
+            item["selected"] = index == 2
+        confirmed = await self.workspace("confirm_list", actor="operator", run_id=run_id, job_id="backup-job",
+            expected_revision=revision, attempt_id=source["id"], result_revision=source["number"],
+            items=items, reason="Only the third piece of equipment is in scope")
+        self.service = self.open_service()
+        actor = self.users["operator"]
+        reopened = (await self.service.workspace_state(actor, run_id=run_id))["run"]
+        self.assertEqual(reopened["jobs"], confirmed["run"]["jobs"])
+        self.assertFalse(reopened["jobs"]["backup-job"]["result_stale"])
+        self.assertEqual(len(self.http.requests), 1)
+        result = await self.service.operations.command(actor, self.command(
+            "execute_job", run_id=run_id, job_id="follow-up", expected_revision=reopened["revision"]))
+        self.assertEqual(result["attempt"]["status"], "succeeded", result)
+        self.assertEqual(self.http.requests, [("/backups", {"line": ["L01"]}), ("/backups", {"line": ["EQ-03"]})])
 
     async def test_selected_api_rows_without_a_decision_are_never_forwarded(self):
         run_id, source, revision, items = await self.start_list_handoff()
