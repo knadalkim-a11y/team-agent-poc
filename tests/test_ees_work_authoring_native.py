@@ -793,9 +793,18 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         changed = command(action='save_inputs', run_id=second['id'], expected_revision=second['revision'], inputs={'note': '밸브 손잡이 헐거움'})
         self.assertEqual(changed['run']['jobs'][job_id]['status'], 'review_required')
         open_stage()
-        self.wait("document.querySelector('#ees-work-panel .ew-run-stage')")
-        if self.browser.evaluate("!document.querySelector('#ees-work-panel input[data-stage-check]')"):
-            self.unfold_stage()
+        # Selecting the procedure opens the publication, including after a reload.
+        # Recheck the exact round whose input was changed, not a new round.
+        self.wait("document.querySelector('#ees-work-panel [data-action=active_runs]')")
+        self.assertFalse(self.browser.evaluate("!!window.__eesNativeWorkV1.captureReference()?.run_id"))
+        self.click('#ees-work-panel [data-action=active_runs]')
+        row = '#current-runs [data-action=open_run][data-run-id="' + second['id'] + '"]'
+        self.wait("document.querySelector(" + json.dumps(row) + ")")
+        self.click(row)
+        self.wait("window.__eesNativeWorkV1.captureReference()?.run_id === " + json.dumps(second['id'])
+                  + " && document.querySelector('#ees-work-panel .ew-run-stage')")
+        if self.browser.evaluate("document.querySelector('#ees-work-panel .ew-run-stage')?.dataset.open === 'false'"):
+            self.click('#ees-work-panel [data-action=stage_toggle]')
         self.wait("document.querySelectorAll('#ees-work-panel input[data-stage-check]:not(:disabled)').length === 2")
         # The row says one thing about how the job stands: that it is to be looked at again. The two boxes above
         # are empty again, which is what the count used to say.
