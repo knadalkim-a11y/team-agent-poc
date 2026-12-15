@@ -4,13 +4,14 @@
 
 ## 사내 적용본
 
-- **사내 적용 완료, 동료 확인 전** — 사용자 보고로 [47차](mockups/ees-work/handoff-20261214/README.md) [PR #190 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/190) `90e7209e302e` 적용을 확인했다. [전체 검사와 프로그램 생성](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49410024096)은 GitHub 기록이다. 현장 적용 일시는 미확인이다.
+- **48·50번 배포 명령 실행 보고** — [PR #192 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) `61578dd0de67`의 [전달물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49493257360)을 안내했다. 사내 적용 성공·재기동과 현장 화면은 미확인이다.
+- **마지막 적용 확인** — 사용자 보고로 [47차](mockups/ees-work/handoff-20261214/README.md) [PR #190 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/190) `90e7209e302e` 적용을 확인했다. [전체 검사와 프로그램 생성](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49410024096)은 GitHub 기록이다. 현장 적용 일시는 미확인이다.
 - **이전 기록** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md)와 [9e10a9fd 복구·기동 확인](../evals/gsop-40-20261214.md#onsite-40) · [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
 - **사내 확인** — [41차](mockups/ees-work/published-20261214/README.md) 변경 이후 사용자가 업무 재선택 시 최신 게시본이 정상 표시된다고 확인했다. 당시의 전체 배포 SHA는 미확인이다. [기존 현상](../evals/gsop-40-20261214.md#published-41)
 
 ## 다음 하나
 
-**다음은 [등록에서 실행까지](../evals/scenarios.md#workflow-usability)의 사내 사용성 확인이다.** [47차 적용본](mockups/ees-work/handoff-20261214/README.md)에서 처음 쓰는 담당자가 앞 작업의 결과를 후속 입력으로 연결하고 확정하는 과정을 확인한다. 48·50번 화면은 사내 적용 전이다. 적용 후에는 [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117), 긴 절차에서 작업 찾기, 실제 전달값과 재실행 후 바뀐 값 구분을 함께 본다.
+**다음은 [등록에서 실행까지](../evals/scenarios.md#workflow-usability)의 사내 사용성 확인이다.** 현장 적용본을 구분해 처음 쓰는 담당자가 앞 작업의 결과를 후속 입력으로 연결하고 확정하는 과정을 확인한다. 48·50번 적용이 확인되면 [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117), 긴 절차에서 작업 찾기, 실제 전달값과 재실행 후 바뀐 값 구분을 함께 본다.
 
 <a id="delivery-plan"></a>
 
@@ -24,7 +25,7 @@
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
-**업무 지식 준비**는 [장기 발전 방향](../README.md#제품-개발-원칙)에 따라 기존 업무 기록을 활용한다. 1단계는 게시본, 2단계는 API 명세, 3단계는 실제 설정된 값 전달, 4단계는 회차별 기록을 [데이터 항목별로 점검](specs/workflow-knowledge.md#knowledge-sources)한다. 담당자에게 추가 분류나 재입력을 요구하지 않는다.
+**장기 핵심 아키텍처**는 [업무 그래프](../README.md#workflow-graph)다. 1~4단계에서 [기존 원본](specs/workflow-knowledge.md#knowledge-sources)을 활용하고 [관계·근거·권한](../evals/scenarios.md#workflow-graph)을 함께 검토한다. 기술 개선 우선순위는 선행 검사 중복 제거 → 게시본 한 건의 공통 관계 조회 → [개별 업무에서 전체 지도로 확장](specs/workflow-knowledge.md#graph-roadmap)이다.
 
 현재 집중하는 단계에 필요한 선행 기능과 공통 결함은 함께 다룬다. 데이터 유실·권한 오류·실행 장애는 순서와 관계없이 대응한다. **1~4단계의 [대표 과제](../evals/scenarios.md#workflow-usability)로 핵심 업무가 안정화됐음을 확인한 뒤 5단계 신규 개발을 시작한다.**
 
@@ -92,7 +93,7 @@
 
 ## 최근 점검
 
-2026-12-15 [등록 미리보기와 업무 데이터 흐름](../evals/flow-50-product-20261215.md)을 개발 환경에서 검증했다. 사내 적용 전이다. [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
+2026-12-15 [업무 그래프와 현재 구현](../evals/workflow-graph-20261215.md)을 대조했다. 같은 도구의 사용처와 값 전달, 시도와 요청 수, 단계 합류 시 반복 검사를 합성 자료로 확인했다. [등록 미리보기와 데이터 흐름](../evals/flow-50-product-20261215.md) · [47차 이후 성능](../evals/refactoring-47-20261215.md) · [47차 화면](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건](../evals/gsop-40-20261214.md#product-41)
 
 ## 목표별 구현 현황
 
