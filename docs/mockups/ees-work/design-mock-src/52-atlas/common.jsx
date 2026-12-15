@@ -1,0 +1,323 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  Workflow,
+  ClipboardCheck,
+  Siren,
+  Wrench,
+  Blocks,
+  Activity,
+  ScanSearch,
+  ClipboardList,
+  ChartNoAxesCombined,
+  Braces,
+  Server,
+  Hash,
+  Search,
+  X,
+  Star,
+  CircleHelp,
+  Route,
+  Network,
+  PanelsTopLeft,
+} from 'lucide-react'
+import { SYSTEMS } from './model'
+
+export const iconSet = {
+  proc: Workflow,
+  api: Braces,
+  field: Hash,
+  system: Server,
+  shift: ClipboardCheck,
+  incident: Siren,
+  regular: Wrench,
+  transfer: Blocks,
+  production: ChartNoAxesCombined,
+  anomaly: Activity,
+  analysis: ScanSearch,
+  quality: ClipboardList,
+}
+export function Glyph({ node, size = 18, ...props }) {
+  const Icon = iconSet[node?.id] || iconSet[node?.kind] || Workflow
+  return <Icon size={size} {...props} />
+}
+export function Shape({ node, round = false, className = '', size }) {
+  return (
+    <span className={'shape ' + node?.kind + ' ' + (round ? 'round ' : '') + className}>
+      <Glyph node={node} size={size || 17} />
+    </span>
+  )
+}
+export const nodeDetail = (n, g) => {
+  if (n.kind === 'api') return 'GET ' + n.path
+  if (n.kind === 'proc') return n.system + ' · ' + n.stages.length + '단계 · 작업 ' + n.jobs.length + '개'
+  if (n.kind === 'system') return n.full
+  return g.index[n.api].name + ' · ' + n.key
+}
+export function Icon({ label, onClick, active = false, children, className = '', ...rest }) {
+  return (
+    <button
+      className={'icon ' + className + (active ? ' active' : '')}
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+}
+export function StarButton({ node, pins, togglePin }) {
+  const saved = pins.includes(node.id)
+  return (
+    <Icon
+      className={'star ' + (saved ? 'fav' : '')}
+      label={saved ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+      onClick={() => togglePin(node.id)}
+      aria-pressed={saved}
+    >
+      <Star size={17} fill={saved ? 'currentColor' : 'none'} />
+    </Icon>
+  )
+}
+export function useBox() {
+  const [rect, set] = useState({ w: 0, h: 0 })
+  const ref = useRef(null)
+  useEffect(() => {
+    let element = ref.current
+    if (!element) return
+    const update = () => set({ w: element.clientWidth, h: element.clientHeight })
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, rect]
+}
+export function SearchBox({ id, value, set, placeholder, onFocus, shortcut, inputRef, ...rest }) {
+  return (
+    <div className="searchbox">
+      <Search size={17} />
+      <input
+        id={id}
+        aria-label={placeholder}
+        ref={inputRef}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        onFocus={onFocus}
+        placeholder={placeholder}
+        {...rest}
+      />
+      {value ? (
+        <Icon
+          label="검색어 지우기"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            set('')
+            inputRef?.current?.focus()
+          }}
+        >
+          <X size={15} />
+        </Icon>
+      ) : (
+        shortcut && <kbd>{shortcut}</kbd>
+      )}
+    </div>
+  )
+}
+export function EES() {
+  return (
+    <svg className="logo" viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#245bef" />
+      <path
+        fill="#fff"
+        d="M7 8.4C7 7.6 7.6 7 8.4 7H25.5L22 11H7Zm0 5.6h14.8l-3.4 4H7Zm0 7h15l3.5 4H8.4A1.4 1.4 0 0 1 7 23.6Z"
+      />
+    </svg>
+  )
+}
+export function Side({ graph, view, open, show, pins, sys, scope, panel, close, select, help }) {
+  const main = [
+    ['map', '업무 지도', Network],
+    ['procedures', '업무 절차', PanelsTopLeft],
+    ['tools', '도구', Braces],
+  ]
+  return (
+    <aside className="rail" aria-label="워크스페이스 탐색">
+      <div className="brand">
+        <button className="home" aria-label="EES Workflow 홈" onClick={() => open('map')}>
+          <EES />
+          <span>
+            EES <b>Workflow</b>
+          </span>
+        </button>
+        <Icon className="railClose" label="메뉴 닫기" onClick={close}>
+          <X />
+        </Icon>
+      </div>
+      <div className="navScroll">
+        <nav className="mainNav" aria-label="주 메뉴">
+          <h5>워크스페이스</h5>
+          {main.map(([key, label, Icon]) => (
+            <button
+              key={key}
+              aria-label={label}
+              title={label}
+              className={
+                'navItem ' + (view === key || (view === 'edit' && key === 'procedures') ? 'selected' : '')
+              }
+              onClick={() => open(key)}
+            >
+              <Icon size={19} strokeWidth={1.9} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="sysnav">
+          <h5>시스템</h5>
+          {Object.keys(SYSTEMS).map((id) => {
+            const n = graph.index[id]
+            return (
+              <button
+                key={id}
+                className={'navItem ' + (sys === id ? 'tinted' : '')}
+                aria-label={id + ' 업무 보기'}
+                title={n.full}
+                onClick={() => scope(sys === id ? 'all' : id)}
+              >
+                <span className={'sysdot ' + id}></span>
+                <span>{id}</span>
+                <small>{graph.neighbors[id].length}</small>
+              </button>
+            )
+          })}
+        </div>
+        <div className="pins">
+          <h5>즐겨찾기</h5>
+          {!pins.length && <p>상세 정보에서 별표를 누르면 여기에 표시됩니다.</p>}
+          {pins.map((id) => (
+            <button
+              aria-label={'즐겨찾기 ' + graph.index[id].name}
+              title={graph.index[id].name}
+              key={id}
+              onClick={() => select(id)}
+              className="navItem"
+            >
+              <Glyph node={graph.index[id]} size={16} />
+              <span>{graph.index[id].name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="railFoot">
+        <button onClick={help} className="railHelp" aria-label="사용법과 단축키">
+          <CircleHelp size={17} />
+          <span>사용법과 단축키</span>
+        </button>
+        <div className="profile">
+          <span className="avatar">김</span>
+          <div>
+            <b>김지훈</b>
+            <small>설비운영팀</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+  )
+}
+export function Modal({ title, children, close, className = '', aside }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const d = ref.current
+    d.showModal()
+    d.querySelector('[data-first]')?.focus()
+    return () => d.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={className}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <section>
+        <div className="dialogHead">
+          <h2>{title}</h2>
+          {aside}
+          <Icon label="닫기" onClick={close}>
+            <X size={19} />
+          </Icon>
+        </div>
+        <div className="dialogContent">{children}</div>
+      </section>
+    </dialog>
+  )
+}
+export function Help({ close }) {
+  return (
+    <Modal title="업무 지도 사용법" className="helpModal" close={close}>
+      <p>
+        게시한 절차와 도구, 다른 작업이 입력으로 쓰는 결과 필드를 살펴봅니다. 두 절차가 한 API를 공유해도
+        서로 값을 주고받는다는 뜻은 아닙니다.
+      </p>
+      <div className="helper">
+        <Network />
+        <div>
+          <b>관계 탐색</b>
+          <small>
+            원을 누르면 상세 정보가 열립니다. 빈 곳을 끌어 이동하고 마우스 휠이나 두 손가락으로 확대하세요.
+          </small>
+        </div>
+      </div>
+      <div className="helper">
+        <Hash />
+        <div>
+          <b>값 흐름</b>
+          <small>
+            결과 필드를 고르면 파란 선은 출력 API, 초록 점선은 그 값을 입력으로 받는 API를 가리킵니다. 값
+            흐름을 누르면 이 관계만 남습니다.
+          </small>
+        </div>
+      </div>
+      <div className="helper">
+        <Route />
+        <div>
+          <b>경로 찾기</b>
+          <small>두 항목을 선택하면 가장 짧은 관계 경로와 각 연결의 근거를 볼 수 있습니다.</small>
+        </div>
+      </div>
+      <div className="helper">
+        <Workflow />
+        <div>
+          <b>작업의 데이터 연결</b>
+          <small>
+            절차를 열고 입력을 눌러 출처를 바꿔 보세요. 연결 편집에서는 출력 단자를 입력까지 끌거나 두
+            단자를 차례로 누를 수 있습니다.
+          </small>
+        </div>
+      </div>
+      <div className="shortcuts">
+        {[
+          ['/', '지도 검색'],
+          ['+ / −', '확대 · 축소'],
+          ['F', '화면 맞춤'],
+          ['Esc', '닫기'],
+        ].map(([k, l]) => (
+          <div key={k}>
+            <span>{l}</span>
+            <kbd>{k}</kbd>
+          </div>
+        ))}
+      </div>
+      <div className="notice">
+        52번 시안 · 합성 자료입니다. 저장·실행 안 됨. 편집 내용은 새로고침하면 초기화됩니다.
+      </div>
+    </Modal>
+  )
+}

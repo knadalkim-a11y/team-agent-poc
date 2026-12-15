@@ -1,0 +1,1823 @@
+.editor {
+  --tree: clamp(253px, 19.4vw, 315px);
+  --gutter: clamp(25px, 2.45vw, 49px);
+}
+.editBar {
+  gap: 11px;
+}
+.editBar .crumbLink {
+  font-size: 0.888rem;
+  color: var(--muted);
+  padding: 4px;
+}
+.editBar .crumbLink:hover {
+  color: var(--blue);
+}
+.editBar :is(.crumbDivider, .sep) {
+  color: #98a5ba;
+}
+.editBar .backButton {
+  margin-left: -4px;
+}
+.editBar h1 {
+  text-overflow: ellipsis;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 1.135rem;
+}
+.editBar .vtag,
+.draftAction {
+  font-size: 0.77rem;
+  letter-spacing: -0.012em;
+  font-weight: 545;
+  padding: 2px 7px 3px;
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--muted);
+}
+.draftAction {
+  padding: 5px 8px;
+  color: #975807;
+  background: #fff4dc;
+}
+.draftAction:hover {
+  background: #ffebc4;
+}
+.editBar .star {
+  margin-left: -5px;
+}
+.authorBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+}
+.outlinePane {
+  width: var(--tree);
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  background: #fcfdff;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+}
+.outHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 20px 15px 15px 21px;
+}
+.outHead h3 {
+  font-size: 0.962rem;
+}
+.outHead small {
+  font-size: 0.78rem;
+}
+.outHead .icon {
+  width: 26px;
+  height: 28px;
+}
+.outHead .icon + .icon {
+  margin-left: -5px;
+}
+.outlinePane > .searchbox {
+  margin: 0 17px;
+  flex-shrink: 0;
+  height: 36px;
+}
+.outlinePane > .searchbox input {
+  font-size: 0.835rem;
+}
+.outScroll {
+  flex: 1;
+  padding: 11px 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+.outSection {
+  margin: 5px 0 6px;
+}
+.outSection:has(.outList) {
+  margin-bottom: 12px;
+}
+.outToggle,
+.outJob,
+.addJob {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 35px;
+  gap: 9px;
+  padding: 7px 9px 7px 4px;
+  font-size: 0.878rem;
+  transition: background 0.13s;
+}
+.outToggle b,
+.outJob span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.outToggle svg,
+.outToggle span,
+.outToggle small {
+  color: #7c899e;
+}
+.outToggle span {
+  font-size: 0.79rem;
+  font-weight: 565;
+  letter-spacing: 0;
+}
+.outToggle small {
+  margin-left: auto;
+  font-size: 0.755rem;
+  opacity: 0.78;
+}
+.outToggle:hover,
+.outJob:hover,
+.addJob:hover {
+  background: #f1f4f9;
+}
+.outList {
+  position: relative;
+  padding: 1px 0 0 23px;
+}
+.outList:before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 5px;
+  bottom: 7px;
+  border-left: 1px solid #dfe5ef;
+}
+.outJob,
+.addJob {
+  padding-left: 11px;
+  margin-top: 2px;
+  font-size: 0.863rem;
+  color: #48566d;
+  line-height: 1.43;
+  font-weight: 480;
+}
+.outJob svg {
+  color: #79889f;
+}
+.outJob.current {
+  background: #e9f0ff;
+  color: #1c55d9;
+  font-weight: 637;
+}
+.outJob.current svg {
+  color: currentColor;
+}
+.outSection:not(.current) .addJob {
+  display: none;
+}
+.addJob {
+  font-size: 0.804rem;
+  min-height: 30px;
+  color: #758198;
+  margin-top: 1px;
+}
+.addJob:hover {
+  color: var(--blue);
+}
+.outFoot {
+  padding: 16px 18px 20px;
+  border-top: 1px solid var(--hair);
+}
+.editContent {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.editMode,
+.authorInner,
+.overview,
+.jobPager {
+  margin: auto;
+  width: 100%;
+  max-width: 1500px;
+  padding: 0 var(--gutter);
+}
+.editMode,
+.breadcrumbs,
+.jobTitle,
+.jobHead,
+.wireTools,
+.jobPager,
+.manualTitle,
+.formTitle {
+  display: flex;
+  align-items: center;
+}
+.editMode {
+  padding-block: 20px 7px;
+  margin-block: 0;
+  gap: 14px;
+}
+.breadcrumbs {
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 505;
+  font-size: 0.856rem;
+}
+.breadcrumbs svg {
+  color: #9da9bb;
+}
+.breadcrumbs > span:first-child {
+  font-size: 0.78rem;
+}
+.editMode .viewTree {
+  height: 33px;
+  font-size: 0.836rem;
+  gap: 7px;
+  padding: 0 11px;
+}
+.authorScroll {
+  overflow: auto;
+  flex: 1;
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior: contain;
+}
+.authorInner,
+.overview {
+  padding-top: 6px;
+  padding-bottom: 20px;
+}
+.jobHead {
+  gap: 16px;
+  justify-content: space-between;
+  margin: 1px 0 23px;
+}
+.jobTitle {
+  gap: 8px;
+}
+.jobTitle h2,
+.overHead h2 {
+  font-size: 1.46rem;
+  letter-spacing: -0.041em;
+}
+.jobHead p,
+.overHead p {
+  margin-top: 6px;
+  font-size: 0.895rem;
+}
+.jobTitle .icon {
+  color: #8591a6;
+  width: 26px;
+  height: 26px;
+}
+.jobTitle > span {
+  font-size: 0.96rem;
+  color: #667999;
+  font-weight: 550;
+}
+.wireTools {
+  gap: 7px;
+  margin-top: 2px;
+}
+.wireTools button {
+  height: 34px;
+  font-size: 0.838rem;
+}
+.wireTools .icon {
+  width: 34px;
+}
+.jobPager {
+  padding-block: 13px 22px;
+  border-top: 1px solid var(--hair);
+  gap: 14px;
+  position: relative;
+}
+.jobPager button {
+  font-size: 0.845rem;
+  color: #6a788f;
+  padding: 5px;
+  gap: 7px;
+}
+.jobPager button:hover {
+  color: var(--blue);
+  background: var(--wash);
+}
+.jobPager button b {
+  color: var(--text);
+  font-weight: 545;
+  margin-inline: 3px;
+}
+.jobPager button:hover b {
+  color: inherit;
+}
+.jobPager small {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.smallEditor .outlinePane {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(316px, 87vw);
+  animation: inLeft 0.16s ease;
+  box-shadow: 12px 3px 27px #1f2e5610;
+  z-index: 7;
+}
+.smallEditor .outlineShade {
+  position: absolute;
+  inset: 0;
+  background: #1829453a;
+  z-index: 6;
+  border-radius: 0;
+}
+.largeEditor .editMode {
+  display: none;
+}
+.largeEditor .authorInner {
+  padding-top: 35px;
+}
+.largeEditor .wireSurface {
+  min-height: clamp(335px, 55vh, 780px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.largeEditor .wireSpace,
+.largeEditor .wireHead {
+  max-width: 1300px;
+  width: 100%;
+  margin-inline: auto;
+}
+.largeEditor .wireSurface:not(.stacked) {
+  --gap: clamp(62px, 7vw, 155px);
+}
+.largeEditor .wireSpace {
+  min-height: clamp(300px, 42vh, 610px);
+}
+.largeEditor .wireBody {
+  min-height: 118px;
+}
+.largeEditor .apiField {
+  height: 53px;
+}
+.largeEditor .nodeLead,
+.largeEditor .apiField span {
+  font-size: 0.97rem;
+}
+.largeEditor .wireBody b {
+  font-size: 1.045rem;
+}
+.largeEditor .apiLead {
+  padding-block: 22px;
+}
+.largeEditor .apiLead > span:first-child {
+  font-size: 1.134rem;
+}
+
+.wireSurface {
+  border: 1px solid #dee5f0;
+  border-radius: 13px;
+  background:
+    radial-gradient(#d5deed 0.92px, transparent 1px) 5px 6px/17px 17px,
+    #f9fbfe;
+  --gap: clamp(40px, 5.55vw, 125px);
+  padding: 21px clamp(20px, 2.4vw, 52px) 30px;
+  position: relative;
+  container-type: inline-size;
+}
+.wireSurface.rewire {
+  background-color: #f7faff;
+  border-color: #bdcff6;
+}
+.wireSpace,
+.wireHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(246px, 1.19fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+}
+.wireSpace {
+  position: relative;
+  min-height: 236px;
+}
+.wireHead {
+  margin-bottom: 16px;
+}
+.wireHead span {
+  font-size: 0.811rem;
+  text-align: center;
+  color: #5a6b87;
+  font-weight: 585;
+  letter-spacing: -0.013em;
+}
+.leftLane,
+.outLane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+}
+.wireNode {
+  border: 1px solid #d8e0ec;
+  background: white;
+  border-radius: 11px;
+  box-shadow:
+    0 2px 4px #24457208,
+    0 5px 14px #24457203;
+  position: relative;
+  transition:
+    box-shadow 0.17s,
+    border-color 0.17s;
+  min-width: 0;
+}
+.wireNode.inCard,
+.inputBand {
+  --circuit: #5b88f6;
+  --tinted: #f1f6ff;
+  --cHi: #285ddd;
+}
+.wireNode.outCard,
+.outputBand {
+  --circuit: #27ab94;
+  --tinted: #f0faf7;
+  --cHi: #07806b;
+}
+.wireNode.accent,
+.wireNode.armed {
+  border-color: var(--circuit);
+  box-shadow:
+    0 0 0 3px var(--tinted),
+    0 4px 13px #215cc809;
+}
+.inCard.armed {
+  background: var(--tinted);
+}
+.wireBody {
+  display: flex;
+  text-align: left;
+  justify-content: center;
+  align-items: flex-start;
+  flex-direction: column;
+  width: 100%;
+  gap: 0;
+  white-space: normal;
+  min-height: 107px;
+  padding: 14px clamp(14px, 1.3vw, 23px);
+}
+.nodeLead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.819rem;
+  color: #536381;
+  width: 100%;
+  font-weight: 525;
+}
+.nodeLead svg:first-child {
+  color: var(--cHi);
+}
+.nodeLead svg:last-child {
+  margin-left: auto;
+  color: var(--cHi);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.wireBody:hover .nodeLead svg:last-child,
+.wireBody:focus-visible .nodeLead svg:last-child {
+  opacity: 1;
+}
+.wireBody b {
+  margin-top: 8px;
+  color: #17233b;
+  font-size: 0.976rem;
+  font-weight: 644;
+}
+.wireBody code {
+  color: #667793;
+  font-size: 0.81rem;
+  margin-top: 1px;
+  font-weight: 425;
+}
+.wireSpace .callNode {
+  border-color: #88a9f7;
+  box-shadow:
+    0 0 0 3px #e7eefe,
+    0 5px 13px #133e9311;
+}
+.callNode .apiLead {
+  display: block;
+  background: #f0f5ff;
+  width: 100%;
+  padding: 15px 17px 13px;
+  border-radius: 10px 10px 0 0;
+  border-bottom: 1px solid #d7e3fc;
+  transition: background 0.15s;
+}
+.apiLead:hover {
+  background: #e9f0ff;
+}
+.apiLead > span:first-child {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 666;
+  font-size: 1rem;
+  letter-spacing: -0.03em;
+}
+.apiLead .shape.api {
+  background: var(--blue);
+  color: #fff;
+}
+.apiLead > span:first-child > svg {
+  margin-left: auto;
+  color: #7c92b5;
+}
+.apiLead .request {
+  margin-top: 9px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.apiLead .request code {
+  color: #26395b;
+  font-size: 0.787rem;
+}
+.portGroup {
+  padding-block: 5px;
+}
+.portGroup + .portGroup {
+  border-top: 1px solid var(--line);
+}
+.apiField {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  position: relative;
+  border-radius: 0;
+  padding: 0 17px;
+  height: 35px;
+  gap: 7px;
+  line-height: 1.4;
+  color: var(--text);
+  font-size: 0.887rem;
+  transition: background 0.1s;
+}
+.apiField code {
+  font-size: 0.796rem;
+  color: #5f7091;
+  font-weight: 540;
+}
+.apiField.hot,
+.apiField:hover,
+.apiField:focus-visible,
+.apiField.targetable {
+  background: var(--tinted);
+  color: var(--cHi);
+}
+.apiField.hot code {
+  color: inherit;
+}
+.apiField.targetable {
+  outline: 1px dashed #79a4ff;
+  outline-offset: -2px;
+  cursor: crosshair;
+}
+.apiField.targetable.hot {
+  background: #dbebff;
+}
+.port {
+  display: block;
+  position: absolute;
+  height: 10px;
+  width: 10px;
+  border: 2px solid var(--circuit);
+  background: white;
+  box-shadow: 0 0 0 1.5px #fff;
+  border-radius: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.port.send {
+  right: -6px;
+}
+.port.accept {
+  left: -6px;
+}
+.apiField .port {
+  background: var(--circuit);
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px var(--circuit);
+  width: 8px;
+  height: 8px;
+}
+.apiField .port.accept {
+  left: -4.5px;
+}
+.apiField .port.send {
+  right: -4.5px;
+}
+.port.interactive {
+  touch-action: none;
+  pointer-events: auto;
+  cursor: crosshair;
+  box-shadow:
+    0 0 0 5px #bcd2ff75,
+    0 0 0 1px var(--circuit);
+}
+.port.interactive:after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+.armed .port,
+.accent .port {
+  background: var(--circuit);
+}
+.wires {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.wires path {
+  stroke-width: 1.65px;
+  fill: none;
+  stroke-linecap: round;
+  transition: opacity 0.15s;
+}
+.wires .feed {
+  stroke: #79a0ff;
+}
+.wires .consume {
+  stroke: #45bba6;
+}
+.wires .bright,
+.wires .proposed {
+  stroke-width: 2.4px;
+  stroke: #2866f7;
+}
+.wires .bright.consume {
+  stroke: #00a78a;
+}
+.wires .mute {
+  opacity: 0.42;
+}
+.wires .proposed {
+  stroke-dasharray: 5 5;
+}
+.rewireTip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  margin: -3px auto 17px;
+  width: fit-content;
+  border-radius: 7px;
+  color: #1e52c3;
+  background: #e8f0ff;
+  font-size: 0.814rem;
+}
+.moving {
+  user-select: none;
+  cursor: crosshair;
+}
+.moving .wires {
+  z-index: 5;
+}
+.endOfLine {
+  background: #f9fbfef0;
+  border: 1px dashed #cbd5e5;
+  border-radius: 11px;
+  padding: 21px 19px;
+  text-align: left;
+  color: #74829a;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.endOfLine b {
+  font-size: 0.902rem;
+  color: var(--text);
+}
+.endOfLine span {
+  font-size: 0.826rem;
+  line-height: 1.6;
+  color: #61708c;
+}
+@container (max-width:885px) {
+  .wireSpace,
+  .wireHead {
+    gap: clamp(31px, 5.7cqw, 50px);
+    grid-template-columns: minmax(0, 1fr) minmax(224px, 1.2fr) minmax(0, 1fr);
+  }
+  .nodeLead {
+    font-size: 0.77rem;
+    gap: 5px;
+  }
+  .nodeLead svg:last-child {
+    display: none;
+  }
+  .wireBody {
+    padding-inline: 13px;
+  }
+  .apiField,
+  .callNode .apiLead {
+    padding-inline: 13px;
+  }
+  .apiField {
+    font-size: 0.808rem;
+  }
+  .apiField code,
+  .apiLead .request code {
+    font-size: 0.772rem;
+  }
+  .wireBody b {
+    font-size: 0.937rem;
+  }
+}
+.wireSurface.stacked {
+  padding: 22px 18px;
+}
+.stacked .wireHead {
+  display: none;
+}
+.stacked .wireSpace {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 35px;
+  min-height: 0;
+}
+.stacked .leftLane,
+.stacked .outLane {
+  flex-direction: row;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stacked .wireBody {
+  min-height: 89px;
+  padding: 11px 12px;
+}
+.stacked :is(.inCard, .outCard) {
+  flex: 1 0 40%;
+  max-width: 100%;
+}
+.stacked .port {
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: -5px;
+  transform: translateX(-50%);
+}
+.stacked .port.accept {
+  bottom: auto;
+  top: -5px;
+}
+.stacked .apiField .port.accept,
+.stacked .apiField .port.send {
+  left: 50%;
+  right: auto;
+}
+.stacked .portGroup {
+  display: flex;
+  gap: 0;
+  padding: 0;
+}
+.stacked .apiField {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  height: 62px;
+  gap: 4px;
+  padding: 8px;
+  justify-content: center;
+}
+.stacked .apiField + .apiField {
+  border-left: 1px solid var(--hair);
+}
+.stacked .apiField span {
+  font-weight: 620;
+}
+.stacked .callNode {
+  display: flex;
+  flex-direction: column;
+}
+.stacked .callNode .apiLead {
+  order: 2;
+  border-top: 1px solid #d7e3fc;
+  border-radius: 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stacked .apiLead .request {
+  margin: 0;
+}
+.stacked .apiLead > span:first-child {
+  font-size: 0.94rem;
+}
+.stacked .apiLead > span:first-child > svg {
+  display: none;
+}
+.stacked .inputBand {
+  order: 1;
+}
+.stacked .outputBand {
+  order: 3;
+  border-top: none;
+}
+.stacked .endOfLine {
+  padding: 13px 16px;
+  width: 100%;
+}
+.stacked .endOfLine svg {
+  display: none;
+}
+.stacked .nodeLead {
+  font-size: 0.79rem;
+}
+.stacked .wireBody b {
+  margin-top: 5px;
+  font-size: 0.906rem;
+}
+.stacked .outCard .nodeLead,
+.stacked .outCard .wireBody b {
+  color: #136f62;
+}
+
+.details {
+  margin-top: 19px;
+}
+.bindingTabs {
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 11px;
+}
+.bindingTabs button {
+  height: 45px;
+  font-size: 0.892rem;
+  font-weight: 580;
+  color: #64738c;
+  border-radius: 0;
+  gap: 7px;
+  position: relative;
+}
+.bindingTabs button:hover {
+  color: var(--blue);
+}
+.bindingTabs button.active {
+  color: var(--blue);
+  font-weight: 650;
+}
+.bindingTabs .active:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  inset-inline: 0;
+  background: var(--blue);
+}
+.bindingTabs small {
+  padding: 1px 6px;
+  font-size: 0.747rem;
+  font-weight: 590;
+  border-radius: 5px;
+  min-width: 19px;
+  background: var(--hover);
+  color: inherit;
+}
+.bindingTabs .active small {
+  background: var(--tint);
+}
+.bindingTabs .atlasJump {
+  font-size: 0.823rem;
+  font-weight: 496;
+  gap: 6px;
+}
+.valueHeader,
+.valueLine {
+  display: grid;
+  grid-template-columns: 1fr 1.32fr 0.98fr 0.79fr 20px;
+  padding: 0 16px;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.valueHeader {
+  font-size: 0.795rem;
+  color: #697992;
+  font-weight: 560;
+  background: #f6f8fc;
+  min-height: 37px;
+  border-radius: 7px;
+}
+.valueLine {
+  width: 100%;
+  border-radius: 0;
+  min-height: 61px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.862rem;
+  white-space: normal;
+  font-weight: 472;
+  color: var(--text);
+  transition: background-color 0.12s;
+}
+.valueLine b {
+  font-weight: 581;
+  color: #1b2940;
+}
+.valueLine span:first-child code {
+  display: block;
+  color: #72819b;
+  font-size: 0.767rem;
+  margin-top: 2px;
+}
+.valueLine span small {
+  margin-right: 7px;
+  font-weight: 560;
+  white-space: nowrap;
+  color: #7084a1;
+}
+.valueLine .keyMark {
+  font-size: 0.784rem;
+  color: #475b79;
+  background: #f0f3f8;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.valueLine > svg {
+  color: #6f7f99;
+  justify-self: end;
+}
+button.valueLine:hover,
+.valueLine.highlighted {
+  background: #f3f7ff;
+}
+.valueLine.highlighted svg {
+  color: var(--blue);
+}
+.spec {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 26px;
+  margin-top: 18px;
+}
+.specIntro {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.specSide > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.84rem;
+}
+.specSide > div code {
+  color: #415879;
+}
+.manual {
+  border-top: 1px solid var(--line);
+  padding: 25px 0;
+}
+.manualTitle {
+  gap: 11px;
+}
+.manualTitle > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--wash);
+  border-radius: 9px;
+  color: var(--text);
+}
+.manual p,
+.manualSample {
+  font-size: 0.99rem;
+  padding: 20px 0;
+  max-width: 680px;
+  color: var(--text);
+}
+.overHead {
+  margin-bottom: 26px;
+}
+.flowStage {
+  position: relative;
+  padding-bottom: 29px;
+}
+.flowStage:not(:last-child):before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 30px;
+  bottom: 0;
+  width: 1.5px;
+  background: #dee6f2;
+}
+.flowCaption,
+.flowJob,
+.flowName,
+.mapped,
+.flowInfo button {
+  display: flex;
+  align-items: center;
+}
+.flowCaption {
+  gap: 11px;
+  margin-bottom: 9px;
+}
+.flowCaption > span {
+  width: 34px;
+  height: 32px;
+  text-align: center;
+  color: #2656c6;
+  background: var(--tint);
+  border-radius: 9px;
+  line-height: 32px;
+  font-weight: 610;
+  font-size: 0.848rem;
+}
+.flowRows {
+  margin-left: 43px;
+}
+.flowJob {
+  gap: 20px;
+  border-bottom: 1px solid var(--hair);
+  padding: 12px 16px;
+}
+.flowJob.active {
+  background: #f4f8ff;
+  border-radius: 8px;
+  border-bottom-color: transparent;
+  color: var(--blue);
+}
+.flowJob > p {
+  font-size: 0.841rem;
+}
+.flowName {
+  width: 32%;
+  min-width: 205px;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 4px 0;
+  font-size: 0.882rem;
+  white-space: normal;
+  flex-shrink: 0;
+}
+.flowName > span {
+  font-size: 0.82rem;
+  font-weight: 560;
+  color: #798ca8;
+}
+.flowName svg:not(:last-child) {
+  color: #6f839e;
+}
+.flowName > svg:last-child {
+  color: #889bb4;
+}
+.flowName:hover,
+.flowInfo button:hover {
+  color: var(--blue);
+}
+.flowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+.flowInfo button {
+  min-height: 24px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  font-size: 0.832rem;
+  color: var(--text);
+  white-space: normal;
+  text-align: left;
+}
+.flowInfo .mapped {
+  color: #5b6f8e;
+}
+.flowInfo .mapped > svg {
+  color: #5280d0;
+}
+.flowInfo .mapped code:last-child {
+  color: var(--blue);
+}
+.flowInfo .mapped code {
+  font-size: 0.788rem;
+  background: #f5f7fc;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.bindingDialog {
+  width: min(95vw, 525px);
+}
+.bindTarget,
+.choiceHeading,
+.exampleBand,
+.caution,
+.sampleJump,
+.sampleRow,
+.sampleRow > span,
+.bindTarget b,
+.stepContext {
+  display: flex;
+  align-items: center;
+}
+.bindTarget {
+  gap: 13px;
+}
+.bindTarget .shape {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+}
+.bindTarget small {
+  font-size: 0.803rem;
+}
+.bindTarget b {
+  font-size: 1.052rem;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bindTarget b code {
+  color: #5a6b86;
+  font-weight: 450;
+}
+.bindTarget b span {
+  color: #51647f;
+  font-size: 0.739rem;
+  border-radius: 5px;
+  background: #f2f5fb;
+  padding: 1px 6px;
+  font-weight: 485;
+}
+.formTitle,
+.formField,
+.choiceHeading {
+  margin: 21px 0 9px;
+  font-size: 0.866rem;
+  color: var(--text);
+  font-weight: 592;
+  letter-spacing: -0.024em;
+}
+.modeRow {
+  border: 1px solid #dce2eb;
+  border-radius: 8px;
+  display: flex;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.modeRow button {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.847rem;
+  min-height: 37px;
+  border-radius: 0;
+  gap: 6px;
+}
+.modeRow button + button {
+  border-left: 1px solid var(--line);
+}
+.modeRow button.chosen {
+  background: var(--tint);
+  color: var(--blue);
+  font-weight: 610;
+}
+.modeRow button:hover:not(:disabled, .chosen) {
+  background: var(--wash);
+}
+.modeRow button:focus-visible {
+  outline-offset: -3px;
+}
+.choiceHeading {
+  gap: 8px;
+  justify-content: space-between;
+}
+.choiceList {
+  max-height: clamp(155px, 29dvh, 318px);
+  overflow: auto;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+  overscroll-behavior: contain;
+}
+.choiceList button {
+  width: 100%;
+  gap: 7px;
+  justify-content: flex-start;
+  border-radius: 0;
+  text-align: left;
+  padding: 9px 13px;
+  white-space: normal;
+}
+.choiceList button + button {
+  border-top: 1px solid var(--hair);
+}
+.choiceList button:hover {
+  background: var(--wash);
+}
+.choiceList button:focus-visible {
+  outline-offset: -2px;
+}
+.choiceList button.chosen {
+  background: #f0f5ff;
+  color: #1956da;
+}
+.choiceList button > span:first-child {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+}
+.choiceList button small {
+  font-size: 0.77rem;
+}
+.choiceList b {
+  font-size: 0.894rem;
+  font-weight: 604;
+}
+.choiceList b code {
+  font-size: 0.769rem;
+  color: var(--muted);
+  font-weight: 440;
+  margin-left: 4px;
+}
+.choiceList button > code {
+  margin-left: auto;
+  color: #50617b;
+  font-size: 0.793rem;
+}
+.checkspace {
+  display: block;
+  width: 17px;
+}
+.hintLine,
+.caution {
+  color: var(--muted);
+  font-size: 0.803rem;
+  line-height: 1.63;
+  margin-top: 10px;
+}
+.exampleBand,
+.caution,
+.sampleNote {
+  background: var(--wash);
+  padding: 11px 13px;
+  border-radius: 8px;
+  gap: 9px;
+  color: var(--text);
+  margin-top: 17px;
+  font-size: 0.85rem;
+}
+.exampleBand span {
+  font-weight: 567;
+  margin-right: auto;
+}
+.exampleBand code {
+  font-size: 0.814rem;
+  min-width: 0;
+}
+.exampleBand code:last-child {
+  color: #1b5add;
+  font-weight: 575;
+}
+.caution {
+  background: #fff6e3;
+  color: #8c5600;
+}
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.dialogContent > form > .formField:first-child,
+.sampleNote {
+  margin-top: 0;
+}
+.formField input,
+.formField select,
+.formField textarea {
+  width: 100%;
+  background: white;
+  border: 1px solid #dce2ec;
+  box-shadow: 0 1px 2px #00000005;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.909rem;
+  font-weight: 470;
+  resize: vertical;
+  min-height: 39px;
+}
+.formField select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.formField :is(input, select, textarea):focus {
+  outline: none;
+  border-color: #7da6ff;
+  box-shadow: 0 0 0 3px #5686f418;
+}
+.sampleRow,
+.sampleJump {
+  border-bottom: 1px solid var(--hair);
+  padding: 10px 0;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 0.865rem;
+}
+.sampleRow > span {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+.sampleRow > code {
+  color: #1a54d1;
+  background: #eef4ff;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.sampleJump {
+  justify-content: flex-start;
+  width: 100%;
+  color: #3260c9;
+  font-size: 0.845rem;
+  white-space: normal;
+}
+.sampleJump code {
+  font-size: 0.79rem;
+  margin-left: auto;
+}
+.sampleJump:hover {
+  background: var(--wash);
+}
+.sampleDialog .request {
+  padding: 4px 0;
+}
+.sampleDialog h3,
+.bindingDialog h3 {
+  letter-spacing: -0.012em;
+}
+
+@media (max-height: 820px) {
+  .outHead {
+    padding-top: 14px;
+    padding-bottom: 11px;
+  }
+  .editMode {
+    padding-block: 12px 2px;
+  }
+  .jobHead {
+    margin-bottom: 16px;
+  }
+  .details {
+    margin-top: 10px;
+  }
+  .valueLine {
+    min-height: 55px;
+    padding-block: 7px;
+  }
+  .wireSurface:not(.stacked) {
+    padding-block: 14px 19px;
+  }
+  .wireHead {
+    margin-bottom: 11px;
+  }
+  .wireSpace {
+    min-height: 218px;
+  }
+  .wireBody {
+    min-height: 100px;
+  }
+  .apiField {
+    height: 31px;
+  }
+  .jobPager {
+    padding-block: 9px 18px;
+  }
+}
+@media (max-width: 1250px) {
+  .editor {
+    --tree: 246px;
+    --gutter: 23px;
+  }
+  .wireSurface {
+    padding-inline: 21px;
+  }
+  .outHead {
+    padding-inline: 17px 12px;
+  }
+  .outScroll {
+    padding-inline: 11px;
+  }
+  .outList {
+    padding-left: 19px;
+  }
+  .outlinePane > .searchbox {
+    margin-inline: 14px;
+  }
+  .editBar {
+    gap: 8px;
+  }
+}
+@media (max-width: 1070px) {
+  .editBar .crumbLink,
+  .editBar .crumbDivider,
+  .editBar .vtag {
+    display: none;
+  }
+  .editor {
+    --gutter: 19px;
+  }
+}
+@media (max-width: 820px) {
+  .editor {
+    --gutter: 17px;
+  }
+  .authorScroll {
+    scrollbar-gutter: auto;
+  }
+  .editBar .star,
+  .editBar .toMap span {
+    display: none;
+  }
+  .editBar .toMap {
+    padding: 0;
+    width: 35px;
+  }
+  .valueLine,
+  .valueHeader {
+    padding-inline: 10px;
+    grid-template-columns: 1fr 1.12fr 0.96fr 0.77fr 16px;
+    gap: 8px;
+  }
+  .valueLine {
+    font-size: 0.811rem;
+  }
+  .jobPager button span {
+    display: none;
+  }
+  .flowJob {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .flowName {
+    width: 100%;
+  }
+}
+@media (max-width: 670px) {
+  .jobHead {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 17px;
+  }
+  .jobTitle h2,
+  .overHead h2 {
+    font-size: 1.22rem;
+  }
+  .jobHead p {
+    font-size: 0.858rem;
+  }
+  .jobTitle .icon {
+    height: 24px;
+    width: 24px;
+  }
+  .editMode {
+    padding-block: 15px 10px;
+    gap: 9px;
+  }
+  .editBar .toSample {
+    padding: 0 10px;
+    height: 33px;
+    gap: 6px;
+  }
+  .editBar .toMap {
+    display: none;
+  }
+  .editBar .sep {
+    display: none;
+  }
+  .editBar h1 {
+    font-size: 1.01rem;
+  }
+  .editBar {
+    gap: 6px;
+  }
+  .wireTools .icon {
+    display: none;
+  }
+  .wireTools .btn.outline {
+    font-size: 0.788rem;
+    height: 31px;
+    padding: 0 9px;
+  }
+  .wireTools {
+    margin-top: 0;
+  }
+  .editor .jobHead {
+    position: relative;
+  }
+  .editor .jobHead:has(.wireTools) .jobTitle {
+    padding-right: 95px;
+  }
+  .editor .jobHead .wireTools {
+    position: absolute;
+    right: 0;
+    top: -1px;
+  }
+  .editMode .segment button,
+  .editMode .viewTree {
+    font-size: 0.793rem;
+    padding-inline: 9px;
+    gap: 5px;
+    height: 30px;
+  }
+  .editMode .viewTree {
+    height: 35px;
+  }
+  .bindingTabs {
+    gap: 18px;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .bindingTabs .push,
+  .bindingTabs .atlasJump {
+    display: none;
+  }
+  .bindingTabs button {
+    font-size: 0.855rem;
+    gap: 4px;
+  }
+  .details {
+    margin-top: 12px;
+  }
+  .valueLine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) 15px;
+    grid-template-rows: auto auto;
+    padding: 12px 3px;
+    gap: 4px 10px;
+    align-items: flex-start;
+  }
+  .valueHeader {
+    display: none;
+  }
+  .valueLine > span:first-child {
+    grid-row: 1/3;
+  }
+  .valueLine > span:nth-child(2) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .valueLine > span:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .valueLine > code {
+    display: none;
+  }
+  .valueLine > svg {
+    grid-column: 3;
+    grid-row: 1/3;
+    align-self: center;
+  }
+  .valueLine .keyMark {
+    padding: 0;
+    background: none;
+    color: #627796;
+  }
+  .spec {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .specIntro {
+    gap: 6px;
+  }
+  .jobPager {
+    padding-block: 12px 22px;
+    gap: 6px;
+  }
+  .jobPager button {
+    max-width: 42%;
+    gap: 3px;
+    font-size: 0.81rem;
+  }
+  .jobPager button b {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .flowRows {
+    margin-left: 18px;
+  }
+  .flowJob {
+    padding-left: 15px;
+    padding-right: 4px;
+  }
+  .flowName {
+    font-size: 0.86rem;
+  }
+  .flowStage:not(:last-child):before {
+    left: 12px;
+  }
+  .flowCaption > span {
+    width: 27px;
+    font-size: 0.797rem;
+  }
+  .flowInfo .mapped {
+    padding: 4px 0;
+    gap: 4px;
+    font-size: 0.778rem;
+  }
+  .slimEditor .modeRow button {
+    font-size: 0.79rem;
+  }
+  .authorBody .outlinePane {
+    z-index: 6;
+  }
+}
+@media (max-width: 510px) {
+  .editor {
+    --gutter: 15px;
+  }
+  .editBar .draftAction {
+    padding: 5px;
+  }
+  .editBar .draftAction span {
+    display: none;
+  }
+  .editBar .toSample {
+    height: 31px;
+    padding: 0 9px;
+    font-size: 0.774rem;
+  }
+  .editBar .backButton {
+    width: 27px;
+  }
+  .editMode {
+    gap: 2px;
+  }
+  .wireSurface.stacked {
+    padding: 16px 13px;
+  }
+  .stacked .wireBody {
+    padding: 10px;
+    min-height: 87px;
+  }
+  .stacked .nodeLead {
+    font-size: 0.731rem;
+    line-height: 1.4;
+    gap: 4px;
+  }
+  .stacked .nodeLead svg {
+    width: 14px;
+  }
+  .stacked .wireBody code,
+  .stacked .apiField code {
+    font-size: 0.726rem;
+  }
+  .stacked .apiLead > span:first-child {
+    font-size: 0.907rem;
+  }
+  .stacked .callNode .apiLead {
+    padding: 10px 13px;
+  }
+  .stacked .apiLead .request code {
+    font-size: 0.741rem;
+  }
+  .stacked .apiLead .request {
+    gap: 5px;
+  }
+  .stacked .apiLead .shape.api {
+    width: 23px;
+    height: 23px;
+  }
+  .stacked .apiField {
+    height: 58px;
+  }
+  .stacked .wireSpace {
+    gap: 30px;
+  }
+  .stacked .inputBand .apiField {
+    border-radius: 10px 10px 0 0;
+  }
+  .stacked .outputBand .apiField {
+    border-radius: 0 0 10px 10px;
+  }
+  .stacked .wireBody b {
+    font-size: 0.853rem;
+  }
+  .valueLine {
+    font-size: 0.83rem;
+  }
+  .modeRow button {
+    font-size: 0.794rem;
+  }
+  .choiceList button {
+    padding: 9px 11px;
+  }
+  .choiceList button > code {
+    display: none;
+  }
+  .choiceList button > svg {
+    margin-left: auto;
+  }
+  .sampleJump {
+    flex-wrap: wrap;
+  }
+  .sampleJump code {
+    font-size: 0.73rem;
+  }
+  .formField input,
+  .formField select,
+  .formField textarea {
+    font-size: 1rem;
+  }
+  .bindingDialog .dialogActions {
+    margin-top: 15px;
+  }
+  .exampleBand {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 379px) {
+  .editor {
+    --gutter: 12px;
+  }
+  .editor .editBar h1 {
+    font-size: 0.942rem;
+  }
+  .editMode .viewTree span,
+  .editBar .toSample span,
+  .stacked .nodeLead svg {
+    display: none;
+  }
+  .editMode .viewTree {
+    width: 34px;
+  }
+  .editMode .viewTree:after {
+    content: '단계';
+    font-size: 0.798rem;
+  }
+  .editMode .viewTree {
+    width: auto;
+  }
+  .bindingTabs {
+    gap: 8px;
+  }
+  .bindingTabs button {
+    font-size: 0.8rem;
+  }
+  .jobTitle {
+    gap: 4px;
+  }
+  .jobTitle h2 {
+    font-size: 1.064rem;
+  }
+  .jobTitle > span {
+    font-size: 0.844rem;
+  }
+  .modeRow button {
+    font-size: 0.742rem;
+  }
+  .stacked .wireBody {
+    padding-inline: 9px;
+  }
+  .stacked .callNode .apiLead {
+    justify-content: center;
+    gap: 7px;
+  }
+}
+.overHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.overHead .btn {
+  font-size: 0.823rem;
+  height: 33px;
+}
