@@ -10,7 +10,7 @@
 
 ## 다음 하나
 
-**다음은 [47차 작업 간 연결](mockups/ees-work/handoff-20261214/README.md)의 사내 사용성 확인이다.** 처음 쓰는 담당자가 도구의 용도와 입력·응답 이름을 등록하고, 앞 작업에서 확정한 한 건 또는 여러 건을 후속 작업에 연결해 시험하는 과정을 [대표 과제](../evals/scenarios.md#workflow-usability)로 확인한다. 목록 조회와 선택 확정을 어디서 구분하기 어려운지 먼저 본다. [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117)의 사내 사용자 점검도 남아 있다.
+**다음은 [등록에서 실행까지](../evals/scenarios.md#workflow-usability)의 사내 사용성 확인이다.** [47차 적용본](mockups/ees-work/handoff-20261214/README.md)에서 처음 쓰는 담당자가 앞 작업의 결과를 후속 입력으로 연결하고 확정하는 과정을 확인한다. 48·50번 화면은 사내 적용 전이다. 적용 후에는 [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117), 긴 절차에서 작업 찾기, 실제 전달값과 재실행 후 바뀐 값 구분을 함께 본다.
 
 <a id="delivery-plan"></a>
 
@@ -34,8 +34,8 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 검토안 · 구현판 미지정 | [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
-| [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 검토안 · 구현판 미지정 | [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 설비별 조회 예시와 등록 후 행동 확인 |
+| [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
+| [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
 | [28번](mockups/ees-work/design-mock-28-incident.html) 대시보드 장애대응 탭 | 2판(2026-12-10). 제품에 없는 ‘대응·예방’ 구분 위에 그림 | 없음 | 사용자 의견. [기록](mockups/ees-work/TASK.md#dashboard-incident-20261210) |
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
@@ -92,7 +92,7 @@
 
 ## 최근 점검
 
-2026-12-15 [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md)을 개발 환경에서 검증했다. 이 변경분은 사내 적용 전이다. [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
+2026-12-15 [등록 미리보기와 업무 데이터 흐름](../evals/flow-50-product-20261215.md)을 개발 환경에서 검증했다. 사내 적용 전이다. [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
 
 ## 목표별 구현 현황
 
