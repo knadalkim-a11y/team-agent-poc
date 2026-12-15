@@ -1,0 +1,668 @@
+.runBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+.runName {
+  font-size: 0.92rem;
+  font-weight: 557;
+  color: #43516a;
+}
+.logPanel {
+  width: clamp(244px, 19.9vw, 290px);
+  background: #fcfdff;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.logHeader,
+.eventText small,
+.callEvent,
+.logFoot,
+.callTitle,
+.callEndpoint,
+.runMeta,
+.logTitle,
+.compareNotice,
+.snapshotLinks button > span {
+  display: flex;
+  align-items: center;
+}
+.logHeader {
+  padding: 23px 21px 15px;
+  gap: 8px;
+}
+.logHeader h2 {
+  font-size: 1rem;
+  font-weight: 656;
+  margin: 0;
+}
+.logHeader > span {
+  color: var(--muted);
+  font-size: 0.81rem;
+  font-weight: 485;
+}
+.logHeader > .icon {
+  margin-left: auto;
+}
+.chronology {
+  overflow: auto;
+  padding: 0 12px 14px;
+  flex: 1;
+}
+.callEvent {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0 13px 0 2px;
+  gap: 0;
+  white-space: normal;
+  position: relative;
+  border-radius: 8px;
+  min-height: 67px;
+}
+.callEvent:hover {
+  background: #f2f5fa;
+}
+.eventText {
+  display: block;
+  padding: 11px 0 12px;
+}
+.eventMark {
+  align-self: stretch;
+  width: 36px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.eventMark::before,
+.eventMark::after {
+  content: '';
+  position: absolute;
+  height: 50%;
+  width: 1.6px;
+  left: calc(50% - 0.8px);
+  background: #d7e1ed;
+  top: 0;
+  z-index: -1;
+}
+.eventMark::after {
+  top: 50%;
+}
+.callEvent:first-child .eventMark::before,
+.callEvent:last-child .eventMark::after {
+  display: none;
+}
+.eventMark i {
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fcfdff,
+    inset 0 0 0 2px #8aa2c8;
+}
+.eventText small {
+  gap: 8px;
+  font-size: 0.787rem;
+  font-variant-numeric: tabular-nums;
+  color: #60718a;
+  font-weight: 496;
+  letter-spacing: 0.007em;
+  min-height: 20px;
+}
+.eventText small span {
+  color: #905915;
+  background: #fff1da;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  font-weight: 573;
+  letter-spacing: -0.02em;
+}
+.eventText b {
+  display: block;
+  font-weight: 560;
+  letter-spacing: -0.022em;
+  font-size: 0.904rem;
+  margin-top: 3px;
+  color: #32415a;
+}
+.eventText b span {
+  font-weight: 516;
+  font-size: 0.828rem;
+  color: #576c88;
+  margin-right: 4px;
+}
+.callEvent > svg {
+  margin-left: auto;
+  color: transparent;
+}
+.callEvent.current {
+  background: #ebf1ff;
+}
+.callEvent.current .eventMark i {
+  background: var(--blue);
+  box-shadow:
+    0 0 0 4px #d3e2fe,
+    0 0 0 6px #ebf1ff;
+}
+.callEvent.current :is(b, b span, small),
+.callEvent.current > svg,
+.callEvent:hover > svg {
+  color: #2453c1;
+}
+.logFoot {
+  border-top: 1px solid var(--line);
+  gap: 8px;
+  padding: 17px 9px 19px 18px;
+  font-size: 0.787rem;
+  color: #60718b;
+}
+.logFoot svg {
+  flex: none;
+}
+.logScroll {
+  min-width: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.logContent {
+  max-width: 1110px;
+  margin-inline: auto;
+  padding: clamp(25px, 4vh, 52px) clamp(22px, 5.8cqw, 69px) 55px;
+}
+.runMeta {
+  font-size: 0.816rem;
+  color: #62738d;
+  gap: 10px;
+}
+.runMeta i {
+  width: 3px;
+  height: 3px;
+  background: #98a5b8;
+  border-radius: 50%;
+}
+.callTitle {
+  gap: 10px;
+  margin: 12px 0 11px;
+}
+.callTitle h2 {
+  font-size: 1.48rem;
+  margin: 0;
+  font-weight: 690;
+  letter-spacing: -0.042em;
+  line-height: 1.4;
+}
+.callTitle > span {
+  font-size: 1.18rem;
+  font-weight: 558;
+  color: #6980a2;
+  line-height: 1.5;
+}
+.callTitle small {
+  font-size: 0.815rem;
+  background: #edf3ff;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: #2353b3;
+  font-weight: 555;
+}
+.callEndpoint {
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.847rem;
+}
+.callEndpoint > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.callEndpoint > .request {
+  font-size: 0.851rem;
+  display: flex;
+  gap: 8px;
+}
+.callEndpoint > span > svg {
+  color: #11897b;
+}
+.callEndpoint i {
+  height: 13px;
+  width: 1px;
+  background: var(--line);
+}
+.callEndpoint time {
+  letter-spacing: 0;
+}
+.compareNotice {
+  border-radius: 9px;
+  background: #fffbf1;
+  border: 1px solid #efe3c6;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 15px 17px;
+  color: #594323;
+}
+.compareNotice > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+  color: #9c6924;
+}
+.compareNotice b {
+  font-size: 0.901rem;
+  font-weight: 605;
+}
+.compareNotice p {
+  margin: 4px 0 0;
+  font-size: 0.844rem;
+  line-height: 1.54;
+  color: #716044;
+  font-weight: 440;
+}
+.compareNotice code {
+  font-size: 0.826rem;
+  font-weight: 555;
+  color: #584327;
+}
+.compareNotice button {
+  margin-left: auto;
+  color: #865512;
+  flex: none;
+  gap: 5px;
+  font-size: 0.84rem;
+  padding: 7px 4px;
+}
+.compareNotice button:hover {
+  background: #fff3d7;
+}
+.logTable {
+  margin-top: 32px;
+}
+.logTitle {
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.logTitle h3 {
+  font-size: 1.015rem;
+  font-weight: 649;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.logTitle > span {
+  margin-left: auto;
+  font-size: 0.796rem;
+  color: #626f85;
+  font-weight: 460;
+}
+.ledger {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ledgerRow {
+  display: grid;
+  grid-template-columns: 27% 30% 1fr;
+  align-items: stretch;
+  color: #35455d;
+  text-align: left;
+}
+.multi .ledgerRow {
+  grid-template-columns: 22% 21.5% 21.5% 1fr;
+}
+.ledgerRow + .ledgerRow {
+  border-top: 1px solid #e7ecf4;
+}
+.ledgerRow > :is(span, button, div) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px clamp(10px, 1.82cqw, 22px);
+  gap: 3px;
+  font-size: 0.881rem;
+}
+.ledgerRow.heading {
+  background: #f6f8fb;
+  color: #52647e;
+}
+.ledgerRow.heading > * {
+  padding-block: 11px;
+  font-size: 0.805rem;
+  font-weight: 529;
+}
+.ledgerRow.heading button {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  border-radius: 0;
+  font-size: 0.83rem;
+}
+.ledgerRow.heading button small {
+  font-size: 0.785rem;
+  font-weight: 472;
+  font-variant-numeric: tabular-nums;
+}
+.ledgerRow.heading button:hover,
+.ledgerRow.heading button.chosen {
+  background: #e9f0ff;
+  color: #2354b8;
+}
+.ledgerRow .storedValue {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.storedValue.chosen {
+  background: #f6f9ff;
+}
+.ledgerRow .storedValue code {
+  color: #233753;
+  font-weight: 560;
+  font-size: 0.901rem;
+  overflow-wrap: anywhere;
+}
+.ledgerRow .storedValue.unused code {
+  color: #708099;
+  font-weight: 475;
+}
+.ledgerRow .storedValue.chosen:not(.unused) code {
+  color: #1d54c8;
+}
+.usedMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #107562;
+  font-size: 0.74rem;
+  font-weight: 561;
+  white-space: nowrap;
+}
+.usedMark i {
+  height: 6px;
+  width: 6px;
+  background: #1c9880;
+  border-radius: 50%;
+}
+.ledgerRow .keyCell b,
+.ledgerRow .keyCell button {
+  color: #253853;
+  font-size: 0.891rem;
+  font-weight: 575;
+  padding: 0;
+  gap: 8px;
+  white-space: normal;
+  text-align: left;
+}
+.keyCell button svg {
+  color: #6a7f9b;
+}
+.ledgerRow button:hover,
+.keyCell button:hover svg {
+  color: var(--blue);
+}
+.ledgerRow code {
+  font-size: 0.807rem;
+  color: #576c86;
+}
+.ledgerRow .snapshotLinks {
+  align-items: flex-start;
+  color: #728097;
+  font-size: 0.834rem;
+}
+.snapshotLinks button {
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  gap: 3px;
+  padding: 3px 6px;
+  margin: -3px -6px;
+  font-size: 0.859rem;
+}
+.snapshotLinks button > span {
+  gap: 6px;
+  text-align: left;
+  color: #334965;
+}
+.snapshotLinks button:hover span {
+  color: var(--blue);
+}
+.snapshotLinks span b {
+  font-weight: 560;
+}
+.snapshotLinks span strong {
+  background: #edf3ff;
+  color: #2657bd;
+  padding: 1px 6px;
+  font-size: 0.742rem;
+  border-radius: 5px;
+  font-weight: 580;
+  flex: none;
+}
+.snapshotLinks .old strong {
+  background: #fdf1dd;
+  color: #855614;
+}
+.snapshotLinks button > span > svg {
+  color: #7184a0;
+  flex: none;
+}
+.snapshotLinks code small {
+  font-family: 'EES Inter', sans-serif;
+  font-size: 0.773rem;
+}
+.runBody .logPopup {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(88%, 292px);
+  z-index: 9;
+  left: 0;
+  border: 0;
+  box-shadow: 5px 0 25px #14243d14;
+  animation: settleRow 0.16s;
+}
+.runBody .navShade {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #14243d44;
+  z-index: 6;
+}
+.app:has(.runView, .impactView).compact:not(.railOpen) .previewFlag {
+  background: #fff;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+@container (max-width:770px) {
+  .logContent {
+    padding-inline: 24px;
+  }
+  .compareNotice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+  }
+  .compareNotice button {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    padding-left: 0;
+  }
+  .usedMark {
+    font-size: 0;
+    gap: 0;
+  }
+  .ledgerRow.heading button svg {
+    display: none;
+  }
+}
+@container (max-width:580px) {
+  .logContent {
+    padding: 18px 16px 32px;
+  }
+  .runMeta {
+    font-size: 0.758rem;
+    gap: 7px;
+  }
+  .runMeta .btn {
+    font-size: 0.77rem;
+    margin-right: auto;
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .callTitle h2 {
+    font-size: 1.22rem;
+  }
+  .callEndpoint {
+    gap: 6px 10px;
+    font-size: 0.797rem;
+  }
+  .callEndpoint .request {
+    width: 100%;
+  }
+  .callEndpoint i {
+    display: none;
+  }
+  .compareNotice {
+    margin-top: 17px;
+    padding: 13px 13px 7px;
+  }
+  .compareNotice b {
+    font-size: 0.859rem;
+  }
+  .compareNotice p,
+  .compareNotice code {
+    font-size: 0.804rem;
+  }
+  .logTable {
+    margin-top: 24px;
+  }
+  .logTitle {
+    gap: 8px;
+  }
+  .logTitle h3 {
+    font-size: 0.94rem;
+  }
+  .logTitle > span {
+    font-size: 0.743rem;
+  }
+  .ledgerRow,
+  .multi .ledgerRow {
+    grid-template-columns: 42% 1fr;
+  }
+  .multi .ledgerRow {
+    grid-template-columns: 34% 33% 33%;
+  }
+  .ledgerRow .snapshotLinks {
+    grid-column: 1/-1;
+    padding-top: 0;
+  }
+  .ledgerRow.heading > span:last-child {
+    display: none;
+  }
+  .ledgerRow.heading button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .ledgerRow.heading button small {
+    font-size: 0.728rem;
+  }
+  .snapshotLinks button {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 0.814rem;
+  }
+  .snapshotLinks button > code {
+    margin-left: auto;
+  }
+  .ledgerRow .snapshotLinks,
+  .ledgerRow .keyCell button,
+  .ledgerRow .keyCell b {
+    font-size: 0.816rem;
+  }
+  .ledgerRow .storedValue code {
+    font-size: 0.813rem;
+  }
+  .ledgerRow .storedValue {
+    gap: 5px;
+  }
+  .ledgerRow code {
+    font-size: 0.738rem;
+  }
+  .ledgerRow .keyCell button {
+    gap: 4px;
+  }
+  .ledgerRow > div {
+    padding: 11px 9px;
+  }
+  .logTitle > span {
+    max-width: 51%;
+    text-align: right;
+  }
+  .ledgerRow .storedValue.chosen {
+    border-radius: 0 0 7px 7px;
+    margin-bottom: 7px;
+  }
+}
+@media (max-height: 790px) and (min-width: 970px) {
+  .logTable {
+    margin-top: 21px;
+  }
+  .logContent {
+    padding-block: 22px 36px;
+  }
+  .callTitle {
+    margin: 7px 0;
+  }
+  .compareNotice {
+    margin-top: 18px;
+    padding-block: 12px;
+  }
+  .ledgerRow:not(.heading) > div {
+    padding-block: 9px;
+  }
+}
+@media (max-width: 715px) {
+  .runView .softArrow,
+  .runName,
+  .runView .vtag {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .jumpEdit > span {
+    display: none;
+  }
+  .runView .bar h1 {
+    font-size: 1rem;
+  }
+}
+.runView .bar .vtag {
+  background: #f1f4fa;
+  padding: 2px 6px;
+  font-size: 0.81rem;
+  border-radius: 5px;
+  color: #526981;
+}

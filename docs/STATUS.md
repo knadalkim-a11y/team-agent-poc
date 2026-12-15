@@ -34,6 +34,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
+| [53번](mockups/ees-work/explorer-20261215/README.md) React 업무 탐색과 실행 기록 | [1판](mockups/ees-work/design-mock-53-explorer.html) | 미지정 | [시안 점검](../evals/explorer-53-20261215.md) · 영역별 API 공유, 결과 사용처와 재시도 전후의 입력을 비교해 검토 |
 | [52번](mockups/ees-work/atlas-20261215/README.md) React 업무 지도와 작업 연결 | [1판](mockups/ees-work/design-mock-52-atlas.html) | 미지정 | [시안 점검](../evals/atlas-52-20261215.md) · 공통 API 탐색과 결과 필드의 입력 사용처를 구분해 검토 |
 | [51번](mockups/ees-work/react-20261215/README.md) React 업무 절차와 왼쪽 탐색 | [1판](mockups/ees-work/design-mock-51-react.html) | 미지정 | [시안 점검](../evals/react-51-20261215.md) · 기존 테마 안에서 단계 탐색과 작업별 API 연결 확인 · 제품과 분리된 검토안 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
