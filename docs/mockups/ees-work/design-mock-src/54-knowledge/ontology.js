@@ -1,0 +1,132 @@
+// Directed edge contracts drive validation, the model browser and the offline export.
+// source and target name node kinds. Only a binding or a consumption carries port IDs.
+export const terms = {
+  purpose: '업무 목적',
+  object: '업무 대상',
+  system: '시스템',
+  workflow: '업무 절차',
+  stage: '단계',
+  position: '작업 배치',
+  task: '작업 정의',
+  api: 'API 명세',
+  input: '입력 필드',
+  output: '결과 필드',
+  run: '실행 회차',
+  attempt: '작업 시도',
+}
+export const evidenceTypes = {
+  definition: '게시본 설정',
+  contract: 'API 명세',
+  derived: '기본 작업 규칙',
+  scenario: '시안에서 지정',
+  snapshot: '실행 예시 기록',
+}
+const rule = (source, name, target, basis, meaning) => ({ source, name, target, basis, meaning })
+export const relations = {
+  CLASSIFIED_AS: rule(
+    'workflow',
+    '업무 분류',
+    'purpose',
+    'definition',
+    '절차의 주된 목적을 셋업, 운영, 장애대응 중 하나로 정합니다.',
+  ),
+  MANAGED_BY: rule(
+    'workflow',
+    '관리 시스템',
+    'system',
+    'definition',
+    '절차를 관리하는 시스템입니다. 한 절차에서 다른 시스템의 API도 호출할 수 있습니다.',
+  ),
+  ABOUT: rule(
+    'workflow',
+    '업무 대상',
+    'object',
+    'scenario',
+    '예시 절차에 설비, 공정, 품질 중 하나를 지정했습니다. 대상 ID의 일치 여부는 따로 확인합니다.',
+  ),
+  HAS_STAGE: rule(
+    'workflow',
+    '단계 포함',
+    'stage',
+    'definition',
+    '게시한 절차의 버전과 단계 ID로 구분합니다.',
+  ),
+  HAS_POSITION: rule(
+    'stage',
+    '작업 포함',
+    'position',
+    'definition',
+    '배치마다 이름과 입력 설정을 따로 둡니다. 담당자 작업도 한 자리로 셉니다.',
+  ),
+  USES_TASK: rule(
+    'position',
+    '작업 사용',
+    'task',
+    'derived',
+    '기본 작업을 재사용할 수 있습니다. 완료 기준이 다르면 별도 작업을 명시합니다.',
+  ),
+  CALLS: rule(
+    'task',
+    '호출 명세',
+    'api',
+    'derived',
+    'API 식별자와 버전으로 연결합니다. 이름이나 URL만으로 합치지 않습니다.',
+  ),
+  HAS_INPUT: rule(
+    'api',
+    '입력 항목',
+    'input',
+    'contract',
+    '입력 이름과 자료형은 해당 API 버전의 명세를 따릅니다.',
+  ),
+  HAS_OUTPUT: rule(
+    'api',
+    '결과 항목',
+    'output',
+    'contract',
+    '같은 이름의 결과도 API나 버전이 다르면 별개 필드입니다.',
+  ),
+  PRECEDES: rule(
+    'position',
+    '선행 조건',
+    'position',
+    'definition',
+    '먼저 완료해야 하는 작업입니다. 이 조건만으로는 값이 전달되지 않습니다.',
+  ),
+  BINDS: rule(
+    'position',
+    '입력 연결',
+    'position',
+    'definition',
+    '입력 설정에 지정한 생산 작업의 결과 필드와 수신 작업의 입력 필드를 연결합니다.',
+  ),
+  SNAPSHOT_OF: rule(
+    'run',
+    '실행한 게시본',
+    'workflow',
+    'snapshot',
+    '해당 회차가 시작할 때 고정한 게시본을 가리킵니다.',
+  ),
+  HAS_ATTEMPT: rule(
+    'run',
+    '시도 포함',
+    'attempt',
+    'snapshot',
+    '같은 작업을 두 번 호출하면 두 시도를 따로 남깁니다.',
+  ),
+  EXECUTES: rule(
+    'attempt',
+    '실행한 위치',
+    'position',
+    'snapshot',
+    '몇 번째 단계의 어느 작업을 실행했는지 추적합니다.',
+  ),
+  CONSUMED: rule(
+    'attempt',
+    '실행 시 전달',
+    'attempt',
+    'snapshot',
+    '수신 시도에서 채택한 결과의 출처를 보존합니다. 재시도해도 출처가 바뀌지 않습니다.',
+  ),
+}
+export const verbs = Object.fromEntries(Object.entries(relations).map(([key, r]) => [key, r.name]))

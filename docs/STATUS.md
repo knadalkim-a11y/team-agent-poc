@@ -34,6 +34,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
+| [54번](mockups/ees-work/knowledge-20261216/README.md) React 업무 지식그래프와 공통 작업 | [1판](mockups/ees-work/design-mock-54-knowledge.html) | 미지정 | [시안 점검](../evals/knowledge-54-20261216.md) · 셋업·운영·장애대응별 작업 재사용과 배치별 입력, 실제 사용한 결과의 출처를 검토 |
 | [53번](mockups/ees-work/explorer-20261215/README.md) React 업무 탐색과 실행 기록 | [1판](mockups/ees-work/design-mock-53-explorer.html) | 미지정 | [시안 점검](../evals/explorer-53-20261215.md) · 영역별 API 공유, 결과 사용처와 재시도 전후의 입력을 비교해 검토 |
 | [52번](mockups/ees-work/atlas-20261215/README.md) React 업무 지도와 작업 연결 | [1판](mockups/ees-work/design-mock-52-atlas.html) | 미지정 | [시안 점검](../evals/atlas-52-20261215.md) · 공통 API 탐색과 결과 필드의 입력 사용처를 구분해 검토 |
 | [51번](mockups/ees-work/react-20261215/README.md) React 업무 절차와 왼쪽 탐색 | [1판](mockups/ees-work/design-mock-51-react.html) | 미지정 | [시안 점검](../evals/react-51-20261215.md) · 기존 테마 안에서 단계 탐색과 작업별 API 연결 확인 · 제품과 분리된 검토안 |
