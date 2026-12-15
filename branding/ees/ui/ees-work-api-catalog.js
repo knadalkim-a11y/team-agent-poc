@@ -119,6 +119,28 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     }catch{}
     return `<p role="note">EES Web 담당자에게 필요한 기능 개발을 요청한 뒤, 공개된 API 주소를 등록하세요.${link}</p>`;
   }
+  function inferParameters(source,parsed){
+    const existing=(source.inputs||[]),seen=new Set(existing.map(x=>x.in+'\n'+(x.wire_name||x.name)));
+    const add=(name,where)=>{if(!seen.has(where+'\n'+name)){existing.push({name,in:where,type:'string',label:name,required:true});seen.add(where+'\n'+name);}};
+    for(const m of decodeURI(parsed.pathname).matchAll(/\{([\w.-]+)\}/g))add(m[1],'path');
+    for(const [key,value] of parsed.searchParams)if(/^\{[\w.-]+\}$/.test(value))add(key,'query');
+    source.inputs=existing;
+  }
+  function previewBody(){
+    const op={...draft,inputs:[...(draft.inputs||[])],example:null};
+    let exampleError='';
+    if(example.trim()){
+      try{op.example=JSON.parse(example);}catch{exampleError='예시 응답의 JSON 형식을 확인해 주세요.';}
+    }
+    // URL placeholders become inputs when saved. Reflect them without mutating
+    // the form, especially when the user is still editing the address.
+    if(workFlowPath(op))try{inferParameters(op,new URL(op.url,'https://service.invalid'));}catch{}
+    return workPreviewCard({operation:op,exampleError});
+  }
+  function refreshPreview(target){
+    const box=target.closest?.('[data-api-catalog]')?.querySelector?.('.preview-content50');
+    if(box)box.innerHTML=previewBody();
+  }
   function editorHTML(message=''){
     const edit=screen==='edit';
     const actions=btn('취소','cancel')+btn(edit?'저장':fromJob?'등록하고 선택':'등록','save','primary',edit&&!dirty()?'disabled':'');
@@ -128,17 +150,18 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const uf=field('url',draft.url.startsWith('/')?'서비스 기본 주소 뒤의 경로':'API 주소',draft.url,'required spellcheck="false" placeholder="https://ems.example/api/equipment/{equipmentId}/alarms"');
     const added=draft.service_id==='__new__'?field('service_name','새 서비스 이름',serviceName,'maxlength="80" placeholder="예: 사내 백업"'):'';
     const purpose=field('purpose','용도',draft.purpose,'required maxlength="1000" placeholder="예: 설비에서 발생한 알람을 조회합니다."');
-    if(edit)return `<div class="ew-api-body">${back('API 상세')}<div class="ew-api-head"><h2 tabindex="-1">API 명세 편집</h2></div>
+    const preview=workPreviewHTML('도구 미리보기',previewBody());
+    if(edit)return `<div class="ew-api-body"><div class="pair-grid50"><div class="edit50">${back('API 상세')}<div class="ew-api-head"><h2 tabindex="-1">API 명세 편집</h2></div>
       <div class="ew-api-top">${mf}${uf}${sf}${nf}</div>${added}
       ${purpose}
-      ${mappingHTML()}</div><div class="ew-api-end">${message}<div class="ew-api-foot"><small data-api-dirty ${dirty()?'':'hidden'}>저장하지 않은 변경 있음</small>${actions}</div></div>`;
-    return `${back('등록 취소')}<div class="ew-api-head"><h2 tabindex="-1">API 명세 등록</h2></div>
+      ${mappingHTML()}</div>${preview}</div></div><div class="ew-api-end">${message}<div class="ew-api-foot"><small data-api-dirty ${dirty()?'':'hidden'}>저장하지 않은 변경 있음</small>${actions}</div></div>`;
+    return `<div class="pair-grid50"><div class="edit50">${back('등록 취소')}<div class="ew-api-head"><h2 tabindex="-1">API 명세 등록</h2></div>
       <div class="ew-api-tabs">${btn('API 주소 직접 등록','direct','active')}${btn('서비스 명세 URL','import','link')}</div>
       <div class="ew-api-request">${mf}${uf}</div>
       <div class="ew-api-pair">${nf+sf}</div>${added}
       ${purpose}
       ${btn('API 주소가 없나요?','missing','link')}${missing?developmentHelp():''}
-      ${mappingHTML()}<div class="ew-api-foot">${actions}</div>`;
+      ${mappingHTML()}</div>${preview}</div><div class="ew-api-foot">${actions}</div>`;
   }
   const table=(headers,rows)=>rows.length?`<div class="ew-api-table"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="ew-api-empty">등록된 항목이 없습니다.</p>';
   const readOnly=operation=>['GET','HEAD','OPTIONS'].includes(operation.method);
@@ -237,11 +260,13 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const options=ops.map((op,index)=>`<label class="ew-api-choice" data-method="${esc(op.method)}"><input type="checkbox" name="api-operation-${index}" data-op-index="${index}" ${m.selected.includes(index)?'checked':''} ${importable(op)?'':'disabled'}><b class="ew-api-method">${esc(op.method)}</b><span>${esc(addr(op.url))}</span><strong>${esc(op.name)}</strong><small>${esc(op.error||({same:'이미 등록됨',removed:'명세에서 제거됨',changed:'변경 있음'}[op.mode])||'')}</small></label>`).join('');
     if(m.preview){
       const label=m.refresh?'변경 확인':fromJob?'선택한 기능 등록하고 연결':'선택한 기능 등록';
-      return `${back('등록 취소',m.refresh?'cancel-import':'cancel')}<div class="ew-api-head"><h2>등록할 기능 선택</h2></div>
+      const selected=ops[m.selected.at(-1)]||ops.find(importable);
+      const preview=selected?workPreviewHTML('도구 미리보기',workPreviewCard({operation:selected})):'';
+      return `<div class="pair-grid50"><div class="edit50">${back('등록 취소',m.refresh?'cancel-import':'cancel')}<div class="ew-api-head"><h2>등록할 기능 선택</h2></div>
         <strong>${esc(m.preview.service_name||'서비스 명세')}${m.preview.service_version?' · v'+esc(m.preview.service_version):''}</strong>
         <p>서비스에서 사용할 기능을 선택하세요.</p>${options||'<p>가져올 기능이 없습니다.</p>'}
         <details class="ew-api-destination"><summary>소속 서비스 변경</summary>${select('import_service','서비스',serviceChoices(),m.service_id)}${m.service_id==='__new__'?field('import_service_name','새 서비스 이름',m.service_name):''}</details>
-        <div class="ew-api-import-end">${btn('다른 명세 선택','import-another','link')}<div>${btn('취소',m.refresh?'cancel-import':'cancel')}${btn(label,'import-confirm','primary',m.selected.length?'':'disabled')}</div></div>`;
+        </div>${preview}</div><div class="ew-api-import-end">${btn('다른 명세 선택','import-another','link')}<div>${btn('취소',m.refresh?'cancel-import':'cancel')}${btn(label,'import-confirm','primary',m.selected.length?'':'disabled')}</div></div>`;
     }
     return `${back(m.refresh?'API 상세':'등록 취소',m.refresh?'cancel-import':'cancel')}<div class="ew-api-head"><h2>${m.refresh?'명세 변경 확인':'API 명세 등록'}</h2></div>
       ${m.refresh?'':`<div class="ew-api-tabs">${btn('API 주소 직접 등록','direct','link')}${btn('서비스 명세 URL','import','active')}</div>`}
@@ -317,11 +342,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.hash)throw Error('계정 정보와 # 표시가 없는 HTTP(S) API 주소를 입력하세요.');
     if(source.service_id==='__new__'&&!serviceName.trim())throw Error('새 서비스 이름을 입력하세요.');
     if(source.service_id==='__new__')source.service_id='';
-    const existing=(source.inputs||[]),seen=new Set(existing.map(x=>x.in+'\n'+(x.wire_name||x.name)));
-    const add=(name,where)=>{if(!seen.has(where+'\n'+name)){existing.push({name,in:where,type:'string',label:name,required:true});seen.add(where+'\n'+name);}};
-    for(const m of decodeURI(parsed.pathname).matchAll(/\{([\w.-]+)\}/g))add(m[1],'path');
-    for(const [key,value] of parsed.searchParams)if(/^\{[\w.-]+\}$/.test(value))add(key,'query');
-    source.inputs=existing;
+    inferParameters(source,parsed);
     if(example.trim()){try{source.example=JSON.parse(example);}catch{throw Error('예시 응답 JSON을 확인하세요.');}}else source.example=null;
     const allowed=['id','revision','version','name','purpose','service_id','method','url','inputs','result_path','fields','example','state','group_ids','source_url','operation_id'];
     return Object.fromEntries(allowed.filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]));
@@ -513,7 +534,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
         if(data.key==='name'&&row.wire_name===row.name)row.wire_name=v;
         row[data.key]=data.key==='required'?v==='true':v;
         if(data.key==='in'&&v==='path'){row.required=true;paint();}
-        syncSave(target);announce();
+        syncSave(target);refreshPreview(target);announce();
       }
       return;
     }
@@ -544,7 +565,7 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
       else if(name==='example')example=v;
       else if(['url','name','method','purpose','service_id','result_path'].includes(name))draft[name]=v;
       if(name==='service_id')paint();
-      syncSave(target);
+      syncSave(target);refreshPreview(target);
       if(['name','url','method','purpose','service_id','service_name'].includes(name))announce();
     }
   }

@@ -316,6 +316,7 @@ function createWorkDesigner({callbacks}) {
     apiCatalog.reconcile(catalogFeature(),validCatalog(next.operations?.api_catalog));
     const oldScope=JSON.stringify([selection.system_id,selection.factory_id]);rememberAuthored();const oldKey=key(),oldProposalContext=proposalContextKey(),oldToolKey=toolKey(),oldHost=host;stash();stashTool();stashProcedure();state=next;scopeLoading=value.scope_loading===true;actor=nextActor;selection={...selection,...(value.selection || {})};host=value.host || host;
     // '게시함 · 방금' lasts until the next edit or save, or until the editor is left (another procedure, the work side).
+    if(oldHost&&oldHost!==host)workFlowUnmount(oldHost);
     if(oldKey!==key()||oldHost&&host!==oldHost)justPublished='';if(oldToolKey!==toolKey()){restoreTool();restoreProcedure();}if(oldProposalContext!==proposalContextKey()){clearProposal();}
     // rememberAuthored() above uses the previous location. Detach on every
     // location change, including changes made while another menu is open.
@@ -351,6 +352,8 @@ function createWorkDesigner({callbacks}) {
   function updateProcedureFooter(){
     const summary=host?.querySelector?.('[data-procedure-summary]'),reason=host?.querySelector?.('#ew-procedure-create-reason'),nextSummary=procedureSummary(),nextReason=procedureName().trim()?procedureCreateReason():'';
     if(summary&&summary.textContent!==nextSummary)summary.textContent=nextSummary;if(reason&&reason.textContent!==nextReason)reason.textContent=nextReason;
+    const preview=host?.querySelector?.('.ew-register-start .preview-content50');
+    if(preview)preview.innerHTML=procedureStartPreview();
     // A name's change event can run between a footer button's mousedown and
     // click. Keep that button mounted while updating its current validity.
     setBusy(busy);
@@ -360,6 +363,50 @@ function createWorkDesigner({callbacks}) {
     return allWorkflows().some(item=>(!item.system_id||item.system_id===selection.system_id)&&
       [item.name,definitionOf(item)?.name,item.published?.name].some(match));
   }
+  let previewFocus=null;
+  function procedureStartPreview(){
+    const title=procedureName().trim()||'업무 절차 이름';
+    const description=procedureDescription()?.trim();
+    const choice=procedureChoice==='blank';
+    return `<div class="preview-title50"><h4>${esc(title)}</h4><small>${esc(categories[blankProcedureCategory])}</small>${description?`<p>${esc(description)}</p>`:''}</div>
+      <section><h5>작업 순서</h5><p class="preview-hint50">${choice?'작성을 시작하면 첫 작업을 추가할 수 있습니다.':'복사한 초안에서 작업을 선택하고 연결을 확인할 수 있습니다.'}</p></section>`;
+  }
+  function procedurePreviewTarget(jobs){
+    const selected=previewFocus?.scope===key()&&jobs.find(j=>j.id===previewFocus.id);
+    return selected||jobs.find(j=>j.id===returnedJob)||
+      jobs.find(j=>parentOf(j)===expandedStage&&j.api_binding)||
+      jobs.find(j=>parentOf(j)===expandedStage)||jobs.find(j=>j.api_binding)||jobs[0];
+  }
+  function procedurePreview(jobs,job,numbers){
+    if(!job)return workPreviewHTML('실행 미리보기','<p class="preview-hint50">작업을 추가하면 여기에서 확인할 수 있습니다.</p>');
+    const position=jobs.indexOf(job),binding=job.api_binding;
+    const op=binding&&catalogFeature()?.apis?.find(o=>o.id===binding.operation_id&&o.version===binding.version&&o.can_use!==false);
+    const sourceName=id=>{
+      const source=jobs.find(j=>j.id===id);
+      return source&&numbers.get(id)+' '+source.name;
+    };
+    const step=(delta,caption)=>b(delta<0?'‹':'›','preview_job',`data-id="${esc(jobs[position+delta]?.id||'')}" aria-label="${caption}" ${jobs[position+delta]?'':'disabled'}`);
+    const controls=`<div class="stepper50">${step(-1,'이전 작업 미리보기')}<span>${position+1} / ${jobs.length}</span>${step(1,'다음 작업 미리보기')}</div>`;
+    return workPreviewHTML('실행 미리보기',workPreviewCard({operation:op,job,sourceName}),controls);
+  }
+  function showProcedurePreview(target){
+    const job=apiJobs(orderedNodes()).find(j=>j.id===target.dataset.id);
+    if(!job)return;
+    previewFocus={scope:key(),id:job.id};
+    const direction=target.getAttribute?.('aria-label'),step=target.closest?.('.stepper50');
+    if(!inlineEdit&&step)expandedStage=parentOf(job);
+    paint();
+    const box=host?.querySelector?.('.ew-sequence .preview50');
+    if(!box)return;
+    box.open=true;
+    const row=Array.from(host.querySelectorAll('[data-author-action=preview_job]')).find(el=>el.dataset.id===job.id);
+    const next=step&&Array.from(box.querySelectorAll('button')).find(el=>!el.disabled&&el.getAttribute('aria-label')===direction);
+    (next||step&&box.querySelector('summary')||row)?.focus({preventScroll:true});
+    if(getComputedStyle(box).position!=='sticky')box.scrollIntoView({block:'nearest'});
+    else if(step)row?.scrollIntoView({block:'nearest'});
+  }
+
+
   function procedureCreateHTML(){
     const scope=procedureScopes[procedureChoice]||{factoryName:factories().find(item=>item.id===selection.factory_id)?.name||'전체 공장',system:selection.system_id||'시스템 미지정'};
     const alternatives=[
@@ -367,7 +414,7 @@ function createWorkDesigner({callbacks}) {
       allWorkflows().some(canCopyProcedure)?b('기존 절차 복사','start_copy','class="ew-author-link"'):''
     ].filter(Boolean).join('');
     return `<section class="ew-register-start" aria-labelledby="ew-new-title"><h3 id="ew-new-title">새 업무 절차</h3>
-      <form id="ew-procedure-create" class="ew-workflow-create">
+      <div class="pair-grid50"><form id="ew-procedure-create" class="ew-workflow-create">
         <p class="ew-scope-chip-row"><span class="ew-scope-chip">${esc(scope.factoryName)} · ${esc(scope.system)}</span></p>
         <div class="ew-author-fields">
           <label><span class="ew-job-field-label">업무 절차 이름 <small class="ew-job-field-required">필수</small></span>
@@ -378,7 +425,7 @@ function createWorkDesigner({callbacks}) {
         </div>
         ${alternatives?`<div class="ew-start-alternatives">기존 내용을 활용하려면 ${alternatives}</div>`:''}
         <div class="ew-procedure-create-actions">${b('취소','procedure_cancel')}${b('작성 시작','procedure_create',`data-mutation class="ew-primary" ${procedureCreateReason()?'disabled':''}`)}</div>
-      </form></section>`;
+      </form>${workPreviewHTML('실행 미리보기',procedureStartPreview())}</div></section>`;
   }
   async function chooseExisting(example){
     const choices=example?procedureExamples():allWorkflows().filter(canCopyProcedure);
@@ -914,29 +961,26 @@ function createWorkDesigner({callbacks}) {
       const selected=ref&&JSON.stringify([ref.job_id,ref.field]);
       const options=choices.filter(c=>c.value!==selected).map(c=>`<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
       const source=edit&&choices.length?`<select data-source47="${esc(f.name)}" aria-label="${esc(name)}의 출처"><option value="">${esc(current)}</option>${options}<option value="settings">입력 방식 변경…</option></select>`:ref?'':`<div class="sub47">${esc(current)}</div>`;
-      return `<section class="in47" data-in47="${esc(f.name)}"><div class="row47"><b>${esc(name)}</b><span class="amount47">${f.type==='array'?'여러 개를 한 번에':'한 개만'}</span></div>${source}${origin}</section>`;
+      const body=`<section class="in47" data-in47="${esc(f.name)}"><div class="row47"><b>${esc(name)}</b><span class="amount47">${f.type==='array'?'여러 개를 한 번에':'한 개만'}</span></div>${source}${origin}${ref?`<code class="key50">${esc(ref.field)}</code>`:''}</section>`;
+      return {key:f.name,label:name,body,issue:ref&&!output};
     });
-    const arrow='<div class="arrow47" aria-hidden="true"><i></i></div>';
-    const inputs=`<div class="left47"><h4>필요한 데이터</h4>${parts.join('')||'<div class="in47">따로 넣을 값이 없어요.</div>'}</div>`;
     const button=canAuthor()&&!pendingProposal?b('도구 변경','job_api_setup',`data-id="${esc(node.id)}" class="btn47" aria-label="${esc(node.name)} 도구 변경" aria-haspopup="dialog"`):'';
-    const action=`<div class="now47"><h4>도구 동작</h4><div class="tool47"><div class="toolText47"><strong>${esc(op.name)}</strong><p>${esc(op.purpose||node.instructions||'')}</p></div>${button}</div></div>`;
-    const outputs=op.fields.map(f=>{
-      const checked=selectedOutputs?.includes(f.path),label=esc(f.label||f.path);
-      if(!checked&&!edit)return '';
-      const control=edit?`<label><input type="checkbox" data-field47="${esc(f.path)}" ${checked?'checked':''}>${label}</label>`:`<span>${label}</span>`;
-      return `<div class="outRow47" data-out47="${esc(f.path)}">${control}</div>`;
-    }).join('');
-    const links=workApiPicker.receivers(node,jobs,catalog,numbers).map(use=>{
+    const action=`<div class="summary50 tool47"><div><strong>${esc(op.name)}</strong><p>${esc(op.purpose||node.instructions||'')}</p></div>${button}</div>`;
+    const fieldsToShow=op.fields.filter(f=>edit||selectedOutputs?.includes(f.path)).map(f=>({
+      ...f,toggle:edit?`data-field47="${esc(f.path)}" ${selectedOutputs.includes(f.path)?'checked':''}`:''
+    }));
+    const links=workApiPicker.receivers(node,jobs,catalog,numbers).flatMap(use=>{
       const target=jobs.find(j=>j.id===use.jobId);
-      if(!target||!operation(target))return '';
+      if(!target||!operation(target))return [];
       const issue=workApiPicker.outputIssue(op,selectedOutputs||[],use);
-      if(issue)return `<div class="problem47">${esc(issue)}</div>`;
-      return `<div class="send47"><div><b>${esc(use.label)}</b> 연결</div>${edge('to',target,use.path,use.key,use.label,use.targetLabel)}</div>`;
-    }).join('');
-    const result=`<div class="out47"><h4>받을 결과</h4><div class="result47">${outputs||'받을 항목이 없습니다.'}</div>${links}</div>`;
+      const body=issue?`<div class="problem47">${esc(issue)}</div>`:
+        `<div class="send47">${edge('to',target,use.path,use.key,use.label,use.targetLabel)}<code class="key50">${esc(use.key)}</code><div><b>${esc(use.label)}</b> 연결</div></div>`;
+      return [{path:use.path,body,issue}];
+    });
+    const canvas=workFlowCanvas({operation:op,version:binding.version,sources:parts,fields:fieldsToShow,uses:links,edit:true});
     const info=op.inputs.map(f=>esc(f.label||f.name)+' ('+esc(f.name)+')').join(' · ');
     const fields=op.fields.map(f=>esc(f.label||f.path)+' ('+esc(f.path)+')').join(' · ');
-    return `<div class="ew-editor-flow" data-flow-job47="${esc(node.id)}" data-flow-number47="${esc(numbers.get(node.id))}"><div class="trace47" hidden></div><div class="flow47">${inputs}${arrow}${action}${arrow}${result}</div>
+    return `<div class="ew-editor-flow" data-flow-job47="${esc(node.id)}" data-flow-number47="${esc(numbers.get(node.id))}"><div class="trace47" hidden></div><div class="flow47">${action}${canvas}</div>
       <div class="problem47" role="alert"></div><details class="api47"><summary>API 상세</summary><div>입력　${info||'없음'}</div><div>결과　${fields||'없음'}</div></details></div>`;
   }
   function updateApiBoard(target){
@@ -997,6 +1041,7 @@ function createWorkDesigner({callbacks}) {
     const orderedJobs=apiJobs(all);
     const simple=simpleSequence(stages),grouped=stages.length>1,numbers=apiJobNumbers(all);
     const showStageNumber=orderedJobs.some(job=>job.api_binding);
+    const previewJob=procedurePreviewTarget(orderedJobs);
     const stageHTML=(stage,index)=>{
       const children=orderedJobs.filter(node=>parentOf(node)===stage.id),open=simple||expandedStage===stage.id;
       const tool=new Map(children.map(job=>[job.id,toolStatus(job,orderedJobs)]));
@@ -1018,7 +1063,8 @@ function createWorkDesigner({callbacks}) {
         const connect=job.mode==='tool'&&!job.api_binding&&catalogFeature()&&canAuthor()?b('도구 연결','job_api_setup',`data-id="${id}" class="ew-author-link ew-api-row-action" aria-label="${esc(job.name)} 도구 연결"`):'';
         const button=canAuthor()?b(icon('a953c'),'job_menu',`data-id="${id}" class="ew-job-menu-button" aria-label="${esc(job.name)} 메뉴" aria-expanded="${jobMenu===job.id}" aria-haspopup="menu"`):'';
         const actions=button&&jobMenu===job.id?`<div class="ew-job-menu" role="menu" aria-label="${esc(job.name)} 메뉴">${b('작업 복제','sequence_copy',`data-id="${id}" data-mutation`)}${grouped?b('다른 단계로 옮기기','sequence_move',`data-id="${id}" data-mutation`):''}${b('작업 삭제','delete_node',`data-id="${id}" class="ew-danger" data-mutation`)}</div>`:'';
-        return `<div class="ew-job-row" data-job-id="${id}" data-returned="${returnedJob===job.id}">${openJob}${connect}${button}${actions}</div>${apiBoardFlow(job,orderedJobs,numbers)}`;
+        const preview=b('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>','preview_job',`data-id="${id}" class="preview-job50" aria-label="${esc(job.name)} 미리보기" aria-pressed="${previewJob===job}" title="실행 미리보기"`);
+        return `<div class="ew-job-row" data-job-id="${id}" data-returned="${returnedJob===job.id}">${openJob}${preview}${connect}${button}${actions}</div>${apiBoardFlow(job,orderedJobs,numbers)}`;
       };
       const description=inlineEdit?.kind==='stage'&&inlineEdit.id===stage.id?inlineHTML():simple?'':`<div class="ew-stage-description"><p>${esc(stage.description || '')}</p>${canAuthor()?b('단계 정보 수정','stage_edit',`data-id="${esc(stage.id)}" class="ew-author-link"`):''}</div>`;
       const add=canAuthor()&&children.length&&!inlineEdit?b(icon('9ce50')+'작업 추가','add_job',`data-parent="${esc(stage.id)}" class="ew-author-link"`):'';
@@ -1029,7 +1075,7 @@ function createWorkDesigner({callbacks}) {
     const help=b(icon('41b38'),'help','data-id="stages_and_jobs" class="ew-help-trigger" aria-label="단계와 작업 도움말" aria-haspopup="dialog"');
     const heading=simple?'':`<div class="ew-content-heading"><h3>단계와 작업</h3><small>${stages.length}개 단계</small>${help}${undo}</div>`;
     const add=canAuthor()&&stages.length&&(!simple||orderedJobs.length)&&(!inlineEdit||inlineEdit.kind==='add_job')?b(icon('9ce50')+'단계 추가','add_stage','class="ew-author-link ew-stage-add"')+(simple?'<span class="ew-sequence-hint">작업을 나눠서 정리할 때 사용하세요.</span>':''):'';
-    return `<section class="ew-work-content ew-sequence" data-simple="${simple}">${proposalHTML(diff)}${procedureInfoHTML()}${factoryDifferencesHTML(selectedSite,preview)}${heading}<div class="ew-stage-list">${stages.map(stageHTML).join('') || (canAuthor()?'':'<p class="ew-author-empty">아직 단계가 없습니다.</p>')}</div>${add?`<div class="ew-sequence-add">${add}</div>`:''}${inlineEdit?.kind==='add_stage'||detachedInline?inlineHTML():''}${canAuthor()&&inputList(editor).some(input=>input.scope==='workflow')?b('업무 설정 값 편집','factory_settings','class="ew-author-link"'):''}</section>`;
+    return `<section class="ew-work-content ew-sequence" data-simple="${simple}">${proposalHTML(diff)}<div class="pair-grid50"><div class="edit50">${procedureInfoHTML()}${factoryDifferencesHTML(selectedSite,preview)}${heading}<div class="ew-stage-list">${stages.map(stageHTML).join('') || (canAuthor()?'':'<p class="ew-author-empty">아직 단계가 없습니다.</p>')}</div>${add?`<div class="ew-sequence-add">${add}</div>`:''}${inlineEdit?.kind==='add_stage'||detachedInline?inlineHTML():''}${canAuthor()&&inputList(editor).some(input=>input.scope==='workflow')?b('업무 설정 값 편집','factory_settings','class="ew-author-link"'):''}</div>${procedurePreview(orderedJobs,previewJob,numbers)}</div></section>`;
   }
   const jobPanelKey=node=>key()+'/'+node.id;
   function jobPanel(node){const id=jobPanelKey(node);if(!jobPanels.has(id))jobPanels.set(id,{argument:'',completion:false,advanced:false,tool:false});return jobPanels.get(id);}
@@ -2235,6 +2281,7 @@ function createWorkDesigner({callbacks}) {
     const html=`<section class="ew-author ${readStartContext()?'ew-author-procedure-start':''}" id="ees-work-designer" data-ees-work aria-label="${tab==='tools'?'도구 작성':'업무 절차 작성'}" data-author-tab="${esc(tab)}" data-api-overview="false" data-author-detail="${isJobDetail()}" data-author-split="${listBeside()}" data-tool-draft="${tab==='tools'&&legacyAuthoring()&&(authoredEnabled()||Boolean(authoredTool))}"><span class="ew-visually-hidden" data-author-live aria-live="polite" aria-atomic="true">${esc(moveAnnouncement)}</span>${listBeside()?`<aside class="ew-author-pane" aria-label="업무 절차 목록">${listHTML()}</aside>`:''}<div class="ew-author-scroll">${error?`<p role="alert" class="ew-author-error">${esc(error)}</p>${editor&&!isNewProcedure()&&!authoredTool?b('최신 저장본과 비교','compare','class="ew-author-link"'):''}`:''}${notice?`<p role="status" class="ew-author-note">${esc(notice)}</p>`:''}${loading?'<p role="status">절차를 읽고 있습니다…</p>':''}${!canAuthor()&&!toolContextLoading&&(!commonTools||toolDraft)?'<p class="ew-author-warning">이 범위를 수정할 담당 권한이 없습니다. 작성 중인 내용은 이 로그인 세션에 보존됩니다.</p>':''}${tab==='tools'?(legacyListOpen&&legacyAuthoring()&&catalogFeature()?b('‹  API 명세 목록','api_catalog_return','class="ew-author-back"'):'')+toolsHTML():procedureStart?procedureStartHTML():!workflowId()&&!editor?listHTML():!editor?'<p class="ew-author-empty">절차를 선택하거나 다시 조회해 주세요.</p>':definitionHeader()+(tab==='validation'?validationHTML():tab==='history'?historyHTML():tab==='rules'?rulesHTML():tab==='try'?tryHTML():selectedNode?nodeHTML(diff):structureHTML(diff))}</div><footer>${footerHTML(diff)}</footer></section>`;
     if(sameTarget&&typeof workPatchContent==='function')workPatchContent(host,html);else host.innerHTML=html;
     host.querySelector?.('#ew-new-job')?.addEventListener?.('paste',pasteSequence);
+    workFlowMount(host);
     if(catalogActive())apiCatalog.afterPaint(host);
     if(authoredModal?.type==='connection'){const secret=host.querySelector?.('[name=draft_connection_token]');if(secret)secret.value=authoredModal.token;}
     renderedToolSession=toolSession;renderedProposal=pendingProposal;formBaselines.clear();for(const id of ['ew-author-node','ew-author-rules','ew-author-policies','ew-author-tool']){const form=host.querySelector?.('#'+id);if(form){formBaselines.set(form,formSignature(form));if(id==='ew-author-node')jobFormBaselines.set(form,Array.from(new FormData(form).entries()));}}
@@ -2419,6 +2466,7 @@ function createWorkDesigner({callbacks}) {
     }
     if(!legacyAuthoring()&&(/^(?:draft_|tool_|shared_)/.test(action)||['job_tool_setup','pick_job_tool'].includes(action)))return;
     capture();error='';notice='';moveAnnouncement='';
+    if(action==='preview_job')return showProcedurePreview(target);
     if(action.startsWith('sequence_'))return sequenceAction(action,target);
     if(action==='start_example'||action==='start_copy')return chooseExisting(action==='start_example');
     if(action==='list'&&isNewProcedure()){
@@ -2460,14 +2508,14 @@ function createWorkDesigner({callbacks}) {
     if(action==='flow_jump'){
       const job=nodes(editor).find(n=>n.id===target.dataset.id&&n.type==='j');
       if(!job)return;
-      const visit=workFlowVisit(target,itemScroller(),{context:key(),stage:expandedStage});
+      const visit=workFlowVisit(target,itemScroller(),{context:key(),stage:expandedStage,preview:previewFocus});
       if(!visit)return;
-      expandedStage=parentOf(job);jobMenu='';stash();paint();workFlowMark(itemScroller(),visit);return;
+      previewFocus={scope:key(),id:job.id};expandedStage=parentOf(job);jobMenu='';stash();paint();workFlowMark(itemScroller(),visit);return;
     }
     if(action==='flow_back'){
       const visit=workFlowVisits.get(target);
       if(!visit||visit.state.context!==key())return;
-      expandedStage=visit.state.stage;jobMenu='';stash();paint();workFlowMark(itemScroller(),visit,true);return;
+      previewFocus=visit.state.preview;expandedStage=visit.state.stage;jobMenu='';stash();paint();workFlowMark(itemScroller(),visit,true);return;
     }
     if(action==='stage_toggle'){expandedStage=expandedStage===target.dataset.id?'':target.dataset.id;jobMenu='';focusAction('stage_toggle',target.dataset.id);stash();paint();return;}
     if(action==='job_menu'||action==='stage_menu'){if(!canAuthor())return;jobMenu=jobMenu===target.dataset.id?'':target.dataset.id;focusAction(action,target.dataset.id);paint();return;}
@@ -2602,6 +2650,6 @@ function createWorkDesigner({callbacks}) {
     }if(definitionFieldEvent(event))return {handled:true,preventDefault:false};if(event.type==='keydown'&&target.id==='ew-procedure-name'&&event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){handleAction('procedure_create',target);return {handled:true,preventDefault:true};}if(event.type==='keydown'&&target.closest?.('[data-author-action=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){const tabs=Object.keys(authorTabs()),index=tabs.indexOf(tab),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;handleAction('tab',{dataset:{tab:tabs[next]},keyboard:true});host?.querySelector?.('[data-author-action=tab][data-tab="'+tabs[next]+'"]')?.focus?.();return {handled:true,preventDefault:true};}const jobEvent=jobDetailEvent(event);if(jobEvent)return jobEvent;if(returnedJob&&['click','keydown','input','change'].includes(event.type))clearReturnedJob();if(event.type==='keydown'&&event.key==='Escape'&&target.closest?.('#ew-procedure-create')){handleAction('procedure_cancel',{dataset:{}});return {handled:true,preventDefault:true};}if(event.type==='keydown'&&event.key==='Escape'&&target.closest?.('#ew-stage-editor')){handleAction('inline_cancel',{dataset:{}});return {handled:true,preventDefault:true};}if(event.type==='keydown'&&event.key==='Escape'&&jobMenu&&target.closest?.('.ew-job-menu,.ew-job-menu-button')){const id=jobMenu;jobMenu='';focusAction(nodeMenuAction(id),id);paint();return {handled:true,preventDefault:true};}if(event.type==='keydown'&&event.key==='Escape'&&target.closest?.('#ew-summary-editor')){handleAction('summary_cancel',{dataset:{}});return {handled:true,preventDefault:true};}if(event.type==='keydown'&&event.key==='Escape'&&target.closest?.('.ew-shared-picker')){const picker=target.closest('.ew-shared-picker');picker.open=false;picker.querySelector('summary')?.focus();return {handled:true,preventDefault:true};}if(event.type==='input'||event.type==='change'){if(target.name==='procedure_template'){if(target.checked&&target.value!==procedureChoice&&canAuthor()&&!busy){captureProcedure();procedureChoice=target.value;procedureSession++;stashProcedure();paint();}}else if(['ew-procedure-name','ew-procedure-category','ew-procedure-description'].includes(target.id)){captureProcedure();updateProcedureFooter();reportStartContext();}else if(target.id==='ew-author-search'){search=target.value;paint();}else if(target.id==='ew-shared-picker-search'){sharedPickerSearch=target.value;paint();const picker=host?.querySelector?.('.ew-shared-picker');if(picker)picker.open=true;host?.querySelector?.('#ew-shared-picker-search')?.focus();}else if(target.id==='ew-tool-search'){if(toolSearch!==target.value){toolSearch=target.value;paint();}}else{capture();if(target.closest?.('#ew-stage-editor')){stash();return {handled:true,preventDefault:false};}if(summaryEdit()&&tab==='content'&&target.closest?.('#ew-summary-editor'))return {handled:true,preventDefault:false};if(target.name==='rule_job_id'){ruleNodeId=target.value;stash();paint();}if(['result_block','mode','frequency'].includes(target.name))paint();else if(tab==='tools')updateToolFooter();}return {handled:true,preventDefault:false};}if(event.type==='submit'){capture();if(target.id==='ew-procedure-create')createProcedure();else if(target.id==='ew-stage-editor')applyInline();else if(target.id==='ew-summary-editor'||target.id==='ew-procedure-info')applySummary();else paint();return {handled:true,preventDefault:true};}if(event.type==='click'){const control=target.closest('[data-author-action]');if(control&&!control.disabled){handleAction(control.dataset.authorAction,control).catch(reason=>{error=reason.message;paint();});return {handled:true,preventDefault:true};}}return {handled:false,preventDefault:false};}
   function closePrivateDialogs(){if(tab==='tools'){authoredTargetElement?.eesClose?.();authoredTargetElement=null;authoredWorkflowLoading=false;clearAuthoredEvidenceObserver();authoredModal=null;authoredSession++;authoredTrialPending=false;}}
   function readDraft(){capture();return {definition:clone(editor),revision,dirty};}
-  function reset(){resetProcedureFilters();widthObserver?.disconnect();widthObserver=null;observedHost=null;wide=false;paintedWide=false;legacyListOpen=false;previousLegacyMode=false;apiCatalog.reset();apiJobOrigin=null;procedureInfoOpen=false;authoredTargetElement?.eesClose?.();authoredTargetElement=null;authoredWorkflows=null;authoredWorkflowError='';authoredWorkflowLoading=false;authoredTargetPending=false;clearAuthoredEvidenceObserver();authoredTool=null;authoredDirty=false;authoredView='basic';authoredPart='inputs';authoredCheck=null;authoredChecked='';authoredSession++;authoredPreview=false;authoredImport=false;authoredSearch='';authoredFilter='all';authoredLatest=null;authoredCache.clear();authoredModal=null;authoredSaved=null;authoredTrialValues={};authoredTrialErrors={};authoredEvidence='';authoredTrialPending=false;authoredTrialUncertain=false;toolOwner='';toolOperations=null;toolContextLoading=false;toolSession++;jobPanels.clear();jobArgumentDrafts.clear();jobModePending=false;summaryEdits.clear();sharedToolId='';sharedPickerSearch='';panelPositions.clear();paintedTarget='';clearProposal();ruleNodeId='';validationCheckedAt='';epoch++;readSerial++;writeSerial++;procedureSession++;procedureStarts.clear();pendingProcedureDescriptions.clear();procedureStart=false;procedureChoice='';procedureNames={};procedureDescriptions={};procedureScopes={};blankProcedureCategory='ops';toolDrafts.clear();drafts.clear();requests.clear();formBaselines.clear();state={};selection={};actor='';record=null;editor=null;revision=0;dirty=false;justPublished='';tryView=null;tryReads++;tryWork=null;tryOpening=null;tryPending=null;tryRefused=null;trySaved=null;tryUI=tryUIFor('');tryValues.clear();tryFailures.clear();tryModels.clear();tryWindowKey='';selectedNode='';tab='content';factory='';toolId='';toolDraft=null;toolDirty=false;toolSchemaText='';toolSchemaError='';toolStart=false;toolChanging=false;toolSearch='';reviewerChanging=false;renderedToolSession=-1;toolAdvancedOpen=false;resources={skills:[],available:false};resourcesLoaded=false;resourcesLoading=false;resourcesError='';expandedStage='';inlineEdit=null;returnedJob='';jobMenu='';focusRequest=null;moveAnnouncement='';busy=false;loading=false;error='';notice='';if(host)host.innerHTML='';reportStartContext();}
+  function reset(){workFlowUnmount(host);previewFocus=null;resetProcedureFilters();widthObserver?.disconnect();widthObserver=null;observedHost=null;wide=false;paintedWide=false;legacyListOpen=false;previousLegacyMode=false;apiCatalog.reset();apiJobOrigin=null;procedureInfoOpen=false;authoredTargetElement?.eesClose?.();authoredTargetElement=null;authoredWorkflows=null;authoredWorkflowError='';authoredWorkflowLoading=false;authoredTargetPending=false;clearAuthoredEvidenceObserver();authoredTool=null;authoredDirty=false;authoredView='basic';authoredPart='inputs';authoredCheck=null;authoredChecked='';authoredSession++;authoredPreview=false;authoredImport=false;authoredSearch='';authoredFilter='all';authoredLatest=null;authoredCache.clear();authoredModal=null;authoredSaved=null;authoredTrialValues={};authoredTrialErrors={};authoredEvidence='';authoredTrialPending=false;authoredTrialUncertain=false;toolOwner='';toolOperations=null;toolContextLoading=false;toolSession++;jobPanels.clear();jobArgumentDrafts.clear();jobModePending=false;summaryEdits.clear();sharedToolId='';sharedPickerSearch='';panelPositions.clear();paintedTarget='';clearProposal();ruleNodeId='';validationCheckedAt='';epoch++;readSerial++;writeSerial++;procedureSession++;procedureStarts.clear();pendingProcedureDescriptions.clear();procedureStart=false;procedureChoice='';procedureNames={};procedureDescriptions={};procedureScopes={};blankProcedureCategory='ops';toolDrafts.clear();drafts.clear();requests.clear();formBaselines.clear();state={};selection={};actor='';record=null;editor=null;revision=0;dirty=false;justPublished='';tryView=null;tryReads++;tryWork=null;tryOpening=null;tryPending=null;tryRefused=null;trySaved=null;tryUI=tryUIFor('');tryValues.clear();tryFailures.clear();tryModels.clear();tryWindowKey='';selectedNode='';tab='content';factory='';toolId='';toolDraft=null;toolDirty=false;toolSchemaText='';toolSchemaError='';toolStart=false;toolChanging=false;toolSearch='';reviewerChanging=false;renderedToolSession=-1;toolAdvancedOpen=false;resources={skills:[],available:false};resourcesLoaded=false;resourcesLoading=false;resourcesError='';expandedStage='';inlineEdit=null;returnedJob='';jobMenu='';focusRequest=null;moveAnnouncement='';busy=false;loading=false;error='';notice='';if(host)host.innerHTML='';reportStartContext();}
   return Object.freeze({render,handleEvent,reset,setBusy,refreshTry,tryActive,syncHelpState,readDraft,canNavigate:()=>!busy&&!loading&&!apiCatalog.pending(),canAuthor,load,command,acceptProposal,readStartContext,readApiContext,applyApiSuggestion:(value,expected)=>catalogActive()&&apiCatalog.suggest(value,expected),closeStart,closePrivateDialogs,startProcedure:()=>create('blank')});
 }

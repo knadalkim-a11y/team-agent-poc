@@ -492,8 +492,8 @@
       if(at!==context()||!sameAccount()||!available())return;
       try{
         // A queued work edit must not roll back subsequent display changes.
-        const {chat_open,chat_width,show_active_runs,...workSelection}=saved;
-        const {chat_open:priorOpen,chat_width:priorWidth,...previous}=lastLocalSelection;
+        const {chat_open,chat_width,show_active_runs,flow50,...workSelection}=saved;
+        const {chat_open:priorOpen,chat_width:priorWidth,flow50:priorFlow,...previous}=lastLocalSelection;
         let next={...savedUIState,selection:mergeLocalUI(previous,workSelection,savedUIState.selection || {})},result;
         let widthOnly=false;
         if(JSON.stringify(next).length>39000)throw new Error('개인 초안 저장 범위를 초과했습니다. 현재 판정 선택을 확정한 뒤 다시 시도해 주세요.');
@@ -528,7 +528,7 @@
     const previous={...selection},before=context(),next={...selection,chat_reference:null,...patch};
     delete next.show_active_runs;
     const reopen=patch.workflow_id&&patch.tab==='overview'&&patch.run_id==='';
-    if(reopen||['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_open:null,stage_evidence:[],stage_record:[],stage_tool:'',stage_attempts:{},stage_verdict_job:''});
+    if(reopen||['system_id','factory_id','workflow_id','run_id'].some(key=>previous[key]!==next[key]))Object.assign(next,{start_stage_id:previous.workflow_id===next.workflow_id&&previous.system_id===next.system_id&&next.tab==='start'?previous.start_stage_id || '':'',stage_id:'',stage_overview:false,stage_tab:'work',stage_open:null,stage_evidence:[],stage_record:[],stage_tool:'',stage_attempts:{},stage_verdict_job:'',flow50:undefined});
     const sameInputTarget=token()===identity&&previous.run_id&&previous.job_id&&
       ['mode','system_id','factory_id','workflow_id','run_id','job_id'].every(key=>previous[key]===next[key])&&
       Object.keys(patch).every(key=>key==='tab'||JSON.stringify(patch[key])===JSON.stringify(previous[key]));
@@ -747,6 +747,10 @@
     }
     const stage=workUI.lineage(id,workOperationDefinition(state)).find(parent=>parent.type==='t');
     if(stage)setStageOpen([...workRunOpenStages(state,selection),stage.id]);
+    if(selection.flow50){
+      if(selection.flow50.focus!==id)delete selection.flow50.trace;
+      if(selection.flow50.focus||workRunGroups(state).length>1)selection.flow50.focus=id;
+    }
     selection.stage_evidence=[...new Set([...idList(selection.stage_evidence),id])];
   }
   function closeJob(id){selection.stage_evidence=idList(selection.stage_evidence).filter(item=>item!==id);showJobRecord(id,false);}
@@ -987,14 +991,81 @@
       settleRunFocus(jobId);
     }catch(failure){if(!showStageValueFailure(failure,jobId))throw failure;}
   }
+  function indexAction(action,target){
+    const panel=runPanel(),nav=panel?.querySelector?.('#work-index50');
+    if(!nav)return;
+    const ui=selection.flow50??={};
+    const groups=Array.from(nav.querySelectorAll('[data-group50]'));
+    if(action==='stage_index'){
+      const desk=nav.closest('.desk50'),isVisible=nav.offsetWidth>0;
+      ui.index=isVisible?'closed':'open';
+      desk.dataset.index50=ui.index;
+      const toggle=panel.querySelector('[data-action=stage_index]');
+      if(!isVisible){
+        workFlowIndexUpdate(nav,ui,true);
+        nav.querySelector('input').focus({preventScroll:true});
+        nav.scrollIntoView({block:'nearest'});
+      }else focusRunRow(toggle);
+      return;
+    }
+    if(action==='stage_index_view'){
+      const id=nav.querySelector('[aria-current=step]')?.dataset.jobId;
+      if(!id)return;
+      for(const old of idList(selection.stage_evidence))if(!captureStageValues(old))return stageValuesUnread();
+      ui.overview=target.getAttribute('aria-pressed')==='true';ui.focus=id;
+      ui.index='auto';render();
+      focusRunRow(jobToggle(id));return;
+    }
+    if(action==='stage_index_group'){
+      const id=target.closest('[data-group50]').dataset.group50,folded=new Set(ui.folded);
+      if(folded.has(id))folded.delete(id);else folded.add(id);
+      ui.folded=[...folded];
+    }else if(action==='stage_index_fold'){
+      const visible=groups.filter(g=>!g.hidden);
+      ui.folded=visible.some(g=>!g.lastElementChild.hidden)?visible.map(g=>g.dataset.group50):[];
+    }else if(action==='stage_index_locate'){
+      ui.query='';ui.filter='all';ui.folded=[];nav.querySelector('input').value='';
+      const filter=nav.querySelector('select');if(filter)filter.value='all';
+    }
+    const locate=action==='stage_index_locate';
+    workFlowIndexUpdate(nav,ui,locate);
+    if(locate)nav.querySelector('[aria-current=step]')?.focus({preventScroll:true});
+  }
+  function inspectFlow(action,target){
+    const job=stageJob(target.dataset.jobId),card=target.closest('[data-flow-job47]');
+    if(!job||!card||card.dataset.flowJob47!==job.node.id)return;
+    if(action==='stage_flow_api'){
+      const details=card.querySelector('.ew-flow-api');
+      if(details){details.open=true;focusRunRow(details.querySelector('summary'));}
+      return;
+    }
+    const ui=selection.flow50??={},before=ui.trace;
+    if(action==='stage_trace_close')delete ui.trace;
+    else{
+      const {kind,at,itemId}=target.dataset;
+      ui.trace={kind,id:job.node.id,attempt:job.saved.current_attempt,index:Number(at),itemId};
+    }
+    render();
+    const after=workFlowCard(runPanel(),job.node.id);
+    if(!after)return;
+    if(action!=='stage_trace_close')focusRunRow(after.querySelector('.inspect50'));
+    else{
+      const original=[...after.querySelectorAll('[data-kind][data-at]')].find(el=>el.dataset.kind===before?.kind&&el.dataset.at===String(before.index));
+      focusRunRow(original||jobToggle(job.node.id));
+    }
+  }
+
   async function stageAction(action,target){
     const data=target.dataset;
     const stageNode=id=>workOperationDefinition(state).nodes?.[id]?.type==='t';
+    if(action.startsWith('stage_index'))return indexAction(action,target);
+    if(['stage_trace','stage_trace_close','stage_flow_api'].includes(action))return inspectFlow(action,target);
     // A press on a stage's row shows or folds its jobs. Nothing else on the screen folds with it.
     if(action==='stage_fold_all'){
       const stages=workRunGroups(state).filter(g=>g.rows.length).map(g=>g.stage.id);
       const open=workRunOpenStages(state,selection);
       for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
+      selection.flow50={...selection.flow50,overview:true};
       setStageOpen(stages.every(id=>open.includes(id))?[]:stages);
       selection.stage_verdict_job='';render();
       focusRunRow(runPanel()?.querySelector?.('[data-action=stage_fold_all]'));return;
@@ -1006,15 +1077,17 @@
       setStageOpen(visit.state.open);
       selection.stage_evidence=visit.state.evidence;
       selection.stage_record=visit.state.records;
+      selection.flow50=visit.state.flow50;
       render();workFlowMark(runPanel().querySelector('#ees-work-content'),visit,true);return;
     }
-    if(action==='stage_jump'){
-      const job=stageJob(data.nodeId);if(!job)return;
+    if(action==='stage_jump'||action==='stage_navigate'){
+      const job=stageJob(action==='stage_navigate'?data.jobId:data.nodeId);if(!job)return;
       for(const id of idList(selection.stage_evidence))if(!captureStageValues(id))return stageValuesUnread();
       const visit=data.other47&&workFlowVisit(target,runPanel().querySelector('#ees-work-content'),{
         scope:workStageValueScope(state,selection),open:workRunOpenStages(state,selection),
-        evidence:idList(selection.stage_evidence),records:idList(selection.stage_record)
+        evidence:idList(selection.stage_evidence),records:idList(selection.stage_record),flow50:selection.flow50
       });
+      selection.flow50={...selection.flow50,index:selection.flow50?.index==='closed'?'closed':'auto',overview:false,focus:job.node.id,trace:null};
       openJob(job.node.id);selection.stage_tab='work';selection.stage_tool='';selection.stage_verdict_job='';
       render();
       if(visit){workFlowMark(runPanel().querySelector('#ees-work-content'),visit);return;}
@@ -1024,6 +1097,7 @@
     if(action==='stage_toggle'){
       if(Date.now()<stageQuietUntil||!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
       const open=workRunOpenStages(state,selection);
+      selection.flow50={...selection.flow50,overview:true};
       setStageOpen(open.includes(data.nodeId)?open.filter(id=>id!==data.nodeId):[...open,data.nodeId]);selection.stage_verdict_job='';render();return;
     }
     // 이어서 하기 (above the list): the open stages that are done fold, and the stage to go on with opens and comes
@@ -1031,6 +1105,7 @@
     if(action==='stage_next'){
       if(!stageNode(data.nodeId)||!stageValueRows(data.nodeId).length)return;
       const done=id=>stageValueRows(id).every(workRowSettled);
+      selection.flow50={...selection.flow50,index:'auto',focus:'',trace:null};
       setStageOpen([...workRunOpenStages(state,selection).filter(id=>id!==data.nodeId&&!done(id)),data.nodeId]);selection.stage_verdict_job='';stageQuietUntil=Date.now()+500;render();
       runRow('data-stage',data.nodeId)?.scrollIntoView?.({block:'nearest'});
       openNextStageJob({focus:true,stageId:data.nodeId});
@@ -1040,6 +1115,7 @@
     // A stage named on another screen (the run's details): the procedure screen with that stage open.
     if(action==='stage_open'){
       if(!stageNode(data.nodeId))return;
+      selection.flow50={...selection.flow50,overview:true};
       setStageOpen([...workRunOpenStages(state,selection),data.nodeId]);
       await select({stage_tab:'work',stage_tool:'',stage_verdict_job:'',job_id:'',tab:'overview'},{fetch:false});
       openNextStageJob({focus:true,stageId:data.nodeId});
@@ -1340,12 +1416,24 @@
     if(stageMenuEvent(event)||workUI.menuEvent(event))return;
     const author=designer.handleEvent?.(event);if(author?.handled){if(author.preventDefault){event.preventDefault();if(event.type==='keydown'&&event.key==='Escape')event.stopPropagation();}return;}
     const target=event.target;if(event.type==='submit'&&target.closest?.('[data-ees-work]')){event.preventDefault();return;}if(event.type==='keydown'&&event.repeat&&target.closest?.('[data-mutation]')){event.preventDefault();event.stopImmediatePropagation();return;}if(!target?.closest?.('[data-ees-work]'))return;
+    const nav=target.closest('#work-index50');
+    if(nav&&['input','change'].includes(event.type)){
+      const ui=selection.flow50??={};
+      if(target.hasAttribute('data-search50'))ui.query=target.value;
+      if(target.hasAttribute('data-filter50'))ui.filter=target.value;
+      ui.folded=[];workFlowIndexUpdate(nav,ui);return;
+    }
+    if(nav&&event.type==='keydown'&&event.key==='Escape'&&selection.flow50?.index==='open'&&!target.value){
+      event.preventDefault();event.stopPropagation();return indexAction('stage_index',target);
+    }
     // Browse the current result locally. Searching is never a change to a job input.
     const table=target.closest('details.ew-flow-data');
-    if(table){
+    if(table&&!target.closest('[data-action=stage_trace]')){
+      const bucket=event.type==='click'&&target.closest('button[data-bucket50]');
+      if(bucket)table.dataset.bucket=bucket.dataset.bucket50;
       const page=event.type==='click'&&target.closest('button[data-flow-page]');
-      if(page||event.type==='input'||(event.type==='toggle'&&table.open)){
-        const move=page?Number(page.dataset.flowPage):event.type==='input'?null:0;
+      if(bucket||page||event.type==='input'||(event.type==='toggle'&&table.open)){
+        const move=page?Number(page.dataset.flowPage):bucket||event.type==='input'?null:0;
         workFlowTableUpdate(table,stageJob(table.dataset.jobId),move);
       }
       return;

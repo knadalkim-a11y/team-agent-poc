@@ -62,7 +62,9 @@ async function submitInline(h){const result=h.designer.handleEvent({type:'submit
 async function beginInline(h,kind){h.click(kind==='stage'?'stage_edit':kind,kind==='stage'?{id:'t0'}:kind==='add_job'?{parent:'t0'}:{});await flush();}
 
 // The work screen's row functions the editor's try calls; the product assembles them into one scope with the editor.
-const tryViewFunctions=['workJobPrerequisites','workFlowEdgeHTML','workFlowVisit','workFlowVisits','workFlowCard','workFlowMark','workExecutionModelHTML','workNormalizeRun','workRunGroups','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
+const previewFunctions=['workPreviewCard','workPreviewHTML','workFlowEndpoint','workFlowPath','workFlowCanvas','workFlowMount','workFlowUnmount','workFlowHighlight'];
+const previewAPI=()=>{const context=renderer();return Object.fromEntries(previewFunctions.map(name=>[name,run(context,name)]));};
+const tryViewFunctions=[...previewFunctions,'workJobPrerequisites','workFlowEdgeHTML','workFlowVisit','workFlowVisits','workFlowCard','workFlowMark','workExecutionModelHTML','workNormalizeRun','workRunGroups','workStageRowHTML','workStageMenuHTML','workStageTally','workStageAskFields','workStageGivenValues','workStageValueScope','workStageJudgments','workStageNoteKey','workStageNoteLimit','workStageCanCheck','workStageCanConfirmList','workHumanCheckItems','workCheckDecisions','workReadInputs','workValuesEqual','workListItems','workPlaceStageMenu','workStageHasValues','workStagePrimaryJudgment'];
 function footerNodes(html){const result={};for(const m of html.matchAll(/<(small|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)){const attributes=m[2],id=attr(attributes,'id'),summary=attributes.match(/data-(procedure|tool)-summary/)?.[0],node={textContent:decode(m[3])};if(id)result['#'+id]=node;if(summary)result['['+summary+']']=node;}return result;}
 function harness({cryptoProvider=crypto,proposalChangesObserver=null,resizeObserver,legacyToolAuthoring=true,sessionStorage=null}={}){const h={startContexts:[],writes:[],operations:[],reads:[],dialogs:[],proposals:[],markup:'',forms:{},buttons:[],fields:[]};h.hashOf=value=>JSON.stringify(value,(name,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);h.withDraftState=record=>Object.defineProperties(record,{draft_hash:{get(){return h.hashOf(this.draft);},enumerable:true,configurable:true},unpublished_changes:{get(){return Boolean(this.published_version&&this.published&&h.hashOf(this.published)!==h.hashOf(this.draft));},enumerable:true,configurable:true}});h.saves=0;h.workflows=new Map(['w','q'].map(id=>[id,h.withDraftState({id,name:'절차 '+id,system_id:'EMS',can_manage:true,revision:1,published_version:null,draft:definition(id),draft_saved_at:'2026-11-20T02:42:00Z',validation:{revision:1,errors:[],warnings:[]},versions:[]})]));h.state={help:workflowHelp,capabilities:{actor_id:'a',can_author:true,managed_systems:['EMS']},workflows:[...h.workflows.values()],workflow:h.workflows.get('w'),factories:[{id:'f',name:'공장'}],tools:[],native_functions:[],tool_examples:copy(toolExamples),procedure_examples:copy(procedureExamples)};h.selection={system_id:'EMS',workflow_id:'w',mode:'author',chat_id:'private-chat'};
  const noop=()=>{};let dialog=null;
@@ -346,7 +348,7 @@ test('job inputs can be edited and legacy procedure fields survive saving the jo
 function apiPickerConfig({factoryAvailable,inputs={},canManage=false,needsFirstSave=false}={}){
  const slots={'[data-api-choices]':{innerHTML:'',children:[1]},'[data-api-config]':{innerHTML:''},'[data-dialog-confirm]':{disabled:false},'[data-api-picker-error]':{textContent:''}};
  const dialog={classList:{add(){}},querySelector:selector=>slots[selector],addEventListener(){},removeEventListener(){}};
- const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker',{URL,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
+ const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker',{...previewAPI(),URL,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
  const api={id:'a',version:1,state:'active',service_id:'s',name:'백업 조회',purpose:'확인',method:'GET',url:'https://example.test/backups',inputs:[{name:'site',type:'string',required:true,label:'공장'}],fields:[{path:'label',label:'이름',type:'string'}]};
  const node={id:'j',name:'조회',api_binding:{operation_id:'a',version:1,inputs,outputs:['label']}};
  const options=factoryAvailable===undefined?{}:{factoryAvailable};
@@ -371,10 +373,10 @@ test('도구 연결: 현재 업무의 공장 is offered only where the procedure
  assert.match(apiPickerConfig({factoryAvailable:false,inputs:{site:{context:'factory_id'}}}),/<option value="factory_id" selected/);
 });
 test('47차 도구 찾기: select explicitly, never apply a filtered-out candidate, and keep typed values on return',()=>{
- const slots={'[data-api-choices]':{},'[data-api-config]':{},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
+ const slots={'[data-api-choices]':{},'[data-api-config]':{querySelectorAll:()=>[]},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
  const handlers={};
  const dialog={classList:{add(){}},querySelector:sel=>slots[sel],addEventListener(k,fn){handlers[k]=fn;},removeEventListener(){}};
- const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()', {URL,workUI:{esc:x=>String(x??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()', {...previewAPI(),URL,workUI:{esc:x=>String(x??'').replaceAll('"','&quot;').replaceAll('<','&lt;'),$:()=>dialog}});
  const op={id:'foo',name:'설비 조회',version:1,state:'active',method:'GET',inputs:[{name:'line',required:true,type:'string',default:'기준'}],fields:[{path:'id',label:'설비 번호',type:'string'}]};
  const catalog={apis:[op,{...op,id:'hidden',name:'접근 불가',can_use:false}]};
  const node={id:'first',name:'설비 확인'};
@@ -1952,7 +1954,7 @@ test('saved tool edits survive indirect scope navigation without following the n
 
 function apiCatalogHarness(){
  const data={services:[{id:'s',name:'사내 백업'}],apis:[],can_manage:true},requests=[],responses={},returns=[];
- const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiCatalog',{URL,queueMicrotask,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;')}});
+ const factory=vm.runInNewContext(apiSources+'\ncreateWorkApiCatalog',{...previewAPI(),URL,queueMicrotask,workUI:{esc:value=>String(value??'').replaceAll('"','&quot;').replaceAll('<','&lt;')}});
  const component=factory({catalog:()=>data,paint:()=>{},newId:crypto.randomUUID,returnToJob:async id=>returns.push(id),
    command:async body=>{requests.push(copy(body));if(responses[body.action])return responses[body.action](body);
      if(body.action==='api_detail')return {ok:true,uses:[]};
@@ -2807,10 +2809,10 @@ const boardCard=h=>h.markup.match(/<section class="ew-job-tool-summary">[\s\S]*?
 const boardInfo=h=>h.markup.match(/<section class="ew-content-overview"[^>]*>[\s\S]*?<\/section>/)[0];
 
 test('47차 도구 연결: preserve an existing later-listed prerequisite when editing a different output',async()=>{
- const slots={'[data-api-choices]':{},'[data-api-config]':{},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
+ const slots={'[data-api-choices]':{},'[data-api-config]':{querySelectorAll:()=>[]},'[data-dialog-confirm]':{},'[data-api-picker-error]':{}};
  const handlers={};
  const dialog={classList:{add(){}},querySelector:key=>slots[key],addEventListener(key,fn){handlers[key]=fn;},removeEventListener(){}};
- const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()',{URL,workUI:{esc:value=>String(value).replaceAll('"','&quot;'),$:()=>dialog}});
+ const picker=vm.runInNewContext(apiSources+'\ncreateWorkApiPicker()',{...previewAPI(),URL,workUI:{esc:value=>String(value).replaceAll('"','&quot;'),$:()=>dialog}});
  const {nodes}=toolBoardDefinition(),jobs=[nodes.page,nodes.digest,nodes.children],catalog=toolBoardCatalog();
  const pending=picker.open({node:nodes.digest,jobs,catalog,confirm:async()=>true});
  assert.match(slots['[data-api-config]'].innerHTML,/value="\[&quot;children&quot;,&quot;id&quot;\]" selected/);
@@ -3058,4 +3060,36 @@ test('detail counts unique procedure jobs and keeps differing bindings and examp
  h.responses.api_detail=()=>({ok:false,error:{message:'읽을 수 없습니다.'}});
  await h.click('open',{id:'a'});assert.match(h.html(),/사용처를 확인하지 못했습니다/);
  assert.doesNotMatch(h.html(),/연결된 작업이 없습니다/);
+});
+
+test('50 · tool registration previews the same URL inputs as save without projecting credentials or unselected fields',async()=>{
+ const h=apiCatalogHarness();await h.click('create');
+ h.field('name','설비 <상태>');h.field('purpose','선택한 설비를 조회합니다.');
+ h.field('url','https://example.test/assets/{assetId}?ids={ids}&access=do-not-repeat');
+ await h.click('add-field');
+ h.field('','model.name',{map:'fields',index:'0',key:'path'});
+ h.field('','모델 이름',{map:'fields',index:'0',key:'label'});
+ h.field('result_path','items');
+ const preview=()=>h.html().split('class="preview-content50"').at(-1).split('</details>')[0];
+ h.field('example','{');assert.match(preview(),/JSON 형식/);
+ h.field('example',JSON.stringify({items:[{model:{name:'<X-500>',secret:'unmapped'},token:'never-show'}]}));
+ assert.match(preview(),/설비 &lt;상태&gt;[\s\S]*assetId[\s\S]*ids[\s\S]*\/assets\/\{assetId\}[\s\S]*모델 이름[\s\S]*&lt;X-500&gt;/);
+ assert.doesNotMatch(preview(),/unmapped|never-show|do-not-repeat|<X-500>|example.test/);
+ assert.deepEqual(h.requests,[]);
+ await h.click('save');
+ assert.deepEqual(h.requests.find(r=>r.action==='api_save').api.inputs.map(p=>p.name),['assetId','ids']);
+});
+test('50 · procedure preview and API configuration use the same actual names and explicit outputs',async()=>{
+ const value=toolBoardDefinition(),board=toolBoard(value);
+ board.click('stage_toggle',{id:'t'});await flush();
+ assert.match(board.markup,/class="preview50"[\s\S]*실행 미리보기/);
+ assert.match(board.markup,/data-map50 data-edit50[\s\S]*data-port50="o0"[\s\S]*data-field47="title"/);
+ assert.match(board.markup,/data-edge50="o\d"[\s\S]*data-to47="children"/);
+ const saved=board.draft().definition;
+ board.click('preview_job',{id:'children'});await flush();
+ const preview=board.markup.split('class="preview-content50"').at(-1);
+ assert.match(preview,/하위 문서 목록 조회[\s\S]*기준 문서 확인/);
+ assert.deepEqual(copy(board.draft().definition),copy(saved));
+ assert.equal(board.draft().dirty,false);
+ assert.deepEqual(board.writes,[]);
 });

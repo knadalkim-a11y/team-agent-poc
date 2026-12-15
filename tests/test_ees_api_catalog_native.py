@@ -1,6 +1,6 @@
 """Product browser evidence for the API screens.
 
-Registration follows v11, with the task connection flow from design mock 47. The list and editing follow
+Registration and mapping use the shared 48/50 draft preview and field connections. The list follows
 design mock 17 revision 2. API detail follows mock 26 revision 2 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
 """
 import asyncio
@@ -51,6 +51,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             thead:rect('.ew-api-thead'), columns:[...document.querySelectorAll('.ew-api-columns>div')].map(e=>{
               const {x, y, width, height} = e.getBoundingClientRect(); return {x, y, width, height};}),
             mapping:rect('[data-api-mapping]'), foot:rect('.ew-api-foot'),
+            preview:rect('.pair-grid50 .preview50'), editor:rect('.pair-grid50 .edit50'),
             fields:['url','name','purpose'].map(name=>rect('[name=api-'+name+']')),
             stage:rect('[data-stage-id=stage]'), jobs:['job-0','job-1'].map(id=>rect('[data-job-id='+id+']')),
             rows:[...document.querySelectorAll('.ew-job-row .ew-job-row-label')].map(e=>e.innerText)};
@@ -67,10 +68,21 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         if name.startswith('tools-'):
             self.assertAlmostEqual(report['form']['x'], 328, delta=1)
             self.assertAlmostEqual(report['form']['width'], 960, delta=1)
+        if name in ('tools-create-empty', 'tools-create', 'tools-edit') or name.startswith('task-'):
+            # 48/50. The preview and editor share the old outer frame. Leave a
+            # genuine gutter and keep the preview readable beside the form.
+            editor, preview = report['editor'], report['preview']
+            self.assertAlmostEqual(editor['x'], 328, delta=2)
+            self.assertGreater(editor['width'], 575)
+            self.assertGreater(preview['width'], 305)
+            self.assertGreater(preview['x'] - editor['x'] - editor['width'], 24)
+            self.assertAlmostEqual(preview['x'] + preview['width'], 1278 if name.startswith('task-') else 1288, delta=2)
+            self.assertAlmostEqual(preview['y'], editor['y'], delta=8)
         if name in ('tools-create-empty', 'tools-create'):
             for field, y in zip(report['fields'], (237, 325, 413)):
                 self.assertAlmostEqual(field['y'], y, delta=2, msg=name)
                 self.assertAlmostEqual(field['height'], 46, delta=2, msg=name)
+                self.assertLessEqual(field['x'] + field['width'], editor['x'] + editor['width'] + 1)
         if name == 'tools-list':
             # The count and registration action share the header above the grouped list.
             self.assertIsNone(report['search'])
@@ -86,26 +98,24 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                              ['필요한 값', '조회 결과 예시'])
             self.assertFalse(self.browser.evaluate("document.querySelector('[data-detail-api]').open"))
         if name == 'tools-edit':
-            # What is sent sits beside what comes back.
-            left, right = report['columns']
-            self.assertAlmostEqual(left['x'], 328, delta=1, msg=name)
-            self.assertAlmostEqual(left['y'], right['y'], delta=1, msg=name)
-            self.assertGreater(right['x'], left['x'] + 400, msg=name)
-            self.assertAlmostEqual(right['x'] + right['width'], 1288, delta=1, msg=name)
-        if name == 'tools-edit':
+            # Follow the call vertically in the left pane while keeping the
+            # independent input → operation → example preview on the right.
+            request, response = report['columns']
+            for column in (request, response):
+                self.assertAlmostEqual(column['x'], editor['x'], delta=1)
+                self.assertAlmostEqual(column['width'], editor['width'], delta=1)
+            self.assertGreaterEqual(response['y'], request['y'] + request['height'])
             url, api_name, purpose = report['fields']
-            self.assertAlmostEqual(url['y'], api_name['y'], delta=1)
-            self.assertGreater(api_name['x'], url['x'] + url['width'])
-            self.assertGreater(purpose['y'], url['y'] + url['height'])
+            self.assertAlmostEqual(url['x'], api_name['x'], delta=1)
+            self.assertGreater(api_name['y'], url['y'] + url['height'])
+            self.assertGreater(purpose['y'], api_name['y'] + api_name['height'])
             self.assertAlmostEqual(purpose['x'], 328, delta=1)
-            self.assertAlmostEqual(purpose['width'], 960, delta=1)
+            self.assertAlmostEqual(purpose['width'], editor['width'], delta=1)
             self.assertGreater(report['mapping']['y'], purpose['y'] + purpose['height'])
         if name.startswith('task-'):
-            # Registration 29-7 removed the heading's 24px top margin and moved the
-            # list's 1px border onto the stage. Both connection states keep that origin.
             self.assertAlmostEqual(report['stage']['x'], 328, delta=2)
-            self.assertAlmostEqual(report['stage']['width'], 950, delta=2)
-            self.assertAlmostEqual(report['stage']['y'], 323, delta=2)
+            self.assertAlmostEqual(report['stage']['width'], editor['width'], delta=2)
+            self.assertAlmostEqual(report['stage']['y'], 319, delta=2)
             for job in report['jobs']:
                 self.assertLessEqual(job['height'], 64)
         if name == 'tools-edit':
@@ -213,6 +223,8 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
               const catalog = document.querySelector('[data-api-catalog]');
               return {columns:[...document.querySelectorAll('[data-api-mapping]>div')].map(box), area, catalog:box(catalog),
                 foot:box(document.querySelector('.ew-api-foot')),
+                preview:box(document.querySelector('.preview50')),
+                form:box(document.querySelector('.edit50')),
                 controls:[...document.querySelectorAll('.ew-api-map :is(input,select)')].map(e => e.getBoundingClientRect().width),
                 titles:[...document.querySelectorAll('.ew-api-map-head')].every(e => e.checkVisibility()),
                 names:[...document.querySelectorAll('.ew-api-map label>span')].map(e => {
@@ -224,12 +236,13 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
             })()""")
 
         wide = measure()
-        self.assertAlmostEqual(wide['columns'][0]['y'], wide['columns'][1]['y'], delta=1)
-        self.assertGreater(wide['columns'][1]['x'], wide['columns'][0]['right'] - 1)
-        # These settings are shorter than the work area: the save row is still at its bottom edge, not under the settings.
-        self.assertGreater(wide['foot']['y'], max(column['bottom'] for column in wide['columns']) + 40, wide)
+        self.assertGreaterEqual(wide['columns'][1]['y'], wide['columns'][0]['bottom'])
+        self.assertGreater(wide['preview']['x'], wide['form']['right'] + 24)
+        self.assertAlmostEqual(wide['preview']['y'], wide['form']['y'], delta=8)
+        self.assertGreaterEqual(min(wide['controls']), 56)
+        self.assertIn('EMS 운영 DB 백업', self.text('.preview-content50'))
+        # The form can be longer than the work area. The action row is pinned.
         self.assertAlmostEqual(wide['foot']['bottom'], wide['area']['bottom'], delta=1)
-        self.assertLessEqual(wide['catalog']['bottom'], wide['area']['bottom'] + 1)
         self.assertFalse(wide['overflow'])
         # Column titles name the controls here, so the controls' own names are for assistive technology only.
         self.assertTrue(wide['titles'])
@@ -243,6 +256,7 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                 # Six controls on a parameter line do not fit beside the result settings here: the columns stack.
                 self.assertGreater(narrow['columns'][1]['y'], narrow['columns'][0]['bottom'] - 1, narrow['columns'])
                 self.assertGreaterEqual(min(narrow['controls']), 56, narrow['controls'])
+                self.assertGreater(narrow['preview']['y'], narrow['form']['bottom'])
                 self.assertFalse(narrow['overflow'])
                 # Every control is named on screen: by the column titles, or by its own name once the lines wrap.
                 self.assertEqual(narrow['titles'], width == 1366)
@@ -425,6 +439,19 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         # The tool cards can scroll the last focused job into view. Compare the same scroll origin.
         self.browser.evaluate("document.querySelector('[data-stage-id=stage]').closest('.ew-author-scroll').scrollTop = 0")
         self.capture_state('task-mapped', '[data-job-id=job-1] .ew-job-from')
+        self.click('[data-author-action=preview_job][data-id=job-0]')
+        self.assertEqual(self.read('.preview50 .preview-sample50 tbody', 'rows.length'), 2)
+        self.assertIn('F101', self.text('.preview-content50'))
+        self.assertIn('F205', self.text('.preview-content50'))
+        self.assertNotIn('EQ-100', self.text('.preview-content50'))
+        self.click('.stepper50 button:last-child')
+        self.assertIn('알람 확인 등록', self.text('.preview-content50'))
+        self.assertEqual(self.read('[data-author-action=preview_job][data-id=job-1]', 'ariaPressed'), 'true')
+        initial = self.read('.pair-grid50 .edit50', 'offsetWidth')
+        self.click('.pair-grid50 .preview50 summary')
+        self.assertGreater(self.read('.pair-grid50 .edit50', 'offsetWidth'), initial + 180)
+        self.click('.pair-grid50 .preview50 summary')
+        self.assertEqual(self.read('.pair-grid50 .edit50', 'offsetWidth'), initial)
         self.assertFalse(self.read('[data-api-job-binding]', 'isConnected'))
         self.assertFalse(self.read('.ew-job-row [data-author-action=job_api_setup]', 'isConnected'))
         self.assertEqual(self.text('[data-job-id=job-1] .ew-job-from'), '앞 작업 ‘설비 알람 조회’ 결과 사용')
@@ -860,3 +887,120 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertEqual(upstream.records, [
             ('/rest/api/content/'+PAGE_ID,{},True),
             ('/rest/api/content/'+PAGE_ID+'/child/page',{'limit':['5']},True)])
+
+    def test_flow50_index_filters_and_traces_duplicate_values_in_a_long_published_procedure(self):
+        """Use saved operations, a published procedure and two real loopback requests."""
+        http = self.enterContext(backup_service())
+        url = f'http://127.0.0.1:{http.server_port}'
+        service = self.register_service('설비 관리')
+        self.enterContext(patch.dict(os.environ, {'EES_WORK_API_SERVICES': json.dumps({service: {'base_url': url}})}))
+        records = [
+            {'asset': f'EQP-{i:03}', 'id': 'M-' + str(10000 + (i if i != 102 else 8)),
+             'sent': f'09:{i // 33:02}:{(i * 2) % 60:02}', 'state': '기록 없음' if i in (12, 102) else '수신 확인'}
+            for i in range(328)]
+        fields = [{'path': key, 'label': label, 'type': 'string'} for key, label in (
+            ('asset', '설비 코드'), ('id', '메시지 번호'), ('sent', '송신 시각'), ('state', '수신 기록'))]
+        operation = self.seed_api(service, 'GET', url + '/backups', '전송 이력 조회', '메시지의 전송 기록을 확인합니다.',
+            inputs=[{'name': 'ids', 'label': '메시지 번호', 'type': 'array', 'in': 'query', 'required': True}],
+            fields=fields, result_path='items', example={'items': records[:2]})
+        created = self.command('create_workflow', name='인터락 메시지 전송 확인', system_id='EMS')
+        key = created['workflow_id']
+        definition = created['workflow']['draft']
+        nodes = definition['nodes']
+        root = next(iter(nodes))
+        nodes[root]['children'] = []
+        for number in range(1, 41):
+            stage, job = 's' + str(number), 'job' + str(number)
+            nodes[root]['children'].append(stage)
+            nodes[stage] = {'id': stage, 'type': 't', 'parent': root, 'children': [job], 'deps': [],
+                'name': {1: '조회 대상 확인', 2: '메시지 대조', 3: '후속 조치'}.get(number, f'{number}호기 검토')}
+            nodes[job] = {'id': job, 'type': 'j', 'parent': stage, 'children': [], 'deps': [], 'mode': 'human',
+                'result_block': 'human_confirm', 'name': f'{number}호기 이상 내역 확인',
+                'instructions': '설비 담당자에게 조치 여부를 확인하고 점검을 마무리합니다.'}
+            if number in (1, 2):
+                source = {'result': {'job_id': 'job1', 'field': 'id', 'confirmed': True}} if number == 2 else {'constant': ['lineA']}
+                nodes[job].update(mode='tool', human_confirmation=True, deps=['job1'] if number == 2 else [],
+                    name='대상 메시지 추출' if number == 1 else 'MES 수신 대조',
+                    instructions='메시지 번호로 전송 이력을 조회하고 수신 기록을 확인합니다.',
+                    api_binding={'operation_id': operation['id'], 'version': operation['version'],
+                                 'outputs': [field['path'] for field in fields], 'inputs': {'ids': source}})
+        self.command('save_draft', workflow_id=key, expected_revision=1, definition=definition)
+        self.command('publish_workflow', workflow_id=key, expected_revision=2)
+        run = self.start(key)
+        http.payload = {'items': records}
+        first = self.phase3_command('execute_job', run_id=run['id'], revision=run['revision'], job_id='job1')['attempt']
+        self.assertEqual(first['status'], 'succeeded')
+        revision = self.state(run_id=run['id'])['run']['revision']
+        checked = self.command('decide', job_id='job1', run_id=run['id'], expected_revision=revision,
+                               result_revision=first['number'], item_id='job', verdict='completed')['run']
+        http.payload = {'items': [records[12], records[102]]}
+        consumer = self.phase3_command('execute_job', run_id=run['id'], revision=checked['revision'], job_id='job2')['attempt']
+        self.assertEqual(consumer['status'], 'succeeded')
+        self.assertEqual(http.requests[1][1]['ids'], [row['id'] for row in records])
+        before = self.state(run_id=run['id'])['run']
+        self.authoring_viewport(1920, 1080, overlay=False)
+        self.open_run(key, before, job='')
+        self.wait('document.querySelector(".desk50 .index50")?.offsetWidth > 0')
+        self.assertEqual(self.browser.evaluate("document.querySelectorAll('.index50 [data-group50]').length"), 40)
+        self.fill('[data-search50]', '35호기')
+        self.assertEqual(self.browser.evaluate("document.querySelectorAll('.index-job50:not([hidden])').length"), 1)
+        self.click('.index-job50[data-job-id=job35]')
+        self.assertIn('35호기 이상 내역 확인', self.text('.ew-run-tree'))
+        self.click('[data-action=stage_index_locate]')
+        self.click('.index-job50[data-job-id=job1]')
+        card = '[data-stage-job=job1]'
+        self.wait("document.querySelector('[data-stage-job=job1] .wires50 path')?.getTotalLength()>0")
+        self.wait("document.querySelectorAll('[data-stage-job=job1] .ew-flow-data tbody tr').length===8")
+        self.assertIn('10초 단위', self.text(card + ' .time50'))
+        self.click(card + ' .bars50 button:nth-child(2)')
+        self.wait("document.querySelectorAll('[data-stage-job=job1] tbody tr').length===2")
+        self.assertIn('선택 2건', self.text(card + ' .time50'))
+        self.screenshot('flow50-results-328')
+        self.click(card + ' tbody tr:nth-child(2) [data-action=stage_trace]')
+        self.wait("document.querySelector('.inspect50')?.innerText.includes('ids[102]')")
+        self.assertIn('1차 입력 · M-10008', self.text('.inspect50'))
+        self.screenshot('flow50-trace')
+        self.click('.inspect50 [data-action=stage_trace_close]')
+        self.assertEqual(self.browser.evaluate('document.activeElement.dataset.at'), '102')
+        self.click(card + ' .edge47.to')
+        self.wait("document.querySelector('[data-stage-job=job2] [data-back47]')")
+        self.assertIn('1차 입력에 사용', self.text('[data-stage-job=job2] .ew-flow-sources'))
+        self.click('[data-stage-job=job2] [data-back47]')
+        self.wait("document.querySelector('[data-stage-job=job1]')?.offsetWidth>0")
+        self.authoring_viewport(400, 840, overlay=True)
+        self.assertEqual(self.read('.index50', 'offsetWidth'), 0)
+        self.click('.desk-button50')
+        self.fill('[data-search50]', '전송 이력 조회')
+        self.click('.index-job50[data-job-id=job2]')
+        self.assertEqual(self.read('.index50', 'offsetWidth'), 0)
+        self.assertTrue(self.browser.evaluate("""(() => {
+            const scope = document.querySelector('#ees-work-content'), rect = scope.getBoundingClientRect();
+            return scope.scrollWidth <= scope.clientWidth + 1 &&
+              [...scope.querySelectorAll('[data-stage-job=job2] .ew-run-job-row button,.index50 button')].every(e => {
+                const r = e.getBoundingClientRect(); return !r.width || (r.left >= rect.left && r.right <= rect.right + 1);
+              });
+        })()"""))
+        self.screenshot('flow50-narrow')
+        self.assertEqual(len(http.requests), 2)
+        self.assertEqual(self.state(run_id=run['id'])['run']['revision'], before['revision'])
+        # A new source attempt changes the available input. The recipient
+        # still has the original array until a person actually runs it again.
+        self.authoring_viewport(1920, 1080, overlay=False)
+        http.payload = {'items': [dict(records[0], id='M-20980')]}
+        second = self.phase3_command('execute_job', run_id=run['id'], revision=before['revision'], job_id='job1')['attempt']
+        self.assertEqual(second['status'], 'succeeded')
+        revision = self.state(run_id=run['id'])['run']['revision']
+        confirmed = self.command('decide', job_id='job1', run_id=run['id'], expected_revision=revision,
+                                 result_revision=second['number'], item_id='job', verdict='completed')['run']
+        self.assertTrue(confirmed['jobs']['job2']['result_stale'])
+        self.refresh()
+        self.click('.index-job50[data-job-id=job2]')
+        self.wait("document.querySelector('[data-stage-job=job2] .comparison50')?.offsetWidth>0")
+        self.assertIn('당시 328개', self.text('[data-stage-job=job2] .comparison50'))
+        self.assertIn('현재 M-20980', self.text('[data-stage-job=job2] .comparison50'))
+        self.assertNotIn('앞 작업에서 자동 입력', self.text('[data-stage-job=job2] .ew-flow-sources'))
+        self.screenshot('flow50-source-rerun')
+        self.click('[data-stage-job=job2] .comparison50 [data-action=stage_evidence]')
+        self.wait("""document.querySelector('#stage-evidence-job1 [data-attempt-number="1"]')?.offsetWidth>0""")
+        self.assertEqual(len(http.requests), 3)
+        self.assertEqual(self.state(run_id=run['id'])['run']['revision'], confirmed['revision'])

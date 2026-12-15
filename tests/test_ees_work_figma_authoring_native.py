@@ -3536,7 +3536,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertTrue(self.browser.evaluate("""(() => {
             const section = document.querySelector('.ew-work-content');
             const stages = section.querySelector('.ew-stage-list');
-            const add = section.querySelector(':scope > .ew-sequence-add > [data-author-action=add_stage]');
+            const add = section.querySelector(':scope > .pair-grid50 > .edit50 > .ew-sequence-add > [data-author-action=add_stage]');
             return !!add && !!stages && add.getBoundingClientRect().top >= stages.getBoundingClientRect().bottom - 1;
         })()"""))
         self.screenshot('procedure-initial-editable')
