@@ -1,0 +1,1230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>업무 · EES Workflow · 50번 · 데이터 흐름</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-context="frame">
+html,body{padding:0;margin:0;height:100%;background:white;color-scheme:light}
+</style>
+<style data-new-screen="flow50">
+
+#w50{
+ --ink:var(--ees-text-primary);--dim:var(--ees-text-secondary);--muted:var(--ees-text-label);--line:var(--ees-line-divider);--border:var(--ees-line-disabled);--tint:var(--ees-accent-tint);--blue:var(--ees-accent);--bg:var(--ees-surface-sidebar);--pale:var(--ees-surface-hover);--amber:#a6500a;--gold:#dc8033;--graph:#8ba9d3;--sans:"EES Inter","EES Noto Sans KR",sans-serif;
+ color:var(--ink);font:400 14px/1.55 var(--sans);text-align:left;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#w50 *,#w50 *:before,#w50 *:after{box-sizing:border-box}
+#w50 [hidden]{display:none!important}
+#w50 :is(h1,h2,h3,p,fieldset,legend){margin:0;border:0;padding:0}
+#w50 b,#w50 strong{font-weight:600}
+#w50 small{font-size:12px;color:var(--dim)}
+#w50 svg{flex:none;vertical-align:middle}
+#w50 :is(button,input,select,textarea,a){font:inherit;letter-spacing:inherit;color:inherit;margin:0}
+#w50 :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;padding:0;cursor:pointer;border-radius:7px;background:transparent;transition:background .14s,color .14s,box-shadow .14s;text-decoration:none}
+#w50 button:disabled{opacity:.45;cursor:default}
+#w50 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#w50 :is(.row,.right,.end,.toolbar,.jobhead,.tabs,.titleline,.heading,.chart-head,.legend,.resultbar,.runrow,.paginate,.foot,.pophead,.context){display:flex;align-items:center;gap:8px}
+#w50 :is(.right,.end,.paginate,.foot){justify-content:flex-end}
+#w50 .right{margin-left:auto}
+#w50 :is(.toolbar,.tabs,.heading,.chart-head,.pophead,.runrow){justify-content:space-between}
+#w50 :is(.primary,.outline,.quiet,.icon,.subtle,.plain){font-size:13px;min-height:34px;padding:0 12px;white-space:nowrap;font-weight:500}
+#w50 :is(.outline,.plain){border:1px solid var(--border);background:#fff;box-shadow:0 1px 2px #1a263709}
+#w50 .primary{background:var(--ees-brand-solid);color:white;font-weight:600;padding:0 15px;min-height:38px}
+#w50 .primary:hover:not(:disabled){background:var(--ees-brand-hover)}
+#w50 :is(.quiet,.icon,.subtle){color:var(--muted);padding-inline:7px}
+#w50 .icon{height:34px;width:34px;padding:0;flex:none}
+#w50 :is(.icon,.outline,.quiet,.subtle,.category,.menuitem,.filter,.plain):hover:not(:disabled){background:var(--pale);color:var(--ink)}
+#w50 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);height:100dvh;overflow:hidden}
+#w50 .shell.slim{grid-template-columns:minmax(0,1fr)}
+#w50 .slim #nav,#w50 .navopen{display:none}
+#w50 .slim .navopen{display:flex}
+#w50 #nav{min-height:0;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line)}
+#w50 .logo{display:flex;align-items:center;gap:10px;padding:0 14px 0 20px;min-height:63px}
+#w50 .logo>span{width:28px;height:28px;background:var(--ink);color:white;border-radius:8px;display:grid;place-items:center}
+#w50 .logo b{font-size:16px;font-weight:660;letter-spacing:-.035em}
+#w50 .logo .icon{margin-left:auto;color:var(--dim)}
+#w50 .switch{display:grid;grid-template-columns:.86fr 1.14fr;background:var(--ees-surface-selected);margin:5px 14px 0;border-radius:9px;padding:3px;gap:3px}
+#w50 .switch button{min-height:33px;font-size:13px;font-weight:500;color:var(--muted)}
+#w50 .switch .on{background:white;box-shadow:var(--ees-shadow-raised);color:var(--ink);font-weight:600}
+#w50 .navmain{flex:1;overflow:auto;padding:0 13px 20px;scrollbar-width:thin}
+#w50 .loc{margin:21px 1px 17px;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:white}
+#w50 .loc button{height:38px;display:flex;width:100%;justify-content:flex-start;padding:0 11px;color:var(--dim);font-size:13px;gap:9px;border-radius:0}
+#w50 .loc button+button{border-top:1px solid var(--line)}
+#w50 .loc strong{color:var(--ink);font-weight:500}
+#w50 .loc button svg:last-child,#w50 .category svg:last-child{margin-left:auto;color:var(--dim);width:14px}
+#w50 .loc button span{min-width:36px;text-align:left;font-size:12px}
+#w50 .navbtn,#w50 .navitem{display:flex;width:100%;justify-content:flex-start;min-height:38px;padding:6px 11px;gap:11px;color:var(--muted);text-align:left}
+#w50 .navbtn svg{width:17px;height:17px}
+#w50 kbd{margin-left:auto;color:var(--dim);font:400 11px var(--sans);padding:4px 5px;border-radius:4px;border:1px solid var(--border);background:#fff}
+#w50 .divider{height:1px;background:#e4e7ed;margin:16px 6px 20px}
+#w50 .subhead{color:var(--dim);font-size:12px;font-weight:500;margin:0 11px 7px}
+#w50 .category{color:var(--ink);font-weight:550}
+#w50 .category[aria-expanded=false] svg:last-child{transform:rotate(-90deg)}
+#w50 .navitems{position:relative;margin:1px 0 5px}
+#w50 .navitems:before{content:"";position:absolute;left:19px;top:6px;bottom:7px;background:var(--border);width:1px}
+#w50 .navitem{width:calc(100% - 30px);margin:1px 0 1px 30px;min-height:36px;font-size:13.5px}
+#w50 .navitem.selected{background:#e5ebf4;color:var(--ees-accent-strong);font-weight:600}
+#w50 :is(.navitem:not(.selected),.navbtn,.logo .icon,.user .icon,.loc button,.switch button:not(.on)):hover{background:#e7ebf1}
+#w50 .user{display:flex;gap:10px;align-items:center;padding:16px 17px 16px 20px;border-top:1px solid var(--line)}
+#w50 .user div{display:grid;line-height:19px}
+#w50 .user .icon{margin-left:auto}
+#w50 .avatar{width:32px;height:32px;background:#dfe5ed;color:#38475c;font-weight:600;border-radius:50%;display:grid;place-items:center}
+#w50 main{display:flex;min-height:0;min-width:0;flex-direction:column;position:relative;background:white}
+#w50 #top{display:flex;align-items:center;justify-content:space-between;padding:0 28px;min-height:57px;border-bottom:1px solid var(--line);gap:8px}
+#w50 .crumb{font-size:13px;color:var(--dim);gap:10px}
+#w50 .crumb b{color:var(--ink);font-size:14px}
+#w50 .crumb>svg,#w50 .context svg{color:#99a2b2}
+#w50 .stamp{margin-right:10px;font-size:11.5px}
+#w50 .chat{color:var(--ink);padding:0 10px}
+#w50 #scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scroll-padding-block:18px}
+#w50 #paper{margin:0 auto;width:min(calc(100% - 2 * clamp(32px,3.5vw,60px)),1280px);padding:36px 0 44px}
+#w50 .heading{align-items:center;gap:18px}
+#w50 .titleline{gap:15px;flex-wrap:wrap}
+#w50 h1{font-size:27px;line-height:1.4;font-weight:700;letter-spacing:-.045em}
+#w50 .version{font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+#w50 .version.live:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+#w50 .titles p{margin-top:7px;color:var(--dim);line-height:22px}
+#w50 .actions .icon{height:38px;width:38px}
+#w50 .tabs{margin-top:21px;border-bottom:1px solid var(--line);height:45px}
+#w50 .tabs .row{gap:26px;height:100%}
+#w50 .tab{font-weight:500;color:var(--dim);position:relative;height:100%;border-radius:0}
+#w50 .tab.sel{color:var(--ink);font-weight:600}
+#w50 .tab.sel:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--blue)}
+#w50 .tabs .subtle,#w50 .toolbar .subtle{margin-right:-7px;color:var(--dim)}
+#w50 .chart-head{margin-bottom:17px}
+#w50 .chart-head .row{gap:9px}
+#w50 .legend{gap:18px;font-size:12.5px;color:var(--dim)}
+#w50 .legend span{display:inline-flex;align-items:center;gap:6px}
+#w50 .legend b{color:var(--ink)}
+#w50 .legend span:before{content:"";width:8px;height:8px;background:var(--graph);border-radius:2px}
+#w50 .legend span+span:before{background:var(--gold)}
+#w50 .plot{position:relative;margin:0 3px 0 28px;padding-bottom:24px;--h:101px}
+#w50 .lines{position:absolute;inset:0 0 24px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#w50 .lines i{height:1px;position:relative;border-top:1px dashed var(--line);color:var(--dim);font-style:normal;line-height:0;text-indent:-25px;font-size:11px}
+#w50 .lines i:last-child{border-top-style:solid;border-top-color:#d9dfe7}
+#w50 .bars{display:flex;height:var(--h);position:relative;align-items:stretch}
+#w50 .bar{flex:1;min-width:0;display:flex;align-items:flex-end;border-radius:3px;padding-inline:.2%;position:relative}
+#w50 .bar>span{display:block;width:100%;max-width:17px;border-radius:2.5px 2.5px 0 0;background:var(--graph);position:relative}
+#w50 .bar.red i{display:block;background:var(--gold);border-radius:2px 2px 0 0;min-height:5px}
+#w50 .bar.hot,#w50 .bar.picked{background:#2548760d}
+#w50 .bar.hot span,#w50 .bar.picked span{background:#4778ba}
+#w50 .axis{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px}
+#w50 #tip{position:absolute;bottom:calc(100% - 4px);padding:9px 13px;border-radius:8px;color:white;background:var(--ink);font-size:12px;box-shadow:0 4px 14px #13214826;pointer-events:none;z-index:2}
+#w50 .resultbar{flex-wrap:wrap;gap:10px;margin-bottom:10px}
+#w50 .filters{background:var(--ees-surface-note);padding:3px;gap:2px;border-radius:8px}
+#w50 .filter{font-weight:500;font-size:13px;min-height:28px;padding:0 11px;color:var(--dim);border-radius:6px}
+#w50 .filter[aria-pressed=true]{box-shadow:var(--ees-shadow-raised);background:white;color:var(--ink);font-weight:600}
+#w50 .filter span{color:var(--dim);font-size:12px}
+#w50 .remove{font-size:12px;padding:4px 8px;background:var(--tint);color:var(--blue)}
+#w50 .search{margin-left:auto;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:8px;color:var(--dim);min-height:34px}
+#w50 .search input{border:none;padding:0;outline:none;width:186px;min-width:0;font-size:13px;background:transparent;color:var(--ink)}
+#w50 .search:focus-within{border-color:var(--blue);box-shadow:var(--ees-focus-ring)}
+#w50 input::placeholder{color:var(--dim)}
+#w50 .gridwrap{overflow-x:auto;scrollbar-width:thin;margin-top:6px}
+#w50 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:13.5px}
+#w50 th,#w50 td{padding:10px 16px;border-bottom:1px solid var(--line)}
+#w50 th{font-size:12.5px;color:var(--dim);background:#f7f8fa;font-weight:500;padding-block:9px}
+#w50 th:first-child{border-top-left-radius:7px}
+#w50 th:last-child{border-top-right-radius:7px}
+#w50 tr:hover td{background:#f8fafd}
+#w50 .state{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--dim)}
+#w50 .state:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--graph)}
+#w50 dialog{padding:0;border:none;margin:auto;width:min(500px,100% - 32px);max-width:none;max-height:88dvh;overflow:auto;border-radius:15px;box-shadow:0 12px 50px #101b3630;color:var(--ink);background:white}
+#w50 dialog.wide{width:min(740px,100% - 32px)}
+#w50 dialog::backdrop{background:#131d2c52}
+#w50 .pophead{position:sticky;top:0;z-index:2;background:white;padding:18px 18px 12px 24px;border-bottom:1px solid var(--line)}
+#w50 .pophead h2{font-size:18px;letter-spacing:-.03em}
+#w50 .popbody{padding:20px 24px 25px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#w50 .popbody p{line-height:1.75;color:var(--muted)}
+#w50 .popbody .runrow:first-child{padding-top:0}
+#w50 .popbody .runrow:last-child{padding-bottom:0;border:0}
+#w50 .popbody .search{margin:0}
+#w50 .popbody .search input{width:100%}
+#w50 .menuitem{padding:11px 10px;justify-content:flex-start;display:flex;width:100%;text-align:left}
+#w50 .menuitem svg:last-child{margin-left:auto}
+#w50 .foot{margin-top:7px}
+#w50 .bubble{border-radius:9px;color:var(--muted);padding:10px 14px;background:var(--bg)}
+#w50 .bubble.mine{justify-self:end;background:var(--tint)}
+#w50 #hint:not(:empty){position:fixed;inset:auto auto 24px 50%;transform:translateX(-50%);box-shadow:var(--ees-shadow-raised);border-radius:9px;color:white;background:var(--ink);padding:11px 18px;z-index:3;text-align:center;width:max-content;max-width:90%;pointer-events:none}
+@media(max-width:900px){
+ #w50 .shell:not(.slim){grid-template-columns:minmax(0,1fr)}
+ #w50 .shell #nav{display:none}
+ #w50 .navopen{display:flex}
+ #w50 .shell.drawer #nav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:7;width:min(280px,87vw)}
+ #w50 .shell.drawer .shade{display:block;position:fixed;inset:0;z-index:6;background:#17253c50;border-radius:0}
+ #w50 #top{padding:0 18px}
+}
+@media(prefers-reduced-motion:reduce){#w50 *{transition:none!important;animation:none!important}}
+
+#w50{--wire:#809bc9;--cblue:#235cba;--hover:#f2f6fd;--ring:#b4c9ea;--gutter:clamp(22px,2.45vw,42px)}
+#w50 *{scrollbar-width:thin;scrollbar-color:#d9dfe8 transparent}
+#w50 .stamp{font-size:12px}
+#w50 h2,#w50 h3{font-size:16px;letter-spacing:-.025em;font-weight:630}
+#w50 .blue{color:var(--cblue)}
+#w50 .amber,#w50 .state.miss,#w50 .sign.stale{color:var(--amber)}
+#w50 .state.miss:before{background:var(--gold)}
+#w50 .dim{font-size:13px;color:var(--dim)}
+#w50 .dim b{color:var(--ink)}
+#w50 :is(.quiet,.primary,.outline){font-size:14px}
+#w50 #scroll{display:flex;overflow:hidden}
+#w50 #paper{width:min(100% - 2 * clamp(24px,3.15vw,60px),1392px);display:flex;flex-direction:column;min-width:0;padding:27px 0 0;container:paper / inline-size}
+#w50 .tabs{flex:none;margin-top:13px;height:44px}
+#w50 .tabs .subtle{font-size:13px}
+#w50 .desk{display:grid;grid-template-columns:clamp(256px,24%,308px) minmax(0,1fr);min-height:0;flex:1}
+#w50 #rail{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line);padding-right:17px;overflow:hidden}
+#w50 :is(.treehead,.treefoot,.detailnav,.resultTitle,.stageHead,.pair,.jobline,.apiTitle){display:flex;align-items:center;justify-content:space-between}
+#w50 .treehead{margin:16px 0 10px}
+#w50 .treehead .icon{margin-right:-5px}
+#w50 .scale{height:4px;border-radius:8px;background:var(--line);overflow:hidden;flex:none}
+#w50 .scale i{height:100%;display:block;border-radius:8px;background:var(--cblue)}
+#w50 .look{margin:16px 0 10px;gap:6px}
+#w50 .look .search{flex:1;min-width:0;gap:6px;padding:0 8px;min-height:35px}
+#w50 .search input{width:100%;min-width:0;outline:none}
+#w50 .select{position:relative}
+#w50 .select select{color:var(--muted);appearance:none;border:1px solid var(--border);font-size:13px;background:white;border-radius:7px;height:35px;padding:0 18px 0 8px;cursor:pointer}
+#w50 .select svg{position:absolute;top:11px;right:6px;pointer-events:none;color:var(--dim)}
+#w50 #treeList{flex:1;min-height:0;overflow:auto;padding:0 0 12px;scroll-padding:10px}
+#w50 .stageHead{width:100%;min-height:40px;padding:7px 6px 7px 5px;gap:9px}
+#w50 .snum{font-size:12px;color:var(--dim);font-weight:550}
+#w50 .stageHead b{font-weight:610;flex:1;text-align:left;line-height:1.4}
+#w50 .stageHead small{white-space:nowrap;font-size:12px;color:var(--dim)}
+#w50 .stageHead>svg{width:14px;color:var(--dim);transform:rotate(-90deg)}
+#w50 .stageHead.open>svg{transform:none}
+#w50 .stageHead:hover,#w50 .branch:hover{background:var(--pale)}
+#w50 .children{margin-bottom:10px;display:grid;gap:2px;position:relative}
+#w50 .children:before{content:"";position:absolute;top:0;bottom:20px;left:12px;width:1px;background:var(--border)}
+#w50 .branch{position:relative;display:grid;grid-template-columns:15px 1fr auto;width:calc(100% - 21px);margin-left:21px;padding:8px 8px;gap:7px;min-height:42px;color:var(--muted);font-size:13.5px;text-align:left}
+#w50 .branch:before{content:"";width:9px;height:1px;background:var(--border);position:absolute;right:100%;top:50%}
+#w50 .branch small{font-size:12px;text-align:right}
+#w50 .branch.here{background:#eaf1fb;color:var(--ees-accent-strong);font-weight:600}
+#w50 .branch.here small:not(.amber){color:var(--cblue)}
+#w50 .tick{display:grid;place-items:center;border:1px solid var(--border);color:var(--dim);border-radius:50%;width:15px;height:15px;font-size:11px;line-height:1;font-weight:600}
+#w50 .tick.done{background:#eaf0f8;border:0;color:#486da2}
+#w50 .here .tick.done{background:var(--cblue);color:white}
+#w50 .tick.stale,#w50 .tick.next{border-color:#d3944d;color:var(--amber)}
+#w50 .tick.next:before{content:"";background:var(--gold);height:5px;width:5px;border-radius:50%}
+#w50 :is(.stageHead,.branch):focus-visible{outline-offset:-2px}
+#w50 .treefoot{padding:9px 0;border-top:1px solid var(--line)}
+#w50 .treefoot button{font-size:13px}
+#w50 #focus{overflow:auto;min-height:0;min-width:0;padding:0 2px 56px var(--gutter);container:job / inline-size}
+#w50 .desk.noTree{grid-template-columns:minmax(0,1fr)}
+#w50 .noTree #rail,#w50 .treeTrigger{display:none}
+#w50 .noTree .treeTrigger{display:flex}
+#w50 .noTree #focus{padding-left:1px}
+#w50 .detailnav{min-height:36px;margin:14px 0 7px;gap:6px}
+#w50 .detailnav .context{font-size:13px;color:var(--dim)}
+#w50 .detailnav button{font-size:13px}
+#w50 .detailnav .quiet{color:var(--dim)}
+#w50 .detailnav .blue,#w50 .detailnav .treeTrigger{color:var(--cblue);margin-left:-6px}
+#w50 .jobline{justify-content:flex-start;gap:13px;flex-wrap:wrap}
+#w50 .jobline h2{font-size:21px;font-weight:675;letter-spacing:-.038em;line-height:1.45;outline:none}
+#w50 .jobline h2 span{font-weight:500;font-size:17px;color:var(--dim);margin-right:10px;letter-spacing:-.02em}
+#w50 .sign{font-size:13px;gap:4px;color:var(--dim)}
+#w50 .sign.done{color:#48658c}
+#w50 .intent{font-size:14px;color:var(--muted);line-height:1.65;margin:5px 0 19px}
+#w50 .warn{display:flex;align-items:center;gap:10px;border:1px solid #f3dfc5;border-radius:9px;background:#fffbf5;padding:7px 11px;margin-bottom:14px;color:#934608;font-size:13px}
+#w50 .warn button{color:inherit;margin-left:auto}
+#w50 code,#w50 pre{font:500 13px/1.5 'SFMono-Regular',Consolas,'Liberation Mono',monospace;letter-spacing:-.02em}
+#w50 .map{--vertical:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr) minmax(0,1fr);column-gap:7%;padding:16px 3% 22px;border:1px solid #e0e6ee;border-radius:12px;background-color:#f8fafc;background-image:radial-gradient(#dde4ed .8px,transparent .95px);background-size:14px 14px;background-position:0 1px;isolation:isolate}
+#w50 .strand{display:flex;flex-direction:column;gap:10px;min-width:0}
+#w50 .tag{font-size:13px;font-weight:550;color:var(--muted);padding-left:2px}
+#w50 .pack{display:grid;align-content:center;gap:13px;flex:1;grid-template-columns:minmax(0,1fr)}
+#w50 .part,#w50 .nodeApi{background:white;box-shadow:0 2px 4px #1c325a08,0 1px 1px #1c325a04;border:1px solid #d9e0ea;border-radius:9px}
+#w50 .part{display:grid;grid-template-columns:minmax(0,1fr);padding:10px 13px;gap:6px;width:100%;text-align:left;font-size:14px}
+#w50 .part:not(.fixed):is(:hover,:focus-visible,.lit){border-color:#85a9df;background:#fdfefe;box-shadow:0 0 0 3px #265eb510}
+#w50 .part.old{border-color:#daa469}
+#w50 .origin{font-weight:600;line-height:1.45}
+#w50 .origin small{font-size:12px;color:var(--dim);font-weight:500;margin-right:7px}
+#w50 .pair{width:100%;font-size:13px;gap:6px;flex-wrap:wrap}
+#w50 .part .pair code,#w50 .pin code{color:var(--cblue)}
+#w50 .part .pair b{font-weight:530}
+#w50 .nodeApi{border:1.5px solid #87a9de;box-shadow:0 2px 5px #22406c0a,0 0 0 3px #265eb50a}
+#w50 .apiTitle{justify-content:flex-start;gap:9px;padding:11px 13px;width:100%;border-radius:8px 8px 0 0;background:#f0f5fd;border-bottom:1px solid #dbe6f5}
+#w50 .apiTitle svg{width:14px;color:var(--dim);margin-left:auto}
+#w50 .apiTitle code{font-size:14px;font-weight:600}
+#w50 .method{font-size:12px;line-height:1.4;font-weight:680;color:#225aab;letter-spacing:.01em}
+#w50 .pins{padding:5px 0}
+#w50 :is(.pair.pin,.pair.out){padding:6px 13px;border-radius:0;min-height:33px;color:var(--muted)}
+#w50 .pair.out{border-top:1px solid var(--line);min-height:42px;border-radius:0 0 8px 8px;padding-block:9px}
+#w50 .pair.out code{color:var(--cblue)}
+#w50 .pair.out b{color:var(--ink)}
+#w50 :is(.pin,.apiTitle,.out):is(:hover,.lit){background:#e9f2ff}
+#w50 .targetpath{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--dim)}
+#w50 .targetpath .method{color:#556887}
+#w50 .dst .pair{border-top:1px solid var(--line);padding-top:9px;margin-top:5px}
+#w50 .usage{font-size:12px}
+#w50 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;stroke:var(--wire);stroke-width:1.5;fill:none}
+#w50 .wires circle{fill:white;stroke-width:1.6}
+#w50 .wires g.lit{stroke:var(--cblue);stroke-width:2.3}
+#w50 .wires g.lit circle{fill:var(--cblue)}
+#w50 .results{margin-top:22px}
+#w50 .resultTitle{margin-bottom:12px;flex-wrap:wrap;gap:5px}
+#w50 .resultTitle h3{font-size:16px}
+#w50 .resultTitle .row>b{font-size:15px;color:var(--cblue)}
+#w50 .resultTitle .quiet{font-size:13px;margin-right:-5px}
+#w50 .resultTitle small{margin-left:5px}
+#w50 .plot{--h:76px}
+#w50 .axis,#w50 .lines i{font-size:12px}
+#w50 .resultbar{margin:15px 0 9px}
+#w50 .resultbar:empty{display:none}
+#w50 .resultbar>.quiet{font-size:13px;margin-left:-6px}
+#w50 .resultbar .search{width:212px}
+#w50 .trace{font-size:13px;color:var(--cblue);gap:5px}
+#w50 .trace svg{width:14px}
+#w50 .trace:hover,#w50 .message:hover{color:var(--blue);text-decoration:underline}
+#w50 .gridwrap code{font-size:12px;margin-left:4px;color:var(--dim)}
+#w50 .gridwrap td{font-size:14px}
+#w50 .gridwrap th{font-size:13px}
+#w50 .paginate{padding:9px 0}
+#w50 .empty{padding:34px 10px;color:var(--dim);text-align:center;display:grid;gap:14px;justify-items:center}
+#w50 .manual{margin:15px 0;display:grid;gap:16px}
+#w50 .manual>.row{padding:13px;background:var(--bg);border-radius:9px;flex-wrap:wrap}
+#w50 .manual>.row b{margin-left:auto}
+#w50 .manual p{line-height:1.7;color:var(--muted)}
+#w50 .checkLine{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+#w50 .checkLine input{accent-color:var(--cblue);width:17px;height:17px;flex:none}
+#w50 .manual .primary{justify-self:start}
+#w50 .popbody pre{background:#f7f8fa;color:#253650;max-height:36dvh;overflow:auto;margin:0;border-radius:9px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#w50 .popbody>.blue{justify-self:start}
+#w50 .pathline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;line-height:1.65}
+#w50 .pathline code,#w50 .apiName code{font-size:14px;color:#294d80}
+#w50 .pathline strong{margin-left:auto}
+#w50 .hop{position:relative;margin-left:8px;padding-left:22px;border-left:1px solid var(--border);padding-bottom:16px}
+#w50 .hop:last-child{border-color:transparent;padding-bottom:0}
+#w50 .hop:before{content:"";position:absolute;top:12px;left:-5px;border-radius:100%;width:9px;height:9px;background:#fff;border:2px solid var(--cblue);box-sizing:border-box}
+#w50 .hop button{margin-left:-7px}
+#w50 .hop>div{padding:4px 0}
+#w50 .log{overflow:auto;min-height:0;padding:24px 0}
+#w50 .log h2{margin:0 0 12px}
+#w50 .logitem{width:100%;display:grid;grid-template-columns:95px minmax(0,1fr) 110px auto 18px;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line);text-align:left;border-radius:0}
+#w50 .logitem:hover{background:var(--pale)}
+#w50 .sheet[open]{display:flex;flex-flow:column;height:min(87dvh,720px)}
+#w50 .sheet .popbody{flex:1;min-height:0;padding:0 18px}
+#w50 .sheet #rail{padding:0;border:0;display:flex}
+#w50 .sheet .treehead .icon{display:none}
+
+
+@media(max-height:820px){
+ #w50 #paper{padding-top:18px}
+ #w50 .tabs{margin-top:7px;height:40px}
+ #w50 #top{min-height:49px}
+ #w50 .detailnav{margin:9px 0 4px}
+ #w50 .intent{margin-bottom:14px}
+ #w50 .map{padding-block:12px 16px}
+ #w50 .results{margin-top:16px}
+ #w50 .plot{--h:62px}
+ #w50 .treehead{margin:10px 0 6px}
+ #w50 .look{margin-top:12px}
+ #w50 .branch{min-height:39px;padding-block:6px}
+ #w50 .children{margin-bottom:5px}
+}
+@media(min-width:901px) and (max-width:1250px){
+ #w50 .shell:not(.slim){grid-template-columns:222px minmax(0,1fr)}
+ #w50 .switch{margin-inline:10px}
+ #w50 .navmain{padding-inline:9px}
+ #w50 .navitem{padding-inline:7px}
+ #w50 .logo{padding-inline:16px 9px}
+ #w50 #paper{width:calc(100% - 42px)}
+}
+@container paper (max-width:980px){
+ #w50 .desk{grid-template-columns:242px minmax(0,1fr)}
+ #w50 #rail{padding-right:13px}
+ #w50 .branch{font-size:13px;gap:6px;padding-inline:6px}
+ #w50 #focus{padding-left:18px}
+}
+@container paper (max-width:851px){
+ #w50 .desk{grid-template-columns:minmax(0,1fr)}
+ #w50 .desk #rail{display:none}
+ #w50 .treeTrigger{display:flex}
+ #w50 #focus{padding-left:1px}
+}
+@container job (max-width:735px){
+ #w50 .map{column-gap:5.6%;padding-inline:2.4%}
+ #w50 .part,#w50 :is(.pair.pin,.pair.out,.apiTitle){padding-inline:10px}
+ #w50 .origin,#w50 .apiTitle code{font-size:13px}
+ #w50 .origin small{margin-right:5px}
+ #w50 .pair,#w50 .pair .row{gap:5px}
+}
+@container job (max-width:590px){
+ #w50 .map{--vertical:1;grid-template-columns:100%;padding:14px;gap:23px}
+ #w50 .strand{position:relative;gap:5px}
+ #w50 .strand .pack{gap:9px;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr)}
+ #w50 .strand .tag{font-size:12px}
+ #w50 .nodeApi{display:grid;grid-template-columns:100%}
+ #w50 .part{padding:9px;gap:5px}
+ #w50 .pins{display:flex;padding:0}
+ #w50 .pins .pin+.pin{border-left:1px solid var(--line)}
+ #w50 .apiTitle,#w50 .pair.out{min-height:39px;padding-block:7px}
+ #w50 .dst{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+ #w50 .dst .pair{padding-top:6px;margin-top:0;width:100%}
+ #w50 .dst .usage{display:none}
+ #w50 .detailnav{flex-wrap:wrap;gap:0}
+ #w50 .detailnav .context{display:none}
+ #w50 .detailnav button{padding:0 6px}
+ #w50 .detailnav .row{gap:4px}
+ #w50 .resultbar .search{width:100%;min-height:40px}
+ #w50 .resultbar{gap:5px}
+ #w50 .gridwrap :is(td,th){padding:9px 6px;font-size:12.5px}
+ #w50 .gridwrap th code{display:none}
+ #w50 .gridwrap table{white-space:normal}
+ #w50 .trace svg{display:none}
+ #w50 .jobline h2{font-size:19px}
+ #w50 .intent{margin:4px 0 12px}
+ #w50 .trace{font-size:12px}
+ #w50 .resultTitle .row{gap:6px}
+ #w50 .resultTitle small{display:none}
+ #w50 .warn{flex-wrap:wrap}
+ #w50 .warn>div{flex:1}
+ #w50 .manual>.row{gap:4px}
+}
+@media(max-width:700px){
+ #w50 #paper{width:calc(100% - 32px);padding-top:17px}
+ #w50 #top{min-height:46px;padding:0 12px}
+ #w50 .crumb{gap:5px}
+ #w50 .crumb .context,#w50 .chat,#w50 .actions .icon{display:none}
+ #w50 .actions .icon{display:flex;height:34px;width:32px}
+ #w50 .heading{gap:6px}
+ #w50 .actions{gap:5px}
+ #w50 .actions .primary,#w50 .actions .outline{min-height:35px;font-size:13px;padding-inline:9px}
+ #w50 h1{font-size:19px;line-height:1.4}
+ #w50 .titleline{gap:4px}
+ #w50 .version{font-size:12px}
+ #w50 .tabs{margin-top:8px;height:42px}
+ #w50 .tabs .row{gap:17px}
+ #w50 .tabs .subtle{font-size:12px}
+ #w50 .stamp{margin:0}
+ #w50 .popbody{padding:15px}
+ #w50 .pophead{padding:12px 12px 12px 16px}
+ #w50 .detailnav{margin-top:9px}
+ #w50 .logitem{grid-template-columns:1fr 1fr;gap:3px;font-size:13px}
+ #w50 .logitem svg{display:none}
+ #w50 dialog .gridwrap :is(td,th){padding:8px 5px;font-size:12px;white-space:normal}
+ #w50 dialog .gridwrap .quiet{font-size:12px;white-space:normal;text-align:left}
+ #w50 .popbody .menuitem{min-height:44px}
+ #w50 .branch,#w50 .stageHead{min-height:44px}
+ #w50 .sheet .branch{font-size:14px}
+ #w50 .targetpath code{font-size:12px}
+}
+@media(max-width:380px){
+ #w50 .actions .icon{display:none}
+ #w50 .stamp{font-size:12px}
+ #w50 .heading h1{font-size:17px}
+ #w50 .detailnav .row{gap:2px}
+ #w50 .detailnav button{font-size:12px!important;padding-inline:3px!important}
+ #w50 .map{padding-inline:10px}
+ #w50 .part .origin{font-size:12px}
+ #w50 .pair{font-size:12px}
+ #w50 .part{padding:7px}
+}
+@media(max-height:530px){
+ #w50 #top{min-height:40px}
+ #w50 #paper{padding-top:6px}
+ #w50 h1{font-size:18px}
+ #w50 .tabs{height:35px;margin-top:3px}
+}
+
+
+#w50 .resultTitle .quiet{margin-right:0}
+#w50 .wires .reference path{stroke-dasharray:4 4;stroke:#7e8795}
+#w50 .wires .reference circle{stroke:#7e8795}
+#w50 .resultbar{padding-left:1px}
+#w50 .resultbar>.quiet{margin-left:0}
+#w50 .gridwrap tr:focus-within{background:var(--hover)}
+@media(min-width:1100px) and (max-height:795px){
+ #w50 .resultbar{margin-block:9px 6px}
+ #w50 .gridwrap :is(td,th){padding-block:7px}
+ #w50 .resultTitle{margin-bottom:8px}
+ #w50 .map .strand{gap:7px}
+ #w50 .map{padding:10px 2.5% 13px}
+ #w50 .results{margin-top:13px}
+ #w50 .detailnav{margin-block:7px 2px}
+ #w50 .plot{--h:56px}
+ #w50 .intent{margin-block:3px 12px}
+}
+@container job (max-width:590px){
+ #w50 .map{gap:14px}
+ #w50 .core>.tag,#w50 .outputs>.tag{height:22px}
+ #w50 .sources .part{align-content:space-between}
+ #w50 .dst .usage{display:block;font-size:12px;margin-top:-3px}
+ #w50 .strand.core{position:relative}
+ #w50 .strand .pins{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ #w50 .tag{width:max-content;z-index:3;background:#f8fafc;line-height:20px}
+}
+
+#w50 .tabs .subtle{margin-right:0;padding-right:1px}
+#w50 .detailnav .quiet,#w50 .part:not(.fixed),#w50 .pin,#w50 .out{touch-action:manipulation}
+#w50 :is(.resultTitle,.treehead,.row,.stageHead) button{touch-action:manipulation}
+
+</style>
+</head>
+<body>
+<div id="w50">
+<div class="shell">
+<button class="shade" aria-label="메뉴 닫기" data-do="side" hidden></button>
+<aside id="nav" aria-label="업무 탐색"></aside>
+<main>
+<header id="top"></header>
+<div id="scroll"><div id="paper"></div></div>
+</main>
+</div>
+<dialog aria-labelledby="modal-title" id="dialog"></dialog>
+<div id="hint" role="status"></div>
+</div>
+<script>
+'use strict';
+
+const EQUIPMENT = Array.from({length:120}, (_,i) => 'EQP-' + String(i+1).padStart(3,'0'));
+const MESSAGES = (() => {
+  // 09:00부터 10초 단위로 집계한 합성 송신 건수.
+  const bins = [
+    3,4,7,9,7,5,3,4,6,7,    5,3,2,4,8,10,8,6,4,3,
+    4,4,6,9,11,7,6,4,3,2,   2,4,6,5,8,10,7,4,5,3,
+    4,3,2,5,6,7,9,11,8,5,   4,3,5,7,8,9,6,3,2,3
+  ];
+  const start = b => bins.slice(0,b).reduce((sum,n) => sum+n,0);
+  const anchors = [[0,10001],[start(16),10259],[start(49),10808],[start(60)-1,10978]];
+  const two = n => String(n).padStart(2,'0');
+  const rows = [];
+  for (const [b,count] of bins.entries()) {
+    const first = b===0 ? 5 : b===49 ? 1 : b===16 ? 0 : b%3;
+    for (let j=0; j<count; j++) {
+      const sec = b*10 + first + Math.round(j*(9-first)/(count-1));
+      const i = rows.length;
+      const k = anchors.findIndex(([idx]) => idx>=i);
+      const [right,end] = anchors[k], [left,base] = anchors[Math.max(0,k-1)];
+      const num = i===right ? end : base + Math.floor((i-left)*(end-base)/(right-left));
+      const code = num===10259 ? 'EQP-065' : num===10808 ? 'EQP-116' : EQUIPMENT[(37*i+2)%120];
+      const sent = '09:' + two(Math.floor(sec/60)) + ':' + two(sec%60);
+      rows.push({code,id:'M-'+num,sent,missing:num===10259||num===10808});
+    }
+  }
+  return rows;
+})();
+const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q));
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const paths={
+ target:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 2v4M12 18v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ layers:'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+ side:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM9 4v16',
+ jobs:'m3 6 2 2 4-4m-6 12 2 2 4-4M12 6h9m-9 10h9',
+ tool:'M21.2 6.4a6 6 0 0 1-7.7 7.6l-7.3 7.2a2.5 2.5 0 0 1-3.5-3.5l7.3-7.3a6 6 0 0 1 7.6-7.6l-4 4 3.6 3.6Z',
+ down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',jump:'M5 19 19 5M6 5h13v13',
+ factory:'M3 20V4h4l1 8 6-4v4l7-4v12H3ZM7 16h1m3 0h1m3 0h1',server:'M4 3h16v7H4zM4 14h16v7H4zM7 6.5h.6M7 17.5h.6',
+ chat:'M5 4h14q2 0 2 2v10q0 2-2 2H8l-5 3V6q0-2 2-2Z',clock:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
+ search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM16 16l5 5',
+ setup:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',ops:'M2 12h5l4-9 4 18 3-9h4',
+ problem:'M10.3 4a2 2 0 0 1 3.4 0l8 14q1.1 2.5-1.7 2.5H4Q1.2 20.5 2.3 18ZM12 9v4m0 3h.02',
+ cog:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
+ check:'m5 12 4.5 4.5L19 7',more:'M5 12h.1m6.9 0h.1m6.9 0h.1',refresh:'M20 11a8 8 0 1 0-1.2 5M20 5v6h-6',
+ x:'m6 6 12 12M6 18 18 6',list:'M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4',
+ api:'m7 7-5 5 5 5M17 7l5 5-5 5m-3-14-4 18',time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
+ link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2m1 13-2 2a5 5 0 0 1-7-7l3-3A5 5 0 0 1 14 11',
+ play:'M6 4.5q0-2 2-1l12 7.5q1.5 1 0 2L8 20.5q-2 1-2-1Z',menu:'M3 5h18M3 12h18M3 19h18',
+ copy:'M9 9h12v12H9zM15 6V3H3v12h3',pen:'m4 16 13-13 4 4-13 13-5 1ZM14 6l4 4',
+ flow:'M5 3h5v5H5zM14 16h5v5h-5zM7.5 8v8q0 2 2 2H14M15 6h6m-3-3v6',
+ expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5',closeup:'M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4',
+};
+const I=(k,w=16)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${k==='more'?3.6:k==='check'||k==='layers'?2.25:1.7}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
+const B=(act,label,cls='',before='',after='',attrs='')=>`<button type="button" data-do="${act}" class="${cls}" ${attrs}>${before?I(before):''}${label}${after?I(after):''}</button>`;
+const ico=(act,label,sym,cls='')=>B(act,'','icon '+cls,sym,'',`aria-label="${label}" title="${label}"`);
+const count=v=>v.toLocaleString('ko-KR');
+const cat=['운영','셋업','장애대응'];
+const workflows=[
+ {name:'인터락 메시지 전송 확인',desc:'EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.',cat:0,steps:[
+  ['점검 대상 설비 조회','점검할 설비 목록 가져오기','설비 120대','점검 설비 조회','/equipment'],
+  ['EES 송신 이력 조회','EES가 보낸 메시지 조회','1,248건','송신 이력 검색','/batches'],
+  ['대상 메시지 추출','대상 설비의 메시지만 추리기','328건','인터락 메시지 추출','/messages'],
+  ['MES 수신 대조','수신 기록이 없는 메시지 찾기','기록 없음 2건','MES 미수신 내역 대조','/unmatched'],
+  ['후속 조치','수신 기록이 없는 건 검토','검토 완료']
+ ]},
+ {name:'교대 전 설비 점검',desc:'교대 전에 설비 상태를 확인하고 이상 내역을 인계합니다.',cat:0,steps:[
+  ['설비 외관 확인','설비 외관 확인','확인 완료','','','누유나 파손이 없는지 확인하세요.'],
+  ['발생 알람 확인','발생 알람 조회','조회 완료','설비 알람 조회','/equipment/{equipmentId}/alarms'],
+  ['점검 결과 기록','점검 결과 기록','기록 확인','','','발생 알람과 이상 내역을 교대 일지에 기록하고 담당자에게 인계하세요.']]},
+ {name:'신규 설비 등록 확인',desc:'설비 등록 정보와 실제 설비의 연결 상태를 확인합니다.',cat:1,steps:[
+  ['등록 정보 확인','설비 식별 정보 확인','확인 완료','','','설비에 표시된 코드와 등록한 설비 코드를 대조하세요.'],
+  ['연결 상태 확인','통신 상태 점검','확인 완료','','','최근 통신 상태를 확인하고 설비에서 보낸 값이 정상인지 점검하세요.']]},
+ {name:'메시지 지연 대응',desc:'전송이 늦어진 구간을 확인하고 정상 수신 여부를 점검합니다.',cat:2,steps:[
+  ['지연 구간 확인','최초 지연 시각 확인','확인 완료','','','메시지의 송신 시각과 수신 시각을 비교해 지연이 시작된 구간을 확인하세요.'],
+  ['수신 상태 점검','지연 메시지 수신 확인','확인 완료','','','해당 시간대에 누락된 메시지와 뒤늦게 수신된 메시지를 구분하세요.'],
+  ['조치 결과 기록','담당자 인계 확인','확인 완료','','','조치한 내용과 남은 문제를 정리해 담당자에게 전달하세요.']]}
+];
+const longWorkflow = {
+  name: '신규 라인 가동 전 점검',
+  desc: '신규 생산 라인의 설비 정보와 수집 데이터, MES 연동 결과를 대조하고 운영팀에 인계할 준비가 됐는지 확인합니다.',
+  cat: 1,
+  steps: [
+    ['점검 대상 확정', '신규 라인의 공장·동·라인명 대조', '확인 완료', '', '', '가동 승인 요청서에 적힌 공장과 생산동, 라인이 EMS에서 선택한 대상과 일치하는지 확인하세요.'],
+    ['배치도 확인', '최종 승인 배치도와 설비 위치 비교', '확인 완료', '', '', '배치도의 개정 번호가 최신이고 설비별 위치가 EMS 화면과 일치하는지 확인하세요.'],
+    ['라인 코드 대조', 'EMS와 MES의 생산 라인 코드 비교', '확인 완료', '', '', '두 시스템에서 신규 라인 코드가 같은 생산 라인을 가리키는지 확인하세요.'],
+    ['설비 목록 점검', '인수 대상 설비 목록과 EMS 등록 대수 대조', '확인 완료', '', '', '인수 목록의 설비가 빠짐없이 등록됐고 다른 라인의 설비가 섞이지 않았는지 확인하세요.'],
+    ['설비 식별 정보', '자산대장과 설비별 모델명·제조번호 대조', '확인 완료', '', '', '모델명이 같은 설비도 제조번호로 구분할 수 있고 각 번호가 자산대장과 일치하는지 확인하세요.'],
+    ['중복 등록 점검', '기존 라인과 중복된 설비 코드 확인', '확인 완료', '', '', '기존 라인에서 옮겨 온 설비가 양쪽 라인에 동시에 운영 대상으로 표시되지 않는지 확인하세요.'],
+    ['공정 연결 확인', '공정 순서와 설비별 소속 공정 대조', '확인 완료', '', '', '공정 흐름도에서 각 설비가 맡은 공정과 EMS에 표시된 공정이 같은지 확인하세요.'],
+    ['품목 범위 확인', '신규 라인 생산 품목과 적용 품목 목록 비교', '확인 완료', '', '', '양산 예정 품목이 모두 보이고 시험 전용 품목은 양산 대상에서 제외됐는지 확인하세요.'],
+    ['담당 조직 확인', '설비별 운영 부서와 담당자 확인', '확인 완료', '', '', '각 설비에 표시된 운영 부서와 담당자가 최신 업무 분장표와 일치하는지 확인하세요.'],
+    ['교대 일정 확인', '주간·야간 근무조의 인계 시각 대조', '확인 완료', '', '', 'EMS의 근무조 표시가 현지 교대 일정표의 시작 시각과 종료 시각을 따르는지 확인하세요.'],
+    ['시각 기준 확인', '공장 현지 시각과 수집 이력의 시간대 대조', '확인 완료', '', '', '같은 설비 이벤트를 현지 시각으로 환산했을 때 원본과 EMS에 표시된 발생 시각이 일치하는지 확인하세요.'],
+    ['수집 항목 확인', '설비 모델별 필수 수집 항목과 실제 수신 항목 대조', '확인 완료', '', '', '모델별 수집 명세에 있는 필수 항목이 최근 수신 내역에 모두 나타나는지 확인하세요.'],
+    ['단위 확인', '압력·온도·전력량의 표시 단위 대조', '확인 완료', '', '', 'EMS에 표시된 측정 단위와 설비별 수집 명세의 단위가 일치하는지 확인하세요.'],
+    ['측정값 정밀도', '원본 값과 화면의 소수점 표시 비교', '확인 완료', '', '', '같은 시각의 원본 측정값이 항목별 표시 자릿수에 맞게 반올림됐는지 확인하세요.'],
+    ['수집 주기 확인', '연속 수신 기록의 시간 간격 비교', '확인 완료', '', '', '대표 설비의 연속 수신 간격이 수집 명세에 정한 주기와 허용 범위에 맞는지 확인하세요.'],
+    ['데이터 공백 확인', '시운전 중 수신 기록이 비어 있는 구간 검토', '확인 완료', '', '', '수신 기록이 비어 있는 모든 구간에 계획 정지 등 확인된 사유가 있는지 점검하세요.'],
+    ['중복 데이터 확인', '재전송된 측정값의 중복 집계 여부 확인', '확인 완료', '', '', '같은 설비와 시각의 재전송 데이터가 집계 결과에 한 번만 반영됐는지 확인하세요.'],
+    ['설비 상태 대조', '시운전 일지와 가동·대기·정지 이력 비교', '확인 완료', '', '', '시운전 일지에 기록한 상태 변화가 EMS 이력에 같은 순서로 표시되는지 확인하세요.'],
+    ['알람 분류 확인', '발생 알람 코드와 화면의 명칭·등급 대조', '확인 완료', '', '', '시운전 중 기록된 알람의 명칭과 등급이 승인된 알람 목록과 일치하는지 확인하세요.'],
+    ['연동 범위 확인', 'MES 연동 대상 설비와 송수신 대조 시간대 확인', '확인 완료', '', '', '송수신을 대조할 설비 목록과 조회 시간대가 이번 시운전 기록에 포함되는지 확인하세요.'],
+    ...workflows[0].steps,
+    ['작업지시 대조', 'MES 작업지시 번호와 설비 생산 이력 연결 확인', '확인 완료', '', '', '표본 작업지시를 열었을 때 해당 품목과 생산 설비의 이력만 연결되는지 확인하세요.'],
+    ['생산 수량 검증', '완료된 작업지시별 생산 수량 합계 대조', '확인 완료', '', '', '같은 작업지시의 설비별 생산 수량 합계와 MES 완료 실적이 일치하는지 확인하세요.'],
+    ['불량 내역 검증', '불량 사유별 발생 건수와 검사 기록 비교', '확인 완료', '', '', '검사 기록의 불량 사유와 건수가 같은 생산 이력의 품질 집계에 반영됐는지 확인하세요.'],
+    ['가동 시간 검증', '계획 정지 시간을 제외한 가동 실적 검토', '확인 완료', '', '', '생산 일지와 같은 시간 범위에서 계획 정지 구간이 가동 시간에 더해지지 않았는지 확인하세요.'],
+    ['교대 집계 확인', '자정을 넘긴 야간조의 작업 실적 귀속 확인', '확인 완료', '', '', '자정 전후의 작업 실적이 공장 기준에 따라 해당 야간조에 누락이나 중복 없이 합산됐는지 확인하세요.'],
+    ['현황 화면 확인', '라인 요약과 개별 설비의 최신 상태 비교', '확인 완료', '', '', '같은 갱신 시각을 기준으로 라인 요약의 상태별 대수와 설비 상세 목록의 대수가 일치하는지 확인하세요.'],
+    ['일일 보고서 검토', '생산 일보와 EMS 조회 결과의 수량·기간 대조', '확인 완료', '', '', '일보의 대상 라인과 집계 기간이 EMS 조회 조건과 같고 생산 수량도 일치하는지 확인하세요.'],
+    ['사용 권한 확인', '교대 근무자와 관리자의 업무별 접근 범위 대조', '확인 완료', '', '', '역할별 화면 확인 기록에서 조회와 변경 가능 범위가 승인된 권한표와 일치하는지 확인하세요.'],
+    ['변경 이력 검토', '설비 정보 변경 전후 값과 승인 내역 대조', '확인 완료', '', '', '최근 변경한 설비 정보의 이전 값과 변경값, 반영 일시가 승인 내역과 일치하는지 확인하세요.'],
+    ['장애 대응 인계', '교대조별 장애 연락망과 미수신 메시지 대응 절차 확인', '확인 완료', '', '', '주간조와 야간조가 모두 최신 연락망과 메시지 미수신 시 참고할 절차를 찾을 수 있는지 확인하세요.'],
+    ['운영 교육 확인', '교대조별 교육 이수와 실습 기록 검토', '확인 완료', '', '', '각 교대조의 인수 담당자가 설비 상태 조회와 알람 확인 실습을 마쳤는지 교육 기록에서 확인하세요.'],
+    ['미결 사항 검토', '남은 조치별 담당자·기한과 가동 영향 확인', '확인 완료', '', '', '미결 항목마다 담당자와 기한이 정해졌고 가동을 보류해야 할 항목이 남아 있지 않은지 확인하세요.'],
+    ['점검 근거 정리', '시운전 보고서와 연동 점검 결과의 참조 경로 확인', '확인 완료', '', '', '인수 문서에 연결된 시운전 보고서와 송수신 대조 결과를 운영팀이 열람할 수 있는지 확인하세요.'],
+    ['운영팀 인수 확인', '생산·설비·시스템 담당자의 인수 의견 대조', '확인 완료', '', '', '각 담당 부서의 인수 의견이 기록됐고 보완 요청의 처리 결과를 확인할 수 있는지 점검하세요.'],
+    ['가동 전 최종 검토', '신규 라인 가동 승인 요청 자료의 누락 여부 확인', '확인 완료', '', '', '최종 점검표에 대상 라인과 점검 결과, 운영팀 인수 기록이 모두 첨부돼 승인 요청을 검토할 수 있는지 확인하세요.']
+  ]
+};
+
+const lineId=workflows.push(longWorkflow)-1;
+
+const query=new URLSearchParams(location.search), modal=$('#dialog');
+const REGISTRATION='design-mock-48-registration-pair.html';
+const narrow=()=>matchMedia('(max-width: 900px)').matches;
+let which=({line:lineId,shift:1,setup:2,delay:3})[query.get('work')]??0;
+if(typeof which!=='number')which=0;
+let scope='전체 공장',mobileNav=false,compact=false;
+const groups=[true,true,false],wf=()=>workflows[which];
+groups[wf().cat]=true;
+const two=n=>String(n).padStart(2,'0');
+const stamp=n=>`09:${two(Math.floor(n/60))}:${two(n%60)}`;
+const source=(job,field,key,label)=>({job,field,key,label});
+const fixed=(key,label,value)=>({key,label,value});
+const bind={
+ equipment:{title:'점검 설비 조회',path:'/equipment',action:'생산 라인에 등록된 설비에서 점검할 설비 코드를 가져옵니다.',
+ inputs:[fixed('line','생산 라인','L01')],field:'code',label:'설비 코드',unit:'개'},
+ sent:{title:'EES 송신 이력 조회',path:'/batches',action:'지정한 시간에 EES가 보낸 전체 메시지 수와 조회 번호를 가져옵니다.',
+ inputs:[fixed('range','조회 시간','09:00 – 09:10')],field:'batch',label:'조회 번호'},
+ match:{title:'대상 메시지 추출',path:'/messages',action:'EES 송신 이력에서 점검 대상 설비가 보낸 인터락 메시지만 추립니다.',
+ inputs:[source('equipment','code','targets','설비 코드'),source('sent','batch','batch','조회 번호')],field:'id',label:'메시지 번호',unit:'건'},
+ miss:{title:'MES 수신 대조',path:'/unmatched',action:'메시지 번호로 MES 수신 기록을 조회해 이 시간대에 기록이 없는 건을 찾습니다.',
+ inputs:[source('match','id','ids','메시지 번호'),fixed('range','조회 시간','09:00 – 09:10')],field:'state',label:'기록 없음',unit:'건'},
+ check:{title:'후속 조치 검토',action:'수신 기록이 없는 메시지를 확인하고 MES 담당자에게 전달할 내용을 검토합니다.',
+ inputs:[{job:'miss',label:'미확인 내역',manual:true}],field:'review',label:'검토 결과',review:true}
+};
+const extra=Array.from({length:5},(_,i)=>({code:'EQP-12'+(i+1),id:'M-'+(10981+i),sent:'09:09:5'+(i+4),missing:false}));
+const checks=['조회 시간 밖에 수신된 메시지가 있는지 확인했습니다.','미확인 건의 설비 코드와 메시지 번호를 대조했습니다.'];
+function structure(i){
+ const w=workflows[i],main=[['조회 대상 확인',['equipment','sent']],['메시지 대조',['match','miss']],['후속 조치',['check']]];
+ const groups=[],jobs={};
+ function stage(name,defs){
+  const stage=groups.length+1, ids=[];
+  defs.forEach((def,n)=>{
+   let k,j;
+   if(typeof def==='string'){k=def;j=bind[k]}
+   else{
+    k='manual'+stage+'_'+n;
+    const alarm=!!def[4],prev=ids.at(-1)||groups.at(-1)?.ids.at(-1);
+    j={title:def[1],action:def[5]||'점검 대상 설비의 발생 알람과 조치 상태를 확인합니다.',path:def[4],
+      inputs:alarm?[fixed('equipmentId','설비 코드','EQ-001')]:prev?[{job:prev,manual:true,label:'앞 작업 완료'}]:[],
+      field:alarm?'code':'review',label:alarm?'알람 코드':'확인 결과',unit:alarm?'건':'',order:prev?[prev]:[]};
+   }
+   jobs[k]={...j,k,stage,no:stage+'.'+(n+1)};
+   ids.push(k);
+  });
+  groups.push({stage,name,ids});
+ }
+ if(i===0)main.forEach(([name,d])=>stage(name,d));
+ else w.steps.forEach((d,n)=>{
+  if(i===lineId&&n>=20&&n<25){
+   const parts=[['조회 조건 확인',[[null,'라인과 조회 시간 확인','','','','점검 라인과 최근 10분의 송신 이력 조회 범위를 확인하세요.']]],main[0],['대상 메시지 추출',['match']],['MES 수신 대조',['miss']],main[2]];
+   stage(...parts[n-20]);
+  }else stage(d[0],[d]);
+ });
+ if(i===lineId){
+  jobs.equipment.order=jobs.sent.order=[groups[20].ids[0]];
+  jobs[groups[25].ids[0]].order=['check'];
+ }
+ const ids=Object.keys(jobs),uses=Object.fromEntries(ids.map(k=>[k,[]]));
+ for(const j of Object.values(jobs)){
+  j.deps=[...new Set([...(j.order||[]),...j.inputs.map(x=>x.job).filter(Boolean)])];
+  j.deps.forEach(k=>uses[k].push(j.k));
+ }
+ return {jobs,groups,ids,uses};
+}
+const shapes=workflows.map((w,i)=>structure(i)),model=()=>shapes[which];
+function newRun(t,seed=true){
+ const m=shapes[t],r={m,attempts:{},stale:new Set(),time:615,done:false,checked:[false,false]};
+ m.ids.forEach((k,i)=>{
+  r.attempts[k]=[];
+  if(seed && (t===0||t===lineId) && i<m.ids.indexOf('check'))record(r,k,true);
+ });
+ return r;
+}
+const current=(r,k)=>r.attempts[k].at(-1);
+const valid=(r,k)=>!!current(r,k)&&!r.stale.has(k);
+const ready=(r,k)=>r.m.jobs[k].deps.every(d=>valid(r,d));
+function descendants(m,k){
+ const seen=new Set(),q=[k];
+ for(let i=0;i<q.length;i++) for(const d of m.uses[q[i]])if(!seen.has(d)){seen.add(d);q.push(d)}
+ return [...seen];
+}
+function record(r,k,seed=false){
+ const m=r.m,j=m.jobs[k],n=r.attempts[k].length+1,origins={},args={};
+ if(!ready(r,k))return;
+ j.deps.forEach(d=>origins[d]=current(r,d).n);
+ j.inputs.forEach(x=>{
+  if(x.manual)return;
+  if(!x.job)args[x.key]=x.value;
+  else{
+   const rows=current(r,x.job).rows;
+   args[x.key]=x.key==='batch'?rows[0][x.field]:rows.map(row=>row[x.field]);
+  }
+ });
+ let rows,compare;
+ switch(k){
+  case 'equipment':rows=EQUIPMENT.concat(n>1?extra.map(x=>x.code):[]).map(code=>({code,line:'L01'}));break;
+  case 'sent':rows=[{batch:'EES-0910',count:1248}];break;
+  case 'match':rows=MESSAGES.concat(extra).filter(x=>args.targets.includes(x.code));break;
+  case 'miss':compare=current(r,'match').rows;rows=compare.filter(x=>x.missing).map(x=>({...x,state:'기록 없음'}));break;
+  default:rows=j.path?[{code:'F101',state:'점검 필요'},{code:'W204',state:'조치 중'}]:[{review:j.review?'검토 완료':'확인 완료'}]
+ }
+ const time=seed?({equipment:601,sent:602,match:604,miss:605}[k]||300+j.stage*12):(r.time+=12);
+ const a={k,n,rows,compare,args,origins,time,elapsed:({equipment:183,sent:224,match:412,miss:285}[k]||167)};
+ r.attempts[k].push(a);
+ r.stale.delete(k);
+ if(n>1){
+  const affected=descendants(m,k);
+  affected.forEach(d=>{if(current(r,d))r.stale.add(d)});
+  if(affected.includes('check'))r.checked=[false,false];
+ }
+ return a;
+}
+const runs=workflows.map((w,i)=>i===0||i===lineId?newRun(i):null);
+let run=runs[which],key=model().jobs[query.get('job')]?.k||(model().jobs.match?'match':model().ids[0]),picked=0;
+let pane='detail',trail=[],term='',stateFilter='all',collapsed=new Set(),bin=-1,find='',mode='missing',page=0,menuPos=0,treeHidden=false;
+if(query.get('case')==='retry'&&run)record(run,'equipment');
+if(query.get('run')==='latest')run=null;
+const job=(k=key)=>model().jobs[k],latest=k=>run&&current(run,k);
+const getAttempt=(k,n)=>n?run?.attempts[k][n-1]:latest(k);
+const viewed=()=>getAttempt(key,picked);
+const status=k=>!run?'plan':run.stale.has(k)?'stale':latest(k)?'done':ready(run,k)?'next':'wait';
+const stageStatus=g=>g.ids.every(k=>status(k)==='done')?'done':g.ids.some(k=>status(k)==='stale')?'stale':g.ids.some(k=>status(k)==='next')?'next':'wait';
+const stateNames={plan:'시작 전',done:'완료',wait:'대기',stale:'재검토 필요',next:'진행 가능'};
+const next=()=>model().ids.find(k=>run&&!valid(run,k)&&ready(run,k));
+const brief=(k,a)=>!a?'실행 전':k==='sent'?count(a.rows[0].count)+'건':k==='equipment'?a.rows.length+'대':k==='miss'?'기록 없음 '+a.rows.length+'건':job(k).path?a.rows.length+'건':a.rows[0].review;
+const value=(k,a)=>!a?'확정 후 입력':k==='sent'?a.rows[0].batch:job(k).path?a.rows.length+(job(k).unit||'건'):a.rows[0].review;
+const received=(k,a)=>model().uses[k].flatMap(to=>job(to).inputs.filter(x=>x.job===k).map(x=>({to,x,a:a&&run?[...run.attempts[to]].reverse().find(t=>t.origins[k]===a.n):null})));
+const used=(x,a)=>x.job?getAttempt(x.job,a?.origins[x.job]):null;
+const endpoint=j=>j.path?'<span class="method">GET</span><code>'+j.path.replace('{equipmentId}','EQ-001')+'</code>':'담당자 확인';
+function notice(s){clearTimeout(notice.t);$('#hint').textContent=s;notice.t=setTimeout(()=>$('#hint').textContent='',2600)}
+
+function drawNav(){
+ const nav=$('#nav');
+ nav.innerHTML=`<div class="logo"><span>${I('layers',20)}</span><b>EES Workflow</b>${ico('side','메뉴 접기','side')}</div>
+ <div class="switch">${B('pick-work','업무','on','jobs')}${B('workspace','워크스페이스','','tool')}</div>
+ <div class="navmain">
+ <div class="loc">${B('scope','<span>공장</span><strong>'+scope+'</strong>','','factory','down')}${B('system','<span>시스템</span><strong>EMS</strong>','','server','down')}</div>
+ ${B('find','업무 검색<kbd>⌘ K</kbd>','navbtn','search')}${B('history','실행 기록','navbtn','clock')}
+ <div class="divider"></div>
+ <div class="subhead">업무 절차</div>
+ ${cat.map((c,i)=>`<div class="group">${B('group:'+i,c,'navbtn category',['ops','setup','problem'][i],'down','aria-expanded="'+groups[i]+'"')}
+ <div class="navitems" ${groups[i]?'':'hidden'}>${workflows.map((w,j)=>w.cat===i?B('work:'+j,w.name,'navitem'+(which===j?' selected':''),'','',which===j?'aria-current="page"':''):'').join('')}</div></div>`).join('')}
+ </div>
+ <div class="user"> <span class="avatar">김</span><div><b>김서진</b><small>설비 운영팀</small></div>${ico('prefs','화면 설정','cog')}</div>`;
+ $('#nav kbd').textContent=(navigator.platform.includes('Mac')?'⌘ ':'Ctrl ')+'K';
+ layout();
+}
+function layout(){
+ const small=narrow();
+ $('.shell').classList.toggle('slim',!small&&compact);
+ $('.shell').classList.toggle('drawer',small&&mobileNav);
+ $('#nav').inert=small&&!mobileNav||!small&&compact;
+ $('main').inert=small&&mobileNav;
+ $('.shade').hidden=!(small&&mobileNav);
+}
+
+function headline(){
+ const m=model(),n=next(),live=run&&!run.done;
+ const main=!run?B('start','업무 시작','primary','play'):run.done?B('latest','최신 게시본 보기','outline'):n?
+  B('next',run.stale.size?'재검토하기':n==='check'?'검토 이어가기':job(n).no+' 이어서 하기','primary'):B('finish','업무 끝내기','primary','check');
+ $('#top').innerHTML=`<div class="row crumb">${ico('side','업무 메뉴 열기','menu','navopen')}<b>업무</b>${I('right',13)}<span>${cat[wf().cat]}</span>
+ <span class="context">${I('right',13)}${scope} · EMS</span></div>
+ <div class="row"><small class="stamp">50 · 시안 · 저장·실행 안 됨</small>${B('help','도움말','quiet chat','chat')}</div>`;
+ $('#paper').innerHTML=`<section class="heading"><div class="titles"><div class="titleline"><h1>${wf().name}</h1><span class="version ${live?'live':''}">${run?(run.done?'종료':'진행 중'):'최신 게시본'} · v1</span></div></div>
+ <div class="row actions">${main}${ico('more','업무 더보기','more','outline')}</div></section>
+ <div class="tabs"><div class="row">${['업무 내용','실행 기록'].map((t,i)=>B(i?'logs':'content',t,'tab'+((pane==='logs')===!!i?' sel':''),'','','aria-pressed="'+((pane==='logs')===!!i)+'"')).join('')}</div>
+ ${run?B('latest','최신 게시본 v1 보기','subtle'):runs[which]?B('resume',runs[which].done?'종료한 업무 보기':'진행 중 1건','subtle blue','clock'):''}</div>
+ ${pane==='logs'?logList():`<div class="desk ${treeHidden?'noTree':''}"><aside id="rail" aria-label="단계와 작업"></aside><div id="focus"><div id="detail"></div></div></div>`}`;
+}
+function tree(){
+ const m=model(),done=m.groups.filter(g=>stageStatus(g)==='done').length;
+ return `<div class="treehead"><div class="row"><h2>단계 목록</h2><span class="dim">${run?'<b>'+done+'</b> / '+m.groups.length+' 완료':m.groups.length+'단계'}</span></div>${ico('hidetree','단계 목록 접기','side')}</div>
+ <div class="scale"><i style="width:${done/m.groups.length*100}%"></i></div>
+ <div class="row look"><label class="search">${I('search')}<input type="search" id="filter" placeholder="단계, 작업, API 검색" aria-label="단계, 작업, API 검색" value="${esc(term)}"></label>
+ ${run?`<label class="select"><select aria-label="작업 상태" id="status">${Object.entries({all:'전체',attention:'할 일',done:'완료',wait:'대기'}).map(([k,t])=>'<option value="'+k+'" '+(k===stateFilter?'selected':'')+'>'+t+'</option>').join('')}</select>${I('down',13)}</label>`:''}</div>
+ <div id="treeList">${treeRows()}</div>
+ <div class="treefoot">${B('position','선택 위치','quiet','target')}${B('expand',collapsed.size?'모두 펼치기':'모두 접기','quiet','layers')}</div>`;
+}
+function treeRows(){
+ const m=model(),t=term.trim().toLowerCase(),filtered=!!t||stateFilter!=='all';
+ return m.groups.map(g=>{
+  const done=g.ids.filter(k=>status(k)==='done').length;
+  const ids=g.ids.filter(k=>{
+   const j=job(k),s=status(k);
+   return (stateFilter==='all'||s===stateFilter||stateFilter==='attention'&&['next','stale'].includes(s))&&[g.stage,g.name,j.no,j.title,j.path||'',...j.inputs.map(x=>x.key||'')].join(' ').toLowerCase().includes(t);
+  });
+  if(!ids.length)return '';
+  const open=filtered||!collapsed.has(g.stage);
+  const single=m.groups.length>9&&g.ids.length===1&&!open;
+  return `<section class="stage ${g.ids.includes(key)?'here':''}" data-stage="${g.stage}">
+   ${B('stage:'+g.stage,`<span class="snum">${two(g.stage)}</span><b>${g.name}</b><small>${single&&done?I('check'):run?done+' / '+g.ids.length:g.ids.length+'개'}</small>`,'stageHead '+(open?'open':''),'','down',`aria-expanded="${open}"`)}
+   ${open?`<div class="children">${ids.map(k=>{
+    const j=job(k),s=status(k),a=latest(k),flag=s==='stale'?'재검토':s==='next'?(j.path?'실행 가능':'확인 필요'):s==='wait'?'대기':s==='plan'?(j.path?'API':'직접'):j.path?brief(k,a):'완료';
+    return B('pick:'+k,`<span class="tick ${s}" aria-label="${stateNames[s]}">${s==='done'?I('check',13):s==='stale'?'!':''}</span><span>${j.title}</span><small class="${s==='stale'||s==='next'||k==='miss'&&a?'amber':''}">${flag}</small>`,'branch '+(key===k?'here':''),'','',`data-key="${k}" ${k===key?'aria-current="step"':''}`);
+   }).join('')}</div>`:''}</section>`;
+ }).join('')||`<div class="empty">일치하는 작업이 없습니다.<br>${B('clearfilter','필터 초기화','quiet blue')}</div>`;
+}
+function connections(j,a){
+ const list=received(key,a), from=j.inputs;
+ const items=from.map((x,i)=>{
+  const id='edge'+i;
+  if(!x.job)return `<div class="part fixed" data-port="${id}"><b>${x.label}</b><span class="pair"><small>지정값</small><span>${x.value}</span></span></div>`;
+  const src=job(x.job),t=used(x,a),old=t&&t!==latest(x.job);
+  return B('link:'+x.job+':'+(t?.n||0),`<span class="origin"><small>${src.no}</small>${src.title}</span>
+  <span class="pair"><code>${x.field||'확인 결과'}</code><b>${value(x.job,t)}</b></span>${old?'<small class="amber">당시 사용한 실행 #'+t.n+'</small>':''}`,'part '+(old?'old':''),'','',`data-port="${id}" title="${src.title} 출처 보기"`);
+ }).join('');
+ const middle=`<div class="nodeApi">
+  ${B('api',endpoint(j),'apiTitle','','down')}
+  <div class="pins">${from.map((x,i)=>B('field:'+i,`<code>${x.key}</code><span>${x.label}</span>`,'pair pin','','',`data-target="edge${i}" title="${x.key} 입력값 보기"`)).join('')}</div>
+  ${B('output',`<span class="row"><code>${j.field}</code><span>${j.label}</span></span><b>${a?value(key,a):'예정'}</b>`,'pair out','','','data-port="edgeR" title="결과 필드 보기"')}
+ </div>`;
+ const right=list.map(({to,x,a:t})=>{
+  const dst=job(to);
+  const flag=(!run?'연결 예정':!a?'실행 후 전달':t?'실행 #'+t.n+(x.manual?' 참고':'에 사용'):(x.manual?'검토 대기':'입력 대기'));
+  return B('link:'+to+':'+(t?.n||0),`<span class="origin"><small>${dst.no}</small>${dst.title}</span>
+    <span class="targetpath">${dst.path?endpoint(dst):'담당자 확인'}</span>
+    <span class="pair" data-target="edgeR"><code>${x.manual?'참고 자료':x.key}</code><b>${a?value(key,a):'대기'}</b></span>
+    <small class="usage">${flag}</small>`,'part dst');
+ }).join('')||'<div class="part fixed"><b>이 작업에서 확인</b><small>연결된 후속 입력 없음</small></div>';
+ return `<section class="map" aria-label="작업 간 데이터 흐름"><svg class="wires" aria-hidden="true"></svg>
+ <div class="strand sources"><div class="tag">입력 출처</div><div class="pack">${items}</div></div>
+ <div class="strand core"><div class="tag">호출 API</div><div class="pack">${middle}</div></div>
+ <div class="strand outputs"><div class="tag">결과 사용처</div><div class="pack">${right}</div></div></section>`;
+}
+function wires(){
+ const box=$('.map'),canvas=$('.wires');if(!box)return;
+ const b=canvas.getBoundingClientRect(),vert=getComputedStyle(box).getPropertyValue('--vertical').trim()==='1';
+ const line=(p,t,id)=>{
+  const a=p.getBoundingClientRect(),z=t.getBoundingClientRect();
+  let x=a.right-b.left,y=(a.top+a.bottom)/2-b.top,h=z.left-b.left,v=(z.top+z.bottom)/2-b.top;
+  if(vert){
+   x=(a.left+a.right)/2-b.left;y=a.bottom-b.top;
+   h=(z.left+z.right)/2-b.left;v=z.top-b.top;
+  }
+  if(id==='edgeR'&&!vert){
+   const panel=t.closest('.dst').getBoundingClientRect();
+   h=panel.left-b.left;
+   const field=t.querySelector('code').getBoundingClientRect();
+   v=(field.top+field.bottom)/2-b.top;
+  }
+  if(vert&&id!=='edgeR'){
+   const pin=$('[data-target="'+id+'"]').getBoundingClientRect();
+   h=(pin.left+pin.right)/2-b.left;
+  }
+  if(!vert&&id!=='edgeR'){
+   const field=p.querySelector('.pair').getBoundingClientRect();
+   y=(field.top+field.bottom)/2-b.top;
+  }
+  const mx=(h+x)/2,my=(v+y)/2;
+  const path=vert?`M${x} ${y} C${x} ${my} ${h} ${my} ${h} ${v}`:`M${x} ${y} C${mx} ${y} ${mx} ${v} ${h} ${v}`;
+  return `<g data-wire="${id}" class="${id==='edgeR'&&key==='miss'?'reference':''}"><path d="${path}"/><circle cx="${x}" cy="${y}" r="3"/><circle cx="${h}" cy="${v}" r="3"/></g>`;
+ };
+ canvas.innerHTML=$$('[data-target]').map((el,i)=>{
+  const id=el.dataset.target,out=id==='edgeR',p=$('[data-port="'+id+'"]');
+  if(!p)return '';
+  return line(vert&&out?$('.nodeApi'):p,vert?(out?el.closest('.dst'):$('.nodeApi')):el,id);
+ }).join('');
+}
+function light(el){
+ const target=el?.closest('[data-port],[data-target],.dst');
+ const k=target?.dataset.port||target?.dataset.target||(target?'edgeR':null);
+ $$('.map [data-port],.map [data-target],.map g,.dst').forEach(x=>x.classList.toggle('lit',!!k&&(x.dataset.port===k||x.dataset.target===k||x.dataset.wire===k||x.matches('.dst')&&k==='edgeR')));
+}
+function staleInfo(j,a){
+ const changed=j.deps.filter(k=>a?.origins[k]&&a.origins[k]!==latest(k)?.n);
+ if(!changed.length)return '앞 작업의 입력이 변경됐습니다. 연결된 작업을 순서대로 검토하세요.';
+ return changed.map(k=>`${job(k).title} · 당시 #${a.origins[k]} ${value(k,getAttempt(k,a.origins[k]))} / 현재 #${latest(k).n} ${value(k,latest(k))}`).join(' · ');
+}
+function detail(){
+ const j=job(),g=model().groups[j.stage-1],a=viewed(),s=status(key),old=a&&a!==latest(key),live=run&&!run.done&&!old;
+ const change=old||s==='stale';
+ const nav=`<div class="detailnav"><div class="row">${B('showtree','단계 목록','quiet treeTrigger','list')}${trail.length?B('back','돌아가기','quiet blue','back'):''}<span class="context">${two(j.stage)} · ${g.name}</span></div>
+ <div class="row">${B('attempts',a?'실행 #'+a.n+' · '+stamp(a.time):'실행 전','quiet','','down',a?'':'disabled')}
+ ${j.path&&a&&live?B('retry','다시 실행','outline','refresh'):''}</div></div>`;
+ const title=`<div class="jobline"><h2><span>${j.no}</span>${j.title}</h2><span class="row sign ${s}">${s==='done'?I('check'):''}${old?'이전 기록':stateNames[s]}</span></div><p class="intent">${j.action}</p>`;
+ const warning=change?`<div class="warn">${I('clock')}<div>${old?'이전 실행 기록을 보고 있습니다. 최신 결과는 '+value(key,latest(key))+'입니다.':staleInfo(j,a)}</div>${B(old?'current':'diff',old?'최신 결과':'변경 비교','quiet')}</div>`:'';
+ const helper=live&&!ready(run,key)?`<div class="warn">${I('time')}앞 작업을 확인한 뒤 진행할 수 있습니다.${B('before','앞 작업 보기','quiet')}</div>`:'';
+ const body=j.path?connections(j,a)+(a?results(j,a):`<div class="empty">${run?'실행하면 결과가 여기에 표시됩니다.':'업무를 시작하면 입력값을 확인하고 실행할 수 있습니다.'}${s==='next'?B('execute','실행','primary','play'):''}</div>`):manual(j,a,live);
+ return nav+title+warning+helper+body;
+}
+function manual(j,a,live){
+ const src=j.inputs[0]?.job,from=src&&used(j.inputs[0],a),can=live&&ready(run,key)&&status(key)!=='done';
+ return `<section class="manual">${src?`<div class="row">${I('link')}<span>${j.review?'참고 결과':'선행 작업'}</span>${B('link:'+src+':'+(from?.n||0),job(src).no+' '+job(src).title,'quiet blue')}<b>${from?brief(src,from):'대기'}</b></div>`:''}
+ ${j.review&&from?grid(['설비 코드','메시지 번호','송신 시각','수신 기록'],from.rows.map(x=>[x.code,x.id,x.sent,'<span class="amber">기록 없음</span>']))+'<p>조회 구간에 수신 기록이 없습니다. 시간대를 넓혀 확인한 뒤 인계 여부를 판단하세요.</p>':''}
+ ${j.review?checks.map((c,i)=>`<label class="checkLine"><input type="checkbox" data-check="${i}" ${(a&&status(key)==='done'||run?.checked[i])?'checked':''} ${can?'':'disabled'}>${c}</label>`).join(''):''}
+ ${can?B('execute',j.review?'검토 완료':'확인 완료','primary','check','',j.review&&!run.checked.every(Boolean)?'disabled':''):a?'<p>김서진 · '+stamp(a.time)+' · '+value(key,a)+'</p>':''}</section>`;
+}
+
+
+const slot=x=>6*Number(x.sent.slice(3,5))+Math.floor(Number(x.sent.slice(6))/10);
+function bins(a){
+ const bins=Array.from({length:60},()=>[]);
+ (a.compare||a.rows).forEach(x=>bins[slot(x)].push(x));return bins;
+}
+function chart(j,a){
+ const data=bins(a),d=j.k==='miss';
+ return `<div class="viz">
+ <div class="plot"><div class="lines"><i>12</i><i>6</i><i>0</i></div>
+ <div class="bars" aria-label="시간대별 송신량. 방향키로 구간을 선택하세요.">
+ ${data.map((set,i)=>{
+ const m=d&&set.some(x=>x.missing),sel=bin===i;
+ return `<button data-do="bin:${i}" data-bin="${i}" tabindex="${i===(bin<0?0:bin)?0:-1}" class="bar${m?' red':''}${sel?' picked':''}" aria-pressed="${sel}" aria-label="${stamp(i*10)}부터 송신 ${set.length}건${m?', 수신 기록 없음 1건':''}"><span style="height:${100*set.length/12}%">${m?'<i style="height:'+100/set.length+'%"></i>':''}</span></button>`;
+ }).join('')}</div>
+ <div id="tip" hidden></div><div class="axis">${Array.from({length:6},(_,i)=>'<span>'+stamp(i*120).slice(0,5)+'</span>').join('')}</div></div></div>`;
+}
+function showTip(el){
+ const tip=$('#tip');if(!tip)return;
+ $$('.bar.hot').forEach(x=>x.classList.remove('hot'));
+ if(!el){tip.hidden=true;return}
+ const i=Number(el.dataset.bin),rows=bins(viewed())[i],miss=rows.find(x=>x.missing);
+ el.classList.add('hot');
+ tip.innerHTML=`<b>${stamp(i*10)} – ${stamp(i*10+9)}</b><br>송신 ${rows.length}건${key==='miss'&&miss?'<br>기록 없음 · '+miss.id:''}`;
+ tip.hidden=false;
+ const w=$('.plot').clientWidth;
+ tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,(i+.5)*w/60-tip.offsetWidth/2))+'px';
+}
+function grid(head,rows){
+ return `<div class="gridwrap"><table><thead><tr>${head.map(x=>'<th scope="col">'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+head.length+'">조건에 맞는 결과가 없습니다.</td></tr>'}</tbody></table></div>`;
+}
+function results(j,a){
+ const d=key==='miss',bars=d||key==='match';
+ return `<section class="results"><div class="resultTitle"><div class="row"><h3>${{match:'추출 결과',miss:'수신 대조 결과',equipment:'조회 결과',sent:'송신 이력'}[key]||'조회 결과'}</h3><b>${d?a.compare.length+'건':brief(key,a)}</b>${bars?'<small>10초 단위</small>':''}</div>
+ ${d?`<div class="row legend"><span>수신 확인 <b>${a.compare.length-a.rows.length}</b></span><span>기록 없음 <b>${a.rows.length}</b></span></div>`:B('api','요청·응답 보기','quiet','api')}</div>
+ ${bars?chart(j,a):''}
+ <div class="resultbar">${d?`<div class="row filters">${['missing','all'].map(k=>B('mode:'+k,(k==='all'?'전체':'기록 없음')+' <span>'+(k==='all'?a.compare.length:a.rows.length)+'</span>','filter','','','aria-pressed="'+(mode===k)+'"')).join('')}</div>`:key==='match'?B('mapping',I('link')+' 전달값 확인','quiet blue'):''}
+ <span id="period">${bin>=0?B('bin:'+bin,stamp(bin*10)+' ~ '+stamp(bin*10+9),'remove','','x'):''}</span>
+ ${a.rows.length>5||d?`<label class="search">${I('search')}<input id="searchRows" type="search" placeholder="${bars?'설비 코드, 메시지 번호 검색':'설비 코드 검색'}" aria-label="결과 검색" value="${esc(find)}"></label>`:''}</div>
+ <div id="table">${table(j,a)}</div></section>`;
+}
+function table(j,a){
+ const d=key==='miss',c=key==='match',term=find.trim().toLowerCase();
+ const rows=(d&&mode!=='missing'?a.compare:a.rows).filter(x=>(bin<0||slot(x)===bin)&&(!term||[x.code,x.id,x.sent].some(v=>v&&v.toLowerCase().includes(term))));
+ const headings=key==='equipment'?['생산 라인','설비 코드 <code>code</code>','전달 경로']:key==='sent'?['조회 시간','송신 건수','조회 번호 <code>batch</code>','전달 경로']:d||c?['설비 코드','메시지 번호 <code>id</code>','송신 시각',d?'수신 기록':'전달 경로']:['알람 코드','상태'];
+ const pageRows=rows.slice(page*10,page*10+10);
+ const out=received(key,a)[0];
+ const body=pageRows.map((x,i)=>{
+  const trace=out?B('trace:'+(a.compare||a.rows).indexOf(x),job(out.to).no+' · '+out.x.key,'trace','link','',`aria-label="${x.id||x.code||x.batch} 전달 경로 보기"`):'';
+  if(key==='equipment')return[x.line,x.code,trace];
+  if(key==='sent')return[a.args.range,count(x.count)+'건',x.batch,trace];
+  if(d||c)return[x.code,B('trace:'+(a.compare||a.rows).indexOf(x),x.id,'message'),x.sent,d?`<span class="state ${x.missing?'miss':''}">${x.missing?'기록 없음':'수신 확인'}</span>`:trace];
+  return [x.code,x.state];
+ });
+ return grid(headings,body)+(rows.length>10?`<div class="paginate"><small>${page*10+1}–${page*10+body.length} / ${rows.length}건</small>${B('page:-1','','icon','left','','aria-label="이전 페이지" '+(page?'':'disabled'))}${B('page:1','','icon','right','','aria-label="다음 페이지" '+((page+1)*10<rows.length?'':'disabled'))}</div>`:'');
+}
+function logList(){
+ const r=run||runs[which];if(!r)return '<div class="empty">아직 실행한 작업이 없습니다.</div>';
+ return `<section class="log"><h2>${r.done?'종료':'진행 중'} · v1</h2>${Object.values(r.attempts).flat().sort((a,b)=>b.time-a.time).map(a=>B('log:'+a.k+':'+a.n,`<small>${stamp(a.time)}</small><span>${job(a.k).no}　${job(a.k).title}</span><small>실행 #${a.n}</small><b>${brief(a.k,a)}</b>`,'logitem','','right')).join('')||'실행한 작업이 없습니다.'}</section>`;
+}
+function prepareTree(){
+ collapsed=new Set(model().groups.length>8?model().groups.map(g=>g.stage).filter(n=>Math.abs(n-job().stage)>1):[]);
+}
+function centerTree(){
+ const list=$('#treeList'),active=$('[data-key="'+key+'"]');
+ if(!active||!list||!list.clientHeight)return;
+ const r=active.getBoundingClientRect(),l=list.getBoundingClientRect();
+ if(r.top<l.top||r.bottom>l.bottom)list.scrollTop+=r.top-l.top-list.clientHeight/2;
+}
+function paint(reveal=true){
+ const scroll=$('#focus')?.scrollTop||0,top=$('#treeList')?.scrollTop||menuPos;
+ headline();
+ if(pane==='logs')return;
+ $('#rail').innerHTML=tree();
+ $('#treeList').scrollTop=top;
+ $('#detail').innerHTML=detail();
+ if(!window.flowObserver)window.flowObserver=new ResizeObserver(wires);
+ window.flowObserver.disconnect();if($('.map'))window.flowObserver.observe($('.map'));
+ if(reveal)centerTree();else $('#focus').scrollTop=scroll;
+ wires();
+}
+
+
+const offlineShell=$('#w50').outerHTML,offlineScript=document.currentScript.outerHTML;
+let offlineURL='';
+function offlinePage(){
+ if(!offlineURL){
+  const head=$$('head meta[charset],head meta[name="viewport"],head meta[http-equiv],head title,style[data-mock-fonts],style[data-theme],style[data-product-css],style[data-mock-context],style[data-new-screen]').map(el=>el.outerHTML).join('\n');
+  const page='<!doctype html><html lang="ko"><head>'+head+'</head><body>'+offlineShell+offlineScript+$('#font-licenses').outerHTML+'</body></html>';
+  offlineURL=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));
+ }
+ return offlineURL;
+}
+function pop(title,body,wide=false,cls=''){
+ modal.className=(wide?'wide ':'')+cls;
+ modal.innerHTML=`<div class="pophead"><h2 id="modal-title">${title}</h2>${ico('close','닫기','x')}</div><div class="popbody">${body}</div>`;
+ if(!modal.open)modal.showModal();modal.scrollTop=0;
+}
+function closeBox(){
+ if(modal.querySelector('#rail')){
+  menuPos=$('#treeList').scrollTop;
+  $('.desk').prepend($('#rail'));
+ }
+ if(modal.open)modal.close();
+ modal.innerHTML='';modal.className='';
+}
+function treeDialog(){
+ pop('단계와 작업','',false,'sheet');
+ modal.querySelector('.popbody').append($('#rail'));
+ $('#treeList').scrollTop=menuPos;
+ centerTree();
+}
+function resetData(){
+ page=0;bin=-1;mode='missing';find='';
+}
+function goto(k,n=0,follow=false){
+ if(follow)trail.push({key,picked,term,stateFilter,collapsed:new Set(collapsed),scroll:$('#focus').scrollTop,top:$('#treeList').scrollTop,page,mode,bin,find});
+ else trail=[];
+ key=k;picked=n&&n!==latest(k)?.n?n:0;
+ if(follow||!$('#treeList [data-key="'+k+'"]')){term='';stateFilter='all'}
+ collapsed.delete(job().stage);
+ pane='detail';resetData();paint();
+ $('.jobline h2').setAttribute('tabindex','-1');$('.jobline h2').focus({preventScroll:true});
+}
+function choose(i,r=null,first){
+ which=i;groups[wf().cat]=true;run=r;term='';stateFilter='all';menuPos=0;
+ key=first||model().ids[0];prepareTree();drawNav();goto(key);
+}
+const rowLink=(k,a)=>B('link:'+k+':'+(a?.n||0),job(k).no+' '+job(k).title+(a?' · 실행 #'+a.n:''),'quiet blue','link');
+function apiInfo(j,a){
+ const vals=j.inputs.map(x=>{
+  const val=a?.args[x.key]??x.value;
+  return ['<code>'+x.key+'</code>',x.job?rowLink(x.job,used(x,a)):x.label+' · 지정값',Array.isArray(val)?B('field:'+j.inputs.indexOf(x),val.length+'개 보기','quiet blue'):val||'확정 후 입력'];
+ });
+ const first=a?.rows[0],payload=a?(j.k==='sent'?first:{records:a.rows.map(({missing,...r})=>r)}):{};
+ pop('API 요청과 응답',`<div class="row apiName">${endpoint(j)}<small>API v1</small></div><p>${j.action}</p>
+ <h3>${a?'실제 요청값':'입력 연결'} · Query</h3>${grid(['입력 필드','출처','값'],vals)}
+ ${a?`<div class="row"><h3>응답</h3><span class="dim">200 OK · ${a.elapsed} ms · 실행 #${a.n}</span></div>
+ <pre>${esc(JSON.stringify(payload,null,2))}</pre>`:'<p>작업 실행 후 실제 응답을 볼 수 있습니다.</p>'}`,true);
+}
+function fieldInfo(j,a,i){
+ const x=j.inputs[i],val=a?.args[x.key]??x.value,src=x.job&&used(x,a);
+ pop('입력값 확인',`${x.job?rowLink(x.job,src):'<small>지정값</small>'}
+ <div class="pathline"><code>${x.field||x.label}</code>${I('arrow')}<code>${x.key}</code><small>${x.label}</small></div>
+ ${a?'<p>실행 #'+a.n+'에 사용한 값'+(Array.isArray(val)?' · '+val.length+'개':'')+'</p>':''}
+ <pre>${esc(JSON.stringify(val??'앞 작업에서 확정 후 입력',null,2))}</pre>${B('api','요청·응답 보기','outline','api')}`);
+}
+function outputInfo(j,a){
+ const out=received(key,a)[0],v=a?.rows.map(x=>x[j.field]);
+ pop('결과 필드',`<div class="row"><code>${j.field}</code><b>${j.label}</b><small>${value(key,a)}</small></div>
+ ${out?rowLink(out.to,out.a):''}${v?'<pre>'+esc(JSON.stringify(key==='sent'?v[0]:v,null,2))+'</pre>':'<p>실행 전입니다.</p>'}`);
+}
+function mapping(j,a){
+ const out=received(key,a)[0],dest=job(out.to),f=out.x.key;
+ pop('메시지 번호 전달 내역',`<div class="pathline"><span>${j.no} ${j.title} <code>id</code></span>${I('arrow')}<span>${dest.no} ${dest.title} <code>${f}</code></span></div>
+ <p>${out.a?'실행 #'+out.a.n+'에 사용한 메시지 번호 '+out.a.args[f].length+'개입니다.':'아직 이 결과로 다음 작업을 실행하지 않았습니다.'}</p>
+ ${rowLink(out.to,out.a)}${out.a?'<pre>'+esc(JSON.stringify(out.a.args[f],null,2))+'</pre>':''}`,true);
+}
+function trace(j,a,i){
+ const x=(a.compare||a.rows)[i],c=key==='miss'?getAttempt('match',a.origins.match):key==='match'?a:null;
+ const e=c?getAttempt('equipment',c.origins.equipment):key==='equipment'?a:null;
+ const b=c?getAttempt('sent',c.origins.sent):key==='sent'?a:null;
+ const matched=c||received(key,a)[0]?.a;
+ const d=key==='miss'?a:matched&&received('match',matched)[0]?.a;
+ const hop=(k,t,body)=>`<div class="hop">${rowLink(k,t)}<div>${body}</div></div>`;
+ const route=(from,to,v)=>`<span class="pathline"><code>${from}</code>${I('arrow')}<code>${to}</code><strong>${v}</strong></span>`;
+ const messages=c?[x]:matched?.rows.filter(row=>!e||row.code===x.code)||[];
+ const msg=messages[0];
+ const dest=messages.filter(y=>d?.args.ids.includes(y.id));
+ pop('데이터 전달 경로',`<div class="chain">
+ ${e?hop('equipment',e,matched?route('code','targets['+matched.args.targets.indexOf(x.code)+']',x.code):'설비 코드 '+x.code):''}
+ ${b?hop('sent',b,matched?route('batch','batch',b.rows[0].batch):'조회 번호 '+b.rows[0].batch):''}
+ ${matched?hop('match',matched,c?`<b>${x.id}</b> · ${x.sent} 송신`:'추출한 메시지 '+messages.length+'건'+(messages.length?' · '+messages.slice(0,3).map(y=>y.id).join(', ')+(messages.length>3?' 외':''):'')):'<p>이 결과는 아직 다음 API에 사용되지 않았습니다.</p>'}
+ ${matched&&messages.length?(d?hop('miss',d,c?route('id','ids['+d.args.ids.indexOf(msg.id)+']',msg.id)+`<p>${msg.missing?'해당 구간에 수신 기록 없음':'수신 확인'}</p>`:'입력 <code>ids</code>에 '+dest.length+'건 사용'):'<p>MES 대조 입력 대기 중입니다.</p>'):''}
+ </div>`);
+}
+function retry(j){
+ const impacted=descendants(model(),key).filter(k=>latest(k));
+ const upstream=ready(run,key);
+ const newA=key==='equipment'&&latest(key).n===1;
+ pop('다시 실행',`<b>${j.no} ${j.title}</b><p>${!upstream?'선행 작업을 먼저 검토하세요.':newA?'이 시안에서는 설비가 120대에서 125대로 늘어납니다. 이전 결과는 실행 기록에 남습니다.':'현재 확정된 입력으로 다시 조회합니다. 이전 실행 결과는 그대로 남습니다.'}</p>
+ ${upstream&&impacted.length?`<h3>재검토할 작업 ${impacted.length}개</h3>${impacted.map(k=>'<div class="row">'+I('link')+' '+job(k).no+' '+job(k).title+'</div>').join('')}<p>후속 작업은 자동으로 실행되지 않습니다.</p>`:''}
+ <div class="foot">${B('close','취소','outline')}${B(upstream?'execute':'before',upstream?'다시 실행':'앞 작업 보기','primary')}</div>`);
+}
+function diff(j,a){
+ pop('입력 변경 비교',`<p>${staleInfo(j,a)}</p>${grid(['입력 출처','당시 사용','현재 결과'],j.deps.map(k=>{
+ const t=getAttempt(k,a.origins[k]);
+ return [job(k).title,'#'+t.n+' · '+value(k,t),run.stale.has(k)?'재검토 필요':'#'+latest(k).n+' · '+value(k,latest(k))];
+ }))}${j.k==='match'&&latest('equipment').rows.length>a.args.targets.length?'<p>추가된 설비 · EQP-121 ~ EQP-125</p>':''}
+ <div class="foot">${B('close','닫기','outline')}${B(!ready(run,key)?'before':j.path?'retry':'close',!ready(run,key)?'앞 작업 보기':j.path?'다시 실행':'검토하기','primary')}</div>`,true);
+}
+function execute(){
+ if(!run||run.done||!ready(run,key)||key==='check'&&!run.checked.every(Boolean))return;
+ const had=latest(key),a=record(run,key);
+ picked=0;trail=[];resetData();term='';stateFilter='all';paint();
+ if(!had&&!job().path&&next()){goto(next());notice('확인한 내용을 반영했습니다.');return}
+ notice(job().title+' · '+brief(key,a)+(had&&run.stale.size?' · 후속 작업 재검토 필요':''));
+}
+function menu(title,actions){pop(title,actions.map(([code,text,icon])=>B(code,text,'menuitem',icon,'right')).join(''))}
+function workList(v=''){
+ return workflows.map((w,i)=>w.name.includes(v)?B('work:'+i,w.name,'menuitem','jobs','right'):'').join('')||'검색 결과가 없습니다.';
+}
+function showResume(){
+ const r=runs[which];
+ pop(r.done?'종료한 업무':'진행 중인 업무',`<b>${wf().name} · v1</b><p>작업 ${model().ids.filter(k=>valid(r,k)).length} / ${model().ids.length} 완료</p>${B('resumeRun','업무 열기','primary')}`);
+}
+function refreshTable(){
+ $('#table').innerHTML=table(job(),viewed());
+}
+function go(cmd){
+ const [act,p,q]=cmd.split(':'),n=Number(p),j=job(),a=viewed();
+ const inTree=['stage','clearfilter','expand','position'];
+ if(modal.open&&!inTree.includes(act))closeBox();
+ switch(act){
+ case 'close':break;
+ case 'group':groups[n]=!groups[n];drawNav();break;
+ case 'side':
+  if(narrow())mobileNav=!mobileNav;else compact=!compact;layout();
+  if(mobileNav)$('#nav button').focus();break;
+ case 'prefs':menu('화면 설정',[['side','업무 메뉴 접기·펼치기','side'],['reset','시안 초기화','refresh']]);break;
+ case 'scope':menu('공장',[['close','전체 공장 · 선택됨','check']]);break;
+ case 'system':menu('시스템',[['close','EMS · 선택됨','check']]);break;
+ case 'workspace':pop('워크스페이스',`<p>업무절차와 도구 등록 시안을 엽니다.</p><a href="${REGISTRATION}" target="_blank" rel="noopener" class="primary">등록 화면 열기</a>`);break;
+ case 'pick-work':case 'find':pop('업무 검색',`<label class="search">${I('search')}<input id="findWork" type="search" placeholder="업무 이름 검색" aria-label="업무 이름 검색"></label><div id="workList">${workList()}</div>`);$('#findWork').focus();break;
+ case 'history':case 'logs':mobileNav=false;layout();pane='logs';paint();break;
+ case 'content':pane='detail';paint();break;
+ case 'work':mobileNav=false;choose(n);break;
+ case 'latest':choose(which);break;
+ case 'resume':showResume();break;
+ case 'resumeRun':choose(which,runs[which],model().ids.find(k=>!valid(runs[which],k))||model().ids.at(-1));break;
+ case 'start':
+  if(runs[which]&&!runs[which].done){showResume();break}
+  if(runs[which]){pop('새 업무 시작','<p>시안에서 새로 시작하면 이전 진행 건을 초기화합니다.</p><div class="foot">'+B('close','취소','outline')+B('fresh','새로 시작','primary')+'</div>');break}
+  go('fresh');break;
+ case 'fresh':runs[which]=newRun(which,false);choose(which,runs[which]);break;
+ case 'finish':if(!next()){run.done=true;pane='logs';paint()}break;
+ case 'more':menu('업무 더보기',[['about','업무 정보','jobs'],['long','40단계 업무 보기','list'],['sample','재실행 비교 예시','clock'],['reset','시안 초기화','refresh']]);
+  if(location.protocol==='https:'){
+   const save=document.createElement('a');
+   save.href=offlinePage();
+   save.className='menuitem';
+   save.download='EES-Workflow-50.html';
+   save.innerHTML=I('copy')+'시안 HTML 다운로드';
+   modal.querySelector('.popbody').append(save);
+  }
+  break;
+ case 'about':pop(wf().name,`<p>${wf().desc}</p><b>v1 · ${model().groups.length}단계 · 작업 ${model().ids.length}개</b>`);break;
+ case 'sample':location.search='?case=retry&job=match';break;
+ case 'long':location.search='?work=line&job=match';break;
+ case 'reset':location.search='?job=match';break;
+ case 'help':pop('업무 화면 사용법','<p>단계 아래에서 작업을 고르세요. 입력 출처와 결과 사용처를 누르면 연결된 작업의 실행 기록으로 이동합니다.</p><p>API의 필드 이름을 누르면 전달값을 확인할 수 있습니다. 다시 실행하면 영향을 받는 작업만 재검토 대상으로 바뀝니다.</p><p>합성 데이터로 만든 시안입니다. 실제 저장이나 API 호출은 없습니다.</p>');break;
+ case 'stage':
+  if(stateFilter!=='all'||term){term='';stateFilter='all';collapsed.delete(n)}
+  else if(collapsed.has(n))collapsed.delete(n);else collapsed.add(n);
+  if(model().groups.length>8&&model().groups[n-1].ids.length===1&&!collapsed.has(n)){
+   closeBox();goto(model().groups[n-1].ids[0]);break;
+  }
+  redrawTree();break;
+ case 'expand':collapsed=collapsed.size?new Set():new Set(model().groups.map(g=>g.stage));term='';stateFilter='all';redrawTree();break;
+ case 'position':term='';stateFilter='all';collapsed.delete(j.stage);redrawTree();centerTree();break;
+ case 'clearfilter':term='';stateFilter='all';redrawTree();break;
+ case 'pick':goto(p);break;
+ case 'next':if(next()){if(pane==='detail'&&key===next()&&status(key)==='stale'&&a===latest(key)){diff(j,a);break}goto(next());if(job().path&&status(key)==='next')$('.empty .primary')?.focus();if(job().review)$('#focus').scrollTop=$('#focus').scrollHeight}break;
+ case 'link':goto(p,Number(q),true);break;
+ case 'back':{
+  const back=trail.pop();if(!back)break;
+  ({key,picked,term,stateFilter,collapsed,page,mode,bin,find}=back);
+  paint();$('#treeList').scrollTop=back.top;$('#focus').scrollTop=back.scroll;break;
+ }
+ case 'current':picked=0;resetData();paint();break;
+ case 'attempts':menu(j.title+' · 실행 기록',[...run.attempts[key]].reverse().map(x=>['log:'+key+':'+x.n,'실행 #'+x.n+'　'+stamp(x.time)+'　'+brief(key,x)+(a===x?' · 보는 중':''),'clock']));break;
+ case 'log':run=runs[which];goto(p,Number(q));break;
+ case 'hidetree':treeHidden=true;paint();break;
+ case 'showtree':if(treeHidden){treeHidden=false;paint()}if(!$('#rail').clientWidth)treeDialog();break;
+ case 'api':apiInfo(j,a);break;
+ case 'field':fieldInfo(j,a,n);break;
+ case 'output':outputInfo(j,a);break;
+ case 'trace':trace(j,a,n);break;
+ case 'mapping':mapping(j,a);break;
+ case 'retry':retry(j);break;
+ case 'diff':diff(j,a);break;
+ case 'before':goto(j.deps.find(k=>!valid(run,k))||next(),0,true);break;
+ case 'execute':execute();break;
+ case 'mode':mode=p;page=0;bin=-1;paint(false);break;
+ case 'bin':bin=bin===n?-1:n;page=0;mode='all';find='';paint(false);$('[data-bin="'+n+'"]').focus({preventScroll:true});break;
+ case 'page':page+=n;refreshTable();$('#table').scrollIntoView({block:'nearest'});break;
+ }
+}
+function redrawTree(){
+ const top=$('#treeList').scrollTop;
+ $('#rail').innerHTML=tree();$('#treeList').scrollTop=top;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-do]');
+ if(b&&!b.disabled)go(b.dataset.do);
+ else if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBox()}
+});
+modal.addEventListener('cancel',e=>{e.preventDefault();closeBox()});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='filter'||t.id==='status'){
+  term=$('#filter').value;stateFilter=$('#status')?.value||'all';
+  $('#treeList').innerHTML=treeRows();$('#treeList').scrollTop=0;
+ }
+ if(t.id==='searchRows'){find=t.value;page=0;refreshTable()}
+ if(t.id==='findWork')$('#workList').innerHTML=workList(t.value);
+ if(t.dataset.check!==undefined){run.checked[Number(t.dataset.check)]=t.checked;$('.manual [data-do="execute"]').disabled=!run.checked.every(Boolean)}
+});
+document.addEventListener('keydown',e=>{
+ if(e.isComposing)return;
+ if(e.key==='Escape'&&mobileNav&&!modal.open)go('side');
+ if(e.key==='Enter'&&e.target.id==='filter')$('#treeList .branch')?.click();
+ if(e.key==='Enter'&&e.target.id==='findWork')$('#workList button')?.click();
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();go('find')}
+ const b=e.target.closest('.bar');
+ if(b&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();(e.key==='ArrowLeft'?b.previousElementSibling:b.nextElementSibling)?.focus()}
+});
+for(const name of ['mouseover','focusin'])document.addEventListener(name,e=>{
+ if(e.target.closest('.map'))light(e.target);
+ const el=e.target.closest('.bar');if(el)showTip(el);
+});
+for(const name of ['mouseout','focusout'])document.addEventListener(name,e=>{
+ if(e.target.closest('.map'))light(null);
+ if(e.target.closest('.bar'))showTip(null)
+});
+window.addEventListener('resize',()=>{if(!narrow())mobileNav=false;layout();wires()});
+new ResizeObserver(wires).observe($('#paper'));
+prepareTree();drawNav();paint();document.fonts.ready.then(()=>{wires();centerTree()});
+
+
+if(query.has('trace')&&viewed()&&(key==='match'||key==='miss')){
+ const a=viewed(),rows=a.compare||a.rows,i=rows.findIndex(x=>x.id===query.get('trace'));
+ if(i>=0)trace(job(),a,i);
+}
+
+
+if(query.has("download")&&location.protocol==="https:")document.addEventListener('DOMContentLoaded',()=>go('more'));
+</script>
+<!--@mock:font-licenses-->
+</body>
+</html>

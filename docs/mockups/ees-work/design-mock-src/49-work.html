@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>업무 · EES Workflow · 49번 2판</title>
+<!--@mock:provenance-->
+<!--@mock:fonts-->
+<!--@mock:product-css-->
+<style data-mock-context="frame">
+html,body{padding:0;margin:0;height:100%;background:white;color-scheme:light}
+</style>
+<style data-new-screen="work49">
+
+#w49{
+ --ink:var(--ees-text-primary);--dim:var(--ees-text-secondary);--muted:var(--ees-text-label);--line:var(--ees-line-divider);--border:var(--ees-line-disabled);--tint:var(--ees-accent-tint);--blue:var(--ees-accent);--bg:var(--ees-surface-sidebar);--pale:var(--ees-surface-hover);--amber:#a6500a;--gold:#dc8033;--graph:#8ba9d3;--sans:"EES Inter","EES Noto Sans KR",sans-serif;
+ color:var(--ink);font:400 14px/1.55 var(--sans);text-align:left;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#w49 *,#w49 *:before,#w49 *:after{box-sizing:border-box}
+#w49 [hidden]{display:none!important}
+#w49 :is(h1,h2,h3,p,fieldset,legend){margin:0;border:0;padding:0}
+#w49 b,#w49 strong{font-weight:600}
+#w49 small{font-size:12px;color:var(--dim)}
+#w49 svg{flex:none;vertical-align:middle}
+#w49 :is(button,input,select,textarea,a){font:inherit;letter-spacing:inherit;color:inherit;margin:0}
+#w49 :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;padding:0;cursor:pointer;border-radius:7px;background:transparent;transition:background .14s,color .14s,box-shadow .14s;text-decoration:none}
+#w49 button:disabled{opacity:.45;cursor:default}
+#w49 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#w49 :is(.row,.right,.end,.toolbar,.jobhead,.tabs,.titleline,.heading,.chart-head,.legend,.resultbar,.runrow,.paginate,.foot,.pophead,.context){display:flex;align-items:center;gap:8px}
+#w49 :is(.right,.end,.paginate,.foot){justify-content:flex-end}
+#w49 .right{margin-left:auto}
+#w49 :is(.toolbar,.tabs,.heading,.chart-head,.pophead,.runrow){justify-content:space-between}
+#w49 :is(.primary,.outline,.quiet,.icon,.subtle,.plain){font-size:13px;min-height:34px;padding:0 12px;white-space:nowrap;font-weight:500}
+#w49 :is(.outline,.plain){border:1px solid var(--border);background:#fff;box-shadow:0 1px 2px #1a263709}
+#w49 .primary{background:var(--ees-brand-solid);color:white;font-weight:600;padding:0 15px;min-height:38px}
+#w49 .primary:hover:not(:disabled){background:var(--ees-brand-hover)}
+#w49 :is(.quiet,.icon,.subtle){color:var(--muted);padding-inline:7px}
+#w49 .icon{height:34px;width:34px;padding:0;flex:none}
+#w49 :is(.icon,.outline,.quiet,.subtle,.category,.menuitem,.filter,.plain):hover:not(:disabled){background:var(--pale);color:var(--ink)}
+#w49 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);height:100dvh;overflow:hidden}
+#w49 .shell.slim{grid-template-columns:minmax(0,1fr)}
+#w49 .slim #nav,#w49 .navopen{display:none}
+#w49 .slim .navopen{display:flex}
+#w49 #nav{min-height:0;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line)}
+#w49 .logo{display:flex;align-items:center;gap:10px;padding:0 14px 0 20px;min-height:63px}
+#w49 .logo>span{width:28px;height:28px;background:var(--ink);color:white;border-radius:8px;display:grid;place-items:center}
+#w49 .logo b{font-size:16px;font-weight:660;letter-spacing:-.035em}
+#w49 .logo .icon{margin-left:auto;color:var(--dim)}
+#w49 .switch{display:grid;grid-template-columns:.86fr 1.14fr;background:var(--ees-surface-selected);margin:5px 14px 0;border-radius:9px;padding:3px;gap:3px}
+#w49 .switch button{min-height:33px;font-size:13px;font-weight:500;color:var(--muted)}
+#w49 .switch .on{background:white;box-shadow:var(--ees-shadow-raised);color:var(--ink);font-weight:600}
+#w49 .navmain{flex:1;overflow:auto;padding:0 13px 20px;scrollbar-width:thin}
+#w49 .loc{margin:21px 1px 17px;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:white}
+#w49 .loc button{height:38px;display:flex;width:100%;justify-content:flex-start;padding:0 11px;color:var(--dim);font-size:13px;gap:9px;border-radius:0}
+#w49 .loc button+button{border-top:1px solid var(--line)}
+#w49 .loc strong{color:var(--ink);font-weight:500}
+#w49 .loc button svg:last-child,#w49 .category svg:last-child{margin-left:auto;color:var(--dim);width:14px}
+#w49 .loc button span{min-width:36px;text-align:left;font-size:12px}
+#w49 .navbtn,#w49 .navitem{display:flex;width:100%;justify-content:flex-start;min-height:38px;padding:6px 11px;gap:11px;color:var(--muted);text-align:left}
+#w49 .navbtn svg{width:17px;height:17px}
+#w49 kbd{margin-left:auto;color:var(--dim);font:400 11px var(--sans);padding:4px 5px;border-radius:4px;border:1px solid var(--border);background:#fff}
+#w49 .divider{height:1px;background:#e4e7ed;margin:16px 6px 20px}
+#w49 .subhead{color:var(--dim);font-size:12px;font-weight:500;margin:0 11px 7px}
+#w49 .category{color:var(--ink);font-weight:550}
+#w49 .category[aria-expanded=false] svg:last-child{transform:rotate(-90deg)}
+#w49 .navitems{position:relative;margin:1px 0 5px}
+#w49 .navitems:before{content:"";position:absolute;left:19px;top:6px;bottom:7px;background:var(--border);width:1px}
+#w49 .navitem{width:calc(100% - 30px);margin:1px 0 1px 30px;min-height:36px;font-size:13.5px}
+#w49 .navitem.selected{background:#e5ebf4;color:var(--ees-accent-strong);font-weight:600}
+#w49 :is(.navitem:not(.selected),.navbtn,.logo .icon,.user .icon,.loc button,.switch button:not(.on)):hover{background:#e7ebf1}
+#w49 .user{display:flex;gap:10px;align-items:center;padding:16px 17px 16px 20px;border-top:1px solid var(--line)}
+#w49 .user div{display:grid;line-height:19px}
+#w49 .user .icon{margin-left:auto}
+#w49 .avatar{width:32px;height:32px;background:#dfe5ed;color:#38475c;font-weight:600;border-radius:50%;display:grid;place-items:center}
+#w49 main{display:flex;min-height:0;min-width:0;flex-direction:column;position:relative;background:white}
+#w49 #top{display:flex;align-items:center;justify-content:space-between;padding:0 28px;min-height:57px;border-bottom:1px solid var(--line);gap:8px}
+#w49 .crumb{font-size:13px;color:var(--dim);gap:10px}
+#w49 .crumb b{color:var(--ink);font-size:14px}
+#w49 .crumb>svg,#w49 .context svg{color:#99a2b2}
+#w49 .stamp{margin-right:10px;font-size:11.5px}
+#w49 .chat{color:var(--ink);padding:0 10px}
+#w49 #scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scroll-padding-block:18px}
+#w49 #paper{margin:0 auto;width:min(calc(100% - 2 * clamp(32px,3.5vw,60px)),1280px);padding:36px 0 44px}
+#w49 .heading{align-items:center;gap:18px}
+#w49 .titleline{gap:15px;flex-wrap:wrap}
+#w49 h1{font-size:27px;line-height:1.4;font-weight:700;letter-spacing:-.045em}
+#w49 .version{font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+#w49 .version.live:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+#w49 .titles p{margin-top:7px;color:var(--dim);line-height:22px}
+#w49 .actions .icon{height:38px;width:38px}
+#w49 .tabs{margin-top:21px;border-bottom:1px solid var(--line);height:45px}
+#w49 .tabs .row{gap:26px;height:100%}
+#w49 .tab{font-weight:500;color:var(--dim);position:relative;height:100%;border-radius:0}
+#w49 .tab.sel{color:var(--ink);font-weight:600}
+#w49 .tab.sel:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--blue)}
+#w49 .tabs .subtle,#w49 .toolbar .subtle{margin-right:-7px;color:var(--dim)}
+#w49 .toolbar{margin:19px 0 10px}
+#w49 .toolbar .row{gap:12px}
+#w49 .meter{font-size:13px;color:var(--dim)}
+#w49 .meter strong{color:var(--ink)}
+#w49 .tracker{display:grid;position:relative;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:14px;padding:6px 0 17px;border-bottom:1px solid var(--line)}
+#w49 .step{align-items:flex-start;justify-content:flex-start;gap:10px;text-align:left;padding:6px 0}
+#w49 .step+.step:before{display:none}
+#w49 .step:not(:last-child):after{content:"";height:1px;background:var(--border);flex:1;margin:12px 0 0 3px;min-width:5px}
+#w49 .step:last-child{justify-content:center}
+#w49 .steptext{display:grid;gap:4px}
+#w49 .steptext b{line-height:24px;letter-spacing:-.025em;font-weight:550}
+#w49 .steptext small{font-size:12.5px;line-height:18px}
+#w49 .node{width:24px;height:24px;border-radius:50%;border:1px solid #c8cfd9;flex:none;color:var(--dim);display:grid;place-items:center;font-size:12px;font-weight:500}
+#w49 .done .node{background:#eef2f6;color:#506787;border-color:transparent}
+#w49 .step.here .node{background:var(--blue);color:white;border-color:transparent}
+#w49 .step.here b,#w49 .step:hover b{color:var(--blue)}
+#w49 .step:hover .node{box-shadow:0 0 0 3px var(--tint)}
+#w49 .step.ready:not(.here) small{color:var(--amber)}
+#w49 .job{padding-top:24px;min-width:0}
+#w49 .job+.job{border-top:1px solid var(--border);margin-top:28px}
+#w49 .jobhead{gap:18px;flex-wrap:wrap;min-height:32px;margin:0 0 13px}
+#w49 .jobhead h2{font-size:18px;line-height:26px;font-weight:650;letter-spacing:-.025em}
+#w49 .jobhead h2 span{margin-right:7px;color:var(--dim);font-size:15px;font-weight:500}
+#w49 .jobhead .subtle{margin-right:0;padding-right:4px}
+#w49 .receipt{display:flex;gap:4px;font-size:12px;color:var(--dim);align-items:center}
+#w49 .flow{display:grid;grid-template-columns:minmax(0,1.14fr) auto minmax(0,1fr) auto minmax(0,1fr);padding:14px 22px;gap:clamp(16px,3vw,52px);background:#f7f8fa;align-items:center;border-radius:9px}
+#w49 .flow>div{display:grid;gap:3px}
+#w49 .flow>svg{color:#8d98ab}
+#w49 .flow>div>div,#w49 .toolname{font-weight:550;line-height:22px}
+#w49 .toolname{justify-self:start;text-align:left}
+#w49 .toolname svg{color:var(--dim);width:14px}
+#w49 .flow em,#w49 .fixed{font-size:12px;font-weight:400;font-style:normal;color:var(--dim);display:inline-block;margin-left:10px}
+#w49 .flow strong{padding-left:3px}
+#w49 .source{display:inline-flex;color:var(--blue);gap:4px;font-weight:500;text-align:left;font-size:13px}
+#w49 :is(.source,.toolname,.tab):hover{text-decoration:underline;text-underline-offset:4px}
+#w49 .source svg,#w49 .tabs .subtle svg{width:13px}
+#w49 .viz{margin:23px 0 22px}
+#w49 .chart-head{margin-bottom:17px}
+#w49 .chart-head .row{gap:9px}
+#w49 .legend{gap:18px;font-size:12.5px;color:var(--dim)}
+#w49 .legend span{display:inline-flex;align-items:center;gap:6px}
+#w49 .legend b{color:var(--ink)}
+#w49 .legend span:before{content:"";width:8px;height:8px;background:var(--graph);border-radius:2px}
+#w49 .legend span+span:before{background:var(--gold)}
+#w49 .plot{position:relative;margin:0 3px 0 28px;padding-bottom:24px;--h:101px}
+#w49 .lines{position:absolute;inset:0 0 24px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#w49 .lines i{height:1px;position:relative;border-top:1px dashed var(--line);color:var(--dim);font-style:normal;line-height:0;text-indent:-25px;font-size:11px}
+#w49 .lines i:last-child{border-top-style:solid;border-top-color:#d9dfe7}
+#w49 .bars{display:flex;height:var(--h);position:relative;align-items:stretch}
+#w49 .bar{flex:1;min-width:0;display:flex;align-items:flex-end;border-radius:3px;padding-inline:.2%;position:relative}
+#w49 .bar>span{display:block;width:100%;max-width:17px;border-radius:2.5px 2.5px 0 0;background:var(--graph);position:relative}
+#w49 .bar.red i{display:block;background:var(--gold);border-radius:2px 2px 0 0;min-height:5px}
+#w49 .bar.hot,#w49 .bar.picked{background:#2548760d}
+#w49 .bar.hot span,#w49 .bar.picked span{background:#4778ba}
+#w49 .axis{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px}
+#w49 #tip{position:absolute;bottom:calc(100% - 4px);padding:9px 13px;border-radius:8px;color:white;background:var(--ink);font-size:12px;box-shadow:0 4px 14px #13214826;pointer-events:none;z-index:2}
+#w49 .resultbar{flex-wrap:wrap;gap:10px;margin-bottom:10px}
+#w49 .filters{background:var(--ees-surface-note);padding:3px;gap:2px;border-radius:8px}
+#w49 .filter{font-weight:500;font-size:13px;min-height:28px;padding:0 11px;color:var(--dim);border-radius:6px}
+#w49 .filter[aria-pressed=true]{box-shadow:var(--ees-shadow-raised);background:white;color:var(--ink);font-weight:600}
+#w49 .filter span{color:var(--dim);font-size:12px}
+#w49 .remove{font-size:12px;padding:4px 8px;background:var(--tint);color:var(--blue)}
+#w49 .search{margin-left:auto;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:8px;color:var(--dim);min-height:34px}
+#w49 .search input{border:none;padding:0;outline:none;width:186px;min-width:0;font-size:13px;background:transparent;color:var(--ink)}
+#w49 .search:focus-within{border-color:var(--blue);box-shadow:var(--ees-focus-ring)}
+#w49 input::placeholder{color:var(--dim)}
+#w49 .gridwrap{overflow-x:auto;scrollbar-width:thin;margin-top:6px}
+#w49 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:13.5px}
+#w49 th,#w49 td{padding:10px 16px;border-bottom:1px solid var(--line)}
+#w49 th{font-size:12.5px;color:var(--dim);background:#f7f8fa;font-weight:500;padding-block:9px}
+#w49 th:first-child{border-top-left-radius:7px}
+#w49 th:last-child{border-top-right-radius:7px}
+#w49 tr:hover td{background:#f8fafd}
+#w49 .state{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--dim)}
+#w49 .state:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--graph)}
+#w49 .state.miss{color:var(--amber);font-weight:500}
+#w49 .state.miss:before{background:var(--gold)}
+#w49 .paginate{margin-top:10px}
+#w49 .empty{text-align:center;color:var(--dim);padding:32px 10px}
+#w49 .manual{display:grid;gap:16px;padding-top:4px}
+#w49 .manual>p{max-width:52em;color:var(--muted)}
+#w49 .manual .source,#w49 .manual>.subtle{justify-self:start}
+#w49 .back{margin-top:14px}
+#w49 :is(select,.field,textarea){padding:8px 12px;border-radius:7px;border:1px solid var(--border);background:white}
+#w49 select{min-width:0;max-width:180px}
+#w49 input:is([type=checkbox],[type=radio]){width:17px;height:17px;cursor:pointer;accent-color:var(--blue);flex:none}
+#w49 .checklist label,#w49 .radios label{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+#w49 .checklist{margin-top:6px;border-top:1px solid var(--line)}
+#w49 .radios{display:flex;gap:22px}
+#w49 .radios label{border:0}
+#w49 .radios legend{font-weight:600}
+#w49 .logrow{display:grid;align-items:center;grid-template-columns:85px 1fr auto;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);min-height:61px}
+#w49 time{color:var(--dim);font-size:13px}
+#w49 .runrow{padding:16px 0;border-bottom:1px solid var(--line)}
+#w49 .runrow small{display:block;margin-top:4px}
+#w49 dialog{padding:0;border:none;margin:auto;width:min(500px,100% - 32px);max-width:none;max-height:88dvh;overflow:auto;border-radius:15px;box-shadow:0 12px 50px #101b3630;color:var(--ink);background:white}
+#w49 dialog.wide{width:min(740px,100% - 32px)}
+#w49 dialog::backdrop{background:#131d2c52}
+#w49 .pophead{position:sticky;top:0;z-index:2;background:white;padding:18px 18px 12px 24px;border-bottom:1px solid var(--line)}
+#w49 .pophead h2{font-size:18px;letter-spacing:-.03em}
+#w49 .popbody{padding:20px 24px 25px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#w49 .popbody p{line-height:1.75;color:var(--muted)}
+#w49 .popbody .runrow:first-child{padding-top:0}
+#w49 .popbody .runrow:last-child{padding-bottom:0;border:0}
+#w49 .popbody .search{margin:0}
+#w49 .popbody .search input{width:100%}
+#w49 .menuitem{padding:11px 10px;justify-content:flex-start;display:flex;width:100%;text-align:left}
+#w49 .menuitem svg:last-child{margin-left:auto}
+#w49 .foot{margin-top:7px}
+#w49 .bubble{border-radius:9px;color:var(--muted);padding:10px 14px;background:var(--bg)}
+#w49 .bubble.mine{justify-self:end;background:var(--tint)}
+#w49 #hint:not(:empty){position:fixed;inset:auto auto 24px 50%;transform:translateX(-50%);box-shadow:var(--ees-shadow-raised);border-radius:9px;color:white;background:var(--ink);padding:11px 18px;z-index:3;text-align:center;width:max-content;max-width:90%;pointer-events:none}
+
+
+#w49 .heading .titleline{gap:15px}
+#w49 .viz .legend{gap:18px}
+#w49 .step:last-child{justify-content:flex-start}
+#w49 .tracker{grid-template-columns:repeat(calc(var(--cols) - 1),minmax(0,1fr)) minmax(110px,.68fr)}
+#w49 .job .jobhead{gap:15px}
+#w49 .fields{display:grid;gap:8px}
+#w49 .fields input{width:100%}
+#w49 .foot .plain{min-height:38px}
+#w49 .shade{display:none}
+#w49 .detail{border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px}
+#w49 .mono{font:400 13px/20px ui-monospace,monospace;color:var(--dim);word-break:break-all}
+#w49 .final-note{font-size:13px;color:var(--dim)}
+#w49 .chart-head strong{font-weight:600}
+#w49 .popbody .source{justify-self:start}
+#w49 .popbody label.choice{display:flex;align-items:center;gap:10px;padding:10px 0}
+#w49 .popbody textarea{width:100%;resize:vertical;min-height:68px}
+#w49 .popupchat{display:grid;gap:9px;max-height:40dvh;overflow:auto}
+#w49 .send{display:flex;gap:10px}
+#w49 .send input{min-width:0;flex:1}
+#w49 #paper{padding:30px 0 28px}
+#w49 .toolbar{margin:13px 0 6px}
+#w49 .tracker{padding:5px 0 15px}
+#w49 .tabs{margin-top:16px}
+#w49 .job{padding-top:19px}
+#w49 .viz{margin:20px 0}
+#w49 .plot{--h:94px}
+#w49.dense .job{padding-top:12px}
+#w49.dense .tracker{padding-block:2px 7px}
+#w49.dense .titles p{display:none}
+#w49.dense :is(td,th){padding-block:6px}
+#w49.dense .viz{margin-block:12px}
+@media(min-width:901px) and (max-height:830px){
+ #w49 #top{min-height:48px}
+ #w49 #paper{padding-block:19px}
+ #w49 h1{font-size:24px}
+ #w49 .titles p{margin-top:4px}
+ #w49 .tabs{height:39px;margin-top:10px}
+ #w49 .toolbar{margin:8px 0 2px}
+ #w49 .tracker{padding:1px 0 10px}
+ #w49 .steptext{gap:1px}
+ #w49 .job{padding-top:12px}
+ #w49 .jobhead{margin-bottom:9px}
+ #w49 .flow{padding-block:10px}
+ #w49 .viz{margin:13px 0}
+ #w49 .plot{--h:76px}
+ #w49 .chart-head{margin-bottom:12px}
+ #w49 :is(th,td){padding-block:8px}
+ #w49 .navbtn{min-height:35px}
+ #w49 .divider{margin:13px 6px 16px}
+ #w49 .loc{margin:16px 1px 13px}
+ #w49 .resultbar{margin-bottom:8px}
+}
+@media(max-width:1210px){
+ #w49 .shell:not(.slim){grid-template-columns:230px minmax(0,1fr)}
+ #w49 #paper{width:calc(100% - 64px)}
+ #w49 .logo{gap:8px;padding-inline:15px 9px}
+ #w49 .logo b{font-size:15px}
+ #w49 .switch{margin-inline:10px}
+ #w49 .navmain{padding-inline:10px}
+ #w49 .navitem{font-size:13px;padding-inline:7px}
+ #w49 .tracker{gap:8px}
+ #w49 .step{gap:6px}
+ #w49 .steptext b{font-size:13px}
+ #w49 .steptext small{font-size:12px}
+ #w49 .flow{gap:18px;padding-inline:16px}
+ #w49 .flow .fixed{display:block;margin-left:0}
+}
+@media(min-width:901px) and (max-width:1090px){
+ #w49 .tracker{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+ #w49 .step{display:grid;align-content:start;justify-items:center;justify-content:center;text-align:center;position:relative}
+ #w49 .step:not(:last-child):after{position:absolute;left:calc(50% + 21px);width:calc(100% - 38px);top:6px}
+ #w49 .steptext{gap:1px}
+ #w49 .actions{gap:4px}
+ #w49 .heading{gap:10px}
+ #w49 h1{font-size:22px}
+ #w49 .heading .titleline{gap:8px}
+ #w49 .titles p{font-size:13px}
+ #w49 .flow{gap:10px}
+}
+@media(max-width:900px){
+ #w49 .shell:not(.slim){grid-template-columns:minmax(0,1fr)}
+ #w49 .shell #nav{display:none}
+ #w49 .navopen{display:flex}
+ #w49 .shell.drawer #nav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:7;width:min(280px,87vw)}
+ #w49 .shell.drawer .shade{display:block;position:fixed;inset:0;z-index:6;background:#17253c50;border-radius:0}
+ #w49 #top{padding:0 18px}
+ #w49 .tracker{display:flex;overflow-x:auto;scrollbar-width:thin;gap:12px;scroll-padding-inline:2px}
+ #w49 .tracker .step{flex:1;gap:9px;white-space:nowrap;min-width:max-content}
+ #w49 .step:not(:last-child):after{min-width:18px}
+ #w49 .step:focus-visible{outline-offset:-2px}
+ #w49 h1{font-size:23px}
+ #w49 .heading .titleline{gap:10px}
+ #w49 .titles p{font-size:13px}
+ #w49 .flow{gap:11px}
+}
+@media(max-width:700px){
+ #w49 #paper{width:calc(100% - 32px);padding:22px 0 32px}
+ #w49 #top{padding:0 11px;min-height:50px}
+ #w49 .crumb{gap:6px}
+ #w49 .crumb .context{display:none}
+ #w49 .stamp{font-size:10.5px;margin-right:0;letter-spacing:-.035em}
+ #w49 .chat{padding:0 6px}
+ #w49 .heading{display:block}
+ #w49 h1{font-size:22px}
+ #w49 .heading .titleline{gap:5px 11px}
+ #w49 .version{font-size:12px}
+ #w49 .actions:not(:empty){margin-top:16px}
+ #w49 .actions .primary{flex:1}
+ #w49 .primary{min-height:40px}
+ #w49 .tabs{margin-top:10px;height:43px}
+ #w49 .tabs .row{gap:18px}
+ #w49 .tabs .subtle{font-size:12px}
+ #w49 .toolbar{margin:12px 0 4px}
+ #w49 .tracker{padding:2px 0 11px}
+ #w49 .job{padding-top:15px}
+ #w49 .job .jobhead{gap:5px 10px;margin-bottom:9px}
+ #w49 .jobhead h2{font-size:16px;flex:1 0 100%}
+ #w49 .jobhead h2 span{font-size:14px}
+ #w49 .flow{display:grid;grid-template-columns:minmax(0,1fr);padding:11px 14px;gap:8px}
+ #w49 .flow>div{display:flex;justify-content:space-between;align-items:center;text-align:right;gap:10px;font-size:13px}
+ #w49 .flow small{flex:none}
+ #w49 .flow .fixed{display:none}
+ #w49 .flow>svg{display:none}
+ #w49 .viz{margin:17px 0}
+ #w49 .chart-head{gap:6px;flex-wrap:wrap}
+ #w49 .viz .legend{gap:10px;font-size:12px}
+ #w49 .legend span{gap:4px}
+ #w49 .chart-head .row{gap:5px}
+ #w49 .plot{--h:76px;margin-left:21px}
+ #w49 .axis{font-size:10px}
+ #w49 .lines i{text-indent:-20px;font-size:10px}
+ #w49 .bar>span{border-radius:1px}
+ #w49 .bar{padding:0 .17%}
+ #w49 .resultbar{gap:8px}
+ #w49 .search{min-width:140px;flex:1}
+ #w49 .search input{width:100%;font-size:13px}
+ #w49 .filter{padding:0 9px;gap:4px}
+ #w49 .filter span{font-size:11px}
+ #w49 :is(td,th){padding:10px 7px;font-size:12px}
+ #w49 .state{font-size:12px;gap:4px}
+ #w49 .pophead{padding:13px 10px 9px 17px}
+ #w49 .popbody{padding:18px 16px}
+ #w49 .logrow{grid-template-columns:62px 1fr auto}
+ #w49 .logrow time{font-size:12px}
+ #w49 .logrow .subtle{font-size:12px;gap:1px;padding-inline:0}
+ #w49 .radios{gap:15px}
+ #w49 .checklist label{align-items:baseline}
+ #w49 .checklist input{transform:translateY(3px)}
+}
+@media(max-width:390px){
+ #w49 .crumb>span,#w49 .crumb>svg{display:none}
+ #w49 .chart-head .row small{display:none}
+ #w49 .popbody .radios{flex-wrap:wrap}
+ #w49 .tabs .subtle{gap:2px}
+ #w49 :is(td,th){padding-inline:4px;font-size:11.5px}
+ #w49 .state:before{display:none}
+ #w49 .resultbar .search{flex:1 0 100%}
+}
+@media(prefers-reduced-motion:reduce){#w49 *{transition:none!important;animation:none!important}}
+
+
+#w49 .brief{display:none}
+#w49 .flow+.manual{margin-top:11px}
+#w49 .bar:hover{cursor:crosshair}
+#w49 .legend span,#w49 .receipt{white-space:nowrap}
+#w49 .job .manual .source{line-height:24px}
+#w49 .job .manual .checklist input{align-self:center}
+#w49 .actions:empty{display:none}
+#w49 .step .steptext{min-width:0}
+#w49 .titleline .version{white-space:nowrap}
+@media(max-width:1090px){
+ #w49 .tracker{display:grid;gap:0;grid-template-columns:repeat(var(--cols),minmax(0,1fr));overflow:visible}
+ #w49 .tracker .step{display:grid;position:relative;align-content:start;justify-content:center;justify-items:center;text-align:center;gap:4px;min-width:0;white-space:normal}
+ #w49 .tracker .step:not(:last-child):after{position:absolute;top:6px;left:calc(50% + 17px);width:calc(100% - 34px);margin-left:0}
+ #w49 .steptext{gap:1px}
+ #w49 .steptext b{font-weight:550;font-size:13px}
+ #w49 .step:last-child{justify-content:center}
+}
+@media(max-width:700px){
+ #w49 .steptext .full,#w49 .steptext small{display:none}
+ #w49 .steptext .brief{display:block;font-size:12px;line-height:19px;letter-spacing:-.04em}
+ #w49 .tracker .step{gap:6px}
+ #w49 .heading{display:block;position:relative}
+ #w49 .job .jobhead{gap:3px 9px}
+ #w49 .resultbar .search{min-height:36px}
+ #w49 .heading .titleline{gap:5px 10px}
+ #w49 .tracker .step:hover .node{box-shadow:none}
+ #w49 .job .manual .checklist input{transform:none}
+ #w49 .flow>div>div,#w49 .flow .toolname{line-height:20px}
+ #w49 .fixed{display:none}
+ #w49 .jobhead{min-height:0}
+ #w49 .resultbar .search{min-width:182px}
+}
+@media(max-width:450px){
+ #w49 .resultbar .search{flex:1 0 100%}
+ #w49 .jobhead .right:empty{display:none}
+ #w49 .crumb>span,#w49 .crumb>svg{display:none}
+}
+@media(max-width:365px){
+ #w49 .tracker .steptext b{font-size:11.5px}
+ #w49 .version{font-size:11px}
+ #w49 .heading .titleline h1{font-size:20px}
+ #w49 .chart-head{gap:5px}
+ #w49 .radios{flex-wrap:wrap}
+}
+
+#w49 .bar:focus-visible{z-index:1}
+#w49 .bar.red i{box-shadow:0 1px 0 #fff9}
+#w49 .bars .bar.red:hover i{background:#BE5B0B}
+#w49 .flow .source{font-size:13.5px}
+#w49 .popbody a.menuitem:hover{background:var(--bg)}
+#w49 dialog.assistant{width:min(460px,100%);margin:0 0 0 auto;height:100dvh;max-height:100dvh;border-radius:0;border-left:1px solid var(--line)}
+#w49 .assistant .popbody{height:calc(100dvh - 72px);grid-template-rows:auto minmax(0,1fr) auto auto}
+#w49 .assistant .popupchat{max-height:none;align-content:start}
+#w49 .assistant .popbody .source{padding:8px 11px;border:1px solid var(--border)}
+@media(max-width:700px){
+ #w49 .heading:has(.actions>.icon:only-child) .titleline{padding-right:42px}
+ #w49 .heading .actions:has(.icon:only-child){position:absolute;right:0;top:-3px;margin:0}
+ #w49 .step .node{position:relative;z-index:1}
+ #w49 .tracker .steptext{position:relative;z-index:1}
+ #w49 .flow .source{font-size:13px}
+ #w49 .bar{touch-action:manipulation}
+}
+@media(min-width:901px) and (max-height:735px){
+ #w49 #paper{padding-block:13px}
+ #w49 .job{padding-top:9px}
+ #w49 .tabs{margin-top:7px}
+ #w49 .plot{--h:70px}
+ #w49 .viz{margin-block:11px}
+}
+
+/* Step navigation for procedures that cannot be read in one row. */
+#w49 #paper.is-index{height:100%;padding-bottom:0;display:flex;flex-direction:column}
+#w49 .is-index>.heading,#w49 .is-index>.tabs{flex:none}
+#w49 .stage-work{display:grid;grid-template-columns:clamp(244px,24%,284px) minmax(0,1fr);min-height:0;flex:1;gap:clamp(22px,2.4vw,40px)}
+#w49 .stage-work.collapsed{grid-template-columns:minmax(0,1fr)}
+#w49 #idx-host{min-height:0;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);padding-right:17px}
+#w49 .collapsed #idx-host,#w49 .stage-work:not(.collapsed) .idx-open{display:none}
+#w49 .idx-top{flex:none;padding:16px 0 10px}
+#w49 .idx-label,#w49 .idx-end,#w49 .idx-tools,#w49 .idx-search,#w49 .idx-select,#w49 #idx-info{display:flex;gap:8px;align-items:center;min-width:0}
+#w49 .idx-label strong{font-size:15px;font-weight:650}
+#w49 .idx-count{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#w49 .idx-count b{color:var(--ink)}
+#w49 .idx-label .icon{margin-left:auto;margin-right:0;color:var(--dim)}
+#w49 .idx-top progress{border:none;appearance:none;display:block;border-radius:5px;width:100%;height:4px;background:var(--line);margin:6px 0 16px;overflow:hidden;accent-color:var(--blue)}
+#w49 .idx-top progress::-webkit-progress-bar{background:var(--line)}
+#w49 .idx-top progress::-webkit-progress-value{background:var(--blue);border-radius:4px}
+#w49 .idx-top progress::-moz-progress-bar{background:var(--blue);border-radius:4px}
+#w49 .idx-label+.idx-tools{margin-top:10px}
+#w49 .idx-tools{gap:6px}
+#w49 .idx-search,#w49 .idx-select{padding:0 8px;gap:4px;background:white;border:1px solid var(--border);height:35px;color:var(--dim);border-radius:7px}
+#w49 .idx-search{flex:1}
+#w49 .idx-search input{border:none;padding:0 0 0 1px;background:none;font-size:12.5px;flex:1;min-width:0;color:var(--ink);width:100%;outline:none}
+#w49 .idx-select{flex:none;position:relative;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+#w49 .idx-select select{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0}
+#w49 .idx-select select:focus{opacity:0}
+#w49 .idx-search:focus-within,#w49 .idx-select:focus-within{box-shadow:var(--ees-focus-ring);border-color:var(--blue)}
+#w49 #idx-info{justify-content:space-between;font-size:12px;color:var(--dim)}
+#w49 #idx-info:not(:empty){margin-top:10px}
+#w49 #idx-info button{font-size:12px}
+#w49 #stageList{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:#cdd3dd transparent;scroll-padding-block:7px;padding:2px 4px 4px 0;margin-right:-6px}
+#w49 .idx-item{display:grid;width:100%;grid-template-columns:21px minmax(0,1fr) auto;gap:9px;text-align:left;align-items:center;min-height:40px;font-size:13.5px;padding:7px 10px 7px 7px;margin:1px 0;color:var(--muted)}
+#w49 .idx-item .idx-num{color:var(--dim);font-size:12px;letter-spacing:0;line-height:21px;text-align:center;font-variant-numeric:tabular-nums}
+#w49 .idx-item .idx-name{min-width:0;line-height:1.5}
+#w49 .idx-name small{display:block;font-weight:400;font-size:12px;margin-top:3px}
+#w49 .idx-item svg{color:#647b95}
+#w49 .idx-item.next{font-weight:550;color:var(--ink)}
+#w49 .idx-next{color:var(--amber);font-size:11.5px;font-weight:500}
+#w49 .idx-item:hover{background:var(--bg)}
+#w49 .idx-item[aria-current]{background:var(--tint);color:var(--ees-accent-strong);font-weight:600}
+#w49 .idx-item[aria-current] :is(.idx-num,svg){color:var(--blue)}
+#w49 .idx-item:focus-visible{outline-offset:-2px}
+#w49 .idx-end{justify-content:space-between;flex:none;border-top:1px solid var(--line);padding:10px 0}
+#w49 .idx-end .subtle{font-size:12.5px;gap:5px}
+#w49 .idx-end [data-do=pending]{color:var(--blue)}
+#w49 .idx-empty{display:grid;text-align:center;gap:10px;padding:28px 2px;font-size:13px;color:var(--dim)}
+#w49 .stage-body{display:flex;flex-direction:column;min-width:0;min-height:0;container-type:inline-size}
+#w49 .stage-bar{display:flex;align-items:center;gap:13px;flex:none;border-bottom:1px solid var(--line);padding:16px 0}
+#w49 .stage-title{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap;outline:none}
+#w49 .stage-title span{font-size:13px;color:var(--dim);letter-spacing:0;white-space:nowrap}
+#w49 .stage-title b{font-size:18px;letter-spacing:-.03em}
+#w49 .stage-arrows{display:flex;gap:4px;margin-left:auto}
+#w49 .stage-arrows button{border:1px solid var(--border);min-height:30px;height:30px;width:32px}
+#w49 .stage-detail{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scroll-padding:10px 0 20px;padding:0 1px 22px}
+#w49 .stage-detail .jobhead h2{font-size:16px;letter-spacing:-.02em}
+#w49 .stage-detail .jobhead h2 span{font-size:14px;color:var(--dim)}
+#w49 .stage-detail .job .jobhead{gap:10px}
+#w49 .stage-detail .flow{gap:clamp(14px,2cqw,24px);padding-inline:18px;grid-template-columns:minmax(0,1.22fr) auto minmax(0,1fr) auto minmax(0,.93fr)}
+#w49 .stage-detail .fixed{margin:0 0 0 8px}
+#w49 .stage-detail .jobhead .subtle{margin:0}
+#w49 .stage-detail .waiting-note{padding:10px 14px;background:var(--bg);border-radius:7px;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#w49 #dialog.idx-sheet{display:flex;flex-direction:column;overflow:hidden;margin:auto;width:min(470px,100% - 24px);height:min(720px,92dvh);max-height:92dvh}
+#w49 #dialog.idx-sheet .popbody{min-height:0;display:flex;flex-direction:column;flex:1;gap:0;padding:0 19px}
+#w49 .idx-sheet #stageList{margin:0}
+#w49 .idx-sheet .idx-item{min-height:46px}
+#w49 .idx-sheet .idx-label{justify-content:space-between}
+#w49 .idx-sheet .idx-top{padding-top:13px}
+#w49 .idx-sheet :is(.idx-select,.idx-search){height:40px;font-size:14px}
+#w49 .idx-sheet .idx-search input{font-size:14px}
+#w49 .idx-sheet .idx-label strong{font-size:14px}
+#w49 .idx-sheet .idx-end button{min-height:40px;font-size:14px}
+#w49 .navmain .navitem{line-height:1.45}
+@container (max-width:800px){
+ #w49 .stage-detail .flow{gap:12px;padding-inline:14px}
+ #w49 .stage-detail .fixed{margin:2px 0 0;display:block}
+ #w49 .stage-detail .flow>div>div,#w49 .stage-detail .toolname{font-size:13px}
+}
+@container (max-width:640px){
+ #w49 .stage-detail .flow{grid-template-columns:1fr;padding:12px 14px;gap:8px}
+ #w49 .stage-detail .flow>div{display:flex;justify-content:space-between;align-items:center}
+ #w49 .stage-detail .flow>svg,#w49 .stage-detail .fixed{display:none}
+ #w49 .stage-detail .flow>div>div{text-align:right}
+}
+@media(min-width:901px) and (max-height:830px){
+ #w49 .idx-top{padding-top:9px}
+ #w49 .idx-top progress{margin:4px 0 12px}
+ #w49 .idx-end{padding-block:7px}
+ #w49 .stage-bar{padding:11px 0}
+ #w49 .idx-item{min-height:37px}
+ #w49 .is-index .navitem{min-height:34px}
+}
+@media(max-width:700px),(max-height:624px){
+ #w49 #paper.is-index{display:block;height:auto}
+ #w49 .stage-work{display:block}
+ #w49 .stage-body{display:block}
+ #w49 .stage-bar{position:sticky;top:0;background:white;z-index:2;flex-wrap:wrap;gap:9px;padding:10px 0}
+ #w49 .stage-title{display:contents}
+ #w49 .stage-title span{font-size:12px}
+ #w49 .stage-title b{order:5;flex-basis:100%;font-size:16px}
+ #w49 .stage-arrows{gap:5px}
+ #w49 .stage-arrows button{height:36px;width:36px}
+ #w49 .stage-bar .idx-open{min-height:36px;padding-inline:10px}
+ #w49 .stage-detail{overflow:visible}
+ #w49 .stage-detail .job .jobhead{gap:4px 12px}
+ #w49 .stage-detail .jobhead h2{font-size:15px}
+ #w49 .stamp{font-size:10.5px}
+}
+@media(max-width:440px){
+ #w49 #dialog.idx-sheet{width:100%;height:90dvh;margin:auto auto 0;border-radius:16px 16px 0 0}
+ #w49 .idx-sheet .idx-search input{font-size:16px}
+}
+@media(max-width:365px){
+ #w49 .stamp{max-width:105px;font-size:10px;text-align:right}
+ #w49 .stage-bar{gap:5px}
+}
+
+
+#w49 .stage-bar:focus-visible{outline-offset:-2px}
+#w49 .idx-end button.subtle{padding:0 4px}
+#w49 .idx-select:hover{border-color:var(--ees-line-control-hover)}
+#w49 #dialog.idx-sheet:not([open]){display:none}
+@media(max-height:510px){
+ #w49 #dialog.idx-sheet{height:96dvh;max-height:96dvh}
+ #w49 .idx-sheet .pophead{padding-block:4px}
+ #w49 .idx-sheet .idx-top{padding:6px 0}
+ #w49 .idx-sheet :is(.idx-label,progress){display:none}
+ #w49 .idx-sheet .idx-label+.idx-tools{margin-top:0}
+ #w49 .idx-sheet .idx-end{padding:0}
+ #w49 .idx-sheet .idx-item{min-height:40px}
+}
+
+</style>
+</head>
+<body>
+<div id="w49">
+<div class="shell">
+<button class="shade" aria-label="메뉴 닫기" data-do="side" hidden></button>
+<aside id="nav" aria-label="업무 탐색"></aside>
+<main>
+<header id="top"></header>
+<div id="scroll"><div id="paper"></div></div>
+</main>
+</div>
+<dialog aria-labelledby="modal-title" id="dialog"></dialog>
+<div id="hint" role="status"></div>
+</div>
+<script>
+'use strict';
+
+const EQUIPMENT = Array.from({length:120}, (_,i) => 'EQP-' + String(i+1).padStart(3,'0'));
+const MESSAGES = (() => {
+  // 09:00부터 10초 단위로 집계한 합성 송신 건수.
+  const bins = [
+    3,4,7,9,7,5,3,4,6,7,    5,3,2,4,8,10,8,6,4,3,
+    4,4,6,9,11,7,6,4,3,2,   2,4,6,5,8,10,7,4,5,3,
+    4,3,2,5,6,7,9,11,8,5,   4,3,5,7,8,9,6,3,2,3
+  ];
+  const start = b => bins.slice(0,b).reduce((sum,n) => sum+n,0);
+  const anchors = [[0,10001],[start(16),10259],[start(49),10808],[start(60)-1,10978]];
+  const two = n => String(n).padStart(2,'0');
+  const rows = [];
+  for (const [b,count] of bins.entries()) {
+    const first = b===0 ? 5 : b===49 ? 1 : b===16 ? 0 : b%3;
+    for (let j=0; j<count; j++) {
+      const sec = b*10 + first + Math.round(j*(9-first)/(count-1));
+      const i = rows.length;
+      const k = anchors.findIndex(([idx]) => idx>=i);
+      const [right,end] = anchors[k], [left,base] = anchors[Math.max(0,k-1)];
+      const num = i===right ? end : base + Math.floor((i-left)*(end-base)/(right-left));
+      const code = num===10259 ? 'EQP-065' : num===10808 ? 'EQP-116' : EQUIPMENT[(37*i+2)%120];
+      const sent = '09:' + two(Math.floor(sec/60)) + ':' + two(sec%60);
+      rows.push({code,id:'M-'+num,sent,missing:num===10259||num===10808});
+    }
+  }
+  return rows;
+})();
+const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q));
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const paths={
+ target:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 2v4M12 18v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ layers:'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+ side:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM9 4v16',
+ jobs:'m3 6 2 2 4-4m-6 12 2 2 4-4M12 6h9m-9 10h9',
+ tool:'M21.2 6.4a6 6 0 0 1-7.7 7.6l-7.3 7.2a2.5 2.5 0 0 1-3.5-3.5l7.3-7.3a6 6 0 0 1 7.6-7.6l-4 4 3.6 3.6Z',
+ down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',jump:'M5 19 19 5M6 5h13v13',
+ factory:'M3 20V4h4l1 8 6-4v4l7-4v12H3ZM7 16h1m3 0h1m3 0h1',server:'M4 3h16v7H4zM4 14h16v7H4zM7 6.5h.6M7 17.5h.6',
+ chat:'M5 4h14q2 0 2 2v10q0 2-2 2H8l-5 3V6q0-2 2-2Z',clock:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
+ search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM16 16l5 5',
+ setup:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',ops:'M2 12h5l4-9 4 18 3-9h4',
+ problem:'M10.3 4a2 2 0 0 1 3.4 0l8 14q1.1 2.5-1.7 2.5H4Q1.2 20.5 2.3 18ZM12 9v4m0 3h.02',
+ cog:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
+ check:'m5 12 4.5 4.5L19 7',more:'M5 12h.1m6.9 0h.1m6.9 0h.1',refresh:'M20 11a8 8 0 1 0-1.2 5M20 5v6h-6',
+ x:'m6 6 12 12M6 18 18 6',list:'M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4',
+ api:'m7 7-5 5 5 5M17 7l5 5-5 5m-3-14-4 18',time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
+ link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2m1 13-2 2a5 5 0 0 1-7-7l3-3A5 5 0 0 1 14 11',
+ play:'M6 4.5q0-2 2-1l12 7.5q1.5 1 0 2L8 20.5q-2 1-2-1Z',menu:'M3 5h18M3 12h18M3 19h18',
+ copy:'M9 9h12v12H9zM15 6V3H3v12h3',pen:'m4 16 13-13 4 4-13 13-5 1ZM14 6l4 4',
+ flow:'M5 3h5v5H5zM14 16h5v5h-5zM7.5 8v8q0 2 2 2H14M15 6h6m-3-3v6',
+ expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5',closeup:'M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4',
+};
+const I=(k,w=16)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${k==='more'?3.6:k==='check'||k==='layers'?2.25:1.7}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
+const B=(act,label,cls='',before='',after='',attrs='')=>`<button type="button" data-do="${act}" class="${cls}" ${attrs}>${before?I(before):''}${label}${after?I(after):''}</button>`;
+const ico=(act,label,sym,cls='')=>B(act,'','icon '+cls,sym,'',`aria-label="${label}" title="${label}"`);
+const count=v=>v.toLocaleString('ko-KR');
+const cat=['운영','셋업','장애대응'];
+const workflows=[
+ {name:'인터락 메시지 전송 확인',desc:'EES에서 보낸 점검 대상 설비의 메시지가 MES에 도착했는지 확인합니다.',cat:0,steps:[
+  ['점검 대상 설비 조회','점검할 설비 목록 가져오기','설비 120대','점검 설비 조회','/equipment'],
+  ['EES 송신 이력 조회','EES가 보낸 메시지 조회','1,248건','송신 이력 검색','/batches'],
+  ['대상 메시지 추출','대상 설비의 메시지만 추리기','328건','인터락 메시지 추출','/messages'],
+  ['MES 수신 대조','수신 기록이 없는 메시지 찾기','기록 없음 2건','MES 미수신 내역 대조','/unmatched'],
+  ['후속 조치','수신 기록이 없는 건 검토','검토 완료']
+ ]},
+ {name:'교대 전 설비 점검',desc:'교대 전에 설비 상태를 확인하고 이상 내역을 인계합니다.',cat:0,steps:[
+  ['설비 외관 확인','설비 외관 확인','확인 완료','','','누유나 파손이 없는지 확인하세요.'],
+  ['발생 알람 확인','발생 알람 조회','조회 완료','설비 알람 조회','/equipment/{equipmentId}/alarms'],
+  ['점검 결과 기록','점검 결과 기록','기록 확인','','','발생 알람과 이상 내역을 교대 일지에 기록하고 담당자에게 인계하세요.']]},
+ {name:'신규 설비 등록 확인',desc:'설비 등록 정보와 실제 설비의 연결 상태를 확인합니다.',cat:1,steps:[
+  ['등록 정보 확인','설비 식별 정보 확인','확인 완료','','','설비에 표시된 코드와 등록한 설비 코드를 대조하세요.'],
+  ['연결 상태 확인','통신 상태 점검','확인 완료','','','최근 통신 상태를 확인하고 설비에서 보낸 값이 정상인지 점검하세요.']]},
+ {name:'메시지 지연 대응',desc:'전송이 늦어진 구간을 확인하고 정상 수신 여부를 점검합니다.',cat:2,steps:[
+  ['지연 구간 확인','최초 지연 시각 확인','확인 완료','','','메시지의 송신 시각과 수신 시각을 비교해 지연이 시작된 구간을 확인하세요.'],
+  ['수신 상태 점검','지연 메시지 수신 확인','확인 완료','','','해당 시간대에 누락된 메시지와 뒤늦게 수신된 메시지를 구분하세요.'],
+  ['조치 결과 기록','담당자 인계 확인','확인 완료','','','조치한 내용과 남은 문제를 정리해 담당자에게 전달하세요.']]}
+];
+const longWorkflow = {
+  name: '신규 라인 가동 전 점검',
+  desc: '신규 생산 라인의 설비 정보와 수집 데이터, MES 연동 결과를 대조하고 운영팀에 인계할 준비가 됐는지 확인합니다.',
+  cat: 1,
+  steps: [
+    ['점검 대상 확정', '신규 라인의 공장·동·라인명 대조', '확인 완료', '', '', '가동 승인 요청서에 적힌 공장과 생산동, 라인이 EMS에서 선택한 대상과 일치하는지 확인하세요.'],
+    ['배치도 확인', '최종 승인 배치도와 설비 위치 비교', '확인 완료', '', '', '배치도의 개정 번호가 최신이고 설비별 위치가 EMS 화면과 일치하는지 확인하세요.'],
+    ['라인 코드 대조', 'EMS와 MES의 생산 라인 코드 비교', '확인 완료', '', '', '두 시스템에서 신규 라인 코드가 같은 생산 라인을 가리키는지 확인하세요.'],
+    ['설비 목록 점검', '인수 대상 설비 목록과 EMS 등록 대수 대조', '확인 완료', '', '', '인수 목록의 설비가 빠짐없이 등록됐고 다른 라인의 설비가 섞이지 않았는지 확인하세요.'],
+    ['설비 식별 정보', '자산대장과 설비별 모델명·제조번호 대조', '확인 완료', '', '', '모델명이 같은 설비도 제조번호로 구분할 수 있고 각 번호가 자산대장과 일치하는지 확인하세요.'],
+    ['중복 등록 점검', '기존 라인과 중복된 설비 코드 확인', '확인 완료', '', '', '기존 라인에서 옮겨 온 설비가 양쪽 라인에 동시에 운영 대상으로 표시되지 않는지 확인하세요.'],
+    ['공정 연결 확인', '공정 순서와 설비별 소속 공정 대조', '확인 완료', '', '', '공정 흐름도에서 각 설비가 맡은 공정과 EMS에 표시된 공정이 같은지 확인하세요.'],
+    ['품목 범위 확인', '신규 라인 생산 품목과 적용 품목 목록 비교', '확인 완료', '', '', '양산 예정 품목이 모두 보이고 시험 전용 품목은 양산 대상에서 제외됐는지 확인하세요.'],
+    ['담당 조직 확인', '설비별 운영 부서와 담당자 확인', '확인 완료', '', '', '각 설비에 표시된 운영 부서와 담당자가 최신 업무 분장표와 일치하는지 확인하세요.'],
+    ['교대 일정 확인', '주간·야간 근무조의 인계 시각 대조', '확인 완료', '', '', 'EMS의 근무조 표시가 현지 교대 일정표의 시작 시각과 종료 시각을 따르는지 확인하세요.'],
+    ['시각 기준 확인', '공장 현지 시각과 수집 이력의 시간대 대조', '확인 완료', '', '', '같은 설비 이벤트를 현지 시각으로 환산했을 때 원본과 EMS에 표시된 발생 시각이 일치하는지 확인하세요.'],
+    ['수집 항목 확인', '설비 모델별 필수 수집 항목과 실제 수신 항목 대조', '확인 완료', '', '', '모델별 수집 명세에 있는 필수 항목이 최근 수신 내역에 모두 나타나는지 확인하세요.'],
+    ['단위 확인', '압력·온도·전력량의 표시 단위 대조', '확인 완료', '', '', 'EMS에 표시된 측정 단위와 설비별 수집 명세의 단위가 일치하는지 확인하세요.'],
+    ['측정값 정밀도', '원본 값과 화면의 소수점 표시 비교', '확인 완료', '', '', '같은 시각의 원본 측정값이 항목별 표시 자릿수에 맞게 반올림됐는지 확인하세요.'],
+    ['수집 주기 확인', '연속 수신 기록의 시간 간격 비교', '확인 완료', '', '', '대표 설비의 연속 수신 간격이 수집 명세에 정한 주기와 허용 범위에 맞는지 확인하세요.'],
+    ['데이터 공백 확인', '시운전 중 수신 기록이 비어 있는 구간 검토', '확인 완료', '', '', '수신 기록이 비어 있는 모든 구간에 계획 정지 등 확인된 사유가 있는지 점검하세요.'],
+    ['중복 데이터 확인', '재전송된 측정값의 중복 집계 여부 확인', '확인 완료', '', '', '같은 설비와 시각의 재전송 데이터가 집계 결과에 한 번만 반영됐는지 확인하세요.'],
+    ['설비 상태 대조', '시운전 일지와 가동·대기·정지 이력 비교', '확인 완료', '', '', '시운전 일지에 기록한 상태 변화가 EMS 이력에 같은 순서로 표시되는지 확인하세요.'],
+    ['알람 분류 확인', '발생 알람 코드와 화면의 명칭·등급 대조', '확인 완료', '', '', '시운전 중 기록된 알람의 명칭과 등급이 승인된 알람 목록과 일치하는지 확인하세요.'],
+    ['연동 범위 확인', 'MES 연동 대상 설비와 송수신 대조 시간대 확인', '확인 완료', '', '', '송수신을 대조할 설비 목록과 조회 시간대가 이번 시운전 기록에 포함되는지 확인하세요.'],
+    ...workflows[0].steps,
+    ['작업지시 대조', 'MES 작업지시 번호와 설비 생산 이력 연결 확인', '확인 완료', '', '', '표본 작업지시를 열었을 때 해당 품목과 생산 설비의 이력만 연결되는지 확인하세요.'],
+    ['생산 수량 검증', '완료된 작업지시별 생산 수량 합계 대조', '확인 완료', '', '', '같은 작업지시의 설비별 생산 수량 합계와 MES 완료 실적이 일치하는지 확인하세요.'],
+    ['불량 내역 검증', '불량 사유별 발생 건수와 검사 기록 비교', '확인 완료', '', '', '검사 기록의 불량 사유와 건수가 같은 생산 이력의 품질 집계에 반영됐는지 확인하세요.'],
+    ['가동 시간 검증', '계획 정지 시간을 제외한 가동 실적 검토', '확인 완료', '', '', '생산 일지와 같은 시간 범위에서 계획 정지 구간이 가동 시간에 더해지지 않았는지 확인하세요.'],
+    ['교대 집계 확인', '자정을 넘긴 야간조의 작업 실적 귀속 확인', '확인 완료', '', '', '자정 전후의 작업 실적이 공장 기준에 따라 해당 야간조에 누락이나 중복 없이 합산됐는지 확인하세요.'],
+    ['현황 화면 확인', '라인 요약과 개별 설비의 최신 상태 비교', '확인 완료', '', '', '같은 갱신 시각을 기준으로 라인 요약의 상태별 대수와 설비 상세 목록의 대수가 일치하는지 확인하세요.'],
+    ['일일 보고서 검토', '생산 일보와 EMS 조회 결과의 수량·기간 대조', '확인 완료', '', '', '일보의 대상 라인과 집계 기간이 EMS 조회 조건과 같고 생산 수량도 일치하는지 확인하세요.'],
+    ['사용 권한 확인', '교대 근무자와 관리자의 업무별 접근 범위 대조', '확인 완료', '', '', '역할별 화면 확인 기록에서 조회와 변경 가능 범위가 승인된 권한표와 일치하는지 확인하세요.'],
+    ['변경 이력 검토', '설비 정보 변경 전후 값과 승인 내역 대조', '확인 완료', '', '', '최근 변경한 설비 정보의 이전 값과 변경값, 반영 일시가 승인 내역과 일치하는지 확인하세요.'],
+    ['장애 대응 인계', '교대조별 장애 연락망과 미수신 메시지 대응 절차 확인', '확인 완료', '', '', '주간조와 야간조가 모두 최신 연락망과 메시지 미수신 시 참고할 절차를 찾을 수 있는지 확인하세요.'],
+    ['운영 교육 확인', '교대조별 교육 이수와 실습 기록 검토', '확인 완료', '', '', '각 교대조의 인수 담당자가 설비 상태 조회와 알람 확인 실습을 마쳤는지 교육 기록에서 확인하세요.'],
+    ['미결 사항 검토', '남은 조치별 담당자·기한과 가동 영향 확인', '확인 완료', '', '', '미결 항목마다 담당자와 기한이 정해졌고 가동을 보류해야 할 항목이 남아 있지 않은지 확인하세요.'],
+    ['점검 근거 정리', '시운전 보고서와 연동 점검 결과의 참조 경로 확인', '확인 완료', '', '', '인수 문서에 연결된 시운전 보고서와 송수신 대조 결과를 운영팀이 열람할 수 있는지 확인하세요.'],
+    ['운영팀 인수 확인', '생산·설비·시스템 담당자의 인수 의견 대조', '확인 완료', '', '', '각 담당 부서의 인수 의견이 기록됐고 보완 요청의 처리 결과를 확인할 수 있는지 점검하세요.'],
+    ['가동 전 최종 검토', '신규 라인 가동 승인 요청 자료의 누락 여부 확인', '확인 완료', '', '', '최종 점검표에 대상 라인과 점검 결과, 운영팀 인수 기록이 모두 첨부돼 승인 요청을 검토할 수 있는지 확인하세요.']
+  ]
+};
+
+const lineId=workflows.push(longWorkflow)-1;
+const alarms={'EQ-001':[['F101','점검 필요'],['W204','조치 중']],'EQ-002':[],'EQ-003':[['F305','확인 대기']]};
+const checks=['MES에서 조회 시간대를 넓혀 다시 확인했습니다.','기록이 계속 없는 경우 메시지 번호와 송신 시각을 MES 담당자에게 전달했습니다.'];
+const history=[],groups=[true,false,false],chat=[];
+let serial=0;
+const now=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul'});
+const addLog=(r,text,n=-1,time=now())=>r.log.unshift({text,n,time});
+function newRun(w,seed=false){
+ const r={w,serial:w===lineId&&seed?0:++serial,start:seed?(w===lineId?'08:18:00':'09:00:00'):now(),done:0,status:'진행 중',eq:'EQ-001',marks:[false,false],log:[],times:[],grades:[],attempts:[]};
+ history.unshift(r);addLog(r,'업무 시작',-1,r.start);
+ if(seed){
+   const data=workflows[w].steps,startAt=data.indexOf(workflows[0].steps[0]);
+   for(let i=0;i<startAt;i++){
+     r.grades[i]='적합';
+     complete(r,i,'적합','08:'+String(20+2*i)+':00');
+   }
+   for(let n=0;n<4;n++)complete(r,startAt+n,workflows[0].steps[n][2],['09:00:03','09:10:01','09:10:03','09:10:05'][n]);
+ }
+ return r;
+}
+function complete(r,n,summary,ts=now()){
+ r.done=n+1;r.times[n]=ts;r.attempts[n]=(r.attempts[n]||0)+1;
+ addLog(r,workflows[r.w].steps[n][1]+' · '+summary,n,ts);
+}
+const seed=newRun(0,true),lineRun=newRun(lineId,true);
+const query=new URLSearchParams(location.search);
+let which=query.get('work')==='shift'?1:query.get('work')==='line'?lineId:0;
+groups[workflows[which].cat]=true;
+let run=query.get('run')==='active'?(which===lineId?lineRun:which===0?seed:null):null;
+let stage=run?run.done-1:0,tab='work',expanded=false;
+let compact=false,mobileNav=false,scope='전체 공장',filter='missing',term='',page=0,bin=-1,hover=-1,returnTo=null,dense=false;
+const modal=$('#dialog'),wf=()=>workflows[which],steps=()=>wf().steps,activeRuns=()=>history.filter(r=>r.w===which&&r.status==='진행 중'),live=()=>run?.status==='진행 중';
+const narrow=()=>matchMedia('(max-width: 900px)').matches;
+const getTitle=()=>run?run.status+' · v1':'최신 게시본 v1';
+const label=(r,i)=>r.w===1&&i===1?'알람 '+alarms[r.eq].length+'건':r.grades[i]||workflows[r.w].steps[i][2];
+function drawNav(){
+ const nav=$('#nav');
+ nav.innerHTML=`<div class="logo"><span>${I('layers',20)}</span><b>EES Workflow</b>${ico('side','메뉴 접기','side')}</div>
+ <div class="switch">${B('pick-work','업무','on','jobs')}${B('workspace','워크스페이스','','tool')}</div>
+ <div class="navmain">
+ <div class="loc">${B('scope','<span>공장</span><strong>'+scope+'</strong>','','factory','down')}${B('system','<span>시스템</span><strong>EMS</strong>','','server','down')}</div>
+ ${B('find','업무 검색<kbd>⌘ K</kbd>','navbtn','search')}${B('history','실행 기록','navbtn','clock')}${B('chatlog','대화 기록','navbtn','chat')}
+ <div class="divider"></div>
+ <div class="subhead">업무 절차</div>
+ ${cat.map((c,i)=>`<div class="group">${B('group:'+i,c,'navbtn category',['ops','setup','problem'][i],'down','aria-expanded="'+groups[i]+'"')}
+ <div class="navitems" ${groups[i]?'':'hidden'}>${workflows.map((w,j)=>w.cat===i?B('work:'+j,w.name,'navitem'+(which===j?' selected':''),'','',which===j?'aria-current="page"':''):'').join('')}</div></div>`).join('')}
+ </div>
+ <div class="user"> <span class="avatar">김</span><div><b>김서진</b><small>설비 운영팀</small></div>${ico('prefs','화면 설정','cog')}</div>`;
+ $('#nav kbd').textContent=(navigator.platform.includes('Mac')?'⌘ ':'Ctrl ')+'K';
+ layout();
+}
+function layout(){
+ const small=narrow();
+ $('.shell').classList.toggle('slim',!small&&compact);
+ $('.shell').classList.toggle('drawer',small&&mobileNav);
+ $('#nav').inert=small&&!mobileNav||!small&&compact;
+ $('main').inert=small&&mobileNav;
+ $('.shade').hidden=!(small&&mobileNav);
+}
+function head(){
+ $('#top').innerHTML=`<div class="row crumb">${ico('side','업무 메뉴 열기','menu','navopen')}<b>업무</b>${I('right',13)}<span>${cat[wf().cat]}</span>
+ <span class="context">${I('right',13)}${scope} · EMS</span></div>
+ <div class="row"><small class="stamp">49 · 2판 · 시안 · 저장·실행 안 됨</small>${B('chat','대화','quiet chat','chat')}</div>`;
+}
+function heading(){
+ const total=steps().length,ready=live()&&run.done===total;
+ let action='';
+ if(!run){
+   const n=activeRuns().length;
+   if(n)action+=B('ongoing','진행 중 '+n+'건',which===3?'outline':'primary','','down');
+   if(!n||which===3)action+=B('start','시작','primary','play');
+ }else if(ready)action=B('end','끝내기','primary','check');
+ else if(live()&&stage!==run.done)action=B('continue',inIndex()?((run.done+1)+'단계 이어서 하기'):which===0&&run.done===4?'후속 조치 검토':'이어서 하기','primary','','arrow');
+ else if(live()&&tab==='logs')action=B('continue','진행 위치로','primary','','arrow');
+ if(run)action+=ico('more','진행 건 메뉴','more','outline');
+ return `<div class="heading"><div class="titles"><div class="titleline"><h1>${wf().name}</h1><span class="version ${live()?'live':''}">${getTitle()}</span></div>
+ <p>${wf().desc}</p></div><div class="row actions">${action}</div></div>
+ <div class="tabs"><div class="row">${B('tab:work','업무 내용','tab '+(tab==='work'?'sel':''),'','','aria-pressed="'+(tab==='work')+'"')}${B('tab:logs','실행 기록','tab '+(tab==='logs'?'sel':''),'','','aria-pressed="'+(tab==='logs')+'"')}</div>
+ ${run?B('latest','최신 게시본 v1 보기','subtle','','jump'):''}</div>`;
+}
+function tracker(){
+ return `<div class="toolbar"><div class="row"><b>작업 순서</b><span class="meter">${run?'<strong>'+run.done+'</strong> / '+steps().length+' 완료':steps().length+'단계'}</span></div>
+ ${B('all',expanded?'모두 접기':'모두 펼치기','subtle',expanded?'closeup':'expand')}</div>
+ <div class="tracker" aria-label="단계 선택" style="--cols:${steps().length}">
+ ${steps().map(([name],i)=>{
+  let done=run&&i<run.done,review=live()&&i===run.done;
+  return B('step:'+i,`<span class="node">${done?I('check',15):i+1}</span><span class="steptext"><b class="full">${name}</b><b class="brief">${which===0?['설비 조회','송신 이력','대상 추출','수신 대조','후속 조치'][i]:name}</b><small>${done?label(run,i):review?'확인 필요':run?'대기':which===0?['설비 코드','조회 번호','메시지 번호','수신 기록','담당자 확인'][i]:steps()[i][3]?'도구 실행':'담당자 확인'}</small></span>`,'step '+(i===stage?'here ':'')+(done?'done ':'')+(review?'ready':''),'','',`aria-pressed="${i===stage}" aria-label="${i+1}단계 ${name} ${done?'완료':review?'확인 필요':''}"`)
+ }).join('')}</div>`;
+}
+function logs(){
+ return `<div class="toolbar"><b>${run?'이번 진행 건':'실행 내역'}</b>${run?B('history','다른 진행 건 보기','subtle','clock'):''}</div>${run?
+ '<div class="loglist">'+run.log.map(l=>`<div class="logrow"><time>${l.time}</time><div>${esc(l.text)}</div>${l.n>=0&&l.n<run.done?B('step:'+l.n,'작업 보기','subtle','','right'):''}</div>`).join('')+'</div>':runList(history.filter(r=>r.w===which))}`;
+}
+function draw(reset=true){
+ const useIndex=tab==='work'&&inIndex();
+ $('#paper').classList.toggle('is-index',useIndex);
+ drawNav();head();
+ $('#paper').innerHTML=heading()+(tab==='logs'?logs():useIndex?stageSpace():tracker()+(returnTo?B('return','돌아가기','subtle back','back'):'')+steps().map((s,i)=>expanded||stage===i?section(i):'').join(''));
+ if(reset)$('#scroll').scrollTop=0;
+ if(useIndex){mountIndex();return}
+ if(tab==='work'){
+   const item=$('.step.here');
+   if(item&&narrow())$('.tracker').scrollLeft=0;
+ }
+}
+function notice(text){clearTimeout(notice.timer);$('#hint').textContent=text;notice.timer=setTimeout(()=>$('#hint').textContent='',2700)}
+
+
+/* Separate viewed position, review position and the index's own search/scroll state. */
+let navText='',navState='all',navTop=null,folded=false,sheet=false;
+const inIndex=()=>steps().length>5||steps().some(([title])=>title.length>16);
+const interlockNumber=i=>workflows[0].steps.indexOf(steps()[i]);
+const positionOf=n=>steps().indexOf(workflows[0].steps[n]);
+const reviewed=i=>run&&i<run.done;
+const statusOf=i=>reviewed(i)?'done':live()&&i===run.done?'next':'waiting';
+const states={all:'전체',next:'확인 필요',waiting:'대기',done:'완료'};
+const two=n=>String(n).padStart(2,'0');
+function resetIndex(){
+ navText='';navState='all';navTop=null;
+}
+function selectionState(){
+ return {navText,navState,navTop:$('#stageList')?.scrollTop??navTop};
+}
+function keepIndex(){
+ if($('#stageList'))navTop=$('#stageList').scrollTop;
+}
+function restoreIndex(state){
+ navText=state.navText;navState=state.navState;navTop=state.navTop;
+}
+function stageNumbers(){
+ const q=navText.toLowerCase().replace(/\s/g,'');
+ const number=q.match(/^#?(\d+)(?:단계)?$/);
+ return steps().map((s,i)=>i).filter(i=>{
+  if(navState!=='all'&&statusOf(i)!==navState)return false;
+  if(number)return i+1===Number(number[1]);
+  return [steps()[i][0],steps()[i][1],steps()[i][3]].join(' ').toLowerCase().replace(/\s/g,'').includes(q);
+ });
+}
+function indexItems(){
+ const items=stageNumbers();
+ if(!items.length)return `<div class="idx-empty">해당하는 단계가 없습니다.${B('index-reset','전체 단계 보기','source')}</div>`;
+ const focusIndex=items.includes(stage)?stage:items[0];
+ const q=navText.trim().toLowerCase().replace(/\s/g,'');
+ return items.map(i=>{
+  const s=steps()[i],state=statusOf(i),note=q&&!/^\d/.test(q)&&!s[0].toLowerCase().replace(/\s/g,'').includes(q);
+  const name=states[state],selected=stage===i;
+  return `<button class="idx-item ${state}" type="button" data-do="pick-stage:${i}" data-idx="${i}" tabindex="${focusIndex===i?0:-1}" ${selected?'aria-current="step"':''} aria-label="${i+1}단계 ${s[0]}${run?', '+name:''}${note?', '+s[1]:''}">
+    <span class="idx-num">${two(i+1)}</span><span class="idx-name">${s[0]}${note?'<small>'+s[1]+'</small>':''}</span>
+    ${state==='done'?I('check',15):state==='next'?'<span class="idx-next">확인 필요</span>':selected?I('right',14):''}</button>`;
+ }).join('');
+}
+function indexMarkup(){
+ const total=steps().length;
+ return `<div class="idx-top"><div class="idx-label"><strong>단계 목록</strong><span class="idx-count">${run?'<b>'+run.done+'</b> / '+total+' 완료':total+'단계'}</span>
+ ${sheet?'':ico('fold-index','단계 목록 접기','side')}</div>
+ ${run?`<progress max="${total}" value="${run.done}" aria-label="완료한 단계"></progress>`:''}
+ <div class="idx-tools"><label class="idx-search">${I('search',15)}<input id="idx-query" autocomplete="off" placeholder="번호·단계·작업 검색" aria-label="단계 번호, 단계명 또는 작업명 검색" type="search" value="${esc(navText)}"></label>
+ ${run?`<label class="idx-select"><span>${states[navState]}</span>${I('down',14)}<select id="idx-status" aria-label="단계 상태 필터">${Object.entries(states).map(([k,v])=>`<option value="${k}" ${navState===k?'selected':''}>${v}</option>`).join('')}</select></label>`:''}</div>
+ <div id="idx-info" aria-live="polite"></div></div>
+ <div id="stageList" aria-label="전체 단계" role="navigation">${indexItems()}</div>
+ <div class="idx-end">${B('locate','선택한 단계','subtle','target') }${live()&&run.done<total?B('pending','진행 단계','subtle','','arrow'):''}</div>`;
+}
+function indexInfo(){
+ if(!$('#idx-info'))return;
+ const filtered=navState!=='all'||!!navText.trim();
+ $('#idx-info').innerHTML=filtered?'<span>'+stageNumbers().length+'단계 표시</span>'+B('index-reset','초기화','source'):'';
+}
+function positionList(force=false){
+ const list=$('#stageList');
+ if(!list)return;
+ indexInfo();
+ const selected=list.querySelector('[aria-current]');
+ if(!force&&navTop!==null)list.scrollTop=navTop;
+ if(selected){
+  const top=selected.offsetTop, h=selected.offsetHeight;
+  if(force||navTop===null||top<list.scrollTop||top+h>list.scrollTop+list.clientHeight)
+   list.scrollTop=Math.max(0,top-(list.clientHeight-h)/2);
+ }
+ navTop=list.scrollTop;
+}
+function filterIndex(){
+ const list=$('#stageList');if(!list)return;
+ list.innerHTML=indexItems();
+ indexInfo();list.scrollTop=0;navTop=0;
+ const name=$('.idx-select>span');if(name)name.textContent=states[navState];
+}
+function isCompactIndex(){
+ return $('#paper').clientWidth<856||innerHeight<625;
+}
+function setIndexAppearance(){
+ const box=$('.stage-work');if(!box)return;
+ const handheld=isCompactIndex(),collapsed=handheld||folded;
+ box.classList.toggle('collapsed',collapsed);
+ box.classList.toggle('handheld',handheld);
+ if(!sheet){
+   const host=$('#idx-host');
+   if(!collapsed&&!host.firstElementChild){host.innerHTML=indexMarkup();positionList()}
+   if(collapsed&&host.firstElementChild){keepIndex();host.replaceChildren()}
+ }
+}
+function selectFromSheet(){
+ const host=$('#idx-host');
+ keepIndex();sheet=true;host.replaceChildren();
+ openBox('단계 이동',indexMarkup());
+ modal.classList.add('idx-sheet');positionList();
+ if(!matchMedia('(pointer: coarse)').matches)$('#idx-query').focus({preventScroll:true});
+}
+function unmountSheet(){
+ if(!sheet)return;
+ keepIndex();sheet=false;
+ modal.replaceChildren();modal.classList.remove('idx-sheet');setIndexAppearance();
+}
+function navAction(action,n){
+ switch(action){
+  case 'fold-index':keepIndex();folded=true;setIndexAppearance();$('.idx-open').focus();break;
+  case 'open-index':
+    if(isCompactIndex())selectFromSheet();
+    else{folded=false;setIndexAppearance();positionList(true);$('#idx-query')?.focus()}
+    break;
+  case 'pick-stage':{
+    const restoreFocus=document.activeElement.matches('.idx-item')&&!sheet;
+    keepIndex();if(sheet)closeBox();returnTo=null;showStage(n);
+    if(restoreFocus)$('#stageList [aria-current]')?.focus({preventScroll:true});
+    else $('.stage-bar')?.focus({preventScroll:true});break;
+  }
+  case 'locate':navAction('index-reset');$('#stageList [aria-current]')?.focus({preventScroll:true});break;
+  case 'pending':if(sheet)closeBox();go('continue');break;
+  case 'index-reset':resetIndex();$('#idx-query').value='';if($('#idx-status'))$('#idx-status').value='all';filterIndex();positionList(true);$('#idx-query').focus({preventScroll:true});break;
+  case 'neighbor':if(n>=0&&n<steps().length){
+    const forward=n>stage;returnTo=null;showStage(n);
+    const btn=$('.'+(forward?'go-next':'go-prev'));
+    if(!btn.disabled)btn.focus({preventScroll:true});else $('.stage-bar').focus({preventScroll:true});
+  }break;
+  default:return false;
+ }
+ return true;
+}
+function stageSpace(){
+ const controls=B('neighbor:'+(stage-1),'','icon go-prev','left','','title="이전 단계" aria-label="이전 단계" '+(stage===0?'disabled':''))+
+  B('neighbor:'+(stage+1),'','icon go-next','right','','title="다음 단계" aria-label="다음 단계" '+(stage===steps().length-1?'disabled':''));
+ return `<div class="stage-work">
+ <aside id="idx-host" aria-label="단계 탐색"></aside>
+ <div class="stage-body"><div class="stage-bar" tabindex="-1" aria-label="선택한 단계" role="group">
+ ${B('open-index','단계 목록','idx-open outline','list')}
+ <div class="stage-title" aria-live="polite"><span>${stage+1} / ${steps().length}단계</span><b>${steps()[stage][0]}</b></div>
+ <div class="stage-arrows">${controls}</div></div>
+ <div class="stage-detail">${returnTo?B('return','돌아가기','subtle back','back'):''}${section(stage)}</div>
+ </div></div>`;
+}
+function mountIndex(){
+ setIndexAppearance();
+ positionList();
+}
+function indexKeys(e){
+ if(!e.target.matches('#idx-query,.idx-item'))return;
+ const rows=$$('#stageList .idx-item');
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='Escape'&&navText){
+   e.preventDefault();e.stopImmediatePropagation();$('#idx-query').value='';navText='';filterIndex();positionList(true);$('#idx-query').focus();return;
+ }
+ if(!rows.length)return;
+ if(e.target.id==='idx-query'&&e.key==='Enter'){e.preventDefault();rows[0].click();return}
+ const pos=rows.indexOf(e.target);
+ if(pos<0&&!['ArrowUp','ArrowDown'].includes(e.key))return;
+ const next={Home:0,End:rows.length-1,ArrowUp:pos<0?rows.length-1:pos-1,ArrowDown:pos+1,PageDown:pos+7,PageUp:pos-7}[e.key];
+ if(next!==undefined){
+  e.preventDefault();rows[Math.min(rows.length-1,Math.max(0,next))].focus();
+ }
+}
+document.addEventListener('focusin',e=>{
+ if(!e.target.matches('.idx-item'))return;
+ const last=$('#stageList [tabindex="0"]');
+ if(last)last.tabIndex=-1;
+ e.target.tabIndex=0;
+});
+document.addEventListener('keydown',indexKeys,true);
+modal.addEventListener('close',()=>{if(!modal.open)unmountSheet()});
+new ResizeObserver(()=>{setIndexAppearance()}).observe($('#paper'));
+
+const missing=MESSAGES.filter(x=>x.missing);
+const slot=x=>6*Number(x.sent.slice(3,5))+Math.floor(Number(x.sent.slice(6))/10);
+const bins=Array.from({length:60},(_,i)=>MESSAGES.filter(x=>slot(x)===i));
+const fmt=t=>'09:'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+const sourceLink=(n,text)=>B('source:'+n,text,'source','','jump');
+function transfer(index,finished){
+ const i=interlockNumber(index);
+ const linked=(prev,word,val)=>sourceLink(positionOf(prev),(positionOf(prev)+1)+'.1 '+word+(run&&run.done>positionOf(prev)?' '+val:''));
+ const input=[
+  '생산 라인 <em>지정값</em>',
+  '조회 시간 <em>지정값</em>',
+  linked(0,'설비 코드','120개')+'<br>'+linked(1,'조회 번호','EES-0910'),
+  linked(2,'메시지 번호','328건')+'<span class="fixed">조회 시간 · 지정값</span>'
+ ][i];
+ const out=['설비 코드','조회 번호 · 전체 송신 건수','대상 메시지','수신 기록 없음'][i];
+ const total=['120개','1,248건','328건','2건'][i];
+ const result=out+(finished?' <strong>'+total+'</strong>':'');
+ return `<div class="flow">
+ <div><small>${i>1?(run&&run.done>=index?'자동 입력':'확정 후 입력'):'입력'}</small><div>${input}</div></div>${I('arrow',17)}
+ <div><small>도구 동작</small>${B('api:'+index,steps()[index][3],'toolname','','down')}</div>${I('arrow',17)}
+ <div><small>${finished?'조회 결과':'예상 결과'}</small><div>${result}</div></div></div>`;
+}
+function timeChart(){
+ return `<div class="viz">
+ <div class="chart-head"><div class="row"><strong>송신 이력</strong><small>10초 단위</small></div>
+ <div class="legend"><span>수신 확인 <b>326</b></span><span>기록 없음 <b>2</b></span></div></div>
+ <div class="plot">
+ <div class="lines"><i>12</i><i>6</i><i>0</i></div>
+ <div class="bars" aria-label="09시부터 10분간의 메시지 수. 방향키로 10초씩 이동할 수 있습니다.">
+ ${bins.map((set,i)=>{
+  const m=set.find(x=>x.missing),sel=bin===i;
+  return `<button type="button" data-do="bin:${i}" data-bin="${i}" tabindex="${i===(bin<0?16:bin)?0:-1}" class="bar${m?' red':''}${sel?' picked':''}" aria-pressed="${sel}" aria-label="${fmt(i*10)}부터 송신 ${set.length}건, 수신 기록 없음 ${m?1:0}건">
+  <span style="height:${100*set.length/12}%">${m?'<i style="height:'+100/set.length+'%"></i>':''}</span></button>`;
+ }).join('')}</div>
+ <div id="tip" hidden></div>
+ <div class="axis">${Array.from({length:6},(_,i)=>'<span>'+fmt(i*120).slice(0,5)+'</span>').join('')}</div>
+ </div></div>`;
+}
+function showTip(index){
+ const tip=$('#tip');if(!tip)return;
+ const el=$('[data-bin="'+index+'"]');
+ $$('.bar.hot').forEach(b=>b.classList.remove('hot'));
+ if(!el){tip.hidden=true;return}
+ el.classList.add('hot');
+ const data=bins[index],m=data.find(x=>x.missing);
+ tip.innerHTML=`<b>${fmt(index*10)} – ${fmt(index*10+9)}</b><br>송신 ${data.length}건 · 기록 없음 ${m?1:0}건${m?'<br>'+m.code+' · '+m.id:''}`;
+ tip.hidden=false;
+ const w=$('.plot').clientWidth;
+ tip.style.left=Math.max(1,Math.min(w-tip.offsetWidth,(index+.5)*w/60-tip.offsetWidth/2))+'px';
+}
+const cols=['설비 코드','메시지 번호','송신 시각','수신 기록'];
+const cell=(x,show=true)=>[x.code,x.id,x.sent,...(show?[`<span class="state ${x.missing?'miss':''}">${x.missing?'기록 없음':'수신 확인'}</span>`]:[])];
+function grid(headers,rows,attr=''){
+ return `<div class="gridwrap"><table ${attr}><thead><tr>${headers.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead>
+ <tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+}
+function filtered(){
+ let arr=filter==='missing'?missing:MESSAGES;
+ if(bin>=0)arr=arr.filter(x=>slot(x)===bin);
+ const t=term.trim().toLowerCase();
+ return t?arr.filter(x=>[x.code,x.id,x.sent].join(' ').toLowerCase().includes(t)):arr;
+}
+function pageNav(no,length,prefix){
+ const total=Math.ceil(length/8);
+ return length<=8?'':`<div class="paginate"><small>${no*8+1}–${Math.min(length,no*8+8)} / ${length}건</small>
+ ${B(prefix+':prev','','icon','left','','aria-label="이전 8건" '+(!no?'disabled':''))}${B(prefix+':next','','icon','right','','aria-label="다음 8건" '+(no>=total-1?'disabled':''))}</div>`;
+}
+function tableBody(){
+ const list=filtered(),rows=list.slice(page*8,page*8+8);
+ if(!list.length)return `<div class="empty">일치하는 메시지가 없습니다. ${B('clear','필터 지우기','source')}</div>`;
+ return grid(cols,rows.map(x=>cell(x)),'id="records"')+pageNav(page,list.length,'page');
+}
+function dataArea(){
+ return `<div class="resultbar">
+ <div class="row filters">${B('filter:missing','기록 없음 <span>2</span>','filter','','','aria-pressed="'+(filter==='missing')+'"')}${B('filter:all','전체 <span>328</span>','filter','','','aria-pressed="'+(filter==='all')+'"')}</div>
+ ${bin>=0?B('unbin',fmt(bin*10)+' – '+fmt(bin*10+9),'remove','','x'):''}
+ <label class="search">${I('search',16)}<input id="query" autocomplete="off" type="search" aria-label="설비 코드나 메시지 번호 검색" placeholder="설비 코드, 메시지 번호 검색" value="${esc(term)}"></label>
+ </div><div id="tabular" aria-live="polite">${tableBody()}</div>`;
+}
+function jobControls(i){
+ if(!live()||run.done<i)return '';
+ if(i<run.done){
+   const impact=i+1<run.done;
+   return impact?B('impact:'+i,'영향 확인','subtle','refresh'):B('retry:'+i,steps()[i][3]?'다시 실행':'판정 변경','subtle','refresh');
+ }
+ if(which===1&&i===1&&run.times[i])return B('alarm-ok','결과 확인','primary','check');
+ return steps()[i][3]?B('execute:'+i,'실행','primary','play'):'';
+}
+function human(i,finished){
+ const can=live()&&run.done===i;
+ if(interlockNumber(i)===4){
+  const proof=run&&run.done>=i;
+  return `<div class="manual">
+  <p>조회 시간 안에 수신 기록이 없는 메시지입니다. 전송 실패 여부는 추가로 확인하세요.</p>
+  ${proof?grid(cols,missing.map(x=>cell(x))):''}
+  ${sourceLink(i-1,i+'.1 MES 수신 대조'+(proof?' · 2건':'') )}
+  <div class="checklist">${checks.map((s,k)=>`<label><input type="checkbox" data-mark="${k}" ${run?.marks[k]?'checked':''} ${can?'':'disabled'}>${s}</label>`).join('')}</div>
+  ${can?'<div class="row end">'+B('confirm-check','확인 완료','primary','check','',run.marks.every(Boolean)?'':'disabled')+'</div>':''}</div>`;
+ }
+ return `<div class="manual"><p>${steps()[i][5]}</p>
+ ${which===1&&i===2&&run?.done>=2?sourceLink(1,'2.1 발생 알람 확인 · '+label(run,1)):''}
+ ${can?`<fieldset class="radios"><legend>직접 판정</legend>${['적합','미흡','판단 불가'].map(v=>`<label><input type="radio" name="judgement" value="${v}" ${run.grades[i]===v?'checked':''}>${v}</label>`).join('')}</fieldset>
+ <div class="row end">${B('grade','판정 확정','primary','','',run.grades[i]?'':'disabled')}</div>`:finished?'<p>판정 · '+run.grades[i]+'</p>':''}</div>`;
+}
+function arrFor(n){
+ if(n===0)return EQUIPMENT.map(x=>[x]);
+ if(n===2)return MESSAGES.map(x=>cell(x,false));
+ return [];
+}
+function earlier(index,finished){
+ const i=interlockNumber(index);
+ const text=['선택한 라인의 점검 목록에서 설비 코드를 가져옵니다.','송신 이력을 묶어 조회 번호와 전체 송신 건수를 확인합니다.','점검 대상 설비에서 보낸 메시지만 추립니다.','지정된 시간에 MES 수신 기록을 찾을 수 없는 메시지를 조회합니다.'][i];
+ return `<div class="manual"><p>${text}</p>
+ ${finished?(i===1?grid(['조회 번호','전체 송신 건수'],[['EES-0910','1,248건']]):grid(i===0?[cols[0]]:cols.slice(0,3),arrFor(i).slice(0,3))+B('list:'+i,'결과 '+arrFor(i).length+'건 보기','subtle','','right')):''}
+ ${i<3?sourceLink(positionOf(i===2?3:2),(positionOf(i===2?3:2)+1)+(i===2?'.1 MES 수신 대조':'.1 대상 메시지 추출')+'에 '+(finished?'자동 입력':'확정 후 입력')):''}</div>`;
+}
+function alarmJob(i,finished){
+ const can=live()&&run.done===i;
+ finished=finished||Boolean(run?.times[i]);
+ return `<div class="flow"><div><small>설비 번호</small>
+ ${can?'<select id="equipment" aria-label="설비 번호">'+Object.keys(alarms).map(key=>'<option '+(key===run.eq?'selected':'')+'>'+key+'</option>').join('')+'</select>':finished?run.eq:'직접 입력'}</div>${I('arrow')}<div><small>도구 동작</small>${B('api:1','설비 알람 조회','toolname','','down')}</div>${I('arrow')}
+ <div><small>${finished?'조회 결과':'예상 결과'}</small>${finished?label(run,i):'알람 코드 · 알람 상태'}</div></div>
+ ${finished?(alarms[run.eq].length?grid(['알람 코드','알람 상태'],alarms[run.eq]):'<div class="empty">발생한 알람이 없습니다.</div>'):''}`;
+}
+function section(i){
+ const s=steps()[i],finished=run&&i<run.done;
+ let inner='';
+ if(!s[3])inner=human(i,finished);
+ else if(which===1)inner=alarmJob(i,finished);
+ else inner=transfer(i,finished)+(interlockNumber(i)===3&&finished?timeChart()+'<div id="results">'+dataArea()+'</div>':earlier(i,finished));
+ const status=finished?`<span class="receipt">${I('check',15)} 완료 · ${run.times[i]}</span>`:live()&&i>run.done&&!inIndex()?B('continue','선행 작업 확인','subtle','','right'):'';
+ if(inIndex()&&run&&i>run.done&&live())inner=`<div class="waiting-note">${I('time',15)}<span>${i}단계를 마치면 진행할 수 있습니다.</span></div>`+inner;
+ return `<section id="job${i}"  class="job"><div class="jobhead"><h2><span>${i+1}.1</span> ${s[1]}</h2>${status}<div class="right">${jobControls(i)}</div></div>${inner}</section>`;
+}
+function runList(rows){
+ if(!rows.length)return '<div class="empty">아직 실행 기록이 없습니다.</div>';
+ return rows.map(r=>`<div class="runrow"><div><strong>${workflows[r.w].name}</strong><small>${r.status} · v1 · ${r.start} 시작 · 작업 ${r.done} / ${workflows[r.w].steps.length} 완료</small></div>${B('open:'+r.serial,'열기','outline','','right')}</div>`).join('');
+}
+let listNo=0,listTerm='',listJob=0;
+const groupList=(items)=>'<div>'+items.join('')+'</div>';
+const menu=(a,label,sym='')=>B(a,label,'menuitem',sym,'right');
+function openBox(title,body,wide=false){
+ modal.className=title==='업무 대화'?'assistant':wide?'wide':'';
+ modal.innerHTML=`<div class="pophead"><h2 id="modal-title">${esc(title)}</h2>${ico('close','닫기','x')}</div><div class="popbody">${body}</div>`;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+ (modal.querySelector('[autofocus]')||modal.querySelector('button')).focus({preventScroll:true});
+}
+function closeBox(){unmountSheet();if(modal.open)modal.close();modal.innerHTML=''}
+function confirmBox(title,text,a,yes){
+ openBox(title,`<p>${esc(text)}</p><div class="foot">${B('close','취소','plain')}${B(a,yes,'primary')}</div>`);
+}
+function clearFilter(){filter='missing';term='';page=0;bin=-1}
+function refreshResults(){if($('#results'))$('#results').innerHTML=dataArea();$$('.bar').forEach(b=>{const sel=Number(b.dataset.bin)===bin;b.classList.toggle('picked',sel);b.setAttribute('aria-pressed',sel)})}
+function hideSide(){mobileNav=false;layout()}
+function choose(w,r=null){
+ closeBox();hideSide();which=w;run=r;groups[wf().cat]=true;
+ stage=r?Math.min(r.done,steps().length-1):0;
+ tab='work';expanded=false;returnTo=null;resetIndex();clearFilter();draw();
+}
+function showStage(n){
+ if(n<0||n>=steps().length)return;
+ keepIndex();stage=n;tab='work';expanded=false;
+ if(!stageNumbers().includes(n))resetIndex();
+ draw();if(narrow()&&!inIndex())$('.tracker').scrollIntoView({block:'start'});
+}
+function jumpTo(n){
+ const prior={stage,expanded,top:$('#scroll').scrollTop,detail:$('.stage-detail')?.scrollTop||0,
+  index:selectionState(),focus:document.activeElement?.dataset?.do,prior:returnTo};
+ returnTo=prior;showStage(n);$('.back')?.focus({preventScroll:true});
+}
+function advance(i,summary){
+ complete(run,i,summary);clearFilter();closeBox();returnTo=null;stage=i;expanded=false;keepIndex();if(!stageNumbers().includes(stage))resetIndex();draw();notice(summary+' · '+(run.done<steps().length?'다음 작업을 진행할 수 있습니다.':'모든 작업을 확인했습니다.'));
+}
+function runApi(i){
+ if(!live()||run.done!==i||!steps()[i][3])return;
+ const work=run;
+ const button=$('[data-do="execute:'+i+'"]');
+ if(button){button.disabled=true;button.textContent='조회 중…'}
+ openBox('조회 중',`<p>${steps()[i][3]} · 예시 결과를 불러오고 있습니다.</p>`);
+ setTimeout(()=>{
+  if(work!==run||work.done!==i||!live())return;
+  if(!modal.open||$('#modal-title')?.textContent!=='조회 중'){draw(false);return}
+  closeBox();
+  if(which===1){run.times[i]=now();addLog(run,run.eq+' · '+label(run,i)+' 조회');draw();notice('조회 결과를 확인해 주세요.');return}
+  advance(i,label(run,i));
+ },420);
+}
+function retry(i){
+ if(!live())return;
+ closeBox();run.done=i;if(i<=positionOf(4))run.marks=[false,false];run.times.length=i;run.grades.length=i;
+ addLog(run,(i+1)+'.1 재검토 · 이후 작업 확인 초기화');clearFilter();showStage(i);
+ if(steps()[i][3]&&interlockNumber(i)>=0)runApi(i);
+}
+function detail(index){
+ const i=interlockNumber(index);
+ const s=steps()[index],rows=which===1?[['설비 번호','equipmentId','직접 입력']]:[
+ [['생산 라인','line','지정값']],[['조회 시간','range','지정값']],
+ [['대상 설비 코드','targets',(positionOf(0)+1)+'.1 설비 코드'],['조회 번호','batch',(positionOf(1)+1)+'.1 조회 번호']],
+ [['메시지 번호','ids',(positionOf(2)+1)+'.1 메시지 번호'],['조회 시간','range','지정값']]
+ ][i];
+ const fields=which===1?'알람 코드 (code) · 알람 상태 (state)':['설비 코드 (code)','조회 번호 (batch) · 전체 송신 건수 (count)','설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent)','설비 코드 (code) · 메시지 번호 (id) · 송신 시각 (sent) · 수신 기록 (state)'][i];
+ openBox('API 상세',`<b>${s[3]} · v1</b><div class="mono">GET ${s[4]}</div>${grid(['입력','API 필드','출처'],rows)}<b>응답 항목</b><p>${fields}</p>`);
+}
+function fillList(){
+ const data=arrFor(listJob).filter(row=>row.join(' ').toLowerCase().includes(listTerm.toLowerCase().trim()));
+ $('#list-body').innerHTML=data.length?grid(listJob===0?['설비 코드']:cols.slice(0,3),data.slice(listNo*8,listNo*8+8))+pageNav(listNo,data.length,'listpage'):'<div class="empty">일치하는 결과가 없습니다.</div>';
+}
+function find(t=''){
+ $('#found').innerHTML=workflows.map((w,i)=>w.name.toLowerCase().includes(t.toLowerCase().trim())?menu('work:'+i,w.name):'').join('')||'<div class="empty">검색 결과가 없습니다.</div>';
+}
+function dialogChat(){
+ openBox('업무 대화',`<small>${wf().name} · 예시 답변</small>
+ <div class="popupchat">${chat.filter(x=>x.w===which).map(t=>'<div class="bubble '+(t.user?'mine':'')+'">'+esc(t.text)+'</div>').join('')||'<p>현재 업무의 진행 상황과 다음 작업을 확인할 수 있습니다.</p>'}</div>
+ ${B('ask','다음에 할 일은 무엇인가요?','source')}
+ <form id="send" class="send"><input type="text" aria-label="업무에 대해 질문" maxlength="300" class="field" placeholder="업무에 대해 질문" autocomplete="off"><button type="submit" class="primary">보내기</button></form>`);
+ $('.popupchat').scrollTop=$('.popupchat').scrollHeight;
+}
+function ask(text){
+ if(!text.trim())return;
+ const next=live()?(run.done===steps().length?'모든 작업을 확인했습니다. 끝내기를 눌러 진행 건을 마무리하세요.':(run.done+1)+'단계 ‘'+steps()[run.done][1]+'’을 진행하세요.'+(interlockNumber(run.done)===4?' 수신 기록이 없는 두 건의 조회 시간을 넓혀 다시 확인하세요.':'')):run?'현재 건은 '+run.status+' 상태입니다.':activeRuns().length?'진행 중인 건을 먼저 열어 주세요.':'시작을 눌러 새 업무를 열어 주세요.';
+ chat.push({w:which,user:true,text},{w:which,user:false,text:next});dialogChat();
+}
+function go(code){
+ const [a,v]=code.split(':'),n=Number(v);
+ if(navAction(a,n))return;
+ switch(a){
+ case 'close':closeBox();break;
+ case 'side':
+  if(narrow())mobileNav=!mobileNav;else compact=!compact;
+  layout();(mobileNav||(!narrow()&&!compact)?$('#nav [data-do="side"]'):$('.navopen')).focus();break;
+ case 'pick-work':case 'find':
+  openBox('업무 검색','<input type="search" id="find" autofocus class="field" aria-label="업무 이름" placeholder="업무 이름 검색"><div id="found"></div>');find();break;
+ case 'workspace':
+  openBox('워크스페이스',`<p>등록 화면은 48번 시안에서 열립니다.</p>${groupList([['업무 절차 등록',''],['도구 등록','?view=tools']].map(([name,s])=>'<a class="menuitem" rel="noopener noreferrer" target="_blank" href="'+REGISTRATION+s+'">'+name+I('jump')+'</a>'))}`);break;
+ case 'scope':case 'system':openBox('작업 위치',`<div class="detail"><span>공장</span><strong>전체 공장</strong></div><div class="detail"><span>시스템</span><strong>EMS</strong></div><small>이 시안은 전체 공장에서 함께 쓰는 EMS 업무를 보여 줍니다.</small>`);break;
+ case 'prefs':openBox('화면 설정',`<label class="choice"><input type="checkbox" id="dense" ${dense?'checked':''}>간결한 보기</label>${B('reset','시안 처음 상태로','outline','refresh')}`);break;
+ case 'reset':location.reload();break;
+ case 'group':groups[n]=!groups[n];drawNav();$('#nav [data-do="'+code+'"]').focus();break;
+ case 'work':choose(n);break;
+ case 'latest':choose(which);break;
+ case 'ongoing':openBox('진행 중인 업무',runList(activeRuns()));break;
+ case 'history':openBox('실행 기록',runList(history));break;
+ case 'open':{const r=history.find(x=>x.serial===n);if(r)choose(r.w,r);break}
+ case 'start':if(which===3||!activeRuns().length){choose(which,newRun(which));notice('새 진행 건을 시작했습니다.')}break;
+ case 'more':openBox('진행 건 · v1',`<b>${wf().name}</b><div>${run.start} 시작 · 작업 ${run.done} / ${steps().length} 완료</div>${groupList([menu('latest','최신 게시본 v1 보기','jump'),menu('tab:logs','실행 기록','clock'),live()?menu('cancel','진행 취소','x'):''])}`);break;
+ case 'cancel':openBox('진행을 취소할까요?',`<label class="fields">취소 사유<textarea id="reason" maxlength="240" autofocus></textarea></label><div class="foot">${B('close','돌아가기','plain')}${B('cancel-yes','진행 취소','primary','','','disabled')}</div>`);break;
+ case 'cancel-yes':if($('#reason').value.trim()){run.status='취소';addLog(run,'진행 취소 · '+$('#reason').value.trim());closeBox();draw();notice('진행을 취소했습니다.')}break;
+ case 'end':confirmBox('업무를 끝낼까요?',steps().length+'개 작업을 모두 확인했습니다. 종료한 건은 실행 기록에서 확인할 수 있습니다.','finish','끝내기');break;
+ case 'finish':if(live()&&run.done===steps().length){run.status='종료';addLog(run,'업무 종료');closeBox();tab='logs';draw();notice('업무를 마쳤습니다.')}break;
+ case 'chat':dialogChat();break;
+ case 'chatlog':openBox('대화 기록',groupList(workflows.map((w,i)=>chat.some(c=>c.w===i)?menu('chatfor:'+i,w.name,'chat'):'').filter(Boolean))+(chat.length?'':'<p>아직 대화가 없습니다.</p>')+B('chat','현재 업무 대화','outline'));break;
+ case 'chatfor':if(which!==n)choose(n);dialogChat();break;
+ case 'ask':ask('다음에 할 일은 무엇인가요?');break;
+ case 'tab':keepIndex();closeBox();tab=v;returnTo=null;draw();break;
+ case 'step':returnTo=null;showStage(n);break;
+ case 'source':jumpTo(n);break;
+ case 'return':if(returnTo){
+  const previous=returnTo;
+  stage=previous.stage;expanded=previous.expanded;restoreIndex(previous.index);
+  returnTo=previous.prior;draw();$('#scroll').scrollTop=previous.top;
+  if($('.stage-detail'))$('.stage-detail').scrollTop=previous.detail;
+  if(previous.focus)$('[data-do="'+previous.focus+'"]')?.focus({preventScroll:true});
+ }break;
+ case 'continue':returnTo=null;showStage(Math.min(run.done,steps().length-1));$('.stage-bar')?.focus({preventScroll:true});break;
+ case 'all':expanded=!expanded;returnTo=null;draw();break;
+ case 'api':detail(n);break;
+ case 'filter':filter=v;bin=-1;page=0;refreshResults();break;
+ case 'page':page+=v==='next'?1:-1;$('#tabular').innerHTML=tableBody();break;
+ case 'bin':bin=n===bin?-1:n;filter=bin>=0?'all':'missing';page=0;term='';showTip(-1);refreshResults();break;
+ case 'unbin':bin=-1;page=0;refreshResults();break;
+ case 'clear':clearFilter();refreshResults();break;
+ case 'list':listJob=n;listTerm='';listNo=0;openBox('조회 결과 · '+arrFor(n).length+'건','<input id="list-query" aria-label="결과 검색" type="search" placeholder="결과 검색" class="field" autofocus><div id="list-body"></div>',true);fillList();break;
+ case 'listpage':listNo+=v==='next'?1:-1;fillList();break;
+ case 'execute':runApi(n);break;
+ case 'impact':case 'retry':{
+  const tip=n+1<run.done?'다음 작업을 다시 확인해야 합니다. '+steps().slice(n+1,run.done).map(x=>x[0]).join(', '):'기존 결과는 실행 기록에 남습니다.';
+  confirmBox(steps()[n][3]?'다시 실행할까요?':'판정을 변경할까요?',tip,'redo:'+n,steps()[n][3]?'다시 실행':'판정 변경');break}
+ case 'redo':retry(n);break;
+ case 'confirm-check':if(live()&&interlockNumber(run.done)===4&&run.marks.every(Boolean))advance(run.done,'후속 조치 확인 완료');break;
+ case 'grade':if(live()&&run.grades[run.done]){
+  const i=run.done,g=run.grades[i];
+  if(g==='적합')advance(i,g);
+  else{addLog(run,steps()[i][1]+' · '+g+' · 재확인 필요',i);draw();openBox('재확인 필요','<p>'+g+' 판정을 기록했습니다. 해당 작업을 다시 확인하고 적합 판정을 확정하면 다음 단계로 이동할 수 있습니다.</p>')}
+ }break;
+ case 'alarm-ok':if(which===1&&live()&&run.done===1&&run.times[1])advance(1,label(run,1));break;
+ }
+}
+const REGISTRATION='design-mock-48-registration-pair.html';
+$('#w49').addEventListener('click',e=>{
+ const el=e.target.closest('[data-do]');if(el&&!el.disabled){go(el.dataset.do);return}
+ if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBox()}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='idx-query'){navText=t.value;filterIndex()}
+ if(t.id==='find')find(t.value);
+ if(t.id==='reason')$('[data-do="cancel-yes"]').disabled=!t.value.trim();
+ if(t.id==='query'){term=t.value;page=0;$('#tabular').innerHTML=tableBody()}
+ if(t.id==='list-query'){listTerm=t.value;listNo=0;fillList()}
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='idx-status'){navState=el.value;filterIndex()}
+ if(el.id==='dense'){dense=el.checked;$('#w49').classList.toggle('dense',dense)}
+ if(el.id==='equipment'){run.eq=el.value;run.times.length=1;draw(false);$('#equipment').focus({preventScroll:true})}
+ if(el.hasAttribute('data-mark')){run.marks[Number(el.dataset.mark)]=el.checked;$('[data-do="confirm-check"]').disabled=!run.marks.every(Boolean)}
+ if(el.name==='judgement'){run.grades[run.done]=el.value;$('[data-do="grade"]').disabled=false}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='send'){e.preventDefault();ask(e.target.querySelector('input').value)}});
+document.addEventListener('keydown',e=>{
+ if(modal.open)return;
+ if(e.key==='Escape'){
+  if(e.target.type==='search'&&e.target.value)return;
+  if(mobileNav)go('side');else if(bin>=0&&$('#results'))go('unbin');else if(returnTo)go('return');
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();go('find')}
+ if(e.target.hasAttribute('data-bin')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();const i=Number(e.target.dataset.bin)+(e.key==='ArrowRight'?1:-1);
+   const other=$('[data-bin="'+i+'"]');if(other){e.target.tabIndex=-1;other.tabIndex=0;other.focus({preventScroll:true})}
+ }
+});
+for(const event of ['mouseover','focusin','mouseout','focusout']){
+ $('#paper').addEventListener(event,e=>{
+  const bar=e.target.closest('[data-bin]'),row=e.target.closest('#records tbody tr');
+  if(!bar&&!row)return;
+  if(event==='mouseout'||event==='focusout'){showTip(-1);return}
+  if(bar)showTip(Number(bar.dataset.bin));
+  if(row)showTip(slot(filtered()[page*8+row.sectionRowIndex]));
+ });
+}
+window.addEventListener('resize',()=>{if(!narrow())mobileNav=false;layout();setIndexAppearance()});
+draw();
+</script>
+<!--@mock:font-licenses-->
+</body>
+</html>
