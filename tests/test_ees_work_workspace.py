@@ -473,6 +473,10 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(counts["SELECT * FROM work_access WHERE system_id='EMS' AND active=1"], 1)
         settings = [sql for sql in statements if sql.startswith('SELECT * FROM work_settings WHERE workflow_id=') and 'AND factory_id=' in sql]
         self.assertEqual(len(settings), 1)  # The missing default is reusable too.
+        # A dependent job must not re-read the already loaded prerequisite.
+        for table in ('work_jobs', 'work_decisions'):
+            reads = [sql for sql in statements if f'FROM {table} WHERE run_id=' in sql]
+            self.assertEqual(len(reads), 1, reads)
         self.assertFalse(any(sql.startswith(('INSERT ', 'UPDATE ', 'DELETE ')) for sql in statements))
         listed = next(item for item in state['runs'] if item['id'] == run['id'])
         self.assertEqual(state['run'], listed)
@@ -480,6 +484,30 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         selected = next(item for item in state['workflows'] if item['id'] == key)
         self.assertEqual(state['workflow'], selected)
         self.assertIsNot(state['workflow']['draft'], selected['draft'])
+
+    async def test_view_inputs_match_independent_execution_snapshots_without_copying_the_procedure_per_job(self):
+        fields = [{'id': 'amount', 'type': 'number', 'scope': 'workflow', 'required': True},
+                  {'id': 'parts', 'type': 'list', 'scope': 'run'}]
+        key, _, revision = await self.create(fields=fields, dependent=True)
+        saved = await self.command('save_settings', workflow_id=key, values={'amount': 0})
+        self.assertTrue(saved['ok'], saved)
+        run = await self.start(key, revision, inputs={'parts': ['a', 'b']})
+        with patch.object(self.service, '_work_snapshot', side_effect=AssertionError('execution snapshot in list')):
+            state = await self.state(run_id=run['id'])
+        viewed = state['run']['jobs']['j']
+        with self.service._db() as db:
+            row = db.execute('SELECT * FROM work_runs WHERE id=?', (run['id'],)).fetchone()
+            snapshot = self.service._work_snapshot(db, row, 'j')
+            self.assertEqual(viewed['effective_inputs'], snapshot['inputs'])
+            self.assertEqual(viewed['deadline'], snapshot['deadline'])
+            self.assertEqual(viewed['settings_sources'], snapshot['settings_sources'])
+            self.assertEqual(state['run']['jobs']['next']['effective_inputs'], {})
+            viewed['effective_inputs']['parts'].append('edited')
+            self.assertEqual(state['run']['inputs']['parts'], ['a', 'b'])
+            self.assertEqual(state['runs'][0]['jobs']['j']['effective_inputs']['parts'], ['a', 'b'])
+            snapshot['job']['name'] = 'changed'
+            self.assertNotEqual(snapshot['definition']['nodes']['j']['name'], 'changed')
+            self.assertEqual(self.service._work_snapshot(db, row, 'j')['inputs']['parts'], ['a', 'b'])
 
     async def test_state_reads_new_settings_after_a_missing_or_cached_value(self):
         key, _, revision = await self.create(fields=[{'id': 'n', 'type': 'number', 'scope': 'workflow', 'required': True}])
@@ -975,9 +1003,22 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
             result = await self.command('human_confirm', actor='a', run_id=run['id'], job_id=job, expected_revision=run['revision'])
             self.assertTrue(result['ok'], result); run = result['run']
         self.assertEqual(run['progress']['completed'], 3)
+        self.assertFalse(run['jobs']['next']['result_stale'])
+        with self.service._db() as db:
+            statements = []
+            db.set_trace_callback(statements.append)
+            row = db.execute('SELECT * FROM work_runs WHERE id=?', (run['id'],)).fetchone()
+            viewed = self.service._work_run_view(db, self.users['a'], {'g'}, row, read={})
+        self.assertEqual(viewed['jobs'], run['jobs'])
+        for table in ('work_jobs', 'work_decisions'):
+            reads = [sql for sql in statements if f'FROM {table} WHERE run_id=' in sql]
+            self.assertEqual(len(reads), 1, reads)
+        self.assertEqual(sum('FROM work_review_revisions ' in sql for sql in statements), 1)
         rerun = await self.command('human_confirm', actor='a', run_id=run['id'], job_id='j', expected_revision=run['revision'])
         self.assertTrue(rerun['ok'], rerun); run = rerun['run']
         self.assertEqual(run['jobs']['next']['status'], 'review_required')
+        self.assertTrue(run['jobs']['next']['result_stale'])
+        self.assertFalse(run['jobs']['independent']['result_stale'])
         self.assertEqual(run['jobs']['independent']['status'], 'completed')
         self.assertEqual(len([attempt for attempt in run['attempts'] if attempt['job_id'] == 'j']), 2)
         self.assertEqual(len(run['jobs']['j']['decisions']), 2)

@@ -100,7 +100,7 @@ jobs:
       - name: Run the source-only suites
         id: suites
         if: ${{ !cancelled() }}
-        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --quick --output dist/ees-results
+        run: python -X warn_default_encoding -W error::EncodingWarning tests/ees_delivery_suite.py --quick --parallel --output dist/ees-results
       - name: Keep all per-test results including failures and skips
         if: always() && steps.suites.outcome != 'skipped'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

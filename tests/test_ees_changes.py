@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from scripts import ees_changes as changes
 from tests import ees_delivery_suite as suite
@@ -77,6 +78,63 @@ class ChangeTests(unittest.TestCase):
             self.assertEqual(tests.count(test), 1)
         self.assertNotIn("test_ees_work_figma_runtime_native.py", tests)
 
+    def test_screen_plan_checks_prerequisites_without_installing_or_running_node(self):
+        paths = [changes.UI + "view.js"]
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(changes, "ROOT", root))
+        self.enterContext(patch.object(changes, "changes", return_value=("a"*40, paths)))
+        self.enterContext(patch.dict(changes.os.environ, {}, clear=True))
+        self.enterContext(patch.object(changes.shutil, "which", return_value=None))
+        run = self.enterContext(patch.object(changes.subprocess, "run"))
+        with redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
+        plan = log.getvalue()
+        self.assertIn("제품 의존성 목록 확인 불가", plan)
+        self.assertIn("EES_TEST_CHROME 설정 필요", plan)
+        self.assertIn("화면 빌드 입력 · 없음", plan)
+        self.assertIn("제품 wheel · 없음", plan)
+        self.assertIn("ees_delivery_suite.py --module test_ees_execution_ui.cjs", plan)
+        self.assertNotIn("node tests/", plan)
+        run.assert_not_called()
+        self.assertEqual(list(root.iterdir()), [])
+
+    def test_wheel_preflight_catches_stale_ui_backend_and_corruption(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.multiple(changes.branding, WORK_DIR=root, WORK_ASSETS={"a.py": "app/a.py"}))
+        module = root / "a.py"
+        module.write_bytes(b"x = 1")
+        wheel = root / changes.branding.WHEEL_FILENAME
+        with ZipFile(wheel, "w") as archive:
+            archive.write(module, "app/a.py")
+        inputs = {"view.js": "123"}
+        manifest = {"source_frontend": {"source_inputs": inputs}, "wheel": {
+            "filename": wheel.name, "size": wheel.stat().st_size, "sha256": changes.branding.sha256_file(wheel)}}
+        (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        self.assertIn("파일 해시 일치", changes.wheel_status(root, inputs))
+        self.assertIn("화면 소스 불일치", changes.wheel_status(root, {"view.js": "456"}))
+        module.write_bytes(b"x = 2")
+        self.assertIn("업무 소스 불일치", changes.wheel_status(root, inputs))
+        wheel.write_bytes(bytes(wheel.stat().st_size))
+        self.assertIn("해시 불일치", changes.wheel_status(root, inputs))
+
+    def test_preflight_reports_stale_frontend_and_missing_product_packages(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(changes.os.environ, {"EES_TEST_FRONTEND_DIR": str(root),
+                                                        "EES_TEST_BRANDING_DIR": str(root)}))
+        self.enterContext(patch.object(changes.importlib.metadata, "version",
+                                       side_effect=changes.importlib.metadata.PackageNotFoundError))
+        (root / "manifest.json").write_text('{"source_inputs": {}}', encoding="utf-8")
+        report = "\n".join(changes.product_inputs())
+        self.assertIn("누락·버전 차이 201개", report)
+        self.assertIn("화면 빌드 입력 · 소스 불일치", report)
+        (root / "manifest.json").write_text("{", encoding="utf-8")
+        with patch.object(changes, "wheel_status", return_value="독립 확인"):
+            report = "\n".join(changes.product_inputs())
+        self.assertIn("화면 빌드 자료 확인 불가", report)
+        self.assertIn("제품 wheel · 독립 확인", report)
+        with patch.object(changes, "wheel_status", side_effect=changes.CompressionError):
+            self.assertIn("제품 wheel · 빌드 자료 확인 불가", "\n".join(changes.product_inputs()))
+
     def test_shared_css_or_patch_keeps_quick_and_mock_checks_in_mixed_change(self):
         # Common CSS in #162 and #164–167 also affects screens outside the named feature.
         for path in (changes.UI + "launcher.css", "branding/ees/ui/chat-theme.css",
@@ -86,6 +144,7 @@ class ChangeTests(unittest.TestCase):
                 self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
             plan = log.getvalue()
             self.assertEqual(plan.count("--quick"), 1)
+            self.assertIn("--quick --parallel", plan)
             self.assertNotIn("--module", plan)
             self.assertIn("ees_mock_check.py progress", plan)
             self.assertIn("ees_work_integrated_app.py", plan)

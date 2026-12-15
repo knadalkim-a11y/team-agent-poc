@@ -59,6 +59,25 @@ class DeliveryCoverageTests(unittest.TestCase):
         (self.root / "empty.cjs").touch()
         self.assertNotEqual(runner.run_node("empty.cjs")[0], 0)
 
+    def test_selected_node_files_use_the_service_gate_and_record_the_verdict(self):
+        output = self.root / "out"
+        name = "test_example.cjs"
+        args = ["suite", "--module", name, "--output", str(output)]
+        self.enterContext(patch.object(sys, "argv", args))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            runner.main()  # Only manifest entries can be launched.
+        self.enterContext(patch.object(runner, "NODE_SCRIPTS", {"services": [name]}))
+        for source, code, passed in (
+            ("", 1, 0), ("test.skip('skip', () => {})", 1, 0),
+            ("test('pass', () => {})", 0, 1), ("test('fail', () => { throw Error() })", 1, 0),
+        ):
+            with self.subTest(source=source):
+                (self.root / name).write_text("const test = require('node:test');\n" + source, encoding="utf-8")
+                self.assertEqual(runner.main(), code)
+                result = json.loads((output / (name + ".json")).read_text(encoding="utf-8"))
+                self.assertEqual(result, {"node": name, "exit_code": code, "passed": passed})
+
     def test_unregistered_and_duplicate_node_scripts_fail_audit(self):
         self.data["modules"] = {}
         name = "test_new.cjs"
@@ -173,6 +192,44 @@ class DeliveryCoverageTests(unittest.TestCase):
 
 
 class ModuleParallelismTests(unittest.TestCase):
+    def test_quick_parallel_preserves_serial_plan_and_reports_both_failures(self):
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        jobs = [("suite", name, name) for name in runner.QUICK_SUITES]
+        jobs.extend(("module", name, "modules") for name in runner.QUICK_MODULES)
+        for parallel, failures in ((False, ()), (True, ()), (True, ("services",)),
+                                   (True, ("platform",)), (True, ("services", runner.QUICK_MODULES[0]))):
+            with self.subTest(parallel=parallel, failures=failures):
+                barrier = threading.Barrier(2, timeout=10)
+                def child(cmd, **kwargs):
+                    if parallel and "--suite" in cmd:
+                        barrier.wait()
+                    return subprocess.CompletedProcess(cmd, int(cmd[-3] in failures))
+
+                args = ["suite", "--quick", "--output", str(out)] + (["--parallel"] if parallel else [])
+                with patch.object(sys, "argv", args), patch.object(subprocess, "run", side_effect=child) as run:
+                    self.assertEqual(runner.main(), int(bool(failures)))
+                commands = [call.args[0] for call in run.call_args_list]
+                self.assertCountEqual([c[-4:] for c in commands],
+                                      [["--" + k, n, "--output", str(out / d)] for k, n, d in jobs])
+                self.assertFalse(any("--parallel" in c for c in commands))
+                serial = [c[-3] for c in commands if not parallel or c[-3] != "services"]
+                self.assertEqual(serial, [n for _, n, _ in jobs if not parallel or n != "services"])
+                report = json.loads((out / "quick.json").read_text(encoding="utf-8"))
+                self.assertEqual(report["results"], [{k: n, "exit_code": int(n in failures)} for k, n, _ in jobs])
+
+    def test_quick_spawn_error_does_not_hide_later_results(self):
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        def child(cmd, **kwargs):
+            if "platform" in cmd:
+                raise OSError("process unavailable")
+            return subprocess.CompletedProcess(cmd, 0)
+        with patch.object(subprocess, "run", side_effect=child), redirect_stderr(io.StringIO()):
+            results = runner.run_quick(out, parallel=True)
+        expected = [{"suite": name, "exit_code": int(name == "platform")} for name in runner.QUICK_SUITES]
+        expected.extend({"module": name, "exit_code": 0} for name in runner.QUICK_MODULES)
+        self.assertEqual(results, expected)
+
     def test_parallel_assignments_are_nonempty_subsets_and_exclude_node_wrappers(self):
         for suite, group in runner.PARALLEL_MODULES.items():
             with self.subTest(suite=suite):

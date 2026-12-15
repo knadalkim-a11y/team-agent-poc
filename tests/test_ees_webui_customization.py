@@ -1457,68 +1457,9 @@ class RealBrandingWheelTests(unittest.TestCase):
         layout = custom._wheel_layout(content)
         selection = {"source_commit": COMMIT, "wheel_sha256": digest(content),
                      "record_sha256": layout["record_sha256"], "webui_version": branding.VERSION}
-        # Import each actual selected program in a fresh interpreter. Only the
-        # unrelated WebUI CLI initializer and user/chat lookup surroundings are
-        # isolated; persistence, API validation and read/reuse run real code.
-        probe = r'''
-import asyncio, importlib, json, sys, types
-from pathlib import Path
-program, data, phase = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
-package = types.ModuleType("open_webui")
-package.__path__ = [str(program / "open_webui")]
-sys.modules["open_webui"] = package
-workflow = importlib.import_module("open_webui.ees_workflow")
-assert Path(workflow.__file__).parent == program / "open_webui"
-user = {"id": "fixture-admin", "role": "admin"}
-users = {user["id"]: user, "other": {"id": "other", "role": "user"}}
-chats = {name: {"id": name, "user_id": user["id"]} for name in ("before-chat", "after-chat")}
-service = workflow.WorkflowService(data / "ees-work.sqlite3", users.get, chats.get)
-async def state():
-    result = {}
-    for chat in chats:
-        value = await service.get_state(user, chat_id=chat)
-        assert value["ok"], value
-        result[chat] = value
-    return result
-async def run():
-    expected_file = data.parent / "expected-workflow.json"
-    if phase != "before":
-        assert await state() == json.loads(expected_file.read_text(encoding="utf-8"))
-    chat = "before-chat" if phase == "before" else "after-chat"
-    if phase != "restore":
-        value = await service.handle_action(user, {"action": "create", "chat_id": chat, "payload": {}})
-        assert value["ok"], value
-        case = value["case"]
-        actions = [("run", "scope-j", {"confirm": True}),
-                   ("update_inputs", "db-j", {"inputs": {"db": phase + "-target"}})]
-        for action, node, payload in actions:
-            value = await service.handle_action(user, {"action": action, "chat_id": chat,
-                "case_id": case["id"], "node_id": node, "expected_revision": case["revision"], "payload": payload})
-            assert value["ok"], value
-            case = value["case"]
-        definition = value["draft"]
-        definition["nodes"]["setup-p"]["name"] = phase + "-saved-user-draft"
-        saved = await service.handle_action(user, {"action": "save_draft",
-            "expected_revision": value["draft_revision"], "payload": {"definition": definition}})
-        assert saved["ok"], saved
-        expected_file.write_text(json.dumps(await state(), ensure_ascii=False), encoding="utf-8")
-    else:
-        value = await service.get_state(user, chat_id=chat)
-        case = value["case"]
-        assert value["draft"]["nodes"]["setup-p"]["name"] == "after-saved-user-draft"
-        assert case["jobs"]["scope-j"]["history"]
-        assert case["jobs"]["db-j"]["inputs"]["db"] == "after-target"
-        denied = await service.get_state(users["other"], case_id=case["id"])
-        assert denied["error"]["code"] == "case_not_found"
-        # The restored old code can continue a new-version save, not just read
-        # bytes. The original case revision/history remain available as well.
-        continued = await service.handle_action(user, {"action": "select", "chat_id": chat,
-            "case_id": case["id"], "node_id": "db-j", "expected_revision": case["revision"]})
-        assert continued["ok"], continued
-        assert continued["case"]["revision"] == case["revision"] + 1
-asyncio.run(run())
-print("workflow_" + phase + "=pass")
-'''
+        # Each phase imports the installed version with its own interpreter.
+        # Current releases expose old runs read-only and write to the workspace.
+        probe = Path(__file__).resolve().with_name("ees_saved_workflow_probe.py")
         with tempfile.TemporaryDirectory() as temporary:
             fixture = Path(temporary)
             for name in ("state/program", "original/open_webui", "data", "cwd"):
@@ -1556,7 +1497,7 @@ print("workflow_" + phase + "=pass")
                 (fixture / name).write_bytes(value)
             def run_phase(phase):
                 result = subprocess.run([sys.executable, "-I", "-B", "-X", "warn_default_encoding",
-                    "-W", "error::EncodingWarning", "-c", probe, str(program), config["data_dir"], phase],
+                    "-W", "error::EncodingWarning", str(probe), str(program), config["data_dir"], phase],
                     cwd=fixture, capture_output=True, text=True, encoding="utf-8", timeout=20)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), "workflow_" + phase + "=pass")
@@ -1576,6 +1517,15 @@ print("workflow_" + phase + "=pass")
             custom.validate_program(program, old_selection)
             self.assertFalse((program / "open_webui/ees_workflow_definition.py").exists())
             run_phase("restore")
+            # Reapply the current program. The old program's additional save
+            # must not overwrite the current run, its inputs or its decision.
+            restored = database.read_bytes()
+            with mock.patch.object(custom, "_load_bundle", return_value=(selection, content)):
+                self.assertTrue(custom.apply(config, registry, None, COMMIT,
+                    {"DATA_DIR": config["data_dir"]}, lambda *_: None, OWNER)["changed"])
+            self.assertEqual(database.read_bytes(), restored)
+            custom.validate_program(program, selection)
+            run_phase("reopen")
             for name, value in preserved.items():
                 self.assertEqual((fixture / name).read_bytes(), value)
 

@@ -195,6 +195,14 @@ class FigmaWorkspaceContracts(unittest.IsolatedAsyncioTestCase):
         body = dict(action='save_review_draft', request_id=str(uuid4()), run_id=run['id'], job_id='j', expected_revision=run['revision'], attempt_id=attempt['id'], result_revision=1, review_revision=0, text='Private review text')
         saved = await self.service.workspace_command(self.users['a'], body)
         self.assertTrue(saved['ok'], saved)
+        with self.service._db() as db:
+            statements = []
+            db.set_trace_callback(statements.append)
+            denied = self.service._work_run_view(db, self.users['a'], {'g'},
+                db.execute('SELECT * FROM work_runs WHERE id=?', (run['id'],)).fetchone(), evidence_access=set())
+            self.assertFalse(any('FROM work_review_revisions ' in sql for sql in statements))
+        self.assertEqual(self.current(denied)['review_history'], [])
+        self.assertIsNone(denied['jobs']['j']['review_draft'])
         self.memberships['b'] = []
         other = (await self.state(actor='b', run_id=run['id']))['run']
         self.assertEqual(other['sharing'], {'group_ids': []})

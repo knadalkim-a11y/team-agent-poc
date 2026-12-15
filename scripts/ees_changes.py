@@ -1,12 +1,23 @@
 """Find EES feature entry points and run a conservative local subset of the CI checks."""
 import argparse
+import importlib.metadata
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from typing import NamedTuple
+from zipfile import BadZipFile, ZipFile
+from zlib import error as CompressionError
+
+if __package__:
+    from . import build_ees_frontend as frontend, build_ees_webui as branding
+else:
+    import build_ees_frontend as frontend
+    import build_ees_webui as branding
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = "agent-pack/skills/ees-work-demo/scripts/"
@@ -139,10 +150,70 @@ def selection(paths):
     return sorted(areas), sorted(tests), fallback
 
 
+def product_inputs():
+    """Advisory only. Never install or launch a product during check --plan."""
+    inventory = ROOT / "evals/assets/restructure-step0b-20261001/venv-final-inventory.json"
+    try:
+        packages = json.loads(inventory.read_text(encoding="utf-8"))["packages"]
+        required = {**packages, "ftfy": "6.3.1", "wcwidth": "0.2.13"}
+        mismatched = 0
+        for name, version in required.items():
+            try:
+                mismatched += importlib.metadata.version(name) != version
+            except importlib.metadata.PackageNotFoundError:
+                mismatched += 1
+        yield f"현재 Python {sys.version.split()[0]} (기준 3.11) · 고정 패키지 {len(required)}개 중 누락·버전 차이 {mismatched}개"
+    except (OSError, ValueError, KeyError, TypeError):
+        yield "현재 Python · 제품 의존성 목록 확인 불가"
+
+    chrome = os.environ.get("EES_TEST_CHROME") or "google-chrome"
+    yield "브라우저 · " + ("실행 파일 있음" if shutil.which(chrome) else "EES_TEST_CHROME 설정 필요")
+    directory = ROOT / (os.environ.get("EES_TEST_BRANDING_DIR") or "dist/branding")
+    built = ROOT / (os.environ.get("EES_TEST_FRONTEND_DIR") or "dist/frontend")
+    try:
+        inputs = frontend._source_inputs()
+    except (OSError, ValueError, KeyError, TypeError):
+        yield "빌드 자료 확인 불가 · 화면 원본을 확인해 주세요."
+        return
+    try:
+        matches = frontend._json(built / "manifest.json")["source_inputs"] == inputs
+        yield "화면 빌드 입력 · " + ("소스 일치" if matches else "소스 불일치, 다시 빌드 필요")
+    except FileNotFoundError:
+        yield "화면 빌드 입력 · 없음, EES_TEST_FRONTEND_DIR 확인 필요"
+    except (OSError, ValueError, KeyError, TypeError):
+        yield "화면 빌드 자료 확인 불가 · manifest.json 확인 필요"
+    # A packaged product can still be tested without the local frontend build.
+    try:
+        yield "제품 wheel · " + wheel_status(directory, inputs)
+    except (OSError, ValueError, KeyError, TypeError, BadZipFile, CompressionError, RuntimeError, EOFError):
+        yield "제품 wheel · 빌드 자료 확인 불가, manifest.json과 제품 파일 확인 필요"
+
+
+def wheel_status(directory, inputs):
+    wheel = directory / branding.WHEEL_FILENAME
+    if not wheel.is_file():
+        return "없음, EES_TEST_BRANDING_DIR 확인 필요"
+    manifest = frontend._json(directory / "manifest.json")
+    if manifest["source_frontend"]["source_inputs"] != inputs:
+        return "화면 소스 불일치, 다시 빌드 필요"
+    if manifest["wheel"] != dict(filename=wheel.name, size=wheel.stat().st_size, sha256=branding.sha256_file(wheel)):
+        return "파일 크기 또는 해시 불일치"
+    # The frontend fingerprint does not include the Python workflow modules.
+    with ZipFile(wheel) as archive:
+        for source, target in branding.WORK_ASSETS.items():
+            if archive.read(target) != (branding.WORK_DIR / source).read_bytes():
+                return "업무 소스 불일치, 다시 패키징 필요"
+    return "화면 입력·업무 소스·파일 해시 일치"
+
+
 def run_checks(args):
     base, paths = changes(args.base)
     areas, tests, fallback = selection(paths)
     print(f"기준 {base[:12]} · 변경 {len(paths)}개 · 기능 {', '.join(areas) or '-'}")
+    if args.plan and (not paths or "frontend" in areas or any(p.endswith("_native.py") for p in paths)):
+        print("제품 통합 시험 사전 점검 (설치·실행 없음)")
+        for item in product_inputs():
+            print("  " + item)
     if not paths:
         print("비교 대상과 변경이 없습니다. 검사를 실행하지 않았습니다.")
         return 0
@@ -151,11 +222,10 @@ def run_checks(args):
                 [*py, "scripts/check_docs.py"], [*py, SUITE, "--audit"]]
     if fallback:
         print("공통·미분류 변경 → quick:", ", ".join(fallback[:5]))
-        commands.append([*py, SUITE, "--quick"])
+        commands.append([*py, SUITE, "--quick", "--parallel"])
     else:
         for test in tests:
-            commands.append(["node", "tests/" + test] if test.endswith(".cjs")
-                            else [*py, SUITE, "--module", test])
+            commands.append([*py, SUITE, "--module", test])
     for screen in sorted(set(filter(None, map(mock_screen, paths)))):
         commands.append([*py, "scripts/ees_mock_check.py", screen])
     for name in areas:

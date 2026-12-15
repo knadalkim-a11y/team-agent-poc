@@ -35,6 +35,9 @@ from ees_work_c_phase3_fullapp import SyntheticProvider
 
 
 WORK_REFERENCE_PREFIX = 'EES Work context (read-only reference): '
+# Both trial and member execution start a fresh worker. Its 30-second
+# deadline includes Native imports. Allow the API and UI to report the outcome.
+AUTHORED_WORKER_WAIT_SECONDS = 40
 
 
 def historical_request_route(payload, question, query_template):
@@ -166,6 +169,13 @@ app()
                 return
             assert time.monotonic()<deadline,'Readiness failed: '+expression
             time.sleep(0.05)
+
+    def wait_authored_result(self):
+        started = time.monotonic()
+        self.wait("document.querySelector('[data-authored-result][data-tool-version=\"1\"]') && "
+                  "document.querySelector('#ees-work-panel')?.getAttribute('aria-busy')==='false'",
+                  timeout=AUTHORED_WORKER_WAIT_SECONDS * 1000)
+        return round(time.monotonic() - started, 3)
 
     def completed_chat(self, chat_id, expected_count):
         deadline=time.monotonic()+12
@@ -476,9 +486,7 @@ def authored_trial_smoke(g):
     connected=command('tool_draft_connection_save',tool_id=draft['id'],
         expected_revision=draft['revision'],expected_connection_revision=0,**fixture['connection'])['connection']
     assert connected['configured'] and connected['token_set'] and connected['native_id']
-    # The worker's 30-second deadline includes full Native module imports.
-    # Let the API return that explicit outcome instead of timing out at 20s.
-    trial=command('tool_draft_trial_start',timeout=40,tool_id=draft['id'],
+    trial=command('tool_draft_trial_start',timeout=AUTHORED_WORKER_WAIT_SECONDS,tool_id=draft['id'],
         expected_revision=draft['revision'],expected_connection_revision=connected['revision'],
         inputs=fixture['inputs'])['trial']
     if trial['status']!='succeeded':
@@ -549,7 +557,7 @@ def authored_workflow_flow(g):
         expected_connection_revision=0,**fixture['connection'])['connection']
     assert connected['configured'] and connected['token_set']
     admin_sealed=sealed_settings(admin['id'],connected['native_id'])
-    trial=command('tool_draft_trial_start',timeout=40,tool_id=draft['id'],expected_revision=draft['revision'],
+    trial=command('tool_draft_trial_start',timeout=AUTHORED_WORKER_WAIT_SECONDS,tool_id=draft['id'],expected_revision=draft['revision'],
         expected_connection_revision=connected['revision'],inputs=fixture['inputs'])['trial']
     assert trial['status']=='succeeded' and trial['count']==3 and trial['eligible_for_activation'],trial
     assert trial['raw_result']==fixture['result']
@@ -634,7 +642,7 @@ def authored_workflow_flow(g):
     g.wait_work_ready(run_id=run_id,selector='[data-authored-stage][data-stage-job="'+job_id+'"]')
     g.capture('tools-phase3-full-native-member-before-execution')
     g.click('[data-action=stage_execute][data-job-id="'+job_id+'"]')
-    g.wait("document.querySelector('[data-authored-result][data-tool-version=\"1\"]') && document.querySelector('#ees-work-panel')?.getAttribute('aria-busy')==='false'")
+    member_result_wait_seconds=g.wait_authored_result()
     executed=state(run_id);attempt=executed['attempts'][0]
     assert len(executed['attempts'])==1 and attempt['status']=='succeeded',executed['attempts']
     assert attempt['actor_id']==member['id'] and attempt['inputs']==fixture['inputs']
@@ -673,6 +681,7 @@ def authored_workflow_flow(g):
     g.log.flush()
     assert all(secret not in (g.work/'native-server.log').read_text(encoding='utf-8') for secret in private_values)
     g.record('Authored v1 through real Native member worker and whole-job judgment',
+        member_result_wait_seconds=member_result_wait_seconds,
         fixture_sha256=hashlib.sha256(fixture_path.read_bytes()).hexdigest(),workflow_id=workflow_id,run_id=run_id,
         factory_id=factory_id,tool_version=pin['version'],saved_draft_revision=edited['revision'],
         actor_id=member['id'],count=len(result['items']),attempts=1,decision_items=['job'],

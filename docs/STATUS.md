@@ -4,8 +4,8 @@
 
 ## 사내 적용본
 
-- **커밋까지 대조한 사내 적용본(2026-12-14 사용자 보고)** — [PR #181 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/181) `9e10a9fd4ff0`으로 복구, 백업 검증과 기동 확인을 마쳤다. 버전은 복구 명령의 고정값과 [실행 687](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49182198904)을 대조해 식별했다. [보고값과 판단 근거](../evals/gsop-40-20261214.md#onsite-40)
-- **포함된 화면** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md). [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
+- **사내 적용 완료, 동료 확인 전** — 사용자 보고로 [47차](mockups/ees-work/handoff-20261214/README.md) [PR #190 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/190) `90e7209e302e` 적용을 확인했다. [전체 검사와 프로그램 생성](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49410024096)은 GitHub 기록이다. 현장 적용 일시는 미확인이다.
+- **이전 기록** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md)와 [9e10a9fd 복구·기동 확인](../evals/gsop-40-20261214.md#onsite-40) · [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
 - **사내 확인** — [41차](mockups/ees-work/published-20261214/README.md) 변경 이후 사용자가 업무 재선택 시 최신 게시본이 정상 표시된다고 확인했다. 당시의 전체 배포 SHA는 미확인이다. [기존 현상](../evals/gsop-40-20261214.md#published-41)
 
 ## 다음 하나
@@ -39,7 +39,7 @@
 | [27번](mockups/ees-work/design-mock-27-progress.html) 대시보드 틀·셋업 탭 | 3판(2026-12-09) | 없음 | 셋업 탭·모드 단추 의견(28번을 보고 준 의견은 장애대응뿐). [기록](mockups/ees-work/TASK.md#dashboard-20261209) |
 | [47번](mockups/ees-work/handoff-20261214/README.md) GSOP과 편집 화면의 데이터 연결 | [47차 검토안](mockups/ees-work/design-mock-47-handoff.html) | 47차 지정·구현 · 기존 저장·실행 규칙 유지 | [검증](../evals/handoff-47-20261214.md) · 출처와 전달처를 설명 없이 찾는지 검토 |
 | [46번](mockups/ees-work/mapping-20261214/README.md) 도구 등록과 작업 간 연결 | [46차 검토안](mockups/ees-work/design-mock-46-mapping.html) | 연결 편집은 47차로 반영 · 명세 등록 화면은 검토안 | [시안 점검](../evals/mapping-46-20261214.md) · 담당자가 값의 출처와 전달처를 구분하는지 확인 |
-| [45번](mockups/ees-work/width-20261214/README.md) 게시 업무 절차(GSOP) | [45차 본문 폭](mockups/ees-work/design-mock-45-width.html) | 47차에서도 1,280px 유지. [44차 도구와 직접 확인](mockups/ees-work/common-20261214/README.md), [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/width-45-20261214.md) · 사내 적용과 동료 확인 대기 |
+| [45번](mockups/ees-work/width-20261214/README.md) 게시 업무 절차(GSOP) | [45차 본문 폭](mockups/ees-work/design-mock-45-width.html) | 47차에서도 1,280px 유지. [44차 도구와 직접 확인](mockups/ees-work/common-20261214/README.md), [41차 최신 게시본 우선 표시](mockups/ees-work/published-20261214/README.md) 유지 | [제품 대조](../evals/width-45-20261214.md) · 47차에 포함해 적용, 동료 확인 대기 |
 | [20번](mockups/ees-work/design-mock-20-first-guide.html) 처음 쓰는 흐름 | 1판 | 구현했다가 2026-11-23 되돌림(커밋 `47f0895`에 보존) | 다시 넣을지(아래 결정 필요). [기록](mockups/ees-work/TASK.md#first-guide-implementation-20261120) |
 
 27·28번의 다음 설계 기록은 그 목업 폴더(`progress-20261209/`, `incident-20261210/`)의 `README.md`에 쓴다(아직 없음). 운영 탭은 사용자 결정으로 비워 두었고 목업이 없다. 27·28번을 사내 PC에서 열어 본 것, 실제 관리자 확인, 독립 검토는 미확인이다.
@@ -74,13 +74,13 @@
 
 ## 미해결
 
-- **서버 종료 지연** — [네 번째 `stop_timeout`과 40차 복구](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 41차와 함께 배포할 [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace)은 사내 확인 전이다. 재발하면 Upgrade를 반복하지 않고 [마지막 요약](03-openwebui-native-agent.md#upgrade-stop-grace)을 확인한다. 계속 접속할 수 없고 운영자가 이번 복구를 선택했을 때만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
+- **서버 종료 지연** — [네 번째 `stop_timeout`과 40차 복구](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 47차에 포함된 [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace)의 실제 효과는 사내 확인 전이다. 재발하면 Upgrade를 반복하지 않고 [마지막 요약](03-openwebui-native-agent.md#upgrade-stop-grace)을 확인한다. 계속 접속할 수 없고 운영자가 이번 복구를 선택했을 때만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
 - **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)(마지막 CI508), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
 - **알려진 제품 한계(고친 기록 없음):** 연결한 도구가 내려갔거나 권한이 없을 때 손볼 표시가 없고 저장 거부 오류에 작업 ID가 보임([23번](mockups/ees-work/TASK.md#tool-job-list-implementation-20261127)). 시험해 보기에서 끝낼 수 없는 작업(항목별 판정, AI 초안 검토 등)과 그 밖의 [21번 한계](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124). 정책 값 오류의 ‘열기’가 ‘업무 내용’ 탭으로 감([기록](../evals/figma-product-parity-20261111.md#pr156-basis-20261125)). 22번 다듬기는 작성·단계·처음 화면만 시안대로임([22번](mockups/ees-work/TASK.md#visual-polish-implementation-20261126)).
 
 ## 미확인
 
-- **사내 화면별 남은 확인:** 44번 게시 업무의 정보량·시각적 표현, 29번 등록 화면과 이전부터 제공한 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
+- **사내 화면별 남은 확인:** 47번 작업 간 연결, 45번 본문 폭, 44번 게시 업무의 정보량·시각적 표현, 29번 등록 화면과 이전부터 제공한 화면(도구 상세·목록, 24번 4판 절차 화면, 23번 도구 작업 줄, 22번 다듬기, 21번 시험해 보기, 그 전 화면), 기존 자료, Windows 브라우저 모양, Windows 한글 입력기. 이전 프로그램으로 실제로 되돌려 보지 않았다.
 - 사내 DB에 따로 등록한 절차에 이전 절차·단계 시작 입력이 있는지(PR #166이 사내에 들어감). [처리 규칙](specs/shared-tools.md#api-tools-v11) · PR #164의 마지막 CSS 두 줄(`738b6a8`)은 자동 리뷰를 받지 않았고, [#166](https://github.com/knadalkim-a11y/team-agent-poc/pull/166) 지적 수정(`f153531`)은 PR에 로컬 Chromium 재검이 기록됐다. 사내 확인은 별도다.
 - 24번 4판 구현의 개발 환경 밖 확인(검토 뒤 고친 두 상태, 360px보다 좁은 창, 화면 낭독기, 터치). [기록](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206)
 - **실제 연결:** 사내 Confluence 연결과 응답, 실제 사내 업무 API(EMS/APC/FDC), 시스템 토큰으로 도구·API 작업이 성공하는지, 실제 모델 답변 품질. [Confluence](specs/shared-tools.md#confluence-starter) · [공용 계정](../evals/figma-product-parity-20261111.md#shared-account-20261120)
@@ -90,7 +90,7 @@
 
 ## 최근 점검
 
-2026-12-14 [44차 게시 업무와 값 전달](../evals/common-44-20261214.md), [41차 최신 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41), [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace). 실제 사내 API 및 동료의 사용성은 별도 확인한다.
+2026-12-15 [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md)을 개발 환경에서 검증했다. 이 변경분은 사내 적용 전이다. [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
 
 ## 목표별 구현 현황
 

@@ -1221,6 +1221,31 @@ test('a saved deadline can be entered on the job that refers to the legacy date'
  assert.equal(html('workStageAskFields(definition.nodes.j,definition).map(f=>f.id).join()',{definition}),'release');
  assert.equal(html('workJobInputFields({},definition).length',{definition}),0);
 });
+test('stage grouping visits each job and attempt once and follows the current saved hierarchy',()=>{
+ const nodes={
+  p:{id:'p',type:'p',children:['outer','empty']},
+  empty:{id:'empty',type:'t',parent:'p',children:[]},
+  inner:{id:'inner',type:'t',parent:'outer',children:['a']},
+  outer:{id:'outer',type:'t',parent:'p',children:['b','inner']},
+  a:{id:'a',type:'j',mode:'human'},b:{id:'b',type:'j',mode:'human',parent:'outer'},
+  extra:{id:'extra',type:'j',mode:'human',parent:'outer'},orphan:{id:'orphan',type:'j',parent:'p'}
+ };
+ let parent='inner',visits=0,reads=0;
+ Object.defineProperty(nodes.a,'parent',{get(){visits++;return parent;}});
+ const attempts=[{id:'old',job_id:'a'},{id:'other',job_id:'b'},{id:'new',get job_id(){reads++;return 'a';}}];
+ const state={run:{definition:{nodes},jobs:{a:{current_attempt:'new'}},attempts}};
+ const context=renderer({state}),groups=()=>run(context,'workRunGroups(state)');
+ const summary=list=>copy(list.map(({stage,rows})=>[stage.id,rows.map(row=>row.node.id)]));
+ const first=groups();
+ assert.deepEqual(summary(first),[['outer',['b','a','extra']],['inner',['a']],['empty',[]]]);
+ assert.equal(visits,1);assert.equal(reads,1);
+ const row=first[1].rows[0];assert.equal(row.attempt.id,'new');
+ assert.deepEqual(copy(row.attempts.map(item=>item.id)),['old','new']);
+ parent='empty';state.run.jobs.a.current_attempt='old';state.run.can_write=false;
+ const next=groups();assert.deepEqual(summary(next),[['outer',['b','extra']],['inner',[]],['empty',['a']]]);
+ assert.equal(next[2].rows[0].attempt.id,'old');assert.equal(next[2].rows[0].canDecide,false);
+ assert.equal(visits,2);assert.equal(reads,2);
+});
 test('unpublished workflows never expose author drafts to operations preview',()=>{
  const h=stagePreviewFixture();delete h.state.workflow.published;delete h.state.workflow.published_version;
  assert.deepEqual(JSON.parse(JSON.stringify(html('workPublishedDefinition(state)',{state:h.state}))),{});

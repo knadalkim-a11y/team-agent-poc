@@ -3859,8 +3859,13 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.click('[data-author-action=tab][data-tab=content]')
         self.open_author_job_ui('job-0')
         self.fill('#ew-author-node [name=job_guidance]', '기존 정책에 따라 자료를 읽고 확인합니다.')
+        # The field click dismisses a restored menu. During the closing
+        # animation details.open is still true. Let it settle before saving
+        # so the save repaint cannot capture that transient state.
+        self.wait("!document.querySelector('.ew-procedure-menu > [data-ees-motion=closing]')")
         self.click('[data-author-action="save"]')
-        self.wait("document.querySelector('[data-author-action=validate]')?.disabled === false")
+        self.wait("""document.querySelector('[data-author-status]')?.dataset.status === 'saved' &&
+            document.querySelector('[data-author-action=validate]')?.disabled === false""")
         saved = self.state(workflow_id=key)['workflow']
         self.assertEqual(saved['draft']['nodes']['job-0']['read_retry'], {'count': 2, 'deadline_seconds': 30})
         self.assertEqual(saved['draft']['nodes']['job-0']['tool_reference'], before['tool_reference'])
@@ -3868,7 +3873,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         # Open only a closed menu; an unconditional summary click closes it.
         if not self.read('.ew-procedure-menu', 'open'):
             self.click('.ew-procedure-menu>summary')
-        self.wait("document.querySelector('.ew-procedure-menu')?.open === true")
+        self.wait("""document.querySelector('.ew-procedure-menu')?.open === true &&
+            !document.querySelector('.ew-procedure-menu > [data-ees-motion=opening],.ew-procedure-menu > [data-ees-motion=closing]') &&
+            document.querySelector('[data-author-action=validate]')?.getClientRects().length""")
         self.click('[data-author-action="validate"]')
         self.wait("document.querySelector('[data-author-action=publish]')?.disabled === false")
         self.assertEqual(self.state(workflow_id=key)['workflow']['validation']['errors'], [])
