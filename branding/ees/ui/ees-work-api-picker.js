@@ -131,9 +131,10 @@ function createWorkApiPicker(){
         const hint=many?'예시 ["A","B"]':field.type==='object'?'JSON 객체':'값 입력';
         value=`<input data-api-value="${key}" aria-label="${esc(name)} 고정값" value="${esc(raw)}" placeholder="${esc(hint)}">`;
       }
-      return `<section class="in47"><div class="row47"><b>${esc(name)}</b><span class="amount47">${field.required?'필수':'선택'} · ${many?'여러 개를 한 번에':'한 개만'}</span></div>
+      const body=`<section class="in47"><div class="row47"><b>${esc(name)}</b><span class="amount47">${field.required?'필수':'선택'} · ${many?'여러 개를 한 번에':'한 개만'}</span></div>
         <select data-api-source="${key}" aria-label="${esc(name)}의 출처">${modes.map(pair=>option(...pair,method)).join('')}</select>${value}</section>`;
-    }).join('');
+      return {key:field.name,label:name,body,issue:method==='omit'||method==='result'&&!sources.some(s=>s.value===selected)};
+    });
   }
   function outputIssue(op,outputs,use){
     const field=op.fields.find(f=>f.path===use.path);
@@ -143,19 +144,18 @@ function createWorkApiPicker(){
     return '';
   }
   function mappingHTML(op,draft,node,jobs,catalog,factoryAvailable,numbers,uses){
-    const arrow='<div class="arrow47" aria-hidden="true"><i></i></div>';
-    const inputs=mappingFields(op,draft,node,jobs,catalog,factoryAvailable,numbers);
-    const checks=op.fields.map(f=>`<div class="outRow47"><label><input type="checkbox" data-api-output="${esc(f.path)}" ${draft.outputs.includes(f.path)?'checked':''}>${esc(f.label||f.path)}</label></div>`).join('');
-    const links=uses.map(use=>{
+    const sources=mappingFields(op,draft,node,jobs,catalog,factoryAvailable,numbers);
+    const fields=op.fields.map(f=>({...f,toggle:`data-api-output="${esc(f.path)}" ${draft.outputs.includes(f.path)?'checked':''}`}));
+    const targets=uses.map(use=>{
       const field=op.fields.find(f=>f.path===use.path);
-      return `<div class="send47"><b>${esc(field?.label||use.label)} → ${esc(use.to)}</b></div>`;
-    }).join('');
+      const body=`<div class="send47"><b>${esc(field?.label||use.label)} → ${esc(use.to)}</b><code class="key50">${esc(use.key)}</code></div>`;
+      return {path:use.path,body,issue:outputIssue(op,draft.outputs,use)};
+    });
+    const map=workFlowCanvas({operation:op,version:op.version,sources,fields,uses:targets,edit:true});
     return `<div class="flow47">
-      <div class="left47"><h4>필요한 데이터</h4>${inputs||'<div class="in47">따로 넣을 값이 없어요.</div>'}</div>${arrow}
-      <div class="now47"><h4>도구 동작</h4><div class="tool47"><div class="toolText47"><strong>${esc(op.name)}</strong><p>${esc(op.purpose)}</p><small class="sub47">${esc(serviceName(catalog,op)||'미분류')}</small></div>
-      <button type="button" class="btn47" data-api-change>도구 변경</button></div></div>${arrow}
-      <div class="out47"><h4>받을 결과</h4><div class="result47">${checks||'응답 본문 없음'}</div>${links}</div>
-    </div><details class="api47"><summary>API 상세 보기</summary><p>${esc(op.method)} ${esc(op.url)}</p>${op.example!=null?'<pre>'+esc(JSON.stringify(op.example,null,2))+'</pre>':''}</details>`;
+      <div class="summary50 tool47"><div><strong>${esc(op.name)}</strong><p>${esc(op.purpose)}</p><small class="sub47">${esc(serviceName(catalog,op)||'미분류')}</small></div>
+      <button type="button" class="btn47" data-api-change>도구 변경</button></div>${map}
+    </div><details class="api47"><summary>API 상세 보기</summary><p>${esc(op.method)} ${esc(workFlowPath(op))}</p>${op.example!=null?workPreviewCard({operation:op}):''}</details>`;
   }
   function buildNode(node, op, draft, jobs) {
     const inputs = {};
@@ -288,6 +288,7 @@ function createWorkApiPicker(){
       report();config.after?.(error);
       drawList();
       config.innerHTML=choosing?'':mappingHTML(op,getDraft(),node,jobs,catalog,factoryAvailable,numbers,uses);
+      workFlowMount(config);
       if(!choosing)verifyOutputs();
     }
     function events(event){
@@ -302,12 +303,12 @@ function createWorkApiPicker(){
         const draft=getDraft();
         if(data.apiOutput!==undefined){
           draft.outputs=getOp().fields.filter(f=>f.path===data.apiOutput?target.checked:draft.outputs.includes(f.path)).map(f=>f.path);
-          report();verifyOutputs();return;
+          draw();control('data-api-output',data.apiOutput)?.focus({preventScroll:true});return;
         }
         if(data.apiResult!==undefined){
           const [job_id,field]=target.value?JSON.parse(target.value):['',''];
           draft.inputs[data.apiResult]={result:{job_id,field,confirmed:true}};
-          if(target.hasAttribute('aria-invalid'))report();
+          draw();control('data-api-result',data.apiResult)?.focus({preventScroll:true});
           return;
         }
         if(data.apiSource!==undefined){
@@ -341,10 +342,15 @@ function createWorkApiPicker(){
         event.preventDefault();event.stopImmediatePropagation();
       }
     }
+    const pointEvents=['mouseover','mouseout','focusin','focusout'];
+    pointEvents.forEach(name=>dialog.addEventListener(name,workFlowHighlight));
     const handlers=['input','change','click'];
     handlers.forEach(type=>dialog.addEventListener(type,events,type==='click'));draw();
     try{const accepted=await pending;return registering?{register:{drafts,query,id:selected,choosing}}:accepted&&next?{node:next}:null;}
-    finally{handlers.forEach(type=>dialog.removeEventListener(type,events,type==='click'));}
+    finally{
+      pointEvents.forEach(name=>dialog.removeEventListener(name,workFlowHighlight));
+      workFlowUnmount(config);
+      handlers.forEach(type=>dialog.removeEventListener(type,events,type==='click'));}
   }
   return {describe,open,buildNode,sourceChoices,receivers,outputIssue};
 }

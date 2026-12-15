@@ -2016,7 +2016,7 @@ test('first-user: before a run a row shows its state and only the start control 
  assert.match(rowOf(body,'a'),/<span class="ew-run-state" data-decision-status data-quiet><i class="ew-run-nodot" aria-hidden="true"><\/i><span>도구 실행<\/span><\/span><span class="ew-run-act" data-slot="run"><\/span><span class="ew-run-act" data-slot="person"><\/span>/);assert.equal(actOf(stageRowOf(body,'t')),'');
  assert.match(body,/class="ew-secondary ew-stage-run-button" data-action="overview_start"[^>]*>[\s\S]*?<span>시작<\/span>/);
  // unfolded jobs included, nothing else on the screen starts, runs or answers
- assert.deepEqual([...body.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>!['stage_tab','stage_toggle','stage_job','stage_evidence','stage_details','stage_fold_all','job'].includes(action)),['overview_start']);
+ assert.deepEqual([...body.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>!['stage_tab','stage_toggle','stage_job','stage_evidence','stage_details','stage_fold_all','job','stage_navigate','stage_index','stage_index_view','stage_index_group','stage_index_fold','stage_index_locate'].includes(action)),['overview_start']);
  assert.doesNotMatch(body,/data-mutation/);
 });
 test('first-user: a stage of human checks shows no run control during a run, then 끝내기 once every job is settled',async()=>{
@@ -2247,6 +2247,9 @@ test('mock 44: selected rows only, no invisible large table, distinguish a singl
  catalog.inputs[0].type='array';
  assert.match(h.row('b'),/327건[\s\S]*자동 입력/);
  h.run.jobs.a.result.items=[];assert.match(h.row('a'),/조회 결과 없음/);assert.doesNotMatch(h.row('b'),/자동 입력/);
+ h.run.jobs.a.result.completeness='empty';
+ assert.match(h.row('b'),/자동 입력[\s\S]*빈 목록/);
+ catalog.inputs[0].type='string';assert.doesNotMatch(h.row('b'),/자동 입력/);
 });
 test('mock 47: a collapsed job never exposes a secret, structured constant, inaccessible value or a different tool version',()=>{
  const h=askFixture(),{a}=h.run.definition.nodes;
@@ -2309,7 +2312,9 @@ test('mock 40: unconfirmed, partial, denied and stale API results never supply i
    h.run.jobs.a={...sample,...update};
    const row=h.row('b');
    assert.doesNotMatch(row,/source-value|자동 입력/);
-   const outlet=h.row('a').split('class="send47"').at(-1);
+   // The response preview follows the map. Only the destination card
+   // represents an argument supplied to the next operation.
+   const outlet=h.row('a').split('class="send47"').at(-1).split('</div></div></div>')[0];
    assert.match(outlet,/확정 후 입력/);
    assert.doesNotMatch(outlet,/source-value|자동 입력/);
    assert.match(row,/확정 후 입력/);
@@ -2913,4 +2918,113 @@ test('mock 21: opening the procedure menu puts its first item in reach; other me
   summary.closest=()=>details;return {details,summary,focused:()=>focused};};
  const procedure=menu('ew-procedure-menu');assert.equal(ui.menuEvent({type:'click',target:procedure.summary,preventDefault(){},stopPropagation(){}}),true);assert.equal(procedure.details.open,true);assert.equal(procedure.focused(),true);
  const picker=menu('ew-shared-picker');assert.equal(ui.menuEvent({type:'click',target:picker.summary,preventDefault(){},stopPropagation(){}}),true);assert.equal(picker.details.open,true);assert.equal(picker.focused(),false);
+});
+
+function flowRun50(){
+ const h=askFixture(),run=h.run,{a,b}=run.definition.nodes;
+ a.api_binding.outputs=['id','state'];
+ b.api_binding.inputs={ids:{result:{job_id:'a',field:'id',confirmed:true}},token:{constant:'private-string'},options:{constant:{password:'private-object'}}};
+ h.state.operations={api_catalog:{apis:[
+  {id:'page',version:1,method:'GET',url:'https://api.example/rows?token=query-secret',fields:[{path:'id',label:'번호'},{path:'state',label:'상태'}]},
+  {id:'children',version:1,method:'POST',url:'/list',inputs:[{name:'ids',type:'array',label:'번호 목록'}]}
+ ]}};
+ const items=Array.from({length:328},(_,n)=>({id:'row'+n,selected:n!==0,row:{id:n===0?'omitted':n%2?'DUPLICATE':'value'+n,state:n%3?'확인':'검토',hidden:'not-a-field'}}));
+ const source={id:'first',run_id:run.id,job_id:'a',number:1,status:'succeeded',snapshot:{job:a},result:{items,completeness:'complete'}};
+ const args={ids:items.slice(1).map(i=>i.row.id),token:'private-string',options:{password:'private-object'}};
+ const dest={id:'second',run_id:run.id,job_id:'b',number:1,status:'succeeded',snapshot:{job:b,arguments:args,argument_sources:{ids:{attempt_id:'first',job_id:'a',result_hash:'digest'}}}};
+ run.attempts=[source,dest];
+ for(const attempt of run.attempts)run.jobs[attempt.job_id]={status:'completed',result:attempt.result,current_attempt:attempt.id,attempt_id:attempt.id,result_revision:1};
+ const draw=(job,kind,index,itemId)=>html('workRunTreeHTML(data,selection).body',{data:h.state,selection:{stage_open:['t'],flow50:{trace:{id:job,kind,index,itemId,attempt:run.jobs[job].current_attempt}}}});
+ return {h,run,source,dest,draw};
+}
+test('50 · table positions follow the exact confirmed input array, including duplicates after a filtered-out row',()=>{
+ const {draw}=flowRun50();
+ const shown=draw('a','row',326,'row327');
+ assert.match(shown,/class="inspect50"[\s\S]*id → ids\[326\][\s\S]*1차 입력 · DUPLICATE/);
+ assert.doesNotMatch(shown,/ids\[0\]|not-a-field|private-string|private-object|query-secret|omitted/);
+ assert.match(shown,/class="dist50"[\s\S]*확인[\s\S]*검토/);
+ assert.match(shown,/data-port50="o0"/);
+ assert.match(shown,/data-edge50="o0"/);
+ assert.doesNotMatch(draw('a','row',326,'row1'),/class="inspect50"/);
+ assert.match(draw('b','input',0),/1차 실행 당시 입력 · 출처 1차/);
+});
+test('50 · downstream history stays on its recorded attempt when the source is retried',()=>{
+ const {run,draw,source,dest}=flowRun50();
+ const newer={...source,id:'again',number:2,result:{completeness:'complete',items:[{id:'replacement',row:{id:'changed'}}]}};
+ run.attempts.push(newer);Object.assign(run.jobs.a,{current_attempt:newer.id,attempt_id:newer.id,result:newer.result,result_revision:2});
+ run.jobs.b.result_stale=true;
+ const shown=draw('b','input',0);
+ assert.match(shown,/입력 변경 비교[\s\S]*data-attempt-id="first"[\s\S]*당시 327개[\s\S]*현재 changed/);
+ assert.match(shown,/1차 실행 당시 입력 · 출처 1차[\s\S]*DUPLICATE[\s\S]*현재 확정값 · 1개[\s\S]*changed/);
+ assert.match(draw('a','row',0,'replacement'),/이전 결과 사용/);
+ assert.doesNotMatch(draw('a','row',0,'replacement'),/1차 입력 · changed/);
+ const args=()=>html('workFlowRecordedArguments(dest,run)',{dest,run});
+ assert.equal(args().ids.length,327);assert.doesNotMatch(JSON.stringify(args()),/private-string|private-object/);
+ source.evidence_access='requires_current_source_access';
+ assert.doesNotMatch(draw('b','input',0),/DUPLICATE|당시 327개|입력 변경 비교/);
+ assert.equal(args().ids,'출처 확인 필요');
+});
+test('50 · a retry with the same number of results compares positions without overwriting the recipient',()=>{
+ const {run,source,draw,dest}=flowRun50(),now=structuredClone(source);
+ now.id='retry';now.number=2;run.attempts.push(now);
+ Object.assign(run.jobs.a,{current_attempt:now.id,attempt_id:now.id,result:now.result,result_revision:2});
+ assert.match(draw('b','input',0),/값과 순서 동일/);
+ now.result.items[4].row.id='<replacement>';
+ const shown=draw('b','input',0);
+ assert.match(shown,/첫 차이 · ids\[3\]　value4 → &lt;replacement&gt;/);
+ assert.doesNotMatch(shown,/이전 결과 사용　&lt;replacement&gt;|<replacement>/);
+ assert.equal(dest.snapshot.arguments.ids[3],'value4');
+ run.jobs.a.evidence_access='denied';
+ assert.doesNotMatch(draw('b','input',0),/첫 차이|replacement|당시 327개/);
+});
+test('50 · no evidence is inferred from an equal value, missing metadata or a cross-round reference',()=>{
+ for(const breakLink of [
+  x=>x.dest.run_id='different',x=>x.source.run_id='different',x=>x.dest.evidence_access='denied',
+  x=>x.run.jobs.a.evidence_access='denied',x=>x.source.result.completeness='partial',
+  x=>x.dest.snapshot.arguments.ids.reverse().splice(1,1,'mismatch'),x=>x.dest.snapshot.argument_sources={},
+  x=>x.source.status='failed',x=>x.dest.snapshot.job.api_binding.inputs.ids.result.confirmed=false
+ ]){
+  const x=flowRun50();breakLink(x);
+  assert.equal(html("workFlowReceipt(run,dest,'ids')",x),null);
+  assert.doesNotMatch(x.draw('a','row',0,'row1'),/1차 입력 · DUPLICATE/);
+ }
+});
+test('50 · the index exposes every stage and keeps machine names separate from private URL parameters',()=>{
+ const {h}=flowRun50(),run=h.run,nodes=run.definition.nodes;
+ const parent=nodes.t.parent;
+ for(let number=2;number<=40;number++){
+  const id='stage'+number,job='step'+number;
+  nodes[id]={...nodes.t,id,name:number+'단계',children:[job],order:number};
+  nodes[job]={type:'j',id:job,parent:id,name:'점검 '+number,mode:'human'};
+  run.jobs[job]={status:'pending'};
+  if(parent&&nodes[parent]?.children)nodes[parent].children.push(id);
+ }
+ const body=html('workRunTreeHTML(data,{stage_open:["stage35"]}).body',{data:h.state});
+ assert.equal((body.match(/data-group50=/g)||[]).length,40);
+ assert.match(body,/data-job-id="step35"[^>]+aria-current="step"/);
+ assert.match(body,/data-find50="[^"]*GET \/rows/);
+ assert.doesNotMatch(body,/query-secret/);
+});
+
+test('50 · a time chart uses only a consistent clock and keeps filtering independent of the original totals',()=>{
+ const fields=[{path:'sent',label:'송신 <시각>'}];
+ const selected=Array.from({length:328},(_,i)=>({row:{sent:`09:${String(Math.floor(i/33)).padStart(2,'0')}:${String(i*2%60).padStart(2,'0')}`}}));
+ const rows=[{index:12},{index:102}];
+ const chart=()=>html('workFlowTimeline(fields,selected,rows)',{fields,selected,rows});
+ assert.match(chart(),/송신 &lt;시각&gt; · 10초 단위/);
+ assert.match(chart(),/선택 2건 \/ 전체 328건/);
+ assert.equal((chart().match(/role="img"/g)||[]).length,60);
+ for(const bad of ['2026-12-09T09:02:10Z','09:02:10+09:00','2026-12-10','09:61:12','',null,0]){
+  selected[4].row.sent=bad;assert.equal(chart(),'');
+ }
+});
+test('50 · a selected field can be inspected without a request, and restrictions apply again to every render',()=>{
+ const {draw,run}=flowRun50();
+ const first=draw('a','output',0);
+ assert.match(first,/결과 · 번호 \(id\)[\s\S]*327건 · 완료/);
+ assert.doesNotMatch(first,/omitted|not-a-field|query-secret/);
+ run.jobs.a.result_stale=true;
+ assert.doesNotMatch(draw('a','output',0),/DUPLICATE|value326/);
+ run.jobs.a.evidence_access='denied';
+ assert.doesNotMatch(draw('a','output',0),/class="inspect50"/);
 });
