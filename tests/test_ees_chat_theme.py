@@ -756,6 +756,25 @@ class ChromePipeBootstrapTests(unittest.TestCase):
                 self.assertEqual(clicks, ['#synthetic-input'])
                 self.assertEqual(len(reads), 1)
 
+    def test_member_worker_can_finish_after_normal_ui_deadline_but_wait_is_bounded(self):
+        from ees_work_integrated_app import ProductGate
+        gate = ProductGate.__new__(ProductGate)
+        clock = [0]
+        # Advance virtual time without starting a browser or repeating the command.
+        gate.browser = SimpleNamespace(evaluate=lambda expression: clock[0] >= 16)
+        with patch.object(time, 'monotonic', side_effect=lambda: clock[0]), \
+                patch.object(time, 'sleep', side_effect=lambda _: clock.__setitem__(0, clock[0] + 4)):
+            with self.assertRaisesRegex(AssertionError, 'Readiness failed'):
+                gate.wait('ordinaryControl')
+            self.assertEqual(clock[0], 12)
+            clock[0] = 0
+            self.assertEqual(gate.wait_authored_result(), 16)
+            clock[0] = 0
+            gate.browser.evaluate = lambda expression: False
+            with self.assertRaisesRegex(AssertionError, 'Readiness failed: .*data-authored-result.*aria-busy'):
+                gate.wait_authored_result()
+            self.assertEqual(clock[0], 40)
+
     def test_work_panel_wait_requires_loaded_exact_reference_and_visible_control(self):
         from ees_work_integrated_app import ProductGate
         reference = {'workflow_id': 'workflow-one', 'run_id': 'run-one', 'attempt_id': 'attempt-one'}
