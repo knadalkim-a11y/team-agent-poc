@@ -1552,7 +1552,9 @@ function createWorkDesigner({callbacks}) {
       else if(tryRetyped(node,attempt,run,typed))retyped[node.id]=true;
     }
     const options={try:true,failures,retyped,running:tryWork?.run || ''};
-    return workOrderedNodes(definition).filter(node=>node.type==='t').map((stage,index)=>({stage,number:index+1,rows:workStageRows(data,stage,options).map(row=>({...row,problem:problems[row.node.id] || null}))}));
+    return workRunGroups(data,options).map(({stage,rows},index)=>({
+      stage,number:index+1,rows:rows.map(row=>({...row,problem:problems[row.node.id] || null}))
+    }));
   }
   const tryCounted=row=>!row.unsent&&row.state!=='excluded';
   const tryAllFit=groups=>{const rows=groups.flatMap(group=>group.rows).filter(tryCounted);return rows.length>0&&rows.every(row=>row.group==='result'&&row.tone==='ok');};

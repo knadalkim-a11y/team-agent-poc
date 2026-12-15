@@ -779,6 +779,14 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         given = self.text('[data-stage-job=children] .ew-flow-sources')
         self.assertIn(PAGE_ID, given); self.assertIn('기준 문서 확인', given); self.assertIn('자동 입력', given)
         self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-stage-job=children] [data-work-input]')"))
+        # A static row can be reused. Once opened, the same API details must
+        # stay open through a refresh and close normally on the next click.
+        details = '[data-stage-job=children] .ew-flow-api'
+        self.click(details + ' summary')
+        self.refresh()
+        self.assertTrue(self.read(details, 'open'))
+        self.click(details + ' summary')
+        self.assertFalse(self.read(details, 'open'))
         self.click('[data-stage-job=children] .ew-vd-run')
         self.wait("document.querySelector('[data-stage-job=children] .ew-flow-output')?.innerText.includes('주간 점검표')")
         rows = self.text('[data-stage-job=children] .ew-flow-output')

@@ -698,6 +698,10 @@ function workPatchContent(host,html,run){
   }
   function patch(current,wanted){
     if(current.nodeType!==1){if(current.nodeValue!==wanted.nodeValue)current.nodeValue=wanted.nodeValue;return;}
+    // Compare the full, permission-filtered row. Live values can differ from
+    // markup. Keep reconciling fields and open details, including table searches.
+    if(current.hasAttribute('data-stage-job')&&current.classList.contains('ew-run-job')&&
+       current.isEqualNode(wanted)&&!current.querySelector('input,select,textarea,option,details[open],[contenteditable]'))return;
     const open=current.tagName==='DETAILS'&&!current.matches('.ew-author-ai,.ew-tool-advanced')?current.open:null;
     for(const attr of [...current.attributes])if(!wanted.hasAttribute(attr.name))current.removeAttribute(attr.name);
     for(const attr of [...wanted.attributes])if(current.getAttribute(attr.name)!==attr.value)current.setAttribute(attr.name,attr.value);
@@ -1223,11 +1227,30 @@ function workStageJobValuesHTML(row,data,selection,options={}){
 function workStageCanConfirmList(node,saved={},run={}){
   return node.result_block==='list_confirm'&&!workUI.finished(run)&&run.can_write!==false&&saved.can_decide!==false&&saved.can_execute!==false&&Boolean(saved.attempt_id || saved.current_attempt)&&!saved.evidence_access&&!saved.result_stale&&['waiting_confirmation','awaiting_confirmation'].includes(saved.status);
 }
+// One index per render. A nested job belongs to every enclosing stage, in
+// saved order, even in older definitions with incomplete children arrays.
+function workStageIndex(data){
+  const definition=workOperationDefinition(data),ordered=workOrderedNodes(definition);
+  const stages=ordered.filter(node=>node.type==='t');
+  const jobs=new Map(stages.map(stage=>[stage.id,[]])),attempts=new Map();
+  for(const node of ordered){
+    if(node.type!=='j')continue;
+    for(const parent of workUI.lineage(node.id,definition))jobs.get(parent.id)?.push(node);
+  }
+  for(const attempt of data.run?.attempts || []){
+    const id=attempt.job_id;
+    if(!attempts.has(id))attempts.set(id,[]);
+    attempts.get(id).push(attempt);
+  }
+  return {definition,stages,jobs,attempts};
+}
 // options.try: the rows of the editor's try (workTryRow). The work screen passes none.
-function workStageRows(data,stage,options={}){
-  const run=data.run || {},definition=workOperationDefinition(data);
-  return workOrderedNodes(definition).filter(node=>node.type==='j'&&workUI.lineage(node.id,definition).some(parent=>parent.id===stage.id)).map(node=>{
-    const saved=run.jobs?.[node.id] || {},awaits=workStageAwaitsValue(node,definition,run),attempts=(run.attempts || []).filter(item=>item.job_id===node.id),attempt=attempts.find(item=>item.id===(saved.attempt_id || saved.current_attempt)),decision=workStageDecision(node,saved,definition,attempt),automatic=workStageAutomatic(node),state=saved.status || 'unstarted';
+function workStageRows(data,stage,options={},index=workStageIndex(data)){
+  const run=data.run || {},definition=index.definition;
+  return (index.jobs.get(stage.id) || []).map(node=>{
+    const saved=run.jobs?.[node.id] || {},awaits=workStageAwaitsValue(node,definition,run);
+    const attempts=index.attempts.get(node.id) || [],attempt=attempts.find(item=>item.id===(saved.attempt_id || saved.current_attempt));
+    const decision=workStageDecision(node,saved,definition,attempt),automatic=workStageAutomatic(node),state=saved.status || 'unstarted';
     let group='waiting',label='',tone='none';
     if(state==='running'){group='running';label='실행 중';}
     // A job that has not run and has not been answered has nothing to review again: when the job before it runs,
@@ -1513,7 +1536,10 @@ const workRowOwnScreen=row=>!workHumanCheckItems(row.node).length&&(['item_verdi
 // The rows have buttons only in a round that is open and that this account may write: before a round they are read
 // only (시작 starts it), and so are a closed round and a round the account may only read.
 const workRunWritable=data=>Boolean(data.run)&&!workUI.finished(data.run)&&data.run.can_write!==false;
-function workRunGroups(data){return workOrderedNodes(workOperationDefinition(data)).filter(node=>node.type==='t').map(stage=>({stage,rows:workStageRows(data,stage)}));}
+function workRunGroups(data,options={}){
+  const index=workStageIndex(data);
+  return index.stages.map(stage=>({stage,rows:workStageRows(data,stage,options,index)}));
+}
 // The stage to go on with: the first one in order that still has something to do.
 function workRunStageToGo(data,groups=workRunGroups(data)){return data.run&&!workUI.finished(data.run)?groups.find(group=>group.rows.length&&!group.rows.every(workRowSettled))?.stage || null:null;}
 // The stages that show their jobs. Each fold is its own. Until the list is kept (stage_open is not a list yet) the

@@ -898,6 +898,12 @@ class FigmaRuntimeNativeTests(IntegratedNativeCase):
         self.assertEqual(self.read('.ew-run-stage[data-stage=stage]', 'dataset.open'), 'true')
         self.assertEqual(folds(), [['pump', 'true', 'stage_job'], ['look', 'false', 'stage_job']])
         self.assertFalse(self.read(pressure, 'disabled'))
+        # Browser-only values do not change the HTML. A redraw must reconcile
+        # the unfocused field while retaining focus on the number being typed.
+        self.browser.evaluate("document.querySelector(" + json.dumps(memo) + ").value = '미저장 값'")
+        self.refresh()
+        self.assertEqual(self.read(memo, 'value'), '')
+        self.assertTrue(self.browser.evaluate('document.activeElement?.matches(' + json.dumps(pressure) + ')'))
         # A job that asks for nothing unfolds in the same way: its record line, 기록 and 작업 화면 열기, the way to
         # its screen (자세히 until design mock 24 revision 4).
         self.unfold_job('look')
