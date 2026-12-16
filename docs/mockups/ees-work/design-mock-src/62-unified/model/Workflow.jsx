@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { knowledge as k } from '../knowledge.js'
 import { shiftRun } from './execution'
-import { normalizeSearch, rolesOf, related, trackFor, evidence, limits } from './business'
+import { normalizeSearch, rolesOf, related, evidence, limits } from './business'
 import { useK, Pick, Purpose } from './Kits'
 import { useSearch, stats, Boundary, GateButton, NoResult } from './Journey'
 import { Icon, SearchBox, StarButton, Modal } from './common'
@@ -48,7 +48,7 @@ function Synopsis({ proc, pins, togglePin }) {
         <span>{stats(proc)}</span>
         <div className="push" />
         {gates.length > 0 && (
-          <button className="jTextButton" onClick={() => nav.handoff(trackFor(proc.id).id, proc.id)}>
+          <button className="jTextButton" onClick={() => nav.home(proc.id)}>
             <Route size={16} />
             인계 경로
           </button>

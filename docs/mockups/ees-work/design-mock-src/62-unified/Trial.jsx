@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpenText,
+  GitCompareArrows,
   Braces,
   Check,
   ChevronRight,
@@ -19,6 +21,7 @@ import {
   CircleCheckBig,
   RefreshCw,
 } from 'lucide-react'
+import { CompareEquipment, ChangeNotice } from './reviewPanel'
 import { TitleBar, useK } from './model/Kits'
 import { bindings } from './model/model'
 import { knowledge as k } from './knowledge.js'
@@ -29,6 +32,7 @@ import {
   status,
   inputsFor,
   fill,
+  formFor,
   rehearse,
   confirm,
   complete,
@@ -170,7 +174,14 @@ function Outcome({ row, api, plan }) {
     </div>
   )
 }
-function Earlier({ api, plan, rows }) {
+function selectionSummary(row, rows) {
+  if (!row.correctedFrom) return ''
+  const before = rows.find((r) => r.attempt === row.correctedFrom)
+  const label =
+    row.selected == null ? '선택 중' : row.selected === before?.selected ? '같은 행 선택' : '선택 변경'
+  return ' · ' + row.listAttempt + '차 목록 ' + label
+}
+function Earlier({ api, plan, rows, linked }) {
   if (!rows.length) return null
   return (
     <details className="v-earlier">
@@ -179,9 +190,9 @@ function Earlier({ api, plan, rows }) {
         이전 시도 {rows.length}건 <ChevronDown size={15} />
       </summary>
       {[...rows].reverse().map((row) => (
-        <div key={row.attempt}>
+        <div key={row.attempt} data-linked={row.attempt === linked} tabIndex={-1}>
           <h4>
-            {row.attempt}차 {row.correctedFrom && ' · ' + row.correctedFrom + '차에서 선택 변경'} ·{' '}
+            {row.attempt}차{selectionSummary(row, rows)} ·{' '}
             {row.error ? '조회 실패' : row.confirmed ? '확정' : '미확정'}
           </h4>
           {Object.entries(row.inputs).map(([key, value]) => {
@@ -195,6 +206,7 @@ function Earlier({ api, plan, rows }) {
                 {src && (
                   <span>
                     {jobTitle(plan.local.get(src.job))} · {src.attempt}차
+                    {src.selected != null && ' · ' + (src.selected + 1) + '행'}
                   </span>
                 )}
               </div>
@@ -212,11 +224,13 @@ function PlayTask({ run, summary, update, restart }) {
   const step = summary.states.get(jid)
   const { place: p, row, hold, stale, status: state } = step
   const api = run.apis[p.job.api]
-  const form = run.forms[jid] || {}
+  const form = formFor(run, jid, summary)
   const gate = decisionFor(run, jid)
   const args = inputsFor(run, p, summary)
   const [error, report] = useState('')
   const [editing, edit] = useState(false)
+  const [comparing, compare] = useState(false)
+  const [receipt, link] = useState(null)
   const body = useRef(null)
   const response = useRef(null)
   const locked = run.done || run.archived
@@ -226,17 +240,28 @@ function PlayTask({ run, summary, update, restart }) {
   const first = summary.next?.place.job.id
   const prior = run.rows.filter((x) => x.jid === jid && x !== row)
 
-  const warning = summary.review[0]?.place
+  const warning = summary.review.find((s) => !s.hold.length)?.place || summary.review[0]?.place
+  const equipment = summary.states.get('eq')
+  const canCompare =
+    !locked &&
+    run.type !== 'preview' &&
+    plan.proc.id === 'shift' &&
+    plan.proc.version === 3 &&
+    equipment?.status === 'confirmed' &&
+    equipment.row.options &&
+    summary.states.get('base')?.row?.confirmed
   const change = (fn) => {
     report('')
     try {
       update(fn())
+      link(null)
       edit(false)
     } catch (e) {
       report(e.message)
     }
   }
-  const select = (id) => {
+  const select = (id, attempt) => {
+    link(attempt && summary.latest.get(id)?.attempt !== attempt ? { id, attempt } : null)
     report('')
     edit(false)
     update({ ...run, current: id })
@@ -249,6 +274,14 @@ function PlayTask({ run, summary, update, restart }) {
     if (body.current) body.current.scrollTop = 0
   }, [jid])
   useLayoutEffect(() => {
+    if (!receipt || receipt.id !== jid) return
+    const historical = body.current?.querySelector('.v-earlier [data-linked=true]')
+    if (!historical) return
+    historical.closest('details').open = true
+    historical.focus({ preventScroll: true })
+    historical.scrollIntoView({ block: 'center' })
+  }, [receipt, jid])
+  useLayoutEffect(() => {
     if (!response.current || !body.current || editing || stale || !row || accepted) return
     const box = body.current.getBoundingClientRect()
     const rect = response.current.getBoundingClientRect()
@@ -257,7 +290,13 @@ function PlayTask({ run, summary, update, restart }) {
   }, [row, editing, stale, accepted])
   const read = (fail) => change(() => rehearse(run, jid, fail))
   const resultName = api ? '조회 결과' : '확인 기록'
-  const actionLabel = api ? (stale ? '바뀐 값으로 재조회' : row ? '다시 조회' : '모의 조회') : '판정 기록'
+  const actionLabel = api
+    ? stale && step.moved.some((x) => x.reason === 'value')
+      ? '바뀐 값으로 재조회'
+      : row
+        ? '다시 조회'
+        : '모의 조회'
+    : '판정 기록'
   const shortStep = (x) => (
     <button key={x.job.id} className="v-inline" onClick={() => select(x.job.id)}>
       {jobTitle(x)}
@@ -276,19 +315,40 @@ function PlayTask({ run, summary, update, restart }) {
           </div>
           <h2>{plan.proc.name}</h2>
         </div>
-        {warning && warning !== p && !locked ? (
-          <button className="v-cautionBtn" onClick={() => select(warning.job.id)}>
-            <RefreshCw size={15} />
-            재검토 {summary.review.length}건 <ChevronRight size={15} />
-          </button>
-        ) : (
-          <span className="v-memo">
-            {locked
-              ? '이전 시도와 입력을 확인할 수 있습니다.'
-              : '합성 데이터로 연습합니다. 새로고침하면 초기화됩니다.'}
-          </span>
-        )}
+        <div className="rv-headActions">
+          {canCompare && (
+            <button className="btn outline rv-compare" onClick={() => compare(true)}>
+              <GitCompareArrows size={16} />
+              설비 선택 비교
+            </button>
+          )}
+          {warning && warning !== p && !locked ? (
+            <button className="v-cautionBtn" onClick={() => select(warning.job.id)}>
+              <RefreshCw size={15} />
+              재검토 {summary.review.length}건 <ChevronRight size={15} />
+            </button>
+          ) : (
+            !canCompare && (
+              <span className="v-memo">
+                {locked
+                  ? '이전 시도와 입력을 확인할 수 있습니다.'
+                  : '합성 데이터로 연습합니다. 새로고침하면 초기화됩니다.'}
+              </span>
+            )
+          )}
+        </div>
       </div>
+      {comparing && canCompare && (
+        <CompareEquipment
+          run={run}
+          source={equipment}
+          close={() => compare(false)}
+          apply={(next) => {
+            compare(false)
+            change(() => next)
+          }}
+        />
+      )}
       <div className="v-playLayout">
         <Order {...{ run, summary, select }} />
         <section className="v-live">
@@ -298,8 +358,8 @@ function PlayTask({ run, summary, update, restart }) {
                 <div className="v-notice good" role="status">
                   <CircleCheckBig size={18} />
                   <div>
-                    <strong>모의 수행을 마쳤습니다.</strong> 작업 {summary.completed}개를 확정했습니다. 각
-                    작업에서 사용한 값과 시도를 확인하세요.
+                    <strong>모의 수행을 마쳤습니다.</strong> 작업 {summary.completed}개를 확정했습니다.
+                    각 작업에서 사용한 값과 시도를 확인하세요.
                   </div>
                 </div>
               )}
@@ -338,84 +398,82 @@ function PlayTask({ run, summary, update, restart }) {
                   </div>
                 </div>
               ) : (
-                stale && (
-                  <div className="v-notice warn" role="status">
-                    <RefreshCw size={17} />
-                    <div>
-                      <strong>선행 작업이 다시 확정됐습니다.</strong>
-                      {step.moved.map(({ from }) => (
-                        <div key={from.id}>
-                          {jobTitle(from)} · {row.predecessors[from.job.id]}차 →{' '}
-                          {summary.lastOK.get(from.job.id)?.attempt}차
-                        </div>
-                      ))}
-                      {api
-                        ? '새 입력으로 다시 조회해 결과를 확인하세요.'
-                        : '변경된 결과를 확인하고 판정을 다시 남겨 주세요.'}
-                    </div>
-                  </div>
-                )
+                !editing && <ChangeNotice {...{ step, select }} />
               )}
               {api ? (
                 <section className="v-playGroup">
                   <h3>
-                    요청 입력 <span>{args.length}개</span>
+                    {hold.length && row ? '직전 요청 입력' : '요청 입력'} <span>{args.length}개</span>
                   </h3>
                   <div className="v-arguments">
-                    {args.map((i) => (
-                      <div key={i.key}>
-                        <div>
-                          {i.field.name}
-                          <code>{i.key}</code>
+                    {args.map((i) => {
+                      // A retained result still points to the exact receipt it used.
+                      const receipt =
+                        row && !editing && (!stale || hold.length) ? row.sources[i.key] : null
+                      const origin = receipt || i.source
+                      return (
+                        <div key={i.key}>
+                          <div>
+                            {i.field.name}
+                            <code>{i.key}</code>
+                          </div>
+                          <div>
+                            {i.from ? (
+                              <button
+                                className="v-sourceLink"
+                                onClick={() => select(i.from.job.id, origin?.attempt)}
+                              >
+                                {jobTitle(i.from)}
+                                <ArrowUpRight size={14} />
+                                <small>
+                                  {origin
+                                    ? origin.attempt +
+                                      '차 · ' +
+                                      i.output.name +
+                                      (origin.selected != null
+                                        ? ' · ' + (origin.selected + 1) + '행'
+                                        : '')
+                                    : '확정 대기'}
+                                </small>
+                              </button>
+                            ) : (
+                              <span>{bindings[i.ref.kind]}</span>
+                            )}
+                          </div>
+                          <div>
+                            {i.ref.kind === 'user' && canEdit ? (
+                              <input
+                                className="v-input"
+                                aria-label={i.field.name}
+                                maxLength="100"
+                                value={i.value ?? ''}
+                                onChange={(e) =>
+                                  set({ inputs: { ...form.inputs, [i.key]: e.target.value } })
+                                }
+                              />
+                            ) : (
+                              <>
+                                {stale &&
+                                  !hold.length &&
+                                  i.source &&
+                                  String(row.inputs[i.key]) !== String(i.value) && (
+                                    <del>{String(row.inputs[i.key])}</del>
+                                  )}
+                                <b>
+                                  {String(
+                                    (!canEdit && (!stale || hold.length)
+                                      ? row?.inputs[i.key]
+                                      : undefined) ??
+                                      i.value ??
+                                      '대기 중',
+                                  )}
+                                </b>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          {i.from ? (
-                            <button className="v-sourceLink" onClick={() => select(i.from.job.id)}>
-                              {jobTitle(i.from)}
-                              <ArrowUpRight size={14} />
-                              <small>
-                                {i.source
-                                  ? i.source.attempt +
-                                    '차 · ' +
-                                    i.output.name +
-                                    (i.source.selected != null
-                                      ? ' · ' + (i.source.selected + 1) + '행'
-                                      : '')
-                                  : '확정 대기'}
-                              </small>
-                            </button>
-                          ) : (
-                            <span>{bindings[i.ref.kind]}</span>
-                          )}
-                        </div>
-                        <div>
-                          {i.ref.kind === 'user' && canEdit ? (
-                            <input
-                              className="v-input"
-                              aria-label={i.field.name}
-                              maxLength="100"
-                              value={i.value ?? ''}
-                              onChange={(e) =>
-                                set({ inputs: { ...form.inputs, [i.key]: e.target.value } })
-                              }
-                            />
-                          ) : (
-                            <>
-                              {stale && i.source && String(row.inputs[i.key]) !== String(i.value) && (
-                                <del>{String(row.inputs[i.key])}</del>
-                              )}
-                              <b>
-                                {String(
-                                  (!canEdit && !stale ? row?.inputs[i.key] : undefined) ??
-                                    i.value ??
-                                    '대기 중',
-                                )}
-                              </b>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </section>
               ) : canEdit ? (
@@ -475,7 +533,7 @@ function PlayTask({ run, summary, update, restart }) {
                     {stale || editing ? '직전 ' + resultName : resultName}{' '}
                     <span>
                       {row.attempt}차{row.confirmed ? ' · 확정' : ''}
-                      {row.correctedFrom && ' · ' + row.correctedFrom + '차 목록에서 선택 변경'}
+                      {selectionSummary(row, prior)}
                     </span>
                   </h3>
                   {row.options && pending && !locked && !editing && (
@@ -532,7 +590,12 @@ function PlayTask({ run, summary, update, restart }) {
                   </button>
                 </div>
               )}
-              <Earlier key={jid} rows={prior} {...{ api, plan }} />
+              <Earlier
+                key={jid}
+                rows={prior}
+                linked={receipt?.id === jid ? receipt.attempt : null}
+                {...{ api, plan }}
+              />
             </div>
           </div>
           <footer className="v-act">
@@ -653,7 +716,20 @@ export default function Trial({ menu, id, type, saved, state, update, back }) {
   return (
     <div className="view v-page v-play">
       <TitleBar {...{ menu, back }} title="모의 수행">
-        <button className="btn outline" onClick={() => nav.ledger()}>
+        {run && !preview && !run.archived && (
+          <button
+            className="btn outline rv-openGuide"
+            onClick={() => {
+              nav.memory['guide-trial-' + run.plan.proc.id] = run.type
+              nav.toGuide(run.plan.proc.id, run.current, true)
+            }}
+            aria-label="현재 작업 GSOP 읽기"
+          >
+            <BookOpenText size={15} />
+            GSOP<span> 읽기</span>
+          </button>
+        )}
+        <button className="btn outline rv-ledger" onClick={() => nav.ledger()} aria-label="기록 목록">
           <List size={15} />
           기록 목록
         </button>
@@ -672,7 +748,8 @@ export default function Trial({ menu, id, type, saved, state, update, back }) {
         <section className="v-empty">
           <h2>초안이 변경됐습니다.</h2>
           <p>
-            {run.id} 회차는 변경 전 초안으로 시작했습니다. 새 회차를 시작해도 이전 회차는 목록에 남습니다.
+            {run.id} 회차는 변경 전 초안으로 시작했습니다. 새 회차를 시작해도 이전 회차는 목록에
+            남습니다.
           </p>
           <button onClick={() => chooseKeep(true)}>기존 회차 열기</button>
           <button onClick={restart}>수정한 초안으로 시작</button>

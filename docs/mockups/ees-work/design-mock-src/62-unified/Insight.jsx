@@ -4,7 +4,6 @@ import {
   Network,
   ChevronRight,
   ScanSearch,
-  Play,
   Eye,
   ArrowRight,
   Database,
@@ -21,15 +20,6 @@ import { actionFor, actionNames, topicAt, meaning, portAddress } from './semanti
 import { bindings } from './model/model.js'
 import { categories } from './model/plant.js'
 
-export function StartTrial({ proc }) {
-  const nav = useK()
-  return (
-    <button className="btn primary v-try" onClick={() => nav.trial(proc.id)}>
-      <Play size={14} />
-      <span>{nav.isActive(proc.id) ? '이어 하기' : '모의 수행'}</span>
-    </button>
-  )
-}
 export function Connections({ place }) {
   const nav = useK()
   return (

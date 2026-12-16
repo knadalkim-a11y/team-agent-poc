@@ -1,3 +1,5 @@
+import { scenarioLinks } from './routes62.js'
+
 // Fixture declarations for 56. A route is a view of declared handoffs, never a path
 // inferred from sharing a task, an operation, a factory, or a topic.
 export const featuredByPurpose = {
@@ -165,6 +167,7 @@ export const rules = [
     '보전 이력 이상',
     '마지막 호기의 보전 이력에 이상이 있으면 담당자가 원인 분석을 요청합니다.',
   ),
+  ...scenarioLinks.map((entry) => link(...entry)),
 ]
 export const tracks = [
   { id: 'equipment', name: '설비 가동과 대응', steps: ['transfer', 'shift', 'incident'] },

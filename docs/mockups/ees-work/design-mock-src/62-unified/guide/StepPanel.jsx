@@ -1,4 +1,5 @@
-import {Connections,ManualRule} from '../Insight.jsx'
+import { Connections, ManualRule } from '../Insight.jsx'
+import { StepEvidence, RunProgress, useGuideRunId } from '../Continuity'
 import { useState, useMemo, useLayoutEffect, useRef } from 'react'
 import {
   ArrowDown,
@@ -19,7 +20,7 @@ import {
   CornerDownRight,
   CodeXml,
 } from 'lucide-react'
-import { Icon } from '../model/common'
+import { Icon, useBox } from '../model/common'
 import { useK, Pick } from '../model/Kits'
 import { knowledge as k } from '../knowledge.js'
 import { evidence } from '../model/business.js'
@@ -232,7 +233,8 @@ function Manual({ guide, current, select }) {
   const before = guide.places[pos - 1],
     after = guide.places[pos + 1]
   return (
-    <section className="bManual"><ManualRule place={current} select={select}/>
+    <section className="bManual">
+      <ManualRule place={current} select={select} />
       {gates.map((g) => (
         <Handoff key={g.id} gate={g} />
       ))}
@@ -294,11 +296,7 @@ export function StepPanel({ guide, current, select, point, setPoint, phone }) {
             {job.stageName}
             <div className="push" />
             <div className="bPager">
-              <Icon
-                label="이전 작업"
-                disabled={index === 0}
-                onClick={() => select(guide.places[index - 1])}
-              >
+              <Icon label="이전 작업" disabled={index === 0} onClick={() => select(guide.places[index - 1])}>
                 <ChevronLeft size={16} />
               </Icon>
               <span>
@@ -323,6 +321,7 @@ export function StepPanel({ guide, current, select, point, setPoint, phone }) {
           </h3>
           <p>{job.description}</p>
         </header>
+        <StepEvidence place={current} />
         {connection ? (
           <Visual {...{ guide, current, select, point, setPoint, connection }} />
         ) : (
@@ -368,12 +367,13 @@ export function StepPanel({ guide, current, select, point, setPoint, phone }) {
             데이터 연결
           </button>
         ) : (
-          <button className="bText" onClick={() => nav.toGuide(proc.id,job.id,true)}>
+          <button className="bText" onClick={() => nav.toGuide(proc.id, job.id, true)}>
             <Network size={15} />
             GSOP 읽기
           </button>
         )}
-        <Connections place={current}/><div className="push" />
+        <Connections place={current} />
+        <div className="push" />
         <button className="btn outline" onClick={() => nav.work(proc.id, job.id)}>
           작업 상세
           <ArrowUpRight size={16} />
@@ -387,7 +387,7 @@ function Instruction({ p, gates, change, active }) {
   const { job, proc } = p
   const connection = trace(p)
   const call = connection?.op
-  const gate = gates.find((g) => g.job === job.id)
+  const outgoing = gates.filter((g) => g.job === job.id)
   return (
     <section className="bInstruction" data-passage={job.id} aria-current={active ? 'step' : undefined}>
       <h4>
@@ -398,6 +398,14 @@ function Instruction({ p, gates, change, active }) {
         </button>
       </h4>
       <p>{job.description}</p>
+      {p.criterion !== job.description && (
+        <div className="ct-criterion">
+          <CircleCheck size={14} />
+          <b>완료 기준</b>
+          <span>{p.criterion}</span>
+        </div>
+      )}
+      <StepEvidence place={p} reading />
       {call ? (
         <details>
           <summary>
@@ -425,24 +433,18 @@ function Instruction({ p, gates, change, active }) {
                 {connection.retained.map((f) => f.name).join(', ')}
               </span>
             )}
-            <span>
-              <b>완료</b>
-              {p.criterion}
-            </span>
           </div>
         </details>
-      ) : (
-        <span className="bPerson">
-          <UserRound size={14} />
-          {p.criterion}
-        </span>
-      )}
-      {gate && <Handoff gate={gate} />}
+      ) : null}
+      {outgoing.map((gate) => (
+        <Handoff key={gate.id} gate={gate} />
+      ))}
     </section>
   )
 }
-export function Reader({ guide, current, change, select, direct }) {
-  const host = useRef(null)
+export function Reader({ guide, current, change, select, direct, phone }) {
+  const [host, size] = useBox()
+  const runId = useGuideRunId()
   const watch = useRef(0)
   const fromPage = useRef(null)
   const { proc, places, stages } = guide
@@ -465,7 +467,18 @@ export function Reader({ guide, current, change, select, direct }) {
     return () => {
       direct.current = null
     }
-  }, [current])
+  }, [current, runId, size.w, size.h])
+  // The embedded Korean font may finish after the first layout. Long guides
+  // must still open on the requested passage when its line breaks change.
+  useLayoutEffect(() => {
+    let mounted = true
+    document.fonts.ready.then(() => {
+      if (mounted) direct.current?.()
+    })
+    return () => {
+      mounted = false
+    }
+  }, [])
   function observe() {
     const scroll = host.current
     if (Math.abs(scroll.scrollTop - watch.current) < 2) return
@@ -490,7 +503,9 @@ export function Reader({ guide, current, change, select, direct }) {
       <div className="bReadBar">
         <BookOpenText size={16} />
         <strong>GSOP</strong>
-        <span>전체 {stages.length}단계</span>
+        <span className="ct-reading" aria-label="본문 위치">
+          작업 {places.indexOf(current) + 1} / {places.length}
+        </span>
         <div className="push" />
         <Pick
           label="본문 단계 이동"
@@ -499,6 +514,7 @@ export function Reader({ guide, current, change, select, direct }) {
           onChange={(v) => select(stages[Number(v) - 1].places[0])}
         />
       </div>
+      {phone && <RunProgress />}
       <div className="bPaper" tabIndex={0} ref={host} onScroll={observe}>
         <div className="bPageText">
           <div className="bSynopsis">

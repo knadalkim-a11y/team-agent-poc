@@ -38,7 +38,6 @@ import {
   overviewRows,
   allRoutes,
   ruleFor,
-  trackFor,
   dispatch,
   browse,
   topics,
@@ -97,7 +96,7 @@ export function GateButton({ gate, from, graphView = false }) {
   return (
     <button
       className="jGateLink"
-      onClick={() => (graphView ? nav.showEdge(gate) : nav.handoff(trackFor(gate.from, gate.to).id, from))}
+      onClick={() => nav.showEdge(gate)}
     >
       <span className="jGateIcon">
         <GitFork size={17} />
@@ -918,7 +917,7 @@ function RouteGraph({ pid, edge, pick, choose }) {
           절차 {allRoutes.steps.length}개 · 인계 조건 {rules.length}개
         </span>
         <div className="push" />
-        <button className="jLink" onClick={() => nav.handoff(trackFor(gate.from, gate.to).id, gate.from)}>
+        <button className="jLink" onClick={() => nav.showEdge(gate)}>
           <Route size={16} />
           경로 따라가기
         </button>

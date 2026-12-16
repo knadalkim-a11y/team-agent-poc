@@ -308,7 +308,7 @@ function ProcedurePreview({ proc, origin, pins, togglePin }) {
         {origin === 'area' ? (
           <button onClick={() => nav.toTopic(role.id, proc.id)}>
             <ListChecks size={16} />
-            대상별 보기<span>{role.name}</span>
+            관련 절차<span>{role.name}</span>
             <ChevronRight size={14} />
           </button>
         ) : (

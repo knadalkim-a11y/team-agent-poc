@@ -1,4 +1,5 @@
 import { rules } from './model/business.js'
+import { changeOf, impactOf } from './review.js'
 // Pure in-memory rehearsal. Even the failure path has no transport.
 import { knowledge as k } from './knowledge.js'
 import { toValue } from './operation.js'
@@ -21,10 +22,13 @@ export function begin(plan, apis = k.apis, type = 'current', serial = 1) {
   }
 }
 export function status(run) {
-  const latest = new Map(),
+  const attempts = new Map(),
+    latest = new Map(),
     lastOK = new Map(),
     states = new Map()
   for (const r of run.rows) {
+    if (!attempts.has(r.jid)) attempts.set(r.jid, new Map())
+    attempts.get(r.jid).set(r.attempt, r)
     latest.set(r.jid, r)
     if (r.confirmed) lastOK.set(r.jid, r)
   }
@@ -33,9 +37,18 @@ export function status(run) {
     const jid = p.job.id,
       row = latest.get(jid)
     const hold = p.requirements.filter(({ from }) => states.get(from.job.id).status !== 'confirmed')
-    const moved = p.requirements.filter(
-      ({ from }) => row && row.predecessors[from.job.id] !== lastOK.get(from.job.id)?.attempt,
-    )
+    const moved = [],
+      retained = []
+    if (row)
+      for (const edge of p.requirements) {
+        const key = edge.from.job.id
+        const priorAttempt = row.predecessors[key]
+        const now = lastOK.get(key)
+        if (priorAttempt === now?.attempt) continue
+        const change = changeOf(run, edge, row, attempts.get(key)?.get(priorAttempt), now)
+        if (change.retained) retained.push(change)
+        else moved.push(change)
+      }
     const stale = !!row && !!(moved.length || hold.length)
     const state = stale
       ? 'review'
@@ -49,7 +62,16 @@ export function status(run) {
               ? 'confirmed'
               : 'pending'
     if (state === 'confirmed') completed++
-    states.set(jid, { place: p, hold, moved, stale, status: state, row, last: lastOK.get(jid) })
+    states.set(jid, {
+      place: p,
+      hold,
+      moved,
+      retained,
+      stale,
+      status: state,
+      row,
+      last: lastOK.get(jid),
+    })
   }
   const all = run.plan.places.map((x) => states.get(x.job.id))
   const next = all.find((x) => !x.hold.length && x.status !== 'confirmed')
@@ -67,16 +89,33 @@ export function inputsFor(run, p, progress = status(run)) {
     return { ...i, value, source }
   })
 }
+// A previous manual judgement stays in history. When its foundations
+// change, start a new entry rather than silently copying the old decision.
+function decisionBasis(run, jid, progress) {
+  return run.plan.local
+    .get(jid)
+    .requirements.map(({ from }) => progress.lastOK.get(from.job.id)?.attempt)
+    .join(',')
+}
+export function formFor(run, jid, progress = status(run)) {
+  const form = run.forms[jid]
+  if (!form) return {}
+  if (!run.plan.local.get(jid).job.api && form.basis !== decisionBasis(run, jid, progress)) return {}
+  return form
+}
 export function fill(run, jid, form) {
   if (run.done || run.archived) return run
-  return { ...run, forms: { ...run.forms, [jid]: { ...run.forms[jid], ...form } } }
+  const progress = status(run)
+  const next = { ...formFor(run, jid, progress), ...form }
+  if (!run.plan.local.get(jid).job.api) next.basis = decisionBasis(run, jid, progress)
+  return { ...run, forms: { ...run.forms, [jid]: next } }
 }
 export function rehearse(run, jid, fail = false) {
   if (run.done || run.archived) throw Error('완료된 회차입니다.')
   const summary = status(run)
   const { place: p, hold } = summary.states.get(jid)
   if (hold.length) throw Error('선행 작업부터 확정하세요.')
-  const form = run.forms[jid] || {}
+  const form = formFor(run, jid, summary)
   const attempt = (summary.latest.get(jid)?.attempt || 0) + 1
   const args = inputsFor(run, p, summary)
   const inputs = Object.fromEntries(args.map((i) => [i.key, i.value]))
@@ -118,6 +157,7 @@ export function rehearse(run, jid, fail = false) {
           outputs,
           { equipmentId: 'EQP-1050', model: 'P-140' },
           { equipmentId: 'EQP-1051', model: 'P-140' },
+          { equipmentId: 'EQP-1043', model: 'P-120' },
         ]
         outputs = {}
       }
@@ -145,6 +185,7 @@ export function rehearse(run, jid, fail = false) {
     predecessors,
     outputs,
     options,
+    listAttempt: options ? attempt : undefined,
     hash: error || options ? null : stamp(outputs),
     confirmed: false,
     error,
@@ -184,6 +225,13 @@ export function confirm(run, jid) {
   const updated = { ...run, rows: run.rows.map((t) => (t === row ? { ...row, confirmed: true } : t)) }
   const after = status(updated)
   return { ...updated, current: after.next?.place.job.id || jid }
+}
+export function compareSelection(run, jid, n) {
+  const before = status(run)
+  const pending = selectResult(amend(run, jid), jid, n)
+  const after = confirm(pending, jid)
+  const proposed = status(after)
+  return { after, ...impactOf(run.plan, before, proposed, jid) }
 }
 export function complete(run) {
   if (run.archived || !status(run).canComplete) throw Error('확정하지 않은 작업이 있습니다.')

@@ -354,8 +354,10 @@ test('inputs carry the exact confirmed selection even for equal values, changes 
   run = confirm(rehearse(run, 'events'), 'events')
   const old = run
   run = confirm(selectResult(amend(run, 'eq'), 'eq', 2), 'eq')
-  assert.equal(status(run).review.length, 4)
+  assert.equal(status(run).review.length, 3)
   const s = status(run).states.get('base')
+  assert.equal(s.status, 'confirmed')
+  assert.equal(s.retained[0].reason, 'model')
   const latest = inputsFor(run, s.place)[0]
   assert.equal(s.row.inputs.model, latest.value)
   assert.equal(s.row.sources.model.selected, 1)

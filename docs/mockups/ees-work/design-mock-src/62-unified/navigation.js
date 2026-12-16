@@ -1,6 +1,6 @@
 import * as base from './catalog/navigation.js'
 import { knowledge as k } from './knowledge.js'
-import { rolesOf } from './model/business.js'
+import { rolesOf, rules } from './model/business.js'
 import { areaRoute, sections, familyFor, roleFor, topicRoute } from './context/context.js'
 import { SYSTEMS } from './model/model.js'
 import { guideRoute } from './guide/guide.js'
@@ -17,8 +17,8 @@ export const workspaces = base.workspaces.map((w) =>
         : w,
 )
 export const perspectives = [
-  { ...base.perspectives[0], name: '전체 업무' },
-  ...base.perspectives.slice(1),
+  { ...base.perspectives[0], views: ['atlas', 'subjects', 'bytopic'] },
+  base.perspectives[1],
   { id: 'apis', name: 'API 관계', views: ['apis'] },
 ]
 export const where = (view) => workspaces.find((w) => w.views.includes(view)) || workspaces[0]
@@ -26,7 +26,7 @@ export const lensOf = (view) => perspectives.find((l) => l.views.includes(view))
 export const isMapPage = (view) => workspaces[0].views.includes(view)
 export const isBoard = ([view, , part, detail]) =>
   view === 'apis' ||
-  (view === 'home' && !part) ||
+  view === 'home' ||
   (view === 'subjects' && detail !== 'roles') ||
   (view === 'atlas' && detail !== 'grid')
 
@@ -36,6 +36,14 @@ export function apiRoute(pid, jid) {
   return ['apis', id, place?.job.id].filter(Boolean)
 }
 export function parseBoard(v, id, j, option, last) {
+  if (v === 'handoff') return parseBoard('home', j || 'all', option)
+  if (v === 'home') {
+    if (Object.hasOwn(k.procs, id)) {
+      const edge = rules.find((r) => r.id === j && (r.from === id || r.to === id))
+      return ['home', id, edge?.id].filter(Boolean)
+    }
+    return ['home', Object.hasOwn(sections, id) || Object.hasOwn(SYSTEMS, id) ? id : 'all']
+  }
   if (v === 'apis') {
     const route = apiRoute(id, j)
     if (route[1] === 'shift' && option === 'used' && route[2]) return [...route, 'used']
@@ -79,24 +87,23 @@ export function selectedWork(route) {
   if (['play', 'compose'].includes(view)) return k.procs[id] ? { proc: k.procs[id] } : null
   if (view === 'history') return k.byProc.shift.find((p) => p.job.id === j)
   if (view === 'apis') return k.byProc[id]?.find((p) => p.job.id === j) || { proc: k.procs[id] }
-  if (view === 'atlas' && !Object.hasOwn(sections, id)) {
-    if (route[3] && sections[j]?.forProc[route[3]]) {
-      return k.byProc[route[3]].find((x) => x.job.id === route[4]) || { proc: k.procs[route[3]] }
-    }
-    const system = Object.hasOwn(SYSTEMS, j) ? j : id
-    const area = sections[j] || sections[system === 'MES' ? 'mes1' : system === 'FDC' ? 'fdc1' : 'ems1']
-    return { proc: k.procs[area.area.core] || area.entry }
+  if (view === 'home') return Object.hasOwn(k.procs, id) ? { proc: k.procs[id] } : null
+  if (view === 'atlas') {
+    if (Object.hasOwn(sections, id)) return sections[id].forProc[j] ? { proc: k.procs[j] } : null
+    if (!route[3] || !sections[j]?.forProc[route[3]]) return null
+    return k.byProc[route[3]].find((x) => x.job.id === route[4]) || { proc: k.procs[route[3]] }
   }
   return base.selectedWork(route)
 }
 export function mapSwitch(target, route, remembered = {}) {
   const [view, id, j] = route
-  const p = selectedWork(route)?.proc || k.procs.shift
+  const current = selectedWork(route)
+  if (!current && ['home', 'atlas'].includes(view) && ['home', 'atlas'].includes(target))
+    return [target, view === target ? 'all' : id || 'all']
+  const p = current?.proc || sections[id]?.entry || k.procs.shift
   if (target === 'atlas') {
     if (view === 'atlas') return ['atlas', 'all']
-    return ['atlas', 'all', p.area, p.id, selectedWork(route)?.job?.id || remembered[p.id]].filter(
-      Boolean,
-    )
+    return ['atlas', 'all', p.area, p.id, selectedWork(route)?.job?.id || remembered[p.id]].filter(Boolean)
   }
   if (target === 'apis') return apiRoute(p.id, selectedWork(route)?.job?.id || remembered[p.id])
   if (target === 'subjects') {

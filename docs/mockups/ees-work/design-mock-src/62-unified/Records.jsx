@@ -30,14 +30,20 @@ export function Ledger({ menu, trials }) {
     nav.memory.ledgerQuery = q
     nav.memory.ledgerFilter = filter
   }, [q, filter])
-  const jump = (run) => nav.reopen(run.plan.proc.id, run.archived ? run.id : run.type)
+  const jump = (run, place) => {
+    const pid = run.plan.proc.id
+    if (!run.archived && run.type !== 'preview') nav.memory['guide-trial-' + pid] = run.type
+    nav.reopen(pid, run.archived ? run.id : run.type, place.job.id)
+  }
   const trialEntries = Object.values(trials)
     .filter(Boolean)
     .sort((a, b) => b.serial - a.serial)
     .map((run) => {
       const s = status(run)
       const active = s.states.get(run.current)
-      const issue = s.review[0] || s.all.find((x) => x.status === 'failure')
+      const issue =
+        s.review.find((x) => !x.hold.length) || s.all.find((x) => x.status === 'failure') || s.review[0]
+      const target = issue?.place || active.place
       const flag =
         run.archived && !run.done
           ? '이전 회차'
@@ -54,10 +60,10 @@ export function Ledger({ menu, trials }) {
         proc: run.plan.proc,
         title: run.plan.proc.name,
         label: flag,
-        sub: run.done ? '전체 작업 확정' : jobTitle(issue?.place || active.place),
+        sub: run.done ? '전체 작업 확정' : jobTitle(target),
         note: s.completed + ' / ' + s.all.length + '개 확정',
         warn: !!issue,
-        open: () => jump(run),
+        open: () => jump(run, target),
         group: 'sim',
       }
     })
@@ -292,9 +298,8 @@ function ReceiptLine({ link: t }) {
         <div className="v-changed">
           <History size={16} />
           <p>
-            <b>수신 당시 {t.value}</b> · 이후 {t.latest.attempt}차 조회에서{' '}
-            <b>{t.latest.outputs[t.key]}</b>로 바뀌었습니다. 이 기록에는 {t.origin.attempt}차 값이 남아
-            있습니다.
+            <b>수신 당시 {t.value}</b> · 이후 {t.latest.attempt}차 조회에서 <b>{t.latest.outputs[t.key]}</b>로
+            바뀌었습니다. 이 기록에는 {t.origin.attempt}차 값이 남아 있습니다.
           </p>
           <button onClick={() => nav.history(t.run.id, t.latest.id, t.latest.attempt)}>
             {t.latest.attempt}차 보기
@@ -348,7 +353,7 @@ export function Receipt({ run, call, menu, back }) {
                   <button
                     key={r.id}
                     aria-pressed={r === run}
-                    onClick={() => nav.history(r.id, 'action', 1)}
+                    onClick={() => r !== run && nav.history(r.id, 'action', 1)}
                   >
                     {r.id} · {r.procedure.version}판
                   </button>
@@ -369,6 +374,10 @@ export function Receipt({ run, call, menu, back }) {
               <p className="v-apiName">
                 <Braces size={16} />
                 {call.api.name} · API {call.api.version}판
+                <button className="ct-source" onClick={() => nav.toGuide(plan.proc.id, call.id, true)}>
+                  <BookOpenText size={14} />
+                  {old ? '현재 GSOP에서 비교' : '이 작업 GSOP 읽기'}
+                </button>
               </p>
               <section>
                 <h3>
@@ -383,9 +392,7 @@ export function Receipt({ run, call, menu, back }) {
                   <GitPullRequest size={17} />
                   <p>
                     <b>조치 기준 조회의 입력 변경</b>
-                    <span>
-                      2판은 담당자가 코드를 입력했고 3판부터 발생 알람 조회의 결과를 사용합니다.
-                    </span>
+                    <span>2판은 담당자가 코드를 입력했고 3판부터 발생 알람 조회의 결과를 사용합니다.</span>
                   </p>
                   <button onClick={jump}>
                     {other.id} 대조
@@ -462,10 +469,7 @@ export function Receipt({ run, call, menu, back }) {
                   현재 절차 열기
                 </button>
                 {!old && (
-                  <button
-                    className="btn outline"
-                    onClick={() => nav.go(['apis', 'shift', call.id, 'used'])}
-                  >
+                  <button className="btn outline" onClick={() => nav.go(['apis', 'shift', call.id, 'used'])}>
                     <Network size={16} />
                     API 관계 보기
                   </button>

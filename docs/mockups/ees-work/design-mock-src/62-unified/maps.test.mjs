@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { knowledge as k } from './knowledge.js'
+import { orbit, sector, spread } from './layout.js'
+import { extraResults } from './search.js'
 import { rules } from './model/business.js'
 import { families, sections } from './context/context.js'
 import { makeMap, transfersFor } from './maps.js'
@@ -35,88 +37,58 @@ function valid(route) {
   }
   return m
 }
-test('Four map perspectives under the original four workspace menus, with a separate tool network', () => {
+test('Three map perspectives share four workspace menus and keep the tool network separate', () => {
   assert.deepEqual(
     workspaces.map((s) => s.name),
     ['업무 지도', '업무 절차', '실행 기록', '도구'],
   )
   assert.deepEqual(
     perspectives.map((p) => p.name),
-    ['전체 업무', '업무 연결', '대상별 보기', 'API 관계'],
+    ['전체 업무', '업무 연결', 'API 관계'],
   )
   for (const p of perspectives) {
     assert.equal(where(p.id).id, 'atlas')
     assert.equal(lensOf(p.id), p.id)
   }
   assert.equal(where('map').id, 'tools')
-  const view = valid(['atlas', 'all'])
-  assert.equal(view.nodes.length, 18)
-  assert.equal(view.links.filter((l) => l.type === 'member').length, 15)
-  assert.ok(view.links.some((l) => l.type === 'both' && l.a === 'ems1' && l.b === 'ems2'))
-  for (const n of view.nodes) assert.equal(valid(view.choose(n)).pick, n.id)
-  for (const sys of ['EMS', 'MES', 'FDC']) assert.equal(valid(['atlas', sys]).nodes.length, 6)
+  assert.equal(lensOf('subjects'), 'atlas')
+  assert.equal(lensOf('bytopic'), 'atlas')
   assert.deepEqual(parseBoard('atlas', 'EMS', 'fdc1'), ['atlas', 'EMS'])
   assert.deepEqual(parseBoard('apis', 'not-existing', 'xxx'), ['apis', 'shift'])
   assert.deepEqual(parseBoard('apis', '__proto__', 'bogus'), ['apis', 'shift'])
 })
-test('All 15 areas and 300 procedure routes resolve through the same branch and guide', () => {
+test('Every area, subject filter and handoff preserves the procedure when entering API relations', () => {
   const procs = new Set()
   for (const [id, section] of Object.entries(sections)) {
-    const initial = valid(['atlas', id])
-    for (const n of initial.nodes.filter((n) => n.item)) {
-      const sub = valid(initial.choose(n))
-      assert.equal(sub.item, n.item)
-      for (const leaf of sub.nodes.filter((x) => x.proc)) {
-        const route = sub.choose(leaf)
-        const graph = valid(route)
-        assert.equal(graph.focus.proc, leaf.proc)
-        assert.equal(selectedWork(route).proc, leaf.proc)
-        assert.equal(jump('procedures', route, memory)[1], leaf.proc.id)
-        assert.deepEqual(mapSwitch('apis', route), ['apis', leaf.proc.id])
-        assert.equal(mapSwitch('home', route)[1], leaf.proc.id)
-        procs.add(leaf.id)
-      }
+    for (const proc of section.rows) {
+      const route = ['atlas', id, proc.id]
+      assert.equal(selectedWork(route).proc, proc)
+      assert.equal(jump('procedures', route, memory)[1], proc.id)
+      const api = mapSwitch('apis', route)
+      assert.deepEqual(api, ['apis', proc.id])
+      assert.equal(valid(api).focus.proc, proc)
+      assert.equal(selectedWork(mapSwitch('atlas', api)).proc, proc)
+      assert.equal(mapSwitch('home', route)[1], proc.id)
+      procs.add(proc.id)
     }
-    assert.equal(section.rows.length, 20)
   }
   assert.equal(procs.size, k.procedures.length)
-  assert.equal(procs.size, 300)
-})
-test('A role, a purpose, and a procedure always remain distinct even when they share a name or ID', () => {
-  let all = 0
   for (const family of families) {
-    for (const { proc, role } of family.rows) {
-      const route = ['subjects', family.id, proc.id]
-      const m = valid(route)
-      assert.equal(m.focus.proc, proc)
-      assert.equal(m.focus.role, role)
-      for (const n of m.nodes) assert.equal(valid(m.choose(n)).pick, n.id)
-      assert.equal(mapSwitch('apis', route)[1], proc.id)
-      all++
+    for (const { proc } of family.rows) {
+      const route = ['subjects', family.id, proc.id, 'topic']
+      assert.equal(selectedWork(route).proc, proc)
+      assert.deepEqual(mapSwitch('apis', route), apiRoute(proc.id))
     }
   }
-  assert.equal(all, 312)
-})
-test('Only declared handoffs appear. Every procedure is reachable, including unconnected examples', () => {
-  const seen = new Set()
-  for (const p of k.procedures) {
-    const m = valid(['home', p.id])
-    for (const l of m.links) {
-      if (l.type === 'member') {
-        assert.ok(!l.rule)
-        assert.equal(m.scope, sections[p.area].forProc[p.id].name)
-        assert.equal(sections[p.area].forProc[l.b], sections[p.area].forProc[p.id])
-        continue
-      }
-      assert.ok(rules.includes(l.rule))
-      assert.equal(l.rule.from, l.a)
-      assert.equal(l.rule.to, l.b)
-      seen.add(l.rule)
+  for (const edge of rules) {
+    for (const id of [edge.from, edge.to]) {
+      const route = ['home', id, edge.id]
+      assert.deepEqual(parseBoard(...route), route)
+      assert.deepEqual(mapSwitch('apis', route), apiRoute(id))
     }
-    if (!m.adjacent.length) assert.equal(m.nodes.length, sections[p.area].forProc[p.id].rows.length)
   }
-  assert.equal(seen.size, rules.length)
 })
+
 test('All 2070 API jobs retain their source field, target job, call position and route', () => {
   let uses = 0,
     fields = 0
@@ -134,16 +106,15 @@ test('All 2070 API jobs retain their source field, target job, call position and
       const current = apiRoute(p.id, pl.job.id)
       const chosen = valid(current)
       assert.equal(chosen.focus.place, pl)
+      assert.deepEqual(chosen.choose(chosen.focus), current)
+      assert.deepEqual(chosen.choose(chosen.nodes.find((n) => n.kind === 'proc')), apiRoute(p.id))
       assert.equal(selectedWork(current), pl)
       assert.deepEqual(jump('procedures', current, memory), ['procedures', p.id, pl.job.id])
       assert.deepEqual(jump('tools', current, memory), ['tools', id, 'uses', p.id, pl.job.id])
-      assert.deepEqual(
-        jump('atlas', ['procedures', p.id, pl.job.id], { ...memory, map: current }),
-        current,
-      )
+      assert.deepEqual(jump('atlas', ['procedures', p.id, pl.job.id], { ...memory, map: current }), current)
       assert.deepEqual(parseBoard(...current), current)
       const overview = mapSwitch('atlas', current)
-      assert.equal(valid(overview).anchored, pl)
+      assert.equal(selectedWork(overview), pl)
       assert.deepEqual(parseBoard(...overview), overview)
       assert.deepEqual(mapSwitch('apis', overview), current)
       assert.deepEqual(mapSwitch('apis', mapSwitch('home', current), { [p.id]: pl.job.id }), current)
@@ -167,8 +138,6 @@ test('The API view shows example outputs first, then the selected call’s input
     '알람 코드',
   ])
 })
-import { orbit, sector, spread } from './layout.js'
-import { extraResults } from './search.js'
 test('arbitrary operation counts fit a bounded neighbourhood with every choice reachable', () => {
   for (const n of [1, 2, 4, 5, 8, 12, 35, 43, 500]) {
     const keys = Array.from({ length: n }, (_, i) => String(i))
@@ -191,6 +160,9 @@ test('arbitrary operation counts fit a bounded neighbourhood with every choice r
 test('record view follows distinct calls and exact fields, including repetitions', () => {
   const g = valid(['apis', 'shift', 'alert', 'used'])
   assert.equal(g.used, true)
+  assert.deepEqual(g.choose(g.focus), ['apis', 'shift', 'alert', 'used'])
+  assert.deepEqual(g.choose(g.nodes.find((n) => n.kind === 'proc')), ['apis', 'shift'])
+  for (const node of g.allNodes) assert.deepEqual(parseBoard(...g.choose(node)), g.choose(node))
   assert.equal(g.transfers.length, 8)
   assert.ok(g.transfers.every((t) => t.proof.origin))
   const deliveries = g.transfers.filter((t) => t.from.job.id === 'alert')

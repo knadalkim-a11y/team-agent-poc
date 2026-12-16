@@ -14,6 +14,7 @@ import { taskLink, legacyUsage, where, lensOf, selectedWork, mapSwitch, jump } f
 import { apiIndex, toolRoute } from './catalog/api59.js'
 import ToolSpace from './catalog/ToolSpace'
 import Board from './Board'
+import Atlas from './Atlas'
 import { parseBoard, isBoard, isMapPage } from './navigation.js'
 import Guide from './guide/Guide'
 import { guideRoute } from './guide/guide.js'
@@ -26,12 +27,12 @@ import { KY, useK, Pick, Purpose } from './model/Kits'
 import { RegisterButton } from './model/Registration'
 import Journey, { ProcIcon } from './model/Journey'
 import RelationsMap from './model/RelationsMap'
-import { networkRoute, topicSelection, diagramRoute } from './model/perspective'
+import { topicSelection, diagramRoute } from './model/perspective'
 import Workflow from './model/Workflow'
 import Offline from './Offline'
 import Subjects from './context/Subjects'
 import { Records } from './model/Trace'
-import { topics, routeSelection, caseAt, rolesOf } from './model/business'
+import { topics, caseAt, rolesOf } from './model/business'
 import Schema from './model/Schema'
 import Impact from './model/Impact'
 import RunEvidence from './model/RunEvidence'
@@ -41,17 +42,13 @@ import Editor from './model/Editor'
 
 function routeFromHash() {
   const [, v, id, j, k, last] =
-    location.hash.match(
-      /^#\/?([a-z]+)(?:\/([\w.-]+))?(?:\/([\w.-]+))?(?:\/([\w.-]+))?(?:\/([\w.-]+))?$/,
-    ) || []
+    location.hash.match(/^#\/?([a-z]+)(?:\/([\w.-]+))?(?:\/([\w.-]+))?(?:\/([\w.-]+))?(?:\/([\w.-]+))?$/) ||
+    []
   const pid = Object.hasOwn(PROCEDURES, id) ? id : 'shift'
   if (v === 'history') {
     const run = Object.hasOwn(examples, id) ? examples[id] : examples.R041
     const call =
-      run.byKey.get(j + '/' + k) ||
-      run.byJob.get(j)?.at(-1) ||
-      run.byJob.get('events')?.[0] ||
-      run.calls[0]
+      run.byKey.get(j + '/' + k) || run.byJob.get(j)?.at(-1) || run.byJob.get('events')?.[0] || run.calls[0]
     return ['history', run.id, call.id, String(call.attempt)]
   }
   if (v === 'ledger') return ['ledger']
@@ -71,9 +68,7 @@ function routeFromHash() {
   const board = parseBoard(v, id, j, k, last)
   if (board) return board
   if (!v || v === 'download') return ['atlas', 'all']
-  if (v === 'procedures')
-    return id === 'table' ? ['procedures', 'table'] : guideRoute(id, j, k === 'read')
-  if (v === 'home') return networkRoute(pid, j)
+  if (v === 'procedures') return id === 'table' ? ['procedures', 'table'] : guideRoute(id, j, k === 'read')
   if (v === 'tree') return ['tree', pid]
   if (v === 'bytopic') return topicSelection(id, j)
   if (v === 'outline') return diagramRoute(pid, j)
@@ -89,10 +84,7 @@ function routeFromHash() {
     ].filter(Boolean)
   }
   if (v === 'work')
-    return ['work', pid, knowledge.byProc[pid].some((x) => x.job.id === j) ? j : undefined].filter(
-      Boolean,
-    )
-  if (v === 'handoff') return routeSelection(id, j, k)
+    return ['work', pid, knowledge.byProc[pid].some((x) => x.job.id === j) ? j : undefined].filter(Boolean)
   if (v === 'subjects') return topicRoute(id, j)
   if (v === 'records') return ['records', caseAt(id).event.id]
   if (v === 'tools') return toolRoute(id, j, k, last)
@@ -414,7 +406,7 @@ function App() {
                       : view === 'home'
                         ? '업무 연결'
                         : view === 'subjects'
-                          ? '대상별 보기'
+                          ? '관련 절차'
                           : chosen?.proc?.name
     document.title = [title, active.name, 'EES Workflow'].filter(Boolean).join(' · ')
   }, [route])
@@ -578,7 +570,15 @@ function App() {
     isActive: (pid) => !!trials[pid + '-current'] && !trials[pid + '-current'].done,
     history: (run, id, n) => follow(['history', run, id, String(n)]),
     ledger: () => go(['ledger']),
-    reopen: (pid, type) => follow(['play', pid, type]),
+    reopen: (pid, type, jid) => {
+      if (jid)
+        storeTrials((prev) => {
+          const key = pid + '-' + type
+          const run = prev[key]
+          return run?.plan.local.has(jid) ? { ...prev, [key]: { ...run, current: jid } } : prev
+        })
+      follow(['play', pid, type])
+    },
     savedPlans: studioDrafts,
     trialState: trials,
     toolDraft: registrations.tools,
@@ -609,7 +609,7 @@ function App() {
     },
     byTopic: (topic, pid, replace = false) => go(topicSelection(topic, pid), replace),
     outline: (pid, jid, replace = false) => go(diagramRoute(pid, jid), replace),
-    showEdge: (g) => go(networkRoute(g.from, g.id)),
+    showEdge: (g) => go(['home', g.from, g.id]),
     flow: (pid, jid) => {
       const use = knowledge.byProc[pid].find(
         (p) => p.job.id === jid && (p.consumers.length || p.inputs.some((i) => i.from)),
@@ -628,7 +628,7 @@ function App() {
         go(guideRoute(pid, jid))
       else follow(['work', pid, jid])
     },
-    handoff: (track = 'all', pid = 'shift', gate = '') => go(routeSelection(track, pid, gate)),
+    handoff: (track = 'all', pid = 'shift', gate = '') => go(parseBoard('home', pid, gate)),
     subject: (id, pid = chosen?.proc?.id) => go(topicRoute(id, pid)),
     record: (id = 'verified') => follow(['records', id]),
     compare: taskUsage,
@@ -651,7 +651,7 @@ function App() {
     <KY.Provider value={toolbox}>
       <div
         className={[
-          'app edition59 edition60 edition61',
+          'app edition59 edition60 edition61 edition62',
           compact ? 'compact' : '',
           hide ? 'hiddenNav' : '',
           full ? 'widePage' : '',
@@ -719,7 +719,10 @@ function App() {
               back={() => back(job === 'preview' ? ['compose', id] : guideRoute(id))}
             />
           )}
-          {isBoard(route) && (
+          {isBoard(route) && view !== 'apis' && (
+            <Atlas {...{ menu, full, setFull, go, route, pins, togglePin }} cache={boardState.current} />
+          )}
+          {view === 'apis' && (
             <Board {...{ menu, full, setFull, go, route, pins, togglePin }} cache={boardState.current} />
           )}
           {!isBoard(route) && ['home', 'bytopic', 'outline'].includes(view) && (

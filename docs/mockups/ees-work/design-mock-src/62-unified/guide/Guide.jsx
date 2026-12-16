@@ -1,4 +1,4 @@
-import {StartTrial} from '../Insight.jsx'
+import { GuideTrials, RunProgress, StepMark, TrialLauncher, StageProgress, ListProgress } from '../Continuity'
 import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react'
 import {
   PanelLeft,
@@ -199,6 +199,7 @@ function BookIndex({ rows, filters, apply, selected, pick, drafts, pins, searchR
                   </small>
                 )}
                 {drafts[proc.id] && <small>수정 중</small>}
+                <ListProgress proc={proc} />
               </span>
               {pins.includes(proc.id) && (
                 <Star className="bPin" size={14} fill="currentColor" aria-label="즐겨찾기" />
@@ -307,6 +308,7 @@ function StageIndex({ guide, current, select, reading, point, setPoint, phone })
           {shut ? <UnfoldVertical size={16} /> : <FoldVertical size={16} />}
         </Icon>
       </div>
+      <RunProgress />
       {(searching || stages.length > 6) && (
         <div className="bStageFind">
           {searching ? (
@@ -343,11 +345,7 @@ function StageIndex({ guide, current, select, reading, point, setPoint, phone })
           const expanded = !closed.includes(stage.id)
           const here = stage.id === current.job.stage
           return (
-            <section
-              className={'bStation' + (here ? ' here' : '')}
-              key={stage.id}
-              data-stage={stage.number}
-            >
+            <section className={'bStation' + (here ? ' here' : '')} key={stage.id} data-stage={stage.number}>
               <h3>
                 <button
                   aria-expanded={expanded}
@@ -357,7 +355,7 @@ function StageIndex({ guide, current, select, reading, point, setPoint, phone })
                 >
                   <span className="bMedal">{String(stage.number).padStart(2, '0')}</span>
                   <b>{stage.name}</b>
-                  {!expanded && <small>작업 {stage.places.length}개</small>}
+                  {!expanded && <StageProgress stage={stage} />}
                   <ChevronDown className="bFold" size={15} />
                 </button>
               </h3>
@@ -391,6 +389,7 @@ function StageIndex({ guide, current, select, reading, point, setPoint, phone })
                         >
                           <span className="bNo">{job.no}</span>
                           <b>{job.name}</b>
+                          <StepMark place={p} />
                           {port && (
                             <span className="bFork" title={port.condition}>
                               <GitFork size={14} />
@@ -474,7 +473,7 @@ function Chapter({ guide, current, reading, select, change, pins, togglePin, pho
             {drafts[proc.id] && <span className="draft">수정 중</span>}
           </div>
           <div className="bActions">
-            <StartTrial proc={proc} />
+            <TrialLauncher proc={proc} />
             <Icon label="업무 지도에서 보기" onClick={() => nav.openMap(current)}>
               <Network size={17} />
             </Icon>
@@ -630,90 +629,92 @@ export default function Guide({
     drawer,
   }
   return (
-    <div className="view library bLibrary" ref={area}>
-      <header className="bar bTop">
-        <Icon className="menuSwitch" label="사이드바 열기 및 접기" onClick={menu}>
-          <PanelLeft size={19} />
-        </Icon>
-        <span className="sep" />
-        <h1>업무 절차</h1>
-        {drawer ? (
-          <button className="bLookup btn outline" onClick={() => openIndex(true)}>
-            <Search size={16} />
-            절차 찾기
-          </button>
-        ) : (
-          <Icon
-            label={hasIndex ? '절차 목록 접기' : '절차 목록 열기'}
-            onClick={() => hide(!hidden)}
-            active={!hasIndex}
-          >
-            {hasIndex ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
+    <GuideTrials proc={currentProc.proc}>
+      <div className="view library bLibrary" ref={area}>
+        <header className="bar bTop">
+          <Icon className="menuSwitch" label="사이드바 열기 및 접기" onClick={menu}>
+            <PanelLeft size={19} />
           </Icon>
-        )}
-        <div className="push" />
-        <button className="bTable btn" aria-label="표 보기" title="표 보기" onClick={openTable}>
-          <Table2 size={16} />
-          <span>표 보기</span>
-        </button>
-        <RegisterButton fromTool={false} {...{ draft, setDraft }} />
-      </header>
-      {draft && (
-        <div className="kPending bPending">
-          <span>
-            <b>등록 초안</b>
-            {draft.form.name}
-          </span>
-          <button
-            className="text"
-            onClick={() => {
-              setDraft(null)
-              nav.notify('등록 초안을 지웠습니다.', () => setDraft(draft))
-            }}
-          >
-            지우기
+          <span className="sep" />
+          <h1>업무 절차</h1>
+          {drawer ? (
+            <button className="bLookup btn outline" onClick={() => openIndex(true)}>
+              <Search size={16} />
+              절차 찾기
+            </button>
+          ) : (
+            <Icon
+              label={hasIndex ? '절차 목록 접기' : '절차 목록 열기'}
+              onClick={() => hide(!hidden)}
+              active={!hasIndex}
+            >
+              {hasIndex ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
+            </Icon>
+          )}
+          <div className="push" />
+          <button className="bTable btn" aria-label="표 보기" title="표 보기" onClick={openTable}>
+            <Table2 size={16} />
+            <span>표 보기</span>
           </button>
-        </div>
-      )}
-      <div
-        className={
-          'bColumns' +
-          (hasIndex ? ' indexed' : '') +
-          (phone ? ' bPhone' : '') +
-          (drawer ? ' compactBook' : '')
-        }
-      >
-        {hasIndex && <BookIndex {...listProps} />}
-        {hasIndex && !rows.length ? (
-          <div className="bNoHit">
-            <NoResult reset={() => apply(emptyFilters)}>선택한 조건에 맞는 절차가 없습니다.</NoResult>
+          <RegisterButton fromTool={false} {...{ draft, setDraft }} />
+        </header>
+        {draft && (
+          <div className="kPending bPending">
+            <span>
+              <b>등록 초안</b>
+              {draft.form.name}
+            </span>
+            <button
+              className="text"
+              onClick={() => {
+                setDraft(null)
+                nav.notify('등록 초안을 지웠습니다.', () => setDraft(draft))
+              }}
+            >
+              지우기
+            </button>
           </div>
-        ) : (
-          <Chapter
-            key={pid}
-            explicit={Boolean(jid || lastMobile)}
-            guide={currentProc}
-            {...{ current, reading, select, change, pins, togglePin, phone, drafts }}
-          />
+        )}
+        <div
+          className={
+            'bColumns' +
+            (hasIndex ? ' indexed' : '') +
+            (phone ? ' bPhone' : '') +
+            (drawer ? ' compactBook' : '')
+          }
+        >
+          {hasIndex && <BookIndex {...listProps} />}
+          {hasIndex && !rows.length ? (
+            <div className="bNoHit">
+              <NoResult reset={() => apply(emptyFilters)}>선택한 조건에 맞는 절차가 없습니다.</NoResult>
+            </div>
+          ) : (
+            <Chapter
+              key={pid}
+              explicit={Boolean(jid || lastMobile)}
+              guide={currentProc}
+              {...{ current, reading, select, change, pins, togglePin, phone, drafts }}
+            />
+          )}
+        </div>
+        {drawer && index && (
+          <Modal title="절차 찾기" close={() => openIndex(false)} className="bDrawer bIndexSheet">
+            <BookIndex {...listProps} />
+          </Modal>
+        )}
+        {showMobile && (
+          <Modal title="작업 안내" close={closeDetail} className="bDrawer bDetailSheet">
+            <StepPanel
+              guide={currentProc}
+              current={current}
+              select={select}
+              phone={true}
+              point=""
+              setPoint={() => {}}
+            />
+          </Modal>
         )}
       </div>
-      {drawer && index && (
-        <Modal title="절차 찾기" close={() => openIndex(false)} className="bDrawer bIndexSheet">
-          <BookIndex {...listProps} />
-        </Modal>
-      )}
-      {showMobile && (
-        <Modal title="작업 안내" close={closeDetail} className="bDrawer bDetailSheet">
-          <StepPanel
-            guide={currentProc}
-            current={current}
-            select={select}
-            phone={true}
-            point=""
-            setPoint={() => {}}
-          />
-        </Modal>
-      )}
-    </div>
+    </GuideTrials>
   )
 }

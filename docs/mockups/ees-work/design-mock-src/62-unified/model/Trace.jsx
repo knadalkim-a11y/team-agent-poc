@@ -69,7 +69,7 @@ function Asset({ compact = false,pid }) {
         </span>
       )}
       <span>
-        {compact ? '대상별 보기' : '실행 예시'}
+        {compact ? '관련 절차' : '실행 예시'}
         <ChevronRight size={15} />
       </span>
     </button>
