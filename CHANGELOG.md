@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 · 업무 지도와 GSOP 통합 시안
+
+[62번 목업](docs/mockups/ees-work/unified-20261216/README.md)에서 절차 소속, 조건별 인계, API 사용과 결과 전달을 구분했다. [지도와 모의 수행](https://github.com/knadalkim-a11y/team-agent-poc/commit/1974cfffa06edd7f8282f2e65dfe2c2376e6318d)에서 원천 작업과 재검토 근거를 확인할 수 있다. 제품과 사내 적용본은 그대로다.
+
 ## 2026-12-15 · 업무 절차와 도구 등록에서 실제 실행의 값 전달까지
 
 [등록 화면과 게시 업무](https://github.com/knadalkim-a11y/team-agent-poc/commit/28d7ee8dc7a1ce2c4a991f03f3b7f3ab0e2e830d)에서 같은 입력 출처, 호출 API와 결과 사용처를 확인할 수 있다. 긴 업무는 단계·작업을 찾아 이동한다. 실행 전 미리보기와 실제 기록을 구분하고, 재실행 뒤에도 수신 작업이 사용한 당시의 입력과 이전 시도를 확인할 수 있다. [화면과 검증 근거](evals/flow-50-product-20261215.md)
