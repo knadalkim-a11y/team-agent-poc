@@ -1,0 +1,1554 @@
+/* The map and its detail panel show the same revision. Color indicates purpose,
+   branches indicate membership. Only the handoff view has directed edges. */
+.app .rail .mainNav .jNavDivide {
+  margin: 20px 0 6px;
+}
+.app.compact:not(.railOpen) .mainNav button[aria-label='공통 작업'] {
+  margin-top: 15px;
+}
+.app .rail .mainNav .navItem:nth-last-child(2) {
+  margin-top: 0;
+}
+.jView {
+  container: journey/inline-size;
+  font-size: 1rem;
+  --ink2: #34415a;
+  --dim: #617089;
+  --fine: #dde4ee;
+  --paper: #fbfcfe;
+  --blue2: #1f53d0;
+  --pitch: clamp(18px, 2.15vw, 37px);
+}
+.jView button:not(:disabled):active,
+.jPreview button:not(:disabled):active {
+  filter: brightness(0.965);
+}
+.jLink {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--blue2, #2255ca);
+  gap: 5px;
+  white-space: normal;
+  border-radius: 4px;
+  min-height: 28px;
+}
+.jLink:hover {
+  color: #113eaa;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.jNone {
+  padding: 52px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  text-align: center;
+  margin: auto;
+}
+.jNone b {
+  font-size: 0.97rem;
+  font-weight: 550;
+  color: var(--text);
+}
+.jMapTop h1 {
+  white-space: nowrap;
+}
+.jTabs {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(19px, 2.1vw, 34px);
+  align-self: stretch;
+  margin-left: clamp(15px, 2.3vw, 44px);
+}
+.jTabs button {
+  position: relative;
+  color: var(--dim);
+  font-size: 0.918rem;
+  font-weight: 555;
+  border-radius: 4px;
+  gap: 7px;
+  letter-spacing: -0.028em;
+}
+.jTabs button[aria-current],
+.jTabs button:hover {
+  color: var(--blue);
+}
+.jTabs button[aria-current] {
+  font-weight: 645;
+}
+.jTabs button[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 2.5px;
+  width: 100%;
+  background: var(--blue);
+  border-radius: 2px;
+}
+.jBody {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+}
+.jScene {
+  position: relative;
+  container: mapcanvas/size;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: #fafbfd;
+  background-image: radial-gradient(#dbe2ec 0.78px, transparent 0.92px);
+  background-position: 9px 9px;
+  background-size: 20px 20px;
+}
+.jControls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px clamp(18px, 3.4cqw, 46px) 10px;
+}
+.jControls .searchbox {
+  width: min(39%, 370px);
+  box-shadow: 0 1px 2px #30446406;
+  border-color: var(--fine);
+}
+.jControls :is(.searchbox, .kPick select) {
+  height: 38px;
+}
+.jControls .searchbox:focus-within {
+  border-color: #83a5fa;
+  box-shadow: 0 0 0 3px #e3ebff;
+}
+.jFilters {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.jFilters .kPick select {
+  font-size: 0.833rem;
+}
+.jControls .icon.jSwitch,
+.icon.jFilterToggle {
+  width: 38px;
+  height: 38px;
+  background: #fff;
+  border: 1px solid var(--fine);
+  border-radius: 8px;
+  color: #52637d;
+}
+.jControls .icon.active,
+.jControls .jSwitch:hover,
+.icon.jFilterToggle:hover {
+  color: var(--blue);
+  border-color: #c0cff4;
+  background: #f1f5ff;
+}
+.icon.jFilterToggle {
+  display: none;
+}
+.jForest {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.jGrove {
+  width: min(100%, 1430px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.6cqw, 37px);
+  padding: 22px clamp(18px, 3.4cqw, 46px) 34px;
+}
+.jTree {
+  --root: 42px;
+  --trunk: 20px;
+  --branch: 20px;
+  --slot: clamp(71px, 9.65cqh, 96px);
+  min-width: 0;
+}
+.jRoot {
+  position: relative;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: var(--root);
+  width: 100%;
+}
+.jRoot > span,
+.jGlyph {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--inkc);
+  flex: none;
+  background: white;
+}
+.jRoot > span {
+  border-radius: 13px;
+  width: var(--root);
+  height: var(--root);
+  background: var(--tintc);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--linec) 48%, transparent) inset;
+}
+.jRoot h2 {
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  font-size: 1.178rem;
+  color: #19253a;
+}
+.jRoot b {
+  font-weight: 590;
+  color: var(--inkc);
+  font-size: 0.87rem;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.jRoot > svg {
+  color: #78869e;
+  margin-left: -6px;
+  opacity: 0.76;
+}
+.jRoot:hover h2 {
+  color: var(--inkc);
+}
+.jBranches {
+  padding-top: 12px;
+  position: relative;
+}
+.jBranches:before,
+.jTwig:before,
+.jTwig:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: var(--trunk);
+  border-color: var(--linec);
+  border-style: solid;
+  border-width: 0 0 0 1.5px;
+}
+.jBranches:before {
+  top: 0;
+  height: 12px;
+}
+.jTwig {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--trunk) + var(--branch));
+  min-height: var(--slot);
+}
+.jTwig:before {
+  top: 0;
+  bottom: 0;
+}
+.jTwig:after {
+  height: calc(50% - 0.25px);
+  width: calc(var(--branch) + 1px);
+  top: 0;
+  border-bottom-width: 1.5px;
+  border-bottom-left-radius: 14px;
+}
+.jTwig:last-child:before {
+  display: none;
+}
+.jNode {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 7px 10px 0;
+  flex: 1;
+  isolation: isolate;
+}
+.jNode:before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px 0 -7px;
+  border-radius: clamp(9px, 1.1cqw, 15px);
+  z-index: -1;
+  border: 1px solid transparent;
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.jNode:hover:before {
+  background: #fff;
+  border-color: var(--fine);
+  box-shadow: var(--shadow);
+}
+.jNode[aria-pressed='true']:before {
+  background: color-mix(in srgb, var(--tintc) 68%, #fff);
+  border-color: var(--linec);
+  box-shadow: 0 2px 5px #19294906;
+}
+.jNode[aria-pressed='true'] .jGlyph,
+.jStation[aria-pressed='true'] .jGlyph {
+  color: #fff;
+  background: var(--inkc);
+  border-color: var(--inkc);
+}
+.jGlyph {
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--linec) 78%, #e4e9f3);
+  box-shadow: 0 1px 3px #10244a06;
+}
+.jNodeMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.jNodeMeta b {
+  font-size: clamp(0.9rem, 1.7cqw, 1rem);
+  color: #1c2a40;
+  line-height: 1.37;
+  font-weight: 605;
+  letter-spacing: -0.037em;
+}
+.jNodeMeta small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.32;
+  color: var(--dim);
+  font-size: clamp(0.75rem, 1.45cqw, 0.826rem);
+  font-weight: 465;
+  letter-spacing: -0.016em;
+}
+.jNodeMeta i {
+  width: 2px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 50%;
+  opacity: 0.75;
+  flex: none;
+}
+.jNode[aria-pressed='true'] b,
+.jNode[aria-pressed='true'] small {
+  color: var(--inkc);
+}
+.jTail {
+  min-height: 46px;
+}
+.jTail > span,
+.jAll {
+  font-size: 0.875rem;
+  color: var(--muted);
+  padding: 7px 9px;
+}
+.jAll {
+  color: var(--inkc);
+  font-weight: 555;
+}
+.jAll:hover {
+  background: var(--tintc);
+}
+.jMapFoot {
+  padding: 10px clamp(18px, 3.4cqw, 46px) 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.805rem;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+.jMapFoot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.jMapFoot .jSoft {
+  border-left: 1px solid #d5dce9;
+  padding-left: 12px;
+}
+.jMapFoot button:last-child {
+  margin-left: auto;
+}
+.jPane {
+  background: #fff;
+  width: clamp(321px, 28.2cqw, 415px);
+  border-left: 1px solid var(--line);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.jPreview {
+  --inset: clamp(19px, 1.6vw, 29px);
+  --dim: #627089;
+  --fine: #dfe5ef;
+  --blue2: #2255ca;
+  --ink2: #354057;
+}
+.jPreviewTitle,
+.jMiniMore,
+.jOutline {
+  padding: 21px var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+.jPreviewTitle {
+  padding-top: 19px;
+}
+.jEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.802rem;
+  font-weight: 520;
+  color: var(--dim);
+}
+.jEyebrow span:nth-child(3) {
+  border-left: 1px solid var(--line);
+  line-height: 1;
+  padding-left: 10px;
+}
+
+.jPreviewTitle h2 {
+  font-size: 1.31rem;
+  font-weight: 670;
+  margin: 10px 0 7px;
+  letter-spacing: -0.043em;
+}
+.jPreviewTitle p {
+  font-size: 1rem;
+  line-height: 1.66;
+  color: #52617a;
+  letter-spacing: -0.024em;
+}
+.jGo {
+  display: flex;
+  gap: 8px;
+  margin-top: 17px;
+}
+.jGo .btn.jOpen {
+  flex: 1;
+  height: 39px;
+  font-size: 0.9rem;
+  gap: 9px;
+}
+.jEditIcon {
+  width: 39px;
+  height: 39px;
+  border-radius: 8px;
+  border: 1px solid var(--fine);
+}
+.jPreview h3 {
+  font-size: 0.96rem;
+  font-weight: 650;
+}
+.jMiniHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.jMiniHead > span {
+  font-size: 0.768rem;
+  color: var(--dim);
+  font-weight: 490;
+}
+.jMiniHead .jLink {
+  font-size: 0.768rem;
+  color: #586987;
+}
+.jMiniStage {
+  position: relative;
+}
+.jMiniStage:not(:last-child):before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 21px;
+  height: 100%;
+  width: 1px;
+  background: #dce2ed;
+}
+.jMiniStageBtn {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 11px;
+  justify-content: flex-start;
+  padding: 9px 1px 9px 0;
+  text-align: left;
+}
+.jIndex {
+  width: 25px;
+  height: 25px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #f7f9fc;
+  border: 1px solid #dce3ef;
+  color: #526583;
+  font-size: 0.777rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 50%;
+  position: relative;
+}
+.jMiniStage.on .jIndex {
+  border-color: #bfd0ff;
+  background: #ebf1ff;
+  color: var(--blue);
+}
+.jMiniStageBtn b {
+  font-size: 0.9rem;
+  font-weight: 585;
+  white-space: normal;
+}
+.jMiniStageBtn:hover b,
+.jMiniStageBtn:hover svg {
+  color: var(--blue);
+}
+.jMiniStageBtn svg {
+  color: #8090a6;
+  transform: rotate(-90deg);
+}
+.jMiniStage.on .jMiniStageBtn svg {
+  transform: rotate(0);
+}
+.jMiniCount {
+  font-size: 0.767rem;
+  font-weight: 470;
+  color: #677590;
+  margin-left: auto;
+}
+.jMiniJobs {
+  margin: 0 0 6px 33px;
+  display: grid;
+}
+.jMiniJobs button {
+  position: relative;
+  white-space: normal;
+  justify-content: flex-start;
+  color: #41506b;
+  min-height: 34px;
+  font-size: 0.875rem;
+  gap: 9px;
+  padding: 6px 3px;
+}
+.jMiniJobs button:before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 5px);
+  width: 16px;
+  top: 50%;
+  height: 1px;
+  background: #dce2ed;
+}
+.jMiniJobs b {
+  font-weight: 495;
+}
+.jMiniJobs button > span {
+  font-size: 0.75rem;
+  letter-spacing: 0.015em;
+  font-weight: 530;
+  color: #667899;
+  min-width: 18px;
+}
+.jMiniJobs button > svg:first-of-type {
+  margin-left: auto;
+  color: #6c7d99;
+}
+.jMiniJobs button > svg:last-child {
+  color: #909caf;
+}
+.jMiniJobs button:is(:hover, .hit) {
+  color: var(--blue);
+  background: #edf3ff;
+}
+.jMiniMore {
+  padding-block: 19px;
+}
+.jMiniMore:last-child {
+  border-bottom: 0;
+}
+.jMiniMore h3 {
+  margin-bottom: 10px;
+}
+.jGateLink {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  padding: 6px 0;
+  white-space: normal;
+  justify-content: flex-start;
+}
+.jGateIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #f2f5fb;
+  color: #5a6c8f;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.jGateIcon svg {
+  transform: rotate(90deg);
+}
+.jGateLink b,
+.jGateLink small {
+  display: block;
+}
+.jGateLink b {
+  font-size: 0.89rem;
+  line-height: 1.45;
+  font-weight: 570;
+}
+.jGateLink small {
+  font-size: 0.78rem;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.jGateLink > svg,
+.jRole > svg {
+  margin-left: auto;
+  color: #7486a1;
+}
+.jGateLink:hover b,
+.jRole:hover {
+  color: var(--blue);
+}
+.jRole {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 36px;
+  gap: 10px;
+  font-size: 0.87rem;
+}
+.jRole span {
+  font-size: 0.81rem;
+  color: var(--dim);
+}
+.jLimits {
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jLimits div {
+  display: flex;
+  gap: 11px;
+  align-items: baseline;
+}
+.jLimits dt,
+.jLimits dd {
+  font-size: 0.837rem;
+  line-height: 1.55;
+  margin: 0;
+}
+.jLimits dt {
+  color: var(--dim);
+  flex: none;
+}
+.jLimits dd {
+  color: var(--ink2);
+  font-weight: 485;
+}
+dialog.jSlide {
+  margin: 0 0 0 auto;
+  width: min(420px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+}
+.jSlide .dialogContent {
+  padding: 0;
+}
+.jSlide .dialogHead {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 2;
+  height: 55px;
+}
+
+/* Long lists and conditional routes share the preview and keep the original definition intact. */
+.jResults {
+  min-height: 0;
+  flex: 1;
+  margin: 6px clamp(18px, 3.4cqw, 46px) 24px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.jResultHeader,
+.jPages,
+.jSearchItem {
+  display: flex;
+  align-items: center;
+}
+.jResultHeader {
+  gap: 12px;
+  padding: 13px 17px;
+  border-bottom: 1px solid var(--line);
+}
+.jResultHeader .kPick select {
+  height: 33px;
+}
+.jResultHeader > b,
+.jPages {
+  font-size: 0.817rem;
+  font-weight: 520;
+  color: var(--dim);
+}
+.jPages {
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.jResultList {
+  overflow: auto;
+  flex: 1;
+}
+.jSearchItem {
+  gap: 8px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.jSearchItem > button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 90px 1fr minmax(100px, 32%);
+  justify-items: start;
+  gap: 12px;
+  padding: 14px 0;
+  white-space: normal;
+}
+.jSearchItem > button > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+.jSearchItem > button > span:last-child {
+  font-size: 0.84rem;
+  color: var(--dim);
+}
+.jSearchItem:has([aria-pressed='true']) {
+  background: #eef4ff;
+}
+.jSearchItem [aria-pressed='true'] b,
+.jSearchItem:hover b {
+  color: var(--blue);
+}
+.jHand {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 24px 4cqw 36px;
+}
+.jPathHead {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--dim);
+  font-size: 0.84rem;
+  margin-bottom: 22px;
+}
+.jPathHead select {
+  height: 39px;
+  font-weight: 600;
+}
+.jPath {
+  margin: auto;
+  width: min(100%, 660px);
+}
+.jStation {
+  border: 1px solid #d6e0ed;
+  border-radius: 13px;
+  padding: 15px 21px;
+  align-items: center;
+  background: white;
+  display: flex;
+  justify-content: flex-start;
+  gap: 15px;
+  box-shadow: 0 2px 5px #17284705;
+  width: 100%;
+  white-space: normal;
+}
+.jStation .jGlyph {
+  width: 42px;
+  height: 42px;
+  background: var(--tintc);
+  border: none;
+  border-radius: 11px;
+}
+.jStation > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.jStation b {
+  font-size: 1.044rem;
+  font-weight: 635;
+}
+.jStation small {
+  margin-left: auto;
+  font-size: 0.84rem;
+}
+.jStation > svg {
+  color: var(--dim);
+}
+.jStation[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--tintc);
+  border-color: var(--linec);
+  background: color-mix(in srgb, var(--tintc) 33%, white);
+}
+.jStation:hover {
+  border-color: var(--linec);
+}
+.jBridge {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding-left: 21px;
+}
+.jConnector {
+  position: relative;
+  flex: none;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  color: #8095b3;
+}
+.jConnector:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 3px;
+  width: 1.5px;
+  background: #9aadc6;
+}
+.jConnector > span {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border: 1.6px solid #8196b3;
+  background: #fff;
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+.jConnector > svg {
+  position: absolute;
+  bottom: 0;
+  background: #fafbfd;
+}
+.jTransition {
+  padding: 22px 3px 22px 0;
+}
+.jTransition > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+}
+.jTransition > div > button {
+  font-weight: 525;
+  font-size: 0.824rem;
+  color: #335bb4;
+  gap: 3px;
+}
+.jTransition > div > button:hover {
+  text-decoration: underline;
+}
+.jTransition p {
+  font-size: 1rem;
+  color: #4f607b;
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.jTransition > .jLink {
+  margin-top: 6px;
+}
+@container journey (max-width:759px) {
+  .jTabs {
+    gap: 28px;
+    margin-left: 0;
+    padding: 0 19px;
+    height: 46px;
+    flex: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .jTabs button {
+    font-size: 0.88rem;
+  }
+  .jTabs svg {
+    width: 16px;
+  }
+  .app .bar.jMapTop {
+    padding-inline: 17px;
+  }
+}
+@container journey (max-width:499px) {
+  .jTabs {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 15px;
+  }
+  .jTabs button {
+    font-size: 0.864rem;
+    gap: 5px;
+  }
+  .jFull {
+    display: none;
+  }
+  .jMapTop .kNewButton span {
+    display: inline;
+  }
+}
+@container journey (max-width:355px) {
+  .jTabs button svg {
+    display: none;
+  }
+  .jMapTop .kNewButton span {
+    display: none;
+  }
+}
+@container mapcanvas (max-width:816px) {
+  .jTree {
+    --trunk: 17px;
+    --branch: 14px;
+    --root: 36px;
+  }
+  .jGrove {
+    gap: 10px;
+    padding-inline: 19px;
+  }
+  .jNode {
+    gap: 7px;
+  }
+  .jNodeMeta small {
+    gap: 3px;
+  }
+  .jNode .jGlyph {
+    width: 30px;
+    height: 30px;
+  }
+  .jNode .jGlyph > svg {
+    width: 16px;
+  }
+  .jRoot {
+    gap: 8px;
+  }
+  .jRoot h2 {
+    font-size: 1.093rem;
+  }
+  .jControls {
+    gap: 8px;
+    padding-inline: 19px;
+  }
+  .jControls .searchbox {
+    flex: auto;
+  }
+  .jControls .push {
+    display: none;
+  }
+  .jFilters {
+    gap: 7px;
+  }
+}
+@container mapcanvas (max-width:680px) {
+  .jControls {
+    flex-wrap: wrap;
+    padding: 16px 16px 8px;
+  }
+  .jControls .searchbox {
+    min-width: 0;
+    width: 0;
+  }
+  .jControls .searchbox kbd {
+    display: none;
+  }
+  .icon.jFilterToggle {
+    display: flex;
+  }
+  .jControls:not(.reveal) .jFilters {
+    display: none;
+  }
+  .jFilters {
+    width: 100%;
+    order: 2;
+  }
+  .jFilters .kPick {
+    flex: 1;
+  }
+  .jGrove {
+    display: flex;
+    flex-direction: column;
+    margin: auto;
+    padding: 16px 19px 22px;
+    gap: 20px;
+  }
+  .jTree {
+    --trunk: 17px;
+    --branch: 19px;
+    --root: 36px;
+    --slot: 61px;
+  }
+  .jBranches {
+    padding-top: 5px;
+  }
+  .jBranches:before {
+    height: 5px;
+  }
+  .jNode {
+    gap: 12px;
+    padding: 8px 5px 8px 0;
+  }
+  .jNode .jGlyph {
+    width: 33px;
+    height: 33px;
+  }
+  .jNodeMeta b {
+    font-size: 0.945rem;
+  }
+  .jNodeMeta small {
+    font-size: 0.788rem;
+  }
+  .jRoot {
+    gap: 11px;
+  }
+  .jRoot > svg {
+    margin-left: auto;
+  }
+  .jTail {
+    min-height: 36px;
+  }
+  .jMapFoot {
+    background: white;
+    border-top: 1px solid var(--line);
+    padding: 8px 15px;
+  }
+  .jMapFoot .jSoft {
+    display: none;
+  }
+  .jResults {
+    margin: 4px 10px 13px;
+  }
+  .jResultHeader {
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 9px 10px;
+  }
+  .jResultHeader .sep,
+  .jResultHeader > b {
+    display: none;
+  }
+  .jResultHeader .jLink {
+    font-size: 0.79rem;
+  }
+  .jResultHeader .kPick select {
+    font-size: 0.82rem;
+    padding-left: 7px;
+    padding-right: 24px;
+  }
+  .jPages {
+    gap: 1px;
+    font-size: 0.78rem;
+  }
+  .jSearchItem {
+    padding: 0 8px;
+  }
+  .jSearchItem > button:first-child {
+    grid-template-columns: 79px 1fr;
+    gap: 5px;
+  }
+  .jSearchItem > button > span:last-child {
+    display: none;
+  }
+  .jPathHead {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .jPathHead select {
+    font-size: 0.88rem;
+  }
+  .jStation {
+    padding: 12px 14px;
+    gap: 13px;
+  }
+  .jStation .jGlyph {
+    width: 34px;
+    height: 34px;
+  }
+  .jStation small {
+    display: none;
+  }
+  .jStation > svg {
+    margin-left: auto;
+  }
+  .jStation b {
+    font-size: 0.965rem;
+  }
+  .jBridge {
+    padding-left: 10px;
+    gap: 10px;
+  }
+  .jTransition {
+    padding-block: 17px;
+  }
+  .jTransition > div {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+@container mapcanvas (min-width:681px) and (max-height:700px) {
+  .jTree {
+    --slot: 66px;
+  }
+  .jGrove {
+    padding-block: 16px 24px;
+  }
+  .jControls {
+    padding-block: 17px 7px;
+  }
+  .jMapFoot {
+    padding-block: 7px 11px;
+  }
+}
+
+/* Explicit handoffs. Geometry is independent of system/API connection counts. */
+.jOverview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.jOverview .jPathHead {
+  margin: 0;
+  padding: 22px clamp(18px, 3.4cqw, 46px) 11px;
+  gap: 12px;
+}
+.jOverview .jPathHead .kPick {
+  width: min(205px, 35%);
+}
+.jOverview .jPathHead .kPick select {
+  font-size: 0.872rem;
+}
+.jNetScroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 5px clamp(18px, 3.4cqw, 46px) 15px;
+}
+.jNetFrame {
+  width: min(100%, 1400px);
+  margin: 0 auto;
+  position: relative;
+  min-height: 475px;
+  max-height: 855px;
+  flex-shrink: 0;
+}
+.jNet {
+  position: absolute;
+  inset: 0;
+}
+.jNet > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.jNet svg path[data-route] {
+  stroke: #abbcd5;
+  stroke-width: 1.55;
+  transition: stroke 0.14s;
+}
+.jNet svg path[data-route].isOn {
+  stroke: #2b61dc;
+  stroke-width: 2;
+}
+.jNetPurpose,
+.jNetProc,
+.jNetGate {
+  display: flex;
+  align-items: center;
+  position: absolute;
+}
+.jNetPurpose {
+  justify-content: center;
+  font-size: 1.013rem;
+  gap: 8px;
+  top: 10px;
+  color: var(--inkc);
+}
+.jNetPurpose span {
+  font-size: 0.84rem;
+  font-weight: 540;
+  margin-left: 1px;
+}
+.jNetProc {
+  border: 1px solid #d5deed;
+  box-shadow: 0 2px 4px #15366405;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px clamp(8px, 1.4cqw, 18px);
+  white-space: normal;
+  border-radius: 11px;
+  gap: 10px;
+  background: #fff;
+}
+.jNetProc .jGlyph {
+  width: 31px;
+  height: 31px;
+  border-radius: 10px;
+  background: var(--tintc);
+  border: none;
+  box-shadow: none;
+}
+.jNetProc > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.jNetProc b {
+  font-size: clamp(0.835rem, 1.76cqw, 1rem);
+  line-height: 1.36;
+  letter-spacing: -0.039em;
+  font-weight: 605;
+}
+.jNetProc small {
+  font-size: 0.775rem;
+}
+.jNetProc:hover {
+  border-color: var(--linec);
+}
+.jNetProc[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--tintc) 52%, white);
+  border-color: var(--linec);
+  box-shadow: 0 0 0 2px var(--tintc);
+}
+.jNetProc[aria-pressed='true'] .jGlyph {
+  color: #fff;
+  background: var(--inkc);
+}
+.jNetGate {
+  transform: translate(-50%, -50%);
+  background: #fafbfd;
+  color: #526789;
+  font-size: clamp(0.75rem, 1.424cqw, 0.834rem);
+  gap: 2px;
+  letter-spacing: -0.04em;
+  min-height: 27px;
+  padding: 3px 1px;
+  font-weight: 510;
+}
+.jNetGate.reverse {
+  flex-direction: row-reverse;
+}
+.jNetGate:hover {
+  color: var(--blue2);
+  background: #e6efff;
+}
+.jNetGate[aria-pressed='true'] {
+  background: #e7efff;
+  box-shadow: inset 0 0 0 1px #b1c8ff;
+  color: #1648c0;
+  font-weight: 625;
+}
+.jRouteInfo {
+  padding: 17px clamp(18px, 3.4cqw, 46px) 18px;
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.jRouteInfo > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jRouteInfo .jRouteLabel {
+  font-size: 0.797rem;
+  color: var(--dim);
+  font-weight: 530;
+}
+.jRouteInfo h3 {
+  font-size: 1rem;
+}
+.jRouteInfo > div .jLink {
+  margin-left: auto;
+}
+.jRouteInfo p {
+  font-size: 1rem;
+  line-height: 1.62;
+  color: #465977;
+  margin: 6px 0 8px;
+}
+.jRoutePair {
+  flex-wrap: wrap;
+}
+.jRoutePair > svg {
+  color: #8395b3;
+}
+.jRoutePair button {
+  color: var(--blue2);
+  font-size: 0.875rem;
+  font-weight: 535;
+  white-space: normal;
+  gap: 4px;
+}
+.jRoutePair button:hover {
+  text-decoration: underline;
+}
+.jSimpleNet {
+  display: grid;
+  gap: 18px;
+}
+.jSimpleNet > section {
+  display: grid;
+  gap: 6px;
+}
+.jSimpleNet .kPurpose {
+  margin-bottom: 3px;
+}
+.jSimpleNet button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 10px 13px;
+  white-space: normal;
+  text-align: left;
+  gap: 4px 8px;
+  border: 1px solid #d8e1ef;
+  border-radius: 10px;
+  background: #fff;
+}
+.jSimpleNet button[aria-pressed='true'] {
+  border-color: #8caef4;
+  background: #eef4ff;
+}
+.jSimpleNet button > span {
+  font-size: 0.829rem;
+  color: #516483;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.jSimpleNet button > b {
+  font-size: 0.91rem;
+  font-weight: 610;
+  grid-row: 2;
+}
+.jSimpleNet button > svg {
+  grid-column: 2;
+  grid-row: 1/3;
+  color: #7186a6;
+}
+@container mapcanvas (max-width:830px) {
+  .jNetProc {
+    padding-inline: 9px;
+    gap: 7px;
+  }
+  .jNetProc .jGlyph {
+    width: 26px;
+    height: 27px;
+    border-radius: 8px;
+  }
+  .jNetGate {
+    font-size: 0.75rem;
+  }
+  .jNetGate svg {
+    display: none;
+  }
+}
+@container mapcanvas (max-width:755px) {
+  .jNetProc .jGlyph {
+    display: none;
+  }
+  .jNetProc {
+    justify-content: center;
+    text-align: center;
+  }
+  .jNetGate {
+    font-size: 0.75rem;
+  }
+}
+@container mapcanvas (max-width:671px) {
+  .jOverview .jPathHead {
+    padding: 14px 16px;
+  }
+  .jOverview .jPathHead > span {
+    display: none;
+  }
+  .jOverview .jPathHead .kPick {
+    width: min(57%, 200px);
+  }
+  .jNetFrame {
+    min-height: 0;
+    max-height: none;
+    height: max-content;
+  }
+  .jNetScroll {
+    padding: 6px 16px 17px;
+  }
+  .jRouteInfo {
+    padding: 12px 16px 14px;
+  }
+  .jRouteInfo p {
+    font-size: 1rem;
+  }
+  .jRouteInfo > div {
+    gap: 7px;
+  }
+  .jRouteInfo h3 {
+    font-size: 0.915rem;
+  }
+  .jRoutePair button,
+  .jRouteInfo .jLink {
+    font-size: 0.791rem;
+  }
+  .jRoutePair > svg {
+    display: none;
+  }
+}
+@container mapcanvas (max-height:540px) {
+  .jOverview .jPathHead {
+    padding-block: 10px;
+  }
+  .jRouteInfo {
+    padding-block: 8px;
+  }
+  .jRouteInfo p {
+    display: none;
+  }
+  .jRoutePair {
+    margin-top: 4px;
+  }
+}
+
+.jChosenProc {
+  color: var(--ink2);
+  gap: 8px;
+  flex-shrink: 1;
+  text-align: left;
+  min-width: 0;
+}
+.jChosenProc b {
+  font-size: 0.842rem;
+  letter-spacing: -0.031em;
+  font-weight: 595;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jChosenProc .jGlyph {
+  width: 26px;
+  height: 26px;
+  background: var(--tintc);
+  border: none;
+}
+.jChosenProc + .jLink {
+  flex-shrink: 0;
+}
+
+.jProcedures .catalogGrid .catalogName small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jProcedures .catalogName .jGlyph {
+  border: 0;
+  background: var(--tintc);
+  border-radius: 10px;
+  box-shadow: none;
+  width: 36px;
+  height: 36px;
+}
+.jProcedures .catalogName .kPurpose {
+  font-size: 0.776rem;
+  font-weight: 555;
+}
+.jProcedures .catalogName .kPurpose svg {
+  display: none;
+}
+.jCatalogRole {
+  line-height: 1.55;
+}
+.jProcedures .catalogGrid small .jThinStat {
+  display: none;
+}
+.library .catalogGrid:not(.listTitle):hover {
+  background: #f9fbff;
+}
+@media (max-width: 710px) {
+  .jProcedures .catalogGrid small .jThinStat {
+    display: inline;
+    margin-left: -4px;
+  }
+  .jProcedures .catalogName .jGlyph {
+    width: 30px;
+    height: 30px;
+  }
+  .jProcedures .catalogGrid .catalogName small {
+    font-size: 0.761rem;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 415px) {
+  .jProcedures .catalogName .jGlyph {
+    display: none;
+  }
+  .jProcedures .catalogGrid small .jThinStat {
+    display: none;
+  }
+}
+
+.jGetCopy,
+.jOffline .dialogContent > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.jGetCopy {
+  padding: 7px 0 13px;
+}
+.jGetCopy small {
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.jOffline p {
+  margin-top: 12px;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+.jOffline .dialogContent > div {
+  margin-top: 24px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.jOffline .dialogContent .btn {
+  height: 39px;
+}
+@media (max-width: 420px) {
+  .jGetCopy {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .jOffline .dialogContent > div {
+    gap: 8px;
+  }
+  .jOffline .dialogContent > div .btn {
+    flex: 1;
+  }
+}

@@ -1,0 +1,991 @@
+.kPanel {
+  display: flex;
+  flex-direction: column;
+  width: clamp(333px, 24.8vw, 391px);
+  flex-shrink: 0;
+  background: white;
+  border-left: 1px solid var(--line);
+  min-height: 0;
+}
+.kPanelScroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 24px;
+}
+.kDock {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 0 15px 0 22px;
+  height: 53px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.882rem;
+  font-weight: 610;
+  color: var(--text);
+}
+.kBack {
+  color: #2b58bd;
+  font-size: 0.844rem;
+  white-space: normal;
+  overflow: hidden;
+  max-width: 74%;
+  text-overflow: ellipsis;
+}
+.kBack:hover {
+  color: #173891;
+}
+.kPanelTop {
+  padding: 22px;
+}
+.kKind,
+.kFacts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.828rem;
+  color: var(--muted);
+}
+.kKind {
+  font-weight: 615;
+  color: #2656ca;
+}
+.kFacts {
+  flex-wrap: wrap;
+}
+.kKind i,
+.kFacts i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+.kPanelTop h2 {
+  font-size: 1.384rem;
+  margin: 8px 0 6px;
+  letter-spacing: -0.043em;
+}
+.kPanelTop h2 small {
+  font-size: 0.804rem;
+  letter-spacing: -0.012em;
+}
+.kPanelTop p {
+  font-size: 0.913rem;
+  color: #4f5f79;
+  line-height: 1.64;
+  margin: 6px 0 14px;
+}
+.kPanelTop p.kRule {
+  background: #f5f7fc;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 0.858rem;
+}
+.kEndpoint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #354968;
+  background: #f7f9fd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 37px;
+  padding: 8px 10px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kPanel .kEndpoint {
+  width: 100%;
+}
+.kEndpoint > b,
+.kDefUrl > b {
+  font-size: 0.784rem;
+  letter-spacing: 0;
+  color: #007364;
+  font-weight: 660;
+}
+.kEndpoint code {
+  text-align: left;
+}
+.kEndpoint small {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  padding-left: 4px;
+  flex: none;
+}
+button.kEndpoint:hover {
+  border-color: #bdcce4;
+  background: #f0f4fb;
+}
+.kPanelButtons {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.kPanelButtons > .btn {
+  flex: 1;
+  height: 38px;
+}
+.kPanelButtons > .btn.primary {
+  flex: 1.22;
+}
+.kSteps {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.kSteps button {
+  font-size: 0.882rem;
+  font-weight: 565;
+  color: var(--muted);
+  height: 43px;
+  gap: 7px;
+  padding: 0 1px;
+  border-radius: 0;
+  position: relative;
+}
+.kSteps button b {
+  font-size: 0.784rem;
+  line-height: 1;
+  border-radius: 5px;
+  background: var(--wash);
+  padding: 4px 5px;
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+}
+.kSteps button[aria-pressed='true'] {
+  font-weight: 640;
+  color: #2056d6;
+}
+.kSteps button[aria-pressed='true'] b {
+  background: #e9f0ff;
+}
+.kSteps button:hover {
+  color: #255bdd;
+}
+.kSteps button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--blue);
+}
+.kUseInfo {
+  padding: 0 22px;
+}
+.kUseInfo > .kSteps {
+  margin-bottom: 4px;
+}
+.kUses .searchbox {
+  margin-top: 12px;
+}
+.kUseRow {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 77px 1fr 15px;
+  align-items: start;
+  gap: 6px;
+  padding: 16px 0;
+  border-radius: 0;
+  white-space: normal;
+  letter-spacing: -0.021em;
+}
+.kUseRow + .kUseRow {
+  border-top: 1px solid var(--hair);
+}
+.kUseRow .kPurpose {
+  margin-top: 3px;
+  font-size: 0.806rem;
+}
+.kUseRow b {
+  font-size: 0.912rem;
+}
+.kUseRow small {
+  color: #62718a;
+  font-size: 0.809rem;
+  margin-top: 3px;
+}
+.kUseRow > svg,
+.kMiniRow > svg,
+.kSelectedTask > svg {
+  color: #8091aa;
+  align-self: center;
+}
+.kUseRow:hover,
+.kUseRow:hover > svg {
+  color: #2255cd;
+}
+.kCountText {
+  display: block;
+  margin: 8px 0;
+}
+.kSibling {
+  margin-top: 11px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.kSibling h4,
+.kFields h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.864rem;
+  letter-spacing: -0.016em;
+  font-weight: 580;
+  color: #455874;
+}
+.kSibling button {
+  white-space: normal;
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+}
+.kSibling button > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.912rem;
+}
+.kSibling button:hover strong {
+  color: var(--blue);
+}
+.kType {
+  font-size: 0.755rem;
+  font-weight: 545;
+  background: #eef2f9;
+  color: #526482;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.kSibling small {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.854rem;
+  line-height: 1.65;
+}
+.kFields h4 {
+  margin: 20px 0 5px;
+}
+.kFields button {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hair);
+  padding: 12px 0;
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+.kFields code,
+.kParam code {
+  color: #586b88;
+}
+.kFields code {
+  display: block;
+}
+.kFields button:hover {
+  color: var(--blue);
+}
+.kLimitNote {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  color: #2557c3;
+  font-size: 0.81rem;
+  padding: 10px 0;
+}
+.kSelectedTask {
+  margin-top: 14px;
+  padding: 10px 11px;
+  color: #214cb5;
+  font-weight: 620;
+  background: var(--wash);
+}
+.kPanelList {
+  margin: 0 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.kPanelList .searchbox {
+  margin-block: 9px;
+}
+.kPanelList h3,
+.kFlowResult h3,
+.kInspector h3,
+.kEvidence h3 {
+  font-size: 0.938rem;
+  margin: 2px 0 10px;
+}
+.kPanelList h3 small,
+.kFlowResult h3 small,
+.kInspector h3 small,
+.kEvidence h3 small {
+  font-size: 0.829rem;
+  color: #4262a4;
+  margin-left: 4px;
+  font-weight: 540;
+}
+.kPanelList .kMiniRow {
+  padding: 11px 5px;
+}
+.kPanelList .kMiniRow + .kMiniRow {
+  border-top: 1px solid var(--hair);
+}
+.kHighlighted {
+  background: #f4f7fe;
+  border: 1px solid #d6e0f5;
+  border-radius: 10px;
+  padding: 13px 14px;
+  margin-bottom: 19px;
+}
+.kHighlighted > small {
+  font-weight: 555;
+  color: #315eb7;
+  display: block;
+  margin-bottom: 4px;
+}
+.kHighlighted > b {
+  font-weight: 620;
+}
+.kHighlighted .text {
+  padding: 9px 0 2px;
+}
+.kBind {
+  display: flex;
+  gap: 8px;
+  font-size: 0.843rem;
+  justify-content: space-between;
+  margin-block: 8px;
+  color: var(--muted);
+}
+.kBind b {
+  color: var(--text);
+  font-weight: 530;
+  text-align: right;
+}
+.kBind span {
+  flex-shrink: 0;
+}
+.kBlank {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 130px;
+}
+.kBlank h3 {
+  font-weight: 560;
+  color: var(--muted);
+}
+.kFilterModal section h3 {
+  font-size: 0.9rem;
+  margin-top: 20px;
+}
+.kFilterModal section section:first-child h3 {
+  margin-top: 0;
+}
+.kChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kChips button {
+  font-size: 0.855rem;
+  min-height: 35px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.kChips button[aria-pressed='true'] {
+  border-color: #b5ccfb;
+  color: #2051cb;
+  background: #eef4ff;
+}
+.kChips button:hover {
+  color: #1748ba;
+  border-color: #b8c9eb;
+}
+.kProcList {
+  margin: 15px 20px 22px;
+  min-height: 0;
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 19px 15px;
+  flex: 1;
+}
+.kListHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+}
+.kListHead > span {
+  font-size: 0.862rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.kListHead .searchbox {
+  max-width: 60%;
+}
+.kProcItem {
+  display: grid;
+  grid-template-columns: 90px 1fr auto 16px;
+  padding: 13px 6px;
+  width: 100%;
+  gap: 9px;
+  white-space: normal;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.kProcItem span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kProcItem .kUsageTag {
+  background: #edf3ff;
+  font-size: 0.78rem;
+  color: #2452c3;
+  border-radius: 5px;
+  padding: 4px 9px;
+}
+.kProcItem > svg {
+  grid-column: 4;
+}
+.kProcItem:hover {
+  background: var(--wash);
+}
+.kPaper.isFlow {
+  background: white;
+}
+.kFlow {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 24px 24px 48px;
+  container-type: inline-size;
+}
+.kFlowPick,
+.kFlowTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kOpt {
+  display: flex;
+  align-items: center;
+  color: #304363;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.916rem;
+  min-height: 37px;
+  white-space: normal;
+}
+.kOpt > span:nth-child(2) {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kOpt:hover {
+  color: var(--blue);
+}
+.kOpt small {
+  background: #f3f5fa;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.kFlowTitle {
+  margin: 20px 0 14px;
+}
+.kFlowTitle small {
+  display: block;
+  margin-bottom: 4px;
+  color: #566e92;
+  font-size: 0.853rem;
+}
+.kFlowTitle h2 {
+  font-size: 1.354rem;
+}
+.kFlowResult {
+  margin-top: 22px;
+}
+.kFlowResult h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+.kFlowResult h3 .icon {
+  margin-left: auto;
+}
+.kFlowResult > button:not(.text) {
+  padding: 12px 6px;
+  border-radius: 0;
+  justify-content: flex-start;
+  font-size: 0.87rem;
+  width: 100%;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  gap: 9px;
+  white-space: normal;
+}
+.kFlowResult > button:not(.text):hover {
+  color: var(--blue);
+}
+.kFlowResult code {
+  color: #485e84;
+  background: #f2f6fc;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.kFlowResult button > svg:last-child {
+  margin-left: auto;
+}
+.kFlowResult .text {
+  margin-top: 9px;
+}
+.kPositionPick .searchbox {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+  margin-bottom: 10px;
+}
+.kPositionPick .kMiniRow[aria-pressed='true'] {
+  background: var(--wash);
+}
+.kMobile .kStage {
+  padding-bottom: 99px;
+}
+.kMobile .kPanel,
+.kPeek {
+  position: absolute;
+  bottom: 21px;
+  inset-inline: 12px;
+  width: auto;
+  height: auto;
+  border: 1px solid #dbe3ef;
+  box-shadow:
+    0 6px 15px #172d5610,
+    0 1px 3px #26376206;
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 6;
+}
+.kMobile .kPanel {
+  max-height: calc(100% - 28px);
+  margin-top: auto;
+  bottom: 10px;
+}
+.kPeek {
+  padding: 12px;
+  gap: 10px;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.kPeek > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.kPeek small,
+.kPeek strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kPeek strong {
+  margin-top: 3px;
+  font-size: 0.929rem;
+}
+.kPeek b {
+  font-size: 0.827rem;
+  color: #344e72;
+  font-weight: 565;
+}
+.kBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #18294a45;
+  z-index: 5;
+  border-radius: 0;
+}
+.kPeek > .kTaskMark {
+  width: 35px;
+  height: 35px;
+}
+.kMobile .kPanel .kUseRow {
+  grid-template-columns: 74px 1fr 14px;
+}
+@media (max-width: 1100px) {
+  .kLens {
+    gap: 12px;
+    margin-left: 13px;
+  }
+  .kLens button {
+    gap: 5px;
+    font-size: 0.88rem;
+  }
+  .kLensBar {
+    gap: 9px;
+  }
+}
+@media (max-width: 970px) {
+  .kLens button svg {
+    display: none;
+  }
+  .kLensBar .kSchema span {
+    display: none;
+  }
+  .kLensBar .kSchema {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .kLensBar {
+    position: relative;
+    height: 98px;
+    padding-bottom: 44px;
+  }
+  .kLensBar .kSchema span {
+    display: inline;
+  }
+  .kLens {
+    position: absolute;
+    inset: auto 12px 0;
+    margin: 0;
+    display: flex;
+    height: 44px;
+    gap: 7px;
+    justify-content: space-between;
+  }
+  .kLens button {
+    height: 44px;
+    flex: 0 0 auto;
+    align-items: center;
+    font-size: 0.843rem;
+    letter-spacing: -0.035em;
+    padding-inline: 3px;
+  }
+  .kLensBar .kSchema {
+    height: 32px;
+  }
+  .kPanelTop {
+    padding: 17px;
+  }
+  .kUseInfo {
+    padding: 0 17px;
+  }
+  .kDock {
+    height: 45px;
+  }
+  .kFilterModal .kChips {
+    gap: 5px;
+  }
+  .kChips button {
+    padding-inline: 9px;
+  }
+  .kFlow {
+    padding: 14px 13px 40px;
+  }
+}
+@media (max-width: 392px) {
+  .kLens {
+    inset-inline: 9px;
+    gap: 5px;
+  }
+  .kLens button {
+    font-size: 0.799rem;
+    padding-inline: 1px;
+    letter-spacing: -0.044em;
+  }
+  .kPanelButtons .btn {
+    padding-inline: 8px;
+  }
+  .kUseRow {
+    gap: 3px;
+  }
+}
+@media (max-width: 346px) {
+  .kLens {
+    inset-inline: 7px;
+    gap: 4px;
+  }
+  .kLens button {
+    font-size: 0.752rem;
+  }
+  .kPanelTop {
+    padding: 14px;
+  }
+  .kUseInfo {
+    padding: 0 14px;
+  }
+  .kPanelButtons .btn {
+    font-size: 0.82rem;
+  }
+}
+@media (max-height: 770px) {
+  .kPanelTop {
+    padding-block: 15px;
+  }
+  .kUseRow {
+    padding-block: 12px;
+  }
+  .kPanelButtons {
+    margin-top: 12px;
+  }
+  .kPanelTop p {
+    margin-block: 5px 10px;
+  }
+  .kSibling {
+    padding-top: 13px;
+  }
+  .kToolbar {
+    padding-top: 12px;
+  }
+  .kBottom {
+    margin-bottom: 12px;
+  }
+  .kHint {
+    bottom: 12px;
+  }
+}
+@media (max-height: 492px) and (min-width: 614px) {
+  .kMobile .kStage {
+    padding-bottom: 18px;
+  }
+  .kMobile .kPeek {
+    inset: auto 159px 22px 173px;
+    padding: 5px 13px;
+    height: 38px;
+  }
+  .kPeek .kTaskMark,
+  .kPeek small,
+  .kHint {
+    display: none;
+  }
+  .kToolbar {
+    padding-top: 6px;
+  }
+  .kBottom {
+    margin-bottom: 4px;
+  }
+  .kLensBar {
+    height: 50px;
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+  .kLensBar .kLens {
+    position: static;
+    align-self: center;
+  }
+  .kLensBar .kSchema {
+    display: none;
+  }
+  .kMobile .kPanel {
+    max-width: 480px;
+    margin: auto;
+  }
+}
+@container (width < 540px) {
+  .kProcList {
+    margin: 12px;
+    padding: 0 11px;
+  }
+  .kProcItem {
+    grid-template-columns: 80px 1fr 16px;
+    gap: 7px;
+  }
+  .kProcItem > svg {
+    grid-column: 3;
+  }
+  .kProcItem .kUsageTag {
+    display: none;
+  }
+  .kFlowPick .btn span {
+    display: none;
+  }
+  .kFlowPick .btn {
+    padding-inline: 9px;
+  }
+}
+
+.kEdge.summary path {
+  stroke: #829dd1;
+  stroke-width: 2.5;
+  stroke-dasharray: 4 4;
+}
+.kEdge.summary.kBright path {
+  stroke: #517ad9;
+}
+.kSummaryCaption {
+  color: var(--inkc);
+  font-size: 0.782rem;
+}
+.kOrbit.isNarrow:not(.isTask) .k-proc .kOrbText {
+  max-width: min(var(--lab), 31vw);
+}
+@media (max-height: 740px) {
+  .kOrbit.isNarrow .k-proc .kCaption,
+  .kOrbit.isNarrow .k-hub .kCaption {
+    display: none;
+  }
+  .kOrbit.isNarrow .kOrb {
+    --lh: 1.09rem;
+  }
+}
+@media (max-height: 690px) {
+  .kMobile .kStage {
+    padding-bottom: 80px;
+  }
+  .kMobile .kPeek {
+    padding-block: 6px;
+    height: 54px;
+  }
+  .kMobile .kPeek small {
+    font-size: 0.731rem;
+  }
+  .kOrbit.isNarrow .kOrb.k-task,
+  .kOrbit.isNarrow .kOrb.k-hub {
+    --gap: 7px;
+  }
+}
+@media (max-height: 492px) and (min-width: 614px) {
+  .kMobile .kStage {
+    padding-bottom: 18px;
+  }
+  .kMobile .kPeek {
+    inset: auto 189px 22px 174px;
+    max-width: 328px;
+    height: 38px;
+    margin-inline: auto;
+  }
+  .kLegend.taskLegend {
+    display: none;
+  }
+  .kBottom {
+    gap: 6px;
+  }
+  .kBottom .kZoom {
+    margin-left: auto;
+  }
+  .kBottom .kPage {
+    margin-right: auto;
+  }
+}
+
+.kUseRow[aria-current='step'] b,
+.kUseRow[aria-current='step'] > svg {
+  color: var(--blue);
+}
+.kUseRow[aria-current='step']:before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  width: 2px;
+  top: 20%;
+  bottom: 20%;
+  border-radius: 4px;
+  background: var(--blue);
+}
+.kTrail {
+  color: #2b57b4;
+  font-size: 0.835rem;
+  display: flex;
+  min-height: 30px;
+  gap: 5px;
+  margin-bottom: 8px;
+  white-space: normal;
+}
+.kTrail:hover {
+  text-decoration: underline;
+}
+.kTrail svg {
+  transform: rotate(180deg);
+}
+
+.kFilterMatch {
+  margin-top: 21px;
+  font-size: 0.828rem;
+}
+.kNoUse {
+  padding: 18px;
+  overflow: auto;
+}
+.kNoUse > div {
+  max-width: 396px;
+  background: #fff;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--floatShadow);
+  margin: auto 0;
+}
+.kNoUse h3 {
+  color: var(--ink);
+  font-size: 1.014rem;
+  line-height: 1.55;
+}
+.kNoUse p {
+  margin-top: 9px;
+}
+.kNoUse > div > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.kAlternate {
+  text-align: left;
+  white-space: normal;
+  margin-top: 12px;
+  padding: 12px;
+  gap: 9px;
+  color: #194bbd;
+  background: #f4f7fe;
+}
+.kAlternate small {
+  display: block;
+  font-size: 0.811rem;
+  color: #506486;
+  margin-top: 4px;
+}
+.kAlternate:hover {
+  background: #eaf1ff;
+}
+.kReset span {
+  font-size: 0.81rem;
+  color: var(--text);
+  padding-right: 6px;
+}
+@container (width < 765px) {
+  .kReset span {
+    display: none;
+  }
+}
+@container (width < 520px) {
+  .kNoUse > div {
+    padding: 17px;
+  }
+}

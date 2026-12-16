@@ -1,0 +1,962 @@
+/* Definitions by topic and timed evidence about one asset are distinct views. */
+.jSubjectBody {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.jTopics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 27px 16px;
+  overflow: auto;
+  width: clamp(185px, 18cqw, 260px);
+  border-right: 1px solid var(--line);
+}
+.jTopics h3 {
+  font-size: 0.85rem;
+  color: var(--dim);
+  margin: 0 11px 11px;
+  font-weight: 570;
+}
+.jTopics button {
+  min-height: 41px;
+  padding: 0 12px;
+  gap: 10px;
+  justify-content: flex-start;
+  color: #42536e;
+  font-size: 0.897rem;
+}
+.jTopics button:hover {
+  background: var(--wash);
+}
+.jTopics button span {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--dim);
+  font-weight: 490;
+}
+.jTopics button[aria-current] {
+  color: var(--blue);
+  background: #edf3ff;
+  font-weight: 620;
+}
+.jTopics button[aria-current] span {
+  color: var(--blue);
+}
+.jTopicPage {
+  width: min(100%, 1220px);
+  flex: 1;
+  min-width: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(21px, 3cqw, 46px) clamp(22px, 3.4cqw, 57px) 0;
+}
+.jTopicInfo {
+  margin-bottom: 22px;
+}
+.jTopicInfo > div,
+.jTopicTools,
+.jAsset,
+.jAsset span:nth-child(n + 3),
+.jLogTitle,
+.jRecordKicker,
+.jClock button,
+.jTimeSwitch,
+.jEventLine,
+.jLogState,
+.jObservation,
+.jDecision,
+.jProofHeader,
+.jSourceLine,
+.jPending,
+.jMeasured > div {
+  display: flex;
+  align-items: center;
+}
+.jTopicInfo > div {
+  gap: 11px;
+}
+.jTopicInfo svg {
+  color: var(--blue);
+}
+.jTopicInfo h2,
+.jLogTitle h2 {
+  font-size: 1.54rem;
+  letter-spacing: -0.042em;
+}
+.jTopicInfo p {
+  color: #55667f;
+  font-size: 1rem;
+  margin-top: 7px;
+}
+.jTopicInfo .kPick {
+  display: none;
+}
+.jAsset {
+  border: 1px solid #dae3f1;
+  background: #f7f9fd;
+  gap: 13px;
+  padding: 16px 18px;
+  border-radius: 11px;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+}
+.jAsset:hover {
+  background: #f2f7ff;
+  border-color: #bbcdf2;
+}
+.jAsset > span:first-child,
+.jObGlyph {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  flex: none;
+  border-radius: 11px;
+  border: 1px solid #e2e7f0;
+  color: #5070a6;
+  background: white;
+}
+.jAsset > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+.jAsset b {
+  font-weight: 610;
+  font-size: 0.934rem;
+}
+.jAsset small {
+  font-size: 0.757rem;
+  letter-spacing: 0.001em;
+}
+.jAsset span:nth-child(n + 3) {
+  font-size: 0.845rem;
+  color: #51617a;
+  gap: 8px;
+}
+.jAsset span.jAssetContext {
+  margin-left: 1.3cqw;
+  padding-left: 2cqw;
+  border-left: 1px solid #dce4f2;
+}
+.jAsset > span:last-child {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 0.817rem;
+  gap: 4px;
+}
+.jTopicTools {
+  gap: 11px;
+  margin: 25px 0 16px;
+}
+.jTopicTools h3,
+.jProofHeader h3 {
+  font-size: 1rem;
+  font-weight: 625;
+}
+.jTopicTools h3 small {
+  font-size: 0.8rem;
+  margin-left: 6px;
+}
+.jTopicTools .searchbox {
+  width: 31%;
+  min-width: 210px;
+}
+.jTopicHeading,
+.jSubjectRow {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 15% minmax(170px, 1fr) 23% 21% 20px;
+  gap: 9px;
+  align-items: center;
+  padding: 15px 13px;
+  white-space: normal;
+  justify-items: start;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+}
+.jTopicHeading {
+  font-size: 0.799rem;
+  color: var(--dim);
+  background: #fafbfd;
+  padding-block: 11px;
+  border-block: 1px solid var(--line);
+}
+.jSubjectRows {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.jSubjectRow > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+.jSubjectRow b {
+  font-weight: 605;
+}
+.jSubjectRow:hover {
+  background: #f7fafe;
+}
+.jSubjectRow:hover b {
+  color: var(--blue);
+}
+.jSubjectRow > span:nth-child(3),
+.jSubjectRow > span:nth-child(4) {
+  color: #53627b;
+  font-weight: 460;
+  font-size: 0.861rem;
+}
+.jSubjectRow > svg {
+  color: #8594ac;
+  justify-self: end;
+}
+.jRecordPage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  width: min(100%, 1350px);
+  margin: 0 auto;
+  padding: 0 clamp(24px, 3.6cqw, 55px);
+}
+.jLogTitle {
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 27px 0;
+}
+.jRecordKicker {
+  gap: 8px;
+  font-size: 0.846rem;
+  color: #586b89;
+  margin-bottom: 8px;
+  font-weight: 495;
+}
+.jRecordKicker i {
+  border-left: 1px solid #d2dbe8;
+  height: 11px;
+  margin: 0 3px;
+}
+.jAsset.inline {
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #fff;
+  gap: 13px;
+}
+.jAsset.inline:hover {
+  background: #f7faff;
+}
+.jAsset.inline > span:first-child {
+  background: var(--wash);
+  border: none;
+}
+.jAsset.inline > span:last-child {
+  margin-left: 10px;
+}
+.jLogBody {
+  display: grid;
+  grid-template-columns: clamp(180px, 20cqw, 268px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.jMoments {
+  border-right: 1px solid var(--line);
+  padding: 29px clamp(14px, 2cqw, 29px) 28px 0;
+  overflow: auto;
+}
+.jMoments h3 {
+  font-size: 0.952rem;
+  margin: 0 10px 13px;
+}
+.jClock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.jClock button {
+  position: relative;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 13px 11px;
+  min-height: 76px;
+  border-radius: 10px;
+  color: #243450;
+  background: white;
+}
+.jClock button:hover {
+  background: #f5f7fb;
+}
+.jClock button:not(:last-child):before {
+  content: '';
+  width: 1.5px;
+  top: 50%;
+  left: 28px;
+  height: calc(100% + 8px);
+  background: #c3d4ed;
+  position: absolute;
+  z-index: 1;
+}
+.jClock button > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  background: #f3f7fc;
+  border: 1px solid #d7e0ee;
+  color: #496797;
+  position: relative;
+  z-index: 2;
+  border-radius: 50%;
+}
+.jClock button > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.jClock button small {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.788rem;
+  color: var(--dim);
+}
+.jClock button b {
+  font-size: 0.916rem;
+  font-weight: 580;
+}
+.jClock button > svg {
+  margin-left: auto;
+  color: #7086a4;
+}
+.jClock button[aria-current] {
+  background: #edf3ff;
+  color: var(--blue2);
+}
+.jClock button[aria-current] > span:first-child {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.jClock button[aria-current] small {
+  color: var(--blue2);
+}
+.jClock button.later,
+.jClock button.later small {
+  color: #65738b;
+}
+.jClock button.later > span:first-child {
+  background: #fff;
+  color: #7c8dad;
+  border-style: dashed;
+}
+.jTimeSwitch {
+  justify-content: space-between;
+  gap: 7px;
+  color: var(--dim);
+  font-size: 0.793rem;
+  font-variant-numeric: tabular-nums;
+  padding: 13px 3px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+}
+.jTimeSwitch button {
+  gap: 4px;
+  padding: 5px 4px;
+  color: #3e557a;
+}
+.jTimeSwitch button:not(:disabled):hover {
+  background: var(--wash);
+}
+.jTrace {
+  min-width: 0;
+  overflow: auto;
+  padding: 29px 6px 32px clamp(27px, 3.5cqw, 56px);
+  container: evidence/inline-size;
+}
+.jEventLine {
+  gap: 10px;
+  font-size: 0.826rem;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+.jEventLine > span:first-child {
+  color: var(--blue2);
+  font-weight: 580;
+  white-space: nowrap;
+}
+.jEventLine > span:nth-child(2) {
+  border-left: 1px solid #d4ddeb;
+  padding-left: 11px;
+}
+.jTrace h2 {
+  font-size: 1.33rem;
+  letter-spacing: -0.042em;
+  font-weight: 650;
+}
+.jEventDesc {
+  margin-top: 6px;
+  font-size: 1rem;
+  line-height: 1.64;
+  color: #485874;
+}
+.jLogState {
+  margin: 16px 0 24px;
+  gap: 22px;
+  font-size: 0.818rem;
+  color: var(--dim);
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+}
+.jLogState span {
+  display: inline-flex;
+  gap: 11px;
+  align-items: baseline;
+}
+.jLogState span + span {
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+}
+.jLogState b {
+  font-size: 0.94rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.jLogState span:nth-child(2) b {
+  color: #98531b;
+}
+.jLogState span:nth-child(2) b.ok {
+  color: #037966;
+}
+.jProofHeader {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.jObRows {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.jObservation {
+  display: grid;
+  grid-template-columns: auto 1fr 16px;
+  justify-content: flex-start;
+  gap: 10px 13px;
+  border: 1px solid var(--fine);
+  padding: 14px;
+  border-radius: 10px;
+  white-space: normal;
+}
+.jObGlyph {
+  width: 36px;
+  height: 36px;
+  background: #f0f5ff;
+  border: 0;
+  color: #4768a4;
+}
+.jObservation > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.jObservation > svg {
+  color: #7c8fa9;
+  grid-column: 3;
+  grid-row: 1;
+}
+.jObservation small {
+  font-size: 0.774rem;
+}
+.jObservation b {
+  font-weight: 600;
+  font-size: 0.935rem;
+}
+.jObservation:hover {
+  border-color: #afc3ed;
+  background: #fbfcff;
+}
+.jConsumer {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #456486;
+  font-size: 0.82rem;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--hair);
+  flex-wrap: wrap;
+}
+.jConsumer code {
+  font-size: 0.758rem;
+  color: var(--dim);
+}
+.jInward {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  height: 32px;
+}
+.jInward:after {
+  content: '';
+  position: absolute;
+  height: 14px;
+  width: 1.5px;
+  background: #a8b9d3;
+  bottom: 0;
+}
+.jInward span {
+  height: 19px;
+  width: 25%;
+  border-bottom: 1.5px solid #a8b9d3;
+}
+.jInward span:first-child {
+  border-left: 1.5px solid #a8b9d3;
+  border-bottom-left-radius: 9px;
+}
+.jInward span:nth-child(2) {
+  border-right: 1.5px solid #a8b9d3;
+  border-bottom-right-radius: 9px;
+}
+.jDecision {
+  justify-content: space-evenly;
+  gap: 10px;
+  padding: 14px 12px;
+  background: #f7f9fd;
+  border-radius: 10px;
+  border: 1px solid #dee6f1;
+  color: #253657;
+}
+.jDecision > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jDecision > span > span,
+.jDecision > button {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.jDecision svg {
+  color: #607da8;
+}
+.jDecision > button {
+  white-space: normal;
+}
+.jDecision > button:hover {
+  color: var(--blue);
+}
+.jDecision > button span:last-child {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.876rem;
+}
+.jMeasured {
+  margin: 15px 0 6px;
+}
+.jMeasured > div {
+  font-size: 0.85rem;
+  color: #536887;
+  gap: 9px;
+  padding-block: 6px;
+}
+.jMeasured span {
+  min-width: 120px;
+}
+.jMeasured b {
+  font-weight: 535;
+  color: #344560;
+}
+.jPending {
+  font-size: 0.831rem;
+  color: #5f6f89;
+  line-height: 1.57;
+  gap: 8px;
+  margin-top: 16px;
+}
+.jSourceLine {
+  border-top: 1px solid var(--line);
+  margin-top: 19px;
+  padding-top: 12px;
+}
+.jSourceLine button {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 0.85rem;
+  color: #465d80;
+  white-space: normal;
+  padding: 6px 0;
+}
+.jSourceLine button:hover {
+  color: var(--blue);
+}
+
+@container journey (max-width:980px) {
+  .jTopics {
+    width: 167px;
+    padding-inline: 10px;
+  }
+  .jTopicPage {
+    padding-inline: 20px;
+  }
+  .jTopics button {
+    font-size: 0.86rem;
+    gap: 8px;
+  }
+  .jAsset span.jAssetContext {
+    display: none;
+  }
+  .jTopicHeading,
+  .jSubjectRow {
+    grid-template-columns: 16% minmax(135px, 1fr) 29% 20px;
+  }
+  .jTopicHeading span:nth-child(4),
+  .jSubjectRow > span:nth-child(4) {
+    display: none;
+  }
+  .jTopicTools .searchbox {
+    min-width: 182px;
+  }
+  .jMoments {
+    padding-right: 12px;
+  }
+  .jRecordPage {
+    padding-inline: 20px;
+  }
+  .jTrace {
+    padding-left: 22px;
+  }
+  .jAsset.inline > span:last-child {
+    display: none;
+  }
+}
+@container journey (max-width:740px) {
+  .jTopics,
+  .jTopicInfo > div > h2,
+  .jTopicInfo > div > svg {
+    display: none;
+  }
+  .jTopicInfo .kPick {
+    display: inline-flex;
+  }
+  .jTopicInfo .kPick select {
+    font-size: 1.055rem;
+    font-weight: 630;
+    padding-left: 10px;
+  }
+  .jTopicInfo {
+    margin-bottom: 13px;
+  }
+  .jTopicInfo p {
+    font-size: 1rem;
+  }
+  .jTopicPage {
+    padding: 17px 15px 0;
+  }
+  .jTopicTools {
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .jTopicTools h3 {
+    font-size: 0.88rem;
+  }
+  .jTopicTools h3 small {
+    display: block;
+    margin: 0;
+  }
+  .jTopicTools .searchbox {
+    flex: 1;
+    min-width: 0;
+  }
+  .jTopicTools .push,
+  .jTopicTools kbd {
+    display: none;
+  }
+  .jAsset {
+    padding: 11px;
+    gap: 9px;
+  }
+  .jAsset small {
+    font-size: 0.75rem;
+  }
+  .jAsset b {
+    font-size: 0.879rem;
+  }
+  .jRecordPage {
+    padding-inline: 16px;
+  }
+  .jLogTitle {
+    padding-block: 17px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .jRecordKicker {
+    font-size: 0.808rem;
+    margin-bottom: 6px;
+  }
+  .jLogTitle h2 {
+    font-size: 1.228rem;
+  }
+  .jLogBody {
+    display: flex;
+    flex-direction: column;
+  }
+  .jMoments {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+    flex: none;
+    overflow: visible;
+  }
+  .jMoments h3,
+  .jTimeSwitch {
+    display: none;
+  }
+  .jClock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .jClock button {
+    min-height: 57px;
+    text-align: center;
+    justify-content: center;
+    padding: 6px 0;
+    gap: 4px;
+  }
+  .jClock button > svg,
+  .jClock button > span:first-child,
+  .jClock button:not(:last-child):before {
+    display: none;
+  }
+  .jClock button small {
+    font-size: 0.75rem;
+  }
+  .jClock button b {
+    font-size: 0.79rem;
+  }
+  .jTrace {
+    padding: 18px 0 22px;
+  }
+  .jTrace h2 {
+    font-size: 1.18rem;
+  }
+  .jEventLine {
+    font-size: 0.775rem;
+  }
+  .jEventDesc {
+    font-size: 1rem;
+  }
+}
+@container journey (max-width:550px) {
+  .jTopicHeading,
+  .jSubjectRow {
+    grid-template-columns: 78px minmax(110px, 1fr) minmax(74px, 26%) 15px;
+    gap: 5px;
+    padding-inline: 3px;
+  }
+  .jSubjectRow b {
+    font-size: 0.87rem;
+  }
+  .jSubjectRow > span:nth-child(3) {
+    font-size: 0.795rem;
+  }
+  .jTopicTools h3 {
+    display: none;
+  }
+  .jAsset > span:first-child {
+    height: 33px;
+    width: 33px;
+  }
+  .jAsset > span:last-child {
+    gap: 1px;
+  }
+  .jAsset.inline {
+    width: 100%;
+    padding: 0;
+    gap: 8px;
+    border: none;
+  }
+  .jAsset.inline > span:first-child,
+  .jAsset.inline small {
+    display: none;
+  }
+  .jAsset.inline > span:last-child {
+    display: flex;
+    margin-left: auto;
+  }
+  .jAsset.inline b {
+    font-size: 0.822rem;
+    color: #4f6180;
+    font-weight: 515;
+  }
+  .jLogTitle {
+    padding-block: 14px;
+    gap: 6px;
+  }
+  .jMoments {
+    padding-block: 8px;
+  }
+}
+@container journey (max-width:380px) {
+  .jTopicHeading,
+  .jSubjectRow {
+    grid-template-columns: 67px 1fr 25% 10px;
+    padding-inline: 0;
+  }
+  .jSubjectRow .kPurpose {
+    font-size: 0.75rem;
+    gap: 1px;
+  }
+  .jSubjectRow .kPurpose svg {
+    width: 12px;
+  }
+  .jClock button b {
+    font-size: 0.75rem;
+    letter-spacing: -0.06em;
+  }
+  .jAsset:not(.inline) > span:first-child {
+    display: none;
+  }
+}
+@container evidence (max-width:605px) {
+  .jLogState {
+    gap: 12px;
+    margin: 13px 0;
+    padding-bottom: 15px;
+  }
+  .jLogState span + span {
+    padding-left: 12px;
+  }
+  .jLogState span {
+    gap: 7px;
+  }
+  .jLogState b {
+    font-size: 0.845rem;
+  }
+  .jObRows {
+    gap: 8px;
+  }
+  .jObservation {
+    grid-template-columns: 1fr auto;
+    padding: 11px 9px;
+    gap: 5px;
+  }
+  .jObservation > svg {
+    grid-column: 2;
+  }
+  .jObservation .jObGlyph {
+    display: none;
+  }
+  .jObservation b {
+    font-size: 0.84rem;
+  }
+  .jObservation small {
+    font-size: 0.75rem;
+  }
+  .jConsumer {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .jDecision > span {
+    gap: 6px;
+  }
+  .jDecision > span > svg {
+    display: none;
+  }
+  .jDecision > button span:last-child {
+    font-size: 0.82rem;
+  }
+  .jDecision strong {
+    font-size: 0.867rem;
+  }
+  .jMeasured > div {
+    font-size: 0.817rem;
+    gap: 6px;
+  }
+  .jMeasured span {
+    min-width: 100px;
+  }
+}
+@container evidence (max-width:459px) {
+  .jDecision {
+    flex-wrap: wrap;
+    padding: 13px 10px;
+    gap: 11px;
+    justify-content: space-around;
+  }
+  .jDecision > button {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding: 11px 0 0;
+  }
+  .jDecision > svg:nth-child(4) {
+    display: none;
+  }
+  .jMeasured > div {
+    align-items: start;
+  }
+  .jMeasured span {
+    flex: none;
+  }
+  .jLogState {
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+  .jClock button {
+    white-space: normal;
+  }
+  .jLogState span + span {
+    padding-left: 8px;
+  }
+  .jProofHeader h3 {
+    font-size: 0.926rem;
+  }
+  .jInward {
+    height: 22px;
+  }
+  .jInward span {
+    height: 12px;
+  }
+  .jInward:after {
+    height: 10px;
+  }
+  .jEventLine,
+  .jPending {
+    align-items: start;
+  }
+  .jPending svg {
+    margin-top: 2px;
+  }
+  .jConsumer code {
+    margin-left: 19px;
+  }
+}
+@media (max-height: 590px) {
+  .jTopicInfo p,
+  .jTopicPage > .jAsset,
+  .jRecordKicker {
+    display: none;
+  }
+  .jTopicPage {
+    padding-top: 9px;
+  }
+  .jTopicInfo {
+    margin-bottom: 0;
+  }
+  .jTopicTools {
+    margin-block: 8px;
+  }
+  .jLogTitle {
+    padding-block: 8px;
+  }
+  .jLogTitle h2 {
+    font-size: 1.04rem;
+  }
+  .jLogTitle .jAsset {
+    display: none;
+  }
+}
