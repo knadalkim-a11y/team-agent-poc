@@ -1,0 +1,607 @@
+.impactView .bar > strong {
+  font-weight: 550;
+  font-size: 0.96rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.softArrow {
+  color: #96a1b3;
+  flex: none;
+}
+.revisionNote {
+  font-size: 0.81rem;
+  color: #697a91;
+}
+.impactView .mapBody {
+  position: relative;
+}
+.impactCanvas {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(#d4dce8 0.74px, transparent 0.93px) 5px 6px/19px 19px,
+    #fafbfd;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.traceTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 27px 0;
+}
+.traceTitle > div:first-child {
+  background: #fafbfde8;
+}
+.traceTitle h2,
+.traceTitle .procChoser {
+  font-size: 1.16rem;
+  font-weight: 666;
+  letter-spacing: -0.032em;
+  padding: 0;
+  margin: 0;
+  gap: 7px;
+  white-space: normal;
+  text-align: left;
+}
+.procChoser svg {
+  color: var(--muted);
+}
+.traceTitle p {
+  font-size: 0.848rem;
+  font-weight: 461;
+  letter-spacing: -0.022em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0 0;
+  color: var(--muted);
+}
+.traceTitle p i {
+  height: 3px;
+  width: 3px;
+  background: #91a1bb;
+  border-radius: 50%;
+}
+.traceTitle .btn {
+  flex-shrink: 0;
+}
+.chainArea {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: safe center;
+  padding: 32px clamp(22px, 3.25cqw, 52px);
+  overscroll-behavior: contain;
+}
+.chainGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: clamp(46px, 6.5cqw, 115px);
+  isolation: isolate;
+  width: 100%;
+  max-width: calc(var(--columns) * 340px);
+  margin: auto;
+  flex: none;
+  animation: settleRow 0.2s ease-out;
+}
+.chainGrid.longChain {
+  gap: 4.6cqw;
+}
+.chainLane {
+  --accent: #205bde;
+  --bg: #ecf3ff;
+  --wire: #6993e7;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.chainLane.origin {
+  --accent: #885817;
+  --bg: #fff6e3;
+  --wire: #cf9946;
+}
+.chainLane.possible {
+  --accent: #576983;
+  --bg: #f0f3f8;
+  --wire: #94a2ba;
+}
+.chainLane h3 {
+  font-size: 0.879rem;
+  font-weight: 610;
+  letter-spacing: -0.025em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #364760;
+  margin: 0 auto 28px;
+  padding: 2px 6px;
+  line-height: 20px;
+  background: var(--graphbg);
+}
+.chainLane h3 small {
+  font-size: 0.78rem;
+  color: #667891;
+  font-weight: 505;
+}
+.chainLane h3 i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--wire);
+  box-shadow: inset 0 0 0 1px #00000012;
+}
+.possible h3 i {
+  background: white;
+  box-shadow: inset 0 0 0 1.6px var(--wire);
+}
+.chainCells {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: clamp(20px, 6vh, 65px);
+}
+.traceJob {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  white-space: normal;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #d5dee9;
+  padding: 17px clamp(11px, 1.55cqw, 21px) 0;
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px #1b31440a,
+    0 4px 14px #1b314406;
+  transition:
+    box-shadow 0.17s,
+    opacity 0.16s,
+    border-color 0.17s;
+  color: var(--ink);
+  position: relative;
+}
+.origin .traceJob {
+  border-color: #dfc393;
+}
+.direct .traceJob {
+  border-color: #a8c1ee;
+}
+.traceJob:hover,
+.traceJob:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 3px 12px #1b314409;
+  border-color: var(--wire);
+}
+.traceJob.quiet {
+  opacity: 0.56;
+}
+.traceJob .jobContext {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 0.766rem;
+  color: #61738c;
+  line-height: 1.45;
+  width: 100%;
+  font-weight: 510;
+}
+.jobContext span {
+  padding: 1px 5px;
+  letter-spacing: 0;
+  line-height: 1.52;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--accent);
+  border-radius: 5px;
+}
+.jobContext svg {
+  margin-left: auto;
+  flex: none;
+  color: #7688a4;
+}
+.traceJob > b {
+  font-size: clamp(0.89rem, 1.86cqw, 1rem);
+  letter-spacing: -0.03em;
+  font-weight: 666;
+  margin: 11px 0 4px;
+}
+.traceJob .endpoint {
+  font-size: 0.805rem;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #4d6574;
+  line-height: 1.54;
+  font-weight: 460;
+}
+.traceJob .endpoint svg {
+  color: #0a887f;
+  flex: none;
+}
+.fieldPair {
+  border-top: 1px solid #edf0f5;
+  margin-top: 15px;
+  width: 100%;
+  padding: 12px 0 14px;
+  font-size: 0.781rem;
+  color: #61728c;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 480;
+  letter-spacing: -0.02em;
+}
+.fieldPair code {
+  font-size: 0.826rem;
+  color: var(--accent);
+  font-weight: 545;
+  overflow-wrap: anywhere;
+}
+.fieldPair .transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.transfer > span {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.transfer span:first-child code {
+  color: #43546d;
+}
+.transfer > span:last-child svg {
+  align-self: center;
+  color: var(--wire);
+}
+.traceWires {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  z-index: -1;
+  inset: 0;
+}
+.traceWires marker path.direct {
+  fill: #608ada;
+}
+.traceWires marker path.possible {
+  fill: #8798b4;
+}
+.traceWires > path {
+  fill: none;
+  stroke-width: 1.7px;
+  stroke: #729bed;
+  transition: opacity 0.17s;
+}
+.traceWires > path.possible {
+  stroke: #96a6c0;
+  stroke-dasharray: 5 4;
+}
+.traceWires > path.quiet {
+  opacity: 0.28;
+}
+.traceFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  margin: 0 20px 25px;
+  font-size: 0.81rem;
+  color: #576885;
+}
+.traceFooter > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 3px;
+  background: var(--graphbg);
+}
+.traceFooter i {
+  width: 21px;
+  height: 1px;
+  border-top: 2px solid #6793e2;
+  flex: none;
+}
+.traceFooter i.indirect {
+  border-top: 2px dashed #8499bc;
+}
+.impactList .summary {
+  border-bottom: 1px solid var(--line);
+}
+.sourceJump {
+  display: flex;
+  gap: 7px;
+  color: #05776f;
+  padding: 0;
+  font-size: 0.855rem;
+}
+.sourceJump:hover {
+  color: var(--blue);
+}
+.impactList .btn {
+  margin-top: 18px;
+}
+.investigate {
+  padding: 20px var(--inset);
+}
+.investigate h3 {
+  margin: 0;
+  font-size: 0.942rem;
+  font-weight: 633;
+}
+.investigate h3 span {
+  color: #697893;
+  margin-left: 6px;
+  font-size: 0.85rem;
+}
+.investigate p {
+  font-size: 0.875rem;
+  line-height: 1.68;
+  color: var(--muted);
+  margin: 10px 0 17px;
+}
+.impactOption {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  gap: 10px;
+  padding: 11px 10px;
+  margin: 2px -10px;
+  width: calc(100% + 20px);
+  color: var(--text);
+}
+.impactOption > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.impactOption b {
+  font-size: 0.89rem;
+  font-weight: 586;
+}
+.impactOption small {
+  color: #5e708a;
+  font-size: 0.77rem;
+  font-weight: 470;
+}
+.impactOption > svg:last-child {
+  color: #8c9cb1;
+  margin-left: auto;
+}
+.impactOption:hover {
+  background: var(--wash);
+}
+.impactOption.chosen {
+  background: var(--tint);
+  color: #214ca8;
+}
+.impactOption.chosen > svg:last-child {
+  color: #295ed8;
+}
+.impactView .navShade {
+  position: absolute;
+  z-index: 4;
+}
+.impactView .impactList.sheet {
+  z-index: 8;
+}
+@container (max-width:820px) {
+  .chainGrid.longChain {
+    min-width: 0;
+    gap: 30px;
+  }
+  .chainArea {
+    padding-block: 22px;
+  }
+}
+@container (max-width:653px) {
+  .traceTitle {
+    margin: 17px 16px 0;
+    gap: 6px;
+  }
+  .traceTitle .procChoser,
+  .traceTitle h2 {
+    font-size: 1rem;
+  }
+  .traceTitle p {
+    gap: 5px;
+    font-size: 0.76rem;
+  }
+  .chainArea {
+    padding: 22px 18px;
+  }
+  .chainGrid,
+  .chainGrid.longChain {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+  }
+  .chainLane h3 {
+    font-size: 0.827rem;
+    margin: 0 auto 10px 0;
+    padding: 0;
+  }
+  .chainCells {
+    position: relative;
+    gap: 11px;
+    margin-left: 3px;
+    padding-left: 15px;
+    border-left: 2px solid var(--wire);
+  }
+  .possible .chainCells {
+    border-left-style: dashed;
+  }
+  .traceJob {
+    padding: 12px 13px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 10px;
+  }
+  .traceJob .jobContext {
+    grid-column: 1/-1;
+    align-self: start;
+  }
+  .traceJob > b {
+    grid-column: 1;
+    align-self: end;
+    font-size: 0.872rem;
+    margin: 10px 0 1px;
+  }
+  .traceJob .endpoint {
+    font-size: 0.76rem;
+    grid-column: 1;
+    align-self: start;
+  }
+  .fieldPair {
+    grid-column: 2;
+    grid-row: 2/4;
+    align-self: center;
+    width: auto;
+    max-width: 42cqw;
+    gap: 3px;
+    border: 0;
+    padding: 0;
+    margin-top: 7px;
+    justify-content: center;
+    font-size: 0.73rem;
+  }
+  .fieldPair code {
+    font-size: 0.777rem;
+  }
+  .traceFooter {
+    margin: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    background: white;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 0.76rem;
+  }
+  .traceFooter > div {
+    background: none;
+    padding: 1px;
+  }
+  .traceWires {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .impactView .revisionNote {
+    display: none;
+  }
+}
+@media (max-width: 565px) {
+  .impactView .openRun > span {
+    display: none;
+  }
+  .app .bar:has(.openRun) {
+    gap: 8px;
+  }
+  .impactView .bar > strong {
+    font-size: 0.88rem;
+  }
+  .impactView .bar h1 {
+    flex: none;
+  }
+  .impactView .bar .sep {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  .traceTitle {
+    margin-top: 9px;
+  }
+  .traceFooter {
+    display: none;
+  }
+  .chainCells {
+    gap: 17px;
+  }
+}
+.rail .sysdot.EMS {
+  background: #416ed6;
+}
+.rail .sysdot.MES {
+  background: #18847e;
+}
+.rail .sysdot.FDC {
+  background: #7865b5;
+}
+
+@container (min-width:654px) and (max-width:900px) {
+  .chainGrid.longChain {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .longChain .chainLane {
+    display: grid;
+    grid-template-columns: 110px auto;
+    align-items: start;
+  }
+  .longChain .chainLane h3 {
+    margin: 13px auto 0 0;
+  }
+  .longChain .chainCells {
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 2px solid var(--wire);
+  }
+  .longChain .possible .chainCells {
+    border-left-style: dashed;
+  }
+  .longChain .traceJob {
+    display: grid;
+    grid-template-columns: 1fr 41%;
+    align-items: center;
+    padding: 14px 17px;
+  }
+  .longChain .jobContext {
+    grid-column: 1/-1;
+  }
+  .longChain .traceJob > b,
+  .longChain .endpoint {
+    grid-column: 1;
+  }
+  .longChain .fieldPair {
+    grid-column: 2;
+    grid-row: 2/4;
+    border: 0;
+    padding: 0;
+    margin-top: 8px;
+  }
+  .longChain .traceWires {
+    display: none;
+  }
+}
+
+@media (max-width: 801px) {
+  .impactCanvas .traceFooter {
+    padding-bottom: 23px;
+  }
+}
+.impactView .navShade {
+  display: block;
+  inset: 0;
+  background: #14243d44;
+}

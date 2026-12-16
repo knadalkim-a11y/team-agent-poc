@@ -1,0 +1,310 @@
+dialog.v-toolDraft {
+  width: min(940px, 96vw);
+  height: min(790px, 92vh);
+  max-height: 96dvh;
+  max-width: 97vw;
+  border: 1px solid var(--v-border);
+  border-radius: 17px;
+}
+.v-toolDraft > section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.v-toolDraft .dialogContent {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.v-toolPage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  --side-space: 26px;
+  --line: #dbe5f3;
+}
+.v-toolPage .v-subtabs {
+  padding-inline: var(--side-space);
+  flex: none;
+}
+.v-toolPage .v-subtabs button {
+  min-height: 49px;
+  font-size: 0.93rem;
+}
+.v-toolPage .v-act {
+  padding: 15px var(--side-space);
+}
+.v-toolPage .v-act > span {
+  font-size: 0.85rem;
+  color: var(--v-note);
+  margin-right: auto;
+}
+.v-toolPage .v-act .btn:disabled {
+  opacity: 0.55;
+}
+.v-toolPage .v-act .v-error {
+  white-space: normal;
+  max-width: 56%;
+  text-align: left;
+}
+.v-toolPage .v-act .v-error:hover {
+  text-decoration: underline;
+}
+.v-draftGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr);
+  gap: 32px;
+  padding: 24px var(--side-space) 30px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding: 20px;
+  align-items: start;
+}
+.v-editTool {
+  min-width: 0;
+}
+.v-fieldPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.v-variant p,
+.v-testForm p:not(.v-error),
+.v-portList > p {
+  font-size: 0.863rem;
+  color: var(--v-note);
+  line-height: 1.62;
+}
+.v-variant .v-fields {
+  margin-top: 14px;
+}
+.v-variant {
+  border-top: 1px solid var(--v-border);
+  padding-top: 7px;
+}
+.v-variant .v-checkRow {
+  color: #253d61;
+  font-weight: 585;
+  padding-left: 0;
+}
+.v-variant p {
+  padding-left: 24px;
+}
+.v-toolSketch {
+  position: sticky;
+  top: 0;
+  border: 1px solid #e3eaf5;
+  border-radius: 13px;
+  background: #f6f9fe;
+  padding: 18px 20px;
+}
+.v-toolSketch > h3,
+.v-portEditor header,
+.v-outcome,
+.v-portSet > div,
+.v-portSet > span,
+.v-draftNode > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.v-toolSketch > h3,
+.v-portEditor h3,
+.v-testForm h3 {
+  font-size: 0.96rem;
+  letter-spacing: -0.025em;
+  font-weight: 620;
+  color: #2b4366;
+}
+.v-contractFlow {
+  margin: 15px 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  max-height: min(47vh, 446px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 1px;
+}
+.v-contractFlow > svg {
+  color: #7992bc;
+  flex: none;
+}
+.v-contractFlow > button {
+  white-space: normal;
+  text-align: left;
+  display: block;
+  background: #fff;
+  border: 1px solid #dbe5f3;
+  border-radius: 9px;
+  padding: 12px 15px;
+  width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.54;
+  flex: none;
+  font-size: 0.896rem;
+}
+.v-contractFlow > button:hover {
+  border-color: #78a1eb;
+}
+.v-contractFlow .v-draftNode {
+  background: #eef4ff;
+  border-color: #b8d0fc;
+  color: #2150c5;
+}
+.v-draftNode > span {
+  font-weight: 635;
+}
+.v-draftNode code,
+.v-portSet code {
+  display: block;
+  font-size: 0.815rem;
+  color: #4a6388;
+}
+.v-draftNode code {
+  margin-top: 4px;
+  color: #325590;
+}
+.v-portSet > span {
+  font-size: 0.83rem;
+  color: #536987;
+  justify-content: space-between;
+}
+.v-portSet b {
+  font-size: 0.916rem;
+  font-weight: 625;
+  color: #253b59;
+}
+.v-portSet > div {
+  margin-top: 5px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v-portSet em {
+  font-style: normal;
+  color: var(--v-mint);
+  font-size: 0.91rem;
+  font-weight: 625;
+}
+.v-outcome {
+  align-items: flex-start;
+  color: #455e81;
+  font-size: 0.864rem;
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+.v-outcome svg {
+  flex: none;
+  margin-top: 2px;
+}
+.v-outcome b {
+  display: block;
+  font-weight: 630;
+  color: #2c456a;
+}
+.v-portEditor header {
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.v-portEditor {
+  padding-bottom: 21px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--v-border);
+}
+.v-portEditor > .v-fieldPair,
+.v-portEditor > .v-field {
+  margin-top: 13px;
+}
+.v-portList > p {
+  margin-bottom: 16px;
+}
+.v-testForm pre {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  margin: 11px 0;
+  background: #f3f7fc;
+  color: #2b4b75;
+  padding: 17px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@container page (max-width:760px) {
+  .v-draftGrid {
+    grid-template-columns: 1fr;
+    gap: 19px;
+    padding: 18px;
+  }
+  .v-toolSketch {
+    position: static;
+  }
+  .v-toolPage .v-act {
+    padding: 12px 16px;
+  }
+  .v-toolPage .v-act > span {
+    display: none;
+  }
+  .v-toolPage .v-act .v-error {
+    max-width: none;
+    width: 100%;
+  }
+  .v-toolPage .v-act .btn {
+    padding-inline: 13px;
+  }
+  .v-toolPage .v-subtabs {
+    padding-inline: 18px;
+    gap: 20px;
+  }
+  .v-toolPage .v-subtabs button {
+    font-size: 0.885rem;
+    min-height: 44px;
+  }
+}
+@container page (max-width:420px) {
+  .v-toolPage .v-subtabs {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .v-toolPage .v-subtabs button {
+    font-size: 0.86rem;
+  }
+  .v-toolPage .v-act {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .v-toolPage .v-act .btn {
+    padding-inline: 10px;
+    font-size: 0.846rem;
+  }
+  .v-toolPage .v-act .btn > svg {
+    display: none;
+  }
+  .v-fieldPair {
+    gap: 9px;
+  }
+  .v-toolPage .v-input {
+    font-size: 0.893rem;
+    padding-inline: 8px;
+  }
+  .v-toolSketch {
+    padding: 14px 16px;
+  }
+  .v-toolPage .v-fields {
+    gap: 15px;
+  }
+}
+@media (max-width: 540px) {
+  dialog.v-toolDraft {
+    border-radius: 12px;
+    height: 96dvh;
+  }
+  .v-toolDraft .dialogHead {
+    padding: 10px 16px;
+    min-height: 51px;
+  }
+}

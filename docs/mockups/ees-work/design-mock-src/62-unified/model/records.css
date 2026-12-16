@@ -1,0 +1,653 @@
+/* Task library and placement comparison share density and breakpoints. */
+.kTableScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+.kContent {
+  max-width: 1190px;
+  margin: auto;
+  padding: 30px clamp(22px, 3.5cqw, 46px) 70px;
+}
+.kIntroLine p {
+  color: #52637d;
+}
+.kLibTabs {
+  margin: 14px 0 20px;
+  gap: clamp(14px, 3cqw, 34px);
+}
+.kLibraryOptions,
+.kCatalogFilter,
+.kCompareActions,
+.kDefinition,
+.kCompareMeta,
+.kNameBlock {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.kLibraryOptions,
+.kCatalogFilter {
+  margin-bottom: 21px;
+}
+.kLibraryOptions .searchbox,
+.kCompareActions .searchbox {
+  min-width: 0;
+  width: clamp(201px, 25cqw, 281px);
+  height: 37px;
+}
+.kDefGrid,
+.kCompGrid {
+  display: grid;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding-inline: 14px;
+}
+.kDefGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 178px 47px 47px 68px;
+}
+.kDefGrid > *,
+.kCompGrid > * {
+  min-width: 0;
+}
+.kDefHead {
+  min-height: 41px;
+  background: #f6f8fc;
+  border-block: 1px solid #e7ebf3;
+  color: #566881;
+  font-size: 0.803rem;
+  font-weight: 580;
+}
+.kDefGrid.kDefHead > span:nth-child(n + 4),
+.kCompGrid.kDefHead > span:last-child {
+  text-align: center;
+}
+.kDefRow,
+.kCompRow {
+  border-bottom: 1px solid var(--line);
+  transition: background 0.16s;
+}
+.kDefRow {
+  min-height: 75px;
+}
+.kDefRow:hover,
+.kCompRow:hover {
+  background: #fbfcfe;
+}
+.kDefName,
+.kDefUrl {
+  justify-content: flex-start;
+  gap: 11px;
+  white-space: normal;
+  padding-block: 7px;
+}
+.kDefName > span + span,
+.kDefUrl code {
+  min-width: 0;
+}
+.kDefName b,
+.kDefName small,
+.kDefUrl code {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kDefName b {
+  font-weight: 610;
+}
+.kDefName small,
+.kCompRow small {
+  font-size: 0.812rem;
+  font-weight: 485;
+  margin-top: 3px;
+  color: #627590;
+}
+.kDefUrl {
+  gap: 8px;
+  color: #405574;
+}
+.kDefUrl code {
+  font-size: 0.826rem;
+}
+.kNumber {
+  min-height: 36px;
+  color: #263b5a;
+  font-variant-numeric: tabular-nums;
+  font-weight: 575;
+  gap: 1px;
+}
+.kNumber span,
+.kColLabel,
+.kToFlow span {
+  display: none;
+}
+.kDefName:hover,
+.kDefUrl:hover,
+.kNumber:hover,
+.kCompRow button:hover,
+.kCompRow button:hover b,
+.kCompare .kSibling button:hover {
+  color: var(--blue);
+}
+.kNumber:hover,
+.kToFlow:hover {
+  background: var(--tint);
+}
+.kDefMenu {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.kUseBars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.749rem;
+  font-weight: 575;
+  text-align: center;
+}
+.kUseBars > span {
+  display: block;
+  width: 49px;
+  line-height: 23px;
+  white-space: nowrap;
+  color: var(--inkc);
+  background: var(--tintc);
+  border-radius: 5px;
+}
+.kUseBars > span:last-child {
+  width: 61px;
+}
+.kUseBars > span.vacant {
+  background-color: #f5f6fa;
+  color: #7888a2;
+}
+.kNameBlock {
+  gap: 13px;
+  flex-wrap: nowrap;
+}
+.kNameBlock .kTaskMark {
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+}
+.kNameBlock h2 {
+  font-size: 1.46rem;
+  margin-top: 2px;
+}
+.kDefinition {
+  justify-content: space-between;
+  gap: 18px;
+}
+.kDefinition .kEndpoint {
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f8fafd;
+}
+.kDescription {
+  font-size: 0.929rem;
+  margin-top: 17px;
+  max-width: 68ch;
+  color: #475973;
+}
+.kCompareMeta {
+  margin-top: 19px;
+  gap: 16px;
+}
+.kCompareMeta strong {
+  font-weight: 595;
+}
+.kCompareMeta .text {
+  font-size: 0.88rem;
+}
+.kCompareActions {
+  margin-top: 35px;
+  margin-bottom: 14px;
+}
+.kCompareActions h3 {
+  font-size: 1.08rem;
+}
+.kCompGrid {
+  grid-template-columns: var(--columns);
+  column-gap: clamp(12px, 2cqw, 26px);
+}
+.kCompGrid.kDefHead {
+  padding-block: 11px;
+}
+.kCompGrid.kDefHead code {
+  color: #62738a;
+  margin-left: 6px;
+  font-size: 0.782rem;
+  word-break: break-all;
+}
+.kCompGrid.kDefHead .diff {
+  color: #2659c7;
+}
+.kCompGrid.kDefHead .diff:before,
+.kCompareNote .kDot {
+  content: '';
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #5682e8;
+  margin: 0 6px 2px 0;
+}
+.kCompRow {
+  min-height: 124px;
+  padding-block: 17px;
+  line-height: 1.5;
+}
+.kCompRow button {
+  white-space: normal;
+  min-width: 0;
+  max-width: 100%;
+}
+.kPlacement {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kPlacement > span + span {
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+.kPlacement button,
+.kParam button,
+.kDest button {
+  display: block;
+  justify-self: stretch;
+  width: 100%;
+  line-height: 1.5;
+}
+.kPlacement strong {
+  font-size: 0.942rem;
+}
+.kParam button,
+.kDest button {
+  min-height: 38px;
+}
+.kDest button + button {
+  margin-top: 13px;
+}
+.kCompRow small {
+  display: block;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kCompRow small svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.kParam b,
+.kDest b {
+  font-size: 0.87rem;
+  font-weight: 574;
+  color: #334767;
+}
+.kParam b.isRef {
+  color: #214fae;
+}
+.kCompRow code {
+  color: #475e82;
+  font-size: 0.786rem;
+  white-space: normal;
+  word-break: break-all;
+}
+.kNone {
+  color: #697895;
+  font-weight: 463;
+  font-size: 0.844rem;
+}
+.kToFlow {
+  height: 37px;
+  width: 38px;
+  color: #445f84;
+  justify-self: center;
+  border: 1px solid #dce5f0;
+  background: #fff;
+}
+.kCompareNote {
+  font-size: 0.837rem;
+  color: var(--muted);
+  margin: 16px 0 31px;
+}
+.kCompare .kSibling {
+  margin-top: 18px;
+  padding-top: 22px;
+}
+.kCompare .kSibling h4 {
+  font-size: 0.99rem;
+  color: #263854;
+  font-weight: 623;
+}
+.kCompare .kSibling button {
+  width: fit-content;
+  padding-block: 14px;
+}
+.kCompare .kSibling small {
+  font-size: 0.875rem;
+}
+.kApiUse {
+  margin: 17px 0 12px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.kApiUse h3 {
+  font-size: 0.916rem;
+  margin-bottom: 4px;
+}
+.kApiUse h3 small {
+  margin-left: 4px;
+  color: var(--blue);
+}
+.kApiUse button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 11px;
+  white-space: normal;
+  padding: 10px 0;
+}
+.kApiUse button:hover,
+.kCrumb button:hover {
+  color: var(--blue);
+  background: var(--wash);
+}
+.kApiUse strong {
+  font-size: 0.9rem;
+  font-weight: 582;
+}
+.kApiUse small {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.807rem;
+  color: var(--muted);
+}
+.kApiUse h3 small {
+  display: inline;
+}
+.kCrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.kCrumb button {
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 500;
+  color: #536580;
+  font-size: 0.838rem;
+  white-space: normal;
+}
+.kCrumb i {
+  height: 13px;
+  background: #d4ddea;
+  width: 1px;
+}
+.kCrumb .kOrigin {
+  color: #315590;
+}
+.kCrumb small {
+  font-size: 0.763rem;
+  color: #627595;
+}
+.kCatalogFilter {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@container (width < 995px) {
+  .kDefGrid {
+    padding-inline: 9px;
+    gap: 9px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px 37px 37px 66px;
+  }
+  .kDefGrid .kUseBars {
+    gap: 4px;
+  }
+  .kDefGrid .kUseBars span {
+    width: 43px;
+  }
+  .kDefGrid .kUseBars span:last-child {
+    width: 56px;
+  }
+  .kCompGrid {
+    padding-inline: 9px;
+  }
+  .kCompGrid.kDefHead code {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .kLibraryOptions .searchbox {
+    width: 100%;
+  }
+  .kCompareActions h3 {
+    flex-basis: 100%;
+  }
+  .kCompareActions .push {
+    display: none;
+  }
+}
+@container (width < 780px) {
+  .kContent {
+    padding: 22px 18px 45px;
+  }
+  .kLibTabs {
+    gap: 12px;
+  }
+  .kLibTabs button {
+    gap: 4px;
+  }
+  .kDefGrid {
+    padding: 14px 0;
+    grid-template-columns: 1fr auto auto 70px;
+    gap: 4px 11px;
+  }
+  .kDefHead {
+    display: none;
+  }
+  .kDefName {
+    grid-column: 1/4;
+    grid-row: 1;
+    gap: 10px;
+    padding: 0;
+  }
+  .kDefMenu {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .kDefUrl {
+    grid-column: 1/5;
+    padding-block: 5px;
+  }
+  .kNumber {
+    font-size: 0.816rem;
+    justify-self: flex-end;
+  }
+  .kNumber span {
+    display: inline;
+    font-weight: 475;
+  }
+  .kDefRow .kNumber:not(:last-of-type) {
+    grid-column: 2/4;
+  }
+  .kDefRow .kNumber:last-of-type {
+    grid-column: 4;
+  }
+  .kCompareMeta {
+    gap: 10px;
+  }
+  .kCompGrid {
+    padding: 20px 0;
+    display: block;
+    min-height: 0;
+    position: relative;
+  }
+  .kCompGrid.kDefHead {
+    display: none;
+  }
+  .kCompRow:first-of-type,
+  .kCompareTable {
+    border-top: 1px solid var(--line);
+  }
+  .kPlacement {
+    padding-right: 85px;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .kPlacement small {
+    margin-top: 1px;
+  }
+  .kColLabel {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 532;
+    color: #62738c;
+  }
+  .kDest,
+  .kParam {
+    display: grid;
+    grid-template-columns: minmax(82px, 28%) minmax(0, 1fr);
+    gap: 7px;
+    align-items: start;
+    padding-top: 11px;
+  }
+  .kDest button + button {
+    grid-column: 2;
+    margin-top: 3px;
+  }
+  .kToFlow {
+    position: absolute;
+    right: 0;
+    top: 19px;
+    width: auto;
+    min-width: 40px;
+    padding-inline: 8px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .kToFlow span {
+    display: inline;
+  }
+  .kCompareActions {
+    margin-top: 26px;
+  }
+  .kCompareActions .searchbox {
+    flex: 1 1 154px;
+  }
+  .kCompareActions h3 {
+    margin-bottom: 3px;
+  }
+}
+@container (width < 565px) {
+  .kLibTabs {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 6px;
+    row-gap: 0;
+    border-bottom: 0;
+    margin-bottom: 16px;
+  }
+  .kLibTabs button {
+    border-bottom: 1px solid var(--line);
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .kLibraryOptions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .kLibraryOptions .searchbox {
+    grid-column: 1/-1;
+  }
+  .kLibraryOptions .push,
+  .kCompareMeta .push {
+    display: none;
+  }
+  .kCompareMeta {
+    gap: 10px 15px;
+  }
+  .kCompareMeta .text {
+    margin-top: 2px;
+  }
+  .kDefRow {
+    grid-template-columns: auto auto 44px 47px;
+    column-gap: 4px;
+  }
+  .kDefMenu {
+    grid-column: 3/5;
+  }
+  .kDefName {
+    grid-column: 1/3;
+  }
+  .kDefRow .kNumber:not(:last-of-type) {
+    grid-column: 2/4;
+  }
+  .kDefGrid .kUseBars span {
+    width: 40px;
+  }
+  .kDefRow .icon {
+    width: 35px;
+    height: 39px;
+  }
+  .kContent {
+    padding-inline: 16px;
+  }
+  .kCompGrid {
+    padding-block: 17px;
+  }
+  .kNameBlock h2 {
+    font-size: 1.28rem;
+  }
+  .kCompareActions select,
+  .kCompareActions .btn {
+    padding-left: 9px;
+    font-size: 0.81rem;
+  }
+}
+@media (max-width: 630px) {
+  .kCrumb {
+    gap: 5px 12px;
+  }
+  .kCrumb button {
+    min-height: 35px;
+  }
+  .kCrumb i,
+  .kCompare .kTitle .btn span,
+  .kLibrary .kTitle .counts {
+    display: none;
+  }
+  .kCompare .kTitle .btn {
+    width: 37px;
+    padding: 0;
+  }
+  .kCatalogFilter {
+    gap: 6px;
+  }
+  .kCatalogFilter .kPick {
+    flex: 1 1 auto;
+  }
+  .kCatalogFilter select {
+    font-size: 0.8rem;
+    padding-left: 9px;
+    padding-right: 22px;
+  }
+  .kCatalogFilter .kPick svg {
+    right: 5px;
+  }
+}
+
+.kApiUse h3 span {
+  font-weight: 460;
+  font-size: 0.78rem;
+  margin-left: 8px;
+  color: var(--muted);
+}

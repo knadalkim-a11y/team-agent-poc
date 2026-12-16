@@ -1,0 +1,1507 @@
+/* Relation views share the work map's purpose hues, grid and inspector. */
+.rScene {
+  --rPaper: #f9fbfe;
+  --edge: #dce4ee;
+  --rim: clamp(16px, 2.55cqw, 29px);
+  background-color: var(--rPaper);
+  isolation: isolate;
+}
+.rControls,
+.rFoot,
+.rHeading,
+.rModes,
+.rZoom,
+.rKey,
+.rKey > span,
+.rPage,
+.rOptions > div,
+.rModeSet,
+.rKind,
+.rAPIName,
+.rPort > span,
+.rMatch,
+.rRoleNote,
+.rCrumb,
+.rJobJump small,
+.rStepLink,
+.rPathProc small {
+  display: flex;
+  align-items: center;
+}
+.rControls {
+  padding: 20px var(--rim) 6px;
+  gap: 9px;
+  z-index: 3;
+  flex-shrink: 0;
+}
+.rFind {
+  width: clamp(205px, 36%, 344px);
+  position: relative;
+  min-width: 0;
+}
+.rFind .searchbox {
+  width: 100%;
+  height: 38px;
+  border-color: #d9e1ed;
+}
+.rMap .rFilter,
+.rPicker .icon[aria-pressed] {
+  height: 38px;
+  width: 38px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid var(--edge);
+  color: #485a78;
+}
+.rFilter.active,
+.rPicker .icon[aria-pressed='true'],
+.rFilter:hover {
+  color: var(--blue);
+  background: #edf3ff;
+  border-color: #bed0f2;
+}
+.rControls .kPick select {
+  height: 38px;
+  color: #344566;
+}
+.rModes,
+.rZoom {
+  border: 1px solid var(--edge);
+  padding: 3px;
+  border-radius: 9px;
+  background: white;
+  gap: 2px;
+  color: #435772;
+}
+:is(.rFind .searchbox, .rControls .kPick select, .rFilter, .rModes, .rZoom) {
+  box-shadow: 0 1.5px 4px #263e6707;
+}
+.rModes .icon,
+.rZoom .icon {
+  width: 31px;
+  height: 30px;
+  border-radius: 6px;
+}
+.rModes .icon.active {
+  background: #e9efff;
+  color: #2357d2;
+}
+.rStageJump {
+  width: min(24cqw, 203px);
+}
+.rScenario {
+  width: 162px;
+}
+.rCrumb {
+  font-size: 0.914rem;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 4px;
+}
+.rCrumb b {
+  font-weight: 615;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
+}
+.rCrumb .jGlyph,
+.rUnder .jGlyph {
+  width: 30px;
+  height: 30px;
+}
+.rCrumb > svg {
+  color: #7385a2;
+}
+.rCrumb:hover {
+  color: var(--blue);
+}
+.rScope .rFind {
+  width: min(27cqw, 269px);
+  margin-left: 5px;
+}
+.rScope .rControls {
+  gap: 8px;
+}
+.rFind .searchbox:focus-within {
+  border-color: #9cbafd;
+  box-shadow: 0 0 0 3px #225be713;
+}
+.rHits {
+  position: absolute;
+  background: white;
+  top: calc(100% + 7px);
+  left: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow:
+    0 9px 32px #14275018,
+    0 2px 5px #13285009;
+  width: max(100%, min(90cqw, 360px));
+  padding: 8px;
+  z-index: 7;
+  text-align: left;
+  overflow: hidden;
+}
+.rHits > strong {
+  display: block;
+  font-size: 0.815rem;
+  color: #587095;
+  font-weight: 580;
+  padding: 8px;
+}
+.rHits > div {
+  max-height: min(48cqh, 438px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rHits .jLink {
+  padding: 10px 8px 5px;
+}
+.rHits p {
+  font-size: 0.926rem;
+  padding: 10px 7px;
+  color: #5a718f;
+}
+.rMatch {
+  width: 100%;
+  padding: 10px;
+  gap: 11px;
+  min-height: 57px;
+  white-space: normal;
+}
+.rMatch > .jGlyph {
+  width: 31px;
+  height: 31px;
+}
+.rMatch > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+.rMatch > span b {
+  font-size: 0.927rem;
+  font-weight: 565;
+}
+.rMatch > span small,
+.rJobJump small,
+.rPathProc small {
+  font-size: 0.8125rem;
+  color: #5b708f;
+  font-weight: 480;
+}
+.rMatch > svg:last-child,
+.rPathProc > svg,
+.rJobJump > svg:last-child,
+.rPort > svg,
+.rUnder > svg:last-child {
+  color: #7e91af;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.rMatch:is(.on, :hover, [aria-current]) {
+  background: #f0f5ff;
+}
+.rHit b {
+  font-weight: 600;
+}
+.rPicker {
+  width: min(545px, calc(100vw - 22px));
+  --edge: #dde6f0;
+}
+.rPicker .dialogContent {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.rPicker .rOptions {
+  padding: 18px 21px 12px;
+  border-bottom: 1px solid var(--edge);
+  display: grid;
+  gap: 12px;
+}
+.rOptions .searchbox {
+  width: 100%;
+}
+.rOptions > div {
+  gap: 9px;
+}
+.rOptions > span {
+  font-size: 0.851rem;
+  color: #59708c;
+}
+.rOptions .kPick {
+  flex: 1;
+}
+.rOptionsList {
+  padding: 9px 12px 16px;
+  max-height: 55vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rOptionsList .rMatch {
+  border-radius: 6px;
+  padding: 12px;
+}
+.rOptionsList .rMatch + .rMatch {
+  border-top: 1px solid #f0f4f8;
+}
+.rCanvas {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 1;
+  cursor: grab;
+  position: relative;
+  outline-offset: -3px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  container: space/size;
+  background: var(--rPaper);
+  background-image: radial-gradient(#d7e0ed 0.84px, transparent 0.98px);
+  background-position: calc(50% + var(--dx)) calc(50% + var(--dy));
+  background-size: var(--gap) var(--gap);
+}
+.rCanvas.moving,
+.rCanvas.moving * {
+  cursor: grabbing !important;
+}
+.rWorld {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+  isolation: isolate;
+}
+.rLines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.rPath {
+  stroke: var(--linec);
+  stroke-width: 1.25px;
+  fill: none;
+  transition:
+    opacity 0.14s,
+    stroke-width 0.14s;
+  opacity: 0.8;
+}
+.rPath.lead {
+  stroke: var(--dot);
+  opacity: 0.8;
+  stroke-width: 1.6px;
+}
+.rPath.on {
+  stroke: var(--dot);
+  opacity: 1;
+  stroke-width: 1.95px;
+}
+.rPath.handoff,
+.rPath.binding {
+  stroke: #4772d5;
+  opacity: 0.97;
+  stroke-width: 1.65px;
+}
+.rPath.role {
+  stroke: var(--dot);
+  opacity: 1;
+  stroke-width: 1.65px;
+}
+.rPath.handoff.on,
+.rPath.binding.on {
+  stroke: #3061d3;
+  stroke-width: 1.95px;
+}
+.rPath.binding {
+  stroke-dasharray: 5 3;
+}
+.rPath.binding.out {
+  stroke: #078672;
+}
+.rPath.soft {
+  opacity: 0.32;
+}
+.rNode {
+  --halo: var(--rPaper);
+  position: absolute;
+  display: block;
+  z-index: 2;
+  width: var(--size);
+  height: var(--size);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  transition: opacity 0.16s;
+  color: #344967;
+  border-radius: 100%;
+  padding: 0;
+}
+.rNode:focus-visible {
+  outline: 2px solid #2057dc;
+  outline-offset: 5px;
+}
+.rDisc {
+  border-radius: 100%;
+  height: 100%;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 1px 4px #0a38630a,
+    0 0 0 3px var(--halo);
+  border: 1.3px solid var(--linec);
+  background: #fff;
+  color: var(--inkc);
+  position: relative;
+  transition:
+    box-shadow 0.16s,
+    background-color 0.16s;
+}
+.rName {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: inherit;
+  line-height: 1.31;
+  font-size: clamp(0.875rem, 1.641cqw, 0.95rem);
+  text-align: center;
+  max-width: min(172px, 18.5cqw);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  gap: 5px;
+  background: var(--halo);
+  border-radius: 4px;
+  width: max-content;
+  padding-inline: 2px;
+  text-wrap: balance;
+}
+.rName b {
+  font-weight: 535;
+  letter-spacing: -0.033em;
+}
+.rName small {
+  font-size: 0.851rem;
+  color: inherit;
+  font-weight: 525;
+}
+.rNode.lead .rDisc {
+  background: color-mix(in srgb, var(--tintc) 73%, white);
+  border-color: var(--dot);
+}
+.rNode.lead .rName {
+  color: #172841;
+  font-size: clamp(0.923rem, 1.89cqw, 1.04rem);
+}
+.rNode.lead .rName b {
+  font-weight: 648;
+}
+.rNode:is(.r-purpose, .r-stage, .r-root) .rDisc {
+  color: white;
+  background: var(--dot);
+  border: 2.4px solid #fff;
+  box-shadow:
+    0 0 0 1.05px var(--linec),
+    0 2px 5px #182d4709,
+    0 0 0 4px var(--halo);
+}
+.rNode.r-purpose .rName {
+  color: var(--inkc);
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 1.108rem;
+  white-space: nowrap;
+}
+.rNode:is(.r-purpose, .r-stage, .r-root) b {
+  font-weight: 665;
+}
+.rNode:is(:focus-visible, :hover) .rDisc {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--linec) 48%, white),
+    0 4px 10px #17397a13;
+  border-color: var(--dot);
+}
+.rNode:hover .rName {
+  color: var(--inkc);
+}
+.rNode.soft,
+.rLinkTag.soft {
+  opacity: 0.49;
+}
+.rNode.soft:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.rNode[aria-pressed='true'] .rDisc {
+  background: var(--dot);
+  border: 2.5px solid white;
+  color: white;
+  box-shadow:
+    0 0 0 1.3px var(--dot),
+    0 0 0 6px color-mix(in srgb, var(--tintc) 80%, white),
+    0 4px 8px #13397719;
+}
+.rNode[aria-pressed='true'] .rName {
+  color: var(--inkc);
+  margin-top: 2px;
+}
+.rNode[aria-pressed='true'] .rName b {
+  font-weight: 695;
+}
+.rNode.r-subject .rDisc {
+  background: white;
+  color: #2758c9;
+  border-color: #4677db;
+  border-radius: 30%;
+  box-shadow: 0 0 0 4px #ecf2ff;
+}
+.rNode.r-subject .rName {
+  font-size: 1rem;
+  color: #1f4eab;
+}
+.r-subject .rName b {
+  font-weight: 655;
+}
+.rLinkTag {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  font-weight: 565;
+  color: #254c9f;
+  font-size: clamp(0.803rem, 1.62cqw, 0.875rem);
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1.32;
+  min-height: 25px;
+  width: max-content;
+  max-width: 19cqw;
+  white-space: normal;
+  word-break: keep-all;
+  background: #f4f8ff;
+  box-shadow:
+    inset 0 0 0 1px #d5e1f7,
+    0 0 0 2px var(--halo, var(--rPaper));
+  text-align: center;
+  letter-spacing: -0.025em;
+}
+.rLinkTag.role {
+  font-weight: 560;
+  color: var(--inkc);
+  background: var(--rPaper);
+  border-radius: 4px;
+  box-shadow: none;
+  padding-inline: 5px;
+  max-width: 14.5cqw;
+}
+.rLinkTag:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: #2257c6;
+  color: #fff;
+  box-shadow: 0 2px 5px #203c7717;
+}
+.rNode.r-stage .rDisc {
+  font-size: 1.09rem;
+  font-weight: 650;
+}
+.rNode.r-stage .rName,
+.rNode.r-root .rName {
+  font-size: clamp(0.904rem, 1.9cqw, 1rem);
+  color: var(--inkc);
+}
+.rNode.r-root .rName {
+  color: #162943;
+  font-size: 1.072rem;
+  max-width: 23cqw;
+}
+.rNode.r-job .rDisc {
+  border-radius: 11px;
+  color: #355a97;
+  border-color: #ccdaee;
+}
+.rNode.r-job .rName {
+  gap: 4px;
+  font-size: clamp(0.86rem, 1.61cqw, 0.94rem);
+  max-width: 17.3cqw;
+}
+.rNode.r-job .rName em {
+  font-style: normal;
+  flex: none;
+  color: #647ba0;
+  font-size: 0.82rem;
+  letter-spacing: -0.034em;
+  font-weight: 540;
+}
+.rNode.r-job.lead .rDisc {
+  color: var(--inkc);
+  border-color: var(--dot);
+}
+.rNode.r-job[aria-pressed='true'] .rDisc {
+  color: #fff;
+  background: #245be4;
+  box-shadow:
+    0 0 0 1.2px #396ff0,
+    0 0 0 5px #e4eeff;
+  border-color: white;
+}
+.rNode.r-job[aria-pressed='true'] .rName,
+.rNode.r-job[aria-pressed='true'] .rName em {
+  color: #204fc0;
+}
+.rNode.linked .rDisc {
+  border-color: #5583df;
+  box-shadow: 0 0 0 3px #e5eeff;
+}
+.rDecision {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #cfdff2;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: #3058ae;
+}
+.rFoot {
+  gap: 16px;
+  flex: none;
+  justify-content: space-between;
+  padding: 7px var(--rim) 18px;
+  font-size: 0.843rem;
+  color: #4d6282;
+}
+.rKey {
+  gap: 18px;
+  margin: auto;
+}
+.rKey > span {
+  gap: 6px;
+  font-weight: 480;
+  white-space: nowrap;
+}
+.rKey i {
+  width: 20px;
+  height: 0;
+  border-top: 1.7px solid #9badd3;
+  display: inline-block;
+  position: relative;
+}
+.rKey i:is(.directed, .wire, .role) {
+  border-color: #2963d7;
+  border-width: 2px;
+}
+.rKey i.directed:after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-left: 5px solid #2963d7;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+}
+.rKey i.wire {
+  border-top-style: dashed;
+}
+.rPage {
+  gap: 5px;
+  white-space: nowrap;
+}
+.rReturn {
+  font-weight: 565;
+  color: #33588d;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 6px;
+}
+.rReturn:hover {
+  color: #194fcd;
+  background: #edf3ff;
+}
+.rZoom {
+  padding: 3px;
+}
+.rZoom button:not(.icon) {
+  min-width: 45px;
+  height: 29px;
+  color: #354967;
+  font-size: 0.815rem;
+}
+.rZoom button:last-child {
+  border-left: 1px solid #e1e7ef;
+  border-radius: 0 6px 6px 0;
+}
+.rUnder {
+  width: 100%;
+  min-height: 48px;
+  flex: none;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 9px 16px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: white;
+  font-size: 0.875rem;
+}
+.rUnder b {
+  font-weight: 610;
+  white-space: normal;
+}
+.rUnder > span:not(.jGlyph) {
+  font-size: 0.815rem;
+  color: #506691;
+  white-space: nowrap;
+}
+/* Selection detail, same density as the procedure reader. */
+.jPane.rPane {
+  width: clamp(332px, 28.8cqw, 423px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-gutter: auto;
+}
+.rHeading {
+  border-bottom: 1px solid var(--line);
+  height: 51px;
+  flex: none;
+  gap: 7px;
+  padding: 0 16px 0 23px;
+  color: #435473;
+}
+.rHeading b {
+  font-size: 0.9rem;
+  font-weight: 610;
+}
+.rHeading .icon + .icon {
+  margin-left: -4px;
+}
+.rScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+.rPane .jGo .btn,
+.rMobile .jGo .btn {
+  height: 39px;
+  padding: 0 12px;
+  font-size: 0.889rem;
+  gap: 7px;
+}
+.rPane .jPreviewTitle h2,
+.rMobile .jPreviewTitle h2 {
+  margin-top: 9px;
+}
+.rPane .jMiniStageBtn,
+.rMobile .jMiniStageBtn {
+  font-size: 0.918rem;
+}
+.rPane .jMiniJobs button,
+.rMobile .jMiniJobs button {
+  font-size: 0.875rem;
+}
+.rPane .jMiniJobs button > span {
+  font-size: 0.788rem;
+}
+.rPane .jMiniStageBtn {
+  min-height: 37px;
+}
+.rPane .jPreviewTitle p,
+.rGatePanel p,
+.rOutlinePanel p {
+  line-height: 1.58;
+  letter-spacing: -0.024em;
+  color: #485c7b;
+  font-size: 1rem;
+}
+.rPane .jPreviewTitle,
+.rPane .jOutline,
+.rPane .jMiniMore {
+  padding-block: 18px;
+}
+.rHeading + .rScroll .jPreviewTitle {
+  padding-top: 16px;
+}
+.rPane .jMiniHead {
+  margin-bottom: 11px;
+}
+.rPane .jGo {
+  margin-top: 16px;
+}
+.rKind,
+.rStepLink {
+  color: var(--blue);
+  font-weight: 595;
+  gap: 7px;
+  font-size: 0.877rem;
+}
+.rRoleNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid #dce6f3;
+  padding: 11px;
+  background: #f7faff;
+  color: #365589;
+  font-weight: 575;
+  font-size: 0.9rem;
+  margin: 12px 0 0;
+}
+.rRoleNote span {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  justify-content: flex-start;
+  align-items: center;
+}
+.rRoleNote b {
+  font-size: 0.865rem;
+  font-weight: 530;
+  color: #435c7f;
+  padding-left: 10px;
+  border-left: 1px solid #d2deed;
+}
+.rPathProc,
+.rJobJump {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 3px;
+  white-space: normal;
+}
+.rPathProc > span:nth-child(2),
+.rJobJump > span:nth-child(2) {
+  display: grid;
+  gap: 5px;
+}
+.rJobJump small {
+  gap: 5px;
+}
+.rPathProc b,
+.rJobJump b {
+  font-weight: 605;
+  font-size: 0.948rem;
+  line-height: 1.38;
+}
+.rJobJump > span:first-child,
+.rJobJump > svg:first-child {
+  color: #3765b8;
+  font-size: 0.86rem;
+  align-self: flex-start;
+  padding-top: 3px;
+}
+.rJobJump + .rJobJump,
+.rPort + .rPort {
+  border-top: 1px solid #e9edf4;
+  border-radius: 0;
+}
+:is(.rPathProc, .rJobJump, button.rPort, .rRoleNote, .rDecisionPath button):hover {
+  background: #f3f7ff;
+  color: var(--blue);
+}
+.rDecisionPath {
+  position: relative;
+  padding: 8px 0 3px 36px;
+  margin-left: 19px;
+}
+.rDecisionPath::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: #bdceea;
+}
+.rDecisionPath::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -3px;
+  border-top: 6px solid #7d9ecb;
+  border-inline: 3.5px solid transparent;
+}
+.rDecisionPath button {
+  width: 100%;
+  display: grid;
+  justify-content: flex-start;
+  gap: 6px;
+  position: relative;
+  white-space: normal;
+  text-align: left;
+  background: #f7faff;
+  border: 1px solid #deebfe;
+  padding: 13px;
+}
+.rDecisionPath button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 36px;
+  height: 1px;
+  background: #bdceea;
+}
+.rDecisionPath button::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: -41px;
+  background: #4e75c7;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 3px #e7f0ff;
+  border-radius: 50%;
+}
+.rDecisionPath b {
+  font-size: 0.921rem;
+  font-weight: 615;
+  line-height: 1.4;
+}
+.rDecisionPath small,
+.rDecisionPath button span {
+  font-size: 0.821rem;
+  color: #526482;
+}
+.rDecisionPath button span,
+.rDecisionPath > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rDecisionPath button span {
+  color: #4264a9;
+}
+.rDecisionPath > span {
+  color: #2457bd;
+  font-weight: 545;
+  font-size: 0.862rem;
+  margin: 14px 0 5px;
+}
+.rWide {
+  width: 100%;
+  margin-top: 13px;
+}
+.rGatePanel .jMiniMore > p {
+  margin: 11px 0 15px;
+}
+.rBack {
+  color: #526481;
+  font-size: 0.884rem;
+  font-weight: 560;
+  margin-left: -4px;
+  white-space: normal;
+  line-height: 1.35;
+  min-height: 24px;
+}
+.rBack:hover,
+.rPane .jRole[aria-current],
+button.rStepLink:hover {
+  color: var(--blue);
+}
+.rStepLink {
+  margin-top: 14px;
+  line-height: 1.45;
+}
+.rOutlinePanel .jPreviewTitle h2 span {
+  color: var(--blue);
+  font-size: 0.915em;
+  margin-right: 2px;
+}
+.rOutlinePanel .jMiniMore h3 {
+  font-size: 0.93rem;
+  font-weight: 640;
+  margin-bottom: 6px;
+}
+.rOutlinePanel .jMiniMore {
+  padding-block: 15px;
+}
+.rOutlinePanel .jRole > svg:first-child {
+  margin-left: 0;
+}
+.rOutlinePanel .jRole > svg:last-child {
+  margin-left: auto;
+}
+.rAPIName {
+  font-size: 0.94rem;
+  margin: 12px 0 7px;
+  gap: 7px;
+  font-weight: 545;
+}
+.rAPIName svg {
+  color: #3458ae;
+}
+.rOutlinePanel .kEndpoint {
+  margin-block: 7px 13px;
+}
+.rOutlinePanel .jLink {
+  font-size: 0.847rem;
+  gap: 6px;
+}
+.rPort {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.15fr) 16px;
+  gap: 7px;
+  align-items: center;
+  padding: 10px 3px;
+  white-space: normal;
+  width: 100%;
+  font-size: 0.876rem;
+  color: #344560;
+  text-align: left;
+}
+.rPort > span {
+  align-items: flex-start;
+  gap: 5px;
+  flex-direction: column;
+  line-height: 1.36;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.rPort b {
+  font-weight: 600;
+}
+.rPort small {
+  color: #526381;
+  font-size: 0.821rem;
+}
+.rPort code {
+  font-size: 0.791rem;
+  color: #3b5dab;
+  line-height: 1.3;
+  white-space: normal;
+}
+.rPort.out code {
+  color: #077765;
+}
+.rPanel .jRole {
+  font-size: 0.864rem;
+}
+.rMobile .jPreview {
+  --inset: 19px;
+}
+
+:is(.rMap, .rHandoff) > .rTabs {
+  height: 47px;
+  border-bottom: 1px solid #e0e7f1;
+  flex: none;
+  align-self: stretch;
+  padding: 0 18px;
+  margin: 0;
+  justify-content: space-around;
+  gap: 8px;
+}
+@container journey (max-width:1020px) {
+  :is(.rMap, .rHandoff) .bar .rTabs {
+    gap: 17px;
+    margin-left: 11px;
+  }
+  .rTabs button {
+    font-size: 0.893rem;
+    gap: 5px;
+  }
+}
+@container journey (max-width:560px) {
+  :is(.rMap, .rHandoff) > .rTabs {
+    padding: 0 12px;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  :is(.rMap, .rHandoff) > .rTabs button {
+    font-size: 0.875rem;
+  }
+  :is(.rMap, .rHandoff) > .rTabs svg {
+    display: none;
+  }
+}
+@container journey (max-width:365px) {
+  :is(.rMap, .rHandoff) > .rTabs button {
+    font-size: 0.838rem;
+    letter-spacing: -0.04em;
+  }
+  :is(.rMap, .rHandoff) > .rTabs {
+    padding: 0 9px;
+  }
+}
+@container mapcanvas (max-width:780px) {
+  .rControls {
+    gap: 7px;
+    --rim: 16px;
+    padding-top: 14px;
+  }
+  .rCrumb {
+    max-width: 25cqw;
+  }
+  .rCrumb b {
+    font-size: 0.879rem;
+  }
+  .rStageJump {
+    width: min(28cqw, 196px);
+  }
+  .rScope .rFind {
+    width: auto;
+    flex: 1;
+    margin: 0;
+  }
+  .rScope .push {
+    display: none;
+  }
+  .rFind .searchbox input {
+    font-size: 0.85rem;
+  }
+  .rFind .searchbox kbd {
+    display: none;
+  }
+  .rKey {
+    gap: 10px;
+  }
+  .rFoot {
+    font-size: 0.823rem;
+    gap: 9px;
+  }
+  .rKey span {
+    gap: 4px;
+  }
+  .rHits {
+    max-width: 72cqw;
+  }
+  .rScope .rHits {
+    left: -16cqw;
+  }
+}
+@container mapcanvas (max-width:649px) {
+  .rControls {
+    gap: 6px;
+    padding-top: 11px;
+    --rim: 13px;
+  }
+  .rControls .push {
+    display: none;
+  }
+  .rFind {
+    flex: 1;
+  }
+  .rScope .rCrumb {
+    display: none;
+  }
+  .rScope .rHits {
+    left: 0;
+  }
+  .rControls .kPick {
+    width: 32cqw;
+    max-width: 155px;
+  }
+  .rControls .rSubject {
+    width: 27cqw;
+  }
+  .rControls .kPick select {
+    padding: 0 24px 0 9px;
+    font-size: 0.839rem;
+    text-overflow: ellipsis;
+  }
+  .rControls .kPick svg {
+    right: 6px;
+    width: 14px;
+  }
+  .rModes {
+    gap: 0;
+  }
+  .rModes .icon {
+    width: 29px;
+  }
+  .rKey {
+    display: none;
+  }
+  .rFoot {
+    padding: 7px var(--rim) 9px;
+    gap: 8px;
+  }
+  .rReturn {
+    font-size: 0.833rem;
+    padding-inline: 1px;
+  }
+  .rUnder {
+    padding: 7px 14px;
+    gap: 8px;
+  }
+  .rUnder > span:not(.jGlyph) {
+    font-size: 0.781rem;
+  }
+  .rControls .rFilter {
+    width: 34px;
+  }
+  .rZoom .icon {
+    width: 29px;
+    height: 29px;
+  }
+  .rHits {
+    max-width: 91cqw;
+  }
+}
+@container mapcanvas (max-width:522px) {
+  .rControls:not(.blank) {
+    flex-wrap: wrap;
+  }
+  .rControls .rModes .icon:first-child {
+    display: none;
+  }
+  .rControls .rModes .icon:last-child {
+    display: none;
+  }
+  .rControls .rFilter:not([aria-pressed]) {
+    display: none;
+  }
+  .rControls .rModes .icon {
+    width: 30px;
+  }
+  .rControls .searchbox {
+    height: 36px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .rControls .searchbox input {
+    font-size: 0.826rem;
+  }
+  .rControls .rScenario {
+    width: min(35cqw, 154px);
+  }
+  .rControls .rStageJump {
+    width: 38cqw;
+  }
+  .rControls .rModes {
+    padding: 2px;
+  }
+  .rControls .kPick select {
+    height: 36px;
+  }
+  .rControls .rFilter {
+    height: 36px;
+  }
+  .rZoom button:not(.icon) {
+    min-width: 36px;
+  }
+  .rZoom .icon {
+    width: 26px;
+    height: 28px;
+  }
+  .rPage {
+    gap: 0;
+  }
+  .rPage .icon {
+    width: 25px;
+  }
+  .rFoot {
+    padding-inline: 12px;
+  }
+  .rFoot,
+  .rReturn {
+    font-size: 0.8125rem;
+  }
+}
+@container space (max-width:775px) {
+  .rNode .rName {
+    font-size: 0.849rem;
+  }
+  .rNode.lead .rName,
+  .rNode.r-stage .rName {
+    font-size: 0.892rem;
+  }
+  .rNode.r-purpose .rName {
+    font-size: 1.013rem;
+  }
+  .rNode.r-job .rName {
+    font-size: 0.815rem;
+    gap: 3px;
+    max-width: 17cqw;
+  }
+  .rNode.r-job .rName em {
+    font-size: 0.76rem;
+  }
+}
+@container space (max-width:649px) {
+  .rNode .rName,
+  .rNode.lead .rName {
+    max-width: 29cqw;
+    line-height: 1.35;
+    font-size: 0.862rem;
+  }
+  .rNode.r-purpose .rName {
+    font-size: 1rem;
+  }
+  .rNode.r-purpose .rName small {
+    font-size: 0.815rem;
+  }
+  .rNode.r-job .rName {
+    font-size: 0.875rem;
+    max-width: 29cqw;
+    gap: 4px;
+  }
+  .rNode.r-stage .rName {
+    font-size: 0.823rem;
+    max-width: 18.2cqw;
+    line-height: 1.35;
+    word-break: normal;
+  }
+  .rNode.r-root .rName {
+    max-width: 80cqw;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+  .rLinkTag {
+    font-size: 0.803rem;
+    max-width: 32cqw;
+    padding: 3px 5px;
+  }
+  .rLinkTag.role {
+    max-width: 27cqw;
+    font-size: 0.8rem;
+    line-height: 1.32;
+  }
+  .rNode.r-subject .rName {
+    font-size: 0.876rem;
+  }
+}
+@container mapcanvas (height < 560px) {
+  .rControls {
+    padding-block: 7px 2px;
+  }
+  .rFoot {
+    padding-block: 4px 7px;
+  }
+  .rUnder {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+}
+@container space (min-width:650px) and (max-height:536px) {
+  .rNode .rName {
+    font-size: 0.857rem;
+    top: calc(100% + 4px);
+  }
+  .rNode.r-stage .rName {
+    font-size: 0.881rem;
+  }
+  .rNode.r-purpose .rName {
+    font-size: 1.024rem;
+  }
+  .rNode.r-job .rName {
+    font-size: 0.81rem;
+    max-width: 17cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rNode,
+  .rDisc,
+  .rPath,
+  .rLinkTag {
+    transition: none;
+  }
+}
+
+/* Short windows scroll vertically at full text size. Keep every graph target
+   accessible before zooming, including in phone landscape. */
+.rScene {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rCanvas {
+  min-height: 466px;
+}
+.rDisc .rDecision {
+  right: -3px;
+  top: -5px;
+}
+@container mapcanvas (max-width:649px) {
+  .rCanvas {
+    min-height: 382px;
+  }
+  .rNode.r-job .rName {
+    max-width: 30.5cqw;
+  }
+  .rNode.r-job .rName em {
+    font-size: 0.76rem;
+  }
+  .rNode.r-purpose .rName {
+    margin-top: 1px;
+  }
+  .rNode.r-procedure .rName {
+    max-width: 32.8cqw;
+  }
+  .rLinkTag.gate {
+    max-width: 29cqw;
+  }
+}
+@container mapcanvas (height < 594px) {
+  .rCanvas {
+    touch-action: pan-y;
+  }
+  .rControls {
+    padding-top: 8px;
+  }
+}
+@container mapcanvas (height < 510px) and (max-width:649px) {
+  .rNode.r-purpose .rName {
+    top: calc(100% + 3px);
+  }
+  .rLinkTag {
+    font-size: 0.784rem;
+  }
+  .rNode.r-job .rName {
+    font-size: 0.818rem;
+  }
+  .rNode.r-procedure .rName {
+    font-size: 0.823rem;
+    margin-top: 0;
+  }
+  .rFoot {
+    padding: 5px 10px 7px;
+  }
+  .rUnder {
+    min-height: 38px;
+    padding-block: 3px;
+  }
+}
+@media (max-height: 599px) and (max-width: 649px) {
+  :is(.rMap, .rHandoff) > .rTabs {
+    height: 39px;
+  }
+  .rMap .bar.jMapTop {
+    height: 43px;
+  }
+  .rScene .rModes,
+  .rScene .rControls .kPick select,
+  .rScene .rControls .searchbox {
+    height: 33px;
+  }
+  .rMap .rControls {
+    padding-block: 6px 3px;
+  }
+  .rMap .rControls .rFilter {
+    height: 33px;
+  }
+}
+
+.rTechnicalButton {
+  font-weight: 640;
+  font-size: 0.82rem;
+  border-radius: 8px;
+  height: 38px;
+  width: 42px;
+  background: white;
+  color: #485a78;
+  border: 1px solid var(--edge);
+}
+.rTechnicalButton[aria-pressed='true'],
+.rTechnicalButton:hover {
+  background: #e9f2ff;
+  color: #275dcc;
+  border-color: #9abdfc;
+}
+.rTechnical .rNode.r-job .rName {
+  font-size: 0.826rem;
+}
+.rHoverRead {
+  display: flex;
+  gap: 8px;
+  font-size: 0.862rem;
+  color: #355fb4;
+  align-items: center;
+  font-weight: 575;
+  letter-spacing: -0.025em;
+}
+.rHoverRead span:last-child {
+  color: #037a68;
+}
+.rHoverRead i {
+  font-style: normal;
+  color: #6581b3;
+}
+.rPane .rPort:is(:hover, :focus-visible) {
+  background: #f1f6ff;
+}
+.rPane .rPort.out:is(:hover, :focus-visible) {
+  background: #eef9f6;
+  color: #077765;
+}
+@container mapcanvas (max-width:655px) {
+  .rScope .rControls .rStageJump {
+    width: 30cqw;
+  }
+  .rTechnicalButton {
+    width: 36px;
+    height: 36px;
+  }
+  .rHoverRead {
+    display: none;
+  }
+}
+@container mapcanvas (max-width:451px) {
+  .rScope .rControls .searchbox > svg {
+    display: none;
+  }
+  .rScope .rControls .searchbox input {
+    width: 1px;
+    flex: 1;
+  }
+}
+@container mapcanvas (max-width:363px) {
+  .rScope .rControls .rStageJump {
+    width: 27cqw;
+  }
+}
+
+@container space (min-width:650px) {
+  .rLinkTag.role {
+    max-width: calc(22cqw - 66px);
+    padding-inline: 4px;
+  }
+  .rmode-bytopic .r-procedure.lead .rName {
+    max-width: 20cqw;
+  }
+}
+@container space (min-width:650px) and (max-height:512px) {
+  .rNode.r-purpose .rName {
+    margin-top: 1px;
+  }
+}
+
+.rRelated {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rRelated .jLink {
+  font-size: 0.833rem;
+}
+.rRelated .jLink + .jLink {
+  color: #435d82;
+}
+.rTarget {
+  stroke: transparent;
+  stroke-width: 16px;
+  fill: none;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+@container journey (min-width:760px) and (max-width:859px) {
+  .rTree > .jTabs {
+    height: 47px;
+    border-bottom: 1px solid #e0e7f1;
+    flex: none;
+    align-self: stretch;
+    padding: 0 18px;
+    margin: 0;
+    justify-content: space-around;
+    gap: 8px;
+  }
+}
