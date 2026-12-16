@@ -1,0 +1,1023 @@
+.xUsagePage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.xTaskIndex {
+  flex: none;
+  width: clamp(254px, 19vw, 311px);
+  border-right: 1px solid var(--fine);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.xTaskLookup {
+  padding: 20px 15px 13px;
+  display: grid;
+  gap: 10px;
+}
+.xTaskLookup .searchbox {
+  width: 100%;
+  height: 38px;
+}
+.xTaskLookup .searchbox input {
+  font-size: 0.84rem;
+  min-width: 0;
+}
+.xFilterRow,
+.xFilterSub,
+.xIndexLabel,
+.xMoreUse,
+.xUseHead,
+.xUseTitle,
+.xUseTitle > button,
+.xUsePager,
+.xExampleUse > span,
+.xTaskTop,
+.xRuleLine,
+.xPointValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.xTaskIndex .kPick {
+  flex: 1;
+}
+.xTaskIndex .kPick select {
+  padding: 0 25px 0 10px;
+  font-size: 0.81rem;
+  height: 36px;
+}
+.xFilterSub .kPick select {
+  font-size: 0.76rem;
+}
+.xFilterRow .icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+}
+.xFilterRow .icon.active {
+  border-color: #9fbdf2;
+  color: var(--accent);
+  background: var(--soft);
+}
+.xIndexLabel {
+  justify-content: space-between;
+  padding: 6px 22px 9px;
+  color: #62728c;
+  font-size: 0.76rem;
+  font-weight: 525;
+}
+.xIndexLabel button {
+  padding: 2px 4px;
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+.xTaskRows {
+  overflow: auto;
+  min-height: 0;
+  padding: 2px 11px 22px;
+  scroll-padding: 4px 0;
+  overscroll-behavior: contain;
+}
+.xTaskRow {
+  display: flex;
+  gap: 10px;
+  justify-content: start;
+  width: 100%;
+  border-radius: 10px;
+  white-space: normal;
+  padding: 12px 10px;
+  font-size: 0.855rem;
+  min-height: 61px;
+}
+.xTaskRow + .xTaskRow {
+  margin-top: 2px;
+}
+.xTaskRow > span:nth-child(2) {
+  flex: 1;
+}
+.xTaskRow strong {
+  display: block;
+  color: #324361;
+  font-weight: 575;
+}
+.xTaskRow small {
+  display: block;
+  margin-top: 3px;
+  color: var(--quiet);
+  font-size: 0.775rem;
+  font-weight: 455;
+}
+.xTaskRow > span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: #52627e;
+  white-space: nowrap;
+  font-size: 0.785rem;
+  font-weight: 475;
+}
+.xWidget {
+  flex: none;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f2f5fa;
+  color: #586d92;
+}
+.xTaskRow:hover,
+.xIndexLabel button:hover,
+.xMoreUse > button:hover,
+.xUsage .xTable:hover {
+  background: #f4f7fc;
+  color: var(--accent);
+}
+.xTaskRow[aria-current='true'] {
+  background: var(--soft);
+}
+.xTaskRow[aria-current='true'] strong,
+.xTaskRow[aria-current='true'] > span:last-child {
+  color: #2253c1;
+  font-weight: 640;
+}
+.xTaskRow[aria-current='true'] .xWidget {
+  background: white;
+  box-shadow: 0 1px 3px #2755ad11;
+  color: var(--accent);
+}
+.xUsage .xTable {
+  color: #495b79;
+}
+.xLoad {
+  width: 100%;
+  color: var(--accent);
+}
+.xDialog.xIndexDialog {
+  width: min(404px, calc(100vw - 24px));
+}
+.xIndexDialog .xTaskIndex {
+  width: 100%;
+  height: min(600px, 75dvh);
+  border-right: 0;
+}
+.xIndexDialog .xTaskLookup {
+  padding-top: 10px;
+}
+.xTaskWork {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  container: uses / inline-size;
+}
+.xWorkContent {
+  max-width: 1190px;
+  margin: auto;
+  --tx: clamp(21px, 4cqw, 52px);
+  padding: 27px var(--tx) 32px;
+}
+.xTaskTop {
+  gap: 13px;
+}
+.xTaskTop .xWidget {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: #eaf1ff;
+}
+.xTaskTop h2 {
+  font-size: 1.37rem;
+  font-weight: 680;
+  letter-spacing: -0.042em;
+  margin-top: 3px;
+}
+.xTaskTop > div > small {
+  display: block;
+  font-size: 0.79rem;
+  color: var(--quiet);
+  font-weight: 515;
+}
+.xTaskTop .kEndpoint {
+  margin-left: auto;
+  max-width: 45%;
+  white-space: normal;
+  min-height: 35px;
+  height: auto;
+}
+.xTaskTop .kEndpoint code {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  word-break: break-all;
+  text-overflow: clip;
+}
+.xTaskWork .xWhat {
+  font-size: 0.9rem;
+  line-height: 1.62;
+  margin: 11px 0 0;
+  color: #495b78;
+}
+.xChoices {
+  margin-top: 25px;
+}
+.xUseHead {
+  min-height: 32px;
+  gap: 11px;
+  margin-bottom: 9px;
+}
+.xUseHead h3 {
+  font-size: 0.95rem;
+  font-weight: 635;
+}
+.xUseHead h3 small {
+  font-size: 0.81rem;
+  margin-left: 7px;
+  color: var(--quiet);
+  font-weight: 525;
+}
+.xBrowse {
+  color: var(--quiet);
+  font-size: 0.8rem;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-left: auto;
+}
+.xBrowse:hover,
+.xUseTitle > button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.xUsePager {
+  padding-left: 5px;
+  margin-left: auto;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.785rem;
+  color: var(--quiet);
+}
+.xUsePager .icon {
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.xUsePager + .xBrowse {
+  margin-left: 4px;
+}
+.xExamples {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+.xExampleUse {
+  position: relative;
+  flex: 1;
+  white-space: normal;
+  gap: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 14px clamp(13px, 2.1cqw, 23px) 15px;
+  color: #324562;
+}
+.xExampleUse + .xExampleUse {
+  border-left: 1px solid var(--fine);
+}
+.xExampleUse:focus-visible {
+  outline-offset: -3px;
+}
+.xExampleUse:hover {
+  background: #f6f8fb;
+}
+.xExampleUse[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--tintc) 57%, white);
+  box-shadow: inset 0 -3px 0 var(--dot);
+}
+.xExampleUse > span:first-child {
+  justify-content: space-between;
+  width: 100%;
+}
+.xExampleUse > span:first-child small {
+  font-size: 0.74rem;
+  color: var(--quiet);
+  letter-spacing: 0.012em;
+  font-weight: 520;
+}
+.xExampleUse > strong {
+  font-size: 0.94rem;
+  margin: 8px 0 4px;
+  font-weight: 635;
+  color: #273855;
+  letter-spacing: -0.03em;
+}
+.xExampleUse[aria-pressed='true'] > strong {
+  color: var(--inkc);
+}
+.xExampleUse .xAlias {
+  font-size: 0.83rem;
+  color: #4e607d;
+  font-weight: 505;
+}
+.xLevelNote {
+  font-size: 0.76rem;
+  font-weight: 480;
+  line-height: 1.6;
+  margin-top: 7px;
+  color: #60718d;
+}
+.xLevelNote b {
+  color: var(--inkc);
+  font-weight: 585;
+  font-size: 0.78rem;
+}
+.xUseFlow {
+  margin-top: 22px;
+}
+.xUseTitle {
+  margin-bottom: 12px;
+  font-size: 0.845rem;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.xUseTitle > button:first-child {
+  color: var(--quiet);
+  gap: 6px;
+  padding: 6px 3px;
+}
+.xUseTitle svg {
+  color: #8394ad;
+}
+.xUseTitle .xUseRead {
+  margin-left: auto;
+  font-size: 0.81rem;
+  padding: 7px 9px;
+  color: #3b5178;
+}
+.xUseTitle strong {
+  font-size: 0.928rem;
+  font-weight: 625;
+}
+.xUseCanvas {
+  --port: 28%;
+  --focus: 26%;
+  background: var(--dots), var(--paper);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 19px clamp(18px, 3.1cqw, 42px) 18px;
+}
+.xIOHead,
+.xIO {
+  display: grid;
+  grid-template-columns: var(--port) 1fr var(--focus) 1fr var(--port);
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+.xIOHead {
+  color: #586c8d;
+  font-weight: 540;
+  font-size: 0.81rem;
+}
+.xIOHead svg {
+  justify-self: center;
+  color: #8196b5;
+}
+.xIO {
+  padding: 13px 0 3px;
+  min-height: 190px;
+}
+.xPoints,
+.xFocus {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 13px;
+}
+.xFocus {
+  grid-column: 3;
+}
+.xTargets {
+  grid-column: 5;
+}
+.xWires path.dest {
+  stroke: #57b3a3;
+  stroke-width: 2px;
+}
+.xWires path.source {
+  stroke: #7398e5;
+  stroke-width: 2px;
+}
+.xPoint,
+.xFocusJob,
+.xNoTarget {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 68px;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  align-items: start;
+  justify-content: center;
+  border: 1px solid #d8e2f1;
+  border-radius: 11px;
+  background: white;
+  padding: 12px clamp(10px, 1.7cqw, 19px);
+  box-shadow: 0 1px 3px #12335808;
+}
+.xPointTitle {
+  font-size: 0.862rem;
+  font-weight: 605;
+  line-height: 1.45;
+  padding-right: 11px;
+  color: #314562;
+}
+.xPointMore {
+  position: absolute;
+  right: 9px;
+  top: 13px;
+  color: #8297b3;
+}
+.xPointValue {
+  font-size: 0.793rem;
+  font-weight: 545;
+  color: #2d5cba;
+  line-height: 1.5;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.xPointValue code {
+  font-size: 0.765rem;
+  color: #2d5cba;
+  white-space: normal;
+}
+.xTargets .xPointValue {
+  color: #06796c;
+}
+.xTargets .xPoint {
+  border-color: #d6e7e7;
+}
+.xFocusJob {
+  align-items: center;
+  text-align: center;
+  padding: 16px 10px;
+  border-radius: 13px;
+  border: 1px solid #3b6fde;
+  box-shadow:
+    0 0 0 4px #e8f0ff,
+    0 3px 8px #1033770e;
+  gap: 4px;
+}
+.xFocusJob strong {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: #184dbb;
+  letter-spacing: -0.035em;
+}
+.xFocusJob > span:first-child {
+  color: var(--quiet);
+  font-size: 0.79rem;
+  line-height: 1.6;
+}
+.xFocusJob > span:last-child {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 560;
+  color: #2a57b6;
+  margin-top: 4px;
+}
+.xPoint::after,
+.xFocusJob::before,
+.xFocusJob:has(+ .xDataLabel):after {
+  position: absolute;
+  right: -5px;
+  top: calc(50% - 4.5px);
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: white;
+  box-shadow: 0 0 0 2px #fff;
+  border: 2px solid #4875d3;
+  border-radius: 50%;
+}
+.xFocusJob::before,
+.xTargets .xPoint::after {
+  right: auto;
+  left: -5px;
+}
+.xFocusJob:has(+ .xDataLabel):after,
+.xTargets .xPoint::after {
+  border-color: #199986;
+}
+.xPoints button:hover,
+.xFocusJob:hover {
+  border-color: #608dea;
+  box-shadow: 0 0 0 3px #e5edff;
+}
+.xTargets button:hover {
+  border-color: #47b9a3;
+  box-shadow: 0 0 0 3px #def4ef;
+}
+.xNoTarget {
+  border: 1px dashed #cbd7e8;
+  align-items: center;
+  font-size: 0.84rem;
+  gap: 5px;
+  font-weight: 565;
+  text-align: center;
+  color: #4d637f;
+  box-shadow: none;
+}
+.xNoTarget small {
+  color: var(--quiet);
+  font-weight: 455;
+  font-size: 0.755rem;
+}
+.xRetained {
+  margin-top: 10px;
+  border-top: 1px solid #e5ebf4;
+  padding-top: 14px;
+}
+.xRetained summary {
+  list-style-type: none;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.81rem;
+  color: #4e6385;
+  font-weight: 515;
+}
+.xRetained[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.xRetained > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 11px;
+}
+.xRetained > div > span {
+  display: inline-block;
+  font-size: 0.78rem;
+  padding: 4px 7px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.xRetained code {
+  font-size: 0.76rem;
+  color: var(--quiet);
+}
+.xRules {
+  padding: 19px 0 16px;
+  font-size: 0.84rem;
+}
+.xRuleLine,
+.xRules > button {
+  display: grid;
+  grid-template-columns: 19px auto 1fr;
+  gap: 7px;
+  color: #4b5c76;
+  align-items: center;
+  font-size: 0.84rem;
+}
+.xRuleLine > span:first-of-type,
+.xRules > button > span {
+  font-weight: 585;
+  color: #2f4467;
+  padding-right: 5px;
+}
+.xRules > button {
+  margin-top: 10px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.55;
+}
+.xRules > button strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 595;
+  color: var(--accent);
+}
+.xRules > button:hover strong {
+  text-decoration: underline;
+}
+.xRules > button small {
+  font-size: 0.805rem;
+  grid-column: 2 / span 2;
+  color: var(--quiet);
+}
+.xMoreUse {
+  border-top: 1px solid var(--fine);
+  padding-top: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.xMoreUse > button {
+  font-size: 0.83rem;
+  padding: 8px 4px;
+  color: #43597d;
+}
+.xDataLabel {
+  display: none;
+}
+@container xpage (max-width:640px) {
+  .xUsage .xBar .btn {
+    padding: 0 10px;
+    gap: 5px;
+    height: 35px;
+    font-size: 0.795rem;
+  }
+  .xTable span,
+  .xViewGraph span {
+    display: none;
+  }
+}
+@container xpage (max-width:394px) {
+  .xUsage .xBar .xTable {
+    display: none;
+  }
+  .xUsage .xBar .btn {
+    padding-inline: 8px;
+  }
+}
+@container xpage (max-width:340px) {
+  .xUsage .xBar .xViewGraph {
+    display: none;
+  }
+}
+@container uses (max-width:784px) {
+  .xUseCanvas {
+    padding: 17px 16px;
+  }
+  .xExampleUse {
+    padding: 12px 12px 15px;
+  }
+  .xExampleUse strong {
+    font-size: 0.88rem;
+  }
+  .xExampleUse .xAlias {
+    font-size: 0.79rem;
+  }
+  .xE4 .xExampleUse > span:first-child small {
+    display: none;
+  }
+  .xE4 .xExampleUse {
+    padding-inline: 11px;
+  }
+  .xTaskTop .kEndpoint {
+    max-width: 45%;
+  }
+  .xIOHead span {
+    font-size: 0.79rem;
+  }
+}
+@container uses (max-width:690px) {
+  .xE4.xExamples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .xE4 .xExampleUse:nth-child(n + 3) {
+    border-top: 1px solid var(--fine);
+  }
+  .xE4 .xExampleUse:nth-child(3) {
+    border-left: none;
+  }
+  .xE4 .xExampleUse > span:first-child small {
+    display: block;
+  }
+  .xTaskTop .kEndpoint code {
+    max-width: none;
+  }
+  .xFocusJob strong {
+    font-size: 0.9rem;
+  }
+  .xFocusJob > span:first-child {
+    font-size: 0.76rem;
+  }
+  .xPointTitle {
+    font-size: 0.8rem;
+  }
+  .xUseCanvas {
+    --port: 29%;
+    --focus: 27%;
+  }
+}
+@container uses (max-width:571px) {
+  .xWorkContent {
+    padding: 18px 16px 28px;
+  }
+  .xTaskTop {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .xTaskTop > div {
+    flex: 1 0 calc(100% - 56px);
+  }
+  .xTaskTop .xWidget {
+    width: 40px;
+    height: 40px;
+  }
+  .xTaskTop h2 {
+    font-size: 1.16rem;
+  }
+  .xTaskTop .kEndpoint {
+    max-width: 100%;
+    margin: 1px auto 0 0;
+    min-height: 28px;
+    padding: 5px 8px;
+  }
+  .xTaskWork .xWhat {
+    font-size: 0.845rem;
+    margin-top: 7px;
+  }
+  .xTaskTop > div > small {
+    font-size: 0.765rem;
+  }
+  .xChoices {
+    margin-top: 17px;
+  }
+  .xUseHead h3 {
+    font-size: 0.9rem;
+  }
+  .xUseHead h3 small {
+    font-size: 0.75rem;
+    margin-left: 5px;
+  }
+  .xUseHead {
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  .xBrowse {
+    padding: 5px 4px;
+    gap: 4px;
+    font-size: 0.79rem;
+  }
+  .xUsePager {
+    gap: 4px;
+    padding: 0;
+    font-size: 0.75rem;
+  }
+  .xUsePager .icon {
+    width: 26px;
+    height: 28px;
+  }
+  .xE3.xExamples {
+    flex-direction: column;
+  }
+  .xE3 > .xExampleUse {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 74px 1fr auto;
+    padding: 10px 11px;
+    gap: 2px 8px;
+  }
+  .xE3 > .xExampleUse + .xExampleUse {
+    border-top: 1px solid var(--fine);
+    border-left: 0;
+  }
+  .xE3 > .xExampleUse[aria-pressed='true'] {
+    box-shadow: inset 3px 0 0 var(--dot);
+  }
+  .xE3 > .xExampleUse > span:first-child {
+    grid-row: 1/3;
+  }
+  .xE3 > .xExampleUse > span:first-child small,
+  .xE2 > .xExampleUse > span:first-child small {
+    display: none;
+  }
+  .xE3 > .xExampleUse > strong {
+    font-size: 0.845rem;
+    margin: 0;
+    grid-column: 2;
+  }
+  .xE3 > .xExampleUse > .xAlias {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: 0.765rem;
+  }
+  .xE3 > .xExampleUse > .xLevelNote {
+    font-size: 0.72rem;
+    grid-row: 1/3;
+    grid-column: 3;
+    max-width: 72px;
+    margin: 0;
+    gap: 2px;
+    display: block;
+    text-align: right;
+  }
+  .xLevelNote b {
+    font-size: 0.755rem;
+    display: block;
+  }
+  .xUseFlow {
+    margin-top: 16px;
+  }
+  .xUseTitle {
+    font-size: 0.78rem;
+    gap: 4px 5px;
+    margin-bottom: 7px;
+  }
+  .xUseTitle strong {
+    font-size: 0.84rem;
+  }
+  .xUseTitle .xUseRead {
+    padding: 6px;
+    gap: 4px;
+    font-size: 0.78rem;
+  }
+  .xIOHead,
+  .xIO .xWires,
+  .xPoint:after,
+  .xFocusJob:before,
+  .xFocusJob:after {
+    display: none;
+  }
+  .xUseCanvas {
+    padding: 14px;
+  }
+  .xIO {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+  }
+  .xPoints {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .xPoint {
+    padding: 9px;
+    line-height: 1.45;
+    min-height: 59px;
+  }
+  .xPointTitle {
+    padding-right: 10px;
+  }
+  .xPointValue,
+  .xPointValue code {
+    font-size: 0.765rem;
+  }
+  .xPointMore {
+    top: 8px;
+    right: 6px;
+  }
+  .xDataLabel {
+    display: block;
+    color: var(--quiet);
+    font-size: 0.77rem;
+    font-weight: 535;
+    grid-column: 1/-1;
+  }
+  .xPoints > :nth-child(2):last-child,
+  .xPoints > :nth-child(4):last-child {
+    grid-column: 1/-1;
+  }
+  .xFocus {
+    gap: 9px;
+    align-items: center;
+    width: 100%;
+  }
+  .xFocusJob {
+    padding: 11px 12px 11px 15px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    text-align: left;
+    gap: 4px 7px;
+  }
+  .xFocusJob strong {
+    grid-column: 1;
+    font-size: 0.9rem;
+  }
+  .xFocusJob > span:last-child {
+    grid-area: 1/2/3/3;
+    margin: 0;
+    font-size: 0.78rem;
+  }
+  .xNoTarget {
+    padding: 10px;
+  }
+  .xRetained {
+    padding-top: 12px;
+  }
+  .xRetained summary {
+    font-size: 0.77rem;
+  }
+  .xRuleLine,
+  .xRules > button {
+    font-size: 0.81rem;
+    align-items: start;
+    gap: 6px;
+  }
+  .xRuleLine > svg,
+  .xRules > button > svg {
+    margin-top: 2px;
+  }
+  .xRuleLine > span:last-child,
+  .xRules > button strong {
+    grid-column: 2/-1;
+  }
+  .xRules > button > span,
+  .xRuleLine > span:first-of-type {
+    grid-column: 2/-1;
+  }
+  .xMoreUse > button {
+    font-size: 0.81rem;
+  }
+}
+@container uses (max-width:423px) {
+  .xUseTitle > button:first-child {
+    padding-right: 0;
+  }
+  .xUseTitle .xUseRead {
+    padding: 5px 2px 5px 4px;
+  }
+  .xUsePager {
+    margin-left: auto;
+  }
+  .xUseHead:has(.xUsePager) .xBrowse {
+    font-size: 0;
+    gap: 0;
+    padding: 6px 7px;
+  }
+  .xE4 .xExampleUse > span:first-child small {
+    display: none;
+  }
+}
+@container uses (max-width:360px) {
+  .xWorkContent {
+    padding-inline: 12px;
+  }
+  .xUseCanvas {
+    padding-inline: 9px;
+  }
+  .xE3 > .xExampleUse {
+    grid-template-columns: 68px 1fr auto;
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  .xE3 > .xExampleUse > .xLevelNote {
+    max-width: 55px;
+  }
+  .xE3 > .xExampleUse > strong {
+    font-size: 0.82rem;
+  }
+  .xPoint {
+    padding-inline: 7px;
+  }
+  .xPointTitle {
+    padding-right: 7px;
+    font-size: 0.79rem;
+  }
+  .xUseTitle .xUseRead {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 735px) and (min-width: 860px) {
+  .xWorkContent {
+    padding-top: 18px;
+  }
+  .xChoices,
+  .xUseFlow {
+    margin-top: 14px;
+  }
+  .xUseCanvas {
+    padding-block: 12px;
+  }
+  .xUseHead,
+  .xUseTitle {
+    margin-bottom: 7px;
+  }
+  .xIO {
+    min-height: 160px;
+  }
+  .xLevelNote {
+    margin-top: 4px;
+  }
+  .xExampleUse > strong {
+    margin-block: 5px 3px;
+  }
+  .xExampleUse {
+    padding-block: 11px;
+  }
+  .xRules {
+    padding-block: 13px;
+  }
+}

@@ -1,0 +1,281 @@
+/* GSOP view overlays the exact trial associated with this published revision. */
+.bBook .bBookName .ct-list {
+  gap: 4px;
+  color: var(--action);
+  font-weight: 560;
+}
+.ct-list svg,
+.ct-run svg,
+.ct-evidence svg,
+.ct-criterion svg {
+  flex: none;
+}
+.ct-run {
+  min-width: 0;
+  margin: 0 var(--sIndent, 18px) 12px;
+  padding: 8px 10px 4px;
+  border-radius: 8px;
+  color: #405877;
+  background: #f3f6fb;
+  font-size: 0.8rem;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.bReader .ct-run {
+  margin: 8px 15px 0;
+}
+.ct-stats,
+.ct-run .ct-next,
+.ct-run .ct-choose,
+.ct-evidence .ct-step,
+.ct-calls,
+.ct-calls button,
+.ct-mark {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ct-stats {
+  white-space: nowrap;
+}
+.ct-stats b {
+  font-weight: 600;
+}
+.ct-meter {
+  flex: 1;
+  min-width: 10px;
+  max-width: 190px;
+  border-radius: 3px;
+  height: 4px;
+  margin-inline: 3px;
+  background: #dbe3ef;
+  overflow: hidden;
+}
+.ct-meter i {
+  display: block;
+  background: #088573;
+  height: 100%;
+}
+.ct-run .ct-choose {
+  position: relative;
+  color: var(--action);
+}
+.ct-choose select {
+  font-family: inherit;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 610;
+  appearance: none;
+  border: none;
+  color: inherit;
+  padding: 2px 14px 2px 0;
+  border-radius: 4px;
+  line-height: 1.3;
+}
+.ct-choose svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.ct-run .ct-next {
+  width: 100%;
+  min-height: 29px;
+  font-size: 0.815rem;
+  justify-content: start;
+  color: #284473;
+  text-align: left;
+}
+.ct-run .ct-next b {
+  flex-shrink: 0;
+  font-weight: 640;
+  font-size: 0.785rem;
+  color: var(--action);
+  margin-right: 2px;
+}
+.ct-next span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #2a415e;
+  font-weight: 570;
+}
+.ct-next:hover span,
+.ct-calls button:hover,
+.ct-step:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ct-mark {
+  flex: none;
+}
+.ct-mark.confirmed {
+  color: #037564;
+}
+.ct-mark.pending {
+  color: #2658bc;
+}
+.ct-run .ct-next.review b,
+.bStation h3 small.ct-alert,
+.ct-mark:is(.review, .failure),
+.bBook .bBookName .ct-list.review {
+  color: #9b4608;
+}
+.ct-run .ct-next svg,
+.ct-evidence .ct-step svg:last-child {
+  margin-left: auto;
+}
+.ct-evidence {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #465d7c;
+  margin-bottom: 10px;
+}
+.ct-evidence .ct-step {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  background: #f2f6fc;
+  color: #284b85;
+  font-size: inherit;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.ct-evidence .ct-step b {
+  font-weight: 620;
+  flex: none;
+  margin-right: 4px;
+}
+.ct-evidence .ct-step span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: keep-all;
+}
+.ct-evidence .ct-step:is(.failure, .review) {
+  background: #fff5e8;
+  color: #8a440c;
+}
+.ct-evidence .ct-step.confirmed {
+  background: #eef8f6;
+  color: #11675f;
+}
+.ct-calls {
+  flex-wrap: wrap;
+  padding-block: 3px 1px;
+  gap: 2px 6px;
+}
+.ct-calls button {
+  padding-block: 4px;
+  color: var(--action);
+  font-weight: 560;
+  font-size: inherit;
+  gap: 1px;
+}
+.bPageText .ct-criterion {
+  display: grid;
+  grid-template-columns: 14px max-content 1fr;
+  gap: 5px;
+  align-items: baseline;
+  margin-block: 5px 8px;
+  line-height: 1.6;
+  font-size: 0.855rem;
+  color: #3e526c;
+}
+.ct-criterion svg {
+  align-self: start;
+  margin-top: 3px;
+  color: #227b70;
+}
+.ct-criterion b {
+  font-weight: 610;
+  margin-right: 4px;
+}
+.bInstruction .ct-evidence {
+  margin: 7px 0;
+}
+.bReader .bPaper {
+  overflow-anchor: none;
+}
+.bReader .bReadBar .ct-reading {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: inline;
+}
+.bReader .bReadBar strong {
+  white-space: nowrap;
+  flex: none;
+}
+@media (max-width: 380px) {
+  .bReader .bReadBar > svg {
+    display: none;
+  }
+  .ct-evidence .ct-step {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) 14px;
+    row-gap: 2px;
+  }
+  .ct-evidence .ct-step span {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+}
+.bPhone .ct-next,
+.bPhone .ct-choose select,
+.bPhone .ct-step,
+.bDrawer .ct-step,
+.bDrawer .ct-calls button {
+  min-height: 35px;
+}
+@media (max-height: 600px) {
+  .ct-run {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    padding-block: 3px;
+    margin-bottom: 5px;
+    align-items: center;
+  }
+  .ct-next {
+    flex: 1 1 170px;
+  }
+  .ct-stats {
+    flex: 1 1 162px;
+  }
+}
+@media (max-height: 460px) {
+  .ct-run {
+    flex-wrap: nowrap;
+    column-gap: 7px;
+  }
+  .ct-stats {
+    flex: none;
+  }
+  .ct-next {
+    min-width: 0;
+  }
+  .ct-stats > svg,
+  .ct-stats > span,
+  .ct-meter {
+    display: none;
+  }
+  .bReader .ct-run {
+    margin-top: 4px;
+  }
+}
+.v-callBody .v-apiName {
+  flex-wrap: wrap;
+}
+.v-callBody .ct-source {
+  gap: 5px;
+  padding: 6px 0;
+  color: #174fcb;
+  font-size: inherit;
+  line-height: 1.45;
+  font-weight: 560;
+}
+.v-callBody .ct-source:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

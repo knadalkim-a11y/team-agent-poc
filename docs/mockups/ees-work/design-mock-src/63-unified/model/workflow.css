@@ -1,0 +1,1644 @@
+/* A stage owns a set of placements. Connecting lines on this page indicate
+   hierarchy only. Data lineage is drawn between fields by WireCanvas. */
+.jWork {
+  --jPad: clamp(22px, 3.3vw, 66px);
+}
+.jTop h1 {
+  white-space: nowrap;
+}
+.jTextButton {
+  font-size: 0.875rem;
+  font-weight: 530;
+  padding: 5px 7px;
+  line-height: 1.4;
+  color: #465672;
+  gap: 6px;
+  min-height: 33px;
+}
+.jTextButton:hover {
+  color: var(--blue);
+  background: #f2f6ff;
+}
+.jTop .jTextButton + .jTextButton {
+  margin-left: -5px;
+}
+.jTop .backButton {
+  margin-right: -6px;
+  margin-left: -7px;
+}
+.jDocument {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1570px);
+  margin: 0 auto;
+}
+.jIntro {
+  padding: clamp(18px, 2.7vh, 33px) var(--jPad) 20px;
+  position: relative;
+}
+.jIntroLine,
+.jProcTitle,
+.jCriteria,
+.jCriteria > span,
+.jWorkTools,
+.jStructure,
+.jStageTitle,
+.jJob small,
+.jDetailActions,
+.jTaskHead,
+.jTaskName,
+.jManualLog,
+.jFlowModes,
+.jFlowNote,
+.jFlowNote span,
+.jCallHead,
+.jOutput > div,
+.jCondition h4 {
+  display: flex;
+  align-items: center;
+}
+.jIntroLine {
+  font-size: 0.837rem;
+  font-weight: 495;
+  gap: 12px;
+  color: var(--dim);
+}
+.jIntroLine i {
+  height: 13px;
+  border-left: 1px solid #d6deeb;
+}
+.jIntroLine .jTextButton {
+  margin-block: -4px;
+  padding: 3px 5px;
+}
+
+.jProcTitle {
+  gap: 7px;
+  margin-top: 10px;
+}
+.jProcTitle h2 {
+  font-size: clamp(1.4rem, 2.08cqw, 1.8rem);
+  line-height: 1.45;
+  font-weight: 680;
+  letter-spacing: -0.05em;
+}
+.jProcTitle .star svg {
+  width: 20px;
+  height: 20px;
+}
+.jCriteria {
+  margin-top: 9px;
+  gap: 14px;
+  font-size: 0.888rem;
+  color: #3a4a63;
+  flex-wrap: wrap;
+}
+.jCriteria > span {
+  gap: 9px;
+}
+.jCriteria b {
+  color: var(--dim);
+  font-size: 0.811rem;
+  font-weight: 535;
+  flex: none;
+}
+.jCriteria > svg {
+  color: #8696af;
+}
+.jInfoModal .dialogContent {
+  padding: 0;
+}
+.jWorkTools {
+  margin-inline: var(--jPad);
+  gap: 10px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  background: white;
+  z-index: 1;
+}
+.jStructure {
+  gap: 8px;
+}
+.jStructure h3 {
+  font-size: 1.025rem;
+  font-weight: 640;
+}
+.jStructure svg {
+  color: #566789;
+}
+.jWorkTools .searchbox {
+  width: min(31%, 340px);
+}
+.jWorkTools .jStageJump select {
+  max-width: 126px;
+  font-size: 0.841rem;
+}
+.jWorkTools .btn,
+.jWorkTools .searchbox {
+  height: 36px;
+}
+.jWorkTools .btn {
+  font-size: 0.846rem;
+  font-weight: 525;
+}
+.jLane {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--jPad) 28px;
+  scroll-padding: 8px;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.jStage {
+  position: relative;
+  --jNum: 34px;
+  --edge: clamp(215px, 23cqw, 320px);
+  padding: 15px 0;
+  scroll-margin: 2px;
+}
+.jStage:not(:last-child)::before {
+  content: '';
+  width: 1.5px;
+  position: absolute;
+  left: calc(var(--jNum) / 2 - 1px);
+  background: #dfe6f1;
+  top: 40px;
+  bottom: -42px;
+}
+.jRow {
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 1fr);
+  align-items: center;
+  position: relative;
+}
+.jStage:not(:last-child):after {
+  content: '';
+  height: 1px;
+  background: var(--hair);
+  position: absolute;
+  left: calc(var(--jNum) + 14px);
+  bottom: 0;
+  right: 0;
+}
+.jStageTitle {
+  justify-content: flex-start;
+  gap: 13px;
+  text-align: left;
+  white-space: normal;
+  padding: 7px 16px 7px 0;
+}
+.jStageTitle > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+.jStageTitle b {
+  font-size: clamp(0.96rem, 1.35cqw, 1.08rem);
+  font-weight: 625;
+  letter-spacing: -0.037em;
+}
+.jStageTitle small {
+  font-size: 0.8rem;
+}
+.jStageTitle > svg {
+  color: #8292aa;
+  margin-left: auto;
+}
+.jStageTitle[aria-expanded='false'] > svg {
+  transform: rotate(-90deg);
+}
+.jStageTitle:hover b,
+.jStageTitle:hover svg,
+.jStage.picked .jStageTitle b {
+  color: var(--blue);
+}
+.jNum {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--jNum);
+  height: var(--jNum);
+  border: 1px solid #ced8e8;
+  background: white;
+  color: #374c70;
+  font-size: 0.938rem;
+  font-weight: 620;
+  border-radius: 50%;
+  z-index: 1;
+  box-shadow: 0 0 0 4px white;
+  font-variant-numeric: tabular-nums;
+}
+.jStage.picked .jNum {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+.jJobRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.jJob {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  text-align: left;
+  gap: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid #dbe2ed;
+  padding: 12px 13px;
+  position: relative;
+  white-space: normal;
+  min-height: 74px;
+  box-shadow: 0 1px 2px #162e5605;
+  background: #fff;
+}
+.jJob:hover {
+  border-color: #a9beed;
+  box-shadow: 0 2px 5px #1d3c780b;
+}
+.jJob > svg {
+  color: #8192ad;
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.jJobCode {
+  font-size: 0.792rem;
+  letter-spacing: 0.003em;
+  font-weight: 560;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  align-self: start;
+  margin-top: 2px;
+}
+.jJob b {
+  font-size: clamp(0.91rem, 1.25cqw, 1.008rem);
+  font-weight: 590;
+  line-height: 1.45;
+  letter-spacing: -0.033em;
+}
+.jJob small {
+  grid-column: 2/3;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 0.772rem;
+  color: #617089;
+  line-height: 1.45;
+  letter-spacing: -0.017em;
+}
+.jHasGate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.762rem;
+  margin-left: 3px;
+  padding-left: 8px;
+  border-left: 1px solid #d3dae7;
+  color: #52668a;
+  line-height: 1.2;
+}
+.jJob small > svg.lucide-braces {
+  color: #3e6bac;
+}
+.jJob.match {
+  border-color: #a1b6e4;
+  background: #f7faff;
+}
+.jJob.active {
+  background: #f0f5ff;
+  border-color: #4d79ea;
+  box-shadow: 0 0 0 2px #edf3ff;
+}
+.jJob.active :is(b, .jJobCode, small, svg) {
+  color: var(--blue2);
+}
+.jJob.active > svg {
+  transform: rotate(90deg);
+}
+.jFoldRow {
+  display: block;
+  font-size: 0.87rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim);
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: left;
+}
+.jFoldRow:hover {
+  color: var(--blue);
+  background: #f5f8fe;
+}
+.jStage.fold {
+  padding-block: 7px;
+}
+.jStage.fold .jStageTitle > span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 9px;
+}
+.jStage.fold .jStageTitle small {
+  font-size: 0.754rem;
+  white-space: nowrap;
+}
+.jInspect {
+  position: relative;
+  margin: 15px 0 4px calc(var(--jNum) + 13px);
+  padding: 20px 22px 11px;
+  background: white;
+  border: 1px solid #d3deef;
+  border-radius: 13px;
+  box-shadow: 0 2px 10px #1c356207;
+}
+.jTaskHead {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.jTaskHead .icon {
+  margin: -5px 0 0;
+}
+.jTaskName {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.jTaskName span:first-child {
+  font-size: 0.899rem;
+  color: var(--blue);
+  font-weight: 620;
+}
+.jTaskName h3 {
+  font-size: 1.088rem;
+  font-weight: 650;
+}
+.jJobKind {
+  color: var(--dim);
+  font-size: 0.789rem;
+  padding-left: 10px;
+  border-left: 1px solid #d9e0ed;
+  line-height: 1.2;
+}
+.jTaskHead p,
+.jCondition p {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #4d5d77;
+  margin: 6px 0 2px;
+}
+.jFlowModes {
+  gap: 23px;
+  margin: 9px 0 13px;
+  border-bottom: 1px solid var(--line);
+}
+.jFlowModes > button {
+  height: 39px;
+  position: relative;
+  font-size: 0.872rem;
+  font-weight: 570;
+  color: var(--dim);
+  border-radius: 4px;
+}
+.jFlowModes > button[aria-pressed='true'] {
+  color: var(--blue);
+}
+.jFlowModes > button[aria-pressed='true']:after {
+  position: absolute;
+  content: '';
+  height: 2px;
+  background: var(--blue);
+  left: 0;
+  right: 0;
+  bottom: -1px;
+}
+.jFlowModes .jTiny {
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 510;
+  color: #536889;
+}
+.jFlowModes > button:hover {
+  color: var(--blue);
+}
+.jInspect .wireSurface {
+  border: 1px solid #e0e7f1;
+  box-shadow: none;
+  border-radius: 10px;
+  padding: 15px clamp(13px, 2.35cqw, 38px) 22px;
+  --gap: clamp(42px, 5.4vw, 102px);
+}
+.jInspect .wireHead,
+.jInspect .wireSpace {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.jInspect .wireSpace {
+  min-height: 0;
+}
+.jInspect .wireHead {
+  margin-bottom: 11px;
+}
+.jFlowNote {
+  gap: 9px 25px;
+  flex-wrap: wrap;
+  color: #455774;
+  font-size: 0.836rem;
+  margin-top: 11px;
+}
+.jFlowNote b {
+  font-weight: 570;
+  color: #52637c;
+  flex-shrink: 0;
+}
+.jFlowNote span {
+  gap: 10px;
+  min-height: 26px;
+}
+.jDetailActions {
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.jDetailActions .jTextButton {
+  font-size: 0.875rem;
+}
+.jOutput,
+.jCondition,
+.jManualLog {
+  padding: 14px 17px;
+  margin-top: 12px;
+  border-radius: 9px;
+  background: #f7f9fd;
+}
+.jOutput > div {
+  gap: 12px;
+  font-size: 0.87rem;
+  flex-wrap: wrap;
+}
+.jOutput > div span {
+  color: var(--dim);
+}
+.jOutput .jLink {
+  margin-right: 19px;
+}
+.jCondition h4,
+.jManualLog {
+  gap: 8px;
+}
+.jCondition h4 {
+  font-size: 0.9rem;
+  color: #384c70;
+}
+.jCondition .jGateLink {
+  width: fit-content;
+  padding-right: 8px;
+  margin-top: 6px;
+}
+.jManualLog {
+  font-size: 0.82rem;
+  color: var(--dim);
+  flex-wrap: wrap;
+}
+.jManualLog .jLink {
+  margin-left: 7px;
+}
+.jCalls {
+  padding-bottom: 5px;
+}
+.jCallHead {
+  justify-content: space-between;
+  font-size: 0.815rem;
+  color: var(--dim);
+  padding: 8px 0;
+}
+.jCall {
+  display: grid;
+  grid-template-columns: minmax(135px, 20%) 1fr;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 6px 0 10px;
+  overflow: hidden;
+}
+.jCall > button {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  align-content: center;
+  padding: 12px 14px;
+  background: #f6f9fe;
+  color: #2e5596;
+  border-radius: 0;
+}
+.jCall > button:hover {
+  color: var(--blue);
+  background: #ecf3ff;
+}
+.jCall > button > small {
+  grid-column: 2;
+  grid-row: 2;
+}
+.jUseValue {
+  display: grid;
+  grid-template-columns: minmax(140px, 32%) minmax(90px, 16%) 1fr;
+  font-size: 0.875rem;
+  align-items: center;
+  padding: 9px 16px;
+  gap: 12px;
+}
+.jUseValue:not(:last-child) {
+  border-bottom: 1px solid var(--hair);
+}
+.jUseValue > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  align-items: center;
+  color: #455674;
+}
+.jUseValue code {
+  font-size: 0.775rem;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.jRecipients button {
+  white-space: normal;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--blue2);
+  padding-block: 5px;
+  font-size: 0.843rem;
+}
+.jRecipients button:hover {
+  text-decoration: underline;
+}
+.jNavigator {
+  display: flex;
+  gap: 18px;
+  font-size: 0.8rem;
+  border-top: 1px solid var(--line);
+  padding: 9px var(--jPad);
+  align-items: center;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.jNavigator b {
+  color: var(--ink);
+  font-size: 0.93rem;
+}
+.jTicks {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.jTicks button {
+  height: 30px;
+  flex: 1;
+}
+.jTicks button span {
+  display: block;
+  width: 70%;
+  height: 6px;
+  border-radius: 3px;
+  background: #d9e2f3;
+}
+.jTicks button[aria-current] span,
+.jTicks button:hover span {
+  height: 13px;
+  background: var(--blue);
+}
+
+@container journey (max-width:1040px) {
+  .jDocument {
+    --jPad: 25px;
+  }
+  .jStage {
+    --edge: clamp(193px, 24cqw, 232px);
+    --jNum: 30px;
+    padding-block: 13px;
+  }
+  .jStageTitle {
+    gap: 9px;
+    padding-right: 11px;
+  }
+  .jJobRow {
+    gap: 8px;
+  }
+  .jJob {
+    gap: 5px 7px;
+    padding: 11px 10px;
+  }
+  .jJob > svg {
+    display: none;
+  }
+  .jJob b,
+  .jJob small {
+    grid-column: 2/4;
+  }
+  .jWorkTools .searchbox {
+    width: min(37%, 290px);
+  }
+  .jInspect {
+    padding: 18px 17px 10px;
+  }
+  .jWorkTools .jStageJump select {
+    max-width: 117px;
+  }
+  .jFlowModes {
+    gap: 16px;
+  }
+}
+@container journey (max-width:859px) {
+  .jDocument {
+    --jPad: 20px;
+  }
+  .jStage {
+    --edge: 25cqw;
+  }
+  .jJob {
+    grid-template-columns: auto 1fr;
+    gap: 4px 6px;
+    padding: 10px 9px;
+  }
+  .jJob b {
+    grid-column: 2;
+    font-size: 0.885rem;
+  }
+  .jJob small {
+    grid-column: 1/3;
+  }
+  .jJobCode {
+    font-size: 0.765rem;
+  }
+  .jStageTitle b {
+    font-size: 0.912rem;
+  }
+  .jStructure h3 {
+    font-size: 0.97rem;
+  }
+  .jWorkTools > small {
+    position: absolute;
+    top: -23px;
+    right: var(--jPad);
+    background: white;
+    padding-inline: 5px;
+  }
+  .jWorkTools {
+    position: relative;
+  }
+  .jCall {
+    grid-template-columns: 135px 1fr;
+  }
+  .jUseValue {
+    grid-template-columns: 1fr 95px;
+    gap: 4px;
+  }
+  .jUseValue > small,
+  .jRecipients {
+    grid-column: 1/3;
+  }
+  .jIntroLine .jTextButton {
+    font-size: 0.875rem;
+  }
+}
+@container journey (max-width:735px) {
+  .jDocument {
+    --jPad: 16px;
+  }
+  .jIntro {
+    padding-block: 16px;
+  }
+  .jIntroLine {
+    gap: 8px;
+    font-size: 0.783rem;
+    flex-wrap: wrap;
+  }
+  .jIntroLine .jTextButton {
+    padding-inline: 2px;
+    font-size: 0.8rem;
+  }
+  .jCriteria {
+    font-size: 0.846rem;
+    gap: 4px 12px;
+  }
+  .jCriteria > span {
+    align-items: baseline;
+  }
+  .jStage {
+    padding: 11px 0 14px;
+    --jNum: 28px;
+  }
+  .jStage:not(:last-child):before {
+    top: 30px;
+    bottom: -28px;
+  }
+  .jStage:not(:last-child):after {
+    left: 38px;
+  }
+  .jRow {
+    display: block;
+  }
+  .jStageTitle {
+    width: 100%;
+    gap: 11px;
+    padding: 3px 5px 8px 0;
+  }
+  .jStageTitle > span:nth-child(2) {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .jStageTitle b {
+    font-size: 0.978rem;
+  }
+  .jFoldRow {
+    padding: 2px 6px 6px 40px;
+    width: 100%;
+    font-size: 0.805rem;
+  }
+  .jJobRow {
+    margin-left: 38px;
+  }
+  .jStructure {
+    display: none;
+  }
+  .jWorkTools {
+    gap: 7px;
+    padding-block: 11px;
+  }
+  .jWorkTools .searchbox {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .jWorkTools .push,
+  .jWorkTools > small {
+    display: none;
+  }
+  .jTop .jTextButton span {
+    display: none;
+  }
+  .jTop .jTextButton {
+    width: 32px;
+    padding: 0;
+  }
+  .jInspect {
+    margin-left: 34px;
+    padding: 14px 13px 9px;
+    margin-top: 10px;
+  }
+  .jFlowModes .jTiny {
+    display: none;
+  }
+  .jFlowNote span {
+    align-items: baseline;
+    gap: 7px;
+  }
+  .jFlowModes {
+    gap: 15px;
+  }
+  .jDetailActions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .jDetailActions > .jLink {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .jTaskHead p {
+    font-size: 0.851rem;
+  }
+  .jJobKind {
+    display: none;
+  }
+  .jTicks {
+    display: none;
+  }
+  .jNavigator {
+    justify-content: space-between;
+  }
+  .jCall {
+    grid-template-columns: 1fr;
+  }
+  .jCall > button {
+    display: flex;
+    justify-content: flex-start;
+    padding: 10px;
+  }
+  .jCall > button > svg:last-child {
+    margin-left: auto;
+  }
+}
+@container journey (max-width:560px) {
+  .jIntroLine .jTextButton:first-of-type {
+    display: none;
+  }
+  .jIntroLine .jTextButton:last-of-type svg {
+    display: none;
+  }
+  .jIntroLine > span,
+  .jIntroLine > i {
+    flex: none;
+  }
+  .jCriteria {
+    display: grid;
+    gap: 3px;
+  }
+  .jCriteria > svg {
+    display: none;
+  }
+  .jProcTitle {
+    margin-top: 7px;
+  }
+  .jWorkTools .searchbox kbd,
+  .jCollapse span {
+    display: none;
+  }
+  .jWorkTools .jCollapse {
+    width: 36px;
+    padding: 0;
+  }
+  .jWorkTools .jStageJump select {
+    max-width: 93px;
+    font-size: 0.8rem;
+    padding-left: 8px;
+    padding-right: 21px;
+  }
+  .jWorkTools .jStageJump svg {
+    right: 6px;
+  }
+  .jWorkTools .searchbox {
+    padding-left: 8px;
+    gap: 5px;
+  }
+  .jWorkTools .searchbox input {
+    font-size: 0.807rem;
+  }
+  .jJobRow {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .jJob {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 43px;
+    padding: 9px 10px;
+    border-radius: 8px;
+  }
+  .jJobCode {
+    align-self: center;
+    margin: 0;
+    min-width: 19px;
+  }
+  .jJob small {
+    margin-left: auto;
+    font-size: 0.75rem;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .jJob .jHasGate {
+    font-size: 0;
+    gap: 0;
+    padding-left: 5px;
+    margin: 0;
+  }
+  .jJob b {
+    font-size: 0.883rem;
+  }
+  .jJob.active {
+    box-shadow: none;
+  }
+  .jInspect {
+    margin-left: 0;
+    margin-right: -2px;
+  }
+  .jTaskName h3 {
+    font-size: 1rem;
+  }
+  .jFlowModes > button {
+    font-size: 0.812rem;
+    gap: 5px;
+  }
+  .jInspect .wireSurface.stacked {
+    padding: 13px 10px 16px;
+  }
+  .jStage.picked:before {
+    display: none;
+  }
+  .jTop .btn.jEdit {
+    padding-inline: 9px;
+  }
+  .app .bar.jTop {
+    gap: 7px;
+    padding-inline: 15px;
+  }
+  .jTop .backButton {
+    margin: 0 -4px;
+  }
+  .jTop .btn.jEdit span {
+    display: none;
+  }
+  .jFlowNote span {
+    line-height: 1.55;
+  }
+  .jOutput,
+  .jCondition,
+  .jManualLog {
+    padding: 12px;
+  }
+  .jManualLog .jLink {
+    margin-left: 0;
+  }
+}
+@container journey (max-width:365px) {
+  .jIntroLine {
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  .jIntroLine .jTextButton {
+    font-size: 0.76rem;
+  }
+  .jIntroLine > i {
+    display: none;
+  }
+  .jTop .jToMap {
+    display: none;
+  }
+  .jJob small > svg {
+    display: none;
+  }
+  .jFlowModes > button svg {
+    display: none;
+  }
+  .jDetailActions .jTextButton {
+    padding-inline: 4px;
+  }
+  .jWorkTools .searchbox > svg {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .jIntro {
+    padding-block: 15px;
+  }
+  .jProcTitle {
+    margin-top: 5px;
+  }
+  .jCriteria {
+    margin-top: 5px;
+  }
+  .jWorkTools {
+    padding-block: 10px;
+  }
+  .jStage {
+    padding-block: 11px;
+  }
+  .jJob {
+    min-height: 62px;
+    padding-block: 9px;
+  }
+  .jInspect {
+    padding-block: 13px 8px;
+  }
+}
+@media (max-height: 635px) {
+  .jIntroLine {
+    display: none;
+  }
+  .jIntro {
+    padding-block: 10px;
+  }
+  .jIntro .jProcTitle {
+    margin-top: 0;
+  }
+  .jIntro .jProcTitle h2 {
+    font-size: 1.1rem;
+  }
+  .jCriteria {
+    display: none;
+  }
+  .jWorkTools {
+    padding-block: 8px;
+  }
+  .jNavigator {
+    display: none;
+  }
+}
+
+@container journey (max-width:735px) {
+  .jFocused .jIntro {
+    padding-block: 9px;
+  }
+  .jFocused .jIntroLine,
+  .jFocused .jCriteria {
+    display: none;
+  }
+  .jFocused .jProcTitle {
+    margin-top: 0;
+  }
+  .jFocused .jProcTitle h2 {
+    font-size: 1.09rem;
+  }
+  .jFocused .jWorkTools {
+    padding-block: 8px;
+  }
+  .jFocused .jStage.picked .jJob:not(.active) {
+    display: none;
+  }
+  .jFocused .jStage.picked .jJobRow {
+    display: flex;
+  }
+  .jFocused .jStage.picked .jJob.active {
+    width: 100%;
+    min-height: 39px;
+  }
+}
+
+.jStructure {
+  display: flex;
+  align-self: stretch;
+  gap: 23px;
+  margin-block: -16px;
+}
+.jStructure button {
+  font-weight: 560;
+  color: #5b6c86;
+  position: relative;
+  gap: 7px;
+  letter-spacing: -0.025em;
+  min-height: 55px;
+  align-self: stretch;
+  font-size: 0.942rem;
+}
+.jStructure button[aria-pressed='true'],
+.jStructure button[aria-pressed='true'] svg,
+.jStructure button:hover {
+  color: var(--blue2);
+}
+.jStructure button[aria-pressed='true'] {
+  font-weight: 625;
+}
+.jStructure button[aria-pressed='true']:after {
+  content: '';
+  height: 2px;
+  background: var(--blue);
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  left: 0;
+  border-radius: 2px;
+}
+.jJob small .jApiShort {
+  display: none;
+}
+.jDelivery {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  --col1: 23%;
+  --col2: 20%;
+  --col3: 14%;
+  --col4: 20%;
+  --col5: 23%;
+}
+.jDeliveryBar {
+  padding: 15px var(--jPad);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.jDeliveryBar > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+}
+.jDeliveryBar .kPick select {
+  height: 35px;
+  font-size: 0.843rem;
+}
+.jDeliveryBar > span {
+  font-size: 0.82rem;
+  color: var(--dim);
+}
+.jDeliveryBar .jValueToggle {
+  margin-left: auto;
+}
+.jDeliveryBar .jValueToggle[aria-pressed='true'] {
+  color: var(--blue);
+  background: #eff5ff;
+  border-color: #c4d3f6;
+}
+.jDeliveryScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--jPad) 26px;
+}
+.jDeliveryCaption {
+  display: grid;
+  grid-template-columns: var(--col1) var(--col2) var(--col3) var(--col4) var(--col5);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f7f9fd;
+  border-block: 1px solid var(--line);
+  align-items: center;
+  padding-block: 11px;
+  font-size: 0.818rem;
+  color: #586983;
+  font-weight: 555;
+}
+.jDeliveryCaption > span {
+  padding-inline: 17px;
+}
+.jDeliveryCaption > span:nth-child(2) {
+  text-align: right;
+}
+.jDeliveryCaption > span:nth-child(3) {
+  text-align: center;
+  padding: 0;
+}
+.jBundle {
+  display: grid;
+  grid-template-columns: var(--col1) minmax(0, 1fr);
+  align-items: stretch;
+  border-bottom: 1px solid #dce4f2;
+}
+.jSegment {
+  display: grid;
+  grid-template-columns: minmax(0, 20fr) minmax(0, 14fr) minmax(0, 20fr) minmax(0, 23fr);
+  align-items: stretch;
+  min-height: 77px;
+}
+.jSegment:not(:last-child) {
+  border-bottom: 1px solid var(--hair);
+}
+.jDeliverJob {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  white-space: normal;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 24px 10px 17px;
+  color: #223651;
+  min-height: 78px;
+  border-radius: 0;
+}
+.jDeliverJob > span {
+  color: #536580;
+  font-size: 0.789rem;
+  font-weight: 480;
+}
+.jDeliverJob > span b {
+  color: #325fc9;
+  letter-spacing: 0.01em;
+  font-weight: 620;
+  margin-right: 7px;
+}
+.jDeliverJob > strong {
+  font-weight: 605;
+  font-size: 0.927rem;
+  letter-spacing: -0.03em;
+}
+.jDeliverJob small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.765rem;
+}
+.jDeliverJob > svg {
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 7px);
+  color: #8297b2;
+}
+.jDeliverJob.origin {
+  border-right: 1px solid var(--hair);
+}
+.jDeliverJob.target {
+  border-left: 1px solid var(--hair);
+}
+.jBundle:has(.jSegment:hover) .origin,
+.jDeliverJob.origin {
+  background: #fbfcfe;
+}
+.jBundle:has(.jSegment:hover) .origin {
+  color: var(--blue2);
+  background: #f4f8ff;
+}
+.jDeliverJob.target > span b {
+  color: #0c796b;
+}
+.jDeliverJob:hover,
+.jBundle .jDeliverJob.origin:hover {
+  color: var(--blue);
+  background: #eff5ff;
+}
+.jInputField,
+.jOutputField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+  white-space: normal;
+  padding: 10px 17px;
+  min-width: 0;
+}
+.jOutputField {
+  align-items: flex-end;
+  text-align: right;
+}
+.jInputField {
+  align-items: flex-start;
+}
+.jInputField b,
+.jOutputField b {
+  font-weight: 560;
+  font-size: 0.902rem;
+  color: #30435d;
+}
+.jInputField code,
+.jOutputField code {
+  font-size: 0.797rem;
+  color: #566d94;
+  overflow-wrap: anywhere;
+}
+.jInputField code {
+  color: #25736f;
+}
+.jSegment:hover .jInputField b,
+.jSegment:hover .jOutputField b {
+  color: #1d54ce;
+}
+.jSegment :is(.jInputField, .jOutputField):hover {
+  background: #f6f9ff;
+}
+.jTransferLine {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+}
+.jTransferLine:before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 1.5px;
+  background: linear-gradient(90deg, #628af3, #3fb7a3);
+}
+.jTransferLine:after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  left: -4px;
+  top: calc(50% - 4px);
+  border-radius: 50%;
+  background: #fff;
+  border: 1.75px solid #507de9;
+}
+.jTransferLine > svg {
+  position: absolute;
+  right: -4px;
+  top: calc(50% - 6.4px);
+  color: #12927c;
+  stroke-width: 2.4;
+}
+.jRecordedValue {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.783rem;
+  padding: 5px 7px;
+  background: #eff4ff;
+  color: #315ebc;
+  border: 1px solid #c8d8f6;
+}
+.jRecordedValue strong {
+  font-weight: 590;
+}
+.jRecordedValue span {
+  color: #50709f;
+  font-size: 0.75rem;
+}
+.jRecordedValue:hover {
+  background: #e4edff;
+  border-color: #afc4ee;
+}
+.jTransferLine > small {
+  background: white;
+  z-index: 1;
+}
+.jDependencies {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  color: #5b6d86;
+  font-size: 0.83rem;
+  flex-wrap: wrap;
+  margin-top: 17px;
+}
+.jDependencies h4,
+.jDependencies > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.jDependencies h4 {
+  font-size: 0.86rem;
+  color: #495f7c;
+}
+.jDeliveryFoot,
+.jUnlinked {
+  margin-top: 12px;
+  font-size: 0.813rem;
+  color: var(--dim);
+  line-height: 1.65;
+}
+@media (max-height: 760px) {
+  .jStructure {
+    margin-block: -10px;
+  }
+  .jStructure button {
+    min-height: 50px;
+  }
+}
+@container journey (max-width:1000px) {
+  .jStructure {
+    gap: 15px;
+  }
+  .jStructure button {
+    font-size: 0.884rem;
+  }
+  .jWorkTools .searchbox {
+    width: 29%;
+  }
+  .jDeliverJob,
+  .jInputField,
+  .jOutputField,
+  .jDeliveryCaption > span {
+    padding-inline: 10px;
+  }
+  .jDeliverJob > svg,
+  .jRecordedValue svg {
+    display: none;
+  }
+  .jRecordedValue {
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.2;
+  }
+  .jWorkTools > small {
+    display: none;
+  }
+  .jJob small .jApiShort {
+    display: inline;
+  }
+  .jJob small .jApiName {
+    display: none;
+  }
+}
+@container journey (max-width:820px) {
+  .jStructure button svg {
+    display: none;
+  }
+  .jStructure {
+    gap: 14px;
+  }
+  .jWorkTools .jCollapse {
+    padding-inline: 9px;
+  }
+  .jWorkTools .searchbox {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .jWorkTools .push {
+    flex: 0;
+  }
+  .jWorkTools .searchbox kbd {
+    display: none;
+  }
+}
+@container journey (max-width:735px) {
+  .jWorkTools {
+    flex-wrap: wrap;
+    gap: 7px;
+    padding-top: 0;
+  }
+  .jStructure {
+    width: 100%;
+    align-self: auto;
+    margin: 0;
+    gap: 21px;
+  }
+  .jStructure button {
+    min-height: 41px;
+  }
+  .jStructure button svg {
+    display: block;
+  }
+  .jStructure button[aria-pressed='true']:after {
+    bottom: 0;
+  }
+  .jWorkTools:has(.jStructure button:last-child[aria-pressed='true']) {
+    padding-bottom: 0;
+  }
+  .jFocused .jWorkTools {
+    padding-top: 0;
+  }
+  .jFocused .jStructure {
+    display: none;
+  }
+  .jWorkTools .push {
+    display: none;
+  }
+  .jDeliveryBar > span,
+  .jDeliveryBar > div > svg,
+  .jDeliveryCaption,
+  .jDeliveryBar .jValueToggle span {
+    display: none;
+  }
+  .jDeliveryBar .jValueToggle {
+    font-size: 0.801rem;
+    padding-inline: 8px;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .jDeliveryBar > div {
+    min-width: 0;
+  }
+  .jDeliveryBar {
+    gap: 9px;
+    padding-block: 10px;
+  }
+  .jDeliveryBar .kPick select {
+    font-size: 0.804rem;
+    padding-left: 9px;
+  }
+  .jBundle {
+    display: block;
+    border: 1px solid #d9e3f1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .jDeliverJob {
+    min-height: 55px;
+  }
+  .jDeliverJob.origin {
+    background: #f1f6ff;
+    border-right: none;
+    padding: 10px 12px;
+  }
+  .jDeliverJob.target {
+    grid-column: 1/4;
+    grid-row: 2;
+    display: grid;
+    align-items: center;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    border: 0;
+    padding: 7px 0 0;
+    min-height: 33px;
+    justify-items: start;
+  }
+  .jDeliverJob.target > svg,
+  .jDeliverJob.origin > svg {
+    display: block;
+    right: 14px;
+  }
+  .jDeliverJob.target > svg {
+    right: 1px;
+    top: calc(50% - 4px);
+  }
+  .jDeliverJob.target small {
+    display: none;
+  }
+  .jDeliverJob > strong {
+    font-size: 0.874rem;
+  }
+  .jDeliverJob > span {
+    font-size: 0.753rem;
+  }
+  .jSegment {
+    grid-template-columns: minmax(0, 1fr) 21% minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+  .jInputField,
+  .jOutputField {
+    padding: 6px 0;
+  }
+  .jInputField b,
+  .jOutputField b {
+    font-size: 0.846rem;
+  }
+  .jInputField code,
+  .jOutputField code {
+    font-size: 0.75rem;
+  }
+  .jOutputField {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .jInputField {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .jRecordedValue {
+    font-size: 0.75rem;
+    padding: 4px;
+  }
+  .jTransferLine.observed::before,
+  .jTransferLine.observed::after,
+  .jTransferLine.observed > svg {
+    display: none;
+  }
+  .jDeliveryFoot {
+    font-size: 0.772rem;
+  }
+}
+
+.jDeliverJob.origin {
+  width: 100%;
+}
+.jTransferLine.observed {
+  padding-block: 6px;
+}
+.jRecordedValue {
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.23;
+  font-variant-numeric: tabular-nums;
+}
+.jTransferLine.observed:has(.jRecordedValue:nth-of-type(2)):before {
+  background: none;
+  border-top: 1.5px dashed #91a9ce;
+}
+.jDeliveryCaption span:nth-child(3) {
+  font-size: 0.771rem;
+}
+.jDeliveryScroll:has(.jRecordedValue) .jDeliveryCaption {
+  white-space: normal;
+}
+@container journey (max-width:735px) {
+  .jDeliverJob.origin {
+    padding-right: 30px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 3px 10px;
+  }
+  .jDeliverJob.origin small {
+    grid-column: 2;
+  }
+  .jDeliverJob.target {
+    padding-right: 16px;
+  }
+  .jTransferLine.observed {
+    gap: 4px;
+    padding-block: 3px;
+  }
+  .jRecordedValue {
+    padding: 4px;
+  }
+  .jRecordedValue span {
+    font-size: 0.75rem;
+  }
+}
+@container journey (max-width:370px) {
+  .jSegment {
+    padding-inline: 8px;
+    grid-template-columns: minmax(0, 1fr) 25% minmax(0, 1fr);
+  }
+  .jSegment code {
+    font-size: 0.75rem;
+  }
+  .jRecordedValue {
+    font-size: 0.75rem;
+  }
+}
+
+.jStage[data-current]:not(.picked) .jNum {
+  color: var(--blue);
+  border-color: #a9c0fa;
+  background: #eef4ff;
+}
