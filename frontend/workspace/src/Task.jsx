@@ -2,17 +2,18 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Play, CheckCircle2, ArrowRight, LockKeyhole, ChevronRight, Check, Save, Braces } from 'lucide-react'
 import { useWork, Modal, State } from './shared.jsx'
 import { Results } from './Results.jsx'
-import { Field, Message, useLoad } from './ActionUI.jsx'
+import { Field, Message } from './ActionUI.jsx'
+import { JobInput, JobSettings } from './RunInputs.jsx'
 import {
   asText,
   entries,
   requires,
   currentDecisions,
   verifiedChange,
-  choiceInputs,
+  canRelease,
   editInput,
-  dateControl,
-  optionValue,
+  requiredChecks,
+  executionModel,
   currentRequest,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
@@ -31,117 +32,7 @@ const permissionReasons = {
   run_closed: '종료된 회차입니다.',
   run_readonly: '이 회차는 읽기 전용입니다.',
 }
-const labels = {
-  string: '문자',
-  number: '숫자',
-  integer: '정수',
-  boolean: '참 또는 거짓',
-  array: '목록',
-  list: 'JSON 목록',
-  json_object: 'JSON 객체',
-}
-function Input({ field, value, savedValue, change, people, options }) {
-  const label = (field.name || field.id) + (field.required ? ' *' : '')
-  const values = (options || field.options || []).map((v) => {
-    const id = optionValue(v)
-    return [id, v?.label || v?.name || String(id)]
-  })
-  if (field.type === 'multi')
-    return (
-      <div>
-        <b>{label}</b>
-        {values.map(([k, name]) => (
-          <label className="aTick" key={JSON.stringify(k)}>
-            <input
-              type="checkbox"
-              checked={(value || []).includes(k)}
-              onChange={(e) =>
-                change(e.target.checked ? [...(value || []), k] : (value || []).filter((v) => v !== k))
-              }
-            />
-            {name}
-          </label>
-        ))}
-      </div>
-    )
-  const inputType = field.type === 'datetime' ? dateControl(savedValue) : 'text'
-  const selection =
-    field.type === 'boolean'
-      ? [
-          ['true', '예'],
-          ['false', '아니요'],
-        ]
-      : field.type === 'single'
-        ? values.map(([id, name]) => [JSON.stringify(id), name])
-        : field.type === 'person'
-          ? people.map((p) => [JSON.stringify(p.value), p.label || p.name])
-          : null
-  return (
-    <Field
-      label={label}
-      value={field.type === 'single' && value != null && value !== '' ? JSON.stringify(value) : asText(value)}
-      change={(v) => change(field.type === 'single' && v !== '' ? JSON.parse(v) : v)}
-      options={selection ? [['', '선택'], ...selection] : null}
-      rows={['list', 'json_object'].includes(field.type) ? 3 : undefined}
-      placeholder={field.description || labels[field.type] || '값 입력'}
-      type={inputType}
-      step={inputType === 'datetime-local' ? 'any' : undefined}
-    />
-  )
-}
-function RemoteChoices({ loadOptions, query, ...props }) {
-  const state = useLoad(async (signal) => {
-    if (Object.keys(query.inputs).length) {
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      if (signal.aborted) return []
-    }
-    const result = await loadOptions(query, signal)
-    return result.options || []
-  }, [])
-  if (state.value) return <Input {...props} options={state.value} />
-  return (
-    <div className="aField">
-      <span>{props.field.name || props.field.id}</span>
-      {state.error ? (
-        <div className="row wrap">
-          <small className="aMessage err" role="alert">
-            {state.error}
-          </small>
-          <button className="btn" onClick={state.reload}>
-            다시 조회
-          </button>
-        </div>
-      ) : (
-        <small role="status">선택지 불러오는 중</small>
-      )}
-    </div>
-  )
-}
-function JobInput({ run, node, values, loadOptions, ...props }) {
-  const { field } = props
-  const savedValue = run.jobs[node.id].effective_inputs[field.id]
-  const value = Object.hasOwn(values, field.id) ? values[field.id] : savedValue
-  if (!field.options_source || field.options_source === 'manual' || !['single', 'multi'].includes(field.type))
-    return <Input {...props} value={value} savedValue={savedValue} />
-  const { inputs, issue } = choiceInputs(field, node.inputs, {
-    ...run.jobs[node.id].effective_inputs,
-    ...values,
-  })
-  if (issue) return <Field label={field.name || field.id} placeholder={issue} disabled />
-  const query = { run_id: run.id, job_id: node.id, field_id: field.id, inputs }
-  // Replacing this input aborts its old lookup. A slow or failed sibling
-  // must neither block the other fields nor replace their choices.
-  return (
-    <RemoteChoices
-      key={JSON.stringify([run.revision, query])}
-      {...props}
-      value={value}
-      loadOptions={loadOptions}
-      query={query}
-    />
-  )
-}
-function Evidence({ attempt, run, pick, all, item, choose }) {
+function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
   if (!item) return null
   const result = item.result
   const snapshot = item.snapshot || {}
@@ -204,7 +95,22 @@ function Evidence({ attempt, run, pick, all, item, choose }) {
         !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
           <Results key={item.id} result={result} />
         )}
-      {!result && item.status !== 'running' && <p className="aHint">확인할 수 있는 결과가 없습니다.</p>}
+      {item.evidence_access ? (
+        <div className="row wrap">
+          {actor === item.actor_id ? (
+            <>
+              <span>저장한 결과를 보려면 원본 접근 권한을 다시 확인하세요.</span>
+              <button className="btn" onClick={recheck} disabled={!recheck}>
+                권한 다시 확인
+              </button>
+            </>
+          ) : (
+            <span>다른 담당자가 실행한 원본은 해당 계정에서만 볼 수 있습니다.</span>
+          )}
+        </div>
+      ) : (
+        !result && item.status !== 'running' && <p className="aHint">확인할 수 있는 결과가 없습니다.</p>
+      )}
       {decisions.map((d) => (
         <p key={d.id} className="aDecision">
           <CheckCircle2 size={15} />
@@ -318,7 +224,7 @@ export default function Task({
   const change = node.result_block === 'change_request'
   const custom = node.judgments ?? run.definition.judgments
   const judgments = custom?.length ? custom : fallback
-  const checks = human && node.result_block === 'checklist' ? node.confirmation_items || [] : []
+  const checks = requiredChecks(node, attempt)
   const items = attempt?.result?.items || []
   const list = node.result_block === 'list_confirm'
   const each = node.result_block === 'item_verdict' && items.length > 0
@@ -328,7 +234,9 @@ export default function Task({
   const proposed = reviewed?.text ?? original
   const changedText = reviewText != null && reviewText !== proposed
   const included = (item) => ticks[item.id] ?? item.selected ?? !item.candidate
-  const modelOptions = operations?.models || []
+  const modelOptions = operations?.error ? [] : operations?.models || []
+  const selectedModel = executionModel(modelOptions, model)
+  const needsModel = node.mode === 'ai' && !selectedModel
   const next = flow.jobs.find(
     (j) =>
       j.node.id !== node.id &&
@@ -378,6 +286,7 @@ export default function Task({
         {
           save_inputs: '입력을 저장했습니다.',
           execute_job: '실행 결과를 확인하세요.',
+          release_task: '맡기를 해제했습니다. 저장된 판정은 유지됩니다.',
           human_confirm: '판정을 기록했습니다.',
           decide: '판정을 기록했습니다.',
         }[action] || '처리 결과를 확인하세요.',
@@ -446,6 +355,11 @@ export default function Task({
       ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
       : selection !== '')
   const ongoing = currentRequest(operations?.requests, node.id, job, run.revision)
+  const myClaim = editable && job.claim_actor && job.claim_actor === data.actor_id
+  const releaseReady =
+    myClaim &&
+    canRelease(job, data.actor_id, operations?.requests) &&
+    (!change || Array.isArray(operations?.requests))
   const canDispatch = !!(
     intent &&
     canDo &&
@@ -536,6 +450,29 @@ export default function Task({
                 <State value={job.status} />
               )}
             </div>
+            {myClaim && (
+              <div className="row wrap">
+                <small>내가 맡은 작업</small>
+                {releaseReady ? (
+                  <button
+                    className="link"
+                    disabled={stale || locks.dirty || offline}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          '맡기를 해제할까요? 저장한 판정은 유지되고 다른 담당자가 이 작업을 이어서 수행할 수 있습니다.',
+                        )
+                      )
+                        execute('release_task')
+                    }}
+                  >
+                    맡기 해제
+                  </button>
+                ) : (
+                  <small>진행 중인 요청과 처리 결과를 먼저 확인하세요.</small>
+                )}
+              </div>
+            )}
             {[...new Set([node.instructions, node.description].filter(Boolean))].map((t, i) => (
               <p className="aText" key={i}>
                 {t}
@@ -572,6 +509,11 @@ export default function Task({
                 '이 회차는 읽기 전용입니다.'}
             </p>
           )}
+          {!past && (
+            <JobSettings
+              {...{ run, node, job, ws, editable, bridge, loadOptions, locks, request, read, trial, offline }}
+            />
+          )}
           {canDo && job.can_execute && fields.length > 0 && (
             <section className="aStack">
               <div className="row">
@@ -593,17 +535,30 @@ export default function Task({
               ))}
             </section>
           )}
-          {canDo && node.mode === 'ai' && (
-            <Field
-              label="실행 모델"
-              value={model || (modelOptions.length === 1 ? modelOptions[0].id : '')}
-              change={setModel}
-              options={[['', '모델 선택'], ...modelOptions.map((m) => [m.id, m.name || m.id])]}
-            />
+          {canDo && job.can_execute && node.mode === 'ai' && (
+            <div>
+              <Field
+                label="실행 모델"
+                value={selectedModel}
+                change={setModel}
+                disabled={!modelOptions.length}
+                options={[
+                  ['', modelOptions.length ? '모델 선택' : '사용 가능한 모델 없음', true],
+                  ...modelOptions.map((m) => [m.id, m.name || m.id]),
+                ]}
+              />
+              {needsModel && (
+                <small>
+                  {modelOptions.length ? '실행할 모델을 선택하세요.' : '모델 연결과 사용 권한을 확인하세요.'}
+                </small>
+              )}
+            </div>
           )}
           {item && (
             <Evidence
               {...{ attempt, run, pick, item }}
+              actor={data.actor_id}
+              recheck={locks.dirty ? undefined : () => request.run(() => read(run.id, true))}
               choose={(id) => {
                 if (!locks.dirty) focusAttempt(id === attempt?.id ? '' : id)
                 else
@@ -626,18 +581,38 @@ export default function Task({
             <section className="aList">
               <b>확인 항목</b>
               {checks.map((item) => {
-                const checked = approved.some((a) => a.item_id === item.id && a.verdict === 'completed')
+                const prior = approved.find((a) => a.item_id === item.id)
+                const checked = prior?.verdict === 'completed'
                 return (
                   <label key={item.id} className="aTick">
                     <input
                       type="checkbox"
                       checked={checked}
                       disabled={
-                        checked || !canDo || !job.can_decide || !job.can_execute || !saved || stale || done
+                        !!prior ||
+                        !canDo ||
+                        !job.can_decide ||
+                        !job.can_execute ||
+                        !saved ||
+                        stale ||
+                        done ||
+                        (!human && (!review || changedAttempt || job.status === 'review_required'))
                       }
-                      onChange={() => execute('human_confirm', { item_id: item.id, verdict: 'completed' })}
+                      onChange={() =>
+                        execute(human ? 'human_confirm' : 'decide', {
+                          item_id: item.id,
+                          verdict: 'completed',
+                          ...(human ? {} : { attempt_id: attempt.id, result_revision: job.result_revision }),
+                        })
+                      }
                     />
-                    {item.name}
+                    <span>
+                      {asText(item.name || item.title || item.label || item.id)}
+                      {(item.criterion || item.pass_criteria) && (
+                        <small> · {asText(item.criterion || item.pass_criteria)}</small>
+                      )}
+                      {prior && !checked && <small> · {statusName(prior.verdict)}</small>}
+                    </span>
                   </label>
                 )
               })}
@@ -848,7 +823,14 @@ export default function Task({
           {!human && !change && canDo && job.can_execute && (
             <button
               className={'btn ' + (!attempt || job.result_stale ? 'primary' : '')}
-              disabled={!saved || request.pending || stale || locks.dirty || job.tool_connection_required}
+              disabled={
+                needsModel ||
+                !saved ||
+                request.pending ||
+                stale ||
+                locks.dirty ||
+                job.tool_connection_required
+              }
               onClick={() => {
                 if (
                   attempt &&
@@ -856,7 +838,7 @@ export default function Task({
                 )
                   return
                 execute('execute_job', {
-                  ...(node.mode === 'ai' ? { model_id: model || modelOptions[0]?.id } : {}),
+                  ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
                 })
               }}
             >

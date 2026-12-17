@@ -109,6 +109,69 @@ export function editInput(fields, draft, key, value) {
   }
   return next
 }
+// Each setting has its own revision. A factory overlays only its explicitly
+// saved keys. An edit to one job must not copy defaults or drop other jobs.
+export function jobSettings(rows, fields, factoryId) {
+  const common = rows.find((s) => !s.factory_id)?.values || {}
+  const scoped = rows.find((s) => s.factory_id === factoryId)
+  const values = scoped?.values || {}
+  const visible = fields.filter((f) => f.scope === 'workflow' || (factoryId && f.scope === 'factory'))
+  const defaults = Object.fromEntries(
+    visible
+      .filter((f) => factoryId && f.scope === 'workflow' && Object.hasOwn(common, f.id))
+      .map((f) => [f.id, common[f.id]]),
+  )
+  return {
+    fields: visible,
+    defaults,
+    values,
+    effective: { ...defaults, ...values },
+    revision: scoped?.revision ?? 0,
+  }
+}
+
+export function settingsValues(scope, edits) {
+  const values = new Map(Object.entries(scope.values))
+  for (const f of scope.fields) {
+    if (!Object.hasOwn(edits, f.id)) continue
+    const v = edits[f.id]
+    if ((v == null || v === '') && Object.hasOwn(scope.defaults, f.id)) {
+      values.delete(f.id)
+      continue
+    }
+    const parsed = parseValue(v, f)
+    if (parsed === undefined) values.delete(f.id)
+    else values.set(f.id, parsed)
+  }
+  return Object.fromEntries(values)
+}
+
+export function requiredChecks(node, attempt) {
+  if (node.result_block !== 'checklist') return []
+  if ((node.mode || 'human') === 'human') return node.confirmation_items || []
+  const items = attempt?.result?.items
+  if (!Array.isArray(items)) return []
+  return items
+    .filter((item) => item?.id != null && (item.required === undefined || item.required))
+    .map((item) => ({ ...item, id: String(item.id) }))
+}
+
+export function executionModel(models, selected) {
+  if (selected) return models.some((m) => m.id === selected) ? selected : ''
+  return models.length === 1 ? models[0].id : ''
+}
+
+const pendingEffect = (r) =>
+  ['requested', 'accepted', 'running', 'reported_complete', 'unknown'].includes(r.state)
+export function canRelease(job, actor, requests) {
+  return (
+    !!actor &&
+    actor === job.claim_actor &&
+    !['excluded', 'running'].includes(job.status) &&
+    !requests?.some((r) => r.job_id === job.job_id && pendingEffect(r))
+  )
+}
+
 export function currentDecisions(job) {
   if (job.result_stale || job.status === 'review_required') return []
   return job.decisions.filter((d) => d.attempt_id === job.current_attempt)
@@ -117,9 +180,7 @@ export function currentRequest(requests, jobId, job, runRevision) {
   // The server returns UUID order. Unresolved dispatches take precedence
   // over a prepared request and over any history of completed changes.
   const same = (requests || []).filter((r) => r.job_id === jobId)
-  const active = same.find((r) =>
-    ['requested', 'accepted', 'running', 'reported_complete', 'unknown'].includes(r.state),
-  )
+  const active = same.find(pendingEffect)
   if (active) return active
   // The server binds a preparation and its approvals to this exact run
   // revision. A dispatched request must still be reconciled across revisions.

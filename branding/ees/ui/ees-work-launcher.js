@@ -1297,7 +1297,7 @@
       if(!Number.isInteger(body.expected_revision))throw Error('작업 버전을 다시 확인해 주세요.');
       const operation=['api_service_save','api_change_preview','api_save','api_test','execute_job','request_prepare','request_intent','request_dispatch','request_cancel','request_approve','request_reconcile'].includes(body.action);
       if(!operation&&!['create_workflow','save_draft','validate_workflow','publish_workflow','unpublish_workflow',
-        'start_run','try_open','try_restart','save_inputs','claim_task','release_task','human_confirm',
+        'start_run','try_open','try_restart','save_inputs','save_settings','claim_task','release_task','human_confirm',
         'confirm_list','confirm_verdicts','save_review_draft','decide','close_run','cancel_run'].includes(body.action))
         throw Error('지원하는 작업을 다시 확인해 주세요.');
       const result=await sendCommand(operation?'operations':'workspace/command',body,{quiet:true});

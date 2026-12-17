@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   canFinishRun,
+  canRelease,
+  executionModel,
+  requiredChecks,
+  jobSettings,
+  settingsValues,
   currentRequest,
   optionValue,
   choiceInputs,
@@ -294,4 +299,72 @@ test('a new run revision invalidates only undispatched confirmations and approva
     const sent = { ...previous, state }
     assert.equal(currentRequest([replacement, sent], 'j', job, 2), sent)
   }
+})
+
+test('settings update only the edited keys in the selected scope and keep the separate revision', () => {
+  const rows = [
+    { factory_id: '', revision: 40, values: { zone: '공통', team: '공통조', elsewhere: 'a' } },
+    { factory_id: 'f', revision: 3, values: { zone: '동관', other: 0 } },
+  ]
+  const fields = [
+    { id: 'zone', scope: 'workflow', type: 'text', required: true },
+    { id: 'team', scope: 'workflow', type: 'text' },
+    { id: 'jigs', scope: 'factory', type: 'integer', required: true },
+    { id: 'memo', scope: 'run', type: 'text' },
+  ]
+  const common = jobSettings(rows, fields, '')
+  assert.equal(common.revision, 40)
+  assert.deepEqual(settingsValues(common, { zone: '공장', jigs: '23' }), {
+    zone: '공장',
+    team: '공통조',
+    elsewhere: 'a',
+  })
+  const scope = jobSettings(rows, fields, 'f')
+  assert.equal(scope.revision, 3)
+  assert.equal(scope.effective.team, '공통조')
+  assert.equal(scope.effective.zone, '동관')
+  assert.deepEqual(settingsValues(scope, { jigs: '23', memo: 'hi' }), { zone: '동관', other: 0, jigs: 23 })
+  assert.deepEqual(settingsValues(scope, { zone: '', jigs: '0' }), { other: 0, jigs: 0 })
+  assert.deepEqual(rows[1].values, { zone: '동관', other: 0 })
+  assert.throws(() => settingsValues(scope, { jigs: 'bad' }))
+  assert.throws(() => settingsValues(common, { zone: '' }))
+  assert.equal(jobSettings(rows, fields, 'fresh').revision, 0)
+})
+test('only a sole model may be picked implicitly and revoked choices never get submitted', () => {
+  const a = { id: 'A' },
+    b = { id: 'B' }
+  assert.equal(executionModel([], ''), '')
+  assert.equal(executionModel([a], ''), 'A')
+  assert.equal(executionModel([a, b], ''), '')
+  assert.equal(executionModel([a, b], 'B'), 'B')
+  assert.equal(executionModel([a], 'B'), '')
+})
+test('tool and AI checklists come from required items of the actual result only', () => {
+  const node = { result_block: 'checklist', confirmation_items: [{ id: 'planned' }] }
+  const attempt = {
+    result: { items: [{ id: 'first' }, { id: 'extra', required: false }, { id: 0, required: true }] },
+  }
+  assert.deepEqual(requiredChecks(node, attempt), node.confirmation_items)
+  for (const mode of ['ai', 'tool']) {
+    assert.deepEqual(
+      requiredChecks({ ...node, mode }, attempt).map((i) => i.id),
+      ['first', '0'],
+    )
+    assert.deepEqual(requiredChecks({ ...node, mode }, null), [])
+    assert.deepEqual(requiredChecks({ ...node, mode, result_block: 'human_confirm' }, attempt), [])
+  }
+})
+test('only claimant can hand over a task and pending external effects block handoff across revisions', () => {
+  const j = { job_id: 'j', claim_actor: 'alice', status: 'waiting_confirmation' }
+  assert.ok(canRelease(j, 'alice', []))
+  assert.ok(!canRelease(j, 'bob', []))
+  assert.ok(!canRelease({ ...j, status: 'running' }, 'alice', []))
+  for (const state of ['requested', 'accepted', 'running', 'reported_complete', 'unknown'])
+    assert.ok(!canRelease(j, 'alice', [{ job_id: 'j', state }]))
+  assert.ok(
+    canRelease(j, 'alice', [
+      { job_id: 'other', state: 'requested' },
+      { job_id: 'j', state: 'effect_verified' },
+    ]),
+  )
 })

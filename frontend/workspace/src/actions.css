@@ -919,3 +919,13 @@
     animation: none;
   }
 }
+
+.aSettings {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.aSettings > .aStack {
+  gap: 6px;
+}

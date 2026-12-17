@@ -1085,7 +1085,12 @@ def figma_delta_flow(g):
         deadline=time.monotonic()+15
         while True:
             value=run_state()
-            if predicate(value): return value
+            # This scenario reads its own evidence. If a write lands between
+            # the access check and the run snapshot, the new attempt is shown
+            # without its private payload. Wait for the next authorized read,
+            # never re-execute or relax the result assertions below.
+            if predicate(value) and not any(a.get('evidence_access') for a in value['attempts']):
+                return value
             assert time.monotonic()<deadline,message
             time.sleep(.05)
 
