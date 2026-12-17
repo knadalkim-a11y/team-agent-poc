@@ -153,6 +153,8 @@ API_TOOL_MODULES = (
 for module in API_TOOL_MODULES:
     WORK_ASSETS["scripts/" + module] = "open_webui/" + module
 WORK_FILES += tuple("open_webui/" + module for module in API_TOOL_MODULES)
+WORK_ASSETS["scripts/ees_workflow_graph.py"] = "open_webui/ees_workflow_graph.py"
+WORK_FILES += (WORK_ASSETS["scripts/ees_workflow_graph.py"],)
 GUIDE_ASSET = "workflow_confluence_guide.json"
 WORK_ASSETS["scripts/" + GUIDE_ASSET] = "open_webui/" + GUIDE_ASSET
 WORK_FILES += (WORK_ASSETS["scripts/" + GUIDE_ASSET],)

@@ -1,0 +1,346 @@
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Braces,
+  ClipboardCheck,
+  Database,
+  Focus,
+  Layers,
+  Minus,
+  Move,
+  Plus,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react'
+import { categories } from './model.js'
+import { clamp, layout } from './layout.js'
+import { Icon, JobIcon, purposeIcons, useSize } from './shared.jsx'
+
+const origin = () => ({ x: 0, y: 0, z: 1, moved: new Map() })
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+function curve(a, b, bend) {
+  const d = distance(a, b) || 1,
+    dx = (b.x - a.x) / d,
+    dy = (b.y - a.y) / d
+  const m = mid(a, b),
+    cx = m.x + dy * bend,
+    cy = m.y - dx * bend
+  function tip(from, r) {
+    const len = Math.hypot(cx - from.x, cy - from.y) || 1
+    return [from.x + ((cx - from.x) * r) / len, from.y + ((cy - from.y) * r) / len].join(' ')
+  }
+  return {
+    d: 'M' + tip(a, a.r) + ' Q' + cx + ' ' + cy + ' ' + tip(b, b.r + 3),
+    x: (cx + m.x) / 2,
+    y: (cy + m.y) / 2,
+  }
+}
+
+function Symbol({ node }) {
+  if (node.cluster && node.stage) return <b className="position">{node.stage.number}</b>
+  if (node.numbered && node.r >= 12) return <b className="position">{node.job.no}</b>
+  if (node.system)
+    return (
+      <>
+        <Database size={node.r * 0.59} />
+        <b>{node.system}</b>
+      </>
+    )
+  const Mark =
+    node.tool || node.apiOnly
+      ? Braces
+      : node.stage
+        ? Layers
+        : node.category
+          ? purposeIcons[node.category]
+          : node.job
+            ? null
+            : ClipboardCheck
+  return Mark ? <Mark size={node.r * 0.96} /> : <JobIcon job={node.job} size={node.r * 0.92} />
+}
+
+export default function Network({ graph, select, selected, label }) {
+  const box = useRef(),
+    gesture = useRef({ points: new Map() })
+  const [width, height] = useSize(box)
+  const [view, setView] = useState(origin)
+  const [history, remember] = useState([])
+  const [hover, setHover] = useState('')
+  const [drag, setDrag] = useState(false)
+  const place = useMemo(() => layout(graph, width, height), [graph, width, height])
+  const current = useRef(view)
+  function apply(v) {
+    current.current = v
+    setView(v)
+  }
+  function checkpoint(before) {
+    remember((items) => [...items.slice(-24), before])
+  }
+  function undo() {
+    if (!history.length) return
+    apply(history.at(-1))
+    remember(history.slice(0, -1))
+  }
+  function reset() {
+    gesture.current = { points: new Map() }
+    apply(origin())
+    remember([])
+    setDrag(false)
+    setHover('')
+  }
+  const identity = JSON.stringify(graph.nodes.map((n) => n.id))
+  useLayoutEffect(reset, [identity])
+  const center = { x: width / 2, y: height / 2 }
+  function adjust(start, anchor, point, zoom) {
+    const z = clamp(zoom, 0.4, 16),
+      s = z / start.z
+    apply({
+      ...start,
+      z,
+      x: point.x - center.x - (anchor.x - center.x - start.x) * s,
+      y: point.y - center.y - (anchor.y - center.y - start.y) * s,
+    })
+  }
+  function zoom(factor, at = center) {
+    adjust(view, at, at, view.z * factor)
+  }
+  function position(e) {
+    const rect = box.current.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+  useLayoutEffect(() => {
+    const el = box.current
+    function wheel(event) {
+      event.preventDefault()
+      const p = position(event),
+        now = current.current
+      adjust(now, p, p, now.z * Math.exp(-clamp(event.deltaY, -140, 140) * 0.0025))
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [width, height])
+  function move(id, p, start) {
+    const moved = new Map(start.moved)
+    moved.set(id, { x: p.x / width, y: p.y / height })
+    apply({ ...start, moved })
+  }
+  function spot(node, v = view) {
+    const p = v.moved.get(node.id)
+    return p ? { x: p.x * width, y: p.y * height } : node
+  }
+  function down(e) {
+    if (e.button !== 0 || e.target.closest('.controls')) return
+    const g = gesture.current,
+      p = position(e)
+    g.block = false
+    g.points.set(e.pointerId, p)
+    if (g.points.size === 2) {
+      const [a, b] = g.points.values()
+      g.pinch = { center: mid(a, b), distance: distance(a, b) || 1 }
+      g.start = current.current
+      g.block = true
+      return
+    }
+    if (g.points.size !== 1) return
+    g.id = e.target.closest('[data-node]')?.dataset.node
+    g.start = current.current
+    g.p = p
+    g.pinch = null
+    g.spot = g.id ? spot(place.get(g.id), g.start) : null
+  }
+  function motion(e) {
+    const g = gesture.current
+    if (!g.points.has(e.pointerId)) return
+    const p = position(e)
+    g.points.set(e.pointerId, p)
+    if (g.pinch) {
+      const [a, b] = g.points.values()
+      if (b) adjust(g.start, g.pinch.center, mid(a, b), (g.start.z * distance(a, b)) / g.pinch.distance)
+      return
+    }
+    if (!g.block && distance(p, g.p) < 5) return
+    if (!g.block) {
+      g.block = true
+      box.current.setPointerCapture(e.pointerId)
+      if (g.id) checkpoint(g.start)
+      setDrag(true)
+    }
+    if (g.spot)
+      move(
+        g.id,
+        { x: g.spot.x + (p.x - g.p.x) / g.start.z, y: g.spot.y + (p.y - g.p.y) / g.start.z },
+        g.start,
+      )
+    else adjust(g.start, g.p, p, g.start.z)
+  }
+  function end(e) {
+    const g = gesture.current
+    g.points.delete(e.pointerId)
+    if (!g.points.size) setDrag(false)
+  }
+  function keyboard(e, node) {
+    const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
+    const direction = arrows[e.key]
+    if (!direction) return
+    e.preventDefault()
+    const n = spot(node),
+      delta = (e.shiftKey ? 28 : 8) / view.z
+    if (!e.repeat) checkpoint(view)
+    move(node.id, { x: n.x + delta * direction[0], y: n.y + delta * direction[1] }, view)
+  }
+  const focus = hover || selected
+  const active = new Set([focus])
+  const points = new Map()
+  for (const node of place.values()) {
+    const p = spot(node),
+      max = node.center ? 42 : 27
+    points.set(node.id, {
+      ...node,
+      x: (p.x - center.x) * view.z + center.x + view.x,
+      y: (p.y - center.y) * view.z + center.y + view.y,
+      r: clamp(node.r * view.z, 3.5, max),
+    })
+  }
+  const seen = new Map()
+  const paths = graph.links.map((link, i) => {
+    const a = points.get(link.a),
+      b = points.get(link.b)
+    if (!a || !b) return null
+    const near = link.a === focus || link.b === focus
+    if (near) {
+      active.add(link.a)
+      active.add(link.b)
+    }
+    const arrow = ['field', 'requires'].includes(link.type)
+    const key = JSON.stringify([link.a, link.b])
+    const repeat = seen.get(key) || 0
+    seen.set(key, repeat + 1)
+    const sameRow = a.row != null && a.row === b.row
+    const arc = sameRow && !arrow ? Math.min(92, Math.abs(a.x - b.x) * 0.11) : 0
+    const path = curve(a, b, arrow ? Math.min(24, distance(a, b) * 0.15) + repeat * 52 : arc)
+    return (
+      <g key={i} className={'wire ' + link.type + (near ? ' near' : focus ? ' dim' : '')}>
+        <path d={path.d} markerEnd={arrow ? 'url(#head-' + link.type + ')' : undefined} />
+        {link.label && (near || (!focus && graph.links.length < 13 && width > 580)) && (
+          <text x={path.x} y={path.y - 4}>
+            {link.label.length > 15 ? link.label.slice(0, 14) + '…' : link.label}
+          </text>
+        )}
+      </g>
+    )
+  })
+  return (
+    <div
+      ref={box}
+      className={'mapCanvas ' + (drag ? 'dragging' : '')}
+      role="group"
+      aria-label={label + ' · 노드를 끌거나 방향키로 이동합니다'}
+      onPointerDown={down}
+      onPointerMove={motion}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onKeyDown={(e) => {
+        if (e.key === '+' || e.key === '=') zoom(1.25)
+        else if (e.key === '-') zoom(0.8)
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault()
+          undo()
+        }
+      }}
+    >
+      <svg width="100%" height="100%" aria-hidden="true" className="links">
+        <defs>
+          {['field', 'requires'].map((type) => (
+            <marker
+              id={'head-' + type}
+              key={type}
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+              refX="6"
+              refY="3.5"
+            >
+              <path d="M0 0 7 3.5 0 7 2 3.5Z" fill={type === 'field' ? '#008c79' : '#5576c8'} />
+            </marker>
+          ))}
+        </defs>
+        {paths}
+      </svg>
+      {[...points.values()].map((node) => {
+        const small = node.r < 12,
+          lit = focus === node.id
+        const labelWidth = node.labelWidth ? Math.min(154, node.labelWidth * view.z) : null
+        const detail =
+          lit ||
+          (node.numbered || node.cluster
+            ? view.z >= 2.2 && (node.r > 16 || node.center)
+            : (node.show ?? node.r >= 14) || node.r >= 16)
+        const text =
+          node.category && node.proc && !node.sub
+            ? node.proc.system_id + ' · ' + categories[node.category]
+            : node.sub
+        const title = node.name + (text ? ' · ' + text : '')
+        const shift = clamp(node.x, Math.min(72, width / 2), Math.max(width / 2, width - 72)) - node.x
+        return (
+          <button
+            key={node.id}
+            type="button"
+            data-node={node.id}
+            title={title}
+            aria-label={title}
+            aria-pressed={selected === node.id}
+            className={[
+              'vertex',
+              node.system ? 'system' : node.center ? 'center' : node.category || 'leaf',
+              focus && !active.has(node.id) ? 'dim' : '',
+              small ? 'tiny' : '',
+              lit ? 'lit' : '',
+            ].join(' ')}
+            style={{ left: node.x, top: node.y, '--d': node.r * 2 + 'px' }}
+            onPointerEnter={() => !drag && setHover(node.id)}
+            onPointerLeave={() => setHover('')}
+            onFocus={() => setHover(node.id)}
+            onBlur={() => setHover('')}
+            onKeyDown={(e) => keyboard(e, node)}
+            onClick={(e) => {
+              if (!e.detail || !gesture.current.block) select(node)
+            }}
+          >
+            <span className="bubble">{(!small || node.center) && <Symbol node={node} />}</span>
+            {detail && !node.system && (
+              <span
+                className="nodeLabel"
+                style={{ width: (!lit && labelWidth) || undefined, marginLeft: shift }}
+              >
+                <b>{node.name}</b>
+                {text && <small>{text}</small>}
+              </span>
+            )}
+          </button>
+        )
+      })}
+      <span className="hint">
+        <Move size={15} /> 드래그로 배치
+      </span>
+      <div className="controls">
+        {!!history.length && (
+          <Icon label="이동 취소" onClick={undo}>
+            <Undo2 size={15} />
+          </Icon>
+        )}
+        <Icon label="축소" onClick={() => zoom(0.8)} disabled={view.z <= 0.4}>
+          <Minus size={15} />
+        </Icon>
+        <button title="100%로 보기" onClick={() => adjust(view, center, center, 1)}>
+          {Math.round(view.z * 100)}%
+        </button>
+        <Icon label="확대" onClick={() => zoom(1.25)} disabled={view.z >= 16}>
+          <Plus size={15} />
+        </Icon>
+        <Icon label="한눈에 보기" onClick={reset}>
+          {view.moved.size ? <RotateCcw size={15} /> : <Focus size={15} />}
+        </Icon>
+      </div>
+    </div>
+  )
+}

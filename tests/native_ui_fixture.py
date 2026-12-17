@@ -272,6 +272,10 @@ class NativeUIHandler(BaseHTTPRequestHandler):
             if path in {"/api/v1/models/list", "/api/v1/knowledge/list",
                         "/api/v1/knowledge/search", "/api/v1/prompts/list", "/api/v1/skills/list"}:
                 return self.send_content({"items": [], "total": 0})
+            if path == "/api/ees-work/workspace/graph" and self.server.workflow:
+                result = asyncio.run(self.server.workflow.workspace_graph(
+                    self.server.user, run_id=query.get("run_id", [""])[0]))
+                return self.send_workflow(result)
             if path == "/api/ees-work/workspace" and self.server.workflow:
                 self.server.workspace_queries.append(query)
                 result = asyncio.run(self.server.workflow.workspace_state(self.server.user,

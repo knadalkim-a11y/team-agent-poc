@@ -1,0 +1,217 @@
+"""Read-only, versioned projections for the EES workflow map.
+
+A job is a position in one procedure version, not its API. A configured
+binding is not evidence of a call. Only an actual attempt's argument
+sources can connect two attempts, within a single authorized run.
+"""
+import json
+import sqlite3
+from urllib.parse import urlsplit
+
+from .ees_workflow_authoring import WorkflowError, _value
+from .ees_workflow_definition import SYSTEMS
+
+
+def _pick(obj, *keys):
+    return {key: obj[key] for key in keys}
+
+
+def _operation(op):
+    # No base addresses, credentials, query values, examples or group IDs.
+    return {**_pick(op, 'id', 'version', 'service_id', 'name', 'purpose', 'method', 'state'),
+            'path': urlsplit(op['url']).path or '/',
+            'inputs': [_pick(item, 'name', 'label', 'type', 'in', 'required') for item in op['inputs']],
+            'fields': [_pick(item, 'path', 'label', 'type') for item in op['fields']]}
+
+
+class _Graph:
+    """All lookups, including the version cache, live for one SQLite read."""
+
+    def __init__(self, service, db, actor, groups):
+        self.service = service
+        self.db = db
+        self.actor = actor
+        self.groups = groups
+        self.read = {}
+        self.current = {op['id']: _operation(op) for op in service.api_catalog._all(db)
+                        if service.api_catalog._allowed(op, groups)}
+        self.pins = {}
+
+    def _api(self, job):
+        binding = job.get('api_binding')
+        if not binding:
+            return None
+        key = (binding['operation_id'], binding['version'])
+        if key not in self.pins:
+            try:
+                # Current ACL, immutable contract. A withdrawn API can still
+                # explain an authorized historical call. This grants no use.
+                operation = self.service.api_catalog.resolve(
+                    self.db, *key, groups=self.groups, evidence=True)
+                self.pins[key] = _operation(operation)
+            except WorkflowError:
+                self.pins[key] = None
+        return self.pins[key]
+
+    def _binding(self, job, nodes, deps):
+        binding = job['api_binding']
+        api = self._api(job)
+        if not api:
+            return {'restricted': True}
+        fields = {item['path'] for item in api['fields']}
+        local = {item['id']: item for item in job.get('inputs', [])}
+        inputs = []
+        for arg in api['inputs']:
+            name = arg['name']
+            source = binding['inputs'].get(name)
+            if source is None:
+                continue
+            item = {'name': name, 'kind': 'unavailable'}
+            if 'constant' in source:
+                item['kind'] = 'constant'
+            elif source.get('context') in ('factory_id', 'system_id'):
+                item['kind'] = source['context']
+            elif 'input' in source and source['input'] in local:
+                field = local[source['input']]
+                item.update(kind='input', label=field.get('name') or field['id'])
+            elif 'result' in source:
+                result = source['result']
+                prior = nodes.get(result['job_id']) if result['job_id'] in deps else None
+                origin = self._api(prior) if prior and result.get('confirmed') is True else None
+                if (origin and result['field'] in prior['api_binding']['outputs']
+                        and any(field['path'] == result['field'] for field in origin['fields'])):
+                    item.update(kind='result', job_id=prior['id'], field=result['field'])
+            inputs.append(item)
+        return {'id': api['id'], 'version': api['version'], 'inputs': inputs,
+                'outputs': [name for name in binding['outputs'] if name in fields]}
+
+    def procedure(self, definition):
+        nodes = definition['nodes']
+        root = next(node for node in nodes.values() if node['type'] == 'p')
+        stages = []
+        for stage_id in root['children']:
+            stage = nodes[stage_id]
+            jobs = []
+            for job_id in stage['children']:
+                job = nodes[job_id]
+                deps = self.service._work_prerequisite_jobs(definition, job_id)
+                item = {**_pick(job, 'id', 'name'), 'mode': job.get('mode', 'human'),
+                        'instructions': _text(job, 'instructions'), 'confirmation': _text(job, 'confirmation_notes'),
+                        'deps': sorted(deps),
+                        'block': job.get('result_block', 'human_confirm')}
+                if job.get('api_binding'):
+                    item['api'] = self._binding(job, nodes, deps)
+                else:
+                    item['inputs'] = [field.get('name') or field['id'] for field in job.get('inputs', [])]
+                jobs.append(item)
+            stages.append({**_pick(stage, 'id', 'name'), 'jobs': jobs,
+                           'instructions': _text(stage, 'instructions')})
+        return {'name': definition['name'], 'description': _text(definition, 'description'),
+                'category': definition.get('category', 'ops'),
+                'mode': definition.get('mode', 'on_demand'), 'scope': definition.get('execution_scope'),
+                'stages': stages}
+
+    def publications(self, systems):
+        rows = self.db.execute(
+            'SELECT d.id,d.system_id,v.version,v.published_at,v.definition FROM work_definitions d '
+            'JOIN work_versions v ON d.id=v.workflow_id AND d.published_version=v.version '
+            'ORDER BY v.published_at DESC,d.id')
+        return [{**_pick(row, 'id', 'system_id', 'version', 'published_at'),
+                 **self.procedure(json.loads(row['definition']))}
+                for row in rows if row['system_id'] in systems]
+
+    def records(self):
+        # The ledger needs counts and the original name, never every result,
+        # chat, setting, decision, draft, or attempt snapshot in the database.
+        rows = self.db.execute(
+            "SELECT r.id,r.workflow_id,r.system_id,r.factory_id,r.version,r.created_at,r.updated_at,"
+            "r.status,r.closed_at,f.name AS factory_name,json_extract(r.snapshot,'$.definition.name') AS name,"
+            "count(CASE WHEN j.status!='excluded' THEN 1 END) AS total,"
+            "count(CASE WHEN j.status='completed' THEN 1 END) AS completed,"
+            "count(CASE WHEN j.status='review_required' THEN 1 END) AS review "
+            "FROM work_runs r LEFT JOIN work_jobs j ON j.run_id=r.id "
+            "LEFT JOIN work_factories f ON f.id=r.factory_id AND f.system_id=r.system_id "
+            "WHERE r.mode!='try' GROUP BY r.id ORDER BY r.created_at DESC,r.id")
+        for row in rows:
+            try:
+                self.service._work_check_run(self.db, self.actor, self.groups, row, read=self.read)
+            except WorkflowError:
+                continue
+            yield dict(row)
+
+    def record(self, run_id, evidence_access):
+        row = self.service._work_real_run(self.db, self.actor, self.groups, run_id, read=self.read)
+        procedure = self.procedure(json.loads(row['snapshot'])['definition'])
+        jobs = {job['id']: job for stage in procedure['stages'] for job in stage['jobs']}
+        for state in self.db.execute(
+                'SELECT job_id,status,current_attempt FROM work_jobs WHERE run_id=?', (run_id,)):
+            jobs[state['job_id']].update(_pick(state, 'status', 'current_attempt'))
+        attempts = self.service._work_view_attempts(self.db, self.actor, run_id, evidence_access)
+        timeline = []
+        for attempt in attempts.values():
+            job = jobs[attempt['job_id']]
+            visible = not (attempt.get('evidence_access') or job.get('api', {}).get('restricted'))
+            refs = attempt['snapshot'].get('argument_sources', {}) if visible else {}
+            links = []
+            for field in job.get('api', {}).get('inputs', []):
+                if field['kind'] != 'result':
+                    continue
+                ref = refs.get(field['name'], {})
+                source = attempts.get(ref.get('attempt_id'))
+                if (source and not source.get('evidence_access')
+                        and source['job_id'] == ref.get('job_id') == field['job_id']):
+                    links.append({**_pick(field, 'name', 'job_id', 'field'),
+                                  'attempt_id': source['id'], 'number': source['number']})
+            timeline.append({**_pick(attempt, 'id', 'job_id', 'status', 'number', 'created_at', 'finished_at'),
+                             'restricted': not visible, 'sources': links})
+        return {**_pick(row, 'id', 'workflow_id', 'system_id', 'factory_id', 'version', 'status'),
+                **procedure, 'attempts': sorted(timeline, key=lambda item: (item['created_at'], item['number']))}
+
+    def project(self, capabilities, run_id, evidence_access):
+        systems = [system for system in (*SYSTEMS, 'COMMON')
+                   if self.service._work_system_visible(self.db, self.actor, self.groups, system, read=self.read)]
+        managed = []
+        for system in systems:
+            try:
+                self.service._work_authorize_scope(
+                    self.db, self.actor, self.groups, system, '', 'manager', read=self.read)
+                managed.append(system)
+            except WorkflowError:
+                pass
+        visible = {op['service_id'] for op in self.current.values()}
+        services = [dict(row) for row in self.db.execute('SELECT id,name FROM work_api_services ORDER BY name,id')
+                    if row['id'] in visible]
+        workflows = self.publications(systems)
+        record = self.record(run_id, evidence_access) if run_id else None
+        return {'ok': True, 'actor_id': capabilities['actor_id'], 'name': _value(self.actor, 'name', ''),
+                'is_admin': capabilities['is_admin'], 'systems': systems, 'managed_systems': managed,
+                'workflows': workflows, 'runs': list(self.records()), 'record': record, 'services': services,
+                'apis': list(self.current.values()),
+                'versions': [op for op in self.pins.values()
+                             if op and self.current.get(op['id'], {}).get('version') != op['version']]}
+
+
+def _text(obj, key):
+    return obj[key] if isinstance(obj.get(key), str) else ''
+
+
+async def workspace_graph(service, user, run_id=''):
+    try:
+        actor, caps, groups = await service._work_actor(user)
+        access = set()
+        if run_id:
+            # Exclude private trial windows before any evidence/source lookups.
+            with service._db() as db:
+                service._work_real_run(db, actor, groups, run_id)
+            access = await service._work_evidence_access(actor, groups, run_id)
+            current, current_caps, current_groups = await service._work_actor(actor)
+            if caps != current_caps or groups != current_groups:
+                access = set()
+            actor, caps, groups = current, current_caps, current_groups
+        with service._db() as db:
+            return _Graph(service, db, actor, groups).project(caps, run_id, access)
+    except WorkflowError as error:
+        return {'ok': False, 'error': {'code': error.code, 'message': error.message}}
+    except (sqlite3.Error, ValueError, TypeError, KeyError, StopIteration):
+        return {'ok': False, 'error': {'code': 'workspace_unavailable',
+                                       'message': '업무 지도를 불러오지 못했습니다. 기존 자료는 그대로입니다.'}}
