@@ -4,13 +4,14 @@
 
 ## 사내 적용본
 
+- **실행 보고와 확인을 구분** — 사용자는 [48·50번 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령을 실행했다고 알렸다. 성공 여부·기동한 SHA는 미확인이다. [63번](mockups/ees-work/unified-20261216/README.md)은 제품 구현과 배포 준비 대상이며 사내 확인 전이다.
 - **사내 적용 완료, 동료 확인 전** — 사용자 보고로 [47차](mockups/ees-work/handoff-20261214/README.md) [PR #190 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/190) `90e7209e302e` 적용을 확인했다. [전체 검사와 프로그램 생성](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49410024096)은 GitHub 기록이다. 현장 적용 일시는 미확인이다.
 - **이전 기록** — [29번 등록](../evals/registration-20261213.md), [24번 목록 개선](../evals/stage-list-20261213.md), [40번 게시 업무](mockups/ees-work/gsop-40-20261214/README.md)와 [9e10a9fd 복구·기동 확인](../evals/gsop-40-20261214.md#onsite-40) · [이전 적용본](../evals/status-history-20261211.md#2026-12-11--사내-적용본-main-38c32e6) · [CHANGELOG](../CHANGELOG.md)
 - **사내 확인** — [41차](mockups/ees-work/published-20261214/README.md) 변경 이후 사용자가 업무 재선택 시 최신 게시본이 정상 표시된다고 확인했다. 당시의 전체 배포 SHA는 미확인이다. [기존 현상](../evals/gsop-40-20261214.md#published-41)
 
 ## 다음 하나
 
-**다음은 [등록에서 실행까지](../evals/scenarios.md#workflow-usability)의 사내 사용성 확인이다.** [47차 적용본](mockups/ees-work/handoff-20261214/README.md)에서 처음 쓰는 담당자가 앞 작업의 결과를 후속 입력으로 연결하고 확정하는 과정을 확인한다. 48·50번 화면은 사내 적용 전이다. 적용 후에는 [첫 절차 등록](07-team-quickstart.md#first-procedure-20261117), 긴 절차에서 작업 찾기, 실제 전달값과 재실행 후 바뀐 값 구분을 함께 본다.
+**다음은 [63번](mockups/ees-work/unified-20261216/README.md)의 사내 적용과 현장 확인이다.** 상단 [업무 지도](07-team-quickstart.md#workspace-63)에서 평소의 게시 절차 → 단계 → 작업 → API 입력 출처와 기존 회차까지 찾는다. [등록에서 실행까지](../evals/scenarios.md#workflow-usability) 담당자가 직접 확인한 사례를 바탕으로 대상 역할과 절차 간 인계 조건의 저장 방법을 검토한다.
 
 <a id="delivery-plan"></a>
 
@@ -34,6 +35,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | 64번은 별도 비교판 | [63번](mockups/ees-work/design-mock-63-unified.html) 지정·구현 | [제품 검증](../evals/workspace-63-20261217.md) · 현장 데이터와 권한 확인 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -92,7 +94,7 @@
 
 ## 최근 점검
 
-2026-12-15 [등록 미리보기와 업무 데이터 흐름](../evals/flow-50-product-20261215.md)을 개발 환경에서 검증했다. 사내 적용 전이다. [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
+2026-12-17 [63번 업무 지도와 실제 백엔드](../evals/workspace-63-20261217.md)를 합성 자료와 배포용 패키지로 검증했다. [등록·업무 데이터 흐름](../evals/flow-50-product-20261215.md) · [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
 
 ## 목표별 구현 현황
 
@@ -104,4 +106,4 @@
 | 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 입력·결과 연결, 실행 때 호출](specs/shared-tools.md#api-tools-v11). 12-11: 서비스 추가·이름 변경([25번 2판](mockups/ees-work/TASK.md#tool-services-20261208)), 도구 상세(26번 2판, [대조](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210)) | 실제 사내 업무 API(EMS/APC/FDC)에 연결해 확인한 기록이 없음 |
 | 3. 워크플로우를 API로 제공 | 없다. `/api/ees-work/*`는 로그인한 사용자의 화면용이다 | 정할 것 넷([README](../README.md#프로젝트-목표)) → 설계 |
 | 4. 사람이 직접 실행하며 확인 | 게시 전 [시험해 보기](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), 게시한 절차의 실행·판정·여럿이 이어받기. [40번](mockups/ees-work/gsop-40-20261214/README.md)에 API 연결 표시, [41번](mockups/ees-work/published-20261214/README.md)에서 진행 건 직접 선택 | 시험에서 끝낼 수 없는 작업 종류, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
-| 5. 진행 현황 관리·모니터링 | 한 진행 건 안의 단계별 완료 수와 손볼 작업·대기 표시만 있다. 여러 업무를 모아 보는 화면은 제품에 없다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. [대시보드 조회 범위](../README.md#프로젝트-목표)는 설계 단계 | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |
+| 5. 진행 현황 관리·모니터링 | 실행 기록에서 여러 절차의 회차와 진행 상태를 확인하고 해당 작업을 열 수 있다. 공장·시스템별 대시보드는 설계 중이다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. [대시보드 조회 범위](../README.md#프로젝트-목표)는 설계 단계 | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |
