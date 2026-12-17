@@ -1,0 +1,651 @@
+import { useConfirmation } from './Confirmation'
+import React, { useEffect, useState, useMemo, useRef } from 'react'
+import {
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  CircleMinus,
+  FlaskConical,
+  History,
+  LockKeyhole,
+  Play,
+  RefreshCw,
+  ChevronRight,
+} from 'lucide-react'
+import { useWork, Modal, State, Icon } from './shared.jsx'
+import { categories, closed, date } from './model.js'
+import { Banner, Road, Field, Wait, useLoad, useAction, Message } from './ActionUI.jsx'
+import {
+  startingFactory,
+  outline,
+  assertVersion,
+  newId,
+  canStartAt,
+  canFinishRun,
+  availableJob,
+  progressText,
+} from './actions.js'
+import Task from './Task.jsx'
+
+const titleOf = (action) =>
+  action.kind === 'trial' ? '초안 시험' : action.kind === 'record' ? '업무 수행' : '수행 준비'
+const paramsOf = (action) => ({
+  workflow_id: action.workflowId,
+  system_id: action.systemId,
+  ...(action.factoryId ? { factory_id: action.factoryId } : {}),
+})
+export default function Perform(props) {
+  const { action, bridge } = props
+  const state = useLoad(async (signal) => {
+    const target = paramsOf(action)
+    const ws = await bridge.inspect(
+      'state',
+      { ...target, ...(action.runId ? { run_id: action.runId } : {}) },
+      signal,
+    )
+    if (action.runId) {
+      if (ws.run?.id !== action.runId || ws.run.workflow_id !== action.workflowId)
+        throw Error('해당 회차를 열 수 없습니다.')
+    } else {
+      assertVersion(ws.workflow, action)
+      if (action.kind === 'trial' && (!ws.workflow.draft || action.draftHash !== ws.workflow.draft_hash))
+        throw Error('저장된 초안이 변경되었습니다. 다시 열어 주세요.')
+    }
+    return ws
+  }, [])
+  return state.value ? (
+    <Session key={state.value.run?.id || action.key} ws={state.value} {...props} />
+  ) : (
+    <Wait state={state} title={titleOf(action)} />
+  )
+}
+function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
+  const ask = useConfirmation()
+  const { Header, initial } = useWork()
+  const trial = action.kind === 'trial'
+  const [run, setRun] = useState(action.runId ? ws.run : null)
+  const [error, setError] = useState('')
+  const [offline, setOffline] = useState(false)
+  const [operations, setOperations] = useState(null)
+  const request = useAction(locks)
+  const def = run?.definition || (trial ? ws.workflow.draft : ws.workflow.published)
+  const flow = useMemo(() => outline(def), [def])
+  const factories = ws.factories.filter((f) => f.system_id === action.systemId)
+  const [factory, choose] = useState(() =>
+    startingFactory(def.execution_scope, action.factoryId || initial.factory, factories),
+  )
+  const needFactory = def.execution_scope === 'factory'
+  const allowFactory = def.execution_scope !== 'system'
+  const target = { ...paramsOf(action), factory_id: allowFactory ? factory : '' }
+  const allowed = (id) => trial || canStartAt(ws.capabilities.start_access, action.systemId, id)
+  const readOnly = !allowed(target.factory_id) && (!needFactory || !!factory)
+  // Only this signed-in window holds the key, and a trial never becomes a real run.
+  const [windowKey] = useState(() => {
+    if (!trial) return ''
+    bridge.memory.tryWindow ??= newId('try')
+    return bridge.memory.tryWindow
+  })
+  const trialKey = trial ? { try_window: windowKey } : {}
+  const previous = useLoad(
+    async (signal) => {
+      if (!trial || (needFactory && !factory)) return null
+      return (await bridge.inspect('trial', { ...target, ...trialKey }, signal)).try || false
+    },
+    [factory],
+  )
+  const active = useRef(true)
+  const serial = useRef(0)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      serial.current++
+    }
+  }, [])
+  async function read(id, op = false) {
+    const current = ++serial.current
+    try {
+      const scope = { ...paramsOf(action), run_id: id }
+      const state = trial
+        ? await bridge.inspect('trial', { ...target, ...trialKey })
+        : await bridge.inspect('state', scope)
+      if (!active.current || serial.current !== current) return
+      const next = trial ? state.try : state.run
+      if (!next || next.id !== id || next.workflow_id !== action.workflowId)
+        throw Error('회차에 접근할 수 없습니다.')
+      setRun((prev) => (prev && next.revision < prev.revision ? prev : next))
+      setError('')
+      setOffline(false)
+      if (trial) setOperations(state.operations)
+      else if (op) {
+        const ops = await bridge
+          .inspect('operations', { system_id: next.system_id, run_id: id })
+          .catch(() => null)
+        if (active.current && current === serial.current) setOperations(ops)
+      }
+    } catch (e) {
+      if (!active.current || current !== serial.current) return
+      // An unavailable server must not discard a pending judgment. Permission
+      // errors and missing runs still hide the entire snapshot immediately.
+      if (e instanceof TypeError || e.status >= 500 || e.status === 429) setOffline(true)
+      else setError(e.message || '회차를 다시 확인하세요.')
+    }
+  }
+  async function start(restart = false) {
+    const prior = previous.value
+    const command = trial
+      ? {
+          action: restart ? 'try_restart' : 'try_open',
+          ...trialKey,
+          ...(restart ? { run_id: prior.id } : {}),
+        }
+      : { action: 'start_run', version: action.version, inputs: {} }
+    const current = await bridge.inspect('state', target)
+    assertVersion(current.workflow, action)
+    if (!trial && !canStartAt(current.capabilities.start_access, action.systemId, target.factory_id))
+      throw Error('이 위치의 수행 권한이 변경되었습니다. 절차를 다시 열어 주세요.')
+    if (trial && action.draftHash !== current.workflow.draft_hash)
+      throw Error('초안이 변경되었습니다. 편집기를 다시 열어 주세요.')
+    if (
+      restart &&
+      !(await ask(
+        '시험을 다시 시작할까요?',
+        '이 창의 시험 내역을 지우고 저장한 초안으로 시작합니다. 실제 회차는 유지됩니다.',
+        '시험 다시 시작',
+        true,
+      ))
+    )
+      return
+    const res = await bridge.submit({
+      ...target,
+      ...command,
+      expected_revision: restart ? prior.revision : current.workflow.revision,
+    })
+    if (!res.run) throw Error('진행 중인 업무를 확인해 주세요.')
+    setRun(res.run)
+  }
+  const running = run && Object.values(run.jobs).some((j) => j.status === 'running')
+  useEffect(() => {
+    if (!run?.id) return
+    void read(run.id, true)
+    const sync = () => {
+      if (!locks.pending && !document.hidden) void read(run.id, true)
+    }
+    const timer = setInterval(sync, running ? 2000 : 30000)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', sync)
+      serial.current++
+    }
+  }, [run?.id, running])
+  async function send(command) {
+    serial.current++
+    const result = await bridge.submit({
+      ...command,
+      run_id: run.id,
+      expected_revision: run.revision,
+      ...trialKey,
+    })
+    locks.dirty = false
+    if (result.run?.id === run.id) setRun(result.run)
+    await read(run.id, true)
+    return result
+  }
+  const edit = () =>
+    replaceAction({ kind: 'edit', systemId: action.systemId, workflowId: action.workflowId })
+  if (error) return <Wait title="업무 수행" state={{ error, reload: () => read(run.id, true) }} />
+  if (run)
+    return (
+      <Run
+        {...{
+          action,
+          locks,
+          run,
+          flow,
+          operations,
+          ws,
+          request,
+          send,
+          edit,
+          finish,
+          read,
+          trial,
+          bridge,
+          loadOptions: (query, signal) => bridge.inspect('options', { ...query, ...trialKey }, signal),
+          offline,
+        }}
+      />
+    )
+  const existing = trial && previous.value
+  const opened = (ws.workflow_active_runs || []).filter(
+    (r) => !closed(r) && (!target.factory_id || r.factory_id === target.factory_id),
+  )
+  const multiple = ['periodic', 'emergency'].includes(def.mode) || def.category === 'incident'
+  const resumeOnly = !trial && !multiple && opened.some((r) => (r.factory_id || '') === target.factory_id)
+  return (
+    <>
+      <Header title={titleOf(action)}>
+        {trial && (
+          <button className="btn" disabled={request.pending} onClick={edit}>
+            편집으로
+          </button>
+        )}
+      </Header>
+      <div className="aPrep">
+        <div className="aStack">
+          <div className="aKicker">
+            <span>{def.system_id}</span>
+            <span>{categories[def.category]}</span>
+            <span>{trial ? '저장한 초안' : '게시 ' + action.version + '판'}</span>
+          </div>
+          <h2>{def.name}</h2>
+          <p>{def.description || '업무 범위와 순서를 확인하세요.'}</p>
+          {allowFactory && (needFactory || factories.length > 0) && (
+            <Field
+              label="공장"
+              disabled={request.pending}
+              options={[
+                ['', needFactory ? '공장 선택' : '공장 지정 안 함' + (allowed('') ? '' : ' · 조회 전용')],
+                ...factories.map((f) => [f.id, allowed(f.id) ? f.name : f.name + ' · 조회 전용']),
+              ]}
+              value={factory}
+              change={choose}
+            />
+          )}
+          {!trial && opened.length > 0 && (
+            <div className="aList">
+              <h3>진행 중인 업무</h3>
+              {opened.map((r) => (
+                <button
+                  className="jump"
+                  key={r.id}
+                  disabled={request.pending}
+                  onClick={() =>
+                    replaceAction({
+                      kind: 'record',
+                      systemId: r.system_id,
+                      factoryId: r.factory_id,
+                      workflowId: r.workflow_id,
+                      runId: r.id,
+                    })
+                  }
+                >
+                  <History size={16} />
+                  <span>
+                    <b>
+                      {r.version}판 · {date(r.created_at)}
+                    </b>
+                    <small>{factories.find((f) => f.id === r.factory_id)?.name || r.system_id}</small>
+                  </span>
+                  {ws.runs.find((item) => item.id === r.id)?.can_write ? '이어서 수행' : '회차 보기'}
+                  <ChevronRight size={16} />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="aList">
+            <div className="row">
+              <h3>작업 순서</h3>
+              <span className="grow" />
+              <small>
+                {flow.stages.length}단계 · 작업 {flow.jobs.length}개
+              </small>
+            </div>
+            {flow.stages.map((s) => (
+              <details key={s.node.id} className="aDetails">
+                <summary>
+                  {s.no}단계　{s.node.name} · {s.items.length}개
+                </summary>
+                {s.items.map((j) => (
+                  <p key={j.node.id}>
+                    {j.no} {j.node.name}　
+                    <small>{j.node.api_binding ? 'API' : j.node.mode === 'ai' ? 'AI' : '담당자'}</small>
+                  </p>
+                ))}
+              </details>
+            ))}
+          </div>
+        </div>
+        <div className="aPrepTail">
+          <p className="aHint">
+            {readOnly
+              ? '이 위치에서는 조회만 가능합니다. 새 회차를 시작하려면 수행 권한이 필요합니다.'
+              : needFactory && !factory
+                ? '공장을 선택하면 수행 권한과 진행 중인 회차를 확인할 수 있습니다.'
+                : resumeOnly
+                  ? '이미 진행 중인 회차가 있습니다. 위에서 이어서 수행하세요.'
+                  : trial
+                    ? '본인만 볼 수 있는 시험 회차입니다. 실적에서 제외됩니다. 조회를 실행하면 실제 API를 호출합니다.'
+                    : '시작하면 새 회차가 기록됩니다. 도구 호출과 판정은 각 작업에서 진행합니다.'}
+          </p>
+          {existing && (
+            <p className="aHint">
+              {existing.try.draft_hash === action.draftHash
+                ? '이 창에서 수행한 시험이 있습니다.'
+                : '저장한 초안과 이전 시험의 판이 다릅니다.'}{' '}
+              {progressText(existing.progress)}
+            </p>
+          )}
+          {trial && previous.error && <Wait state={previous} inline />}
+          <Message state={request} />
+          <div className="row wrap">
+            <button className="btn" onClick={back} disabled={request.pending}>
+              돌아가기
+            </button>
+            <div className="grow" />
+            {existing && (
+              <button
+                className="btn"
+                disabled={request.pending}
+                onClick={() => request.run(() => start(true))}
+              >
+                처음부터 시험
+              </button>
+            )}
+            <button
+              className="btn primary"
+              disabled={
+                request.pending ||
+                readOnly ||
+                resumeOnly ||
+                (needFactory && !factory) ||
+                (trial && previous.value == null)
+              }
+              onClick={() => request.run(() => start())}
+            >
+              {trial ? <FlaskConical size={16} /> : <Play size={16} />}
+              {readOnly
+                ? '조회 전용'
+                : trial
+                  ? existing
+                    ? '이전 시험 계속'
+                    : '시험 시작'
+                  : opened.length
+                    ? '새 회차 시작'
+                    : '업무 시작'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Run(props) {
+  const ask = useConfirmation()
+  const { action, locks, run, flow, request, send, edit, finish, read, trial, offline } = props
+  const { Header } = useWork()
+  const { stages, jobs } = flow
+  const progress = run.progress
+  const initial =
+    jobs.find((j) => j.node.id === action.jobId) ||
+    jobs.find((j) => !['completed', 'excluded'].includes(run.jobs[j.node.id]?.status)) ||
+    jobs[0]
+  const [jid, setId] = useState(initial?.node.id)
+  const [focus, focusAttempt] = useState(action.attemptId || '')
+  const [reader, show] = useState(false)
+  const [ending, end] = useState('')
+  const [reason, setReason] = useState('')
+  const road = useRef()
+  const selected = jobs.find((j) => j.node.id === jid) || initial
+  const finished = closed(run)
+  const complete = canFinishRun(run, jobs)
+  const allExcluded = complete && progress.total === 0
+  const unlocked = (id) => availableJob(run, id)
+  const pick = async (key, attemptId = '') => {
+    if (key === jid || locks.pending) return
+    if (
+      locks.dirty &&
+      !(await ask(
+        '다른 작업으로 이동할까요?',
+        '저장하지 않은 입력은 사라집니다.',
+        '입력 버리고 이동',
+        true,
+      ))
+    )
+      return
+    locks.dirty = false
+    request.setError('')
+    request.setNotice('')
+    focusAttempt(attemptId)
+    setId(key)
+  }
+  const done = async () => {
+    if (
+      !locks.pending &&
+      (!locks.dirty ||
+        (await ask(
+          '이 화면에서 나갈까요?',
+          '저장하지 않은 입력은 사라집니다.',
+          '저장하지 않고 이동',
+          true,
+        )))
+    ) {
+      if (trial) edit()
+      else finish({ space: 'records', run: run.id, job: jid, attempt: focus })
+    }
+  }
+  async function close() {
+    await send({ action: ending, reason })
+    end('')
+    if (!trial)
+      finish(
+        { space: 'records', run: run.id, job: jid },
+        ending === 'close_run' ? '업무를 마쳤습니다.' : '업무 취소를 기록했습니다.',
+      )
+    else edit()
+  }
+  useEffect(() => {
+    road.current?.querySelector('[aria-current=step]')?.scrollIntoView({ block: 'nearest' })
+  }, [jid])
+  return (
+    <>
+      <Header
+        title={trial ? '초안 시험' : finished ? '수행 결과' : !run.can_write ? '회차 조회' : '업무 수행'}
+      >
+        <button className="btn" disabled={request.pending} onClick={() => show(true)}>
+          <BookOpen size={15} />
+          GSOP<span className="aWide"> 읽기</span>
+        </button>
+        <button className="btn" disabled={request.pending} onClick={done}>
+          <History size={15} />
+          {trial ? '편집으로' : '실행 기록'}
+        </button>
+        {!finished && !trial && run.can_write && complete && (
+          <button
+            className="btn primary"
+            disabled={offline || request.pending || locks.dirty}
+            onClick={() => end('close_run')}
+          >
+            수행 마치기
+          </button>
+        )}
+      </Header>
+      <div className="aSurface" data-perform63="">
+        <Banner
+          labels={[
+            run.system_id,
+            run.factory?.name,
+            trial ? '시험 회차' : '게시 ' + run.version + '판',
+            categories[run.definition.category],
+            date(run.created_at),
+          ]}
+          title={run.definition.name}
+        >
+          <div className="row">
+            <State value={run.status} />
+            <Icon
+              label="회차 새로고침"
+              disabled={request.pending}
+              onClick={() => request.run(() => read(run.id, true))}
+            >
+              <RefreshCw size={16} />
+            </Icon>
+            {!finished && !trial && run.can_write && (
+              <button
+                className="link aCancel"
+                disabled={offline || locks.dirty || request.pending}
+                onClick={() => end('cancel_run')}
+              >
+                수행 취소
+              </button>
+            )}
+          </div>
+        </Banner>
+        {trial && run.try.draft_hash !== action.draftHash && (
+          <div className="aMessage err" role="alert">
+            저장한 초안과 다른 판의 시험입니다. 편집으로 돌아가 처음부터 시험할 수 있습니다.
+          </div>
+        )}
+        {offline && (
+          <div className="aMessage err" role="alert">
+            회차를 갱신하지 못했습니다. 입력은 유지됩니다. 연결을 확인하고 회차를 새로고침하세요.
+          </div>
+        )}
+        <div className="aLayout" ref={road} inert={offline}>
+          <Road title="작업 순서" count={progressText(progress)}>
+            {!allExcluded && (
+              <progress
+                aria-label="업무 진행률"
+                value={progress.completed + progress.confirmed_partial}
+                max={Math.max(1, progress.total)}
+              />
+            )}
+            {stages.map((s) => (
+              <section key={s.node.id}>
+                <div className="aGroup">
+                  <b>
+                    {String(s.no).padStart(2, '0')}　{s.node.name}
+                  </b>
+                  <small>
+                    {s.items.length > 0 &&
+                    s.items.every((j) => run.jobs[j.node.id]?.status === 'excluded')
+                      ? '대상 없음'
+                      : s.items.filter((j) => run.jobs[j.node.id]?.status === 'completed').length +
+                        '/' +
+                        s.items.filter((j) => run.jobs[j.node.id]?.status !== 'excluded').length}
+                  </small>
+                </div>
+                {s.items.map(({ node, no }) => {
+                  const done = run.jobs[node.id]?.status === 'completed'
+                  const excluded = run.jobs[node.id]?.status === 'excluded'
+                  const Glyph = done
+                    ? CheckCircle2
+                    : excluded
+                      ? CircleMinus
+                      : unlocked(node.id)
+                        ? Circle
+                        : LockKeyhole
+                  return (
+                    <button
+                      className={'aLink ' + (done ? 'done' : '')}
+                      disabled={request.pending}
+                      key={node.id}
+                      aria-current={node.id === jid ? 'step' : undefined}
+                      onClick={() => pick(node.id)}
+                    >
+                      <Glyph size={14} />
+                      <span>
+                        {no} {node.name}
+                      </span>
+                    </button>
+                  )
+                })}
+              </section>
+            ))}
+          </Road>
+          <div className="aBody">
+            <select
+              aria-label="수행할 작업 선택"
+              disabled={request.pending}
+              className="aMobile"
+              value={jid}
+              onChange={(e) => pick(e.target.value)}
+            >
+              {jobs.map((j) => (
+                <option key={j.node.id} value={j.node.id}>
+                  {j.no} {j.node.name}
+                </option>
+              ))}
+            </select>
+            {selected && (
+              <Task
+                key={jid}
+                {...props}
+                {...{ selected, pick, finished, complete, unlocked, focus, focusAttempt }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {reader && (
+        <Modal title={'GSOP · ' + run.definition.name} large close={() => show(false)}>
+          <div className="aStack">
+            {stages.map((s) => (
+              <section key={s.node.id} className="aList">
+                <h3>
+                  {s.no}단계 · {s.node.name}
+                </h3>
+                <p>{s.node.instructions || s.node.description}</p>
+                {s.items.map((j) => (
+                  <button
+                    className="jump"
+                    key={j.node.id}
+                    onClick={() => {
+                      show(false)
+                      pick(j.node.id)
+                    }}
+                  >
+                    <span>
+                      <b>
+                        {j.no} {j.node.name}
+                      </b>
+                      <small>{j.node.instructions || j.node.description}</small>
+                      {j.node.completion?.rule && <small>완료 기준 · {j.node.completion.rule}</small>}
+                    </span>
+                    <ChevronRight size={15} />
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {ending && (
+        <Modal
+          title={ending === 'close_run' ? '수행 마치기' : '수행 취소'}
+          close={() => {
+            if (!locks.pending) end('')
+          }}
+        >
+          <div className="aStack">
+            <b>{run.definition.name}</b>
+            {ending === 'close_run' ? (
+              <p>
+                {allExcluded
+                  ? '모든 작업이 수행 조건에서 제외되었습니다. 제외 내역을 남기고 이번 회차를 마칠까요?'
+                  : '완료한 작업의 판정과 결과를 기록하고 이번 회차를 마칠까요?'}
+              </p>
+            ) : (
+              <Field label="취소 사유" rows={3} value={reason} change={setReason} />
+            )}
+            <Message state={request} />
+            <div className="row">
+              <button className="btn" disabled={request.pending} onClick={() => end('')}>
+                돌아가기
+              </button>
+              <button
+                className="btn primary"
+                disabled={offline || request.pending || (ending === 'cancel_run' && !reason.trim())}
+                onClick={() => request.run(close)}
+              >
+                {ending === 'close_run' ? '마치기' : '취소 기록'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}

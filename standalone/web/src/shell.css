@@ -1,0 +1,630 @@
+body {
+  height: 100%;
+  margin: 0;
+  color: var(--ink);
+  font:
+    455 14.7px/1.48 'Inter Variable',
+    'Noto Sans KR Variable',
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+}
+[hidden] {
+  display: none !important;
+}
+#root {
+  height: 100dvh;
+}
+.identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  letter-spacing: -0.04em;
+  font-weight: 715;
+  color: var(--ink);
+}
+.identity img {
+  filter: drop-shadow(0 2px 3px #1c49bd18);
+}
+.start {
+  height: 100%;
+}
+.login {
+  overflow: auto;
+  padding: 24px 18px;
+  background-color: #f6f8fc;
+  background-image: radial-gradient(#ccd9ed 0.75px, transparent 1px);
+  background-size: 23px 23px;
+}
+.loginSheet {
+  margin: auto;
+  width: min(422px, 100%);
+  padding: 39px 44px 33px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 2px 3px #0f214508,
+    0 14px 42px #283c6209;
+}
+.loginSheet h1 {
+  font-size: 25px;
+  line-height: 1.45;
+  letter-spacing: -0.04em;
+  margin: 34px 0 21px;
+  white-space: normal;
+}
+.loginSheet .link {
+  margin: 15px auto 0;
+  display: flex;
+}
+.loginHelp {
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.68;
+  color: var(--muted);
+  margin: 21px 0 0;
+}
+.identityForm,
+.directoryFields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.identityField {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 610;
+}
+.identityField :is(input, select, textarea),
+.secret,
+.findInput {
+  background: white;
+  width: 100%;
+  height: 42px;
+  font:
+    455 14px/1.45 'Inter Variable',
+    'Noto Sans KR Variable',
+    sans-serif;
+  letter-spacing: -0.015em;
+  padding: 0 12px;
+  border: 1px solid #c9d5e6;
+  border-radius: 8px;
+  color: var(--ink);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.identityField input:read-only {
+  background: var(--wash);
+  color: var(--muted);
+}
+.identityField textarea {
+  height: auto;
+  padding-block: 10px;
+  resize: vertical;
+  font: 13px/1.7 var(--mono);
+}
+.identityField :is(input, select, textarea):focus,
+.secret:focus-within,
+.findInput:focus-within {
+  outline: 0;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #2457da16;
+}
+.secret,
+.findInput {
+  display: flex;
+  align-items: center;
+  padding: 0 3px 0 0;
+}
+.secret input,
+.findInput input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.secret input:focus,
+.findInput input:focus-visible {
+  box-shadow: none;
+  outline: 0;
+}
+.secret .icon {
+  color: var(--muted);
+}
+.identitySubmit.btn {
+  height: 44px;
+  margin-top: 6px;
+  gap: 8px;
+  font-size: 14px;
+}
+.formIssue {
+  margin: 0;
+  font-size: 13px;
+  color: #ac291a;
+  line-height: 1.6;
+}
+.formHint {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 13px;
+}
+.profile {
+  text-align: left;
+}
+.profile:hover {
+  color: var(--blue);
+}
+.profile svg {
+  color: var(--muted);
+}
+.accountSheet {
+  width: min(398px, 95vw);
+}
+.profileMenu strong {
+  font-size: 16px;
+}
+.profileActions {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.profileActions .jump {
+  padding: 11px 6px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.finder {
+  width: min(596px, 96vw);
+}
+.finder .sheetContent {
+  padding: 14px 16px 0;
+  display: flex;
+  flex-direction: column;
+}
+.findInput {
+  padding: 0 13px;
+  flex: none;
+  gap: 9px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.findInput input {
+  color: var(--ink);
+}
+#found-items {
+  overflow: auto;
+  max-height: min(47dvh, 420px);
+  min-height: 0;
+  margin-inline: -4px;
+}
+.findRow,
+.adminRow {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  padding: 11px 12px;
+  align-items: center;
+  text-align: left;
+  color: var(--text);
+  font-size: 13px;
+}
+.findRow > span,
+.adminRow > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.findRow strong,
+.findRow small,
+.adminRow strong,
+.adminRow small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-weight: 460;
+}
+.findRow strong,
+.adminRow strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 625;
+}
+.findRow {
+  border-radius: 8px;
+}
+.findRow svg:last-child {
+  opacity: 0;
+}
+.findRow[aria-selected='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.findRow[aria-selected='true'] svg:last-child {
+  opacity: 1;
+}
+.findRow[aria-selected='false']:hover,
+.adminRow:hover:not(:disabled) {
+  background: var(--hover);
+}
+.findEmpty {
+  margin: 0;
+  padding: 45px 10px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.finder footer {
+  margin: 9px -16px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.finder footer kbd:not(:nth-child(2)) {
+  margin-left: 7px;
+}
+.adminSheet.large {
+  width: min(720px, 94vw);
+}
+.adminSheet .sheetContent {
+  padding: 0;
+  height: min(650px, 79dvh);
+  display: flex;
+  flex-direction: column;
+}
+.adminSheet .sheetContent > .formIssue {
+  color: #ac291a;
+  padding: 10px 22px;
+  margin: 0;
+}
+.directoryTabs {
+  padding: 0 20px;
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.directoryTabs button {
+  font-size: 13.5px;
+  font-weight: 575;
+  min-height: 46px;
+  flex: none;
+  padding-inline: 2px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.directoryTabs button[aria-current] {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.directoryBar,
+.directorySubmit {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.directoryBar h3 {
+  margin: 0;
+}
+.directoryBar .search {
+  flex: 1;
+  min-width: 0;
+  max-width: 300px;
+}
+.adminRows {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px;
+}
+.adminRow {
+  min-height: 65px;
+  border-bottom: 1px solid var(--hair);
+}
+.adminRow > span:nth-child(2) {
+  text-align: right;
+  max-width: 43%;
+}
+.directoryForm {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.directorySubmit {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  justify-content: flex-end;
+}
+.directorySubmit .formIssue {
+  flex: 1;
+}
+.directoryEdit {
+  padding: 19px 22px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.directoryEdit > * {
+  flex-shrink: 0;
+}
+.directoryFields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.checkLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 29px;
+}
+.checkLine input[type='checkbox'] {
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.checkLine small {
+  font-size: 12px;
+  display: block;
+}
+.pairedFields {
+  display: grid;
+  grid-template-columns: minmax(135px, 1fr) minmax(0, 2fr);
+  gap: 14px;
+}
+.roleList,
+.memberList {
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.roleList .checkLine,
+.memberList .checkLine {
+  padding: 7px 0;
+}
+.roleList {
+  display: grid;
+  gap: 3px 10px;
+  padding: 7px 10px 10px;
+}
+@media (min-width: 650px) {
+  .roleList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.roleList .checkLine {
+  min-height: 50px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-weight: 570;
+}
+.roleList .checkLine small {
+  font-weight: 455;
+  margin-top: 1px;
+}
+.roleList .checkLine:hover {
+  background: var(--wash);
+}
+.roleList .checkLine:has(input:checked) {
+  background: var(--tint);
+  color: var(--blue);
+}
+.roleList .checkLine:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.roleList legend {
+  font-weight: 620;
+  font-size: 13px;
+  padding: 0 5px;
+}
+.copyValue {
+  padding: 6px 8px 6px 13px;
+  border-radius: 9px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--wash);
+}
+.copyValue code {
+  user-select: all;
+}
+.legacyMapping,
+.adminSheet .sheetContent > .directoryNote {
+  padding: 11px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.adminSheet .sheetContent > .directoryNote {
+  padding-inline: 22px;
+  color: var(--teal);
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.turn,
+.refresh:disabled svg {
+  animation: turn 0.85s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes arrive {
+    from {
+      opacity: 0.25;
+      transform: translateY(4px);
+    }
+  }
+  dialog.sheet[open] {
+    animation: arrive 0.16s ease-out;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+@media (max-width: 600px) {
+  .login {
+    background: #fff;
+    padding: 16px 24px;
+  }
+  .loginSheet {
+    padding: 12px 0;
+    border: none;
+    box-shadow: none;
+  }
+  .identityField :is(input, select, textarea),
+  .findInput input {
+    font-size: 16px;
+  }
+  .identityField :is(input, select),
+  .secret {
+    height: 46px;
+  }
+  .secret input {
+    height: 100%;
+  }
+  .topAccount {
+    display: none;
+  }
+  .accountSheet,
+  .finder,
+  .adminSheet.large {
+    width: 100%;
+  }
+  .adminSheet .sheetContent {
+    height: auto;
+    flex: 1;
+  }
+  .directoryTabs {
+    padding-inline: 13px;
+    gap: 15px;
+  }
+  .directoryBar,
+  .directorySubmit,
+  .directoryEdit {
+    padding: 12px;
+    gap: 9px;
+  }
+  .directorySubmit {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+  }
+  .directoryBar .grow {
+    display: none;
+  }
+  .directoryBar .btn {
+    padding: 0 8px;
+  }
+  .adminRows {
+    padding: 0 6px;
+  }
+  .adminRow {
+    gap: 6px;
+    padding: 11px 7px;
+  }
+  .pairedFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finder footer {
+    display: none;
+  }
+  .finder .sheetContent {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .findRow > svg:last-child {
+    display: none;
+  }
+  .rail {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (pointer: coarse) {
+  .navItem,
+  .jump,
+  .checkLine,
+  .directorySubmit button,
+  .directoryBar button {
+    min-height: 44px;
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sheet.confirmation {
+  width: min(424px, calc(100vw - 28px));
+  margin: auto;
+  border-radius: 16px;
+  max-height: calc(100dvh - 28px);
+}
+.confirmation > div {
+  padding: 25px 26px 22px;
+}
+.confirmation h2 {
+  font-size: 18px;
+}
+.confirmation p {
+  margin: 11px 0 25px;
+  line-height: 1.75;
+  font-size: 14px;
+  color: var(--text);
+}
+.confirmation footer {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.confirmation footer button {
+  min-width: 70px;
+  min-height: 38px;
+}
+.confirmation .destructive {
+  background: #ba362c;
+  border-color: #ba362c;
+}
+.confirmation .destructive:hover {
+  background: #a12621;
+  border-color: #a12621;
+}
+.confirmation footer button:focus-visible {
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .confirmation footer button {
+    min-height: 44px;
+  }
+}
