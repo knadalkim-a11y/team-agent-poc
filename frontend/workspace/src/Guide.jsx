@@ -519,6 +519,21 @@ export default function Guide() {
           <span>{table ? '절차 보기' : '표 보기'}</span>
         </button>
         {create && (
+          <button
+            className="btn draftsButton"
+            onClick={() =>
+              launch({
+                kind: 'drafts',
+                systemId: data.managed_systems.includes(initial.system)
+                  ? initial.system
+                  : data.managed_systems[0],
+              })
+            }
+          >
+            저장한 초안
+          </button>
+        )}
+        {create && (
           <button className="btn primary" onClick={register}>
             <Plus size={16} />
             절차 등록
@@ -579,7 +594,7 @@ export default function Guide() {
                   {data.managed_systems.includes(proc.system_id) && (
                     <button
                       className="btn plain"
-                      title="기존 편집기에서 초안 편집과 시험"
+                      title="저장한 초안 편집과 시험"
                       onClick={() =>
                         launch({
                           kind: 'edit',

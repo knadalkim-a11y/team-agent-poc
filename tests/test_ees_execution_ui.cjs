@@ -741,3 +741,25 @@ test('mock 21: a running try job keeps the refresh at 2.5 seconds and each autho
  active=false;await h.api.refresh();assert.equal(reads,2);assert.equal(h.delays.at(-1),30000);
  active=true;h.api.setSelection({mode:'work'});await h.api.refresh();assert.equal(reads,2,'the work side has no try');assert.equal(h.delays.at(-1),30000);
 });
+
+test('63 opens once at the authenticated root and never consumes a specific link',async()=>{
+  for(const url of ['/','/c/kept-chat','/?ees-work=api-catalog','/?settings=about','/#section']){
+    const h=controller()
+    const {location,window}=h.context
+    Object.assign(location,(({pathname,search,hash})=>({pathname,search,hash}))(new URL(url,location.origin)))
+    let visits=0,ui
+    h.designer.canNavigate=()=>true
+    window.__eesSourceShellV1.loadWorkflowGraph=async()=>({mount(bridge){
+      visits++
+      ui=bridge
+      return ()=>{}
+    }})
+    h.api.setRestored(false)
+    await h.api.refresh()
+    assert.equal(visits,url==='/'?1:0,url)
+    ui?.close()
+    await h.api.refresh()
+    assert.equal(visits,url==='/'?1:0,'a background read must not reopen '+url)
+    assert.ok(h.calls.every(call=>call.options.method==='GET'))
+  }
+})

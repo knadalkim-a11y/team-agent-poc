@@ -20,6 +20,10 @@ import Atlas from './Atlas.jsx'
 import Guide from './Guide.jsx'
 import Tools from './Tools.jsx'
 import Records from './Records.jsx'
+import Studio from './Studio.jsx'
+import ToolForm from './ToolForm.jsx'
+import Perform from './Perform.jsx'
+import workStyles from './actions.css?raw'
 import base from './theme.css?raw'
 import mapStyles from './atlas.css?raw'
 import guideStyles from './guide.css?raw'
@@ -46,7 +50,7 @@ function EES() {
 }
 
 function Side({ isDrawer, hide, help }) {
-  const { route, data, go, pins, recent, close, guide, tools } = useWork()
+  const { active, data, go, pins, recent, close, guide, tools } = useWork()
   const visited = recent.map((id) => data?.byId.get(id)).filter(Boolean)
   const count = data?.runs.filter((run) => !closed(run)).length || 0
   const favorites = pins.flatMap((pin) => {
@@ -87,9 +91,9 @@ function Side({ isDrawer, hide, help }) {
             <div key={key} className="sEntry">
               {key === 'tools' && <h5>관리</h5>}
               <button
-                className={'navItem ' + (key === route.space ? 'selected' : '')}
+                className={'navItem ' + (key === active[0] ? 'selected' : '')}
                 data-space={key}
-                aria-current={route.space === key ? 'page' : undefined}
+                aria-current={active[0] === key ? 'page' : undefined}
                 onClick={() => go(key === 'map' ? home : { space: key }, true)}
               >
                 <Mark size={18} />
@@ -165,8 +169,8 @@ function Help({ close }) {
         각각 게시한 판과 수행 당시의 판을 따릅니다.
       </p>
       <p>
-        등록과 편집, 실제 수행과 시험은 기존 업무 화면에서 확인한 뒤 진행합니다. 즐겨찾기와 최근 본 절차는 이
-        창에서만 유지됩니다.
+        업무 절차에서 초안을 작성하고 게시하거나, 게시한 판으로 업무를 시작하세요. 도구에서는 API를 등록하고
+        시험할 수 있습니다. 즐겨찾기와 최근 본 절차는 이 창에서만 유지됩니다.
       </p>
       <h3>조작</h3>
       <p>
@@ -179,9 +183,21 @@ function Help({ close }) {
 
 const systemOf = (data, initial) =>
   data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
-function Header({ children, tabs }) {
-  const { active, history, showNav, narrow, drawer, setDrawer, setCompact, loading, refresh, back, close } =
-    useWork()
+function Header({ children, tabs, title }) {
+  const {
+    active,
+    history,
+    showNav,
+    narrow,
+    drawer,
+    setDrawer,
+    setCompact,
+    loading,
+    refresh,
+    back,
+    close,
+    action,
+  } = useWork()
   return (
     <header className={'bar ' + (tabs ? 'mapTop' : '')}>
       <Icon
@@ -195,18 +211,20 @@ function Header({ children, tabs }) {
         <PanelLeft size={18} />
       </Icon>
       <span className="rule" />
-      {!!history.length && (
+      {(!!history.length || action) && (
         <Icon label="이전 화면" onClick={back}>
           <ChevronLeft size={17} />
         </Icon>
       )}
-      <h1>{active[1]}</h1>
+      <h1>{title || active[1]}</h1>
       {tabs}
       <span className="grow" />
       {children}
-      <Icon label="새로고침" className="refresh" disabled={loading} onClick={() => refresh()}>
-        <RefreshCw size={15} />
-      </Icon>
+      {!action && (
+        <Icon label="새로고침" className="refresh" disabled={loading} onClick={() => refresh()}>
+          <RefreshCw size={15} />
+        </Icon>
+      )}
       <Icon label="기존 업무 화면으로 돌아가기" onClick={close}>
         <X size={19} />
       </Icon>
@@ -215,13 +233,40 @@ function Header({ children, tabs }) {
 }
 
 function App({ bridge }) {
-  const { initial, memory, read, close } = bridge
+  const { initial, memory, read } = bridge
+  const [action, setAction] = useState(null)
+  const locks = useRef({ dirty: false, pending: false })
+  function leave() {
+    if (locks.current.pending) return false
+    if (locks.current.dirty && !window.confirm('저장하지 않은 입력을 버리고 이동할까요?')) return false
+    locks.current.dirty = false
+    setAction(null)
+    return true
+  }
+  const close = () => {
+    if (leave()) bridge.close()
+  }
+  useEffect(() => {
+    const warn = (event) => {
+      if (locks.current.pending || locks.current.dirty) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [])
+  useEffect(() => {
+    bridge.cancel = () => (action ? back() : close())
+    return () => {
+      delete bridge.cancel
+    }
+  })
   const [route, setRoute] = useState({ ...home, id: initial.workflow, job: initial.job })
   const [pins, setPins] = useState(memory.pins || [])
   const [recent, setRecent] = useState(memory.recent || [])
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
-  const [launching, setLaunching] = useState(false)
   const [failure, setFailure] = useState(false)
   const [snapshot, setSnapshot] = useState(null)
   const [note, setNote] = useState('')
@@ -231,11 +276,15 @@ function App({ bridge }) {
   const [drawer, setDrawer] = useState(false)
   const node = useRef(),
     request = useRef(),
-    busy = useRef(false)
+    serial = useRef(0)
   const narrow = useMedia('(max-width: 1023px)')
   const natural = useMedia('(max-width: 1240px)')
   const showNav = narrow ? drawer : !(compact ?? natural)
   const runId = route.run || ''
+  // Editing and running use the full, permission-checked workspace endpoint.
+  // Suspend map reads while a form is active. A network error must not unmount
+  // an unsaved draft, and a graph response never replaces the editable data.
+  const inAction = Boolean(action)
   const refresh = useCallback(
     async (quiet = false) => {
       request.current?.abort()
@@ -260,6 +309,7 @@ function App({ bridge }) {
     [runId, read],
   )
   useEffect(() => {
+    if (inAction) return
     refresh()
     const timer = setInterval(() => {
       if (!document.hidden) refresh(true)
@@ -273,7 +323,7 @@ function App({ bridge }) {
       document.removeEventListener('visibilitychange', visible)
       request.current?.abort()
     }
-  }, [refresh])
+  }, [refresh, inAction])
   useEffect(() => {
     setDrawer(false)
   }, [narrow])
@@ -289,6 +339,7 @@ function App({ bridge }) {
     setPins(memory.pins)
   }
   function go(next, root = false) {
+    if (action && !leave()) return
     setHistory((prev) => (root ? [] : [...prev.slice(-29), route]))
     setRoute(next)
     setDrawer(false)
@@ -296,6 +347,10 @@ function App({ bridge }) {
   }
   const patch = (values) => setRoute((previous) => ({ ...previous, ...values }))
   const back = () => {
+    if (action) {
+      leave()
+      return
+    }
     setRoute(history.at(-1) || home)
     setHistory(history.slice(0, -1))
     setNote('')
@@ -308,19 +363,35 @@ function App({ bridge }) {
     go({ space: 'map', view, id: proc?.id, version: proc?.version, job: job?.id })
   const records = (proc, job) => go({ space: 'records', id: proc?.id, version: proc?.version, job: job?.id })
   const record = (run, jobId = '', attempt = '') => go({ space: 'records', run, job: jobId, attempt })
-  async function launch(args) {
-    if (busy.current) return
-    busy.current = true
-    setLaunching(true)
+  function launch(args) {
+    if (locks.current.pending) return
     try {
-      await bridge.launch(args)
+      bridge.checkAction(args)
+      if (action && !leave()) return
+      setNote('')
+      setAction({ ...args, key: ++serial.current })
+      setDrawer(false)
     } catch (error) {
-      setNote(error.message || '기존 업무 화면에서 다시 확인해 주세요.')
-    } finally {
-      busy.current = false
-      setLaunching(false)
+      setNote(error.message || '연결 상태를 확인해 주세요.')
     }
   }
+  function finish(next, message = '') {
+    locks.current.dirty = false
+    setAction(null)
+    setNote(message)
+    if (next) {
+      setHistory((prev) => [...prev.slice(-29), route])
+      setRoute(next)
+    }
+  }
+  function replaceAction(next) {
+    locks.current.dirty = false
+    setAction({ ...next, key: ++serial.current })
+    setNote('')
+  }
+  const editor = { bridge, locks: locks.current, action, finish, replaceAction, back }
+  const toolForm = ['api', 'register', 'test'].includes(action?.kind)
+  const running = ['work', 'record', 'trial'].includes(action?.kind)
   function register() {
     if (data.managed_systems.length > 1) {
       setCreate(true)
@@ -328,7 +399,8 @@ function App({ bridge }) {
     }
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
-  const active = useMemo(() => menus.find((row) => row[0] === route.space), [route.space])
+  const space = running ? 'records' : action && !toolForm ? 'guide' : route.space
+  const active = useMemo(() => menus.find((row) => row[0] === space), [space])
   const Screen = spaces[route.space]
   function keyDown(e) {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
@@ -372,7 +444,7 @@ function App({ bridge }) {
         close,
         Header,
         launch,
-        launching,
+        action,
         history,
         showNav,
         narrow,
@@ -398,19 +470,26 @@ function App({ bridge }) {
             }}
           />
         )}
-        <main inert={narrow && drawer} aria-busy={loading || launching}>
-          {(note || launching) && (
+        <main inert={narrow && drawer} aria-busy={loading}>
+          {note && (
             <div className="notice" role="status">
-              {launching ? '업무 화면을 여는 중입니다.' : note}
-              {!launching && (
-                <Icon label="안내 닫기" onClick={() => setNote('')}>
-                  <X size={15} />
-                </Icon>
-              )}
+              {note}
+              <Icon label="안내 닫기" onClick={() => setNote('')}>
+                <X size={15} />
+              </Icon>
             </div>
           )}
-          {ready ? (
-            <Screen key={route.space} />
+          {ready && action && !toolForm ? (
+            running ? (
+              <Perform key={action.key} {...editor} />
+            ) : (
+              <Studio key={action.key} {...editor} />
+            )
+          ) : ready ? (
+            <>
+              <Screen key={route.space} />
+              {toolForm && <ToolForm key={action.key} {...editor} />}
+            </>
           ) : (
             <>
               <Header />
@@ -491,7 +570,7 @@ export function mount(bridge) {
   const host = document.createElement('div')
   const shadow = host.attachShadow({ mode: 'open' })
   const style = document.createElement('style')
-  style.textContent = [base, mapStyles, guideStyles, catalogStyles].join('\n')
+  style.textContent = [base, mapStyles, guideStyles, catalogStyles, workStyles].join('\n')
   const node = document.createElement('div')
   node.id = 'root'
   shadow.append(style, node)
@@ -500,7 +579,7 @@ export function mount(bridge) {
   const root = createRoot(node)
   const cancel = (e) => {
     e.preventDefault()
-    bridge.close()
+    ;(bridge.cancel || bridge.close)()
   }
   // The underlying chat binds document-level keyboard shortcuts, including Escape.
   // Let the active dialog and the browser handle them before they reach the chat.
@@ -510,6 +589,7 @@ export function mount(bridge) {
   function destroy() {
     dialog.removeEventListener('keydown', keepInside)
     dialog.removeEventListener('cancel', cancel)
+    delete bridge.cancel
     root.unmount()
     dialog.close()
     dialog.remove()

@@ -1,0 +1,262 @@
+// Edit the authoritative definition in its native shape. The map is a lossy,
+// read-only projection and must never be used to rebuild an existing draft.
+export function newId(prefix) {
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  return prefix + '-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+export const isRead = (op) => ['GET', 'HEAD', 'OPTIONS'].includes(op.method)
+export const asText = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v))
+export const inputTypes = {
+  string: 'text',
+  number: 'number',
+  integer: 'number',
+  boolean: 'boolean',
+  array: 'list',
+  object: 'json_object',
+}
+export function parseValue(value, field) {
+  const type = field.type
+  if (value === '' || value == null) {
+    if (field.required) throw Error((field.label || field.name) + ' 값을 입력하세요.')
+    return undefined
+  }
+  if (['string', 'text', 'single', 'datetime'].includes(type)) return value
+  try {
+    const v = typeof value === 'string' ? JSON.parse(value) : value
+    const ok = ['array', 'list', 'multi'].includes(type)
+      ? Array.isArray(v)
+      : ['json_object', 'object'].includes(type)
+        ? !!v && typeof v === 'object' && !Array.isArray(v)
+        : type === 'integer'
+          ? Number.isSafeInteger(v)
+          : type === 'number'
+            ? Number.isFinite(v)
+            : type === 'boolean'
+              ? typeof v === 'boolean'
+              : true
+    if (ok) return v
+  } catch {
+    /* report the field below */
+  }
+  throw Error((field.label || field.name) + '의 자료형을 확인하세요. (' + type + ')')
+}
+export function entries(values, fields, key = 'name') {
+  const result = []
+  for (const field of fields) {
+    const k = field[key]
+    const parsed = parseValue(Object.hasOwn(values, k) ? values[k] : '', field)
+    if (parsed !== undefined) result.push([k, parsed])
+  }
+  return Object.fromEntries(result)
+}
+
+export function blank(system) {
+  const p = newId('p')
+  const d = {
+    name: '',
+    description: '',
+    system_id: system,
+    category: 'ops',
+    execution_scope: 'system',
+    nodes: { [p]: { id: p, name: '', type: 'p', parent: null, children: [], deps: [] } },
+  }
+  appendNode(d, p)
+  return d
+}
+export function appendNode(def, parent) {
+  const owner = def.nodes[parent],
+    stage = owner.type === 'p',
+    id = newId(stage ? 't' : 'j')
+  const node = {
+    id,
+    type: stage ? 't' : 'j',
+    name: (stage ? '단계 ' : '작업 ') + (owner.children.length + 1),
+    parent,
+    children: [],
+    deps: [],
+  }
+  if (!stage) Object.assign(node, { mode: 'human', result_block: 'human_confirm' })
+  def.nodes[id] = node
+  owner.children.push(id)
+  if (stage) appendNode(def, id)
+  return id
+}
+export function outline(def) {
+  const root = Object.values(def.nodes).find((n) => n.type === 'p')
+  const stages = root.children.map((key, index) => {
+    const node = def.nodes[key],
+      no = index + 1
+    return {
+      node,
+      no,
+      items: node.children.map((id, i) => ({ node: def.nodes[id], no: no + '.' + (i + 1), stage: node })),
+    }
+  })
+  const jobs = stages.flatMap((s) => s.items)
+  return { root, stages, jobs }
+}
+export function requires(def, node) {
+  const result = new Set()
+  const stage = def.nodes[node.parent]
+  for (const id of [...(node.deps || []), ...(stage?.deps || [])]) {
+    const dep = def.nodes[id]
+    if (dep?.type === 't') for (const j of dep.children) result.add(j)
+    else if (dep?.type === 'j') result.add(id)
+  }
+  return [...result]
+}
+export const sources = (node) =>
+  Object.values(node.api_binding?.inputs || {}).flatMap((s) => (s.result ? [s.result] : []))
+export function reconcile(node) {
+  const linked = new Set(sources(node).map((s) => s.job_id))
+  const manual = (node.deps || []).filter((k) => !(node.api_generated_deps || []).includes(k))
+  const generated = [...linked].filter((k) => !manual.includes(k))
+  node.deps = [...manual, ...generated]
+  if (generated.length) node.api_generated_deps = generated
+  else delete node.api_generated_deps
+}
+export function setSource(node, field, value) {
+  const inputs = node.api_binding.inputs
+  const old = Object.hasOwn(inputs, field.name) ? inputs[field.name] : null
+  if (value === null) delete inputs[field.name]
+  else node.api_binding.inputs = { ...inputs, [field.name]: value }
+  // Only remove fields owned by the connection being edited. Other inputs
+  // (including existing manually configured fields) survive a source change.
+  if (old?.input && !Object.values(node.api_binding.inputs).some((v) => v.input === old.input))
+    node.inputs = (node.inputs || []).filter(
+      (f) => f.id !== old.input || f.source?.api_operation_id !== node.api_binding.operation_id,
+    )
+  reconcile(node)
+}
+export function promptInput(node, field) {
+  const id = newId('w63')
+  node.inputs = [
+    ...(node.inputs || []),
+    {
+      id,
+      name: field.label || field.name,
+      type: inputTypes[field.type],
+      scope: 'run',
+      required: !!field.required,
+      source: { api_operation_id: node.api_binding.operation_id },
+    },
+  ]
+  setSource(node, field, { input: id })
+}
+export function bind(node, op) {
+  if (node.api_binding) {
+    for (const name of Object.keys(node.api_binding.inputs)) setSource(node, { name }, null)
+    delete node.api_binding
+  }
+  delete node.read_retry
+  if (!op) {
+    Object.assign(node, { mode: 'human', result_block: 'human_confirm' })
+    return
+  }
+  delete node.confirmation_items
+  node.mode = 'tool'
+  node.human_confirmation = true
+  node.result_block = isRead(op)
+    ? op.result_path || Array.isArray(op.example)
+      ? 'list_confirm'
+      : 'human_confirm'
+    : 'change_request'
+  node.api_binding = {
+    operation_id: op.id,
+    version: op.version,
+    inputs: {},
+    outputs: op.fields.map((f) => f.path),
+  }
+  for (const field of op.inputs) promptInput(node, field)
+}
+export function checkFlow(d) {
+  const { stages, jobs } = outline(d),
+    refs = new Map(),
+    downstream = new Map()
+  let wires = 0
+  const errors = []
+  if (!d.name.trim()) errors.push({ id: '', message: '절차 이름을 입력하세요.' })
+  if (!jobs.length) errors.push({ id: '', message: '단계와 작업을 한 개 이상 추가하세요.' })
+  for (const { node } of [...stages, ...jobs]) {
+    if (!node.name.trim())
+      errors.push({ id: node.id, message: (node.type === 't' ? '단계' : '작업') + ' 이름을 입력하세요.' })
+    if (node.type === 't' && !node.children.length)
+      errors.push({ id: node.id, message: '단계에 작업을 추가하세요.' })
+  }
+  for (const { node } of jobs) {
+    const deps = requires(d, node)
+    refs.set(node.id, deps.length)
+    for (const dep of deps) {
+      if (!downstream.has(dep)) downstream.set(dep, [])
+      downstream.get(dep).push(node.id)
+    }
+    for (const { job_id: key, field } of sources(node)) {
+      wires++
+      if (!deps.includes(key) || !d.nodes[key]?.api_binding?.outputs.includes(field))
+        errors.push({ id: node.id, message: node.name + '의 이전 작업 결과 연결을 확인하세요.' })
+    }
+  }
+  const ready = jobs.filter((j) => !refs.get(j.node.id)).map((j) => j.node.id)
+  for (const key of ready)
+    for (const id of downstream.get(key) || []) {
+      refs.set(id, refs.get(id) - 1)
+      if (!refs.get(id)) ready.push(id)
+    }
+  if (ready.length !== jobs.length)
+    errors.push({
+      id: jobs.find((j) => refs.get(j.node.id))?.node.id,
+      message: '선행 작업이 순환합니다. 앞뒤 연결을 확인하세요.',
+    })
+  return { errors, wires, deps: [...downstream.values()].reduce((sum, v) => sum + v.length, 0) }
+}
+export function prepareDefinition(draft) {
+  const def = structuredClone(draft)
+  def.name = def.name.trim()
+  outline(def).root.name = def.name
+  return def
+}
+export function assertVersion(workflow, action) {
+  if (
+    !workflow ||
+    workflow.id !== action.workflowId ||
+    workflow.system_id !== action.systemId ||
+    (action.version != null && action.version !== workflow.published_version)
+  )
+    throw Error('게시 상태가 변경되었습니다. 목록에서 절차를 다시 선택해 주세요.')
+}
+// The backend total already omits excluded jobs. A confirmed partial can
+// release its dependants, but must remain distinct from a completed result.
+export function progressText({ completed, total, confirmed_partial = 0, excluded = 0 }) {
+  return [
+    completed + ' / ' + total + ' 완료',
+    confirmed_partial && '부분 확정 ' + confirmed_partial,
+    excluded && '제외 ' + excluded,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+export function canStartAt(access, systemId, factoryId = '') {
+  if (!access || !systemId || access.system_id !== systemId) return false
+  return factoryId
+    ? Array.isArray(access.factory_ids) && access.factory_ids.includes(factoryId)
+    : access.system === true
+}
+export function availableJob(run, id) {
+  const node = run.definition.nodes[id],
+    job = run.jobs[id]
+  if (!job || !node || job.status === 'excluded') return false
+  const review =
+    node.dependency_policy === 'all_resolved' && node.mode === 'ai' && node.result_block === 'ai_review'
+  return requires(run.definition, node).every((key) => {
+    const up = run.jobs[key]
+    if (!up || up.reason === 'delivery_unconfigured') return false
+    if (up.status === 'completed' || up.partial_confirmed) return true
+    if (!review || up.result_stale || !up.current_attempt) return false
+    const a = run.attempts.find((t) => t.id === up.current_attempt)
+    if (!a || !['succeeded', 'partial', 'waiting_confirmation'].includes(a.status)) return false
+    const required = (a.result?.items || []).filter((i) => i.required !== false).map((i) => i.id)
+    return (required.length ? required : ['job']).every((k) =>
+      up.decisions.some((d) => d.attempt_id === a.id && d.item_id === k),
+    )
+  })
+}

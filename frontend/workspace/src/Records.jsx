@@ -132,6 +132,7 @@ function Record({ run }) {
                       workflowId: run.workflow_id,
                       runId: run.id,
                       jobId: job.id,
+                      attemptId: focus?.id,
                       systemId: run.system_id,
                       factoryId: run.factory_id,
                     })

@@ -277,6 +277,13 @@ if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check
         for kind in ('keyDown','keyUp'):self.browser.call('Input.dispatchKeyEvent',{'type':kind,'key':'Enter','windowsVirtualKeyCode':13})
         self.wait('document.querySelector('+json.dumps(selector)+')?.value==='+json.dumps(value))
 
+    def return_to_native(self):
+        """Enter the preserved Native workspace through the visible #63 control."""
+        root = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+        self.wait(root + "?.querySelector('main[aria-busy=false] .bar')")
+        self.click('[aria-label="기존 업무 화면으로 돌아가기"]', root=root)
+        self.wait("!document.querySelector('dialog[data-ees-workspace]')")
+
     def navigate(self, path):
         before=self.browser.evaluate('performance.timeOrigin')
         target=self.base+path
@@ -337,7 +344,7 @@ font:getComputedStyle(e).fontFamily,display:getComputedStyle(e).display,overflow
         details['requests']=[{'path':event['params']['response']['url'].split(self.base)[-1].split('?')[0],'status':event['params']['response']['status']} for event in self.browser.events if event.get('method')=='Network.responseReceived' and '/api/ees-work/' in event['params']['response'].get('url','')]
         (self.out/(name+'.json')).write_text(json.dumps(details,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
-    def setup(self, *, historical_fixture=False):
+    def setup(self, *, historical_fixture=False, keep_landing=False):
         self.launch(historical_fixture=historical_fixture)
         credentials={'name':'통합 검증 관리자','email':uuid4().hex+'@example.test','password':secrets.token_urlsafe(32)}
         session=self.api('/api/v1/auths/signup',credentials); assert session['role']=='admin'
@@ -370,11 +377,13 @@ font:getComputedStyle(e).fontFamily,display:getComputedStyle(e).display,overflow
             'localStorage.setItem("token",'+json.dumps(session['token'])+');localStorage.setItem("locale","ko-KR");localStorage.setItem("version","0.11.3+ees.13");'})['identifier']
         self.navigate('/'); self.wait('!!document.querySelector("#ees-work-entry")&&!!document.querySelector("#chat-input")')
         self.wait('!document.querySelector("#ees-work-panel")?.innerText.includes("불러오는 중")')
+        if not keep_landing:
+            self.return_to_native()
         self.capture('pre-guide-installation' if historical_fixture else 'a0-confluence-guide')
         self.record('actual built Native render', viewport=[1920,1080])
 
     def run(self):
-        self.setup()
+        self.setup(keep_landing=True)
         verify_workflow_map(self)
         verify_workspace_entry_points(self)
         # Detailed work authoring/runtime/UI assertions are deliberately kept
@@ -633,7 +642,7 @@ def authored_workflow_flow(g):
     g.session_script=g.browser.call('Page.addScriptToEvaluateOnNewDocument',{'source':
         'localStorage.setItem("token",'+json.dumps(member['token'])+');localStorage.setItem("locale","ko-KR");'})['identifier']
     g.browser.call('Emulation.setDeviceMetricsOverride',{'width':1920,'height':1080,'deviceScaleFactor':1,'mobile':False})
-    g.navigate('/');g.wait_work_ready()
+    g.navigate('/');g.return_to_native();g.wait_work_ready()
     assert g.api('/api/v1/auths/')['id']==member['id']
     g.click('#ees-work-system-trigger');g.click('[data-action=choose_system][data-system-id=EMS]')
     g.wait_work_ready()
@@ -736,7 +745,7 @@ def verify_workflow_map(g):
     assert {api['id'] for api in before['apis']} == {'guide-confluence-page', 'guide-confluence-children'}
     assert 'api_binding' not in result.text and 'https://' not in result.text
     root = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
-    g.click('[data-ees-graph-open]')
+    # No launcher click. The authenticated root must land in the product.
     g.wait(root + "?.querySelectorAll('.vertex').length===2")
 
     def inside(selector):
@@ -758,7 +767,7 @@ def verify_workflow_map(g):
     inside('.bar .icon:last-child')
     g.wait("!document.querySelector('dialog[data-ees-workspace]')")
     assert g.api(path) == before
-    g.record('63 map to GSOP to API usage and empty ledger, no execution or publication changes')
+    g.record('Default #63 map to GSOP to API usage and empty ledger, no execution or publication changes')
 
 
 def verify_workspace_entry_points(g):
@@ -1220,7 +1229,7 @@ def figma_delta_flow(g):
     g.provider.server.RequestHandlerClass=ReportHandler
     g.browser.call('Emulation.setDeviceMetricsOverride',{'width':1920,'height':1080,'deviceScaleFactor':1,'mobile':False})
     g.browser.call('Emulation.setEmulatedMedia',{'features':[{'name':'prefers-reduced-motion','value':'no-preference'}]})
-    g.navigate('/');g.wait_work_ready();g.click('[data-action="mode"][data-mode="work"]')
+    g.navigate('/');g.return_to_native();g.wait_work_ready();g.click('[data-action="mode"][data-mode="work"]')
     # Prior product gates can leave a selected shared procedure. Work mode
     # now returns to that overview instead of forcing a personal empty list.
     g.wait_work_ready()
@@ -1283,7 +1292,7 @@ def figma_delta_flow(g):
         'inputs':[],'instructions':'합성 확인 항목의 근거를 사람이 확인합니다.',
         'suggestion_rules':{'description':'기존 합성 제안 지침','provisional':True,'rules':[]}}
     command('save_draft',1,workflow_id=rule_id,definition=rule_definition)
-    g.navigate('/');g.wait_work_ready()
+    g.navigate('/');g.return_to_native();g.wait_work_ready()
     g.click('[data-action="mode"][data-mode="author"]');g.click('[data-action="procedures"]')
     g.click('[data-author-action="open"][data-id="'+rule_id+'"]')
     g.wait('!!document.querySelector("[data-author-action=tab][data-tab=content]")')
@@ -1489,7 +1498,7 @@ def figma_delta_flow(g):
         'mode':'ai','result_block':'ai_review','human_confirmation':True,'inputs':[],'completion':{'kind':'delivery'},'instructions':'합성 송부 검토만 수행합니다.'}
     command('save_draft',1,workflow_id=delivery_id,definition=delivery)
     g.browser.call('Emulation.setDeviceMetricsOverride',{'width':1920,'height':1080,'deviceScaleFactor':1,'mobile':False})
-    g.navigate('/');g.wait_work_ready();g.click('[data-action="mode"][data-mode="author"]')
+    g.navigate('/');g.return_to_native();g.wait_work_ready();g.click('[data-action="mode"][data-mode="author"]')
     g.click('[data-action="procedures"]');g.click('[data-author-action="open"][data-id="'+delivery_id+'"]')
     g.click('.ew-procedure-menu>summary');g.click('[data-author-action="validate"]');g.wait('!!document.querySelector(".ew-author-validation")')
     advisory=g.api('/api/ees-work/workspace?workflow_id='+delivery_id)['workflow']['validation']

@@ -561,6 +561,13 @@ class IntegratedNativeCase(unittest.TestCase):
         self.wait("JSON.stringify([...document.querySelectorAll('.ew-author-list [data-author-action=open]')].map(button=>button.dataset.id)) === JSON.stringify(" +
                   json.dumps([workflow['id'] for workflow in prepared['workflows']]) + ")")
 
+    def return_to_native(self):
+        """Enter the preserved Native workspace through the visible #63 control."""
+        root = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+        self.wait(root + "?.querySelector('main[aria-busy=false] .bar')")
+        self.click('[aria-label="기존 업무 화면으로 돌아가기"]', root=root)
+        self.wait("!document.querySelector('dialog[data-ees-workspace]')")
+
     def navigate(self, path):
         self.browser.call('Page.navigate', {'url': self.server.url + path})
 
@@ -584,13 +591,14 @@ class IntegratedNativeCase(unittest.TestCase):
     def text(self, selector):
         return self.read(selector, 'innerText') or ''
 
-    def click(self, selector, *, root="document"):
+    def click(self, selector, *, root="document", text=None):
         self.last_click = selector
         # Readiness follows actual layout/visibility, not a longer fixed sleep.
         # Never enable, open, or click an element through DOM state mutation.
+        match = '' if text is None else ' && e.textContent.trim()===' + json.dumps(text)
         point = self.browser.evaluate('new Promise(resolve=>{const end=performance.now()+5000;let previous="",stable=0;'
             'function check(){const scope=' + root + ';const e=[...scope.querySelectorAll(' + json.dumps(selector) +
-            ')].find(e=>e.getClientRects().length);e?.scrollIntoView({block:"center",inline:"nearest"});'
+            ')].find(e=>e.getClientRects().length' + match + ');e?.scrollIntoView({block:"center",inline:"nearest"});'
             'const r=e?.getBoundingClientRect(),x=r&&r.x+r.width/2,y=r&&r.y+r.height/2,key=r&&[r.x,r.y,r.width,r.height].join();'
             'const ready=r&&r.width>0&&r.height>0&&!e.disabled&&e.contains(scope.elementFromPoint(x,y));'
             'stable=ready&&key===previous?stable+1:0;previous=key;'
@@ -623,13 +631,13 @@ class IntegratedNativeCase(unittest.TestCase):
             self.click('.ew-procedure-brief [data-author-action=info_toggle]')
             self.wait("document.querySelector('.ew-content-overview')?.dataset.infoOpen === 'true'")
 
-    def fill(self, selector, value):
-        self.click(selector); self.key('a', 65, 2)
+    def fill(self, selector, value, *, root="document"):
+        self.click(selector, root=root); self.key('a', 65, 2)
         self.browser.call('Input.insertText', {'text': value}); self.key('Tab', 9)
 
-    def choose(self, selector, value):
-        index = self.browser.evaluate('[...document.querySelector(' + json.dumps(selector) + ').options].findIndex(o=>o.value===' + json.dumps(value) + ')')
-        self.assertGreaterEqual(index, 0); self.click(selector); self.key('Home', 36)
+    def choose(self, selector, value, *, root="document"):
+        index = self.browser.evaluate('[...' + root + '.querySelector(' + json.dumps(selector) + ').options].findIndex(o=>o.value===' + json.dumps(value) + ')')
+        self.assertGreaterEqual(index, 0); self.click(selector, root=root); self.key('Home', 36)
         for _ in range(index): self.key('ArrowDown', 40)
         self.key('Enter', 13)
 

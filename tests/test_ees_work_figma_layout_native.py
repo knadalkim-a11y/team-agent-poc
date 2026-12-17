@@ -138,7 +138,8 @@ class FigmaLayoutNativeTests(IntegratedNativeCase):
         self.navigate('/c/existing-chat');self.wait("document.querySelector('[data-ees-chat-surface]')?.getBoundingClientRect().width===640")
         self.users['other-user']={**deepcopy(actor_a),'id':'other-user','name':'Other synthetic user'}
         self.server.user=self.users['other-user']
-        self.navigate('/');self.wait("document.querySelector('[data-ees-chat-surface]')?.getBoundingClientRect().width===560")
+        self.navigate('/')
+        self.return_to_native();self.wait("document.querySelector('[data-ees-chat-surface]')?.getBoundingClientRect().width===560")
         self.resize_keyboard('Home',36,420)
         self.wait_saved_width(420)
         self.server.user=actor_a

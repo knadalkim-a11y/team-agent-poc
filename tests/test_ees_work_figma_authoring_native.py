@@ -660,6 +660,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
     def test_c44_manual_authoring_inline_cancel_save_reopen_and_fix_validation(self):
         self.server.models = []
         self.navigate('/')
+        self.return_to_native()
         self.wait("document.querySelector('#ees-work-entry')")
         self.open_sidebar()
         self.open_initialized_author_list()
@@ -982,6 +983,7 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.server.models = []
         created = self.command('create_workflow', name='연결 없이 직접 작성', system_id='EMS')
         self.navigate('/')
+        self.return_to_native()
         self.wait("window.__eesNativeDraftV1?.ready() && document.querySelector('#ees-work-entry')")
         self.open_sidebar()
         self.fill('#chat-input', '연결 뒤 보낼 개인 질문')
