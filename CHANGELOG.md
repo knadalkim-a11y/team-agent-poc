@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 · 63번을 로그인 첫 화면으로 열고 등록과 수행을 통합
+
+[첫 연결판의 현장 확인](evals/workspace-63-20261217.md#entry-63)에서 등록·수행 시 기존 화면으로 이동하는 문제가 드러났다. [63번](docs/07-team-quickstart.md#work-in-63) 안에서 절차와 도구를 등록하고 초안 시험·게시·수행·확정·종료까지 처리한다. 원본 초안·게시본과 실행 이력, 기존 화면과 대화 경로를 보존했다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/8015056ab46c6482f190da69481dc2084962bdf8) · [제품 검증](evals/workspace-63-20261217.md#default-63)
+
 ## 2026-12-17 · GSOP에서 실행 가능한 업무 그래프로 확장하는 기준
 
 [제품 철학과 다섯 가치](README.md#product-values)를 정의했다. GSOP 한 건의 흐름을 먼저 이해하고 독립 수행할 수 있게 한다. 여러 절차를 연결하는 [실행 계획과 인계 기준](docs/specs/workflow-knowledge.md#graph-execution)은 장기 설계로 분리했다. 여러 절차를 자동으로 실행하는 기능은 포함하지 않는다.
