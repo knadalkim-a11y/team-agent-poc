@@ -248,20 +248,20 @@ test('authored and ordinary choices keep their typed IDs and labels are never su
 test('active requests take precedence over old verified effects regardless of UUID order', () => {
   const job = { current_attempt: 'a', status: 'waiting_confirmation' }
   const verified = { job_id: 'j', attempt_id: 'a', state: 'effect_verified' }
-  const draft = { job_id: 'j', state: 'approval_pending', created_at: 3 }
+  const draft = { job_id: 'j', state: 'approval_pending', created_at: 3, run_revision: 7 }
   const sent = { job_id: 'j', state: 'accepted' }
-  assert.equal(currentRequest([verified], 'j', job), verified)
+  assert.equal(currentRequest([verified], 'j', job, 7), verified)
   const stale = { ...job, status: 'review_required' }
-  assert.equal(currentRequest([verified], 'j', stale), undefined)
-  assert.equal(currentRequest([verified], 'j', { ...job, result_stale: true }), undefined)
-  assert.equal(currentRequest([verified], 'j', { ...job, current_attempt: 'b' }), undefined)
-  assert.equal(currentRequest([draft, { ...draft, created_at: 1 }, verified], 'j', stale), draft)
+  assert.equal(currentRequest([verified], 'j', stale, 7), undefined)
+  assert.equal(currentRequest([verified], 'j', { ...job, result_stale: true }, 7), undefined)
+  assert.equal(currentRequest([verified], 'j', { ...job, current_attempt: 'b' }, 7), undefined)
+  assert.equal(currentRequest([draft, { ...draft, created_at: 1 }, verified], 'j', stale, 7), draft)
   for (const state of ['accepted', 'requested', 'running', 'reported_complete', 'unknown']) {
     const active = { ...sent, state }
-    assert.equal(currentRequest([active, draft, verified], 'j', stale), active)
+    assert.equal(currentRequest([active, draft, verified], 'j', stale, 7), active)
   }
-  assert.equal(currentRequest([sent], 'k', stale), undefined)
-  assert.equal(currentRequest([{ ...sent, state: 'rejected' }], 'j', stale), undefined)
+  assert.equal(currentRequest([sent], 'k', stale, 7), undefined)
+  assert.equal(currentRequest([{ ...sent, state: 'rejected' }], 'j', stale, 7), undefined)
 })
 test('a non-empty run with all jobs excluded can end, an empty or blocked one cannot', () => {
   const jobs = [{ node: { id: 'j' } }]
@@ -278,4 +278,20 @@ test('a non-empty run with all jobs excluded can end, an empty or blocked one ca
     canFinishRun({ ...run, jobs: { j: { status: 'partial', partial_confirmed: true } } }, jobs),
     true,
   )
+})
+
+test('a new run revision invalidates only undispatched confirmations and approvals', () => {
+  const job = { status: 'pending' }
+  const previous = { job_id: 'j', run_revision: 1, created_at: 200 }
+  const replacement = { ...previous, state: 'ready', run_revision: 2, created_at: 100 }
+  for (const state of ['prepared', 'ready', 'approval_pending']) {
+    const old = { ...previous, state }
+    assert.equal(currentRequest([old], 'j', job, 1), old)
+    assert.equal(currentRequest([old], 'j', job, 2), undefined)
+    assert.equal(currentRequest([old, replacement], 'j', job, 2), replacement)
+  }
+  for (const state of ['requested', 'accepted', 'running', 'reported_complete', 'unknown']) {
+    const sent = { ...previous, state }
+    assert.equal(currentRequest([replacement, sent], 'j', job, 2), sent)
+  }
 })

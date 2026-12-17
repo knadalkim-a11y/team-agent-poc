@@ -283,6 +283,7 @@ export default function Task({
   trial,
   bridge,
   loadOptions,
+  offline,
   focus,
   focusAttempt,
   read,
@@ -444,7 +445,19 @@ export default function Task({
     (!human && each
       ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
       : selection !== '')
-  const ongoing = currentRequest(operations?.requests, node.id, job)
+  const ongoing = currentRequest(operations?.requests, node.id, job, run.revision)
+  const canDispatch = !!(
+    intent &&
+    canDo &&
+    job.can_request &&
+    !offline &&
+    !stale &&
+    saved &&
+    ongoing?.state === 'ready' &&
+    ongoing.id === intent.request.id &&
+    ongoing.revision === intent.request.revision &&
+    intent.request.run_revision === run.revision
+  )
   const updateRequest = (action) =>
     request.run(async () => {
       if (action === 'request_approve' && !window.confirm('“' + node.name + '” 변경 요청을 승인할까요?'))
@@ -466,6 +479,9 @@ export default function Task({
             request_reason: note,
           })
         ).request
+      // The server now owns the prepared reason. Do not carry this edit's
+      // base revision into a different job or a replacement request.
+      if (!ongoing) clear()
       if (req.state === 'approval_pending') {
         request.setNotice('승인 대기 중입니다.')
         return
@@ -478,6 +494,7 @@ export default function Task({
       setIntent({ ...value, request: value.request || req })
     })
   function dispatch() {
+    if (!canDispatch) return
     request.run(async () => {
       const { request: info, intent_token } = intent
       setIntent(null)
@@ -891,12 +908,18 @@ export default function Task({
               <pre>{JSON.stringify(intent.request.inputs || job.effective_inputs, null, 2)}</pre>
             </div>
             <p>요청 사유 · {intent.request.request_reason || '미기재'}</p>
-            <p>요청자·시각·사유가 기록됩니다. 완료 보고 후 효과를 별도로 확인하세요.</p>
+            {canDispatch ? (
+              <p>요청자·시각·사유가 기록됩니다. 완료 보고 후 효과를 별도로 확인하세요.</p>
+            ) : (
+              <p role="alert" className="aMessage err">
+                현재 요청을 전송할 수 없습니다. 창을 닫고 회차와 요청 상태를 다시 확인하세요.
+              </p>
+            )}
             <div className="row">
               <button className="btn" onClick={() => setIntent(null)}>
                 취소
               </button>
-              <button className="btn primary" disabled={request.pending} onClick={dispatch}>
+              <button className="btn primary" disabled={request.pending || !canDispatch} onClick={dispatch}>
                 요청 보내기
               </button>
             </div>

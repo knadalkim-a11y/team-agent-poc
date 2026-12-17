@@ -1418,6 +1418,32 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.assertEqual(next(r['inputs'] for r in records if r['state'] == 'ready'), {'line': 'B'})
         self.assertEqual(next(r['id'] for r in records if r['state'] == 'effect_verified'), request_id)
 
+        # Reopening the same confirmation keeps its preparation. A later
+        # save makes that preparation unusable, even without another send.
+        self.button('취소', '.sheet')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet pre')?.innerText.includes('B')")
+        self.button('취소', '.sheet')
+        self.field('라인 *', 'C')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.field('요청 사유', '라인 재확인')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet pre')?.innerText.includes('C')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        self.button('요청 보내기', '.sheet')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('요청을 보냈습니다')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'}), ('/backups', {'line': 'C'})])
+        with self.server.workflow._db() as db:
+            requests = [json.loads(r[0]) for r in db.execute(
+                'SELECT data FROM work_external_requests WHERE run_id=?', (run_id,))]
+        self.assertEqual(len(requests), 3)
+        by_line = {r['inputs']['line']: r for r in requests}
+        self.assertEqual(by_line['A']['state'], 'effect_verified')
+        self.assertNotIn('attempt_id', by_line['B'])
+        self.assertEqual(by_line['C']['state'], 'accepted')
+        self.assertGreater(by_line['C']['run_revision'], by_line['B']['run_revision'])
+
     def test_trial_loads_required_choices_in_this_window_without_creating_a_run(self):
         key = self.open_published_job(
             trial=True, mode='human', result_block='human_confirm',

@@ -113,7 +113,7 @@ export function currentDecisions(job) {
   if (job.result_stale || job.status === 'review_required') return []
   return job.decisions.filter((d) => d.attempt_id === job.current_attempt)
 }
-export function currentRequest(requests, jobId, job) {
+export function currentRequest(requests, jobId, job, runRevision) {
   // The server returns UUID order. Unresolved dispatches take precedence
   // over a prepared request and over any history of completed changes.
   const same = (requests || []).filter((r) => r.job_id === jobId)
@@ -121,8 +121,12 @@ export function currentRequest(requests, jobId, job) {
     ['requested', 'accepted', 'running', 'reported_complete', 'unknown'].includes(r.state),
   )
   if (active) return active
+  // The server binds a preparation and its approvals to this exact run
+  // revision. A dispatched request must still be reconciled across revisions.
   const prepared = same
-    .filter((r) => ['prepared', 'approval_pending', 'ready'].includes(r.state))
+    .filter(
+      (r) => r.run_revision === runRevision && ['prepared', 'approval_pending', 'ready'].includes(r.state),
+    )
     .sort((a, b) => b.created_at - a.created_at)[0]
   if (prepared) return prepared
   if (job.status === 'review_required' || job.result_stale) return undefined
