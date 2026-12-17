@@ -20,7 +20,14 @@ export function parseValue(value, field) {
     if (field.required) throw Error((field.label || field.name) + ' 값을 입력하세요.')
     return undefined
   }
-  if (['string', 'text', 'single', 'datetime'].includes(type)) return value
+  if (type === 'single') {
+    if (field.options_source && field.options_source !== 'manual') return value
+    // Select elements return strings. Retain numeric IDs, including zero.
+    const ids = (field.options || []).map((o) => (typeof o === 'object' ? o.id : o))
+    if (ids.includes(value)) return value
+    return ids.find((id) => String(id) === value) ?? value
+  }
+  if (['string', 'text', 'datetime'].includes(type)) return value
   try {
     const v = typeof value === 'string' ? JSON.parse(value) : value
     const ok = ['array', 'list', 'multi'].includes(type)
@@ -50,6 +57,62 @@ export function entries(values, fields, key = 'name') {
   return Object.fromEntries(result)
 }
 
+// Only the job's declared option prerequisites belong in a choices query.
+// Saved run inputs and settings are resolved again by the server.
+function dependencies(field) {
+  const links = Object.values(field.options_query?.argument_bindings || {}).map((b) => b.input)
+  const declared = typeof field.depends_on === 'string' ? [field.depends_on] : field.depends_on || []
+  return [...new Set([...declared, ...links].filter(Boolean))]
+}
+export function choiceInputs(field, all, values) {
+  const inputs = []
+  for (const key of dependencies(field)) {
+    const dep = all.find((f) => f.id === key)
+    if (!dep) return { issue: '선행 입력 설정을 확인하세요.' }
+    const value = values[key]
+    if (value == null || value === '' || (Array.isArray(value) && !value.length))
+      return { issue: (dep.name || key) + ' 항목을 먼저 입력하세요.' }
+    try {
+      inputs.push([key, parseValue(value, dep)])
+    } catch (e) {
+      return { issue: e.message }
+    }
+  }
+  return { inputs: Object.fromEntries(inputs) }
+}
+export function editInput(fields, draft, key, value) {
+  const changed = new Set([key])
+  const next = { ...draft, [key]: value }
+  // Remove obsolete selections all the way down a cascade, including
+  // values inherited from the saved run. Other fields are untouched.
+  for (const parent of changed) {
+    for (const f of fields) {
+      if (changed.has(f.id) || !dependencies(f).includes(parent)) continue
+      changed.add(f.id)
+      next[f.id] = ''
+    }
+  }
+  return next
+}
+export function currentDecisions(job) {
+  if (job.result_stale || job.status === 'review_required') return []
+  return job.decisions.filter((d) => d.attempt_id === job.current_attempt)
+}
+export function verifiedChange(job, attempt) {
+  return !!(
+    attempt &&
+    attempt.id === job.current_attempt &&
+    !job.result_stale &&
+    job.status === 'waiting_confirmation' &&
+    attempt.status === 'succeeded' &&
+    attempt.result?.effect_verified === true
+  )
+}
+export function startingFactory(scope, selected, factories) {
+  // Pre-scope GSOPs support both a factory and a system-level run.
+  if (scope === 'system') return ''
+  return factories.find((f) => f.id === selected)?.id || ''
+}
 export function blank(system) {
   const p = newId('p')
   const d = {

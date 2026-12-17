@@ -13,7 +13,15 @@ import {
 import { useWork, Modal, State, Icon } from './shared.jsx'
 import { categories, closed, date } from './model.js'
 import { Banner, Road, Field, Wait, useLoad, useAction, Message } from './ActionUI.jsx'
-import { outline, assertVersion, newId, canStartAt, availableJob, progressText } from './actions.js'
+import {
+  startingFactory,
+  outline,
+  assertVersion,
+  newId,
+  canStartAt,
+  availableJob,
+  progressText,
+} from './actions.js'
 import Task from './Task.jsx'
 
 const titleOf = (action) =>
@@ -59,9 +67,12 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
   const def = run?.definition || (trial ? ws.workflow.draft : ws.workflow.published)
   const flow = useMemo(() => outline(def), [def])
   const factories = ws.factories.filter((f) => f.system_id === action.systemId)
-  const [factory, choose] = useState(() => factories.find((f) => f.id === initial.factory)?.id || '')
+  const [factory, choose] = useState(() =>
+    startingFactory(def.execution_scope, action.factoryId || initial.factory, factories),
+  )
   const needFactory = def.execution_scope === 'factory'
-  const target = { ...paramsOf(action), factory_id: needFactory ? factory : '' }
+  const allowFactory = def.execution_scope !== 'system'
+  const target = { ...paramsOf(action), factory_id: allowFactory ? factory : '' }
   const allowed = (id) => trial || canStartAt(ws.capabilities.start_access, action.systemId, id)
   const readOnly = !allowed(target.factory_id) && (!needFactory || !!factory)
   // Only this signed-in window holds the key, and a trial never becomes a real run.
@@ -197,7 +208,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
     )
   const existing = trial && previous.value
   const opened = (ws.workflow_active_runs || []).filter(
-    (r) => !closed(r) && (!needFactory || !factory || r.factory_id === factory),
+    (r) => !closed(r) && (!target.factory_id || r.factory_id === target.factory_id),
   )
   const multiple = ['periodic', 'emergency'].includes(def.mode) || def.category === 'incident'
   const resumeOnly = !trial && !multiple && opened.some((r) => (r.factory_id || '') === target.factory_id)
@@ -219,12 +230,12 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           </div>
           <h2>{def.name}</h2>
           <p>{def.description || '업무 범위와 순서를 확인하세요.'}</p>
-          {needFactory && (
+          {allowFactory && (needFactory || factories.length > 0) && (
             <Field
               label="공장"
               disabled={request.pending}
               options={[
-                ['', '공장 선택'],
+                ['', needFactory ? '공장 선택' : '공장 지정 안 함' + (allowed('') ? '' : ' · 조회 전용')],
                 ...factories.map((f) => [f.id, allowed(f.id) ? f.name : f.name + ' · 조회 전용']),
               ]}
               value={factory}

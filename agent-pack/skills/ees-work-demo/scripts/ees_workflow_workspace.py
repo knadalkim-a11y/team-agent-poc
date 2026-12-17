@@ -2444,8 +2444,11 @@ class WorkspaceMixin:
         result = json.loads(attempt['result']) if attempt['result'] else {}
         items = result.get('items', []) if isinstance(result, dict) else []
         required = {str(item['id']) for item in items if isinstance(item, dict) and 'id' in item and item.get('required', True)}
-        if node.get('api_binding') and node.get('result_block') == 'human_confirm':
-            required = {'job'}  # One verdict confirms the API response as a whole.
+        if node.get('result_block') == 'change_request' or (
+                node.get('api_binding') and node.get('result_block') == 'human_confirm'):
+            # The verified change and its response are one decision. Returned
+            # rows are evidence, not independently actionable verdict items.
+            required = {'job'}
         shared_empty_selection = False
         if node.get('result_block') == 'list_confirm':
             required = {str(item['id']) for item in items if isinstance(item, dict) and 'id' in item and item.get('required', True) and item.get('selected', True)}

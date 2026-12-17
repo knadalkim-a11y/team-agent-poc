@@ -235,6 +235,26 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
             await runtime.command(actor, self.command("request_dispatch", intent_token=intent["intent_token"], **request_fields))
         self.assertEqual(len(self.http.requests), 1)
 
+        # A 202 and its rows cannot settle the job. Verify the effect, then
+        # confirm the actual change once rather than each row of its response.
+        async def verdict():
+            run = (await self.service.workspace_state(actor, run_id=run_id))['run']
+            attempt = run['attempts'][0]
+            return await self.service.workspace_command(actor, self.command(
+                'decide', run_id=run_id, job_id='backup-job', expected_revision=run['revision'],
+                attempt_id=attempt['id'], result_revision=attempt['number'], item_id='job', verdict='completed'))
+
+        runtime._observe(request["id"], "reported_complete", {"reported_complete": True})
+        self.assertFalse((await verdict())["ok"])
+        runtime._observe(request["id"], "effect_verified", {
+            "reported_complete": True, "effect_verified": True, "effect_evidence": {"check": "matched"}})
+        decided = await verdict()
+        self.assertTrue(decided["ok"], decided)
+        self.assertTrue(decided["run"]["attempts"][0]["result"]["items"])
+        self.assertEqual(decided["run"]["jobs"]["backup-job"]["status"], "completed")
+        self.assertFalse((await verdict())["ok"])
+        self.assertEqual(self.http.requests, [("/backups", {"line": "Line A/2"})])
+
     async def test_successor_receives_only_the_confirmed_prior_result(self):
         api = await self.register_backup()
         run_id = await self.start_workflow(api, handoff=True)

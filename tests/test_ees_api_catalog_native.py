@@ -1260,3 +1260,136 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.assertNotEqual(first['job_id'], second['job_id'])
         self.assertEqual(second['snapshot']['argument_sources']['id']['attempt_id'], first['id'])
         self.assertEqual(second['snapshot']['argument_sources']['id']['job_id'], first['job_id'])
+
+    def open_published_job(self, **job):
+        """Older published procedures can have no execution_scope."""
+        created = self.command('create_workflow', name='지그 정기점검', system_id='EMS')
+        key = created['workflow_id']
+        definition = created['workflow']['draft']
+        definition.pop('execution_scope', None)
+        root = next(n for n in definition['nodes'].values() if n['type'] == 'p')
+        root['children'] = ['t']
+        definition['nodes'] = {
+            root['id']: root,
+            't': dict(id='t', type='t', parent=root['id'], name='설비 확인', children=['j'], deps=[]),
+            'j': dict(id='j', type='j', parent='t', name='지그 확인', children=[], deps=[], **job),
+        }
+        self.command('save_draft', 1, workflow_id=key, definition=definition)
+        self.command('publish_workflow', 2, workflow_id=key)
+        self.landing()
+        self.inside('[data-space=guide]')
+        self.inside('.library .jump')
+        self.button('수행 준비')
+        self.wait(self.root + ".querySelector('.aPrep .btn.primary')")
+        return key
+
+    def test_legacy_factory_and_numeric_choices_follow_unsaved_inputs(self):
+        calls = []
+
+        class ChoiceBridge:
+            async def check(inner, actor, reference):
+                return {'reference': reference}
+
+            async def invoke(inner, actor, reference, arguments, context):
+                calls.append(arguments)
+                code = arguments['project_key']
+                return {'status': 'succeeded', 'completeness': 'complete',
+                        'data': {'statuses': [{'id': code + 7, 'name': f'점검 {code}'}]}}
+
+        self.server.workflow.operations.bridge = ChoiceBridge()
+        self.command('save_factory', factory_id='f1', system_id='EMS', name='조립 공장', attributes={})
+        fields = [
+            {'id': 'project', 'name': '지그', 'type': 'single', 'required': True,
+             'options': [{'id': 5, 'name': 'A'}, {'id': 0, 'name': 'B'}]},
+            {'id': 'status', 'name': '종류', 'type': 'single', 'required': True,
+             'options_source': 'tool', 'depends_on': ['project'],
+             'options_query': {'reference': {'tool_id': 'native', 'function': 'metadata', 'content_hash': 'pinned'},
+                               'argument_bindings': {'project_key': {'input': 'project'}},
+                               'result_path': ['statuses'], 'value_field': 'id', 'label_field': 'name'}},
+        ]
+        key = self.open_published_job(mode='human', result_block='human_confirm', inputs=fields)
+        self.choose('.aPrep select[aria-label=공장]', 'f1', root=self.root)
+        self.button('업무 시작', '.aPrep')
+        parent = '.aPaper select[aria-label="지그 *"]'
+        child = '.aPaper select[aria-label="종류 *"]'
+        self.wait(self.root + ".querySelector(" + json.dumps(parent) + ")")
+        self.assertEqual(calls, [])
+        self.choose(parent, '5', root=self.root)
+        self.wait(self.root + ".querySelector(" + json.dumps(child) + ")?.innerText.includes('점검 5')")
+        self.choose(child, '12', root=self.root)
+        self.choose(parent, '0', root=self.root)
+        self.wait(self.root + ".querySelector(" + json.dumps(child) + ")?.innerText.includes('점검 0')")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector(" + json.dumps(child) + ").value"), '')
+        self.assertEqual([{'project_key': 5}, {'project_key': 0}], calls)
+        self.choose(child, '7', root=self.root)
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['factory_id'], 'f1')
+        self.assertEqual(run['inputs'], {'project': 0, 'status': 7})
+        self.assertEqual(run['attempts'][0]['snapshot']['options']['status']['options'][0]['id'], 7)
+
+    def test_checklist_after_changed_input_requires_fresh_ticks_and_retains_history(self):
+        key = self.open_published_job(
+            mode='human', result_block='checklist',
+            confirmation_items=[{'id': 'a', 'name': '위치 확인'}, {'id': 'b', 'name': '상태 확인'}],
+            inputs=[{'id': 'note', 'name': '비고', 'type': 'text', 'required': False}])
+        self.button('업무 시작', '.aPrep')
+
+        def tick_both():
+            for index in (1, 2):
+                self.inside(f'.aList .aTick:nth-of-type({index}) input:enabled')
+                self.wait(self.root + f".querySelectorAll('.aList input:checked').length === {index}")
+            self.wait(self.root + ".querySelector('.aRoad .done')")
+
+        tick_both()
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        before = self.state(run_id=run_id)['run']
+        changed = self.command('save_inputs', before['revision'], run_id=run_id, inputs={'note': '위치 변경'})
+        self.assertEqual(changed['run']['jobs']['j']['status'], 'review_required')
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelectorAll('.aList input:enabled:not(:checked)').length === 2")
+        tick_both()
+        job = self.state(run_id=run_id)['run']['jobs']['j']
+        self.assertEqual(job['status'], 'completed')
+        self.assertEqual(sorted(d['result_revision'] for d in job['decisions']), [1, 1, 2, 2])
+
+    def test_change_only_allows_final_decision_after_server_effect_verification(self):
+        http = self.enterContext(backup_service())
+        url = f'http://127.0.0.1:{http.server_port}'
+        service = self.phase3_command('api_service_save', service={'name': '지그 유지보전'})['service']['id']
+        self.enterContext(patch.dict(os.environ, {'EES_WORK_API_SERVICES': json.dumps({service: {'base_url': url}})}))
+        api = RegisteredApiNativeTests.seed_api(
+            self, service, 'POST', url + '/backups', '점검 저장', '점검 결과 기록',
+            inputs=[{'name': 'line', 'in': 'body', 'type': 'string', 'required': True, 'label': '라인'}])
+        key = self.open_published_job(
+            mode='tool', result_block='change_request', human_confirmation=True, approval_count=0,
+            api_binding=dict(operation_id=api['id'], version=api['version'],
+                             inputs={'line': {'constant': 'A'}}, outputs=[]))
+        self.button('업무 시작', '.aPrep')
+        self.field('요청 사유', '점검 완료')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('요청 보내기')")
+        self.assertEqual(http.requests, [])
+        self.button('요청 보내기', '.sheet')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('요청을 보냈습니다')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aChoices')"))
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        with self.server.workflow._db() as db:
+            request_id = db.execute('SELECT id FROM work_external_requests WHERE run_id=?', (run_id,)).fetchone()[0]
+        # The deployed verifier generates this observation, never the operator UI.
+        self.server.workflow.operations._observe(request_id, 'effect_verified', {
+            'reported_complete': True, 'effect_verified': True, 'effect_evidence': {'check': 'matched'}})
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper:enabled .aChoices button:enabled')")
+        self.button('완료', '.aChoices')
+        self.button('결과 확정')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['jobs']['j']['status'], 'completed')
+        self.assertEqual(run['jobs']['j']['decisions'][0]['attempt_id'], run['jobs']['j']['current_attempt'])
+        self.assertEqual(len(http.requests), 1)

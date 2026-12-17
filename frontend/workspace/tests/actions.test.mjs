@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  choiceInputs,
+  currentDecisions,
+  editInput,
+  parseValue,
+  startingFactory,
+  verifiedChange,
   appendNode,
   assertVersion,
   availableJob,
@@ -142,4 +148,66 @@ test('system and factory participation require explicit rights for the selected 
   assert.equal(canStartAt(site, 'EMS'), false)
   assert.equal(canStartAt(undefined, 'EMS', 'f1'), false)
   assert.equal(canStartAt({ ...site, system: true }, 'EMS'), true)
+})
+
+test('only a successful current change with verified effects allows a final verdict', () => {
+  const job = { status: 'waiting_confirmation', current_attempt: 'a' }
+  const attempt = { id: 'a', status: 'succeeded', result: { effect_verified: true } }
+  assert.equal(verifiedChange(job, attempt), true)
+  for (const other of [
+    undefined,
+    { ...attempt, id: 'previous' },
+    { ...attempt, status: 'partial' },
+    { ...attempt, result: { reported_complete: true } },
+  ]) {
+    assert.equal(verifiedChange(job, other), false)
+  }
+  assert.equal(verifiedChange({ ...job, result_stale: true }, attempt), false)
+  assert.equal(verifiedChange({ ...job, status: 'running' }, attempt), false)
+})
+test('old evidence stays in the record without ticking a new checklist', () => {
+  const decisions = [{ attempt_id: 'old' }, { attempt_id: 'current', item_id: 'visual' }]
+  const job = { decisions, current_attempt: 'current' }
+  assert.deepEqual(currentDecisions(job), [decisions[1]])
+  assert.deepEqual(currentDecisions({ ...job, status: 'review_required' }), [])
+  assert.deepEqual(currentDecisions({ ...job, result_stale: true }), [])
+  assert.equal(job.decisions.length, 2)
+})
+test('pre-scope procedures keep a valid factory but system-only procedures do not', () => {
+  const sites = [{ id: 'selected' }]
+  assert.equal(startingFactory(undefined, 'selected', sites), 'selected')
+  assert.equal(startingFactory('factory', 'selected', sites), 'selected')
+  assert.equal(startingFactory('system', 'selected', sites), '')
+  assert.equal(startingFactory(undefined, 'hidden', sites), '')
+  assert.equal(startingFactory(undefined, '', sites), '')
+})
+test('choice queries use current typed dependencies and clear obsolete descendants only', () => {
+  const project = { id: 'project', name: '지그', type: 'single', options: [{ id: 0, name: 'A' }, 7, '09'] }
+  const status = {
+    id: 'status',
+    name: '상태',
+    type: 'single',
+    options_source: 'tool',
+    options: [7],
+    depends_on: 'project',
+    options_query: { argument_bindings: { key: { input: 'project' }, cap: { constant: 10 } } },
+  }
+  const fields = [project, status, { id: 'grade', depends_on: ['status'] }, { id: 'comment', type: 'text' }]
+  assert.match(choiceInputs(status, fields, {}).issue, /지그/)
+  assert.deepEqual(choiceInputs(status, fields, { project: '0', comment: 'private' }), {
+    inputs: { project: 0 },
+  })
+  assert.equal(parseValue('7', project), 7)
+  assert.equal(parseValue('09', project), '09')
+  assert.equal(parseValue('7', status), '7')
+  assert.equal(parseValue(7, status), 7)
+  const draft = { project: 7, status: 3, comment: 'kept' }
+  assert.deepEqual(editInput(fields, draft, 'project', 0), {
+    project: 0,
+    status: '',
+    grade: '',
+    comment: 'kept',
+  })
+  assert.equal(draft.status, 3)
+  assert.match(choiceInputs(fields[2], fields, { status: '' }).issue, /상태/)
 })

@@ -2,8 +2,16 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Play, CheckCircle2, ArrowRight, LockKeyhole, ChevronRight, Check, Save, Braces } from 'lucide-react'
 import { useWork, Modal, State } from './shared.jsx'
 import { Results } from './Results.jsx'
-import { Field, Message } from './ActionUI.jsx'
-import { asText, entries, requires } from './actions.js'
+import { Field, Message, useLoad } from './ActionUI.jsx'
+import {
+  asText,
+  entries,
+  requires,
+  currentDecisions,
+  verifiedChange,
+  choiceInputs,
+  editInput,
+} from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
 const choices = [
@@ -59,19 +67,72 @@ function Input({ field, value, change, people, options }) {
           ['false', '아니요'],
         ]
       : field.type === 'single'
-        ? values
+        ? values.map(([id, name]) => [JSON.stringify(id), name])
         : field.type === 'person'
           ? people.map((p) => [JSON.stringify(p.value), p.label || p.name])
           : null
   return (
     <Field
       label={label}
-      value={asText(value)}
-      change={change}
+      value={field.type === 'single' && value != null && value !== '' ? JSON.stringify(value) : asText(value)}
+      change={(v) => change(field.type === 'single' && v !== '' ? JSON.parse(v) : v)}
       options={selection ? [['', '선택'], ...selection] : null}
       rows={['list', 'json_object'].includes(field.type) ? 3 : undefined}
       placeholder={field.description || labels[field.type] || '값 입력'}
       type={field.type === 'datetime' ? 'datetime-local' : 'text'}
+    />
+  )
+}
+function RemoteChoices({ bridge, query, ...props }) {
+  const state = useLoad(async (signal) => {
+    if (Object.keys(query.inputs).length) {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      if (signal.aborted) return []
+    }
+    const result = await bridge.inspect('options', query, signal)
+    return result.options || []
+  }, [])
+  if (state.value) return <Input {...props} options={state.value} />
+  return (
+    <div className="aField">
+      <span>{props.field.name || props.field.id}</span>
+      {state.error ? (
+        <div className="row wrap">
+          <small className="aMessage err" role="alert">
+            {state.error}
+          </small>
+          <button className="btn" onClick={state.reload}>
+            다시 조회
+          </button>
+        </div>
+      ) : (
+        <small role="status">선택지 불러오는 중</small>
+      )}
+    </div>
+  )
+}
+function JobInput({ run, node, values, bridge, ...props }) {
+  const { field } = props
+  const value = Object.hasOwn(values, field.id)
+    ? values[field.id]
+    : run.jobs[node.id].effective_inputs[field.id]
+  if (!field.options_source || field.options_source === 'manual' || !['single', 'multi'].includes(field.type))
+    return <Input {...props} value={value} />
+  const { inputs, issue } = choiceInputs(field, node.inputs, {
+    ...run.jobs[node.id].effective_inputs,
+    ...values,
+  })
+  if (issue) return <Field label={field.name || field.id} placeholder={issue} disabled />
+  const query = { run_id: run.id, job_id: node.id, field_id: field.id, inputs }
+  // Replacing this input aborts its old lookup. A slow or failed sibling
+  // must neither block the other fields nor replace their choices.
+  return (
+    <RemoteChoices
+      key={JSON.stringify([run.revision, query])}
+      {...props}
+      value={value}
+      bridge={bridge}
+      query={query}
     />
   )
 }
@@ -235,8 +296,6 @@ export default function Task({
     paper.current?.scrollTo(0, 0)
   }, [node.id])
   const [intent, setIntent] = useState(null)
-  const [options, setOptions] = useState({})
-  const [optionError, setOptionError] = useState('')
   const [attemptBase, setBase] = useState(job?.current_attempt)
   const fields = (node.inputs || []).filter((f) => (f.scope || 'run') === 'run')
   const saved = Object.keys(values).length === 0
@@ -285,7 +344,7 @@ export default function Task({
   }
   const update = (id, value) => {
     dirty()
-    write((old) => ({ ...old, [id]: value }))
+    write((old) => editInput(fields, old, id, value))
   }
   function clear() {
     locks.dirty = false
@@ -300,29 +359,6 @@ export default function Task({
   useEffect(() => {
     if (!locks.dirty) setBase(job?.current_attempt)
   }, [job?.current_attempt])
-  useEffect(() => {
-    const dynamic = fields.filter((f) => f.options_source && f.options_source !== 'manual')
-    if (!dynamic.length) return
-    const ctrl = new AbortController()
-    Promise.all(
-      dynamic.map(async (f) => {
-        const result = await bridge.inspect(
-          'options',
-          { run_id: run.id, job_id: node.id, field_id: f.id },
-          ctrl.signal,
-        )
-        return [f.id, result.options]
-      }),
-    ).then(
-      (v) => {
-        if (!ctrl.signal.aborted) setOptions(Object.fromEntries(v))
-      },
-      (e) => {
-        if (!ctrl.signal.aborted) setOptionError(e.message)
-      },
-    )
-    return () => ctrl.abort()
-  }, [run.revision])
   const execute = (action, extra = {}) =>
     request.run(async () => {
       if (stale || (changedAttempt && locks.dirty))
@@ -388,12 +424,12 @@ export default function Task({
     })
   }
   if (!job) return <div className="aWait">이 작업의 회차 정보를 확인할 수 없습니다.</div>
-  const approved = job.decisions.filter((d) => d.attempt_id === job.current_attempt)
+  const approved = currentDecisions(job)
   const shouldDecide =
     canDo &&
     !done &&
     (human || review) &&
-    !change &&
+    (!change || (!trial && verifiedChange(job, attempt))) &&
     job.can_decide &&
     !checks.length &&
     (trial || human || !approved.length || each)
@@ -522,18 +558,12 @@ export default function Task({
                   입력 저장
                 </button>
               </div>
-              {optionError && (
-                <p role="alert" className="aMessage err">
-                  {optionError}
-                </p>
-              )}
               {fields.map((f) => (
-                <Input
+                <JobInput
                   key={f.id}
+                  {...{ run, node, values, bridge }}
                   field={f}
-                  options={options[f.id]}
                   people={ws.people || []}
-                  value={Object.hasOwn(values, f.id) ? values[f.id] : job.effective_inputs[f.id]}
                   change={(v) => update(f.id, v)}
                 />
               ))}
@@ -575,7 +605,9 @@ export default function Task({
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={checked || !canDo || !job.can_decide || !saved || stale || done}
+                      disabled={
+                        checked || !canDo || !job.can_decide || !job.can_execute || !saved || stale || done
+                      }
                       onChange={() => execute('human_confirm', { item_id: item.id, verdict: 'completed' })}
                     />
                     {item.name}
