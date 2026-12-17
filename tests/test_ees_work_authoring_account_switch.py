@@ -162,7 +162,8 @@ class NativeAuthoringAccountSwitchTests(unittest.TestCase):
         self.assertTrue(read['started'].wait(5),'A authorized workspace read did not reach response barrier')
         old_session=self.browser.session
         self.browser.navigate('about:blank');self.browser.call('Runtime.enable');self.browser.call('Network.enable')
-        self.navigate('/');self.wait("document.querySelector('#chat-input.ProseMirror')")
+        self.navigate('/')
+        self.return_to_native();self.wait("document.querySelector('#chat-input.ProseMirror')")
         self.logout_ui(account_a['name']);self.login_ui(account_b['email'],'Fixture-person-only-42!');self.navigate('/c/private-account-b-chat');self.enter_authoring()
         self.browser.call('Emulation.setDeviceMetricsOverride', {'width':1920,'height':1080,'deviceScaleFactor':1,'mobile':False})
         self.wait("document.querySelector('[data-ees-source-shell]').dataset.eesChatState === 'docked'")
@@ -217,6 +218,7 @@ class NativeAuthoringAccountSwitchTests(unittest.TestCase):
         # After all original late-response/privacy assertions, reloading the
         # former A tab must restore the latest stored B preference.
         self.activate_tab(old_session);self.navigate('/')
+        self.return_to_native()
         self.enter_authoring();self.click('[data-action=tools]')
         self.wait("document.querySelector('[data-ees-chat-surface]')?.getBoundingClientRect().width===420")
         self.activate_tab(new_session)

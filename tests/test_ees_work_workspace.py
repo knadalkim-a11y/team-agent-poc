@@ -1486,6 +1486,31 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['error']['code'], 'options_context_changed')
         self.assertNotIn('options', result)
 
+    async def test_start_access_is_scoped_and_commands_recheck_it_after_revocation(self):
+        key, _, revision = await self.create()
+        for factory in ('f1', 'f2', 'hidden'):
+            await self.command('save_factory', factory_id=factory, system_id='EMS', name=factory, attributes={})
+        for factory, role in (('f2', 'viewer'), ('f1', 'participant')):
+            grant = await self.command('save_access', principal_kind='user', principal_id='c', system_id='EMS',
+                                       factory_id=factory, roles=[role])
+            self.assertTrue(grant['ok'], grant)
+        selected = await self.state('c', workflow_id=key)
+        self.assertEqual(selected['capabilities']['start_access'],
+                         {'system_id': 'EMS', 'system': False, 'factory_ids': ['f1']})
+        self.assertNotIn('start_access', (await self.state('c'))['capabilities'])
+        self.assertTrue((await self.state('a', workflow_id=key))['capabilities']['start_access']['system'])
+        denied = await self.command('start_run', actor='c', workflow_id=key, factory_id='f2', expected_revision=revision)
+        self.assertEqual(denied['error']['code'], 'scope_forbidden')
+        changed = await self.command('save_access', principal_kind='user', principal_id='c', system_id='EMS',
+                                     access_id=grant['access_id'], expected_revision=grant['revision'],
+                                     factory_id='f1', roles=['viewer'])
+        self.assertTrue(changed['ok'], changed)
+        revoked = await self.command('start_run', actor='c', workflow_id=key, factory_id='f1', expected_revision=revision)
+        self.assertEqual(revoked['error']['code'], 'scope_forbidden')
+        current = await self.state('c', workflow_id=key)
+        self.assertEqual(current['capabilities']['start_access']['factory_ids'], [])
+        self.assertEqual(current['runs'], [])
+
     async def test_common_options_use_current_factory_acl(self):
         for factory in ('f1', 'f2'):
             await self.command('save_factory', factory_id=factory, system_id='EMS', name=factory, attributes={})

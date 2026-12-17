@@ -188,7 +188,7 @@ export function Empty({ title, children, action }) {
 
 // Native nested dialogs keep Tab and Escape inside the active surface,
 // including when the product is already using a modal for the map.
-export function Modal({ title, close, children, large = false }) {
+export function Modal({ title, close, children, large = false, className = '' }) {
   const element = useRef()
   useLayoutEffect(() => {
     const el = element.current
@@ -198,7 +198,7 @@ export function Modal({ title, close, children, large = false }) {
   return (
     <dialog
       ref={element}
-      className={'sheet ' + (large ? 'large' : '')}
+      className={'sheet ' + (large ? 'large ' : '') + className}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()

@@ -295,7 +295,7 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         cls.wheel_path = Path(directory) / manifest["wheel"]["filename"]
         # Reuse trusted-pointer/keyboard and bounded-wait helpers, not its
         # synthetic user setup or inherited test methods.
-        for name in ("read", "text", "click", "key", "fill", "navigate",
+        for name in ("read", "text", "click", "key", "fill", "navigate", "return_to_native",
                      "select_scope", "wait_scope_ready", "open_category", "select_node", "choose"):
             if hasattr(EESWorkNativeBrowserTests, name):
                 setattr(cls, name, getattr(EESWorkNativeBrowserTests, name))
@@ -475,6 +475,7 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
         self.fill("#password", password)
         self.click('button[type="submit"]')
         self.wait("location.pathname !== '/auth'")
+        self.return_to_native()
 
     def select_native(self, selector, value):
         position = self.browser.evaluate("(()=>{const e=document.querySelector(" + json.dumps(selector)
@@ -767,6 +768,7 @@ class NativeAuthoringBrowserTests(unittest.TestCase):
 
         def open_stage():
             self.browser.evaluate('location.reload()')
+            self.return_to_native()
             self.wait("document.querySelector('[data-action=mode][data-mode=work]')")
             self.click('[data-action=mode][data-mode=work]')
             self.wait('document.querySelector(' + json.dumps(control) + ')')

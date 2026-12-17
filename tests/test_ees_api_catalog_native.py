@@ -1,6 +1,6 @@
 """Product browser evidence for the API screens.
 
-Registration and mapping use the shared 48/50 draft preview and field connections. The list follows
+Workspace 63 is the default. Preserved registration and mapping use the 48/50 draft preview and field connections. The list follows
 design mock 17 revision 2. API detail follows mock 26 revision 2 (docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116).
 """
 import asyncio
@@ -1060,3 +1060,622 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.wait("""document.querySelector('#stage-evidence-job1 [data-attempt-number="1"]')?.offsetWidth>0""")
         self.assertEqual(len(http.requests), 3)
         self.assertEqual(self.state(run_id=run['id'])['run']['revision'], confirmed['revision'])
+
+
+class Workspace63NativeTests(IntegratedNativeCase):
+    """Drive the packaged #63 author and operator views with real browser input."""
+
+    root = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+
+    def inside(self, selector, text=None):
+        self.wait(self.root + "?.querySelector(" + json.dumps(selector) + ")")
+        self.click(selector, root=self.root, text=text)
+
+    def button(self, text, within=''):
+        self.inside(within + ' button', text)
+
+    def field(self, name, value):
+        selector = '.aField [aria-label=' + json.dumps(name, ensure_ascii=False) + ']'
+        self.wait(self.root + "?.querySelector(" + json.dumps(selector) + ")")
+        self.fill(selector, value, root=self.root)
+
+    def landing(self):
+        # Entering an existing chat did not open an overlay in setUp.
+        self.assertFalse(self.browser.evaluate("!!document.querySelector('[data-ees-workspace]')"))
+        self.navigate('/')
+        self.wait(self.root + "?.querySelector('main[aria-busy=false] .bar')")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector('h1').innerText"), '업무 지도')
+        self.assertFalse(self.server.workspace_commands and any(
+            body['action'] in {'execute_job', 'start_run', 'publish_workflow'} for body in self.server.workspace_commands))
+
+    def new_procedure(self, title):
+        self.inside('[data-space=guide]')
+        self.button('절차 등록', '.bar')
+        self.inside('.sheet .jump', 'EMS')
+        self.field('절차 이름', title)
+        self.button('첫 작업 편집')
+
+    def publish(self):
+        self.button('게시', '.bar')
+        self.button('게시하기', '.sheet')
+        self.wait(self.root + "?.querySelector('.bookTitle')")
+        self.button('수행 준비')
+        self.button('업무 시작', '.aPrep')
+
+    def test_draft_trial_publish_run_and_reopen_without_returning_to_native(self):
+        self.landing()
+        name = '교대 전 지그 확인'
+        self.new_procedure(name)
+        self.field('작업 이름', '지그 확인')
+        self.field('완료 기준', '담당자 확인')
+        self.button('초안 저장', '.bar')
+        self.wait(self.root + ".querySelector('.aBanner small')?.innerText==='저장한 초안'")
+        workflow = self.state(system_id='EMS')['workflows'][0]
+        self.assertIsNone(workflow['published_version'])
+        self.inside('[data-space=guide]')
+        self.button('저장한 초안', '.bar')
+        self.inside('.aDrafts .jump')
+        self.wait(self.root + ".querySelector('.aPaper input')?.value===" + json.dumps(name))
+        self.button('시험', '.bar')
+        self.button('시험 시작', '.aPrep')
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.assertEqual(self.state(workflow_id=workflow['id'])['runs'], [])
+        self.button('편집으로', '.bar')
+        self.button('시험', '.bar')
+        self.button('이전 시험 계속', '.aPrep')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.button('편집으로', '.bar')
+        self.publish()
+        self.button('완료', '.aChoices')
+        self.field('확인 내용', '확인했습니다')
+        self.button('판정 기록')
+        self.button('수행 마치기', '.bar')
+        self.button('마치기', '.sheet')
+        self.wait(self.root + ".querySelector('.attempts')")
+        runs = self.state(workflow_id=workflow['id'])['runs']
+        self.assertEqual([r['status'] for r in runs], ['completed'])
+        self.button('저장 기록 열기')
+        self.wait(self.root + ".querySelector('.aDecision')?.textContent.includes('확인했습니다')")
+        self.assertFalse(self.browser.evaluate(self.root + ".querySelector('.aChoices')!==null"))
+        self.return_to_native()
+        self.assertTrue(self.browser.evaluate("!!document.querySelector('#chat-input')"))
+
+    def test_viewer_can_read_a_published_procedure_without_a_false_start_action(self):
+        created = self.command('create_workflow', name='조회 전용 점검', system_id='EMS')
+        key = created['workflow_id']
+        definition = created['workflow']['draft']
+        root = next(n for n in definition['nodes'].values() if n['type'] == 'p')
+        nodes = definition['nodes'] = {root['id']: root}
+        root['children'] = []
+        for index in range(1, 41):
+            stage, job = f't{index}', f'j{index}'
+            root['children'].append(stage)
+            nodes[stage] = dict(id=stage, type='t', parent=root['id'], name=f'{index}호기 점검', children=[job], deps=[])
+            nodes[job] = dict(id=job, type='j', parent=stage, name='확인', children=[], deps=[], mode='human')
+        self.command('save_draft', 1, workflow_id=key, definition=definition)
+        self.command('publish_workflow', 2, workflow_id=key)
+        self.command('save_access', principal_kind='user', principal_id=self.server.user['id'],
+                     system_id='EMS', factory_id='*', roles=['viewer'])
+        self.server.user['role'] = 'user'
+        self.landing()
+        self.inside('[data-space=guide]')
+        self.inside('.library .jump')
+        self.wait(self.root + "?.querySelector('.bookTitle')?.innerText.includes('조회 전용 점검')")
+        self.assertNotIn('절차 등록', self.browser.evaluate(self.root + ".querySelector('.bar').innerText"))
+        self.button('수행 준비')
+        self.wait(self.root + "?.querySelector('.aPrep .btn.primary:disabled')?.innerText.includes('조회 전용')")
+        self.assertIn('조회만 가능', self.browser.evaluate(self.root + ".querySelector('.aPrep').innerText"))
+        self.assertTrue(self.browser.evaluate("""(() => {
+          const prep = """ + self.root + """.querySelector('.aPrep');
+          const list = prep.querySelector('.aStack'), action = prep.querySelector('.btn.primary');
+          const before = action.getBoundingClientRect();
+          list.scrollTop = list.scrollHeight;
+          return prep.querySelectorAll('details').length === 40 && list.scrollTop > 0 &&
+            before.top >= list.getBoundingClientRect().bottom - 1 && before.bottom <= innerHeight &&
+            before.top === action.getBoundingClientRect().top;
+        })()"""))
+        self.assertEqual(self.state(workflow_id=key)['runs'], [])
+        self.inside('[data-space=tools]')
+        self.assertNotIn('도구 등록', self.browser.evaluate(self.root + ".querySelector('.bar').innerText"))
+
+    def test_conflicting_draft_preserves_unsaved_fields_and_other_users_version(self):
+        self.landing()
+        self.new_procedure('교대 전 확인')
+        self.button('초안 저장', '.bar')
+        self.wait(self.root + ".querySelector('.aBanner small')?.innerText==='저장한 초안'")
+        workflow = self.state(system_id='EMS')['workflows'][0]
+        draft = deepcopy(workflow['draft'])
+        draft['description'] = '다른 창의 저장'
+        self.command('save_draft', workflow['revision'], workflow_id=workflow['id'], definition=draft)
+        self.field('작업 이름', '이 창의 입력')
+        self.button('초안 저장', '.bar')
+        self.wait(self.root + ".querySelector('.aFoot [role=alert]')")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector('.aPaper input').value"), '이 창의 입력')
+        self.assertEqual(self.state(workflow_id=workflow['id'])['workflow']['draft']['description'], '다른 창의 저장')
+
+    def test_register_api_once_bind_twice_and_trace_confirmed_attempt(self):
+        http = self.enterContext(backup_service())
+        http.payload = {'code': 'JIG-203'}
+        url = f'http://127.0.0.1:{http.server_port}'
+        service = self.phase3_command('api_service_save', service={'name': '지그 유지보전'})['service']['id']
+        self.enterContext(patch.dict(os.environ, {'EES_WORK_API_SERVICES': json.dumps({service: {'base_url': url}})}))
+        self.landing()
+        self.inside('[data-space=tools]')
+        self.button('도구 등록', '.bar')
+        self.field('API 이름', '지그 정보 조회')
+        self.choose('.aTool select[aria-label=서비스]', service, root=self.root)
+        self.field('요청 주소', url + '/backups')
+        self.field('용도', '관리 번호로 지그 정보를 조회합니다.')
+        self.button('입력 0', '.aTabs')
+        self.button('입력 추가')
+        self.field('표시명', '관리 번호')
+        self.field('입력 이름', 'id')
+        self.inside('.aPort input[type=checkbox]')
+        self.button('결과 0', '.aTabs')
+        self.button('결과 추가')
+        self.field('표시명', '지그 코드')
+        self.field('필드 경로', 'code')
+        self.button('명세 저장')
+        self.wait("!" + self.root + ".querySelector('.aTool')")
+        self.assertEqual(http.requests, [])
+
+        self.new_procedure('지그 보전 이력 검토')
+        for i, title in enumerate(('관리 번호 조회', '인수 정보 재확인')):
+            if i:
+                self.button('작업 추가', '.aInserts')
+            self.field('작업 이름', title)
+            self.button('API 연결')
+            self.inside('.sheet .jump')
+            self.wait(self.root + ".querySelector('.aWire select')")
+        source = '.aWire select'
+        self.wait(self.root + ".querySelector('.aWire select')?.lastElementChild?.textContent.includes('관리 번호 조회')")
+        value = self.browser.evaluate(self.root + ".querySelector('.aWire select').lastElementChild.value")
+        self.choose(source, value, root=self.root)
+        self.wait(self.root + ".querySelector('.aWire small')?.innerText.includes('확정 결과')")
+        self.publish()
+        self.field('관리 번호 *', '230')
+        self.button('입력 저장')
+        self.button('API 실행')
+        self.wait(self.root + ".querySelector('.aResult td')?.innerText==='JIG-203'")
+        self.inside('.aRoadBody section button:last-child')
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aFoot .primary:not(:disabled)') "
+            "&& " + self.root + ".querySelector('.aFoot .primary').innerText.includes('실행')"))
+        self.inside('.aRoadBody section button:first-of-type')
+        self.button('완료', '.aChoices')
+        self.button('결과 확정')
+        self.button('다음 작업')
+        http.payload = {'code': 'JIG-404'}
+        self.button('API 실행')
+        self.wait(self.root + ".querySelector('.aResult td')?.innerText==='JIG-404'")
+        self.wait(self.root + ".querySelector('.aSource')?.innerText.includes('JIG-203')")
+        self.inside('.aSource')
+        self.wait(self.root + ".querySelector('.aResult td')?.innerText==='JIG-203'")
+        self.assertEqual(http.requests, [('/backups', {'id': ['230']}), ('/backups', {'id': ['JIG-203']})])
+        run_id = self.state(system_id='EMS')['runs'][0]['id']
+        attempts = self.state(run_id=run_id)['run']['attempts']
+        first = next(a for a in attempts if a['snapshot']['arguments']['id'] == '230')
+        second = next(a for a in attempts if a['snapshot']['arguments']['id'] == 'JIG-203')
+        self.assertNotEqual(first['job_id'], second['job_id'])
+        self.assertEqual(second['snapshot']['argument_sources']['id']['attempt_id'], first['id'])
+        self.assertEqual(second['snapshot']['argument_sources']['id']['job_id'], first['job_id'])
+
+    def open_published_job(self, *, trial=False, **job):
+        """Older published procedures can have no execution_scope."""
+        created = self.command('create_workflow', name='지그 정기점검', system_id='EMS')
+        key = created['workflow_id']
+        definition = created['workflow']['draft']
+        definition.pop('execution_scope', None)
+        root = next(n for n in definition['nodes'].values() if n['type'] == 'p')
+        root['children'] = ['t']
+        definition['nodes'] = {
+            root['id']: root,
+            't': dict(id='t', type='t', parent=root['id'], name='설비 확인', children=['j'], deps=[]),
+            'j': dict(id='j', type='j', parent='t', name='지그 확인', children=[], deps=[], **job),
+        }
+        self.command('save_draft', 1, workflow_id=key, definition=definition)
+        self.command('publish_workflow', 2, workflow_id=key)
+        self.landing()
+        self.inside('[data-space=guide]')
+        self.inside('.library .jump')
+        if trial:
+            self.button('편집·시험', '.bookHead')
+            self.button('시험', '.bar')
+        else:
+            self.button('수행 준비')
+        self.wait(self.root + ".querySelector('.aPrep .btn.primary')")
+        return key
+
+    def test_legacy_factory_and_numeric_choices_follow_unsaved_inputs(self):
+        calls = []
+
+        class ChoiceBridge:
+            async def check(inner, actor, reference):
+                return {'reference': reference}
+
+            async def invoke(inner, actor, reference, arguments, context):
+                calls.append(arguments)
+                code = arguments['project_key']
+                return {'status': 'succeeded', 'completeness': 'complete',
+                        'data': {'statuses': [{'id': code + 7, 'name': f'점검 {code}'}]}}
+
+        self.server.workflow.operations.bridge = ChoiceBridge()
+        self.command('save_factory', factory_id='f1', system_id='EMS', name='조립 공장', attributes={})
+        fields = [
+            {'id': 'project', 'name': '지그', 'type': 'single', 'required': True,
+             'options': [{'id': 5, 'name': 'A'}, {'id': 0, 'name': 'B'}]},
+            {'id': 'status', 'name': '종류', 'type': 'single', 'required': True,
+             'options_source': 'tool', 'depends_on': ['project'],
+             'options_query': {'reference': {'tool_id': 'native', 'function': 'metadata', 'content_hash': 'pinned'},
+                               'argument_bindings': {'project_key': {'input': 'project'}},
+                               'result_path': ['statuses'], 'value_field': 'id', 'label_field': 'name'}},
+        ]
+        key = self.open_published_job(mode='human', result_block='human_confirm', inputs=fields)
+        self.choose('.aPrep select[aria-label=공장]', 'f1', root=self.root)
+        self.button('업무 시작', '.aPrep')
+        parent = '.aPaper select[aria-label="지그 *"]'
+        child = '.aPaper select[aria-label="종류 *"]'
+        self.wait(self.root + ".querySelector(" + json.dumps(parent) + ")")
+        self.assertEqual(calls, [])
+        self.choose(parent, '5', root=self.root)
+        self.wait(self.root + ".querySelector(" + json.dumps(child) + ")?.innerText.includes('점검 5')")
+        self.choose(child, '12', root=self.root)
+        self.choose(parent, '0', root=self.root)
+        self.wait(self.root + ".querySelector(" + json.dumps(child) + ")?.innerText.includes('점검 0')")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector(" + json.dumps(child) + ").value"), '')
+        self.assertEqual([{'project_key': 5}, {'project_key': 0}], calls)
+        self.choose(child, '7', root=self.root)
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['factory_id'], 'f1')
+        self.assertEqual(run['inputs'], {'project': 0, 'status': 7})
+        self.assertEqual(run['attempts'][0]['snapshot']['options']['status']['options'][0]['id'], 7)
+
+    def test_checklist_after_changed_input_requires_fresh_ticks_and_retains_history(self):
+        key = self.open_published_job(
+            mode='human', result_block='checklist',
+            confirmation_items=[{'id': 'a', 'name': '위치 확인'}, {'id': 'b', 'name': '상태 확인'}],
+            inputs=[{'id': 'note', 'name': '비고', 'type': 'text', 'required': False}])
+        self.button('업무 시작', '.aPrep')
+
+        def tick_both():
+            for index in (1, 2):
+                self.inside(f'.aList .aTick:nth-of-type({index}) input:enabled')
+                self.wait(self.root + f".querySelectorAll('.aList input:checked').length === {index}")
+            self.wait(self.root + ".querySelector('.aRoad .done')")
+
+        tick_both()
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        before = self.state(run_id=run_id)['run']
+        changed = self.command('save_inputs', before['revision'], run_id=run_id, inputs={'note': '위치 변경'})
+        self.assertEqual(changed['run']['jobs']['j']['status'], 'review_required')
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelectorAll('.aList input:enabled:not(:checked)').length === 2")
+        tick_both()
+        job = self.state(run_id=run_id)['run']['jobs']['j']
+        self.assertEqual(job['status'], 'completed')
+        self.assertEqual(sorted(d['result_revision'] for d in job['decisions']), [1, 1, 2, 2])
+
+    def test_change_only_allows_final_decision_after_server_effect_verification(self):
+        http = self.enterContext(backup_service())
+        url = f'http://127.0.0.1:{http.server_port}'
+        service = self.phase3_command('api_service_save', service={'name': '지그 유지보전'})['service']['id']
+        self.enterContext(patch.dict(os.environ, {'EES_WORK_API_SERVICES': json.dumps({service: {'base_url': url}})}))
+        api = RegisteredApiNativeTests.seed_api(
+            self, service, 'POST', url + '/backups', '점검 저장', '점검 결과 기록',
+            inputs=[{'name': 'line', 'in': 'body', 'type': 'string', 'required': True, 'label': '라인'}])
+        key = self.open_published_job(
+            mode='tool', result_block='change_request', human_confirmation=True, approval_count=0,
+            inputs=[{'id': 'line', 'name': '라인', 'type': 'text', 'required': True}],
+            api_binding=dict(operation_id=api['id'], version=api['version'],
+                             inputs={'line': {'input': 'line'}}, outputs=[]))
+        self.button('업무 시작', '.aPrep')
+        self.field('라인 *', 'A')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.field('요청 사유', '점검 완료')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('요청 보내기')")
+        self.assertEqual(http.requests, [])
+        self.button('요청 보내기', '.sheet')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('요청을 보냈습니다')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        self.assertNotIn('맡기 해제', self.browser.evaluate(self.root + ".querySelector('.aPaper').innerText"))
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aChoices')"))
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        with self.server.workflow._db() as db:
+            request_id = db.execute('SELECT id FROM work_external_requests WHERE run_id=?', (run_id,)).fetchone()[0]
+        # The deployed verifier generates this observation, never the operator UI.
+        self.server.workflow.operations._observe(request_id, 'effect_verified', {
+            'reported_complete': True, 'effect_verified': True, 'effect_evidence': {'check': 'matched'}})
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper:enabled .aChoices button:enabled')")
+        self.button('완료', '.aChoices')
+        self.button('결과 확정')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['jobs']['j']['status'], 'completed')
+        self.assertEqual(run['jobs']['j']['decisions'][0]['attempt_id'], run['jobs']['j']['current_attempt'])
+        self.assertEqual(len(http.requests), 1)
+
+        changed = self.command('save_inputs', run['revision'], run_id=run_id, inputs={'line': 'B'})
+        self.assertEqual(changed['run']['jobs']['j']['status'], 'review_required')
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + """.querySelector('.aPaper:enabled [aria-label="요청 사유"]')""")
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aChoices')"))
+        self.field('요청 사유', '라인 변경')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('요청 보내기')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        with self.server.workflow._db() as db:
+            records = [json.loads(r[0]) for r in db.execute(
+                'SELECT data FROM work_external_requests WHERE run_id=?', (run_id,))]
+        self.assertCountEqual([r['state'] for r in records], ['effect_verified', 'ready'])
+        self.assertEqual(next(r['inputs'] for r in records if r['state'] == 'ready'), {'line': 'B'})
+        self.assertEqual(next(r['id'] for r in records if r['state'] == 'effect_verified'), request_id)
+
+        # Reopening the same confirmation keeps its preparation. A later
+        # save makes that preparation unusable, even without another send.
+        self.button('취소', '.sheet')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet pre')?.innerText.includes('B')")
+        self.button('취소', '.sheet')
+        self.field('라인 *', 'C')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.field('요청 사유', '라인 재확인')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet pre')?.innerText.includes('C')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        self.button('요청 보내기', '.sheet')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('요청을 보냈습니다')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'}), ('/backups', {'line': 'C'})])
+        with self.server.workflow._db() as db:
+            requests = [json.loads(r[0]) for r in db.execute(
+                'SELECT data FROM work_external_requests WHERE run_id=?', (run_id,))]
+        self.assertEqual(len(requests), 3)
+        by_line = {r['inputs']['line']: r for r in requests}
+        self.assertEqual(by_line['A']['state'], 'effect_verified')
+        self.assertNotIn('attempt_id', by_line['B'])
+        self.assertEqual(by_line['C']['state'], 'accepted')
+        self.assertGreater(by_line['C']['run_revision'], by_line['B']['run_revision'])
+
+    def test_trial_loads_required_choices_in_this_window_without_creating_a_run(self):
+        key = self.open_published_job(
+            trial=True, mode='human', result_block='human_confirm',
+            inputs=[{'id': 'target', 'name': '담당 시스템', 'type': 'single', 'required': True,
+                     'options_source': 'common', 'options_query': {'kind': 'systems'}}])
+        self.button('시험 시작', '.aPrep')
+        selector = '.aPaper select[aria-label="담당 시스템 *"]'
+        self.wait(self.root + ".querySelector(" + json.dumps(selector) + ")?.innerText.includes('EMS')")
+        self.choose(selector, json.dumps('EMS'), root=self.root)
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.button('편집으로', '.bar')
+        self.button('시험', '.bar')
+        self.button('이전 시험 계속', '.aPrep')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.assertEqual(self.state(workflow_id=key)['runs'], [])
+        self.assertFalse(self.browser.evaluate(self.root + ".textContent.includes('try_window')"))
+
+    def test_existing_iso_dates_are_visible_and_keep_offsets_until_edited(self):
+        key = self.open_published_job(
+            mode='human', result_block='human_confirm',
+            inputs=[{'id': 'due', 'name': '점검일', 'type': 'datetime'},
+                    {'id': 'at', 'name': '인계 시각', 'type': 'datetime'},
+                    {'id': 'note', 'name': '비고', 'type': 'text'}])
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelector('.aPaper:enabled [aria-label=점검일]')")
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        before = self.state(run_id=run_id)['run']
+        values = {'due': '2026-10-02', 'at': '2026-10-02T09:00:00+09:00'}
+        self.command('save_inputs', before['revision'], run_id=run_id, inputs=values)
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper:enabled input[type=date]')?.value==='2026-10-02'")
+        actual = self.browser.evaluate(self.root + """.querySelector('.aPaper [aria-label="인계 시각"]').value""")
+        self.assertEqual(actual, values['at'])
+        self.field('비고', '인계 확인')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['inputs'], {**values, 'note': '인계 확인'})
+
+    def test_factory_excluded_run_can_finish_without_an_attempt(self):
+        self.command('save_factory', factory_id='f1', system_id='EMS', name='시험 공장', attributes={'tier': 'test'})
+        key = self.open_published_job(mode='human', result_block='human_confirm',
+            condition={'field': 'tier', 'op': 'eq', 'value': 'production'})
+        self.choose('.aPrep select[aria-label=공장]', 'f1', root=self.root)
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('공장 조건 미충족')")
+        self.button('수행 마치기', '.bar')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('제외 내역')")
+        self.button('마치기', '.sheet')
+        self.wait(self.root + ".querySelector('main')?.innerText.includes('실행 시도 0건')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['status'], 'completed')
+        self.assertEqual(run['jobs']['j']['status'], 'excluded')
+        self.assertEqual(run['progress']['total'], 0)
+        self.assertEqual(run['attempts'], [])
+        self.assertIn('수행 대상 없음', self.browser.evaluate(self.root + ".querySelector('.receiptHead').innerText"))
+        self.button('기록 목록', '.bar')
+        self.wait(self.root + ".querySelector('main')?.innerText.includes('수행 대상 없음')")
+
+    def test_authored_multi_saves_only_the_selected_tool_enum_value(self):
+        fixture, tool_id, record = self.phase3_authored_tool()
+        ui = fixture['draft']['input_ui']['doc_types']
+        schema = record['check']['input_schema']['properties']['doc_types']
+        field = {'id': 'doc_types', 'name': ui['label'], 'type': 'multi', 'scope': 'run',
+                 'required': True, 'source': {'shared_tool_id': tool_id}, 'authored_schema': schema,
+                 'options': [{'value': k, 'label': label} for k, label in ui['option_labels'].items()]}
+        key = self.open_published_job(
+            mode='tool', shared_tool_id=tool_id, result_block='human_confirm', human_confirmation=True,
+            inputs=[field], argument_bindings={'doc_types': {'input': 'doc_types'}},
+            completion={'rule': fixture['workflow']['criteria']})
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelectorAll('.aPaper .aTick input:enabled').length === 3")
+        self.inside('.aPaper .aTick:nth-of-type(2) input')
+        self.wait(self.root + ".querySelectorAll('.aPaper .aTick input:checked').length === 1")
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['inputs']['doc_types'], ['test_result'])
+        self.assertEqual(run['attempts'], [])
+
+    def test_tool_checklist_records_only_required_items_of_current_attempt(self):
+        self.bridge.result['items'] = [
+            {'id': 'x', 'name': '장착 확인', 'required': True},
+            {'id': 'hint', 'name': '참고 사항', 'required': False},
+            {'id': 'y', 'title': '보전 확인'},
+        ]
+        key = self.open_published_job(
+            mode='tool', result_block='checklist', human_confirmation=True,
+            tool_reference={'tool_id': 'synthetic-read', 'function': 'read',
+                            'revision': 1, 'content_hash': 'a' * 64, 'schema_hash': 'b' * 64},
+            inputs=[], argument_bindings={})
+        self.button('업무 시작', '.aPrep')
+        self.button('작업 실행', '.aFoot')
+        self.wait(self.root + ".querySelectorAll('.aList .aTick input:enabled').length === 2")
+        self.bridge.allowed = False
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('권한 다시 확인')")
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aList .aTick input')"))
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aChoices')"))
+        self.bridge.allowed = True
+        self.button('권한 다시 확인', '.aPaper')
+        self.wait(self.root + ".querySelectorAll('.aList .aTick input:enabled').length === 2")
+        for count in (1, 2):
+            self.inside('.aList .aTick input:enabled')
+            self.wait(self.root + f".querySelectorAll('.aList input:checked').length === {count}")
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        run = self.state(workflow_id=key)['runs'][0]
+        self.assertEqual(len(self.bridge.calls), 1)
+        self.assertEqual(run['jobs']['j']['status'], 'completed')
+        self.assertEqual({(d['item_id'], d['attempt_id'], d['result_revision']) for d in run['jobs']['j']['decisions']},
+                         {(k, run['attempts'][0]['id'], 1) for k in ('x', 'y')})
+
+    def test_ai_waits_for_explicit_model_and_executes_only_that_choice(self):
+        calls = []
+
+        class Models:
+            async def available(inner, actor):
+                return [{'id': 'first', 'name': 'A'}, {'id': 'chosen', 'name': 'B'}]
+
+            async def resolve(inner, actor, selected):
+                return {'id': selected}
+
+            async def propose(inner, actor, model_id, context, instruction):
+                calls.append(model_id)
+                return {'ok': True, 'context': {k: context[k] for k in ('context_id', 'target_id', 'revision', 'kind')},
+                        'proposal': '합성 점검 결과'}
+
+        self.server.workflow.operations.model = Models()
+        key = self.open_published_job(mode='ai', result_block='ai_review', human_confirmation=True,
+                                      instructions='점검 내용을 정리합니다.', inputs=[])
+        self.button('업무 시작', '.aPrep')
+        selector = '.aPaper select[aria-label="실행 모델"]'
+        self.wait(self.root + ".querySelector(" + json.dumps(selector) + ")?.options.length === 3")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector(" + json.dumps(selector) + ").value"), '')
+        self.assertTrue(self.browser.evaluate(self.root + ".querySelector('.aFoot button').disabled"))
+        self.assertEqual(calls, [])
+        self.choose(selector, 'chosen', root=self.root)
+        self.button('작업 실행', '.aFoot')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('합성 점검 결과')")
+        self.assertEqual(calls, ['chosen'])
+        self.assertEqual(len(self.state(workflow_id=key)['runs'][0]['attempts']), 1)
+
+    def test_claimant_releases_partly_confirmed_work_without_erasing_prior_ticks(self):
+        key = self.open_published_job(
+            mode='human', result_block='checklist',
+            confirmation_items=[{'id': 'a', 'name': '장착 확인'}, {'id': 'b', 'name': '보전 확인'}])
+        self.button('업무 시작', '.aPrep')
+        self.inside('.aList .aTick input:enabled')
+        self.wait(self.root + ".querySelector('.aList input:checked')")
+        before = self.state(workflow_id=key)['runs'][0]
+        self.assertEqual(before['jobs']['j']['claim_actor'], self.server.user['id'])
+        self.browser.evaluate("window.confirm=()=>true")
+        self.button('맡기 해제', '.aPaper')
+        self.wait(self.root + ".querySelector('.aFoot')?.innerText.includes('맡기를 해제했습니다')")
+        after = self.state(run_id=before['id'])['run']
+        self.assertIsNone(after['jobs']['j']['claim_actor'])
+        self.assertEqual(before['jobs']['j']['decisions'], after['jobs']['j']['decisions'])
+        self.assertEqual(after['jobs']['j']['status'], 'waiting_confirmation')
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelectorAll('.aList input:checked').length"), 1)
+        successor = self.users['other-user']
+        self.command('save_access', principal_kind='user', principal_id=successor['id'],
+                     system_id='EMS', factory_id='*', roles=['participant'])
+        completed = self.command('human_confirm', after['revision'], user=successor, run_id=after['id'],
+                                 job_id='j', item_id='b', verdict='completed')['run']
+        self.assertEqual(completed['jobs']['j']['status'], 'completed')
+        self.assertEqual(len(completed['attempts']), 1)
+        self.assertEqual({d['item_id']: d['actor_id'] for d in completed['jobs']['j']['decisions']},
+                         {'a': self.server.user['id'], 'b': successor['id']})
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelectorAll('.aList input:checked').length === 2")
+        self.assertNotIn('맡기 해제', self.browser.evaluate(self.root + ".querySelector('.aPaper').innerText"))
+
+    def test_factory_settings_keep_inheritance_use_settings_revision_and_require_management(self):
+        self.command('save_factory', factory_id='f1', system_id='EMS', name='조립 공장', attributes={})
+        key = self.open_published_job(
+            mode='human', result_block='human_confirm',
+            inputs=[{'id': 'team', 'name': '담당조', 'type': 'text', 'scope': 'workflow', 'required': True},
+                    {'id': 'site', 'name': '설비동', 'type': 'text', 'scope': 'factory', 'required': True}])
+        self.command('save_settings', workflow_id=key, factory_id='', values={'team': '설비팀'})
+        self.choose('.aPrep select[aria-label=공장]', 'f1', root=self.root)
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('설비팀')")
+        self.browser.evaluate("window.confirm=()=>true")
+        self.button('설정 변경', '.aPaper')
+        self.field('설비동 *', '지그동')
+        self.button('설정 저장', '.sheet')
+        self.wait(self.root + ".querySelector('.aFoot')?.innerText.includes('업무 설정을 저장했습니다')")
+        state = self.state(workflow_id=key)
+        self.assertEqual({r['factory_id']:r['values'] for r in state['workflow']['settings']},
+                         {'': {'team': '설비팀'}, 'f1': {'site': '지그동'}})
+        run = state['runs'][0]
+        self.assertEqual(run['inputs'], {})
+        self.assertEqual(run['jobs']['j']['effective_inputs'], {'team': '설비팀', 'site': '지그동'})
+        self.button('설정 변경', '.aPaper')
+        self.field('설비동 *', '내 변경')
+        self.command('save_settings', 1, workflow_id=key, factory_id='f1', values={'site': '다른 담당자'})
+        self.button('설정 저장', '.sheet')
+        self.wait(self.root + ".querySelector('.sheet .aMessage.err')")
+        self.assertEqual(self.browser.evaluate(self.root + ".querySelector('.sheet [aria-label=\"설비동 *\"]').value"), '내 변경')
+        self.button('취소', '.sheet')
+        self.command('save_access', principal_kind='user', principal_id=self.server.user['id'],
+                     system_id='EMS', factory_id='*', roles=['participant'])
+        self.server.user['role'] = 'user'
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('다른 담당자')")
+        self.assertNotIn('설정 변경', self.browser.evaluate(
+            "Array.from(" + self.root + ".querySelectorAll('.aPaper button'), b=>b.innerText)"))
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.assertEqual(self.state(run_id=run['id'])['run']['attempts'][0]['inputs'],
+                         {'team': '설비팀', 'site': '다른 담당자'})
+
+    def test_common_settings_fill_required_workflow_input_without_writing_run_values(self):
+        key = self.open_published_job(
+            mode='human', result_block='human_confirm',
+            inputs=[{'id': 'area', 'name': '구역', 'type': 'text', 'scope': 'workflow', 'required': True}])
+        self.button('업무 시작', '.aPrep')
+        self.browser.evaluate("window.confirm=()=>true")
+        self.button('설정 변경', '.aPaper')
+        self.field('구역 *', '동관')
+        self.button('설정 저장', '.sheet')
+        self.wait(self.root + ".querySelector('.aFoot')?.innerText.includes('업무 설정을 저장했습니다')")
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        state = self.state(workflow_id=key)
+        self.assertEqual(state['workflow']['settings'], [{'factory_id': '', 'values': {'area': '동관'}, 'revision': 1}])
+        self.assertEqual(state['runs'][0]['inputs'], {})
+        self.assertEqual(state['runs'][0]['attempts'][0]['inputs'], {'area': '동관'})

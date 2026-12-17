@@ -1704,6 +1704,27 @@ class WorkspaceMixin:
                         self._work_authorize_scope(db, actor, groups, system, '', 'manager', read=read); capabilities['managed_systems'].append(system)
                     except WorkflowError: pass
                 capabilities['can_author'] = bool(capabilities['managed_systems'])
+                if selected_workflow:
+                    # A visible system or factory is not necessarily writable.
+                    # Use the same participant check as start_run, scoped to this
+                    # selection. Commands always authorize again in the write.
+                    selected_system = selected_workflow['system_id']
+
+                    def participant_at(site_id):
+                        try:
+                            self._work_authorize_scope(db, actor, groups, selected_system, site_id, 'participant', read=read)
+                            return True
+                        except WorkflowError as error:
+                            if error.code != 'scope_forbidden':
+                                raise
+                            return False
+
+                    capabilities['start_access'] = {
+                        'system_id': selected_system,
+                        'system': participant_at(''),
+                        'factory_ids': [f['id'] for f in factories
+                                        if f['system_id'] == selected_system and participant_at(f['id'])],
+                    }
                 access = [dict(row) | {'roles': json.loads(row['roles'])} for row in db.execute('SELECT * FROM work_access ORDER BY id')] if capabilities['is_admin'] else []
                 examples = self._work_active_examples()
                 example = next((item for item in examples if item['id'] == example_id), None) if example_id else None
@@ -2423,8 +2444,11 @@ class WorkspaceMixin:
         result = json.loads(attempt['result']) if attempt['result'] else {}
         items = result.get('items', []) if isinstance(result, dict) else []
         required = {str(item['id']) for item in items if isinstance(item, dict) and 'id' in item and item.get('required', True)}
-        if node.get('api_binding') and node.get('result_block') == 'human_confirm':
-            required = {'job'}  # One verdict confirms the API response as a whole.
+        if node.get('result_block') == 'change_request' or (
+                node.get('api_binding') and node.get('result_block') == 'human_confirm'):
+            # The verified change and its response are one decision. Returned
+            # rows are evidence, not independently actionable verdict items.
+            required = {'job'}
         shared_empty_selection = False
         if node.get('result_block') == 'list_confirm':
             required = {str(item['id']) for item in items if isinstance(item, dict) and 'id' in item and item.get('required', True) and item.get('selected', True)}

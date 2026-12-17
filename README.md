@@ -226,7 +226,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 ### 코드와 배포 원본 찾기
 
-[63번 업무 지도](docs/07-team-quickstart.md#workspace-63)는 상단에서 필요할 때 여는 [React 화면](frontend/workspace/src/)입니다. Native 로그인과 Vite 빌드를 공유합니다. [조회 API](agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py)가 게시된 업무 절차와 실행 당시의 작업, API 명세와 시도를 [각각의 근거](docs/specs/workflow-knowledge.md#workspace-63)로 연결합니다. 등록·게시·수행은 기존 화면과 명령을 사용합니다.
+[63번 업무 지도](docs/07-team-quickstart.md#workspace-63)는 로그인 후 기본 경로에서 열리는 [React 화면](frontend/workspace/src/)입니다. Native 로그인과 Vite 빌드를 공유합니다. [조회 API](agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py)가 게시된 업무 절차와 실행 당시의 작업, API 명세와 시도를 [각각의 근거](docs/specs/workflow-knowledge.md#workspace-63)로 연결합니다. 절차 작성과 시험·게시, 도구 등록과 테스트, 한 절차의 수행과 판정도 이 화면에서 처리합니다. [기존 명령](agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)과 권한·이력을 그대로 사용합니다. 이전 화면과 대화는 **기존 업무 화면**에서 엽니다.
 
 Native 대화와 업무 서비스는 같은 Open WebUI 프로세스에 있다. 업무 SQLite는 초안·불변 게시본·진행 건·실행 시도·사람 판정·예약·외부 요청을 구분한다. 사용자 화면 상태와 개인 대화는 공동 업무 상태와 분리한다. AI는 조회·제안·안내만 하고 저장·게시·실행·확정은 인증된 사용자 명령이 검증한다. 실제 EES 연결이 없는 요청은 명시적으로 차단하며 성공 응답을 합성하지 않는다.
 

@@ -440,12 +440,9 @@ export default function Tools() {
             {tab === 'test' && admin && (
               <div>
                 <h3>API 시험</h3>
-                {tool.state === 'active' && ['GET', 'HEAD', 'OPTIONS'].includes(tool.method) ? (
+                {tool.state === 'active' ? (
                   <>
-                    <p>
-                      기존 도구 화면에서 시험할 값을 확인하고 직접 요청합니다. 업무 실행 기록에는 남지
-                      않습니다.
-                    </p>
+                    <p>조회는 직접 요청하고 변경 요청은 미리 봅니다. 업무 실행 기록에는 남지 않습니다.</p>
                     <button
                       className="btn primary"
                       onClick={() => launch({ kind: 'test', apiId: tool.id, version: tool.version })}
@@ -455,7 +452,7 @@ export default function Tools() {
                     </button>
                   </>
                 ) : (
-                  <p>사용 중인 조회 API만 시험할 수 있습니다.</p>
+                  <p>사용 중인 API만 시험할 수 있습니다.</p>
                 )}
               </div>
             )}

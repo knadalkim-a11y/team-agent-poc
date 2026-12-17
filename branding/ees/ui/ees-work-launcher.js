@@ -374,6 +374,10 @@
           if(Object.keys(chat).length)saveChatPreferences(chat);
           if(Object.keys(explicit).some(key=>!(key in chat)))remember(explicit.panel_width ?? null);
         }
+        // Use the first verified identity. Loading a previously selected draft
+        // or run can be slow and must not gate entry to the new workspace.
+        if(available()&&!actor())nativeCapabilities=result.capabilities;
+        showLanding();
         if(at!==context())return refresh();
       }
       if(nativePage()){nativeCapabilities=result.capabilities || {};nativeScope={systems:result.systems || [],factories:result.factories || [],scope_options:result.scope_options,skill_uses:nativeSkillUses(result.workflows)};error='';render();refreshTimer=setTimeout(refresh,30000);return state;}
@@ -382,7 +386,7 @@
       if((selection.mode!=='author'||!workCanWorkspace(result.capabilities))&&selection.workflow_id&&!selection.run_id&&result.workflow?.id===selection.workflow_id&&result.workflow.published_version==null){
         return select({workflow_id:'',run_id:'',job_id:'',tab:['overview','start','run_details','current'].includes(selection.tab)?'overview':selection.tab});
       }
-      if(selection.mode==='author'&&selection.tab!=='tools'&&result.initial_procedures_ready===false&&(result.capabilities?.managed_systems || []).includes(selection.system_id)){
+      if(!graphWindow&&selection.mode==='author'&&selection.tab!=='tools'&&result.initial_procedures_ready===false&&(result.capabilities?.managed_systems || []).includes(selection.system_id)){
         await command({action:'initialize_procedures',system_id:selection.system_id,expected_revision:0});
         if(at!==context()||n!==serial||!screenAvailable())return null;
         return refresh();
@@ -391,6 +395,7 @@
       if(at!==context()||n!==serial)return null;
       let legacy;if(selection.tab==='records'){try{legacy=await api('legacy');}catch(failure){legacy={error:failure.message};}if(at!==context()||n!==serial)return null;}acceptWorkspace(normalized({...result,operations,legacy}));pinStageOpen();if(selection.mode==='author'&&!workCanWorkspace(state.capabilities)){selection={...selection,mode:'work',tab:'overview'};}error='';readyRoute=route;syncNativeReturn();render();loadOptions();
       if(selection.mode==='author')designer.refreshTry?.();
+      showLanding();
       const active=Object.values(state.run?.jobs || {}).some(job=>job.status==='running')||(state.operations?.scope_runs || []).some(scope=>['queued','running'].includes(scope.status))||(state.operations?.requests || []).some(request=>['requested','accepted','running','reported_complete'].includes(request.state))||selection.mode==='author'&&Boolean(designer.tryActive?.());refreshTimer=setTimeout(refresh,active||busy?2500:30000);
       return state;
     }catch(failure){if(at!==context()||n!==serial)return null;error=failure.message;if(!nativePage()&&pendingNativeAction?.applied){pendingNativeAction=null;invalidateWorkspace();}if(nativePage()){nativeCapabilities={};nativeScope=null;}if(accessFailure(failure)){invalidateWorkspace();nativeCapabilities={};nativeScope=null;}
@@ -407,8 +412,8 @@
   async function sendCommand(path,body,{quiet=false}={}){
     if(!available())throw new Error('로그인을 확인해 주세요.');
     const at=context(),auth=token(),payload={...body,expected_revision:body.expected_revision ?? revisionFor(body.action)};
-    // The connection password must never become a receipt key (or a hash of it).
-    const privateConnection=path==='operations'&&payload.action==='tool_draft_connection_save';
+    // Connection secrets and one-time confirmation tokens must never become receipt keys.
+    const privateConnection=path==='operations'&&['tool_draft_connection_save','request_dispatch'].includes(payload.action);
     if(privateConnection&&!payload.request_id)payload.request_id=workUI.newId();
     const key=privateConnection?path+':'+payload.action+':'+payload.request_id:path+JSON.stringify(payload);if(!payload.request_id)payload.request_id=receipts.get(key) || workUI.newId();receipts.set(key,payload.request_id);
     let result;
@@ -1233,9 +1238,16 @@
       return;
     }
   }
-  // The map shares Native's authenticated request and selection boundaries.
-  // It owns no user data store and never dispatches a workflow or API call.
-  let graphWindow=null,graphMemory={};
+  // The workspace owns a view, never a second store. Keep deep links into
+  // conversations and Native tools, and only decide the landing page once.
+  let graphWindow=null,graphMemory={},landingSeen=false;
+  function showLanding(){
+    if(landingSeen||!available()||!actor())return;
+    landingSeen=true;
+    if(location.pathname==='/'&&!location.search&&!location.hash&&!nativeTicket&&!pendingNativeAction&&
+        typeof source()?.loadWorkflowGraph==='function')
+      void openGraph();
+  }
   function closeGraph(){
     const active=graphWindow;
     graphWindow=null;
@@ -1248,7 +1260,7 @@
     const current=()=>graphWindow===session&&generation===accountGeneration&&token()===identity&&
       available()&&bridge===source()&&owner===actor();
     session.current=current;
-    const close=()=>{if(graphWindow===session)closeGraph();};
+    const close=()=>{if(graphWindow!==session)return;const update=current()&&(session.changed||state?.initial_procedures_ready===false&&selection.mode==='author');closeGraph();if(update)void refresh();};
     async function readGraph(runId,signal){
       if(!current()){close();return null;}
       const path='workspace/graph'+(runId?'?'+new URLSearchParams({run_id:runId}):'');
@@ -1256,42 +1268,50 @@
       if(!current()||owner!==result?.actor_id){close();return null;}
       return result;
     }
-    async function launch({kind,systemId,workflowId='',version,runId='',jobId='',apiId='',factoryId=''}) {
-      if(!current())return;
+    function guard(){
+      if(!current())throw Error('로그인 정보가 변경되었습니다. 업무를 다시 열어 주세요.');
       if(busy||!designer.canNavigate())throw Error('기존 화면에서 진행 중인 작업을 마친 뒤 다시 열어 주세요.');
-      if(!['work','record','edit','new','api','register','test'].includes(kind))return;
-      const tool=['api','register','test'].includes(kind),author=tool||kind==='edit'||kind==='new';
+    }
+    function checkAction({kind,systemId}){
+      guard();
+      const tool=['api','register','test'].includes(kind);
       if(tool&&!designer.canOpenGraphTool())throw Error('기존 도구 화면의 입력을 먼저 저장하거나 취소해 주세요.');
       if(tool&&!capabilities().is_admin)throw Error('도구 관리 권한을 다시 확인해 주세요.');
-      if(author&&!tool&&!(capabilities().managed_systems||[]).includes(systemId))
+      if(['edit','new','drafts'].includes(kind)&&!capabilities().managed_systems?.includes(systemId))
         throw Error('해당 시스템의 절차 편집 권한을 다시 확인해 주세요.');
-      const patch={mode:author?'author':'work',tab:tool?'tools':jobId?'current':'overview',
-        panel_open:true,system_id:systemId||selection.system_id,factory_id:factoryId,workflow_id:workflowId,
-        run_id:runId,job_id:jobId,stage_id:'',stage_overview:false,stage_tab:'work'};
-      if(workflowId&&!runId){
-        const latest=await readGraph('');
-        if(!current())return;
-        const match=latest.workflows.find(w=>w.id===workflowId&&w.system_id===systemId&&w.version===version);
-        if(!match)throw Error('게시 상태가 변경됐습니다. 지도를 새로고침해 주세요.');
-        if(kind==='work'&&match.scope==='factory'&&selection.system_id===systemId)
-          patch.factory_id=selection.factory_id||'';
-      }
-      if(!current())return;
-      if(busy||!designer.canNavigate())throw Error('진행 중인 작업이 끝난 뒤 다시 열어 주세요.');
       if(selection.mode==='author'&&!designer.canLeaveForGraphAction())
         throw Error('기존 업무 화면에서 작성 중인 내용을 먼저 저장하거나 취소해 주세요.');
-      close();
-      const value=await select(patch,{validate:()=>owner===actor()&&generation===accountGeneration&&token()===identity&&bridge===source()&&available()});
-      if(!value||generation!==accountGeneration||owner!==actor()||!available()||
-          Object.keys(patch).some(key=>selection[key]!==patch[key]))return;
-      if(kind==='new'&&value.capabilities?.managed_systems?.includes(systemId))await designer.startProcedure();
-      if(tool&&value.capabilities?.is_admin)await designer.openGraphTool(kind,apiId,version);
+    }
+    async function inspect(kind,params={},signal){
+      guard();
+      const query=new URLSearchParams(params);
+      const path={state:'workspace?'+query,catalog:'api-catalog',operations:'operations?'+query,trial:'workspace/try',options:'workspace/options'}[kind];
+      if(!path)throw Error('조회 항목을 확인해 주세요.');
+      const result=await api(path,['trial','options'].includes(kind)?params:undefined,signal);
+      guard();
+      if(result?.capabilities&&result.capabilities.actor_id!==owner)throw Error('사용자가 변경되었습니다.');
+      return result;
+    }
+    async function submit(body){
+      guard();
+      if(!Number.isInteger(body.expected_revision))throw Error('작업 버전을 다시 확인해 주세요.');
+      const operation=['api_service_save','api_change_preview','api_save','api_test','execute_job','request_prepare','request_intent','request_dispatch','request_cancel','request_approve','request_reconcile'].includes(body.action);
+      if(!operation&&!['create_workflow','save_draft','validate_workflow','publish_workflow','unpublish_workflow',
+        'start_run','try_open','try_restart','save_inputs','save_settings','claim_task','release_task','human_confirm',
+        'confirm_list','confirm_verdicts','save_review_draft','decide','close_run','cancel_run'].includes(body.action))
+        throw Error('지원하는 작업을 다시 확인해 주세요.');
+      const result=await sendCommand(operation?'operations':'workspace/command',body,{quiet:true});
+      guard();
+      if(!result)throw Error('현재 화면이 변경되었습니다. 저장 결과를 다시 확인해 주세요.');
+      workspaceCache.clear();
+      session.changed=true;
+      return result;
     }
     try{
       const module=await bridge.loadWorkflowGraph();
       if(!current()){close();return;}
-      session.dispose=module.mount({read:readGraph,launch,close,memory:graphMemory,
-        initial:{system:selection.system_id,workflow:selection.workflow_id,job:selection.job_id}});
+      session.dispose=module.mount({read:readGraph,checkAction,inspect,submit,close,memory:graphMemory,
+        initial:{system:selection.system_id,factory:selection.factory_id,workflow:selection.workflow_id,job:selection.job_id}});
     }catch(failure){
       if(current()){error='업무 지도를 열지 못했습니다. 기존 업무 화면에서 계속할 수 있습니다.';render();}
       close();
@@ -1573,7 +1593,7 @@
     if(event.type==='change'&&target.matches?.('[data-list-include]')){view.refreshResults();return;}
     if(event.type==='change'&&(target.matches?.('[data-item-verdict]')||target.matches?.('[data-item-confirm]'))){const verdict=target.matches('[data-item-confirm]')?(target.checked?'completed':'unknown'):target.value;if(verdict)mutate({action:'decide',run_id:selection.run_id,job_id:selection.job_id,item_id:target.dataset.itemId,result_revision:state?.run?.jobs?.[selection.job_id]?.result_revision,verdict});}
   }
-  function reset(){closeGraph();graphMemory={};purposeRequest=null;apiContextSignature='';apiContextGeneration++;accountGeneration++;stageNotes.clear();stageValues.clear();stageValueErrors.clear();stageValueBases.clear();helpWriting=null;nativeCapabilities=null;nativeScope=null;workspaceCache.clear();stateKey='';targetLoading=false;scopeLoading=false;evidenceUnavailable=false;readyRoute='';pendingNativeAction=null;clearNativeTicket();nativeNavigationBusy=false;procedureStart=null;workUI.closeHelp({restoreFocus:false});reviewSaving=null;clearTimeout(reviewTimer);clearTimeout(referenceTimer);referenceTimer=null;referenceRead++;referenceChat='';messageReferences.clear();clearMessageReferences();epoch++;workEpoch++;serial++;chatCreations.clear();chatAliases.clear();clearTimeout(refreshTimer);clearTimeout(uiTimer);state=null;pendingInputProposal=null;inputProposalApplied=null;error='';commandError='';receipts.clear();optionCache.clear();clearTimeout(optionTimer);view.reset();designer.reset();restored=false;initialSelectionPatch=null;uiRevision=0;savedUIState={};source()?.modelCount?.(0);selection=initialSelection();lastLocalSelection=initialSelection();}
+  function reset(){closeGraph();graphMemory={};landingSeen=false;purposeRequest=null;apiContextSignature='';apiContextGeneration++;accountGeneration++;stageNotes.clear();stageValues.clear();stageValueErrors.clear();stageValueBases.clear();helpWriting=null;nativeCapabilities=null;nativeScope=null;workspaceCache.clear();stateKey='';targetLoading=false;scopeLoading=false;evidenceUnavailable=false;readyRoute='';pendingNativeAction=null;clearNativeTicket();nativeNavigationBusy=false;procedureStart=null;workUI.closeHelp({restoreFocus:false});reviewSaving=null;clearTimeout(reviewTimer);clearTimeout(referenceTimer);referenceTimer=null;referenceRead++;referenceChat='';messageReferences.clear();clearMessageReferences();epoch++;workEpoch++;serial++;chatCreations.clear();chatAliases.clear();clearTimeout(refreshTimer);clearTimeout(uiTimer);state=null;pendingInputProposal=null;inputProposalApplied=null;error='';commandError='';receipts.clear();optionCache.clear();clearTimeout(optionTimer);view.reset();designer.reset();restored=false;initialSelectionPatch=null;uiRevision=0;savedUIState={};source()?.modelCount?.(0);selection=initialSelection();lastLocalSelection=initialSelection();}
   function sync(){
     scheduled=false;bindHosts();syncHelpState();const auth=token();if(auth!==identity){reset();identity=auth;route='';}
     syncNativeReturn();

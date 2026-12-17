@@ -253,6 +253,7 @@ class HelperChatNativeTests(IntegratedNativeCase):
     def test_helper_question_preserves_live_image_and_composer(self):
         # Empty chat -> first helper response must not replace the composer.
         self.navigate('/')
+        self.return_to_native()
         self.wait("window.__eesNativeDraftV1?.ready() && document.querySelector('#ees-work-entry')")
         self.open_sidebar()
         self.wait("document.querySelector('#messages-container img[alt=logo]')?.checkVisibility({visibilityProperty:true}) && document.querySelector('#messages-container')?.textContent.includes('Fixture AI')")
