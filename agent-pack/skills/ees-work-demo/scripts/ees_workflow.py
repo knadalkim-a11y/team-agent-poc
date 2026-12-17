@@ -88,6 +88,10 @@ class WorkflowService(WorkspaceMixin, AuthoringMixin):
         if self.confluence_guide:
             self.install_confluence_guide()
 
+    async def workspace_graph(self, user, run_id=""):
+        from .ees_workflow_graph import workspace_graph
+        return await workspace_graph(self, user, run_id)
+
     @staticmethod
     def _work_guide_example():
         source = Path(__file__).with_name('workflow_confluence_guide.json')
@@ -798,6 +802,10 @@ def install(app, verified_user):
     async def workspace_route(workflow_id: str = "", run_id: str = "", system_id: str = "",
                               factory_id: str = "", example_id: str = "", user=Depends(verified_user)):
         return response(await workspace_state(user, workflow_id, run_id, system_id, factory_id, example_id))
+
+    @app.get("/api/ees-work/workspace/graph", include_in_schema=False)
+    async def workspace_graph_route(run_id: str = "", user=Depends(verified_user)):
+        return response(await _production_service().workspace_graph(user, run_id))
 
     @app.get("/api/ees-work/help/status", include_in_schema=False)
     async def help_status_route(request: Request, model_id: str = "", system_id: str = "",

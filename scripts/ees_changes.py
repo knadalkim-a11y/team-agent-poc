@@ -68,7 +68,7 @@ AREAS = {
          "tests/ees_workspace_ui_fixture.cjs", "tests/ees_work_integrated_app.py", "tests/ees_work_integrated_fixture.py",
          "tests/ees_work_native_chat.py")),
     "tools": Area(
-        (SERVER + "api_binding.py", SERVER + "api_catalog.py", SERVER + "api_http.py", SERVER + "api_openapi.py",
+        (SERVER + "graph.py", SERVER + "api_binding.py", SERVER + "api_catalog.py", SERVER + "api_http.py", SERVER + "api_openapi.py",
          UI + "api-catalog.js", UI + "api-picker.js", "docs/specs/shared-tools.md",
          WORK + "workflow_confluence_guide.json", EXAMPLES,
          "tests/test_ees_api_catalog_native.py", "tests/test_ees_api_job_registration_native.py"),
@@ -139,6 +139,8 @@ def selection(paths):
         shared = {k for k, area in AREAS.items() if path in area.quick_paths}
         hits = {k for k, area in AREAS.items() if path in area.paths or
                 any(path == "tests/" + name for name in area.tests)}
+        if path.startswith("frontend/workspace/"):
+            shared.add("frontend")
         if mock_screen(path):
             hits.add("dashboard")
         areas.update(hits | shared)

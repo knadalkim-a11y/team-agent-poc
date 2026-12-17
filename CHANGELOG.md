@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 · 게시한 업무와 실행 이력을 한 지도에서 탐색
+
+[63번 업무 지도](https://github.com/knadalkim-a11y/team-agent-poc/commit/2a34bb6cfdc51ec06563303d5d6364d9de42dbe3)에서 시스템과 목적별로 게시 절차를 찾고 단계·작업·API를 따라갈 수 있다. 설정한 입력 연결과 실제 회차에서 사용한 시도를 구분한다. 기존 자료와 권한을 보존하기 위해 지도는 기존 저장소를 읽고 등록·실행은 원래 화면에 연결했다. [지정한 시안](docs/mockups/ees-work/unified-20261216/README.md) · [제품 대조와 보존 검사](evals/workspace-63-20261217.md)
+
 ## 2026-12-15 · 업무 절차와 도구 등록에서 실제 실행의 값 전달까지
 
 [등록 화면과 게시 업무](https://github.com/knadalkim-a11y/team-agent-poc/commit/28d7ee8dc7a1ce2c4a991f03f3b7f3ab0e2e830d)에서 같은 입력 출처, 호출 API와 결과 사용처를 확인할 수 있다. 긴 업무는 단계·작업을 찾아 이동한다. 실행 전 미리보기와 실제 기록을 구분하고, 재실행 뒤에도 수신 작업이 사용한 당시의 입력과 이전 시도를 확인할 수 있다. [화면과 검증 근거](evals/flow-50-product-20261215.md)

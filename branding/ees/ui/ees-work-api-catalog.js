@@ -633,5 +633,19 @@ function createWorkApiCatalog({catalog, command, changed, paint, sampleImport=()
     const dialog=host?.querySelector?.('dialog[data-api-modal]');
     if(dialog&&!dialog.open&&typeof dialog.showModal==='function')dialog.showModal();
   }
-  return {html,handle,start,reset,reconcile,afterPaint,context,suggest,pending:()=>busy,signature:()=>[screen,id],showList:()=>go('list')};
+  // A deep link must not replace a registration, unsaved edit or test input.
+  const canOpenGraphTool=()=>!busy&&!serviceEdit&&!leave&&['list','detail'].includes(screen);
+  async function openGraphTool(kind,key,version){
+    if(!canOpenGraphTool()||!admin())return;
+    if(kind==='register'){start();return;}
+    const entry=all().find(item=>item.id===key);
+    if(!entry||entry.version!==version){
+      error='API 명세가 달라졌습니다. 사용할 버전을 다시 선택해 주세요.';paint();return;
+    }
+    if(kind==='test'){
+      if(!entry.can_use||entry.state!=='active'){error='현재 시험할 수 없는 API입니다.';paint();return;}
+      id=key;detailUses=null;await act('test',{dataset:{}});
+    }else await act('open',{dataset:{id:key}});
+  }
+  return {html,handle,start,reset,reconcile,afterPaint,context,suggest,canOpenGraphTool,openGraphTool,pending:()=>busy,signature:()=>[screen,id],showList:()=>go('list')};
 }

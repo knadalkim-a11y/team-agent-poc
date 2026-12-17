@@ -187,7 +187,7 @@ app()
             assert time.monotonic()<deadline,'Native message persistence did not finish'
             time.sleep(0.05)
 
-    def click(self, selector, text=None):
+    def click(self, selector, text=None, *, root="document"):
         element = ('document.querySelector('+json.dumps(selector)+')' if text is None else
             '[...document.querySelectorAll('+json.dumps(selector)+')].find(e=>e.getClientRects().length&&(e.innerText.trim()==='+json.dumps(text)+'||e.getAttribute("aria-label")==='+json.dumps(text)+'))')
         expression='''(async()=>{await document.fonts.ready;return await new Promise(resolve=>{
@@ -196,6 +196,10 @@ e?.scrollIntoView({block:'center'});const r=e?.getBoundingClientRect();const key
 same=r&&key===last&&r.width>0&&r.height>0&&!e.disabled&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))?same+1:0;
 last=key;if(same>=3)return resolve({x:r.x+r.width/2,y:r.y+r.height/2});
 if(performance.now()>end)return resolve(null);requestAnimationFrame(check)}check()})})()'''.replace('ELEMENT',element)
+        if root != "document":
+            expression = expression.replace("document.querySelector", "scope.querySelector").replace(
+                "document.elementFromPoint", "scope.elementFromPoint")
+            expression = expression.replace("const e=", "const scope=" + root + ";const e=")
         point=self.browser.evaluate(expression); assert point, 'Not clickable: '+selector
         for kind in ('mousePressed','mouseReleased'):
             self.browser.call('Input.dispatchMouseEvent',dict(type=kind,button='left',clickCount=1,**point))
@@ -371,6 +375,7 @@ font:getComputedStyle(e).fontFamily,display:getComputedStyle(e).display,overflow
 
     def run(self):
         self.setup()
+        verify_workflow_map(self)
         verify_workspace_entry_points(self)
         # Detailed work authoring/runtime/UI assertions are deliberately kept
         # in one gate so screenshots always correspond to the tested wheel.
@@ -715,6 +720,45 @@ def authored_workflow_flow(g):
     assert sealed_settings(admin['id'],connected['native_id']) == admin_sealed
     g.record('Upgraded Native CLI keeps authorized historical evidence and rejects code-tool administration',
              run_id=run_id,tool_version=pin['version'],decisions=1,legacy_settings_visible=False)
+
+
+def verify_workflow_map(g):
+    """The same authenticated server must supply the launcher, graph and original workspace."""
+    path = '/api/ees-work/workspace/graph'
+    with httpx.Client(base_url=g.base) as anonymous:
+        assert anonymous.get(path).status_code in (401, 403)
+    result = g.client.get(path, headers=g.headers)
+    assert result.status_code == 200 and 'no-store' in result.headers.get('cache-control', '')
+    before = result.json()
+    assert before['runs'] == [] and len(before['workflows']) == 1
+    procedure = before['workflows'][0]
+    assert (procedure['id'], procedure['version']) == ('guide-confluence-documents', 1)
+    assert {api['id'] for api in before['apis']} == {'guide-confluence-page', 'guide-confluence-children'}
+    assert 'api_binding' not in result.text and 'https://' not in result.text
+    root = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+    g.click('[data-ees-graph-open]')
+    g.wait(root + "?.querySelectorAll('.vertex').length===2")
+
+    def inside(selector):
+        g.wait(root + ".querySelector(" + json.dumps(selector) + ")")
+        g.click(selector, root=root)
+
+    inside('.vertex[data-node^="proc:"]')
+    inside('.mapDetail .actions button.primary')
+    g.wait(root + ".querySelectorAll('.jobRow').length===2")
+    inside('.jobRow')
+    inside('.bookMeta .btn.light')
+    g.wait(root + ".querySelector('.readerBody')")
+    g.capture('a0-guide63')
+    inside('.bookMeta .btn.light')
+    inside('.flowMain')
+    g.wait(root + ".querySelector('.usage .useCards button')")
+    inside('[data-space=records]')
+    g.wait(root + ".querySelector('.empty')")
+    inside('.bar .icon:last-child')
+    g.wait("!document.querySelector('dialog[data-ees-workspace]')")
+    assert g.api(path) == before
+    g.record('63 map to GSOP to API usage and empty ledger, no execution or publication changes')
 
 
 def verify_workspace_entry_points(g):

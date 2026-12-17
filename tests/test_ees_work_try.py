@@ -618,6 +618,12 @@ class TryTests(unittest.IsolatedAsyncioTestCase):
         real = await self.start(key, revision)
         listed = await self.state('a', workflow_id=key)
         self.assertEqual([item['id'] for item in listed['runs']], [real['id']])
+        projection = await self.service.workspace_graph(self.users['a'])
+        self.assertEqual([item['id'] for item in projection['runs']], [real['id']])
+        self.assertNotIn(tried['id'], json.dumps(projection))
+        with patch.object(self.service, '_work_evidence_access', side_effect=AssertionError('try evidence')):
+            denied = await self.service.workspace_graph(self.users['a'], tried['id'])
+            self.assertEqual(denied['error']['code'], 'run_not_found')
         self.assertEqual([item['id'] for item in listed['workflow_active_runs']], [real['id']])
         blocked = await self.command('start_run', actor='a', workflow_id=key, expected_revision=revision, version=1)
         self.assertEqual(blocked['error']['code'], 'system_run_active', 'the one-open-run rule still holds for real work')
@@ -1101,7 +1107,14 @@ class TryRouteTests(unittest.IsolatedAsyncioTestCase):
         run_id = opened.json()['run_id']
         state = await self.post('workspace/try', workflow_id=key, system_id='EMS', try_window=WINDOW)
         self.assertEqual((state.status_code, state.json()['try']['id'], state.json()['try']['status']), (200, run_id, 'open'))
-        for path in ('workspace?run_id=' + run_id, 'operations?run_id=' + run_id, 'export?run_id=' + run_id):
+        summary = await self.client.get('/api/ees-work/workspace/graph')
+        self.assertEqual((summary.status_code, summary.headers['cache-control']), (200, 'no-store'))
+        self.assertEqual((summary.json()['workflows'], summary.json()['runs']), ([], []))
+        self.assertNotIn(run_id, summary.text)
+        unauthorized = await self.client.get('/api/ees-work/workspace/graph', headers={'Authorization': ''})
+        self.assertEqual(unauthorized.status_code, 401)
+        for path in ('workspace?run_id=' + run_id, 'workspace/graph?run_id=' + run_id,
+                     'operations?run_id=' + run_id, 'export?run_id=' + run_id):
             response = await self.client.get('/api/ees-work/' + path)
             self.assertEqual((response.status_code, response.json()['error']['code']), (404, 'run_not_found'), path)
         wrong = await self.post('workspace/command', action='human_confirm', run_id=run_id, job_id='check', item_id='leak', expected_revision=1, try_window=OTHER, request_id=str(uuid4()))

@@ -584,15 +584,15 @@ class IntegratedNativeCase(unittest.TestCase):
     def text(self, selector):
         return self.read(selector, 'innerText') or ''
 
-    def click(self, selector):
+    def click(self, selector, *, root="document"):
         self.last_click = selector
         # Readiness follows actual layout/visibility, not a longer fixed sleep.
         # Never enable, open, or click an element through DOM state mutation.
         point = self.browser.evaluate('new Promise(resolve=>{const end=performance.now()+5000;let previous="",stable=0;'
-            'function check(){const e=[...document.querySelectorAll(' + json.dumps(selector) +
+            'function check(){const scope=' + root + ';const e=[...scope.querySelectorAll(' + json.dumps(selector) +
             ')].find(e=>e.getClientRects().length);e?.scrollIntoView({block:"center",inline:"nearest"});'
             'const r=e?.getBoundingClientRect(),x=r&&r.x+r.width/2,y=r&&r.y+r.height/2,key=r&&[r.x,r.y,r.width,r.height].join();'
-            'const ready=r&&r.width>0&&r.height>0&&!e.disabled&&e.contains(document.elementFromPoint(x,y));'
+            'const ready=r&&r.width>0&&r.height>0&&!e.disabled&&e.contains(scope.elementFromPoint(x,y));'
             'stable=ready&&key===previous?stable+1:0;previous=key;'
             'if(stable>=2)return resolve({x,y});if(performance.now()>end)return resolve(null);requestAnimationFrame(check);}check();})')
         self.assertIsNotNone(point, 'Control not visibly ready for a physical click:' + selector)

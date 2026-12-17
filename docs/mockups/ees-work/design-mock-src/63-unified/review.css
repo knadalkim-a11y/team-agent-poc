@@ -1,0 +1,335 @@
+/* Compare possible corrections before committing an in-memory result. */
+.rv-headActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.rv-headActions .v-memo {
+  max-width: none;
+}
+.v-playHead > :first-child {
+  min-width: 0;
+}
+.v-playHead .rv-headActions {
+  flex: none;
+  max-width: 49%;
+}
+.v-playHead .rv-headActions:has(.v-memo) {
+  max-width: 45%;
+}
+.rv-headActions > .rv-compare,
+.rv-headActions > .v-cautionBtn {
+  min-height: 38px;
+  font-size: 0.862rem;
+  padding: 8px 12px;
+}
+.rv-notice button {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0;
+  color: inherit;
+  font-size: 0.885rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+}
+.rv-notice button:hover {
+  text-decoration: underline;
+}
+.v-earlier [data-linked='true'] {
+  outline: 2px solid var(--v-blue);
+  background: #f1f6ff;
+}
+.rv-notice > div {
+  min-width: 0;
+}
+.rv-notice button svg {
+  flex: none;
+}
+.rv-choice {
+  width: min(94vw, 650px);
+  max-height: min(92dvh, 850px);
+  overflow: hidden;
+}
+.rv-choice > section,
+.rv-choice .dialogContent {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+.rv-choice > section {
+  max-height: min(calc(92dvh - 2px), 848px);
+}
+.rv-choice .dialogHead {
+  flex: none;
+}
+.rv-choice .rv-scroll {
+  overflow: auto;
+  padding: 22px 24px 20px;
+  min-height: 0;
+}
+.rv-scroll > p:first-child {
+  color: var(--v-blue);
+  font-size: 0.858rem;
+  font-weight: 600;
+}
+.rv-options {
+  border: 0;
+  padding: 0;
+  margin: 6px 0 19px;
+  min-width: 0;
+}
+.rv-options legend {
+  padding: 0;
+  margin-bottom: 14px;
+  font-size: 0.97rem;
+  font-weight: 560;
+}
+.rv-options > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.rv-options label {
+  padding: 12px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 3px 7px;
+  text-align: left;
+  color: #213c5e;
+  border: 1px solid var(--v-border);
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 0.895rem;
+  font-feature-settings: 'tnum';
+}
+.rv-options input {
+  accent-color: var(--v-blue);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.rv-options label > :is(span, small) {
+  grid-column: 2;
+  color: var(--v-note);
+  font-size: 0.816rem;
+}
+.rv-options label[data-picked='true'] {
+  border-color: var(--v-blue);
+  background: #f1f6ff;
+  color: var(--v-blue);
+}
+.rv-options label[data-picked='true'] small {
+  color: var(--v-blue);
+}
+.rv-options label:hover {
+  border-color: #85a6e9;
+}
+.rv-options label:focus-within {
+  outline: 2px solid #3c67cf;
+  outline-offset: 2px;
+}
+.rv-options input:focus-visible {
+  outline: 0;
+}
+.rv-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 4px 0 11px;
+  color: var(--v-attn);
+}
+.rv-count h3 {
+  font-weight: 645;
+  font-size: 0.945rem;
+}
+.rv-count h3:first-child {
+  color: var(--v-mint);
+}
+.rv-count span {
+  margin-left: auto;
+  font-size: 0.835rem;
+}
+.rv-diff {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--v-border);
+}
+.rv-diff li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  padding: 11px 0;
+  gap: 10px;
+  color: var(--v-attn);
+}
+.rv-diff li + li {
+  border-top: 1px solid #eaf0f7;
+}
+.rv-diff li[data-keep='true'] {
+  color: var(--v-mint);
+}
+.rv-diff li > svg {
+  margin-top: 3px;
+}
+.rv-diff strong {
+  font-weight: 600;
+  color: var(--v-ink);
+  font-size: 0.92rem;
+}
+.rv-diff li > b {
+  font-size: 0.844rem;
+  font-weight: 590;
+  padding-top: 1px;
+}
+.rv-note,
+.rv-diff small {
+  display: block;
+  color: var(--v-note);
+  font-size: 0.862rem;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.rv-note {
+  margin-top: 14px;
+}
+.rv-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 13px 24px;
+  flex: none;
+  border-top: 1px solid var(--v-border);
+}
+.rv-actions .btn {
+  min-height: 40px;
+}
+.v-play .bar .rv-openGuide {
+  gap: 4px;
+}
+@media (max-width: 660px) {
+  .rv-options > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rv-options label {
+    padding: 8px 9px;
+  }
+  .rv-options label span {
+    grid-column: 1 / 2;
+    grid-row: 2;
+    width: max-content;
+  }
+  .rv-options label small {
+    text-align: right;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .rv-choice .rv-scroll {
+    padding: 16px 15px;
+  }
+  .rv-actions {
+    padding: 10px 15px;
+  }
+  .v-play .bar .rv-openGuide > span {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  .v-play .bar .rv-openGuide > svg,
+  .v-play .bar .rv-ledger > svg {
+    display: none;
+  }
+  .v-play .rv-compare > svg {
+    display: none;
+  }
+  .rv-headActions {
+    gap: 5px;
+  }
+  .rv-headActions > .rv-compare,
+  .rv-headActions > .v-cautionBtn {
+    min-height: 33px;
+    font-size: 0.822rem;
+    padding: 6px 9px;
+  }
+  .rv-choice .dialogHead {
+    height: 50px;
+    padding-inline: 15px 9px;
+  }
+  .rv-options legend {
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+  }
+  .rv-count {
+    gap: 5px 9px;
+  }
+  .rv-count h3 {
+    font-size: 0.89rem;
+  }
+  .rv-diff li {
+    gap: 6px;
+    padding: 10px 0;
+  }
+  .rv-diff li > b {
+    font-size: 0.788rem;
+  }
+  .rv-diff small {
+    font-size: 0.825rem;
+  }
+  .rv-diff strong {
+    font-size: 0.895rem;
+  }
+  .rv-actions .btn {
+    font-size: 0.875rem;
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .rv-choice .rv-scroll {
+    padding: 13px 11px;
+  }
+  .rv-options label {
+    padding: 7px 5px;
+  }
+  .rv-options label > :is(span, small) {
+    font-size: 0.78rem;
+  }
+  .rv-options > div {
+    gap: 7px;
+  }
+  .rv-options label > b {
+    font-size: 0.85rem;
+  }
+  .rv-actions {
+    padding-inline: 11px;
+    gap: 7px;
+  }
+}
+@media (max-height: 580px) {
+  .v-playHead:has(.rv-compare) {
+    display: flex;
+    padding-block: 6px;
+  }
+  .v-playHead:has(.rv-compare) :is(.v-kicker, .v-cautionBtn) {
+    display: none;
+  }
+  .v-playHead:has(.rv-compare) h2 {
+    font-size: 0.95rem;
+    margin: 0;
+  }
+  .rv-choice .dialogHead {
+    height: 44px;
+  }
+  .rv-actions {
+    padding-block: 7px;
+  }
+}

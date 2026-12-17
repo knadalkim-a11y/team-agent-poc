@@ -79,9 +79,11 @@ class RegisterFromJobTests(IntegratedNativeCase):
         self.wait("document.querySelector('[data-api-screen=create]')")
         self.assertFalse(self.browser.evaluate("!!document.querySelector('#ees-work-dialog[open]')"))
         self.click('[data-api-action=cancel]')
-        self.wait("document.querySelector('#ees-work-dialog [data-api-value=query]')")
-        self.assertEqual(self.read('[data-api-search]','value'),'기존')
-        self.assertEqual(self.read('[data-api-value=query]','value'),'보존할 입력')
+        # The closed picker still contains the previous query while the catalog
+        # is returning. Only the newly opened picker can prove that it survived.
+        self.wait("document.querySelector('#ees-work-dialog[open] [data-api-value=query]')?.offsetWidth>0")
+        self.assertEqual(self.read('#ees-work-dialog[open] [data-api-search]','value'),'기존')
+        self.assertEqual(self.read('#ees-work-dialog[open] [data-api-value=query]','value'),'보존할 입력')
 
         self.click('[data-api-register]')
         self.fill('[name=api-url]','https://ems.example/new')

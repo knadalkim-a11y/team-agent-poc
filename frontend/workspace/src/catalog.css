@@ -1,0 +1,501 @@
+.toolLibrary {
+  width: clamp(254px, 24.35cqw, 340px);
+  gap: 10px;
+}
+.toolLibrary > .search {
+  flex: none;
+}
+.toolLibrary .libraryCount {
+  margin-top: 8px;
+}
+.toolLibrary .jump .method {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #007667;
+  background: #e9f7f3;
+  font-size: 11px;
+  padding: 4px 6px;
+}
+.toolLibrary .jump[aria-current] .method {
+  color: var(--blue);
+  background: white;
+}
+.toolLibrary .jump small {
+  font-size: 12.4px;
+}
+.toolPanel {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  container: tool / inline-size;
+  padding: 25px clamp(20px, 3cqw, 42px) 38px;
+}
+.toolIntro {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.toolIntro .mark {
+  height: 45px;
+  width: 45px;
+  border-radius: 12px;
+}
+.toolIntro > div {
+  min-width: 0;
+}
+.toolPanel p,
+.receipt p,
+.ledger p {
+  font-size: 14.2px;
+  line-height: 1.75;
+  margin: 10px 0;
+  color: var(--text);
+  white-space: pre-line;
+}
+.endpointBox {
+  max-width: 44%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+}
+.toolPanel .tabs {
+  margin: 17px 0 24px;
+  gap: clamp(19px, 4cqw, 42px);
+}
+.toolPanel h3 {
+  margin: 23px 0 11px;
+}
+.toolPanel .apiSpec section {
+  margin-top: 24px;
+}
+.specRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.55fr 0.8fr;
+  gap: 12px;
+  padding: 11px 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--text);
+}
+.specRow b {
+  font-weight: 580;
+}
+.specRow code {
+  color: var(--ink);
+}
+.usage > .row {
+  min-height: 21px;
+  margin: 16px 0;
+}
+.usage > .search {
+  margin-top: 12px;
+}
+.useCards {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(170px, 25%);
+  margin: 14px 0 24px;
+}
+.useCards button {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 19px;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+}
+.useCards button:hover {
+  background: var(--wash);
+}
+.useCards button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--soft) 55%, white);
+  box-shadow: inset 0 -3px var(--color);
+  color: var(--tone);
+}
+.useCards button:last-child {
+  border: none;
+}
+.useCards .purpose {
+  padding: 0;
+  background: transparent;
+}
+.useCards .row {
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+.useCards strong {
+  font-size: 14.4px;
+}
+.usage .crumb {
+  gap: 6px;
+}
+.crumb b {
+  color: var(--ink);
+}
+.crumb .link {
+  flex: none;
+  color: var(--text);
+}
+.impact {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.impact .chips,
+.impact > small {
+  margin: 7px 0 5px 56px;
+  display: flex;
+}
+.horizontal {
+  padding: 18px 24px 24px;
+}
+.horizontal .flowAxis,
+.horizontal .labels {
+  display: grid;
+  grid-template-columns: 28% 9% 26% 9% 28%;
+  align-items: center;
+  justify-items: center;
+  grid-gap: 0;
+  width: 100%;
+}
+.horizontal .flowHead {
+  font-weight: 555;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.horizontal .flowGroup {
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.horizontal .flowCard {
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+  padding: 11px 17px;
+  min-height: 70px;
+}
+.horizontal .flowMain {
+  flex-direction: column;
+  width: 100%;
+  padding: 15px 8px;
+  gap: 7px;
+  text-align: center;
+  color: var(--blue);
+  min-height: 110px;
+}
+.horizontal .flowMain > span {
+  font-size: 12.6px;
+}
+.horizontal .arcs {
+  height: 76px;
+  width: 151px;
+  transform: rotate(-90deg) scaleY(-1);
+}
+.horizontal .arcs.after {
+  transform: rotate(-90deg);
+}
+.horizontal .arcs {
+  height: 9cqw;
+}
+@container flow (max-width:650px) {
+  .horizontal .flowAxis {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .horizontal .labels,
+  .horizontal .arcs {
+    display: none;
+  }
+  .horizontal .flowGroup {
+    flex-direction: row;
+    gap: 9px;
+  }
+  .horizontal .flowCard {
+    padding: 9px 11px;
+    min-height: 66px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .horizontal .flowMain {
+    min-height: 70px;
+    padding: 10px;
+  }
+  .horizontal .mobileArrow {
+    display: block;
+    margin: auto;
+  }
+}
+@container tool (max-width:730px) {
+  .toolIntro {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .endpointBox {
+    max-width: 100%;
+  }
+  .useCards {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 348px;
+  }
+  .useCards button {
+    border-bottom: 1px solid var(--line);
+    padding: 11px;
+  }
+  .toolPanel .tabs {
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .toolPanel .tabs button {
+    font-size: 12.5px;
+    gap: 3px;
+  }
+  .toolPanel .tabs .count {
+    font-size: 11px;
+    padding: 2px;
+  }
+  .horizontal {
+    padding: 13px;
+  }
+  .specRow {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+}
+.ledger {
+  padding: 36px clamp(25px, 4cqw, 74px) 40px;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.ledgerIntro {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 20px;
+}
+.ledger h2 {
+  font-size: 25px;
+}
+.ledgerIntro .search {
+  width: 260px;
+}
+.ledger .tabs {
+  gap: 24px;
+}
+.ledger .tabs .count {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  font-size: 13.5px;
+}
+.logRow {
+  display: grid;
+  grid-template-columns: 33% 28% 19% 10% 3%;
+  gap: 1.7%;
+  width: 100%;
+  justify-items: start;
+  align-items: center;
+  padding: 13px 20px;
+  text-align: left;
+  min-height: 78px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14px;
+}
+.logRow.heading {
+  min-height: 44px;
+  max-height: 45px;
+  background: var(--wash);
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 575;
+}
+button.logRow:hover {
+  background: #f8faff;
+}
+.logRow small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.logRow > span:not(.state),
+.logRow .row > span {
+  max-width: 100%;
+  min-width: 0;
+}
+.logRow b {
+  font-size: 15px;
+  color: var(--ink);
+}
+.receipt .priorChange {
+  padding: 10px 14px;
+  border-left: 3px solid #d47326;
+  background: #fff6ea;
+  color: #823f11;
+}
+.receiptHead {
+  padding: 20px clamp(18px, 3cqw, 46px);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.receiptHead h2 {
+  margin: 6px 0;
+}
+.receiptBody {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.receiptIndex {
+  width: clamp(295px, 29cqw, 400px);
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  padding: 18px;
+}
+.receiptIndex .jump[aria-current] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.receipt {
+  flex: 1;
+  padding: 23px clamp(18px, 3cqw, 46px);
+  min-width: 0;
+  overflow: auto;
+}
+.receipt .row {
+  margin: 0 0 12px;
+}
+.receipt .row h3 {
+  font-size: 19px;
+}
+.receipt h4 {
+  font-size: 14px;
+  margin: 25px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.attempts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.attempts button {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.attempts button[aria-pressed='true'] {
+  color: var(--blue);
+  border-color: #7aa1f9;
+  background: #f6f9ff;
+}
+.jobSelect {
+  display: none;
+}
+@container work (max-width:800px) {
+  .receiptIndex,
+  .logRow.heading,
+  .logRow > svg,
+  .logRow .mark {
+    display: none;
+  }
+  .jobSelect {
+    display: flex;
+    margin-bottom: 20px;
+  }
+  .ledger {
+    padding: 20px 16px;
+  }
+  .ledgerIntro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ledger h2,
+  .toolIntro h2,
+  .receiptHead h2 {
+    font-size: 20px;
+  }
+  .ledger p,
+  .toolPanel p {
+    font-size: 13.5px;
+  }
+  .toolPanel {
+    padding: 18px 16px 34px;
+  }
+  .toolPanel .toolIntro .mark {
+    width: 39px;
+    height: 39px;
+  }
+  .toolPanel .tabs {
+    margin: 14px 0;
+    gap: 12px;
+  }
+  .toolPanel .tabs button {
+    font-size: 12.6px;
+  }
+  .usage .crumb {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .logRow {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 16px 4px;
+    font-size: 13px;
+  }
+  .logRow > span:nth-child(2) {
+    grid-row: 2;
+  }
+  .logRow > span:nth-child(3) {
+    grid-row: 2;
+    text-align: right;
+    font-size: 11px;
+  }
+  .logRow .state {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .receiptHead {
+    padding: 15px 17px;
+  }
+  .receiptHead small {
+    font-size: 11.7px;
+  }
+  .receiptBody .receipt {
+    padding: 16px;
+  }
+}
+@container work (max-width:440px) {
+  .toolPanel .tabs {
+    gap: 6px;
+  }
+  .toolPanel .tabs button {
+    font-size: 12px;
+  }
+  .toolIntro .endpointBox {
+    width: 100%;
+    max-width: 100%;
+  }
+  .logRow b {
+    font-size: 13.6px;
+  }
+}

@@ -1,0 +1,432 @@
+.sMain .sEntry h5 {
+  margin-top: 21px;
+  margin-bottom: 10px;
+}
+.sRail .navScroll .sMain {
+  gap: 5px;
+}
+.sRail .pins h5 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sRail .pins.uFavorites {
+  border-top: 1px solid var(--line);
+  padding-top: 23px;
+  margin-top: 24px;
+}
+.sRail .navItem.sPin {
+  padding-inline: 12px 6px;
+  gap: 9px;
+  min-width: 0;
+}
+.sRail .sPin span {
+  min-width: 0;
+}
+.sRail .sPin svg {
+  flex: none;
+}
+.edition59 main {
+  container: stage/inline-size;
+}
+.bar.sHeader {
+  gap: 12px;
+  position: relative;
+  z-index: 5;
+}
+.sHeader h1 {
+  white-space: nowrap;
+}
+.sLenses,
+.sLocation,
+.sLegend,
+.sTally,
+.sHelpEnd,
+.sIndex > header {
+  display: flex;
+  align-items: center;
+}
+.sLenses {
+  align-self: stretch;
+  margin-left: clamp(10px, 1.55vw, 30px);
+  gap: clamp(14px, 1.5vw, 28px);
+}
+.sLenses button {
+  height: 100%;
+  padding-inline: 3px;
+  gap: 7px;
+  font-size: 0.89rem;
+  font-weight: 550;
+  color: #607089;
+  position: relative;
+}
+.sLenses button:hover,
+.sLocation button:hover,
+.sBackTool:hover {
+  color: #2658d9;
+}
+.sLenses button[aria-current] {
+  color: #2359d8;
+  font-weight: 660;
+}
+.sLenses button[aria-current]:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: #3065ed;
+}
+.sBackTool,
+.sLocation button {
+  gap: 6px;
+  min-height: 30px;
+  font-size: 0.865rem;
+  font-weight: 550;
+  color: #516581;
+}
+.sLocation {
+  gap: 7px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.sLocation > svg {
+  color: #95a2b8;
+}
+.sLocation b {
+  font-weight: 650;
+  color: #263959;
+}
+.sOverview .sScope {
+  gap: 18px;
+  justify-content: space-between;
+}
+.sTally {
+  color: #61728c;
+  font-size: 0.815rem;
+  gap: 10px;
+  padding: 6px 4px;
+  background: #fafbfded;
+  font-variant-numeric: tabular-nums;
+}
+.sTally i {
+  height: 12px;
+  width: 1px;
+  background: #cfd9e7;
+}
+.sOverview .leafMarks circle {
+  fill: var(--dot);
+}
+.sLegend {
+  gap: 5px;
+  margin: 10px 19px 16px;
+  font-size: 0.813rem;
+  flex: none;
+  flex-wrap: wrap;
+  color: #536682;
+}
+.sLegend > span,
+.sLegend small {
+  padding: 4px;
+  background: #fafbfdeb;
+}
+.sLegend small {
+  margin-left: auto;
+  font-size: 0.79rem;
+  color: #5a6e8a;
+}
+.sLegend button {
+  font-weight: 540;
+  color: var(--inkc);
+  gap: 6px;
+  padding: 0 7px;
+  min-height: 35px;
+  background: #fafbfdfa;
+  border-radius: 7px;
+}
+.sLegend button:hover {
+  background: var(--tintc);
+}
+.sLegend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.sLegend b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sDirectory {
+  width: clamp(276px, 21.4vw, 346px);
+  flex: none;
+  border-left: 1px solid var(--line);
+  background: #fff;
+}
+.sIndex {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.sIndex > header {
+  min-height: 60px;
+  flex: none;
+  justify-content: space-between;
+  padding: 0 16px 0 22px;
+}
+.sIndex > header h2 {
+  font-size: 0.99rem;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sIndex > header small {
+  font-size: 0.86rem;
+  color: #627793;
+  font-weight: 510;
+}
+.sAreas {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: 0 14px 16px;
+  scroll-padding: 18px;
+}
+.sFamily {
+  --family: #3363cc;
+  --pale: #ecf2ff;
+}
+.sFamily.MES {
+  --family: #10726f;
+  --pale: #e8f6f4;
+}
+.sFamily.FDC {
+  --family: #6b57ae;
+  --pale: #f3effe;
+}
+.sAreas section + section {
+  margin-top: clamp(8px, 1.7vh, 22px);
+  padding-top: clamp(8px, 1.7vh, 22px);
+  border-top: 1px solid #edf0f6;
+}
+.sAreas button {
+  width: 100%;
+  min-height: clamp(32px, 4.2vh, 45px);
+  padding: 0 12px;
+  gap: 10px;
+  justify-content: flex-start;
+  font-size: 0.865rem;
+  font-weight: 510;
+  border-radius: 7px;
+  color: #394b66;
+}
+.sAreas small {
+  font-size: 0.79rem;
+  color: #6a7c96;
+  margin-left: auto;
+  font-weight: 490;
+  font-variant-numeric: tabular-nums;
+}
+.sArea svg {
+  color: #7487a3;
+}
+.sAreas .sSystem {
+  color: #23334d;
+  font-weight: 635;
+  gap: 8px;
+  margin: 0 0 3px 0;
+  padding-left: 9px;
+}
+.sSystem span:first-child {
+  font-weight: 690;
+  letter-spacing: 0.01em;
+  font-size: 0.745rem;
+  color: var(--family);
+  background: var(--pale);
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.sAreas button:is(:hover, :focus-visible, .over) {
+  background: var(--pale, #edf3ff);
+  color: var(--family, #244fd1);
+}
+.sArea.over svg {
+  color: currentColor;
+}
+.sSamples h3 {
+  padding: 6px 12px 8px;
+  font-size: 0.906rem;
+}
+.sAreas .sSamples button {
+  white-space: normal;
+  line-height: 1.43;
+  text-align: left;
+  padding-block: 8px;
+}
+.sDirectoryDialog .sAreas button {
+  min-height: 42px;
+}
+.sDirectoryDialog .sAreas {
+  padding-inline: 0;
+}
+.sHelp {
+  width: min(505px, 96vw);
+}
+.sHelp p,
+.sHelpRows {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #526580;
+  word-break: keep-all;
+}
+.sHelpRows > div {
+  display: flex;
+  gap: 12px;
+  margin-block: 18px;
+}
+.sHelpRows svg {
+  color: #2658d9;
+  flex: none;
+  margin-top: 3px;
+}
+.sHelpRows strong {
+  display: block;
+  font-size: 0.94rem;
+  color: #1b2a46;
+}
+.sHelpEnd {
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+  color: #546987;
+}
+.sOverview .orgSurface {
+  container: overview/inline-size;
+}
+@container overview (max-width:660px) {
+  .sLegend small {
+    display: none;
+  }
+  .sLegend {
+    justify-content: center;
+    margin: 7px 8px;
+  }
+  .sOverview .sScope {
+    padding: 14px 14px 4px;
+    gap: 10px;
+  }
+}
+@container overview (max-width:510px) {
+  .sLegend > span,
+  .sTally {
+    display: none;
+  }
+  .sOverview .sScope .finder {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+  }
+  .sLegend button {
+    gap: 4px;
+    padding-inline: 5px;
+    min-height: 40px;
+  }
+}
+@container atlas (max-width:635px) {
+  .xMapToolbar {
+    flex-wrap: wrap;
+    row-gap: 7px;
+  }
+  .xMapToolbar .sLocation {
+    width: 100%;
+  }
+}
+@container stage (max-width:840px) {
+  .bar.sHeader {
+    height: auto;
+    min-height: 94px;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    row-gap: 0;
+    padding-top: 7px;
+  }
+  .bar.sHeader h1 {
+    display: block;
+    font-size: 1rem;
+  }
+  .sLenses {
+    height: 43px;
+    flex: 0 0 100%;
+    order: 10;
+    gap: 20px;
+    margin-left: 0;
+  }
+  .sLenses button {
+    font-size: 0.86rem;
+  }
+}
+@container stage (max-width:520px) {
+  .bar.sHeader {
+    min-height: 91px;
+    padding: 4px 14px 0;
+    column-gap: 7px;
+  }
+  .sHeader .btn {
+    padding: 4px 9px;
+    gap: 5px;
+    height: 33px;
+    font-size: 0.805rem;
+  }
+  .sHeader .sep {
+    display: none;
+  }
+  .sLenses {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .sLenses button {
+    gap: 6px;
+    padding-inline: 5px;
+    font-size: 0.845rem;
+  }
+  .sLenses button svg {
+    width: 15px;
+  }
+  .sLocation {
+    gap: 5px;
+  }
+}
+@container stage (max-width:360px) {
+  .sLenses button svg,
+  .sDirButton svg,
+  .sAction svg {
+    display: none;
+  }
+  .sLegend {
+    font-size: 0.795rem;
+    gap: 2px;
+  }
+}
+
+.sBackTool {
+  gap: 2px;
+}
+.sBackTool + h1 {
+  white-space: nowrap;
+}
+@container stage (max-width:365px) {
+  .sBackTool {
+    width: 28px;
+  }
+  .sBackTool span {
+    display: none;
+  }
+  .mapMount .bar:has(.sBackTool) {
+    gap: 6px;
+  }
+}

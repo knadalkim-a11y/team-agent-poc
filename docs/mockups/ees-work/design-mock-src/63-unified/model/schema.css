@@ -1,0 +1,589 @@
+/* A readable slice of the published graph, with raw directions in the adjacent inspector. */
+.kSchemaBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(321px, 25vw, 410px);
+  min-height: 0;
+  flex: 1;
+}
+.kSchemaScroll,
+.kInspector {
+  overflow: auto;
+  min-width: 0;
+}
+.kSchemaScroll {
+  container-type: inline-size;
+}
+.kSchemaCore {
+  max-width: 815px;
+  margin: auto;
+  padding: 25px 30px 40px;
+}
+.kSchemaHead,
+.kInsTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.kSchemaHead small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.827rem;
+  margin-bottom: 4px;
+}
+.kSchemaHead h2 {
+  font-size: 1.26rem;
+}
+.kSchemaSteps {
+  margin: 15px 0 0;
+}
+.kBlueprint {
+  --edge-color: #acbbd2;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 24px 12px 26px;
+  margin-top: 14px;
+  border-radius: 10px;
+  background: #fafbfd radial-gradient(ellipse at 1px 1px, #dbe3f1 0.69px, transparent 0.86px) 3px 0/21px
+    21px;
+}
+.kPart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 1px solid #d9e2ef;
+  box-shadow: var(--floatShadow);
+  border-radius: 10px;
+  background: #fff;
+  width: min(100%, 237px);
+  min-width: 0;
+  padding: 9px 13px;
+  white-space: normal;
+}
+.kPart > span {
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #eff3f9;
+  color: #516788;
+}
+.kPart div {
+  min-width: 0;
+}
+.kPart small,
+.kPart b {
+  display: block;
+}
+.kPart small {
+  font-size: 0.751rem;
+  font-weight: 480;
+  color: #5a6d89;
+}
+.kPart b {
+  font-size: 0.908rem;
+  font-weight: 607;
+  line-height: 1.42;
+  margin-top: 1px;
+}
+.kMainPart,
+.kPart:hover {
+  border-color: #9bb5ee;
+}
+.kMainPart > span,
+.kPart[aria-pressed='true'] > span {
+  background: #dfeaff;
+  color: #1e53d8;
+}
+.kPart[aria-pressed='true'] {
+  border-color: #366ce4;
+  box-shadow: 0 0 0 3px #3566df17;
+  background: #f6f9ff;
+  color: #153f9b;
+}
+.kPart.task > span {
+  background: #ebe6fc;
+  color: #6842b8;
+}
+.kPart.api > span {
+  background: #e3f6f2;
+  color: #027f6b;
+}
+.kRoots {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+}
+.kRoots .kPart {
+  width: calc(100% - 14px);
+  padding-inline: clamp(8px, 1.8cqw, 17px);
+}
+.kRoots .kPart::after {
+  position: absolute;
+  content: '';
+  background: var(--edge-color);
+  width: 1.5px;
+  bottom: -17px;
+  height: 16px;
+  left: calc(50% - 0.75px);
+}
+.kRoots .kPart::before {
+  position: absolute;
+  content: '';
+  bottom: -6px;
+  z-index: 1;
+  border-style: solid;
+  border-width: 0 3px 5px;
+  border-color: transparent transparent #8c9cb7;
+  left: calc(50% - 3px);
+}
+.kRootLine {
+  height: 19px;
+  width: calc(66.667% + 1px);
+  border-top: 1.5px solid var(--edge-color);
+  margin-top: 16px;
+  position: relative;
+}
+.kRootLine::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.75px);
+  height: 100%;
+  width: 1.5px;
+  background: var(--edge-color);
+}
+.kStem {
+  position: relative;
+  background: var(--edge-color);
+  height: 32px;
+  width: 1.5px;
+}
+.kStem:after {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  bottom: 0;
+  border-style: solid;
+  border-width: 5px 3px 0;
+  border-color: #8c9cb7 transparent transparent;
+}
+.kStem span {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: #607492;
+  font-size: 0.769rem;
+}
+.kInspector {
+  border-left: 1px solid var(--line);
+  background: #fff;
+  padding: 23px clamp(18px, 1.7vw, 30px) 38px;
+  scroll-padding: 10px;
+}
+.kInsTitle {
+  color: #556685;
+  font-size: 0.826rem;
+  font-weight: 540;
+  min-height: 31px;
+}
+.kInsTitle button.text {
+  min-height: 31px;
+}
+.kInspector h2 {
+  margin: 13px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.192rem;
+}
+.kInspector h2 svg {
+  color: #245be4;
+  flex-shrink: 0;
+}
+.kInspector > code,
+.kBasis code {
+  display: block;
+  color: #5b7090;
+  line-height: 1.45;
+  margin-top: 5px;
+  white-space: normal;
+  word-break: break-all;
+  font-size: 0.793rem;
+}
+.kInspector > p {
+  margin-block: 9px 15px;
+  font-size: 0.88rem;
+}
+.kInspector h3,
+.kEvidence h3 {
+  font-size: 0.938rem;
+  margin: 24px 0 7px;
+}
+.kInspector h3 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.kInspector h3 small,
+.kEvidence h3 small {
+  font-size: 0.823rem;
+  font-weight: 560;
+  margin-left: 3px;
+  color: var(--blue);
+}
+.kBasis {
+  border: 1px solid #dce7f9;
+  padding: 12px 14px;
+  margin-top: 18px;
+  border-radius: 9px;
+  background: #f6f9ff;
+  font-size: 0.854rem;
+}
+.kBasis b {
+  color: #204ba6;
+  font-weight: 615;
+}
+.kBasis > span {
+  margin-left: 5px;
+  color: var(--muted);
+}
+.kBasis button {
+  display: block;
+  min-height: 30px;
+  margin-top: 3px;
+  white-space: normal;
+  color: #234eb3;
+  font-size: 0.853rem;
+}
+.kBasis button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.kInspector .searchbox {
+  margin: 13px 0 6px;
+}
+.kNeighbor {
+  width: 100%;
+  padding: 13px 0;
+  gap: 11px;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  min-height: 67px;
+}
+.kNeighbor > svg {
+  margin-left: auto;
+  color: #7990b1;
+  flex-shrink: 0;
+}
+.kNeighbor:hover,
+.kBindProof:hover {
+  background: #f6f9fc;
+  color: var(--blue);
+}
+.kNeighbor b,
+.kNeighbor code,
+.kNeighbor small {
+  display: block;
+}
+.kNeighbor b {
+  font-weight: 579;
+  font-size: 0.913rem;
+}
+.kNeighbor code {
+  font-size: 0.754rem;
+  color: #2352b5;
+  margin-top: 3px;
+}
+.kNeighbor small,
+.kBindProof small {
+  font-size: 0.78rem;
+  color: #566d8b;
+  font-weight: 475;
+  margin-bottom: 4px;
+}
+.kWay {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #e9f0ff;
+  color: #2c5ec8;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kWay.in {
+  color: #087666;
+  background: #e6f6f3;
+}
+.kEvidence {
+  padding-top: 1px;
+}
+.kEvidence p {
+  margin-bottom: 12px;
+}
+.kBindProof {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 20px 1fr;
+  gap: clamp(12px, 2cqw, 22px);
+  border-radius: 0;
+  min-height: 84px;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  padding: 12px 8px;
+}
+.kBindProof svg {
+  color: #7890b3;
+}
+.kBindProof b,
+.kBindProof code,
+.kBindProof small {
+  display: block;
+  font-weight: 540;
+}
+.kBindProof code {
+  color: #2b58ae;
+  font-weight: 450;
+  margin-block: 4px;
+  word-break: break-all;
+}
+.kAttempt {
+  margin-block: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.kAttempt .text {
+  margin-top: 14px;
+}
+dialog.kDownload {
+  width: min(640px, 95vw);
+}
+.kExportGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 32px;
+  row-gap: 22px;
+  margin-top: 18px;
+}
+.kExportGrid h3 {
+  margin-bottom: 6px;
+  font-size: 0.942rem;
+}
+.kExportGrid > div > div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  color: #455978;
+  font-size: 0.841rem;
+  border-bottom: 1px solid var(--hair);
+  padding: 5px 0;
+}
+.kExportGrid b {
+  font-weight: 567;
+  color: #203654;
+  font-variant-numeric: tabular-nums;
+}
+.kReturnDiagram {
+  display: none;
+}
+@container (width < 702px) {
+  .kSchemaCore {
+    padding-inline: 17px;
+  }
+  .kRoots .kPart {
+    justify-content: center;
+    width: calc(100% - 8px);
+    gap: 7px;
+  }
+  .kRoots .kPart > span {
+    width: 24px;
+    height: 24px;
+  }
+  .kBlueprint {
+    padding-inline: 5px;
+  }
+}
+@container (width < 555px) {
+  .kRoots .kPart {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding-inline: 2px;
+  }
+  .kRoots .kPart > span {
+    display: none;
+  }
+  .kSchemaCore {
+    padding: 19px 14px 24px;
+  }
+  .kRoots .kPart b {
+    font-size: 0.829rem;
+  }
+  .kSchemaHead h2 {
+    font-size: 1.125rem;
+  }
+  .kSchemaHead .btn {
+    font-size: 0.824rem;
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .kSchemaSteps {
+    margin-top: 9px;
+    gap: 18px;
+  }
+  .kAttempt {
+    padding: 12px;
+  }
+  .kBindProof {
+    gap: 7px;
+    padding-inline: 0;
+  }
+}
+@media (max-width: 919px) {
+  .kSchemaBody {
+    overflow: auto;
+    display: block;
+  }
+  .kSchemaScroll,
+  .kInspector {
+    overflow: visible;
+  }
+  .kInspector {
+    margin-inline: auto;
+    max-width: 815px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 17px 20px 45px;
+    min-height: calc(100dvh - var(--bar));
+  }
+  .kReturnDiagram {
+    display: flex;
+    gap: 5px;
+    font-size: 0.839rem;
+    min-height: 36px;
+    color: var(--blue);
+    margin: 0 0 6px;
+  }
+}
+@media (max-width: 485px) {
+  .kExportGrid {
+    grid-template-columns: 1fr;
+  }
+  .kSchemaView .kTitle button.btn {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 0.808rem;
+  }
+}
+@media (max-width: 359px) {
+  .kSchemaView .kTitle .btn svg {
+    display: none;
+  }
+}
+
+.kInputSources {
+  margin: 14px 0;
+  color: #5a6c89;
+  font-size: 0.81rem;
+}
+.kInputSources span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 3px;
+}
+.kInputSources code {
+  color: #3f5577;
+}
+.kEvidenceFrom {
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.kDictionary > p {
+  margin: 18px 0 14px;
+}
+.kDictionary .searchbox {
+  max-width: 430px;
+  margin-bottom: 13px;
+}
+.kRuleRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  white-space: normal;
+  padding: 15px 2px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.kRuleRow:hover {
+  background: #f7f9fd;
+}
+.kRuleRow > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.kRuleRow strong {
+  font-size: 0.932rem;
+  font-weight: 594;
+}
+.kRuleRow span:not(.kRuleCount) svg {
+  color: #8ca0bf;
+}
+.kRuleRow b {
+  color: #2d5bbb;
+  font-weight: 550;
+  font-size: 0.862rem;
+}
+.kRuleCount {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.846rem;
+  color: #485e82;
+}
+.kRuleRow small {
+  font-size: 0.835rem;
+  font-weight: 462;
+  color: #516681;
+}
+.kRuleRow code {
+  justify-self: end;
+  color: #5a7194;
+  font-size: 0.753rem;
+}
+@container (width < 600px) {
+  .kRuleRow small {
+    grid-column: 1/-1;
+  }
+  .kRuleRow code {
+    justify-self: start;
+  }
+  .kRuleRow > span {
+    gap: 4px;
+  }
+  .kRuleRow strong,
+  .kRuleRow b {
+    font-size: 0.837rem;
+  }
+  .kRuleRow .kRuleCount svg {
+    display: none;
+  }
+  .kSchemaSteps {
+    gap: clamp(9px, 3.9cqw, 21px);
+  }
+  .kSchemaSteps button {
+    font-size: clamp(0.798rem, 3.8cqw, 0.88rem);
+  }
+}

@@ -1,0 +1,529 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowLeft,
+  Braces,
+  ChevronLeft,
+  CircleHelp,
+  ClipboardList,
+  History,
+  Map as MapIcon,
+  PanelLeft,
+  PanelsTopLeft,
+  RefreshCw,
+  Star,
+  X,
+} from 'lucide-react'
+import { closed, indexGraph } from './model.js'
+import { Empty, Icon, Modal, Workspace, useMedia, useWork } from './shared.jsx'
+import Atlas from './Atlas.jsx'
+import Guide from './Guide.jsx'
+import Tools from './Tools.jsx'
+import Records from './Records.jsx'
+import base from './theme.css?raw'
+import mapStyles from './atlas.css?raw'
+import guideStyles from './guide.css?raw'
+import catalogStyles from './catalog.css?raw'
+
+const menus = [
+  ['map', '업무 지도', MapIcon],
+  ['guide', '업무 절차', PanelsTopLeft],
+  ['records', '실행 기록', History],
+  ['tools', '도구', Braces],
+]
+const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools }
+const home = { space: 'map', view: 'all' }
+function EES() {
+  return (
+    <svg className="logo" viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#245bef" />
+      <path
+        fill="#fff"
+        d="M7 8.4C7 7.6 7.6 7 8.4 7H25.5L22 11H7Zm0 5.6h14.8l-3.4 4H7Zm0 7h15l3.5 4H8.4A1.4 1.4 0 0 1 7 23.6Z"
+      />
+    </svg>
+  )
+}
+
+function Side({ isDrawer, hide, help }) {
+  const { route, data, go, pins, recent, close, guide, tools } = useWork()
+  const visited = recent.map((id) => data?.byId.get(id)).filter(Boolean)
+  const count = data?.runs.filter((run) => !closed(run)).length || 0
+  const favorites = pins.flatMap((pin) => {
+    const api = pin.startsWith('api:')
+    const item = api ? data?.toolById.get(pin.slice(4)) : data?.byId.get(pin.slice(5))
+    if (!item) return []
+    return [
+      <button
+        key={pin}
+        className="navItem sPin"
+        title={item.name}
+        onClick={() => (api ? tools(item) : guide(item))}
+      >
+        {api ? <Braces size={15} /> : <ClipboardList size={15} />}
+        <span>{item.name}</span>
+      </button>,
+    ]
+  })
+  return (
+    <aside className="rail sRail" aria-label="워크스페이스 탐색">
+      <div className="brand">
+        <button className="home" aria-label="EES Workflow 홈" onClick={() => go(home, true)}>
+          <EES />
+          <span>
+            EES <b>Workflow</b>
+          </span>
+        </button>
+        {isDrawer && (
+          <Icon label="메뉴 닫기" onClick={hide} autoFocus>
+            <X size={18} />
+          </Icon>
+        )}
+      </div>
+      <div className="navScroll">
+        <nav className="sMain" aria-label="주 메뉴">
+          <h5>워크스페이스</h5>
+          {menus.map(([key, label, Mark]) => (
+            <div key={key} className="sEntry">
+              {key === 'tools' && <h5>관리</h5>}
+              <button
+                className={'navItem ' + (key === route.space ? 'selected' : '')}
+                data-space={key}
+                aria-current={route.space === key ? 'page' : undefined}
+                onClick={() => go(key === 'map' ? home : { space: key }, true)}
+              >
+                <Mark size={18} />
+                <span>{label}</span>
+                {key === 'records' && count > 0 && (
+                  <b className="count" title={'진행 중 ' + count + '건'}>
+                    {count}
+                  </b>
+                )}
+              </button>
+            </div>
+          ))}
+        </nav>
+        <div className="pins">
+          <h5>
+            <Star size={13} />
+            즐겨찾기
+          </h5>
+          {favorites.length ? favorites : <p>절차나 API에 별표를 표시하면 이곳에서 바로 열 수 있습니다.</p>}
+        </div>
+        {visited.length > 0 && (
+          <div className="pins recent">
+            <h5>
+              <History size={13} />
+              최근 본 절차
+            </h5>
+            {visited.map((proc) => (
+              <button
+                key={proc.id}
+                className="navItem sPin"
+                title={proc.system_id + ' · ' + proc.name}
+                onClick={() => guide(proc)}
+              >
+                <i className={proc.category} />
+                <span>{proc.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <button className="navItem foot" onClick={help}>
+        <CircleHelp size={16} />
+        사용법과 단축키
+      </button>
+      <button className="navItem foot blue" onClick={close}>
+        <ArrowLeft size={16} />
+        기존 업무 화면
+      </button>
+      {data && (
+        <div className="profile">
+          <span>{data.name?.slice(0, 1) || 'E'}</span>
+          <div>
+            <strong>{data.name || '현재 사용자'}</strong>
+            <small>
+              {data.is_admin ? '관리자' : data.managed_systems.length ? '절차 관리자' : '업무 사용자'}
+            </small>
+          </div>
+        </div>
+      )}
+    </aside>
+  )
+}
+
+function Help({ close }) {
+  return (
+    <Modal title="사용법과 단축키" close={close}>
+      <h3>지도를 읽는 법</h3>
+      <p>
+        시스템에서 게시 절차를 고른 뒤 단계와 작업을 펼쳐 보세요. 같은 API를 쓰는 작업도 각각 따로 보입니다.
+      </p>
+      <p>
+        점선은 소속, 파란 화살표는 먼저 마칠 작업, 초록 화살표는 결과와 입력의 연결입니다. 설정과 실행 기록은
+        각각 게시한 판과 수행 당시의 판을 따릅니다.
+      </p>
+      <p>
+        등록과 편집, 실제 수행과 시험은 기존 업무 화면에서 확인한 뒤 진행합니다. 즐겨찾기와 최근 본 절차는 이
+        창에서만 유지됩니다.
+      </p>
+      <h3>조작</h3>
+      <p>
+        검색은 <kbd>/</kbd>, 이동은 드래그 또는 방향키, 확대와 축소는 휠 또는 <kbd>+</kbd> <kbd>−</kbd>입니다.{' '}
+        <kbd>Esc</kbd>로 열린 창을 닫습니다.
+      </p>
+    </Modal>
+  )
+}
+
+const systemOf = (data, initial) =>
+  data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
+function Header({ children, tabs }) {
+  const { active, history, showNav, narrow, drawer, setDrawer, setCompact, loading, refresh, back, close } =
+    useWork()
+  return (
+    <header className={'bar ' + (tabs ? 'mapTop' : '')}>
+      <Icon
+        label={showNav ? '메뉴 접기' : '메뉴 펼치기'}
+        aria-expanded={showNav}
+        onClick={() => {
+          if (narrow) setDrawer(!drawer)
+          else setCompact(showNav)
+        }}
+      >
+        <PanelLeft size={18} />
+      </Icon>
+      <span className="rule" />
+      {!!history.length && (
+        <Icon label="이전 화면" onClick={back}>
+          <ChevronLeft size={17} />
+        </Icon>
+      )}
+      <h1>{active[1]}</h1>
+      {tabs}
+      <span className="grow" />
+      {children}
+      <Icon label="새로고침" className="refresh" disabled={loading} onClick={() => refresh()}>
+        <RefreshCw size={15} />
+      </Icon>
+      <Icon label="기존 업무 화면으로 돌아가기" onClick={close}>
+        <X size={19} />
+      </Icon>
+    </header>
+  )
+}
+
+function App({ bridge }) {
+  const { initial, memory, read, close } = bridge
+  const [route, setRoute] = useState({ ...home, id: initial.workflow, job: initial.job })
+  const [pins, setPins] = useState(memory.pins || [])
+  const [recent, setRecent] = useState(memory.recent || [])
+  const [history, setHistory] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [launching, setLaunching] = useState(false)
+  const [failure, setFailure] = useState(false)
+  const [snapshot, setSnapshot] = useState(null)
+  const [note, setNote] = useState('')
+  const [help, setHelp] = useState(false)
+  const [create, setCreate] = useState(false)
+  const [compact, setCompact] = useState(null)
+  const [drawer, setDrawer] = useState(false)
+  const node = useRef(),
+    request = useRef(),
+    busy = useRef(false)
+  const narrow = useMedia('(max-width: 1023px)')
+  const natural = useMedia('(max-width: 1240px)')
+  const showNav = narrow ? drawer : !(compact ?? natural)
+  const runId = route.run || ''
+  const refresh = useCallback(
+    async (quiet = false) => {
+      request.current?.abort()
+      const ctrl = (request.current = new AbortController())
+      if (!quiet) setLoading(true)
+      try {
+        const data = await read(runId, ctrl.signal)
+        if (data && !ctrl.signal.aborted) {
+          setSnapshot(indexGraph(data))
+          setFailure(false)
+        }
+      } catch (error) {
+        if (!ctrl.signal.aborted) {
+          setSnapshot(null)
+          setFailure(true)
+          setCreate(false)
+        }
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false)
+      }
+    },
+    [runId, read],
+  )
+  useEffect(() => {
+    refresh()
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh(true)
+    }, 30000)
+    function visible() {
+      if (!document.hidden) refresh(true)
+    }
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', visible)
+      request.current?.abort()
+    }
+  }, [refresh])
+  useEffect(() => {
+    setDrawer(false)
+  }, [narrow])
+  const data = (snapshot?.record?.id || '') === runId ? snapshot : null
+  const opened = route.space === 'guide' && route.id ? data?.byId.get(route.id) : null
+  useEffect(() => {
+    if (!opened || opened.version !== route.version || memory.recent?.[0] === opened.id) return
+    memory.recent = [opened.id, ...(memory.recent || []).filter((id) => id !== opened.id)].slice(0, 4)
+    setRecent(memory.recent)
+  }, [opened, route.version, memory])
+  function togglePin(id) {
+    memory.pins = pins.includes(id) ? pins.filter((pin) => pin !== id) : [id, ...pins]
+    setPins(memory.pins)
+  }
+  function go(next, root = false) {
+    setHistory((prev) => (root ? [] : [...prev.slice(-29), route]))
+    setRoute(next)
+    setDrawer(false)
+    setNote('')
+  }
+  const patch = (values) => setRoute((previous) => ({ ...previous, ...values }))
+  const back = () => {
+    setRoute(history.at(-1) || home)
+    setHistory(history.slice(0, -1))
+    setNote('')
+  }
+  const guide = (proc, job, reader = false) =>
+    go({ space: 'guide', id: proc.id, version: proc.version, job: job?.id, reader })
+  const tools = (tool, job, proc) =>
+    go({ space: 'tools', tool: tool.id, job: job?.id, id: proc?.id, version: proc?.version })
+  const map = (view, proc, job) =>
+    go({ space: 'map', view, id: proc?.id, version: proc?.version, job: job?.id })
+  const records = (proc, job) => go({ space: 'records', id: proc?.id, version: proc?.version, job: job?.id })
+  const record = (run, jobId = '', attempt = '') => go({ space: 'records', run, job: jobId, attempt })
+  async function launch(args) {
+    if (busy.current) return
+    busy.current = true
+    setLaunching(true)
+    try {
+      await bridge.launch(args)
+    } catch (error) {
+      setNote(error.message || '기존 업무 화면에서 다시 확인해 주세요.')
+    } finally {
+      busy.current = false
+      setLaunching(false)
+    }
+  }
+  function register() {
+    if (data.managed_systems.length > 1) {
+      setCreate(true)
+      return
+    }
+    launch({ kind: 'new', systemId: systemOf(data, initial) })
+  }
+  const active = useMemo(() => menus.find((row) => row[0] === route.space), [route.space])
+  const Screen = spaces[route.space]
+  function keyDown(e) {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.target.closest('dialog')) return
+    if (e.key === 'Escape' && drawer) {
+      e.preventDefault()
+      setDrawer(false)
+      return
+    }
+    if (e.target.matches('input,select,textarea')) return
+    if (e.key === '/') {
+      e.preventDefault()
+      const root = node.current
+      const input = [...root.querySelectorAll('[data-search="primary"]')].find(
+        (el) => el.getClientRects().length,
+      )
+      if (input) input.focus()
+      else root.querySelector('[data-open-search]')?.click()
+    }
+    if (e.key === '?') setHelp(true)
+  }
+  const ready = data && !failure
+  return (
+    <Workspace.Provider
+      value={{
+        data,
+        initial,
+        route,
+        patch,
+        go,
+        guide,
+        tools,
+        map,
+        records,
+        record,
+        back,
+        register,
+        pins,
+        recent,
+        togglePin,
+        close,
+        Header,
+        launch,
+        launching,
+        history,
+        showNav,
+        narrow,
+        drawer,
+        setDrawer,
+        setCompact,
+        loading,
+        refresh,
+        active,
+      }}
+    >
+      <div className="app" ref={node} onKeyDown={keyDown}>
+        {narrow && drawer && (
+          <button className="shade" aria-label="메뉴 바깥 닫기" onClick={() => setDrawer(false)} />
+        )}
+        {showNav && (
+          <Side
+            isDrawer={narrow}
+            hide={() => setDrawer(false)}
+            help={() => {
+              setHelp(true)
+              setDrawer(false)
+            }}
+          />
+        )}
+        <main inert={narrow && drawer} aria-busy={loading || launching}>
+          {(note || launching) && (
+            <div className="notice" role="status">
+              {launching ? '업무 화면을 여는 중입니다.' : note}
+              {!launching && (
+                <Icon label="안내 닫기" onClick={() => setNote('')}>
+                  <X size={15} />
+                </Icon>
+              )}
+            </div>
+          )}
+          {ready ? (
+            <Screen key={route.space} />
+          ) : (
+            <>
+              <Header />
+              {loading ? (
+                <div role="status" className="pending">
+                  <RefreshCw size={16} />
+                  업무 정보를 불러오는 중입니다.
+                </div>
+              ) : (
+                <Empty
+                  title={runId ? '이 실행 기록을 열 수 없습니다' : '업무 지도를 불러올 수 없습니다'}
+                  action={
+                    <div className="row">
+                      {runId && (
+                        <button className="btn" onClick={() => go({ space: 'records' }, true)}>
+                          기록 목록
+                        </button>
+                      )}
+                      <button className="btn primary" onClick={() => refresh()}>
+                        다시 시도
+                      </button>
+                    </div>
+                  }
+                >
+                  접근 권한이나 연결 상태를 확인해 주세요. 기존 업무 화면에서도 계속할 수 있습니다.
+                </Empty>
+              )}
+            </>
+          )}
+        </main>
+        {help && <Help close={() => setHelp(false)} />}
+        {create && data && (
+          <Modal title="절차를 등록할 시스템" close={() => setCreate(false)}>
+            {data.managed_systems.map((id) => (
+              <button
+                key={id}
+                className="jump"
+                onClick={() => {
+                  setCreate(false)
+                  launch({ kind: 'new', systemId: id })
+                }}
+              >
+                {id}
+              </button>
+            ))}
+          </Modal>
+        )}
+      </div>
+    </Workspace.Provider>
+  )
+}
+
+class Boundary extends React.Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? (
+      <Empty
+        title="업무 지도를 표시할 수 없습니다"
+        action={
+          <button className="btn" onClick={this.props.close}>
+            기존 업무 화면
+          </button>
+        }
+      />
+    ) : (
+      this.props.children
+    )
+  }
+}
+
+export function mount(bridge) {
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('aria-label', 'EES Workflow')
+  dialog.setAttribute('data-ees-workspace', '')
+  const host = document.createElement('div')
+  const shadow = host.attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = [base, mapStyles, guideStyles, catalogStyles].join('\n')
+  const node = document.createElement('div')
+  node.id = 'root'
+  shadow.append(style, node)
+  dialog.append(host)
+  document.body.append(dialog)
+  const root = createRoot(node)
+  const cancel = (e) => {
+    e.preventDefault()
+    bridge.close()
+  }
+  // The underlying chat binds document-level keyboard shortcuts, including Escape.
+  // Let the active dialog and the browser handle them before they reach the chat.
+  const keepInside = (e) => e.stopPropagation()
+  dialog.addEventListener('keydown', keepInside)
+  dialog.addEventListener('cancel', cancel)
+  function destroy() {
+    dialog.removeEventListener('keydown', keepInside)
+    dialog.removeEventListener('cancel', cancel)
+    root.unmount()
+    dialog.close()
+    dialog.remove()
+  }
+  try {
+    dialog.showModal()
+    root.render(
+      <Boundary close={bridge.close}>
+        <App bridge={bridge} />
+      </Boundary>,
+    )
+    return destroy
+  } catch (error) {
+    destroy()
+    throw error
+  }
+}

@@ -1233,8 +1233,75 @@
       return;
     }
   }
+  // The map shares Native's authenticated request and selection boundaries.
+  // It owns no user data store and never dispatches a workflow or API call.
+  let graphWindow=null,graphMemory={};
+  function closeGraph(){
+    const active=graphWindow;
+    graphWindow=null;
+    active?.dispose?.();
+  }
+  async function openGraph(){
+    if(graphWindow||busy||!available()||!actor())return;
+    const bridge=source(),owner=actor(),generation=accountGeneration;
+    const session=graphWindow={};
+    const current=()=>graphWindow===session&&generation===accountGeneration&&token()===identity&&
+      available()&&bridge===source()&&owner===actor();
+    session.current=current;
+    const close=()=>{if(graphWindow===session)closeGraph();};
+    async function readGraph(runId,signal){
+      if(!current()){close();return null;}
+      const path='workspace/graph'+(runId?'?'+new URLSearchParams({run_id:runId}):'');
+      const result=await api(path,undefined,signal);
+      if(!current()||owner!==result?.actor_id){close();return null;}
+      return result;
+    }
+    async function launch({kind,systemId,workflowId='',version,runId='',jobId='',apiId='',factoryId=''}) {
+      if(!current())return;
+      if(busy||!designer.canNavigate())throw Error('기존 화면에서 진행 중인 작업을 마친 뒤 다시 열어 주세요.');
+      if(!['work','record','edit','new','api','register','test'].includes(kind))return;
+      const tool=['api','register','test'].includes(kind),author=tool||kind==='edit'||kind==='new';
+      if(tool&&!designer.canOpenGraphTool())throw Error('기존 도구 화면의 입력을 먼저 저장하거나 취소해 주세요.');
+      if(tool&&!capabilities().is_admin)throw Error('도구 관리 권한을 다시 확인해 주세요.');
+      if(author&&!tool&&!(capabilities().managed_systems||[]).includes(systemId))
+        throw Error('해당 시스템의 절차 편집 권한을 다시 확인해 주세요.');
+      const patch={mode:author?'author':'work',tab:tool?'tools':jobId?'current':'overview',
+        panel_open:true,system_id:systemId||selection.system_id,factory_id:factoryId,workflow_id:workflowId,
+        run_id:runId,job_id:jobId,stage_id:'',stage_overview:false,stage_tab:'work'};
+      if(workflowId&&!runId){
+        const latest=await readGraph('');
+        if(!current())return;
+        const match=latest.workflows.find(w=>w.id===workflowId&&w.system_id===systemId&&w.version===version);
+        if(!match)throw Error('게시 상태가 변경됐습니다. 지도를 새로고침해 주세요.');
+        if(kind==='work'&&match.scope==='factory'&&selection.system_id===systemId)
+          patch.factory_id=selection.factory_id||'';
+      }
+      if(!current())return;
+      if(busy||!designer.canNavigate())throw Error('진행 중인 작업이 끝난 뒤 다시 열어 주세요.');
+      if(selection.mode==='author'&&!designer.canLeaveForGraphAction())
+        throw Error('기존 업무 화면에서 작성 중인 내용을 먼저 저장하거나 취소해 주세요.');
+      close();
+      const value=await select(patch,{validate:()=>owner===actor()&&generation===accountGeneration&&token()===identity&&bridge===source()&&available()});
+      if(!value||generation!==accountGeneration||owner!==actor()||!available()||
+          Object.keys(patch).some(key=>selection[key]!==patch[key]))return;
+      if(kind==='new'&&value.capabilities?.managed_systems?.includes(systemId))await designer.startProcedure();
+      if(tool&&value.capabilities?.is_admin)await designer.openGraphTool(kind,apiId,version);
+    }
+    try{
+      const module=await bridge.loadWorkflowGraph();
+      if(!current()){close();return;}
+      session.dispose=module.mount({read:readGraph,launch,close,memory:graphMemory,
+        initial:{system:selection.system_id,workflow:selection.workflow_id,job:selection.job_id}});
+    }catch(failure){
+      if(current()){error='업무 지도를 열지 못했습니다. 기존 업무 화면에서 계속할 수 있습니다.';render();}
+      close();
+    }
+  }
+
+
   async function handleClick(target){
     const action=target.dataset.action;if(!action)return;
+    if(action==='workflow_graph')return openGraph();
     if(action==='chat_open'){
       if(['true','false',true,false].includes(target.dataset.open))return setChatPreference({chat_open:String(target.dataset.open)==='true'});
       return;
@@ -1506,10 +1573,11 @@
     if(event.type==='change'&&target.matches?.('[data-list-include]')){view.refreshResults();return;}
     if(event.type==='change'&&(target.matches?.('[data-item-verdict]')||target.matches?.('[data-item-confirm]'))){const verdict=target.matches('[data-item-confirm]')?(target.checked?'completed':'unknown'):target.value;if(verdict)mutate({action:'decide',run_id:selection.run_id,job_id:selection.job_id,item_id:target.dataset.itemId,result_revision:state?.run?.jobs?.[selection.job_id]?.result_revision,verdict});}
   }
-  function reset(){purposeRequest=null;apiContextSignature='';apiContextGeneration++;accountGeneration++;stageNotes.clear();stageValues.clear();stageValueErrors.clear();stageValueBases.clear();helpWriting=null;nativeCapabilities=null;nativeScope=null;workspaceCache.clear();stateKey='';targetLoading=false;scopeLoading=false;evidenceUnavailable=false;readyRoute='';pendingNativeAction=null;clearNativeTicket();nativeNavigationBusy=false;procedureStart=null;workUI.closeHelp({restoreFocus:false});reviewSaving=null;clearTimeout(reviewTimer);clearTimeout(referenceTimer);referenceTimer=null;referenceRead++;referenceChat='';messageReferences.clear();clearMessageReferences();epoch++;workEpoch++;serial++;chatCreations.clear();chatAliases.clear();clearTimeout(refreshTimer);clearTimeout(uiTimer);state=null;pendingInputProposal=null;inputProposalApplied=null;error='';commandError='';receipts.clear();optionCache.clear();clearTimeout(optionTimer);view.reset();designer.reset();restored=false;initialSelectionPatch=null;uiRevision=0;savedUIState={};source()?.modelCount?.(0);selection=initialSelection();lastLocalSelection=initialSelection();}
+  function reset(){closeGraph();graphMemory={};purposeRequest=null;apiContextSignature='';apiContextGeneration++;accountGeneration++;stageNotes.clear();stageValues.clear();stageValueErrors.clear();stageValueBases.clear();helpWriting=null;nativeCapabilities=null;nativeScope=null;workspaceCache.clear();stateKey='';targetLoading=false;scopeLoading=false;evidenceUnavailable=false;readyRoute='';pendingNativeAction=null;clearNativeTicket();nativeNavigationBusy=false;procedureStart=null;workUI.closeHelp({restoreFocus:false});reviewSaving=null;clearTimeout(reviewTimer);clearTimeout(referenceTimer);referenceTimer=null;referenceRead++;referenceChat='';messageReferences.clear();clearMessageReferences();epoch++;workEpoch++;serial++;chatCreations.clear();chatAliases.clear();clearTimeout(refreshTimer);clearTimeout(uiTimer);state=null;pendingInputProposal=null;inputProposalApplied=null;error='';commandError='';receipts.clear();optionCache.clear();clearTimeout(optionTimer);view.reset();designer.reset();restored=false;initialSelectionPatch=null;uiRevision=0;savedUIState={};source()?.modelCount?.(0);selection=initialSelection();lastLocalSelection=initialSelection();}
   function sync(){
     scheduled=false;bindHosts();syncHelpState();const auth=token();if(auth!==identity){reset();identity=auth;route='';}
     syncNativeReturn();
+    if(graphWindow&&!graphWindow.current())closeGraph();
     if(!screenAvailable()){
       if(!auth||/^\/(auth|logout)(\/|$)/.test(location.pathname)){if(state)reset();}
       else if(route){epoch++;serial++;clearTimeout(refreshTimer);clearTimeout(uiTimer);view.suspend?.();}
