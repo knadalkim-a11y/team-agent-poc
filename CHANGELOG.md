@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 · React와 FastAPI로 63번 독립 실행판 구축
+
+기존 설치본과 자료를 보존하면서 [독립 실행판](standalone/README.md)을 새 브랜치에서 개발했다. 로그인부터 절차·도구 등록, 시험과 수행, 결과 출처 확인까지 63번 안에서 처리한다. 업무·계정 백업 사본으로 새 저장소를 만들고, API와 모델은 별도로 연결한다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/982706dd54ce662079a63910a47116833d727284) · [설계](docs/specs/workflow-knowledge.md#standalone-63) · [화면·이관·복구 검증](evals/standalone-63-20261217.md)
+
 ## 2026-12-17 · 63번을 로그인 첫 화면으로 열고 등록과 수행을 통합
 
 [첫 연결판의 현장 확인](evals/workspace-63-20261217.md#entry-63)에서 등록·수행 시 기존 화면으로 이동하는 문제가 드러났다. [63번](docs/07-team-quickstart.md#work-in-63) 안에서 절차와 도구를 등록하고 초안 시험·게시·수행·확정·종료까지 처리한다. 원본 초안·게시본과 실행 이력, 기존 화면과 대화 경로를 보존했다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/8015056ab46c6482f190da69481dc2084962bdf8) · [제품 검증](evals/workspace-63-20261217.md#default-63)
