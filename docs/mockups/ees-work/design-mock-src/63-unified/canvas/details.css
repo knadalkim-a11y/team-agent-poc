@@ -1,0 +1,558 @@
+.wm-inspect {
+  flex: none;
+  display: flex;
+  width: clamp(300px, 23vw, 366px);
+  border-left: 1px solid var(--line);
+  background: white;
+  overflow: hidden;
+}
+.wm-content {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+}
+.wm-detailTop,
+.wm-detailTop > span,
+.wm-actionRow,
+.wm-purposes,
+.wm-purposes button,
+.wm-group h3,
+.wm-link,
+.wm-peek,
+.wm-summary strong,
+.wm-bind strong,
+.wm-bind span,
+.wm-handoff button,
+.wm-gate span {
+  display: flex;
+  align-items: center;
+}
+.wm-detailTop {
+  flex: none;
+  min-height: 55px;
+  gap: 3px;
+  padding: 13px 14px 4px 23px;
+  color: var(--sub);
+  font-size: 0.844rem;
+}
+.wm-detailTop > span {
+  margin-right: auto;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 535;
+}
+.wm-detailTop > span svg {
+  color: var(--tone);
+  flex: none;
+}
+.wm-scroll {
+  padding: 4px 23px 32px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.wm-intro h2 {
+  font-size: 1.398rem;
+  letter-spacing: -0.045em;
+  line-height: 1.42;
+  color: #132745;
+}
+.wm-intro p,
+.wm-choice p {
+  margin-top: 6px;
+  font-size: 0.845rem;
+  color: var(--sub);
+  line-height: 1.55;
+}
+.wm-actionRow {
+  gap: 8px;
+  margin-top: 17px;
+}
+.wm-actionRow .btn {
+  font-size: 0.861rem;
+  height: 37px;
+  flex: 1;
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+.wm-actionRow .wm-primary:only-child {
+  flex: 1;
+}
+.wm-purposes {
+  justify-content: space-between;
+  gap: 7px;
+  margin: 14px -3px 0;
+}
+.wm-purposes button {
+  color: #425471;
+  gap: 5px;
+  font-size: 0.805rem;
+  padding: 5px 3px;
+  border-radius: 5px;
+}
+.wm-purposes b {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.wm-purposes button:hover,
+.wm-handoff button:hover {
+  color: var(--strong);
+}
+.wm-group,
+.wm-relatedBtns {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 19px;
+}
+.wm-group > h3 {
+  color: #23364f;
+  gap: 6px;
+  font-size: 0.918rem;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.wm-group > h3 > span {
+  color: #6c7e99;
+  font-size: 0.87rem;
+  font-weight: 520;
+}
+.wm-row,
+.wm-procRow,
+.wm-gate,
+.wm-bind {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 0.869rem;
+  color: #334764;
+}
+.wm-row > span,
+.wm-procRow > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.wm-row b,
+.wm-procRow > span:nth-child(2) {
+  display: block;
+  font-weight: 540;
+  line-height: 1.5;
+}
+.wm-row > svg,
+.wm-gate svg,
+.wm-procRow svg,
+.wm-bind svg,
+.wm-handoff svg {
+  flex: none;
+  color: #8a99b1;
+}
+.wm-row > svg:first-child {
+  color: var(--tone, #627795);
+}
+.wm-row small,
+.wm-row em {
+  color: var(--sub);
+  font-size: 0.805rem;
+  line-height: 1.52;
+}
+.wm-row small {
+  display: block;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.wm-row em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.wm-content :is(.wm-row, .wm-procRow, .wm-gate, .wm-bind):hover {
+  background: var(--hover);
+  color: var(--strong);
+}
+.wm-content [aria-current='true']:is(.wm-row, .wm-procRow) {
+  background: #edf3ff;
+  color: var(--strong);
+}
+.wm-gate,
+.wm-bind {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+}
+.wm-gate span {
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 545;
+}
+.wm-gate > span:first-child {
+  font-size: 0.79rem;
+  color: #5e7492;
+  font-weight: 470;
+}
+.wm-gate span svg,
+.wm-bind span svg {
+  color: #4976da;
+}
+.wm-handoff,
+.wm-choice,
+.wm-pickJob,
+.wm-copy {
+  font-size: 0.858rem;
+  color: #334764;
+  line-height: 1.58;
+  margin-top: 15px;
+}
+.wm-choice {
+  background: #f6f8fc;
+  border-radius: 9px;
+  padding: 13px 14px;
+}
+.wm-choice span,
+.wm-pickJob > span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--sub);
+  margin-bottom: 6px;
+}
+.wm-choice strong {
+  font-size: 0.92rem;
+}
+.wm-handoff button {
+  gap: 5px;
+  font-size: 0.9rem;
+  color: #223854;
+  font-weight: 630;
+  line-height: 1.5;
+}
+.wm-handoff strong {
+  display: block;
+  font-weight: 580;
+  margin-top: 7px;
+  font-size: 0.844rem;
+  color: var(--strong);
+}
+.wm-handoff p {
+  font-size: 0.82rem;
+  color: var(--sub);
+  margin: 5px 0;
+}
+.wm-link,
+.wm-handoff .wm-link {
+  color: var(--strong);
+  gap: 6px;
+  font-size: 0.812rem;
+  font-weight: 540;
+  min-height: 28px;
+}
+.wm-apiLink {
+  margin-top: 11px;
+}
+.wm-copy {
+  color: var(--sub);
+}
+.wm-pickJob .kPick,
+.wm-pickJob select {
+  width: 100%;
+  max-width: 100%;
+}
+.wm-bind strong {
+  font-size: 0.86rem;
+  font-weight: 580;
+  justify-content: space-between;
+  color: #193355;
+}
+.wm-bind span {
+  gap: 6px;
+  font-weight: 530;
+  font-size: 0.81rem;
+  color: var(--jade);
+}
+.wm-bind code {
+  font: 500 0.735rem/1.5 var(--mono);
+  word-break: break-all;
+  white-space: normal;
+  color: #5a6983;
+}
+.wm-peek {
+  border-top: 1px solid var(--line);
+  flex: none;
+  background: white;
+  gap: 5px 14px;
+  flex-wrap: wrap;
+  min-height: 88px;
+  padding: 13px 18px;
+}
+.wm-peek button.wm-summary {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.wm-summary strong {
+  gap: 6px;
+  font-size: 0.968rem;
+  color: #1b3151;
+}
+.wm-summary svg {
+  flex: none;
+  color: #657b9b;
+}
+.wm-summary span {
+  font-size: 0.82rem;
+  color: var(--sub);
+}
+.wm-peek .btn {
+  font-size: 0.84rem;
+  height: 36px;
+  padding-inline: 14px;
+}
+.wm-peek .wm-brief {
+  flex-basis: 100%;
+  font-size: 0.816rem;
+  color: #506481;
+  text-align: left;
+  justify-content: flex-start;
+  line-height: 1.5;
+}
+.wm-modal .wm-scroll {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding-inline: 20px;
+}
+.wm-modal .wm-detailTop {
+  padding-inline: 20px;
+  min-height: 43px;
+}
+.wm-modal .wm-content {
+  min-height: auto;
+}
+@container stage (max-width:903px) {
+  .wm-frame {
+    flex-direction: column;
+  }
+  .wm-peek {
+    min-height: 84px;
+  }
+}
+@container stage (max-width:534px) {
+  .wm-peek {
+    padding: 11px 15px 13px;
+    gap: 4px 8px;
+  }
+  .wm-peek .btn {
+    font-size: 0.814rem;
+    min-height: 38px;
+    padding-inline: 11px;
+  }
+  .wm-summary strong {
+    font-size: 0.912rem;
+  }
+  .wm-summary span,
+  .wm-peek .wm-brief {
+    font-size: 0.775rem;
+  }
+}
+@media (max-height: 680px) {
+  .wm-toolbar {
+    min-height: 42px;
+    padding-block: 5px;
+  }
+  .wm-controls {
+    padding-block: 3px 7px;
+    min-height: 40px;
+  }
+  .wm-peek {
+    min-height: 58px;
+    padding-block: 7px;
+  }
+  .wm-peek .wm-brief {
+    display: none;
+  }
+}
+
+.wm-content button,
+.wm-peek button.wm-summary,
+.wm-peek .wm-brief {
+  white-space: normal;
+}
+.wm-bind code {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.wm-detailTop > span {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.wm-world[data-reduced] .wm-name,
+.wm-world[data-reduced] .wm-caption {
+  font-size: calc(0.737rem * var(--boost));
+}
+.wm-world[data-reduced] .wm-name {
+  max-width: calc(104px * var(--boost));
+}
+@media (max-height: 720px) {
+  .wm-toolbar {
+    min-height: 47px;
+    padding-block: 5px;
+  }
+  .wm-controls {
+    padding-block: 3px 7px;
+  }
+  .wm-peek {
+    min-height: 60px;
+    padding-block: 7px;
+  }
+}
+@media (max-height: 680px) and (max-width: 534px) {
+  .wm-toolbar:has(.finder) .wm-legend,
+  .wm-toolbar .wm-legend {
+    display: none;
+  }
+  .wm-toolbar .kPick {
+    max-width: 68%;
+  }
+  .wm-toolbar .wm-counter {
+    font-size: 0.721rem;
+  }
+  .wm-board .wm-peek .wm-brief {
+    display: none;
+  }
+  .edition60 .bar.sHeader {
+    min-height: 78px;
+  }
+  .edition60 .sLenses {
+    height: 37px;
+  }
+}
+@media (max-height: 495px) and (min-width: 535px) and (max-width: 930px) {
+  .edition60 .bar.sHeader {
+    min-height: 46px;
+    flex-wrap: nowrap;
+    padding: 1px 10px;
+    gap: 5px;
+  }
+  .edition60 .bar.sHeader :is(.sep, h1),
+  .edition60 .bar.sHeader svg:not(.icon svg) {
+    display: none;
+  }
+  .edition60 .sLenses {
+    order: 0;
+    flex: 0 0 auto;
+    gap: 9px;
+    height: 44px;
+  }
+  .edition60 .sLenses button {
+    font-size: 0.78rem;
+  }
+  .wm-toolbar {
+    min-height: 39px;
+    padding: 3px 12px;
+  }
+  .wm-peek {
+    min-height: 48px;
+    padding: 4px 12px;
+    flex-wrap: nowrap;
+  }
+  .wm-peek button.wm-summary {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 10px;
+  }
+  .wm-controls {
+    padding-block: 3px;
+    min-height: 40px;
+  }
+  .wm-controls button {
+    height: 32px;
+  }
+}
+
+/* Configured inputs are scoped to one placement. The disclosure below lists
+   all placements of the same operation in this published procedure. */
+.wm-selectedInput,
+.wm-sources summary,
+.wm-sourceTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.wm-selectedInput {
+  margin-top: 10px;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.wm-selectedInput span {
+  flex: none;
+}
+.wm-selectedInput strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: #23364f;
+  font-weight: 560;
+}
+.wm-sourceTitle {
+  flex: 1;
+  font-weight: 560;
+}
+.wm-sourceTitle b {
+  font-weight: 625;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.wm-sourceTitle[data-source='result'] {
+  color: var(--jade);
+}
+.wm-sources > div > .wm-sourceTitle {
+  padding-right: 23px;
+}
+.wm-sources summary {
+  min-height: 40px;
+  list-style: none;
+  cursor: pointer;
+}
+.wm-sources summary::-webkit-details-marker {
+  display: none;
+}
+.wm-sources summary:hover .wm-sourceTitle {
+  color: var(--strong);
+}
+.wm-sources details[open] summary svg {
+  transform: rotate(90deg);
+}
+.wm-sources > * + * {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.wm-sourceRows {
+  max-height: 216px;
+  overflow-y: auto;
+  padding-inline: 8px;
+  margin-inline: -8px;
+  overscroll-behavior: contain;
+}
+.wm-sources .wm-row b {
+  font-size: 0.84rem;
+}
+.wm-play[data-map='apis'] .wm-name:has(small) {
+  max-width: none;
+}
+.wm-play[data-map='apis'] .wm-name small {
+  color: var(--sub);
+  font-weight: 525;
+  font-variant-numeric: tabular-nums;
+}

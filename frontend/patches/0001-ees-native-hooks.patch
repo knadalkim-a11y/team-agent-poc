@@ -3132,10 +3132,10 @@ index 0000000..fc64846
 +{/if}
 diff --git a/src/lib/components/ees/EesShell.svelte b/src/lib/components/ees/EesShell.svelte
 new file mode 100644
-index 0000000..9a2d006
+index 0000000..b29d1f7
 --- /dev/null
 +++ b/src/lib/components/ees/EesShell.svelte
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,417 @@
 +<script lang="ts">
 +	import { getContext, onMount, tick } from 'svelte';
 +	import { get } from 'svelte/store';
@@ -3374,6 +3374,7 @@ index 0000000..9a2d006
 +	}
 +	const bridge = {
 +		request: eesRequest,
++		loadWorkflowGraph: () => import('../../../../ees-workspace/src/index.jsx'),
 +		askHelp: async (payload) => { await setChatOpen(true, false); return window.__eesNativeDraftV1?.askHelp?.(payload); },
 +		helpState: () => get(eesHelperState),
 +		adoptChat: async (id) => {
@@ -3454,6 +3455,14 @@ index 0000000..9a2d006
 +				<h1 class="min-w-0 flex-1 truncate font-semibold">{t(({models:'EES.Nav.Models',knowledge:'EES.Nav.Knowledge',skills:'EES.Nav.Skills'})[assetSection],heading)}</h1>
 +				{#if assetCanCreate && assetSection === 'models'}<SplitCreateButton actions={$workspaceActions} />{/if}
 +			{:else}<strong>{heading}</strong>{/if}
++			{#if !nativeRoute && !admin}
++				<button type="button" data-ees-graph-open aria-haspopup="dialog"
++					disabled={!$eesSessionReady || !$eesSnapshot.state || $eesSnapshot.busy}
++					on:click={() => eesAction({ action: 'workflow_graph' })}>
++					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zm6-3v17m6-14v17"/></svg>
++					{t('EES.Nav.WorkflowMap', '업무 지도')}
++				</button>
++			{/if}
 +			<button type="button" data-ees-chat-toggle bind:this={chatToggle} aria-controls="ees-chat-surface" aria-expanded={chatOpen}
 +				aria-label={t(chatOpen ? 'EES.Chat.Close' : 'EES.Chat.Open', chatOpen ? 'Close chat' : 'Open chat')}
 +				on:click={() => setChatOpen(!chatOpen)}>
@@ -3508,6 +3517,13 @@ index 0000000..9a2d006
 +	.ees-center:has(:global(#ees-work-panel:not([hidden]) .ew-records)) .ees-work-toolbar { background:var(--ees-surface-work-canvas,#fff); }
 +	.ees-work-toolbar strong { font-size:15px; font-weight:600; }
 +	.ees-work-toolbar button { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid var(--ees-line-control,#c9ccd2); border-radius:6px; font-size:13px; line-height:20px; }
++	.ees-work-toolbar button[data-ees-graph-open] { margin-left:auto; color:#2354cb; background:#f6f9ff; border-color:#d0ddfa; font-weight:600; white-space:nowrap; }
++	.ees-work-toolbar button[data-ees-graph-open]:disabled { opacity:.58; }
++	.ees-work-toolbar:has([data-ees-graph-open]) strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
++	@media (max-width:560px) {
++		.ees-work-toolbar:has([data-ees-graph-open]) { padding:0 10px; gap:6px; }
++		.ees-work-toolbar:has([data-ees-graph-open]) button { white-space:nowrap; padding:4px 7px; }
++	}
 +	.ees-work-toolbar button:hover { background:var(--ees-surface-hover,#f8f9fa); }
 +	.ees-center :global(#ees-work-panel) { position:relative; inset:auto; flex:1 1 0; width:100%; min-width:0; height:auto; min-height:0; max-height:100%; border:0; }
 +	.ees-native-region,.ees-settings-region,.ees-chat-live { display:flex; flex:1; width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; }

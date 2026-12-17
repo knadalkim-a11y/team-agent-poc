@@ -437,6 +437,8 @@ class FrontendProvenanceTests(unittest.TestCase):
         self.browser_build = frontend._browser_build(self.config["version"], frontend._source_inputs())
         self.files = {"index.html": b"<html>source built</html>", "pyodide/fixture.js": b"pinned pyodide",
                       app + "/version.json": json.dumps({"version": self.browser_build}).encode("utf-8"),
+                      "ees-workspace-licenses.txt": b"react\nreact-dom\nscheduler\nlucide-react\n",
+                      app + "/immutable/chunks/graph.js": b"data-ees-graph-open data-ees-workspace",
                       app + "/immutable/entry/start.js": b"__eesNativeDraftV1 __eesNativeWorkV1 ees_work_reference beginChatCreation finishChatCreation __eesSourceShellV1 data-ees-source-sidebar data-ees-source-shell"}
         for name, content in self.files.items():
             path = self.build / name
@@ -493,6 +495,19 @@ class FrontendProvenanceTests(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ValueError, "Native integration hook"):
             frontend.validate_frontend(self.root)
+
+    def test_rehash_cannot_hide_missing_map_bundle_or_notice(self):
+        for name, message in ((self.config["app_dir"] + "/immutable/chunks/graph.js", "integration hook"),
+                              ("ees-workspace-licenses.txt", "license notices")):
+            with self.subTest(name=name):
+                path = self.build / name
+                path.write_bytes(b"changed")
+                self.manifest["files"][name] = frontend._sha(b"changed")
+                self.save()
+                with self.assertRaisesRegex(ValueError, message):
+                    frontend.validate_frontend(self.root)
+                path.write_bytes(self.files[name])
+                self.manifest["files"][name] = frontend._sha(self.files[name])
 
     def test_rehash_cannot_hide_pyodide_or_compiled_source_drift(self):
         name = "pyodide/fixture.js"
@@ -572,6 +587,7 @@ class FrontendManifestBudgetTests(unittest.TestCase):
                       patch.object(frontend, "_source_inputs", side_effect=lambda *_: dict(inputs)),
                       patch.object(frontend, "_copy_official_pyodide", return_value=({}, b"{}")),
                       patch.object(frontend, "_apply_ees"),
+                      patch.object(frontend, "_prepare_workspace"),
                       patch.object(frontend, "_run", side_effect=lambda *_args, **_kwargs:
                                    added_source.write_bytes(b"unreviewed source drift") if source_drift else None),
                       patch.object(frontend, "_verify_output"), patch.object(frontend, "validate_frontend")):

@@ -35,7 +35,7 @@
     "src/lib/components/ees/EesScopeSelect.svelte": "4906d92006b655ef5de8079ba0ea03a84ae9a584cd404585d530b4f35479afc4",
     "src/lib/components/ees/EesSettingsFrame.svelte": "248f940cf32eae6a431352b85a6050304addb6651f4cc75d454ab2080fb7eee5",
     "src/lib/components/ees/EesSettingsMenu.svelte": "5e6656f7c6ae10dd5c9be5a960444f1457c54188ea18cd9791e7f831e2d6b13f",
-    "src/lib/components/ees/EesShell.svelte": "a0cb7a4deb5902816472cd30ad9c7c9c7a046ea5ee7f029c96e968989d633b61",
+    "src/lib/components/ees/EesShell.svelte": "ea865af1ab332f3c619e6fdbdd10d6c27f723bd427c1e61ae484711e8161655b",
     "src/lib/components/ees/assets.ts": "4c100d3fedd46094a4c59a14595cbc5609a87fc9eed8b4c16f1bd038577d321f",
     "src/lib/components/ees/icons/5bc95.svg": "3768ff838f3b7cf08a02413d1cca7a7e3d330e42303398a379eec0043ab149d7",
     "src/lib/components/ees/state.ts": "d4eee064c100832b93cfc7b984be708df871efcaf8ef009a0f0894e7f1afa712",
@@ -63,7 +63,7 @@
   "patches": [
     {
       "path": "patches/0001-ees-native-hooks.patch",
-      "sha256": "110412f92d65b63c57f72eef113ff4499984f9ce16ac3f18797883dfb9cc225b"
+      "sha256": "c45933272aa1ac18497de6cf340a970bb2b2c260eb38e5befea0db272b7ad6eb"
     }
   ],
   "pyodide_files": {

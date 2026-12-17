@@ -257,6 +257,18 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["attempt"]["status"], "succeeded", result)
         self.assertEqual(self.http.requests[-1], ("/backups", {"line": ["nightly-ok"]}))
 
+        # The map joins exact attempts even when both jobs use the same API.
+        history = await self.open_service().workspace_graph(actor, run_id)
+        self.assertTrue(history["ok"], history)
+        sources = next(item["sources"] for item in history["record"]["attempts"] if item["job_id"] == "follow-up")
+        self.assertEqual(sources, [{"name": "line", "job_id": "backup-job", "field": "label",
+                                    "number": 1, "attempt_id": first["attempt"]["id"]}])
+        self.assertNotIn("nightly-ok", json.dumps(history))
+        other = await self.service.workspace_graph(self.users["admin"], run_id)
+        self.assertTrue(all(a["restricted"] and not a["sources"] for a in other["record"]["attempts"]))
+        self.assertFalse((await self.service.workspace_graph(self.users["outsider"], run_id))["ok"])
+        self.assertEqual(len(self.http.requests), 2)
+
     async def start_list_handoff(self, labels=("EQ-01", "EQ-02", "EQ-03")):
         api = await self.register_backup(line_type="array")
 

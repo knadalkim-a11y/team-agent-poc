@@ -1,0 +1,575 @@
+.xFamilyList,
+.xFamilyWork {
+  min-height: 0;
+}
+.xFamilyList {
+  display: flex;
+  flex-direction: column;
+  width: clamp(175px, 14.45vw, 236px);
+  padding: 25px 12px 18px;
+  overflow: auto;
+  border-right: 1px solid var(--fine);
+  flex: none;
+}
+.xFamilyList h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 15px;
+  color: #425571;
+  font-size: 0.86rem;
+  font-weight: 575;
+}
+.xFamilyList h3 small {
+  font-size: 0.74rem;
+  color: var(--quiet);
+  font-weight: 490;
+}
+.xType {
+  flex: none;
+  width: 100%;
+  justify-content: start;
+  gap: 10px;
+  padding: 13px 12px;
+  min-height: 45px;
+  color: #3c4e6b;
+  letter-spacing: -0.028em;
+  font-size: 0.89rem;
+  border-radius: 9px;
+}
+.xType + .xType {
+  margin-top: 3px;
+}
+.xType small {
+  margin-left: auto;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+}
+.xType[aria-pressed='true'] {
+  color: #2356cd;
+  background: var(--soft);
+  font-weight: 645;
+}
+.xType[aria-pressed='true'] small,
+.xExample:hover strong {
+  color: var(--accent);
+}
+.xType:hover:not([aria-pressed='true']),
+.xExample:hover {
+  background: #f6f8fc;
+}
+.xExample {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #4c6691;
+  padding: 13px 7px;
+  white-space: normal;
+  flex: none;
+}
+.xFamilyList .xExample {
+  margin: auto 0 0 0;
+  border-top: 1px solid var(--fine);
+  border-radius: 0;
+}
+.xExample > span {
+  flex: 1;
+}
+.xExample strong,
+.xExample small {
+  display: block;
+  font-size: 0.83rem;
+}
+.xExample strong {
+  font-weight: 570;
+}
+.xExample small {
+  margin-top: 5px;
+  color: var(--quiet);
+  font-size: 0.755rem;
+}
+.xExample > svg {
+  margin-top: 2px;
+}
+.xFamilyWork {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  --fx: clamp(17px, 2vw, 36px);
+  container: roler / inline-size;
+}
+.xFamilyHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 24px var(--fx) 21px;
+}
+.xFamilyHead h2 {
+  font-size: 1.31rem;
+  font-weight: 680;
+}
+.xFamilyHead p {
+  color: var(--quiet);
+  font-size: 0.856rem;
+  margin-top: 5px;
+}
+.xFamilyHead .kPick,
+.xCompactExample {
+  display: none;
+}
+.xRoles {
+  flex: none;
+  background: var(--dots), var(--paper);
+  border-block: 1px solid var(--fine);
+  padding: 16px var(--fx) 11px;
+  --unit: 13%;
+  --pc: clamp(105px, 18cqw, 138px);
+  --pl: clamp(172px, 32cqw, 255px);
+  --fork: clamp(29px, 6cqw, 99px);
+}
+.xRoleLabels,
+.xBranches {
+  max-width: 990px;
+  display: grid;
+  margin: auto;
+  grid-template-columns: var(--unit) 1fr;
+  column-gap: var(--fork);
+  align-items: center;
+  position: relative;
+}
+.xRoleLabels {
+  grid-template-columns: var(--unit) var(--fork) var(--pc) 1fr var(--pl);
+  text-align: center;
+  font-size: 0.78rem;
+  color: #61738e;
+  letter-spacing: -0.017em;
+  font-weight: 545;
+  column-gap: 0;
+}
+.xRoleLabels span:nth-child(2) {
+  grid-column: 3;
+}
+.xSubjectGlyph {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.xSubjectGlyph > div {
+  width: clamp(51px, 9cqw, 72px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #3869dd;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4px #9ebaf0,
+    0 3px 7px #2650c315;
+}
+.xSubjectGlyph strong,
+.xSubjectGlyph small {
+  position: absolute;
+  top: calc(50% + clamp(37px, 6.1cqw, 53px));
+}
+.xSubjectGlyph strong {
+  font-size: 1rem;
+  letter-spacing: -0.036em;
+}
+.xSubjectGlyph small {
+  margin-top: 24px;
+  color: var(--quiet);
+  font-size: 0.79rem;
+}
+.xRolesBody {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(clamp(74px, 9.65vh, 110px), auto));
+  margin-top: 6px;
+}
+.xRole {
+  display: grid;
+  grid-template-columns: var(--pc) 1fr var(--pl);
+  align-items: center;
+  padding-block: 5px;
+}
+.xPurpose {
+  font-size: 0.84rem;
+  color: var(--inkc);
+  font-weight: 600;
+  display: flex;
+  justify-content: start;
+  gap: 6px;
+  border: 1px solid var(--linec);
+  background: white;
+  border-radius: 24px;
+  min-height: 40px;
+  padding: 7px 10px;
+}
+.xPurpose small {
+  margin-left: auto;
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  font-weight: 595;
+  font-variant-numeric: tabular-nums;
+}
+.xPurpose:hover,
+.xPurpose[aria-pressed='true'] {
+  border-color: var(--dot);
+  background: var(--tintc);
+  box-shadow: 0 0 0 3px var(--tintc);
+}
+.xMeaning {
+  justify-self: center;
+  background: var(--paper);
+  font-weight: 550;
+  font-size: 0.8rem;
+  color: var(--inkc);
+  padding: 3px 10px;
+  position: relative;
+  max-width: calc(100% - 22px);
+  text-align: center;
+}
+.xSample {
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+  font-size: 0.88rem;
+  padding: 10px 11px;
+  border: 1px solid #dae3ef;
+  box-shadow: 0 1px 3px #18275305;
+  background: white;
+  border-radius: 11px;
+  gap: 9px;
+}
+.xSample > span > strong {
+  display: block;
+  font-weight: 605;
+}
+.xSample small {
+  color: var(--quiet);
+  margin-top: 3px;
+  font-size: 0.765rem;
+  display: block;
+  font-weight: 485;
+}
+.xSample em {
+  display: none;
+  font-style: normal;
+}
+.xSamplePic {
+  background: var(--tintc);
+  color: var(--inkc);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+}
+.xSample > svg {
+  margin-left: auto;
+  color: #798da9;
+}
+.xSample[aria-pressed='true'],
+.xSample:hover {
+  border-color: var(--dot);
+  box-shadow: 0 0 0 3px var(--tintc);
+}
+.xSample[aria-pressed='true'] strong {
+  color: var(--inkc);
+}
+.xRoleHead,
+.xRoleRow {
+  display: grid;
+  grid-template-columns: 1fr 30% 17px;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+}
+.xRoleHead {
+  padding: 22px calc(var(--fx) + 13px) 13px;
+  font-size: 0.79rem;
+  color: var(--quiet);
+  font-weight: 525;
+}
+.xRoleHead h3 {
+  font-size: 0.98rem;
+  color: var(--deep);
+  font-weight: 645;
+}
+.xRoleHead small {
+  color: var(--inkc);
+  margin-left: 4px;
+  font-size: 0.83rem;
+}
+.xRoleList {
+  padding: 0 var(--fx) 20px;
+  overflow: auto;
+  flex: 1;
+  min-height: 86px;
+  scroll-padding: 3px 0;
+  overscroll-behavior: contain;
+}
+.xRoleRow {
+  white-space: normal;
+  width: 100%;
+  min-height: 64px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  color: #283854;
+  font-size: 0.89rem;
+}
+.xRoleRow strong {
+  font-weight: 575;
+}
+.xRoleRow small {
+  display: block;
+  color: var(--quiet);
+  margin-top: 3px;
+  font-size: 0.78rem;
+  letter-spacing: -0.005em;
+  font-weight: 470;
+}
+.xRoleRow > span:nth-child(2) {
+  color: #50607c;
+  font-size: 0.83rem;
+  font-weight: 490;
+}
+.xRoleRow > svg {
+  color: #7c90ae;
+}
+.xRoleRow:hover {
+  background: #f5f7fb;
+}
+.xRoleRow[aria-pressed='true'] {
+  color: var(--inkc);
+  background: color-mix(in srgb, var(--tintc) 62%, white);
+}
+.xRoleRow[aria-pressed='true'] > span:nth-child(2),
+.xRoleRow[aria-pressed='true'] > svg {
+  color: var(--inkc);
+}
+@container xpage (max-width:1095px) {
+  .xFamilyList {
+    display: none;
+  }
+  .xFamilyHead .kPick {
+    display: inline-flex;
+  }
+  .xFamilyHead .kPick select {
+    font-size: 1rem;
+    font-weight: 640;
+    min-width: 120px;
+    height: 36px;
+  }
+  .xFamilyHead h2 {
+    display: none;
+  }
+  .xCompactExample:has(button) {
+    display: flex;
+    border-top: 1px solid var(--fine);
+  }
+  .xCompactExample .xExample {
+    width: 100%;
+    padding: 12px var(--fx);
+    align-items: center;
+  }
+  .xCompactExample .xExample > span {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: start;
+  }
+  .xCompactExample .xExample small {
+    margin: 0;
+  }
+  .xFamilyWork {
+    --fx: 18px;
+  }
+  .xFamilyHead {
+    padding-block: 14px;
+  }
+}
+@container roler (max-width:634px) {
+  .xRoles {
+    --pc: 104px;
+    --pl: 31cqw;
+    --fork: 4.8cqw;
+  }
+  .xRole,
+  .xSample {
+    font-size: 0.825rem;
+  }
+  .xPurpose {
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: 0.805rem;
+  }
+  .xSamplePic,
+  .xFamilyHead .xFind kbd {
+    display: none;
+  }
+  .xMeaning {
+    padding-inline: 5px;
+    max-width: calc(100% - 10px);
+    font-size: 0.78rem;
+  }
+  .xRoleLabels {
+    font-size: 0.755rem;
+  }
+}
+@container roler (max-width:548px) {
+  .xSubjectGlyph,
+  .xRoles .xWires path[data-from='root'],
+  .xRoleLabels span:first-child {
+    display: none;
+  }
+  .xRoles {
+    --unit: 0px;
+    --fork: 0px;
+    --pl: 38cqw;
+    --pc: 101px;
+  }
+  .xBranches {
+    grid-template-columns: 1fr;
+  }
+  .xRoleHead {
+    padding-top: 15px;
+  }
+  .xRoleList {
+    padding-bottom: 12px;
+  }
+  .xFamilyHead .xFind.btn {
+    font-size: 0.79rem;
+  }
+  .xRoleRow {
+    min-height: 58px;
+    padding: 8px 10px;
+  }
+  .xFamilyHead {
+    position: relative;
+    gap: 9px;
+  }
+  .xFamilyHead .xFind {
+    align-self: start;
+  }
+  .xRoleHead,
+  .xRoleRow {
+    grid-template-columns: 1fr 28% 14px;
+    gap: 5px;
+  }
+  .xSample {
+    gap: 5px;
+    padding: 8px;
+    line-height: 1.42;
+  }
+  .xRoleHead h3 {
+    font-size: 0.94rem;
+  }
+}
+@container roler (max-width:448px) {
+  .xRoles {
+    --pl: 58cqw;
+    --pc: 103px;
+    padding: 12px 14px 7px;
+  }
+  .xMeaning,
+  .xRoleLabels span:nth-child(3),
+  .xSample small > span {
+    display: none;
+  }
+  .xRoleLabels > span:last-child,
+  .xSample {
+    grid-column: 5;
+  }
+  .xRole > .xSample {
+    grid-column: 3;
+    padding: 9px 11px;
+  }
+  .xSample em {
+    display: block;
+    font-size: 0.79rem;
+    color: var(--inkc);
+    font-weight: 535;
+  }
+  .xRoleLabels > span:last-child:after {
+    content: ' · 역할';
+  }
+  .xFamilyHead p {
+    font-size: 0.8rem;
+  }
+  .xFamilyHead > div {
+    flex: 1;
+  }
+  .xFamilyHead .xFind.btn {
+    position: absolute;
+    right: var(--fx);
+    top: 14px;
+  }
+  .xRolesBody {
+    grid-template-rows: repeat(3, minmax(72px, auto));
+  }
+  .xRoleHead,
+  .xRoleRow {
+    grid-template-columns: 1fr 32% 14px;
+  }
+  .xRoleRow {
+    font-size: 0.85rem;
+  }
+  .xRoleRow > span:nth-child(2) {
+    font-size: 0.8rem;
+  }
+}
+@container roler (max-width:357px) {
+  .xRoles {
+    --pl: 56cqw;
+    --pc: 89px;
+  }
+  .xPurpose svg,
+  .xSample > svg {
+    display: none;
+  }
+  .xFamilyWork .xRoleHead {
+    padding-inline: 16px;
+  }
+  .xFamilyWork .xRoleList {
+    padding-inline: 8px;
+  }
+  .xCompactExample .xExample {
+    padding: 9px;
+    font-size: 0.76rem;
+  }
+}
+@media (max-height: 724px) {
+  .xFamilyHead {
+    padding-block: 12px;
+  }
+  .xRoles {
+    padding-block: 11px 5px;
+  }
+  .xRoleHead {
+    padding-block: 12px;
+  }
+  .xRolesBody {
+    grid-template-rows: repeat(3, minmax(67px, auto));
+  }
+  .xFamilyWork .xSample {
+    padding-block: 7px;
+  }
+}
+@media (max-height: 624px) {
+  .xFamilyWork {
+    overflow: auto;
+    display: block;
+  }
+  .xRoleList {
+    overflow: visible;
+    min-height: unset;
+  }
+}

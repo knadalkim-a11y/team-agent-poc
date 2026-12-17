@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 · GSOP에서 실행 가능한 업무 그래프로 확장하는 기준
+
+[제품 철학과 다섯 가치](README.md#product-values)를 정의했다. GSOP 한 건의 흐름을 먼저 이해하고 독립 수행할 수 있게 한다. 여러 절차를 연결하는 [실행 계획과 인계 기준](docs/specs/workflow-knowledge.md#graph-execution)은 장기 설계로 분리했다. 여러 절차를 자동으로 실행하는 기능은 포함하지 않는다.
+
+## 2026-12-17 · 게시한 업무와 실행 이력을 한 지도에서 탐색
+
+[63번 업무 지도](https://github.com/knadalkim-a11y/team-agent-poc/commit/2a34bb6cfdc51ec06563303d5d6364d9de42dbe3)에서 시스템과 목적별로 게시 절차를 찾고 단계·작업·API를 따라갈 수 있다. 설정한 입력 연결과 실제 회차에서 사용한 시도를 구분한다. 기존 자료와 권한을 보존하기 위해 지도는 기존 저장소를 읽고 등록·실행은 원래 화면에 연결했다. [지정한 시안](docs/mockups/ees-work/unified-20261216/README.md) · [제품 대조와 보존 검사](evals/workspace-63-20261217.md)
+
 ## 2026-12-15 · 장기 핵심 아키텍처로 업무 그래프 채택
 
 여러 업무에서 같은 API를 쓰는 경우와 실제로 값을 주고받는 경우를 구분하기 위해 [업무 정의·실행·지식의 연결 기준](docs/specs/workflow-knowledge.md#graph-contract)을 정했다. [기준 커밋에서 확인한 한계와 개선 순서](evals/workflow-graph-20261215.md)를 기록했다. 제품 동작과 배포본은 유지한다.

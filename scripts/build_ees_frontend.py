@@ -95,6 +95,33 @@ def _digest_map(files):
     return {name: _sha(content) for name, content in sorted(files.items())}
 
 
+def _workspace_sources():
+    # The map is a lazy Vite entry. Only the pinned client and its own sources
+    # enter the clean upstream checkout, never a developer's node_modules.
+    root = ROOT / "frontend" / "workspace"
+    files = {name: _plain(root / name).read_bytes() for name in ("package.json", "package-lock.json")}
+    for directory in ("src", "tests"):
+        files.update({directory + "/" + name: data for name, data in _inventory(root / directory).items()})
+    return files
+
+
+def _prepare_workspace(source):
+    workspace = source / "ees-workspace"
+    workspace.mkdir()
+    for name, data in _workspace_sources().items():
+        path = workspace / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    _run(["npm", "ci", "--ignore-scripts", "--prefer-offline", "--no-audit", "--no-fund"], workspace)
+    _run(["npm", "test"], workspace, capture=False)
+    licenses = []
+    for name in ("react", "react-dom", "scheduler", "lucide-react"):
+        path = _plain(workspace / "node_modules" / name / "LICENSE")
+        licenses.append(name + "\n" + path.read_text(encoding="utf-8").strip())
+    (source / "static" / "ees-workspace-licenses.txt").write_text(
+        "\n\n".join(licenses) + "\n", encoding="utf-8", newline="\n")
+
+
 def _source_inputs(mode="ees"):
     """Bind a frontend to its reviewed source patches and injected EES assets."""
     config = configuration()
@@ -108,6 +135,7 @@ def _source_inputs(mode="ees"):
     for directory in (ROOT / "branding" / "ees" / "ui", ROOT / "branding" / "ees" / "assets"):
         for name, content in _inventory(directory).items():
             files[(directory.relative_to(ROOT) / name).as_posix()] = content
+    files.update({"frontend/workspace/" + name: data for name, data in _workspace_sources().items()})
     # This source owns the assembled launcher order and cache-addressed icons.
     files["scripts/build_ees_webui.py"] = (ROOT / "scripts" / "build_ees_webui.py").read_bytes()
     files["scripts/build_ees_frontend.py"] = Path(__file__).read_bytes()
@@ -221,9 +249,13 @@ def _verify_output(files, config, mode, inputs):
                              if name.startswith(app_dir + "/") and name.endswith(".js"))
         for marker in (b"__eesNativeDraftV1", b"__eesNativeWorkV1", b"ees_work_reference",
                        b"beginChatCreation", b"finishChatCreation", b"__eesSourceShellV1",
-                       b"data-ees-source-sidebar", b"data-ees-source-shell"):
+                       b"data-ees-source-sidebar", b"data-ees-source-shell", b"data-ees-graph-open",
+                       b"data-ees-workspace"):
             if marker not in scripts:
                 raise ValueError("Frontend output lost a Native integration hook.")
+        notices = files.get("ees-workspace-licenses.txt", b"").splitlines()
+        if not all(name in notices for name in (b"react", b"react-dom", b"scheduler", b"lucide-react")):
+            raise ValueError("Frontend output lost its workspace license notices.")
         if b"EES_THEME_SHA256" in files["index.html"]:
             raise ValueError("Frontend source cache tokens were not resolved.")
 
@@ -239,6 +271,7 @@ def build(source_dir, wheel, output_dir, *, baseline=False):
     pyodide, original_pyodide_lock = _copy_official_pyodide(source, wheel, config)
     if not baseline:
         _apply_ees(source, config, wheel)
+        _prepare_workspace(source)
     source_names = config["source_files"] if baseline else config["patched_files"]
     source_files = {name: _sha((source / name).read_bytes()) for name in source_names}
     env = os.environ.copy()

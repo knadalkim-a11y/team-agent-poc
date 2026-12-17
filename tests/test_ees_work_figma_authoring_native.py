@@ -3588,6 +3588,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.click('[data-author-action="edit_workflow"]')
         self.wait("document.querySelector('#ew-summary-editor')")
         self.assertIn('분류 변경은 같은 시스템 안에서 목록 위치만 바꿉니다', self.text('#ew-summary-editor'))
+        # A repaint while the old menu is closing must not leave it interactive
+        # or let its delayed cleanup dismiss the next opening.
+        self.assertFalse(self.read('.ew-procedure-menu', 'open'))
         self.click('#ew-summary-editor [name=name]')
         self.key('Tab', 9)
         self.assertEqual(self.browser.evaluate('document.activeElement.name'), 'category')
@@ -3596,7 +3599,9 @@ class FigmaAuthoringNativeTests(IntegratedNativeCase):
         self.assertTrue(self.browser.evaluate("document.activeElement?.matches('.ew-procedure-menu > summary')"),
                         self.browser.evaluate('document.activeElement?.outerHTML'))
         self.assertEqual(self.state(workflow_id=record['id'])['workflow']['revision'], 1)
+        self.assertFalse(self.read('.ew-procedure-menu', 'open'))
         self.click('.ew-procedure-menu>summary')
+        self.wait("document.activeElement?.matches('.ew-procedure-menu [data-author-action=edit_workflow]')")
         self.click('[data-author-action="validate"]')
         self.wait("document.querySelector('.ew-author-validation')")
         validated = self.state(workflow_id=record['id'])['workflow']

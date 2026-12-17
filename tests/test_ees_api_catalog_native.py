@@ -146,6 +146,18 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.capture_state('tools-create-empty', '[data-api-screen=create]')
         self.fill(url, 'https://backup.example/backups')
         self.fill('[name=api-name]', '백업 결과 조회')
+        # Looking around the map is safe even with a pending registration.
+        # A second create action must not replace the existing form.
+        graph = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+        self.click('[data-ees-graph-open]')
+        self.wait(graph + "?.querySelector('[data-space=tools]')")
+        self.click('[data-space=tools]', root=graph)
+        self.click('.bar .btn.primary', root=graph)
+        self.wait(graph + ".querySelector('.notice')?.innerText.includes('저장하거나 취소')")
+        self.click('.bar .icon:last-child', root=graph)
+        self.wait("!document.querySelector('[data-ees-workspace]')")
+        self.assertEqual(self.read('[name=api-name]', 'value'), '백업 결과 조회')
+        self.assertEqual(self.read(url, 'value'), 'https://backup.example/backups')
         self.fill('[name=api-purpose]', '백업 작업별 성공 여부와 완료 시각을 확인합니다.')
         self.capture_state('tools-create', '[data-api-screen=create]')
         self.choose('[name=api-service_id]', backup)
@@ -924,6 +936,10 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
                     instructions='메시지 번호로 전송 이력을 조회하고 수신 기록을 확인합니다.',
                     api_binding={'operation_id': operation['id'], 'version': operation['version'],
                                  'outputs': [field['path'] for field in fields], 'inputs': {'ids': source}})
+        nodes['s40']['description'] = '마지막 단계 안내'
+        nodes['job40'].update(instructions='', description='점검표 원본을 대조합니다.', result_block='checklist',
+                              confirmation_items=[{'id': 'inspect', 'name': '관리 번호 대조'}],
+                              completion={'rule': '점검표와 일치'}, confirmation_notes='변경 시 재확인')
         self.command('save_draft', workflow_id=key, expected_revision=1, definition=definition)
         self.command('publish_workflow', workflow_id=key, expected_revision=2)
         run = self.start(key)
@@ -1000,6 +1016,46 @@ class RegisteredApiNativeTests(IntegratedNativeCase):
         self.assertIn('현재 M-20980', self.text('[data-stage-job=job2] .comparison50'))
         self.assertNotIn('앞 작업에서 자동 입력', self.text('[data-stage-job=job2] .ew-flow-sources'))
         self.screenshot('flow50-source-rerun')
+        # #63 uses the same published procedure and the three real attempts.
+        # Opening a graph must not re-run anything or promote the newer value.
+        graph = "document.querySelector('dialog[data-ees-workspace]>div')?.shadowRoot"
+        self.click('[data-ees-graph-open]')
+        self.wait(graph + "?.querySelector('.vertex')")
+        self.click('.bar .tabs button:nth-child(2)', root=graph)
+        self.wait(graph + ".querySelectorAll('.vertex').length===80")
+        self.click('[data-space=guide]', root=graph)
+        self.click('.treeHead .icon:last-child', root=graph)
+        self.wait(graph + ".querySelectorAll('.jobRow').length===40")
+        self.click('.stage:last-child .jobRow', root=graph)
+        self.wait(graph + ".querySelector('.taskTitle')?.innerText.includes('40호기')")
+        self.assertIn('점검표 원본을 대조합니다.', self.browser.evaluate(graph + ".querySelector('.task').innerText"))
+        self.click('.bookMeta .btn.light', root=graph)
+        self.wait(graph + ".querySelector('.readerBody .reading')?.innerText.includes('40호기')")
+        self.assertIn('마지막 단계 안내', self.browser.evaluate(graph + ".querySelector('.readerBody').innerText"))
+        self.assertEqual(self.browser.evaluate(
+            "Array.from(" + graph + ".querySelectorAll('.reading .check'), e => [e.querySelector('b').textContent, e.lastElementChild.textContent])"),
+            [['확인 항목', '관리 번호 대조'], ['완료 기준', '점검표와 일치'], ['확정 후 참고', '변경 시 재확인']])
+        self.click('.stage:nth-child(2) .jobRow', root=graph)
+        self.wait(graph + ".querySelector('.reading')?.innerText.includes('MES 수신 대조')")
+        self.wait("""(root => {
+            const body = root.querySelector('.readerBody');
+            const heading = body.querySelector('.reading').closest('section').querySelector('h3');
+            const rect = heading.getBoundingClientRect(), viewport = body.getBoundingClientRect();
+            return rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
+        })(""" + graph + ")")
+        self.click('[data-space=records]', root=graph)
+        self.click('button.logRow', root=graph)
+        self.wait(graph + ".querySelectorAll('.receiptIndex .jump').length===40")
+        self.click('.receiptIndex button:nth-child(2)', root=graph)
+        self.wait(graph + ".querySelector('.receipt .jump')?.innerText.includes('대상 메시지 추출 · 1차')")
+        self.click('.receipt .jump', root=graph)
+        self.wait(graph + ".querySelector('.attempts [aria-pressed=true]')?.innerText.startsWith('1차')")
+        self.click('button[aria-label=\"시도 관계도\"]', root=graph)
+        self.wait(graph + ".querySelectorAll('.vertex').length===4")
+        self.assertEqual(self.browser.evaluate(graph + ".querySelectorAll('.wire.field').length"), 1)
+        self.screenshot('workflow63-attempts')
+        self.key('Escape', 27)
+        self.wait("!document.querySelector('[data-ees-workspace]')")
         self.click('[data-stage-job=job2] .comparison50 [data-action=stage_evidence]')
         self.wait("""document.querySelector('#stage-evidence-job1 [data-attempt-number="1"]')?.offsetWidth>0""")
         self.assertEqual(len(http.requests), 3)

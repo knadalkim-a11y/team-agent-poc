@@ -1,0 +1,7 @@
+/* The API graph has an extra back button. Keep its existing icon-only
+   route control until the label and both edge gutters fit in the stage. */
+@container stage (max-width: 405px) {
+  .mapMount .bar:has(.sBackTool) .routeButton span {
+    display: none;
+  }
+}

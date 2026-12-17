@@ -1,0 +1,797 @@
+/* Knowledge map. The three category colors carry an icon and a text label. */
+.kp-setup,
+.hue-purple {
+  --inkc: #6a51bc;
+  --dot: #805fe0;
+  --tintc: #f0edff;
+  --linec: #baaff1;
+}
+.kp-ops,
+.hue-teal {
+  --inkc: #047466;
+  --dot: #0c9384;
+  --tintc: #e3f6f2;
+  --linec: #93d5c9;
+}
+.kp-incident,
+.hue-amber {
+  --inkc: #ad4e23;
+  --dot: #dc733b;
+  --tintc: #fff0e6;
+  --linec: #efb996;
+}
+.hue-blue {
+  --inkc: #214fc3;
+  --dot: #2d61dc;
+  --tintc: #e9f0ff;
+  --linec: #9fbaf0;
+}
+.app .kSys .navItem svg {
+  color: var(--inkc);
+}
+.app .kSys .navItem.tinted {
+  background: var(--tintc);
+  color: var(--inkc);
+}
+.app .kSys .navItem.tinted small {
+  color: inherit;
+}
+.app .rail .kSys .navItem {
+  height: 35px;
+}
+.app .rail .navScroll {
+  padding-top: 20px;
+}
+.app .rail .pins,
+.app .rail .sysnav {
+  margin-top: 21px;
+}
+.app .rail .pins .navItem {
+  height: 33px;
+}
+.app .rail .mainNav .navItem {
+  height: 37px;
+}
+.app .rail .mainNav .navItem:nth-last-child(2) {
+  margin-top: 3px;
+}
+.app .rail .navScroll .mainNav {
+  gap: 3px;
+}
+.kTaskMark {
+  display: inline-grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  background: #edf3ff;
+  color: var(--blue);
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.kPurpose {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7875rem;
+  font-weight: 585;
+  line-height: 1.35;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--inkc);
+  background: var(--tintc);
+  white-space: nowrap;
+  width: max-content;
+}
+.kPurpose.flat {
+  padding: 0;
+  background: transparent;
+  gap: 4px;
+}
+.kTitle .counts {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.kTitle h1 {
+  white-space: nowrap;
+}
+.kPick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.kPick select {
+  appearance: none;
+  background: #fff;
+  padding: 0 31px 0 12px;
+  cursor: pointer;
+  width: 100%;
+  color: #344460;
+  font-weight: 535;
+  border: 1px solid #dce3ee;
+  border-radius: 8px;
+  height: 37px;
+  font-size: 0.874rem;
+}
+.kPick svg {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: #586882;
+}
+.kPick select:hover {
+  border-color: #aabada;
+  background: #fcfdff;
+}
+.kLensBar {
+  gap: 12px;
+}
+.kLens {
+  align-self: stretch;
+  display: flex;
+  gap: clamp(11px, 1.5vw, 28px);
+  margin-left: clamp(12px, 2.6vw, 50px);
+}
+.kLens button {
+  gap: 7px;
+  position: relative;
+  align-self: stretch;
+  font-size: 0.911rem;
+  color: #54637b;
+  font-weight: 540;
+  border-radius: 0;
+  padding-inline: 3px;
+}
+.kLens button:hover,
+.kLens button[aria-pressed='true'] {
+  color: #1d55d3;
+}
+.kLens button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.kLens button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 2.5px;
+  background: var(--blue);
+  border-radius: 3px;
+  inset-inline: 0;
+}
+.kStage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+.kPaper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #fafbfd radial-gradient(ellipse at 1px 1px, #dbe3ef 0.66px, transparent 0.85px) 7px 8px/22px
+    22px;
+  container-type: inline-size;
+}
+.kToolbar {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 19px 20px 0;
+  position: relative;
+  z-index: 4;
+}
+.kToolbar .btn {
+  height: 38px;
+  font-size: 0.857rem;
+}
+.kToolbar > .kFiltered {
+  border-color: #9bb6f7;
+  background: #eaf1ff;
+  color: #204fc2;
+}
+.kFilter b {
+  font-size: 0.79rem;
+}
+.kReset {
+  font-size: 0.814rem;
+  color: #2350b6;
+  gap: 4px;
+  padding: 5px;
+}
+.kFinder {
+  width: clamp(218px, 19vw, 318px);
+  min-width: 0;
+  position: relative;
+}
+.kFinder .searchbox,
+.kToolbar .btn,
+.kModes,
+.kToolbar > .icon {
+  box-shadow: var(--floatShadow);
+}
+.kToolbar > .icon {
+  border: 1px solid #dce3ee;
+  background: white;
+}
+.kToolbar .searchbox {
+  height: 39px;
+  background: white;
+  border-radius: 9px;
+}
+.kToolbar .kModes {
+  padding: 3px;
+  border: 1px solid #dce3ee;
+  border-radius: 9px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.kModes button {
+  padding-inline: 9px;
+  height: 30px;
+  min-height: 0;
+  color: #63748d;
+}
+.kModes button.active {
+  color: var(--blue);
+  background: var(--tint);
+  box-shadow: none;
+}
+.kFound {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  top: calc(100% + 8px);
+  width: min(405px, 86vw);
+  background: #fff;
+  border: 1px solid #dde5f0;
+  box-shadow:
+    0 12px 36px #1329431a,
+    0 2px 7px #1329430b;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.kFindTabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.kFindTabs button:not(.icon) {
+  padding: 6px 9px;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.kFindTabs button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.kFindTabs > .icon {
+  margin-left: auto;
+}
+.kSearchResults {
+  max-height: min(460px, calc(100dvh - 245px));
+  overflow: auto;
+  padding: 5px;
+}
+.kFindItem,
+.kMiniRow,
+.kSelectedTask,
+.kApiUse button {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 11px 8px;
+  text-align: left;
+  white-space: normal;
+}
+.kFindItem:hover,
+.kMiniRow:hover,
+.kSelectedTask:hover,
+.kApiUse button:hover,
+.kNeighbor:hover {
+  background: var(--wash);
+}
+.kFindItem > span:nth-child(2),
+.kMiniRow > span:nth-child(2),
+.kSelectedTask > span:nth-child(2),
+.kApiUse button > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+:is(.kFindItem, .kMiniRow, .kSelectedTask, .kApiUse, .kUseRow) :is(small, b, strong) {
+  display: block;
+}
+:is(.kFindItem, .kMiniRow, .kUseRow, .kApiUse) :is(strong, b) {
+  font-weight: 590;
+  font-size: 0.898rem;
+}
+:is(.kFindItem, .kMiniRow, .kUseRow, .kApiUse, .kSelectedTask) small {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+:is(.kFindItem, .kMiniRow) > small,
+.kChosen {
+  font-size: 0.75rem;
+  flex: none;
+}
+.kChosen {
+  color: var(--blue);
+}
+.kMore {
+  width: 100%;
+  justify-content: center;
+  min-height: 40px;
+  color: #2d599e;
+  font-size: 0.86rem;
+  background: var(--wash);
+  margin: 8px 0;
+}
+.kMore:hover {
+  background: var(--tint);
+}
+.kOrbit {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  margin: 0 16px;
+  isolation: isolate;
+}
+.kOrbit:active {
+  cursor: grabbing;
+}
+.kWorld {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.kEdges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kEdge path {
+  stroke: #cbd5e4;
+  stroke-width: 1.25;
+  transition: stroke 0.18s ease;
+  stroke-linecap: round;
+}
+.kEdge.context path {
+  stroke: color-mix(in srgb, var(--linec) 48%, #d4dfeb);
+  stroke-width: 1.32;
+}
+.kEdge.kBright.group path {
+  stroke: var(--dot);
+  stroke-width: 1.75;
+}
+.kEdge.kBright.uses path {
+  stroke: #5988ef;
+  stroke-width: 1.95;
+}
+.kEdge.kBright.context path,
+.kEdge.kBright.api path {
+  stroke: var(--dot);
+  stroke-width: 1.6;
+}
+.kEdge.kBright circle {
+  fill: var(--dot);
+  stroke: #fafbfd;
+  stroke-width: 1;
+}
+.kEdge.other path {
+  stroke-dasharray: 5 4;
+  stroke: #8298bd;
+}
+.kOrb {
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  background: none;
+  border-radius: 50%;
+  z-index: 2;
+  --d: calc(36px * var(--os));
+  --lh: 1.22rem;
+  --gap: 6px;
+  transition: opacity 0.16s;
+}
+.kOrb.muted {
+  opacity: 0.6;
+}
+.kDisc {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  border: 1.3px solid var(--linec);
+  background: #fff;
+  color: var(--inkc);
+  box-shadow:
+    0 2px 5px #21334f0a,
+    0 0 0 3px #fafbfd;
+  transition:
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.kDisc svg {
+  width: 52%;
+  height: 52%;
+}
+.kOrbText,
+.kCaption {
+  position: absolute;
+  top: calc(100% + var(--gap));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: var(--lab);
+  border-radius: 4px;
+  background: #fafbfdf5;
+  line-height: var(--lh);
+  color: #465873;
+  font-size: 0.844rem;
+  letter-spacing: -0.025em;
+  text-align: center;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.kOrbText b {
+  font-weight: 525;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.kOrbText > span {
+  font-size: 0.79rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--inkc);
+  font-weight: 570;
+}
+.kCaption {
+  font-size: 0.756rem;
+  top: calc(100% + var(--gap) + var(--lh) + 1px);
+  color: #586987;
+  line-height: 1.1rem;
+}
+.kOrb:is(.isSelected, :focus-visible, :hover) {
+  z-index: 3;
+  opacity: 1;
+}
+.kOrb:is(.isSelected, :focus-visible, :hover) .kDisc {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--dot),
+    0 0 0 8px var(--tintc);
+}
+.kOrb.isPrimary.k-proc {
+  --d: calc(43px * var(--os));
+}
+.kOrb.isPrimary.k-proc .kDisc {
+  background: var(--tintc);
+  border-color: var(--dot);
+}
+.kOrb.isPrimary.k-proc .kOrbText {
+  font-size: 0.924rem;
+  color: #212f46;
+}
+.kOrb.isPrimary.k-proc .kOrbText b {
+  font-weight: 640;
+}
+.kOrb.k-hub {
+  --d: calc(59px * var(--os));
+  --gap: 10px;
+}
+.k-hub .kDisc {
+  background: var(--dot);
+  border-color: var(--inkc);
+  color: #fff;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4px var(--linec),
+    0 4px 7px #28478214;
+}
+.k-hub .kDisc svg {
+  width: 47%;
+  height: 47%;
+}
+.k-hub .kOrbText {
+  color: var(--inkc);
+  font-size: 1.075rem;
+}
+.k-hub .kOrbText b {
+  font-weight: 705;
+}
+.kOrb.k-task {
+  --d: calc(64px * var(--os));
+  --gap: 13px;
+  border-radius: 29%;
+  --lh: 1.355rem;
+}
+.k-task .kDisc {
+  background: linear-gradient(150deg, #396dfa, #2154d8);
+  color: #fff;
+  border-color: #1f54d6;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 2px 9px #1744a322;
+}
+.kOrb.k-task:is(.isSelected, :hover, :focus-visible) .kDisc {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.4px #4e7ff0,
+    0 0 0 10px #3063dc14,
+    0 5px 9px #1744a328;
+}
+.k-task .kOrbText {
+  font-size: 1.06rem;
+  color: #1c4fc7;
+}
+.k-task .kOrbText b {
+  font-weight: 704;
+}
+.kOrb.k-api,
+.kOrb.k-sibling {
+  --d: calc(46px * var(--os));
+}
+.kOrb.k-api .kDisc {
+  background: var(--tintc);
+  border: 1.4px solid var(--dot);
+}
+.kOrb.k-sibling {
+  border-radius: 29%;
+}
+.kOrb.k-place {
+  --d: calc(50px * var(--os));
+  border-radius: 28%;
+}
+.k-place .kDisc {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  border-width: 1.5px;
+}
+.kBottom {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 20px;
+  pointer-events: none;
+}
+.kBottom > * {
+  pointer-events: auto;
+}
+.kHint,
+.kLegend,
+.kZoom,
+.kPage {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 37px;
+  padding: 0 12px;
+  color: #41536e;
+  font-size: 0.8125rem;
+  border-radius: 9px;
+  background: white;
+  border: 1px solid #dce3ed;
+  box-shadow: var(--floatShadow);
+}
+.kLegend:is(:hover, .on) {
+  color: #2458ce;
+  border-color: #a7bff1;
+}
+.kLegend.on {
+  background: #f3f7ff;
+}
+.kHint {
+  position: absolute;
+  z-index: 3;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  box-shadow: none;
+  border: none;
+  background: #fafbfdfa;
+  gap: 7px;
+  padding: 0 6px;
+  color: #586c88;
+}
+.kHint span {
+  display: block;
+  background: #4676df;
+  width: 18px;
+  height: 2px;
+}
+.kHint .kHintAux {
+  background: #b0bfd6;
+  margin-left: 10px;
+}
+.kHint button {
+  color: #355884;
+  margin-left: 5px;
+  font-size: inherit;
+}
+.kHint button:hover {
+  text-decoration: underline;
+}
+.kZoom,
+.kPage {
+  gap: 0;
+  padding-inline: 3px;
+}
+.kZoom .icon,
+.kPage .icon {
+  color: var(--text);
+  width: 32px;
+  height: 30px;
+}
+.kPage small {
+  padding: 0 5px;
+}
+.kZoom button:nth-child(2) {
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 46px;
+  justify-content: center;
+  padding: 4px;
+  color: var(--text);
+}
+.kZoom i {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.kOrbit.isTight .kOrbText {
+  font-size: 0.807rem;
+}
+.kOrbit.isTight .k-hub .kOrbText,
+.kOrbit.isTight .k-task .kOrbText {
+  font-size: 0.931rem;
+}
+.kOrbit.isTight .k-task .kCaption {
+  display: none;
+}
+.kOrbit.isTight .kOrb {
+  --gap: 4px;
+}
+.kOrbit.isTight .kOrb.k-task,
+.kOrbit.isTight .kOrb.k-hub {
+  --gap: 9px;
+}
+.kOrbit.isNarrow .kOrb {
+  --lh: 1.15rem;
+}
+.kOrbit.isNarrow .kOrb.k-proc .kOrbText {
+  font-size: 0.81rem;
+}
+.kOrbit.isLow .kCaption {
+  display: none;
+}
+.kOrbit.isLow .kOrb {
+  --os: 0.64;
+}
+.kOrbit.isLow .kOrbText {
+  font-size: 0.777rem;
+}
+.kOrbit.isLow .kOrb.k-hub .kOrbText,
+.kOrbit.isLow .kOrb.k-task .kOrbText {
+  font-size: 0.846rem;
+}
+@container (width < 649px) {
+  .kHint {
+    display: none;
+  }
+}
+@container (width < 482px) {
+  .kToolbar {
+    padding: 12px 12px 0;
+    gap: 6px;
+  }
+  .kToolbar .push {
+    display: none;
+  }
+  .kFinder {
+    width: auto;
+    flex: 1;
+  }
+  .kToolbar .searchbox kbd,
+  .kFilter > span,
+  .kBrowse span {
+    display: none;
+  }
+  .kToolbar .btn {
+    padding-inline: 9px;
+  }
+  .kToolbar .kModes button {
+    padding-inline: 7px;
+  }
+  .kToolbar .searchbox {
+    padding-inline: 9px;
+  }
+  .kToolbar .searchbox input {
+    font-size: 0.806rem;
+  }
+  .kBottom {
+    margin: 0 12px 13px;
+  }
+  .kOrbit {
+    margin-inline: 5px;
+  }
+  .kHint {
+    display: none;
+  }
+  .kPage {
+    height: 36px;
+  }
+  .kReset {
+    display: none;
+  }
+  .kLegend.taskLegend:has(+ .kPage) {
+    display: none;
+  }
+  .kPage ~ .kZoom {
+    margin-left: auto;
+  }
+}
+@container (width < 359px) {
+  .kBottom {
+    gap: 4px;
+    margin-inline: 8px;
+  }
+  .kLegend {
+    padding-inline: 7px;
+    font-size: 0.78rem;
+  }
+  .kZoom .icon {
+    width: 28px;
+  }
+  .kZoom button:nth-child(2) {
+    min-width: 39px;
+  }
+  .kToolbar .searchbox > svg {
+    display: none;
+  }
+}
+
+.kLaneLabel {
+  position: absolute;
+  top: 9px;
+  white-space: nowrap;
+  font-size: 0.805rem;
+  line-height: 1.3;
+  font-weight: 555;
+  color: #536885;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  background: #fafbfd;
+}
+.k-place .kDisc b {
+  font-weight: 620;
+}
+
+.previewFlag {
+  white-space: nowrap;
+}

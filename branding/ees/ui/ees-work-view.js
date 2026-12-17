@@ -135,7 +135,12 @@ const workUI = (() => {
         workMotion.cancel(activeMenu.content);activeMenu={details,summary,content};content.dataset.eesMotionKind='menu';summary.setAttribute('aria-expanded','true');
       }else opening();
     }
-    if(event.type==='click'&&content.contains(target)&&target.closest?.('button'))closeMenu(false);
+    if(event.type==='click'&&content.contains(target)&&target.closest?.('button')){
+      closeMenu(false);
+      // Procedure commands can repaint this same details element synchronously.
+      // Finish its exit before the editor captures open state or reuses the menu.
+      if(details.matches?.('.ew-procedure-menu'))workMotion.finish(content,{restoreFocus:false});
+    }
     return false;
   }
   const helpQuestion=term=>`EES Workflow 도움말 ‘${term.name || term.id}’의 뜻과 지금 화면에서 쓰는 방법을 알려줘.`;

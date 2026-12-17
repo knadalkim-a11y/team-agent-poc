@@ -1,0 +1,140 @@
+/* Keep the authored intent and the execution method readable on one line
+   where possible, without adding another panel to the job form. */
+.ve-purpose,
+.ve-purpose label,
+.ve-roleHead,
+.ve-reuse,
+.ve-preview,
+.ve-preview > div,
+.ve-preview .ve-target {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ve-purpose {
+  font-weight: 490;
+  column-gap: 20px;
+}
+.ve-purpose label {
+  cursor: pointer;
+  gap: 6px;
+  min-height: 30px;
+}
+.ve-purpose input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--v-blue);
+  cursor: pointer;
+}
+.ve-duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(146px, 27%);
+  gap: 16px;
+}
+.ve-meaning,
+.ve-duo .v-field,
+.ve-preview > div,
+.v-studio .v-scopeRow > .v-input {
+  min-width: 0;
+}
+.ve-roleHead {
+  margin-top: 11px;
+  justify-content: space-between;
+}
+.ve-roleHead h3 {
+  color: #344d6c;
+  font-size: 0.888rem;
+  font-weight: 580;
+  line-height: 1.48;
+}
+.ve-meaning .v-scopeRow {
+  margin-top: 4px;
+}
+.ve-reuse,
+.ve-resetHint {
+  font-size: 0.832rem;
+  color: var(--v-note);
+  line-height: 1.55;
+}
+.ve-candidate {
+  margin: -8px 0 8px;
+}
+.ve-resetHint {
+  margin: -9px 0 16px;
+}
+.ve-reuse .v-inline {
+  font-size: 0.846rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.ve-reuse .v-inline:hover,
+.ve-roleHead .v-inline:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ve-preview {
+  margin-top: 10px;
+  padding: 10px 0 12px;
+  border-block: 1px solid var(--v-border);
+  color: #2e4869;
+  font-size: 0.867rem;
+  line-height: 1.65;
+  flex-wrap: nowrap;
+  align-items: start;
+  overflow-wrap: anywhere;
+  gap: 8px;
+}
+.ve-preview > svg {
+  flex: none;
+  color: var(--v-blue);
+  margin-top: 3px;
+}
+.ve-preview > div {
+  gap: 2px 7px;
+}
+.ve-preview strong {
+  color: #193758;
+  font-weight: 600;
+}
+.ve-preview span:not(.ve-target) {
+  color: var(--v-note);
+  margin: 0 6px;
+  font-size: 0.808rem;
+}
+.ve-preview .ve-target {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.ve-preview .ve-target svg {
+  color: #7385a0;
+  flex: none;
+}
+@media (max-width: 600px) {
+  .ve-purpose {
+    column-gap: 13px;
+  }
+  .ve-purpose label,
+  .ve-roleHead button.v-inline,
+  .ve-reuse button.v-inline {
+    min-height: 40px;
+  }
+  .ve-duo {
+    grid-template-columns: minmax(0, 1fr) minmax(94px, 37%);
+    gap: 9px;
+  }
+  .ve-preview > div {
+    align-items: baseline;
+  }
+  .ve-preview strong {
+    flex-basis: 100%;
+  }
+  .ve-preview span:not(.ve-target) {
+    margin-left: 0;
+  }
+  .v-studio .v-scopeRow select.v-input {
+    min-width: min(102px, 39%);
+  }
+}
