@@ -334,6 +334,49 @@ def execute(page):
     page.locator(".attempts").first.wait_for()
 
 
+def verify_data_flow_views(page):
+    # The history graph uses saved attempts. The API map uses published bindings.
+    button(page, "시도 관계도")
+    expect(page.locator(".legend .fieldLine")).to_be_visible()
+    expect(page.locator(".legend .fieldLine")).to_contain_text("확인된 입력 출처 1건")
+    screenshot(page, "attempt-graph")
+    button(page, "기록 보기")
+    space(page, "records")
+    expect(page.locator("button.logRow .runProgress")).to_have_text("2 / 2개 완료")
+    space(page, "guide")
+    page.locator(".jobRow").filter(has_text="최근 보전 상태 확인").click()
+    button(page, "업무 흐름")
+    button(page, "API 관계", ".bar")
+    row = page.locator(".nodeDetail .edgeRow")
+    expect(row.locator(".edgeKind")).to_have_text("입력")
+    expect(row.locator("small")).to_have_attribute("title", "code → id")
+    expect(row.locator("small")).to_have_text("지그 코드", use_inner_text=True)
+    expect(page.locator('.wire[data-direction="in"]')).to_have_count(1)
+    expect(page.locator(".legend .directionKey:visible")).to_have_count(2)
+    screenshot(page, "api-in")
+    row.click()
+    expect(row.locator(".edgeKind")).to_have_text("전달")
+    expect(row).to_contain_text("최근 보전 상태 확인")
+    expect(page.locator('.wire[data-direction="out"]')).to_have_count(1)
+    expect(page.locator('.wire[data-direction="in"]')).to_have_count(0)
+    page.set_viewport_size({"width": 320, "height": 620})
+    detail = page.locator(".mapDetail")
+    expect(detail).to_be_visible()
+    detail.locator(".detailList .tabs").scroll_into_view_if_needed()
+    assert detail.evaluate("""el => {
+      const edge = el.querySelector('.detailScroll').getBoundingClientRect().bottom
+      const bar = el.querySelector('.detailFoot').getBoundingClientRect().top
+      return edge <= bar && el.querySelector('.detailList .tabs').getBoundingClientRect().bottom <= bar
+    }""")
+    audit(page, "small-api-detail")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    space(page, "tools")
+    button(page, "도구 관계도")
+    screenshot(page, "tool-graph")
+    button(page, "도구 정보")
+    expect(page.locator(".toolPanel")).to_be_visible()
+
+
 def test_end_to_end_workflow(app):
     page, server = app
     with transport() as (base, calls):
@@ -361,6 +404,7 @@ def test_end_to_end_workflow(app):
         page.locator(".attempts").first.wait_for()
         assert saved["attempts"] == inspect(page, path)["run"]["attempts"]
         screenshot(page, "record")
+        verify_data_flow_views(page)
         assert len(calls) == 2
 
 

@@ -320,7 +320,7 @@ export default function Tools() {
         {!!tool?.uses.length && (
           <button
             className="btn"
-            aria-label="도구 관계도"
+            aria-label={route.diagram ? '도구 정보' : '도구 관계도'}
             onClick={() => patch({ diagram: !route.diagram })}
           >
             <Tree size={16} />
