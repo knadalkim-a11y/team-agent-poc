@@ -1,0 +1,225 @@
+// A job belongs to one (procedure, publication, stage) or one frozen run.
+// Index APIs separately. Two calls of the same operation remain two jobs.
+export const categories = { setup: '셋업', ops: '운영', incident: '장애대응' }
+export const modes = { periodic: '정기', on_demand: '필요 시', emergency: '긴급' }
+export const kinds = { human: '담당자', ai: 'AI', tool: '도구' }
+export const blocks = {
+  values: '값 입력',
+  schedule: '일정 확인',
+  checklist: '점검 항목 확인',
+  list_confirm: '목록 확정',
+  item_verdict: '항목별 판정',
+  ai_review: 'AI 결과 검토',
+  human_confirm: '담당자 확인',
+  change_request: '변경 요청',
+}
+export const states = {
+  completed: '완료',
+  succeeded: '성공',
+  open: '진행 중',
+  running: '실행 중',
+  failed: '실패',
+  review_required: '재검토',
+  waiting_confirmation: '확정 대기',
+  waiting: '대기',
+  unknown: '미확인',
+  active: '사용 중',
+  deprecated: '신규 사용 중지',
+  withdrawn: '사용 중지',
+  pending: '대기',
+  ready: '준비',
+  cancelled: '취소',
+  partial: '일부 완료',
+  blocked: '선행 작업 대기',
+  action_required: '조치 필요',
+  excluded: '제외',
+  requested: '요청',
+  approval_pending: '승인 대기',
+  accepted: '접수',
+  rejected: '반려',
+  reported_complete: '완료 보고',
+  effect_verified: '효과 확인',
+  waiting_input: '입력 대기',
+  timeout: '시간 초과',
+  skipped: '건너뜀',
+  not_started: '시작 전',
+}
+export const sourceNames = {
+  input: '업무 입력',
+  constant: '고정값',
+  system_id: '시스템',
+  factory_id: '공장',
+  unavailable: '출처 확인 불가',
+}
+export const statusName = (status) => (Object.hasOwn(states, status) ? states[status] : '상태 확인 필요')
+export const kind = (job) => (job.api ? 'API' : kinds[job.mode] || '담당자')
+export const keyOf = ({ id, version }) => JSON.stringify([id, version])
+export const findText = (query, ...values) =>
+  query
+    .toLocaleLowerCase()
+    .trim()
+    .split(/\s+/)
+    .every((term) =>
+      values.some((value) =>
+        String(value ?? '')
+          .toLocaleLowerCase()
+          .includes(term),
+      ),
+    )
+export const endpoints = (api) => (api ? [api.name, api.method, api.path] : [])
+export const closed = (run) => ['completed', 'cancelled'].includes(run.status)
+export const date = (value) => {
+  if (!value) return '—'
+  const time = new Date(value)
+  if (!Number.isFinite(+time)) return '—'
+  const pad = (n) => String(n).padStart(2, '0')
+  return (
+    time.getFullYear() +
+    '.' +
+    pad(time.getMonth() + 1) +
+    '.' +
+    pad(time.getDate()) +
+    ' ' +
+    pad(time.getHours()) +
+    ':' +
+    pad(time.getMinutes())
+  )
+}
+
+function buildProcedure(def, contracts) {
+  const stages = def.stages.map((stage, i) => ({
+    ...stage,
+    number: i + 1,
+    jobs: stage.jobs.map((node, j) => ({
+      ...node,
+      no: i + 1 + '.' + (j + 1),
+      stageId: stage.id,
+      stage: stage.name,
+      stageNo: i + 1,
+      op: node.api && !node.api.restricted ? contracts.get(keyOf(node.api)) : null,
+      sources: [],
+      targets: [],
+      requires: [],
+      next: [],
+    })),
+  }))
+  const jobs = stages.flatMap((stage) => stage.jobs)
+  const byId = new Map(jobs.map((job) => [job.id, job]))
+  for (const job of jobs) {
+    for (const id of job.deps) {
+      const prior = byId.get(id)
+      if (prior) {
+        job.requires.push(prior)
+        prior.next.push(job)
+      }
+    }
+    for (const input of job.api?.inputs || []) {
+      const prior = byId.get(input.job_id)
+      if (input.kind !== 'result' || !prior?.op || !job.op || !job.deps.includes(prior.id)) continue
+      const origin = prior.op.fields.find((f) => f.path === input.field)
+      const dest = job.op.inputs.find((f) => f.name === input.name)
+      if (!origin || !dest || !prior.api.outputs.includes(origin.path)) continue
+      const edge = { from: prior, to: job, origin, dest }
+      job.sources.push(edge)
+      prior.targets.push(edge)
+    }
+  }
+  const calls = jobs.filter((job) => job.op)
+  const search = [
+    def.name,
+    def.system_id,
+    categories[def.category],
+    ...stages.map((s) => s.name),
+    ...jobs.flatMap((j) => [j.name, ...endpoints(j.op)]),
+  ].join(' ')
+  return {
+    ...def,
+    stages,
+    jobs,
+    calls,
+    byId,
+    search,
+    count: new Set(calls.map((job) => keyOf(job.op))).size,
+    flows: jobs.flatMap((job) => job.sources),
+  }
+}
+
+export function indexGraph(payload) {
+  const services = new Map(payload.services.map((item) => [item.id, item.name]))
+  const contracts = new Map(
+    [...payload.apis, ...payload.versions].map((op) => [
+      keyOf(op),
+      { ...op, service: services.get(op.service_id) || '이전 명세' },
+    ]),
+  )
+  const workflows = payload.workflows.map((def) => buildProcedure(def, contracts))
+  const byId = new Map(workflows.map((proc) => [proc.id, proc]))
+  const uses = new Map()
+  for (const proc of workflows) {
+    for (const job of proc.calls) {
+      if (!uses.has(job.op.id)) uses.set(job.op.id, [])
+      uses.get(job.op.id).push({ proc, job })
+    }
+  }
+  const tools = payload.apis
+    .map((item) => ({ ...contracts.get(keyOf(item)), uses: uses.get(item.id) || [] }))
+    .sort((a, b) => b.uses.length - a.uses.length || a.name.localeCompare(b.name, 'ko'))
+  const record = payload.record ? buildProcedure(payload.record, contracts) : null
+  return {
+    ...payload,
+    contracts,
+    workflows,
+    byId,
+    tools,
+    toolById: new Map(tools.map((tool) => [tool.id, tool])),
+    record,
+    runs: payload.runs.map((run) => ({
+      ...run,
+      published: byId.get(run.workflow_id)?.version === run.version,
+    })),
+  }
+}
+
+// Only frozen argument sources can draw value links on an attempt graph.
+// In particular, never upgrade a reference to the latest attempt of a job.
+export function receipts(record) {
+  const attempts = new Map(record.attempts.map((item) => [item.id, item]))
+  return record.attempts.flatMap((to) => {
+    const later = record.byId.get(to.job_id)
+    if (to.restricted || !later) return []
+    return to.sources.flatMap((ref) => {
+      const from = attempts.get(ref.attempt_id)
+      const link = later.sources.find(
+        (edge) =>
+          edge.from.id === ref.job_id && edge.origin.path === ref.field && edge.dest.name === ref.name,
+      )
+      if (!link || !from || from.restricted || from.job_id !== ref.job_id || from.number !== ref.number)
+        return []
+      return [{ from, to, link }]
+    })
+  })
+}
+
+export function filterProcedures(workflows, filter) {
+  return workflows.filter(
+    (proc) =>
+      (!filter.system || proc.system_id === filter.system) &&
+      (!filter.category || proc.category === filter.category) &&
+      (!filter.connected || proc.flows.length) &&
+      (!filter.query || findText(filter.query, proc.search)),
+  )
+}
+
+export function affectedJobs(job) {
+  const seen = new Set([job])
+  let more = job.targets.map((edge) => edge.to)
+  const levels = []
+  while (more.length) {
+    const level = [...new Set(more)].filter((item) => !seen.has(item))
+    if (!level.length) break
+    level.forEach((item) => seen.add(item))
+    levels.push(level)
+    more = level.flatMap((item) => item.targets.map((edge) => edge.to))
+  }
+  return levels
+}

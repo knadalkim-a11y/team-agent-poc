@@ -1,0 +1,14 @@
+/data/
+.env
+*.sqlite3*
+*.db*
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+/web/node_modules/
+/web/dist/
+/web/.vite/
+/release/
+/artifacts/

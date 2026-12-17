@@ -1,0 +1,170 @@
+"""Assemble an independent EES runtime without reading or writing a data directory."""
+
+import argparse
+import hashlib
+import io
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULES = (
+    "__init__",
+    "__main__",
+    "accounts",
+    "app",
+    "install",
+    "models",
+    "service",
+    "storage",
+    "engine/__init__",
+    "engine/api_binding",
+    "engine/api_catalog",
+    "engine/api_http",
+    "engine/api_openapi",
+    "engine/authoring",
+    "engine/contract",
+    "engine/definition",
+    "engine/graph",
+    "engine/operations",
+    "engine/workspace",
+)
+LICENSES = (
+    "react",
+    "react-dom",
+    "scheduler",
+    "lucide-react",
+    "@fontsource-variable/inter",
+    "@fontsource-variable/noto-sans-kr",
+)
+BASE = {"README.md", "requirements.txt", "THIRD-PARTY.txt", "web/dist/index.html"}
+BASE.update(f"ees/{name}.py" for name in MODULES)
+ASSET = re.compile(r"web/dist/assets/(?:[A-Za-z0-9_-]+)-[A-Za-z0-9_-]{8}\.(?:js|css|svg|woff2)")
+LIMIT = 32 * 1024 * 1024
+
+
+class PackageError(Exception):
+    pass
+
+
+def build_web(project: Path, dist: Path) -> None:
+    npm = shutil.which("npm")
+    if not npm:
+        raise PackageError("빌드 PC에 Node.js와 npm이 필요합니다.")
+    for args in (
+        ["ci", "--no-audit", "--no-fund"],
+        ["run", "format:check"],
+        ["test"],
+        ["run", "build", "--", "--outDir", str(dist)],
+    ):
+        subprocess.run([npm, *args], cwd=project / "web", check=True)
+
+
+def checked_bytes(root: Path, path: Path) -> bytes:
+    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+        raise PackageError("정상적인 프로젝트 파일만 묶을 수 있습니다.")
+    return path.read_bytes()
+
+
+def collect(project: Path, dist: Path) -> dict[str, bytes]:
+    files = {}
+    for name in BASE - {"THIRD-PARTY.txt", "web/dist/index.html"}:
+        files[name] = checked_bytes(project, project / name)
+    licenses = []
+    for package in LICENSES:
+        license_path = project / "web" / "node_modules" / package / "LICENSE"
+        licenses.append(package + "\n\n" + checked_bytes(project, license_path).decode("utf-8").strip())
+    files["THIRD-PARTY.txt"] = ("\n\n" + "\n\n".join(licenses) + "\n").lstrip().encode()
+    files["web/dist/index.html"] = checked_bytes(dist, dist / "index.html")
+    for asset in (dist / "assets").iterdir():
+        name = "web/dist/assets/" + asset.name
+        if not ASSET.fullmatch(name):
+            raise PackageError("웹 산출물에 예상하지 못한 파일이 있습니다.")
+        files[name] = checked_bytes(dist, asset)
+    return files
+
+
+def validate(files: dict[str, bytes]) -> None:
+    if not BASE.issubset(files) or any(not ASSET.fullmatch(name) for name in files.keys() - BASE):
+        raise PackageError("프로그램 구성 파일이 누락되었거나 허용되지 않은 파일이 있습니다.")
+    if not all(any(n.endswith(ext) for n in files) for ext in (".js", ".css", ".svg", ".woff2")):
+        raise PackageError("웹 화면, 글꼴 또는 아이콘이 누락되었습니다.")
+    if any(not value for value in files.values()) or sum(map(len, files.values())) > LIMIT:
+        raise PackageError("비어 있거나 크기 제한을 넘는 프로그램 파일이 있습니다.")
+    entry = files["web/dist/index.html"].decode("utf-8")
+    urls = re.findall(r'(?:src|href)="([^"]+)"', entry)
+    if not urls or any(not url.startswith("/assets/") or "web/dist" + url not in files for url in urls):
+        raise PackageError("첫 화면이 포함되지 않은 웹 자산을 요청합니다.")
+
+
+def manifest(files: dict[str, bytes]) -> bytes:
+    return "".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files)).encode()
+
+
+def archive(files: dict[str, bytes]) -> bytes:
+    validate(files)
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as output:
+        for name, data in sorted({**files, "SHA256SUMS": manifest(files)}.items()):
+            entry = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            output.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    value = stream.getvalue()
+    verify(io.BytesIO(value))
+    return value
+
+
+def verify(stream) -> int:
+    with zipfile.ZipFile(stream) as z:
+        entries = z.infolist()
+        if (
+            len(set(z.namelist())) != len(entries)
+            or sum(n.file_size for n in entries) > LIMIT + 1024 * 1024
+            or "SHA256SUMS" not in z.namelist()
+        ):
+            raise PackageError("프로그램 목록을 확인해 주세요.")
+        files = {name: z.read(name) for name in z.namelist() if name != "SHA256SUMS"}
+        validate(files)
+        if z.read("SHA256SUMS") != manifest(files):
+            raise PackageError("프로그램 내용이 파일 목록과 일치하지 않습니다.")
+        return len(files)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="EES Work 프로그램 ZIP 만들기 또는 확인")
+    args = parser.add_mutually_exclusive_group(required=True)
+    args.add_argument("--out", type=Path, help="새 ZIP 파일 경로")
+    args.add_argument("--verify", type=Path, help="묶음의 파일 목록과 각 파일의 SHA-256 검사")
+    opts = parser.parse_args()
+    if opts.verify:
+        print("프로그램 파일 확인 완료", verify(opts.verify))
+        return
+    target = opts.out.absolute()
+    if (
+        target.suffix.lower() != ".zip"
+        or target.exists()
+        or target.is_symlink()
+        or target.resolve().is_relative_to((ROOT / "web").resolve())
+    ):
+        raise PackageError("웹 폴더 외부에 새 ZIP 파일 이름을 지정해 주세요.")
+    # Produce a new build. Never pick up untracked files from a prior dist tree.
+    with tempfile.TemporaryDirectory(prefix="ees-build-") as temp:
+        dist = Path(temp) / "web"
+        build_web(ROOT, dist)
+        contents = archive(collect(ROOT, dist))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as out:
+        out.write(contents)
+    print(target.name, "SHA256", hashlib.sha256(contents).hexdigest(), flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (PackageError, subprocess.CalledProcessError, OSError, zipfile.BadZipFile) as error:
+        sys.exit(f"프로그램을 확인할 수 없습니다. {error}")

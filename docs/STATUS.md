@@ -12,7 +12,7 @@
 
 ## 다음 하나
 
-**새 적용본에서 로그인부터 등록·수행까지 확인한다.** [63번 사용 순서](07-team-quickstart.md#work-in-63)대로 첫 화면과 절차·도구 등록, 시험·게시·수행, [확정한 결과의 전달](../evals/scenarios.md#workflow-usability)을 확인한다. 사내 적용 여부와 기존 데이터 유지 여부는 사용자가 확인한 뒤 갱신한다.
+**[63번 독립 실행판](../standalone/README.md)의 화면을 다듬는다.** [검증한 업무 지도와 작업 상세](../evals/standalone-63-20261217.md)를 기준으로 그래프의 가독성과 선택한 작업의 정보 위계를 비교한다. 사내 적용본은 그대로다. 전환 전에는 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 확인한다.
 
 <a id="delivery-plan"></a>
 
@@ -36,7 +36,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | 64번은 별도 비교판 | [63번](mockups/ees-work/design-mock-63-unified.html) 지정 · 지도·절차·도구·실행 기록과 등록·수행 통합 | [#195 현장 결과](../evals/workspace-63-20261217.md#entry-63) · [후속판 사내 확인 대기](#다음-하나) |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | 64번은 별도 비교판 | [63번](mockups/ees-work/design-mock-63-unified.html) 지정 · 지도·절차·도구·실행 기록과 등록·수행 통합 | [#195 현장 결과](../evals/workspace-63-20261217.md#entry-63) · [독립 실행판 점검](#다음-하나) |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -95,7 +95,7 @@
 
 ## 최근 점검
 
-2026-12-17 [63번 기본 진입과 등록·수행](../evals/workspace-63-20261217.md#default-63)을 실제 패키지와 합성 자료로 점검했다. [#195 지도·백엔드 대조](../evals/workspace-63-20261217.md) · [기존 업무로 돌아올 때 선택 해제 1회](../evals/workspace-63-20261217.md#native-return)는 재검사에서 재현되지 않아 원인 미확인이다. [등록·업무 데이터 흐름](../evals/flow-50-product-20261215.md) · [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
+2026-12-17 [독립 실행판의 화면·이관·복구](../evals/standalone-63-20261217.md)와 [63번 기본 진입과 등록·수행](../evals/workspace-63-20261217.md#default-63)을 실제 패키지와 합성 자료로 점검했다. [#195 지도·백엔드 대조](../evals/workspace-63-20261217.md) · [기존 업무로 돌아올 때 선택 해제 1회](../evals/workspace-63-20261217.md#native-return)는 재검사에서 재현되지 않아 원인 미확인이다. [등록·업무 데이터 흐름](../evals/flow-50-product-20261215.md) · [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
 
 ## 목표별 구현 현황
 

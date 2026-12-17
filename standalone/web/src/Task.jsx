@@ -1,0 +1,984 @@
+import { useConfirmation } from './Confirmation'
+import React, { useState, useEffect, useRef } from 'react'
+import {
+  Play,
+  CheckCircle2,
+  ArrowRight,
+  LockKeyhole,
+  ChevronRight,
+  Check,
+  Save,
+  Braces,
+} from 'lucide-react'
+import { useWork, Modal, State } from './shared.jsx'
+import { Results } from './Results.jsx'
+import { Field, Message } from './ActionUI.jsx'
+import { JobInput, JobSettings } from './RunInputs.jsx'
+import {
+  asText,
+  entries,
+  requires,
+  currentDecisions,
+  verifiedChange,
+  canRelease,
+  editInput,
+  requiredChecks,
+  executionModel,
+  currentRequest,
+} from './actions.js'
+import { statusName, keyOf, date } from './model.js'
+
+const choices = [
+  ['completed', '완료'],
+  ['action_required', '조치 필요'],
+  ['unknown', '미확인'],
+  ['failed', '실패'],
+]
+const fallback = choices.map(([status, label]) => ({ status, label }))
+const permissionReasons = {
+  assignee_required: '배정된 담당자나 그룹이 수행할 수 있습니다.',
+  task_claimed: '다른 담당자가 맡은 작업입니다.',
+  tool_connection_required:
+    '초안에서 API를 연결한 후 다시 게시해 주세요. 새로 시작한 업무부터 사용할 수 있습니다.',
+  run_closed: '종료된 회차입니다.',
+  run_readonly: '이 회차는 읽기 전용입니다.',
+}
+function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
+  if (!item) return null
+  const result = item.result
+  const snapshot = item.snapshot || {}
+  const sources = Object.entries(snapshot.argument_sources || {})
+  const decisions = run.jobs[item.job_id]?.decisions?.filter((d) => d.attempt_id === item.id) || []
+  return (
+    <div className="aList">
+      <div className="row wrap">
+        <b>수행 결과</b>
+        <State value={item.status} />
+        <span className="grow" />
+        {all.length > 1 ? (
+          <select aria-label="작업 시도" value={item.id} onChange={(e) => choose(e.target.value)}>
+            {all.map((a) => (
+              <option value={a.id} key={a.id}>
+                {a.number}차 · {date(a.created_at)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <small>
+            {item.number}차 · {date(item.created_at)}
+          </small>
+        )}
+      </div>
+      {item.id !== attempt?.id && (
+        <p className="aHint">
+          지난 시도는 읽기 전용입니다.{' '}
+          {attempt && (
+            <button className="link" onClick={() => choose('')}>
+              현재 {attempt.number}차로 돌아가기
+            </button>
+          )}
+        </p>
+      )}
+      {sources.length > 0 && (
+        <div>
+          {sources.map(([name, source]) => {
+            const from = run.attempts.find(
+              (a) => a.id === source.attempt_id && a.job_id === source.job_id,
+            )
+            const field = snapshot.job?.api_binding?.inputs[name]?.result?.field
+            const actual = snapshot.arguments?.[name]
+            return from ? (
+              <button key={name} className="link aSource" onClick={() => pick(from.job_id, from.id)}>
+                {run.definition.nodes[from.job_id]?.name} · {from.number}차 {field}
+                <ArrowRight size={14} />
+                {name}
+                {actual !== undefined && <code>{asText(actual)}</code>}
+              </button>
+            ) : null
+          })}
+        </div>
+      )}
+      {snapshot.arguments && (
+        <details className="aDetails">
+          <summary>실제 요청 입력</summary>
+          <pre tabIndex={0}>{JSON.stringify(snapshot.arguments, null, 2)}</pre>
+        </details>
+      )}
+      {result &&
+        !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
+          <Results key={item.id} result={result} />
+        )}
+      {item.evidence_access ? (
+        <div className="row wrap">
+          {actor === item.actor_id ? (
+            <>
+              <span>저장한 결과를 보려면 원본 접근 권한을 다시 확인하세요.</span>
+              <button className="btn" onClick={recheck} disabled={!recheck}>
+                권한 다시 확인
+              </button>
+            </>
+          ) : (
+            <span>다른 담당자가 실행한 원본은 해당 계정에서만 볼 수 있습니다.</span>
+          )}
+        </div>
+      ) : (
+        !result && item.status !== 'running' && <p className="aHint">확인할 수 있는 결과가 없습니다.</p>
+      )}
+      {decisions.map((d) => (
+        <p key={d.id} className="aDecision">
+          <CheckCircle2 size={15} />
+          {choices.find(([k]) => k === d.verdict)?.[1] || d.verdict} {d.note && ' · ' + d.note}
+        </p>
+      ))}
+    </div>
+  )
+}
+function Operation({ node, run, flow, pick, op, job }) {
+  const b = node.api_binding
+  return (
+    <div className="aStack">
+      <div className="aOp">
+        <Braces size={16} />
+        <b>
+          {op ? op.name : '연결된 API'} · {b.version}판
+        </b>
+        {op && (
+          <code>
+            {op.method} {op.path}
+          </code>
+        )}
+      </div>
+      {op &&
+        Object.entries(b.inputs).map(([name, src]) => {
+          const f = op.inputs.find((i) => i.name === name)
+          const prev = src.result && flow.jobs.find((j) => j.node.id === src.result.job_id)
+          const v = src.input
+            ? job.effective_inputs[src.input]
+            : src.context
+              ? run[src.context]
+              : src.constant
+          return (
+            <div className="aWire" key={name}>
+              {prev ? (
+                <button className="link" onClick={() => pick(prev.node.id)}>
+                  {prev.no} {prev.node.name} · {src.result.field}
+                </button>
+              ) : (
+                <div>
+                  <b>{src.input ? '수행 입력' : src.context ? '업무 범위' : '고정값'}</b>
+                  <code>{asText(v) || '미입력'}</code>
+                </div>
+              )}
+              <ArrowRight size={15} />
+              <div>
+                <b>{f?.label || name}</b>
+                <code>{name}</code>
+              </div>
+            </div>
+          )
+        })}
+      {op && b.outputs.length > 0 && (
+        <p className="aHint">
+          결과 항목 · {b.outputs.map((k) => op.fields.find((f) => f.path === k)?.label || k).join(', ')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default function Task({
+  selected,
+  run,
+  locks,
+  flow,
+  request,
+  send,
+  pick,
+  finished,
+  complete,
+  unlocked,
+  operations,
+  ws,
+  trial,
+  bridge,
+  loadOptions,
+  offline,
+  focus,
+  focusAttempt,
+  read,
+}) {
+  const { data } = useWork()
+  const ask = useConfirmation()
+  const { node, no, stage } = selected
+  const job = run.jobs[node.id]
+  const [values, write] = useState({})
+  const [baseRevision, setRevision] = useState(null)
+  const [selection, choose] = useState('')
+  const [note, setNote] = useState('')
+  const [ticks, check] = useState({})
+  const [reviewText, editReview] = useState(null)
+  const [model, setModel] = useState('')
+  const paper = useRef()
+  useEffect(() => {
+    paper.current?.scrollTo(0, 0)
+  }, [node.id])
+  const [intent, setIntent] = useState(null)
+  const [attemptBase, setBase] = useState(job?.current_attempt)
+  const fields = (node.inputs || []).filter((f) => (f.scope || 'run') === 'run')
+  const saved = Object.keys(values).length === 0
+  const stale = baseRevision != null && baseRevision !== run.revision
+  const changedAttempt = attemptBase !== job?.current_attempt
+  const binding = node.api_binding
+  const op = binding && data.contracts.get(keyOf({ id: binding.operation_id, version: binding.version }))
+  const attempts = run.attempts.filter((a) => a.job_id === node.id)
+  const attempt = attempts.find((a) => a.id === job?.current_attempt)
+  const item = attempts.find((a) => a.id === focus) || attempt || attempts.at(-1)
+  const past = item?.id !== attempt?.id
+  const human = (node.mode || 'human') === 'human'
+  const change = node.result_block === 'change_request'
+  const custom = node.judgments ?? run.definition.judgments
+  const judgments = custom?.length ? custom : fallback
+  const checks = requiredChecks(node, attempt)
+  const items = attempt?.result?.items || []
+  const list = node.result_block === 'list_confirm'
+  const each = node.result_block === 'item_verdict' && items.length > 0
+  const ai = node.result_block === 'ai_review'
+  const reviewed = job?.review_draft
+  const original = attempt?.result?.text ?? attempt?.result?.draft ?? attempt?.result?.summary ?? ''
+  const proposed = reviewed?.text ?? original
+  const changedText = reviewText != null && reviewText !== proposed
+  const included = (item) => ticks[item.id] ?? item.selected ?? !item.candidate
+  const modelOptions = operations?.error ? [] : operations?.models || []
+  const selectedModel = executionModel(modelOptions, model)
+  const needsModel = node.mode === 'ai' && !selectedModel
+  const next = flow.jobs.find(
+    (j) =>
+      j.node.id !== node.id &&
+      !['completed', 'excluded'].includes(run.jobs[j.node.id]?.status) &&
+      unlocked(j.node.id),
+  )
+  const editable =
+    !past && !finished && run.can_write && job?.status !== 'excluded' && job?.status !== 'running'
+  const canDo = editable && unlocked(node.id)
+  const done = job?.status === 'completed'
+  const review =
+    !!attempt &&
+    ['succeeded', 'partial', 'waiting_confirmation'].includes(attempt.status) &&
+    !job.result_stale
+  const dirty = () => {
+    locks.dirty = true
+    setRevision((prev) => prev ?? run.revision)
+    request.setNotice('')
+    request.setError('')
+  }
+  const update = (id, value) => {
+    dirty()
+    write((old) => editInput(fields, old, id, value))
+  }
+  function clear() {
+    locks.dirty = false
+    setRevision(null)
+    choose('')
+    setNote('')
+    check({})
+    write({})
+    setIntent(null)
+    editReview(null)
+  }
+  useEffect(() => {
+    if (!locks.dirty) setBase(job?.current_attempt)
+  }, [job?.current_attempt])
+  const execute = (action, extra = {}) =>
+    request.run(async () => {
+      if (stale || (changedAttempt && locks.dirty))
+        throw Error('회차가 변경되었습니다. 현재 결과를 다시 확인하세요.')
+      const ref = { action, job_id: node.id, ...extra }
+      await send(ref)
+      clear()
+      focusAttempt('')
+      request.setNotice(
+        {
+          save_inputs: '입력을 저장했습니다.',
+          execute_job: '실행 결과를 확인하세요.',
+          release_task: '맡기를 해제했습니다. 저장된 판정은 유지됩니다.',
+          human_confirm: '판정을 기록했습니다.',
+          decide: '판정을 기록했습니다.',
+        }[action] || '처리 결과를 확인하세요.',
+      )
+    })
+  const save = () =>
+    request.run(async () => {
+      if (stale) throw Error('다른 곳에서 회차를 변경했습니다. 새 값을 확인하세요.')
+      const inputs = { ...run.inputs }
+      const parsed = entries({ ...job.effective_inputs, ...values }, fields, 'id')
+      for (const field of fields) {
+        if (!Object.hasOwn(values, field.id)) continue
+        if (Object.hasOwn(parsed, field.id)) inputs[field.id] = parsed[field.id]
+        else delete inputs[field.id]
+      }
+      await send({ action: 'save_inputs', inputs })
+      clear()
+      request.setNotice('입력을 저장했습니다.')
+    })
+  const decide = () => {
+    const verdict = judgments[Number(selection)]
+    const proof = {
+      attempt_id: attempt?.id,
+      result_revision: job.result_revision,
+      ...(ai ? { review_revision: reviewed?.revision || 0 } : {}),
+    }
+    if (!human && list)
+      return execute('confirm_list', {
+        ...proof,
+        reason: note,
+        items: items
+          .filter((item) => !item.candidate || included(item))
+          .map((item) => ({ ...item, selected: included(item), required: included(item) })),
+      })
+    if (!human && each)
+      return execute('confirm_verdicts', {
+        ...proof,
+        verdicts: items.map((i) => ({
+          item_id: i.id,
+          verdict:
+            ticks[i.id] ||
+            job.decisions.find((d) => d.attempt_id === attempt.id && d.item_id === i.id)?.verdict,
+          note,
+        })),
+      })
+    execute(human ? 'human_confirm' : 'decide', {
+      ...(human ? {} : proof),
+      verdict: verdict.status,
+      note,
+      ...(verdict.id ? { judgment_id: verdict.id } : {}),
+    })
+  }
+  if (!job) return <div className="aWait">이 작업의 회차 정보를 확인할 수 없습니다.</div>
+  const approved = currentDecisions(job)
+  const shouldDecide =
+    canDo &&
+    !done &&
+    (human || review) &&
+    (!change || (!trial && verifiedChange(job, attempt))) &&
+    job.can_decide &&
+    !checks.length &&
+    (trial || human || !approved.length || each)
+  const hasVerdict =
+    (!human && list) ||
+    (!human && each
+      ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
+      : selection !== '')
+  const ongoing = currentRequest(operations?.requests, node.id, job, run.revision)
+  const myClaim = editable && job.claim_actor && job.claim_actor === data.actor_id
+  const releaseReady =
+    myClaim &&
+    canRelease(job, data.actor_id, operations?.requests) &&
+    (!change || Array.isArray(operations?.requests))
+  const canDispatch = !!(
+    intent &&
+    canDo &&
+    job.can_request &&
+    !offline &&
+    !stale &&
+    saved &&
+    ongoing?.state === 'ready' &&
+    ongoing.id === intent.request.id &&
+    ongoing.revision === intent.request.revision &&
+    intent.request.run_revision === run.revision
+  )
+  const updateRequest = (action) =>
+    request.run(async () => {
+      if (
+        action === 'request_approve' &&
+        !(await ask(
+          '변경 요청을 승인할까요?',
+          '“' +
+            node.name +
+            '” 변경 요청에 내 승인을 기록합니다. 필요한 승인이 모이면 전송할 수 있습니다.',
+          '승인하기',
+        ))
+      )
+        return
+      if (
+        action === 'request_cancel' &&
+        !(await ask(
+          '변경 요청을 취소할까요?',
+          '“' + node.name + '”의 전송 대기 요청만 취소합니다.',
+          '요청 취소',
+          true,
+        ))
+      )
+        return
+      await bridge.submit({
+        action,
+        external_request_id: ongoing.id,
+        expected_revision: ongoing.revision,
+      })
+      await read(run.id, true)
+      request.setNotice('요청 상태를 갱신했습니다.')
+    })
+  const prepare = () =>
+    request.run(async () => {
+      const req =
+        ongoing ||
+        (
+          await send({
+            action: 'request_prepare',
+            job_id: node.id,
+            tool_contract_id: node.tool_contract_id || node.tool_reference?.contract_id,
+            request_reason: note,
+          })
+        ).request
+      // The server now owns the prepared reason. Do not carry this edit's
+      // base revision into a different job or a replacement request.
+      if (!ongoing) clear()
+      if (req.state === 'approval_pending') {
+        request.setNotice('승인 대기 중입니다.')
+        return
+      }
+      const value = await bridge.submit({
+        action: 'request_intent',
+        external_request_id: req.id,
+        expected_revision: req.revision,
+      })
+      setIntent({ ...value, request: value.request || req })
+    })
+  function dispatch() {
+    if (!canDispatch) return
+    request.run(async () => {
+      const { request: info, intent_token } = intent
+      setIntent(null)
+      await bridge.submit({
+        action: 'request_dispatch',
+        external_request_id: info.id,
+        expected_revision: info.revision,
+        intent_token,
+      })
+      clear()
+      await read(run.id, true)
+      request.setNotice('요청을 보냈습니다. 처리 상태를 확인하세요.')
+    })
+  }
+
+  return (
+    <>
+      <div className="aScroll" ref={paper}>
+        <fieldset className="aPaper" disabled={request.pending}>
+          <div>
+            <small>
+              {flow.stages.find((s) => s.node.id === stage.id)?.no}단계　{stage.name}
+            </small>
+            <div className="row wrap">
+              <h2>
+                {no} {node.name}
+              </h2>
+              {job.status === 'pending' ? (
+                <span className="aMode">
+                  {!run.can_write
+                    ? '조회 전용'
+                    : !unlocked(node.id)
+                      ? '선행 작업 대기'
+                      : job.permission_reason
+                        ? '권한 확인'
+                        : '수행 가능'}
+                </span>
+              ) : (
+                <State value={job.status} />
+              )}
+            </div>
+            {myClaim && (
+              <div className="row wrap">
+                <small>내가 맡은 작업</small>
+                {releaseReady ? (
+                  <button
+                    className="link"
+                    disabled={stale || locks.dirty || offline}
+                    onClick={async () => {
+                      if (
+                        await ask(
+                          '작업 맡기를 해제할까요?',
+                          '저장한 판정은 유지되고 다른 담당자가 이 작업을 이어서 수행할 수 있습니다.',
+                          '맡기 해제',
+                        )
+                      )
+                        execute('release_task')
+                    }}
+                  >
+                    맡기 해제
+                  </button>
+                ) : (
+                  <small>진행 중인 요청과 처리 결과를 먼저 확인하세요.</small>
+                )}
+              </div>
+            )}
+            {[...new Set([node.instructions, node.description].filter(Boolean))].map((t, i) => (
+              <p className="aText" key={i}>
+                {t}
+              </p>
+            ))}
+          </div>
+          {!!requires(run.definition, node).length && (
+            <div className="aList">
+              <b>선행 작업</b>
+              {requires(run.definition, node).map((id) => {
+                const j = flow.jobs.find((row) => row.node.id === id)
+                if (!j) return null
+                return (
+                  <button key={id} className="aLink" onClick={() => pick(id)}>
+                    {unlocked(id) ? <CheckCircle2 size={14} /> : <LockKeyhole size={14} />}
+                    <span>
+                      {j.no} {j.node.name}
+                    </span>
+                    <State value={run.jobs[id].status} />
+                    <ChevronRight size={14} />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {binding && <Operation {...{ flow, run, node, op, job, pick }} />}
+          {job.status === 'excluded' && (
+            <p className="aHint">이번 회차의 수행 조건에 해당하지 않아 제외된 작업입니다.</p>
+          )}
+          {job.reason && <p className="aHint">{job.reason}</p>}
+          {(job.permission_reason || (!run.can_write && !finished)) && (
+            <p className="aHint">
+              {permissionReasons[job.permission_reason || run.permission_reason] ||
+                '이 회차는 읽기 전용입니다.'}
+            </p>
+          )}
+          {!past && (
+            <JobSettings
+              {...{
+                run,
+                node,
+                job,
+                ws,
+                editable,
+                bridge,
+                loadOptions,
+                locks,
+                request,
+                read,
+                trial,
+                offline,
+              }}
+            />
+          )}
+          {canDo && job.can_execute && fields.length > 0 && (
+            <section className="aStack">
+              <div className="row">
+                <h3>작업 입력</h3>
+                <span className="grow" />
+                <button className="btn" onClick={save} disabled={saved || stale}>
+                  <Save size={15} />
+                  입력 저장
+                </button>
+              </div>
+              {fields.map((f) => (
+                <JobInput
+                  key={f.id}
+                  {...{ run, node, values, loadOptions }}
+                  field={f}
+                  people={ws.people || []}
+                  change={(v) => update(f.id, v)}
+                />
+              ))}
+            </section>
+          )}
+          {canDo && job.can_execute && node.mode === 'ai' && (
+            <div>
+              <Field
+                label="실행 모델"
+                value={selectedModel}
+                change={setModel}
+                disabled={!modelOptions.length}
+                options={[
+                  ['', modelOptions.length ? '모델 선택' : '사용 가능한 모델 없음', true],
+                  ...modelOptions.map((m) => [m.id, m.name || m.id]),
+                ]}
+              />
+              {needsModel && (
+                <small>
+                  {modelOptions.length
+                    ? '실행할 모델을 선택하세요.'
+                    : '모델 연결과 사용 권한을 확인하세요.'}
+                </small>
+              )}
+            </div>
+          )}
+          {item && (
+            <Evidence
+              {...{ attempt, run, pick, item }}
+              actor={data.actor_id}
+              recheck={locks.dirty ? undefined : () => request.run(() => read(run.id, true))}
+              choose={(id) => {
+                if (!locks.dirty) focusAttempt(id === attempt?.id ? '' : id)
+                else
+                  request.setError(
+                    '입력한 내용이 있습니다. 판정을 기록하거나 입력을 취소한 뒤 시도를 바꾸세요.',
+                  )
+              }}
+              all={attempts}
+            />
+          )}
+          {!past && (job.result_stale || job.status === 'review_required') && (
+            <p className="aMessage err">
+              입력 또는 원천 결과가 변경되었습니다.{' '}
+              {change
+                ? '이전 요청은 기록에 남습니다. 변경된 값을 확인하고 새 요청을 준비하세요.'
+                : '다시 수행한 뒤 결과를 확인하세요.'}
+            </p>
+          )}
+          {!past && checks.length > 0 && (
+            <section className="aList">
+              <b>확인 항목</b>
+              {checks.map((item) => {
+                const prior = approved.find((a) => a.item_id === item.id)
+                const checked = prior?.verdict === 'completed'
+                return (
+                  <label key={item.id} className="aTick">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={
+                        !!prior ||
+                        !canDo ||
+                        !job.can_decide ||
+                        !job.can_execute ||
+                        !saved ||
+                        stale ||
+                        done ||
+                        (!human && (!review || changedAttempt || job.status === 'review_required'))
+                      }
+                      onChange={() =>
+                        execute(human ? 'human_confirm' : 'decide', {
+                          item_id: item.id,
+                          verdict: 'completed',
+                          ...(human
+                            ? {}
+                            : { attempt_id: attempt.id, result_revision: job.result_revision }),
+                        })
+                      }
+                    />
+                    <span>
+                      {asText(item.name || item.title || item.label || item.id)}
+                      {(item.criterion || item.pass_criteria) && (
+                        <small> · {asText(item.criterion || item.pass_criteria)}</small>
+                      )}
+                      {prior && !checked && <small> · {statusName(prior.verdict)}</small>}
+                    </span>
+                  </label>
+                )
+              })}
+              <small>항목마다 확인하는 즉시 기록됩니다.</small>
+            </section>
+          )}
+          {!past && change && (
+            <div className="aStack">
+              {trial ? (
+                <p>시험 회차에서는 변경 요청을 보내지 않습니다.</p>
+              ) : ongoing ? (
+                <>
+                  <p>
+                    요청 상태 · {statusName(ongoing.state)} {ongoing.request_reason}
+                  </p>
+                  {ongoing.state === 'approval_pending' &&
+                    job.can_review_request &&
+                    ongoing.actor !== data.actor_id &&
+                    !ongoing.approvals?.some((a) => a.actor === data.actor_id) && (
+                      <button className="btn" onClick={() => updateRequest('request_approve')}>
+                        요청 승인
+                      </button>
+                    )}
+                  {['approval_pending', 'prepared', 'ready'].includes(ongoing.state) &&
+                    ongoing.actor === data.actor_id &&
+                    job.can_request && (
+                      <button className="btn" onClick={() => updateRequest('request_cancel')}>
+                        요청 취소
+                      </button>
+                    )}
+                  {job.can_reconcile &&
+                    ['requested', 'accepted', 'running', 'reported_complete', 'unknown'].includes(
+                      ongoing.state,
+                    ) && (
+                      <button className="btn" onClick={() => updateRequest('request_reconcile')}>
+                        상태 다시 확인
+                      </button>
+                    )}
+                </>
+              ) : (
+                canDo &&
+                !done && (
+                  <Field
+                    label="요청 사유"
+                    value={note}
+                    rows={2}
+                    change={(v) => {
+                      dirty()
+                      setNote(v)
+                    }}
+                  />
+                )
+              )}
+            </div>
+          )}
+          {ai && review && !past && (
+            <section className="aStack">
+              {shouldDecide ? (
+                <>
+                  <Field
+                    label="검토 본문"
+                    rows={7}
+                    value={reviewText ?? proposed}
+                    maxLength={20000}
+                    change={(v) => {
+                      dirty()
+                      editReview(v)
+                    }}
+                  />
+                  <div className="row wrap">
+                    <small>원본을 유지하고 검토 본문을 별도로 저장합니다.</small>
+                    <span className="grow" />
+                    <button
+                      className="btn"
+                      disabled={!changedText || !saved || stale || changedAttempt}
+                      onClick={() =>
+                        execute('save_review_draft', {
+                          text: reviewText,
+                          attempt_id: attempt.id,
+                          result_revision: job.result_revision,
+                          review_revision: reviewed?.revision || 0,
+                        })
+                      }
+                    >
+                      검토 본문 저장
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <b>검토 본문</b>
+                  <p className="aText">{proposed}</p>
+                </>
+              )}
+            </section>
+          )}
+          {shouldDecide && saved && !changedText && (
+            <section className="aStack">
+              {!human && (list || each) ? (
+                <>
+                  <h3>{list ? '결과에 포함할 항목' : '항목별 판정'}</h3>
+                  {items.map((item) => {
+                    const label = item.title || item.name || item.id
+                    const prior = approved.find((d) => d.item_id === item.id)
+                    if (list)
+                      return (
+                        <label key={item.id} className="aTick">
+                          <input
+                            type="checkbox"
+                            checked={included(item)}
+                            onChange={(e) => {
+                              dirty()
+                              check({ ...ticks, [item.id]: e.target.checked })
+                            }}
+                          />
+                          {label}
+                        </label>
+                      )
+                    return (
+                      <Field
+                        key={item.id}
+                        label={label}
+                        disabled={!!prior}
+                        value={prior?.verdict || ticks[item.id]}
+                        change={(v) => {
+                          dirty()
+                          check({ ...ticks, [item.id]: v })
+                        }}
+                        options={[['', '판정 선택'], ...choices]}
+                      />
+                    )
+                  })}
+                </>
+              ) : (
+                <div>
+                  <span className="aLabel">담당자 판정</span>
+                  <div className="aChoices">
+                    {judgments.map((j, i) => (
+                      <button
+                        key={i}
+                        aria-pressed={selection === String(i)}
+                        onClick={() => {
+                          dirty()
+                          choose(String(i))
+                        }}
+                      >
+                        {j.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <Field
+                label={list ? '선택 변경 사유' : '확인 내용'}
+                rows={3}
+                value={note}
+                placeholder="확인한 내용이나 인계할 사항을 적어 주세요."
+                maxLength={4000}
+                change={(v) => {
+                  dirty()
+                  setNote(v)
+                }}
+              />
+            </section>
+          )}
+          {node.completion?.rule && (
+            <p className="aDecision">
+              <CheckCircle2 size={16} />
+              <b>완료 기준</b>
+              {node.completion.rule}
+            </p>
+          )}
+          {done && node.confirmation_notes && <p className="aText">{node.confirmation_notes}</p>}
+          {(stale || (changedAttempt && locks.dirty)) && (
+            <div className="aStack">
+              <p className="aMessage err">
+                다른 곳에서 회차가 변경되었습니다. 새 값을 확인하고 다시 입력하세요.
+              </p>
+              <button
+                className="btn"
+                onClick={() => {
+                  clear()
+                  setBase(job.current_attempt)
+                }}
+              >
+                내 입력을 지우고 현재 값 보기
+              </button>
+            </div>
+          )}
+        </fieldset>
+      </div>
+      <div className="aFoot">
+        <Message state={request} />
+        {locks.dirty && (
+          <button
+            className="link"
+            disabled={request.pending}
+            onClick={() => {
+              clear()
+              setBase(job.current_attempt)
+              request.setError('')
+            }}
+          >
+            입력 취소
+          </button>
+        )}
+        <div className="row wrap">
+          {!human && !change && canDo && job.can_execute && (
+            <button
+              className={'btn ' + (!attempt || job.result_stale ? 'primary' : '')}
+              disabled={
+                needsModel ||
+                !saved ||
+                request.pending ||
+                stale ||
+                locks.dirty ||
+                job.tool_connection_required
+              }
+              onClick={async () => {
+                if (
+                  attempt &&
+                  !(await ask(
+                    '작업을 다시 실행할까요?',
+                    '“' + node.name + '”을 새로 실행합니다. 이전 시도와 판정은 기록에 남습니다.',
+                    '다시 실행',
+                  ))
+                )
+                  return
+                execute('execute_job', {
+                  ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
+                })
+              }}
+            >
+              <Play size={15} />
+              {attempt ? '다시 실행' : binding ? 'API 실행' : '작업 실행'}
+            </button>
+          )}
+          {canDo &&
+            !done &&
+            change &&
+            !trial &&
+            job.can_request &&
+            operations &&
+            (!ongoing || (ongoing.state === 'ready' && ongoing.actor === data.actor_id)) && (
+              <button
+                className="btn primary"
+                disabled={request.pending || stale || !saved}
+                onClick={prepare}
+              >
+                요청 확인
+              </button>
+            )}
+          {shouldDecide && (
+            <button
+              className="btn primary"
+              disabled={
+                request.pending || !hasVerdict || !saved || changedText || stale || changedAttempt
+              }
+              onClick={decide}
+            >
+              <Check size={16} />
+              {human ? '판정 기록' : '결과 확정'}
+            </button>
+          )}
+          {(!canDo || done) && !past && !finished && next && (
+            <button className="btn primary" disabled={request.pending} onClick={() => pick(next.node.id)}>
+              다음 작업
+              <ArrowRight size={15} />
+            </button>
+          )}
+          {complete && !finished && <small>필수 작업을 모두 마쳤습니다.</small>}
+          {!saved && <small>입력을 먼저 저장하세요.</small>}
+          {changedText && <small>검토 본문을 먼저 저장하세요.</small>}
+        </div>
+      </div>
+      {intent && (
+        <Modal
+          title={node.request_contract?.confirmation_title || '변경 요청 확인'}
+          close={() => setIntent(null)}
+        >
+          <div className="aStack">
+            <h3>{node.name}</h3>
+            <p>{intent.request.impact || '대상 시스템의 상태를 변경하는 요청입니다.'}</p>
+            <div className="aResult">
+              <pre tabIndex={0}>
+                {JSON.stringify(intent.request.inputs || job.effective_inputs, null, 2)}
+              </pre>
+            </div>
+            <p>요청 사유 · {intent.request.request_reason || '미기재'}</p>
+            {canDispatch ? (
+              <p>요청자·시각·사유가 기록됩니다. 완료 보고 후 효과를 별도로 확인하세요.</p>
+            ) : (
+              <p role="alert" className="aMessage err">
+                현재 요청을 전송할 수 없습니다. 창을 닫고 회차와 요청 상태를 다시 확인하세요.
+              </p>
+            )}
+            <div className="row">
+              <button className="btn" onClick={() => setIntent(null)}>
+                취소
+              </button>
+              <button
+                className="btn primary"
+                disabled={request.pending || !canDispatch}
+                onClick={dispatch}
+              >
+                요청 보내기
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
