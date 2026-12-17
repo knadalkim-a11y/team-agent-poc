@@ -12,7 +12,7 @@
 
 ## 다음 하나
 
-**[63번 독립 실행판](../standalone/README.md)의 현장 전환 조건을 확인한다.** `codex/ees-standalone-react-fastapi`에서 개발했다. [합성 자료로 검증](../evals/standalone-63-20261217.md)했으며 main 병합과 사내 전환은 하지 않았다. 승인된 환경에서 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 대조한다. 기존 저장소를 유지하고 두 서버에서 같은 업무를 중복 실행하지 않는다.
+**[63번 독립 실행판](../standalone/README.md)의 화면을 다듬는다.** [검증한 업무 지도와 작업 상세](../evals/standalone-63-20261217.md)를 기준으로 그래프의 가독성과 선택한 작업의 정보 위계를 비교한다. 사내 적용본은 그대로다. 전환 전에는 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 확인한다.
 
 <a id="delivery-plan"></a>
 

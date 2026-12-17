@@ -4,7 +4,7 @@
 
 지금은 [업무 지도](docs/07-team-quickstart.md#workspace-63)에서 게시된 절차를 탐색하고 한 GSOP씩 실행합니다. 장기적으로는 여러 절차를 명시적인 인계 조건으로 연결해 **하나의 목적을 가진 업무 한 건**으로 수행합니다. [제품 철학과 핵심 가치](#product-values) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
-**이 브랜치에서 먼저 볼 곳**은 [63번 독립 실행판](standalone/README.md)입니다. `standalone/`만으로 React 화면과 FastAPI 서버를 빌드하고 실행합니다. [실제 화면과 검증 결과](evals/standalone-63-20261217.md) · [계정과 업무 기록 이관](standalone/README.md#migration) · [설계 범위](docs/specs/workflow-knowledge.md#standalone-63)
+**새 기능 개발의 기준은 [63번 독립 실행판](standalone/README.md)입니다.** `standalone/`만으로 React 화면과 FastAPI 서버를 빌드하고 실행합니다. [실제 화면과 검증 결과](evals/standalone-63-20261217.md) · [계정과 업무 기록 이관](standalone/README.md#migration) · [설계 범위](docs/specs/workflow-knowledge.md#standalone-63)
 
 아래의 Native 구성과 기존 배포 절차는 사내 적용본의 유지·복구를 위해 남깁니다. 기존 사내 업무 플랫폼 PoC에서는 개발 경험이 없는 EES 팀원도 브라우저에서 사내 문서를 찾고, 게시된 절차에 따라 업무를 수행하고 결과를 확인할 수 있습니다. [Open WebUI](https://github.com/open-webui/open-webui) 0.11.3 위에 업무 절차의 작성·게시·실행·판정 계층을 얹었고, 인증·대화·첨부·모델 연결은 Open WebUI의 것을 그대로 씁니다.
 
@@ -12,7 +12,7 @@
 - **관리자·시스템 담당자**는 업무 절차(단계 › 작업)를 작성해 게시하고, 서비스 API 명세를 등록해 작업에 연결합니다.
 - **AI**는 대화에서 업무 상태를 읽고 입력 칸을 채워 제안하며 다음 할 일을 안내합니다. 확정과 저장·게시는 사람이 합니다.
 
-![업무 지도에서 시스템과 셋업·운영·장애대응별로 게시된 절차를 탐색하는 화면](evals/artifacts/workspace-63-20261217/map.png)
+![독립 실행판 업무 지도에서 시스템과 셋업·운영·장애대응별로 게시된 절차를 탐색하는 화면](evals/artifacts/standalone-63-20261217/map.png)
 
 [절차의 단계와 작업](evals/artifacts/workspace-63-20261217/native1440-tab.png) · [API 결과가 쓰이는 곳](evals/artifacts/workspace-63-20261217/apis.png) · [실행 당시의 시도](evals/artifacts/workspace-63-20261217/attempts.png) · [절차 작성과 도구 등록](evals/artifacts/api-tools-20261113/README.md). 모두 개발 환경의 합성 자료입니다.
 
