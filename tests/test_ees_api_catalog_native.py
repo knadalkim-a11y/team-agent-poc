@@ -1261,7 +1261,7 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.assertEqual(second['snapshot']['argument_sources']['id']['attempt_id'], first['id'])
         self.assertEqual(second['snapshot']['argument_sources']['id']['job_id'], first['job_id'])
 
-    def open_published_job(self, **job):
+    def open_published_job(self, *, trial=False, **job):
         """Older published procedures can have no execution_scope."""
         created = self.command('create_workflow', name='지그 정기점검', system_id='EMS')
         key = created['workflow_id']
@@ -1279,7 +1279,11 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.landing()
         self.inside('[data-space=guide]')
         self.inside('.library .jump')
-        self.button('수행 준비')
+        if trial:
+            self.button('편집·시험', '.bookHead')
+            self.button('시험', '.bar')
+        else:
+            self.button('수행 준비')
         self.wait(self.root + ".querySelector('.aPrep .btn.primary')")
         return key
 
@@ -1393,3 +1397,46 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.assertEqual(run['jobs']['j']['status'], 'completed')
         self.assertEqual(run['jobs']['j']['decisions'][0]['attempt_id'], run['jobs']['j']['current_attempt'])
         self.assertEqual(len(http.requests), 1)
+
+    def test_trial_loads_required_choices_in_this_window_without_creating_a_run(self):
+        key = self.open_published_job(
+            trial=True, mode='human', result_block='human_confirm',
+            inputs=[{'id': 'target', 'name': '담당 시스템', 'type': 'single', 'required': True,
+                     'options_source': 'common', 'options_query': {'kind': 'systems'}}])
+        self.button('시험 시작', '.aPrep')
+        selector = '.aPaper select[aria-label="담당 시스템 *"]'
+        self.wait(self.root + ".querySelector(" + json.dumps(selector) + ")?.innerText.includes('EMS')")
+        self.choose(selector, json.dumps('EMS'), root=self.root)
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        self.button('완료', '.aChoices')
+        self.button('판정 기록')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.button('편집으로', '.bar')
+        self.button('시험', '.bar')
+        self.button('이전 시험 계속', '.aPrep')
+        self.wait(self.root + ".querySelector('.aRoad .done')")
+        self.assertEqual(self.state(workflow_id=key)['runs'], [])
+        self.assertFalse(self.browser.evaluate(self.root + ".textContent.includes('try_window')"))
+
+    def test_existing_iso_dates_are_visible_and_keep_offsets_until_edited(self):
+        key = self.open_published_job(
+            mode='human', result_block='human_confirm',
+            inputs=[{'id': 'due', 'name': '점검일', 'type': 'datetime'},
+                    {'id': 'at', 'name': '인계 시각', 'type': 'datetime'},
+                    {'id': 'note', 'name': '비고', 'type': 'text'}])
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelector('.aPaper:enabled [aria-label=점검일]')")
+        run_id = self.state(workflow_id=key)['runs'][0]['id']
+        before = self.state(run_id=run_id)['run']
+        values = {'due': '2026-10-02', 'at': '2026-10-02T09:00:00+09:00'}
+        self.command('save_inputs', before['revision'], run_id=run_id, inputs=values)
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + ".querySelector('.aPaper:enabled input[type=date]')?.value==='2026-10-02'")
+        actual = self.browser.evaluate(self.root + """.querySelector('.aPaper [aria-label="인계 시각"]').value""")
+        self.assertEqual(actual, values['at'])
+        self.field('비고', '인계 확인')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        run = self.state(run_id=run_id)['run']
+        self.assertEqual(run['inputs'], {**values, 'note': '인계 확인'})

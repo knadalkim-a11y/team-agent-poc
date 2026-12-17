@@ -202,6 +202,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           read,
           trial,
           bridge,
+          loadOptions: (query, signal) => bridge.inspect('options', { ...query, ...trialKey }, signal),
           offline,
         }}
       />

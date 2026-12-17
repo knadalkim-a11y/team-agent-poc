@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   choiceInputs,
   currentDecisions,
+  dateControl,
   editInput,
   parseValue,
   startingFactory,
@@ -210,4 +211,21 @@ test('choice queries use current typed dependencies and clear obsolete descendan
   })
   assert.equal(draft.status, 3)
   assert.match(choiceInputs(fields[2], fields, { status: '' }).issue, /상태/)
+})
+
+test('date controls never hide offsets, dates or server precision', () => {
+  const field = { type: 'datetime' }
+  assert.equal(dateControl(undefined), 'datetime-local')
+  for (const [value, control] of [
+    ['2026-10-02', 'date'],
+    ['2026-10-02T09:00', 'datetime-local'],
+    ['2026-10-02 09:00:01.120', 'datetime-local'],
+    ['2026-10-02T09:00:00+09:00', 'text'],
+    ['2026-10-02T09:00:00-0430', 'text'],
+    ['2026-10-02T00:00:00Z', 'text'],
+    ['2026-10-02T00:00:00.123456', 'text'],
+  ]) {
+    assert.equal(dateControl(value), control)
+    assert.equal(parseValue(value, field), value)
+  }
 })

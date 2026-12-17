@@ -14,6 +14,15 @@ export const inputTypes = {
   array: 'list',
   object: 'json_object',
 }
+// Only bind a native date control when it can represent the saved ISO value.
+// In particular, datetime-local would silently render an offset as empty.
+export function dateControl(value) {
+  if (!value) return 'datetime-local'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'date'
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(value)) return 'datetime-local'
+  return 'text'
+}
+
 export function parseValue(value, field) {
   const type = field.type
   if (value === '' || value == null) {

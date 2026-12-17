@@ -11,6 +11,7 @@ import {
   verifiedChange,
   choiceInputs,
   editInput,
+  dateControl,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
@@ -37,7 +38,7 @@ const labels = {
   list: 'JSON 목록',
   json_object: 'JSON 객체',
 }
-function Input({ field, value, change, people, options }) {
+function Input({ field, value, savedValue, change, people, options }) {
   const label = (field.name || field.id) + (field.required ? ' *' : '')
   const values = (options || field.options || []).map((v) =>
     typeof v === 'object' ? [v.id, v.label || v.name || v.id] : [v, v],
@@ -60,6 +61,7 @@ function Input({ field, value, change, people, options }) {
         ))}
       </div>
     )
+  const inputType = field.type === 'datetime' ? dateControl(savedValue) : 'text'
   const selection =
     field.type === 'boolean'
       ? [
@@ -79,17 +81,18 @@ function Input({ field, value, change, people, options }) {
       options={selection ? [['', '선택'], ...selection] : null}
       rows={['list', 'json_object'].includes(field.type) ? 3 : undefined}
       placeholder={field.description || labels[field.type] || '값 입력'}
-      type={field.type === 'datetime' ? 'datetime-local' : 'text'}
+      type={inputType}
+      step={inputType === 'datetime-local' ? 'any' : undefined}
     />
   )
 }
-function RemoteChoices({ bridge, query, ...props }) {
+function RemoteChoices({ loadOptions, query, ...props }) {
   const state = useLoad(async (signal) => {
     if (Object.keys(query.inputs).length) {
       await new Promise((resolve) => setTimeout(resolve, 200))
       if (signal.aborted) return []
     }
-    const result = await bridge.inspect('options', query, signal)
+    const result = await loadOptions(query, signal)
     return result.options || []
   }, [])
   if (state.value) return <Input {...props} options={state.value} />
@@ -111,13 +114,12 @@ function RemoteChoices({ bridge, query, ...props }) {
     </div>
   )
 }
-function JobInput({ run, node, values, bridge, ...props }) {
+function JobInput({ run, node, values, loadOptions, ...props }) {
   const { field } = props
-  const value = Object.hasOwn(values, field.id)
-    ? values[field.id]
-    : run.jobs[node.id].effective_inputs[field.id]
+  const savedValue = run.jobs[node.id].effective_inputs[field.id]
+  const value = Object.hasOwn(values, field.id) ? values[field.id] : savedValue
   if (!field.options_source || field.options_source === 'manual' || !['single', 'multi'].includes(field.type))
-    return <Input {...props} value={value} />
+    return <Input {...props} value={value} savedValue={savedValue} />
   const { inputs, issue } = choiceInputs(field, node.inputs, {
     ...run.jobs[node.id].effective_inputs,
     ...values,
@@ -131,7 +133,7 @@ function JobInput({ run, node, values, bridge, ...props }) {
       key={JSON.stringify([run.revision, query])}
       {...props}
       value={value}
-      bridge={bridge}
+      loadOptions={loadOptions}
       query={query}
     />
   )
@@ -277,6 +279,7 @@ export default function Task({
   ws,
   trial,
   bridge,
+  loadOptions,
   focus,
   focusAttempt,
   read,
@@ -561,7 +564,7 @@ export default function Task({
               {fields.map((f) => (
                 <JobInput
                   key={f.id}
-                  {...{ run, node, values, bridge }}
+                  {...{ run, node, values, loadOptions }}
                   field={f}
                   people={ws.people || []}
                   change={(v) => update(f.id, v)}
