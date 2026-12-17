@@ -13,7 +13,7 @@ import {
 import { closed, date, findText, receipts } from './model.js'
 import { actual } from './layout.js'
 import Network from './Network.jsx'
-import { Empty, JobIcon, SearchBox, Select, State, Tabs, useWork } from './shared.jsx'
+import { CheckLine, Empty, JobIcon, SearchBox, Select, State, Tabs, useWork } from './shared.jsx'
 import { Endpoint } from './Flow.jsx'
 
 function Record({ run }) {
@@ -150,6 +150,7 @@ function Record({ run }) {
                 </div>
               )}
               {job.instructions && <p className="instructions">{job.instructions}</p>}
+              <CheckLine job={job} />
               <h4>실행 시도 {attempts.length}건</h4>
               {focus ? (
                 <>

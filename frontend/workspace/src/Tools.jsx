@@ -199,7 +199,7 @@ function Uses({ tool, entry, choose }) {
               <ArrowUpRight size={14} />
             </button>
           </div>
-          <CheckLine text={job.confirmation} />
+          <CheckLine job={job} />
         </>
       )}
     </div>

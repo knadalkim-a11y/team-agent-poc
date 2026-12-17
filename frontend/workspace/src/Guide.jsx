@@ -294,7 +294,7 @@ function Reader({ proc, job, pick }) {
   const active = useRef()
   useEffect(() => {
     active.current?.scrollIntoView({ block: 'start' })
-  }, [job?.id])
+  }, [proc.id, proc.version, job.id])
   return (
     <section className="reader" aria-label="GSOP">
       <div className="row readerBar">
@@ -313,7 +313,7 @@ function Reader({ proc, job, pick }) {
       </div>
       <div className="readerBody">
         {proc.stages.map((stage) => (
-          <section key={stage.id}>
+          <section key={stage.id} ref={stage.jobs[0] === job ? active : null}>
             <h3>
               <span>{String(stage.number).padStart(2, '0')}</span>
               {stage.name}
@@ -323,7 +323,7 @@ function Reader({ proc, job, pick }) {
               <article
                 key={item.id}
                 className={item === job ? 'reading' : ''}
-                ref={item === job ? active : null}
+                ref={item === job && item !== stage.jobs[0] ? active : null}
               >
                 <button className="readTitle" onClick={() => pick(item, false)}>
                   {item.no} {item.name}
@@ -346,7 +346,7 @@ function Reader({ proc, job, pick }) {
                   </div>
                 )}
                 <Dependencies job={item} pick={(j) => pick(j, true)} />
-                <CheckLine text={item.confirmation} />
+                <CheckLine job={item} />
                 {item.api && (
                   <details>
                     <summary>연결한 API · 입력과 결과</summary>
@@ -424,7 +424,7 @@ function Task({ proc, job, pick }) {
         )}
         {job.op ? <Flow proc={proc} job={job} onPick={lookup} /> : <BindingList job={job} pick={lookup} />}
         {job.op && <Dependencies job={job} pick={lookup} />}
-        <CheckLine text={job.confirmation} />
+        <CheckLine job={job} />
       </div>
       <footer className="taskFoot">
         {job.op && (

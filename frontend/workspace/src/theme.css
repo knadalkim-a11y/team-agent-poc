@@ -436,6 +436,7 @@ kbd {
   color: var(--muted);
 }
 .check {
+  margin-top: 12px;
   font-size: 13.5px;
   align-items: flex-start;
   color: var(--text);
@@ -446,6 +447,17 @@ kbd {
 }
 .check b {
   white-space: nowrap;
+}
+.check span,
+.check ol {
+  white-space: pre-line;
+}
+.check ol {
+  margin: 0;
+  padding-left: 1.45em;
+}
+.check.note svg {
+  color: var(--muted);
 }
 .jump {
   padding: 10px 8px;

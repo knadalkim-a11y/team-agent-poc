@@ -7,6 +7,8 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  Info,
+  ListChecks,
   Search,
   Siren,
   Sparkles,
@@ -259,14 +261,34 @@ export function ProcedureLink({ proc, job, sub, onClick }) {
     </button>
   )
 }
-export function CheckLine({ text }) {
+export function CheckLine({ job }) {
   return (
-    text && (
-      <div className="check">
-        <Check size={15} />
-        <b>확인 기준</b>
-        <span>{text}</span>
-      </div>
-    )
+    <>
+      {job.check_items?.length > 0 && (
+        <div className="check">
+          <ListChecks size={15} />
+          <b>확인 항목</b>
+          <ol>
+            {job.check_items.map((name, index) => (
+              <li key={index}>{name}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {job.confirmation && (
+        <div className="check">
+          <Check size={15} />
+          <b>완료 기준</b>
+          <span>{job.confirmation}</span>
+        </div>
+      )}
+      {job.confirmation_notes && (
+        <div className="check note">
+          <Info size={15} />
+          <b>확정 후 참고</b>
+          <span>{job.confirmation_notes}</span>
+        </div>
+      )}
+    </>
   )
 }

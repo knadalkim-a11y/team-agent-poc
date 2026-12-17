@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from .ees_workflow_authoring import WorkflowError, _value
 from .ees_workflow_definition import SYSTEMS
+from .ees_workflow_workspace import human_check_items
 
 
 def _pick(obj, *keys):
@@ -96,7 +97,10 @@ class _Graph:
                 job = nodes[job_id]
                 deps = self.service._work_prerequisite_jobs(definition, job_id)
                 item = {**_pick(job, 'id', 'name'), 'mode': job.get('mode', 'human'),
-                        'instructions': _text(job, 'instructions'), 'confirmation': _text(job, 'confirmation_notes'),
+                        'instructions': _guidance(job),
+                        'confirmation': _text(job.get('completion'), 'rule'),
+                        'confirmation_notes': _text(job, 'confirmation_notes'),
+                        'check_items': [entry['name'] for entry in human_check_items(job)],
                         'deps': sorted(deps),
                         'block': job.get('result_block', 'human_confirm')}
                 if job.get('api_binding'):
@@ -105,7 +109,7 @@ class _Graph:
                     item['inputs'] = [field.get('name') or field['id'] for field in job.get('inputs', [])]
                 jobs.append(item)
             stages.append({**_pick(stage, 'id', 'name'), 'jobs': jobs,
-                           'instructions': _text(stage, 'instructions')})
+                           'instructions': _guidance(stage)})
         return {'name': definition['name'], 'description': _text(definition, 'description'),
                 'category': definition.get('category', 'ops'),
                 'mode': definition.get('mode', 'on_demand'), 'scope': definition.get('execution_scope'),
@@ -192,7 +196,18 @@ class _Graph:
 
 
 def _text(obj, key):
-    return obj[key] if isinstance(obj.get(key), str) else ''
+    return obj[key] if isinstance(obj, dict) and isinstance(obj.get(key), str) else ''
+
+
+def _guidance(node):
+    # Match jobGuidance in the existing editor, including older published snapshots.
+    instructions = _text(node, 'instructions').strip()
+    description = _text(node, 'description').strip()
+    if not instructions:
+        return description
+    if not description or instructions == description:
+        return instructions
+    return instructions + '\n\n' + description
 
 
 async def workspace_graph(service, user, run_id=''):

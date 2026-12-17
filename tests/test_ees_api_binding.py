@@ -82,6 +82,50 @@ class WorkflowApiBindingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(hidden['ok'], hidden)
         self.assertEqual((await self.service.workspace_graph(self.admin))['workflows'], [])
 
+    async def test_map_keeps_legacy_guidance_rules_and_notes_on_their_original_version(self):
+        _, key, definition = await self.prepare()
+        nodes = definition['nodes']
+        nodes['checks'].update(instructions='  ', description='설비와 지그의 상태를 확인합니다.')
+        nodes['lookup'].update(description='이전 조회 방법', confirmation_notes='확정 후 담당자에게 문의')
+        nodes['confirm'].update(instructions='등록 절차', description='등록 전 확인',
+                                completion={'rule': '접수 번호 발급', 'private': 'do-not-project'},
+                                confirmation_notes='확정 후 수정 불가')
+        nodes['checks']['children'].append('manual')
+        nodes['manual'] = {'id': 'manual', 'type': 'j', 'parent': 'checks', 'children': [], 'deps': [],
+                           'name': '점검', 'instructions': '설비 점검', 'description': '  설비 점검\n',
+                           'result_block': 'checklist', 'confirmation_items': [
+                               {'id': 'a', 'name': '실물 대조'}, {'id': 'b', 'name': '교체 일자 확인'}]}
+        saved = await self.work('save_draft', workflow_id=key, expected_revision=2,
+                                definition=definition, publication_state='published')
+        self.assertTrue(saved['ok'], saved)
+        started = await self.work('start_run', workflow_id=key, expected_revision=saved['revision'])
+        run = started['run']
+        stopped = await self.work('cancel_run', run_id=run['id'], expected_revision=run['revision'], reason='시험')
+        self.assertTrue(stopped['ok'], stopped)
+        nodes['checks'].update(instructions='변경 안내')
+        nodes['confirm']['completion']['rule'] = '새 완료 기준'
+        newer = await self.work('save_draft', workflow_id=key, expected_revision=saved['revision'],
+                                definition=definition, publication_state='published')
+        self.assertTrue(newer['ok'], newer)
+        data = await self.service.workspace_graph(self.admin, run['id'])
+        self.assertTrue(data['ok'], data)
+        current = data['workflows'][0]['stages'][0]
+        past = data['record']['stages'][0]
+        self.assertEqual(current['instructions'], '변경 안내\n\n설비와 지그의 상태를 확인합니다.')
+        self.assertEqual(current['jobs'][1]['confirmation'], '새 완료 기준')
+        self.assertEqual(past['instructions'], '설비와 지그의 상태를 확인합니다.')
+        lookup, confirm, manual = past['jobs']
+        self.assertEqual(lookup['instructions'], '이전 조회 방법')
+        self.assertEqual(lookup['confirmation'], '')
+        self.assertEqual(lookup['confirmation_notes'], '확정 후 담당자에게 문의')
+        self.assertEqual(confirm['instructions'], '등록 절차\n\n등록 전 확인')
+        self.assertEqual(confirm['confirmation'], '접수 번호 발급')
+        self.assertEqual(confirm['confirmation_notes'], '확정 후 수정 불가')
+        self.assertEqual(manual['instructions'], '설비 점검')
+        self.assertEqual(manual['check_items'], ['실물 대조', '교체 일자 확인'])
+        self.assertEqual(confirm['check_items'], [])
+        self.assertNotIn('do-not-project', json.dumps(data))
+
     async def test_map_keeps_historical_run_separate_from_republication_and_withdrawal(self):
         _, key, definition = await self.prepare()
         real = await self.work('start_run', workflow_id=key, expected_revision=2)
