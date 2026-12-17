@@ -1371,9 +1371,13 @@ class Workspace63NativeTests(IntegratedNativeCase):
             inputs=[{'name': 'line', 'in': 'body', 'type': 'string', 'required': True, 'label': '라인'}])
         key = self.open_published_job(
             mode='tool', result_block='change_request', human_confirmation=True, approval_count=0,
+            inputs=[{'id': 'line', 'name': '라인', 'type': 'text', 'required': True}],
             api_binding=dict(operation_id=api['id'], version=api['version'],
-                             inputs={'line': {'constant': 'A'}}, outputs=[]))
+                             inputs={'line': {'input': 'line'}}, outputs=[]))
         self.button('업무 시작', '.aPrep')
+        self.field('라인 *', 'A')
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
         self.field('요청 사유', '점검 완료')
         self.button('요청 확인')
         self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('요청 보내기')")
@@ -1397,6 +1401,22 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.assertEqual(run['jobs']['j']['status'], 'completed')
         self.assertEqual(run['jobs']['j']['decisions'][0]['attempt_id'], run['jobs']['j']['current_attempt'])
         self.assertEqual(len(http.requests), 1)
+
+        changed = self.command('save_inputs', run['revision'], run_id=run_id, inputs={'line': 'B'})
+        self.assertEqual(changed['run']['jobs']['j']['status'], 'review_required')
+        self.inside('[aria-label="회차 새로고침"]')
+        self.wait(self.root + """.querySelector('.aPaper:enabled [aria-label="요청 사유"]')""")
+        self.assertFalse(self.browser.evaluate("!!" + self.root + ".querySelector('.aChoices')"))
+        self.field('요청 사유', '라인 변경')
+        self.button('요청 확인')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('요청 보내기')")
+        self.assertEqual(http.requests, [('/backups', {'line': 'A'})])
+        with self.server.workflow._db() as db:
+            records = [json.loads(r[0]) for r in db.execute(
+                'SELECT data FROM work_external_requests WHERE run_id=?', (run_id,))]
+        self.assertCountEqual([r['state'] for r in records], ['effect_verified', 'ready'])
+        self.assertEqual(next(r['inputs'] for r in records if r['state'] == 'ready'), {'line': 'B'})
+        self.assertEqual(next(r['id'] for r in records if r['state'] == 'effect_verified'), request_id)
 
     def test_trial_loads_required_choices_in_this_window_without_creating_a_run(self):
         key = self.open_published_job(
@@ -1440,3 +1460,44 @@ class Workspace63NativeTests(IntegratedNativeCase):
         self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
         run = self.state(run_id=run_id)['run']
         self.assertEqual(run['inputs'], {**values, 'note': '인계 확인'})
+
+    def test_factory_excluded_run_can_finish_without_an_attempt(self):
+        self.command('save_factory', factory_id='f1', system_id='EMS', name='시험 공장', attributes={'tier': 'test'})
+        key = self.open_published_job(mode='human', result_block='human_confirm',
+            condition={'field': 'tier', 'op': 'eq', 'value': 'production'})
+        self.choose('.aPrep select[aria-label=공장]', 'f1', root=self.root)
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelector('.aPaper')?.innerText.includes('공장 조건 미충족')")
+        self.button('수행 마치기', '.bar')
+        self.wait(self.root + ".querySelector('.sheet')?.innerText.includes('제외 내역')")
+        self.button('마치기', '.sheet')
+        self.wait(self.root + ".querySelector('main')?.innerText.includes('실행 시도 0건')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['status'], 'completed')
+        self.assertEqual(run['jobs']['j']['status'], 'excluded')
+        self.assertEqual(run['progress']['total'], 0)
+        self.assertEqual(run['attempts'], [])
+        self.assertIn('수행 대상 없음', self.browser.evaluate(self.root + ".querySelector('.receiptHead').innerText"))
+        self.button('기록 목록', '.bar')
+        self.wait(self.root + ".querySelector('main')?.innerText.includes('수행 대상 없음')")
+
+    def test_authored_multi_saves_only_the_selected_tool_enum_value(self):
+        fixture, tool_id, record = self.phase3_authored_tool()
+        ui = fixture['draft']['input_ui']['doc_types']
+        schema = record['check']['input_schema']['properties']['doc_types']
+        field = {'id': 'doc_types', 'name': ui['label'], 'type': 'multi', 'scope': 'run',
+                 'required': True, 'source': {'shared_tool_id': tool_id}, 'authored_schema': schema,
+                 'options': [{'value': k, 'label': label} for k, label in ui['option_labels'].items()]}
+        key = self.open_published_job(
+            mode='tool', shared_tool_id=tool_id, result_block='human_confirm', human_confirmation=True,
+            inputs=[field], argument_bindings={'doc_types': {'input': 'doc_types'}},
+            completion={'rule': fixture['workflow']['criteria']})
+        self.button('업무 시작', '.aPrep')
+        self.wait(self.root + ".querySelectorAll('.aPaper .aTick input:enabled').length === 3")
+        self.inside('.aPaper .aTick:nth-of-type(2) input')
+        self.wait(self.root + ".querySelectorAll('.aPaper .aTick input:checked').length === 1")
+        self.button('입력 저장')
+        self.wait(self.root + ".querySelector('[data-perform63]').innerText.includes('입력을 저장했습니다')")
+        run = self.state(run_id=self.state(workflow_id=key)['runs'][0]['id'])['run']
+        self.assertEqual(run['inputs']['doc_types'], ['test_result'])
+        self.assertEqual(run['attempts'], [])

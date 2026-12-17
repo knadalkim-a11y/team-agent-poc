@@ -3,6 +3,7 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
+  CircleMinus,
   FlaskConical,
   History,
   LockKeyhole,
@@ -19,6 +20,7 @@ import {
   assertVersion,
   newId,
   canStartAt,
+  canFinishRun,
   availableJob,
   progressText,
 } from './actions.js'
@@ -379,7 +381,8 @@ function Run(props) {
   const road = useRef()
   const selected = jobs.find((j) => j.node.id === jid) || initial
   const finished = closed(run)
-  const complete = progress.remaining === 0 && progress.total > 0
+  const complete = canFinishRun(run, jobs)
+  const allExcluded = complete && progress.total === 0
   const unlocked = (id) => availableJob(run, id)
   const pick = (key, attemptId = '') => {
     if (key === jid || locks.pending) return
@@ -475,11 +478,13 @@ function Run(props) {
         )}
         <div className="aLayout" ref={road} inert={offline}>
           <Road title="작업 순서" count={progressText(progress)}>
-            <progress
-              aria-label="업무 진행률"
-              value={progress.completed + progress.confirmed_partial}
-              max={Math.max(1, progress.total)}
-            />
+            {!allExcluded && (
+              <progress
+                aria-label="업무 진행률"
+                value={progress.completed + progress.confirmed_partial}
+                max={Math.max(1, progress.total)}
+              />
+            )}
             {stages.map((s) => (
               <section key={s.node.id}>
                 <div className="aGroup">
@@ -487,13 +492,23 @@ function Run(props) {
                     {String(s.no).padStart(2, '0')}　{s.node.name}
                   </b>
                   <small>
-                    {s.items.filter((j) => run.jobs[j.node.id]?.status === 'completed').length}/
-                    {s.items.filter((j) => run.jobs[j.node.id]?.status !== 'excluded').length}
+                    {s.items.length > 0 && s.items.every((j) => run.jobs[j.node.id]?.status === 'excluded')
+                      ? '대상 없음'
+                      : s.items.filter((j) => run.jobs[j.node.id]?.status === 'completed').length +
+                        '/' +
+                        s.items.filter((j) => run.jobs[j.node.id]?.status !== 'excluded').length}
                   </small>
                 </div>
                 {s.items.map(({ node, no }) => {
                   const done = run.jobs[node.id]?.status === 'completed'
-                  const Glyph = done ? CheckCircle2 : unlocked(node.id) ? Circle : LockKeyhole
+                  const excluded = run.jobs[node.id]?.status === 'excluded'
+                  const Glyph = done
+                    ? CheckCircle2
+                    : excluded
+                      ? CircleMinus
+                      : unlocked(node.id)
+                        ? Circle
+                        : LockKeyhole
                   return (
                     <button
                       className={'aLink ' + (done ? 'done' : '')}
@@ -579,7 +594,11 @@ function Run(props) {
           <div className="aStack">
             <b>{run.definition.name}</b>
             {ending === 'close_run' ? (
-              <p>완료한 작업의 판정과 결과를 기록하고 이번 회차를 마칠까요?</p>
+              <p>
+                {allExcluded
+                  ? '모든 작업이 수행 조건에서 제외되었습니다. 제외 내역을 남기고 이번 회차를 마칠까요?'
+                  : '완료한 작업의 판정과 결과를 기록하고 이번 회차를 마칠까요?'}
+              </p>
             ) : (
               <Field label="취소 사유" rows={3} value={reason} change={setReason} />
             )}

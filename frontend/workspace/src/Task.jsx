@@ -12,6 +12,8 @@ import {
   choiceInputs,
   editInput,
   dateControl,
+  optionValue,
+  currentRequest,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
@@ -40,15 +42,16 @@ const labels = {
 }
 function Input({ field, value, savedValue, change, people, options }) {
   const label = (field.name || field.id) + (field.required ? ' *' : '')
-  const values = (options || field.options || []).map((v) =>
-    typeof v === 'object' ? [v.id, v.label || v.name || v.id] : [v, v],
-  )
+  const values = (options || field.options || []).map((v) => {
+    const id = optionValue(v)
+    return [id, v?.label || v?.name || String(id)]
+  })
   if (field.type === 'multi')
     return (
       <div>
         <b>{label}</b>
         {values.map(([k, name]) => (
-          <label className="aTick" key={k}>
+          <label className="aTick" key={JSON.stringify(k)}>
             <input
               type="checkbox"
               checked={(value || []).includes(k)}
@@ -441,9 +444,7 @@ export default function Task({
     (!human && each
       ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
       : selection !== '')
-  const ongoing = operations?.requests
-    ?.filter((r) => r.job_id === node.id && !['cancelled', 'failed', 'rejected'].includes(r.state))
-    .at(-1)
+  const ongoing = currentRequest(operations?.requests, node.id, job)
   const updateRequest = (action) =>
     request.run(async () => {
       if (action === 'request_approve' && !window.confirm('“' + node.name + '” 변경 요청을 승인할까요?'))
@@ -544,6 +545,9 @@ export default function Task({
             </div>
           )}
           {binding && <Operation {...{ flow, run, node, op, job, pick }} />}
+          {job.status === 'excluded' && (
+            <p className="aHint">이번 회차의 수행 조건에 해당하지 않아 제외된 작업입니다.</p>
+          )}
           {job.reason && <p className="aHint">{job.reason}</p>}
           {(job.permission_reason || (!run.can_write && !finished)) && (
             <p className="aHint">
@@ -593,9 +597,12 @@ export default function Task({
               all={attempts}
             />
           )}
-          {!past && job.result_stale && (
+          {!past && (job.result_stale || job.status === 'review_required') && (
             <p className="aMessage err">
-              입력 또는 원천 결과가 변경되었습니다. 다시 수행한 뒤 결과를 확인하세요.
+              입력 또는 원천 결과가 변경되었습니다.{' '}
+              {change
+                ? '이전 요청은 기록에 남습니다. 변경된 값을 확인하고 새 요청을 준비하세요.'
+                : '다시 수행한 뒤 결과를 확인하세요.'}
             </p>
           )}
           {!past && checks.length > 0 && (
@@ -637,7 +644,7 @@ export default function Task({
                         요청 승인
                       </button>
                     )}
-                  {['approval_pending', 'ready'].includes(ongoing.state) &&
+                  {['approval_pending', 'prepared', 'ready'].includes(ongoing.state) &&
                     ongoing.actor === data.actor_id &&
                     job.can_request && (
                       <button className="btn" onClick={() => updateRequest('request_cancel')}>

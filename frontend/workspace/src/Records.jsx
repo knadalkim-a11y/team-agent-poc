@@ -16,6 +16,10 @@ import Network from './Network.jsx'
 import { CheckLine, Empty, JobIcon, SearchBox, Select, State, Tabs, useWork } from './shared.jsx'
 import { Endpoint } from './Flow.jsx'
 
+function runProgress(run) {
+  return run.total === 0 ? '수행 대상 없음' : run.completed + ' / ' + run.total + '개 완료'
+}
+
 function Record({ run }) {
   const { Header, data, route, patch, guide, launch } = useWork()
   const record = data.record
@@ -71,7 +75,8 @@ function Record({ run }) {
         </div>
         <h2>{title}</h2>
         <small>
-          실행 {run.id} · {run.completed} / {run.total}개 완료{!run.published ? ' · 이전 게시본' : ''}
+          실행 {run.id} · {runProgress(run)}
+          {!run.published ? ' · 이전 게시본' : ''}
         </small>
       </div>
       {route.diagram ? (
@@ -215,7 +220,11 @@ function Record({ run }) {
                   )}
                 </>
               ) : (
-                <p>아직 저장된 시도가 없습니다.</p>
+                <p>
+                  {job.status === 'excluded'
+                    ? '수행 조건에서 제외되어 실행 시도가 없습니다.'
+                    : '아직 저장된 시도가 없습니다.'}
+                </p>
               )}
             </section>
           )}
@@ -295,9 +304,7 @@ export default function Records() {
               </span>
               <span>
                 {date(run.created_at)}
-                <small>
-                  {run.completed} / {run.total}개 완료
-                </small>
+                <small>{runProgress(run)}</small>
               </span>
               <State value={run.review && !closed(run) ? 'review_required' : run.status} />
               <ChevronRight size={15} />

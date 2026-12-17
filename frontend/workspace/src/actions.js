@@ -23,6 +23,12 @@ export function dateControl(value) {
   return 'text'
 }
 
+export function optionValue(option) {
+  if (option == null || typeof option !== 'object') return option
+  // Shared-tool enums use {value, label}. Workspace choices use {id, name}.
+  return Object.hasOwn(option, 'id') ? option.id : option.value
+}
+
 export function parseValue(value, field) {
   const type = field.type
   if (value === '' || value == null) {
@@ -32,7 +38,7 @@ export function parseValue(value, field) {
   if (type === 'single') {
     if (field.options_source && field.options_source !== 'manual') return value
     // Select elements return strings. Retain numeric IDs, including zero.
-    const ids = (field.options || []).map((o) => (typeof o === 'object' ? o.id : o))
+    const ids = (field.options || []).map(optionValue)
     if (ids.includes(value)) return value
     return ids.find((id) => String(id) === value) ?? value
   }
@@ -107,6 +113,22 @@ export function currentDecisions(job) {
   if (job.result_stale || job.status === 'review_required') return []
   return job.decisions.filter((d) => d.attempt_id === job.current_attempt)
 }
+export function currentRequest(requests, jobId, job) {
+  // The server returns UUID order. Unresolved dispatches take precedence
+  // over a prepared request and over any history of completed changes.
+  const same = (requests || []).filter((r) => r.job_id === jobId)
+  const active = same.find((r) =>
+    ['requested', 'accepted', 'running', 'reported_complete', 'unknown'].includes(r.state),
+  )
+  if (active) return active
+  const prepared = same
+    .filter((r) => ['prepared', 'approval_pending', 'ready'].includes(r.state))
+    .sort((a, b) => b.created_at - a.created_at)[0]
+  if (prepared) return prepared
+  if (job.status === 'review_required' || job.result_stale) return undefined
+  return same.find((r) => r.state === 'effect_verified' && r.attempt_id === job.current_attempt)
+}
+
 export function verifiedChange(job, attempt) {
   return !!(
     attempt &&
@@ -298,7 +320,19 @@ export function assertVersion(workflow, action) {
 }
 // The backend total already omits excluded jobs. A confirmed partial can
 // release its dependants, but must remain distinct from a completed result.
+export function canFinishRun(run, jobs) {
+  return (
+    run.progress.remaining === 0 &&
+    jobs.length > 0 &&
+    jobs.every(({ node }) => {
+      const job = run.jobs[node.id]
+      return job && (['completed', 'excluded'].includes(job.status) || job.partial_confirmed === true)
+    })
+  )
+}
+
 export function progressText({ completed, total, confirmed_partial = 0, excluded = 0 }) {
+  if (total === 0 && excluded > 0) return '전체 ' + excluded + '개 제외'
   return [
     completed + ' / ' + total + ' 완료',
     confirmed_partial && '부분 확정 ' + confirmed_partial,

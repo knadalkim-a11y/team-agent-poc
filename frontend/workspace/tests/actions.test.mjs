@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  canFinishRun,
+  currentRequest,
+  optionValue,
   choiceInputs,
   currentDecisions,
   dateControl,
@@ -228,4 +231,51 @@ test('date controls never hide offsets, dates or server precision', () => {
     assert.equal(dateControl(value), control)
     assert.equal(parseValue(value, field), value)
   }
+})
+
+test('authored and ordinary choices keep their typed IDs and labels are never submitted', () => {
+  const options = [
+    { value: 'spec', label: '점검서' },
+    { value: 0, label: '0호기' },
+    { value: false, label: '아니오' },
+    { id: '09', name: '문서' },
+    'raw',
+  ]
+  assert.deepEqual(options.map(optionValue), ['spec', 0, false, '09', 'raw'])
+  assert.equal(parseValue('0', { type: 'single', options }), 0)
+  assert.deepEqual(parseValue([optionValue(options[0])], { type: 'multi', options }), ['spec'])
+})
+test('active requests take precedence over old verified effects regardless of UUID order', () => {
+  const job = { current_attempt: 'a', status: 'waiting_confirmation' }
+  const verified = { job_id: 'j', attempt_id: 'a', state: 'effect_verified' }
+  const draft = { job_id: 'j', state: 'approval_pending', created_at: 3 }
+  const sent = { job_id: 'j', state: 'accepted' }
+  assert.equal(currentRequest([verified], 'j', job), verified)
+  const stale = { ...job, status: 'review_required' }
+  assert.equal(currentRequest([verified], 'j', stale), undefined)
+  assert.equal(currentRequest([verified], 'j', { ...job, result_stale: true }), undefined)
+  assert.equal(currentRequest([verified], 'j', { ...job, current_attempt: 'b' }), undefined)
+  assert.equal(currentRequest([draft, { ...draft, created_at: 1 }, verified], 'j', stale), draft)
+  for (const state of ['accepted', 'requested', 'running', 'reported_complete', 'unknown']) {
+    const active = { ...sent, state }
+    assert.equal(currentRequest([active, draft, verified], 'j', stale), active)
+  }
+  assert.equal(currentRequest([sent], 'k', stale), undefined)
+  assert.equal(currentRequest([{ ...sent, state: 'rejected' }], 'j', stale), undefined)
+})
+test('a non-empty run with all jobs excluded can end, an empty or blocked one cannot', () => {
+  const jobs = [{ node: { id: 'j' } }]
+  const run = {
+    progress: { remaining: 0, total: 0, excluded: 1, completed: 0 },
+    jobs: { j: { status: 'excluded' } },
+  }
+  assert.equal(canFinishRun(run, jobs), true)
+  assert.equal(progressText(run.progress), '전체 1개 제외')
+  assert.equal(canFinishRun(run, []), false)
+  assert.equal(canFinishRun({ ...run, jobs: {} }, jobs), false)
+  assert.equal(canFinishRun({ ...run, jobs: { j: { status: 'blocked' } } }, jobs), false)
+  assert.equal(
+    canFinishRun({ ...run, jobs: { j: { status: 'partial', partial_confirmed: true } } }, jobs),
+    true,
+  )
 })
