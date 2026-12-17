@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 · 독립 실행판의 63번과 65번 화면 비교
+
+[63번 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/197)에서 분기해 선택한 작업의 입력과 전달, 실행 진척을 구분했다. 짧은 화면에서 관계도 하단 버튼이 탭을 덮는 문제도 수정했다. [프런트엔드 변경](https://github.com/knadalkim-a11y/team-agent-poc/commit/58447c9ad8bcbcecec061086a02d5907adee3f2a) · [비교 화면과 검증](evals/unified-65-20261217.md). 사내 배포 상태는 유지한다.
+
 ## 2026-12-17 · React와 FastAPI로 63번 독립 실행판 구축
 
 기존 설치본과 자료를 보존하면서 [독립 실행판](standalone/README.md)을 새 브랜치에서 개발했다. 로그인부터 절차·도구 등록, 시험과 수행, 결과 출처 확인까지 63번 안에서 처리한다. 업무·계정 백업 사본으로 새 저장소를 만들고, API와 모델은 별도로 연결한다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/982706dd54ce662079a63910a47116833d727284) · [설계](docs/specs/workflow-knowledge.md#standalone-63) · [화면·이관·복구 검증](evals/standalone-63-20261217.md)

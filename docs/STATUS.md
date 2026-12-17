@@ -12,7 +12,7 @@
 
 ## 다음 하나
 
-**[63번 독립 실행판](../standalone/README.md)의 화면을 다듬는다.** [검증한 업무 지도와 작업 상세](../evals/standalone-63-20261217.md)를 기준으로 그래프의 가독성과 선택한 작업의 정보 위계를 비교한다. 사내 적용본은 그대로다. 전환 전에는 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 확인한다.
+**[63번과 65번의 입력·전달 표시](../evals/unified-65-20261217.md)를 비교한다.** [63번 독립 실행판](../standalone/README.md)은 [#197](https://github.com/knadalkim-a11y/team-agent-poc/pull/197)로 `main`에 병합했다. [65번](mockups/ees-work/unified-20261216/README.md#comparison-65)은 별도 디자인 브랜치에 있다. 사내 적용본은 그대로다. 전환 전에는 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 확인한다.
 
 <a id="delivery-plan"></a>
 
@@ -36,7 +36,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | 64번은 별도 비교판 | [63번](mockups/ees-work/design-mock-63-unified.html) 지정 · 지도·절차·도구·실행 기록과 등록·수행 통합 | [#195 현장 결과](../evals/workspace-63-20261217.md#entry-63) · [독립 실행판 점검](#다음-하나) |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [65번 시각 비교](mockups/ees-work/design-mock-65-unified.html) | [63번](mockups/ees-work/design-mock-63-unified.html) 지정 · 지도·절차·도구·실행 기록과 등록·수행 통합 | [#195 현장 결과](../evals/workspace-63-20261217.md#entry-63) · [독립 실행판 점검](#다음-하나) |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
