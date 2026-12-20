@@ -18,6 +18,7 @@ MODULES = (
     "accounts",
     "app",
     "install",
+    "lan",
     "models",
     "service",
     "storage",

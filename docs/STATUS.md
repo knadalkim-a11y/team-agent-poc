@@ -4,6 +4,8 @@
 
 ## 사내 적용본
 
+- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 준비** — 운영 PC의 이전 주소를 재사용하고 71번에서 관리자·직원 계정을 새로 만든다. [#198](https://github.com/knadalkim-a11y/team-agent-poc/pull/198)의 첫 배포 명령은 PC 전용이다. 사내 적용 전이다.
+
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
 - **사내 적용 완료, 동료 확인 전** — 사용자 보고로 [47차](mockups/ees-work/handoff-20261214/README.md) [PR #190 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/190) `90e7209e302e` 적용을 확인했다. [전체 검사와 프로그램 생성](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49410024096)은 GitHub 기록이다. 현장 적용 일시는 미확인이다.
@@ -12,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 기존 관리 계정의 별도 8071 포트에서 표시되는 커밋을 대조하고 새 GSOP의 복수 API 연결과 담당자 확인을 시험한다. 기존 서비스와 저장소는 유지한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
+**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 기존 운영 PC의 사내 IP와 포트를 71번으로 전환하고 다른 PC에서 새 직원 계정으로 접속해 담당 시스템의 GSOP를 확인한다. 기존 프로그램과 자료는 복구할 수 있도록 보존한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
 
 <a id="delivery-plan"></a>
 
@@ -36,7 +38,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html) | 70번 구성과 71번 API 연결을 반영한 [독립 실행판](../standalone/README.md) | 실습용 ZIP 사내 기동과 사용자 검토 |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html) | 70번 구성과 71번 API 연결을 반영한 [독립 실행판](../standalone/README.md) | 기존 주소 전환과 직원 PC 접속 확인 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |

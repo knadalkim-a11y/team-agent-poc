@@ -1,4 +1,4 @@
-"""The -Workflow switch manages a separate instance; no Native process or DB operations."""
+"""Operate Workflow 71 separately or hand over the existing managed PC listener."""
 
 import argparse
 import http.client
@@ -18,6 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ees_upgrade as upgrade
 import ees_workflow_archive as archive
 
+# Import the shared validator without putting standalone/tests ahead of the root test suite.
+sys.path.insert(0, str(upgrade.ROOT))
+from standalone.ees.lan import team_origin
+
 manager = upgrade.manager
 downloads = upgrade.downloads
 Error = upgrade.UpgradeError
@@ -32,8 +36,51 @@ def read(path):
     return value
 
 
+def check_team(address, config):
+    """Validate saved and newly selected endpoints against the signed operator config."""
+    if not isinstance(address, dict) or set(address) != {"host", "port"}:
+        raise Error("workflow_address_invalid")
+    try:
+        url = team_origin(address["host"], address["port"])
+    except ValueError:
+        raise Error("workflow_private_ipv4_required") from None
+    if not config or address["port"] != config["port"] or config["host"] not in (address["host"], "0.0.0.0"):
+        raise Error("workflow_address_changed")
+    return url
+
+
+def local_interface(host):
+    # Check the NIC, not DNS or a route to an outside service. No listening socket.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind((host, 0))
+    except OSError:
+        raise Error("workflow_ip_not_on_pc") from None
+
+
+def team_address(config, saved=None):
+    host, port = config["host"], config["port"]
+    if host == "0.0.0.0":
+        if saved:
+            check_team(saved, config)
+            try:
+                local_interface(saved["host"])
+                return saved
+            except Error:
+                pass  # An old DHCP lease is gone. Only an explicit upgrade may choose a new one.
+        value = input(f"기존 사내 접속 주소의 PC IPv4를 입력하세요 (등록된 포트 {port})  ").strip()
+        host, colon, suffix = value.removeprefix("http://").removesuffix("/").partition(":")
+        if colon and suffix != str(port):
+            raise Error("workflow_address_changed")
+    address = {"host": host, "port": port}
+    check_team(address, config)
+    local_interface(host)
+    return address
+
+
 def healthy(record):
-    conn = http.client.HTTPConnection("127.0.0.1", record["port"], timeout=2)
+    host = record.get("team", {}).get("host", "127.0.0.1")
+    conn = http.client.HTTPConnection(host, record["port"], timeout=2)
     try:
         conn.request("GET", "/api/health")
         result = conn.getresponse()
@@ -54,7 +101,10 @@ def identity(record):
 
 
 class Workflow:
-    def __init__(self, root, python, timeout=120, port=PORT):
+    def __init__(self, root, python, timeout=120, port=PORT, *, config=None):
+        self.config = config
+        self.recovery = None
+        self.launch_instance = None
         self.root = manager.states._safe(root, exists=False)
         self.python, self.timeout, self.port = python, timeout, port
         self.active = self.root / "active.json"
@@ -66,6 +116,8 @@ class Workflow:
             return None
         receipt = read(self.active)
         self.release(receipt)
+        if "team" in receipt:
+            check_team(receipt["team"], self.config)
         return receipt
 
     def release(self, receipt):
@@ -78,7 +130,11 @@ class Workflow:
         if not os.path.lexists(self.process):
             return None
         record = read(self.process)
-        if record["port"] != self.port or not archive.SHA.fullmatch(record["commit"]):
+        port = self.port
+        if "team" in record:
+            check_team(record["team"], self.config)
+            port = record["team"]["port"]
+        if record["port"] != port or not archive.SHA.fullmatch(record["commit"]):
             raise Error("workflow_process_invalid")
         if identity(record):
             return record
@@ -135,10 +191,17 @@ class Workflow:
 
     def start(self, receipt):
         self.stage = "workflow_start"
-        instance = secrets.token_hex(16)
+        instance = self.launch_instance = secrets.token_hex(16)
         flags = (subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
+        team = receipt.get("team")
+        if team:
+            check_team(team, self.config)
+        port = team["port"] if team else self.port
+        params = ["--instance", instance, "--port", str(port)]
+        if team:
+            params.extend(["--team-ip", team["host"]])
         process = subprocess.Popen(
-            self.command(receipt, "serve", "--instance", instance, "--port", str(self.port)),
+            self.command(receipt, "serve", *params),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             cwd=self.root, env=self.environment(), creationflags=flags, start_new_session=os.name != "nt",
         )
@@ -146,7 +209,9 @@ class Workflow:
             owner = manager.processes._identity(process.pid)
             if not manager.lock_owner(owner):
                 raise Error("workflow_start_failed")
-            record = dict(instance=instance, owner=owner, commit=receipt["commit"], port=self.port)
+            record = dict(instance=instance, owner=owner, commit=receipt["commit"], port=port)
+            if team:
+                record["team"] = team
             manager.write_json(self.process, record)
             deadline = time.monotonic() + self.timeout
             while process.poll() is None:
@@ -157,10 +222,94 @@ class Workflow:
                 time.sleep(.25)
             raise Error("workflow_start_failed")
         except BaseException:
-            (self.root / ("stop-" + instance)).touch(exist_ok=True)
+            marker = self.root / ("stop-" + instance)
+            marker.touch(exist_ok=True)
+            try:
+                process.wait(timeout=self.timeout)
+            except subprocess.TimeoutExpired:
+                raise Error("workflow_stop_timeout") from None
+            marker.unlink(missing_ok=True)
             raise
 
-    def apply(self, target, *, test_input=None):
+    def native_state(self):
+        """Return the verified restart inputs. Never infer process ownership from a port."""
+        config = self.config
+        registry = manager.read_registry(config)
+        manager.require_idle(registry)
+        if (registry.get("pending") or registry.get("launch_uncertain")
+                or registry.get("customization", {}).get("pending")):
+            raise Error("operation_incomplete")
+        env = manager.states.runtime_environment(config)
+        manager.selected_program(config, registry)
+        manager.selected_environment(config, registry["current"], env)
+        proc = registry.get("process")
+        if proc:
+            if (proc.get("host"), proc.get("port")) != (config["host"], config["port"]):
+                raise Error("native_address_mismatch")
+            if not manager.processes.verify_identity(proc):
+                raise Error("native_process_mismatch")
+            manager.processes.wait_healthy(proc, timeout=min(self.timeout, 8))
+        return registry, env
+
+    def serve_native(self, registry, env):
+        manager.require_stopped(self.config, registry)
+        manager.start_selected(self.config, registry["current"], env, registry,
+                               health_timeout=self.timeout)
+
+    def stop_native(self, registry):
+        self.stage = "native_stop"
+        manager.stop_registered(self.config, registry, upgrading=True)
+        manager.require_stopped(self.config, registry)
+        self.stage = "native_backup"
+        registry["last_backup"] = manager.states.backup_state(self.config)
+        manager.record(self.config, registry, "data_backup_verified")
+
+    def backup_workflow(self, previous):
+        archive.verify(self.release(previous), previous["commit"], previous["inventory"])
+        self.execute(previous, "backup", "--out", str(self.root / ("backup-" + secrets.token_hex(8))))
+
+    def recover(self, previous, running, native):
+        """Restore only verified services which this controller stopped."""
+        stage = self.stage
+        try:
+            active_process = self.inspect()
+            if active_process and active_process != running:
+                if not self.launch_instance or active_process.get("instance") != self.launch_instance:
+                    raise Error("workflow_process_mismatch")
+                self.stop()
+            if native:
+                registry, env = native
+                if not registry.get("process"):
+                    self.serve_native(registry, env)
+                    self.recovery = "native"
+            if running and not self.inspect():
+                self.start(previous)
+                self.recovery = "both" if self.recovery == "native" else "workflow"
+        except Exception as exc:
+            self.recovery = "check_required"
+            raise Error("workflow_recovery_required") from exc
+        finally:
+            self.stage = stage
+
+    def publish(self, target, previous):
+        # A failed launch must not replace the operator's last working rollback point.
+        self.stage = "workflow_activate"
+        if not previous or previous == target:
+            manager.write_json(self.active, target)
+            return
+        prior = self.root / "previous.json"
+        saved = read(prior) if os.path.lexists(prior) else None
+        manager.write_json(prior, previous)
+        try:
+            manager.write_json(self.active, target)
+        except BaseException:
+            if saved is None:
+                prior.unlink(missing_ok=True)
+            else:
+                manager.write_json(prior, saved)
+            raise
+
+    def apply(self, target, *, test_input=None, handover=False):
         previous = self.current()
         data = manager.states._safe(self.root / "data", exists=False)
         self.stage = "verify_release"
@@ -169,11 +318,30 @@ class Workflow:
             raise Error("workflow_data_missing")
         running = self.inspect()
         if running:
-            if not previous or previous["commit"] != running["commit"] or not healthy(running):
+            if (not previous or previous["commit"] != running["commit"]
+                    or previous.get("team") != running.get("team") or not healthy(running)):
                 raise Error("workflow_process_mismatch")
             if target == previous:
                 return False
-        else:
+
+        team = target.get("team")
+        native = None
+        if team:
+            self.stage = "workflow_address"
+            check_team(team, self.config)
+            local_interface(team["host"])
+            if not running or running.get("team") != team:
+                self.stage = "native_preflight"
+                registry, env = self.native_state()
+                if registry.get("process"):
+                    if not handover:
+                        raise Error("native_still_running")
+                    native = (registry, env)
+                elif not running or not running.get("team"):
+                    manager.require_stopped(self.config, registry)
+        elif previous and previous.get("team"):
+            raise Error("workflow_restore_address_changed")
+        elif not running:
             self.stage = "workflow_port"
             with socket.socket() as sock:
                 if os.name == "nt":
@@ -181,21 +349,65 @@ class Workflow:
                 else:
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 sock.bind(("127.0.0.1", self.port))
+
+        # Download, inventory, local IP and interactive admin setup all finish
+        # before the existing PC service is interrupted.
         if not data.exists():
             self.execute(target, "init", *(["--test-stdin"] if test_input else []), test_input=test_input)
         self.execute(target, "verify")
         if previous and previous != target:
             archive.verify(self.release(previous), previous["commit"], previous["inventory"])
-            if running:
-                self.stop()
-            backup = self.root / ("backup-" + secrets.token_hex(8))
-            self.execute(previous, "backup", "--out", str(backup))
-            manager.write_json(self.root / "previous.json", previous)
-        self.start(target)
-        manager.write_json(self.active, target)
+        self.launch_instance = None
+        try:
+            if previous and previous != target:
+                if running:
+                    self.stop()
+                self.backup_workflow(previous)
+            if native:
+                self.stop_native(native[0])
+            if team:
+                self.stage = "workflow_port"
+                manager.require_free_port(team)
+            self.start(target)
+            self.publish(target, previous)
+        except BaseException:
+            self.recover(previous, running, native)
+            raise
         return True
 
-    def run(self, action, config, commit):
+    def return_native(self):
+        """The independent database stays intact. No data or code is copied back."""
+        self.stage = "native_preflight"
+        previous = self.current()
+        if not previous or not previous.get("team"):
+            raise Error("workflow_not_shared")
+        registry, env = self.native_state()
+        running = self.inspect()
+        if running and (running.get("team") != previous["team"] or running["commit"] != previous["commit"]):
+            raise Error("workflow_process_mismatch")
+        if registry.get("process"):
+            if running:
+                raise Error("native_still_running")
+            return
+        if running:
+            archive.verify(self.release(previous), previous["commit"], previous["inventory"])
+            self.stop()
+        try:
+            self.backup_workflow(previous)
+            self.stage = "native_start"
+            self.serve_native(registry, env)
+        except BaseException:
+            # An uncertain or unhealthy launch may already own the port.
+            if running and not registry.get("process") and not registry.get("launch_uncertain"):
+                self.recover(previous, running, None)
+            raise
+
+    def run(self, action, config, commit, *, handover=False):
+        self.config = config
+        if action == "return-native":
+            self.return_native()
+            return {"running": True, "edition": "native", "commit": manager.program_result(
+                    manager.read_registry(config))["source_commit"], "address": "existing"}
         if action == "stop":
             self.stop()
         elif action == "start":
@@ -204,12 +416,18 @@ class Workflow:
                 raise Error("workflow_not_installed")
             self.apply(current)
         elif action == "restore":
-            self.apply(read(self.root / "previous.json"))
+            previous = read(self.root / "previous.json")
+            if previous.get("team") != (self.current() or {}).get("team"):
+                raise Error("workflow_restore_address_changed")
+            self.apply(previous)
         elif action == "upgrade":
             self.stage = "check_main"
             upgrade.checkout(commit)
             if upgrade.git("rev-parse", "origin/main")[1] != commit:
                 raise Error("checkout_changed")
+            self.stage = "workflow_address"
+            saved = (self.current() or {}).get("team")
+            selected = team_address(config, saved) if handover else saved
             self.stage = "workflow_select"
             if not (Path(config["state_root"]) / "github-update.dpapi").is_file():
                 raise Error("credentials_missing")
@@ -221,21 +439,29 @@ class Workflow:
                 outer = Path(temp) / "artifact.zip"
                 client.download_workflow(artifact, outer)
                 receipt = self.prepare(outer, commit)
+            if selected:
+                receipt["team"] = selected
             upgrade.checkout(commit)
-            self.apply(receipt)
+            self.apply(receipt, handover=handover)
         active = self.current() or {}
         process = self.inspect()
-        if process and (process["commit"] != active.get("commit") or not healthy(process)):
+        if process and (process["commit"] != active.get("commit")
+                        or process.get("team") != active.get("team") or not healthy(process)):
             raise Error("workflow_health_mismatch")
         if action not in ("status", "stop") and not process:
             raise Error("workflow_not_running")
+        if active.get("team"):
+            url = check_team(active["team"], config) + "/"
+        else:
+            url = f"http://127.0.0.1:{self.port}/"
         return {"running": bool(process), "commit": active.get("commit"), "edition": 71,
-                "url": f"http://127.0.0.1:{self.port}/"}
+                "address": "existing" if active.get("team") else "local", "url": url}
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("upgrade", "start", "status", "stop", "restore"))
+    parser.add_argument("action", choices=("upgrade", "start", "status", "stop", "restore", "return-native"))
+    parser.add_argument("--use-existing-address", action="store_true")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--commit")
     parser.add_argument("--timeout", type=int, default=120)
@@ -243,6 +469,8 @@ def main():
     args = parser.parse_args()
     server = None
     try:
+        if args.use_existing_address and args.action != "upgrade":
+            raise Error("invalid_action")
         if args.action == "upgrade" and not archive.SHA.fullmatch(args.commit or ""):
             raise Error("commit_required")
         config = manager.states.load_config(args.config)
@@ -250,10 +478,11 @@ def main():
             if manager.read_registry(config)["phase"] != "idle":
                 raise Error("operator_busy")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout)
-            result = server.run(args.action, config, args.commit)
+            result = server.run(args.action, config, args.commit, handover=args.use_existing_address)
         if args.summary:
-            print("EES result=ok edition=71 commit={} running={} url={}".format(
-                (result["commit"] or "-")[:12], str(result["running"]).lower(), result["url"]))
+            where = "address=existing" if result["address"] == "existing" else "url=" + result["url"]
+            print("EES result=ok edition={} commit={} running={} {}".format(
+                result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
         else:
             print(json.dumps(result))
         return 0
@@ -261,7 +490,8 @@ def main():
             http.client.HTTPException, subprocess.SubprocessError) as error:
         stage = server.stage if server else "configuration"
         code = getattr(error, "code", None) or "operation_failed"
-        print(f"EES result=failed edition=71 stage={stage} code={code}")
+        recovery = f" recovered={server.recovery}" if server and server.recovery else ""
+        print(f"EES result=failed edition=71 stage={stage} code={code}{recovery}")
         return 1
 
 

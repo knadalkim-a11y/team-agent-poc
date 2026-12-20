@@ -7,10 +7,11 @@ import secrets
 import socket
 import sys
 import tempfile
+from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ees_workflow_control import Workflow, archive
+from ees_workflow_control import Workflow, archive, manager, team_address, team_origin
 
 
 def require(condition):
@@ -19,7 +20,8 @@ def require(condition):
 
 
 def browse(server, commit, email, password):
-    conn = http.client.HTTPConnection("127.0.0.1", server.port, timeout=10)
+    address = server.current().get("team", dict(host="127.0.0.1", port=server.port))
+    conn = http.client.HTTPConnection(address["host"], address["port"], timeout=10)
     try:
         conn.request("GET", "/")
         response = conn.getresponse()
@@ -36,7 +38,91 @@ def browse(server, commit, email, password):
         conn.close()
 
 
-def check(folder, sha):
+def check_employee(address, email, password):
+    """Use two separate browser sessions, without recording test credentials or addresses."""
+    origin = team_origin(**address)
+    headers = {"Content-Type": "application/json", "X-EES-Request": "workspace", "Origin": origin}
+
+    def request(session, path, data, status=200):
+        conn = http.client.HTTPConnection(address["host"], address["port"], timeout=10)
+        try:
+            conn.request("POST", path, json.dumps(data), headers={**headers, **session})
+            reply = conn.getresponse()
+            require(reply.status == status)
+            result = json.loads(reply.read())
+            cookie = reply.getheader("set-cookie")
+            if cookie:
+                require("httponly" in cookie.lower() and "samesite=strict" in cookie.lower())
+                session.update(Cookie=cookie.split(";")[0])
+                session["X-EES-CSRF"] = result["csrf"]
+            return result
+        finally:
+            conn.close()
+
+    admin, staff = {}, {}
+    request({"Origin": "http://other.invalid"}, "/api/login", {}, 403)
+    request({"Host": "other.invalid"}, "/api/login", {}, 403)
+    request(admin, "/api/login", dict(email=email, password=password))
+    user = dict(name="Member", email="staff@example.test", role="user", enabled=True, expected_revision=0)
+    invitation = request(admin, "/api/admin/user", user)
+    temporary = invitation["temporary_password"]
+    member = request(staff, "/api/login", dict(email=user["email"], password=temporary))
+    require(member["user"]["must_change"] and staff["Cookie"] != admin["Cookie"])
+    changed = request(staff, "/api/password", dict(current=temporary, password=secrets.token_urlsafe(26)))
+    require(not changed["user"]["must_change"] and changed["user"]["id"] == invitation["id"])
+    request(staff, "/api/admin/user", user, 403)
+
+
+def check_handover(server, receipt, email, password):
+    """Bind a temporary private NIC on an isolated test machine. All stores are synthetic."""
+    for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
+        host = item[4][0]
+        try:
+            team_origin(host, 8080)
+        except ValueError:
+            continue
+        break
+    else:
+        raise RuntimeError("Team listener test requires a private IPv4 interface")
+
+    with socket.socket() as old, socket.socket() as restored:
+        old.bind((host, 0))
+        old.listen()
+        config = dict(host=host, port=old.getsockname()[1])
+        address = team_address(config)
+        target = dict(receipt, team=address)
+        server.config = config
+        registry = {"process": dict(address), "current": {}}
+
+        def stop_old(identity, **kwargs):
+            require(identity == address)
+            old.close()
+
+        def restore_old(*args, **kwargs):
+            restored.bind((host, config["port"]))
+            restored.listen()
+
+        # Use placeholder Native processes, never the developer's real registration.
+        # The lock-free fixture still exercises the manager's real port and stop checks.
+        with patch.object(server, "native_state", return_value=(registry, {})), \
+                patch.object(manager, "record"), \
+                patch.object(manager.processes, "stop_server", side_effect=stop_old), \
+                patch.object(manager.states, "backup_state", return_value={"verified": True}) as backup, \
+                patch.object(manager, "start_selected", side_effect=restore_old):
+            require(server.apply(target, handover=True))
+            require(backup.call_count == 1 and old.fileno() == -1)
+            require(server.run("status", config, None)["url"] == team_origin(**address) + "/")
+            browse(server, receipt["commit"], email, password)
+            check_employee(address, email, password)
+            server.stop()
+            require(server.run("start", config, None)["running"])
+            browse(server, receipt["commit"], email, password)
+            server.return_native()
+            require(not server.inspect() and restored.getsockname() == (host, config["port"]))
+    print("Workflow team address verified: port handover, host, origin, employee, restart, return")
+
+
+def check(folder, sha, *, team=False):
     with tempfile.TemporaryDirectory(prefix="ees-71-") as temp:
         root = Path(temp)
         app = root / "workflow71"
@@ -60,8 +146,10 @@ def check(folder, sha):
             require(not server.inspect())
             require(server.run("start", {}, None)["running"])
             browse(server, sha, email, password)
+            if team:
+                check_handover(server, receipt, email, password)
             server.stop()
-            require(not server.run("status", {}, None)["running"])
+            require(not server.run("status", server.config, None)["running"])
             # Never start a modified tree or a different commit's package.
             (server.release(receipt) / "app/web/dist/index.html").write_bytes(b"unverified")
             try:
@@ -79,5 +167,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--check-team", action="store_true")
     args = parser.parse_args()
-    check(args.folder, args.commit)
+    check(args.folder, args.commit, team=args.check_team)
