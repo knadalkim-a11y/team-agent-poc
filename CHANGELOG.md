@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · 사내 관리 명령에 71번 프로그램 추가
+
+기존 배포 과정은 Open WebUI만 패키징했다. [독립 앱 배포](standalone/README.md#windows-workflow)는 같은 main 전체 실행에서 검증한 별도 프로그램을 사용한다. 관리 명령에 `-Workflow`를 지정하면 기존 서비스와 데이터를 유지하고 71번의 설치, 기동, 상태, 중지와 프로그램 복원을 관리한다. [변경](https://github.com/knadalkim-a11y/team-agent-poc/commit/aebe616f98ebc8e2d00bfab8db48995dcf8574e9) · [배포 검증](evals/standalone-71-20261220.md#windows-delivery)
+
 ## 2026-12-20 · GSOP 작업별 API 연결과 담당자 확인
 
 [71번 독립 실행판](standalone/README.md)에서 한 작업에 여러 조회 API를 연결하고, 선별한 결과를 같은 작업과 다음 작업의 입력으로 전달한다. 확인 메모와 결과 출처를 기록하고, 실습용 데이터와 실행 환경은 별도 ZIP에서 만든다. [검증 범위](evals/standalone-71-20261220.md)
