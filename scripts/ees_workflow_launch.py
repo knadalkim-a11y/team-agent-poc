@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--instance")
     parser.add_argument("--port", type=int, default=8071)
+    parser.add_argument("--team-ip")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--test-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -46,10 +47,16 @@ def main():
         from ees.app import create_app
 
         assert args.command == "serve"
-        if not re.fullmatch(r"[0-9a-f]{32}", args.instance or "") or not 1024 <= args.port <= 65535:
+        if not re.fullmatch(r"[0-9a-f]{32}", args.instance or "") or not 1 <= args.port <= 65535:
             raise ValueError("Invalid instance or port.")
         commit = json.loads((release / "workflow.json").read_bytes())["commit"]
-        app = create_app(data, f"http://127.0.0.1:{args.port}")
+        if args.team_ip is not None:
+            from ees.lan import team_origin
+            host = args.team_ip
+            app = create_app(data, team_origin(host, args.port), team=True)
+        else:
+            host = "127.0.0.1"
+            app = create_app(data, f"http://{host}:{args.port}")
         stop = root / ("stop-" + args.instance)
 
         class Server(uvicorn.Server):
@@ -63,7 +70,7 @@ def main():
                 return stop.is_file() or await super().on_tick(counter)
 
         server = Server(uvicorn.Config(
-            app, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False,
+            app, host=host, port=args.port, proxy_headers=False, access_log=False,
             server_header=False, ws="none", timeout_graceful_shutdown=100,
             headers=[("x-ees-workflow", commit), ("x-ees-instance", args.instance)],
         ))

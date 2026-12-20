@@ -36,8 +36,13 @@ async def sign_in(client, email, password):
     result = await client.post("/api/login", json={"email": email, "password": password})
     assert result.status_code == 200
     cookie = result.headers["set-cookie"].lower()
-    assert all(mark in cookie for mark in ("__host-ees_session=", "httponly", "secure", "samesite=strict"))
-    assert client.cookies["__Host-ees_session"] not in result.text
+    if client.base_url.scheme == "https":
+        assert all(mark in cookie for mark in ("__host-ees_session=", "httponly", "secure", "samesite=strict"))
+        assert client.cookies["__Host-ees_session"] not in result.text
+    else:
+        assert all(mark in cookie for mark in ("ees_session=", "httponly", "samesite=strict"))
+        assert "secure" not in cookie.split("; ")[1:]
+        assert client.cookies["ees_session"] not in result.text
     client.headers["x-ees-csrf"] = result.json()["csrf"]
     return result.json()["user"]
 
@@ -268,3 +273,74 @@ async def test_invalid_json_cannot_reach_the_command_layer_and_no_web_mount_in_a
             )
             assert response.status_code == 422
         assert (await client.get("/api/admin")).json()["factories"] == []
+
+
+async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee_login(site):
+    _, data, password = site
+    origin = "http://10.27.18.230:8111"
+    with pytest.raises(SetupError):
+        create_app(data, origin)
+    for invalid in (
+        "http://192.168.1.1:0",
+        "http://10.0.0.1:65536",
+        "http://localhost:8111",
+        "http://127.0.0.1:8111",
+        "http://10.0.0.1:8080/path",
+        "http://example.test:8080",
+        "http://0.0.0.0:8111",
+        "http://u:p@10.1.1.2:8100",
+        "http://198.51.100.4:8111",
+        "http://172.32.1.2:8100",
+        "http://[::]:8111",
+        "http://10.1.1.2:8080#",
+    ):
+        with pytest.raises(SetupError):
+            create_app(data, invalid, team=True)
+    create_app(data, "http://192.168.1.80", team=True)
+    app = create_app(data, origin, team=True)
+
+    def pc(ip):
+        return httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=(ip, 51200)),
+            base_url=origin,
+            headers={**HEADERS, "origin": origin},
+            trust_env=False,
+        )
+
+    async with pc("10.27.18.230") as admin, pc("10.56.5.21") as staff:
+        for headers in [
+            {"Host": "127.0.0.1:8111"},
+            {"Origin": "http://10.27.18.231:8111"},
+            {"Origin": "http://10.27.18.230:8112"},
+            {"Origin": "null"},
+            {"Host": "10.0.0.5:8111", "X-Forwarded-Host": "10.27.18.230:8111"},
+        ]:
+            assert (await staff.get("/api/health", headers=headers)).status_code == 403
+        assert (
+            await staff.get("/api/session", headers=[("Origin", origin), ("Origin", origin)])
+        ).status_code == 403
+        assert (await staff.get("/api/health")).status_code == 200
+        assert (await staff.get("/api/graph")).status_code == 401
+        await sign_in(admin, EMAIL, password)
+        invitation = await add_user(admin)
+        await activate(staff, invitation)
+        assert (await staff.get("/api/graph")).json()["systems"] == []
+        assert (await staff.get("/api/admin")).status_code == 403
+        assert (
+            await staff.get("/api/graph", headers={"x-ees-csrf": admin.headers["x-ees-csrf"]})
+        ).status_code == 401
+        await send(
+            admin,
+            "save_access",
+            principal_kind="user",
+            principal_id=invitation["id"],
+            roles=["manager"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        assert (await staff.get("/api/graph")).json()["systems"] == ["EMS"]
+        assert (await staff.get("/api/workspace?system_id=APC")).status_code == 403
+        created = await send(staff, "create_workflow", system_id="EMS", name="사내 공용 점검", category="ops")
+        assert created["workflow_id"]
+        assert (await staff.post("/api/logout", json={})).status_code == 200
+        assert (await admin.get("/api/admin")).status_code == 200

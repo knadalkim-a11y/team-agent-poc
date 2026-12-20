@@ -819,7 +819,7 @@ jobs:
       - name: Pin program and dependencies to the full main SHA
         run: python -I -B -X utf8 scripts/ees_workflow_archive.py --program dist/workflow/application.zip --vendor dist/workflow/vendor --output dist/workflow/delivery --commit "$env:GITHUB_SHA"
       - name: Check the packaged application on Windows without a company connection
-        run: python -I -B -X utf8 scripts/check_ees_workflow.py --folder dist/workflow/delivery --commit "$env:GITHUB_SHA"
+        run: python -I -B -X utf8 scripts/check_ees_workflow.py --folder dist/workflow/delivery --commit "$env:GITHUB_SHA" --check-team
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: needs.plan.outputs.package == 'true' && github.ref == 'refs/heads/main'
         with:
@@ -833,10 +833,12 @@ jobs:
         shell: bash
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
-          ### 71번 Windows 독립 앱 배포
+          ### 71번 Windows 독립 앱을 기존 사내 주소에 적용
 
           전체 실행이 성공한 뒤 기존 Windows 운영 계정으로 실행하세요.
-          71번 앱을 별도 포트에 설치합니다. 기존 서비스와 데이터는 그대로 둡니다.
+          동료들이 쓰는 기존 PC의 사내 IP와 포트를 71번이 이어받습니다. 기존 서비스는 정상 종료하고 자료를 백업합니다.
+          신뢰하는 사내망 전용 HTTP 연결입니다. 첫 설치 시 71번 관리자와 직원은 별도 계정을 사용합니다.
+          기존 설정이 0.0.0.0이면 이 PC의 기존 사내 IPv4를 입력하세요. 방화벽은 변경하지 않습니다.
 
           ```powershell
           & {
@@ -849,10 +851,11 @@ jobs:
               & $manage -Action Update
               $head = git -C $repo rev-parse HEAD
               if ($LASTEXITCODE -ne 0 -or $head -cne $sha) { throw 'EES main SHA mismatch.' }
-              & $manage -Action Upgrade -Workflow -Commit $sha -HealthTimeout 120 -Summary
+              & $manage -Action Upgrade -Workflow -Commit $sha -UseExistingAddress -HealthTimeout 120 -Summary
           }
           ```
 
           첫 설치 때 독립 앱의 관리자 이메일과 새 비밀번호를 입력하세요.
-          마지막 줄의 `result=ok edition=71`과 `running=true`를 확인하고 표시된 주소를 여세요.
+          마지막 줄에 `result=ok edition=71`과 `running=true address=existing`이 나오면 동료들이 쓰던 기존 주소를 여세요.
+          관리 설정에서 구성원을 추가하고 업무 권한을 부여하세요. 직원은 첫 로그인 때 비밀번호를 변경합니다.
           EES

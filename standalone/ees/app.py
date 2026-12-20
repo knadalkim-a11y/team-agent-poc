@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine.authoring import WorkflowError
 from .engine.definition import SYSTEMS
+from .lan import team_origin
 from .models import loopback
 from .service import Work
 from .storage import WEB_ROOT, SetupError, check_location
@@ -139,7 +140,16 @@ def result(data: dict) -> JSONResponse:
     return JSONResponse(data, status_code=_status(data["error"]["code"]))
 
 
-def _origins(origin: str) -> set[str]:
+def _origins(origin: str, *, team: bool = False) -> set[str]:
+    if team:
+        # Explicit managed cutover only. Never derive the trusted origin from request headers.
+        try:
+            parts = urlsplit(origin)
+            if parts.hostname and team_origin(parts.hostname, 80 if parts.port is None else parts.port) == origin:
+                return {origin}
+        except ValueError:
+            pass
+        raise SetupError("기존 PC의 사내 IPv4 주소와 등록된 포트를 확인해 주세요.")
     parts = urlsplit(origin)
     if (
         not parts.hostname
@@ -170,10 +180,12 @@ async def validate_body(request: Request):
             raise AccountError("invalid_json", "JSON 값과 문자 인코딩을 확인해 주세요.", 422) from None
 
 
-def create_app(data: Path, origin: str = "http://127.0.0.1:8080", *, web: Path | None = WEB) -> FastAPI:
+def create_app(
+    data: Path, origin: str = "http://127.0.0.1:8080", *, web: Path | None = WEB, team: bool = False
+) -> FastAPI:
     if web is not None:
         check_location(data, web)
-    origins = _origins(origin)
+    origins = _origins(origin, team=team)
     secure = origin.startswith("https://")
     scheme = urlsplit(origin).scheme
     cookie = "__Host-ees_session" if secure else "ees_session"
@@ -187,7 +199,12 @@ def create_app(data: Path, origin: str = "http://127.0.0.1:8080", *, web: Path |
     @app.middleware("http")
     async def guard(request: Request, call_next):
         current = f"{scheme}://{request.headers.get('host', '')}"
-        if current not in origins or request.headers.get("origin", current) != current:
+        if (
+            len(request.headers.getlist("host")) != 1
+            or len(request.headers.getlist("origin")) > 1
+            or current not in origins
+            or request.headers.get("origin", current) != current
+        ):
             return _error("origin_denied", "접속 주소를 확인해 주세요.", 403)
         path = request.url.path
         if path.startswith("/api/") and path != "/api/health":

@@ -26,6 +26,8 @@ param(
     [switch]$Resume,
     [switch]$Summary,
     [switch]$Workflow,
+    [switch]$UseExistingAddress,
+    [switch]$ReturnToNative,
     [switch]$ResetUpdateToken,
     [switch]$ResetDemoToken,
     [string]$WebUIUrl,
@@ -35,6 +37,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($UseExistingAddress -and (-not $Workflow -or $Action -ne 'Upgrade')) {
+    throw 'UseExistingAddress requires Upgrade -Workflow.'
+}
+if ($ReturnToNative -and (-not $Workflow -or $Action -ne 'Restore')) {
+    throw 'ReturnToNative requires Restore -Workflow.'
+}
 if ($Workflow) {
     if ($Action -notin @('Upgrade', 'Status', 'Start', 'Stop', 'Restore')) {
         throw 'Workflow only supports Upgrade, Status, Start, Stop or Restore.'
@@ -42,7 +50,10 @@ if ($Workflow) {
     $allowed = @('Action', 'Workflow', 'Config', 'Summary', 'HealthTimeout')
     if ($Action -eq 'Upgrade') {
         if ($Commit -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Workflow Upgrade requires a full main SHA.' }
-        $allowed += 'Commit'
+        $allowed += @('Commit', 'UseExistingAddress')
+    }
+    if ($Action -eq 'Restore') {
+        $allowed += 'ReturnToNative'
     }
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin $allowed) { throw 'This parameter is not supported with Workflow.' }
@@ -126,7 +137,9 @@ if (-not $operatorPython -or -not (Test-Path -LiteralPath $operatorPython -PathT
 }
 $pythonOptions = @('-I', '-B')
 if ($Workflow) {
-    $workflowArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), $Action.ToLowerInvariant(), '--config', $Config)
+    $workflowAction = if ($ReturnToNative) { 'return-native' } else { $Action.ToLowerInvariant() }
+    $workflowArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), $workflowAction, '--config', $Config)
+    if ($UseExistingAddress) { $workflowArgs += '--use-existing-address' }
     if ($Commit) { $workflowArgs += @('--commit', $Commit) }
     if ($HealthTimeout) { $workflowArgs += @('--timeout', "$HealthTimeout") }
     if ($Summary) { $workflowArgs += '--summary' }

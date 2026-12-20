@@ -175,9 +175,10 @@ async function save(client: Client, data: Directory, area: Area, id: string, val
 
 function CopyValue({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState('')
+  const code = useRef<HTMLElement>(null)
   return (
     <div className="copyValue">
-      <code>{text}</code>
+      <code ref={code}>{text}</code>
       <button
         className="btn"
         type="button"
@@ -187,7 +188,12 @@ function CopyValue({ text, label }: { text: string; label: string }) {
             await navigator.clipboard.writeText(text)
             setStatus('복사됨')
           } catch {
-            setStatus('직접 복사')
+            // A PC reached over private HTTP has no secure Clipboard API.
+            const selection = window.getSelection()
+            if (selection && code.current) {
+              selection.selectAllChildren(code.current)
+              setStatus('Ctrl+C로 복사')
+            } else setStatus('직접 복사')
           }
         }}
       >
