@@ -1,0 +1,563 @@
+"""Ordered, versioned read calls inside one GSOP task.
+
+Each result belongs to (run, attempt, connection). Field references cross tasks
+only through completed prerequisites. A fan-out zips fields of one source row,
+never a Cartesian product or an implicit pick of the first row.
+"""
+
+import json
+from copy import deepcopy
+
+from . import api_http
+from .authoring import WorkflowError, _fail
+from .definition import IDENTIFIER, _dump
+
+MAX_CONNECTIONS = 16
+MAX_REQUESTS = 100
+MAX_ITEMS = 1000
+MAX_EVIDENCE = 480_000
+
+
+def _text(value, size=240):
+    return isinstance(value, str) and bool(value.strip()) and len(value) <= size
+
+
+def _id(key):
+    return _text(key, 160) and bool(IDENTIFIER.fullmatch(key))
+
+
+def _require(value, message, code="api_connection_invalid"):
+    if not value:
+        _fail(code, message)
+
+
+def _compatible(origin, target):
+    return origin == target or (origin == "integer" and target == "number")
+
+
+def ordered_jobs(definition):
+    nodes = definition["nodes"]
+    root = next((n for n in nodes.values() if n.get("type") == "p"), {})
+    return [
+        job
+        for stage in root.get("children", [])
+        for job in nodes.get(stage, {}).get("children", [])
+        if job in nodes
+    ]
+
+
+def gate_before(definition, job_id):
+    """A requested human stop is enforced even for an unrelated next read."""
+    sequential = definition.get("job_order") == "sequential"
+    if not sequential and not any(
+        j.get("api_connections") and j.get("human_confirmation", True)
+        for j in definition["nodes"].values()
+        if isinstance(j, dict)
+    ):
+        return None
+    prior = None
+    for key in ordered_jobs(definition):
+        if key == job_id:
+            return prior
+        job = definition["nodes"][key]
+        if sequential or job.get("api_connections") and job.get("human_confirmation", True):
+            prior = key
+    return None
+
+
+def _shape(job):
+    links = job.get("api_connections")
+    _require(
+        job.get("type") == "j"
+        and job.get("mode") == "tool"
+        and job.get("result_block") == "human_confirm"
+        and isinstance(links, list)
+        and 1 <= len(links) <= MAX_CONNECTIONS,
+        "조회 작업에는 1~16개의 API를 연결할 수 있습니다.",
+    )
+    _require(
+        not any(
+            k in job
+            for k in (
+                "api_binding",
+                "tool_reference",
+                "tool_contract_id",
+                "shared_tool_id",
+                "read_retry",
+                "execution",
+                "argument_bindings",
+                "skills",
+                "effect_criterion",
+                "effect_job_id",
+            )
+        ),
+        "기존 수행 방식과 API 연결을 동시에 지정할 수 없습니다.",
+    )
+    generated = job.get("connection_deps", [])
+    _require(
+        isinstance(generated, list) and all(_id(d) and d in job.get("deps", []) for d in generated),
+        "연결한 선행 작업을 확인하세요.",
+    )
+    seen = set()
+    for link in links:
+        _require(
+            isinstance(link, dict)
+            and not set(link)
+            - {"id", "operation_id", "version", "inputs", "outputs", "filters", "match", "label"}
+            and _id(link.get("id"))
+            and link["id"] not in seen
+            and _id(link.get("operation_id"))
+            and type(link.get("version")) is int
+            and 0 < link["version"] <= 2147483647
+            and isinstance(link.get("label", ""), str)
+            and len(link.get("label", "")) <= 80,
+            "연결 식별자와 API 판을 확인하세요.",
+        )
+        seen.add(link["id"])
+        outputs = link.get("outputs")
+        inputs = link.get("inputs")
+        rules = link.get("filters", [])
+        _require(
+            isinstance(outputs, list)
+            and len(outputs) <= 100
+            and all(_text(p) for p in outputs)
+            and len(outputs) == len(set(outputs))
+            and isinstance(inputs, dict)
+            and len(inputs) <= 100
+            and isinstance(rules, list)
+            and len(rules) <= 12
+            and link.get("match", "all") in ("any", "all"),
+            "입력, 결과와 선별 조건을 확인하세요.",
+        )
+        for name, source in inputs.items():
+            _require(
+                _text(name)
+                and isinstance(source, dict)
+                and len(source) == 1
+                and ("constant" in source or _id(source.get("input")) or "result" in source),
+                "입력별로 사용할 값을 하나씩 설정하세요.",
+            )
+            if "result" not in source:
+                continue
+            ref = source["result"]
+            _require(
+                isinstance(ref, dict)
+                and set(ref) == {"job_id", "connection_id", "field", "mode"}
+                and _id(ref["job_id"])
+                and _id(ref["connection_id"])
+                and _text(ref["field"])
+                and ref["mode"] in ("one", "each", "batch"),
+                "결과 출처와 전달 방식을 확인하세요.",
+            )
+        for rule in rules:
+            _require(
+                isinstance(rule, dict)
+                and _text(rule.get("field"))
+                and _text(rule.get("op"))
+                and (
+                    set(rule) == {"field", "op"}
+                    if rule["op"] in ("empty", "exists")
+                    else set(rule) == {"field", "op", "value"}
+                    or (set(rule) == {"field", "op", "other"} and _text(rule["other"]))
+                ),
+                "선별할 항목과 비교할 값을 확인하세요.",
+            )
+
+
+def shape_error(job):
+    try:
+        _shape(job)
+    except WorkflowError as exc:
+        return exc.message
+    return ""
+
+
+def _validate_fields(job, link, op, ports, eligible):
+    _require(op["method"] in api_http.READ_METHODS, "변경 API는 별도 변경 요청 작업에 연결해 주세요.")
+    output = {f["path"]: f["type"] for f in op["fields"] if f["path"] in link["outputs"]}
+    _require(len(output) == len(link["outputs"]), "API 버전에 없는 결과 항목입니다.")
+    fields = {p["name"]: p for p in op["inputs"]}
+    _require(
+        set(link["inputs"]) <= set(fields)
+        and all(not f["required"] or name in link["inputs"] for name, f in fields.items()),
+        "API 필수 입력과 버전을 확인하세요.",
+    )
+    local = {v["id"]: v["type"] for v in job.get("inputs", [])}
+    repeat = None
+    for name, src in link["inputs"].items():
+        target = fields[name]["type"]
+        if "constant" in src:
+            value = src["constant"]
+            ok = api_http._matches(value, target) and (not isinstance(value, str) or bool(value.strip()))
+        elif "input" in src:
+            ok = local.get(src["input"]) in {
+                "string": ("text", "single", "datetime"),
+                "number": ("number",),
+                "integer": ("number",),
+                "array": ("list", "multi"),
+                "boolean": ("boolean",),
+                "object": ("json_object",),
+            }.get(target, ())
+        else:
+            ref = src["result"]
+            key = (ref["job_id"], ref["connection_id"])
+            source = ports.get(key, {}).get(ref["field"])
+            _require(
+                (ref["job_id"] == job["id"] or ref["job_id"] in eligible) and source,
+                "앞선 작업 또는 현재 작업의 앞쪽 API에서 사용할 결과를 선택하세요.",
+            )
+            ok = (
+                target == "array" and source not in ("array", "object")
+                if ref["mode"] == "batch"
+                else _compatible(source, target)
+            )
+            if ref["mode"] == "each":
+                _require(repeat in (None, key), "반복할 입력은 같은 목록에서 선택하세요.")
+                repeat = key
+        _require(ok, "입력과 결과의 자료형을 확인하세요.")
+    for rule in link.get("filters", []):
+        kind = output.get(rule["field"])
+        op_name = rule["op"]
+        _require(
+            kind
+            and kind not in ("array", "object")
+            and (
+                op_name in ("empty", "exists", "eq", "neq")
+                or kind == "string"
+                and op_name == "contains"
+                or kind in ("integer", "number")
+                and op_name in ("gt", "gte", "lt", "lte")
+            ),
+            "선별할 결과의 자료형과 비교 방법을 확인하세요.",
+        )
+        if "other" in rule:
+            _require(_compatible(output.get(rule["other"]), kind), "비교할 두 항목의 자료형을 확인하세요.")
+        if "value" in rule:
+            _require(api_http._matches(rule["value"], kind), "비교 기준의 자료형을 확인하세요.")
+    ports[(job["id"], link["id"])] = output
+
+
+def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
+    """Pin, authorize and type-check both endpoints on save, publish and run."""
+    result = []
+    ports = {}
+    for job_id in ordered_jobs(definition):
+        job = definition["nodes"][job_id]
+        if "api_connections" not in job:
+            continue
+        try:
+            _shape(job)
+            eligible = service._work_prerequisite_jobs(definition, job_id)
+            earlier = (previous or {}).get("nodes", {}).get(job_id, {}).get("api_connections", [])
+            old = {(c["id"], c["operation_id"], c["version"]) for c in earlier}
+            for link in job["api_connections"]:
+                key = (link["operation_id"], link["version"])
+                op = (overrides or {}).get(key)
+                if op is None:
+                    op = service.api_catalog.resolve(
+                        db, *key, groups=groups, for_new=for_new and (link["id"], *key) not in old
+                    )
+                _validate_fields(job, link, op, ports, eligible)
+        except WorkflowError as exc:
+            result.append(f"{job['name']} · {exc.message}")
+    return result
+
+
+def _compare(rule, row):
+    value = row.get(rule["field"])
+    op = rule["op"]
+    if op == "empty":
+        return value is None or value == ""
+    if op == "exists":
+        return value is not None and value != ""
+    other = row.get(rule["other"]) if "other" in rule else rule["value"]
+    if value is None or other is None:
+        return False
+    if op == "contains":
+        return other.lower() in value.lower()
+    if op == "eq":
+        return value == other
+    if op == "neq":
+        return value != other
+    if op == "gt":
+        return value > other
+    if op == "gte":
+        return value >= other
+    if op == "lt":
+        return value < other
+    if op == "lte":
+        return value <= other
+    _fail("api_connection_invalid", "선별 조건을 확인하세요.")
+
+
+def _keep(link, row):
+    rules = link.get("filters")
+    return not rules or (any if link.get("match") == "any" else all)(_compare(rule, row) for rule in rules)
+
+
+def source_key(connection_id, name):
+    return _dump([connection_id, name])
+
+
+class ReadGroup:
+    def __init__(self, runtime, job):
+        self.runtime = runtime
+        self.service = runtime.service
+        self.job = job
+        self.links = job["api_connections"]
+        self.references = [runtime._api_reference(link) for link in self.links]
+        self.records = []
+        self.sources = {}
+        self.previous = {}
+
+    def resolve(self, db, actor, groups):
+        operations = []
+        for ref in self.references:
+            op = self.runtime._api_operation(db, ref, groups)
+            _require(
+                op["method"] in api_http.READ_METHODS,
+                "변경 요청은 별도로 승인해 주세요.",
+                "request_confirmation_required",
+            )
+            api_http.authorize_service(op, actor)
+            operations.append(op)
+        return operations
+
+    def collect(self, db, run):
+        """Capture each authorized predecessor once. Caller checks its current ACL before any send."""
+        from .authoring import _hash
+
+        definition = json.loads(run["snapshot"])["definition"]
+        deps = self.service._work_prerequisite_jobs(definition, self.job["id"])
+        records = {}
+        for link in self.links:
+            for name, src in link["inputs"].items():
+                ref = src.get("result")
+                if not ref or ref["job_id"] == self.job["id"]:
+                    continue
+                job = ref["job_id"]
+                _require(job in deps, "입력 출처가 선행 작업이 아닙니다.", "result_binding_invalid")
+                if job not in records:
+                    row = db.execute(
+                        """SELECT a.*, j.status AS business_status FROM work_jobs j JOIN work_attempts a
+                        ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
+                        WHERE j.run_id=? AND j.job_id=?""",
+                        (run["id"], job),
+                    ).fetchone()
+                    _require(
+                        row and row["business_status"] == "completed" and row["status"] == "succeeded",
+                        "앞선 작업의 결과를 먼저 확인하세요.",
+                        "confirmed_result_required",
+                    )
+                    previous = json.loads(row["result"])
+                    _require(
+                        previous.get("completeness") in ("complete", "empty"),
+                        "조회가 끝난 결과만 전달할 수 있습니다.",
+                        "complete_result_required",
+                    )
+                    _require(
+                        json.loads(row["inputs"]) == self.service._work_snapshot(db, run, job)["inputs"]
+                        and self.service._work_sources_current(db, run, json.loads(row["snapshot"])),
+                        "앞선 작업의 입력이 변경되었습니다.",
+                        "result_source_changed",
+                    )
+                    records[job] = (
+                        dict(row),
+                        _hash(previous),
+                        {v["id"]: v for v in previous.get("connections", [])},
+                    )
+                record, fingerprint, items = records[job]
+                link_id = ref["connection_id"]
+                data = items.get(link_id)
+                _require(
+                    data and data["status"] in ("succeeded", "skipped") and ref["field"] in data["field_labels"],
+                    "입력으로 사용할 결과를 찾을 수 없습니다.",
+                    "result_binding_invalid",
+                )
+                self.previous[(job, link_id)] = data
+                self.sources[source_key(link["id"], name)] = {
+                    **ref,
+                    "name": name,
+                    "target_id": link["id"],
+                    "attempt_id": record["id"],
+                    "result_hash": fingerprint,
+                }
+        self.records = [row for row, _, _ in records.values()]
+
+    def guard(self, db, actor, groups, attempt):
+        run = self.service._work_run(db, actor, groups, attempt["run_id"], write=True)
+        before = attempt["snapshot"]
+        now = self.service._work_snapshot(db, run, self.job["id"])
+        _require(
+            now["inputs"] == before["inputs"]
+            and now.get("deadline_source") == before.get("deadline_source")
+            and self.service._work_sources_current(db, run, before),
+            "입력이나 선행 판정이 변경되어 조회를 멈췄습니다.",
+            "result_source_changed",
+        )
+        self.runtime._guard_claim(db, actor, attempt)
+        for ref in before.get("source_references", []):
+            if ref in self.references:
+                continue
+            op = self.service.api_catalog.resolve(
+                db, ref["tool_id"], ref["version"], groups=groups, evidence=True
+            )
+            api_http.authorize_service(op, actor)
+        return self.resolve(db, actor, groups)
+
+    def arguments(self, link, op, available, inputs, remaining):
+        fixed = {}
+        repeat = {}
+        origins = {}
+        fields = {p["name"]: p for p in op["inputs"]}
+        empty = False
+        for name, src in link["inputs"].items():
+            if "constant" in src:
+                fixed[name] = deepcopy(src["constant"])
+            elif "input" in src:
+                _require(src["input"] in inputs, "실행할 때 사용할 값을 입력하세요.", "api_input_required")
+                fixed[name] = inputs[src["input"]]
+            else:
+                ref = src["result"]
+                source = available.get((ref["job_id"], ref["connection_id"]))
+                _require(
+                    source and source["status"] in ("succeeded", "skipped"),
+                    "먼저 조회에 성공한 결과를 선택하세요.",
+                )
+                rows = source["items"]
+                if not rows:
+                    empty = True
+                    continue
+                vals = [r["row"].get(ref["field"]) for r in rows]
+                _require(
+                    all(v is not None and v != "" for v in vals),
+                    "사용할 결과가 비어 있습니다. 조건을 확인하세요.",
+                    "api_result_missing",
+                )
+                origins[name] = [r["id"] for r in rows]
+                if ref["mode"] == "batch":
+                    fixed[name] = vals
+                elif ref["mode"] == "each":
+                    repeat[name] = vals
+                else:
+                    _require(
+                        len(vals) == 1,
+                        "한 건씩 반복하거나 결과를 한 건으로 좁혀 주세요.",
+                        "api_result_cardinality",
+                    )
+                    fixed[name] = vals[0]
+        if empty:
+            return []
+        count = len(next(iter(repeat.values()))) if repeat else 1
+        _require(
+            count <= remaining and all(len(r) == count for r in repeat.values()),
+            "한 작업에서 100회까지 조회할 수 있습니다. 선별 조건을 좁혀 주세요.",
+            "api_call_limit",
+        )
+        calls = []
+        for i in range(count):
+            values = {**fixed, **{k: vs[i] for k, vs in repeat.items()}}
+            _require(
+                all(api_http._matches(v, fields[k]["type"]) for k, v in values.items()),
+                "연결한 값의 자료형을 확인하세요.",
+                "api_input_type",
+            )
+            calls.append((values, {k: ([ids[i]] if k in repeat else ids) for k, ids in origins.items()}))
+        return calls
+
+    async def invoke(self, actor, attempt):
+        from .operations import clean
+
+        available = dict(self.previous)
+        history = []
+        result = {
+            "source": "api_connections",
+            "status": "succeeded",
+            "completeness": "empty",
+            "connections": history,
+            "items": [],
+            "count": 0,
+            "call_count": 0,
+        }
+        for pos, link in enumerate(self.links):
+            actor, _, groups = await self.runtime._actor(actor)
+            with self.service._db() as db:
+                op = self.guard(db, actor, groups, attempt)[pos]
+            data = {
+                "id": link["id"],
+                "operation_id": op["id"],
+                "version": op["version"],
+                "name": link.get("label") or op["name"],
+                "status": "succeeded",
+                "count": 0,
+                "received": 0,
+                "requests": [],
+                "items": [],
+                "field_labels": {f["path"]: f["label"] for f in op["fields"] if f["path"] in link["outputs"]},
+                "input_labels": {f["name"]: f["label"] for f in op["inputs"]},
+            }
+            history.append(data)
+            calls = self.arguments(
+                link, op, available, attempt["snapshot"]["inputs"], MAX_REQUESTS - result["call_count"]
+            )
+            if not calls:
+                data["status"] = "skipped"
+            for index, (values, origins) in enumerate(calls, 1):
+                if index > 1:
+                    actor, _, groups = await self.runtime._actor(actor)
+                    with self.service._db() as db:
+                        op = self.guard(db, actor, groups, attempt)[pos]
+                request_id = f"{pos + 1}.{index}"
+                meta = {
+                    "id": request_id,
+                    "values": clean(values),
+                    "source_rows": origins,
+                    "received": 0,
+                    "count": 0,
+                }
+                result["call_count"] += 1
+                data["requests"].append(meta)
+                try:
+                    reply = clean(await api_http.invoke_http(op, values, actor, outputs=link["outputs"]))
+                except WorkflowError as exc:
+                    reply = {
+                        "status": "unknown" if exc.code == "api_io_unknown" else "failed",
+                        "error": {"code": exc.code},
+                    }
+                meta["status"] = reply.get("status", "unknown")
+                if "http_status" in reply:
+                    meta["http_status"] = reply["http_status"]
+                if meta["status"] != "succeeded" or reply.get("completeness") not in ("complete", "empty"):
+                    state = "unknown" if meta["status"] == "unknown" else "failed"
+                    error = reply.get("error") or {}
+                    code = error.get("code") if isinstance(error, dict) else None
+                    meta["status"] = data["status"] = state
+                    return {
+                        **result,
+                        "status": state,
+                        "completeness": "unknown",
+                        "error": {
+                            "code": code
+                            or ("api_incomplete" if reply.get("status") == "partial" else "api_read_failed")
+                        },
+                    }
+                meta["received"] = len(reply["items"])
+                data["received"] += meta["received"]
+                for original in reply["items"]:
+                    row = original["row"]
+                    if not _keep(link, row):
+                        continue
+                    meta["count"] += 1
+                    data["count"] += 1
+                    result["count"] += 1
+                    result["completeness"] = "complete"
+                    data["items"].append(
+                        {"id": request_id + "." + original["id"], "request_id": request_id, "row": row}
+                    )
+                _require(
+                    result["count"] <= MAX_ITEMS and len(_dump(result).encode()) <= MAX_EVIDENCE,
+                    "결과가 너무 많습니다. 조회 범위를 좁혀 주세요.",
+                    "api_response_too_large",
+                )
+            available[(self.job["id"], link["id"])] = data
+        return clean(result)

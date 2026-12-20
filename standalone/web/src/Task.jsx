@@ -11,6 +11,7 @@ import {
   Braces,
 } from 'lucide-react'
 import { useWork, Modal, State } from './shared.jsx'
+import { linksOf, pin, connName, connectionSummary, sourcesFor } from './connections/plan.js'
 import { Results } from './Results.jsx'
 import { Field, Message } from './ActionUI.jsx'
 import { JobInput, JobSettings } from './RunInputs.jsx'
@@ -85,20 +86,24 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
             const from = run.attempts.find(
               (a) => a.id === source.attempt_id && a.job_id === source.job_id,
             )
-            const field = snapshot.job?.api_binding?.inputs[name]?.result?.field
+            const sourceData = from?.result?.connections?.find((c) => c.id === source.connection_id)
+            const field = sourceData
+              ? sourceData.name + ' · ' + (sourceData.field_labels[source.field] || source.field)
+              : snapshot.job?.api_binding?.inputs[name]?.result?.field
+            const destination = result?.connections?.find((c) => c.id === source.target_id)
             const actual = snapshot.arguments?.[name]
             return from ? (
               <button key={name} className="link aSource" onClick={() => pick(from.job_id, from.id)}>
                 {run.definition.nodes[from.job_id]?.name} · {from.number}차 {field}
                 <ArrowRight size={14} />
-                {name}
+                {destination?.input_labels?.[source.name] || source.name || name}
                 {actual !== undefined && <code>{asText(actual)}</code>}
               </button>
             ) : null
           })}
         </div>
       )}
-      {snapshot.arguments && (
+      {snapshot.arguments && Object.keys(snapshot.arguments).length > 0 && (
         <details className="aDetails">
           <summary>실제 요청 입력</summary>
           <pre tabIndex={0}>{JSON.stringify(snapshot.arguments, null, 2)}</pre>
@@ -188,6 +193,9 @@ function Operation({ node, run, flow, pick, op, job }) {
 
 export default function Task({
   selected,
+  continuous,
+  sequence,
+  stopSequence,
   run,
   locks,
   flow,
@@ -228,6 +236,8 @@ export default function Task({
   const saved = Object.keys(values).length === 0
   const stale = baseRevision != null && baseRevision !== run.revision
   const changedAttempt = attemptBase !== job?.current_attempt
+  const linked = linksOf(node)
+  const available = [...data.contracts.values()]
   const binding = node.api_binding
   const op = binding && data.contracts.get(keyOf({ id: binding.operation_id, version: binding.version }))
   const attempts = run.attempts.filter((a) => a.job_id === node.id)
@@ -536,6 +546,38 @@ export default function Task({
               })}
             </div>
           )}
+          {linked.length > 0 && (
+            <section className="u71-runinfo">
+              <h3>연결된 API · {linked.length}개</h3>
+              <ol className="c71-chain-list">
+                {linked.map((link, index) => {
+                  const operation = pin(available, link)
+                  const previous = flow.jobs.slice(
+                    0,
+                    flow.jobs.findIndex((j) => j.node.id === node.id),
+                  )
+                  return (
+                    <li key={link.id}>
+                      <span>{index + 1}</span>
+                      <div>
+                        <b>{connName(link, operation)}</b>
+                        <small>
+                          {connectionSummary(
+                            link,
+                            operation,
+                            sourcesFor(previous, node, index, available),
+                          )}
+                        </small>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+              {node.human_confirmation !== false && (
+                <p>{node.confirmation_notes || '조회 결과를 확인한 후 다음 작업을 진행하세요.'}</p>
+              )}
+            </section>
+          )}
           {binding && <Operation {...{ flow, run, node, op, job, pick }} />}
           {job.status === 'excluded' && (
             <p className="aHint">이번 회차의 수행 조건에 해당하지 않아 제외된 작업입니다.</p>
@@ -821,7 +863,13 @@ export default function Task({
                 </div>
               )}
               <Field
-                label={list ? '선택 변경 사유' : '확인 내용'}
+                label={
+                  list
+                    ? '선택 변경 사유'
+                    : node.confirmation_note_required
+                      ? '확인 내용 (필수)'
+                      : '확인 내용'
+                }
                 rows={3}
                 value={note}
                 placeholder="확인한 내용이나 인계할 사항을 적어 주세요."
@@ -840,7 +888,9 @@ export default function Task({
               {node.completion.rule}
             </p>
           )}
-          {done && node.confirmation_notes && <p className="aText">{node.confirmation_notes}</p>}
+          {!linked.length && node.confirmation_notes && (
+            <p className="aText">{node.confirmation_notes}</p>
+          )}
           {(stale || (changedAttempt && locks.dirty)) && (
             <div className="aStack">
               <p className="aMessage err">
@@ -875,7 +925,26 @@ export default function Task({
           </button>
         )}
         <div className="row wrap">
-          {!human && !change && canDo && job.can_execute && (
+          {sequence ? (
+            <button className="btn" disabled={sequence.stopping} onClick={stopSequence}>
+              {sequence.stopping
+                ? '작업이 끝나면 중단'
+                : sequence.index + ' / ' + sequence.total + ' · 연속 조회 중단'}
+            </button>
+          ) : (
+            continuous &&
+            canDo &&
+            !attempt && (
+              <button
+                className="btn"
+                disabled={request.pending || offline || locks.dirty || stale}
+                onClick={continuous}
+              >
+                연속 조회
+              </button>
+            )
+          )}
+          {!sequence && !human && !change && canDo && job.can_execute && (
             <button
               className={'btn ' + (!attempt || job.result_stale ? 'primary' : '')}
               disabled={
@@ -902,7 +971,13 @@ export default function Task({
               }}
             >
               <Play size={15} />
-              {attempt ? '다시 실행' : binding ? 'API 실행' : '작업 실행'}
+              {attempt
+                ? '다시 실행'
+                : linked.length
+                  ? '연결된 API 실행'
+                  : binding
+                    ? 'API 실행'
+                    : '작업 실행'}
             </button>
           )}
           {canDo &&
@@ -924,7 +999,13 @@ export default function Task({
             <button
               className="btn primary"
               disabled={
-                request.pending || !hasVerdict || !saved || changedText || stale || changedAttempt
+                request.pending ||
+                !hasVerdict ||
+                !saved ||
+                changedText ||
+                stale ||
+                changedAttempt ||
+                (node.confirmation_note_required && !note.trim())
               }
               onClick={decide}
             >

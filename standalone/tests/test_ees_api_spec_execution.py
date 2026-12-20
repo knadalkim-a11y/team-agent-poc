@@ -170,7 +170,8 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         saved = await self.service.workspace_state(self.users["admin"], workflow_id=workflow_id)
         self.assertTrue(saved["ok"], saved)
         saved_node = saved["workflow"]["draft"]["nodes"]["backup-job"]
-        self.assertEqual(saved_node["api_binding"], definition["nodes"]["backup-job"]["api_binding"])
+        binding_key = "api_connections" if "api_connections" in saved_node else "api_binding"
+        self.assertEqual(saved_node[binding_key], definition["nodes"]["backup-job"][binding_key])
         await self.workspace("publish_workflow", workflow_id=workflow_id, expected_revision=2)
         await self.workspace(
             "save_access",
@@ -655,3 +656,118 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["attempt"]["status"], "unknown")
         self.assertEqual(result["attempt"]["result"]["error"]["code"], "result_source_changed")
         self.assertNotIn("nightly-ok", json.dumps(result["attempt"]["result"]))
+
+    @staticmethod
+    def chain(definition):
+        nodes = definition["nodes"]
+        source = nodes["backup-job"]
+        a = source.pop("api_binding")
+        a.update(id="initial", filters=[{"field": "label", "op": "contains", "value": "OK"}])
+        b = {
+            **a,
+            "id": "again",
+            "inputs": {
+                "line": {
+                    "result": {
+                        "job_id": "backup-job",
+                        "connection_id": "initial",
+                        "field": "label",
+                        "mode": "each",
+                    }
+                }
+            },
+            "filters": [],
+        }
+        source.update(
+            api_connections=[a, b],
+            confirmation_notes="교대 근무자가 이력을 검토합니다.",
+            confirmation_note_required=True,
+        )
+        if "follow-up" in nodes:
+            n = nodes["follow-up"]
+            n.pop("api_binding")
+            n.update(api_connections=[{**b, "id": "third"}], human_confirmation=False)
+
+    async def test_connections_real_http_stop_confirm_resume_and_evidence(self):
+        api = await self.register_backup()
+        self.http.payload = {"backup": {"entries": [{"label": v} for v in ("ok-1", "hold", "ok-3")]}}
+        run_id = await self.start_workflow(api, handoff=True, adjust=self.chain)
+        operator = self.users["operator"]
+        body = self.execution_command(run_id)
+        outcome = await self.service.operations.command(operator, body)
+        self.assertTrue(outcome["ok"], outcome)
+        result = outcome["attempt"]["result"]
+        self.assertEqual([v["count"] for v in result["connections"]], [2, 6])
+        self.assertEqual(result["call_count"], 3)
+        self.assertEqual([q["line"][0] for _, q in self.http.requests], ["Line A/2", "ok-1", "ok-3"])
+        self.assertEqual(result["connections"][1]["requests"][1]["source_rows"], {"line": ["1.1.row-3"]})
+        replay = await self.service.operations.command(operator, body)
+        self.assertEqual(replay["attempt"]["id"], outcome["attempt"]["id"])
+        run = (await self.open_service().workspace_state(operator, run_id=run_id))["run"]
+        self.assertEqual(run["jobs"]["backup-job"]["status"], "waiting_confirmation")
+        self.assertEqual(run["attempts"][0]["result"], result)
+        with self.assertRaises(WorkflowError):
+            await self.service.operations.command(
+                operator,
+                self.command("execute_job", run_id=run_id, job_id="follow-up", expected_revision=run["revision"]),
+            )
+        self.assertEqual(len(self.http.requests), 3)
+        verdict = dict(
+            run_id=run_id,
+            job_id="backup-job",
+            attempt_id=outcome["attempt"]["id"],
+            result_revision=1,
+            expected_revision=run["revision"],
+            verdict="completed",
+        )
+        invalid = await self.service.workspace_command(operator, self.command("decide", note="   ", **verdict))
+        self.assertFalse(invalid["ok"])
+        saved = await self.workspace("decide", actor="operator", note="확인 완료", **verdict)
+        follow = await self.service.operations.command(
+            operator,
+            self.command(
+                "execute_job", run_id=run_id, job_id="follow-up", expected_revision=saved["run"]["revision"]
+            ),
+        )
+        self.assertTrue(follow["ok"], follow)
+        self.assertEqual([q["line"][0] for _, q in self.http.requests[3:]], ["ok-1", "ok-3"])
+        final = (await self.service.workspace_state(operator, run_id=run_id))["run"]
+        self.assertEqual(final["jobs"]["follow-up"]["status"], "completed")
+        origin = next(iter(follow["attempt"]["snapshot"]["argument_sources"].values()))
+        self.assertEqual(
+            (origin["connection_id"], origin["target_id"], origin["attempt_id"]),
+            ("initial", "third", outcome["attempt"]["id"]),
+        )
+        graph = await self.service.graph(operator, run_id)
+        published = graph["record"]["stages"][0]["jobs"]
+        self.assertEqual(len(published[0]["connections"]), 2)
+        self.assertEqual(published[0]["connections"][1]["inputs"][0]["connection_id"], "initial")
+        self.assertEqual(graph["record"]["attempts"][-1]["sources"][0]["attempt_id"], outcome["attempt"]["id"])
+        self.assertNotIn("ok-1", json.dumps(graph))
+        config = {api["service_id"]: {"base_url": self.base_url, "actor_ids": ["admin"]}}
+        with patch.dict(os.environ, {"EES_WORK_API_SERVICES": json.dumps(config)}):
+            restricted = await self.history(run_id)
+            self.assertTrue(all(not a["result"] for a in restricted))
+            graph = await self.service.graph(operator, run_id)
+            self.assertTrue(all(not a["sources"] and a["restricted"] for a in graph["record"]["attempts"]))
+
+    async def test_connections_empty_result_does_not_call_the_dependent_api(self):
+        api = await self.register_backup()
+        self.http.payload = {"backup": {"entries": []}}
+        run_id = await self.start_workflow(api, adjust=self.chain)
+        outcome = await self.service.operations.command(self.users["operator"], self.execution_command(run_id))
+        self.assertTrue(outcome["ok"], outcome)
+        result = outcome["attempt"]["result"]
+        self.assertEqual(result["call_count"], 1)
+        self.assertEqual([c["status"] for c in result["connections"]], ["succeeded", "skipped"])
+        self.assertEqual(result["completeness"], "empty")
+        self.assertEqual(len(self.http.requests), 1)
+
+    async def test_connections_partial_result_stops_before_another_call(self):
+        api = await self.register_backup()
+        self.http.payload["has_more"] = True
+        run_id = await self.start_workflow(api, adjust=self.chain)
+        result = await self.service.operations.command(self.users["operator"], self.execution_command(run_id))
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(len(self.http.requests), 1)
+        self.assertEqual(result["attempt"]["result"]["error"]["code"], "api_incomplete")

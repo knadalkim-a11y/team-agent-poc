@@ -93,7 +93,7 @@
   margin-top: 12px;
 }
 .useCards {
-  border-radius: 12px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   overflow: auto;
   display: grid;
@@ -110,14 +110,15 @@
   color: var(--text);
   border-right: 1px solid var(--line);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .useCards button:hover {
   background: var(--wash);
 }
 .useCards button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--soft) 55%, white);
-  box-shadow: inset 0 -3px var(--color);
-  color: var(--tone);
+  background: #f1f5ff;
+  box-shadow: inset 0 -2px var(--action);
+  color: #1747b1;
 }
 .useCards button:last-child {
   border: none;
@@ -152,6 +153,12 @@
 .impact > small {
   margin: 7px 0 5px 56px;
   display: flex;
+}
+.useCards button[aria-pressed='true'] .purpose {
+  color: var(--tone);
+}
+.useCards .row small {
+  color: var(--muted);
 }
 .horizontal {
   padding: 18px 24px 24px;
@@ -188,22 +195,19 @@
   padding: 15px 8px;
   gap: 7px;
   text-align: center;
-  color: var(--blue);
+  color: #173f9b;
   min-height: 110px;
 }
 .horizontal .flowMain > span {
   font-size: 12.6px;
 }
 .horizontal .arcs {
-  height: 76px;
+  height: 9cqw;
   width: 151px;
-  transform: rotate(-90deg) scaleY(-1);
-}
-.horizontal .arcs.after {
   transform: rotate(-90deg);
 }
-.horizontal .arcs {
-  height: 9cqw;
+.horizontal .arcs.after {
+  transform: rotate(-90deg) scaleY(-1);
 }
 @container flow (max-width:650px) {
   .horizontal .flowAxis {
@@ -271,6 +275,17 @@
     gap: 6px;
   }
 }
+.toolPanel .toolIntro .mark,
+.receiptIndex .jump,
+.toolLibrary .jump .method {
+  border-radius: 7px;
+}
+.logRow,
+.receipt,
+.receiptHead,
+.libraryCount {
+  font-variant-numeric: tabular-nums;
+}
 .ledger {
   padding: 36px clamp(25px, 4cqw, 74px) 40px;
   flex: 1;
@@ -311,16 +326,49 @@
   color: var(--text);
   font-size: 14px;
 }
+.logRow .mark {
+  background: #f0f3f8;
+  color: #65738b;
+}
+.logRow[data-status='open'] .mark {
+  background: var(--tint);
+  color: var(--blue);
+}
+.logRow .runProgress::after {
+  content: '';
+  display: block;
+  margin-top: 5px;
+  height: 3px;
+  width: min(104px, 100%);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--blue) var(--progress), #dbe4f1 var(--progress));
+}
+.logRow[data-status='completed'] .runProgress::after {
+  background: linear-gradient(90deg, #9acabe var(--progress), #e0ebe8 var(--progress));
+}
+.logRow .state {
+  font-weight: 580;
+}
+.logRow .state::before {
+  content: '';
+  flex: none;
+  border-radius: 50%;
+  height: 5px;
+  width: 5px;
+  background: currentColor;
+  margin-inline-end: 1px;
+}
 .logRow.heading {
   min-height: 44px;
   max-height: 45px;
-  background: var(--wash);
+  background: #f6f8fb;
   font-size: 13px;
   color: var(--muted);
   font-weight: 575;
+  border-block: 1px solid var(--line);
 }
 button.logRow:hover {
-  background: #f8faff;
+  background: var(--wash);
 }
 .logRow small {
   display: block;
@@ -367,8 +415,8 @@ button.logRow:hover {
   padding: 18px;
 }
 .receiptIndex .jump[aria-current] {
-  background: var(--tint);
-  color: var(--blue);
+  background: #eff4ff;
+  color: #174abe;
 }
 .receipt {
   flex: 1;
@@ -403,8 +451,15 @@ button.logRow:hover {
 }
 .attempts button[aria-pressed='true'] {
   color: var(--blue);
-  border-color: #7aa1f9;
+  border-color: #7f9fed;
   background: #f6f9ff;
+  box-shadow: 0 0 0 2px #e6eeff;
+}
+.receipt .receiptIn > svg:first-child {
+  color: var(--blue);
+}
+.receipt .receiptOut > svg:first-child {
+  color: var(--teal);
 }
 .jobSelect {
   display: none;
@@ -482,6 +537,9 @@ button.logRow:hover {
   }
   .receiptBody .receipt {
     padding: 16px;
+  }
+  .logRow .runProgress::after {
+    margin-left: auto;
   }
 }
 @container work (max-width:440px) {

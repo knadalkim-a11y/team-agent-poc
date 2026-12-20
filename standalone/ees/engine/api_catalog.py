@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+from datetime import date
 from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
@@ -43,7 +44,8 @@ RESERVED_HEADERS = {
     "set-cookie",
 }
 WIRE_NAME = re.compile(r"^[^\s{}?&#=/\\\x00-\x1f]{1,120}$")
-FIELD_PATH = re.compile(r"^[^\s.\[\]/\\\x00-\x1f]+(\.[^\s.\[\]/\\\x00-\x1f]+)*$")
+SEGMENT = r"[^\s.\[\]/\\\x00-\x1f]+(?:\[\])?"
+FIELD_PATH = re.compile(rf"^{SEGMENT}(?:\.{SEGMENT})*$")
 
 
 def list_of(value_, maximum=256):
@@ -54,7 +56,7 @@ def list_of(value_, maximum=256):
 
 def path(value_, empty=False):
     raw = string(value_, 256, required=not empty)
-    if raw and not FIELD_PATH.fullmatch(raw):
+    if raw and (not FIELD_PATH.fullmatch(raw) or raw.count("[]") > 6):
         invalid("필드 경로는 점으로 구분한 속성 이름으로 입력하세요.")
     return raw
 
@@ -129,6 +131,9 @@ def normalize(api, service_id, old=None):
         if "{" in qvalue or "}" in qvalue:
             if not re.fullmatch(r"\{[^{}]+\}", qvalue) or not by_wire.get(("query", wire), {}).get("required"):
                 invalid("주소의 쿼리 변수마다 필수 쿼리 입력을 지정하세요.")
+    result_path = path(values.get("result_path", ""), True)
+    if "[]" in result_path and not result_path.endswith("[]"):
+        invalid("목록을 펼칠 때는 한 건의 기준이 되는 마지막 목록까지 []를 붙여 주세요.")
     fields = []
     for f in list_of(values.get("fields", [])):
         if (
@@ -138,6 +143,12 @@ def normalize(api, service_id, old=None):
         ):
             invalid("결과 필드 자료형을 확인하세요.")
         key = path(f.get("path"))
+        if "[]" in key:
+            owner = key[: key.rindex("[]") + 2]
+            if (result_path != owner and not result_path.startswith(owner + ".")) or (
+                key == owner and owner != result_path
+            ):
+                invalid("선택한 결과 목록과 해당 목록의 상위 항목만 함께 사용할 수 있습니다.")
         fields.append({"path": key, "label": string(f.get("label") or key, 180), "type": f.get("type", "string")})
         if f.get("root_value"):
             if key != "$" or f["root_value"] is not True:
@@ -145,6 +156,22 @@ def normalize(api, service_id, old=None):
             fields[-1]["root_value"] = True
     if len({f["path"] for f in fields}) != len(fields):
         invalid("결과 필드 경로를 중복으로 등록할 수 없습니다.")
+    # Preview mappings affect a saved example only. The HTTP adapter consumes
+    # the versioned argument bindings and never trusts a client preview.
+    for item, wire_input in zip(inputs, values.get("inputs", [])):
+        rule = wire_input.get("sample_match")
+        if not rule:
+            continue
+        if not isinstance(rule, dict) or rule.get("field") not in [f["path"] for f in fields]:
+            invalid("예시 응답에서 입력과 대조할 항목을 확인하세요.")
+        item["sample_match"] = {"field": rule["field"]}
+        if "as_of" in rule:
+            if item["type"] not in ("integer", "number"):
+                invalid("예시 응답의 최근 일수에는 숫자 입력이 필요합니다.")
+            try:
+                item["sample_match"]["as_of"] = date.fromisoformat(rule["as_of"]).isoformat()
+            except (ValueError, TypeError):
+                invalid("예시의 기준일을 YYYY-MM-DD 형식으로 입력하세요.")
     group_ids = sorted({string(g, 200, required=True) for g in list_of(values.get("group_ids", []))})
     example = values.get("example")
     validate_json(example, maximum=6000, scrub=True)
@@ -160,7 +187,7 @@ def normalize(api, service_id, old=None):
         "method": method,
         "url": url,
         "inputs": inputs,
-        "result_path": path(values.get("result_path", ""), True),
+        "result_path": result_path,
         "fields": fields,
         "example": example,
         "state": state,

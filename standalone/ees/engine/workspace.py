@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from . import connections
 from .api_binding import binding_errors, binding_shape, retired_binding_errors
 from .authoring import WorkflowError, _fail, _hash, _now, _resolve, _value
 from .definition import (
@@ -103,8 +104,12 @@ def _copy_definition_nodes(definition):
             criterion["job_id"] = mapping[criterion["job_id"]]
         if "api_generated_deps" in node:
             node["api_generated_deps"] = [mapping.get(dep, dep) for dep in node["api_generated_deps"]]
+        if "connection_deps" in node:
+            node["connection_deps"] = [mapping.get(k, k) for k in node["connection_deps"]]
         workflow_bindings = list(node.get("argument_bindings", {}).values())
         workflow_bindings.extend((node.get("api_binding") or {}).get("inputs", {}).values())
+        for link in node.get("api_connections", []):
+            workflow_bindings.extend(link["inputs"].values())
         for binding in workflow_bindings:
             result = binding.get("result") if isinstance(binding, dict) else None
             if isinstance(result, dict) and result.get("job_id") in mapping:
@@ -276,6 +281,8 @@ def definition_check(definition, complete=True):
         "emergency",
     ):
         errors.append("업무 분류와 실행 방식을 확인해 주세요.")
+    if definition.get("job_order") not in (None, "sequential", "dependencies"):
+        errors.append("작업 진행 순서를 확인하세요.")
     if definition.get("execution_scope") not in (None, "factory", "system"):
         errors.append("업무 범위는 공장 단위 또는 시스템 단위로 선택해 주세요.")
     for field, supported in (
@@ -540,6 +547,12 @@ def definition_check(definition, complete=True):
                 or node.get("mode") != "tool"
             ):
                 errors.append(f"{key}: 공용 도구 ID와 이전 방식 도구를 함께 저장할 수 없습니다.")
+        if "api_connections" in node:
+            error = connections.shape_error(node)
+            if error:
+                errors.append(f"{key}: {error}")
+        if type(node.get("confirmation_note_required", False)) is not bool:
+            errors.append(f"{key}: 담당자 메모 설정을 확인해 주세요.")
         if "api_binding" in node:
             error = binding_shape(node, WorkspaceMixin._work_prerequisite_jobs(definition, node["id"]))
             if error:
@@ -549,6 +562,7 @@ def definition_check(definition, complete=True):
             and complete
             and not node.get("shared_tool_id")
             and "api_binding" not in node
+            and "api_connections" not in node
         ):
             ref = node.get("tool_reference")
             if node.get("result_block") == "change_request":
@@ -627,24 +641,32 @@ def definition_check(definition, complete=True):
                     f"{node['id']}: 선언된 입력 또는 확정된 선행 작업 목록만 도구 인자에 연결할 수 있습니다."
                 )
 
-    def visit(key, path):
-        if key in path:
-            return True
-        return any(visit(dep, path | {key}) for dep in nodes.get(key, {}).get("deps", []) if dep in nodes)
+    def cyclic(graph):
+        # A shared prerequisite may be reachable through many paths in a long
+        # GSOP. Traverse each node once, including implicit confirmation gates.
+        active, done = set(), set()
 
-    if any(visit(key, set()) for key in nodes):
+        def visit(key):
+            if key in active:
+                return True
+            if key in done:
+                return False
+            active.add(key)
+            if any(visit(ref) for ref in graph.get(key, ())):
+                return True
+            active.remove(key)
+            done.add(key)
+            return False
+
+        return any(visit(key) for key in graph)
+
+    if not errors and cyclic({key: node.get("deps", []) for key, node in nodes.items()}):
         errors.append("선행조건의 순환 참조를 제거해 주세요.")
     if not errors:
         effective = {node["id"]: WorkspaceMixin._work_prerequisite_jobs(definition, node["id"]) for node in jobs}
-
-        def effective_cycle(key, path):
-            return key in path or any(
-                effective_cycle(dependency, path | {key}) for dependency in effective.get(key, ())
-            )
-
-        if any(effective_cycle(key, set()) for key in effective):
+        if cyclic(effective):
             errors.append(
-                "P/T에서 상속한 선행조건에 순환 참조가 있습니다. 작업 단위의 실행 순서를 확인해 주세요."
+                "단계나 작업의 선행 조건에 순환 참조가 있습니다. 등록 순서와 담당자 확인 위치를 확인하세요."
             )
     if jobs and sum(bool(n.get("condition")) for n in jobs) > len(jobs) / 2:
         warnings.append("작업 절반 이상에 공장별 차이가 있습니다. 별도 절차가 더 적합한지 확인해 주세요.")
@@ -1192,6 +1214,10 @@ class WorkspaceMixin:
                     parents.append(parent)
                     parent = nodes[parent].get("parent")
                 deps = set(node.get("deps", []))
+                if node.get("type") == "j":
+                    gate = connections.gate_before(definition, key)
+                    if gate:
+                        deps.add(gate)
                 for parent in parents:
                     deps.update(nodes[parent].get("deps", []))
                 expanded = set(deps)
@@ -1500,7 +1526,7 @@ class WorkspaceMixin:
         )
         for dependent in self._work_dependent_ids(snapshot["definition"], job_id):
             db.execute(
-                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='선행 작업 재실행' WHERE run_id=? AND job_id=? AND status NOT IN ('excluded','running')",
+                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='선행 작업 재실행' WHERE run_id=? AND job_id=? AND status NOT IN ('excluded','running','pending','blocked')",
                 (run_id, dependent),
             )
         db.execute("UPDATE work_runs SET revision=revision+1,updated_at=? WHERE id=?", (now, run_id))
@@ -1521,6 +1547,9 @@ class WorkspaceMixin:
     def _work_prerequisite_jobs(definition, job_id):
         nodes = definition["nodes"]
         deps = set()
+        gate = connections.gate_before(definition, job_id)
+        if gate:
+            deps.add(gate)
         current = job_id
         parents = set()
         while current in nodes and current not in parents:
@@ -3846,6 +3875,8 @@ class WorkspaceMixin:
         if verdict not in ("completed", "failed", "unknown", "action_required") or not _id(item_id):
             _fail("invalid_verdict", "판정의 업무 의미와 항목 ID를 확인해 주세요.")
         note = str(body.get("note", ""))[:4000]
+        if node.get("confirmation_note_required") and (not isinstance(body.get("note"), str) or not note.strip()):
+            _fail("confirmation_note_required", "확인한 내용을 메모에 적어 주세요.")
         if body.get("judgment_id") is not None:
             judgments = node.get("judgments", prior_snapshot["definition"].get("judgments", []))
             judgment = next(
@@ -3869,7 +3900,8 @@ class WorkspaceMixin:
             if isinstance(item, dict) and "id" in item and item.get("required", True)
         }
         if node.get("result_block") == "change_request" or (
-            node.get("api_binding") and node.get("result_block") == "human_confirm"
+            (node.get("api_binding") or node.get("api_connections"))
+            and node.get("result_block") == "human_confirm"
         ):
             # The verified change and its response are one decision. Returned
             # rows are evidence, not independently actionable verdict items.

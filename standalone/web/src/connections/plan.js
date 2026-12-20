@@ -1,0 +1,296 @@
+// A connection identifies one use of an immutable API. The same version can be used
+// more than once. Edges never depend on the position or on the Korean display name.
+export const readMethod = (op) => ['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
+export const linksOf = (node) => node?.api_connections || []
+export const pin = (catalog, link) =>
+  catalog.find((a) => a.id === link.operation_id && a.version === link.version)
+export const makeKey = (job, id) => JSON.stringify([job, id])
+export const external = (node) =>
+  linksOf(node).flatMap((c) =>
+    Object.values(c.inputs).flatMap((v) => (v.result && v.result.job_id !== node.id ? [v.result] : [])),
+  )
+export const labelOf = (f) => f?.label || f?.name || f?.path || ''
+export const connName = (link, op) => link.label || op?.name || 'API 확인 필요'
+export const valueText = (v) =>
+  v === false
+    ? '아니요'
+    : v === true
+      ? '예'
+      : v == null
+        ? '—'
+        : Array.isArray(v)
+          ? v.join(', ')
+          : typeof v === 'object'
+            ? JSON.stringify(v)
+            : String(v)
+const numeric = (type) => ['integer', 'number'].includes(type)
+export const isCompatible = (type, target) =>
+  type === target ||
+  (type === 'integer' && target === 'number') ||
+  (type === 'date' && target === 'string')
+export const match = (value, type) =>
+  numeric(type)
+    ? typeof value === 'number' &&
+      Number.isFinite(value) &&
+      (type !== 'integer' || Number.isSafeInteger(value))
+    : type === 'array'
+      ? Array.isArray(value)
+      : type === 'object'
+        ? !!value && typeof value === 'object' && !Array.isArray(value)
+        : type === 'date'
+          ? typeof value === 'string' && !!value
+          : typeof value === type && (type !== 'string' || !!value.trim())
+export function typed(value, type) {
+  if (value == null || (typeof value === 'string' && !value.trim())) return ''
+  if (numeric(type)) return Number.isFinite(Number(value)) ? Number(value) : value
+  if (type === 'boolean')
+    return value === 'true' || value === true ? true : value === 'false' || value === false ? false : ''
+  if (type === 'array' || type === 'object') {
+    if (typeof value === 'object') return value
+    try {
+      return JSON.parse(value)
+    } catch {
+      return value
+    }
+  }
+  return String(value)
+}
+export const filterOps = (t) => ({
+  ...(numeric(t) || t === 'date' ? { gte: '이상', gt: '초과', lte: '이하', lt: '미만' } : {}),
+  eq: '같음',
+  neq: '다름',
+  ...(t === 'string' ? { contains: '포함' } : {}),
+  empty: '값 없음',
+  exists: '값 있음',
+})
+export const needsValue = (op) => !['empty', 'exists'].includes(op)
+export function matches(row, rule) {
+  const a = row[rule.field],
+    b = rule.other ? row[rule.other] : rule.value
+  if (rule.op === 'empty') return a == null || a === ''
+  if (rule.op === 'exists') return a != null && a !== ''
+  if (a == null || b == null) return false
+  switch (rule.op) {
+    case 'gte':
+      return a >= b
+    case 'gt':
+      return a > b
+    case 'lte':
+      return a <= b
+    case 'lt':
+      return a < b
+    case 'eq':
+      return a === b
+    case 'neq':
+      return a !== b
+    case 'contains':
+      return String(a).toLowerCase().includes(String(b).toLowerCase())
+    default:
+      return false
+  }
+}
+export function screened(link, row) {
+  return (
+    !link.filters?.length ||
+    (link.match === 'any'
+      ? link.filters.some((r) => matches(row, r))
+      : link.filters.every((r) => matches(row, r)))
+  )
+}
+export function sourcesFor(previous, node, index, catalog) {
+  const locals = linksOf(node).slice(0, index)
+  return [...previous, { node: { ...node, api_connections: locals }, local: true }].flatMap(
+    ({ node: n, local, no }) =>
+      linksOf(n).flatMap((link, i) => {
+        const op = pin(catalog, link)
+        if (!op) return []
+        return [
+          {
+            job_id: n.id,
+            connection_id: link.id,
+            key: makeKey(n.id, link.id),
+            no,
+            local,
+            position: i + 1,
+            name: connName(link, op),
+            title:
+              (local ? '현재 작업' : no + ' ' + n.name) + ' · ' + (i + 1) + '. ' + connName(link, op),
+            fields: op.fields.filter((f) => link.outputs.includes(f.path)),
+          },
+        ]
+      }),
+  )
+}
+export const sourceFor = (sources, ref) =>
+  sources.find((s) => s.job_id === ref?.job_id && s.connection_id === ref.connection_id)
+export function compatibleFields(s, target) {
+  return (s?.fields || []).filter(
+    (f) =>
+      isCompatible(f.type, target.type) ||
+      (target.type === 'array' && !['object', 'array'].includes(f.type)),
+  )
+}
+export function suggested(sources, p) {
+  // Never connect by keyword. Offer an exact, typed field only on explicit selection.
+  for (const source of [...sources].reverse()) {
+    const matches = compatibleFields(source, p).filter(
+      (f) => f.path === p.name || (f.label && f.label === p.label),
+    )
+    if (matches.length === 1) return { source, field: matches[0] }
+  }
+  return null
+}
+export function join(source, field, target, mode) {
+  return {
+    result: {
+      job_id: source.job_id,
+      connection_id: source.connection_id,
+      field: field.path,
+      mode: mode || (target.type === 'array' && field.type !== 'array' ? 'batch' : 'each'),
+    },
+  }
+}
+export function newLink(op, id) {
+  const inputs = {}
+  for (const param of op.inputs) {
+    const value = typed(param.value, param.type)
+    if (match(value, param.type)) inputs[param.name] = { constant: value }
+    else if (param.required) inputs[param.name] = { constant: '' }
+  }
+  return {
+    id,
+    operation_id: op.id,
+    version: op.version,
+    inputs,
+    outputs: op.fields.map((f) => f.path),
+    filters: [],
+    match: 'all',
+  }
+}
+export function validateLink(link, op, sources) {
+  if (!op) return '연결한 API 버전을 찾을 수 없습니다. API를 다시 선택하세요.'
+  if (!readMethod(op)) return '변경 요청은 별도 작업으로 등록하고 전송 전에 확인하세요.'
+  const fields = op.fields.filter((f) => link.outputs.includes(f.path))
+  if (fields.length !== link.outputs.length) return 'API에서 사용할 결과를 다시 선택하세요.'
+  if (Object.keys(link.inputs).some((k) => !op.inputs.find((p) => p.name === k)))
+    return 'API 입력 항목을 확인하세요.'
+  let group = ''
+  for (const p of op.inputs) {
+    const source = link.inputs[p.name]
+    if (!source && !p.required) continue
+    const hint = labelOf(p)
+    if (!source) return hint + ' 값을 설정하세요.'
+    if (source.result) {
+      const ref = source.result,
+        s = sourceFor(sources, ref),
+        f = s?.fields.find((x) => x.path === ref.field)
+      if (!f) return hint + '에 사용할 앞선 API 결과를 다시 선택하세요.'
+      if (
+        !['one', 'each', 'batch'].includes(ref.mode) ||
+        (ref.mode === 'batch'
+          ? p.type !== 'array' || ['object', 'array'].includes(f.type)
+          : !isCompatible(f.type, p.type))
+      )
+        return hint + '에 맞는 결과 항목을 선택하세요.'
+      if (ref.mode === 'each') {
+        if (group && group !== s.key)
+          return '반복할 입력은 같은 목록에서 선택하세요. 다른 목록은 한 건만 전달할 수 있습니다.'
+        group = s.key
+      }
+    } else if (!source.input && !match(source.constant, p.type)) return hint + ' 값을 확인하세요.'
+  }
+  for (const rule of link.filters || []) {
+    const f = fields.find((f) => f.path === rule.field)
+    if (!f || !Object.hasOwn(filterOps(f.type), rule.op)) return '선별 조건의 결과 항목을 확인하세요.'
+    if (
+      needsValue(rule.op) &&
+      (rule.other
+        ? !fields.find((t) => t.path === rule.other && isCompatible(t.type, f.type))
+        : !match(rule.value, f.type))
+    )
+      return labelOf(f) + ' 조건을 확인하세요.'
+  }
+  return ''
+}
+export function firstIssue(node, catalog, previous) {
+  const links = linksOf(node)
+  for (let i = 0; i < links.length; i++) {
+    const error = validateLink(links[i], pin(catalog, links[i]), sourcesFor(previous, node, i, catalog))
+    if (error) return i + 1 + '번 API · ' + error
+  }
+  return ''
+}
+export function connectionSummary(link, op, sources) {
+  if (!op) return '권한과 API 버전을 확인하세요.'
+  const inputs = op.inputs.flatMap((p) => {
+    const src = link.inputs[p.name]
+    if (!src) return []
+    if (src.result) {
+      const s = sourceFor(sources, src.result),
+        field = s?.fields.find((f) => f.path === src.result.field)
+      return [
+        s && field
+          ? (s.local ? s.position + '번' : s.no + '의 ' + s.position + '번') +
+            ' 결과 · ' +
+            labelOf(field) +
+            ({ each: '별', one: ' 1건', batch: ' 목록' }[src.result.mode] || '')
+          : '결과 다시 선택',
+      ]
+    }
+    if (src.input) return [labelOf(p) + ' 직접 입력']
+    return [
+      labelOf(p) === '최근 일수'
+        ? '최근 ' + valueText(src.constant) + '일'
+        : labelOf(p) === '공장' && String(src.constant).endsWith('공장')
+          ? valueText(src.constant)
+          : labelOf(p) + ' ' + valueText(src.constant),
+    ]
+  })
+  const conditions = (link.filters || []).map((r) => {
+    const f = op.fields.find((f) => f.path === r.field)
+    return [
+      labelOf(f),
+      needsValue(r.op)
+        ? r.other
+          ? labelOf(op.fields.find((q) => q.path === r.other))
+          : valueText(r.value)
+        : '',
+      filterOps(f?.type)[r.op],
+    ]
+      .filter(Boolean)
+      .join(' ')
+  })
+  return (
+    [...inputs, conditions.join(link.match === 'any' ? ' 또는 ' : ' · ')].filter(Boolean).join(' · ') ||
+    '입력 없이 한 번 조회'
+  )
+}
+export function withLinks(node, links) {
+  // Manual jobs retain their instructions, criteria and hand-authored prerequisites.
+  const previous = node.connection_deps || []
+  const deps = (node.deps || []).filter((id) => !previous.includes(id))
+  const added = [
+    ...new Set(
+      external({ ...node, api_connections: links })
+        .map((r) => r.job_id)
+        .filter((id) => !deps.includes(id)),
+    ),
+  ]
+  return {
+    api_connections: links,
+    connection_deps: added,
+    deps: [...deps, ...added],
+    human_confirmation: !links.length || node.human_confirmation !== false,
+  }
+}
+export function usedBy(node, id, steps) {
+  return steps.flatMap(({ node: consumer, no }) =>
+    linksOf(consumer).flatMap((link, index) =>
+      Object.values(link.inputs).some(
+        (src) => src.result?.job_id === node.id && src.result.connection_id === id,
+      )
+        ? [no + ' 작업 ' + (index + 1) + '번 API']
+        : [],
+    ),
+  )
+}

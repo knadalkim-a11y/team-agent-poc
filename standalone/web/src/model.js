@@ -52,7 +52,12 @@ export const sourceNames = {
   unavailable: '출처 확인 불가',
 }
 export const statusName = (status) => (Object.hasOwn(states, status) ? states[status] : '상태 확인 필요')
-export const kind = (job) => (job.api ? 'API' : kinds[job.mode] || '담당자')
+export const kind = (job) =>
+  job.connections?.length
+    ? 'API ' + job.connections.length + '개'
+    : job.api
+      ? 'API'
+      : kinds[job.mode] || '담당자'
 export const keyOf = ({ id, version }) => JSON.stringify([id, version])
 export const findText = (query, ...values) =>
   query
@@ -105,6 +110,31 @@ function buildProcedure(def, contracts) {
   }))
   const jobs = stages.flatMap((stage) => stage.jobs)
   const byId = new Map(jobs.map((job) => [job.id, job]))
+  // Keep a single GSOP job and project each pinned use separately on the API map.
+  // A reference to a use is local to its job. Reusing one operation never merges evidence.
+  const ports = new Map()
+  for (const job of jobs) {
+    if (!job.connections?.length) continue
+    job.uses = job.connections.map((api, index) => {
+      const call = {
+        ...job,
+        connections: undefined,
+        api,
+        op: api.restricted ? null : contracts.get(keyOf(api)),
+        id: job.id + '~' + api.connection_id,
+        ownerId: job.id,
+        order: index + 1,
+        no: job.no + ' · ' + (index + 1),
+        sources: [],
+        targets: [],
+      }
+      ports.set(JSON.stringify([job.id, api.connection_id]), call)
+      byId.set(call.id, call)
+      return call
+    })
+    job.api = job.uses[0].api
+    job.op = job.uses[0].op
+  }
   for (const job of jobs) {
     for (const id of job.deps) {
       const prior = byId.get(id)
@@ -112,6 +142,29 @@ function buildProcedure(def, contracts) {
         job.requires.push(prior)
         prior.next.push(job)
       }
+    }
+    if (job.uses) {
+      for (const call of job.uses) {
+        if (!call.op) continue
+        for (const input of call.api.inputs) {
+          if (input.kind !== 'result' || (input.job_id !== job.id && !job.deps.includes(input.job_id)))
+            continue
+          const prior = ports.get(JSON.stringify([input.job_id, input.connection_id]))
+          const origin = prior?.op?.fields.find((f) => f.path === input.field)
+          const dest = call.op.inputs.find((f) => f.name === input.name)
+          if (!origin || !dest || !prior.api.outputs.includes(origin.path)) continue
+          const edge = { from: prior, to: call, origin, dest }
+          call.sources.push(edge)
+          prior.targets.push(edge)
+          if (prior.ownerId !== job.id) {
+            const from = byId.get(prior.ownerId)
+            const cross = { ...edge, from, to: job, sourceCall: prior, targetCall: call }
+            job.sources.push(cross)
+            from.targets.push(cross)
+          }
+        }
+      }
+      continue
     }
     for (const input of job.api?.inputs || []) {
       const prior = byId.get(input.job_id)
@@ -124,13 +177,14 @@ function buildProcedure(def, contracts) {
       prior.targets.push(edge)
     }
   }
-  const calls = jobs.filter((job) => job.op)
+  const calls = jobs.flatMap((job) => job.uses || [job]).filter((job) => job.op)
   const search = [
     def.name,
     def.system_id,
     categories[def.category],
     ...stages.map((s) => s.name),
-    ...jobs.flatMap((j) => [j.name, ...endpoints(j.op)]),
+    ...jobs.map((j) => j.name),
+    ...calls.flatMap((j) => endpoints(j.op)),
   ].join(' ')
   return {
     ...def,
@@ -191,7 +245,12 @@ export function receipts(record) {
       const from = attempts.get(ref.attempt_id)
       const link = later.sources.find(
         (edge) =>
-          edge.from.id === ref.job_id && edge.origin.path === ref.field && edge.dest.name === ref.name,
+          (!ref.connection_id ||
+            (edge.sourceCall?.api.connection_id === ref.connection_id &&
+              edge.targetCall?.api.connection_id === ref.target_id)) &&
+          edge.from.id === ref.job_id &&
+          edge.origin.path === ref.field &&
+          edge.dest.name === ref.name,
       )
       if (!link || !from || from.restricted || from.job_id !== ref.job_id || from.number !== ref.number)
         return []

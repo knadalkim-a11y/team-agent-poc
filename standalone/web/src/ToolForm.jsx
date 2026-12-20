@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import Response from './connections/Response.jsx'
 import {
   ArrowDown,
   ArrowRight,
@@ -52,7 +53,7 @@ export default function ToolForm(props) {
   }, [])
   return (
     <Modal
-      title={action.kind === 'test' ? '도구 테스트' : action.apiId ? '도구 명세 관리' : '도구 등록'}
+      title={action.kind === 'test' ? '도구 테스트' : action.apiId ? 'API 명세 관리' : 'API 등록'}
       className="aToolModal"
       close={back}
     >
@@ -60,7 +61,7 @@ export default function ToolForm(props) {
     </Modal>
   )
 }
-function Ports({ list, input, change }) {
+function Ports({ list, input, change, results = [] }) {
   const side = input ? '입력' : '결과'
   const add = () =>
     change([
@@ -147,6 +148,37 @@ function Ports({ list, input, change }) {
                   />
                   필수 입력
                 </label>
+                {!!results.length && (
+                  <details className="aDetails">
+                    <summary>예시 응답 미리보기 설정</summary>
+                    <p className="aHint">
+                      예시에서 이 입력과 값이 같은 항목만 보여줍니다. 실제 조회에는 영향을 주지 않습니다.
+                    </p>
+                    <Field
+                      label="예시에서 대조할 항목"
+                      value={field.sample_match?.field || ''}
+                      options={[
+                        ['', '입력과 대조하지 않음'],
+                        ...results.filter((f) => f.path).map((f) => [f.path, f.label || f.path]),
+                      ]}
+                      change={(v) => patch({ sample_match: v ? { field: v } : undefined })}
+                    />
+                    {field.sample_match?.field && ['number', 'integer'].includes(field.type) && (
+                      <Field
+                        label="최근 일수 계산 기준일 (선택)"
+                        placeholder="YYYY-MM-DD"
+                        value={field.sample_match.as_of || ''}
+                        change={(v) =>
+                          patch({
+                            sample_match: v
+                              ? { field: field.sample_match.field, as_of: v }
+                              : { field: field.sample_match.field },
+                          })
+                        }
+                      />
+                    )}
+                  </details>
+                )}
                 <details className="aDetails">
                   <summary>
                     전송 이름
@@ -226,7 +258,18 @@ function Sketch({ api, show, values, result }) {
     </aside>
   )
 }
-function Form({ action, catalog, current, groups, locks, bridge, finish, replaceAction, back }) {
+function Form({
+  action,
+  catalog,
+  current,
+  groups,
+  locks,
+  bridge,
+  finish,
+  replaceAction,
+  back,
+  onRegistered,
+}) {
   const request = useAction(locks)
   const { data, initial } = useWork()
   const [destination, selectSystem] = useState(
@@ -306,6 +349,7 @@ function Form({ action, catalog, current, groups, locks, bridge, finish, replace
       request.setNotice('명세를 저장했습니다. 테스트할 입력값을 확인하세요.')
       return
     }
+    if (onRegistered) return onRegistered(next)
     if (mode === 'place') return place(next)
     finish(
       { space: 'tools', tool: next.id, tab: 'uses' },
@@ -443,23 +487,27 @@ function Form({ action, catalog, current, groups, locks, bridge, finish, replace
               )}
             </>
           )}
-          {tab === 'inputs' && <Ports list={form.inputs} input change={(inputs) => patch({ inputs })} />}
+          {tab === 'inputs' && (
+            <Ports
+              list={form.inputs}
+              input
+              results={form.fields}
+              change={(inputs) => patch({ inputs })}
+            />
+          )}
           {tab === 'fields' && (
             <>
+              <Response
+                sample={example}
+                change={(v) => {
+                  exampleText(v)
+                  patch({})
+                }}
+                form={form}
+                apply={patch}
+              />
               {fields('응답에서 결과를 읽을 경로', 'result_path', '예) data.items')}
               <Ports list={form.fields} change={(fields) => patch({ fields })} />
-              <details className="aDetails">
-                <summary>예시 응답</summary>
-                <Field
-                  label="예시 응답 JSON"
-                  rows={5}
-                  value={example}
-                  change={(v) => {
-                    exampleText(v)
-                    patch({})
-                  }}
-                />
-              </details>
             </>
           )}
           {tab === 'test' && (
@@ -518,17 +566,20 @@ function Form({ action, catalog, current, groups, locks, bridge, finish, replace
               저장 후 테스트 준비
             </button>
           )}
-          {tab !== 'test' && !!data.managed_systems.length && form.state === 'active' && (
-            <button
-              className="btn"
-              title="명세를 저장하고 새 절차에 배치"
-              disabled={request.pending}
-              onClick={() => request.run(() => save('place'))}
-            >
-              절차에 배치
-              <ArrowRight size={14} />
-            </button>
-          )}
+          {!onRegistered &&
+            tab !== 'test' &&
+            !!data.managed_systems.length &&
+            form.state === 'active' && (
+              <button
+                className="btn"
+                title="명세를 저장하고 새 절차에 배치"
+                disabled={request.pending}
+                onClick={() => request.run(() => save('place'))}
+              >
+                절차에 배치
+                <ArrowRight size={14} />
+              </button>
+            )}
           {tab !== 'test' && (
             <button
               className="btn primary"

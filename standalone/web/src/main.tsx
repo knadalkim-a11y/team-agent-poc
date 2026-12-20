@@ -12,6 +12,8 @@ import './guide.css'
 import './catalog.css'
 import './actions.css'
 import './shell.css'
+import './connections/connections.css'
+import './connections/author.css'
 
 const Workspace = lazy(() => import('./index.jsx'))
 type State = { user: null } | Session

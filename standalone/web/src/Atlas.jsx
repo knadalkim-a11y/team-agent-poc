@@ -60,6 +60,8 @@ function Legend({ view, items }) {
           </span>
           {view === 'connections' && <span className="arrow">선행 조건</span>}
           <span className="fieldLine">결과 → 입력</span>
+          <span className="directionKey receive">입력</span>
+          <span className="directionKey send">전달</span>
           <div className="grow" />
           <span className="wide">게시 설정</span>
         </>
@@ -113,6 +115,25 @@ function Directory({ items, onPick, empty }) {
   )
 }
 
+function EdgeRow({ edge, outgoing = false, focus }) {
+  const { origin, dest } = edge
+  const peer = outgoing ? edge.to : edge.from
+  return (
+    <button className="edgeRow" onClick={() => focus(peer)}>
+      <b className={outgoing ? 'edgeKind out' : 'edgeKind'}>{outgoing ? '전달' : '입력'}</b>
+      <span>
+        {peer.no} {peer.name}
+      </span>
+      <small title={origin.path + ' → ' + dest.name}>
+        {origin.label}
+        <span className={origin.label === dest.label ? 'sameField' : undefined}>
+          {' → ' + dest.label}
+        </span>
+      </small>
+    </button>
+  )
+}
+
 function Detail({ proc, job, stage, view, select, close, overlay }) {
   const { guide, tools, map, records, data } = useWork()
   const [tab, setTab] = useState(view === 'apis' ? 'api' : 'steps')
@@ -140,8 +161,8 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
         : 0
     }
   }, [job?.id, stage?.id, tab])
-  return (
-    <aside ref={ref} className="mapDetail" aria-label="절차 정보">
+  const content = (
+    <div className="detailScroll" ref={ref}>
       <div className="summary">
         <Heading proc={proc}>
           <Icon label="상세 닫기" onClick={close}>
@@ -159,7 +180,7 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
         </div>
       </div>
       {stage && (
-        <div className="nodeDetail">
+        <div key={stage.id} className="nodeDetail">
           <div className="row">
             <strong>
               {stage.number}단계 · {stage.name}
@@ -180,7 +201,7 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
         </div>
       )}
       {job && (
-        <div className="nodeDetail">
+        <div key={job.id} className="nodeDetail">
           <div className="row">
             <small>
               {job.stageNo}단계 · {job.stage}
@@ -204,28 +225,15 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
             <small>{job.api ? '명세 확인 불가' : kind(job) + ' 작업'}</small>
           )}
           {job.sources.map((edge) => (
-            <button className="edgeRow" key={edge.dest.name} onClick={() => focus(edge.from)}>
-              <span>
-                {edge.from.no} {edge.from.name}
-              </span>
-              <small>
-                {edge.origin.label} → {edge.dest.label}
-              </small>
-            </button>
+            <EdgeRow key={edge.dest.name} edge={edge} focus={focus} />
           ))}
           {job.targets.map((edge) => (
-            <button
-              className="edgeRow"
+            <EdgeRow
               key={JSON.stringify([edge.to.id, edge.dest.name])}
-              onClick={() => focus(edge.to)}
-            >
-              <span>
-                {edge.to.no} {edge.to.name}
-              </span>
-              <small>
-                {edge.origin.label} → {edge.dest.label}
-              </small>
-            </button>
+              edge={edge}
+              outgoing
+              focus={focus}
+            />
           ))}
         </div>
       )}
@@ -289,6 +297,11 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
           <Empty title="표시할 작업이 없습니다" />
         )}
       </div>
+    </div>
+  )
+  return (
+    <aside className="mapDetail" aria-label="절차 정보">
+      {content}
       <div className="detailFoot">
         {view !== 'connections' && (
           <button onClick={() => map('connections', proc, job)}>

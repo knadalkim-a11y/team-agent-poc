@@ -108,6 +108,7 @@
   width: clamp(286px, 30cqw, 410px);
   flex: none;
   border-right: 1px solid var(--line);
+  background: #fbfcfe;
 }
 .aRoad > .row {
   margin: 21px 21px 13px;
@@ -158,8 +159,8 @@
   background: var(--hover);
 }
 .aLink[aria-current='step'] {
-  background: var(--tint);
-  color: var(--blue);
+  background: #e8f0ff;
+  color: #174abe;
   font-weight: 635;
 }
 .aLink[aria-current='step'] svg {
@@ -350,6 +351,13 @@
   padding: 9px 12px;
   border-radius: 8px;
 }
+.aField :is(input, textarea, select):enabled,
+.aChoices button {
+  box-shadow: var(--lift);
+}
+.aField :is(input, textarea, select):enabled:hover:not(:focus) {
+  border-color: #a9bad0;
+}
 .aField textarea {
   display: block;
   resize: vertical;
@@ -360,8 +368,8 @@
   color: var(--muted);
 }
 .aField :is(input, textarea, select):focus {
-  outline: 2px solid #a7c2ff;
-  outline-offset: 0;
+  outline: 2px solid #c8d9fc;
+  outline-offset: 1px;
   border-color: var(--blue);
 }
 .aDrafts select,
@@ -389,9 +397,10 @@
   border-color: #739aff;
 }
 .aChoices button[aria-pressed='true'] {
-  color: var(--blue);
-  background: var(--tint);
-  border-color: #739aff;
+  color: #174abe;
+  background: #eef4ff;
+  border-color: #88a9ed;
+  font-weight: 595;
 }
 .aDetails {
   border-top: 1px solid var(--line);
@@ -405,6 +414,18 @@
 }
 .aDetails[open] summary {
   margin-bottom: 12px;
+}
+.aPrep .aDetails summary::marker {
+  color: var(--quiet);
+}
+.aPrep .aDetails summary:hover,
+.aPrep .aDetails[open] summary {
+  color: #174abe;
+}
+.aPrep .aDetails[open] > p {
+  border-left: 2px solid #dbe6fc;
+  padding-left: 14px;
+  margin-left: 5px;
 }
 .aDetails > .row {
   margin-bottom: 11px;
@@ -619,13 +640,19 @@
   background: white;
   text-align: left;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .aNode:hover,
 .aNode.api {
   background: #edf4ff;
   border-color: #bed3ff;
   color: var(--blue);
+}
+.aOp,
+.aTool .aNode.api {
+  color: #1f4db4;
+  background: #eef4ff;
+  border-color: #b8cdf6;
 }
 .aNode > .row {
   justify-content: flex-start;

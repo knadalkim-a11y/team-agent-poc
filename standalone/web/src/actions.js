@@ -1,3 +1,4 @@
+import { external, linksOf } from './connections/plan.js'
 // Edit the authoritative definition in its native shape. The map is a lossy,
 // read-only projection and must never be used to rebuild an existing draft.
 export function newId(prefix) {
@@ -257,6 +258,17 @@ export function outline(def) {
 }
 export function requires(def, node) {
   const result = new Set()
+  if (node.type === 'j') {
+    let waiting = null
+    for (const { node: n } of outline(def).jobs) {
+      if (n.id === node.id) {
+        if (waiting) result.add(waiting)
+        break
+      }
+      if (def.job_order === 'sequential' || (linksOf(n).length && n.human_confirmation !== false))
+        waiting = n.id
+    }
+  }
   const stage = def.nodes[node.parent]
   for (const id of [...(node.deps || []), ...(stage?.deps || [])]) {
     const dep = def.nodes[id]
@@ -312,7 +324,7 @@ export function formerConnection(node) {
     node.execution?.reference ||
     node.skills?.length ||
     node.inputs?.some((field) => field.options_source === 'tool') ||
-    (node.mode === 'tool' && !node.api_binding),
+    (node.mode === 'tool' && !node.api_binding && !linksOf(node).length),
   )
 }
 
@@ -399,6 +411,17 @@ export function checkFlow(d) {
       if (!downstream.has(dep)) downstream.set(dep, [])
       downstream.get(dep).push(node.id)
     }
+    for (const link of linksOf(node))
+      wires += Object.values(link.inputs).filter((src) => src.result).length
+    for (const ref of external(node)) {
+      if (
+        !deps.includes(ref.job_id) ||
+        !linksOf(d.nodes[ref.job_id]).some(
+          (c) => c.id === ref.connection_id && c.outputs.includes(ref.field),
+        )
+      )
+        errors.push({ id: node.id, message: node.name + '의 연결된 결과를 다시 선택하세요.' })
+    }
     for (const { job_id: key, field } of sources(node)) {
       wires++
       if (!deps.includes(key) || !d.nodes[key]?.api_binding?.outputs.includes(field))
@@ -480,4 +503,38 @@ export function availableJob(run, id) {
       up.decisions.some((d) => d.attempt_id === a.id && d.item_id === k),
     )
   })
+}
+
+/** Explicit one-shot reads only. Every pass rechecks the authoritative snapshot.
+ * Declared inputs, human steps, writes, retries and legacy DAGs stay interactive.
+ */
+export function readSequence(run, jobs, from) {
+  if (!run?.can_write || run.definition?.job_order !== 'sequential') return []
+  const idx = jobs.findIndex((j) => j.node.id === from)
+  if (idx < 0) return []
+  const plan = []
+  for (const { node, no } of jobs.slice(idx)) {
+    const job = run.jobs[node.id]
+    if (
+      !job ||
+      job.status !== 'pending' ||
+      !job.can_execute ||
+      job.current_attempt ||
+      job.result_stale ||
+      node.mode !== 'tool' ||
+      node.result_block !== 'human_confirm' ||
+      !linksOf(node).length ||
+      node.inputs?.length ||
+      node.skills?.length ||
+      node.api_binding ||
+      node.condition ||
+      job.permission_reason ||
+      job.tool_connection_required
+    )
+      break
+    if (!plan.length && !availableJob(run, node.id)) break
+    plan.push({ id: node.id, name: node.name, no, wait: node.human_confirmation !== false })
+    if (node.human_confirmation !== false) break
+  }
+  return plan
 }

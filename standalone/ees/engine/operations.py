@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from . import api_http
 from .authoring import WorkflowError
+from .connections import ReadGroup
 from .definition import TOOL_CONNECTION_MESSAGE, tool_connection_required
 
 INTENT_TTL = 120
@@ -1125,13 +1126,21 @@ class OperationsRuntime:
             )
         reference = None
         api_operation = None
+        group = ReadGroup(self, job) if job.get("api_connections") else None
         if job.get("api_binding"):
             reference = self._api_reference(job["api_binding"])
             with self.service._db() as db:
                 api_operation = self._api_operation(db, reference, groups)
             if api_operation["method"] not in api_http.READ_METHODS:
                 fail("request_confirmation_required", "상태 변경 API는 요청 확인 후 실행해 주세요.")
-        if kind == "tool":
+        if group:
+            with self.service._db() as db:
+                group.resolve(db, actor, groups)
+                group.collect(db, run)
+            arguments, argument_sources, argument_records = {}, group.sources, group.records
+            for record in argument_records:
+                await self.service._work_check_evidence(actor, record)
+        elif kind == "tool":
             if not api_operation:
                 fail("api_binding_required", "기존 도구 대신 등록한 API를 연결하고 새 회차에서 실행해 주세요.")
             with self.service._db() as db:
@@ -1206,6 +1215,8 @@ class OperationsRuntime:
         actor, _, groups = await self._actor(actor)
         with self.service._db(write=True) as db:
             self.service._work_run(db, actor, groups, run["id"], write=True)
+            if group:
+                group.resolve(db, actor, groups)
             if api_operation:
                 api_http.authorize_service(self._api_operation(db, reference, groups), actor)
             receipt = self._receipt(db, actor, body)
@@ -1229,7 +1240,12 @@ class OperationsRuntime:
                             },
                         }
                 return receipt
-            if kind == "tool":
+            if group:
+                current_group = ReadGroup(self, job)
+                current_group.collect(db, run)
+                if current_group.sources != argument_sources:
+                    fail("result_source_changed")
+            elif kind == "tool":
                 current_arguments, current_sources, _ = self._api_arguments(
                     db, run, job, snapshot["inputs"], api_operation
                 )
@@ -1264,6 +1280,8 @@ class OperationsRuntime:
                     for record in argument_records
                     for ref in self.service._work_evidence_references(json.loads(record["snapshot"]))
                 ]
+                if group:
+                    attempt["snapshot"]["source_references"].extend(group.references)
                 attempt["snapshot"]["evidence_attempt_ids"] = [record["id"] for record in argument_records]
             db.execute(
                 "UPDATE work_attempts SET snapshot=? WHERE id=? AND status='running'",
@@ -1291,7 +1309,9 @@ class OperationsRuntime:
         try:
             for record in argument_records if kind == "tool" else records:
                 await self.service._work_check_evidence(actor, record)
-            if kind == "tool":
+            if group:
+                result = await group.invoke(actor, attempt)
+            elif kind == "tool":
                 actor, _, groups = await self._actor(actor)
                 with self.service._db() as db:
                     self._api_guard(db, actor, groups, attempt, arguments, argument_sources)
@@ -1453,7 +1473,7 @@ class OperationsRuntime:
         finally:
             heartbeat.cancel()
             await asyncio.gather(heartbeat, return_exceptions=True)
-            if api_operation:
+            if api_operation or group:
                 try:
                     actor, _, groups = await self._actor(actor)
                     for record in argument_records:
@@ -1461,9 +1481,12 @@ class OperationsRuntime:
                 except WorkflowError as error:
                     status, result = "unknown", {"error": {"code": error.code}}
             with self.service._db(write=True) as db:
-                if api_operation:
+                if api_operation or group:
                     try:
-                        self._api_guard(db, actor, groups, attempt, arguments, argument_sources)
+                        if group:
+                            group.guard(db, actor, groups, attempt)
+                        else:
+                            self._api_guard(db, actor, groups, attempt, arguments, argument_sources)
                     except WorkflowError as error:
                         status, result = "unknown", {"error": {"code": error.code}}
                 claim = db.execute(
@@ -1605,6 +1628,10 @@ class OperationsRuntime:
             or not self.service._work_sources_current(db, run, previous)
         ):
             fail("result_source_changed")
+        self._guard_claim(db, actor, attempt)
+        return operation
+
+    def _guard_claim(self, db, actor, attempt):
         claim = db.execute(
             "SELECT c.*, a.status AS attempt_state, j.status AS job_state, j.current_attempt FROM work_job_claims c JOIN work_attempts a ON c.attempt_id=a.id JOIN work_jobs j ON j.run_id=a.run_id AND j.job_id=a.job_id WHERE c.attempt_id=?",
             (attempt["id"],),
@@ -1620,7 +1647,6 @@ class OperationsRuntime:
             or claim["current_attempt"] != attempt["id"]
         ):
             fail("scope_claim_lost")
-        return operation
 
     async def state(self, user, system_id="", run_id="", *, allow_try=False):
         # allow_try: only try_state, which checked the window key, reads a try here.

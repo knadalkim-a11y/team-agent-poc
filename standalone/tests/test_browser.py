@@ -32,7 +32,7 @@ def audit(page, name):
         page.evaluate("() => {" + script.read_text(encoding="utf8") + "\n}")
     page.evaluate("document.fonts.ready")
     page.evaluate(
-        "() => Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))"
+        "() => Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition || (a instanceof CSSAnimation && a.animationName === 'arrive')).map(a => a.finished))"
     )
     issues = page.evaluate("""async () => {
         const result = await window.axe.run(document, {
@@ -64,10 +64,17 @@ def transport():
         def do_GET(self):
             url = urlsplit(self.path)
             calls.append((url.path, parse_qs(url.query)))
-            if url.path not in {"/jigs", "/checks"}:
+            if url.path not in {"/jigs", "/checks", "/nested"}:
                 self.send_error(404)
                 return
             data = {"code": "JIG-203"} if url.path == "/jigs" else {"assessment": "보전 완료"}
+            if url.path == "/nested":
+                data = {
+                    "machines": [
+                        {"name": "EQ-01", "events": [{"code": "A01"}]},
+                        {"name": "EQ-02", "events": [{"code": "A01"}]},
+                    ]
+                }
             body = json.dumps(data, ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -255,7 +262,7 @@ def register_tools(page, service, base):
         ),
     ]
     for name, path, desc, label, key, output, result in apis:
-        button(page, "도구 등록", ".bar")
+        button(page, "API 등록", ".bar")
         field(page, "API 이름", name)
         page.locator('.aTool select[aria-label="서비스"]').select_option(service)
         field(page, "요청 주소", base + path)
@@ -289,7 +296,9 @@ def author(page, apis):
         if i:
             button(page, "작업 추가", ".aInserts")
         field(page, "작업 이름", title)
-        button(page, "API 연결")
+        # This regression intentionally exercises existing per-row/single-operation drafts.
+        page.locator(".u71-other > summary").click()
+        button(page, "단일 API 선택")
         page.locator('dialog input[placeholder="API 이름, 주소 또는 용도"]').fill(apis[i])
         expect(page.locator("dialog .jump")).to_have_count(1)
         page.locator("dialog .jump").click()
@@ -334,6 +343,49 @@ def execute(page):
     page.locator(".attempts").first.wait_for()
 
 
+def verify_data_flow_views(page):
+    # The history graph uses saved attempts. The API map uses published bindings.
+    button(page, "시도 관계도")
+    expect(page.locator(".legend .fieldLine")).to_be_visible()
+    expect(page.locator(".legend .fieldLine")).to_contain_text("확인된 입력 출처 1건")
+    screenshot(page, "attempt-graph")
+    button(page, "기록 보기")
+    space(page, "records")
+    expect(page.locator("button.logRow .runProgress")).to_have_text("2 / 2개 완료")
+    space(page, "guide")
+    page.locator(".jobRow").filter(has_text="최근 보전 상태 확인").click()
+    button(page, "업무 흐름")
+    button(page, "API 관계", ".bar")
+    row = page.locator(".nodeDetail .edgeRow")
+    expect(row.locator(".edgeKind")).to_have_text("입력")
+    expect(row.locator("small")).to_have_attribute("title", "code → id")
+    expect(row.locator("small")).to_have_text("지그 코드", use_inner_text=True)
+    expect(page.locator('.wire[data-direction="in"]')).to_have_count(1)
+    expect(page.locator(".legend .directionKey:visible")).to_have_count(2)
+    screenshot(page, "api-in")
+    row.click()
+    expect(row.locator(".edgeKind")).to_have_text("전달")
+    expect(row).to_contain_text("최근 보전 상태 확인")
+    expect(page.locator('.wire[data-direction="out"]')).to_have_count(1)
+    expect(page.locator('.wire[data-direction="in"]')).to_have_count(0)
+    page.set_viewport_size({"width": 320, "height": 620})
+    detail = page.locator(".mapDetail")
+    expect(detail).to_be_visible()
+    detail.locator(".detailList .tabs").scroll_into_view_if_needed()
+    assert detail.evaluate("""el => {
+      const edge = el.querySelector('.detailScroll').getBoundingClientRect().bottom
+      const bar = el.querySelector('.detailFoot').getBoundingClientRect().top
+      return edge <= bar && el.querySelector('.detailList .tabs').getBoundingClientRect().bottom <= bar
+    }""")
+    audit(page, "small-api-detail")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    space(page, "tools")
+    button(page, "도구 관계도")
+    screenshot(page, "tool-graph")
+    button(page, "도구 정보")
+    expect(page.locator(".toolPanel")).to_be_visible()
+
+
 def test_end_to_end_workflow(app):
     page, server = app
     with transport() as (base, calls):
@@ -361,6 +413,7 @@ def test_end_to_end_workflow(app):
         page.locator(".attempts").first.wait_for()
         assert saved["attempts"] == inspect(page, path)["run"]["attempts"]
         screenshot(page, "record")
+        verify_data_flow_views(page)
         assert len(calls) == 2
 
 
@@ -417,7 +470,7 @@ def test_people_permissions_first_login_and_two_tabs(app):
     assert inspect(page, "graph")["managed_systems"] == ["EMS"]
     expect(page.get_by_role("button", name="관리 설정")).to_have_count(0)
     space(page, "tools")
-    expect(page.get_by_role("button", name="도구 등록")).to_have_count(0)
+    expect(page.get_by_role("button", name="API 등록")).to_have_count(0)
     space(page, "guide")
     button(page, "절차 등록", ".bar")
     field(page, "절차 이름", "설비 일상점검")
@@ -623,6 +676,7 @@ def test_author_review_and_confirm_in_browser(app, monkeypatch):
         button(page, "첫 작업 편집")
         field(page, "작업 이름", "보고서 검토")
         field(page, "수행 내용", "입력한 점검 정보를 바탕으로 간단한 보고서를 작성합니다.")
+        page.locator(".u71-other > summary").click()
         button(page, "AI 검토")
         button(page, "게시", ".bar")
         button(page, "게시하기", "dialog")
@@ -648,3 +702,165 @@ def test_author_review_and_confirm_in_browser(app, monkeypatch):
         button(page, "마치기", "dialog")
         page.locator(".attempts").wait_for()
         assert len(gateway.seen) == 1
+
+
+def test_task_connections_and_personal_confirmation(app):
+    page, server = app
+    with transport() as (base, calls):
+        login(page, ADMIN, server.password)
+        service = configure(page, server, base)
+        names = register_tools(page, service, base)
+        space(page, "guide")
+        button(page, "절차 등록", ".bar")
+        button(page, "EMS", "dialog")
+        field(page, "절차 이름", "검사 지그 예방 점검")
+        field(
+            page,
+            "작업 목록",
+            "[예방 점검]\n점검 대상 지그와 보전 이력 확인\n추가 교정 대상 확인\n[후속 조치]\n보전 계획 기록",
+        )
+        screenshot(page, "gsop-entry")
+        button(page, "절차 만들기")
+        expect(page.locator(".u71-card")).to_have_count(3)
+
+        def connect(name):
+            button(page, "API 연결", ".c71-panel")
+            field(page, "API 검색", name)
+            page.locator(".c71-options button").first.click()
+
+        connect(names[0])
+        field(page, "관리 번호", "230")
+        button(page, "API 연결하기", "dialog")
+        connect(names[1])
+        button(page, "1번 API의 지그 코드 사용", "dialog")
+        screenshot(page, "gsop-source")
+        button(page, "API 연결하기", "dialog")
+        page.get_by_label("확인할 내용", exact=True).fill("보전 이력이 없는 지그를 현장 기록과 대조해 주세요.")
+        page.get_by_label("확인할 때 메모 필수").check()
+        screenshot(page, "gsop-edit")
+        page.locator(".u71-card").nth(1).click()
+        connect(names[1])
+        button(page, "1.1 작업의 지그 코드 사용", "dialog")
+        button(page, "API 연결하기", "dialog")
+        page.get_by_role("switch", name="담당자 확인").click()
+        button(page, "초안 저장", ".bar")
+        expect(page.locator(".u71-status")).to_contain_text("저장했습니다")
+        assert not calls
+        button(page, "게시", ".bar")
+        button(page, "게시하기", "dialog")
+        expect(page.locator(".bookTitle")).to_contain_text("검사 지그 예방 점검")
+        expect(page.locator(".c71-chain-list").first).to_contain_text(names[1])
+        screenshot(page, "gsop-guide")
+        button(page, "수행 준비")
+        button(page, "업무 시작", ".aPrep")
+        assert not calls
+        button(page, "연결된 API 실행")
+        expect(page.locator(".c71-table")).to_contain_text("보전 완료")
+        assert calls == [("/jigs", {"no": ["230"]}), ("/checks", {"id": ["JIG-203"]})]
+        expect(page.locator(".u71-runinfo")).to_contain_text("현장 기록")
+        button(page, "완료", ".aChoices")
+        expect(page.get_by_role("button", name="결과 확정", exact=True)).to_be_disabled()
+        field(page, "확인 내용 (필수)", "보전 이력 확인")
+        screenshot(page, "gsop-confirm")
+        button(page, "결과 확정")
+        button(page, "다음 작업")
+        button(page, "연결된 API 실행")
+        expect(page.locator(".c71-table")).to_contain_text("보전 완료")
+        button(page, "다음 작업")
+        button(page, "완료", ".aChoices")
+        button(page, "판정 기록")
+        button(page, "수행 마치기", ".bar")
+        button(page, "마치기", "dialog")
+        page.locator(".attempts").first.wait_for()
+        assert len(calls) == 3
+        server.start()
+        page.reload()
+        page.locator(".attempts").first.wait_for()
+        screenshot(page, "gsop-record")
+        state = inspect(page, "workspace")
+        (entry,) = state["runs"]
+        run = inspect(page, "workspace?run_id=" + entry["id"])["run"]
+        assert run["status"] == "completed"
+        attempts = sorted(run["attempts"], key=lambda a: a["created_at"])
+        assert len(attempts[0]["result"]["connections"]) == 2
+        assert next(iter(attempts[1]["snapshot"]["argument_sources"].values()))["attempt_id"] == attempts[0]["id"]
+        assert len(calls) == 3
+
+
+def test_register_api_from_editor_and_run_until_confirmation(app):
+    page, server = app
+    with transport() as (base, calls):
+        login(page, ADMIN, server.password)
+        service = configure(page, server, base)
+        space(page, "guide")
+        page.locator(".u71-scope").click()
+        button(page, "EMS 이것만 선택")
+        screenshot(page, "system-filter")
+        button(page, "적용", "dialog")
+        page.reload()
+        expect(page.locator(".u71-scope")).to_contain_text("EMS")
+        button(page, "절차 등록", ".bar")
+        field(page, "절차 이름", "설비 조치 검토")
+        field(page, "작업 목록", "[점검]\n설비 확인\n알람 대조\n[후속 조치]\n교대조 기록")
+        button(page, "절차 만들기")
+        for i, (name, path, sample) in enumerate(
+            (
+                ("설비 조회", "/jigs", {"code": "JIG-203"}),
+                (
+                    "설비별 알람 조회",
+                    "/nested",
+                    {
+                        "machines": [
+                            {"name": "EQ-01", "events": [{"code": "A01"}]},
+                            {"name": "EQ-02", "events": [{"code": "A01"}]},
+                        ]
+                    },
+                ),
+            )
+        ):
+            page.locator(".u71-card").nth(i).click()
+            button(page, "API 연결", ".c71-panel")
+            button(page, "새 API 등록", "dialog")
+            field(page, "API 이름", name)
+            page.locator('.aTool select[aria-label="서비스"]').select_option(service)
+            field(page, "요청 주소", base + path)
+            field(page, "용도", name + " 결과를 확인합니다.")
+            button(page, "결과 0", ".aTabs")
+            field(page, "예시 응답 JSON", json.dumps(sample, ensure_ascii=False))
+            if i:
+                page.locator('select[aria-label="한 건의 기준"]').select_option("machines[].events[]")
+                screenshot(page, "nested-registration")
+            button(page, "결과 " + str(i + 1) + "개 적용")
+            button(page, "명세 저장")
+            expect(page.locator(".c71-dialog")).to_contain_text(name)
+            button(page, "API 연결하기", "dialog")
+            if not i:
+                page.get_by_role("switch", name="담당자 확인").click()
+            else:
+                page.get_by_label("확인할 내용", exact=True).fill(
+                    "설비 2대에 같은 알람이 발생했는지 확인해 주세요."
+                )
+                expect(page.locator(".c71-sample")).to_contain_text("2건")
+                page.locator(".c71-sample").click()
+                expect(page.locator(".c71-table")).to_contain_text("EQ-02")
+                page.keyboard.press("Escape")
+        assert calls == []
+        button(page, "게시", ".bar")
+        button(page, "게시하기", "dialog")
+        button(page, "수행 준비")
+        button(page, "업무 시작", ".aPrep")
+        button(page, "연속 조회")
+        screenshot(page, "continue-confirm")
+        assert calls == []
+        button(page, "연속 조회 시작", ".confirmation")
+        expect(page.locator(".c71-table")).to_contain_text("EQ-02")
+        expect(page.locator(".aChoices")).to_be_visible()
+        screenshot(page, "continue-stopped")
+        assert calls == [("/jigs", {}), ("/nested", {})]
+        entry = inspect(page, "workspace")["runs"][0]
+        snapshot = inspect(page, "workspace?run_id=" + entry["id"])["run"]
+        assert sorted(j["status"] for j in snapshot["jobs"].values()) == [
+            "completed",
+            "pending",
+            "waiting_confirmation",
+        ]

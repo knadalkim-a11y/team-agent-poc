@@ -1,0 +1,1058 @@
+{
+  "date": "2026-12-20",
+  "apis": {
+    "jigs": {
+      "name": "검사 지그 목록 조회",
+      "purpose": "공장과 라인별로 지그의 사용 횟수와 상태를 조회합니다.",
+      "system": "EMS",
+      "path": "/ems/jigs",
+      "result_path": "data[]",
+      "inputs": [
+        {
+          "name": "plant",
+          "label": "공장",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "data[].plant"
+          }
+        },
+        {
+          "name": "line",
+          "label": "라인",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "data[].line"
+          }
+        },
+        {
+          "name": "eqId",
+          "label": "설비 ID",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "data[].eqId"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "data[].jigId",
+          "label": "지그 ID",
+          "type": "string"
+        },
+        {
+          "path": "data[].eqId",
+          "label": "설비 ID",
+          "type": "string"
+        },
+        {
+          "path": "data[].usage",
+          "label": "사용 횟수",
+          "type": "number"
+        },
+        {
+          "path": "data[].state",
+          "label": "지그 상태",
+          "type": "string"
+        },
+        {
+          "path": "data[].plant",
+          "label": "공장",
+          "type": "string"
+        },
+        {
+          "path": "data[].line",
+          "label": "라인",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "data": [
+          {
+            "jigId": "JIG-101",
+            "eqId": "EQ-01",
+            "usage": 620,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "A라인"
+          },
+          {
+            "jigId": "JIG-102",
+            "eqId": "EQ-01",
+            "usage": 340,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "A라인"
+          },
+          {
+            "jigId": "JIG-201",
+            "eqId": "EQ-02",
+            "usage": 810,
+            "state": "점검 필요",
+            "plant": "1공장",
+            "line": "A라인"
+          },
+          {
+            "jigId": "JIG-301",
+            "eqId": "EQ-03",
+            "usage": 550,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "A라인"
+          },
+          {
+            "jigId": "JIG-401",
+            "eqId": "EQ-04",
+            "usage": 230,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "B라인"
+          },
+          {
+            "jigId": "JIG-402",
+            "eqId": "EQ-04",
+            "usage": 990,
+            "state": "점검 필요",
+            "plant": "1공장",
+            "line": "B라인"
+          },
+          {
+            "jigId": "JIG-403",
+            "eqId": "EQ-04",
+            "usage": 750,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "B라인"
+          },
+          {
+            "jigId": "JIG-501",
+            "eqId": "EQ-05",
+            "usage": 460,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "B라인"
+          },
+          {
+            "jigId": "JIG-601",
+            "eqId": "EQ-06",
+            "usage": 120,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "C라인"
+          },
+          {
+            "jigId": "JIG-701",
+            "eqId": "EQ-07",
+            "usage": 500,
+            "state": "정상",
+            "plant": "1공장",
+            "line": "C라인"
+          },
+          {
+            "jigId": "JIG-702",
+            "eqId": "EQ-07",
+            "usage": 380,
+            "state": "점검 필요",
+            "plant": "1공장",
+            "line": "C라인"
+          },
+          {
+            "jigId": "JIG-801",
+            "eqId": "EQ-08",
+            "usage": 90,
+            "state": "사용 중지",
+            "plant": "1공장",
+            "line": "C라인"
+          },
+          {
+            "jigId": "JIG-1101",
+            "eqId": "EQ-11",
+            "usage": 580,
+            "state": "점검 필요",
+            "plant": "2공장",
+            "line": "D라인"
+          },
+          {
+            "jigId": "JIG-1102",
+            "eqId": "EQ-11",
+            "usage": 240,
+            "state": "정상",
+            "plant": "2공장",
+            "line": "D라인"
+          },
+          {
+            "jigId": "JIG-1201",
+            "eqId": "EQ-12",
+            "usage": 710,
+            "state": "정상",
+            "plant": "2공장",
+            "line": "D라인"
+          },
+          {
+            "jigId": "JIG-1301",
+            "eqId": "EQ-13",
+            "usage": 360,
+            "state": "점검 필요",
+            "plant": "2공장",
+            "line": "E라인"
+          },
+          {
+            "jigId": "JIG-1302",
+            "eqId": "EQ-13",
+            "usage": 620,
+            "state": "정상",
+            "plant": "2공장",
+            "line": "E라인"
+          },
+          {
+            "jigId": "JIG-1401",
+            "eqId": "EQ-14",
+            "usage": 840,
+            "state": "사용 중지",
+            "plant": "2공장",
+            "line": "E라인"
+          }
+        ]
+      }
+    },
+    "history": {
+      "name": "지그 보전 이력 조회",
+      "purpose": "지그 하나의 기간별 보전 이력을 조회합니다.",
+      "system": "EMS",
+      "path": "/ems/jigs/{jigId}/maintenance",
+      "result_path": "items[]",
+      "inputs": [
+        {
+          "name": "jigId",
+          "label": "지그 ID",
+          "type": "string",
+          "required": true,
+          "in": "path",
+          "sample_match": {
+            "field": "items[].jigId"
+          }
+        },
+        {
+          "name": "days",
+          "label": "최근 일수",
+          "type": "number",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "items[].worked",
+            "as_of": "2026-12-20"
+          }
+        },
+        {
+          "name": "task",
+          "label": "작업 유형",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "items[].task"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "items[].jigId",
+          "label": "지그 ID",
+          "type": "string"
+        },
+        {
+          "path": "items[].worked",
+          "label": "보전일",
+          "type": "string"
+        },
+        {
+          "path": "items[].task",
+          "label": "작업 유형",
+          "type": "string"
+        },
+        {
+          "path": "items[].owner",
+          "label": "담당자",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "items": [
+          {
+            "jigId": "JIG-101",
+            "worked": "2026-12-13",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-101",
+            "worked": "2026-11-12",
+            "task": "부품 교체",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-101",
+            "worked": "2026-08-02",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-102",
+            "worked": "2026-11-08",
+            "task": "부품 교체",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-102",
+            "worked": "2026-09-20",
+            "task": "세척",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-201",
+            "worked": "2026-12-17",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-201",
+            "worked": "2026-11-25",
+            "task": "정밀 교정",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-201",
+            "worked": "2026-10-25",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-201",
+            "worked": "2026-09-04",
+            "task": "부품 교체",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-301",
+            "worked": "2026-10-06",
+            "task": "정밀 교정",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-401",
+            "worked": "2026-12-02",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-401",
+            "worked": "2026-10-27",
+            "task": "부품 교체",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-401",
+            "worked": "2026-09-17",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-402",
+            "worked": "2026-12-12",
+            "task": "부품 교체",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-402",
+            "worked": "2026-10-26",
+            "task": "세척",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-403",
+            "worked": "2026-12-06",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-403",
+            "worked": "2026-11-28",
+            "task": "정밀 교정",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-403",
+            "worked": "2026-09-25",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-501",
+            "worked": "2026-09-09",
+            "task": "정밀 교정",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-601",
+            "worked": "2026-10-18",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-702",
+            "worked": "2026-12-14",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-702",
+            "worked": "2026-11-17",
+            "task": "정밀 교정",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-702",
+            "worked": "2026-09-15",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-801",
+            "worked": "2026-11-15",
+            "task": "정밀 교정",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-1101",
+            "worked": "2026-12-14",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-1101",
+            "worked": "2026-11-26",
+            "task": "부품 교체",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-1101",
+            "worked": "2026-10-23",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-1102",
+            "worked": "2026-12-15",
+            "task": "부품 교체",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-1102",
+            "worked": "2026-11-06",
+            "task": "세척",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-1102",
+            "worked": "2026-09-16",
+            "task": "정밀 교정",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-1201",
+            "worked": "2026-10-21",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-1301",
+            "worked": "2026-12-07",
+            "task": "정밀 교정",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-1301",
+            "worked": "2026-11-02",
+            "task": "정기 점검",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-1302",
+            "worked": "2026-12-11",
+            "task": "정기 점검",
+            "owner": "이하준"
+          },
+          {
+            "jigId": "JIG-1302",
+            "worked": "2026-11-24",
+            "task": "부품 교체",
+            "owner": "김민지"
+          },
+          {
+            "jigId": "JIG-1302",
+            "worked": "2026-09-16",
+            "task": "세척",
+            "owner": "박서현"
+          },
+          {
+            "jigId": "JIG-1401",
+            "worked": "2026-09-22",
+            "task": "부품 교체",
+            "owner": "오지훈"
+          },
+          {
+            "jigId": "JIG-1401",
+            "worked": "2026-08-12",
+            "task": "세척",
+            "owner": "이하준"
+          }
+        ]
+      }
+    },
+    "alarms": {
+      "name": "설비 알람 조회",
+      "purpose": "각 설비의 알람을 펼쳐 설비 ID와 함께 조회합니다.",
+      "system": "EMS",
+      "path": "/ems/equipment/alarms",
+      "result_path": "result.equipment[].alarms[]",
+      "inputs": [
+        {
+          "name": "line",
+          "label": "라인",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "result.equipment[].line"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "result.equipment[].eqId",
+          "label": "설비 ID",
+          "type": "string"
+        },
+        {
+          "path": "result.equipment[].line",
+          "label": "라인",
+          "type": "string"
+        },
+        {
+          "path": "result.equipment[].alarms[].code",
+          "label": "알람 코드",
+          "type": "string"
+        },
+        {
+          "path": "result.equipment[].alarms[].level",
+          "label": "알람 등급",
+          "type": "number"
+        },
+        {
+          "path": "result.equipment[].alarms[].message",
+          "label": "알람 내용",
+          "type": "string"
+        },
+        {
+          "path": "result.equipment[].alarms[].eventId",
+          "label": "발생 번호",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "result": {
+          "equipment": [
+            {
+              "eqId": "EQ-01",
+              "line": "A라인",
+              "alarms": [
+                {
+                  "code": "A01",
+                  "level": 3,
+                  "message": "접점 이상",
+                  "eventId": "AL-01-01"
+                },
+                {
+                  "code": "A12",
+                  "level": 1,
+                  "message": "예열 지연",
+                  "eventId": "AL-01-02"
+                }
+              ]
+            },
+            {
+              "eqId": "EQ-02",
+              "line": "A라인",
+              "alarms": [
+                {
+                  "code": "A01",
+                  "level": 4,
+                  "message": "접점 이상",
+                  "eventId": "AL-02-01"
+                },
+                {
+                  "code": "B02",
+                  "level": 2,
+                  "message": "압력 편차",
+                  "eventId": "AL-02-02"
+                }
+              ]
+            },
+            {
+              "eqId": "EQ-03",
+              "line": "B라인",
+              "alarms": [
+                {
+                  "code": "C21",
+                  "level": 1,
+                  "message": "센서 교정 예정",
+                  "eventId": "AL-03-01"
+                },
+                {
+                  "code": "B02",
+                  "level": 3,
+                  "message": "압력 편차",
+                  "eventId": "AL-03-02"
+                }
+              ]
+            },
+            {
+              "eqId": "EQ-04",
+              "line": "B라인",
+              "alarms": [
+                {
+                  "code": "A12",
+                  "level": 2,
+                  "message": "예열 지연",
+                  "eventId": "AL-04-01"
+                },
+                {
+                  "code": "C30",
+                  "level": 4,
+                  "message": "정렬 불량",
+                  "eventId": "AL-04-02"
+                }
+              ]
+            },
+            {
+              "eqId": "EQ-05",
+              "line": "C라인",
+              "alarms": []
+            }
+          ]
+        }
+      }
+    },
+    "guide": {
+      "name": "설비별 알람 조치 조회",
+      "purpose": "설비와 알람 코드가 모두 일치하는 조치 지침을 확인합니다.",
+      "system": "EMS",
+      "path": "/ems/equipment/{eqId}/alarms/{code}",
+      "result_path": "data[]",
+      "inputs": [
+        {
+          "name": "eqId",
+          "label": "설비 ID",
+          "type": "string",
+          "required": true,
+          "in": "path",
+          "sample_match": {
+            "field": "data[].eqId"
+          }
+        },
+        {
+          "name": "code",
+          "label": "알람 코드",
+          "type": "string",
+          "required": true,
+          "in": "path",
+          "sample_match": {
+            "field": "data[].code"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "data[].eqId",
+          "label": "설비 ID",
+          "type": "string"
+        },
+        {
+          "path": "data[].code",
+          "label": "알람 코드",
+          "type": "string"
+        },
+        {
+          "path": "data[].action",
+          "label": "권장 조치",
+          "type": "string"
+        },
+        {
+          "path": "data[].team",
+          "label": "담당 조직",
+          "type": "string"
+        },
+        {
+          "path": "data[].minutes",
+          "label": "예상 시간(분)",
+          "type": "number"
+        }
+      ],
+      "example": {
+        "data": [
+          {
+            "eqId": "EQ-01",
+            "code": "A01",
+            "action": "접점 마모 점검",
+            "team": "설비 1조",
+            "minutes": 18
+          },
+          {
+            "eqId": "EQ-01",
+            "code": "A12",
+            "action": "예열 설정 확인",
+            "team": "설비 1조",
+            "minutes": 10
+          },
+          {
+            "eqId": "EQ-02",
+            "code": "A01",
+            "action": "배선·커넥터 확인",
+            "team": "보전 2조",
+            "minutes": 25
+          },
+          {
+            "eqId": "EQ-02",
+            "code": "B02",
+            "action": "설정 압력 대조",
+            "team": "보전 2조",
+            "minutes": 30
+          },
+          {
+            "eqId": "EQ-03",
+            "code": "C21",
+            "action": "센서 교정 요청",
+            "team": "설비 3조",
+            "minutes": 12
+          },
+          {
+            "eqId": "EQ-03",
+            "code": "B02",
+            "action": "압력계 교차 확인",
+            "team": "설비 3조",
+            "minutes": 40
+          },
+          {
+            "eqId": "EQ-04",
+            "code": "A12",
+            "action": "예열 시간 점검",
+            "team": "보전 1조",
+            "minutes": 15
+          },
+          {
+            "eqId": "EQ-04",
+            "code": "C30",
+            "action": "가이드 위치 확인",
+            "team": "보전 1조",
+            "minutes": 50
+          }
+        ]
+      }
+    },
+    "status": {
+      "name": "시스템 상태 조회",
+      "purpose": "단일 객체에서 가동 상태를 확인합니다.",
+      "system": "EMS",
+      "path": "/ems/status",
+      "result_path": "",
+      "inputs": [],
+      "fields": [
+        {
+          "path": "status",
+          "label": "시스템 상태",
+          "type": "string"
+        },
+        {
+          "path": "temperature",
+          "label": "온도",
+          "type": "number"
+        },
+        {
+          "path": "available",
+          "label": "가동 가능",
+          "type": "boolean"
+        }
+      ],
+      "example": {
+        "status": "RUNNING",
+        "temperature": 36.5,
+        "available": true
+      }
+    },
+    "lots": {
+      "name": "LOT 공정 조건 조회",
+      "purpose": "LOT별 측정값과 레시피 기준 온도를 조회합니다.",
+      "system": "APC",
+      "path": "/apc/production/lots",
+      "result_path": "data.lots[]",
+      "inputs": [
+        {
+          "name": "recipe",
+          "label": "레시피",
+          "type": "string",
+          "required": false,
+          "in": "query",
+          "sample_match": {
+            "field": "data.lots[].recipe"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "data.lots[].lotId",
+          "label": "LOT ID",
+          "type": "string"
+        },
+        {
+          "path": "data.lots[].recipe",
+          "label": "레시피",
+          "type": "string"
+        },
+        {
+          "path": "data.lots[].temp",
+          "label": "측정 온도",
+          "type": "number"
+        },
+        {
+          "path": "data.lots[].limits.min",
+          "label": "허용 하한",
+          "type": "number"
+        },
+        {
+          "path": "data.lots[].limits.max",
+          "label": "허용 상한",
+          "type": "number"
+        },
+        {
+          "path": "data.lots[].active",
+          "label": "가동 중",
+          "type": "boolean"
+        }
+      ],
+      "example": {
+        "data": {
+          "lots": [
+            {
+              "lotId": "LOT-101",
+              "recipe": "R-01",
+              "temp": 203,
+              "limits": {
+                "min": 200,
+                "max": 210
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-102",
+              "recipe": "R-01",
+              "temp": 213,
+              "limits": {
+                "min": 200,
+                "max": 210
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-103",
+              "recipe": "R-02",
+              "temp": 196,
+              "limits": {
+                "min": 198,
+                "max": 208
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-104",
+              "recipe": "R-03",
+              "temp": 225,
+              "limits": {
+                "min": 210,
+                "max": 220
+              },
+              "active": false
+            },
+            {
+              "lotId": "LOT-105",
+              "recipe": "R-03",
+              "temp": 215,
+              "limits": {
+                "min": 210,
+                "max": 220
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-106",
+              "recipe": "R-03",
+              "temp": 217,
+              "limits": {
+                "min": 210,
+                "max": 220
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-107",
+              "recipe": "R-01",
+              "temp": 200,
+              "limits": {
+                "min": 200,
+                "max": 210
+              },
+              "active": true
+            },
+            {
+              "lotId": "LOT-108",
+              "recipe": "R-02",
+              "temp": 208,
+              "limits": {
+                "min": 198,
+                "max": 208
+              },
+              "active": false
+            },
+            {
+              "lotId": "LOT-109",
+              "recipe": "R-02",
+              "temp": 209,
+              "limits": {
+                "min": 198,
+                "max": 208
+              },
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "review-one": {
+      "name": "LOT 검토 대상 조회",
+      "purpose": "LOT별 상세 검토 내용을 확인합니다.",
+      "system": "APC",
+      "path": "/apc/lot/{lotId}/review",
+      "result_path": "data[]",
+      "inputs": [
+        {
+          "name": "lotId",
+          "label": "LOT ID",
+          "type": "string",
+          "required": true,
+          "in": "path",
+          "sample_match": {
+            "field": "data[].lotId"
+          }
+        }
+      ],
+      "fields": [
+        {
+          "path": "data[].lotId",
+          "label": "LOT ID",
+          "type": "string"
+        },
+        {
+          "path": "data[].recipe",
+          "label": "레시피",
+          "type": "string"
+        },
+        {
+          "path": "data[].step",
+          "label": "후속 조치",
+          "type": "string"
+        },
+        {
+          "path": "data[].margin",
+          "label": "이탈 폭",
+          "type": "number"
+        },
+        {
+          "path": "data[].group",
+          "label": "검토 조직",
+          "type": "string"
+        }
+      ],
+      "example": {
+        "data": [
+          {
+            "lotId": "LOT-101",
+            "recipe": "R-01",
+            "step": "재측정 요청",
+            "margin": 0,
+            "group": "공정 1조"
+          },
+          {
+            "lotId": "LOT-102",
+            "recipe": "R-01",
+            "step": "재측정 요청",
+            "margin": 3,
+            "group": "공정 1조"
+          },
+          {
+            "lotId": "LOT-103",
+            "recipe": "R-02",
+            "step": "재측정 요청",
+            "margin": 2,
+            "group": "공정 2조"
+          },
+          {
+            "lotId": "LOT-104",
+            "recipe": "R-03",
+            "step": "검토 대기",
+            "margin": 5,
+            "group": "공정 2조"
+          },
+          {
+            "lotId": "LOT-105",
+            "recipe": "R-03",
+            "step": "재측정 요청",
+            "margin": 0,
+            "group": "공정 2조"
+          },
+          {
+            "lotId": "LOT-106",
+            "recipe": "R-03",
+            "step": "재측정 요청",
+            "margin": 0,
+            "group": "공정 2조"
+          },
+          {
+            "lotId": "LOT-107",
+            "recipe": "R-01",
+            "step": "재측정 요청",
+            "margin": 0,
+            "group": "공정 1조"
+          },
+          {
+            "lotId": "LOT-108",
+            "recipe": "R-02",
+            "step": "검토 대기",
+            "margin": 0,
+            "group": "공정 2조"
+          },
+          {
+            "lotId": "LOT-109",
+            "recipe": "R-02",
+            "step": "재측정 요청",
+            "margin": 1,
+            "group": "공정 2조"
+          }
+        ]
+      }
+    }
+  }
+}

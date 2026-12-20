@@ -1,0 +1,165 @@
+import { linksOf, pin, connName, screened, readMethod } from './plan.js'
+
+// Never call an endpoint from the editor. Preview only examples with explicit,
+// reproducible input semantics. Omit a count when a runtime value is missing.
+const read = (row, key) => {
+  if (!key) return row
+  for (const part of key.split('.')) {
+    if (!row || !Object.hasOwn(row, part)) throw Error()
+    row = row[part]
+  }
+  return row
+}
+export function rowsFromExample(op) {
+  if (op.example == null) throw Error()
+  const path = op.result_path || ''
+  let list = [{ row: op.example, parents: new Map() }],
+    prefix = ''
+  for (const part of path ? path.split('.') : []) {
+    prefix = prefix ? prefix + '.' + part : part
+    if (!part.endsWith('[]')) {
+      list = list.map(({ row, parents }) => ({ row: read(row, part), parents }))
+      continue
+    }
+    const next = []
+    for (const { row, parents } of list) {
+      const values = prefix === '$[]' ? row : read(row, part.slice(0, -2))
+      if (!Array.isArray(values) || values.length + next.length > 500) throw Error()
+      for (const value of values)
+        next.push({ row: value, parents: new Map([...parents, [prefix, value]]) })
+    }
+    list = next
+  }
+  if (!path.includes('[]') && Array.isArray(list[0]?.row))
+    list = list[0].row.map((row) => ({ row, parents: new Map() }))
+  if (list.length > 500) throw Error()
+  return list.map(({ row, parents }) =>
+    Object.fromEntries(
+      op.fields.map((f) => {
+        const p = f.path.lastIndexOf('[]')
+        if (p === -1) return [f.path, f.root_value ? row : read(row, f.path)]
+        const owner = f.path.slice(0, p + 2)
+        if (!parents.has(owner)) throw Error()
+        return [f.path, read(parents.get(owner), f.path.slice(p + 3))]
+      }),
+    ),
+  )
+}
+function matchExample(row, values, op) {
+  return Object.entries(values).every(([key, value]) => {
+    const rule = op.inputs.find((p) => p.name === key)?.sample_match
+    if (!rule) throw Error()
+    const cell = row[rule.field]
+    if (rule.as_of) {
+      const days = (Date.parse(rule.as_of) - Date.parse(cell)) / 86400000
+      if (!Number.isFinite(days)) throw Error()
+      return days >= 0 && days <= value
+    }
+    return Array.isArray(value) ? value.includes(cell) : cell === value
+  })
+}
+function project(link, op, lookup, remainder) {
+  if (!readMethod(op) || op.inputs.some((p) => p.required && !Object.hasOwn(link.inputs, p.name)))
+    throw Error()
+  const args = [],
+    fixed = new Map(),
+    repeat = new Map()
+  let source = null,
+    size = 1,
+    empty = false
+  for (const [name, v] of Object.entries(link.inputs)) {
+    if (!op.inputs.find((i) => i.name === name)?.sample_match) throw Error()
+    if (Object.hasOwn(v, 'constant')) {
+      if (v.constant === '' || v.constant == null) throw Error()
+      fixed.set(name, v.constant)
+      continue
+    }
+    const ref = v.result
+    if (!ref) throw Error()
+    const data = lookup(ref)
+    const values = data.items.map((r) => r.row[ref.field])
+    if (!values.length) {
+      empty = true
+      continue
+    }
+    if (values.some((x) => x == null || x === '')) throw Error()
+    if (ref.mode === 'one') {
+      if (values.length !== 1) throw Error()
+      fixed.set(name, values[0])
+    } else if (ref.mode === 'batch') fixed.set(name, values)
+    else {
+      if (source && source !== data) throw Error()
+      source = data
+      size = values.length
+      repeat.set(name, values)
+    }
+  }
+  if (empty) size = 0
+  if (size > remainder) throw Error()
+  for (let i = 0; i < size; i++)
+    args.push(Object.fromEntries([...fixed, ...[...repeat].map(([key, values]) => [key, values[i]])]))
+  const rows = rowsFromExample(op)
+  const result = {
+    id: link.id,
+    name: connName(link, op),
+    status: size ? 'succeeded' : 'skipped',
+    received: 0,
+    count: 0,
+    requests: [],
+    items: [],
+    field_labels: Object.fromEntries(
+      op.fields.filter((f) => link.outputs.includes(f.path)).map((f) => [f.path, f.label]),
+    ),
+    input_labels: Object.fromEntries(op.inputs.map((p) => [p.name, p.label])),
+  }
+  for (const [index, values] of args.entries()) {
+    const id = 'call-' + index
+    const received = rows.filter((r) => matchExample(r, values, op))
+    const kept = received.filter((r) => screened(link, r))
+    result.received += received.length
+    result.count += kept.length
+    if (result.count > 1000) throw Error()
+    for (const row of kept)
+      result.items.push({
+        id: 'example-' + result.items.length,
+        request_id: id,
+        row: Object.fromEntries(link.outputs.map((k) => [k, row[k]])),
+      })
+    result.requests.push({
+      id,
+      values,
+      status: 'succeeded',
+      received: received.length,
+      count: kept.length,
+    })
+  }
+  return result
+}
+export function previewTask(steps, node, ops, links = linksOf(node)) {
+  const available = new Map()
+  const current = []
+  let budget = 100
+  for (const step of steps) {
+    const focus = step.node.id === node.id
+    const results = new Map()
+    available.set(step.node.id, results)
+    for (const link of focus ? links : linksOf(step.node)) {
+      try {
+        const data = project(
+          link,
+          pin(ops, link),
+          (r) => available.get(r.job_id)?.get(r.connection_id),
+          budget,
+        )
+        budget -= data.requests.length
+        results.set(link.id, data)
+        if (focus) current.push(data)
+      } catch {
+        /* An unconfigured example cannot assert a call count. */
+      }
+    }
+    if (focus) break
+    budget = 100
+  }
+  return current
+}

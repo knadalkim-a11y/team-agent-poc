@@ -21,6 +21,7 @@ def tool_connection_required(node):
         and node.get("type", "j") == "j"
         and (node.get("mode") == "tool" or node.get("result_block") == "change_request")
         and not node.get("api_binding")
+        and not node.get("api_connections")
     )
 
 

@@ -69,12 +69,19 @@ export function message(error: unknown): string {
   return error instanceof APIError ? error.message : '서버 연결을 확인한 뒤 다시 시도해 주세요.'
 }
 
-type Memory = { pins?: string[]; recent?: string[]; tryWindow?: string }
+type Memory = { systems?: string[]; pins?: string[]; recent?: string[]; tryWindow?: string }
 
 export function workspaceClient(session: Session, expire: () => void) {
   const memory: Memory = {}
   const pending = new Map<string, string>()
   const key = 'ees:pins:' + session.user.id
+  const systemKey = 'ees:systems:' + session.user.id
+  try {
+    const list = JSON.parse(localStorage.getItem(systemKey) || '[]')
+    if (Array.isArray(list)) memory.systems = list.filter((s) => typeof s === 'string').slice(0, 64)
+  } catch {
+    /* Allow private browsing */
+  }
   try {
     const local = JSON.parse(localStorage.getItem(key) || '[]')
     if (Array.isArray(local))
@@ -112,6 +119,13 @@ export function workspaceClient(session: Session, expire: () => void) {
     dispose() {
       active = false
       pending.clear()
+    },
+    persistSystems(systems: string[]) {
+      try {
+        localStorage.setItem(systemKey, JSON.stringify(systems))
+      } catch {
+        /* Session only */
+      }
     },
     persistPins(pins: string[]) {
       try {

@@ -177,7 +177,7 @@ export default function Bindings({ def, node, catalog, change }) {
           onClick={() => setPicker(true)}
         >
           <Braces size={15} />
-          {current ? 'API 변경' : 'API 연결'}
+          {current ? 'API 변경' : '단일 API 선택'}
         </button>
         {(review || catalog?.ai_review) && (
           <button

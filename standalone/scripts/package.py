@@ -28,6 +28,7 @@ MODULES = (
     "engine/api_openapi",
     "engine/authoring",
     "engine/contract",
+    "engine/connections",
     "engine/definition",
     "engine/graph",
     "engine/operations",

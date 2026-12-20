@@ -49,7 +49,8 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
-  background: #f8fafe radial-gradient(#d6e2fc 0.92px, transparent 1px) 0 0/22px 22px;
+  background: var(--canvas) radial-gradient(#d4dce8 0.88px, transparent 1px) 0 0/22px 22px;
+  --canvas: #f9fafc;
 }
 .mapCanvas .links {
   position: absolute;
@@ -58,39 +59,48 @@
 }
 .wire {
   fill: none;
-  stroke: #96afd1;
+  stroke: #9cacc4;
   stroke-width: 1.15;
-  stroke-dasharray: 4 4;
+  stroke-dasharray: 3 4;
   transition: opacity 0.14s;
+  stroke-linecap: round;
 }
 .wire.near {
   stroke-width: 1.8;
 }
-.wire.use,
-.wire.requires {
-  stroke: #6081d6;
+.wire.use {
+  stroke: #89a6de;
   stroke-dasharray: none;
 }
 .wire.requires {
   stroke-width: 1.55;
+  stroke: #5275c8;
+  stroke-dasharray: none;
 }
 .wire.field {
-  stroke: #008777;
-  stroke-dasharray: 5 3;
+  stroke: #098476;
+  stroke-dasharray: 5 4;
   stroke-width: 1.55;
 }
 .wire.field text {
   fill: #046f60;
-  stroke: #f8fafe;
+  stroke: var(--canvas);
   stroke-width: 6px;
   paint-order: stroke;
   stroke-dasharray: none;
   text-anchor: middle;
   font-size: 12px;
-  font-weight: 610;
+  font-weight: 640;
+}
+.wire.field[data-direction='in'] > path {
+  marker-end: url(#head-input);
+  stroke: #4571cf;
+}
+.wire.field[data-direction='in'] text {
+  fill: #2a54a6;
 }
 .mapCanvas .wire.dim {
-  opacity: 0.4;
+  opacity: 0.28;
 }
 .mapCanvas .vertex.dim .bubble {
   opacity: 0.65;
@@ -128,7 +138,10 @@
   background: var(--color, #fff);
   border: 1.5px solid white;
   color: white;
-  box-shadow: 0 2px 4px #283d5b26;
+  box-shadow:
+    0 0 0 1px #202c4210,
+    0 2px 3px #202c4212,
+    0 4px 8px #202c4209;
 }
 .bubble .position {
   font-weight: 680;
@@ -145,27 +158,39 @@
 }
 .system .bubble {
   background: white;
-  color: #203d60;
+  color: #21395e;
   border: 1px solid #7c95b5;
   gap: 4px;
+  border-color: #b3c2d8;
+  box-shadow:
+    0 0 0 5px #eaf0f984,
+    0 2px 6px #1a305018,
+    0 0 0 6px #2a4e8a0e;
 }
 .system .bubble b {
   font-size: min(14px, calc(var(--d) * 0.184));
   letter-spacing: -0.036em;
 }
+.mapCanvas .system .bubble svg {
+  stroke-width: 1.75;
+  color: #49658a;
+}
 .center .bubble {
   color: #fff;
-  background: #2458d9;
+  background: var(--action);
   border-color: #fff;
   box-shadow:
-    0 0 0 2px #8cacff,
-    0 3px 10px #1c52e42e;
+    0 0 0 1px #94aef0,
+    0 0 0 5px #356be511,
+    0 2px 6px #174dc522;
 }
 .leaf .bubble {
-  background: #e3f6f2;
-  border: 1.2px solid #007665;
-  color: #006c5d;
-  box-shadow: none;
+  background: #effaf7;
+  border: 1px solid #5ba797;
+  color: #08695b;
+  box-shadow:
+    inset 0 0 0 2px #ffffffc9,
+    0 2px 5px #0576640c;
 }
 .vertex.lit,
 .vertex:hover,
@@ -177,8 +202,21 @@
 .vertex:focus-visible .bubble,
 .vertex:hover .bubble {
   box-shadow:
-    0 0 0 2px var(--color, #3664dd),
-    0 0 0 7px #3664dd18;
+    0 0 0 2px var(--color, var(--action)),
+    0 0 0 6px #2a5ed719,
+    0 2px 6px #163a6a1a;
+}
+
+.mapCanvas .leaf.lit .bubble {
+  color: #fff;
+  background: var(--action);
+  border-color: #fff;
+}
+.mapCanvas:has(.leaf.lit) .center:not(.lit) .bubble {
+  background: #e8efff;
+  color: #244ca9;
+  border-color: #aabfea;
+  box-shadow: 0 0 0 4px #2858bd0e;
 }
 .nodeLabel {
   position: absolute;
@@ -208,19 +246,27 @@
   text-overflow: ellipsis;
 }
 .nodeLabel b {
-  color: #1f3552;
+  color: #24344a;
+  font-weight: 615;
 }
 .nodeLabel small {
   font-size: 11.5px;
-  font-weight: 480;
+  font-weight: 475;
   margin-top: 1px;
+  color: #566880;
+}
+.mapCanvas .vertex:not(.lit) .nodeLabel :is(b, small) {
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--canvas);
 }
 .lit .nodeLabel {
-  background: #fffffff2;
+  background: #fff;
   border-radius: 6px;
   width: max-content;
   max-width: 180px;
-  box-shadow: var(--float);
+  box-shadow:
+    0 0 0 1px #dce6f3,
+    var(--float);
   padding: 3px 7px;
 }
 .lit .nodeLabel b {
@@ -308,16 +354,45 @@
   font-size: 15px;
   color: #6081d6;
 }
+.legend .directionKey {
+  display: none;
+}
+/* Only the published workflow legend changes when a node has incoming or outgoing fields. */
+.drawing:has(.wire[data-direction]) .legend .fieldLine:has(+ .directionKey) {
+  display: none;
+}
+.drawing:has(.wire[data-direction]) .legend .directionKey {
+  display: flex;
+}
+.legend .directionKey::before {
+  content: '';
+  display: block;
+  width: 19px;
+  border-top: 1.5px dashed #4571cf;
+}
+.legend .directionKey.send::before {
+  border-color: var(--teal);
+}
 .mapDetail {
   min-height: 0;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: clamp(328px, 27cqw, 395px);
   border-left: 1px solid var(--line);
   background: #fff;
   z-index: 6;
+  box-shadow: -3px 0 12px #23355005;
+}
+/* The footer has its own space. Short viewports can scroll to every tab and field. */
+.detailScroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scroll-padding-block: 8px;
 }
 .mapDetail .summary {
-  padding: 17px 20px;
+  padding: 16px 20px 14px;
   border-bottom: 1px solid var(--line);
 }
 .mapDetail .procHeading {
@@ -340,6 +415,7 @@
   gap: 13px;
   margin-bottom: 10px;
   justify-content: space-between;
+  box-shadow: 0 2px 4px #18335c04;
 }
 .detailList .tabs button {
   font-size: 12.8px;
@@ -355,19 +431,34 @@
   padding: 12px 5px 6px;
   font-size: 13px;
 }
+.detailList .jump {
+  border-radius: 7px;
+}
 .detailList .jump.active {
   color: var(--blue);
   background: var(--tint);
 }
 .nodeDetail {
-  padding: 8px 22px 16px;
-  background: #f3f7ff;
+  padding: 5px 18px 10px;
+  background: #f7f9fd;
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
   align-items: flex-start;
   font-size: 13px;
+  scroll-padding-block: 12px;
+}
+.nodeDetail > * {
+  flex: none;
+}
+.nodeDetail > .link {
+  text-align: left;
+}
+.nodeDetail > .row + .link {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 655;
 }
 .nodeDetail .row {
   width: 100%;
@@ -376,27 +467,58 @@
   font-size: 14px;
 }
 .nodeDetail p {
-  line-height: 1.7;
+  line-height: 1.55;
   color: var(--text);
   white-space: pre-line;
 }
 .edgeRow {
-  padding: 8px 11px;
-  flex-direction: column;
-  gap: 3px;
+  padding: 5px 9px;
+  gap: 1px 10px;
   width: 100%;
   align-items: flex-start;
   background: white;
-  border: 1px solid #d8e3fa;
-  border-radius: 8px;
+  border: 1px solid #dfe6f1;
+  border-radius: 7px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  line-height: 1.36;
+  min-height: 45px;
+  text-align: left;
+  color: var(--ink);
 }
 .edgeRow small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 475;
+}
+.edgeRow .sameField {
+  display: none;
+}
+.edgeRow:hover {
+  border-color: #90ace9;
+  box-shadow: var(--lift);
+}
+.edgeRow .edgeKind {
+  grid-row: span 2;
+  align-self: center;
+  border-radius: 4px;
+  color: var(--blue);
+  background: var(--tint);
+  padding: 3px 6px;
+  font-size: 11.5px;
+  font-weight: 605;
+}
+.edgeRow .edgeKind.out {
   color: var(--teal);
+  background: #e4f5ef;
+}
+.edgeRow:hover > span {
+  color: var(--blue);
 }
 .detailFoot {
-  padding: 14px 18px;
-  position: sticky;
-  bottom: 0;
+  flex: none;
+  padding: 7px 18px;
+  min-height: 47px;
   background: white;
   border-top: 1px solid var(--line);
   display: flex;
@@ -525,19 +647,21 @@
 /* Keep selection and data provenance visible when navigating long procedures. */
 @media (min-height: 824px) {
   @container work (min-width: 961px) {
-    .mapDetail {
+    .detailScroll {
       display: flex;
       flex-direction: column;
     }
-    .mapDetail > * {
+    .detailScroll > * {
       flex: none;
     }
-    .mapDetail > .nodeDetail {
-      max-height: 30dvh;
+    .detailScroll > .nodeDetail {
+      max-height: 48dvh;
       overflow: auto;
+      flex: 0 1 auto;
+      min-height: 90px;
     }
-    .mapDetail > .detailList {
-      flex: 1 0 158px;
+    .detailScroll > .detailList {
+      flex: 1 0 150px;
       overflow: auto;
       overscroll-behavior: contain;
     }
@@ -548,7 +672,7 @@
       z-index: 1;
     }
     .detailList .jump {
-      scroll-margin-top: 55px;
+      scroll-margin-block: 50px 4px;
     }
   }
 }
@@ -564,5 +688,13 @@
   .atlasControls .icon {
     min-width: 36px;
     min-height: 36px;
+  }
+}
+@container work (max-width:510px) {
+  .legend .directionKey::before {
+    width: 11px;
+  }
+  .legend:has(.directionKey) {
+    gap: 10px;
   }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 · GSOP 작업별 API 연결과 담당자 확인
+
+[71번 독립 실행판](standalone/README.md)에서 한 작업에 여러 조회 API를 연결하고, 선별한 결과를 같은 작업과 다음 작업의 입력으로 전달한다. 확인 메모와 결과 출처를 기록하고, 실습용 데이터와 실행 환경은 별도 ZIP에서 만든다. [검증 범위](evals/standalone-71-20261220.md)
+
 ## 2026-12-17 · React와 FastAPI로 63번 독립 실행판 구축
 
 기존 설치본과 자료를 보존하면서 [독립 실행판](standalone/README.md)을 새 브랜치에서 개발했다. 로그인부터 절차·도구 등록, 시험과 수행, 결과 출처 확인까지 63번 안에서 처리한다. 업무·계정 백업 사본으로 새 저장소를 만들고, API와 모델은 별도로 연결한다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/982706dd54ce662079a63910a47116833d727284) · [설계](docs/specs/workflow-knowledge.md#standalone-63) · [화면·이관·복구 검증](evals/standalone-63-20261217.md)
