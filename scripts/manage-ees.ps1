@@ -25,6 +25,7 @@ param(
     [switch]$CheckOnly,
     [switch]$Resume,
     [switch]$Summary,
+    [switch]$Workflow,
     [switch]$ResetUpdateToken,
     [switch]$ResetDemoToken,
     [string]$WebUIUrl,
@@ -34,6 +35,19 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Workflow) {
+    if ($Action -notin @('Upgrade', 'Status', 'Start', 'Stop', 'Restore')) {
+        throw 'Workflow only supports Upgrade, Status, Start, Stop or Restore.'
+    }
+    $allowed = @('Action', 'Workflow', 'Config', 'Summary', 'HealthTimeout')
+    if ($Action -eq 'Upgrade') {
+        if ($Commit -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Workflow Upgrade requires a full main SHA.' }
+        $allowed += 'Commit'
+    }
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin $allowed) { throw 'This parameter is not supported with Workflow.' }
+    }
+}
 if ($PSBoundParameters.ContainsKey('TrialCommit') -and
     ($Action -notin @('Upgrade', 'ApplyDemo') -or $ResetUpdateToken -or $TrialCommit -cnotmatch '\A[0-9a-f]{40}\z')) {
     throw 'TrialCommit requires a full lowercase SHA with Upgrade or ApplyDemo and cannot reset GitHub credentials.'
@@ -111,6 +125,15 @@ if (-not $operatorPython -or -not (Test-Path -LiteralPath $operatorPython -PathT
     throw 'The registered Python environment is unavailable. Preserve its uv cache and inspect the existing installation.'
 }
 $pythonOptions = @('-I', '-B')
+if ($Workflow) {
+    $workflowArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), $Action.ToLowerInvariant(), '--config', $Config)
+    if ($Commit) { $workflowArgs += @('--commit', $Commit) }
+    if ($HealthTimeout) { $workflowArgs += @('--timeout', "$HealthTimeout") }
+    if ($Summary) { $workflowArgs += '--summary' }
+    & $operatorPython @workflowArgs
+    if ($LASTEXITCODE -ne 0) { throw 'EES Workflow stopped; check the last EES summary.' }
+    return
+}
 if ($Action -eq 'ApplyDemo') {
     $demoArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_apply_demo.py'), '--config', $Config)
     if ($TrialCommit) { $demoArgs += @('--trial-commit', $TrialCommit) }

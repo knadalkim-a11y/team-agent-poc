@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { Icon } from './shared.jsx'
+import { Evidence } from './connections/Panel.jsx'
 import { asText } from './actions.js'
 
 // Keep the row order and field labels captured at execution time. Values
@@ -8,6 +9,7 @@ import { asText } from './actions.js'
 export function Results({ result }) {
   const [query, search] = useState('')
   const [page, jump] = useState(0)
+  if (result?.connections) return <Evidence results={result.connections} />
   if (result?.preview)
     return (
       <section className="aResult">

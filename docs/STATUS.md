@@ -12,7 +12,7 @@
 
 ## 다음 하나
 
-**[63번 독립 실행판](../standalone/README.md)의 화면을 다듬는다.** [검증한 업무 지도와 작업 상세](../evals/standalone-63-20261217.md)를 기준으로 그래프의 가독성과 선택한 작업의 정보 위계를 비교한다. 사내 적용본은 그대로다. 전환 전에는 Windows 기동, HTTPS, 백업 사본의 계정·그룹과 업무 이력, 실제 서비스 권한 및 AI 연결을 확인한다.
+**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 기존 관리 계정의 별도 8071 포트에서 표시되는 커밋을 대조하고 새 GSOP의 복수 API 연결과 담당자 확인을 시험한다. 기존 서비스와 저장소는 유지한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
 
 <a id="delivery-plan"></a>
 
@@ -20,9 +20,9 @@
 
 | 개발 우선순위 | 집중할 업무 | 현재 상태 |
 |---|---|---|
-| 1. 워크플로우 등록 | 처음 쓰는 담당자의 절차 작성·저장·재편집·게시 | [63번 기본 진입과 편집](../evals/workspace-63-20261217.md#default-63) · [첫 사용자 확인 대기](07-team-quickstart.md#first-procedure-20261117) |
-| 2. 도구 등록 및 사용 | 서비스와 API 등록, 입력과 응답 이해, 조회 테스트와 변경 요청 미리보기 | [63번 도구 등록과 명세 관리](07-team-quickstart.md#work-in-63) · 사내 연결 확인 전 |
-| 3. 도구 연결 및 테스트 | 작업에 도구 연결, 입력 설정, 확정 결과 전달, 게시 전 시험과 오류 복구 | [63번 시험과 수행](../evals/workspace-63-20261217.md#default-63) · 사내 수행 확인 전 |
+| 1. 워크플로우 등록 | 일반 문장·엑셀 붙여넣기, 단계·작업, 초안과 게시 | [S71-01](../evals/scenarios.md#standalone-71) 로컬 확인 |
+| 2. 도구 등록 및 사용 | API 등록, 예시 응답과 목록 기준, 입력·결과 설정 | [S71-02](../evals/scenarios.md#standalone-71) 로컬 확인 |
+| 3. 도구 연결 및 테스트 | 여러 API와 결과 전달, 담당자 확인, 실행·기록 | [S71-03~06](../evals/scenarios.md#standalone-71) 로컬 확인 · 현장 확인 전 |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
@@ -36,7 +36,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | 64번은 별도 비교판 | [63번](mockups/ees-work/design-mock-63-unified.html) 지정 · 지도·절차·도구·실행 기록과 등록·수행 통합 | [#195 현장 결과](../evals/workspace-63-20261217.md#entry-63) · [독립 실행판 점검](#다음-하나) |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html) | 70번 구성과 71번 API 연결을 반영한 [독립 실행판](../standalone/README.md) | 실습용 ZIP 사내 기동과 사용자 검토 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -95,7 +95,7 @@
 
 ## 최근 점검
 
-2026-12-17 [독립 실행판의 화면·이관·복구](../evals/standalone-63-20261217.md)와 [63번 기본 진입과 등록·수행](../evals/workspace-63-20261217.md#default-63)을 실제 패키지와 합성 자료로 점검했다. [#195 지도·백엔드 대조](../evals/workspace-63-20261217.md) · [기존 업무로 돌아올 때 선택 해제 1회](../evals/workspace-63-20261217.md#native-return)는 재검사에서 재현되지 않아 원인 미확인이다. [등록·업무 데이터 흐름](../evals/flow-50-product-20261215.md) · [47차 이후 검사·업무 조회·화면 갱신](../evals/refactoring-47-20261215.md) · [47차 화면 검증](../evals/handoff-47-20261214.md) · [44차 값 전달](../evals/common-44-20261214.md) · [41차 게시본과 진행 건 분리](../evals/gsop-40-20261214.md#product-41)
+2026-12-20 [71번 작업 설정과 실습판](../evals/standalone-71-20261220.md)을 합성 자료로 확인했다. 기존 [63번 독립 실행판의 이관·복구 근거](../evals/standalone-63-20261217.md)를 유지한다. 사내 서버 적용과 실제 API 검증은 아직 진행하지 않았다.
 
 ## 목표별 구현 현황
 

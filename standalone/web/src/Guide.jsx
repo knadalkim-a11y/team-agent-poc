@@ -199,7 +199,17 @@ function Structure({ proc, job, pick, reader }) {
   const matches = proc.stages
     .map((stage) => ({
       ...stage,
-      jobs: stage.jobs.filter((j) => findText(query, stage.name, j.name, j.no, j.op?.name, j.op?.path)),
+      jobs: stage.jobs.filter((j) =>
+        findText(
+          query,
+          stage.name,
+          j.name,
+          j.no,
+          j.op?.name,
+          j.op?.path,
+          ...(j.uses || []).map((call) => call.op?.name),
+        ),
+      ),
     }))
     .filter((stage) => stage.jobs.length)
   return (
@@ -336,7 +346,9 @@ function Reader({ proc, job, pick }) {
                 </button>
                 <small>
                   {kind(item)} · {blocks[item.block]}
-                  {item.op && ' · ' + item.op.name + ' ' + item.op.version + '판'}
+                  {item.uses
+                    ? ' · ' + item.uses.map((c) => c.op?.name || '권한 제한').join(' → ')
+                    : item.op && ' · ' + item.op.name + ' ' + item.op.version + '판'}
                 </small>
                 {item.instructions && <p>{item.instructions}</p>}
                 {item.sources.length > 0 && (
@@ -416,8 +428,27 @@ function Task({ proc, job, pick }) {
         <small>
           {job.op && (['GET', 'HEAD', 'OPTIONS'].includes(job.op.method) ? '조회 · ' : '변경 요청 · ')}
           {blocks[job.block]}
-          {job.op && ' · API ' + job.op.version + '판'}
+          {job.uses
+            ? ' · ' + (job.human_confirmation !== false ? '담당자 확인' : '조회 후 진행')
+            : job.op && ' · API ' + job.op.version + '판'}
         </small>
+        {job.uses && (
+          <ol className="c71-chain-list">
+            {job.uses.map((c) => (
+              <li key={c.id}>
+                <span>{c.order}</span>
+                <div>
+                  <b>{c.op?.name || '접근 제한'}</b>
+                  {c.sources.map((e) => (
+                    <small key={e.dest.name}>
+                      {e.from.no} {e.from.op.name} · {e.origin.label} → {e.dest.label}
+                    </small>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
         {job.instructions && <p className="instructions">{job.instructions}</p>}
         {!!runs.length && (
           <button className="recordLink" onClick={() => record(runs[0].id, job.id)}>
@@ -478,7 +509,7 @@ export default function Guide() {
   const mid = useMedia('(max-width: 1100px)')
   const proc = route.id ? data.byId.get(route.id) : data.byId.get(initial.workflow) || data.workflows[0]
   const stale = route.id && (!proc || (route.version != null && proc.version !== route.version))
-  const job = proc?.byId.get(route.job) || proc?.jobs[0]
+  const job = proc?.byId.get(proc?.byId.get(route.job)?.ownerId || route.job) || proc?.jobs[0]
   const reader = !!route.reader
   const active = !!route.job || reader
   const create = data.managed_systems.length > 0

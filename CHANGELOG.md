@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-20 · 사내 관리 명령에 71번 프로그램 추가
+
+기존 배포 과정은 Open WebUI만 패키징했다. [독립 앱 배포](standalone/README.md#windows-workflow)는 같은 main 전체 실행에서 검증한 별도 프로그램을 사용한다. 관리 명령에 `-Workflow`를 지정하면 기존 서비스와 데이터를 유지하고 71번의 설치, 기동, 상태, 중지와 프로그램 복원을 관리한다. [변경](https://github.com/knadalkim-a11y/team-agent-poc/commit/aebe616f98ebc8e2d00bfab8db48995dcf8574e9) · [배포 검증](evals/standalone-71-20261220.md#windows-delivery)
+
+## 2026-12-20 · GSOP 작업별 API 연결과 담당자 확인
+
+[71번 독립 실행판](standalone/README.md)에서 한 작업에 여러 조회 API를 연결하고, 선별한 결과를 같은 작업과 다음 작업의 입력으로 전달한다. 확인 메모와 결과 출처를 기록하고, 실습용 데이터와 실행 환경은 별도 ZIP에서 만든다. [PR #198](https://github.com/knadalkim-a11y/team-agent-poc/pull/198) 검토에서 공장 조건으로 제외된 작업이 독립 작업을 막는 문제와 후속 입력 오류로 앞선 호출 기록이 사라지는 문제를 고쳤다. [검증 범위](evals/standalone-71-20261220.md)
+
 ## 2026-12-17 · React와 FastAPI로 63번 독립 실행판 구축
 
 기존 설치본과 자료를 보존하면서 [독립 실행판](standalone/README.md)을 새 브랜치에서 개발했다. 로그인부터 절차·도구 등록, 시험과 수행, 결과 출처 확인까지 63번 안에서 처리한다. 업무·계정 백업 사본으로 새 저장소를 만들고, API와 모델은 별도로 연결한다. [구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/982706dd54ce662079a63910a47116833d727284) · [설계](docs/specs/workflow-knowledge.md#standalone-63) · [화면·이관·복구 검증](evals/standalone-63-20261217.md)

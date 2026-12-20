@@ -23,6 +23,7 @@ import {
   canStartAt,
   canFinishRun,
   availableJob,
+  readSequence,
   progressText,
 } from './actions.js'
 import Task from './Task.jsx'
@@ -123,6 +124,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           .catch(() => null)
         if (active.current && current === serial.current) setOperations(ops)
       }
+      if (active.current && serial.current === current) return next
     } catch (e) {
       if (!active.current || current !== serial.current) return
       // An unavailable server must not discard a pending judgment. Permission
@@ -179,18 +181,18 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
       serial.current++
     }
   }, [run?.id, running])
-  async function send(command) {
+  async function send(command, base = run) {
     serial.current++
     const result = await bridge.submit({
       ...command,
       run_id: run.id,
-      expected_revision: run.revision,
+      expected_revision: base.revision,
       ...trialKey,
     })
     locks.dirty = false
     if (result.run?.id === run.id) setRun(result.run)
-    await read(run.id, true)
-    return result
+    const current = await read(run.id, true)
+    return { ...result, current }
   }
   const edit = () =>
     replaceAction({ kind: 'edit', systemId: action.systemId, workflowId: action.workflowId })
@@ -300,7 +302,15 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                 {s.items.map((j) => (
                   <p key={j.node.id}>
                     {j.no} {j.node.name}　
-                    <small>{j.node.api_binding ? 'API' : j.node.mode === 'ai' ? 'AI' : '담당자'}</small>
+                    <small>
+                      {j.node.api_connections?.length
+                        ? 'API ' + j.node.api_connections.length + '개'
+                        : j.node.api_binding
+                          ? 'API'
+                          : j.node.mode === 'ai'
+                            ? 'AI'
+                            : '담당자'}
+                    </small>
                   </p>
                 ))}
               </details>
@@ -389,6 +399,75 @@ function Run(props) {
   const [reason, setReason] = useState('')
   const road = useRef()
   const selected = jobs.find((j) => j.node.id === jid) || initial
+  const plan = readSequence(run, jobs, jid)
+  const [sequence, setSequence] = useState(null)
+  const halt = useRef(false)
+  useEffect(
+    () => () => {
+      halt.current = true
+    },
+    [],
+  )
+  async function continueReads() {
+    if (locks.dirty || locks.pending || offline || plan.length < 2) return
+    const last = plan.at(-1)
+    if (
+      !(await ask(
+        '연결된 API를 순서대로 조회할까요?',
+        plan[0].no +
+          ' ' +
+          plan[0].name +
+          '부터 ' +
+          last.no +
+          ' ' +
+          last.name +
+          '까지 ' +
+          plan.length +
+          '개 작업의 API를 실제로 조회합니다. ' +
+          (last.wait ? '마지막 결과는 담당자가 확인해야 합니다. ' : '') +
+          '조회 실패나 권한 변경이 있으면 멈춥니다.',
+        '연속 조회 시작',
+      ))
+    )
+      return
+    if (locks.dirty || locks.pending) return
+    await request.run(async () => {
+      halt.current = false
+      let live = run
+      try {
+        for (const [i, item] of plan.entries()) {
+          if (halt.current) {
+            request.setNotice('연속 조회를 중단했습니다. 실행된 결과는 기록에 남습니다.')
+            return
+          }
+          if (readSequence(live, jobs, item.id)[0]?.id !== item.id)
+            throw Error('현재 상태를 확인한 후 다시 실행하세요.')
+          setId(item.id)
+          focusAttempt('')
+          setSequence({ index: i + 1, total: plan.length })
+          const { attempt, current } = await send({ action: 'execute_job', job_id: item.id }, live)
+          const saved = current?.jobs?.[item.id]
+          if (
+            !attempt?.id ||
+            attempt.id !== saved?.current_attempt ||
+            !current?.can_write ||
+            saved?.result_stale ||
+            current.attempts.find((a) => a.id === attempt.id)?.status !== 'succeeded'
+          ) {
+            throw Error('연속 조회를 멈췄습니다. 현재 작업의 결과와 권한을 확인하세요.')
+          }
+          if (item.wait || saved.status !== 'completed') {
+            request.setNotice('여기까지 조회했습니다. 담당자가 결과를 확인해 주세요.')
+            return
+          }
+          live = current
+        }
+        request.setNotice('연결된 API 조회를 마쳤습니다. 다음 작업을 확인하세요.')
+      } finally {
+        setSequence(null)
+      }
+    })
+  }
   const finished = closed(run)
   const complete = canFinishRun(run, jobs)
   const allExcluded = complete && progress.total === 0
@@ -573,6 +652,12 @@ function Run(props) {
               <Task
                 key={jid}
                 {...props}
+                continuous={plan.length > 1 ? continueReads : null}
+                sequence={sequence}
+                stopSequence={() => {
+                  halt.current = true
+                  setSequence((s) => s && { ...s, stopping: true })
+                }}
                 {...{ selected, pick, finished, complete, unlocked, focus, focusAttempt }}
               />
             )}

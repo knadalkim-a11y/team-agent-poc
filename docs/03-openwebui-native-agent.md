@@ -1,6 +1,6 @@
 # 03. Open WebUI Native 통합 Assistant
 
-현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](STATUS.md#사내-적용본)에서 확인합니다. 새 배포는 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
+현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](STATUS.md#사내-적용본)에서 확인합니다. [71번 독립 앱](../standalone/README.md#windows-workflow)에는 관리 명령의 `-Workflow` 옵션을 사용합니다. 기존 Open WebUI 적용은 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
 
 **과거 운영 수정 배포 준비(2026-11-02)** ‘새로 시작·대상 공장 선택’ 화면 제거는 [PR #111](https://github.com/knadalkim-a11y/team-agent-poc/pull/111)에서 최신 main90f9c1b와 통합한다. #112/90f9c1b는 작성 간격 수정만 포함하므로 운영 결함을 고친 배포본이 아니다. 사용자 해결 요청에 따라 통합 CI·병합 main CI·실제 프로그램 ZIP을 검증한 뒤 **정확한 새 SHA·ZIP 해시·적용/원복 블록을 같은 PR #111 본문에 제공**한다. 아래 날짜별 블록은 과거 실행 기록이며 다시 사용하지 않는다.
 

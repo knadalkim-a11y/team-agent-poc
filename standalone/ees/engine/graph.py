@@ -10,6 +10,7 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from .authoring import WorkflowError, _value
+from .connections import source_key
 from .definition import SYSTEMS
 from .workspace import human_check_items
 
@@ -83,13 +84,29 @@ class _Graph:
             elif "result" in source:
                 result = source["result"]
                 prior = nodes.get(result["job_id"]) if result["job_id"] in deps else None
-                origin = self._api(prior) if prior and result.get("confirmed") is True else None
+                if "connection_id" in result:
+                    if result["job_id"] == job["id"]:
+                        prior = job
+                    source = next(
+                        (
+                            link
+                            for link in (prior or {}).get("api_connections", [])
+                            if link["id"] == result["connection_id"]
+                        ),
+                        None,
+                    )
+                    prior = dict(prior, api_binding=source) if source else None
+                    origin = self._api(prior) if prior else None
+                else:
+                    origin = self._api(prior) if prior and result.get("confirmed") is True else None
                 if (
                     origin
                     and result["field"] in prior["api_binding"]["outputs"]
                     and any(field["path"] == result["field"] for field in origin["fields"])
                 ):
                     item.update(kind="result", job_id=prior["id"], field=result["field"])
+                    if "connection_id" in result:
+                        item.update(connection_id=result["connection_id"], mode=result["mode"])
             inputs.append(item)
         return {
             "id": api["id"],
@@ -98,7 +115,7 @@ class _Graph:
             "outputs": [name for name in binding["outputs"] if name in fields],
         }
 
-    def procedure(self, definition):
+    def procedure(self, definition, conditions=None):
         nodes = definition["nodes"]
         root = next(node for node in nodes.values() if node["type"] == "p")
         stages = []
@@ -107,7 +124,7 @@ class _Graph:
             jobs = []
             for job_id in stage["children"]:
                 job = nodes[job_id]
-                deps = self.service._work_prerequisite_jobs(definition, job_id)
+                deps = self.service._work_prerequisite_jobs(definition, job_id, conditions)
                 item = {
                     **_pick(job, "id", "name"),
                     "mode": job.get("mode", "human"),
@@ -118,7 +135,14 @@ class _Graph:
                     "deps": sorted(deps),
                     "block": job.get("result_block", "human_confirm"),
                 }
-                if job.get("api_binding"):
+                if job.get("api_connections"):
+                    item["connections"] = [
+                        {**self._binding(dict(job, api_binding=link), nodes, deps), "connection_id": link["id"]}
+                        for link in job["api_connections"]
+                    ]
+                    item["human_confirmation"] = job.get("human_confirmation", True)
+                    item["confirmation_note_required"] = job.get("confirmation_note_required", False)
+                elif job.get("api_binding"):
                     item["api"] = self._binding(job, nodes, deps)
                 else:
                     item["inputs"] = [field.get("name") or field["id"] for field in job.get("inputs", [])]
@@ -170,7 +194,8 @@ class _Graph:
 
     def record(self, run_id, evidence_access):
         row = self.service._work_real_run(self.db, self.actor, self.groups, run_id, read=self.read)
-        procedure = self.procedure(json.loads(row["snapshot"])["definition"])
+        snapshot = json.loads(row["snapshot"])
+        procedure = self.procedure(snapshot["definition"], snapshot.get("condition_results"))
         jobs = {job["id"]: job for stage in procedure["stages"] for job in stage["jobs"]}
         for state in self.db.execute(
             "SELECT job_id,status,current_attempt FROM work_jobs WHERE run_id=?", (run_id,)
@@ -181,8 +206,36 @@ class _Graph:
         for attempt in attempts.values():
             job = jobs[attempt["job_id"]]
             visible = not (attempt.get("evidence_access") or job.get("api", {}).get("restricted"))
+            visible = visible and not any(c.get("restricted") for c in job.get("connections", []))
             refs = attempt["snapshot"].get("argument_sources", {}) if visible else {}
             links = []
+            # Only calls actually dispatched can witness an inter-task transfer.
+            actual = {c["id"] for c in (attempt.get("result") or {}).get("connections", []) if c["requests"]}
+            for call in job.get("connections", []):
+                target = call["connection_id"]
+                if target not in actual:
+                    continue
+                for field in call.get("inputs", []):
+                    if field.get("kind") != "result" or field["job_id"] == job["id"]:
+                        continue
+                    ref = refs.get(source_key(target, field["name"]), {})
+                    source = attempts.get(ref.get("attempt_id"))
+                    if (
+                        source
+                        and not source.get("evidence_access")
+                        and source["job_id"] == ref.get("job_id") == field["job_id"]
+                        and ref.get("connection_id") == field["connection_id"]
+                        and ref.get("field") == field["field"]
+                    ):
+                        links.append(
+                            {
+                                **_pick(field, "name", "job_id", "field", "connection_id"),
+                                "target_id": target,
+                                "attempt_id": source["id"],
+                                "number": source["number"],
+                            }
+                        )
+
             for field in job.get("api", {}).get("inputs", []):
                 if field["kind"] != "result":
                     continue

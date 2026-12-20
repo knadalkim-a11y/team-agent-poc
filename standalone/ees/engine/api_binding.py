@@ -117,7 +117,14 @@ def retired_binding_errors(definition):
 def binding_errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
     """Resolve immutable contracts and current ACLs in the save/start transaction."""
     nodes = definition["nodes"]
+    from . import connections
+
     errors = retired_binding_errors(definition)
+    errors.extend(
+        connections.errors(
+            service, db, groups, definition, previous=previous, for_new=for_new, overrides=overrides
+        )
+    )
     catalog = getattr(service, "api_catalog", None)
     ops = {}
     for job_id, node in nodes.items():
@@ -222,31 +229,43 @@ def _input_sources(node, nodes):
 def _uses_in(definition, api_id, state, row, *, selected=None, include_sources=False):
     nodes = definition.get("nodes", {})
     for node in nodes.values():
-        b = node.get("api_binding") or {}
-        if b.get("operation_id") != api_id or selected is not None and node["id"] not in selected:
+        if selected is not None and node["id"] not in selected:
             continue
-        deps = []
-        for other in nodes.values():
-            for name, source in (other.get("api_binding") or {}).get("inputs", {}).items():
-                ref = source.get("result", {})
-                if ref.get("job_id") == node["id"]:
-                    deps.append(
-                        {"job_id": other["id"], "job_name": other["name"], "input": name, "field": ref["field"]}
-                    )
-        yield {
-            "workflow_id": row["id"],
-            "workflow_name": definition["name"],
-            "revision": row["revision"],
-            "stage_name": nodes.get(node.get("parent"), {}).get("name", ""),
-            "job_id": node["id"],
-            "job_name": node["name"],
-            "kind": state,
-            "version": b["version"],
-            "fields": b["outputs"],
-            "dependent_inputs": deps,
-            "editable": state == "draft",
-            **({"input_sources": _input_sources(node, nodes)} if include_sources else {}),
-        }
+        for b in node.get("api_connections") or [node.get("api_binding") or {}]:
+            if b.get("operation_id") != api_id:
+                continue
+            deps = []
+            for other in nodes.values():
+                for target in other.get("api_connections") or [other.get("api_binding") or {}]:
+                    for name, source in target.get("inputs", {}).items():
+                        ref = source.get("result", {})
+                        if ref.get("job_id") == node["id"] and ref.get("connection_id") == b.get("id"):
+                            deps.append(
+                                {
+                                    "job_id": other["id"],
+                                    "job_name": other["name"],
+                                    "input": name,
+                                    "field": ref["field"],
+                                    **({"connection_id": target["id"]} if "id" in target else {}),
+                                }
+                            )
+            yield {
+                "workflow_id": row["id"],
+                "workflow_name": definition["name"],
+                "revision": row["revision"],
+                "stage_name": nodes.get(node.get("parent"), {}).get("name", ""),
+                "job_id": node["id"],
+                "job_name": node["name"],
+                "kind": state,
+                "version": b["version"],
+                "fields": b["outputs"],
+                "dependent_inputs": deps,
+                "editable": state == "draft" and "id" not in b,
+                **({"connection_id": b["id"]} if "id" in b else {}),
+                **(
+                    {"input_sources": _input_sources(dict(node, api_binding=b), nodes)} if include_sources else {}
+                ),
+            }
 
 
 def api_uses(service, db, actor, groups, api_id, *, include_sources=False):

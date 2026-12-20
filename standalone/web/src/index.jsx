@@ -1,5 +1,7 @@
 import { Confirmations } from './Confirmation'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ScopeControl, ScopePicker } from './connections/Scope.jsx'
+import { scopedGraph, selectedSystems } from './connections/scope.js'
 import { useNavigation } from './navigation.jsx'
 import { home } from './routes.js'
 import { Profile, Brand } from './Auth'
@@ -74,7 +76,7 @@ function Side({ isDrawer, hide, help }) {
       </div>
       <div className="navScroll">
         <nav className="sMain" aria-label="주 메뉴">
-          <h5>워크스페이스</h5>
+          <ScopeControl />
           {menus.map(([key, label, Mark]) => (
             <div key={key} className="sEntry">
               {key === 'tools' && <h5>관리</h5>}
@@ -263,6 +265,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     setDrawer(false)
     setOverlay(name)
   }
+  const [chosenSystems, setSystems] = useState(memory.systems || [])
   const [pins, setPins] = useState(memory.pins || [])
   const [recent, setRecent] = useState(memory.recent || [])
   const [loading, setLoading] = useState(true)
@@ -325,7 +328,18 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   useEffect(() => {
     setDrawer(false)
   }, [narrow])
-  const data = (snapshot?.record?.id || '') === runId ? snapshot : null
+  const unfiltered = (snapshot?.record?.id || '') === runId ? snapshot : null
+  const data = useMemo(
+    () => scopedGraph(unfiltered, selectedSystems(unfiltered, chosenSystems, route)),
+    [unfiltered, chosenSystems, route],
+  )
+  function chooseSystems(items) {
+    if (locks.current.pending || action) return
+    memory.systems = items
+    bridge.persistSystems(items)
+    setSystems(items)
+    go(route.space === 'map' ? home : { space: route.space }, true)
+  }
   const opened = route.space === 'guide' && route.id ? data?.byId.get(route.id) : null
   useEffect(() => {
     if (!opened || opened.version !== route.version || memory.recent?.[0] === opened.id) return
@@ -416,6 +430,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     <Workspace.Provider
       value={{
         data,
+        unfiltered,
         initial,
         route,
         patch,
@@ -542,6 +557,9 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
               }}
             />
           </React.Suspense>
+        )}
+        {overlay === 'systems' && data && (
+          <ScopePicker close={() => setOverlay('')} apply={chooseSystems} />
         )}
         {overlay === 'finder' && data && <Finder close={() => setOverlay('')} />}
         {help && <Help close={() => setHelp(false)} />}

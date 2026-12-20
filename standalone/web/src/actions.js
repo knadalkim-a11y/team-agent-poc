@@ -1,3 +1,4 @@
+import { external, linksOf } from './connections/plan.js'
 // Edit the authoritative definition in its native shape. The map is a lossy,
 // read-only projection and must never be used to rebuild an existing draft.
 export function newId(prefix) {
@@ -255,8 +256,30 @@ export function outline(def) {
   const jobs = stages.flatMap((s) => s.items)
   return { root, stages, jobs }
 }
-export function requires(def, node) {
+export function requires(def, node, runJobs) {
   const result = new Set()
+  if (node.type === 'j') {
+    let waiting = null
+    for (const { node: n } of outline(def).jobs) {
+      if (n.id === node.id) {
+        if (waiting) result.add(waiting)
+        break
+      }
+      if (runJobs?.[n.id]?.status === 'excluded') continue
+      if (def.job_order === 'sequential' || (linksOf(n).length && n.human_confirmation !== false))
+        waiting = n.id
+    }
+    if (runJobs) {
+      // A previous result is still required when the editor relied on implicit order.
+      const refs = [
+        ...sources(node),
+        ...external(node),
+        ...Object.values(node.argument_bindings || {}).map((b) => b?.result),
+      ]
+      for (const id of [node.result_source_job_id, ...refs.map((s) => s?.job_id)])
+        if (id && id !== node.id && runJobs[id]?.status === 'excluded') result.add(id)
+    }
+  }
   const stage = def.nodes[node.parent]
   for (const id of [...(node.deps || []), ...(stage?.deps || [])]) {
     const dep = def.nodes[id]
@@ -312,7 +335,7 @@ export function formerConnection(node) {
     node.execution?.reference ||
     node.skills?.length ||
     node.inputs?.some((field) => field.options_source === 'tool') ||
-    (node.mode === 'tool' && !node.api_binding),
+    (node.mode === 'tool' && !node.api_binding && !linksOf(node).length),
   )
 }
 
@@ -399,6 +422,17 @@ export function checkFlow(d) {
       if (!downstream.has(dep)) downstream.set(dep, [])
       downstream.get(dep).push(node.id)
     }
+    for (const link of linksOf(node))
+      wires += Object.values(link.inputs).filter((src) => src.result).length
+    for (const ref of external(node)) {
+      if (
+        !deps.includes(ref.job_id) ||
+        !linksOf(d.nodes[ref.job_id]).some(
+          (c) => c.id === ref.connection_id && c.outputs.includes(ref.field),
+        )
+      )
+        errors.push({ id: node.id, message: node.name + '의 연결된 결과를 다시 선택하세요.' })
+    }
     for (const { job_id: key, field } of sources(node)) {
       wires++
       if (!deps.includes(key) || !d.nodes[key]?.api_binding?.outputs.includes(field))
@@ -468,7 +502,7 @@ export function availableJob(run, id) {
   if (!job || !node || job.status === 'excluded') return false
   const review =
     node.dependency_policy === 'all_resolved' && node.mode === 'ai' && node.result_block === 'ai_review'
-  return requires(run.definition, node).every((key) => {
+  return requires(run.definition, node, run.jobs).every((key) => {
     const up = run.jobs[key]
     if (!up || up.reason === 'delivery_unconfigured') return false
     if (up.status === 'completed' || up.partial_confirmed) return true
@@ -480,4 +514,44 @@ export function availableJob(run, id) {
       up.decisions.some((d) => d.attempt_id === a.id && d.item_id === k),
     )
   })
+}
+
+/** Explicit one-shot reads only. Every pass rechecks the authoritative snapshot.
+ * Declared inputs, human steps, writes, retries and legacy DAGs stay interactive.
+ */
+export function readSequence(run, jobs, from) {
+  if (!run?.can_write || run.definition?.job_order !== 'sequential') return []
+  const idx = jobs.findIndex((j) => j.node.id === from)
+  if (idx < 0) return []
+  const plan = []
+  for (const { node, no } of jobs.slice(idx)) {
+    const job = run.jobs[node.id]
+    if (plan.length && job?.status === 'excluded') continue
+    if (
+      !job ||
+      job.status !== 'pending' ||
+      !job.can_execute ||
+      job.current_attempt ||
+      job.result_stale ||
+      node.mode !== 'tool' ||
+      node.result_block !== 'human_confirm' ||
+      !linksOf(node).length ||
+      node.inputs?.length ||
+      node.skills?.length ||
+      node.api_binding ||
+      node.condition ||
+      job.permission_reason ||
+      job.tool_connection_required
+    )
+      break
+    if (!plan.length && !availableJob(run, node.id)) break
+    if (
+      plan.length &&
+      requires(run.definition, node, run.jobs).some((id) => run.jobs[id]?.status === 'excluded')
+    )
+      break
+    plan.push({ id: node.id, name: node.name, no, wait: node.human_confirmation !== false })
+    if (node.human_confirmation !== false) break
+  }
+  return plan
 }

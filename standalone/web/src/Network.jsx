@@ -209,7 +209,11 @@ export default function Network({ graph, select, selected, label }) {
         arrow && a.group === 'root' && b.group === a.group ? points.get('root') : null,
       )
     return (
-      <g key={i} className={'wire ' + link.type + (near ? ' near' : focus ? ' dim' : '')}>
+      <g
+        key={i}
+        className={'wire ' + link.type + (near ? ' near' : focus ? ' dim' : '')}
+        data-direction={link.type === 'field' && near ? (link.b === focus ? 'in' : 'out') : undefined}
+      >
         <path d={path.d} markerEnd={arrow ? 'url(#head-' + link.type + ')' : undefined} />
         {link.label && (near || (!focus && graph.links.length < 13 && width > 580)) && (
           <text x={path.x} y={path.y - 4}>
@@ -240,7 +244,7 @@ export default function Network({ graph, select, selected, label }) {
     >
       <svg width="100%" height="100%" aria-hidden="true" className="links">
         <defs>
-          {['field', 'requires'].map((type) => (
+          {['field', 'requires', 'input'].map((type) => (
             <marker
               id={'head-' + type}
               key={type}
@@ -250,7 +254,10 @@ export default function Network({ graph, select, selected, label }) {
               refX="6"
               refY="3.5"
             >
-              <path d="M0 0 7 3.5 0 7 2 3.5Z" fill={type === 'field' ? '#008c79' : '#5576c8'} />
+              <path
+                d="M0 0 7 3.5 0 7 2 3.5Z"
+                fill={type === 'field' ? '#008c79' : type === 'input' ? '#4571cf' : '#5576c8'}
+              />
             </marker>
           ))}
         </defs>

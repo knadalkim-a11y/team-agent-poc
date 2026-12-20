@@ -38,7 +38,7 @@
 }
 .library .search {
   flex: 1;
-  background: #fbfcfe;
+  background: #fff;
 }
 .outline {
   border: 1px solid var(--control);
@@ -75,23 +75,29 @@
   padding: 11px 10px;
   min-height: 65px;
   gap: 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   margin: 0 0 4px;
 }
 .indexRows .jump strong {
   color: var(--ink);
   font-size: 14.3px;
+  font-weight: 590;
 }
-.indexRows .jump[aria-current],
-.jobRow[aria-current] {
-  background: #ecf2ff;
+.indexRows .jump small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.indexRows .jump[aria-current] {
+  background: #eff4ff;
+  box-shadow: inset 0 0 0 1px #dde7fd;
 }
 .indexRows .jump[aria-current] strong {
-  color: var(--blue);
+  color: #1b429e;
+  font-weight: 670;
 }
 .indexRows .jump[aria-current] .mark {
   background: white;
-  box-shadow: 0 1px 2px #36507015;
+  box-shadow: var(--lift);
   border: 1px solid var(--line);
 }
 .jump svg.star {
@@ -156,7 +162,7 @@
   height: 29px;
 }
 .runEntry {
-  background: #f3f6fb;
+  background: #f6f8fb;
   border-radius: 8px;
   padding: 9px 10px;
   font-size: 13px;
@@ -223,27 +229,29 @@
   width: 29px;
   height: 29px;
   border-radius: 50%;
-  background: #f3f6fa;
+  background: #f8f9fb;
   border: 1px solid var(--line);
-  color: #445d82;
+  color: #57677e;
   font-size: 12.4px;
   font-variant-numeric: tabular-nums;
   flex: none;
+  border-color: #e2e7ee;
 }
 .stageTitle svg {
   color: #7086a7;
 }
-.stage.current .stageTitle,
-.jobRow[aria-current],
 .jobRow[aria-current] small {
   color: var(--blue);
 }
+.stage.current .stageTitle {
+  color: var(--ink);
+}
 .stage.current .stageTitle > b {
-  background: var(--blue);
-  color: white;
+  background: var(--action);
+  color: #fff;
   box-shadow:
     0 0 0 2px white,
-    0 0 0 3px #d4dffd;
+    0 0 0 3px #cfddfa;
   border-color: var(--blue);
 }
 .jobRow {
@@ -260,9 +268,12 @@
 .jobRow small {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  font-size: 12px;
 }
 .jobRow[aria-current] {
   font-weight: 655;
+  background: #e8f0ff;
+  color: #174abe;
 }
 .jobRow[aria-current]::before {
   content: '';
@@ -353,17 +364,24 @@
 .recordLink {
   border-radius: 7px;
   margin-top: 13px;
-  color: #087261;
-  background: #edf8f5;
+  color: #344d68;
+  background: #f6f8fb;
   padding: 5px 10px;
   display: flex;
   width: 100%;
   justify-content: flex-start;
   text-align: left;
   font-size: 12.7px;
+  box-shadow: inset 0 0 0 1px var(--hair);
 }
 .recordLink > span:first-of-type {
   flex: 1;
+}
+.recordLink > svg:first-child {
+  color: var(--muted);
+}
+.recordLink:hover {
+  background: var(--hover);
 }
 .taskFoot {
   padding: 8px 22px;
@@ -403,8 +421,10 @@
   font-size: 12.8px;
   line-height: 28px;
 }
+.readerBar strong,
 .readerBar small {
   white-space: nowrap;
+  flex: none;
 }
 .readerBody {
   padding: 0 28px 30px 32px;
@@ -515,12 +535,13 @@
 }
 .flowFrame {
   margin: 16px 0;
-  border-radius: 14px;
-  background: #f8faff radial-gradient(#d5e1fc 0.72px, transparent 1px) 0 0/18px 18px;
+  border-radius: 12px;
+  background: #f8fafe radial-gradient(#d8dfea 0.75px, transparent 1px) 0 0/18px 18px;
   padding: 13px 19px 17px;
   border: 1px solid #dce7fd;
   font-size: 13px;
   container: flow / inline-size;
+  border-color: #dfe6f0;
 }
 .flowHead {
   display: flex;
@@ -530,6 +551,9 @@
   min-height: 25px;
   font-size: 12.3px;
   margin-bottom: 11px;
+}
+.flowHead:not(.after) {
+  color: #35568c;
 }
 .flowHead b {
   display: inline-flex;
@@ -549,6 +573,7 @@
   font-size: 12px;
   padding: 0 9px;
   color: var(--muted);
+  box-shadow: none;
 }
 .flowHead.after {
   color: var(--teal);
@@ -569,10 +594,6 @@
 }
 .flowCard,
 .flowMain {
-  border-radius: 10px;
-  background: white;
-  border: 1px solid #d2dff6;
-  box-shadow: 0 2px 4px #1728490a;
   flex-direction: column;
   justify-content: center;
   font-weight: 525;
@@ -585,16 +606,23 @@
   display: flex;
   align-items: center;
   text-align: center;
-  color: #283e60;
+  color: var(--ink);
+  border: 1px solid #d6dfec;
+  border-radius: 8px;
+  box-shadow:
+    0 1px 2px #1f3f6908,
+    0 2px 5px #1f3f6906;
+  background: white;
 }
 .flowCard > span {
-  color: var(--blue);
+  color: #2858b4;
   font-size: 12.2px;
   line-height: 1.5;
+  font-weight: 570;
 }
 .flowCard > b {
   font-size: 13.5px;
-  font-weight: 610;
+  font-weight: 605;
 }
 .flowGroup:last-child .flowCard span {
   color: var(--teal);
@@ -602,6 +630,8 @@
 .flowAxis button:hover {
   border-color: var(--blue);
   background: #f9fbff;
+  color: var(--blue);
+  box-shadow: 0 0 0 2px #dfe9ff;
 }
 .flowMain {
   display: flex;
@@ -609,28 +639,37 @@
   position: relative;
   min-height: 78px;
   padding: 10px 29px 10px 17px;
-  border: 1.3px solid #3466ff;
-  border-radius: 13px;
-  color: #18408b;
+  border: 1.3px solid #4876df;
+  border-radius: 10px;
+  color: #153e9b;
   font-size: 15px;
   flex-direction: row;
   gap: 12px;
   width: 76%;
   text-align: left;
-  box-shadow: 0 0 0 4px #e0eaff;
+  box-shadow:
+    0 0 0 3px #dfeaff,
+    0 4px 12px #193d850c;
+  background: #eef4ff;
+}
+.vertical .flowMain > span:last-of-type {
+  min-width: 0;
 }
 .flowMain > .mark {
-  background: #275fe2;
+  background: var(--action);
   color: white;
-  box-shadow: 0 2px 4px #224fbd25;
+  box-shadow:
+    inset 0 1px 0 #ffffff26,
+    0 1px 2px #164cb422;
   width: 36px;
   height: 36px;
+  border-radius: 9px;
 }
 .flowMain > svg {
   position: absolute;
   top: 11px;
   right: 11px;
-  color: #5d7eb8;
+  color: #325bad;
 }
 .endpoint {
   display: flex;
@@ -642,23 +681,38 @@
   text-align: left;
 }
 .endpoint strong {
+  white-space: nowrap;
+  flex: none;
   color: var(--teal);
 }
 .endpoint code {
   color: #38517b;
-  word-break: break-all;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flowCard svg {
+  color: #7083a2;
+}
+.flowAxis .flowMain strong {
+  font-weight: 660;
+}
+.flowAxis .endpoint code {
+  color: #35496b;
+}
+.flowAxis .endpoint strong {
+  color: #006e5e;
 }
 .arcs {
   height: 41px;
   position: relative;
-  color: #719aff;
+  color: #6184d9;
 }
 .arcs svg {
   display: block;
   width: 100%;
   height: 100%;
   stroke: currentColor;
-  stroke-width: 1.3;
+  stroke-width: 1.55;
   fill: none;
 }
 .arcs i {
@@ -666,21 +720,39 @@
   display: block;
   top: 0;
   left: var(--a);
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   transform: translate(-50%, -50%);
   background: white;
-  border: 1.3px solid currentColor;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 1px white;
   z-index: 1;
 }
 .arcs i.end {
   top: 100%;
 }
 .arcs.after {
-  color: #27a999;
+  color: #169581;
   transform: scaleY(-1);
+}
+/* Circles mark sources. Arrowheads face the receiving card even when the diagram rotates. */
+.arcs:not(.after) i.end,
+.arcs.after i:not(.end) {
+  width: 10px;
+  height: 9px;
+  border: none;
+  border-radius: 0;
+  background: currentColor;
+  box-shadow: none;
+}
+.arcs:not(.after) i.end {
+  clip-path: polygon(0 0, 50% 22%, 100% 0, 50% 100%);
+  transform: translate(-50%, -100%);
+}
+.arcs.after i:not(.end) {
+  clip-path: polygon(0 100%, 50% 78%, 100% 100%, 50% 0);
+  transform: translate(-50%, 0);
 }
 .emptyArcs {
   height: 10px;
@@ -831,5 +903,22 @@
   }
   .flowMain strong {
     font-size: 13.5px;
+  }
+}
+@container task (max-width:347px) {
+  .vertical .flowMain {
+    width: 96%;
+    padding-inline: 10px 13px;
+    gap: 7px;
+  }
+  .vertical .flowMain > .mark {
+    width: 31px;
+    height: 31px;
+  }
+  .vertical .endpoint {
+    gap: 5px;
+  }
+  .vertical .endpoint code {
+    font-size: 11.5px;
   }
 }

@@ -13,6 +13,19 @@ export function Endpoint({ op }) {
 }
 
 export function BindingList({ job, pick }) {
+  if (job.uses)
+    return (
+      <div className="bindingList">
+        {job.uses.map((call) => (
+          <section key={call.id}>
+            <h3>
+              {call.order}. {call.op?.name || '접근 제한'}
+            </h3>
+            <BindingList job={call} pick={pick} />
+          </section>
+        ))}
+      </div>
+    )
   return (
     <div className="bindingList">
       {job.api?.restricted ? (
@@ -28,7 +41,8 @@ export function BindingList({ job, pick }) {
                 <span>
                   {edge ? (
                     <button className="link" onClick={() => pick(edge.from)}>
-                      {edge.from.no} {edge.from.name} · {edge.origin.label}
+                      {edge.from.no} {edge.from.ownerId ? edge.from.op.name : edge.from.name} ·{' '}
+                      {edge.origin.label}
                       <code>{edge.origin.path}</code>
                     </button>
                   ) : (

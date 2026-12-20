@@ -55,7 +55,7 @@ function Record({ run }) {
         {!!record.attempts.length && (
           <button
             className="btn"
-            aria-label="시도 관계도"
+            aria-label={route.diagram ? '기록 보기' : '시도 관계도'}
             onClick={() => patch({ diagram: !route.diagram })}
           >
             <Tree size={15} />
@@ -188,7 +188,7 @@ function Record({ run }) {
                       {prior.map(({ from, link }) => (
                         <button
                           key={link.dest.name}
-                          className="jump"
+                          className="jump receiptIn"
                           onClick={() => choose(link.from, from)}
                         >
                           <History size={16} />
@@ -209,7 +209,7 @@ function Record({ run }) {
                       {later.map(({ to, link }) => (
                         <button
                           key={JSON.stringify([to.id, link.dest.name])}
-                          className="jump"
+                          className="jump receiptOut"
                           onClick={() => choose(link.to, to)}
                         >
                           <CircleCheck size={16} />
@@ -297,7 +297,12 @@ export default function Records() {
             <span>상태</span>
           </div>
           {rows.map((run) => (
-            <button className="logRow" key={run.id} onClick={() => record(run.id, route.job)}>
+            <button
+              className="logRow"
+              key={run.id}
+              data-status={run.status}
+              onClick={() => record(run.id, route.job)}
+            >
               <span className="row">
                 <span className="mark">
                   {closed(run) ? <FileClock size={18} /> : <Clock3 size={18} />}
@@ -316,7 +321,16 @@ export default function Records() {
               </span>
               <span>
                 {date(run.created_at)}
-                <small>{runProgress(run)}</small>
+                <small
+                  className={run.total > 0 && run.status !== 'cancelled' ? 'runProgress' : undefined}
+                  style={
+                    run.total > 0
+                      ? { '--progress': Math.min(100, (100 * run.completed) / run.total) + '%' }
+                      : undefined
+                  }
+                >
+                  {runProgress(run)}
+                </small>
               </span>
               <State value={run.review && !closed(run) ? 'review_required' : run.status} />
               <ChevronRight size={15} />

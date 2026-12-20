@@ -770,7 +770,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && steps.branding.outputs.enabled == 'true'
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
-          ### EES Workflow 사내 배포
+          ### 기존 Open WebUI 유지보수 전용 · 71번은 Windows 독립 앱 명령 사용
 
           이 실행이 성공하면 점검 시간에 기존 Windows 계정으로 아래 블록을 한 번 실행하세요.
           검증된 프로그램이 바뀌면 서비스가 자동으로 재시작됩니다.
@@ -788,4 +788,71 @@ jobs:
           ```
 
           마지막 줄에서 `result=ok`와 `running=true`를 확인하세요. 실패 시 `stage`, `code`, `changed`를 먼저 확인하세요.
+          EES
+
+  workflow-71:
+    name: Verify and publish the Windows Workflow 71 app
+    needs: [plan, check]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.check.result == 'success' &&
+          ((needs.plan.outputs.package == 'true' && (github.event_name == 'push' || inputs.include_branding)) ||
+           (github.event_name == 'workflow_dispatch' && inputs.scope == 'windows' &&
+            (inputs.suites == 'platform' || inputs.suites == ''))) }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.16.0'
+      - name: Build and test the React app from the lock file
+        run: python -I -B -X utf8 standalone/scripts/package.py --out dist/workflow/application.zip
+      - name: Stage pinned Windows dependencies with no source builds
+        run: >-
+          python -I -m pip install --disable-pip-version-check --no-compile --only-binary=:all: -r standalone/requirements.txt --target dist/workflow/vendor
+      - name: Pin program and dependencies to the full main SHA
+        run: python -I -B -X utf8 scripts/ees_workflow_archive.py --program dist/workflow/application.zip --vendor dist/workflow/vendor --output dist/workflow/delivery --commit "$env:GITHUB_SHA"
+      - name: Check the packaged application on Windows without a company connection
+        run: python -I -B -X utf8 scripts/check_ees_workflow.py --folder dist/workflow/delivery --commit "$env:GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: needs.plan.outputs.package == 'true' && github.ref == 'refs/heads/main'
+        with:
+          name: ees-workflow-${{ github.sha }}
+          path: dist/workflow/delivery/EES-Workflow-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Show the 71 command for the existing operator
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
+          ### 71번 Windows 독립 앱 배포
+
+          전체 실행이 성공한 뒤 기존 Windows 운영 계정으로 실행하세요.
+          71번 앱을 별도 포트에 설치합니다. 기존 서비스와 데이터는 그대로 둡니다.
+
+          ```powershell
+          & {
+              $ErrorActionPreference = 'Stop'
+              $repo = Join-Path $env:USERPROFILE 'team-agent-poc'
+              $manage = Join-Path $repo 'scripts\manage-ees.ps1'
+              $sha = '${{ github.sha }}'
+              $s = & $manage -Action Status | ConvertFrom-Json
+              if ($s.phase -ne 'idle' -or $s.program_incomplete -ne $false) { throw 'Check EES status first.' }
+              & $manage -Action Update
+              $head = git -C $repo rev-parse HEAD
+              if ($LASTEXITCODE -ne 0 -or $head -cne $sha) { throw 'EES main SHA mismatch.' }
+              & $manage -Action Upgrade -Workflow -Commit $sha -HealthTimeout 120 -Summary
+          }
+          ```
+
+          첫 설치 때 독립 앱의 관리자 이메일과 새 비밀번호를 입력하세요.
+          마지막 줄의 `result=ok edition=71`과 `running=true`를 확인하고 표시된 주소를 여세요.
           EES

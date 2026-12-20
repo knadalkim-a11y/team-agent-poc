@@ -175,6 +175,44 @@ def _path(value, path):
     return value
 
 
+def _project_rows(parsed, result_path):
+    """Yield a row and its own ancestor rows. Sibling arrays are never joined."""
+    if "[]" not in result_path:
+        root = _path(parsed, result_path)
+        if isinstance(root, list) and len(root) > 500:
+            fail("api_response_too_large", "결과 항목 수가 허용 범위를 초과했습니다.")
+        return [(row, {}) for row in (root if isinstance(root, list) else [root])]
+    contexts = [(parsed, {})]
+    prefix = ""
+    for part in result_path.split("."):
+        prefix = prefix + "." + part if prefix else part
+        if not part.endswith("[]"):
+            contexts = [(_path(row, part), lineage) for row, lineage in contexts]
+            continue
+        expanded = []
+        for row, lineage in contexts:
+            values = row if prefix == "$[]" else _path(row, part[:-2])
+            if not isinstance(values, list):
+                fail("api_result_mapping_invalid", "선택한 경로의 응답이 목록이 아닙니다.")
+            if len(expanded) + len(values) > 500:
+                fail("api_response_too_large", "결과 항목 수가 허용 범위를 초과했습니다.")
+            expanded.extend((value, {**lineage, prefix: value}) for value in values)
+        contexts = expanded
+    return contexts
+
+
+def _field_in_row(row, lineage, field):
+    key = field["path"]
+    if key == "$" and field.get("root_value") is True:
+        return row
+    if "[]" not in key:
+        return _path(row, key)
+    pos = key.rindex("[]") + 2
+    if key[:pos] not in lineage:
+        fail("api_result_mapping_invalid", "결과 목록에 없는 항목입니다.")
+    return _path(lineage[key[:pos]], key[pos + 1 :])
+
+
 def _safe_output(value, secrets, depth=0):
     if depth > 12:
         fail("api_response_too_large", "응답 구조나 크기가 허용 범위를 초과했습니다.")
@@ -448,12 +486,11 @@ async def invoke_http(operation, arguments, actor, *, outputs=None, preview=Fals
         if type(number) not in (str, int) or not str(number) or len(str(number)) > 256:
             fail("api_observation_id_required", "서비스 추적 번호를 확인할 수 없습니다.")
         result["job_number"] = _safe_output(str(number), secrets)
-    root = _path(parsed, operation.get("result_path", ""))
-    rows = root if isinstance(root, list) else [root]
+    rows = _project_rows(parsed, operation.get("result_path", ""))
     if len(rows) > 500:
         fail("api_response_too_large", "결과 항목 수가 허용 범위를 초과했습니다.")
     items = []
-    for i, row in enumerate(rows):
+    for i, (row, lineage) in enumerate(rows):
         projected = {}
         for field in fields:
             key = field["path"]
@@ -461,7 +498,7 @@ async def invoke_http(operation, arguments, actor, *, outputs=None, preview=Fals
                 continue
             if SECRET_NAME.search(key):
                 fail("api_result_mapping_invalid", "인증 정보는 결과로 표시할 수 없습니다.")
-            val = row if key == "$" and field.get("root_value") is True else _path(row, key)
+            val = _field_in_row(row, lineage, field)
             if not _matches(val, field.get("type", "any")):
                 fail("api_result_mapping_invalid", "실제 응답이 연결한 결과 자료형과 다릅니다.")
             projected[key] = _safe_output(val, secrets)
