@@ -793,7 +793,11 @@ jobs:
   workflow-71:
     name: Verify and publish the Windows Workflow 71 app
     needs: [plan, check]
-    if: ${{ !cancelled() && needs.plan.outputs.package == 'true' && needs.plan.result == 'success' && needs.check.result == 'success' && (github.event_name == 'push' || inputs.include_branding) }}
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.check.result == 'success' &&
+          ((needs.plan.outputs.package == 'true' && (github.event_name == 'push' || inputs.include_branding)) ||
+           (github.event_name == 'workflow_dispatch' && inputs.scope == 'windows' &&
+            (inputs.suites == 'platform' || inputs.suites == ''))) }}
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -817,6 +821,7 @@ jobs:
       - name: Check the packaged application on Windows without a company connection
         run: python -I -B -X utf8 scripts/check_ees_workflow.py --folder dist/workflow/delivery --commit "$env:GITHUB_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: needs.plan.outputs.package == 'true' && github.ref == 'refs/heads/main'
         with:
           name: ees-workflow-${{ github.sha }}
           path: dist/workflow/delivery/EES-Workflow-*.zip
