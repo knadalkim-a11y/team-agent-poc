@@ -119,7 +119,9 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(saved["ok"], saved)
         return saved["api"]
 
-    async def start_workflow(self, api_record, *, handoff=False, approvals=0, map_previous=True, adjust=None):
+    async def start_workflow(
+        self, api_record, *, handoff=False, approvals=0, map_previous=True, adjust=None, factory_id=""
+    ):
         created = await self.workspace("create_workflow", name="Backup verification", system_id="EMS")
         definition = created["workflow"]["draft"]
         root_id = next(iter(definition["nodes"]))
@@ -182,7 +184,12 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
             roles=["participant", "requester"],
         )
         started = await self.workspace(
-            "start_run", actor="operator", workflow_id=workflow_id, expected_revision=3, inputs={}
+            "start_run",
+            actor="operator",
+            workflow_id=workflow_id,
+            expected_revision=3,
+            inputs={},
+            factory_id=factory_id,
         )
         self.assertEqual(self.http.requests, [], "Authoring and opening a run dispatched HTTP")
         return started["run_id"]
@@ -771,3 +778,78 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["ok"], result)
         self.assertEqual(len(self.http.requests), 1)
         self.assertEqual(result["attempt"]["result"]["error"]["code"], "api_incomplete")
+
+    async def check_excluded_gate(self, order, *, use_result=False):
+        api = await self.register_backup()
+        factory = await self.workspace("save_factory", system_id="EMS", name="1공장", attributes={"line": "A"})
+
+        def adjust(definition):
+            self.chain(definition)
+            definition.update(execution_scope="factory", job_order=order)
+            nodes = definition["nodes"]
+            nodes["backup-job"]["condition"] = {"field": "line", "op": "eq", "value": "B"}
+            nodes["follow-up"]["deps"] = []
+            if not use_result:
+                nodes["follow-up"]["api_connections"][0]["inputs"] = {"line": {"constant": "A"}}
+
+        run_id = await self.start_workflow(api, handoff=True, adjust=adjust, factory_id=factory["factory_id"])
+        actor = self.users["operator"]
+        run = (await self.service.workspace_state(actor, run_id=run_id))["run"]
+        self.assertEqual(run["jobs"]["backup-job"]["status"], "excluded")
+        execute = self.command(
+            "execute_job", run_id=run_id, job_id="follow-up", expected_revision=run["revision"]
+        )
+        if use_result:
+            with self.assertRaises(WorkflowError) as blocked:
+                await self.service.operations.command(actor, execute)
+            self.assertEqual(blocked.exception.code, "confirmed_result_required")
+            self.assertEqual(self.http.requests, [])
+            return
+        response = await self.service.operations.command(actor, execute)
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(self.http.requests, [("/backups", {"line": ["A"]})])
+        reloaded = (await self.open_service().workspace_state(actor, run_id=run_id))["run"]
+        self.assertEqual(reloaded["jobs"]["follow-up"]["status"], "completed")
+        self.assertFalse(reloaded["jobs"]["follow-up"]["result_stale"])
+        graph = await self.service.graph(actor, run_id)
+        self.assertEqual(graph["record"]["stages"][0]["jobs"][1]["deps"], [])
+
+    async def test_sequential_omits_factory_excluded_job(self):
+        await self.check_excluded_gate("sequential")
+
+    async def test_dependencies_omit_factory_excluded_confirmation(self):
+        await self.check_excluded_gate("dependencies")
+
+    async def test_excluded_result_is_still_required_when_order_supplied_the_edge(self):
+        await self.check_excluded_gate("sequential", use_result=True)
+
+    async def test_later_input_error_retains_completed_call_and_replays_without_dispatch(self):
+        api = await self.register_backup()
+        rows = [{"label": "ok-1"}, {"label": "ok-2"}]
+        self.http.payload = {"backup": {"entries": rows}}
+
+        def adjust(definition):
+            self.chain(definition)
+            links = definition["nodes"]["backup-job"]["api_connections"]
+            links[1]["inputs"]["line"]["result"]["mode"] = "one"
+
+        run_id = await self.start_workflow(api, adjust=adjust)
+        execute = self.execution_command(run_id)
+        actor = self.users["operator"]
+        outcome = await self.service.operations.command(actor, execute)
+        self.assertFalse(outcome["ok"])
+        attempt = outcome["attempt"]
+        result = attempt["result"]
+        self.assertEqual(result["error"]["code"], "api_result_cardinality")
+        self.assertEqual(attempt["status"], "failed")
+        self.assertEqual((result["count"], result["call_count"], result["completeness"]), (2, 1, "unknown"))
+        first, second = result["connections"]
+        self.assertEqual(first["status"], "succeeded")
+        self.assertEqual(first["requests"][0]["values"], {"line": "Line A/2"})
+        self.assertEqual([entry["row"] for entry in first["items"]], rows)
+        self.assertEqual((second["status"], second["requests"]), ("failed", []))
+        self.assertEqual((await self.history(run_id, self.open_service()))[0]["result"], result)
+        replay = await self.service.operations.command(actor, execute)
+        self.assertEqual(replay["attempt"]["id"], attempt["id"])
+        self.assertEqual(replay["attempt"]["result"], result)
+        self.assertEqual(self.http.requests, [("/backups", {"line": ["Line A/2"]})])

@@ -115,7 +115,7 @@ class _Graph:
             "outputs": [name for name in binding["outputs"] if name in fields],
         }
 
-    def procedure(self, definition):
+    def procedure(self, definition, conditions=None):
         nodes = definition["nodes"]
         root = next(node for node in nodes.values() if node["type"] == "p")
         stages = []
@@ -124,7 +124,7 @@ class _Graph:
             jobs = []
             for job_id in stage["children"]:
                 job = nodes[job_id]
-                deps = self.service._work_prerequisite_jobs(definition, job_id)
+                deps = self.service._work_prerequisite_jobs(definition, job_id, conditions)
                 item = {
                     **_pick(job, "id", "name"),
                     "mode": job.get("mode", "human"),
@@ -194,7 +194,8 @@ class _Graph:
 
     def record(self, run_id, evidence_access):
         row = self.service._work_real_run(self.db, self.actor, self.groups, run_id, read=self.read)
-        procedure = self.procedure(json.loads(row["snapshot"])["definition"])
+        snapshot = json.loads(row["snapshot"])
+        procedure = self.procedure(snapshot["definition"], snapshot.get("condition_results"))
         jobs = {job["id"]: job for stage in procedure["stages"] for job in stage["jobs"]}
         for state in self.db.execute(
             "SELECT job_id,status,current_attempt FROM work_jobs WHERE run_id=?", (run_id,)

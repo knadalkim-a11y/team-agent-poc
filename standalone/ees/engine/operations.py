@@ -1157,14 +1157,22 @@ class OperationsRuntime:
                 # private jobs or another run's evidence.
                 dependency_ids, todo = (
                     set(),
-                    list(self.service._work_prerequisite_jobs(snapshot["definition"], job["id"])),
+                    list(
+                        self.service._work_prerequisite_jobs(
+                            snapshot["definition"], job["id"], snapshot.get("condition_results")
+                        )
+                    ),
                 )
                 while todo:
                     dependency = todo.pop()
                     if dependency in dependency_ids:
                         continue
                     dependency_ids.add(dependency)
-                    todo.extend(self.service._work_prerequisite_jobs(snapshot["definition"], dependency))
+                    todo.extend(
+                        self.service._work_prerequisite_jobs(
+                            snapshot["definition"], dependency, snapshot.get("condition_results")
+                        )
+                    )
                 for dependency in sorted(dependency_ids):
                     row = db.execute(
                         "SELECT a.* FROM work_jobs j JOIN work_attempts a ON a.id=j.current_attempt WHERE j.run_id=? AND j.job_id=?",
@@ -1524,8 +1532,11 @@ class OperationsRuntime:
     def _api_arguments(self, db, run, job, inputs, operation):
         binding = job["api_binding"]
         arguments, sources, records = {}, {}, []
-        definition = json.loads(run["snapshot"])["definition"]
-        prerequisites = self.service._work_prerequisite_jobs(definition, job["id"])
+        snapshot = json.loads(run["snapshot"])
+        definition = snapshot["definition"]
+        prerequisites = self.service._work_prerequisite_jobs(
+            definition, job["id"], snapshot.get("condition_results")
+        )
         fields = {field["name"]: field for field in operation["inputs"]}
         for name, source in binding["inputs"].items():
             if name not in fields:

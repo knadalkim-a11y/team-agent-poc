@@ -9,7 +9,7 @@ import pytest
 
 from ees.engine import api_catalog, api_http, connections
 from ees.engine.authoring import WorkflowError
-from ees.engine.workspace import _copy_definition_nodes, definition_check
+from ees.engine.workspace import WorkspaceMixin, _copy_definition_nodes, definition_check
 from ees.install import install
 from ees.service import Work
 from ees.storage import transaction
@@ -195,3 +195,34 @@ def test_incompatible_nested_grains_and_overlarge_rows_are_rejected():
         api_http._project_rows({"items": [{"values": [1] * 251}] * 2}, "items[].values[]")
     assert api_http._project_rows({"items": []}, "items[].values[]") == []
     assert len(api_http._project_rows([{"items": [1, 2]}], "$[].items[]")) == 2
+
+
+def test_run_order_uses_known_conditions_but_keeps_explicit_edges():
+    ids = ["active", "skip", "maybe", "next"]
+    nodes = {
+        "root": dict(type="p", children=["stage"]),
+        "stage": dict(type="t", children=ids, parent="root"),
+        **{key: dict(type="j", parent="stage", id=key) for key in ids},
+    }
+    definition = dict(nodes=nodes, job_order="sequential")
+    states = dict(active=True, skip=False, maybe=None, next=True)
+    prerequisites = WorkspaceMixin._work_prerequisite_jobs
+    assert prerequisites(definition, "next", states) == {"maybe"}
+    states["maybe"] = False
+    assert prerequisites(definition, "next", states) == {"active"}
+    assert prerequisites(definition, "next") == {"maybe"}
+    assert "next" in WorkspaceMixin._work_dependent_ids(definition, "active", states)
+    assert "next" not in WorkspaceMixin._work_dependent_ids(definition, "skip", states)
+    nodes["next"]["deps"] = ["skip"]
+    assert prerequisites(definition, "next", states) == {"active", "skip"}
+    nodes["next"]["deps"] = []
+    ref = {"result": {"job_id": "maybe"}}
+    for key, binding in [
+        ("api_binding", {"inputs": {"line": ref}}),
+        ("argument_bindings", {"line": ref}),
+        ("api_connections", [{"inputs": {"line": ref}}]),
+        ("result_source_job_id", "maybe"),
+    ]:
+        nodes["next"][key] = binding
+        assert prerequisites(definition, "next", states) == {"active", "maybe"}
+        del nodes["next"][key]

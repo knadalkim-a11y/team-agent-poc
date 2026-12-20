@@ -256,7 +256,7 @@ export function outline(def) {
   const jobs = stages.flatMap((s) => s.items)
   return { root, stages, jobs }
 }
-export function requires(def, node) {
+export function requires(def, node, runJobs) {
   const result = new Set()
   if (node.type === 'j') {
     let waiting = null
@@ -265,8 +265,19 @@ export function requires(def, node) {
         if (waiting) result.add(waiting)
         break
       }
+      if (runJobs?.[n.id]?.status === 'excluded') continue
       if (def.job_order === 'sequential' || (linksOf(n).length && n.human_confirmation !== false))
         waiting = n.id
+    }
+    if (runJobs) {
+      // A previous result is still required when the editor relied on implicit order.
+      const refs = [
+        ...sources(node),
+        ...external(node),
+        ...Object.values(node.argument_bindings || {}).map((b) => b?.result),
+      ]
+      for (const id of [node.result_source_job_id, ...refs.map((s) => s?.job_id)])
+        if (id && id !== node.id && runJobs[id]?.status === 'excluded') result.add(id)
     }
   }
   const stage = def.nodes[node.parent]
@@ -491,7 +502,7 @@ export function availableJob(run, id) {
   if (!job || !node || job.status === 'excluded') return false
   const review =
     node.dependency_policy === 'all_resolved' && node.mode === 'ai' && node.result_block === 'ai_review'
-  return requires(run.definition, node).every((key) => {
+  return requires(run.definition, node, run.jobs).every((key) => {
     const up = run.jobs[key]
     if (!up || up.reason === 'delivery_unconfigured') return false
     if (up.status === 'completed' || up.partial_confirmed) return true
@@ -515,6 +526,7 @@ export function readSequence(run, jobs, from) {
   const plan = []
   for (const { node, no } of jobs.slice(idx)) {
     const job = run.jobs[node.id]
+    if (plan.length && job?.status === 'excluded') continue
     if (
       !job ||
       job.status !== 'pending' ||
@@ -533,6 +545,11 @@ export function readSequence(run, jobs, from) {
     )
       break
     if (!plan.length && !availableJob(run, node.id)) break
+    if (
+      plan.length &&
+      requires(run.definition, node, run.jobs).some((id) => run.jobs[id]?.status === 'excluded')
+    )
+      break
     plan.push({ id: node.id, name: node.name, no, wait: node.human_confirmation !== false })
     if (node.human_confirmation !== false) break
   }

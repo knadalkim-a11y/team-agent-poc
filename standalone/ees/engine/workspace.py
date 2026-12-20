@@ -76,6 +76,30 @@ def _try_window_hash(body):
     return hashlib.sha256(key.encode()).hexdigest() if isinstance(key, str) and TRY_WINDOW.fullmatch(key) else ""
 
 
+def _result_bindings(node):
+    bindings = list(node.get("argument_bindings", {}).values())
+    bindings.extend((node.get("api_binding") or {}).get("inputs", {}).values())
+    for link in node.get("api_connections", []):
+        bindings.extend(link["inputs"].values())
+    for binding in bindings:
+        result = binding.get("result") if isinstance(binding, dict) else None
+        if isinstance(result, dict):
+            yield result
+
+
+def _order_edges(definition, job_id, conditions):
+    gate = connections.gate_before(definition, job_id, conditions)
+    edges = {gate} if gate else set()
+    if conditions:
+        # A valid binding can rely on implicit order without declaring a second
+        # edge. Excluding its source must never make its output optional.
+        job = definition["nodes"][job_id]
+        sources = {ref.get("job_id") for ref in _result_bindings(job)}
+        sources.add(job.get("result_source_job_id"))
+        edges.update(k for k in sources if k and k != job_id and conditions.get(k) is False)
+    return edges
+
+
 def _copy_definition_nodes(definition):
     """Reissue only definition-owned IDs for a saved procedure or an example."""
     definition = deepcopy(definition)
@@ -106,13 +130,8 @@ def _copy_definition_nodes(definition):
             node["api_generated_deps"] = [mapping.get(dep, dep) for dep in node["api_generated_deps"]]
         if "connection_deps" in node:
             node["connection_deps"] = [mapping.get(k, k) for k in node["connection_deps"]]
-        workflow_bindings = list(node.get("argument_bindings", {}).values())
-        workflow_bindings.extend((node.get("api_binding") or {}).get("inputs", {}).values())
-        for link in node.get("api_connections", []):
-            workflow_bindings.extend(link["inputs"].values())
-        for binding in workflow_bindings:
-            result = binding.get("result") if isinstance(binding, dict) else None
-            if isinstance(result, dict) and result.get("job_id") in mapping:
+        for result in _result_bindings(node):
+            if result.get("job_id") in mapping:
                 result["job_id"] = mapping[result["job_id"]]
     if isinstance(definition.get("factory_overrides"), dict):
         definition["factory_overrides"] = {
@@ -1202,7 +1221,7 @@ class WorkspaceMixin:
         }
 
     @staticmethod
-    def _work_dependent_ids(definition, job_id):
+    def _work_dependent_ids(definition, job_id, conditions=None):
         nodes = definition["nodes"]
         impacted = {job_id}
         changed = True
@@ -1215,9 +1234,7 @@ class WorkspaceMixin:
                     parent = nodes[parent].get("parent")
                 deps = set(node.get("deps", []))
                 if node.get("type") == "j":
-                    gate = connections.gate_before(definition, key)
-                    if gate:
-                        deps.add(gate)
+                    deps.update(_order_edges(definition, key, conditions))
                 for parent in parents:
                     deps.update(nodes[parent].get("deps", []))
                 expanded = set(deps)
@@ -1283,11 +1300,13 @@ class WorkspaceMixin:
             if row and self._work_partial_confirmed(db, run, row):
                 return row["current_attempt"]
 
-        definition = json.loads(run["snapshot"])["definition"]
-        return self._work_partial_sources(definition, job_id, confirmed_attempt)
+        saved = json.loads(run["snapshot"])
+        return self._work_partial_sources(
+            saved["definition"], job_id, confirmed_attempt, saved.get("condition_results")
+        )
 
-    def _work_partial_sources(self, definition, job_id, confirmed_attempt):
-        pending = list(self._work_prerequisite_jobs(definition, job_id))
+    def _work_partial_sources(self, definition, job_id, confirmed_attempt, conditions=None):
+        pending = list(self._work_prerequisite_jobs(definition, job_id, conditions))
         seen = set()
         partials = []
         while pending:
@@ -1300,7 +1319,7 @@ class WorkspaceMixin:
                 partials.append(
                     {"job_id": key, "name": definition["nodes"][key]["name"], "attempt_id": attempt_id}
                 )
-            pending.extend(self._work_prerequisite_jobs(definition, key))
+            pending.extend(self._work_prerequisite_jobs(definition, key, conditions))
         return sorted(partials, key=lambda item: item["job_id"])
 
     @staticmethod
@@ -1330,7 +1349,8 @@ class WorkspaceMixin:
             and node.get("result_block") == "ai_review"
         )
         run = db.execute("SELECT * FROM work_runs WHERE id=?", (run_id,)).fetchone()
-        for dependency in self._work_prerequisite_jobs(definition, job_id):
+        conditions = json.loads(run["snapshot"]).get("condition_results")
+        for dependency in self._work_prerequisite_jobs(definition, job_id, conditions):
             job = db.execute(
                 "SELECT * FROM work_jobs WHERE run_id=? AND job_id=?", (run_id, dependency)
             ).fetchone()
@@ -1412,10 +1432,11 @@ class WorkspaceMixin:
             ]
             return self._work_source_record(row, snapshot, decisions)
 
-        return self._work_collect_sources(json.loads(run["snapshot"])["definition"], job_id, fetch)
+        saved = json.loads(run["snapshot"])
+        return self._work_collect_sources(saved["definition"], job_id, fetch, saved.get("condition_results"))
 
-    def _work_collect_sources(self, definition, job_id, lookup):
-        pending = list(self._work_prerequisite_jobs(definition, job_id))
+    def _work_collect_sources(self, definition, job_id, lookup, conditions=None):
+        pending = list(self._work_prerequisite_jobs(definition, job_id, conditions))
         sources = {}
         while pending:
             source_id = pending.pop()
@@ -1425,7 +1446,7 @@ class WorkspaceMixin:
             if record is None:
                 continue
             sources[source_id] = record
-            pending.extend(self._work_prerequisite_jobs(definition, source_id))
+            pending.extend(self._work_prerequisite_jobs(definition, source_id, conditions))
         return sources
 
     def _work_sources_current(self, db, run, snapshot):
@@ -1524,7 +1545,9 @@ class WorkspaceMixin:
             "UPDATE work_jobs SET status='running',revision=revision+1,current_attempt=?,claim_actor=?,reason='' WHERE run_id=? AND job_id=?",
             (attempt_id, actor_id, run_id, job_id),
         )
-        for dependent in self._work_dependent_ids(snapshot["definition"], job_id):
+        for dependent in self._work_dependent_ids(
+            snapshot["definition"], job_id, snapshot.get("condition_results")
+        ):
             db.execute(
                 "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='선행 작업 재실행' WHERE run_id=? AND job_id=? AND status NOT IN ('excluded','running','pending','blocked')",
                 (run_id, dependent),
@@ -1544,12 +1567,9 @@ class WorkspaceMixin:
         }
 
     @staticmethod
-    def _work_prerequisite_jobs(definition, job_id):
+    def _work_prerequisite_jobs(definition, job_id, conditions=None):
         nodes = definition["nodes"]
-        deps = set()
-        gate = connections.gate_before(definition, job_id)
-        if gate:
-            deps.add(gate)
+        deps = _order_edges(definition, job_id, conditions)
         current = job_id
         parents = set()
         while current in nodes and current not in parents:
@@ -1648,7 +1668,9 @@ class WorkspaceMixin:
         refs = self._work_evidence_references(snapshot)
         if (
             snapshot["job"].get("mode") == "ai"
-            and self._work_prerequisite_jobs(snapshot["definition"], snapshot["job"]["id"])
+            and self._work_prerequisite_jobs(
+                snapshot["definition"], snapshot["job"]["id"], snapshot.get("condition_results")
+            )
             and not snapshot.get("evidence_attempt_ids")
         ):
             _fail("evidence_access_required", "근거의 권한을 다시 조회해 주세요.")
@@ -1851,7 +1873,9 @@ class WorkspaceMixin:
                     or (prior.get("deadline_source") or {}).get("value")
                     != (effective.get("deadline_source") or {}).get("value")
                     or prior.get("prerequisite_sources", {})
-                    != self._work_collect_sources(definition, prior["job"]["id"], sources.get)
+                    != self._work_collect_sources(
+                        definition, prior["job"]["id"], sources.get, snapshot.get("condition_results")
+                    )
                 )
             )
             job["decisions"] = decisions.get(job["job_id"], [])
@@ -1864,7 +1888,11 @@ class WorkspaceMixin:
         for job in jobs.values():
             if job["partial_prerequisites"] is None:
                 job["partial_prerequisites"] = (
-                    self._work_partial_sources(definition, job["job_id"], confirmed.get) if confirmed else []
+                    self._work_partial_sources(
+                        definition, job["job_id"], confirmed.get, snapshot.get("condition_results")
+                    )
+                    if confirmed
+                    else []
                 )
             current_decisions = [
                 item for item in job["decisions"] if item["attempt_id"] == job["current_attempt"]
@@ -3011,9 +3039,10 @@ class WorkspaceMixin:
                         if run_id == run["id"] and old != evidence_values(run, job_id)
                     }
                     affected = set(changed_jobs)
+                    saved = json.loads(run["snapshot"])
                     for job_id in changed_jobs:
                         affected.update(
-                            self._work_dependent_ids(json.loads(run["snapshot"])["definition"], job_id)
+                            self._work_dependent_ids(saved["definition"], job_id, saved.get("condition_results"))
                         )
                     for job_id in affected:
                         db.execute(
@@ -3317,7 +3346,8 @@ class WorkspaceMixin:
             _revision(body, row["revision"])
             if action == "save_inputs":
                 inputs = body.get("inputs", {})
-                definition = json.loads(row["snapshot"])["definition"]
+                saved = json.loads(row["snapshot"])
+                definition = saved["definition"]
                 fields = {
                     field["id"]: field
                     for node in definition["nodes"].values()
@@ -3343,7 +3373,9 @@ class WorkspaceMixin:
                         {field["id"] for field in node.get("inputs", [])}
                         | {(node.get("deadline") or {}).get("input")}
                     ):
-                        for affected in {key} | self._work_dependent_ids(definition, key):
+                        for affected in {key} | self._work_dependent_ids(
+                            definition, key, saved.get("condition_results")
+                        ):
                             db.execute(
                                 "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='입력 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND status IN ('completed','waiting_confirmation','partial')",
                                 (row["id"], affected),

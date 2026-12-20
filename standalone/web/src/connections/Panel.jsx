@@ -233,6 +233,7 @@ export function Panel({
 export function countText(r) {
   if (r.status === 'skipped') return '전달할 결과 없음 · 조회 생략'
   const req = r.requests?.length || 0
+  if (r.status === 'failed' && !req) return '입력값 확인 필요 · 호출 전 중단'
   const absent = (r.requests || []).filter((v) => v.status === 'succeeded' && !v.received).length
   const failed = (r.requests || []).filter((v) => v.status !== 'succeeded').length
   const parts = [

@@ -46,7 +46,7 @@ def ordered_jobs(definition):
     ]
 
 
-def gate_before(definition, job_id):
+def gate_before(definition, job_id, conditions=None):
     """A requested human stop is enforced even for an unrelated next read."""
     sequential = definition.get("job_order") == "sequential"
     if not sequential and not any(
@@ -59,6 +59,9 @@ def gate_before(definition, job_id):
     for key in ordered_jobs(definition):
         if key == job_id:
             return prior
+        # Only the frozen factory decision False is excluded. Unknown still blocks.
+        if conditions and conditions.get(key) is False:
+            continue
         job = definition["nodes"][key]
         if sequential or job.get("api_connections") and job.get("human_confirmation", True):
             prior = key
@@ -327,8 +330,10 @@ class ReadGroup:
         """Capture each authorized predecessor once. Caller checks its current ACL before any send."""
         from .authoring import _hash
 
-        definition = json.loads(run["snapshot"])["definition"]
-        deps = self.service._work_prerequisite_jobs(definition, self.job["id"])
+        snapshot = json.loads(run["snapshot"])
+        deps = self.service._work_prerequisite_jobs(
+            snapshot["definition"], self.job["id"], snapshot.get("condition_results")
+        )
         records = {}
         for link in self.links:
             for name, src in link["inputs"].items():
@@ -497,9 +502,15 @@ class ReadGroup:
                 "input_labels": {f["name"]: f["label"] for f in op["inputs"]},
             }
             history.append(data)
-            calls = self.arguments(
-                link, op, available, attempt["snapshot"]["inputs"], MAX_REQUESTS - result["call_count"]
-            )
+            try:
+                calls = self.arguments(
+                    link, op, available, attempt["snapshot"]["inputs"], MAX_REQUESTS - result["call_count"]
+                )
+            except WorkflowError as exc:
+                # No HTTP request was sent for this connection. Preserve the earlier,
+                # authorized calls. The final ACL and source checks still apply.
+                data["status"] = "failed"
+                return {**result, "status": "failed", "completeness": "unknown", "error": {"code": exc.code}}
             if not calls:
                 data["status"] = "skipped"
             for index, (values, origins) in enumerate(calls, 1):

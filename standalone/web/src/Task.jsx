@@ -527,10 +527,10 @@ export default function Task({
               </p>
             ))}
           </div>
-          {!!requires(run.definition, node).length && (
+          {!!requires(run.definition, node, run.jobs).length && (
             <div className="aList">
               <b>선행 작업</b>
-              {requires(run.definition, node).map((id) => {
+              {requires(run.definition, node, run.jobs).map((id) => {
                 const j = flow.jobs.find((row) => row.node.id === id)
                 if (!j) return null
                 return (

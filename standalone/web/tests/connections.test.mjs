@@ -247,3 +247,57 @@ test('An explicit read sequence pauses after the first confirmation and never re
   run.jobs.two.current_attempt = 'attempt-id'
   assert.equal(readSequence(run, jobs, 'two').length, 0)
 })
+
+test('Run order bypasses only excluded implicit gates and still requires real sources', async () => {
+  const { availableJob, readSequence, requires, outline } = await import('../src/actions.js')
+  const ids = ['one', 'two', 'three']
+  const nodes = {
+    root: { type: 'p', children: ['stage'] },
+    stage: { type: 't', parent: 'root', children: ids },
+  }
+  for (const id of ids)
+    nodes[id] = {
+      id,
+      type: 'j',
+      parent: 'stage',
+      mode: 'tool',
+      api_connections: [{ inputs: {} }],
+      result_block: 'human_confirm',
+      human_confirmation: id === 'two',
+    }
+  const definition = { nodes, job_order: 'sequential' }
+  const run = {
+    definition,
+    can_write: true,
+    jobs: Object.fromEntries(
+      ids.map((id) => [id, { can_execute: true, status: id === 'two' ? 'excluded' : 'pending' }]),
+    ),
+  }
+  const { jobs } = outline(definition)
+  assert.deepEqual(requires(definition, nodes.three), ['two'])
+  assert.deepEqual(requires(definition, nodes.three, run.jobs), ['one'])
+  assert.deepEqual(
+    readSequence(run, jobs, 'one').map((v) => v.id),
+    ['one', 'three'],
+  )
+  assert.equal(availableJob(run, 'three'), false)
+  run.jobs.one.status = 'completed'
+  assert.equal(availableJob(run, 'three'), true)
+  run.jobs.two.status = 'blocked'
+  assert.equal(availableJob(run, 'three'), false)
+  run.jobs.two.status = 'excluded'
+  nodes.three.deps = ['two']
+  assert.equal(availableJob(run, 'three'), false)
+  nodes.three.deps = []
+  nodes.three.api_connections[0].inputs = { line: { result: { job_id: 'two' } } }
+  assert.equal(availableJob(run, 'three'), false)
+  run.jobs.one.status = 'pending'
+  assert.deepEqual(
+    readSequence(run, jobs, 'one').map((v) => v.id),
+    ['one'],
+  )
+  definition.job_order = 'dependencies'
+  assert.equal(availableJob(run, 'three'), false)
+  nodes.three.api_connections[0].inputs = {}
+  assert.equal(availableJob(run, 'three'), true)
+})
