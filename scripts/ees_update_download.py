@@ -132,19 +132,29 @@ class GithubClient:
         except (OSError, ValueError, UnicodeError, RecursionError, http.client.HTTPException):
             raise DownloadError("invalid_api_response") from None
 
-    def download_artifact(self, artifact, destination):
-        """Return a verified inner ZIP under destination; never extract code."""
+    @staticmethod
+    def _validated(artifact, prefix):
         if not isinstance(artifact, dict):
             raise DownloadError("invalid_artifact")
         commit = artifact.get("source_commit")
         digest = artifact.get("digest")
         size = artifact.get("size_in_bytes")
         if (not isinstance(commit, str) or not HEX40.fullmatch(commit)
-                or artifact.get("name") != "ees-program-" + commit
+                or artifact.get("name") != prefix + commit
                 or not _positive_id(artifact.get("id")) or artifact.get("expired") is not False
                 or not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
                 or type(size) is not int or not 0 < size <= MAX_DOWNLOAD_BYTES):
             raise DownloadError("invalid_artifact")
+        return commit, digest, size
+
+    def download_workflow(self, artifact, output):
+        """Save only a size/digest-checked outer ZIP in the caller's fresh staging folder."""
+        _, digest, size = self._validated(artifact, "ees-workflow-")
+        self._download(artifact["id"], output, digest[7:], size)
+
+    def download_artifact(self, artifact, destination):
+        """Return a verified inner ZIP under destination; never extract code."""
+        commit, digest, size = self._validated(artifact, "ees-program-")
         try:
             destination = Path(destination)
             if destination.is_symlink():
@@ -305,3 +315,23 @@ def select_program(client, head, compatible):
         if compatible(commit):
             return dict(artifact, source_commit=commit)
     raise DownloadError("program_artifact_missing")
+
+
+def select_workflow(client, head):
+    """The Windows application and the program must come from the same full run."""
+    program = select_program(client, head, lambda commit: commit == head)
+    run = program["workflow_run"]
+    rows = client.json(API_PREFIX + f"/actions/runs/{run['id']}/artifacts?name=ees-workflow-{head}&per_page=100").get("artifacts")
+    if not isinstance(rows, list):
+        raise DownloadError("invalid_api_response")
+    candidates = [a for a in rows if isinstance(a, dict) and a.get("name") == "ees-workflow-" + head
+                  and a.get("expired") is False]
+    if len(candidates) != 1:
+        raise DownloadError("workflow_artifact_missing")
+    artifact = candidates[0]
+    link = artifact.get("workflow_run")
+    if link is not None and (not isinstance(link, dict)
+                             or any(link.get(k) != run.get(k) for k in ("id", "head_sha", "head_branch",
+                                                                        "repository_id", "head_repository_id"))):
+        raise DownloadError("workflow_run_mismatch")
+    return dict(artifact, source_commit=head)

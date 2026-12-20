@@ -18,3 +18,6 @@
 # Keep the editable source visible. Dashboard exports are replayed by dev_ees.py mock.
 /docs/mockups/ees-work/design-mock-27-progress.html linguist-generated=true
 /docs/mockups/ees-work/design-mock-28-incident.html linguist-generated=true
+
+# Keep the React build, verifier and offline application files identical on Windows.
+/standalone/** text eol=lf
