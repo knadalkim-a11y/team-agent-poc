@@ -167,6 +167,12 @@ function Help({ close }) {
         업무 절차에서 담당 시스템의 절차를 열고 수행 준비를 누르세요. 작업마다 연결된 API는 도구에서,
         처리한 결과와 확인 내용은 실행 기록에서 볼 수 있습니다.
       </p>
+      <h3>작업 흐름을 읽는 법</h3>
+      <p>
+        회색 화살표를 따라 등록된 작업을 위에서 아래로 읽으세요. 작업을 고르면 색 선이 결과를 받는 작업을
+        가리킵니다. 필드 이름을 누르면 그 연결만 남습니다. 절차 더보기에서 GSOP 읽기, 실행 기록과 편집
+        메뉴를 찾을 수 있습니다.
+      </p>
       <h3>지도를 읽는 법</h3>
       <p>
         시스템에서 게시 절차를 고른 뒤 단계와 작업을 펼쳐 보세요. 같은 API를 쓰는 작업도 각각 따로
@@ -192,7 +198,7 @@ function Help({ close }) {
 
 const systemOf = (data, initial) =>
   data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
-function Header({ children, tabs, title, onRefresh }) {
+function Header({ children, tabs, title, onRefresh, procedureTitle }) {
   const {
     active,
     depth,
@@ -208,7 +214,7 @@ function Header({ children, tabs, title, onRefresh }) {
     action,
   } = useWork()
   return (
-    <header className={'bar ' + (tabs ? 'mapTop' : '')}>
+    <header className={'bar ' + (procedureTitle ? 'procedureBar' : tabs ? 'mapTop' : '')}>
       <Icon
         label={showNav ? '메뉴 접기' : '메뉴 펼치기'}
         aria-expanded={showNav}
@@ -219,17 +225,17 @@ function Header({ children, tabs, title, onRefresh }) {
       >
         <PanelLeft size={18} />
       </Icon>
-      <span className="rule" />
+      {!procedureTitle && <span className="rule" />}
       {(depth > 0 || action) && (
         <Icon label="이전 화면" onClick={back}>
           <ChevronLeft size={17} />
         </Icon>
       )}
-      <h1>{title || active[1]}</h1>
+      {procedureTitle || <h1>{title || active[1]}</h1>}
       {tabs}
       <span className="grow" />
       {children}
-      {!action && (
+      {!action && !procedureTitle && (
         <Icon
           label="새로고침"
           className="refresh"
@@ -239,12 +245,12 @@ function Header({ children, tabs, title, onRefresh }) {
           <RefreshCw size={15} />
         </Icon>
       )}
-      {!action && !narrow && (
+      {!action && !procedureTitle && !narrow && (
         <Icon label="전체 검색" aria-keyshortcuts="Control+k Meta+k" onClick={() => panel('finder')}>
           <Search size={17} />
         </Icon>
       )}
-      {!showNav && !action && (
+      {!showNav && !action && !procedureTitle && (
         <Icon label="내 계정" className="topAccount" onClick={() => panel('account')}>
           <UserRound size={17} />
         </Icon>
@@ -285,12 +291,15 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const [help, setHelp] = useState(false)
   const [create, setCreate] = useState(false)
   const [compact, setCompact] = useState(null)
+  // Focusing a procedure must not change the navigation choice on other screens.
+  const [guideCompact, setGuideCompact] = useState(true)
+  const viewingGuide = route.space === 'guide' && !action
   const [drawer, setDrawer] = useState(false)
   const node = useRef(),
     request = useRef()
   const narrow = useMedia('(max-width: 1023px)')
   const natural = useMedia('(max-width: 1240px)')
-  const showNav = narrow ? drawer : !(compact ?? natural)
+  const showNav = narrow ? drawer : !(viewingGuide ? guideCompact : (compact ?? natural))
   const runId = route.run || ''
   // Editing and running use the full, permission-checked workspace endpoint.
   // Suspend map reads while a form is active. A network error must not unmount
@@ -367,7 +376,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     setPins(memory.pins)
   }
   const guide = (proc, job, reader = false) =>
-    go({ space: 'guide', id: proc.id, version: proc.version, job: job?.id, reader })
+    go({ space: 'guide', id: proc.id, version: proc.version, job: job?.ownerId || job?.id, reader })
   const tools = (tool, job, proc) =>
     go({ space: 'tools', tool: tool.id, job: job?.id, id: proc?.id, version: proc?.version })
   const map = (view, proc, job) =>
@@ -472,7 +481,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         narrow,
         drawer,
         setDrawer,
-        setCompact,
+        setCompact: viewingGuide ? setGuideCompact : setCompact,
         loading,
         refresh,
         active,

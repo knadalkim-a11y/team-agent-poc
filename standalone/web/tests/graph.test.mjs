@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { routeLinks, taskLinks, taskSummary } from '../src/taskLinks.js'
 import { affectedJobs, filterProcedures, indexGraph, receipts } from '../src/model.js'
 import {
   layout,
@@ -235,4 +236,119 @@ test('diametric result wires keep field labels off the procedure in API and reco
   }
   assert.deepEqual(linkCurve(a, right, 24, hub), linkCurve(a, right, 24))
   assert.doesNotMatch(linkCurve(a, a, 24, hub).d, /Infinity|NaN/)
+})
+
+test('procedure view only traces authorized direct fields, independently of order and prerequisites', () => {
+  const another = { ...follow, id: 'b2' }
+  const next = {
+    ...follow,
+    id: 'remote',
+    deps: ['b'],
+    api: { ...follow.api, inputs: [{ ...follow.api.inputs[0], job_id: 'b' }] },
+  }
+  const restricted = { ...follow, id: 'blocked', api: { restricted: true } }
+  const jobs = [task, follow, human, another, next, restricted]
+  const p = indexGraph({
+    ...payload,
+    workflows: [{ ...proc, stages: [{ id: 'all', name: '확인', jobs }] }],
+  }).workflows[0]
+  assert.equal(taskLinks(null).peers.size, 0)
+  const links = taskLinks(p.byId.get('a'))
+  assert.deepEqual([...links.peers.keys()], ['b', 'b2'])
+  assert.equal(links.bundles.length, 1)
+  assert.deepEqual(links.bundles[0].ids, ['b', 'b2'])
+  assert.equal(links.peers.get('b').label, '알람 ID')
+  assert.equal(taskLinks(p.byId.get('c')).peers.size, 0)
+  assert.equal(taskLinks(p.byId.get('blocked')).peers.size, 0)
+  const mid = taskLinks(p.byId.get('b'))
+  assert.equal(mid.peers.get('a').incoming, true)
+  assert.equal(mid.peers.get('remote').incoming, false)
+  assert.equal(mid.bundles.length, 2)
+})
+
+test('repeat uses are distinct even with equal output paths and several inputs on a single peer', () => {
+  const call = (id, inputs = []) => ({ connection_id: id, ...task.api, inputs })
+  const input = (name, job_id, connection_id) => ({
+    name,
+    job_id,
+    connection_id,
+    kind: 'result',
+    field: 'alarm.id',
+  })
+  const jobs = [
+    { ...node('a', false), connections: [call('one'), call('two', [input('id', 'a', 'one')])] },
+    {
+      ...node('b', false),
+      deps: ['a'],
+      connections: [call('one', [input('id', 'a', 'one'), input('other', 'a', 'two')])],
+    },
+    { ...node('c', false), deps: ['a'], connections: [call('one', [input('id', 'a', 'one')])] },
+  ]
+  const contract = { ...op, inputs: [...op.inputs, { name: 'other', label: '다른 ID' }] }
+  const p = indexGraph({
+    ...payload,
+    versions: [contract],
+    workflows: [{ ...proc, stages: [{ id: 'st', name: '알람', jobs }] }],
+  }).workflows[0]
+  const [a, b] = p.jobs
+  assert.equal(a.uses[0].targets.length, 3)
+  assert.equal(a.targets.length, 3)
+  const all = taskLinks(a)
+  assert.equal(all.peers.get('b').label, '필드 2개')
+  assert.equal(all.peers.size, 2)
+  const keys = [...all.peers.get('b').fields.keys()]
+  const single = taskLinks(a, { field: keys[0] })
+  assert.equal(single.field.path, 'alarm.id')
+  assert.deepEqual(single.bundles[0].ids, ['b', 'c'])
+  assert.deepEqual([...taskLinks(a, { call: a.uses[1].id }).peers.keys()], ['b'])
+  assert.equal(taskLinks(b, { field: keys[1] }).peers.get('a').edges[0].dest.name, 'other')
+})
+
+test('job summaries use registered text with full instructions left intact', () => {
+  assert.equal(taskSummary(human), human.name)
+  const job = {
+    ...human,
+    instructions: '  설비 2.1의 상태를 확인합니다. 수리 기록도 검토합니다.\n다음 단계',
+  }
+  assert.equal(taskSummary(job), '설비 2.1의 상태를 확인합니다.')
+  assert.match(job.instructions, /다음 단계$/)
+  assert.equal(taskSummary({ ...job, instructions: '1. 설비 확인. 다음 단계' }), '1. 설비 확인.')
+  assert.equal(taskSummary({ ...human, instructions: ' \n ' }), human.name)
+})
+
+test('routing follows physical card positions and keeps inbound and outbound ends distinct', () => {
+  const center = { x: 200, y: 300, height: 64 }
+  const positions = new Map([
+    ['before', { x: 200, y: 50 }],
+    ['after', { x: 200, y: 480 }],
+    ['input', { x: 200, y: 605 }],
+  ])
+  const groups = [
+    { key: 'id', incoming: false, ids: ['after', 'before'] },
+    { key: 'line', incoming: true, ids: ['input'] },
+  ]
+  const paths = routeLinks(groups, positions, center, 298)
+  assert.equal(paths.length, 3)
+  assert.equal(new Set(paths.map((p) => p.key)).size, 3)
+  assert.deepEqual(
+    paths.filter((p) => !p.incoming).map((p) => p.branches[0].y),
+    [50, 480],
+  )
+  assert.equal(paths.find((p) => p.incoming).branches[0].y, 605)
+  assert.ok(paths.every((p) => p.x > 260 && p.x < 298 && p.start.y > 268 && p.start.y < 332))
+})
+
+test('a small screen with many distinct fields keeps every endpoint beside the cards', () => {
+  const center = { x: 200, y: 50, height: 63 }
+  const groups = Array.from({ length: 100 }, (_, i) => ({
+    key: String(i),
+    incoming: false,
+    ids: [String(i)],
+  }))
+  const points = new Map(groups.map(({ key }, i) => [key, { x: 200, y: 140 + 90 * i }]))
+  const paths = routeLinks(groups, points, center, 298)
+  assert.equal(paths.length, 1)
+  assert.equal(paths[0].branches.length, 100)
+  assert.ok(paths[0].x > 260 && paths[0].x < 298)
+  assert.equal(paths[0].color, 'bundle')
 })

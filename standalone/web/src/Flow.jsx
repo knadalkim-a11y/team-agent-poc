@@ -12,7 +12,12 @@ export function Endpoint({ op }) {
   )
 }
 
-export function BindingList({ job, pick }) {
+export function BindingList({ job, pick, proc, raw = true, prerequisites = true }) {
+  function label(peer) {
+    const parent = proc?.byId.get(peer.ownerId)
+    if (parent?.uses?.length === 1) return parent.no + ' ' + parent.name
+    return peer.no + ' ' + (peer.ownerId ? peer.op.name : peer.name)
+  }
   if (job.uses)
     return (
       <div className="bindingList">
@@ -21,7 +26,7 @@ export function BindingList({ job, pick }) {
             <h3>
               {call.order}. {call.op?.name || '접근 제한'}
             </h3>
-            <BindingList job={call} pick={pick} />
+            <BindingList job={call} pick={pick} proc={proc} raw={raw} prerequisites={prerequisites} />
           </section>
         ))}
       </div>
@@ -41,9 +46,8 @@ export function BindingList({ job, pick }) {
                 <span>
                   {edge ? (
                     <button className="link" onClick={() => pick(edge.from)}>
-                      {edge.from.no} {edge.from.ownerId ? edge.from.op.name : edge.from.name} ·{' '}
-                      {edge.origin.label}
-                      <code>{edge.origin.path}</code>
+                      {label(edge.from)} · {edge.origin.label || edge.origin.path}
+                      {raw && <code>{edge.origin.path}</code>}
                     </button>
                   ) : (
                     item.label || sourceNames[item.kind] || '확인 불가'
@@ -51,8 +55,8 @@ export function BindingList({ job, pick }) {
                 </span>
                 <ArrowRight size={14} />
                 <span>
-                  {arg?.label}
-                  <code>{item.name}</code>
+                  {arg?.label || item.name}
+                  {raw && <code>{item.name}</code>}
                 </span>
               </div>
             )
@@ -65,8 +69,8 @@ export function BindingList({ job, pick }) {
             return (
               <div className="pair" key={path}>
                 <span>
-                  {field?.label}
-                  <code>{path}</code>
+                  {field?.label || path}
+                  {raw && <code>{path}</code>}
                 </span>
                 <ArrowRight size={14} />
                 <span>
@@ -76,8 +80,8 @@ export function BindingList({ job, pick }) {
                       key={JSON.stringify([to.id, dest.name])}
                       onClick={() => pick(to)}
                     >
-                      {to.no} {to.name} · {dest.label}
-                      <code>{dest.name}</code>
+                      {label(to)} · {dest.label || dest.name}
+                      {raw && <code>{dest.name}</code>}
                     </button>
                   ))}
                   {!uses.length && <small>연결된 입력 없음</small>}
@@ -95,7 +99,7 @@ export function BindingList({ job, pick }) {
           </p>
         </>
       )}
-      {!!job.requires.length && (
+      {prerequisites && !!job.requires.length && (
         <>
           <h4>먼저 완료할 작업</h4>
           {job.requires.map((prior) => (

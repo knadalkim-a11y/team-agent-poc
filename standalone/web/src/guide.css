@@ -1,6 +1,5 @@
 .guideBody,
 .book,
-.bookGrid,
 .task,
 .structure,
 .library,
@@ -14,14 +13,13 @@
   min-width: 0;
 }
 .guideBody,
-.bookGrid {
+.book {
   display: flex;
   flex: 1;
 }
 .library,
 .structure,
 .task,
-.book,
 .reader {
   display: flex;
   flex-direction: column;
@@ -103,89 +101,98 @@
 .jump svg.star {
   color: #e59a1f;
 }
+.procedureBar {
+  gap: 5px;
+  height: 61px;
+  min-height: 61px;
+  padding-inline: 14px;
+}
+.procedureBar .bookTitle {
+  font-size: 20px;
+  min-width: 0;
+}
+.procedureBar .procedureListToggle {
+  padding-inline: 8px;
+}
+.procedureDivider {
+  color: var(--quiet);
+  margin-right: 4px;
+}
+.procedureBar .prepareProcedure {
+  margin-right: 3px;
+}
+@container work (max-width: 630px) {
+  .procedureBar .procedureListToggle span,
+  .procedureDivider {
+    display: none;
+  }
+  .procedureBar .procedureListToggle {
+    padding: 0;
+    width: 34px;
+  }
+  .procedureBar .bookTitle {
+    font-size: 16px;
+  }
+}
+@container work (max-width: 480px) {
+  .procedureBar .favorite,
+  .procedureBar .prepareProcedure span,
+  .exitReader svg {
+    display: none;
+  }
+  .procedureBar .prepareProcedure {
+    width: 35px;
+    padding: 0;
+    margin: 0;
+  }
+  .bar.procedureBar .btn.prepareProcedure svg {
+    display: block;
+  }
+}
 .book {
-  flex: 1;
-}
-.bookHead {
-  padding: 17px clamp(20px, 2cqw, 36px) 20px;
-  border-bottom: 1px solid var(--line);
-}
-.bookMeta {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.bookMeta .btn.plain {
-  padding: 0 6px;
-}
-.bookTitle {
-  margin: 4px 0 11px;
-  gap: 6px;
-}
-.bookTitle h2 {
-  font-size: clamp(22px, 2.15cqw, 28px);
-}
-.bookSub {
-  color: var(--text);
-  font-size: 13.5px;
-  gap: 6px;
-}
-.bookSub span:first-of-type {
-  white-space: nowrap;
-}
-.bookSub svg {
-  color: var(--teal);
-}
-.bookSub svg:nth-of-type(2) {
-  margin: 0 5px;
-  color: #98a8c4;
+  container: book / inline-size;
 }
 .structure {
-  width: clamp(270px, 28.6cqw, 382px);
-  padding: 10px 21px 0;
+  container: structure / inline-size;
+  width: clamp(207px, 28%, 350px);
   border-right: 1px solid var(--line);
   flex: none;
 }
 .treeHead {
-  min-height: 35px;
-  gap: 5px;
-  margin-bottom: 9px;
+  min-height: 55px;
+  padding-inline: 20px 11px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
 }
 .treeHead strong {
-  font-size: 14px;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
 }
 .treeHead small {
-  font-size: 12.3px;
+  margin-left: 4px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .treeHead .icon {
-  min-width: 27px;
-  height: 29px;
-}
-.runEntry {
-  background: #f6f8fb;
-  border-radius: 8px;
-  padding: 9px 10px;
-  font-size: 13px;
-  margin: 0 0 9px;
-  color: var(--text);
-}
-.runEntry button {
-  width: 100%;
+  min-width: 28px;
+  height: 32px;
 }
 .structure .search {
-  margin-bottom: 10px;
+  margin: 10px 12px 0;
   flex: none;
 }
 .stageScroll {
   flex: 1;
   overflow: auto;
-  padding: 1px 6px 20px 4px;
-  margin: 0 -8px 0 -5px;
+  padding: 14px 13px 24px 17px;
   scroll-padding: 20px;
 }
 .stage {
   position: relative;
-  padding-bottom: 6px;
+  padding-bottom: 16px;
   --indent: 31px;
 }
 .stage:not(:last-child)::after {
@@ -205,7 +212,7 @@
   width: 100%;
   font-size: 14.5px;
   gap: 10px;
-  min-height: 35px;
+  min-height: 43px;
   line-height: 1.56;
   padding: 3px 8px 3px 0;
   border-radius: 7px;
@@ -257,7 +264,7 @@
 .jobRow {
   margin-left: var(--indent);
   width: calc(100% - var(--indent));
-  min-height: 32px;
+  min-height: 42px;
   padding: 4px 10px;
   gap: 8px;
   font-size: 13.8px;
@@ -275,10 +282,11 @@
   background: #e8f0ff;
   color: #174abe;
 }
+.jobRow[data-wire]::before,
 .jobRow[aria-current]::before {
   content: '';
   position: absolute;
-  left: -20px;
+  left: calc(11px - var(--indent));
   top: 50%;
   margin-top: -4px;
   width: 7px;
@@ -288,7 +296,43 @@
   background: var(--blue);
   z-index: 1;
 }
-.treeFoot,
+.jobRow[data-wire]::before {
+  border: 1.5px solid var(--wire);
+  background: white;
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+}
+@container book (max-width: 939px) {
+  .structure {
+    width: clamp(207px, 30%, 266px);
+  }
+}
+@container structure (max-width: 268px) {
+  .treeHead {
+    padding-inline: 14px 7px;
+    gap: 2px;
+  }
+  .treeHead strong {
+    font-size: 15px;
+  }
+  .treeHead small {
+    font-size: 11.5px;
+  }
+  .stageScroll {
+    padding-inline: 10px;
+  }
+  .jobRow {
+    padding-inline: 7px 5px;
+    font-size: 13px;
+    gap: 7px;
+  }
+}
+@container structure (max-width:245px) {
+  .treeHead small {
+    display: none;
+  }
+}
 .taskFoot {
   display: flex;
   align-items: center;
@@ -298,14 +342,6 @@
   color: var(--muted);
   gap: 17px;
   font-size: 12.6px;
-}
-.treeFoot {
-  padding: 0 20px;
-  margin: 0 -21px;
-  gap: 5px;
-}
-.treeFoot button {
-  color: var(--text);
 }
 .task,
 .reader {
@@ -523,7 +559,7 @@
   background: var(--wash);
 }
 .sheetContent:has(> .library),
-.sheetContent:has(> .reader),
+.sheetContent:has(> .structure),
 .sheetContent:has(> .task) {
   padding: 0;
   display: flex;
@@ -765,34 +801,6 @@
 .mobileArrow {
   display: none;
 }
-@container work (max-width:1020px) {
-  .structure {
-    padding: 10px 14px 0;
-    width: clamp(248px, 28cqw, 290px);
-  }
-  .treeHead {
-    gap: 3px;
-  }
-  .treeHead strong {
-    font-size: 13px;
-  }
-  .treeHead small {
-    font-size: 11px;
-  }
-  .treeHead .icon {
-    min-width: 23px;
-  }
-  .bookMeta .link {
-    display: none;
-  }
-  .treeFoot {
-    margin: 0 -14px;
-    padding: 0 14px;
-  }
-  .bookHead {
-    padding: 14px 17px;
-  }
-}
 @container work (max-width:820px) {
   .procTable {
     padding: 12px;
@@ -805,60 +813,15 @@
   .procTable > button svg:last-child {
     display: none;
   }
-  .bookMeta {
-    gap: 4px;
-  }
-  .bookMeta .btn {
-    font-size: 12px;
-    padding: 0 8px;
-  }
-  .bookMeta .btn svg {
-    display: none;
-  }
 }
 @media (max-width: 767px) {
-  .structure {
-    width: 100%;
-    border: none;
-    padding: 7px 18px 0;
-  }
-  .bookMeta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .bookMeta .grow {
-    display: none;
-  }
-  .bookMeta > small {
-    margin-right: auto;
-  }
-  .bookMeta .btn.plain {
-    order: 4;
-  }
-  .bookMeta .btn {
-    min-height: 32px;
-  }
-  .bookTitle {
-    margin-top: 12px;
-  }
-  .stageTitle,
-  .jobRow {
-    min-height: 42px;
-  }
-  .treeHead strong {
-    font-size: 14px;
-  }
-  .treeHead .icon {
-    min-width: 36px;
-  }
   .taskMeta .icon {
     height: 38px;
     min-width: 38px;
   }
   .taskFoot {
     padding: 9px 13px;
-    gap: 10px;
+    gap: 7px;
   }
   .readerBody {
     padding: 0 18px;
@@ -920,5 +883,113 @@
   }
   .vertical .endpoint code {
     font-size: 11.5px;
+  }
+}
+
+.sheet.procedureMenu {
+  width: min(326px, calc(100% - 24px));
+  margin: 55px 14px auto auto;
+  max-height: calc(100dvh - 68px);
+  border-radius: 14px;
+}
+.procedureMenu .modalBody {
+  max-height: calc(100dvh - 70px);
+}
+.procedureMenu .sheetContent {
+  padding: 12px 16px;
+}
+.procedureMenu .jump {
+  padding: 6px 9px;
+}
+.procedureMenu .procedureInfo {
+  padding: 4px 5px 10px;
+}
+.procedureInfo .favorite {
+  display: none;
+}
+@media (max-width: 480px) {
+  .procedureInfo .favorite {
+    display: inline-flex;
+  }
+}
+.procedureInfo h3 {
+  font-size: 18px;
+  margin-bottom: 3px;
+}
+.procedureInfo details {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.procedureInfo details > small {
+  display: block;
+  margin: 6px 0;
+}
+.procedureInfo p {
+  white-space: pre-line;
+}
+.sheet.procedureDetail,
+.sheet.procedureDrawer {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(370px, 100%);
+}
+.sheet.procedureDetail {
+  margin-left: auto;
+  width: min(498px, 100%);
+}
+:is(.procedureDetail, .procedureDrawer) .modalBody {
+  height: 100%;
+  max-height: 100%;
+}
+.procedureDrawer .structure {
+  width: 100%;
+  border: 0;
+}
+.procedureDrawer .treeHead strong {
+  display: none;
+}
+.taskCalls li > div {
+  flex: 1;
+  min-width: 0;
+}
+.taskCalls .taskEndpoint {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 4px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.taskEndpoint .endpoint {
+  background: #e8f6f3;
+  padding: 10px;
+  border-radius: 7px;
+}
+.taskEndpoint:hover {
+  color: var(--blue);
+}
+.taskFoot .btn[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--blue);
+  border-color: #94b7fc;
+}
+@container task (max-width:350px) {
+  .taskFoot {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .taskFoot .link svg {
+    display: none;
+  }
+  .taskFoot .btn {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .taskMeta .icon {
+    min-width: 28px;
   }
 }

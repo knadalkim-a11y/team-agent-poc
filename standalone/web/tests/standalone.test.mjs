@@ -8,6 +8,7 @@ test('restore identifiers and view without leaking an input, query, or private t
     { space: 'map', view: 'connections', id: 'w:1', version: 3, stage: 'stage', job: 'j', detail: false },
     { space: 'records', run: 'run-1', attempt: 'a1', diagram: true },
     { space: 'tools', tool: 'one', tab: 'spec' },
+    { space: 'tools', tool: 'one', id: 'flow', version: 1, job: 'check~second', tab: 'uses' },
     { space: 'guide', id: 'p', job: 'check', reader: true, version: 10 },
   ]) {
     const url = hrefFor({
@@ -31,6 +32,9 @@ test('untrusted links cannot open write commands or inject an invalid screen', (
     view: 'all',
   })
   assert.equal(parseLocation({ pathname: '/tools', search: '?tab=__proto__' }).tab, 'uses')
+  for (const job of ['check~', 'check~x~y', 'check~../blocked']) {
+    assert.equal(parseLocation({ pathname: '/tools', search: '?job=' + job }).job, undefined)
+  }
 })
 
 test('relinking an incompatible tool changes a draft, keeps its id and preserves ordinary fields', () => {

@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **71번 적용 보고** — [첫 주소 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 후속 배포에서 [#204의 별도 진입 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. 실제 적용 SHA와 동료 PC의 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [업무 공간에 직접 등록하는 후속 변경](../standalone/README.md#built-in-training)은 로컬 브랜치에 있다.
+- **71번 적용 보고** — [첫 주소 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 후속 배포에서 [#204의 별도 진입 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. 실제 적용 SHA와 동료 PC의 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [업무 공간에 직접 등록하는 후속 변경](../standalone/README.md#built-in-training)은 [#205](https://github.com/knadalkim-a11y/team-agent-poc/pull/205)에서 main에 병합했고 사내 적용 여부는 미확인이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 첫 등록과 수행을 확인한다](../standalone/README.md#built-in-training).** 병합과 사내 배포 후 기존 PC에서 업무 절차 4개와 API 8개가 한 번씩 추가됐는지 확인한다. 직원은 권한이 있는 절차에서 조회와 판정을 마치고 실행 기록을 확인한다. [로컬 검증 범위](../evals/standalone-71-20261220.md#workspace-starters)
+**[71번 첫 등록](../standalone/README.md#built-in-training)과 [작업 흐름](../standalone/README.md#procedure-flow)을 확인한다.** 사내 적용 후 기존 PC에서 절차 4개와 API 8개가 한 번씩 추가됐는지 확인한다. 직원은 권한이 있는 절차에서 작업을 선택해 연결 필드를 보고 조회와 판정을 마친 뒤 실행 기록을 확인한다.
 
 <a id="delivery-plan"></a>
 
@@ -38,7 +38,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html)과 [첫 등록 화면 기준](mockups/ees-work/unified-20261216/README.md#workspace-starters) | [독립 실행판](../standalone/README.md)에 절차 4개와 조회 API 8개 등록 | 로컬 검증 · 병합과 사내 적용 전 |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html)과 [게시 절차의 작업 흐름](mockups/ees-work/unified-20261216/README.md#procedure-flow) | [독립 실행판](../standalone/README.md#procedure-flow)의 절차 구성과 작업별 데이터 연결 | [로컬 검증](../evals/standalone-71-20261220.md#procedure-flow) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-21 [71번 초기 등록, 기존 자료 보존, 복제와 수행 기록](../evals/standalone-71-20261220.md#workspace-starters)를 합성 자료로 확인했다. 기존 [63번 독립 실행판의 이관·복구 근거](../evals/standalone-63-20261217.md)를 유지한다. 사내 API 검증은 진행하지 않았다.
+2026-12-21 [71번 초기 등록·복제·수행](../evals/standalone-71-20261220.md#workspace-starters)과 [게시 절차의 작업 순서·필드 전달](../evals/standalone-71-20261220.md#procedure-flow)을 합성 자료로 확인했다. 기존 [63번 이관·복구 근거](../evals/standalone-63-20261217.md)를 유지한다. 사내 API 검증은 진행하지 않았다.
 
 ## 목표별 구현 현황
 
