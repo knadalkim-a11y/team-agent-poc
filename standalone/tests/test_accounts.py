@@ -275,9 +275,41 @@ async def test_invalid_json_cannot_reach_the_command_layer_and_no_web_mount_in_a
         assert (await client.get("/api/admin")).json()["factories"] == []
 
 
-async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee_login(site):
+async def test_registered_listener_never_allows_special_addresses_or_unmanaged_http(site):
+    _, data, _ = site
+    for host in (
+        "0.0.0.0",
+        "0.0.0.1",
+        "127.0.0.1",
+        "169.254.0.5",
+        "224.0.0.1",
+        "255.255.255.255",
+        "192.0.2.1",
+        "198.51.100.4",
+        "172.032.1.2",
+        "example.test",
+        "[::1]",
+        "10.0.0.1@127.0.0.1",
+    ):
+        with pytest.raises(SetupError):
+            create_app(data, f"http://{host}:8111", team=True, registered=True)
+    for origin in ("http://172.32.8.9:8111", "http://100.70.8.9:8111"):
+        with pytest.raises(SetupError):
+            create_app(data, origin, registered=True)
+        with pytest.raises(SetupError):
+            create_app(data, origin, team=True)
+        for suffix in ("/map", "?x", "#", "/"):
+            with pytest.raises(SetupError):
+                create_app(data, origin + suffix, team=True, registered=True)
+
+
+@pytest.mark.parametrize(
+    ("host", "registered"), [("10.27.18.230", False), ("172.32.1.2", True), ("100.64.8.3", True)]
+)
+async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee_login(site, host, registered):
+    # ASGI only. No requests leave the test process or connect to a live address.
     _, data, password = site
-    origin = "http://10.27.18.230:8111"
+    origin = f"http://{host}:8111"
     with pytest.raises(SetupError):
         create_app(data, origin)
     for invalid in (
@@ -297,7 +329,7 @@ async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee
         with pytest.raises(SetupError):
             create_app(data, invalid, team=True)
     create_app(data, "http://192.168.1.80", team=True)
-    app = create_app(data, origin, team=True)
+    app = create_app(data, origin, team=True, registered=registered)
 
     def pc(ip):
         return httpx.AsyncClient(
@@ -307,13 +339,13 @@ async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee
             trust_env=False,
         )
 
-    async with pc("10.27.18.230") as admin, pc("10.56.5.21") as staff:
+    async with pc(host) as admin, pc("10.56.5.21") as staff:
         for headers in [
             {"Host": "127.0.0.1:8111"},
             {"Origin": "http://10.27.18.231:8111"},
-            {"Origin": "http://10.27.18.230:8112"},
+            {"Origin": f"http://{host}:8112"},
             {"Origin": "null"},
-            {"Host": "10.0.0.5:8111", "X-Forwarded-Host": "10.27.18.230:8111"},
+            {"Host": "10.0.0.5:8111", "X-Forwarded-Host": f"{host}:8111"},
         ]:
             assert (await staff.get("/api/health", headers=headers)).status_code == 403
         assert (

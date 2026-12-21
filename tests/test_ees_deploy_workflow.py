@@ -191,7 +191,7 @@ class WorkflowCommandTests(unittest.TestCase):
         block = block.replace("$" + "{{ github.sha }}", HEAD)
         self.assertLess(len(block.replace("\n", "\r\n")), 2500)
         self.assertEqual(re.findall(r"-Action (\w+)", block), ["Status", "Update", "Upgrade"])
-        self.assertIn("-Workflow -Commit $sha -UseExistingAddress", block)
+        self.assertIn("-Workflow -Commit $sha -UseExistingAddress -TrustRegisteredIntranet", block)
         self.assertNotIn("8071", block)
         self.assertIn("$head -cne $sha", block)
         self.assertNotRegex(block, r"(?i)ResetUpdateToken|ApplyDemo|git reset|dispatch|Read-Host")
@@ -224,7 +224,7 @@ class ManagedAddressTests(unittest.TestCase):
         self.patch(control.manager, "selected_environment")
         self.patch(control.manager, "selected_program")
         self.verify = self.patch(control.manager.processes, "verify_identity", return_value=True)
-        self.patch(control.manager.processes, "wait_healthy")
+        self.health = self.patch(control.manager.processes, "wait_healthy")
         self.patch(control.manager, "record")
         self.patch(control.manager, "require_free_port")
         self.patch(control.manager, "require_stopped")
@@ -265,6 +265,127 @@ class ManagedAddressTests(unittest.TestCase):
         for mutated in (dict(self.address, host="10.1.2.3"), dict(self.address, port=8124), {}):
             with self.subTest(mutated=mutated), self.assertRaises(control.Error):
                 control.check_team(mutated, self.config)
+
+    def fixed_registration(self):
+        # Synthetic unicast. These tests stub the NIC and never contact this IP.
+        self.native()
+        self.config["host"] = self.registry["process"]["host"] = "172.32.8.9"
+        self.address = dict(host=self.config["host"], port=self.config["port"], registered=True)
+        self.target["team"] = self.address
+
+    def test_fixed_intranet_opt_in_reuses_only_the_protected_address(self):
+        self.fixed_registration()
+        with patch("builtins.input") as prompt:
+            for host in ("172.32.8.9", "100.64.0.1", "100.127.255.254"):
+                config = dict(self.config, host=host)
+                with self.assertRaisesRegex(control.Error, "registered_trust_required"):
+                    control.team_address(config)
+                approved = control.team_address(config, trust_registered=True)
+                self.assertEqual(approved, dict(self.address, host=host))
+                self.assertEqual(control.team_address(config, approved), approved)
+                self.assertEqual(control.check_team(approved, config), "http://" + host + ":8123")
+            prompt.assert_not_called()
+        for change in (dict(host="172.32.8.8"), dict(port=8081), dict(registered=1),
+                       dict(registered=False), dict(unchecked=True)):
+            with self.subTest(change=change), self.assertRaises(control.Error):
+                control.check_team(dict(self.address, **change), self.config)
+        with self.assertRaises(control.Error):
+            control.check_team(dict(host=self.config["host"], port=8123), self.config)
+        with self.assertRaisesRegex(control.Error, "registered_address_mismatch"):
+            control.check_team(self.address, dict(self.config, host="0.0.0.0"))
+
+    def test_trust_option_does_not_widen_wildcard_or_special_addresses(self):
+        with patch.object(control, "local_interface") as nic:
+            wildcard = dict(self.config, host="0.0.0.0")
+            with patch("builtins.input", return_value="172.32.8.9"), self.assertRaisesRegex(
+                    control.Error, "private_ipv4_required"):
+                control.team_address(wildcard, trust_registered=True)
+            for host in ("127.0.0.1", "::1", "169.254.1.1", "0.1.2.3", "224.0.0.1", "255.255.255.255",
+                         "198.51.100.1", "::ffff:10.0.0.1", "example.test", "172.32.8.9/path"):
+                with self.subTest(host=host), self.assertRaisesRegex(control.Error, "registered_ipv4_invalid"):
+                    control.team_address(dict(self.config, host=host), trust_registered=True)
+            nic.assert_not_called()
+            self.assertEqual(control.team_address(self.config, trust_registered=True), self.address)
+        with patch("socket.socket.bind", side_effect=OSError), self.assertRaisesRegex(control.Error, "not_on_pc"):
+            control.team_address(dict(self.config, host="172.32.8.9"), trust_registered=True)
+
+    def test_first_registered_handover_requires_running_verified_native_before_download(self):
+        self.fixed_registration()
+        self.patch(control.upgrade, "checkout")
+        self.patch(control.upgrade, "git", return_value=(0, HEAD))
+        client = self.patch(control.upgrade, "github_client")
+        with self.assertRaisesRegex(control.Error, "invalid_action"):
+            self.server.run("upgrade", self.config, HEAD, trust_registered=True)
+        with self.assertRaisesRegex(control.Error, "registered_trust_required"):
+            self.server.run("upgrade", self.config, HEAD, handover=True)
+        self.verify.return_value = False
+        with self.assertRaisesRegex(control.Error, "native_process_mismatch"):
+            self.server.run("upgrade", self.config, HEAD, handover=True, trust_registered=True)
+        self.registry["process"] = None
+        with self.assertRaisesRegex(control.Error, "registered_listener_required"):
+            self.server.run("upgrade", self.config, HEAD, handover=True, trust_registered=True)
+        with self.assertRaisesRegex(control.Error, "registered_listener_required"):
+            self.server.apply(self.target, handover=True, trust_registered=True)
+        self.assertEqual(self.events, [])
+        self.assertIsNone(self.server.current())
+        client.assert_not_called()
+
+    def test_registered_upgrade_redacts_address_and_never_downloads_on_failed_health(self):
+        self.fixed_registration()
+        self.patch(control.manager.states, "load_config", return_value=self.config)
+        self.patch(control, "Workflow", return_value=self.server)
+        self.patch(control.upgrade, "checkout")
+        self.patch(control.upgrade, "git", return_value=(0, HEAD))
+        client = self.patch(control.upgrade, "github_client")
+        self.patch(control.downloads, "select_workflow", return_value=workflow())
+        client.return_value.download_workflow.side_effect = lambda item, path: path.write_bytes(outer().getvalue())
+        (self.root / "github-update.dpapi").write_bytes(b"synthetic")
+        self.patch(sys, "argv", new=["manager", "upgrade", "--config", str(self.root / "config.json"),
+                                     "--use-existing-address", "--trust-registered-intranet",
+                                     "--commit", HEAD, "--summary"])
+        self.health.side_effect = control.manager.processes.ProcessError("unhealthy " + self.address["host"])
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(control.main(), 1)
+        self.assertEqual(output.getvalue().strip(),
+                         "EES result=failed edition=71 stage=native_preflight code=native_health_unverified")
+        client.assert_not_called()
+        self.stop_native.assert_not_called()
+        self.health.side_effect = None
+        running = dict(commit=HEAD, team=self.address)
+        self.patch(self.server, "inspect", side_effect=[None, running])
+        self.patch(control, "healthy", return_value=True)
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(control.main(), 0)
+        self.assertEqual(output.getvalue().strip(),
+                         f"EES result=ok edition=71 commit={HEAD[:12]} running=true address=existing")
+        self.assertEqual(self.server.current()["team"], self.address)
+        self.assertEqual(self.events, ["init", "verify", "stop_native", "backup_native", "start_workflow"])
+        self.assertEqual(self.health.call_count, 4)
+
+    def test_verified_registered_listener_is_rechecked_before_stop(self):
+        self.fixed_registration()
+        with self.assertRaisesRegex(control.Error, "registered_trust_required"):
+            self.server.apply(self.target, handover=True)
+        self.verify.side_effect = [True, False]
+        with self.assertRaisesRegex(control.Error, "native_process_mismatch"):
+            self.server.apply(self.target, handover=True, trust_registered=True)
+        self.assertEqual(self.events, ["init", "verify"])
+        self.stop_native.assert_not_called()
+        self.assertIsNone(self.server.current())
+
+    def test_verified_registered_listener_can_restart_with_the_same_receipt(self):
+        self.fixed_registration()
+        self.assertTrue(self.server.apply(self.target, handover=True, trust_registered=True))
+        self.assertEqual(self.events, ["init", "verify", "stop_native", "backup_native", "start_workflow"])
+        self.assertEqual(self.health.call_count, 2)
+        (self.root / "data").mkdir()
+        self.assertEqual(self.server.current()["team"], self.address)
+        self.assertTrue(self.server.apply(self.server.current()))
+        self.stop_native.assert_called_once()
+        self.assertEqual(self.start.call_count, 2)
+        self.config["host"] = "172.32.9.9"
+        with self.assertRaisesRegex(control.Error, "registered_address_mismatch"):
+            self.server.current()
 
     def test_setup_is_complete_before_verified_handover_and_noop_is_stable(self):
         self.native()
@@ -406,6 +527,15 @@ class ManagedAddressTests(unittest.TestCase):
         self.assertEqual(json.loads(update.stdout),
                          ["upgrade", "--config", str(config), "--use-existing-address",
                           "--commit", HEAD, "--timeout", "120", "--summary"])
+        registered = invoke("-Action", "Upgrade", "-Workflow", "-UseExistingAddress",
+                            "-TrustRegisteredIntranet", "-Commit", HEAD, "-HealthTimeout", "120", "-Summary")
+        self.assertEqual(registered.returncode, 0)
+        self.assertEqual(json.loads(registered.stdout),
+                         ["upgrade", "--config", str(config), "--use-existing-address",
+                          "--trust-registered-intranet", "--commit", HEAD, "--timeout", "120", "--summary"])
+        self.assertNotEqual(invoke("-Action", "Upgrade", "-Workflow", "-Commit", HEAD,
+                                   "-TrustRegisteredIntranet").returncode, 0)
+        self.assertNotEqual(invoke("-Action", "Status", "-TrustRegisteredIntranet").returncode, 0)
         restore = invoke("-Action", "Restore", "-Workflow", "-ReturnToNative")
         self.assertEqual(restore.returncode, 0)
         self.assertEqual(json.loads(restore.stdout), ["return-native", "--config", str(config)])

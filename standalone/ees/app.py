@@ -140,12 +140,15 @@ def result(data: dict) -> JSONResponse:
     return JSONResponse(data, status_code=_status(data["error"]["code"]))
 
 
-def _origins(origin: str, *, team: bool = False) -> set[str]:
+def _origins(origin: str, *, team: bool = False, registered: bool = False) -> set[str]:
+    if registered and not team:
+        raise SetupError("등록된 사내 주소는 관리 명령으로만 전환할 수 있습니다.")
     if team:
         # Explicit managed cutover only. Never derive the trusted origin from request headers.
         try:
             parts = urlsplit(origin)
-            if parts.hostname and team_origin(parts.hostname, 80 if parts.port is None else parts.port) == origin:
+            port = 80 if parts.port is None else parts.port
+            if parts.hostname and team_origin(parts.hostname, port, registered=registered) == origin:
                 return {origin}
         except ValueError:
             pass
@@ -181,11 +184,16 @@ async def validate_body(request: Request):
 
 
 def create_app(
-    data: Path, origin: str = "http://127.0.0.1:8080", *, web: Path | None = WEB, team: bool = False
+    data: Path,
+    origin: str = "http://127.0.0.1:8080",
+    *,
+    web: Path | None = WEB,
+    team: bool = False,
+    registered: bool = False,
 ) -> FastAPI:
     if web is not None:
         check_location(data, web)
-    origins = _origins(origin, team=team)
+    origins = _origins(origin, team=team, registered=registered)
     secure = origin.startswith("https://")
     scheme = urlsplit(origin).scheme
     cookie = "__Host-ees_session" if secure else "ees_session"

@@ -13,7 +13,9 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--instance")
     parser.add_argument("--port", type=int, default=8071)
-    parser.add_argument("--team-ip")
+    network = parser.add_mutually_exclusive_group()
+    network.add_argument("--team-ip")
+    network.add_argument("--registered-ip")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--test-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -50,10 +52,12 @@ def main():
         if not re.fullmatch(r"[0-9a-f]{32}", args.instance or "") or not 1 <= args.port <= 65535:
             raise ValueError("Invalid instance or port.")
         commit = json.loads((release / "workflow.json").read_bytes())["commit"]
-        if args.team_ip is not None:
+        if args.team_ip is not None or args.registered_ip is not None:
             from ees.lan import team_origin
-            host = args.team_ip
-            app = create_app(data, team_origin(host, args.port), team=True)
+            registered = args.registered_ip is not None
+            host = args.registered_ip if registered else args.team_ip
+            origin = team_origin(host, args.port, registered=registered)
+            app = create_app(data, origin, team=True, registered=registered)
         else:
             host = "127.0.0.1"
             app = create_app(data, f"http://{host}:{args.port}")
