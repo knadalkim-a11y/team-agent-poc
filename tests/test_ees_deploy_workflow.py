@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import stat
 import subprocess
@@ -39,7 +40,64 @@ class Response(Api):
         return super().json(path)
 
 
+class ReleaseHistory:
+    def __init__(self, *runs, files=None):
+        self.runs = runs
+        self.files = files
+        self.requests = []
+        self.downloaded = []
+
+    def json(self, path):
+        self.requests.append(path)
+        if path.endswith("/workflows/ees-delivery.yml"):
+            return {"id": 25, "path": download.WORKFLOW_PATH}
+        if path.endswith("/workflows/ees-delivery.yml/runs?branch=main&status=success&per_page=100"):
+            return {"workflow_runs": list(self.runs)}
+        for item in self.runs:
+            if path.endswith(f"/actions/runs/{item['id']}/artifacts?per_page=100"):
+                sha = item["head_sha"]
+                return {"artifacts": self.files if self.files is not None else
+                        [artifact(sha, run_id=item["id"]),
+                         dict(artifact(sha, 127, item["id"]), name="ees-workflow-" + sha)]}
+        raise AssertionError(path)
+
+    def download_workflow(self, item, path):
+        sha = item["source_commit"]
+        self.downloaded.append(sha)
+        path.write_bytes(outer(sha, commit=sha).getvalue())
+
+
 class SelectionTests(unittest.TestCase):
+    def test_latest_uses_main_order_not_rerun_time_or_newer_incomplete_main(self):
+        pending = "e" * 40
+        api = ReleaseHistory(run(OLDER, 86), dict(run(pending, 82), conclusion=None, status="in_progress"),
+                             run("c" * 40, 80), dict(run(HEAD, 74), event="workflow_dispatch"), run(HEAD, 73))
+        selected = download.latest_workflow(api, [pending, HEAD, OLDER])
+        self.assertEqual(selected["source_commit"], HEAD)
+        self.assertEqual(selected["workflow_run"]["id"], 74)
+        self.assertEqual(len(api.requests), 3)
+        self.assertNotIn("/actions/runs/86/", api.requests[-1])
+
+    def test_no_verified_main_run_never_downloads(self):
+        for edit in (dict(head_branch="feature"), dict(event="pull_request"), dict(status="queued"),
+                     dict(head_sha="c" * 40), dict(conclusion="failure"), dict(path="other"),
+                     dict(workflow_id=43), dict(head_repository={"id": 888, "full_name": download.REPOSITORY})):
+            api = ReleaseHistory(dict(run(), **edit))
+            with self.subTest(keys=edit.keys()), self.assertRaisesRegex(download.DownloadError, "unavailable"):
+                download.latest_workflow(api, [HEAD, OLDER])
+            self.assertEqual(len(api.requests), 2)
+
+    def test_missing_expired_mixed_or_invalid_release_never_silently_uses_older_zip(self):
+        for rows in ([], [workflow()], [artifact()], [artifact(), workflow(), workflow()],
+                     [artifact(), workflow(expired=True)], [dict(artifact(), size_in_bytes=0), workflow()],
+                     [artifact(), workflow(digest="bad")], [artifact(run_id=32), workflow()],
+                     [artifact(), workflow(workflow_run=None)], [artifact(), workflow(OLDER)],
+                     [artifact(), workflow(workflow_run=dict(workflow()["workflow_run"], head_sha=OLDER))]):
+            api = ReleaseHistory(run(), run(OLDER, 9), files=rows)
+            with self.subTest(files=len(rows)), self.assertRaises(download.DownloadError):
+                download.latest_workflow(api, [HEAD, OLDER])
+            self.assertEqual(len(api.requests), 3)
+
     def test_commit_run_repository_and_single_live_artifact_required(self):
         result = download.select_workflow(Response([workflow()]), HEAD)
         self.assertEqual(result["source_commit"], HEAD)
@@ -174,6 +232,156 @@ class ArchiveAndStateTests(unittest.TestCase):
         client.assert_not_called()
 
 
+class VerifiedUpdateTests(unittest.TestCase):
+    """Real Git histories and local ZIPs. No GitHub connection or Windows service is needed."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.source = self.root / "source"
+        self.checkout = self.root / "team-agent-poc"
+        self.source.mkdir()
+        self.git(self.source, "init", "-q", "-b", "main")
+        self.old = self.publish("app", "installed")
+        self.release = self.publish("app", "verified")
+        self.tip = self.publish("app", "unreleased")
+        self.git(self.root, "clone", "-q", str(self.source), str(self.checkout))
+        self.git(self.checkout, "remote", "set-url", "origin", control.upgrade.REPOSITORY)
+        self.enterContext(patch.object(control.upgrade, "ROOT", self.checkout))
+        git = control.upgrade.git
+
+        def fetch_local(*args, **kwargs):
+            if args == ("fetch", "origin", "main"):
+                return git("fetch", str(self.source), "refs/heads/main:refs/remotes/origin/main")
+            return git(*args, **kwargs)
+
+        self.enterContext(patch.object(control.upgrade, "git", side_effect=fetch_local))
+        self.client = ReleaseHistory(run(self.old, 60), run(self.release, 57))
+        self.auth = self.enterContext(patch.object(control.upgrade, "github_client", return_value=self.client))
+        self.config = dict(state_root=str(self.root), source_python=sys.executable)
+        (self.root / "github-update.dpapi").write_bytes(b"test")
+        self.server = control.Workflow(self.root / "workflow71", sys.executable, config=self.config)
+        self.stop = self.enterContext(patch.object(self.server, "stop", side_effect=AssertionError("unexpected stop")))
+        self.start = self.enterContext(patch.object(self.server, "start", side_effect=AssertionError("unexpected start")))
+
+    def git(self, directory, *args):
+        return subprocess.run(["git", "-C", str(directory), "-c", "user.name=Test", "-c",
+                               "user.email=operator@example.test", "-c", "commit.gpgsign=false", *args],
+                              check=True, capture_output=True, encoding="utf-8", timeout=20).stdout.strip()
+
+    def publish(self, path, value):
+        target = self.source / path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        target.write_text(value, encoding="utf-8")
+        self.git(self.source, "add", "--", path)
+        self.git(self.source, "commit", "-q", "-m", "fixture")
+        return self.git(self.source, "rev-parse", "HEAD")
+
+    def test_later_ui_merge_does_not_break_current_release_or_restart_a_healthy_service(self):
+        self.server.root.mkdir()
+        receipt = self.server.prepare(outer(self.release, commit=self.release), self.release)
+        control.manager.write_json(self.server.active, receipt)
+        (self.server.root / "data").mkdir()
+        with patch.object(self.server, "inspect", return_value={"commit": self.release}), \
+                patch.object(control, "healthy", return_value=True):
+            result = self.server.run("upgrade", self.config, None, latest_verified=True)
+        self.assertEqual(result["commit"], self.release)
+        self.assertEqual(result["main"], self.tip)
+        self.assertFalse(result["changed"])
+        self.assertEqual(self.client.downloaded, [self.release])
+        self.assertEqual(control.upgrade.checkout(), self.tip)
+
+    def test_repeat_verifies_installed_files_and_health_without_redownload(self):
+        artifact = control.downloads.latest_workflow(self.client, [self.release])
+        receipt = self.server.acquire(self.client, artifact, self.release, None, None, reuse=True)
+        self.assertEqual(receipt["artifact_digest"], artifact["digest"])
+        control.manager.write_json(self.server.active, receipt)
+        (self.server.root / "data").mkdir()
+        with patch.object(self.server, "inspect", return_value={"commit": self.release}), \
+                patch.object(control, "healthy", return_value=True) as checked:
+            self.assertFalse(self.server.run("upgrade", self.config, None, latest_verified=True)["changed"])
+            self.assertTrue(checked.called)
+            (self.server.release(receipt) / "launch.py").write_bytes(b"changed")
+            with self.assertRaises(control.archive.InvalidRelease):
+                self.server.run("upgrade", self.config, None, latest_verified=True)
+        self.assertEqual(self.client.downloaded, [self.release])
+
+    def test_advance_to_verified_release_only_then_recheck_in_a_new_process(self):
+        target = self.publish("app", "approved")
+        head = self.publish("app", "still testing")
+        self.client.runs = (run(target, 70),)
+        with self.assertRaises(control.ReloadOperator) as reload:
+            self.server.run("upgrade", self.config, None, latest_verified=True)
+        self.assertEqual(reload.exception.args, (target,))
+        self.assertEqual(control.upgrade.checkout(), target)
+        self.assertEqual(self.git(self.checkout, "rev-parse", "origin/main"), head)
+        self.assertFalse(self.client.downloaded)
+        _, app, before, main = self.server.latest(target)
+        self.assertEqual((app["source_commit"], before, main), (target, target, head))
+        self.client.runs = (run(head, 75), run(target, 70))
+        self.assertEqual(self.server.latest(target)[1]["source_commit"], target)
+        self.client.runs = (run(head, 75),)
+        with self.assertRaisesRegex(control.downloads.DownloadError, "unavailable"):
+            self.server.latest(target)
+        self.assertEqual(control.upgrade.checkout(), target)
+
+    def test_reload_after_unlock_forwards_the_same_options_and_child_result(self):
+        target = self.publish("app", "ready")
+        self.client.runs = (run(target, 70),)
+        argv = ["manager", "upgrade", "--config", str(self.root / "config.json"), "--latest-verified",
+                "--use-existing-address", "--trust-registered-intranet", "--timeout", "120", "--summary"]
+        with patch.object(sys, "argv", argv), patch.object(control.manager, "locked") as lock, \
+                patch.object(control.manager.states, "load_config", return_value=self.config), \
+                patch.object(control.manager, "read_registry", return_value={"phase": "idle"}), \
+                patch.object(control, "subprocess", wraps=subprocess) as child:
+            def reloaded(command):
+                lock.return_value.__exit__.assert_called_once()
+                self.assertEqual(command[4:], [*argv[1:], "--prepared-release", target])
+                return subprocess.CompletedProcess(command, 13)
+
+            child.run.side_effect = reloaded
+            self.assertEqual(control.main(), 13)
+            child.run.assert_called_once()
+        self.assertFalse(self.client.downloaded)
+        self.assertEqual(control.upgrade.checkout(), target)
+
+    def test_changes_during_download_cannot_reach_apply(self):
+        download_zip = self.client.download_workflow
+
+        def change(item, path):
+            download_zip(item, path)
+            self.git(self.checkout, "update-ref", "refs/remotes/origin/main", self.release)
+
+        self.client.download_workflow = change
+        with patch.object(self.server, "apply") as apply, self.assertRaisesRegex(control.Error, "checkout_changed"):
+            self.server.run("upgrade", self.config, None, latest_verified=True)
+        apply.assert_not_called()
+
+    def test_preserve_local_edits_and_never_auto_downgrade_or_accept_override(self):
+        with self.assertRaisesRegex(control.Error, "invalid_action"):
+            self.server.run("upgrade", self.config, self.old, latest_verified=True)
+        with self.assertRaisesRegex(control.Error, "checkout_changed"):
+            self.server.run("upgrade", self.config, self.release)
+        with patch.object(self.server, "current", return_value={"commit": self.tip}), \
+                self.assertRaisesRegex(control.Error, "downgrade_blocked"):
+            self.server.run("upgrade", self.config, None, latest_verified=True)
+        (self.checkout / "app").write_text("operator edit", encoding="utf-8")
+        with self.assertRaisesRegex(control.Error, "local_changes"):
+            self.server.run("upgrade", self.config, None, latest_verified=True)
+        self.assertEqual((self.checkout / "app").read_text(encoding="utf-8"), "operator edit")
+        self.assertFalse(self.client.downloaded)
+
+    def test_unverified_operator_drift_and_divergence_are_preserved(self):
+        new_head = self.publish("scripts/manage-ees.ps1", "unreleased")
+        self.git(self.checkout, "fetch", str(self.source), new_head)
+        self.git(self.checkout, "merge", "--ff-only", new_head)
+        with self.assertRaisesRegex(control.Error, "operator_unverified"):
+            self.server.latest()
+        self.git(self.checkout, "commit", "--allow-empty", "-m", "local")
+        with self.assertRaisesRegex(control.Error, "local_main_ahead_or_diverged"):
+            self.server.latest()
+        self.assertFalse(self.client.downloaded)
+
+
 class WorkflowCommandTests(unittest.TestCase):
     def test_release_gate_and_short_copy_block(self):
         jobs = yaml.load((ROOT / ".github/workflows/ees-delivery.yml").read_text(encoding="utf-8"),
@@ -192,14 +400,43 @@ class WorkflowCommandTests(unittest.TestCase):
         self.assertNotIn("RecoverNativeStop", normal)
         self.assertEqual(recovery, normal.replace("-HealthTimeout", "-RecoverNativeStop -HealthTimeout"))
         for block in (normal, recovery):
-            self.check_command(block.replace("$" + "{{ github.sha }}", HEAD))
+            self.check_command(block)
+
+    @unittest.skipUnless(os.name == "nt" or shutil.which("pwsh"), "PowerShell not installed")
+    def test_actual_summary_bootstraps_only_the_old_operator(self):
+        jobs = yaml.load((ROOT / ".github/workflows/ees-delivery.yml").read_text(encoding="utf-8"),
+                         Loader=yaml.BaseLoader)["jobs"]
+        summary = jobs["workflow-71"]["steps"][-1]["run"]
+        block = re.findall(r"```powershell\n(.*?)```", summary, re.S)[0]
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        manager = root / "team-agent-poc" / "scripts" / "manage-ees.ps1"
+        manager.parent.mkdir(parents=True)
+        manager.write_text("""param([string]$Action)
+if ($Action -eq 'Status') { return '{"phase":"idle","program_incomplete":false}' }
+if ($Action -ne 'Update') { throw 'Upgrade called before bootstrap' }
+Copy-Item -LiteralPath "$PSScriptRoot/new.ps1" -Destination $PSCommandPath -Force
+'bootstrap'
+""", encoding="utf-8")
+        manager.with_name("new.ps1").write_text("""param([string]$Action, [switch]$LatestVerified,
+[switch]$Workflow, [switch]$UseExistingAddress, [switch]$TrustRegisteredIntranet, [int]$HealthTimeout, [switch]$Summary)
+if ($Action -eq 'Status') { return '{"phase":"idle","program_incomplete":false}' }
+if ($Action -ne 'Upgrade' -or !$LatestVerified -or !$Workflow -or !$UseExistingAddress -or
+    !$TrustRegisteredIntranet -or $HealthTimeout -ne 120 -or !$Summary) { throw 'Unexpected action' }
+'upgrade'
+""", encoding="utf-8")
+        command = "$env:USERPROFILE = $env:EES_TEST_PROFILE\n" + block + "\n" + block
+        result = subprocess.run(["powershell.exe" if os.name == "nt" else "pwsh", "-NoProfile", "-NonInteractive",
+                                 "-Command", command], check=True, capture_output=True, timeout=30,
+                                env=dict(os.environ, EES_TEST_PROFILE=str(root)), encoding="utf-8")
+        self.assertEqual(result.stdout.split(), ["bootstrap", "upgrade", "upgrade"])
 
     def check_command(self, block):
         self.assertLess(len(block.replace("\n", "\r\n")), 2500)
         self.assertEqual(re.findall(r"-Action (\w+)", block), ["Status", "Update", "Upgrade"])
-        self.assertIn("-Workflow -Commit $sha -UseExistingAddress -TrustRegisteredIntranet", block)
+        self.assertIn("-Workflow -LatestVerified -UseExistingAddress -TrustRegisteredIntranet", block)
+        self.assertIn("Parameters.ContainsKey('LatestVerified')", block)
         self.assertNotIn("8071", block)
-        self.assertIn("$head -cne $sha", block)
+        self.assertNotRegex(block, r"(?i)\$sha|rev-parse|main SHA mismatch|-Commit\b")
         self.assertNotRegex(block, r"(?i)ResetUpdateToken|ApplyDemo|git reset|dispatch|Read-Host")
         if os.name == "nt":
             subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
@@ -716,6 +953,15 @@ class ManagedAddressTests(unittest.TestCase):
         self.assertEqual(json.loads(update.stdout),
                          ["upgrade", "--config", str(config), "--use-existing-address",
                           "--commit", HEAD, "--timeout", "120", "--summary"])
+        latest = invoke("-Action", "Upgrade", "-Workflow", "-LatestVerified", "-UseExistingAddress",
+                        "-TrustRegisteredIntranet", "-HealthTimeout", "120", "-Summary")
+        self.assertEqual(latest.returncode, 0)
+        self.assertEqual(json.loads(latest.stdout),
+                         ["upgrade", "--config", str(config), "--latest-verified", "--use-existing-address",
+                          "--trust-registered-intranet", "--timeout", "120", "--summary"])
+        for extras in (["-Action", "Upgrade"], ["-Action", "Status", "-Workflow"],
+                       ["-Action", "Upgrade", "-Workflow", "-Commit", HEAD]):
+            self.assertNotEqual(invoke(*extras, "-LatestVerified").returncode, 0)
         registered = invoke("-Action", "Upgrade", "-Workflow", "-UseExistingAddress",
                             "-TrustRegisteredIntranet", "-Commit", HEAD, "-HealthTimeout", "120", "-Summary")
         self.assertEqual(registered.returncode, 0)
