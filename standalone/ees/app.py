@@ -71,12 +71,12 @@ class StrictBody(BaseModel):
 
 class Credentials(StrictBody):
     email: str = Field(min_length=1, max_length=254)
-    password: SecretStr = Field(min_length=1, max_length=256)
+    password: SecretStr = Field(min_length=1)
 
 
 class PasswordChange(StrictBody):
-    current: SecretStr = Field(min_length=1, max_length=256)
-    password: SecretStr = Field(min_length=12, max_length=256)
+    current: SecretStr = Field(min_length=1)
+    password: SecretStr
 
 
 class Edit(StrictBody):

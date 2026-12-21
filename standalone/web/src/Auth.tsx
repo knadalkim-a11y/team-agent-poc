@@ -33,8 +33,6 @@ function Password({
           type={visible ? 'text' : 'password'}
           name={name}
           required
-          minLength={name === 'current' ? 1 : 12}
-          maxLength={256}
           autoFocus={autoFocus}
           autoComplete={name === 'current' ? 'current-password' : 'new-password'}
         />
@@ -89,7 +87,7 @@ export function Credentials({
       {session ? (
         <p className="formHint">
           {session.user.email}
-          <br />새 비밀번호는 12자 이상으로 설정해 주세요.
+          <br />이 앱에서만 쓸 새 비밀번호를 입력해 주세요.
         </p>
       ) : (
         <label className="identityField">

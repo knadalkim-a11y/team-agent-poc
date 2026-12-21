@@ -1,12 +1,14 @@
 """Never attach to an earlier data directory or trust its passwords, tokens and executable settings."""
 
 import hashlib
+import io
 import json
 import secrets
 import sqlite3
 
 import pytest
 
+from ees.__main__ import _password
 from ees.accounts import AccountError, Accounts
 from ees.install import install, inventory
 from ees.service import Work
@@ -17,6 +19,23 @@ OPERATOR = "worker@example.test"
 ADMIN_ID = "old-lead-id"
 WORKER_ID = "old-worker-id"
 GROUP = "old-group-id"
+
+
+def test_password_prompt_retries_without_echo_or_truncation(monkeypatch, capsys):
+    terminal = io.StringIO()
+    monkeypatch.setattr(terminal, "isatty", lambda: True)
+    monkeypatch.setattr("sys.stdin", terminal)
+    chosen = " 짧게 "
+    answers = iter(["   ", "one", "two", chosen, chosen])
+    monkeypatch.setattr("getpass.getpass", lambda prompt: next(answers))
+    assert _password(False) == chosen
+    messages = capsys.readouterr().err
+    assert "공백" in messages and "일치하지" in messages
+    assert all(value not in messages for value in ("one", "two", chosen))
+
+    secret = secrets.token_hex(600)
+    monkeypatch.setattr("sys.stdin", io.StringIO(secret + "\n"))
+    assert _password(True) == secret
 
 
 def sha(file):

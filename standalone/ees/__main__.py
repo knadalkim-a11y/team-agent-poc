@@ -14,7 +14,7 @@ from pathlib import Path
 
 import uvicorn
 
-from .accounts import AccountError, Accounts
+from .accounts import AccountError, Accounts, validate_password
 from .app import WEB, create_app
 from .engine.authoring import WorkflowError
 from .install import backup, install, verify_store
@@ -24,14 +24,20 @@ from .storage import SetupError, check_directory
 
 def _password(from_stdin: bool) -> str:
     if from_stdin:
-        return sys.stdin.readline(1024).rstrip("\r\n")
+        return sys.stdin.readline().rstrip("\r\n")
     if not sys.stdin.isatty():
         raise SetupError("비밀번호를 직접 입력하거나 보안 입력 스트림과 --password-stdin을 사용해 주세요.")
-    password = getpass.getpass("관리자 비밀번호 (12~256자)  ")
-    repeated = getpass.getpass("비밀번호 확인  ")
-    if not secrets.compare_digest(password.encode(), repeated.encode()):
-        raise SetupError("두 비밀번호가 일치하지 않습니다.")
-    return password
+    while True:
+        password = getpass.getpass("관리자 비밀번호  ")
+        try:
+            validate_password(password)
+        except AccountError as error:
+            print(error, file=sys.stderr)
+            continue
+        repeated = getpass.getpass("비밀번호 확인  ")
+        if secrets.compare_digest(password.encode(), repeated.encode()):
+            return password
+        print("두 비밀번호가 일치하지 않습니다. 다시 입력해 주세요.", file=sys.stderr)
 
 
 @contextmanager

@@ -460,7 +460,9 @@ def test_people_permissions_first_login_and_two_tabs(app):
     second.locator("input[name=email]").wait_for()
     login(page, email, password)
     page.locator("input[name=repeat]").wait_for()
-    fresh = secrets.token_urlsafe(24)
+    fresh = secrets.token_urlsafe(6)
+    expect(page.locator(".identityForm")).not_to_contain_text("12자")
+    assert page.locator(".identityForm input[minlength], .identityForm input[maxlength]").count() == 0
     page.fill("input[name=current]", password)
     page.fill("input[name=password]", fresh)
     page.fill("input[name=repeat]", fresh)

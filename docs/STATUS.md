@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 대기** — [#199](https://github.com/knadalkim-a11y/team-agent-poc/pull/199) `848da3437cbb`의 관리 도구 갱신은 성공했다. 사내 PC가 기존 주소에서 수신 중이지만 [사설 IPv4 검사](../evals/standalone-71-20261220.md#registered-intranet)에서 중단됐다. 71번 다운로드와 기존 서비스 종료 전이다.
+- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 대기** — [#200](https://github.com/knadalkim-a11y/team-agent-poc/pull/200) 적용 중 주소 검사를 통과한 후 [첫 관리자 설정](../evals/standalone-71-20261220.md#account-input)에서 중단됐다. 기존 서비스 종료 전이다. 길이 제한을 없앤 판의 사내 전환과 직원 접속은 확인 전이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.

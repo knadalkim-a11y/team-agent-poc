@@ -68,7 +68,7 @@ def check_employee(address, email, password):
     temporary = invitation["temporary_password"]
     member = request(staff, "/api/login", dict(email=user["email"], password=temporary))
     require(member["user"]["must_change"] and staff["Cookie"] != admin["Cookie"])
-    changed = request(staff, "/api/password", dict(current=temporary, password=secrets.token_urlsafe(26)))
+    changed = request(staff, "/api/password", dict(current=temporary, password=secrets.token_urlsafe(8)))
     require(not changed["user"]["must_change"] and changed["user"]["id"] == invitation["id"])
     request(staff, "/api/admin/user", user, 403)
 
@@ -143,7 +143,8 @@ def check(folder, sha, *, team=False):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         server = Workflow(app, sys.executable, timeout=45, port=port)
-        email, password = "operator@example.test", secrets.token_urlsafe(28)
+        # Keep the packaged first-run path below the former 12-character threshold.
+        email, password = "operator@example.test", secrets.token_urlsafe(8)
         receipt = server.prepare(outer, sha)
         try:
             require(server.apply(receipt, test_input=f"{email}\n{password}\n".encode()))
