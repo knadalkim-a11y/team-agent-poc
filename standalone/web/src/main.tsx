@@ -12,6 +12,7 @@ import './guide.css'
 import './catalog.css'
 import './actions.css'
 import './shell.css'
+import './signup.css'
 import './connections/connections.css'
 import './connections/author.css'
 

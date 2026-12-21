@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from . import signup
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine.authoring import WorkflowError
 from .engine.definition import SYSTEMS
@@ -77,6 +78,29 @@ class Credentials(StrictBody):
 class PasswordChange(StrictBody):
     current: SecretStr = Field(min_length=1)
     password: SecretStr
+
+
+class Signup(Credentials):
+    name: str = Field(min_length=1, max_length=120)
+    systems: list[str] = Field(min_length=1, max_length=len(signup.AVAILABLE))
+
+
+class SignupGroup(StrictBody):
+    id: str = Field(min_length=1, max_length=200)
+    version: str = Field(min_length=1, max_length=64)
+
+
+class SignupGrant(StrictBody):
+    system_id: str = Field(min_length=1, max_length=64)
+    factory_id: str = Field(default="*", max_length=200)
+    roles: list[str] = Field(min_length=1, max_length=5)
+
+
+class SignupDecision(StrictBody):
+    id: str = Field(min_length=1, max_length=64)
+    decision: Literal["approve", "reject"]
+    groups: list[SignupGroup] = Field(default_factory=list, max_length=100)
+    grants: list[SignupGrant] = Field(default_factory=list, max_length=len(signup.AVAILABLE))
 
 
 class Edit(StrictBody):
@@ -224,9 +248,12 @@ def create_app(
                 size = request.headers.get("content-length", "")
                 if not size.isdecimal() or len(size) > 8 or int(size) > MAX_BODY:
                     return _error("request_size", "요청 크기를 확인해 주세요.", 413)
-            public = (path == "/api/login" and request.method == "POST") or (
-                path == "/api/session" and request.method == "GET"
-            )
+            public = (request.method, path) in {
+                ("GET", "/api/session"),
+                ("POST", "/api/login"),
+                ("GET", "/api/signup"),
+                ("POST", "/api/signup"),
+            }
             if not public:
                 token = request.cookies.get(cookie, "")
                 if not token:
@@ -301,6 +328,22 @@ def create_app(
         except AccountError:
             return {"user": None}
 
+    @app.get("/api/signup")
+    def signup_options():
+        return {"systems": signup.AVAILABLE}
+
+    @app.post("/api/signup", status_code=202)
+    def submit_signup(request: Request, body: Signup):
+        signup.submit(
+            accounts,
+            name=body.name,
+            email=body.email,
+            password=body.password.get_secret_value(),
+            systems=body.systems,
+            address=request.client.host if request.client else "local",
+        )
+        return {"ok": True}
+
     @app.post("/api/login")
     def login(request: Request, body: Credentials):
         address = request.client.host if request.client else "local"
@@ -353,12 +396,17 @@ def create_app(
         return {
             **directory,
             "systems": [*SYSTEMS, "COMMON"],
+            "approval_groups": signup.group_options(directory["groups"], access, mappings),
             "factories": factories,
             "access": access,
             "mappings": mappings,
             "services": services,
             "model_configured": bool(work.operations.model.model),
         }
+
+    @app.post("/api/admin/signup")
+    def decide_signup(body: SignupDecision, user=Depends(administrator)):
+        return signup.review(work, user, **body.model_dump())
 
     @app.post("/api/admin/user")
     def save_user(body: EditUser, user=Depends(administrator)):

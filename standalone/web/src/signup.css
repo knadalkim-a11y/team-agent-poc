@@ -1,0 +1,291 @@
+.signupLink {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 22px;
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--text);
+}
+.signupLink .link {
+  margin: 0;
+  padding: 5px 3px;
+}
+.signupLink + .loginHelp {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+.loginSheet {
+  flex: none;
+}
+.signupSheet {
+  width: min(482px, 100%);
+  padding: 32px 38px 26px;
+}
+.signupSheet h1 {
+  margin: 23px 0 5px;
+}
+.signupSheet > .formHint {
+  margin: 0 0 19px;
+  word-break: keep-all;
+}
+.signupPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.signupPasswordHint {
+  margin: -10px 0 0;
+  font-size: 12px;
+}
+.signupSystems,
+.reviewOptions {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.signupSystems legend,
+.reviewOptions legend {
+  color: var(--ink);
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 620;
+}
+.signupSystems legend span {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 460;
+}
+.signupSystems > div {
+  margin-top: 9px;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.signupSystems label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+  height: 38px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: white;
+  border-radius: 8px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+}
+.signupSystems input {
+  appearance: none;
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #aab5c6;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.signupSystems svg {
+  pointer-events: none;
+  color: white;
+  position: absolute;
+  left: 13px;
+  display: none;
+}
+.signupSystems label:hover {
+  background: var(--wash);
+}
+.signupSystems label:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.signupSystems label:has(input:checked) {
+  border-color: #a6bff9;
+  color: var(--blue);
+  background: #f1f6ff;
+}
+.signupSystems input:checked {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.signupSystems input:checked + svg {
+  display: block;
+}
+.loginSheet .loginBack {
+  gap: 5px;
+  align-items: center;
+  padding: 5px;
+}
+.signupNotice {
+  display: grid;
+  margin-top: 32px;
+  gap: 10px;
+  word-break: keep-all;
+}
+.signupNotice h1 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+.signupNotice p {
+  margin: 0;
+  line-height: 1.7;
+}
+.signupNotice .identitySubmit {
+  margin-top: 13px;
+}
+.signupCount {
+  display: inline-block;
+  margin-left: 5px;
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--tint);
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 20px;
+  font-weight: 670;
+}
+.applicant {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.applicant strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+.applicant time {
+  margin-left: auto;
+  font-size: 12px;
+}
+.reviewOptions > p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.reviewGroup {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 6px;
+  padding: 11px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.reviewGroup svg {
+  flex: none;
+  color: var(--muted);
+}
+.reviewGroup:hover {
+  background: var(--wash);
+}
+.reviewGroup:has(input:checked) {
+  color: var(--blue);
+  border-color: #9db7f3;
+  background: #f1f6ff;
+}
+.reviewGroup span {
+  flex: 1;
+  min-width: 0;
+}
+.reviewGroup small {
+  display: block;
+  line-height: 1.6;
+  margin-top: 2px;
+}
+.reviewScope {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 51px;
+  border-top: 1px solid var(--hair);
+  font-size: 13px;
+}
+.reviewScope span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  grid-column: 2 / -1;
+}
+.reviewScope select {
+  appearance: auto;
+  padding: 0 9px;
+  height: 35px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: white;
+  width: 100%;
+  color: var(--text);
+  font-size: 13px;
+}
+.reviewScope small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.signupReview .directoryEdit {
+  gap: 18px;
+}
+.signupReview .formHint {
+  margin: 0;
+  font-size: 12.5px;
+}
+.signupReview .directorySubmit > span {
+  margin-right: auto;
+}
+.signupReview .decline {
+  color: #ac291a;
+}
+@media (max-width: 600px) {
+  .signupSheet {
+    padding: 12px 0 18px;
+  }
+  .signupSystems label {
+    padding-left: 9px;
+    gap: 6px;
+    height: 42px;
+  }
+  .signupSystems svg {
+    left: 10px;
+  }
+  .applicant time {
+    width: 100%;
+  }
+  .reviewScope {
+    grid-template-columns: 55px minmax(0, 1fr);
+    gap: 5px 8px;
+    padding: 7px 0;
+  }
+  .reviewScope select:last-child,
+  .reviewScope small {
+    grid-column: 2;
+  }
+  .reviewScope select {
+    height: 40px;
+  }
+  .signupReview .directorySubmit > span {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 440px) {
+  .signupPair {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .signupSystems > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

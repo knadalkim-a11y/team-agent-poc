@@ -21,6 +21,7 @@ MODULES = (
     "lan",
     "models",
     "service",
+    "signup",
     "storage",
     "engine/__init__",
     "engine/api_binding",

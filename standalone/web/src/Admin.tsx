@@ -1,3 +1,5 @@
+import { SignupReview } from './SignupReview'
+import type { Approval, Applications } from './SignupReview'
 import { useConfirmation } from './Confirmation'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -29,7 +31,7 @@ type Access = {
   factory_id: string
   revision: number
 }
-type Directory = {
+type Directory = Applications & {
   users: (Member & { provisioned: boolean })[]
   groups: Team[]
   services: (Item & { configured: boolean })[]
@@ -41,12 +43,14 @@ type Directory = {
 }
 const areas = {
   users: '구성원',
+  requests: '가입 승인',
   groups: '그룹',
   factories: '공장',
   access: '업무 권한',
   services: '서비스 연결',
 }
 type Area = keyof typeof areas
+type Editable = Exclude<Area, 'requests'>
 const roles = [
   ['viewer', '조회', '게시한 절차와 공유받은 기록 열람'],
   ['participant', '수행', '회차 시작과 작업 수행'],
@@ -65,6 +69,13 @@ function principal(data: Directory, grant: Access) {
 }
 function list(data: Directory, area: Area): Row[] {
   switch (area) {
+    case 'requests':
+      return data.requests.map((item) => ({
+        id: item.id,
+        title: item.name,
+        subtitle: item.email,
+        info: item.systems.map((id) => (id === 'COMMON' ? '공통' : id)).join(' · '),
+      }))
     case 'users':
       return data.users.map((person) => ({
         id: person.id,
@@ -119,7 +130,7 @@ function list(data: Directory, area: Area): Row[] {
   }
 }
 
-async function save(client: Client, data: Directory, area: Area, id: string, values: FormData) {
+async function save(client: Client, data: Directory, area: Editable, id: string, values: FormData) {
   const read = (field: string) => String(values.get(field) || '').trim()
   const item = data[area].find((entry) => entry.id === id)
   const expected_revision = item?.revision || 0
@@ -204,7 +215,17 @@ function CopyValue({ text, label }: { text: string; label: string }) {
   )
 }
 
-function Fields({ data, area, id, actor }: { data: Directory; area: Area; id: string; actor: string }) {
+function Fields({
+  data,
+  area,
+  id,
+  actor,
+}: {
+  data: Directory
+  area: Editable
+  id: string
+  actor: string
+}) {
   const user = data.users.find((row) => row.id === id)
   const group = data.groups.find((row) => row.id === id)
   const factory = data.factories.find((row) => row.id === id)
@@ -507,9 +528,45 @@ export default function Admin({
     notify('')
     warn('')
   }
+  const application = data?.requests.find((item) => item.id === edit)
+  async function decide(approval?: Approval) {
+    if (locks.pending || !application || !data) return
+    if (
+      !approval &&
+      !(await ask(
+        '가입 신청을 반려할까요?',
+        application.name + '님의 신청과 비밀번호가 삭제됩니다. 같은 이메일로 다시 신청할 수 있습니다.',
+        '신청 반려',
+        true,
+      ))
+    )
+      return
+    if (!mounted.current || locks.pending) return
+    locks.pending = true
+    submit(true)
+    warn('')
+    try {
+      await client.call('admin/signup', {
+        id: application.id,
+        decision: approval ? 'approve' : 'reject',
+        ...approval,
+      })
+      if (!mounted.current) return
+      locks.dirty = false
+      notify(application.name + '님의 가입 신청을 ' + (approval ? '승인했습니다.' : '반려했습니다.'))
+      select(undefined)
+      search('')
+      reload((v) => v + 1)
+    } catch (failure) {
+      warn(message(failure))
+    } finally {
+      locks.pending = false
+      submit(false)
+    }
+  }
   async function handle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (locks.pending || edit === undefined || !data) return
+    if (locks.pending || edit === undefined || !data || area === 'requests') return
     locks.pending = true
     submit(true)
     warn('')
@@ -569,7 +626,22 @@ export default function Admin({
             확인했습니다
           </button>
         </div>
-      ) : edit !== undefined && data ? (
+      ) : area === 'requests' && data && application ? (
+        <SignupReview
+          key={application.id}
+          application={application}
+          groups={data.approval_groups}
+          factories={data.factories}
+          roleNames={roleNames}
+          saving={saving}
+          error={error}
+          back={() => start()}
+          decide={decide}
+          dirty={() => {
+            locks.dirty = true
+          }}
+        />
+      ) : edit !== undefined && data && area !== 'requests' ? (
         <form
           className="directoryForm"
           onSubmit={handle}
@@ -619,6 +691,12 @@ export default function Admin({
                 }}
               >
                 {areas[key]}
+                {key === 'requests' && !!data?.requests.length && (
+                  <>
+                    <span className="signupCount">{data.requests.length}</span>
+                    <span className="visuallyHidden">건 대기</span>
+                  </>
+                )}
               </button>
             ))}
           </nav>
@@ -642,10 +720,12 @@ export default function Admin({
             >
               <RefreshCw className={loading ? 'turn' : ''} size={16} />
             </button>
-            <button className="btn primary" disabled={!data || loading} onClick={() => start('')}>
-              <Plus size={15} />
-              {areas[area]} 추가
-            </button>
+            {area !== 'requests' && (
+              <button className="btn primary" disabled={!data || loading} onClick={() => start('')}>
+                <Plus size={15} />
+                {areas[area]} 추가
+              </button>
+            )}
           </div>
           {note && (
             <p className="directoryNote" role="status">
@@ -681,7 +761,13 @@ export default function Admin({
               </button>
             ))}
             {!rows.length && !loading && !error && (
-              <p className="findEmpty">{query ? '검색 결과가 없습니다.' : '등록된 항목이 없습니다.'}</p>
+              <p className="findEmpty">
+                {query
+                  ? '검색 결과가 없습니다.'
+                  : area === 'requests'
+                    ? '승인을 기다리는 가입 신청이 없습니다.'
+                    : '등록된 항목이 없습니다.'}
+              </p>
             )}
           </div>
         </>

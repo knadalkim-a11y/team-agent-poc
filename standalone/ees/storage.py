@@ -34,7 +34,7 @@ def check_directory(data: Path) -> None:
 
 
 @contextmanager
-def transaction(path: Path, *, write: bool = False, create: bool = False):
+def transaction(path: Path, *, write: bool = False, create: bool = False, work: Path | None = None):
     """A missing file must not silently become an empty database at startup."""
     mode = "rwc" if create else "rw"
     db = sqlite3.connect(path.resolve().as_uri() + "?mode=" + mode, uri=True, isolation_level=None, timeout=5)
@@ -42,6 +42,9 @@ def transaction(path: Path, *, write: bool = False, create: bool = False):
     try:
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA foreign_keys=ON")
+        if work is not None:
+            # An approval must commit the account, memberships and direct grants together.
+            db.execute("ATTACH DATABASE ? AS work", (work.resolve().as_uri() + "?mode=rw",))
         if not write:
             db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
