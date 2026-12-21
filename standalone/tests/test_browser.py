@@ -1089,6 +1089,18 @@ def test_multiple_fields_between_same_jobs(app):
     expect(page.locator(".taskWires > g")).to_have_count(1)
     fields.first.click()
     expect(fields).to_have_count(4)
+    # Finder and browser history change the job without going through the tree.
+    fields.nth(1).click()
+    expect(fields).to_have_count(2)
+    page.keyboard.press("Control+k")
+    page.locator(".finder input").fill("수명 기준 조회")
+    page.keyboard.press("Enter")
+    expect(page.locator(".taskStep.chosen")).to_contain_text("허용 사용 횟수")
+    expect(fields).to_have_text(["분류 코드", "기준 ID"])
+    fields.last.click()
+    expect(fields).to_have_count(1)
+    page.go_back()
+    expect(fields).to_have_text(["분류 코드", "대상 ID", "필드 2개", "라인 코드"])
 
 
 def test_long_graph_and_phone_drilldown(app):

@@ -644,6 +644,9 @@ function ProcedureBook({ proc, job, reader, pick, detail, close }) {
   const [tree, showTree] = useState(false)
   const [stageId, setStage] = useState(proc.stages[0]?.id)
   const [filter, setFilter] = useState({})
+  // Finder and history can change jobs without select(). Clear the old filter
+  // before the new task and its neighbours are measured for scrolling.
+  if (filter.jobId && filter.jobId !== job?.id) setFilter({})
   const links = useMemo(() => taskLinks(reader ? null : job, filter), [job, reader, filter])
   const small = (width || window.innerWidth) < 540
   const focused = wide && !reader
@@ -667,7 +670,7 @@ function ProcedureBook({ proc, job, reader, pick, detail, close }) {
       )
         return
       if (focused) setWide(false)
-      else if (filter.field) setFilter({ call: filter.call })
+      else if (filter.field) setFilter({ ...filter, field: null })
       else if (job && !reader) select(null)
     }
     document.addEventListener('keydown', escape)
@@ -696,7 +699,7 @@ function ProcedureBook({ proc, job, reader, pick, detail, close }) {
           links={links}
           pick={select}
           filter={filter}
-          changeFilter={setFilter}
+          changeFilter={(next) => setFilter({ ...next, jobId: job.id })}
           stageChanged={setStage}
           expand={() => setWide(!wide)}
           wide={wide}
