@@ -17,6 +17,7 @@ from zipfile import BadZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ees_upgrade as upgrade
 import ees_workflow_archive as archive
+import ees_workflow_recovery as recovery
 
 # Import the shared validator without putting standalone/tests ahead of the root test suite.
 sys.path.insert(0, str(upgrade.ROOT))
@@ -119,6 +120,7 @@ class Workflow:
     def __init__(self, root, python, timeout=120, port=PORT, *, config=None):
         self.config = config
         self.recovery = None
+        self.native_exit = None
         self.launch_instance = None
         self.root = manager.states._safe(root, exists=False)
         self.python, self.timeout, self.port = python, timeout, port
@@ -246,8 +248,7 @@ class Workflow:
             marker.unlink(missing_ok=True)
             raise
 
-    def native_state(self):
-        """Return the verified restart inputs. Never infer process ownership from a port."""
+    def native_inputs(self):
         config = self.config
         registry = manager.read_registry(config)
         manager.require_idle(registry)
@@ -257,6 +258,11 @@ class Workflow:
         env = manager.states.runtime_environment(config)
         manager.selected_program(config, registry)
         manager.selected_environment(config, registry["current"], env)
+        return registry, env
+
+    def native_state(self):
+        """Normal handover and restore always require a live, healthy registered server."""
+        registry, env = self.native_inputs()
         if registry.get("process"):
             self.verify_native(registry["process"])
         return registry, env
@@ -278,9 +284,14 @@ class Workflow:
         manager.start_selected(self.config, registry["current"], env, registry,
                                health_timeout=self.timeout)
 
-    def stop_native(self, registry):
+    def stop_native(self, registry, first_team):
         self.stage = "native_stop"
-        manager.stop_registered(self.config, registry, upgrading=True)
+        try:
+            manager.stop_registered(self.config, registry, upgrading=True)
+        except manager.processes.ProcessError as error:
+            if error.reason == "stop_timeout" and first_team:
+                recovery.remember_timeout(self, registry, first_team)
+            raise
         manager.require_stopped(self.config, registry)
         self.stage = "native_backup"
         registry["last_backup"] = manager.states.backup_state(self.config)
@@ -397,7 +408,7 @@ class Workflow:
                     self.stage = "native_preflight"
                     local_interface(team["host"])
                     self.verify_native(native[0].get("process"))
-                self.stop_native(native[0])
+                self.stop_native(native[0], None if previous else team)
             if team:
                 self.stage = "workflow_port"
                 manager.require_free_port(team)
@@ -435,8 +446,9 @@ class Workflow:
                 self.recover(previous, running, None)
             raise
 
-    def run(self, action, config, commit, *, handover=False, trust_registered=False):
-        if trust_registered and not (handover and action == "upgrade"):
+    def run(self, action, config, commit, *, handover=False, trust_registered=False, recover_stop=False):
+        if ((trust_registered and not (handover and action == "upgrade"))
+                or (recover_stop and not trust_registered)):
             raise Error("invalid_action")
         self.config = config
         if action == "return-native":
@@ -462,8 +474,12 @@ class Workflow:
                 raise Error("checkout_changed")
             self.stage = "workflow_address"
             saved = (self.current() or {}).get("team")
+            if recover_stop and config["host"] == "0.0.0.0":
+                raise Error("native_recovery_fixed_address_required")
             selected = team_address(config, saved, trust_registered=trust_registered) if handover else saved
-            if selected and selected.get("registered") and selected != saved:
+            if recover_stop:
+                interrupted = recovery.preflight(self, selected)
+            elif selected and selected.get("registered") and selected != saved:
                 self.stage = "native_preflight"
                 self.verify_native(manager.read_registry(config).get("process"))
             self.stage = "workflow_select"
@@ -480,7 +496,10 @@ class Workflow:
             if selected:
                 receipt["team"] = selected
             upgrade.checkout(commit)
-            self.apply(receipt, handover=handover, trust_registered=trust_registered)
+            if recover_stop:
+                recovery.resume(self, receipt, interrupted)
+            else:
+                self.apply(receipt, handover=handover, trust_registered=trust_registered)
         active = self.current() or {}
         process = self.inspect()
         if process and (process["commit"] != active.get("commit")
@@ -501,6 +520,7 @@ def main():
     parser.add_argument("action", choices=("upgrade", "start", "status", "stop", "restore", "return-native"))
     parser.add_argument("--use-existing-address", action="store_true")
     parser.add_argument("--trust-registered-intranet", action="store_true")
+    parser.add_argument("--recover-native-stop", action="store_true")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--commit")
     parser.add_argument("--timeout", type=int, default=120)
@@ -518,9 +538,12 @@ def main():
                 raise Error("operator_busy")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout)
             result = server.run(args.action, config, args.commit, handover=args.use_existing_address,
-                                trust_registered=args.trust_registered_intranet)
+                                trust_registered=args.trust_registered_intranet,
+                                recover_stop=args.recover_native_stop)
         if args.summary:
             where = "address=existing" if result["address"] == "existing" else "url=" + result["url"]
+            if server.native_exit:
+                where = f"native={server.native_exit} backup=verified " + where
             print("EES result=ok edition={} commit={} running={} {}".format(
                 result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
         else:
@@ -530,8 +553,12 @@ def main():
             http.client.HTTPException, subprocess.SubprocessError) as error:
         stage = server.stage if server else "configuration"
         code = getattr(error, "code", None) or "operation_failed"
-        recovery = f" recovered={server.recovery}" if server and server.recovery else ""
-        print(f"EES result=failed edition=71 stage={stage} code={code}{recovery}")
+        if isinstance(error, manager.processes.ProcessError):
+            code = error.reason or code
+        detail = f" recovered={server.recovery}" if server and server.recovery else ""
+        if server and server.native_exit:
+            detail += f" native={server.native_exit}"
+        print(f"EES result=failed edition=71 stage={stage} code={code}{detail}")
         return 1
 
 

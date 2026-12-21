@@ -5,13 +5,14 @@ import json
 from pathlib import Path
 import secrets
 import socket
+import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ees_workflow_control import Workflow, archive, manager, team_address, team_origin
+from ees_workflow_control import Workflow, archive, manager, recovery, team_address, team_origin
 
 
 def require(condition):
@@ -148,6 +149,52 @@ def check_handover(server, receipt, email, password, *, registered=False):
     print("Workflow team address verified: port handover, host, origin, employee, restart, return", mode)
 
 
+def check_stop_recovery(root, outer, sha, host, email, password):
+    """On Windows exercise one disposable process, the real backup and the packaged server."""
+    with socket.socket() as sock:
+        sock.bind((host, 0))
+        config = dict(host=host, port=sock.getsockname()[1], state_root=str(root), source_python=sys.executable)
+    address = dict(team_address(config), registered=True)
+    app = root / "interrupted"
+    app.mkdir()
+    server = Workflow(app, sys.executable, timeout=45, config=config)
+    target = dict(server.prepare(outer, sha), team=address)
+    with subprocess.Popen([sys.executable, "-I", "-S", "-c", "import time; time.sleep(120)"],
+                          creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, stdin=subprocess.DEVNULL) as child:
+        try:
+            identity = dict(manager.processes._identity(child.pid), group_id=child.pid, host=host, port=config["port"])
+            registry = dict(schema_version=2, phase="idle", process=identity, current={},
+                            customization=dict(active=None, previous=None, pending=None))
+            manager.record(config, registry, "process_started")
+            timeout = manager.processes.ProcessError("Synthetic timeout", reason="stop_timeout")
+            with manager.locked(config, track_owner=True), \
+                    patch.object(manager.states, "runtime_environment", return_value={}), \
+                    patch.object(manager, "selected_program"), patch.object(manager, "selected_environment"), \
+                    patch.object(manager.states, "backup_state", return_value={"verified": True}) as backup, \
+                    patch.object(server, "verify_native"), patch.object(manager, "stop_registered", side_effect=timeout):
+                try:
+                    server.apply(target, handover=True, trust_registered=True,
+                                 test_input=f"{email}\n{password}\n".encode())
+                except manager.processes.ProcessError as error:
+                    require(error is timeout and server.stage == "native_stop")
+                else:
+                    raise RuntimeError("A timeout started an application without recovery")
+                require(child.poll() is None and not server.current() and not backup.called)
+                verified = recovery.preflight(server, address)
+                with patch.object(recovery, "confirm") as approve:
+                    recovery.resume(server, target, verified)
+                approve.assert_called_once_with(True)
+                require(child.wait(timeout=10) is not None and server.native_exit == "terminated")
+                require(backup.call_count == 1 and manager.read_registry(config)["process"] is None)
+                require(len(list(app.glob("backup-*/accounts.sqlite3"))) == 1)
+                browse(server, sha, email, password)
+        finally:
+            if child.poll() is None:
+                child.terminate()  # Only the test's own Popen handle.
+            server.stop()
+    print("Workflow stop recovery verified: disposable Windows process, preserved admin, login on same port")
+
+
 def check(folder, sha, *, team=False):
     with tempfile.TemporaryDirectory(prefix="ees-71-") as temp:
         root = Path(temp)
@@ -182,6 +229,8 @@ def check(folder, sha, *, team=False):
                     check_handover(fixed, fixed.prepare(outer, sha), email, password, registered=True)
                 finally:
                     fixed.stop()
+                if sys.platform == "win32":
+                    check_stop_recovery(root, outer, sha, fixed.config["host"], email, password)
             server.stop()
             require(not server.run("status", server.config, None)["running"])
             # Never start a modified tree or a different commit's package.

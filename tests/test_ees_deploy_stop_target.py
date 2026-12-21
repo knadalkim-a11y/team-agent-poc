@@ -70,6 +70,15 @@ class TargetTests(unittest.TestCase):
         self.assertEqual(result, {'target': {**self.child, 'group_id': 100}, 'parent': self.parent})
         self.base_probe.assert_called_once_with(self.source)
 
+    def test_approved_target_does_not_follow_a_new_child_or_switch_to_the_parent(self):
+        selected = target.resolve_server_target(self.parent, self.source)
+        self.identities[101] = dict(self.child, created_at='1002')
+        for snapshot in ({100: 99, 101: 100}, {100: 99}):
+            self.snapshot.return_value = snapshot
+            with self.assertRaises(target.processes.ProcessError):
+                target.terminate_server_target(self.parent, self.source, expected=selected)
+        self.terminate.assert_not_called()
+
     def test_wrong_parent_identity_or_runtime_cannot_select_any_process(self):
         cases = [({**self.parent, 'created_at': '1009'}, self.source),
                  ({**self.parent, 'group_id': 5}, self.source),

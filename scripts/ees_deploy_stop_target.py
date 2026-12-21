@@ -170,7 +170,7 @@ def resolve_server_target(identity, source_python):
     return {'target': target, 'parent': parent}
 
 
-def terminate_server_target(identity, source_python, timeout=10):
+def terminate_server_target(identity, source_python, timeout=10, *, expected=None):
     """Terminate one resolved process and confirm any waiting launcher exits.
 
     There is no fallback kill, tree signal, or second termination. Unknown
@@ -181,6 +181,8 @@ def terminate_server_target(identity, source_python, timeout=10):
             or not 0 < timeout <= 60):
         raise _failure('Use a recovery timeout greater than zero and no more than 60 seconds.')
     selected = resolve_server_target(identity, source_python)
+    if expected is not None and selected != expected:
+        raise _failure('The approved server changed; no process was terminated.')
     target, parent = selected['target'], selected['parent']
     if target is None:
         return False
