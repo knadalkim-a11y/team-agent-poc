@@ -175,6 +175,40 @@ def _json_media(content):
     return None
 
 
+def _input_details(schema, param):
+    details = {}
+    if schema.get("format") == "date":
+        details["format"] = "date"
+    hint = param.get("description") or schema.get("description")
+    if hint:
+        details["hint"] = string(hint, 1024)
+    if schema.get("enum"):
+        options = schema["enum"]
+        details["enum"] = options
+        # OpenAPI 3.1 Schema.examples is an array of sample values. Only
+        # Parameter.examples maps example names to labeled Example Objects.
+        examples = param.get("examples")
+        if schema is param or not isinstance(examples, dict):
+            return details
+        meanings = {}
+        for entry in examples.values():
+            if (
+                isinstance(entry, dict)
+                and entry.get("summary")
+                and "value" in entry
+                and entry["value"] in options
+            ):
+                meanings.setdefault(entry["value"], set()).add(string(entry["summary"], 180))
+        aliases = [
+            {"value": v, "text": next(iter(names))}
+            for v, names in meanings.items()
+            if len(names) == 1 and "" not in names
+        ]
+        if aliases:
+            details["aliases"] = aliases
+    return details
+
+
 def _fields(schema, prefix=""):
     fields = []
     for key, prop in schema.get("properties", {}).items():
@@ -186,6 +220,8 @@ def _fields(schema, prefix=""):
             fields.extend(_fields(prop, path + "."))
         else:
             fields.append({"path": path, "label": prop.get("title") or key, "type": kind})
+            if prop.get("nullable") is True or isinstance(prop.get("type"), list) and "null" in prop["type"]:
+                fields[-1]["nullable"] = True
     return fields
 
 
@@ -243,6 +279,7 @@ def _compile(doc, endpoint, method, item, op, source_url, budget):
                 "type": _schema_type(schema),
                 "label": schema.get("title") or p.get("description") or wire,
                 "required": bool(p.get("required")),
+                **_input_details(schema, p),
             }
         )
     if re.findall(r"\{([^{}]+)\}", endpoint) and set(re.findall(r"\{([^{}]+)\}", endpoint)) != {
@@ -265,6 +302,7 @@ def _compile(doc, endpoint, method, item, op, source_url, budget):
                         "type": _schema_type(prop),
                         "label": prop.get("title") or key,
                         "required": bool(body.get("required") and key in schema.get("required", [])),
+                        **_input_details(prop, prop),
                     }
                 )
         else:

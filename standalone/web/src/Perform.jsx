@@ -183,12 +183,19 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
   }, [run?.id, running])
   async function send(command, base = run) {
     serial.current++
-    const result = await bridge.submit({
-      ...command,
-      run_id: run.id,
-      expected_revision: base.revision,
-      ...trialKey,
-    })
+    let result
+    try {
+      result = await bridge.submit({
+        ...command,
+        run_id: run.id,
+        expected_revision: base.revision,
+        ...trialKey,
+      })
+    } catch (err) {
+      // A failed read can leave a saved attempt even when the command returned HTTP 400.
+      if (command.action === 'execute_job' && err.status === 400) await read(run.id, true)
+      throw err
+    }
     locks.dirty = false
     if (result.run?.id === run.id) setRun(result.run)
     const current = await read(run.id, true)
@@ -691,6 +698,9 @@ function Run(props) {
                         {j.no} {j.node.name}
                       </b>
                       <small>{j.node.instructions || j.node.description}</small>
+                      {j.node.manual_outputs?.length > 0 && (
+                        <small>직접 확인 · {j.node.manual_outputs.join(' · ')}</small>
+                      )}
                       {j.node.completion?.rule && <small>완료 기준 · {j.node.completion.rule}</small>}
                     </span>
                     <ChevronRight size={15} />

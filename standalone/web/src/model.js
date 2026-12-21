@@ -91,6 +91,19 @@ export const date = (value) => {
   )
 }
 
+// A task can name the same column differently on each use of a shared API.
+function operationForUse(api, contracts) {
+  if (!api || api.restricted) return null
+  const op = contracts.get(keyOf(api))
+  if (!op || !api.output_labels) return op
+  return {
+    ...op,
+    fields: op.fields.map((f) =>
+      Object.hasOwn(api.output_labels, f.path) ? { ...f, label: api.output_labels[f.path] } : f,
+    ),
+  }
+}
+
 function buildProcedure(def, contracts) {
   const stages = def.stages.map((stage, i) => ({
     ...stage,
@@ -101,7 +114,7 @@ function buildProcedure(def, contracts) {
       stageId: stage.id,
       stage: stage.name,
       stageNo: i + 1,
-      op: node.api && !node.api.restricted ? contracts.get(keyOf(node.api)) : null,
+      op: operationForUse(node.api, contracts),
       sources: [],
       targets: [],
       requires: [],
@@ -120,7 +133,7 @@ function buildProcedure(def, contracts) {
         ...job,
         connections: undefined,
         api,
-        op: api.restricted ? null : contracts.get(keyOf(api)),
+        op: operationForUse(api, contracts),
         id: job.id + '~' + api.connection_id,
         ownerId: job.id,
         order: index + 1,

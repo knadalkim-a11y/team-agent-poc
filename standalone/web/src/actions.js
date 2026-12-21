@@ -312,6 +312,17 @@ export function setSource(node, field, value) {
   reconcile(node)
 }
 export function runInputType(field) {
+  if (field.enum?.length) {
+    return {
+      type: field.type === 'string' ? 'single' : inputTypes[field.type],
+      options: field.enum.map((id) => {
+        const alias = field.aliases?.find((o) => o.value === id)?.text
+        const name = typeof id === 'boolean' ? (id ? '예' : '아니요') : String(id)
+        return { id, name: alias ? alias + ' (' + id + ')' : name }
+      }),
+    }
+  }
+  if (field.format === 'date') return { type: 'text', format: 'date' }
   return field.type === 'string' && field.options?.length
     ? { type: 'single', options: field.options }
     : { type: inputTypes[field.type] }

@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from . import api_http
 from .authoring import WorkflowError
-from .connections import ReadGroup
+from .connections import ReadGroup, check_read_outputs
 from .definition import TOOL_CONNECTION_MESSAGE, tool_connection_required
 
 INTENT_TTL = 120
@@ -265,6 +265,68 @@ class OperationsRuntime:
             }
         fail("api_binding_required", "기존 도구를 등록된 API로 연결하고 새 회차에서 실행해 주세요.")
 
+    async def _api_probe(self, actor, groups, body):
+        """Test an unsaved contract once, under an explicit service identity."""
+        from .api_catalog import normalize
+
+        if value(actor, "role") != "admin":
+            fail("admin_required", "관리자만 등록 전 조회를 실행할 수 있습니다.")
+        raw = body.get("api")
+        if not isinstance(raw, dict) or not raw.get("service_id"):
+            fail("api_service_unconfigured", "관리 설정에서 허용한 서비스를 선택하세요.")
+        service_id = identifier(raw["service_id"])
+        catalog = self.service.api_catalog
+        operation = normalize(raw, service_id)
+        catalog._check_provider(None, operation)
+        if not catalog._allowed(operation, groups):
+            fail("api_forbidden", "이 API를 사용할 그룹 권한을 확인하세요.")
+        arguments = clean(body.get("arguments", {}))
+        discover = body.get("discover") is True
+        if service_id not in api_http._registry():
+            fail("api_service_unconfigured", "관리 설정에서 이 서비스의 허용 주소를 먼저 연결하세요.")
+        api_http.authorize_service(operation, actor)
+        with self.service._db(write=True) as db:
+            service = catalog._service(db, service_id)
+            if self._receipt(db, actor, body) is not None:
+                fail("api_probe_conflict", "이미 요청한 시험입니다. 다시 조회하려면 시험 조회를 다시 누르세요.")
+            self._remember(db, actor, body, {"ok": True})
+            self._event(db, service_id, actor, "api_probe", {"method": operation["method"], "discover": discover})
+        reply = clean(
+            await api_http.invoke_http(
+                operation,
+                arguments,
+                actor,
+                discover=discover,
+                preview=operation["method"] not in api_http.READ_METHODS,
+            )
+        )
+        actor, caps, groups = await self._actor(actor)
+        if not caps["is_admin"] or not catalog._allowed(operation, groups):
+            fail("api_forbidden", "시험 권한이 변경되었습니다.")
+        with self.service._db() as db:
+            if service != catalog._service(db, service_id):
+                fail("api_service_changed", "서비스가 바뀌었습니다. 다시 선택하세요.")
+        api_http.authorize_service(operation, actor)
+        return self._test_outcome(reply)
+
+    @staticmethod
+    def _test_outcome(result):
+        if result["status"] in ("succeeded", "partial", "preview"):
+            return {"ok": True, "result": result}
+        status = result.get("http_status")
+        message = "조회에 실패했습니다. 서비스와 조회 조건을 확인하세요."
+        if status in (401, 403):
+            message = "서버의 사용자 인증과 서비스 접근 권한을 확인하세요."
+        elif status == 404:
+            message = "서비스에서 경로를 찾지 못했습니다. 허용 주소와 요청 경로를 확인하세요."
+        if status:
+            message = f"HTTP {status} · {message}"
+        return {
+            "ok": False,
+            "error": {"code": (result.get("error") or {}).get("code", "api_read_failed"), "message": message},
+            "result": result,
+        }
+
     async def _api_test(self, actor, groups, body):
         if value(actor, "role") != "admin":
             fail("admin_required", "관리자만 API 시험을 실행할 수 있습니다.")
@@ -289,11 +351,23 @@ class OperationsRuntime:
                 },
             )
         try:
+            chosen = body.get("outputs")
+            fields = {item["path"] for item in operation["fields"]}
+            if chosen is not None and (
+                not isinstance(chosen, list)
+                or len(chosen) > len(fields)
+                or not all(isinstance(key, str) and key in fields for key in chosen)
+                or len(chosen) != len(set(chosen))
+            ):
+                fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
             result = await api_http.invoke_http(
-                operation, arguments, actor, preview=operation["method"] not in api_http.READ_METHODS
+                operation,
+                arguments,
+                actor,
+                preview=operation["method"] not in api_http.READ_METHODS,
+                **({"outputs": chosen} if chosen is not None else {}),
             )
-            result = clean(result)
-            outcome = {"ok": result["status"] in ("succeeded", "partial", "preview"), "result": result}
+            outcome = self._test_outcome(clean(result))
         except WorkflowError as error:
             outcome = {"ok": False, "error": {"code": error.code, "message": error.message}}
         actor, _, groups = await self._actor(actor)
@@ -310,9 +384,21 @@ class OperationsRuntime:
                 "api_test",
                 {"version": ref["version"], "status": outcome.get("result", {}).get("status", "failed")},
             )
+            # A workbench trial is a one-use view. Keep the receipt for replay protection,
+            # but never cache its rows, arguments or failure details. Older clients retain
+            # the original idempotent reply contract.
+            receipt = outcome
+            if body.get("transient") is True:
+                receipt = {
+                    "ok": False,
+                    "error": {
+                        "code": "api_probe_conflict",
+                        "message": "이미 완료한 시험입니다. 다시 조회하세요.",
+                    },
+                }
             db.execute(
                 "UPDATE work_operation_receipts SET outcome=? WHERE actor=? AND request_id=? AND payload_hash=?",
-                (dump(outcome), value(actor, "id"), body["request_id"], digest(body)),
+                (dump(receipt), value(actor, "id"), body["request_id"], digest(body)),
             )
         return outcome
 
@@ -346,6 +432,8 @@ class OperationsRuntime:
                     self._refuse_try_request(run)
                 if action.startswith("request_"):
                     fail("try_not_supported", "시험에서는 할 수 없어요.")
+        if action == "api_probe":
+            return await self._api_probe(actor, groups, body)
         if action == "api_test":
             return await self._api_test(actor, groups, body)
         if str(action).startswith("api_"):
@@ -1326,7 +1414,9 @@ class OperationsRuntime:
                 result = await api_http.invoke_http(
                     api_operation, arguments, actor, outputs=job["api_binding"]["outputs"]
                 )
-                result = clean(result)
+                result = clean(
+                    check_read_outputs(job, result, [(job["api_binding"], api_operation, result["items"])])
+                )
                 if job.get("result_block") == "human_confirm":
                     for item in result["items"]:
                         item["required"] = False

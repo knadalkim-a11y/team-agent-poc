@@ -366,6 +366,25 @@ def definition_check(definition, complete=True):
                 errors.append(f"{key}: 하위 작업을 추가해 주세요.")
             continue
         jobs.append(node)
+        wanted = node.get("requested_outputs", [])
+        if (
+            not isinstance(wanted, list)
+            or len(wanted) > 100
+            or any(not isinstance(label, str) or not label.strip() or len(label) > 64 for label in wanted)
+        ):
+            errors.append(f"{key}: 필요한 결과 이름은 64자 이내로 100개까지 적어 주세요.")
+        manual = node.get("manual_outputs", [])
+        if (
+            not isinstance(manual, list)
+            or manual
+            and (
+                not isinstance(wanted, list)
+                or len(manual) > len(wanted)
+                or any(not isinstance(label, str) or label not in wanted for label in manual)
+                or node.get("human_confirmation") is not True
+            )
+        ):
+            errors.append(f"{key}: 직접 확인할 항목을 선택하고 담당자 확인을 켜 주세요.")
         judgments = node.get("judgments", definition.get("judgments", []))
         if (
             not isinstance(judgments, list)

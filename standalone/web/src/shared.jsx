@@ -264,6 +264,17 @@ export function ProcedureLink({ proc, job, sub, onClick }) {
 export function CheckLine({ job }) {
   return (
     <>
+      {job.requested_outputs?.length > 0 && (
+        <div className="check">
+          <ListChecks size={15} />
+          <b>필요한 결과</b>
+          <span>
+            {job.requested_outputs
+              .map((label) => label + (job.manual_outputs?.includes(label) ? ' (직접 확인)' : ''))
+              .join(' · ')}
+          </span>
+        </div>
+      )}
       {job.check_items?.length > 0 && (
         <div className="check">
           <ListChecks size={15} />

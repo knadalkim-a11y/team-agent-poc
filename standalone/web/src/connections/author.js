@@ -56,7 +56,7 @@ export function catalogForEditor(catalog, contracts) {
     services = new Map((catalog?.services || []).map((s) => [s.id, s.name]))
   const current = ops
     .filter((a) => a.can_use && a.state === 'active')
-    .map((a) => ({ ...a, service: services.get(a.service_id), selectable: true }))
+    .map((a) => ({ ...a, service: services.get(a.service_id) || a.service, selectable: true }))
   const pinned = [...(contracts?.values() || [])]
     .filter((old) => !current.some((a) => a.id === old.id && a.version === old.version))
     .map((a) => ({ ...a, selectable: false }))

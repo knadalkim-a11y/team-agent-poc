@@ -6,6 +6,7 @@ never a Cartesian product or an implicit pick of the first row.
 """
 
 import json
+import unicodedata
 from copy import deepcopy
 
 from . import api_http
@@ -16,6 +17,17 @@ MAX_CONNECTIONS = 16
 MAX_REQUESTS = 100
 MAX_ITEMS = 1000
 MAX_EVIDENCE = 480_000
+
+
+def _tuple_value(value):
+    # JS previews use JSON numbers and compare objects independent of key order.
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_tuple_value(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _tuple_value(v) for k, v in sorted(value.items())}
+    return value
 
 
 def _text(value, size=240):
@@ -106,7 +118,18 @@ def _shape(job):
         _require(
             isinstance(link, dict)
             and not set(link)
-            - {"id", "operation_id", "version", "inputs", "outputs", "filters", "match", "label"}
+            - {
+                "id",
+                "operation_id",
+                "version",
+                "inputs",
+                "outputs",
+                "filters",
+                "match",
+                "label",
+                "per",
+                "output_labels",
+            }
             and _id(link.get("id"))
             and link["id"] not in seen
             and _id(link.get("operation_id"))
@@ -132,6 +155,13 @@ def _shape(job):
             and link.get("match", "all") in ("any", "all"),
             "입력, 결과와 선별 조건을 확인하세요.",
         )
+        labels = link.get("output_labels", {})
+        _require(
+            isinstance(labels, dict)
+            and set(labels) <= set(outputs)
+            and all(_text(label, 180) for label in labels.values()),
+            "사용할 결과의 표시 이름을 확인하세요.",
+        )
         for name, source in inputs.items():
             _require(
                 _text(name)
@@ -151,6 +181,12 @@ def _shape(job):
                 and _text(ref["field"])
                 and ref["mode"] in ("one", "each", "batch"),
                 "결과 출처와 전달 방식을 확인하세요.",
+            )
+        if "per" in link:
+            _require(
+                link["per"] in ("row", "unique")
+                and any(src.get("result", {}).get("mode") == "each" for src in inputs.values()),
+                "각 행을 반복할 때만 조회 단위를 선택할 수 있습니다.",
             )
         for rule in rules:
             _require(
@@ -191,7 +227,7 @@ def _validate_fields(job, link, op, ports, eligible):
         target = fields[name]["type"]
         if "constant" in src:
             value = src["constant"]
-            ok = api_http._matches(value, target) and (not isinstance(value, str) or bool(value.strip()))
+            ok = api_http.valid_input(fields[name], value) and (not isinstance(value, str) or bool(value.strip()))
         elif "input" in src:
             ok = local.get(src["input"]) in {
                 "string": ("text", "single", "datetime"),
@@ -240,14 +276,76 @@ def _validate_fields(job, link, op, ports, eligible):
     ports[(job["id"], link["id"])] = output
 
 
+def _label(text):
+    return "".join(unicodedata.normalize("NFKC", text).lower().split())
+
+
+def _provided(link, operation):
+    for field in operation["fields"]:
+        path = field["path"]
+        if path in link["outputs"]:
+            yield path, {_label(field["label"]), _label(link.get("output_labels", {}).get(path, field["label"]))}
+
+
+def _needed(job):
+    manual = {_label(v) for v in job.get("manual_outputs", [])} if job.get("human_confirmation") else set()
+    return {_label(v): v for v in job.get("requested_outputs", []) if _label(v) not in manual}
+
+
+def required_output_error(job, resolved):
+    """Only selected fields on resolved, authorized versions can cover a requirement."""
+    needed = _needed(job)
+    if not needed:
+        return None
+    supplied = {k for link, op in resolved for _, labels in _provided(link, op) for k in labels}
+    missing = [v for key, v in needed.items() if key not in supplied]
+    if missing:
+        return f"{job['name']} · 필요한 결과를 연결하거나 직접 확인으로 지정하세요 · {', '.join(missing)}"
+    return None
+
+
+def check_read_outputs(job, result, responses):
+    """Keep a genuine zero-row read distinct from rows with missing required values."""
+    needed = _needed(job)
+    if not needed or result.get("status") != "succeeded":
+        return result
+    incomplete = set()
+    provided = set()
+    for link, op, items in responses:
+        if not items:
+            continue
+        for key, labels in _provided(link, op):
+            if not needed.keys() & labels:
+                continue
+            if any(item["row"].get(key) is None or not str(item["row"][key]).strip() for item in items):
+                incomplete.update(labels)
+            else:
+                provided.update(labels)
+    gaps = [label for k, label in needed.items() if k in incomplete and k not in provided]
+    if gaps:
+        return {
+            **result,
+            "status": "failed",
+            "completeness": "unknown",
+            "error": {"code": "api_result_missing", "message": "비어 있는 필수 결과 · " + ", ".join(gaps)},
+        }
+    return result
+
+
 def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
     """Pin, authorize and type-check both endpoints on save, publish and run."""
     result = []
     ports = {}
     for job_id in ordered_jobs(definition):
         job = definition["nodes"][job_id]
+        # Unresolved requirements belong in drafts. A publication needs selected
+        # fields from pinned operations or an explicit hand-off to a person.
         if "api_connections" not in job:
+            # The detailed editor resolves single API bindings in binding_errors.
+            if not for_new and "api_binding" not in job and (issue := required_output_error(job, [])):
+                result.append(issue)
             continue
+        resolved = []
         try:
             _shape(job)
             eligible = service._work_prerequisite_jobs(definition, job_id)
@@ -261,6 +359,9 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                         db, *key, groups=groups, for_new=for_new and (link["id"], *key) not in old
                     )
                 _validate_fields(job, link, op, ports, eligible)
+                resolved.append((link, op))
+            if not for_new and (issue := required_output_error(job, resolved)):
+                result.append(issue)
         except WorkflowError as exc:
             result.append(f"{job['name']} · {exc.message}")
     return result
@@ -455,19 +556,37 @@ class ReadGroup:
             return []
         count = len(next(iter(repeat.values()))) if repeat else 1
         _require(
-            count <= remaining and all(len(r) == count for r in repeat.values()),
+            all(len(r) == count for r in repeat.values()),
             "한 작업에서 100회까지 조회할 수 있습니다. 선별 조건을 좁혀 주세요.",
             "api_call_limit",
         )
+        # The whole tuple is one request. Retain every contributing row ID, including
+        # duplicates, in first-seen order. Older links always keep row semantics.
+        batches = {}
+        for index in range(count):
+            key = (
+                _dump([_tuple_value(vs[index]) for vs in repeat.values()])
+                if link.get("per") == "unique"
+                else index
+            )
+            batches.setdefault(key, []).append(index)
+            _require(
+                len(batches) <= remaining,
+                "한 작업에서 100회까지 조회할 수 있습니다. 선별 조건을 좁혀 주세요.",
+                "api_call_limit",
+            )
         calls = []
-        for i in range(count):
+        for indexes in batches.values():
+            i = indexes[0]
             values = {**fixed, **{k: vs[i] for k, vs in repeat.items()}}
             _require(
-                all(api_http._matches(v, fields[k]["type"]) for k, v in values.items()),
+                all(api_http.valid_input(fields[k], v) for k, v in values.items()),
                 "연결한 값의 자료형을 확인하세요.",
                 "api_input_type",
             )
-            calls.append((values, {k: ([ids[i]] if k in repeat else ids) for k, ids in origins.items()}))
+            calls.append(
+                (values, {k: ([ids[j] for j in indexes] if k in repeat else ids) for k, ids in origins.items()})
+            )
         return calls
 
     async def invoke(self, actor, attempt):
@@ -484,6 +603,7 @@ class ReadGroup:
             "count": 0,
             "call_count": 0,
         }
+        responses = []
         for pos, link in enumerate(self.links):
             actor, _, groups = await self.runtime._actor(actor)
             with self.service._db() as db:
@@ -498,7 +618,14 @@ class ReadGroup:
                 "received": 0,
                 "requests": [],
                 "items": [],
-                "field_labels": {f["path"]: f["label"] for f in op["fields"] if f["path"] in link["outputs"]},
+                "field_labels": {
+                    key: link.get("output_labels", {}).get(
+                        key, next(f["label"] for f in op["fields"] if f["path"] == key)
+                    )
+                    for key in link["outputs"]
+                },
+                **({"per": link["per"]} if "per" in link else {}),
+                **({"unit": op["unit"]} if op.get("unit") else {}),
                 "input_labels": {f["name"]: f["label"] for f in op["inputs"]},
             }
             history.append(data)
@@ -526,6 +653,13 @@ class ReadGroup:
                     "received": 0,
                     "count": 0,
                 }
+                if "per" in link:
+                    # All repeating inputs share the same row axis. A batch or scalar
+                    # input may have a different origin and must not affect the count.
+                    first = next(
+                        k for k, src in link["inputs"].items() if src.get("result", {}).get("mode") == "each"
+                    )
+                    meta["source_count"] = len(origins[first])
                 result["call_count"] += 1
                 data["requests"].append(meta)
                 try:
@@ -571,4 +705,6 @@ class ReadGroup:
                     "api_response_too_large",
                 )
             available[(self.job["id"], link["id"])] = data
+            responses.append((link, op, data["items"]))
+        result = check_read_outputs(self.job, result, responses)
         return clean(result)

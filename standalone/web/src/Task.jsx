@@ -109,6 +109,9 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
           <pre tabIndex={0}>{JSON.stringify(snapshot.arguments, null, 2)}</pre>
         </details>
       )}
+      {result?.error?.code === 'api_result_missing' && (
+        <p className="aMessage err">{result.error.message}</p>
+      )}
       {result &&
         !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
           <Results key={item.id} result={result} />
@@ -520,6 +523,11 @@ export default function Task({
                   <small>진행 중인 요청과 처리 결과를 먼저 확인하세요.</small>
                 )}
               </div>
+            )}
+            {node.manual_outputs?.length > 0 && (
+              <p className="aText">
+                <b>직접 확인할 항목</b> · {node.manual_outputs.join(' · ')}
+              </p>
             )}
             {[...new Set([node.instructions, node.description].filter(Boolean))].map((t, i) => (
               <p className="aText" key={i}>

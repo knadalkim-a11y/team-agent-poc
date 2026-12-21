@@ -1,19 +1,10 @@
+import { CopyValue, ConnectionHelp } from './ConnectionHelp'
 import { SignupReview } from './SignupReview'
 import type { Approval, Applications } from './SignupReview'
 import { useConfirmation } from './Confirmation'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import {
-  ChevronRight,
-  Plus,
-  RefreshCw,
-  Copy,
-  Check,
-  Search,
-  ArrowLeft,
-  LoaderCircle,
-  KeyRound,
-} from 'lucide-react'
+import { ChevronRight, Plus, RefreshCw, Search, ArrowLeft, LoaderCircle, KeyRound } from 'lucide-react'
 import { Modal } from './shared.jsx'
 import { message } from './api'
 import type { Member, Client } from './api'
@@ -182,37 +173,6 @@ async function save(client: Client, data: Directory, area: Editable, id: string,
       active: values.has('active'),
     })
   }
-}
-
-function CopyValue({ text, label }: { text: string; label: string }) {
-  const [status, setStatus] = useState('')
-  const code = useRef<HTMLElement>(null)
-  return (
-    <div className="copyValue">
-      <code ref={code}>{text}</code>
-      <button
-        className="btn"
-        type="button"
-        aria-label={label + ' ' + (status || '복사')}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(text)
-            setStatus('복사됨')
-          } catch {
-            // A PC reached over private HTTP has no secure Clipboard API.
-            const selection = window.getSelection()
-            if (selection && code.current) {
-              selection.selectAllChildren(code.current)
-              setStatus('Ctrl+C로 복사')
-            } else setStatus('직접 복사')
-          }
-        }}
-      >
-        {status === '복사됨' ? <Check size={15} /> : <Copy size={15} />}
-        {status || '복사'}
-      </button>
-    </div>
-  )
 }
 
 function Fields({
@@ -439,17 +399,23 @@ function Fields({
       return (
         <>
           {label}
-          {service && (
+          {service ? (
             <>
               <strong>서비스 ID</strong>
               <CopyValue label="서비스 ID" text={service.id} />
+              {service.configured ? (
+                <p className="formHint">
+                  서버에 허용 주소가 설정되어 있습니다. 도구에서 API를 시험 조회하세요.
+                </p>
+              ) : (
+                <ConnectionHelp service={service.id} actor={actor} />
+              )}
             </>
+          ) : (
+            <p className="formHint">
+              서비스 이름을 저장하면 운영 PC에 허용 주소를 연결하는 방법이 표시됩니다.
+            </p>
           )}
-          <p className="formHint">
-            {service?.configured
-              ? '서버에 허용 주소가 설정되어 있습니다. 도구에서 실제 API 연결을 시험하세요.'
-              : '서비스를 저장하고 이 ID를 서버의 EES_WORK_API_SERVICES에 등록하세요. 인증 키는 서버 환경에서만 관리합니다.'}
-          </p>
         </>
       )
   }

@@ -1,0 +1,72 @@
+import { useRef, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
+
+export function CopyValue({ text, label }: { text: string; label: string }) {
+  const [status, setStatus] = useState('')
+  const code = useRef<HTMLElement>(null)
+  return (
+    <div className="copyValue">
+      <code ref={code}>{text}</code>
+      <button
+        className="btn"
+        type="button"
+        aria-label={label + ' ' + (status || '복사')}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text)
+            setStatus('복사됨')
+          } catch {
+            // A PC reached over private HTTP has no secure Clipboard API.
+            const selection = window.getSelection()
+            if (selection && code.current) {
+              selection.selectAllChildren(code.current)
+              setStatus('Ctrl+C로 복사')
+            } else setStatus('직접 복사')
+          }
+        }}
+      >
+        {status === '복사됨' ? <Check size={15} /> : <Copy size={15} />}
+        {status || '복사'}
+      </button>
+    </div>
+  )
+}
+
+// Only fixed script text and server-issued identifiers can be copied to the operator.
+export function ConnectionHelp({ service, actor }: { service: string; actor: string }) {
+  const safe = /^svc-[a-f0-9]{32}$/.test(service) && /^[a-zA-Z0-9_.-]{1,120}$/.test(actor)
+  return (
+    <div className="connectionHelp">
+      <p>
+        서비스 이름을 저장했습니다. 운영 PC에서 허용 주소와 접근할 계정을 등록한 뒤 앱을 다시 시작하세요.
+      </p>
+      <details>
+        <summary>Windows 운영자용 연결 방법</summary>
+        {safe && (
+          <>
+            <p>
+              현재 계정에 조회 권한을 연결하는 명령입니다. 운영 계정의 PowerShell에서 실행하세요. 여러
+              사용자는 구성원의 사용자 ID를 쉼표로 구분해 추가할 수 있습니다.
+            </p>
+            <CopyValue
+              label="연결 명령"
+              text={`& (Join-Path $env:USERPROFILE 'team-agent-poc\\scripts\\connect-ees-api.ps1') -ServiceId '${service}' -ActorId '${actor}'`}
+            />
+            <p>
+              허용할 기본 주소와 인증 헤더 이름을 입력하세요. 인증이 없다면 헤더 이름은 Enter로 넘기세요.
+              인증이 있으면 HTTPS 주소와 사용자별 환경 변수 이름이 필요합니다.
+            </p>
+          </>
+        )}
+        <p>
+          Windows 관리 도구는 EES_WORKFLOW_API_SERVICES, 별도 실행 서버는 EES_WORK_API_SERVICES를
+          사용합니다. 키와 비밀번호는 이 화면이나 명령에 넣지 마세요.
+        </p>
+        <p>
+          작업을 저장한 뒤 같은 PowerShell에서 관리 도구의 Stop, Start를 각각 -Workflow로 실행하세요.
+          설정을 마친 뒤 도구에서 시험 조회할 수 있습니다.
+        </p>
+      </details>
+    </div>
+  )
+}

@@ -1,0 +1,645 @@
+/* Extra states for real services, permissions, network and saved versions. */
+dialog.wb76,
+div.wb76 {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: white;
+  color: var(--ink);
+  font-size: 16px;
+}
+dialog.wb76::backdrop {
+  background: white;
+}
+.wb76 .screen76.register-work {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  flex: 1;
+}
+.wb76 .live-form {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.wb76 .live-form:disabled {
+  opacity: 0.82;
+}
+.wb76 .live-intake {
+  width: min(100%, 780px);
+  margin: clamp(5px, 6vh, 72px) auto;
+  padding: clamp(20px, 3vw, 44px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.wb76 .intake-lead,
+.wb76 .live-source,
+.wb76 .live-path,
+.wb76 .live-search,
+.wb76 .live-address,
+.wb76 .horizontal,
+.wb76 .live-tick,
+.wb76 .live-directory button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.wb76 .intake-lead svg,
+.wb76 .live-verb {
+  color: var(--blue);
+}
+.wb76 .live-intake h2 {
+  font-size: 1.28rem;
+}
+.wb76 .live-intake p,
+.wb76 .input-note {
+  font-size: 0.866rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.wb76 .live-source {
+  margin: 22px 0 26px;
+  flex-wrap: wrap;
+}
+.wb76 .live-path {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.wb76 .live-intake > small {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.wb76 .live-search {
+  background: var(--pale);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 15px 0;
+}
+.wb76 .live-search input {
+  flex: 1;
+}
+.wb76 .live-directory button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  padding: 14px 10px;
+  border-radius: 8px;
+  justify-content: flex-start;
+}
+.wb76 .live-directory button[aria-pressed='true'],
+.wb76 .live-directory button:hover {
+  background: var(--tint);
+}
+.wb76 .live-directory button > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+.wb76 .live-verb {
+  font: 650 0.82rem var(--mono);
+}
+.wb76 .live-directory code,
+.wb76 .live-url {
+  color: var(--muted);
+  display: block;
+  word-break: break-all;
+}
+.wb76 .live-url {
+  margin: 12px 0 22px;
+}
+.wb76 .live-address {
+  margin-top: 12px;
+}
+.wb76 .live-address .select {
+  width: 110px;
+  flex: none;
+}
+.wb76 .live-address input {
+  flex: 1;
+}
+.wb76 .live-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  flex-basis: 100%;
+  margin: 8px 0 4px;
+}
+.wb76 .live-fields label:not(.live-tick),
+.wb76 .group-pick {
+  display: grid;
+  gap: 5px;
+  font-size: 0.83rem;
+  color: var(--text);
+}
+.wb76 .live-fields .wide {
+  grid-column: 1/-1;
+}
+.wb76 .live-tick input[type='checkbox'],
+.wb76 .reply-line input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--highlight);
+}
+.wb76 .live-fields .select,
+.wb76 .group-pick .select {
+  width: 100%;
+}
+.wb76 .group-pick {
+  margin: 0 0 12px;
+}
+.wb76 .reply-line.live-edit {
+  display: grid;
+  grid-template-columns: 22px 1fr 1fr 92px 28px;
+  gap: 6px;
+}
+.wb76 .reply-line.live-edit .field-input,
+.wb76 .reply-line.live-edit .select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+}
+.wb76 .live-unit,
+.wb76 .live-access {
+  font-size: 0.85rem;
+  margin: 10px 0;
+  color: var(--text);
+}
+.wb76 .live-access {
+  border-top: 1px solid var(--hair);
+  margin-top: 19px;
+  padding-top: 14px;
+}
+.wb76 .live-access label {
+  margin: 9px 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wb76 .live-access input:not([type='checkbox']) {
+  flex: 1;
+}
+.wb76 .live-feedback {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 12px 20px;
+  background: white;
+  border-top: 1px solid var(--line);
+}
+.wb76 .service-help {
+  padding: 14px;
+  margin: 12px 0;
+  background: var(--pale);
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  display: grid;
+  gap: 7px;
+}
+.wb76 .service-help code {
+  word-break: break-all;
+  user-select: all;
+}
+.wb76 .service-help input {
+  flex: 1;
+}
+.wb76 .reg-scroller {
+  scrollbar-gutter: stable;
+}
+.wb76 .reg-preview {
+  position: sticky;
+  top: 0;
+}
+.wb76 .reg-placeholder > div {
+  flex-wrap: wrap;
+}
+.wb76 .reg-preview .save-op {
+  flex-wrap: wrap;
+}
+.wb76 .live-form .save-op > span {
+  font-size: 0.83rem;
+  color: var(--muted);
+  flex: 1;
+}
+.wb76 .live-feedback .aMessage {
+  max-height: 22vh;
+  overflow: auto;
+}
+@media (max-width: 960px) {
+  .wb76 .reg-preview {
+    position: static;
+  }
+  .wb76 .reg-scroller {
+    scrollbar-gutter: auto;
+  }
+}
+@media (max-width: 640px) {
+  .wb76 .reply-line.live-edit {
+    grid-template-columns: 19px 1fr 80px 29px;
+  }
+  .wb76 .reply-line.live-edit .editable {
+    grid-column: 2/-1;
+  }
+  .wb76 .reply-line.live-edit .field-input {
+    grid-column: 2;
+  }
+  .wb76 .live-unit {
+    flex-wrap: wrap;
+  }
+  .wb76 .live-path {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wb76 .live-intake {
+    margin-top: 0;
+  }
+  .wb76 .live-address .select {
+    width: 88px;
+  }
+  .wb76 .reg-bar .vline {
+    display: none;
+  }
+  .wb76 .reg-bar h1 {
+    flex: 1;
+  }
+  .wb76 .reg-bar > .fill {
+    display: none;
+  }
+  .wb76 .reg-bar .btn {
+    padding: 5px 8px;
+  }
+}
+
+.wb76 .brand {
+  justify-content: flex-start;
+  height: auto;
+  padding: 0;
+}
+.wb76 .horizontal {
+  padding: 0;
+}
+.wb76 .select {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+  overflow: visible;
+  gap: 0;
+}
+.wb76 .select:focus-within {
+  outline: 0;
+}
+.wb76 .select select:focus-visible {
+  outline: 3px solid #3069df;
+  outline-offset: 1px;
+}
+.wb76 .request-def .horizontal {
+  margin: 16px 0 8px;
+}
+.wb76 .request-def .horizontal h3 {
+  margin: 0;
+}
+.wb76 .request-def + .data-row {
+  margin-top: 20px;
+  color: var(--ink);
+}
+.wb76 .reg-scroller {
+  scrollbar-gutter: auto;
+}
+.wb76 .request-line:has(.live-fields) {
+  padding-top: 10px;
+}
+.wb76 .request-line {
+  border-radius: 7px;
+}
+.wb76 .definition .live-unit {
+  padding: 0;
+  display: flex;
+}
+
+.app:has(div.wb76) > .rail {
+  display: none;
+}
+.wb76 .screen76 {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wb76 .desk:not(.mapping) .inspector {
+  width: clamp(369px, 30vw, 478px);
+}
+.wb76 .desk.wide-panel .inspector {
+  width: clamp(390px, 48vw, 810px);
+}
+.wb76 .horizontal {
+  padding: 0;
+}
+.wb76 .stage {
+  padding-bottom: 0;
+}
+.wb76 .stage:not(:last-child)::after {
+  content: none;
+}
+.wb76 .canvas-footer .check-goals {
+  color: var(--amber, #95520f);
+  white-space: nowrap;
+}
+.wb76 .outline {
+  border-width: 0 1px 0 0;
+  padding: 0;
+  border-radius: 0;
+  text-align: left;
+}
+.wb76 .history,
+.wb76 .stepper,
+.wb76 .live-actions,
+.wb76 .picker-foot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.wb76 .picker-foot {
+  flex-wrap: wrap;
+  padding: 12px 0;
+  justify-content: space-between;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.wb76 .sample-only {
+  flex-wrap: wrap;
+}
+.wb76 .live-actions {
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+.wb76 .editor-actions {
+  display: flex;
+  gap: 6px;
+}
+.wb76 .live-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.wb76 .live-filter .filter-val {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  grid-column: 1/-1;
+}
+.wb76 .live-filter .filter-val > .field-input,
+.wb76 .live-filter .filter-val > .select {
+  flex: 1;
+}
+.wb76 .live-filter .select {
+  max-width: 100%;
+}
+.wb76 .hand-check .criteria .live-tick {
+  margin: 8px 0;
+  font-size: 0.84rem;
+}
+.wb76 .task-pane .live-access {
+  margin: 0 var(--gutter) 12px;
+  border: 0;
+  padding: 8px 0;
+}
+.wb76 .task-pane .live-access summary {
+  cursor: pointer;
+}
+.wb76 .task-pane .live-access label {
+  display: grid;
+}
+.wb76 .task-pane .live-access summary {
+  padding-top: 5px;
+}
+.wb76 .live-feedback {
+  align-items: center;
+  gap: 10px;
+}
+.wb76 .live-per {
+  padding-top: 10px;
+}
+.wb76 .live-per .select {
+  font-size: 0.825rem;
+  max-width: 55%;
+}
+.wb76 .job .job-head > .iconbtn {
+  margin-left: 4px;
+}
+.wb76 .job .call-name {
+  overflow-wrap: anywhere;
+}
+.wb76 .job .rule-line > b {
+  margin-left: auto;
+}
+.wb76 .task-pane .criteria .editable {
+  max-width: 100%;
+}
+.wb76 .desk .task-pane .operation-bar .operation-choice {
+  flex: 1;
+}
+.wb76 .task-pane .lookup .source-values {
+  min-width: 0;
+}
+.wb76 .task-pane .lookup .sample-only small {
+  width: 100%;
+}
+.wb76 .lookup .output-links {
+  flex-wrap: wrap;
+}
+.wb76 .live-feedback .aMessage {
+  font-size: 0.88rem;
+}
+.wb76 .picker .pick-name strong {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.wb76 .canvas-bar .layout-switch {
+  font-size: 0.83rem;
+  color: var(--muted);
+  font-weight: 560;
+}
+@media (max-width: 1119px) {
+  .wb76 .desk:not(.mapping) .inspector {
+    width: clamp(320px, 38vw, 410px);
+  }
+  .wb76 .desk.wide-panel .inspector {
+    width: 50vw;
+  }
+}
+@media (max-width: 789px) {
+  .wb76 .desk:not(.mapping) .inspector.open-sheet {
+    width: min(423px, calc(100vw - 16px));
+  }
+  .wb76 .desk .inspector.open-sheet {
+    left: auto;
+    right: 0;
+  }
+  .wb76 .work-tools .new-doc,
+  .wb76 .work-tools .run,
+  .wb76 .work-tools .review-btn {
+    display: inline-flex;
+  }
+  .wb76 .workbar .work-tools .btn {
+    padding: 5px 9px;
+  }
+  .wb76 .work .workbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 52px;
+  }
+  .wb76 .work .workbar .work-tools {
+    margin-left: auto;
+  }
+  .wb76 .top-end .btn {
+    font-size: 0.78rem;
+    padding: 5px 8px;
+  }
+  .wb76 .top-end .btn svg {
+    display: none;
+  }
+  .wb76 .work .workbar > .fill {
+    display: none;
+  }
+  .wb76 .live-feedback:has([role='alert']) {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    z-index: 25;
+  }
+}
+@media (max-width: 570px) {
+  .wb76 .workbar .work-tools .btn {
+    font-size: 0.79rem;
+  }
+  .wb76 .work .workbar h1 {
+    min-width: 135px;
+  }
+  .wb76 .workbar .work-tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .wb76 .workbar .work-tools .history {
+    margin-right: auto;
+  }
+  .wb76 .top-end {
+    gap: 2px;
+  }
+  .wb76 .workbar .work-tools .btn span {
+    display: none;
+  }
+  .wb76 .workbar .work-tools .history .iconbtn {
+    min-width: 25px;
+    width: 25px;
+  }
+}
+
+.wb76 .picker-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: white;
+  margin-top: auto;
+  padding: 12px var(--gutter);
+}
+.wb76 .live-gap {
+  display: grid;
+  gap: 6px;
+  margin: 12px var(--gutter) 6px;
+  padding: 12px;
+  background: #fff6e7;
+  color: #86420d;
+  font-size: 0.85rem;
+  border-radius: 8px;
+}
+.wb76 .live-gap b,
+.wb76 .wanted-marks .byhand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb76 .live-gap p {
+  color: inherit;
+  margin: 0 0 2px;
+}
+.wb76 .live-gap .horizontal {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wb76 .wanted-marks .byhand {
+  font-size: 0.815rem;
+  color: #23675b;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eff9f6;
+}
+.wb76 .work > .workbar .work-tools .new-doc {
+  display: inline-flex;
+}
+@media (max-width: 450px) {
+  .wb76 .work > .workbar .work-tools > button.btn {
+    font-size: 0.77rem;
+    padding-inline: 7px;
+  }
+  .wb76 .work > .workbar .work-tools > .new-doc svg {
+    display: none;
+  }
+  .wb76 .work > .workbar > .scope .select {
+    max-width: 70px;
+  }
+}
+.wb76 .live-table label {
+  display: grid;
+  gap: 8px;
+  font-size: 0.86rem;
+  margin: 18px 0;
+}
+.wb76 .live-table textarea {
+  min-height: 108px;
+  tab-size: 16;
+}
+.wb76 .sheet-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wb76 .sheet-columns span {
+  background: #f1f5fc;
+  padding: 7px 12px;
+  border-radius: 7px;
+  display: flex;
+  gap: 9px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.wb76 .sheet-columns b {
+  color: var(--ink);
+}
+.wb76 .live-table [role='alert'] {
+  color: #a53b15;
+}

@@ -97,6 +97,13 @@ export function screened(link, row) {
       : link.filters.every((r) => matches(row, r)))
   )
 }
+export function outputFields(link, op) {
+  return link.outputs.flatMap((path) => {
+    const field = op?.fields.find((f) => f.path === path)
+    if (!field) return []
+    return [link.output_labels?.[path] ? { ...field, label: link.output_labels[path] } : field]
+  })
+}
 export function sourcesFor(previous, node, index, catalog) {
   const locals = linksOf(node).slice(0, index)
   return [...previous, { node: { ...node, api_connections: locals }, local: true }].flatMap(
@@ -115,7 +122,7 @@ export function sourcesFor(previous, node, index, catalog) {
             name: connName(link, op),
             title:
               (local ? '현재 작업' : no + ' ' + n.name) + ' · ' + (i + 1) + '. ' + connName(link, op),
-            fields: op.fields.filter((f) => link.outputs.includes(f.path)),
+            fields: outputFields(link, op),
           },
         ]
       }),
@@ -236,7 +243,9 @@ export function connectionSummary(link, op, sources) {
             s.name +
             ' → ' +
             labelOf(field) +
-            ({ each: '별', one: ' 1건', batch: ' 목록' }[src.result.mode] || '')
+            ({ each: link.per === 'unique' ? '별 한 번' : '별', one: ' 1건', batch: ' 목록' }[
+              src.result.mode
+            ] || '')
           : '결과 다시 선택',
       ]
     }

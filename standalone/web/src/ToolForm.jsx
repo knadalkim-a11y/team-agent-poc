@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import ApiEditor from './workbench/ApiEditor.jsx'
+import { useConfirmation } from './Confirmation'
 import Response from './connections/Response.jsx'
 import {
   ArrowDown,
@@ -40,6 +42,8 @@ const empty = {
 
 export default function ToolForm(props) {
   const { bridge, action, back } = props
+  const [legacy, setLegacy] = useState(false)
+  const confirm = useConfirmation()
   const info = useLoad(async (signal) => {
     const [{ api_catalog: catalog }, state] = await Promise.all([
       bridge.inspect('catalog', {}, signal),
@@ -51,6 +55,23 @@ export default function ToolForm(props) {
       throw Error('도구 명세가 변경되었습니다. 목록에서 다시 선택하세요.')
     return { catalog, current, groups: state.groups_directory || [] }
   }, [])
+  if (info.value && !legacy && (!info.value.current?.local || action.kind === 'test')) {
+    return (
+      <ApiEditor
+        {...props}
+        {...info.value}
+        advanced={async () => {
+          if (
+            props.locks.dirty &&
+            !(await confirm('상세 명세로 전환할까요?', '저장하지 않은 입력은 사라집니다.', '전환'))
+          )
+            return
+          props.locks.dirty = false
+          setLegacy(true)
+        }}
+      />
+    )
+  }
   return (
     <Modal
       title={action.kind === 'test' ? '도구 테스트' : action.apiId ? 'API 명세 관리' : 'API 등록'}

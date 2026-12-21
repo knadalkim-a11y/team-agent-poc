@@ -1,0 +1,596 @@
+import { useState, useRef } from 'react'
+import {
+  ArrowRight,
+  Braces,
+  Check,
+  ChevronLeft,
+  CircleCheck,
+  FileJson,
+  Play,
+  Plus,
+  Save,
+} from 'lucide-react'
+import { useAction, Message } from '../ActionUI.jsx'
+import { ConnectionHelp } from '../ConnectionHelp'
+import { useConfirmation } from '../Confirmation'
+import { useWork } from '../shared.jsx'
+import { readMethod } from '../connections/plan.js'
+import { responseOptions, mappedColumns } from '../connections/response.js'
+import { Btn, Select, Surface, cls } from './Controls.jsx'
+import { DocumentPicker, Columns, Parameters } from './ApiFields.jsx'
+import { ParamValue } from './Input.jsx'
+import { Results } from './Results.jsx'
+import { wireValues, rowCount } from './contract.js'
+
+const blank = {
+  method: 'GET',
+  name: '',
+  purpose: '',
+  url: '',
+  inputs: [],
+  fields: [],
+  result_path: '',
+  state: 'active',
+  group_ids: [],
+}
+const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+
+function prepare(form, discover) {
+  if (!form.service_id) throw Error('허용된 서비스를 선택하세요.')
+  if (!form.name.trim()) throw Error('API 이름을 입력하세요.')
+  if (!form.url.trim()) throw Error('서비스의 요청 경로를 입력하세요.')
+  if (form.inputs.some((p) => !p.name.trim())) throw Error('입력 설정에서 전송할 항목 이름을 입력하세요.')
+  const fields = discover
+    ? []
+    : form.fields.filter((f) => f.selected !== false).map(({ manual, selected, ...f }) => f)
+  if (fields.length > 100) throw Error('작업에서 사용할 결과를 100개 이하로 선택하세요.')
+  if (fields.some((f) => !f.path.trim())) throw Error('선택한 결과의 경로를 확인하세요.')
+  const inputs = form.inputs.map((p) => ({
+    ...p,
+    ...(p.aliases ? { aliases: p.aliases.filter((o) => o.text.trim()) } : {}),
+    ...(p.sample_match && !fields.some((f) => f.path === p.sample_match.field)
+      ? { sample_match: undefined }
+      : {}),
+  }))
+  return {
+    ...form,
+    url: form.url.trim(),
+    purpose: form.purpose.trim() || form.name.trim(),
+    inputs,
+    fields,
+    result_path: discover ? '' : form.result_path,
+  }
+}
+
+function RuntimeForm({ op, values, write }) {
+  if (!op.inputs.length) return <p className="empty-condition">별도 입력 없이 요청합니다.</p>
+  return (
+    <div className="example-inputs">
+      {op.inputs.map((p, i) => (
+        <div className={cls('test-param', p.format === 'date' && 'date-pair')} key={p.name + i}>
+          <span>
+            {p.label || p.name || '입력 ' + (i + 1)}
+            <small>{p.required ? '필수' : '선택'}</small>
+          </span>
+          <ParamValue
+            p={p}
+            value={Object.hasOwn(values, p.name) ? values[p.name] : ''}
+            onChange={(v) => write({ ...values, [p.name]: v })}
+            label={(p.label || p.name) + ' 시험값'}
+          />
+          {p.hint && <p className="input-note">{p.hint}</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
+function ServiceSetup({ item, create }) {
+  const { user } = useWork()
+  const [name, setName] = useState('')
+  if (item?.configured || item?.local) return null
+  return (
+    <div className="service-help">
+      {item ? (
+        <>
+          <strong>PC에서 허용 주소를 설정해 주세요</strong>
+          <ConnectionHelp service={item.id} actor={user.id} />
+        </>
+      ) : (
+        <>
+          <strong>먼저 API를 제공하는 서비스를 등록하세요</strong>
+          <div className="horizontal">
+            <input
+              className="field-input"
+              aria-label="서비스 이름"
+              value={name}
+              maxLength={180}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="서비스 이름"
+            />
+            <Btn icon={Plus} disabled={!name.trim()} onClick={() => create(name.trim())}>
+              서비스 등록
+            </Btn>
+          </div>
+        </>
+      )}
+      <small>허용 주소와 인증 정보는 서버 운영자가 PC에서 관리합니다.</small>
+    </div>
+  )
+}
+
+export default function ApiEditor({
+  current,
+  catalog,
+  bridge,
+  action,
+  back,
+  finish,
+  locks,
+  groups,
+  onRegistered,
+  replaceAction,
+  advanced,
+}) {
+  const request = useAction(locks)
+  const confirm = useConfirmation()
+  const { data, initial } = useWork()
+  const [services, setServices] = useState(() =>
+    catalog.services.filter((s) => !s.local || s.id === current?.service_id),
+  )
+  const [form, update] = useState(
+    () =>
+      current || {
+        ...blank,
+        service_id: services.find((s) => s.configured)?.id || services[0]?.id || '',
+      },
+  )
+  const [selecting, select] = useState(!current)
+  const [values, input] = useState(current?.test_values || {})
+  const [result, show] = useState(null)
+  const [found, setFound] = useState([])
+  const [done, saved] = useState(null)
+  const [system, setSystem] = useState(() =>
+    data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0],
+  )
+  const testing = action.kind === 'test'
+  const service = services.find((s) => s.id === form.service_id)
+  const read = readMethod(form)
+  const preview = useRef()
+  const scroller = useRef()
+  const columns = form.fields.filter((f) => f.selected !== false)
+  const clear = () => {
+    request.setNotice('')
+    request.setError('')
+    show(null)
+  }
+  function patch(changes) {
+    locks.dirty = true
+    clear()
+    if ('url' in changes || 'method' in changes || 'service_id' in changes || 'inputs' in changes) {
+      setFound([])
+      if ('url' in changes || 'method' in changes || 'service_id' in changes) input({})
+      else
+        input((prev) =>
+          Object.fromEntries(
+            changes.inputs.flatMap((p) =>
+              Object.hasOwn(prev, p.name) &&
+              form.inputs.some((old) => old.name === p.name && old.type === p.type && old.in === p.in)
+                ? [[p.name, prev[p.name]]]
+                : [],
+            ),
+          ),
+        )
+    }
+    update((prev) => ({ ...prev, ...changes }))
+  }
+  const write = (v) => {
+    clear()
+    setFound([])
+    input(v)
+  }
+  const open = (op) => {
+    const incoming = op
+      ? Object.fromEntries(Object.keys(blank).map((key) => [key, op[key] ?? blank[key]]))
+      : blank
+    patch({ ...incoming, service_id: form.service_id })
+    select(false)
+    scroller.current?.scrollTo({ top: 0 })
+  }
+  const pickGroup = (group) => {
+    patch({ result_path: group.path, fields: mappedColumns(group.columns, form.fields) })
+  }
+  const focusResult = () =>
+    requestAnimationFrame(() => preview.current?.scrollIntoView({ block: 'nearest' }))
+  async function trial(discover = false) {
+    show(null)
+    const api = prepare(form, discover)
+    const args = wireValues(api.inputs, values)
+    const response = await bridge.submit(
+      testing
+        ? {
+            action: 'api_test',
+            transient: true,
+            api_id: current.id,
+            version: current.version,
+            expected_revision: current.revision,
+            arguments: args,
+          }
+        : { action: 'api_probe', api, discover, arguments: args, expected_revision: 0 },
+    )
+    const r = response.result
+    if (r.status === 'partial') throw Error('응답 일부만 받았습니다. 범위를 좁혀 다시 조회하세요.')
+    if (discover) {
+      if (r.observed == null)
+        throw Error('이 조건에서는 결과 항목을 찾지 못했습니다. 다른 값으로 조회하세요.')
+      const groups = responseOptions(JSON.stringify(r.observed))
+      const chosen = (form.result_path && groups.find((g) => g.path === form.result_path)) || groups[0]
+      setFound(groups)
+      pickGroup(chosen)
+      request.setNotice(
+        '응답에서 ' +
+          chosen.columns.length +
+          '개 항목을 찾았습니다. 필요한 열을 고르고 다시 시험 조회하세요.',
+      )
+      return
+    }
+    show(r)
+    focusResult()
+  }
+  async function save() {
+    const api = prepare(form, false)
+    if (api.method === 'GET' && !api.fields.length) throw Error('사용할 결과 항목을 선택하세요.')
+    const command = { api, expected_revision: current?.revision || 0 }
+    if (current) {
+      const { operation } = await bridge.submit({ ...command, action: 'api_change_preview' })
+      if (
+        operation.changes.length &&
+        operation.uses.length &&
+        !(await confirm(
+          '새 판을 저장할까요?',
+          operation.uses.length +
+            '곳에서 사용하는 API입니다. 기존 절차는 연결된 판을 유지합니다. 그룹 변경과 사용 중지는 즉시 적용됩니다.',
+          '새 판 저장',
+        ))
+      )
+        return
+    }
+    const { api: item } = await bridge.submit({ ...command, action: 'api_save', repairs: [] })
+    locks.dirty = false
+    saved(item)
+    requestAnimationFrame(() => scroller.current?.scrollTo({ top: 0 }))
+  }
+  function place() {
+    if (onRegistered) return onRegistered(done)
+    replaceAction({ kind: 'new', systemId: system, addApi: done.id })
+  }
+  const close = () =>
+    done
+      ? onRegistered
+        ? onRegistered(done, true)
+        : finish({ space: 'tools', tool: done.id, tab: 'uses' }, done.name + ' 저장 완료')
+      : back()
+  const discover = () => request.run(() => trial(true))
+  const canTry = testing || !!service?.configured
+  return (
+    <Surface
+      api
+      register={!!onRegistered}
+      title={testing ? '도구 테스트' : current ? 'API 명세 관리' : 'API 등록'}
+      back={close}
+    >
+      <div className="screen76 register-work">
+        <div className="workbar reg-bar">
+          <Btn className="flat back" icon={ChevronLeft} onClick={close}>
+            {onRegistered ? '업무 절차' : '도구'}
+          </Btn>
+          <div className="vline" />
+          <h1>{testing ? 'API 시험 조회' : current ? 'API 명세 관리' : '새 API 등록'}</h1>
+          <span className="fill" />
+          {selecting ? (
+            <Btn onClick={advanced}>명세 직접 작성</Btn>
+          ) : !done && !current ? (
+            <Btn
+              icon={FileJson}
+              onClick={async () => {
+                if (
+                  !locks.dirty ||
+                  (await confirm(
+                    '문서 선택으로 돌아갈까요?',
+                    '지금 작성한 항목이 교체됩니다.',
+                    '돌아가기',
+                  ))
+                ) {
+                  clear()
+                  select(true)
+                }
+              }}
+            >
+              API 문서 열기
+            </Btn>
+          ) : !done && current && !testing ? (
+            <Btn onClick={advanced}>상세 명세</Btn>
+          ) : null}
+        </div>
+        <div className="reg-scroller scroll" ref={scroller}>
+          <fieldset className="live-form" disabled={request.pending}>
+            {selecting ? (
+              <DocumentPicker
+                {...{ request, open, advanced }}
+                service={form.service_id}
+                submit={bridge.submit}
+              />
+            ) : (
+              <div className="reg-content">
+                {done || testing ? (
+                  <section className="definition">
+                    <div className="def-top">
+                      <h2>{form.name}</h2>
+                      <span className="fill" />
+                      <span className="service-sign">{service?.name}</span>
+                    </div>
+                    <p className="input-note">{form.purpose || form.name}</p>
+                    <code className="live-url">
+                      {form.method} {form.url}
+                    </code>
+                    <h3>보낼 값</h3>
+                    {form.inputs.map((p) => (
+                      <div className="registered-param" key={p.name}>
+                        <b>{p.label || p.name}</b>
+                        <code>{p.name}</code>
+                        <small>{p.required ? '필수' : '선택'}</small>
+                      </div>
+                    ))}
+                    <h3>받을 결과</h3>
+                    {columns.map((f) => (
+                      <div className="registered-param" key={f.path}>
+                        <b>{f.label || f.path}</b>
+                        <code>{f.path}</code>
+                      </div>
+                    ))}
+                    {done && (
+                      <div className="save-op">
+                        <Btn onClick={close}>{onRegistered ? '작업으로 돌아가기' : '등록 목록 보기'}</Btn>
+                      </div>
+                    )}
+                  </section>
+                ) : (
+                  <section className="definition">
+                    <div className="def-top">
+                      <h2>{read ? '조회 조건과 결과' : '변경 요청과 결과'}</h2>
+                      <span className="fill" />
+                      <small>{service?.configured ? '허용 주소 설정됨' : '서비스 설정 확인'}</small>
+                    </div>
+                    <div className="definition-id">
+                      <label>
+                        API 이름
+                        <input
+                          type="text"
+                          aria-label="API 이름"
+                          className="field-input"
+                          value={form.name}
+                          maxLength={180}
+                          placeholder="조회 목적이 드러나게 입력"
+                          onChange={(e) => patch({ name: e.target.value })}
+                        />
+                      </label>
+                      <div>
+                        서비스
+                        <Select
+                          label="서비스"
+                          value={form.service_id}
+                          options={[...services.map((s) => [s.id, s.name]), ['', '새 서비스']]}
+                          onChange={(service_id) => patch({ service_id })}
+                        />
+                      </div>
+                    </div>
+                    <ServiceSetup
+                      item={service}
+                      create={(name) =>
+                        request.run(async () => {
+                          const { service: s } = await bridge.submit({
+                            action: 'api_service_save',
+                            expected_revision: 0,
+                            service: { name },
+                          })
+                          setServices([...services, s])
+                          patch({ service_id: s.id })
+                        })
+                      }
+                    />
+                    <div className="live-address">
+                      <Select
+                        label="요청 방식"
+                        value={form.method}
+                        options={methods}
+                        onChange={(method) => patch({ method })}
+                      />
+                      <input
+                        aria-label="요청 경로"
+                        autoComplete="off"
+                        className="field-input"
+                        placeholder="/equipment 또는 허용된 URL"
+                        value={form.url}
+                        onChange={(e) => patch({ url: e.target.value })}
+                      />
+                    </div>
+                    <p className="input-note">
+                      허용 주소 뒤에 붙는 경로입니다. 주소와 입력에 키나 비밀번호를 넣지 마세요.
+                    </p>
+                    <Parameters op={form} patch={patch} />
+                    <Columns
+                      op={form}
+                      patch={patch}
+                      groups={found}
+                      selectGroup={(path) => pickGroup(found.find((g) => g.path === path))}
+                      discover={discover}
+                    />
+                    <details className="live-access">
+                      <summary>
+                        용도 · 사용 그룹{' '}
+                        {form.group_ids.length ? form.group_ids.length + '개' : '제한 없음'}
+                      </summary>
+                      <label>
+                        용도
+                        <input
+                          className="field-input"
+                          aria-label="용도"
+                          placeholder="API 이름과 같으면 생략"
+                          value={form.purpose}
+                          onChange={(e) => patch({ purpose: e.target.value })}
+                        />
+                      </label>
+                      {groups.map((g) => (
+                        <label className="live-tick" key={g.id}>
+                          <input
+                            type="checkbox"
+                            checked={form.group_ids.includes(g.id)}
+                            onChange={(e) =>
+                              patch({
+                                group_ids: e.target.checked
+                                  ? [...form.group_ids, g.id]
+                                  : form.group_ids.filter((id) => id !== g.id),
+                              })
+                            }
+                          />
+                          {g.name}
+                        </label>
+                      ))}
+                      <small>
+                        그룹을 선택하지 않으면 모든 그룹에서 볼 수 있습니다. 실제 호출에는 서비스 접근
+                        권한이 필요합니다.
+                      </small>
+                    </details>
+                  </section>
+                )}
+                <section className="reg-preview" ref={preview}>
+                  <div className="def-top">
+                    <h2>{done ? '등록 완료' : '사용 화면'}</h2>
+                    <span className="fill" />
+                    {done ? (
+                      <CircleCheck size={21} className="good" />
+                    ) : (
+                      <span className="test-badge">
+                        {!read ? '전송 안 함' : form.local ? '내장 조회' : '실제 서비스 조회'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="preview-title">
+                    <Braces size={19} />
+                    <h3>{form.name || '새 API'}</h3>
+                    <span className="service-sign">{service?.name}</span>
+                  </div>
+                  {!done && (
+                    <>
+                      <RuntimeForm op={form} {...{ values, write }} />
+                      <div className="run-line">
+                        <span>
+                          {!read
+                            ? '승인 전에는 요청을 보내지 않습니다.'
+                            : canTry
+                              ? '시험값은 작업에 고정되지 않습니다.'
+                              : '허용 주소를 설정한 뒤 조회하세요.'}
+                        </span>
+                        <Btn
+                          primary
+                          icon={Play}
+                          disabled={!canTry}
+                          onClick={() =>
+                            request.run(() => trial(!testing && form.method === 'GET' && !columns.length))
+                          }
+                        >
+                          {read ? '시험 조회' : '요청 미리보기'}
+                        </Btn>
+                      </div>
+                    </>
+                  )}
+                  <div className="reg-result">
+                    <div className="return-head horizontal">
+                      <h3>{read ? '조회 결과' : '요청 확인'}</h3>
+                      {result && !result.preview && (
+                        <span className="return-num">{rowCount(form, result.count)}</span>
+                      )}
+                      <span className="fill" />
+                      <small>{columns.length}개 항목</small>
+                    </div>
+                    {result?.preview ? (
+                      <p className="input-note">
+                        {result.method} · {result.argument_names.length}개 입력을 준비했습니다. 실제
+                        변경은 절차의 변경 요청에서 승인 후 수행합니다.
+                      </p>
+                    ) : result ? (
+                      <Results
+                        op={form}
+                        fields={columns}
+                        result={result}
+                        limit={5}
+                        empty="조회 결과가 없습니다. 조건을 변경해서 다시 조회해 보세요."
+                      />
+                    ) : (
+                      <div className="reg-placeholder">
+                        <div>
+                          {columns.map((f, i) => (
+                            <span key={i}>{f.label || f.path}</span>
+                          ))}
+                        </div>
+                        <p>
+                          {columns.length
+                            ? read
+                              ? '시험 조회하면 이 항목에 값이 채워집니다.'
+                              : '전송할 값과 형식을 확인하세요.'
+                            : '항목을 선택하면 여기에 표시됩니다.'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  {done ? (
+                    <>
+                      <p className="input-note">
+                        <Check size={15} /> {done.version}판으로 저장했습니다. 조회 결과는 작업을 수행할
+                        때 다시 가져옵니다.
+                      </p>
+                      <div className="save-op">
+                        {!onRegistered && data.managed_systems.length > 1 && (
+                          <Select
+                            label="절차의 시스템"
+                            options={data.managed_systems}
+                            value={system}
+                            onChange={setSystem}
+                          />
+                        )}
+                        {(onRegistered || system) && (
+                          <Btn primary icon={ArrowRight} onClick={place}>
+                            작업에서 사용
+                          </Btn>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    !testing && (
+                      <div className="save-op">
+                        <span>
+                          {result
+                            ? '명세와 표시 이름만 저장합니다.'
+                            : read
+                              ? '시험 조회 후 등록할 수 있습니다.'
+                              : '요청을 미리 확인하세요.'}
+                        </span>
+                        <Btn primary disabled={!result} icon={Save} onClick={() => request.run(save)}>
+                          {current ? '새 판 저장' : '목록에 등록'}
+                        </Btn>
+                      </div>
+                    )
+                  )}
+                </section>
+              </div>
+            )}
+          </fieldset>
+        </div>
+        {(request.pending || request.error || request.notice) && (
+          <div className="live-feedback">
+            <Message state={request} />
+          </div>
+        )}
+      </div>
+    </Surface>
+  )
+}

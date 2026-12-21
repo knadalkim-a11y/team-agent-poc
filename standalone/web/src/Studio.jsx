@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { categories } from './model.js'
 import { useWork, Icon, Modal, Empty, SearchBox } from './shared.jsx'
-import { useAction, useLoad, Wait, Message, Field, Banner, Road } from './ActionUI.jsx'
+import { useAction, useLoad, Wait, Message, Field } from './ActionUI.jsx'
 import {
   appendNode,
   blank,
@@ -35,6 +35,10 @@ import {
 } from './actions.js'
 import Bindings from './Bindings.jsx'
 import ToolForm from './ToolForm.jsx'
+import Desk from './workbench/Desk.jsx'
+import { Surface } from './workbench/Controls.jsx'
+import { TaskStart } from './workbench/Start.jsx'
+import { fromStart } from './workbench/live.js'
 import { readMethod, linksOf, external, newLink } from './connections/plan.js'
 import { FirstEntry, Paper, PasteDialog, ConnectionsView, JobSettings } from './connections/Author.jsx'
 import { parseWork, appendWork, attachFirst, catalogForEditor, issuesFor } from './connections/author.js'
@@ -139,7 +143,7 @@ function OpenStudio(props) {
   if (!state.value) return <Wait state={state} title="업무 절차" />
   return <Editor {...props} {...state.value} />
 }
-function Editor({ procedure, draft, catalog, action, bridge, locks, finish, replaceAction }) {
+function Editor({ procedure, draft, catalog, action, bridge, locks, finish, replaceAction, back }) {
   const { Header, data } = useWork()
   const request = useAction(locks)
   const [saved, setSaved] = useState(procedure)
@@ -177,6 +181,9 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
       }
     : undefined
   const [past, remember] = useState([])
+  const [future, rememberFuture] = useState([])
+  const [advanced, setAdvanced] = useState(false)
+  const [startPicker, startWithPicker] = useState(false)
   const [publish, askPublish] = useState(null)
   const paper = useRef(),
     road = useRef()
@@ -223,6 +230,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     const next = structuredClone(def)
     const id = modify(next)
     remember((list) => [...list.slice(-29), { def, current }])
+    rememberFuture([])
     setDef(next)
     locks.dirty = true
     request.setNotice('')
@@ -232,9 +240,19 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   function undo() {
     const last = past.at(-1)
     if (!last) return
+    rememberFuture((rows) => [...rows, { def, current }])
     setDef(last.def)
     select(last.current)
     remember(past.slice(0, -1))
+    locks.dirty = last.def !== (saved?.draft || draft)
+  }
+  function redo() {
+    const last = future.at(-1)
+    if (!last) return
+    remember((rows) => [...rows, { def, current }])
+    setDef(last.def)
+    select(last.current)
+    rememberFuture(future.slice(0, -1))
     locks.dirty = last.def !== (saved?.draft || draft)
   }
   const patch = (changes) => change((d) => Object.assign(current ? d.nodes[current] : d, changes))
@@ -301,6 +319,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     setSaved(workflow)
     setDef(workflow.draft)
     remember([])
+    rememberFuture([])
     locks.dirty = false
     request.setNotice('초안을 저장했습니다. 게시 전까지 이전 게시본이 유지됩니다.')
     return workflow
@@ -339,6 +358,39 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
       draftHash: w.draft_hash,
     })
   }
+  if (compose && !advanced)
+    return (
+      <Surface title="절차 등록" back={back}>
+        <TaskStart
+          system={def.system_id}
+          systems={data.managed_systems}
+          apis={ops.filter((o) => o.selectable)}
+          locks={locks}
+          back={back}
+          advanced={async () => {
+            if (
+              locks.dirty &&
+              !(await ask(
+                '일괄 작성으로 이동할까요?',
+                '작성 중인 단계와 작업을 비우고 전체 목록을 붙여넣습니다.',
+                '이동',
+              ))
+            )
+              return
+            locks.dirty = false
+            setAdvanced(true)
+          }}
+          onReady={(doc, targetId) => {
+            const { d, target } = fromStart(doc, targetId)
+            setDef(d)
+            pick(target)
+            startWithPicker(!!targetId)
+            locks.dirty = true
+            start(false)
+          }}
+        />
+      </Surface>
+    )
   if (compose)
     return (
       <>
@@ -375,334 +427,391 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   )
   return (
     <>
-      <Header title={title}>
-        <Icon
-          className="aWide"
-          label="실행 취소"
-          disabled={!past.length || request.pending}
-          onClick={undo}
-        >
-          <Undo2 size={16} />
-        </Icon>
-        <button
-          className="btn"
-          disabled={!allowSave || (!!saved && !dirty)}
-          onClick={() => request.run(save)}
-        >
-          <Save size={15} />
-          <span className="aWide">초안 </span>저장
-        </button>
-        <button
-          className="btn"
-          disabled={!allowSave}
-          onClick={() => request.run(trial)}
-          title="초안으로 시험해 보기"
-        >
-          <FlaskConical size={15} />
-          시험
-        </button>
-        <button
-          className="btn primary"
-          disabled={!allowSave}
-          onClick={() => request.run(review)}
-          title="초안 저장 후 게시 내용 확인"
-        >
-          <Upload size={15} />
-          게시
-        </button>
-      </Header>
-      <div className="aSurface u71-editor" data-editor71="" data-detail={mobileDetail} ref={road}>
-        <div className="u71-tabs">
-          <button aria-pressed={!mobileDetail} onClick={() => setDetail(false)}>
-            <FileText size={16} />
-            절차 작성
-          </button>
-          <button aria-pressed={mobileDetail} onClick={() => setDetail(true)}>
-            <SlidersHorizontal size={16} />{' '}
-            {step ? '작업 설정 ' + step.no : node ? '단계 편집' : '기본 정보'}
-          </button>
-        </div>
-        <div className="u71-grid">
-          <Paper
-            {...{ def, saved, dirty, flow, select, current, ops, change, errors, addStage, addJob }}
-            openFlow={() => show('flow')}
-            paste={() => show('paste')}
-          />
-          <aside className="aBody u71-inspector" aria-label="작업 설정">
-            <div className="u71-ih">
-              <strong>{step ? '작업 설정' : node ? '단계 편집' : '기본 정보'}</strong>
-              {step && <span className="u71-count">{step.no}</span>}
-              <span className="grow" />
-              {step && (
-                <>
-                  <Icon
-                    label="이전 작업"
-                    disabled={jobs.indexOf(step) === 0}
-                    onClick={() => select(jobs[jobs.indexOf(step) - 1].node.id)}
-                  >
-                    <ChevronLeft size={16} />
-                  </Icon>
-                  <Icon
-                    label="다음 작업"
-                    disabled={jobs.at(-1) === step}
-                    onClick={() => select(jobs[jobs.indexOf(step) + 1].node.id)}
-                  >
-                    <ChevronRight size={16} />
-                  </Icon>
-                </>
-              )}
-              <Icon label="기본 정보" onClick={() => select('')}>
-                <SlidersHorizontal size={15} />
-              </Icon>
+      {!advanced ? (
+        <Desk
+          {...{
+            def,
+            flow,
+            ops,
+            locks,
+            back,
+            newApi,
+            change,
+            remove,
+            shift,
+            save,
+            review,
+            trial,
+            undo,
+            redo,
+            past,
+            future,
+            request,
+            saved,
+            dirty,
+            errors,
+            bridge,
+            startPicker,
+          }}
+          systems={data.managed_systems}
+          initialLink={!!action.addApi}
+          selected={current}
+          pick={select}
+          consume={() => setNewApi(null)}
+          register={registerApi}
+          advanced={() => {
+            startWithPicker(false)
+            setAdvanced(true)
+          }}
+          paste={() => show('paste')}
+        />
+      ) : (
+        <>
+          <Header title={title}>
+            <button
+              className="btn"
+              onClick={() => {
+                startWithPicker(false)
+                setAdvanced(false)
+              }}
+            >
+              작업 흐름
+            </button>
+            <Icon
+              className="aWide"
+              label="실행 취소"
+              disabled={!past.length || request.pending}
+              onClick={undo}
+            >
+              <Undo2 size={16} />
+            </Icon>
+            <button
+              className="btn"
+              disabled={!allowSave || (!!saved && !dirty)}
+              onClick={() => request.run(save)}
+            >
+              <Save size={15} />
+              <span className="aWide">초안 </span>저장
+            </button>
+            <button
+              className="btn"
+              disabled={!allowSave}
+              onClick={() => request.run(trial)}
+              title="초안으로 시험해 보기"
+            >
+              <FlaskConical size={15} />
+              시험
+            </button>
+            <button
+              className="btn primary"
+              disabled={!allowSave}
+              onClick={() => request.run(review)}
+              title="초안 저장 후 게시 내용 확인"
+            >
+              <Upload size={15} />
+              게시
+            </button>
+          </Header>
+          <div className="aSurface u71-editor" data-editor71="" data-detail={mobileDetail} ref={road}>
+            <div className="u71-tabs">
+              <button aria-pressed={!mobileDetail} onClick={() => setDetail(false)}>
+                <FileText size={16} />
+                절차 작성
+              </button>
+              <button aria-pressed={mobileDetail} onClick={() => setDetail(true)}>
+                <SlidersHorizontal size={16} />{' '}
+                {step ? '작업 설정 ' + step.no : node ? '단계 편집' : '기본 정보'}
+              </button>
             </div>
-            <div className="aScroll" ref={paper}>
-              <fieldset className="aPaper" disabled={request.pending}>
-                {node && (
-                  <div className="u71-name">
-                    <span
-                      className={
-                        'u71-glyph ' + (node.api_binding || linksOf(node).length ? 'has-link' : '')
-                      }
-                    >
-                      {!step ? (
-                        <ListTree size={18} />
-                      ) : node.api_binding || linksOf(node).length ? (
-                        <Braces size={18} />
-                      ) : (
-                        <UserRound size={18} />
-                      )}
-                    </span>
-                    <input
-                      aria-label={step ? '작업 이름' : '단계 이름'}
-                      className="u71-rename"
-                      value={node.name}
-                      placeholder="이름 입력"
-                      onChange={(e) => patch({ name: e.target.value })}
-                    />
-                    <Pencil size={14} />
-                  </div>
-                )}
-                {!node ? (
-                  <>
-                    <Field
-                      label="절차 이름"
-                      value={def.name}
-                      change={(name) => patch({ name })}
-                      placeholder="예) 교대 전 설비 점검"
-                    />
-                    <div>
-                      <span className="aLabel">업무 목적</span>
-                      <div className="aChoices">
-                        {Object.entries(categories).map(([id, name]) => (
-                          <button
-                            key={id}
-                            aria-pressed={id === def.category}
-                            onClick={() => patch({ category: id })}
-                          >
-                            {name}
-                          </button>
-                        ))}
+            <div className="u71-grid">
+              <Paper
+                {...{ def, saved, dirty, flow, select, current, ops, change, errors, addStage, addJob }}
+                openFlow={() => show('flow')}
+                paste={() => show('paste')}
+              />
+              <aside className="aBody u71-inspector" aria-label="작업 설정">
+                <div className="u71-ih">
+                  <strong>{step ? '작업 설정' : node ? '단계 편집' : '기본 정보'}</strong>
+                  {step && <span className="u71-count">{step.no}</span>}
+                  <span className="grow" />
+                  {step && (
+                    <>
+                      <Icon
+                        label="이전 작업"
+                        disabled={jobs.indexOf(step) === 0}
+                        onClick={() => select(jobs[jobs.indexOf(step) - 1].node.id)}
+                      >
+                        <ChevronLeft size={16} />
+                      </Icon>
+                      <Icon
+                        label="다음 작업"
+                        disabled={jobs.at(-1) === step}
+                        onClick={() => select(jobs[jobs.indexOf(step) + 1].node.id)}
+                      >
+                        <ChevronRight size={16} />
+                      </Icon>
+                    </>
+                  )}
+                  <Icon label="기본 정보" onClick={() => select('')}>
+                    <SlidersHorizontal size={15} />
+                  </Icon>
+                </div>
+                <div className="aScroll" ref={paper}>
+                  <fieldset className="aPaper" disabled={request.pending}>
+                    {node && (
+                      <div className="u71-name">
+                        <span
+                          className={
+                            'u71-glyph ' + (node.api_binding || linksOf(node).length ? 'has-link' : '')
+                          }
+                        >
+                          {!step ? (
+                            <ListTree size={18} />
+                          ) : node.api_binding || linksOf(node).length ? (
+                            <Braces size={18} />
+                          ) : (
+                            <UserRound size={18} />
+                          )}
+                        </span>
+                        <input
+                          aria-label={step ? '작업 이름' : '단계 이름'}
+                          className="u71-rename"
+                          value={node.name}
+                          placeholder="이름 입력"
+                          onChange={(e) => patch({ name: e.target.value })}
+                        />
+                        <Pencil size={14} />
                       </div>
-                    </div>
-                    <div className="aPair">
-                      <Field
-                        label="시스템"
-                        options={data.managed_systems}
-                        disabled={!!saved}
-                        value={def.system_id}
-                        change={(system_id) => patch({ system_id })}
-                      />
-                      <Field
-                        label="수행 범위"
-                        options={[
-                          ...(!def.execution_scope ? [['', '기존 설정 유지']] : []),
-                          ['system', '시스템 단위'],
-                          ['factory', '공장 단위'],
-                        ]}
-                        value={def.execution_scope}
-                        change={(execution_scope) => patch({ execution_scope })}
-                      />
-                    </div>
-                    <Field
-                      label="업무 설명"
-                      value={def.description}
-                      rows={3}
-                      placeholder="이 절차를 언제 시작하고 무엇을 확인하나요?"
-                      change={(description) => patch({ description })}
-                    />
-                    <Field
-                      label="작업 진행"
-                      value={def.job_order || 'dependencies'}
-                      options={[
-                        ['sequential', '등록한 순서대로'],
-                        ['dependencies', '선행 조건과 담당자 확인에 따라'],
-                      ]}
-                      change={(job_order) => patch({ job_order })}
-                    />
-                    {jobs.length > 0 && (
-                      <button className="link aNext" onClick={() => select(jobs[0].node.id)}>
-                        첫 작업 편집
+                    )}
+                    {!node ? (
+                      <>
+                        <Field
+                          label="절차 이름"
+                          value={def.name}
+                          change={(name) => patch({ name })}
+                          placeholder="예) 교대 전 설비 점검"
+                        />
+                        <div>
+                          <span className="aLabel">업무 목적</span>
+                          <div className="aChoices">
+                            {Object.entries(categories).map(([id, name]) => (
+                              <button
+                                key={id}
+                                aria-pressed={id === def.category}
+                                onClick={() => patch({ category: id })}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="aPair">
+                          <Field
+                            label="시스템"
+                            options={data.managed_systems}
+                            disabled={!!saved}
+                            value={def.system_id}
+                            change={(system_id) => patch({ system_id })}
+                          />
+                          <Field
+                            label="수행 범위"
+                            options={[
+                              ...(!def.execution_scope ? [['', '기존 설정 유지']] : []),
+                              ['system', '시스템 단위'],
+                              ['factory', '공장 단위'],
+                            ]}
+                            value={def.execution_scope}
+                            change={(execution_scope) => patch({ execution_scope })}
+                          />
+                        </div>
+                        <Field
+                          label="업무 설명"
+                          value={def.description}
+                          rows={3}
+                          placeholder="이 절차를 언제 시작하고 무엇을 확인하나요?"
+                          change={(description) => patch({ description })}
+                        />
+                        <Field
+                          label="작업 진행"
+                          value={def.job_order || 'dependencies'}
+                          options={[
+                            ['sequential', '등록한 순서대로'],
+                            ['dependencies', '선행 조건과 담당자 확인에 따라'],
+                          ]}
+                          change={(job_order) => patch({ job_order })}
+                        />
+                        {jobs.length > 0 && (
+                          <button className="link aNext" onClick={() => select(jobs[0].node.id)}>
+                            첫 작업 편집
+                            <ArrowRight size={15} />
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {step ? (
+                          <JobSettings
+                            node={node}
+                            step={step}
+                            steps={jobs}
+                            ops={ops}
+                            patch={patch}
+                            change={change}
+                            ask={ask}
+                            register={registerApi}
+                            initial={newApi}
+                            onClose={() => setNewApi(null)}
+                          >
+                            {(!node.mode || node.mode === 'human') && (
+                              <Checklist node={node} patch={patch} />
+                            )}
+                            <Bindings
+                              key={node.id}
+                              def={def}
+                              node={node}
+                              catalog={editorCatalog}
+                              change={(fn) => change((d) => fn(d.nodes[current]))}
+                            />
+                          </JobSettings>
+                        ) : (
+                          <Field
+                            label="단계 안내"
+                            rows={3}
+                            value={node.instructions ?? node.description}
+                            change={(instructions) => patch({ instructions })}
+                          />
+                        )}
+                        <div className="u71-utils">
+                          {step && (
+                            <button className="link" onClick={() => select(stage.id)}>
+                              단계 편집
+                            </button>
+                          )}
+                          <span className="grow" />
+                          <Icon
+                            label="위로 이동"
+                            disabled={siblings[0] === current}
+                            onClick={() => shift(-1)}
+                          >
+                            <ArrowUp size={16} />
+                          </Icon>
+                          <Icon
+                            label="아래로 이동"
+                            disabled={siblings.at(-1) === current}
+                            onClick={() => shift(1)}
+                          >
+                            <ArrowDown size={16} />
+                          </Icon>
+                          <Icon label="삭제" onClick={remove}>
+                            <Trash2 size={16} />
+                          </Icon>
+                        </div>
+                        {!step && (
+                          <div className="aList">
+                            <strong>단계 안의 작업</strong>
+                            {jobs
+                              .filter((j) => j.stage.id === current)
+                              .map((j) =>
+                                row(
+                                  j.node,
+                                  j.no + ' ' + j.node.name,
+                                  j.node.api_binding ? Braces : UserRound,
+                                ),
+                              )}
+                          </div>
+                        )}
+                        <details className="aDetails" key={current}>
+                          <summary>선행 조건 · {node.deps?.length || 0}</summary>
+                          {stages
+                            .flatMap((s) =>
+                              s.node.id !== node.id
+                                ? [
+                                    ...(s.node.id !== node.parent ? [s.node] : []),
+                                    ...(s.node.id !== node.id ? s.items.map((j) => j.node) : []),
+                                  ]
+                                : [],
+                            )
+                            .filter((n) => n.id !== current)
+                            .map((n) => (
+                              <label className="aTick" key={n.id}>
+                                <input
+                                  type="checkbox"
+                                  checked={node.deps?.includes(n.id) || false}
+                                  disabled={[...sources(node), ...external(node)].some(
+                                    (ref) => ref.job_id === n.id,
+                                  )}
+                                  onChange={(e) =>
+                                    patch({
+                                      deps: e.target.checked
+                                        ? [...(node.deps || []), n.id]
+                                        : node.deps.filter((id) => id !== n.id),
+                                    })
+                                  }
+                                />
+                                {n.type === 't'
+                                  ? '단계 전체 · '
+                                  : jobs.find((j) => j.node.id === n.id)?.no + ' '}
+                                {n.name}
+                                {[...sources(node), ...external(node)].some(
+                                  (ref) => ref.job_id === n.id,
+                                ) && ' · 결과 연결'}
+                              </label>
+                            ))}
+                          <small>
+                            선택한 단계나 작업이 끝나야 진행할 수 있습니다. 결과 연결은 API 입력에서
+                            변경하세요.
+                          </small>
+                        </details>
+                        <button className="link aNext u71-add" onClick={addJob}>
+                          작업 추가
+                          <Plus size={15} />
+                        </button>
+                      </>
+                    )}
+                  </fieldset>
+                </div>
+                <div className="u71-ifoot">
+                  <button className="link u71-back" onClick={() => setDetail(false)}>
+                    <ChevronLeft size={15} />
+                    절차
+                  </button>
+                  {step && step !== jobs.at(-1) ? (
+                    <>
+                      <small>다음 작업</small>
+                      <button
+                        className="link"
+                        onClick={() => select(jobs[jobs.indexOf(step) + 1].node.id)}
+                      >
+                        {jobs[jobs.indexOf(step) + 1].no} {jobs[jobs.indexOf(step) + 1].node.name}
                         <ArrowRight size={15} />
                       </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {step ? (
-                      <JobSettings
-                        node={node}
-                        step={step}
-                        steps={jobs}
-                        ops={ops}
-                        patch={patch}
-                        change={change}
-                        ask={ask}
-                        register={registerApi}
-                        initial={newApi}
-                        onClose={() => setNewApi(null)}
-                      >
-                        {(!node.mode || node.mode === 'human') && <Checklist node={node} patch={patch} />}
-                        <Bindings
-                          key={node.id}
-                          def={def}
-                          node={node}
-                          catalog={editorCatalog}
-                          change={(fn) => change((d) => fn(d.nodes[current]))}
-                        />
-                      </JobSettings>
-                    ) : (
-                      <Field
-                        label="단계 안내"
-                        rows={3}
-                        value={node.instructions ?? node.description}
-                        change={(instructions) => patch({ instructions })}
-                      />
-                    )}
-                    <div className="u71-utils">
-                      {step && (
-                        <button className="link" onClick={() => select(stage.id)}>
-                          단계 편집
-                        </button>
-                      )}
-                      <span className="grow" />
-                      <Icon
-                        label="위로 이동"
-                        disabled={siblings[0] === current}
-                        onClick={() => shift(-1)}
-                      >
-                        <ArrowUp size={16} />
-                      </Icon>
-                      <Icon
-                        label="아래로 이동"
-                        disabled={siblings.at(-1) === current}
-                        onClick={() => shift(1)}
-                      >
-                        <ArrowDown size={16} />
-                      </Icon>
-                      <Icon label="삭제" onClick={remove}>
-                        <Trash2 size={16} />
-                      </Icon>
-                    </div>
-                    {!step && (
-                      <div className="aList">
-                        <strong>단계 안의 작업</strong>
-                        {jobs
-                          .filter((j) => j.stage.id === current)
-                          .map((j) =>
-                            row(
-                              j.node,
-                              j.no + ' ' + j.node.name,
-                              j.node.api_binding ? Braces : UserRound,
-                            ),
-                          )}
-                      </div>
-                    )}
-                    <details className="aDetails" key={current}>
-                      <summary>선행 조건 · {node.deps?.length || 0}</summary>
-                      {stages
-                        .flatMap((s) =>
-                          s.node.id !== node.id
-                            ? [
-                                ...(s.node.id !== node.parent ? [s.node] : []),
-                                ...(s.node.id !== node.id ? s.items.map((j) => j.node) : []),
-                              ]
-                            : [],
-                        )
-                        .filter((n) => n.id !== current)
-                        .map((n) => (
-                          <label className="aTick" key={n.id}>
-                            <input
-                              type="checkbox"
-                              checked={node.deps?.includes(n.id) || false}
-                              disabled={[...sources(node), ...external(node)].some(
-                                (ref) => ref.job_id === n.id,
-                              )}
-                              onChange={(e) =>
-                                patch({
-                                  deps: e.target.checked
-                                    ? [...(node.deps || []), n.id]
-                                    : node.deps.filter((id) => id !== n.id),
-                                })
-                              }
-                            />
-                            {n.type === 't'
-                              ? '단계 전체 · '
-                              : jobs.find((j) => j.node.id === n.id)?.no + ' '}
-                            {n.name}
-                            {[...sources(node), ...external(node)].some((ref) => ref.job_id === n.id) &&
-                              ' · 결과 연결'}
-                          </label>
-                        ))}
-                      <small>
-                        선택한 단계나 작업이 끝나야 진행할 수 있습니다. 결과 연결은 API 입력에서
-                        변경하세요.
-                      </small>
-                    </details>
-                    <button className="link aNext u71-add" onClick={addJob}>
-                      작업 추가
-                      <Plus size={15} />
+                    </>
+                  ) : (
+                    <button className="link" disabled={!allowSave} onClick={() => request.run(trial)}>
+                      시험 실행
+                      <ArrowRight size={15} />
                     </button>
-                  </>
-                )}
-              </fieldset>
+                  )}
+                </div>
+              </aside>
             </div>
-            <div className="u71-ifoot">
-              <button className="link u71-back" onClick={() => setDetail(false)}>
-                <ChevronLeft size={15} />
-                절차
-              </button>
-              {step && step !== jobs.at(-1) ? (
-                <>
-                  <small>다음 작업</small>
-                  <button className="link" onClick={() => select(jobs[jobs.indexOf(step) + 1].node.id)}>
-                    {jobs[jobs.indexOf(step) + 1].no} {jobs[jobs.indexOf(step) + 1].node.name}
-                    <ArrowRight size={15} />
-                  </button>
-                </>
-              ) : (
-                <button className="link" disabled={!allowSave} onClick={() => request.run(trial)}>
-                  시험 실행
-                  <ArrowRight size={15} />
+            <div className="u71-status">
+              {request.pending || request.error || request.notice ? (
+                <Message state={request} />
+              ) : errors.length ? (
+                <button className="aMessage err" onClick={() => select(errors[0].id)}>
+                  <AlertCircle size={16} />
+                  {errors[0].message}
                 </button>
+              ) : (
+                <span>
+                  <CheckCircle2 size={15} /> API {linkCount}개 · 결과 연결 {wires}개 · 선행 조건 {deps}개
+                </span>
               )}
             </div>
-          </aside>
-        </div>
-        <div className="u71-status">
-          {request.pending || request.error || request.notice ? (
-            <Message state={request} />
-          ) : errors.length ? (
-            <button className="aMessage err" onClick={() => select(errors[0].id)}>
-              <AlertCircle size={16} />
-              {errors[0].message}
-            </button>
-          ) : (
-            <span>
-              <CheckCircle2 size={15} /> API {linkCount}개 · 결과 연결 {wires}개 · 선행 조건 {deps}개
-            </span>
-          )}
-        </div>
-      </div>
+          </div>
+        </>
+      )}
       {panel === 'flow' && (
         <ConnectionsView steps={jobs} ops={ops} select={select} close={() => show(null)} />
       )}
@@ -731,7 +840,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
           }}
           finish={() => show(null)}
           replaceAction={() => show(null)}
-          onRegistered={async (next) => {
+          onRegistered={async (next, onlySave = false) => {
             show(null)
             try {
               const state = await bridge.inspect('catalog', {})
@@ -742,8 +851,12 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
                 request.setNotice('API를 등록했습니다. 연결하려면 사용 권한과 활성 상태를 확인하세요.')
                 return
               }
-              added((items) => [item, ...items.filter((x) => x.id !== item.id)])
-              if (readMethod(item)) setNewApi(newLink(item, newId('link')))
+              const service = state.api_catalog.services.find((s) => s.id === item.service_id)
+              added((items) => [
+                { ...item, service: service?.name },
+                ...items.filter((x) => x.id !== item.id),
+              ])
+              if (!onlySave && readMethod(item)) setNewApi(newLink(item, newId('link')))
               request.setNotice(
                 next.name +
                   (readMethod(item)
