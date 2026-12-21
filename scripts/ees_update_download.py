@@ -260,14 +260,62 @@ def _trusted_run(run, commit, workflow_id):
             and _positive_id(repository.get("id")) and repository.get("id") == head_repository.get("id"))
 
 
-def require_successful_head(client, head):
-    """Return one completed, successful delivery run for the exact main head."""
-    if not isinstance(head, str) or not HEX40.fullmatch(head):
-        raise DownloadError("invalid_main_commit")
+def _delivery_id(client):
     workflow = client.json(API_PREFIX + "/actions/workflows/" + WORKFLOW)
     workflow_id = workflow.get("id")
     if not _positive_id(workflow_id) or workflow.get("path") != WORKFLOW_PATH:
         raise DownloadError("invalid_workflow")
+    return workflow_id
+
+
+def latest_workflow(client, main_history):
+    """Use main's first-parent order, never upload time or the newest rerun of an old release."""
+    workflow_id = _delivery_id(client)
+    runs = client.json(API_PREFIX + "/actions/workflows/" + WORKFLOW
+                       + "/runs?branch=main&status=success&per_page=100").get("workflow_runs")
+    if not isinstance(runs, list):
+        raise DownloadError("invalid_api_response")
+    successful = {}
+    for run in runs:
+        sha = run.get("head_sha") if isinstance(run, dict) else None
+        if isinstance(sha, str) and HEX40.fullmatch(sha) and _trusted_run(run, sha, workflow_id):
+            if sha not in successful or successful[sha]["id"] < run["id"]:
+                successful[sha] = run
+    release = next((successful[sha] for sha in main_history if sha in successful), None)
+    if not release:
+        raise DownloadError("workflow_release_unavailable")
+
+    # A successful full run publishes both files. Never substitute an older ZIP
+    # if this run's artifacts are missing, inconsistent or expired.
+    sha = release["head_sha"]
+    rows = client.json(API_PREFIX + f"/actions/runs/{release['id']}/artifacts?per_page=100").get("artifacts")
+    if not isinstance(rows, list):
+        raise DownloadError("invalid_api_response")
+
+    def checked(prefix):
+        matches = [a for a in rows if isinstance(a, dict) and a.get("name") == prefix + sha
+                   and a.get("expired") is False]
+        if len(matches) != 1:
+            raise DownloadError("workflow_release_incomplete")
+        artifact = dict(matches[0], source_commit=sha)
+        GithubClient._validated(artifact, prefix)
+        link = artifact.get("workflow_run")
+        repository_id = release["repository"]["id"]
+        if (not isinstance(link, dict) or link.get("head_sha") != sha or link.get("head_branch") != "main"
+                or link.get("id") != release["id"] or link.get("repository_id") != repository_id
+                or link.get("head_repository_id") != repository_id):
+            raise DownloadError("workflow_run_mismatch")
+        return artifact
+
+    checked("ees-program-")
+    return checked("ees-workflow-")
+
+
+def require_successful_head(client, head):
+    """Return one completed, successful delivery run for the exact main head."""
+    if not isinstance(head, str) or not HEX40.fullmatch(head):
+        raise DownloadError("invalid_main_commit")
+    workflow_id = _delivery_id(client)
     runs = client.json(API_PREFIX + "/actions/workflows/" + WORKFLOW
                        + "/runs?branch=main&head_sha=" + head + "&per_page=100").get("workflow_runs")
     if isinstance(runs, list):

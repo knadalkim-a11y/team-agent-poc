@@ -29,6 +29,10 @@ Error = upgrade.UpgradeError
 PORT = 8071
 
 
+class ReloadOperator(Exception):
+    """The verified update changed the checkout. Leave the lock before reloading Python."""
+
+
 def read(path):
     manager.states._regular(path)
     value = json.loads(path.read_bytes())
@@ -446,11 +450,89 @@ class Workflow:
                 self.recover(previous, running, None)
             raise
 
-    def run(self, action, config, commit, *, handover=False, trust_registered=False, recover_stop=False):
+    def acquire(self, client, artifact, commit, selected, current, *, reuse):
+        # An unchanged installation can reuse the identical Actions
+        # artifact. apply() still validates every installed file and process.
+        digest = artifact.get("digest")
+        if (reuse and current and current["commit"] == commit and current.get("team") == selected
+                and digest and digest == current.get("artifact_digest")):
+            return current
+        self.stage = "download"
+        self.root.mkdir(mode=0o700, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=self.root, prefix="wf-download-") as temp:
+            outer = Path(temp) / "artifact.zip"
+            client.download_workflow(artifact, outer)
+            receipt = self.prepare(outer, commit)
+        if selected:
+            receipt["team"] = selected
+        # Keep an identical legacy receipt to avoid restarting only to add metadata.
+        if current and receipt == {k: v for k, v in current.items() if k != "artifact_digest"}:
+            return current
+        if reuse and digest:
+            receipt["artifact_digest"] = digest
+        return receipt
+
+    def latest(self, prepared=None):
+        """Resolve a release under the operator lock, before changing any running service."""
+        self.stage = "check_main"
+        before = upgrade.checkout()
+        if prepared is None:
+            self.stage = "git_fetch"
+            upgrade.git("fetch", "origin", "main")
+        elif before != prepared:
+            raise Error("checkout_changed")
+        main = upgrade.git("rev-parse", "origin/main")[1]
+        if not archive.SHA.fullmatch(main):
+            raise Error("checkout_changed")
+        # The first-parent line is the sequence of published main revisions.
+        # A rerun of an older SHA must not outrank a more recent release.
+        history = upgrade.git("rev-list", "--first-parent", main)[1].splitlines()
+        if before not in history:
+            raise Error("local_main_ahead_or_diverged")
+        self.stage = "workflow_select"
+        if not (Path(self.config["state_root"]) / "github-update.dpapi").is_file():
+            raise Error("credentials_missing")
+        client = upgrade.github_client(self.config)
+        # After a fast-forward the replacement process verifies the chosen
+        # release again. An intervening build cannot switch or restart this request.
+        artifact = downloads.latest_workflow(client, [prepared] if prepared else history)
+        target = artifact["source_commit"]
+        installed = (self.current() or {}).get("commit")
+        if installed and (installed not in history or history.index(installed) < history.index(target)):
+            raise Error("workflow_downgrade_blocked")
+        self.stage = "wrapper_update"
+        self.check_snapshot(before, main)
+        if history.index(target) < history.index(before):
+            upgrade.git("merge", "--ff-only", "--no-overwrite-ignore", target)
+            upgrade.checkout(target)
+            raise ReloadOperator(target)
+        # A previous manual Update can already have advanced past the last
+        # release. Never reset the operator or mix incompatible control code.
+        if target != before and upgrade.git(
+            "diff", "--quiet", target, before, "--", "scripts/ees_deploy*.py", "scripts/ees_workflow*.py",
+            "scripts/ees_upgrade.py", "scripts/ees_update_download.py", "scripts/manage-ees.ps1",
+            "scripts/manage_ees.py", "scripts/ees_webui_customization.py",
+            "standalone/ees/lan.py", "standalone/ees/__init__.py",
+            ".github/workflows/ees-delivery.yml", optional=True,
+        )[0]:
+            raise Error("workflow_operator_unverified")
+        return client, artifact, before, main
+
+    @staticmethod
+    def check_snapshot(wrapper, main):
+        upgrade.checkout(wrapper)
+        if upgrade.git("rev-parse", "origin/main")[1] != main:
+            raise Error("checkout_changed")
+
+    def run(self, action, config, commit, *, handover=False, trust_registered=False, recover_stop=False,
+            latest_verified=False, prepared=None):
         if ((trust_registered and not (handover and action == "upgrade"))
-                or (recover_stop and not trust_registered)):
+                or (recover_stop and not trust_registered)
+                or (latest_verified and (action != "upgrade" or commit is not None))
+                or (prepared is not None and not latest_verified)):
             raise Error("invalid_action")
         self.config = config
+        selection = {}
         if action == "return-native":
             self.return_native()
             return {"running": True, "edition": "native", "commit": manager.program_result(
@@ -469,11 +551,16 @@ class Workflow:
             self.apply(previous)
         elif action == "upgrade":
             self.stage = "check_main"
-            upgrade.checkout(commit)
-            if upgrade.git("rev-parse", "origin/main")[1] != commit:
-                raise Error("checkout_changed")
+            if latest_verified:
+                client, artifact, wrapper, main = self.latest(prepared)
+                commit = artifact["source_commit"]
+                selection = {"main": main}
+            else:
+                wrapper = main = commit
+                self.check_snapshot(wrapper, main)
             self.stage = "workflow_address"
-            saved = (self.current() or {}).get("team")
+            current = self.current()
+            saved = (current or {}).get("team")
             if recover_stop and config["host"] == "0.0.0.0":
                 raise Error("native_recovery_fixed_address_required")
             selected = team_address(config, saved, trust_registered=trust_registered) if handover else saved
@@ -483,23 +570,21 @@ class Workflow:
                 self.stage = "native_preflight"
                 self.verify_native(manager.read_registry(config).get("process"))
             self.stage = "workflow_select"
-            if not (Path(config["state_root"]) / "github-update.dpapi").is_file():
-                raise Error("credentials_missing")
-            client = upgrade.github_client(config)
-            artifact = downloads.select_workflow(client, commit)
-            self.stage = "download"
-            self.root.mkdir(mode=0o700, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=self.root, prefix="wf-download-") as temp:
-                outer = Path(temp) / "artifact.zip"
-                client.download_workflow(artifact, outer)
-                receipt = self.prepare(outer, commit)
-            if selected:
-                receipt["team"] = selected
-            upgrade.checkout(commit)
+            if not latest_verified:
+                if not (Path(config["state_root"]) / "github-update.dpapi").is_file():
+                    raise Error("credentials_missing")
+                client = upgrade.github_client(config)
+                artifact = downloads.select_workflow(client, commit)
+            receipt = self.acquire(client, artifact, commit, selected, current,
+                                   reuse=latest_verified and not recover_stop)
+            self.stage = "check_main"
+            self.check_snapshot(wrapper, main)
             if recover_stop:
                 recovery.resume(self, receipt, interrupted)
             else:
-                self.apply(receipt, handover=handover, trust_registered=trust_registered)
+                changed = self.apply(receipt, handover=handover, trust_registered=trust_registered)
+                if latest_verified:
+                    selection["changed"] = changed
         active = self.current() or {}
         process = self.inspect()
         if process and (process["commit"] != active.get("commit")
@@ -512,7 +597,7 @@ class Workflow:
         else:
             url = f"http://127.0.0.1:{self.port}/"
         return {"running": bool(process), "commit": active.get("commit"), "edition": 71,
-                "address": "existing" if active.get("team") else "local", "url": url}
+                "address": "existing" if active.get("team") else "local", "url": url, **selection}
 
 
 def main():
@@ -523,6 +608,8 @@ def main():
     parser.add_argument("--recover-native-stop", action="store_true")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--commit")
+    parser.add_argument("--latest-verified", action="store_true")
+    parser.add_argument("--prepared-release", help=argparse.SUPPRESS)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--summary", action="store_true")
     args = parser.parse_args()
@@ -530,25 +617,48 @@ def main():
     try:
         if args.use_existing_address and args.action != "upgrade":
             raise Error("invalid_action")
-        if args.action == "upgrade" and not archive.SHA.fullmatch(args.commit or ""):
+        if args.latest_verified and (args.action != "upgrade" or args.commit is not None):
+            raise Error("invalid_action")
+        if args.prepared_release is not None and (
+                not args.latest_verified or not archive.SHA.fullmatch(args.prepared_release)):
+            raise Error("invalid_action")
+        if args.action == "upgrade" and not args.latest_verified and not archive.SHA.fullmatch(args.commit or ""):
             raise Error("commit_required")
         config = manager.states.load_config(args.config)
         with manager.locked(config, track_owner=True):
-            if manager.read_registry(config)["phase"] != "idle":
+            registry = manager.read_registry(config)
+            if registry["phase"] != "idle":
                 raise Error("operator_busy")
+            if args.action == "upgrade" and registry.get("customization", {}).get("pending"):
+                raise Error("program_incomplete")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout)
             result = server.run(args.action, config, args.commit, handover=args.use_existing_address,
                                 trust_registered=args.trust_registered_intranet,
-                                recover_stop=args.recover_native_stop)
+                                recover_stop=args.recover_native_stop, latest_verified=args.latest_verified,
+                                prepared=args.prepared_release)
         if args.summary:
             where = "address=existing" if result["address"] == "existing" else "url=" + result["url"]
             if server.native_exit:
                 where = f"native={server.native_exit} backup=verified " + where
+            if "main" in result:
+                where += " main=" + result["main"][:12]
+            if "changed" in result:
+                where += " changed=" + str(result["changed"]).lower()
             print("EES result=ok edition={} commit={} running={} {}".format(
                 result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
         else:
             print(json.dumps(result))
         return 0
+    except ReloadOperator as reload:
+        # A new process imports the verified wrapper and rechecks the selection.
+        # No download or shutdown has started. Never repeat a failed deploy.
+        command = [sys.executable, "-I", "-B", str(Path(__file__).resolve()),
+                   *sys.argv[1:], "--prepared-release", reload.args[0]]
+        try:
+            return subprocess.run(command).returncode
+        except OSError:
+            print("EES result=failed edition=71 stage=wrapper_update code=updated_runner_unavailable")
+            return 1
     except (OSError, TypeError, ValueError, KeyError, RuntimeError, BadZipFile, EOFError, KeyboardInterrupt,
             http.client.HTTPException, subprocess.SubprocessError) as error:
         stage = server.stage if server else "configuration"
