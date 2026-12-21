@@ -21,7 +21,6 @@ import {
   validateLink,
   withLinks,
   valueText,
-  labelOf,
 } from './plan.js'
 
 export function ApiTrail({ node, catalog }) {
@@ -237,7 +236,8 @@ export function countText(r) {
   const absent = (r.requests || []).filter((v) => v.status === 'succeeded' && !v.received).length
   const failed = (r.requests || []).filter((v) => v.status !== 'succeeded').length
   const parts = [
-    req > 1 ? req + '회 조회' : null,
+    r.per && req ? '원본 ' + r.requests.reduce((n, v) => n + v.source_count, 0) + '건' : null,
+    req > 1 || (req && r.per) ? req + '회 조회' : null,
     r.received > r.count ? r.received + '건 중 ' + r.count + '건 선별' : '결과 ' + r.count + '건',
     absent && req > 1 ? '결과 없음' + ' ' + absent + '건' : null,
     failed ? '실패 ' + failed + '건' : null,
@@ -263,7 +263,7 @@ function ResultRows({ result }) {
   const [expand, show] = useState(false)
   const empties = calls.filter((r) => r.status === 'succeeded' && !r.received)
   const failures = calls.filter((r) => r.status !== 'succeeded')
-  const showCalls = calls.length > 1 || failures.length > 0
+  const showCalls = calls.length > 1 || failures.length > 0 || calls[0]?.source_count > 1
   return (
     <div className="c71-result">
       <div className="c71-head">
@@ -306,6 +306,7 @@ function ResultRows({ result }) {
             >
               <span>
                 {i + 1}. {text(r)}
+                {r.source_count > 1 && ' · 원본 ' + r.source_count + '건'}
               </span>
               <b>{r.status !== 'succeeded' ? '실패' : r.count + '건'}</b>
             </button>

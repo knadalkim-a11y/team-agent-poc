@@ -521,6 +521,11 @@ export default function Task({
                 )}
               </div>
             )}
+            {node.manual_outputs?.length > 0 && (
+              <p className="aText">
+                <b>직접 확인할 항목</b> · {node.manual_outputs.join(' · ')}
+              </p>
+            )}
             {[...new Set([node.instructions, node.description].filter(Boolean))].map((t, i) => (
               <p className="aText" key={i}>
                 {t}

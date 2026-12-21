@@ -26,6 +26,7 @@ def _operation(op):
         **_pick(op, "id", "version", "service_id", "name", "purpose", "method", "state"),
         **({"local": True} if training.provider_for(op) else {}),
         "path": urlsplit(op["url"]).path or "/",
+        **({"unit": op["unit"]} if op.get("unit") else {}),
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
         "fields": [_pick(item, "path", "label", "type") for item in op["fields"]],
     }
@@ -115,6 +116,7 @@ class _Graph:
             "version": api["version"],
             "inputs": inputs,
             "outputs": [name for name in binding["outputs"] if name in fields],
+            **{k: binding[k] for k in ("per", "output_labels") if k in binding},
         }
 
     def procedure(self, definition, conditions=None):
@@ -129,6 +131,7 @@ class _Graph:
                 deps = self.service._work_prerequisite_jobs(definition, job_id, conditions)
                 item = {
                     **_pick(job, "id", "name"),
+                    **{k: job[k] for k in ("requested_outputs", "manual_outputs") if job.get(k)},
                     "mode": job.get("mode", "human"),
                     "instructions": _guidance(job),
                     "confirmation": _text(job.get("completion"), "rule"),

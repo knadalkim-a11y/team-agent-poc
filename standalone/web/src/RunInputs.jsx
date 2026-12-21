@@ -46,18 +46,21 @@ function Input({ field, value, savedValue, change, people, options }) {
         ))}
       </div>
     )
-  const inputType = field.type === 'datetime' ? dateControl(savedValue) : 'text'
+  const inputType =
+    field.type === 'datetime' ? dateControl(savedValue) : field.format === 'date' ? 'date' : 'text'
   const selection =
-    field.type === 'boolean'
-      ? [
-          ['true', '예'],
-          ['false', '아니요'],
-        ]
-      : field.type === 'single'
-        ? values.map(([id, name]) => [JSON.stringify(id), name])
-        : field.type === 'person'
-          ? people.map((p) => [JSON.stringify(p.value), p.label || p.name])
-          : null
+    ['number', 'boolean'].includes(field.type) && values.length
+      ? values.map(([id, name]) => [String(id), name])
+      : field.type === 'boolean'
+        ? [
+            ['true', '예'],
+            ['false', '아니요'],
+          ]
+        : field.type === 'single'
+          ? values.map(([id, name]) => [JSON.stringify(id), name])
+          : field.type === 'person'
+            ? people.map((p) => [JSON.stringify(p.value), p.label || p.name])
+            : null
   return (
     <Field
       label={label}

@@ -691,6 +691,9 @@ function Run(props) {
                         {j.no} {j.node.name}
                       </b>
                       <small>{j.node.instructions || j.node.description}</small>
+                      {j.node.manual_outputs?.length > 0 && (
+                        <small>직접 확인 · {j.node.manual_outputs.join(' · ')}</small>
+                      )}
                       {j.node.completion?.rule && <small>완료 기준 · {j.node.completion.rule}</small>}
                     </span>
                     <ChevronRight size={15} />

@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
 from .. import training
+from . import api_http
 from .api_openapi import SENSITIVE, TYPES, VERBS, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
 from .operations import dump
@@ -21,6 +22,7 @@ CORE = (
     "url",
     "inputs",
     "result_path",
+    "unit",
     "fields",
     "example",
     "state",
@@ -62,6 +64,44 @@ def path(value_, empty=False):
     return raw
 
 
+def _input_details(item, kind):
+    """Only store a field's contract. Never copy example or trial arguments into defaults."""
+    extra = {}
+    if item.get("hint"):
+        extra["hint"] = string(item["hint"], 1024)
+    if item.get("format") == "date":
+        if kind != "string":
+            invalid("날짜는 문자 입력으로 등록하세요.")
+        extra["format"] = "date"
+    options = list_of(item.get("enum", []))
+    if options:
+        if (
+            kind not in ("string", "integer", "number", "boolean")
+            or any(
+                not api_http.valid_input({"type": kind, **extra}, option)
+                or isinstance(option, str)
+                and (len(option) > 512 or not option.strip())
+                for option in options
+            )
+            or len(set(options)) != len(options)
+        ):
+            invalid("선택값의 형식과 중복을 확인하세요.")
+        extra["enum"] = options
+    aliases = []
+    for alias in list_of(item.get("aliases", [])):
+        if (
+            not isinstance(alias, dict)
+            or not api_http._matches(alias.get("value"), kind)
+            or alias["value"] not in options
+            or any(a["value"] == alias["value"] for a in aliases)
+        ):
+            invalid("등록한 선택값마다 표시 이름을 하나씩 지정하세요.")
+        aliases.append({"value": alias["value"], "text": string(alias.get("text"), 180, required=True)})
+    if aliases:
+        extra["aliases"] = aliases
+    return extra
+
+
 def normalize(api, service_id, old=None):
     if not isinstance(api, dict):
         invalid("API 명세를 입력하세요.")
@@ -69,7 +109,7 @@ def normalize(api, service_id, old=None):
     method = string(values.get("method", "GET"), 10).upper()
     if method not in VERBS:
         invalid("지원하는 HTTP 요청 방식을 선택하세요.")
-    url = http_url(values.get("url"), relative=bool(values.get("source_path")), query=True)
+    url = http_url(values.get("url"), relative=bool(service_id or values.get("source_path")), query=True)
     inputs = []
     for item in list_of(values.get("inputs", [])):
         if not isinstance(item, dict):
@@ -94,7 +134,7 @@ def normalize(api, service_id, old=None):
             not re.fullmatch(r"[A-Za-z0-9!#$%&'*+.^_`|~-]+", wire) or wire.lower() in RESERVED_HEADERS
         ):
             invalid("서버 관리 헤더는 작업 입력으로 지정할 수 없습니다.")
-        if SENSITIVE.search(wire):
+        if SENSITIVE.search(wire) or api_http.SECRET_NAME.search(wire) or api_http.SECRET_NAME.search(name):
             invalid("인증 정보는 서비스 연결 설정에서 관리하세요.")
         inputs.append(
             {
@@ -104,6 +144,7 @@ def normalize(api, service_id, old=None):
                 "label": string(item.get("label") or name, 1024),
                 "type": kind,
                 "required": required,
+                **_input_details(item, kind),
             }
         )
         if item.get("whole_body"):
@@ -129,6 +170,8 @@ def normalize(api, service_id, old=None):
         invalid("주소의 각 경로 변수에 필수 입력을 지정하세요.")
     by_wire = {(i["in"], i["wire_name"]): i for i in inputs}
     for wire, qvalue in parse_qsl(urlsplit(url).query, keep_blank_values=True):
+        if api_http.SECRET_NAME.search(wire):
+            invalid("인증 정보는 서비스 연결 설정에서 관리하세요.")
         if "{" in qvalue or "}" in qvalue:
             if not re.fullmatch(r"\{[^{}]+\}", qvalue) or not by_wire.get(("query", wire), {}).get("required"):
                 invalid("주소의 쿼리 변수마다 필수 쿼리 입력을 지정하세요.")
@@ -151,6 +194,8 @@ def normalize(api, service_id, old=None):
             ):
                 invalid("선택한 결과 목록과 해당 목록의 상위 항목만 함께 사용할 수 있습니다.")
         fields.append({"path": key, "label": string(f.get("label") or key, 180), "type": f.get("type", "string")})
+        if f.get("nullable") is True:
+            fields[-1]["nullable"] = True
         if f.get("root_value"):
             if key != "$" or f["root_value"] is not True:
                 invalid("응답 값 전체는 필드 경로 $로 지정하세요.")
@@ -189,6 +234,7 @@ def normalize(api, service_id, old=None):
         "url": url,
         "inputs": inputs,
         "result_path": result_path,
+        **({"unit": string(values["unit"], 40)} if values.get("unit") else {}),
         "fields": fields,
         "example": example,
         "state": state,
@@ -216,6 +262,7 @@ def changes(old, new):
         "method",
         "url",
         "result_path",
+        "unit",
         "name",
         "purpose",
         "service_id",
@@ -299,6 +346,14 @@ class ApiCatalog:
                 )
                 if admin or s["id"] in visible_services
             ]
+        if admin:
+            try:
+                registry = api_http._registry()
+            except WorkflowError:
+                registry = {}
+            for entry in services:
+                if not entry.get("local") and registry.get(entry["id"], {}).get("base_url"):
+                    entry["configured"] = True
         result = {"services": services, "apis": apis, "can_manage": admin}
         result["ai_review"] = self.service.operations.model.allowed(actor)
         request_url = os.environ.get("EES_WORK_API_REQUEST_URL", "")

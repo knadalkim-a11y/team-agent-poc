@@ -10,6 +10,7 @@ import socket
 import ssl
 import time
 from copy import deepcopy
+from datetime import date
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from .. import training
@@ -19,7 +20,9 @@ READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LIMIT = 1024 * 1024
 TIMEOUT = 12
-SECRET_NAME = re.compile(r"authorization|cookie|password|secret|token|credential|api[-_]?key|(^|_)pat($|_)", re.I)
+SECRET_NAME = re.compile(
+    r"authorization|cookie|password|passwd|secret|token|credential|(?:api|private)[-_]?key|(^|_)pat($|_)", re.I
+)
 HEADER_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,99}")
 TRANSPORT_HEADERS = {
     "host",
@@ -162,6 +165,19 @@ def _matches(value, kind):
     }.get(kind, False)
 
 
+def valid_input(field, value):
+    if not _matches(value, field["type"]):
+        return False
+    if field.get("enum") and value not in field["enum"]:
+        return False
+    if field.get("format") == "date":
+        try:
+            return date.fromisoformat(value).isoformat() == value
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 def _wire(value):
     if isinstance(value, str):
         return value
@@ -221,7 +237,7 @@ def _safe_output(value, secrets, depth=0):
         return {
             key: _safe_output(child, secrets, depth + 1)
             for key, child in value.items()
-            if not SECRET_NAME.search(key)
+            if not SECRET_NAME.search(key) and _safe_output(key, secrets, depth + 1) == key
         }
     if isinstance(value, list):
         if len(value) > 500:
@@ -294,8 +310,8 @@ def _target(operation, arguments, config, actor):
                 fail("api_input_required", "필수 API 입력이 없습니다: " + name)
             continue
         val, place, wire = arguments[name], field["in"], field.get("wire_name", name)
-        if not _matches(val, field["type"]):
-            fail("api_input_type", "API 입력 자료형을 확인해 주세요: " + name)
+        if not valid_input(field, val):
+            fail("api_input_type", "입력 형식과 선택값을 확인하세요 · " + field.get("label", name))
         if place == "path":
             if (
                 "{" + wire + "}" not in path
@@ -441,7 +457,11 @@ def prepare_request(operation, arguments, actor):
     return _target(operation, arguments, authorize_service(operation, actor), actor)
 
 
-async def invoke_http(operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None):
+async def invoke_http(
+    operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None, discover=False
+):
+    if discover and operation["method"] != "GET":
+        fail("api_discovery_read_only", "응답 항목 찾기는 GET 조회에서만 가능합니다.")
     if training.provider_for(operation):
         if not preview:
             payload = training.read(operation, arguments)
@@ -472,10 +492,10 @@ async def invoke_http(operation, arguments, actor, *, outputs=None, preview=Fals
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
     status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, data)
-    return _project_response(operation, outputs, method, status, raw, secrets, observation)
+    return _project_response(operation, outputs, method, status, raw, secrets, observation, discover=discover)
 
 
-def _project_response(operation, outputs, method, status, raw, secrets, observation):
+def _project_response(operation, outputs, method, status, raw, secrets, observation, *, discover=False):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
         return {
@@ -496,6 +516,18 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
         parsed = json.loads(raw)
     except (ValueError, UnicodeError, RecursionError):
         fail("api_response_invalid", "서비스 응답을 JSON으로 읽을 수 없습니다.")
+    partial = isinstance(parsed, dict) and any(
+        parsed.get(key) is True for key in ("has_more", "partial", "truncated")
+    )
+    if discover:
+        # A bounded, transient answer for the administrator choosing columns.
+        # The caller never puts the response in a saved example or receipt.
+        if partial:
+            fail("api_incomplete", "일부만 받은 응답입니다. 조회 범위를 좁혀 주세요.")
+        observed = _safe_output(parsed, secrets)
+        if len(_wire(observed).encode()) > 96_000:
+            fail("api_response_too_large", "항목을 찾을 수 있도록 조회 범위를 96 KB 이내로 좁혀 주세요.")
+        return {**result, "observed": observed, "status": "succeeded", "completeness": "complete"}
     if observation.get("job_number_field"):
         number = _path(parsed, observation["job_number_field"])
         if type(number) not in (str, int) or not str(number) or len(str(number)) > 256:
@@ -514,7 +546,7 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
             if SECRET_NAME.search(key):
                 fail("api_result_mapping_invalid", "인증 정보는 결과로 표시할 수 없습니다.")
             val = _field_in_row(row, lineage, field)
-            if not _matches(val, field.get("type", "any")):
+            if not (val is None and field.get("nullable")) and not _matches(val, field.get("type", "any")):
                 fail("api_result_mapping_invalid", "실제 응답이 연결한 결과 자료형과 다릅니다.")
             projected[key] = _safe_output(val, secrets)
         items.append(
@@ -524,9 +556,6 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
                 "title": str(next(iter(projected.values()), "결과 " + str(i + 1)))[:250],
             }
         )
-    partial = isinstance(parsed, dict) and any(
-        parsed.get(key) is True for key in ("has_more", "partial", "truncated")
-    )
     projection = {
         **result,
         "status": "partial" if partial else "succeeded",

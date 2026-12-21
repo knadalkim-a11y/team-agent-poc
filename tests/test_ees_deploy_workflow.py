@@ -209,6 +209,64 @@ class ArchiveAndStateTests(unittest.TestCase):
         self.assertEqual(self.manager.current(), new)
         self.assertEqual(control.read(self.root / "previous.json"), old)
 
+    @unittest.skipUnless(shutil.which("powershell.exe" if os.name == "nt" else "pwsh"), "PowerShell not installed")
+    def test_operator_connects_only_named_actors_and_keeps_other_services(self):
+        # Exercise the actual operator script without changing a persistent Windows setting.
+        script = ROOT / "scripts/connect-ees-api.ps1"
+        command = r"""
+$ErrorActionPreference = 'Stop'
+$global:syntheticPrompts = [Collections.Generic.Queue[string]]::new()
+function Read-Host([string]$Prompt) { return $global:syntheticPrompts.Dequeue() }
+function Add-Service([string]$id, [string[]]$answers) {
+    $global:syntheticPrompts.Clear()
+    foreach ($item in $answers) { $global:syntheticPrompts.Enqueue($item) }
+    & $env:SCRIPT_PATH -SessionOnly -ServiceId $id -ActorId 'u-1','u-2' | Out-Null
+}
+$id = 'svc-' + ('a' * 32)
+$other = 'svc-' + ('b' * 32)
+$plain = 'svc-' + ('c' * 32)
+Add-Service $id @('https://example.test/factory','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND')
+Add-Service $plain @('http://private.test/ems','')
+$prior = $env:EES_WORKFLOW_API_SERVICES
+foreach ($case in @('already-set','key-in-url','insecure','duplicate-identity','missing','bad-name')) {
+    $stopped = $false
+    try {
+        switch ($case) {
+            'already-set' { Add-Service $id @('https://changed.test','') }
+            'key-in-url' { Add-Service $other @('https://example.test/?token=invalid','') }
+            'insecure' { Add-Service $other @('http://example.test','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND') }
+            'duplicate-identity' { Add-Service $other @('https://example.test','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_FIRST') }
+            'missing' { Add-Service $other @('https://example.test','Authorization','WORKFLOW_API_NO_TEST_VALUE','WORKFLOW_API_FIRST') }
+            'bad-name' { Add-Service $other @('https://example.test','Authorization','GITHUB_TOKEN','WORKFLOW_API_SECOND') }
+        }
+    } catch { $stopped = $true }
+    if (!$stopped -or $prior -cne $env:EES_WORKFLOW_API_SERVICES) { throw "Unsafe update: $case" }
+}
+Write-Output $prior
+"""
+        old = {"base_url": "https://existing.test", "actor_ids": ["current"]}
+        result = subprocess.run(
+            ["powershell.exe" if os.name == "nt" else "pwsh", "-NoProfile", "-NonInteractive", "-Command", command],
+            env=dict(os.environ, SCRIPT_PATH=str(script), EES_WORKFLOW_API_SERVICES=json.dumps({"old": old}),
+                     WORKFLOW_API_FIRST="placeholder-a", WORKFLOW_API_SECOND="placeholder-b"),
+            check=False, capture_output=True, encoding="utf-8", timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("placeholder", result.stdout)
+        config = json.loads(result.stdout)
+        self.assertEqual(config["old"], old)
+        self.assertEqual(len(config), 3)
+        self.assertEqual(config["svc-" + "c" * 32], {"base_url": "http://private.test/ems", "actor_ids": ["u-1", "u-2"]})
+        self.assertEqual(config["svc-" + "a" * 32]["user_credential_headers"],
+                         {"u-1": {"Authorization": "WORKFLOW_API_FIRST"}, "u-2": {"Authorization": "WORKFLOW_API_SECOND"}})
+        with patch.dict(os.environ, {"EES_WORKFLOW_API_SERVICES": result.stdout.strip(),
+                                     "WORKFLOW_API_FIRST": "placeholder-a", "WORKFLOW_API_SECOND": "placeholder-b"}):
+            child = self.manager.environment()
+            self.assertEqual(json.loads(child["EES_WORK_API_SERVICES"]), config)
+            self.assertEqual(child["WORKFLOW_API_FIRST"], "placeholder-a")
+            self.assertNotIn("EES_WORKFLOW_API_SERVICES", child)
+
+
     def test_invalid_process_or_environment_cannot_cross_to_native(self):
         with patch.dict(os.environ, {"WEBUI_SECRET_KEY": "not-a-real-key", "EES_DATA": "unknown",
                                      "EES_WORK_API_SERVICES": "unrelated", "EES_WORKFLOW_API_SERVICES": "{}",
@@ -368,6 +426,14 @@ class VerifiedUpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(control.Error, "local_changes"):
             self.server.run("upgrade", self.config, None, latest_verified=True)
         self.assertEqual((self.checkout / "app").read_text(encoding="utf-8"), "operator edit")
+        self.assertFalse(self.client.downloaded)
+
+    def test_unverified_connection_helper_is_operator_code(self):
+        head = self.publish("scripts/connect-ees-api.ps1", "unreleased")
+        self.git(self.checkout, "fetch", str(self.source), head)
+        self.git(self.checkout, "merge", "--ff-only", head)
+        with self.assertRaisesRegex(control.Error, "operator_unverified"):
+            self.server.latest()
         self.assertFalse(self.client.downloaded)
 
     def test_unverified_operator_drift_and_divergence_are_preserved(self):

@@ -284,6 +284,7 @@ test('repeat uses are distinct even with equal output paths and several inputs o
     },
     { ...node('c', false), deps: ['a'], connections: [call('one', [input('id', 'a', 'one')])] },
   ]
+  jobs[0].connections[0].output_labels = { 'alarm.id': '인계할 알람' }
   const contract = { ...op, inputs: [...op.inputs, { name: 'other', label: '다른 ID' }] }
   const p = indexGraph({
     ...payload,
@@ -292,6 +293,9 @@ test('repeat uses are distinct even with equal output paths and several inputs o
   }).workflows[0]
   const [a, b] = p.jobs
   assert.equal(a.uses[0].targets.length, 3)
+  assert.equal(a.uses[0].targets[0].origin.label, '인계할 알람')
+  assert.equal(a.uses[1].targets[0].origin.label, '알람 ID')
+  assert.equal(contract.fields.find((f) => f.path === 'alarm.id').label, '알람 ID')
   assert.equal(a.targets.length, 3)
   const all = taskLinks(a)
   assert.equal(all.peers.get('b').label, '필드 2개')

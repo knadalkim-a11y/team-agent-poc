@@ -52,6 +52,8 @@ WORK_COMMANDS = {
 OPERATIONS = {
     "api_service_save",
     "api_change_preview",
+    "api_import_preview",
+    "api_probe",
     "api_save",
     "api_test",
     "execute_job",
@@ -462,6 +464,7 @@ def create_app(
         if (
             not isinstance(action, str)
             or action not in WORK_COMMANDS | OPERATIONS
+            or (action == "api_import_preview" and (body.get("source_url") or not body.get("source_text")))
             or type(body.get("expected_revision")) is not int
             or not isinstance(body.get("request_id"), str)
         ):

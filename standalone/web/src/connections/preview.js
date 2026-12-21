@@ -58,8 +58,40 @@ function matchExample(row, values, op) {
     return Array.isArray(value) ? value.includes(cell) : cell === value
   })
 }
+function tupleValue(value) {
+  if (Array.isArray(value)) return value.map(tupleValue)
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, tupleValue(value[key])]),
+    )
+  return value
+}
 // Pair multiple fields by their source row, never by Cartesian product.
-export function argumentsFor(inputs, lookup, remainder) {
+export function repeatPlan(link, lookup) {
+  const refs = Object.values(link.inputs)
+    .map((v) => v.result)
+    .filter((r) => r?.mode === 'each')
+  if (
+    !refs.length ||
+    refs.some((r) => r.job_id !== refs[0].job_id || r.connection_id !== refs[0].connection_id)
+  )
+    return null
+  const data = lookup(refs[0])
+  if (!data) return null
+  const groups = new Map()
+  for (const [index, item] of data.items.entries()) {
+    const tuple = refs.map((r) => item.row[r.field])
+    if (tuple.some((x) => x == null || x === '')) return null
+    const key = JSON.stringify(tuple.map(tupleValue))
+    if (!groups.has(key)) groups.set(key, { tuple, indexes: [] })
+    groups.get(key).indexes.push(index)
+  }
+  return { refs, groups: [...groups.values()], total: data.items.length, unique: groups.size }
+}
+
+export function argumentsFor(inputs, lookup, remainder, per = 'row') {
   const args = [],
     fixed = new Map(),
     repeat = new Map()
@@ -93,8 +125,11 @@ export function argumentsFor(inputs, lookup, remainder) {
     }
   }
   if (empty) size = 0
-  if (size > remainder) throw Error()
-  for (let i = 0; i < size; i++)
+  const indexes =
+    per === 'unique' && size ? repeatPlan({ inputs }, lookup)?.groups.map((g) => g.indexes[0]) : null
+  if ((indexes?.length ?? size) > remainder)
+    throw Error('한 작업에서 100회까지 조회할 수 있습니다. 선별 조건을 좁혀 주세요.')
+  for (const i of indexes ?? Array.from({ length: size }, (_, n) => n))
     args.push(Object.fromEntries([...fixed, ...[...repeat].map(([key, values]) => [key, values[i]])]))
   return args
 }
@@ -104,7 +139,7 @@ function project(link, op, lookup, remainder) {
   for (const name of Object.keys(link.inputs)) {
     if (!op.inputs.find((i) => i.name === name)?.sample_match) throw Error()
   }
-  const args = argumentsFor(link.inputs, lookup, remainder)
+  const args = argumentsFor(link.inputs, lookup, remainder, link.per)
   const rows = rowsFromExample(op)
   const result = {
     id: link.id,
