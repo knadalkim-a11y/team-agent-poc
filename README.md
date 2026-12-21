@@ -6,6 +6,8 @@
 
 **[71번 독립 실행판](standalone/README.md)**에서 일하던 순서대로 GSOP를 적고, 필요한 작업에 조회 API를 연결합니다. 결과를 다른 API의 입력으로 넘기는 방법과 담당자가 멈춰 확인할 지점을 작업별로 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
+처음에는 **[예시 업무](standalone/README.md#built-in-training)**에서 빈 회의실 찾기, 설비 일상 점검, 설비 알람 대응, LOT 검증을 해 보세요. 조회 결과가 다음 API의 입력으로 넘어가는 과정과 담당자가 직접 확인할 내용을 볼 수 있습니다. 실습은 실제 업무와 실행 기록에 남지 않습니다.
+
 [오프라인 목업](docs/mockups/ees-work/design-mock-71-unified.html) · [Windows PC의 기존 사내 주소에 71번 배포](standalone/README.md#windows-workflow) · [실습판 설치와 API 연결](standalone/README.md) · [검증 결과](evals/standalone-71-20261220.md) · [데이터 모델](docs/specs/workflow-knowledge.md#standalone-71) · [기존 자료 이관](standalone/README.md#migration)
 
 아래의 Native 구성과 기존 배포 절차는 사내 적용본의 유지·복구를 위해 남깁니다. 기존 사내 업무 플랫폼 PoC에서는 개발 경험이 없는 EES 팀원도 브라우저에서 사내 문서를 찾고, 게시된 절차에 따라 업무를 수행하고 결과를 확인할 수 있습니다. [Open WebUI](https://github.com/open-webui/open-webui) 0.11.3 위에 업무 절차의 작성·게시·실행·판정 계층을 얹었고, 인증·대화·첨부·모델 연결은 Open WebUI의 것을 그대로 씁니다.

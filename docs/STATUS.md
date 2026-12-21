@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **[71번 첫 주소 전환 중단](../evals/standalone-71-20261220.md#native-stop)** — [첫 관리자 설정](../evals/standalone-71-20261220.md#account-input)을 지나 기존 서버 종료 단계에서 실패했다. 마지막 현장 확인 시 등록 프로세스는 남아 있고 수신과 71번 활성 기록은 없었다. 이전 서비스는 운영 전이며 재기동이 필요하지 않다. [복구](../standalone/README.md#native-stop)와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 사내 확인 전이다.
+- **71번 적용 보고** — [첫 주소 전환 중단과 복구](../evals/standalone-71-20261220.md#native-stop) 안내 후 사용자가 적용했다고 알렸고, 예시가 없는 빈 업무 공간을 확인했다. 실제 배포 SHA와 동료 PC의 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [내장 예시 업무](../standalone/README.md#built-in-training)는 후속 개발분이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 첫 주소 전환을 마친다](../standalone/README.md#native-stop).** 등록과 실패 상태가 일치하는 경우에만 운영 PC에서 복구한다. 기존 주소에서 이전에 설정한 71번 관리자로 로그인하고 다른 PC에서 가입 신청·승인과 담당 시스템 접근을 확인한다. [검증 범위](../evals/standalone-71-20261220.md#native-stop).
+**[71번 예시 업무로 첫 사용을 확인한다](../standalone/README.md#built-in-training).** 내장 예시 적용 후 직원 계정으로 회의실 찾기와 설비 점검을 마치고 실제 업무와 실행 기록이 그대로인지 확인한다. [로컬 검증 범위](../evals/standalone-71-20261220.md#built-in-training)
 
 <a id="delivery-plan"></a>
 
@@ -24,7 +24,7 @@
 |---|---|---|
 | 1. 워크플로우 등록 | 일반 문장·엑셀 붙여넣기, 단계·작업, 초안과 게시 | [S71-01](../evals/scenarios.md#standalone-71) 로컬 확인 |
 | 2. 도구 등록 및 사용 | API 등록, 예시 응답과 목록 기준, 입력·결과 설정 | [S71-02](../evals/scenarios.md#standalone-71) 로컬 확인 |
-| 3. 도구 연결 및 테스트 | 여러 API와 결과 전달, 담당자 확인, 실행·기록 | [S71-03~06](../evals/scenarios.md#standalone-71) 로컬 확인 · 현장 확인 전 |
+| 3. 도구 연결 및 테스트 | 여러 API와 결과 전달, 담당자 확인, 실행·기록 | [S71-03~06](../evals/scenarios.md#standalone-71)과 [S71-12 내장 예시](../evals/standalone-71-20261220.md#built-in-training) 로컬 확인 · 현장 확인 전 |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
@@ -38,7 +38,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html) | 70번 구성과 71번 API 연결을 반영한 [독립 실행판](../standalone/README.md) | 기존 주소 전환과 직원 PC 가입·승인 후 접속 확인 |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [71번](mockups/ees-work/design-mock-71-unified.html)과 [교육용 예시](mockups/ees-work/unified-20261216/README.md#built-in-training) | [독립 실행판](../standalone/README.md)에 시연·교육용 예시 네 가지 내장 | 예시 사내 적용 전 · 직원 PC에서 첫 사용 확인 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-20 [71번 작업 설정과 실습판](../evals/standalone-71-20261220.md)을 합성 자료로 확인했다. 기존 [63번 독립 실행판의 이관·복구 근거](../evals/standalone-63-20261217.md)를 유지한다. 사내 서버 적용과 실제 API 검증은 아직 진행하지 않았다.
+2026-12-21 [71번 내장 예시의 조회·담당자 확인과 데이터 분리](../evals/standalone-71-20261220.md#built-in-training)를 합성 자료로 확인했다. 기존 [63번 독립 실행판의 이관·복구 근거](../evals/standalone-63-20261217.md)를 유지한다. 사내 API 검증은 진행하지 않았다.
 
 ## 목표별 구현 현황
 

@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from . import signup
+from . import signup, training
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine.authoring import WorkflowError
 from .engine.definition import SYSTEMS
@@ -415,6 +415,8 @@ def create_app(
     @app.post("/api/admin/group")
     def save_group(body: EditGroup, user=Depends(administrator)):
         return accounts.save_group(user["id"], **body.model_dump())
+
+    app.include_router(training.router, dependencies=[Depends(current)])
 
     @app.get("/api/graph")
     async def graph(run_id: str = "", user=Depends(current)):
