@@ -7,7 +7,6 @@ import { home } from './routes.js'
 import { Profile, Brand } from './Auth'
 import Finder from './Finder.jsx'
 const Admin = React.lazy(() => import('./Admin'))
-const Practice = React.lazy(() => import('./practice/Practice.jsx'))
 import {
   Search,
   Settings2,
@@ -17,7 +16,6 @@ import {
   ChevronLeft,
   CircleHelp,
   ClipboardList,
-  GraduationCap,
   History,
   Map as MapIcon,
   PanelLeft,
@@ -41,14 +39,13 @@ const menus = [
   ['records', '실행 기록', History],
   ['tools', '도구', Braces],
 ]
-const learning = ['practice', '예시 업무', GraduationCap]
-const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools, practice: Practice }
+const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools }
 function Side({ isDrawer, hide, help }) {
   const { active, data, go, pins, recent, panel, guide, tools, user } = useWork()
   const roleName =
     user.role === 'admin' ? '관리자' : data?.managed_systems.length ? '절차 관리자' : '업무 사용자'
   const visited = recent.map((id) => data?.byId.get(id)).filter(Boolean)
-  const count = data?.runs.filter((run) => !closed(run)).length || 0
+  const count = data?.runs.filter((run) => !run.local && !closed(run)).length || 0
   const favorites = pins.flatMap((pin) => {
     const api = pin.startsWith('api:')
     const item = api ? data?.toolById.get(pin.slice(4)) : data?.byId.get(pin.slice(5))
@@ -79,7 +76,7 @@ function Side({ isDrawer, hide, help }) {
       </div>
       <div className="navScroll">
         <nav className="sMain" aria-label="주 메뉴">
-          {active !== learning && <ScopeControl />}
+          <ScopeControl />
           {menus.map(([key, label, Mark]) => (
             <div key={key} className="sEntry">
               {key === 'tools' && <h5>관리</h5>}
@@ -137,15 +134,6 @@ function Side({ isDrawer, hide, help }) {
           전체 검색
         </button>
       )}
-      <button
-        className={'navItem foot' + (active === learning ? ' selected' : '')}
-        data-space="practice"
-        aria-current={active === learning ? 'page' : undefined}
-        onClick={() => go({ space: 'practice', view: 'rooms' }, true)}
-      >
-        <GraduationCap size={17} />
-        예시 업무
-      </button>
       <button className="navItem foot" onClick={help}>
         <CircleHelp size={16} />
         사용법과 단축키
@@ -176,8 +164,8 @@ function Help({ close }) {
     <Modal title="사용법과 단축키" close={close}>
       <h3>처음 사용한다면</h3>
       <p>
-        예시 업무에서 회의실 찾기와 설비 일상 점검을 해 보세요. 연습용 API만 사용하며 실제 업무와 실행
-        기록에 남지 않습니다.
+        업무 절차에서 담당 시스템의 절차를 열고 수행 준비를 누르세요. 작업마다 연결된 API는 도구에서,
+        처리한 결과와 확인 내용은 실행 기록에서 볼 수 있습니다.
       </p>
       <h3>지도를 읽는 법</h3>
       <p>
@@ -355,6 +343,11 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     () => scopedGraph(unfiltered, selectedSystems(unfiltered, chosenSystems, route)),
     [unfiltered, chosenSystems, route],
   )
+  useEffect(() => {
+    if (!route.alias || !unfiltered) return
+    const proc = unfiltered.workflows.find((item) => item.alias === route.alias)
+    patch({ alias: undefined, id: proc?.id, version: proc?.version, list: !proc })
+  }, [route.alias, unfiltered])
   function chooseSystems(items) {
     if (locks.current.pending || action) return
     memory.systems = items
@@ -406,7 +399,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
   const space = running ? 'records' : action && !toolForm ? 'guide' : route.space
-  const active = space === 'practice' ? learning : menus.find((row) => row[0] === space)
+  const active = menus.find((row) => row[0] === space)
   const Screen = spaces[route.space]
   useEffect(() => {
     document.title = active[1] + ' · EES Workflow'
@@ -471,6 +464,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         panel,
         Header,
         launch,
+        bridge,
+        locks: locks.current,
         action,
         depth,
         showNav,
@@ -514,19 +509,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             )
           ) : ready ? (
             <>
-              {route.space === 'practice' ? (
-                <React.Suspense
-                  fallback={
-                    <div role="status" className="pending">
-                      예시 업무를 여는 중입니다.
-                    </div>
-                  }
-                >
-                  <Screen read={bridge.call} />
-                </React.Suspense>
-              ) : (
-                <Screen key={route.space} />
-              )}
+              <Screen key={route.space} />
               {toolForm && <ToolForm key={action.key} {...editor} />}
             </>
           ) : (

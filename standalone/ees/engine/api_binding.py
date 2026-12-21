@@ -3,6 +3,7 @@
 import json
 from uuid import uuid4
 
+from .. import training
 from .authoring import WorkflowError, _fail, _now
 from .definition import _dump
 
@@ -120,6 +121,8 @@ def binding_errors(service, db, groups, definition, *, previous=None, for_new=Fa
     from . import connections
 
     errors = retired_binding_errors(definition)
+    if len(training.data_sources(definition)) > 1:
+        errors.append("내장 데이터 조회는 외부 API 및 AI 작업과 다른 절차에 연결해 주세요.")
     errors.extend(
         connections.errors(
             service, db, groups, definition, previous=previous, for_new=for_new, overrides=overrides

@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  Copy,
   FilePenLine,
   FoldVertical,
   History,
@@ -24,11 +25,12 @@ import {
   Table2,
   UnfoldVertical,
 } from 'lucide-react'
+import { Field, Message, useAction } from './ActionUI.jsx'
+import { assertVersion } from './actions.js'
 import { blocks, categories, date, filterProcedures, findText, kind, modes } from './model.js'
 import {
   CheckLine,
   Empty,
-  TryExamples,
   Facts,
   Favorite,
   Icon,
@@ -346,7 +348,7 @@ function Reader({ proc, job, pick }) {
                   <ArrowUpRight size={15} />
                 </button>
                 <small>
-                  {kind(item)} · {blocks[item.block]}
+                  {kind(item)} · {completionLabel(item)}
                   {item.uses
                     ? ' · ' + item.uses.map((c) => c.op?.name || '권한 제한').join(' → ')
                     : item.op && ' · ' + item.op.name + ' ' + item.op.version + '판'}
@@ -428,10 +430,8 @@ function Task({ proc, job, pick }) {
         </div>
         <small>
           {job.op && (['GET', 'HEAD', 'OPTIONS'].includes(job.op.method) ? '조회 · ' : '변경 요청 · ')}
-          {blocks[job.block]}
-          {job.uses
-            ? ' · ' + (job.human_confirmation !== false ? '담당자 확인' : '조회 후 진행')
-            : job.op && ' · API ' + job.op.version + '판'}
+          {completionLabel(job)}
+          {!job.uses && job.op && ' · API ' + job.op.version + '판'}
         </small>
         {job.uses && (
           <ol className="c71-chain-list">
@@ -499,6 +499,79 @@ function Task({ proc, job, pick }) {
       )}
     </section>
   )
+}
+
+function CopyProcedure({ proc }) {
+  const { bridge, locks, launch } = useWork()
+  const [name, setName] = useState(null)
+  const request = useAction(locks)
+  function close() {
+    if (locks.pending) return
+    setName(null)
+    request.setError('')
+  }
+  async function copy(event) {
+    event.preventDefault()
+    if (!name.trim()) return
+    const result = await request.run(async () => {
+      const target = { system_id: proc.system_id, workflow_id: proc.id }
+      const { workflow } = await bridge.inspect('state', target)
+      assertVersion(workflow, { workflowId: proc.id, systemId: proc.system_id, version: proc.version })
+      return bridge.submit({
+        ...target,
+        action: 'copy_workflow',
+        name: name.trim(),
+        version: proc.version,
+        expected_revision: workflow.revision,
+      })
+    })
+    if (!result?.workflow_id) return
+    close()
+    launch({ kind: 'edit', systemId: proc.system_id, workflowId: result.workflow_id })
+  }
+  return (
+    <>
+      <Icon label="절차 복제" aria-haspopup="dialog" onClick={() => setName(proc.name + ' 복사본')}>
+        <Copy size={16} />
+      </Icon>
+      {name !== null && (
+        <Modal title="절차 복제" close={close}>
+          <form className="aStack" onSubmit={copy}>
+            <p>
+              {proc.system_id}에 게시된 {proc.version}판의 단계, 작업과 API 연결을 새 초안에 복사합니다.
+              실행 기록은 원본에 남습니다.
+            </p>
+            <Field
+              label="새 절차 이름"
+              value={name}
+              change={setName}
+              autoFocus
+              disabled={request.pending}
+            />
+            <Message state={request} />
+            <div className="row">
+              <div className="grow" />
+              <button className="btn" type="button" onClick={close} disabled={request.pending}>
+                취소
+              </button>
+              <button
+                className="btn primary"
+                type="submit"
+                disabled={request.pending || !name.trim() || name.trim() === proc.name}
+              >
+                복제하고 편집
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  )
+}
+
+function completionLabel(job) {
+  if (!job.uses) return blocks[job.block]
+  return job.human_confirmation !== false ? '담당자 확인' : '조회 후 진행'
 }
 
 export default function Guide() {
@@ -597,7 +670,7 @@ export default function Guide() {
               <ChevronRight size={15} />
             </button>
           ))}
-          {!data.workflows.length && <Empty title="게시된 절차가 없습니다" action={<TryExamples />} />}
+          {!data.workflows.length && <Empty title="게시된 절차가 없습니다" />}
         </div>
       ) : (
         <div className="guideBody">
@@ -616,13 +689,11 @@ export default function Guide() {
                     {proc ? '현재 게시본 보기' : '목록으로'}
                   </button>
                 ) : (
-                  <TryExamples>
-                    {create && (
-                      <button className="btn primary" onClick={register}>
-                        절차 등록
-                      </button>
-                    )}
-                  </TryExamples>
+                  create && (
+                    <button className="btn primary" onClick={register}>
+                      절차 등록
+                    </button>
+                  )
                 )
               }
             />
@@ -689,6 +760,9 @@ export default function Guide() {
                 <div className="row bookTitle">
                   <h2>{proc.name}</h2>
                   <Favorite item={proc} />
+                  {data.managed_systems.includes(proc.system_id) && (
+                    <CopyProcedure key={proc.id + ':' + proc.version} proc={proc} />
+                  )}
                 </div>
                 <div className="row bookSub">
                   <CircleDot size={14} />

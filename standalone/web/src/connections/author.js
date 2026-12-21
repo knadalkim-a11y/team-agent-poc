@@ -1,4 +1,4 @@
-import { inputTypes, appendNode, outline, newId } from '../actions.js'
+import { runInputType, appendNode, outline, newId } from '../actions.js'
 import { readMethod, linksOf, pin, newLink, firstIssue, withLinks, external } from './plan.js'
 
 // "단계<TAB>작업<TAB>수행 내용<TAB>완료 기준", ordinary numbered lists,
@@ -82,13 +82,22 @@ export function updateConnections(node, change, catalog) {
     const op = pin(catalog, link)
     return (op?.inputs || []).flatMap((p) => {
       const id = link.inputs[p.name]?.input
+      const choice = node.inputs?.find(
+        (f) =>
+          f.id === id &&
+          f.type === 'single' &&
+          p.type === 'string' &&
+          f.source?.api_operation_id === op.id &&
+          f.source?.api_connection_id === link.id,
+      )
+      if (choice) return [choice]
       return !id || keep.some((f) => f.id === id)
         ? []
         : [
             {
               id,
               name: i + 1 + '번 ' + (link.label || op.name) + ' · ' + (p.label || p.name),
-              type: inputTypes[p.type],
+              ...runInputType(p),
               scope: 'run',
               required: true,
               source: { api_operation_id: op.id, api_connection_id: link.id },
@@ -131,9 +140,26 @@ export function convert(node, catalog) {
   updateConnections(node, withLinks(node, [link]), catalog)
 }
 export function issuesFor(steps, ops) {
-  return steps.flatMap(({ node }, i) => {
-    if (!linksOf(node).length) return []
+  const issues = []
+  let localSource,
+    hasExternal = false
+  for (const [i, { node }] of steps.entries()) {
+    const links = linksOf(node)
+    if (node.mode === 'ai') hasExternal = true
+    for (const link of node.api_binding ? [node.api_binding] : links) {
+      const op = pin(ops, link)
+      if (op?.local) localSource ??= node
+      else if (op) hasExternal = true
+    }
+    if (!links.length) continue
     const message = firstIssue(node, ops, steps.slice(0, i))
-    return message ? [{ id: node.id, message: node.name + ' · ' + message }] : []
-  })
+    if (message) issues.push({ id: node.id, message: node.name + ' · ' + message })
+  }
+  if (localSource && hasExternal)
+    issues.push({
+      id: localSource.id,
+      message:
+        localSource.name + ' · 내장 데이터 조회는 외부 API 및 AI 작업과 다른 절차에 연결해 주세요.',
+    })
+  return issues
 }

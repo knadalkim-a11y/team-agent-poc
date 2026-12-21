@@ -1,4 +1,4 @@
-"""Bundled examples are authenticated reads and never become production data."""
+"""The compatibility GET routes are authenticated, read-only data providers."""
 
 import secrets
 

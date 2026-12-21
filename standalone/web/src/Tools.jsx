@@ -15,7 +15,6 @@ import { affectedJobs, endpoints, findText } from './model.js'
 import {
   CheckLine,
   Empty,
-  TryExamples,
   Favorite,
   Icon,
   Modal,
@@ -345,9 +344,7 @@ export default function Tools() {
                 <button className="link" onClick={() => patch({ tool: '' })}>
                   목록으로
                 </button>
-              ) : (
-                <TryExamples />
-              )
+              ) : null
             }
           >
             권한이 있는 서비스의 명세만 표시됩니다.
@@ -454,7 +451,12 @@ export default function Tools() {
                 <h3>API 시험</h3>
                 {tool.state === 'active' ? (
                   <>
-                    <p>조회는 직접 요청하고 변경 요청은 미리 봅니다. 업무 실행 기록에는 남지 않습니다.</p>
+                    <p>
+                      {tool.local
+                        ? '제품에 내장된 고정 데이터를 조회합니다.'
+                        : '조회는 직접 요청하고 변경 요청은 미리 봅니다.'}{' '}
+                      업무 실행 기록에는 남지 않습니다.
+                    </p>
                     <button
                       className="btn primary"
                       onClick={() => launch({ kind: 'test', apiId: tool.id, version: tool.version })}

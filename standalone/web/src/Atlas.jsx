@@ -20,7 +20,6 @@ import { overview, related } from './layout.js'
 import Network from './Network.jsx'
 import {
   Empty,
-  TryExamples,
   Facts,
   Heading,
   Icon,
@@ -397,20 +396,17 @@ export default function Atlas() {
     <Empty
       title="게시된 업무 절차가 없습니다"
       action={
-        <TryExamples>
-          {data.managed_systems.length > 0 && (
-            <button className="btn primary" onClick={register}>
-              <Plus size={15} />
-              절차 등록
-            </button>
-          )}
-        </TryExamples>
+        data.managed_systems.length > 0 && (
+          <button className="btn primary" onClick={register}>
+            <Plus size={15} />
+            절차 등록
+          </button>
+        )
       }
     >
       {data.managed_systems.length
         ? '절차를 등록하고 게시하면 지도에서 살펴볼 수 있습니다.'
-        : '접근할 수 있는 시스템에 게시된 절차가 이곳에 표시됩니다.'}{' '}
-      연습용 API로 회의실 찾기와 설비 점검을 해 볼 수 있습니다.
+        : '접근할 수 있는 시스템에 게시된 절차가 이곳에 표시됩니다.'}
     </Empty>
   ) : (
     <Empty

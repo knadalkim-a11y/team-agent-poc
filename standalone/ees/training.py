@@ -1,12 +1,28 @@
-"""Read-only lesson data. Never load a work database, a service URL or an API credential here."""
+"""The eight fixed, read-only providers. HTTP routes and workflow calls use the same functions."""
 
-from typing import Literal
+from dataclasses import dataclass
+from typing import Callable, Literal, get_args
 
 from fastapi import APIRouter
+from pydantic import ValidationError, validate_call
 
 from .engine.authoring import WorkflowError
 
 router = APIRouter(prefix="/api/practice")
+
+People = Literal["2", "4", "6", "8", "10", "12"]
+Hour = Literal["10", "14", "16"]
+Line = Literal["A", "B"]
+Shift = Literal["day", "night"]
+
+# A single set of allowed values for the HTTP routes, direct calls, editor
+# constants, run prompts and API tests. IDs can still come from prior results.
+OPTIONS = {
+    "people": [{"id": k, "name": k + "명"} for k in get_args(People)],
+    "hour": [{"id": k, "name": k + "시"} for k in get_args(Hour)],
+    "line": [{"id": k, "name": k + "라인"} for k in get_args(Line)],
+    "shift": [{"id": k, "name": {"day": "주간", "night": "야간"}[k]} for k in get_args(Shift)],
+}
 
 # The list and detail reads deliberately have different shapes. The learner can
 # inspect exactly which identifiers were selected and sent to the second read.
@@ -65,28 +81,32 @@ LOTS = {
 
 
 def _missing():
-    raise WorkflowError("practice_target_not_found", "예시 목록에서 대상을 다시 선택해 주세요.")
+    raise WorkflowError("practice_target_not_found", "목록 조회 결과에 있는 대상과 입력값을 확인해 주세요.")
 
 
 @router.get("/rooms")
-def rooms():
-    return {"rooms": [{"roomId": key, "capacity": size} for key, (size, _) in ROOMS.items()]}
+def rooms(people: People = "6"):
+    return {
+        "rooms": [
+            {"roomId": key, "capacity": size, "fits": size >= int(people)} for key, (size, _) in ROOMS.items()
+        ]
+    }
 
 
 @router.get("/rooms/{room_id}/availability")
-def availability(room_id: str, hour: Literal["10", "14", "16"]):
+def availability(room_id: str, hour: Hour):
     if room_id not in ROOMS:
         _missing()
     return {"roomId": room_id, "hour": int(hour), "available": int(hour) not in ROOMS[room_id][1]}
 
 
 @router.get("/equipment")
-def equipment(line: Literal["A", "B"]):
+def equipment(line: Line):
     return {"items": [{"eqId": key, "status": status} for key, status in LINES[line].items()]}
 
 
 @router.get("/equipment/{eq_id}/checks")
-def checks(eq_id: str, shift: Literal["day", "night"]):
+def checks(eq_id: str, shift: Shift):
     if not any(eq_id in items for items in LINES.values()):
         _missing()
     time = CHECKS[shift].get(eq_id)
@@ -95,6 +115,8 @@ def checks(eq_id: str, shift: Literal["day", "night"]):
         "shift": shift,
         "records": [{"time": time}] if time else [],
         "paperTime": SHEETS[shift].get(eq_id),
+        "recorded": bool(time),
+        "onsite": SHEETS[shift].get(eq_id, "기록 없음"),
     }
 
 
@@ -139,4 +161,190 @@ def review(lot_id: str):
         "lotId": lot_id,
         "deviation": temp - min(high, max(low, temp)),
         "step": "재측정 요청" if active else "검토 대기",
+    }
+
+
+# No user URL, host, credentials or generic request dispatch. Bind a fixed operation
+# ID to exactly one method and route even when a deployment configures other APIs.
+SERVICE = "svc-ees-workflow-v1"
+
+
+@dataclass(frozen=True)
+class Provider:
+    name: str
+    purpose: str
+    read: Callable
+    args: dict[str, tuple[str, str]]
+    result_path: str
+    fields: dict[str, tuple[str, str]]
+
+    @property
+    def path(self):
+        return next(route.path for route in router.routes if route.endpoint is self.read)
+
+
+ALARM = "result.equipment[].alarms[]"
+LOT = "data.lots[]"
+PROVIDERS = {
+    "rooms": Provider(
+        "회의실 목록 조회",
+        "참석 인원에 맞는 회의실과 좌석 수를 확인합니다. 인원은 2·4·6·8·10·12명 중 선택합니다.",
+        rooms,
+        {"people": ("참석 인원", "6")},
+        "rooms[]",
+        {
+            "rooms[].roomId": ("회의실 번호", "string"),
+            "rooms[].capacity": ("좌석 수", "integer"),
+            "rooms[].fits": ("수용 가능", "boolean"),
+        },
+    ),
+    "availability": Provider(
+        "회의실 예약 현황 조회",
+        "회의실 번호와 시작 시각(10·14·16시)으로 한 시간 동안 사용할 수 있는지 조회합니다.",
+        availability,
+        {"room_id": ("회의실 번호", "201"), "hour": ("회의 시작 시각", "14")},
+        "",
+        {
+            "roomId": ("회의실 번호", "string"),
+            "hour": ("시작 시각", "integer"),
+            "available": ("사용 가능", "boolean"),
+        },
+    ),
+    "equipment": Provider(
+        "설비 목록 조회",
+        "생산 라인(A·B)에 속한 설비와 가동 상태를 조회합니다.",
+        equipment,
+        {"line": ("생산 라인", "A")},
+        "items[]",
+        {
+            "items[].eqId": ("설비 ID", "string"),
+            "items[].status": ("가동 상태", "string"),
+        },
+    ),
+    "checks": Provider(
+        "설비 점검 이력 조회",
+        "설비 ID와 근무조(day·night)로 전산 등록 여부와 현장 점검표를 대조합니다.",
+        checks,
+        {"eq_id": ("설비 ID", "EQ-03"), "shift": ("근무조", "day")},
+        "",
+        {
+            "eqId": ("설비 ID", "string"),
+            "recorded": ("전산 등록", "boolean"),
+            "onsite": ("현장 점검 시각", "string"),
+            "records": ("전산 기록", "array"),
+        },
+    ),
+    "alarms": Provider(
+        "설비 알람 조회",
+        "설비별 알람을 한 행에 한 건씩 펼쳐 설비 ID, 알람 코드와 등급을 함께 표시합니다.",
+        alarms,
+        {},
+        ALARM,
+        {
+            "result.equipment[].eqId": ("설비 ID", "string"),
+            ALARM + ".code": ("알람 코드", "string"),
+            ALARM + ".level": ("알람 등급", "integer"),
+        },
+    ),
+    "guide": Provider(
+        "알람 조치 지침 조회",
+        "같은 알람 코드라도 설비에 따라 다른 조치와 담당 조직을 조회합니다.",
+        response_guide,
+        {"eq_id": ("설비 ID", "EQ-01"), "code": ("알람 코드", "A01")},
+        "",
+        {
+            "eqId": ("설비 ID", "string"),
+            "code": ("알람 코드", "string"),
+            "action": ("권장 조치", "string"),
+            "team": ("담당 조직", "string"),
+        },
+    ),
+    "lots": Provider(
+        "LOT 온도 조회",
+        "LOT별 측정 온도와 허용 하한·상한을 조회합니다.",
+        lots,
+        {},
+        LOT,
+        {
+            LOT + ".lotId": ("LOT ID", "string"),
+            LOT + ".temp": ("측정 온도(℃)", "integer"),
+            LOT + ".limits.min": ("하한(℃)", "integer"),
+            LOT + ".limits.max": ("상한(℃)", "integer"),
+            LOT + ".active": ("활성", "boolean"),
+        },
+    ),
+    "review": Provider(
+        "LOT 후속 조치 조회",
+        "온도 이탈 폭과 LOT 상태에 따른 후속 조치 계획을 확인합니다.",
+        review,
+        {"lot_id": ("LOT ID", "LOT-102")},
+        "",
+        {
+            "lotId": ("LOT ID", "string"),
+            "deviation": ("온도 편차(℃)", "integer"),
+            "step": ("후속 조치", "string"),
+        },
+    ),
+}
+
+
+def api_id(key):
+    return "api-ees-v1-" + key
+
+
+OPERATIONS = {api_id(key): provider for key, provider in PROVIDERS.items()}
+_READS = {key: validate_call(provider.read) for key, provider in OPERATIONS.items()}
+
+
+def provider_for(operation):
+    service = operation.get("service_id")
+    provider = OPERATIONS.get(operation.get("id"))
+    if service != SERVICE and provider is None:
+        return None
+    if (
+        not provider
+        or service != SERVICE
+        or operation.get("method") != "GET"
+        or operation.get("url") != provider.path
+    ):
+        raise WorkflowError("api_target_forbidden", "등록된 조회 경로와 요청 방식을 확인해 주세요.")
+    return provider
+
+
+def read(operation, arguments):
+    provider = provider_for(operation)
+    if provider is None or not isinstance(arguments, dict) or arguments.keys() != provider.args.keys():
+        raise WorkflowError("api_arguments_invalid", "명세에 표시된 필수 입력을 확인해 주세요.")
+    try:
+        return _READS[operation["id"]](**arguments)
+    except ValidationError:
+        raise WorkflowError("api_input_type", "API의 입력 형식과 선택할 수 있는 값을 확인해 주세요.") from None
+
+
+def data_sources(definition):
+    """Classify the actual connections, never a user-supplied workflow flag."""
+    sources = set()
+    for job in definition.get("nodes", {}).values():
+        if not isinstance(job, dict) or job.get("type") != "j":
+            continue
+        if job.get("mode") == "ai":
+            sources.add("external")
+        links = job.get("api_connections", [])
+        for link in [job.get("api_binding"), *(links if isinstance(links, list) else [])]:
+            if isinstance(link, dict) and isinstance(link.get("operation_id"), str):
+                sources.add("local" if link["operation_id"] in OPERATIONS else "external")
+    return sources
+
+
+def catalog_properties(operation):
+    provider = provider_for(operation)
+    if provider is None:
+        return {}
+    return {
+        "local": True,
+        "test_values": {key: value for key, (_, value) in provider.args.items()},
+        "inputs": [
+            dict(field, options=OPTIONS[field["name"]]) if field["name"] in OPTIONS else field
+            for field in operation["inputs"]
+        ],
     }

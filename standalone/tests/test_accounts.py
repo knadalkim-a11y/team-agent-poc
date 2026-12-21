@@ -136,7 +136,14 @@ async def test_origin_csrf_host_and_no_secret_reflection(site):
         assert (
             await client.post("/api/logout", json={}, headers={"origin": "https://other.example"})
         ).status_code == 403
-        assert (await client.get("/api/graph")).json()["workflows"] == []
+        graph = (await client.get("/api/graph")).json()
+        assert {p["name"] for p in graph["workflows"]} == {
+            "빈 회의실 찾기",
+            "설비 일상 점검",
+            "설비 알람 대응",
+            "LOT 온도 검증",
+        }
+        assert len(graph["apis"]) == 8 and not graph["runs"]
         assert (await client.get("/api/unknown")).status_code == 404
         assert (await client.post("/api/logout", json={})).status_code == 200
         client.cookies.set("__Host-ees_session", cookie)
@@ -217,7 +224,9 @@ async def test_team_scope_is_live_and_receipt_does_not_bypass_revocation(site):
         created = await send(client, "create_workflow", **command)
         assert created == await send(client, "create_workflow", **command)
         await send(client, "create_workflow", **{**command, "name": "다른 이름"}, status=409)
-        assert not (await client.get("/api/graph")).json()["workflows"]  # unposted draft
+        published = (await client.get("/api/graph")).json()["workflows"]
+        assert {p["name"] for p in published} == {"설비 일상 점검", "설비 알람 대응"}
+        assert created["workflow_id"] not in {p["id"] for p in published}  # unposted draft
         removed = await admin.post(
             "/api/admin/group", json={**team, "id": group, "members": [], "expected_revision": 1}
         )
@@ -226,7 +235,11 @@ async def test_team_scope_is_live_and_receipt_does_not_bypass_revocation(site):
         await send(client, "create_workflow", **command, status=403)
         assert (await client.get("/api/workspace?workflow_id=" + created["workflow_id"])).status_code == 403
         with transaction(data / WORK) as db:
-            assert db.execute("SELECT count(*) FROM work_definitions").fetchone()[0] == 1
+            assert (
+                db.execute("SELECT count(*) FROM work_definitions WHERE published_version IS NULL").fetchone()[0]
+                == 1
+            )
+            assert db.execute("SELECT count(*) FROM work_definitions").fetchone()[0] == 5
 
 
 async def test_scopes_are_factory_specific_and_read_only(site):

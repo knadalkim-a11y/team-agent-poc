@@ -24,6 +24,7 @@ MODULES = (
     "signup",
     "storage",
     "training",
+    "starters",
     "engine/__init__",
     "engine/api_binding",
     "engine/api_catalog",

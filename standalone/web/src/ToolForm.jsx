@@ -277,9 +277,11 @@ function Form({
   )
   const [form, write] = useState(current || empty)
   const [serviceName, setName] = useState('')
-  const [newService, createService] = useState(!catalog.services.length)
+  const local = !!current?.local
+  const options = catalog.services.filter((s) => !s.local || s.id === current?.service_id)
+  const [newService, createService] = useState(!options.length)
   const [tab, show] = useState(action.kind === 'test' ? 'test' : 'base')
-  const [values, setValues] = useState({})
+  const [values, setValues] = useState(current?.test_values || {})
   const [result, setResult] = useState(null)
   const [example, exampleText] = useState(
     current?.example == null ? '' : JSON.stringify(current.example, null, 2),
@@ -298,7 +300,14 @@ function Form({
   const read = isRead(form)
   const verb = read ? '조회 테스트' : '요청 미리보기'
   const fields = (label, k, ph, rows) => (
-    <Field label={label} value={form[k]} change={(v) => patch({ [k]: v })} placeholder={ph} rows={rows} />
+    <Field
+      label={label}
+      disabled={local && k === 'url'}
+      value={form[k]}
+      change={(v) => patch({ [k]: v })}
+      placeholder={ph}
+      rows={rows}
+    />
   )
   async function save(mode, approved = false) {
     if (saved && !dirty) {
@@ -340,7 +349,7 @@ function Form({
     write(next)
     mark(false)
     locks.dirty = false
-    setValues({})
+    setValues(current?.test_values || {})
     setResult(null)
     setImpact(null)
     if (mode === 'test') {
@@ -374,7 +383,7 @@ function Form({
     })
     setResult(response.result)
   }
-  const services = catalog.services.map((s) => [s.id, s.name])
+  const services = options.map((s) => [s.id, s.name])
   if (saved && !services.some(([id]) => id === saved.service_id))
     services.push([saved.service_id, serviceName])
   const tabs = [
@@ -400,6 +409,7 @@ function Form({
                 {fields('API 이름', 'name', '설비 상태 조회')}
                 <Field
                   label="서비스"
+                  disabled={local}
                   options={[['', '서비스 선택'], ...services, ['new', '＋ 새 서비스']]}
                   value={newService ? 'new' : form.service_id}
                   change={(id) => {
@@ -422,6 +432,7 @@ function Form({
               <div className="aRequest">
                 <Field
                   label="요청 방식"
+                  disabled={local}
                   value={form.method}
                   options={methods}
                   change={(method) => patch({ method })}
@@ -430,7 +441,9 @@ function Form({
               </div>
               {fields('용도', 'purpose', '설비의 현재 상태를 조회합니다.', 3)}
               <p className="aHint">
-                인증 정보는 서비스 연결 설정에서 관리하세요. 주소와 입력에 비밀번호나 토큰을 넣지 마세요.
+                {local
+                  ? '제품에 내장된 고정 데이터를 조회합니다. 요청 주소, 입력과 응답 구조는 고정되어 있습니다.'
+                  : '인증 정보는 서비스 연결 설정에서 관리하세요. 주소와 입력에 비밀번호나 토큰을 넣지 마세요.'}
               </p>
               {saved && (
                 <Field
@@ -488,15 +501,17 @@ function Form({
             </>
           )}
           {tab === 'inputs' && (
-            <Ports
-              list={form.inputs}
-              input
-              results={form.fields}
-              change={(inputs) => patch({ inputs })}
-            />
+            <fieldset className="aContract" disabled={local}>
+              <Ports
+                list={form.inputs}
+                input
+                results={form.fields}
+                change={(inputs) => patch({ inputs })}
+              />
+            </fieldset>
           )}
           {tab === 'fields' && (
-            <>
+            <fieldset className="aContract aStack" disabled={local}>
               <Response
                 sample={example}
                 change={(v) => {
@@ -508,11 +523,17 @@ function Form({
               />
               {fields('응답에서 결과를 읽을 경로', 'result_path', '예) data.items')}
               <Ports list={form.fields} change={(fields) => patch({ fields })} />
-            </>
+            </fieldset>
           )}
           {tab === 'test' && (
             <>
-              <b>{read ? '저장된 명세로 실제 조회합니다.' : '변경 요청은 전송하지 않습니다.'}</b>
+              <b>
+                {local
+                  ? '제품에 내장된 고정 데이터를 조회합니다.'
+                  : read
+                    ? '저장된 명세로 실제 조회합니다.'
+                    : '변경 요청은 전송하지 않습니다.'}
+              </b>
               {!saved || dirty ? (
                 <p className="aHint">
                   테스트 전에 현재 명세를 저장하세요. 저장만으로 API를 호출하지 않습니다.
@@ -524,6 +545,10 @@ function Form({
                       key={f.name}
                       label={(f.label || f.name) + (f.required ? ' *' : '')}
                       value={values[f.name]}
+                      options={f.options?.map((option) => [
+                        option.id,
+                        option.name + ' (' + option.id + ')',
+                      ])}
                       placeholder={f.name + ' · ' + f.type}
                       change={(v) => {
                         setValues({ ...values, [f.name]: v })
