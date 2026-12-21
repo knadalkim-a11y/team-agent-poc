@@ -23,6 +23,7 @@ MODULES = (
     "service",
     "signup",
     "storage",
+    "training",
     "engine/__init__",
     "engine/api_binding",
     "engine/api_catalog",

@@ -7,6 +7,7 @@ import { home } from './routes.js'
 import { Profile, Brand } from './Auth'
 import Finder from './Finder.jsx'
 const Admin = React.lazy(() => import('./Admin'))
+const Practice = React.lazy(() => import('./practice/Practice.jsx'))
 import {
   Search,
   Settings2,
@@ -16,6 +17,7 @@ import {
   ChevronLeft,
   CircleHelp,
   ClipboardList,
+  GraduationCap,
   History,
   Map as MapIcon,
   PanelLeft,
@@ -39,7 +41,8 @@ const menus = [
   ['records', '실행 기록', History],
   ['tools', '도구', Braces],
 ]
-const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools }
+const learning = ['practice', '예시 업무', GraduationCap]
+const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools, practice: Practice }
 function Side({ isDrawer, hide, help }) {
   const { active, data, go, pins, recent, panel, guide, tools, user } = useWork()
   const roleName =
@@ -76,7 +79,7 @@ function Side({ isDrawer, hide, help }) {
       </div>
       <div className="navScroll">
         <nav className="sMain" aria-label="주 메뉴">
-          <ScopeControl />
+          {active !== learning && <ScopeControl />}
           {menus.map(([key, label, Mark]) => (
             <div key={key} className="sEntry">
               {key === 'tools' && <h5>관리</h5>}
@@ -134,6 +137,15 @@ function Side({ isDrawer, hide, help }) {
           전체 검색
         </button>
       )}
+      <button
+        className={'navItem foot' + (active === learning ? ' selected' : '')}
+        data-space="practice"
+        aria-current={active === learning ? 'page' : undefined}
+        onClick={() => go({ space: 'practice', view: 'rooms' }, true)}
+      >
+        <GraduationCap size={17} />
+        예시 업무
+      </button>
       <button className="navItem foot" onClick={help}>
         <CircleHelp size={16} />
         사용법과 단축키
@@ -162,6 +174,11 @@ function Side({ isDrawer, hide, help }) {
 function Help({ close }) {
   return (
     <Modal title="사용법과 단축키" close={close}>
+      <h3>처음 사용한다면</h3>
+      <p>
+        예시 업무에서 회의실 찾기와 설비 일상 점검을 해 보세요. 연습용 API만 사용하며 실제 업무와 실행
+        기록에 남지 않습니다.
+      </p>
       <h3>지도를 읽는 법</h3>
       <p>
         시스템에서 게시 절차를 고른 뒤 단계와 작업을 펼쳐 보세요. 같은 API를 쓰는 작업도 각각 따로
@@ -187,7 +204,7 @@ function Help({ close }) {
 
 const systemOf = (data, initial) =>
   data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
-function Header({ children, tabs, title }) {
+function Header({ children, tabs, title, onRefresh }) {
   const {
     active,
     depth,
@@ -225,7 +242,12 @@ function Header({ children, tabs, title }) {
       <span className="grow" />
       {children}
       {!action && (
-        <Icon label="새로고침" className="refresh" disabled={loading} onClick={() => refresh()}>
+        <Icon
+          label="새로고침"
+          className="refresh"
+          disabled={loading}
+          onClick={onRefresh || (() => refresh())}
+        >
           <RefreshCw size={15} />
         </Icon>
       )}
@@ -384,7 +406,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
   const space = running ? 'records' : action && !toolForm ? 'guide' : route.space
-  const active = useMemo(() => menus.find((row) => row[0] === space), [space])
+  const active = space === 'practice' ? learning : menus.find((row) => row[0] === space)
   const Screen = spaces[route.space]
   useEffect(() => {
     document.title = active[1] + ' · EES Workflow'
@@ -492,7 +514,19 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             )
           ) : ready ? (
             <>
-              <Screen key={route.space} />
+              {route.space === 'practice' ? (
+                <React.Suspense
+                  fallback={
+                    <div role="status" className="pending">
+                      예시 업무를 여는 중입니다.
+                    </div>
+                  }
+                >
+                  <Screen read={bridge.call} />
+                </React.Suspense>
+              ) : (
+                <Screen key={route.space} />
+              )}
               {toolForm && <ToolForm key={action.key} {...editor} />}
             </>
           ) : (

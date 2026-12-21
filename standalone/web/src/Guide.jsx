@@ -28,6 +28,7 @@ import { blocks, categories, date, filterProcedures, findText, kind, modes } fro
 import {
   CheckLine,
   Empty,
+  TryExamples,
   Facts,
   Favorite,
   Icon,
@@ -596,7 +597,7 @@ export default function Guide() {
               <ChevronRight size={15} />
             </button>
           ))}
-          {!data.workflows.length && <Empty title="게시된 절차가 없습니다" />}
+          {!data.workflows.length && <Empty title="게시된 절차가 없습니다" action={<TryExamples />} />}
         </div>
       ) : (
         <div className="guideBody">
@@ -614,11 +615,15 @@ export default function Guide() {
                   >
                     {proc ? '현재 게시본 보기' : '목록으로'}
                   </button>
-                ) : create ? (
-                  <button className="btn primary" onClick={register}>
-                    절차 등록
-                  </button>
-                ) : null
+                ) : (
+                  <TryExamples>
+                    {create && (
+                      <button className="btn primary" onClick={register}>
+                        절차 등록
+                      </button>
+                    )}
+                  </TryExamples>
+                )
               }
             />
           ) : (

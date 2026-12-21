@@ -15,6 +15,7 @@ import { affectedJobs, endpoints, findText } from './model.js'
 import {
   CheckLine,
   Empty,
+  TryExamples,
   Favorite,
   Icon,
   Modal,
@@ -344,7 +345,9 @@ export default function Tools() {
                 <button className="link" onClick={() => patch({ tool: '' })}>
                   목록으로
                 </button>
-              ) : null
+              ) : (
+                <TryExamples />
+              )
             }
           >
             권한이 있는 서비스의 명세만 표시됩니다.

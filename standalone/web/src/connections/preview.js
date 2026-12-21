@@ -58,17 +58,16 @@ function matchExample(row, values, op) {
     return Array.isArray(value) ? value.includes(cell) : cell === value
   })
 }
-function project(link, op, lookup, remainder) {
-  if (!readMethod(op) || op.inputs.some((p) => p.required && !Object.hasOwn(link.inputs, p.name)))
-    throw Error()
+// Both the editor's offline preview and the built-in lessons use the same
+// connection input rules. Pair multiple fields by source row, never by product.
+export function argumentsFor(inputs, lookup, remainder) {
   const args = [],
     fixed = new Map(),
     repeat = new Map()
   let source = null,
     size = 1,
     empty = false
-  for (const [name, v] of Object.entries(link.inputs)) {
-    if (!op.inputs.find((i) => i.name === name)?.sample_match) throw Error()
+  for (const [name, v] of Object.entries(inputs)) {
     if (Object.hasOwn(v, 'constant')) {
       if (v.constant === '' || v.constant == null) throw Error()
       fixed.set(name, v.constant)
@@ -98,11 +97,20 @@ function project(link, op, lookup, remainder) {
   if (size > remainder) throw Error()
   for (let i = 0; i < size; i++)
     args.push(Object.fromEntries([...fixed, ...[...repeat].map(([key, values]) => [key, values[i]])]))
+  return args
+}
+function project(link, op, lookup, remainder) {
+  if (!readMethod(op) || op.inputs.some((p) => p.required && !Object.hasOwn(link.inputs, p.name)))
+    throw Error()
+  for (const name of Object.keys(link.inputs)) {
+    if (!op.inputs.find((i) => i.name === name)?.sample_match) throw Error()
+  }
+  const args = argumentsFor(link.inputs, lookup, remainder)
   const rows = rowsFromExample(op)
   const result = {
     id: link.id,
     name: connName(link, op),
-    status: size ? 'succeeded' : 'skipped',
+    status: args.length ? 'succeeded' : 'skipped',
     received: 0,
     count: 0,
     requests: [],
