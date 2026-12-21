@@ -26,6 +26,7 @@
 | S71-12 | [#204 별도 화면](standalone-71-20261220.md#built-in-training)에서 로그인 뒤 네 업무를 연다. 당시 실습 결과는 화면에서만 유지했다. | 사용자 진입 버튼 확인 · 후속 기준은 S71-13 |
 | S71-13 | [업무 공간 첫 등록](standalone-71-20261220.md#workspace-starters)은 새 설치와 기존 설치에 4개 절차와 8개 API를 한 번 등록한다. 이름 충돌·실패 복구·게시 중지·백업 복원·복제·그룹 권한을 확인한다. 기존 편집기와 실행기에서 선별·반복·사람 판정·기록을 확인하고 외부 호출을 차단한다. | 로컬 합성 자료 확인 · 사내 적용 전 |
 | S71-14 | [게시 절차의 작업 흐름](standalone-71-20261220.md#procedure-flow)은 등록된 모든 작업을 순서대로 표시한다. 선택한 작업의 확인된 입출력만 연결하고 호출·필드별로 좁힌다. 권한 제한, 만료된 판, 드래그·키보드 이동, 휴대폰과 기존 수행 경로를 확인한다. | 로컬 합성 자료 확인 · 사내 적용 전 |
+| S71-15 | [검증본 선택](standalone-71-20261220.md#verified-upgrade)은 다른 병합이나 과거 재실행이 있어도 main 순서와 동일 실행의 두 배포물을 확인한다. | 기존 명령 오류 재현 · Git·PowerShell·등록 자료 보호 시험 · 사내 미확인 |
 
 <a id="standalone-63"></a>
 
@@ -65,6 +66,7 @@
 
 | 찾는 내용 | 이슈·조치·확인 범위 |
 |---|---|
+| 71번 `EES main SHA mismatch` · `workflow_release_incomplete` · `workflow_downgrade_blocked` | [운영 명령의 고정 커밋과 개발 main이 달라진 경우](standalone-71-20261220.md#verified-upgrade) |
 | 71번 `native_stop` · `process_wait port_free=true` · `operation_failed` | [종료 지연과 신원 변경 구분, 고정 주소의 첫 전환 복구](standalone-71-20261220.md#native-stop) |
 | 71번 `workflow_init` · `workflow_init_failed` | [관리자 비밀번호 입력과 설치 재시도](standalone-71-20261220.md#account-input) |
 | 71번 `workflow_address` · `workflow_private_ipv4_required` | [기존 IP 확인과 실제 수신 상태, 중단·전환·복구 조건](standalone-71-20261220.md#registered-intranet) |

@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **71번 적용 보고** — [첫 주소 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 후속 배포에서 [#204의 별도 진입 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. 실제 적용 SHA와 동료 PC의 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [업무 공간에 직접 등록하는 후속 변경](../standalone/README.md#built-in-training)은 [#205](https://github.com/knadalkim-a11y/team-agent-poc/pull/205)에서 main에 병합했고 사내 적용 여부는 미확인이다.
+- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 새 [검증본 선택 명령](../standalone/README.md#windows-workflow)의 사내 실행과 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 첫 등록](../standalone/README.md#built-in-training)과 [작업 흐름](../standalone/README.md#procedure-flow)을 확인한다.** 사내 적용 후 기존 PC에서 절차 4개와 API 8개가 한 번씩 추가됐는지 확인한다. 직원은 권한이 있는 절차에서 작업을 선택해 연결 필드를 보고 조회와 판정을 마친 뒤 실행 기록을 확인한다.
+**[71번 검증본 적용](../standalone/README.md#windows-workflow)을 확인한다.** 기존 주소에서 `result=ok edition=71`, 실제 `commit`과 `running=true address=existing`을 확인한다. [절차 4개와 API 8개](../standalone/README.md#built-in-training)가 한 번 등록되고 [작업 흐름](../standalone/README.md#procedure-flow)에서 연결 필드와 담당자 판정을 확인할 수 있어야 한다.
 
 <a id="delivery-plan"></a>
 
