@@ -117,8 +117,15 @@ def _enforce_limit(db, keys: dict[str, int], now: int):
     db.execute("DELETE FROM login_attempt WHERE at <= ?", (now - ATTEMPT_WINDOW,))
     for key, limit in keys.items():
         if db.execute("SELECT count(*) FROM login_attempt WHERE key=?", (key,)).fetchone()[0] >= limit:
-            raise AccountError("slow_down", "잠시 로그인을 제한했습니다. 15분 후 다시 시도해 주세요.", 429)
+            raise AccountError("slow_down", "요청이 많습니다. 15분 후 다시 시도해 주세요.", 429)
     db.executemany("INSERT INTO login_attempt VALUES(?,?)", [(key, now) for key in keys])
+
+
+def _application(db, email):
+    # Older stores have no requests table. Do not change a store to read or verify it.
+    if "signup_request" not in tables(db):
+        return None
+    return db.execute("SELECT * FROM signup_request WHERE email=?", (email,)).fetchone()
 
 
 def _check_admin(db, actor):
@@ -172,8 +179,13 @@ class Accounts:
         with transaction(self.path, write=True) as db:
             _enforce_limit(db, {user_key: 8, address: 100}, now)
             user = db.execute("SELECT * FROM account WHERE email=?", (address_mail,)).fetchone()
+            pending = None if user else _application(db, address_mail)
         allowed = user and user["enabled"] and user["role"] in ACTIVE_ROLES and user["password_hash"]
-        if not _verify(allowed or self._dummy, password) or not allowed:
+        encoded = pending["password_hash"] if pending else allowed or self._dummy
+        verified = _verify(encoded, password)
+        if pending and verified:
+            raise AccountError("signup_pending", "가입 승인 대기 중입니다. 승인 후 다시 로그인해 주세요.", 403)
+        if not verified or not allowed:
             raise AccountError("invalid_login", "이메일과 비밀번호를 확인해 주세요.", 401)
         with transaction(self.path, write=True) as db:
             _revision(
@@ -266,7 +278,15 @@ class Accounts:
             }
             for member in db.execute("SELECT * FROM membership ORDER BY account_id"):
                 teams[member["team_id"]]["members"].append(member["account_id"])
-            return {"users": users, "groups": list(teams.values())}
+            requests = []
+            if "signup_request" in tables(db):
+                requests = [
+                    {**dict(row), "systems": json.loads(row["systems"])}
+                    for row in db.execute(
+                        "SELECT id,name,email,systems,submitted_at FROM signup_request ORDER BY submitted_at,id"
+                    )
+                ]
+            return {"users": users, "groups": list(teams.values()), "requests": requests}
 
     def save_user(
         self,
@@ -288,6 +308,8 @@ class Accounts:
         key = id or str(uuid4())
         with transaction(self.path, write=True) as db:
             _check_admin(db, actor)
+            if not id and _application(db, email):
+                raise AccountError("signup_pending", "가입 승인에서 이 이메일의 신청을 먼저 처리해 주세요.", 409)
             if db.execute("SELECT id FROM account WHERE email=? AND id<>?", (email, key)).fetchone():
                 raise AccountError("email_in_use", "이미 등록된 이메일 주소입니다.", 409)
             if id:

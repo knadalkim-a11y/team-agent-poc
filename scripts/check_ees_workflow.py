@@ -39,14 +39,15 @@ def browse(server, commit, email, password):
 
 
 def check_employee(address, email, password):
-    """Use two separate browser sessions, without recording test credentials or addresses."""
+    """Test manual invitations and approved signups with isolated browser sessions."""
     origin = team_origin(**address)
     headers = {"Content-Type": "application/json", "X-EES-Request": "workspace", "Origin": origin}
 
-    def request(session, path, data, status=200):
+    def request(session, path, data=None, status=200):
         conn = http.client.HTTPConnection(address["host"], address["port"], timeout=10)
         try:
-            conn.request("POST", path, json.dumps(data), headers={**headers, **session})
+            method, body = ("GET", None) if data is None else ("POST", json.dumps(data))
+            conn.request(method, path, body, headers={**headers, **session})
             reply = conn.getresponse()
             require(reply.status == status)
             result = json.loads(reply.read())
@@ -71,6 +72,23 @@ def check_employee(address, email, password):
     changed = request(staff, "/api/password", dict(current=temporary, password=secrets.token_urlsafe(8)))
     require(not changed["user"]["must_change"] and changed["user"]["id"] == invitation["id"])
     request(staff, "/api/admin/user", user, 403)
+
+    applicant = {}
+    credentials = dict(email="applicant@example.test", password=secrets.token_urlsafe(6))
+    require("EMS" in request(applicant, "/api/signup")["systems"])
+    request(applicant, "/api/signup", dict(**credentials, name="Applicant", systems=["EMS"]), 202)
+    pending = request(applicant, "/api/login", credentials, 403)
+    require(not applicant and pending["error"]["code"] == "signup_pending")
+    invitation, = request(admin, "/api/admin")["requests"]
+    require(invitation["email"] == credentials["email"] and "password_hash" not in invitation)
+    grant = dict(system_id="EMS", roles=["viewer"])
+    decision = dict(id=invitation["id"], decision="approve", grants=[grant])
+    request(staff, "/api/admin/signup", decision, 403)
+    approved = request(admin, "/api/admin/signup", decision)
+    employee = request(applicant, "/api/login", credentials)["user"]
+    require(employee["id"] == approved["id"] and employee["role"] == "user" and not employee["must_change"])
+    require(request(applicant, "/api/graph")["systems"] == ["EMS"])
+    print("Employee signup verified", "pending, admin approval, scoped access")
 
 
 def check_handover(server, receipt, email, password, *, registered=False):
