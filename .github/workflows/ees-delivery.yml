@@ -837,7 +837,9 @@ jobs:
 
           전체 실행이 성공한 뒤 기존 Windows 운영 계정으로 실행하세요.
           동료들이 쓰는 기존 PC의 사내 IP와 포트를 71번이 이어받습니다. 기존 서비스는 정상 종료하고 자료를 백업합니다.
-          신뢰하는 사내망 전용 HTTP 연결입니다. 첫 설치 시 71번 관리자와 직원은 별도 계정을 사용합니다.
+          HTTP는 암호와 세션을 암호화하지 않습니다. 외부에서 접근할 수 있는 주소에는 적용하지 마세요.
+          -TrustRegisteredIntranet은 사설 대역 밖에서도 기존 PC에 등록되어 현재 수신 중인 사내망 전용 주소만 이어받습니다.
+          첫 설치 시 71번 관리자와 직원은 별도 계정을 사용합니다.
           기존 설정이 0.0.0.0이면 이 PC의 기존 사내 IPv4를 입력하세요. 방화벽은 변경하지 않습니다.
 
           ```powershell
@@ -851,7 +853,7 @@ jobs:
               & $manage -Action Update
               $head = git -C $repo rev-parse HEAD
               if ($LASTEXITCODE -ne 0 -or $head -cne $sha) { throw 'EES main SHA mismatch.' }
-              & $manage -Action Upgrade -Workflow -Commit $sha -UseExistingAddress -HealthTimeout 120 -Summary
+              & $manage -Action Upgrade -Workflow -Commit $sha -UseExistingAddress -TrustRegisteredIntranet -HealthTimeout 120 -Summary
           }
           ```
 

@@ -73,7 +73,7 @@ def check_employee(address, email, password):
     request(staff, "/api/admin/user", user, 403)
 
 
-def check_handover(server, receipt, email, password):
+def check_handover(server, receipt, email, password, *, registered=False):
     """Bind a temporary private NIC on an isolated test machine. All stores are synthetic."""
     for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM):
         host = item[4][0]
@@ -90,6 +90,10 @@ def check_handover(server, receipt, email, password):
         old.listen()
         config = dict(host=host, port=old.getsockname()[1])
         address = team_address(config)
+        if registered:
+            # Exercise the registered-only launcher on a private test NIC. Non-RFC1918
+            # policy and login are covered by in-process tests, never a public socket.
+            address["registered"] = True
         target = dict(receipt, team=address)
         server.config = config
         registry = {"process": dict(address), "current": {}}
@@ -105,11 +109,14 @@ def check_handover(server, receipt, email, password):
         # Use placeholder Native processes, never the developer's real registration.
         # The lock-free fixture still exercises the manager's real port and stop checks.
         with patch.object(server, "native_state", return_value=(registry, {})), \
+                patch.object(server, "verify_native") as verify, \
                 patch.object(manager, "record"), \
                 patch.object(manager.processes, "stop_server", side_effect=stop_old), \
                 patch.object(manager.states, "backup_state", return_value={"verified": True}) as backup, \
                 patch.object(manager, "start_selected", side_effect=restore_old):
-            require(server.apply(target, handover=True))
+            require(server.apply(target, handover=True, trust_registered=registered,
+                                 test_input=f"{email}\n{password}\n".encode()))
+            require(verify.call_count == int(registered))
             require(backup.call_count == 1 and old.fileno() == -1)
             require(server.run("status", config, None)["url"] == team_origin(**address) + "/")
             browse(server, receipt["commit"], email, password)
@@ -119,7 +126,8 @@ def check_handover(server, receipt, email, password):
             browse(server, receipt["commit"], email, password)
             server.return_native()
             require(not server.inspect() and restored.getsockname() == (host, config["port"]))
-    print("Workflow team address verified: port handover, host, origin, employee, restart, return")
+    mode = "registered" if registered else "private"
+    print("Workflow team address verified: port handover, host, origin, employee, restart, return", mode)
 
 
 def check(folder, sha, *, team=False):
@@ -148,6 +156,13 @@ def check(folder, sha, *, team=False):
             browse(server, sha, email, password)
             if team:
                 check_handover(server, receipt, email, password)
+                fixed_root = root / "registered"
+                fixed_root.mkdir()
+                fixed = Workflow(fixed_root, sys.executable, timeout=45, port=port)
+                try:
+                    check_handover(fixed, fixed.prepare(outer, sha), email, password, registered=True)
+                finally:
+                    fixed.stop()
             server.stop()
             require(not server.run("status", server.config, None)["running"])
             # Never start a modified tree or a different commit's package.

@@ -27,6 +27,7 @@ param(
     [switch]$Summary,
     [switch]$Workflow,
     [switch]$UseExistingAddress,
+    [switch]$TrustRegisteredIntranet,
     [switch]$ReturnToNative,
     [switch]$ResetUpdateToken,
     [switch]$ResetDemoToken,
@@ -40,6 +41,9 @@ $ErrorActionPreference = 'Stop'
 if ($UseExistingAddress -and (-not $Workflow -or $Action -ne 'Upgrade')) {
     throw 'UseExistingAddress requires Upgrade -Workflow.'
 }
+if ($TrustRegisteredIntranet -and -not $UseExistingAddress) {
+    throw 'TrustRegisteredIntranet requires Upgrade -Workflow -UseExistingAddress.'
+}
 if ($ReturnToNative -and (-not $Workflow -or $Action -ne 'Restore')) {
     throw 'ReturnToNative requires Restore -Workflow.'
 }
@@ -50,7 +54,7 @@ if ($Workflow) {
     $allowed = @('Action', 'Workflow', 'Config', 'Summary', 'HealthTimeout')
     if ($Action -eq 'Upgrade') {
         if ($Commit -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Workflow Upgrade requires a full main SHA.' }
-        $allowed += @('Commit', 'UseExistingAddress')
+        $allowed += @('Commit', 'UseExistingAddress', 'TrustRegisteredIntranet')
     }
     if ($Action -eq 'Restore') {
         $allowed += 'ReturnToNative'
@@ -140,6 +144,7 @@ if ($Workflow) {
     $workflowAction = if ($ReturnToNative) { 'return-native' } else { $Action.ToLowerInvariant() }
     $workflowArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_workflow_control.py'), $workflowAction, '--config', $Config)
     if ($UseExistingAddress) { $workflowArgs += '--use-existing-address' }
+    if ($TrustRegisteredIntranet) { $workflowArgs += '--trust-registered-intranet' }
     if ($Commit) { $workflowArgs += @('--commit', $Commit) }
     if ($HealthTimeout) { $workflowArgs += @('--timeout', "$HealthTimeout") }
     if ($Summary) { $workflowArgs += '--summary' }

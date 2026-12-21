@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 · 기존 사내망 주소의 71번 전환 오류 수정
+
+[#199](https://github.com/knadalkim-a11y/team-agent-poc/commit/848da3437cbb4fe93414fcc5e920a416921a89bb)에서 사설 대역 밖의 등록 IP를 거부했다. [기존 주소 전환](standalone/README.md#사내망-범위-확인)은 사내망 전용 주소를 명시한 운영자에게 기존 등록 IP와 포트만 허용한다. 등록된 프로세스와 정상 응답을 검증한다. [현장 증상과 합성 시험](evals/standalone-71-20261220.md#registered-intranet)을 기록했다.
+
 ## 2026-12-20 · 기존 PC 주소에서 71번 사용
 
 [기존 주소로 전환](standalone/README.md#windows-workflow)하면 관리 중인 Windows PC의 사내 IP와 포트를 71번이 이어받는다. 새 관리자와 직원 계정으로 로그인하며 기존 프로그램과 저장소는 보존한다. 전환 전 확인과 백업, 실패 시 재기동, 기존 프로그램으로 복귀하는 명령을 추가했다. [검증](evals/standalone-71-20261220.md#pc-handover)

@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 준비** — 운영 PC의 이전 주소를 재사용하고 71번에서 관리자·직원 계정을 새로 만든다. [#198](https://github.com/knadalkim-a11y/team-agent-poc/pull/198)의 첫 배포 명령은 PC 전용이다. 사내 적용 전이다.
+- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 대기** — [#199](https://github.com/knadalkim-a11y/team-agent-poc/pull/199) `848da3437cbb`의 관리 도구 갱신은 성공했다. 사내 PC가 기존 주소에서 수신 중이지만 [사설 IPv4 검사](../evals/standalone-71-20261220.md#registered-intranet)에서 중단됐다. 71번 다운로드와 기존 서비스 종료 전이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 기존 운영 PC의 사내 IP와 포트를 71번으로 전환하고 다른 PC에서 새 직원 계정으로 접속해 담당 시스템의 GSOP를 확인한다. 기존 프로그램과 자료는 복구할 수 있도록 보존한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
+**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 사내망 전용으로 등록된 기존 서비스가 실행 중일 때 같은 주소로 전환하고 다른 PC에서 새 직원 계정으로 접속해 담당 시스템의 GSOP를 확인한다. 기존 프로그램과 자료는 복구할 수 있도록 보존한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
 
 <a id="delivery-plan"></a>
 
@@ -82,7 +82,7 @@
 ## 미해결
 
 - **서버 종료 지연** — [네 번째 `stop_timeout`과 40차 복구](../evals/gsop-40-20261214.md#onsite-40). 원인은 미확정이다. 47차에 포함된 [Windows 종료 대기 보완](../evals/gsop-40-20261214.md#upgrade-stop-grace)의 실제 효과는 사내 확인 전이다. 재발하면 Upgrade를 반복하지 않고 [마지막 요약](03-openwebui-native-agent.md#upgrade-stop-grace)을 확인한다. 계속 접속할 수 없고 운영자가 이번 복구를 선택했을 때만 [종료 실패 복구](03-openwebui-native-agent.md#internal-pilot-stop-recovery-20261012)를 진행한다.
-- **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)(마지막 CI508), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
+- **CI 간헐 실패(원인 미확정, 다시 나면 본다):** [Chrome 준비 시간 초과](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104), [#199 기존 화면 검사 두 건](../evals/standalone-71-20261220.md#ci-199), [Windows launcher Node 진입 10초](../evals/factory-unit-runs-20261103.md#ci442의-실제-제품-흐름-보완), [native-account 사용자 목록 대기](../evals/figma-product-parity-20261111.md#try-before-publish-product-20261124), [작성 화면 시험](../evals/figma-product-parity-20261111.md#stage-list-product-r4-20261206). 한 번씩 난 것은 [실패 기록 찾아보기](../evals/scenarios.md#evidence-index).
 - **알려진 제품 한계(고친 기록 없음):** 연결한 도구가 내려갔거나 권한이 없을 때 손볼 표시가 없고 저장 거부 오류에 작업 ID가 보임([23번](mockups/ees-work/TASK.md#tool-job-list-implementation-20261127)). 시험해 보기에서 끝낼 수 없는 작업(항목별 판정, AI 초안 검토 등)과 그 밖의 [21번 한계](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124). 정책 값 오류의 ‘열기’가 ‘업무 내용’ 탭으로 감([기록](../evals/figma-product-parity-20261111.md#pr156-basis-20261125)). 22번 다듬기는 작성·단계·처음 화면만 시안대로임([22번](mockups/ees-work/TASK.md#visual-polish-implementation-20261126)).
 
 ## 미확인

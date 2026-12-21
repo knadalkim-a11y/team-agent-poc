@@ -20,7 +20,7 @@ import ees_workflow_archive as archive
 
 # Import the shared validator without putting standalone/tests ahead of the root test suite.
 sys.path.insert(0, str(upgrade.ROOT))
-from standalone.ees.lan import team_origin
+from standalone.ees.lan import is_rfc1918, team_origin
 
 manager = upgrade.manager
 downloads = upgrade.downloads
@@ -38,15 +38,26 @@ def read(path):
 
 def check_team(address, config):
     """Validate saved and newly selected endpoints against the signed operator config."""
-    if not isinstance(address, dict) or set(address) != {"host", "port"}:
+    if not isinstance(address, dict):
         raise Error("workflow_address_invalid")
-    try:
-        url = team_origin(address["host"], address["port"])
-    except ValueError:
-        raise Error("workflow_private_ipv4_required") from None
-    if not config or address["port"] != config["port"] or config["host"] not in (address["host"], "0.0.0.0"):
+    registered = address.get("registered") is True
+    fields = {"host", "port", "registered"} if registered else {"host", "port"}
+    if set(address) != fields:
+        raise Error("workflow_address_invalid")
+    if not config or address["port"] != config["port"]:
         raise Error("workflow_address_changed")
-    return url
+    # A wildcard may only select an RFC1918 interface. The opt-in is never a
+    # way to supply a different IP from the one in the protected registration.
+    if registered:
+        if config["host"] == "0.0.0.0" or config["host"] != address["host"]:
+            raise Error("workflow_registered_address_mismatch")
+    elif config["host"] not in (address["host"], "0.0.0.0"):
+        raise Error("workflow_address_changed")
+    try:
+        return team_origin(**address)
+    except ValueError:
+        code = "workflow_registered_ipv4_invalid" if registered else "workflow_private_ipv4_required"
+        raise Error(code) from None
 
 
 def local_interface(host):
@@ -58,7 +69,7 @@ def local_interface(host):
         raise Error("workflow_ip_not_on_pc") from None
 
 
-def team_address(config, saved=None):
+def team_address(config, saved=None, *, trust_registered=False):
     host, port = config["host"], config["port"]
     if host == "0.0.0.0":
         if saved:
@@ -73,7 +84,11 @@ def team_address(config, saved=None):
         if colon and suffix != str(port):
             raise Error("workflow_address_changed")
     address = {"host": host, "port": port}
+    if config["host"] != "0.0.0.0" and not is_rfc1918(host):
+        address["registered"] = True
     check_team(address, config)
+    if address.get("registered") and address != saved and not trust_registered:
+        raise Error("workflow_registered_trust_required")
     local_interface(host)
     return address
 
@@ -199,7 +214,7 @@ class Workflow:
         port = team["port"] if team else self.port
         params = ["--instance", instance, "--port", str(port)]
         if team:
-            params.extend(["--team-ip", team["host"]])
+            params.extend(["--registered-ip" if team.get("registered") else "--team-ip", team["host"]])
         process = subprocess.Popen(
             self.command(receipt, "serve", *params),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -242,14 +257,21 @@ class Workflow:
         env = manager.states.runtime_environment(config)
         manager.selected_program(config, registry)
         manager.selected_environment(config, registry["current"], env)
-        proc = registry.get("process")
-        if proc:
-            if (proc.get("host"), proc.get("port")) != (config["host"], config["port"]):
-                raise Error("native_address_mismatch")
-            if not manager.processes.verify_identity(proc):
-                raise Error("native_process_mismatch")
-            manager.processes.wait_healthy(proc, timeout=min(self.timeout, 8))
+        if registry.get("process"):
+            self.verify_native(registry["process"])
         return registry, env
+
+    def verify_native(self, proc):
+        if not proc:
+            raise Error("workflow_registered_listener_required")
+        if (proc.get("host"), proc.get("port")) != (self.config["host"], self.config["port"]):
+            raise Error("native_address_mismatch")
+        if not manager.processes.verify_identity(proc):
+            raise Error("native_process_mismatch")
+        try:
+            manager.processes.wait_healthy(proc, timeout=min(self.timeout, 8))
+        except manager.processes.ProcessError:
+            raise Error("native_health_unverified") from None
 
     def serve_native(self, registry, env):
         manager.require_stopped(self.config, registry)
@@ -309,7 +331,7 @@ class Workflow:
                 manager.write_json(prior, saved)
             raise
 
-    def apply(self, target, *, test_input=None, handover=False):
+    def apply(self, target, *, test_input=None, handover=False, trust_registered=False):
         previous = self.current()
         data = manager.states._safe(self.root / "data", exists=False)
         self.stage = "verify_release"
@@ -330,9 +352,14 @@ class Workflow:
             self.stage = "workflow_address"
             check_team(team, self.config)
             local_interface(team["host"])
+            first_registered = team.get("registered") and team != (previous or {}).get("team")
+            if first_registered and not (handover and trust_registered):
+                raise Error("workflow_registered_trust_required")
             if not running or running.get("team") != team:
                 self.stage = "native_preflight"
                 registry, env = self.native_state()
+                if first_registered and not registry.get("process"):
+                    raise Error("workflow_registered_listener_required")
                 if registry.get("process"):
                     if not handover:
                         raise Error("native_still_running")
@@ -364,6 +391,12 @@ class Workflow:
                     self.stop()
                 self.backup_workflow(previous)
             if native:
+                if team.get("registered"):
+                    # Administrator setup and backups can take time. Confirm again
+                    # before interrupting the existing service.
+                    self.stage = "native_preflight"
+                    local_interface(team["host"])
+                    self.verify_native(native[0].get("process"))
                 self.stop_native(native[0])
             if team:
                 self.stage = "workflow_port"
@@ -402,7 +435,9 @@ class Workflow:
                 self.recover(previous, running, None)
             raise
 
-    def run(self, action, config, commit, *, handover=False):
+    def run(self, action, config, commit, *, handover=False, trust_registered=False):
+        if trust_registered and not (handover and action == "upgrade"):
+            raise Error("invalid_action")
         self.config = config
         if action == "return-native":
             self.return_native()
@@ -427,7 +462,10 @@ class Workflow:
                 raise Error("checkout_changed")
             self.stage = "workflow_address"
             saved = (self.current() or {}).get("team")
-            selected = team_address(config, saved) if handover else saved
+            selected = team_address(config, saved, trust_registered=trust_registered) if handover else saved
+            if selected and selected.get("registered") and selected != saved:
+                self.stage = "native_preflight"
+                self.verify_native(manager.read_registry(config).get("process"))
             self.stage = "workflow_select"
             if not (Path(config["state_root"]) / "github-update.dpapi").is_file():
                 raise Error("credentials_missing")
@@ -442,7 +480,7 @@ class Workflow:
             if selected:
                 receipt["team"] = selected
             upgrade.checkout(commit)
-            self.apply(receipt, handover=handover)
+            self.apply(receipt, handover=handover, trust_registered=trust_registered)
         active = self.current() or {}
         process = self.inspect()
         if process and (process["commit"] != active.get("commit")
@@ -462,6 +500,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("upgrade", "start", "status", "stop", "restore", "return-native"))
     parser.add_argument("--use-existing-address", action="store_true")
+    parser.add_argument("--trust-registered-intranet", action="store_true")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--commit")
     parser.add_argument("--timeout", type=int, default=120)
@@ -478,7 +517,8 @@ def main():
             if manager.read_registry(config)["phase"] != "idle":
                 raise Error("operator_busy")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout)
-            result = server.run(args.action, config, args.commit, handover=args.use_existing_address)
+            result = server.run(args.action, config, args.commit, handover=args.use_existing_address,
+                                trust_registered=args.trust_registered_intranet)
         if args.summary:
             where = "address=existing" if result["address"] == "existing" else "url=" + result["url"]
             print("EES result=ok edition={} commit={} running={} {}".format(
