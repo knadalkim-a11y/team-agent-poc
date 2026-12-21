@@ -622,6 +622,20 @@ class ManagedAddressTests(unittest.TestCase):
         self.saved.assert_not_called()
         self.start.assert_not_called()
 
+    def test_narrow_console_retains_warning_and_interrupted_input_never_authorizes(self):
+        with io.TextIOWrapper(io.BytesIO(), encoding="cp1252") as stream, patch.object(sys, "stdout", stream), \
+                patch.object(sys.stdin, "isatty", return_value=True), patch("builtins.input") as prompt:
+            for terminate, signal, warning, answer in (
+                    (True, KeyboardInterrupt, "work may be lost", "STOP 71"),
+                    (False, EOFError, "No process will be stopped", "RESUME 71")):
+                prompt.side_effect = signal
+                with self.assertRaisesRegex(control.Error, "native_recovery_cancelled"):
+                    control.recovery.confirm(terminate)
+                message = prompt.call_args.args[0]
+                self.assertTrue(message.isascii())
+                self.assertIn(answer, message)
+                self.assertIn(warning, message)
+
     def test_registry_or_port_change_during_approval_never_stops_a_process(self):
         self.interrupted()
         self.prompt.side_effect = lambda _: self.registry.update(newer=True) or "STOP 71"

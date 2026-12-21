@@ -104,9 +104,19 @@ def confirm(terminate):
     else:
         message = "기존 서버가 이미 종료되어 강제 종료 없이 진행합니다."
         answer = "RESUME 71"
-    print(message, flush=True)
-    prompt = f"첫 주소 전환 중 native_stop에서 실패했고 사내망에서만 71번을 사용하려면 {answer} 입력  "
-    if input(prompt).strip() != answer:
+    prompt = f"{message}\n첫 주소 전환 중 native_stop에서 실패했고 사내망에서만 71번을 사용하려면 {answer} 입력  "
+    try:
+        prompt.encode(sys.stdout.encoding or "utf-8")
+    except UnicodeEncodeError:
+        # A redirected Windows console may not be able to display Korean.
+        message = ("Force-stop one registered server process. In-flight work may be lost."
+                   if terminate else "The previous server has exited. No process will be stopped.")
+        prompt = f"{message}\nFor a failed first native_stop handover on the intranet only, enter {answer}  "
+    try:
+        response = input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        raise Error("native_recovery_cancelled") from None
+    if response.strip() != answer:
         raise Error("native_recovery_cancelled")
 
 
