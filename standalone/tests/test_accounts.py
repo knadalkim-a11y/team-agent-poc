@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from ees.accounts import Accounts
+from ees.accounts import AccountError, Accounts
 from ees.app import create_app
 from ees.install import install
 from ees.storage import ACCOUNTS, WORK, SetupError, transaction
@@ -72,6 +72,49 @@ async def send(client, action, *, status=200, **data):
     res = await client.post("/api/command", json=body)
     assert res.status_code == status, res.text[:180]
     return res.json()
+
+
+async def test_password_round_trip_at_setup_change_and_recovery(tmp_path):
+    data = tmp_path / "data"
+    initial = "봄"
+    install(data, EMAIL, initial)
+    app = create_app(data, HOST)
+    async with client_for(app) as owner, client_for(app) as employee:
+        await sign_in(owner, EMAIL, initial)
+        invite = await add_user(owner)
+        temporary = invite["temporary_password"]
+        await sign_in(employee, MEMBER, temporary)
+        for blank in ("", "  \t"):
+            invalid = await employee.post("/api/password", json={"current": temporary, "password": blank})
+            assert invalid.status_code == 400 and invalid.json()["error"]["code"] == "password_invalid"
+            assert temporary not in invalid.text
+            assert (await employee.get("/api/graph")).status_code == 403
+        new = "7"
+        changed = await employee.post("/api/password", json={"current": temporary, "password": new})
+        assert changed.status_code == 200 and not changed.json()["user"]["must_change"]
+        assert (await sign_in(employee, MEMBER, new))["id"] == invite["id"]
+
+        long = " " + secrets.token_urlsafe(256) + " "
+        changed = await owner.post("/api/password", json={"current": initial, "password": long})
+        assert changed.status_code == 200
+        assert (
+            await owner.post("/api/login", json={"email": EMAIL, "password": long.strip()})
+        ).status_code == 401
+        await sign_in(owner, EMAIL, long)
+        changed = await owner.post("/api/password", json={"current": long, "password": initial})
+        assert changed.status_code == 200
+        Accounts(data).recover(EMAIL, new)
+        assert (await owner.get("/api/graph")).status_code == 401
+        assert (await sign_in(owner, EMAIL, new))["role"] == "admin"
+
+
+async def test_blank_password_does_not_create_store(tmp_path):
+    data = tmp_path / "data"
+    for value in ("", "   ", "\t\u3000"):
+        with pytest.raises(AccountError) as error:
+            install(data, EMAIL, value)
+        assert error.value.code == "password_invalid"
+        assert not data.exists()
 
 
 async def test_origin_csrf_host_and_no_secret_reflection(site):

@@ -61,9 +61,13 @@ def display_name(name: str) -> str:
     return name.strip()
 
 
+def validate_password(password: str) -> None:
+    if not password.strip():
+        raise AccountError("password_invalid", "비밀번호를 입력해 주세요. 공백만 사용할 수는 없습니다.")
+
+
 def make_hash(password: str) -> str:
-    if not 12 <= len(password) <= 256 or not password.strip():
-        raise AccountError("password_invalid", "비밀번호는 12~256자로 입력해 주세요.")
+    validate_password(password)
     with _SLOTS:
         return _HASHER.hash(password)
 

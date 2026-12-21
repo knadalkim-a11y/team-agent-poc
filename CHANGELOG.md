@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 · 71번 관리자와 직원의 비밀번호 설정
+
+[71번 독립 앱](standalone/README.md#windows-workflow)의 비밀번호 길이 제한을 없앴다. 관리자가 비밀번호를 비워 두거나 두 입력이 다르면 설치를 중단하지 않고 다시 묻는다. 기존 계정과 비밀번호는 그대로 사용할 수 있다. [설정과 로그인 검증](evals/standalone-71-20261220.md#account-input)
+
 ## 2026-12-21 · 기존 사내망 주소의 71번 전환 오류 수정
 
 [#199](https://github.com/knadalkim-a11y/team-agent-poc/commit/848da3437cbb4fe93414fcc5e920a416921a89bb)에서 사설 대역 밖의 등록 IP를 거부했다. [기존 주소 전환](standalone/README.md#사내망-범위-확인)은 사내망 전용 주소를 명시한 운영자에게 기존 등록 IP와 포트만 허용한다. 등록된 프로세스와 정상 응답을 검증한다. [현장 증상과 합성 시험](evals/standalone-71-20261220.md#registered-intranet)을 기록했다.
