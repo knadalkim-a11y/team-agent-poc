@@ -12,6 +12,7 @@ import time
 from copy import deepcopy
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
+from .. import training
 from .authoring import WorkflowError
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -428,6 +429,10 @@ async def fetch_spec(url, service_id=None, actor=None):
 
 
 def authorize_service(operation, actor):
+    if training.provider_for(operation):
+        # Catalog ACLs and pinned versions have already been checked. Local
+        # providers never consult external credentials or a host registry.
+        return {}
     config, _ = _configured_target(operation["service_id"], operation["url"], actor)
     return config
 
@@ -437,7 +442,13 @@ def prepare_request(operation, arguments, actor):
 
 
 async def invoke_http(operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None):
-    origin, method, path, headers, data, secrets = prepare_request(operation, arguments, actor)
+    if training.provider_for(operation):
+        if not preview:
+            payload = training.read(operation, arguments)
+            return _project_response(operation, outputs, "GET", 200, _wire(payload).encode(), (), {})
+        method = "GET"
+    else:
+        origin, method, path, headers, data, secrets = prepare_request(operation, arguments, actor)
     if preview:
         return {
             "preview": True,
@@ -461,6 +472,10 @@ async def invoke_http(operation, arguments, actor, *, outputs=None, preview=Fals
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
     status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, data)
+    return _project_response(operation, outputs, method, status, raw, secrets, observation)
+
+
+def _project_response(operation, outputs, method, status, raw, secrets, observation):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
         return {

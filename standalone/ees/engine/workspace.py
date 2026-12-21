@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .. import training
 from . import connections
 from .api_binding import binding_errors, binding_shape, retired_binding_errors
 from .authoring import WorkflowError, _fail, _hash, _now, _resolve, _value
@@ -1931,6 +1932,8 @@ class WorkspaceMixin:
         try:
             self._work_authorize_scope(db, actor, groups, row["system_id"], "", "manager", read=read)
             value["draft"] = json.loads(row["draft"])
+            if training.data_sources(value["draft"]) == {"local"}:
+                value["draft_local"] = True
             value["can_manage"] = True
             value["validation"] = json.loads(row["validation"]) if row["validation"] else None
         except WorkflowError:
@@ -1958,6 +1961,8 @@ class WorkspaceMixin:
         # Saving no longer publishes (mock 21). The team's work list shows what
         # was published; an unpublished draft keeps its own values for managers.
         shown = value["published"] or value.get("draft") or {}
+        if training.data_sources(shown) == {"local"}:
+            value["local"] = True
         value["name"] = shown.get("name", "")
         value["mode"] = shown.get("mode", "on_demand")
         value["execution_scope"] = shown.get("execution_scope")
@@ -2881,9 +2886,24 @@ class WorkspaceMixin:
             key = str(uuid4())
             root = "p-" + uuid4().hex[:12]
             if source:
-                definition = _copy_definition_nodes(json.loads(source["draft"]))
+                original = source["draft"]
+                # A copy requested from the published guide must never include
+                # unpublished changes, even when the requester can edit them.
+                if "version" in body:
+                    version = body["version"]
+                    if type(version) is not int or version != source["published_version"]:
+                        _fail("version_changed", "게시 버전이 바뀌었습니다. 절차를 새로고침해 주세요.")
+                    original = db.execute(
+                        "SELECT definition FROM work_versions WHERE workflow_id=? AND version=?",
+                        (source["id"], version),
+                    ).fetchone()["definition"]
+                definition = _copy_definition_nodes(json.loads(original))
+                definition.pop("resource_versions", None)
                 definition["id"] = key
                 definition["name"] = body.get("name") or definition["name"] + " 복사"
+                for node in definition["nodes"].values():
+                    if node["type"] == "p":
+                        node["name"] = definition["name"]
             elif "definition" in body:
                 # The first save submits the edited draft in one transaction. Keep node
                 # references, but assign identity and scope here just as for a blank draft.
@@ -3253,6 +3273,8 @@ class WorkspaceMixin:
             }
             key = str(uuid4())
             mode = definition.get("mode", "on_demand")
+            if training.data_sources(definition) == {"local"}:
+                snapshot["local"] = True
             api_errors = binding_errors(self, db, groups, definition)
             if api_errors:
                 _fail("execution_not_ready", "\n".join(api_errors))

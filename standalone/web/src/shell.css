@@ -13,11 +13,6 @@ body {
 [hidden] {
   display: none !important;
 }
-.practiceInvite {
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 #root {
   height: 100dvh;
 }

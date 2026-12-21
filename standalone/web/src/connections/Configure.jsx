@@ -51,8 +51,17 @@ const Field = ({ title, value, choices, onChange }) => (
     {list(choices)}
   </select>
 )
-export function Typed({ label, type, value, set, examples = [] }) {
+export function Typed({ label, type, value, set, examples = [], options }) {
   const id = useId()
+  if (type === 'string' && options?.length)
+    return (
+      <Field
+        title={label}
+        value={value || ''}
+        choices={[['', '선택'], ...options.map((o) => [o.id, o.name])]}
+        onChange={set}
+      />
+    )
   if (type === 'boolean')
     return (
       <Field
@@ -135,6 +144,7 @@ function Input({ p, src, edit, previous, index }) {
               value={src.constant}
               set={(v) => edit({ constant: v })}
               examples={p.examples}
+              options={p.options}
             />
           ) : ref ? (
             <Field

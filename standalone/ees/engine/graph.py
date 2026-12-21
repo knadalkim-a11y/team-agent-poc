@@ -9,6 +9,7 @@ import json
 import sqlite3
 from urllib.parse import urlsplit
 
+from .. import training
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS
@@ -23,6 +24,7 @@ def _operation(op):
     # No base addresses, credentials, query values, examples or group IDs.
     return {
         **_pick(op, "id", "version", "service_id", "name", "purpose", "method", "state"),
+        **({"local": True} if training.provider_for(op) else {}),
         "path": urlsplit(op["url"]).path or "/",
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
         "fields": [_pick(item, "path", "label", "type") for item in op["fields"]],
@@ -178,6 +180,7 @@ class _Graph:
         rows = self.db.execute(
             "SELECT r.id,r.workflow_id,r.system_id,r.factory_id,r.version,r.created_at,r.updated_at,"
             "r.status,r.closed_at,f.name AS factory_name,json_extract(r.snapshot,'$.definition.name') AS name,"
+            "COALESCE(json_extract(r.snapshot,'$.local'),0) AS local,"
             "count(CASE WHEN j.status!='excluded' THEN 1 END) AS total,"
             "count(CASE WHEN j.status='completed' THEN 1 END) AS completed,"
             "count(CASE WHEN j.status='review_required' THEN 1 END) AS review "
@@ -190,7 +193,10 @@ class _Graph:
                 self.service._work_check_run(self.db, self.actor, self.groups, row, read=self.read)
             except WorkflowError:
                 continue
-            yield dict(row)
+            record = dict(row)
+            if record.pop("local"):
+                record["local"] = True
+            yield record
 
     def record(self, run_id, evidence_access):
         row = self.service._work_real_run(self.db, self.actor, self.groups, run_id, read=self.read)
@@ -288,6 +294,11 @@ class _Graph:
             if row["id"] in visible
         ]
         workflows = self.publications(systems)
+        # Legacy bookmarks resolve only against publications visible to this user.
+        aliases = {v: k for k, v in getattr(self.service, "starters", {}).items()}
+        for workflow in workflows:
+            if workflow["id"] in aliases:
+                workflow["alias"] = aliases[workflow["id"]]
         record = self.record(run_id, evidence_access) if run_id else None
         return {
             "ok": True,

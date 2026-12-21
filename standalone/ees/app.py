@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from . import signup, training
+from . import signup, starters, training
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine.authoring import WorkflowError
 from .engine.definition import SYSTEMS
@@ -222,6 +222,7 @@ def create_app(
     scheme = urlsplit(origin).scheme
     cookie = "__Host-ees_session" if secure else "ees_session"
     work = Work(data)
+    work.starters = starters.register(work)
     accounts = work.accounts
     app = FastAPI(
         title="EES Work", docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(validate_body)]
@@ -387,7 +388,8 @@ def create_app(
             services = [
                 {
                     **dict(row),
-                    "configured": isinstance(registry, dict)
+                    "configured": row["id"] == training.SERVICE
+                    or isinstance(registry, dict)
                     and isinstance(registry.get(row["id"]), dict)
                     and bool(registry[row["id"]].get("base_url")),
                 }
@@ -416,7 +418,17 @@ def create_app(
     def save_group(body: EditGroup, user=Depends(administrator)):
         return accounts.save_group(user["id"], **body.model_dump())
 
-    app.include_router(training.router, dependencies=[Depends(current)])
+    by_endpoint = {provider.read: key for key, provider in training.OPERATIONS.items()}
+
+    async def provider_access(request: Request, user=Depends(current)):
+        # A saved HTTP bookmark is subject to the same current group and
+        # withdrawal checks as a workflow or a catalog test.
+        _, _, groups = await work._work_actor(user)
+        with work._db() as db:
+            op = work.api_catalog.resolve(db, by_endpoint[request.scope["endpoint"]], groups=groups)
+            training.provider_for(op)
+
+    app.include_router(training.router, dependencies=[Depends(provider_access)])
 
     @app.get("/api/graph")
     async def graph(run_id: str = "", user=Depends(current)):

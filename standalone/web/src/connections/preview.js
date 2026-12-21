@@ -58,8 +58,7 @@ function matchExample(row, values, op) {
     return Array.isArray(value) ? value.includes(cell) : cell === value
   })
 }
-// Both the editor's offline preview and the built-in lessons use the same
-// connection input rules. Pair multiple fields by source row, never by product.
+// Pair multiple fields by their source row, never by Cartesian product.
 export function argumentsFor(inputs, lookup, remainder) {
   const args = [],
     fixed = new Map(),

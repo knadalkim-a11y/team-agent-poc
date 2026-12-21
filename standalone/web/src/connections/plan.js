@@ -230,8 +230,11 @@ export function connectionSummary(link, op, sources) {
         field = s?.fields.find((f) => f.path === src.result.field)
       return [
         s && field
-          ? (s.local ? s.position + '번' : s.no + '의 ' + s.position + '번') +
-            ' 결과 · ' +
+          ? (s.local ? '' : s.no + ' 작업 · ') +
+            s.position +
+            '번 ' +
+            s.name +
+            ' → ' +
             labelOf(field) +
             ({ each: '별', one: ' 1건', batch: ' 목록' }[src.result.mode] || '')
           : '결과 다시 선택',
@@ -248,6 +251,10 @@ export function connectionSummary(link, op, sources) {
   })
   const conditions = (link.filters || []).map((r) => {
     const f = op.fields.find((f) => f.path === r.field)
+    if (f && !r.other && (r.op === 'eq' || r.op === 'neq')) {
+      const value = valueText(r.value)
+      return labelOf(f) + ' ‘' + value + (r.op === 'eq' ? '’만 선택' : '’ 제외')
+    }
     return [
       labelOf(f),
       needsValue(r.op)

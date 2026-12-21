@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
-  GraduationCap,
   Info,
   ListChecks,
   Search,
@@ -176,19 +175,6 @@ export function Tabs({ items, value, change, label, className = '' }) {
     </nav>
   )
 }
-export function TryExamples({ children }) {
-  const { go } = useWork()
-  return (
-    <div className="row practiceInvite">
-      {children}
-      <button className="btn" onClick={() => go({ space: 'practice', view: 'rooms' })}>
-        <GraduationCap size={17} />
-        예시로 해보기
-      </button>
-    </div>
-  )
-}
-
 export function Empty({ title, children, action }) {
   return (
     <div role="status" className="empty">

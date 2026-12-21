@@ -311,6 +311,11 @@ export function setSource(node, field, value) {
     )
   reconcile(node)
 }
+export function runInputType(field) {
+  return field.type === 'string' && field.options?.length
+    ? { type: 'single', options: field.options }
+    : { type: inputTypes[field.type] }
+}
 export function promptInput(node, field) {
   const id = newId('w63')
   node.inputs = [
@@ -318,7 +323,7 @@ export function promptInput(node, field) {
     {
       id,
       name: field.label || field.name,
-      type: inputTypes[field.type],
+      ...runInputType(field),
       scope: 'run',
       required: !!field.required,
       source: { api_operation_id: node.api_binding.operation_id },

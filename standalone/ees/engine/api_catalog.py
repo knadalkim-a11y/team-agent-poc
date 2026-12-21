@@ -8,6 +8,7 @@ from datetime import date
 from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
+from .. import training
 from .api_openapi import SENSITIVE, TYPES, VERBS, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
 from .operations import dump
@@ -286,13 +287,13 @@ class ApiCatalog:
         admin = caps["is_admin"]
         with self.service._db() as db:
             apis = [
-                dict(op, can_use=self._allowed(op, groups))
+                dict(op, can_use=self._allowed(op, groups), **training.catalog_properties(op))
                 for op in self._all(db)
                 if admin or self._allowed(op, groups)
             ]
             visible_services = {a["service_id"] for a in apis}
             services = [
-                dict(s)
+                dict(s, local=True) if s["id"] == training.SERVICE else dict(s)
                 for s in db.execute(
                     "SELECT id,name,revision FROM work_api_services ORDER BY name COLLATE NOCASE,id"
                 )
@@ -359,7 +360,20 @@ class ApiCatalog:
             invalid("같은 이름의 서비스가 있습니다.", "api_service_duplicate")
         return {"ok": True, "service": self._service(db, key)}
 
+    @staticmethod
+    def _check_provider(old, data, new_id=None):
+        # A normal catalog edit/import cannot attach a provider, redirect a
+        # packaged operation, or send its prepared inputs to an external URL.
+        if new_id in training.OPERATIONS and not old:
+            training.provider_for(dict(data, id=new_id))
+        elif old and training.provider_for(old):
+            if any(old[k] != data[k] for k in ("service_id", "method", "url", "inputs", "result_path", "fields")):
+                invalid("이 API의 호출 경로와 입출력은 서비스에서 관리합니다.", "api_provider_managed")
+        elif data["service_id"] == training.SERVICE:
+            invalid("등록할 API의 서비스 연결을 선택하세요.", "api_provider_managed")
+
     def _persist(self, db, actor, old, data, *, new_id=None):
+        self._check_provider(old, data, new_id)
         if old and all(old.get(k) == data.get(k) for k in (*CORE, *ORIGIN)):
             return old
         version = old["version"] + 1 if old else 1
@@ -416,6 +430,7 @@ class ApiCatalog:
         data = normalize(raw, service_id, old)
         if old:
             data.update({k: old[k] for k in ORIGIN if k in old})
+        self._check_provider(old, data)
         if preview:
             return {
                 "ok": True,
@@ -425,7 +440,7 @@ class ApiCatalog:
         record = self._persist(db, actor, old, data)
         if old and old["version"] != record["version"]:
             self._repair(db, actor, groups, old, record, body.get("repairs", []))
-        return {"ok": True, "api": record}
+        return {"ok": True, "api": dict(record, **training.catalog_properties(record))}
 
     @staticmethod
     def _source_id(op):
