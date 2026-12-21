@@ -292,6 +292,46 @@ def _needed(job):
     return {_label(v): v for v in job.get("requested_outputs", []) if _label(v) not in manual}
 
 
+def required_output_error(job, resolved):
+    """Only selected fields on resolved, authorized versions can cover a requirement."""
+    needed = _needed(job)
+    if not needed:
+        return None
+    supplied = {k for link, op in resolved for _, labels in _provided(link, op) for k in labels}
+    missing = [v for key, v in needed.items() if key not in supplied]
+    if missing:
+        return f"{job['name']} · 필요한 결과를 연결하거나 직접 확인으로 지정하세요 · {', '.join(missing)}"
+    return None
+
+
+def check_read_outputs(job, result, responses):
+    """Keep a genuine zero-row read distinct from rows with missing required values."""
+    needed = _needed(job)
+    if not needed or result.get("status") != "succeeded":
+        return result
+    incomplete = set()
+    provided = set()
+    for link, op, items in responses:
+        if not items:
+            continue
+        for key, labels in _provided(link, op):
+            if not needed.keys() & labels:
+                continue
+            if any(item["row"].get(key) is None or not str(item["row"][key]).strip() for item in items):
+                incomplete.update(labels)
+            else:
+                provided.update(labels)
+    gaps = [label for k, label in needed.items() if k in incomplete and k not in provided]
+    if gaps:
+        return {
+            **result,
+            "status": "failed",
+            "completeness": "unknown",
+            "error": {"code": "api_result_missing", "message": "비어 있는 필수 결과 · " + ", ".join(gaps)},
+        }
+    return result
+
+
 def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
     """Pin, authorize and type-check both endpoints on save, publish and run."""
     result = []
@@ -300,14 +340,12 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
         job = definition["nodes"][job_id]
         # Unresolved requirements belong in drafts. A publication needs selected
         # fields from pinned operations or an explicit hand-off to a person.
-        needed = {} if for_new else _needed(job)
-        supplied = set()
         if "api_connections" not in job:
-            if needed:
-                result.append(
-                    f"{job['name']} · 필요한 결과를 연결하거나 직접 확인으로 지정하세요 · {', '.join(needed.values())}"
-                )
+            # The detailed editor resolves single API bindings in binding_errors.
+            if not for_new and "api_binding" not in job and (issue := required_output_error(job, [])):
+                result.append(issue)
             continue
+        resolved = []
         try:
             _shape(job)
             eligible = service._work_prerequisite_jobs(definition, job_id)
@@ -321,14 +359,9 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                         db, *key, groups=groups, for_new=for_new and (link["id"], *key) not in old
                     )
                 _validate_fields(job, link, op, ports, eligible)
-                if needed:
-                    for _, labels in _provided(link, op):
-                        supplied.update(labels)
-            missing = [v for key, v in needed.items() if key not in supplied]
-            if missing:
-                result.append(
-                    f"{job['name']} · 필요한 결과를 연결하거나 직접 확인으로 지정하세요 · {', '.join(missing)}"
-                )
+                resolved.append((link, op))
+            if not for_new and (issue := required_output_error(job, resolved)):
+                result.append(issue)
         except WorkflowError as exc:
             result.append(f"{job['name']} · {exc.message}")
     return result
@@ -570,9 +603,7 @@ class ReadGroup:
             "count": 0,
             "call_count": 0,
         }
-        needed = _needed(self.job)
-        incomplete = set()
-        provided = set()
+        responses = []
         for pos, link in enumerate(self.links):
             actor, _, groups = await self.runtime._actor(actor)
             with self.service._db() as db:
@@ -674,23 +705,6 @@ class ReadGroup:
                     "api_response_too_large",
                 )
             available[(self.job["id"], link["id"])] = data
-            if needed and data["items"]:
-                for key, labels in _provided(link, op):
-                    if not needed.keys() & labels:
-                        continue
-                    if any(
-                        item["row"].get(key) is None or not str(item["row"][key]).strip()
-                        for item in data["items"]
-                    ):
-                        incomplete.update(labels)
-                    else:
-                        provided.update(labels)
-        gaps = [label for k, label in needed.items() if k in incomplete and k not in provided]
-        if gaps:
-            return {
-                **result,
-                "status": "failed",
-                "completeness": "unknown",
-                "error": {"code": "api_result_missing", "message": "비어 있는 필수 결과 · " + ", ".join(gaps)},
-            }
+            responses.append((link, op, data["items"]))
+        result = check_read_outputs(self.job, result, responses)
         return clean(result)

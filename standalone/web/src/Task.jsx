@@ -109,6 +109,9 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
           <pre tabIndex={0}>{JSON.stringify(snapshot.arguments, null, 2)}</pre>
         </details>
       )}
+      {result?.error?.code === 'api_result_missing' && (
+        <p className="aMessage err">{result.error.message}</p>
+      )}
       {result &&
         !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
           <Results key={item.id} result={result} />

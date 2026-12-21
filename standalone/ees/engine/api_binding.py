@@ -165,6 +165,8 @@ def binding_errors(service, db, groups, definition, *, previous=None, for_new=Fa
             errors.append(f"{job_id}: API의 필수 입력과 불필요한 연결을 확인해 주세요.")
         if set(b["outputs"]) - {f["path"] for f in op["fields"]}:
             errors.append(f"{job_id}: 명세에서 사용할 수 있는 결과 항목을 선택해 주세요.")
+        elif not for_new and (issue := connections.required_output_error(node, [(b, op)])):
+            errors.append(issue)
     for job_id, op in ops.items():
         node = nodes[job_id]
         b = node["api_binding"]

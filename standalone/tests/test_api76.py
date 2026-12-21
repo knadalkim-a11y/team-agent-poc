@@ -11,7 +11,7 @@ from threading import Thread
 import pytest
 
 from ees.app import create_app
-from ees.engine import api_http, connections
+from ees.engine import api_http, api_openapi, connections
 from ees.engine.authoring import WorkflowError
 from ees.install import install
 from ees.storage import WORK, transaction
@@ -25,7 +25,7 @@ def plant_doc():
         "in": "query",
         "required": True,
         "description": "정비 중인 설비를 조회할 공장을 고르세요.",
-        "schema": {"title": "공장", "type": "string", "enum": ["P01", "P02", "P03"]},
+        "schema": {"title": "공장", "type": "string", "enum": ["P01", "P02", "P03", "P04"]},
         "examples": {
             "north": {"value": "P01", "summary": "서울 공장"},
             "south": {"value": "P02", "summary": "부산 공장"},
@@ -44,6 +44,26 @@ def plant_doc():
         "responses": {"200": {"description": "조회 성공", "content": {"application/json": {"schema": schema}}}},
     }
     return {"openapi": "3.0.3", "info": {"title": "EMS", "version": "1.0"}, "paths": {"/equipment": {"get": op}}}
+
+
+def test_openapi31_body_schema_examples_are_values_not_parameter_aliases():
+    doc = plant_doc()
+    doc["openapi"] = "3.1.0"
+    prop = {"type": "string", "enum": ["open", "closed"], "examples": ["open"]}
+    body = {"type": "object", "properties": {"state": prop}}
+    doc["paths"] = {
+        "/status": {
+            "post": {
+                "requestBody": {"content": {"application/json": {"schema": body}}},
+                "responses": {"200": {"description": "OK"}},
+            }
+        }
+    }
+    (op,) = api_openapi.parse_document(json.dumps(doc))["operations"]
+    assert "error" not in op, op
+    (field,) = op["inputs"]
+    assert field["enum"] == prop["enum"]
+    assert "aliases" not in field
 
 
 @pytest.mark.anyio
@@ -281,7 +301,9 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
 
 
 @pytest.mark.anyio
-async def test_published_read_uses_the_participants_own_grant(tmp_path, monkeypatch, provider):
+@pytest.mark.parametrize("single", [False, True], ids=["connections", "binding"])
+@pytest.mark.parametrize("missing", [False, True], ids=["complete", "blank"])
+async def test_published_read_uses_the_participants_own_grant(tmp_path, monkeypatch, provider, single, missing):
     from .test_starters import get
 
     base, hits = provider
@@ -310,13 +332,14 @@ async def test_published_read_uses_the_participants_own_grant(tmp_path, monkeypa
             )
 
         allow(owner)
+        plant = "P04" if missing else "P02"
         doc = await send(admin, "api_import_preview", source_text=json.dumps(plant_doc()), service_id=service)
         saved = (await send(admin, "api_save", api={**doc["operations"][0], "service_id": service}))["api"]
         link = dict(
             id="link",
             operation_id=saved["id"],
             version=1,
-            inputs={"plantCd": {"constant": "P02"}},
+            inputs={"plantCd": {"constant": plant}},
             outputs=["eqId"],
             output_labels={"eqId": "확인할 설비"},
         )
@@ -337,6 +360,10 @@ async def test_published_read_uses_the_participants_own_grant(tmp_path, monkeypa
                 requested_outputs=["확인할 설비"],
             ),
         }
+        if single:
+            del nodes["check"]["api_connections"]
+            nodes["check"]["api_binding"] = {k: v for k, v in link.items() if k not in {"id", "output_labels"}}
+            nodes["check"]["requested_outputs"] = ["설비 ID"]
         definition = dict(
             name=nodes["p"]["name"],
             category="ops",
@@ -366,11 +393,18 @@ async def test_published_read_uses_the_participants_own_grant(tmp_path, monkeypa
             status=403,
         )
         assert not hits
-        attempt = (await send(staff, "execute_job", **params))["attempt"]
-        assert hits == ["/ems/equipment?plantCd=P02"]
-        result = attempt["result"]["connections"][0]
-        assert result["field_labels"] == {"eqId": "확인할 설비"}
+        attempt = (await send(staff, "execute_job", **params, status=400 if missing else 200))["attempt"]
+        assert hits == [f"/ems/equipment?plantCd={plant}"]
+        label = "설비 ID" if single else "확인할 설비"
+        result = attempt["result"] if single else attempt["result"]["connections"][0]
+        assert result["field_labels"] == {"eqId": label}
         assert result["items"][0]["row"] == {"eqId": "EQ-302"}
+        if missing:
+            assert attempt["status"] == "failed"
+            assert attempt["result"]["error"]["code"] == "api_result_missing"
+            assert label in attempt["result"]["error"]["message"]
+        else:
+            assert attempt["status"] == "succeeded"
         allow(owner)
         view = await get(staff, "workspace?run_id=" + started["run_id"])
         assert view["run"]["attempts"][0]["result"] is None

@@ -185,10 +185,19 @@ def _input_details(schema, param):
     if schema.get("enum"):
         options = schema["enum"]
         details["enum"] = options
-        # Only an explicit name for a single declared code is a display label.
+        # OpenAPI 3.1 Schema.examples is an array of sample values. Only
+        # Parameter.examples maps example names to labeled Example Objects.
+        examples = param.get("examples")
+        if schema is param or not isinstance(examples, dict):
+            return details
         meanings = {}
-        for entry in (param.get("examples") or {}).values():
-            if isinstance(entry, dict) and entry.get("summary") and entry.get("value") in options:
+        for entry in examples.values():
+            if (
+                isinstance(entry, dict)
+                and entry.get("summary")
+                and "value" in entry
+                and entry["value"] in options
+            ):
                 meanings.setdefault(entry["value"], set()).add(string(entry["summary"], 180))
         aliases = [
             {"value": v, "text": next(iter(names))}

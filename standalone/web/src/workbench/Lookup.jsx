@@ -550,7 +550,7 @@ export function Lookup({
   const key = makeKey(node.id, link.id)
   const base = linksOf(node).find((l) => l.id === link.id)
   const old = model.results.get(key)
-  const [trial, write] = useState(old?.trial || {})
+  const [trial, setTrial] = useState(old?.trial || {})
   const [section, set] = useState('')
   const [local, update] = useState(null)
   const [progress, count] = useState('')
@@ -563,6 +563,12 @@ export function Lookup({
       mounted.current = false
     }
   }, [])
+  function write(values) {
+    setTrial(values)
+    update(null)
+    // Other panels share these rows through plan(). A trial edit is not a workflow edit.
+    if (old) record(key, null)
+  }
   const fields = outputFields(link, op)
   const stamp = signature(link, model.lookup, trial)
   const result = [local, old].find((r) => r?.signature === stamp)
@@ -671,7 +677,7 @@ export function Lookup({
           />
         )}
       </div>
-      <div className="lookup-inputs">
+      <div className="lookup-inputs" inert={!!request.pending}>
         {forward && (
           <p className="forward-from">
             <Link2 size={14} />

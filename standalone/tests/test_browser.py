@@ -1678,6 +1678,13 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     button(page, "작업에 연결", ".inspector")
     expect(page.locator(".canvas-footer")).to_contain_text(f"시험 조회 {count + 3}회")
     screenshot(page, "live-units-" + str(count))
+    # Editing a run-time trial value invalidates the entire downstream preview, not the saved wiring.
+    page.locator(".job .call-open").first.click()
+    page.get_by_label("공장 시험값", exact=True).select_option("P02")
+    expect(page.locator(".canvas-footer")).not_to_contain_text("시험 조회")
+    page.locator(".job .call-open").nth(1).click()
+    expect(page.locator(".inspector")).to_contain_text("앞 작업의 API를 먼저 시험 조회하세요.")
+    expect(page.get_by_role("button", name="시험 조회", exact=True)).to_be_disabled()
     button(page, "초안 저장", ".workbar")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".workbar")
@@ -1812,6 +1819,15 @@ def test_register_from_task_keeps_workflow_and_never_pins_test_arguments(app, pr
     assert job["requested_outputs"] == ["설비 ID", "가동 상태"]
     assert set(job["api_connections"][0]["inputs"]["plantCd"]) == {"input"}
     assert hits == ["/ems/equipment?plantCd=P01", "/ems/equipment?plantCd=P02"]
+
+    # Later live rows can differ from the successful trials. Show the missing field on the attempt.
+    button(page, "게시 검토", ".workbar")
+    button(page, "게시하기", "dialog")
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+    run_selected(page, "공장", "P04")
+    expect(page.locator(".aList .aMessage.err").first).to_contain_text("비어 있는 필수 결과 · 설비 ID")
+    assert hits[2:] == ["/ems/equipment?plantCd=P04"]
 
 
 def test_gap_can_be_saved_but_must_be_covered_before_publication(app, provider):

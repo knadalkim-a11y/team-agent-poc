@@ -205,3 +205,15 @@ test('a requested result must exist in the chosen columns or have an explicit hu
   result.items.pop()
   assert.deepEqual(check().gaps, ['상태'])
 })
+
+test('the detailed editor’s single pinned API provides only its selected results', () => {
+  const node = {
+    id: 'detail',
+    api_binding: { operation_id: 'api', version: 3, inputs: {}, outputs: [field.path] },
+    requested_outputs: ['설비ID', '상태'],
+  }
+  const model = plan([{ node }], [equipment], new Map())
+  assert.deepEqual(coverage(node, model).missing, ['상태'])
+  node.api_binding.version = 2
+  assert.deepEqual(coverage(node, model).missing, node.requested_outputs)
+})

@@ -51,6 +51,8 @@ export function coverage(node, model) {
       ),
     }))
   })
+  const binding = node.api_binding
+  if (binding && !node.api_connections) selected.push(...outputFields(binding, pin(model.ops, binding)))
   const manual = node.human_confirmation ? node.manual_outputs || [] : []
   const missing = [],
     partial = []
@@ -120,7 +122,7 @@ export function plan(jobs, ops, records) {
       calls.set(key, { step, index, l, op, result })
     })
   }
-  return { calls, results, steps: jobs, count, uses, lookup }
+  return { calls, results, steps: jobs, count, uses, lookup, ops }
 }
 
 export function trialPlan(op, link, trial, lookup, remaining = 100, existing = false) {

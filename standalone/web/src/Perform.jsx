@@ -183,12 +183,19 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
   }, [run?.id, running])
   async function send(command, base = run) {
     serial.current++
-    const result = await bridge.submit({
-      ...command,
-      run_id: run.id,
-      expected_revision: base.revision,
-      ...trialKey,
-    })
+    let result
+    try {
+      result = await bridge.submit({
+        ...command,
+        run_id: run.id,
+        expected_revision: base.revision,
+        ...trialKey,
+      })
+    } catch (err) {
+      // A failed read can leave a saved attempt even when the command returned HTTP 400.
+      if (command.action === 'execute_job' && err.status === 400) await read(run.id, true)
+      throw err
+    }
     locks.dirty = false
     if (result.run?.id === run.id) setRun(result.run)
     const current = await read(run.id, true)

@@ -99,6 +99,27 @@ class WorkflowApiBindingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(saved["ok"], saved)
         return query, wf["id"], definition
 
+    async def test_single_api_selected_field_satisfies_requested_output_on_publication(self):
+        _, workflow, definition = await self.prepare()
+        lookup = definition["nodes"]["lookup"]
+        lookup["requested_outputs"] = ["알람코드", "알람 설명"]
+        saved = await self.work("save_draft", workflow_id=workflow, expected_revision=2, definition=definition)
+        self.assertTrue(saved["ok"], saved)
+        checked = await self.work("validate_workflow", workflow_id=workflow, expected_revision=saved["revision"])
+        issues = checked["validation"]["errors"]
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("알람 설명", issues[0])
+        self.assertNotIn("알람코드", issues[0])
+        lookup["requested_outputs"] = ["알람코드"]
+        published = await self.work(
+            "save_draft",
+            workflow_id=workflow,
+            expected_revision=saved["revision"],
+            definition=definition,
+            publication_state="published",
+        )
+        self.assertTrue(published["ok"], published)
+
     async def test_map_reads_only_the_published_version_and_never_updates_a_draft_or_receipt(self):
         query, workflow, definition = await self.prepare()
         definition["name"] = "private next draft"

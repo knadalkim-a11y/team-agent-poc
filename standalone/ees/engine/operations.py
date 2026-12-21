@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from . import api_http
 from .authoring import WorkflowError
-from .connections import ReadGroup
+from .connections import ReadGroup, check_read_outputs
 from .definition import TOOL_CONNECTION_MESSAGE, tool_connection_required
 
 INTENT_TTL = 120
@@ -1414,7 +1414,9 @@ class OperationsRuntime:
                 result = await api_http.invoke_http(
                     api_operation, arguments, actor, outputs=job["api_binding"]["outputs"]
                 )
-                result = clean(result)
+                result = clean(
+                    check_read_outputs(job, result, [(job["api_binding"], api_operation, result["items"])])
+                )
                 if job.get("result_block") == "human_confirm":
                     for item in result["items"]:
                         item["required"] = False
