@@ -2,7 +2,7 @@
 
 ## 2026-12-21 · 71번 업무 절차에서 작업 순서와 데이터 흐름 확인
 
-[절차 구성과 작업 흐름](standalone/README.md#procedure-flow)에서 게시된 작업을 위에서 아래로 읽는다. 작업을 선택하면 해당 작업과 직접 주고받는 필드가 표시된다. 호출과 필드별로 연결을 좁혀 볼 수 있다. 기존 사이드바와 절차 목록은 상단에서 다시 열 수 있다. 수행 순서와 권한은 그대로다. [구현 커밋 f2d48c9ba8fc](https://github.com/knadalkim-a11y/team-agent-poc/commit/f2d48c9ba8fc400c97891e37783941b98f582480) · [화면 대조와 검증](evals/standalone-71-20261220.md#procedure-flow)
+[절차 구성과 작업 흐름](standalone/README.md#procedure-flow)에서 게시된 작업을 위에서 아래로 읽는다. 작업을 선택하면 해당 작업과 직접 주고받는 필드가 표시된다. 호출과 필드별로 연결을 좁혀 볼 수 있다. 전체 검색과 뒤로 가기로 [작업을 바꾸면 필터를 해제한다](https://github.com/knadalkim-a11y/team-agent-poc/commit/d0e7c018f669485f5d46ebe83f5bd7db10eff2c5). 기존 사이드바와 절차 목록은 상단에서 다시 열 수 있다. 수행 순서와 권한은 그대로다. [구현 커밋 f2d48c9ba8fc](https://github.com/knadalkim-a11y/team-agent-poc/commit/f2d48c9ba8fc400c97891e37783941b98f582480) · [화면 대조와 검증](evals/standalone-71-20261220.md#procedure-flow)
 
 ## 2026-12-21 · 71번 업무 공간에 절차와 API를 한 번 등록
 
