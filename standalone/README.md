@@ -19,6 +19,8 @@
 
 ### 기존 주소로 전환
 
+이미 첫 전환이 `stage=native_stop`에서 멈췄고 접속이 안 되면 아래 일반 적용을 반복하지 말고 [첫 전환 복구](#native-stop)를 확인하세요.
+
 1. 기존 프로그램을 관리하는 Windows 계정으로 [EES delivery](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-delivery.yml)의 해당 main 전체 실행이 성공했는지 확인합니다. 실행 요약에서 **71번 Windows 독립 앱을 기존 사내 주소에 적용** 블록만 복사합니다. 서비스 종료는 관리 도구가 처리합니다.
 2. 관리 도구가 작업 중이면 중단합니다. `Update` 후 지정한 커밋과 로컬 main 및 origin/main이 일치해야 합니다. 변경한 파일은 보존하세요. `Upgrade -Workflow -UseExistingAddress`는 같은 실행의 두 배포물과 커밋을 대조하고 Windows용 71번을 내려받아 파일 목록과 해시를 검사합니다. 등록된 Python 3.11 x64와 기존 다운로드 설정을 사용합니다.
 3. 기존 프로그램이 실행 중인 상태로 진행하세요. 특정 IPv4로 등록한 PC에서는 기존 주소를 자동으로 사용합니다. `0.0.0.0`으로 등록한 PC에서는 동료들이 쓰던 **PC의 사설 IPv4**를 첫 전환 때 입력합니다. 주소창의 `http://<IP>:<포트>/`도 입력할 수 있습니다. 포트는 등록값과 같아야 합니다. 주소는 관리 PC에서만 입력하세요.
@@ -61,9 +63,22 @@ $manage = Join-Path $env:USERPROFILE 'team-agent-poc\scripts\manage-ees.ps1'
 & $manage -Action Restore -Workflow -ReturnToNative -HealthTimeout 120 -Summary
 ```
 
-전환 도중 71번이 시작되지 않으면 이번 작업이 중지한 기존 서비스를 다시 기동합니다. `recovered=native` 또는 `recovered=both`는 기존 서비스 복구를 의미합니다. 실패 시 `stage`와 `code`를 확인합니다. `workflow_ip_not_on_pc`이면 현재 PC에 할당된 주소를 확인하고 `workflow_address_changed`이면 기존 IP와 포트를 대조합니다. `workflow_recovery_required`이면 두 앱의 상태를 확인하고 불명확한 프로세스를 강제로 종료하지 마세요.
+일반 전환 도중 71번이 시작되지 않으면 이번 작업이 정상 중지한 기존 서비스를 다시 기동합니다. `recovered=native` 또는 `recovered=both`는 기존 서비스 복구를 의미합니다. 실패 시 `stage`와 `code`를 확인합니다. `workflow_ip_not_on_pc`이면 현재 PC에 할당된 주소를 확인하고 `workflow_address_changed`이면 기존 IP와 포트를 대조합니다. `workflow_recovery_required`이면 두 앱의 상태를 확인하고 불명확한 프로세스를 강제로 종료하지 마세요.
 
 처음부터 PC 안에서만 검증하려면 사내 주소로 전환하기 전에 `-UseExistingAddress`를 생략한 `Upgrade -Workflow`로 시작합니다. 이 경우에만 관리형 앱의 초기 주소가 `127.0.0.1:8071`입니다.
+
+<a id="native-stop"></a>
+
+### 첫 전환이 기존 서버 종료 단계에서 멈췄을 때
+
+첫 관리자 설정 후 `stage=native_stop`에서 실패하고 기존 주소가 계속 응답하지 않는 경우에만 사용합니다. `port_free=true`가 표시돼도 기존 서버가 작업을 마무리하는 중일 수 있습니다. 등록된 고정 IP와 포트를 사내망에서만 사용하고, 진행 중인 기존 작업을 중단해도 되는지 먼저 확인하세요.
+
+1. 같은 Windows 계정의 대화형 PowerShell에서 성공한 main 전체 실행 요약 중 **첫 주소 전환이 native_stop에서 멈추고 기존 주소가 응답하지 않을 때만**을 펼치고 그 안의 블록 하나를 실행합니다. 일반 적용과 달리 `-RecoverNativeStop`이 포함됩니다.
+2. 등록된 서버가 남았으면 진행 중인 작업이 끊길 수 있습니다. 그 서버 하나를 강제 종료해도 될 때만 `STOP 71`을 입력합니다. 이미 종료된 경우에는 `RESUME 71`을 입력합니다. Enter만 누르면 취소됩니다.
+3. 기존 71번 관리자 계정과 저장소를 검증하고 백업합니다. 등록된 프로세스의 종료를 확인한 뒤 기존 자료도 백업합니다. 복구 도중 실패해도 원래 서비스를 다시 시작하지 않습니다.
+4. 마지막 줄에서 `result=ok edition=71`, `running=true`, `backup=verified address=existing`을 확인합니다. 기존 주소에서 앞서 설정한 71번 관리자 계정으로 로그인합니다. 다른 PC에서 회원가입을 신청하고 관리자가 승인한 범위만 열리는지 확인합니다.
+
+`native_port_unavailable`이면 해당 주소를 사용할 수 없습니다. `identity_changed`, `identity_unavailable`, `native_recovery_changed`, `native_stop_evidence_missing`이면 대상이나 중단 근거를 확인할 수 없습니다. 반복 실행하거나 등록 파일을 지우지 말고 마지막 EES 결과 한 줄을 확인하세요. [중단 조건과 검증](../evals/standalone-71-20261220.md#native-stop)
 
 ## 71번을 내 PC에서 실습하기
 

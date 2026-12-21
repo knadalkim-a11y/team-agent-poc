@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **[71번 기존 주소 전환](../standalone/README.md#windows-workflow) 대기** — [#200](https://github.com/knadalkim-a11y/team-agent-poc/pull/200) 적용 중 주소 검사를 통과한 후 [첫 관리자 설정](../evals/standalone-71-20261220.md#account-input)에서 중단됐다. 기존 서비스 종료 전이다. [길이 제한을 없앤 #201](https://github.com/knadalkim-a11y/team-agent-poc/pull/201)의 사내 전환과 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 현장 확인 전이다.
+- **[71번 첫 주소 전환 중단](../evals/standalone-71-20261220.md#native-stop)** — [첫 관리자 설정](../evals/standalone-71-20261220.md#account-input)을 지나 기존 서버 종료 단계에서 실패했다. 마지막 현장 확인 시 등록 프로세스는 남아 있고 수신과 71번 활성 기록은 없었다. 이전 서비스는 운영 전이며 재기동이 필요하지 않다. [복구](../standalone/README.md#native-stop)와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 사내 확인 전이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[71번 독립 앱의 사내 적용](../standalone/README.md#windows-workflow)을 확인한다.** 사내망 전용으로 등록된 기존 서비스가 실행 중일 때 같은 주소로 전환하고 다른 PC에서 직원이 가입을 신청한다. 관리자가 본인 확인과 권한 배정을 마치면 직원이 로그인해 허용된 시스템의 GSOP를 확인한다. 기존 프로그램과 자료는 복구할 수 있도록 보존한다. [로컬 검증과 현장 확인 범위](../evals/standalone-71-20261220.md).
+**[71번 첫 주소 전환을 마친다](../standalone/README.md#native-stop).** 등록과 실패 상태가 일치하는 경우에만 운영 PC에서 복구한다. 기존 주소에서 이전에 설정한 71번 관리자로 로그인하고 다른 PC에서 가입 신청·승인과 담당 시스템 접근을 확인한다. [검증 범위](../evals/standalone-71-20261220.md#native-stop).
 
 <a id="delivery-plan"></a>
 

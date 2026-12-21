@@ -22,6 +22,7 @@
 | S71-08 | [기존 PC 주소로 전환](standalone-71-20261220.md#pc-handover) 시 IP 하나와 등록 포트만 쓴다. [사설 대역 밖의 등록 주소](standalone-71-20261220.md#registered-intranet)는 명시적 신뢰와 기존 서비스의 일치 여부를 검증한다. 직원 로그인·권한·재시작을 확인한다. 다른 프로세스는 중지하지 않으며 등록된 이전 서비스로 복귀할 수 있다. | 합성 자료 통과 · 사내 적용 전 |
 | S71-09 | [관리자·직원 비밀번호 설정](standalone-71-20261220.md#account-input)은 비어 있지 않은 짧은 값과 긴 값을 보존한다. 공백만으로는 계정을 만들 수 없으며 확인 불일치 후 다시 입력할 수 있다. | 합성 자료 확인 · 사내 적용 전 |
 | S71-10 | [직원 가입 신청과 관리자 승인](standalone-71-20261220.md#signup-approval) 전 로그인·업무 접근이 차단된다. 승인 후 신청 범위 안의 그룹·직접 권한만 적용된다. 중복·동시 처리·반려·재신청·재시작·백업을 확인한다. | 합성 자료 통과 · 사내 적용 전 |
+| S71-11 | [기존 서버 종료 중단 복구](standalone-71-20261220.md#native-stop)는 첫 전환 실패와 고정 주소를 확인한다. 종료 승인은 등록 대상 하나에 한정하고 이미 종료된 경우 신호를 보내지 않는다. 두 저장소, 관리자 로그인, 기존 주소를 보존하고 변경·취소·백업 실패 때 멈춘다. | 합성 자료 확인 · 사내 복구 전 |
 
 <a id="standalone-63"></a>
 
@@ -61,6 +62,7 @@
 
 | 찾는 내용 | 이슈·조치·확인 범위 |
 |---|---|
+| 71번 `native_stop` · `process_wait port_free=true` · `operation_failed` | [종료 지연과 신원 변경 구분, 고정 주소의 첫 전환 복구](standalone-71-20261220.md#native-stop) |
 | 71번 `workflow_init` · `workflow_init_failed` | [관리자 비밀번호 입력과 설치 재시도](standalone-71-20261220.md#account-input) |
 | 71번 `workflow_address` · `workflow_private_ipv4_required` | [기존 IP 확인과 실제 수신 상태, 중단·전환·복구 조건](standalone-71-20261220.md#registered-intranet) |
 | 63번 업무 지도·절차·실행 기록·도구 | [게시본과 과거 회차, 권한·시험 격리, 긴 절차와 키보드 조작, 편집 취소 뒤 메뉴 재진입](workspace-63-20261217.md) |

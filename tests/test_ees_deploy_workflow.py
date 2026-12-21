@@ -1,4 +1,5 @@
 """Synthetic tests for isolated Windows Workflow upgrades with the registered operator."""
+import builtins
 import io
 import json
 import os
@@ -187,8 +188,13 @@ class WorkflowCommandTests(unittest.TestCase):
         self.assertIn("needs.plan.outputs.package == 'true'", upload["if"])
         self.assertIn("refs/heads/main", upload["if"])
         self.assertEqual(upload["with"]["name"], "ees-workflow-" + "$" + "{{ github.sha }}")
-        block = re.search("```powershell\\n(.*?)```", steps[-1]["run"], re.S)[1]
-        block = block.replace("$" + "{{ github.sha }}", HEAD)
+        normal, recovery = re.findall(r"```powershell\n(.*?)```", steps[-1]["run"], re.S)
+        self.assertNotIn("RecoverNativeStop", normal)
+        self.assertEqual(recovery, normal.replace("-HealthTimeout", "-RecoverNativeStop -HealthTimeout"))
+        for block in (normal, recovery):
+            self.check_command(block.replace("$" + "{{ github.sha }}", HEAD))
+
+    def check_command(self, block):
         self.assertLess(len(block.replace("\n", "\r\n")), 2500)
         self.assertEqual(re.findall(r"-Action (\w+)", block), ["Status", "Update", "Upgrade"])
         self.assertIn("-Workflow -Commit $sha -UseExistingAddress -TrustRegisteredIntranet", block)
@@ -489,6 +495,189 @@ class ManagedAddressTests(unittest.TestCase):
         self.start.assert_not_called()
         self.start_native.assert_not_called()
 
+    def interrupted(self, *, live=True):
+        self.fixed_registration()
+        self.registry["schema_version"] = 2
+        self.proc = self.registry["process"]
+        self.proc.update(created_at="132000000000000000", group_id=345, executable=sys.executable)
+        self.marker = self.root / "data" / ".ees-standalone"
+        self.marker.parent.mkdir()
+        self.marker.write_text("synthetic", encoding="ascii")
+        self.old = self.server.prepare(outer(OLDER, commit=OLDER), OLDER)
+        self.patch(control.recovery, "LEGACY", new={OLDER: self.old["inventory"]})
+        self.selection = dict(target=self.proc if live else None, parent=None)
+        self.resolve = self.patch(control.recovery.targets, "resolve_server_target", return_value=self.selection)
+        self.terminate = self.patch(control.recovery.targets, "terminate_server_target",
+                                    side_effect=lambda *a, **kw: self.events.append("terminate") or True)
+        self.port_free = self.patch(control.manager.processes, "port_is_free", return_value=True)
+        self.tty = self.patch(sys.stdin, "isatty", return_value=True)
+        self.prompt = self.patch(builtins, "input", return_value="STOP 71" if live else "RESUME 71")
+        control.manager.record.side_effect = lambda cfg, registry, event: registry.update(last_event=event)
+        self.patch(control.upgrade, "checkout")
+        self.patch(control.upgrade, "git", return_value=(0, HEAD))
+        self.client = self.patch(control.upgrade, "github_client")
+        self.patch(control.downloads, "select_workflow", return_value=workflow())
+        self.client.return_value.download_workflow.side_effect = lambda item, path: path.write_bytes(outer().getvalue())
+        (self.root / "github-update.dpapi").write_bytes(b"synthetic")
+        self.patch(self.server, "inspect", side_effect=self.server.current)
+        self.patch(control, "healthy", return_value=True)
+
+    def resume(self):
+        return self.server.run("upgrade", self.config, HEAD, handover=True, trust_registered=True, recover_stop=True)
+
+    def test_legacy_stop_recovery_is_explicit_and_preserves_installed_accounts(self):
+        self.interrupted()
+        self.patch(control.manager.states, "load_config", return_value=self.config)
+        self.patch(control, "Workflow", return_value=self.server)
+        self.patch(sys, "argv", new=["manager", "upgrade", "--config", str(self.root / "config.json"),
+                                     "--use-existing-address", "--trust-registered-intranet",
+                                     "--recover-native-stop", "--commit", HEAD, "--summary"])
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(control.main(), 0, output.getvalue())
+        self.assertNotIn(self.address["host"], output.getvalue())
+        self.assertIn("running=true native=terminated backup=verified address=existing", output.getvalue())
+        self.assertEqual(self.events, ["verify", "backup", "terminate", "backup_native", "start_workflow"])
+        self.terminate.assert_called_once_with(self.proc, self.config["source_python"], expected=self.selection)
+        self.assertIsNone(self.registry["process"])
+        self.assertEqual(self.registry["last_backup"], "saved")
+        self.assertEqual(self.server.current(), self.target)
+        with self.assertRaisesRegex(control.Error, "native_recovery_not_applicable"):
+            self.resume()
+        self.terminate.assert_called_once()
+        self.start_native.assert_not_called()
+        self.stop_native.assert_not_called()
+
+    def test_exited_server_cannot_be_upgraded_to_a_termination_after_confirmation(self):
+        self.interrupted(live=False)
+        self.resolve.side_effect = [self.selection, self.selection, dict(target=self.proc, parent=None)]
+        with self.assertRaisesRegex(control.Error, "native_recovery_changed"):
+            self.resume()
+        self.terminate.assert_not_called()
+        self.saved.assert_not_called()
+        self.resolve.side_effect = None
+        self.assertTrue(self.resume()["running"])
+        self.terminate.assert_not_called()
+        self.start_native.assert_not_called()
+        self.assertEqual(self.server.native_exit, "exited")
+
+    def test_timeout_is_recorded_without_termination_or_automatic_retry(self):
+        self.interrupted()
+        self.stop_native.side_effect = control.manager.processes.ProcessError("synthetic", reason="stop_timeout")
+        self.patch(control.manager.states, "load_config", return_value=self.config)
+        self.patch(control, "Workflow", return_value=self.server)
+        self.patch(sys, "argv", new=["manager", "upgrade", "--config", str(self.root / "config.json"),
+                                     "--use-existing-address", "--trust-registered-intranet",
+                                     "--commit", HEAD, "--summary"])
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(control.main(), 1)
+        self.assertIn("stage=native_stop code=stop_timeout", output.getvalue())
+        self.assertEqual(self.registry["last_event"], control.recovery.TIMEOUT)
+        self.terminate.assert_not_called()
+        self.prompt.assert_not_called()
+        self.start.assert_not_called()
+        with patch.object(control.recovery, "LEGACY", {}):
+            self.assertTrue(self.resume()["running"])
+        self.terminate.assert_called_once()
+
+    def test_recovery_never_accepts_an_unrelated_first_install_or_busy_address(self):
+        self.interrupted()
+        for action, opts in (("start", {}), ("upgrade", {}), ("upgrade", dict(handover=True))):
+            with self.assertRaisesRegex(control.Error, "invalid_action"):
+                self.server.run(action, self.config, HEAD, recover_stop=True, **opts)
+        with patch.dict(self.config, host="0.0.0.0"), self.assertRaisesRegex(control.Error, "fixed_address"):
+            self.resume()
+        for change in (dict(schema_version=1), dict(process=None), dict(launch_uncertain=True),
+                       dict(workflow_stop="unrelated"), dict(process=dict(self.proc, port=8090)),
+                       dict(process=dict(self.proc, created_at="199999999999999999"))):
+            with self.subTest(change=change), patch.dict(self.registry, change), self.assertRaises(control.Error):
+                self.resume()
+        with patch.object(control.recovery, "LEGACY", {}), self.assertRaisesRegex(control.Error, "evidence_missing"):
+            self.resume()
+        self.port_free.return_value = False
+        with self.assertRaisesRegex(control.Error, "native_port_unavailable"):
+            self.resume()
+        self.port_free.return_value = True
+        (self.server.release(self.old) / "launch.py").write_bytes(b"modified")
+        with self.assertRaises(control.archive.InvalidRelease):
+            self.resume()
+        self.marker.unlink()
+        with self.assertRaisesRegex(control.Error, "workflow_data_missing"):
+            self.resume()
+        self.client.assert_not_called()
+        self.prompt.assert_not_called()
+        self.terminate.assert_not_called()
+        self.execute.assert_not_called()
+
+    def test_operator_must_confirm_the_exact_action_at_the_console(self):
+        self.interrupted()
+        self.tty.return_value = False
+        with self.assertRaisesRegex(control.Error, "console_required"):
+            self.resume()
+        self.prompt.assert_not_called()
+        self.tty.return_value = True
+        self.prompt.return_value = "RESUME 71"
+        with self.assertRaisesRegex(control.Error, "cancelled"):
+            self.resume()
+        self.terminate.assert_not_called()
+        self.saved.assert_not_called()
+        self.start.assert_not_called()
+
+    def test_narrow_console_retains_warning_and_interrupted_input_never_authorizes(self):
+        with io.TextIOWrapper(io.BytesIO(), encoding="cp1252") as stream, patch.object(sys, "stdout", stream), \
+                patch.object(sys.stdin, "isatty", return_value=True), patch("builtins.input") as prompt:
+            for terminate, signal, warning, answer in (
+                    (True, KeyboardInterrupt, "work may be lost", "STOP 71"),
+                    (False, EOFError, "No process will be stopped", "RESUME 71")):
+                prompt.side_effect = signal
+                with self.assertRaisesRegex(control.Error, "native_recovery_cancelled"):
+                    control.recovery.confirm(terminate)
+                message = prompt.call_args.args[0]
+                self.assertTrue(message.isascii())
+                self.assertIn(answer, message)
+                self.assertIn(warning, message)
+
+    def test_registry_or_port_change_during_approval_never_stops_a_process(self):
+        self.interrupted()
+        self.prompt.side_effect = lambda _: self.registry.update(newer=True) or "STOP 71"
+        with self.assertRaisesRegex(control.Error, "native_recovery_changed"):
+            self.resume()
+        self.prompt.side_effect = lambda _: setattr(self.port_free, "return_value", False) or "STOP 71"
+        with self.assertRaisesRegex(control.Error, "native_port_unavailable"):
+            self.resume()
+        self.terminate.assert_not_called()
+        self.saved.assert_not_called()
+        self.start.assert_not_called()
+
+    def test_install_verification_and_workflow_backup_must_both_pass_before_termination(self):
+        self.interrupted()
+        self.execute.side_effect = [control.Error("workflow_verify_failed"), None, control.Error("backup_failed")]
+        for message in ("workflow_verify_failed", "backup_failed"):
+            with self.assertRaisesRegex(control.Error, message):
+                self.resume()
+        self.terminate.assert_not_called()
+        self.saved.assert_not_called()
+        self.start.assert_not_called()
+
+    def test_failed_native_backup_or_start_never_revives_old_server_or_repeats_termination(self):
+        self.interrupted()
+        self.saved.side_effect = [RuntimeError("native_backup_failed"), "saved"]
+        with self.assertRaisesRegex(RuntimeError, "native_backup_failed"):
+            self.resume()
+        self.start.assert_not_called()
+        self.assertIsNone(self.server.current())
+        self.resolve.return_value = dict(target=None, parent=None)
+        self.prompt.return_value = "RESUME 71"
+        self.start.side_effect = [control.Error("workflow_start_failed"), None]
+        with self.assertRaisesRegex(control.Error, "workflow_start_failed"):
+            self.resume()
+        self.assertIsNone(self.server.current())
+        self.assertIsNone(self.registry["process"])
+        self.assertTrue(self.resume()["running"])
+        self.terminate.assert_called_once()
+        self.start_native.assert_not_called()
+        self.assertEqual(self.saved.call_count, 2)
+        self.assertEqual(self.server.current(), self.target)
+
     def test_return_to_native_stops_and_backs_up_separate_store_first(self):
         self.native()
         self.registry["process"] = None
@@ -533,6 +722,15 @@ class ManagedAddressTests(unittest.TestCase):
         self.assertEqual(json.loads(registered.stdout),
                          ["upgrade", "--config", str(config), "--use-existing-address",
                           "--trust-registered-intranet", "--commit", HEAD, "--timeout", "120", "--summary"])
+        recovery = invoke("-Action", "Upgrade", "-Workflow", "-UseExistingAddress",
+                          "-TrustRegisteredIntranet", "-RecoverNativeStop", "-Commit", HEAD, "-Summary")
+        self.assertEqual(recovery.returncode, 0)
+        self.assertEqual(json.loads(recovery.stdout),
+                         ["upgrade", "--config", str(config), "--use-existing-address",
+                          "--trust-registered-intranet", "--recover-native-stop", "--commit", HEAD, "--summary"])
+        self.assertNotEqual(invoke("-Action", "Upgrade", "-Workflow", "-UseExistingAddress", "-Commit", HEAD,
+                                   "-RecoverNativeStop").returncode, 0)
+        self.assertNotEqual(invoke("-Action", "Status", "-RecoverNativeStop").returncode, 0)
         self.assertNotEqual(invoke("-Action", "Upgrade", "-Workflow", "-Commit", HEAD,
                                    "-TrustRegisteredIntranet").returncode, 0)
         self.assertNotEqual(invoke("-Action", "Status", "-TrustRegisteredIntranet").returncode, 0)
