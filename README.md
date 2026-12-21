@@ -4,11 +4,11 @@
 
 지금은 [업무 지도](docs/07-team-quickstart.md#workspace-63)에서 게시된 절차를 탐색하고 한 GSOP씩 실행합니다. 장기적으로는 여러 절차를 명시적인 인계 조건으로 연결해 **하나의 목적을 가진 업무 한 건**으로 수행합니다. [제품 철학과 핵심 가치](#product-values) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
-**[71번 독립 실행판](standalone/README.md)**에서 일하던 순서대로 GSOP를 적고, 필요한 작업에 조회 API를 연결합니다. 결과를 다른 API의 입력으로 넘기는 방법과 담당자가 멈춰 확인할 지점을 작업별로 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
+**[76번 독립 실행판](standalone/README.md)**에서 단계와 작업을 적고 필요한 결과를 고릅니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
 **[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 첫 서버 시작 때 빈 회의실 찾기, 설비 일상 점검, 설비 알람 대응, LOT 온도 검증과 연결된 조회 API 8개가 등록됩니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
 
-[오프라인 목업](docs/mockups/ees-work/design-mock-71-unified.html) · [Windows PC의 기존 사내 주소에 71번 배포](standalone/README.md#windows-workflow) · [실습판 설치와 API 연결](standalone/README.md) · [검증 결과](evals/standalone-71-20261220.md) · [데이터 모델](docs/specs/workflow-knowledge.md#standalone-71) · [기존 자료 이관](standalone/README.md#migration)
+[76번 목업](docs/mockups/ees-work/design-mock-76-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-76-20261221.md) · [데이터 모델](docs/specs/workflow-knowledge.md#standalone-76) · [기존 자료 이관](standalone/README.md#migration)
 
 아래의 Native 구성과 기존 배포 절차는 사내 적용본의 유지·복구를 위해 남깁니다. 기존 사내 업무 플랫폼 PoC에서는 개발 경험이 없는 EES 팀원도 브라우저에서 사내 문서를 찾고, 게시된 절차에 따라 업무를 수행하고 결과를 확인할 수 있습니다. [Open WebUI](https://github.com/open-webui/open-webui) 0.11.3 위에 업무 절차의 작성·게시·실행·판정 계층을 얹었고, 인증·대화·첨부·모델 연결은 Open WebUI의 것을 그대로 씁니다.
 

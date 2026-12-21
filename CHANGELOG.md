@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 · 76번 GSOP 작성과 사내 API 조회
+
+[76번 편집기와 서버](https://github.com/knadalkim-a11y/team-agent-poc/commit/358add913a3c81483662b8c76a63ea7e8268053c)에서 필요한 결과를 먼저 적고 사내 API의 실제 조회 조건과 반환 열을 확인해 작업에 연결한다. 입력 조합과 원본 행 중 반복 단위를 선택할 수 있다. 시험값은 실행 입력과 분리한다. 기존 계정·업무 데이터와 설치 경로를 유지하고 [서비스 허용 설정](standalone/README.md#live-api)은 운영 PC에서 관리한다. [화면 대조와 이전 버전 보존 검증](evals/standalone-76-20261221.md)
+
 ## 2026-12-21 · 71번 사내 배포 명령 재사용
 
 [검증된 최신 배포본 선택](https://github.com/knadalkim-a11y/team-agent-poc/commit/4bfa227e1abb1bda964c55e972da46682d67f7ff)으로 개발 main이 바뀌어도 운영자가 SHA를 수정할 필요가 없다. 정상 실행 중인 같은 판은 다시 시작하지 않는다. 설치된 버전보다 오래된 파일로 자동 전환하지 않는다. [사용법](standalone/README.md#windows-workflow) · [오류 재현과 검증](evals/standalone-71-20261220.md#verified-upgrade)
