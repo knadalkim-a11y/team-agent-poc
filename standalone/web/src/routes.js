@@ -22,7 +22,10 @@ export function parseLocation({ pathname, search }) {
   if (space === 'tools') route.tab = choice('tab', ['uses', 'info', 'spec', 'impact', 'test'])
   for (const key of ids) {
     const value = params.get(key)
-    if (value && valid.test(value) && (key !== 'run' || space === 'records')) route[key] = value
+    if (!value || (key === 'run' && space !== 'records')) continue
+    // A tools link may identify one pinned API use within a job.
+    const parts = space === 'tools' && key === 'job' ? value.split('~') : [value]
+    if (parts.length <= 2 && parts.every((part) => valid.test(part))) route[key] = value
   }
   for (const key of flags) if (params.has(key)) route[key] = params.get(key) === '1'
   const version = Number(params.get('v'))

@@ -1,0 +1,440 @@
+/* The only fixed axis is job order. Bindings occupy their own gutter. */
+.procedureFlow {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  container: timeline / inline-size;
+}
+.flowToolbar {
+  padding-inline: 23px 14px;
+  min-height: 55px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.flowToolbar h2 {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.flowToolbar button:not(.icon) {
+  font-size: 12.5px;
+  border-radius: 7px;
+  min-height: 34px;
+  padding: 0 7px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.flowToolbar .openStructure {
+  position: relative;
+  margin-right: 5px;
+  flex: none;
+}
+.flowToolbar .openStructure::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  height: 16px;
+  width: 1px;
+  background: var(--line);
+}
+.flowToolbar .returnStep {
+  flex: 0 1 auto;
+  max-width: 40%;
+  color: var(--blue);
+}
+.flowToolbar .returnStep + .clearStep span {
+  display: none;
+}
+.flowToolbar button:hover {
+  background: var(--hover);
+  color: var(--blue);
+}
+.flowViewport {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  background: #f7f9fd radial-gradient(#d9e3f3 0.75px, transparent 0.9px) 0 0 / 21px 21px;
+  scrollbar-gutter: stable;
+  cursor: grab;
+  user-select: none;
+  overflow-anchor: none;
+}
+.flowViewport.panning,
+.flowViewport.panning * {
+  cursor: grabbing;
+}
+.taskCanvas {
+  --space: clamp(16px, 8.7cqw, 100px);
+  --gutter: clamp(147px, 24cqw, 220px);
+  --actor: 32px;
+  --inset: 15px;
+  --pad: 12px;
+  --gap: 12px;
+  --type: 14.5px;
+  --spacing: 28px;
+  position: relative;
+  min-height: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 21px calc(var(--space) + 3cqw) 41px;
+}
+.taskCanvas.inspecting {
+  padding-inline: var(--space) var(--gutter);
+}
+.taskCanvas section + section {
+  margin-top: calc(var(--spacing) + 6px);
+}
+.taskCanvas h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding-left: calc(var(--inset) + var(--actor) + var(--gap));
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 660;
+  line-height: 1.4;
+}
+.taskCanvas h3 span {
+  font-size: 12px;
+  font-weight: 590;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.taskCanvas h3::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  margin-left: 7px;
+  background: #dce4ef;
+}
+.taskStep {
+  position: relative;
+  border: 1px solid #dde5f3;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 3px #1d3a6609;
+}
+.taskStep + .taskStep {
+  margin-top: var(--spacing);
+}
+.taskStep:hover {
+  border-color: #aebfe2;
+}
+.taskStep.chosen {
+  background: #f0f4ff;
+  border-color: #739bff;
+  box-shadow: 0 0 0 3px #deebff;
+}
+.taskStep > .select {
+  margin: 0 var(--inset) 10px;
+  max-width: calc(100% - var(--inset) * 2);
+}
+.taskStep select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.stepLine {
+  display: flex;
+  align-items: stretch;
+}
+.chooseStep {
+  flex: 1;
+  min-height: 61px;
+  border-radius: 11px;
+  gap: var(--gap);
+  padding: var(--pad) var(--inset);
+  justify-content: flex-start;
+  font-size: var(--type);
+  letter-spacing: -0.035em;
+  line-height: 1.5;
+}
+.stepActor {
+  display: grid;
+  place-items: center;
+  width: var(--actor);
+  height: var(--actor);
+  border-radius: 9px;
+  flex: none;
+  background: #e5f6f1;
+  color: var(--teal);
+}
+.stepActor.api {
+  background: #f0f4ff;
+  color: var(--blue);
+}
+.stepActor svg {
+  color: inherit;
+}
+.stepNumber {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 580;
+  letter-spacing: 0.005em;
+  flex: none;
+}
+.stepText {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--text);
+  font-weight: 490;
+}
+.chosen .chooseStep {
+  padding-right: 3px;
+}
+.chosen .stepActor {
+  background: var(--action);
+  color: white;
+}
+.chosen :is(.stepText, .stepNumber) {
+  font-weight: 670;
+  color: var(--blue);
+}
+.stepDetail {
+  flex: none;
+  align-self: center;
+  min-height: 36px;
+  gap: 3px;
+  padding: 0 6px;
+  margin-right: 8px;
+  color: var(--blue);
+  font-size: 12.5px;
+  font-weight: 625;
+  border-radius: 7px;
+}
+.stepDetail:hover {
+  background: #dce8ff;
+}
+.taskWires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+.orderWire {
+  stroke: #92a9ca;
+  stroke-width: 1.5;
+}
+[data-wire='0'] {
+  --wire: #009982;
+  --tone: #006e5c;
+  --fill: #e7f7f2;
+}
+[data-wire='1'] {
+  --wire: #3373f2;
+  --tone: #194fc5;
+  --fill: #edf3ff;
+}
+[data-wire='2'] {
+  --wire: #9060ef;
+  --tone: #6839b5;
+  --fill: #f3eeff;
+}
+[data-wire='3'] {
+  --wire: #bd650b;
+  --tone: #854000;
+  --fill: #fff3e3;
+}
+[data-wire='4'] {
+  --wire: #ca4e7a;
+  --tone: #9e2651;
+  --fill: #fff0f5;
+}
+[data-wire='bundle'] {
+  --wire: #546c91;
+  --tone: #384b72;
+  --fill: #eef2fa;
+}
+.stepField {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+  left: calc(100% + clamp(9px, var(--gutter) * 0.14 - 8px, 35px));
+  width: clamp(48px, var(--gutter) - 66px, 84px);
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.36;
+  color: var(--tone);
+  border-radius: 8px;
+  letter-spacing: -0.017em;
+}
+.stepField > span {
+  background: var(--fill);
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--wire) 30%, var(--fill));
+  text-align: center;
+}
+.stepField b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.stepField code {
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.stepField:hover > span,
+.stepField[aria-pressed='true'] > span {
+  border-color: var(--wire);
+}
+.fieldChoices .jump span {
+  flex: 1;
+  min-width: 0;
+}
+.fieldChoices .jump > svg {
+  flex: none;
+}
+@container timeline (max-width:629px) {
+  .taskCanvas {
+    --space: 4.4cqw;
+    --inset: 12px;
+    --gap: 9px;
+    --type: 13.8px;
+    --actor: 29px;
+    --gutter: clamp(128px, 26cqw, 154px);
+  }
+  .flowToolbar {
+    padding-inline: 17px 10px;
+  }
+  .chooseStep {
+    min-height: 59px;
+  }
+  .stepDetail {
+    padding-inline: 5px;
+    margin-right: 4px;
+    gap: 1px;
+    font-size: 12px;
+  }
+  .stepNumber {
+    font-size: 12px;
+  }
+  .stepField > span {
+    padding-inline: 7px;
+  }
+}
+@container timeline (max-width:505px) {
+  .flowToolbar .returnStep span,
+  .stepDetail span {
+    display: none;
+  }
+  .taskCanvas {
+    --space: 14px;
+    --inset: 11px;
+    --gap: 8px;
+    --type: 13.5px;
+    --actor: 27px;
+    --gutter: clamp(102px, 26cqw, 126px);
+  }
+  .stepActor svg {
+    width: 16px;
+    height: 16px;
+  }
+  .stepDetail {
+    width: 31px;
+    margin-right: 2px;
+    min-height: 40px;
+  }
+  .stepDetail svg {
+    width: 16px;
+    height: 16px;
+  }
+  .chooseStep {
+    min-height: 65px;
+  }
+  .stepField {
+    font-size: 11.5px;
+  }
+  .stepField > span {
+    padding: 5px 6px;
+  }
+}
+@container timeline (max-width:414px) {
+  .taskCanvas {
+    --space: 12px;
+    --gutter: clamp(98px, 25cqw, 104px);
+    --inset: 10px;
+    --gap: 8px;
+    --pad: 10px;
+    --actor: 24px;
+    --type: 13px;
+  }
+  .stepActor {
+    display: none;
+  }
+  .taskCanvas h3 {
+    padding-left: 41px;
+    font-size: 13px;
+  }
+  .chooseStep {
+    min-height: 69px;
+  }
+  .stepNumber {
+    min-width: 21px;
+    font-size: 12px;
+  }
+  .stepDetail {
+    width: 26px;
+    margin-right: 0;
+  }
+  .stepField > span {
+    padding: 4px 5px;
+  }
+  .flowToolbar {
+    gap: 4px;
+    padding-inline: 9px 6px;
+  }
+  .flowToolbar h2 {
+    font-size: 15px;
+  }
+  .flowToolbar button:not(.icon) {
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .stepField,
+  .stepDetail,
+  .flowToolbar button:not(.icon),
+  .flowToolbar .icon {
+    min-height: 44px;
+  }
+  .stepDetail {
+    min-width: 44px;
+  }
+}
+
+/* Keep the original panels mounted so leaving wide mode restores their state. */
+.app:has(.wideFlow) > .rail,
+.guideBody:has(.wideFlow) > .library,
+.book:has(.wideFlow) > .structure,
+main:has(.wideFlow) > .procedureBar > :not(.bookTitle) {
+  display: none;
+}
+main:has(.wideFlow) > .procedureBar {
+  height: 48px;
+  min-height: 48px;
+  padding-inline: 22px;
+}
+main:has(.wideFlow) > .procedureBar .bookTitle {
+  font-size: 18px;
+}
+.wideFlow .flowToolbar .icon {
+  color: var(--blue);
+  background: var(--tint);
+}
