@@ -1,8 +1,12 @@
 # Changelog
 
+## 2026-12-21 · 71번 업무 공간에 절차와 API를 한 번 등록
+
+[절차 4개와 내장 조회 API 8개](standalone/README.md#built-in-training)를 실제 목록에 등록한다. 전용 메뉴와 구분 라벨 없이 업무 지도, 업무 절차, 도구, 실행 기록에서 사용한다. 절차 관리자는 현재 게시된 판을 새 초안으로 복제할 수 있다. 재시작해도 기존 편집과 게시 상태를 보존한다. 내장 데이터와 사내 서비스를 한 절차에 섞지 않는다. [구현 커밋 eb5417cefc2d](https://github.com/knadalkim-a11y/team-agent-poc/commit/eb5417cefc2d8c3046f69a4d6ec184b543cb5cf1) · [검증 기록](evals/standalone-71-20261220.md#workspace-starters)
+
 ## 2026-12-21 · 71번에 시연과 교육용 예시 업무 내장
 
-첫 로그인부터 [예시 업무](standalone/README.md#built-in-training)에서 빈 회의실 찾기, 설비 일상 점검, 설비 알람 대응과 LOT 검증을 반복할 수 있다. 같은 앱에서 제공하는 연습용 조회 API의 결과와 다음 입력을 항목별로 보여준다. 실제 업무 데이터나 직원의 권한을 바꾸지 않는다. [화면과 검증](evals/standalone-71-20261220.md#built-in-training)
+[#204의 별도 화면](https://github.com/knadalkim-a11y/team-agent-poc/pull/204)에서 빈 회의실 찾기, 설비 일상 점검, 설비 알람 대응과 LOT 검증을 반복할 수 있다. 같은 앱에서 제공하는 연습용 조회 API의 결과와 다음 입력을 항목별로 보여준다. 실제 업무 데이터나 직원의 권한을 바꾸지 않는다. [화면과 검증](evals/standalone-71-20261220.md#built-in-training)
 
 ## 2026-12-21 · 71번 첫 주소 전환 중단 복구
 
