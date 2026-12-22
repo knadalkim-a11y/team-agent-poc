@@ -154,6 +154,9 @@ def build(program, vendor, sha, output):
         require(not rel.endswith((".pyc", ".exe", ".pth", "direct_url.json")))
         files["lib/" + rel] = path.read_bytes()
     files["launch.py"] = (HERE / "ees_workflow_launch.py").read_bytes()
+    # New launchers carry their own hash-checked copy. Existing 71 archives
+    # must still verify and start during rollback without a checkout import.
+    files["lib/ees_deploy_accept.py"] = (HERE / "ees_deploy_accept.py").read_bytes()
     raw = json.dumps(dict(edition=71, commit=sha, runtime=runtime(),
                           files={key: digest(value) for key, value in files.items()}),
                      sort_keys=True, separators=(",", ":")).encode()

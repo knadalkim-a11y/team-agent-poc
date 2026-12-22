@@ -12,7 +12,7 @@ from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ees_workflow_control import Workflow, archive, manager, recovery, team_address, team_origin
+from ees_workflow_control import Workflow, archive, health, manager, recovery, team_address, team_origin
 
 
 def require(condition):
@@ -195,6 +195,26 @@ def check_stop_recovery(root, outer, sha, host, email, password):
     print("Workflow stop recovery verified: disposable Windows process, preserved admin, login on same port")
 
 
+def check_silent_workflow(server, receipt, email, password):
+    """Drop only the old test instance's replies. Use real Windows PID and socket checks."""
+    before = server.inspect()
+    probe = health.probe
+
+    def silent(record, timeout=2):
+        if record == before:
+            return "workflow_health_timeout"
+        return probe(record, timeout)
+
+    with patch.object(health, "probe", side_effect=silent), \
+            patch.object(health.targets, "terminate_server_target", side_effect=AssertionError("unexpected force")):
+        require(server.apply(receipt, auto_recover=True))
+    require(server.restart == "graceful" and server.inspect() != before)
+    require(len(list(server.root.glob("backup-*/accounts.sqlite3"))) == 1)
+    require(not (server.root / "previous.json").exists())
+    browse(server, receipt["commit"], email, password)
+    print("Workflow silent endpoint verified: exact Windows listener, graceful restart, backup and login")
+
+
 def check(folder, sha, *, team=False):
     with tempfile.TemporaryDirectory(prefix="ees-71-") as temp:
         root = Path(temp)
@@ -216,6 +236,8 @@ def check(folder, sha, *, team=False):
             first = server.inspect()
             browse(server, sha, email, password)
             require(not server.apply(receipt) and first == server.inspect())
+            if sys.platform == "win32":
+                check_silent_workflow(server, receipt, email, password)
             server.stop()
             require(not server.inspect())
             require(server.run("start", {}, None)["running"])

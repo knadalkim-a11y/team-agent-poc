@@ -38,6 +38,9 @@ def main():
         install(data, email, _password(args.test_stdin), name="관리자")
         return
     if args.command == "verify":
+        if sys.platform == "win32":
+            import ees_deploy_accept
+            ees_deploy_accept.check()
         verify_store(data)
         return
 
@@ -78,6 +81,9 @@ def main():
             server_header=False, ws="none", timeout_graceful_shutdown=100,
             headers=[("x-ees-workflow", commit), ("x-ees-instance", args.instance)],
         ))
+        if sys.platform == "win32":
+            import ees_deploy_accept
+            ees_deploy_accept.install()
         asyncio.run(server.serve())
 
 

@@ -161,7 +161,7 @@ if ($Workflow) {
     if ($HealthTimeout) { $workflowArgs += @('--timeout', "$HealthTimeout") }
     if ($Summary) { $workflowArgs += '--summary' }
     & $operatorPython @workflowArgs
-    if ($LASTEXITCODE -ne 0) { throw 'EES Workflow stopped; check the last EES summary.' }
+    if ($LASTEXITCODE -ne 0) { throw 'EES Workflow command failed; check the last EES summary.' }
     return
 }
 if ($Action -eq 'ApplyDemo') {
