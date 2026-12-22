@@ -433,7 +433,7 @@ def test_end_to_end_workflow(app):
         # Publishing a custom workflow does not displace the pre-registered catalog.
         page.goto(server.origin + "/examples?view=equipment")
         expect(page.locator(".bookTitle")).to_contain_text("설비 일상 점검")
-        assert len(inspect(page, "graph")["workflows"]) == 5
+        assert len(inspect(page, "graph")["workflows"]) == 6
         assert inspect(page, "workspace")["runs"] == [run]
         assert inspect(page, path)["run"]["attempts"] == saved["attempts"]
         assert len(calls) == 2
@@ -457,17 +457,19 @@ def end_selected(page, note, manual=False, required=False):
 def test_installed_catalog_uses_the_normal_map_editor_and_ledger(app):
     page, server = app
     login(page, ADMIN, server.password)
-    expect(page.locator(".vertex")).to_have_count(7)
+    expect(page.locator(".bookTitle")).to_contain_text("설비 이상 점검")
+    space(page, "map")
+    expect(page.locator(".vertex")).to_have_count(8)
     expect(page.locator("body")).not_to_contain_text("예시")
     page.locator('[data-node^="proc:"]').filter(has_text="설비 일상 점검").wait_for()
     graph = inspect(page, "graph")
-    assert len(graph["workflows"]) == 4 and len(graph["apis"]) == 8 and not graph["runs"]
+    assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 11 and not graph["runs"]
     assert not any("예시" in item["name"] for item in graph["workflows"] + graph["apis"])
     screenshot(page, "workspace-map")
 
     space(page, "tools")
     cards = page.locator(".toolLibrary .jump")
-    expect(cards).to_have_count(8)
+    expect(cards).to_have_count(11)
     expect(page.locator(".toolLibrary")).not_to_contain_text("예시")
     cards.filter(has_text="설비 목록 조회").click()
     expect(page.locator(".toolPanel")).to_contain_text("설비 일상 점검")
@@ -488,7 +490,7 @@ def test_installed_catalog_uses_the_normal_map_editor_and_ledger(app):
     space(page, "guide")
     expect(page.get_by_role("button", name="절차 목록 접기")).to_be_visible()
     rows = page.locator(".library .jump")
-    expect(rows).to_have_count(4)
+    expect(rows).to_have_count(5)
     expect(page.locator(".library")).not_to_contain_text("예시")
     rows.filter(has_text="설비 일상 점검").click()
     expect(page.locator(".bookTitle")).to_contain_text("설비 일상 점검")
@@ -511,7 +513,7 @@ def test_installed_catalog_uses_the_normal_map_editor_and_ledger(app):
     expect(page.locator("main")).to_contain_text("결과 연결 1개")
     expect(page.locator("main")).to_contain_text("주간 설비 점검")
     screenshot(page, "workspace-editor")
-    assert len(inspect(page, "graph")["workflows"]) == 4
+    assert len(inspect(page, "graph")["workflows"]) == 5
     page.goto(published_url)
     button(page, "수행 준비")
     expect(page.locator(".aPrep")).to_contain_text("고정 데이터")
@@ -584,7 +586,7 @@ def test_use_a_registered_provider_in_a_new_gsop(app, prompt):
     expect(page.locator(".c71-table")).to_contain_text("EQ-11")
     end_selected(page, "B라인 설비 확인")
     graph = inspect(page, "graph")
-    assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 8
+    assert len(graph["workflows"]) == 6 and len(graph["apis"]) == 11
     assert len(graph["runs"]) == 1 and graph["runs"][0]["local"]
 
 
@@ -729,7 +731,7 @@ def test_people_permissions_first_login_and_two_tabs(app):
     button(page, "입력 버리고 이동", "dialog.confirmation")
     expect(page.locator('input[aria-label="절차 이름"]')).to_have_count(0)
     workflows = inspect(page, "workspace")["workflows"]
-    assert {item["name"] for item in workflows} == {"설비 일상 점검", "설비 알람 대응"}
+    assert {item["name"] for item in workflows} == {"설비 일상 점검", "설비 알람 대응", "설비 이상 점검"}
     assert all(item["published_version"] == 1 for item in workflows)
 
 
@@ -759,13 +761,13 @@ def test_navigation_search_and_graph_controls(app):
     button(page, "게시하기", "dialog")
     expect(page.locator(".bookTitle")).to_contain_text("설비 일상점검")
     button(page, "설비 일상점검 즐겨찾기 추가")
-    button(page, "메뉴 펼치기")
+    expect(page.locator(".rail")).to_be_visible()
     expect(page.locator(".pins").first).to_contain_text("설비 일상점검")
     procedure_action(page, "GSOP 읽기")
     expect(page.locator("section.reader")).to_contain_text("점검표 확인")
     page.reload()
     expect(page.locator("section.reader")).to_contain_text("점검표 확인")
-    button(page, "메뉴 펼치기")
+    expect(page.locator(".rail")).to_be_visible()
     expect(page.locator(".pins").first).to_contain_text("설비 일상점검")
     space(page, "map")
     proc = page.locator('.vertex[data-node^="proc:"]').first
@@ -1014,6 +1016,8 @@ def test_procedure_focus_and_field_fan_out(app):
     expect(cards).to_have_count(10)
     expect(page.locator(".jobRow")).to_have_count(10)
     expect(page.locator(".library")).to_be_visible()
+    expect(page.locator(".rail")).to_be_visible()
+    button(page, "메뉴 접기")
     expect(page.locator(".rail, .procedureDetail, .stepField, .taskStep.chosen")).to_have_count(0)
     expect(page.locator(".orderWire")).to_have_attribute("d", re.compile("^M "))
     screenshot(page, "guide-overview")
@@ -1059,7 +1063,7 @@ def test_procedure_focus_and_field_fan_out(app):
     expect(page.locator(".stepDetail")).to_be_focused()
     page.reload()
     expect(selected).to_contain_text("허용 사용 횟수")
-    button(page, "메뉴 펼치기")
+    expect(page.locator(".rail")).to_be_visible()
     page.keyboard.press("/")
     search = page.locator(".library input")
     expect(search).to_be_focused()
@@ -1141,9 +1145,9 @@ def test_long_graph_and_phone_drilldown(app):
     key = publish_fixture(page, "정기 보전 점검", 40)
     for i in range(9):
         publish_fixture(page, f"{i + 1}구역 지그 일상점검")
-    page.reload()
+    page.goto(server.origin + "/map")
     expect(page.locator(".vertex.system")).to_have_count(3)
-    expect(page.locator(".vertex")).to_have_count(17)  # 14 procedures in 3 systems
+    expect(page.locator(".vertex")).to_have_count(18)  # 15 procedures in 3 systems
     page.locator('button[data-node="proc:' + key + '"]').click()
     button(page, "업무 연결", ".bar")
     expect(page.locator(".vertex")).to_have_count(120)
@@ -1169,7 +1173,7 @@ def test_long_graph_and_phone_drilldown(app):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(server.origin + "/map")
     page.locator('[data-node="system:EMS"]').click()
-    expect(page.locator(".vertex .nodeLabel")).to_have_count(12)
+    expect(page.locator(".vertex .nodeLabel")).to_have_count(13)
     page.locator('button[title^="1구역 지그 일상점검"]').first.click()
     button(page, "업무 연결", ".detailFoot")
     expect(page.locator(".mapDetail")).to_have_count(0)
@@ -1357,13 +1361,13 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
         login(page, ADMIN, server.password)
         service = configure(page, server, base)
         space(page, "guide")
-        button(page, "메뉴 펼치기")
+        expect(page.locator(".rail")).to_be_visible()
         page.locator(".u71-scope").click()
         button(page, "EMS 이것만 선택")
         screenshot(page, "system-filter")
         button(page, "적용", "dialog")
         page.reload()
-        button(page, "메뉴 펼치기")
+        expect(page.locator(".rail")).to_be_visible()
         expect(page.locator(".u71-scope")).to_contain_text("EMS")
         procedure_action(page, "절차 등록")
         button(page, "일괄 작성")
@@ -1546,6 +1550,24 @@ def test_signup_rejection_and_second_attempt_without_group(app):
     guest.locator(".app").wait_for()
     graph = inspect(guest, "graph")
     assert not graph["managed_systems"] and graph["systems"] == ["EMS"]
+    # An inaccessible APC bookmark must not offer to start the first EMS workflow.
+    guest.set_viewport_size({"width": 1366, "height": 768})
+    guest.goto(server.origin + "/examples?view=lots")
+    expect(guest.locator(".procedureLinkHelp")).to_contain_text("요청한 절차를 열 수 없습니다")
+    expect(guest.locator(".bookTitle")).to_have_text("절차 목록")
+    expect(guest.locator(".prepareProcedure, .publishedPaths")).to_have_count(0)
+    expect(guest.locator(".library .jump")).to_have_count(3)
+    expect(guest.locator(".library")).not_to_contain_text("LOT 온도 검증")
+    screenshot(guest, "workspace81-bookmark-denied")
+    guest.set_viewport_size({"width": 360, "height": 740})
+    guest.reload()
+    expect(guest.locator(".procedureLinkHelp")).to_be_visible()
+    expect(guest.locator(".prepareProcedure")).to_have_count(0)
+    guest.locator(".library .jump").filter(has_text="설비 이상 점검").click()
+    expect(guest.locator(".bookTitle")).to_have_text("설비 이상 점검")
+    expect(guest.locator(".procedureLinkHelp, .editProcedure")).to_have_count(0)
+    expect(guest.locator(".prepareProcedure")).to_be_visible()
+    assert not inspect(guest, "graph")["runs"]
     guest.close()
 
 
@@ -1955,7 +1977,7 @@ def test_live_procedure_and_closed_history(app):
     login(page, ADMIN, server.password)
     space(page, "guide")
     rows = page.locator(".library .jump")
-    expect(rows).to_have_count(4)
+    expect(rows).to_have_count(5)
     rows.filter(has_text="설비 일상 점검").click()
     expect(page.locator(".bookTitle")).to_have_text("설비 일상 점검")
     expect(page.locator(".procedureActions")).to_contain_text("편집")
@@ -1999,7 +2021,7 @@ def test_live_procedure_and_closed_history(app):
     expect(rows).to_have_count(1)
     page.locator(".onlyLive").click()
     screenshot(page, "procedure-progress")
-    button(page, "메뉴 펼치기")
+    expect(page.locator(".rail")).to_be_visible()
     expect(page.locator('[data-space="guide"] .count')).to_have_text("1")
     expect(page.locator('[data-space="records"] .count')).to_have_count(0)
     button(page, "절차 실행 기록")
@@ -2041,7 +2063,7 @@ def test_live_procedure_and_closed_history(app):
     expect(reports.first).not_to_contain_text(live["id"][:8])
     reports.first.click()
     button(page, "저장 기록 열기")
-    expect(page.locator('[data-space="records"]')).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("link", name="실행 기록", exact=True)).to_have_attribute("aria-current", "page")
     expect(page.get_by_role("button", name="수행 취소")).to_have_count(0)
     assert len(inspect(page, "graph")["runs"]) == 2
 
@@ -2062,7 +2084,7 @@ def test_previous_publication_and_view_only_live_procedure(app):
     expect(page.locator(".taskStep[data-live], .jobRow .jobState")).to_have_count(0)
     expect(page.get_by_role("button", name="이어서 수행")).to_be_visible()
     expect(page.get_by_role("button", name="수행 준비")).to_have_count(0)
-    button(page, "메뉴 펼치기")
+    expect(page.locator(".rail")).to_be_visible()
     button(page, "관리 설정")
     button(page, "구성원 추가")
     page.locator(".adminSheet input[name=name]").fill("점검 참관자")

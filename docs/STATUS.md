@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[81번 업무 빌더](../evals/standalone-81-20261222.md)의 사내 적용을 확인한다.** [배포 요청](../.github/ees-release.txt)에 해당하는 main의 전체 검사와 두 배포 파일을 확인한 뒤 [한 번의 배포 명령](../standalone/README.md#windows-workflow)으로 같은 사내 주소의 71번 앱을 갱신하고 실행 결과를 확인한다. [응답 지연·무응답·식별 불일치](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 자동으로 구분한다. 이후 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다. 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
+**[81번 통합 화면](../evals/standalone-81-20261222.md#workspace-81)의 사내 적용을 확인한다.** [배포 요청](../.github/ees-release.txt)에 해당하는 main의 전체 검사와 두 배포 파일을 확인한 뒤 [한 번의 배포 명령](../standalone/README.md#windows-workflow)으로 같은 사내 주소의 71번 앱을 갱신한다. 기본 주소에서 업무 절차가 열리는지, 설비 이상 점검을 시작해 화면을 바꿔도 같은 회차가 보이는지 확인한다. [응답 지연·무응답·식별 불일치](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 자동으로 구분한다. 이후 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다. 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
 
 <a id="delivery-plan"></a>
 
@@ -38,7 +38,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [81번](mockups/ees-work/design-mock-81-unified.html) | [80번 직접 편집·노드별 실행과 분기 합류](mockups/ees-work/unified-20261216/README.md#product-81) · [동작 계약](specs/workflow-knowledge.md#builder-81) | [로컬 대조](../evals/standalone-81-20261222.md#checks) · 사내 적용 전 |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [81번 편집기](mockups/ees-work/design-mock-81-unified.html) | [통합 화면과 실행](mockups/ees-work/unified-20261216/README.md#workspace-81) · [동작 계약](specs/workflow-knowledge.md#builder-81) | [로컬 대조](../evals/standalone-81-20261222.md#workspace-81) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-22 [81번 제품 대조](../evals/standalone-81-20261222.md)에서 같은 절차를 직접 편집하고 조건별 목적지를 연결해 한 작업에 합쳤다. [78번 제품 대조](../evals/standalone-78-20261222.md)에서 설비 점검과 단일 작업 시험, 파일, 이전 DB를 확인했다. [게시 절차의 API 연결](../evals/standalone-71-20261220.md#procedure-api-flow)을 같은 작업 안과 다른 작업 사이에서 확인했다. [76번 등록·호출·보존](../evals/standalone-76-20261221.md)과 이번 대조는 로컬 합성 자료 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)·[63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)을 재현해 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 시험했다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
+2026-12-22 [통합 화면 대조](../evals/standalone-81-20261222.md#workspace-81)에서 로그인부터 설비 이상 점검의 네 가지 조회 결과, 한 번의 합류, 이어서 수행과 완료 기록까지 확인했다. [81번 제품 대조](../evals/standalone-81-20261222.md)에서 같은 절차를 직접 편집하고 조건별 목적지를 연결해 한 작업에 합쳤다. [78번 제품 대조](../evals/standalone-78-20261222.md)에서 설비 점검과 단일 작업 시험, 파일, 이전 DB를 확인했다. [게시 절차의 API 연결](../evals/standalone-71-20261220.md#procedure-api-flow)을 같은 작업 안과 다른 작업 사이에서 확인했다. [76번 등록·호출·보존](../evals/standalone-76-20261221.md)과 이번 대조는 로컬 합성 자료 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)·[63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)을 재현해 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 시험했다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
 
 ## 목표별 구현 현황
 

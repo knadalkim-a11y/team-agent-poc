@@ -316,6 +316,12 @@ export default function Task({
   const editable =
     !past && !finished && run.can_write && job?.status !== 'excluded' && job?.status !== 'running'
   const canDo = editable && unlocked(node.id)
+  const missingInput =
+    canDo &&
+    job.can_execute &&
+    linked.length > 0 &&
+    saved &&
+    fields.find((field) => field.required && job.effective_inputs[field.id] == null)
   const done = job?.status === 'completed'
   const review =
     !!attempt &&
@@ -730,7 +736,11 @@ export default function Task({
               <div className="row">
                 <h3>작업 입력</h3>
                 <span className="grow" />
-                <button className="btn" onClick={save} disabled={saved || stale}>
+                <button
+                  className={saved ? 'btn' : 'btn primary'}
+                  onClick={save}
+                  disabled={saved || stale}
+                >
                   <Save size={15} />
                   입력 저장
                 </button>
@@ -1087,6 +1097,7 @@ export default function Task({
                 className={'btn ' + (!attempt || paused || job.result_stale ? 'primary' : '')}
                 disabled={
                   needsModel ||
+                  !!missingInput ||
                   !saved ||
                   request.pending ||
                   stale ||
@@ -1206,6 +1217,9 @@ export default function Task({
             </button>
           )}
           {complete && !finished && <small>필수 작업을 모두 마쳤습니다.</small>}
+          {missingInput && (
+            <small>입력 필요 · {missingInput.name || missingInput.label || missingInput.id}</small>
+          )}
           {!saved && <small>입력을 먼저 저장하세요.</small>}
           {changedText && <small>검토 본문을 먼저 저장하세요.</small>}
         </div>

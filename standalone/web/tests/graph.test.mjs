@@ -524,3 +524,63 @@ test('the public execution map takes its paths and field handoffs from different
   assert.deepEqual(restricted.steps[0].inputs, [])
   assert.equal(restricted.steps[0].restricted, true)
 })
+
+test('active path omits alternatives only for the exact open publication, without altering server totals', () => {
+  const branch = structuredClone(proc)
+  branch.stages[0].jobs[0].outcomes = [
+    { via: 'match', rule: 1, to: 'b' },
+    { via: 'otherwise', to: 'c' },
+  ]
+  branch.stages[1].jobs[0].outcomes = [{ via: 'end', to: '' }]
+  branch.stages[1].jobs[1].outcomes = [{ via: 'end', to: '' }]
+  const run = {
+    id: 'now',
+    workflow_id: 'p',
+    version: 3,
+    current_job: 'b',
+    status: 'active',
+    job_states: { a: 'completed', b: 'pending', c: 'pending' },
+    completed: 1,
+    total: 3,
+  }
+  const project = (changes = {}) =>
+    indexGraph({
+      ...payload,
+      workflows: [branch],
+      runs: [{ ...run, ...changes }],
+    }).runs[0]
+  const current = project()
+  assert.equal(current.total, 3)
+  assert.equal(current.pathTotal, 2)
+  assert.deepEqual([...current.other], ['c'])
+  assert.equal(project({ version: 2 }).pathTotal, undefined)
+  assert.equal(project({ current_job: 'missing' }).pathTotal, undefined)
+  assert.equal(project({ current_job: 'a' }).pathTotal, undefined)
+  assert.equal(
+    project({ job_states: { ...run.job_states, c: 'excluded' }, total: 2 }).pathTotal,
+    undefined,
+  )
+  branch.stages[1].jobs[0].outcomes = [{ via: 'next', to: 'c' }]
+  assert.equal(project().pathTotal, undefined)
+  assert.equal(run.job_states.c, 'pending')
+})
+
+test('only the original authorized built-in publication has instructional branch text', () => {
+  const branch = structuredClone(proc)
+  Object.assign(branch, { version: 1, alias: 'inspection' })
+  Object.assign(branch.stages[0].jobs[0], {
+    id: 'lookup',
+    outcomes: [{ via: 'match', rule: 1, to: 'b' }],
+  })
+  branch.stages[1].jobs[0].outcomes = [{ via: 'end', to: '' }]
+  branch.stages[1].jobs[1].outcomes = [{ via: 'end', to: '' }]
+  function label(changes, versions = [{ ...op, local: true }]) {
+    const p = indexGraph({ ...payload, workflows: [{ ...branch, ...changes }], versions }).workflows[0]
+    return publishedPaths(p).steps[0].exits[0].text
+  }
+  assert.equal(label({}), '가동 상태 = 이상')
+  assert.equal(label({ alias: undefined }), '조건 1')
+  assert.equal(label({ version: 2 }), '조건 1')
+  assert.equal(label({}, []), '조건 1')
+  assert.equal(label({}, [op]), '조건 1')
+})

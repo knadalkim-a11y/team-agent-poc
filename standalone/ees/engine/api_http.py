@@ -489,7 +489,10 @@ async def invoke_http(
         fail("api_discovery_read_only", "응답 항목 찾기는 GET 조회에서만 가능합니다.")
     if training.provider_for(operation):
         if not preview:
-            payload = training.read(operation, arguments)
+            try:
+                payload = training.read(operation, arguments)
+            except training.InspectionUnavailable as exc:
+                return _project_response(operation, outputs, "GET", exc.status_code, b"", (), {})
             return _project_response(operation, outputs, "GET", 200, _wire(payload).encode(), (), {})
         method = "GET"
     else:

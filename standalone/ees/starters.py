@@ -19,6 +19,7 @@ from .storage import SetupError
 # A non-login author for the fixed installation data. No account or grant is created.
 AUTHOR = "EES Workflow"
 PACK = "workflows-v1"
+INSPECTION_PACK = "inspection-v1"
 
 
 def _available(name, names):
@@ -54,7 +55,7 @@ def _api(provider, name):
             ],
             "example": provider.read(**args),
         },
-        training.SERVICE,
+        provider.service_id,
     )
     return dict(spec, source_path=provider.path)
 
@@ -269,15 +270,109 @@ def _procedures():
     )
 
 
-def _register(work, db):
+def _inspection():
+    """A real sequential GSOP with three exclusive paths and one shared final job."""
+    name = "설비 이상 점검"
+    nodes = {}
+
+    def add(key, title, kind, parent=None, **props):
+        nodes[key] = dict(id=key, name=title, type=kind, parent=parent, children=[], deps=[], **props)
+        if parent:
+            nodes[parent]["children"].append(key)
+
+    def task(key, title, stage, instructions, **props):
+        manual = "api_connections" not in props
+        add(
+            key,
+            title,
+            "j",
+            stage,
+            instructions=instructions,
+            mode="human" if manual else "tool",
+            human_confirmation=manual,
+            result_block="human_confirm",
+            **props,
+        )
+
+    def result(job, connection, field):
+        return {"result": {"job_id": job, "connection_id": connection, "field": field, "mode": "one"}}
+
+    add("root", name, "p")
+    add("initial", "가동 상태 확인", "t", "root")
+    task(
+        "lookup",
+        "설비 상태 조회",
+        "initial",
+        "설비의 가동 상태와 진동값을 확인합니다.",
+        inputs=[_choice("state", "device")],
+        api_connections=[_link("state", {"device": {"input": "device"}})],
+        route={
+            "mode": "branch",
+            "connection_id": "state",
+            "rules": [{"field": "state", "op": "eq", "value": "이상", "match": "any", "to": "collect"}],
+            "otherwise": "normal",
+            "empty": "review",
+            "fail": "review",
+        },
+    )
+    add("response", "상태별 대응", "t", "root")
+    task(
+        "collect",
+        "알람 원인과 조치 방법 조회",
+        "response",
+        "발생한 알람 코드로 표준 조치 방법을 찾습니다.",
+        api_connections=[
+            _link("alarm", {"eq_id": result("lookup", "state", "eqId")}),
+            _link("action", {"code": result("collect", "alarm", "code")}),
+        ],
+        route={"mode": "next", "next": "record", "connection_id": "action", "empty": "", "fail": ""},
+    )
+    nodes["collect"].update(deps=["lookup"], connection_deps=["lookup"])
+    task(
+        "normal",
+        "정상 가동 확인",
+        "response",
+        "설비가 정상 상태인지 확인합니다.",
+        route={"mode": "next", "next": "record"},
+    )
+    task(
+        "review",
+        "현장 담당자 확인",
+        "response",
+        "설비 상태를 직접 확인합니다.",
+        route={"mode": "next", "next": "record"},
+    )
+    add("finish", "점검 마감", "t", "root")
+    task(
+        "record",
+        "점검 결과 기록",
+        "finish",
+        "점검 결과와 후속 조치 내용을 남기세요.",
+        confirmation_note_required=True,
+    )
+    return dict(
+        name=name,
+        system_id="EMS",
+        category="incident",
+        execution_scope="system",
+        job_order="sequential",
+        description="설비 상태에 따라 알람 원인 조회, 정상 가동 확인, 현장 확인 중 한 경로를 거쳐 점검 결과를 기록합니다.",
+        nodes=nodes,
+    )
+
+
+def _register(work, db, pack, providers, procedures):
     actor = {"id": AUTHOR, "role": "admin"}
+    (service_id,) = {provider.service_id for provider in providers.values()}
     names = {row[0].casefold() for row in db.execute("SELECT name FROM work_api_services")}
-    db.execute("INSERT INTO work_api_services VALUES (?,?,1)", (training.SERVICE, _available(AUTHOR, names)))
+    service_name = _available(training.SERVICES[service_id], names)
+    db.execute("INSERT INTO work_api_services VALUES (?,?,1)", (service_id, service_name))
     current = work.api_catalog._all(db)
     names = {api["name"].casefold() for api in current}
-    if any(api["id"] in training.OPERATIONS for api in current):
+    reserved = {training.api_id(key) for key in providers}
+    if any(api["id"] in reserved for api in current):
         raise SetupError("기본 API 식별자가 이미 사용 중입니다. 기존 등록 내용을 확인해 주세요.")
-    for key, provider in training.PROVIDERS.items():
+    for key, provider in providers.items():
         spec = _api(provider, _available(provider.name, names))
         work.api_catalog._persist(db, actor, None, spec, new_id=training.api_id(key))
 
@@ -295,7 +390,7 @@ def _register(work, db):
         if isinstance(row[0], str)
     }
     ids = {}
-    for key, procedure in _procedures():
+    for key, procedure in procedures:
         procedure["name"] = procedure["nodes"]["root"]["name"] = _available(procedure["name"], names)
         created = command("create_workflow", 0, system_id=procedure["system_id"], definition=procedure)
         target = created["workflow_id"]
@@ -312,7 +407,7 @@ def _register(work, db):
                 target,
                 0,
                 published["revision"],
-                PACK + "-" + key,
+                pack + "-" + key,
                 _hash(procedure),
                 _now(),
             ),
@@ -327,9 +422,16 @@ def register(work):
         db.execute(
             "CREATE TABLE IF NOT EXISTS work_catalog_installations (pack TEXT PRIMARY KEY, workflows TEXT NOT NULL, installed_at TEXT NOT NULL)"
         )
-        row = db.execute("SELECT workflows FROM work_catalog_installations WHERE pack=?", (PACK,)).fetchone()
-        if row:
-            return json.loads(row["workflows"])
-        ids = _register(work, db)
-        db.execute("INSERT INTO work_catalog_installations VALUES(?,?,?)", (PACK, _dump(ids), _now()))
+        ids = {}
+        for pack in (PACK, INSPECTION_PACK):
+            row = db.execute("SELECT workflows FROM work_catalog_installations WHERE pack=?", (pack,)).fetchone()
+            if row:
+                ids.update(json.loads(row["workflows"]))
+                continue
+            if pack == PACK:
+                installed = _register(work, db, pack, training.ORIGINAL, _procedures())
+            else:
+                installed = _register(work, db, pack, training.INSPECTION, [("inspection", _inspection())])
+            db.execute("INSERT INTO work_catalog_installations VALUES(?,?,?)", (pack, _dump(installed), _now()))
+            ids.update(installed)
         return ids

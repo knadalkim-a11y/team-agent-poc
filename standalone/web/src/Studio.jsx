@@ -185,6 +185,13 @@ export function Editor({
     [editorCatalog, data.contracts],
   )
   const toolLocks = useRef({ dirty: false, pending: false })
+  useEffect(() => {
+    if (panel !== 'api') return
+    locks.nested = toolLocks.current
+    return () => {
+      delete locks.nested
+    }
+  }, [locks, panel])
   const select = (id) => {
     pick(id)
     setDetail(true)

@@ -50,7 +50,9 @@ function useAnchor(ref, flag, token, enabled = true) {
       a = anchor.getBoundingClientRect()
     const margin = Math.min(flag === 'anchor' ? 64 : 50, b.height * 0.17)
     if (a.top < b.top + margin || a.bottom > b.bottom - margin) {
-      anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
+      if (flag === 'anchor' && a.height > b.height - margin) {
+        box.scrollTop += a.top - b.top - 6
+      } else anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
     }
   }, [token, enabled, flag])
 }
@@ -590,7 +592,7 @@ export function MapEditor() {
   }
   const drag = { from, grab, over, point, clear }
   const box = useRef()
-  const [width] = useSize(box)
+  const [width, height] = useSize(box)
   const { layouts, splits } =
     width / zoom >= 537 && !from ? m.alternatives(f) : { layouts: new Map(), splits: new Set() }
   const renderJob = (z, inLane = false) => (
@@ -638,7 +640,11 @@ export function MapEditor() {
     if (trial?.active) select(trial.active, 'main', false)
     else to((n) => n + 1)
   }
-  useAnchor(box, 'anchor', jump + '-' + wide + '-' + zoom + '-' + panel + '-' + expand + '-' + rail)
+  useAnchor(
+    box,
+    'anchor',
+    [jump, wide, zoom, panel, expand, rail, phone, trial && width, trial && height].join('-'),
+  )
   const inc = (n) => setZoom((x) => Math.max(0.7, Math.min(1.6, Math.round((x + n) * 10) / 10)))
   useEffect(() => {
     if (!from) return

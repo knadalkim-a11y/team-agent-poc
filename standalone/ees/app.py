@@ -392,7 +392,7 @@ def create_app(
             services = [
                 {
                     **dict(row),
-                    "configured": row["id"] == training.SERVICE
+                    "configured": row["id"] in training.SERVICES
                     or isinstance(registry, dict)
                     and isinstance(registry.get(row["id"]), dict)
                     and bool(registry[row["id"]].get("base_url")),

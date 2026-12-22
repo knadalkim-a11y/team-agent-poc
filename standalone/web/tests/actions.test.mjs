@@ -286,6 +286,7 @@ test('a non-empty run with all jobs excluded can end, an empty or blocked one ca
   }
   assert.equal(canFinishRun(run, jobs), true)
   assert.equal(progressText(run.progress), '전체 1개 제외')
+  assert.equal(progressText({ completed: 1, total: 5 }, 2), '1 / 3 완료 · 다른 경로 2')
   assert.equal(canFinishRun(run, []), false)
   assert.equal(canFinishRun({ ...run, jobs: {} }, jobs), false)
   assert.equal(canFinishRun({ ...run, jobs: { j: { status: 'blocked' } } }, jobs), false)

@@ -583,6 +583,7 @@ def test_published_paths_and_direct_edit_on_phone(app, provider):
     base, hits = provider
     service = open_76(page, server, base)
     definition = branch(page, service)
+    definition["name"] = definition["nodes"]["root"]["name"] = "외부 설비 이상 점검"
     key = publish_definition(page, definition)
     path = server.origin + f"/procedures?id={key}&v=1"
     page.goto(path)

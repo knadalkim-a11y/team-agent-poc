@@ -514,10 +514,14 @@ export function canFinishRun(run, jobs) {
   )
 }
 
-export function progressText({ completed, total, confirmed_partial = 0, excluded = 0, handled = 0 }) {
+export function progressText(
+  { completed, total, confirmed_partial = 0, excluded = 0, handled = 0 },
+  other = 0,
+) {
   if (total === 0 && excluded > 0) return '전체 ' + excluded + '개 제외'
   return [
-    completed + ' / ' + total + ' 완료',
+    completed + ' / ' + (total - other) + ' 완료',
+    other && '다른 경로 ' + other,
     confirmed_partial && '부분 확정 ' + confirmed_partial,
     handled && '실패 경로 ' + handled,
     excluded && '제외 ' + excluded,

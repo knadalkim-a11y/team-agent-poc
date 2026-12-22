@@ -28,7 +28,7 @@ import {
   progressText,
 } from './actions.js'
 import Task from './Task.jsx'
-import { canRoute } from './workbench/paths.js'
+import { canRoute, outcomeTitle } from './workbench/paths.js'
 import { RunMap } from './builder/RunMap.jsx'
 
 const titleOf = (action) =>
@@ -465,7 +465,8 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
 function Run(props) {
   const ask = useConfirmation()
   const { action, locks, run, flow, request, send, edit, finish, read, trial, offline } = props
-  const { Header } = useWork()
+  const { Header, data } = useWork()
+  const proc = !trial && data.byId.get(run.workflow_id)
   const { stages, jobs } = flow
   const progress = run.progress
   const initial =
@@ -479,6 +480,19 @@ function Run(props) {
   const [ending, end] = useState('')
   const [reason, setReason] = useState('')
   const road = useRef()
+  const pathBar = useRef()
+  useEffect(() => {
+    const el = pathBar.current
+    if (!el) return
+    // The current task is last, including after a long chain of API results.
+    const reveal = () => {
+      el.scrollLeft = el.scrollWidth
+    }
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [run.path?.current, run.path?.receipts?.length])
   const selected = jobs.find((j) => j.node.id === jid) || initial
   const map = canRoute(run.definition, jobs) && jobs.length > 0
   const [target, setTarget] = useState({ mode: 'job', api: '' })
@@ -694,15 +708,20 @@ function Run(props) {
           </div>
         )}
         {run.path && (
-          <div className="livePath78" aria-label="선택된 실행 경로">
+          <div className="livePath78" ref={pathBar} aria-label="선택된 실행 경로">
             {run.path.receipts.map((r) => {
               const job = jobs.find((j) => j.node.id === r.job_id)
               return (
                 <button className="link" key={r.job_id} onClick={() => pick(r.job_id)}>
-                  {job?.no} {job?.node.name}
+                  {job?.no} <span className="pathSourceName">{job?.node.name}</span>
                   <small>
                     {r.via === 'match'
-                      ? '조건 ' + r.rule + ' 일치'
+                      ? outcomeTitle(
+                          r,
+                          proc?.version === run.version ? proc : null,
+                          proc && proc.byId.get(r.job_id),
+                          true,
+                        )
                       : {
                           fail: '호출 실패',
                           empty: '결과 없음',
@@ -717,7 +736,7 @@ function Run(props) {
               )
             })}
             {run.path.current ? (
-              <button className="link" onClick={() => pick(run.path.current)}>
+              <button className="link" aria-current="step" onClick={() => pick(run.path.current)}>
                 현재 · {run.definition.nodes[run.path.current].name}
               </button>
             ) : run.path.boundary ? (

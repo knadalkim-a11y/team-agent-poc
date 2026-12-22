@@ -1,9 +1,9 @@
-"""The eight fixed, read-only providers. HTTP routes and workflow calls use the same functions."""
+"""The fixed, read-only providers. HTTP routes and workflow calls use the same functions."""
 
 from dataclasses import dataclass
 from typing import Callable, Literal, get_args
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError, validate_call
 
 from .engine.authoring import WorkflowError
@@ -14,10 +14,17 @@ People = Literal["2", "4", "6", "8", "10", "12"]
 Hour = Literal["10", "14", "16"]
 Line = Literal["A", "B"]
 Shift = Literal["day", "night"]
+InspectionId = Literal["EQ-0007", "EQ-0001", "EQ-EMPTY", "EQ-FAIL"]
 
 # A single set of allowed values for the HTTP routes, direct calls, editor
 # constants, run prompts and API tests. IDs can still come from prior results.
 OPTIONS = {
+    "device": [
+        {"id": "EQ-0007", "name": "이상 · EQ-0007"},
+        {"id": "EQ-0001", "name": "정상 · EQ-0001"},
+        {"id": "EQ-EMPTY", "name": "결과 없음 · EQ-EMPTY"},
+        {"id": "EQ-FAIL", "name": "호출 실패 · EQ-FAIL"},
+    ],
     "people": [{"id": k, "name": k + "명"} for k in get_args(People)],
     "hour": [{"id": k, "name": k + "시"} for k in get_args(Hour)],
     "line": [{"id": k, "name": k + "라인"} for k in get_args(Line)],
@@ -82,6 +89,37 @@ LOTS = {
 
 def _missing():
     raise WorkflowError("practice_target_not_found", "목록 조회 결과에 있는 대상과 입력값을 확인해 주세요.")
+
+
+class InspectionUnavailable(HTTPException):
+    """A deliberate negative response from the fixed provider, never an ambiguous timeout."""
+
+    def __init__(self):
+        super().__init__(503, "설비 상태를 조회할 수 없습니다. 현장 담당자에게 확인하세요.")
+
+
+@router.get("/ems/inspection/state")
+def inspection_state(device: InspectionId):
+    if device == "EQ-FAIL":
+        raise InspectionUnavailable()
+    if device == "EQ-EMPTY":
+        return []
+    abnormal = device == "EQ-0007"
+    return {"state": "이상" if abnormal else "정상", "vibration": 18 if abnormal else 2.6, "eqId": device}
+
+
+@router.get("/ems/inspection/{eq_id}/alarm")
+def inspection_alarm(eq_id: str):
+    if eq_id != "EQ-0007":
+        _missing()
+    return {"code": "E104", "level": "경고", "count": 2}
+
+
+@router.get("/ems/inspection/action/{code}")
+def inspection_action(code: str):
+    if code != "E104":
+        _missing()
+    return {"step": "센서 연결 확인", "team": "설비 보전"}
 
 
 @router.get("/rooms")
@@ -167,6 +205,10 @@ def review(lot_id: str):
 # No user URL, host, credentials or generic request dispatch. Bind a fixed operation
 # ID to exactly one method and route even when a deployment configures other APIs.
 SERVICE = "svc-ees-workflow-v1"
+# Earlier releases deliberately reject unknown operations in their own fixed
+# service. A new service lets them keep reading the original catalog on recovery.
+INSPECTION_SERVICE = "svc-ees-inspection-v1"
+SERVICES = {SERVICE: "EES Workflow", INSPECTION_SERVICE: "EES Workflow · 설비 점검"}
 
 
 @dataclass(frozen=True)
@@ -177,6 +219,7 @@ class Provider:
     args: dict[str, tuple[str, str]]
     result_path: str
     fields: dict[str, tuple[str, str]]
+    service_id: str = SERVICE
 
     @property
     def path(self):
@@ -185,7 +228,7 @@ class Provider:
 
 ALARM = "result.equipment[].alarms[]"
 LOT = "data.lots[]"
-PROVIDERS = {
+ORIGINAL = {
     "rooms": Provider(
         "회의실 목록 조회",
         "참석 인원에 맞는 회의실과 좌석 수를 확인합니다. 인원은 2·4·6·8·10·12명 중 선택합니다.",
@@ -287,6 +330,38 @@ PROVIDERS = {
     ),
 }
 
+# A separate receipt lets existing workspaces add the new case without replaying the original catalog.
+INSPECTION = {
+    "state": Provider(
+        "설비 상태 조회",
+        "가동 상태와 진동값을 조회합니다. 이상, 정상, 결과 없음, 호출 실패 중 하나를 선택해 경로를 확인합니다.",
+        inspection_state,
+        {"device": ("설비 ID", "EQ-0007")},
+        "",
+        {"state": ("가동 상태", "string"), "vibration": ("진동값", "number"), "eqId": ("설비 ID", "string")},
+        service_id=INSPECTION_SERVICE,
+    ),
+    "alarm": Provider(
+        "알람 이력 조회",
+        "이상 설비의 ID로 최근 알람 코드와 심각도, 발생 횟수를 확인합니다.",
+        inspection_alarm,
+        {"eq_id": ("설비 ID", "EQ-0007")},
+        "",
+        {"code": ("알람 코드", "string"), "level": ("심각도", "string"), "count": ("발생 횟수", "integer")},
+        service_id=INSPECTION_SERVICE,
+    ),
+    "action": Provider(
+        "조치 방법 조회",
+        "알람 코드에 해당하는 표준 조치와 담당 부서를 확인합니다.",
+        inspection_action,
+        {"code": ("알람 코드", "E104")},
+        "",
+        {"step": ("조치 방법", "string"), "team": ("담당 부서", "string")},
+        service_id=INSPECTION_SERVICE,
+    ),
+}
+PROVIDERS = {**ORIGINAL, **INSPECTION}
+
 
 def api_id(key):
     return "api-ees-v1-" + key
@@ -299,11 +374,11 @@ _READS = {key: validate_call(provider.read) for key, provider in OPERATIONS.item
 def provider_for(operation):
     service = operation.get("service_id")
     provider = OPERATIONS.get(operation.get("id"))
-    if service != SERVICE and provider is None:
+    if service not in SERVICES and provider is None:
         return None
     if (
         not provider
-        or service != SERVICE
+        or service != provider.service_id
         or operation.get("method") != "GET"
         or operation.get("url") != provider.path
     ):

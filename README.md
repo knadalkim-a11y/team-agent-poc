@@ -2,13 +2,13 @@
 
 **EES Workflow는 현업 담당자가 평소 하던 일을 직접 설계하고, 시험하고, 수행하는 노코드 업무 빌더입니다.** 담당자가 업무를 단계와 작업으로 정리하면 동료는 어디서 시작하고, 무엇을 먼저 확인하고, 어떤 결과가 다음 작업에 쓰이는지 볼 수 있습니다. 별도로 흐름도를 그릴 필요가 없습니다.
 
-지금은 [업무 지도](docs/07-team-quickstart.md#workspace-63)에서 게시된 절차를 탐색하고 한 GSOP씩 실행합니다. 장기적으로는 여러 절차를 명시적인 인계 조건으로 연결해 **하나의 목적을 가진 업무 한 건**으로 수행합니다. [제품 철학과 핵심 가치](#product-values) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
+로그인하면 [업무 절차](standalone/README.md#procedure-flow)가 열립니다. 업무 지도에서 여러 절차의 관계를 살펴보고 한 GSOP씩 실행할 수 있습니다. 장기적으로는 여러 절차를 명시적인 인계 조건으로 연결해 **하나의 목적을 가진 업무 한 건**으로 수행합니다. [제품 철학과 핵심 가치](#product-values) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
 **[81번 독립 실행판](standalone/README.md#builder-81)**에서 단계와 작업을 적고 결과 전달과 실행 조건을 정합니다. [업무 절차](standalone/README.md#procedure-flow)에서 진행 중인 업무를 이어서 수행하고, 실행 기록에서 완료·취소 이력을 확인합니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
-**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 첫 서버 시작 때 빈 회의실 찾기, 설비 일상 점검, 설비 알람 대응, LOT 온도 검증과 연결된 조회 API 8개가 등록됩니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
+**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 첫 서버 시작 때 절차 5개와 조회 API 11개가 등록됩니다. **설비 이상 점검**에서 설비 ID를 고르면 상태에 따라 세 경로 중 하나를 거쳐 점검 결과를 한 번 기록합니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
 
-[81번 목업](docs/mockups/ees-work/design-mock-81-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-81-20261222.md) · [데이터 모델](docs/specs/workflow-knowledge.md#builder-81) · [기존 자료 이관](standalone/README.md#migration)
+[81번 통합 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-81) · [편집기 목업](docs/mockups/ees-work/design-mock-81-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-81-20261222.md) · [데이터 모델](docs/specs/workflow-knowledge.md#builder-81) · [기존 자료 이관](standalone/README.md#migration)
 
 아래의 Native 구성과 기존 배포 절차는 사내 적용본의 유지·복구를 위해 남깁니다. 기존 사내 업무 플랫폼 PoC에서는 개발 경험이 없는 EES 팀원도 브라우저에서 사내 문서를 찾고, 게시된 절차에 따라 업무를 수행하고 결과를 확인할 수 있습니다. [Open WebUI](https://github.com/open-webui/open-webui) 0.11.3 위에 업무 절차의 작성·게시·실행·판정 계층을 얹었고, 인증·대화·첨부·모델 연결은 Open WebUI의 것을 그대로 씁니다.
 
