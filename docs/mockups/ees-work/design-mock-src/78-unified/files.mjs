@@ -1,0 +1,475 @@
+// Small, deliberately bounded data-only reader. Never evaluates a formula,
+// follows a relationship outside the book, loads an object or renders markup.
+const utf = new TextEncoder()
+const decoder = new TextDecoder('utf-8', { fatal: true })
+const MiB = 1024 * 1024
+export const MAX = 3 * MiB,
+  LIMIT = 500,
+  MAXCOL = 50
+function need(v, reason = '파일을 읽을 수 없습니다. 일반 XLSX 또는 CSV로 다시 저장해 주세요.') {
+  if (!v) throw new Error(reason)
+}
+export function letter(i) {
+  let s = ''
+  do {
+    s = String.fromCharCode((i % 26) + 65) + s
+    i = Math.floor(i / 26) - 1
+  } while (i >= 0)
+  return s
+}
+export const ext = (name) => name.split('.').pop().toLowerCase()
+export function sizeLabel(n) {
+  return n < 1024 ? n + ' B' : n < MiB ? (n / 1024).toFixed(1) + ' KB' : (n / MiB).toFixed(1) + ' MB'
+}
+const decoderError = '텍스트 인코딩을 확인해 주세요. UTF-8 또는 한글 CSV를 읽을 수 있습니다.'
+function textBytes(u8) {
+  let content = ''
+  try {
+    content = decoder.decode(u8)
+  } catch {
+    try {
+      content = new TextDecoder('euc-kr', { fatal: true }).decode(u8)
+    } catch {
+      throw Error(decoderError)
+    }
+  }
+  need(!content.includes('\u0000'), decoderError)
+  return content.replace(/^\uFEFF/, '')
+}
+const tooLarge = '시안은 시트마다 500행, 50열까지 미리 볼 수 있습니다. 범위를 줄여 다시 골라 주세요.'
+function checkCell(s) {
+  need(s.length <= 2000, '2,000자가 넘는 셀이 있습니다. 값을 줄여 다시 시도해 주세요.')
+  return s
+}
+export function parseCSV(input) {
+  const data = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  const first = data.split('\n')[0].replace(/"(?:[^"]|"")*"/g, '')
+  const sep = [',', '\t', ';'].sort((a, b) => first.split(b).length - first.split(a).length)[0]
+  const rows = []
+  let row = [],
+    buf = '',
+    quoted = false,
+    after = false
+  for (let i = 0; i <= data.length; i++) {
+    const c = data[i]
+    if (quoted) {
+      if (c === '"' && data[i + 1] === '"') {
+        buf += '"'
+        i++
+      } else if (c === '"') {
+        quoted = false
+        after = true
+      } else if (c === undefined) throw Error('따옴표가 닫히지 않은 CSV 값이 있습니다.')
+      else buf += c
+    } else if (c === sep || c === '\n' || c === undefined) {
+      row.push(checkCell(buf.trim()))
+      buf = ''
+      after = false
+      need(row.length <= MAXCOL, tooLarge)
+      if (c !== sep) {
+        if (c !== undefined || data[i - 1] !== '\n') rows.push(row)
+        need(rows.length <= LIMIT + 1, tooLarge)
+        row = []
+      }
+    } else if (c === '"' && buf === '' && !after) quoted = true
+    else {
+      need(c !== '"' && (!after || c === ' '), 'CSV에서 쉼표나 큰따옴표가 있는 셀의 따옴표를 확인해 주세요.')
+      buf += c
+    }
+  }
+  return rows
+}
+const lookup = new Uint32Array(256)
+for (let i = 0; i < 256; i++) {
+  let v = i
+  for (let j = 0; j < 8; j++) v = (v >>> 1) ^ (v & 1 ? 0xedb88320 : 0)
+  lookup[i] = v
+}
+function crc32(bytes) {
+  let c = -1
+  for (const x of bytes) c = (c >>> 8) ^ lookup[(c ^ x) & 255]
+  return (c ^ -1) >>> 0
+}
+const dataView = (a) => new DataView(a.buffer, a.byteOffset, a.byteLength)
+async function unzipBook(bytes) {
+  const dv = dataView(bytes)
+  const short = (p) => dv.getUint16(p, true),
+    wide = (p) => dv.getUint32(p, true)
+  const error = '암호나 매크로가 없는 .xlsx 파일을 선택해 주세요.'
+  const compact = '압축 해제 후 파일이 큽니다. 필요한 데이터만 새 통합 문서에 복사해 주세요.'
+  let end = bytes.length - 22
+  while (end >= Math.max(0, bytes.length - 65557) && wide(end) !== 0x06054b50) end--
+  need(end >= 0 && wide(end) === 0x06054b50 && !short(end + 4) && !short(end + 6), error)
+  const count = short(end + 10),
+    files = new Map()
+  let p = wide(end + 16),
+    total = 0
+  need(count <= 200 && p + wide(end + 12) <= end, compact)
+  for (let i = 0; i < count; i++) {
+    need(wide(p) === 0x02014b50 && !(short(p + 8) & 1), error)
+    const method = short(p + 10),
+      c = wide(p + 20),
+      size = wide(p + 24),
+      crc = wide(p + 16),
+      off = wide(p + 42)
+    const name = decoder.decode(bytes.subarray(p + 46, p + 46 + short(p + 28)))
+    need(
+      !files.has(name) && !/vbaproject|macrosheets|activex|externalLinks|embeddings|\.\.(\/|\\)/i.test(name),
+      error,
+    )
+    total += size
+    need(total <= 12 * MiB && size <= 6 * MiB, compact)
+    files.set(name, { method, c, size, crc, off })
+    p += 46 + short(p + 28) + short(p + 30) + short(p + 32)
+  }
+  const used = new Set()
+  return async (name) => {
+    if (!files.has(name)) return ''
+    need(!used.has(name))
+    used.add(name)
+    const { method, c, size, crc, off } = files.get(name)
+    need(wide(off) === 0x04034b50 && [0, 8].includes(method), error)
+    const offset = off + 30 + short(off + 26) + short(off + 28)
+    need(offset + c <= end)
+    const raw = bytes.subarray(offset, offset + c)
+    let content = raw
+    if (method === 8) {
+      need(
+        typeof DecompressionStream !== 'undefined',
+        '이 브라우저에서는 압축된 XLSX를 읽을 수 없습니다. CSV를 사용해 주세요.',
+      )
+      const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+      content = new Uint8Array(size)
+      let at = 0
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (at + value.length > size) {
+            await reader.cancel()
+            throw Error(compact)
+          }
+          content.set(value, at)
+          at += value.length
+        }
+      } finally {
+        reader.releaseLock()
+      }
+      need(at === size)
+    }
+    need(content.length === size && crc32(content) === crc)
+    const s = decoder.decode(content)
+    need(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(s), error)
+    return s
+  }
+}
+const nodes = (d, tag) => Array.from(d.getElementsByTagNameNS('*', tag))
+const tag = (d, n) => d.getElementsByTagNameNS('*', n)[0]
+function xml(s) {
+  const doc = new DOMParser().parseFromString(s, 'application/xml')
+  need(!tag(doc, 'parsererror'))
+  return doc
+}
+function cellFormat(fmt) {
+  const id = Number(fmt.getAttribute('numFmtId'))
+  return { id }
+}
+function formatExcel(n, fmt, epoch1904) {
+  if (/^0{2,32}$/.test(fmt?.custom || '') && /^\d+$/.test(n)) return n.padStart(fmt.custom.length, '0')
+  if (
+    /^[-+]?\d+([.]\d+)?$/.test(n) &&
+    ([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58].includes(
+      fmt?.id,
+    ) ||
+      /[yd]/i.test((fmt?.custom || '').replace(/"[^"]*"/g, '')))
+  ) {
+    const t = Number(n)
+    if (t > 0 && t < 2957000) {
+      const dt = new Date((Math.floor(t) - (epoch1904 ? 24107 : 25569)) * 86400000).toISOString()
+      return dt.slice(0, 10)
+    }
+  }
+  return n
+}
+export async function unbook(bytes) {
+  const read = await unzipBook(bytes)
+  const wb = xml(await read('xl/workbook.xml')),
+    rel = xml(await read('xl/_rels/workbook.xml.rels'))
+  const is1904 = ['1', 'true'].includes(tag(wb, 'workbookPr')?.getAttribute('date1904'))
+  const rels = new Map(
+    nodes(rel, 'Relationship')
+      .filter((r) => r.getAttribute('TargetMode') !== 'External')
+      .map((r) => [r.getAttribute('Id'), r.getAttribute('Target')]),
+  )
+  const sst = await read('xl/sharedStrings.xml')
+  const text = (n) =>
+    nodes(n, 't')
+      .map((x) => x.textContent)
+      .join('')
+  const shared = sst ? nodes(xml(sst), 'si').map(text) : []
+  const styles = await read('xl/styles.xml')
+  let fmts = []
+  if (styles) {
+    const doc = xml(styles),
+      formats = new Map(
+        nodes(doc, 'numFmt').map((x) => [Number(x.getAttribute('numFmtId')), x.getAttribute('formatCode')]),
+      )
+    const xfs = tag(doc, 'cellXfs')
+    if (xfs)
+      fmts = nodes(xfs, 'xf').map((x) => {
+        const f = cellFormat(x)
+        return { ...f, custom: formats.get(f.id) }
+      })
+  }
+  const sheets = []
+  const visible = nodes(wb, 'sheet').filter(
+    (s) => !['hidden', 'veryHidden'].includes(s.getAttribute('state')),
+  )
+  need(visible.length > 0 && visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
+  for (const sheet of visible) {
+    const target = rels.get(
+      sheet.getAttribute('r:id') ||
+        sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'),
+    )
+    need(/^(?:\/?xl\/)?worksheets\/[A-Za-z0-9_-]+\.xml$/.test(target))
+    const doc = xml(await read('xl/' + target.replace(/^\/?xl\//, '')))
+    const rows = [],
+      formulas = []
+    for (const r of nodes(doc, 'row')) {
+      const i = Number(r.getAttribute('r') || rows.length + 1) - 1
+      const cells = nodes(r, 'c')
+      if (!cells.length) continue
+      need(Number.isInteger(i) && i >= 0 && i <= LIMIT, tooLarge)
+      const row = []
+      for (const c of cells) {
+        const ref = c.getAttribute('r') || letter(row.length) + (i + 1)
+        const chars = ref.match(/^[A-Z]+/)?.[0] || ''
+        let j = 0
+        for (const ch of chars) j = j * 26 + ch.charCodeAt(0) - 64
+        need(j > 0 && j <= MAXCOL, tooLarge)
+        const type = c.getAttribute('t'),
+          str = tag(c, 'v')?.textContent || ''
+        let val = ''
+        if (tag(c, 'f') || type === 'e') {
+          formulas.push(ref)
+        } else if (type === 's') {
+          val = shared[Number(str)] ?? ''
+        } else if (type === 'inlineStr') val = text(c)
+        else if (type === 'b') val = str === '1' ? 'TRUE' : 'FALSE'
+        else if (!type || type === 'n') val = formatExcel(str, fmts[Number(c.getAttribute('s'))], is1904)
+        else val = str
+        row[j - 1] = checkCell(val.trim())
+      }
+      rows[i] = Array.from(row, (v) => v ?? '')
+    }
+    sheets.push({ name: sheet.getAttribute('name'), rows: Array.from(rows, (v) => v ?? []), formulas })
+  }
+  return sheets
+}
+export async function openTable(file) {
+  need(
+    file && file.size > 0 && file.size <= MAX,
+    '빈 파일은 읽을 수 없습니다. 3 MB 이하의 파일을 선택해 주세요.',
+  )
+  const type = ext(file.name)
+  need(['xlsx', 'csv'].includes(type), '표는 .xlsx 또는 .csv 파일로 받을 수 있습니다.')
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let sheets
+  try {
+    sheets =
+      type === 'csv' ? [{ name: 'CSV', rows: parseCSV(textBytes(bytes)), formulas: [] }] : await unbook(bytes)
+  } catch (e) {
+    if (!/[가-힣]/.test(e.message))
+      throw Error('파일 구조를 읽지 못했습니다. 암호와 매크로가 없는 XLSX나 CSV로 다시 저장해 주세요.')
+    throw e
+  }
+  need(
+    sheets.some((s) => s.rows.length >= 2),
+    '열 이름과 데이터가 각각 한 줄 이상 있어야 합니다.',
+  )
+  return { name: file.name, size: file.size, sheets }
+}
+export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx'], limit = 3) {
+  need(files.length > 0 && files.length <= limit, '파일을 1~' + limit + '개 선택해 주세요.')
+  need(
+    new Set(files.map((f) => f.name)).size === files.length,
+    '같은 이름의 파일이 있습니다. 이름을 구분해 주세요.',
+  )
+  const all = []
+  for (const f of files) {
+    const t = ext(f.name)
+    need(types.includes(t), '허용 형식을 확인해 주세요. ' + types.join(', '))
+    need(f.size > 0 && f.size <= MAX, '빈 파일은 사용할 수 없습니다. 파일당 3 MB 이하만 선택해 주세요.')
+    const bytes = new Uint8Array(await f.arrayBuffer())
+    const info = { name: f.name, size: f.size }
+    if (t === 'xlsx')
+      info.preview = (await unbook(bytes)).map((s) => ({
+        name: s.name,
+        rows: s.rows.slice(0, 20),
+        total: s.rows.length,
+        omitted: s.formulas.length,
+      }))
+    else {
+      const str = textBytes(bytes)
+      info.codes = [...new Set(str.match(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi) || [])]
+        .map((s) => s.toUpperCase())
+        .slice(0, 20)
+      info.excerpt = str.slice(0, 1600)
+      info.truncated = str.length > 1600
+    }
+    all.push(info)
+  }
+  return all
+}
+function zip(files) {
+  let offset = 0,
+    length = 0
+  const parts = [],
+    index = []
+  for (const [path, source] of Object.entries(files)) {
+    const bytes = utf.encode(source),
+      key = utf.encode(path),
+      crc = crc32(bytes)
+    const local = new Uint8Array(30 + key.length),
+      central = new Uint8Array(46 + key.length)
+    const l = dataView(local),
+      c = dataView(central)
+    l.setUint32(0, 0x04034b50, true)
+    c.setUint32(0, 0x02014b50, true)
+    c.setUint16(4, 20, true)
+    c.setUint32(42, offset, true)
+    for (const [dv, a] of [
+      [l, 0],
+      [c, 2],
+    ]) {
+      dv.setUint16(4 + a, 20, true)
+      dv.setUint16(12 + a, 33, true)
+      dv.setUint32(14 + a, crc, true)
+      dv.setUint32(18 + a, bytes.length, true)
+      dv.setUint32(22 + a, bytes.length, true)
+      dv.setUint16(26 + a, key.length, true)
+    }
+    local.set(key, 30)
+    central.set(key, 46)
+    parts.push(local, bytes)
+    index.push(central)
+    offset += local.length + bytes.length
+    length += central.length
+  }
+  const end = new Uint8Array(22),
+    e = dataView(end)
+  e.setUint32(0, 0x06054b50, true)
+  e.setUint16(8, index.length, true)
+  e.setUint16(10, index.length, true)
+  e.setUint32(12, length, true)
+  e.setUint32(16, offset, true)
+  return new Blob([...parts, ...index, end], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+}
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+export function workbook(sheets) {
+  const m = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+    r = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+    rel = 'http://schemas.openxmlformats.org/package/2006/relationships'
+  const files = {
+    '[Content_Types].xml':
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      sheets
+        .map(
+          (_, i) =>
+            '<Override PartName="/xl/worksheets/sheet' +
+            (i + 1) +
+            '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+        )
+        .join('') +
+      '</Types>',
+    '_rels/.rels':
+      '<Relationships xmlns="' +
+      rel +
+      '"><Relationship Id="rId1" Type="' +
+      r +
+      '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':
+      '<workbook xmlns="' +
+      m +
+      '" xmlns:r="' +
+      r +
+      '"><sheets>' +
+      sheets
+        .map(
+          (s, i) => '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>',
+        )
+        .join('') +
+      '</sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':
+      '<Relationships xmlns="' +
+      rel +
+      '">' +
+      sheets
+        .map(
+          (_, i) =>
+            '<Relationship Id="rId' +
+            (i + 1) +
+            '" Type="' +
+            r +
+            '/worksheet" Target="worksheets/sheet' +
+            (i + 1) +
+            '.xml"/>',
+        )
+        .join('') +
+      '</Relationships>',
+  }
+  sheets.forEach(({ rows }, i) => {
+    const width = Math.max(...rows.map((row) => row.length), 1)
+    files['xl/worksheets/sheet' + (i + 1) + '.xml'] =
+      '<worksheet xmlns="' +
+      m +
+      '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+      Array.from(
+        { length: width },
+        (_, j) => '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="22" customWidth="1"/>',
+      ).join('') +
+      '</cols><sheetData>' +
+      rows
+        .map(
+          (row, k) =>
+            '<row r="' +
+            (k + 1) +
+            '">' +
+            row
+              .map(
+                (v, j) =>
+                  '<c r="' +
+                  letter(j) +
+                  (k + 1) +
+                  '" t="inlineStr"><is><t xml:space="preserve">' +
+                  esc(v) +
+                  '</t></is></c>',
+              )
+              .join('') +
+            '</row>',
+        )
+        .join('') +
+      '</sheetData></worksheet>'
+  })
+  return zip(files)
+}
+export function download(name, content) {
+  const url = URL.createObjectURL(
+    content instanceof Blob ? content : new Blob([content], { type: 'text/plain;charset=utf-8' }),
+  )
+  const a = document.createElement('a')
+  a.download = name
+  a.href = url
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 4500)
+}

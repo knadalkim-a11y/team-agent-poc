@@ -1,0 +1,411 @@
+/* Side panel uses the same border, heading and action sizes as 77. */
+.wb77 .jumpRule78 {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  gap: 10px;
+  background: #f3f7ff;
+  border-radius: 7px;
+  margin-top: 11px;
+}
+.wb77 .rules78 .ruleTitle78 {
+  border-bottom: none;
+  min-height: 48px;
+  padding: 13px 0 8px;
+}
+.wb77 .ruleTitle78 b {
+  font-size: 15.7px;
+}
+.wb77 .rulesTab78 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.wb77 .rulesTab78 button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-size: 13.9px;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+  padding: 7px 3px 10px;
+  line-height: 1.5;
+  min-height: 37px;
+  border-bottom: 2px solid transparent;
+}
+.wb77 .rulesTab78 button:hover {
+  color: var(--blue);
+}
+.wb77 .rulesTab78 button[aria-pressed='true'] {
+  color: #194fcd;
+  font-weight: 655;
+  border-color: #2b61ed;
+}
+.wb77 .decision78 .tabs77 {
+  width: 100%;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  background: #f0f3f9;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+.wb77 .decision78 .tabs77 button {
+  min-height: 33px;
+  font-size: 13.4px;
+  padding: 5px;
+  color: #50627f;
+  border: 1px solid transparent;
+  justify-content: center;
+  min-width: 0;
+}
+.wb77 .decision78 .tabs77 button[aria-pressed='true'] {
+  background: white;
+  color: #1a50d1;
+  box-shadow: 0 1px 2px #dce4f4;
+  font-weight: 650;
+  border-color: #d5e1f8;
+}
+.wb77 .rules78 .paneScroll77 > section {
+  gap: 10px;
+  padding-block: 15px;
+}
+.wb77 .rules78 .paneScroll77 > section.decision78 {
+  padding-top: 15px;
+}
+.wb77 .rules78 .paneScroll77 > section.exceptions78 {
+  gap: 9px;
+  padding-block: 14px;
+}
+.wb77 .orderHint78,
+.wb77 .nextRow78,
+.wb77 .orderLine78,
+.wb77 .then78,
+.wb77 .passSummary78,
+.wb77 .noNext78,
+.wb77 .local78,
+.wb77 .toCheck78 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wb77 .orderHint78 {
+  margin-top: 6px;
+  color: #0a7360;
+  line-height: 1.5;
+  font-weight: 580;
+  font-size: 13.9px;
+}
+.wb77 .orderHint78 span {
+  color: var(--muted);
+  font-size: 12.2px;
+  margin-left: auto;
+  font-weight: 465;
+}
+.wb77 .orderHint78 > b {
+  font-weight: 640;
+  white-space: nowrap;
+}
+.wb77 .ruleStack78 {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.wb77 .ruleRow78 {
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  background: #f8faff;
+  border: 1px solid #dce6f9;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wb77 .orderLine78 {
+  height: 21px;
+  font-size: 12.4px;
+  color: #445f91;
+  gap: 4px;
+}
+.wb77 .orderLine78 b {
+  font-weight: 620;
+}
+.wb77 .orderLine78 .allAny78 {
+  width: auto;
+  max-width: 120px;
+}
+.wb77 .orderLine78 .allAny78 select {
+  height: 25px;
+  font-size: 12.4px;
+  border: none;
+  background: transparent;
+  color: var(--blue);
+}
+.wb77 .compare78 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.wb77 .rules78 .compare78 .select,
+.wb77 .rules78 .routeSelect78 {
+  min-width: 0;
+  width: 100%;
+}
+.wb77 .rules78 .compare78 select,
+.wb77 .rules78 .routeSelect78 select,
+.wb77 .rules78 .compareEntry78 input {
+  font-size: 13.4px;
+  min-width: 0;
+  letter-spacing: -0.018em;
+  height: 35px;
+  width: 100%;
+  background-color: white;
+  padding-left: 10px;
+  padding-right: 26px;
+  font-weight: 530;
+  max-width: 100%;
+}
+.wb77 .rules78 .compare78 .select svg,
+.wb77 .rules78 .routeSelect78 svg {
+  right: 9px;
+  pointer-events: none;
+}
+.wb77 .rules78 .compareEntry78 {
+  min-width: 0;
+  position: relative;
+}
+.wb77 .rules78 .compareEntry78 input {
+  padding-right: 8px;
+  border-radius: 8px;
+  border: 1px solid #cad8ee;
+  color: var(--ink);
+}
+.wb77 .rules78 .compareEntry78:has(small) input {
+  padding-right: 43px;
+  appearance: textfield;
+}
+.wb77 .rules78 .compareEntry78 input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.wb77 .rules78 .compareEntry78 small {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 8px;
+  color: #627491;
+  font-size: 11.4px;
+  pointer-events: none;
+}
+.wb77 .rules78 .then78 {
+  padding-left: 6px;
+  gap: 9px;
+  color: #536e9f;
+}
+.wb77 .rules78 .then78 svg {
+  flex-shrink: 0;
+}
+.wb77 .rules78 .routeSelect78 select {
+  color: #263e65;
+  font-size: 13.6px;
+  font-weight: 540;
+}
+.wb77 .routeSelect78.endSelect78 select {
+  color: #425470;
+}
+.wb77 .rules78 button.addRule78 {
+  align-self: flex-start;
+  font-size: 13.3px;
+  padding: 1px 0;
+  min-height: 21px;
+  line-height: 1.4;
+}
+.wb77 .nextRow78 {
+  display: grid;
+  grid-template-columns: minmax(88px, 28%) minmax(0, 1fr);
+  gap: 9px;
+}
+.wb77 .nextRow78 > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.25px;
+  color: #455e84;
+  white-space: nowrap;
+  font-weight: 530;
+}
+.wb77 .nextRow78.failure > span:first-child {
+  color: #985004;
+}
+.wb77 .exceptions78 .note77 {
+  font-size: 12.35px;
+  color: #5b7091;
+  word-break: keep-all;
+  line-height: 1.53;
+}
+.wb77 .passSummary78 {
+  min-height: 40px;
+  background: #f3f7ff;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 9px 12px;
+  color: #305abc;
+  font-size: 13.2px;
+  line-height: 1.5;
+  gap: 8px;
+  border-radius: 8px;
+}
+.wb77 .passSummary78:hover,
+.wb77 .toList78 button:hover {
+  background: #e9f1ff;
+}
+.wb77 .passSummary78 b {
+  font-weight: 580;
+  white-space: nowrap;
+}
+.wb77 .passSummary78 span {
+  margin-left: auto;
+  font-weight: 510;
+  text-align: right;
+  word-break: keep-all;
+}
+.wb77 .passSummary78 svg,
+.wb77 .noNext78 svg {
+  flex-shrink: 0;
+}
+.wb77 .noNext78 {
+  border: 1px solid #dfe7f3;
+  background: var(--wash);
+  padding: 14px 15px;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.8px;
+  margin-top: 5px;
+  border-radius: 9px;
+}
+.wb77 .noNext78 svg {
+  margin-top: 3px;
+  color: #54698a;
+}
+.wb77 .noNext78 p {
+  color: var(--muted);
+  line-height: 1.63;
+  font-size: 13px;
+  margin-top: 5px;
+  word-break: keep-all;
+}
+.wb77 .local78 {
+  justify-content: space-between;
+  min-height: 34px;
+  color: var(--text);
+  font-size: 13.8px;
+}
+.wb77 .local78 b {
+  font-weight: 560;
+}
+.wb77 .apiTitle78 {
+  color: #364f7e;
+  margin: 0 0 6px;
+}
+.wb77 .apiTitle78 svg,
+.wb77 .inputFrom78 svg {
+  color: #2358d5;
+}
+.wb77 .resultList78 {
+  background: #f6f8fc;
+  padding: 5px 12px;
+  border: 1px solid #e7edf6;
+  border-radius: 8px;
+}
+.wb77 .resultList78 > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.2px;
+  line-height: 1.55;
+  padding: 8px 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.wb77 .resultList78 > div + div {
+  border-top: 1px solid #e1e9f3;
+}
+.wb77 .resultList78 b {
+  font-weight: 590;
+  color: var(--ink);
+}
+.wb77 .resultList78 small {
+  font-size: 12.1px;
+  color: #536c94;
+}
+.wb77 .fieldChecks78,
+.wb77 .fieldChecks78 label,
+.wb77 .toList78 button,
+.wb77 .inputFrom78,
+.wb77 button.api78 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wb77 .fieldChecks78 {
+  flex-wrap: wrap;
+  column-gap: 15px;
+}
+.wb77 .fieldChecks78 label {
+  font-size: 13.4px;
+  cursor: pointer;
+  gap: 6px;
+}
+.wb77 .fieldChecks78 input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--blue);
+}
+.wb77 .toList78 button,
+.wb77 .inputFrom78,
+.wb77 button.api78,
+.wb77 .toCheck78 {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 11px 13px;
+  background: #f3f7ff;
+  color: #244caa;
+  line-height: 1.55;
+  border-radius: 8px;
+  font-size: 13.35px;
+  font-weight: 520;
+}
+.wb77 .toList78 button + button {
+  margin-top: 5px;
+}
+.wb77 .toList78 button > svg:last-child,
+.wb77 .toCheck78 > svg:last-child {
+  margin-left: auto;
+}
+.wb77 .toList78 small,
+.wb77 .inputFrom78 small,
+.wb77 .toCheck78 small {
+  display: block;
+  color: #47618b;
+  font-size: 12.6px;
+  font-weight: 510;
+  word-break: keep-all;
+}
+.wb77 .fallback78 {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.wb77 .fallback78 .row77 {
+  justify-content: space-between;
+}
+.wb77 .inputFrom78 {
+  justify-content: space-between;
+}
