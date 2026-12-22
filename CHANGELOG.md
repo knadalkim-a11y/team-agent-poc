@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 · 업무 절차에서 현재 업무를 이어서 수행
+
+[78번 업무 절차](https://github.com/knadalkim-a11y/team-agent-poc/commit/391dcc080fa6fa41b037e8fa95abf6feaf29f73d)에 목록과 편집 버튼을 드러냈다. 게시한 절차에서도 편집기와 같은 분기선을 볼 수 있다. [편집 패널과 제목 배치](https://github.com/knadalkim-a11y/team-agent-poc/commit/9ea4505f6ef5f05d5b126f4474dc7c8cbe3745b0)는 화면 크기에 따라 78번 시안을 따른다. 같은 절차의 새 실행은 한 건만 허용하고, 기존 진행 건과 개인 시험은 보존한다. [실행 기록](standalone/README.md#procedure-flow)은 완료·취소 이력을 담는다. [검증 결과](evals/standalone-78-20261222.md#procedure-runs)
+
 ## 2026-12-22 · 78번 실행 조건과 단일 작업 시험
 
 [편집기와 실행 엔진](https://github.com/knadalkim-a11y/team-agent-poc/commit/c4abc93814ce176e3b7b035dacf31c5c3828db8c)에서 결과 전달과 다음 작업 선택을 분리했다. 한 작업·단계·전체 절차를 따로 시험하고, 응답값·빈 결과·실패별 경로를 확인할 수 있다. 엑셀·CSV의 선택 행, 분석용 원본과 담당자 확인용 첨부의 전송·저장 범위를 구분했다. [사용법](standalone/README.md#routes-78) · [검증](evals/standalone-78-20261222.md)
