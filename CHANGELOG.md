@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 · 그린 흐름에서 바로 설계·시험·수행
+
+[81번 노코드 업무 빌더](https://github.com/knadalkim-a11y/team-agent-poc/commit/262ce3711baba99971b142a2619a8588ea88401c)에서 담당자가 작업을 추가하고 조건을 끌어 다음 작업에 연결할 수 있다. 여러 경로의 목적지를 같게 두면 공통 작업을 한 번만 표시하고 선택된 경로로 한 번 진행한다. 실행 순서, API로 넘길 값과 사람이 참고할 결과를 구분했다.
+
+각 단계·작업·API에서 시험 범위를 고른다. 수행 중에는 같은 그림에 서버가 고른 경로와 현재 순서를 표시한다. 한 작업에서 앞선 API 조회가 끝났으면 입력·판·권한과 근거를 확인한 뒤 다음 API부터 이어 간다. 기존 게시본과 실행 중인 정의를 그대로 둔다. [설계 원칙](README.md#product-values) · [검증과 적용 범위](evals/standalone-81-20261222.md)
+
 ## 2026-12-22 · 업무 절차에서 현재 업무를 이어서 수행
 
 [78번 업무 절차](https://github.com/knadalkim-a11y/team-agent-poc/commit/391dcc080fa6fa41b037e8fa95abf6feaf29f73d)에 목록과 편집 버튼을 드러냈다. 게시한 절차에서도 편집기와 같은 분기선을 볼 수 있다. [편집 패널과 제목 배치](https://github.com/knadalkim-a11y/team-agent-poc/commit/9ea4505f6ef5f05d5b126f4474dc7c8cbe3745b0)는 화면 크기에 따라 78번 시안을 따른다. 같은 절차의 새 실행은 한 건만 허용하고, 기존 진행 건과 개인 시험은 보존한다. [실행 기록](standalone/README.md#procedure-flow)은 완료·취소 이력을 담는다. [검증 결과](evals/standalone-78-20261222.md#procedure-runs)
