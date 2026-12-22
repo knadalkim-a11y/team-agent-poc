@@ -15,6 +15,9 @@ import { linksOf, pin, connName, connectionSummary, sourcesFor } from './connect
 import { Results } from './Results.jsx'
 import { Field, Message } from './ActionUI.jsx'
 import { JobInput, JobSettings } from './RunInputs.jsx'
+import { FileField } from './workbench/Files.jsx'
+import { downloadResults } from './workbench/sheet.js'
+import { download } from './workbench/files.js'
 import {
   asText,
   entries,
@@ -223,6 +226,7 @@ export default function Task({
   const { node, no, stage } = selected
   const job = run.jobs[node.id]
   const [values, write] = useState({})
+  const sheets = useRef({})
   const [baseRevision, setRevision] = useState(null)
   const [selection, choose] = useState('')
   const [note, setNote] = useState('')
@@ -266,6 +270,7 @@ export default function Task({
   const needsModel = node.mode === 'ai' && !selectedModel
   const next = flow.jobs.find(
     (j) =>
+      (!run.path || run.path.current === j.node.id) &&
       j.node.id !== node.id &&
       !['completed', 'excluded'].includes(run.jobs[j.node.id]?.status) &&
       unlocked(j.node.id),
@@ -591,6 +596,53 @@ export default function Task({
             <p className="aHint">이번 회차의 수행 조건에 해당하지 않아 제외된 작업입니다.</p>
           )}
           {job.reason && <p className="aHint">{job.reason}</p>}
+          {job.failure_handled && (
+            <p className="aHint">
+              호출은 실패했습니다. 결과값을 전달하지 않고 지정한 실패 경로로 진행합니다.
+            </p>
+          )}
+          {(!canDo || !job.can_execute) &&
+            fields
+              .filter((f) => f.type === 'files' && job.effective_inputs[f.id]?.length)
+              .map((field) => (
+                <FileField
+                  key={field.id}
+                  {...{ field, run, bridge, readonly: true, value: job.effective_inputs[field.id] }}
+                />
+              ))}
+          {item?.result?.connections?.length > 0 && (
+            <div className="row wrap">
+              <button
+                className="btn"
+                onClick={() =>
+                  downloadResults(item.result.connections, node, item.inputs, past ? {} : sheets.current)
+                }
+              >
+                조회 결과 엑셀로 받기
+              </button>
+              {fields.some((f) => f.purpose === 'analysis') && (
+                <button
+                  className="btn"
+                  onClick={() =>
+                    download(
+                      '분석 보고서.txt',
+                      item.result.connections
+                        .flatMap((c) =>
+                          c.items.map((row) =>
+                            Object.entries(row.row)
+                              .map(([k, v]) => (c.field_labels[k] || k) + ' · ' + asText(v))
+                              .join('\n'),
+                          ),
+                        )
+                        .join('\n\n'),
+                    )
+                  }
+                >
+                  분석 보고서 받기
+                </button>
+              )}
+            </div>
+          )}
           {(job.permission_reason || (!run.can_write && !finished)) && (
             <p className="aHint">
               {permissionReasons[job.permission_reason || run.permission_reason] ||
@@ -628,7 +680,10 @@ export default function Task({
               {fields.map((f) => (
                 <JobInput
                   key={f.id}
-                  {...{ run, node, values, loadOptions }}
+                  {...{ run, node, values, loadOptions, bridge }}
+                  tablePreview={(rows) => {
+                    sheets.current[f.id] = rows
+                  }}
                   field={f}
                   people={ws.people || []}
                   change={(v) => update(f.id, v)}
@@ -973,7 +1028,32 @@ export default function Task({
                   ))
                 )
                   return
+                const uploads = fields.filter((f) => f.type === 'files' && f.purpose === 'analysis')
+                if (
+                  uploads.length &&
+                  !(await ask(
+                    '원본 파일을 분석 API로 보낼까요?',
+                    uploads
+                      .map((f) => {
+                        const op = pin(
+                          available,
+                          linked.find((l) => l.id === f.source?.api_connection_id) || linked[0],
+                        )
+                        return (
+                          (op?.name || node.name) +
+                          ' · ' +
+                          (op?.url || '') +
+                          ' · ' +
+                          (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
+                        )
+                      })
+                      .join(' / ') + ' · 회차에 실제 전송 기록이 남습니다.',
+                    '파일 전송 및 분석',
+                  ))
+                )
+                  return
                 execute('execute_job', {
+                  ...(uploads.length ? { confirm_file_send: true } : {}),
                   ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
                 })
               }}

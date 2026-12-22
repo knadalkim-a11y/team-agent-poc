@@ -143,15 +143,34 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
   )
   const chosen = options.findIndex(({ s, f }) => ref && s.key === keyOf(ref) && ref.field === f.path)
   const source = options[chosen]
-  const mode = ref ? 'source' : src?.input ? 'run' : src ? 'constant' : 'none'
+  if (p.in === 'file')
+    return (
+      <div className="lookup-param">
+        <b>{name} · 원본 파일</b>
+        <p className="input-note">수행할 때 파일을 선택하고 분석 API로 전송하기 전에 직접 확인합니다.</p>
+      </div>
+    )
+  const mode = src?.table ? 'table' : ref ? 'source' : src?.input ? 'run' : src ? 'constant' : 'none'
   const vals = ref ? model.lookup(ref)?.items.map((i) => i.row[ref.field]) : null
   function change(value) {
     const next = { ...link, inputs: { ...link.inputs, [p.name]: value } }
     if (!value) delete next.inputs[p.name]
-    if (ref?.mode === 'each' || value?.result?.mode === 'each') delete next.per
+    if (!Object.values(next.inputs).some((x) => (x.result || x.table)?.mode === 'each')) delete next.per
+    else if (value?.table?.mode === 'each' && !next.per) next.per = 'unique'
+    else if (ref?.mode === 'each' || value?.result?.mode === 'each') delete next.per
     patch(next)
   }
   const switchTo = (key) => {
+    if (key === 'table') {
+      const table = Object.values(link.inputs).find((v) => v.table)?.table
+      return change({
+        table: {
+          input: table?.input || newId('table'),
+          field: newId('col'),
+          mode: p.type === 'array' ? 'batch' : 'each',
+        },
+      })
+    }
     if (key === 'source') {
       const from = options.find(
         ({ s, f }) => forward && s.key === keyOf(forward) && f.path === forward.field,
@@ -168,6 +187,9 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
     ['run', '수행 시 입력'],
     ['constant', '고정값'],
     ['source', '앞 작업 결과', !options.length],
+    ...(['string', 'boolean', 'integer', 'number', 'array'].includes(p.type)
+      ? [['table', '엑셀·CSV 열']]
+      : []),
     ...(!p.required ? [['none', '보내지 않음']] : []),
   ]
   return (
@@ -185,7 +207,14 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
         />
       </div>
       {p.hint && <p className="input-note">{p.hint}</p>}
-      {mode === 'source' ? (
+      {mode === 'table' ? (
+        <div className="sample-only">
+          <span>
+            {name} 열 · {p.type === 'array' ? '목록으로 한 번' : '행마다 값 하나'}
+          </span>
+          <small>시험·수행할 때 파일에서 시트와 열을 직접 고릅니다.</small>
+        </div>
+      ) : mode === 'source' ? (
         <div className="source-ref">
           <Select
             label={name + ' 가져올 항목'}
@@ -591,7 +620,7 @@ export function Lookup({
     (!fields.length && op.fields.length ? '한 개 이상의 결과를 선택하세요.' : '') ||
     (missing ? '전달할 결과를 사용할 입력에서 ‘앞 작업 결과’를 선택하세요.' : '') ||
     (repeats && !link.per && !existing ? '조회 단위를 선택하세요.' : '')
-  let preview,
+  let preview = null,
     details = problem
   const used = [...model.calls.values()]
     .filter((c) => c.step.node.id === node.id && c.l.id !== link.id)
@@ -699,7 +728,7 @@ export function Lookup({
             model={model}
             prior={prior}
           />
-        ) : inputs.some((x) => x.result?.mode === 'each') ? (
+        ) : inputs.some((x) => (x.result || x.table)?.mode === 'each') ? (
           <div className="horizontal live-per">
             <small>같은 입력이 반복되면</small>
             <span className="fill" />

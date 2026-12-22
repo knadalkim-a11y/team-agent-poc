@@ -253,10 +253,25 @@ const positions = [
 ]
 const options = Object.entries(types)
 
-function Parameter({ p, i, edit, remove, read }) {
+function Parameter({ p, i, edit, remove, read, file }) {
   const name = p.label || p.name
   const [modify, setModify] = useState(!p.name)
   const original = p.enum || []
+  if (p.in === 'file')
+    return (
+      <div className="request-line">
+        <b>원본 파일 · 필수</b>
+        <label>
+          전송 항목 이름
+          <input
+            className="field-input"
+            aria-label="파일 전송 이름"
+            value={p.name}
+            onChange={(e) => edit({ name: e.target.value, wire_name: e.target.value })}
+          />
+        </label>
+      </div>
+    )
   return (
     <div className="request-line">
       <Editable
@@ -292,7 +307,7 @@ function Parameter({ p, i, edit, remove, read }) {
             전송 위치
             <Select
               label={'입력 ' + (i + 1) + ' 위치'}
-              options={read ? positions.slice(0, 3) : positions}
+              options={file ? [['body', '폼 본문']] : read ? positions.slice(0, 3) : positions}
               value={p.in}
               onChange={(v) =>
                 edit({ in: v, required: v === 'path' || p.required, whole_body: undefined })
@@ -394,7 +409,8 @@ function Parameter({ p, i, edit, remove, read }) {
 }
 
 export function Parameters({ op, patch }) {
-  const read = readMethod(op)
+  const file = op.inputs.some((p) => p.in === 'file')
+  const read = readMethod(op) && !file
   return (
     <div className="request-def">
       <div className="horizontal">
@@ -420,7 +436,7 @@ export function Parameters({ op, patch }) {
       {op.inputs.map((p, i) => (
         <Parameter
           key={i}
-          {...{ p, i, read }}
+          {...{ p, i, read, file }}
           edit={(v) => patch({ inputs: op.inputs.map((x, j) => (j === i ? { ...p, ...v } : x)) })}
           remove={() => patch({ inputs: op.inputs.filter((_, j) => j !== i) })}
         />

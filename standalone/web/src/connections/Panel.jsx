@@ -1,3 +1,4 @@
+import { originLines } from '../workbench/sheet.js'
 import React, { useState, useEffect } from 'react'
 import {
   Plus,
@@ -252,13 +253,25 @@ function ResultRows({ result }) {
   const rows = (result.items || []).filter((r) => !filter || r.request_id === filter)
   const fields = Object.entries(result.field_labels || {})
   const params = Object.entries(result.input_labels || {})
-  const text = (r) =>
-    params
-      .map(([key, name]) =>
-        Object.hasOwn(r.values || {}, key) ? name + ' ' + valueText(r.values[key]) : '',
-      )
-      .filter(Boolean)
-      .join(' · ') || '입력 없음'
+  const text = (r) => {
+    const lines = originLines(r)
+    const args =
+      params
+        .map(([key, name]) =>
+          Object.hasOwn(r.values || {}, key) ? name + ' ' + valueText(r.values[key]) : '',
+        )
+        .filter(Boolean)
+        .join(' · ') || '입력 없음'
+    return (
+      args +
+      (lines.length
+        ? ' · 원본 ' +
+          lines.slice(0, 6).join(', ') +
+          '행' +
+          (lines.length > 6 ? ' 외 ' + (lines.length - 6) + '행' : '')
+        : '')
+    )
+  }
   const visible = rows.slice(page * 10, (page + 1) * 10)
   const [expand, show] = useState(false)
   const empties = calls.filter((r) => r.status === 'succeeded' && !r.received)

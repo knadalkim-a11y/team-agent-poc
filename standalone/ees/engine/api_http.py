@@ -14,6 +14,7 @@ from datetime import date
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from .. import training
+from . import attachments
 from .authoring import WorkflowError
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -450,6 +451,16 @@ def authorize_service(operation, actor):
         # providers never consult external credentials or a host registry.
         return {}
     config, _ = _configured_target(operation["service_id"], operation["url"], actor)
+    if attachments.analysis(operation):
+        # A name, API editor permission or a generic POST grant cannot turn a
+        # change endpoint into a file reader. Operators explicitly list reads.
+        paths = config.get("file_read_paths")
+        if (
+            not isinstance(paths, list)
+            or operation["url"] not in paths
+            or operation["service_id"] not in _registry()
+        ):
+            fail("file_service_unconfigured", "운영자가 조회 전용 파일 분석 경로를 허용해야 합니다.")
     return config
 
 
@@ -457,9 +468,23 @@ def prepare_request(operation, arguments, actor):
     return _target(operation, arguments, authorize_service(operation, actor), actor)
 
 
+async def invoke_analysis(operation, arguments, actor, files, outputs):
+    config = authorize_service(operation, actor)
+    if not attachments.analysis(operation) or not files:
+        fail("file_invalid", "원본 파일과 분석 API를 확인하세요.")
+    other = [f for f in operation["inputs"] if f["in"] != "file"]
+    values = {f["name"]: arguments[f["name"]] for f in other if f["name"] in arguments}
+    origin, method, path, headers, _, secrets = _target({**operation, "inputs": other}, values, config, actor)
+    headers["Content-Type"], body = attachments.multipart(operation, arguments, files)
+    status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, body)
+    return _project_response(operation, outputs, method, status, raw, secrets, {})
+
+
 async def invoke_http(
     operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None, discover=False
 ):
+    if attachments.file_field(operation):
+        fail("file_confirmation_required", "작업에 원본 파일을 첨부하고 전송 대상을 확인하세요.")
     if discover and operation["method"] != "GET":
         fail("api_discovery_read_only", "응답 항목 찾기는 GET 조회에서만 가능합니다.")
     if training.provider_for(operation):

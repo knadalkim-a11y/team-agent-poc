@@ -152,6 +152,9 @@ def binding_errors(service, db, groups, definition, *, previous=None, for_new=Fa
         except WorkflowError as exc:
             errors.append(f"{job_id}: {exc.message}")
             continue
+        if any(field.get("in") == "file" for field in op["inputs"]):
+            errors.append(f"{job_id}: 파일 분석은 작업의 조회 연결에서 설정하세요.")
+            continue
         ops[job_id] = op
         read = op["method"] in ("GET", "HEAD", "OPTIONS")
         if (node.get("result_block") == "change_request") == read:

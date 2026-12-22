@@ -1,0 +1,604 @@
+import { useState, useMemo, useRef, useLayoutEffect } from 'react'
+import {
+  Workflow,
+  Layers,
+  Box,
+  Play,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  RotateCcw,
+  GitBranch,
+  History,
+  ShieldCheck,
+  Plus,
+  X,
+  TriangleAlert,
+} from 'lucide-react'
+import { Btn, IconBtn, Select, cls } from './Controls.jsx'
+import { Cap, TextBtn, Modal, Tabs } from './Parts.jsx'
+import { ParamValue } from './Input.jsx'
+import { downloadResults } from './sheet.js'
+import { FileField } from './Files.jsx'
+import { requiredChecks } from '../actions.js'
+import { boundary, formsFor, entryFields, rehearse, recap } from './simulation.js'
+import { jobOf, jobName } from './paths.js'
+import { valueText } from '../connections/plan.js'
+
+const kinds = [
+  ['all', '전체 절차', Workflow],
+  ['stage', '이 단계만', Layers],
+  ['job', '이 작업만', Box],
+]
+const states = [
+  ['ok', '조회 성공'],
+  ['empty', '결과 없음'],
+  ['fail', '호출 실패'],
+]
+function Scope({ p, scope, change }) {
+  return (
+    <div className="scopeBar78">
+      <b>시험 범위</b>
+      <Tabs label="시험 범위" choices={kinds} value={scope.kind} set={(kind) => change({ kind })} />
+      <div className="fill" />
+      {scope.kind === 'job' ? (
+        <Select
+          label="시험할 작업"
+          value={scope.entry}
+          options={p.steps.map((j) => [j.key, jobName(p, j.key)])}
+          onChange={(key) => change({ key })}
+        />
+      ) : scope.kind === 'stage' ? (
+        <Select
+          label="시험할 단계"
+          value={scope.entry}
+          options={p.stages
+            .filter((s) => s.steps.length)
+            .map((s) => [s.steps[0].key, s.steps[0].stage + '단계 ' + s.name])}
+          onChange={(key) => change({ key })}
+        />
+      ) : (
+        <span className="scopeName78">{p.steps.length}개 작업</span>
+      )}
+    </div>
+  )
+}
+function Inputs({ p, scope, job, form, update, reset }) {
+  const fields = entryFields(p, job, scope)
+  return (
+    <>
+      {!!fields.length && (
+        <section className="entryForm78">
+          <Cap
+            action={
+              <TextBtn icon={RotateCcw} onClick={reset}>
+                연습값 사용
+              </TextBtn>
+            }
+          >
+            {fields.some((f) => f.origin) ? '앞 작업 대신 넣을 값' : '시험에 넣을 값'}
+          </Cap>
+          {fields.some((f) => f.origin) && (
+            <p className="note77">앞 작업을 실행하지 않습니다. 이번 시험에서 쓸 값을 직접 바꿔 보세요.</p>
+          )}
+          {fields.map((f) => {
+            const value = form.values[f.id],
+              change = (v) => update({ values: { ...form.values, [f.id]: v } })
+            if (f.columns || f.type === 'files')
+              return (
+                <FileField
+                  key={f.id}
+                  field={f}
+                  value={value}
+                  change={change}
+                  tablePreview={(rows) => update({ previews: { ...form.previews, [f.id]: rows } })}
+                />
+              )
+            return (
+              <div key={f.id} className="pickValue78">
+                <b>{f.name}</b>
+                <ParamValue
+                  p={{
+                    ...f,
+                    type: { text: 'string', list: 'array', json_object: 'object' }[f.type] || f.type,
+                  }}
+                  value={value}
+                  onChange={change}
+                  label={f.name}
+                />
+              </div>
+            )
+          })}
+        </section>
+      )}
+      {job.calls.map((c) => {
+        const a = form.calls[c.l.id]
+        const write = (part) => update({ calls: { ...form.calls, [c.l.id]: { ...a, ...part } } })
+        return (
+          <section className="responseForm78" key={c.l.id}>
+            <div className="row77 wrap77">
+              <b>모의 응답{job.calls.length > 1 ? ' · ' + c.title : ''}</b>
+            </div>
+            <Tabs
+              label={c.title + ' 모의 응답'}
+              choices={states}
+              value={a.state}
+              set={(state) => write({ state })}
+            />
+            {a.state === 'ok' && (
+              <>
+                {a.rows.map((row, i) => (
+                  <div key={i} className={cls('parameterPair78', c.fields.length === 3 && 'triples78')}>
+                    {c.fields.map((f) => (
+                      <div key={f.key} className="pickValue78">
+                        <b>{f.label}</b>
+                        <ParamValue
+                          p={{ ...f, name: f.key }}
+                          label={f.label + ' 모의 결과 ' + (i + 1) + '행'}
+                          value={row[f.key]}
+                          onChange={(v) =>
+                            write({ rows: a.rows.map((r, n) => (n === i ? { ...r, [f.key]: v } : r)) })
+                          }
+                        />
+                      </div>
+                    ))}
+                    {a.rows.length > 1 && (
+                      <IconBtn
+                        icon={X}
+                        small
+                        label={i + 1 + '행 삭제'}
+                        onClick={() => write({ rows: a.rows.filter((_, n) => n !== i) })}
+                      />
+                    )}
+                  </div>
+                ))}
+                {a.rows.length < 20 && (
+                  <TextBtn icon={Plus} onClick={() => write({ rows: [...a.rows, { ...a.rows.at(-1) }] })}>
+                    응답 행 추가
+                  </TextBtn>
+                )}
+              </>
+            )}
+          </section>
+        )
+      })}
+      {!job.calls.length && (
+        <p className="note77">{job.node.instructions || '담당자가 직접 처리할 작업입니다.'}</p>
+      )}
+    </>
+  )
+}
+function Timeline({ p, scope, trace, preview, index, select }) {
+  const Body = preview ? 'div' : 'button'
+  return (
+    <div className={cls('timeline78', preview && 'preview78')}>
+      <Cap
+        icon={preview ? GitBranch : History}
+        action={<span className="note77">작업 {trace.steps.length}개</span>}
+      >
+        {preview ? '예상 경로' : '시험한 작업'}
+      </Cap>
+      <ol className="steps78" aria-label={preview ? '예상 경로' : '시험한 작업 목록'}>
+        {trace.steps.map((item, i) => (
+          <li
+            key={item.key}
+            className={cls(
+              'traceMark78',
+              item.state === 'empty' ? 'noRows78' : item.state,
+              !preview && index === i && 'chosen78',
+            )}
+          >
+            <Body
+              {...(preview
+                ? {}
+                : { type: 'button', 'aria-pressed': index === i, onClick: () => select(i) })}
+            >
+              <span className="dot78">
+                {preview ? (
+                  i + 1
+                ) : item.state === 'fail' ? (
+                  <TriangleAlert size={13} />
+                ) : (
+                  <Check size={14} />
+                )}
+              </span>
+              <span className="timelineText78">
+                <b>{jobName(p, item.key)}</b>
+                <small>
+                  {trace.waiting === item.key
+                    ? '담당자 확인 대기'
+                    : item.state === 'fail'
+                      ? '호출 실패'
+                      : item.state === 'empty'
+                        ? '결과 없음'
+                        : item.edge?.text || '입력 확인'}
+                  {item.fields?.length > 0 && (
+                    <em>
+                      {item.fields.join(' · ')}{' '}
+                      {preview || trace.outside === item.edge.to ? '전달 예정' : '전달'}
+                    </em>
+                  )}
+                </small>
+              </span>
+            </Body>
+          </li>
+        ))}
+        {!!trace.outside && (
+          <li className="traceMark78 pending78">
+            <div>
+              <span className="dot78">
+                <ArrowRight size={14} />
+              </span>
+              <span className="timelineText78">
+                <b>{jobName(p, trace.outside)}</b>
+                <small>다음 예정 · 시험 범위 밖</small>
+              </span>
+            </div>
+          </li>
+        )}
+      </ol>
+      {trace.issue && (
+        <p className="bad77" role="alert">
+          {trace.issue}
+        </p>
+      )}
+      <p className="scopeHint78">
+        {scope.kind === 'job'
+          ? '선택한 작업 한 개만 시험합니다. 앞뒤 작업은 실행하지 않습니다.'
+          : scope.kind === 'stage'
+            ? '선택한 단계 안에서만 진행합니다.'
+            : '조건에 맞는 경로 하나만 진행합니다.'}
+      </p>
+    </div>
+  )
+}
+function Values({ row, fields }) {
+  return (
+    <dl className="values78">
+      {Object.entries(row).map(([key, v]) => (
+        <div key={key}>
+          <dt>{fields?.find((f) => f.key === key || f.name === key)?.label || key}</dt>
+          <dd>
+            {Array.isArray(v) && v.some((x) => x?.name) ? v.map((x) => x.name).join(' · ') : valueText(v)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+function Detail({ p, item, note, write, marked, mark, form }) {
+  const j = jobOf(p, item.key)
+  return (
+    <div className="detail78">
+      <h3>{jobName(p, item.key)}</h3>
+      {item.calls.map((c, i) => (
+        <section key={i} className="simEvidence">
+          <Cap>
+            {c.title} · 모의 호출 {c.inputs.length}회
+          </Cap>
+          <b>사용한 입력</b>
+          {c.inputs.map((r, n) => (
+            <Values key={n} row={r} fields={c.op.inputs} />
+          ))}
+          <b>{c.failed ? '호출 실패' : '받은 결과 · ' + c.rows.length + '건'}</b>
+          {c.rows.slice(0, 25).map((r, n) => (
+            <Values key={n} row={r} fields={c.fields} />
+          ))}
+          {c.rows.length > 25 && <small>앞 25건 표시</small>}
+        </section>
+      ))}
+      {item.calls.length > 0 && (
+        <TextBtn
+          onClick={() =>
+            downloadResults(
+              item.calls.map((c) => c.evidence),
+              j.node,
+              form.values,
+              form.previews,
+              true,
+            )
+          }
+        >
+          모의 결과 엑셀로 받기
+        </TextBtn>
+      )}
+      {item.wait && (
+        <div className="manualStep78">
+          <Cap icon={ShieldCheck}>{item.checked ? '확인 완료' : '담당자 확인'}</Cap>
+          <p>{j.node.confirmation_notes || j.node.instructions || '결과를 확인한 후 진행하세요.'}</p>
+          {requiredChecks(j.node).map((check) => (
+            <label className="check78" key={check.id}>
+              <input
+                type="checkbox"
+                disabled={item.checked}
+                checked={marked.includes(check.id)}
+                onChange={(e) =>
+                  mark(e.target.checked ? [...marked, check.id] : marked.filter((t) => t !== check.id))
+                }
+              />
+              {check.name || check.title || check.label || check.id}
+            </label>
+          ))}
+          <textarea
+            className="field-input"
+            aria-label="시험 확인 의견"
+            placeholder={
+              j.node.confirmation_note_required ? '확인 의견을 입력하세요.' : '확인 의견 (선택)'
+            }
+            value={note || ''}
+            onChange={(e) => write(e.target.value)}
+            disabled={item.checked}
+          />
+        </div>
+      )}
+      <div className="simRoute">
+        <b>
+          {item.state === 'fail'
+            ? '호출 실패'
+            : item.state === 'empty'
+              ? '결과 없음'
+              : item.wait && !item.checked
+                ? '확인 후'
+                : item.edge?.text}
+        </b>
+        {(item.edge?.kind !== 'end' ||
+          ['fail', 'empty'].includes(item.state) ||
+          (item.wait && !item.checked)) && (
+          <>
+            <ArrowRight size={15} />
+            {jobName(p, item.edge?.to)}
+          </>
+        )}
+      </div>
+      {!!item.fields?.length && <p className="note77">전달할 결과 · {item.fields.join(' · ')}</p>}
+    </div>
+  )
+}
+
+export function Trial({ p, initial, close, real, errors, remember }) {
+  const [pick, setPick] = useState(initial)
+  const [forms, set] = useState(() => formsFor(p, initial))
+  const [report, show] = useState(false)
+  const [approved, approve] = useState({})
+  const [notes, write] = useState({})
+  const [ticks, tick] = useState({})
+  const [index, select] = useState(0)
+  const top = useRef(null)
+  const scope = boundary(p, pick)
+  const trace = useMemo(() => rehearse(p, pick, forms, approved), [p, pick, forms, approved])
+  const requested = pick.scenario && trace.steps.find((i) => i.key === pick.key)
+  const different = requested?.edge && requested.edge.id !== pick.scenario
+  const step = trace.steps[index] || trace.steps[0]
+  const waiting = trace.waiting
+  const error = errors.find((e) => !e.id || scope.keys.has(e.id))?.message || trace.issue
+  function change(part) {
+    const next = { ...pick, scenario: '', ...part }
+    setPick(next)
+    set(formsFor(p, next))
+    approve({})
+    write({})
+    tick({})
+    select(0)
+  }
+  function reset() {
+    approve({})
+    write({})
+    tick({})
+    select(0)
+    show(false)
+  }
+  function complete(which) {
+    const current = rehearse(p, pick, forms, which)
+    approve(which)
+    if (current.issue) {
+      show(false)
+      return
+    }
+    select(current.waiting ? current.steps.length - 1 : 0)
+    show(true)
+    if (!current.waiting) remember(recap(p, scope, current))
+  }
+  useLayoutEffect(() => {
+    top.current?.parentElement.scrollTo(0, 0)
+  }, [report, index])
+  const label = kinds.find((x) => x[0] === scope.kind)[1]
+  const status = waiting
+    ? '확인 대기'
+    : trace.steps.some((i) => i.state === 'fail')
+      ? '호출 실패 포함'
+      : '시험 완료'
+  const person = jobOf(p, waiting)?.node
+  const ask =
+    person &&
+    ((person.confirmation_note_required && !notes[waiting]?.trim()) ||
+      requiredChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
+  const update = (job, patch) => set((prev) => ({ ...prev, [job.key]: { ...prev[job.key], ...patch } }))
+  return (
+    <Modal
+      title={report ? '시험 결과' : '시험 실행'}
+      subtitle={
+        report
+          ? '브라우저에서 계산한 모의 결과입니다. 실제 API를 호출하지 않았습니다.'
+          : '입력값과 모의 응답으로 경로를 확인합니다. 실제 데이터는 전송하지 않습니다.'
+      }
+      icon={report ? History : Play}
+      size="lg"
+      bodyClass="runBody78"
+      quiet
+      close={close}
+      foot={
+        <>
+          {report ? (
+            <Btn icon={RotateCcw} onClick={reset}>
+              다시 시험
+            </Btn>
+          ) : (
+            <Btn className="flat" icon={ArrowLeft} onClick={close}>
+              편집으로
+            </Btn>
+          )}
+          <span className="fill" />
+          {!report && (
+            <>
+              <span className="estimate78">모의 호출 {trace.calls}회 예상</span>
+              <Btn
+                disabled={!!errors.length}
+                onClick={() =>
+                  real(scope.kind === 'all' ? undefined : { kind: scope.kind, id: scope.id })
+                }
+              >
+                실제 조회 준비
+              </Btn>
+              <Btn primary icon={Play} disabled={!!error} onClick={() => complete(approved)}>
+                {label} 시험
+              </Btn>
+            </>
+          )}
+          {report &&
+            (waiting ? (
+              step.key === waiting ? (
+                <Btn
+                  primary
+                  icon={Check}
+                  onClick={() => complete({ ...approved, [waiting]: true })}
+                  disabled={!!ask}
+                >
+                  확인 완료
+                </Btn>
+              ) : (
+                <Btn primary icon={ShieldCheck} onClick={() => select(trace.steps.length - 1)}>
+                  담당자 확인
+                </Btn>
+              )
+            ) : (
+              <Btn primary icon={Check} onClick={close}>
+                편집으로 돌아가기
+              </Btn>
+            ))}
+        </>
+      }
+    >
+      <div className="runRoot78" ref={top}>
+        {!report ? (
+          <>
+            <Scope {...{ p, scope, change }} />
+            <div className="setupSplit78">
+              <div className="trialInputs78">
+                {trace.steps.map(({ key }, i) => {
+                  const job = jobOf(p, key)
+                  const inputs = (
+                    <Inputs
+                      {...{
+                        p,
+                        job,
+                        scope,
+                        form: forms[key],
+                        update: (part) => update(job, part),
+                        reset: () => update(job, formsFor(p, pick)[key]),
+                      }}
+                    />
+                  )
+                  return i ? (
+                    <details
+                      className="moreMocks78"
+                      key={key}
+                      open={!!trace.issue && i === trace.steps.length - 1}
+                    >
+                      <summary>
+                        {jobName(p, key)} · {job.calls.length ? '입력과 모의 응답' : '담당자 확인'}
+                      </summary>
+                      {inputs}
+                    </details>
+                  ) : (
+                    <div className="trialInputsFirst" key={key}>
+                      {inputs}
+                    </div>
+                  )
+                })}
+                {different && (
+                  <p className="bad77" role="status">
+                    현재 모의 응답은 선택한 경로와 다릅니다. 예상 경로를 보며 응답과 조건 순서를
+                    확인하세요. 결과가 0건이면 ‘결과 없음’으로 진행합니다.
+                  </p>
+                )}
+                {!!error && error !== trace.issue && (
+                  <p className="bad77" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+              <Timeline {...{ p, scope, trace }} preview />
+            </div>
+          </>
+        ) : (
+          <>
+            <div
+              className={cls('runStats78', waiting ? 'wait' : status === '시험 완료' ? 'done' : 'fail')}
+              role="status"
+            >
+              <b>{status}</b>
+              <span>
+                {scope.title} · 작업 {trace.steps.length}개 · 모의 호출 {trace.calls}회
+              </span>
+            </div>
+            <div className="resultSplit78">
+              <Timeline {...{ p, scope, trace, index, select }} />
+              <Detail
+                p={p}
+                item={step}
+                form={forms[step.key]}
+                marked={ticks[step.key] || []}
+                mark={(v) => tick({ ...ticks, [step.key]: v })}
+                note={notes[step.key]}
+                write={(v) => write({ ...notes, [step.key]: v })}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+export function TrialHistory({ items, close, start }) {
+  const status = { ok: '성공', manual: '확인', empty: '결과 없음', fail: '호출 실패' }
+  return (
+    <Modal
+      icon={History}
+      title="시험 기록"
+      close={close}
+      subtitle="이 탭에서 마친 모의 시험만 표시합니다. 새로고침하면 사라집니다."
+      foot={
+        <>
+          <Btn className="flat" onClick={close}>
+            닫기
+          </Btn>
+          <span className="fill" />
+          <Btn primary icon={Play} onClick={start}>
+            시험 실행
+          </Btn>
+        </>
+      }
+    >
+      {!items.length && <p className="note77">아직 이 절차에서 마친 모의 시험이 없습니다.</p>}
+      {items.map((item, i) => (
+        <section className="trialLine78" key={i}>
+          <Cap action={<span className="note77">{item.at}</span>}>{item.scope}</Cap>
+          <p>
+            작업 {item.tasks.length}개 · 모의 호출 {item.calls}회 · 결과 전달 {item.transferred}개
+          </p>
+          <div>
+            {item.tasks.map((task) => (
+              <span key={task.no}>
+                {task.no} {status[task.state]}
+                {task.checked && task.state !== 'manual' ? ' · 확인 완료' : ''}
+                {task.to ? ' → ' : task.outside ? ' · 다음 작업은 시험 범위 밖' : ''}
+              </span>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="note77">파일 이름, 입력값, 응답 내용과 확인 의견은 기록에 남기지 않습니다.</p>
+    </Modal>
+  )
+}

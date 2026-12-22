@@ -144,7 +144,35 @@ function Index({ proc, pick }) {
   )
 }
 
-function Dependencies({ job, pick }) {
+const outcomes = {
+  next: '완료',
+  match: '조건',
+  otherwise: '그 외 결과',
+  empty: '결과 없음',
+  fail: '호출 실패',
+  end: '완료',
+}
+function Dependencies({ job, pick, proc }) {
+  if (job.outcomes)
+    return (
+      <div className="chips" aria-label="실행 조건">
+        <b>실행 조건</b>
+        {job.outcomes.map(({ via, to, rule }, i) => {
+          const next = to && proc.byId.get(to)
+          const label = outcomes[via] + (rule ? ' ' + rule : '') + ' → '
+          return next ? (
+            <button type="button" className="link" key={i} onClick={() => pick(next)}>
+              {label}
+              {next.no} {next.name}
+              <ChevronRight size={12} />
+            </button>
+          ) : (
+            <span key={i}>{label}여기서 종료</span>
+          )
+        })}
+        {job.local_result && <span>이 작업에서만 확인</span>}
+      </div>
+    )
   const refs = job.requires.filter((prior) => !job.sources.some((source) => source.from === prior))
   return (
     <>
@@ -352,7 +380,7 @@ function Reader({ proc, job, pick, openTree }) {
                     ))}
                   </div>
                 )}
-                <Dependencies job={item} pick={(j) => pick(j, true)} />
+                <Dependencies proc={proc} job={item} pick={(j) => pick(j, true)} />
                 <CheckLine job={item} />
                 {item.api && (
                   <details>
@@ -456,7 +484,7 @@ function Task({ proc, job, pick, close }) {
         ) : (
           <BindingList job={job} pick={lookup} prerequisites={false} />
         )}
-        <Dependencies job={job} pick={lookup} />
+        <Dependencies proc={proc} job={job} pick={lookup} />
         <CheckLine job={job} />
       </div>
       <footer className="taskFoot">

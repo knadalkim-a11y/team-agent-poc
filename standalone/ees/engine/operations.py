@@ -1203,6 +1203,11 @@ class OperationsRuntime:
             job = snapshot["job"]
             if tool_connection_required(job):
                 fail("tool_connection_required", TOOL_CONNECTION_MESSAGE)
+            if (
+                any(f["type"] == "files" and f.get("purpose") == "analysis" for f in job.get("inputs", []))
+                and body.get("confirm_file_send") is not True
+            ):
+                fail("file_confirmation_required", "분석에 보낼 원본 파일과 받는 API를 먼저 확인하세요.")
         options_snapshot = await self.service._work_resolve_job_options(actor, run["id"], job["id"])
         kind = self._job_kind(job)
         if job.get("skills"):

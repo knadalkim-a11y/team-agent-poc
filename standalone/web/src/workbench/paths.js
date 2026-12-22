@@ -1,0 +1,332 @@
+// The map is a projection of the saved GSOP and its pinned ports. It never
+// chooses a live path. That receipt comes from the server after each attempt.
+import { newId } from '../actions.js'
+import {
+  linksOf,
+  pin,
+  outputFields,
+  withLinks,
+  valueText,
+  match,
+  labelOf,
+  connName,
+} from '../connections/plan.js'
+import { updateConnections } from '../connections/author.js'
+
+export const STOP = ''
+export const jobOf = (p, k) => p.byId.get(k)
+export const jobName = (p, k, short = false) => {
+  if (!k) return '여기서 종료'
+  const j = jobOf(p, k)
+  return j ? (short ? '' : j.no + ' ') + j.title : '작업을 다시 선택하세요'
+}
+export const canRoute = (def, jobs) =>
+  def.job_order === 'sequential' &&
+  jobs.every(
+    ({ node }) =>
+      !node.api_binding &&
+      (linksOf(node).length || !node.mode || node.mode === 'human') &&
+      node.result_block !== 'change_request',
+  )
+export function project(flow, ops) {
+  const steps = flow.jobs.map(({ node, stage, no }, i) => {
+    const calls = linksOf(node).map((l) => {
+      const op = pin(ops, l)
+      return {
+        l,
+        op,
+        title: connName(l, op),
+        fields: outputFields(l, op).map((f) => ({ ...f, key: f.path, label: labelOf(f), values: [] })),
+      }
+    })
+    const inputs = calls.flatMap(({ l, op }) =>
+      Object.keys(l.inputs).map((name) => {
+        const src = l.inputs[name],
+          f = op?.inputs.find((v) => v.name === name)
+        return { name, label: labelOf(f) || name, src, link: l, f }
+      }),
+    )
+    return {
+      key: node.id,
+      title: node.name,
+      node,
+      no,
+      index: i,
+      stage: flow.stages.findIndex((s) => s.node.id === stage.id) + 1,
+      type: calls.length ? 'api' : 'manual',
+      calls,
+      inputs,
+      outgoing: [],
+    }
+  })
+  const p = {
+    steps,
+    ops,
+    byId: new Map(steps.map((s) => [s.key, s])),
+    stages: flow.stages.map(({ node }, i) => ({
+      key: node.id,
+      name: node.name,
+      steps: steps.filter((s) => s.stage === i + 1),
+    })),
+  }
+  for (const step of steps)
+    for (const arg of step.inputs) {
+      const ref = arg.src.result
+      const producer = ref && jobOf(p, ref.job_id)
+      if (!producer || producer === step) continue
+      const port = producer.calls
+        .find((x) => x.l.id === ref.connection_id)
+        ?.fields.find((f) => f.path === ref.field)
+      producer.outgoing.push({ ...arg, to: step.key, field: port?.label || ref.field })
+    }
+  return p
+}
+export const fieldsFor = (p, k) => jobOf(p, k)?.calls.flatMap((c) => c.fields) || []
+export const following = (p, k) => p.steps[jobOf(p, k)?.index + 1]?.key || STOP
+export const targets = (p, k) => [
+  ...p.steps.slice(jobOf(p, k).index + 1).map((j) => [j.key, jobName(p, j.key)]),
+  [STOP, '여기서 종료'],
+]
+export const policy = (p, k) => {
+  const j = jobOf(p, k)
+  return {
+    mode: following(p, k) ? 'next' : 'end',
+    next: following(p, k),
+    empty: STOP,
+    fail: STOP,
+    otherwise: STOP,
+    rules: [],
+    connection_id: j?.calls.at(-1)?.l.id,
+    ...j?.node.route,
+    local: !!j?.node.local_result,
+  }
+}
+export const selectedCall = (p, k, s = policy(p, k)) =>
+  jobOf(p, k)?.calls.find((x) => x.l.id === s.connection_id)
+export const predicates = (p, k, s) => [
+  ...(selectedCall(p, k, s)?.fields.filter((f) =>
+    ['integer', 'number', 'string', 'boolean'].includes(f.type),
+  ) || []),
+  { key: '', label: '결과 건수', type: 'integer', unit: '건', values: [] },
+]
+export const multiRows = (p, k) => {
+  const c = selectedCall(p, k)
+  return (
+    !!c?.op?.result_path ||
+    Object.values(c?.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
+  )
+}
+export const operators = (f) => [
+  ['eq', '같음'],
+  ['neq', '다름'],
+  ...(f?.type === 'string'
+    ? [
+        ['contains', '포함'],
+        ['notContains', '미포함'],
+      ]
+    : f?.type === 'boolean'
+      ? []
+      : [
+          ['gte', '이상 ≥'],
+          ['gt', '초과 >'],
+          ['lt', '미만 <'],
+          ['lte', '이하 ≤'],
+        ]),
+]
+export function makeCondition(p, k, field, idx = 0, s) {
+  const fields = predicates(p, k, s)
+  const f = fields.find((v) => v.key === field) || fields[0]
+  return {
+    field: f.key,
+    match: 'any',
+    op: f.type === 'string' || f.type === 'boolean' ? 'eq' : 'gte',
+    value: f.type === 'boolean' ? true : f.type === 'string' ? '' : idx + 1,
+    to: following(p, k),
+  }
+}
+export function validatePolicy(p, k) {
+  const s = policy(p, k),
+    job = jobOf(p, k)
+  if (!job?.node.route || s.mode === 'end') return ''
+  if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
+  const labels = new Set(targets(p, k).map(([v]) => v))
+  if ([s.next, s.otherwise, s.empty, s.fail, ...s.rules.map((r) => r.to)].some((id) => !labels.has(id)))
+    return '뒤에 있는 작업을 선택하세요.'
+  const seen = new Set()
+  for (const [i, r] of s.rules.entries()) {
+    const f = predicates(p, k).find((x) => x.key === r.field)
+    if (!f || !operators(f).some(([v]) => v === r.op))
+      return '조건 ' + (i + 1) + '의 결과 항목과 비교 방법을 확인하세요.'
+    if (
+      !match(r.value, f.type) ||
+      (typeof r.value === 'string' && (!r.value.trim() || r.value.trim().length > 240)) ||
+      (!f.key && (r.value < 0 || r.value > 1000))
+    )
+      return '조건 ' + (i + 1) + '의 비교값을 입력하세요.'
+    const key = JSON.stringify([
+      r.field,
+      r.op,
+      typeof r.value === 'string' ? r.value.trim() : r.value,
+      r.field ? r.match : 'any',
+    ])
+    if (seen.has(key)) return '조건 ' + (i + 1) + '과 같은 조건이 위에 있습니다.'
+    seen.add(key)
+  }
+  return ''
+}
+const signs = {
+  eq: '=',
+  neq: '≠',
+  gt: '>',
+  gte: '≥',
+  lt: '<',
+  lte: '≤',
+  contains: '포함',
+  notContains: '미포함',
+}
+export function conditionLabel(r, p, k) {
+  const f = predicates(p, k).find((x) => x.key === r.field)
+  return (
+    (r.field && multiRows(p, k) ? (r.match === 'all' ? '모두 · ' : '하나라도 · ') : '') +
+    (f?.label || '결과 선택') +
+    ' ' +
+    signs[r.op] +
+    ' ' +
+    (valueText(r.value) || '값 입력')
+  )
+}
+export function stepsOut(p, k) {
+  const job = jobOf(p, k),
+    s = policy(p, k)
+  if (!job || s.mode === 'end') return []
+  if (!job.node.route || job.type === 'manual')
+    return [{ id: 'ok', kind: 'ok', to: s.next, text: job.type === 'manual' ? '확인 완료' : '성공' }]
+  const ok =
+    s.mode === 'next'
+      ? [{ id: 'ok', kind: 'ok', to: s.next, text: '성공' }]
+      : [
+          ...s.rules.map((rule, i) => ({
+            id: 'match' + i,
+            kind: 'match',
+            text: conditionLabel(rule, p, k),
+            to: rule.to,
+            rule,
+          })),
+          { id: 'other', kind: 'other', text: '그 외 결과', to: s.otherwise },
+        ]
+  return [
+    ...ok,
+    { id: 'empty', kind: 'empty', to: s.empty, text: '결과 없음' },
+    { id: 'fail', kind: 'fail', to: s.fail, text: '호출 실패' },
+  ]
+}
+export function grouped(p, k) {
+  const groups = []
+  for (const e of stepsOut(p, k)) {
+    if (e.to && !jobOf(p, e.to)) continue
+    let g = groups.find((x) => x.to === e.to)
+    if (!g) {
+      g = { to: e.to, normal: false, list: [] }
+      groups.push(g)
+    }
+    g.list.push(e)
+    if (!['empty', 'fail'].includes(e.kind)) g.normal = true
+  }
+  return groups
+}
+export function graphReachable(p) {
+  const reach = new Set([p.steps[0]?.key])
+  for (const j of p.steps)
+    if (reach.has(j.key)) for (const edge of stepsOut(p, j.key)) if (edge.to) reach.add(edge.to)
+  return reach
+}
+export const fieldsOut = (p, k) => [...new Set(jobOf(p, k).outgoing.map((x) => x.field))]
+export const transfer = (p, k, to) => [
+  ...new Set(
+    jobOf(p, k)
+      .outgoing.filter((x) => x.to === to)
+      .map((x) => x.field),
+  ),
+]
+export function disconnectPorts(def, p, k, only) {
+  for (const { to, link, name } of jobOf(p, k).outgoing) {
+    if (only && (only.link.id !== link.id || only.name !== name || only.to !== to)) continue
+    const consumer = def.nodes[to],
+      all = linksOf(consumer),
+      current = all.find((x) => x.id === link.id)
+    current.inputs[name] = { input: newId('v') }
+    if (!Object.values(current.inputs).some((src) => (src.result || src.table)?.mode === 'each'))
+      delete current.per
+    updateConnections(consumer, withLinks(consumer, all), p.ops)
+  }
+}
+export function writePolicy(def, p, k, part) {
+  const node = def.nodes[k]
+  if (part === null) {
+    delete node.route
+    return
+  }
+  if ('local' in part) {
+    if (part.local) {
+      node.local_result = true
+      disconnectPorts(def, p, k)
+    } else delete node.local_result
+    return
+  }
+  const s = { ...policy(p, k), ...part }
+  const api = jobOf(p, k).type === 'api'
+  if (s.mode === 'end') {
+    disconnectPorts(def, p, k)
+    node.route = { mode: 'end' }
+    return
+  }
+  if (s.mode === 'branch' && (!s.rules.length || 'connection_id' in part))
+    s.rules = [makeCondition(p, k, undefined, 0, s)]
+  node.route = {
+    mode: s.mode,
+    ...(api ? { empty: s.empty, fail: s.fail, connection_id: s.connection_id } : {}),
+    ...(s.mode === 'branch' ? { rules: s.rules, otherwise: s.otherwise } : { next: s.next }),
+  }
+}
+export function compare(value, r) {
+  if (value == null || (typeof value === 'string' && !value.trim())) return false
+  const a = typeof value === 'string' ? value.trim() : value
+  const b = typeof r.value === 'string' ? r.value.trim() : r.value
+  switch (r.op) {
+    case 'eq':
+      return a === b
+    case 'neq':
+      return a !== b
+    case 'gte':
+      return a >= b
+    case 'gt':
+      return a > b
+    case 'lte':
+      return a <= b
+    case 'lt':
+      return a < b
+    case 'contains':
+      return String(a).includes(b)
+    case 'notContains':
+      return !String(a).includes(b)
+    default:
+      return false
+  }
+}
+export function decide(p, k, state, rows = []) {
+  const edges = stepsOut(p, k)
+  const job = jobOf(p, k)
+  if (!edges.length) return { id: 'end', kind: 'end', to: STOP, text: '여기서 종료' }
+  if (state === 'fail' || state === 'empty')
+    return (
+      edges.find((x) => x.id === state) ||
+      (state === 'fail' ? { id: 'fail', kind: 'fail', text: '호출 실패 · 중지', to: STOP } : edges[0])
+    )
+  if (job.type === 'manual') return edges[0]
+  return edges.find((e) => {
+    if (!e.rule) return e.kind === 'other' || e.kind === 'ok'
+    const r = e.rule
+    const values = r.field ? rows.map((row) => row[r.field]) : [rows.length]
+    return values.length > 0 && values[r.match === 'all' ? 'every' : 'some']((a) => compare(a, r))
+  })
+}

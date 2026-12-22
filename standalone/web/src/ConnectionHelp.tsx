@@ -56,6 +56,12 @@ export function ConnectionHelp({ service, actor }: { service: string; actor: str
               허용할 기본 주소와 인증 헤더 이름을 입력하세요. 인증이 없다면 헤더 이름은 Enter로 넘기세요.
               인증이 있으면 HTTPS 주소와 사용자별 환경 변수 이름이 필요합니다.
             </p>
+            <p>
+              원본 파일을 받는 조회 전용 분석 API는 서비스 등록 시 운영자가 경로를 따로 허용해야 합니다.
+              예를 들어 기본 주소 아래의 /analyze만 허용하려면 명령 끝에{' '}
+              <kbd>-FileReadPath '/analyze'</kbd>를 추가하세요. 확인용 첨부와 엑셀 열을 활용하는 조회에는
+              필요하지 않습니다.
+            </p>
           </>
         )}
         <p>

@@ -9,7 +9,7 @@ import json
 import unicodedata
 from copy import deepcopy
 
-from . import api_http
+from . import api_http, attachments, routing, tables
 from .authoring import WorkflowError, _fail
 from .definition import IDENTIFIER, _dump
 
@@ -167,9 +167,19 @@ def _shape(job):
                 _text(name)
                 and isinstance(source, dict)
                 and len(source) == 1
-                and ("constant" in source or _id(source.get("input")) or "result" in source),
+                and ("constant" in source or _id(source.get("input")) or "result" in source or "table" in source),
                 "입력별로 사용할 값을 하나씩 설정하세요.",
             )
+            if "table" in source:
+                ref = source["table"]
+                _require(
+                    isinstance(ref, dict)
+                    and set(ref) == {"input", "field", "mode"}
+                    and _id(ref["input"])
+                    and _id(ref["field"])
+                    and ref["mode"] in ("one", "each", "batch"),
+                    "표의 입력, 열과 전달 방법을 선택하세요.",
+                )
             if "result" not in source:
                 continue
             ref = source["result"]
@@ -185,7 +195,9 @@ def _shape(job):
         if "per" in link:
             _require(
                 link["per"] in ("row", "unique")
-                and any(src.get("result", {}).get("mode") == "each" for src in inputs.values()),
+                and any(
+                    (src.get("result") or src.get("table", {})).get("mode") == "each" for src in inputs.values()
+                ),
                 "각 행을 반복할 때만 조회 단위를 선택할 수 있습니다.",
             )
         for rule in rules:
@@ -212,7 +224,10 @@ def shape_error(job):
 
 
 def _validate_fields(job, link, op, ports, eligible):
-    _require(op["method"] in api_http.READ_METHODS, "변경 API는 별도 변경 요청 작업에 연결해 주세요.")
+    _require(
+        op["method"] in api_http.READ_METHODS or attachments.analysis(op),
+        "변경 API는 별도 변경 요청 작업에 연결해 주세요.",
+    )
     output = {f["path"]: f["type"] for f in op["fields"] if f["path"] in link["outputs"]}
     _require(len(output) == len(link["outputs"]), "API 버전에 없는 결과 항목입니다.")
     fields = {p["name"]: p for p in op["inputs"]}
@@ -221,11 +236,16 @@ def _validate_fields(job, link, op, ports, eligible):
         and all(not f["required"] or name in link["inputs"] for name, f in fields.items()),
         "API 필수 입력과 버전을 확인하세요.",
     )
-    local = {v["id"]: v["type"] for v in job.get("inputs", [])}
+    local = {v["id"]: v["type"] for v in job.get("inputs", []) if "columns" not in v}
     repeat = None
     for name, src in link["inputs"].items():
         target = fields[name]["type"]
-        if "constant" in src:
+        if fields[name].get("in") == "file":
+            ok = any(
+                f.get("type") == "files" and f.get("purpose") == "analysis" and src.get("input") == f["id"]
+                for f in job.get("inputs", [])
+            )
+        elif "constant" in src:
             value = src["constant"]
             ok = api_http.valid_input(fields[name], value) and (not isinstance(value, str) or bool(value.strip()))
         elif "input" in src:
@@ -237,6 +257,23 @@ def _validate_fields(job, link, op, ports, eligible):
                 "boolean": ("boolean",),
                 "object": ("json_object",),
             }.get(target, ())
+        elif "table" in src:
+            ref = src["table"]
+            column = next(
+                (
+                    c
+                    for f in job.get("inputs", [])
+                    if f["id"] == ref["input"]
+                    for c in f.get("columns", [])
+                    if c["key"] == ref["field"]
+                ),
+                None,
+            )
+            ok = column and (target == "array" if ref["mode"] == "batch" else _compatible(column["type"], target))
+            if ref["mode"] == "each":
+                key = (None, ref["input"])
+                _require(repeat in (None, key), "반복할 입력은 같은 표의 열을 선택하세요.")
+                repeat = key
         else:
             ref = src["result"]
             key = (ref["job_id"], ref["connection_id"])
@@ -254,6 +291,8 @@ def _validate_fields(job, link, op, ports, eligible):
                 _require(repeat in (None, key), "반복할 입력은 같은 목록에서 선택하세요.")
                 repeat = key
         _require(ok, "입력과 결과의 자료형을 확인하세요.")
+    if attachments.analysis(op):
+        _require(repeat is None, "원본 파일은 분석 한 번에만 전달하세요.")
     for rule in link.get("filters", []):
         kind = output.get(rule["field"])
         op_name = rule["op"]
@@ -360,6 +399,7 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                     )
                 _validate_fields(job, link, op, ports, eligible)
                 resolved.append((link, op))
+            routing.validate_types(job, ports)
             if not for_new and (issue := required_output_error(job, resolved)):
                 result.append(issue)
         except WorkflowError as exc:
@@ -419,7 +459,7 @@ class ReadGroup:
         for ref in self.references:
             op = self.runtime._api_operation(db, ref, groups)
             _require(
-                op["method"] in api_http.READ_METHODS,
+                op["method"] in api_http.READ_METHODS or attachments.analysis(op),
                 "변경 요청은 별도로 승인해 주세요.",
                 "request_confirmation_required",
             )
@@ -524,8 +564,14 @@ class ReadGroup:
                 _require(src["input"] in inputs, "실행할 때 사용할 값을 입력하세요.", "api_input_required")
                 fixed[name] = inputs[src["input"]]
             else:
-                ref = src["result"]
-                source = available.get((ref["job_id"], ref["connection_id"]))
+                if "table" in src:
+                    ref = src["table"]
+                    field = next(v for v in self.job["inputs"] if v["id"] == ref["input"])
+                    source = tables.source(field, inputs.get(field["id"]))
+                    _require(source, "표의 행과 입력 형식을 다시 확인하세요.", "table_input_required")
+                else:
+                    ref = src["result"]
+                    source = available.get((ref["job_id"], ref["connection_id"]))
                 _require(
                     source and source["status"] in ("succeeded", "skipped"),
                     "먼저 조회에 성공한 결과를 선택하세요.",
@@ -657,13 +703,24 @@ class ReadGroup:
                     # All repeating inputs share the same row axis. A batch or scalar
                     # input may have a different origin and must not affect the count.
                     first = next(
-                        k for k, src in link["inputs"].items() if src.get("result", {}).get("mode") == "each"
+                        k
+                        for k, src in link["inputs"].items()
+                        if (src.get("result") or src.get("table", {})).get("mode") == "each"
                     )
                     meta["source_count"] = len(origins[first])
                 result["call_count"] += 1
                 data["requests"].append(meta)
                 try:
-                    reply = clean(await api_http.invoke_http(op, values, actor, outputs=link["outputs"]))
+                    if file := attachments.file_field(op):
+                        field_id = link["inputs"][file["name"]]["input"]
+                        field = next(f for f in self.job["inputs"] if f["id"] == field_id)
+                        with self.service._db() as db:
+                            parts = attachments.for_send(
+                                db, actor, attempt["run_id"], field, values[file["name"]]
+                            )
+                        reply = clean(await api_http.invoke_analysis(op, values, actor, parts, link["outputs"]))
+                    else:
+                        reply = clean(await api_http.invoke_http(op, values, actor, outputs=link["outputs"]))
                 except WorkflowError as exc:
                     reply = {
                         "status": "unknown" if exc.code == "api_io_unknown" else "failed",

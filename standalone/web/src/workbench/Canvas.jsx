@@ -26,6 +26,8 @@ import {
   ChevronsDownUp,
   SlidersHorizontal,
   Ellipsis,
+  Play,
+  GitBranch,
 } from 'lucide-react'
 import { cls, num, IconBtn, Btn, JobIcon, Flag, SearchBox } from './Controls.jsx'
 import { makeKey, linksOf, outputFields, valueText, filterOps } from '../connections/plan.js'
@@ -394,7 +396,7 @@ export function Outline({ flow, model, selected, select, relocate, addStage, add
   )
 }
 
-function Card({ step, model, selected, select, openPicker, addTask, relocate }) {
+function Card({ step, model, selected, select, openPicker, addTask, relocate, testOne }) {
   const { node: t, stage: s, no } = step
   const active = t.id === selected
   const links = linksOf(t),
@@ -436,6 +438,15 @@ function Card({ step, model, selected, select, openPicker, addTask, relocate }) 
           ) : manual ? (
             <span className="direct">직접 수행</span>
           ) : null}
+          {testOne && (
+            <IconBtn
+              className="cardTestInline"
+              small
+              icon={Play}
+              label={no + ' 작업만 시험'}
+              onClick={() => testOne(t.id)}
+            />
+          )}
           <IconBtn small icon={Ellipsis} label={no + ' 작업 설정'} onClick={open} />
         </div>
         {links.length > 0 && (
@@ -601,6 +612,9 @@ export function Canvas(props) {
           onClick={toggleLeft}
         />
         <h2>작업 흐름</h2>
+        {props.pathView && (
+          <IconBtn small icon={GitBranch} label="실행 경로 보기" onClick={props.pathView} />
+        )}
         <span className="fill" />
         <button className="layout-switch" aria-pressed={compact} onClick={() => simplify(!compact)}>
           {compact ? <LayoutList size={16} /> : <Rows3 size={16} />}
@@ -658,6 +672,14 @@ export function Canvas(props) {
                       onClick={() => collapse(open ? [...fold, s.id] : fold.filter((id) => id !== s.id))}
                     />
                   </div>
+                  {props.testStage && items.length > 0 && (
+                    <IconBtn
+                      small
+                      icon={Play}
+                      label={no + '단계 시험'}
+                      onClick={() => props.testStage(items[0].node.id)}
+                    />
+                  )}
                   <span className="phase-total">작업 {items.length}개</span>
                   <span className="ruler" />
                   <IconBtn small icon={Ellipsis} label={no + '단계 편집'} onClick={() => select(s.id)} />

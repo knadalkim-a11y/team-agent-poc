@@ -86,7 +86,19 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
     bridge.memory.tryWindow ??= newId('try')
     return bridge.memory.tryWindow
   })
-  const trialKey = trial ? { try_window: windowKey } : {}
+  const trialKey = trial ? { try_window: windowKey, trial_scope: action.trialScope } : {}
+  const previewStages =
+    !trial || !action.trialScope
+      ? flow.stages
+      : flow.stages
+          .map((stage) => ({
+            ...stage,
+            items: stage.items.filter(
+              (j) =>
+                action.trialScope.id === (action.trialScope.kind === 'job' ? j.node.id : stage.node.id),
+            ),
+          }))
+          .filter((stage) => stage.items.length)
   const previous = useLoad(
     async (signal) => {
       if (!trial || (needFactory && !factory)) return null
@@ -295,13 +307,18 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           )}
           <div className="aList">
             <div className="row">
-              <h3>작업 순서</h3>
+              <h3>
+                {action.trialScope
+                  ? '시험 범위 · ' + (action.trialScope.kind === 'job' ? '이 작업만' : '이 단계만')
+                  : '작업 순서'}
+              </h3>
               <span className="grow" />
               <small>
-                {flow.stages.length}단계 · 작업 {flow.jobs.length}개
+                {previewStages.length}단계 · 작업{' '}
+                {previewStages.reduce((sum, s) => sum + s.items.length, 0)}개
               </small>
             </div>
-            {flow.stages.map((s) => (
+            {previewStages.map((s) => (
               <details key={s.node.id} className="aDetails">
                 <summary>
                   {s.no}단계　{s.node.name} · {s.items.length}개
@@ -401,6 +418,7 @@ function Run(props) {
   const progress = run.progress
   const initial =
     jobs.find((j) => j.node.id === action.jobId) ||
+    jobs.find((j) => j.node.id === run.path?.current) ||
     jobs.find((j) => !['completed', 'excluded'].includes(run.jobs[j.node.id]?.status)) ||
     jobs[0]
   const [jid, setId] = useState(initial?.node.id)
@@ -432,7 +450,7 @@ function Run(props) {
           last.no +
           ' ' +
           last.name +
-          '까지 ' +
+          (run.path ? '까지 선택되는 경로에서 최대 ' : '까지 ') +
           plan.length +
           '개 작업의 API를 실제로 조회합니다. ' +
           (last.wait ? '마지막 결과는 담당자가 확인해야 합니다. ' : '') +
@@ -451,6 +469,9 @@ function Run(props) {
             request.setNotice('연속 조회를 중단했습니다. 실행된 결과는 기록에 남습니다.')
             return
           }
+          if (live.path && !live.path.current) break
+          if (live.path && live.jobs[item.id]?.status === 'excluded') continue
+          if (live.path && item.id !== live.path.current) break
           if (readSequence(live, jobs, item.id)[0]?.id !== item.id)
             throw Error('현재 상태를 확인한 후 다시 실행하세요.')
           setId(item.id)
@@ -557,7 +578,13 @@ function Run(props) {
           labels={[
             run.system_id,
             run.factory?.name,
-            trial ? '시험 회차' : '게시 ' + run.version + '판',
+            trial
+              ? run.trial_scope?.kind === 'job'
+                ? '이 작업만 시험'
+                : run.trial_scope?.kind === 'stage'
+                  ? '이 단계만 시험'
+                  : '시험 회차'
+              : '게시 ' + run.version + '판',
             categories[run.definition.category],
             date(run.created_at),
           ]}
@@ -588,6 +615,42 @@ function Run(props) {
             저장한 초안과 다른 판의 시험입니다. 편집으로 돌아가 처음부터 시험할 수 있습니다.
           </div>
         )}
+        {run.path && (
+          <div className="livePath78" aria-label="선택된 실행 경로">
+            {run.path.receipts.map((r) => {
+              const job = jobs.find((j) => j.node.id === r.job_id)
+              return (
+                <button className="link" key={r.job_id} onClick={() => pick(r.job_id)}>
+                  {job?.no} {job?.node.name}
+                  <small>
+                    {r.via === 'match'
+                      ? '조건 ' + r.rule + ' 일치'
+                      : {
+                          fail: '호출 실패',
+                          empty: '결과 없음',
+                          otherwise: '그 외 결과',
+                          end: '종료',
+                          next: '완료',
+                          private: '처리됨',
+                        }[r.via]}
+                  </small>{' '}
+                  →
+                </button>
+              )
+            })}
+            {run.path.current ? (
+              <button className="link" onClick={() => pick(run.path.current)}>
+                현재 · {run.definition.nodes[run.path.current].name}
+              </button>
+            ) : run.path.boundary ? (
+              <span>시험 범위 밖 · {run.definition.nodes[run.path.boundary].name} 실행 안 함</span>
+            ) : run.path.unavailable ? (
+              <strong>선택한 작업의 공장 조건을 확인하세요.</strong>
+            ) : (
+              <strong>{progress.remaining ? '확인 필요' : '여기서 종료'}</strong>
+            )}
+          </div>
+        )}
         {offline && (
           <div className="aMessage err" role="alert">
             회차를 갱신하지 못했습니다. 입력은 유지됩니다. 연결을 확인하고 회차를 새로고침하세요.
@@ -598,7 +661,7 @@ function Run(props) {
             {!allExcluded && (
               <progress
                 aria-label="업무 진행률"
-                value={progress.completed + progress.confirmed_partial}
+                value={progress.completed + progress.confirmed_partial + (progress.handled || 0)}
                 max={Math.max(1, progress.total)}
               />
             )}

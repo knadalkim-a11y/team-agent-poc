@@ -32,6 +32,20 @@ def _operation(op):
     }
 
 
+def _outcomes(job, following):
+    """Public navigation only. Never project rule operands, files or API answers."""
+    rule = job.get("route")
+    if not rule:
+        return [{"via": "next", "to": following}]
+    if rule["mode"] == "end":
+        return [{"via": "end", "to": ""}]
+    choices = [{"via": "match", "rule": i, "to": item["to"]} for i, item in enumerate(rule.get("rules", []), 1)]
+    for key in ("next", "otherwise", "empty", "fail"):
+        if key in rule:
+            choices.append({"via": key, "to": rule[key]})
+    return choices
+
+
 class _Graph:
     """All lookups, including the version cache, live for one SQLite read."""
 
@@ -83,7 +97,13 @@ class _Graph:
                 item["kind"] = source["context"]
             elif "input" in source and source["input"] in local:
                 field = local[source["input"]]
-                item.update(kind="input", label=field.get("name") or field["id"])
+                item.update(kind="input", label=field.get("name") or field.get("label") or field["id"])
+            elif "table" in source:
+                field = local.get(source["table"]["input"], {})
+                item.update(
+                    kind="input",
+                    label="엑셀·CSV · " + (field.get("name") or field.get("label") or arg.get("label") or name),
+                )
             elif "result" in source:
                 result = source["result"]
                 prior = nodes.get(result["job_id"]) if result["job_id"] in deps else None
@@ -123,6 +143,9 @@ class _Graph:
         nodes = definition["nodes"]
         root = next(node for node in nodes.values() if node["type"] == "p")
         stages = []
+        routed = any("route" in node for node in nodes.values())
+        order = [key for stage in root["children"] for key in nodes[stage]["children"]]
+        following = dict(zip(order, order[1:] + [""]))
         for stage_id in root["children"]:
             stage = nodes[stage_id]
             jobs = []
@@ -140,6 +163,10 @@ class _Graph:
                     "deps": sorted(deps),
                     "block": job.get("result_block", "human_confirm"),
                 }
+                if routed:
+                    item["outcomes"] = _outcomes(job, following[job_id])
+                if job.get("local_result"):
+                    item["local_result"] = True
                 if job.get("api_connections"):
                     item["connections"] = [
                         {**self._binding(dict(job, api_binding=link), nodes, deps), "connection_id": link["id"]}
@@ -150,7 +177,9 @@ class _Graph:
                 elif job.get("api_binding"):
                     item["api"] = self._binding(job, nodes, deps)
                 else:
-                    item["inputs"] = [field.get("name") or field["id"] for field in job.get("inputs", [])]
+                    item["inputs"] = [
+                        field.get("name") or field.get("label") or field["id"] for field in job.get("inputs", [])
+                    ]
                 jobs.append(item)
             stages.append({**_pick(stage, "id", "name"), "jobs": jobs, "instructions": _guidance(stage)})
         return {

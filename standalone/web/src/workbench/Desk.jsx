@@ -23,12 +23,17 @@ import {
 import { useMedia } from '../shared.jsx'
 import { useConfirmation } from '../Confirmation'
 import { Message } from '../ActionUI.jsx'
-import { appendNode, outline, checkFlow } from '../actions.js'
+import { appendNode, outline, checkFlow, newId } from '../actions.js'
 import { categories } from '../model.js'
 import { issuesFor, updateConnections } from '../connections/author.js'
 import { linksOf, makeKey, pin, sourcesFor, withLinks, outputFields } from '../connections/plan.js'
 import { Surface, Btn, IconBtn, Select, Toggle, Editable, Flag, cls } from './Controls.jsx'
 import { Outline, Canvas } from './Canvas.jsx'
+import { Rules, RuleTabs } from './Rules.jsx'
+import { RouteCanvas } from './Routes.jsx'
+import { Trial, TrialHistory } from './Trial.jsx'
+import { canRoute, project, validatePolicy } from './paths.js'
+import './paths.css'
 import { Lookup, ApiPicker } from './Lookup.jsx'
 import { EditWanted } from './Start.jsx'
 import { coverage, plan, freshLink, keyOf } from './live.js'
@@ -262,6 +267,30 @@ export default function Desk({
   const [cid, focus] = useState('')
   const [records, remember] = useState(new Map())
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
+  const p = useMemo(() => project(flow, ops), [flow, ops])
+  const supported = !!p.steps.length && canRoute(def, flow.jobs)
+  const configured = p.steps.some((j) => j.node.route)
+  const [map, showMap] = useState(configured)
+  const [pane, choosePane] = useState(configured && !initialLink ? 'path' : 'api')
+  const [compact, simplify] = useState(false)
+  const [drawData, dataLines] = useState(true)
+  const [simulation, simulate] = useState(null)
+  const [history, showHistory] = useState(false)
+  const [localId] = useState(() => newId('trial'))
+  const recordKey = saved?.id || localId
+  function retain(item) {
+    bridge.memory.trials = [{ ...item, key: recordKey }, ...(bridge.memory.trials || [])].slice(0, 20)
+  }
+  function startScope(kind, key, scenario = '') {
+    guard(() => simulate({ kind, key, scenario }))
+  }
+  const testOne = supported ? (key) => startScope('job', key) : null
+  const testStage = supported ? (key) => startScope('stage', key) : null
+  function setPane(which) {
+    choosePane(which)
+    if (which === 'path') showMap(true)
+    panel.current?.scrollTo(0, 0)
+  }
   const ask = useConfirmation()
   const panel = useRef()
   const stage = flow.stages.find((x) => x.node.id === selected)
@@ -286,6 +315,9 @@ export default function Desk({
         .map((v) => v.result.field),
     ),
   )
+  if (link && node?.route?.connection_id === link.id) {
+    for (const r of node.route.rules || []) if (r.field) locked.add(r.field)
+  }
   const target =
     !!step &&
     !node.api_binding &&
@@ -338,6 +370,7 @@ export default function Desk({
   function select(id, linkId = '') {
     guard(() => {
       pick(id)
+      if (linkId || !map) choosePane('api')
       focus(linkId)
       switchTo('task')
       setForward(null)
@@ -346,6 +379,7 @@ export default function Desk({
   }
   function openPicker(id, src = null) {
     guard(() => {
+      choosePane('api')
       const n = def.nodes[id]
       if (
         !n ||
@@ -371,6 +405,13 @@ export default function Desk({
   function choose(operation) {
     if (!target) return
     const options = sourcesFor(flow.jobs.slice(0, idx), node, links.length, ops)
+    if (node.inputs?.some((f) => f.purpose === 'evidence')) {
+      request.setError(
+        '이 작업은 확인용 파일을 받습니다. 파일 첨부를 해제하거나 별도 조회 작업을 사용하세요.',
+      )
+      return
+    }
+    choosePane('api')
     patch(freshLink(operation, options, forward))
     switchTo('task')
     expose()
@@ -389,6 +430,8 @@ export default function Desk({
     change((d) => {
       const n = d.nodes[node.id]
       updateConnections(n, withLinks(n, list), ops)
+      if (n.route?.connection_id && !list.some((l) => l.id === n.route.connection_id)) delete n.route
+      if (!list.length) delete n.local_result
     })
   }
   function apply(result) {
@@ -408,7 +451,12 @@ export default function Desk({
       locked.size ||
       !(await ask(
         '작업에서 API를 분리할까요?',
-        op.name + '의 연결을 초안에서 제거합니다. 등록된 API와 기존 실행 기록은 유지합니다.',
+        op.name +
+          '의 연결을 초안에서 제거합니다. ' +
+          (node.route?.connection_id === link.id
+            ? '이 API를 기준으로 한 실행 조건도 초기화합니다. '
+            : '') +
+          '등록된 API와 기존 실행 기록은 유지합니다.',
         '분리',
         true,
       ))
@@ -436,6 +484,7 @@ export default function Desk({
       }, true)
       focus('')
       setForward(source || null)
+      choosePane('api')
       switchTo(source ? 'picker' : 'task')
       expose()
     })
@@ -463,7 +512,9 @@ export default function Desk({
       previous.children = previous.children.filter((k) => k !== id)
       owner.children.splice(to ? owner.children.indexOf(to) : owner.children.length, 0, id)
       d.nodes[id].parent = owner.id
+      const newMap = project(outline(d), ops)
       if (
+        newMap.steps.some((j) => validatePolicy(newMap, j.key)) ||
         issuesFor(outline(d).jobs, ops).length ||
         checkFlow(d).errors.some((e) => e.message.includes('순환'))
       ) {
@@ -473,7 +524,33 @@ export default function Desk({
       change((next) => Object.assign(next, d))
     })
   }
-  const common = { flow, model, selected, select, openPicker, relocate, addTask, addStage }
+  const common = {
+    flow,
+    model,
+    selected,
+    select,
+    openPicker,
+    relocate,
+    addTask,
+    addStage,
+    testOne,
+    testStage,
+    pathView: supported
+      ? () =>
+          guard(() => {
+            showMap(true)
+            choosePane('path')
+          })
+      : null,
+  }
+  const current = step?.node.id || stage?.items[0]?.node.id || p.steps[0]?.key
+  const showRules = supported && step && !draft && view === 'task'
+  const toggleLeft = () => guard(() => (small ? slide('left') : setLeft(!left)))
+  const maximize = () =>
+    guard(() => {
+      setLeft(!left && !right)
+      setRight(!left && !right)
+    })
   const report = step ? coverage(node, model) : null
   const patchNode = (values) => change((d) => Object.assign(d.nodes[node.id], values))
   const changeDoc = (values) => change((d) => Object.assign(d, values))
@@ -492,6 +569,7 @@ export default function Desk({
       title="업무 절차"
       back={back}
       register={openRegistration}
+      history={supported ? () => guard(() => showHistory(true)) : null}
       status={
         <>
           <small className="hide-narrow">
@@ -568,7 +646,12 @@ export default function Desk({
             >
               <span>초안 </span>저장
             </Btn>
-            <Btn className="run" icon={Play} disabled={controlsDisabled} onClick={() => commit(trial)}>
+            <Btn
+              className="run"
+              icon={Play}
+              disabled={controlsDisabled}
+              onClick={() => (supported ? startScope('all', current) : commit(trial))}
+            >
               시험 실행
             </Btn>
             <Btn
@@ -612,28 +695,64 @@ export default function Desk({
             <button className="scrim" aria-label="패널 닫기" onClick={() => guard(() => slide(''))} />
           )}
           {hasLeft && <Outline {...common} drawer={small} paste={() => guard(paste)} />}
-          <Canvas
-            {...common}
-            left={hasLeft}
-            right={hasRight}
-            phone={phone}
-            toggleLeft={() => guard(() => (small ? slide('left') : setLeft(!left)))}
-            toggleRight={expose}
-            maximize={() =>
-              guard(() => {
-                setLeft(!left && !right)
-                setRight(!left && !right)
-              })
-            }
-            edges={() =>
-              guard(() => {
-                switchTo('edges')
-                expose()
-              })
-            }
-          />
+          {supported && map ? (
+            <RouteCanvas
+              {...{
+                p,
+                flow: p,
+                current,
+                startScope,
+                testOne,
+                testStage,
+                left: hasLeft,
+                right: hasRight,
+                focus: !hasLeft && !hasRight,
+                toggleLeft,
+                toggleRight: expose,
+                toggleFocus: maximize,
+                collapsed: compact,
+                compact: simplify,
+                links: drawData,
+                showLinks: dataLines,
+                select: (id, next) =>
+                  guard(() => {
+                    select(id)
+                    choosePane(next || 'path')
+                  }),
+                edit: () =>
+                  guard(() => {
+                    showMap(false)
+                    choosePane('api')
+                  }),
+              }}
+            />
+          ) : (
+            <Canvas
+              {...common}
+              left={hasLeft}
+              right={hasRight}
+              phone={phone}
+              toggleLeft={() => guard(() => (small ? slide('left') : setLeft(!left)))}
+              toggleRight={expose}
+              maximize={() =>
+                guard(() => {
+                  setLeft(!left && !right)
+                  setRight(!left && !right)
+                })
+              }
+              edges={() =>
+                guard(() => {
+                  switchTo('edges')
+                  expose()
+                })
+              }
+            />
+          )}
           {hasRight && (
-            <aside className={cls('inspector', phone && 'open-sheet')} aria-label={context}>
+            <aside
+              className={cls('inspector', phone && 'open-sheet', showRules && 'rules78')}
+              aria-label={context}
+            >
               <div className="strip">
                 {(view !== 'task' || draft) && (
                   <IconBtn icon={ChevronLeft} label="작업 설정으로" onClick={cancel} />
@@ -718,96 +837,151 @@ export default function Desk({
                         </>
                       )}
                     </section>
-                    {!draft && target && report?.gaps.length > 0 && (
-                      <section className="live-gap">
-                        <b>
-                          <AlertCircle size={15} />
-                          {report.missing.length ? '가져오지 못한 항목' : '값이 비어 있는 항목'}
-                        </b>
-                        <p>{report.gaps.join(' · ')}</p>
-                        <div className="horizontal">
-                          <Btn small onClick={() => openPicker(node.id)}>
-                            API 찾기
-                          </Btn>
-                          <Btn
-                            small
-                            className="flat"
-                            onClick={() =>
-                              patchNode({
-                                manual_outputs: [...report.manual, ...report.gaps],
-                                human_confirmation: true,
-                                confirmation_note_required: true,
-                              })
-                            }
-                          >
-                            직접 확인으로 지정
-                          </Btn>
-                        </div>
-                      </section>
-                    )}
-                    {target && op ? (
-                      <Lookup
-                        key={link.id}
+                    {showRules && <RuleTabs pane={pane} setPane={setPane} api={!!links.length} />}
+                    {showRules && pane !== 'api' ? (
+                      <Rules
                         {...{
-                          op,
-                          model,
-                          prior,
-                          link,
-                          step,
-                          forward,
-                          apply,
-                          cancel,
-                          draft,
-                          locked,
-                          request,
-                          bridge,
-                          record,
-                          openPicker,
+                          p,
+                          k: node.id,
+                          pane,
+                          setPane,
+                          change,
+                          select,
+                          patch: patchNode,
+                          api: (id) => {
+                            if (id) focus(id)
+                            setPane('api')
+                          },
                         }}
-                        apiTest={!!register}
-                        patch={patch}
-                        choose={select}
-                        remove={disconnect}
-                        navigate={(id, src) =>
-                          id === 'new' ? addTask(node.parent, node.id, src) : openPicker(id, src)
-                        }
                       />
                     ) : (
-                      step &&
-                      !(target && report?.gaps.length) && (
-                        <div className="unwired">
-                          <h3>{target ? 'API로 조회하기' : '상세 작업 설정'}</h3>
-                          <p>
-                            {target
-                              ? node.requested_outputs?.length
-                                ? '필요한 결과 · ' + node.requested_outputs.join(' · ')
-                                : '조회할 정보가 있으면 등록된 API에서 찾을 수 있습니다.'
-                              : '기존 연결과 실행 조건을 유지합니다. 상세 편집에서 확인하세요.'}
-                          </p>
-                          {target ? (
-                            <Btn primary icon={Plus} onClick={() => openPicker(node.id)}>
-                              API 추가
-                            </Btn>
-                          ) : (
-                            <Btn onClick={advancedMode}>상세 편집 열기</Btn>
-                          )}
-                        </div>
-                      )
+                      <>
+                        {!draft && target && report?.gaps.length > 0 && (
+                          <section className="live-gap">
+                            <b>
+                              <AlertCircle size={15} />
+                              {report.missing.length ? '가져오지 못한 항목' : '값이 비어 있는 항목'}
+                            </b>
+                            <p>{report.gaps.join(' · ')}</p>
+                            <div className="horizontal">
+                              <Btn small onClick={() => openPicker(node.id)}>
+                                API 찾기
+                              </Btn>
+                              <Btn
+                                small
+                                className="flat"
+                                onClick={() =>
+                                  patchNode({
+                                    manual_outputs: [...report.manual, ...report.gaps],
+                                    human_confirmation: true,
+                                    confirmation_note_required: true,
+                                  })
+                                }
+                              >
+                                직접 확인으로 지정
+                              </Btn>
+                            </div>
+                          </section>
+                        )}
+                        {target && op ? (
+                          <Lookup
+                            key={link.id}
+                            {...{
+                              op,
+                              model,
+                              prior,
+                              link,
+                              step,
+                              forward,
+                              apply,
+                              cancel,
+                              draft,
+                              locked,
+                              request,
+                              bridge,
+                              record,
+                              openPicker,
+                            }}
+                            apiTest={!!register}
+                            patch={patch}
+                            choose={select}
+                            remove={disconnect}
+                            navigate={(id, src) =>
+                              id === 'new' ? addTask(node.parent, node.id, src) : openPicker(id, src)
+                            }
+                          />
+                        ) : (
+                          step &&
+                          !(target && report?.gaps.length) && (
+                            <div className="unwired">
+                              <h3>{target ? 'API로 조회하기' : '상세 작업 설정'}</h3>
+                              <p>
+                                {target
+                                  ? node.requested_outputs?.length
+                                    ? '필요한 결과 · ' + node.requested_outputs.join(' · ')
+                                    : '조회할 정보가 있으면 등록된 API에서 찾을 수 있습니다.'
+                                  : '기존 연결과 실행 조건을 유지합니다. 상세 편집에서 확인하세요.'}
+                              </p>
+                              {target ? (
+                                <Btn primary icon={Plus} onClick={() => openPicker(node.id)}>
+                                  API 추가
+                                </Btn>
+                              ) : (
+                                <Btn onClick={advancedMode}>상세 편집 열기</Btn>
+                              )}
+                            </div>
+                          )
+                        )}
+                        {!draft && (target || stage) ? (
+                          <Details
+                            {...{ node, step, ops, remove, shift, addTask, report }}
+                            patch={patchNode}
+                            advanced={advancedMode}
+                            siblings={def.nodes[node.parent].children}
+                          />
+                        ) : null}
+                      </>
                     )}
-                    {!draft && (target || stage) ? (
-                      <Details
-                        {...{ node, step, ops, remove, shift, addTask, report }}
-                        patch={patchNode}
-                        advanced={advancedMode}
-                        siblings={def.nodes[node.parent].children}
-                      />
-                    ) : null}
                   </div>
                 )}
               </div>
+              {showRules && pane !== 'api' && (
+                <div className="pathFoot">
+                  <Btn className="flat" onClick={closePanel}>
+                    닫기
+                  </Btn>
+                  <div className="fill" />
+                  <Btn primary icon={Play} onClick={() => testOne(node.id)}>
+                    이 작업만 시험
+                  </Btn>
+                </div>
+              )}
             </aside>
           )}
         </div>
+        {history && (
+          <TrialHistory
+            items={(bridge.memory.trials || []).filter((row) => row.key === recordKey)}
+            close={() => showHistory(false)}
+            start={() => {
+              showHistory(false)
+              startScope('all', current)
+            }}
+          />
+        )}
+        {simulation && (
+          <Trial
+            p={p}
+            remember={retain}
+            initial={simulation}
+            close={() => simulate(null)}
+            real={(scope) => {
+              simulate(null)
+              commit(() => trial(scope))
+            }}
+            errors={errors}
+          />
+        )}
       </div>
     </Surface>
   )
