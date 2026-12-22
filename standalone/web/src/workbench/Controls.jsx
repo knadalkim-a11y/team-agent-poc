@@ -1,4 +1,4 @@
-import { Search, ShieldCheck, UserRound } from 'lucide-react'
+import { Search, ShieldCheck, UserRound, History } from 'lucide-react'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { Braces, ChevronDown, Workflow, Pencil, X } from 'lucide-react'
 import logo from '../logo.svg'
@@ -61,13 +61,14 @@ export function Select({ label, options, value, onChange, className, children, .
     </span>
   )
 }
-export function Toggle({ value, onChange, label }) {
+export function Toggle({ value, onChange, label, disabled }) {
   return (
     <button
       className="switch"
       type="button"
       role="switch"
       aria-checked={value}
+      disabled={disabled}
       aria-label={label}
       onClick={() => onChange(!value)}
     >
@@ -161,7 +162,7 @@ export function Editable({
 
 // Keep the editor and the full-page API workbench in different focus scopes.
 // Returning from registration never unmounts the procedure under construction.
-export function Surface({ title, api = false, back, register, status, children }) {
+export function Surface({ title, api = false, back, register, status, history, headerScope, children }) {
   const ref = useRef()
   useLayoutEffect(() => {
     if (!api) return
@@ -191,7 +192,14 @@ export function Surface({ title, api = false, back, register, status, children }
               <Braces /> API 등록
             </button>
           )}
+          {history && (
+            <button type="button" className="trialHistory78" onClick={history} aria-label="시험 기록">
+              <History />
+              <span>시험 기록</span>
+            </button>
+          )}
         </nav>
+        {headerScope}
         <div className="top-end">
           {status}
           <IconBtn icon={X} label="닫기" onClick={back} />
@@ -214,7 +222,7 @@ export function Surface({ title, api = false, back, register, status, children }
       {content}
     </dialog>
   ) : (
-    <div className="wb76" aria-label={title}>
+    <div className="wb76 wb77" aria-label={title}>
       {content}
     </div>
   )

@@ -1,6 +1,7 @@
 import { useConfirmation } from './Confirmation'
 import React, { useState } from 'react'
 import { Save } from 'lucide-react'
+import { FileField } from './workbench/Files.jsx'
 import { Modal } from './shared.jsx'
 import { Field, Message, useLoad } from './ActionUI.jsx'
 import {
@@ -23,7 +24,7 @@ const labels = {
   json_object: 'JSON 객체',
 }
 function Input({ field, value, savedValue, change, people, options }) {
-  const label = (field.name || field.id) + (field.required ? ' *' : '')
+  const label = (field.name || field.label || field.id) + (field.required ? ' *' : '')
   const values = (options || field.options || []).map((v) => {
     const id = optionValue(v)
     return [id, v?.label || v?.name || String(id)]
@@ -115,6 +116,16 @@ export function JobInput({
   const { field } = props
   const savedValue = baseline[field.id]
   const value = Object.hasOwn(values, field.id) ? values[field.id] : savedValue
+  if (field.columns || field.type === 'files') return <FileField {...{ run, value, ...props }} />
+  if (field.trial_source)
+    return (
+      <div className="aStack">
+        <p className="aHint">
+          앞 작업은 실행하지 않습니다. ‘{field.trial_source.name}’ 결과 대신 사용할 값을 넣으세요.
+        </p>
+        <Input {...props} value={value} savedValue={savedValue} />
+      </div>
+    )
   if (
     !field.options_source ||
     field.options_source === 'manual' ||

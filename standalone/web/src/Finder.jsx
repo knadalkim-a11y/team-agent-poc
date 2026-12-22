@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Braces, ClipboardList, History, ListChecks, Search } from 'lucide-react'
+import { ArrowRight, Braces, ClipboardList, History, ListChecks, PlayCircle, Search } from 'lucide-react'
 import { useWork, Modal } from './shared.jsx'
-import { categories, statusName } from './model.js'
+import { categories, closed, statusName } from './model.js'
 
 const normalize = (text) => text.normalize('NFC').trim().toLocaleLowerCase('ko').replace(/\s+/g, '')
 
 export default function Finder({ close }) {
-  const { data, guide, tools, record } = useWork()
+  const { data, guide, tools, record, resume } = useWork()
   const [query, type] = useState('')
   const [index, focus] = useState(0)
   const available = useMemo(() => {
@@ -36,8 +36,8 @@ export default function Finder({ close }) {
       })
     for (const run of data.runs)
       entries.push({
-        type: '기록',
-        icon: History,
+        type: closed(run) ? '기록' : '진행 중',
+        icon: closed(run) ? History : PlayCircle,
         name: run.name,
         info: [run.system_id, run.factory_name, statusName(run.status), run.id.slice(0, 8)]
           .filter(Boolean)
@@ -63,7 +63,8 @@ export default function Finder({ close }) {
   const open = (entry) => {
     if (!entry) return
     close()
-    if (entry.run) record(entry.run.id)
+    if (entry.run && !closed(entry.run)) resume(entry.run)
+    else if (entry.run) record(entry.run.id)
     else if (entry.api) tools(entry.api)
     else guide(entry.procedure, entry.job)
   }

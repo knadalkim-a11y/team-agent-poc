@@ -137,7 +137,9 @@ function EdgeRow({ edge, outgoing = false, focus }) {
 function Detail({ proc, job, stage, view, select, close, overlay }) {
   const { guide, tools, map, records, data } = useWork()
   const [tab, setTab] = useState(view === 'apis' ? 'api' : 'steps')
-  const runs = data.runs.filter((r) => r.workflow_id === proc.id && r.version === proc.version)
+  const runs = data.history.filter(
+    (r) => r.workflow_id === proc.id && (!job || r.version === proc.version),
+  )
   const focus = (member) => select({ job: member?.id || '', stage: '' })
   const members = tab === 'api' ? proc.calls : proc.jobs
   const ref = useRef()

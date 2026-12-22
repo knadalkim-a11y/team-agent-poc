@@ -1,0 +1,626 @@
+import { useEffect, useState, useRef } from 'react'
+import {
+  Braces,
+  FileSpreadsheet,
+  ShieldCheck,
+  Play,
+  PanelLeft,
+  PanelRight,
+  ChevronRight,
+  Link2,
+  Maximize2,
+  Minimize2,
+  Rows3,
+  Square,
+  GitBranch,
+  ArrowRight,
+  CornerDownRight,
+  ChevronLeft,
+  TriangleAlert,
+  Eye,
+  RotateCcw,
+  Check,
+  Ellipsis,
+  Unlink,
+  CheckCircle2,
+} from 'lucide-react'
+import { TextBtn, IconBtn, Icon, cls } from './ui.jsx'
+import {
+  jobOf,
+  jobName,
+  fieldsFor,
+  policy,
+  STOP,
+  grouped,
+  transfer,
+  nextInputHint,
+  firstApi,
+  validatePolicy,
+  graphReachable,
+  samples,
+  decide,
+  responseFor,
+  sampleInput,
+} from './logic78.mjs'
+const shortList = (xs, upto = 1) =>
+  xs.length > upto ? xs[0] + ' 외 ' + (xs.length - 1) + '개' : xs.join(' · ')
+const color = (e) =>
+  e.kind === 'fail' ? 'fail' : e.kind === 'empty' ? 'empty' : e.kind === 'other' ? 'other' : 'success'
+const targetTitle = (p, to) => jobName(p, to)
+function stageTitle(p, k, flow) {
+  const f = jobOf(p, k)
+  return '0' + f.stage + ' ' + flow.stages[f.stage - 1].name
+}
+function Heading({ p, k, flow, testStage, back, current, select }) {
+  const active = jobOf(p, current)?.stage || 1,
+    reach = graphReachable(p)
+  return (
+    <div className="boardHead78">
+      {back && (
+        <button className="backHub78" type="button" onClick={back}>
+          <ChevronLeft size={14} />
+          전체 흐름
+        </button>
+      )}
+      {back ? (
+        <b>{stageTitle(p, k, flow)}</b>
+      ) : (
+        <div className="phases78">
+          {flow.stages.map((s, i) => {
+            const entry = s.steps.find((a) => reach.has(a.key)) || s.steps[0]
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => select(entry.key)}
+                aria-current={active === i + 1 ? 'step' : undefined}
+              >
+                {i > 0 && <ChevronRight size={14} />}
+                <span>0{i + 1}</span>
+                {s.name}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <i />
+      <TextBtn className="stagePlay78" icon={Play} onClick={() => testStage(current)}>
+        {active}단계 시험
+      </TextBtn>
+    </div>
+  )
+}
+function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = false }) {
+  const { p, d, flow, select, current, collapsed, testOne } = ctx
+  const job = jobOf(p, k),
+    it = flow.steps.find((t) => t.key === k)
+  const manual = job.type === 'manual',
+    file = job.type === 'input',
+    isTable = job.type === 'table'
+  const sym = it?.icon || (manual ? ShieldCheck : file || isTable ? FileSpreadsheet : Braces)
+  const labels = fieldsFor(p, k).map((f) => f.key),
+    cfg = policy(p, k)
+  const status = p.kind === 'status'
+  const issue = validatePolicy(p, k)
+  const tap = () => select(k)
+  const input = status
+    ? k === 'input'
+      ? '설비 ID'
+      : k === 'lookup'
+        ? '설비 ID'
+        : '알람 코드'
+    : p.kind === 'sheet'
+      ? '설비 ID' + (ctx.t.date ? ' · 기준일' : '')
+      : k === 'lookup'
+        ? '로그 파일 · 설비 ID'
+        : '오류 코드'
+  const detail = manual
+    ? p.note || '결과 확인 및 의견 작성'
+    : file
+      ? d.book?.name || d.files[0]?.name || '파일 선택 필요'
+      : isTable
+        ? '원본 행과 결과 연결'
+        : shortList(labels, hub ? 4 : 2)
+  const iconBtn = (
+    <IconBtn
+      className="cardTest78"
+      icon={Play}
+      small
+      label={job.no + ' 작업만 시험'}
+      onClick={() => testOne(k)}
+    />
+  )
+  return (
+    <div
+      data-task={k}
+      className={cls(
+        'block78',
+        hub && 'hub78',
+        manual && 'human78',
+        k === current && 'selected78',
+        illuminated && 'pulse78',
+        dim && 'dim78',
+        trail && 'trail78',
+        issue && 'badBlock78',
+      )}
+    >
+      <button
+        type="button"
+        onClick={tap}
+        className="pickBlock78"
+        aria-current={k === current ? 'step' : undefined}
+        title={jobName(p, k) + ' 설정'}
+      >
+        <span className="blockTop78">
+          <Icon icon={sym} small={!hub} tone={it?.tone || 'blue'} size={hub ? 19 : 16} />
+          <span className="blockName78">
+            <small>{job.no}</small>
+            <b>{job.title}</b>
+          </span>
+          {hub && (
+            <span className="kind78">{manual ? '담당자' : file ? '파일' : isTable ? '결과표' : 'API'}</span>
+          )}
+        </span>
+        {!collapsed && (
+          <span className={cls('blockInfo78', hub && 'bigger78')}>
+            {hub && job.type === 'api' && (
+              <span>
+                <small>입력</small>
+                <span>
+                  {input}
+                  {status && k === 'input' && p.equipment && <em>{p.equipment}</em>}
+                </span>
+              </span>
+            )}
+            <span>
+              {(hub || (!manual && !file && !isTable)) && (
+                <small>{file ? '파일' : manual ? '확인' : '결과'}</small>
+              )}
+              <span>{issue || detail || '결과 선택 필요'}</span>
+            </span>
+          </span>
+        )}
+      </button>
+      {iconBtn}
+    </div>
+  )
+}
+function Stop({ ctx, k, text = '여기서 종료', quiet = false }) {
+  return (
+    <button
+      type="button"
+      className={cls('stop78', quiet && 'quiet78')}
+      onClick={() => ctx.select(k, 'path')}
+      title={jobName(ctx.p, k) + '의 종료 조건 설정'}
+    >
+      <Square size={12} fill="currentColor" />
+      {text}
+    </button>
+  )
+}
+function DataLine({ ctx, k, to, usable, compact = false }) {
+  const { p, links, select } = ctx
+  if (!links || !usable || to === STOP) return null
+  const fields = transfer(p, k, to),
+    fallback = nextInputHint(p, k, to)
+  return (
+    <button
+      type="button"
+      className={cls('field78', !fields.length && 'mutedTransfer78', compact && 'tinyField78')}
+      aria-label={
+        (fields.length ? shortList(fields, compact ? 1 : 2) : '전달 안 함') +
+        ' · ' +
+        jobName(p, k) +
+        '에서 ' +
+        jobName(p, to) +
+        '로 전달 설정'
+      }
+      onClick={() => select(k, 'data')}
+      title={fields.length ? fields.join(' · ') + ' 전달' : fallback || '결과 전달 안 함'}
+    >
+      {fields.length ? <Link2 size={13} /> : <Unlink size={13} />}
+      {fields.length ? shortList(fields, compact ? 1 : 2) : '전달 안 함'}
+    </button>
+  )
+}
+function Arrows({ n, active }) {
+  const set = n === 3 ? [0.18, 0.5, 0.82] : Array.from({ length: n }, (_, i) => (i + 0.5) / n)
+  return (
+    <div className="forkPipe78" aria-hidden="true">
+      <svg height="100%" width="100%" viewBox="0 0 600 44" preserveAspectRatio="none">
+        {set.map((x, i) => {
+          const d = x * 600,
+            sign = d < 300 ? 1 : -1
+          return (
+            <path
+              key={i}
+              stroke={active === i ? '#2c61da' : active != null ? '#d1dbeb' : '#98acc9'}
+              strokeWidth={active === i ? 2.2 : 1.5}
+              vectorEffect="non-scaling-stroke"
+              fill="none"
+              d={
+                d === 300
+                  ? 'M300 0 V44'
+                  : 'M300 0 V20 H' + (d + sign * 11) + ' Q' + d + ' 20 ' + d + ' 31 V44'
+              }
+            />
+          )
+        })}
+      </svg>
+      <span className={cls('choicePin78', active != null && 'testedPin78')} />
+    </div>
+  )
+}
+function RouteLabel({ ctx, k, edge, active, merged = false }) {
+  const IconEl =
+    edge.kind === 'fail'
+      ? TriangleAlert
+      : edge.kind === 'empty'
+        ? Ellipsis
+        : edge.kind === 'ok'
+          ? CheckCircle2
+          : GitBranch
+  return (
+    <button
+      type="button"
+      onClick={() => ctx.select(k, 'path')}
+      className={cls('routeTag78', color(edge), active && 'hit78', merged && 'combined78')}
+      title={edge.text + ' → ' + targetTitle(ctx.p, edge.to)}
+      aria-label={edge.text + ' → ' + targetTitle(ctx.p, edge.to) + ' 조건 설정'}
+    >
+      {active ? <Check size={14} /> : <IconEl size={13} />}
+      <span>{edge.text}</span>
+    </button>
+  )
+}
+function Caption({ ctx, k, g, choice }) {
+  const errors = g.list.filter((e) => !['fail', 'empty'].includes(e.kind)).length === 0
+  const compactBoth = errors && g.list.length === 2 && !choice
+  return (
+    <div className="forkLabel78">
+      {compactBoth ? (
+        <RouteLabel ctx={ctx} k={k} edge={{ kind: 'fail', text: '결과 없음 · 호출 실패', to: g.to }} />
+      ) : (
+        g.list.map((e, i) => (
+          <RouteLabel key={e.id} ctx={ctx} k={k} edge={e} active={choice?.id === e.id} merged={i > 0} />
+        ))
+      )}
+    </div>
+  )
+}
+function Line({ ctx, k, to, ok = true, silent = false, condition, glow }) {
+  return (
+    <div className={cls('pipe78', glow && 'glow78', silent && 'shortPipe78')}>
+      <i />
+      {!silent && (
+        <div className="pipeNote78">
+          {condition && (
+            <button type="button" onClick={() => ctx.select(k, 'path')}>
+              {condition}
+            </button>
+          )}
+          <DataLine ctx={ctx} k={k} to={to} usable={ok} compact />
+        </div>
+      )}
+    </div>
+  )
+}
+function Tail({ ctx, k, depth = 0, glow = false }) {
+  if (depth > 3) return null
+  const { p, setHub, select } = ctx
+  const j = jobOf(p, k),
+    cfg = policy(p, k),
+    groups = grouped(p, k),
+    manual = j.type === 'manual'
+  if (manual || !groups.length)
+    return (
+      <div className="endLine78">
+        <Line ctx={ctx} k={k} to={STOP} silent />
+        <Stop ctx={ctx} k={k} quiet text={manual ? '확인 후 종료' : '여기서 종료'} />
+      </div>
+    )
+  const main = groups.find((g) => g.normal)
+  const child = main?.to || STOP
+  const more = groups.flatMap((g) => g.list).filter((e) => e.kind === 'fail' || e.kind === 'empty')
+  const tailDetail = () => {
+    setHub(k)
+    select(k, 'path')
+  }
+  if (cfg.mode === 'branch' || more.some((e) => e.to !== STOP)) {
+    return (
+      <div className="inspectTail78">
+        <div className="miniPin78" />
+        <button type="button" onClick={tailDetail}>
+          <GitBranch size={15} />
+          {cfg.mode === 'branch' ? '조건별 경로' : '성공·예외 경로'} {groups.length}개
+          <ChevronRight size={14} />
+        </button>
+        {child !== STOP && (
+          <button type="button" className="afterPath78" onClick={tailDetail}>
+            {main.list[0].text} → {jobName(p, child, true)}
+          </button>
+        )}
+      </div>
+    )
+  }
+  const reachable = glow && !validatePolicy(p, k)
+  return (
+    <div className="next78">
+      <Line ctx={ctx} k={k} to={child} condition={main?.list[0]?.text} glow={reachable} />
+      {child === STOP ? (
+        <Stop ctx={ctx} k={k} />
+      ) : ctx.rootTargets?.includes(child) ? (
+        <button type="button" className="join78" onClick={() => select(child)}>
+          <CornerDownRight size={15} />
+          {jobName(p, child)} 합류
+        </button>
+      ) : (
+        <>
+          <Task ctx={ctx} k={child} illuminated={reachable} />
+          <Tail ctx={ctx} k={child} depth={depth + 1} glow={reachable} />
+        </>
+      )}
+      {!!more.length && !ctx.collapsed && (
+        <button className="ifStop78" type="button" onClick={() => select(k, 'path')}>
+          {j.no} 결과 없음·실패 시 종료
+        </button>
+      )}
+    </div>
+  )
+}
+function Fork({ ctx, k, groups, choice }) {
+  const { p } = ctx
+  const n = groups.length
+  if (!n)
+    return (
+      <div className="soloEnd78">
+        <Line ctx={ctx} k={k} to={STOP} silent />
+        <Stop ctx={ctx} k={k} />
+        <p>
+          {jobOf(p, k).type === 'api' ? '결과는 이 작업에서만 확인합니다.' : '연결된 후속 작업이 없습니다.'}
+        </p>
+      </div>
+    )
+  return (
+    <div className={cls('split78', 'lanes' + n, n >= 4 && 'dense78')}>
+      <Arrows n={n} active={choice ? groups.findIndex((g) => g.to === choice.to) : null} />
+      <div className="lanes78">
+        {groups.map((g, i) => {
+          const hit = choice?.to === g.to,
+            end = g.to === STOP
+          const data = g.normal && (!hit || !['fail', 'empty'].includes(choice?.id))
+          return (
+            <div
+              className={cls('lane78', hit && 'hitLane78', choice && !hit && 'dormant78', end && 'out78')}
+              key={g.to}
+            >
+              <div className="labelRow78">
+                <Caption ctx={ctx} k={k} g={g} choice={choice} />
+                <Line ctx={ctx} k={k} to={g.to} ok={data} glow={hit} />
+              </div>
+              <div className="destination78">
+                {end ? (
+                  <>
+                    <Stop ctx={ctx} k={k} />
+                    {!ctx.collapsed && <small>후속 작업 없음</small>}
+                  </>
+                ) : (
+                  <>
+                    <Task ctx={ctx} k={g.to} illuminated={hit} />
+                    <Tail ctx={ctx} k={g.to} glow={hit} />
+                  </>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+function MapTest({ ctx, k, choice, scenario, setScenario }) {
+  const { p, startScope } = ctx
+  const on = scenario && choice
+  const issue = validatePolicy(p, k)
+  return (
+    <div className="quick78">
+      <div className="quickLine78">
+        <span>
+          <Eye size={15} />
+          경로 미리보기
+        </span>
+        <div className="quickOptions78" role="group" aria-label="설비 상태로 경로 미리보기">
+          {samples.map(([k, t]) => (
+            <button
+              type="button"
+              key={k}
+              disabled={!!issue}
+              aria-pressed={k === scenario}
+              onClick={() => setScenario(scenario === k ? '' : k)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {on && <IconBtn label="모든 경로 보기" small icon={RotateCcw} onClick={() => setScenario('')} />}
+      </div>
+      {on && (
+        <div className="quickResult78">
+          <span>
+            1.1 <ArrowRight size={13} />
+            {jobName(p, choice.to)}
+          </span>
+          <TextBtn icon={Play} onClick={() => startScope('all', k, scenario)}>
+            이 조건으로 시험
+          </TextBtn>
+        </div>
+      )}
+    </div>
+  )
+}
+export function RouteCanvas(props) {
+  const {
+    p,
+    current,
+    select,
+    left,
+    right,
+    focus,
+    toggleLeft,
+    toggleRight,
+    toggleFocus,
+    collapsed,
+    compact,
+    links,
+    showLinks,
+    flow,
+    open,
+  } = props
+  const root = firstApi(p),
+    [pivot, setHub] = useState(root),
+    [scenario, setScenario] = useState('')
+  const ref = useRef(null)
+  const reachable = graphReachable(p)
+  const k =
+    !reachable.has(current) && current !== 'input'
+      ? current
+      : pivot === root
+        ? root
+        : current === root || current === 'input'
+          ? root
+          : pivot
+  const isRoot = k === root,
+    groups = grouped(p, k)
+  const withPreview = p.kind === 'status' && isRoot && groups.length > 1
+  const ctx = { ...props, setHub, rootTargets: groups.map((g) => g.to) }
+  const choice =
+    withPreview && scenario && !validatePolicy(p, k)
+      ? decide(p, k, responseFor(p, k, sampleInput(p, k, scenario)))
+      : null
+  useEffect(() => {
+    if (current === root || current === 'input') setHub(root)
+  }, [current, root])
+  useEffect(() => {
+    if (!withPreview) setScenario('')
+  }, [withPreview])
+  useEffect(() => {
+    const wrap = ref.current
+    const element = wrap?.querySelector('[data-task="' + current + '"]')
+    if (!element || !wrap) return
+    if (current === k) wrap.scrollTop = 0
+    else if (
+      element.getBoundingClientRect().bottom > wrap.getBoundingClientRect().bottom ||
+      element.getBoundingClientRect().top < wrap.getBoundingClientRect().top
+    )
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [k, current])
+  useEffect(() => {
+    const board = ref.current
+    if (!board || !withPreview) return
+    if (!choice) {
+      if (!scenario && current === root) board.scrollTop = 0
+      return
+    }
+    const selected = board.querySelector('.hitLane78')
+    if (!selected) return
+    const rect = board.getBoundingClientRect(),
+      lane = selected.getBoundingClientRect()
+    if (lane.top < rect.top || lane.top > rect.bottom - 148) board.scrollTop += lane.top - rect.top - 19
+  }, [choice?.to, choice?.id, scenario, withPreview])
+  const home = () => {
+    setHub(root)
+    select(root, 'path')
+  }
+  const secondary = current !== k && current !== 'input' && jobOf(p, current)?.type === 'api'
+  return (
+    <section className="canvas-area canvas77 branchBoard78" aria-label="작업 흐름">
+      <div className="strip canvas-bar">
+        <IconBtn icon={PanelLeft} label={left ? '절차 구성 숨기기' : '절차 구성 열기'} onClick={toggleLeft} />
+        <h2>작업 흐름</h2>
+        <div className="fill" />
+        <TextBtn className="muted77 compactBtn77" icon={Rows3} onClick={() => compact(!collapsed)}>
+          {collapsed ? '자세히' : '간단히'}
+        </TextBtn>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={links}
+          className={cls('show-links', links && 'on')}
+          onClick={() => showLinks(!links)}
+        >
+          <Link2 size={15} />
+          결과 연결
+          <span className="mini-toggle">
+            <i />
+          </span>
+        </button>
+        {!right && !focus && <IconBtn label="작업 설정 열기" icon={PanelRight} onClick={toggleRight} />}
+        <IconBtn
+          className="focusBtn77"
+          icon={focus ? Minimize2 : Maximize2}
+          label={focus ? '작업 흐름 축소' : '작업 흐름 확대'}
+          onClick={toggleFocus}
+        />
+      </div>
+      <div ref={ref} className="canvas-scroll scroll">
+        <div className={cls('routeMap78', collapsed && 'compact78')}>
+          <Heading k={k} {...ctx} back={!isRoot ? home : null} />
+          {!reachable.has(k) && (
+            <p className="mapHint78">
+              전체 절차에서 이 작업으로 연결되는 경로가 없습니다. 이 작업만 시험할 수 있습니다.
+            </p>
+          )}
+          {p.kind !== 'status' && isRoot && (
+            <div className="lead78">
+              <Task k="input" ctx={ctx} trail />
+              <Line ctx={ctx} k="input" to={k} />
+            </div>
+          )}
+          <div className="anchor78">
+            <Task k={k} ctx={ctx} hub />
+            {p.kind === 'raw' &&
+              isRoot &&
+              p.sendReport &&
+              !policy(p, 'lookup').local &&
+              !policy(p, 'lookup').omit.includes('분석 보고서') &&
+              groups.some((g) => g.to === 'result' && g.normal) &&
+              grouped(p, 'result').some((g) => g.to === 'review') &&
+              links && (
+                <button type="button" className="reportEdge78" onClick={() => select('lookup', 'data')}>
+                  <Link2 size={14} />
+                  담당자 확인까지 진행하면 분석 보고서도 전달
+                </button>
+              )}
+          </div>
+          <Fork ctx={ctx} k={k} groups={groups} choice={choice} />
+        </div>
+      </div>
+      {withPreview && (
+        <MapTest ctx={ctx} k={k} choice={choice} scenario={scenario} setScenario={setScenario} />
+      )}
+      <div className="legend78">
+        <span>
+          <ArrowRight size={16} />
+          실행 순서
+        </span>
+        <button type="button" onClick={() => select(k, 'path')}>
+          <GitBranch size={14} />
+          실행 조건
+        </button>
+        {links && (
+          <button className="keyData78" type="button" onClick={() => select(k, 'data')}>
+            <Link2 size={15} />
+            데이터 전달
+          </button>
+        )}
+        <div className="fill" />
+        {!isRoot && <TextBtn onClick={home}>전체 흐름</TextBtn>}
+        {isRoot && secondary && (
+          <TextBtn className="legendFocus78" onClick={() => setHub(current)}>
+            {jobOf(p, current).no} 경로 보기
+          </TextBtn>
+        )}
+      </div>
+    </section>
+  )
+}

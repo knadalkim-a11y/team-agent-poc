@@ -27,10 +27,31 @@ def provider():
         def log_message(self, *args):
             pass
 
+        def do_POST(self):
+            if self.path != "/ems/analyze":
+                self.send_error(404)
+                return
+            kind = self.headers["Content-Type"]
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            hits.append((self.path, kind, body))
+            reply = json.dumps({"items": [{"code": "E104", "report": "설비 상태 확인"}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+
         def do_GET(self):
             url = urlsplit(self.path)
             hits.append(self.path)
-            if url.path == "/ems/devices":
+            if url.path == "/ems/state":
+                device = parse_qs(url.query).get("eqId", [""])[0]
+                result = {"state": "이상" if device == "EQ-0007" else "정상", "vibration": 5.2, "eqId": device}
+            elif url.path == "/ems/alarm":
+                result = {"code": "E104", "level": "경고", "count": 3}
+            elif url.path == "/ems/action":
+                result = {"step": "베어링 점검", "team": "보전 1반"}
+            elif url.path == "/ems/devices":
                 devices = [
                     ("웨이퍼 세정기", "가동"),
                     ("진공 펌프", "대기"),

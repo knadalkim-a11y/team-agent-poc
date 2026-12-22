@@ -5,19 +5,25 @@ import {
   BookOpenText,
   ChevronRight,
   CircleCheck,
-  Clock3,
   FileClock,
   History,
   Network as Tree,
 } from 'lucide-react'
-import { closed, date, findText, receipts } from './model.js'
+import { date, findText, receipts } from './model.js'
 import { actual } from './layout.js'
 import Network from './Network.jsx'
 import { CheckLine, Empty, JobIcon, SearchBox, Select, State, Tabs, useWork } from './shared.jsx'
 import { Endpoint } from './Flow.jsx'
 
 function runProgress(run) {
-  return run.total === 0 ? '수행 대상 없음' : run.completed + ' / ' + run.total + '개 완료'
+  if (!run.total) return '수행 대상 없음'
+  return (
+    run.completed +
+    ' / ' +
+    run.total +
+    '개 완료' +
+    (run.handled ? ' · 실패 후 분기 ' + run.handled + '건' : '')
+  )
 }
 
 function Record({ run }) {
@@ -67,7 +73,8 @@ function Record({ run }) {
         <div className="row wrap">
           <State value={run.status} />
           <small>
-            {run.system_id} · {run.factory_name || '시스템 전체'} · {date(run.created_at)}
+            {run.system_id} · {run.factory_name || '시스템 전체'} · {date(run.created_at)} 시작 ·{' '}
+            {date(run.closed_at || run.updated_at)} 종료
           </small>
           <span className="grow" />
           {run.published && (
@@ -147,7 +154,7 @@ function Record({ run }) {
                     })
                   }
                 >
-                  {closed(run) ? '저장 기록 열기' : '업무 이어가기'}
+                  저장 기록 열기
                   <ArrowUpRight size={14} />
                 </button>
               </div>
@@ -247,17 +254,16 @@ export default function Records() {
   const { Header, data, route, patch, record } = useWork()
   const [query, set] = useState(''),
     [tab, change] = useState('all')
-  const records = data.runs.filter(
+  const records = data.history.filter(
     (run) =>
       (!route.id ||
         (run.workflow_id === route.id && (!route.version || run.version === route.version))) &&
       findText(query, run.id, run.name, run.factory_name, run.system_id),
   )
-  const running = records.filter((r) => !closed(r))
-  const done = records.filter(closed)
-  const rows = tab === 'active' ? running : tab === 'closed' ? done : records
-  const active = data.runs.find((run) => run.id === route.run)
-  if (active && data.record) return <Record run={active} />
+  const completed = records.filter((r) => r.status === 'completed').length
+  const rows = tab === 'all' ? records : records.filter((r) => r.status === tab)
+  const selected = data.history.find((run) => run.id === route.run)
+  if (selected && data.record) return <Record run={selected} />
   return (
     <>
       <Header>
@@ -270,11 +276,10 @@ export default function Records() {
       <div className="ledger">
         <div className="row ledgerIntro">
           <div>
-            <h2>작업과 실행 이력</h2>
+            <h2>{route.id ? data.byId.get(route.id)?.name || '선택한 절차' : '업무 수행 이력'}</h2>
             <p>
-              {route.id
-                ? (data.byId.get(route.id)?.name || '선택 절차') + ' · 게시 ' + route.version + '판'
-                : '진행 중인 업무를 이어가거나 지난 회차의 입력 출처와 작업 상태를 확인하세요.'}
+              {route.id && route.version ? '게시 ' + route.version + '판 · ' : ''}
+              완료하거나 취소한 회차의 작업 결과와 입력 출처를 확인하세요.
             </p>
           </div>
           <SearchBox primary value={query} change={set} placeholder="절차, 공장, 실행 번호 검색" />
@@ -285,15 +290,15 @@ export default function Records() {
           change={change}
           items={[
             ['all', '전체', records.length],
-            ['active', '진행 중', running.length],
-            ['closed', '종료', done.length],
+            ['completed', '완료', completed],
+            ['cancelled', '취소', records.length - completed],
           ]}
         />
         <div className="logTable">
           <div className="logRow heading">
-            <span>회차 · 업무 절차</span>
+            <span>업무 절차 · 회차</span>
             <span>시스템 또는 공장</span>
-            <span>시작 · 진행</span>
+            <span>종료 일시 · 결과</span>
             <span>상태</span>
           </div>
           {rows.map((run) => (
@@ -305,12 +310,12 @@ export default function Records() {
             >
               <span className="row">
                 <span className="mark">
-                  {closed(run) ? <FileClock size={18} /> : <Clock3 size={18} />}
+                  <FileClock size={18} />
                 </span>
                 <span>
                   <b>{run.name}</b>
                   <small title={run.id}>
-                    게시 {run.version}판 · {run.id}
+                    게시 {run.version}판 · 실행 {run.id.slice(0, 8)}
                     {!run.published ? ' · 이전 게시본' : ''}
                   </small>
                 </span>
@@ -320,24 +325,19 @@ export default function Records() {
                 {run.factory_name && ' · ' + run.factory_name}
               </span>
               <span>
-                {date(run.created_at)}
-                <small
-                  className={run.total > 0 && run.status !== 'cancelled' ? 'runProgress' : undefined}
-                  style={
-                    run.total > 0
-                      ? { '--progress': Math.min(100, (100 * run.completed) / run.total) + '%' }
-                      : undefined
-                  }
-                >
-                  {runProgress(run)}
-                </small>
+                {date(run.closed_at || run.updated_at)}
+                <small className="runProgress">{runProgress(run)}</small>
               </span>
-              <State value={run.review && !closed(run) ? 'review_required' : run.status} />
+              <State value={run.status} />
               <ChevronRight size={15} />
             </button>
           ))}
           {!rows.length && (
-            <Empty title="표시할 실행 기록이 없습니다">초안 시험은 업무 기록에 포함되지 않습니다.</Empty>
+            <Empty title="표시할 실행 기록이 없습니다">
+              {query || tab !== 'all'
+                ? '검색어나 상태를 바꿔 보세요.'
+                : '진행 중인 업무는 업무 절차에서 확인할 수 있습니다.'}
+            </Empty>
           )}
         </div>
       </div>

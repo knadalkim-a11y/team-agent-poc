@@ -30,12 +30,15 @@ MODULES = (
     "engine/api_catalog",
     "engine/api_http",
     "engine/api_openapi",
+    "engine/attachments",
     "engine/authoring",
     "engine/contract",
     "engine/connections",
     "engine/definition",
     "engine/graph",
     "engine/operations",
+    "engine/routing",
+    "engine/tables",
     "engine/workspace",
 )
 LICENSES = (

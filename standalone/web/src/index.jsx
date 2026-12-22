@@ -24,7 +24,7 @@ import {
   Star,
   X,
 } from 'lucide-react'
-import { closed, indexGraph } from './model.js'
+import { closed, indexGraph, procedureRuns } from './model.js'
 import { Empty, Icon, Modal, Workspace, useMedia, useWork } from './shared.jsx'
 import Atlas from './Atlas.jsx'
 import Guide from './Guide.jsx'
@@ -45,7 +45,7 @@ function Side({ isDrawer, hide, help }) {
   const roleName =
     user.role === 'admin' ? '관리자' : data?.managed_systems.length ? '절차 관리자' : '업무 사용자'
   const visited = recent.map((id) => data?.byId.get(id)).filter(Boolean)
-  const count = data?.runs.filter((run) => !run.local && !closed(run)).length || 0
+  const count = data?.ongoing.size || 0
   const favorites = pins.flatMap((pin) => {
     const api = pin.startsWith('api:')
     const item = api ? data?.toolById.get(pin.slice(4)) : data?.byId.get(pin.slice(5))
@@ -88,8 +88,12 @@ function Side({ isDrawer, hide, help }) {
               >
                 <Mark size={18} />
                 <span>{label}</span>
-                {key === 'records' && count > 0 && (
-                  <b className="count" title={'진행 중 ' + count + '건'}>
+                {key === 'guide' && count > 0 && (
+                  <b
+                    className="count"
+                    aria-label={'진행 중인 절차 ' + count + '개'}
+                    title={'진행 중인 절차 ' + count + '개'}
+                  >
                     {count}
                   </b>
                 )}
@@ -179,8 +183,13 @@ function Help({ close }) {
       <h3>작업 흐름을 읽는 법</h3>
       <p>
         회색 화살표를 따라 등록된 작업을 위에서 아래로 읽으세요. 작업을 고르면 색 선이 결과를 받는 작업을
-        가리킵니다. 필드 이름을 누르면 그 연결만 남습니다. 절차 더보기에서 GSOP 읽기, 실행 기록과 편집
-        메뉴를 찾을 수 있습니다.
+        가리킵니다. 필드 이름을 누르면 그 연결만 남습니다. 절차 상단에서 GSOP를 읽거나 절차를 편집할 수
+        있습니다.
+      </p>
+      <h3>진행 중인 업무와 실행 기록</h3>
+      <p>
+        업무 절차에서 진행 중인 절차를 골라 이어서 수행하세요. 다른 담당자가 시작한 업무도 권한이 있으면
+        같은 회차에서 이어갑니다. 마치거나 취소한 회차는 실행 기록에 남습니다.
       </p>
       <h3>지도를 읽는 법</h3>
       <p>
@@ -311,8 +320,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const showNav = narrow ? drawer : !(viewingGuide ? guideCompact : (compact ?? natural))
   const runId = route.run || ''
   // Editing and running use the full, permission-checked workspace endpoint.
-  // Suspend map reads while a form is active. A network error must not unmount
-  // an unsaved draft, and a graph response never replaces the editable data.
+  // Suspend periodic map reads while a form is active. A one-off count
+  // refresh must never unmount an open form on a network error.
   const inAction = Boolean(action)
   const refresh = useCallback(
     async (quiet = false) => {
@@ -326,7 +335,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           setFailure(false)
         }
       } catch (error) {
-        if (!ctrl.signal.aborted) {
+        if (!ctrl.signal.aborted && !inAction) {
           setSnapshot(null)
           setFailure(true)
           setCreate(false)
@@ -335,10 +344,10 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         if (!ctrl.signal.aborted) setLoading(false)
       }
     },
-    [runId, read],
+    [runId, read, inAction],
   )
   useEffect(() => {
-    if (inAction) return
+    if (inAction) return () => request.current?.abort()
     refresh()
     const timer = setInterval(() => {
       if (!document.hidden) refresh(true)
@@ -358,7 +367,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   }, [narrow])
   const unfiltered = (snapshot?.record?.id || '') === runId ? snapshot : null
   const data = useMemo(
-    () => scopedGraph(unfiltered, selectedSystems(unfiltered, chosenSystems, route)),
+    () => procedureRuns(scopedGraph(unfiltered, selectedSystems(unfiltered, chosenSystems, route))),
     [unfiltered, chosenSystems, route],
   )
   useEffect(() => {
@@ -375,7 +384,12 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   }
   const opened = route.space === 'guide' && route.id ? data?.byId.get(route.id) : null
   useEffect(() => {
-    if (!opened || opened.version !== route.version || memory.recent?.[0] === opened.id) return
+    if (
+      !opened ||
+      (route.version != null && opened.version !== route.version) ||
+      memory.recent?.[0] === opened.id
+    )
+      return
     memory.recent = [opened.id, ...(memory.recent || []).filter((id) => id !== opened.id)].slice(0, 4)
     setRecent(memory.recent)
   }, [opened, route.version, memory])
@@ -391,7 +405,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const map = (view, proc, job) =>
     go({ space: 'map', view, id: proc?.id, version: proc?.version, job: job?.id })
   const records = (proc, job) =>
-    go({ space: 'records', id: proc?.id, version: proc?.version, job: job?.id })
+    go({ space: 'records', id: proc?.id, version: job ? proc?.version : undefined, job: job?.id })
   const record = (run, jobId = '', attempt = '') => go({ space: 'records', run, job: jobId, attempt })
   function launch(args) {
     if (locks.current.pending) return
@@ -401,6 +415,16 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     } catch (error) {
       setNote(error.message || '연결 상태를 확인해 주세요.')
     }
+  }
+  function resume(run, jobId) {
+    launch({
+      kind: 'work',
+      workflowId: run.workflow_id,
+      runId: run.id,
+      systemId: run.system_id,
+      factoryId: run.factory_id,
+      jobId,
+    })
   }
   function finish(next, message = '') {
     nav.finish(next)
@@ -416,7 +440,25 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     }
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
-  const space = running ? 'records' : action && !toolForm ? 'guide' : route.space
+  // Old record bookmarks can still name an open run. Show the procedure
+  // and its resume control without dispatching a command on page load.
+  const liveBookmark =
+    route.space === 'records' && data?.record && !closed(data.record) ? data.record : null
+  useEffect(() => {
+    if (!liveBookmark || action) return
+    const proc = data.byId.get(liveBookmark.workflow_id)
+    go(
+      {
+        space: 'guide',
+        id: liveBookmark.workflow_id,
+        version: proc?.version,
+        job: proc?.version === liveBookmark.version ? route.job : undefined,
+      },
+      true,
+    )
+  }, [liveBookmark, action])
+  const space =
+    action?.kind === 'record' ? 'records' : (action && !toolForm) || liveBookmark ? 'guide' : route.space
   const active = menus.find((row) => row[0] === space)
   const Screen = spaces[route.space]
   useEffect(() => {
@@ -473,6 +515,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         map,
         records,
         record,
+        resume,
         back,
         register,
         pins,
@@ -527,7 +570,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             )
           ) : ready ? (
             <>
-              <Screen key={route.space} />
+              {!liveBookmark && <Screen key={route.space} />}
               {toolForm && <ToolForm key={action.key} {...editor} />}
             </>
           ) : (

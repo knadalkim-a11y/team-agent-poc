@@ -3,6 +3,7 @@
 param (
     [Parameter(Mandatory)][ValidatePattern('^svc-[a-f0-9]{32}$')][string]$ServiceId,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_.-]{1,120}$')][string[]]$ActorId,
+    [string[]]$FileReadPath = @(),
     [switch]$SessionOnly
 )
 
@@ -39,6 +40,19 @@ if ($address -notmatch '^https?://[a-zA-Z0-9.-]+(:[0-9]+)?(/[a-zA-Z0-9._~-]+)*/?
     throw 'Use a valid HTTP(S) base URL with a fixed host and path prefix.'
 }
 $config = @{ base_url = $address; actor_ids = $users }
+# POST is normally a change. Only a newly configured, specific read endpoint
+# may receive originals, and only after confirmation in the workflow.
+if ($FileReadPath.Count) {
+    $paths = @()
+    foreach ($path in $FileReadPath) {
+        if ($path.Length -gt 2048 -or $path -cnotmatch '\A/[A-Za-z0-9_.~/-]+\z' -or
+            $path -match '//|/\.{1,2}(/|$)' -or $path -cin $paths) {
+            throw 'Use unique, fixed service-relative paths for read-only file analysis.'
+        }
+        $paths += $path
+    }
+    $config.file_read_paths = $paths
+}
 $header = (Read-Host 'Auth header name (Authorization or X-API-Key), or Enter if none. Never type a key').Trim()
 if ($header) {
     if ($uri.Scheme -ne 'https' -or $header -notin @('Authorization', 'X-API-Key')) {

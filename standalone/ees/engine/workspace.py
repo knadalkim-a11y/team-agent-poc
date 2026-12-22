@@ -13,7 +13,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .. import training
-from . import connections
+from . import attachments, connections, routing, tables
 from .api_binding import binding_errors, binding_shape, retired_binding_errors
 from .authoring import WorkflowError, _fail, _hash, _now, _resolve, _value
 from .definition import (
@@ -22,11 +22,21 @@ from .definition import (
     MAX_DOCUMENT_BYTES,
     SYSTEMS,
     _dump,
-    concurrent_runs_allowed,
     tool_connection_required,
 )
 
-INPUT_TYPES = ("text", "number", "datetime", "single", "multi", "list", "person", "boolean", "json_object")
+INPUT_TYPES = (
+    "text",
+    "number",
+    "datetime",
+    "single",
+    "multi",
+    "list",
+    "person",
+    "boolean",
+    "json_object",
+    "files",
+)
 BLOCKS = (
     "values",
     "schedule",
@@ -121,6 +131,7 @@ def _copy_definition_nodes(definition):
     # asset IDs, input IDs, literal arguments and connector evidence
     # stay unchanged even when their string equals an old node ID.
     for node in definition["nodes"].values():
+        routing.remap(node, mapping)
         for field in ("result_source_job_id", "effect_job_id"):
             if node.get(field) in mapping:
                 node[field] = mapping[node[field]]
@@ -553,9 +564,17 @@ def definition_check(definition, complete=True):
                 errors.append(f"{key}: 입력 ID와 형식을 확인해 주세요.")
                 continue
             field_id = field["id"]
+            if "trial_source" in field:
+                errors.append(f"{field_id}: 시험 입력은 시험 범위를 선택할 때만 생성됩니다.")
+            if field["type"] == "files" and not attachments.valid_field(field, node):
+                errors.append(f"{field_id}: 분석용 또는 확인용 파일의 형식과 개수를 확인하세요.")
+            if "columns" in field and not tables.valid_field(field):
+                errors.append(f"{field_id}: 표에서 읽을 열 이름과 자료형을 확인하세요.")
             if SECRET_KEYS.search(field_id):
                 errors.append(f"{field_id}: 비밀정보 입력은 업무에 저장할 수 없습니다.")
-            if field_id in field_ids and field_ids[field_id] != field:
+            if field_id in field_ids and (
+                field_ids[field_id] != field or field["type"] == "files" or "columns" in field
+            ):
                 errors.append(f"{field_id}: 같은 입력 ID의 정의가 다릅니다.")
             field_ids[field_id] = field
             if field.get("scope", "run") not in ("run", "workflow", "factory") or not isinstance(
@@ -707,6 +726,11 @@ def definition_check(definition, complete=True):
             errors.append(
                 "단계나 작업의 선행 조건에 순환 참조가 있습니다. 등록 순서와 담당자 확인 위치를 확인하세요."
             )
+    if not errors:
+        try:
+            routing.validate(definition, connections.ordered_jobs(definition), complete)
+        except WorkflowError as exc:
+            errors.append(exc.message)
     if jobs and sum(bool(n.get("condition")) for n in jobs) > len(jobs) / 2:
         warnings.append("작업 절반 이상에 공장별 차이가 있습니다. 별도 절차가 더 적합한지 확인해 주세요.")
     for key in definition.get("factory_overrides", {}):
@@ -812,7 +836,13 @@ def input_errors(fields, values, complete=True, options_snapshot=None):
                 and _id(value["id"])
             )
         elif kind == "list":
-            valid = isinstance(value, list) and len(value) <= 1000
+            valid = (
+                tables.valid_rows(field, value)
+                if "columns" in field
+                else isinstance(value, list) and len(value) <= 1000
+            )
+        elif kind == "files":
+            valid = attachments.valid_list(field, value)
         elif kind == "json_object":
             valid = isinstance(value, dict)
         elif kind in ("single", "multi"):
@@ -843,7 +873,16 @@ class WorkspaceMixin:
     def _work_input_errors(
         self, db, definition, fields, values, complete=True, options_snapshot=None, run_id=None
     ):
-        return input_errors(fields, values, complete, options_snapshot)
+        errors = input_errors(fields, values, complete, options_snapshot)
+        for field in fields:
+            k = field["id"]
+            if (
+                field["type"] == "files"
+                and k in values
+                and not attachments.verified(db, run_id, field, values[k])
+            ):
+                errors.append(f"{field.get('label', k)} · 이 회차에 첨부한 파일만 사용할 수 있습니다.")
+        return errors
 
     def _init_workspace(self, db):
         # Called inside the service initialization transaction. A partial schema
@@ -1369,7 +1408,11 @@ class WorkspaceMixin:
             and node.get("result_block") == "ai_review"
         )
         run = db.execute("SELECT * FROM work_runs WHERE id=?", (run_id,)).fetchone()
-        conditions = json.loads(run["snapshot"]).get("condition_results")
+        saved = json.loads(run["snapshot"])
+        conditions = saved.get("condition_results")
+        if not routing.allowed(saved, job_id):
+            return False
+        handled = saved.get("path", {}).get("handled", [])
         for dependency in self._work_prerequisite_jobs(definition, job_id, conditions):
             job = db.execute(
                 "SELECT * FROM work_jobs WHERE run_id=? AND job_id=?", (run_id, dependency)
@@ -1378,7 +1421,7 @@ class WorkspaceMixin:
                 return False
             if job["reason"] == "delivery_unconfigured":
                 return False
-            if job["status"] == "completed":
+            if job["status"] == "completed" or dependency in handled and job["status"] == "failed":
                 continue
             if self._work_partial_confirmed(db, run, job):
                 continue
@@ -1502,6 +1545,8 @@ class WorkspaceMixin:
             _fail("execution_overlap", "이 작업의 실행 결과를 먼저 확인해 주세요.")
         if job_row["claim_actor"] and job_row["claim_actor"] != _value(actor, "id"):
             _fail("task_claimed", "다른 담당자가 처리 중입니다.")
+        saved = json.loads(run["snapshot"])
+        routing.check_idle(db, run_id, saved)
         snapshot = self._work_snapshot(db, run, job_id)
         if snapshot["condition_results"].get(job_id) is None:
             _fail("factory_condition_unknown", "공장 속성을 확인한 뒤 새 진행 건을 시작해 주세요.")
@@ -1573,6 +1618,8 @@ class WorkspaceMixin:
                 (run_id, dependent),
             )
         db.execute("UPDATE work_runs SET revision=revision+1,updated_at=? WHERE id=?", (now, run_id))
+        if "path" in saved:
+            routing.refresh(db, run_id)
         self._work_touch_try(db, run_id)
         return {
             "id": attempt_id,
@@ -1643,7 +1690,7 @@ class WorkspaceMixin:
         deadline_changed = (prior_snapshot.get("deadline_source") or {}).get("value") != (
             current_snapshot.get("deadline_source") or {}
         ).get("value")
-        if state in ("completed", "waiting_confirmation") and (
+        if (state in ("completed", "waiting_confirmation") or state == "failed" and "route" in job) and (
             current_inputs != json.loads(row["inputs"])
             or deadline_changed
             or not self._work_sources_current(db, run, prior_snapshot)
@@ -1659,6 +1706,8 @@ class WorkspaceMixin:
             (state, row["run_id"], row["job_id"], attempt_id),
         )
         db.execute("UPDATE work_runs SET revision=revision+1,updated_at=? WHERE id=?", (now, row["run_id"]))
+        if "path" in json.loads(run["snapshot"]):
+            routing.refresh(db, row["run_id"])
         return {"attempt_id": attempt_id, "status": state, "result": deepcopy(result)}
 
     @staticmethod
@@ -1815,6 +1864,7 @@ class WorkspaceMixin:
         value["inputs"] = json.loads(value["inputs"])
         snapshot = json.loads(value.pop("snapshot"))
         value.update(snapshot)
+        value.pop("base_conditions", None)
         trying = _is_try(row)
         if trying:
             # A try is stored as cancelled so the previous program ignores it
@@ -1827,6 +1877,10 @@ class WorkspaceMixin:
         }
         by_attempt = self._work_view_attempts(db, actor, row["id"], evidence_access)
         attempts = list(by_attempt.values())
+        for receipt in value.get("path", {}).get("receipts", []):
+            if by_attempt.get(receipt["attempt_id"], {}).get("evidence_access"):
+                receipt.pop("rule", None)
+                receipt["via"] = "private"
         decisions = {}
         for item in db.execute(
             "SELECT * FROM work_decisions WHERE run_id=? ORDER BY job_id,created_at,id", (row["id"],)
@@ -1856,6 +1910,9 @@ class WorkspaceMixin:
                 job["can_execute"], job["permission_reason"] = False, "assignee_required"
             if job["claim_actor"] and job["claim_actor"] != _value(actor, "id"):
                 job["can_execute"], job["permission_reason"] = False, "task_claimed"
+            if "path" in snapshot:
+                job["path_ready"] = routing.allowed(snapshot, job["job_id"])
+                job["failure_handled"] = job["job_id"] in snapshot["path"]["handled"]
             job["tool_connection_required"] = tool_connection_required(node)
             if job["tool_connection_required"]:
                 job["can_execute"], job["permission_reason"] = False, "tool_connection_required"
@@ -1930,8 +1987,13 @@ class WorkspaceMixin:
             "excluded": sum(item["status"] == "excluded" for item in jobs.values()),
             "confirmed_partial": sum(item["partial_confirmed"] for item in jobs.values()),
         }
+        if "path" in snapshot:
+            value["progress"]["handled"] = len(snapshot["path"]["handled"])
         value["progress"]["remaining"] = (
-            value["progress"]["total"] - value["progress"]["completed"] - value["progress"]["confirmed_partial"]
+            value["progress"]["total"]
+            - value["progress"]["completed"]
+            - value["progress"]["confirmed_partial"]
+            - value["progress"].get("handled", 0)
         )
         if trying:
             started = bool(attempts or value["inputs"] or any(job["decisions"] for job in jobs.values()))
@@ -2054,6 +2116,7 @@ class WorkspaceMixin:
         )
         if run_id:
             run = self._work_run(db, actor, groups, run_id)
+            routing.check_active(json.loads(run["snapshot"]), job_id)
             if workflow_id and workflow_id != run["workflow_id"]:
                 _fail("options_context_changed", "진행 건과 절차가 다릅니다.")
             snapshot = self._work_snapshot(db, run, job_id)
@@ -2194,6 +2257,7 @@ class WorkspaceMixin:
         actor, _, groups = await self._work_actor(user)
         with self._db() as db:
             run = self._work_run(db, actor, groups, run_id)
+            routing.check_active(json.loads(run["snapshot"]), job_id)
             fields = self._work_snapshot(db, run, job_id)["job"].get("inputs", [])
         results = {}
         for field in fields:
@@ -3085,10 +3149,12 @@ class WorkspaceMixin:
                         )
                     for job_id in affected:
                         db.execute(
-                            "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='업무 설정 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND status IN ('completed','waiting_confirmation')",
-                            (run["id"], job_id),
+                            "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='업무 설정 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation') OR (status='failed' AND ?))",
+                            (run["id"], job_id, "path" in saved),
                         )
                     if affected:
+                        if "path" in saved:
+                            routing.refresh(db, run["id"])
                         db.execute(
                             "UPDATE work_runs SET revision=revision+1,updated_at=? WHERE id=?", (now, run["id"])
                         )
@@ -3254,17 +3320,17 @@ class WorkspaceMixin:
             )
             if factory_id and not factory:
                 _fail("factory_not_found", "등록된 공장을 선택해 주세요.")
-            if (
-                not concurrent_runs_allowed(definition)
-                and db.execute(
-                    "SELECT 1 FROM work_runs WHERE workflow_id=? AND system_id=? AND factory_id=? AND status NOT IN ('completed','cancelled') AND mode<>'try' LIMIT 1",
-                    (row["id"], row["system_id"], factory_id),
-                ).fetchone()
-            ):
+            # BEGIN IMMEDIATE covers both this check and INSERT. Retries with the
+            # same request ID already returned their receipt. Never expose a run
+            # or factory the caller may not be allowed to read.
+            if db.execute(
+                "SELECT 1 FROM work_runs WHERE workflow_id=? AND mode<>'try' "
+                "AND status NOT IN ('completed','cancelled') LIMIT 1",
+                (row["id"],),
+            ).fetchone():
                 _fail(
                     "factory_run_active" if factory_id else "system_run_active",
-                    ("이 공장" if factory_id else "이 시스템")
-                    + "에서 같은 업무가 진행 중입니다. 기존 진행 건을 확인해 주세요.",
+                    "이미 진행 중인 절차입니다. 업무 절차에서 진행 상황을 확인해 주세요.",
                 )
             # Earlier clients may still send sharing. New runs use scope access
             # only, so do not validate, adopt, or persist that obsolete input.
@@ -3290,6 +3356,7 @@ class WorkspaceMixin:
                 "factory": dict(factory) | {"attributes": attributes} if factory else None,
                 "condition_results": conditions,
             }
+            routing.start(snapshot)
             key = str(uuid4())
             mode = definition.get("mode", "on_demand")
             if training.data_sources(definition) == {"local"}:
@@ -3388,14 +3455,18 @@ class WorkspaceMixin:
             if action == "save_inputs":
                 inputs = body.get("inputs", {})
                 saved = json.loads(row["snapshot"])
+                routing.check_idle(db, row["id"], saved)
                 definition = saved["definition"]
                 fields = {
                     field["id"]: field
                     for node in definition["nodes"].values()
+                    if node["id"] not in saved.get("trial_scope", {}).get("outside", ())
                     for field in node.get("inputs", [])
                     if field.get("scope", "run") == "run"
                 }
-                if not isinstance(inputs, dict):
+                if not isinstance(inputs, dict) or (
+                    saved.get("trial_scope") and not inputs.keys() <= fields.keys()
+                ):
                     _fail("invalid_inputs", "이번 입력 형식을 확인해 주세요.")
                 errors = self._work_input_errors(
                     db, definition, list(fields.values()), inputs, False, run_id=row["id"]
@@ -3418,8 +3489,8 @@ class WorkspaceMixin:
                             definition, key, saved.get("condition_results")
                         ):
                             db.execute(
-                                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='입력 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND status IN ('completed','waiting_confirmation','partial')",
-                                (row["id"], affected),
+                                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='입력 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation','partial') OR (status='failed' AND ?))",
+                                (row["id"], affected, "path" in saved),
                             )
             elif action in ("close_run", "cancel_run"):
                 unresolved = db.execute(
@@ -3435,8 +3506,13 @@ class WorkspaceMixin:
                 if any(job["status"] == "running" for job in jobs):
                     _fail("execution_running", "실행 결과를 확인한 뒤 종료해 주세요.")
                 confirmed_partials = [job for job in jobs if self._work_partial_confirmed(db, row, job)]
+                path = json.loads(row["snapshot"]).get("path", {})
+                if action == "close_run" and (path.get("current") or path.get("unavailable")):
+                    _fail("completion_required", "선택한 경로의 작업과 공장 조건을 확인하세요.")
                 if action == "close_run" and any(
-                    job["status"] not in ("completed", "excluded") and job not in confirmed_partials
+                    job["status"] not in ("completed", "excluded")
+                    and job not in confirmed_partials
+                    and not (job["status"] == "failed" and job["job_id"] in path.get("handled", []))
                     for job in jobs
                 ):
                     _fail("completion_required", "필수 작업의 판정을 먼저 해결해 주세요.")
@@ -3468,6 +3544,8 @@ class WorkspaceMixin:
                 ).fetchone()
                 if not job or job["status"] == "excluded":
                     _fail("job_not_found", "처리할 작업을 찾지 못했습니다.")
+                if action != "release_task":
+                    routing.check_active(json.loads(row["snapshot"]), job_id)
                 if job["claim_actor"] and job["claim_actor"] != actor_id:
                     _fail("task_claimed", "다른 담당자가 처리 중입니다.")
                 node = json.loads(row["snapshot"])["definition"]["nodes"][job_id]
@@ -3892,6 +3970,8 @@ class WorkspaceMixin:
                                 "verdict": body.get("verdict", "completed"),
                             }
                     self._work_decide(db, actor, row, job, node, body)
+            if "path" in json.loads(row["snapshot"]) and action not in ("close_run", "cancel_run"):
+                routing.refresh(db, row["id"])
             db.execute("UPDATE work_runs SET revision=revision+1,updated_at=? WHERE id=?", (now, row["id"]))
             self._work_touch_try(db, row["id"])
             current = self._work_run(db, actor, groups, row["id"])
@@ -4135,8 +4215,13 @@ class WorkspaceMixin:
             "SELECT * FROM work_runs WHERE mode='try' AND workflow_id=? AND factory_id=? ORDER BY created_at DESC,id",
             (workflow_id, factory_id),
         ):
-            stored = (json.loads(row["snapshot"]).get("try") or {}).get("window")
-            if isinstance(stored, str) and hmac.compare_digest(stored, window):
+            binding = json.loads(row["snapshot"]).get("try") or {}
+            stored = binding.get("window")
+            if (
+                isinstance(stored, str)
+                and hmac.compare_digest(stored, window)
+                and binding.get("scope") == body.get("trial_scope")
+            ):
                 return row
         return None
 
@@ -4172,6 +4257,7 @@ class WorkspaceMixin:
         row = db.execute("SELECT mode FROM work_runs WHERE id=?", (run_id,)).fetchone()
         if not _is_try(row):
             _fail("try_required", "시험만 지울 수 있습니다.")
+        attachments.clear_trial(db, run_id)
         attempts = "SELECT id FROM work_attempts WHERE run_id=?"
         db.execute(f"DELETE FROM work_review_revisions WHERE attempt_id IN ({attempts})", (run_id,))
         db.execute("DELETE FROM work_decisions WHERE run_id=?", (run_id,))
@@ -4243,7 +4329,9 @@ class WorkspaceMixin:
             snapshot["try"]["touched_at"] = self._work_clock_text()
             db.execute("UPDATE work_runs SET snapshot=? WHERE id=?", (_dump(snapshot), run_id))
 
-    def _work_create_try(self, db, actor, groups, row, factory_id, window, skills, basis, previous_nodes=None):
+    def _work_create_try(
+        self, db, actor, groups, row, factory_id, window, skills, basis, previous_nodes=None, scope=None
+    ):
         """A try of the saved draft, checked like start_run minus publication and
         the one-open-run rule: a try and real work never block each other."""
         definition = json.loads(row["draft"])
@@ -4283,6 +4371,9 @@ class WorkspaceMixin:
         api_errors = binding_errors(self, db, groups, definition)
         if api_errors:
             _fail("execution_not_ready", "\n".join(api_errors))
+        original_hash = _draft_hash(definition)
+        if scope is not None:
+            routing.scope_draft(self, db, groups, definition, scope, conditions)
         active_definition = {
             "nodes": {
                 job_id: node
@@ -4310,7 +4401,7 @@ class WorkspaceMixin:
             )
             if errors:
                 _fail("execution_not_ready", "실행 전에 업무절차를 보완해 주세요.\n" + "\n".join(errors))
-        key, now, draft_hash = str(uuid4()), _now(), _draft_hash(definition)
+        key, now, draft_hash = str(uuid4()), _now(), original_hash
         # '바뀜' marks the jobs that differ from this window's previous try.
         changed = (
             []
@@ -4337,6 +4428,9 @@ class WorkspaceMixin:
                 "touched_at": self._work_clock_text(),
             },
         }
+        if scope is not None:
+            snapshot["try"]["scope"] = scope
+        routing.start(snapshot, scope)
         # A try is stored as cancelled so the previous program ignores it
         # (rollback); mode='try' is live here. Version 0 is never published.
         db.execute(
@@ -4364,7 +4458,9 @@ class WorkspaceMixin:
                         key,
                         job_id,
                         status,
-                        "공장 조건 미충족"
+                        routing.OUTSIDE
+                        if job_id in snapshot.get("trial_scope", {}).get("outside", [])
+                        else "공장 조건 미충족"
                         if condition is False
                         else "공장 속성 확인 필요"
                         if condition is None
@@ -4392,7 +4488,15 @@ class WorkspaceMixin:
                 run = db.execute("SELECT * FROM work_runs WHERE id=?", (existing["id"],)).fetchone()
             else:
                 run = self._work_create_try(
-                    db, actor, groups, row, self._work_try_factory(draft, body), window, skills, basis
+                    db,
+                    actor,
+                    groups,
+                    row,
+                    self._work_try_factory(draft, body),
+                    window,
+                    skills,
+                    basis,
+                    scope=body.get("trial_scope"),
                 )
         else:
             old = self._work_try_gate(
@@ -4411,6 +4515,8 @@ class WorkspaceMixin:
                 )
             if self._work_try_busy(db, old["id"]):
                 _fail("try_running", "실행 중인 작업이 끝난 뒤 다시 해 주세요.")
+            if json.loads(old["snapshot"])["try"].get("scope") != body.get("trial_scope"):
+                _fail("target_mismatch", "다른 시험 범위입니다. 선택한 시험을 새로 여세요.")
             previous_nodes = json.loads(old["snapshot"])["definition"]["nodes"]
             # The new try runs where the current saved draft runs: a draft that
             # moved between system-wide and per-factory must not inherit the old
@@ -4420,7 +4526,18 @@ class WorkspaceMixin:
             )
             # In one transaction: a draft that cannot be tried keeps the old try.
             self._work_delete_try(db, old["id"])
-            run = self._work_create_try(db, actor, groups, row, factory_id, window, skills, basis, previous_nodes)
+            run = self._work_create_try(
+                db,
+                actor,
+                groups,
+                row,
+                factory_id,
+                window,
+                skills,
+                basis,
+                previous_nodes,
+                scope=body.get("trial_scope"),
+            )
         return {
             "run_id": run["id"],
             "workflow_id": row["id"],

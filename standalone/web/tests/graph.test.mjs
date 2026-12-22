@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { routeLinks, taskLinks, taskSummary } from '../src/taskLinks.js'
-import { affectedJobs, filterProcedures, indexGraph, receipts } from '../src/model.js'
+import {
+  affectedJobs,
+  filterProcedures,
+  indexGraph,
+  receipts,
+  procedureRuns,
+  currentJob,
+} from '../src/model.js'
+import { scopedGraph, selectedSystems } from '../src/connections/scope.js'
+import { publishedPaths, graphReachable, grouped, transfer } from '../src/workbench/paths.js'
 import {
   layout,
   overview,
@@ -434,4 +443,84 @@ test('a small screen with many distinct fields keeps every endpoint beside the c
   assert.equal(paths[0].ports.filter((p) => p.receives).length, 100)
   assert.ok(paths[0].x > 260 && paths[0].x < 298)
   assert.equal(paths[0].color, 'bundle')
+})
+
+test('live runs are grouped by procedure after scoping, while history follows closing time', () => {
+  const active = {
+    workflow_id: proc.id,
+    version: 3,
+    system_id: 'EMS',
+    status: 'running',
+    id: 'r1',
+    job_states: { a: 'failed', b: 'excluded', c: 'pending' },
+    current_job: 'c',
+  }
+  const other = { ...active, workflow_id: 'withdrawn', system_id: 'FDC', id: 'private' }
+  const older = { ...active, id: 'r0', version: 2 }
+  const done = { ...active, id: 'done', status: 'completed', closed_at: '2026-12-10T09:11:13Z' }
+  const stopped = { ...active, id: 'stopped', status: 'cancelled', updated_at: '2026-12-11T01:02:03Z' }
+  const raw = indexGraph({
+    ...payload,
+    systems: ['EMS', 'FDC'],
+    managed_systems: ['EMS'],
+    runs: [active, done, other, stopped, older],
+  })
+  const data = procedureRuns(scopedGraph(raw, ['EMS']))
+  assert.deepEqual([...data.ongoing.keys()], ['p'])
+  assert.deepEqual(
+    data.ongoing.get('p').map((r) => r.id),
+    ['r1', 'r0'],
+  )
+  assert.deepEqual(
+    data.history.map((r) => r.id),
+    ['stopped', 'done'],
+  )
+  assert.deepEqual(selectedSystems(raw, ['EMS'], { id: 'withdrawn' }), ['FDC'])
+  const first = data.byId.get('p')
+  const [run, previous] = data.ongoing.get('p')
+  assert.equal(currentJob(first, run).id, 'c')
+  assert.equal(currentJob(first, { ...run, current_job: '' }), null)
+  assert.equal(currentJob(first, previous), null)
+  assert.equal(currentJob(first, { ...run, workflow_id: 'other' }), null)
+  assert.equal(
+    currentJob(first, {
+      ...run,
+      current_job: null,
+      job_states: { a: 'completed', b: 'pending', c: 'running' },
+    }).id,
+    'c',
+  )
+  assert.equal(procedureRuns(null), null)
+})
+
+test('the public execution map takes its paths and field handoffs from different authorized sources', () => {
+  const branch = structuredClone(proc)
+  branch.stages[0].jobs[0].outcomes = [
+    { via: 'match', rule: 1, to: 'b' },
+    { via: 'otherwise', to: '' },
+    { via: 'empty', to: 'c' },
+    { via: 'fail', to: 'c' },
+  ]
+  branch.stages[1].jobs[0].outcomes = [{ via: 'end', to: '' }]
+  branch.stages[1].jobs[1].outcomes = [{ via: 'next', to: '' }]
+  const project = () => publishedPaths(indexGraph({ ...payload, workflows: [branch] }).workflows[0])
+  const paths = project()
+  assert.deepEqual([...graphReachable(paths)], ['a', 'b', 'c'])
+  assert.deepEqual(
+    grouped(paths, 'a').map((g) => [g.to, g.list.map((e) => e.text)]),
+    [
+      ['b', ['조건 1']],
+      ['', ['그 외 결과']],
+      ['c', ['결과 없음', '호출 실패']],
+    ],
+  )
+  assert.deepEqual(grouped(paths, 'b'), [])
+  assert.deepEqual(grouped(paths, 'c'), [])
+  assert.deepEqual(transfer(paths, 'a', 'b'), ['알람 ID'])
+  assert.deepEqual(transfer(paths, 'a', 'c'), [])
+  branch.stages[0].jobs[0].api = { restricted: true }
+  const restricted = project()
+  assert.deepEqual(transfer(restricted, 'a', 'b'), [])
+  assert.deepEqual(restricted.steps[0].inputs, [])
+  assert.equal(restricted.steps[0].restricted, true)
 })

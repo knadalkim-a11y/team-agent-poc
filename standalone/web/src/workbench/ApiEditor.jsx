@@ -154,7 +154,8 @@ export default function ApiEditor({
   )
   const testing = action.kind === 'test'
   const service = services.find((s) => s.id === form.service_id)
-  const read = readMethod(form)
+  const file = form.inputs.some((f) => f.in === 'file')
+  const read = readMethod(form) && !file
   const preview = useRef()
   const scroller = useRef()
   const columns = form.fields.filter((f) => f.selected !== false)
@@ -204,6 +205,12 @@ export default function ApiEditor({
   async function trial(discover = false) {
     show(null)
     const api = prepare(form, discover)
+    if (file) {
+      if (!api.fields.length) throw Error('파일 분석 결과에서 사용할 열을 선택하세요.')
+      show({ method: 'POST', preview: true, argument_names: api.inputs.map((x) => x.name) })
+      focusResult()
+      return
+    }
     const args = wireValues(api.inputs, values)
     const response = await bridge.submit(
       testing
@@ -270,7 +277,7 @@ export default function ApiEditor({
         : finish({ space: 'tools', tool: done.id, tab: 'uses' }, done.name + ' 저장 완료')
       : back()
   const discover = () => request.run(() => trial(true))
-  const canTry = testing || !!service?.configured
+  const canTry = file || testing || !!service?.configured
   return (
     <Surface
       api
@@ -356,7 +363,9 @@ export default function ApiEditor({
                 ) : (
                   <section className="definition">
                     <div className="def-top">
-                      <h2>{read ? '조회 조건과 결과' : '변경 요청과 결과'}</h2>
+                      <h2>
+                        {file ? '파일 분석과 결과' : read ? '조회 조건과 결과' : '변경 요청과 결과'}
+                      </h2>
                       <span className="fill" />
                       <small>{service?.configured ? '허용 주소 설정됨' : '서비스 설정 확인'}</small>
                     </div>
@@ -400,9 +409,35 @@ export default function ApiEditor({
                     <div className="live-address">
                       <Select
                         label="요청 방식"
-                        value={form.method}
-                        options={methods}
-                        onChange={(method) => patch({ method })}
+                        value={file ? 'FILE' : form.method}
+                        options={[...methods, ['FILE', '파일 분석 · POST']]}
+                        disabled={!!current && file}
+                        onChange={(method) =>
+                          method === 'FILE'
+                            ? patch({
+                                method: 'POST',
+                                inputs: [
+                                  {
+                                    name: 'files',
+                                    label: '분석할 파일',
+                                    in: 'file',
+                                    type: 'array',
+                                    required: true,
+                                  },
+                                  ...form.inputs
+                                    .filter((f) => f.in !== 'file')
+                                    .map((f) => ({ ...f, in: 'body' })),
+                                ],
+                              })
+                            : patch({
+                                method,
+                                inputs: file
+                                  ? form.inputs
+                                      .filter((f) => f.in !== 'file')
+                                      .map((f) => ({ ...f, in: 'query' }))
+                                  : form.inputs,
+                              })
+                        }
                       />
                       <input
                         aria-label="요청 경로"
@@ -481,14 +516,32 @@ export default function ApiEditor({
                   </div>
                   {!done && (
                     <>
-                      <RuntimeForm op={form} {...{ values, write }} />
+                      {file ? (
+                        <div className="input-note">
+                          <b>multipart/form-data</b>
+                          <p>
+                            원본은 절차를 수행할 때 첨부합니다. 운영자가 허용한 조회 전용 경로로만 보낼 수
+                            있습니다.
+                          </p>
+                          {form.inputs.map((f) => (
+                            <p key={f.name}>
+                              {f.label || f.name} · {f.wire_name || f.name} ·{' '}
+                              {f.in === 'file' ? '파일' : '본문'}
+                            </p>
+                          ))}
+                        </div>
+                      ) : (
+                        <RuntimeForm op={form} {...{ values, write }} />
+                      )}
                       <div className="run-line">
                         <span>
-                          {!read
-                            ? '승인 전에는 요청을 보내지 않습니다.'
-                            : canTry
-                              ? '시험값은 작업에 고정되지 않습니다.'
-                              : '허용 주소를 설정한 뒤 조회하세요.'}
+                          {file
+                            ? '파일은 전송하지 않습니다.'
+                            : !read
+                              ? '승인 전에는 요청을 보내지 않습니다.'
+                              : canTry
+                                ? '시험값은 작업에 고정되지 않습니다.'
+                                : '허용 주소를 설정한 뒤 조회하세요.'}
                         </span>
                         <Btn
                           primary
@@ -514,8 +567,10 @@ export default function ApiEditor({
                     </div>
                     {result?.preview ? (
                       <p className="input-note">
-                        {result.method} · {result.argument_names.length}개 입력을 준비했습니다. 실제
-                        변경은 절차의 변경 요청에서 승인 후 수행합니다.
+                        {result.method} · {result.argument_names.length}개 입력을 준비했습니다.{' '}
+                        {file
+                          ? '작업에서 첨부 파일과 분석 대상을 확인하세요.'
+                          : '실제 변경은 절차의 변경 요청에서 승인 후 수행합니다.'}
                       </p>
                     ) : result ? (
                       <Results

@@ -219,21 +219,25 @@ class ArchiveAndStateTests(unittest.TestCase):
 $ErrorActionPreference = 'Stop'
 $global:syntheticPrompts = [Collections.Generic.Queue[string]]::new()
 function Read-Host([string]$Prompt) { return $global:syntheticPrompts.Dequeue() }
-function Add-Service([string]$id, [string[]]$answers) {
+function Add-Service([string]$id, [string[]]$answers, [string[]]$filePaths = @()) {
     $global:syntheticPrompts.Clear()
     foreach ($item in $answers) { $global:syntheticPrompts.Enqueue($item) }
-    & $env:SCRIPT_PATH -SessionOnly -ServiceId $id -ActorId 'u-1','u-2' | Out-Null
+    & $env:SCRIPT_PATH -SessionOnly -ServiceId $id -ActorId 'u-1','u-2' -FileReadPath $filePaths | Out-Null
 }
 $id = 'svc-' + ('a' * 32)
 $other = 'svc-' + ('b' * 32)
 $plain = 'svc-' + ('c' * 32)
-Add-Service $id @('https://example.test/factory','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND')
+Add-Service $id @('https://example.test/factory','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND') @('/analyze','/v2/inspect')
 Add-Service $plain @('http://private.test/ems','')
 $prior = $env:EES_WORKFLOW_API_SERVICES
-foreach ($case in @('already-set','key-in-url','insecure','duplicate-identity','missing','bad-name')) {
+foreach ($case in @('already-set','key-in-url','insecure','duplicate-identity','missing','bad-name','traversal','duplicate-path','query','blank-path')) {
     $stopped = $false
     try {
         switch ($case) {
+            'traversal' { Add-Service $other @('https://example.test','') @('/v2/../edit') }
+            'duplicate-path' { Add-Service $other @('https://example.test','') @('/analyze','/analyze') }
+            'query' { Add-Service $other @('https://example.test','') @('/log?apiKey=invalid') }
+            'blank-path' { Add-Service $other @('https://example.test','') @('/v2//log') }
             'already-set' { Add-Service $id @('https://changed.test','') }
             'key-in-url' { Add-Service $other @('https://example.test/?token=invalid','') }
             'insecure' { Add-Service $other @('http://example.test','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND') }
@@ -259,6 +263,7 @@ Write-Output $prior
         self.assertEqual(config["old"], old)
         self.assertEqual(len(config), 3)
         self.assertEqual(config["svc-" + "c" * 32], {"base_url": "http://private.test/ems", "actor_ids": ["u-1", "u-2"]})
+        self.assertEqual(config["svc-" + "a" * 32]["file_read_paths"], ["/analyze", "/v2/inspect"])
         self.assertEqual(config["svc-" + "a" * 32]["user_credential_headers"],
                          {"u-1": {"Authorization": "WORKFLOW_API_FIRST"}, "u-2": {"Authorization": "WORKFLOW_API_SECOND"}})
         with patch.dict(os.environ, {"EES_WORKFLOW_API_SERVICES": result.stdout.strip(),

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from . import signup, starters, training
 from .accounts import SESSION_SECONDS, AccountError, csrf
+from .engine import attachments
 from .engine.authoring import WorkflowError
 from .engine.definition import SYSTEMS
 from .lan import team_origin
@@ -249,7 +250,8 @@ def create_app(
                 if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
                     return _error("json_required", "JSON 요청이 필요합니다.", 415)
                 size = request.headers.get("content-length", "")
-                if not size.isdecimal() or len(size) > 8 or int(size) > MAX_BODY:
+                limit = attachments.UPLOAD_BODY if path == "/api/files" else MAX_BODY
+                if not size.isdecimal() or len(size) > 8 or int(size) > limit:
                     return _error("request_size", "요청 크기를 확인해 주세요.", 413)
             public = (request.method, path) in {
                 ("GET", "/api/session"),
@@ -449,6 +451,10 @@ def create_app(
     @app.get("/api/operations")
     async def operations(system_id: str = "", run_id: str = "", user=Depends(current)):
         return result(await work.operations.state(user, system_id, run_id))
+
+    @app.post("/api/files")
+    async def run_files(body: dict, user=Depends(current)):
+        return await attachments.exchange(work, user, body)
 
     @app.post("/api/trial")
     async def trial(body: dict, user=Depends(current)):

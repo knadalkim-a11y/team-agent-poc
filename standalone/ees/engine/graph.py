@@ -13,7 +13,7 @@ from .. import training
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS
-from .workspace import human_check_items
+from .workspace import TERMINAL, human_check_items
 
 
 def _pick(obj, *keys):
@@ -30,6 +30,20 @@ def _operation(op):
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
         "fields": [_pick(item, "path", "label", "type") for item in op["fields"]],
     }
+
+
+def _outcomes(job, following):
+    """Public navigation only. Never project rule operands, files or API answers."""
+    rule = job.get("route")
+    if not rule:
+        return [{"via": "next", "to": following}]
+    if rule["mode"] == "end":
+        return [{"via": "end", "to": ""}]
+    choices = [{"via": "match", "rule": i, "to": item["to"]} for i, item in enumerate(rule.get("rules", []), 1)]
+    for key in ("next", "otherwise", "empty", "fail"):
+        if key in rule:
+            choices.append({"via": key, "to": rule[key]})
+    return choices
 
 
 class _Graph:
@@ -83,7 +97,13 @@ class _Graph:
                 item["kind"] = source["context"]
             elif "input" in source and source["input"] in local:
                 field = local[source["input"]]
-                item.update(kind="input", label=field.get("name") or field["id"])
+                item.update(kind="input", label=field.get("name") or field.get("label") or field["id"])
+            elif "table" in source:
+                field = local.get(source["table"]["input"], {})
+                item.update(
+                    kind="input",
+                    label="엑셀·CSV · " + (field.get("name") or field.get("label") or arg.get("label") or name),
+                )
             elif "result" in source:
                 result = source["result"]
                 prior = nodes.get(result["job_id"]) if result["job_id"] in deps else None
@@ -123,6 +143,9 @@ class _Graph:
         nodes = definition["nodes"]
         root = next(node for node in nodes.values() if node["type"] == "p")
         stages = []
+        routed = any("route" in node for node in nodes.values())
+        order = [key for stage in root["children"] for key in nodes[stage]["children"]]
+        following = dict(zip(order, order[1:] + [""]))
         for stage_id in root["children"]:
             stage = nodes[stage_id]
             jobs = []
@@ -140,6 +163,10 @@ class _Graph:
                     "deps": sorted(deps),
                     "block": job.get("result_block", "human_confirm"),
                 }
+                if routed:
+                    item["outcomes"] = _outcomes(job, following[job_id])
+                if job.get("local_result"):
+                    item["local_result"] = True
                 if job.get("api_connections"):
                     item["connections"] = [
                         {**self._binding(dict(job, api_binding=link), nodes, deps), "connection_id": link["id"]}
@@ -150,7 +177,9 @@ class _Graph:
                 elif job.get("api_binding"):
                     item["api"] = self._binding(job, nodes, deps)
                 else:
-                    item["inputs"] = [field.get("name") or field["id"] for field in job.get("inputs", [])]
+                    item["inputs"] = [
+                        field.get("name") or field.get("label") or field["id"] for field in job.get("inputs", [])
+                    ]
                 jobs.append(item)
             stages.append({**_pick(stage, "id", "name"), "jobs": jobs, "instructions": _guidance(stage)})
         return {
@@ -186,7 +215,11 @@ class _Graph:
             "COALESCE(json_extract(r.snapshot,'$.local'),0) AS local,"
             "count(CASE WHEN j.status!='excluded' THEN 1 END) AS total,"
             "count(CASE WHEN j.status='completed' THEN 1 END) AS completed,"
-            "count(CASE WHEN j.status='review_required' THEN 1 END) AS review "
+            "count(CASE WHEN j.status='review_required' THEN 1 END) AS review,"
+            "json_extract(r.snapshot,'$.path.current') AS current_job,"
+            "json_array_length(r.snapshot,'$.path.handled') AS handled,"
+            "json_group_object(j.job_id,j.status) FILTER (WHERE j.job_id IS NOT NULL "
+            "AND r.status NOT IN ('completed','cancelled')) AS job_states "
             "FROM work_runs r LEFT JOIN work_jobs j ON j.run_id=r.id "
             "LEFT JOIN work_factories f ON f.id=r.factory_id AND f.system_id=r.system_id "
             "WHERE r.mode!='try' GROUP BY r.id ORDER BY r.created_at DESC,r.id"
@@ -197,6 +230,23 @@ class _Graph:
             except WorkflowError:
                 continue
             record = dict(row)
+            # Only open work needs the outline markers. No job inputs or
+            # results are read here, even when the definition was republished.
+            states = record.pop("job_states")
+            current = record.pop("current_job")
+            if not record["handled"]:
+                del record["handled"]
+            if row["status"] not in TERMINAL:
+                record["job_states"] = json.loads(states)
+                if current is not None:
+                    record["current_job"] = current
+                try:
+                    self.service._work_check_run(
+                        self.db, self.actor, self.groups, row, write=True, read=self.read
+                    )
+                    record["can_write"] = True
+                except WorkflowError:
+                    record["can_write"] = False
             if record.pop("local"):
                 record["local"] = True
             yield record

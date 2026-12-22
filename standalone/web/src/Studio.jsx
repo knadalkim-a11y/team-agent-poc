@@ -36,6 +36,7 @@ import {
 import Bindings from './Bindings.jsx'
 import ToolForm from './ToolForm.jsx'
 import Desk from './workbench/Desk.jsx'
+import { project, validatePolicy } from './workbench/paths.js'
 import { Surface } from './workbench/Controls.jsx'
 import { TaskStart } from './workbench/Start.jsx'
 import { fromStart } from './workbench/live.js'
@@ -148,7 +149,10 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   const request = useAction(locks)
   const [saved, setSaved] = useState(procedure)
   const [def, setDef] = useState(draft)
-  const [current, pick] = useState(outline(draft).jobs[0]?.node.id || '')
+  const [current, pick] = useState(() => {
+    const { jobs } = outline(draft)
+    return (jobs.find((j) => j.node.id === action.jobId) || jobs[0])?.node.id || ''
+  })
   const [compose, start] = useState(!procedure && !action.addApi)
   const [text, write] = useState('')
   const [panel, show] = useState(null)
@@ -191,7 +195,11 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   const { root, stages, jobs } = flow
   const { errors, wires, deps } = useMemo(() => {
     const flow = checkFlow(def)
-    return { ...flow, errors: [...flow.errors, ...issuesFor(jobs, ops)] }
+    const p = project(outline(def), ops)
+    const routeErrors = p.steps
+      .map(({ key }) => ({ id: key, message: validatePolicy(p, key) }))
+      .filter((x) => x.message)
+    return { ...flow, errors: [...flow.errors, ...issuesFor(jobs, ops), ...routeErrors] }
   }, [def, ops, jobs])
   const step = jobs.find((j) => j.node.id === current)
   const stage = step?.stage || stages.find((s) => s.node.id === current)?.node
@@ -275,7 +283,15 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
         !ids.includes(n.id) &&
         (n.deps?.some((d) => ids.includes(d)) ||
           external(n).some((s) => ids.includes(s.job_id)) ||
-          sources(n).some((s) => ids.includes(s.job_id))),
+          sources(n).some((s) => ids.includes(s.job_id)) ||
+          (n.route &&
+            [
+              n.route.next,
+              n.route.otherwise,
+              n.route.empty,
+              n.route.fail,
+              ...(n.route.rules || []).map((r) => r.to),
+            ].some((id) => ids.includes(id)))),
     )
     if (affected) {
       request.setError(affected.name + '에서 사용하는 연결을 먼저 해제하세요.')
@@ -348,10 +364,11 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
       askPublish(null)
     }
   }
-  async function trial() {
+  async function trial(scope) {
     const w = await save()
     replaceAction({
       kind: 'trial',
+      trialScope: scope,
       systemId: w.system_id,
       workflowId: w.id,
       revision: w.revision,

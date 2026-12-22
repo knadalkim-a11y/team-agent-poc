@@ -1,0 +1,392 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { blank, outline, appendNode } from '../src/actions.js'
+import {
+  project,
+  decide,
+  stepsOut,
+  compare,
+  graphReachable,
+  transfer,
+  validatePolicy,
+  writePolicy,
+  targets,
+  canRoute,
+} from '../src/workbench/paths.js'
+import { boundary, formsFor, rehearse, recap } from '../src/workbench/simulation.js'
+import { freshLink } from '../src/workbench/live.js'
+import { sourcesFor, withLinks, validateLink, valueText } from '../src/connections/plan.js'
+import { updateConnections } from '../src/connections/author.js'
+import { sheetPlan, localTable, exportSheets } from '../src/workbench/sheet.js'
+import { parseCSV, openOriginals, openTable, workbook } from '../src/workbench/files.js'
+
+const op = (id, inputs, fields) => ({
+  id,
+  version: 1,
+  name: id,
+  method: 'GET',
+  inputs: inputs.map(([name, type = 'string']) => ({ name, label: name, type, required: true })),
+  fields: fields.map(([path, type = 'string']) => ({ path, type, label: path })),
+})
+const state = op('상태', [['eqId']], [['state'], ['eqId'], ['level', 'number'], ['active', 'boolean']])
+const alarm = op('알람', [['eqId']], [['code']])
+const guide = op('조치', [['code']], [['team']])
+const catalog = [state, alarm, guide]
+const rule = (field, op, value, to, match = 'any') => ({ field, op, value, to, match })
+const link = (api, id, inputs) => ({
+  id,
+  operation_id: api.id,
+  version: 1,
+  inputs,
+  outputs: api.fields.map((f) => f.path),
+})
+const from = (job, connection_id, field, mode = 'one') => ({
+  result: { job_id: job.id, connection_id, field, mode },
+})
+function setup() {
+  const d = blank('EMS')
+  d.job_order = 'sequential'
+  d.name = '설비 점검'
+  const root = outline(d).root
+  const stage = appendNode(d, root.id)
+  appendNode(d, stage)
+  appendNode(d, stage)
+  const [a, b, c, h] = outline(d).jobs.map((j) => j.node)
+  function attach(n, l) {
+    updateConnections(n, withLinks(n, [l]), catalog)
+    n.human_confirmation = false
+  }
+  attach(a, link(state, 'first', { eqId: { constant: 'EQ-0007' } }))
+  attach(b, link(alarm, 'second', { eqId: from(a, 'first', 'eqId') }))
+  attach(c, link(guide, 'third', { code: from(b, 'second', 'code') }))
+  a.route = {
+    mode: 'branch',
+    connection_id: 'first',
+    empty: h.id,
+    fail: h.id,
+    otherwise: '',
+    rules: [rule('state', 'eq', '이상', b.id)],
+  }
+  b.route = { mode: 'next', connection_id: 'second', empty: '', fail: '', next: c.id }
+  c.route = { mode: 'end' }
+  return { d, a, b, c, h, p: project(outline(d), catalog), all: { kind: 'all', key: a.id } }
+}
+
+test('An ordered result path carries only bound fields through the pinned operations', () => {
+  const { a, b, c, p, all } = setup()
+  const forms = formsFor(p, all)
+  forms[a.id].calls.first.rows[0].eqId = 'EQ-1111'
+  forms[b.id].calls.second.rows[0].code = 'ALM100'
+  const x = rehearse(p, all, forms)
+  assert.equal(x.issue, '')
+  assert.deepEqual(
+    x.steps.map((i) => i.key),
+    [a.id, b.id, c.id],
+  )
+  assert.equal(x.calls, 3)
+  assert.deepEqual(x.steps[1].calls[0].inputs, [{ eqId: 'EQ-1111' }])
+  assert.deepEqual(x.steps[2].calls[0].inputs, [{ code: 'ALM100' }])
+  assert.deepEqual(
+    x.steps.map((i) => i.fields),
+    [['eqId'], ['code'], []],
+  )
+  const summary = recap(p, boundary(p, all), x)
+  assert.equal(summary.transferred, 2)
+  assert.doesNotMatch(JSON.stringify(summary), /ALM100|EQ-1111|EQ-0007/)
+})
+test('Normal, zero, empty and failed do not collapse into one case', () => {
+  const { a, h, b, p, all } = setup()
+  assert.equal(decide(p, a.id, 'ok', [{ state: '정상' }]).to, '')
+  for (const state of ['empty', 'fail']) {
+    const forms = formsFor(p, all)
+    forms[a.id].calls.first.state = state
+    const x = rehearse(p, all, forms)
+    assert.equal(x.waiting, h.id)
+    assert.deepEqual(x.steps[0].fields, [])
+    assert.equal(x.steps[0].edge.id, state)
+    const ready = rehearse(p, all, forms, { [h.id]: true })
+    assert.equal(ready.calls, 1)
+    assert.equal(ready.waiting, '')
+  }
+  a.route.rules = [rule('level', 'eq', 0, b.id), rule('level', 'lte', 3, h.id)]
+  assert.equal(decide(p, a.id, 'ok', [{ level: 0 }]).to, b.id)
+  assert.equal(decide(p, a.id, 'ok', [{ level: 3 }]).to, h.id)
+  assert.equal(compare(null, rule('level', 'neq', 1, '')), false)
+  assert.equal(compare(false, rule('active', 'eq', false, '')), true)
+  assert.equal(compare('   ', rule('code', 'notContains', 'ALM', '')), false)
+})
+test('Row predicates, call selection and count are independent, validation fails closed', () => {
+  const { a, h, b, p } = setup()
+  a.route.rules = [rule('level', 'gt', 3, b.id, 'all'), rule('', 'gte', 2, h.id)]
+  const rows = [{ level: 10 }, { level: 0 }]
+  assert.equal(decide(p, a.id, 'ok', rows).to, h.id)
+  a.route.rules[0].match = 'any'
+  assert.equal(decide(p, a.id, 'ok', rows).to, b.id)
+  for (const patch of [
+    { op: 'contains' },
+    { to: a.id },
+    { value: NaN },
+    { field: 'removed' },
+    { field: '', value: 0.3 },
+  ]) {
+    a.route.rules = [{ ...rule('level', 'eq', 1, b.id), ...patch }]
+    assert.ok(validatePolicy(p, a.id))
+  }
+  const r = rule('state', 'eq', 'A', b.id)
+  a.route.rules = [r, { ...r, value: ' A ', to: h.id }]
+  assert.match(validatePolicy(p, a.id), /같은 조건/)
+})
+test('Trial boundary stands in for upstream values and counts no transfers outside the job', () => {
+  const { d, a, b, c, p } = setup()
+  const before = structuredClone(d)
+  for (const [kind, key, n, outside] of [
+    ['job', a.id, 1, b.id],
+    ['job', b.id, 1, c.id],
+    ['stage', a.id, 1, b.id],
+    ['stage', b.id, 2, ''],
+  ]) {
+    const pick = { kind, key }
+    const forms = formsFor(p, pick)
+    if (key === b.id) forms[key].values[Object.keys(forms[key].values)[0]] = 'EQ-102'
+    const trace = rehearse(p, pick, forms)
+    assert.equal(trace.issue, '')
+    assert.equal(trace.calls, n)
+    assert.equal(trace.outside, outside)
+    assert.equal(recap(p, boundary(p, pick), trace).transferred, n - 1)
+  }
+  assert.deepEqual(d, before)
+})
+test('Keep a result in its job without erasing the successful control path', () => {
+  const { d, a, b, p, all } = setup()
+  writePolicy(d, p, a.id, { local: true })
+  const next = project(outline(d), catalog)
+  assert.deepEqual(transfer(next, a.id, b.id), [])
+  assert.equal(decide(next, a.id, 'ok', [{ state: '이상' }]).to, b.id)
+  assert.ok(b.api_connections[0].inputs.eqId.input)
+  assert.equal(sourcesFor([{ node: a }], b, 0, catalog).length, 0)
+  const forms = formsFor(next, all)
+  forms[b.id].values[b.inputs[0].id] = 'EQ-2'
+  assert.equal(rehearse(next, all, forms).steps[1].calls[0].inputs[0].eqId, 'EQ-2')
+  writePolicy(d, next, a.id, { mode: 'end' })
+  const stopped = project(outline(d), catalog)
+  assert.deepEqual(stepsOut(stopped, a.id), [])
+  assert.deepEqual([...graphReachable(stopped)], [a.id])
+  assert.equal(rehearse(stopped, all, formsFor(stopped, all)).calls, 1)
+})
+test('One task can use several APIs. Select the deciding response, not the last one', () => {
+  const { d, a, b, all } = setup()
+  const extra = link(alarm, 'extra', { eqId: from(a, 'first', 'eqId') })
+  a.api_connections.push(extra)
+  const p = project(outline(d), catalog)
+  assert.equal(p.steps[0].outgoing.length, 1)
+  const forms = formsFor(p, all)
+  forms[a.id].calls.extra.state = 'empty'
+  const x = rehearse(p, all, forms)
+  assert.equal(x.calls, 4)
+  assert.equal(x.steps[0].edge.to, b.id)
+  assert.deepEqual(x.steps[0].calls[1].rows, [])
+})
+test('Scenario previews use editable counts, honor empty priority and validate long comparisons', () => {
+  const { a, b, h, p, all } = setup()
+  a.route.rules = [rule('', 'gte', 3, b.id), rule('', 'eq', 1, h.id)]
+  for (const [scenario, n] of [
+    ['match0', 3],
+    ['match1', 1],
+    ['other', 2],
+  ]) {
+    const pick = { ...all, scenario },
+      forms = formsFor(p, pick)
+    assert.equal(forms[a.id].calls.first.rows.length, n)
+    assert.equal(rehearse(p, pick, forms).steps[0].edge.id, scenario)
+  }
+  assert.equal(decide(p, a.id, 'empty', []).id, 'empty')
+  a.route.rules = [rule('state', 'eq', 'x'.repeat(241), b.id)]
+  assert.match(validatePolicy(p, a.id), /비교값/)
+})
+
+test('An external many-row source becomes one paired table in a scoped run', () => {
+  const { d, a, b, c } = setup()
+  const op2 = op('알람', [['eqId'], ['level', 'number']], [['code']])
+  Object.assign(b.api_connections[0], {
+    inputs: { eqId: from(a, 'first', 'eqId', 'each'), level: from(a, 'first', 'level', 'each') },
+    per: 'unique',
+  })
+  const p = project(outline(d), [state, op2, guide])
+  const pick = { kind: 'job', key: b.id }
+  const forms = formsFor(p, pick)
+  const v = forms[b.id].values
+  assert.equal(Object.keys(v).length, 1)
+  v[Object.keys(v)[0]] = [0, 0, 2].map((level, i) => ({ line: 2 + i, values: { eqId: 'EQ-7', level } }))
+  const x = rehearse(p, pick, forms)
+  assert.equal(x.issue, '')
+  assert.equal(x.outside, c.id)
+  assert.deepEqual(x.steps[0].calls[0].inputs, [
+    { eqId: 'EQ-7', level: 0 },
+    { eqId: 'EQ-7', level: 2 },
+  ])
+})
+test('Long procedures use display order and stable IDs for both stage and job selection', () => {
+  const d = blank('EMS')
+  d.job_order = 'sequential'
+  for (let i = 0; i < 55; i++) appendNode(d, outline(d).root.id)
+  const flow = outline(d)
+  const p = project(flow, [])
+  assert.ok(canRoute(d, flow.jobs))
+  assert.equal(p.stages.length, 56)
+  assert.equal(graphReachable(p).size, 56)
+  assert.equal(targets(p, p.steps[53].key).length, 3)
+  const pick = { kind: 'stage', key: p.steps[30].key }
+  assert.equal(rehearse(p, pick, formsFor(p, pick)).waiting, pick.key)
+  assert.equal(canRoute({ ...d, job_order: 'parallel' }, flow.jobs), false)
+})
+
+const dataSheet = {
+  rows: [
+    ['2026년 점검'],
+    ['공장', '설비 ID', '공정', '횟수'],
+    ['A', '0002', '정비', '0'],
+    ['B', '0021', '가동', '1'],
+    ['C', '0002', '정비', '0'],
+    ['D', '', '정비', '3'],
+    ['E', '', '정비', '2'],
+  ],
+}
+const columns = [
+  { key: 'id', label: '설비 ID', type: 'string' },
+  { key: 'count', label: '횟수', type: 'integer' },
+]
+const choices = { header: 2, filter: '2', equals: '정비', held: [6], edits: { 7: { id: '0007' } } }
+test('Only reviewed typed cells and row numbers become input, not headers, held or filtered rows', () => {
+  const before = structuredClone(dataSheet)
+  const r = sheetPlan(dataSheet, columns, choices)
+  assert.equal(r.issue, '')
+  assert.equal(r.unique, 2)
+  assert.deepEqual(r.usable, [
+    { line: 3, values: { id: '0002', count: 0 } },
+    { line: 5, values: { id: '0002', count: 0 } },
+    { line: 7, values: { id: '0007', count: 2 } },
+  ])
+  assert.deepEqual(dataSheet, before)
+  assert.deepEqual(
+    localTable(r.rows).map((r) => r.status),
+    ['조회', '조건 제외', '조회', '보류', '수정 후 조회'],
+  )
+  assert.doesNotMatch(JSON.stringify(localTable(r.rows)), /정비|가동|공장/)
+  assert.match(sheetPlan(dataSheet, columns, { ...choices, held: [] }).issue, /고치거나/)
+  assert.match(sheetPlan(dataSheet, columns, { ...choices, filter: '3', equals: '-1' }).issue, /선택/)
+  assert.match(
+    sheetPlan(
+      {
+        rows: [
+          ['설비 ID', '설비 ID'],
+          ['A', 'B'],
+        ],
+      },
+      columns.slice(0, 1),
+    ).issue,
+    /열/,
+  )
+})
+test('Table rehearsal and export retain paired evidence, after filtering and corrections', async () => {
+  const { d, a } = setup()
+  const api = op('echo', [['eqId'], ['score', 'integer']], [['state']])
+  const port = (field) => ({ table: { input: 'table', field, mode: 'each' } })
+  const binding = link(api, 'tableRead', { eqId: port('id'), score: port('count') })
+  binding.per = 'unique'
+  a.api_connections = [binding]
+  a.inputs = [{ id: 'table', name: '점검표', required: true, type: 'list', columns }]
+  a.route = { mode: 'end' }
+  const plan = sheetPlan(dataSheet, columns, choices)
+  const p = project(outline(d), [api, ...catalog])
+  const pick = { kind: 'job', key: a.id }
+  const forms = formsFor(p, pick)
+  forms[a.id].values.table = plan.usable
+  const x = rehearse(p, pick, forms)
+  assert.equal(x.issue, '')
+  assert.equal(x.calls, 2)
+  const group = x.steps[0].calls[0].evidence
+  assert.deepEqual(group.requests[0].source_rows.eqId, ['line:3', 'line:5'])
+  assert.deepEqual(group.requests[1].source_rows.score, ['line:7'])
+  const exported = exportSheets([group], a, forms[a.id].values, { table: localTable(plan.rows) })
+  assert.equal(exported.length, 2)
+  assert.equal(exported[1].rows[1].at(-1), exported[1].rows[3].at(-1))
+  assert.equal(exported[1].rows[4][1], '보류')
+  assert.equal(exported[1].rows[5][1], '수정 후 조회')
+  const changed = structuredClone(plan.usable)
+  changed[0].values.id = '0006'
+  assert.equal(
+    exportSheets([group], a, { table: changed }, { table: localTable(plan.rows) })[1].rows.length,
+    4,
+  )
+  const file = workbook(exported)
+  assert.equal(new Uint8Array(await file.arrayBuffer())[0], 80)
+  const many = Array.from({ length: 101 }, (_, i) => ({
+    line: i + 1,
+    values: { id: 'E-' + i, count: 0 },
+  }))
+  forms[a.id].values.table = many
+  assert.match(rehearse(p, pick, forms).issue, /100회/)
+})
+test('Blanked formulas remain reviewable and Excel TRUE and FALSE retain their types', () => {
+  const sheet = { rows: [['동작'], ['TRUE'], ['FALSE'], ['']], formulas: ['A4'] }
+  const cols = [{ key: 'active', type: 'boolean', label: '동작' }]
+  assert.equal(sheetPlan(sheet, cols).missing, 1)
+  const result = sheetPlan(sheet, cols, { held: [4] })
+  assert.equal(result.issue, '')
+  assert.deepEqual(
+    result.usable.map((r) => r.values.active),
+    [true, false],
+  )
+})
+test('Batch sends a single array and never guesses row alignment from response order', () => {
+  const { a, d } = setup()
+  const op1 = op('그룹', [['ids', 'array']], [['state']])
+  a.api_connections = [
+    link(op1, 'list', { ids: { table: { input: 'table', field: 'id', mode: 'batch' } } }),
+  ]
+  a.inputs = [{ id: 'table', type: 'list', columns: columns.slice(0, 1), required: true }]
+  a.route = { mode: 'end' }
+  const p = project(outline(d), [op1, ...catalog])
+  const pick = { kind: 'job', key: a.id },
+    forms = formsFor(p, pick)
+  forms[a.id].values.table = Array.from({ length: 130 }, (_, i) => ({
+    line: i + 1,
+    values: { id: 'E-' + i },
+  }))
+  const trace = rehearse(p, pick, forms)
+  assert.equal(trace.calls, 1)
+  const call = trace.steps[0].calls[0]
+  assert.equal(call.inputs[0].ids.length, 130)
+  const sheets = exportSheets([call.evidence], a, forms[a.id].values)
+  assert.match(sheets[1].rows[1].at(-1), /목록으로/)
+})
+test('CSV parsing, original previews and data-only XLSX work offline', async () => {
+  assert.deepEqual(parseCSV('a,b\r\n"0001","a\nb""c"'), [
+    ['a', 'b'],
+    ['0001', 'a\nb"c'],
+  ])
+  assert.throws(() => parseCSV('one,two\n"bad'), /따옴표/)
+  assert.throws(() => parseCSV('a\n' + '1\n'.repeat(501)), /500/)
+  await assert.rejects(openTable(new File(['a'], 'a.exe')), /csv/)
+  const report = new File(['ALM101 E001'], 'test.log')
+  const info = await openOriginals([report])
+  assert.equal(info[0].name, 'test.log')
+  assert.equal(info[0].excerpt, 'ALM101 E001')
+  await assert.rejects(openOriginals([report, report]), /이름/)
+  const file = await workbook([{ name: '테스트', rows: [['값'], ['=1+1'], ['0012']] }]).text()
+  assert.doesNotMatch(file, /<f>|externalLink|vbaProject/)
+  assert.match(file, /inlineStr/)
+  assert.match(file, /0012/)
+})
+test('Analysis requires a file port, with no file bytes retained by the draft or rehearsal receipts', () => {
+  const api = { ...op('로그', [['files', 'array']], [['state']]), method: 'POST' }
+  api.inputs[0].in = 'file'
+  const l = freshLink(api, [])
+  const node = outline(blank('EMS')).jobs[0].node
+  updateConnections(node, withLinks(node, [l]), [api])
+  assert.equal(node.inputs[0].purpose, 'analysis')
+  assert.ok(!validateLink(l, api, []))
+  l.inputs.files = { constant: ['secret.log'] }
+  assert.ok(validateLink(l, api, []))
+  assert.equal(valueText([{ id: 'abc', sha256: 'abc', size: 4, name: '파일.log' }]), '파일.log')
+})

@@ -1,0 +1,1406 @@
+.wb77 .winHead77 h2[tabindex]:focus-visible,
+.wb77 .runContent77[tabindex]:focus-visible {
+  outline: none;
+}
+.wb77 .screenShade77 {
+  position: absolute;
+  inset: 0;
+  background: #0d203c3b;
+  z-index: 6;
+  border-radius: 0;
+}
+.wb77 .desk77 .canvas-area {
+  overflow: hidden;
+}
+.wb77 .job77 .jobBody77 .nodeLine77 .ellipsis77 {
+  min-width: 0;
+}
+.wb77 .type77,
+.wb77 .jobBody77 .band77 .fill {
+  flex: none;
+}
+.wb77 .jobBody77 .band77 .fill {
+  margin-left: auto;
+}
+.wb77 .symbol77 > svg {
+  flex: none;
+}
+.wb77 .canvasFoot77 button:hover {
+  color: #153c9d;
+}
+.wb77 .stamp77:hover b {
+  background: #eaf1ff;
+  border-color: #bfd3fc;
+}
+.wb77 .stageLabel77,
+.wb77 .issueBar77,
+.wb77 .edge77,
+.wb77 .paneFoot77 button {
+  touch-action: manipulation;
+}
+.wb77 .tree-node,
+.wb77 .brand77,
+.wb77 .file77 {
+  min-width: 0;
+}
+.wb77 .focus77 .path77 {
+  max-width: 920px;
+}
+.wb77 .path77 {
+  padding-bottom: 18px;
+}
+.wb77 .file77 .stretch77 {
+  width: 0;
+}
+@media (min-width: 1161px) and (max-height: 940px) {
+  .wb77 .path77 {
+    padding-block: 16px;
+  }
+  .wb77 .job77 {
+    padding-block: 11px 12px;
+  }
+  .wb77 .paneScroll77 > section {
+    gap: 9px;
+    padding: 14px 0;
+  }
+  .wb77 .paneTitle77 {
+    min-height: 48px;
+  }
+  .wb77 .paneScroll77 {
+    padding-bottom: 8px;
+  }
+  .wb77 .mapping77 {
+    gap: 7px;
+  }
+  .wb77 .pane77 .mapRow77 > .select select {
+    min-height: 35px;
+  }
+  .wb77 .linkRow77 + .mapping77 {
+    margin-top: 3px;
+  }
+  .wb77 .paneFoot77 {
+    height: 59px;
+  }
+}
+@media (max-height: 845px) and (min-width: 720px) {
+  .wb77 .top77 {
+    height: 53px;
+    min-height: 53px;
+  }
+  .wb77 .workbar77 {
+    min-height: 56px;
+    padding-block: 8px;
+  }
+  .wb77 .strip {
+    min-height: 46px;
+    padding-block: 5px;
+  }
+  .wb77 .path77 {
+    padding-block: 12px;
+  }
+  .wb77 .job77 {
+    padding-block: 8px 10px;
+  }
+  .wb77 .jobBody77 {
+    gap: 3px;
+    margin-top: 0;
+  }
+  .wb77 .jobBody77 .band77 {
+    padding-block: 4px;
+    min-height: 29px;
+  }
+  .wb77 .stageLabel77 {
+    margin-bottom: 7px;
+    min-height: 23px;
+  }
+  .wb77 .wire77.between77 {
+    height: 28px;
+    --tail: 58px;
+  }
+  .wb77 .wire77:not(.between77) {
+    height: 35px;
+    --tail: 35px;
+  }
+  .wb77 .canvasFoot77 {
+    height: 34px;
+  }
+  .wb77 .strip.canvas-bar {
+    padding-block: 5px;
+  }
+  .wb77 .pane77 .strip {
+    min-height: 46px;
+  }
+  .wb77 .paneScroll77 > section {
+    padding: 12px 0;
+    gap: 8px;
+  }
+  .wb77 .paneTitle77 {
+    min-height: 43px;
+    padding: 8px 0;
+  }
+  .wb77 .paneScroll77 {
+    padding: 0 18px 7px;
+  }
+  .wb77 .pane77 .units77 button {
+    padding-block: 7px;
+    gap: 1px;
+  }
+  .wb77 .pane77 .mapRow77 > .select select {
+    min-height: 33px;
+  }
+  .wb77 .paneFoot77 {
+    height: 55px;
+  }
+  .wb77 .tree {
+    padding-top: 15px;
+  }
+  .wb77 .caseFoot77 {
+    padding-block: 10px;
+  }
+  .wb77 .caseFoot77 > .row77 {
+    margin-bottom: 5px;
+  }
+  .wb77 dialog.win77 {
+    max-height: calc(100dvh - 28px);
+  }
+  .wb77 .winHead77 {
+    padding: 12px 20px;
+  }
+  .wb77 .winFoot77 {
+    min-height: 56px;
+    padding: 10px 20px;
+  }
+  .wb77 .winBody77 {
+    padding: 16px 21px 18px;
+  }
+  .wb77 .winBody77 > .stack77 {
+    gap: 13px;
+  }
+  .wb77 .sheetHeader77 {
+    padding-bottom: 12px;
+  }
+  .wb77 .data77 td,
+  .wb77 .data77 th {
+    padding-block: 7px;
+    height: 37px;
+  }
+  .wb77 .runContent77 {
+    padding: 18px 23px;
+  }
+}
+@media (max-width: 1280px) and (min-width: 1161px) {
+  .wb77.wb76 {
+    --cap: 222px;
+    --panel: 375px;
+  }
+  .wb77 .paneScroll77 {
+    padding-inline: 17px;
+  }
+  .wb77 .tree-nodes {
+    padding-left: 26px;
+  }
+  .wb77 .tree-node {
+    padding-inline: 7px;
+    font-size: 13.15px;
+  }
+  .wb77 .tree-node small {
+    min-width: 17px;
+  }
+  .wb77 .tree-cap > button:first-child {
+    gap: 8px;
+  }
+}
+@media (max-width: 1160px) {
+  .wb77.wb76 {
+    --panel: clamp(370px, 36.8vw, 413px);
+    --cap: 242px;
+  }
+  .wb77 .desk77 > .outline77 {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+    transform: none;
+    width: min(305px, 90vw);
+    z-index: 7;
+    background: white;
+    box-shadow: 8px 0 24px #18325418;
+  }
+  .wb77 .top77 {
+    padding-inline: 18px;
+    gap: 12px;
+  }
+  .wb77 .top77 button.brand77 {
+    min-width: 179px;
+  }
+  .wb77 .top77 nav {
+    gap: 7px;
+  }
+  .wb77 .top77 nav button {
+    font-size: 14.4px;
+  }
+  .wb77 .top77 .top-end {
+    gap: 10px;
+  }
+  .wb77 .workbar77 {
+    gap: 11px;
+    padding-inline: 17px;
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .wb77 .paneScroll77 {
+    padding-inline: 17px;
+  }
+  .wb77 .top77 .guide77 {
+    display: none;
+  }
+  .wb77 .top77 .helpMobile77 {
+    display: inline-flex;
+  }
+  .wb77 .pane77 .units77 button {
+    padding-inline: 8px;
+  }
+  .wb77 .sheetHeader77 {
+    gap: 20px;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 {
+    gap: 12px;
+  }
+  .wb77 .sheetRules77 {
+    gap: 22px;
+  }
+  .wb77 .sheetRules77 .mapping77 {
+    padding-left: 19px;
+  }
+}
+@media (max-width: 1010px) {
+  .wb77 .workbar77 .scope77 {
+    display: none;
+  }
+  .wb77 .workbar77 .tools77 {
+    gap: 7px;
+  }
+  .wb77 .workbar77 h1 {
+    max-width: 39vw;
+  }
+  .wb77 .winHead77 {
+    padding: 13px 18px;
+  }
+  .wb77 .winBody77 {
+    padding: 18px 20px;
+  }
+  .wb77 .winFoot77 {
+    padding: 11px 19px;
+  }
+  .wb77 .winBody77 .apiGrid77 {
+    gap: 20px;
+  }
+  .wb77 .apiGrid77 > .stack77 + .stack77 {
+    padding-left: 18px;
+  }
+  .wb77 .apiGrid77 .units77 button {
+    padding: 8px;
+  }
+  .wb77 .pathDetail77 {
+    gap: 10px;
+  }
+  .wb77 .sheetHeader77 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .wb77 .sheetHeader77 > .row77 {
+    flex: auto;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 {
+    width: auto;
+    flex: auto;
+  }
+  .wb77 .winBody77 .sheetRules77 .mapRow77 {
+    grid-template-columns: minmax(0, 1.2fr) 18px minmax(102px, 0.8fr);
+    gap: 6px;
+  }
+  .wb77 .traceShell77 {
+    grid-template-columns: 183px minmax(0, 1fr);
+  }
+  .wb77 .traceHeader77 .units77 {
+    width: auto;
+    max-width: none;
+  }
+  .wb77 .traceHeader77 .units77 button {
+    padding: 8px;
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-start;
+    font-size: 12.8px;
+  }
+  .wb77 .traceHeader77 .units77 button span {
+    white-space: nowrap;
+  }
+  .wb77 .callDetail77 {
+    padding: 16px;
+  }
+  .wb77 .rawPath77 {
+    gap: 8px;
+  }
+  .wb77 .rawPath77 > .stack77 {
+    padding: 10px;
+  }
+}
+@media (max-width: 910px) {
+  .wb77 .desk77 > .pane77 {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(430px, 94vw);
+    z-index: 7;
+    height: 100%;
+    border-radius: 0;
+    background: white;
+    box-shadow: -8px 0 24px #18325418;
+  }
+  .wb77 .top77 {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    min-height: 52px;
+    height: 54px;
+    gap: 12px;
+  }
+  .wb77 .top77 button.brand77 {
+    min-width: 0;
+  }
+  .wb77 .top77 .brand77 b span {
+    display: none;
+  }
+  .wb77 .top77 .top-end {
+    display: flex;
+    width: auto;
+  }
+  .wb77 .top77 nav button {
+    gap: 6px;
+    font-size: 14.2px;
+    padding: 0 8px;
+  }
+  .wb77 .workbar77 {
+    min-height: 55px;
+    gap: 9px;
+    align-items: center;
+  }
+  .wb77 .workbar77 h1,
+  .wb77 .workbar77 h1 .editable {
+    font-size: 17.6px;
+  }
+  .wb77 .workbar77 .tools77 .undo77 {
+    display: none;
+  }
+  .wb77 .canvas77 .path77 {
+    max-width: 760px;
+  }
+  .wb77 .screenShade77 {
+    position: fixed;
+    z-index: 6;
+  }
+  .wb77 .desk77 {
+    isolation: auto;
+  }
+  .wb77 .screen76.main77 {
+    overflow: visible;
+  }
+  .wb77 .desk77 > .pane77,
+  .wb77 .desk77 > .outline77 {
+    position: fixed;
+    top: 0;
+  }
+  .wb77 .desk77 > .outline77 {
+    width: min(328px, 92vw);
+  }
+  .wb77 .top77 .stamp77 {
+    gap: 1px;
+  }
+  .wb77 .top77 .top-end {
+    gap: 4px;
+  }
+  .wb77 .runSetup77 {
+    gap: 21px;
+  }
+  .wb77 .ruleSide77 {
+    padding-left: 20px;
+  }
+  .wb77 .winFoot77 .footCount77 {
+    font-size: 12.5px;
+  }
+  .wb77 .sheetRules77 {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.08fr);
+    gap: 12px;
+  }
+  .wb77 .sheetRules77 .mapping77 {
+    padding-left: 12px;
+  }
+  .wb77 .runContent77 {
+    padding: 18px;
+  }
+  .wb77 .winBody77 .apiGrid77 .units77 {
+    flex-wrap: wrap;
+  }
+  .wb77 .traceNavigation77 {
+    max-height: 376px;
+  }
+  .wb77 .apiGrid77 > .stack77 + .stack77 {
+    padding-left: 0;
+    border: 0;
+  }
+  .wb77 .winBody77 .data77 td,
+  .wb77 .winBody77 .data77 th {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .wb77 .top77 {
+    padding: 0 13px;
+    gap: 12px;
+  }
+  .wb77 .top77 .brand77 b {
+    display: none;
+  }
+  .wb77 .top77 nav button {
+    padding-inline: 6px;
+    font-size: 13.9px;
+    gap: 5px;
+  }
+  .wb77 .top77 .brand77 img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .wb77 .top77 .stamp77 span {
+    font-size: 11.25px;
+  }
+  .wb77 .workbar77 {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .wb77 .workbar77 > .divide77,
+  .wb77 .workbar77 > .back77 {
+    display: none;
+  }
+  .wb77 .workbar77 h1 {
+    max-width: none;
+  }
+  .wb77 .workbar77 .listMobile77 {
+    display: inline-flex;
+  }
+  .wb77 .workbar77 .inputAction77 {
+    margin-left: 0;
+  }
+  .wb77 .workbar77 .btn {
+    font-size: 13px;
+    min-height: 35px;
+    padding: 6px 11px;
+  }
+  .wb77 .runSetup77,
+  .wb77 .apiGrid77,
+  .wb77 .sheetRules77,
+  .wb77 .auditSplit77 {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .wb77 .sheetRules77 .mapping77,
+  .wb77 .apiGrid77 > .stack77 + .stack77,
+  .wb77 .runSetup77 .ruleSide77 {
+    padding-left: 0;
+    padding-top: 15px;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .wb77 .sheetHeader77 {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 {
+    justify-content: flex-start;
+    gap: 15px;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 label {
+    flex: 1;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 label:first-child .select {
+    min-width: 85px;
+  }
+  .wb77 .sheetHeader77 .sheetInputs77 label:last-child .select {
+    min-width: 76px;
+  }
+  .wb77 .winFoot77 .footCount77 {
+    display: none;
+  }
+  .wb77 .traceHeader77 {
+    display: block;
+  }
+  .wb77 .traceHeader77 .units77 {
+    margin-top: 13px;
+  }
+  .wb77 .traceHeader77 .units77 button {
+    flex-direction: row;
+    gap: 4px;
+    align-items: center;
+  }
+  .wb77 .traceShell77 {
+    display: flex;
+    flex-direction: column;
+  }
+  .wb77 .traceNavigation77 {
+    flex-direction: row;
+    min-height: 74px;
+    max-height: 100px;
+    overflow-x: auto;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .wb77 .traceNavigation77 button {
+    width: 158px;
+    min-width: 140px;
+    padding: 6px 8px;
+  }
+  .wb77 .runSteps77 {
+    padding: 13px 18px;
+    gap: 9px;
+  }
+  .wb77 .runSteps77 li {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .wb77 .runContent77 {
+    padding: 17px;
+  }
+  .wb77 .rawPath77 {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wb77 .rawPath77 > .stack77 {
+    padding: 13px;
+  }
+  .wb77 .rawPath77 > svg {
+    transform: rotate(90deg);
+  }
+  .wb77 dialog.win77 {
+    max-height: calc(100dvh - 22px);
+    width: calc(100% - 24px);
+  }
+  .wb77 dialog.win-sm {
+    width: min(435px, calc(100% - 24px));
+  }
+  .wb77 .auditList77 {
+    min-height: 75px;
+    max-height: 176px;
+  }
+  .wb77 .stack77 {
+    gap: 14px;
+  }
+  .wb77 .winHead77 h2 {
+    font-size: 17px;
+  }
+  .wb77 .winHead77 p {
+    font-size: 12.7px;
+  }
+  .wb77 .tabScroll77 .data77 .sticky77 {
+    position: static;
+  }
+  .wb77 .winBody77 .sourceGrid77 .sticky77 {
+    position: sticky;
+    min-width: 104px;
+    padding-inline: 6px;
+  }
+  .wb77 .tabScroll77 .data77 .sticky77 .row77 {
+    gap: 9px;
+  }
+}
+@media (max-width: 614px) {
+  .wb77 .top77 {
+    padding: 5px 14px 0;
+    height: 84px;
+    min-height: 84px;
+    flex-wrap: wrap;
+    gap: 0;
+    align-content: space-between;
+  }
+  .wb77 .top77 nav {
+    order: 3;
+    align-self: auto;
+    flex: 1 1 100%;
+    gap: 16px;
+    display: flex;
+    align-items: stretch;
+    height: 40px;
+    justify-content: flex-start;
+    min-height: 38px;
+  }
+  .wb77 .top77 nav button {
+    padding: 0 5px;
+    flex: 0 1 auto;
+    font-size: 13.3px;
+    gap: 5px;
+  }
+  .wb77 .top77 nav button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .wb77 .top77 button.brand77 {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+    font-size: 15.5px;
+    min-height: 33px;
+  }
+  .wb77 .top77 .brand77 b,
+  .wb77 .top77 .brand77 b span {
+    display: inline;
+  }
+  .wb77 .top77 .brand77 img {
+    width: 24px;
+    height: 24px;
+  }
+  .wb77 .top77 .top-end {
+    flex: none;
+    width: auto;
+    margin-left: auto;
+    gap: 3px;
+  }
+  .wb77 .top77 .stamp77,
+  .wb77 .top77 .stamp77 span {
+    display: inline-flex;
+    font-size: 10.9px;
+  }
+  .wb77 .top77 .stamp77 b {
+    display: inline-flex;
+    font-size: 10.5px;
+    margin-right: 4px;
+    padding-inline: 4px;
+  }
+  .wb77 .top77 .iconbtn {
+    width: 27px;
+    height: 29px;
+  }
+  .wb77 .workbar77 {
+    min-height: 52px;
+    display: flex;
+    padding: 7px 12px;
+    gap: 5px;
+  }
+  .wb77 .workbar77 h1,
+  .wb77 .workbar77 h1 .editable {
+    font-size: 16.7px;
+  }
+  .wb77 .workbar77 h1 {
+    order: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .wb77 .workbar77 h1 .editable svg {
+    display: none;
+  }
+  .wb77 .workbar77 .listMobile77 {
+    width: 23px;
+    flex: none;
+  }
+  .wb77 .workbar77 .inputAction77 {
+    display: none;
+  }
+  .wb77 .workbar77 .trialAction77 {
+    padding: 5px 10px;
+    gap: 5px;
+    font-size: 12.9px;
+    min-height: 34px;
+  }
+  .wb77 .workbar77 .trialAction77 svg {
+    width: 14px;
+  }
+  .wb77 .winHead77 {
+    padding: 14px 15px;
+    gap: 9px;
+  }
+  .wb77 .winHead77 > .symbol77 {
+    display: none;
+  }
+  .wb77 .winHead77 h2 {
+    font-size: 16.2px;
+  }
+  .wb77 .winHead77 p {
+    font-size: 12.6px;
+  }
+  .wb77 .winBody77 {
+    padding: 15px 16px 18px;
+  }
+  .wb77 .winFoot77 {
+    min-height: 57px;
+    gap: 7px;
+    padding: 9px 14px max(11px, env(safe-area-inset-bottom));
+  }
+  .wb77 .winFoot77 .btn {
+    gap: 5px;
+    padding: 7px 11px;
+    min-height: 37px;
+    font-size: 13px;
+  }
+  .wb77 .winFoot77 .btn.flat {
+    padding: 5px;
+  }
+  .wb77 .traceHeader77 .units77 button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .wb77 .traceHeader77 .units77 button span {
+    white-space: normal;
+  }
+  .wb77 .traceHeader77 .stretch77 > b {
+    font-size: 16px;
+  }
+  .wb77 .pathDetail77 {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .wb77 .pathDetail77 > svg {
+    transform: rotate(90deg);
+  }
+  .wb77 .pathDetail77 > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 7px;
+  }
+  .wb77 .pathDetail77 > div > small {
+    grid-column: 1/-1;
+    padding-bottom: 5px;
+  }
+  .wb77 .pathDetail77 > div > div {
+    gap: 1px;
+  }
+  .wb77 .tabs77 button {
+    padding: 4px 8px;
+    font-size: 12.6px;
+  }
+  .wb77 .tabs77 button svg {
+    display: none;
+  }
+  .wb77 .runSteps77 {
+    gap: 6px;
+    padding: 12px 14px;
+  }
+  .wb77 .runSteps77 li {
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .wb77 .runSteps77 li:not([aria-current='step']) > span {
+    display: none;
+  }
+  .wb77 .runSteps77 li[aria-current='step'] {
+    flex: 2;
+  }
+  .wb77 .runSteps77 li:not(:last-child):after {
+    margin: 0;
+  }
+  .wb77 .approval77 .entry77,
+  .wb77 .twoField77 {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+  .wb77 .winBody77 .tip77 {
+    font-size: 13.1px;
+    padding: 10px;
+  }
+  .wb77 .tip77 .act77 {
+    flex: none;
+    font-size: 12.7px;
+  }
+  .wb77 .winBody77 .sheetHeader77 .sheetInputs77 label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .wb77 .winBody77 .sheetHeader77 .sheetInputs77 label .select {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .wb77 .kv77 > div {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .wb77 .kv77 > div > * {
+    font-size: 13.1px;
+  }
+  .wb77 .choice77,
+  .wb77 .switcher77 > button {
+    padding: 11px;
+    gap: 10px;
+    font-size: 13.7px;
+  }
+  .wb77 .edgeInfo77 > div {
+    gap: 7px;
+  }
+  .wb77 .edgeInfo77 > div small {
+    display: block;
+    width: 100%;
+    margin-left: 23px;
+  }
+  .wb77 .drop77 {
+    min-height: 144px;
+  }
+  .wb77 .trialBody77 .drop77 {
+    min-height: 133px;
+    padding-block: 12px;
+  }
+  .wb77 .trialBody77 .minidrop77 .drop77 {
+    min-height: 39px;
+  }
+  .wb77 .winBody77 .data77 td,
+  .wb77 .winBody77 .data77 th {
+    padding-block: 8px;
+    font-size: 12.9px;
+    max-width: 155px;
+  }
+  .wb77 .approval77 .tick77,
+  .wb77 .tick77 {
+    align-items: flex-start;
+    line-height: 1.6;
+    font-size: 13.4px;
+  }
+  .wb77 .tick77 input[type='checkbox'] {
+    margin-top: 3px;
+  }
+  .wb77 .runContent77 {
+    padding: 15px;
+  }
+  .wb77 .winBody77 .statLine77 {
+    padding-block: 11px;
+  }
+  .wb77 .ruleSide77 {
+    gap: 12px;
+  }
+  .wb77 .runSetup77 {
+    gap: 15px;
+  }
+  .wb77 .gridControls77 .searchBox {
+    width: 100%;
+  }
+  .wb77 .win77 .file77 .row77 {
+    gap: 6px;
+  }
+  .wb77 .toast77 {
+    font-size: 13px;
+    width: max-content;
+  }
+}
+@container board (max-width:590px) {
+  .wb77 .canvas-bar .compactBtn77 {
+    display: none;
+  }
+  .wb77 .edge77 {
+    right: 75px;
+  }
+  .wb77 .path77 {
+    padding: 13px 22px 30px;
+  }
+  .wb77 .stageLabel77 {
+    padding-left: 45px;
+  }
+  .wb77 .canvasFoot77 {
+    gap: 14px;
+    padding: 0 13px;
+  }
+}
+@container board (max-width:480px) {
+  .wb77 .strip.canvas-bar {
+    gap: 4px;
+    padding: 6px 9px;
+    min-height: 46px;
+  }
+  .wb77 .strip.canvas-bar h2 {
+    font-size: 14.8px;
+  }
+  .wb77 .canvas-bar .show-links {
+    padding: 6px 3px;
+    font-size: 12.7px;
+  }
+  .wb77 .canvas-bar .focusBtn77 {
+    display: none;
+  }
+  .wb77 .path77 {
+    padding: 13px 14px 24px;
+  }
+  .wb77 .jobHead77 {
+    gap: 7px;
+  }
+  .wb77 .jobHead77 b {
+    font-size: 14.45px;
+  }
+  .wb77 .job77 {
+    border-radius: 10px;
+    padding: 11px 12px;
+    gap: 2px;
+  }
+  .wb77 .jobBody77 {
+    margin: 1px 0 0 37px;
+    gap: 4px;
+    font-size: 12.8px;
+  }
+  .wb77 .jobBody77 .nodeLine77 {
+    gap: 6px;
+    line-height: 1.45;
+  }
+  .wb77 .jobBody77 .nodeLine77 .soft77,
+  .wb77 .jobBody77 .nodeLine77 .smallCall77 {
+    font-size: 12px;
+  }
+  .wb77 .jobBody77 .band77 {
+    gap: 6px;
+    padding: 5px 8px;
+    font-size: 12.2px;
+    min-height: 31px;
+  }
+  .wb77 .job77 .symbol77 {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .wb77 .job77 .symbol77 svg {
+    width: 17px;
+    height: 17px;
+  }
+  .wb77 .job77 .no77,
+  .wb77 .job77 .type77 {
+    font-size: 11.7px;
+  }
+  .wb77 .stageLabel77 {
+    padding-left: 39px;
+    font-size: 13.8px;
+    gap: 6px;
+    margin-bottom: 8px;
+    min-height: 25px;
+  }
+  .wb77 .stageLabel77 small {
+    display: none;
+  }
+  .wb77 .wire77.between77 {
+    --tail: 61px;
+  }
+  .wb77 .order77 {
+    left: 27px;
+  }
+  .wb77 .edge77 > span {
+    font-size: 11.7px;
+  }
+  .wb77 .canvasFoot77 {
+    padding: 0 13px;
+    gap: 10px;
+  }
+  .wb77 .canvasFoot77 > span {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .wb77 .top77 .brand77 b span {
+    display: none;
+  }
+  .wb77 .top77 nav {
+    gap: 8px;
+  }
+  .wb77 .top77 nav button {
+    font-size: 12.6px;
+    padding-inline: 3px;
+  }
+  .wb77 .job77 .type77 {
+    display: none;
+  }
+  .wb77 .jobBody77 {
+    margin-left: 0;
+    margin-top: 4px;
+  }
+  .wb77 .job77 .nodeLine77 {
+    padding-inline: 3px;
+  }
+  .wb77 .win77 .units77 button,
+  .wb77 .pane77 .units77 button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .wb77 .paneScroll77 {
+    padding-inline: 14px;
+  }
+  .wb77 .winFoot77 .btn {
+    padding: 6px 8px;
+    font-size: 12.4px;
+  }
+  .wb77 .winFoot77 .btn svg {
+    display: none;
+  }
+  .wb77 .winHead77 .row77 {
+    gap: 6px;
+  }
+  .wb77 .winHead77 .screenTag77 {
+    font-size: 10.5px;
+  }
+  .wb77 .winBody77 .statLine77 {
+    gap: 12px;
+  }
+  .wb77 .winBody77 .tag77 {
+    font-size: 11.7px;
+  }
+  .wb77 .winBody77 .tip77 {
+    font-size: 12.6px;
+  }
+  .wb77 .winBody77 .row77 {
+    gap: 6px;
+  }
+  .wb77 .fieldList77 {
+    gap: 6px 10px;
+  }
+  .wb77 .winBody77 .file77 .symbol77 {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb77 * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.wb77 .job77 {
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.wb77 button.jobMain77 {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-direction: column;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  gap: 2px;
+  border-radius: 6px;
+}
+.wb77 .job77:focus-within {
+  border-color: #3e76ff;
+}
+.wb77 .job77 .quickFix77 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  color: #884503;
+  background: #fff7e9;
+  border: 1px solid #ffedd1;
+  border-radius: 6px;
+  min-height: 33px;
+  padding: 5px 10px;
+  font-size: 12.8px;
+  font-weight: 550;
+  margin: 6px 0 0 46px;
+}
+.wb77 .job77 .quickFix77:hover {
+  background: #ffefcf;
+}
+.wb77 .top77 .top-end .stamp77 {
+  max-width: none;
+  width: auto;
+  flex-wrap: nowrap;
+  flex-direction: row;
+}
+.wb77 .data77.sourceGrid77 th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 var(--hair);
+}
+.wb77 .data77.sourceGrid77 tr.ready th:first-child {
+  background: #fff;
+}
+.wb77 .sheetHeader77 > .row77 {
+  min-height: 0;
+}
+.wb77 .edge77 {
+  pointer-events: auto;
+}
+.wb77 .edge77 > span {
+  pointer-events: auto;
+}
+.wb77 .wire77.between77 .edge77 {
+  z-index: 3;
+}
+.wb77 .stageLabel77 i {
+  pointer-events: none;
+}
+.wb77 .job77 .symbol77 {
+  height: 34px;
+  width: 34px;
+}
+.wb77 .tree-node {
+  align-items: baseline;
+}
+@media (max-height: 845px) and (min-width: 720px) {
+  .wb77 .job77 .quickFix77 {
+    margin-top: 3px;
+    min-height: 29px;
+    padding-block: 4px;
+  }
+  .wb77 .pane77 .units77 button {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 7px;
+    font-size: 12.4px;
+  }
+  .wb77 .pane77 .units77 button b {
+    font-size: 14px;
+  }
+  .wb77 .pane77 .units77 button b small {
+    font-size: 11.2px;
+  }
+  .wb77 .pane77 .units77 button .stretch77 {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .wb77 .path77 {
+    padding-bottom: 8px;
+  }
+  .wb77 .paneScroll77 > section {
+    padding-block: 10px;
+    gap: 7px;
+  }
+  .wb77 .paneScroll77 > section .mapping77 {
+    gap: 5px;
+  }
+  .wb77 .paneScroll77 .issueBar77 {
+    min-height: 33px;
+    padding-block: 6px;
+  }
+  .wb77 .paneScroll77 .counts77 {
+    font-size: 13px;
+  }
+  .wb77 .paneScroll77 .exampleLine77 {
+    min-height: 31px;
+    padding-block: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .wb77 .win77 .sheetHeader77 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content max-content;
+    gap: 11px;
+    padding-bottom: 13px;
+    flex: 0 0 auto;
+  }
+  .wb77 .win77 .sheetHeader77 > .row77 {
+    height: auto;
+    min-height: 0;
+    flex: none;
+    align-self: start;
+  }
+  .wb77 .win77 .sheetHeader77 .sheetInputs77 {
+    flex: none;
+  }
+  .wb77 .win77 .sheetHeader77 .file77 {
+    padding: 0;
+  }
+}
+@media (max-width: 614px) {
+  .wb77 .job77 .symbol77 {
+    height: 30px;
+    width: 30px;
+  }
+  .wb77 .job77 .quickFix77 {
+    margin-left: 37px;
+    font-size: 12.1px;
+    padding: 5px 7px;
+    margin-top: 4px;
+    gap: 5px;
+  }
+  .wb77 .job77 .quickFix77 svg {
+    width: 14px;
+  }
+  .wb77 .tabScroll77:has(.sourceGrid77) {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .wb77 .sourceGrid77 thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wb77 .data77.sourceGrid77,
+  .wb77 .data77.sourceGrid77 tbody {
+    display: block;
+    max-width: 100%;
+    width: 100%;
+  }
+  .wb77 .data77.sourceGrid77 tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+    align-items: start;
+    padding: 7px 10px 9px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin-bottom: 11px;
+    position: relative;
+  }
+  .wb77 .data77.sourceGrid77 tr.issue {
+    border-color: #efc886;
+    background: #fffcf6;
+  }
+  .wb77 .data77.sourceGrid77 tr.out,
+  .wb77 .data77.sourceGrid77 tr.hold {
+    background: #f7f9fc;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > td,
+  .wb77 .data77.sourceGrid77 tbody tr > th {
+    display: block;
+    height: auto;
+    border: 0;
+    padding: 5px 4px;
+    min-width: 0;
+    max-width: none;
+    background: transparent;
+    white-space: normal;
+    font-size: 13px;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > td[data-label]:before {
+    display: block;
+    content: attr(data-label);
+    font-size: 11.9px;
+    font-weight: 500;
+    color: #5f718c;
+    margin-bottom: 1px;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > td.chosenCol77 {
+    font-weight: 590;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > td.chosenCol77:before {
+    color: #2954a1;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > th:first-child {
+    grid-column: 1/-1;
+    position: static;
+    box-shadow: none;
+    font-weight: 630;
+    font-size: 13.5px;
+    color: #283d5f;
+    padding: 4px 4px 9px;
+    border-bottom: 1px solid var(--hair);
+    margin-bottom: 3px;
+    background: transparent;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > th:first-child:before {
+    content: '원본 ';
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > th:first-child:after {
+    content: '번째 줄';
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > .sticky77 {
+    position: static;
+    box-shadow: none;
+    grid-column: 1/-1;
+    min-width: 0;
+    width: 100%;
+    border-top: 1px solid var(--hair);
+    padding: 5px 0 0;
+    margin-top: 6px;
+  }
+  .wb77 .data77.sourceGrid77 .sticky77 .row77 {
+    gap: 18px;
+    justify-content: flex-end;
+    padding: 0 3px;
+  }
+  .wb77 .data77.sourceGrid77 .sticky77 .act77 {
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 13.1px;
+  }
+  .wb77 .data77.sourceGrid77 tr.out > .sticky77 {
+    display: none;
+  }
+  .wb77 .data77.sourceGrid77 tbody tr > .stateCell77 {
+    position: absolute;
+    top: 5px;
+    right: 10px;
+  }
+  .wb77 .sheetRules77 .mapping77 {
+    padding-top: 12px;
+  }
+  .wb77 .win77 .winHead77 > .row77 {
+    min-width: 0;
+  }
+  .wb77 .screen76.main77 .tools77 {
+    width: auto;
+  }
+}
+@media (max-width: 389px) {
+  .wb77 .job77 .quickFix77 {
+    margin-left: 0;
+  }
+}
+
+.wb77 .path77 {
+  position: relative;
+}
+.wb77 .reportWire77 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  stroke: #0d8778;
+  stroke-width: 1.6;
+  z-index: 3;
+  overflow: visible;
+}
+.wb77 .path77 .reportTag77 {
+  position: absolute;
+  right: 6px;
+  z-index: 4;
+  border: 1px solid #a8dcd2;
+  border-radius: 6px;
+  background: #e7f8f4;
+  padding: 2px 8px;
+  font-size: 11.8px;
+  font-weight: 570;
+  color: #076557;
+  gap: 4px;
+}
+.wb77 .path77 .reportTag77:hover {
+  border-color: var(--teal);
+}
+.wb77 .path77.withReport77 .stage77:last-child .edge77 {
+  right: max(121px, 24%);
+}
+.wb77 .path77.withReport77 .stage77:last-child .edge77 > svg {
+  stroke: #326cde;
+}
+@container board (max-width:440px) {
+  .wb77 .path77.withReport77 .stage77:last-child .edge77 {
+    right: 111px;
+  }
+  .wb77 .path77.withReport77 {
+    padding-right: 21px;
+  }
+}

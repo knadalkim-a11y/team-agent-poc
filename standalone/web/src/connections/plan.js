@@ -1,6 +1,7 @@
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
-export const readMethod = (op) => ['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
+export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')
+export const readMethod = (op) => fileAnalysis(op) || ['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
 export const linksOf = (node) => node?.api_connections || []
 export const pin = (catalog, link) =>
   catalog.find((a) => a.id === link.operation_id && a.version === link.version)
@@ -19,7 +20,15 @@ export const valueText = (v) =>
       : v == null
         ? '—'
         : Array.isArray(v)
-          ? v.join(', ')
+          ? v
+              .map((x) =>
+                x?.sha256 && x?.id && x?.name
+                  ? x.name
+                  : typeof x === 'object' && x != null
+                    ? JSON.stringify(x)
+                    : String(x),
+              )
+              .join(', ')
           : typeof v === 'object'
             ? JSON.stringify(v)
             : String(v)
@@ -106,26 +115,27 @@ export function outputFields(link, op) {
 }
 export function sourcesFor(previous, node, index, catalog) {
   const locals = linksOf(node).slice(0, index)
-  return [...previous, { node: { ...node, api_connections: locals }, local: true }].flatMap(
-    ({ node: n, local, no }) =>
-      linksOf(n).flatMap((link, i) => {
-        const op = pin(catalog, link)
-        if (!op) return []
-        return [
-          {
-            job_id: n.id,
-            connection_id: link.id,
-            key: makeKey(n.id, link.id),
-            no,
-            local,
-            position: i + 1,
-            name: connName(link, op),
-            title:
-              (local ? '현재 작업' : no + ' ' + n.name) + ' · ' + (i + 1) + '. ' + connName(link, op),
-            fields: outputFields(link, op),
-          },
-        ]
-      }),
+  return [
+    ...previous.filter((s) => !s.node.local_result && s.node.route?.mode !== 'end'),
+    { node: { ...node, api_connections: locals }, local: true },
+  ].flatMap(({ node: n, local, no }) =>
+    linksOf(n).flatMap((link, i) => {
+      const op = pin(catalog, link)
+      if (!op) return []
+      return [
+        {
+          job_id: n.id,
+          connection_id: link.id,
+          key: makeKey(n.id, link.id),
+          no,
+          local,
+          position: i + 1,
+          name: connName(link, op),
+          title: (local ? '현재 작업' : no + ' ' + n.name) + ' · ' + (i + 1) + '. ' + connName(link, op),
+          fields: outputFields(link, op),
+        },
+      ]
+    }),
   )
 }
 export const sourceFor = (sources, ref) =>
@@ -187,7 +197,21 @@ export function validateLink(link, op, sources) {
     if (!source && !p.required) continue
     const hint = labelOf(p)
     if (!source) return hint + ' 값을 설정하세요.'
-    if (source.result) {
+    if (p.in === 'file' && !source.input) return '원본 파일은 수행할 때 첨부하세요.'
+    if (source.table) {
+      const table = source.table
+      if (
+        !table.input ||
+        !table.field ||
+        !['one', 'batch', 'each'].includes(table.mode) ||
+        (table.mode === 'batch') !== (p.type === 'array')
+      )
+        return hint + '에 사용할 표의 열을 확인하세요.'
+      if (table.mode === 'each') {
+        if (group && group !== table.input) return '같은 표의 열끼리 반복할 수 있습니다.'
+        group = table.input
+      }
+    } else if (source.result) {
       const ref = source.result,
         s = sourceFor(sources, ref),
         f = s?.fields.find((x) => x.path === ref.field)
@@ -249,7 +273,8 @@ export function connectionSummary(link, op, sources) {
           : '결과 다시 선택',
       ]
     }
-    if (src.input) return [labelOf(p) + ' 직접 입력']
+    if (src.table) return [labelOf(p) + ' · 엑셀/CSV']
+    if (src.input) return [labelOf(p) + (p.in === 'file' ? ' · 원본 파일' : ' 직접 입력')]
     return [
       labelOf(p) === '최근 일수'
         ? '최근 ' + valueText(src.constant) + '일'

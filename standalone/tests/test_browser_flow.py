@@ -1,0 +1,619 @@
+"""Exercise the 78 editor, dry runs and scoped live reads against the packaged FastAPI application."""
+
+import json
+
+import pytest
+from playwright.sync_api import expect
+
+from .test_browser import (
+    CHROME,
+    button,
+    open_76,
+    procedure_action,
+    publish_definition,
+    screenshot,
+    space,
+    submit_fixture,
+)
+from .test_browser import app as app
+from .test_flow78 import procedure
+
+pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
+
+
+def branch(page, service):
+    def register(name, path, param, label, outputs):
+        spec = dict(
+            service_id=service,
+            name=name,
+            purpose=name,
+            method="GET",
+            url=path,
+            inputs=[{"in": "query", "name": param, "label": label, "type": "string", "required": True}],
+            fields=[dict(path=k, label=title, type=kind) for k, title, kind in outputs],
+        )
+        return submit_fixture(page, "api_save", api=spec)["api"]["id"]
+
+    first = register(
+        "설비 상태 조회",
+        "/state",
+        "eqId",
+        "설비 ID",
+        [("state", "가동 상태", "string"), ("vibration", "진동값", "number"), ("eqId", "설비 ID", "string")],
+    )
+    second = register(
+        "알람 이력 조회",
+        "/alarm",
+        "eqId",
+        "설비 ID",
+        [("code", "알람 코드", "string"), ("level", "심각도", "string"), ("count", "발생 횟수", "integer")],
+    )
+    third = register(
+        "조치 방법 조회",
+        "/action",
+        "code",
+        "알람 코드",
+        [("step", "조치 방법", "string"), ("team", "담당반", "string")],
+    )
+    definition = procedure(first, second)
+    nodes = definition["nodes"]
+    check, alarm = nodes["lookup"], nodes["collect"]
+    check.update(inputs=[])
+    check["api_connections"][0].update(
+        inputs={"eqId": {"constant": "EQ-0007"}}, outputs=["state", "vibration", "eqId"]
+    )
+    check["route"]["rules"][0].update(field="state", value="이상")
+    alarm.update(
+        name="알람 이력 조회",
+        local_result=False,
+        route={"mode": "next", "connection_id": "history", "next": "action", "empty": "", "fail": ""},
+    )
+    alarm["api_connections"][0].pop("per")
+    alarm["api_connections"][0].update(outputs=["code", "level", "count"])
+    alarm["api_connections"][0]["inputs"]["eqId"]["result"]["mode"] = "one"
+    nodes["act"]["children"].insert(1, "action")
+    ref = dict(job_id="collect", connection_id="history", mode="one", field="code")
+    nodes["action"] = dict(
+        alarm,
+        id="action",
+        name="조치 방법 조회",
+        deps=["collect"],
+        connection_deps=["collect"],
+        route={"mode": "end"},
+        local_result=True,
+        api_connections=[
+            dict(
+                id="guide",
+                operation_id=third,
+                version=1,
+                inputs={"code": {"result": ref}},
+                outputs=["step", "team"],
+            )
+        ],
+    )
+    return definition
+
+
+def edit(page, definition):
+    key = publish_definition(page, definition)
+    page.reload()
+    space(page, "guide")
+    procedure_action(page, "저장한 초안")
+    page.get_by_label("관리 시스템", exact=True).select_option("EMS")
+    page.locator(".aDrafts .jump").filter(has_text=definition["name"]).first.click()
+    page.locator(".desk").wait_for()
+    return key
+
+
+def test_job_scope_in_browser(app, provider):
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    edit(page, branch(page, service))
+    screenshot(page, "flow-branch")
+    button(page, "2.1 작업만 시험")
+    screenshot(page, "flow-job")
+    expect(page.locator(".runRoot78")).to_contain_text("앞 작업 대신 넣을 값")
+    page.get_by_label("설비 ID", exact=True).fill("EQ-0007")
+    page.get_by_label("알람 코드 모의 결과 1행").fill("E104")
+    button(page, "이 작업만 시험", "dialog")
+    expect(page.locator(".runRoot78")).to_contain_text("E104")
+    screenshot(page, "flow-job-result")
+    assert not hits
+    button(page, "편집으로 돌아가기", "dialog")
+    button(page, "시험 기록")
+    expect(page.locator("dialog")).to_contain_text("결과 전달 0개")
+    expect(page.locator("dialog")).not_to_contain_text("E104")
+    expect(page.locator("dialog")).not_to_contain_text("EQ-0007")
+    screenshot(page, "flow-history")
+    button(page, "닫기", "dialog")
+    button(page, "2.1 작업만 시험")
+    button(page, "실제 조회 준비", "dialog")
+    button(page, "시험 시작")
+    expect(page.get_by_label("설비 ID *")).to_have_value("")
+    screenshot(page, "flow-live")
+    assert not hits
+    page.get_by_label("설비 ID *").fill("EQ-101")
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    expect(page.locator(".livePath78")).to_contain_text("조치 방법 조회 실행 안 함")
+    expect(page.locator("body")).to_contain_text("E104")
+    screenshot(page, "flow-live-result")
+    assert hits == ["/ems/alarm?eqId=EQ-101"]
+
+
+def test_editor_and_confirmation(app, provider):
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    edit(page, branch(page, service))
+    page.get_by_label("조건 1 비교값").fill("주의")
+    expect(page.locator(".branchBoard78")).to_contain_text("가동 상태 = 주의")
+    button(page, "초안 저장", ".workbar")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    for width, height in [
+        (1161, 845),
+        (1160, 900),
+        (1120, 820),
+        (1024, 768),
+        (911, 900),
+        (910, 820),
+        (820, 900),
+        (790, 820),
+        (660, 820),
+        (621, 820),
+        (390, 844),
+        (320, 720),
+    ]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.locator(".branchBoard78").wait_for()
+        screenshot(page, f"flow-{width}")
+        assert page.locator(".branchBoard78").evaluate("node=>node.scrollWidth <= node.clientWidth+1")
+        # The former intermediate toolbar could collapse the title to zero.
+        assert page.locator(".workbar h1 .editable > span").evaluate(
+            "node => node.clientWidth > 0 && node.scrollWidth <= node.clientWidth + 1"
+        )
+        expect(page.locator(".desk .outline")).to_have_count(0 if width <= 1160 else 1)
+        expect(page.locator(".desk .inspector")).to_have_count(0 if width <= 910 else 1)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator(".hub78 .pickBlock78").click()
+    screenshot(page, "flow-mobile-settings")
+    button(page, "작업 설정 닫기")
+    button(page, "1.1 작업만 시험")
+    screenshot(page, "flow-mobile-job")
+    button(page, "전체 절차", "dialog")
+    button(page, "호출 실패", "dialog")
+    button(page, "전체 절차 시험", "dialog")
+    screenshot(page, "flow-mobile-failure")
+    button(page, "확인 완료", "dialog")
+    expect(page.locator(".runRoot78")).to_contain_text("호출 실패")
+    button(page, "편집으로 돌아가기", "dialog")
+    assert not hits
+
+
+def start_live(page, server, definition):
+    key = publish_definition(page, definition)
+    page.goto(server.origin + f"/procedures?id={key}&v=1")
+    expect(page.locator(".bookTitle")).to_contain_text(definition["name"])
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+
+
+def test_csv_rows_in_browser(app, provider):
+    from .test_flow78 import one_job
+
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    definition = branch(page, service)
+    job = definition["nodes"]["collect"]
+    job["inputs"] = [
+        dict(
+            id="table",
+            label="점검표",
+            type="list",
+            required=True,
+            columns=[dict(key="id", label="설비 ID", type="string")],
+        )
+    ]
+    job["api_connections"][0].update(
+        per="unique", inputs={"eqId": {"table": {"input": "table", "field": "id", "mode": "each"}}}
+    )
+    job.update(route={"mode": "end"}, local_result=True)
+    start_live(page, server, one_job(definition, "collect", job))
+    page.locator(".fileField78 input[type=file]").set_input_files(
+        {
+            "name": "설비.csv",
+            "mimeType": "text/csv",
+            "buffer": "설비 ID,상태\nEQ-104,대상\nEQ-104,대상\n,대상\n,대상\nEQ-302,제외".encode(),
+        }
+    )
+    page.get_by_label("행 선별 기준").select_option("1")
+    page.get_by_label("4행 설비 ID").fill("EQ-107")
+    button(page, "5행 보류")
+    screenshot(page, "flow-grid")
+    button(page, "3행 사용")
+    expect(page.locator(".fileField78")).to_contain_text("3행 선택")
+    assert not hits
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    with page.expect_download() as result:
+        button(page, "조회 결과 엑셀로 받기")
+    assert hits == ["/ems/alarm?eqId=EQ-104", "/ems/alarm?eqId=EQ-107"]
+    from zipfile import ZipFile
+
+    with ZipFile(result.value.path()) as xlsx:
+        content = xlsx.read("xl/worksheets/sheet1.xml").decode()
+        assert "2, 3" in content and "E104" in content and "EQ-107" in content
+        lines = xlsx.read("xl/worksheets/sheet2.xml").decode()
+        assert "조건 제외" in lines and "수정 후 조회" in lines and "보류" in lines
+        assert lines.count("E104") == 3
+    screenshot(page, "flow-csv-result")
+
+
+def test_file_service_in_browser(app, provider):
+    from .test_browser import field, inspect
+
+    page, server = app
+    base, hits = provider
+    sid = open_76(page, server, base)
+    server.env["EES_WORK_API_SERVICES"] = json.dumps({sid: {"base_url": base, "file_read_paths": ["/analyze"]}})
+    server.start()
+    page.reload()
+    page.locator(".app").wait_for()
+    space(page, "tools")
+    button(page, "API 등록", ".bar")
+    button(page, "표 붙여넣기")
+    field(page, "열 이름과 시험용 행", "code\treport\nE104\t설비 조치")
+    field(page, "목록이 담긴 위치", "items")
+    button(page, "입력과 결과 설정")
+    field(page, "API 이름", "설비 로그 분석")
+    field(page, "요청 경로", "/analyze")
+    page.get_by_label("요청 방식", exact=True).select_option("FILE")
+    button(page, "요청 미리보기")
+    expect(page.locator(".reg-result")).to_contain_text("POST")
+    screenshot(page, "flow-file-register")
+    button(page, "목록에 등록")
+    button(page, "등록 목록 보기")
+    expect(page.locator(".toolLibrary")).to_contain_text("설비 로그 분석")
+    api = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "설비 로그 분석")
+    assert api["inputs"][0]["in"] == "file" and not hits
+    space(page, "guide")
+    procedure_action(page, "절차 등록")
+    button(page, "EMS", ".sheet")
+    field(page, "절차 이름", "설비 로그 진단")
+    field(page, "1단계 이름", "파일 점검")
+    field(page, "1.1 작업", "로그 분석")
+    button(page, "편집기에서 열기")
+    button(page, "API 추가", ".inspector")
+    page.locator(".pick-name").filter(has_text="설비 로그 분석").filter(has_text="EMS").click()
+    expect(page.locator(".lookup-param")).to_contain_text("원본 파일")
+    button(page, "작업에 연결", ".inspector")
+    button(page, "입력·결과", ".rulesTab78")
+    page.get_by_label("첨부 가능 개수").select_option("1")
+    screenshot(page, "flow-connect-file")
+    button(page, "초안 저장", ".workbar")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "게시 검토", ".workbar")
+    button(page, "게시하기", "dialog")
+    expect(page.locator(".bookTitle")).to_contain_text("설비 로그 진단")
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+    page.locator(".fileField78 input[type=file]").set_input_files(
+        {"name": "설비.log", "mimeType": "text/plain", "buffer": b"SYNTHETIC E104\n"}
+    )
+    button(page, "회차에 첨부")
+    page.get_by_label("설비.log 받기").wait_for()
+    screenshot(page, "flow-attached")
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    expect(page.locator(".confirmation")).to_contain_text("설비.log")
+    assert not hits
+    screenshot(page, "flow-send")
+    button(page, "파일 전송 및 분석")
+    with page.expect_download() as report:
+        button(page, "분석 보고서 받기")
+    assert len(hits) == 1 and hits[0][0] == "/ems/analyze" and b"SYNTHETIC E104" in hits[0][2]
+    assert "설비 상태 확인" in report.value.path().read_text(encoding="utf8")
+    expect(page.locator(".c71-result")).not_to_contain_text("[object Object]")
+    screenshot(page, "flow-report")
+
+
+@pytest.mark.parametrize("normal", [False, True])
+def test_live_selected_route(app, provider, normal):
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    definition = branch(page, service)
+    if normal:
+        definition["nodes"]["lookup"]["api_connections"][0]["inputs"]["eqId"]["constant"] = "EQ-0001"
+    start_live(page, server, definition)
+    button(page, "연속 조회")
+    button(page, "연속 조회 시작")
+    expect(page.locator(".livePath78")).to_contain_text("여기서 종료")
+    if normal:
+        expect(page.locator(".livePath78")).to_contain_text("그 외 결과")
+        assert hits == ["/ems/state?eqId=EQ-0001"]
+    else:
+        expect(page.locator(".livePath78")).to_contain_text("조건 1 일치")
+        expect(page.locator(".livePath78")).to_contain_text("조치 방법 조회")
+        assert hits == ["/ems/state?eqId=EQ-0007", "/ems/alarm?eqId=EQ-0007", "/ems/action?code=E104"]
+    expect(page.locator("body")).to_contain_text("필수 작업을 모두 마쳤습니다.")
+    screenshot(page, "flow-full-" + str(normal))
+
+
+def review_book(extra_rows=""):
+    """Two compressed sheets. The cached value of the formula must never be used."""
+    from io import BytesIO
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    stream = BytesIO()
+    with ZipFile(stream, "w", compression=ZIP_DEFLATED) as z:
+        z.writestr(
+            "xl/workbook.xml",
+            """<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <sheets><sheet name="안내" r:id="rId1"/><sheet name="점검" r:id="rId2"/></sheets></workbook>""",
+        )
+        z.writestr(
+            "xl/_rels/workbook.xml.rels",
+            """<Relationships>
+        <Relationship Id="rId1" Target="worksheets/sheet1.xml"/>
+        <Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>""",
+        )
+        z.writestr(
+            "xl/styles.xml",
+            r"""<styleSheet><numFmts>
+            <numFmt numFmtId="164" formatCode="[Red]0.00"/>
+            <numFmt numFmtId="165" formatCode="0.00\d"/>
+            <numFmt numFmtId="166" formatCode="[Blue]yyyy-mm-dd"/>
+            <numFmt numFmtId="167" formatCode='0.00 "day"'/>
+            </numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="165"/>
+            <xf numFmtId="166"/><xf numFmtId="167"/></cellXfs></styleSheet>""",
+        )
+        z.writestr(
+            "xl/worksheets/sheet1.xml",
+            f"""<worksheet><sheetData>
+            <row r="1"><c r="A1" t="inlineStr"><is><t>설비 ID</t></is></c></row>
+            <row r="2"><c r="A2" s="1"><v>42.5</v></c></row>
+            <row r="3"><c r="A3" s="2"><v>45.7</v></c></row>
+            <row r="4"><c r="A4" s="3"><v>45292</v></c></row>
+            <row r="5"><c r="A5" s="4"><v>109</v></c></row>
+            {extra_rows}</sheetData></worksheet>""",
+        )
+        z.writestr("xl/sharedStrings.xml", "<sst><si><t>설비 ID</t></si><si><t>EQ-0007</t></si></sst>")
+        z.writestr(
+            "xl/worksheets/sheet2.xml",
+            """<worksheet><sheetData>
+        <row r="1"><c r="A1" t="inlineStr"><is><t>점검 대상</t></is></c></row>
+        <row r="2"><c r="B2" t="s"><v>0</v></c></row>
+        <row r="3"><c r="B3" t="s"><v>1</v></c></row>
+        <row r="4"><c r="B4" t="str"><f>1 + 1</f><v>DO-NOT-SEND</v></c></row>
+        </sheetData></worksheet>""",
+        )
+    return {
+        "name": "점검표.xlsx",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "buffer": stream.getvalue(),
+    }
+
+
+def test_original_xlsx_preview_is_bounded_but_uploaded_bytes_are_intact(app):
+    from .test_browser import ADMIN, login
+    from .test_flow78 import files, one_job
+
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".app").wait_for()
+    definition = procedure("unused", "unused")
+    task = definition["nodes"]["review"]
+    task["inputs"] = [dict(files("evidence"), extensions=["xlsx"])]
+    start_live(page, server, one_job(definition, "review", task))
+    original = review_book(
+        '<row r="6"><c r="AY6" t="str"><v>outside-columns</v></c></row>'
+        '<row r="21"><c r="A21" t="str"><v>outside-preview</v></c></row>'
+        '<row r="502"><c r="A502" t="str"><v>outside-table</v></c></row>'
+    )
+    page.locator(".fileField78 input[type=file]").set_input_files(original)
+    preview = page.locator(".staged78 pre")
+    expect(preview).to_contain_text("설비 ID")
+    expect(preview).not_to_contain_text("outside-")
+    button(page, "회차에 첨부")
+    page.get_by_label("점검표.xlsx 받기").wait_for()
+    button(page, "입력 저장")
+    with page.expect_download() as proof:
+        page.get_by_label("점검표.xlsx 받기").click()
+    assert proof.value.path().read_bytes() == original["buffer"]
+
+
+def test_gsop_from_empty_editor(app, provider):
+    from .test_browser import field
+
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    branch(page, service)
+    page.reload()
+    space(page, "guide")
+    procedure_action(page, "절차 등록")
+    button(page, "EMS", ".sheet")
+    field(page, "절차 이름", "설비별 보전 요청")
+    field(page, "1단계 이름", "설비 점검")
+    field(page, "1.1 작업", "엑셀로 설비 조회")
+    page.get_by_label("1.1 작업", exact=True).press("Enter")
+    field(page, "1.2 작업", "담당자 점검 기록 확인")
+    button(page, "편집기에서 열기")
+    button(page, "API 추가", ".inspector")
+    page.locator(".pick-name").filter(has_text="설비 상태 조회").filter(has_text="EMS").click()
+    page.get_by_label("설비 ID 입력 방식").select_option("table")
+    button(page, "작업에 연결", ".inspector")
+    button(page, "실행 조건", ".rulesTab78")
+    button(page, "조건 분기", ".inspector")
+    field(page, "조건 1 비교값", "이상")
+    expect(page.locator(".branchBoard78")).to_contain_text("가동 상태 = 이상")
+    screenshot(page, "flow-add-branch")
+    page.locator(".block78 .pickBlock78").filter(has_text="담당자 점검").first.click()
+    button(page, "입력·결과", ".rulesTab78")
+    page.get_by_role("switch", name="확인용 파일 첨부").click()
+    field(page, "파일 입력 이름", "점검 기록")
+    page.get_by_label("첨부 가능 개수").select_option("1")
+    screenshot(page, "flow-evidence")
+    button(page, "초안 저장", ".workbar")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "시험 실행", ".workbar")
+    page.locator("dialog .fileField78 input").filter(visible=False).first.set_input_files(
+        {"name": "목록.csv", "mimeType": "text/csv", "buffer": "설비 ID\nEQ-0007\nEQ-0007\nEQ-0001".encode()}
+    )
+    button(page, "3행 사용")
+    if not page.locator(".moreMocks78[open]").count():
+        page.locator("dialog .moreMocks78 summary").first.click()
+    page.locator('dialog .fileField78 input[accept*="log"]').set_input_files(
+        {"name": "점검.log", "mimeType": "text/plain", "buffer": b"manual proof"}
+    )
+    expect(page.locator("dialog .trialInputs78")).to_contain_text("점검.log")
+    button(page, "전체 절차 시험", "dialog")
+    expect(page.locator(".runRoot78")).to_contain_text("확인 대기")
+    button(page, "확인 완료", "dialog")
+    expect(page.locator(".runRoot78")).to_contain_text("모의 호출 2회")
+    assert not hits
+    button(page, "편집으로 돌아가기", "dialog")
+    button(page, "게시 검토", ".workbar")
+    button(page, "게시하기", "dialog")
+    expect(page.locator(".bookTitle")).to_contain_text("설비별 보전 요청")
+    assert not hits
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+    picker = page.locator(".fileField78 input[type=file]")
+    picker.set_input_files(review_book('<row r="502"><c r="A502"><v>1</v></c></row>'))
+    expect(page.locator(".fileField78")).to_contain_text("500행")
+    picker.set_input_files(review_book())
+    expect(page.get_by_label("2행 설비 ID")).to_have_value("42.5")
+    expect(page.get_by_label("3행 설비 ID")).to_have_value("45.7")
+    expect(page.get_by_label("4행 설비 ID")).to_have_value("2024-01-01")
+    expect(page.get_by_label("5행 설비 ID")).to_have_value("109")
+    page.get_by_label("시트", exact=True).select_option(label="점검")
+    page.get_by_label("열 이름이 있는 행", exact=True).select_option("2")
+    expect(page.get_by_label("3행 설비 ID")).to_have_value("EQ-0007")
+    expect(page.get_by_label("4행 설비 ID")).to_have_value("")
+    expect(page.locator("dialog")).to_contain_text("수식 셀 1개를 비웠습니다")
+    page.get_by_label("4행 설비 ID").fill("EQ-0001")
+    screenshot(page, "flow-xlsx")
+    button(page, "2행 사용")
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    expect(page.locator(".c71-result")).to_contain_text("EQ-0007")
+    if page.locator(".aChoices").is_visible():
+        button(page, "완료", ".aChoices")
+        button(page, "결과 확정")
+    button(page, "다음 작업")
+    expect(page.locator(".fileField78")).to_contain_text("점검 기록")
+    page.locator(".fileField78 input[type=file]").set_input_files(
+        {"name": "점검.log", "mimeType": "text/plain", "buffer": b"manual proof"}
+    )
+    button(page, "회차에 첨부")
+    page.get_by_label("점검.log 받기").wait_for()
+    button(page, "입력 저장")
+    screenshot(page, "flow-proof-task")
+    with page.expect_download() as proof:
+        page.get_by_label("점검.log 받기").click()
+    assert proof.value.path().read_bytes() == b"manual proof"
+    from .test_browser import end_selected
+
+    end_selected(page, "점검 기록 확인", manual=True)
+    assert hits == ["/ems/state?eqId=EQ-0007", "/ems/state?eqId=EQ-0001"]
+
+
+def test_stage_only_and_failure_path_in_published_reader(app, provider):
+    from .test_browser import end_selected, inspect
+
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    definition = branch(page, service)
+    first = definition["nodes"]["lookup"]["api_connections"][0]
+    op = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["id"] == first["operation_id"])
+    op.update(url="/unavailable", source_path="/unavailable")
+    first["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
+    key = edit(page, definition)
+    button(page, "2.1 작업만 시험")
+    button(page, "이 단계만", "dialog")
+    page.get_by_label("설비 ID", exact=True).fill("EQ-0007")
+    page.get_by_label("알람 코드 모의 결과 1행").fill("E104")
+    button(page, "이 단계만 시험", "dialog")
+    expect(page.locator(".runStats78")).to_contain_text("작업 2개 · 모의 호출 2회")
+    expect(page.locator(".timeline78")).not_to_contain_text("설비 상태 조회")
+    expect(page.locator(".timeline78")).to_contain_text("조치 방법 조회")
+    screenshot(page, "flow-stage")
+    button(page, "편집으로 돌아가기", "dialog")
+    assert not hits
+    path = server.origin + f"/procedures?id={key}&v=1"
+    page.goto(path)
+    procedure_action(page, "GSOP 읽기")
+    expect(page.locator(".reader")).to_contain_text("호출 실패 → 2.3 담당자 확인")
+    expect(page.locator(".reader")).to_contain_text("조건 1 → 2.1 알람 이력 조회")
+    screenshot(page, "flow-reader")
+    page.goto(path)
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+    button(page, "연결된 API 실행")
+    path_panel = page.locator(".livePath78")
+    expect(path_panel).to_contain_text("호출 실패")
+    path_panel.get_by_role("button", name="현재 · 담당자 확인").click()
+    screenshot(page, "flow-http-failure")
+    button(page, "업무 절차", ".bar")
+    expect(page.locator(".liveStrip")).to_contain_text("실패 후 분기 1건")
+    expect(page.locator(".liveJump")).to_contain_text("담당자 확인")
+    expect(page.locator(".publishedPaths .selected78")).to_contain_text("담당자 확인")
+    expect(page.locator(".publishedPaths .jobState[data-status=failed]")).to_have_count(1)
+    screenshot(page, "published-branch-live")
+    button(page, "이어서 수행")
+    end_selected(page, "설비 직접 점검", manual=True)
+    assert hits == ["/ems/unavailable?eqId=EQ-0007"]
+
+
+def test_published_paths_and_direct_edit_on_phone(app, provider):
+    page, server = app
+    base, hits = provider
+    service = open_76(page, server, base)
+    definition = branch(page, service)
+    key = publish_definition(page, definition)
+    path = server.origin + f"/procedures?id={key}&v=1"
+    page.goto(path)
+    board = page.locator(".publishedPaths .branchBoard78")
+    expect(board).to_contain_text("조건 1")
+    expect(board).to_contain_text("그 외 결과")
+    expect(board).to_contain_text("결과 없음 · 호출 실패")
+    expect(board).not_to_contain_text("EQ-0007")
+    expect(board).not_to_contain_text("가동 상태 = 이상")
+    expect(board.locator(".stagePlay78")).to_have_count(0)
+    expect(board.locator(".field78").first).to_contain_text("설비 ID")
+    screenshot(page, "published-branch")
+    button(page, "조건 1", ".quick78")
+    expect(board.locator(".hitLane78")).to_contain_text("알람 이력 조회")
+    expect(board.locator(".quickResult78")).to_contain_text("2.1 알람 이력 조회")
+    expect(board.locator(".quickResult78 button")).to_have_count(0)
+    button(page, "실행 조건", ".legend78")
+    expect(page.locator(".procedureDetail")).to_contain_text("호출 실패 → 2.3 담당자 확인")
+    page.keyboard.press("Escape")
+    button(page, "API 연결", ".canvas-bar")
+    expect(page.locator(".procedureFlow")).to_be_visible()
+    button(page, "실행 경로", ".flowToolbar")
+    expect(board).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(server.origin + "/procedures")
+    expect(page.locator(".library")).to_be_visible()
+    expect(page.locator(".book")).to_have_count(0)
+    screenshot(page, "procedure-library-390")
+    page.locator(".library .jump").filter(has_text=definition["name"]).click()
+    expect(board).to_be_visible()
+    expect(page.locator(".bar .editProcedure")).to_be_visible()
+    screenshot(page, "published-branch-390")
+    button(page, "절차 구성 열기")
+    page.locator(".procedureDrawer .jobRow").filter(has_text="알람 이력 조회").click()
+    expect(board.locator(".selected78")).to_contain_text("2.1")
+    button(page, "편집", ".bar")
+    editor = page.locator(".desk .branchBoard78")
+    expect(editor.locator(".selected78")).to_contain_text("알람 이력 조회")
+    expect(editor.locator(".cardTest78").first).to_be_visible()
+    button(page, "작업 설정 열기")
+    expect(page.locator(".rules78 .task-name")).to_contain_text("알람 이력 조회")
+    assert not hits

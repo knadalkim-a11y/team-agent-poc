@@ -1,0 +1,306 @@
+// Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
+import { argumentsFor, repeatPlan, rowsFromExample } from '../connections/preview.js'
+import { makeKey, screened, labelOf, match } from '../connections/plan.js'
+import { wireValues } from './contract.js'
+import { jobOf, policy, stepsOut, decide, transfer, validatePolicy, compare } from './paths.js'
+
+export function boundary(p, { kind, key }) {
+  const job = jobOf(p, key) || p.steps[0]
+  const stage = p.stages[job.stage - 1]
+  const list = kind === 'job' ? [job] : kind === 'stage' ? stage.steps : p.steps
+  return {
+    kind,
+    entry: list[0].key,
+    keys: new Set(list.map((j) => j.key)),
+    list,
+    id: kind === 'job' ? job.key : stage.key,
+    title:
+      kind === 'job'
+        ? job.no + ' ' + job.title
+        : kind === 'stage'
+          ? job.stage + '단계 ' + stage.name
+          : '전체 절차',
+  }
+}
+const types = {
+  string: '시험값',
+  integer: 1,
+  number: 1,
+  boolean: true,
+  array: ['A'],
+  object: { value: 1 },
+}
+const sample = (f) =>
+  f.enum?.[0] ?? f.options?.[0]?.id ?? (f.format === 'date' ? '2026-01-01' : (types[f.type] ?? '시험값'))
+function replacement(job, link, name, ref) {
+  if (ref.mode === 'each') return JSON.stringify([job.key, link.id, ref.job_id, ref.connection_id])
+  return JSON.stringify([job.key, link.id, name])
+}
+export function entryFields(p, job, scope) {
+  const fields = new Map()
+  for (const field of job.node.inputs || []) {
+    const arg = job.inputs.find((x) => x.src.input === field.id)
+    if (field.columns || field.type === 'files' || !arg)
+      fields.set(field.id, { ...field, name: field.name || field.label || field.id })
+    else fields.set(field.id, { ...arg.f, id: field.id, sample: sample(arg.f || {}), name: arg.label })
+  }
+  for (const arg of job.inputs) {
+    const ref = arg.src.result
+    if (!ref || scope.keys.has(ref.job_id)) continue
+    const id = replacement(job, arg.link, arg.name, ref)
+    const origin = jobOf(p, ref.job_id)?.title
+    if (ref.mode === 'each') {
+      if (!fields.has(id))
+        fields.set(id, {
+          id,
+          origin,
+          trial_source: { name: origin },
+          type: 'list',
+          required: true,
+          name:
+            job.calls.length > 1
+              ? job.calls.find((c) => c.l.id === arg.link.id).title + ' · 반복 입력'
+              : '반복 입력',
+          columns: [],
+          sample: [{ line: 1, values: {} }],
+        })
+      const f = fields.get(id)
+      f.columns.push({ key: arg.name, label: arg.label, type: arg.f?.type })
+      f.sample[0].values[arg.name] = sample(arg.f || {})
+    } else fields.set(id, { ...arg.f, id, name: arg.label, sample: sample(arg.f || {}), origin })
+  }
+  return [...fields.values()]
+}
+function sampleOutput(p, job, c, pick) {
+  let row = {}
+  try {
+    row = rowsFromExample(c.op)[0] || {}
+  } catch {
+    /* API without an example */
+  }
+  const cfg = policy(p, job.key)
+  const scenario = pick.key === job.key ? pick.scenario : ''
+  const target = stepsOut(p, job.key).find((e) => e.id === scenario)?.rule
+  const values = Object.fromEntries(c.fields.map((f) => [f.path, row[f.path] ?? sample(f)]))
+  if (cfg.connection_id === c.l.id) {
+    const r = target || (scenario ? '' : cfg.rules[0])
+    if (r?.field) {
+      const v = r.value
+      values[r.field] = ['gte', 'lte', 'eq', 'contains'].includes(r.op)
+        ? v
+        : r.op === 'gt'
+          ? v + 1
+          : r.op === 'lt'
+            ? v - 1
+            : typeof v === 'number'
+              ? v + 1
+              : typeof v === 'boolean'
+                ? !v
+                : '다른 값'
+    }
+    if (scenario === 'other')
+      for (const rule of cfg.rules) {
+        const key = rule.field
+        if (key && compare(values[key], rule)) {
+          const opts =
+            typeof rule.value === 'number'
+              ? [0, rule.value + 1, rule.value - 1]
+              : typeof rule.value === 'boolean'
+                ? [false, true]
+                : ['다른 값', rule.value]
+          values[key] =
+            opts.find((v) => cfg.rules.filter((t) => t.field === key).every((t) => !compare(v, t))) ??
+            values[key]
+        }
+      }
+    // Zero rows always uses the empty outcome. Pick a feasible positive
+    // count within the editable rehearsal limit and respect rule order.
+    let rows = [values]
+    if (r?.field === '' || (scenario === 'other' && cfg.rules.some((rule) => !rule.field))) {
+      const expected = scenario || 'match0'
+      for (let count = 1; count <= 20; count++) {
+        const attempt = Array(count).fill(values)
+        if (decide(p, job.key, 'ok', attempt).id === expected) {
+          rows = attempt.map((row) => ({ ...row }))
+          break
+        }
+      }
+    }
+    return { state: ['fail', 'empty'].includes(scenario) ? scenario : 'ok', rows }
+  }
+  return { state: 'ok', rows: [values] }
+}
+export function formsFor(p, pick) {
+  const scope = boundary(p, pick)
+  return Object.fromEntries(
+    scope.list.map((job) => [
+      job.key,
+      {
+        values: Object.fromEntries(entryFields(p, job, scope).map((f) => [f.id, f.sample ?? ''])),
+        calls: Object.fromEntries(job.calls.map((c) => [c.l.id, sampleOutput(p, job, c, pick)])),
+      },
+    ]),
+  )
+}
+
+function requests(job, c, scope, form, cache, remaining) {
+  const sources = {}
+  const tables = new Map()
+  for (const [name, src] of Object.entries(c.l.inputs)) {
+    const external = src.result && !scope.keys.has(src.result.job_id)
+    const id = external ? replacement(job, c.l, name, src.result) : src.input
+    const t =
+      src.table ||
+      (external && src.result.mode === 'each' ? { input: id, field: name, mode: 'each' } : null)
+    if (t) {
+      if (!tables.has(t.input))
+        tables.set(t.input, {
+          items: (form.values[t.input] || []).map((r) => ({ row: r.values, line: r.line })),
+        })
+      sources[name] = { result: { ...t, job_id: null, connection_id: t.input } }
+    } else if (id) {
+      const v = form.values[id]
+      if (v === '' || v == null || (Array.isArray(v) && !v.length))
+        throw Error('사용할 입력을 확인하세요.')
+      // File previews are local to the form. Never use the contents as an argument.
+      const file = c.op.inputs.some((f) => f.name === name && f.in === 'file')
+      sources[name] = { constant: file ? v.map((x) => x.name) : v }
+    } else sources[name] = src
+  }
+  const lookup = (r) =>
+    r.job_id === null ? tables.get(r.connection_id) : cache.get(makeKey(r.job_id, r.connection_id))
+  const plan = c.l.per === 'unique' ? repeatPlan({ inputs: sources }, lookup) : null
+  return argumentsFor(sources, lookup, remaining, c.l.per).map((values, i) => {
+    const origins = {}
+    for (const [name, src] of Object.entries(sources)) {
+      const ref = src.result
+      if (ref?.job_id !== null) continue
+      const data = lookup(ref)
+      const indexes = ref.mode === 'each' ? plan?.groups[i].indexes || [i] : data.items.map((_, n) => n)
+      origins[name] = indexes.map((index) => 'line:' + data.items[index].line)
+    }
+    return { id: c.l.id + '.' + (i + 1), values: wireValues(c.op.inputs, values), source_rows: origins }
+  })
+}
+export function rehearse(p, pick, forms, approved = {}) {
+  const scope = boundary(p, pick),
+    cache = new Map(),
+    trace = { steps: [], calls: 0, issue: '', outside: '', waiting: '' }
+  let k = scope.entry
+  while (k && scope.keys.has(k)) {
+    const job = jobOf(p, k)
+    const form = forms[k]
+    const item = { key: k, calls: [], state: job.type === 'manual' ? 'manual' : 'ok' }
+    trace.steps.push(item)
+    try {
+      const issue = validatePolicy(p, k)
+      if (issue) throw Error(issue)
+      if (trace.steps.length > scope.list.length) throw Error('다음 작업의 순서를 확인하세요.')
+      for (const f of entryFields(p, job, scope)) {
+        const v = form.values[f.id]
+        if (f.required && (v == null || v === '' || (Array.isArray(v) && !v.length)))
+          throw Error(f.name + ' 값을 넣어 주세요.')
+        if (
+          f.columns &&
+          (!Array.isArray(v) ||
+            v.length > 500 ||
+            v.some((r) => f.columns.some((c) => !match(r.values[c.key], c.type))))
+        )
+          throw Error('표의 열과 행 수를 확인하세요.')
+      }
+      let rows = [],
+        count = 0
+      for (const c of job.calls) {
+        if (!c.op) throw Error('연결된 API를 확인하세요.')
+        const answer = form.calls[c.l.id]
+        const args = requests(job, c, scope, form, cache, 100 - count)
+        const failed = args.length > 0 && answer.state === 'fail'
+        const used = failed ? args.slice(0, 1) : args
+        count += used.length
+        trace.calls += used.length
+        const items = []
+        if (answer.state === 'ok' && args.length) {
+          for (const row of answer.rows)
+            for (const f of c.fields) {
+              if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 모의 응답을 확인하세요.')
+            }
+          for (const req of args)
+            for (const row of answer.rows) {
+              const output = { ...row }
+              // The response is an explicit example per call. It need not echo any input.
+              if (screened(c.l, output)) items.push({ request_id: req.id, row: output })
+              if (items.length > 1000) throw Error('결과가 1,000건을 넘습니다. 행을 선별하세요.')
+            }
+        }
+        const results = items.map((i) => i.row)
+        const evidence = {
+          id: c.l.id,
+          name: c.title,
+          items,
+          requests: used.map((r) => ({ ...r, status: failed ? 'failed' : 'succeeded' })),
+          field_labels: Object.fromEntries(c.fields.map((f) => [f.key, f.label])),
+          input_labels: Object.fromEntries(c.op.inputs.map((f) => [f.name, labelOf(f)])),
+        }
+        item.calls.push({
+          title: c.title,
+          inputs: used.map((r) => r.values),
+          rows: results,
+          fields: c.fields,
+          op: c.op,
+          failed,
+          evidence,
+        })
+        if (failed) {
+          item.state = 'fail'
+          break
+        }
+        cache.set(makeKey(k, c.l.id), { items })
+        if (c.l.id === policy(p, k).connection_id) rows = results
+      }
+      if (item.state === 'ok' && !rows.length) item.state = 'empty'
+      item.edge = decide(p, k, item.state, rows)
+      item.fields = ['empty', 'fail'].includes(item.state) ? [] : transfer(p, k, item.edge.to)
+      item.wait =
+        item.state !== 'fail' && (job.type === 'manual' || job.node.human_confirmation !== false)
+      item.checked = !!approved[k]
+      if (item.wait && !item.checked) {
+        trace.waiting = k
+        break
+      }
+      k = item.edge.to
+      if (k && !jobOf(p, k)) throw Error('다음 작업을 다시 선택하세요.')
+      if (k && !scope.keys.has(k)) trace.outside = k
+    } catch (error) {
+      trace.issue =
+        job.no +
+        ' ' +
+        job.title +
+        ' · ' +
+        (error.message && /[가-힣]/.test(error.message)
+          ? error.message
+          : '입력과 연결된 결과를 확인하세요.')
+      break
+    }
+  }
+  return trace
+}
+
+// Keep only non-payload facts. The trial never persists values, notes, filenames or API replies.
+export function recap(p, scope, trace) {
+  return {
+    scope: scope.title,
+    at: new Date().toLocaleTimeString('ko-KR'),
+    calls: trace.calls,
+    transferred: trace.steps.reduce(
+      (n, item) => n + (scope.keys.has(item.edge.to) ? item.fields.length : 0),
+      0,
+    ),
+    tasks: trace.steps.map((item) => ({
+      no: jobOf(p, item.key).no,
+      state: item.state,
+      checked: item.checked,
+      to: scope.keys.has(item.edge.to) ? jobOf(p, item.edge.to).no : '',
+      outside: !!item.edge.to && !scope.keys.has(item.edge.to),
+    })),
+  }
+}

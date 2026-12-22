@@ -67,6 +67,7 @@ export function updateConnections(node, change, catalog) {
   if (!change.api_connections) return
   const links = linksOf(node)
   const keep = (node.inputs || []).filter((f) => !f.source?.api_connection_id)
+  const tables = new Map()
   if (!links.length) {
     delete node.api_connections
     delete node.connection_deps
@@ -76,12 +77,50 @@ export function updateConnections(node, change, catalog) {
     node.result_block = node.confirmation_items?.length ? 'checklist' : 'human_confirm'
     return
   }
+  if (node.route?.mode === 'next' && !node.route.connection_id)
+    Object.assign(node.route, { connection_id: links.at(-1).id, empty: '', fail: '' })
   node.mode = 'tool'
   node.result_block = 'human_confirm'
   const generated = links.flatMap((link, i) => {
     const op = pin(catalog, link)
     return (op?.inputs || []).flatMap((p) => {
       const id = link.inputs[p.name]?.input
+      const table = link.inputs[p.name]?.table
+      if (table) {
+        if (keep.some((f) => f.id === table.input)) return []
+        if (!tables.has(table.input))
+          tables.set(table.input, {
+            id: table.input,
+            name: (link.label || op.name) + ' · 엑셀 또는 CSV',
+            type: 'list',
+            scope: 'run',
+            required: true,
+            columns: [],
+            source: { api_operation_id: op.id, api_connection_id: link.id },
+          })
+        tables.get(table.input).columns.push({
+          key: table.field,
+          label: p.label || p.name,
+          type: p.type === 'array' ? 'string' : p.type,
+        })
+        return []
+      }
+      if (p.in === 'file' && id) {
+        if (keep.some((f) => f.id === id)) return []
+        return [
+          node.inputs?.find((f) => f.id === id && f.type === 'files' && f.purpose === 'analysis') || {
+            id,
+            name: p.label || '분석할 파일',
+            type: 'files',
+            scope: 'run',
+            purpose: 'analysis',
+            extensions: ['log', 'txt', 'csv', 'xlsx'],
+            max_files: 3,
+            required: true,
+            source: { api_operation_id: op.id, api_connection_id: link.id },
+          },
+        ]
+      }
       const choice = node.inputs?.find(
         (f) =>
           f.id === id &&
@@ -105,7 +144,7 @@ export function updateConnections(node, change, catalog) {
           ]
     })
   })
-  node.inputs = [...keep, ...generated]
+  node.inputs = [...keep, ...generated, ...tables.values()]
 }
 export function attachFirst(node, op) {
   const link = newLink(op, newId('link'))

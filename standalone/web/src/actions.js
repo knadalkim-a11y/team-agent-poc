@@ -487,20 +487,28 @@ export function assertVersion(workflow, action) {
 // release its dependants, but must remain distinct from a completed result.
 export function canFinishRun(run, jobs) {
   return (
+    !run.path?.unavailable &&
+    !run.path?.current &&
     run.progress.remaining === 0 &&
     jobs.length > 0 &&
     jobs.every(({ node }) => {
       const job = run.jobs[node.id]
-      return job && (['completed', 'excluded'].includes(job.status) || job.partial_confirmed === true)
+      return (
+        job &&
+        (['completed', 'excluded'].includes(job.status) ||
+          job.partial_confirmed === true ||
+          job.failure_handled === true)
+      )
     })
   )
 }
 
-export function progressText({ completed, total, confirmed_partial = 0, excluded = 0 }) {
+export function progressText({ completed, total, confirmed_partial = 0, excluded = 0, handled = 0 }) {
   if (total === 0 && excluded > 0) return '전체 ' + excluded + '개 제외'
   return [
     completed + ' / ' + total + ' 완료',
     confirmed_partial && '부분 확정 ' + confirmed_partial,
+    handled && '실패 경로 ' + handled,
     excluded && '제외 ' + excluded,
   ]
     .filter(Boolean)
@@ -515,13 +523,13 @@ export function canStartAt(access, systemId, factoryId = '') {
 export function availableJob(run, id) {
   const node = run.definition.nodes[id],
     job = run.jobs[id]
-  if (!job || !node || job.status === 'excluded') return false
+  if (!job || !node || job.status === 'excluded' || job.path_ready === false) return false
   const review =
     node.dependency_policy === 'all_resolved' && node.mode === 'ai' && node.result_block === 'ai_review'
   return requires(run.definition, node, run.jobs).every((key) => {
     const up = run.jobs[key]
     if (!up || up.reason === 'delivery_unconfigured') return false
-    if (up.status === 'completed' || up.partial_confirmed) return true
+    if (up.status === 'completed' || up.partial_confirmed || up.failure_handled) return true
     if (!review || up.result_stale || !up.current_attempt) return false
     const a = run.attempts.find((t) => t.id === up.current_attempt)
     if (!a || !['succeeded', 'partial', 'waiting_confirmation'].includes(a.status)) return false

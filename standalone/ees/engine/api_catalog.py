@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
 from .. import training
-from . import api_http
+from . import api_http, attachments
 from .api_openapi import SENSITIVE, TYPES, VERBS, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
 from .operations import dump
@@ -122,7 +122,7 @@ def normalize(api, service_id, old=None):
         if (
             not WIRE_NAME.fullmatch(name)
             or not WIRE_NAME.fullmatch(wire)
-            or loc not in ("query", "path", "header", "body")
+            or loc not in ("query", "path", "header", "body", "file")
             or not isinstance(kind, str)
             or kind not in TYPES
             or type(required) is not bool
@@ -151,6 +151,27 @@ def normalize(api, service_id, old=None):
             if loc != "body" or item["whole_body"] is not True:
                 invalid("전체 JSON 본문은 하나의 본문 입력으로 지정하세요.")
             inputs[-1]["whole_body"] = True
+    file_parts = [item for item in inputs if item["in"] == "file"]
+    if file_parts and (
+        len(file_parts) != 1
+        or not file_parts[0]["required"]
+        or file_parts[0]["type"] != "array"
+        or method != "POST"
+        or not re.fullmatch(r"/[A-Za-z0-9_.~/\-]+", url)
+        or "//" in url
+        or any(segment in (".", "..") for segment in url.split("/"))
+        or len({i["wire_name"] for i in inputs}) != len(inputs)
+        or any(
+            i["in"] not in ("file", "body")
+            or i.get("whole_body")
+            or i.get("body_path")
+            or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]{0,79}", i["wire_name"])
+            or i["in"] == "body"
+            and i["type"] not in ("string", "integer", "number", "boolean")
+            for i in inputs
+        )
+    ):
+        invalid("파일 분석은 서비스 상대 경로와 필수 파일 한 항목, 일반 본문 값을 사용하세요.")
     body_inputs = [item for item in inputs if item["in"] == "body"]
     if (
         body_inputs
@@ -424,6 +445,8 @@ class ApiCatalog:
         elif old and training.provider_for(old):
             if any(old[k] != data[k] for k in ("service_id", "method", "url", "inputs", "result_path", "fields")):
                 invalid("이 API의 호출 경로와 입출력은 서비스에서 관리합니다.", "api_provider_managed")
+        elif old and bool(attachments.file_field(old)) != bool(attachments.file_field(data)):
+            invalid("일반 API와 파일 분석 API는 따로 등록하세요.")
         elif data["service_id"] == training.SERVICE:
             invalid("등록할 API의 서비스 연결을 선택하세요.", "api_provider_managed")
 

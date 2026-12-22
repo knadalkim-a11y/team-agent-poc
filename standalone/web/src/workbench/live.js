@@ -76,6 +76,10 @@ export function freshLink(op, prior, forward) {
     match: 'all',
   }
   for (const p of op.inputs) {
+    if (p.in === 'file') {
+      link.inputs[p.name] = { input: newId('v') }
+      continue
+    }
     const exact = prior.flatMap((src) =>
       compatibleFields(src, p)
         .filter(
@@ -132,6 +136,7 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     const v = link.inputs[p.name]
     if (!v && p.required) throw Error((p.label || p.name) + ' 값을 설정하세요.')
     if (!v) continue
+    if (v.table || p.in === 'file') throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
       if (trial[p.name] == null || trial[p.name] === '') throw Error(p.label + ' 시험값을 입력하세요.')
       inputs[p.name] = { constant: trial[p.name] }
