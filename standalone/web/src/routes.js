@@ -5,11 +5,12 @@ const paths = {
   records: '/records',
   tools: '/tools',
 }
-export const lessons = ['rooms', 'equipment', 'alarms', 'lots']
+export const lessons = ['rooms', 'equipment', 'alarms', 'lots', 'inspection']
 const flags = ['reader', 'diagram', 'detail', 'list']
 const ids = ['id', 'tool', 'stage', 'job', 'attempt', 'run']
 const valid = /^[A-Za-z0-9_.:-]{1,160}$/
-export const home = { space: 'map', view: 'all' }
+export const home = { space: 'guide' }
+export const destination = (space) => (space === 'map' ? { space, view: 'all' } : { space })
 
 export function parseLocation({ pathname, search }) {
   const space = Object.keys(paths).find((key) => paths[key] === pathname)
@@ -42,5 +43,5 @@ export function hrefFor(route) {
   for (const key of ids) if (route[key]) params.set(key, route[key])
   for (const key of flags) if (route[key] != null) params.set(key, route[key] ? '1' : '0')
   if (route.version) params.set('v', String(route.version))
-  return (paths[route.space] || paths.map) + (params.size ? '?' + params : '')
+  return (paths[route.space] || paths[home.space]) + (params.size ? '?' + params : '')
 }

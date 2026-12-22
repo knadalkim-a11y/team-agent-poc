@@ -129,6 +129,9 @@ export default function ApiEditor({
   groups,
   onRegistered,
   replaceAction,
+  sample,
+  returnToRegistration,
+  inspectSample,
   advanced,
 }) {
   const request = useAction(locks)
@@ -281,14 +284,14 @@ export default function ApiEditor({
   return (
     <Surface
       api
-      register={!!onRegistered}
+      register={onRegistered ? close : undefined}
       title={testing ? '도구 테스트' : current ? 'API 명세 관리' : 'API 등록'}
-      back={close}
+      back={returnToRegistration || close}
     >
       <div className="screen76 register-work">
         <div className="workbar reg-bar">
-          <Btn className="flat back" icon={ChevronLeft} onClick={close}>
-            {onRegistered ? '업무 절차' : '도구'}
+          <Btn className="flat back" icon={ChevronLeft} onClick={returnToRegistration || close}>
+            {returnToRegistration ? 'API 등록' : onRegistered ? '업무 절차' : '도구'}
           </Btn>
           <div className="vline" />
           <h1>{testing ? 'API 시험 조회' : current ? 'API 명세 관리' : '새 API 등록'}</h1>
@@ -322,10 +325,24 @@ export default function ApiEditor({
           <fieldset className="live-form" disabled={request.pending}>
             {selecting ? (
               <DocumentPicker
-                {...{ request, open, advanced }}
+                {...{ request, open, locks }}
                 service={form.service_id}
                 submit={bridge.submit}
-              />
+              >
+                {sample && !locks.dirty && (
+                  <section className="sampleTool">
+                    <div>
+                      <b>{sample.name}로 시험해 보기</b>
+                      <p>
+                        설비 ID를 바꿔 입력과 결과를 확인해 보세요. 제품에 내장된 데이터만 조회합니다.
+                      </p>
+                    </div>
+                    <Btn icon={Play} onClick={inspectSample}>
+                      시험 조회 열기
+                    </Btn>
+                  </section>
+                )}
+              </DocumentPicker>
             ) : (
               <div className="reg-content">
                 {done || testing ? (

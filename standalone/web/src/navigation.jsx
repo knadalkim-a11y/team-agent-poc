@@ -13,11 +13,18 @@ export function useNavigation(locks, resetChrome) {
   const ignore = useRef(false)
   const instance = useRef(crypto.getRandomValues(new Uint32Array(2)).join('-'))
 
+  // A registration opened inside a procedure has its own edits and requests.
+  const busy = () => locks.current.pending || locks.current.nested?.pending
+  const unsaved = () => locks.current.dirty || locks.current.nested?.dirty
+  function clearDirty() {
+    locks.current.dirty = false
+    if (locks.current.nested) locks.current.nested.dirty = false
+  }
   const ask = useConfirmation()
   async function leaveEditor() {
-    if (locks.current.pending) return false
+    if (busy()) return false
     if (
-      locks.current.dirty &&
+      unsaved() &&
       !(await ask(
         '저장하지 않고 이동할까요?',
         '작성 중인 입력이 사라집니다. 저장한 초안과 기존 실행 기록은 유지됩니다.',
@@ -26,8 +33,8 @@ export function useNavigation(locks, resetChrome) {
       ))
     )
       return false
-    if (locks.current.pending) return false
-    locks.current.dirty = false
+    if (busy()) return false
+    clearDirty()
     return true
   }
   // Browser history traversals must be accepted or undone in the popstate event.
@@ -37,9 +44,9 @@ export function useNavigation(locks, resetChrome) {
       open.dispatchEvent(new Event('cancel', { cancelable: true }))
       return false
     }
-    if (locks.current.pending) return false
-    if (locks.current.dirty && !window.confirm('저장하지 않은 입력을 버리고 이동할까요?')) return false
-    locks.current.dirty = false
+    if (busy()) return false
+    if (unsaved() && !window.confirm('저장하지 않은 입력을 버리고 이동할까요?')) return false
+    clearDirty()
     return true
   }
   function write(next, replace, editing = false, level = depth) {
@@ -75,7 +82,7 @@ export function useNavigation(locks, resetChrome) {
       write(parseLocation(window.location), true, false, local ? e.state.level : 0)
     }
     function warn(e) {
-      if (locks.current.dirty || locks.current.pending) {
+      if (unsaved() || busy()) {
         e.preventDefault()
         e.returnValue = ''
       }
@@ -88,7 +95,7 @@ export function useNavigation(locks, resetChrome) {
     }
   })
   async function go(next, root = false) {
-    if (locks.current.pending || (locks.current.dirty && !(await leaveEditor()))) return
+    if (busy() || (unsaved() && !(await leaveEditor()))) return
     setAction(null)
     resetChrome()
     const same = hrefFor(current.current) === hrefFor(next)
@@ -98,13 +105,13 @@ export function useNavigation(locks, resetChrome) {
     write({ ...current.current, ...values }, true)
   }
   async function back() {
-    if (locks.current.pending || (locks.current.dirty && !(await leaveEditor()))) return
+    if (busy() || (unsaved() && !(await leaveEditor()))) return
     if (action || (depth > 0 && pos.current > 0)) {
       window.history.back()
     } else go(home, true)
   }
   async function open(next) {
-    if (locks.current.pending || (locks.current.dirty && !(await leaveEditor()))) return
+    if (busy() || (unsaved() && !(await leaveEditor()))) return
     resetChrome()
     if (!action) write(current.current, false, true)
     setAction({ ...next, key: ++serial.current })

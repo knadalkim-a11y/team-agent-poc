@@ -361,7 +361,7 @@ class ApiCatalog:
             ]
             visible_services = {a["service_id"] for a in apis}
             services = [
-                dict(s, local=True) if s["id"] == training.SERVICE else dict(s)
+                dict(s, local=True) if s["id"] in training.SERVICES else dict(s)
                 for s in db.execute(
                     "SELECT id,name,revision FROM work_api_services ORDER BY name COLLATE NOCASE,id"
                 )
@@ -447,7 +447,7 @@ class ApiCatalog:
                 invalid("이 API의 호출 경로와 입출력은 서비스에서 관리합니다.", "api_provider_managed")
         elif old and bool(attachments.file_field(old)) != bool(attachments.file_field(data)):
             invalid("일반 API와 파일 분석 API는 따로 등록하세요.")
-        elif data["service_id"] == training.SERVICE:
+        elif data["service_id"] in training.SERVICES:
             invalid("등록할 API의 서비스 연결을 선택하세요.", "api_provider_managed")
 
     def _persist(self, db, actor, old, data, *, new_id=None):

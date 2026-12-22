@@ -84,15 +84,31 @@ export function project(flow, ops) {
 }
 // Published navigation contains destinations, never comparison operands.
 // Keep it separate from editable rules and the simulator.
-export const outcomeTitle = ({ via, rule }) =>
-  ({
-    next: '완료',
-    match: '조건',
-    otherwise: '그 외 결과',
-    empty: '결과 없음',
-    fail: '호출 실패',
-    end: '완료',
-  })[via] + (rule ? ' ' + rule : '')
+export function outcomeTitle({ via, rule }, proc, job, matched = false) {
+  // Fixed copy for the original, server-identified lesson only. Republishing
+  // or cloning it must never suggest that the original comparison still applies.
+  if (
+    proc?.alias === 'inspection' &&
+    proc.version === 1 &&
+    job?.id === 'lookup' &&
+    job.op?.local &&
+    via === 'match' &&
+    rule === 1
+  )
+    return '가동 상태 = 이상'
+  return (
+    {
+      next: '완료',
+      match: '조건',
+      otherwise: '그 외 결과',
+      empty: '결과 없음',
+      fail: '호출 실패',
+      end: '완료',
+    }[via] +
+    (rule ? ' ' + rule : '') +
+    (matched ? ' 일치' : '')
+  )
+}
 
 export function publishedPaths(proc) {
   const steps = proc.jobs.map((job, index) => {
@@ -102,7 +118,7 @@ export function publishedPaths(proc) {
       .map((e) => ({
         id: e.via === 'match' ? 'match' + e.rule : e.via,
         kind: e.via === 'next' ? 'ok' : e.via === 'otherwise' ? 'other' : e.via,
-        text: e.via === 'next' ? (uses.length ? '성공' : '확인 완료') : outcomeTitle(e),
+        text: e.via === 'next' ? (uses.length ? '성공' : '확인 완료') : outcomeTitle(e, proc, job),
         to: e.to,
       }))
     return {
@@ -338,6 +354,15 @@ export function graphReachable(p, start = p.steps[0]?.key) {
   for (const j of p.steps)
     if (reach.has(j.key)) for (const edge of stepsOut(p, j.key)) if (edge.to) reach.add(edge.to)
   return reach
+}
+// Other branches can remain pending until a join. This is a presentation
+// hint only; a server receipt is still required to advance or close a run.
+export function otherBranches(p, current, pending) {
+  const other = new Set()
+  if (!current || !p.byId.has(current)) return other
+  const remaining = graphReachable(p, current)
+  for (const { key } of p.steps) if (!remaining.has(key) && pending(key)) other.add(key)
+  return other
 }
 export const fieldsOut = (p, k) => [...new Set(jobOf(p, k).outgoing.map((x) => x.field))]
 export const transfer = (p, k, to) => [

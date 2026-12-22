@@ -1,3 +1,5 @@
+import { otherBranches, publishedPaths } from './workbench/paths.js'
+
 // A job belongs to one (procedure, publication, stage) or one frozen run.
 // Index APIs separately. Two calls of the same operation remain two jobs.
 export const categories = { setup: '셋업', ops: '운영', incident: '장애대응' }
@@ -271,10 +273,19 @@ export function indexGraph(payload) {
     tools,
     toolById: new Map(tools.map((tool) => [tool.id, tool])),
     record,
-    runs: payload.runs.map((run) => ({
-      ...run,
-      published: byId.get(run.workflow_id)?.version === run.version,
-    })),
+    runs: payload.runs.map((run) => {
+      const proc = byId.get(run.workflow_id)
+      const published = proc?.version === run.version
+      if (published && run.current_job && proc?.jobs[0]?.outcomes) {
+        const other = otherBranches(
+          publishedPaths(proc),
+          run.current_job,
+          (id) => run.job_states?.[id] === 'pending',
+        )
+        if (other.size) return { ...run, published, other, pathTotal: run.total - other.size }
+      }
+      return { ...run, published }
+    }),
   }
 }
 

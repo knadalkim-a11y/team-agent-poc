@@ -1,5 +1,5 @@
 import { useConfirmation } from './Confirmation'
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { Save } from 'lucide-react'
 import { FileField } from './workbench/Files.jsx'
 import { Modal } from './shared.jsx'
@@ -23,12 +23,40 @@ const labels = {
   list: 'JSON 목록',
   json_object: 'JSON 객체',
 }
-function Input({ field, value, savedValue, change, people, options }) {
+function Input({ field, value, savedValue, change, people, options, branch = false }) {
+  const group = useId()
   const label = (field.name || field.label || field.id) + (field.required ? ' *' : '')
   const values = (options || field.options || []).map((v) => {
     const id = optionValue(v)
     return [id, v?.label || v?.name || String(id)]
   })
+  if (
+    branch &&
+    field.type === 'single' &&
+    field.required &&
+    values.length >= 2 &&
+    values.length <= 4 &&
+    values.every(([, name]) => name.length <= 23)
+  )
+    return (
+      <fieldset className="routeChoices">
+        <legend>{label}</legend>
+        <div>
+          {values.map(([key, name]) => (
+            <label key={JSON.stringify(key)}>
+              <input
+                type="radio"
+                name={group}
+                required
+                checked={value === key}
+                onChange={() => change(key)}
+              />
+              {name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    )
   if (field.type === 'multi')
     return (
       <div>
@@ -131,7 +159,9 @@ export function JobInput({
     field.options_source === 'manual' ||
     !['single', 'multi'].includes(field.type)
   )
-    return <Input {...props} value={value} savedValue={savedValue} />
+    return (
+      <Input {...props} value={value} savedValue={savedValue} branch={node.route?.mode === 'branch'} />
+    )
   const { inputs, issue } = choiceInputs(field, node.inputs, {
     ...baseline,
     ...values,

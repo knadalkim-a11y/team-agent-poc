@@ -1,6 +1,7 @@
 import { Search, ShieldCheck, UserRound, History } from 'lucide-react'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { Braces, ChevronDown, Workflow, Pencil, X } from 'lucide-react'
+import { useWork } from '../shared.jsx'
 import logo from '../logo.svg'
 import './theme.css'
 import './live.css'
@@ -163,6 +164,7 @@ export function Editable({
 // Keep the editor and the full-page API workbench in different focus scopes.
 // Returning from registration never unmounts the procedure under construction.
 export function Surface({ title, api = false, back, register, status, history, headerScope, children }) {
+  const { WorkspaceLinks } = useWork() || {}
   const ref = useRef()
   useLayoutEffect(() => {
     if (!api) return
@@ -179,18 +181,35 @@ export function Surface({ title, api = false, back, register, status, history, h
             EES <span>Workflow</span>
           </b>
         </div>
-        <nav aria-label="편집 화면">
-          <button className={!api ? 'on' : ''} aria-current={!api ? 'page' : undefined} onClick={back}>
-            <Workflow /> {api && !register ? '도구' : '업무 절차'}
-          </button>
-          {(api || register) && (
-            <button
-              className={api ? 'on' : ''}
-              aria-current={api ? 'page' : undefined}
-              onClick={api ? undefined : register}
-            >
-              <Braces /> API 등록
-            </button>
+        <nav className={WorkspaceLinks ? 'spaceNav' : undefined} aria-label="편집 화면">
+          {WorkspaceLinks ? (
+            <>
+              <WorkspaceLinks editor api={api} returnToDraft={api ? register : null} />
+              {!api && register && (
+                <button type="button" aria-label="API 등록" className="addTool" onClick={register}>
+                  <Braces /> <span>API 등록</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                className={!api ? 'on' : ''}
+                aria-current={!api ? 'page' : undefined}
+                onClick={back}
+              >
+                <Workflow /> {api && !register ? '도구' : '업무 절차'}
+              </button>
+              {(api || register) && (
+                <button
+                  className={api ? 'on' : ''}
+                  aria-current={api ? 'page' : undefined}
+                  onClick={api ? undefined : register}
+                >
+                  <Braces /> API 등록
+                </button>
+              )}
+            </>
           )}
           {history && (
             <button type="button" className="trialHistory78" onClick={history} aria-label="시험 기록">

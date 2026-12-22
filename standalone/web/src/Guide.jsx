@@ -172,7 +172,11 @@ function Index({ proc, pick, table, selectOpen }) {
                     <span className="liveLabel">
                       {runs.length > 1
                         ? '진행 중 ' + runs.length + '건'
-                        : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
+                        : liveCaption(first) +
+                          ' · ' +
+                          first.completed +
+                          ' / ' +
+                          (first.pathTotal ?? first.total)}
                     </span>
                   ) : (
                     ' · ' + item.stages.length + '단계 · 작업 ' + item.jobs.length + '개'
@@ -247,7 +251,7 @@ function Dependencies({ job, pick, proc }) {
         <b>실행 조건</b>
         {job.outcomes.map(({ via, to, rule }, i) => {
           const next = to && proc.byId.get(to)
-          const label = outcomeTitle({ via, rule }) + ' → '
+          const label = outcomeTitle({ via, rule }, proc, job) + ' → '
           return next ? (
             <button type="button" className="link" key={i} onClick={() => pick(next)}>
               {label}
@@ -397,7 +401,11 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
                   >
                     <small>{item.no}</small>
                     <span>{item.name}</span>
-                    <JobState status={active?.job_states?.[item.id]} current={item === current} />
+                    <JobState
+                      other={active?.other?.has(item.id)}
+                      status={active?.job_states?.[item.id]}
+                      current={item === current}
+                    />
                   </button>
                 ))}
             </div>
@@ -700,11 +708,13 @@ function Progress({ runs, proc, pick }) {
   const run = runs[0]
   const current = currentJob(proc, run)
   const same = run.published && !!proc
+  const total = run.pathTotal ?? run.total
   return (
     <div className="liveStrip" aria-label="진행 상황" role="group">
       <strong className="liveLabel">{liveCaption(run)}</strong>
-      {run.total > 0 && <progress value={run.completed} max={run.total} aria-label="완료한 작업" />}
-      <strong>{run.total ? run.completed + ' / ' + run.total + '개 완료' : '수행 대상 없음'}</strong>
+      {total > 0 && <progress value={run.completed} max={total} aria-label="완료한 작업" />}
+      <strong>{total ? run.completed + ' / ' + total + '개 완료' : '수행 대상 없음'}</strong>
+      {!!run.other?.size && <span>다른 경로 {run.other.size}개</span>}
       {!!run.handled && <span>실패 후 분기 {run.handled}건</span>}
       {!same ? (
         <span className="snapshotNote">
@@ -733,7 +743,13 @@ function Progress({ runs, proc, pick }) {
   )
 }
 
-function JobState({ status, current }) {
+function JobState({ status, current, other }) {
+  if (other)
+    return (
+      <em className="jobState" data-status="excluded">
+        다른 경로
+      </em>
+    )
   if (!status) return null
   if (status === 'completed')
     return <CheckCircle2 className="jobDone" size={14} aria-label="완료" role="img" />
@@ -757,7 +773,13 @@ function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, open
         flow={plan}
         current={job?.id || current?.id || plan.steps[0].key}
         select={(id, pane) => select(proc.byId.get(id), false, !!pane)}
-        status={(id) => <JobState status={active?.job_states?.[id]} current={current?.id === id} />}
+        status={(id) => (
+          <JobState
+            other={active?.other?.has(id)}
+            status={active?.job_states?.[id]}
+            current={current?.id === id}
+          />
+        )}
         left={!openTree}
         toggleLeft={openTree}
         right
@@ -1123,7 +1145,7 @@ export default function Guide() {
                 </strong>
                 <small>
                   {item.factory_name || item.system_id} · {date(item.created_at)} · {item.completed} /{' '}
-                  {item.total}개 완료 · {item.id.slice(0, 8)}
+                  {item.pathTotal ?? item.total}개 완료 · {item.id.slice(0, 8)}
                 </small>
               </span>
               {item.can_write ? '이어서 수행' : '진행 보기'}

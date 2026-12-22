@@ -87,13 +87,17 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
     async with client_for(app) as c:
         await sign_in(c, EMAIL, password)
         graph = await get(c, "graph")
-        assert len(graph["workflows"]) == 4 and len(graph["apis"]) == 9
+        assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 12
         assert not graph["runs"]
         assert graph["managed_systems"] == graph["systems"]
         assert (await workflow(c, existing_id)) == before["workflow"]
         assert (await workflow(c, ids["equipment"]))["name"] == "설비 일상 점검 (2)"
         catalog = (await get(c, "catalog"))["api_catalog"]
-        assert {s["name"] for s in catalog["services"]} == {"EES Workflow", "EES Workflow (2)"}
+        assert {s["name"] for s in catalog["services"]} == {
+            "EES Workflow",
+            "EES Workflow (2)",
+            "EES Workflow · 설비 점검",
+        }
         apis = {op["id"]: op for op in catalog["apis"]}
         assert apis[training.api_id("equipment")]["name"] == "설비 목록 조회 (2)"
         assert apis[external["id"]] == dict(external, can_use=True)
@@ -120,7 +124,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
         async with client_for(restarted) as client:
             await sign_in(client, EMAIL, password)
             graph = await get(client, "graph")
-            assert len(graph["workflows"]) == 3 and len(graph["apis"]) == 9
+            assert len(graph["workflows"]) == 4 and len(graph["apis"]) == 12
             assert "A라인 설비 확인" in {op["name"] for op in graph["apis"]}
             assert (await workflow(client, proc["id"]))["draft"] == draft
 
@@ -139,8 +143,8 @@ async def test_seed_rollback_and_recovery(profile, monkeypatch):
         with pytest.raises(RuntimeError, match="interrupt after"):
             create_app(root, HOST)
     assert verify_store(root) == original
-    assert len(create_app(root, HOST).state.work.starters) == 4
-    assert verify_store(root)["work_api_versions"][0] == 8
+    assert len(create_app(root, HOST).state.work.starters) == 5
+    assert verify_store(root)["work_api_versions"][0] == 11
 
 
 async def test_clone_current_publication_and_change_api_pins(profile):
@@ -176,7 +180,7 @@ async def test_clone_current_publication_and_change_api_pins(profile):
         checked = await send(c, "validate_workflow", workflow_id=clone["id"], expected_revision=1)
         assert not checked["validation"]["errors"]
         await send(c, "publish_workflow", workflow_id=clone["id"], expected_revision=1)
-        assert len((await get(c, "graph"))["workflows"]) == 5
+        assert len((await get(c, "graph"))["workflows"]) == 6
 
 
 async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
@@ -184,7 +188,8 @@ async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
     app = create_app(root, HOST)
     monkeypatch.setattr(api_http, "_exchange", offline)
     monkeypatch.setenv(
-        "EES_WORK_API_SERVICES", json.dumps({training.SERVICE: {"base_url": "https://ignored.example.test"}})
+        "EES_WORK_API_SERVICES",
+        json.dumps({key: {"base_url": "https://ignored.example.test"} for key in training.SERVICES}),
     )
     async with client_for(app) as c, client_for(app) as staff:
         await sign_in(c, EMAIL, password)
@@ -192,9 +197,15 @@ async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
         await activate(staff, invitation)
         assert not (await get(staff, "graph"))["workflows"]
         catalog = (await get(c, "catalog"))["api_catalog"]
-        assert len(catalog["apis"]) == 8
-        assert (await get(c, "admin"))["services"][0]["configured"]
+        assert len(catalog["apis"]) == len(training.PROVIDERS) == 11
+        assert all(s["configured"] for s in (await get(c, "admin"))["services"])
+        assert {s["id"] for s in catalog["services"] if s.get("local")} == set(training.SERVICES)
         for op in catalog["apis"]:
+            expected = training.OPERATIONS[op["id"]].service_id
+            assert op["service_id"] == expected
+            other = next(key for key in training.SERVICES if key != expected)
+            with pytest.raises(WorkflowError, match="등록된 조회"):
+                training.provider_for(dict(op, service_id=other))
             args = op["test_values"]
             assert op["method"] == "GET" and op["url"].startswith("/api/practice/")
             request = dict(api_id=op["id"], version=1, expected_revision=1, arguments=args)
@@ -251,7 +262,8 @@ async def test_four_real_workflows_and_evidence(profile, monkeypatch):
     values = {"rooms": {"people": "6", "hour": "14"}, "equipment": {"line": "A", "shift": "day"}}
     async with client_for(app) as c:
         await sign_in(c, EMAIL, password)
-        for alias, workflow_id in app.state.work.starters.items():
+        for alias in ("rooms", "alarms", "equipment", "lots"):
+            workflow_id = app.state.work.starters[alias]
             proc = await workflow(c, workflow_id)
             assert proc["local"] and proc["published_version"] == 1
             assert not proc["unpublished_changes"]
@@ -399,7 +411,7 @@ async def test_external_service_keeps_its_normal_path_and_cannot_take_fixed_data
         draft["nodes"]["check"]["api_connections"][0]["operation_id"] = saved["id"]
         error = await send(c, "create_workflow", system_id="EMS", definition=draft, status=400)
         assert "다른 절차" in error["error"]["message"]
-        assert len((await get(c, "graph"))["workflows"]) == 4
+        assert len((await get(c, "graph"))["workflows"]) == 5
 
 
 async def test_group_policy_also_protects_legacy_get_and_activation(profile):
@@ -519,3 +531,118 @@ async def test_active_procedure_covers_factories_without_exposing_other_runs(pro
         next_run = await send(operator, "start_run", **start, factory_id=other)
         (visible,) = (await get(operator, "graph"))["runs"]
         assert visible["id"] == next_run["run_id"] and visible["can_write"]
+
+
+@pytest.mark.parametrize(
+    "device,via,selected",
+    [
+        ("EQ-0007", "match", "collect"),
+        ("EQ-0001", "otherwise", "normal"),
+        ("EQ-EMPTY", "empty", "review"),
+        ("EQ-FAIL", "fail", "review"),
+    ],
+)
+async def test_inspection_paths_and_single_join(profile, monkeypatch, device, via, selected):
+    root, password = profile
+    app = create_app(root, HOST)
+    monkeypatch.setattr(api_http, "_exchange", offline)
+    async with client_for(app) as c:
+        await sign_in(c, EMAIL, password)
+        key = app.state.work.starters["inspection"]
+        initial = await get(c, "graph")
+        assert not initial["runs"]
+        assert (await workflow(c, key))["local"]
+        started = await send(
+            c, "start_run", workflow_id=key, version=1, expected_revision=2, inputs={"device": device}
+        )
+        run_id = started["run_id"]
+        path = "workspace?run_id=" + run_id
+
+        async def change(action, job, status=200, **params):
+            run = (await get(c, path))["run"]
+            await send(
+                c, action, job_id=job, run_id=run_id, expected_revision=run["revision"], status=status, **params
+            )
+            return (await get(c, path))["run"]
+
+        run = await change("execute_job", "lookup", status=400 if via == "fail" else 200)
+        assert (run["path"]["current"], run["path"]["receipts"][0]["via"]) == (selected, via)
+        assert run["jobs"]["lookup"]["failure_handled"] == (via == "fail")
+        if selected == "collect":
+            run = await change("execute_job", selected, connection_id="alarm")
+            assert run["jobs"][selected]["status"] == "api_pending"
+            run = await change("execute_job", selected, connection_id="action")
+            attempt = next(a for a in run["attempts"] if a["id"] == run["jobs"][selected]["current_attempt"])
+            alarm, guide = attempt["result"]["connections"]
+            assert alarm["requests"][0]["values"] == {"eq_id": device}
+            assert guide["requests"][0]["values"] == {"code": "E104"}
+            assert guide["items"][0]["row"]["step"] == "센서 연결 확인"
+        else:
+            run = await change("human_confirm", selected, verdict="completed", note="확인")
+        assert run["path"]["current"] == "record"
+        assert set(run["path"]["skipped"]) == {"normal", "review", "collect"} - {selected}
+        await change("human_confirm", "record", verdict="completed", status=400)
+        run = await change("human_confirm", "record", verdict="completed", note="설비 점검 완료")
+        assert [e["job_id"] for e in run["path"]["receipts"]] == ["lookup", selected, "record"]
+        await send(c, "close_run", run_id=run_id, expected_revision=run["revision"])
+        history = await get(c, "graph?run_id=" + run_id)
+        assert history["record"]["status"] == "completed"
+        assert sum(a["job_id"] == "record" for a in history["record"]["attempts"]) == 1
+
+
+async def test_inspection_upgrade_is_additive_and_never_reseeds(profile, monkeypatch):
+    """Reproduce the single-receipt installation shipped in #212 and preserve later edits and an open run."""
+    root, password = profile
+    work = Work(root)
+    with work._db(write=True) as db:
+        db.execute(
+            "CREATE TABLE work_catalog_installations (pack TEXT PRIMARY KEY, workflows TEXT NOT NULL, installed_at TEXT NOT NULL)"
+        )
+        original = starters._register(work, db, starters.PACK, training.ORIGINAL, starters._procedures())
+        db.execute(
+            "INSERT INTO work_catalog_installations VALUES(?,?,?)",
+            (starters.PACK, json.dumps(original), "2026-12-20"),
+        )
+    before = verify_store(root)
+    with monkeypatch.context() as patch:
+        register = starters._register
+
+        def interrupted(*args):
+            register(*args)
+            raise RuntimeError("interrupted before receipt")
+
+        patch.setattr(starters, "_register", interrupted)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            create_app(root, HOST)
+    assert verify_store(root) == before
+    upgraded = create_app(root, HOST)
+    ids = upgraded.state.work.starters
+    assert set(ids) == set(original) | {"inspection"}
+    assert {k: ids[k] for k in original} == original
+    async with client_for(upgraded) as c:
+        await sign_in(c, EMAIL, password)
+        assert not (await get(c, "graph"))["runs"]
+        target = ids["inspection"]
+        existing = await workflow(c, target)
+        draft = existing["draft"]
+        draft["description"] = "설비팀의 절차"
+        edit = await send(
+            c, "save_draft", workflow_id=target, definition=draft, expected_revision=existing["revision"]
+        )
+        await send(c, "unpublish_workflow", workflow_id=target, expected_revision=edit["revision"])
+        flow = original["rooms"]
+        opened = await send(
+            c, "start_run", workflow_id=flow, expected_revision=2, version=1, inputs={"people": "6", "hour": "14"}
+        )
+        rid = opened["run_id"]
+        await send(c, "execute_job", job_id="find", run_id=rid, expected_revision=1)
+        active = (await get(c, "workspace?run_id=" + rid))["run"]
+    baseline = verify_store(root)
+    rebooted = create_app(root, HOST)
+    assert rebooted.state.work.starters == ids and verify_store(root) == baseline
+    async with client_for(rebooted) as c:
+        await sign_in(c, EMAIL, password)
+        assert target not in {w["id"] for w in (await get(c, "graph"))["workflows"]}
+        assert (await workflow(c, target))["draft"]["description"] == "설비팀의 절차"
+        assert (await get(c, "workspace?run_id=" + rid))["run"] == active
+        await send(c, "execute_job", run_id=rid, job_id="check", expected_revision=active["revision"])

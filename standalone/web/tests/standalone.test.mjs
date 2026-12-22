@@ -27,10 +27,11 @@ test('untrusted links cannot open write commands or inject an invalid screen', (
     parseLocation({ pathname: '/map', search: '?view=unknown&run=hidden&v=-1&job=../blocked' }),
     { space: 'map', view: 'all' },
   )
-  assert.deepEqual(parseLocation({ pathname: '/anything', search: '?action=start_run' }), {
-    space: 'map',
-    view: 'all',
-  })
+  for (const pathname of ['/', '/anything']) {
+    const route = parseLocation({ pathname, search: '?action=start_run&screen=edit&job=x&run=y' })
+    assert.deepEqual(route, { space: 'guide' })
+    assert.equal(hrefFor(route), '/procedures')
+  }
   assert.equal(parseLocation({ pathname: '/tools', search: '?tab=__proto__' }).tab, 'uses')
   for (const job of ['check~', 'check~x~y', 'check~../blocked']) {
     assert.equal(parseLocation({ pathname: '/tools', search: '?job=' + job }).job, undefined)

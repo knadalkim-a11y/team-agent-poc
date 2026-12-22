@@ -14,8 +14,19 @@ import {
 import { Btn, Select, Editable, IconBtn, cls } from './Controls.jsx'
 import { types, columnsFromTable } from './contract.js'
 import { readMethod, typed } from '../connections/plan.js'
+import { useConfirmation } from '../Confirmation'
 
-function SheetInput({ open, back }) {
+function SheetInput({ open, back, locks }) {
+  const confirm = useConfirmation()
+  async function cancel() {
+    if (
+      locks.dirty &&
+      !(await confirm('등록 방법으로 돌아갈까요?', '붙여넣은 표와 입력한 위치가 사라집니다.', '돌아가기'))
+    )
+      return
+    locks.dirty = false
+    back()
+  }
   const [text, write] = useState('')
   const [path, setPath] = useState('')
   let columns = [],
@@ -47,7 +58,10 @@ function SheetInput({ open, back }) {
           value={text}
           spellCheck={false}
           placeholder={'설비 ID\t점검 수\nEQ-01\t3\nEQ-02\t7'}
-          onChange={(e) => write(e.target.value)}
+          onChange={(e) => {
+            locks.dirty = !!(e.target.value || path)
+            write(e.target.value)
+          }}
         />
       </label>
       {issue && <p role="alert">{issue}</p>}
@@ -67,7 +81,10 @@ function SheetInput({ open, back }) {
               className="field-input"
               aria-label="목록이 담긴 위치"
               value={path}
-              onChange={(e) => setPath(e.target.value)}
+              onChange={(e) => {
+                locks.dirty = !!(text || e.target.value)
+                setPath(e.target.value)
+              }}
               placeholder="예: items · 응답 자체가 목록이면 비워 두세요."
             />
           </label>
@@ -78,7 +95,7 @@ function SheetInput({ open, back }) {
         </>
       )}
       <div className="save-op">
-        <Btn onClick={back}>돌아가기</Btn>
+        <Btn onClick={cancel}>돌아가기</Btn>
         <Btn
           primary
           onClick={() => open({ fields: columns, result_path: path.trim() })}
@@ -91,7 +108,7 @@ function SheetInput({ open, back }) {
   )
 }
 
-export function DocumentPicker({ open, request, submit, service }) {
+export function DocumentPicker({ open, request, submit, service, locks, children }) {
   const [sheet, table] = useState(false)
   const file = useRef()
   const [doc, setDoc] = useState(null)
@@ -138,39 +155,44 @@ export function DocumentPicker({ open, request, submit, service }) {
       </Btn>
     </>
   )
-  if (sheet) return <SheetInput open={open} back={() => table(false)} />
+  if (sheet) return <SheetInput open={open} locks={locks} back={() => table(false)} />
   if (!doc)
     return (
-      <section className="intake live-intake">
-        <div className="intake-lead">
-          <FileJson size={25} />
-          <h2>어떤 API를 등록할까요?</h2>
-        </div>
-        <p>시스템 담당자가 제공한 OpenAPI 3 문서를 열면 조회 조건과 받을 항목을 가져옵니다.</p>
-        <div className="live-source">
-          {upload}
-          <small>JSON 또는 YAML · 인증값을 제거한 문서</small>
-        </div>
-        <div className="live-path">
-          <div>
-            <h3>서비스와 요청 경로를 알고 있어요</h3>
-            <p>입력값을 정하고 실제 응답에서 가져올 항목을 선택합니다.</p>
+      <>
+        {children}
+        <section className="intake live-intake">
+          <div className="intake-lead">
+            <FileJson size={25} />
+            <h2>어떤 API를 등록할까요?</h2>
           </div>
-          <Btn icon={PenLine} onClick={() => open()}>
-            직접 설정
-          </Btn>
-        </div>
-        <div className="live-path">
-          <div>
-            <h3>어떤 결과를 받을지 표로 정리해 두었어요</h3>
-            <p>열 이름과 시험용 행을 붙여넣고 결과 항목을 설정합니다.</p>
+          <p>시스템 담당자가 제공한 OpenAPI 3 문서를 열면 조회 조건과 받을 항목을 가져옵니다.</p>
+          <div className="live-source">
+            {upload}
+            <small>JSON 또는 YAML · 인증값을 제거한 문서</small>
           </div>
-          <Btn icon={Table2} onClick={() => table(true)}>
-            표 붙여넣기
-          </Btn>
-        </div>
-        <small>문서를 열어도 사내 API를 호출하지 않습니다. 허용한 서비스에만 시험 요청을 보냅니다.</small>
-      </section>
+          <div className="live-path">
+            <div>
+              <h3>서비스와 요청 경로를 알고 있어요</h3>
+              <p>입력값을 정하고 실제 응답에서 가져올 항목을 선택합니다.</p>
+            </div>
+            <Btn icon={PenLine} onClick={() => open()}>
+              직접 설정
+            </Btn>
+          </div>
+          <div className="live-path">
+            <div>
+              <h3>어떤 결과를 받을지 표로 정리해 두었어요</h3>
+              <p>열 이름과 시험용 행을 붙여넣고 결과 항목을 설정합니다.</p>
+            </div>
+            <Btn icon={Table2} onClick={() => table(true)}>
+              표 붙여넣기
+            </Btn>
+          </div>
+          <small>
+            문서를 열어도 사내 API를 호출하지 않습니다. 허용한 서비스에만 시험 요청을 보냅니다.
+          </small>
+        </section>
+      </>
     )
   return (
     <div className="reg-content">

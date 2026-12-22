@@ -42,7 +42,9 @@ const empty = {
 
 export default function ToolForm(props) {
   const { bridge, action, back } = props
+  const { data } = useWork()
   const [legacy, setLegacy] = useState(false)
+  const [preview, setPreview] = useState(false)
   const confirm = useConfirmation()
   const info = useLoad(async (signal) => {
     const [{ api_catalog: catalog }, state] = await Promise.all([
@@ -56,10 +58,32 @@ export default function ToolForm(props) {
     return { catalog, current, groups: state.groups_directory || [] }
   }, [])
   if (info.value && !legacy && (!info.value.current?.local || action.kind === 'test')) {
+    // Resolve the installed operation through the visible publication. A service
+    // with the same display name can never be used by this shortcut.
+    const op =
+      !info.value.current &&
+      data.workflows.find((item) => item.alias === 'inspection' && item.version === 1)?.jobs[0]?.op
+    const sample =
+      op?.local &&
+      info.value.catalog.apis.find(
+        (item) =>
+          item.id === op.id &&
+          item.version === op.version &&
+          item.local &&
+          item.can_use &&
+          item.state === 'active',
+      )
+    const testing = sample && preview
     return (
       <ApiEditor
+        key={testing ? 'preview' : 'form'}
         {...props}
         {...info.value}
+        sample={sample}
+        inspectSample={() => setPreview(true)}
+        current={testing ? sample : info.value.current}
+        action={testing ? { kind: 'test' } : action}
+        returnToRegistration={testing ? () => !props.locks.pending && setPreview(false) : undefined}
         advanced={async () => {
           if (
             props.locks.dirty &&

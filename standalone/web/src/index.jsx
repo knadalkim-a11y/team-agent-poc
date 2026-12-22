@@ -3,7 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './connections/Scope.jsx'
 import { scopedGraph, selectedSystems } from './connections/scope.js'
 import { useNavigation } from './navigation.jsx'
-import { home } from './routes.js'
+import { destination, home, hrefFor } from './routes.js'
+import logo from './logo.svg'
 import { Profile, Brand } from './Auth'
 import Finder from './Finder.jsx'
 const Admin = React.lazy(() => import('./Admin'))
@@ -40,6 +41,55 @@ const menus = [
   ['tools', '도구', Braces],
 ]
 const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools }
+// Keep the same destinations when the rail gives way to the active procedure or editor.
+function WorkspaceLinks({ editor, api, returnToDraft }) {
+  const { active, go } = useWork()
+  const current = api ? 'tools' : active[0]
+  function link(space, content, className, key) {
+    const next = destination(space)
+    return (
+      <a
+        key={key}
+        className={className}
+        href={hrefFor(next)}
+        aria-current={current === key ? 'page' : undefined}
+        onClick={(event) => {
+          if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+          event.preventDefault()
+          if (returnToDraft && space === 'guide') returnToDraft()
+          else go(next, true)
+        }}
+      >
+        {content}
+      </a>
+    )
+  }
+  return (
+    <>
+      {!editor &&
+        link(
+          home.space,
+          <>
+            <img alt="" width="20" height="20" src={logo} />
+            EES Workflow
+          </>,
+          'spaceHome',
+        )}
+      {menus.map(([key, label, Mark]) =>
+        link(
+          key,
+          <>
+            {!editor && <Mark size={15} />}
+            {label}
+          </>,
+          'spaceLink',
+          key,
+        ),
+      )}
+    </>
+  )
+}
+
 function Side({ isDrawer, hide, help }) {
   const { active, data, go, pins, recent, panel, guide, tools, user } = useWork()
   const roleName =
@@ -84,7 +134,7 @@ function Side({ isDrawer, hide, help }) {
                 className={'navItem ' + (key === active[0] ? 'selected' : '')}
                 data-space={key}
                 aria-current={active[0] === key ? 'page' : undefined}
-                onClick={() => go(key === 'map' ? home : { space: key }, true)}
+                onClick={() => go(destination(key), true)}
               >
                 <Mark size={18} />
                 <span>{label}</span>
@@ -308,16 +358,16 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const [note, setNote] = useState('')
   const [help, setHelp] = useState(false)
   const [create, setCreate] = useState(false)
-  const [compact, setCompact] = useState(null)
+  const [compact, setCompact] = useState(false)
   // Focusing a procedure must not change the navigation choice on other screens.
-  const [guideCompact, setGuideCompact] = useState(true)
-  const viewingGuide = (route.space === 'guide' && !action) || ['work', 'trial'].includes(action?.kind)
+  const [guideCompact, setGuideCompact] = useState(false)
+  const [focusCompact, setFocusCompact] = useState(true)
+  const viewingGuide = route.space === 'guide'
   const [drawer, setDrawer] = useState(false)
   const node = useRef(),
     request = useRef()
   const narrow = useMedia('(max-width: 1023px)')
-  const natural = useMedia('(max-width: 1240px)')
-  const showNav = narrow ? drawer : !(viewingGuide ? guideCompact : (compact ?? natural))
+  const showNav = narrow ? drawer : !(action ? focusCompact : viewingGuide ? guideCompact : compact)
   const runId = route.run || ''
   // Editing and running use the full, permission-checked workspace endpoint.
   // Suspend periodic map reads while a form is active. A one-off count
@@ -380,7 +430,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     memory.systems = items
     bridge.persistSystems(items)
     setSystems(items)
-    go(route.space === 'map' ? home : { space: route.space }, true)
+    go(destination(route.space), true)
   }
   const opened = route.space === 'guide' && route.id ? data?.byId.get(route.id) : null
   useEffect(() => {
@@ -533,7 +583,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         narrow,
         drawer,
         setDrawer,
-        setCompact: viewingGuide ? setGuideCompact : setCompact,
+        WorkspaceLinks,
+        setCompact: action ? setFocusCompact : viewingGuide ? setGuideCompact : setCompact,
         loading,
         refresh,
         active,
@@ -554,6 +605,11 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           />
         )}
         <main inert={narrow && drawer} aria-busy={loading}>
+          {(!showNav || narrow) && (
+            <nav className="spaceStrip" aria-label="화면 바로가기">
+              <WorkspaceLinks />
+            </nav>
+          )}
           {note && (
             <div className="notice" role="status">
               {note}
@@ -591,7 +647,9 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
                 </div>
               ) : (
                 <Empty
-                  title={runId ? '이 실행 기록을 열 수 없습니다' : '업무 지도를 불러올 수 없습니다'}
+                  title={
+                    runId ? '이 실행 기록을 열 수 없습니다' : active[1] + ' 화면을 불러올 수 없습니다'
+                  }
                   action={
                     <div className="row">
                       {runId && (
@@ -678,10 +736,10 @@ class Boundary extends React.Component {
   render() {
     return this.state.failed ? (
       <Empty
-        title="업무 지도를 표시할 수 없습니다"
+        title="업무 화면을 표시할 수 없습니다"
         action={
-          <button className="btn" onClick={() => window.location.replace('/map')}>
-            업무 지도로 돌아가기
+          <button className="btn" onClick={() => window.location.replace(hrefFor(home))}>
+            업무 절차로 돌아가기
           </button>
         }
       />

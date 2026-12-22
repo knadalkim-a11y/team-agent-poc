@@ -3,7 +3,7 @@ import { ChevronDown, PanelRightClose, Play } from 'lucide-react'
 import { useWork } from '../shared.jsx'
 import { availableJob, nextReadId, progressText } from '../actions.js'
 import { linksOf, makeKey } from '../connections/plan.js'
-import { graphReachable, project } from '../workbench/paths.js'
+import { otherBranches, project } from '../workbench/paths.js'
 import { statusName } from '../model.js'
 import Board from './Board.jsx'
 import { useFlow } from './Context.jsx'
@@ -28,8 +28,11 @@ export function traceRun(run, flow, p) {
       )?.node.id
   // Later alternatives stay pending on the server until a join is reached.
   // Distinguish them from upcoming work without changing any execution state.
-  const reachable = run.path?.current ? graphReachable(p, run.path.current) : null
-  const other = new Set()
+  const other = otherBranches(
+    p,
+    run.path?.current,
+    (key) => !outside.has(key) && run.jobs[key]?.status === 'pending',
+  )
   for (const { node } of flow.jobs) {
     const job = run.jobs[node.id]
     if (!job || outside.has(node.id)) continue
@@ -55,10 +58,7 @@ export function traceRun(run, flow, p) {
       }
     }
     if (availableJob(run, node.id)) next[node.id] = nextReadId(job, linksOf(node), current)
-    if (job.status === 'pending' && active !== node.id) {
-      if (reachable && !reachable.has(node.id)) other.add(node.id)
-      continue
-    }
+    if (job.status === 'pending' && active !== node.id) continue
     const key =
       receipt?.via === 'match'
         ? 'match' + (receipt.rule - 1)
@@ -86,7 +86,7 @@ export function traceRun(run, flow, p) {
     other,
     scope,
     status: 'live',
-    summary: progressText(run.progress),
+    summary: progressText(run.progress, other.size),
   }
 }
 
