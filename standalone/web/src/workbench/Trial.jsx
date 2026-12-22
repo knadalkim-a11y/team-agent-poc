@@ -3,6 +3,7 @@ import {
   Workflow,
   Layers,
   Box,
+  Link2,
   Play,
   ArrowLeft,
   ArrowRight,
@@ -79,7 +80,7 @@ function Inputs({ p, scope, job, form, update, reset }) {
             {fields.some((f) => f.origin) ? '앞 작업 대신 넣을 값' : '시험에 넣을 값'}
           </Cap>
           {fields.some((f) => f.origin) && (
-            <p className="note77">앞 작업을 실행하지 않습니다. 이번 시험에서 쓸 값을 직접 바꿔 보세요.</p>
+            <p className="note77">앞 작업을 실행하지 않고 여기서 입력한 값을 씁니다.</p>
           )}
           {fields.map((f) => {
             const value = form.values[f.id],
@@ -118,6 +119,11 @@ function Inputs({ p, scope, job, form, update, reset }) {
           <section className="responseForm78" key={c.l.id}>
             <div className="row77 wrap77">
               <b>모의 응답{job.calls.length > 1 ? ' · ' + c.title : ''}</b>
+              {a.state === 'ok' && a.rows.length < 20 && (
+                <TextBtn icon={Plus} onClick={() => write({ rows: [...a.rows, { ...a.rows.at(-1) }] })}>
+                  응답 행 추가
+                </TextBtn>
+              )}
             </div>
             <Tabs
               label={c.title + ' 모의 응답'}
@@ -152,11 +158,6 @@ function Inputs({ p, scope, job, form, update, reset }) {
                     )}
                   </div>
                 ))}
-                {a.rows.length < 20 && (
-                  <TextBtn icon={Plus} onClick={() => write({ rows: [...a.rows, { ...a.rows.at(-1) }] })}>
-                    응답 행 추가
-                  </TextBtn>
-                )}
               </>
             )}
           </section>
@@ -214,6 +215,7 @@ function Timeline({ p, scope, trace, preview, index, select }) {
                         : item.edge?.text || '입력 확인'}
                   {item.fields?.length > 0 && (
                     <em>
+                      <Link2 size={13} aria-hidden="true" />
                       {item.fields.join(' · ')}{' '}
                       {preview || trace.outside === item.edge.to ? '전달 예정' : '전달'}
                     </em>

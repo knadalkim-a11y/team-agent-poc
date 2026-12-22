@@ -1,6 +1,7 @@
 import { useConfirmation } from './Confirmation'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import {
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -29,7 +30,13 @@ import {
 import Task from './Task.jsx'
 
 const titleOf = (action) =>
-  action.kind === 'trial' ? '초안 시험' : action.kind === 'record' ? '업무 수행' : '수행 준비'
+  action.kind === 'trial'
+    ? '초안 시험'
+    : action.kind === 'record'
+      ? '수행 결과'
+      : action.runId
+        ? '업무 수행'
+        : '수행 준비'
 const paramsOf = (action) => ({
   workflow_id: action.workflowId,
   system_id: action.systemId,
@@ -62,9 +69,10 @@ export default function Perform(props) {
 }
 function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
   const ask = useConfirmation()
-  const { Header, initial } = useWork()
+  const { Header, initial, refresh } = useWork()
   const trial = action.kind === 'trial'
   const [run, setRun] = useState(action.runId ? ws.run : null)
+  const [opened, setOpened] = useState(ws.workflow_active_runs || [])
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const [operations, setOperations] = useState(null)
@@ -170,14 +178,37 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
       ))
     )
       return
-    const res = await bridge.submit({
-      ...target,
-      ...command,
-      expected_revision: restart ? prior.revision : current.workflow.revision,
-    })
+    // A colleague may have started since the list or the preparation
+    // screen loaded. Offer that authorized run, never repeat the start.
+    if (!trial && current.workflow_active_runs?.length) {
+      setOpened(current.workflow_active_runs)
+      return
+    }
+    let res
+    try {
+      res = await bridge.submit({
+        ...target,
+        ...command,
+        expected_revision: restart ? prior.revision : current.workflow.revision,
+      })
+    } catch (error) {
+      if (!trial && ['factory_run_active', 'system_run_active'].includes(error.code)) {
+        const fresh = await bridge.inspect('state', target)
+        if (fresh.workflow_active_runs?.length) {
+          setOpened(fresh.workflow_active_runs)
+          return
+        }
+      }
+      throw error
+    }
     if (!res.run) throw Error('진행 중인 업무를 확인해 주세요.')
     setRun(res.run)
   }
+  // Refresh the procedure count once at the transition, not on every job.
+  const realRunOpen = action.kind === 'work' && !!run && !closed(run)
+  useEffect(() => {
+    if (realRunOpen) void refresh(true)
+  }, [realRunOpen, refresh])
   const running = run && Object.values(run.jobs).some((j) => j.status === 'running')
   useEffect(() => {
     if (!run?.id) return
@@ -239,11 +270,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
       />
     )
   const existing = trial && previous.value
-  const opened = (ws.workflow_active_runs || []).filter(
-    (r) => !closed(r) && (!target.factory_id || r.factory_id === target.factory_id),
-  )
-  const multiple = ['periodic', 'emergency'].includes(def.mode) || def.category === 'incident'
-  const resumeOnly = !trial && !multiple && opened.some((r) => (r.factory_id || '') === target.factory_id)
+  const resumeOnly = !trial && opened.length > 0
   return (
     <>
       <Header title={titleOf(action)}>
@@ -262,7 +289,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           </div>
           <h2>{def.name}</h2>
           <p>{def.description || '업무 범위와 순서를 확인하세요.'}</p>
-          {allowFactory && (needFactory || factories.length > 0) && (
+          {!resumeOnly && allowFactory && (needFactory || factories.length > 0) && (
             <Field
               label="공장"
               disabled={request.pending}
@@ -274,7 +301,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
               change={choose}
             />
           )}
-          {!trial && opened.length > 0 && (
+          {resumeOnly && (
             <div className="aList">
               <h3>진행 중인 업무</h3>
               {opened.map((r) => (
@@ -284,7 +311,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                   disabled={request.pending}
                   onClick={() =>
                     replaceAction({
-                      kind: 'record',
+                      kind: 'work',
                       systemId: r.system_id,
                       factoryId: r.factory_id,
                       workflowId: r.workflow_id,
@@ -299,7 +326,9 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                     </b>
                     <small>{factories.find((f) => f.id === r.factory_id)?.name || r.system_id}</small>
                   </span>
-                  {ws.runs.find((item) => item.id === r.id)?.can_write ? '이어서 수행' : '회차 보기'}
+                  {canStartAt(ws.capabilities.start_access, r.system_id, r.factory_id || '')
+                    ? '이어서 수행'
+                    : '진행 보기'}
                   <ChevronRight size={16} />
                 </button>
               ))}
@@ -343,12 +372,12 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
         </div>
         <div className="aPrepTail">
           <p className="aHint">
-            {readOnly
-              ? '이 위치에서는 조회만 가능합니다. 새 회차를 시작하려면 수행 권한이 필요합니다.'
-              : needFactory && !factory
-                ? '공장을 선택하면 수행 권한과 진행 중인 회차를 확인할 수 있습니다.'
-                : resumeOnly
-                  ? '이미 진행 중인 회차가 있습니다. 위에서 이어서 수행하세요.'
+            {resumeOnly
+              ? '이미 진행 중인 절차입니다. 위에서 해당 회차를 열어 주세요.'
+              : readOnly
+                ? '이 위치에서는 조회만 가능합니다. 새 회차를 시작하려면 수행 권한이 필요합니다.'
+                : needFactory && !factory
+                  ? '공장을 선택하면 수행 권한을 확인할 수 있습니다.'
                   : trial
                     ? ws.workflow.draft_local
                       ? '제품의 고정 데이터로 시험합니다. 본인만 볼 수 있으며 팀의 실행 기록에 남지 않습니다.'
@@ -381,28 +410,27 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                 처음부터 시험
               </button>
             )}
-            <button
-              className="btn primary"
-              disabled={
-                request.pending ||
-                readOnly ||
-                resumeOnly ||
-                (needFactory && !factory) ||
-                (trial && previous.value == null)
-              }
-              onClick={() => request.run(() => start())}
-            >
-              {trial ? <FlaskConical size={16} /> : <Play size={16} />}
-              {readOnly
-                ? '조회 전용'
-                : trial
-                  ? existing
-                    ? '이전 시험 계속'
-                    : '시험 시작'
-                  : opened.length
-                    ? '새 회차 시작'
+            {!resumeOnly && (
+              <button
+                className="btn primary"
+                disabled={
+                  request.pending ||
+                  readOnly ||
+                  (needFactory && !factory) ||
+                  (trial && previous.value == null)
+                }
+                onClick={() => request.run(() => start())}
+              >
+                {trial ? <FlaskConical size={16} /> : <Play size={16} />}
+                {readOnly
+                  ? '조회 전용'
+                  : trial
+                    ? existing
+                      ? '이전 시험 계속'
+                      : '시험 시작'
                     : '업무 시작'}
-            </button>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -534,7 +562,8 @@ function Run(props) {
         )))
     ) {
       if (trial) edit()
-      else finish({ space: 'records', run: run.id, job: jid, attempt: focus })
+      else if (finished) finish({ space: 'records', run: run.id, job: jid, attempt: focus })
+      else finish({ space: 'guide', id: run.workflow_id })
     }
   }
   async function close() {
@@ -560,8 +589,8 @@ function Run(props) {
           GSOP<span className="aWide"> 읽기</span>
         </button>
         <button className="btn" disabled={request.pending} onClick={done}>
-          <History size={15} />
-          {trial ? '편집으로' : '실행 기록'}
+          {finished ? <History size={15} /> : <ArrowLeft size={15} />}
+          {trial ? '편집으로' : finished ? '실행 기록' : '업무 절차'}
         </button>
         {!finished && !trial && run.can_write && complete && (
           <button

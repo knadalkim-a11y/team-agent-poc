@@ -149,7 +149,10 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   const request = useAction(locks)
   const [saved, setSaved] = useState(procedure)
   const [def, setDef] = useState(draft)
-  const [current, pick] = useState(outline(draft).jobs[0]?.node.id || '')
+  const [current, pick] = useState(() => {
+    const { jobs } = outline(draft)
+    return (jobs.find((j) => j.node.id === action.jobId) || jobs[0])?.node.id || ''
+  })
   const [compose, start] = useState(!procedure && !action.addApi)
   const [text, write] = useState('')
   const [panel, show] = useState(null)

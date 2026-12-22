@@ -22,7 +22,6 @@ from .definition import (
     MAX_DOCUMENT_BYTES,
     SYSTEMS,
     _dump,
-    concurrent_runs_allowed,
     tool_connection_required,
 )
 
@@ -3321,17 +3320,17 @@ class WorkspaceMixin:
             )
             if factory_id and not factory:
                 _fail("factory_not_found", "등록된 공장을 선택해 주세요.")
-            if (
-                not concurrent_runs_allowed(definition)
-                and db.execute(
-                    "SELECT 1 FROM work_runs WHERE workflow_id=? AND system_id=? AND factory_id=? AND status NOT IN ('completed','cancelled') AND mode<>'try' LIMIT 1",
-                    (row["id"], row["system_id"], factory_id),
-                ).fetchone()
-            ):
+            # BEGIN IMMEDIATE covers both this check and INSERT. Retries with the
+            # same request ID already returned their receipt. Never expose a run
+            # or factory the caller may not be allowed to read.
+            if db.execute(
+                "SELECT 1 FROM work_runs WHERE workflow_id=? AND mode<>'try' "
+                "AND status NOT IN ('completed','cancelled') LIMIT 1",
+                (row["id"],),
+            ).fetchone():
                 _fail(
                     "factory_run_active" if factory_id else "system_run_active",
-                    ("이 공장" if factory_id else "이 시스템")
-                    + "에서 같은 업무가 진행 중입니다. 기존 진행 건을 확인해 주세요.",
+                    "이미 진행 중인 절차입니다. 업무 절차에서 진행 상황을 확인해 주세요.",
                 )
             # Earlier clients may still send sharing. New runs use scope access
             # only, so do not validate, adopt, or persist that obsolete input.

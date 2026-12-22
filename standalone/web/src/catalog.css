@@ -330,22 +330,6 @@
   background: #f0f3f8;
   color: #65738b;
 }
-.logRow[data-status='open'] .mark {
-  background: var(--tint);
-  color: var(--blue);
-}
-.logRow .runProgress::after {
-  content: '';
-  display: block;
-  margin-top: 5px;
-  height: 3px;
-  width: min(104px, 100%);
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--blue) var(--progress), #dbe4f1 var(--progress));
-}
-.logRow[data-status='completed'] .runProgress::after {
-  background: linear-gradient(90deg, #9acabe var(--progress), #e0ebe8 var(--progress));
-}
 .logRow .state {
   font-weight: 580;
 }
@@ -537,9 +521,6 @@ button.logRow:hover {
   }
   .receiptBody .receipt {
     padding: 16px;
-  }
-  .logRow .runProgress::after {
-    margin-left: auto;
   }
 }
 @container work (max-width:440px) {

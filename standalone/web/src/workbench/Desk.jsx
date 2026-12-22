@@ -256,7 +256,8 @@ export default function Desk({
   systems,
 }) {
   const small = useMedia('(max-width:1119px)'),
-    phone = useMedia('(max-width:789px)')
+    phone = useMedia('(max-width:789px)'),
+    stacked = useMedia('(max-width:620px)')
   const [left, setLeft] = useState(true),
     [right, setRight] = useState(true),
     [wide, enlarge] = useState(false)
@@ -269,9 +270,12 @@ export default function Desk({
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
   const p = useMemo(() => project(flow, ops), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
-  const configured = p.steps.some((j) => j.node.route)
-  const [map, showMap] = useState(configured)
-  const [pane, choosePane] = useState(configured && !initialLink ? 'path' : 'api')
+  // Open a published procedure in the same path view used to test it.
+  // A new outline still needs the insertion and reorder controls.
+  const openPath =
+    supported && !initialLink && (!!saved?.published_version || p.steps.some((j) => j.node.route))
+  const [map, showMap] = useState(openPath)
+  const [pane, choosePane] = useState(openPath ? 'path' : 'api')
   const [compact, simplify] = useState(false)
   const [drawData, dataLines] = useState(true)
   const [simulation, simulate] = useState(null)
@@ -563,10 +567,29 @@ export default function Desk({
     })
   const pending = request.pending
   const controlsDisabled = pending || !!draft || !!errors.length
+  const scope = (
+    <div className="scope">
+      <Select
+        label="시스템"
+        disabled={!!saved || !!draft}
+        options={systems}
+        value={def.system_id}
+        onChange={(system_id) => changeDoc({ system_id })}
+      />
+      <Select
+        label="업무 분류"
+        disabled={!!draft}
+        options={Object.entries(categories)}
+        value={def.category}
+        onChange={(category) => changeDoc({ category })}
+      />
+    </div>
+  )
   const commit = (fn) => request.run(fn)
   return (
     <Surface
       title="업무 절차"
+      headerScope={stacked && scope}
       back={back}
       register={openRegistration}
       history={supported ? () => guard(() => showHistory(true)) : null}
@@ -598,22 +621,7 @@ export default function Desk({
             절차 목록
           </Btn>
           <span className="vline" />
-          <div className="scope">
-            <Select
-              label="시스템"
-              disabled={!!saved || !!draft}
-              options={systems}
-              value={def.system_id}
-              onChange={(system_id) => changeDoc({ system_id })}
-            />
-            <Select
-              label="업무 분류"
-              disabled={!!draft}
-              options={Object.entries(categories)}
-              value={def.category}
-              onChange={(category) => changeDoc({ category })}
-            />
-          </div>
+          {!stacked && scope}
           <h1>
             <Editable
               value={def.name}
@@ -706,7 +714,7 @@ export default function Desk({
                 testStage,
                 left: hasLeft,
                 right: hasRight,
-                focus: !hasLeft && !hasRight,
+                focus: !phone && !hasLeft && !hasRight,
                 toggleLeft,
                 toggleRight: expose,
                 toggleFocus: maximize,

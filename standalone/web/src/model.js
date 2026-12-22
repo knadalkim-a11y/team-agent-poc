@@ -73,6 +73,36 @@ export const findText = (query, ...values) =>
     )
 export const endpoints = (api) => (api ? [api.name, api.method, api.path] : [])
 export const closed = (run) => ['completed', 'cancelled'].includes(run.status)
+// Split only after the system filter. Older installations may already have
+// several unfinished runs, including runs of a withdrawn publication.
+export function procedureRuns(graph) {
+  if (!graph) return null
+  const ongoing = new Map()
+  const history = []
+  for (const run of graph.runs) {
+    if (closed(run)) history.push(run)
+    else {
+      if (!ongoing.has(run.workflow_id)) ongoing.set(run.workflow_id, [])
+      ongoing.get(run.workflow_id).push(run)
+    }
+  }
+  history.sort(
+    (a, b) => Date.parse(b.closed_at || b.updated_at) - Date.parse(a.closed_at || a.updated_at),
+  )
+  return { ...graph, ongoing, history }
+}
+
+// Never apply an old snapshot's job identifiers to a newer publication.
+export function currentJob(proc, run) {
+  if (!proc || !run?.published || run.workflow_id !== proc.id || run.version !== proc.version) return null
+  if (run.current_job != null) return proc.byId.get(run.current_job) || null
+  return (
+    proc.jobs.find((j) => run.job_states?.[j.id] === 'running') ||
+    proc.jobs.find(
+      (j) => run.job_states?.[j.id] && !['completed', 'excluded'].includes(run.job_states[j.id]),
+    )
+  )
+}
 export const date = (value) => {
   if (!value) return '—'
   const time = new Date(value)

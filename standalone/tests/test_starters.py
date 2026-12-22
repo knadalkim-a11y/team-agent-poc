@@ -1,5 +1,6 @@
 """The on-disk installation, ownership, catalog and execution paths used by 71."""
 
+import asyncio
 import json
 import secrets
 from uuid import uuid4
@@ -423,3 +424,98 @@ async def test_group_policy_also_protects_legacy_get_and_activation(profile):
         assert updated.status_code == 200
         assert (await staff.get("/api/practice/rooms")).status_code == 200
         assert api_id in {o["id"] for o in (await get(staff, "graph"))["apis"]}
+
+
+async def test_one_live_run_per_procedure_across_people_and_publications(profile):
+    root, password = profile
+    app = create_app(root, HOST)
+    key = app.state.work.starters["alarms"]
+    async with client_for(app) as admin, client_for(app) as person:
+        await sign_in(admin, EMAIL, password)
+        member = await add_user(admin)
+        await activate(person, member)
+        await send(
+            admin,
+            "save_access",
+            principal_kind="user",
+            principal_id=member["id"],
+            roles=["participant"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        body = dict(action="start_run", workflow_id=key, version=1, expected_revision=2, inputs={})
+        clients = [admin, person]
+        requests = [dict(body, request_id=uuid4().hex) for _ in clients]
+        results = await asyncio.gather(*(c.post("/api/command", json=r) for c, r in zip(clients, requests)))
+        assert sorted(r.status_code for r in results) == [200, 400]
+        winner = next(i for i, r in enumerate(results) if r.status_code == 200)
+        run_id = results[winner].json()["run_id"]
+        assert results[1 - winner].json()["error"]["code"] == "system_run_active"
+        assert run_id not in results[1 - winner].text
+        retry = await clients[winner].post("/api/command", json=requests[winner])
+        assert retry.json()["run_id"] == run_id
+        for who in clients:
+            (active,) = (await get(who, "graph"))["runs"]
+            assert active["can_write"] and active["id"] == run_id
+            assert set(active["job_states"].values()) == {"pending"}
+            assert not {"inputs", "snapshot", "owner", "attempts"}.intersection(active)
+
+        # Republishing keeps the existing snapshot and cannot release the slot.
+        info = dict(workflow_id=key, expected_revision=2)
+        await send(admin, "validate_workflow", **info)
+        posted = await send(admin, "publish_workflow", **info)
+        fresh = dict(workflow_id=key, version=2, expected_revision=posted["revision"], inputs={})
+        refused = await send(person, "start_run", status=400, **fresh)
+        assert refused["error"]["code"] == "system_run_active"
+        assert (await get(person, "graph?run_id=" + run_id))["record"]["version"] == 1
+
+        await send(person, "cancel_run", run_id=run_id, expected_revision=1, reason="확인 완료")
+        new = await send(admin, "start_run", **fresh)
+        runs = {r["id"]: r for r in (await get(admin, "graph"))["runs"]}
+        assert len(runs) == 2 and runs[run_id]["status"] == "cancelled"
+        assert "job_states" not in runs[run_id] and "can_write" not in runs[run_id]
+        assert runs[new["run_id"]]["version"] == 2 and new["run_id"] != run_id
+
+
+async def test_active_procedure_covers_factories_without_exposing_other_runs(profile):
+    root, password = profile
+    app = create_app(root, HOST)
+    key = app.state.work.starters["equipment"]
+    async with client_for(app) as admin, client_for(app) as operator:
+        await sign_in(admin, EMAIL, password)
+        first = (await send(admin, "save_factory", system_id="EMS", name="1공장"))["factory_id"]
+        other = (await send(admin, "save_factory", system_id="EMS", name="2공장"))["factory_id"]
+        member = await add_user(admin)
+        await activate(operator, member)
+        await send(
+            admin,
+            "save_access",
+            system_id="EMS",
+            factory_id=other,
+            principal_kind="user",
+            principal_id=member["id"],
+            roles=["participant"],
+        )
+        source = await workflow(admin, key)
+        draft = dict(source["draft"], execution_scope="factory")
+        saved = await send(
+            admin, "save_draft", workflow_id=key, expected_revision=source["revision"], definition=draft
+        )
+        info = dict(workflow_id=key, expected_revision=saved["revision"])
+        await send(admin, "validate_workflow", **info)
+        published = await send(admin, "publish_workflow", **info)
+        start = dict(workflow_id=key, version=2, inputs={}, expected_revision=published["revision"])
+        # A personal try may be open on either side of a real start.
+        trial = dict(workflow_id=key, factory_id=first, try_window=secrets.token_urlsafe())
+        await send(admin, "try_open", **trial)
+        run = await send(admin, "start_run", **start, factory_id=first)
+        await send(admin, "try_open", **dict(trial, try_window=secrets.token_urlsafe()))
+        assert len((await get(admin, "graph"))["runs"]) == 1
+        assert not (await get(operator, "graph"))["runs"]
+        denied = await send(operator, "start_run", **start, factory_id=other, status=400)
+        assert denied["error"]["code"] == "factory_run_active"
+        assert all(value not in str(denied) for value in (run["run_id"], first, "1공장"))
+        await send(admin, "cancel_run", run_id=run["run_id"], expected_revision=1, reason="종료")
+        next_run = await send(operator, "start_run", **start, factory_id=other)
+        (visible,) = (await get(operator, "graph"))["runs"]
+        assert visible["id"] == next_run["run_id"] and visible["can_write"]

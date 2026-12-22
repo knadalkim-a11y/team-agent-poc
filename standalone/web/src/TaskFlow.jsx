@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronRight, Maximize, Minimize, PanelLeft, X } from 'lucide-react'
-import { kind } from './model.js'
+import { currentJob, kind, statusName } from './model.js'
 import { Icon, JobIcon, Modal, Select } from './shared.jsx'
 import { routeLinks, taskSummary } from './taskLinks.js'
 
@@ -142,7 +142,18 @@ function FieldChip({ peer, field, choose }) {
   )
 }
 
-function FlowStep({ item, selected, expanded, links, pick, selectCall, chooseField, detail }) {
+function FlowStep({
+  item,
+  selected,
+  expanded,
+  links,
+  pick,
+  selectCall,
+  chooseField,
+  detail,
+  status,
+  current,
+}) {
   const related = !selected && links.peers.has(item.id)
   const summary = expanded ? item.name : taskSummary(item)
   const calls = item.uses || (item.op ? [item] : [])
@@ -152,6 +163,7 @@ function FlowStep({ item, selected, expanded, links, pick, selectCall, chooseFie
   return (
     <div
       data-flow-job={item.id}
+      data-live={current ? 'current' : status}
       className={'taskStep' + (selected ? ' chosen' : related ? ' related' : '')}
     >
       <div className="stepLine">
@@ -159,14 +171,22 @@ function FlowStep({ item, selected, expanded, links, pick, selectCall, chooseFie
           className="chooseStep"
           aria-pressed={selected}
           title={item.no + ' ' + item.name}
-          aria-description={kind(item) + (summary === item.name ? '' : ' · ' + item.name)}
+          aria-description={kind(item)}
           onClick={() => pick(selected ? null : item)}
         >
           <span className={'stepActor' + (item.api ? ' api' : '')}>
             <JobIcon job={item} size={18} />
           </span>
           <span className="stepNumber">{item.no}</span>
-          <span className="stepText">{summary}</span>
+          <span className="stepText">
+            {(current || (status && !['pending', 'blocked'].includes(status))) && (
+              <strong className="stepStatus">
+                {current && status === 'pending' ? '현재' : statusName(status)}
+              </strong>
+            )}
+            {item.name}
+            {summary !== item.name && <span className="stepSummary">{summary}</span>}
+          </span>
         </button>
         {showCalls && !related && (
           <button
@@ -287,7 +307,10 @@ export default function TaskFlow({
   wide,
   openTree,
   detail,
+  activeRun,
+  showPaths,
 }) {
+  const current = currentJob(proc, activeRun)
   const viewport = useRef()
   const canvas = useRef()
   const selectionTop = useRef()
@@ -402,7 +425,13 @@ export default function TaskFlow({
             절차 구성
           </button>
         )}
-        <h2>작업 흐름</h2>
+        {showPaths ? (
+          <button type="button" className="showPaths" onClick={showPaths}>
+            실행 경로
+          </button>
+        ) : (
+          <h2>작업 흐름</h2>
+        )}
         <span className="grow" />
         {proc.calls.length > 0 && (
           <button
@@ -464,6 +493,8 @@ export default function TaskFlow({
                 <FlowStep
                   key={item.id}
                   item={item}
+                  status={activeRun?.job_states?.[item.id]}
+                  current={current === item}
                   selected={item === job}
                   expanded={expanded}
                   links={links}

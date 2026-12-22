@@ -2757,8 +2757,12 @@
   flex: none;
   min-width: 26px;
 }
+.wb77 .rules78 .task-pane {
+  font-size: inherit;
+}
 .wb77 .rules78 .task-name {
-  padding-block: 7px 4px;
+  min-height: 45px;
+  padding-block: 10px 6px;
   border-bottom: 0;
 }
 .wb77 .rules78 .task-name .sub-heading {
@@ -2773,10 +2777,17 @@
   max-width: 100%;
 }
 .wb77 .rules78 .task-pane > .paneScroll77 {
-  padding: 0 20px 12px;
+  padding: 0 21px 10px;
 }
 .wb77 .rules78 .task-pane > .rulesTab78 {
-  margin-inline: 20px;
+  margin-inline: 21px;
+}
+.wb77 .responseForm78 > .row77 {
+  justify-content: space-between;
+}
+.wb77 .responseForm78 > .row77 .act77 {
+  font-size: 12.65px;
+  gap: 4px;
 }
 .wb77 .pathFoot,
 .wb77 .ioRow,
@@ -2930,9 +2941,13 @@
   border-left: 1px dashed var(--line);
 }
 .wb77 .timelineText78 small em {
-  display: block;
+  margin-left: 6px;
   font-style: normal;
   color: var(--blue);
+}
+.wb77 .timelineText78 small em svg {
+  vertical-align: -2px;
+  margin-right: 4px;
 }
 .wb77 .runBody78 .field-input,
 .wb77 .gridConfig select {
@@ -3149,23 +3164,6 @@
   }
 }
 
-@media (max-width: 368px) {
-  .wb77 .work > .workbar .work-tools > button.btn {
-    padding-inline: 6px;
-  }
-  .wb77 .work > .workbar .work-tools > .run svg {
-    display: none;
-  }
-  .wb77 .work > .workbar > .scope .select {
-    max-width: 59px;
-  }
-  .wb77 .work > .workbar > .scope select {
-    padding-inline: 5px 16px;
-  }
-  .wb77 .work > .workbar > .scope .select svg {
-    right: 3px;
-  }
-}
 @container board (max-width:440px) {
   .wb77 .canvas77 .canvas-bar {
     gap: 6px;
@@ -3219,15 +3217,155 @@
     min-width: 26px;
   }
 }
-@media (max-width: 380px) {
-  .wb77 .top:has(.trialHistory78) nav {
-    gap: 7px;
+@media (min-width: 790px) and (max-width: 1119px) {
+  .wb77 .app76 > .top {
+    height: 53px;
+    padding-inline: 18px;
   }
-  .wb77 .top:has(.trialHistory78) {
+  .wb77 .work > .workbar {
+    min-height: 56px;
+    padding-block: 8px;
+  }
+  .wb77 .rules78 .task-name {
+    min-height: 40px;
+    padding-block: 7px 4px;
+  }
+  .wb77 .rules78 .task-pane > .paneScroll77 {
+    padding-inline: 17px;
+  }
+  .wb77 .rules78 .task-pane > .rulesTab78 {
+    margin-inline: 17px;
+  }
+}
+/* The 78 phone header puts navigation on a second line. Keep the live
+   system and category controls on that line, beside the editor tabs. */
+@media (max-width: 620px) {
+  .wb77 .top:has(> .scope) {
+    height: 84px;
+    min-height: 84px;
+    padding: 4px 14px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 40px 39px;
+    gap: 0;
+  }
+  .wb77 .top .brand {
+    display: flex;
     gap: 6px;
-    padding-inline: 8px;
+    min-width: 0;
+    font-size: 15.5px;
   }
-  .wb77 .top:has(.trialHistory78) .top-end .btn {
+  .wb77 .top .brand b,
+  .wb77 .top .brand b span {
+    display: inline;
+  }
+  .wb77 .top .brand img {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+  }
+  .wb77 .top > .top-end {
+    grid-area: 1/2;
+    gap: 3px;
+  }
+  .wb77 .top > nav {
+    grid-area: 2/1;
+    align-self: stretch;
+    justify-content: flex-start;
+    flex: none;
+    gap: clamp(6px, 2vw, 13px);
+    min-width: 0;
+  }
+  .wb77 .top > nav button {
+    font-size: 13px;
+    padding: 0 2px;
+    gap: 0;
+    flex: none;
+  }
+  .wb77 .top nav .trialHistory78 span {
+    display: inline;
+  }
+  .wb77 .top nav .trialHistory78 svg {
+    display: none;
+  }
+  .wb77 .top .scope {
+    grid-area: 2/2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .wb77 .top .scope .select {
+    width: 69px;
+  }
+  .wb77 .top .scope .select:last-child {
+    width: 77px;
+  }
+  .wb77 .top .scope .select select {
+    font-size: 12px;
+    min-height: 29px;
+    padding-inline: 6px 18px;
+  }
+  .wb77 .top .scope .select svg {
+    right: 4px;
+  }
+  .wb77 .work > .workbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    min-height: 52px;
+    gap: 5px;
+    padding: 7px 12px;
+  }
+  .wb77 .work > .workbar > .back,
+  .wb77 .work > .workbar > .vline {
+    display: none;
+  }
+  .wb77 .work > .workbar h1 {
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+  }
+  .wb77 .work > .workbar h1 .editable {
+    font-size: 16.7px;
+  }
+  .wb77 .work > .workbar .new-doc {
+    display: inline-flex;
+  }
+  .wb77 .work > .workbar .new-doc svg {
+    display: none;
+  }
+  .wb77 .work > .workbar .work-tools {
+    flex: none;
+    width: auto;
+    gap: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .wb77 .top:has(> .scope) {
+    padding-inline: 9px;
+  }
+  .wb77 .top nav .trialHistory78 span {
+    display: none;
+  }
+  .wb77 .top nav .trialHistory78 svg {
+    display: block;
+  }
+  .wb77 .top .scope .select {
+    width: 62px;
+  }
+  .wb77 .work > .workbar .work-tools > button.btn {
     padding-inline: 5px;
+    font-size: 12px;
+  }
+  .wb77 .work > .workbar .work-tools > .run svg,
+  .wb77 .work > .workbar h1 .editable svg {
+    display: none;
+  }
+  .wb77 .work > .workbar {
+    padding-inline: 9px;
   }
 }

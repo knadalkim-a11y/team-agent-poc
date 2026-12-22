@@ -162,7 +162,7 @@ export function Editable({
 
 // Keep the editor and the full-page API workbench in different focus scopes.
 // Returning from registration never unmounts the procedure under construction.
-export function Surface({ title, api = false, back, register, status, history, children }) {
+export function Surface({ title, api = false, back, register, status, history, headerScope, children }) {
   const ref = useRef()
   useLayoutEffect(() => {
     if (!api) return
@@ -199,6 +199,7 @@ export function Surface({ title, api = false, back, register, status, history, c
             </button>
           )}
         </nav>
+        {headerScope}
         <div className="top-end">
           {status}
           <IconBtn icon={X} label="닫기" onClick={back} />

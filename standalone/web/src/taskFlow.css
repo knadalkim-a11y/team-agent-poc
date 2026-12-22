@@ -123,6 +123,22 @@
 .taskStep:hover {
   border-color: #aebfe2;
 }
+.taskStep[data-live='current'] {
+  border-color: #69b5a6;
+}
+.stepStatus {
+  display: inline-block;
+  font-size: 11.5px;
+  color: var(--teal);
+  margin-right: 8px;
+}
+.taskStep[data-live='excluded'] .chooseStep,
+.taskStep[data-live='excluded'] .stepStatus {
+  color: var(--muted);
+}
+.taskStep:is([data-live='failed'], [data-live='review_required']) .stepStatus {
+  color: #a64c04;
+}
 .taskStep.chosen {
   background: #f0f4ff;
   border-color: #739bff;
@@ -181,8 +197,16 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  color: var(--text);
-  font-weight: 490;
+  color: var(--ink);
+  font-weight: 620;
+}
+.stepText .stepSummary {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.52;
 }
 .chosen .chooseStep {
   padding-right: 3px;
@@ -782,6 +806,7 @@
 .app:has(.wideFlow) > .rail,
 .guideBody:has(.wideFlow) > .library,
 .book:has(.wideFlow) > .structure,
+.procedurePane:has(.wideFlow) .liveStrip,
 main:has(.wideFlow) > .procedureBar > :not(.bookTitle) {
   display: none;
 }

@@ -7,7 +7,8 @@ export function selectedSystems(graph, saved, route) {
   const destination = route.run
     ? graph.record?.system_id
     : route.id
-      ? graph.byId.get(route.id)?.system_id
+      ? graph.byId.get(route.id)?.system_id ||
+        graph.runs.find((run) => run.workflow_id === route.id)?.system_id
       : null
   if (destination && graph.systems.includes(destination) && !chosen.includes(destination))
     return [destination]

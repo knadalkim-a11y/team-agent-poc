@@ -25,10 +25,10 @@
   flex-direction: column;
 }
 .library {
-  width: clamp(250px, 22.7cqw, 318px);
+  width: clamp(250px, 18.34cqw, 292px);
   border-right: 1px solid var(--line);
   flex: none;
-  padding: 20px 17px 0;
+  padding: 17px 15px 0;
   gap: 9px;
 }
 .library .row {
@@ -118,12 +118,199 @@
   color: var(--quiet);
   margin-right: 4px;
 }
-.procedureBar .prepareProcedure {
-  margin-right: 3px;
+.procedurePane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
 }
-@container work (max-width: 630px) {
+.listOnly .library {
+  width: 100%;
+  border-right: 0;
+}
+.bookMeta,
+.procedureActions,
+.guideFoot,
+.libraryTools,
+.liveStrip {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.bookMeta {
+  gap: 4px;
+  margin-right: 8px;
+}
+.bookMeta b {
+  color: var(--muted);
+  font-size: 12.5px;
+  background: var(--wash);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-weight: 600;
+}
+.procedureActions {
+  gap: 6px;
+}
+.procedureActions .btn.plain {
+  padding-inline: 9px;
+}
+.procedureActions .primary {
+  margin-left: 3px;
+}
+.libraryTools .btn {
+  padding-inline: 6px;
+  font-size: 12.8px;
+  color: var(--muted);
+}
+.libraryTools kbd {
+  font-size: 10.5px;
+}
+.libraryTools {
+  border-top: 1px solid var(--line);
+  padding-block: 6px;
+  justify-content: space-between;
+}
+.guideFoot {
+  min-height: 61px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.guideFoot .btn {
+  font-size: 13px;
+  padding-inline: 9px;
+  gap: 5px;
+}
+.library .guideFoot {
+  margin-inline: -15px;
+}
+.onlyLive,
+.liveLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 620;
+  color: var(--teal);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.onlyLive {
+  padding: 3px 7px;
+  border-radius: 6px;
+  min-height: 27px;
+}
+.onlyLive:hover,
+.onlyLive[aria-pressed='true'] {
+  background: #e3f6f1;
+}
+.liveLabel::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #0b927b;
+}
+.jump .liveLabel,
+.procTable .liveLabel {
+  margin-left: 10px;
+}
+.liveStrip {
+  gap: 14px;
+  min-height: 54px;
+  font-size: 13px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.liveStrip strong,
+.liveStrip small {
+  flex: none;
+}
+.liveStrip strong {
+  font-size: 13px;
+  font-weight: 630;
+}
+.liveStrip small {
+  font-size: 12px;
+}
+.liveStrip progress {
+  width: clamp(56px, 9%, 100px);
+  height: 5px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--teal);
+}
+.liveStrip progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.liveStrip progress::-webkit-progress-value {
+  background: #0b927b;
+  border-radius: 4px;
+}
+.liveStrip progress::-moz-progress-bar {
+  background: #0b927b;
+  border-radius: 4px;
+}
+.liveJump {
+  min-width: 0;
+  min-height: 32px;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+.liveJump:hover {
+  color: var(--blue);
+}
+.snapshotNote {
+  color: var(--muted);
+}
+.jobDone,
+.jobState {
+  color: var(--teal);
+  flex: none;
+}
+.jobState {
+  font-size: 11px;
+  font-weight: 630;
+  font-style: normal;
+}
+.jobState[data-status='excluded'] {
+  color: var(--muted);
+}
+.jobState:is([data-status='failed'], [data-status='review_required']) {
+  color: #a64c04;
+}
+.guideIntro {
+  margin: 0 0 22px;
+  line-height: 1.6;
+}
+.guideIntro p {
+  margin: 6px 0 0;
+  white-space: pre-line;
+}
+@container work (max-width: 1050px) {
+  .bookMeta {
+    display: none;
+  }
+  .procedureActions .btn.plain {
+    padding-inline: 6px;
+  }
+  .liveStrip {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .liveStrip small {
+    display: none;
+  }
+}
+@container work (max-width: 900px) {
   .procedureBar .procedureListToggle span,
-  .procedureDivider {
+  .procedureDivider,
+  .procedureHistory span {
     display: none;
   }
   .procedureBar .procedureListToggle {
@@ -131,30 +318,87 @@
     width: 34px;
   }
   .procedureBar .bookTitle {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
-@container work (max-width: 480px) {
-  .procedureBar .favorite,
-  .procedureBar .prepareProcedure span,
-  .exitReader svg {
+@container work (max-width: 699px) {
+  .bar.procedureBar:has(.procedureActions) {
+    height: auto;
+    padding-block: 7px 9px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .procedureBar .procedureActions {
+    width: 100%;
+    gap: 4px;
+  }
+  .procedureBar .bookTitle {
+    flex: 1;
+  }
+  .bar.procedureBar > .grow {
     display: none;
   }
-  .procedureBar .prepareProcedure {
-    width: 35px;
-    padding: 0;
+  .procedureBar .procedureActions .btn {
+    font-size: 12.8px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .procedureActions .procedureHistory span {
+    display: inline;
+  }
+  .procedureActions .prepareProcedure {
     margin: 0;
   }
-  .bar.procedureBar .btn.prepareProcedure svg {
-    display: block;
+  .liveStrip {
+    min-height: 46px;
+    padding: 7px 13px;
+    gap: 9px;
+  }
+  .liveStrip progress {
+    display: none;
+  }
+  .liveStrip .liveLabel,
+  .liveStrip strong,
+  .liveJump,
+  .snapshotNote {
+    font-size: 12px;
+  }
+}
+@container work (max-width:430px) {
+  .procedureActions .procedureHistory span {
+    display: none;
+  }
+  .procedureBar .procedureActions .btn {
+    padding-inline: 7px;
+  }
+  .procedureActions .btn:not(.procedureHistory) svg {
+    display: none;
+  }
+  .liveStrip {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .liveStrip .grow {
+    display: none;
+  }
+  .liveJump {
+    max-width: 100%;
+    min-height: 28px;
   }
 }
 .book {
   container: book / inline-size;
 }
+.book .publishedPaths {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  font-size: 16px;
+}
 .structure {
   container: structure / inline-size;
-  width: clamp(207px, 28%, 350px);
+  width: clamp(207px, 22.45%, 288px);
   border-right: 1px solid var(--line);
   flex: none;
 }
@@ -329,6 +573,16 @@
   }
 }
 @container structure (max-width:245px) {
+  .guideFoot {
+    padding-inline: 6px;
+  }
+  .guideFoot .btn {
+    padding-inline: 6px;
+    font-size: 12.5px;
+  }
+  .guideFoot .btn svg {
+    display: none;
+  }
   .treeHead small {
     display: none;
   }
@@ -886,48 +1140,6 @@
   }
 }
 
-.sheet.procedureMenu {
-  width: min(326px, calc(100% - 24px));
-  margin: 55px 14px auto auto;
-  max-height: calc(100dvh - 68px);
-  border-radius: 14px;
-}
-.procedureMenu .modalBody {
-  max-height: calc(100dvh - 70px);
-}
-.procedureMenu .sheetContent {
-  padding: 12px 16px;
-}
-.procedureMenu .jump {
-  padding: 6px 9px;
-}
-.procedureMenu .procedureInfo {
-  padding: 4px 5px 10px;
-}
-.procedureInfo .favorite {
-  display: none;
-}
-@media (max-width: 480px) {
-  .procedureInfo .favorite {
-    display: inline-flex;
-  }
-}
-.procedureInfo h3 {
-  font-size: 18px;
-  margin-bottom: 3px;
-}
-.procedureInfo details {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 6px;
-}
-.procedureInfo details > small {
-  display: block;
-  margin: 6px 0;
-}
-.procedureInfo p {
-  white-space: pre-line;
-}
 .sheet.procedureDetail,
 .sheet.procedureDrawer {
   margin: 0;

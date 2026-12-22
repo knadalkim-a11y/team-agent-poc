@@ -157,7 +157,9 @@ async def test_routing_evidence_and_reselect_after_input_change(flow):
     assert public["stages"][1]["jobs"][0]["local_result"] is True
     await send(c, "human_confirm", run_id=run["id"], job_id="review", expected_revision=1, status=400)
     assert not hits
+    assert graph["runs"][0]["current_job"] == "lookup"
     run = await read(c, run, "lookup")
+    assert (await get(c, "graph"))["runs"][0]["current_job"] == "collect"
     assert run["path"]["receipts"][0]["rule"] == 1
     assert run["path"]["current"] == "collect"
     run = await read(c, run, "collect")
@@ -336,8 +338,9 @@ async def test_evidence_files_private_ids_cannot_move_or_hide_in_definition(flow
     c, hits, definition = flow
     task = definition["nodes"]["review"]
     task["inputs"] = [files("evidence")]
-    workflow = await publish(c, one_job(definition, "review", task))
-    run, other = [(await send(c, "start_run", **workflow, version=1, inputs={}))["run"] for _ in range(2)]
+    single = one_job(definition, "review", task)
+    run = await start(c, single, plant="")
+    other = await start(c, dict(single, name="다른 증빙 절차"), plant="")
     for name in ["../../test.log", "untrusted.html", "a\nname.txt"]:
         await upload(c, run, name, status=400)
     item = await upload(c, run)
@@ -425,6 +428,7 @@ async def test_attachment_visibility_follows_run_access_and_attached_evidence(si
         run = await change(owner, run, "save_inputs", inputs={"attachments": [selected]})
         args = dict(action="download", field_id="attachments", id=selected["id"], run_id=run["id"])
         assert (await viewer.post("/api/files", json=args)).status_code == 403
+        assert not (await get(viewer, "graph"))["runs"]
         team = {"name": "확인 팀", "members": [invite["id"]], "expected_revision": 0}
         group = (await owner.post("/api/admin/group", json=team)).json()["id"]
         await send(
@@ -436,6 +440,8 @@ async def test_attachment_visibility_follows_run_access_and_attached_evidence(si
             system_id="EMS",
             factory_id="*",
         )
+        (entry,) = (await get(viewer, "graph"))["runs"]
+        assert not entry["can_write"] and entry["id"] == run["id"]
         response = await viewer.post("/api/files", json=args)
         assert response.status_code == 200
         assert base64.b64decode(response.json()["content"]) == b"SYNTHETIC E104\n"

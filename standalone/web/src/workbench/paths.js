@@ -81,6 +81,65 @@ export function project(flow, ops) {
     }
   return p
 }
+// Published navigation contains destinations, never comparison operands.
+// Keep it separate from editable rules and the simulator.
+export const outcomeTitle = ({ via, rule }) =>
+  ({
+    next: '완료',
+    match: '조건',
+    otherwise: '그 외 결과',
+    empty: '결과 없음',
+    fail: '호출 실패',
+    end: '완료',
+  })[via] + (rule ? ' ' + rule : '')
+
+export function publishedPaths(proc) {
+  const steps = proc.jobs.map((job, index) => {
+    const uses = job.uses || (job.api ? [job] : [])
+    const exits = job.outcomes
+      .filter(({ via, to }) => via !== 'end' && (via !== 'next' || to || job.outcomes.length > 1))
+      .map((e) => ({
+        id: e.via === 'match' ? 'match' + e.rule : e.via,
+        kind: e.via === 'next' ? 'ok' : e.via === 'otherwise' ? 'other' : e.via,
+        text: e.via === 'next' ? (uses.length ? '성공' : '확인 완료') : outcomeTitle(e),
+        to: e.to,
+      }))
+    return {
+      key: job.id,
+      title: job.name,
+      node: job,
+      no: job.no,
+      stage: job.stageNo,
+      type: uses.length ? 'api' : 'manual',
+      index,
+      calls: uses.map(({ op, api }) => ({
+        fields: op
+          ? api.outputs.map((path) => ({
+              label: labelOf(op.fields.find((f) => f.path === path)) || path,
+            }))
+          : [],
+      })),
+      inputs: uses.flatMap(({ op, api }) =>
+        op
+          ? api.inputs.map((arg) => ({
+              src: {},
+              label: arg.label || labelOf(op.inputs.find((f) => f.name === arg.name)) || arg.name,
+            }))
+          : [],
+      ),
+      restricted: uses.some(({ op }) => !op),
+      outgoing: job.targets.map(({ to, origin }) => ({ to: to.id, field: labelOf(origin) })),
+      exits,
+    }
+  })
+  const byId = new Map(steps.map((s) => [s.key, s]))
+  const stages = proc.stages.map((s) => ({
+    name: s.name,
+    steps: s.jobs.map((j) => byId.get(j.id)),
+  }))
+  return { published: true, steps, byId, stages }
+}
+
 export const fieldsFor = (p, k) => jobOf(p, k)?.calls.flatMap((c) => c.fields) || []
 export const following = (p, k) => p.steps[jobOf(p, k)?.index + 1]?.key || STOP
 export const targets = (p, k) => [
@@ -196,8 +255,9 @@ export function conditionLabel(r, p, k) {
   )
 }
 export function stepsOut(p, k) {
-  const job = jobOf(p, k),
-    s = policy(p, k)
+  const job = jobOf(p, k)
+  if (p.published) return job?.exits || []
+  const s = policy(p, k)
   if (!job || s.mode === 'end') return []
   if (!job.node.route || job.type === 'manual')
     return [{ id: 'ok', kind: 'ok', to: s.next, text: job.type === 'manual' ? '확인 완료' : '성공' }]

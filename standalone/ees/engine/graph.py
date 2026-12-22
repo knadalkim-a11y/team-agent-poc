@@ -13,7 +13,7 @@ from .. import training
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS
-from .workspace import human_check_items
+from .workspace import TERMINAL, human_check_items
 
 
 def _pick(obj, *keys):
@@ -215,7 +215,11 @@ class _Graph:
             "COALESCE(json_extract(r.snapshot,'$.local'),0) AS local,"
             "count(CASE WHEN j.status!='excluded' THEN 1 END) AS total,"
             "count(CASE WHEN j.status='completed' THEN 1 END) AS completed,"
-            "count(CASE WHEN j.status='review_required' THEN 1 END) AS review "
+            "count(CASE WHEN j.status='review_required' THEN 1 END) AS review,"
+            "json_extract(r.snapshot,'$.path.current') AS current_job,"
+            "json_array_length(r.snapshot,'$.path.handled') AS handled,"
+            "json_group_object(j.job_id,j.status) FILTER (WHERE j.job_id IS NOT NULL "
+            "AND r.status NOT IN ('completed','cancelled')) AS job_states "
             "FROM work_runs r LEFT JOIN work_jobs j ON j.run_id=r.id "
             "LEFT JOIN work_factories f ON f.id=r.factory_id AND f.system_id=r.system_id "
             "WHERE r.mode!='try' GROUP BY r.id ORDER BY r.created_at DESC,r.id"
@@ -226,6 +230,23 @@ class _Graph:
             except WorkflowError:
                 continue
             record = dict(row)
+            # Only open work needs the outline markers. No job inputs or
+            # results are read here, even when the definition was republished.
+            states = record.pop("job_states")
+            current = record.pop("current_job")
+            if not record["handled"]:
+                del record["handled"]
+            if row["status"] not in TERMINAL:
+                record["job_states"] = json.loads(states)
+                if current is not None:
+                    record["current_job"] = current
+                try:
+                    self.service._work_check_run(
+                        self.db, self.actor, self.groups, row, write=True, read=self.read
+                    )
+                    record["can_write"] = True
+                except WorkflowError:
+                    record["can_write"] = False
             if record.pop("local"):
                 record["local"] = True
             yield record
