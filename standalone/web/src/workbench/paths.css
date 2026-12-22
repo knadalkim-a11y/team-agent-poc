@@ -3409,3 +3409,56 @@
     padding-inline: 9px;
   }
 }
+
+/* Show one shared continuation for converging published paths. Only the
+   server's public destinations are available in this read-only view. */
+.wb77 .hasMerge81 .lanes78 {
+  align-items: stretch;
+}
+.wb77 .hasMerge81 .lane78:after {
+  content: '';
+  width: 1px;
+  min-height: 12px;
+  margin-inline: auto;
+  flex: 1;
+  background: #a1b2d7;
+}
+.wb77 .common81 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+}
+.wb77 .common81:before {
+  content: '';
+  position: absolute;
+  inset: 0 25% auto;
+  height: 1px;
+  background: #a1b2d7;
+}
+.wb77 .lanes3 .common81:before {
+  inset-inline: 18%;
+}
+.wb77 .common81 .block78 {
+  width: min(100%, 388px);
+}
+.wb77 .mergeCaption81 {
+  font-size: 12px;
+  color: #5e42af;
+  font-weight: 650;
+  text-align: center;
+  background: #f4f1ff;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+}
+@container board (max-width:534px) {
+  .wb77 .hasMerge81 .lane78:after,
+  .wb77 .common81:before {
+    display: none;
+  }
+  .wb77 .hasMerge81 .common81 {
+    border-top: 1px solid #a1b2d7;
+  }
+}

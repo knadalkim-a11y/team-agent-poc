@@ -4,8 +4,38 @@ import { makeKey, screened, labelOf, match } from '../connections/plan.js'
 import { wireValues } from './contract.js'
 import { jobOf, policy, stepsOut, decide, transfer, validatePolicy, compare } from './paths.js'
 
-export function boundary(p, { kind, key }) {
-  const job = jobOf(p, key) || p.steps[0]
+export function onlyCall(job, connectionId) {
+  const call = job?.calls.find((c) => c.l.id === connectionId)
+  if (!call) throw Error('시험할 API 연결을 선택하세요.')
+  const inputs = job.inputs.filter((a) => a.link.id === connectionId)
+  const refs = new Set(inputs.map((a) => a.src.input || a.src.table?.input).filter(Boolean))
+  return {
+    ...job,
+    calls: [call],
+    inputs,
+    node: {
+      ...job.node,
+      inputs: (job.node.inputs || []).filter((f) => refs.has(f.id)),
+      api_connections: [call.l],
+    },
+  }
+}
+
+export function boundary(p, { kind, key, connectionId }) {
+  const job = jobOf(p, key) || (kind === 'all' ? p.steps[0] : null)
+  if (!job || !['all', 'stage', 'job', 'api'].includes(kind)) throw Error('시험 범위를 선택하세요.')
+  if (kind === 'api') {
+    const isolated = onlyCall(job, connectionId)
+    return {
+      kind,
+      entry: key,
+      id: key,
+      connectionId,
+      keys: new Set([key]),
+      list: [isolated],
+      title: job.no + ' · ' + isolated.calls[0].title,
+    }
+  }
   const stage = p.stages[job.stage - 1]
   const list = kind === 'job' ? [job] : kind === 'stage' ? stage.steps : p.steps
   return {
@@ -46,7 +76,7 @@ export function entryFields(p, job, scope) {
   }
   for (const arg of job.inputs) {
     const ref = arg.src.result
-    if (!ref || scope.keys.has(ref.job_id)) continue
+    if (!ref || (scope.kind !== 'api' && scope.keys.has(ref.job_id))) continue
     const id = replacement(job, arg.link, arg.name, ref)
     const origin = jobOf(p, ref.job_id)?.title
     if (ref.mode === 'each') {
@@ -82,6 +112,7 @@ function sampleOutput(p, job, c, pick) {
   const scenario = pick.key === job.key ? pick.scenario : ''
   const target = stepsOut(p, job.key).find((e) => e.id === scenario)?.rule
   const values = Object.fromEntries(c.fields.map((f) => [f.path, row[f.path] ?? sample(f)]))
+  if (pick.kind === 'api') return { state: 'ok', rows: [values] }
   if (cfg.connection_id === c.l.id) {
     const r = target || (scenario ? '' : cfg.rules[0])
     if (r?.field) {
@@ -147,7 +178,7 @@ function requests(job, c, scope, form, cache, remaining) {
   const sources = {}
   const tables = new Map()
   for (const [name, src] of Object.entries(c.l.inputs)) {
-    const external = src.result && !scope.keys.has(src.result.job_id)
+    const external = src.result && (scope.kind === 'api' || !scope.keys.has(src.result.job_id))
     const id = external ? replacement(job, c.l, name, src.result) : src.input
     const t =
       src.table ||
@@ -188,12 +219,12 @@ export function rehearse(p, pick, forms, approved = {}) {
     trace = { steps: [], calls: 0, issue: '', outside: '', waiting: '' }
   let k = scope.entry
   while (k && scope.keys.has(k)) {
-    const job = jobOf(p, k)
+    const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, k)
     const form = forms[k]
     const item = { key: k, calls: [], state: job.type === 'manual' ? 'manual' : 'ok' }
     trace.steps.push(item)
     try {
-      const issue = validatePolicy(p, k)
+      const issue = scope.kind !== 'api' && validatePolicy(p, k)
       if (issue) throw Error(issue)
       if (trace.steps.length > scope.list.length) throw Error('다음 작업의 순서를 확인하세요.')
       for (const f of entryFields(p, job, scope)) {
@@ -255,9 +286,14 @@ export function rehearse(p, pick, forms, approved = {}) {
           break
         }
         cache.set(makeKey(k, c.l.id), { items })
-        if (c.l.id === policy(p, k).connection_id) rows = results
+        if (scope.kind === 'api' || c.l.id === policy(p, k).connection_id) rows = results
       }
       if (item.state === 'ok' && !rows.length) item.state = 'empty'
+      if (scope.kind === 'api') {
+        item.edge = { id: 'isolated', kind: 'end', to: '', text: 'API 시험 종료' }
+        item.fields = []
+        break
+      }
       item.edge = decide(p, k, item.state, rows)
       item.fields = ['empty', 'fail'].includes(item.state) ? [] : transfer(p, k, item.edge.to)
       item.wait =

@@ -1,0 +1,590 @@
+/* Reserve space for the final decision at common corporate laptop sizes. */
+.desk79 .map79 {
+  padding-block: 13px 13px;
+}
+.desk79 .board79 .mapBar79 .b79 {
+  font-weight: 585;
+}
+@media (min-width: 761px) and (max-height: 894px) {
+  .desk79 {
+    --head: 55px;
+    --tools: 56px;
+    --pane: 48px;
+    --bar: 44px;
+  }
+  .desk79 .map79 {
+    padding-block: 10px 12px;
+  }
+  .desk79 .groupHead79 {
+    min-height: 27px;
+    margin-bottom: 5px;
+  }
+  .desk79 .chooseStage79,
+  .desk79 .groupHead79 .b79.icon79 {
+    height: 27px;
+    min-height: 27px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    padding-block: 10px;
+    min-height: 53px;
+  }
+  .desk79 .apiLine79 {
+    min-height: 34px;
+  }
+  .desk79 .details79 {
+    padding: 17px 20px;
+  }
+  .desk79 .details79 > * + * {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 761px) and (max-height: 819px) {
+  .desk79 {
+    --head: 53px;
+    --tools: 54px;
+    --pane: 46px;
+    --bar: 42px;
+  }
+  .desk79 .tools79 > .b79 {
+    min-height: 34px;
+  }
+  .desk79 .map79 {
+    padding-block: 8px 10px;
+  }
+  .desk79 .groupHead79 {
+    min-height: 25px;
+    margin-bottom: 4px;
+  }
+  .desk79 .chooseStage79,
+  .desk79 .groupHead79 .b79.icon79 {
+    height: 25px;
+    min-height: 25px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    padding-block: 9px;
+    min-height: 50px;
+  }
+  .desk79 .nodeHeader79 .taskIcon79 {
+    width: 31px;
+    height: 31px;
+  }
+  .desk79 .node79.opened79 .nodeHeader79 {
+    padding-bottom: 7px;
+    min-height: 46px;
+  }
+  .desk79 .nodeApis79 {
+    margin-bottom: 8px;
+  }
+  .desk79 .apiLine79 {
+    min-height: 32px;
+    padding-block: 5px;
+  }
+}
+@media (min-width: 761px) and (max-height: 752px) {
+  .desk79 {
+    --head: 49px;
+    --tools: 51px;
+    --pane: 43px;
+    --bar: 40px;
+  }
+  .desk79 .map79 {
+    padding-block: 6px 8px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    padding-block: 8px;
+    min-height: 46px;
+  }
+  .desk79 .node79.opened79 .nodeHeader79 {
+    min-height: 41px;
+    padding-block: 6px;
+  }
+  .desk79 .nodeApis79 {
+    margin-bottom: 7px;
+  }
+  .desk79 .apiLine79 {
+    min-height: 30px;
+    padding-block: 4px;
+  }
+  .desk79 .details79 {
+    padding: 15px 18px;
+  }
+  .desk79 .details79 > * + * {
+    margin-top: 14px;
+  }
+  .desk79 .details79 :is(th, td) {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 761px) and (max-height: 664px) {
+  .desk79 .details79 > * + * {
+    margin-top: 10px;
+  }
+  .desk79 .details79 :is(th, td) {
+    padding-block: 7px;
+  }
+}
+@media (max-width: 1259px) {
+  .desk79 {
+    --side: 224px;
+    --prop: 361px;
+  }
+  .desk79 .tools79 {
+    gap: 6px;
+  }
+  .desk79 .tools79 > .b79 {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .desk79 .toolbar79 {
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .desk79 .toolbar79 .pills79 > span + span {
+    display: none;
+  }
+  .desk79 .details79 {
+    padding-inline: 17px;
+  }
+}
+@media (max-width: 1119px) {
+  .desk79 {
+    --side: 212px;
+    --prop: 348px;
+  }
+  .desk79 .tools79 > .b79 {
+    padding-inline: 10px;
+  }
+  .desk79 .toolbar79 h1 {
+    font-size: 18.5px;
+  }
+  .desk79 .capTop79,
+  .desk79 .pane79 {
+    padding-left: 16px;
+  }
+  .desk79 .details79 {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 999px) {
+  .desk79 {
+    --prop: clamp(319px, 40vw, 374px);
+  }
+  .desk79 .toolbar79 .pills79 {
+    display: none;
+  }
+  .desk79 .toolbar79 {
+    padding-inline: 11px;
+  }
+  .desk79 .tools79 > .b79 {
+    padding-inline: 8px;
+  }
+}
+@container board (max-width:630px) {
+  .desk79 .map79 {
+    padding-inline: 26px;
+    min-width: 380px;
+  }
+  .desk79 .board79 > .pane79 {
+    gap: 3px;
+    padding-inline: 11px;
+  }
+  .desk79 .board79 .allApis79 span,
+  .desk79 .board79 .pane79 .divider79 {
+    display: none;
+  }
+  .desk79 .board79 .allApis79 {
+    padding-inline: 7px;
+  }
+  .desk79 .mapBar79 {
+    padding-inline: 12px;
+    gap: 12px;
+  }
+  .desk79 .mapBar79 .keys79 {
+    gap: 7px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    gap: 9px;
+    padding-inline: 12px;
+  }
+  .desk79 .nodeApis79 {
+    margin-left: 50px;
+    margin-right: 11px;
+  }
+  .desk79 .nodeText79 b {
+    font-size: 14.8px;
+  }
+}
+@container board (max-width:495px) {
+  .desk79 .board79 .mapBar79 .keys79 {
+    display: none;
+  }
+  .desk79 .map79 {
+    padding-inline: 18px;
+    min-width: 337px;
+  }
+  .desk79 .board79 > .pane79 {
+    padding-inline: 9px;
+    gap: 2px;
+  }
+  .desk79 .board79 .pane79 h2 {
+    font-size: 14.8px;
+  }
+  .desk79 .board79 .pane79 .b79:not(.icon79) {
+    font-size: 12.5px;
+    padding-inline: 6px;
+  }
+  .desk79 .nodeApis79 {
+    margin-left: 11px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    padding-inline: 10px;
+  }
+  .desk79 .nodeText79 > div {
+    gap: 6px;
+  }
+  .desk79 .nodeText79 b {
+    font-size: 14.5px;
+  }
+}
+@container panel (max-width:360px) {
+  .desk79 .details79 table {
+    font-size: 12.4px;
+  }
+  .desk79 .details79 th,
+  .desk79 .details79 td {
+    padding-inline: 8px;
+  }
+}
+
+/* Handhelds use the same inspector below the visible node, with a full-height option. */
+@media (max-width: 760px) {
+  .desk79 {
+    --head: 49px;
+    --tools: 52px;
+    --pane: 45px;
+    --bar: 48px;
+    --prop: 100%;
+    --touch: 44px;
+  }
+  .desk79 .toolbar79 {
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .desk79 .toolbar79 .divider79 {
+    display: none;
+  }
+  .desk79 .toolbar79 h1 {
+    font-size: 17px;
+    line-height: 1.52;
+  }
+  .desk79 .tools79 {
+    gap: 2px;
+  }
+  .desk79 .tools79 > .b79 {
+    min-height: 44px;
+    min-width: 44px;
+    border: none;
+    box-shadow: none;
+    padding-inline: 9px;
+  }
+  .desk79 .tools79 > .b79 :is(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .desk79 .body79 {
+    flex-direction: column;
+  }
+  .desk79 .body79 .board79 {
+    min-height: 0;
+    width: 100%;
+  }
+  .desk79 .board79 .pane79,
+  .desk79 .mapBar79 {
+    gap: 2px;
+    padding-inline: 9px;
+  }
+  .desk79 .board79 .pane79 h2 {
+    font-size: 15px;
+  }
+  .desk79 .board79 .pane79 .b79,
+  .desk79 .board79 .mapBar79 .b79 {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .desk79 .board79 .pane79 .divider79,
+  .desk79 .board79 .pane79 .allApis79 span {
+    display: none;
+  }
+  .desk79 .board79 .mapBar79 .b79 {
+    padding-inline: 7px;
+  }
+  .desk79 .board79 .pane79 > .b79:not(.icon79) {
+    padding-inline: 6px;
+    font-size: 12.5px;
+  }
+  .desk79 .board79 .mapBar79 .allScope79 {
+    color: var(--blue);
+  }
+  .desk79 .map79 {
+    min-width: 100%;
+    padding: 7px 16px 16px;
+  }
+  .desk79 .chooseStage79,
+  .desk79 .groupHead79,
+  .desk79 .groupHead79 .b79.icon79 {
+    min-height: 42px;
+    margin-bottom: 0;
+  }
+  .desk79 .chooseStage79,
+  .desk79 .groupHead79 .b79.icon79 {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    min-height: 57px;
+    padding-block: 10px;
+  }
+  .desk79 .node79 .nodeHeader79 .taskIcon79 {
+    height: 28px;
+    width: 28px;
+  }
+  .desk79 .node79 .nodeHeader79 .nodeText79 b {
+    font-size: 14.5px;
+  }
+  .desk79 .apiLine79 {
+    min-height: 44px;
+    gap: 6px;
+  }
+  .desk79 .nodeApis79 {
+    margin: 0 9px 9px;
+  }
+  .desk79 .nodeHeader79 .nodeStatus79 {
+    gap: 5px;
+  }
+  .desk79 .apiLine79 .apiVal79 {
+    font-size: 12px;
+  }
+  .desk79 .quick79 {
+    flex: none;
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    background: white;
+    padding: 9px 15px calc(9px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .desk79 .quick79 > button:first-child {
+    flex: 1;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1px;
+    text-align: left;
+    font-size: 13.4px;
+    font-weight: 660;
+    min-height: 44px;
+  }
+  .desk79 .quick79 > button:first-child span {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .desk79 .quick79 > button small {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 530;
+  }
+  .desk79 .quick79 .b79 {
+    min-height: 44px;
+    padding: 10px 15px;
+    font-size: 13.5px;
+  }
+  .desk79 .inspector79 {
+    height: min(max(414px, 53dvh), calc(100% - 95px));
+    border: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -3px 12px #1428550a;
+    position: relative;
+    z-index: 2;
+  }
+  .desk79.peek79 .board79 > .mapBar79 {
+    display: none;
+  }
+  .desk79.peek79 .board79 > .pane79 {
+    height: 43px;
+  }
+  .desk79.tall79.peek79 .inspector79 {
+    height: 100%;
+  }
+  .desk79.tall79.peek79 .board79 {
+    display: none;
+  }
+  .desk79 .inspector79 .detailCap79 {
+    padding: 0 8px 0 15px;
+    gap: 6px;
+  }
+  .desk79 .detailCap79 h2 {
+    font-size: 15px;
+  }
+  .desk79 .detailCap79 .b79.icon79 {
+    width: 42px;
+    min-height: 44px;
+  }
+  .desk79 .details79 {
+    padding: 13px 16px;
+  }
+  .desk79 .details79 > * + * {
+    margin-top: 13px;
+  }
+  .desk79 .details79 h3 {
+    font-size: 16px;
+  }
+  .desk79 .details79 :is(th, td) {
+    padding-block: 7px;
+  }
+  .desk79 .left79 .search79 input {
+    font-size: 16px;
+  }
+  .desk79 .left79 .search79,
+  .desk79 .left79 .b79 {
+    min-height: 44px;
+  }
+}
+@media (max-width: 607px) {
+  .desk79 .toolbar79 {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+  .desk79 .tools79 {
+    gap: 0;
+  }
+  .desk79 .tools79 > .b79 {
+    padding-inline: 5px;
+    font-size: 12.5px;
+  }
+  .desk79 .toolbar79 h1 {
+    font-size: 16.5px;
+  }
+}
+@media (max-width: 387px) {
+  .desk79 .toolbar79 h1 {
+    font-size: 15.7px;
+  }
+  .desk79 .board79 .pane79 {
+    padding-inline: 5px;
+  }
+  .desk79 .board79 .pane79 .b79:not(.icon79) {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .desk79 .board79 .pane79 .b79 {
+    min-width: 41px;
+  }
+  .desk79 .board79 .pane79 h2 {
+    font-size: 14px;
+  }
+  .desk79 .map79 {
+    padding-inline: 13px;
+  }
+  .desk79 .node79 .nodeHeader79 {
+    padding-inline: 9px;
+    gap: 7px;
+  }
+  .desk79 .node79 .nodeHeader79 .taskIcon79 {
+    width: 25px;
+    height: 25px;
+  }
+  .desk79 .node79 .nodeHeader79 .nodeText79 b {
+    font-size: 13.8px;
+  }
+  .desk79 .node79 .apiLine79 {
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .desk79 .node79 .apiLine79 .ord79 {
+    display: none;
+  }
+  .desk79 .node79 .apiLine79 .apiVal79 {
+    font-size: 11.7px;
+  }
+  .desk79 .inspector79 .detailCap79 {
+    gap: 3px;
+  }
+  .desk79 .details79 {
+    padding-inline: 12px;
+  }
+}
+@media (max-height: 710px) and (max-width: 760px) {
+  .desk79.peek79 .board79 .pane79 {
+    display: none;
+  }
+  .desk79 .inspector79 {
+    height: min(382px, calc(100% - 86px));
+  }
+  .desk79 .details79 {
+    padding-block: 10px;
+  }
+  .desk79 .details79 :is(th, td) {
+    padding-block: 5px;
+  }
+  .desk79 .details79 > * + * {
+    margin-top: 10px;
+  }
+}
+@media (max-height: 525px) {
+  .desk79 {
+    --head: 44px;
+    --tools: 46px;
+    --pane: 44px;
+    --bar: 44px;
+  }
+  .desk79 .details79 :is(th, td) {
+    padding-block: 4px;
+  }
+}
+@media (max-height: 525px) and (max-width: 760px) {
+  .desk79.peek79 .body79 .board79 {
+    display: none;
+  }
+  .desk79.peek79 .inspector79 {
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk79 *,
+  .desk79 *:before,
+  .desk79 *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* In short landscape windows keep the summary, full result link and decision together. */
+@media (max-height: 545px) {
+  .desk79 .inspector79 .details79 {
+    padding-block: 9px;
+  }
+}
+@media (max-width: 760px) and (max-height: 525px) {
+  .desk79 .inspector79 .detailCap79 .b79:first-of-type {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 405px) {
+  .desk79 .inspector79 .detailCap79 {
+    height: 36px;
+  }
+}
+.desk79.focus79 .board79 .pane79 h2 {
+  flex-shrink: 1;
+}
+@media (max-width: 520px) {
+  .desk79.focus79 .board79 .pane79 h2,
+  .desk79.focus79 .board79 .pane79 .allApis79 {
+    display: none;
+  }
+}

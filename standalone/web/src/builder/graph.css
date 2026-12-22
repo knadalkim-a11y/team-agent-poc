@@ -1,0 +1,307 @@
+/* The graph is a single scroll surface. Shape, text and colour encode separate states. */
+.desk79 .board79 > .pane79 {
+  padding-inline: 15px 14px;
+  gap: 7px;
+}
+.desk79 .board79 .b79:not(.icon79) {
+  font-size: 13px;
+  font-weight: 560;
+  padding-inline: 9px;
+  min-height: 31px;
+}
+.desk79 .board79 h2 {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.desk79 .board79 .jump79 {
+  color: var(--blue);
+}
+.desk79 .pane79 .divider79 {
+  height: 14px;
+}
+.desk79 .canvas79 {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: #f6f8fc;
+  background-image: radial-gradient(circle, #cfddf5 0.95px, transparent 1.15px);
+  background-size: 20px 20px;
+  cursor: grab;
+}
+.desk79 .canvas79[data-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+.desk79 .map79 {
+  position: relative;
+  width: 100%;
+  min-width: 420px;
+  min-height: 100%;
+  padding: 17px 35px 32px;
+  display: flex;
+  justify-content: center;
+}
+.desk79 .mapInner79 {
+  width: 100%;
+  max-width: 544px;
+  align-self: flex-start;
+}
+.desk79 .groupHead79 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.2px;
+  color: var(--muted);
+  margin: 0 0 7px;
+  min-height: 30px;
+}
+.desk79 .chooseStage79 {
+  min-height: 29px;
+  border-radius: 7px;
+  padding: 3px 8px 3px 6px;
+  font-weight: 655;
+  margin-left: -6px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.desk79 .chooseStage79 > b {
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 730;
+}
+.desk79 .chooseStage79 svg {
+  color: #637c9f;
+}
+.desk79 .groupHead79.now79 .chooseStage79 {
+  color: var(--blue);
+}
+.desk79 .chooseStage79:hover {
+  background: #e6eefc;
+  color: var(--blue);
+}
+.desk79 .groupHead79 .chooseStage79[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 1px 3px #25437d20;
+}
+.desk79 .chooseStage79[aria-pressed='true'] svg {
+  color: #fff;
+}
+.desk79 .groupHead79 > i {
+  flex: 1;
+  height: 1px;
+  background: #d9e3f1;
+}
+.desk79 .groupHead79 .b79.icon79 {
+  height: 28px;
+  width: 28px;
+  min-height: 28px;
+}
+.desk79 .groupHead79 .smallct79 {
+  font-size: 12px;
+}
+.desk79 .node79 {
+  position: relative;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid #d1dded;
+  box-shadow:
+    0 2px 4px #1d3c7409,
+    0 1px 1px #29426703;
+}
+.desk79 .node79:hover {
+  border-color: #88aaf4;
+}
+.desk79 .node79.chosen79 {
+  border-color: #2e65f0;
+  box-shadow:
+    0 0 0 3px #dfe8ff,
+    0 3px 6px #1c4a9e0c;
+}
+.desk79 .node79 .nodeHeader79 {
+  display: flex;
+  width: 100%;
+  padding: 14px 16px;
+  min-height: 60px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  border-radius: 11px;
+}
+.desk79 .node79.opened79 .nodeHeader79 {
+  padding-bottom: 9px;
+}
+.desk79 .taskIcon79 {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--sky);
+  width: 33px;
+  height: 33px;
+  flex: none;
+}
+.desk79 .person79 .taskIcon79 {
+  color: var(--teal);
+  background: var(--mint);
+}
+.desk79 .nodeText79 {
+  flex: 1;
+}
+.desk79 .nodeText79 > div {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.desk79 .nodeText79 b {
+  font-size: 15.4px;
+  font-weight: 675;
+  line-height: 1.42;
+  letter-spacing: -0.03em;
+}
+.desk79 .nodeText79 .number79 {
+  color: var(--muted);
+  letter-spacing: 0;
+  font-weight: 640;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.desk79 .nodeText79 em {
+  font-size: 11.8px;
+  white-space: nowrap;
+  color: var(--blue);
+  font-weight: 650;
+}
+.desk79 .chosen79 .nodeText79 :is(b, .number79) {
+  color: var(--blue);
+}
+.desk79 .nodeStatus79 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  flex: none;
+  color: var(--muted);
+}
+.desk79 .nodeApis79 {
+  margin: 0 15px 10px 59px;
+}
+.desk79 .apiLine79 {
+  width: 100%;
+  min-height: 37px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-align: left;
+  border-radius: 7px;
+  font-size: 13px;
+  position: relative;
+}
+.desk79 .apiLine79 + .apiLine79 {
+  margin-top: 2px;
+}
+.desk79 .apiLine79 i {
+  flex: 1;
+}
+.desk79 .apiLine79 b {
+  font-weight: 570;
+}
+.desk79 .apiLine79 .ord79 {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0;
+  min-width: 8px;
+  text-align: center;
+}
+.desk79 .apiLine79 .apiTag79 {
+  font-size: 10.5px;
+  color: #335ba2;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 4px;
+  border: 1px solid #dae4fb;
+  background: #f4f7ff;
+  border-radius: 4px;
+  line-height: 1.18;
+}
+.desk79 .apiLine79 .apiVal79 {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12.3px;
+  white-space: nowrap;
+  flex: none;
+}
+.desk79 .apiLine79.done .apiVal79 {
+  color: var(--teal);
+}
+.desk79 .apiLine79.bad .apiVal79 {
+  color: var(--danger);
+}
+.desk79 .apiLine79.busy .apiVal79 {
+  color: var(--blue);
+  font-weight: 640;
+}
+.desk79 .apiLine79 > svg {
+  color: #60789e;
+}
+.desk79 .apiLine79:not([aria-pressed='true']) {
+  background: var(--wash);
+}
+.desk79 .apiLine79:not([aria-pressed='true']):hover {
+  background: #eaf1ff;
+  color: var(--blue);
+}
+.desk79 .apiLine79[aria-pressed='true'] {
+  background: var(--sky);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1.4px #4577ee;
+}
+.desk79 .apiLine79[aria-pressed='true'] b {
+  font-weight: 680;
+}
+.desk79 .mapBar79 {
+  height: var(--bar);
+  padding: 0 16px;
+  gap: 19px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.desk79 .keys79,
+.desk79 .keys79 > span,
+.desk79 .zoom79 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.1px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.desk79 .keys79 > span {
+  gap: 4px;
+}
+.desk79 .keys79 > span:nth-child(2) {
+  color: var(--blue);
+}
+.desk79 .keys79 > span:last-child {
+  color: var(--violet);
+}
+.desk79 .zoom79 {
+  gap: 0;
+}
+.desk79 .zoom79 .b79:not(.icon79) {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 47px;
+  padding: 5px;
+}
+.desk79 .mapBar79 .allScope79 {
+  min-height: 31px;
+  font-size: 12.8px;
+}

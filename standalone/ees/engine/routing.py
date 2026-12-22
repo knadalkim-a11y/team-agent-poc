@@ -8,7 +8,7 @@ input edits, retries and process restarts.
 import json
 from copy import deepcopy
 
-from . import api_http
+from . import api_http, attachments
 from .authoring import _fail
 from .definition import _dump
 
@@ -20,6 +20,8 @@ TEXT = ("contains", "notContains")
 
 
 def remap(node, mapping):
+    if source := node.get("review_source"):
+        source["job_id"] = mapping.get(source["job_id"], source["job_id"])
     policy = node.get("route")
     if not policy:
         return
@@ -130,7 +132,7 @@ def validate(definition, ids, complete):
     paths, even for a long procedure with repeated joins.
     """
     nodes = definition["nodes"]
-    if not any("route" in n or "local_result" in n for n in nodes.values()):
+    if not any("route" in n or "local_result" in n or "review_source" in n for n in nodes.values()):
         return
     routed = any("route" in n for n in nodes.values())
     _check(
@@ -138,7 +140,10 @@ def validate(definition, ids, complete):
         "실행 조건에는 등록 순서로 진행하는 절차를 사용하세요.",
     )
     _check(
-        all(n["type"] == "j" or not {"route", "local_result"}.intersection(n) for n in nodes.values()),
+        all(
+            n["type"] == "j" or not {"route", "local_result", "review_source"}.intersection(n)
+            for n in nodes.values()
+        ),
         "작업에서 실행 조건을 설정하세요.",
     )
     data, done = {}, {}
@@ -158,6 +163,32 @@ def validate(definition, ids, complete):
             )
         if "route" in job:
             _validate(job, ids[i + 1 :])
+        if "review_source" in job:
+            ref = job["review_source"]
+            message = f"{job['name']} · 담당자가 함께 볼 이전 API 결과를 다시 선택하세요."
+            _check(
+                isinstance(ref, dict)
+                and set(ref) == {"job_id", "connection_id"}
+                and isinstance(ref["job_id"], str)
+                and isinstance(ref["connection_id"], str)
+                and definition.get("job_order") == "sequential"
+                and job.get("human_confirmation", True)
+                and (job.get("api_connections") or job.get("mode", "human") == "human")
+                and job.get("result_block") != "change_request",
+                message,
+            )
+            origin = ref["job_id"]
+            source = nodes.get(origin, {})
+            _check(
+                origin in ids[:i]
+                and not source.get("local_result")
+                and any(
+                    c["id"] == ref["connection_id"] and c.get("outputs")
+                    for c in source.get("api_connections", [])
+                )
+                and (not complete or not routed or key not in done or origin in done[key]),
+                message,
+            )
         refs = {
             src["result"]["job_id"]
             for link in job.get("api_connections", [])
@@ -249,7 +280,7 @@ def start(snapshot, scope=None):
     ids = ordered_jobs(definition)
     if scope:
         node = definition["nodes"].get(scope["id"], {})
-        inside = {scope["id"]} if scope["kind"] == "job" else set(node.get("children", []))
+        inside = set(node.get("children", [])) if scope["kind"] == "stage" else {scope["id"]}
         outside = [k for k in ids if k not in inside]
         snapshot["condition_results"].update(dict.fromkeys(outside, False))
         snapshot["trial_scope"] = {**scope, "outside": outside}
@@ -370,14 +401,15 @@ def scope_draft(service, db, groups, definition, scope, conditions):
     nodes = definition["nodes"]
     _check(
         isinstance(scope, dict)
-        and set(scope) == {"kind", "id"}
+        and scope.get("kind") in ("api", "job", "stage")
+        and set(scope) == ({"kind", "id", "connection_id"} if scope["kind"] == "api" else {"kind", "id"})
         and isinstance(scope.get("id"), str)
-        and scope.get("kind") in ("job", "stage")
-        and nodes.get(scope["id"], {}).get("type") == ("j" if scope["kind"] == "job" else "t"),
-        "시험할 단계 또는 작업을 선택하세요.",
+        and nodes.get(scope["id"], {}).get("type") == ("t" if scope["kind"] == "stage" else "j"),
+        "시험할 단계, 작업 또는 API 연결을 선택하세요.",
     )
     stage = nodes[scope["id"]]
-    inside = [stage["id"]] if scope["kind"] == "job" else stage.get("children", [])
+    single = scope["kind"] == "api"
+    inside = stage.get("children", []) if scope["kind"] == "stage" else [stage["id"]]
     _check(
         any(conditions.get(k) is True for k in inside),
         "이 범위에 선택한 공장에서 실행할 수 있는 작업이 없습니다.",
@@ -390,6 +422,32 @@ def scope_draft(service, db, groups, definition, scope, conditions):
             and not node.get("api_binding"),
             "단계·작업 시험은 조회 API와 담당자 확인에서 사용할 수 있습니다.",
         )
+        if single or node.get("review_source", {}).get("job_id") not in inside:
+            node.pop("review_source", None)
+        if single:
+            # Only an existing use of a pinned read is selectable. This copy is
+            # never returned to the authoring layer or attached to a live run.
+            chosen = scope["connection_id"]
+            selected = next((link for link in node.get("api_connections", []) if link["id"] == chosen), None)
+            _check(isinstance(chosen, str) and selected, "이 작업에서 시험할 API를 선택하세요.")
+            op = service.api_catalog.resolve(db, selected["operation_id"], selected["version"], groups=groups)
+            _check(
+                op["method"] in api_http.READ_METHODS or attachments.analysis(op),
+                "조회 API만 시험할 수 있습니다.",
+            )
+            fields = {v.get("input") or v.get("table", {}).get("input") for v in selected["inputs"].values()}
+            node["api_connections"] = [selected]
+            node["inputs"] = [f for f in node.get("inputs", []) if f["id"] in fields]
+            # Terminate the probe on this API, even if its parent job is a
+            # branch. Whole-job checks and delivery rules belong to that job.
+            node.update(route={"mode": "end"}, human_confirmation=False, local_result=True)
+            for key_name in (
+                "requested_outputs",
+                "manual_outputs",
+                "confirmation_items",
+                "confirmation_note_required",
+            ):
+                node.pop(key_name, None)
         for name in ("deps", "connection_deps"):
             if name in node:
                 node[name] = [dep for dep in node[name] if dep in inside]
@@ -400,7 +458,7 @@ def scope_draft(service, db, groups, definition, scope, conditions):
             op = service.api_catalog.resolve(db, link["operation_id"], link["version"], groups=groups)
             for name, source in link["inputs"].items():
                 ref = source.get("result")
-                if not ref or ref["job_id"] in inside:
+                if not ref or (not single and ref["job_id"] in inside):
                     continue
                 field = next(f for f in op["inputs"] if f["name"] == name)
                 input_id = "trial-" + uuid4().hex

@@ -144,7 +144,18 @@ function OpenStudio(props) {
   if (!state.value) return <Wait state={state} title="업무 절차" />
   return <Editor {...props} {...state.value} />
 }
-function Editor({ procedure, draft, catalog, action, bridge, locks, finish, replaceAction, back }) {
+export function Editor({
+  sandbox = false,
+  procedure,
+  draft,
+  catalog,
+  action,
+  bridge,
+  locks,
+  finish,
+  replaceAction,
+  back,
+}) {
   const { Header, data } = useWork()
   const request = useAction(locks)
   const [saved, setSaved] = useState(procedure)
@@ -233,11 +244,16 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     paper.current?.scrollTo(0, 0)
     road.current?.querySelector('[aria-current=step]')?.scrollIntoView({ block: 'nearest' })
   }, [current])
-  function change(modify, pick = false) {
+  const lastGroup = useRef(null)
+  function endGroup() {
+    lastGroup.current = null
+  }
+  function change(modify, pick = false, group) {
     if (locks.pending) return
     const next = structuredClone(def)
     const id = modify(next)
-    remember((list) => [...list.slice(-29), { def, current }])
+    if (!group || lastGroup.current !== group) remember((list) => [...list.slice(-29), { def, current }])
+    lastGroup.current = group
     rememberFuture([])
     setDef(next)
     locks.dirty = true
@@ -246,6 +262,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     if (pick) select(id)
   }
   function undo() {
+    endGroup()
     const last = past.at(-1)
     if (!last) return
     rememberFuture((rows) => [...rows, { def, current }])
@@ -255,6 +272,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     locks.dirty = last.def !== (saved?.draft || draft)
   }
   function redo() {
+    endGroup()
     const last = future.at(-1)
     if (!last) return
     remember((rows) => [...rows, { def, current }])
@@ -320,6 +338,7 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
   async function save() {
     if (saved && !dirty) return saved
     if (errors.length) throw Error(errors[0].message)
+    endGroup()
     const definition = prepareDefinition(def)
     const response = await bridge.submit(
       saved
@@ -337,11 +356,19 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
     remember([])
     rememberFuture([])
     locks.dirty = false
-    request.setNotice('초안을 저장했습니다. 게시 전까지 이전 게시본이 유지됩니다.')
+    request.setNotice(
+      sandbox
+        ? '이 창에 연습용 초안을 저장했습니다.'
+        : '초안을 저장했습니다. 게시 전까지 이전 게시본이 유지됩니다.',
+    )
     return workflow
   }
   async function review() {
     const w = await save()
+    if (sandbox) {
+      request.setNotice('연습용 초안을 확인했습니다. 실제 게시와 서버 저장은 제품에서 가능합니다.')
+      return
+    }
     const result = await bridge.submit({
       action: 'validate_workflow',
       workflow_id: w.id,
@@ -470,16 +497,22 @@ function Editor({ procedure, draft, catalog, action, bridge, locks, finish, repl
             bridge,
             startPicker,
           }}
+          sandbox={sandbox}
+          endGroup={endGroup}
           systems={data.managed_systems}
           initialLink={!!action.addApi}
           selected={current}
           pick={select}
           consume={() => setNewApi(null)}
           register={registerApi}
-          advanced={() => {
-            startWithPicker(false)
-            setAdvanced(true)
-          }}
+          advanced={
+            sandbox
+              ? undefined
+              : () => {
+                  startWithPicker(false)
+                  setAdvanced(true)
+                }
+          }
           paste={() => show('paste')}
         />
       ) : (

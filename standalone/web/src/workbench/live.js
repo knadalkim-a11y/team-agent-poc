@@ -45,8 +45,8 @@ export function coverage(node, model) {
     const call = model.calls.get(makeKey(node.id, link.id))
     return outputFields(link, call?.op).map((f) => ({
       ...f,
-      original: call.op.fields.find((p) => p.path === f.path)?.label,
-      blank: !!call.result?.items.some(
+      original: call?.op?.fields.find((p) => p.path === f.path)?.label,
+      blank: !!call?.result?.items.some(
         ({ row }) => row[f.path] == null || String(row[f.path]).trim() === '',
       ),
     }))

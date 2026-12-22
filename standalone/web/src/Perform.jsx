@@ -28,6 +28,8 @@ import {
   progressText,
 } from './actions.js'
 import Task from './Task.jsx'
+import { canRoute } from './workbench/paths.js'
+import { RunMap } from './builder/RunMap.jsx'
 
 const titleOf = (action) =>
   action.kind === 'trial'
@@ -103,7 +105,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
             ...stage,
             items: stage.items.filter(
               (j) =>
-                action.trialScope.id === (action.trialScope.kind === 'job' ? j.node.id : stage.node.id),
+                action.trialScope.id === (action.trialScope.kind === 'stage' ? stage.node.id : j.node.id),
             ),
           }))
           .filter((stage) => stage.items.length)
@@ -338,7 +340,8 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
             <div className="row">
               <h3>
                 {action.trialScope
-                  ? '시험 범위 · ' + (action.trialScope.kind === 'job' ? '이 작업만' : '이 단계만')
+                  ? '시험 범위 · ' +
+                    { api: '이 API만 조회', job: '이 작업만', stage: '이 단계만' }[action.trialScope.kind]
                   : '작업 순서'}
               </h3>
               <span className="grow" />
@@ -356,13 +359,20 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                   <p key={j.node.id}>
                     {j.no} {j.node.name}　
                     <small>
-                      {j.node.api_connections?.length
-                        ? 'API ' + j.node.api_connections.length + '개'
-                        : j.node.api_binding
-                          ? 'API'
-                          : j.node.mode === 'ai'
-                            ? 'AI'
-                            : '담당자'}
+                      {action.trialScope?.kind === 'api'
+                        ? 'API 1개 · ' +
+                          (j.node.api_connections?.findIndex(
+                            (x) => x.id === action.trialScope.connection_id,
+                          ) +
+                            1) +
+                          '번 연결'
+                        : j.node.api_connections?.length
+                          ? 'API ' + j.node.api_connections.length + '개'
+                          : j.node.api_binding
+                            ? 'API'
+                            : j.node.mode === 'ai'
+                              ? 'AI'
+                              : '담당자'}
                     </small>
                   </p>
                 ))}
@@ -456,7 +466,11 @@ function Run(props) {
   const [reason, setReason] = useState('')
   const road = useRef()
   const selected = jobs.find((j) => j.node.id === jid) || initial
-  const plan = readSequence(run, jobs, jid)
+  const map = canRoute(run.definition, jobs) && jobs.length > 0
+  const [target, setTarget] = useState({ mode: 'job', api: '' })
+  const stageOnly = map && target.mode === 'stage'
+  const scope = stageOnly ? jobs.filter((j) => j.stage.id === selected.stage.id) : jobs
+  const plan = readSequence(run, scope, jid, map)
   const [sequence, setSequence] = useState(null)
   const halt = useRef(false)
   useEffect(
@@ -470,7 +484,7 @@ function Run(props) {
     const last = plan.at(-1)
     if (
       !(await ask(
-        '연결된 API를 순서대로 조회할까요?',
+        stageOnly ? '이 단계의 남은 API를 조회할까요?' : '연결된 API를 순서대로 조회할까요?',
         plan[0].no +
           ' ' +
           plan[0].name +
@@ -500,7 +514,7 @@ function Run(props) {
           if (live.path && !live.path.current) break
           if (live.path && live.jobs[item.id]?.status === 'excluded') continue
           if (live.path && item.id !== live.path.current) break
-          if (readSequence(live, jobs, item.id)[0]?.id !== item.id)
+          if (readSequence(live, scope, item.id, map)[0]?.id !== item.id)
             throw Error('현재 상태를 확인한 후 다시 실행하세요.')
           setId(item.id)
           focusAttempt('')
@@ -532,8 +546,12 @@ function Run(props) {
   const complete = canFinishRun(run, jobs)
   const allExcluded = complete && progress.total === 0
   const unlocked = (id) => availableJob(run, id)
-  const pick = async (key, attemptId = '') => {
-    if (key === jid || locks.pending) return
+  const pick = async (key, attemptId = '', next = { mode: 'job', api: '' }) => {
+    if (locks.pending || !key) return
+    if (key === jid) {
+      setTarget(next)
+      return
+    }
     if (
       locks.dirty &&
       !(await ask(
@@ -548,6 +566,7 @@ function Run(props) {
     request.setError('')
     request.setNotice('')
     focusAttempt(attemptId)
+    setTarget(next)
     setId(key)
   }
   const done = async () => {
@@ -579,6 +598,20 @@ function Run(props) {
   useEffect(() => {
     road.current?.querySelector('[aria-current=step]')?.scrollIntoView({ block: 'nearest' })
   }, [jid])
+  const task = selected && (
+    <Task
+      key={jid}
+      {...props}
+      target={map ? target : null}
+      continuous={plan.length > 1 ? continueReads : null}
+      sequence={sequence}
+      stopSequence={() => {
+        halt.current = true
+        setSequence((s) => s && { ...s, stopping: true })
+      }}
+      {...{ selected, pick, finished, complete, unlocked, focus, focusAttempt }}
+    />
+  )
   return (
     <>
       <Header
@@ -602,17 +635,19 @@ function Run(props) {
           </button>
         )}
       </Header>
-      <div className="aSurface" data-perform63="">
+      <div className={map ? 'aSurface graphRun81' : 'aSurface'} data-perform63="">
         <Banner
           labels={[
             run.system_id,
             run.factory?.name,
             trial
-              ? run.trial_scope?.kind === 'job'
-                ? '이 작업만 시험'
-                : run.trial_scope?.kind === 'stage'
-                  ? '이 단계만 시험'
-                  : '시험 회차'
+              ? run.trial_scope?.kind === 'api'
+                ? '이 API만 조회'
+                : run.trial_scope?.kind === 'job'
+                  ? '이 작업만 시험'
+                  : run.trial_scope?.kind === 'stage'
+                    ? '이 단계만 시험'
+                    : '시험 회차'
               : '게시 ' + run.version + '판',
             categories[run.definition.category],
             date(run.created_at),
@@ -685,87 +720,86 @@ function Run(props) {
             회차를 갱신하지 못했습니다. 입력은 유지됩니다. 연결을 확인하고 회차를 새로고침하세요.
           </div>
         )}
-        <div className="aLayout" ref={road} inert={offline}>
-          <Road title="작업 순서" count={progressText(progress)}>
-            {!allExcluded && (
-              <progress
-                aria-label="업무 진행률"
-                value={progress.completed + progress.confirmed_partial + (progress.handled || 0)}
-                max={Math.max(1, progress.total)}
-              />
-            )}
-            {stages.map((s) => (
-              <section key={s.node.id}>
-                <div className="aGroup">
-                  <b>
-                    {String(s.no).padStart(2, '0')}　{s.node.name}
-                  </b>
-                  <small>
-                    {s.items.length > 0 &&
-                    s.items.every((j) => run.jobs[j.node.id]?.status === 'excluded')
-                      ? '대상 없음'
-                      : s.items.filter((j) => run.jobs[j.node.id]?.status === 'completed').length +
-                        '/' +
-                        s.items.filter((j) => run.jobs[j.node.id]?.status !== 'excluded').length}
-                  </small>
-                </div>
-                {s.items.map(({ node, no }) => {
-                  const done = run.jobs[node.id]?.status === 'completed'
-                  const excluded = run.jobs[node.id]?.status === 'excluded'
-                  const Glyph = done
-                    ? CheckCircle2
-                    : excluded
-                      ? CircleMinus
-                      : unlocked(node.id)
-                        ? Circle
-                        : LockKeyhole
-                  return (
-                    <button
-                      className={'aLink ' + (done ? 'done' : '')}
-                      disabled={request.pending}
-                      key={node.id}
-                      aria-current={node.id === jid ? 'step' : undefined}
-                      onClick={() => pick(node.id)}
-                    >
-                      <Glyph size={14} />
-                      <span>
-                        {no} {node.name}
-                      </span>
-                    </button>
-                  )
-                })}
-              </section>
-            ))}
-          </Road>
-          <div className="aBody">
-            <select
-              aria-label="수행할 작업 선택"
-              disabled={request.pending}
-              className="aMobile"
-              value={jid}
-              onChange={(e) => pick(e.target.value)}
-            >
-              {jobs.map((j) => (
-                <option key={j.node.id} value={j.node.id}>
-                  {j.no} {j.node.name}
-                </option>
+        {map ? (
+          <RunMap
+            {...{ run, flow, request, pick, offline }}
+            pending={request.pending}
+            focus={target}
+            selected={jid}
+          >
+            {task}
+          </RunMap>
+        ) : (
+          <div className="aLayout" ref={road} inert={offline}>
+            <Road title="작업 순서" count={progressText(progress)}>
+              {!allExcluded && (
+                <progress
+                  aria-label="업무 진행률"
+                  value={progress.completed + progress.confirmed_partial + (progress.handled || 0)}
+                  max={Math.max(1, progress.total)}
+                />
+              )}
+              {stages.map((s) => (
+                <section key={s.node.id}>
+                  <div className="aGroup">
+                    <b>
+                      {String(s.no).padStart(2, '0')}　{s.node.name}
+                    </b>
+                    <small>
+                      {s.items.length > 0 &&
+                      s.items.every((j) => run.jobs[j.node.id]?.status === 'excluded')
+                        ? '대상 없음'
+                        : s.items.filter((j) => run.jobs[j.node.id]?.status === 'completed').length +
+                          '/' +
+                          s.items.filter((j) => run.jobs[j.node.id]?.status !== 'excluded').length}
+                    </small>
+                  </div>
+                  {s.items.map(({ node, no }) => {
+                    const done = run.jobs[node.id]?.status === 'completed'
+                    const excluded = run.jobs[node.id]?.status === 'excluded'
+                    const Glyph = done
+                      ? CheckCircle2
+                      : excluded
+                        ? CircleMinus
+                        : unlocked(node.id)
+                          ? Circle
+                          : LockKeyhole
+                    return (
+                      <button
+                        className={'aLink ' + (done ? 'done' : '')}
+                        disabled={request.pending}
+                        key={node.id}
+                        aria-current={node.id === jid ? 'step' : undefined}
+                        onClick={() => pick(node.id)}
+                      >
+                        <Glyph size={14} />
+                        <span>
+                          {no} {node.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </section>
               ))}
-            </select>
-            {selected && (
-              <Task
-                key={jid}
-                {...props}
-                continuous={plan.length > 1 ? continueReads : null}
-                sequence={sequence}
-                stopSequence={() => {
-                  halt.current = true
-                  setSequence((s) => s && { ...s, stopping: true })
-                }}
-                {...{ selected, pick, finished, complete, unlocked, focus, focusAttempt }}
-              />
-            )}
+            </Road>
+            <div className="aBody">
+              <select
+                aria-label="수행할 작업 선택"
+                disabled={request.pending}
+                className="aMobile"
+                value={jid}
+                onChange={(e) => pick(e.target.value)}
+              >
+                {jobs.map((j) => (
+                  <option key={j.node.id} value={j.node.id}>
+                    {j.no} {j.node.name}
+                  </option>
+                ))}
+              </select>
+              {task}
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {reader && (
         <Modal title={'GSOP · ' + run.definition.name} large close={() => show(false)}>

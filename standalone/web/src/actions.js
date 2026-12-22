@@ -259,6 +259,7 @@ export function outline(def) {
 export function requires(def, node, runJobs) {
   const result = new Set()
   if (node.type === 'j') {
+    if (node.review_source) result.add(node.review_source.job_id)
     let waiting = null
     for (const { node: n } of outline(def).jobs) {
       if (n.id === node.id) {
@@ -541,9 +542,10 @@ export function availableJob(run, id) {
 }
 
 /** Explicit one-shot reads only. Every pass rechecks the authoritative snapshot.
- * Declared inputs, human steps, writes, retries and legacy DAGs stay interactive.
+ * Only explicit graph controls may include already saved inputs and a paused API group.
+ * Files, human steps, writes, retries and legacy DAGs stay interactive.
  */
-export function readSequence(run, jobs, from) {
+export function readSequence(run, jobs, from, graph = false) {
   if (!run?.can_write || run.definition?.job_order !== 'sequential') return []
   const idx = jobs.findIndex((j) => j.node.id === from)
   if (idx < 0) return []
@@ -551,16 +553,19 @@ export function readSequence(run, jobs, from) {
   for (const { node, no } of jobs.slice(idx)) {
     const job = run.jobs[node.id]
     if (plan.length && job?.status === 'excluded') continue
+    const paused = graph && job?.status === 'api_pending'
+    const saved =
+      graph && job?.missing_inputs?.length === 0 && node.inputs?.every((f) => f.type !== 'files')
     if (
       !job ||
-      job.status !== 'pending' ||
+      (!paused && job.status !== 'pending') ||
       !job.can_execute ||
-      job.current_attempt ||
+      (!paused && job.current_attempt) ||
       job.result_stale ||
       node.mode !== 'tool' ||
       node.result_block !== 'human_confirm' ||
       !linksOf(node).length ||
-      node.inputs?.length ||
+      (node.inputs?.length && !saved) ||
       node.skills?.length ||
       node.api_binding ||
       node.condition ||

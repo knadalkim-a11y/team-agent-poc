@@ -1,0 +1,554 @@
+.edit80 .nameHere80 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  color: var(--blue);
+  font-size: 12.5px;
+  font-weight: 635;
+}
+.edit80 .nameHere80 input {
+  flex: 1;
+  width: 0;
+  min-width: 52px;
+  border: 1px solid #709bfb;
+  outline: none;
+  box-shadow: 0 0 0 3px #deebff;
+  background: #fff;
+  padding: 6px 9px;
+  font-size: 15px;
+  font-weight: 645;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+  border-radius: 7px;
+}
+.edit80 .nameHere80 > .b79 {
+  color: var(--blue);
+  background: #f3f7ff;
+}
+.edit80 .nameHere80.stageName80 input {
+  font-size: 13.5px;
+}
+.edit80 .stageName80 ~ i {
+  flex: 0;
+}
+.edit80 .card80 .nodeHeader79.inline80 {
+  padding-block: 8px;
+}
+.edit80 .card80 .nodeHeader79.inline80 + .nodeApis79 {
+  margin-top: 3px;
+}
+.edit80 .action80 .problems80 {
+  gap: 4px;
+}
+.edit80 .groupHead79 button[aria-expanded='false'] svg {
+  transform: none;
+}
+.edit80 .mapBar79 .zoom79 > button {
+  min-width: 28px;
+  min-height: 28px;
+}
+.edit80 .mapBar79 .zoom79 > button:nth-child(2) {
+  min-width: 44px;
+}
+.edit80 .mapBar79 .zoom79 > button:hover {
+  color: var(--blue);
+}
+@media (min-width: 761px) and (max-height: 830px) {
+  .edit80 .side80 .fields80 {
+    --space: 14px;
+    --gap: 10px;
+  }
+  .edit80 .fields80 .field80 {
+    gap: 5px;
+  }
+  .edit80 .field80 :is(input, select, textarea) {
+    padding-block: 7px;
+    min-height: 37px;
+  }
+  .edit80 .row80 {
+    min-height: 36px;
+  }
+  .edit80 .map79 {
+    padding-block: 5px 18px;
+  }
+  .edit80 .groupHead79 {
+    margin-bottom: 4px;
+    min-height: 30px;
+  }
+  .edit80 .edge80 {
+    min-height: 42px;
+  }
+  .edit80 .edge80.across80 {
+    min-height: 34px;
+  }
+  .edit80 .edge80.across80:before {
+    bottom: -34px;
+  }
+  .edit80 .edge80.across80:after {
+    bottom: -31px;
+  }
+  .edit80 .card80 .nodeHeader79 {
+    padding-block: 9px;
+    min-height: 51px;
+  }
+  .edit80 .card80.opened79 .nodeHeader79 {
+    min-height: 46px;
+    padding-block: 8px 7px;
+  }
+  .edit80 .card80 .nodeApis79 {
+    margin-bottom: 9px;
+  }
+  .edit80 .grip80 {
+    height: 48px;
+  }
+  .edit80 .toNext80 {
+    padding-block: 9px;
+  }
+  .edit80 .foot80 {
+    padding-block: 10px;
+  }
+}
+@media (min-width: 761px) and (max-height: 740px) {
+  .edit80 .side80 .fields80 {
+    --space: 12px;
+    --gap: 9px;
+  }
+  .edit80 .field80 :is(input, select, textarea) {
+    padding-block: 6px;
+  }
+  .edit80 .card80 .nodeHeader79 {
+    min-height: 49px;
+  }
+}
+@media (max-width: 1220px) {
+  .edit80 .action80 {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  .edit80 .side80 .fields80 {
+    padding-inline: 16px 12px;
+  }
+  .edit80 .treeBody80 {
+    padding-inline: 13px 8px;
+  }
+  .edit80 .doc80 {
+    margin-inline: 8px 5px;
+    padding-inline: 8px;
+  }
+  .edit80 .treeChildren80 {
+    margin-left: 26px;
+  }
+  .edit80 .treeChildren80 button {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .edit80 .itemTools80 {
+    gap: 0;
+  }
+}
+@media (max-width: 999px) {
+  .edit80 .action80 .back80 span,
+  .edit80 .action80 .read80 span {
+    display: none;
+  }
+  .edit80 .action80 .back80 {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+  }
+  .edit80 .hist80 {
+    padding: 0;
+  }
+  .edit80 .hist80:before {
+    display: none;
+  }
+  .edit80 .side80 .head80 {
+    padding-inline: 12px 7px;
+    gap: 6px;
+  }
+}
+@container panel (max-width:365px) {
+  .edit80 .side80 .head80 {
+    padding-inline: 12px 8px;
+    gap: 6px;
+  }
+  .edit80 .head80 .b79.icon79 {
+    width: 30px;
+    min-width: 30px;
+  }
+  .edit80 .side80 .fields80 {
+    padding-inline: 14px 9px;
+  }
+  .edit80 .field80 .choices80 > button,
+  .edit80 .choices80 > button {
+    padding-inline: 4px;
+    font-size: 12.6px;
+  }
+  .edit80 .switch80 small {
+    font-size: 12.3px;
+  }
+  .edit80 .row80 {
+    gap: 6px;
+  }
+  .edit80 .row80 small {
+    font-size: 11.8px;
+  }
+}
+@container board (max-width:540px) {
+  .edit80 .card80 .nodeApis79 {
+    margin-inline: 9px;
+  }
+  .edit80 .nodeStatus79 {
+    gap: 4px;
+  }
+  .edit80 .card80 .nodeHeader79 {
+    padding-right: 10px;
+    gap: 8px;
+  }
+  .edit80 .apiLine79 .apiVal79 {
+    font-size: 11.8px;
+  }
+  .edit80 .groupHead79 {
+    gap: 4px;
+  }
+  .edit80 .groupHead79 .b79.adder80 {
+    padding-inline: 4px;
+  }
+  .edit80 .groupHead79 .smallct79 {
+    display: none;
+  }
+  .edit80 .edge80 .value80 {
+    max-width: 144px;
+  }
+}
+@container board (max-width:430px) {
+  .edit80 .chooseStage79 {
+    gap: 4px;
+  }
+  .edit80 .board79 .pane79 .jump79 {
+    padding-inline: 5px;
+  }
+  .edit80 .groupHead79 .b79.adder80 {
+    min-height: 33px;
+  }
+}
+@container board (max-width:380px) {
+  .edit80 .board79 > .pane79 > .b79.jump79 {
+    display: none;
+  }
+  .edit80 .board79 > .pane79 {
+    padding-inline: 6px;
+  }
+  .edit80 .board79 .mapBar79 {
+    gap: 8px;
+  }
+  .edit80 .board79 .mapBar79 .keys79 {
+    display: none;
+  }
+  .edit80 .taskHeading80 {
+    gap: 5px;
+  }
+  .edit80 .nodeStatus79 {
+    font-size: 11.8px;
+    gap: 2px;
+  }
+  .edit80 .apiLine79 > .apiTag79 {
+    display: none;
+  }
+  .edit80 .apiLine79 .apiVal79 {
+    font-size: 11.5px;
+  }
+  .edit80 .edge80 .value80 {
+    max-width: 104px;
+  }
+  .edit80 .edge80 .value80 span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .edit80 .nameHere80.stageName80 ~ .adder80 {
+    display: none;
+  }
+  .edit80 .edge80 .plug80.insertNext80 {
+    padding-inline: 5px;
+    font-size: 11.7px;
+  }
+}
+@media (max-width: 760px) {
+  .edit80 .toolbar79.action80 {
+    gap: 5px;
+    padding-inline: 6px 9px;
+  }
+  .edit80 .action80 .pills79,
+  .edit80 .saveState80 {
+    display: none;
+  }
+  .edit80 .action80 .back80 {
+    width: 38px;
+    min-width: 38px;
+    min-height: 42px;
+  }
+  .edit80 .toolbar79 h1 {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .edit80 .toolbar79 h1 > button {
+    min-height: 41px;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .edit80 .action80 > .end79 {
+    display: none;
+  }
+  .edit80 .action80 .tools79,
+  .edit80 .hist80 {
+    min-width: max-content;
+    gap: 3px;
+  }
+  .edit80 .hist80 .icon79 {
+    height: 40px;
+    min-height: 40px;
+    width: 35px;
+    min-width: 35px;
+  }
+  .edit80 .action80 .tools79 > .b79 {
+    height: 40px;
+    min-height: 40px;
+    min-width: 37px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .edit80 .action80 .tools79 > .b79 :is(svg) {
+    height: 16px;
+    width: 16px;
+  }
+  .edit80 .action80 .tools79 > .problems80 {
+    font-size: 12px;
+  }
+  .edit80 .action80 .tools79 > .b79.problems80 span {
+    display: none;
+  }
+  .edit80 .action80 .tools79 > .read80 {
+    display: none;
+  }
+  .edit80 .action80 .tools79 > .b79.simulate80 {
+    background: var(--tint);
+  }
+  .edit80 .side80 .fields80 {
+    --space: 13px;
+    --gap: 10px;
+    padding-inline: 16px 11px;
+  }
+  .edit80 .side80 .head80 {
+    gap: 4px;
+    padding-inline: 12px 7px;
+  }
+  .edit80 .head80 .b79.icon79 {
+    min-width: 37px;
+    width: 37px;
+    height: 42px;
+    min-height: 42px;
+  }
+  .edit80 .itemTools80:after {
+    margin-inline: 3px;
+  }
+  .edit80 .fields80 .row80,
+  .edit80 .treeHead80 > button:first-child,
+  .edit80 .treeChildren80 > button,
+  .edit80 .doc80 {
+    min-height: 44px;
+  }
+  .edit80 .foot80 {
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  }
+  .edit80 .fields80 :is(.choices80 button, .addApi80, .select80 > select),
+  .edit80 .field80 input,
+  .edit80 .foot80 .b79 {
+    min-height: 41px;
+  }
+  .edit80 .map79 {
+    padding: 7px 14px 16px;
+  }
+  .edit80 .map79 .groupHead79 {
+    margin-bottom: 4px;
+    min-height: 44px;
+  }
+  .edit80 .map79 .card80 .nodeHeader79 {
+    padding-left: 13px;
+    min-height: 53px;
+  }
+  .edit80 .map79 .card80 .nodeApis79 {
+    margin-inline: 10px;
+  }
+  .edit80 .map79 .groupHead79 .b79.adder80 {
+    font-size: 12.2px;
+    min-height: 38px;
+  }
+  .edit80 .edge80 .plug80,
+  .edit80 .terminal80 .plug80 {
+    min-height: 32px;
+    min-width: 32px;
+  }
+  .edit80 .plug80.insertNext80 {
+    padding-inline: 7px;
+  }
+  .edit80 .edge80 .value80 {
+    min-height: 32px;
+  }
+  .edit80 .edge80 {
+    min-height: 52px;
+  }
+  .edit80 .edge80.across80 {
+    min-height: 42px;
+  }
+  .edit80 .edge80.across80:before {
+    bottom: -48px;
+  }
+  .edit80 .edge80.across80:after {
+    bottom: -45px;
+  }
+  .edit80 .board79 .pane79 .allApis79 {
+    min-width: 40px;
+  }
+  .edit80 .board79 .pane79 .b79 {
+    min-width: 40px;
+  }
+  .edit80 .board79 .pane79 .b79.jump79 {
+    font-size: 12px;
+  }
+  .edit80 .compact80 {
+    padding-inline: 12px;
+    gap: 7px;
+  }
+  .edit80 .compact80 .b79 {
+    padding-inline: 11px;
+  }
+  .edit80 .quick79 > button:first-child {
+    overflow: hidden;
+  }
+}
+@media (max-width: 519px) {
+  .edit80 .action80 .tools79 > .b79.save80 span,
+  .edit80 .action80 .tools79 > .b79.simulate80 span {
+    display: none;
+  }
+  .edit80 .action80 .tools79 > .b79.save80,
+  .edit80 .action80 .tools79 > .b79.simulate80 {
+    min-width: 39px;
+    min-height: 40px;
+  }
+  .edit80 .action80 h1 svg {
+    display: none;
+  }
+  .edit80 .action80 .tools79 > .b79 :is(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .edit80 .action80 .tools79 > .b79.problems80 {
+    padding-inline: 4px;
+  }
+  .edit80 .hist80 .icon79 {
+    width: 34px;
+    min-width: 34px;
+  }
+}
+@media (max-width: 370px) {
+  .edit80 .action80 .tools79,
+  .edit80 .hist80 {
+    gap: 1px;
+  }
+  .edit80 .action80 .back80 {
+    width: 31px;
+    min-width: 31px;
+  }
+  .edit80 .action80 .tools79 > .b79 {
+    min-width: 33px;
+  }
+  .edit80 .side80 .head80 {
+    padding-inline: 9px 5px;
+    gap: 3px;
+  }
+  .edit80 .side80 .head80 h2 {
+    font-size: 14px;
+  }
+  .edit80 .side80 .head80 .icon79 {
+    width: 33px;
+    min-width: 33px;
+  }
+  .edit80 .itemTools80:after {
+    display: none;
+  }
+  .edit80 .head80 .itemNo80 {
+    font-size: 11.8px;
+    min-width: auto;
+    padding-inline: 5px;
+  }
+  .edit80 .compact80 .b79 {
+    font-size: 12.6px;
+    padding-inline: 9px;
+  }
+  .edit80 .card80 .nodeHeader79 .nodeText79 b {
+    font-size: 13.5px;
+  }
+  .edit80 .side80 .foot80 {
+    padding-inline: 9px;
+  }
+  .edit80 .quick79 > button:first-child span {
+    font-size: 13px;
+  }
+}
+@media (max-height: 525px) and (max-width: 760px) {
+  .edit80.peek79 .side80 {
+    min-height: 0;
+    height: 100%;
+  }
+  .edit80 .head80 .tallBtn80 {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edit80 .switch80 > i:after,
+  .edit80 .switch80 > i {
+    transition: none;
+  }
+}
+
+@media (max-height: 525px) and (max-width: 760px) {
+  .edit80.peek79 .body79 .board79:has(.nameHere80) {
+    display: flex;
+    flex: 0 0 76px;
+  }
+  .edit80 .inspector79 .head80 .itemTools80 .b79:first-of-type,
+  .edit80 .inspector79 .head80 > .b79:not(.tallBtn80) {
+    display: inline-flex;
+  }
+  .edit80.peek79 .board79 .pane79 {
+    display: none;
+  }
+  .edit80 .fields80 .section80 {
+    padding-block: 10px;
+  }
+  .edit80 .side80 .head80 {
+    height: 41px;
+  }
+  .edit80 .side80 .foot80 {
+    padding-block: 5px;
+  }
+}
+
+.edit80 .sr80 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

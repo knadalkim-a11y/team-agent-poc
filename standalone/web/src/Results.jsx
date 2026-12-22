@@ -6,10 +6,10 @@ import { asText } from './actions.js'
 
 // Keep the row order and field labels captured at execution time. Values
 // displayed here are never copied into a new API request by the browser.
-export function Results({ result }) {
+export function Results({ result, initial }) {
   const [query, search] = useState('')
   const [page, jump] = useState(0)
-  if (result?.connections) return <Evidence results={result.connections} />
+  if (result?.connections) return <Evidence results={result.connections} initial={initial} />
   if (result?.preview)
     return (
       <section className="aResult">
