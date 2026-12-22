@@ -80,6 +80,16 @@ function dependencies(field) {
   const declared = typeof field.depends_on === 'string' ? [field.depends_on] : field.depends_on || []
   return [...new Set([...declared, ...links].filter(Boolean))]
 }
+export function inputsWithPrerequisites(fields, refs) {
+  const byId = new Map(fields.map((field) => [field.id, field]))
+  const included = new Set(refs.filter(Boolean))
+  // Set iteration visits newly added prerequisites once, even for shared parents.
+  for (const id of included) {
+    const field = byId.get(id)
+    if (field) for (const parent of dependencies(field)) included.add(parent)
+  }
+  return fields.filter((field) => included.has(field.id))
+}
 export function choiceInputs(field, all, values) {
   const inputs = []
   for (const key of dependencies(field)) {

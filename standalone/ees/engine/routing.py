@@ -389,6 +389,21 @@ def refresh(db, run_id):
     db.execute("UPDATE work_runs SET snapshot=? WHERE id=?", (_dump(snapshot), run_id))
 
 
+def _trial_inputs(fields, selected):
+    """Keep choice prerequisites in the form, never add them to the API request."""
+    by_id = {field["id"]: field for field in fields}
+    pending = [src.get("input") or src.get("table", {}).get("input") for src in selected["inputs"].values()]
+    included = set()
+    while pending:
+        key = pending.pop()
+        if key in included or key not in by_id:
+            continue
+        included.add(key)
+        parents = by_id[key].get("depends_on", [])
+        pending.extend([parents] if isinstance(parents, str) else parents)
+    return [field for field in fields if field["id"] in included]
+
+
 def scope_draft(service, db, groups, definition, scope, conditions):
     """Project external result ports to typed trial inputs on this snapshot only.
 
@@ -435,9 +450,8 @@ def scope_draft(service, db, groups, definition, scope, conditions):
                 op["method"] in api_http.READ_METHODS or attachments.analysis(op),
                 "조회 API만 시험할 수 있습니다.",
             )
-            fields = {v.get("input") or v.get("table", {}).get("input") for v in selected["inputs"].values()}
             node["api_connections"] = [selected]
-            node["inputs"] = [f for f in node.get("inputs", []) if f["id"] in fields]
+            node["inputs"] = _trial_inputs(node.get("inputs", []), selected)
             # Terminate the probe on this API, even if its parent job is a
             # branch. Whole-job checks and delivery rules belong to that job.
             node.update(route={"mode": "end"}, human_confirmation=False, local_result=True)

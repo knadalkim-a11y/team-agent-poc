@@ -208,3 +208,40 @@ def test_review_only_result_in_draft_and_run(app, provider):
     screenshot(page, "builder81-review")
     end_selected(page, "직접 가동 상태 확인", manual=True)
     assert hits == ["/ems/state?eqId=EQ-0007"]
+
+
+def test_one_api_can_load_dependent_choices_before_query(app, provider):
+    page, server = app
+    base, hits = provider
+    definition = incident(page, open_76(page, server, base))
+    definition["nodes"]["lookup"]["inputs"] = [
+        dict(id="site", name="사업장", type="text", required=True),
+        dict(id="other", name="별도 작업 메모", type="text", required=True),
+        dict(
+            id="system",
+            name="설비 시스템",
+            type="single",
+            depends_on="site",
+            options_source="common",
+            options_query={"kind": "systems"},
+            required=True,
+        ),
+        dict(id="eq", name="설비 ID", type="single", options=["EQ-0007"], depends_on=["system"], required=True),
+    ]
+    edit(page, definition)
+    button(page, "1.1 1번 설비 상태 조회 · 이 API만 조회")
+    panel = page.locator(".trial81 .entryForm78")
+    expect(panel).to_contain_text("사업장")
+    expect(panel).to_contain_text("설비 시스템")
+    expect(panel).not_to_contain_text("별도 작업 메모")
+    button(page, "실제 조회 준비", ".trial81")
+    button(page, "시험 시작")
+    expect(page.get_by_label("별도 작업 메모 *")).to_have_count(0)
+    expect(page.get_by_label("설비 시스템", exact=True)).to_be_disabled()
+    page.get_by_label("사업장 *").fill("S1")
+    page.get_by_label("설비 시스템 *").select_option(label="EMS")
+    page.get_by_label("설비 ID *").select_option(label="EQ-0007")
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    expect(page.locator(".c71-result")).to_contain_text("EQ-0007")
+    assert hits == ["/ems/state?eqId=EQ-0007"]

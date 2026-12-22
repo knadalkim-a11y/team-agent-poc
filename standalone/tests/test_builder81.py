@@ -312,3 +312,25 @@ async def test_separate_file_confirmation_only_for_the_selected_use(analysis_flo
     run = await read(c, run, "lookup", connection_id="log", confirm_file_send=True)
     assert len(hits) == 2 and hits[1][0] == "/ems/analyze" and hits[1][2].count(b"SYNTHETIC E104") == 1
     assert run["jobs"]["lookup"]["status"] == "completed"
+
+
+async def test_single_api_keeps_prerequisites_without_forwarding_them(flow):
+    c, hits, definition = flow
+    definition["nodes"]["lookup"]["inputs"] = [
+        dict(id="site", label="사업장", type="text", required=True),
+        dict(id="other", label="별도 작업 메모", type="text", required=True),
+        dict(id="unit", label="사업부", type="single", options=["U1"], depends_on="site", required=True),
+        dict(id="plant", label="공장", type="single", options=["P01"], depends_on=["unit"], required=True),
+    ]
+    draft = await send(c, "create_workflow", definition=definition, system_id="EMS")
+    window = secrets.token_urlsafe()
+    scope = {"kind": "api", "id": "lookup", "connection_id": "state"}
+    result = await send(c, "try_open", workflow_id=draft["workflow_id"], try_window=window, trial_scope=scope)
+    run = result["run"]
+    fields = run["definition"]["nodes"]["lookup"]["inputs"]
+    assert [field["id"] for field in fields] == ["site", "unit", "plant"]
+    run = await change(c, run, "save_inputs", inputs=dict(site="S1", unit="U1", plant="P01"), try_window=window)
+    await send(
+        c, "execute_job", job_id="lookup", run_id=run["id"], expected_revision=run["revision"], try_window=window
+    )
+    assert hits == ["/ems/equipment?plantCd=P01"]

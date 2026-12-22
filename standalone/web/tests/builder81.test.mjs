@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appendNode, blank, outline, readSequence } from '../src/actions.js'
+import { appendNode, blank, choiceInputs, outline, readSequence } from '../src/actions.js'
 import {
   alternatives,
   attachRoute,
@@ -226,4 +226,29 @@ test('A running graph can resume only the current read. Files, stale evidence an
     [first.id],
   )
   assert.equal(plan()[0].wait, true)
+})
+
+test('API rehearsal keeps only the chosen input and its transitive choice context in authored order', () => {
+  const { d, left } = setup()
+  left.inputs = [
+    { id: 'plant', type: 'text' },
+    { id: 'notes', type: 'text' },
+    { id: 'line', type: 'single', depends_on: 'plant' },
+    { id: 'asset', type: 'single', depends_on: ['line'] },
+  ]
+  left.api_connections[0].inputs.id = { input: 'notes' }
+  left.api_connections[1].inputs.code = { input: 'asset' }
+  const p = view(d)
+  const scope = boundary(p, { kind: 'api', key: left.id, connectionId: 'detail' })
+  const job = scope.list[0]
+  const fields = job.node.inputs
+  assert.deepEqual(
+    entryFields(p, job, scope).map((f) => f.id),
+    ['plant', 'line', 'asset'],
+  )
+  assert.deepEqual(choiceInputs(fields[1], fields, { plant: 'P01' }), { inputs: { plant: 'P01' } })
+  assert.deepEqual(choiceInputs(fields[2], fields, { line: 'L1' }), { inputs: { line: 'L1' } })
+  assert.equal(job.inputs.length, 1)
+  assert.equal(job.inputs[0].src.input, 'asset')
+  assert.equal(left.inputs.length, 4)
 })

@@ -1,4 +1,5 @@
 // Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
+import { inputsWithPrerequisites } from '../actions.js'
 import { argumentsFor, repeatPlan, rowsFromExample } from '../connections/preview.js'
 import { makeKey, screened, labelOf, match } from '../connections/plan.js'
 import { wireValues } from './contract.js'
@@ -8,14 +9,14 @@ export function onlyCall(job, connectionId) {
   const call = job?.calls.find((c) => c.l.id === connectionId)
   if (!call) throw Error('시험할 API 연결을 선택하세요.')
   const inputs = job.inputs.filter((a) => a.link.id === connectionId)
-  const refs = new Set(inputs.map((a) => a.src.input || a.src.table?.input).filter(Boolean))
+  const refs = inputs.map((a) => a.src.input || a.src.table?.input)
   return {
     ...job,
     calls: [call],
     inputs,
     node: {
       ...job.node,
-      inputs: (job.node.inputs || []).filter((f) => refs.has(f.id)),
+      inputs: inputsWithPrerequisites(job.node.inputs || [], refs),
       api_connections: [call.l],
     },
   }
