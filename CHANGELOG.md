@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 · 게시 절차에서 API별 데이터 흐름 확인
+
+[작업 흐름의 API 펼치기](https://github.com/knadalkim-a11y/team-agent-poc/commit/2c77487dacfa06494588cb66fd104fa4aa5f9b12)에서 한 호출을 누르면 같은 작업과 다른 작업의 입력 출처와 사용처가 해당 API 행에 연결된다. 상대 API를 따라가거나 한 필드만 볼 수 있다. 기존 편집·저장·실행 방식은 유지한다. [사용법](standalone/README.md#procedure-flow) · [화면 대조와 검증](evals/standalone-71-20261220.md#procedure-api-flow)
+
 ## 2026-12-21 · 76번 GSOP 작성과 사내 API 조회
 
 [76번 편집기와 서버](https://github.com/knadalkim-a11y/team-agent-poc/commit/358add913a3c81483662b8c76a63ea7e8268053c)에서 필요한 결과를 먼저 적고 사내 API의 실제 조회 조건과 반환 열을 확인해 작업에 연결한다. 입력 조합과 원본 행 중 반복 단위를 선택할 수 있다. 시험값은 실행 입력과 분리한다. 기존 계정·업무 데이터와 설치 경로를 유지하고 [서비스 허용 설정](standalone/README.md#live-api)은 운영 PC에서 관리한다. [화면 대조와 이전 버전 보존 검증](evals/standalone-76-20261221.md)
