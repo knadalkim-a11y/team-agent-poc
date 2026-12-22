@@ -8,7 +8,7 @@ from copy import deepcopy
 import pytest
 
 from ees.app import create_app
-from ees.engine import routing
+from ees.engine import api_http, routing
 from ees.engine.workspace import _copy_definition_nodes, definition_check
 from ees.install import install
 
@@ -359,7 +359,8 @@ async def test_evidence_files_private_ids_cannot_move_or_hide_in_definition(flow
     assert (await change(c, run, "close_run"))["status"] == "completed"
 
 
-async def test_analysis_requires_operator_path_and_explicit_send(flow, monkeypatch, provider):
+@pytest.fixture
+async def analysis_flow(flow, monkeypatch, provider):
     c, hits, definition = flow
     sid = (await send(c, "api_service_save", service={"name": "진단"}))["service"]["id"]
     base, _ = provider
@@ -378,8 +379,6 @@ async def test_analysis_requires_operator_path_and_explicit_send(flow, monkeypat
         fields=[{"path": "code", "label": "오류 코드"}, {"path": "report", "label": "보고서"}],
         result_path="items",
     )
-    for path in ("/../analyze", "/v1/./analyze", "/a//b", "/analyze?run=true", "/analyze/{part}"):
-        await send(c, "api_save", api=dict(api, url=path), status=400)
     op = (await send(c, "api_save", api=api))["api"]
     task = definition["nodes"]["lookup"]
     task.update(
@@ -395,6 +394,49 @@ async def test_analysis_requires_operator_path_and_explicit_send(flow, monkeypat
             )
         ],
     )
+    return c, hits, definition, grant, api
+
+
+@pytest.mark.parametrize("code", [422, 503, None])
+async def test_analysis_routes_only_on_confirmed_http_failure(analysis_flow, monkeypatch, code):
+    c, _, definition, grant, api = analysis_flow
+    grant["file_read_paths"] = ["/analyze"]
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({api["service_id"]: grant}))
+    nodes = definition["nodes"]
+    del nodes["collect"]
+    nodes["act"]["children"] = ["review"]
+    nodes["lookup"]["route"] = dict(mode="next", connection_id="log", next="", empty="", fail="review")
+
+    def exchange(origin, method, path, headers, body):
+        assert method == "POST" and path == "/ems/analyze" and b"SYNTHETIC E104" in body
+        if code is None:
+            raise api_http.WorkflowError("api_io_unknown", "응답을 확인할 수 없습니다.")
+        return code, b""
+
+    monkeypatch.setattr(api_http, "_exchange", exchange)
+    run = await start(c, definition, None)
+    run = await change(c, run, "save_inputs", inputs={"attachments": [await upload(c, run)]})
+    run = await read(c, run, "lookup", status=400, confirm_file_send=True)
+    request = run["attempts"][0]["result"]["connections"][0]["requests"][0]
+    if code is None:
+        assert request["status"] == "unknown"
+        assert run["path"]["current"] == "lookup" and not run["path"]["handled"]
+    else:
+        assert request["status"] == "failed" and request["http_status"] == code
+        assert run["path"]["current"] == "review" and run["path"]["handled"] == ["lookup"]
+
+
+def test_write_post_server_error_stays_unknown():
+    result = api_http._project_response({"method": "POST", "inputs": []}, [], "POST", 503, b"", (), {})
+    assert result["status"] == "unknown"
+
+
+async def test_analysis_requires_operator_path_and_explicit_send(analysis_flow, monkeypatch):
+    c, hits, definition, grant, api = analysis_flow
+    sid = api["service_id"]
+    for path in ("/../analyze", "/v1/./analyze", "/a//b", "/analyze?run=true", "/analyze/{part}"):
+        await send(c, "api_save", api=dict(api, url=path), status=400)
+    task = definition["nodes"]["lookup"]
     run = await start(c, one_job(definition, "lookup", task), None)
     first, second = await upload(c, run), await upload(c, run, "점검.txt")
     run = await change(c, run, "save_inputs", inputs={"attachments": [first, second]})

@@ -177,9 +177,13 @@ function xml(s) {
   need(!tag(doc, 'parsererror'))
   return doc
 }
-function cellFormat(fmt) {
+function cellFormat(fmt, formats) {
   const id = Number(fmt.getAttribute('numFmtId'))
-  return { id }
+  const custom = formats.get(id) || ''
+  // Colour, locale and condition directives, literal text, padding and
+  // escaped characters are not date tokens (for example [Red]0.00\d).
+  const tokens = custom.replace(/[\\_*].|"[^"]*"|\[[^[\]]*\]/g, '')
+  return { id, custom, date: /[yd]/i.test(tokens) }
 }
 function formatExcel(n, fmt, epoch1904) {
   if (/^0{2,32}$/.test(fmt?.custom || '') && /^\d+$/.test(n)) return n.padStart(fmt.custom.length, '0')
@@ -188,7 +192,7 @@ function formatExcel(n, fmt, epoch1904) {
     ([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58].includes(
       fmt?.id,
     ) ||
-      /[yd]/i.test((fmt?.custom || '').replace(/"[^"]*"/g, '')))
+      fmt?.date)
   ) {
     const t = Number(n)
     if (t > 0 && t < 2957000) {
@@ -198,7 +202,7 @@ function formatExcel(n, fmt, epoch1904) {
   }
   return n
 }
-export async function unbook(bytes) {
+export async function unbook(bytes, { preview = false } = {}) {
   const read = await unzipBook(bytes)
   const wb = xml(await read('xl/workbook.xml')),
     rel = xml(await read('xl/_rels/workbook.xml.rels'))
@@ -225,18 +229,17 @@ export async function unbook(bytes) {
         ]),
       )
     const xfs = tag(doc, 'cellXfs')
-    if (xfs)
-      fmts = nodes(xfs, 'xf').map((x) => {
-        const f = cellFormat(x)
-        return { ...f, custom: formats.get(f.id) }
-      })
+    if (xfs) fmts = nodes(xfs, 'xf').map((x) => cellFormat(x, formats))
   }
   const sheets = []
   const visible = nodes(wb, 'sheet').filter(
     (s) => !['hidden', 'veryHidden'].includes(s.getAttribute('state')),
   )
-  need(visible.length > 0 && visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
-  for (const sheet of visible) {
+  need(visible.length > 0, '표시할 수 있는 시트가 없습니다.')
+  if (!preview) need(visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
+  // An attachment retains its original bytes. Bound only the visible sample,
+  // keeping ZIP, XML and macro checks common to both operations.
+  for (const sheet of preview ? visible.slice(0, 1) : visible) {
     const target = rels.get(
       sheet.getAttribute('r:id') ||
         sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'),
@@ -247,6 +250,7 @@ export async function unbook(bytes) {
       formulas = []
     for (const r of nodes(doc, 'row')) {
       const i = Number(r.getAttribute('r') || rows.length + 1) - 1
+      if (preview && i >= 20) break
       const cells = nodes(r, 'c')
       if (!cells.length) continue
       need(Number.isInteger(i) && i >= 0 && i <= LIMIT, tooLarge)
@@ -256,6 +260,7 @@ export async function unbook(bytes) {
         const chars = ref.match(/^[A-Z]+/)?.[0] || ''
         let j = 0
         for (const ch of chars) j = j * 26 + ch.charCodeAt(0) - 64
+        if (preview && j > MAXCOL) continue
         need(j > 0 && j <= MAXCOL, tooLarge)
         const type = c.getAttribute('t'),
           str = tag(c, 'v')?.textContent || ''
@@ -268,7 +273,7 @@ export async function unbook(bytes) {
         else if (type === 'b') val = str === '1' ? 'TRUE' : 'FALSE'
         else if (!type || type === 'n') val = formatExcel(str, fmts[Number(c.getAttribute('s'))], is1904)
         else val = str
-        row[j - 1] = checkCell(val.trim())
+        row[j - 1] = preview ? val.trim().slice(0, 2000) : checkCell(val.trim())
       }
       rows[i] = Array.from(row, (v) => v ?? '')
     }
@@ -314,13 +319,7 @@ export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx']
     need(f.size > 0 && f.size <= MAX, '빈 파일은 사용할 수 없습니다. 파일당 3 MB 이하만 선택해 주세요.')
     const bytes = new Uint8Array(await f.arrayBuffer())
     const info = { name: f.name, size: f.size }
-    if (t === 'xlsx')
-      info.preview = (await unbook(bytes)).map((s) => ({
-        name: s.name,
-        rows: s.rows.slice(0, 20),
-        total: s.rows.length,
-        omitted: s.formulas.length,
-      }))
+    if (t === 'xlsx') info.preview = await unbook(bytes, { preview: true })
     else {
       const str = textBytes(bytes)
       info.codes = [...new Set(str.match(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi) || [])]

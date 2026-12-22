@@ -523,9 +523,12 @@ async def invoke_http(
 def _project_response(operation, outputs, method, status, raw, secrets, observation, *, discover=False):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
+        # A permitted file analysis uses multipart POST for a read. Transport
+        # failures never reach this point and still have an unknown outcome.
+        read_only = method in READ_METHODS or attachments.analysis(operation)
         return {
             **result,
-            "status": "failed" if method in READ_METHODS or 400 <= status < 500 else "unknown",
+            "status": "failed" if read_only or 400 <= status < 500 else "unknown",
             "error": {"code": "api_http_error"},
         }
     fields = operation.get("fields", [])

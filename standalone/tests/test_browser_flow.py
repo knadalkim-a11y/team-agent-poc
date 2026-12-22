@@ -342,7 +342,7 @@ def test_live_selected_route(app, provider, normal):
     screenshot(page, "flow-full-" + str(normal))
 
 
-def review_book():
+def review_book(extra_rows=""):
     """Two compressed sheets. The cached value of the formula must never be used."""
     from io import BytesIO
     from zipfile import ZIP_DEFLATED, ZipFile
@@ -360,7 +360,26 @@ def review_book():
         <Relationship Id="rId1" Target="worksheets/sheet1.xml"/>
         <Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>""",
         )
-        z.writestr("xl/worksheets/sheet1.xml", "<worksheet><sheetData/></worksheet>")
+        z.writestr(
+            "xl/styles.xml",
+            r"""<styleSheet><numFmts>
+            <numFmt numFmtId="164" formatCode="[Red]0.00"/>
+            <numFmt numFmtId="165" formatCode="0.00\d"/>
+            <numFmt numFmtId="166" formatCode="[Blue]yyyy-mm-dd"/>
+            <numFmt numFmtId="167" formatCode='0.00 "day"'/>
+            </numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="165"/>
+            <xf numFmtId="166"/><xf numFmtId="167"/></cellXfs></styleSheet>""",
+        )
+        z.writestr(
+            "xl/worksheets/sheet1.xml",
+            f"""<worksheet><sheetData>
+            <row r="1"><c r="A1" t="inlineStr"><is><t>설비 ID</t></is></c></row>
+            <row r="2"><c r="A2" s="1"><v>42.5</v></c></row>
+            <row r="3"><c r="A3" s="2"><v>45.7</v></c></row>
+            <row r="4"><c r="A4" s="3"><v>45292</v></c></row>
+            <row r="5"><c r="A5" s="4"><v>109</v></c></row>
+            {extra_rows}</sheetData></worksheet>""",
+        )
         z.writestr("xl/sharedStrings.xml", "<sst><si><t>설비 ID</t></si><si><t>EQ-0007</t></si></sst>")
         z.writestr(
             "xl/worksheets/sheet2.xml",
@@ -376,6 +395,34 @@ def review_book():
         "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "buffer": stream.getvalue(),
     }
+
+
+def test_original_xlsx_preview_is_bounded_but_uploaded_bytes_are_intact(app):
+    from .test_browser import ADMIN, login
+    from .test_flow78 import files, one_job
+
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".app").wait_for()
+    definition = procedure("unused", "unused")
+    task = definition["nodes"]["review"]
+    task["inputs"] = [dict(files("evidence"), extensions=["xlsx"])]
+    start_live(page, server, one_job(definition, "review", task))
+    original = review_book(
+        '<row r="6"><c r="AY6" t="str"><v>outside-columns</v></c></row>'
+        '<row r="21"><c r="A21" t="str"><v>outside-preview</v></c></row>'
+        '<row r="502"><c r="A502" t="str"><v>outside-table</v></c></row>'
+    )
+    page.locator(".fileField78 input[type=file]").set_input_files(original)
+    preview = page.locator(".staged78 pre")
+    expect(preview).to_contain_text("설비 ID")
+    expect(preview).not_to_contain_text("outside-")
+    button(page, "회차에 첨부")
+    page.get_by_label("점검표.xlsx 받기").wait_for()
+    button(page, "입력 저장")
+    with page.expect_download() as proof:
+        page.get_by_label("점검표.xlsx 받기").click()
+    assert proof.value.path().read_bytes() == original["buffer"]
 
 
 def test_gsop_from_empty_editor(app, provider):
@@ -435,7 +482,14 @@ def test_gsop_from_empty_editor(app, provider):
     assert not hits
     button(page, "수행 준비")
     button(page, "업무 시작", ".aPrep")
-    page.locator(".fileField78 input[type=file]").set_input_files(review_book())
+    picker = page.locator(".fileField78 input[type=file]")
+    picker.set_input_files(review_book('<row r="502"><c r="A502"><v>1</v></c></row>'))
+    expect(page.locator(".fileField78")).to_contain_text("500행")
+    picker.set_input_files(review_book())
+    expect(page.get_by_label("2행 설비 ID")).to_have_value("42.5")
+    expect(page.get_by_label("3행 설비 ID")).to_have_value("45.7")
+    expect(page.get_by_label("4행 설비 ID")).to_have_value("2024-01-01")
+    expect(page.get_by_label("5행 설비 ID")).to_have_value("109")
     page.get_by_label("시트", exact=True).select_option(label="점검")
     page.get_by_label("열 이름이 있는 행", exact=True).select_option("2")
     expect(page.get_by_label("3행 설비 ID")).to_have_value("EQ-0007")

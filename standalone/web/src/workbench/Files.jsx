@@ -419,6 +419,9 @@ export function FileField({ run, bridge, field, value, change, tablePreview, rea
                   <summary>
                     {f.name} · {sizeLabel(f.size)}
                   </summary>
+                  {f.preview && (
+                    <small>첫 시트의 20행·50열까지만 표시합니다. 원본 전체가 첨부됩니다.</small>
+                  )}
                   <pre>{f.excerpt || f.preview?.[0].rows.map((r) => r.join(' · ')).join('\n')}</pre>
                 </details>
               ))}
