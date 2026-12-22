@@ -1,0 +1,411 @@
+/* Stable inspector. All changes are local until draft save. */
+.edit80 .side80 .head80 {
+  gap: 8px;
+  padding-inline: 19px 12px;
+}
+.edit80 .head80 h2 {
+  white-space: nowrap;
+}
+.edit80 .head80 .itemNo80 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  min-width: 29px;
+  background: var(--sky);
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--blue);
+}
+.edit80 .itemTools80 {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.edit80 .itemTools80:after {
+  content: '';
+  background: var(--line);
+  width: 1px;
+  height: 16px;
+  margin-left: 6px;
+}
+.edit80 .head80 .b79.icon79 {
+  width: 31px;
+  min-height: 31px;
+  height: 31px;
+}
+.edit80 .head80 .remove80:hover {
+  background: var(--softred);
+  color: var(--danger);
+}
+.edit80 .side80 .fields80 {
+  --space: 18px;
+  --gap: 13px;
+  padding: 0 20px 12px;
+  scroll-padding-block: 15px;
+  scrollbar-gutter: stable;
+}
+.edit80 .fields80 > * + * {
+  margin-top: 0;
+}
+.edit80 .fields80 .section80 {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap);
+  padding: var(--space) 0;
+}
+.edit80 .fields80 .section80 + .section80 {
+  border-top: 1px solid var(--hair);
+}
+.edit80 .fields80 .section80 > * {
+  flex: none;
+}
+.edit80 .fields80 :is(h3, .field80 > label) em {
+  margin-left: 3px;
+  color: var(--blue);
+  font-size: 13.1px;
+  font-weight: 650;
+}
+.edit80 .fields80 .b79:not(.icon79) {
+  font-size: 13px;
+  font-weight: 610;
+}
+.edit80 .fields80 .fieldHead80 .b79 {
+  min-height: 30px;
+  padding: 4px 8px;
+  margin-right: 0;
+  gap: 4px;
+  color: var(--blue);
+}
+.edit80 .fieldHead80,
+.edit80 .switch80 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.edit80 .field80 {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.edit80 .field80:has(label) .select80,
+.edit80 .select80 {
+  position: relative;
+  width: 100%;
+}
+.edit80 .select80 svg {
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 7px);
+  color: var(--muted);
+  pointer-events: none;
+}
+.edit80 .fields80 :is(input:not([type='checkbox']), textarea, select) {
+  font-size: 13.7px;
+  font-weight: 490;
+  letter-spacing: -0.014em;
+  font-family: inherit;
+  color: var(--ink);
+}
+.edit80 .field80 :is(input, select, textarea),
+.edit80 .checks80 input {
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  padding: 8px 11px;
+  width: 100%;
+  min-height: 39px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px #14264c04;
+}
+.edit80 .field80 textarea {
+  display: block;
+  resize: vertical;
+  min-height: 56px;
+  max-height: 260px;
+  line-height: 1.55;
+}
+.edit80 .field80 select {
+  appearance: none;
+  padding-right: 29px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edit80 .rename80 input {
+  font-size: 15px !important;
+  font-weight: 625 !important;
+}
+.edit80 .field80 :is(input, select, textarea):hover,
+.edit80 .checks80 input:hover {
+  border-color: #a1b4d3;
+}
+.edit80 .fields80 .field80 :is(input, select, textarea):focus,
+.edit80 .checks80 input:focus {
+  border-color: #356cf4;
+  box-shadow: 0 0 0 3px #e2ecff;
+  outline: none;
+}
+.edit80 .field80 input[aria-invalid='true'] {
+  border-color: #d99b55;
+}
+.edit80 .fields80 .muted80,
+.edit80 .muted80,
+.edit80 .fields80 small {
+  color: var(--muted);
+  font-size: 12.8px;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+}
+.edit80 .choices80 {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.edit80 .choices80 > button {
+  border-radius: 8px;
+  min-height: 36px;
+  flex: 1;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--control);
+  padding: 7px 8px;
+  font-size: 13px;
+  font-weight: 585;
+  line-height: 1.3;
+}
+.edit80 .fieldHead80 + .choices80 {
+  margin-top: 7px;
+}
+.edit80 .section80 > .fieldHead80 + .choices80 {
+  margin-top: 0;
+}
+.edit80 .links80 {
+  display: grid;
+  gap: 3px;
+}
+.edit80 .fields80 .services80 {
+  gap: 9px;
+  padding-top: calc(var(--space) - 4px);
+}
+.edit80 .fields80 .services80 .fieldHead80 .b79.addApi80 {
+  margin-right: 0;
+  background: var(--tint);
+  color: var(--blue);
+  border-color: #cfdeff;
+  gap: 4px;
+  padding: 5px 9px;
+}
+.edit80 .services80 .fieldHead80 .b79.addApi80:hover {
+  background: #e5eeff;
+  border-color: #a6bfff;
+}
+.edit80 .row80 {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13.3px;
+  color: var(--text);
+  background: var(--wash);
+}
+.edit80 .row80:hover,
+.edit80 .row80:focus-visible {
+  background: var(--sky);
+  color: var(--blue);
+}
+.edit80 .row80 b {
+  flex: 1;
+  font-weight: 595;
+}
+.edit80 .row80 i {
+  color: var(--muted);
+  min-width: 18px;
+  text-align: center;
+  font-size: 11.8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.edit80 .row80 small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  max-width: 43%;
+}
+.edit80 .row80 svg {
+  color: var(--muted);
+}
+.edit80 .row80.warn80 small,
+.edit80 .row80.warn80 small svg {
+  color: var(--warn);
+}
+.edit80 .confirmRow80 {
+  padding-top: 5px;
+}
+.edit80 .switch80 {
+  width: 100%;
+  min-height: 37px;
+  text-align: left;
+  border-radius: 7px;
+}
+.edit80 .switch80 > span,
+.edit80 .toNext80 > span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.edit80 .switch80 small {
+  font-size: 12.7px;
+  line-height: 1.45;
+}
+.edit80 .switch80 > i {
+  display: block;
+  flex: none;
+  width: 35px;
+  height: 21px;
+  border-radius: 14px;
+  padding: 3px;
+  background: #8294af;
+  transition: background 0.15s;
+}
+.edit80 .switch80 > i:after {
+  content: '';
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #001b5020;
+  transition: transform 0.15s;
+}
+.edit80 .switch80[aria-checked='true'] > i {
+  background: var(--accent);
+}
+.edit80 .switch80[aria-checked='true'] > i:after {
+  transform: translateX(14px);
+}
+.edit80 .switch80:hover:not([aria-disabled='true']) b {
+  color: var(--blue);
+}
+.edit80 .switch80[aria-disabled='true'] {
+  cursor: default;
+}
+.edit80 .switch80 > em {
+  background: var(--mint);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 625;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.edit80 .checks80 li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 7px;
+}
+.edit80 .checks80 li > span {
+  min-width: 17px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.edit80 .checks80 li > .b79 {
+  width: 30px;
+}
+.edit80 .toNext80 {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px;
+  align-items: center;
+  background: #f6f8fc;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  color: var(--text);
+}
+.edit80 .toNext80.cond80 {
+  background: #f8f7ff;
+  border-color: #e2dffd;
+  color: var(--violet);
+}
+.edit80 .toNext80.cond80 b {
+  color: var(--violet);
+}
+.edit80 .toNext80 small {
+  font-size: 12.8px;
+}
+.edit80 .toNext80 i {
+  color: var(--blue);
+  font-size: 12.3px;
+  font-weight: 610;
+}
+.edit80 .toNext80.cond80 i {
+  color: var(--violet);
+}
+.edit80 .toNext80:hover {
+  background: var(--tint);
+  border-color: #c5d7fc;
+}
+.edit80 .wide80 {
+  width: 100%;
+  color: var(--text);
+}
+.edit80 .notice80,
+.edit80 .warning80 {
+  padding: 11px 12px;
+  color: var(--slate);
+  font-size: 13px;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  border-radius: 8px;
+  background: var(--wash);
+}
+.edit80 .notice80 {
+  font-size: 12.8px;
+  color: var(--muted);
+}
+.edit80 .warning80 {
+  background: #fff7ec;
+  color: var(--warn);
+}
+.edit80 .fields80 > .warning80:first-child {
+  margin-top: 14px;
+}
+.edit80 .warning80 p {
+  color: inherit;
+  font-size: 12.6px;
+  line-height: 1.5;
+}
+.edit80 .warning80 p + p {
+  margin-top: 4px;
+}
+.edit80 .foot80 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.edit80 .foot80 .b79 {
+  flex: 1;
+  min-height: 40px;
+  font-size: 13.6px;
+}
+.edit80 .fields80 .search79 {
+  width: 100%;
+}

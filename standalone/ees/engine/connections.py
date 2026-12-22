@@ -453,6 +453,9 @@ class ReadGroup:
         self.records = []
         self.sources = {}
         self.previous = {}
+        self.prefix = []
+        self.resume_id = None
+        self.single = False
 
     def resolve(self, db, actor, groups):
         operations = []
@@ -529,6 +532,66 @@ class ReadGroup:
                     "result_hash": fingerprint,
                 }
         self.records = [row for row, _, _ in records.values()]
+
+    def prepare(self, db, run, actor_id, requested, options):
+        """Pin one eligible use, or resume the remaining reads of this job.
+
+        Called inside the attempt transaction, after request-id replay. The
+        client supplies an id only, never cached rows, a cursor or arguments.
+        """
+        prior = db.execute(
+            """SELECT a.* FROM work_jobs j JOIN work_attempts a
+            ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
+            WHERE j.run_id=? AND j.job_id=? AND j.status='api_pending'""",
+            (run["id"], self.job["id"]),
+        ).fetchone()
+        if prior:
+            before = json.loads(prior["snapshot"])
+            current = self.service._work_snapshot(db, run, self.job["id"])
+            saved = json.loads(prior["result"])
+            prefix = saved.get("connections", [])
+            _require(
+                prior["actor_id"] == actor_id,
+                "앞 API를 수행한 담당자만 계속할 수 있습니다.",
+                "evidence_access_required",
+            )
+            _require(
+                prior["status"] == "api_pending"
+                and saved.get("status") == "api_pending"
+                and self.runtime._retry_sources_match(db, run, current, before, prior["id"])
+                and before.get("argument_sources") == self.sources
+                and {k: x.get("source") for k, x in before.get("options", {}).items()}
+                == {k: x.get("source") for k, x in (options or {}).items()}
+                and 0 < len(prefix) < len(self.links)
+                and saved.get("next_connection_id") == self.links[len(prefix)]["id"]
+                and all(
+                    row.get("status") in ("succeeded", "skipped")
+                    and all(row.get(key) == link[key] for key in ("id", "operation_id", "version"))
+                    for row, link in zip(prefix, self.links)
+                ),
+                "앞 API의 입력이나 결과가 변경되었습니다. 작업을 다시 확인하세요.",
+                "result_source_changed",
+            )
+            self.prefix = prefix
+            self.resume_id = prior["id"]
+        if requested is not None:
+            _require(
+                self.links[len(self.prefix)]["id"] == requested,
+                "현재 순서의 API만 수행할 수 있습니다. 작업 흐름에서 다음 API를 선택하세요.",
+                "api_order_required",
+            )
+            self.single = True
+
+    def sends_file(self):
+        files = {
+            f["id"] for f in self.job.get("inputs", []) if f["type"] == "files" and f.get("purpose") == "analysis"
+        }
+        pending = self.links[len(self.prefix) :]
+        return any(
+            source.get("input") in files
+            for link in (pending[:1] if self.single else pending)
+            for source in link["inputs"].values()
+        )
 
     def guard(self, db, actor, groups, attempt):
         run = self.service._work_run(db, actor, groups, attempt["run_id"], write=True)
@@ -649,11 +712,23 @@ class ReadGroup:
             "count": 0,
             "call_count": 0,
         }
+        if self.prefix:
+            result.update(continued_from=self.resume_id, reused_connections=len(self.prefix))
         responses = []
         for pos, link in enumerate(self.links):
             actor, _, groups = await self.runtime._actor(actor)
             with self.service._db() as db:
                 op = self.guard(db, actor, groups, attempt)[pos]
+            if pos < len(self.prefix):
+                data = self.prefix[pos]
+                history.append(data)
+                result["call_count"] += len(data["requests"])
+                result["count"] += data["count"]
+                if data["count"]:
+                    result["completeness"] = "complete"
+                available[(self.job["id"], link["id"])] = data
+                responses.append((link, op, data["items"]))
+                continue
             data = {
                 "id": link["id"],
                 "operation_id": op["id"],
@@ -763,5 +838,12 @@ class ReadGroup:
                 )
             available[(self.job["id"], link["id"])] = data
             responses.append((link, op, data["items"]))
+            if self.single and pos + 1 < len(self.links):
+                result.update(
+                    status="api_pending",
+                    completeness="incomplete",
+                    next_connection_id=self.links[pos + 1]["id"],
+                )
+                return clean(result)
         result = check_read_outputs(self.job, result, responses)
         return clean(result)

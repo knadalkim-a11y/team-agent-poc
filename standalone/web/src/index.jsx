@@ -30,9 +30,9 @@ import Atlas from './Atlas.jsx'
 import Guide from './Guide.jsx'
 import Tools from './Tools.jsx'
 import Records from './Records.jsx'
-import Studio from './Studio.jsx'
 import ToolForm from './ToolForm.jsx'
-import Perform from './Perform.jsx'
+const Studio = React.lazy(() => import('./Studio.jsx'))
+const Perform = React.lazy(() => import('./Perform.jsx'))
 const menus = [
   ['map', '업무 지도', MapIcon],
   ['guide', '업무 절차', PanelsTopLeft],
@@ -311,7 +311,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const [compact, setCompact] = useState(null)
   // Focusing a procedure must not change the navigation choice on other screens.
   const [guideCompact, setGuideCompact] = useState(true)
-  const viewingGuide = route.space === 'guide' && !action
+  const viewingGuide = (route.space === 'guide' && !action) || ['work', 'trial'].includes(action?.kind)
   const [drawer, setDrawer] = useState(false)
   const node = useRef(),
     request = useRef()
@@ -563,11 +563,19 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             </div>
           )}
           {ready && action && !toolForm ? (
-            running ? (
-              <Perform key={action.key} {...editor} />
-            ) : (
-              <Studio key={action.key} {...editor} />
-            )
+            <React.Suspense
+              fallback={
+                <div role="status" className="pending">
+                  작업 흐름을 여는 중입니다.
+                </div>
+              }
+            >
+              {running ? (
+                <Perform key={action.key} {...editor} />
+              ) : (
+                <Studio key={action.key} {...editor} />
+              )}
+            </React.Suspense>
           ) : ready ? (
             <>
               {!liveBookmark && <Screen key={route.space} />}

@@ -29,6 +29,7 @@ import {
   requiredChecks,
   executionModel,
   currentRequest,
+  nextReadId,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
@@ -47,7 +48,7 @@ const permissionReasons = {
   run_closed: '종료된 회차입니다.',
   run_readonly: '이 회차는 읽기 전용입니다.',
 }
-function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
+function Evidence({ attempt, run, pick, all, item, choose, actor, recheck, activeApi }) {
   if (!item) return null
   const result = item.result
   const snapshot = item.snapshot || {}
@@ -117,7 +118,7 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
       )}
       {result &&
         !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
-          <Results key={item.id} result={result} />
+          <Results key={item.id + (activeApi || '')} result={result} initial={activeApi} />
         )}
       {item.evidence_access ? (
         <div className="row wrap">
@@ -144,6 +145,36 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck }) {
     </div>
   )
 }
+function ReviewSource({ run, source, item, pick }) {
+  const saved = item?.snapshot?.prerequisite_sources?.[source.job_id]
+  const prior = run.jobs[source.job_id]
+  const attemptId = saved?.attempt_id || (!item && prior?.current_attempt)
+  const attempt = attemptId && run.attempts.find((a) => a.id === attemptId && a.job_id === source.job_id)
+  // A reference is only a pointer. Ordinary run evidence visibility still
+  // applies, including earlier attempts and an actor who has lost access.
+  const result =
+    (saved?.status || prior?.status) === 'completed' &&
+    !attempt?.evidence_access &&
+    attempt?.result?.connections?.find((c) => c.id === source.connection_id)
+  return (
+    <section className="aList reviewSource81">
+      <b>함께 볼 이전 결과</b>
+      <button className="link" onClick={() => pick(source.job_id, attemptId || '')}>
+        {run.definition.nodes[source.job_id]?.name}
+      </button>
+      {result ? (
+        <Results key={attemptId} result={{ connections: [result] }} />
+      ) : (
+        <p className="aHint">
+          {attempt?.evidence_access
+            ? '이 계정에서 볼 수 없는 원본입니다.'
+            : '앞 작업의 확정된 결과가 없습니다.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
 function Operation({ node, run, flow, pick, op, job }) {
   const b = node.api_binding
   return (
@@ -199,6 +230,7 @@ function Operation({ node, run, flow, pick, op, job }) {
 
 export default function Task({
   selected,
+  target,
   continuous,
   sequence,
   stopSequence,
@@ -236,7 +268,7 @@ export default function Task({
   const paper = useRef()
   useEffect(() => {
     paper.current?.scrollTo(0, 0)
-  }, [node.id])
+  }, [node.id, target?.mode, target?.api])
   const [intent, setIntent] = useState(null)
   const [attemptBase, setBase] = useState(job?.current_attempt)
   const fields = (node.inputs || []).filter((f) => (f.scope || 'run') === 'run')
@@ -251,6 +283,12 @@ export default function Task({
   const attempt = attempts.find((a) => a.id === job?.current_attempt)
   const item = attempts.find((a) => a.id === focus) || attempt || attempts.at(-1)
   const past = item?.id !== attempt?.id
+  const single = linked.find((l) => l.id === target?.api)
+  const paused = job?.status === 'api_pending'
+  const nextId = nextReadId(job, linked, attempt)
+  const nextLink = linked.find((l) => l.id === nextId)
+  const canStep = !single || single.id === nextId
+  const stageOnly = target?.mode === 'stage'
   const human = (node.mode || 'human') === 'human'
   const change = node.result_block === 'change_request'
   const custom = node.judgments ?? run.definition.judgments
@@ -311,13 +349,16 @@ export default function Task({
       if (stale || (changedAttempt && locks.dirty))
         throw Error('회차가 변경되었습니다. 현재 결과를 다시 확인하세요.')
       const ref = { action, job_id: node.id, ...extra }
-      await send(ref)
+      const { attempt: receipt } = await send(ref)
       clear()
       focusAttempt('')
       request.setNotice(
         {
           save_inputs: '입력을 저장했습니다.',
-          execute_job: '실행 결과를 확인하세요.',
+          execute_job:
+            receipt?.status === 'api_pending'
+              ? '조회 결과를 저장했습니다. 다음 API를 이어서 수행할 수 있습니다.'
+              : '실행 결과를 확인하세요.',
           release_task: '맡기를 해제했습니다. 저장된 판정은 유지됩니다.',
           human_confirm: '판정을 기록했습니다.',
           decide: '판정을 기록했습니다.',
@@ -559,9 +600,26 @@ export default function Task({
               })}
             </div>
           )}
+          {node.review_source && job.status !== 'excluded' && (
+            <ReviewSource run={run} source={node.review_source} item={item} pick={pick} />
+          )}
           {linked.length > 0 && (
             <section className="u71-runinfo">
               <h3>연결된 API · {linked.length}개</h3>
+              {paused && nextLink && (
+                <p>
+                  앞선 조회 결과를 사용합니다. 다음 순서는{' '}
+                  <b>{connName(nextLink, pin(available, nextLink))}</b>입니다.
+                </p>
+              )}
+              {single && !canStep && !paused && nextLink && (
+                <p>먼저 {connName(linked[0], pin(available, linked[0]))}을 수행하세요.</p>
+              )}
+              {single && (
+                <button className="link" onClick={() => pick(node.id)}>
+                  작업 전체 보기
+                </button>
+              )}
               <ol className="c71-chain-list">
                 {linked.map((link, index) => {
                   const operation = pin(available, link)
@@ -570,7 +628,7 @@ export default function Task({
                     flow.jobs.findIndex((j) => j.node.id === node.id),
                   )
                   return (
-                    <li key={link.id}>
+                    <li key={link.id} aria-current={single?.id === link.id ? 'step' : undefined}>
                       <span>{index + 1}</span>
                       <div>
                         <b>{connName(link, operation)}</b>
@@ -715,6 +773,7 @@ export default function Task({
           {item && (
             <Evidence
               {...{ attempt, run, pick, item }}
+              activeApi={single?.id}
               actor={data.actor_id}
               recheck={locks.dirty ? undefined : () => request.run(() => read(run.id, true))}
               choose={(id) => {
@@ -996,78 +1055,117 @@ export default function Task({
             </button>
           ) : (
             continuous &&
+            !single &&
             canDo &&
-            !attempt && (
+            (!attempt || paused) && (
               <button
                 className="btn"
                 disabled={request.pending || offline || locks.dirty || stale}
                 onClick={continuous}
               >
-                연속 조회
+                {stageOnly ? '이 단계만 수행' : '연속 조회'}
               </button>
             )
           )}
-          {!sequence && !human && !change && canDo && job.can_execute && (
+          {!sequence && nextLink && !canStep && canDo && job.can_execute && (
             <button
-              className={'btn ' + (!attempt || job.result_stale ? 'primary' : '')}
-              disabled={
-                needsModel ||
-                !saved ||
-                request.pending ||
-                stale ||
-                locks.dirty ||
-                job.tool_connection_required
-              }
-              onClick={async () => {
-                if (
-                  attempt &&
-                  !(await ask(
-                    '작업을 다시 실행할까요?',
-                    '“' + node.name + '”을 새로 실행합니다. 이전 시도와 판정은 기록에 남습니다.',
-                    '다시 실행',
-                  ))
-                )
-                  return
-                const uploads = fields.filter((f) => f.type === 'files' && f.purpose === 'analysis')
-                if (
-                  uploads.length &&
-                  !(await ask(
-                    '원본 파일을 분석 API로 보낼까요?',
-                    uploads
-                      .map((f) => {
-                        const op = pin(
-                          available,
-                          linked.find((l) => l.id === f.source?.api_connection_id) || linked[0],
-                        )
-                        return (
-                          (op?.name || node.name) +
-                          ' · ' +
-                          (op?.url || '') +
-                          ' · ' +
-                          (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
-                        )
-                      })
-                      .join(' / ') + ' · 회차에 실제 전송 기록이 남습니다.',
-                    '파일 전송 및 분석',
-                  ))
-                )
-                  return
-                execute('execute_job', {
-                  ...(uploads.length ? { confirm_file_send: true } : {}),
-                  ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
-                })
-              }}
+              className="btn primary"
+              disabled={request.pending || offline || locks.dirty}
+              onClick={() => pick(node.id, '', { mode: 'api', api: nextId })}
             >
-              <Play size={15} />
-              {attempt
-                ? '다시 실행'
-                : linked.length
-                  ? '연결된 API 실행'
-                  : binding
-                    ? 'API 실행'
-                    : '작업 실행'}
+              {paused ? '다음 API 열기' : '첫 API 열기'} <ArrowRight size={15} />
             </button>
           )}
+          {!sequence &&
+            !human &&
+            !change &&
+            canDo &&
+            job.can_execute &&
+            canStep &&
+            !(stageOnly && continuous) && (
+              <button
+                className={'btn ' + (!attempt || paused || job.result_stale ? 'primary' : '')}
+                disabled={
+                  needsModel ||
+                  !saved ||
+                  request.pending ||
+                  stale ||
+                  locks.dirty ||
+                  job.tool_connection_required
+                }
+                onClick={async () => {
+                  if (
+                    attempt &&
+                    !paused &&
+                    !(await ask(
+                      single ? '이 API만 다시 조회할까요?' : '작업을 다시 실행할까요?',
+                      single
+                        ? '“' +
+                            connName(single, pin(available, single)) +
+                            '”만 새로 조회합니다. 다음 API는 실행하지 않습니다.'
+                        : '“' + node.name + '”을 새로 실행합니다. 이전 시도와 판정은 기록에 남습니다.',
+                      '다시 실행',
+                    ))
+                  )
+                    return
+                  const sending = single
+                    ? [single]
+                    : paused
+                      ? linked.slice(linked.findIndex((l) => l.id === nextId))
+                      : linked
+                  const uploads = fields.filter(
+                    (f) =>
+                      f.type === 'files' &&
+                      f.purpose === 'analysis' &&
+                      (!linked.length ||
+                        sending.some((l) => Object.values(l.inputs).some((s) => s.input === f.id))),
+                  )
+                  if (
+                    uploads.length &&
+                    !(await ask(
+                      '원본 파일을 분석 API로 보낼까요?',
+                      uploads
+                        .map((f) => {
+                          const op = pin(
+                            available,
+                            linked.find((l) => l.id === f.source?.api_connection_id) || linked[0],
+                          )
+                          return (
+                            (op?.name || node.name) +
+                            ' · ' +
+                            (op?.url || '') +
+                            ' · ' +
+                            (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
+                          )
+                        })
+                        .join(' / ') + ' · 회차에 실제 전송 기록이 남습니다.',
+                      '파일 전송 및 분석',
+                    ))
+                  )
+                    return
+                  execute('execute_job', {
+                    ...(single ? { connection_id: single.id } : {}),
+                    ...(uploads.length ? { confirm_file_send: true } : {}),
+                    ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
+                  })
+                }}
+              >
+                <Play size={15} />
+                {single
+                  ? '이 API만 조회'
+                  : paused
+                    ? '남은 API 이어서 수행'
+                    : attempt
+                      ? '다시 실행'
+                      : stageOnly
+                        ? '이 단계만 수행'
+                        : linked.length
+                          ? '연결된 API 실행'
+                          : binding
+                            ? 'API 실행'
+                            : '작업 실행'}
+              </button>
+            )}
           {canDo &&
             !done &&
             change &&
@@ -1101,7 +1199,7 @@ export default function Task({
               {human ? '판정 기록' : '결과 확정'}
             </button>
           )}
-          {(!canDo || done) && !past && !finished && next && (
+          {(!canDo || done || job.failure_handled) && !past && !finished && next && (
             <button className="btn primary" disabled={request.pending} onClick={() => pick(next.node.id)}>
               다음 작업
               <ArrowRight size={15} />

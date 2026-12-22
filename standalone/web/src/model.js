@@ -21,6 +21,7 @@ export const states = {
   failed: '실패',
   review_required: '재검토',
   waiting_confirmation: '확정 대기',
+  api_pending: '다음 API 대기',
   waiting: '대기',
   unknown: '미확인',
   active: '사용 중',

@@ -1,0 +1,604 @@
+/* 80 keeps 79's typography, stage bands, card geometry and map scale. */
+.edit80 {
+  --fork: #6347c4;
+  --light-fork: #f2efff;
+  --slate: #455d82;
+  --skyline: #d3e1fb;
+  --trace: #9cb5de;
+  --edge: #cddbf5;
+}
+.edit80 .amber80 {
+  color: var(--warn);
+}
+.edit80 .passed80 {
+  color: var(--teal);
+}
+.edit80 .purple80 {
+  color: var(--violet);
+}
+.edit80 .action80 {
+  gap: 13px;
+}
+.edit80 .action80 .b79.back80 {
+  padding-inline: 4px 8px;
+}
+.edit80 .action80 h1 > button {
+  max-width: 100%;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  gap: 9px;
+}
+.edit80 .action80 h1 span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.edit80 .action80 h1 svg {
+  color: var(--muted);
+}
+.edit80 .action80 h1 button:hover,
+.edit80 .action80 h1 button:hover svg {
+  color: var(--blue);
+}
+.edit80 .saveState80 {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  background: var(--sky);
+  color: var(--blue);
+  font-size: 12.4px;
+  font-weight: 640;
+  line-height: 1.5;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.edit80 .saveState80.dirty80 {
+  background: #fff4e5;
+  color: var(--warn);
+}
+.edit80 .hist80 {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 6px 0 9px;
+  position: relative;
+}
+.edit80 .hist80:before {
+  content: '';
+  background: var(--line);
+  width: 1px;
+  height: 18px;
+  position: absolute;
+  left: 0;
+}
+.edit80 .action80 .problems80 {
+  color: var(--warn);
+  background: #fff6ea;
+  padding-inline: 10px;
+}
+.edit80 .action80 .problems80:hover {
+  background: #ffebcf;
+}
+.edit80 .action80 .simulate80 {
+  color: var(--blue);
+}
+.edit80 .action80 .save80 {
+  padding-inline: 15px;
+  box-shadow:
+    0 1px 2px #00369e18,
+    inset 0 1px 0 #ffffff14;
+}
+.edit80 .outline80 .capTop79 {
+  padding-right: 14px;
+}
+.edit80 .doc80 {
+  flex: none;
+  display: flex;
+  justify-content: start;
+  gap: 8px;
+  margin: 12px 12px 0;
+  padding: 10px;
+  border-radius: 8px;
+  line-height: 1.5;
+  color: var(--text);
+  font-size: 13px;
+}
+.edit80 .doc80 span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.edit80 .doc80 svg {
+  color: var(--muted);
+}
+.edit80 .doc80:hover {
+  background: var(--hover);
+}
+.edit80 .doc80[aria-pressed='true'],
+.edit80 .doc80[aria-pressed='true'] :is(svg, span) {
+  background: var(--sky);
+  color: var(--blue);
+}
+.edit80 .seek80 {
+  margin: 10px 16px 0;
+  flex: none;
+}
+.edit80 .treeBody80 {
+  padding: 13px 13px 20px 18px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  scroll-padding-block: 12px;
+}
+.edit80 .twig80 {
+  position: relative;
+  padding-bottom: 12px;
+}
+.edit80 .twig80:not(:last-child):before {
+  content: '';
+  position: absolute;
+  top: 35px;
+  bottom: -5px;
+  left: 15px;
+  background: var(--line);
+  width: 1px;
+}
+.edit80 .treeHead80 {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 38px;
+}
+.edit80 .treeHead80 > button:first-child {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 9px;
+  border-radius: 7px;
+  min-height: 34px;
+}
+.edit80 .treeHead80 > button:hover,
+.edit80 .treeHead80 > button[aria-pressed='true'] {
+  color: var(--blue);
+}
+.edit80 .enum80 {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 11.6px;
+  letter-spacing: 0;
+  border-radius: 50%;
+}
+.edit80 .here80 .enum80 {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #eaf1ff;
+}
+.edit80 .enum80.ok80 {
+  background: var(--mint);
+  color: var(--teal);
+  border-color: #beebdf;
+}
+.edit80 .treeHead80 > .b79 {
+  width: 30px;
+}
+.edit80 .treeChildren80 {
+  display: grid;
+  margin: 7px 0 0 30px;
+  gap: 3px;
+}
+.edit80 .treeChildren80:empty {
+  display: none;
+}
+.edit80 .treeChildren80 button {
+  padding: 8px 10px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 8px;
+  border-radius: 8px;
+  min-height: 37px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 520;
+}
+.edit80 .treeChildren80 button i {
+  font-size: 11.9px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.edit80 .treeChildren80 button span {
+  flex: 1;
+}
+.edit80 .treeChildren80 button:hover {
+  background: var(--hover);
+}
+.edit80 .treeChildren80 button[aria-pressed='true'] {
+  background: var(--sky);
+  color: var(--blue);
+  font-weight: 650;
+}
+.edit80 .addBase80 {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+}
+.edit80 .addBase80 .b79 {
+  width: 100%;
+  min-height: 36px;
+}
+.edit80 .canvas79 {
+  cursor: default;
+  overflow-anchor: none;
+  scroll-padding-block: 14px;
+}
+.edit80 .map79 {
+  min-height: 100%;
+  padding-block: 12px 30px;
+}
+.edit80 .mapInner79 {
+  max-width: 544px;
+}
+.edit80 .chooseStage79 {
+  min-width: 0;
+  position: relative;
+  background: #f6f8fc;
+  justify-content: flex-start;
+}
+.edit80 .chooseStage79 > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edit80 .groupHead79 {
+  min-height: 33px;
+  gap: 7px;
+  margin: 0 0 7px;
+}
+.edit80 .groupHead79 > i {
+  min-width: 10px;
+}
+.edit80 .groupHead79 > button {
+  z-index: 1;
+}
+.edit80 .groupHead79 .b79.adder80 {
+  font-size: 12.5px;
+  color: var(--slate);
+  font-weight: 610;
+  gap: 4px;
+  border-radius: 7px;
+  min-height: 29px;
+  padding-inline: 7px;
+}
+.edit80 .groupHead79.now79 .b79.adder80,
+.edit80 .groupHead79 .adder80:hover {
+  background: #ebf1ff;
+  color: var(--blue);
+}
+.edit80 .groupHead79 .b79.adder80:hover {
+  background: white;
+  border-color: #acc4fb;
+}
+.edit80 .node79.card80 {
+  scroll-margin-block: 22px;
+}
+.edit80 .card80 .nodeHeader79 {
+  min-height: 58px;
+  padding: 12px 16px 12px 23px;
+  gap: 11px;
+}
+.edit80 .card80.opened79 .nodeHeader79 {
+  padding-bottom: 8px;
+}
+.edit80 .grip80 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 57px;
+  width: 23px;
+  display: grid;
+  place-items: center;
+  color: #899ebd;
+  cursor: grab;
+  opacity: 0.77;
+  border-radius: 10px 0 0 10px;
+}
+.edit80 .chosen79 .grip80,
+.edit80 .card80:hover .grip80 {
+  opacity: 1;
+  color: #5f7ea7;
+}
+.edit80 .card80 .grip80:hover {
+  background: var(--sky);
+  color: var(--blue);
+}
+.edit80 .grip80:active {
+  cursor: grabbing;
+}
+.edit80 .card80.moving80 {
+  opacity: 0.55;
+}
+.edit80 .drop80 {
+  height: 42px;
+  color: var(--muted);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+.edit80 .drop80:before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  border: 1px dashed #aac2ed;
+  border-radius: 6px;
+}
+.edit80 .drop80.over80 {
+  background: #e2ecff;
+  color: var(--blue);
+  font-weight: 650;
+}
+.edit80 .drop80.over80:before {
+  border: 2px solid var(--accent);
+}
+.edit80 .taskHeading80 {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.edit80 .nodeStatus79 {
+  font-size: 12.4px;
+  gap: 9px;
+}
+.edit80 .nodeStatus79 > .amber80 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.edit80 .card80 .apiLine79 {
+  background: #f5f8fc;
+}
+.edit80 .card80 .nodeApis79 {
+  margin: 0 14px 11px 67px;
+}
+.edit80 .apiLine79.here80,
+.edit80 .card80 .apiLine79:hover {
+  background: var(--sky);
+  color: var(--blue);
+}
+.edit80 .card80 .apiLine79.here80 {
+  box-shadow: inset 0 0 0 1.5px #618cf5;
+}
+.edit80 .card80 .apiLine79 .apiVal79 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.edit80 .edge80,
+.edit80 .terminal80 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  color: var(--muted);
+}
+.edit80 .edge80:before,
+.edit80 .terminal80:before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 0;
+  bottom: 0;
+  background: var(--trace);
+  width: 1px;
+}
+.edit80 .edge80:after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 3.5px);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid var(--trace);
+  border-width: 0 1px 1px 0;
+  pointer-events: none;
+}
+.edit80 .edgeItems80 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.edit80 .edge80.across80 {
+  min-height: 38px;
+}
+.edit80 .edge80.across80:before {
+  bottom: -40px;
+}
+.edit80 .edge80.across80:after {
+  bottom: -37px;
+}
+.edit80 .edge80 .value80,
+.edit80 .plug80,
+.edit80 .forkLabel80,
+.edit80 .finish80 {
+  min-height: 28px;
+  padding: 4px 9px;
+  gap: 5px;
+  border: 1px solid #c4d6ff;
+  background: #f2f6ff;
+  color: var(--blue);
+  font-weight: 610;
+  font-size: 12.1px;
+  line-height: 1.35;
+  border-radius: 7px;
+  position: relative;
+}
+.edit80 .edge80 .value80:hover {
+  background: #e8efff;
+  border-color: #8babfa;
+}
+.edit80 .edge80 .value80.broken80 {
+  color: var(--warn);
+  background: #fff8ec;
+  border-color: #eacc9b;
+}
+.edit80 .plug80 {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--muted);
+  background: white;
+  box-shadow: 0 1px 2px #11265208;
+  border-color: #bfcee3;
+}
+.edit80 .plug80.insertNext80 {
+  width: auto;
+  padding: 3px 9px;
+  border-radius: 7px;
+  color: var(--blue);
+  border-color: #acc5fd;
+  gap: 4px;
+}
+.edit80 .edge80 .value80 + .plug80,
+.edit80 .terminal80 .plug80 {
+  position: absolute;
+  left: calc(100% + 8px);
+  white-space: nowrap;
+}
+.edit80 .plug80:hover {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.edit80 .terminal80 .plug80 {
+  left: calc(50% + 66px);
+  top: 10px;
+}
+.edit80 .terminal80 {
+  min-height: 50px;
+}
+.edit80 .terminal80:before {
+  bottom: 50%;
+}
+.edit80 .terminal80 .finish80 {
+  color: var(--text);
+  background: white;
+  border-color: var(--line);
+  border-radius: 18px;
+  padding-inline: 12px;
+  font-weight: 570;
+}
+.edit80 .finish80:hover {
+  color: var(--blue);
+  border-color: #aec2e8;
+}
+.edit80 .finish80 svg {
+  fill: currentColor;
+}
+.edit80 .forkLabel80 {
+  color: var(--violet);
+  background: #f2f0ff;
+  border-color: #d8d2fc;
+  max-width: 68%;
+  z-index: 1;
+}
+.edit80 .forkLabel80:hover {
+  background: #e8e5fe;
+  border-color: #aa9bee;
+}
+.edit80 .blank80,
+.edit80 .append80 {
+  width: 100%;
+  min-height: 45px;
+  border: 1px dashed #b2c6e7;
+  border-radius: 9px;
+  color: var(--slate);
+  font-size: 13px;
+  font-weight: 575;
+  background: #f7faffd9;
+  margin-block: 6px 10px;
+}
+.edit80 .blank80 {
+  flex-direction: column;
+  min-height: 138px;
+  margin-top: 0;
+  gap: 5px;
+  background: #ffffffcf;
+}
+.edit80 .blank80 b {
+  font-size: 14.5px;
+}
+.edit80 .blank80 span {
+  font-size: 13px;
+  font-weight: 475;
+  color: var(--muted);
+}
+.edit80 .blank80:hover,
+.edit80 .append80:hover {
+  background: var(--sky);
+  color: var(--blue);
+  border-color: var(--accent);
+}
+.edit80 .state80 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--wash);
+  font-weight: 610;
+}
+.edit80 .state80.done80 {
+  color: var(--teal);
+  background: var(--mint);
+}
+.edit80 .state80.current80 {
+  color: var(--blue);
+  background: var(--sky);
+}
+.edit80 .state80.error80 {
+  color: var(--danger);
+  background: var(--softred);
+}
+.edit80 .trialFoot80 {
+  color: var(--violet);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.edit80.sim80 .card80 .nodeHeader79 {
+  padding-left: 16px;
+}
+.edit80.sim80 .card80 .nodeApis79 {
+  margin-left: 60px;
+}
+.edit80 .spin80 {
+  animation: turn80 0.85s linear infinite;
+}
+@keyframes turn80 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edit80 .spin80 {
+    animation: none;
+  }
+}

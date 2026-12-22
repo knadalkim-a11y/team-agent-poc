@@ -80,6 +80,16 @@ function dependencies(field) {
   const declared = typeof field.depends_on === 'string' ? [field.depends_on] : field.depends_on || []
   return [...new Set([...declared, ...links].filter(Boolean))]
 }
+export function inputsWithPrerequisites(fields, refs) {
+  const byId = new Map(fields.map((field) => [field.id, field]))
+  const included = new Set(refs.filter(Boolean))
+  // Set iteration visits newly added prerequisites once, even for shared parents.
+  for (const id of included) {
+    const field = byId.get(id)
+    if (field) for (const parent of dependencies(field)) included.add(parent)
+  }
+  return fields.filter((field) => included.has(field.id))
+}
 export function choiceInputs(field, all, values) {
   const inputs = []
   for (const key of dependencies(field)) {
@@ -259,6 +269,7 @@ export function outline(def) {
 export function requires(def, node, runJobs) {
   const result = new Set()
   if (node.type === 'j') {
+    if (node.review_source) result.add(node.review_source.job_id)
     let waiting = null
     for (const { node: n } of outline(def).jobs) {
       if (n.id === node.id) {
@@ -540,10 +551,23 @@ export function availableJob(run, id) {
   })
 }
 
+// A saved prefix belongs only to its current attempt. Edited inputs and
+// failed reads require an explicit restart from the first API.
+export function nextReadId(job, links, attempt) {
+  if (!job?.can_execute) return ''
+  if (job.status === 'api_pending')
+    return !job.result_stale && job.current_attempt === attempt?.id
+      ? attempt?.result?.next_connection_id || ''
+      : ''
+  if (['pending', 'review_required', 'failed'].includes(job.status)) return links[0]?.id || ''
+  return ''
+}
+
 /** Explicit one-shot reads only. Every pass rechecks the authoritative snapshot.
- * Declared inputs, human steps, writes, retries and legacy DAGs stay interactive.
+ * Only explicit graph controls may include already saved inputs and a paused API group.
+ * Files, human steps, writes, retries and legacy DAGs stay interactive.
  */
-export function readSequence(run, jobs, from) {
+export function readSequence(run, jobs, from, graph = false) {
   if (!run?.can_write || run.definition?.job_order !== 'sequential') return []
   const idx = jobs.findIndex((j) => j.node.id === from)
   if (idx < 0) return []
@@ -551,16 +575,19 @@ export function readSequence(run, jobs, from) {
   for (const { node, no } of jobs.slice(idx)) {
     const job = run.jobs[node.id]
     if (plan.length && job?.status === 'excluded') continue
+    const paused = graph && job?.status === 'api_pending'
+    const saved =
+      graph && job?.missing_inputs?.length === 0 && node.inputs?.every((f) => f.type !== 'files')
     if (
       !job ||
-      job.status !== 'pending' ||
+      (!paused && job.status !== 'pending') ||
       !job.can_execute ||
-      job.current_attempt ||
+      (!paused && job.current_attempt) ||
       job.result_stale ||
       node.mode !== 'tool' ||
       node.result_block !== 'human_confirm' ||
       !linksOf(node).length ||
-      node.inputs?.length ||
+      (node.inputs?.length && !saved) ||
       node.skills?.length ||
       node.api_binding ||
       node.condition ||

@@ -1,0 +1,572 @@
+import { useId, useLayoutEffect, useState, useRef, useEffect } from 'react'
+import {
+  GitBranch,
+  GitMerge,
+  ArrowRight,
+  CornerDownRight,
+  Link2,
+  Plus,
+  Square,
+  X,
+  Play,
+  Check,
+  CircleDashed,
+} from 'lucide-react'
+import { useFlow } from './Context.jsx'
+import { incomingJobs, jobTitle } from './graph.js'
+import { Btn, Pic, cx } from './parts.jsx'
+import { jobName, targets } from '../workbench/paths.js'
+
+export function RunButton({ kind, job, api, title }) {
+  const { startScope, trial, supported, live, locked } = useFlow()
+  if (!supported || !job || (trial && !live)) return null
+  const what = { stage: '이 단계만 시험', job: '이 작업만 시험', api: '이 API만 조회' }[kind]
+  const label = title + ' · ' + what
+  if (live) return live.controls({ kind, job, api, title })
+  return (
+    <button
+      className={'play81 ' + kind + '81'}
+      title={label}
+      aria-label={label}
+      disabled={locked}
+      onClick={() => startScope(kind, job, '', api)}
+    >
+      <Pic icon={Play} size={kind === 'api' ? 13 : 15} />
+    </button>
+  )
+}
+
+// Connectors are keyboard controls too. Recognize a drag after a movement threshold,
+// so clicking a port once can arm it without requiring a drag or a precise drop.
+function Port({ job, exit }) {
+  const { f, wire, setWire, connect, supported, trial, locked } = useFlow()
+  const gesture = useRef(null)
+  const suppress = useRef(false)
+  const chosen = wire?.from === job.id && wire?.exit === exit.id
+  const item = { from: job.id, exit: exit.id, label: exit.text, to: exit.to }
+  const label = f.byJob[job.id].no + ' ' + exit.text + ' 연결'
+  if (!supported) return null
+  if (trial)
+    return (
+      <span className="pin81 inert81" data-port={exit.id} data-from={job.id} aria-hidden="true">
+        <i />
+      </span>
+    )
+  function move(e) {
+    const g = gesture.current
+    if (!g || g.id !== e.pointerId) return
+    if (!g.started && Math.hypot(g.x - e.clientX, g.y - e.clientY) < 5) return
+    g.started = true
+    const hover = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-target]')
+      ?.dataset.target
+    setWire({ ...item, x: e.clientX, y: e.clientY, hover })
+  }
+  function end(e) {
+    const g = gesture.current
+    if (!g || g.id !== e.pointerId) return
+    gesture.current = null
+    if (!g.started) return
+    suppress.current = true
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-target]')
+      ?.dataset.target
+    if (target) connect(item, target)
+    else setWire(null)
+  }
+  return (
+    <button
+      className="pin81"
+      aria-label={label}
+      aria-pressed={chosen}
+      disabled={locked}
+      data-port={exit.id}
+      data-from={job.id}
+      title={label + ' · 뒤의 작업으로 끌거나 누른 뒤 목적지를 선택하세요'}
+      onClick={(e) => {
+        if (suppress.current && e.detail) {
+          suppress.current = false
+          return
+        }
+        setWire(chosen ? null : { ...item, keyboard: e.detail === 0 })
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary) return
+        suppress.current = false
+        gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={move}
+      onPointerUp={end}
+      onLostPointerCapture={() => {
+        if (gesture.current?.started) setWire(null)
+        gesture.current = null
+      }}
+      onPointerCancel={() => {
+        gesture.current = null
+        setWire(null)
+      }}
+    >
+      <i />
+    </button>
+  )
+}
+export function WireBar() {
+  const { wire, setWire, p, connect, f } = useFlow()
+  const dest = useRef()
+  // The chooser precedes the canvas in tab order. Keep a pointer drag on the
+  // canvas, but put a keyboard user directly in the destination list.
+  useEffect(() => {
+    if (!wire?.keyboard || !dest.current) return
+    const board = dest.current.closest('.board79')
+    dest.current.focus({ preventScroll: true })
+    return () => {
+      if (!board?.isConnected || document.activeElement !== document.body) return
+      // Connecting a branch may have re-rendered the source in a new lane.
+      const key = CSS.escape(wire.from)
+      const port = board.querySelector(
+        '[data-from="' + key + '"][data-port="' + CSS.escape(wire.exit) + '"]',
+      )
+      const source = port || board.querySelector('[data-heading="' + key + '"]')
+      source?.focus({ preventScroll: true })
+    }
+  }, [wire?.keyboard, wire?.from, wire?.exit])
+  useEffect(() => {
+    if (!wire) return
+    const cancel = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setWire(null)
+      }
+    }
+    document.addEventListener('keydown', cancel)
+    return () => document.removeEventListener('keydown', cancel)
+  }, [!!wire])
+  if (!wire || !f.byJob[wire.from]) return null
+  return (
+    <div className="wireBar81">
+      <Pic icon={GitBranch} />
+      <strong>
+        {f.byJob[wire.from].no} {wire.label}
+      </strong>
+      <span role="status">연결할 작업을 선택하세요</span>
+      <select
+        ref={dest}
+        aria-label="연결할 다음 작업"
+        value=""
+        onChange={(e) => connect(wire, e.target.value.slice(1))}
+      >
+        <option value="" disabled>
+          다음 작업 선택
+        </option>
+        {targets(p, wire.from).map(([key, text]) => (
+          <option key={key} value={'~' + key}>
+            {text}
+          </option>
+        ))}
+      </select>
+      <Btn icon={X} label="연결 취소" onClick={() => setWire(null)} />
+    </div>
+  )
+}
+export function Join({ job }) {
+  const { f, select, trial } = useFlow()
+  const incoming = incomingJobs(job)
+  if (incoming.length < 2) return null
+  const sources = incoming.map((k) => f.byJob[k].no)
+  const via = incoming.find((k) => trial?.jobs[k]?.to === job.id)
+  return (
+    <button
+      className={cx('join81', via && 'used81')}
+      onClick={() => select(job.id, trial ? 'main' : 'join')}
+      title={sources.join(', ') + ' 중 이번에 선택된 경로에서 한 번 이어집니다.'}
+    >
+      <Pic icon={GitMerge} size={14} />
+      {incoming.length}개 경로 합류
+      <span>
+        {via
+          ? f.byJob[via].no + '에서 도착'
+          : sources.slice(0, 4).join(' · ') + (sources.length > 4 ? ' 외 ' + (sources.length - 4) : '')}
+      </span>
+    </button>
+  )
+}
+export function Connector({ entry, insertion, datum }) {
+  const { f, p, select, trial, supported } = useFlow()
+  const z = entry.job,
+    edges = z.exits
+  const next = f.jobs[entry.m + 1]
+  const jump = edges[0]?.to && edges[0].to !== next?.job.id
+  const done = trial?.jobs[z.id]
+  const choose = () => select(z.id, trial || !supported ? 'main' : 'route')
+  const branch = z.route.mode === 'branch'
+  const exceptional = edges.slice(1).some((e) => e.to && (e.kind !== 'empty' || e.to !== edges[0]?.to))
+  const isFork = branch || exceptional
+  const tip = edges[0] || { id: 'ok', text: '다음 작업', to: '' }
+  const isEnd = !tip.to
+  if (isFork || jump) {
+    return (
+      <div className="routeBox81">
+        <div className="condition81">
+          <button
+            className="forkLabel80"
+            aria-label={entry.no + (isFork ? ' 결과에 따라 분기' : ' 다음 작업 연결')}
+            onClick={choose}
+          >
+            <Pic icon={isFork ? GitBranch : CornerDownRight} size={14} />
+            {isFork ? '결과에 따라' : '다음 작업'}
+          </button>
+          {insertion}
+        </div>
+        <div className="lanes81">
+          {edges.map((edge) => {
+            const taken = done?.key === edge.id
+            const dest = f.byJob[edge.to]
+            const uses = z.step.outgoing.filter((d) => d.to === edge.to)
+            return (
+              <div
+                key={edge.id}
+                className={cx(
+                  'lane81',
+                  edge.kind + 'Path',
+                  taken && 'taken81',
+                  !taken && done && 'idle81',
+                )}
+              >
+                <button onClick={choose} title="실행 조건 설정" className="rule81">
+                  {taken && <Pic icon={Check} size={13} />}
+                  <span>{edge.text}</span>
+                </button>
+                <Pic icon={edge.to ? ArrowRight : Square} size={13} />
+                <button
+                  className="dest81"
+                  onClick={() => (dest ? select(dest.job.id, 'main', false) : choose())}
+                  title={jobName(p, edge.to)}
+                >
+                  <span>{jobName(p, edge.to)}</span>
+                </button>
+                {!!uses.length && (
+                  <button
+                    className="wireData81"
+                    onClick={() => select(makeLink(uses[0]))}
+                    title={uses.map((x) => x.field).join(' · ')}
+                    aria-label={entry.no + '에서 전달하는 ' + uses[0].field}
+                  >
+                    <Pic icon={Link2} size={14} />
+                  </button>
+                )}
+                <Port job={z} exit={edge} />
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+  if (isEnd)
+    return (
+      <div className="terminal80">
+        <button className="finish80" onClick={choose}>
+          <Pic size={11} icon={Square} />
+          {next ? '여기서 종료' : '절차 종료'}
+        </button>
+        {insertion}
+        {next && <Port job={z} exit={tip} />}
+      </div>
+    )
+  const joins = incomingJobs(next.job).length > 1
+  return (
+    <div
+      className={cx(
+        'edge80',
+        next.stage !== entry.stage && 'across80',
+        done?.to === tip.to && 'actual81',
+        joins && 'intoJoin81',
+      )}
+    >
+      <div className="edgeItems80">
+        {datum}
+        {insertion}
+      </div>
+      {z.step.node.route && edges.length > 1 && (
+        <button className="exceptions81" onClick={choose} title="실행 조건">
+          {edges[1]?.to === tip.to ? '실패 시 종료' : '0건·실패 시 종료'}
+        </button>
+      )}
+      <Port job={z} exit={tip} />
+    </div>
+  )
+}
+function makeLink(row) {
+  return JSON.stringify([row.to, row.link.id])
+}
+
+// Measure rendered anchors, not title widths or row counts. A ResizeObserver keeps
+// the same ports aligned after expansion, fonts, folding and browser zoom.
+export function Wires({ canvas }) {
+  const { f, wire, zoom, trial, fold, j, select } = useFlow()
+  const host = useRef()
+  const [paths, setPaths] = useState([])
+  const uid = useId().replaceAll(':', '')
+  useLayoutEffect(() => {
+    const root = host.current.parentElement
+    function measure() {
+      const rect = root.getBoundingClientRect(),
+        scale = rect.width / root.offsetWidth
+      if (!scale || !rect.width) return
+      const cards = new Map(
+        Array.from(root.querySelectorAll('[data-target]'), (el) => [
+          el.dataset.target,
+          el.getBoundingClientRect(),
+        ]),
+      )
+      const lanes = [],
+        list = []
+      for (const el of root.querySelectorAll('[data-port]')) {
+        const { from, port } = el.dataset
+        const edge = f.byJob[from]?.job.exits.find((e) => e.id === port)
+        const point = el.getBoundingClientRect()
+        const x = (point.left + point.width / 2 - rect.left) / scale,
+          y = (point.top + point.height / 2 - rect.top) / scale
+        if (wire?.from === from && wire?.exit === port && wire.x != null) {
+          list.push({
+            id: 'draft',
+            from,
+            selected: true,
+            d:
+              'M ' +
+              x +
+              ' ' +
+              y +
+              ' Q ' +
+              (x + 40) +
+              ' ' +
+              y +
+              ' ' +
+              (wire.x - rect.left) / scale +
+              ' ' +
+              (wire.y - rect.top) / scale,
+          })
+          continue
+        }
+        if (el.closest('.forkGrid81')) continue
+        const dest = cards.get(edge?.to)
+        if (
+          !dest ||
+          dest.top < point.top ||
+          (!el.closest('.lane81') && incomingJobs(f.byJob[edge.to].job).length < 2)
+        )
+          continue
+        const toX = (dest.right - rect.left) / scale + 2,
+          toY = (dest.top - rect.top) / scale + 24
+        let i = lanes.findIndex((a) => a.to === edge.to || a.bottom < y - 2)
+        if (i === -1) i = lanes.length
+        lanes[i] = { to: edge.to, bottom: toY }
+        const end = Math.max(toX, x) + 10 + Math.min(i, 5) * 4
+        const r = Math.min(6, (toY - y) / 2)
+        const selected = trial
+          ? trial.jobs?.[from]?.key === port
+          : j?.job.id === from || j?.job.id === edge.to
+        const d =
+          'M ' +
+          x +
+          ' ' +
+          y +
+          ' H ' +
+          (end - r) +
+          ' Q ' +
+          end +
+          ' ' +
+          y +
+          ' ' +
+          end +
+          ' ' +
+          (y + r) +
+          ' V ' +
+          (toY - r) +
+          ' Q ' +
+          end +
+          ' ' +
+          toY +
+          ' ' +
+          (end - r) +
+          ' ' +
+          toY +
+          ' H ' +
+          toX
+        list.push({ id: JSON.stringify([from, port]), from, d, selected })
+      }
+      setPaths(list.sort((a, b) => Number(a.selected) - Number(b.selected)))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    for (const el of root.querySelectorAll('[data-target],.routeBox81,.groupHead79')) observer.observe(el)
+    const c = canvas.current
+    if (wire?.x != null) c?.addEventListener('scroll', measure)
+    return () => {
+      observer.disconnect()
+      c?.removeEventListener('scroll', measure)
+    }
+  }, [f, wire, zoom, trial, fold, j, canvas.current?.clientWidth])
+  useEffect(() => {
+    if (wire?.y == null) return
+    let frame
+    const tick = () => {
+      const box = canvas.current,
+        b = box?.getBoundingClientRect()
+      if (!b) return
+      const delta = wire.y < b.top + 45 ? -9 : wire.y > b.bottom - 45 ? 9 : 0
+      if (delta) {
+        box.scrollBy(0, delta)
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [wire])
+  return (
+    <svg ref={host} className="wires81" aria-hidden="true">
+      <defs>
+        {['base', 'chosen', 'passed'].map((t) => (
+          <marker
+            key={t}
+            id={uid + t}
+            markerWidth="6"
+            markerHeight="7"
+            refX="5"
+            refY="3.5"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+          >
+            <path
+              d="M0,0 L6,3.5 L0,7Z"
+              fill={t === 'base' ? '#97a8c4' : t === 'passed' ? '#087c6a' : '#765ada'}
+            />
+          </marker>
+        ))}
+      </defs>
+      {paths.map(({ id, from, d, selected }) => (
+        <g
+          key={id}
+          className={cx(selected && 'chosen81', trial && 'traced81', id === 'draft' && 'drawing81')}
+        >
+          <path
+            d={d}
+            markerEnd={'url(#' + uid + (selected ? (trial ? 'passed' : 'chosen') : 'base') + ')'}
+          />
+          {!wire && (
+            <path d={d} className="hit81" onClick={() => select(from, trial ? 'main' : 'route')} />
+          )}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+export function Split({ job, insertion }) {
+  const { select, trial } = useFlow()
+  return (
+    <div className="condition81">
+      <button className="forkLabel80" onClick={() => select(job.id, trial ? 'main' : 'route')}>
+        <Pic icon={GitBranch} size={14} />
+        결과에 따라
+      </button>
+      {insertion}
+    </div>
+  )
+}
+
+export function Alternatives({ layout, renderJob }) {
+  const { source, lanes, join } = layout
+  const { select, addJob, trial, f } = useFlow()
+  const decision = trial?.jobs[source.id]?.key
+  return (
+    <div className="forkGrid81" style={{ '--paths': lanes.length }} data-join={join.id}>
+      {lanes.map(({ edges, jobs }) => {
+        const first = jobs[0],
+          last = jobs.at(-1)
+        const marked = decision && edges.some((e) => e.id === decision)
+        const arrived = trial?.jobs[last.id]?.to === join.id
+        const refs = source.step.outgoing.filter((d) => d.to === first.id)
+        return (
+          <div
+            key={first.id}
+            className={cx(
+              'branchCol81',
+              marked && 'marked81',
+              arrived && 'arrived81',
+              decision && !marked && 'skipped81',
+            )}
+          >
+            <div className="branchTop81">
+              {edges.map((edge) => (
+                <div
+                  key={edge.id}
+                  className={cx('branchRule81', edge.kind + 'Path', edge.id === decision && 'pass81')}
+                >
+                  <button
+                    className="branchName81"
+                    title={edge.text + ' → ' + jobTitle(first)}
+                    onClick={() => select(source.id, trial ? 'main' : 'route')}
+                  >
+                    {edge.id === decision && <Pic icon={Check} size={13} />}
+                    {edge.text}
+                  </button>
+                  <Port job={source} exit={edge} />
+                </div>
+              ))}
+              {!!refs.length && (
+                <button className="valueBadge81" onClick={() => select(makeLink(refs[0]))}>
+                  <Pic icon={Link2} size={12} />
+                  {refs[0].field}
+                  {refs.length > 1 ? ' 외 ' + (refs.length - 1) : ''}
+                </button>
+              )}
+            </div>
+            <div className="branchBody81">
+              {jobs.map((job, i) => (
+                <div key={job.id} className="branchStep81">
+                  {renderJob(job)}
+                  <div className="branchTail81">
+                    <button
+                      className="nextBadge81"
+                      onClick={() => select(job.id, trial ? 'main' : 'route')}
+                      title={'다음 작업 · ' + f.byJob[job.exits[0].to]?.no}
+                    >
+                      {job.type === 'manual' || !job.apis.length
+                        ? '확인 후'
+                        : job.exits.some((e) => e.kind === 'empty' && !e.to)
+                          ? '조회 성공'
+                          : '완료 후'}
+                    </button>
+                    <Port job={job} exit={job.exits[0]} />
+                    {!trial && (
+                      <Btn
+                        icon={Plus}
+                        size={13}
+                        label={f.byJob[job.id].no + ' 바로 다음에 작업 추가'}
+                        onClick={() => addJob(job.step.node.parent, job.id)}
+                      />
+                    )}
+                  </div>
+                  {job.exits.slice(1).some((e) => !e.to) && (
+                    <button
+                      className="exceptBadge81"
+                      onClick={() => select(job.id, trial ? 'main' : 'route')}
+                    >
+                      {job.exits
+                        .slice(1)
+                        .filter((e) => !e.to)
+                        .map((e) => (e.kind === 'empty' ? '0건' : '실패'))
+                        .join('·')}{' '}
+                      시 종료
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

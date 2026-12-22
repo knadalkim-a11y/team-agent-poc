@@ -1201,10 +1201,15 @@ class OperationsRuntime:
             run = self.service._work_run(db, actor, groups, identifier(body.get("run_id")), write=True)
             snapshot = self.service._work_snapshot(db, run, identifier(body.get("job_id")))
             job = snapshot["job"]
+            if "connection_id" in body:
+                identifier(body["connection_id"])
+                if not job.get("api_connections"):
+                    fail("api_connection_invalid", "조회 API를 연결한 작업만 API 단위로 수행할 수 있습니다.")
             if tool_connection_required(job):
                 fail("tool_connection_required", TOOL_CONNECTION_MESSAGE)
             if (
-                any(f["type"] == "files" and f.get("purpose") == "analysis" for f in job.get("inputs", []))
+                not job.get("api_connections")
+                and any(f["type"] == "files" and f.get("purpose") == "analysis" for f in job.get("inputs", []))
                 and body.get("confirm_file_send") is not True
             ):
                 fail("file_confirmation_required", "분석에 보낼 원본 파일과 받는 API를 먼저 확인하세요.")
@@ -1315,7 +1320,7 @@ class OperationsRuntime:
             fail("execution_kind_invalid")
         actor, _, groups = await self._actor(actor)
         with self.service._db(write=True) as db:
-            self.service._work_run(db, actor, groups, run["id"], write=True)
+            run = self.service._work_run(db, actor, groups, run["id"], write=True)
             if group:
                 group.resolve(db, actor, groups)
             if api_operation:
@@ -1333,7 +1338,7 @@ class OperationsRuntime:
                     if previous and previous["status"] != "running":
                         receipt = {
                             **receipt,
-                            "ok": previous["status"] in {"succeeded", "partial"},
+                            "ok": previous["status"] in {"succeeded", "partial", "api_pending"},
                             "attempt": {
                                 **receipt["attempt"],
                                 "status": previous["status"],
@@ -1346,6 +1351,9 @@ class OperationsRuntime:
                 current_group.collect(db, run)
                 if current_group.sources != argument_sources:
                     fail("result_source_changed")
+                group.prepare(db, run, value(actor, "id"), body.get("connection_id"), options_snapshot)
+                if group.sends_file() and body.get("confirm_file_send") is not True:
+                    fail("file_confirmation_required", "분석에 보낼 원본 파일과 받는 API를 먼저 확인하세요.")
             elif kind == "tool":
                 current_arguments, current_sources, _ = self._api_arguments(
                     db, run, job, snapshot["inputs"], api_operation
@@ -1554,7 +1562,9 @@ class OperationsRuntime:
             status = result.get("status", "unknown")
             if status == "succeeded" and result.get("completeness") not in {"complete", "empty"}:
                 status = "partial"
-            if status not in {"succeeded", "failed", "partial", "unknown"}:
+            if status not in {"succeeded", "failed", "partial", "unknown"} and not (
+                group and group.single and status == "api_pending" and result.get("next_connection_id")
+            ):
                 status = "unknown"
         except asyncio.CancelledError:
             raise
@@ -1614,7 +1624,7 @@ class OperationsRuntime:
         # A valid partial read is a processed command, not a transport failure.
         # Its evidence/job status remains partial and still needs confirmation.
         outcome = {
-            "ok": status in {"succeeded", "partial"},
+            "ok": status in {"succeeded", "partial", "api_pending"},
             "attempt": {**attempt, "status": status, "result": result},
         }
         with self.service._db(write=True) as db:

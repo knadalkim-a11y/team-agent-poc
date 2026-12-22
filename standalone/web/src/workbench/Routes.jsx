@@ -26,12 +26,15 @@ import {
 } from 'lucide-react'
 import { IconBtn, cls } from './Controls.jsx'
 import { TextBtn, Icon } from './Parts.jsx'
+// The published reader can be the first route. The authoring chunk is lazy.
+import './paths.css'
 import {
   jobOf,
   jobName,
   fieldsFor,
   STOP,
   grouped,
+  commonContinuation,
   transfer,
   validatePolicy,
   graphReachable,
@@ -352,7 +355,7 @@ function Tail({ ctx, k, depth = 0, glow = false }) {
       <Line ctx={ctx} k={k} to={child} condition={main?.list[0]?.text} glow={reachable} />
       {child === STOP ? (
         <Stop ctx={ctx} k={k} />
-      ) : ctx.rootTargets?.includes(child) ? (
+      ) : ctx.merge === child ? null : ctx.rootTargets?.includes(child) ? (
         <button type="button" className="join78" onClick={() => select(child)}>
           <CornerDownRight size={15} />
           {jobName(p, child)} 합류
@@ -374,6 +377,8 @@ function Tail({ ctx, k, depth = 0, glow = false }) {
 function Fork({ ctx, k, groups, choice }) {
   const { p } = ctx
   const n = groups.length
+  const merge = commonContinuation(p, groups)
+  const branchCtx = merge ? { ...ctx, merge } : ctx
   if (!n)
     return (
       <div className="soloEnd78">
@@ -387,7 +392,15 @@ function Fork({ ctx, k, groups, choice }) {
       </div>
     )
   return (
-    <div className={cls('split78', 'lanes' + n, n >= 4 && 'dense78', n > 4 && 'manyPaths')}>
+    <div
+      className={cls(
+        'split78',
+        'lanes' + n,
+        n >= 4 && 'dense78',
+        n > 4 && 'manyPaths',
+        merge && 'hasMerge81',
+      )}
+    >
       <Arrows n={n} active={choice ? groups.findIndex((g) => g.to === choice.to) : null} />
       <div className="lanes78">
         {groups.map((g) => {
@@ -412,7 +425,7 @@ function Fork({ ctx, k, groups, choice }) {
                 ) : (
                   <>
                     <Task ctx={ctx} k={g.to} illuminated={hit} />
-                    <Tail ctx={ctx} k={g.to} glow={hit} />
+                    <Tail ctx={branchCtx} k={g.to} glow={hit} />
                   </>
                 )}
               </div>
@@ -420,6 +433,13 @@ function Fork({ ctx, k, groups, choice }) {
           )
         })}
       </div>
+      {merge && (
+        <div className="common81">
+          <div className="mergeCaption81">{n}개 경로 합류</div>
+          <Task ctx={ctx} k={merge} />
+          <Tail ctx={ctx} k={merge} />
+        </div>
+      )}
     </div>
   )
 }

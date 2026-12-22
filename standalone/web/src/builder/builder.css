@@ -1,0 +1,1171 @@
+/* The grid and typography of the graph stay fixed while an inspector changes. */
+.wb76 .flow81 {
+  min-height: 0;
+  height: auto;
+  flex: 1;
+  font-feature-settings: normal;
+}
+.flow81 .sideSlot81:not([hidden]) {
+  display: contents;
+}
+.flow81 .sideSlot81[hidden] {
+  display: none;
+}
+.flow81 .inspector79 {
+  min-height: 0;
+}
+.flow81 .mapInner79 {
+  position: relative;
+}
+.flow81 .map79 {
+  padding-inline: 34px;
+}
+.flow81 .node79.card80 {
+  overflow: visible;
+  position: relative;
+}
+.flow81 .card80 .nodeHeader79 {
+  padding-right: 50px;
+}
+.flow81 .card80 .apiLine79 {
+  width: 100%;
+  padding-right: 37px;
+}
+.flow81 .apiRow81 {
+  position: relative;
+  width: 100%;
+  display: flex;
+}
+.flow81 .apiRow81 + .apiRow81 {
+  margin-top: 3px;
+}
+.flow81 .play81 {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  cursor: pointer;
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d1def5;
+  border-radius: 8px;
+  background: #f8faff;
+  flex: none;
+}
+.flow81 .play81 svg {
+  fill: #e9f0ff;
+}
+.flow81 .job81 {
+  position: absolute;
+  top: calc(50% - 15px);
+  right: 12px;
+}
+.flow81 .card80.opened79 .job81 {
+  top: 11px;
+}
+.flow81 .play81.api81 {
+  height: 26px;
+  min-width: 26px;
+  width: 26px;
+  position: absolute;
+  right: 4px;
+  top: calc(50% - 13px);
+  border: 0;
+  background: transparent;
+}
+.flow81 .play81.stage81 {
+  height: 27px;
+  width: 28px;
+  min-width: 28px;
+  background: white;
+  border-radius: 7px;
+}
+.flow81 .play81:enabled:hover,
+.flow81 .play81:enabled:focus-visible {
+  color: white;
+  background: #245ae0;
+  border-color: #245ae0;
+  box-shadow: 0 2px 4px #18368218;
+}
+.flow81 .node79.failed81 {
+  border-color: #df886c;
+}
+.flow81 .node79.card80.available81 {
+  border: 1px dashed #8c74ce;
+  cursor: crosshair;
+  box-shadow: 0 0 0 2px #6344c516;
+}
+.flow81 .available81 * {
+  cursor: crosshair;
+}
+.flow81 .card80.available81:is(:hover, .dropTarget81) {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px #6843e02e;
+  background: #f5f2ff;
+}
+.flow81 .card80.source81 {
+  border-color: var(--violet);
+}
+.flow81 .groupHead79:has(~ .node79 .join81) {
+  margin-bottom: 19px;
+}
+.flow81 .lane81 .pin81 {
+  right: 0;
+}
+.flow81 .join81 {
+  position: absolute;
+  min-width: 174px;
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  top: -13px;
+  right: 8px;
+  z-index: 2;
+  border: 1px solid #d6caf6;
+  border-radius: 7px;
+  padding: 3px 7px;
+  color: var(--violet);
+  font-weight: 650;
+  font-size: 11.5px;
+  background: #f4f1ff;
+}
+.flow81 .join81 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 540;
+}
+.flow81 .join81.used81 {
+  background: #e8f7f1;
+  color: #096252;
+  border-color: #add7cd;
+}
+.flow81 .join81:hover {
+  border-color: var(--violet);
+}
+.flow81 .wires81 {
+  overflow: visible;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.flow81 .wires81 path:not(defs path) {
+  stroke: #a1b3cb;
+  stroke-width: 1.45;
+  fill: none;
+  stroke-linecap: round;
+}
+.flow81 .wires81 .chosen81 path {
+  stroke: #8061d6;
+  stroke-width: 1.9;
+}
+.flow81 .wires81 .chosen81.traced81 path {
+  stroke: #097c6b;
+  stroke-width: 2.4;
+}
+.flow81 .wires81 .traced81:not(.chosen81) path {
+  opacity: 0.5;
+}
+.flow81 .wires81 .drawing81 path {
+  stroke-dasharray: 4 4;
+}
+.flow81 .wires81 g path.hit81 {
+  stroke: transparent;
+  stroke-width: 9;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.flow81 .wires81 g:hover path:not(.hit81) {
+  stroke: var(--violet);
+  stroke-width: 2.5;
+}
+.flow81 .pin81 {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: -13px;
+  top: calc(50% - 13px);
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 2;
+  border-radius: 50%;
+}
+.flow81 .pin81 > i {
+  display: block;
+  border: 1.5px solid #8d78ce;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  background: white;
+  box-shadow: 0 0 0 2px #f5f2ff;
+}
+.flow81 .pin81 > i:after {
+  content: '';
+  display: block;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--violet);
+  width: 4px;
+  height: 4px;
+}
+.flow81 .pin81:is(:hover, [aria-pressed='true']) i {
+  border-color: #5532bb;
+  background: #6e51c0;
+  box-shadow: 0 0 0 5px #c7baff70;
+  transform: scale(1.12);
+}
+.flow81 .pin81.inert81 {
+  pointer-events: none;
+}
+.flow81 .pin81.inert81 > i {
+  border-color: #a1b3cb;
+  background: #fff;
+}
+.flow81 .pin81.inert81 > i:after {
+  background: #a1b3cb;
+}
+.flow81 .pin81.inert81:only-child {
+  visibility: hidden;
+}
+.flow81 .lane81.taken81 .pin81.inert81 > i,
+.flow81 .actual81 .pin81.inert81 > i {
+  border-color: #078171;
+}
+.flow81 .edge80 > .pin81,
+.flow81 .terminal80 > .pin81 {
+  right: 0;
+}
+.flow81 .edge80 > .pin81:before,
+.flow81 .terminal80 > .pin81:before {
+  content: '';
+  position: absolute;
+  height: 0;
+  border-top: 1px dashed #c3c8e4;
+  right: 19px;
+  width: 16px;
+  top: 50%;
+}
+.flow81 .edge80.actual81:before {
+  background: var(--teal);
+  width: 2px;
+}
+.flow81 .edge80.actual81:after {
+  border-color: var(--teal);
+}
+.flow81 .edge80.intoJoin81:before,
+.flow81 .edge80.intoJoin81:after {
+  display: none;
+}
+.flow81 .routeBox81 {
+  position: relative;
+  padding-bottom: 15px;
+}
+.flow81 .condition81 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+  position: relative;
+}
+.flow81 .condition81:before {
+  content: '';
+  height: 100%;
+  width: 1px;
+  background: var(--trace);
+  position: absolute;
+  left: 50%;
+}
+.flow81 .condition81 .plug80 {
+  position: absolute;
+  left: calc(50% + 65px);
+  white-space: nowrap;
+}
+.flow81 .lanes81 {
+  background: #fff;
+  border: 1px solid #d7dbef;
+  border-radius: 10px;
+  position: relative;
+  margin: 0 12px;
+  box-shadow: 0 1px 2px #172d5008;
+}
+.flow81 .lane81 {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+  padding: 2px 29px 2px 10px;
+  min-height: 34px;
+  color: #506481;
+  font-size: 12.3px;
+}
+.flow81 .lane81 + .lane81 {
+  border-top: 1px solid #edf0f6;
+}
+.flow81 .lane81 .rule81,
+.flow81 .lane81 .dest81 {
+  font-size: 12px;
+  min-height: 29px;
+  border-radius: 5px;
+  text-align: left;
+  justify-content: flex-start;
+  line-height: 1.4;
+  padding: 3px 6px;
+  font-weight: 590;
+}
+.flow81 .lane81 :is(.rule81, .dest81):hover {
+  background: var(--sky);
+  color: var(--blue);
+}
+.flow81 .lane81 .dest81 {
+  color: var(--ink);
+}
+.flow81 .lane81 .rule81 {
+  color: var(--violet);
+}
+.flow81 .lane81.emptyPath .rule81,
+.flow81 .lane81.failPath .rule81 {
+  color: #955311;
+}
+.flow81 .lane81.idle81 {
+  background: #f8f9fc;
+}
+.flow81 .lane81.taken81 {
+  background: #e3f6f1;
+}
+.flow81 .lane81:first-child {
+  border-radius: 9px 9px 0 0;
+}
+.flow81 .lane81:last-child {
+  border-radius: 0 0 9px 9px;
+}
+.flow81 .lane81 .wireData81 {
+  min-width: 26px;
+  min-height: 26px;
+  flex-shrink: 0;
+  color: var(--blue);
+  padding: 5px;
+  border-radius: 6px;
+  background: #eef4ff;
+}
+.flow81 .lane81.taken81 :is(.dest81, .rule81) {
+  color: var(--teal);
+  font-weight: 670;
+}
+.flow81 .exceptions81 {
+  font-size: 11px;
+  color: var(--muted);
+  position: absolute;
+  right: 40px;
+  background: #f6f8fc;
+  border-radius: 5px;
+  padding: 3px;
+}
+.flow81 .wireBar81 {
+  display: flex;
+  height: var(--pane);
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid #ddd6f3;
+  background: #f7f5ff;
+  color: #5a40ac;
+  font-size: 13px;
+  flex: none;
+}
+.flow81 .wireBar81 strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow81 .wireBar81 select {
+  font-size: 12.5px;
+  margin-left: auto;
+  max-width: 36%;
+  padding: 5px;
+  background: white;
+  border-radius: 7px;
+}
+.flow81 .wireBar81 .b79 {
+  flex: none;
+}
+.flow81 .pair81 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.flow81 .deps81 {
+  padding: 8px 0;
+}
+.flow81 .deps81 summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.flow81 .deps81 summary small {
+  float: right;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.flow81 .deps81 label,
+.flow81 .noteCheck81 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  padding: 6px 0;
+}
+.flow81 .native81 {
+  padding: 0;
+  font-size: 14px;
+}
+.flow81 .details79.native81 h3 {
+  font-size: 14px;
+}
+.flow81 .fields80 .native81 .wanted-pad {
+  padding: 0;
+}
+.flow81 .side80 .foot80 {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.flow81 .pop81 {
+  min-height: 60px;
+  max-height: 72dvh;
+  overflow: auto;
+}
+.flow81 .pop81 .outline80 {
+  height: 64dvh;
+  width: 100%;
+}
+.flow81 .pop81 > button {
+  display: flex;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+  color: var(--warn);
+}
+.flow81 .paper81,
+.flow81 .notes81 {
+  padding: 7px 16px 16px;
+}
+.flow81 .paper81 section {
+  margin-top: 20px;
+}
+.flow81 .paper81 section div {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 2px solid #cfdcf6;
+}
+.flow81 .paper81 section button {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 650;
+}
+.flow81 .paper81 small,
+.flow81 .notes81 p {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.flow81 .notes81 p {
+  margin-bottom: 12px;
+}
+.wb76 .demo81 {
+  font-size: 12px;
+  color: #526784;
+}
+.wb76 .flow81 .trial81 .runBody78 {
+  padding: 14px 16px 24px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.wb76 .flow81 .trial81 .hint81 {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.wb76 .flow81 .trial81 :is(.setupSplit78, .resultSplit78) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wb76 .flow81 .trial81 .resultSplit78 {
+  flex-direction: column-reverse;
+}
+.wb76 .flow81 .trial81 .scopeBar78 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.wb76 .flow81 .trial81 .scopeBar78 .select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  flex: auto;
+}
+.wb76 .flow81 .trial81 .scopeBar78 .tabs77 {
+  width: 100%;
+}
+.wb76 .flow81 .trial81 .scopeBar78 .tabs77 button {
+  flex: 1;
+  white-space: nowrap;
+  padding-inline: 5px;
+}
+.wb76 .flow81 .trial81 :is(.trialInputs78, .timeline78, .detail78) {
+  padding: 13px 10px;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+.wb76 .flow81 .trial81 .timeline78 {
+  position: relative;
+  top: auto;
+}
+.wb76 .flow81 .trial81 .parameterPair78 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wb76 .flow81 .trial81 .winFoot77 {
+  display: flex;
+  align-items: center;
+  flex: none;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+}
+.wb76 .flow81 .trial81 .winFoot77 .btn {
+  font-size: 13px;
+  padding: 7px 10px;
+  min-height: 35px;
+}
+.wb76 .flow81 .trial81 .winFoot77 .estimate78 {
+  display: none;
+}
+.wb76 .flow81 .trial81 .winFoot77 .flat {
+  display: none;
+}
+.wb76 .flow81 .trial81 .runStats78 {
+  flex-wrap: wrap;
+}
+.wb76 .flow81 .trial81 .winFoot77 .btn.primary {
+  color: white;
+  background: var(--blue);
+}
+@container board (max-width: 485px) {
+  .flow81 .join81 {
+    min-width: 106px;
+  }
+  .flow81 .wireBar81 > span,
+  .flow81 .exceptions81,
+  .flow81 .join81 span {
+    display: none;
+  }
+  .flow81 .map79 {
+    padding-inline: 20px 30px;
+    min-width: 0;
+  }
+  .flow81 .lane81 {
+    gap: 3px;
+    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) auto;
+    padding-inline: 6px 28px;
+  }
+  .flow81 .groupHead79 .b79.adder80 {
+    font-size: 0;
+    gap: 0;
+    width: 27px;
+    flex: none;
+  }
+  .flow81 .groupHead79 .b79.adder80 svg {
+    width: 16px;
+  }
+  .flow81 .apiRow81 .apiVal79 {
+    max-width: 83px;
+  }
+  .flow81 .card80 .nodeHeader79 {
+    padding-right: 42px;
+  }
+  .flow81 .job81 {
+    right: 7px;
+  }
+  .flow81 .pin81 {
+    right: -9px;
+  }
+  .flow81 .lanes81 {
+    margin-inline: 0;
+  }
+}
+@media (max-width: 1050px) {
+  .flow81 .publish81 span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .wb76 .demo81 {
+    font-size: 10px;
+  }
+  .flow81 .toolbar79 .tools79 .b79.publish81 {
+    padding: 0;
+    min-width: 32px;
+    width: 32px;
+  }
+  .flow81 .inspector79 {
+    width: 100%;
+  }
+  .flow81 .board79 .groupHead79 {
+    gap: 3px;
+  }
+  .flow81 .play81.stage81 {
+    min-width: 27px;
+  }
+  .flow81 .inspector79.trial81 {
+    height: min(65dvh, calc(100% - 94px));
+  }
+  .flow81 .apiRow81 .apiVal79 {
+    display: none;
+  }
+  .flow81 .join81 {
+    top: -13px;
+    right: 6px;
+  }
+}
+
+/* Adjacent mutually exclusive routes. The branch and join exist in the
+   definition even when the columns no longer fit. */
+.flow81 .forkGrid81 {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--paths), minmax(0, 1fr));
+  margin: 15px 0 22px;
+}
+.flow81 .forkGrid81:before,
+.flow81 .forkGrid81:after {
+  content: '';
+  height: 56px;
+  width: 1px;
+  position: absolute;
+  left: calc(50% - 0.5px);
+  background: #a6a0d6;
+  pointer-events: none;
+}
+.flow81 .forkGrid81:before {
+  bottom: 100%;
+}
+.flow81 .forkGrid81:after {
+  top: 100%;
+  height: 70px;
+}
+.flow81 .branchCol81 {
+  position: relative;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  padding-inline: 7px;
+  gap: 0;
+  isolation: isolate;
+  --rail: #aca7d6;
+}
+.flow81 .branchCol81.marked81 {
+  --rail: #138671;
+}
+.flow81 .branchCol81:before,
+.flow81 .branchCol81:after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 1.5px;
+  background: var(--rail);
+  width: 100%;
+  z-index: -1;
+}
+.flow81 .branchCol81:after {
+  bottom: 0;
+  top: auto;
+}
+.flow81 .branchCol81:first-child:before,
+.flow81 .branchCol81:first-child:after {
+  width: 50%;
+  right: 0;
+}
+.flow81 .branchCol81:last-child:before,
+.flow81 .branchCol81:last-child:after {
+  width: 50%;
+  left: 0;
+}
+.flow81 .branchCol81.skipped81 {
+  --rail: #ccd4e3;
+}
+.flow81 .branchCol81.skipped81 .node79:not(.chosen79) {
+  background: #f8fafc;
+  color: #596780;
+  box-shadow: none;
+}
+.flow81 :is(.branchTop81, .branchBody81) {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: stretch;
+}
+.flow81 :is(.branchTop81, .branchBody81):before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 0.5px);
+  width: 1.5px;
+  background: var(--rail);
+  z-index: -1;
+}
+.flow81 .branchTop81 {
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 0 14px;
+}
+.flow81 .branchTop81:after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--rail);
+  border-bottom: 1.5px solid var(--rail);
+  transform: rotate(45deg);
+}
+.flow81 .branchRule81 {
+  position: relative;
+  max-width: calc(100% - 10px);
+  padding-right: 14px;
+}
+.flow81 .branchRule81 .branchName81 {
+  padding: 4px 13px 4px 8px;
+  border-radius: 7px;
+  border: 1px solid #d8ceff;
+  background: #f3f0ff;
+  color: #5836a7;
+  font-weight: 650;
+  font-size: 12px;
+  min-height: 27px;
+}
+.flow81 .branchRule81:is(.emptyPath, .failPath) .branchName81 {
+  color: #8c4c10;
+  background: #fff6e8;
+  border-color: #f1d8b7;
+}
+.flow81 .valueBadge81,
+.flow81 .branchTail81 {
+  margin: 0 auto;
+  background: #f6f8fc;
+  padding: 3px 5px;
+  font-weight: 590;
+  font-size: 11.7px;
+  position: relative;
+  line-height: 1.4;
+}
+.flow81 .branchRule81.pass81 .branchName81 {
+  color: #065f51;
+  background: #dcf5ed;
+  border-color: #79cbb4;
+}
+.flow81 .branchRule81 .pin81 {
+  right: -12px;
+}
+.flow81 .valueBadge81 {
+  border-radius: 7px;
+  color: var(--blue);
+  background: var(--tint);
+  border: 1px solid #cedeff;
+  gap: 4px;
+  min-height: 25px;
+}
+.flow81 .branchBody81 .card80 {
+  min-height: 103px;
+}
+.flow81 .branchBody81 .card80 .nodeHeader79 {
+  padding: 12px 11px 11px;
+  min-height: 101px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 5px;
+}
+.flow81 .branchBody81 .card80 .taskIcon79 {
+  margin-left: 10px;
+  width: 23px;
+  height: 23px;
+}
+.flow81 .branchBody81 .card80 .taskIcon79 svg {
+  width: 15px;
+}
+.flow81 .branchBody81 .node79 .nodeText79 {
+  flex: none;
+  overflow: visible;
+}
+.flow81 .branchBody81 .nodeText79 b {
+  font-size: 13.3px;
+  white-space: normal;
+  line-height: 1.45;
+  overflow: visible;
+}
+.flow81 .branchBody81 .card80 .taskHeading80 {
+  display: block;
+  line-height: 1.4;
+}
+.flow81 .branchBody81 .number79 {
+  position: absolute;
+  top: 15px;
+  left: 49px;
+}
+.flow81 .branchBody81 .card80 .grip80 {
+  height: 46px;
+  width: 20px;
+}
+.flow81 .branchBody81 .card80 .job81 {
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+}
+.flow81 .branchBody81 .card80 .nodeStatus79 {
+  margin-top: auto;
+  align-self: flex-start;
+  width: auto;
+  font-size: 11.6px;
+  gap: 4px;
+}
+.flow81 .branchBody81 .card80 .nodeStatus79 > svg {
+  display: none;
+}
+.flow81 .branchBody81 .card80 .nodeApis79 {
+  margin: 0 6px 7px;
+}
+.flow81 .branchBody81 .card80 .apiLine79 {
+  padding-inline: 6px 30px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.flow81 .branchBody81 .card80 .apiLine79 :is(.apiTag79, .apiVal79, svg) {
+  display: none;
+}
+.flow81 .branchBody81 .card80 .apiLine79 b {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.45;
+}
+.flow81 .branchBody81 .card80 .nameHere80 b {
+  display: none;
+}
+.flow81 .branchBody81 .card80 .nameHere80 input {
+  width: 100%;
+  font-size: 13px;
+}
+.flow81 .branchStep81 {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 14px;
+}
+.flow81 .branchTail81 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  padding: 0 15px 0 6px;
+  margin: 10px auto 0;
+  min-height: 25px;
+}
+.flow81 .branchTail81 button.b79.icon79 {
+  width: 27px;
+  min-width: 27px;
+  height: 27px;
+  min-height: 27px;
+  border: 1px solid #ccd9ec;
+  border-radius: 50%;
+  background: white;
+  margin-left: 6px;
+}
+.flow81 .branchTail81 .pin81 {
+  right: -16px;
+}
+.flow81 .branchTail81 .nextBadge81 {
+  min-height: 25px;
+}
+.flow81 .branchBody81 .exceptBadge81 {
+  background: #f6f8fc;
+  color: #805426;
+  font-size: 11px;
+  align-self: center;
+  min-height: 27px;
+}
+.flow81 .branchBody81 .nextBadge81:hover,
+.flow81 .exceptBadge81:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.flow81 .branchBody81 .job81 ~ .nodeApis79 {
+  margin-top: 0;
+}
+.flow81 .branchCol81.marked81:not(.arrived81) .branchBody81,
+.flow81 .branchCol81.marked81:not(.arrived81):after {
+  --rail: #aca7d6;
+}
+.flow81 .branchCol81.arrived81 .nextBadge81 {
+  color: #046b58;
+}
+.flow81 .mapInner79:has(.forkGrid81) .groupHead79 {
+  z-index: 2;
+}
+.flow81 .branchBody81 .nameHere80 {
+  width: 100%;
+  gap: 3px;
+}
+.flow81 .branchBody81 .card80 .nodeHeader79.inline80 {
+  padding-right: 7px;
+}
+@media (max-width: 760px) {
+  .flow81 .groupHead79 .b79.adder80 {
+    font-size: 0;
+    gap: 0;
+    width: 28px;
+    flex: none;
+  }
+  .flow81 .node79.card80:not(.opened79) .job81 {
+    top: calc(50% - 15px);
+  }
+  .flow81 .action80 .hist80 {
+    display: none;
+  }
+  .flow81 .groupHead79 .chooseStage79 {
+    flex-shrink: 1;
+  }
+}
+
+.flow81 .branchBody81 .card80.opened79 .nodeHeader79 {
+  min-height: 69px;
+  padding-bottom: 3px;
+}
+.flow81 .branchBody81 .card80.opened79 .nodeStatus79:not(:has(.state80)) {
+  display: none;
+}
+.flow81 .branchBody81 .card80 .apiLine79 .count81 {
+  display: inline-flex;
+  font-size: 11px;
+  color: var(--teal);
+}
+.flow81 .branchBody81 .card80 .apiLine79:has(.count81) .ord79 {
+  display: none;
+}
+.flow81 .forkGrid81 .branchStep81:not(:last-child) {
+  padding-bottom: 9px;
+}
+.flow81 .wireBar81 > span {
+  font-size: 12px;
+}
+.flow81 .wireBar81 select {
+  min-width: 95px;
+}
+.flow81 .branchTop81 .pin81:hover {
+  background: none;
+}
+@container board (min-width: 560px) {
+  .flow81 .groupHead79 .b79.adder80 {
+    min-width: 86px;
+  }
+}
+.flow81 .body79 .canvas79 .groupHead79 .adder80 span {
+  white-space: nowrap;
+}
+.flow81 .card80 .nodeHeader79 {
+  min-width: 0;
+}
+@media (max-height: 800px) and (min-width: 1000px) {
+  .flow81 .forkGrid81 {
+    margin-top: 9px;
+    margin-bottom: 15px;
+  }
+  .flow81 .branchTop81 {
+    padding: 6px 0 10px;
+  }
+  .flow81 .branchStep81 {
+    padding-bottom: 7px;
+  }
+  .flow81 .branchTail81 {
+    margin-top: 6px;
+  }
+  .flow81 .branchBody81 .card80 {
+    min-height: 90px;
+  }
+  .flow81 .branchBody81 .card80 .nodeHeader79 {
+    min-height: 90px;
+    gap: 3px;
+  }
+}
+@container board (max-width:500px) {
+  .flow81 .body79 .canvas79 .groupHead79 .adder80 span {
+    display: none;
+  }
+  .flow81 .body79 .canvas79 .groupHead79 .adder80 {
+    min-width: 27px;
+    width: 27px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .flow81 .board79 .groupHead79 .chooseStage79 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .flow81 .condition81 .plug80.insertNext80 {
+    width: 28px;
+    padding: 0;
+  }
+  .flow81 .condition81 .plug80.insertNext80 span {
+    display: none;
+  }
+  .flow81 .card80 .apiLine79 .count81 {
+    display: inline-flex;
+  }
+}
+
+/* Live execution keeps the same canvas. Forms, evidence and permissions stay
+   in the native task view, including narrow devices and long tables. */
+.liveBoard81,
+.liveBoard81 .runtime81 {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  height: auto;
+}
+.graphRun81 .aBanner {
+  padding: 9px 20px;
+}
+.graphRun81 .aBanner h2 {
+  font-size: 18px;
+  margin: 2px 0 0;
+}
+.graphRun81 .livePath78 {
+  padding-block: 6px;
+  font-size: 13px;
+}
+.runtime81 .liveDetail81 {
+  --inset: 17px;
+}
+.liveHead81 {
+  height: 46px;
+  flex: none;
+  display: flex;
+  padding-inline: 16px 10px;
+  gap: 5px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.liveHead81 > b {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.workDetail81 .aPaper {
+  gap: 14px;
+  padding: 14px var(--inset);
+  width: 100%;
+  font-size: 14px;
+}
+.workDetail81 .aPaper h2 {
+  font-size: 17px;
+}
+.workDetail81 .aPaper h3 {
+  font-size: 14px;
+}
+.workDetail81 .aFoot {
+  gap: 6px;
+  padding: 8px 12px;
+  min-height: 52px;
+  max-height: 39%;
+  overflow: auto;
+}
+.workDetail81 .aFoot .aMessage {
+  max-height: 4.6rem;
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.workDetail81 .c71-chain-list li[aria-current='step'] {
+  box-shadow: inset 3px 0 var(--blue);
+  background: var(--tint);
+  padding-inline-start: 9px;
+}
+.workDetail81 .c71-chain-list li {
+  overflow-wrap: anywhere;
+}
+.workDetail81 .aScroll {
+  padding: 0;
+}
+@media (max-width: 760px) {
+  .graphRun81 .aBanner {
+    padding: 6px 12px;
+  }
+  .graphRun81 .aBanner h2 {
+    font-size: 15px;
+  }
+  .graphRun81 .aKicker {
+    font-size: 11px;
+  }
+  .graphRun81 .aKicker span:nth-child(n + 3) {
+    display: none;
+  }
+  .runtime81.peek79 .body79 .liveDetail81 {
+    height: min(66dvh, calc(100% - 68px));
+  }
+  .runtime81 .liveHead81 {
+    height: 42px;
+  }
+}
+
+.flow81 .card80 .goals81 {
+  min-height: 26px;
+  display: block;
+  margin: 0 10px 9px 55px;
+  max-width: calc(100% - 70px);
+  color: var(--teal);
+  font-size: 12px;
+  text-align: left;
+  font-weight: 620;
+}
+.flow81 .card80 .goals81.warn81 {
+  color: var(--warn);
+}
+.flow81 .branchBody81 .card80 .goals81 {
+  margin-left: 11px;
+  max-width: calc(100% - 22px);
+}
+.flow81 .previewCount81 {
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  margin-left: 10px;
+}
+@container board (max-width:540px) {
+  .flow81 .previewCount81 + .keys79 {
+    display: none;
+  }
+}

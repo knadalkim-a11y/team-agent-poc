@@ -66,6 +66,7 @@ export function project(flow, ops) {
     stages: flow.stages.map(({ node }, i) => ({
       key: node.id,
       name: node.name,
+      deps: node.deps,
       steps: steps.filter((s) => s.stage === i + 1),
     })),
   }
@@ -206,6 +207,18 @@ export function makeCondition(p, k, field, idx = 0, s) {
 export function validatePolicy(p, k) {
   const s = policy(p, k),
     job = jobOf(p, k)
+  const review = job?.node.review_source
+  if (review) {
+    const source = jobOf(p, review.job_id)
+    if (
+      !source ||
+      source.index >= job.index ||
+      source.node.local_result ||
+      job.node.human_confirmation === false ||
+      !source.calls.some((c) => c.l.id === review.connection_id && c.l.outputs?.length)
+    )
+      return '함께 볼 이전 결과를 다시 선택하세요.'
+  }
   if (!job?.node.route || s.mode === 'end') return ''
   if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
   const labels = new Set(targets(p, k).map(([v]) => v))
@@ -294,8 +307,34 @@ export function grouped(p, k) {
   }
   return groups
 }
-export function graphReachable(p) {
-  const reach = new Set([p.steps[0]?.key])
+// A published reader is a projection with redacted rules. Only combine
+// visible, unambiguous forward paths within the reader's three-hop preview.
+export function commonContinuation(p, groups) {
+  if (!p.published || groups.length < 2 || groups.length > 3 || groups.some((g) => !g.to)) return ''
+  const roots = new Set(groups.map((g) => g.to))
+  const paths = groups.map(({ to }) => {
+    const chain = []
+    for (let i = 0; i < 3; i++) {
+      const here = jobOf(p, to)
+      const exits = here?.exits || []
+      const next = exits[0]
+      if (
+        !next?.to ||
+        next.kind !== 'ok' ||
+        roots.has(next.to) ||
+        exits.slice(1).some((e) => e.to || !['empty', 'fail'].includes(e.kind)) ||
+        !(jobOf(p, next.to)?.index > here.index)
+      )
+        break
+      to = next.to
+      chain.push(to)
+    }
+    return chain
+  })
+  return paths[0].find((key) => paths.every((path) => path.includes(key))) || ''
+}
+export function graphReachable(p, start = p.steps[0]?.key) {
+  const reach = new Set([start])
   for (const j of p.steps)
     if (reach.has(j.key)) for (const edge of stepsOut(p, j.key)) if (edge.to) reach.add(edge.to)
   return reach

@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { appendNode, blank, choiceInputs, nextReadId, outline, readSequence } from '../src/actions.js'
+import {
+  alternatives,
+  attachRoute,
+  duplicateNode,
+  graph,
+  incomingJobs,
+  pathIssues,
+} from '../src/builder/graph.js'
+import { commonContinuation, grouped, project, stepsOut } from '../src/workbench/paths.js'
+import { boundary, entryFields, formsFor, rehearse } from '../src/workbench/simulation.js'
+
+const op = (id, arg, field) => ({
+  id,
+  name: id,
+  version: 1,
+  method: 'GET',
+  inputs: [{ name: arg, label: arg, type: 'string', required: true }],
+  fields: [{ path: field, label: field, type: 'string' }],
+})
+const catalog = [op('status', 'id', 'state'), op('source', 'id', 'code'), op('detail', 'code', 'name')]
+const use = (idx, src) => {
+  const operation = catalog[idx]
+  return {
+    id: operation.id,
+    operation_id: operation.id,
+    version: 1,
+    inputs: { [operation.inputs[0].name]: src },
+    outputs: [operation.fields[0].path],
+  }
+}
+const bind = (job_id, connection_id, field) => ({ result: { job_id, connection_id, field, mode: 'one' } })
+const view = (d) => project(outline(d), catalog)
+function setup() {
+  const d = blank('EMS')
+  d.job_order = 'sequential'
+  const root = outline(d).root
+  const stage = appendNode(d, root.id)
+  appendNode(d, stage)
+  appendNode(d, stage)
+  appendNode(d, root.id)
+  const [first, left, middle, right, finish] = outline(d).jobs.map(({ node }) => node)
+  const source = { constant: 'EQ-0007' }
+  Object.assign(first, {
+    mode: 'tool',
+    human_confirmation: false,
+    api_connections: [use(0, source)],
+    route: {
+      mode: 'branch',
+      connection_id: 'status',
+      rules: [{ field: 'state', op: 'eq', value: 'alarm', match: 'any', to: left.id }],
+      otherwise: middle.id,
+      empty: right.id,
+      fail: right.id,
+    },
+  })
+  Object.assign(left, {
+    mode: 'tool',
+    human_confirmation: false,
+    api_connections: [use(1, source), use(2, bind(left.id, 'source', 'code'))],
+    route: { mode: 'next', connection_id: 'detail', next: finish.id, empty: '', fail: '' },
+  })
+  for (const job of [middle, right]) job.route = { mode: 'next', next: finish.id }
+  return { d, stage, first, left, middle, right, finish }
+}
+
+test('Four outcomes enter three lanes and rejoin once, without implying concurrent work', () => {
+  const { d, stage, first, left, middle, right, finish } = setup()
+  const p = view(d),
+    f = graph(p)
+  const { lanes, join } = alternatives(f).layouts.get(stage)
+  assert.deepEqual(
+    lanes.map((l) => l.edges.map((e) => e.id)),
+    [['match0'], ['other'], ['empty', 'fail']],
+  )
+  assert.deepEqual(incomingJobs(join), [left.id, middle.id, right.id])
+  assert.equal(join.id, finish.id)
+  assert.deepEqual(pathIssues(p), [])
+  for (const [state, value, via] of [
+    ['ok', 'alarm', left],
+    ['ok', 'normal', middle],
+    ['empty', null, right],
+    ['fail', null, right],
+  ]) {
+    const all = { kind: 'all', key: first.id }
+    const forms = formsFor(p, all)
+    Object.assign(forms[first.id].calls.status, { state, rows: value ? [{ state: value }] : [] })
+    const trace = rehearse(p, all, forms, { [via.id]: true, [finish.id]: true })
+    assert.equal(trace.issue, '')
+    assert.deepEqual(
+      trace.steps.map((j) => j.key),
+      [first.id, via.id, finish.id],
+    )
+    assert.equal(trace.calls, via === left ? 3 : 1)
+  }
+})
+
+test('Redacted guide folds only paths that actually share a continuation', () => {
+  const { d, first, left, finish } = setup()
+  const p = view(d)
+  for (const step of p.steps) step.exits = stepsOut(p, step.key)
+  p.published = true
+  const groups = grouped(p, first.id)
+  assert.equal(commonContinuation(p, groups), finish.id)
+  p.byId.get(left.id).exits[1].to = groups[1].to
+  assert.equal(commonContinuation(p, groups), '')
+})
+
+test('Changing an outcome preserves adjacent edges, declines backward wires, and detects isolated jobs', () => {
+  const { d, first, left, middle, right, finish } = setup()
+  const p = view(d)
+  const before = structuredClone(first.route)
+  assert.equal(attachRoute(d, p, first.id, 'match0', first.id), false)
+  assert.equal(attachRoute(d, p, left.id, 'ok', first.id), false)
+  assert.equal(attachRoute(d, p, left.id, 'other', finish.id), false)
+  assert.equal(attachRoute(d, p, first.id, 'match0', middle.id), true)
+  before.rules[0].to = middle.id
+  assert.deepEqual(first.route, before)
+  assert.deepEqual(
+    pathIssues(view(d)).map((i) => i.id),
+    [left.id],
+  )
+  assert.equal(attachRoute(d, view(d), first.id, 'other', left.id), true)
+  assert.deepEqual(pathIssues(view(d)), [])
+  assert.equal(attachRoute(d, view(d), first.id, 'fail', finish.id), true)
+  assert.equal(first.route.empty, right.id)
+  assert.equal(alternatives(graph(view(d))).layouts.size, 0)
+})
+
+test('Evidence can include empty results but cannot originate from failures or an unvisited lane', () => {
+  const { d, first, left, right, finish } = setup()
+  right.review_source = { job_id: first.id, connection_id: 'status' }
+  finish.review_source = { job_id: left.id, connection_id: 'source' }
+  assert.deepEqual(
+    pathIssues(view(d)).map((i) => i.id),
+    [right.id, finish.id],
+  )
+  first.route.fail = ''
+  assert.deepEqual(
+    pathIssues(view(d)).map((i) => i.id),
+    [finish.id],
+  )
+  delete finish.review_source
+  Object.assign(finish, { mode: 'tool', api_connections: [use(2, bind(left.id, 'source', 'code'))] })
+  assert.deepEqual(
+    pathIssues(view(d)).map((i) => i.link),
+    ['detail'],
+  )
+  finish.api_connections[0].inputs.code = { constant: 'A' }
+  assert.deepEqual(pathIssues(view(d)), [])
+})
+
+test('Copying a stage keeps machine arguments, person references, and exits scoped by stable IDs', () => {
+  const { d, stage, left, middle, finish } = setup()
+  left.inputs = [{ id: 'asset', label: '설비', type: 'text' }]
+  left.api_connections[0].inputs.id = { input: 'asset' }
+  left.route.next = middle.id
+  middle.review_source = { job_id: left.id, connection_id: 'source' }
+  middle.deps = [left.id]
+  const before = structuredClone(left)
+  const copy = duplicateNode(d, stage)
+  const [a, b] = d.nodes[copy].children.map((k) => d.nodes[k])
+  assert.deepEqual(left, before)
+  assert.notEqual(a.inputs[0].id, 'asset')
+  assert.equal(a.api_connections[0].inputs.id.input, a.inputs[0].id)
+  assert.equal(a.api_connections[1].inputs.code.result.job_id, a.id)
+  assert.equal(a.route.next, b.id)
+  assert.deepEqual(b.deps, [a.id])
+  assert.equal(b.review_source.job_id, a.id)
+  assert.equal(b.route.next, finish.id)
+})
+
+test('A connection rehearsal substitutes earlier sibling outputs and cannot advance a job', () => {
+  const { d, left } = setup()
+  const p = view(d)
+  const one = { kind: 'api', key: left.id, connectionId: 'detail' }
+  const scope = boundary(p, one)
+  assert.throws(() => boundary(p, { ...one, connectionId: 'status' }))
+  const fields = entryFields(p, scope.list[0], scope)
+  assert.equal(fields.length, 1)
+  const form = formsFor(p, one)
+  form[left.id].values[fields[0].id] = 'AL-704'
+  const trace = rehearse(p, one, form)
+  assert.equal(trace.issue, '')
+  assert.equal(trace.calls, 1)
+  assert.deepEqual(
+    trace.steps.map((j) => j.key),
+    [left.id],
+  )
+  assert.deepEqual(trace.steps[0].calls[0].inputs, [{ code: 'AL-704' }])
+  assert.deepEqual(Object.keys(form[left.id].calls), ['detail'])
+})
+
+test('A running graph can resume only the current read. Files, stale evidence and user decisions block batches', () => {
+  const { d, first, left } = setup()
+  first.inputs = [{ id: 'eq', type: 'text' }]
+  const jobs = outline(d).jobs
+  const run = {
+    definition: d,
+    can_write: true,
+    jobs: Object.fromEntries(
+      jobs.map(({ node }) => [node.id, { can_execute: true, status: 'pending', missing_inputs: [] }]),
+    ),
+  }
+  const firstState = run.jobs[first.id]
+  Object.assign(firstState, { status: 'api_pending', current_attempt: 'one' })
+  const plan = () => readSequence(run, jobs, first.id, true)
+  assert.deepEqual(readSequence(run, jobs, first.id), [])
+  assert.deepEqual(
+    plan().map((x) => x.id),
+    [first.id, left.id],
+  )
+  firstState.result_stale = true
+  assert.deepEqual(plan(), [])
+  Object.assign(firstState, { result_stale: false, path_ready: false })
+  assert.deepEqual(plan(), [])
+  Object.assign(firstState, { path_ready: true })
+  first.inputs[0].type = 'files'
+  assert.deepEqual(plan(), [])
+  first.inputs[0].type = 'text'
+  first.human_confirmation = true
+  assert.deepEqual(
+    plan().map((x) => x.id),
+    [first.id],
+  )
+  assert.equal(plan()[0].wait, true)
+})
+
+test('API rehearsal keeps only the chosen input and its transitive choice context in authored order', () => {
+  const { d, left } = setup()
+  left.inputs = [
+    { id: 'plant', type: 'text' },
+    { id: 'notes', type: 'text' },
+    { id: 'line', type: 'single', depends_on: 'plant' },
+    { id: 'asset', type: 'single', depends_on: ['line'] },
+  ]
+  left.api_connections[0].inputs.id = { input: 'notes' }
+  left.api_connections[1].inputs.code = { input: 'asset' }
+  const p = view(d)
+  const scope = boundary(p, { kind: 'api', key: left.id, connectionId: 'detail' })
+  const job = scope.list[0]
+  const fields = job.node.inputs
+  assert.deepEqual(
+    entryFields(p, job, scope).map((f) => f.id),
+    ['plant', 'line', 'asset'],
+  )
+  assert.deepEqual(choiceInputs(fields[1], fields, { plant: 'P01' }), { inputs: { plant: 'P01' } })
+  assert.deepEqual(choiceInputs(fields[2], fields, { line: 'L1' }), { inputs: { line: 'L1' } })
+  assert.equal(job.inputs.length, 1)
+  assert.equal(job.inputs[0].src.input, 'asset')
+  assert.equal(left.inputs.length, 4)
+})
+
+test('Duplicating a job or stage rebinds local deadlines but keeps dates from outside', () => {
+  const { d, first, stage, left, middle, right } = setup()
+  first.inputs = [{ id: 'upstream', type: 'datetime' }]
+  left.inputs = [{ id: 'start', type: 'datetime' }]
+  const due = (input) => ({ input, offset_days: 2, timezone: 'Asia/Seoul', calendar: 'business' })
+  left.deadline = due('start')
+  middle.deadline = due('start')
+  right.deadline = due('upstream')
+  const copy = d.nodes[duplicateNode(d, stage)]
+  const [a, b, c] = copy.children.map((id) => d.nodes[id])
+  assert.notEqual(a.inputs[0].id, 'start')
+  assert.deepEqual(a.deadline, due(a.inputs[0].id))
+  assert.deepEqual(b.deadline, due(a.inputs[0].id))
+  assert.deepEqual(c.deadline, due('upstream'))
+  const alone = d.nodes[duplicateNode(d, left.id)]
+  assert.deepEqual(alone.deadline, due(alone.inputs[0].id))
+  assert.deepEqual(d.nodes[duplicateNode(d, middle.id)].deadline, due('start'))
+  assert.deepEqual(left.deadline, due('start'))
+})
+
+test('Only a matching live checkpoint can resume the second API, retries start at the first', () => {
+  const { left } = setup()
+  const attempt = { id: 'key', result: { next_connection_id: 'detail' } }
+  const next = (status, fields = {}) =>
+    nextReadId(
+      { status, can_execute: true, current_attempt: 'key', ...fields },
+      left.api_connections,
+      attempt,
+    )
+  assert.equal(next('api_pending'), 'detail')
+  assert.equal(next('api_pending', { current_attempt: 'other' }), '')
+  assert.equal(next('api_pending', { result_stale: true }), '')
+  for (const status of ['review_required', 'failed', 'pending']) {
+    assert.equal(next(status), 'source')
+    assert.equal(next(status, { can_execute: false }), '')
+  }
+  assert.equal(next('review_required', { result_stale: true }), 'source')
+  for (const status of ['unknown', 'running', 'excluded', 'completed', 'waiting_confirmation'])
+    assert.equal(next(status), '')
+})

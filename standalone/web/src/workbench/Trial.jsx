@@ -3,6 +3,7 @@ import {
   Workflow,
   Layers,
   Box,
+  Braces,
   Link2,
   Play,
   ArrowLeft,
@@ -21,6 +22,7 @@ import { Cap, TextBtn, Modal, Tabs } from './Parts.jsx'
 import { ParamValue } from './Input.jsx'
 import { downloadResults } from './sheet.js'
 import { FileField } from './Files.jsx'
+import { makeKey } from '../connections/plan.js'
 import { requiredChecks } from '../actions.js'
 import { boundary, formsFor, entryFields, rehearse, recap } from './simulation.js'
 import { jobOf, jobName } from './paths.js'
@@ -37,6 +39,18 @@ const states = [
   ['fail', '호출 실패'],
 ]
 function Scope({ p, scope, change }) {
+  if (scope.kind === 'api')
+    return (
+      <div className="scopeBar78 single81">
+        <b>이 API만 조회</b>
+        <Select
+          label="시험할 API"
+          value={scope.connectionId}
+          options={jobOf(p, scope.id).calls.map((call, i) => [call.l.id, i + 1 + '. ' + call.title])}
+          onChange={(connectionId) => change({ connectionId })}
+        />
+      </div>
+    )
   return (
     <div className="scopeBar78">
       <b>시험 범위</b>
@@ -77,10 +91,18 @@ function Inputs({ p, scope, job, form, update, reset }) {
               </TextBtn>
             }
           >
-            {fields.some((f) => f.origin) ? '앞 작업 대신 넣을 값' : '시험에 넣을 값'}
+            {fields.some((f) => f.origin)
+              ? scope.kind === 'api'
+                ? '앞 API 대신 넣을 값'
+                : '앞 작업 대신 넣을 값'
+              : '시험에 넣을 값'}
           </Cap>
           {fields.some((f) => f.origin) && (
-            <p className="note77">앞 작업을 실행하지 않고 여기서 입력한 값을 씁니다.</p>
+            <p className="note77">
+              {scope.kind === 'api'
+                ? '같은 작업의 다른 API도 호출하지 않습니다. 필요한 값만 넣으세요.'
+                : '앞 작업을 실행하지 않고 여기서 입력한 값을 씁니다.'}
+            </p>
           )}
           {fields.map((f) => {
             const value = form.values[f.id],
@@ -245,11 +267,13 @@ function Timeline({ p, scope, trace, preview, index, select }) {
         </p>
       )}
       <p className="scopeHint78">
-        {scope.kind === 'job'
-          ? '선택한 작업 한 개만 시험합니다. 앞뒤 작업은 실행하지 않습니다.'
-          : scope.kind === 'stage'
-            ? '선택한 단계 안에서만 진행합니다.'
-            : '조건에 맞는 경로 하나만 진행합니다.'}
+        {scope.kind === 'api'
+          ? '선택한 API만 시험합니다. 작업을 완료하거나 다음 작업으로 넘어가지 않습니다.'
+          : scope.kind === 'job'
+            ? '선택한 작업 한 개만 시험합니다. 앞뒤 작업은 실행하지 않습니다.'
+            : scope.kind === 'stage'
+              ? '선택한 단계 안에서만 진행합니다.'
+              : '조건에 맞는 경로 하나만 진행합니다.'}
       </p>
     </div>
   )
@@ -268,11 +292,35 @@ function Values({ row, fields }) {
     </dl>
   )
 }
-function Detail({ p, item, note, write, marked, mark, form }) {
+function Detail({ p, item, note, write, marked, mark, form, trace }) {
   const j = jobOf(p, item.key)
+  const source = item.wait && j.node.review_source
+  const ref =
+    source &&
+    trace.steps
+      .find((s) => s.key === source.job_id)
+      ?.calls.find((c) => c.evidence.id === source.connection_id)
   return (
     <div className="detail78">
       <h3>{jobName(p, item.key)}</h3>
+      {source && (
+        <section className="simEvidence reviewSource81">
+          <Cap>함께 볼 이전 결과 · {jobName(p, source.job_id)}</Cap>
+          {ref ? (
+            <>
+              <b>
+                {ref.title} · {ref.rows.length}건
+              </b>
+              {ref.rows.slice(0, 25).map((row, i) => (
+                <Values key={i} row={row} fields={ref.fields} />
+              ))}
+              {ref.rows.length > 25 && <small>앞 25건 표시</small>}
+            </>
+          ) : (
+            <small>이전 결과가 시험 범위에 없습니다.</small>
+          )}
+        </section>
+      )}
       {item.calls.map((c, i) => (
         <section key={i} className="simEvidence">
           <Cap>
@@ -357,7 +405,24 @@ function Detail({ p, item, note, write, marked, mark, form }) {
   )
 }
 
-export function Trial({ p, initial, close, real, errors, remember }) {
+function InlineTrial({ title, subtitle, close, foot, children }) {
+  return (
+    <aside className="inspector79 side80 trial81" aria-label={title}>
+      <div className="pane79 detailCap79 head80">
+        <h2>{title}</h2>
+        <span className="itemNo80">모의 시험</span>
+        <span className="fill" />
+        <IconBtn label="시험 창 닫기" icon={X} onClick={close} />
+      </div>
+      <div className="runBody78 scroll">
+        <p className="hint81">{subtitle}</p>
+        {children}
+      </div>
+      <div className="winFoot77">{foot}</div>
+    </aside>
+  )
+}
+export function Trial({ p, initial, close, real, errors, remember, selected, onTrace, sandbox }) {
   const [pick, setPick] = useState(initial)
   const [forms, set] = useState(() => formsFor(p, initial))
   const [report, show] = useState(false)
@@ -366,7 +431,7 @@ export function Trial({ p, initial, close, real, errors, remember }) {
   const [ticks, tick] = useState({})
   const [index, select] = useState(0)
   const top = useRef(null)
-  const scope = boundary(p, pick)
+  const scope = useMemo(() => boundary(p, pick), [p, pick])
   const trace = useMemo(() => rehearse(p, pick, forms, approved), [p, pick, forms, approved])
   const requested = pick.scenario && trace.steps.find((i) => i.key === pick.key)
   const different = requested?.edge && requested.edge.id !== pick.scenario
@@ -403,7 +468,7 @@ export function Trial({ p, initial, close, real, errors, remember }) {
   useLayoutEffect(() => {
     top.current?.parentElement.scrollTo(0, 0)
   }, [report, index])
-  const label = kinds.find((x) => x[0] === scope.kind)[1]
+  const label = scope.kind === 'api' ? '이 API만' : kinds.find((x) => x[0] === scope.kind)[1]
   const status = waiting
     ? '확인 대기'
     : trace.steps.some((i) => i.state === 'fail')
@@ -415,8 +480,56 @@ export function Trial({ p, initial, close, real, errors, remember }) {
     ((person.confirmation_note_required && !notes[waiting]?.trim()) ||
       requiredChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
   const update = (job, patch) => set((prev) => ({ ...prev, [job.key]: { ...prev[job.key], ...patch } }))
+  useLayoutEffect(() => {
+    if (!report || !selected) return
+    const i = trace.steps.findIndex((step) => step.key === selected.key)
+    if (i >= 0) select(i)
+  }, [selected])
+  useLayoutEffect(() => {
+    if (!onTrace) return
+    const jobs = Object.create(null),
+      answers = Object.create(null)
+    const onlyApi = scope.kind === 'api' ? makeKey(scope.id, scope.connectionId) : null
+    const active = report ? step?.key : scope.entry
+    if (report)
+      for (const t of trace.steps) {
+        const pending = t.wait && !t.checked
+        jobs[t.key] = {
+          failed: t.state === 'fail',
+          pending: pending || !!onlyApi,
+          label: pending
+            ? '확인 대기'
+            : t.state === 'fail'
+              ? '호출 실패'
+              : onlyApi
+                ? 'API 시험'
+                : t.state === 'empty'
+                  ? '결과 없음'
+                  : '완료',
+          key: pending ? '' : t.edge.id,
+          to: pending ? '' : t.edge.to,
+        }
+        for (const c of t.calls) answers[makeKey(t.key, c.evidence.id)] = c
+      }
+    onTrace({
+      jobs,
+      answers,
+      onlyApi,
+      active,
+      scope: scope.keys,
+      skipped: new Set(
+        report
+          ? scope.list
+              .filter((s) => !jobs[s.key] && (!waiting || s.index < jobOf(p, waiting).index))
+              .map((s) => s.key)
+          : [],
+      ),
+      status: !report ? 'ready' : waiting ? 'human' : 'done',
+      summary: (report ? status : '시험 준비') + ' · ' + label,
+    })
+  }, [report, trace, scope, step])
   return (
-    <Modal
+    <InlineTrial
       title={report ? '시험 결과' : '시험 실행'}
       subtitle={
         report
@@ -443,14 +556,24 @@ export function Trial({ p, initial, close, real, errors, remember }) {
           {!report && (
             <>
               <span className="estimate78">모의 호출 {trace.calls}회 예상</span>
-              <Btn
-                disabled={!!errors.length}
-                onClick={() =>
-                  real(scope.kind === 'all' ? undefined : { kind: scope.kind, id: scope.id })
-                }
-              >
-                실제 조회 준비
-              </Btn>
+              {!sandbox && (
+                <Btn
+                  disabled={!!errors.length}
+                  onClick={() =>
+                    real(
+                      scope.kind === 'all'
+                        ? undefined
+                        : {
+                            kind: scope.kind,
+                            id: scope.id,
+                            ...(scope.kind === 'api' ? { connection_id: scope.connectionId } : {}),
+                          },
+                    )
+                  }
+                >
+                  실제 조회 준비
+                </Btn>
+              )}
               <Btn primary icon={Play} disabled={!!error} onClick={() => complete(approved)}>
                 {label} 시험
               </Btn>
@@ -487,7 +610,7 @@ export function Trial({ p, initial, close, real, errors, remember }) {
             <div className="setupSplit78">
               <div className="trialInputs78">
                 {trace.steps.map(({ key }, i) => {
-                  const job = jobOf(p, key)
+                  const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, key)
                   const inputs = (
                     <Inputs
                       {...{
@@ -546,6 +669,7 @@ export function Trial({ p, initial, close, real, errors, remember }) {
             <div className="resultSplit78">
               <Timeline {...{ p, scope, trace, index, select }} />
               <Detail
+                trace={trace}
                 p={p}
                 item={step}
                 form={forms[step.key]}
@@ -558,7 +682,7 @@ export function Trial({ p, initial, close, real, errors, remember }) {
           </>
         )}
       </div>
-    </Modal>
+    </InlineTrial>
   )
 }
 

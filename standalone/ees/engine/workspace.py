@@ -101,6 +101,10 @@ def _result_bindings(node):
 def _order_edges(definition, job_id, conditions):
     gate = connections.gate_before(definition, job_id, conditions)
     edges = {gate} if gate else set()
+    ref = definition["nodes"][job_id].get("review_source")
+    origin = ref.get("job_id") if isinstance(ref, dict) else None
+    if isinstance(origin, str) and origin != job_id and origin in definition["nodes"]:
+        edges.add(origin)
     if conditions:
         # A valid binding can rely on implicit order without declaring a second
         # edge. Excluding its source must never make its output optional.
@@ -1661,6 +1665,7 @@ class WorkspaceMixin:
             "succeeded",
             "failed",
             "partial",
+            "api_pending",
             "unknown",
             "blocked",
             "waiting_confirmation",
@@ -1690,7 +1695,9 @@ class WorkspaceMixin:
         deadline_changed = (prior_snapshot.get("deadline_source") or {}).get("value") != (
             current_snapshot.get("deadline_source") or {}
         ).get("value")
-        if (state in ("completed", "waiting_confirmation") or state == "failed" and "route" in job) and (
+        if (
+            state in ("completed", "waiting_confirmation", "api_pending") or state == "failed" and "route" in job
+        ) and (
             current_inputs != json.loads(row["inputs"])
             or deadline_changed
             or not self._work_sources_current(db, run, prior_snapshot)
@@ -3149,7 +3156,7 @@ class WorkspaceMixin:
                         )
                     for job_id in affected:
                         db.execute(
-                            "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='업무 설정 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation') OR (status='failed' AND ?))",
+                            "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='업무 설정 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation','api_pending') OR (status='failed' AND ?))",
                             (run["id"], job_id, "path" in saved),
                         )
                     if affected:
@@ -3489,7 +3496,7 @@ class WorkspaceMixin:
                             definition, key, saved.get("condition_results")
                         ):
                             db.execute(
-                                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='입력 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation','partial') OR (status='failed' AND ?))",
+                                "UPDATE work_jobs SET status='review_required',revision=revision+1,reason='입력 변경 후 재확인 필요' WHERE run_id=? AND job_id=? AND (status IN ('completed','waiting_confirmation','partial','api_pending') OR (status='failed' AND ?))",
                                 (row["id"], affected, "path" in saved),
                             )
             elif action in ("close_run", "cancel_run"):
@@ -3767,7 +3774,10 @@ class WorkspaceMixin:
                     if job["status"] == "running" or unresolved:
                         _fail("execution_unresolved", "진행 중인 실행과 EES 요청 결과를 먼저 확인해 주세요.")
                     db.execute(
-                        "UPDATE work_jobs SET claim_actor=NULL,revision=revision+1 WHERE run_id=? AND job_id=?",
+                        """UPDATE work_jobs SET claim_actor=NULL,revision=revision+1,
+                        status=CASE WHEN status='api_pending' THEN 'review_required' ELSE status END,
+                        reason=CASE WHEN status='api_pending' THEN '담당자 변경 후 처음부터 재조회 필요' ELSE reason END
+                        WHERE run_id=? AND job_id=?""",
                         (row["id"], job_id),
                     )
                 elif action == "amend_items":

@@ -126,9 +126,11 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
             새 API 등록
           </Btn>
         )}
-        <Btn className="flat" onClick={advanced}>
-          변경 요청 · 상세 편집
-        </Btn>
+        {advanced && (
+          <Btn className="flat" onClick={advanced}>
+            변경 요청 설정
+          </Btn>
+        )}
       </div>
     </div>
   )
