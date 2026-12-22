@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 · 78번 실행 조건과 단일 작업 시험
+
+[편집기와 실행 엔진](https://github.com/knadalkim-a11y/team-agent-poc/commit/c4abc93814ce176e3b7b035dacf31c5c3828db8c)에서 결과 전달과 다음 작업 선택을 분리했다. 한 작업·단계·전체 절차를 따로 시험하고, 응답값·빈 결과·실패별 경로를 확인할 수 있다. 엑셀·CSV의 선택 행, 분석용 원본과 담당자 확인용 첨부의 전송·저장 범위를 구분했다. [사용법](standalone/README.md#routes-78) · [검증](evals/standalone-78-20261222.md)
+
 ## 2026-12-22 · 응답 없는 71번 앱을 한 번의 배포 명령으로 복구
 
 [배포 도구](https://github.com/knadalkim-a11y/team-agent-poc/commit/d4fa1ec964913c1806c32c6b9f042c48a26381d4)가 응답 지연을 재확인하고, 계속 응답이 없으면 확인된 기존 71번 앱을 종료해 백업 후 갱신한다. [deploy.ps1](deploy.ps1) 한 번으로 같은 판도 복구할 수 있다. 실행 정보나 응답이 다르면 이유를 구분해 중단한다. 71번 패키지에 Windows 연결 수락 보호를 포함했다.
