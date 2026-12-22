@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[78번 업무 절차와 종료 이력](../evals/standalone-78-20261222.md#procedure-runs)을 로컬 브랜치에서 구현했다.** main 병합과 사내 적용은 아직 진행하지 않았다. [한 번의 배포 명령](../standalone/README.md#windows-workflow)으로 같은 사내 주소의 71번 앱을 갱신하고 실행 결과를 확인한다. [응답 지연·무응답·식별 불일치](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 자동으로 구분한다. 이후 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다. 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
+**[78번 업무 절차와 종료 이력](../evals/standalone-78-20261222.md#procedure-runs)의 사내 적용을 확인한다.** [배포 요청](../.github/ees-release.txt)에 해당하는 main의 전체 검사와 두 배포 파일을 확인한 뒤 [한 번의 배포 명령](../standalone/README.md#windows-workflow)으로 같은 사내 주소의 71번 앱을 갱신하고 실행 결과를 확인한다. [응답 지연·무응답·식별 불일치](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 자동으로 구분한다. 이후 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다. 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
 
 <a id="delivery-plan"></a>
 
