@@ -38,7 +38,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [76번](mockups/ees-work/design-mock-76-unified.html)과 [게시 절차의 작업 흐름](mockups/ees-work/unified-20261216/README.md#procedure-flow) | [API 등록과 GSOP 연결](specs/workflow-knowledge.md#standalone-76) | [로컬 대조](../evals/standalone-76-20261221.md) · 사내 적용 전 |
+| [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [76번](mockups/ees-work/design-mock-76-unified.html)과 [게시 절차의 API 펼치기](mockups/ees-work/unified-20261216/README.md#procedure-flow) | [등록·연결](specs/workflow-knowledge.md#standalone-76) · [작업 흐름](specs/workflow-knowledge.md#procedure-flow) | [로컬 대조](../evals/standalone-71-20261220.md#procedure-api-flow) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
 | [48번](mockups/ees-work/registration-pair-20261215/README.md) 워크스페이스의 업무 절차·도구 등록 | [3판](mockups/ees-work/design-mock-48-registration-pair.html) | 3판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/registration-pair-48-20261215.md) · 작업별 실행 미리보기, 실제 명세와 예시 응답 기준으로 확인 |
 | [29번](mockups/ees-work/registration-20261213/README.md) 업무 절차 등록 | 7판 | 등록·편집·게시 구현 | [대조 기록](../evals/registration-20261213.md) · 첫 사용자 점검. 절차 간 결과 전달은 3단계 검토 대상 |
@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-21 [76번 등록·호출·보존 검증](../evals/standalone-76-20261221.md)은 합성 계정과 로컬 API 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)과 [63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. 사내 배포와 실서비스 호출은 미확인이다.
+2026-12-22 [게시 절차의 API 연결](../evals/standalone-71-20261220.md#procedure-api-flow)을 같은 작업 안과 다른 작업 사이에서 확인했다. [76번 등록·호출·보존](../evals/standalone-76-20261221.md)과 이번 대조는 로컬 합성 자료 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)·[63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. 사내 배포와 실서비스 호출은 미확인이다.
 
 ## 목표별 구현 현황
 

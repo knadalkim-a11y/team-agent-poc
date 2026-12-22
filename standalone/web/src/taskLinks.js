@@ -1,43 +1,80 @@
-// A prerequisite describes readiness, not data transfer. Only draw the graph's
-// validated cross-job bindings. The same API and field may be used more than once.
-export function taskLinks(job, { call, field } = {}) {
+const fieldKey = (edge) => JSON.stringify([(edge.sourceCall || edge.from).id, edge.origin.path])
+
+// Assign colors before narrowing the selection. Give the busiest call the
+// first distinct colors, and keep them when switching between calls.
+function jobFields(job) {
   const fields = new Map()
-  const peers = new Map()
-  if (job) {
-    for (const edge of [...job.sources, ...job.targets]) {
-      const incoming = edge.to === job
-      const use = incoming ? edge.targetCall : edge.sourceCall
-      if (call && call !== use?.id) continue
-      const peer = incoming ? edge.from : edge.to
-      const key = JSON.stringify([edge.sourceCall?.id ?? edge.from.id, edge.origin.path])
+  const degree = (use) => use.sources.length + use.targets.length
+  const calls = job.uses ? [...job.uses].sort((a, b) => degree(b) - degree(a)) : [job]
+  for (const use of calls) {
+    for (const edge of [...use.sources, ...use.targets]) {
+      const key = fieldKey(edge)
       if (!fields.has(key)) {
         fields.set(key, {
           key,
-          color: fields.size % 5,
+          color: fields.size % 8,
           name: edge.origin.label || edge.origin.path,
           path: edge.origin.path,
-          source: edge.sourceCall || edge.from,
+          source: edge.from,
         })
       }
-      if (field && key !== field) continue
-      if (!peers.has(peer.id)) peers.set(peer.id, { job: peer, incoming, fields: new Map(), edges: [] })
-      const entry = peers.get(peer.id)
-      entry.fields.set(key, fields.get(key))
-      entry.edges.push(edge)
     }
   }
-  // A peer gets one label even if it receives several different fields.
-  // Bundle identical sets and let the user expand a bundle to one field.
+  return fields
+}
+
+// Only model.js's validated bindings carry data. On the overview use the
+// job's cross-job edges. One selected call also has edges within its job.
+export function taskLinks(job, { call, field } = {}, expanded = false) {
+  const active = call && (job?.uses || [job]).find((use) => use?.op && use.id === call)
+  const focus = (expanded && active) || job
+  const fields = job ? jobFields(job) : new Map()
+  const endpoints = new Map()
+  if (focus) {
+    for (const edge of [...focus.sources, ...focus.targets]) {
+      const incoming = edge.to === focus
+      const source = edge.sourceCall || edge.from
+      const target = edge.targetCall || edge.to
+      const near = incoming ? target : source
+      if (active && active !== near) continue
+      const far = incoming ? source : target
+      const end = expanded ? far : incoming ? edge.from : edge.to
+      const key = fieldKey(edge)
+      if (field && key !== field) continue
+      if (!endpoints.has(end.id)) {
+        endpoints.set(end.id, {
+          jobId: far.ownerId || far.id,
+          incoming,
+          fields: new Map(),
+          edges: [],
+          centers: new Set(),
+        })
+      }
+      const entry = endpoints.get(end.id)
+      entry.fields.set(key, fields.get(key))
+      entry.edges.push({ ...edge, from: source, to: target })
+      entry.centers.add(expanded ? near.id : job.id)
+    }
+  }
+  // One label per visible endpoint. Share a route only when the source
+  // fields AND the selected rows match, so no new relationships are implied.
   const bundles = new Map()
-  for (const peer of peers.values()) {
-    const values = Array.from(peer.fields.values())
-    const key = JSON.stringify([...peer.fields.keys()].sort())
+  const peers = new Map()
+  for (const [id, peer] of endpoints) {
+    const values = [...peer.fields.values()]
+    const centers = [...peer.centers].sort()
+    const key = JSON.stringify([peer.incoming, centers, [...peer.fields.keys()].sort()])
     peer.color = values.length > 1 ? 'bundle' : values[0].color
     peer.label = values.length > 1 ? '필드 ' + values.length + '개' : values[0].name
-    if (!bundles.has(key)) bundles.set(key, { key, incoming: peer.incoming, color: peer.color, ids: [] })
-    bundles.get(key).ids.push(peer.job.id)
+    if (!bundles.has(key)) {
+      bundles.set(key, { key, incoming: peer.incoming, color: peer.color, ids: [], centers })
+    }
+    bundles.get(key).ids.push(id)
+    if (peer.jobId === job.id) continue
+    const prev = peers.get(peer.jobId)
+    peers.set(peer.jobId, prev && prev.color !== peer.color ? { color: 'bundle' } : peer)
   }
-  return { peers, bundles: [...bundles.values()], field: fields.get(field) }
+  return { peers, endpoints, bundles: [...bundles.values()], field: fields.get(field), active }
 }
 
 export function taskSummary(job) {
@@ -45,62 +82,88 @@ export function taskSummary(job) {
   return line?.split(/(?<=[^\d][.!?])\s+/, 1)[0] || job.name
 }
 
-// A legacy procedure may list a prerequisite below its consumer. Lay out
-// lanes by physical position, and arrowheads by the actual binding direction.
-export function routeLinks(bundles, points, origin, width) {
-  if (!origin) return []
-  const room = width - origin.x
-  const outside = width - Math.min(35, Math.max(8, room * 0.14 - 4))
-  const available = Math.max(0, outside - origin.x - Math.min(128, room * 0.63 + 6))
-  const distance = (end) => Math.abs(end.y - origin.y)
-  const nearest = (a, b) => distance(a) - distance(b)
-  function side(above) {
-    const rows = []
-    for (const bundle of bundles) {
-      const ends = bundle.ids
-        .map((id) => points.get(id))
-        .filter((point) => (above ? point.y < origin.y : point.y >= origin.y))
-      if (ends.length) rows.push({ ...bundle, ends: ends.sort(nearest) })
+// Keep separate directions when a legacy procedure lists producers below
+// consumers. Crowded fields may share a trunk only at the same selected rows.
+function branches(bundles, points, capacity) {
+  const groups = new Map()
+  for (const bundle of bundles) {
+    if (!bundle.centers.every((id) => points.has(id))) continue
+    const pivot = points.get(bundle.centers[0]).y
+    for (const id of bundle.ids) {
+      const point = points.get(id)
+      if (!point) continue
+      const side = point.y < pivot ? 'up' : 'down'
+      const key = JSON.stringify([bundle.centers, bundle.incoming, side])
+      if (!groups.has(key)) groups.set(key, new Map())
+      const rows = groups.get(key)
+      if (!rows.has(bundle.key)) rows.set(bundle.key, { ...bundle, key: bundle.key + side, ids: [] })
+      rows.get(bundle.key).ids.push(id)
     }
-    // On crowded branches share a neutral trunk in each direction. All peers
-    // retain their own field controls, so any individual path can be isolated.
-    if (rows.length > Math.min(6, 1 + Math.floor(available / 5))) {
-      const shared = []
-      for (const incoming of [true, false]) {
-        const ends = rows.filter((row) => row.incoming === incoming).flatMap((row) => row.ends)
-        if (ends.length)
-          shared.push({ key: String(incoming), incoming, color: 'bundle', ends: ends.sort(nearest) })
-      }
-      return shared
-    }
-    return rows.sort((a, b) => nearest(a.ends.at(-1), b.ends.at(-1)))
   }
-  const up = side(true),
-    down = side(false)
-  const gap = Math.min(15, (origin.height - 20) / Math.max(1, up.length + down.length - 1))
-  const pitch = Math.min(14, available / Math.max(1, up.length - 1, down.length - 1))
-  return [...up, ...down.slice().reverse()].map((route, i) => {
-    const above = i < up.length
-    const group = above ? up : down
-    const x = outside - (group.length - 1 - group.indexOf(route)) * pitch
-    const y = origin.y + gap * (i - (up.length + down.length - 1) / 2)
-    const radius = Math.min(12, (x - origin.x) * 0.1)
-    const bend = above ? -radius : radius
-    const last = route.ends.at(-1)
-    const trunk = `M ${origin.x} ${y} H ${x - radius} Q ${x} ${y} ${x} ${y + bend} V ${last.y - bend}`
-    const branches = route.ends.map((end) => {
-      const elbow =
-        end === last ? `M ${x} ${end.y - bend} Q ${x} ${end.y} ${x - radius} ${end.y}` : `M ${x} ${end.y}`
-      return { ...end, d: `${elbow} H ${end.x + 1}` }
-    })
-    return {
-      key: route.key + (above ? '-up' : '-down'),
-      color: route.color,
-      incoming: route.incoming,
-      x,
-      start: { x: origin.x, y },
-      trunk,
-      branches,
+  return [...groups].flatMap(([key, rows]) => {
+    const list = [...rows.values()]
+    return list.length <= capacity
+      ? list
+      : [{ ...list[0], key, color: 'bundle', ids: list.flatMap((row) => row.ids) }]
+  })
+}
+
+// The selected job can have several rows at either end of a route. Attach
+// each port to its actual API, then fit shorter turns inside the longer ones.
+export function routeLinks(bundles, points, width) {
+  if (!bundles.length) return []
+  const base = points.values().next().value?.x
+  if (base == null) return []
+  const room = width - base
+  const outside = width - Math.max(7, Math.min(28, room * 0.115))
+  const available = Math.max(0, outside - base - Math.min(122, room * 0.68))
+  const capacity = Math.min(6, 1 + Math.floor(available / 5))
+  const byRow = new Map()
+  const routes = branches(bundles, points, capacity).map(({ key, centers, ids, color, incoming }) => {
+    const ports = [...centers, ...ids].map((id, i) => ({
+      ...points.get(id),
+      id,
+      receives: i < centers.length ? incoming : !incoming,
+    }))
+    ports.sort((a, b) => a.y - b.y)
+    const top = ports[0].y
+    const bottom = ports.at(-1).y
+    for (const port of ports) {
+      if (!byRow.has(port.id)) byRow.set(port.id, [])
+      port.distance = (port.y === top ? bottom : top) - port.y
+      byRow.get(port.id).push(port)
     }
+    return { key, color, ports, top, bottom, span: bottom - top }
+  })
+  for (const row of byRow.values()) {
+    if (row.length < 2) continue
+    row.sort((a, b) => {
+      if (Math.sign(a.distance) !== Math.sign(b.distance)) return a.distance - b.distance
+      return b.distance - a.distance
+    })
+    const pitch = Math.min(14, (row[0].height - 13) / (row.length - 1))
+    row.forEach((p, i) => (p.y += pitch * (i - (row.length - 1) / 2)))
+  }
+  const lanes = []
+  routes.sort((a, b) => a.span - b.span)
+  for (const route of routes) {
+    const lane = lanes.find((items) =>
+      items.every((r) => r.top > route.bottom + 7 || route.top > r.bottom + 7),
+    )
+    if (lane) lane.push(route)
+    else lanes.push([route])
+  }
+  const gap = Math.min(14, available / Math.max(1, lanes.length - 1))
+  return lanes.flatMap((lane, i) => {
+    const x = outside - (lanes.length - 1 - i) * gap
+    return lane.map(({ key, color, ports }) => {
+      const first = ports[0]
+      const last = ports.at(-1)
+      const r = Math.min(12, (x - base) * 0.09, (last.y - first.y) / 3)
+      const d =
+        `M ${first.x} ${first.y} H ${x - r} Q ${x} ${first.y} ${x} ${first.y + r}` +
+        ` V ${last.y - r} Q ${x} ${last.y} ${x - r} ${last.y} H ${last.x}`
+      return { key, color, x, d, ports }
+    })
   })
 }
