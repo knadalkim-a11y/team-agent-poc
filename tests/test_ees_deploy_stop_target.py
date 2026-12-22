@@ -70,6 +70,57 @@ class TargetTests(unittest.TestCase):
         self.assertEqual(result, {'target': {**self.child, 'group_id': 100}, 'parent': self.parent})
         self.base_probe.assert_called_once_with(self.source)
 
+    def test_only_hidden_launch_accepts_one_verified_console_and_never_targets_it(self):
+        self.identities[102] = console = dict(pid=102, executable='system/conhost.exe', created_at='1001')
+        self.snapshot.return_value = {100: 99, 102: 100}
+        with patch.object(target, '_console_image', return_value=console['executable']):
+            with self.assertRaises(target.processes.ProcessError):
+                target.resolve_server_target(self.parent, self.source)
+            hidden = target.resolve_server_target(self.parent, self.source, hidden_console=True)
+            self.assertEqual(hidden, dict(target=self.parent, parent=None, console=console))
+            self.snapshot.return_value[101] = 100
+            selected = target.resolve_server_target(self.parent, self.source, hidden_console=True)
+            self.assertEqual(selected, dict(target={**self.child, 'group_id': 100},
+                                            parent=self.parent, console=console))
+            self.identities[102] = dict(console, created_at='1099')
+            with self.assertRaises(target.processes.ProcessError):
+                target.terminate_server_target(self.parent, self.source, expected=selected)
+            self.terminate.assert_not_called()
+            self.identities[102] = console
+            def terminated(*args, **kwargs):
+                self.identities.clear()
+                self.snapshot.return_value = {}
+                return True
+            self.terminate.side_effect = terminated
+            self.assertTrue(target.terminate_server_target(self.parent, self.source, expected=selected))
+            self.terminate.assert_called_once_with(selected['target'], timeout=10, expected_group_id=100)
+
+    def test_hidden_console_rejects_lookalikes_old_pid_multiple_hosts_and_descendants(self):
+        console = dict(pid=102, executable='system/conhost.exe', created_at='1001')
+        self.identities[103] = dict(console, pid=103)
+        with patch.object(target, '_console_image', return_value=console['executable']):
+            for child, extra in ((dict(console, executable='elsewhere/conhost.exe'), {}),
+                                 (dict(console, created_at='999'), {}), (None, {}),
+                                 (console, {103: 100}), (console, {103: 102}),
+                                 (console, {101: 100, 103: 100})):
+                self.identities[102] = child
+                self.snapshot.return_value = {100: 99, 102: 100, **extra}
+                with self.subTest(child=child, extra=extra), self.assertRaises(target.processes.ProcessError):
+                    target.resolve_server_target(self.parent, self.source, hidden_console=True)
+        self.terminate.assert_not_called()
+
+    def test_hidden_console_must_exit_by_itself(self):
+        self.identities[102] = console = dict(pid=102, executable='system/conhost.exe', created_at='1001')
+        self.snapshot.return_value = {100: 99, 102: 100}
+        with patch.object(target, '_console_image', return_value=console['executable']):
+            selected = target.resolve_server_target(self.parent, self.source, hidden_console=True)
+            self.terminate.side_effect = lambda *a, **kw: bool(self.identities.pop(100))
+            with self.assertRaises(target.processes.ProcessError) as failed:
+                target.terminate_server_target(self.parent, self.source, timeout=.01, expected=selected)
+            self.assertEqual(failed.exception.reason, 'termination_timeout')
+            self.assertTrue(failed.exception.terminated)
+            self.terminate.assert_called_once_with(self.parent, timeout=.01, expected_group_id=None)
+
     def test_approved_target_does_not_follow_a_new_child_or_switch_to_the_parent(self):
         selected = target.resolve_server_target(self.parent, self.source)
         self.identities[101] = dict(self.child, created_at='1002')

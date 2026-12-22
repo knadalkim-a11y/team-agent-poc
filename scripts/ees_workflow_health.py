@@ -114,7 +114,7 @@ def owner(record, python):
         if not manager.processes.port_is_free(ip, port):
             raise Error("workflow_listener_unverified")
         return None
-    selected = targets.resolve_server_target(dict(saved, group_id=saved["pid"]), python)
+    selected = targets.resolve_server_target(dict(saved, group_id=saved["pid"]), python, hidden_console=True)
     if not selected["target"]:
         raise Error("workflow_process_changed")
     listeners = _windows_listeners(ip, port)

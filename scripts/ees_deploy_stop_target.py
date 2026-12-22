@@ -2,8 +2,8 @@
 
 This is an explicit recovery helper, never a process-tree terminator. Windows
 CPython 3.11's venv launcher forwards its command line to one base interpreter
-and waits for that child. Only that narrow, verified shape is accepted here;
-unknown children block recovery. No remote command line or secret is collected.
+and waits for that child. A hidden Workflow console can also have one verified
+system conhost, never a termination target. Other children block recovery.
 Launcher behavior: https://github.com/python/cpython/blob/3.11/PC/launcher.c
 """
 
@@ -116,7 +116,40 @@ def _check_identity(identity, *, allow_exited=False):
     return True
 
 
-def resolve_server_target(identity, source_python):
+def _console_image():
+    """Obtain the Windows system directory from the OS, never PATH or an environment variable."""
+    import ctypes
+    from ctypes import wintypes
+
+    directory = ctypes.WinDLL('kernel32').GetSystemDirectoryW
+    directory.argtypes = [wintypes.LPWSTR, wintypes.UINT]
+    directory.restype = wintypes.UINT
+    buf = ctypes.create_unicode_buffer(32768)
+    if not 0 < directory(buf, len(buf)) < len(buf):
+        raise _failure('The system console host could not be verified.', 'identity_unavailable')
+    return _path(Path(buf.value) / 'conhost.exe')
+
+
+def _hidden_console(children, snapshot, identity):
+    # CREATE_NO_WINDOW can attach an invisible console to the launcher. Only
+    # one system conhost leaf is possible alongside the Python runtime.
+    if len(children) > 2:
+        raise _failure('The managed server has unexpected children.')
+    image = _console_image()
+    console = None
+    for pid in children:
+        child = processes._identity(pid)
+        if child is None:
+            raise _failure('A child exited during process inspection.')
+        if child['executable'] == image:
+            if (console or _direct_children(snapshot, pid)
+                    or int(child['created_at']) < int(identity['created_at'])):
+                raise _failure('Unexpected console host relationship.')
+            console = child
+    return console
+
+
+def resolve_server_target(identity, source_python, *, hidden_console=False):
     """Return target/parent identities; an exited registry returns target=None.
 
     The caller holds the operation lock and validates the saved deployment. A
@@ -136,13 +169,15 @@ def resolve_server_target(identity, source_python):
             or _path(source_python) != identity['executable']):
         raise _failure('The registered interpreter does not match the saved process.')
     snapshot = _windows_processes()
-    children = _direct_children(snapshot, pid)
+    direct = _direct_children(snapshot, pid)
     if not _check_identity(identity, allow_exited=True):
-        if children:
+        if direct:
             raise _failure('A child remains after the registered process exited; recovery stopped.')
         return {'target': None, 'parent': None}
     if pid not in snapshot:
         raise _failure('Process relationships changed; no process was terminated.')
+    console = _hidden_console(direct, snapshot, identity) if hidden_console and direct else None
+    children = direct - {console['pid']} if console else direct
     parent = None
     target = identity
     if children:
@@ -161,13 +196,17 @@ def resolve_server_target(identity, source_python):
     # Check again after the interpreter probe, immediately before handing the
     # selected immutable identity to the same-handle termination primitive.
     current = _windows_processes()
-    if (pid not in current or _direct_children(current, pid) != children
-            or (parent is not None and _direct_children(current, target['pid']))):
+    if (pid not in current or _direct_children(current, pid) != direct
+            or any(_direct_children(current, child) for child in direct)):
         raise _failure('Process relationships changed; no process was terminated.')
     _check_identity(identity)
     if parent is not None:
         _check_identity(target)
-    return {'target': target, 'parent': parent}
+    result = {'target': target, 'parent': parent}
+    if console:
+        _check_identity(console)
+        result['console'] = console
+    return result
 
 
 def terminate_server_target(identity, source_python, timeout=10, *, expected=None):
@@ -180,7 +219,9 @@ def terminate_server_target(identity, source_python, timeout=10, *, expected=Non
     if (type(timeout) not in (int, float) or not math.isfinite(timeout)
             or not 0 < timeout <= 60):
         raise _failure('Use a recovery timeout greater than zero and no more than 60 seconds.')
-    selected = resolve_server_target(identity, source_python)
+    # Only a previously identified console from a hidden launch may be present.
+    hidden = isinstance(expected, dict) and bool(expected.get('console'))
+    selected = resolve_server_target(identity, source_python, hidden_console=hidden)
     if expected is not None and selected != expected:
         raise _failure('The approved server changed; no process was terminated.')
     target, parent = selected['target'], selected['parent']
@@ -191,12 +232,13 @@ def terminate_server_target(identity, source_python, timeout=10, *, expected=Non
         expected_group_id=parent['pid'] if parent is not None else None)
     try:
         deadline = time.monotonic() + timeout
-        while parent is not None and _check_identity(parent, allow_exited=True):
-            if time.monotonic() >= deadline:
-                raise processes.ProcessError('The Python launcher did not exit; recovery stopped.',
-                                             operation='process_wait', reason='termination_timeout',
-                                             timeout_seconds=timeout)
-            time.sleep(min(0.05, max(0, deadline - time.monotonic())))
+        for companion in (parent, selected.get('console')):
+            while companion is not None and _check_identity(companion, allow_exited=True):
+                if time.monotonic() >= deadline:
+                    raise processes.ProcessError('The launcher or console did not exit; recovery stopped.',
+                                                 operation='process_wait', reason='termination_timeout',
+                                                 timeout_seconds=timeout)
+                time.sleep(min(0.05, max(0, deadline - time.monotonic())))
         if _check_identity(target, allow_exited=True):
             raise _failure('The selected process is still running; recovery stopped.')
         final = _windows_processes()

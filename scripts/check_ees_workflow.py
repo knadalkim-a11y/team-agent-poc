@@ -198,6 +198,11 @@ def check_stop_recovery(root, outer, sha, host, email, password):
 def check_silent_workflow(server, receipt, email, password):
     """Drop only the old test instance's replies. Use real Windows PID and socket checks."""
     before = server.inspect()
+    selected = health.owner(before, server.python)
+    console = selected.get("console")
+    if console:
+        require(console["pid"] != selected["target"]["pid"])
+        print("Workflow Windows hidden console verified separately from the application")
     probe = health.probe
 
     def silent(record, timeout=2):

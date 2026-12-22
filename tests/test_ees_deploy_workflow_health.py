@@ -287,7 +287,8 @@ stop=root / ('stop-' + sys.argv[sys.argv.index('--instance')+1])
         control.manager.write_json(self.server.active, old)
         command = self.server.serve_command(old, self.record["instance"])
         child = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL,
-                                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=control.LAUNCH_FLAGS)
 
         def cleanup():
             if child.poll() is None:
@@ -344,6 +345,7 @@ stop=root / ('stop-' + sys.argv[sys.argv.index('--instance')+1])
                 patch.object(control.manager.processes, "_identity", return_value=lock_owner) as identify, \
                 patch.object(control, "os", wraps=os) as platform, \
                 patch.object(health, "check", return_value=TIMEOUT) as check, \
+                patch.object(health, "probe", return_value=TIMEOUT) as probe, \
                 patch.object(health, "verify_command") as verify, \
                 patch.object(health, "owner", return_value=chosen) as owner, \
                 patch.object(health.targets, "terminate_server_target", return_value=True) as terminate:
@@ -357,6 +359,11 @@ stop=root / ('stop-' + sys.argv[sys.argv.index('--instance')+1])
             with self.assertRaisesRegex(Error, "command_unverified"):
                 do_stop()
             verify.side_effect = None
+            for response in (None, "workflow_instance_mismatch"):
+                probe.return_value = response
+                with self.assertRaisesRegex(Error, response or "stop_timeout"):
+                    do_stop()
+            probe.return_value = TIMEOUT
             owner.return_value = dict(target={"pid": 678}, parent=None)
             with self.assertRaisesRegex(Error, "process_changed"):
                 do_stop()
@@ -379,6 +386,24 @@ stop=root / ('stop-' + sys.argv[sys.argv.index('--instance')+1])
         self.assertIsNone(child.poll())
         self.replace()
         self.assertEqual(self.server.restart, "terminated")
+        self.assertIsNotNone(child.poll())
+
+    @unittest.skipUnless(os.name == "nt", "Windows hidden-console venv launcher")
+    def test_windows_hidden_venv_terminates_only_the_runtime(self):
+        env = self.root / "venv"
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(env)], check=True, timeout=30)
+        self.server.python = self.config["source_python"] = str(env / "Scripts" / "python.exe")
+        child, _ = self.child(hung=True)
+        selected = health.owner(self.record, self.server.python)
+        self.assertEqual(selected["parent"]["pid"], child.pid)
+        self.assertNotEqual(selected["target"]["pid"], child.pid)
+        processes = health.targets.processes
+        with patch.object(processes, "terminate_registered_process",
+                          wraps=processes.terminate_registered_process) as terminate:
+            self.replace()
+        self.assertEqual(self.server.restart, "terminated")
+        self.assertEqual(terminate.call_count, 1)
+        self.assertEqual(terminate.call_args.args[0], selected["target"])
         self.assertIsNotNone(child.poll())
 
     @unittest.skipUnless(os.name == "nt", "Windows TCP ownership table")

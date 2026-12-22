@@ -28,6 +28,7 @@ manager = upgrade.manager
 downloads = upgrade.downloads
 Error = upgrade.UpgradeError
 PORT = 8071
+LAUNCH_FLAGS = (subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
 
 
 class ReloadOperator(Exception):
@@ -203,6 +204,11 @@ class Workflow:
         health.verify_command(owner["pid"], self.serve_command(previous, running["instance"]))
         archive.verify(self.release(previous), previous["commit"], previous["inventory"])
         local_interface(health.host(running))
+        # Command-line and disk checks can take seconds. Never escalate a
+        # recovered service or a conflicting reply observed in that interval.
+        issue = health.probe(running)
+        if issue not in health.SILENT:
+            raise Error(issue or "workflow_stop_timeout")
         if health.owner(running, self.python) != selected:
             raise Error("workflow_process_changed")
         self.ensure_current(previous, running)
@@ -256,13 +262,12 @@ class Workflow:
     def start(self, receipt):
         self.stage = "workflow_start"
         instance = self.launch_instance = secrets.token_hex(16)
-        flags = (subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
         team = receipt.get("team")
         port = team["port"] if team else self.port
         process = subprocess.Popen(
             self.serve_command(receipt, instance),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            cwd=self.root, env=self.environment(), creationflags=flags, start_new_session=os.name != "nt",
+            cwd=self.root, env=self.environment(), creationflags=LAUNCH_FLAGS, start_new_session=os.name != "nt",
         )
         try:
             owner = manager.processes._identity(process.pid)
