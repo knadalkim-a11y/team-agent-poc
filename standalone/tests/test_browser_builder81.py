@@ -7,7 +7,8 @@ from playwright.sync_api import expect
 
 from .test_browser import CHROME, button, end_selected, inspect, open_76, publish_definition, screenshot
 from .test_browser import app as app
-from .test_browser_flow import branch, edit
+from .test_browser_flow import branch, edit, submit_fixture
+from .test_flow78 import one_job
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 
@@ -245,3 +246,50 @@ def test_one_api_can_load_dependent_choices_before_query(app, provider):
     button(page, "연결된 API 실행")
     expect(page.locator(".c71-result")).to_contain_text("EQ-0007")
     assert hits == ["/ems/state?eqId=EQ-0007"]
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_single_api_restart_is_still_one_read_after_edit_or_failure(app, provider, failed):
+    page, server = app
+    base, hits = provider
+    definition = incident(page, open_76(page, server, base))
+    first = definition["nodes"]["lookup"]
+    first["api_connections"].append(definition["nodes"]["collect"]["api_connections"][0])
+    first["route"] = {"mode": "end"}
+    if failed:
+        link = first["api_connections"][0]
+        apis = inspect(page, "catalog")["api_catalog"]["apis"]
+        op = next(a for a in apis if a["id"] == link["operation_id"])
+        op.update(url="/unavailable", source_path="/unavailable")
+        link["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
+    key = publish_definition(page, one_job(definition, "lookup", first))
+    page.goto(server.origin + f"/procedures?id={key}&v=1")
+    button(page, "수행 준비")
+    button(page, "업무 시작", ".aPrep")
+    first_api = page.get_by_role("button", name="1.1 1번 설비 상태 조회 · 이 API만 조회")
+    second_api = page.get_by_role("button", name="1.1 2번 알람 이력 조회 · 이 API만 조회")
+    page.get_by_label("설비 ID *").fill("EQ-0007")
+    button(page, "입력 저장")
+    first_api.click()
+    button(page, "이 API만 조회", ".aFoot")
+    if failed:
+        expect(page.locator(".c71-result")).to_contain_text("실패")
+    else:
+        expect(second_api).to_be_visible()
+        second_api.click()
+        page.get_by_label("설비 ID *").fill("EQ-0001")
+        button(page, "입력 저장")
+        expect(page.locator('[data-target="lookup"]')).to_contain_text("재검토")
+    expect(second_api).to_have_count(0)
+    expect(first_api).to_be_enabled()
+    first_api.click()
+    button(page, "이 API만 조회", ".aFoot")
+    expect(page.locator(".confirmation")).to_contain_text("설비 상태 조회")
+    assert len(hits) == 1
+    button(page, "다시 실행", ".confirmation")
+    if failed:
+        expect(page.locator(".aFoot [role=alert]")).to_be_visible()
+        assert hits == ["/ems/unavailable?eqId=EQ-0007"] * 2
+    else:
+        expect(second_api).to_be_visible()
+        assert hits == ["/ems/state?eqId=EQ-0007", "/ems/state?eqId=EQ-0001"]

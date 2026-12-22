@@ -29,6 +29,7 @@ import {
   requiredChecks,
   executionModel,
   currentRequest,
+  nextReadId,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
@@ -284,9 +285,9 @@ export default function Task({
   const past = item?.id !== attempt?.id
   const single = linked.find((l) => l.id === target?.api)
   const paused = job?.status === 'api_pending'
-  const nextId = paused ? attempt?.result?.next_connection_id : linked[0]?.id
+  const nextId = nextReadId(job, linked, attempt)
   const nextLink = linked.find((l) => l.id === nextId)
-  const canStep = !single || (single.id === nextId && ['pending', 'api_pending'].includes(job?.status))
+  const canStep = !single || single.id === nextId
   const stageOnly = target?.mode === 'stage'
   const human = (node.mode || 'human') === 'human'
   const change = node.result_block === 'change_request'
@@ -611,7 +612,7 @@ export default function Task({
                   <b>{connName(nextLink, pin(available, nextLink))}</b>입니다.
                 </p>
               )}
-              {single && !canStep && !paused && job.status === 'pending' && (
+              {single && !canStep && !paused && nextLink && (
                 <p>먼저 {connName(linked[0], pin(available, linked[0]))}을 수행하세요.</p>
               )}
               {single && (
@@ -1066,13 +1067,13 @@ export default function Task({
               </button>
             )
           )}
-          {!sequence && paused && nextLink && !canStep && canDo && job.can_execute && (
+          {!sequence && nextLink && !canStep && canDo && job.can_execute && (
             <button
               className="btn primary"
               disabled={request.pending || offline || locks.dirty}
               onClick={() => pick(node.id, '', { mode: 'api', api: nextId })}
             >
-              다음 API 열기 <ArrowRight size={15} />
+              {paused ? '다음 API 열기' : '첫 API 열기'} <ArrowRight size={15} />
             </button>
           )}
           {!sequence &&
@@ -1097,8 +1098,12 @@ export default function Task({
                     attempt &&
                     !paused &&
                     !(await ask(
-                      '작업을 다시 실행할까요?',
-                      '“' + node.name + '”을 새로 실행합니다. 이전 시도와 판정은 기록에 남습니다.',
+                      single ? '이 API만 다시 조회할까요?' : '작업을 다시 실행할까요?',
+                      single
+                        ? '“' +
+                            connName(single, pin(available, single)) +
+                            '”만 새로 조회합니다. 다음 API는 실행하지 않습니다.'
+                        : '“' + node.name + '”을 새로 실행합니다. 이전 시도와 판정은 기록에 남습니다.',
                       '다시 실행',
                     ))
                   )
@@ -1194,7 +1199,7 @@ export default function Task({
               {human ? '판정 기록' : '결과 확정'}
             </button>
           )}
-          {(!canDo || done) && !past && !finished && next && (
+          {(!canDo || done || job.failure_handled) && !past && !finished && next && (
             <button className="btn primary" disabled={request.pending} onClick={() => pick(next.node.id)}>
               다음 작업
               <ArrowRight size={15} />

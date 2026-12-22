@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ChevronDown, PanelRightClose, Play } from 'lucide-react'
 import { useWork } from '../shared.jsx'
-import { availableJob, progressText } from '../actions.js'
+import { availableJob, nextReadId, progressText } from '../actions.js'
 import { linksOf, makeKey } from '../connections/plan.js'
 import { graphReachable, project } from '../workbench/paths.js'
 import { statusName } from '../model.js'
@@ -19,12 +19,13 @@ export function traceRun(run, flow, p) {
   const skipped = new Set()
   const scope = new Set()
   const next = Object.create(null)
-  const active =
-    run.path?.current ??
-    flow.jobs.find(
-      ({ node }) =>
-        availableJob(run, node.id) && !['completed', 'excluded'].includes(run.jobs[node.id].status),
-    )?.node.id
+  const last = run.path?.receipts?.at(-1)
+  const active = run.path
+    ? run.path.current || (last?.via === 'fail' && !last.to ? last.job_id : '')
+    : flow.jobs.find(
+        ({ node }) =>
+          availableJob(run, node.id) && !['completed', 'excluded'].includes(run.jobs[node.id].status),
+      )?.node.id
   // Later alternatives stay pending on the server until a join is reached.
   // Distinguish them from upcoming work without changing any execution state.
   const reachable = run.path?.current ? graphReachable(p, run.path.current) : null
@@ -40,7 +41,6 @@ export function traceRun(run, flow, p) {
     const receipt = receipts.get(node.id)
     const current = attempts.get(job.current_attempt)
     const stale = job.result_stale || job.status === 'review_required'
-    const pending = job.status === 'api_pending'
     if (!stale && !current?.evidence_access) {
       for (const row of current?.result?.connections || []) {
         answers[makeKey(node.id, row.id)] = {
@@ -54,12 +54,7 @@ export function traceRun(run, flow, p) {
         }
       }
     }
-    if (job.can_execute && !stale && availableJob(run, node.id))
-      next[node.id] = pending
-        ? current?.result?.next_connection_id
-        : job.status === 'pending'
-          ? linksOf(node)[0]?.id
-          : ''
+    if (availableJob(run, node.id)) next[node.id] = nextReadId(job, linksOf(node), current)
     if (job.status === 'pending' && active !== node.id) {
       if (reachable && !reachable.has(node.id)) other.add(node.id)
       continue

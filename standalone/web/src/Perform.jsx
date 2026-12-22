@@ -238,7 +238,21 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
       })
     } catch (err) {
       // A failed read can leave a saved attempt even when the command returned HTTP 400.
-      if (command.action === 'execute_job' && err.status === 400) await read(run.id, true)
+      if (command.action === 'execute_job' && err.status === 400) {
+        const current = await read(run.id, true)
+        const saved = current?.jobs[command.job_id]
+        const next = current?.definition.nodes[current.path?.current]
+        // Only replace the generic notice when the server recorded a new,
+        // handled failure. An uncertain call or an older attempt cannot advance.
+        if (
+          err.code === 'api_http_error' &&
+          saved?.failure_handled &&
+          saved.current_attempt &&
+          saved.current_attempt !== base.jobs[command.job_id]?.current_attempt &&
+          next
+        )
+          throw Error('API 호출에 실패했습니다. ‘' + next.name + '’에서 계속하세요.')
+      }
       throw err
     }
     locks.dirty = false

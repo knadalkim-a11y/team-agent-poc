@@ -551,6 +551,18 @@ export function availableJob(run, id) {
   })
 }
 
+// A saved prefix belongs only to its current attempt. Edited inputs and
+// failed reads require an explicit restart from the first API.
+export function nextReadId(job, links, attempt) {
+  if (!job?.can_execute) return ''
+  if (job.status === 'api_pending')
+    return !job.result_stale && job.current_attempt === attempt?.id
+      ? attempt?.result?.next_connection_id || ''
+      : ''
+  if (['pending', 'review_required', 'failed'].includes(job.status)) return links[0]?.id || ''
+  return ''
+}
+
 /** Explicit one-shot reads only. Every pass rechecks the authoritative snapshot.
  * Only explicit graph controls may include already saved inputs and a paused API group.
  * Files, human steps, writes, retries and legacy DAGs stay interactive.

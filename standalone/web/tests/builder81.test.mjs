@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appendNode, blank, choiceInputs, outline, readSequence } from '../src/actions.js'
+import { appendNode, blank, choiceInputs, nextReadId, outline, readSequence } from '../src/actions.js'
 import {
   alternatives,
   attachRoute,
@@ -251,4 +251,45 @@ test('API rehearsal keeps only the chosen input and its transitive choice contex
   assert.equal(job.inputs.length, 1)
   assert.equal(job.inputs[0].src.input, 'asset')
   assert.equal(left.inputs.length, 4)
+})
+
+test('Duplicating a job or stage rebinds local deadlines but keeps dates from outside', () => {
+  const { d, first, stage, left, middle, right } = setup()
+  first.inputs = [{ id: 'upstream', type: 'datetime' }]
+  left.inputs = [{ id: 'start', type: 'datetime' }]
+  const due = (input) => ({ input, offset_days: 2, timezone: 'Asia/Seoul', calendar: 'business' })
+  left.deadline = due('start')
+  middle.deadline = due('start')
+  right.deadline = due('upstream')
+  const copy = d.nodes[duplicateNode(d, stage)]
+  const [a, b, c] = copy.children.map((id) => d.nodes[id])
+  assert.notEqual(a.inputs[0].id, 'start')
+  assert.deepEqual(a.deadline, due(a.inputs[0].id))
+  assert.deepEqual(b.deadline, due(a.inputs[0].id))
+  assert.deepEqual(c.deadline, due('upstream'))
+  const alone = d.nodes[duplicateNode(d, left.id)]
+  assert.deepEqual(alone.deadline, due(alone.inputs[0].id))
+  assert.deepEqual(d.nodes[duplicateNode(d, middle.id)].deadline, due('start'))
+  assert.deepEqual(left.deadline, due('start'))
+})
+
+test('Only a matching live checkpoint can resume the second API, retries start at the first', () => {
+  const { left } = setup()
+  const attempt = { id: 'key', result: { next_connection_id: 'detail' } }
+  const next = (status, fields = {}) =>
+    nextReadId(
+      { status, can_execute: true, current_attempt: 'key', ...fields },
+      left.api_connections,
+      attempt,
+    )
+  assert.equal(next('api_pending'), 'detail')
+  assert.equal(next('api_pending', { current_attempt: 'other' }), '')
+  assert.equal(next('api_pending', { result_stale: true }), '')
+  for (const status of ['review_required', 'failed', 'pending']) {
+    assert.equal(next(status), 'source')
+    assert.equal(next(status, { can_execute: false }), '')
+  }
+  assert.equal(next('review_required', { result_stale: true }), 'source')
+  for (const status of ['unknown', 'running', 'excluded', 'completed', 'waiting_confirmation'])
+    assert.equal(next(status), '')
 })

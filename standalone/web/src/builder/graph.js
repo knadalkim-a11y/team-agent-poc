@@ -183,6 +183,7 @@ export function duplicateNode(def, key) {
     n.children = n.children.map(nodeId)
     if (k === key) n.name = (n.name || '').slice(0, 72) + ' 복사본'
     for (const name of ['deps', 'connection_deps']) if (n[name]) n[name] = n[name].map(nodeId)
+    if (n.deadline?.input) n.deadline.input = fieldId(n.deadline.input)
     for (const field of n.inputs || []) {
       field.id = fieldId(field.id)
       if (field.depends_on)
