@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 새 [검증본 선택 명령](../standalone/README.md#windows-workflow)의 사내 실행과 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다.
+- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 이번 [검증본 선택 명령](../standalone/README.md#windows-workflow)은 관리 도구를 `8c6ef056690f`로 갱신한 뒤 [기존 서버 확인 단계](../evals/standalone-71-20261220.md#workflow-process-mismatch)에서 멈췄다. 이어진 상태 조회도 같은 조건에서 실패했다. 기존 앱의 응답 여부와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[76번을 기존 주소에 적용](../standalone/README.md#windows-workflow)하고 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다.** 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
+**[한 번의 배포 명령](../standalone/README.md#windows-workflow)으로 같은 사내 주소의 71번 앱을 갱신하고 실행 결과를 확인한다.** [응답 지연·무응답·식별 불일치](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 자동으로 구분한다. 이후 [허용한 사내 조회 API](../standalone/README.md#live-api) 한 건을 대조한다. 결과의 `edition=71`은 설치 계열이다. `commit`과 `running=true address=existing`, 기존 계정·절차·기록, 입력 코드와 결과 열의 다음 작업 전달을 확인한다. 사내 API 형식·인증 방식은 미확인이다.
 
 <a id="delivery-plan"></a>
 
@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-22 [게시 절차의 API 연결](../evals/standalone-71-20261220.md#procedure-api-flow)을 같은 작업 안과 다른 작업 사이에서 확인했다. [76번 등록·호출·보존](../evals/standalone-76-20261221.md)과 이번 대조는 로컬 합성 자료 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)·[63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. 사내 배포와 실서비스 호출은 미확인이다.
+2026-12-22 [게시 절차의 API 연결](../evals/standalone-71-20261220.md#procedure-api-flow)을 같은 작업 안과 다른 작업 사이에서 확인했다. [76번 등록·호출·보존](../evals/standalone-76-20261221.md)과 이번 대조는 로컬 합성 자료 기준이다. [71번 초기 등록](../evals/standalone-71-20261220.md#workspace-starters)·[게시본](../evals/standalone-71-20261220.md#procedure-flow)·[63번 이관·복구](../evals/standalone-63-20261217.md) 근거를 유지한다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)을 재현해 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)를 시험했다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
 
 ## 목표별 구현 현황
 

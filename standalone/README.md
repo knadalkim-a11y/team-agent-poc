@@ -19,6 +19,21 @@
 
 처음 Open WebUI에서 전환하는 경우에만 별도 계정을 만듭니다. 전환 중 잠시 연결이 끊기므로 먼저 진행 중인 작업과 저장하지 않은 내용을 확인하세요.
 
+### 기존 71번 앱을 한 번에 갱신
+
+작업을 저장한 뒤 기존 운영 계정으로 [deploy.ps1](../deploy.ps1)을 실행하세요. 설치를 마친 PC에서는 기존 사내 주소와 계정을 그대로 사용합니다. 앱이 응답하지 않아도 별도 상태 조회나 수동 종료를 먼저 할 필요가 없습니다.
+
+```powershell
+& "$env:USERPROFILE\team-agent-poc\deploy.ps1"
+```
+
+아직 이 파일이 없는 이전 버전에서는 아래 실행 요약의 일반 적용 블록을 사용합니다. 파일을 별도로 받았다면 다운로드 폴더에 두고 그 위치에서 `.\deploy.ps1`을 실행하세요. 관리 도구가 검증된 판으로 갱신되면서 저장소에도 같은 파일이 생깁니다.
+
+- 이 명령은 기존 주소용 `Upgrade -Workflow -LatestVerified`를 한 번 호출합니다. 응답이 늦거나 연결이 끊기면 2초, 4초, 8초 순으로 확인합니다. 정상 응답하는 같은 버전은 그대로 둡니다.
+- 계속 응답이 없으면 설치 기록, 프로세스의 실행 파일·시작 시각, 접속 주소, 수신 포트 소유자를 대조합니다. 기존 서버가 정상 종료 신호를 받으면 계정·업무 자료의 백업을 검증하고 기동합니다. 같은 판도 복구하며 직전 복원 지점은 유지합니다.
+- **저장하지 않은 작업이나 진행 중인 요청은 중단될 수 있습니다.** 정상 종료 대기 시간(기본 120초)이 지나도 멈춘 Windows 앱은 실행 명령과 인스턴스, 잠금과 대상이 일치하는 경우에만 해당 서버 하나를 강제 종료할 수 있습니다. 알 수 없는 자식 프로세스, 다른 응답, 변경된 설치 기록, 확인할 수 없는 소유자가 있으면 중단합니다. 일반 상태 조회·시작·중지·복원과 Open WebUI의 첫 전환에 이 동작을 적용하지 않습니다.
+- 성공하면 `running=true address=existing`과 `commit`을 확인합니다. 무응답 복구 시 `restart=graceful`은 정상 종료, `restart=terminated`는 확인된 앱을 강제 종료한 결과입니다. 새 앱 기동에 실패해 `recovered=workflow`가 표시되면 이전 앱이 다시 실행 중입니다. 실패 시 마지막 `EES result=` 한 줄의 `stage`, `code`와 추가 정보를 확인합니다. 다른 앱의 프로세스를 종료하거나 등록 파일을 지우지 마세요.
+
 ### 기존 주소로 전환
 
 이미 첫 전환이 `stage=native_stop`에서 멈췄고 접속이 안 되면 아래 일반 적용을 반복하지 말고 [첫 전환 복구](#native-stop)를 확인하세요.
@@ -65,6 +80,7 @@ $manage = Join-Path $env:USERPROFILE 'team-agent-poc\scripts\manage-ees.ps1'
 
 - 중지할 때는 `& $manage -Action Stop -Workflow -Summary`, 재부팅 후에는 `& $manage -Action Start -Workflow -Summary`를 사용합니다. 사내 주소를 저장하므로 재시작해도 유지됩니다. 기존 서비스가 동작 중이면 일반 Start로 서비스를 교체할 수 없습니다.
 - [API 허용 주소](#live-api)는 운영 계정의 `EES_WORKFLOW_API_SERVICES`에 지정한 뒤 업무 서버를 다시 시작합니다. 기존 앱의 API 설정과 키를 복사하지 않습니다.
+- `workflow_health_timeout`, `workflow_connection_refused`, `workflow_connection_lost`는 각각 응답 지연, 접속 거부, 연결 끊김입니다. 일반 갱신에서만 자동 복구합니다. `workflow_instance_mismatch`나 `workflow_response_commit_mismatch`는 응답한 서버의 식별 정보가 다를 때, `workflow_commit_mismatch`나 `workflow_address_mismatch`는 설치와 실행 기록이 다를 때 표시됩니다. `workflow_listener_mismatch`는 다른 프로세스의 수신이 감지된 경우입니다. 이런 불일치는 배포를 반복하지 말고 담당자에게 요약 한 줄을 전달하세요.
 - 같은 판과 주소로 정상 실행 중이면 유지합니다. 다음 판으로 올리기 전에 71번 자료를 별도로 백업합니다. 같은 주소를 사용한 직전 71번 프로그램은 `& $manage -Action Restore -Workflow -Summary`로 복원합니다.
 - **기존 Open WebUI로 돌아가려면** 아래 명령을 실행합니다. 71번을 멈추고 전용 자료를 백업한 뒤 원래 프로그램을 기존 주소에서 시작합니다. 두 앱의 DB는 각각 보존됩니다. 변경한 업무 자료와 외부 요청은 동기화되지 않으므로 중복 수행하지 마세요.
 

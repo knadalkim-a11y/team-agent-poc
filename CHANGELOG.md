@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 · 응답 없는 71번 앱을 한 번의 배포 명령으로 복구
+
+[배포 도구](https://github.com/knadalkim-a11y/team-agent-poc/commit/d4fa1ec964913c1806c32c6b9f042c48a26381d4)가 응답 지연을 재확인하고, 계속 응답이 없으면 확인된 기존 71번 앱을 종료해 백업 후 갱신한다. [deploy.ps1](deploy.ps1) 한 번으로 같은 판도 복구할 수 있다. 실행 정보나 응답이 다르면 이유를 구분해 중단한다. 71번 패키지에 Windows 연결 수락 보호를 포함했다.
+
 ## 2026-12-22 · 게시 절차에서 API별 데이터 흐름 확인
 
 [작업 흐름의 API 펼치기](https://github.com/knadalkim-a11y/team-agent-poc/commit/2c77487dacfa06494588cb66fd104fa4aa5f9b12)에서 한 호출을 누르면 같은 작업과 다른 작업의 입력 출처와 사용처가 해당 API 행에 연결된다. 상대 API를 따라가거나 한 필드만 볼 수 있다. 기존 편집·저장·실행 방식은 유지한다. [사용법](standalone/README.md#procedure-flow) · [화면 대조와 검증](evals/standalone-71-20261220.md#procedure-api-flow)

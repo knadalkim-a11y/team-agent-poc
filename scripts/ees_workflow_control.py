@@ -17,6 +17,7 @@ from zipfile import BadZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ees_upgrade as upgrade
 import ees_workflow_archive as archive
+import ees_workflow_health as health
 import ees_workflow_recovery as recovery
 
 # Import the shared validator without putting standalone/tests ahead of the root test suite.
@@ -27,6 +28,7 @@ manager = upgrade.manager
 downloads = upgrade.downloads
 Error = upgrade.UpgradeError
 PORT = 8071
+LAUNCH_FLAGS = (subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
 
 
 class ReloadOperator(Exception):
@@ -98,21 +100,6 @@ def team_address(config, saved=None, *, trust_registered=False):
     return address
 
 
-def healthy(record):
-    host = record.get("team", {}).get("host", "127.0.0.1")
-    conn = http.client.HTTPConnection(host, record["port"], timeout=2)
-    try:
-        conn.request("GET", "/api/health")
-        result = conn.getresponse()
-        return (result.status == 200 and result.getheader("x-ees-instance") == record["instance"]
-                and result.getheader("x-ees-workflow") == record["commit"]
-                and json.loads(result.read(1024)) == {"ok": True})
-    except (OSError, ValueError, http.client.HTTPException):
-        return False
-    finally:
-        conn.close()
-
-
 def identity(record):
     owner = record.get("owner")
     if not manager.lock_owner(owner) or not re.fullmatch("[a-f0-9]{32}", record.get("instance", "")):
@@ -126,6 +113,9 @@ class Workflow:
         self.recovery = None
         self.native_exit = None
         self.launch_instance = None
+        self.confirmed = None
+        self.restart = None
+        self.issue = None
         self.root = manager.states._safe(root, exists=False)
         self.python, self.timeout, self.port = python, timeout, port
         self.active = self.root / "active.json"
@@ -193,27 +183,73 @@ class Workflow:
         if code:
             raise Error(self.stage + "_failed")
 
-    def stop(self):
+    def ensure_current(self, previous, running):
+        if self.current() != previous or self.inspect() != running:
+            raise Error("workflow_process_changed")
+
+    def stop_unresponsive(self, previous, running, selected):
+        """Last resort for a silent Windows Workflow, never for a Native handover or plain Stop."""
+        if not selected or os.name != "nt":
+            raise Error("workflow_stop_timeout")
+        self.stage = "workflow_stop_unresponsive"
+        self.ensure_current(previous, running)
+        if not health.check(previous, running):
+            raise Error("workflow_stop_timeout")
+        owner = running["owner"]
+        # A slow graceful shutdown can finish while the last probes are outstanding.
+        if (manager.processes._identity(owner["pid"]) is None
+                and manager.processes._identity(selected["target"]["pid"]) is None
+                and read(self.process) == running and self.current() == previous):
+            return
+        health.verify_command(owner["pid"], self.serve_command(previous, running["instance"]))
+        archive.verify(self.release(previous), previous["commit"], previous["inventory"])
+        local_interface(health.host(running))
+        # Command-line and disk checks can take seconds. Never escalate a
+        # recovered service or a conflicting reply observed in that interval.
+        issue = health.probe(running)
+        if issue not in health.SILENT:
+            raise Error(issue or "workflow_stop_timeout")
+        if health.owner(running, self.python) != selected:
+            raise Error("workflow_process_changed")
+        self.ensure_current(previous, running)
+        lock = Path(self.config["state_root"]) / "deployment.lock"
+        if read(lock) != manager.processes._identity(os.getpid()):
+            raise Error("workflow_lock_changed")
+        if not health.targets.terminate_server_target(dict(owner, group_id=owner["pid"]), self.python,
+                                                      expected=selected):
+            raise Error("workflow_process_changed")
+        self.restart = "terminated"
+
+    def stop(self, *, expected=None, repair=None):
         self.stage = "workflow_stop"
         instance = self.inspect()
+        if expected is not None and instance != expected:
+            raise Error("workflow_process_changed")
         if not instance:
             return
         # The verified instance checks this private marker in its own event loop.
-        # No PID-based kill and no unauthenticated shutdown endpoint.
         stop = self.root / ("stop-" + instance["instance"])
-        if not os.path.lexists(stop):
+        created = not os.path.lexists(stop)
+        if created:
             stop.touch(exist_ok=False)
-        deadline = time.monotonic() + self.timeout
-        while identity(instance):
-            if time.monotonic() >= deadline:
-                raise Error("workflow_stop_timeout")
-            time.sleep(.2)
+        try:
+            deadline = time.monotonic() + self.timeout
+            while identity(instance):
+                if time.monotonic() >= deadline:
+                    if repair is None:
+                        raise Error("workflow_stop_timeout")
+                    self.stop_unresponsive(repair[0], instance, repair[1])
+                    break
+                time.sleep(.2)
+        except BaseException:
+            if created and repair is not None:
+                stop.unlink(missing_ok=True)
+            raise
         stop.unlink(missing_ok=True)
+        if repair is not None:
+            self.restart = self.restart or "graceful"
 
-    def start(self, receipt):
-        self.stage = "workflow_start"
-        instance = self.launch_instance = secrets.token_hex(16)
-        flags = (subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
+    def serve_command(self, receipt, instance):
         team = receipt.get("team")
         if team:
             check_team(team, self.config)
@@ -221,10 +257,17 @@ class Workflow:
         params = ["--instance", instance, "--port", str(port)]
         if team:
             params.extend(["--registered-ip" if team.get("registered") else "--team-ip", team["host"]])
+        return self.command(receipt, "serve", *params)
+
+    def start(self, receipt):
+        self.stage = "workflow_start"
+        instance = self.launch_instance = secrets.token_hex(16)
+        team = receipt.get("team")
+        port = team["port"] if team else self.port
         process = subprocess.Popen(
-            self.command(receipt, "serve", *params),
+            self.serve_command(receipt, instance),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            cwd=self.root, env=self.environment(), creationflags=flags, start_new_session=os.name != "nt",
+            cwd=self.root, env=self.environment(), creationflags=LAUNCH_FLAGS, start_new_session=os.name != "nt",
         )
         try:
             owner = manager.processes._identity(process.pid)
@@ -236,7 +279,10 @@ class Workflow:
             manager.write_json(self.process, record)
             deadline = time.monotonic() + self.timeout
             while process.poll() is None:
-                if identity(record) and healthy(record):
+                if identity(record) and not health.probe(record):
+                    if self.inspect() != record:
+                        raise Error("workflow_process_changed")
+                    self.confirmed = record
                     return
                 if time.monotonic() >= deadline:
                     raise Error("workflow_start_timeout")
@@ -313,7 +359,7 @@ class Workflow:
             if active_process and active_process != running:
                 if not self.launch_instance or active_process.get("instance") != self.launch_instance:
                     raise Error("workflow_process_mismatch")
-                self.stop()
+                self.stop(expected=active_process)
             if native:
                 registry, env = native
                 if not registry.get("process"):
@@ -346,7 +392,7 @@ class Workflow:
                 manager.write_json(prior, saved)
             raise
 
-    def apply(self, target, *, test_input=None, handover=False, trust_registered=False):
+    def apply(self, target, *, test_input=None, handover=False, trust_registered=False, auto_recover=False):
         previous = self.current()
         data = manager.states._safe(self.root / "data", exists=False)
         self.stage = "verify_release"
@@ -354,11 +400,18 @@ class Workflow:
         if previous is not None and not data.is_dir():
             raise Error("workflow_data_missing")
         running = self.inspect()
+        repair = None
         if running:
-            if (not previous or previous["commit"] != running["commit"]
-                    or previous.get("team") != running.get("team") or not healthy(running)):
-                raise Error("workflow_process_mismatch")
-            if target == previous:
+            self.stage = "workflow_health"
+            if running.get("team"):
+                local_interface(health.host(running))
+            self.issue = health.check(previous, running)
+            if self.issue:
+                if not auto_recover or target.get("team") != previous.get("team"):
+                    raise Error(self.issue)
+                repair = (previous, health.owner(running, self.python))
+            elif target == previous:
+                self.confirmed = running
                 return False
 
         team = target.get("team")
@@ -399,11 +452,28 @@ class Workflow:
         self.execute(target, "verify")
         if previous and previous != target:
             archive.verify(self.release(previous), previous["commit"], previous["inventory"])
+        if running:
+            self.ensure_current(previous, running)
+            if repair:
+                self.stage = "workflow_health"
+                # A slow request may have finished during verification. Do not restart
+                # a healthy identical release or escalate a normal shutdown.
+                issue = health.probe(running)
+                if issue and issue not in health.SILENT:
+                    raise Error(issue)
+                if not issue:
+                    self.issue = repair = None
+                    if previous == target:
+                        self.confirmed = running
+                        return False
+                elif health.owner(running, self.python) != repair[1]:
+                    raise Error("workflow_process_changed")
+                self.ensure_current(previous, running)
         self.launch_instance = None
+        if running:
+            self.stop(expected=running, repair=repair)
         try:
-            if previous and previous != target:
-                if running:
-                    self.stop()
+            if previous and (previous != target or repair):
                 self.backup_workflow(previous)
             if native:
                 if team.get("registered"):
@@ -439,7 +509,7 @@ class Workflow:
             return
         if running:
             archive.verify(self.release(previous), previous["commit"], previous["inventory"])
-            self.stop()
+            self.stop(expected=running)
         try:
             self.backup_workflow(previous)
             self.stage = "native_start"
@@ -513,7 +583,7 @@ class Workflow:
             "scripts/ees_upgrade.py", "scripts/ees_update_download.py", "scripts/manage-ees.ps1",
             "scripts/manage_ees.py", "scripts/ees_webui_customization.py", "scripts/connect-ees-api.ps1",
             "standalone/ees/lan.py", "standalone/ees/__init__.py",
-            ".github/workflows/ees-delivery.yml", optional=True,
+            "deploy.ps1", ".github/workflows/ees-delivery.yml", optional=True,
         )[0]:
             raise Error("workflow_operator_unverified")
         return client, artifact, before, main
@@ -532,6 +602,7 @@ class Workflow:
                 or (prepared is not None and not latest_verified)):
             raise Error("invalid_action")
         self.config = config
+        self.restart = self.issue = self.confirmed = None
         selection = {}
         if action == "return-native":
             self.return_native()
@@ -582,14 +653,27 @@ class Workflow:
             if recover_stop:
                 recovery.resume(self, receipt, interrupted)
             else:
-                changed = self.apply(receipt, handover=handover, trust_registered=trust_registered)
+                changed = self.apply(receipt, handover=handover, trust_registered=trust_registered,
+                                     auto_recover=latest_verified)
                 if latest_verified:
                     selection["changed"] = changed
+                if self.restart:
+                    selection.update(restart=self.restart, reason=self.issue)
         active = self.current() or {}
         process = self.inspect()
-        if process and (process["commit"] != active.get("commit")
-                        or process.get("team") != active.get("team") or not healthy(process)):
-            raise Error("workflow_health_mismatch")
+        if self.confirmed is not None:
+            # start() verified this exact process inside the rollback boundary.
+            # Do not introduce another independent network failure after publication.
+            if self.confirmed != process:
+                raise Error("workflow_process_changed")
+            health.match(active, process)
+        elif process:
+            self.stage = "workflow_health"
+            if process.get("team"):
+                local_interface(health.host(process))
+            issue = health.check(active, process)
+            if issue:
+                raise Error(issue)
         if action not in ("status", "stop") and not process:
             raise Error("workflow_not_running")
         if active.get("team"):
@@ -644,6 +728,8 @@ def main():
                 where += " main=" + result["main"][:12]
             if "changed" in result:
                 where += " changed=" + str(result["changed"]).lower()
+            if "restart" in result:
+                where += f" restart={result['restart']} reason={result['reason']} backup=verified"
             print("EES result=ok edition={} commit={} running={} {}".format(
                 result["edition"], (result["commit"] or "-")[:12], str(result["running"]).lower(), where))
         else:
@@ -668,6 +754,10 @@ def main():
         detail = f" recovered={server.recovery}" if server and server.recovery else ""
         if server and server.native_exit:
             detail += f" native={server.native_exit}"
+        if server and server.issue and server.issue != code:
+            detail += f" reason={server.issue}"
+        if server and server.restart:
+            detail += f" restart={server.restart}"
         print(f"EES result=failed edition=71 stage={stage} code={code}{detail}")
         return 1
 

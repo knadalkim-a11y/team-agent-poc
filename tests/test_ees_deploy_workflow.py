@@ -127,8 +127,10 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(call.call_count, 1)
 
 
-def outer(sha=HEAD, *, commit=HEAD, name=None, corrupt=False, link=False, platform=None):
+def outer(sha=HEAD, *, commit=HEAD, name=None, corrupt=False, link=False, platform=None, launch=None):
     files = {p: b"unit test only" for p in archive.REQUIRED}
+    if launch is not None:
+        files["launch.py"] = launch
     if name:
         files[name] = b"extra"
     raw = {"edition": 71, "runtime": platform or archive.runtime(), "commit": commit,
@@ -200,8 +202,8 @@ class ArchiveAndStateTests(unittest.TestCase):
         control.manager.write_json(self.manager.active, old)
         steps = []
         with patch.object(self.manager, "inspect", return_value={"commit": OLDER}), \
-                patch.object(control, "healthy", return_value=True), \
-                patch.object(self.manager, "stop", side_effect=lambda: steps.append("stop")), \
+                patch.object(control.health, "probe", return_value=None), \
+                patch.object(self.manager, "stop", side_effect=lambda **_: steps.append("stop")), \
                 patch.object(self.manager, "execute", side_effect=lambda app, action, *args: steps.append(action)), \
                 patch.object(self.manager, "start", side_effect=lambda app: steps.append("start")):
             self.assertTrue(self.manager.apply(new))
@@ -340,7 +342,7 @@ class VerifiedUpdateTests(unittest.TestCase):
         control.manager.write_json(self.server.active, receipt)
         (self.server.root / "data").mkdir()
         with patch.object(self.server, "inspect", return_value={"commit": self.release}), \
-                patch.object(control, "healthy", return_value=True):
+                patch.object(control.health, "probe", return_value=None):
             result = self.server.run("upgrade", self.config, None, latest_verified=True)
         self.assertEqual(result["commit"], self.release)
         self.assertEqual(result["main"], self.tip)
@@ -355,7 +357,7 @@ class VerifiedUpdateTests(unittest.TestCase):
         control.manager.write_json(self.server.active, receipt)
         (self.server.root / "data").mkdir()
         with patch.object(self.server, "inspect", return_value={"commit": self.release}), \
-                patch.object(control, "healthy", return_value=True) as checked:
+                patch.object(control.health, "probe", return_value=None) as checked:
             self.assertFalse(self.server.run("upgrade", self.config, None, latest_verified=True)["changed"])
             self.assertTrue(checked.called)
             (self.server.release(receipt) / "launch.py").write_bytes(b"changed")
@@ -463,6 +465,7 @@ class WorkflowCommandTests(unittest.TestCase):
         self.assertIn("refs/heads/main", upload["if"])
         self.assertEqual(upload["with"]["name"], "ees-workflow-" + "$" + "{{ github.sha }}")
         normal, recovery = re.findall(r"```powershell\n(.*?)```", steps[-1]["run"], re.S)
+        self.assertEqual((ROOT / "deploy.ps1").read_text(encoding="ascii"), normal)
         self.assertNotIn("RecoverNativeStop", normal)
         self.assertEqual(recovery, normal.replace("-HealthTimeout", "-RecoverNativeStop -HealthTimeout"))
         for block in (normal, recovery):
@@ -662,7 +665,7 @@ class ManagedAddressTests(unittest.TestCase):
         self.health.side_effect = None
         running = dict(commit=HEAD, team=self.address)
         self.patch(self.server, "inspect", side_effect=[None, running])
-        self.patch(control, "healthy", return_value=True)
+        self.patch(control.health, "probe", return_value=None)
         with patch("sys.stdout", new_callable=io.StringIO) as output:
             self.assertEqual(control.main(), 0)
         self.assertEqual(output.getvalue().strip(),
@@ -704,7 +707,7 @@ class ManagedAddressTests(unittest.TestCase):
         self.assertEqual(self.server.current()["team"], self.address)
         (self.root / "data").mkdir()
         self.patch(self.server, "inspect", return_value=dict(commit=HEAD, team=self.address))
-        self.patch(control, "healthy", return_value=True)
+        self.patch(control.health, "probe", return_value=None)
         self.assertFalse(self.server.apply(self.target, handover=True))
         self.stop_native.assert_called_once()
         self.assertEqual(self.server.run("status", self.config, None)["url"], "http://10.2.3.4:8123/")
@@ -823,7 +826,7 @@ class ManagedAddressTests(unittest.TestCase):
         self.client.return_value.download_workflow.side_effect = lambda item, path: path.write_bytes(outer().getvalue())
         (self.root / "github-update.dpapi").write_bytes(b"synthetic")
         self.patch(self.server, "inspect", side_effect=self.server.current)
-        self.patch(control, "healthy", return_value=True)
+        self.patch(control.health, "probe", return_value=None)
 
     def resume(self):
         return self.server.run("upgrade", self.config, HEAD, handover=True, trust_registered=True, recover_stop=True)
@@ -986,7 +989,7 @@ class ManagedAddressTests(unittest.TestCase):
         self.registry["process"] = None
         control.manager.write_json(self.server.active, self.target)
         self.patch(self.server, "inspect", return_value=dict(commit=HEAD, team=self.address))
-        self.patch(self.server, "stop", side_effect=lambda: self.events.append("stop_workflow"))
+        self.patch(self.server, "stop", side_effect=lambda **_: self.events.append("stop_workflow"))
         self.server.return_native()
         self.assertEqual(self.events, ["stop_workflow", "backup", "start_native"])
         self.assertEqual(self.server.current(), self.target)
