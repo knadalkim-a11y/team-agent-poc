@@ -4,7 +4,7 @@
 
 <a id="standalone-81"></a>
 
-[S81-01~07 · 업무 빌더](standalone-81-20261222.md#checks)
+[S81-01~07 · 업무 빌더](standalone-81-20261222.md#checks) · 합성 자료 통과
 
 <a id="standalone-78"></a>
 

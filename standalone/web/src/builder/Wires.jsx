@@ -86,7 +86,7 @@ function Port({ job, exit }) {
           suppress.current = false
           return
         }
-        setWire(chosen ? null : item)
+        setWire(chosen ? null : { ...item, keyboard: e.detail === 0 })
       }}
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary) return
@@ -112,6 +112,23 @@ function Port({ job, exit }) {
 export function WireBar() {
   const { wire, setWire, p, connect, f } = useFlow()
   const dest = useRef()
+  // The chooser precedes the canvas in tab order. Keep a pointer drag on the
+  // canvas, but put a keyboard user directly in the destination list.
+  useEffect(() => {
+    if (!wire?.keyboard || !dest.current) return
+    const board = dest.current.closest('.board79')
+    dest.current.focus({ preventScroll: true })
+    return () => {
+      if (!board?.isConnected || document.activeElement !== document.body) return
+      // Connecting a branch may have re-rendered the source in a new lane.
+      const key = CSS.escape(wire.from)
+      const port = board.querySelector(
+        '[data-from="' + key + '"][data-port="' + CSS.escape(wire.exit) + '"]',
+      )
+      const source = port || board.querySelector('[data-heading="' + key + '"]')
+      source?.focus({ preventScroll: true })
+    }
+  }, [wire?.keyboard, wire?.from, wire?.exit])
   useEffect(() => {
     if (!wire) return
     const cancel = (e) => {
