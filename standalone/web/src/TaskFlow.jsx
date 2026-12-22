@@ -4,23 +4,24 @@ import { kind } from './model.js'
 import { Icon, JobIcon, Modal, Select } from './shared.jsx'
 import { routeLinks, taskSummary } from './taskLinks.js'
 
-function Port({ point, receives }) {
-  return receives ? (
-    <path d={`M ${point.x + 6} ${point.y - 4} l -5 4 5 4`} />
+function Port({ point }) {
+  return point.receives ? (
+    <path data-receiver={point.id} d={`M ${point.x + 6} ${point.y - 4} l -5 4 5 4`} />
   ) : (
-    <circle cx={point.x} cy={point.y} r="3.1" fill="white" />
+    <circle data-source={point.id} cx={point.x} cy={point.y} r="3.1" fill="white" />
   )
 }
 
 // Use the real card rectangles. Long instructions, font loading and opening a
 // navigation panel can all change row heights without changing the job list.
-function Wires({ job, links }) {
+function Wires({ links }) {
   const layer = useRef()
   const [drawing, setDrawing] = useState({ order: '', routes: [] })
   useLayoutEffect(() => {
     const root = layer.current.parentElement
     const rows = [...root.querySelectorAll('[data-flow-job]')]
     if (!rows.length) return
+    const calls = [...root.querySelectorAll('[data-flow-call]')]
     function draw() {
       const bounds = root.getBoundingClientRect()
       const actor = rows[0].querySelector('.stepActor')
@@ -42,14 +43,22 @@ function Wires({ job, links }) {
           height: rect.height,
         })
       }
-      setDrawing({ order, routes: routeLinks(links.bundles, points, points.get(job?.id), bounds.width) })
+      for (const call of calls) {
+        const rect = call.getBoundingClientRect()
+        points.set(call.dataset.flowCall, {
+          x: rect.right - bounds.left + 1,
+          y: rect.top - bounds.top + rect.height / 2,
+          height: rect.height,
+        })
+      }
+      setDrawing({ order, routes: routeLinks(links.bundles, points, bounds.width) })
     }
     draw()
     const observer = new ResizeObserver(draw)
     observer.observe(root)
-    for (const row of rows) observer.observe(row)
+    for (const row of [...rows, ...calls]) observer.observe(row)
     return () => observer.disconnect()
-  }, [links, job])
+  }, [links])
   return (
     <svg
       ref={layer}
@@ -60,15 +69,18 @@ function Wires({ job, links }) {
       strokeLinejoin="round"
     >
       <path className="orderWire" d={drawing.order} />
-      {drawing.routes.map(({ key, color, x, start, incoming, trunk, branches }) => (
+      {drawing.routes.map(({ key, color, x, d, ports }) => (
         <g key={key} data-wire={color} stroke="var(--wire)">
-          <path d={trunk} />
-          <Port point={start} receives={incoming} />
-          {branches.map((end, i) => (
-            <g key={i}>
-              {i < branches.length - 1 && <circle cx={x} cy={end.y} r="2.2" fill="var(--wire)" />}
-              <path d={end.d} />
-              <Port point={end} receives={!incoming} />
+          <path d={d} />
+          {ports.map((point, i) => (
+            <g key={point.id}>
+              {i > 0 && i < ports.length - 1 && (
+                <>
+                  <path d={`M ${x} ${point.y} H ${point.x}`} />
+                  <circle cx={x} cy={point.y} r="2.4" fill="var(--wire)" />
+                </>
+              )}
+              <Port point={point} />
             </g>
           ))}
         </g>
@@ -83,7 +95,7 @@ function FieldChip({ peer, field, choose }) {
   const description = peer.edges
     .map(
       ({ from, to, origin, dest }) =>
-        `${from.no} ${from.name}의 ${origin.label || origin.path} → ${to.no} ${to.name}의 ${dest.label || dest.name}`,
+        `${from.no} ${from.op.name}의 ${origin.label || origin.path} → ${to.no} ${to.op.name}의 ${dest.label || dest.name}`,
     )
     .join(', ')
   return (
@@ -130,6 +142,105 @@ function FieldChip({ peer, field, choose }) {
   )
 }
 
+function FlowStep({ item, selected, expanded, links, pick, selectCall, chooseField, detail }) {
+  const related = !selected && links.peers.has(item.id)
+  const summary = expanded ? item.name : taskSummary(item)
+  const calls = item.uses || (item.op ? [item] : [])
+  const showCalls = expanded && calls.length > 0
+  const peer = !expanded && links.endpoints.get(item.id)
+  const count = 'API ' + calls.length + '개'
+  return (
+    <div
+      data-flow-job={item.id}
+      className={'taskStep' + (selected ? ' chosen' : related ? ' related' : '')}
+    >
+      <div className="stepLine">
+        <button
+          className="chooseStep"
+          aria-pressed={selected}
+          title={item.no + ' ' + item.name}
+          aria-description={kind(item) + (summary === item.name ? '' : ' · ' + item.name)}
+          onClick={() => pick(selected ? null : item)}
+        >
+          <span className={'stepActor' + (item.api ? ' api' : '')}>
+            <JobIcon job={item} size={18} />
+          </span>
+          <span className="stepNumber">{item.no}</span>
+          <span className="stepText">{summary}</span>
+        </button>
+        {showCalls && !related && (
+          <button
+            className="stepAll"
+            aria-label={item.no + ' ' + item.name + ' 전체 ' + count + ' 보기'}
+            disabled={selected && !links.active}
+            onClick={(e) => {
+              e.currentTarget
+                .closest('.stepLine')
+                .querySelector('.chooseStep')
+                .focus({ preventScroll: true })
+              pick(item)
+            }}
+          >
+            {selected && links.active ? '전체 API' : count}
+          </button>
+        )}
+        {selected && (
+          <button className="stepDetail" aria-label="작업 상세" aria-haspopup="dialog" onClick={detail}>
+            <span>상세</span>
+            <ChevronRight size={14} />
+          </button>
+        )}
+      </div>
+      {showCalls && (selected || related) && (
+        <div className="stepUses">
+          {calls.map((call) => {
+            const end = links.endpoints.get(call.id)
+            if (!selected && !end) return null
+            const order = call.order || 1
+            const active = links.active === call
+            const name = call.op?.name || '접근 제한'
+            return (
+              <div key={call.id} className="stepUseLine" data-flow-call={call.id}>
+                <button
+                  className="stepUse"
+                  disabled={!call.op}
+                  aria-description={item.no + ' ' + item.name + ' · API ' + order}
+                  aria-pressed={active}
+                  data-quiet={selected && links.active && !active && !end ? true : undefined}
+                  data-related={!!end || undefined}
+                  onClick={() => selectCall(call)}
+                >
+                  <span className="useNumber">{order}</span>
+                  <span className="useName">{name}</span>
+                  {selected && call.op && (
+                    <span className="useCounts">
+                      입력 {call.api.inputs.length} · 사용처{' '}
+                      {new Set(call.targets.map((e) => e.to.id)).size}
+                    </span>
+                  )}
+                </button>
+                {end && <FieldChip peer={end} field={links.field} choose={chooseField} />}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {!expanded && selected && calls.length > 1 && (
+        <Select
+          label="연결을 볼 API"
+          value={links.active?.id || ''}
+          options={[
+            ['', '전체 API · ' + calls.length + '개'],
+            ...calls.filter((c) => c.op).map((c) => [c.id, c.order + '. ' + c.op.name]),
+          ]}
+          change={(id) => selectCall(calls.find((c) => c.id === id))}
+        />
+      )}
+      {peer && <FieldChip peer={peer} field={links.field} choose={chooseField} />}
+    </div>
+  )
+}
+
 function usePan(viewport) {
   const mouse = useRef(null)
   const finish = () => {
@@ -169,6 +280,8 @@ export default function TaskFlow({
   pick,
   filter,
   changeFilter,
+  expanded,
+  toggleCalls,
   stageChanged,
   expand,
   wide,
@@ -177,6 +290,7 @@ export default function TaskFlow({
 }) {
   const viewport = useRef()
   const canvas = useRef()
+  const selectionTop = useRef()
   const [outside, setOutside] = useState('')
   const pan = usePan(viewport)
   function move(e) {
@@ -211,7 +325,9 @@ export default function TaskFlow({
     const pane = viewport.current
     const bounds = pane.getBoundingClientRect()
     const selected = pane.querySelector('.taskStep.chosen')
-    const box = selected?.getBoundingClientRect()
+    selectionTop.current = selected?.offsetTop
+    const focus = selected?.querySelector('.stepUse[aria-pressed=true]') || selected
+    const box = focus?.getBoundingClientRect()
     setOutside(!box ? '' : box.bottom <= bounds.top ? 'above' : box.top >= bounds.bottom ? 'below' : '')
     const stages = [...pane.querySelectorAll('[data-flow-stage]')]
     const cut = bounds.top + Math.min(150, pane.clientHeight * 0.28)
@@ -225,25 +341,47 @@ export default function TaskFlow({
     const pane = viewport.current
     const selected = pane.querySelector('.taskStep.chosen')
     if (!selected) return
-    if (focus) selected.querySelector('.chooseStep').focus({ preventScroll: true })
+    const active = selected.querySelector('.stepUse[aria-pressed=true]')
+    if (focus) (active || selected.querySelector('.chooseStep')).focus({ preventScroll: true })
     const offset = pane.getBoundingClientRect().top - pane.scrollTop
-    const box = selected.getBoundingClientRect()
     const h = pane.clientHeight
+    const card = selected.getBoundingClientRect()
+    const box =
+      card.height > h - 24
+        ? (active || selected.querySelector('.chooseStep')).getBoundingClientRect()
+        : card
     const related = [...pane.querySelectorAll('.taskStep.related')].map((row) =>
       row.getBoundingClientRect(),
     )
     const start = Math.min(box.top, ...related.map((r) => r.top))
     const end = Math.max(box.bottom, ...related.map((r) => r.bottom))
-    const nearby = related.filter((r) => r.top < box.top && box.bottom - r.top < h - 32)
-    let top = box.top - h * 0.24
-    if (end - start < h - 24) top = start - Math.min(62, (h - end + start) / 2)
-    else if (nearby.length) top = nearby[0].top - 16
+    let top
+    if (expanded) {
+      top = (box.top + box.bottom - h) / 2
+      if (end - start <= h - 16) top = (start + end - h) / 2
+      else if (end - start <= h + 35) top = start - 9
+    } else {
+      const nearby = related.find((r) => r.top < box.top && box.bottom - r.top < h - 32)
+      top = box.top - h * 0.24
+      if (end - start < h - 24) top = start - Math.min(62, (h - end + start) / 2)
+      else if (nearby) top = nearby.top - 16
+    }
     if (job.stageNo === 1 && (end - offset <= h - 3 || box.bottom - offset < h / 2)) top = offset
     pane.scrollTop = Math.max(box.bottom - h + 10, Math.min(top, box.top - 7)) - offset
   }
   useLayoutEffect(() => {
+    selectionTop.current = null
     if (job) reveal(false)
-  }, [job?.id])
+  }, [job?.id, links.active?.id, expanded])
+  // Filtering can fold several upstream API rows, especially on a phone.
+  // Keep the selected task at the same height without undoing a user's pan.
+  useLayoutEffect(() => {
+    const pane = viewport.current
+    const selected = pane.querySelector('.taskStep.chosen')
+    if (selected && selectionTop.current != null) {
+      pane.scrollTop += selected.offsetTop - selectionTop.current
+    }
+  }, [filter.field])
   useLayoutEffect(() => {
     follow()
     const observer = new ResizeObserver(follow)
@@ -266,6 +404,18 @@ export default function TaskFlow({
         )}
         <h2>작업 흐름</h2>
         <span className="grow" />
+        {proc.calls.length > 0 && (
+          <button
+            className="toggleCalls"
+            role="switch"
+            aria-label="API 펼치기"
+            aria-checked={expanded}
+            onClick={toggleCalls}
+          >
+            <span aria-hidden="true" />
+            <span>API 펼치기</span>
+          </button>
+        )}
         {outside && job && (
           <button
             className="returnStep"
@@ -299,73 +449,35 @@ export default function TaskFlow({
         onScroll={follow}
         {...pan}
       >
-        <div ref={canvas} className={'taskCanvas' + (job ? ' inspecting' : '')}>
+        <div
+          ref={canvas}
+          className={'taskCanvas' + (job ? ' inspecting' : '')}
+          data-expanded={expanded || undefined}
+        >
           {proc.stages.map((stage) => (
             <section key={stage.id} data-flow-stage={stage.id}>
               <h3>
                 <span>{String(stage.number).padStart(2, '0')}</span>
                 {stage.name}
               </h3>
-              {stage.jobs.map((item) => {
-                const selected = job === item
-                const peer = links.peers.get(item.id)
-                const summary = taskSummary(item)
-                return (
-                  <div
-                    key={item.id}
-                    data-flow-job={item.id}
-                    className={'taskStep' + (selected ? ' chosen' : peer ? ' related' : '')}
-                  >
-                    <div className="stepLine">
-                      <button
-                        className="chooseStep"
-                        aria-pressed={selected}
-                        title={item.no + ' ' + item.name}
-                        aria-description={kind(item) + (summary === item.name ? '' : ' · ' + item.name)}
-                        onClick={() => pick(selected ? null : item)}
-                      >
-                        <span className={'stepActor' + (item.api ? ' api' : '')}>
-                          <JobIcon job={item} size={18} />
-                        </span>
-                        <span className="stepNumber">{item.no}</span>
-                        <span className="stepText">{summary}</span>
-                      </button>
-                      {selected && (
-                        <button
-                          className="stepDetail"
-                          aria-label="작업 상세"
-                          aria-haspopup="dialog"
-                          onClick={detail}
-                        >
-                          <span>상세</span>
-                          <ChevronRight size={14} />
-                        </button>
-                      )}
-                    </div>
-                    {selected && item.uses?.length > 1 && (
-                      <Select
-                        label="연결을 볼 API"
-                        value={filter.call || ''}
-                        options={[
-                          ['', '전체 API · ' + item.uses.length + '개'],
-                          ...item.uses.filter((c) => c.op).map((c) => [c.id, c.order + '. ' + c.op.name]),
-                        ]}
-                        change={(call) => changeFilter({ call })}
-                      />
-                    )}
-                    {peer && (
-                      <FieldChip
-                        peer={peer}
-                        field={links.field}
-                        choose={(field) => changeFilter({ ...filter, field })}
-                      />
-                    )}
-                  </div>
-                )
-              })}
+              {stage.jobs.map((item) => (
+                <FlowStep
+                  key={item.id}
+                  item={item}
+                  selected={item === job}
+                  expanded={expanded}
+                  links={links}
+                  pick={pick}
+                  selectCall={(call) =>
+                    changeFilter({ call: call === links.active ? undefined : call?.id }, item)
+                  }
+                  chooseField={(field) => changeFilter({ ...filter, field })}
+                  detail={detail}
+                />
+              ))}
             </section>
           ))}
-          <Wires job={job} links={links} />
+          <Wires links={links} />
         </div>
       </div>
       <span className="visuallyHidden" role="status">
@@ -373,10 +485,11 @@ export default function TaskFlow({
           ? job.no +
             ' ' +
             job.name +
+            (links.active ? ' · ' + links.active.op.name : '') +
             ' · ' +
             (links.field?.name || '데이터 연결') +
-            ' · 작업 ' +
-            links.peers.size +
+            ' · 연결 ' +
+            [...links.endpoints.values()].reduce((sum, end) => sum + end.edges.length, 0) +
             '개'
           : '전체 작업 순서'}
       </span>
