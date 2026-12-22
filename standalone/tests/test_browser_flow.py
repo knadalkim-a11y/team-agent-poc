@@ -151,11 +151,30 @@ def test_editor_and_confirmation(app, provider):
     expect(page.locator(".branchBoard78")).to_contain_text("가동 상태 = 주의")
     button(page, "초안 저장", ".workbar")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
-    for width, height in [(1024, 768), (390, 844), (320, 720)]:
+    for width, height in [
+        (1161, 845),
+        (1160, 900),
+        (1120, 820),
+        (1024, 768),
+        (911, 900),
+        (910, 820),
+        (820, 900),
+        (790, 820),
+        (660, 820),
+        (621, 820),
+        (390, 844),
+        (320, 720),
+    ]:
         page.set_viewport_size({"width": width, "height": height})
         page.locator(".branchBoard78").wait_for()
         screenshot(page, f"flow-{width}")
         assert page.locator(".branchBoard78").evaluate("node=>node.scrollWidth <= node.clientWidth+1")
+        # The former intermediate toolbar could collapse the title to zero.
+        assert page.locator(".workbar h1 .editable > span").evaluate(
+            "node => node.clientWidth > 0 && node.scrollWidth <= node.clientWidth + 1"
+        )
+        expect(page.locator(".desk .outline")).to_have_count(0 if width <= 1160 else 1)
+        expect(page.locator(".desk .inspector")).to_have_count(0 if width <= 910 else 1)
     page.set_viewport_size({"width": 390, "height": 844})
     page.locator(".hub78 .pickBlock78").click()
     screenshot(page, "flow-mobile-settings")

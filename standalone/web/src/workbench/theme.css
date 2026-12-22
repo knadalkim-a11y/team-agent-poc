@@ -2026,6 +2026,8 @@
   .wb76 .top-end {
     gap: 9px;
   }
+}
+@media (max-width: 1160px) {
   .wb76 .scrim,
   .wb76 .open-sheet {
     position: fixed;

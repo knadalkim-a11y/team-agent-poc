@@ -3217,10 +3217,18 @@
     min-width: 26px;
   }
 }
-@media (min-width: 790px) and (max-width: 1119px) {
+@media (min-width: 911px) and (max-width: 1160px) {
+  .wb77 .app76 > .top {
+    height: 61px;
+    padding-inline: 18px;
+  }
+  .wb77 .work > .workbar {
+    min-height: 64px;
+  }
+}
+@media (max-height: 845px) and (min-width: 720px) {
   .wb77 .app76 > .top {
     height: 53px;
-    padding-inline: 18px;
   }
   .wb77 .work > .workbar {
     min-height: 56px;
@@ -3230,6 +3238,8 @@
     min-height: 40px;
     padding-block: 7px 4px;
   }
+}
+@media (min-width: 681px) and (max-width: 1280px) {
   .wb77 .rules78 .task-pane > .paneScroll77 {
     padding-inline: 17px;
   }
@@ -3237,9 +3247,43 @@
     margin-inline: 17px;
   }
 }
+/* Keep both panels on the same breakpoints as the 78 canvas.
+   At intermediate widths the title needs the space used by the undo group. */
+@media (max-width: 1160px) {
+  .wb77 .desk .outline.open-sheet {
+    width: min(305px, 90vw);
+  }
+}
+@media (max-width: 910px) {
+  .wb77 .desk .outline.open-sheet {
+    width: min(328px, 92vw);
+  }
+  .wb77 .desk:not(.mapping) .inspector.open-sheet {
+    width: min(430px, 94vw);
+  }
+  .wb77 .work > .workbar .work-tools .history {
+    display: none;
+  }
+}
+@media (min-width: 615px) and (max-width: 910px) {
+  .wb77 .app76 > .top {
+    height: 54px;
+  }
+  .wb77 .work > .workbar {
+    display: flex;
+    min-height: 55px;
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 760px) {
+  .wb77 .work > .workbar > .back,
+  .wb77 .work > .workbar > .vline {
+    display: none;
+  }
+}
 /* The 78 phone header puts navigation on a second line. Keep the live
    system and category controls on that line, beside the editor tabs. */
-@media (max-width: 620px) {
+@media (max-width: 614px) {
   .wb77 .top:has(> .scope) {
     height: 84px;
     min-height: 84px;
@@ -3317,10 +3361,6 @@
     min-height: 52px;
     gap: 5px;
     padding: 7px 12px;
-  }
-  .wb77 .work > .workbar > .back,
-  .wb77 .work > .workbar > .vline {
-    display: none;
   }
   .wb77 .work > .workbar h1 {
     min-width: 0;

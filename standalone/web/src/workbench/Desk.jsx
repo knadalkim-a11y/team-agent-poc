@@ -255,9 +255,9 @@ export default function Desk({
   initialLink,
   systems,
 }) {
-  const small = useMedia('(max-width:1119px)'),
-    phone = useMedia('(max-width:789px)'),
-    stacked = useMedia('(max-width:620px)')
+  const small = useMedia('(max-width:1160px)'),
+    phone = useMedia('(max-width:910px)'),
+    stacked = useMedia('(max-width:614px)')
   const [left, setLeft] = useState(true),
     [right, setRight] = useState(true),
     [wide, enlarge] = useState(false)
@@ -629,7 +629,6 @@ export default function Desk({
               onChange={(name) => guard(() => changeDoc({ name }))}
             />
           </h1>
-          <div className="fill" />
           <div className="work-tools">
             <div className="history">
               <IconBtn
