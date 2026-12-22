@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 · 업무가 끝났다고 판단할 근거
+
+[63번](https://github.com/knadalkim-a11y/team-agent-poc/commit/17de16487a3d2bc138a3e86468d2186d16f690c8)에서는 처음 맡은 동료가 한 절차의 흐름을 이해하는 일을 앞세웠다. [81번](https://github.com/knadalkim-a11y/team-agent-poc/commit/ff4b5d0ab29bf05273aecd2bf9873752f3cf9b19)에서는 현업 담당자가 그 흐름을 직접 그리고 시험하고 수행하는 데까지 원칙을 넓혔다.
+
+[82번 목업 검토](evals/workflow-usability-20261223.md#mock-82)에서 첫 조회에 실패한 회차를 마치자 점검을 하지 못했는데도 기록에 ‘완료’가 표시됐다. [제품 원칙 개정](https://github.com/knadalkim-a11y/team-agent-poc/commit/c326e95df3d51af766d3de6db45f15a5bb820e88)에서 직접 설계를 현업의 **자율성**으로 구체화하고, 호출 결과와 업무 완료를 구별해 온 원칙을 **신뢰성**으로 명시했다. [일곱 가치](README.md#product-values)를 교대 점검 과제로 검증하는 기준을 추가했다. 제품 동작과 배포판은 그대로다.
+
 ## 2026-12-22 · 업무 절차에서 시작하는 81번 통합 화면
 
 [독립 앱](https://github.com/knadalkim-a11y/team-agent-poc/commit/c449195921028616c0e9e3f4f423dc72fe09226a)은 로그인하면 업무 절차 목록을 연다. 절차를 편집하거나 수행할 때도 네 메뉴를 사용할 수 있다. 진행 중인 업무는 같은 절차에서 이어가고, 끝난 회차는 실행 기록에서 확인한다. API 등록 중 다른 화면으로 이동할 때는 작성 중인 내용이 있는지 확인한다.
