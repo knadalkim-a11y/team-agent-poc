@@ -1550,6 +1550,24 @@ def test_signup_rejection_and_second_attempt_without_group(app):
     guest.locator(".app").wait_for()
     graph = inspect(guest, "graph")
     assert not graph["managed_systems"] and graph["systems"] == ["EMS"]
+    # An inaccessible APC bookmark must not offer to start the first EMS workflow.
+    guest.set_viewport_size({"width": 1366, "height": 768})
+    guest.goto(server.origin + "/examples?view=lots")
+    expect(guest.locator(".procedureLinkHelp")).to_contain_text("요청한 절차를 열 수 없습니다")
+    expect(guest.locator(".bookTitle")).to_have_text("절차 목록")
+    expect(guest.locator(".prepareProcedure, .publishedPaths")).to_have_count(0)
+    expect(guest.locator(".library .jump")).to_have_count(3)
+    expect(guest.locator(".library")).not_to_contain_text("LOT 온도 검증")
+    screenshot(guest, "workspace81-bookmark-denied")
+    guest.set_viewport_size({"width": 360, "height": 740})
+    guest.reload()
+    expect(guest.locator(".procedureLinkHelp")).to_be_visible()
+    expect(guest.locator(".prepareProcedure")).to_have_count(0)
+    guest.locator(".library .jump").filter(has_text="설비 이상 점검").click()
+    expect(guest.locator(".bookTitle")).to_have_text("설비 이상 점검")
+    expect(guest.locator(".procedureLinkHelp, .editProcedure")).to_have_count(0)
+    expect(guest.locator(".prepareProcedure")).to_be_visible()
+    assert not inspect(guest, "graph")["runs"]
     guest.close()
 
 

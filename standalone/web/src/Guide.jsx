@@ -62,7 +62,7 @@ import { outcomeTitle, publishedPaths } from './workbench/paths.js'
 import { taskLinks } from './taskLinks.js'
 
 function Index({ proc, pick, table, selectOpen }) {
-  const { data, pins, initial, launch, register, refresh, loading, panel } = useWork()
+  const { data, pins, initial, launch, register, refresh, loading, panel, route } = useWork()
   const systems = data.managed_systems
   const live = data.ongoing
   const [filter, set] = useState({ query: '', category: '', system: '', pinned: false })
@@ -94,6 +94,12 @@ function Index({ proc, pick, table, selectOpen }) {
   }, [proc?.id])
   return (
     <aside className="library" aria-label="업무 절차 목록">
+      {route.list && !route.id && (
+        <div className="procedureLinkHelp" role="status">
+          <b>요청한 절차를 열 수 없습니다.</b>
+          게시 상태와 조회 권한을 확인하거나 목록에서 다른 절차를 선택하세요.
+        </div>
+      )}
       <div className="row">
         <SearchBox primary value={filter.query} change={(query) => update({ query })} />
         <Icon
@@ -922,7 +928,9 @@ export default function Guide() {
   const [sheet, openSheet] = useState('')
   const [collapsed, toggle] = useState(false)
   const compact = useMedia('(max-width: 799px)')
-  const listOnly = compact && !route.id && !table
+  // Never offer an unrelated procedure while resolving a saved link or when
+  // the requested publication isn't visible to this account.
+  const listOnly = !route.id && !table && !!(compact || route.alias || route.list)
   const first = data.workflows.find((p) => data.ongoing.has(p.id)) || data.workflows[0]
   // Keep the open page in place when another person starts a different procedure.
   const [firstId] = useState(() => data.byId.get(initial.workflow)?.id || first?.id)

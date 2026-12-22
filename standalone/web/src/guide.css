@@ -129,6 +129,24 @@
   width: 100%;
   border-right: 0;
 }
+.listOnly .library:has(.procedureLinkHelp) {
+  max-width: 620px;
+  margin-inline: auto;
+}
+.procedureLinkHelp {
+  background: #f5f8ff;
+  padding: 12px 14px;
+  border: 1px solid #dbe5fb;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.procedureLinkHelp b {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
 .bookMeta,
 .procedureActions,
 .guideFoot,
