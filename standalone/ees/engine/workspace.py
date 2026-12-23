@@ -1258,7 +1258,7 @@ class WorkspaceMixin:
         )
         inputs = {
             field["id"]: deepcopy(values[field["id"]])
-            for field in (*job.get("inputs", []), *routing.shared_fields(nodes, job))
+            for field in routing.effective_fields(nodes, job)
             if field["id"] in values
             and (field.get("scope") != "factory" or sources[field["id"]]["scope"] == "factory")
         }
@@ -1591,7 +1591,7 @@ class WorkspaceMixin:
         errors = self._work_input_errors(
             db,
             snapshot["definition"],
-            [*job.get("inputs", []), *routing.shared_fields(snapshot["definition"]["nodes"], job)],
+            routing.effective_fields(snapshot["definition"]["nodes"], job),
             snapshot["inputs"],
             options_snapshot=options_snapshot,
             run_id=run_id,
@@ -1753,6 +1753,20 @@ class WorkspaceMixin:
         )
         references.extend(snapshot.get("source_references", []))
         return references
+
+    def _work_manual_handoff(self, attempt):
+        # A held manual checklist belongs to the shared run. External evidence
+        # still belongs to the original reader, including option lookups.
+        snapshot = json.loads(attempt["snapshot"])
+        job = snapshot["job"]
+        return (
+            job.get("mode") == "human"
+            and not job.get("api_binding")
+            and not job.get("api_connections")
+            and not snapshot.get("shared_tool")
+            and not snapshot.get("evidence_attempt_ids")
+            and not self._work_evidence_references(snapshot)
+        )
 
     async def _work_check_evidence(self, actor, attempt):
         snapshot = (
@@ -1977,7 +1991,7 @@ class WorkspaceMixin:
             job["deadline"] = effective["deadline"]
             job["settings_sources"] = effective["settings_sources"]
             job["missing_inputs"] = input_errors(
-                [*node.get("inputs", []), *routing.shared_fields(definition["nodes"], node)],
+                routing.effective_fields(definition["nodes"], node),
                 effective["inputs"],
                 options_snapshot=prior.get("options"),
             )
@@ -2190,7 +2204,7 @@ class WorkspaceMixin:
         node = definition["nodes"].get(job_id)
         if not node or node.get("type") != "j":
             _fail("job_not_found", "선택지를 조회할 작업을 확인해 주세요.")
-        fields = {field["id"]: field for field in node.get("inputs", [])}
+        fields = {field["id"]: field for field in routing.effective_fields(definition["nodes"], node)}
         field = fields.get(field_id)
         if not field or field.get("type") not in ("single", "multi"):
             _fail("field_not_found", "선택 입력을 확인해 주세요.")
@@ -2301,7 +2315,8 @@ class WorkspaceMixin:
         with self._db() as db:
             run = self._work_run(db, actor, groups, run_id)
             routing.check_active(json.loads(run["snapshot"]), job_id)
-            fields = self._work_snapshot(db, run, job_id)["job"].get("inputs", [])
+            snapshot = self._work_snapshot(db, run, job_id)
+            fields = routing.effective_fields(snapshot["definition"]["nodes"], snapshot["job"])
         results = {}
         for field in fields:
             if field.get("options_source", "manual") != "manual":
@@ -2791,7 +2806,7 @@ class WorkspaceMixin:
                         if job
                         else None
                     )
-                if attempt:
+                if attempt and not (action == "review_job" and self._work_manual_handoff(attempt)):
                     await self._work_check_evidence(actor, dict(attempt))
             options_snapshot = (
                 await self._work_resolve_job_options(actor, body.get("run_id"), body.get("job_id"))

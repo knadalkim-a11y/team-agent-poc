@@ -383,3 +383,15 @@ test('only claimant can hand over a task and pending external effects block hand
     ]),
   )
 })
+
+test('API confirmation items belong only to graph reviews, other runs decide once per job', () => {
+  const node = {
+    mode: 'tool',
+    api_connections: [{ id: 'alarm' }],
+    confirmation_items: [{ id: 'plate', name: '명판 확인' }],
+    result_block: 'human_confirm',
+  }
+  const attempt = { result: { items: [{ id: 'other' }] } }
+  assert.deepEqual(requiredChecks(node, attempt, false), [])
+  assert.deepEqual(requiredChecks(node, attempt, true), node.confirmation_items)
+})

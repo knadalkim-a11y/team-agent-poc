@@ -158,8 +158,9 @@ export function settingsValues(scope, edits) {
   return Object.fromEntries(values)
 }
 
-export function requiredChecks(node, attempt) {
-  if (node.api_connections?.length && node.confirmation_items?.length) return node.confirmation_items
+export function requiredChecks(node, attempt, graphReview = false) {
+  if (graphReview && node.api_connections?.length && node.confirmation_items?.length)
+    return node.confirmation_items
   if (node.result_block !== 'checklist') return []
   if ((node.mode || 'human') === 'human') return node.confirmation_items || []
   const items = attempt?.result?.items

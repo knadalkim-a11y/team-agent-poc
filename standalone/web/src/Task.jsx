@@ -346,7 +346,7 @@ export default function Task({
     ['unknown', 'failed', ...(node.route?.judge ? [] : ['action_required'])].includes(decision.status)
   const livePlan = !finished && node.id === run.path?.current && job?.status !== 'waiting_confirmation'
   const priorHold = lastDecision?.held && job.status === 'waiting_confirmation'
-  const checks = requiredChecks(node, attempt)
+  const checks = requiredChecks(node, attempt, graphReview)
   const incomplete = decision?.status === 'unchecked'
   const dataSource =
     attempt?.result?.connections?.find((c) => c.id === node.route?.connection_id) ||

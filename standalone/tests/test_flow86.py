@@ -300,3 +300,100 @@ async def test_checklist_cannot_be_bypassed_and_old_human_flags_are_supported(sh
     assert not r["path"]["current"] and r["jobs"]["record"]["status"] == "completed"
     assert "verdict" not in (await get(c, "graph"))["runs"][0]
     assert len(r["jobs"]["record"]["timeline"]) == 2
+
+
+async def test_dynamic_choice_is_rechecked_on_the_consuming_job(flow):
+    c, hits, definition = flow
+    lookup = definition["nodes"]["lookup"]
+    collect = definition["nodes"]["collect"]
+    lookup["inputs"][0].update(type="single", options_source="common", options_query={"kind": "systems"})
+    history = collect["api_connections"][0]
+    history.pop("per")
+    lookup["api_connections"] = [dict(history, id="state", inputs={"eqId": {"input": "plant"}})]
+    lookup["route"]["rules"][0].update(field="eqId", value="EMS")
+    history["inputs"]["eqId"] = {
+        "input": "plant",
+        "shared": {"job_id": "lookup", "connection_id": "state", "name": "eqId", "label": "시스템"},
+    }
+    collect["deps"] = []
+    del collect["connection_deps"]
+    r = await start(c, definition, "EMS")
+    r = await read(c, r, "lookup")
+    assert r["path"]["current"] == "collect"
+    r = await read(c, r, "collect")
+    assert hits == ["/ems/history?eqId=EMS"] * 2
+    snapshot = next(a["snapshot"] for a in r["attempts"] if a["job_id"] == "collect")
+    assert snapshot["options"]["plant"]["context"]["job_id"] == "collect"
+    assert snapshot["inputs"] == {"plant": "EMS"}
+
+
+async def test_manual_review_transfers_only_after_release_and_keeps_both_actors(shift):
+    c, ref, app = shift
+    invitation = await add_user(c)
+    async with client_for(app) as member:
+        await activate(member, invitation)
+        await send(
+            c,
+            "save_access",
+            principal_kind="user",
+            principal_id=invitation["id"],
+            roles=["participant"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        r = (
+            await send(
+                c,
+                "start_scope",
+                **ref,
+                pick=dict(kind="stage", key="review", entry="review"),
+                inputs={"eq": "EQ-0007"},
+            )
+        )["run"]
+        r = await answer(c, r, "unknown", ["plate"], "교대 후 재확인")
+        held = r["jobs"]["review"]["current_attempt"]
+        await answer(member, r, "completed", ["plate", "lamp"], status=400)
+        r = await change(c, r, "release_task", job_id="review")
+        saved = (await get(member, "workspace?run_id=" + r["id"]))["run"]
+        assert saved["jobs"]["review"]["timeline"][-1]["held"]
+        r = await answer(member, saved, "action_required", ["plate", "lamp"])
+        assert r["path"]["current"] == "collect"
+        timeline = r["jobs"]["review"]["timeline"]
+        assert len(timeline) == 2 and timeline[0]["actor"] != timeline[1]["actor"]
+        assert {e["attempt"] for e in timeline} == {held}
+
+
+async def test_release_does_not_transfer_actor_private_api_evidence(shift):
+    c, _, app = shift
+    invitation = await add_user(c)
+    spec = _shift()
+    spec["name"] = spec["nodes"]["root"]["name"] = "개인 조회 근거 확인"
+    lookup = spec["nodes"]["lookup"]
+    lookup.update(
+        human_confirmation=True,
+        route={**spec["nodes"]["review"]["route"], "connection_id": "state", "fail": "review", "empty": "review"},
+    )
+    pub = await publish(c, spec)
+    async with client_for(app) as member:
+        await activate(member, invitation)
+        await send(
+            c,
+            "save_access",
+            principal_kind="user",
+            principal_id=invitation["id"],
+            roles=["participant"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-0007"}))["run"]
+        r = await read(c, r, "lookup")
+        j = r["jobs"]["lookup"]
+        proof = dict(attempt_id=j["current_attempt"], result_revision=j["result_revision"])
+        r = await answer(c, r, "unknown", note="추가 확인 중", **proof)
+        r = await change(c, r, "release_task", job_id="lookup")
+        before = (await get(member, "workspace?run_id=" + r["id"]))["run"]
+        assert before["attempts"][0]["result"] is None
+        await answer(member, before, "completed", status=403, **proof)
+        current = (await get(c, "workspace?run_id=" + r["id"]))["run"]
+        assert current["revision"] == r["revision"]
+        assert current["jobs"]["lookup"]["status"] == "waiting_confirmation"

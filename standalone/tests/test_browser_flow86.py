@@ -5,7 +5,19 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, field, inspect, login, screenshot
+from ees.starters import _shift
+
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    field,
+    inspect,
+    login,
+    publish_definition,
+    screenshot,
+    submit_fixture,
+)
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -255,3 +267,30 @@ def test_branch_and_handoff_rules_survive_publication(app):
     assert n["lookup"]["route"]["rules"][1]["to"] == "review"
     assert n["lookup"]["route"]["fail"] == ""
     assert n["record"]["review_source"]["whenMissing"] == "note"
+
+
+def test_dependency_api_confirmations_keep_one_job_verdict(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = _shift()
+    nodes = spec["nodes"]
+    spec["name"] = nodes["root"]["name"] = "선행 작업 방식의 결과 확인"
+    spec["job_order"] = "dependencies"
+    spec["nodes"] = {k: nodes[k] for k in ("root", "initial", "lookup")}
+    nodes["root"]["children"] = ["initial"]
+    task = nodes["lookup"]
+    task.pop("route")
+    task.update(human_confirmation=True, confirmation_items=[{"id": "check", "name": "상태 확인"}])
+    key = publish_definition(page, spec)
+    run = submit_fixture(page, "start_run", workflow_id=key, version=1, inputs={"eq": "EQ-0007"})["run"]
+    assert not run.get("path")
+    submit_fixture(page, "execute_job", run["revision"], run_id=run["id"], job_id="lookup")
+    page.goto(server.origin + "/records?run=" + run["id"])
+    button(page, "이어서 수행")
+    button(page, "완료", ".aChoices")
+    button(page, "결과 확정")
+    expect(page.locator("main")).to_contain_text("판정을 기록했습니다")
+    saved = inspect(page, "workspace?run_id=" + run["id"])["run"]
+    assert saved["jobs"]["lookup"]["status"] == "completed"
+    assert [d["item_id"] for d in saved["jobs"]["lookup"]["decisions"]] == ["job"]

@@ -192,6 +192,11 @@ def shared_fields(nodes, job):
                     yield field
 
 
+def effective_fields(nodes, job):
+    """Use one contract for effective input values, option snapshots and validation."""
+    return [*job.get("inputs", []), *shared_fields(nodes, job)]
+
+
 def _validate_shared(nodes, job, before, asked):
     for ref, target in shared_sources(job):
         msg = f"{job['name']} · 같은 회차에 처음 입력할 항목과 출처를 다시 선택하세요."
