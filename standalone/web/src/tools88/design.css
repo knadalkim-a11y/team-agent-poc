@@ -56,9 +56,14 @@
 .url88 {
   font: 14px var(--mono);
   letter-spacing: 0;
-  flex-wrap: wrap;
+  align-items: baseline;
+}
+.url88 strong {
+  flex: none;
 }
 .url88 code {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: inherit;
   color: #284160;
   background: transparent;
@@ -872,6 +877,8 @@
 }
 
 .url88 .query88 {
+  display: inline-block;
+  max-width: 100%;
   color: #295fb2;
 }
 .wb76 .bench87 .input87 .key88 {

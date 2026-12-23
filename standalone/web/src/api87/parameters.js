@@ -8,7 +8,7 @@ export const validKey = (name) =>
 // Only separate values for a request preview. They never become defaults.
 export function splitPath(raw) {
   const path = raw.trim().replace(/^GET\s+/i, '')
-  if (!/^\/[^/]/.test(path) || /[\s\\#]|(?:^|\/)\.\.?(?:\/|$)/.test(path))
+  if (!/^\/(?!\/)/.test(path) || /[\s\\#]|(?:^|\/)\.\.?(?:\/|$)/.test(path))
     throw Error('서비스 이름 뒤의 경로만 입력하세요. 예를 들면 /equipment입니다.')
   const split = path.indexOf('?')
   const url = split < 0 ? path : path.slice(0, split)

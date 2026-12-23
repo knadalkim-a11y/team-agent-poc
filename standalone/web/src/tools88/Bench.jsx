@@ -15,7 +15,7 @@ import { valueText } from '../connections/plan.js'
 import { useWork } from '../shared.jsx'
 import { describe87 } from '../api87/discovery.js'
 import { ReviewRequest, Method } from './Method.jsx'
-import { examplesFor88, previewOnly88, sampleValues, file88 } from './methods.js'
+import { examplesFor88, metadata88, previewOnly88, sampleValues, file88 } from './methods.js'
 
 export function ShowRows({ op, rows }) {
   const fields = op.fields
@@ -109,6 +109,7 @@ export default function Bench({ op, trial, setTrial, allowed }) {
     else forgetBench(bridge, op)
   }, [values, trial, error, initial, allowed])
   const displayed = trial
+  const statusOnly = metadata88(op) && displayed && (!op.fields.length || !displayed.rows.length)
   const label = preview ? '요청 미리보기' : '시험 조회'
   function input(name, v) {
     setTrial(null)
@@ -250,7 +251,7 @@ export default function Bench({ op, trial, setTrial, allowed }) {
             {displayed && !preview && (
               <span className={initial ? 'sample88' : 'ok88'}>
                 {trial && <CheckCircle2 size={14} />}
-                조회 완료 · {displayed.rows.length}건
+                {statusOnly ? 'HTTP ' + displayed.status : '조회 완료 · ' + displayed.rows.length + '건'}
               </span>
             )}
           </header>
@@ -274,7 +275,7 @@ export default function Bench({ op, trial, setTrial, allowed }) {
           ) : displayed ? (
             <>
               {trial && <div className="sent88">{describe87(op.inputs, trial.args)}</div>}
-              <ShowRows op={op} rows={displayed.rows} />
+              {statusOnly ? <p>응답 상태 확인 완료</p> : <ShowRows op={op} rows={displayed.rows} />}
             </>
           ) : (
             <div className="expect88">

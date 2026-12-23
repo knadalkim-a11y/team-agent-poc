@@ -358,3 +358,39 @@ test('전체 수행 취소에는 현재 회차의 수정 권한과 판만 필요
     [['cancel_run', 'R', 4]],
   )
 })
+
+test('서비스 루트는 허용하고 다른 서버로 해석되는 경로는 거부한다', () => {
+  for (const path of ['/', 'https://docs.example.test/', 'https://docs.example.test']) {
+    const form = hydrate87(path, 'svc', catalog)
+    assert.equal(form.url, '/')
+    assert.deepEqual(form.inputs, [])
+  }
+  assert.equal(hydrate87('https://docs.example.test/?page=2', 'svc', catalog).values.page, '2')
+  for (const path of ['//host', '///', 'https://docs.example.test//host', 'https:///host', '/?token=x'])
+    assert.throws(() => hydrate87(path, 'svc', catalog), path)
+})
+
+test('문서에 null을 허용한 열만 보존하고 임의의 빈 열은 만들지 않는다', () => {
+  const note = { path: 'note', label: '비고', type: 'string', nullable: true }
+  for (const [raw, path] of [
+    [{ id: 'A', note: null, hidden: null }, ''],
+    [{ note: null }, ''],
+    [[{ note: null }, { note: '점검' }], ''],
+    [{ items: [{ note: null }, { note: '점검' }] }, 'items'],
+  ]) {
+    const fields = [note]
+    const observed = detect87(raw, { fields, result_path: path }, catalog)
+    const result = select87(observed, observed.path, fields)
+    assert.equal(observed.path, path)
+    assert.deepEqual(
+      result.fields.find((f) => f.path === 'note'),
+      { ...note, selected: true },
+    )
+    assert.equal(result.rows[0].note, null)
+    assert.ok(result.fields.every((f) => f.path !== 'hidden'))
+  }
+  const fields = [{ ...note, path: 'items[].note', selected: false }]
+  const observed = detect87({ items: [{ note: null }] }, { fields, result_path: 'items[]' }, catalog)
+  assert.deepEqual(select87(observed, observed.path, fields).fields, fields)
+  assert.throws(() => detect87({ note: null }, { fields: [] }, catalog))
+})

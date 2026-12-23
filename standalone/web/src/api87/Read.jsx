@@ -22,7 +22,7 @@ import Place87 from './Place.jsx'
 import Returned87, { Shortcuts87 } from './Returned.jsx'
 
 import { MethodHelp, ReviewRequest } from '../tools88/Method.jsx'
-import { previewOnly88 } from '../tools88/methods.js'
+import { previewOnly88, metadata88 } from '../tools88/methods.js'
 import { Columns88 } from '../tools88/Bench.jsx'
 const initial87 = {
   method: 'GET',
@@ -87,6 +87,12 @@ export default function Read87({
   const count = form.fields.filter((f) => f.selected !== false).length
   const loaded = !!form.url && path === form.url
   const sending = previewOnly88(form)
+  const metadata = metadata88(form)
+  const canSave =
+    result &&
+    (result.preview ||
+      result.rows.length > 0 ||
+      (metadata && result.status >= 200 && result.status < 300))
   const selectMethod = (method) => {
     if (method === 'FILE') {
       // Keyboard selection can happen before the text field blurs.
@@ -125,14 +131,16 @@ export default function Read87({
     )
       preview.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [result, done, request.error, request.pending])
-  const focusValue = () =>
+  const focusValue = () => {
+    const from = document.activeElement
     requestAnimationFrame(() => {
-      const el = editor.current?.querySelector(
-        '.values87 :is(select,input,textarea), [aria-label="요청 경로"]',
-      )
+      // A fast Tab or click can already have moved to the name or a trial value.
+      if (from?.isConnected && from !== document.activeElement) return
       const value = editor.current?.querySelector('.values87 :is(select,input,textarea)')
-      ;(value || el)?.focus()
+      const name = editor.current?.querySelector('[aria-label="API 이름"]')
+      ;(value || (name && !name.value && name) || editor.current?.querySelector('#path87'))?.focus()
     })
+  }
   const stale = () => {
     show(null)
     request.setError('')
@@ -257,6 +265,7 @@ export default function Read87({
       show({ preview: true, args, rows: [] })
       return
     }
+    const discover = definition.method === 'GET'
     const { result: r } = await bridge.submit(
       testing
         ? {
@@ -269,15 +278,15 @@ export default function Read87({
           }
         : {
             action: 'api_probe',
-            api: prepare({ ...definition, name: definition.name.trim() || '등록 전 조회' }, true),
-            discover: true,
+            api: prepare({ ...definition, name: definition.name.trim() || '등록 전 조회' }, discover),
+            discover,
             arguments: args,
             expected_revision: 0,
           },
     )
     if (r.status !== 'succeeded' || r.completeness === 'partial')
       throw Error('응답이 완전하지 않습니다. 조회 범위를 줄여 다시 시도하세요.')
-    if (testing) show({ rows: r.items.map((x) => x.row), args, status: r.http_status })
+    if (testing || !discover) show({ rows: r.items.map((x) => x.row), args, status: r.http_status })
     else {
       const observed = detect87(r.observed, definition, catalog)
       patchGroup({ ...observed, args, status: r.http_status }, observed.path, definition.fields)
@@ -287,12 +296,11 @@ export default function Read87({
     const name = form.name.trim()
     const fields = form.fields.filter((f) => f.selected !== false).map(safeMeta87)
     if (!name) throw Error('도구 목록에서 찾을 API 이름을 입력하세요.')
-    if ((!sending && !fields.length) || fields.length > 100)
+    if ((!sending && !metadata && !fields.length) || fields.length > 100)
       throw Error('업무에 사용할 열을 1~100개 선택하세요.')
     if (new Set(fields.map((f) => f.label.trim())).size !== fields.length)
       throw Error('같은 열 이름이 있습니다. 구별할 수 있는 이름을 붙여 주세요.')
-    if (!result?.preview && !result?.rows?.length)
-      throw Error('결과가 있는 조건으로 시험 조회한 뒤 사용할 열을 확인하세요.')
+    if (!canSave) throw Error('결과가 있는 조건으로 시험 조회한 뒤 사용할 열을 확인하세요.')
     const { test_values, autoName87, ...contract } = form
     const api = prepare(
       {
@@ -780,7 +788,7 @@ export default function Read87({
                       )}
                     </div>
                   ) : null}
-                  {result && (!!result.rows.length || result.preview) && !readOnly && (
+                  {canSave && !readOnly && (
                     <div className="foot87 registerNow87">
                       <span>
                         {!form.name.trim()
@@ -789,12 +797,14 @@ export default function Read87({
                             ? '명세만 등록'
                             : count
                               ? count + '개 열 사용'
-                              : '열을 하나 이상 선택하세요'}
+                              : metadata
+                                ? '응답 상태 확인'
+                                : '열을 하나 이상 선택하세요'}
                       </span>
                       <Btn
                         icon={Save}
                         primary
-                        disabled={(!sending && !count) || !form.name.trim()}
+                        disabled={(!sending && !metadata && !count) || !form.name.trim()}
                         onClick={() => request.run(save)}
                       >
                         {current ? '새 판 저장' : '목록에 등록'}
@@ -808,7 +818,7 @@ export default function Read87({
                       </Btn>
                     </div>
                   )}
-                  {!sample && !sending && (done || (testing && result && result.rows.length > 0)) && (
+                  {!sample && !sending && (done || (testing && canSave)) && (
                     <Place87
                       {...{ bridge, context, onRegistered, replaceAction, close, testing }}
                       item={done || current}

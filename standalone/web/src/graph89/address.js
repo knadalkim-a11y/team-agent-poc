@@ -10,8 +10,9 @@ export function requestPath89(source) {
   }
   if (url.username || url.password || /^https?:\/\/[^/]*@/i.test(source))
     throw Error('주소에서 사용자 이름과 비밀번호를 빼 주세요.')
-  const path = source.replace(/^https?:\/\/[^/?#]+/i, '')
-  if (!/^\/[^/]/.test(path) || /%2e|%5c/i.test(path.split('?')[0]))
+  const tail = source.replace(/^https?:\/\/[^/?#]+/i, '')
+  const path = !tail || tail.startsWith('?') ? '/' + tail : tail
+  if (!/^\/(?!\/)/.test(path) || /%2e|%5c/i.test(path.split('?')[0]))
     throw Error('서버 이름 뒤에 있는 요청 경로를 확인하세요.')
   return { path, absolute: true }
 }

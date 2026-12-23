@@ -41,10 +41,24 @@ def provider():
             self.end_headers()
             self.wfile.write(reply)
 
+        def do_HEAD(self):
+            hits.append(("HEAD", self.path))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_OPTIONS(self):
+            hits.append(("OPTIONS", self.path))
+            self.send_response(204)
+            self.send_header("Allow", "GET, HEAD, OPTIONS")
+            self.end_headers()
+
         def do_GET(self):
             url = urlsplit(self.path)
             hits.append(self.path)
-            if url.path == "/ems/state":
+            if url.path == "/ems/":
+                result = {"id": "A", "note": None}
+            elif url.path == "/ems/state":
                 device = parse_qs(url.query).get("eqId", [""])[0]
                 result = {"state": "이상" if device == "EQ-0007" else "정상", "vibration": 5.2, "eqId": device}
             elif url.path == "/ems/alarm":

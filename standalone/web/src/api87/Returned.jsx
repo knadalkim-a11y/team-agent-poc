@@ -3,6 +3,7 @@ import { ArrowRight, CircleAlert, ListFilter } from 'lucide-react'
 import { Editable, Select, Btn } from '../workbench/Controls.jsx'
 import { valueText } from '../connections/plan.js'
 import { fieldName87 } from './parameters.js'
+import { metadata88 } from '../tools88/methods.js'
 import { describe87 } from './discovery.js'
 
 export function Shortcuts87({ catalog, firstExample, choose }) {
@@ -59,6 +60,14 @@ export default function Returned87({
   )
   const known = Object.values(matched)
   const pending = sheet.filter((s) => !known.includes(s))
+  if (metadata88(form) && (!rows.length || !visible.length))
+    return (
+      <div className="summary87" role="status">
+        <span>{describe87(form.inputs, args)}</span>
+        <ArrowRight size={16} />
+        <b>응답 상태 확인 완료</b>
+      </div>
+    )
   return (
     <>
       <div className="summary87" role="status">

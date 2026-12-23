@@ -215,11 +215,6 @@ export default function Tools() {
   const narrow = useMedia('(max-width: 800px)')
   const [picker, open] = useState(false)
   const tool = route.tool ? data.toolById.get(route.tool) : data.tools[0]
-  const { bridge } = useWork()
-  const catalog = useLoad(
-    async (signal) => (await bridge.inspect('catalog', {}, signal)).api_catalog,
-    [data],
-  )
   const admin = data.is_admin
   const tab = route.tab || 'uses'
   const graph = useMemo(() => tool && usage(tool), [tool])
@@ -303,8 +298,7 @@ export default function Tools() {
           </div>
         ) : (
           <ToolDetail
-            catalog={catalog}
-            key={benchKey(tool)}
+            key={JSON.stringify([data.actor_id, admin, benchKey(tool)])}
             {...{
               tool,
               tab,
@@ -329,7 +323,14 @@ export default function Tools() {
   )
 }
 
-function ToolDetail({ catalog, tool, ...rest }) {
+function ToolDetail({ tool, ...rest }) {
+  // The graph refreshes in the background. Keep the same published tool mounted
+  // while editing. A new actor, permission, version or withdrawal changes its key.
+  const { bridge } = useWork()
+  const catalog = useLoad(
+    async (signal) => (await bridge.inspect('catalog', {}, signal)).api_catalog,
+    [bridge, tool.id, tool.version],
+  )
   if (!catalog.value) return <Wait state={catalog} inline title="도구" />
   const item = catalog.value.apis.find((op) => op.id === tool.id && op.version === tool.version)
   if (!item) return <Empty title="API 명세가 바뀌었습니다. 목록을 다시 열어 주세요." />

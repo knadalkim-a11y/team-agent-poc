@@ -315,6 +315,49 @@ def test_tool_location_highlights_the_api_and_returns_without_another_request(ap
     assert not inspect(page, "graph")["runs"]
 
 
+def test_tool_input_survives_background_refresh_but_not_an_api_revision(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
+    tool = page.locator(".tool88")
+    button(page, "EQ-0001", ".tool88 .samples88")
+    button(page, "시험 조회", ".tool88")
+    expect(tool.locator(".pairs88")).to_contain_text("정상")
+    button(page, "업무절차에 연결", ".tool88")
+    target = tool.get_by_label("연결할 업무 절차")
+    target.select_option("new")
+    target.focus()
+
+    # Refresh a different entry through the same path as the periodic graph read.
+    submit_fixture(
+        page,
+        "api_save",
+        service_name="설비 관리",
+        api=dict(
+            name="설비 분류 참조",
+            purpose="등록된 분류를 확인합니다.",
+            method="GET",
+            url="https://inventory.example.test/groups",
+            fields=[dict(path="group")],
+        ),
+    )
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator(".toolLibrary")).to_contain_text("설비 분류 참조")
+    expect(target).to_be_focused()
+    expect(target).to_have_value("new")
+    expect(tool.locator(".pairs88")).to_contain_text("정상")
+
+    catalog = inspect(page, "catalog")["api_catalog"]["apis"]
+    op = next(a for a in catalog if a["name"] == "설비 상태 조회")
+    submit_fixture(page, "api_save", op["revision"], api={**op, "state": "withdrawn"})
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(tool.locator(".pairs88")).to_have_count(0)
+    expect(target).to_have_count(0)
+    expect(tool.get_by_role("button", name="시험 조회", exact=True)).not_to_be_enabled()
+    assert not inspect(page, "graph")["runs"]
+
+
 def test_progressive_inputs_and_multi_request_provenance(app):
     page, server = app
     login(page, ADMIN, server.password)
@@ -549,3 +592,79 @@ def test_active_whole_run_can_still_be_cancelled_after_api_withdrawal(app, restr
     expect(page.get_by_role("button", name="취소 기록", exact=True)).to_have_count(0)
     current = inspect(page, "workspace?run_id=" + run["id"])["run"]
     assert current["status"] == "cancelled" and not current["attempts"]
+
+
+@pytest.mark.parametrize(("method", "status"), [("HEAD", 200), ("OPTIONS", 204)])
+def test_status_probe_can_be_registered_without_a_response_body(app, provider, method, status):
+    page, server = app
+    base, hits = provider
+    open_76(page, server, base)
+    button(page, "API 등록", ".bar")
+    page.get_by_label("요청 방식", exact=True).select_option(method)
+    path = page.get_by_label("요청 경로", exact=True)
+    path.fill("https://docs.example.test/" if method == "HEAD" else "/availability")
+    path.press("Enter")
+    expect(path).to_have_value("/" if method == "HEAD" else "/availability")
+    page.get_by_label("API 이름", exact=True).fill("응답 상태 확인")
+    button(page, "시험 조회", ".request87")
+    result = page.locator(".received87")
+    expect(result).to_contain_text("HTTP " + str(status))
+    expect(result).not_to_contain_text("결과가 있는 조건")
+    button(page, "목록에 등록", ".received87")
+    button(page, "도구 목록으로", ".received87")
+    tool = page.locator(".tool88")
+    expect(tool).to_contain_text("응답 상태 확인")
+    button(page, "시험 조회", ".tool88")
+    expect(tool.locator(".out88")).to_contain_text("HTTP " + str(status))
+    assert hits == [(method, "/ems/" if method == "HEAD" else "/ems/availability")] * 2
+    op = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "응답 상태 확인")
+    assert op["method"] == method and not op["fields"]
+    button(page, "명세 관리", ".tool88")
+    page.get_by_label("API 이름", exact=True).fill("서비스 응답 확인")
+    button(page, "시험 조회", ".request87")
+    button(page, "새 판 저장", ".received87")
+    expect(page.locator(".received87")).to_contain_text("목록에 등록했습니다")
+    latest = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["id"] == op["id"])
+    assert latest["method"] == method and latest["version"] == op["version"] + 1 and not latest["fields"]
+    assert hits == [hits[0]] * 3
+
+
+def test_null_in_a_declared_column_survives_a_root_service_query(app, provider):
+    page, server = app
+    base, hits = provider
+    open_76(page, server, base)
+    properties = {
+        "id": {"type": "string", "title": "설비 번호"},
+        "note": {"type": "string", "title": "비고", "nullable": True},
+    }
+    content = {"application/json": {"schema": {"type": "object", "properties": properties}}}
+    op = {"summary": "설비 확인", "responses": {"200": {"description": "설비 정보", "content": content}}}
+    doc = {"openapi": "3.0.3", "info": {"title": "EMS", "version": "1.0"}, "paths": {"/": {"get": op}}}
+    button(page, "API 등록", ".bar")
+    page.get_by_label("OpenAPI 문서 선택").set_input_files(
+        {"name": "root.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
+    )
+    button(page, "입력과 결과 설정")
+    button(page, "시험 조회", ".request87")
+    expect(page.get_by_label("비고 사용", exact=True)).to_be_checked()
+    expect(page.locator(".received87 tbody")).to_contain_text("값 없음")
+    button(page, "목록에 등록", ".received87")
+    button(page, "도구 목록으로", ".received87")
+    expect(page.locator(".tool88")).to_contain_text("설비 확인")
+    saved = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "설비 확인")
+    assert saved["url"] == "/" and saved["fields"] == [
+        {"path": "id", "label": "설비 번호", "type": "string"},
+        {"path": "note", "label": "비고", "type": "string", "nullable": True},
+    ]
+    button(page, "시험 조회", ".tool88")
+    expect(page.locator(".tool88 .out88")).to_contain_text("값 없음")
+    assert hits == ["/ems/", "/ems/"]
+    button(page, "명세 관리", ".tool88")
+    page.get_by_label("API 이름", exact=True).fill("설비 메모 확인")
+    button(page, "시험 조회", ".request87")
+    expect(page.get_by_label("비고 사용", exact=True)).to_be_checked()
+    button(page, "새 판 저장", ".received87")
+    expect(page.locator(".received87")).to_contain_text("목록에 등록했습니다")
+    latest = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["id"] == saved["id"])
+    assert latest["version"] == saved["version"] + 1 and latest["fields"] == saved["fields"]
+    assert hits == ["/ems/"] * 3

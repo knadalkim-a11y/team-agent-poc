@@ -9,7 +9,8 @@ export const meanings = {
 }
 
 export const file88 = (op) => !!op?.inputs?.some((p) => p.in === 'file')
-export const previewOnly88 = (op) => !file88(op) && !['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
+export const metadata88 = (op) => ['HEAD', 'OPTIONS'].includes(op?.method)
+export const previewOnly88 = (op) => !file88(op) && op?.method !== 'GET' && !metadata88(op)
 export const queryKind = (op) =>
   file88(op) ? '파일 분석' : previewOnly88(op) ? '변경 가능' : '조회 전용'
 export const purpose88 = (op) => (op.purpose && op.purpose !== op.name ? op.purpose : '')

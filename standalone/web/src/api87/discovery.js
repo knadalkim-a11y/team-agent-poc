@@ -57,9 +57,21 @@ export function resolve87(form, args) {
 }
 export function detect87(raw, form, catalog) {
   const prior = localService87(form.url, form.service_id, catalog, form.method)
+  const prefer = form.result_path || prior?.result_path || ''
+  // The walker uses absolute paths. Older contracts declare columns relative
+  // to their result list. A null supplies no type of its own.
+  const nullable = new Map()
+  for (const f of form.fields?.length ? form.fields : prior?.fields || []) {
+    if (!f.nullable) continue
+    if (f.path.includes('[]')) nullable.set(f.path, f.type)
+    else {
+      nullable.set(prefer ? prefer + '.' + f.path : f.path, f.type)
+      if (!prefer.includes('[]')) nullable.set((prefer || '$') + '[].' + f.path, f.type)
+    }
+  }
   let groups = []
   try {
-    groups = responseOptions(JSON.stringify(raw))
+    groups = responseOptions(JSON.stringify(raw), nullable)
   } catch (e) {
     if (
       !(Array.isArray(raw) && raw.length === 0) &&
@@ -67,7 +79,6 @@ export function detect87(raw, form, catalog) {
     )
       throw e
   }
-  const prefer = form.result_path || prior?.result_path || ''
   // OpenAPI and older published APIs describe "items" + "eqId". The response
   // walker also supports nested lists and returns "items[]" + "items[].eqId".
   // Keep the existing relative contract if the exact single list is present.
@@ -96,7 +107,7 @@ export function select87(observed, path, existing = []) {
     return {
       path: col.path,
       type: keep?.type === 'number' && col.type === 'integer' ? 'number' : col.type,
-      ...(keep?.nullable ? { nullable: true } : {}),
+      ...(keep?.nullable || col.nullable ? { nullable: true } : {}),
       label,
       selected: keep?.selected !== false,
       ...(col.root_value ? { root_value: true } : {}),
