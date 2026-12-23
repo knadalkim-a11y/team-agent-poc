@@ -3428,19 +3428,21 @@ class WorkspaceMixin:
             mode = definition.get("mode", "on_demand")
             if training.data_sources(definition) == {"local"}:
                 snapshot["local"] = True
-            api_errors = binding_errors(self, db, groups, definition)
-            if api_errors:
-                _fail("execution_not_ready", "\n".join(api_errors))
+            execution_jobs = None
             if unit:
                 inputs = routing.published_scope(self, db, groups, snapshot, body.get("pick"), inputs)
-                if test:
-                    self._work_sweep_tries_inline(db)
-                    snapshot["try"] = {
-                        "window": self._work_try_window(body),
-                        "published": True,
-                        "touched_at": self._work_clock_text(),
-                    }
-            else:
+                execution_jobs = frozenset(snapshot["unit84"]["keys"])
+            api_errors = binding_errors(self, db, groups, definition, execution_jobs=execution_jobs)
+            if api_errors:
+                _fail("execution_not_ready", "\n".join(api_errors))
+            if test:
+                self._work_sweep_tries_inline(db)
+                snapshot["try"] = {
+                    "window": self._work_try_window(body),
+                    "published": True,
+                    "touched_at": self._work_clock_text(),
+                }
+            elif not unit:
                 if body.get("graph_run") is True:
                     snapshot["graph_run"] = True
                 routing.start(snapshot)
@@ -4482,12 +4484,13 @@ class WorkspaceMixin:
         attributes = json.loads(factory["attributes"]) if factory else {}
         attributes["factory_id"] = factory_id
         conditions = _factory_condition_results(definition, attributes)
-        api_errors = binding_errors(self, db, groups, definition)
+        original_hash = _draft_hash(definition)
+        execution_jobs = None
+        if scope is not None:
+            execution_jobs = routing.scope_draft(self, db, groups, definition, scope, conditions)
+        api_errors = binding_errors(self, db, groups, definition, execution_jobs=execution_jobs)
         if api_errors:
             _fail("execution_not_ready", "\n".join(api_errors))
-        original_hash = _draft_hash(definition)
-        if scope is not None:
-            routing.scope_draft(self, db, groups, definition, scope, conditions)
         active_definition = {
             "nodes": {
                 job_id: node

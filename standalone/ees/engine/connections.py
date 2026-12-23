@@ -380,11 +380,13 @@ def check_read_outputs(job, result, responses):
     return result
 
 
-def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
+def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None, execution_jobs=None):
     """Pin, authorize and type-check both endpoints on save, publish and run."""
     result = []
     ports = {}
     for job_id in ordered_jobs(definition):
+        if execution_jobs is not None and job_id not in execution_jobs:
+            continue
         job = definition["nodes"][job_id]
         # Unresolved requirements belong in drafts. A publication needs selected
         # fields from pinned operations or an explicit hand-off to a person.

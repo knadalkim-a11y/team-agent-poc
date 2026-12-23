@@ -115,8 +115,14 @@ def retired_binding_errors(definition):
     return errors
 
 
-def binding_errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None):
-    """Resolve immutable contracts and current ACLs in the save/start transaction."""
+def binding_errors(
+    service, db, groups, definition, *, previous=None, for_new=False, overrides=None, execution_jobs=None
+):
+    """Resolve immutable contracts and current ACLs in the save/start transaction.
+
+    Only a server-projected trial or isolated run can narrow availability checks.
+    Preserve the full definition for shared input contracts and source policies.
+    """
     nodes = definition["nodes"]
     from . import connections
 
@@ -125,13 +131,20 @@ def binding_errors(service, db, groups, definition, *, previous=None, for_new=Fa
         errors.append("내장 데이터 조회는 외부 API 및 AI 작업과 다른 절차에 연결해 주세요.")
     errors.extend(
         connections.errors(
-            service, db, groups, definition, previous=previous, for_new=for_new, overrides=overrides
+            service,
+            db,
+            groups,
+            definition,
+            previous=previous,
+            for_new=for_new,
+            overrides=overrides,
+            execution_jobs=execution_jobs,
         )
     )
     catalog = getattr(service, "api_catalog", None)
     ops = {}
     for job_id, node in nodes.items():
-        if "api_binding" not in node:
+        if "api_binding" not in node or (execution_jobs is not None and job_id not in execution_jobs):
             continue
         b = node["api_binding"]
         message = binding_shape(node, service._work_prerequisite_jobs(definition, job_id))

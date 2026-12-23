@@ -525,3 +525,72 @@ async def test_sequential_fallback_without_a_fork_can_still_be_reviewed(shift):
     r = await answer(c, r, checks=["told"], note="현장에서 설비 상태를 확인하고 인계했습니다.")
     assert r["path"]["receipts"][0]["resolved_by"] == r["jobs"]["record"]["current_attempt"]
     assert (await change(c, r, "close_run"))["status"] == "completed"
+
+
+@pytest.mark.parametrize("restriction", ["withdrawn", "group"])
+async def test_isolated_execution_checks_only_selected_pinned_apis(shift, restriction):
+    c, ref, app = shift
+    invitation = await add_user(c)
+    alarm, guide = _shift()["nodes"]["collect"]["api_connections"]
+    op = next(v for v in (await get(c, "catalog"))["api_catalog"]["apis"] if v["id"] == alarm["operation_id"])
+    if restriction == "group":
+        restricted = (
+            await c.post("/api/admin/group", json=dict(expected_revision=0, members=[], name="알람 담당"))
+        ).json()
+        policy = dict(group_ids=[restricted["id"]])
+    else:
+        policy = dict(state="withdrawn")
+    await send(c, "api_save", api={**op, **policy}, expected_revision=op["revision"])
+    async with client_for(app) as actor:
+        await activate(actor, invitation)
+        await send(
+            c,
+            "save_access",
+            principal_kind="user",
+            principal_id=invitation["id"],
+            roles=["participant"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        eq = {"eq": "EQ-0007"}
+        # A participant can perform a manual inspection unrelated to the unavailable API.
+        r = (await send(actor, "start_scope", **ref, pick=dict(kind="job", key="review"), inputs=eq))["run"]
+        assert r["unit84"]["keys"] == ["review"]
+        r = await answer(actor, r, checks=["plate", "lamp"])
+        await change(actor, r, "close_run")
+        r = (await send(actor, "start_scope", **ref, pick=dict(kind="stage", key="lookup"), inputs=eq))["run"]
+        r = await read(actor, r, "lookup")
+        await change(actor, r, "close_run")
+        # The guide runs with a substitute input. It cannot also invoke the first API in this job.
+        unit = dict(kind="api", key="collect", connectionId=guide["id"])
+        values = {'["collect","guide","code"]': "E888"}
+        r = (await send(actor, "start_scope", **ref, pick=unit, inputs=values))["run"]
+        r = await read(actor, r, "collect")
+        (call,) = r["attempts"][0]["result"]["connections"]
+        assert call["id"] == "guide" and call["requests"][0]["values"] == {"code": "E888"}
+        await change(actor, r, "close_run")
+        window = secrets.token_urlsafe()
+        trial = (
+            await send(actor, "start_scope", **ref, pick=unit, inputs=values, trial=True, try_window=window)
+        )["run"]
+        await send(
+            actor, "execute_job", run_id=trial["id"], job_id="collect", expected_revision=1, try_window=window
+        )
+        for pick in [
+            {"kind": "stage", "key": "review", "entry": "collect"},
+            {"kind": "job", "key": "collect"},
+            {**unit, "connectionId": alarm["id"]},
+        ]:
+            denial = await send(
+                actor, "start_scope", **ref, pick=pick, inputs=eq, status=403 if restriction == "group" else 400
+            )
+            assert denial["error"]["code"] == ("api_forbidden" if restriction == "group" else "api_unavailable")
+        err = await send(actor, "start_run", **ref, inputs=eq, status=400)
+        assert err["error"]["code"] == "execution_not_ready"
+        assert len((await get(actor, "graph"))["runs"]) == 3
+    if restriction == "withdrawn":
+        # The editor applies the same rule when rehearsing a saved draft.
+        info = {"workflow_id": ref["workflow_id"], "try_window": secrets.token_urlsafe()}
+        await send(c, "try_open", **info, status=400)
+        trial = (await send(c, "try_open", **info, trial_scope=dict(kind="job", id="review")))["run"]
+        assert trial["jobs"]["collect"]["status"] == "excluded"

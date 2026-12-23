@@ -744,6 +744,7 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
                     link["inputs"][name] = {"input": input_id}
                     if replacements is not None:
                         replacements[_dump([key, link["id"], name])] = (input_id, {})
+    return frozenset(inside)
 
 
 def published_scope(service, db, groups, snapshot, pick, values):
