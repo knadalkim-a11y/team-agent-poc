@@ -25,7 +25,7 @@ import { ParamValue } from './Input.jsx'
 import { downloadResults } from './sheet.js'
 import { FileField } from './Files.jsx'
 import { makeKey } from '../connections/plan.js'
-import { requiredChecks } from '../actions.js'
+import { graphChecks } from '../actions.js'
 import { boundary, formsFor, entryFields, rehearse, recap } from './simulation.js'
 import { jobOf, jobName } from './paths.js'
 import { valueText } from '../connections/plan.js'
@@ -465,7 +465,7 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
             <p className="verdictHint82">아래에서 판정을 골라 해당 경로를 시험하세요.</p>
           )}
           <p>{j.node.confirmation_notes || j.node.instructions || '결과를 확인한 후 진행하세요.'}</p>
-          {requiredChecks(j.node, null, true).map((check) => (
+          {graphChecks(j.node).map((check) => (
             <label className="check78" key={check.id}>
               <input
                 type="checkbox"
@@ -629,7 +629,7 @@ export function Trial({
   const ask =
     person &&
     ((trace.steps.at(-1)?.proofRequired && !notes[waiting]?.trim()) ||
-      requiredChecks(person, null, true).some((check) => !ticks[waiting]?.includes(check.id)))
+      graphChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
   const update = (job, patch) => set((prev) => ({ ...prev, [job.key]: { ...prev[job.key], ...patch } }))
   useLayoutEffect(() => {
     if (!report || !selected) return

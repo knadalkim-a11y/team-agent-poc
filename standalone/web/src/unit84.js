@@ -2,7 +2,7 @@ import { needsFallback86 } from './workflow86.js'
 // The three entry points use stable published IDs. A partial run never mutates
 // the published GSOP, skips gates within its bounds or completes the entire GSOP.
 import { selectedFor } from './impact.js'
-import { outline } from './actions.js'
+import { optionValue, outline, graphChecks } from './actions.js'
 import { project, stepsOut } from './workbench/paths.js'
 import { entryFields, boundary, replacement, requests } from './workbench/simulation.js'
 import { makeKey, readMethod } from './connections/plan.js'
@@ -115,7 +115,9 @@ export function plan84(p, pick, ongoing = null) {
         continue
       const origin = a?.src.shared || a?.src.result
       const producer = origin && getSource(p, origin)
-      const original = job.node.inputs?.find((x) => x.id === f.id)
+      const original =
+        job.node.inputs?.find((x) => x.id === f.id) ||
+        (a?.src.shared && p.byId.get(a.src.shared.job_id)?.node.inputs?.find((x) => x.id === f.id))
       const item = {
         ...f,
         label: f.name,
@@ -135,7 +137,10 @@ export function plan84(p, pick, ongoing = null) {
         fieldMap.set(f.id, { ...item, ...original, name: item.name, example: [] })
         continue
       }
-      if (item.type === 'text' || item.type === 'single' || !item.type) item.type = 'string'
+      if (original?.type === 'single') {
+        item.type = 'single'
+        item.options = original.options
+      } else if (item.type === 'text' || !item.type) item.type = 'string'
       if (item.columns && f.trial_source) {
         item.sourceKeys = Object.fromEntries(args.map((a) => [a.name, a.src.result?.field]))
         item.name = f.columns.map((k) => k.label).join(' · ')
@@ -192,7 +197,7 @@ export function plan84(p, pick, ongoing = null) {
     const name = param.label || a?.label || param.name || ref.input
     fieldMap.set(param.id, {
       ...param,
-      type: !param.type || ['single', 'text'].includes(param.type) ? 'string' : param.type,
+      type: !param.type || param.type === 'text' ? 'string' : param.type,
       jobKey: j.key,
       name,
       label: name,
@@ -202,7 +207,14 @@ export function plan84(p, pick, ongoing = null) {
       example: a ? example(call, a) : (param.default_value ?? ''),
     })
   }
-  const fields = [...fieldMap.values()]
+  const fields = [...fieldMap.values()].map((field) => {
+    if (field.type !== 'single' || scopedInput84(field)) return field
+    const options = (field.options || []).map((option) => {
+      const id = optionValue(option)
+      return { id, name: option?.name || option?.label || String(id) }
+    })
+    return { ...field, options, enum: options.map((o) => o.id) }
+  })
   const values = Object.fromEntries(fields.map((f) => [f.id, structuredClone(f.example)]))
   const job = p.byId.get(entry)
   const title =
@@ -288,7 +300,9 @@ export function validate84(plan, values) {
     // Original files are selected after the server opens this job.
     if (scopedInput84(f)) continue
     if (f.required && !present84(v)) return f.name + ' 값을 입력하세요.'
-    if (f.columns) {
+    if (f.type === 'single') {
+      if (present84(v) && !f.options.some((o) => o.id === v)) return f.name + ' 목록에서 값을 선택하세요.'
+    } else if (f.columns) {
       if (
         !Array.isArray(v) ||
         v.length > 100 ||
@@ -330,7 +344,7 @@ export function decisions84(r) {
   if (!node) return null
   const j = r.jobs[node.id]
   if (j.status !== 'waiting_confirmation' && node.api_connections?.length) return null
-  const checks = node.confirmation_items || []
+  const checks = graphChecks(node)
   const latest = j.timeline?.filter((e) => e.attempt === j.current_attempt).at(-1)
   const result = r.attempts.find((a) => a.id === j.current_attempt)?.result?.connections
   const source = result?.find((c) => c.id === node.route?.connection_id) || result?.at(-1)

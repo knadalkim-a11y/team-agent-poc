@@ -172,7 +172,7 @@ export default function Desk({
         .map((v) => v.result.field),
     ),
   )
-  if (link && node?.route?.connection_id === link.id) {
+  if (link && node?.route?.connection_id === link.id && !node.route.judge) {
     for (const r of node.route.rules || []) if (r.field) locked.add(r.field)
   }
   const target =
@@ -318,7 +318,9 @@ export default function Desk({
         op.name +
           '의 연결을 초안에서 제거합니다. ' +
           (node.route?.connection_id === link.id
-            ? '이 API를 기준으로 한 실행 조건도 초기화합니다. '
+            ? node.route.judge || node.route.mode === 'next'
+              ? '담당자 판정과 다음 작업은 유지합니다. '
+              : '이 API의 조회 결과를 기준으로 한 실행 조건은 초기화합니다. '
             : '') +
           '등록된 API와 기존 실행 기록은 유지합니다.',
         '분리',

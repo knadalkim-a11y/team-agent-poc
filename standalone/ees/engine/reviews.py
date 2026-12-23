@@ -67,7 +67,9 @@ def record(service, db, actor, groups, run, job, node, body, options, allowed):
         and verdict != "completed"
         and not (verdict == "action_required" and node.get("route", {}).get("judge"))
     )
-    checks = node.get("confirmation_items", [])
+    # A saved whole-job manual confirmation may retain dormant editor items.
+    # Only active checks may become required results or per-item decisions.
+    checks = node.get("confirmation_items", []) if not human or node.get("result_block") == "checklist" else []
     ids = body.get("check_ids", [])
     wanted = {item["id"] for item in checks}
     if (

@@ -294,3 +294,95 @@ def test_dependency_api_confirmations_keep_one_job_verdict(app):
     saved = inspect(page, "workspace?run_id=" + run["id"])["run"]
     assert saved["jobs"]["lookup"]["status"] == "completed"
     assert [d["item_id"] for d in saved["jobs"]["lookup"]["decisions"]] == ["job"]
+
+    button(page, "수행 마치기", ".bar")
+    summary = page.locator(".finish83")
+    expect(summary).to_contain_text("1 / 1개 작업 완료")
+    expect(summary).not_to_contain_text("미점검")
+    expect(summary).not_to_contain_text("완료로 집계되지 않습니다")
+    button(page, "마치기", ".replace83")
+    page.locator(".attempts").first.wait_for()
+
+
+def test_static_native_choices_and_human_confirmation_in_scoped_execution(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = _shift()
+    nodes = spec["nodes"]
+    title = "교대 근무조 인계"
+    spec["name"] = nodes["root"]["name"] = title
+    spec["nodes"] = {k: nodes[k] for k in ("root", "initial", "lookup")}
+    nodes["root"]["children"] = ["initial"]
+    spec["nodes"]["lookup"] = {
+        "id": "lookup",
+        "type": "j",
+        "parent": "initial",
+        "name": "근무조 확인",
+        "children": [],
+        "deps": [],
+        "mode": "human",
+        "result_block": "human_confirm",
+        "inputs": [dict(id="shift", label="근무조", type="single", options=["day", "night"], required=True)],
+        "instructions": "근무조를 확인하세요.",
+        "confirmation_items": [{"id": "old", "name": "이전 확인 항목"}],
+        "completion": {"rule": "근무조 확인 완료"},
+    }
+    key = publish_definition(page, spec)
+    page.reload()
+    page.locator(".library .jump").filter(has_text=title).first.click()
+    page.locator(".jobRun84").first.click()
+    a = panel(page)
+    choice = a.get_by_role("combobox", name="근무조")
+    choice.select_option("night")
+    button(page, "시험 실행", UNIT)
+    expect(a).not_to_contain_text("이전 확인 항목")
+    button(page, "확인 완료", UNIT)
+    expect(a).to_contain_text("시험 완료")
+    assert not inspect(page, "graph")["runs"]
+    button(page, "실제 수행", UNIT)
+    button(page, "확인 완료", UNIT)
+    expect(a).to_contain_text("수행 완료")
+    (row,) = inspect(page, "graph")["runs"]
+    done = inspect(page, "workspace?run_id=" + row["id"])["run"]
+    assert done["workflow_id"] == key and done["inputs"]["shift"] == "night"
+    assert done["jobs"]["lookup"]["status"] == "completed"
+
+
+def test_unlink_last_read_and_republish_both_human_destinations(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = _shift()
+    nodes = spec["nodes"]
+    title = "현장 판정 분리 후 인계"
+    spec["name"] = nodes["root"]["name"] = title
+    review = nodes["review"]
+    route = review["route"]
+    check = dict(nodes["lookup"]["api_connections"][0], inputs={"device": {"constant": "EQ-0007"}})
+    review.update(
+        mode="tool",
+        human_confirmation=True,
+        result_block="human_confirm",
+        api_connections=[check],
+        route={**route, "connection_id": check["id"], "emptyMode": "verify", "fail": "", "empty": ""},
+    )
+    key = publish_definition(page, spec)
+    page.reload()
+    page.locator(".library .jump").filter(has_text=title).first.click()
+    button(page, "편집", ".bar")
+    page.locator('[data-target="review"] .nodeHeader79').click()
+    a = panel(page, ".inspector79")
+    a.locator(".editCall85").first.click()
+    button(page, "작업에서 API 분리")
+    button(page, "분리")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".publishedPaths")).to_be_visible()
+    page.reload()
+    expect(page.locator(".publishedPaths")).to_be_visible()
+    current = inspect(page, "workspace?workflow_id=" + key)["workflow"]
+    manual = current["published"]["nodes"]["review"]
+    assert current["published_version"] == 2 and manual["mode"] == "human"
+    assert manual["route"] == route
+    assert not manual.get("api_connections")

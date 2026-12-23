@@ -1,3 +1,4 @@
+import { graphChecks } from '../actions.js'
 import { coverage } from '../workbench/live.js'
 import { Fragment, useRef, useState, useLayoutEffect, useEffect } from 'react'
 import {
@@ -359,7 +360,7 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
   const source = z.step.node.review_source
   const review = source && f.byJob[source.job_id]
   const shared83 = z.step.inputs.filter((x) => x.src.shared)
-  const checking = z.step.node.confirmation_items?.length
+  const checking = graphChecks(z.step.node).length
   const note = z.apis.length
     ? (!open ? 'API ' + z.apis.length + '개' : '') + (human ? (!open ? ' · ' : '') + '담당자 확인' : '')
     : checking

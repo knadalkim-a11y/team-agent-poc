@@ -301,3 +301,34 @@ test('Run order bypasses only excluded implicit gates and still requires real so
   nodes.three.api_connections[0].inputs = {}
   assert.equal(availableJob(run, 'three'), true)
 })
+
+test('disconnecting the last read preserves only the human verdict and its two destinations', () => {
+  const route = {
+    mode: 'branch',
+    judge: true,
+    otherwise: 'ok',
+    otherCaption: '정상',
+    rules: [
+      {
+        field: '@verdict',
+        op: 'eq',
+        value: 'action_required',
+        match: 'any',
+        caption: '점검',
+        to: 'inspect',
+      },
+    ],
+  }
+  const node = {
+    id: 'check',
+    mode: 'tool',
+    inputs: [],
+    api_connections: [{ id: 'read', inputs: {} }],
+    route: { ...route, connection_id: 'read', emptyMode: 'verify', fail: 'fail', empty: 'empty' },
+    local_result: true,
+  }
+  updateConnections(node, withLinks(node, []), [])
+  assert.equal(node.mode, 'human')
+  assert.deepEqual(node.route, route)
+  assert.equal(node.local_result, undefined)
+})

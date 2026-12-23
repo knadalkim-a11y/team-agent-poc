@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
+import { optionValue } from '../actions.js'
 import { typed, valueText } from '../connections/plan.js'
 import { optionName } from './contract.js'
 import { Select, Btn, IconBtn } from './Controls.jsx'
@@ -89,7 +90,7 @@ export function ParamValue({ p, value, onChange, label, examples = [] }) {
   const title = label || p.label || p.name
   const values = p.enum?.length
     ? p.enum
-    : p.options?.map((o) => o.id) || (p.type === 'boolean' ? [true, false] : [])
+    : p.options?.map(optionValue) || (p.type === 'boolean' ? [true, false] : [])
   if (values.length)
     return (
       <Select

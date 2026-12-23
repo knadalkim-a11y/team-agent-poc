@@ -1,4 +1,5 @@
-import { canJoin84, openPlan84, plan84, priorValue84, validate84 } from '../src/unit84.js'
+import { outcomeOf } from '../src/facts83.js'
+import { canJoin84, decisions84, openPlan84, plan84, priorValue84, validate84 } from '../src/unit84.js'
 import { runSelection, presentRecord, presentRun } from '../src/run86.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -438,4 +439,65 @@ test('86 does not copy restricted evidence or prepare an automatic retry', async
   presentRecord(record, presentRun({ ...run, attempts: [hidden] }))
   assert.equal(JSON.stringify(record).includes('SECRET'), false)
   assert.equal(record.attempts[0].inputs83, undefined)
+})
+
+test('whole-job handoff never invents a checklist from inactive legacy settings', () => {
+  const node = {
+    id: 'manual',
+    mode: 'human',
+    result_block: 'human_confirm',
+    confirmation_items: [{ id: 'old' }],
+  }
+  const run = {
+    definition: { nodes: { manual: node } },
+    path: { current: 'manual' },
+    jobs: { manual: {} },
+    attempts: [],
+  }
+  assert.deepEqual(decisions84(run).checks, [])
+  node.result_block = 'checklist'
+  assert.deepEqual(decisions84(run).checks, node.confirmation_items)
+})
+test('completion of a dependency workflow follows confirmed progress without fake route receipts', () => {
+  const r = {
+    definition: { name: '교대 점검' },
+    status: 'open',
+    progress: { remaining: 0, total: 2, completed: 2 },
+  }
+  assert.equal(outcomeOf(r).state, 'completed')
+  assert.equal(outcomeOf({ ...r, progress: { remaining: 1, completed: 1, total: 2 } }).state, 'open')
+  assert.equal(
+    outcomeOf({ ...r, progress: { remaining: 0, completed: 1, total: 2, confirmed_partial: 1 } }).state,
+    'completed',
+  )
+  assert.equal(outcomeOf({ ...r, status: 'cancelled' }).state, 'cancelled')
+  assert.equal(outcomeOf({ ...r, path: { receipts: [] } }).state, 'incomplete')
+  assert.equal(
+    outcomeOf({ ...r, progress: null, jobs: { a: { status: 'completed' }, b: { status: 'excluded' } } })
+      .state,
+    'completed',
+  )
+})
+test('native choices in an isolated job retain identifiers, names and numeric zero', () => {
+  const { d, finish } = setup()
+  finish.inputs = [
+    {
+      id: 'shift',
+      label: '근무조',
+      type: 'single',
+      options: ['day', 'night', { id: 0, name: '지정 안 함' }],
+      required: true,
+    },
+  ]
+  const pick = { kind: 'job', key: finish.id }
+  const plan = plan84(openPlan84(d, catalog), pick)
+  const f = plan.fields.find((x) => x.id === 'shift')
+  assert.deepEqual(
+    f.options.map((o) => o.id),
+    ['day', 'night', 0],
+  )
+  assert.equal(f.options[2].name, '지정 안 함')
+  assert.equal(validate84(plan, { shift: 'day' }), '')
+  assert.equal(validate84(plan, { shift: 0 }), '')
+  assert.ok(validate84(plan, { shift: 'old' }))
 })

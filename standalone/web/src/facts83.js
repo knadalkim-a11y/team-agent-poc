@@ -7,6 +7,18 @@ export function emptyMode(n) {
   if (n.route?.emptyMode === 'valid') return 'valid'
   return !n.route && n.human_confirmation !== false ? 'verify' : 'jump'
 }
+function dependencyOutcome(r) {
+  if (r.status === 'completed') return 'completed'
+  // The server's remaining count also accounts for explicitly confirmed
+  // partial results. These runs never produce a routing receipt.
+  const jobs = Object.values(r.jobs || {}).filter((j) => j.status !== 'excluded')
+  const total = r.progress?.total ?? jobs.length
+  const finished =
+    r.progress?.remaining != null
+      ? r.progress.remaining === 0
+      : jobs.length === total && jobs.every((j) => j.status === 'completed')
+  return total > 0 && finished ? 'completed' : 'open'
+}
 export function outcomeOf(r) {
   const receipts = r.path?.receipts || []
   const last = receipts.at(-1)
@@ -16,15 +28,17 @@ export function outcomeOf(r) {
   const state =
     r.status === 'cancelled'
       ? 'cancelled'
-      : last?.incomplete
-        ? 'incomplete'
-        : r.path?.current
-          ? 'open'
-          : problem || !receipts.length
-            ? 'incomplete'
-            : resolved
-              ? 'recovered'
-              : 'completed'
+      : !r.path
+        ? dependencyOutcome(r)
+        : last?.incomplete
+          ? 'incomplete'
+          : r.path?.current
+            ? 'open'
+            : problem || !receipts.length
+              ? 'incomplete'
+              : resolved
+                ? 'recovered'
+                : 'completed'
   return {
     state,
     label:

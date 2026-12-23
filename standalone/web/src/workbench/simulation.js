@@ -2,7 +2,7 @@ import { displayRows86 } from '../workflow86.js'
 import { emptyMode, unverified } from '../facts83.js'
 // Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
 import { rowSelection } from '../impact.js'
-import { inputsWithPrerequisites } from '../actions.js'
+import { graphChecks, inputsWithPrerequisites } from '../actions.js'
 import { argumentsFor, repeatPlan, rowsFromExample } from '../connections/preview.js'
 import { makeKey, screened, labelOf, match } from '../connections/plan.js'
 import { wireValues } from './contract.js'
@@ -366,7 +366,7 @@ export function rehearse(p, pick, forms, approved = {}) {
         item.wait &&
         ((item.missingHandover && humanSource?.whenMissing === 'note') ||
           job.node.confirmation_note_required ||
-          (trace.pendingGap && (zero || !job.node.confirmation_items?.length)))
+          (trace.pendingGap && (zero || !graphChecks(job.node).length)))
       item.checked = !!approved[k]
       item.edge = decide(p, k, judge ? approved[k] || 'completed' : item.state, rows)
       if (judge && !item.checked)

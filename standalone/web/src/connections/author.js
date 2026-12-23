@@ -69,7 +69,13 @@ export function updateConnections(node, change, catalog) {
   const keep = (node.inputs || []).filter((f) => !f.source?.api_connection_id)
   const tables = new Map()
   if (!links.length) {
-    if (node.route?.connection_id && !node.route.judge) delete node.route
+    if (node.route?.mode === 'branch' && !node.route.judge) delete node.route
+    if (node.route) {
+      // A manual job still has its next step or two verdict destinations.
+      node.route = { ...node.route }
+      for (const key of ['connection_id', 'emptyMode', 'empty', 'fail']) delete node.route[key]
+    }
+    delete node.local_result
     delete node.api_connections
     delete node.connection_deps
     node.inputs = keep

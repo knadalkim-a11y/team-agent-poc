@@ -1,3 +1,4 @@
+import { graphChecks } from './actions.js'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   Check,
@@ -31,7 +32,7 @@ export function HandoffReview({ flow, ops }) {
     (s) =>
       (!s.calls.length || s.node.human_confirmation !== false) &&
       !s.node.completion?.rule?.trim() &&
-      !s.node.confirmation_items?.length,
+      !graphChecks(s.node).length,
   )
   const links = stepsOut(p, id)
   const destinations = links.filter((e) => e.to)
@@ -61,7 +62,7 @@ export function HandoffReview({ flow, ops }) {
           <span>완료 기준 · {n.completion.rule}</span>
         </p>
       )}
-      {n.confirmation_items?.map((i) => (
+      {graphChecks(n).map((i) => (
         <small key={i.id}>· {i.name}</small>
       ))}
       {!!step.calls.length && (

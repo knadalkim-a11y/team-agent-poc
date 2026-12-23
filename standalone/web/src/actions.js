@@ -158,6 +158,9 @@ export function settingsValues(scope, edits) {
   return Object.fromEntries(values)
 }
 
+// Inactive checklist settings must not appear on a whole-job manual confirmation.
+export const graphChecks = (node) => requiredChecks(node, null, true)
+
 export function requiredChecks(node, attempt, graphReview = false) {
   if (graphReview && node.api_connections?.length && node.confirmation_items?.length)
     return node.confirmation_items

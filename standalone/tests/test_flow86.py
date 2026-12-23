@@ -397,3 +397,22 @@ async def test_release_does_not_transfer_actor_private_api_evidence(shift):
         current = (await get(c, "workspace?run_id=" + r["id"]))["run"]
         assert current["revision"] == r["revision"]
         assert current["jobs"]["lookup"]["status"] == "waiting_confirmation"
+
+
+async def test_saved_human_whole_job_does_not_require_old_checklist_ids(shift):
+    c, _, _ = shift
+    definition = _shift()
+    definition["name"] = definition["nodes"]["root"]["name"] = "작업 전체 확인으로 변경된 절차"
+    definition["nodes"]["review"]["result_block"] = "human_confirm"
+    assert definition["nodes"]["review"]["confirmation_items"]
+    pub = await publish(c, definition)
+    run = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
+    run = await read(c, run, "lookup")
+    run = await answer(c, run, "unknown", note="점검 재개 예정")
+    run = await answer(c, run, "completed", note="확인 완료")
+    assert run["path"]["current"] == "record"
+    job = run["jobs"]["review"]
+    assert job["status"] == "completed"
+    assert [d["item_id"] for d in job["decisions"]] == ["job"]
+    attempt = next(a for a in run["attempts"] if a["id"] == job["current_attempt"])
+    assert attempt["result"]["items"] == []

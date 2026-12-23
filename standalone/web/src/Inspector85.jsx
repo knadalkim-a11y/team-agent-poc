@@ -1,3 +1,4 @@
+import { graphChecks } from './actions.js'
 import { ordering85 } from './ports85.js'
 import { useState, useId } from 'react'
 import {
@@ -260,9 +261,7 @@ export function RunSteps85({ plan }) {
           ) : (
             <p className="hint85 readGuide85">{info}</p>
           ))}
-        {(job.node.human_confirmation ||
-          job.node.route?.judge ||
-          job.node.confirmation_items?.length > 0) && (
+        {(job.node.human_confirmation || job.node.route?.judge || graphChecks(job.node).length > 0) && (
           <div className="confirmHint85">
             <ClipboardCheck size={17} />
             조회 후 담당자가 확인합니다.
@@ -278,9 +277,9 @@ export function RunSteps85({ plan }) {
         <p>
           {job.node.instructions || job.node.completion?.rule || '담당자가 직접 확인하는 작업입니다.'}
         </p>
-        {!!job.node.confirmation_items?.length && (
+        {!!graphChecks(job.node).length && (
           <ul>
-            {job.node.confirmation_items.map((x) => (
+            {graphChecks(job.node).map((x) => (
               <li key={x.id}>
                 <span className="preBox86" aria-hidden="true" />
                 {x.name}
