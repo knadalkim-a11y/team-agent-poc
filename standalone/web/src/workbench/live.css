@@ -782,3 +782,13 @@ dialog.wb76::backdrop {
     padding: 14px;
   }
 }
+
+.wb76 .run-line.confirmLookup86 {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wb76 .confirmLookup86 > span:first-child {
+  flex-basis: 100%;
+  white-space: normal;
+  line-height: 1.55;
+}

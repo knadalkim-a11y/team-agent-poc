@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { loadPublication } from './run86.js'
+import { useLoad, Wait } from './ActionUI.jsx'
+import { SideHead85, GroupTitle85, Fold85 } from './Inspector85.jsx'
+import { useGraph84, UnitPanel84 } from './Quick84.jsx'
+import { Status83 } from './Outcome83.jsx'
+import { PathContext } from './Clarity.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -49,7 +55,6 @@ import {
   Purpose,
   SearchBox,
   Select,
-  State,
   Tabs,
   useMedia,
   useSize,
@@ -178,11 +183,7 @@ function Index({ proc, pick, table, selectOpen }) {
                     <span className="liveLabel">
                       {runs.length > 1
                         ? '진행 중 ' + runs.length + '건'
-                        : liveCaption(first) +
-                          ' · ' +
-                          first.completed +
-                          ' / ' +
-                          (first.pathTotal ?? first.total)}
+                        : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
                     </span>
                   ) : (
                     ' · ' + item.stages.length + '단계 · 작업 ' + item.jobs.length + '개'
@@ -251,13 +252,22 @@ function Index({ proc, pick, table, selectOpen }) {
 }
 
 function Dependencies({ job, pick, proc }) {
+  if (job.outcomes?.length === 0)
+    return (
+      <div className="chips">
+        <b>절차 종료</b>이 작업에서 마칩니다.
+      </div>
+    )
   if (job.outcomes)
     return (
       <div className="chips" aria-label="실행 조건">
         <b>실행 조건</b>
-        {job.outcomes.map(({ via, to, rule }, i) => {
+        {job.outcomes.map(({ via, to, rule, caption, transfers }, i) => {
           const next = to && proc.byId.get(to)
-          const label = outcomeTitle({ via, rule }, proc, job) + ' → '
+          const label =
+            outcomeTitle({ via, rule, caption }) +
+            (transfers?.[0]?.hint?.total > 1 ? ' · ' + transfers[0].scope : '') +
+            ' → '
           return next ? (
             <button type="button" className="link" key={i} onClick={() => pick(next)}>
               {label}
@@ -408,8 +418,8 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
                     <small>{item.no}</small>
                     <span>{item.name}</span>
                     <JobState
-                      other={active?.other?.has(item.id)}
                       status={active?.job_states?.[item.id]}
+                      other={active?.other?.has(item.id)}
                       current={item === current}
                     />
                   </button>
@@ -527,9 +537,19 @@ function Reader({ proc, job, pick, openTree }) {
   )
 }
 
-function Task({ proc, job, pick, close }) {
+function Task({ proc, job, pick, close, selected, run }) {
   const { map, record, data, tools } = useWork()
   const [raw, showFields] = useState(false)
+  const heading = useRef()
+  useEffect(() => {
+    const source = document.activeElement
+    heading.current?.focus({ preventScroll: true })
+    return () => {
+      if (source?.isConnected) source.focus({ preventScroll: true })
+    }
+  }, [])
+  const received = job.review_source && proc.byId.get(job.review_source.job_id)
+  const readers = proc.jobs.filter((j) => j.review_source?.job_id === job.id)
   const current = proc.jobs.indexOf(job)
   const runs = data.history.filter((r) => r.workflow_id === proc.id && r.version === proc.version)
   const lookup = (item) => {
@@ -539,12 +559,149 @@ function Task({ proc, job, pick, close }) {
   }
   return (
     <section className="task" aria-label="작업 안내">
-      <div className="taskBody" key={job.id}>
+      <SideHead85
+        type={selected ? (selected.pane === 'data' ? 'data' : 'path') : 'job'}
+        tag={selected?.pane === 'data' ? '데이터 전달' : '작업 상세'}
+        meta={job.no + ' · ' + job.stage}
+        title={job.name}
+        headRef={heading}
+        close={close}
+        closeLabel="닫기"
+      />
+      <div
+        className="taskBody"
+        key={[job.id, selected?.pane, selected?.to].join('.')}
+        tabIndex={0}
+        role="region"
+        aria-label="작업 설명"
+      >
+        {selected && <PathContext {...{ proc, job, pick, selected }} />}
+        {selected?.pane !== 'data' && (
+          <section className="intent86">
+            <Dependencies proc={proc} job={job} pick={lookup} />
+          </section>
+        )}
+        {selected?.pane !== 'data' && received && (
+          <button type="button" className="showLink86" onClick={() => pick(received)}>
+            <span>
+              <b>{job.review_source.label || '조회 결과'}</b> · {received.no} {received.name}
+              <small>
+                {job.review_source.whenMissing === 'note'
+                  ? '결과가 없으면 확인 메모를 작성합니다.'
+                  : job.review_source.whenMissing === 'skip'
+                    ? '결과가 있는 경로에서만 확인합니다.'
+                    : '함께 확인할 이전 결과'}
+              </small>
+            </span>
+            <ChevronRight size={15} />
+          </button>
+        )}
+        {selected?.pane !== 'data' &&
+          readers.map((to) => (
+            <button type="button" className="showLink86" key={to.id} onClick={() => pick(to)}>
+              <span>
+                <b>{to.review_source.label || '조회 결과'}</b> · {to.no} {to.name} 담당자에게 표시
+              </span>
+              <ChevronRight size={15} />
+            </button>
+          ))}
+        {job.instructions && <p className="instructions">{job.instructions}</p>}
+        <div className="jobFacts85">
+          <JobIcon job={job} size={15} />
+          <span>
+            {kind(job)} · {completionLabel(job)}
+            {!job.uses && job.op && ' · API ' + job.op.version + '판'}
+          </span>
+        </div>
+        {selected?.pane !== 'data' && job.api && (
+          <div className="miniPlan86">
+            <GroupTitle85>작업 내용</GroupTitle85>
+            {(job.uses || [job]).map((a, i) => (
+              <div key={a.id}>
+                <span>{i + 1}</span>
+                <b>{a.op?.name || '연결한 API'}</b>
+              </div>
+            ))}
+          </div>
+        )}
+        <details
+          open={
+            !job.api ||
+            (selected?.pane === 'data' && !readers.some((j) => j.id === selected.to)) ||
+            undefined
+          }
+          className="apiTech86"
+        >
+          <summary>
+            <CodeXml size={15} />
+            {job.api ? 'API 입력 · 결과 상세' : '관련 정보'}
+            <ChevronDown size={15} />
+          </summary>
+          {job.api && (
+            <GroupTitle85
+              action={
+                <button
+                  type="button"
+                  className="link85"
+                  aria-pressed={raw}
+                  onClick={() => showFields(!raw)}
+                >
+                  <CodeXml size={15} />
+                  필드명
+                </button>
+              }
+            >
+              API 입력과 결과
+            </GroupTitle85>
+          )}
+          {job.api ? (
+            <ol className="c71-chain-list taskCalls">
+              {(job.uses || [job]).map((call) => (
+                <li key={call.id}>
+                  {job.uses?.length > 1 && <span>{call.order}</span>}
+                  <div>
+                    {call.op && (
+                      <button
+                        className="taskEndpoint"
+                        id={'job-api-' + (call.order || 1)}
+                        onClick={() => tools(call.op, call, proc)}
+                      >
+                        <b>
+                          {call.op.name} <ArrowUpRight size={14} />
+                        </b>
+                        <Endpoint op={call.op} />
+                      </button>
+                    )}
+                    <BindingList job={call} proc={proc} pick={lookup} raw={raw} prerequisites={false} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <BindingList job={job} pick={lookup} prerequisites={false} />
+          )}
+        </details>
+        {selected?.pane === 'data' && (
+          <Fold85
+            label="다음 경로"
+            value={job.outcomes?.length ? job.outcomes.length + '개 조건' : ''}
+            className="otherPaths85"
+          >
+            <Dependencies proc={proc} job={job} pick={lookup} />
+          </Fold85>
+        )}
+        <CheckLine job={job} />
+        {!!runs.length && (
+          <button className="recordLink" onClick={() => record(runs[0].id, job.id)}>
+            <History size={14} />
+            <span>최근 실행 · {date(runs[0].created_at)}</span>
+            <Status83 run={runs[0]} />
+            <ChevronRight size={14} />
+          </button>
+        )}
         <div className="row taskMeta">
-          <b className="blue">{job.stageNo}단계</b>
-          <ChevronRight size={13} />
-          <span className="ell">{job.stage}</span>
-          <div className="grow" />
+          <span>등록 순서</span>
+          <span className="grow" />
           <Icon
             label="이전 작업"
             className="outline"
@@ -565,72 +722,16 @@ function Task({ proc, job, pick, close }) {
             <ChevronRight size={15} />
           </Icon>
         </div>
-        <div className="row taskTitle">
-          <h2>
-            <span>{job.no}</span> {job.name}
-          </h2>
-          <span className="state">
-            <JobIcon job={job} size={13} />
-            {kind(job)}
-          </span>
-        </div>
-        <small>
-          {job.op && (['GET', 'HEAD', 'OPTIONS'].includes(job.op.method) ? '조회 · ' : '변경 요청 · ')}
-          {completionLabel(job)}
-          {!job.uses && job.op && ' · API ' + job.op.version + '판'}
-        </small>
-        {job.instructions && <p className="instructions">{job.instructions}</p>}
-        {!!runs.length && (
-          <button className="recordLink" onClick={() => record(runs[0].id, job.id)}>
-            <History size={14} />
-            <span>최근 실행 · {date(runs[0].created_at)}</span>
-            <State value={runs[0].status} />
-            <ChevronRight size={14} />
-          </button>
-        )}
-        {job.api ? (
-          <ol className="c71-chain-list taskCalls">
-            {(job.uses || [job]).map((call) => (
-              <li key={call.id}>
-                {job.uses?.length > 1 && <span>{call.order}</span>}
-                <div>
-                  {call.op && (
-                    <button
-                      className="taskEndpoint"
-                      id={'job-api-' + (call.order || 1)}
-                      onClick={() => tools(call.op, call, proc)}
-                    >
-                      <b>
-                        {call.op.name} <ArrowUpRight size={14} />
-                      </b>
-                      <Endpoint op={call.op} />
-                    </button>
-                  )}
-                  <BindingList job={call} proc={proc} pick={lookup} raw={raw} prerequisites={false} />
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <BindingList job={job} pick={lookup} prerequisites={false} />
-        )}
-        <Dependencies proc={proc} job={job} pick={lookup} />
-        <CheckLine job={job} />
       </div>
       <footer className="taskFoot">
-        {job.api && (
-          <button className="btn" aria-pressed={raw} onClick={() => showFields(!raw)}>
-            <CodeXml size={15} />
-            필드명
-          </button>
-        )}
         <button className="link" onClick={() => map('connections', proc, job)}>
           <Network size={14} />
           연결 근거
         </button>
         <span className="grow" />
-        <button className="btn primary" onClick={close}>
-          흐름에서 보기
+        <button className="btn primary" onClick={run}>
+          <Play size={15} />
+          작업 실행
         </button>
       </footer>
     </section>
@@ -697,6 +798,7 @@ function completionLabel(job) {
 }
 
 function liveCaption(run) {
+  if (run.verdict?.held) return run.verdict.label + ' · 인계 대기'
   if (run.review) return '재검토 필요'
   if (run.completed + (run.handled || 0) === run.total) return '마무리 대기'
   return '진행 중'
@@ -767,7 +869,7 @@ function JobState({ status, current, other }) {
   )
 }
 
-function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, openTree }) {
+function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, openTree, unit }) {
   const plan = useMemo(() => publishedPaths(proc), [proc])
   const [compact, setCompact] = useState(false)
   const [links, showLinks] = useState(true)
@@ -777,12 +879,15 @@ function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, open
       <RouteCanvas
         p={plan}
         flow={plan}
-        current={job?.id || current?.id || plan.steps[0].key}
-        select={(id, pane) => select(proc.byId.get(id), false, !!pane)}
+        unit84={unit}
+        current={unit?.activeKey || job?.id || current?.id || plan.steps[0].key}
+        select={(id, pane, meta) =>
+          select(proc.byId.get(id), false, !!pane, meta ? { pane, ...meta } : null)
+        }
         status={(id) => (
           <JobState
-            other={active?.other?.has(id)}
             status={active?.job_states?.[id]}
+            other={active?.other?.has(id)}
             current={current?.id === id}
           />
         )}
@@ -801,7 +906,31 @@ function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, open
   )
 }
 
-function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy }) {
+function ProcedureBook(props) {
+  const { bridge, data } = useWork()
+  const { proc, active } = props
+  const publication = useLoad(
+    (signal) => loadPublication(bridge, proc, data.contracts, active, signal),
+    [proc.id, proc.version],
+  )
+  if (!publication.value) return <Wait inline title="업무 절차" state={publication} />
+  const base = publication.value
+  return <LoadedBook {...props} base={base} proc={base.proc} job={base.proc.byId.get(props.job?.id)} />
+}
+function LoadedBook({
+  base,
+  proc,
+  job,
+  reader,
+  pick,
+  detail,
+  close,
+  active,
+  copy,
+  reenter,
+  notifyPanel,
+  dismissRequest,
+}) {
   const { drawer, map } = useWork()
   const book = useRef()
   const [width] = useSize(book)
@@ -821,7 +950,35 @@ function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy })
   )
   const small = (width || window.innerWidth) < 540
   const focused = wide && !reader
-  function select(item, read = false, inspect = false) {
+  const [edge82, selectEdge] = useState(null)
+  const unit = useGraph84({
+    proc,
+    base,
+    active,
+    pick,
+    reenter,
+    resetFocus: () => {
+      setWide(false)
+      showTree(false)
+      setShowAPIs(false)
+    },
+  })
+  const hasPanel = !!(unit.target || (detail && job)) && !reader
+  useEffect(() => {
+    notifyPanel(hasPanel)
+    return () => notifyPanel(false)
+  }, [notifyPanel, hasPanel])
+  const lastDismiss = useRef(dismissRequest)
+  useEffect(() => {
+    if (lastDismiss.current === dismissRequest) return
+    lastDismiss.current = dismissRequest
+    if (unit.target) unit.close()
+    if (detail) close()
+  }, [dismissRequest])
+  function select(item, read = false, inspect = false, edge = null) {
+    if (unit.busy) return
+    if (unit.target) unit.close()
+    selectEdge(edge ? { ...edge, job: item.id } : null)
     showTree(false)
     setFilter(item?.ownerId && !read ? { jobId: item.ownerId, call: item.id } : {})
     pick(item, read, inspect)
@@ -840,6 +997,14 @@ function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy })
         document.querySelector('dialog[open]')
       )
         return
+      if (unit.target) {
+        unit.close()
+        return
+      }
+      if (detail) {
+        close()
+        return
+      }
       if (focused) setWide(false)
       else if (filter.field) setFilter({ ...filter, field: null })
       else if (job && !reader) select(null)
@@ -868,7 +1033,15 @@ function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy })
   )
   const openTree = small && !focused ? () => showTree(true) : null
   return (
-    <div className="book" ref={book}>
+    <div className={'book' + (hasPanel ? ' openUnit84' : '')} ref={book}>
+      {unit.issue && (
+        <div role="alert" className="notice">
+          {unit.issue}
+          <button className="btn" onClick={() => unit.warn('')}>
+            닫기
+          </button>
+        </div>
+      )}
       {!small && structure}
       {reader && job ? (
         <Reader proc={proc} job={job} pick={select} openTree={openTree} />
@@ -878,8 +1051,17 @@ function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy })
           job={job}
           active={active}
           select={select}
-          showAPIs={() => setShowAPIs(true)}
-          expand={() => setWide(!wide)}
+          unit={base.supported ? unit : null}
+          showAPIs={() => {
+            unit.close()
+            if (detail) close()
+            setShowAPIs(true)
+          }}
+          expand={() => {
+            unit.close()
+            if (detail) close()
+            setWide(!wide)
+          }}
           wide={wide}
           openTree={openTree}
         />
@@ -913,11 +1095,20 @@ function ProcedureBook({ proc, job, reader, pick, detail, close, active, copy })
           {structure}
         </Modal>
       )}
-      {detail && job && !reader && (
-        <Modal title="작업 상세" className="procedureDetail" close={close}>
-          <Task proc={proc} job={job} pick={(item) => select(item, false, true)} close={close} />
-        </Modal>
-      )}
+      {unit.target && !reader && !showAPIs ? (
+        <UnitPanel84 key={unit.revision} proc={proc} unit={unit} />
+      ) : detail && job && !reader ? (
+        <aside className="infoTask84 inspector85" aria-label="작업 상세">
+          <Task
+            run={() => unit.open({ kind: 'job', key: job.id })}
+            proc={proc}
+            job={job}
+            selected={edge82?.job === job.id ? edge82 : null}
+            pick={(item) => select(item, false, true)}
+            close={close}
+          />
+        </aside>
+      ) : null}
     </div>
   )
 }
@@ -927,9 +1118,13 @@ export default function Guide() {
   const [table, showTable] = useState(false)
   const [sheet, openSheet] = useState('')
   const [collapsed, toggle] = useState(false)
+  const [hasPanel, notifyPanel] = useState(false)
+  const [dismissRequest, dismiss] = useState(0)
+  const body = useRef()
+  const [bodyWidth] = useSize(body)
+  const hiddenForPanel = hasPanel && (bodyWidth || window.innerWidth) <= 1490
   const compact = useMedia('(max-width: 799px)')
-  // Never offer an unrelated procedure while resolving a saved link or when
-  // the requested publication isn't visible to this account.
+  // A missing bookmark must not silently open a different publication.
   const listOnly = !route.id && !table && !!(compact || route.alias || route.list)
   const first = data.workflows.find((p) => data.ongoing.has(p.id)) || data.workflows[0]
   // Keep the open page in place when another person starts a different procedure.
@@ -964,7 +1159,23 @@ export default function Guide() {
     })
     openSheet('')
   }
+  const [reenter, reopen] = useState(0)
   function selectOpen(items) {
+    if (items.length === 1 && items[0].unit84) {
+      const r = items[0]
+      patch({
+        id: r.workflow_id,
+        version: undefined,
+        job: r.current_job || r.unit84.entry,
+        reader: undefined,
+        detail: undefined,
+        resume84: r.id,
+      })
+      showTable(false)
+      openSheet('')
+      reopen((x) => x + 1)
+      return
+    }
     if (items.length === 1) resume(items[0])
     else openSheet({ workflow: items[0].workflow_id })
   }
@@ -997,8 +1208,14 @@ export default function Guide() {
               <>
                 <button
                   className="btn plain procedureListToggle"
-                  aria-label={table ? '절차 보기' : showIndex ? '절차 목록 접기' : '절차 목록 펼치기'}
-                  aria-expanded={showIndex || sheet === 'index'}
+                  aria-label={
+                    table
+                      ? '절차 보기'
+                      : showIndex && !hiddenForPanel
+                        ? '절차 목록 접기'
+                        : '절차 목록 펼치기'
+                  }
+                  aria-expanded={(showIndex && !hiddenForPanel) || sheet === 'index'}
                   data-open-search
                   onClick={() => {
                     if (table) {
@@ -1007,7 +1224,10 @@ export default function Guide() {
                       return
                     }
                     if (compact) openSheet('index')
-                    else toggle(showIndex)
+                    else if (hiddenForPanel) {
+                      toggle(false)
+                      dismiss((n) => n + 1)
+                    } else toggle(showIndex)
                   }}
                 >
                   <Layers size={16} />
@@ -1088,7 +1308,7 @@ export default function Guide() {
           {!data.workflows.length && <Empty title="게시된 절차가 없습니다" />}
         </div>
       ) : (
-        <div className={'guideBody' + (listOnly ? ' listOnly' : '')}>
+        <div ref={body} className={'guideBody' + (listOnly ? ' listOnly' : '')}>
           {showIndex && index}
           {!listOnly && (
             <div className="procedurePane">
@@ -1126,7 +1346,10 @@ export default function Guide() {
                   pick={pick}
                   detail={route.detail}
                   close={() => patch({ detail: undefined })}
-                  active={active?.published ? active : null}
+                  reenter={reenter}
+                  notifyPanel={notifyPanel}
+                  dismissRequest={dismissRequest}
+                  active={active?.published || active?.unit84 ? active : null}
                   copy={manage ? () => openSheet('copy') : null}
                 />
               )}
@@ -1153,7 +1376,7 @@ export default function Guide() {
                 </strong>
                 <small>
                   {item.factory_name || item.system_id} · {date(item.created_at)} · {item.completed} /{' '}
-                  {item.pathTotal ?? item.total}개 완료 · {item.id.slice(0, 8)}
+                  {item.total}개 완료 · {item.id.slice(0, 8)}
                 </small>
               </span>
               {item.can_write ? '이어서 수행' : '진행 보기'}

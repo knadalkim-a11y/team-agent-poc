@@ -1,6 +1,6 @@
+import { Inline83 } from '../Inline83.jsx'
 import { useState, useLayoutEffect, useEffect, useMemo, useRef } from 'react'
 import {
-  X,
   ArrowLeft,
   ChevronLeft,
   BookOpen,
@@ -15,7 +15,7 @@ import {
   Info,
 } from 'lucide-react'
 import { useMedia } from '../shared.jsx'
-import { Modal } from '../workbench/Parts.jsx'
+
 import { Btn, Pic, cx } from './parts.jsx'
 import { Flow, useFlow } from './Context.jsx'
 import { Outline, MapEditor } from './Canvas.jsx'
@@ -87,6 +87,16 @@ export default function Board(props) {
     [rename, writing] = useState(null),
     [popup, pop] = useState(null),
     [wire, arm] = useState(null)
+  const board83 = useRef(null)
+  useLayoutEffect(() => {
+    const el = board83.current
+    if (!el) return
+    const nodes = Array.from(
+      el.querySelectorAll(':scope > .toolbar79, :scope > .body79 > .board79, :scope > .body79 > .left79'),
+    )
+    nodes.forEach((item) => (item.inert = !!props.reading83))
+    return () => nodes.forEach((item) => (item.inert = false))
+  }, [props.reading83, wide, rail])
   const prev = useRef(id)
   const bump = () => to((n) => n + 1)
   function openPanel(next) {
@@ -189,7 +199,7 @@ export default function Board(props) {
     writing({ key, before: def.nodes[key].name })
   }
   function onKey(e) {
-    if (e.defaultPrevented || e.nativeEvent.isComposing) return
+    if (props.reading83 || e.defaultPrevented || e.nativeEvent.isComposing) return
     const typing = e.target.matches('input,textarea,select,[contenteditable=true]')
     const stop = () => {
       e.preventDefault()
@@ -261,12 +271,14 @@ export default function Board(props) {
       <div
         className={cx(
           'desk79 edit80 flow81',
-          phone && panel && !wide && 'peek79',
+          phone && (panel || popup || props.reading83) && !wide && 'peek79',
           tall && 'tall79',
           wide && 'focus79',
           trial && 'sim80',
           live && 'runtime81',
+          props.reading83 && 'reading83',
         )}
+        ref={board83}
         onKeyDown={onKey}
         onBlur={(e) => {
           if (e.target.matches('input,textarea')) props.endGroup?.()
@@ -274,6 +286,14 @@ export default function Board(props) {
       >
         {!wide && (props.toolbar || <Actions />)}
         {props.feedback}
+        {props.fromHistory83 && !trial && !props.reading83 && (
+          <div className="improve83" role="status">
+            <Info size={15} />
+            <span>
+              실행 기록에서 열었습니다. {props.fromHistory83} · 수정 후 시험하고 새 판으로 게시하세요.
+            </span>
+          </div>
+        )}
         <div
           className="body79"
           role="region"
@@ -281,10 +301,44 @@ export default function Board(props) {
         >
           {!narrow && rail && !wide && <Outline />}
           <MapEditor />
-          <div className="sideSlot81" hidden={!panel || wide}>
-            {children}
+          <div className="sideSlot81" hidden={(!panel && !popup && !props.reading83) || wide}>
+            {popup ? (
+              <Inline83
+                title={
+                  {
+                    read: 'GSOP 읽기',
+                    issues: '확인할 연결과 입력',
+                    tree: '절차 구성',
+                    help: '작업 흐름 사용 안내',
+                  }[popup.kind]
+                }
+                close={() => pop(null)}
+              >
+                <div className="pop81">
+                  {popup.kind === 'tree' ? (
+                    <Outline />
+                  ) : popup.kind === 'issues' ? (
+                    issues.map((x, i) => (
+                      <button
+                        key={i}
+                        onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}
+                      >
+                        <Pic icon={AlertTriangle} />
+                        {x.message}
+                      </button>
+                    ))
+                  ) : popup.kind === 'read' ? (
+                    <Paper />
+                  ) : (
+                    <Help />
+                  )}
+                </div>
+              </Inline83>
+            ) : (
+              children
+            )}
           </div>
-          {phone && !panel && !wide && (
+          {phone && !panel && !wide && !popup && !props.reading83 && (
             <div className="quick79 compact80">
               <button onClick={() => openPanel(true)}>
                 <span>{j ? j.no + ' ' + jobTitle(j.job) : stage ? stageTitle(stage) : doc.title}</span>
@@ -305,37 +359,6 @@ export default function Board(props) {
             </div>
           )}
         </div>
-        {popup && (
-          <Modal
-            title={
-              {
-                read: 'GSOP 읽기',
-                issues: '확인할 연결과 입력',
-                tree: '절차 구성',
-                help: '작업 흐름 사용 안내',
-              }[popup.kind]
-            }
-            close={() => pop(null)}
-            size={popup.kind === 'read' ? 'lg' : 'md'}
-          >
-            <div className="pop81">
-              {popup.kind === 'tree' ? (
-                <Outline />
-              ) : popup.kind === 'issues' ? (
-                issues.map((x, i) => (
-                  <button key={i} onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}>
-                    <Pic icon={AlertTriangle} />
-                    {x.message}
-                  </button>
-                ))
-              ) : popup.kind === 'read' ? (
-                <Paper />
-              ) : (
-                <Help />
-              )}
-            </div>
-          </Modal>
-        )}
       </div>
     </Flow.Provider>
   )
@@ -473,8 +496,8 @@ function Help() {
       <p>파란색 항목을 눌러 이전 API의 어떤 결과가 다음 작업에 쓰이는지 확인하세요.</p>
       <b>원하는 범위만 시험하세요.</b>
       <p>
-        단계, 작업, API의 ▶ 버튼으로 시험 범위를 선택합니다. 모의 시험에는 실제 요청이 없습니다. 실제
-        조회는 저장한 초안으로 따로 시작합니다.
+        단계, 작업, API의 ▶ 버튼으로 시험 범위를 선택합니다. 모의 시험은 예시 응답을 쓰고, 시험 조회는
+        연결된 API를 호출합니다.
       </p>
     </div>
   )

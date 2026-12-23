@@ -1,0 +1,462 @@
+// Selection is a request, never the authority on the path. The server pins the
+// version and recomputes the path after every attempt or human decision.
+import { canStartAt, newId, outline, entries } from './actions.js'
+import { catalogForEditor } from './connections/author.js'
+import { outcomeOf, unverified } from './facts83.js'
+import { verdictName, buildTransfer } from './impact.js'
+import {
+  scopedInput84,
+  canJoin84,
+  decisions84,
+  inside84,
+  nextApi84,
+  plan84,
+  liveValue84,
+  validate84,
+  openPlan84,
+} from './unit84.js'
+import { canRoute, stepsOut, outcomeTitle } from './workbench/paths.js'
+
+const visible = (r, id) => r.attempts.find((a) => a.id === id && !a.evidence_access)
+const stateMessage = '진행 상태가 바뀌었습니다. 현재 작업을 다시 선택하세요.'
+
+export function presentRun(r) {
+  if (!r?.jobs) return r
+  const byId = new Map(r.attempts.map((a) => [a.id, a]))
+  for (const [key, job] of Object.entries(r.jobs)) {
+    const n = r.definition.nodes[key]
+    for (const d of job.timeline || []) {
+      d.label = d.verdict === 'unchecked' ? unverified(r.definition.name) : verdictName(n, d.verdict)
+      const a = byId.get(d.attempt)
+      if (a && !a.evidence_access) a.verdicts = job.timeline.filter((e) => e.attempt === a.id)
+    }
+  }
+  if (!r.path) return r
+  for (const receipt of r.path.receipts) {
+    const n = r.definition.nodes[receipt.job_id]
+    const d = visible(r, receipt.attempt_id)?.verdicts?.at(-1)
+    const recovery = visible(r, receipt.resolved_by)
+    const proof = recovery?.verdicts?.at(-1)
+    if (receipt.via === 'private') {
+      receipt.caption = '근거 조회 권한 필요'
+      delete receipt.problem
+    } else {
+      receipt.caption = receipt.incomplete
+        ? unverified(r.definition.name)
+        : receipt.via === 'api'
+          ? 'API 조회 완료'
+          : receipt.via === 'fail'
+            ? '호출 실패'
+            : receipt.via === 'empty'
+              ? '결과 없음'
+              : n.route?.judge
+                ? d?.label
+                : receipt.via === 'match'
+                  ? '조건 ' + receipt.rule + ' 일치'
+                  : receipt.via === 'otherwise'
+                    ? '그 외 결과'
+                    : receipt.via === 'end'
+                      ? '여기서 종료'
+                      : n.api_connections?.length
+                        ? '성공'
+                        : '확인 완료'
+      if (receipt.incomplete) receipt.reason = d?.note || ''
+    }
+    if (receipt.resolved_by)
+      receipt.resolved = proof
+        ? r.definition.nodes[recovery.job_id].name + ' · ' + (proof.note || proof.checks.join(' · '))
+        : '담당자 확인'
+    if (r.unit84 && receipt.to && !inside84(r.unit84, receipt.to)) receipt.outside84 = receipt.to
+  }
+  r.outcome = outcomeOf(r)
+  return r
+}
+
+// Do not put inputs and decisions in the map. A selected record may display
+// only the attempts returned by the current user's permission-checked read.
+export function presentRecord(record, run) {
+  if (!record || !run || record.id !== run.id) return
+  record.receipts = run.path?.receipts || []
+  record.unit84 = run.unit84
+  for (const stage of record.stages)
+    for (const job of stage.jobs) {
+      job.verdicts = run.jobs[job.id]?.timeline || []
+      job.chosen = record.receipts.find((r) => r.job_id === job.id)
+    }
+  for (const a of record.attempts) {
+    const item = !a.restricted && visible(run, a.id)
+    if (!item) continue
+    a.verdicts = item.verdicts
+    const calls = item.result?.connections || []
+    a.call_count = item.result?.call_count
+    if (run.unit84) a.outputs84 = calls.map((c) => ({ ...c, fields: c.field_labels }))
+    a.inputs83 = calls.flatMap((c) =>
+      c.requests.slice(0, 4).flatMap((q) =>
+        Object.entries(q.values || {}).map(([name, value]) => {
+          const src = run.definition.nodes[a.job_id].api_connections?.find((l) => l.id === c.id)?.inputs[
+            name
+          ]
+          const origin = src?.shared || src?.result
+          const field = run.definition.nodes[a.job_id].inputs?.find((f) => f.id === src?.input)
+          return {
+            name: c.input_labels?.[name] || name,
+            value: Array.isArray(value) ? value.join(', ') : String(value ?? ''),
+            label: field?.trial_source
+              ? '단독 입력'
+              : src?.shared
+                ? '처음 입력'
+                : src?.result
+                  ? '조회 결과'
+                  : src?.input
+                    ? '수행 시 입력'
+                    : src?.table
+                      ? '표에서 가져옴'
+                      : '고정값',
+            from: run.definition.nodes[origin?.job_id]?.name,
+            api: c.name,
+          }
+        }),
+      ),
+    )
+  }
+}
+
+export async function loadPublication(bridge, proc, contracts, active, signal) {
+  const [ws, cat] = await Promise.all([
+    bridge.inspect(
+      'state',
+      { system_id: proc.system_id, workflow_id: proc.id, ...(active ? { run_id: active.id } : {}) },
+      signal,
+    ),
+    bridge.inspect('catalog', {}, signal).catch((e) => {
+      if (e.status === 401) throw e
+      return {}
+    }),
+  ])
+  if (ws.workflow?.published_version !== proc.version || !ws.workflow.published)
+    throw Error('게시된 판을 다시 확인하세요.')
+  const definition = ws.workflow.published
+  const ops = catalogForEditor(cat.api_catalog, contracts)
+  const p = openPlan84(definition, ops)
+  const supported = canRoute(definition, outline(definition).jobs) && definition.mode !== 'scheduled'
+  const canStart = canStartAt(ws.capabilities.start_access, proc.system_id)
+  // Attach visible labels only to this authorized detail, never to graph data cached for another user.
+  const detail = { ...proc }
+  if (supported) {
+    const jobs = proc.jobs.map((job) => {
+      const step = p.byId.get(job.id)
+      // Preserve the public navigation contract: no comparison operand or
+      // practice value enters the published graph for an internal operation.
+      const edges = stepsOut(p, job.id)
+      const outcomes = edges.map((edge) => ({
+        via: { ok: 'next', other: 'otherwise' }[edge.kind] || edge.kind,
+        caption: edge.text,
+        to: edge.to || '',
+        judge: !!edge.judge,
+        ...(edge.rule
+          ? {
+              rule: Number(edge.id.slice(5)) + 1,
+              field: edge.judge ? null : edge.rule.field,
+              connection_id: step.node.route?.connection_id,
+              onlyMatches: !!edge.rule.onlyMatches,
+              transfers: buildTransfer(p, step, edge),
+            }
+          : {}),
+      }))
+      if (job.outcomes) {
+        for (const edge of outcomes) {
+          const source = job.outcomes.find((o) => o.via === edge.via && o.rule === edge.rule)
+          if (!source) continue
+          if (!edge.judge && edge.via === 'match') {
+            const original =
+              proc.alias === 'shift' && proc.version === 1 && job.id === 'lookup' && job.op?.local
+            if (!original) edge.caption = outcomeTitle(source, proc, job)
+          }
+          if (edge.via === 'otherwise' && !edge.judge) edge.caption = outcomeTitle(source, proc, job)
+        }
+      }
+      return {
+        ...job,
+        outcomes,
+        review_source: step.node.review_source,
+        confirmation_note_required: !!step.node.confirmation_note_required,
+      }
+    })
+    detail.jobs = jobs
+    detail.byId = new Map(jobs.map((j) => [j.id, j]))
+    detail.stages = proc.stages.map((s) => ({ ...s, jobs: s.jobs.map((j) => detail.byId.get(j.id)) }))
+  }
+  return {
+    definition,
+    ops,
+    p,
+    proc: detail,
+    people: ws.people || [],
+    live: ws.run,
+    canStart,
+    supported,
+    revision: ws.workflow.revision,
+    factories: (ws.factories || []).filter((f) =>
+      canStartAt(ws.capabilities.start_access, proc.system_id, f.id),
+    ),
+  }
+}
+
+function selector(unit) {
+  return {
+    key: unit.key,
+    kind: unit.kind,
+    ...(unit.kind === 'api'
+      ? { connectionId: unit.connectionId }
+      : unit.kind === 'stage'
+        ? { entry: unit.entry }
+        : {}),
+  }
+}
+function trialValues(plan, source, inputs) {
+  // Deliberately copied into the private trial form. No historical row is
+  // supplied as evidence, and no value is written back to the live run.
+  const values = {}
+  for (const field of plan.fields) {
+    const prior = liveValue84(field, source)
+    values[field.id] = inputs[field.id] ?? prior?.value ?? source.inputs[field.id]
+  }
+  return values
+}
+
+function pendingFields(r) {
+  const key = r.path?.current
+  const node = r.definition.nodes[key]
+  if (!node || r.jobs[key].status === 'waiting_confirmation') return []
+  const used =
+    r.jobs[key].status === 'api_pending'
+      ? visible(r, r.jobs[key].current_attempt)?.result?.connections || []
+      : []
+  return (node.inputs || []).filter(
+    (f) =>
+      (f.scope || 'run') === 'run' &&
+      scopedInput84(f) &&
+      !used.some((c) => c.id === f.source?.api_connection_id),
+  )
+}
+export function resumePacket(run) {
+  const files = pendingFields(run)
+  const waiting = !files.length && !!decisions84(run)
+  return {
+    run,
+    unit: run.unit84,
+    trial: false,
+    waiting,
+    files,
+    paused: !waiting && !files.length,
+    issue: '',
+  }
+}
+export async function runSelection(bridge, base, cmd) {
+  const test = cmd.trial === true
+  const fromLive = test && cmd.from_live
+  const windowKey = test ? { try_window: (bridge.memory.tryWindow ??= newId('try')) } : {}
+  const load = async (id, trial = test) => {
+    const state = trial
+      ? await bridge.inspect('trial', { ...windowKey, published: true, run_id: id })
+      : await bridge.inspect('state', { run_id: id })
+    const r = trial ? state.try : state.run
+    if (!r || r.workflow_id !== cmd.workflow_id || r.id !== id) throw Error(stateMessage)
+    return r
+  }
+  const original = cmd.run_id ? await load(cmd.run_id, test && !fromLive) : null
+  if (
+    original &&
+    (original.revision !== cmd.revision || !original.can_write || original.status !== 'open')
+  )
+    throw Error(stateMessage)
+  let r = original
+  const mutate = async (action, data = {}) => {
+    const result = await bridge.submit({
+      action,
+      ...data,
+      ...windowKey,
+      run_id: r.id,
+      expected_revision: r.revision,
+    })
+    r = result.run || (await load(r.id))
+  }
+  if (cmd.action === 'finish84') {
+    if (!r || test || r.unit84 || r.path?.current) throw Error(stateMessage)
+    await mutate('close_run')
+    return { run: r, trial: false }
+  }
+  const full = !!original && !original.unit84 && !fromLive
+  const pick = original?.unit84 || cmd.pick
+  if (
+    original &&
+    !original.unit84 &&
+    (!canJoin84(base.p, pick, original) || cmd.version !== original.version)
+  )
+    throw Error(stateMessage)
+  const plan = original?.unit84 ? null : plan84(base.p, pick, original)
+  const unit = original?.unit84 || plan.unit
+  if (!original || fromLive) {
+    const current = fromLive ? plan84(base.p, { ...pick, entry: original.path.current }) : plan
+    if (fromLive && current.unit.entry !== original.path.current)
+      throw Error('현재 작업이나 API를 선택해 단독 시험하세요.')
+    const values = fromLive ? trialValues(current, original, cmd.inputs) : cmd.inputs
+    const error = validate84(current, values)
+    if (error) throw Error(error)
+    const inputs = Object.fromEntries(
+      current.fields
+        .filter((f) => values[f.id] !== undefined && values[f.id] !== '' && !scopedInput84(f))
+        .map((f) => [f.id, values[f.id]]),
+    )
+    const started = await bridge.submit({
+      action: 'start_scope',
+      workflow_id: cmd.workflow_id,
+      version: cmd.version,
+      expected_revision: base.revision,
+      pick: selector(current.unit),
+      inputs,
+      trial: test,
+      factory_id: cmd.factory_id || original?.factory_id || '',
+      ...windowKey,
+    })
+    r = started.run
+  } else if (full && !cmd.decision && !cmd.cancel && !cmd.attach && !cmd.resume) {
+    if (original.version !== cmd.version) throw Error(stateMessage)
+    const invalid = validate84(plan, cmd.inputs)
+    if (invalid) throw Error(invalid)
+    const inputs = Object.fromEntries(
+      plan.fields
+        .filter(
+          (f) =>
+            !scopedInput84(f) &&
+            cmd.inputs[f.id] !== undefined &&
+            JSON.stringify(cmd.inputs[f.id]) !== JSON.stringify(r.inputs[f.id]),
+        )
+        .map((f) => [f.id, cmd.inputs[f.id]]),
+    )
+    if (Object.keys(inputs).length) await mutate('save_inputs', { inputs: { ...r.inputs, ...inputs } })
+  }
+  const before = r.attempts.length
+  const start = r.path?.current
+  let waiting = false,
+    issue = '',
+    files = []
+  if (cmd.cancel) {
+    if (test || !r.unit84) throw Error(stateMessage)
+    await mutate('cancel_run', { reason: '단독 수행 중 담당자 취소' })
+  } else {
+    if (cmd.decision) {
+      const { key, ...data } = cmd.decision
+      if (!original || key !== start || unit.kind === 'api') throw Error(stateMessage)
+      const j = r.jobs[key]
+      await mutate('review_job', {
+        job_id: key,
+        ...data,
+        attempt_id: j.current_attempt,
+        result_revision: j.result_revision,
+      })
+      waiting = r.path.current === key
+    }
+    const seen = new Set()
+    while (!waiting && inside84(unit, r.path?.current)) {
+      const key = r.path.current
+      if (seen.has(key)) throw Error(stateMessage)
+      seen.add(key)
+      const node = r.definition.nodes[key]
+      const job = r.jobs[key]
+      if (!job.can_execute) {
+        issue = '배정된 담당자와 수행 권한을 확인하세요.'
+        break
+      }
+      const needed = pendingFields(r)
+      let confirmed = false
+      if (needed.length) {
+        // The file picker is bound to a real run, user, revision and current job.
+        // Never copy a file ID across a trial or forward a file to a skipped node.
+        if (cmd.attach?.key !== key) {
+          files = needed
+          break
+        }
+        const inputs = { ...r.inputs }
+        const other = entries(
+          cmd.attach.files,
+          needed.filter((f) => f.type !== 'files'),
+          'id',
+        )
+        for (const f of needed) {
+          if (f.type === 'files') {
+            const refs = cmd.attach.files[f.id] || []
+            if (!refs.length && f.required) throw Error('필수 파일을 첨부하세요.')
+            if (refs.length) inputs[f.id] = refs
+            else delete inputs[f.id]
+            if (f.purpose === 'analysis') confirmed = true
+          } else if (Object.hasOwn(other, f.id)) inputs[f.id] = other[f.id]
+          else delete inputs[f.id]
+        }
+        if (JSON.stringify(inputs) !== JSON.stringify(r.inputs)) await mutate('save_inputs', { inputs })
+        if (r.path.current !== key) throw Error(stateMessage)
+      }
+      if (!node.api_connections?.length || job.status === 'waiting_confirmation') {
+        waiting = true
+        break
+      }
+      if (unit.kind === 'api' && full && nextApi84(r, key) !== unit.connectionId)
+        throw Error(stateMessage)
+      const revision = r.revision
+      let failed = ''
+      try {
+        await bridge.submit({
+          action: 'execute_job',
+          job_id: key,
+          ...windowKey,
+          run_id: r.id,
+          expected_revision: revision,
+          ...(full && unit.kind === 'api' ? { connection_id: unit.connectionId } : {}),
+          ...(confirmed ? { confirm_file_send: true } : {}),
+        })
+      } catch (e) {
+        failed = e.message || '호출 결과를 다시 확인하세요.'
+      }
+      r = await load(r.id)
+      if (
+        r.revision === revision ||
+        (failed && !r.path.receipts.some((e) => e.job_id === key && e.via === 'fail'))
+      ) {
+        issue = failed || stateMessage
+        break
+      }
+      if (unit.kind === 'api') {
+        if (!full && r.path.current) issue = failed || '조회가 끝나지 않았습니다. 현재 결과를 확인하세요.'
+        break
+      }
+      if (r.jobs[key].status === 'waiting_confirmation') {
+        waiting = true
+        break
+      }
+      if (r.path.current === key) {
+        issue = failed || '호출 결과를 확인한 뒤 다시 시도하세요.'
+        break
+      }
+      if (unit.kind === 'job') break
+    }
+    if (!issue && r.unit84 && !r.path.current && !test) {
+      try {
+        await mutate('close_run')
+      } catch (e) {
+        issue = e.message || stateMessage
+      }
+    }
+  }
+  return {
+    run: r,
+    trial: test,
+    unit: r.unit84 || unit,
+    full,
+    waiting,
+    files,
+    paused: !!issue,
+    issue,
+    start,
+    added: r.attempts.length - before,
+  }
+}

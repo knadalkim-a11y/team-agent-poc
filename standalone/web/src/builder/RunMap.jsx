@@ -1,9 +1,11 @@
+import { Target86 } from '../Focus86.jsx'
+import { SideHead85 } from '../Inspector85.jsx'
 import { useMemo } from 'react'
-import { ChevronDown, PanelRightClose, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { useWork } from '../shared.jsx'
 import { availableJob, nextReadId, progressText } from '../actions.js'
 import { linksOf, makeKey } from '../connections/plan.js'
-import { otherBranches, project } from '../workbench/paths.js'
+import { graphReachable, project } from '../workbench/paths.js'
 import { statusName } from '../model.js'
 import Board from './Board.jsx'
 import { useFlow } from './Context.jsx'
@@ -28,11 +30,8 @@ export function traceRun(run, flow, p) {
       )?.node.id
   // Later alternatives stay pending on the server until a join is reached.
   // Distinguish them from upcoming work without changing any execution state.
-  const other = otherBranches(
-    p,
-    run.path?.current,
-    (key) => !outside.has(key) && run.jobs[key]?.status === 'pending',
-  )
+  const reachable = run.path?.current ? graphReachable(p, run.path.current) : null
+  const other = new Set()
   for (const { node } of flow.jobs) {
     const job = run.jobs[node.id]
     if (!job || outside.has(node.id)) continue
@@ -58,19 +57,29 @@ export function traceRun(run, flow, p) {
       }
     }
     if (availableJob(run, node.id)) next[node.id] = nextReadId(job, linksOf(node), current)
-    if (job.status === 'pending' && active !== node.id) continue
+    if (job.status === 'pending' && active !== node.id) {
+      if (reachable && !reachable.has(node.id)) other.add(node.id)
+      continue
+    }
     const key =
       receipt?.via === 'match'
         ? 'match' + (receipt.rule - 1)
         : { next: 'ok', otherwise: 'other', empty: 'empty', fail: 'fail', end: 'end' }[receipt?.via]
     jobs[node.id] = {
-      label: stale
-        ? '재검토'
-        : job.status === 'pending'
-          ? '지금 할 작업'
-          : job.status === 'waiting_confirmation'
-            ? '확인 필요'
-            : statusName(job.status),
+      label:
+        job.timeline?.at(-1)?.verdict === 'unchecked'
+          ? job.timeline.at(-1).label
+          : stale
+            ? '재검토'
+            : job.status === 'pending'
+              ? '지금 할 작업'
+              : job.status === 'waiting_confirmation'
+                ? job.timeline?.at(-1)?.held
+                  ? job.timeline.at(-1).label + ' · 보류'
+                  : '확인 필요'
+                : node.route?.judge && job.timeline?.length
+                  ? job.timeline.at(-1).label
+                  : statusName(job.status),
       pending: job.status !== 'completed',
       failed: ['failed', 'unknown', 'blocked'].includes(job.status),
       key,
@@ -117,30 +126,53 @@ function Launch({ kind, job, api, title, run, trace, busy }) {
   )
 }
 
-function Detail({ children, mode, selected, trace, onCurrent }) {
-  const { openPanel, phone, activeApi } = useFlow()
-  const label = activeApi ? activeApi.title : mode === 'stage' ? '이 단계만 수행' : '작업 상세'
+function Detail({ children, mode, selected, trace, onCurrent, run }) {
+  const { openPanel, activeApi, f } = useFlow()
+  const j = f.byJob[selected]
+  const stage = mode === 'stage'
+  const label = activeApi
+    ? 'API 수행'
+    : stage
+      ? '단계 수행'
+      : trace.active === selected
+        ? '현재 작업'
+        : '작업 상세'
   return (
-    <aside className="inspector79 liveDetail81" aria-label="선택한 작업">
-      <div className="liveHead81">
-        <b title={label}>{label}</b>
-        {trace.active && trace.active !== selected && (
-          <Btn onClick={onCurrent} kind="outline">
-            현재 작업
-          </Btn>
-        )}
-        <Btn
-          icon={phone ? ChevronDown : PanelRightClose}
-          label="작업 상세 닫기"
-          onClick={() => openPanel(false)}
-        />
-      </div>
+    <aside className="inspector79 liveDetail81 inspector85" aria-label="선택한 작업">
+      <SideHead85
+        type={activeApi ? 'api' : stage ? 'stage' : 'job'}
+        tag={label}
+        title={activeApi?.title || (j ? j.no + ' ' + j.job.title : '작업 상세')}
+        meta={j ? (activeApi ? j.no + ' ' + j.job.title : j.stage.title) : ''}
+        close={() => openPanel(false)}
+        closeLabel="작업 상세 닫기"
+        actions={
+          trace.active &&
+          trace.active !== selected && (
+            <Btn onClick={onCurrent} kind="outline">
+              현재 작업
+            </Btn>
+          )
+        }
+      />
+      <Target86 run={run} />
       <div className="aBody workDetail81">{children}</div>
     </aside>
   )
 }
 
-export function RunMap({ run, flow, pending, offline, focus, pick, selected, children, request }) {
+export function RunMap({
+  run,
+  flow,
+  alternate83,
+  pending,
+  offline,
+  focus,
+  pick,
+  selected,
+  children,
+  request,
+}) {
   const { data } = useWork()
   const p = useMemo(() => project(flow, [...data.contracts.values()]), [flow, data.contracts])
   const trace = useMemo(() => traceRun(run, flow, p), [run, flow, p])
@@ -161,6 +193,7 @@ export function RunMap({ run, flow, pending, offline, focus, pick, selected, chi
       <Board
         {...{ p, def: run.definition, selected, linkId: focus.api, request, choose }}
         supported
+        reading83={!!alternate83}
         locked
         trial={trace}
         issues={[]}
@@ -170,9 +203,17 @@ export function RunMap({ run, flow, pending, offline, focus, pick, selected, chi
         toolbar={<></>}
         live={{ controls: (props) => <Launch {...props} run={run} trace={trace} busy={pending} /> }}
       >
-        <Detail mode={focus.mode} selected={selected} trace={trace} onCurrent={() => pick(trace.active)}>
-          {children}
-        </Detail>
+        {alternate83 || (
+          <Detail
+            run={run}
+            mode={focus.mode}
+            selected={selected}
+            trace={trace}
+            onCurrent={() => pick(trace.active)}
+          >
+            {children}
+          </Detail>
+        )}
       </Board>
     </div>
   )

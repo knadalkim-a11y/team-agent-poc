@@ -1,3 +1,5 @@
+import { Inline83, Version83 } from './Inline83.jsx'
+import { HandoffReview } from './Clarity.jsx'
 import { useConfirmation } from './Confirmation'
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import {
@@ -20,7 +22,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { categories } from './model.js'
-import { useWork, Icon, Modal, Empty, SearchBox } from './shared.jsx'
+import { useWork, Icon, Empty, SearchBox } from './shared.jsx'
 import { useAction, useLoad, Wait, Message, Field } from './ActionUI.jsx'
 import {
   appendNode,
@@ -478,8 +480,67 @@ export function Editor({
   )
   return (
     <>
-      {!advanced ? (
+      {!advanced || publish ? (
         <Desk
+          reviewing={
+            publish && (
+              <Inline83
+                title="게시 검토"
+                tag={
+                  saved?.published_version ? '다음 ' + (saved.published_version + 1) + '판' : '첫 게시'
+                }
+                close={() => {
+                  if (!locks.pending) askPublish(null)
+                }}
+                footer={
+                  <>
+                    {' '}
+                    <div className="row">
+                      <span className="grow" />
+                      <button className="btn" onClick={() => askPublish(null)} disabled={request.pending}>
+                        돌아가기
+                      </button>
+                      <button
+                        className="btn primary"
+                        disabled={request.pending || !!publish.errors.length}
+                        onClick={() => request.run(post)}
+                      >
+                        게시하기
+                      </button>
+                    </div>
+                  </>
+                }
+              >
+                <div className="review83 aStack">
+                  {' '}
+                  <h3>{def.name}</h3>
+                  <p>
+                    {def.system_id} · {categories[def.category]} · {stages.length}단계 · {jobs.length}작업
+                  </p>
+                  {publish.errors.map((e, i) => (
+                    <p className="aMessage err" key={i}>
+                      {e}
+                    </p>
+                  ))}
+                  {publish.warnings.map((w, i) => (
+                    <p key={i}>{w}</p>
+                  ))}
+                  <p>
+                    새로 시작하는 업무부터 이 판을 사용합니다. 진행 중인 회차에는 기존 판이 유지됩니다.
+                  </p>
+                  <Version83
+                    def={def}
+                    previous={saved?.published}
+                    flow={flow}
+                    ops={ops}
+                    published={saved?.published_version}
+                  />
+                  <HandoffReview flow={flow} ops={ops} />
+                </div>
+              </Inline83>
+            )
+          }
+          fromHistory={action.origin83}
           {...{
             def,
             flow,
@@ -508,6 +569,7 @@ export function Editor({
           endGroup={endGroup}
           systems={data.managed_systems}
           initialLink={!!action.addApi}
+          initialPane={action.initialPane}
           selected={current}
           pick={select}
           consume={() => setNewApi(null)}
@@ -927,43 +989,6 @@ export function Editor({
             }
           }}
         />
-      )}
-      {publish && (
-        <Modal
-          title="게시 내용 확인"
-          close={() => {
-            if (!locks.pending) askPublish(null)
-          }}
-        >
-          <div className="aStack">
-            <h3>{def.name}</h3>
-            <p>
-              {def.system_id} · {categories[def.category]} · {stages.length}단계 · {jobs.length}작업
-            </p>
-            {publish.errors.map((e, i) => (
-              <p className="aMessage err" key={i}>
-                {e}
-              </p>
-            ))}
-            {publish.warnings.map((w, i) => (
-              <p key={i}>{w}</p>
-            ))}
-            <p>새로 시작하는 업무부터 이 판을 사용합니다. 진행 중인 회차에는 기존 판이 유지됩니다.</p>
-            <div className="row">
-              <span className="grow" />
-              <button className="btn" onClick={() => askPublish(null)} disabled={request.pending}>
-                돌아가기
-              </button>
-              <button
-                className="btn primary"
-                disabled={request.pending || !!publish.errors.length}
-                onClick={() => request.run(post)}
-              >
-                게시하기
-              </button>
-            </div>
-          </div>
-        </Modal>
       )}
     </>
   )

@@ -1,4 +1,7 @@
+import { Inline83 } from './Inline83.jsx'
+import { Status83, Outcome83 } from './Outcome83.jsx'
 import { useConfirmation } from './Confirmation'
+import { planForRun, countHint } from './impact.js'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import {
   ArrowLeft,
@@ -13,7 +16,7 @@ import {
   RefreshCw,
   ChevronRight,
 } from 'lucide-react'
-import { useWork, Modal, State, Icon } from './shared.jsx'
+import { useWork, State, Icon } from './shared.jsx'
 import { categories, closed, date } from './model.js'
 import { Banner, Road, Field, Wait, useLoad, useAction, Message } from './ActionUI.jsx'
 import {
@@ -163,7 +166,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           ...trialKey,
           ...(restart ? { run_id: prior.id } : {}),
         }
-      : { action: 'start_run', version: action.version, inputs: {} }
+      : { action: 'start_run', version: action.version, graph_run: true, inputs: {} }
     const current = await bridge.inspect('state', target)
     assertVersion(current.workflow, action)
     if (!trial && !canStartAt(current.capabilities.start_access, action.systemId, target.factory_id))
@@ -174,7 +177,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
       restart &&
       !(await ask(
         '시험을 다시 시작할까요?',
-        '이 창의 시험 내역을 지우고 저장한 초안으로 시작합니다. 실제 회차는 유지됩니다.',
+        '이 창의 시험 내역을 지우고 저장한 초안으로 시작합니다. 진행 중인 수행에는 영향이 없습니다.',
         '시험 다시 시작',
         true,
       ))
@@ -405,10 +408,10 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                   : trial
                     ? ws.workflow.draft_local
                       ? '제품의 고정 데이터로 시험합니다. 본인만 볼 수 있으며 팀의 실행 기록에 남지 않습니다.'
-                      : '본인만 볼 수 있는 시험 회차입니다. 실적에서 제외됩니다. 조회를 실행하면 실제 API를 호출합니다.'
+                      : '본인만 볼 수 있는 시험입니다. 조회 API를 호출하며 실행 기록에는 남지 않습니다.'
                     : ws.workflow.local
-                      ? '제품의 고정 데이터를 조회합니다. 결과와 판정은 팀의 실행 기록에 남습니다.'
-                      : '시작하면 새 회차가 기록됩니다. 도구 호출과 판정은 각 작업에서 진행합니다.'}
+                      ? '내장 데이터를 조회합니다. 결과와 판정은 팀의 실행 기록에 남습니다.'
+                      : '시작하면 새 회차가 기록됩니다. API 호출과 판정은 작업에서 진행합니다.'}
           </p>
           {existing && (
             <p className="aHint">
@@ -466,7 +469,6 @@ function Run(props) {
   const ask = useConfirmation()
   const { action, locks, run, flow, request, send, edit, finish, read, trial, offline } = props
   const { Header, data } = useWork()
-  const proc = !trial && data.byId.get(run.workflow_id)
   const { stages, jobs } = flow
   const progress = run.progress
   const initial =
@@ -479,7 +481,6 @@ function Run(props) {
   const [reader, show] = useState(false)
   const [ending, end] = useState('')
   const [reason, setReason] = useState('')
-  const road = useRef()
   const pathBar = useRef()
   useEffect(() => {
     const el = pathBar.current
@@ -493,7 +494,9 @@ function Run(props) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [run.path?.current, run.path?.receipts?.length])
+  const road = useRef()
   const selected = jobs.find((j) => j.node.id === jid) || initial
+  const proc = data.byId.get(run.workflow_id)
   const map = canRoute(run.definition, jobs) && jobs.length > 0
   const [target, setTarget] = useState({ mode: 'job', api: '' })
   const stageOnly = map && target.mode === 'stage'
@@ -522,7 +525,7 @@ function Run(props) {
           last.name +
           (run.path ? '까지 선택되는 경로에서 최대 ' : '까지 ') +
           plan.length +
-          '개 작업의 API를 실제로 조회합니다. ' +
+          '개 작업을 순서대로 수행합니다. ' +
           (last.wait ? '마지막 결과는 담당자가 확인해야 합니다. ' : '') +
           '조회 실패나 권한 변경이 있으면 멈춥니다.',
         '연속 조회 시작',
@@ -546,6 +549,24 @@ function Run(props) {
             throw Error('현재 상태를 확인한 후 다시 실행하세요.')
           setId(item.id)
           focusAttempt('')
+          if (i > 0) {
+            const batch = planForRun(live, live.definition.nodes[item.id], [
+              ...data.contracts.values(),
+            ]).filter((v) => (v.matching != null && v.selected > 1) || v.sent > 1 || v.requests > 1)
+            if (
+              batch.length &&
+              !(await ask(
+                '다음 조회 범위를 확인하세요',
+                batch.map((v) => v.title + ' · ' + countHint(v)).join(' / '),
+                '확인 후 조회',
+              ))
+            ) {
+              request.setNotice(
+                '이 작업에서 연속 조회를 멈췄습니다. 전달값을 확인하고 이어서 수행하세요.',
+              )
+              return
+            }
+          }
           setSequence({ index: i + 1, total: plan.length })
           const { attempt, current } = await send({ action: 'execute_job', job_id: item.id }, live)
           const saved = current?.jobs?.[item.id]
@@ -619,13 +640,91 @@ function Run(props) {
     if (!trial)
       finish(
         { space: 'records', run: run.id, job: jid },
-        ending === 'close_run' ? '업무를 마쳤습니다.' : '업무 취소를 기록했습니다.',
+        ending === 'close_run'
+          ? '회차 종료 · ' + (run.outcome?.label || '완료')
+          : '업무 취소를 기록했습니다.',
       )
     else edit()
   }
   useEffect(() => {
     road.current?.querySelector('[aria-current=step]')?.scrollIntoView({ block: 'nearest' })
   }, [jid])
+  const reading83 = reader ? (
+    <Inline83 title={'GSOP · ' + run.definition.name} large close={() => show(false)}>
+      <div className="aStack">
+        {stages.map((s) => (
+          <section key={s.node.id} className="aList">
+            <h3>
+              {s.no}단계 · {s.node.name}
+            </h3>
+            <p>{s.node.instructions || s.node.description}</p>
+            {s.items.map((j) => (
+              <button
+                className="jump"
+                key={j.node.id}
+                onClick={() => {
+                  show(false)
+                  pick(j.node.id)
+                }}
+              >
+                <span>
+                  <b>
+                    {j.no} {j.node.name}
+                  </b>
+                  <small>{j.node.instructions || j.node.description}</small>
+                  {j.node.manual_outputs?.length > 0 && (
+                    <small>직접 확인 · {j.node.manual_outputs.join(' · ')}</small>
+                  )}
+                  {j.node.completion?.rule && <small>완료 기준 · {j.node.completion.rule}</small>}
+                </span>
+                <ChevronRight size={15} />
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
+    </Inline83>
+  ) : ending ? (
+    <Inline83
+      title={ending === 'close_run' ? '수행 마치기' : '수행 취소'}
+      close={() => {
+        if (!locks.pending) end('')
+      }}
+    >
+      <div className="aStack">
+        <b>{run.definition.name}</b>
+        {ending === 'close_run' && <Outcome83 run={run} />}
+        {ending === 'close_run' ? (
+          <p>
+            {allExcluded
+              ? '모든 작업이 수행 조건에서 제외되었습니다. 제외 내역을 남기고 이번 회차를 마칠까요?'
+              : run.outcome?.state === 'incomplete'
+                ? '남은 작업과 확인하지 못한 사유를 기록할까요?'
+                : '확인한 결과를 실행 기록에 남길까요?'}
+          </p>
+        ) : (
+          <Field label="취소 사유" rows={3} value={reason} change={setReason} />
+        )}
+        <Message state={request} />
+        <div className="row">
+          <button className="btn" disabled={request.pending} onClick={() => end('')}>
+            돌아가기
+          </button>
+          <button
+            className="btn primary"
+            disabled={offline || request.pending || (ending === 'cancel_run' && !reason.trim())}
+            onClick={() => request.run(close)}
+          >
+            {ending === 'close_run'
+              ? run.outcome?.state === 'incomplete'
+                ? run.outcome.label + '으로 마치기'
+                : '마치기'
+              : '취소 기록'}
+          </button>
+        </div>
+      </div>
+    </Inline83>
+  ) : null
   const task = selected && (
     <Task
       key={jid}
@@ -645,7 +744,14 @@ function Run(props) {
       <Header
         title={trial ? '초안 시험' : finished ? '수행 결과' : !run.can_write ? '회차 조회' : '업무 수행'}
       >
-        <button className="btn" disabled={request.pending} onClick={() => show(true)}>
+        <button
+          className="btn"
+          disabled={request.pending}
+          onClick={() => {
+            end('')
+            show(!reader)
+          }}
+        >
           <BookOpen size={15} />
           GSOP<span className="aWide"> 읽기</span>
         </button>
@@ -657,7 +763,10 @@ function Run(props) {
           <button
             className="btn primary"
             disabled={offline || request.pending || locks.dirty}
-            onClick={() => end('close_run')}
+            onClick={() => {
+              show(false)
+              end('close_run')
+            }}
           >
             수행 마치기
           </button>
@@ -683,7 +792,7 @@ function Run(props) {
           title={run.definition.name}
         >
           <div className="row">
-            <State value={run.status} />
+            {complete || finished ? <Status83 run={run} /> : <State value={run.status} />}
             <Icon
               label="회차 새로고침"
               disabled={request.pending}
@@ -695,7 +804,10 @@ function Run(props) {
               <button
                 className="link aCancel"
                 disabled={offline || locks.dirty || request.pending}
-                onClick={() => end('cancel_run')}
+                onClick={() => {
+                  show(false)
+                  end('cancel_run')
+                }}
               >
                 수행 취소
               </button>
@@ -714,23 +826,28 @@ function Run(props) {
               return (
                 <button className="link" key={r.job_id} onClick={() => pick(r.job_id)}>
                   {job?.no} <span className="pathSourceName">{job?.node.name}</span>
-                  <small>
-                    {r.via === 'match'
-                      ? outcomeTitle(
-                          r,
-                          proc?.version === run.version ? proc : null,
-                          proc && proc.byId.get(r.job_id),
-                          true,
-                        )
-                      : {
-                          fail: '호출 실패',
-                          empty: '결과 없음',
-                          otherwise: '그 외 결과',
-                          end: '종료',
-                          next: '완료',
-                          private: '처리됨',
-                        }[r.via]}
-                  </small>{' '}
+                  {r.via !== 'end' && (
+                    <small>
+                      {(r.via === 'match' && !job?.node?.route?.judge
+                        ? outcomeTitle(
+                            { ...r, caption: null },
+                            proc?.version === run.version ? proc : null,
+                            proc?.byId.get(r.job_id),
+                            true,
+                          )
+                        : r.caption) ||
+                        (r.via === 'match'
+                          ? '조건 ' + r.rule + ' 일치'
+                          : {
+                              fail: '호출 실패',
+                              empty: '결과 없음',
+                              otherwise: '그 외 결과',
+                              end: '종료',
+                              next: '완료',
+                              private: '처리됨',
+                            }[r.via])}
+                    </small>
+                  )}{' '}
                   →
                 </button>
               )
@@ -744,7 +861,15 @@ function Run(props) {
             ) : run.path.unavailable ? (
               <strong>선택한 작업의 공장 조건을 확인하세요.</strong>
             ) : (
-              <strong>{progress.remaining ? '확인 필요' : '여기서 종료'}</strong>
+              <strong>
+                {progress.remaining
+                  ? '확인 필요'
+                  : trial
+                    ? '시험 완료'
+                    : run.outcome?.state === 'incomplete'
+                      ? run.outcome.label + ' · 사유 확인'
+                      : '수행 마치기 대기'}
+              </strong>
             )}
           </div>
         )}
@@ -758,6 +883,7 @@ function Run(props) {
             {...{ run, flow, request, pick, offline }}
             pending={request.pending}
             focus={target}
+            alternate83={reading83}
             selected={jid}
           >
             {task}
@@ -829,81 +955,11 @@ function Run(props) {
                   </option>
                 ))}
               </select>
-              {task}
+              {reading83 || task}
             </div>
           </div>
         )}
       </div>
-      {reader && (
-        <Modal title={'GSOP · ' + run.definition.name} large close={() => show(false)}>
-          <div className="aStack">
-            {stages.map((s) => (
-              <section key={s.node.id} className="aList">
-                <h3>
-                  {s.no}단계 · {s.node.name}
-                </h3>
-                <p>{s.node.instructions || s.node.description}</p>
-                {s.items.map((j) => (
-                  <button
-                    className="jump"
-                    key={j.node.id}
-                    onClick={() => {
-                      show(false)
-                      pick(j.node.id)
-                    }}
-                  >
-                    <span>
-                      <b>
-                        {j.no} {j.node.name}
-                      </b>
-                      <small>{j.node.instructions || j.node.description}</small>
-                      {j.node.manual_outputs?.length > 0 && (
-                        <small>직접 확인 · {j.node.manual_outputs.join(' · ')}</small>
-                      )}
-                      {j.node.completion?.rule && <small>완료 기준 · {j.node.completion.rule}</small>}
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
-                ))}
-              </section>
-            ))}
-          </div>
-        </Modal>
-      )}
-      {ending && (
-        <Modal
-          title={ending === 'close_run' ? '수행 마치기' : '수행 취소'}
-          close={() => {
-            if (!locks.pending) end('')
-          }}
-        >
-          <div className="aStack">
-            <b>{run.definition.name}</b>
-            {ending === 'close_run' ? (
-              <p>
-                {allExcluded
-                  ? '모든 작업이 수행 조건에서 제외되었습니다. 제외 내역을 남기고 이번 회차를 마칠까요?'
-                  : '완료한 작업의 판정과 결과를 기록하고 이번 회차를 마칠까요?'}
-              </p>
-            ) : (
-              <Field label="취소 사유" rows={3} value={reason} change={setReason} />
-            )}
-            <Message state={request} />
-            <div className="row">
-              <button className="btn" disabled={request.pending} onClick={() => end('')}>
-                돌아가기
-              </button>
-              <button
-                className="btn primary"
-                disabled={offline || request.pending || (ending === 'cancel_run' && !reason.trim())}
-                onClick={() => request.run(close)}
-              >
-                {ending === 'close_run' ? '마치기' : '취소 기록'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </>
   )
 }

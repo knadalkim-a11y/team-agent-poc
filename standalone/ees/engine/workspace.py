@@ -13,7 +13,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .. import training
-from . import attachments, connections, routing, tables
+from . import attachments, connections, reviews, routing, tables
 from .api_binding import binding_errors, binding_shape, retired_binding_errors
 from .authoring import WorkflowError, _fail, _hash, _now, _resolve, _value
 from .definition import (
@@ -103,7 +103,12 @@ def _order_edges(definition, job_id, conditions):
     edges = {gate} if gate else set()
     ref = definition["nodes"][job_id].get("review_source")
     origin = ref.get("job_id") if isinstance(ref, dict) else None
-    if isinstance(origin, str) and origin != job_id and origin in definition["nodes"]:
+    if (
+        isinstance(origin, str)
+        and origin != job_id
+        and origin in definition["nodes"]
+        and not ref.get("whenMissing")
+    ):
         edges.add(origin)
     if conditions:
         # A valid binding can rely on implicit order without declaring a second
@@ -1133,7 +1138,12 @@ class WorkspaceMixin:
             supplied = _try_window_hash(body)
             if not isinstance(stored, str) or not supplied or not hmac.compare_digest(stored, supplied):
                 _run_not_found()
-            self._work_definition(db, actor, groups, row["workflow_id"], True)
+            if json.loads(row["snapshot"])["try"].get("published"):
+                if row["owner"] != _value(actor, "id"):
+                    _run_not_found()
+                self._work_authorize_scope(db, actor, groups, row["system_id"], row["factory_id"], "participant")
+            else:
+                self._work_definition(db, actor, groups, row["workflow_id"], True)
         return row
 
     @staticmethod
@@ -1235,7 +1245,7 @@ class WorkspaceMixin:
             sources[key] = {"scope": "run", "revision": run["revision"]}
         return values, sources
 
-    def _work_effective_inputs(self, job, values, sources):
+    def _work_effective_inputs(self, job, values, sources, nodes):
         """Give each displayed or executed job its own inputs, including mutable lists."""
         if not job or job.get("type") != "j":
             _fail("job_not_found", "작업을 찾지 못했습니다.")
@@ -1248,7 +1258,7 @@ class WorkspaceMixin:
         )
         inputs = {
             field["id"]: deepcopy(values[field["id"]])
-            for field in job.get("inputs", [])
+            for field in (*job.get("inputs", []), *routing.shared_fields(nodes, job))
             if field["id"] in values
             and (field.get("scope") != "factory" or sources[field["id"]]["scope"] == "factory")
         }
@@ -1263,7 +1273,9 @@ class WorkspaceMixin:
         saved = json.loads(run["snapshot"])
         definition = saved["definition"]
         job = definition["nodes"].get(job_id)
-        effective = self._work_effective_inputs(job, *self._work_run_inputs(db, run, read=read))
+        effective = self._work_effective_inputs(
+            job, *self._work_run_inputs(db, run, read=read), definition["nodes"]
+        )
         reference = deepcopy(job.get("tool_reference"))
         if job.get("api_binding"):
             binding = job["api_binding"]
@@ -1579,7 +1591,7 @@ class WorkspaceMixin:
         errors = self._work_input_errors(
             db,
             snapshot["definition"],
-            job.get("inputs", []),
+            [*job.get("inputs", []), *routing.shared_fields(snapshot["definition"]["nodes"], job)],
             snapshot["inputs"],
             options_snapshot=options_snapshot,
             run_id=run_id,
@@ -1660,7 +1672,7 @@ class WorkspaceMixin:
                 deps.update(node.get("children", []))
         return jobs
 
-    def _work_finish_attempt(self, db, attempt_id, status, result):
+    def _work_finish_attempt(self, db, attempt_id, status, result, *, require_review=False):
         if status not in (
             "succeeded",
             "failed",
@@ -1677,10 +1689,22 @@ class WorkspaceMixin:
         if not row or row["status"] != "running":
             _fail("attempt_finished", "이미 기록된 실행 결과는 바꿀 수 없습니다.")
         job = json.loads(row["snapshot"])["job"]
+        # Only an explicitly configured zero-row jump may bypass an API
+        # review. Legacy publications retain their existing confirmation gate.
+        skip_review = (
+            job.get("route", {}).get("emptyMode") == "jump"
+            and status == "succeeded"
+            and result.get("status") == "succeeded"
+            and result.get("completeness") in ("complete", "empty")
+            and reviews.lookup_empty(job, result)
+        )
         state = (
             (
                 "waiting_confirmation"
-                if job.get("human_confirmation", True)
+                # A human submission is itself a review, including on an
+                # older manual job with a disabled post-API confirmation.
+                if require_review
+                or (job.get("human_confirmation", True) and not skip_review)
                 or job.get("result_block") == "item_verdict"
                 or (job.get("mode") == "ai" and job.get("result_block") == "ai_review")
                 else "completed"
@@ -1845,7 +1869,7 @@ class WorkspaceMixin:
             else:
                 if live is None:
                     live = self._work_run_inputs(db, row, read=read)
-                inputs[key] = self._work_effective_inputs(definition["nodes"][key], *live)
+                inputs[key] = self._work_effective_inputs(definition["nodes"][key], *live, definition["nodes"])
         return inputs
 
     def _work_run_view(self, db, actor, groups, row, evidence_access=None, *, read=None):
@@ -1871,6 +1895,14 @@ class WorkspaceMixin:
         value["inputs"] = json.loads(value["inputs"])
         snapshot = json.loads(value.pop("snapshot"))
         value.update(snapshot)
+        if (unit := value.get("unit84", {})).get("kind") == "api":
+            connection = value["definition"]["nodes"][unit["key"]]["api_connections"][0]
+            try:
+                self.api_catalog.resolve(
+                    db, connection["operation_id"], connection["version"], groups=groups, evidence=True
+                )
+            except WorkflowError:
+                unit["title"] = "API"
         value.pop("base_conditions", None)
         trying = _is_try(row)
         if trying:
@@ -1945,7 +1977,9 @@ class WorkspaceMixin:
             job["deadline"] = effective["deadline"]
             job["settings_sources"] = effective["settings_sources"]
             job["missing_inputs"] = input_errors(
-                node.get("inputs", []), effective["inputs"], options_snapshot=prior.get("options")
+                [*node.get("inputs", []), *routing.shared_fields(definition["nodes"], node)],
+                effective["inputs"],
+                options_snapshot=prior.get("options"),
             )
             job["result_stale"] = bool(
                 not closed
@@ -1987,6 +2021,7 @@ class WorkspaceMixin:
                 and bool(current_decisions)
                 and all(item["verdict"] == "completed" for item in current_decisions),
             }
+        reviews.present(value, jobs, by_attempt)
         value["jobs"], value["attempts"] = jobs, attempts
         value["progress"] = {
             "completed": sum(item["status"] == "completed" for item in jobs.values()),
@@ -2003,6 +2038,7 @@ class WorkspaceMixin:
             - value["progress"].get("handled", 0)
         )
         if trying:
+            value["trial"] = True
             started = bool(attempts or value["inputs"] or any(job["decisions"] for job in jobs.values()))
             value["try"] = {
                 "draft_hash": binding.get("draft_hash"),
@@ -2736,7 +2772,14 @@ class WorkspaceMixin:
                 if body.get("run_id")
                 else set()
             )
-            if action in ("decide", "confirm_verdicts", "amend_items", "confirm_list", "save_review_draft"):
+            if action in (
+                "review_job",
+                "decide",
+                "confirm_verdicts",
+                "amend_items",
+                "confirm_list",
+                "save_review_draft",
+            ):
                 with self._db() as db:
                     run = self._work_run(db, actor, groups, body.get("run_id"))
                     job = db.execute(
@@ -2752,7 +2795,7 @@ class WorkspaceMixin:
                     await self._work_check_evidence(actor, dict(attempt))
             options_snapshot = (
                 await self._work_resolve_job_options(actor, body.get("run_id"), body.get("job_id"))
-                if action in ("human_confirm", "amend_items", "confirm_list")
+                if action in ("review_job", "human_confirm", "amend_items", "confirm_list")
                 else {}
             )
             publication_errors = []
@@ -3271,9 +3314,17 @@ class WorkspaceMixin:
                 "published_version": version,
                 "draft_hash": draft_hash,
             }
-        if action in ("start_run", "run_start"):
+        if action in ("start_run", "run_start", "start_scope"):
             row = self._work_definition(db, actor, groups, body.get("workflow_id"))
             requested = body.get("version")
+            unit = action == "start_scope"
+            test = unit and body.get("trial") is True
+            if unit and (
+                type(requested) is not int
+                or requested != row["published_version"]
+                or type(body.get("trial", False)) is not bool
+            ):
+                _fail("publication_changed", "게시된 판이 바뀌었습니다. 절차를 다시 선택하세요.")
             # Saving a draft no longer publishes (mock 21), so a save must not make
             # other screens' starts fail: a start naming the current published
             # version does not depend on the draft revision. Publishing or
@@ -3330,11 +3381,14 @@ class WorkspaceMixin:
             # BEGIN IMMEDIATE covers both this check and INSERT. Retries with the
             # same request ID already returned their receipt. Never expose a run
             # or factory the caller may not be allowed to read.
-            if db.execute(
-                "SELECT 1 FROM work_runs WHERE workflow_id=? AND mode<>'try' "
-                "AND status NOT IN ('completed','cancelled') LIMIT 1",
-                (row["id"],),
-            ).fetchone():
+            if (
+                not test
+                and db.execute(
+                    "SELECT 1 FROM work_runs WHERE workflow_id=? AND mode<>'try' "
+                    "AND status NOT IN ('completed','cancelled') LIMIT 1",
+                    (row["id"],),
+                ).fetchone()
+            ):
                 _fail(
                     "factory_run_active" if factory_id else "system_run_active",
                     "이미 진행 중인 절차입니다. 업무 절차에서 진행 상황을 확인해 주세요.",
@@ -3343,17 +3397,6 @@ class WorkspaceMixin:
             # only, so do not validate, adopt, or persist that obsolete input.
             sharing = {"group_ids": []}
             inputs = body.get("inputs", {})
-            fields = {
-                field["id"]: field
-                for node in definition["nodes"].values()
-                for field in node.get("inputs", [])
-                if field.get("scope", "run") == "run"
-            }
-            if not isinstance(inputs, dict):
-                _fail("invalid_inputs", "이번 입력 형식을 확인해 주세요.")
-            errors = self._work_input_errors(db, definition, list(fields.values()), inputs, False)
-            if errors:
-                _fail("invalid_inputs", "\n".join(errors))
             attributes = json.loads(factory["attributes"]) if factory else {}
             attributes["factory_id"] = factory_id
             conditions = _factory_condition_results(definition, attributes)
@@ -3363,7 +3406,6 @@ class WorkspaceMixin:
                 "factory": dict(factory) | {"attributes": attributes} if factory else None,
                 "condition_results": conditions,
             }
-            routing.start(snapshot)
             key = str(uuid4())
             mode = definition.get("mode", "on_demand")
             if training.data_sources(definition) == {"local"}:
@@ -3371,6 +3413,31 @@ class WorkspaceMixin:
             api_errors = binding_errors(self, db, groups, definition)
             if api_errors:
                 _fail("execution_not_ready", "\n".join(api_errors))
+            if unit:
+                inputs = routing.published_scope(self, db, groups, snapshot, body.get("pick"), inputs)
+                if test:
+                    self._work_sweep_tries_inline(db)
+                    snapshot["try"] = {
+                        "window": self._work_try_window(body),
+                        "published": True,
+                        "touched_at": self._work_clock_text(),
+                    }
+            else:
+                if body.get("graph_run") is True:
+                    snapshot["graph_run"] = True
+                routing.start(snapshot)
+            fields = {
+                field["id"]: field
+                for node in definition["nodes"].values()
+                if not unit or node["id"] in snapshot["unit84"]["keys"]
+                for field in node.get("inputs", [])
+                if field.get("scope", "run") == "run"
+            }
+            if not isinstance(inputs, dict):
+                _fail("invalid_inputs", "이번 입력 형식을 확인해 주세요.")
+            errors = self._work_input_errors(db, definition, list(fields.values()), inputs, False)
+            if errors:
+                _fail("invalid_inputs", "\n".join(errors))
             active_definition = {
                 "nodes": {
                     job_id: node
@@ -3392,7 +3459,7 @@ class WorkspaceMixin:
             if body.get("mode", mode) != mode:
                 _fail("invalid_mode", "게시된 실행 방식을 사용해 주세요.")
             db.execute(
-                "INSERT INTO work_runs VALUES(?,?,?,?,?,?,?,?,'open',1,?,?,?,?,NULL)",
+                "INSERT INTO work_runs VALUES(?,?,?,?,?,?,?,?,?,1,?,?,?,?,NULL)",
                 (
                     key,
                     row["id"],
@@ -3401,7 +3468,8 @@ class WorkspaceMixin:
                     factory_id,
                     actor_id,
                     _dump(sharing),
-                    mode,
+                    "try" if test else mode,
+                    "cancelled" if test else "open",
                     _dump(inputs),
                     _dump(snapshot),
                     now,
@@ -3418,7 +3486,11 @@ class WorkspaceMixin:
                             key,
                             job_id,
                             status,
-                            "공장 조건 미충족"
+                            routing.OUTSIDE
+                            if test and unit and job_id not in snapshot["unit84"]["keys"]
+                            else "수행 범위 밖"
+                            if unit and job_id not in snapshot["unit84"]["keys"]
+                            else "공장 조건 미충족"
                             if condition is False
                             else "공장 속성 확인 필요"
                             if condition is None
@@ -3443,6 +3515,7 @@ class WorkspaceMixin:
             "save_inputs",
             "claim_task",
             "human_confirm",
+            "review_job",
             "decide",
             "confirm_verdicts",
             "close_run",
@@ -3561,7 +3634,11 @@ class WorkspaceMixin:
                     {actor_id} if assignee.get("kind") == "user" else groups
                 ):
                     _fail("assignee_required", "배정된 담당자 또는 그룹만 처리할 수 있습니다.")
-                if action == "confirm_verdicts":
+                if action == "review_job":
+                    reviews.record(
+                        self, db, actor, groups, row, job, node, body, options_snapshot, evidence_access
+                    )
+                elif action == "confirm_verdicts":
                     current = db.execute(
                         "SELECT * FROM work_attempts WHERE id=?", (job["current_attempt"],)
                     ).fetchone()
@@ -3992,7 +4069,11 @@ class WorkspaceMixin:
             }
         _fail("unknown_command", "지원하지 않는 업무 명령입니다.")
 
-    def _work_decide(self, db, actor, run, job, node, body):
+    def _work_decide(self, db, actor, run, job, node, body, *, graph_review=False):
+        if not graph_review and (
+            node.get("route", {}).get("judge") or node.get("review_source", {}).get("whenMissing") == "note"
+        ):
+            _fail("review_required", "담당자 확인에서 근거와 판정을 함께 기록하세요.")
         if not job["current_attempt"]:
             _fail("result_revision_conflict", "현재 결과를 다시 확인한 뒤 판정해 주세요.")
         attempt = db.execute("SELECT * FROM work_attempts WHERE id=?", (job["current_attempt"],)).fetchone()
@@ -4035,7 +4116,10 @@ class WorkspaceMixin:
             _fail("evidence_access_required", "본인 권한으로 근거를 다시 조회한 뒤 판정해 주세요.")
         verdict = body.get("verdict")
         item_id = body.get("item_id", "job")
-        if verdict not in ("completed", "failed", "unknown", "action_required") or not _id(item_id):
+        incomplete = graph_review and verdict == "unchecked"
+        if (not incomplete and verdict not in ("completed", "failed", "unknown", "action_required")) or not _id(
+            item_id
+        ):
             _fail("invalid_verdict", "판정의 업무 의미와 항목 ID를 확인해 주세요.")
         note = str(body.get("note", ""))[:4000]
         if node.get("confirmation_note_required") and (not isinstance(body.get("note"), str) or not note.strip()):
@@ -4090,6 +4174,8 @@ class WorkspaceMixin:
                 # inferred from a user-edited list becoming empty.
                 message = "0건 확인" if result.get("completeness") == "empty" else "맞는 문서 없음 · 0개 선택"
                 note = message + ("\n" + note[:3900] if note and note != message else "")
+        if incomplete:
+            required = {"job"}
         if node.get("result_block") == "item_verdict" and items:
             if item_id not in {str(item["id"]) for item in items if isinstance(item, dict) and "id" in item}:
                 _fail("item_not_found", "현재 결과의 항목을 선택해 주세요.")
@@ -4168,15 +4254,16 @@ class WorkspaceMixin:
             state = (
                 "completed"
                 if meanings == {"completed"}
+                or (graph_review and node.get("route", {}).get("judge") and meanings == {"action_required"})
                 else "failed"
-                if "failed" in meanings
+                if "failed" in meanings or incomplete
                 else "unknown"
                 if "unknown" in meanings
                 else "waiting_input"
             )
             if attempt["status"] == "partial" and state == "completed" and not shared_empty_selection:
                 state = "partial"
-        reason = job["reason"]
+        reason = "unverified" if incomplete else job["reason"]
         if (
             state == "completed"
             and isinstance(node.get("completion"), dict)
@@ -4228,7 +4315,8 @@ class WorkspaceMixin:
             binding = json.loads(row["snapshot"]).get("try") or {}
             stored = binding.get("window")
             if (
-                isinstance(stored, str)
+                not binding.get("published")
+                and isinstance(stored, str)
                 and hmac.compare_digest(stored, window)
                 and binding.get("scope") == body.get("trial_scope")
             ):
@@ -4512,7 +4600,7 @@ class WorkspaceMixin:
             old = self._work_try_gate(
                 db, actor, groups, self._work_run(db, actor, groups, body.get("run_id"), write=True), body
             )
-            if not _is_try(old):
+            if not _is_try(old) or json.loads(old["snapshot"])["try"].get("published"):
                 _run_not_found()
             row = self._work_definition(db, actor, groups, old["workflow_id"], True)
             if body.get("workflow_id") not in (None, "", row["id"]) or body.get("system_id") not in (
@@ -4566,6 +4654,24 @@ class WorkspaceMixin:
                 _fail("invalid_command", "업무 명령을 확인해 주세요.")
             _public(body)
             window = self._work_try_window(body)
+            if body.get("published") is True:
+                # Published probes are scoped to the current participant and
+                # window. This branch never reads or serializes a draft.
+                def probe(db, actor, groups):
+                    row = db.execute(
+                        "SELECT * FROM work_runs WHERE id=? AND mode='try'", (body.get("run_id"),)
+                    ).fetchone()
+                    if not row or not json.loads(row["snapshot"])["try"].get("published"):
+                        _run_not_found()
+                    return self._work_try_gate(db, actor, groups, row, body)
+
+                with self._db() as db:
+                    found = probe(db, actor, groups)
+                access = await self._work_evidence_access(actor, groups, found["id"])
+                actor, _, groups = await self._work_actor(actor)
+                with self._db() as db:
+                    row = probe(db, actor, groups)
+                    return {"ok": True, "try": self._work_run_view(db, actor, groups, row, access)}
             with self._db() as db:
                 _, found = self._work_try_lookup(db, actor, groups, body, window)
             evidence_access = await self._work_evidence_access(actor, groups, found["id"]) if found else set()

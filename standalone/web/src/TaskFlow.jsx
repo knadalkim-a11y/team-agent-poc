@@ -205,7 +205,7 @@ function FlowStep({
           </button>
         )}
         {selected && (
-          <button className="stepDetail" aria-label="작업 상세" aria-haspopup="dialog" onClick={detail}>
+          <button className="stepDetail" aria-label="작업 상세" onClick={detail}>
             <span>상세</span>
             <ChevronRight size={14} />
           </button>

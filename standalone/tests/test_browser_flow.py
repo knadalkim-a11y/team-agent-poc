@@ -1,6 +1,7 @@
 """Exercise the 78 editor, dry runs and scoped live reads against the packaged FastAPI application."""
 
 import json
+import re
 
 import pytest
 from playwright.sync_api import expect
@@ -122,12 +123,13 @@ def test_job_scope_in_browser(app, provider):
     assert not hits
     button(page, "편집으로 돌아가기", ".trial81")
     button(page, "시험 기록")
-    expect(page.locator("dialog")).to_contain_text("결과 전달 0개")
-    expect(page.locator("dialog")).not_to_contain_text("E104")
-    expect(page.locator("dialog")).not_to_contain_text("EQ-0007")
+    expect(page.locator(".replace83")).to_contain_text("결과 전달 0개")
+    expect(page.locator(".replace83")).not_to_contain_text("E104")
+    expect(page.locator(".replace83")).not_to_contain_text("EQ-0007")
     screenshot(page, "flow-history")
-    button(page, "닫기", "dialog")
+    button(page, "닫기", ".replace83")
     page.locator('[data-job="2.1"] .job81').click()
+    page.locator(".draftWalk83 summary").click()
     button(page, "실제 조회 준비", ".trial81")
     button(page, "시험 시작")
     expect(page.get_by_label("설비 ID *")).to_have_value("")
@@ -147,7 +149,7 @@ def test_editor_and_confirmation(app, provider):
     base, hits = provider
     service = open_76(page, server, base)
     edit(page, branch(page, service))
-    page.locator(".toNext80").click()
+    page.locator(".routeSummary85").click()
     page.get_by_label("조건 1 비교값").fill("주의")
     expect(page.locator(".board79")).to_contain_text("가동 상태 = 주의")
     button(page, "초안 저장", ".toolbar79")
@@ -183,10 +185,11 @@ def test_editor_and_confirmation(app, provider):
     button(page, "패널 닫기")
     page.locator('[data-job="1.1"] .job81').click()
     screenshot(page, "flow-mobile-job")
-    button(page, "전체 절차", ".trial81")
-    button(page, "호출 실패", ".trial81")
+    page.get_by_label("시험 범위", exact=True).select_option("all")
+    page.locator('.trial81 select[aria-label$="모의 응답"]').first.select_option("fail")
     button(page, "전체 절차 시험", ".trial81")
     screenshot(page, "flow-mobile-failure")
+    page.locator("#memo-trial86").fill("현장 직접 확인")
     button(page, "확인 완료", ".trial81")
     expect(page.locator(".runRoot78")).to_contain_text("호출 실패")
     button(page, "편집으로 돌아가기", ".trial81")
@@ -291,15 +294,33 @@ def test_file_service_in_browser(app, provider):
     page.locator(".pick-name").filter(has_text="설비 로그 분석").filter(has_text="EMS").click()
     expect(page.locator(".lookup-param")).to_contain_text("원본 파일")
     button(page, "작업에 연결", ".inspector79")
-    button(page, "작업으로 돌아가기", ".inspector79")
-    button(page, "입력·결과와 전달 설정", ".inspector79")
+    button(page, "작업 설정", ".inspector79")
+    page.locator(".openData85").click()
     page.get_by_label("첨부 가능 개수").select_option("1")
     screenshot(page, "flow-connect-file")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")
-    button(page, "게시하기", "dialog")
+    button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("설비 로그 진단")
+    # The isolated read uses a new, private trial. No automatic file
+    # transfer on selecting, uploading or starting the workflow afterwards.
+    page.locator(".apiRun84").first.click()
+    button(page, "시험 실행", ".unitPanel84")
+    expect(page.locator(".unitPanel84")).to_contain_text("파일 첨부 대기")
+    page.locator(".unitPanel84 .fileField78 input[type=file]").set_input_files(
+        {"name": "장비.log", "mimeType": "text/plain", "buffer": b"SYNTHETIC E104 SCOPE"}
+    )
+    button(page, "회차에 첨부", ".unitPanel84")
+    expect(page.locator(".scopeFiles86 .hold84")).to_contain_text("장비.log")
+    expect(page.locator(".scopeFiles86 .hold84")).to_contain_text("/analyze")
+    assert not hits
+    button(page, "파일 전송 및 분석", ".unitPanel84")
+    expect(page.locator(".unitPanel84")).to_contain_text("시험 완료")
+    assert len(hits) == 1 and b"SYNTHETIC E104 SCOPE" in hits[0][2]
+    assert not inspect(page, "graph")["runs"]
+    hits.clear()
+    button(page, "실행 패널 닫기")
     button(page, "수행 준비")
     button(page, "업무 시작", ".aPrep")
     page.locator(".fileField78 input[type=file]").set_input_files(
@@ -333,7 +354,7 @@ def test_live_selected_route(app, provider, normal):
     start_live(page, server, definition)
     button(page, "연속 조회")
     button(page, "연속 조회 시작")
-    expect(page.locator(".livePath78")).to_contain_text("여기서 종료")
+    expect(page.locator(".livePath78")).to_contain_text("수행 마치기 대기")
     if normal:
         expect(page.locator(".livePath78")).to_contain_text("그 외 결과")
         assert hits == ["/ems/state?eqId=EQ-0001"]
@@ -449,9 +470,9 @@ def test_gsop_from_empty_editor(app, provider):
     page.locator(".pick-name").filter(has_text="설비 상태 조회").filter(has_text="EMS").click()
     page.get_by_label("설비 ID 입력 방식").select_option("table")
     button(page, "작업에 연결", ".inspector79")
-    button(page, "작업으로 돌아가기", ".inspector79")
-    page.locator(".toNext80").click()
-    button(page, "조건 분기", ".inspector79")
+    button(page, "작업 설정", ".inspector79")
+    page.locator(".routeSummary85").click()
+    page.get_by_label("실행 방식", exact=True).select_option("branch")
     field(page, "조건 1 비교값", "이상")
     expect(page.locator(".board79")).to_contain_text("가동 상태 = 이상")
     screenshot(page, "flow-add-branch")
@@ -481,7 +502,7 @@ def test_gsop_from_empty_editor(app, provider):
     assert not hits
     button(page, "편집으로 돌아가기", ".trial81")
     button(page, "게시 검토", ".toolbar79")
-    button(page, "게시하기", "dialog")
+    button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("설비별 보전 요청")
     assert not hits
     button(page, "수행 준비")
@@ -508,7 +529,7 @@ def test_gsop_from_empty_editor(app, provider):
     if page.locator(".aChoices").is_visible():
         button(page, "완료", ".aChoices")
         button(page, "결과 확정")
-    button(page, "다음 작업")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
     expect(page.locator(".fileField78")).to_contain_text("점검 기록")
     page.locator(".fileField78 input[type=file]").set_input_files(
         {"name": "점검.log", "mimeType": "text/plain", "buffer": b"manual proof"}
@@ -539,7 +560,7 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     first["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
     key = edit(page, definition)
     page.locator('[data-job="2.1"] .job81').click()
-    button(page, "이 단계만", ".trial81")
+    page.get_by_label("시험 범위", exact=True).select_option("stage")
     page.get_by_label("설비 ID", exact=True).fill("EQ-0007")
     page.get_by_label("알람 코드 모의 결과 1행").fill("E104")
     button(page, "이 단계만 시험", ".trial81")
@@ -562,7 +583,7 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     path_panel = page.locator(".livePath78")
     expect(path_panel).to_contain_text("호출 실패")
     footer = page.locator(".aFoot")
-    expect(footer.locator(".primary")).to_have_text("다음 작업")
+    expect(footer.locator(".primary")).to_have_text("다음 작업 · 2.3 담당자 확인")
     expect(footer).to_contain_text("‘담당자 확인’에서 계속하세요.")
     expect(footer).not_to_contain_text("불명확")
     path_panel.get_by_role("button", name="현재 · 담당자 확인").click()
@@ -574,7 +595,7 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     expect(page.locator(".publishedPaths .jobState[data-status=failed]")).to_have_count(1)
     screenshot(page, "published-branch-live")
     button(page, "이어서 수행")
-    end_selected(page, "설비 직접 점검", manual=True)
+    end_selected(page, "설비 직접 점검", manual=True, required=True)
     assert hits == ["/ems/unavailable?eqId=EQ-0007"]
 
 
@@ -601,7 +622,7 @@ def test_published_paths_and_direct_edit_on_phone(app, provider):
     expect(board.locator(".quickResult78")).to_contain_text("2.1 알람 이력 조회")
     expect(board.locator(".quickResult78 button")).to_have_count(0)
     button(page, "실행 조건", ".legend78")
-    expect(page.locator(".procedureDetail")).to_contain_text("호출 실패 → 2.3 담당자 확인")
+    expect(page.locator(".infoTask84")).to_contain_text("호출 실패 → 2.3 담당자 확인")
     page.keyboard.press("Escape")
     button(page, "API 연결", ".canvas-bar")
     expect(page.locator(".procedureFlow")).to_be_visible()

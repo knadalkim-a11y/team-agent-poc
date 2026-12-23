@@ -732,3 +732,11 @@ main:has(.wb76 .app76) > .spaceStrip {
     display: none;
   }
 }
+
+/* A transient publication notice must not consume clicks on the graph. */
+main > .notice[role='status'] {
+  pointer-events: none;
+}
+main > .notice[role='status'] button {
+  pointer-events: auto;
+}

@@ -20,18 +20,15 @@ import {
   GitBranch,
   Table2,
   ArrowDown,
-  ArrowUpRight,
   Plus,
   Minus,
   Search,
   X,
   Layers3,
   LocateFixed,
-  Square,
   Link2Off,
   CirclePlus,
   Play,
-  ArrowRight,
   LoaderCircle,
 } from 'lucide-react'
 import { Pic, Btn, cx } from './parts.jsx'
@@ -50,9 +47,7 @@ function useAnchor(ref, flag, token, enabled = true) {
       a = anchor.getBoundingClientRect()
     const margin = Math.min(flag === 'anchor' ? 64 : 50, b.height * 0.17)
     if (a.top < b.top + margin || a.bottom > b.bottom - margin) {
-      if (flag === 'anchor' && a.height > b.height - margin) {
-        box.scrollTop += a.top - b.top - 6
-      } else anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
+      anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
     }
   }, [token, enabled, flag])
 }
@@ -363,9 +358,15 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
   const activeRow = chosen && id !== z.id
   const source = z.step.node.review_source
   const review = source && f.byJob[source.job_id]
+  const shared83 = z.step.inputs.filter((x) => x.src.shared)
+  const checking = z.step.node.confirmation_items?.length
   const note = z.apis.length
     ? (!open ? 'API ' + z.apis.length + '개' : '') + (human ? (!open ? ' · ' : '') + '담당자 확인' : '')
-    : '직접 수행'
+    : checking
+      ? '확인 ' + checking + '개'
+      : z.route.judge
+        ? '담당자 판정'
+        : '직접 수행'
   return (
     <Fragment>
       <div
@@ -466,9 +467,17 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
           </button>
         )}
         {!rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />}
+        {!!shared83.length && (
+          <button
+            className="goals81 shared83"
+            onClick={() => select(z.apis.find((a) => a.link === shared83[0].link.id)?.id || z.id)}
+          >
+            {shared83.map((x) => x.label).join(' · ')} · 처음 입력한 값
+          </button>
+        )}
         {review && (
           <button className="goals81" onClick={() => select(review.job.id)}>
-            함께 확인 · {review.no} {m.jobTitle(review.job)}
+            {source.label || '조회 결과'} · {review.no} {m.jobTitle(review.job)}
           </button>
         )}
         {goals && (
@@ -592,7 +601,7 @@ export function MapEditor() {
   }
   const drag = { from, grab, over, point, clear }
   const box = useRef()
-  const [width, height] = useSize(box)
+  const [width] = useSize(box)
   const { layouts, splits } =
     width / zoom >= 537 && !from ? m.alternatives(f) : { layouts: new Map(), splits: new Set() }
   const renderJob = (z, inLane = false) => (
@@ -640,11 +649,7 @@ export function MapEditor() {
     if (trial?.active) select(trial.active, 'main', false)
     else to((n) => n + 1)
   }
-  useAnchor(
-    box,
-    'anchor',
-    [jump, wide, zoom, panel, expand, rail, phone, trial && width, trial && height].join('-'),
-  )
+  useAnchor(box, 'anchor', jump + '-' + wide + '-' + zoom + '-' + panel + '-' + expand + '-' + rail)
   const inc = (n) => setZoom((x) => Math.max(0.7, Math.min(1.6, Math.round((x + n) * 10) / 10)))
   useEffect(() => {
     if (!from) return

@@ -1,3 +1,5 @@
+import { HumanSource86, Receivers86, Coverage86 } from '../Delivery86.jsx'
+import { SideHead85, ApiSequence85, GroupTitle85, Fold85 } from '../Inspector85.jsx'
 import { useRef, useLayoutEffect } from 'react'
 import {
   ChevronRight,
@@ -13,15 +15,15 @@ import {
   GitMerge,
   Link2,
   X,
-  Check,
   Square,
   Layers3,
-  CornerDownRight,
   Maximize2,
   Minimize2,
   ClipboardPaste,
   BookOpen,
   FileText,
+  FlaskConical,
+  Pencil,
 } from 'lucide-react'
 import { Btn, Pic, cx } from './parts.jsx'
 import { incomingJobs, jobTitle, stageTitle } from './graph.js'
@@ -35,6 +37,7 @@ export function Panel({ children, extra }) {
   const {
     id,
     selected,
+    select,
     f,
     activeApi,
     j,
@@ -56,6 +59,8 @@ export function Panel({ children, extra }) {
     supported,
     startScope,
     moveApi,
+    patchNode,
+    addJob,
   } = useFlow()
   const inner = useRef(null)
   const sub = page !== 'main'
@@ -73,50 +78,92 @@ export function Panel({ children, extra }) {
     }[page] || (id === 'root' ? '절차 정보' : label + ' 설정')
   useLayoutEffect(() => {
     inner.current?.scrollTo(0, 0)
-  }, [id, page])
+  }, [id, page, activeApi?.id])
   const warnings = issues.filter((x) => x.id === selected)
   const move = (delta) => (activeApi ? moveApi(delta) : shift(delta))
+  const editingName = !sub && stage && !locked
+  const editorTitle = activeApi?.title || (j ? j.job.title : stage ? stage.title : def.name)
+  const context = activeApi
+    ? j.no + ' ' + j.job.title
+    : j
+      ? j.no + ' · ' + stage.title
+      : stage
+        ? f.byStage[id]?.no + '단계'
+        : def.system_id
+  const moveTools = (
+    <div className="tools85">
+      <Btn icon={ArrowUp} label={label + ' 위로 이동'} disabled={pos === 0} onClick={() => move(-1)}>
+        위로
+      </Btn>
+      <Btn
+        icon={ArrowDown}
+        label={label + ' 아래로 이동'}
+        disabled={pos === count - 1}
+        onClick={() => move(1)}
+      >
+        아래로
+      </Btn>
+      {!activeApi && canCopy && (
+        <Btn icon={Copy} label={label + ' 복제'} onClick={duplicate}>
+          복제
+        </Btn>
+      )}
+      {!activeApi && (
+        <Btn icon={Trash2} label={label + ' 삭제'} className="remove80" onClick={remove}>
+          삭제
+        </Btn>
+      )}
+    </div>
+  )
+  const glyph =
+    page === 'route' || page === 'join'
+      ? 'path'
+      : page === 'data'
+        ? 'data'
+        : activeApi || page === 'picker' || page === 'api'
+          ? 'api'
+          : j
+            ? 'job'
+            : 'stage'
   return (
-    <aside className="inspector79 side80" aria-label={title}>
-      <div className="pane79 detailCap79 head80">
-        {sub && <Btn icon={ChevronLeft} label="작업 설정으로" onClick={cancel} />}
-        <h2 aria-live="polite">{title}</h2>
-        {stage && <span className="itemNo80">{j?.no || f.byStage[id]?.no}</span>}
-        <span className="end79" />
-        {(!sub || activeApi) && stage && !locked && (
-          <div className="itemTools80">
-            <Btn
-              icon={ArrowUp}
-              label={label + ' 위로 이동'}
-              disabled={pos === 0}
-              onClick={() => move(-1)}
-            />
-            <Btn
-              icon={ArrowDown}
-              label={label + ' 아래로 이동'}
-              disabled={pos === count - 1}
-              onClick={() => move(1)}
-            />
-            {!activeApi && canCopy && <Btn icon={Copy} label={label + ' 복제'} onClick={duplicate} />}
-            {!activeApi && (
-              <Btn icon={Trash2} label={label + ' 삭제'} className="remove80" onClick={remove} />
+    <aside
+      className="inspector79 side80 inspector85 editor85"
+      aria-label={title}
+      data-view={page}
+      data-kind={glyph}
+    >
+      <SideHead85
+        type={glyph}
+        tag={title}
+        meta={context}
+        title={editorTitle || ''}
+        edit={
+          editingName
+            ? {
+                label: label + ' 이름',
+                placeholder: label + ' 이름 입력',
+                change: (name) => patchNode({ name }),
+              }
+            : null
+        }
+        actions={
+          <>
+            {phone && (
+              <Btn
+                className="tallBtn80"
+                icon={tall ? Minimize2 : Maximize2}
+                label={tall ? '설정 줄이기' : '설정 크게 보기'}
+                onClick={() => full(!tall)}
+              />
             )}
-          </div>
-        )}
-        {phone && (
-          <Btn
-            className="tallBtn80"
-            icon={tall ? Minimize2 : Maximize2}
-            label={tall ? '설정 줄이기' : '설정 크게 보기'}
-            onClick={() => full(!tall)}
-          />
-        )}
-        <Btn
-          icon={phone ? X : PanelRightClose}
-          label={phone ? '패널 닫기' : '패널 접기'}
-          onClick={() => openPanel(false)}
-        />
-      </div>
+            <Btn
+              icon={phone ? X : PanelRightClose}
+              label={phone ? '패널 닫기' : '패널 접기'}
+              onClick={() => openPanel(false)}
+            />
+          </>
+        }
+      />
       <div
         ref={inner}
         className={cx(
@@ -127,7 +174,7 @@ export function Panel({ children, extra }) {
         role="region"
         aria-label="설정 내용"
       >
-        {!!warnings.length && <Alert items={warnings} />}
+        {!!warnings.length && !locked && <Alert items={warnings} />}
         {page === 'join' ? (
           <JoinPanel />
         ) : sub ? (
@@ -135,25 +182,48 @@ export function Panel({ children, extra }) {
         ) : id === 'root' ? (
           <Document />
         ) : j ? (
-          <Job key={id}>{extra}</Job>
+          <Job key={id} tools={moveTools}>
+            {extra}
+          </Job>
         ) : stage ? (
-          <Stage />
+          <Stage key={id} tools={moveTools} />
         ) : (
           <Document />
         )}
+        {activeApi && !locked && count > 1 && (
+          <Fold85 className="moveCall85" label="API 순서 변경" value={String(pos + 1) + ' / ' + count}>
+            {moveTools}
+          </Fold85>
+        )}
       </div>
-      {sub && (
+      {!sub && j && supported && !locked && (
+        <div className="foot80 quick83">
+          <Btn
+            icon={Plus}
+            kind="outline"
+            title="이 작업 다음에 추가"
+            onClick={() => addJob(stage.id, id)}
+          >
+            다음 작업 추가
+          </Btn>
+          <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
+            이 작업만 시험
+          </Btn>
+        </div>
+      )}
+      {sub && !locked && (
         <div className="foot80">
           <Btn icon={ChevronLeft} kind="outline" onClick={cancel}>
-            {locked ? '설정 취소' : '작업으로 돌아가기'}
+            {locked ? '설정 취소' : activeApi ? '작업 설정' : '작업으로 돌아가기'}
           </Btn>
-          {supported && j && !locked && (
-            <Btn
-              icon={Check}
-              kind="outline"
-              onClick={() => startScope(activeApi ? 'api' : 'job', j.job.id, '', activeApi?.link)}
-            >
-              {activeApi ? '이 API만 조회' : '이 작업만 시험'}
+          {supported && j && !locked && activeApi && (
+            <Btn icon={GitBranch} kind="outline" onClick={() => select(j.job.id, 'route')}>
+              실행 조건
+            </Btn>
+          )}
+          {supported && j && !locked && !activeApi && (
+            <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
+              이 작업만 시험
             </Btn>
           )}
         </div>
@@ -257,17 +327,11 @@ function Document() {
     </>
   )
 }
-function Stage() {
+function Stage({ tools }) {
   const { stage, f, patchNode, addJob, select, node, addStage } = useFlow()
   return (
     <>
       <Section>
-        <Text
-          label="단계 이름"
-          value={stage.title}
-          change={(v) => patchNode({ name: v })}
-          placeholder="예) 점검 대상 선정"
-        />
         <Text
           label="단계 설명"
           rows={2}
@@ -303,6 +367,9 @@ function Stage() {
         <Btn kind="outline" className="wide80" icon={Layers3} onClick={() => addStage(stage.id)}>
           바로 다음에 단계 추가
         </Btn>
+        <Fold85 label="단계 관리" value="순서 · 복제 · 삭제">
+          {tools}
+        </Fold85>
       </Section>
     </>
   )
@@ -341,31 +408,90 @@ function Requirements() {
     </details>
   )
 }
+function inputHint86(step) {
+  const outside = step.inputs.filter((a) => a.src.result?.job_id !== step.key)
+  if (!outside.length) return '조회 결과 설정'
+  const a = outside[0]
+  const source = a.src.shared
+    ? '처음 입력한 값'
+    : a.src.table
+      ? '파일 열'
+      : a.src.input
+        ? '수행 시 입력'
+        : a.src.result
+          ? '이전 작업 결과'
+          : '고정값'
+  return a.label + (outside.length > 1 ? ' 외 ' + (outside.length - 1) + '개' : ' · ' + source)
+}
 function JoinPanel() {
-  const { j, f, select } = useFlow()
+  const { j, f, select, issues, p } = useFlow()
   if (!j) return null
   return (
     <Section>
-      <h3>
-        {j.no} {jobTitle(j.job)}
-      </h3>
-      <Notice>
-        선택된 경로 하나가 도착하면 이 작업을 한 번 실행합니다. 다른 경로는 기다리지 않습니다.
-      </Notice>
-      <div className="links80">
-        {j.job.incoming.map(({ from, exit }) => (
-          <LinkRow
-            key={JSON.stringify([from, exit.id])}
-            no={f.byJob[from].no}
-            title={f.byJob[from].job.title}
-            info={exit.text}
-            go={() => select(from, 'route')}
-          />
-        ))}
-      </div>
-      <p className="muted80">
-        여러 경로가 만나는 작업의 필수 입력은 모든 경로에서 얻을 수 있어야 합니다.
-      </p>
+      <GroupTitle85 meta={j.job.incoming.length + '개 경로'}>이 작업으로 오는 경로</GroupTitle85>
+      <p className="hint85">어느 경로에서 도착해도 한 번 실행합니다.</p>
+      {j.job.step.node.review_source ? (
+        <Coverage86
+          p={p}
+          detail
+          source={j.job.step.node.review_source}
+          to={j.job.id}
+          go={(from) => select(from, 'route')}
+        />
+      ) : (
+        <div className="links80">
+          {j.job.incoming.map(({ from, exit }) => (
+            <LinkRow
+              key={JSON.stringify([from, exit.id])}
+              no={f.byJob[from].no}
+              title={f.byJob[from].job.title}
+              info={exit.text}
+              go={() => select(from, 'route')}
+            />
+          ))}
+        </div>
+      )}
+      {j.job.step.inputs.some((x) => x.src.result?.job_id !== j.job.id) ? (
+        <div className="join83">
+          <h4>도착한 뒤 사용할 값</h4>
+          {j.job.step.inputs
+            .filter((a) => a.src.result?.job_id !== j.job.id)
+            .map(({ label, src, link, name }) => {
+              const api = j.job.apis.find((a) => a.link === link.id)
+              const source = src.shared || src.result
+              const problem =
+                f.byJob[j.job.id] && issues.some((v) => v.id === j.job.id && v.link === link.id)
+              return (
+                <button
+                  key={link.id + name}
+                  type="button"
+                  onClick={() => select(api.id)}
+                  className={problem ? 'warn83' : ''}
+                >
+                  <Pic icon={problem ? TriangleAlert : Link2} />
+                  <span>
+                    <b>{label}</b>
+                    <small>
+                      {src.shared
+                        ? '처음 입력한 값 · ' + (f.byJob[source.job_id]?.no || '')
+                        : src.result
+                          ? (f.byJob[source.job_id]?.no || '') +
+                            ' ' +
+                            (f.byJob[source.job_id]?.job.title || '') +
+                            ' 결과'
+                          : src.input
+                            ? '수행 시 입력'
+                            : src.table
+                              ? '표에서 가져옴'
+                              : '고정값'}
+                    </small>
+                  </span>
+                  <em>{problem ? '출처 수정' : src.shared ? '모든 경로' : '설정'}</em>
+                </button>
+              )
+            })}
+        </div>
+      ) : null}
     </Section>
   )
 }
@@ -377,11 +503,12 @@ function Checks() {
   const change = (items) =>
     patchNode({
       confirmation_items: items,
+      ...(items.length ? { human_confirmation: true } : {}),
       ...(!linked ? { result_block: items.length ? 'checklist' : 'human_confirm' } : {}),
     })
   return (
     <div className="checks80">
-      {!linked && (
+      {
         <>
           <FieldHead
             action={
@@ -420,19 +547,24 @@ function Checks() {
             ))}
           </ol>
         </>
-      )}
+      }
       <label className="noteCheck81">
         <input
           type="checkbox"
           checked={!!node.confirmation_note_required}
-          onChange={(e) => patchNode({ confirmation_note_required: e.target.checked })}
+          onChange={(e) =>
+            patchNode({
+              confirmation_note_required: e.target.checked,
+              ...(e.target.checked ? { human_confirmation: true } : {}),
+            })
+          }
         />
         확인 메모 필수
       </label>
     </div>
   )
 }
-function Job({ children }) {
+function Job({ children, tools }) {
   const {
     id,
     f,
@@ -452,142 +584,72 @@ function Job({ children }) {
   } = useFlow()
   const z = j.job
   const cond = z.route.mode === 'branch'
-  const info = z.apis.length ? 'API 실행 후 확인을 기다립니다.' : '담당자가 직접 수행합니다.'
+  const linked = z.apis.length > 0
+  const forced = !!(z.route.judge || node.confirmation_items?.length || node.confirmation_note_required)
+  const needReview = !!(z.confirm || forced)
+  const currentChecks = node.confirmation_items?.length || 0
+  const desc = node.instructions || node.completion?.rule || ''
   const count = incomingJobs(z).length
   const reviews = f.apis.filter((x) => x.m < j.m && !x.job.route.local && x.call.l.outputs?.length)
   const review = reviews.find(
     (x) => x.job.id === node.review_source?.job_id && x.link === node.review_source.connection_id,
   )
+
+  const connect = (
+    <Btn
+      className="addApi80"
+      icon={Plus}
+      label="API 연결"
+      disabled={z.apis.length >= 16}
+      onClick={() => openPicker(id)}
+    >
+      API 연결
+    </Btn>
+  )
+  const title = cond
+    ? z.route.judge
+      ? '담당자 판정'
+      : '결과에 따라 분기'
+    : z.route.mode === 'end'
+      ? '여기서 종료'
+      : '다음 작업'
+  const ruleRows = z.exits.filter((e) => e.kind !== 'fail' && e.kind !== 'empty')
+  const others = z.exits.filter((e) => e.kind === 'fail' || e.kind === 'empty')
+  const summary = cond ? ruleRows.slice(0, 3) : ruleRows.slice(0, 1)
   return (
     <>
-      <Section>
-        <Text
-          label="작업 이름"
-          value={z.title}
-          change={(v) => patchNode({ name: v })}
-          placeholder="예) 누락 설비 확인"
-        />
+      {supported && count > 1 && (
+        <button
+          className="arrive86"
+          title={count + '개 경로 합류'}
+          type="button"
+          onClick={() => select(id, 'join')}
+        >
+          <GitMerge size={15} />
+          <span>들어오는 경로</span>
+          <b>
+            {incomingJobs(z)
+              .slice(0, 3)
+              .map((v) => f.byJob[v]?.no)
+              .join(' · ')}
+            {count > 3 ? ' 외 ' + (count - 3) + '개' : ''} 합류
+          </b>
+          <ChevronRight size={15} />
+        </button>
+      )}
+      <details className="instructions83 instruction85">
+        <summary>
+          <Pic icon={FileText} size={16} />
+          <span>{desc || '수행 안내와 완료 기준 작성'}</span>
+          <Pic icon={Pencil} size={14} />
+        </summary>
         <Text
           label="수행 내용"
-          rows={2}
+          rows={3}
           value={node.instructions || ''}
           change={(v) => patchNode({ instructions: v })}
           placeholder="담당자가 할 일을 적으세요."
         />
-      </Section>
-      {target ? (
-        <Section className="services80">
-          <FieldHead
-            action={
-              <Btn
-                className="addApi80"
-                icon={Plus}
-                label="API 연결"
-                disabled={z.apis.length >= 16}
-                onClick={() => openPicker(id)}
-              >
-                API 연결
-              </Btn>
-            }
-          >
-            연결한 API <em>{z.apis.length}</em>
-          </FieldHead>
-          {z.apis.length ? (
-            <div className="links80">
-              {z.apis.map((a, i) => {
-                const problem = issues.some((x) => x.link === a.link && x.id === id)
-                const values = Object.values(a.inputs)
-                return (
-                  <LinkRow
-                    key={a.id}
-                    no={String(i + 1)}
-                    title={a.title}
-                    info={
-                      problem
-                        ? '확인 필요'
-                        : values[0]?.column || a.call.op?.inputs[0]?.label || '입력 없음'
-                    }
-                    icon={problem ? TriangleAlert : values.length ? Link2 : undefined}
-                    warn={problem}
-                    go={() => select(a.id)}
-                  />
-                )
-              })}
-            </div>
-          ) : (
-            <p className="muted80">조회나 처리가 필요하면 API를 연결하세요.</p>
-          )}
-          <div className="confirmRow80">
-            <Toggle
-              label="담당자 확인"
-              value={z.confirm}
-              fixed={!z.apis.length}
-              change={(v) =>
-                patchNode({
-                  human_confirmation: v,
-                  ...(!v
-                    ? { confirmation_note_required: false, manual_outputs: [], review_source: undefined }
-                    : {}),
-                })
-              }
-              info={z.confirm ? info : 'API가 끝나면 바로 다음으로 진행합니다.'}
-            />
-          </div>
-          {supported && z.confirm && (reviews.length > 0 || node.review_source) && (
-            <Select
-              label="함께 볼 이전 결과"
-              value={node.review_source ? review?.id || '' : 'none'}
-              empty="출처를 다시 선택하세요"
-              options={[
-                ['none', '이전 결과 없이 확인'],
-                ...reviews.map((x) => [
-                  x.id,
-                  x.no + ' ' + x.title + (x.job.apis.length > 1 ? ' · API ' + x.slot : ''),
-                ]),
-              ]}
-              change={(v) => {
-                const x = reviews.find((r) => r.id === v)
-                patchNode({ review_source: x ? { job_id: x.job.id, connection_id: x.link } : undefined })
-              }}
-            />
-          )}
-          {z.confirm && <Checks />}
-        </Section>
-      ) : (
-        <Section>
-          <Notice>이 작업에는 기존 방식으로 설정한 도구 또는 별도 판정 절차가 있습니다.</Notice>
-          <Btn kind="outline" onClick={advanced}>
-            도구와 판정 설정
-          </Btn>
-        </Section>
-      )}
-      <Section className="routes80">
-        {supported && (
-          <button
-            className={cx('toNext80', cond && 'cond80')}
-            onClick={() => select(id, 'route')}
-            title="다음 작업 및 실행 조건"
-          >
-            <Pic icon={cond ? GitBranch : z.route.mode === 'end' ? Square : CornerDownRight} size={17} />
-            <span>
-              <b>{cond ? '결과에 따라 분기' : z.route.mode === 'end' ? '여기서 종료' : '다음 작업'}</b>
-              <small>
-                {cond
-                  ? z.exits[0].text + ' → ' + jobName(p, z.exits[0].to)
-                  : z.route.mode === 'end'
-                    ? '다음 작업을 실행하지 않음'
-                    : jobName(p, z.route.next)}
-              </small>
-            </span>
-            <i>실행 조건</i>
-            <Pic icon={ChevronRight} size={15} />
-          </button>
-        )}
-        {count > 1 && (
-          <Btn icon={GitMerge} className="data81" onClick={() => select(id, 'join')}>
-            {count}개 경로 합류
-          </Btn>
-        )}
         <Text
           label="완료 기준"
           limit={250}
@@ -595,34 +657,212 @@ function Job({ children }) {
           change={(v) => patchNode({ completion: { ...node.completion, rule: v } })}
           placeholder="예) 모든 대상 설비의 점검 기록을 확인함"
         />
-        <Requirements />
-        {target && (
-          <Btn
-            icon={z.apis.length ? Link2 : FileText}
-            kind="outline"
-            className="wide80"
-            onClick={() => select(id, 'data')}
+      </details>
+      {target ? (
+        <Section className="services80 actions85">
+          {linked && (
+            <button
+              type="button"
+              className="openData85 io86"
+              title="입력·결과와 전달 설정"
+              onClick={() => select(id, 'data')}
+            >
+              <Link2 size={15} />
+              <span>입력과 결과</span>
+              <b>{inputHint86(z.step)}</b>
+              <ChevronRight size={15} />
+            </button>
+          )}
+
+          {linked ? (
+            <ApiSequence85
+              key={id}
+              job={z.step}
+              action={connect}
+              onChoose={(c) => select(z.apis.find((a) => a.link === c.l.id).id)}
+              issue={(c) => issues.some((x) => x.link === c.l.id && x.id === id)}
+            />
+          ) : (
+            <GroupTitle85 action={connect}>담당자 직접 수행</GroupTitle85>
+          )}
+          {linked && <Receivers86 p={p} from={id} select={select} />}
+          {linked && (
+            <div className="confirmRow80">
+              <Toggle
+                label="담당자 확인"
+                value={needReview}
+                fixed={forced}
+                change={(v) =>
+                  patchNode({
+                    human_confirmation: v,
+                    ...(!v
+                      ? {
+                          confirmation_note_required: false,
+                          manual_outputs: [],
+                          review_source: undefined,
+                        }
+                      : {}),
+                  })
+                }
+                info={
+                  forced
+                    ? z.route.judge
+                      ? '판정에 따라 다음 작업이 달라집니다.'
+                      : currentChecks
+                        ? '확인 항목을 마쳐야 진행합니다.'
+                        : '확인 메모를 남겨야 진행합니다.'
+                    : needReview
+                      ? '조회 후 확인'
+                      : '확인 없이 진행'
+                }
+              />
+            </div>
+          )}
+          {needReview && (
+            <div className="review85">
+              {supported && needReview && (reviews.length > 0 || node.review_source) && (
+                <details
+                  className="targetFold86"
+                  open={
+                    node.review_source && (!review || !node.review_source.whenMissing) ? true : undefined
+                  }
+                >
+                  <summary>
+                    <Pic icon={Link2} />
+                    {review ? (
+                      <span>
+                        <b>{node.review_source.label || '조회 결과'}</b> · {review.no} {review.title}
+                        <small>
+                          {node.review_source.whenMissing === 'note'
+                            ? '결과가 없으면 메모로 대체'
+                            : node.review_source.whenMissing === 'skip'
+                              ? '결과가 있을 때만 표시'
+                              : '값이 없는 경로를 확인하세요'}
+                        </small>
+                      </span>
+                    ) : (
+                      <span>
+                        {node.review_source ? '이전 결과를 다시 선택하세요' : '이전 결과 함께 보기'}
+                      </span>
+                    )}
+                    <ChevronRight size={15} />
+                  </summary>
+                  {supported && needReview && (reviews.length > 0 || node.review_source) && (
+                    <Select
+                      label="함께 볼 이전 결과"
+                      value={node.review_source ? review?.id || '' : 'none'}
+                      empty="출처를 다시 선택하세요"
+                      options={[
+                        ['none', '이전 결과 없이 확인'],
+                        ...reviews.map((x) => [
+                          x.id,
+                          x.no + ' ' + x.title + (x.job.apis.length > 1 ? ' · API ' + x.slot : ''),
+                        ]),
+                      ]}
+                      change={(v) => {
+                        const x = reviews.find((r) => r.id === v)
+                        patchNode({
+                          review_source: x ? { job_id: x.job.id, connection_id: x.link } : undefined,
+                        })
+                      }}
+                    />
+                  )}
+                  {supported && (
+                    <HumanSource86
+                      p={p}
+                      to={id}
+                      api={review}
+                      source={node.review_source}
+                      patch={patchNode}
+                    />
+                  )}
+                </details>
+              )}
+              <Checks />
+            </div>
+          )}
+        </Section>
+      ) : (
+        <Section>
+          <Notice>이 작업에 기존 도구 또는 별도 판정 절차가 있습니다.</Notice>
+          <Btn kind="outline" onClick={advanced}>
+            도구와 판정 설정
+          </Btn>
+        </Section>
+      )}
+      {supported && (
+        <Section className="routeArea85">
+          <button
+            type="button"
+            className="routeSummary85"
+            title={title + ' · 실행 조건 설정'}
+            onClick={() => select(id, 'route')}
           >
-            {z.apis.length ? '입력·결과와 전달 설정' : '입력·결과와 확인용 파일'}
+            <span className="summaryHeading85">
+              <b>다음 경로</b>
+              <span>
+                <GitBranch size={15} aria-hidden="true" />
+                실행 조건
+              </span>
+            </span>
+            {z.route.mode === 'end' ? (
+              <span className="finish85">
+                <Square size={13} />
+                여기서 종료
+              </span>
+            ) : (
+              <>
+                {summary.map((edge) => (
+                  <span key={edge.id} className="pair85">
+                    <span>{edge.text}</span>
+                    <b>{jobName(p, edge.to)}</b>
+                  </span>
+                ))}
+                {(ruleRows.length > summary.length || others.length > 0) && (
+                  <small>
+                    {ruleRows.length > summary.length
+                      ? '조건 ' + (ruleRows.length - summary.length) + '개 더 보기'
+                      : ''}
+                    {others.length && ruleRows.length > summary.length ? ' · ' : ''}
+                    {others.length === 0
+                      ? ''
+                      : others.every((e) => e.to === others[0].to)
+                        ? others
+                            .map((e) => (e.kind === 'empty' ? '결과 없음' : '호출 실패'))
+                            .join(' · ') +
+                          ' 시 ' +
+                          jobName(p, others[0].to)
+                        : '예외 경로 ' + others.length + '개'}
+                  </small>
+                )}
+              </>
+            )}
+          </button>
+        </Section>
+      )}
+      <Section className="bottom85">
+        {target && !linked && (
+          <Btn icon={linked ? Link2 : FileText} className="openData85" onClick={() => select(id, 'data')}>
+            {linked ? '입력·결과와 전달 설정' : '입력·결과와 확인용 파일'}
+            <ChevronRight size={15} />
           </Btn>
         )}
         {children}
-      </Section>
-      <Section>
-        <Select
-          label="소속 단계"
-          value={stage.id}
-          options={f.stages.map((t) => [t.stage.id, t.no + ' ' + stageTitle(t.stage)])}
-          change={(sid) => move(id, sid)}
-        />
-        <Btn kind="outline" className="wide80" icon={Plus} onClick={() => addJob(stage.id, id)}>
-          이 작업 다음에 추가
-        </Btn>
-        {target && advanced && (
-          <Btn className="wide80" onClick={advanced}>
-            기존 도구와 판정 설정
-          </Btn>
-        )}
+        <Requirements />
+        <Fold85 label="작업 관리" value="소속 단계 · 순서 · 복제 · 삭제">
+          <Select
+            label="소속 단계"
+            value={stage.id}
+            options={f.stages.map((t) => [t.stage.id, t.no + ' ' + stageTitle(t.stage)])}
+            change={(sid) => move(id, sid)}
+          />
+          {tools}
+          {target && advanced && (
+            <Btn className="wide80" onClick={advanced}>
+              기존 도구와 판정 설정
+            </Btn>
+          )}
+        </Fold85>
       </Section>
     </>
   )

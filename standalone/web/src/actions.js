@@ -1,3 +1,4 @@
+import { optional86 } from './workflow86.js'
 import { external, linksOf } from './connections/plan.js'
 // Edit the authoritative definition in its native shape. The map is a lossy,
 // read-only projection and must never be used to rebuild an existing draft.
@@ -158,6 +159,7 @@ export function settingsValues(scope, edits) {
 }
 
 export function requiredChecks(node, attempt) {
+  if (node.api_connections?.length && node.confirmation_items?.length) return node.confirmation_items
   if (node.result_block !== 'checklist') return []
   if ((node.mode || 'human') === 'human') return node.confirmation_items || []
   const items = attempt?.result?.items
@@ -269,7 +271,9 @@ export function outline(def) {
 export function requires(def, node, runJobs) {
   const result = new Set()
   if (node.type === 'j') {
-    if (node.review_source) result.add(node.review_source.job_id)
+    // A field for a person to read can be absent on a different route.
+    // Explicit dependencies and API mappings are checked separately below.
+    if (node.review_source && !optional86(node.review_source)) result.add(node.review_source.job_id)
     let waiting = null
     for (const { node: n } of outline(def).jobs) {
       if (n.id === node.id) {

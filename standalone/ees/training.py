@@ -1,10 +1,10 @@
 """The fixed, read-only providers. HTTP routes and workflow calls use the same functions."""
 
 from dataclasses import dataclass
-from typing import Callable, Literal, get_args
+from typing import Annotated, Callable, Literal, get_args
 
 from fastapi import APIRouter, HTTPException
-from pydantic import ValidationError, validate_call
+from pydantic import StringConstraints, ValidationError, validate_call
 
 from .engine.authoring import WorkflowError
 
@@ -14,7 +14,7 @@ People = Literal["2", "4", "6", "8", "10", "12"]
 Hour = Literal["10", "14", "16"]
 Line = Literal["A", "B"]
 Shift = Literal["day", "night"]
-InspectionId = Literal["EQ-0007", "EQ-0001", "EQ-EMPTY", "EQ-FAIL"]
+InspectionId = Annotated[str, StringConstraints(pattern=r"^EQ-(?:[0-9]{4}|EMPTY|FAIL)$")]
 
 # A single set of allowed values for the HTTP routes, direct calls, editor
 # constants, run prompts and API tests. IDs can still come from prior results.
@@ -104,19 +104,21 @@ def inspection_state(device: InspectionId):
         raise InspectionUnavailable()
     if device == "EQ-EMPTY":
         return []
-    abnormal = device == "EQ-0007"
+    abnormal = device not in ("EQ-0001", "EQ-0002")
     return {"state": "이상" if abnormal else "정상", "vibration": 18 if abnormal else 2.6, "eqId": device}
 
 
 @router.get("/ems/inspection/{eq_id}/alarm")
-def inspection_alarm(eq_id: str):
-    if eq_id != "EQ-0007":
-        _missing()
+def inspection_alarm(eq_id: InspectionId):
     return {"code": "E104", "level": "경고", "count": 2}
 
 
 @router.get("/ems/inspection/action/{code}")
 def inspection_action(code: str):
+    if code == "E888":
+        return {"step": "설비 점검 이력 확인", "team": "설비 운영"}
+    if code == "E205":
+        return {"step": "전원 연결 확인", "team": "전기 보전"}
     if code != "E104":
         _missing()
     return {"step": "센서 연결 확인", "team": "설비 보전"}

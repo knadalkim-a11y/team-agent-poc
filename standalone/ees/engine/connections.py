@@ -166,7 +166,16 @@ def _shape(job):
             _require(
                 _text(name)
                 and isinstance(source, dict)
-                and len(source) == 1
+                and (
+                    len(source) == 1
+                    or (
+                        set(source) == {"input", "shared"}
+                        and isinstance(source["shared"], dict)
+                        and set(source["shared"]) == {"job_id", "connection_id", "name", "label"}
+                        and all(_id(source["shared"][k]) for k in ("job_id", "connection_id"))
+                        and all(_text(source["shared"][k]) for k in ("name", "label"))
+                    )
+                )
                 and ("constant" in source or _id(source.get("input")) or "result" in source or "table" in source),
                 "입력별로 사용할 값을 하나씩 설정하세요.",
             )
@@ -397,7 +406,9 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                     op = service.api_catalog.resolve(
                         db, *key, groups=groups, for_new=for_new and (link["id"], *key) not in old
                     )
-                _validate_fields(job, link, op, ports, eligible)
+                shared = list(routing.shared_fields(definition["nodes"], job))
+                effective = {**job, "inputs": [*job.get("inputs", []), *shared]} if shared else job
+                _validate_fields(effective, link, op, ports, eligible)
                 resolved.append((link, op))
             routing.validate_types(job, ports)
             if not for_new and (issue := required_output_error(job, resolved)):
@@ -523,7 +534,9 @@ class ReadGroup:
                     "입력으로 사용할 결과를 찾을 수 없습니다.",
                     "result_binding_invalid",
                 )
-                self.previous[(job, link_id)] = data
+                self.previous[(job, link_id)] = routing.selected(
+                    json.loads(run["snapshot"]), job, link_id, self.job["id"], data
+                )
                 self.sources[source_key(link["id"], name)] = {
                     **ref,
                     "name": name,

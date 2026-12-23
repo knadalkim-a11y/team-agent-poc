@@ -12,7 +12,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { categories } from './model.js'
-import { clamp, layout, overviewLabels, wrapEdge, linkCurve } from './layout.js'
+import { clamp, layout, overviewLabels, wrapEdge, linkCurve, makeWireLabeler } from './layout.js'
 import { Icon, JobIcon, purposeIcons, useSize } from './shared.jsx'
 
 const origin = () => ({ x: 0, y: 0, z: 1, moved: new Map() })
@@ -183,6 +183,7 @@ export default function Network({ graph, select, selected, label }) {
     })
   }
   const labels = graph.nodes[0]?.system ? overviewLabels(points, width, height) : null
+  const allocate = graph.nodes[0]?.stage ? makeWireLabeler(points, width, height, view.z, focus) : null
   const seen = new Map()
   const paths = graph.links.map((link, i) => {
     const a = points.get(link.a),
@@ -208,16 +209,32 @@ export default function Network({ graph, select, selected, label }) {
         arrow ? Math.min(a.cluster ? 10 : 24, distance(a, b) * 0.15) + repeat * 52 : arc,
         arrow && a.group === 'root' && b.group === a.group ? points.get('root') : null,
       )
+    const show = link.label && (near || (!focus && graph.links.length < 19 && width > 580))
+    const tag = show
+      ? allocate
+        ? allocate(path, link.label, link.type)
+        : {
+            x: path.x,
+            y: path.y - 8,
+            value: link.label.length > 15 ? link.label.slice(0, 14) + '…' : link.label,
+          }
+      : null
     return (
       <g
         key={i}
         className={'wire ' + link.type + (near ? ' near' : focus ? ' dim' : '')}
         data-direction={link.type === 'field' && near ? (link.b === focus ? 'in' : 'out') : undefined}
       >
+        {link.routed && (
+          <title>
+            {a.name} → {b.name}
+            {link.label ? ' · ' + link.label : ''}
+          </title>
+        )}
         <path d={path.d} markerEnd={arrow ? 'url(#head-' + link.type + ')' : undefined} />
-        {link.label && (near || (!focus && graph.links.length < 13 && width > 580)) && (
-          <text x={path.x} y={path.y - 4}>
-            {link.label.length > 15 ? link.label.slice(0, 14) + '…' : link.label}
+        {tag && (
+          <text x={tag.x} y={tag.y}>
+            {tag.value}
           </text>
         )}
       </g>

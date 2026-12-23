@@ -1,3 +1,4 @@
+import { forLink } from '../selection.js'
 import { newId, blank, outline } from '../actions.js'
 import { appendWork } from '../connections/author.js'
 import {
@@ -108,7 +109,8 @@ export function signature(link, lookup, trial = {}) {
 export function plan(jobs, ops, records) {
   const calls = new Map(),
     results = new Map()
-  const lookup = (ref) => results.get(keyOf(ref))
+  const byId = new Map(jobs.map((j) => [j.node.id, j.node]))
+  const lookup = (ref, target) => forLink(results.get(keyOf(ref)), byId.get(ref.job_id), target, ref)
   let count = 0,
     uses = 0
   for (const step of jobs) {
@@ -116,7 +118,8 @@ export function plan(jobs, ops, records) {
       const op = pin(ops, l)
       const key = makeKey(step.node.id, l.id)
       const record = records.get(key)
-      const valid = record && record.signature === signature(l, lookup, record.trial)
+      const valid =
+        record && record.signature === signature(l, (ref) => lookup(ref, step.node.id), record.trial)
       const result = valid ? record : null
       if (result) {
         results.set(key, result)
@@ -142,7 +145,11 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
       inputs[p.name] = { constant: trial[p.name] }
     } else if (v.result) {
       const data = lookup(v.result)
-      if (!data) throw Error('앞 작업의 API를 먼저 시험 조회하세요.')
+      if (!data) {
+        const issue = Error('입력값을 제공하는 API를 먼저 시험 조회하세요.')
+        issue.waitingFor = v.result
+        throw issue
+      }
       if (data.items.some((it) => it.row[v.result.field] == null || it.row[v.result.field] === ''))
         throw Error('보낼 값이 비어 있습니다. 앞 결과에서 값이 있는 행만 선별하세요.')
       if (v.result.mode === 'one' && data.items.length > 1)

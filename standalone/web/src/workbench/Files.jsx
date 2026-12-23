@@ -5,7 +5,18 @@ import { sheetPlan, localTable } from './sheet.js'
 import { Btn, Select } from './Controls.jsx'
 import { Modal, TextBtn } from './Parts.jsx'
 
-function Grid({ book, field, apply, close }) {
+function InlineGrid84({ title, subtitle, children, foot }) {
+  return (
+    <div className="inGrid84" role="region" aria-label={title}>
+      <h3>{title}</h3>
+      <p>{subtitle}</p>
+      {children}
+      <div className="gridFoot84">{foot}</div>
+    </div>
+  )
+}
+function Grid({ book, field, apply, close, inline84 }) {
+  const Frame = inline84 ? InlineGrid84 : Modal
   const [sheetIndex, choose] = useState(0)
   const [cfg, set] = useState({})
   const patch = (part) => set((prev) => ({ ...prev, ...part }))
@@ -22,7 +33,7 @@ function Grid({ book, field, apply, close }) {
     at = Math.min(page, last)
   const options = [['', '열 선택'], ...labels]
   return (
-    <Modal
+    <Frame
       size="lg"
       title="표에서 값 가져오기"
       subtitle={book.name + ' · 선택한 열과 원본 행 번호만 사용합니다.'}
@@ -203,7 +214,7 @@ function Grid({ book, field, apply, close }) {
           </>
         )}
       </div>
-    </Modal>
+    </Frame>
   )
 }
 
@@ -213,7 +224,16 @@ async function encode(file) {
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(s)
 }
-export function FileField({ run, bridge, field, value, change, tablePreview, readonly = false }) {
+export function FileField({
+  run,
+  bridge,
+  field,
+  value,
+  change,
+  tablePreview,
+  readonly = false,
+  inline84 = false,
+}) {
   const [book, set] = useState(null)
   const [pending, busy] = useState(false)
   const [problem, warn] = useState('')
@@ -486,7 +506,7 @@ export function FileField({ run, bridge, field, value, change, tablePreview, rea
       {book && (
         <div className="wb76 wb77">
           <Grid
-            {...{ book, field }}
+            {...{ book, field, inline84 }}
             apply={(values, preview) => {
               enter(false)
               change(values)

@@ -1,0 +1,257 @@
+"""The 86 acceptance tasks go through the built client and the real HTTP service."""
+
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from .test_browser import ADMIN, CHROME, button, field, inspect, login, screenshot
+from .test_browser import app as app
+
+pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
+UNIT = ".unitPanel84"
+
+
+def open_shift(app, width=1366, height=768):
+    page, server = app
+    page.set_viewport_size(dict(width=width, height=height))
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").filter(has_text="교대 전 설비 점검").click()
+    expect(page.locator(".bookTitle")).to_have_text("교대 전 설비 점검")
+    page.locator(".publishedPaths").wait_for()
+    return page
+
+
+def panel(page, selector=UNIT):
+    a = page.locator(selector)
+    expect(a).to_be_visible()
+    assert not page.locator("dialog[open], [role=dialog]:visible").count()
+    assert not a.locator('[role="tab"]').count()
+    assert a.evaluate("e=>e.scrollWidth<=e.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1")
+    assert not re.search(r"undefined|NaN|\[object Object\]|nullnull", a.inner_text())
+    return a
+
+
+def test_independent_job_and_one_api_history(app):
+    page = open_shift(app)
+    screenshot(page, "flow86-home")
+    button(page, "2.2 알람 원인 확인 · 작업 실행")
+    a = panel(page)
+    expect(a.get_by_role("button", name="실제 수행")).to_be_in_viewport()
+    expect(a.get_by_role("button", name="시험 실행")).to_be_in_viewport()
+    page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
+    screenshot(page, "flow86-job")
+    button(page, "시험 실행", UNIT)
+    expect(a).to_contain_text("시험 완료")
+    expect(a).to_contain_text("API 호출 2회")
+    expect(a).to_contain_text("E104")
+    expect(a).to_contain_text("다음 작업은 실행하지 않음")
+    assert not inspect(page, "graph")["runs"]
+    screenshot(page, "flow86-job-trial")
+    button(page, "실제 수행", UNIT)
+    expect(a).to_contain_text("수행 완료")
+    expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
+    expect(a).to_contain_text("센서 연결 확인")
+    (job,) = inspect(page, "graph")["runs"]
+    assert job["unit84"]["kind"] == "job" and job["status"] == "completed"
+    page.locator('.apiRun84[data-api84="guide"]').click()
+    expect(a).to_have_attribute("data-scope84", "api")
+    page.get_by_label("알람 코드", exact=True).fill("E888")
+    button(page, "실제 수행", UNIT)
+    expect(a).to_contain_text("설비 점검 이력 확인")
+    expect(a).to_contain_text("API 호출 1회")
+    button(page, "실행 기록", UNIT)
+    expect(page.locator("main")).to_contain_text("설비 점검 이력 확인")
+    screenshot(page, "flow86-api-history")
+    runs = inspect(page, "graph")["runs"]
+    assert len(runs) == 2
+    api = next(r for r in runs if r["unit84"]["kind"] == "api")
+    run = inspect(page, "workspace?run_id=" + api["id"])["run"]
+    (attempt,) = run["attempts"]
+    (call,) = attempt["result"]["connections"]
+    assert call["id"] == "guide" and call["requests"][0]["values"] == {"code": "E888"}
+
+
+def test_stage_review_hold_resume_uses_one_target(app):
+    page = open_shift(app, 1280, 720)
+    button(page, "02 상태별 대응 단계 실행", ".phases78")
+    a = panel(page)
+    page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
+    button(page, "실제 수행", UNIT)
+    act = a.get_by_role("button", name="판정 기록")
+    expect(act).to_be_disabled()
+    expect(act).to_be_in_viewport()
+    expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
+    page.get_by_label("담당자 판정", exact=True).select_option("unknown")
+    page.get_by_label("확인 메모", exact=True).fill("교대 후 재확인")
+    button(page, "보류하고 메모 남기기", UNIT)
+    expect(a).to_contain_text("보류한 작업")
+    page.reload()
+    expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
+    expect(a).to_contain_text("교대 후 재확인")
+    screenshot(page, "flow86-held")
+    for item in a.locator(".tick84 input").all():
+        item.check()
+    page.get_by_label("담당자 판정", exact=True).select_option("action_required")
+    expect(act).to_be_in_viewport()
+    button(page, "나중에 이어서", UNIT)
+    button(page, "이어서 수행")
+    expect(a.locator(".tick84 input:checked")).to_have_count(2)
+    expect(page.get_by_label("담당자 판정", exact=True)).to_have_value("action_required")
+    act.click()
+    expect(a).to_contain_text("수행 완료")
+    expect(a).to_contain_text("API 호출 2회")
+    expect(a).to_contain_text("센서 연결 확인")
+    expect(a).to_contain_text("교대자에게 결과 인계")
+    expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
+    (run,) = inspect(page, "graph")["runs"]
+    assert run["status"] == "completed" and run["unit84"]["kind"] == "stage"
+    screenshot(page, "flow86-stage-finished")
+
+
+def test_full_shift_handoff_and_ledger(app):
+    page = open_shift(app, 1440, 900)
+    button(page, "수행 준비")
+    button(page, "업무 시작")
+    field(page, "설비 ID *", "EQ-0007")
+    button(page, "입력 저장")
+    button(page, "연결된 API 실행")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    button(page, "연결된 API 실행")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    card = page.locator(".liveDetail81")
+    expect(card.locator(".received86")).to_contain_text("센서 연결 확인")
+    expect(card.locator(".ref86 strong")).to_have_text("EQ-0007")
+    card.locator(".tick83 input").check()
+    button(page, "완료", ".aChoices")
+    expect(card.get_by_role("button", name="판정 기록")).to_be_disabled()
+    field(page, "확인 메모 (필수)", "다음 교대자에게 전달")
+    screenshot(page, "flow86-received")
+    button(page, "판정 기록")
+    expect(card).not_to_contain_text("human_input")
+    button(page, "수행 마치기", ".bar")
+    button(page, "마치기", ".replace83")
+    expect(page.locator("main")).to_contain_text("다음 교대자에게 전달")
+    (item,) = inspect(page, "graph")["runs"]
+    assert item["status"] == "completed" and not item.get("unit84")
+    run = inspect(page, "workspace?run_id=" + item["id"])["run"]
+    assert [r["job_id"] for r in run["path"]["receipts"]] == ["lookup", "collect", "record"]
+
+
+def test_linked_inputs_manual_probe_and_branch_editor(app):
+    page = open_shift(app)
+    button(page, "편집", ".bar")
+    page.locator('[data-target="collect"] .nodeHeader79').click()
+    a = panel(page, ".inspector79")
+    for key in (".io86", ".routeSummary85", ".arrive86"):
+        expect(a.locator(key)).to_be_in_viewport()
+    screenshot(page, "flow86-edit")
+    a.locator(".editCall85").nth(1).click()
+    a.locator(".prior85").click()
+    page.get_by_label("설비 ID 시험값", exact=True).fill("EQ-0007")
+    button(page, "시험 조회", ".inspector79")
+    a.locator(".nextQuery85").click()
+    button(page, "시험 조회", ".inspector79")
+    expect(a.locator(".source-values")).to_contain_text("E104")
+    expect(a).to_contain_text("센서 연결 확인")
+    expect(a.get_by_role("button", name="시험 조회", exact=True)).to_have_count(1)
+    screenshot(page, "flow86-linked")
+    mode = page.get_by_label("시험값 출처", exact=True)
+    mode.select_option("manual")
+    page.get_by_label("알람 코드 단독 시험값", exact=True).fill("E888")
+    button(page, "시험 조회", ".inspector79")
+    expect(a).to_contain_text("설비 점검 이력 확인")
+    mode.select_option("linked")
+    expect(a.locator(".source-values")).to_contain_text("E104")
+    assert not inspect(page, "graph")["runs"]
+
+
+def test_new_procedure_api_and_publication_from_blank(app):
+    page = open_shift(app)
+    button(page, "절차 등록", "main")
+    button(page, "EMS", ".sheet")
+    for label, value in [
+        ("절차 이름", "수리 요청 전 점검"),
+        ("1단계 이름", "상태 확인"),
+        ("1.1 작업", "현재 상태 확인"),
+    ]:
+        field(page, label, value)
+    button(page, "편집기에서 열기")
+    button(page, "API 연결", ".inspector79")
+    a = panel(page, ".inspector79")
+    a.get_by_placeholder("API 또는 항목 검색").fill("설비 상태")
+    a.locator(".pick-name").filter(has_text="설비 상태 조회").first.click()
+    page.get_by_label("설비 ID 시험값", exact=True).select_option("EQ-0007")
+    button(page, "시험 조회", ".inspector79")
+    expect(a.locator(".live-result")).to_contain_text("이상")
+    button(page, "작업에 연결", ".inspector79")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".bookTitle")).to_contain_text("수리 요청 전 점검")
+    page.locator(".apiRun84").first.click()
+    button(page, "시험 실행", UNIT)
+    expect(page.locator(UNIT)).to_contain_text("시험 완료")
+    assert not inspect(page, "graph")["runs"]
+    button(page, "실제 수행", UNIT)
+    expect(page.locator(UNIT)).to_contain_text("수행 완료")
+    (run,) = inspect(page, "graph")["runs"]
+    assert run["unit84"]["kind"] == "api"
+
+
+def test_path_and_source_inspection_are_inline(app):
+    page = open_shift(app, 1366, 768)
+    button(page, "2.2 알람 원인 확인 · 작업 실행")
+    button(page, "실행 패널 닫기", UNIT)
+    button(page, "2.2 경로 보기")
+    button(page, "실행 조건")
+    a = panel(page, ".infoTask84")
+    for text in ("성공", "교대자에게 결과 인계", "결과 없음", "호출 실패"):
+        expect(a).to_contain_text(text)
+    expect(a.locator(".intent86")).to_be_in_viewport()
+    expect(a.locator("details.apiTech86[open]")).to_have_count(0)
+    button(page, "닫기", ".infoTask84")
+    button(page, re.compile("전달 보기$"))
+    expect(panel(page, ".infoTask84")).to_contain_text("이 경로로 전달되는 값")
+    screenshot(page, "flow86-transfer")
+    assert not inspect(page, "graph")["runs"]
+
+
+def test_branch_and_handoff_rules_survive_publication(app):
+    page = open_shift(app, 1280, 720)
+    button(page, "편집", ".bar")
+    page.locator('[data-target="lookup"] .nodeHeader79').click()
+    a = panel(page, ".inspector79")
+    a.locator(".routeSummary85").click()
+    a.locator("details.rule85>summary").nth(1).click()
+    field(page, "조건 2 비교값", "점검")
+    page.get_by_label("조건 2 다음 작업", exact=True).select_option("review")
+    box = page.locator(".routeBox81").first
+    expect(box).to_contain_text("점검")
+    expect(box).to_contain_text("2.1 현장 확인")
+    a.locator(".exceptions85>summary").click()
+    destination = page.get_by_label("호출 실패 시 다음 작업", exact=True)
+    destination.select_option(destination.locator("option").filter(has_text="종료").first.get_attribute("value"))
+    expect(box).to_contain_text("종료")
+    screenshot(page, "flow86-change-branch")
+    page.locator('[data-target="record"] .nodeHeader79').click()
+    a.locator(".targetFold86 > summary").click()
+    source = page.get_by_label("함께 볼 이전 결과", exact=True)
+    source.select_option("none")
+    missing = page.get_by_label("결과가 없을 때", exact=True)
+    expect(missing).to_have_count(0)
+    source.select_option(label="2.2 조치 방법 조회 · API 2")
+    expect(missing).to_have_value("")
+    missing.select_option("note")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".publishedPaths")).to_be_visible()
+    page.reload()
+    expect(page.locator(".publishedPaths")).to_be_visible()
+    graph = inspect(page, "graph")
+    proc = next(w for w in graph["workflows"] if w["name"] == "교대 전 설비 점검")
+    assert proc["version"] == 2 and not graph["runs"]
+    n = inspect(page, "workspace?workflow_id=" + proc["id"])["workflow"]["published"]["nodes"]
+    assert n["lookup"]["route"]["rules"][1]["value"] == "점검"
+    assert n["lookup"]["route"]["rules"][1]["to"] == "review"
+    assert n["lookup"]["route"]["fail"] == ""
+    assert n["record"]["review_source"]["whenMissing"] == "note"

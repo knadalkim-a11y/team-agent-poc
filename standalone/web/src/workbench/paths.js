@@ -60,6 +60,7 @@ export function project(flow, ops) {
     }
   })
   const p = {
+    title: flow.root?.name || '',
     steps,
     ops,
     byId: new Map(steps.map((s) => [s.key, s])),
@@ -84,7 +85,8 @@ export function project(flow, ops) {
 }
 // Published navigation contains destinations, never comparison operands.
 // Keep it separate from editable rules and the simulator.
-export function outcomeTitle({ via, rule }, proc, job, matched = false) {
+export function outcomeTitle({ via, rule, caption }, proc, job, matched = false) {
+  if (caption) return caption
   // Fixed copy for the original, server-identified lesson only. Republishing
   // or cloning it must never suggest that the original comparison still applies.
   if (
@@ -223,6 +225,8 @@ export function makeCondition(p, k, field, idx = 0, s) {
 export function validatePolicy(p, k) {
   const s = policy(p, k),
     job = jobOf(p, k)
+  if (job?.node?.confirmation_items?.some((c) => !c.name.trim()))
+    return '확인할 항목의 이름을 입력하거나 빈 항목을 삭제하세요.'
   const review = job?.node.review_source
   if (review) {
     const source = jobOf(p, review.job_id)
@@ -231,11 +235,36 @@ export function validatePolicy(p, k) {
       source.index >= job.index ||
       source.node.local_result ||
       job.node.human_confirmation === false ||
-      !source.calls.some((c) => c.l.id === review.connection_id && c.l.outputs?.length)
+      !source.calls.some(
+        (c) =>
+          c.l.id === review.connection_id &&
+          c.l.outputs?.length &&
+          (!review.field || c.l.outputs.includes(review.field)),
+      ) ||
+      (review.whenMissing && !['skip', 'note'].includes(review.whenMissing))
     )
       return '함께 볼 이전 결과를 다시 선택하세요.'
   }
   if (!job?.node.route || s.mode === 'end') return ''
+  if (s.judge) {
+    if (job.calls.length && job.node.human_confirmation === false)
+      return '판정 분기에는 담당자 확인이 필요합니다.'
+    const options = new Set(targets(p, k).map(([v]) => v))
+    if (
+      job.calls.length &&
+      (!options.has(s.fail || '') || (s.emptyMode === 'jump' && !options.has(s.empty || '')))
+    )
+      return '결과 없음과 호출 실패의 다음 작업을 확인하세요.'
+    if (!options.has(s.rules?.[0]?.to) || !options.has(s.otherwise))
+      return '담당자 판정 뒤에 수행할 작업을 다시 선택하세요.'
+    if ((s.rules?.[0]?.caption?.trim() || '조치 필요') === (s.otherCaption?.trim() || '정상'))
+      return '두 판정 이름을 구별할 수 있게 적어 주세요.'
+    if (s.rules[0].to === s.otherwise)
+      return '두 판정의 도착지를 다르게 선택하세요. 경로가 같으면 다음 작업을 선택하세요.'
+    return ''
+  }
+  if (!job.calls.length && s.mode === 'branch')
+    return '분기에서 판단할 API를 연결하거나 담당자 판정을 선택하세요.'
   if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
   const labels = new Set(targets(p, k).map(([v]) => v))
   if ([s.next, s.otherwise, s.empty, s.fail, ...s.rules.map((r) => r.to)].some((id) => !labels.has(id)))
@@ -273,6 +302,7 @@ const signs = {
   notContains: '미포함',
 }
 export function conditionLabel(r, p, k) {
+  if (r.caption?.trim()) return r.caption.trim()
   const f = predicates(p, k).find((x) => x.key === r.field)
   return (
     (r.field && multiRows(p, k) ? (r.match === 'all' ? '모두 · ' : '하나라도 · ') : '') +
@@ -288,6 +318,28 @@ export function stepsOut(p, k) {
   if (p.published) return job?.exits || []
   const s = policy(p, k)
   if (!job || s.mode === 'end') return []
+  if (s.judge)
+    return [
+      {
+        id: 'match0',
+        kind: 'match',
+        to: s.rules[0].to,
+        text: s.rules[0].caption?.trim() || '조치 필요',
+        rule: s.rules[0],
+        judge: true,
+      },
+      {
+        id: 'other',
+        kind: 'other',
+        to: s.otherwise,
+        text: s.otherCaption?.trim() || '정상',
+        judge: true,
+      },
+      ...(job.type === 'api' && s.emptyMode === 'jump'
+        ? [{ id: 'empty', kind: 'empty', to: s.empty || '', text: '결과 없음' }]
+        : []),
+      ...(job.type === 'api' ? [{ id: 'fail', kind: 'fail', to: s.fail, text: '호출 실패' }] : []),
+    ]
   if (!job.node.route || job.type === 'manual')
     return [{ id: 'ok', kind: 'ok', to: s.next, text: job.type === 'manual' ? '확인 완료' : '성공' }]
   const ok =
@@ -355,24 +407,20 @@ export function graphReachable(p, start = p.steps[0]?.key) {
     if (reach.has(j.key)) for (const edge of stepsOut(p, j.key)) if (edge.to) reach.add(edge.to)
   return reach
 }
-// Other branches can remain pending until a join. This is a presentation
-// hint only; a server receipt is still required to advance or close a run.
-export function otherBranches(p, current, pending) {
-  const other = new Set()
-  if (!current || !p.byId.has(current)) return other
-  const remaining = graphReachable(p, current)
-  for (const { key } of p.steps) if (!remaining.has(key) && pending(key)) other.add(key)
-  return other
-}
 export const fieldsOut = (p, k) => [...new Set(jobOf(p, k).outgoing.map((x) => x.field))]
-export const transfer = (p, k, to) => [
-  ...new Set(
-    jobOf(p, k)
-      .outgoing.filter((x) => x.to === to)
-      .map((x) => x.field),
-  ),
-]
+export const transfer = (p, k, to) => {
+  const fields = jobOf(p, k)
+    .outgoing.filter((x) => x.to === to)
+    .map((x) => x.field)
+  const review = p.byId.get(to)?.node?.review_source
+  if (review?.job_id === k) fields.push(review.label || '조회 결과')
+  return [...new Set(fields)]
+}
 export function disconnectPorts(def, p, k, only) {
+  if (!only)
+    for (const target of Object.values(def.nodes)) {
+      if (target.review_source?.job_id === k) delete target.review_source
+    }
   for (const { to, link, name } of jobOf(p, k).outgoing) {
     if (only && (only.link.id !== link.id || only.name !== name || only.to !== to)) continue
     const consumer = def.nodes[to],
@@ -401,14 +449,58 @@ export function writePolicy(def, p, k, part) {
   const api = jobOf(p, k).type === 'api'
   if (s.mode === 'end') {
     disconnectPorts(def, p, k)
-    node.route = { mode: 'end' }
+    node.route = { mode: 'end', ...(s.emptyMode === 'valid' ? { emptyMode: 'valid' } : {}) }
     return
   }
-  if (s.mode === 'branch' && (!s.rules.length || 'connection_id' in part))
+  if (
+    s.mode === 'judge' ||
+    (s.mode === 'branch' && !api) ||
+    (s.judge && s.mode === 'branch' && !('mode' in part))
+  ) {
+    node.human_confirmation = true
+    const keep = !!s.judge
+    const next = following(p, k)
+    const other = p.steps[jobOf(p, k).index + 2]?.key || STOP
+    node.route = {
+      mode: 'branch',
+      judge: true,
+      rules: keep
+        ? s.rules
+        : [
+            {
+              field: '@verdict',
+              op: 'eq',
+              value: 'action_required',
+              match: 'any',
+              caption: '조치 필요',
+              to: next,
+            },
+          ],
+      otherwise: keep ? s.otherwise : other,
+      otherCaption: keep ? s.otherCaption : '정상',
+      ...(api
+        ? {
+            connection_id: s.connection_id,
+            fail: s.fail,
+            emptyMode: s.emptyMode || (s.empty ? 'jump' : 'verify'),
+            empty: s.empty || '',
+          }
+        : {}),
+    }
+    return
+  }
+  if (s.mode === 'branch' && (s.judge || !s.rules.length || 'connection_id' in part))
     s.rules = [makeCondition(p, k, undefined, 0, s)]
   node.route = {
     mode: s.mode,
-    ...(api ? { empty: s.empty, fail: s.fail, connection_id: s.connection_id } : {}),
+    ...(api
+      ? {
+          empty: s.empty,
+          fail: s.fail,
+          connection_id: s.connection_id,
+          ...(s.emptyMode === 'valid' ? { emptyMode: 'valid' } : {}),
+        }
+      : {}),
     ...(s.mode === 'branch' ? { rules: s.rules, otherwise: s.otherwise } : { next: s.next }),
   }
 }
@@ -446,6 +538,8 @@ export function decide(p, k, state, rows = []) {
       edges.find((x) => x.id === state) ||
       (state === 'fail' ? { id: 'fail', kind: 'fail', text: '호출 실패 · 중지', to: STOP } : edges[0])
     )
+  if (job.node.route?.judge)
+    return edges.find((e) => e.id === (state === 'action_required' ? 'match0' : 'other'))
   if (job.type === 'manual') return edges[0]
   return edges.find((e) => {
     if (!e.rule) return e.kind === 'other' || e.kind === 'ok'
@@ -453,4 +547,32 @@ export function decide(p, k, state, rows = []) {
     const values = r.field ? rows.map((row) => row[r.field]) : [rows.length]
     return values.length > 0 && values[r.match === 'all' ? 'every' : 'some']((a) => compare(a, r))
   })
+}
+
+// Two bits per node, independent of the number of possible routes. A failed / empty
+// departure cannot supply a result. Keep mixed predecessors mixed after a merge.
+export function coverage86(p, source, destination) {
+  const rows = []
+  const states = new Map([[p.steps[0]?.key, 1]])
+  for (const s of p.steps) {
+    if (s.key === destination) break
+    const incoming = states.get(s.key)
+    if (!incoming) continue
+    for (const e of stepsOut(p, s.key)) {
+      if (!e.to) continue
+      const arrival = s.key !== source ? incoming : ['empty', 'fail'].includes(e.kind) ? 1 : 2
+      states.set(e.to, (states.get(e.to) || 0) | arrival)
+      if (e.to === destination)
+        rows.push({ key: s.key, from: s.no, title: s.title, variant: e.text, mask: arrival })
+    }
+  }
+  const mask = states.get(destination) || 0
+  return { rows, possible: !!(mask & 2), partial: !!(mask & 1) }
+}
+export function otherBranches(p, current, pending) {
+  const other = new Set()
+  if (!current || !p.byId.has(current)) return other
+  const remaining = graphReachable(p, current)
+  for (const { key } of p.steps) if (!remaining.has(key) && pending(key)) other.add(key)
+  return other
 }
