@@ -4,11 +4,11 @@
 
 [제품 철학과 핵심 가치](#product-values) · [업무 절차 시작하기](standalone/README.md#procedure-flow) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
-**[81번 독립 실행판](standalone/README.md#builder-81)**에 로그인하면 업무 절차가 열립니다. 여기서 실행 조건과 결과 전달을 정하고 진행 중인 업무를 이어서 수행합니다. 실행 기록에서 종료한 회차를 확인합니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
+**[86번 독립 실행판](standalone/README.md#workflow-86)**에 로그인하면 업무 절차가 열립니다. 여기서 실행 조건과 결과 전달을 정하고 진행 중인 업무를 이어서 수행합니다. 실행 기록에서 종료한 회차를 확인합니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
-**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 첫 서버 시작 때 절차 5개와 조회 API 11개가 등록됩니다. **설비 이상 점검**에서 설비 ID를 고르면 상태에 따라 세 경로 중 하나를 거쳐 점검 결과를 한 번 기록합니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
+**[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 새로 시작하면 절차 6개와 조회 API 11개가 등록됩니다. **교대 전 설비 점검**을 열어 그래프에서 단계, 작업 또는 API 하나를 고르세요. 입력한 설비와 그 작업의 결과를 확인한 뒤 같은 화면에서 수행하거나 담당자 판단을 보류할 수 있습니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
 
-[81번 통합 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-81) · [편집기 목업](docs/mockups/ees-work/design-mock-81-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-81-20261222.md) · [데이터 모델](docs/specs/workflow-knowledge.md#builder-81) · [기존 자료 이관](standalone/README.md#migration)
+[86번 통합 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-86) · [통합 목업](docs/mockups/ees-work/design-mock-86-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-86-20261223.md) · [데이터 모델](docs/specs/workflow-knowledge.md#workflow-86) · [기존 자료 이관](standalone/README.md#migration)
 
 <a id="product-values"></a>
 <a id="제품-개발-원칙"></a>

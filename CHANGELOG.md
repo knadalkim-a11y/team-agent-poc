@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 · 그래프에서 고른 범위를 바로 수행하는 86번 업무 화면
+
+[86번 구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/4e118a97bb9c5de7838e88017ad6c4eb774793c4)으로 단계·작업·API의 입력, 결과와 다음 경로를 한 패널에서 확인한다. 담당자가 무엇을 확인했는지 남기도록 보류와 확인 불가를 분리했다. 기존 데이터와 진행 중인 회차를 보존하고 ‘교대 전 설비 점검’을 한 번만 추가한다. [이전 API의 사용 중지를 유지하고 모바일 메뉴 높이를 맞췄다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/dee0c5d7a2a7bb1be5bcea3a36885663c4aa97a9) [목업 대조와 이전 버전 검증](evals/standalone-86-20261223.md#workspace-86)
+
 ## 2026-12-23 · 업무가 끝났다고 판단할 근거
 
 [63번](https://github.com/knadalkim-a11y/team-agent-poc/commit/17de16487a3d2bc138a3e86468d2186d16f690c8)에서는 처음 맡은 동료가 한 절차의 흐름을 이해하는 일을 앞세웠다. [81번](https://github.com/knadalkim-a11y/team-agent-poc/commit/ff4b5d0ab29bf05273aecd2bf9873752f3cf9b19)에서는 현업 담당자가 그 흐름을 직접 그리고 시험하고 수행하는 데까지 원칙을 넓혔다.
