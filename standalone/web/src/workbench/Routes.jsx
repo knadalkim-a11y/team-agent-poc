@@ -1,3 +1,5 @@
+import { ArrowRightLeft } from 'lucide-react'
+import { crossing89, lineText89, sourceLabel89, outcomeLabels89 } from '../graph89/wires.js'
 import { StageRun84, JobRun84, ApiRun84, Mark84 } from '../Quick84.jsx'
 import { useEffect, useState, useRef } from 'react'
 import {
@@ -78,6 +80,7 @@ function Heading({ p, k, flow, testStage, back, current, select, unit84 }) {
                   (unit84 ? unit84.open({ kind: 'stage', key: entry.key }, e) : select(entry.key))
                 }
                 title={unit84 ? s.name + ' · 단계 입력과 실행' : undefined}
+                aria-description={unit84 ? i + 1 + '단계 입력과 실행' : undefined}
                 aria-current={active === i + 1 ? 'step' : undefined}
               >
                 {i > 0 && <ChevronRight size={14} />}
@@ -113,7 +116,41 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
   const labels = fieldsFor(p, k).map((f) => f.label)
   const issue = issueFor(p, k)
   const unit = ctx.unit84
-  const tap = (e) => (unit ? unit.open({ kind: 'job', key: k }, e) : select(k))
+  const tap = (e) => {
+    if (!unit) return select(k)
+    if (linked87?.calls?.length && !job.restricted) return unit.inspect90(e, { job: k })
+    return unit.open({ kind: 'job', key: k }, e)
+  }
+  const linked87 = unit?.p?.byId?.get(k)
+  const ran87 = unit?.calls?.filter((c) => c.key === k) || []
+  const finalFields =
+    linked87?.calls?.length > 1 ? linked87.calls.at(-1).fields.map((f) => f.label) : labels
+  const inputBrief87 = (() => {
+    if (job.restricted || manual || file || isTable || !linked87) return ''
+    const call = ran87[0]
+    const values = call?.requests || []
+    const keys = Object.keys(values[0]?.values || {})
+    if (keys.length === 1) {
+      const key = keys[0]
+      const collected = values.map((r) => r.values[key])
+      if (
+        collected.every((v) => ['number', 'boolean', 'string'].includes(typeof v)) &&
+        !/token|password|secret|api.?key|인증키|비밀번호/i.test(key)
+      ) {
+        const text = collected.join(', ')
+        return (
+          (call.input_labels?.[key] || key) +
+          ' ' +
+          (collected.length < 4 && text.length < 38 ? text : collected.length + '건')
+        )
+      }
+    }
+    const args = linked87.inputs.filter((a) => a.src.result?.job_id !== k)
+    return args
+      .map((a) => sourceLabel89(a, unit.p))
+      .slice(0, 2)
+      .join(', ')
+  })()
   const input = job.restricted
     ? '조회 권한 필요'
     : shortList(
@@ -124,7 +161,8 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
     ? job.node.instructions || job.node.completion?.rule || '결과 확인 및 의견 작성'
     : job.restricted
       ? '조회 권한 필요'
-      : shortList(labels, hub ? 4 : 2) || (p.published ? '반환 항목 없음' : '')
+      : shortList(finalFields, hub || linked87?.calls?.length > 1 ? 4 : 2) ||
+        (p.published ? '반환 항목 없음' : '')
   const iconBtn = (
     <IconBtn
       className="cardTest78"
@@ -137,6 +175,7 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
   return (
     <div
       data-task={k}
+      data-inspect-job={(!!unit?.io && unit.ioJob === k) || undefined}
       className={cls(
         'block78',
         unit && 'actionable84',
@@ -155,6 +194,7 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
         type="button"
         onClick={tap}
         className="pickBlock78"
+        aria-description={unit && linked87?.calls?.length ? '이 작업의 API 입출력 보기' : undefined}
         aria-current={k === current ? 'step' : undefined}
         title={jobName(p, k) + (p.published ? ' 선택' : ' 설정')}
       >
@@ -176,14 +216,14 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
             </span>
           )}
         </span>
-        {!collapsed && (
+        {!collapsed && !(unit && linked87?.calls.length && !job.restricted && !issue) && (
           <span className={cls('blockInfo78', hub && 'bigger78')}>
-            {hub && job.type === 'api' && (
+            {((hub && job.type === 'api') || inputBrief87) && (
               <span>
                 <small>입력</small>
                 <span>
-                  {input}
-                  {job.inputs.length === 1 && job.inputs[0].src.constant != null && (
+                  {inputBrief87 || input}
+                  {!ran87.length && job.inputs.length === 1 && job.inputs[0].src.constant != null && (
                     <em>{String(job.inputs[0].src.constant)}</em>
                   )}
                 </span>
@@ -193,7 +233,11 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
               {(hub || (!manual && !file && !isTable)) && (
                 <small>{file ? '파일' : manual ? '확인' : '결과'}</small>
               )}
-              <span>{issue || detail || '결과 선택 필요'}</span>
+              <span>
+                {issue ||
+                  (unit && !job.restricted ? outcomeLabels89(ran87, detail) : detail) ||
+                  '결과 선택 필요'}
+              </span>
             </span>
           </span>
         )}
@@ -201,7 +245,7 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
       {unit ? (
         <>
           <JobRun84 unit={unit} k={k} />
-          <ApiRun84 unit={unit} k={k} compact={collapsed} />
+          <ApiRun84 unit={unit} k={k} compact={collapsed} showLinks={ctx.links} />
         </>
       ) : (
         iconBtn
@@ -232,25 +276,48 @@ function DataLine({ ctx, k, to, usable, compact = false }) {
   const edge = p.published
     ? jobOf(p, k).node.outcomes?.find((o) => o.to === to && o.transfers?.length)
     : null
+  const shown89 = lineText89(ctx.unit84, k, to)
   const hint = edge?.transfers?.[0]?.hint
   const suffix = edge && multiTransfer(hint) ? ' · ' + (edge.onlyMatches ? '일치만' : '전체') : ''
+  const visibleText =
+    shown89 || (fields.length ? shortList(fields, compact ? 1 : 2) + suffix : '전달 안 함')
   return (
     <button
       type="button"
+      data-delivered={(ctx.unit84 && crossing89(ctx.unit84, k, to).some((l) => l.sent)) || undefined}
       className={cls('field78', !fields.length && 'mutedTransfer78', compact && 'tinyField78')}
       aria-label={
-        (fields.length ? shortList(fields, compact ? 1 : 2) + suffix : '전달 안 함') +
+        visibleText +
         ' · ' +
         jobName(p, k) +
         '에서 ' +
         jobName(p, to) +
         (p.published ? '로 전달 보기' : '로 전달 설정')
       }
-      onClick={() => select(k, 'data', { to })}
+      onClick={(e) => {
+        const wires = crossing89(ctx.unit84, k, to)
+        const wire = wires.find((l) => l.sent) || (!ctx.unit84?.display && wires[0])
+        if (ctx.unit84) {
+          if (ctx.unit84.busy) return
+          if (wire) return ctx.unit84.inspectLink(e, k, to, wire)
+          const ref = wires[0]
+          if (ref) return ctx.unit84.inspect90(e, { job: to, id: JSON.stringify([to, ref.receiverId]) })
+          // A handoff to a person is not an API input. Preserve the route details
+          // outside an execution, and never discard a pending decision to show them.
+          if (!ctx.unit84.target) return select(k, 'data', { to })
+          const handoff = jobOf(p, to)?.node?.review_source
+          const source = handoff?.job_id === k && handoff.connection_id
+          return ctx.unit84.inspect90(
+            e,
+            source ? { job: k, id: JSON.stringify([k, source]) } : { job: k },
+          )
+        }
+        select(k, 'data', { to })
+      }}
       title={fields.length ? fields.join(' · ') + ' 전달' : fallback || '결과 전달 안 함'}
     >
       {fields.length ? <Link2 size={13} /> : <Unlink size={13} />}
-      {fields.length ? shortList(fields, compact ? 1 : 2) + suffix : '전달 안 함'}
+      {visibleText}
     </button>
   )
 }
@@ -590,6 +657,33 @@ export function RouteCanvas(props) {
     )
       element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [k, current])
+  // Keep the linked card inside the graph viewport without moving the inspector.
+  const scope = props.unit84?.io
+  useEffect(() => {
+    const board = ref.current
+    if (!board || !scope) return
+    const call = props.unit84.ioCalls.find((c) => c.id === scope.id)
+    const task = [...board.querySelectorAll('[data-task]')].find(
+      (el) => el.dataset.task === (call?.jobKey || scope.job),
+    )
+    if (!task) return
+    const active =
+      call && [...task.querySelectorAll('[data-io-call]')].find((el) => el.dataset.ioCall === call.api)
+    const fit = () => {
+      const a = board.getBoundingClientRect()
+      const target =
+        active || (task.offsetHeight > a.height && task.querySelector('.graphCalls91')) || task
+      const b = target.getBoundingClientRect()
+      if (b.bottom > a.bottom || b.top < a.top)
+        board.scrollTop += b.top - a.top - (b.height > a.height ? 8 : (a.height - b.height) / 2)
+      if (b.right > a.right || b.left < a.left)
+        board.scrollLeft += b.left - a.left - (a.width - b.width) / 2
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(board)
+    observer.observe(task)
+    return () => observer.disconnect()
+  }, [k, current, scope])
   useEffect(() => {
     const board = ref.current
     if (!board || !withPreview) return
@@ -628,6 +722,31 @@ export function RouteCanvas(props) {
           {p.published ? 'API 연결' : '순서 편집'}
         </TextBtn>
         <div className="fill" />
+        {props.unit84?.ioCalls?.length > 0 && (
+          <button
+            type="button"
+            className="ioOpen90"
+            aria-pressed={!!props.unit84.io}
+            disabled={props.unit84.busy}
+            onClick={(e) => (props.unit84.io ? props.unit84.hide90() : props.unit84.inspect90(e))}
+          >
+            <ArrowRightLeft size={15} aria-hidden />
+            API 입출력
+          </button>
+        )}
+        {props.unit84?.source89 && (
+          <button
+            type="button"
+            className="backTool89"
+            onClick={props.unit84.back}
+            title={
+              props.unit84.source89.name +
+              (props.unit84.source89.tested ? ' · 시험 결과로 돌아가기' : ' · 도구로 돌아가기')
+            }
+          >
+            <span>도구로 돌아가기</span>
+          </button>
+        )}
         <TextBtn className="muted77 compactBtn77" icon={Rows3} onClick={() => compact(!collapsed)}>
           {collapsed ? '자세히' : '간단히'}
         </TextBtn>
@@ -670,7 +789,7 @@ export function RouteCanvas(props) {
           <Fork ctx={ctx} k={k} groups={groups} choice={choice} />
         </div>
       </div>
-      {withPreview && !props.unit84?.packet && (
+      {withPreview && !props.unit84?.packet && !props.unit84?.display?.example90 && (
         <MapTest ctx={ctx} k={k} choice={choice} scenario={scenario} setScenario={setScenario} />
       )}
       <div className="legend78">

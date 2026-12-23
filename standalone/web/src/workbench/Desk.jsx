@@ -82,6 +82,7 @@ export default function Desk({
   register,
   advanced,
   newApi,
+  trialSeed,
   consume,
   change,
   remove,
@@ -112,7 +113,7 @@ export default function Desk({
   const [view, switchTo] = useState(startPicker ? 'picker' : 'task')
   const [forward, setForward] = useState(null)
   const [draft, edit] = useState(null)
-  const [cid, focus] = useState('')
+  const [cid, focus] = useState(typeof initialLink === 'string' ? initialLink : '')
   const [records, remember] = useState(new Map())
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
   const p = useMemo(() => project(flow, ops), [flow, ops])
@@ -266,7 +267,17 @@ export default function Desk({
       return
     }
     choosePane('api')
-    patch(freshLink(operation, options, forward))
+    const next = freshLink(operation, options, forward)
+    if (newApi) {
+      const seed = trialSeed?.current
+      const used =
+        seed?.id === operation.id && seed?.version === operation.version ? Object.keys(seed.args) : []
+      for (const param of operation.inputs) {
+        if (!next.inputs[param.name] && used.includes(param.name))
+          next.inputs[param.name] = { input: newId('v') }
+      }
+    }
+    patch(next)
     switchTo('task')
     expose()
   }
@@ -660,23 +671,16 @@ export default function Desk({
                 </div>
               ) : step && link && op ? (
                 <div className="task-pane">
-                  {draft && (
-                    <section className="task-name concise">
-                      <h3>{node.name}</h3>
-                      <span className="fill" />
-                      <button
-                        disabled={pending}
-                        onClick={() => {
-                          cancel()
-                          switchTo('picker')
-                        }}
-                      >
-                        API 변경
-                      </button>
-                    </section>
-                  )}
                   <Lookup
                     key={link.id}
+                    changeApi={
+                      draft
+                        ? () => {
+                            cancel()
+                            switchTo('picker')
+                          }
+                        : null
+                    }
                     procedure={p}
                     {...{
                       op,
@@ -695,6 +699,7 @@ export default function Desk({
                       openPicker,
                     }}
                     apiTest={!!register && !sandbox}
+                    trialSeed={trialSeed}
                     patch={patch}
                     choose={select}
                     remove={disconnect}

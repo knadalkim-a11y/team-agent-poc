@@ -3335,9 +3335,12 @@ class WorkspaceMixin:
         if action in ("start_run", "run_start", "start_scope"):
             row = self._work_definition(db, actor, groups, body.get("workflow_id"))
             requested = body.get("version")
-            unit = action == "start_scope"
-            test = unit and body.get("trial") is True
-            if unit and (
+            selected = action == "start_scope"
+            test = selected and body.get("trial") is True
+            pick = body.get("pick")
+            whole_trial = test and isinstance(pick, dict) and pick.get("kind") == "all"
+            unit = selected and not whole_trial
+            if selected and (
                 type(requested) is not int
                 or requested != row["published_version"]
                 or type(body.get("trial", False)) is not bool
@@ -3429,8 +3432,10 @@ class WorkspaceMixin:
             if training.data_sources(definition) == {"local"}:
                 snapshot["local"] = True
             execution_jobs = None
-            if unit:
-                inputs = routing.published_scope(self, db, groups, snapshot, body.get("pick"), inputs)
+            if whole_trial:
+                routing.published_trial(snapshot, pick)
+            elif unit:
+                inputs = routing.published_scope(self, db, groups, snapshot, pick, inputs)
                 execution_jobs = frozenset(snapshot["unit84"]["keys"])
             api_errors = binding_errors(self, db, groups, definition, execution_jobs=execution_jobs)
             if api_errors:

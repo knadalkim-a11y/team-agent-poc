@@ -1,6 +1,13 @@
+import { Wire87, RequestRows87, requestLabel87 } from './api87/Trace.jsx'
+import { issueLabel91, sensitive } from './graph89/wires.js'
+import { ReviewButton91 } from './io91/Inspector.jsx'
+import { GraphCalls91 } from './io91/Graph.jsx'
+import { selectLink91, selectedJob91 } from './io91/view.js'
+import { describe90 } from './io91/describe.js'
+import { wholePick, restoreWhole } from './graph89/whole.js'
 import { scopedInput84, present84 } from './unit84.js'
 import { JobInput } from './RunInputs.jsx'
-import { editInput } from './actions.js'
+import { editInput, optionValue } from './actions.js'
 import { runSelection, resumePacket } from './run86.js'
 import { createPortal } from 'react-dom'
 import { Target86, Assigned86 } from './Focus86.jsx'
@@ -44,7 +51,7 @@ import { verdictName } from './impact.js'
 import { needsFollowUp, unverified } from './facts83.js'
 
 export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
-  const { bridge, route, refresh } = useWork()
+  const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
   const [live, replaceLive] = useState(base.live || null)
   const [issue, warn] = useState('')
   const plan = base.p
@@ -67,6 +74,36 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   }, [active?.id, active?.updated_at, proc.id])
   const [target, setTarget] = useState(() => live?.unit84 || null)
   const [packet, put] = useState(() => (live?.unit84 ? resumePacket(live) : null))
+  const [io, see] = useState(null)
+  const [history, showHistory] = useState(null)
+  const paused89 = useRef(null)
+  const [motion, animate] = useState(null)
+  const [panelWidth, resizePanel] = useState(null)
+  const returnIO = useRef(null)
+  function inspect90(e, selected) {
+    if (busy) return
+    if (e?.currentTarget && !e.currentTarget.closest('.ioPanel90')) returnIO.current = e.currentTarget
+    // The top-level Edit action reads the current job from the route.
+    const job = proc.byId.get(selected?.job)
+    if (!target && job && route.job !== job.id) pick(job, false, false)
+    see(selected || {})
+  }
+  function inspectLink(e, from, to, link) {
+    const selected = selectLink91(ioCalls, from, to, link)
+    if (busy) return
+    if (!selected) return inspect90(e, { job: to })
+    const back = io?.link ? io.back : io || { job: to }
+    inspect90(e, { ...selected, back })
+  }
+  function hide90() {
+    see(null)
+    const trigger = returnIO.current
+    requestAnimationFrame(() => {
+      const visible = trigger?.isConnected && trigger.getClientRects().length
+      const focus = visible ? trigger : document.querySelector('.quickGraph84 .ioOpen90')
+      focus?.focus({ preventScroll: true })
+    })
+  }
   const [busy, setBusy] = useState(false)
   const [revision, bump] = useState(0)
   const from = useRef(null)
@@ -82,6 +119,7 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   const decisionDrafts = useRef(new Map())
   function close() {
     if (busy) return
+    see(null)
     setTarget(null)
     put(null)
     if (from.current?.isConnected) from.current.focus({ preventScroll: true })
@@ -94,14 +132,34 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       if (next !== live?.unit84) plan84(plan, next, live && canJoin84(plan, next, live) ? live : null)
       warn('')
     } catch (e) {
+      // A retired or restricted API must not strand the existing run.
+      // The original run controls need no executable graph to record a cancellation.
+      if (next.kind === 'all' && active && !active.unit84 && live?.id === active.id)
+        return resumeWork(active)
       warn(e.message)
       return
     }
+    see(null)
+    showHistory(null)
     if (!force && target && pickKey84(target) === pickKey84(next)) {
       document.querySelector('.unitPanel84 .unitHeading84')?.focus({ preventScroll: true })
       return
     }
     if (event?.currentTarget) from.current = event.currentTarget
+    if (next.kind === 'all') {
+      resetFocus()
+      const resumeRun =
+        live?.path && !live.unit84 && live.version === proc.version
+          ? restoreWhole(plan, live)
+          : !live
+            ? paused89.current
+            : null
+      setTarget(wholePick(plan))
+      put(resumeRun)
+      bump((n) => n + 1)
+      pick(proc.byId.get(resumeRun?.run.path.current || next.key), false, false)
+      return
+    }
     const resume =
       live?.unit84 &&
       next.kind === live.unit84.kind &&
@@ -119,28 +177,56 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
     const selected = proc.byId.get(next.entry || next.key)
     if (selected && (!resume || live.version === proc.version)) pick(selected, false, false)
   }
-  const id = live?.unit84 && live.id
+  function openWhole(event) {
+    if (busy) return
+    // A pre-graph run or a historical publication retains its original
+    // approval and recovery surface. Never join it to a different graph.
+    if (
+      !live?.unit84 &&
+      (!base.supported ||
+        !plan.steps.length ||
+        (active && (!live?.path || live.version !== proc.version || live.id !== active.id)))
+    ) {
+      if (active) resumeWork(active)
+      else launch({ kind: 'work', workflowId: proc.id, systemId: proc.system_id, version: proc.version })
+      return
+    }
+    open(
+      live?.unit84 || wholePick(plan),
+      event,
+      (!!live && packet?.run?.id !== live.id) || (!!packet && packet.run.status !== 'open'),
+    )
+  }
   useEffect(() => {
-    if (id && reenter) open(live.unit84, null, true)
+    if (reenter?.id === proc.id) openWhole({ currentTarget: document.querySelector('.prepareProcedure') })
   }, [reenter])
   useEffect(() => {
-    if (id && route.resume84 === id) open(live.unit84, null, true)
+    if (live && route.resume84 === live.id && reenter?.id !== proc.id) openWhole()
   }, [route.resume84])
-  const showCurrent = () => {
-    if (live?.unit84) open(live.unit84, null, true)
-    else if (live?.path?.current) open({ kind: 'job', key: live.path.current }, null, true)
+  function leaveTrial() {
+    paused89.current = null
+    put(null)
   }
+  const showCurrent = () => openWhole()
   async function send(command) {
     if (!canOpen.current) return
     canOpen.current = false
     setBusy(true)
     try {
-      const result = await runSelection(bridge, base, {
-        action: 'scope84',
-        workflow_id: proc.id,
-        version: proc.version,
-        ...command,
-      })
+      const result = await runSelection(
+        bridge,
+        base,
+        {
+          action: 'scope84',
+          workflow_id: proc.id,
+          version: proc.version,
+          ...command,
+        },
+        (progress) => {
+          if (alive.current) animate(progress)
+        },
+      )
+      if (result.whole) paused89.current = result.trial && result.run.status === 'open' ? result : null
       if (!result.trial) {
         if (alive.current) replaceLive(result.run.status === 'open' ? result.run : null)
         await refresh(true)
@@ -162,33 +248,131 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       throw e
     } finally {
       canOpen.current = true
+      if (alive.current) {
+        animate(null)
+        setBusy(false)
+      }
+    }
+  }
+  const previous = data.history.find(
+    (r) =>
+      r.workflow_id === proc.id && r.version === proc.version && r.status === 'completed' && !r.unit84,
+  )
+  const example =
+    !previous &&
+    base.canStart &&
+    proc.version === 1 &&
+    ['inspection', 'shift'].includes(proc.alias) &&
+    plan.steps.every((j) => j.calls.every((c) => c.op?.local && c.op.can_use !== false))
+  const source = !live && !target && !packet && proc.graph_execution && (previous || example)
+  async function toggleHistory() {
+    if (!source || busy || !canOpen.current) return
+    if (history) {
+      showHistory(null)
+      return
+    }
+    canOpen.current = false
+    setBusy(true)
+    warn('')
+    try {
+      let result
+      if (previous) {
+        const { run } = await bridge.inspect('state', { run_id: previous.id })
+        if (
+          !run?.path ||
+          run.unit84 ||
+          run.trial ||
+          run.workflow_id !== proc.id ||
+          run.version !== proc.version ||
+          run.status !== 'completed' ||
+          run.id !== previous.id
+        )
+          throw Error('같은 게시 판의 완료된 실행 기록을 확인하세요.')
+        result = { ...restoreWhole(plan, run), waiting: false, inputKey: '', history91: true }
+      } else {
+        // Only the two original built-in procedures have this explicit example.
+        // Use the normal isolated trial; never create an execution history entry.
+        result = await runSelection(bridge, base, {
+          pick: wholePick(plan),
+          trial: true,
+          workflow_id: proc.id,
+          version: proc.version,
+          inputs: { [proc.alias === 'inspection' ? 'device' : 'eq']: 'EQ-0007' },
+        })
+        if (result.issue) throw Error(result.issue)
+        result = { ...result, waiting: false, inputKey: '', example90: true }
+      }
+      if (alive.current) showHistory(result)
+    } catch (e) {
+      if (alive.current) warn(e.message)
+    } finally {
+      canOpen.current = true
       if (alive.current) setBusy(false)
     }
   }
-  const calls = useMemo(() => calls84(packet?.run), [packet])
+  const display = useMemo(() => {
+    const view = motion || packet
+    if (view) return view.run.version === proc.version ? view : null
+    if (source && history && (previous ? history.run.id === previous.id : history.example90))
+      return history
+    if (target || !live?.path || live.version !== proc.version || !base.supported) return null
+    if (live.unit84) return resumePacket(live)
+    // Reading the graph must still work if access to a linked API has changed.
+    try {
+      return restoreWhole(plan, live)
+    } catch {
+      return null
+    }
+  }, [motion, packet, target, live, proc.version, base.supported, plan, source, previous, history])
+  const calls = useMemo(() => calls84(display?.run), [display?.run])
+  const ioCalls = useMemo(() => describe90(plan, calls, display, motion), [plan, calls, display, motion])
   const marks = useMemo(() => {
     const out = new Map()
-    const r = packet?.run
-    if (!r || r.status === 'cancelled') return out
+    const r = display?.run
+    if (!r?.path || r.status === 'cancelled') return out
     for (const receipt of r.path.receipts) {
-      if (!packet.unit.keys.includes(receipt.job_id) || receipt.via === 'api') continue
+      if (!display.unit.keys.includes(receipt.job_id) || receipt.via === 'api') continue
       out.set(receipt.job_id, {
         receipt,
         label: receipt.incomplete
           ? '미확인'
           : needsFollowUp(receipt)
             ? receipt.problem || '확인 필요'
-            : packet.trial
-              ? '시험 완료'
-              : '수행 완료',
+            : display.example90
+              ? '예시'
+              : display.trial
+                ? '시험 완료'
+                : '수행 완료',
         warn: receipt.incomplete || needsFollowUp(receipt),
       })
     }
-    if (packet.waiting) out.set(r.path.current, { label: '확인 대기', warn: true })
+    if (motion) out.set(motion.call.key, { label: '조회 중', running: true })
+    else if (display.waiting || display.inputKey || display.files?.length)
+      out.set(r.path.current, {
+        label: display.waiting ? '확인 대기' : display.ready ? '수행 대기' : '입력 대기',
+        warn: true,
+      })
     return out
-  }, [packet])
+  }, [display, motion])
   return {
     p: plan,
+    historyAction: source ? (previous ? '최근 결과' : '예시 보기') : null,
+    toggleHistory,
+    version: proc.version,
+    io,
+    inspect90,
+    inspectLink,
+    ioJob: selectedJob91(io, ioCalls),
+    panelWidth,
+    resizePanel,
+    hide90,
+    ioCalls,
+    display,
+    motion,
+    leaveTrial,
+    openWhole,
+    back,
+    source89: route.source89?.proc === proc.id ? route.source89 : null,
     base,
     issue,
     warn,
@@ -210,9 +394,12 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
     activeKey:
       packet?.run.unit84 && packet.run.version !== proc.version
         ? null
-        : packet?.waiting
-          ? packet.run.path.current
-          : target?.entry || target?.key,
+        : motion?.call.key ||
+          (packet?.waiting || packet?.inputKey || packet?.files?.length
+            ? packet.run.path.current
+            : target?.kind === 'all'
+              ? packet?.run.path.receipts.at(-1)?.job_id || target.key
+              : target?.entry || target?.key),
   }
 }
 
@@ -255,74 +442,26 @@ export function JobRun84({ unit, k }) {
     </button>
   )
 }
-export function ApiRun84({ unit, k, compact }) {
-  const [more, show] = useState(false)
-  const j = unit.p.byId.get(k)
-  if (!j.calls.length) return null
-  const selected = unit.target?.kind === 'api' && unit.target?.key === k
-  const cap = compact ? 0 : 3
-  const expanded = more || selected
-  const list = expanded ? j.calls : j.calls.slice(0, cap)
-  return (
-    <div className="calls84">
-      {list.map((c, i) => {
-        const choice = selected && unit.target.connectionId === c.l.id
-        const call = unit.calls.find((a) => a.key === k && a.id === c.l.id)
-        const chained = Object.values(c.l.inputs).find((v) => v.result?.job_id === k)
-        return (
-          <button
-            type="button"
-            key={c.l.id}
-            data-api84={c.l.id}
-            className="apiRun84"
-            aria-pressed={choice}
-            onClick={(e) => unit.open({ kind: 'api', key: k, connectionId: c.l.id }, e)}
-            disabled={unit.busy}
-            title={c.title + ' · 이 API만 시험하거나 수행'}
-          >
-            <span className="visuallyHidden">{j.no} · </span>
-            {chained ? (
-              <CornerDownRight size={13} aria-hidden="true" />
-            ) : (
-              <span className="callOrder84" aria-hidden="true">
-                {i + 1}
-              </span>
-            )}
-            <span className="callName84">{c.title}</span>
-            {call && (
-              <strong className={call.status === 'failed' ? 'warn84' : ''}>
-                {call.status === 'failed' ? '실패' : call.count + '건'}
-              </strong>
-            )}
-            <span className="callGo84">
-              <PlayTag>API 실행</PlayTag>
-            </span>
-          </button>
-        )
-      })}
-      {j.calls.length > cap && !selected && (
-        <button type="button" className="apiMore84" onClick={() => show(!more)} aria-expanded={more}>
-          {more
-            ? '접기'
-            : cap
-              ? '나머지 API ' + (j.calls.length - cap) + '개 보기'
-              : 'API ' + j.calls.length + '개 보기'}
-          <ChevronDown size={13} />
-        </button>
-      )}
-    </div>
-  )
+export function ApiRun84(props) {
+  return <GraphCalls91 {...props} />
 }
+
 export function Mark84({ unit, k }) {
   const mark = unit.marks.get(k)
   return mark ? (
     <span className={'mark84 ' + (mark.warn ? 'attention84' : '')}>
-      <Check size={12} />
+      {mark.running ? (
+        <LoaderCircle className="spin84" size={13} />
+      ) : mark.warn ? (
+        <CircleAlert size={13} />
+      ) : (
+        <Check size={12} />
+      )}
       {mark.label}
     </span>
   ) : null
 }
-function Params84({ plan, pick, values, update, selectEntry, last, blocked, readOnly }) {
+export function Params84({ plan, pick, values, update, selectEntry, last, blocked, readOnly }) {
   const tests = plan.calls.find((c) => c.op.local && c.op.url?.endsWith('/state'))
   const cases = [
     ['EQ-0001', '정상'],
@@ -361,6 +500,11 @@ function Params84({ plan, pick, values, update, selectEntry, last, blocked, read
             const v = values[f.id],
               change = (value) => update(f.id, value)
             const latest = priorValue84(f, last)
+            const allowed = f.enum?.length ? f.enum : f.options?.map(optionValue)
+            const examples =
+              !readOnly && tests?.l.inputs.device?.input === f.id && !scopedInput84(f)
+                ? cases.filter(([id]) => !allowed?.length || allowed.includes(id))
+                : []
             return (
               <div className="field84" key={f.id}>
                 <span className="line84">
@@ -400,10 +544,10 @@ function Params84({ plan, pick, values, update, selectEntry, last, blocked, read
                     {latest.label}
                   </button>
                 )}
-                {!readOnly && tests?.l.inputs.device?.input === f.id && !f.enum?.length && (
+                {!!examples.length && (
                   <div className="examples84" role="group" aria-label="설비 조회 예시">
                     <span>예시</span>
-                    {cases.map(([id, label]) => (
+                    {examples.map(([id, label]) => (
                       <button
                         key={id}
                         type="button"
@@ -453,7 +597,7 @@ function Params84({ plan, pick, values, update, selectEntry, last, blocked, read
       {!plan.fields.length && !plan.constants.length && !plan.transfers.length && items.length > 0 && (
         <p className="neutral84">추가 입력 없이 조회할 수 있습니다.</p>
       )}
-      <RunSteps85 plan={plan} />
+      {pick.kind !== 'all' && <RunSteps85 plan={plan} />}
     </>
   )
 }
@@ -475,7 +619,7 @@ function DataRows84({ items, labels }) {
                   : ''
               }
             >
-              {emptyLabel84(items[0].row[k])}
+              {sensitive.test(k + ' ' + labels[k]) ? '숨김' : emptyLabel84(items[0].row[k])}
             </dd>
           </div>
         ))}
@@ -507,7 +651,7 @@ function DataRows84({ items, labels }) {
                       item.row[k] == null || ['미기록', '이상'].includes(item.row[k]) ? 'attention84' : ''
                     }
                   >
-                    {emptyLabel84(item.row[k])}
+                    {sensitive.test(k + ' ' + labels[k]) ? '숨김' : emptyLabel84(item.row[k])}
                   </td>
                 ))}
               </tr>
@@ -530,65 +674,82 @@ export function SavedOutput84({ calls }) {
       {calls.map((c, i) => (
         <div key={i}>
           <b>
-            {c.name} · {c.status === 'failed' ? '조회 실패' : c.count + '건'}
+            {c.name} ·{' '}
+            {issueLabel91(c.status)
+              ? issueLabel91(c.status)
+              : c.status === 'skipped'
+                ? '호출 생략'
+                : c.requests?.length > 1
+                  ? '입력별 결과'
+                  : c.count + '건'}
           </b>
-          <DataRows84 items={c.items} labels={c.fields} />
+          <>
+            {c.requests?.length > 1 ? (
+              <RequestRows87 call={c} />
+            ) : (
+              <>
+                {c.requests?.length === 1 && (
+                  <div className="sentHint87">보낸 값 · {requestLabel87(c, c.requests[0])}</div>
+                )}
+                {c.status === 'skipped' ? (
+                  <p>전달할 값이 없어 호출하지 않았습니다.</p>
+                ) : !c.count && !issueLabel91(c.status) ? (
+                  <p>조건에 맞는 결과가 없습니다.</p>
+                ) : (
+                  <DataRows84 items={c.items} labels={c.fields} />
+                )}
+              </>
+            )}
+          </>
         </div>
       ))}
     </div>
   )
 }
-function Calls84({ rows, def }) {
+export function Calls84({ rows, def }) {
   const transfers = transfers85(rows, def)
   return rows.map((c, i) => {
     const first = c.requests[0]
     const inputs = Object.entries(first?.values || {})
-    const fail = c.status === 'failed'
-    const content = (
-      <>
-        {inputs.length > 0 && (
-          <div className="sent84">
-            <small>보낸 값</small>
-            {inputs.map(([k, v]) => (
-              <span key={k}>
-                {c.input_labels[k] || k} <b>{emptyLabel84(v)}</b>
-              </span>
-            ))}
-            {c.requests.length > 1 && ' 외 ' + (c.requests.length - 1) + '회'}
-          </div>
-        )}
-        {c.requests.length > 1 && (
-          <details className="fold84">
-            <summary>호출별 입력과 결과 건수</summary>
-            {c.requests.map((req, q) => (
-              <p key={q}>
-                {q + 1}.{' '}
-                {Object.entries(req.values)
-                  .map(([k, v]) => (c.input_labels[k] || k) + ' ' + emptyLabel84(v))
-                  .join(' · ')}
-                <b>{req.status === 'failed' ? '실패' : req.count + '건'}</b>
-              </p>
-            ))}
-          </details>
-        )}
-        {fail ? (
-          <p className="problem84">조회에 실패했습니다. 입력값과 연결 상태를 확인하세요.</p>
-        ) : !c.count ? (
-          <p className="neutral84">
-            {c.status === 'skipped'
-              ? '전달할 값이 없어 조회하지 않았습니다.'
-              : '조건에 맞는 결과가 없습니다.'}
-          </p>
-        ) : (
-          <DataRows84 items={c.items} labels={c.field_labels} />
-        )}
-        {c.received > c.count && (
-          <small>
-            받은 {c.received}건 중 {c.count}건을 선별했습니다.
-          </small>
-        )}
-      </>
-    )
+    const fail = issueLabel91(c.status)
+    const content =
+      c.requests.length > 1 ? (
+        <RequestRows87 call={c} compact />
+      ) : (
+        <>
+          {inputs.length > 0 && (
+            <div className="sent84">
+              <small>보낸 값</small>
+              {inputs.map(([k, v]) => (
+                <span key={k}>
+                  {c.input_labels[k] || k}{' '}
+                  <b>{sensitive.test(k + ' ' + c.input_labels[k]) ? '숨김' : emptyLabel84(v)}</b>
+                </span>
+              ))}
+            </div>
+          )}
+          {fail ? (
+            <p className="problem84">
+              {fail === '호출 실패'
+                ? '조회에 실패했습니다. 입력값과 연결 상태를 확인하세요.'
+                : '전체 응답을 확인하지 못했습니다. 실행 기록에서 처리 상태를 확인하세요.'}
+            </p>
+          ) : !c.count ? (
+            <p className="neutral84">
+              {c.status === 'skipped'
+                ? '전달할 값이 없어 조회하지 않았습니다.'
+                : '조건에 맞는 결과가 없습니다.'}
+            </p>
+          ) : (
+            <DataRows84 items={c.items} labels={c.field_labels} />
+          )}
+          {c.received > c.count && (
+            <small>
+              받은 {c.received}건 중 {c.count}건을 선별했습니다.
+            </small>
+          )}
+        </>
+      )
     const summary = (
       <>
         <b>
@@ -596,13 +757,23 @@ function Calls84({ rows, def }) {
           {c.name}
         </b>
         <span className={fail ? 'attention84' : ''}>
-          {fail ? '호출 실패' : c.status === 'skipped' ? '호출 생략' : c.count + '건'}
+          {fail
+            ? fail
+            : c.status === 'skipped'
+              ? '호출 생략'
+              : (c.requests.length > 1 ? c.requests.length + '회 → ' : '') + c.count + '건'}
         </span>
       </>
     )
     const expanded = fail || !c.count || i === rows.length - 1
     return (
-      <section key={c.key + '~' + c.id} className="receipt84">
+      <section
+        key={c.key + '~' + c.id}
+        className="receipt84"
+        data-log-job={c.key}
+        data-log-api={c.id}
+        tabIndex={-1}
+      >
         {expanded ? (
           <>
             <div className="line84 callTitle84">{summary}</div>
@@ -620,17 +791,14 @@ function Calls84({ rows, def }) {
         {transfers[i].map(({ field, values, dest }, k) => (
           <p key={k} className="rel84">
             <Link2 size={15} aria-hidden="true" />
-            <span>
-              {field} <b>{values.length > 1 ? values.length + '건' : emptyLabel84(values[0])}</b>
-              {dest ? ' · ' + dest + '에' : ''} 전달
-            </span>
+            <Wire87 {...{ field, values, dest }} />
           </p>
         ))}
       </section>
     )
   })
 }
-function Receipt84({ packet, plan }) {
+function Receipt84({ packet, plan, unit }) {
   const { run: r, unit: u, trial, waiting, full } = packet
   const related = calls84(r).filter(
     (c) => u.keys.includes(c.key) && (u.kind !== 'api' || c.id === u.connectionId),
@@ -647,7 +815,7 @@ function Receipt84({ packet, plan }) {
   const next = r.definition.nodes[nextKey]
   const incomplete = r.outcome.state === 'incomplete'
   const pending = packet.paused || !!packet.files?.length
-  const warning = packet.paused || incomplete || rows.some((c) => c.status === 'failed')
+  const warning = packet.paused || incomplete || rows.some((c) => issueLabel91(c.status))
   const cancelled = r.status === 'cancelled'
   const status = cancelled
     ? '수행 취소'
@@ -722,7 +890,23 @@ function Receipt84({ packet, plan }) {
       )}
       {rows.length > 0 && (
         <div className="results85">
-          <GroupTitle85>조회 결과</GroupTitle85>
+          <GroupTitle85
+            action={
+              <ReviewButton91
+                unit={unit}
+                count={calls}
+                scope={
+                  u.kind === 'api'
+                    ? { job: u.key, id: JSON.stringify([u.key, u.connectionId]) }
+                    : u.kind === 'job'
+                      ? { job: u.key }
+                      : {}
+                }
+              />
+            }
+          >
+            조회 결과
+          </GroupTitle85>
           <Calls84 rows={rows} def={r.definition} />
         </div>
       )}
@@ -766,7 +950,7 @@ function Receipt84({ packet, plan }) {
   )
 }
 
-function Decision84({ packet, submit, busy, slot, drafts }) {
+export function Decision84({ packet, submit, busy, slot, drafts }) {
   const r = packet.run
   const d = decisions84(r)
   if (!d) return null
@@ -925,7 +1109,7 @@ function DecisionFields84({ r, d, submit, busy, slot, drafts }) {
     </section>
   )
 }
-function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
+export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
   const { bridge } = useWork()
   const { run, files } = packet
   const key = run.path.current
@@ -1161,7 +1345,12 @@ export function UnitPanel84({ proc, unit }) {
           </div>
         )}
         {packet && (
-          <Receipt84 key={packet.run.id + '-' + packet.run.revision} packet={packet} plan={plan} />
+          <Receipt84
+            unit={unit}
+            key={packet.run.id + '-' + packet.run.revision}
+            packet={packet}
+            plan={plan}
+          />
         )}
         {!!packet?.files?.length && (
           <ScopeInputs

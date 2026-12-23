@@ -585,6 +585,17 @@ async def test_isolated_execution_checks_only_selected_pinned_apis(shift, restri
                 actor, "start_scope", **ref, pick=pick, inputs=eq, status=403 if restriction == "group" else 400
             )
             assert denial["error"]["code"] == ("api_forbidden" if restriction == "group" else "api_unavailable")
+        trial_error = await send(
+            actor,
+            "start_scope",
+            **ref,
+            inputs=eq,
+            trial=True,
+            pick={"kind": "all", "key": "lookup"},
+            try_window=window,
+            status=400,
+        )
+        assert trial_error["error"]["code"] == "execution_not_ready"
         err = await send(actor, "start_run", **ref, inputs=eq, status=400)
         assert err["error"]["code"] == "execution_not_ready"
         assert len((await get(actor, "graph"))["runs"]) == 3

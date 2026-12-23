@@ -16,6 +16,7 @@ import { clamp, layout, overviewLabels, wrapEdge, linkCurve, makeWireLabeler } f
 import { Icon, JobIcon, purposeIcons, useSize } from './shared.jsx'
 
 const origin = () => ({ x: 0, y: 0, z: 1, moved: new Map() })
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 function Symbol({ node }) {
   if (node.cluster && node.stage) return <b className="position">{node.stage.number}</b>

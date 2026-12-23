@@ -1,0 +1,474 @@
+.workspace86 .quickGraph84 .flowWire89 {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 0 4px;
+  padding: 1px 0 2px 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace86 .quickGraph84 .wireLabel89 {
+  display: flex;
+  align-items: center;
+  color: #2a58bc;
+  gap: 6px;
+  line-height: 1.42;
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+.workspace86 .quickGraph84 .wireLabel89 svg {
+  flex: none;
+}
+.workspace86 .quickGraph84 .wireLabel89 span {
+  display: block;
+  min-width: 0;
+  background: #eff4ff;
+  border: 1px solid #d9e6ff;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.workspace86 .quickGraph84 .wireLabel89 b {
+  margin-inline-start: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.workspace86 .quickGraph84 .delivered89 .wireLabel89 {
+  color: #006a57;
+}
+.workspace86 .quickGraph84 .delivered89 .wireLabel89 span {
+  background: #eaf8f3;
+  border-color: #c8eadf;
+}
+.workspace86 .quickGraph84 button.apiRun84[data-working] {
+  background: #eaf1ff;
+  color: #1449c5;
+  opacity: 1;
+}
+.workspace86 .quickGraph84 .blockInfo78 > span > span {
+  overflow-wrap: anywhere;
+}
+.workspace86 .quickGraph84 .block78:has(.flowWire89) .blockInfo78 > span > span {
+  white-space: normal;
+}
+.workspace86 .quickGraph84 .block78:has(.flowWire89) button.apiRun84 {
+  padding-block: 4px;
+}
+.workspace86 .quickGraph84 .actionable84.executed84 .blockInfo78 > span > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace86 .whole89 {
+  --w89: #192e4e;
+  --soft89: #536887;
+  --line89: #dfe7f2;
+}
+.workspace86 .whole89 .inputPart89 {
+  display: grid;
+  gap: 17px;
+  padding: 4px 0 12px;
+  color: var(--w89);
+}
+.workspace86 .whole89 .origin89 {
+  display: grid;
+  gap: 3px;
+}
+.workspace86 .whole89 .origin89 > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--soft89);
+}
+.workspace86 .whole89 .origin89 > strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.workspace86 .whole89 .form84 {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+}
+.workspace86 .whole89 .form84 > .paramList84:first-child {
+  padding-top: 0;
+}
+.workspace86 .whole89 .summaryStart89 {
+  padding: 16px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border-top: 1px solid var(--line89);
+  font-size: 14px;
+}
+.workspace86 .whole89 .summaryStart89 svg {
+  margin-top: 2px;
+  flex: none;
+  color: #3561c6;
+}
+.workspace86 .whole89 .summaryStart89 div {
+  display: grid;
+  gap: 4px;
+}
+.workspace86 .whole89 .summaryStart89 span,
+.workspace86 .whole89 p.plain89 {
+  line-height: 1.6;
+  font-size: 14px;
+  color: var(--soft89);
+  margin: 0;
+}
+.workspace86 .whole89 .summary89 {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f1f6ff;
+  color: #1b4aa9;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.workspace86 .whole89 .summary89.finished89 {
+  background: #eaf8f2;
+  color: #08634f;
+}
+.workspace86 .whole89 .summary89.warning89 {
+  background: #fff5e7;
+  color: #824507;
+}
+.workspace86 .whole89 .summary89 > div,
+.workspace86 .whole89 .summary89 .route89 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.workspace86 .whole89 .summary89 svg {
+  flex: none;
+}
+.workspace86 .whole89 .summary89 strong {
+  font-size: 15px;
+}
+.workspace86 .whole89 .summary89 small {
+  margin-left: auto;
+  font-size: 13px;
+  color: inherit;
+}
+.workspace86 .whole89 .summary89 span {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.workspace86 .whole89 .latest89 {
+  display: grid;
+  gap: 5px;
+  margin-top: 13px;
+  font-size: 14px;
+}
+.workspace86 .whole89 .latest89 .line84 b {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.workspace86 .whole89 .latest89 .line84 small {
+  flex: none;
+}
+.workspace86 .whole89 .incoming89 {
+  color: #08634f;
+  font-weight: 580;
+}
+.workspace86 .whole89 .latest89 > p {
+  color: var(--soft89);
+  margin: 0;
+}
+.workspace86 .whole89 .pair89 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.workspace86 .whole89 .pair89 > span {
+  color: var(--soft89);
+}
+.workspace86 .whole89 .pair89 > strong {
+  color: var(--w89);
+  text-align: right;
+}
+.workspace86 .whole89 .details89 {
+  font-size: 14px;
+  color: var(--w89);
+  padding-block: 0 6px;
+  border-bottom: 1px solid var(--line89);
+  margin: 3px 0 10px;
+}
+.workspace86 .whole89 .details89 > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 42px;
+  font-weight: 600;
+  list-style: none;
+  color: #1a52bd;
+}
+.workspace86 .whole89 .details89 > summary small {
+  margin-left: auto;
+  font-weight: 480;
+  font-size: 13px;
+  color: var(--soft89);
+}
+.workspace86 .whole89 .details89 > summary svg {
+  flex: none;
+}
+.workspace86 .whole89 .details89[open] > summary svg {
+  transform: rotate(180deg);
+}
+.workspace86 .whole89 .details89 ol {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+.workspace86 .whole89 .details89 li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.workspace86 .whole89 .details89 li span {
+  color: var(--soft89);
+}
+.workspace86 .whole89 .details89 li p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.workspace86 .whole89 .spin89 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #2150ba;
+  min-height: 50px;
+  line-height: 1.5;
+}
+.workspace86 .whole89 .unitScroll84 .decide84 {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.workspace86 .whole89 .unitScroll84 .form84 {
+  display: block;
+}
+.workspace86 .whole89 .unitScroll84 .stop86 {
+  margin-top: 10px;
+}
+.workspace86 .whole89 .unitFoot84 .buttons84 {
+  width: 100%;
+}
+@media (max-height: 770px) {
+  .workspace86 .whole89 .latest89 {
+    margin-top: 8px;
+    gap: 3px;
+  }
+  .workspace86 .whole89 .summary89 {
+    padding: 8px 10px;
+  }
+  .workspace86 .whole89 .details89 {
+    margin-top: 0;
+    padding-bottom: 0;
+  }
+  .workspace86 .whole89 .details89 > summary {
+    min-height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace86 .whole89 *,
+  .workspace86 .quickGraph84 * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.workspace86 .quickGraph84 button.apiRun84[data-from-tool] {
+  border: 1px solid #9db9fb;
+  color: #184bba;
+  background: #eef4ff;
+}
+.workspace86 .quickGraph84 .strip button.backTool89 {
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: #1c50ae;
+  background: #edf4ff;
+  white-space: nowrap;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 570;
+}
+.workspace86 .quickGraph84 .strip button.backTool89:hover {
+  background: #dceaff;
+}
+.workspace86 .whereRow88:focus-visible,
+.workspace86 .quickGraph84 .strip button.backTool89:focus-visible {
+  outline: 2px solid #275ede;
+  outline-offset: -2px;
+}
+.wb76 .read87 .request87 .parsed89 {
+  font-size: 14px;
+  color: #18604e;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+.wb76 .read87 .request87 .input87 .label89 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: #142b4d;
+  font-weight: 640;
+  border: none;
+  border-radius: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.wb76 .read87 .request87 .input87 .label89:hover {
+  color: #1a52bb;
+}
+.wb76 .read87 .request87 .input87 .label89 svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: #586f98;
+}
+.wb76 .read87 .request87 .input87 input.editing.label89 {
+  border: 1px solid #7394de;
+  padding: 5px 7px;
+  width: auto;
+  flex: 1;
+  background: white;
+}
+.wb76 .read87 .request87 .input87 .nameHint89 {
+  color: #526783;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.workspace86 .static89 {
+  display: grid;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #7e490c;
+  background: #fff6e7;
+  padding: 10px 13px;
+  gap: 3px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+@container (max-width:530px) {
+  .workspace86 .quickGraph84 .strip:has(.backTool89) .compactBtn77 {
+    display: none;
+  }
+  .workspace86 .quickGraph84 .strip button.backTool89 {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) {
+  .workspace86 .quickGraph84 .strip:has(.backTool89) {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 42px;
+    gap: 2px 5px;
+  }
+  .workspace86 .quickGraph84 .strip:has(.backTool89) .compactBtn77 {
+    display: none;
+  }
+}
+
+@container unitCard (min-width: 174px) and (max-width: 205px) {
+  .workspace86 .quickGraph84 .actionable84 .calls84 button.apiRun84:not(:has(strong)) {
+    align-items: center;
+    flex-direction: row;
+    min-height: 34px;
+    gap: 3px;
+  }
+  .workspace86 .quickGraph84 .actionable84 .calls84 .callName84 {
+    word-break: keep-all;
+  }
+}
+@media (min-width: 1050px) and (max-height: 750px) {
+  .workspace86 .quickGraph84 .actionable84.hub78 .pickBlock78 {
+    padding-block: 8px;
+    gap: 4px;
+  }
+  .workspace86 .quickGraph84 .actionable84:has(.flowWire89) .pickBlock78 {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  .workspace86 .quickGraph84 .actionable84:has(.flowWire89) .blockTop78 {
+    min-height: 20px;
+    flex-direction: row;
+  }
+  .workspace86 .quickGraph84 .actionable84:has(.flowWire89) .jobRun84 {
+    margin-block: 2px 5px;
+  }
+  .workspace86 .quickGraph84 .actionable84 .calls84 {
+    padding-block: 2px;
+  }
+  .workspace86 .quickGraph84 button.apiRun84 {
+    min-height: 30px;
+  }
+}
+
+.workspace86 .quickGraph84 .wireLabel89 button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 28px;
+}
+.workspace86 .quickGraph84 .wireLabel89 button:hover span {
+  border-color: #4f9688;
+}
+.workspace86 .quickGraph84 .wireLabel89 button:focus-visible,
+.workspace86 .unitPanel84 .receipt84:focus-visible {
+  outline: 2px solid #215dd9;
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+.workspace86 .quickGraph84 button.field78[data-delivered] {
+  background: #eaf8f3;
+  color: #006a57;
+  border-color: #b3ded2;
+}
+@container work (max-width:743px) {
+  .workspace86 .book.openUnit84 .whole89.unitPanel84:has(.latest89) {
+    flex-basis: 68%;
+  }
+  .workspace86 .book.openUnit84 .whole89 .unitScroll84 {
+    scroll-padding-block: 14px;
+  }
+  .workspace86 .book.openUnit84 .whole89 .unitScroll84 .latest89 {
+    margin-top: 8px;
+    gap: 3px;
+  }
+  .workspace86 .book.openUnit84 .whole89 .summary89 {
+    padding: 8px 10px;
+  }
+  .workspace86 .book.openUnit84 .whole89 .unitScroll84 .details89 > summary {
+    min-height: 36px;
+  }
+  .workspace86 .book.openUnit84 .whole89 .unitScroll84 .details89 {
+    margin-block: 2px;
+    padding-bottom: 0;
+  }
+}

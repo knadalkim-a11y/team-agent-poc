@@ -237,8 +237,8 @@ function Record({ run }) {
               </div>
               {focus?.outputs84?.length > 0 && <SavedOutput84 calls={focus.outputs84} />}
               {focus?.inputs83?.length > 0 && (
-                <div className="inputs83">
-                  <b>이때 사용한 값</b>
+                <details className="inputs83">
+                  <summary>입력 출처</summary>
                   {focus.inputs83.map((i, n) => (
                     <div key={n}>
                       <strong>
@@ -250,7 +250,7 @@ function Record({ run }) {
                       </small>
                     </div>
                   ))}
-                </div>
+                </details>
               )}
               {usedApi84 && (
                 <div className="row wrap">

@@ -1,3 +1,4 @@
+import { RequestRows87 } from '../api87/Trace.jsx'
 import { Assigned86, Target86 } from '../Focus86.jsx'
 import { displayRows86 } from '../workflow86.js'
 import { SideHead85 } from '../Inspector85.jsx'
@@ -432,15 +433,21 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
           <Cap>
             {c.title} · 모의 호출 {c.inputs.length}회
           </Cap>
-          <b>사용한 입력</b>
-          {c.inputs.map((r, n) => (
-            <Values key={n} row={r} fields={c.op.inputs} />
-          ))}
-          <b>{c.failed ? '호출 실패' : '받은 결과 · ' + c.rows.length + '건'}</b>
-          {c.rows.slice(0, 25).map((r, n) => (
-            <Values key={n} row={r} fields={c.fields} />
-          ))}
-          {c.rows.length > 25 && <small>앞 25건 표시</small>}
+          {c.inputs.length > 1 ? (
+            <RequestRows87 call={c.evidence} />
+          ) : (
+            <>
+              <b>사용한 입력</b>
+              {c.inputs.map((r, n) => (
+                <Values key={n} row={r} fields={c.op.inputs} />
+              ))}
+              <b>{c.failed ? '호출 실패' : '받은 결과 · ' + c.rows.length + '건'}</b>
+              {c.rows.slice(0, 25).map((r, n) => (
+                <Values key={n} row={r} fields={c.fields} />
+              ))}
+              {c.rows.length > 25 && <small>앞 25건 표시</small>}
+            </>
+          )}
         </section>
       ))}
       {item.calls.length > 0 && (
@@ -571,7 +578,26 @@ export function Trial({
   review83,
 }) {
   const [pick, setPick] = useState(initial)
-  const [forms, set] = useState(() => formsFor(p, initial))
+  // A valid in-memory rehearsal can seed this rehearsal only. Never write
+  // trial values onto the definition, a publication or a run.
+  const [forms, set] = useState(() => {
+    const initialValues = formsFor(p, initial)
+    for (const job of p.steps) {
+      const form = initialValues[job.key]
+      if (!form) continue
+      for (const c of job.calls) {
+        const priorValues = prior?.get(makeKey(job.key, c.l.id))?.trial
+        if (!priorValues) continue
+        for (const [name, src] of Object.entries(c.l.inputs || {})) {
+          if (!src.input || src.shared || src.table || !Object.hasOwn(form.values, src.input)) continue
+          const field = c.op?.inputs.find((p) => p.name === name)
+          if (field && field.in !== 'file' && Object.hasOwn(priorValues, name))
+            form.values[src.input] = structuredClone(priorValues[name])
+        }
+      }
+    }
+    return initialValues
+  })
   const [report, show] = useState(false)
   const [approved, approve] = useState({})
   const [notes, write] = useState({})

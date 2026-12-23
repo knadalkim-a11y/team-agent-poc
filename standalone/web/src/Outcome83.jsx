@@ -1,3 +1,4 @@
+import { RequestRows87, Chain87, requestLabel87 } from './api87/Trace.jsx'
 import {
   CheckCircle2,
   AlertTriangle,
@@ -6,6 +7,7 @@ import {
   CirclePause,
   ShieldCheck,
 } from 'lucide-react'
+import { issueLabel91 } from './graph89/wires.js'
 import { linksOf } from './connections/plan.js'
 import { emptyMode, needsFollowUp, outcomeOf } from './facts83.js'
 
@@ -69,10 +71,10 @@ export function Proof83({ run, node, attempt, flow, past }) {
   const from = run.path?.receipts.find((r) => r.to === node.id)
   const all = attempt?.result?.connections || []
   const primary =
-    all.find((c) => c.status === 'failed') ||
+    all.find((c) => issueLabel91(c.status)) ||
     all.find((c) => c.id === node.route?.connection_id) ||
     all.at(-1)
-  const missing = primary?.status === 'failed'
+  const missing = issueLabel91(primary?.status)
   const zero = primary && !missing && !primary.items.length
   const problem = missing || (zero && emptyMode(node) !== 'valid')
   const incoming = flow.jobs.find((j) => j.node.id === from?.job_id)
@@ -110,33 +112,45 @@ export function Proof83({ run, node, attempt, flow, past }) {
         <div className={'answer83 ' + (problem ? 'warn83' : '')} role="status">
           <strong>
             {problem ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-            {primary.name} · {missing ? '조회 실패' : zero ? '조회 0건' : items.length + '건 조회'}
+            {primary.name} ·{' '}
+            {missing ||
+              (zero
+                ? primary.status === 'skipped'
+                  ? '호출 생략'
+                  : '조회 0건'
+                : items.length + '건 조회')}
           </strong>
-          {sorted.slice(0, 3).map((item, i) => {
-            const request = primary.requests.find((r) => r.id === item.request_id)
-            const attention = (v) => v == null || v === '미기록' || v === '이상'
-            const fields = Object.entries(item.row).sort(
-              (a, b) => Number(attention(b[1])) - Number(attention(a[1])),
-            )
-            const keyValue = Object.entries(request?.values || {}).find(([k, v]) => /id$/i.test(k))
-            return (
-              <div key={item.id || i} className="row83">
-                {keyValue && !fields.some(([k, v]) => keyValue[1] === v) && (
-                  <span>
-                    {primary.input_labels[keyValue[0]]} <b>{value83(keyValue[1])}</b>
-                  </span>
-                )}
-                {fields.slice(0, 4).map(([key, v]) => (
-                  <span key={key}>
-                    {primary.field_labels[key] || key}{' '}
-                    <b className={attention(v) ? 'needs83' : ''}>{value83(v)}</b>
-                  </span>
-                ))}
-                {fields.length > 4 && <small>외 {fields.length - 4}개 항목</small>}
-              </div>
-            )
-          })}
-          {items.length > 3 && <small>외 {items.length - 3}건 · 아래에서 전체 결과를 확인하세요.</small>}
+          {all.length > 1 ? (
+            <Chain87 job={node.id} calls={all} definition={run.definition} />
+          ) : primary.requests.length > 1 ? (
+            <RequestRows87 call={primary} />
+          ) : (
+            <>
+              {primary.requests.length > 0 && (
+                <div className="sentHint87">보낸 값 · {requestLabel87(primary, primary.requests[0])}</div>
+              )}
+              {sorted.slice(0, 3).map((item, i) => {
+                const attention = (v) => v == null || v === '미기록' || v === '이상'
+                const fields = Object.entries(item.row).sort(
+                  (a, b) => Number(attention(b[1])) - Number(attention(a[1])),
+                )
+                return (
+                  <div key={item.id || i} className="row83">
+                    {fields.slice(0, 4).map(([key, v]) => (
+                      <span key={key}>
+                        {primary.field_labels[key] || key}{' '}
+                        <b className={attention(v) ? 'needs83' : ''}>{value83(v)}</b>
+                      </span>
+                    ))}
+                    {fields.length > 4 && <small>외 {fields.length - 4}개 항목</small>}
+                  </div>
+                )
+              })}
+              {items.length > 3 && (
+                <small>외 {items.length - 3}건 · 아래에서 전체 결과를 확인하세요.</small>
+              )}
+            </>
+          )}
           {next ? (
             <p>
               {next.caption} ·{' '}

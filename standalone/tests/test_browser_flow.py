@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 from .test_browser import (
     CHROME,
     button,
+    manual_session,
     open_76,
     procedure_action,
     publish_definition,
@@ -200,7 +201,7 @@ def start_live(page, server, definition):
     key = publish_definition(page, definition)
     page.goto(server.origin + f"/procedures?id={key}&v=1")
     expect(page.locator(".bookTitle")).to_contain_text(definition["name"])
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
 
 
@@ -321,7 +322,7 @@ def test_file_service_in_browser(app, provider):
     assert not inspect(page, "graph")["runs"]
     hits.clear()
     button(page, "실행 패널 닫기")
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     page.locator(".fileField78 input[type=file]").set_input_files(
         {"name": "설비.log", "mimeType": "text/plain", "buffer": b"SYNTHETIC E104\n"}
@@ -505,7 +506,7 @@ def test_gsop_from_empty_editor(app, provider):
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("설비별 보전 요청")
     assert not hits
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     picker = page.locator(".fileField78 input[type=file]")
     picker.set_input_files(review_book('<row r="502"><c r="A502"><v>1</v></c></row>'))
@@ -577,7 +578,7 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     expect(page.locator(".reader")).to_contain_text("조건 1 → 2.1 알람 이력 조회")
     screenshot(page, "flow-reader")
     page.goto(path)
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     button(page, "연결된 API 실행")
     path_panel = page.locator(".livePath78")
@@ -592,9 +593,12 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     expect(page.locator(".liveStrip")).to_contain_text("실패 후 분기 1건")
     expect(page.locator(".liveJump")).to_contain_text("담당자 확인")
     expect(page.locator(".publishedPaths .selected78")).to_contain_text("담당자 확인")
-    expect(page.locator(".publishedPaths .jobState[data-status=failed]")).to_have_count(1)
+    failed = page.locator('.publishedPaths [data-task="lookup"]')
+    expect(failed.locator(".mark84.attention84")).to_have_text("조회 실패")
+    expect(failed.locator(".inspect91 .bad91")).to_have_text("실패")
+    expect(failed.locator(".jobResult91")).to_contain_text("응답 없음")
     screenshot(page, "published-branch-live")
-    button(page, "이어서 수행")
+    manual_session(page, resume=True)
     end_selected(page, "설비 직접 점검", manual=True, required=True)
     assert hits == ["/ems/unavailable?eqId=EQ-0007"]
 

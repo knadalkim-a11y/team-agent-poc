@@ -129,16 +129,36 @@ function OpenStudio(props) {
       assertVersion(procedure, action)
       if (!procedure.can_manage || !procedure.draft) throw Error('초안 편집 권한을 확인하세요.')
     }
+    if (procedure && action.apiTrial) {
+      const op = cat.api_catalog.apis.find(
+        (a) =>
+          a.id === action.addApi &&
+          a.version === action.apiTrial.version &&
+          a.state === 'active' &&
+          a.can_use,
+      )
+      const job = procedure.draft.nodes[action.jobId]
+      if (
+        !op ||
+        job?.type !== 'j' ||
+        (action.reuse &&
+          !linksOf(job).some(
+            (l) => l.id === action.reuse && l.operation_id === op.id && l.version === op.version,
+          ))
+      )
+        throw Error('업무 절차나 API가 변경되었습니다. 연결할 작업을 다시 선택하세요.')
+    }
     const draft = procedure?.draft || blank(systemId)
     if (!procedure) draft.job_order = 'sequential'
     if (!procedure && action.addApi) {
       const op = cat.api_catalog.apis.find(
         (op) => op.id === action.addApi && op.can_use && op.state === 'active',
       )
-      if (!op) throw Error('선택한 도구를 사용할 수 없습니다.')
+      if (!op || (action.apiTrial && op.version !== action.apiTrial.version))
+        throw Error('선택한 도구의 사용 권한과 판을 다시 확인하세요.')
       const first = outline(draft).jobs[0].node
       first.name = op.name
-      if (readMethod(op)) attachFirst(first, op)
+      if (readMethod(op)) attachFirst(first, op, Object.keys(action.apiTrial?.args || {}))
       else bind(first, op)
     }
     return { procedure, draft, catalog: cat.api_catalog }
@@ -171,7 +191,12 @@ export function Editor({
   const [panel, show] = useState(null)
   const [mobileDetail, setDetail] = useState(true)
   const [registered, added] = useState([])
-  const [newApi, setNewApi] = useState(null)
+  const trialSeed = useRef(action.apiTrial || null)
+  const [newApi, setNewApi] = useState(() => {
+    if (!procedure || !action.addApi || action.reuse) return null
+    const op = catalog?.apis.find((x) => x.id === action.addApi && x.can_use && x.state === 'active')
+    return op && readMethod(op) ? newLink(op, newId('link')) : null
+  })
   const editorCatalog = useMemo(
     () =>
       registered.length
@@ -548,6 +573,7 @@ export function Editor({
             locks,
             back,
             newApi,
+            trialSeed,
             change,
             remove,
             shift,
@@ -568,7 +594,7 @@ export function Editor({
           sandbox={sandbox}
           endGroup={endGroup}
           systems={data.managed_systems}
-          initialLink={!!action.addApi}
+          initialLink={action.reuse || !!action.addApi}
           initialPane={action.initialPane}
           selected={current}
           pick={select}
@@ -948,6 +974,7 @@ export function Editor({
         <ToolForm
           bridge={bridge}
           action={{ kind: 'register' }}
+          context={step ? step.no + ' ' + node.name : undefined}
           locks={toolLocks.current}
           back={async () => {
             if (
@@ -959,7 +986,7 @@ export function Editor({
           }}
           finish={() => show(null)}
           replaceAction={() => show(null)}
-          onRegistered={async (next, onlySave = false) => {
+          onRegistered={async (next, onlySave = false, apiTrial) => {
             show(null)
             try {
               const state = await bridge.inspect('catalog', {})
@@ -975,6 +1002,7 @@ export function Editor({
                 { ...item, service: service?.name },
                 ...items.filter((x) => x.id !== item.id),
               ])
+              if (!onlySave && readMethod(item)) trialSeed.current = apiTrial || null
               if (!onlySave && readMethod(item)) setNewApi(newLink(item, newId('link')))
               request.setNotice(
                 next.name +

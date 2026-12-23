@@ -1,3 +1,5 @@
+import { matchedRows, resultIds } from './api87/lineage.js'
+import { sensitive } from './graph89/wires.js'
 // The shared input contract identifies a source with both task and connection IDs.
 // Row order alone is not an edge. Identical connection IDs in other tasks are allowed.
 export function portLinks85(rows) {
@@ -36,24 +38,31 @@ export function ordering85(calls, task) {
   }))
 }
 export function transfers85(rows, def) {
-  const { sent } = portLinks85(
-    rows.map((c) => {
-      const api = def.nodes[c.key]?.api_connections?.find((a) => a.id === c.id)
-      return { task: c.key, call: c.id, inputs: api?.inputs }
-    }),
-  )
-  return sent.map((group, i) => {
-    const actual = group.filter((l) =>
-      rows[l.to].requests?.some((q) => Object.hasOwn(q.values || {}, l.name)),
+  const ports = rows.map((c) => {
+    const api = def.nodes[c.key]?.api_connections?.find(
+      (a) => a.id === c.id && a.operation_id === c.operation_id && a.version === c.version,
     )
-    const showDest = !!references(actual, 'to', i + 1)
-    return actual.map(({ to, name }) => {
+    return { task: c.key, call: c.id, inputs: api?.inputs, pinned: !!api }
+  })
+  const { sent } = portLinks85(ports)
+  return sent.map((group, i) => {
+    if (!ports[i].pinned) return []
+    const actual = group.flatMap(({ field, to, name }) => {
       const c = rows[to]
-      const dest = showDest ? to + 1 + '번 ' + c.name : ''
-      const values = c.requests
-        .filter((q) => Object.hasOwn(q.values || {}, name))
+      const label = c.input_labels?.[name] || name
+      if (sensitive.test([field, rows[i].field_labels?.[field], name, label].join(' '))) return []
+      const ids = resultIds(rows[i], field)
+      const values = (c.requests || [])
+        .filter((q) => matchedRows(q, name, ids).length)
         .map((q) => q.values[name])
-      return { dest, field: c.input_labels?.[name] || name, values }
+      return values.length ? [{ to, field: label, values, title: c.name }] : []
     })
+    const showDest = !!references(actual, 'to', i + 1)
+    return actual.map(({ to, field, values, title }) => ({
+      field,
+      values,
+      title,
+      dest: showDest ? to + 1 + '번 ' + title : '',
+    }))
   })
 }

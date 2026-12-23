@@ -14,6 +14,7 @@ from .test_browser import (
     field,
     inspect,
     login,
+    manual_session,
     publish_definition,
     screenshot,
     submit_fixture,
@@ -123,7 +124,7 @@ def test_stage_review_hold_resume_uses_one_target(app):
 
 def test_full_shift_handoff_and_ledger(app):
     page = open_shift(app, 1440, 900)
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작")
     field(page, "설비 ID *", "EQ-0007")
     button(page, "입력 저장")
@@ -391,7 +392,7 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
 def test_mobile_linked_result_reveals_receiver_after_render(app):
     page = open_shift(app, 390, 844)
     page.locator(".pickBlock78").first.click()
-    button(page, "실행 패널 닫기")
+    button(page, "입출력 닫기")
     button(page, "편집", ".bar")
     page.locator('[data-target="collect"] .nodeHeader79').click()
     a = panel(page, ".inspector79")

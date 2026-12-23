@@ -90,14 +90,14 @@ export function outcomeTitle({ via, rule, caption }, proc, job, matched = false)
   // Fixed copy for the original, server-identified lesson only. Republishing
   // or cloning it must never suggest that the original comparison still applies.
   if (
-    proc?.alias === 'inspection' &&
+    ['inspection', 'shift'].includes(proc?.alias) &&
     proc.version === 1 &&
     job?.id === 'lookup' &&
     job.op?.local &&
     via === 'match' &&
-    rule === 1
+    (rule === 1 || (proc.alias === 'shift' && rule === 2))
   )
-    return '가동 상태 = 이상'
+    return rule === 1 ? '가동 상태 = 이상' : '가동 상태 = 정상'
   return (
     {
       next: '완료',

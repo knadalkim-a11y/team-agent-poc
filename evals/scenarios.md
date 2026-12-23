@@ -1,18 +1,13 @@
 # MVP 검증 시나리오
 
-실행한 판정만 기록합니다. 키·사내 URL·업무 데이터는 제외합니다. 판이 바뀌면 다시 검증합니다. [진행·배포 상태](../docs/STATUS.md)
+실행한 판정만 기록하며 키·사내 URL·업무 데이터는 제외합니다. 판이 바뀌면 재검증합니다. [진행·배포 상태](../docs/STATUS.md)
 
-<a id="standalone-86"></a>
+합성 자료 통과
 
-[S86-01~09 · 실행·편집 패널과 교대 인계, 이전 데이터 보존](standalone-86-20261223.md#checks) · 합성 자료 통과
-
-<a id="standalone-81"></a>
-
-[S81-01~12 · 통합 화면과 업무 빌더](standalone-81-20261222.md#checks) · 합성 자료 통과
-
-<a id="standalone-78"></a>
-
-[S78-01~06 · 분기·파일·범위 시험 기준과 판정](standalone-78-20261222.md#checks) · 합성 자료 통과
+- <a id="standalone-91"></a>[S91-01~09 수행·입출력·도구](standalone-91-20261224.md#checks)
+- <a id="standalone-86"></a>[S86-01~09 실행·편집·인계·보존](standalone-86-20261223.md#checks)
+- <a id="standalone-81"></a>[S81-01~12 통합 화면·빌더](standalone-81-20261222.md#checks)
+- <a id="standalone-78"></a>[S78-01~06 분기·파일·범위](standalone-78-20261222.md#checks)
 
 <a id="standalone-76"></a>
 

@@ -1,3 +1,5 @@
+import { RequestRows87 } from '../api87/Trace.jsx'
+import { describe87 } from '../api87/discovery.js'
 import { ForPerson86 } from '../Delivery86.jsx'
 import { pathIssues } from '../builder/graph.js'
 import { sharedCandidates, meaningError } from '../facts83.js'
@@ -721,6 +723,7 @@ function Forward({ fields, node, link, step, model, result, navigate, deliver, p
 }
 
 export function Lookup({
+  changeApi,
   procedure,
   model: rawModel,
   link,
@@ -734,6 +737,7 @@ export function Lookup({
   draft,
   locked,
   apiTest,
+  trialSeed,
   request,
   bridge,
   record,
@@ -749,13 +753,21 @@ export function Lookup({
   const key = makeKey(node.id, link.id)
   const base = linksOf(node).find((l) => l.id === link.id)
   const old = model.results.get(key)
-  const [trial, setTrial] = useState(old?.trial || {})
+  const [trial, setTrial] = useState(() => {
+    if (old?.trial) return old.trial
+    const seed = trialSeed?.current
+    const recent = seed && seed.id === op?.id && seed.version === op?.version ? seed.args : null
+    if (!recent) return {}
+    return Object.fromEntries(Object.entries(recent).filter(([name]) => link.inputs[name]?.input))
+  })
   const [section, set] = useState('')
   const [local, update] = useState(null)
   const [progress, count] = useState('')
   const mounted = useRef(false)
   const anchor = useRef()
   useEffect(() => {
+    if (trialSeed?.current?.id === op?.id && trialSeed?.current?.version === op?.version)
+      trialSeed.current = null
     mounted.current = true
     return () => {
       mounted.current = false
@@ -911,13 +923,13 @@ export function Lookup({
   const toggle = (part) => set((prev) => (prev === part ? '' : part))
   const inputs = Object.values(link.inputs)
   const choices = linksOf(node)
-  const recipient =
+  const nextCall =
     existing && !isolated && result?.count
-      ? choices
-          .slice(choices.findIndex((c) => c.id === link.id) + 1)
-          .find((c) => Object.values(c.inputs || {}).some((v) => v.result && keyOf(v.result) === key))
+      ? [...model.calls.values()].find(
+          (c) => c.op && Object.values(c.l.inputs || {}).some((v) => v.result && keyOf(v.result) === key),
+        )
       : null
-  const nextCall = recipient && model.calls.get(makeKey(node.id, recipient.id))
+  const recipient = nextCall?.l
   const usedFields =
     recipient &&
     fields.filter((f) =>
@@ -925,9 +937,12 @@ export function Lookup({
         (v) => v.result && keyOf(v.result) === key && v.result.field === f.path,
       ),
     )
+  const gap87 = result?.items
+    ?.map((item, i) => ({ i, field: fields.find((f) => !String(item.row[f.path] ?? '').trim()) }))
+    .find((g) => g.field)
   return (
-    <div className="lookup lookup85">
-      <div className="operation-bar">
+    <div className="lookup lookup85 lookup87">
+      <div className={'operation-bar' + (choices.length <= 1 && base && !draft ? ' single87' : '')}>
         <Braces size={18} className="blue" />
         {choices.length > 1 && base ? (
           <Select
@@ -944,10 +959,18 @@ export function Lookup({
             onChange={(id) => choose(node.id, id)}
           />
         ) : (
-          <strong>{link.label || op.name}</strong>
+          <strong>
+            {choices.length <= 1 && base && !draft ? step.no + ' ' + node.name : link.label || op.name}
+          </strong>
         )}
         <span className="fill" />
-        <small>{op.service}</small>
+        {changeApi ? (
+          <button className="blue change87" disabled={request.pending} onClick={changeApi}>
+            API 변경
+          </button>
+        ) : (
+          <small>{op.service}</small>
+        )}
         {existing && (
           <IconBtn
             small
@@ -1020,7 +1043,8 @@ export function Lookup({
                 model={model}
                 prior={prior}
               />
-            ) : inputs.some((x) => (x.result || x.table)?.mode === 'each') ? (
+            ) : (!plan || link.per === 'unique') &&
+              inputs.some((x) => (x.result || x.table)?.mode === 'each') ? (
               <div className="horizontal live-per">
                 <small>같은 입력이 반복되면</small>
                 <span className="fill" />
@@ -1078,7 +1102,7 @@ export function Lookup({
             )}
             {apiTest && (
               <Btn
-                primary
+                primary={!result || !draft}
                 icon={Play}
                 disabled={!!details || request.pending}
                 onClick={() => request.run(test)}
@@ -1092,7 +1116,7 @@ export function Lookup({
       <div className="lookup-output">
         <div className="horizontal return-head">
           <h3>{result ? (isolated ? '단독 시험 결과' : '조회 결과') : '가져올 결과'}</h3>
-          {result && (
+          {result && result.requests?.length <= 1 && (
             <span className="return-num">
               {result.received !== result.count ? result.received + '건 중 ' : ''}
               {result.count}건
@@ -1141,12 +1165,21 @@ export function Lookup({
           )
         )}
         <div className="live-result" ref={anchor}>
-          {result ? (
-            <Results
-              key={result.stamp}
-              {...{ op, result, fields }}
-              empty="조회 결과가 없습니다. 조건을 확인하세요."
-            />
+          {result?.requests?.length > 1 ? (
+            <RequestRows87 call={result} />
+          ) : result?.status === 'skipped' ? (
+            <p className="skip87">앞 결과가 0건이라 이 API는 호출하지 않았습니다.</p>
+          ) : result ? (
+            <>
+              <div className="sentHint87">
+                보낸 값 · {describe87(op.inputs, result.requests[0]?.values)}
+              </div>
+              <Results
+                key={result.stamp}
+                {...{ op, result, fields }}
+                empty="조회 결과가 없습니다. 조건을 확인하세요."
+              />
+            </>
           ) : (
             <div className="pending-fields">
               <div>
@@ -1160,27 +1193,33 @@ export function Lookup({
             </div>
           )}
         </div>
-        {nextCall?.op && usedFields.length > 0 && (
+        {gap87 && !isolated && section !== 'filters' && (
+          <p className="emptyWarn87">
+            {gap87.i + 1}행의 {gap87.field.label} 값이 비어 있습니다. 선별에서 ‘값 있음’을 선택하면 제외할
+            수 있습니다.
+          </p>
+        )}
+        {nextCall?.op && usedFields?.length > 0 && (
           <button
             type="button"
             className="nextQuery85"
-            onClick={() => choose(node.id, recipient.id)}
+            onClick={() => choose(nextCall.step.node.id, recipient.id)}
             disabled={request.pending}
           >
             <Link2 size={16} aria-hidden="true" />
             <span>
-              <small>{usedFields.map((f) => f.label).join(' · ')} 사용</small>
+              <small>
+                {nextCall.step.node.id !== node.id
+                  ? nextCall.step.no + ' ' + nextCall.step.node.name + ' · '
+                  : ''}
+                {usedFields.map((f) => f.label).join(' · ')} 사용
+              </small>
               <b>{recipient.label || nextCall.op.name} 설정</b>
             </span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         )}
         <div className="output-links">
-          {result && (
-            <button type="button" aria-expanded={section === 'trace'} onClick={() => toggle('trace')}>
-              입력별 결과 <ChevronDown size={14} />
-            </button>
-          )}
           <span className="fill" />
           {existing && !isolated && !node.local_result && fields.length > 0 && (
             <button
@@ -1192,20 +1231,6 @@ export function Lookup({
             </button>
           )}
         </div>
-        {section === 'trace' && result && (
-          <div className="trace-inline">
-            {result.requests.map((r, i) => (
-              <div key={i}>
-                <span>{i + 1}</span>
-                <span>
-                  {Object.values(r.values).map(valueText).join(' · ') || '전체'}
-                  {r.sourceIndexes.length > 1 ? ' · 원본 ' + r.sourceIndexes.length + '건' : ''}
-                </span>
-                <b>{r.count}건</b>
-              </div>
-            ))}
-          </div>
-        )}
         {!isolated && existing && node.local_result && (
           <small className="hint85">‘이 작업에서만 확인’이 켜져 있어 결과를 전달하지 않습니다.</small>
         )}
@@ -1240,7 +1265,12 @@ export function Lookup({
             {base ? '변경 취소' : '취소'}
           </Btn>
           <span className="fill" />
-          <Btn icon={Check} primary disabled={!!problem || request.pending} onClick={() => apply(result)}>
+          <Btn
+            icon={Check}
+            primary={!!result || !!details || !apiTest}
+            disabled={!!problem || request.pending}
+            onClick={() => apply(result)}
+          >
             {base ? '변경 적용' : '작업에 연결'}
           </Btn>
         </div>

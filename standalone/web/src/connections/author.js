@@ -155,7 +155,7 @@ export function updateConnections(node, change, catalog) {
               name: i + 1 + '번 ' + (link.label || op.name) + ' · ' + (p.label || p.name),
               ...runInputType(p),
               scope: 'run',
-              required: true,
+              required: p.required !== false,
               source: { api_operation_id: op.id, api_connection_id: link.id },
             },
           ]
@@ -163,9 +163,10 @@ export function updateConnections(node, change, catalog) {
   })
   node.inputs = [...keep, ...generated, ...tables.values()]
 }
-export function attachFirst(node, op) {
+export function attachFirst(node, op, used = []) {
   const link = newLink(op, newId('link'))
-  for (const field of op.inputs) if (field.required) link.inputs[field.name] = { input: newId('v') }
+  for (const field of op.inputs)
+    if (field.required || used.includes(field.name)) link.inputs[field.name] = { input: newId('v') }
   updateConnections(node, withLinks(node, [link]), [op])
 }
 // Keep the existing single-binding contract on older publications, writes, lists

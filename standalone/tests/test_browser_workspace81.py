@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, end_selected, inspect, login, screenshot
+from .test_browser import ADMIN, CHROME, button, end_selected, inspect, login, manual_session, screenshot
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -43,7 +43,7 @@ def test_integrated_home_run_resume_and_history(app):
     expect(page.locator(".reader")).to_contain_text("점검 결과 기록")
     button(page, "작업 보기")
     expect(flow).to_be_visible()
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작")
     execute = page.get_by_role("button", name="연결된 API 실행", exact=True)
     expect(execute).to_be_disabled()
@@ -70,7 +70,7 @@ def test_integrated_home_run_resume_and_history(app):
     page.reload()
     expect(page.locator(".liveStrip")).to_contain_text("1 / 3개 완료")
     expect(page.locator(".liveStrip")).to_contain_text("다른 경로 2개")
-    button(page, "이어서 수행")
+    manual_session(page, resume=True)
     expect(page.locator(".liveDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
     for w, h in [(390, 844), (360, 740)]:
         page.set_viewport_size({"width": w, "height": h})
@@ -119,7 +119,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     menu.get_by_role("button", name="API 등록").click()
     dialog = page.locator("dialog.wb76[open]")
     destinations(dialog.locator(".spaceNav"), "도구")
-    button(page, "시험 조회 열기", "dialog")
+    dialog.locator(".shortcuts87 button").filter(has_text="설비 상태 조회").click()
     expect(page.get_by_label("설비 ID 시험값", exact=True)).to_have_value("EQ-0007")
     button(page, "시험 조회", ".register-work")
     expect(page.locator(".register-work")).to_contain_text("이상")
@@ -129,7 +129,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     dialog.get_by_role("link", name="업무 절차").click()
     expect(dialog).to_have_count(0)
     menu.get_by_role("button", name="API 등록").click()
-    button(page, "시험 조회 열기", "dialog")
+    dialog.locator(".shortcuts87 button").filter(has_text="설비 상태 조회").click()
     button(page, "API 등록", ".reg-bar")
     expect(dialog.get_by_role("heading", name="새 API 등록")).to_be_visible()
     page.set_viewport_size({"width": 360, "height": 740})
@@ -140,7 +140,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     sheet = dialog.get_by_label("열 이름과 시험용 행")
     values = "설비 ID\t상태\nEQ-11\t정상"
     sheet.fill(values)
-    expect(dialog.get_by_text("시험 조회 열기")).to_have_count(0)
+    expect(dialog.locator(".shortcuts87")).to_have_count(0)
     dialog.get_by_role("link", name="실행 기록").click()
     expect(page.get_by_role("alertdialog")).to_contain_text("저장하지 않고 이동할까요?")
     page.keyboard.press("Escape")
@@ -148,8 +148,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     button(page, "돌아가기", ".live-table")
     expect(page.get_by_role("alertdialog")).to_contain_text("등록 방법으로 돌아갈까요?")
     button(page, "돌아가기", "dialog.confirmation")
-    expect(dialog.get_by_text("시험 조회 열기")).to_be_visible()
-    button(page, "직접 설정", "dialog")
+    expect(dialog.locator(".shortcuts87")).to_be_visible()
     name = dialog.get_by_label("API 이름", exact=True)
     name.fill("저장하지 않은 설비 진단")
     dialog.get_by_role("link", name="업무 지도").press("Enter")

@@ -1,6 +1,8 @@
 import { loadPublication } from './run86.js'
 import { useLoad, Wait } from './ActionUI.jsx'
 import { SideHead85, GroupTitle85, Fold85 } from './Inspector85.jsx'
+import { Inspector91 } from './io91/Inspector.jsx'
+import { WholePanel89 } from './graph89/WholePanel.jsx'
 import { useGraph84, UnitPanel84 } from './Quick84.jsx'
 import { Status83 } from './Outcome83.jsx'
 import { PathContext } from './Clarity.jsx'
@@ -880,7 +882,7 @@ function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, open
         p={plan}
         flow={plan}
         unit84={unit}
-        current={unit?.activeKey || job?.id || current?.id || plan.steps[0].key}
+        current={unit?.ioJob || unit?.activeKey || job?.id || current?.id || plan.steps[0].key}
         select={(id, pane, meta) =>
           select(proc.byId.get(id), false, !!pane, meta ? { pane, ...meta } : null)
         }
@@ -963,7 +965,8 @@ function LoadedBook({
       setShowAPIs(false)
     },
   })
-  const hasPanel = !!(unit.target || (detail && job)) && !reader
+  const showingIO = unit.io && !reader && !showAPIs && routed
+  const hasPanel = !!(showingIO || unit.target || (detail && job)) && !reader
   useEffect(() => {
     notifyPanel(hasPanel)
     return () => notifyPanel(false)
@@ -972,12 +975,27 @@ function LoadedBook({
   useEffect(() => {
     if (lastDismiss.current === dismissRequest) return
     lastDismiss.current = dismissRequest
+    if (unit.io) return unit.hide90()
     if (unit.target) unit.close()
     if (detail) close()
   }, [dismissRequest])
   function select(item, read = false, inspect = false, edge = null) {
     if (unit.busy) return
-    if (unit.target) unit.close()
+    if (
+      routed &&
+      base.supported &&
+      !read &&
+      !reader &&
+      !showAPIs &&
+      !inspect &&
+      item &&
+      unit.p.byId.get(item.id)?.calls?.length
+    ) {
+      showTree(false)
+      unit.inspect90(null, { job: item.id })
+      return
+    }
+    if (unit.target || unit.io) unit.close()
     selectEdge(edge ? { ...edge, job: item.id } : null)
     showTree(false)
     setFilter(item?.ownerId && !read ? { jobId: item.ownerId, call: item.id } : {})
@@ -997,6 +1015,7 @@ function LoadedBook({
         document.querySelector('dialog[open]')
       )
         return
+      if (unit.io) return unit.hide90()
       if (unit.target) {
         unit.close()
         return
@@ -1015,7 +1034,7 @@ function LoadedBook({
   const structure = (
     <Structure
       proc={proc}
-      job={job}
+      job={showingIO && unit.ioJob ? proc.byId.get(unit.ioJob) || job : job}
       reader={reader}
       pick={select}
       peers={links.peers}
@@ -1033,7 +1052,7 @@ function LoadedBook({
   )
   const openTree = small && !focused ? () => showTree(true) : null
   return (
-    <div className={'book' + (hasPanel ? ' openUnit84' : '')} ref={book}>
+    <div className={'book' + (hasPanel ? ' openUnit84' : '') + (showingIO ? ' showIO90' : '')} ref={book}>
       {unit.issue && (
         <div role="alert" className="notice">
           {unit.issue}
@@ -1095,8 +1114,13 @@ function LoadedBook({
           {structure}
         </Modal>
       )}
+      {showingIO && <Inspector91 unit={unit} proc={proc} />}
       {unit.target && !reader && !showAPIs ? (
-        <UnitPanel84 key={unit.revision} proc={proc} unit={unit} />
+        unit.target.kind === 'all' ? (
+          <WholePanel89 key={unit.revision} proc={proc} unit={unit} />
+        ) : (
+          <UnitPanel84 key={unit.revision} proc={proc} unit={unit} />
+        )
       ) : detail && job && !reader ? (
         <aside className="infoTask84 inspector85" aria-label="작업 상세">
           <Task
@@ -1143,6 +1167,7 @@ export default function Guide() {
   const title = available ? proc.name : showRuns ? runs[0].name : listOnly ? '절차 목록' : '업무 절차'
 
   function pickProc(p) {
+    reopen(null)
     const next = { space: 'guide', id: p.id, version: p.version }
     if (listOnly) go(next)
     else patch({ ...next, job: '', reader: undefined, detail: undefined, list: undefined })
@@ -1159,21 +1184,29 @@ export default function Guide() {
     })
     openSheet('')
   }
-  const [reenter, reopen] = useState(0)
+  const [reenter, reopen] = useState(null)
   function selectOpen(items) {
-    if (items.length === 1 && items[0].unit84) {
+    if (
+      items.length === 1 &&
+      items[0].published &&
+      (items[0].unit84 ||
+        (!reader &&
+          data.workflows.some(
+            (p) => p.id === items[0].workflow_id && items[0].version === p.version && p.graph_execution,
+          )))
+    ) {
       const r = items[0]
       patch({
         id: r.workflow_id,
         version: undefined,
-        job: r.current_job || r.unit84.entry,
+        job: r.current_job || r.unit84?.entry,
         reader: undefined,
         detail: undefined,
         resume84: r.id,
       })
       showTable(false)
       openSheet('')
-      reopen((x) => x + 1)
+      reopen({ id: r.workflow_id })
       return
     }
     if (items.length === 1) resume(items[0])
@@ -1192,8 +1225,13 @@ export default function Guide() {
     />
   )
   const subject = available && { workflowId: proc.id, version: proc.version, systemId: proc.system_id }
+  // A reader can still advance one operation at a time, including inputs,
+  // reassignment and rechecks on older runs. The graph starts in place.
+  const runOnGraph = !reader && proc?.graph_execution
   const startLabel = !showRuns
-    ? '수행 준비'
+    ? runOnGraph
+      ? '전체 실행'
+      : '수행 준비'
     : !active
       ? '진행 건 선택'
       : active.can_write
@@ -1281,7 +1319,11 @@ export default function Guide() {
             )}
             <button
               className="btn primary prepareProcedure"
-              onClick={() => (showRuns ? selectOpen(runs) : launch({ kind: 'work', ...subject }))}
+              onClick={() => {
+                if (showRuns) return selectOpen(runs)
+                if (!runOnGraph) return launch({ kind: 'work', ...subject })
+                reopen({ id: proc.id })
+              }}
             >
               <Play size={15} />
               {startLabel}

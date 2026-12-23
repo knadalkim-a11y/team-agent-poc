@@ -5,7 +5,7 @@ const validName = (s) =>
   s && !/[\s.[\]/\\\u0000-\u001f]/.test(s) && !['__proto__', 'constructor', 'prototype'].includes(s)
 const typeOf = (value) =>
   typeof value === 'number' && Number.isSafeInteger(value) ? 'integer' : typeof value
-export function responseOptions(text) {
+export function responseOptions(text, nullable = new Map()) {
   if (!text.trim()) return []
   if (new TextEncoder().encode(text).length > 96000) throw Error('96 KB 이내의 예시를 사용하세요.')
   let value
@@ -41,9 +41,9 @@ export function responseOptions(text) {
           throw Error('예시의 속성 이름에 공백이나 경로 구분자가 있습니다. 항목을 직접 등록해 주세요.')
         walk(child, path ? path + '.' + part : part, owner, depth + 1)
       }
-    } else if (v !== null) {
+    } else if (v !== null || nullable.has(path || '$')) {
       const key = path || '$',
-        type = typeOf(v)
+        type = v === null ? nullable.get(key) : typeOf(v)
       if (key.length > 240) throw Error('항목 경로가 너무 깁니다.')
       const existing = owner.columns.get(key)
       if (!existing)
@@ -51,7 +51,8 @@ export function responseOptions(text) {
           path: key,
           label: key === owner.path || !path ? '값' : key.split('.').at(-1),
           type,
-          sample: String(v).slice(0, 75),
+          sample: v === null ? '' : String(v).slice(0, 75),
+          ...(nullable.has(key) ? { nullable: true } : {}),
           count: 1,
           ...(!path ? { root_value: true } : {}),
         })
