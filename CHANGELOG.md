@@ -2,7 +2,16 @@
 
 ## 2026-12-23 · 그래프에서 고른 범위를 바로 수행하는 86번 업무 화면
 
-[86번 구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/4e118a97bb9c5de7838e88017ad6c4eb774793c4)으로 단계·작업·API의 입력, 결과와 다음 경로를 한 패널에서 확인한다. 담당자가 무엇을 확인했는지 남기도록 보류와 확인 불가를 분리했다. 기존 데이터와 진행 중인 회차를 보존하고 ‘교대 전 설비 점검’을 한 번만 추가한다. [이전 API의 사용 중지를 유지하고 모바일 메뉴 높이를 맞췄다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/dee0c5d7a2a7bb1be5bcea3a36885663c4aa97a9) [리뷰에서 확인한 선택값 재검증, 기존 판정과 수동 작업 인계](https://github.com/knadalkim-a11y/team-agent-poc/commit/9ac8edb7e800491824d796dff6e8b8d190309ba9)도 보완했다. [기존 절차의 완료 표시, 담당자 판정, 선택형 입력과 API 분리](https://github.com/knadalkim-a11y/team-agent-poc/commit/cc89ba5b6fcdce056fc46895e6bd3550d3c7024b)를 추가로 검증했다. [공유 입력을 바꾼 경우와 개인 근거를 가린 경우](https://github.com/knadalkim-a11y/team-agent-poc/commit/b535b22aa877cafed90cb4dea63b1e7e982a8047)에도 완료 여부가 실제 확인 범위와 일치한다. [좁은 화면에서 시험 조회 후 전달 대상까지 표시한다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/f0d44a48518d50dc55e3fc24a85a7460ad7e82b0) [목업 대조와 이전 버전 검증](evals/standalone-86-20261223.md#workspace-86)
+[86번 구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/4e118a97bb9c5de7838e88017ad6c4eb774793c4)으로 단계·작업·API의 입력, 결과와 다음 경로를 한 패널에서 확인한다. 담당자가 무엇을 확인했는지 남기도록 보류와 확인 불가를 분리했다. 기존 데이터와 진행 중인 회차를 보존하고 ‘교대 전 설비 점검’을 한 번만 추가한다.
+
+- [이전 API의 사용 중지를 유지하고 모바일 메뉴 높이를 맞췄다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/dee0c5d7a2a7bb1be5bcea3a36885663c4aa97a9)
+- [리뷰에서 확인한 선택값 재검증, 기존 판정과 수동 작업 인계](https://github.com/knadalkim-a11y/team-agent-poc/commit/9ac8edb7e800491824d796dff6e8b8d190309ba9)도 보완했다.
+- [기존 절차의 완료 표시, 담당자 판정, 선택형 입력과 API 분리](https://github.com/knadalkim-a11y/team-agent-poc/commit/cc89ba5b6fcdce056fc46895e6bd3550d3c7024b)를 추가로 검증했다.
+- [공유 입력을 바꾼 경우와 개인 근거를 가린 경우](https://github.com/knadalkim-a11y/team-agent-poc/commit/b535b22aa877cafed90cb4dea63b1e7e982a8047)에도 완료 여부가 실제 확인 범위와 일치한다.
+- [좁은 화면에서 시험 조회 후 전달 대상까지 표시한다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/f0d44a48518d50dc55e3fc24a85a7460ad7e82b0)
+- [단독 수행에서 선택한 API만 검사한다.](https://github.com/knadalkim-a11y/team-agent-poc/commit/fb88e9d258604cf96bc3a36e10dcd86403b7ab61) 전체 수행과 게시는 절차 전체의 API를 검사한다.
+
+[목업 대조와 이전 버전 검증](evals/standalone-86-20261223.md#workspace-86)
 
 ## 2026-12-23 · 업무가 끝났다고 판단할 근거
 
