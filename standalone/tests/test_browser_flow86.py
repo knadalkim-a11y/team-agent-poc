@@ -386,3 +386,31 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
     assert current["published_version"] == 2 and manual["mode"] == "human"
     assert manual["route"] == route
     assert not manual.get("api_connections")
+
+
+def test_mobile_linked_result_reveals_receiver_after_render(app):
+    page = open_shift(app, 390, 844)
+    page.locator(".pickBlock78").first.click()
+    button(page, "실행 패널 닫기")
+    button(page, "편집", ".bar")
+    page.locator('[data-target="collect"] .nodeHeader79').click()
+    a = panel(page, ".inspector79")
+    a.locator(".editCall85").nth(1).click()
+    a.locator(".prior85").click()
+    page.get_by_label("설비 ID 시험값", exact=True).fill("EQ-0007")
+    # Let a browser paint a pending request before React commits the returned rows.
+    device = page.context.new_cdp_session(page)
+    try:
+        device.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        button(page, "시험 조회", ".inspector79")
+        a.locator(".nextQuery85").click()
+        button(page, "시험 조회", ".inspector79")
+        expect(a.locator(".live-result")).to_contain_text("센서 연결 확인")
+        target = a.locator(".nextQuery85 b")
+        expect(target).to_contain_text("교대자에게 결과 인계")
+        expect(target).to_be_in_viewport(ratio=0.95)
+        expect(a.locator(".live-result")).to_be_in_viewport(ratio=0.95)
+        assert not inspect(page, "graph")["runs"]
+    finally:
+        device.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        device.detach()

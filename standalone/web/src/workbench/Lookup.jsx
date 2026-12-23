@@ -1,7 +1,7 @@
 import { ForPerson86 } from '../Delivery86.jsx'
 import { pathIssues } from '../builder/graph.js'
 import { sharedCandidates, meaningError } from '../facts83.js'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   ArrowRight,
   ArrowDownRight,
@@ -795,6 +795,14 @@ export function Lookup({
     : link
   const testValues = isolated ? example : trial
   const result = isolated ? probe : connected86
+  // A frame can arrive before React replaces the shorter pending row.
+  // Reveal only the response requested here, never a cached result on revisit.
+  const reveal = useRef(null)
+  useLayoutEffect(() => {
+    if (!result?.stamp || result.stamp !== reveal.current) return
+    reveal.current = null
+    anchor.current?.scrollIntoView({ block: 'nearest' })
+  }, [result?.stamp])
   const resetMode = (v) => {
     setDirect(v === 'manual')
     set('')
@@ -890,12 +898,12 @@ export function Lookup({
         alive: () => mounted.current,
       })
       if (!mounted.current) return
+      reveal.current = answer.stamp
       if (isolated) probeSet(answer)
       else {
         update(answer)
         if (existing) record(key, answer)
       }
-      requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'nearest' }))
     } finally {
       if (mounted.current) count('')
     }
