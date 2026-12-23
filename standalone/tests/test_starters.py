@@ -713,3 +713,24 @@ async def test_81_to_86_preserves_an_open_api_chain_history_and_unpublished_work
                 c, resumed, "human_confirm", job_id="record", verdict="completed", note="인계 완료"
             )
             assert (await step(c, resumed, "close_run"))["status"] == "completed"
+
+
+async def test_upgrade_skips_shift_when_existing_inspection_api_was_withdrawn(profile, monkeypatch):
+    root, password = profile
+    with monkeypatch.context() as prior:
+        prior.setattr(starters, "SHIFT_PACK", starters.INSPECTION_PACK)
+        legacy = create_app(root, HOST)
+    async with client_for(legacy) as client:
+        await sign_in(client, EMAIL, password)
+        apis = (await get(client, "catalog"))["api_catalog"]["apis"]
+        op = next(api for api in apis if api["id"] == training.api_id("state"))
+        await send(client, "api_save", api=dict(op, state="withdrawn"), expected_revision=1)
+        saved = (await get(client, "catalog"))["api_catalog"]
+    baseline = verify_store(root)
+    for _ in range(2):
+        app = create_app(root, HOST)
+        assert app.state.work.starters == legacy.state.work.starters
+        assert verify_store(root) == baseline
+    async with client_for(app) as client:
+        await sign_in(client, EMAIL, password)
+        assert (await get(client, "catalog"))["api_catalog"] == saved

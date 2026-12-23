@@ -700,7 +700,7 @@ main:has(.wb76 .app76) > .spaceStrip {
 }
 @media (max-width: 820px) {
   .spaceStrip {
-    padding: 5px 10px;
+    padding: 4px 10px;
     gap: 2px;
   }
   .spaceStrip .spaceHome {
@@ -712,7 +712,7 @@ main:has(.wb76 .app76) > .spaceStrip {
 }
 @media (max-width: 600px) {
   .spaceStrip {
-    padding: 4px 6px;
+    padding: 2px 6px;
   }
   .spaceStrip a {
     justify-content: center;
