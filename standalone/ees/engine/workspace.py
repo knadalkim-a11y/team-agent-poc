@@ -1933,6 +1933,9 @@ class WorkspaceMixin:
         for receipt in value.get("path", {}).get("receipts", []):
             if by_attempt.get(receipt["attempt_id"], {}).get("evidence_access"):
                 receipt.pop("rule", None)
+                if receipt.pop("problem", None) and not receipt.get("resolved_by"):
+                    # Preserve the outcome without disclosing why a lookup needs review.
+                    receipt["unresolved"] = True
                 receipt["via"] = "private"
         decisions = {}
         for item in db.execute(
@@ -3577,7 +3580,7 @@ class WorkspaceMixin:
                 db.execute("UPDATE work_runs SET inputs=? WHERE id=?", (_dump(inputs), row["id"]))
                 for key, node in definition["nodes"].items():
                     if changed.intersection(
-                        {field["id"] for field in node.get("inputs", [])}
+                        {field["id"] for field in routing.effective_fields(definition["nodes"], node)}
                         | {(node.get("deadline") or {}).get("input")}
                     ):
                         for affected in {key} | self._work_dependent_ids(
@@ -4085,9 +4088,7 @@ class WorkspaceMixin:
         _fail("unknown_command", "지원하지 않는 업무 명령입니다.")
 
     def _work_decide(self, db, actor, run, job, node, body, *, graph_review=False):
-        if not graph_review and (
-            node.get("route", {}).get("judge") or node.get("review_source", {}).get("whenMissing") == "note"
-        ):
+        if not graph_review and routing.requires_graph_review(node):
             _fail("review_required", "담당자 확인에서 근거와 판정을 함께 기록하세요.")
         if not job["current_attempt"]:
             _fail("result_revision_conflict", "현재 결과를 다시 확인한 뒤 판정해 주세요.")

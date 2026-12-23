@@ -416,3 +416,112 @@ async def test_saved_human_whole_job_does_not_require_old_checklist_ids(shift):
     assert [d["item_id"] for d in job["decisions"]] == ["job"]
     attempt = next(a for a in run["attempts"] if a["id"] == job["current_attempt"])
     assert attempt["result"]["items"] == []
+
+
+async def test_inherited_run_input_invalidates_consumers_and_their_dependents(shift):
+    c, _, _ = shift
+    spec = _shift()
+    spec["name"] = spec["nodes"]["root"]["name"] = "각자 수행하는 설비 점검"
+    spec["job_order"] = "dependencies"
+    nodes = spec["nodes"]
+    for node in nodes.values():
+        node.pop("route", None)
+    for key in ("review", "record"):
+        nodes[key].update(result_block="human_confirm", confirmation_items=[], confirmation_note_required=False)
+    nodes["record"].update(deps=["review"])
+    del nodes["record"]["context_input"], nodes["record"]["review_source"]
+    assert not definition_check({**spec, "id": "fixture"})[0]
+    pub = await publish(c, spec)
+    r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-0007"}))["run"]
+    assert "path" not in r
+    for key in ("lookup", "collect"):
+        r = await read(c, r, key)
+    for key in ("review", "record"):
+        r = await change(c, r, "human_confirm", job_id=key, verdict="completed")
+    keys = {"lookup", "review", "collect", "record"}
+    for key in keys:
+        assert r["jobs"][key]["status"] == "completed"
+    r = await change(c, r, "save_inputs", inputs={"eq": "EQ-0001"})
+    assert {k for k, j in r["jobs"].items() if j["status"] == "review_required"} == keys
+    r = await read(c, r, "lookup")
+    await send(c, "close_run", run_id=r["id"], expected_revision=r["revision"], status=400)
+    r = await read(c, r, "collect")
+    for key in ("review", "record"):
+        r = await change(c, r, "human_confirm", job_id=key, verdict="completed")
+    assert (await change(c, r, "close_run"))["status"] == "completed"
+
+
+@pytest.mark.parametrize("source", ["workflow", "review", "record"])
+async def test_graph_verdict_does_not_strand_custom_reviewers(source):
+    spec = dict(_shift(), id="fixture")
+    if source == "record":
+        spec["nodes"]["record"]["review_source"]["whenMissing"] = "note"
+    config = spec if source == "workflow" else spec["nodes"][source]
+    config["judgments"] = [{"id": "ok", "label": "검수 완료", "status": "completed"}]
+    assert not definition_check(spec, complete=False)[0]
+    assert any("사용자 정의 판정" in error for error in definition_check(spec)[0])
+    # A job can still opt out of the inherited custom choices.
+    if source == "workflow":
+        spec["nodes"]["review"]["judgments"] = []
+    elif source == "review":
+        del spec["nodes"]["review"]["route"]
+    else:
+        spec["nodes"]["record"]["review_source"]["whenMissing"] = "skip"
+    assert not definition_check(spec)[0]
+
+
+async def test_unresolved_private_lookup_retains_only_a_neutral_marker(shift):
+    c, _, app = shift
+    spec = _shift()
+    spec["name"] = spec["nodes"]["root"]["name"] = "점검 결과 비공개"
+    nodes = spec["nodes"]
+    nodes["root"]["children"] = ["initial"]
+    spec["nodes"] = {k: nodes[k] for k in ["root", "initial", "lookup"]}
+    nodes["lookup"]["route"] = {"mode": "end"}
+    pub = await publish(c, spec)
+    invitation = await add_user(c)
+    async with client_for(app) as member:
+        await activate(member, invitation)
+        await send(
+            c,
+            "save_access",
+            principal_kind="user",
+            principal_id=invitation["id"],
+            roles=["participant"],
+            system_id="EMS",
+            factory_id="*",
+        )
+        r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
+        r = await read(c, r, "lookup")
+        r = await change(c, r, "close_run")
+        assert r["path"]["receipts"][0]["problem"] == "조회 0건"
+        other = (await get(member, "workspace?run_id=" + r["id"]))["run"]
+        assert other["status"] == "completed" and other["attempts"][0]["result"] is None
+        (receipt,) = other["path"]["receipts"]
+        assert receipt["via"] == "private" and "problem" not in receipt
+        assert receipt["unresolved"] is True
+        again = (await get(c, "workspace?run_id=" + r["id"]))["run"]
+        assert again["path"] == r["path"]
+
+
+async def test_sequential_fallback_without_a_fork_can_still_be_reviewed(shift):
+    c, _, _ = shift
+    spec = _shift()
+    nodes = spec["nodes"]
+    spec["name"] = nodes["root"]["name"] = "설비 점검 대체 근거"
+    nodes["root"]["children"] = ["initial", "finish"]
+    spec["nodes"] = {key: nodes[key] for key in ("root", "initial", "lookup", "finish", "record")}
+    for n in spec["nodes"].values():
+        n.pop("route", None)
+    nodes["record"].update(
+        confirmation_note_required=False,
+        review_source=dict(job_id="lookup", connection_id="state", field="state", whenMissing="note"),
+    )
+    pub = await publish(c, spec)
+    r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
+    r = await read(c, r, "lookup")
+    assert r["path"]["current"] == "record"
+    await answer(c, r, checks=["told"], status=400)
+    r = await answer(c, r, checks=["told"], note="현장에서 설비 상태를 확인하고 인계했습니다.")
+    assert r["path"]["receipts"][0]["resolved_by"] == r["jobs"]["record"]["current_attempt"]
+    assert (await change(c, r, "close_run"))["status"] == "completed"

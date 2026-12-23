@@ -19,10 +19,13 @@ function dependencyOutcome(r) {
       : jobs.length === total && jobs.every((j) => j.status === 'completed')
   return total > 0 && finished ? 'completed' : 'open'
 }
+export function needsFollowUp(receipt) {
+  return !!(receipt.problem || receipt.unresolved) && !receipt.resolved && !receipt.resolved_by
+}
 export function outcomeOf(r) {
   const receipts = r.path?.receipts || []
   const last = receipts.at(-1)
-  const incompletes = receipts.filter((t) => t.problem && !t.resolved)
+  const incompletes = receipts.filter(needsFollowUp)
   const problem = incompletes.at(-1)
   const resolved = receipts.find((t) => t.resolved)
   const state =

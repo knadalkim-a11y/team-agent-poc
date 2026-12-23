@@ -459,8 +459,8 @@ export default function Desk({
           ? 'main'
           : pane
   const diagnostics = useMemo(
-    () => [...errors, ...(supported ? pathIssues(p) : [])],
-    [errors, supported, p],
+    () => [...errors, ...(supported ? pathIssues(p, false, def.judgments) : [])],
+    [errors, supported, p, def.judgments],
   )
   const moveApi = (delta) =>
     guard(() => {

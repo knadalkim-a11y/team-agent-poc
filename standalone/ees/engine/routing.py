@@ -230,6 +230,11 @@ def _validate_shared(nodes, job, before, asked):
                 _check(False, msg)
 
 
+def requires_graph_review(job):
+    """These settings require a recorded verification, not a legacy approval."""
+    return job.get("route", {}).get("judge") or job.get("review_source", {}).get("whenMissing") == "note"
+
+
 def validate(definition, ids, complete):
     """Reject paths where a required source could be skipped or failed.
 
@@ -303,6 +308,17 @@ def validate(definition, ids, complete):
                     in (possible[key] if ref.get("whenMissing") else data[key] if "field" in ref else done[key])
                 ),
                 message,
+            )
+        if complete and requires_graph_review(job):
+            _check(
+                not job.get("judgments", definition.get("judgments")),
+                f"{job['name']} · 사용자 정의 판정을 사용하는 작업입니다. 담당자 판정 분기나 결과가 없을 때 메모를 필수로 하는 설정을 변경하세요.",
+            )
+            _check(
+                sequential(definition)
+                and job.get("result_block", "human_confirm") in ("human_confirm", "checklist")
+                and not (isinstance(job.get("completion"), dict) and job["completion"].get("kind") == "delivery"),
+                f"{job['name']} · 판정 분기와 대체 확인은 조회와 담당자 확인으로 구성된 절차에서 사용할 수 있습니다.",
             )
         refs = {
             src["result"]["job_id"]
@@ -435,7 +451,7 @@ def start(snapshot, scope=None):
     definition = snapshot["definition"]
     if (
         not scope
-        and not any("route" in node for node in definition["nodes"].values())
+        and not any("route" in node or requires_graph_review(node) for node in definition["nodes"].values())
         and not (snapshot.get("graph_run") and sequential(definition))
     ):
         return

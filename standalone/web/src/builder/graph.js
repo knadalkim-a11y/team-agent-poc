@@ -92,7 +92,7 @@ export function attachRoute(def, p, key, exit, to) {
 }
 
 // Funnel guarantees intersect at joins. Do not enumerate all paths.
-export function pathIssues(p, collect = false) {
+export function pathIssues(p, collect = false, defaultJudgments = []) {
   const warnings = []
   if (!p.steps.length) return collect ? new Map() : warnings
   const facts = new Map([[p.steps[0].key, { data: new Set(), done: new Set(), asked: new Set() }]])
@@ -108,6 +108,19 @@ export function pathIssues(p, collect = false) {
     }
     const sources = new Set()
     const review = s.node.review_source
+    if ((s.node.judgments ?? defaultJudgments)?.length) {
+      const prefix = s.no + ' ' + s.title + ' · 사용자 정의 판정을 사용 중입니다. '
+      if (s.node.route?.judge)
+        warnings.push({
+          id: s.key,
+          message: prefix + '실행 조건에서 판정 분기를 ‘다음 작업’으로 변경하세요.',
+        })
+      if (review?.whenMissing === 'note')
+        warnings.push({
+          id: s.key,
+          message: prefix + '‘결과가 없을 때’를 ‘결과가 있을 때만 표시’로 변경하세요.',
+        })
+    }
     if (review) {
       const c =
         !review.field && !optional86(review)

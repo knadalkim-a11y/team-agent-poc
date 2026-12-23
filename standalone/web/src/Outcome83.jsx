@@ -7,7 +7,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { linksOf } from './connections/plan.js'
-import { emptyMode, outcomeOf } from './facts83.js'
+import { emptyMode, needsFollowUp, outcomeOf } from './facts83.js'
 
 export const value83 = (x) =>
   x == null
@@ -92,7 +92,7 @@ export function Proof83({ run, node, attempt, flow, past }) {
           <CornerDownRight size={15} />
           <span>
             {incoming.no} {incoming.node.name} · <b>{from.caption}</b>
-            {from.problem && !from.resolved ? ' · 대체 확인 필요' : ''}
+            {needsFollowUp(from) ? ' · 대체 확인 필요' : ''}
           </span>
         </div>
       )}

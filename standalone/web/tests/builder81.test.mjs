@@ -501,3 +501,72 @@ test('native choices in an isolated job retain identifiers, names and numeric ze
   assert.equal(validate84(plan, { shift: 0 }), '')
   assert.ok(validate84(plan, { shift: 'old' }))
 })
+
+test('redacting a private result does not turn a missed inspection into a success', () => {
+  const example = () => ({
+    status: 'completed',
+    jobs: { lookup: {} },
+    attempts: [{ id: 'secret', job_id: 'lookup', evidence_access: 'denied' }],
+    definition: { name: '설비 점검', nodes: { lookup: { name: '조회' } } },
+    path: { receipts: [{ job_id: 'lookup', attempt_id: 'secret', via: 'private' }] },
+  })
+  for (const problem of [{ problem: '조회 0건' }, { unresolved: true }]) {
+    const r = example()
+    Object.assign(r.path.receipts[0], problem)
+    const redacted = presentRun(r)
+    assert.equal(redacted.outcome.state, 'incomplete')
+    assert.equal(redacted.outcome.label, '미점검')
+    assert.equal(redacted.outcome.pending, true)
+    assert.ok(!JSON.stringify(redacted).includes('조회 0건'))
+    assert.deepEqual(presentRun(redacted).outcome, redacted.outcome)
+  }
+  const success = example()
+  assert.equal(presentRun(success).outcome.state, 'completed')
+  const resolved = example()
+  Object.assign(resolved.path.receipts[0], { problem: '조회 0건', resolved_by: 'other' })
+  assert.equal(presentRun(resolved).outcome.state, 'recovered')
+  assert.ok(!JSON.stringify(resolved).includes('조회 0건'))
+})
+
+test('the editor identifies a conflicting verdict and offers the local remedy before publication', () => {
+  const { d, middle, right, finish, first } = setup()
+  const custom = [{ id: 'custom', label: '검수 완료', status: 'completed' }]
+  middle.route = {
+    mode: 'branch',
+    judge: true,
+    rules: [
+      {
+        field: '@verdict',
+        op: 'eq',
+        match: 'any',
+        value: 'action_required',
+        caption: '조치',
+        to: right.id,
+      },
+    ],
+    otherwise: finish.id,
+    otherCaption: '인계',
+  }
+  const checks = () =>
+    pathIssues(view(d), false, custom).filter((x) => x.message.includes('사용자 정의 판정'))
+  assert.deepEqual(
+    checks().map((x) => x.id),
+    [middle.id],
+  )
+  assert.match(checks()[0].message, /다음 작업/)
+  middle.judgments = []
+  assert.deepEqual(checks(), [])
+  finish.review_source = {
+    job_id: first.id,
+    connection_id: 'status',
+    field: 'state',
+    whenMissing: 'note',
+  }
+  assert.deepEqual(
+    checks().map((x) => x.id),
+    [finish.id],
+  )
+  assert.match(checks()[0].message, /결과가 있을 때만 표시/)
+  finish.review_source.whenMissing = 'skip'
+  assert.deepEqual(checks(), [])
+})

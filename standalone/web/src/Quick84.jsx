@@ -41,7 +41,7 @@ import {
   validate84,
 } from './unit84.js'
 import { verdictName } from './impact.js'
-import { unverified } from './facts83.js'
+import { needsFollowUp, unverified } from './facts83.js'
 
 export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   const { bridge, route, refresh } = useWork()
@@ -176,12 +176,12 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
         receipt,
         label: receipt.incomplete
           ? '미확인'
-          : receipt.problem && !receipt.resolved
-            ? receipt.problem
+          : needsFollowUp(receipt)
+            ? receipt.problem || '확인 필요'
             : packet.trial
               ? '시험 완료'
               : '수행 완료',
-        warn: receipt.incomplete || (receipt.problem && !receipt.resolved),
+        warn: receipt.incomplete || needsFollowUp(receipt),
       })
     }
     if (packet.waiting) out.set(r.path.current, { label: '확인 대기', warn: true })

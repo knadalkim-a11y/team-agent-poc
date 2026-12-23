@@ -39,6 +39,8 @@ export function presentRun(r) {
     const proof = recovery?.verdicts?.at(-1)
     if (receipt.via === 'private') {
       receipt.caption = '근거 조회 권한 필요'
+      // Older responses included a reason even for restricted lookups.
+      if (receipt.problem && !receipt.resolved_by) receipt.unresolved = true
       delete receipt.problem
     } else {
       receipt.caption = receipt.incomplete
