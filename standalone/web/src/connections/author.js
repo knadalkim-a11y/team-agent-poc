@@ -69,6 +69,13 @@ export function updateConnections(node, change, catalog) {
   const keep = (node.inputs || []).filter((f) => !f.source?.api_connection_id)
   const tables = new Map()
   if (!links.length) {
+    if (node.route?.mode === 'branch' && !node.route.judge) delete node.route
+    if (node.route) {
+      // A manual job still has its next step or two verdict destinations.
+      node.route = { ...node.route }
+      for (const key of ['connection_id', 'emptyMode', 'empty', 'fail']) delete node.route[key]
+    }
+    delete node.local_result
     delete node.api_connections
     delete node.connection_deps
     node.inputs = keep
@@ -77,6 +84,15 @@ export function updateConnections(node, change, catalog) {
     node.result_block = node.confirmation_items?.length ? 'checklist' : 'human_confirm'
     return
   }
+  if (node.route?.judge || node.confirmation_items?.length || node.confirmation_note_required)
+    node.human_confirmation = true
+  if (node.route?.judge && !links.some((l) => l.id === node.route.connection_id))
+    Object.assign(node.route, {
+      connection_id: links.at(-1).id,
+      fail: '',
+      empty: '',
+      emptyMode: 'verify',
+    })
   if (node.route?.mode === 'next' && !node.route.connection_id)
     Object.assign(node.route, { connection_id: links.at(-1).id, empty: '', fail: '' })
   node.mode = 'tool'
@@ -84,6 +100,7 @@ export function updateConnections(node, change, catalog) {
   const generated = links.flatMap((link, i) => {
     const op = pin(catalog, link)
     return (op?.inputs || []).flatMap((p) => {
+      if (link.inputs[p.name]?.shared) return []
       const id = link.inputs[p.name]?.input
       const table = link.inputs[p.name]?.table
       if (table) {

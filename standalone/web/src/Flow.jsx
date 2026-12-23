@@ -1,3 +1,4 @@
+import { UsageLabels } from './Clarity.jsx'
 import React, { useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, CodeXml, GitFork } from 'lucide-react'
 import { kind, sourceNames } from './model.js'
@@ -62,7 +63,7 @@ export function BindingList({ job, pick, proc, raw = true, prerequisites = true 
             )
           })}
           {!job.api.inputs.length && <small>연결한 입력 항목이 없습니다.</small>}
-          <h4>선택한 결과와 후속 입력</h4>
+          <h4>결과 사용처</h4>
           {job.api.outputs.map((path) => {
             const field = job.op.fields.find((f) => f.path === path)
             const uses = job.targets.filter((link) => link.origin.path === path)
@@ -84,7 +85,7 @@ export function BindingList({ job, pick, proc, raw = true, prerequisites = true 
                       {raw && <code>{dest.name}</code>}
                     </button>
                   ))}
-                  {!uses.length && <small>연결된 입력 없음</small>}
+                  <UsageLabels call={job} path={path} proc={proc} />
                 </span>
               </div>
             )
@@ -95,7 +96,11 @@ export function BindingList({ job, pick, proc, raw = true, prerequisites = true 
         <>
           <h4>{kind(job)} 작업</h4>
           <p>
-            {job.inputs?.length ? '입력 항목 · ' + job.inputs.join(', ') : '등록된 API 연결이 없습니다.'}
+            {job.inputs?.length
+              ? '입력 항목 · ' + job.inputs.map((f) => f.label || f.name || f).join(', ')
+              : job.outcomes?.some((o) => o.judge)
+                ? '담당자가 고른 판정에 따라 다음 작업이 정해집니다.'
+                : '담당자가 직접 확인합니다.'}
           </p>
         </>
       )}
@@ -171,6 +176,13 @@ export default function Flow({ proc, job, horizontal = false, onPick, onOpen }) 
   }
   const sources = cards(job.sources)
   const targets = cards(job.targets, true)
+  const conditions = (job.outcomes || []).filter(
+    (o) => !o.judge && o.via === 'match' && o.connection_id === job.api?.connection_id,
+  )
+  if (!targets.length && conditions.length) {
+    for (const c of conditions)
+      targets.push({ peer: proc.byId.get(c.to), title: '분기 판단', caption: c.caption })
+  }
   const group = (items, empty) => {
     return (
       <div className="flowGroup">
@@ -251,12 +263,18 @@ export default function Flow({ proc, job, horizontal = false, onPick, onOpen }) 
           </button>
           <Arc count={targets.length} horizontal={horizontal} after />
           {horizontal && <ArrowDown size={14} className="mobileArrow" />}
-          {group(targets, '연결된 후속 입력 없음')}
+          {group(targets, '결과는 이 작업에서 확인합니다.')}
         </div>
         {!horizontal && (
           <div className="flowHead after">
-            <b>후속 API 입력</b>
-            <small>{targets.length}개 연결</small>
+            <b>결과 사용처</b>
+            <small>
+              {job.targets.length > 0
+                ? '후속 API 입력 ' + job.targets.length + '개'
+                : conditions.length
+                  ? '분기 판단'
+                  : '여기서 확인'}
+            </small>
           </div>
         )}
         {(targets.length > 2 || sources.length > 2) && (

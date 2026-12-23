@@ -1,5 +1,11 @@
+import { Assigned86 } from './Focus86.jsx'
+import { needsFallback86 } from './workflow86.js'
+import { Proof83 } from './Outcome83.jsx'
+import { emptyMode, unverified } from './facts83.js'
+import { ExecutionScope, DecisionHint, VerdictBadge, Timeline } from './Clarity.jsx'
+import { verdictName } from './impact.js'
 import { useConfirmation } from './Confirmation'
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Play,
   CheckCircle2,
@@ -57,8 +63,15 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck, activ
   return (
     <div className="aList">
       <div className="row wrap">
-        <b>수행 결과</b>
-        <State value={item.status} />
+        <b>
+          {item.verdicts?.length ? '담당자 판정' : result?.connections ? 'API 조회 결과' : '수행 결과'}
+        </b>
+        {!item.verdicts?.length &&
+          (result?.source === 'human' || result?.human_input ? (
+            <span>확인 목록 작성 중</span>
+          ) : (
+            <State value={item.status} />
+          ))}
         <span className="grow" />
         {all.length > 1 ? (
           <select aria-label="작업 시도" value={item.id} onChange={(e) => choose(e.target.value)}>
@@ -109,17 +122,16 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck, activ
       )}
       {snapshot.arguments && Object.keys(snapshot.arguments).length > 0 && (
         <details className="aDetails">
-          <summary>실제 요청 입력</summary>
+          <summary>요청에 사용한 값</summary>
           <pre tabIndex={0}>{JSON.stringify(snapshot.arguments, null, 2)}</pre>
         </details>
       )}
       {result?.error?.code === 'api_result_missing' && (
         <p className="aMessage err">{result.error.message}</p>
       )}
-      {result &&
-        !(result.human_input && !Object.keys(result.human_input).length && !result.items?.length) && (
-          <Results key={item.id + (activeApi || '')} result={result} initial={activeApi} />
-        )}
+      {result && result.source !== 'human' && !result.human_input && (
+        <Results key={item.id + (activeApi || '')} result={result} initial={activeApi} />
+      )}
       {item.evidence_access ? (
         <div className="row wrap">
           {actor === item.actor_id ? (
@@ -136,16 +148,20 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck, activ
       ) : (
         !result && item.status !== 'running' && <p className="aHint">확인할 수 있는 결과가 없습니다.</p>
       )}
-      {decisions.map((d) => (
-        <p key={d.id} className="aDecision">
-          <CheckCircle2 size={15} />
-          {choices.find(([k]) => k === d.verdict)?.[1] || d.verdict} {d.note && ' · ' + d.note}
-        </p>
-      ))}
+      {item.verdicts?.length > 0 && <Timeline compact items={item.verdicts} />}
+      {!item.verdicts?.length &&
+        decisions.map((d) => (
+          <p key={d.id} className="aDecision">
+            <CheckCircle2 size={15} />
+            {choices.find(([k]) => k === d.verdict)?.[1] || d.verdict} {d.note && ' · ' + d.note}
+          </p>
+        ))}
     </div>
   )
 }
 function ReviewSource({ run, source, item, pick }) {
+  if (source.field) return <Assigned86 {...{ run, source, item }} />
+
   const saved = item?.snapshot?.prerequisite_sources?.[source.job_id]
   const prior = run.jobs[source.job_id]
   const attemptId = saved?.attempt_id || (!item && prior?.current_attempt)
@@ -268,7 +284,7 @@ export default function Task({
   const paper = useRef()
   useEffect(() => {
     paper.current?.scrollTo(0, 0)
-  }, [node.id, target?.mode, target?.api])
+  }, [node.id, target?.mode, target?.api, job?.current_attempt])
   const [intent, setIntent] = useState(null)
   const [attemptBase, setBase] = useState(job?.current_attempt)
   const fields = (node.inputs || []).filter((f) => (f.scope || 'run') === 'run')
@@ -277,6 +293,10 @@ export default function Task({
   const changedAttempt = attemptBase !== job?.current_attempt
   const linked = linksOf(node)
   const available = [...data.contracts.values()]
+  const caseKey = linked.find(
+    (l) =>
+      l.inputs?.device?.input && pin(available, l)?.local && pin(available, l)?.url?.endsWith('/state'),
+  )?.inputs?.device?.input
   const binding = node.api_binding
   const op = binding && data.contracts.get(keyOf({ id: binding.operation_id, version: binding.version }))
   const attempts = run.attempts.filter((a) => a.job_id === node.id)
@@ -292,8 +312,58 @@ export default function Task({
   const human = (node.mode || 'human') === 'human'
   const change = node.result_block === 'change_request'
   const custom = node.judgments ?? run.definition.judgments
-  const judgments = custom?.length ? custom : fallback
-  const checks = requiredChecks(node, attempt)
+  const graphReview =
+    !!run.path &&
+    (human || !!linked.length) &&
+    ['human_confirm', 'checklist'].includes(node.result_block || 'human_confirm') &&
+    !change &&
+    !custom?.length &&
+    node.completion?.kind !== 'delivery' &&
+    (!job?.current_attempt ||
+      !job.decisions?.some((d) => d.attempt_id === job.current_attempt) ||
+      !!job.timeline?.some((d) => d.attempt === job.current_attempt))
+  const baseJudgments = node.route?.judge
+    ? [
+        { status: 'completed', label: verdictName(node, 'completed') },
+        { status: 'action_required', label: verdictName(node, 'action_required') },
+        { status: 'unknown', label: '판정 보류' },
+      ]
+    : custom?.length
+      ? custom
+      : fallback
+  const judgments = !graphReview
+    ? baseJudgments
+    : [
+        ...baseJudgments
+          .filter((j) => j.status !== 'failed')
+          .map((j) => (j.status === 'unknown' ? { ...j, label: '판정 보류' } : j)),
+        { status: 'unchecked', label: '확인 불가' },
+      ]
+  const lastDecision = job?.timeline?.filter((d) => d.attempt === job.current_attempt).at(-1)
+  const decision = selection === '' ? null : judgments[Number(selection)]
+  const holds =
+    !!decision &&
+    ['unknown', 'failed', ...(node.route?.judge ? [] : ['action_required'])].includes(decision.status)
+  const livePlan = !finished && node.id === run.path?.current && job?.status !== 'waiting_confirmation'
+  const priorHold = lastDecision?.held && job.status === 'waiting_confirmation'
+  const checks = requiredChecks(node, attempt, graphReview)
+  const incomplete = decision?.status === 'unchecked'
+  const dataSource =
+    attempt?.result?.connections?.find((c) => c.id === node.route?.connection_id) ||
+    attempt?.result?.connections?.at(-1)
+  const noEvidence = dataSource?.items?.length === 0 && emptyMode(node) !== 'valid'
+  const requireProof =
+    needsFallback86(run, node) ||
+    incomplete ||
+    node.confirmation_note_required ||
+    (!holds && (noEvidence || (run.outcome?.pending && !checks.length)))
+  const checked83 =
+    job?.status === 'completed' || lastDecision?.verdict === 'unchecked'
+      ? lastDecision?.check_ids || []
+      : checks
+          .filter((c) => ticks[c.id] ?? (priorHold && lastDecision?.check_ids?.includes(c.id)))
+          .map((c) => c.id)
+  const remainingChecks = checks.length - checked83.length
   const items = attempt?.result?.items || []
   const list = node.result_block === 'list_confirm'
   const each = node.result_block === 'item_verdict' && items.length > 0
@@ -316,13 +386,21 @@ export default function Task({
   const editable =
     !past && !finished && run.can_write && job?.status !== 'excluded' && job?.status !== 'running'
   const canDo = editable && unlocked(node.id)
+  const done = job?.status === 'completed'
+  // Dynamic choices are checked against a fresh list on the server at
+  // execution, not against the last attempt's option snapshot.
   const missingInput =
     canDo &&
     job.can_execute &&
-    linked.length > 0 &&
+    linked.length &&
     saved &&
-    fields.find((field) => field.required && job.effective_inputs[field.id] == null)
-  const done = job?.status === 'completed'
+    fields.find(
+      (f) =>
+        f.required &&
+        (job.effective_inputs[f.id] == null ||
+          job.effective_inputs[f.id] === '' ||
+          (Array.isArray(job.effective_inputs[f.id]) && !job.effective_inputs[f.id].length)),
+    )
   const review =
     !!attempt &&
     ['succeeded', 'partial', 'waiting_confirmation'].includes(attempt.status) &&
@@ -366,8 +444,11 @@ export default function Task({
               ? '조회 결과를 저장했습니다. 다음 API를 이어서 수행할 수 있습니다.'
               : '실행 결과를 확인하세요.',
           release_task: '맡기를 해제했습니다. 저장된 판정은 유지됩니다.',
-          human_confirm: '판정을 기록했습니다.',
-          decide: '판정을 기록했습니다.',
+          review_job: holds ? '담당자 확인을 보류했습니다.' : '판정을 기록했습니다.',
+          human_confirm: holds
+            ? '이 작업에서 멈췄습니다. 다시 판정하거나 다음 담당자에게 인계하세요.'
+            : '판정을 기록했습니다.',
+          decide: holds ? '이 작업에서 멈췄습니다. 확인 후 다시 판정하세요.' : '판정을 기록했습니다.',
         }[action] || '처리 결과를 확인하세요.',
       )
     })
@@ -411,9 +492,10 @@ export default function Task({
           note,
         })),
       })
-    execute(human ? 'human_confirm' : 'decide', {
+    execute(graphReview ? 'review_job' : human ? 'human_confirm' : 'decide', {
       ...(human ? {} : proof),
       verdict: verdict.status,
+      check_ids: checked83,
       note,
       ...(verdict.id ? { judgment_id: verdict.id } : {}),
     })
@@ -426,13 +508,29 @@ export default function Task({
     (human || review) &&
     (!change || (!trial && verifiedChange(job, attempt))) &&
     job.can_decide &&
-    !checks.length &&
-    (trial || human || !approved.length || each)
+    (graphReview || !checks.length) &&
+    (trial || human || !approved.length || each || priorHold) &&
+    !job.failure_handled
   const hasVerdict =
     (!human && list) ||
     (!human && each
       ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
       : selection !== '')
+  const act86 = !!target && !past && !finished && canDo && shouldDecide && saved && !changedText
+  const slim86 = act86 && human && !linked.length
+  const todo86 =
+    act86 &&
+    !stale &&
+    !changedAttempt &&
+    (!holds && !incomplete && remainingChecks
+      ? '남은 확인 항목 ' + remainingChecks + '개'
+      : !hasVerdict
+        ? '판정을 선택하세요.'
+        : requireProof && !note.trim()
+          ? incomplete
+            ? '사유를 남기세요.'
+            : '메모를 남기세요.'
+          : '')
   const ongoing = currentRequest(operations?.requests, node.id, job, run.revision)
   const myClaim = editable && job.claim_actor && job.claim_actor === data.actor_id
   const releaseReady =
@@ -525,20 +623,81 @@ export default function Task({
     })
   }
 
+  const early86 = livePlan && !item && linked.length > 0 && !paused
+  const editFields86 = canDo && job.can_execute && fields.length > 0 && (
+    <section className={'aStack inputs86' + (saved ? '' : ' pending86')}>
+      <div className="row">
+        <h3>작업 입력</h3>
+        <span className="grow" />
+        <button className="btn" onClick={save} disabled={saved || stale}>
+          <Save size={15} />
+          입력 저장
+        </button>
+      </div>
+      {fields.map((f) => (
+        <JobInput
+          key={f.id}
+          {...{ run, node, values, loadOptions, bridge }}
+          tablePreview={(rows) => {
+            sheets.current[f.id] = rows
+          }}
+          field={f}
+          people={ws.people || []}
+          change={(v) => update(f.id, v)}
+        />
+      ))}
+      {caseKey && fields.some((x) => x.id === caseKey && x.type === 'text') && (
+        <div className="examples84">
+          <small>내장 조회 예시</small>
+          <div>
+            {[
+              ['EQ-0007', '이상'],
+              ['EQ-0001', '정상'],
+              ['EQ-EMPTY', '결과 없음'],
+              ['EQ-FAIL', '호출 실패'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                className="btn"
+                aria-pressed={(values[caseKey] ?? job.effective_inputs[caseKey]) === value}
+                type="button"
+                onClick={() => update(caseKey, value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+  function note86(focus = false) {
+    const box = paper.current?.querySelector('.decide86 textarea')
+    if (!box) return
+    if (focus) box.focus({ preventScroll: true })
+    box.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }
   return (
     <>
       <div className="aScroll" ref={paper}>
-        <fieldset className="aPaper" disabled={request.pending}>
+        <fieldset
+          className={'aPaper' + (slim86 ? ' human86' : '') + (livePlan ? ' active86' : '')}
+          disabled={request.pending}
+        >
           <div>
-            <small>
-              {flow.stages.find((s) => s.node.id === stage.id)?.no}단계　{stage.name}
-            </small>
+            {!target && (
+              <small>
+                {flow.stages.find((s) => s.node.id === stage.id)?.no}단계　{stage.name}
+              </small>
+            )}
             <div className="row wrap">
-              <h2>
-                {no} {node.name}
-              </h2>
+              {!target && (
+                <h2>
+                  {no} {node.name}
+                </h2>
+              )}
               {job.status === 'pending' ? (
-                <span className="aMode">
+                <span className={livePlan && canDo && !job.permission_reason ? 'aMode ready86' : 'aMode'}>
                   {!run.can_write
                     ? '조회 전용'
                     : !unlocked(node.id)
@@ -547,6 +706,8 @@ export default function Task({
                         ? '권한 확인'
                         : '수행 가능'}
                 </span>
+              ) : priorHold || (lastDecision && node.route?.judge) ? (
+                <VerdictBadge event={lastDecision} />
               ) : (
                 <State value={job.status} />
               )}
@@ -587,7 +748,30 @@ export default function Task({
               </p>
             ))}
           </div>
-          {!!requires(run.definition, node, run.jobs).length && (
+          <Proof83 {...{ run, node, flow, past }} attempt={item} />
+          {early86 && editFields86}
+          {!slim86 && node.completion?.rule && (
+            <div className="ruleInfo82">
+              <CheckCircle2 size={15} />
+              <p>
+                <b>완료 기준</b> {node.completion.rule}
+              </p>
+            </div>
+          )}
+          {priorHold && (
+            <div className="handover82">
+              <strong>인계 메모 · 이 작업에서 대기 중</strong>
+              <p>{lastDecision.note || '남은 내용을 확인하고 다시 판정하세요.'}</p>
+              <small>
+                {lastDecision.actor} · {date(lastDecision.at)} ·{' '}
+                {job.claim_actor ? '내가 담당 중' : '다음 담당자가 이어서 확인할 수 있습니다.'}
+              </small>
+            </div>
+          )}
+          {livePlan && linked.length > 0 && (
+            <ExecutionScope run={run} node={node} ops={available} only={single?.id} />
+          )}
+          {!slim86 && !!requires(run.definition, node, run.jobs).length && (
             <div className="aList">
               <b>선행 작업</b>
               {requires(run.definition, node, run.jobs).map((id) => {
@@ -599,7 +783,11 @@ export default function Task({
                     <span>
                       {j.no} {j.node.name}
                     </span>
-                    <State value={run.jobs[id].status} />
+                    {j.node.route?.judge && run.jobs[id].timeline?.length ? (
+                      <VerdictBadge event={run.jobs[id].timeline.at(-1)} />
+                    ) : (
+                      <State value={run.jobs[id].status} />
+                    )}
                     <ChevronRight size={14} />
                   </button>
                 )
@@ -610,8 +798,17 @@ export default function Task({
             <ReviewSource run={run} source={node.review_source} item={item} pick={pick} />
           )}
           {linked.length > 0 && (
-            <section className="u71-runinfo">
-              <h3>연결된 API · {linked.length}개</h3>
+            <details
+              className="u71-runinfo chain83"
+              open={(!item && (!target || linked.length > 1 || !!single)) || paused || undefined}
+            >
+              <summary>
+                연결된 API ·{' '}
+                {linked.length === 1
+                  ? connName(linked[0], pin(available, linked[0]))
+                  : linked.length + '개'}
+              </summary>
+
               {paused && nextLink && (
                 <p>
                   앞선 조회 결과를 사용합니다. 다음 순서는{' '}
@@ -653,16 +850,20 @@ export default function Task({
               {node.human_confirmation !== false && (
                 <p>{node.confirmation_notes || '조회 결과를 확인한 후 다음 작업을 진행하세요.'}</p>
               )}
-            </section>
+            </details>
           )}
           {binding && <Operation {...{ flow, run, node, op, job, pick }} />}
           {job.status === 'excluded' && (
             <p className="aHint">이번 회차의 수행 조건에 해당하지 않아 제외된 작업입니다.</p>
           )}
           {job.reason && <p className="aHint">{job.reason}</p>}
-          {job.failure_handled && (
+          {job.failure_handled && lastDecision?.verdict !== 'unchecked' && (
             <p className="aHint">
-              호출은 실패했습니다. 결과값을 전달하지 않고 지정한 실패 경로로 진행합니다.
+              {next
+                ? '조회 결과 없이 지정한 경로로 이어갑니다.'
+                : '조회에 실패했습니다. 다시 시도하거나 ' +
+                  unverified(run.definition.name) +
+                  '으로 회차를 마칠 수 있습니다.'}
             </p>
           )}
           {(!canDo || !job.can_execute) &&
@@ -731,34 +932,7 @@ export default function Task({
               }}
             />
           )}
-          {canDo && job.can_execute && fields.length > 0 && (
-            <section className="aStack">
-              <div className="row">
-                <h3>작업 입력</h3>
-                <span className="grow" />
-                <button
-                  className={saved ? 'btn' : 'btn primary'}
-                  onClick={save}
-                  disabled={saved || stale}
-                >
-                  <Save size={15} />
-                  입력 저장
-                </button>
-              </div>
-              {fields.map((f) => (
-                <JobInput
-                  key={f.id}
-                  {...{ run, node, values, loadOptions, bridge }}
-                  tablePreview={(rows) => {
-                    sheets.current[f.id] = rows
-                  }}
-                  field={f}
-                  people={ws.people || []}
-                  change={(v) => update(f.id, v)}
-                />
-              ))}
-            </section>
-          )}
+          {!early86 && editFields86}
           {canDo && job.can_execute && node.mode === 'ai' && (
             <div>
               <Field
@@ -780,21 +954,29 @@ export default function Task({
               )}
             </div>
           )}
-          {item && (
-            <Evidence
-              {...{ attempt, run, pick, item }}
-              activeApi={single?.id}
-              actor={data.actor_id}
-              recheck={locks.dirty ? undefined : () => request.run(() => read(run.id, true))}
-              choose={(id) => {
-                if (!locks.dirty) focusAttempt(id === attempt?.id ? '' : id)
-                else
-                  request.setError(
-                    '입력한 내용이 있습니다. 판정을 기록하거나 입력을 취소한 뒤 시도를 바꾸세요.',
-                  )
-              }}
-              all={attempts}
-            />
+          {item && !(human && priorHold && !past) && (
+            <details
+              className="full83"
+              open={past || attempts.length > 1 || !!item.verdicts?.length || undefined}
+            >
+              <summary>
+                {item.result?.connections ? '전체 결과와 입력 출처' : '기록한 판정'} · {item.number}차
+              </summary>
+              <Evidence
+                {...{ attempt, run, pick, item }}
+                activeApi={single?.id}
+                actor={data.actor_id}
+                recheck={locks.dirty ? undefined : () => request.run(() => read(run.id, true))}
+                choose={(id) => {
+                  if (!locks.dirty) focusAttempt(id === attempt?.id ? '' : id)
+                  else
+                    request.setError(
+                      '입력한 내용이 있습니다. 판정을 기록하거나 입력을 취소한 뒤 시도를 바꾸세요.',
+                    )
+                }}
+                all={attempts}
+              />
+            </details>
           )}
           {!past && (job.result_stale || job.status === 'review_required') && (
             <p className="aMessage err">
@@ -804,7 +986,7 @@ export default function Task({
                 : '다시 수행한 뒤 결과를 확인하세요.'}
             </p>
           )}
-          {!past && checks.length > 0 && (
+          {!past && !graphReview && checks.length > 0 && (
             <section className="aList">
               <b>확인 항목</b>
               {checks.map((item) => {
@@ -848,6 +1030,37 @@ export default function Task({
               <small>항목마다 확인하는 즉시 기록됩니다.</small>
             </section>
           )}
+          {!past &&
+            graphReview &&
+            checks.length > 0 &&
+            (shouldDecide || done || lastDecision?.verdict === 'unchecked') && (
+              <section className="aList tick83">
+                <b>
+                  확인 항목 · {checked83.length} / {checks.length}
+                </b>
+                {checks.map((c) => (
+                  <label key={c.id} className="aTick">
+                    <input
+                      type="checkbox"
+                      checked={checked83.includes(c.id)}
+                      disabled={!shouldDecide || !saved || stale || changedAttempt || !job.can_execute}
+                      onChange={(e) => {
+                        dirty()
+                        check({ ...ticks, [c.id]: e.target.checked })
+                      }}
+                    />
+                    <span>{c.name || c.title || c.label}</span>
+                  </label>
+                ))}
+                {shouldDecide && !slim86 && (
+                  <small>
+                    {remainingChecks
+                      ? '확인한 항목을 선택하세요. 점검할 수 없다면 확인 불가를 선택하세요.'
+                      : '담당자 판정과 함께 기록됩니다.'}
+                  </small>
+                )}
+              </section>
+            )}
           {!past && change && (
             <div className="aStack">
               {trial ? (
@@ -939,7 +1152,7 @@ export default function Task({
             </section>
           )}
           {shouldDecide && saved && !changedText && (
-            <section className="aStack">
+            <section className="aStack decide86">
               {!human && (list || each) ? (
                 <>
                   <h3>{list ? '결과에 포함할 항목' : '항목별 판정'}</h3>
@@ -977,7 +1190,9 @@ export default function Task({
                 </>
               ) : (
                 <div>
-                  <span className="aLabel">담당자 판정</span>
+                  <span className="aLabel">
+                    {node.route?.judge ? '담당자 판정 · 다음 작업 선택' : '담당자 판정'}
+                  </span>
                   <div className="aChoices">
                     {judgments.map((j, i) => (
                       <button
@@ -986,23 +1201,41 @@ export default function Task({
                         onClick={() => {
                           dirty()
                           choose(String(i))
+                          if (slim86 && (requireProof || judgments[i].status === 'unchecked'))
+                            requestAnimationFrame(() => note86())
                         }}
                       >
                         {j.label}
                       </button>
                     ))}
                   </div>
+                  {incomplete ? (
+                    <p className="notice83" role="status">
+                      확인하지 못한 사유를 기록하고 이 회차를 {unverified(run.definition.name)}으로
+                      종료합니다. 다음 작업은 진행하지 않습니다.
+                    </p>
+                  ) : (
+                    <DecisionHint node={node} flow={flow} verdict={decision?.status} />
+                  )}
                 </div>
               )}
               <Field
                 label={
                   list
                     ? '선택 변경 사유'
-                    : node.confirmation_note_required
-                      ? '확인 내용 (필수)'
-                      : '확인 내용'
+                    : incomplete
+                      ? '확인하지 못한 사유 (필수)'
+                      : requireProof && !holds
+                        ? human
+                          ? '확인 메모 (필수)'
+                          : '확인 근거 (필수)'
+                        : holds
+                          ? '인계 메모' + (requireProof ? ' (필수)' : '')
+                          : node.confirmation_note_required
+                            ? '확인 내용 (필수)'
+                            : '확인 내용'
                 }
-                rows={3}
+                rows={slim86 ? 2 : 3}
                 value={note}
                 placeholder="확인한 내용이나 인계할 사항을 적어 주세요."
                 maxLength={4000}
@@ -1013,15 +1246,43 @@ export default function Task({
               />
             </section>
           )}
-          {node.completion?.rule && (
-            <p className="aDecision">
-              <CheckCircle2 size={16} />
-              <b>완료 기준</b>
-              {node.completion.rule}
-            </p>
-          )}
           {!linked.length && node.confirmation_notes && (
             <p className="aText">{node.confirmation_notes}</p>
+          )}
+          {slim86 && (node.completion?.rule || requires(run.definition, node, run.jobs).length > 0) && (
+            <details className="moreRun86">
+              <summary>
+                {[
+                  node.completion?.rule && '완료 기준',
+                  requires(run.definition, node, run.jobs).length > 0 && '선행 작업',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </summary>
+              {node.completion?.rule && <p className="aText">{node.completion.rule}</p>}
+              {!!requires(run.definition, node, run.jobs).length && (
+                <div className="aList">
+                  {requires(run.definition, node, run.jobs).map((id) => {
+                    const j = flow.jobs.find((row) => row.node.id === id)
+                    if (!j) return null
+                    return (
+                      <button key={id} className="aLink" onClick={() => pick(id)}>
+                        {unlocked(id) ? <CheckCircle2 size={14} /> : <LockKeyhole size={14} />}
+                        <span>
+                          {j.no} {j.node.name}
+                        </span>
+                        {j.node.route?.judge && run.jobs[id].timeline?.length ? (
+                          <VerdictBadge event={run.jobs[id].timeline.at(-1)} />
+                        ) : (
+                          <State value={run.jobs[id].status} />
+                        )}
+                        <ChevronRight size={14} />
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </details>
           )}
           {(stale || (changedAttempt && locks.dirty)) && (
             <div className="aStack">
@@ -1041,8 +1302,20 @@ export default function Task({
           )}
         </fieldset>
       </div>
-      <div className="aFoot">
+      <div className={'aFoot' + (act86 ? ' acting86' : '')}>
         <Message state={request} />
+        {!!todo86 && !request.error && (
+          <span role="status" className="toDo86">
+            {/메모|사유/.test(todo86) ? (
+              <button type="button" className="link" onClick={() => note86(true)}>
+                {incomplete ? '사유 작성' : '메모 작성'}
+                <ChevronRight size={13} />
+              </button>
+            ) : (
+              todo86
+            )}
+          </span>
+        )}
         {locks.dirty && (
           <button
             className="link"
@@ -1149,7 +1422,7 @@ export default function Task({
                             (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
                           )
                         })
-                        .join(' / ') + ' · 회차에 실제 전송 기록이 남습니다.',
+                        .join(' / ') + ' · 실제 API로 변경 요청이 전송됩니다.',
                       '파일 전송 및 분석',
                     ))
                   )
@@ -1202,25 +1475,44 @@ export default function Task({
                 changedText ||
                 stale ||
                 changedAttempt ||
-                (node.confirmation_note_required && !note.trim())
+                (requireProof && !note.trim()) ||
+                (!incomplete && !holds && remainingChecks > 0)
               }
               onClick={decide}
             >
               <Check size={16} />
-              {human ? '판정 기록' : '결과 확정'}
+              {incomplete
+                ? unverified(run.definition.name) + '으로 기록'
+                : holds
+                  ? note.trim()
+                    ? '보류하고 메모 남기기'
+                    : '보류 기록'
+                  : human
+                    ? '판정 기록'
+                    : '결과 확정'}
             </button>
           )}
           {(!canDo || done || job.failure_handled) && !past && !finished && next && (
-            <button className="btn primary" disabled={request.pending} onClick={() => pick(next.node.id)}>
-              다음 작업
+            <button
+              className="btn primary go82"
+              title={'다음 작업 · ' + next.no + ' ' + next.node.name}
+              disabled={request.pending}
+              onClick={() => pick(next.node.id)}
+            >
+              <span>
+                다음 작업 · {next.no} {next.node.name}
+              </span>
               <ArrowRight size={15} />
             </button>
           )}
           {complete && !finished && <small>필수 작업을 모두 마쳤습니다.</small>}
-          {missingInput && (
-            <small>입력 필요 · {missingInput.name || missingInput.label || missingInput.id}</small>
+          {!saved ? (
+            <small>입력을 먼저 저장하세요.</small>
+          ) : (
+            !!missingInput && (
+              <small>입력 필요 · {missingInput.name || missingInput.label || missingInput.id}</small>
+            )
           )}
-          {!saved && <small>입력을 먼저 저장하세요.</small>}
           {changedText && <small>검토 본문을 먼저 저장하세요.</small>}
         </div>
       </div>

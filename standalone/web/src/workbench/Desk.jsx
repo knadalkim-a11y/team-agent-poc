@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, Plus, X, HelpCircle } from 'lucide-react'
+import { AlertCircle, X } from 'lucide-react'
 import Board from '../builder/Board.jsx'
 import { Panel } from '../builder/Panel.jsx'
 import { pathIssues, insertAfter } from '../builder/graph.js'
@@ -7,15 +7,15 @@ import { useConfirmation } from '../Confirmation'
 import { Message } from '../ActionUI.jsx'
 import { appendNode, outline, checkFlow, newId } from '../actions.js'
 import { issuesFor, updateConnections } from '../connections/author.js'
-import { linksOf, makeKey, pin, sourcesFor, withLinks, outputFields } from '../connections/plan.js'
+import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../connections/plan.js'
 import { Surface, Btn, IconBtn } from './Controls.jsx'
-import { Rules, RuleTabs } from './Rules.jsx'
+import { Rules } from './Rules.jsx'
 import { Trial, TrialHistory } from './Trial.jsx'
 import { canRoute, project, validatePolicy } from './paths.js'
 import './paths.css'
 import { Lookup, ApiPicker } from './Lookup.jsx'
 import { EditWanted } from './Start.jsx'
-import { coverage, plan, freshLink, keyOf } from './live.js'
+import { coverage, plan, freshLink } from './live.js'
 
 function Wanted({ node, ops, patch, report }) {
   const [goals, set] = useState(false)
@@ -70,6 +70,8 @@ function Wanted({ node, ops, patch, report }) {
 }
 
 export default function Desk({
+  reviewing,
+  fromHistory,
   def,
   flow,
   ops,
@@ -99,6 +101,7 @@ export default function Desk({
   bridge,
   startPicker,
   initialLink,
+  initialPane,
   systems,
   sandbox = false,
   endGroup,
@@ -114,9 +117,16 @@ export default function Desk({
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
   const p = useMemo(() => project(flow, ops), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
-  const [pane, choosePane] = useState(initialLink ? 'api' : 'main')
-  const [simulation, simulate] = useState(null)
+  const [pane, choosePane] = useState(
+    initialLink ? 'api' : initialPane === 'trial83' ? 'main' : initialPane || 'main',
+  )
+  const [simulation, simulate] = useState(
+    initialPane === 'trial83' ? { kind: 'all', key: p.steps[0]?.key } : null,
+  )
   const [history, showHistory] = useState(false)
+  useEffect(() => {
+    if (reviewing || history) expose()
+  }, [!!reviewing, history])
   const [localId] = useState(() => newId('trial'))
   const recordKey = saved?.id || localId
   function retain(item) {
@@ -162,7 +172,7 @@ export default function Desk({
         .map((v) => v.result.field),
     ),
   )
-  if (link && node?.route?.connection_id === link.id) {
+  if (link && node?.route?.connection_id === link.id && !node.route.judge) {
     for (const r of node.route.rules || []) if (r.field) locked.add(r.field)
   }
   const target =
@@ -172,6 +182,14 @@ export default function Desk({
     (!node.result_block || ['human_confirm', 'checklist'].includes(node.result_block))
   const existing = [...model.calls.values()].find((c) => c.op)
   const allowed = ops.filter((o) => !existing || !!existing.op.local === !!o.local)
+  // Field references for the recipient stay valid when columns are edited.
+  if (link && node)
+    for (const s of p.steps) {
+      const a = s.node.review_source
+      if (a?.job_id === node.id && a.connection_id === link.id) {
+        for (const k of a.field ? [a.field] : link.outputs || []) locked.add(k)
+      }
+    }
   function record(key, data) {
     remember((prev) => {
       const next = new Map(prev)
@@ -247,10 +265,6 @@ export default function Desk({
       )
       return
     }
-    if (node.confirmation_items?.length) {
-      request.setError('확인 목록을 유지하려면 별도 작업에 API를 연결하세요.')
-      return
-    }
     choosePane('api')
     patch(freshLink(operation, options, forward))
     switchTo('task')
@@ -263,11 +277,24 @@ export default function Desk({
     else request.setNotice('API를 등록했습니다. 알맞은 작업에서 API 추가를 눌러 연결하세요.')
     consume()
   }, [newApi])
+  function showResult86(to, source) {
+    guard(() => {
+      const n = def.nodes[to]
+      if (!n || !source || !p.byId.has(source.job_id)) return
+      change((next) => {
+        next.nodes[to].review_source = source
+        next.nodes[to].human_confirmation = true
+      })
+      select(to)
+      expose()
+    })
+  }
   function updateList(list) {
     change((d) => {
       const n = d.nodes[node.id]
       updateConnections(n, withLinks(n, list), ops)
-      if (n.route?.connection_id && !list.some((l) => l.id === n.route.connection_id)) delete n.route
+      if (n.route?.connection_id && !n.route.judge && !list.some((l) => l.id === n.route.connection_id))
+        delete n.route
       if (!list.length) delete n.local_result
     })
   }
@@ -291,7 +318,9 @@ export default function Desk({
         op.name +
           '의 연결을 초안에서 제거합니다. ' +
           (node.route?.connection_id === link.id
-            ? '이 API를 기준으로 한 실행 조건도 초기화합니다. '
+            ? node.route.judge || node.route.mode === 'next'
+              ? '담당자 판정과 다음 작업은 유지합니다. '
+              : '이 API의 조회 결과를 기준으로 한 실행 조건은 초기화합니다. '
             : '') +
           '등록된 API와 기존 실행 기록은 유지합니다.',
         '분리',
@@ -430,8 +459,8 @@ export default function Desk({
           ? 'main'
           : pane
   const diagnostics = useMemo(
-    () => [...errors, ...(supported ? pathIssues(p) : [])],
-    [errors, supported, p],
+    () => [...errors, ...(supported ? pathIssues(p, false, def.judgments) : [])],
+    [errors, supported, p, def.judgments],
   )
   const moveApi = (delta) =>
     guard(() => {
@@ -484,7 +513,14 @@ export default function Desk({
           </div>
         </section>
       )}
-      <Wanted {...{ node, ops, report }} patch={patchNode} />
+      {node.requested_outputs?.length ? (
+        <Wanted {...{ node, ops, report }} patch={patchNode} />
+      ) : (
+        <details className="wanted85">
+          <summary>필요한 결과 지정</summary>
+          <Wanted {...{ node, ops, report }} patch={patchNode} />
+        </details>
+      )}
     </div>
   ) : null
   const trialView =
@@ -512,9 +548,10 @@ export default function Desk({
       back={back}
       register={simulation ? null : openRegistration}
       history={supported && !simulation ? () => guard(() => showHistory(true)) : null}
-      status={sandbox && <span className="demo81">81 · 시안 · 저장·실행 안 됨</span>}
     >
       <Board
+        reading83={!!(reviewing || history)}
+        fromHistory83={fromHistory}
         {...{
           p,
           def,
@@ -567,110 +604,112 @@ export default function Desk({
         review={() => commit(review)}
         escape={cancelOrBack}
       >
-        {simulation ? (
-          <Trial
-            p={p}
-            remember={retain}
-            initial={simulation}
-            close={closeTrial}
-            real={(scope) => {
-              closeTrial()
-              commit(() => trial(scope))
-            }}
-            errors={errors}
-            sandbox={sandbox}
-            selected={viewNode}
-            onTrace={setTrace}
-          />
-        ) : (
-          <Panel extra={extra}>
-            {view === 'picker' && step ? (
-              <ApiPicker
-                node={node}
-                ops={allowed}
-                forward={forward}
-                choose={choose}
-                register={openRegistration}
-                advanced={advancedMode}
-              />
-            ) : step && ['route', 'data'].includes(page) ? (
-              <div className="task-pane rules78">
-                <RuleTabs
-                  pane={page === 'route' ? 'path' : 'data'}
-                  api={!!links.length}
-                  setPane={(k) => choosePane(k === 'path' ? 'route' : k)}
+        {reviewing ||
+          (history ? (
+            <TrialHistory
+              items={(bridge.memory.trials || []).filter((row) => row.key === recordKey)}
+              close={() => showHistory(false)}
+              start={() => {
+                showHistory(false)
+                startScope('all', step?.node.id || p.steps[0].key)
+              }}
+            />
+          ) : simulation ? (
+            <Trial
+              p={p}
+              remember={retain}
+              prior={model.results}
+              review83={() => {
+                closeTrial()
+                commit(review)
+              }}
+              initial={simulation}
+              close={closeTrial}
+              real={(scope) => {
+                closeTrial()
+                commit(() => trial(scope))
+              }}
+              errors={errors}
+              sandbox={sandbox}
+              selected={viewNode}
+              onTrace={setTrace}
+            />
+          ) : (
+            <Panel extra={extra}>
+              {view === 'picker' && step ? (
+                <ApiPicker
+                  node={node}
+                  ops={allowed}
+                  forward={forward}
+                  choose={choose}
+                  register={openRegistration}
+                  advanced={advancedMode}
                 />
-                <Rules
-                  p={p}
-                  k={node.id}
-                  pane={page === 'route' ? 'path' : 'data'}
-                  setPane={(k) => choosePane(k === 'path' ? 'route' : k)}
-                  change={change}
-                  select={select}
-                  patch={patchNode}
-                  api={(id) => select(node.id, id || links[0]?.id)}
-                />
-              </div>
-            ) : step && link && op ? (
-              <div className="task-pane">
-                {draft && (
-                  <section className="task-name concise">
-                    <h3>{node.name}</h3>
-                    <span className="fill" />
-                    <button
-                      disabled={pending}
-                      onClick={() => {
-                        cancel()
-                        switchTo('picker')
-                      }}
-                    >
-                      API 변경
-                    </button>
-                  </section>
-                )}
-                <Lookup
-                  key={link.id}
-                  {...{
-                    op,
-                    model,
-                    prior,
-                    link,
-                    step,
-                    forward,
-                    apply,
-                    cancel,
-                    draft,
-                    locked,
-                    request,
-                    bridge,
-                    record,
-                    openPicker,
-                  }}
-                  apiTest={!!register && !sandbox}
-                  patch={patch}
-                  choose={select}
-                  remove={disconnect}
-                  navigate={(id, src) =>
-                    id === 'new' ? addTask(node.parent, node.id, src) : openPicker(id, src)
-                  }
-                />
-              </div>
-            ) : (
-              <p className="pad">연결한 API와 접근 권한을 확인하세요.</p>
-            )}
-          </Panel>
-        )}
+              ) : step && ['route', 'data'].includes(page) ? (
+                <div className="task-pane rules78">
+                  <Rules
+                    p={p}
+                    k={node.id}
+                    pane={page === 'route' ? 'path' : 'data'}
+                    setPane={(k) => choosePane(k === 'path' ? 'route' : k)}
+                    change={change}
+                    select={select}
+                    patch={patchNode}
+                    api={(id) => select(node.id, id || links[0]?.id)}
+                  />
+                </div>
+              ) : step && link && op ? (
+                <div className="task-pane">
+                  {draft && (
+                    <section className="task-name concise">
+                      <h3>{node.name}</h3>
+                      <span className="fill" />
+                      <button
+                        disabled={pending}
+                        onClick={() => {
+                          cancel()
+                          switchTo('picker')
+                        }}
+                      >
+                        API 변경
+                      </button>
+                    </section>
+                  )}
+                  <Lookup
+                    key={link.id}
+                    procedure={p}
+                    {...{
+                      op,
+                      model,
+                      prior,
+                      link,
+                      step,
+                      forward,
+                      apply,
+                      cancel,
+                      draft,
+                      locked,
+                      request,
+                      bridge,
+                      record,
+                      openPicker,
+                    }}
+                    apiTest={!!register && !sandbox}
+                    patch={patch}
+                    choose={select}
+                    remove={disconnect}
+                    deliver={showResult86}
+                    navigate={(id, src) =>
+                      id === 'new' ? addTask(node.parent, node.id, src) : openPicker(id, src)
+                    }
+                  />
+                </div>
+              ) : (
+                <p className="pad">연결한 API와 접근 권한을 확인하세요.</p>
+              )}
+            </Panel>
+          ))}
       </Board>
-      {history && (
-        <TrialHistory
-          items={(bridge.memory.trials || []).filter((row) => row.key === recordKey)}
-          close={() => showHistory(false)}
-          start={() => {
-            showHistory(false)
-            startScope('all', step?.node.id || p.steps[0].key)
-          }}
-        />
-      )}
     </Surface>
   )
 }

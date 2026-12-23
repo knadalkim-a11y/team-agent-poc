@@ -1,5 +1,6 @@
 // #63. A spoke means membership / use. Only actual, typed edges get arrows.
 // All matching nodes are placed. Zooming changes labels, never the dataset.
+import { pathBadge } from './impact.js'
 import { receipts } from './model.js'
 export const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
 const add = (map, key, item) => {
@@ -37,6 +38,29 @@ export function related(proc, apiOnly) {
         center: true,
         name: stage.number + '단계 · ' + stage.name,
       })
+  if (!apiOnly) {
+    for (const from of members) {
+      const grouped = new Map()
+      for (const o of from.outcomes || []) {
+        if (!o.to || !proc.byId.has(o.to)) continue
+        if (!grouped.has(o.to)) grouped.set(o.to, [])
+        grouped.get(o.to).push(o)
+      }
+      for (const [to, paths] of grouped) {
+        const caption = paths.map(pathBadge).join(' · ')
+        const branch = grouped.size > 1 || paths.some((o) => o.via === 'match' || o.judge)
+        links.push({
+          a: 'j:' + from.id,
+          b: 'j:' + to,
+          type: 'requires',
+          routed: true,
+          branch,
+          paths,
+          label: branch ? caption : '',
+        })
+      }
+    }
+  }
   const uses = new Map()
   if (apiOnly) for (const call of members) uses.set(call.op.id, (uses.get(call.op.id) || 0) + 1)
   for (const job of members) {
@@ -57,7 +81,7 @@ export function related(proc, apiOnly) {
       from.add(edge.from.id)
       links.push({ a: 'j:' + edge.from.id, b: id, type: 'field', edge, label: edge.origin.label })
     }
-    if (!apiOnly)
+    if (!apiOnly && !job.outcomes)
       for (const prior of job.requires) {
         if (!from.has(prior.id)) links.push({ a: 'j:' + prior.id, b: id, type: 'requires' })
       }
@@ -440,5 +464,58 @@ export function linkCurve(a, b, bend, hub) {
     d: ['M', start.x, start.y, 'Q', cx, cy, end.x, end.y].join(' '),
     x: (start.x + 2 * cx + end.x) / 4,
     y: (start.y + 2 * cy + end.y) / 4,
+  }
+}
+
+// In a GSOP graph several branches can leave a task and fields may travel along
+// a second edge. Keep names and nodes readable first. The full text is also in
+// the inspector and title, including when there is no space around a short edge.
+export function makeWireLabeler(points, width, height, zoom = 1, focus) {
+  const blocks = []
+  const measure = (text) =>
+    Array.from(text || '').reduce(
+      (w, c) => w + (/[\u1100-\uffff]/u.test(c) ? 13.7 : c === ' ' ? 4 : 8),
+      0,
+    )
+  const box = (x, y, w, h) => ({ x: x - w / 2, y: y - h / 2, w, h })
+  for (const n of points.values()) {
+    blocks.push(box(n.x, n.y, 2 * n.r + 12, 2 * n.r + 12))
+    const lit = focus === n.id
+    if (!lit && (n.cluster ? zoom < 2.2 : !(n.show ?? n.r >= 14) && n.r < 16)) continue
+    const wide =
+      Math.min(
+        n.labelWidth && !lit ? n.labelWidth * zoom : 154,
+        154,
+        Math.max(measure(n.name), measure(n.sub)),
+      ) + 12
+    const high = n.sub ? 43 : 26
+    const flip = lit && n.y + n.r + 73 > height && n.y > 90
+    const shift = clamp(n.x, Math.min(width / 2, 72), Math.max(width / 2, width - 72))
+    blocks.push(box(shift, n.y + (flip ? -1 : 1) * (n.r + 4 + high / 2), wide, high))
+  }
+  const free = (r) =>
+    r.x >= 2 &&
+    r.x + r.w <= width - 2 &&
+    r.y > 2 &&
+    r.y + r.h <= height - 12 &&
+    !blocks.some((b) => b.x < r.x + r.w && r.x < b.x + b.w && b.y < r.y + r.h && r.y < b.y + b.h)
+  return (p, text, type) => {
+    if (!text) return null
+    const str = Array.from(text)
+    const full = str.length > 15 ? str.slice(0, 14).join('') + '…' : text
+    for (const value of [full, ...(str.length > 10 ? [str.slice(0, 9).join('') + '…'] : [])]) {
+      const wide = measure(value) + 12
+      for (const dy of type === 'field' ? [0, 12, -12, 23, -23] : [0, 10, -10, 19, -19, 28, -28]) {
+        for (const dx of [0, -12, 12, -23, 23]) {
+          const x = p.x + dx,
+            y = p.y + dy
+          const label = box(x, y, wide, 22)
+          if (!free(label)) continue
+          blocks.push(label)
+          return { x, y: y + 4, value, bounds: label }
+        }
+      }
+    }
+    return null
   }
 }

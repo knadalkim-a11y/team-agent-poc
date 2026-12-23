@@ -10,7 +10,6 @@ import {
   X,
   Play,
   Check,
-  CircleDashed,
 } from 'lucide-react'
 import { useFlow } from './Context.jsx'
 import { incomingJobs, jobTitle } from './graph.js'
@@ -140,6 +139,8 @@ export function WireBar() {
     document.addEventListener('keydown', cancel)
     return () => document.removeEventListener('keydown', cancel)
   }, [!!wire])
+  const [destination83, setDestination83] = useState('')
+  useEffect(() => setDestination83(''), [wire])
   if (!wire || !f.byJob[wire.from]) return null
   return (
     <div className="wireBar81">
@@ -151,8 +152,14 @@ export function WireBar() {
       <select
         ref={dest}
         aria-label="연결할 다음 작업"
-        value=""
-        onChange={(e) => connect(wire, e.target.value.slice(1))}
+        value={destination83}
+        onChange={(e) => setDestination83(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && destination83) {
+            e.preventDefault()
+            connect(wire, destination83.slice(1))
+          }
+        }}
       >
         <option value="" disabled>
           다음 작업 선택
@@ -163,6 +170,9 @@ export function WireBar() {
           </option>
         ))}
       </select>
+      <Btn kind="primary" disabled={!destination83} onClick={() => connect(wire, destination83.slice(1))}>
+        연결
+      </Btn>
       <Btn icon={X} label="연결 취소" onClick={() => setWire(null)} />
     </div>
   )
@@ -208,11 +218,20 @@ export function Connector({ entry, insertion, datum }) {
         <div className="condition81">
           <button
             className="forkLabel80"
-            aria-label={entry.no + (isFork ? ' 결과에 따라 분기' : ' 다음 작업 연결')}
+            title={
+              entry.no +
+              (isFork
+                ? z.route.judge
+                  ? ' 담당자 판정에 따라 분기'
+                  : ' 결과에 따라 분기'
+                : ' 다음 작업 연결')
+            }
             onClick={choose}
           >
             <Pic icon={isFork ? GitBranch : CornerDownRight} size={14} />
-            {isFork ? '결과에 따라' : '다음 작업'}
+            <span className="visuallyHidden">{entry.no} </span>
+            {isFork ? (z.route.judge ? '담당자 판정' : '결과에 따라') : '다음 작업'}
+            <span className="visuallyHidden">{isFork ? ' 분기' : ' 연결'}</span>
           </button>
           {insertion}
         </div>

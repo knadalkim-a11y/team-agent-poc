@@ -1,5 +1,6 @@
 """Edit, try, and perform the same equipment procedure on the installed web app."""
 
+import re
 from copy import deepcopy
 
 import pytest
@@ -90,6 +91,7 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     page.keyboard.press("Enter")
     expect(destination).to_be_focused()
     destination.select_option("~record")
+    destination.press("Enter")
     expect(page.locator(".live-feedback")).to_contain_text("3.1")
     button(page, "실행 취소")
     board.locator('[data-from="normal"][data-port="ok"]').click()
@@ -112,6 +114,7 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     button(page, "편집으로 돌아가기", ".trial81")
     assert not hits
     button(page, "2.1 2번 조치 방법 조회 · 이 API만 조회")
+    page.locator(".draftWalk83 summary").click()
     button(page, "실제 조회 준비", ".trial81")
     button(page, "시험 시작")
     field = page.get_by_label("알람 코드 *")
@@ -152,8 +155,8 @@ def test_live_job_continues_at_next_api_and_rejoins(app, provider):
     expect(page.locator(".livePath78")).to_have_css("display", "flex")
     expect(page.locator('[data-target="normal"]')).to_contain_text("다른 경로")
     expect(page.locator('[data-target="record"]')).to_contain_text("대기")
-    button(page, "다음 작업", ".aFoot")
-    expect(page.locator(".runtime81 .liveHead81")).to_contain_text("작업 상세")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    expect(page.locator(".runtime81 .liveDetail81 .head85")).to_contain_text("현재 작업")
     button(page, "2.1 1번 알람 이력 조회 · 이 API만 조회")
     assert hits == ["/ems/state?eqId=EQ-0007"]
     button(page, "이 API만 조회", ".aFoot")
@@ -169,8 +172,8 @@ def test_live_job_continues_at_next_api_and_rejoins(app, provider):
     expect(page.locator(".join81")).to_contain_text("2.1에서 도착")
     expect(page.locator('[data-target="review"]')).to_contain_text("건너뜀")
     assert hits == ["/ems/state?eqId=EQ-0007", "/ems/alarm?eqId=EQ-0007", "/ems/action?code=E104"]
-    button(page, "다음 작업", ".aFoot")
-    expect(page.locator(".workDetail81 h2")).to_contain_text("점검 결과 기록")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    expect(page.locator(".liveDetail81 h2")).to_contain_text("점검 결과 기록")
     screenshot(page, "builder81-arrival")
     end_selected(page, "알람 원인 확인 후 전달", manual=True, required=True)
     assert len(inspect(page, "graph")["runs"]) == 1
@@ -186,8 +189,9 @@ def test_review_only_result_in_draft_and_run(app, provider):
     del nodes["action"], nodes["collect"]
     key = edit(page, definition)
     page.locator('[data-target="review"] .nodeHeader79').click()
+    page.locator(".targetFold86 summary").click()
     page.get_by_label("함께 볼 이전 결과").select_option(label="1.1 설비 상태 조회")
-    expect(page.locator('[data-target="review"]')).to_contain_text("함께 확인 · 1.1")
+    expect(page.locator('[data-target="review"]')).to_contain_text("조회 결과 · 1.1")
     button(page, "시험 실행")
     button(page, "전체 절차 시험", ".trial81")
     expect(page.locator(".reviewSource81")).to_contain_text("함께 볼 이전 결과")
@@ -199,12 +203,12 @@ def test_review_only_result_in_draft_and_run(app, provider):
     saved = inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["review"]
     assert saved["review_source"] == dict(job_id="lookup", connection_id="state")
     button(page, "게시 검토", ".toolbar79")
-    button(page, "게시하기", "dialog")
+    button(page, "게시하기", ".replace83")
     button(page, "수행 준비")
     button(page, "업무 시작", ".aPrep")
     page.locator(".runtime81 .stage81").first.click()
     button(page, "이 단계만 수행", ".aFoot")
-    button(page, "다음 작업", ".aFoot")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
     expect(page.locator(".reviewSource81")).to_contain_text("EQ-0007")
     screenshot(page, "builder81-review")
     end_selected(page, "직접 가동 상태 확인", manual=True)
@@ -235,6 +239,7 @@ def test_one_api_can_load_dependent_choices_before_query(app, provider):
     expect(panel).to_contain_text("사업장")
     expect(panel).to_contain_text("설비 시스템")
     expect(panel).not_to_contain_text("별도 작업 메모")
+    page.locator(".draftWalk83 summary").click()
     button(page, "실제 조회 준비", ".trial81")
     button(page, "시험 시작")
     expect(page.get_by_label("별도 작업 메모 *")).to_have_count(0)

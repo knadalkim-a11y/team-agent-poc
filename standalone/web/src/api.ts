@@ -1,3 +1,4 @@
+import { presentRun, presentRecord } from './run86.js'
 import { newId } from './actions.js'
 
 export type Member = {
@@ -11,7 +12,13 @@ export type Member = {
 }
 export type Session = { user: Member; csrf: string }
 type Body = Record<string, unknown>
-type Graph = { actor_id: string; managed_systems: string[]; is_admin: boolean }
+type Graph = {
+  record?: unknown
+  runs?: Record<string, unknown>[]
+  actor_id: string
+  managed_systems: string[]
+  is_admin: boolean
+}
 type Screen = { kind: string; systemId: string }
 type Inspection = 'state' | 'catalog' | 'operations' | 'trial' | 'options'
 const endpoints = {
@@ -104,6 +111,10 @@ export function workspaceClient(session: Session, expire: () => void) {
     assertCurrent()
     try {
       const result = await request<T>(path, { body, session, signal })
+      if (result && typeof result === 'object') {
+        if ('run' in result) presentRun(result.run)
+        if ('try' in result) presentRun(result.try)
+      }
       assertCurrent()
       return result
     } catch (error) {
@@ -140,6 +151,16 @@ export function workspaceClient(session: Session, expire: () => void) {
       if (result.actor_id !== session.user.id) {
         invalidate()
         throw new APIError('로그인 정보가 변경되었습니다.', 401, 'session_changed')
+      }
+      if (runId && result.record) {
+        const { run } = await call<{ run: { outcome?: unknown } }>(
+          'workspace?' + new URLSearchParams({ run_id: runId }),
+          undefined,
+          signal,
+        )
+        presentRecord(result.record, run)
+        const selected = result.runs?.find((r) => r.id === runId)
+        if (selected && run.outcome) selected.outcome = run.outcome
       }
       if (!signal.aborted) grant = result
       return result

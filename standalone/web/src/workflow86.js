@@ -1,0 +1,68 @@
+// Deliberately display references only. They never participate in scheduling, API requests,
+// or a decision. Evaluate them against the current run or a saved attempt, never a prior run.
+export const optional86 = (source) => source?.whenMissing === 'skip' || source?.whenMissing === 'note'
+export function displayRows86(rows, source) {
+  if (!source?.field) return rows || []
+  return (rows || [])
+    .filter(
+      (row) =>
+        row != null &&
+        Object.hasOwn(row, source.field) &&
+        row[source.field] !== null &&
+        row[source.field] !== undefined &&
+        row[source.field] !== '',
+    )
+    .map((row) => ({ [source.field]: row[source.field] }))
+}
+export function read86(run, source, item) {
+  if (!run || !source) return {}
+  const job = run.jobs[source.job_id]
+  const saved = item?.snapshot?.prerequisite_sources?.[source.job_id]
+  const id = saved?.attempt_id || (!item && job?.current_attempt)
+  const attempt = id && run.attempts.find((a) => a.id === id && a.job_id === source.job_id)
+  if (attempt?.evidence_access) return { restricted: true }
+  if ((saved?.status || job?.status) !== 'completed') return {}
+  const result = attempt?.result?.connections?.find(
+    (c) => c.id === source.connection_id && c.status !== 'failed',
+  )
+  if (!result) return {}
+  const rows = displayRows86(
+    result.items.map((i) => i.row ?? i),
+    source,
+  )
+  return { result, rows, id }
+}
+export const needsFallback86 = (run, node) =>
+  node?.review_source?.whenMissing === 'note' && !read86(run, node.review_source).rows?.length
+export const gapText86 = (source) =>
+  source?.whenMissing === 'note'
+    ? '이 경로에는 전달된 값이 없습니다. 확인한 내용을 메모로 남기세요.'
+    : source?.whenMissing === 'skip'
+      ? '이 경로에는 전달된 값이 없어 생략합니다.'
+      : '이번 수행 범위에 앞 작업의 결과가 없습니다.'
+export const shortValue86 = (value) => {
+  if (typeof value === 'boolean') return value ? '예' : '아니요'
+  if (Array.isArray(value)) return value.length + '건'
+  if (typeof value === 'object' && value) return value.name || '상세 값'
+  return String(value ?? '')
+}
+export function runTarget86(run, fields = [], values = {}) {
+  const choose = (list, vals) => {
+    const all = list.filter(
+      (f) =>
+        f?.id &&
+        !f.secret &&
+        !['password', 'secret', 'files', 'file'].includes(f.type) &&
+        !/token|password|secret|api.?key|인증키|비밀번호/i.test([f.id, f.name, f.label].join(' ')) &&
+        vals?.[f.id] !== undefined &&
+        vals[f.id] !== null &&
+        String(vals[f.id]).trim(),
+    )
+    const one = all.find((f) => /(?:ID|번호|코드|대상)$/i.test(f.label || f.name || '')) || all[0]
+    if (!one) return null
+    return { name: one.label || one.name || one.id, value: shortValue86(vals[one.id]) }
+  }
+  // A linked input is shown in the context of the first job that collected it.
+  const labels = Object.values(run?.definition?.nodes || {}).flatMap((n) => n.inputs || [])
+  return choose(fields, { ...values, ...run?.inputs }) || choose(labels, run?.inputs)
+}

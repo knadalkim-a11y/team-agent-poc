@@ -1,9 +1,11 @@
+import { Assigned86, Target86 } from '../Focus86.jsx'
+import { displayRows86 } from '../workflow86.js'
+import { SideHead85 } from '../Inspector85.jsx'
+import { unverified } from '../facts83.js'
+import { Inline83 } from '../Inline83.jsx'
+import { verdictName } from '../impact.js'
 import { useState, useMemo, useRef, useLayoutEffect } from 'react'
 import {
-  Workflow,
-  Layers,
-  Box,
-  Braces,
   Link2,
   Play,
   ArrowLeft,
@@ -18,20 +20,20 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { Btn, IconBtn, Select, cls } from './Controls.jsx'
-import { Cap, TextBtn, Modal, Tabs } from './Parts.jsx'
+import { Cap, TextBtn } from './Parts.jsx'
 import { ParamValue } from './Input.jsx'
 import { downloadResults } from './sheet.js'
 import { FileField } from './Files.jsx'
 import { makeKey } from '../connections/plan.js'
-import { requiredChecks } from '../actions.js'
+import { graphChecks } from '../actions.js'
 import { boundary, formsFor, entryFields, rehearse, recap } from './simulation.js'
 import { jobOf, jobName } from './paths.js'
 import { valueText } from '../connections/plan.js'
 
 const kinds = [
-  ['all', '전체 절차', Workflow],
-  ['stage', '이 단계만', Layers],
-  ['job', '이 작업만', Box],
+  ['all', '전체 절차'],
+  ['stage', '이 단계만'],
+  ['job', '이 작업만'],
 ]
 const states = [
   ['ok', '조회 성공'],
@@ -54,7 +56,13 @@ function Scope({ p, scope, change }) {
   return (
     <div className="scopeBar78">
       <b>시험 범위</b>
-      <Tabs label="시험 범위" choices={kinds} value={scope.kind} set={(kind) => change({ kind })} />
+      <Select
+        className="range83"
+        label="시험 범위"
+        options={kinds}
+        value={scope.kind}
+        onChange={(kind) => change({ kind })}
+      />
       <div className="fill" />
       {scope.kind === 'job' ? (
         <Select
@@ -78,7 +86,7 @@ function Scope({ p, scope, change }) {
     </div>
   )
 }
-function Inputs({ p, scope, job, form, update, reset }) {
+function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
   const fields = entryFields(p, job, scope)
   return (
     <>
@@ -120,6 +128,25 @@ function Inputs({ p, scope, job, form, update, reset }) {
             return (
               <div key={f.id} className="pickValue78">
                 <b>{f.name}</b>
+                {job.calls.some((c) => c.op?.id === 'state' && c.l.inputs.eqId?.input === f.id) && (
+                  <div className="cases83" role="group" aria-label="설비 조회 조건">
+                    {[
+                      ['EQ-0001', '정상'],
+                      ['EQ-0007', '이상'],
+                      ['EQ-EMPTY', '결과 없음'],
+                      ['EQ-FAIL', '호출 실패'],
+                    ].map(([id, caption]) => (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={value === id}
+                        onClick={() => change(id)}
+                      >
+                        {caption}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <ParamValue
                   p={{
                     ...f,
@@ -136,50 +163,122 @@ function Inputs({ p, scope, job, form, update, reset }) {
       )}
       {job.calls.map((c) => {
         const a = form.calls[c.l.id]
+        const previous = prior?.get(makeKey(job.key, c.l.id))
+        const usePrevious = previous && previous.requests?.length === 1 && previous.items.length <= 20
+        const outcome = observed?.calls.find((x) => x.evidence.id === c.l.id)
+        const origin =
+          a.source === 'fixture'
+            ? '연결된 API 응답'
+            : a.source === 'pinned'
+              ? '고정한 시험 조회 결과'
+              : '직접 설정한 가정값'
         const write = (part) => update({ calls: { ...form.calls, [c.l.id]: { ...a, ...part } } })
         return (
           <section className="responseForm78" key={c.l.id}>
-            <div className="row77 wrap77">
-              <b>모의 응답{job.calls.length > 1 ? ' · ' + c.title : ''}</b>
-              {a.state === 'ok' && a.rows.length < 20 && (
-                <TextBtn icon={Plus} onClick={() => write({ rows: [...a.rows, { ...a.rows.at(-1) }] })}>
-                  응답 행 추가
-                </TextBtn>
+            <div className="trialSource83">
+              <strong>{c.title}</strong>
+              <Select
+                label={c.title + ' 시험 자료'}
+                value={a.source || 'fixture'}
+                options={[
+                  ['fixture', '연결된 API · 등록한 예시 응답'],
+                  ...(usePrevious ? [['pinned', '최근 시험 조회값 고정']] : []),
+                  ['custom', '가정값 직접 설정'],
+                ]}
+                onChange={(source) =>
+                  write(
+                    source === 'pinned'
+                      ? {
+                          source,
+                          rows: previous.items.map((x) => x.row),
+                          state: previous.items.length ? 'ok' : 'empty',
+                        }
+                      : source === 'custom'
+                        ? {
+                            source,
+                            state: outcome?.failed ? 'fail' : outcome?.rows.length ? 'ok' : 'empty',
+                            rows: outcome?.rows?.length
+                              ? outcome.rows.slice(0, 20)
+                              : a.rows.length
+                                ? a.rows
+                                : [{}],
+                          }
+                        : { source, state: 'ok' },
+                  )
+                }
+              />
+              {outcome && (
+                <p className={a.source === 'custom' ? 'assumption83' : ''}>
+                  {origin} · {outcome.failed ? '호출 실패' : outcome.rows.length + '건'}
+                  {outcome.rows[0] && (
+                    <small>
+                      {c.fields
+                        .slice(0, 4)
+                        .map((f) => f.label + ' ' + valueText(outcome.rows[0][f.path]))
+                        .join(' · ')}
+                    </small>
+                  )}
+                  {a.source !== 'fixture' && (
+                    <small>
+                      입력값을 바꿔도 이 응답은 고정됩니다. 게시 후 수행은 연결된 API를 사용합니다.
+                    </small>
+                  )}
+                </p>
               )}
             </div>
-            <Tabs
-              label={c.title + ' 모의 응답'}
-              choices={states}
-              value={a.state}
-              set={(state) => write({ state })}
-            />
-            {a.state === 'ok' && (
+            {a.source === 'custom' && (
               <>
-                {a.rows.map((row, i) => (
-                  <div key={i} className={cls('parameterPair78', c.fields.length === 3 && 'triples78')}>
-                    {c.fields.map((f) => (
-                      <div key={f.key} className="pickValue78">
-                        <b>{f.label}</b>
-                        <ParamValue
-                          p={{ ...f, name: f.key }}
-                          label={f.label + ' 모의 결과 ' + (i + 1) + '행'}
-                          value={row[f.key]}
-                          onChange={(v) =>
-                            write({ rows: a.rows.map((r, n) => (n === i ? { ...r, [f.key]: v } : r)) })
-                          }
-                        />
+                <div className="row77 wrap77">
+                  <b>모의 응답{job.calls.length > 1 ? ' · ' + c.title : ''}</b>
+                  {a.state === 'ok' && a.rows.length < 20 && (
+                    <TextBtn
+                      icon={Plus}
+                      onClick={() => write({ rows: [...a.rows, { ...a.rows.at(-1) }] })}
+                    >
+                      응답 행 추가
+                    </TextBtn>
+                  )}
+                </div>
+                <Select
+                  label={c.title + ' 모의 응답'}
+                  options={states}
+                  value={a.state}
+                  onChange={(state) => write({ state })}
+                />
+                {a.state === 'ok' && (
+                  <>
+                    {a.rows.map((row, i) => (
+                      <div
+                        key={i}
+                        className={cls('parameterPair78', c.fields.length === 3 && 'triples78')}
+                      >
+                        {c.fields.map((f) => (
+                          <div key={f.key} className="pickValue78">
+                            <b>{f.label}</b>
+                            <ParamValue
+                              p={{ ...f, name: f.key }}
+                              label={f.label + ' 모의 결과 ' + (i + 1) + '행'}
+                              value={row[f.key]}
+                              onChange={(v) =>
+                                write({
+                                  rows: a.rows.map((r, n) => (n === i ? { ...r, [f.key]: v } : r)),
+                                })
+                              }
+                            />
+                          </div>
+                        ))}
+                        {a.rows.length > 1 && (
+                          <IconBtn
+                            icon={X}
+                            small
+                            label={i + 1 + '행 삭제'}
+                            onClick={() => write({ rows: a.rows.filter((_, n) => n !== i) })}
+                          />
+                        )}
                       </div>
                     ))}
-                    {a.rows.length > 1 && (
-                      <IconBtn
-                        icon={X}
-                        small
-                        label={i + 1 + '행 삭제'}
-                        onClick={() => write({ rows: a.rows.filter((_, n) => n !== i) })}
-                      />
-                    )}
-                  </div>
-                ))}
+                  </>
+                )}
               </>
             )}
           </section>
@@ -303,7 +402,14 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
   return (
     <div className="detail78">
       <h3>{jobName(p, item.key)}</h3>
-      {source && (
+      {source?.field && (
+        <Assigned86
+          source={source}
+          title={jobName(p, source.job_id)}
+          rows={displayRows86(item.missingHandover ? [] : ref?.rows, source)}
+        />
+      )}
+      {source && !source.field && (
         <section className="simEvidence reviewSource81">
           <Cap>함께 볼 이전 결과 · {jobName(p, source.job_id)}</Cap>
           {ref ? (
@@ -355,8 +461,11 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
       {item.wait && (
         <div className="manualStep78">
           <Cap icon={ShieldCheck}>{item.checked ? '확인 완료' : '담당자 확인'}</Cap>
+          {j.node.route?.judge && !item.checked && (
+            <p className="verdictHint82">아래에서 판정을 골라 해당 경로를 시험하세요.</p>
+          )}
           <p>{j.node.confirmation_notes || j.node.instructions || '결과를 확인한 후 진행하세요.'}</p>
-          {requiredChecks(j.node).map((check) => (
+          {graphChecks(j.node).map((check) => (
             <label className="check78" key={check.id}>
               <input
                 type="checkbox"
@@ -369,16 +478,24 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
               {check.name || check.title || check.label || check.id}
             </label>
           ))}
+          <label className="note86" htmlFor="memo-trial86">
+            확인 메모 {item.proofRequired ? '(필수)' : '(선택)'}
+          </label>
+
           <textarea
             className="field-input"
+            id="memo-trial86"
             aria-label="시험 확인 의견"
             placeholder={
-              j.node.confirmation_note_required ? '확인 의견을 입력하세요.' : '확인 의견 (선택)'
+              item.proofRequired ? '확인 근거나 인계 내용을 적어 주세요.' : '확인한 내용을 적어 주세요.'
             }
             value={note || ''}
             onChange={(e) => write(e.target.value)}
             disabled={item.checked}
           />
+          {!item.checked && (
+            <small className="memo83">확인할 수 없으면 사유를 적고 ‘확인 불가’를 선택하세요.</small>
+          )}
         </div>
       )}
       <div className="simRoute">
@@ -391,38 +508,68 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
                 ? '확인 후'
                 : item.edge?.text}
         </b>
-        {(item.edge?.kind !== 'end' ||
-          ['fail', 'empty'].includes(item.state) ||
-          (item.wait && !item.checked)) && (
-          <>
-            <ArrowRight size={15} />
-            {jobName(p, item.edge?.to)}
-          </>
-        )}
+        {item.edge?.kind !== 'wait' &&
+          (item.edge?.kind !== 'end' ||
+            ['fail', 'empty'].includes(item.state) ||
+            (item.wait && !item.checked)) && (
+            <>
+              <ArrowRight size={15} />
+              {jobName(p, item.edge?.to)}
+            </>
+          )}
       </div>
+      {!!item.scope && item.fields?.length > 0 && (
+        <p className="note77">
+          조건 일치 {item.scope.matching}건 · {item.scope.only ? '일치만' : '전체'} {item.scope.sent}건
+          전달
+        </p>
+      )}
       {!!item.fields?.length && <p className="note77">전달할 결과 · {item.fields.join(' · ')}</p>}
     </div>
   )
 }
 
-function InlineTrial({ title, subtitle, close, foot, children }) {
+function InlineTrial({ title, target, subtitle, close, foot, children, context }) {
   return (
-    <aside className="inspector79 side80 trial81" aria-label={title}>
-      <div className="pane79 detailCap79 head80">
-        <h2>{title}</h2>
-        <span className="itemNo80">모의 시험</span>
-        <span className="fill" />
-        <IconBtn label="시험 창 닫기" icon={X} onClick={close} />
-      </div>
+    <aside
+      className="inspector79 side80 trial81 inspector85"
+      aria-label={title}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          close()
+        }
+      }}
+    >
+      <SideHead85
+        tag={title}
+        title={target || title}
+        meta="모의 시험"
+        close={close}
+        closeLabel="시험 창 닫기"
+      />
+      {context && <Target86 trial fields={context.fields} values={context.values} />}
       <div className="runBody78 scroll">
-        <p className="hint81">{subtitle}</p>
+        {subtitle && <p className="hint81">{subtitle}</p>}
         {children}
       </div>
       <div className="winFoot77">{foot}</div>
     </aside>
   )
 }
-export function Trial({ p, initial, close, real, errors, remember, selected, onTrace, sandbox }) {
+export function Trial({
+  p,
+  initial,
+  close,
+  real,
+  errors,
+  remember,
+  selected,
+  onTrace,
+  sandbox,
+  prior,
+  review83,
+}) {
   const [pick, setPick] = useState(initial)
   const [forms, set] = useState(() => formsFor(p, initial))
   const [report, show] = useState(false)
@@ -469,16 +616,20 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
     top.current?.parentElement.scrollTo(0, 0)
   }, [report, index])
   const label = scope.kind === 'api' ? '이 API만' : kinds.find((x) => x[0] === scope.kind)[1]
-  const status = waiting
-    ? '확인 대기'
-    : trace.steps.some((i) => i.state === 'fail')
-      ? '호출 실패 포함'
-      : '시험 완료'
+  const status = trace.incomplete
+    ? unverified(p.title) + ' 종료'
+    : trace.recovered && !waiting
+      ? '대체 확인 완료'
+      : waiting
+        ? '확인 대기'
+        : trace.steps.some((i) => i.state === 'fail')
+          ? '호출 실패 포함'
+          : '시험 완료'
   const person = jobOf(p, waiting)?.node
   const ask =
     person &&
-    ((person.confirmation_note_required && !notes[waiting]?.trim()) ||
-      requiredChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
+    ((trace.steps.at(-1)?.proofRequired && !notes[waiting]?.trim()) ||
+      graphChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
   const update = (job, patch) => set((prev) => ({ ...prev, [job.key]: { ...prev[job.key], ...patch } }))
   useLayoutEffect(() => {
     if (!report || !selected) return
@@ -531,11 +682,15 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
   return (
     <InlineTrial
       title={report ? '시험 결과' : '시험 실행'}
-      subtitle={
-        report
-          ? '브라우저에서 계산한 모의 결과입니다. 실제 API를 호출하지 않았습니다.'
-          : '입력값과 모의 응답으로 경로를 확인합니다. 실제 데이터는 전송하지 않습니다.'
+      target={scope.title}
+      context={
+        report &&
+        scope.list[0] && {
+          fields: entryFields(p, scope.list[0], scope),
+          values: forms[scope.list[0].key]?.values || {},
+        }
       }
+      subtitle={report ? '' : '여기서 입력한 값은 시험에만 사용합니다.'}
       icon={report ? History : Play}
       size="lg"
       bodyClass="runBody78"
@@ -556,24 +711,6 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
           {!report && (
             <>
               <span className="estimate78">모의 호출 {trace.calls}회 예상</span>
-              {!sandbox && (
-                <Btn
-                  disabled={!!errors.length}
-                  onClick={() =>
-                    real(
-                      scope.kind === 'all'
-                        ? undefined
-                        : {
-                            kind: scope.kind,
-                            id: scope.id,
-                            ...(scope.kind === 'api' ? { connection_id: scope.connectionId } : {}),
-                          },
-                    )
-                  }
-                >
-                  실제 조회 준비
-                </Btn>
-              )}
               <Btn primary icon={Play} disabled={!!error} onClick={() => complete(approved)}>
                 {label} 시험
               </Btn>
@@ -582,23 +719,55 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
           {report &&
             (waiting ? (
               step.key === waiting ? (
-                <Btn
-                  primary
-                  icon={Check}
-                  onClick={() => complete({ ...approved, [waiting]: true })}
-                  disabled={!!ask}
-                >
-                  확인 완료
-                </Btn>
+                <>
+                  {person?.route?.judge ? (
+                    <>
+                      {['completed', 'action_required'].map((v, i) => (
+                        <Btn
+                          key={v}
+                          primary={!i}
+                          icon={Check}
+                          onClick={() => complete({ ...approved, [waiting]: v })}
+                          disabled={!!ask}
+                        >
+                          {verdictName(person, v)}
+                        </Btn>
+                      ))}
+                    </>
+                  ) : (
+                    <Btn
+                      primary
+                      icon={Check}
+                      onClick={() => complete({ ...approved, [waiting]: true })}
+                      disabled={!!ask}
+                    >
+                      확인 완료
+                    </Btn>
+                  )}
+                  <Btn
+                    disabled={!notes[waiting]?.trim()}
+                    title="확인할 수 없다면 사유를 적고 종료하세요"
+                    onClick={() => complete({ ...approved, [waiting]: 'unchecked' })}
+                  >
+                    확인 불가
+                  </Btn>
+                </>
               ) : (
                 <Btn primary icon={ShieldCheck} onClick={() => select(trace.steps.length - 1)}>
                   담당자 확인
                 </Btn>
               )
             ) : (
-              <Btn primary icon={Check} onClick={close}>
-                편집으로 돌아가기
-              </Btn>
+              <>
+                <Btn icon={ArrowLeft} onClick={close}>
+                  편집으로 돌아가기
+                </Btn>
+                {scope.kind === 'all' && !sandbox && (
+                  <Btn primary icon={Check} onClick={review83}>
+                    게시 검토
+                  </Btn>
+                )}
+              </>
             ))}
         </>
       }
@@ -613,6 +782,8 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
                   const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, key)
                   const inputs = (
                     <Inputs
+                      prior={prior}
+                      observed={trace.steps[i]}
                       {...{
                         p,
                         job,
@@ -654,14 +825,49 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
               </div>
               <Timeline {...{ p, scope, trace }} preview />
             </div>
+            {!sandbox && (
+              <details className="draftWalk83">
+                <summary>등록한 API로 직접 시험하려면</summary>
+                <p>
+                  저장한 초안에서 선택한 범위만 시험합니다. 실제 API를 호출하며 팀의 실행 기록에는 남지
+                  않습니다.
+                </p>
+                <Btn
+                  disabled={!!errors.length}
+                  onClick={() =>
+                    real(
+                      scope.kind === 'all'
+                        ? undefined
+                        : {
+                            kind: scope.kind,
+                            id: scope.id,
+                            ...(scope.kind === 'api' ? { connection_id: scope.connectionId } : {}),
+                          },
+                    )
+                  }
+                >
+                  실제 조회 준비
+                </Btn>
+              </details>
+            )}
           </>
         ) : (
           <>
             <div
-              className={cls('runStats78', waiting ? 'wait' : status === '시험 완료' ? 'done' : 'fail')}
+              className={cls(
+                'runStats78',
+                waiting
+                  ? 'wait'
+                  : status === '시험 완료' || status === '대체 확인 완료'
+                    ? 'done'
+                    : 'fail',
+              )}
               role="status"
             >
               <b>{status}</b>
+              <small>
+                {trace.assumption ? '가정값 포함' : trace.pinned ? '고정 응답 포함' : '등록한 예시 응답'}
+              </small>
               <span>
                 {scope.title} · 작업 {trace.steps.length}개 · 모의 호출 {trace.calls}회
               </span>
@@ -689,12 +895,12 @@ export function Trial({ p, initial, close, real, errors, remember, selected, onT
 export function TrialHistory({ items, close, start }) {
   const status = { ok: '성공', manual: '확인', empty: '결과 없음', fail: '호출 실패' }
   return (
-    <Modal
+    <Inline83
       icon={History}
       title="시험 기록"
       close={close}
-      subtitle="이 탭에서 마친 모의 시험만 표시합니다. 새로고침하면 사라집니다."
-      foot={
+      tag="이 탭에만 기록"
+      footer={
         <>
           <Btn className="flat" onClick={close}>
             닫기
@@ -711,7 +917,13 @@ export function TrialHistory({ items, close, start }) {
         <section className="trialLine78" key={i}>
           <Cap action={<span className="note77">{item.at}</span>}>{item.scope}</Cap>
           <p>
-            작업 {item.tasks.length}개 · 모의 호출 {item.calls}회 · 결과 전달 {item.transferred}개
+            {item.source}
+            {item.incomplete
+              ? ' · ' + (item.endLabel || '미확인') + ' 종료'
+              : item.recovered
+                ? ' · 대체 확인'
+                : ''}{' '}
+            · 작업 {item.tasks.length}개 · 모의 호출 {item.calls}회 · 결과 전달 {item.transferred}개
           </p>
           <div>
             {item.tasks.map((task) => (
@@ -725,6 +937,6 @@ export function TrialHistory({ items, close, start }) {
         </section>
       ))}
       <p className="note77">파일 이름, 입력값, 응답 내용과 확인 의견은 기록에 남기지 않습니다.</p>
-    </Modal>
+    </Inline83>
   )
 }

@@ -1,0 +1,877 @@
+/* 82 — annotations use the existing 81 palette. */
+.workspace86 .app {
+  --violet82: #6243bc;
+  --blue82: #194fc8;
+  --green82: #07695d;
+  --muted82: #4e617e;
+  --rule82: #dce4f1;
+  --paper82: #f7f9fd;
+}
+.workspace86
+  :is(
+    .context82,
+    .judgeText82,
+    .preflight82,
+    .handover82,
+    .history82,
+    .linked82,
+    .handoff82,
+    .humanPaths82,
+    .scope82,
+    .longMap82,
+    .caption82,
+    .taken82
+  ) {
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.workspace86
+  :is(
+    .context82,
+    .preflight82,
+    .handoff82,
+    .handover82,
+    .history82,
+    .humanPaths82,
+    .scope82,
+    .linked82,
+    .longMap82,
+    .caption82,
+    .taken82
+  )
+  :is(p, h4) {
+  margin: 0;
+}
+.workspace86
+  :is(
+    .context82,
+    .preflight82,
+    .handoff82,
+    .handover82,
+    .history82,
+    .humanPaths82,
+    .scope82,
+    .linked82,
+    .longMap82,
+    .caption82,
+    .taken82
+  )
+  small {
+  color: #526480;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.workspace86
+  :is(
+    .context82,
+    .preflight82,
+    .handoff82,
+    .history82,
+    .humanPaths82,
+    .scope82,
+    .linked82,
+    .longMap82,
+    .caption82,
+    .taken82
+  )
+  button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.workspace86
+  :is(
+    .context82,
+    .preflight82,
+    .handoff82,
+    .history82,
+    .humanPaths82,
+    .scope82,
+    .linked82,
+    .longMap82,
+    .caption82,
+    .taken82
+  )
+  button:disabled {
+  cursor: default;
+}
+.workspace86
+  :is(
+    .text82,
+    .preApi82,
+    .criterion82,
+    .linked82 > strong,
+    .handoff82 h4,
+    .scopeTitle82,
+    .context82 > b,
+    .judgeText82,
+    .fieldUse82,
+    .preHead82 > b,
+    .prompt82,
+    .longTools82 > span,
+    .nextHistory82
+  ) {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.workspace86 .app .text82 {
+  font-size: 13px;
+  font-weight: 610;
+  color: var(--blue82);
+  padding: 6px 3px;
+  text-align: left;
+  border: 0;
+  background: none;
+}
+.workspace86 .app .text82:hover {
+  color: #0f3eab;
+  text-decoration: underline;
+}
+.workspace86
+  :is(
+    .scopeTitle82,
+    .humanPaths82,
+    .caption82,
+    .judgeText82,
+    .context82,
+    .fieldUse82,
+    .handoff82,
+    .preflight82,
+    .longMap82
+  )
+  svg {
+  flex-shrink: 0;
+}
+.workspace86 button:focus-visible,
+.workspace86 .app input:focus-visible,
+.workspace86 .app select:focus-visible {
+  outline: 2px solid #245ede;
+  outline-offset: 2px;
+}
+.workspace86 :is(.seg82, .scope82) button,
+.workspace86 .app :is(.context82, .handoff82, .linked82, .stageRail82, .stageJobs82, .taken82) button {
+  border: 0;
+  background: transparent;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.workspace86 .seg82 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 9px;
+  background: #edf1f8;
+}
+.workspace86 .app .seg82 button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 32px;
+  border-radius: 6px;
+  font-weight: 580;
+  color: #495e7e;
+}
+.workspace86 .app .seg82 button[aria-pressed='true'] {
+  color: var(--blue82);
+  background: white;
+  box-shadow:
+    0 1px 4px #17386920,
+    0 0 0 1px #d4def1;
+}
+.workspace86 .app .seg82 button:hover {
+  color: #1643aa;
+}
+.workspace86 .app :is(.caption82 input, .judgeRow82 input, .handoff82 select, .longBody82 aside label) {
+  height: 38px;
+  min-height: 38px;
+  min-width: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: #1b2b49;
+  border: 1px solid #c9d5e9;
+  background: #fff;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  width: 100%;
+}
+.workspace86 .app .caption82 {
+  display: block;
+  font-weight: 600;
+  margin-block: 9px 5px;
+}
+.workspace86 .app .caption82 small {
+  margin-left: 4px;
+  font-weight: 430;
+}
+.workspace86 .app .caption82 input {
+  font-weight: 450;
+  margin-top: 5px;
+}
+.workspace86 .scope82 {
+  margin-top: 7px;
+  padding: 10px 0 1px;
+  border-top: 1px solid var(--rule82);
+  display: grid;
+  gap: 7px;
+}
+.workspace86 .app .scopeNote82,
+.workspace86 .app .planExample82 {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #2552a8;
+  font-weight: 500;
+}
+.workspace86 .humanPaths82 {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+.workspace86 .judgeRow82 {
+  display: grid;
+  gap: 5px;
+  align-items: center;
+  grid-template-columns: minmax(88px, 35%) 1fr;
+}
+.workspace86 .judgeRow82 > span:first-child {
+  font-size: 13px;
+  color: var(--muted82);
+  grid-column: 1/-1;
+  font-weight: 600;
+}
+.workspace86 .judgeRow82 > :last-child {
+  min-width: 0;
+  width: 100%;
+}
+.workspace86 .hold82,
+.workspace86 .app .planWarning82 {
+  font-size: 13px;
+  color: #84500f;
+  background: #fff7e6;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.workspace86 .edit80 .checks80 input[type='checkbox'] {
+  flex: 0 0 18px;
+  min-height: 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #235cde;
+}
+.workspace86 .edit80 .checks80 .noteCheck81 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  white-space: nowrap;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.workspace86 .flow81 .fields80 .checks80:has(.noteCheck81) {
+  display: grid;
+  gap: 4px;
+}
+.workspace86 .app .context82 {
+  background: #f7f5ff;
+  border: 1px solid #e4dcff;
+  border-radius: 10px;
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  margin: 12px 0 6px;
+}
+.workspace86 .app .context82 > b {
+  color: var(--violet82);
+}
+.workspace86 .app .context82.data {
+  background: #f3f7ff;
+  border-color: #cedef7;
+}
+.workspace86 .app .context82.data > b {
+  color: var(--blue82);
+}
+.workspace86 .app .context82 > button {
+  color: var(--blue82);
+  font-weight: 620;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 4px;
+  padding: 4px 0;
+}
+.workspace86 .pathDetail82 > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workspace86 .pathDetail82 > div > span {
+  max-width: 100%;
+}
+.workspace86 .app .fieldUse82 {
+  font-size: 13px;
+  font-weight: 540;
+  color: #1956c1;
+  align-items: baseline;
+}
+.workspace86 .fieldUse82 svg {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.workspace86 .app .fieldUse82.local {
+  color: var(--muted82);
+  font-weight: 450;
+}
+.workspace86 .app .fieldUse82.decide {
+  color: var(--violet82);
+}
+.workspace86 .handoff82 {
+  border: 1px solid var(--rule82);
+  border-radius: 11px;
+  display: grid;
+  gap: 9px;
+  padding: 14px 16px;
+  background: var(--paper82);
+  min-width: 0;
+}
+.workspace86 .handoff82 h4 {
+  font-size: 15px;
+  color: var(--ink);
+}
+.workspace86 .handoff82 .criterion82 {
+  color: var(--green82);
+}
+.workspace86 .handoff82 .preApi82 {
+  color: var(--blue82);
+}
+.workspace86 .prePaths82 {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.workspace86 .app :is(.prePaths82, .linked82) > button {
+  display: grid;
+  grid-template-columns: minmax(72px, 38%) 14px minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  text-align: left;
+  border-radius: 6px;
+  width: 100%;
+  padding: 5px 6px;
+  line-height: 1.45;
+}
+.workspace86 .app :is(.prePaths82, .linked82) > button:first-of-type {
+  margin-top: 2px;
+}
+.workspace86 .app :is(.prePaths82, .linked82) > button:not(:disabled):hover {
+  background: #e8efff;
+}
+.workspace86 .app :is(.prePaths82, .linked82) button > :first-child {
+  color: var(--violet82);
+  font-weight: 550;
+}
+.workspace86 .app .prompt82 {
+  color: #80510e;
+  background: #fff6e5;
+  font-size: 13px;
+  padding: 9px 12px;
+  line-height: 1.55;
+  border-radius: 7px;
+  text-align: left;
+}
+.workspace86 .app .preflight82 {
+  display: grid;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid #ccdbfb;
+  background: #f7faff;
+}
+.workspace86 .preHead82 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workspace86 .preHead82 strong {
+  color: var(--blue82);
+}
+.workspace86 .countRail82 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  justify-content: space-between;
+}
+.workspace86 .countRail82 > span {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: #4c607e;
+  text-align: center;
+}
+.workspace86 .countRail82 b {
+  font-weight: 680;
+  font-size: 18px;
+  color: #172a48;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.workspace86 .countRail82 > span:last-child b {
+  color: var(--blue82);
+}
+.workspace86 .countRail82 > svg {
+  color: #8297b9;
+  width: 15px;
+  height: 15px;
+}
+.workspace86 .send82 {
+  border-top: 1px solid #dce6fa;
+  padding-top: 6px;
+  display: grid;
+  gap: 5px;
+}
+.workspace86 .send82 div {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.workspace86 .send82 summary {
+  cursor: pointer;
+}
+.workspace86 .send82 code {
+  padding: 2px 6px;
+  background: #e8effe;
+  font:
+    550 12.5px/1.5 'Inter Variable',
+    sans-serif;
+  color: #214a97;
+  border-radius: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.workspace86 .judgeText82 {
+  font-size: 13px;
+  color: var(--muted82);
+  margin-top: 7px;
+}
+.workspace86 .judgeText82.confirmed {
+  color: var(--blue82);
+}
+.workspace86 .judgeText82.held {
+  color: #945206;
+}
+.workspace86 .business82 {
+  display: inline-flex;
+  align-items: center;
+  background: #e3f5ef;
+  font:
+    600 12.5px/1.4 'Inter Variable',
+    'Noto Sans KR Variable',
+    sans-serif;
+  color: #006755;
+  border-radius: 5px;
+  padding: 4px 8px;
+  white-space: normal;
+  word-break: keep-all;
+  max-width: 100%;
+}
+.workspace86 .business82.hold,
+.workspace86 .business82.action {
+  background: #fff2de;
+  color: #8d4d03;
+}
+.workspace86 .app .handover82 {
+  background: #fff9ec;
+  border-left: 3px solid #d38c26;
+  padding: 11px 12px;
+  border-radius: 4px 9px 9px 4px;
+  display: grid;
+  gap: 4px;
+}
+.workspace86 .handover82 strong {
+  color: #804a0b;
+}
+.workspace86 .app .history82 {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 0;
+}
+.workspace86 .history82 > div {
+  display: grid;
+  gap: 4px;
+  position: relative;
+  padding-left: 16px;
+}
+.workspace86 .history82 > div > div {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.workspace86 .history82 > div:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: #6382c4;
+  border-radius: 50%;
+  position: absolute;
+  top: 10px;
+  left: 0;
+}
+.workspace86 .history82 > div:not(:last-child):after {
+  content: '';
+  border-left: 1px solid #c5d4ec;
+  position: absolute;
+  left: 3px;
+  top: 21px;
+  bottom: -13px;
+}
+.workspace86 .history82.compact {
+  padding: 2px 0;
+}
+.workspace86 .app .nextHistory82 {
+  padding: 9px 12px;
+  background: #f5f7fc;
+  border-radius: 9px;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.workspace86 .taken82 {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 2px;
+}
+.workspace86 .app .taken82 button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 33px;
+  color: #214fae;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 570;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.workspace86 .app .taken82 button:hover {
+  background: #eef3fc;
+}
+.workspace86 .app .taken82 button > span:last-child:not(:first-child) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.workspace86 .linked82 {
+  display: grid;
+  gap: 3px;
+  margin-top: 14px;
+  border-top: 1px solid #dce5f1;
+  padding-top: 11px;
+}
+.workspace86 .app .wire.requires text {
+  fill: #553aad;
+  stroke: #f9fafc;
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  stroke-dasharray: none;
+  text-anchor: middle;
+  font-size: 13px;
+  font-weight: 580;
+}
+.workspace86 .longMap82 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+}
+.workspace86 .longTools82,
+.workspace86 .here82 {
+  padding: 8px 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule82);
+}
+.workspace86 .longTools82 > span {
+  font-weight: 610;
+}
+.workspace86 .longBody82 {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.workspace86 .longBody82 aside {
+  width: clamp(188px, 25%, 245px);
+  min-height: 0;
+  border-right: 1px solid var(--rule82);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.workspace86 .longBody82 > section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.workspace86 .app .longBody82 aside label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  min-height: 34px;
+  font-size: 13px;
+}
+.workspace86 .longBody82 label input {
+  border: 0;
+  background: none;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+}
+.workspace86 .longBody82 aside > .text82[aria-pressed='true'] {
+  background: #f1ecff;
+  color: var(--violet82);
+  border-radius: 6px;
+}
+.workspace86 .stageRail82 {
+  overflow: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.workspace86 .app .stageRail82 > button,
+.workspace86 .app .stageJobs82 > button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 7px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 9px;
+  flex-shrink: 0;
+}
+.workspace86 .stageRail82 > button > span {
+  color: #566984;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.workspace86 .stageRail82 b {
+  font-weight: 540;
+}
+.workspace86 .stageRail82 svg {
+  margin-left: auto;
+  color: var(--violet82);
+}
+.workspace86 .app .stageRail82 button[aria-current],
+.workspace86 .app .stageRail82 button:hover,
+.workspace86 .app .stageJobs82 button:hover {
+  background: #eaf0ff;
+  color: var(--blue82);
+}
+.workspace86 .app .stageJobs82 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: 122px;
+  overflow: auto;
+  border-top: 1px solid var(--rule82);
+  padding: 5px 12px;
+}
+.workspace86 .stageJobs82 b {
+  color: var(--blue82);
+}
+@container (max-width:700px) {
+  .workspace86 .longBody82 {
+    flex-direction: column;
+  }
+  .workspace86 .longBody82 aside {
+    box-sizing: border-box;
+    display: grid;
+    gap: 5px;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    padding: 7px 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--rule82);
+  }
+  .workspace86 .stageRail82 {
+    grid-column: 1/-1;
+    display: flex;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .workspace86 .stageRail82 > button {
+    white-space: nowrap;
+  }
+  .workspace86 .longTools82 {
+    padding: 6px 10px;
+    flex-wrap: wrap;
+  }
+  .workspace86 .here82 {
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 620px) {
+  .workspace86 .handoff82 {
+    padding: 12px;
+  }
+  .workspace86 .app .taken82 button {
+    min-height: 38px;
+  }
+  .workspace86 .app .seg82 button {
+    padding: 6px 8px;
+  }
+  .workspace86 .app .stageRail82 button,
+  .workspace86 .app .stageJobs82 button {
+    min-height: 41px;
+  }
+  .workspace86 .business82 {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace86 * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.workspace86 .ruleInfo82 {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  color: #195d57;
+  background: #edf8f5;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.workspace86 .ruleInfo82 svg {
+  margin-top: 3px;
+  flex: none;
+}
+.workspace86 .ruleInfo82 p {
+  margin: 0;
+}
+.workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) .b79 {
+  font-size: 13px;
+  white-space: nowrap;
+  padding-inline: 5px;
+  gap: 4px;
+}
+.workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) {
+  gap: 5px;
+  padding-inline: 10px;
+}
+.workspace86 .wb77 .decision78 .tabs77:has(button:nth-child(4)) {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: row;
+}
+.workspace86 .wb77 .decision78 .tabs77 button {
+  white-space: nowrap;
+}
+.workspace86 .wb77 .verdictHint82 {
+  color: #2356bc;
+  font-weight: 570;
+}
+.workspace86 .wb77 .branchBoard78 .field78 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 415px) {
+  .workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) .b79 svg {
+    display: none;
+  }
+}
+
+.aFoot .btn.go82 {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.aFoot .go82 span {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.aFoot .go82 svg {
+  flex: none;
+}
+.workspace86 .workspace86-foot > span {
+  display: grid;
+  gap: 2px;
+  line-height: 1.4;
+}
+.workspace86 .workspace86-foot small {
+  font-size: 11.5px;
+  letter-spacing: -0.02em;
+  color: #596e8a;
+}
+.workspace86 .workspace86-foot > i {
+  flex: none;
+}
+.workspace86 .longMap82 .mapCanvas {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .workspace86 .workspace86-links::after {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    content: '86 시안';
+    font-size: 11px;
+    font-weight: 550;
+    letter-spacing: -0.03em;
+    color: #526784;
+    padding-right: 4px;
+  }
+}
+@media (max-width: 364px) {
+  .workspace86 .workspace86-links button svg {
+    display: none;
+  }
+}

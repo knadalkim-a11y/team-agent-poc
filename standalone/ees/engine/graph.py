@@ -40,9 +40,19 @@ def _outcomes(job, following):
     if rule["mode"] == "end":
         return [{"via": "end", "to": ""}]
     choices = [{"via": "match", "rule": i, "to": item["to"]} for i, item in enumerate(rule.get("rules", []), 1)]
+    for choice, item in zip(choices, rule.get("rules", []), strict=True):
+        if item.get("caption", "").strip():
+            choice["caption"] = item["caption"].strip()
+    if rule.get("judge"):
+        choices[0].update(judge=True, caption=rule["rules"][0]["caption"] or "조치 필요")
     for key in ("next", "otherwise", "empty", "fail"):
         if key in rule:
-            choices.append({"via": key, "to": rule[key]})
+            if rule.get("judge") and key == "empty" and rule.get("emptyMode") != "jump":
+                continue
+            choice = {"via": key, "to": rule[key]}
+            if key == "otherwise" and rule.get("judge"):
+                choice.update(judge=True, caption=rule["otherCaption"] or "정상")
+            choices.append(choice)
     return choices
 
 
@@ -95,6 +105,8 @@ class _Graph:
                 item["kind"] = "constant"
             elif source.get("context") in ("factory_id", "system_id"):
                 item["kind"] = source["context"]
+            elif "shared" in source:
+                item.update(kind="input", label="처음 입력한 " + source["shared"]["label"])
             elif "input" in source and source["input"] in local:
                 field = local[source["input"]]
                 item.update(kind="input", label=field.get("name") or field.get("label") or field["id"])
@@ -217,6 +229,17 @@ class _Graph:
             "count(CASE WHEN j.status='completed' THEN 1 END) AS completed,"
             "count(CASE WHEN j.status='review_required' THEN 1 END) AS review,"
             "json_extract(r.snapshot,'$.path.current') AS current_job,"
+            "json_extract(r.snapshot,'$.unit84') AS selection,"
+            "json_extract(r.snapshot,'$.path.receipts[#-1].incomplete') AS incomplete,"
+            "CASE WHEN json_extract(r.snapshot,'$.unit84.kind')='api' THEN json_extract(r.snapshot,"
+            "'$.definition.nodes.' || json_quote(json_extract(r.snapshot,'$.unit84.key')) || "
+            "'.api_connections[0].operation_id') END AS selected_operation,"
+            "max(CASE WHEN j.status='waiting_confirmation' AND "
+            "j.job_id=json_extract(r.snapshot,'$.path.current') AND "
+            "j.current_attempt=json_extract(r.snapshot,'$.review_log[#-1].attempt') "
+            "THEN json_extract(r.snapshot,'$.review_log[#-1].held') ELSE 0 END) AS held,"
+            "EXISTS(SELECT 1 FROM json_each(r.snapshot,'$.path.receipts') e WHERE json_extract(e.value,'$.problem') IS NOT NULL AND json_extract(e.value,'$.resolved_by') IS NULL) AS unresolved,"
+            "EXISTS(SELECT 1 FROM json_each(r.snapshot,'$.path.receipts') e WHERE json_extract(e.value,'$.resolved_by') IS NOT NULL) AS recovered,"
             "json_array_length(r.snapshot,'$.path.handled') AS handled,"
             "json_group_object(j.job_id,j.status) FILTER (WHERE j.job_id IS NOT NULL "
             "AND r.status NOT IN ('completed','cancelled')) AS job_states "
@@ -234,6 +257,31 @@ class _Graph:
             # results are read here, even when the definition was republished.
             states = record.pop("job_states")
             current = record.pop("current_job")
+            selection = record.pop("selection")
+            selected_operation = record.pop("selected_operation")
+            if selection:
+                unit = json.loads(selection)
+                if unit.get("kind") == "api" and selected_operation not in self.current:
+                    # Avoid disclosing hidden API titles in the list of runs.
+                    unit["title"] = "API"
+                record["unit84"] = unit
+            if record.pop("held") and current:
+                record["verdict"] = {"held": True, "label": "판정 보류"}
+            unresolved, recovered, incomplete = (
+                record.pop("unresolved"),
+                record.pop("recovered"),
+                record.pop("incomplete"),
+            )
+            if row["status"] == "completed":
+                if incomplete or unresolved:
+                    label = "미점검" if any(k in record["name"] for k in ("점검", "검사", "설비")) else "미확인"
+                    record["outcome"] = {"state": "incomplete", "label": label}
+                elif recovered:
+                    record["outcome"] = {"state": "recovered", "label": "대체 확인 완료"}
+                else:
+                    record["outcome"] = {"state": "completed", "label": "완료"}
+            elif row["status"] == "cancelled":
+                record["outcome"] = {"state": "cancelled", "label": "취소"}
             if not record["handled"]:
                 del record["handled"]
             if row["status"] not in TERMINAL:

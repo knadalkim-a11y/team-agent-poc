@@ -37,6 +37,7 @@ MODULES = (
     "engine/definition",
     "engine/graph",
     "engine/operations",
+    "engine/reviews",
     "engine/routing",
     "engine/tables",
     "engine/workspace",

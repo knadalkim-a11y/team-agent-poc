@@ -11,7 +11,7 @@ import json
 
 from . import training
 from .engine.api_catalog import normalize
-from .engine.authoring import _hash, _now
+from .engine.authoring import WorkflowError, _hash, _now
 from .engine.definition import _dump
 from .engine.workspace import _public
 from .storage import SetupError
@@ -20,6 +20,7 @@ from .storage import SetupError
 AUTHOR = "EES Workflow"
 PACK = "workflows-v1"
 INSPECTION_PACK = "inspection-v1"
+SHIFT_PACK = "shift-v1"
 
 
 def _available(name, names):
@@ -361,6 +362,91 @@ def _inspection():
     )
 
 
+def _shift():
+    """The approved handoff, using the original three pinned, read-only local APIs."""
+    definition = _inspection()
+    nodes = definition["nodes"]
+    del nodes["normal"]
+    name = "교대 전 설비 점검"
+    definition.update(
+        name=name,
+        category="ops",
+        description="상태를 확인하고 이상이 있으면 알람을 조회합니다. 조회가 어렵다면 현장에서 확인한 뒤 결과를 한 번 인계합니다.",
+    )
+    nodes["root"]["name"] = name
+    nodes["initial"]["name"] = "상태 확인"
+    nodes["response"]["children"] = ["review", "collect"]
+    nodes["finish"]["name"] = "결과 인계"
+    nodes["lookup"].update(
+        name="설비 상태 확인",
+        instructions="설비 ID로 가동 상태를 조회하세요. 결과가 없거나 실패하면 현장에서 확인합니다.",
+        inputs=[{"id": "eq", "label": "설비 ID", "type": "text", "required": True, "example": "EQ-0007"}],
+        api_connections=[_link("state", {"device": {"input": "eq"}})],
+        completion={"rule": "가동 상태에 따라 다음 작업을 결정함"},
+    )
+    lookup = nodes["lookup"]["route"]
+    lookup["rules"].append({"field": "state", "op": "eq", "value": "정상", "match": "any", "to": "record"})
+    lookup["otherwise"] = "review"
+    target = {"job_id": "lookup", "input": "eq"}
+    nodes["review"].update(
+        name="현장 확인",
+        context_input=target,
+        instructions="명판의 설비 ID와 경광등을 직접 확인하세요. 확인할 수 없다면 사유를 남기세요.",
+        result_block="checklist",
+        confirmation_items=[
+            {"id": "plate", "name": "설비 명판과 점검 대상이 일치함"},
+            {"id": "lamp", "name": "경광등과 가동 상태를 직접 확인함"},
+        ],
+        route={
+            "mode": "branch",
+            "judge": True,
+            "rules": [
+                {
+                    "field": "@verdict",
+                    "op": "eq",
+                    "value": "action_required",
+                    "match": "any",
+                    "caption": "이상",
+                    "to": "collect",
+                }
+            ],
+            "otherwise": "record",
+            "otherCaption": "정상",
+        },
+        completion={"rule": "현장에서 두 항목을 확인하고 상태를 판정함"},
+    )
+    collect = nodes["collect"]
+    collect.update(
+        name="알람 원인 확인",
+        instructions="같은 설비의 알람과 조치 방법을 확인하세요.",
+        deps=[],
+        completion={"rule": "알람과 조치 방법을 확인함"},
+    )
+    del collect["connection_deps"]
+    alarm, guide = collect["api_connections"]
+    alarm["inputs"]["eq_id"] = {
+        "input": "eq",
+        "shared": {"job_id": "lookup", "connection_id": "state", "name": "device", "label": "설비 ID"},
+    }
+    guide["id"] = collect["route"]["connection_id"] = "guide"
+    nodes["record"].update(
+        name="교대자에게 결과 인계",
+        context_input=dict(target),
+        result_block="checklist",
+        instructions="설비 상태와 확인한 내용, 남은 조치를 교대자에게 전달하세요.",
+        completion={"rule": "점검 결과와 다음 조치를 인계 메모에 기록함"},
+        confirmation_items=[{"id": "told", "name": "다음 교대자에게 점검 결과를 전달함"}],
+        review_source={
+            "job_id": "collect",
+            "connection_id": "guide",
+            "field": "step",
+            "label": "조치 방법",
+            "whenMissing": "skip",
+        },
+    )
+    return definition
+
+
 def _register(work, db, pack, providers, procedures):
     actor = {"id": AUTHOR, "role": "admin"}
     (service_id,) = {provider.service_id for provider in providers.values()}
@@ -375,6 +461,12 @@ def _register(work, db, pack, providers, procedures):
     for key, provider in providers.items():
         spec = _api(provider, _available(provider.name, names))
         work.api_catalog._persist(db, actor, None, spec, new_id=training.api_id(key))
+
+    return _publish(work, db, pack, procedures)
+
+
+def _publish(work, db, pack, procedures):
+    actor = {"id": AUTHOR, "role": "admin"}
 
     def command(action, revision, **params):
         body = dict(action=action, expected_revision=revision, **params)
@@ -423,15 +515,24 @@ def register(work):
             "CREATE TABLE IF NOT EXISTS work_catalog_installations (pack TEXT PRIMARY KEY, workflows TEXT NOT NULL, installed_at TEXT NOT NULL)"
         )
         ids = {}
-        for pack in (PACK, INSPECTION_PACK):
+        for pack in (PACK, INSPECTION_PACK, SHIFT_PACK):
             row = db.execute("SELECT workflows FROM work_catalog_installations WHERE pack=?", (pack,)).fetchone()
             if row:
                 ids.update(json.loads(row["workflows"]))
                 continue
             if pack == PACK:
                 installed = _register(work, db, pack, training.ORIGINAL, _procedures())
-            else:
+            elif pack == INSPECTION_PACK:
                 installed = _register(work, db, pack, training.INSPECTION, [("inspection", _inspection())])
+            else:
+                # Respect an administrator's restrictions or retirement. Do
+                # not modify the API catalog to make the new example available.
+                try:
+                    for alias in training.INSPECTION:
+                        work.api_catalog.resolve(db, training.api_id(alias), 1, groups=set(), for_new=True)
+                except WorkflowError:
+                    continue
+                installed = _publish(work, db, pack, [("shift", _shift())])
             db.execute("INSERT INTO work_catalog_installations VALUES(?,?,?)", (pack, _dump(installed), _now()))
             ids.update(installed)
         return ids

@@ -1,4 +1,7 @@
-import { useState, useRef, useEffect } from 'react'
+import { ForPerson86 } from '../Delivery86.jsx'
+import { pathIssues } from '../builder/graph.js'
+import { sharedCandidates, meaningError } from '../facts83.js'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   ArrowRight,
   ArrowDownRight,
@@ -15,7 +18,6 @@ import {
   Play,
 } from 'lucide-react'
 import { newId } from '../actions.js'
-import { useConfirmation } from '../Confirmation'
 import {
   compatibleFields,
   outputFields,
@@ -136,7 +138,20 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
   )
 }
 
-function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forward }) {
+function LookupInput({
+  p,
+  procedure,
+  step,
+  facts,
+  link,
+  prior,
+  patch,
+  model,
+  trial,
+  write,
+  repeats,
+  forward,
+}) {
   const name = p.label || p.name
   const src = link.inputs[p.name],
     ref = src?.result
@@ -152,7 +167,36 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
         <p className="input-note">수행할 때 파일을 선택하고 분석 API로 전송하기 전에 직접 확인합니다.</p>
       </div>
     )
-  const mode = src?.table ? 'table' : ref ? 'source' : src?.input ? 'run' : src ? 'constant' : 'none'
+  const all = sharedCandidates(procedure, step.node.id, link, p, facts)
+  const candidate = all.find((x) => x.all)
+  const picked = all.find((x) => x.key === src?.input)
+  const missing = ref && ref.job_id !== step.node.id && !facts.get(step.node.id)?.data.has(ref.job_id)
+  const mismatch = meaningError(p, source?.f)
+  const wrong =
+    mismatch ||
+    (ref &&
+      source &&
+      /(^id$|Id$|_id$|ID$)/.test(p.name) &&
+      !/(id$|번호|식별|코드)/i.test(source.f.path + ' ' + source.f.label) &&
+      !/id$/i.test(source.f.path))
+  function reuse(option) {
+    if (!option?.all) return
+    const origin = option.value.shared
+    const prev = model.results.get(makeKey(origin.job_id, origin.connection_id))?.trial?.[origin.name]
+    change(option.value)
+    if (prev !== undefined) write({ ...trial, [p.name]: prev })
+  }
+  const mode = src?.shared
+    ? 'common'
+    : src?.table
+      ? 'table'
+      : ref
+        ? 'source'
+        : src?.input
+          ? 'run'
+          : src
+            ? 'constant'
+            : 'none'
   const vals = ref ? model.lookup(ref)?.items.map((i) => i.row[ref.field]) : null
   function change(value) {
     const next = { ...link, inputs: { ...link.inputs, [p.name]: value } }
@@ -163,6 +207,7 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
     patch(next)
   }
   const switchTo = (key) => {
+    if (key === 'common') return reuse(candidate)
     if (key === 'table') {
       const table = Object.values(link.inputs).find((v) => v.table)?.table
       return change({
@@ -173,13 +218,19 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
         },
       })
     }
-    if (key === 'source') {
-      const from = options.find(
+    if (key === 'source' || key === 'local') {
+      const available = options.filter((o) => !!o.s.local === (key === 'local'))
+      const from = available.find(
         ({ s, f }) => forward && s.key === keyOf(forward) && f.path === forward.field,
       )
       return change(
-        (from || (options.length === 1 ? options[0] : null))?.source || {
-          result: { job_id: '', connection_id: '', field: '', mode: 'each' },
+        (from || (available.length === 1 ? available[0] : null))?.source || {
+          result: {
+            job_id: key === 'local' ? step.node.id : '',
+            connection_id: '',
+            field: '',
+            mode: 'each',
+          },
         },
       )
     }
@@ -187,8 +238,12 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
   }
   const labels = [
     ['run', '수행 시 입력'],
+    ...(candidate || src?.shared ? [['common', '처음 입력한 값']] : []),
     ['constant', '고정값'],
-    ['source', '앞 작업 결과', !options.length],
+    ...(options.some((x) => x.s.local) || ref?.job_id === step.node.id
+      ? [['local', '앞 API 결과', !options.some((x) => x.s.local)]]
+      : []),
+    ['source', '이전 작업 결과', !options.some((x) => !x.s.local)],
     ...(['string', 'boolean', 'integer', 'number', 'array'].includes(p.type)
       ? [['table', '엑셀·CSV 열']]
       : []),
@@ -204,11 +259,74 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
           label={name + ' 입력 방식'}
           className="mode-choice"
           options={labels}
-          value={mode}
+          value={mode === 'source' && ref?.job_id === step.node.id ? 'local' : mode}
           onChange={switchTo}
         />
       </div>
       {p.hint && <p className="input-note">{p.hint}</p>}
+      {mode === 'common' ? (
+        <div className={'origin83 ' + (picked?.all ? '' : 'warn83')}>
+          <strong>
+            <Link2 size={15} />
+            {picked?.all ? '모든 경로에서 사용 가능' : '입력 출처 확인 필요'}
+          </strong>
+          {all.length > 1 ? (
+            <Select
+              label={name + ' 처음 입력한 위치'}
+              value={src.input}
+              options={all.map((a) => [a.key, a.title + ' · ' + a.label, !a.all])}
+              onChange={(v) => reuse(all.find((x) => x.key === v))}
+            />
+          ) : (
+            <p>
+              {picked?.title || '연결이 끊긴 작업'} · {src.shared.label}
+            </p>
+          )}
+          <small>
+            {picked?.all
+              ? '조회가 실패해도 이 값을 다시 입력하지 않습니다.'
+              : '앞 작업의 입력을 확인하거나 수행 시 입력으로 바꾸세요.'}
+          </small>
+        </div>
+      ) : (missing || wrong || candidate) &&
+        mode !== 'constant' &&
+        mode !== 'table' &&
+        mode !== 'none' ? (
+        <div className={'origin83 ' + (missing || wrong ? 'warn83' : '')}>
+          {mismatch ? (
+            <>
+              <strong>입력에 맞지 않는 결과예요</strong>
+              <p>{mismatch}</p>
+            </>
+          ) : missing ? (
+            <>
+              <strong>이 값이 없는 경로가 있어요</strong>
+              <p>조회 실패나 다른 분기를 거치면 {source?.s?.name || '앞 작업'} 결과를 쓸 수 없습니다.</p>
+            </>
+          ) : wrong ? (
+            <>
+              <strong>입력과 결과의 의미를 확인하세요</strong>
+              <p>
+                {name}에 ‘{source.f.label}’ 값을 보내도록 연결했습니다.
+              </p>
+            </>
+          ) : (
+            <p>
+              {candidate.title}에서 받은 {name}를 그대로 쓸 수 있어요.
+            </p>
+          )}
+          {candidate && (
+            <button type="button" onClick={() => reuse(candidate)}>
+              처음 입력한 {name} 사용
+            </button>
+          )}
+          {(missing || wrong) && (
+            <button type="button" onClick={() => switchTo('run')}>
+              다시 입력받기
+            </button>
+          )}
+        </div>
+      ) : null}
       {mode === 'table' ? (
         <div className="sample-only">
           <span>
@@ -222,10 +340,11 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
             label={name + ' 가져올 항목'}
             options={[
               ['', '값을 가져올 항목 선택', true],
-              ...options.map(({ s, f }, i) => [
-                i,
-                (s.local ? '현재 작업' : s.no) + ' ' + s.name + ' › ' + f.label,
-              ]),
+              ...options.flatMap(({ s, f }, i) =>
+                !!s.local === (ref?.job_id === step.node.id)
+                  ? [[i, (s.local ? '' : s.no + ' ') + s.name + ' · ' + f.label]]
+                  : [],
+              ),
             ]}
             value={chosen >= 0 ? chosen : ''}
             onChange={(i) => change(options[i].source)}
@@ -236,7 +355,7 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
                 {!repeats && vals?.slice(0, 3).map((v, i) => <span key={i}>{valueText(v)}</span>)}
                 {!repeats && vals?.length > 3 && <small>외 {vals.length - 3}건</small>}
                 {!vals?.length && (
-                  <small>{vals ? '전달할 값이 없습니다.' : '앞 작업의 시험 조회가 필요합니다.'}</small>
+                  <small>{vals ? '전달할 값이 없습니다.' : '아직 조회한 값이 없습니다.'}</small>
                 )}
               </div>
               {ref.mode === 'batch' ? (
@@ -258,7 +377,7 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
         </div>
       ) : mode === 'constant' ? (
         <ParamValue p={p} value={src.constant} onChange={(constant) => change({ constant })} />
-      ) : mode === 'run' ? (
+      ) : mode === 'run' || mode === 'common' ? (
         <div className="sample-only">
           <ParamValue
             p={p}
@@ -266,7 +385,11 @@ function LookupInput({ p, link, prior, patch, model, trial, write, repeats, forw
             onChange={(v) => write({ ...trial, [p.name]: v })}
             label={name + ' 시험값'}
           />
-          <small>시험에만 사용합니다. 수행할 때 다시 입력합니다.</small>
+          <small>
+            {mode === 'common'
+              ? '이 값은 단독 시험용입니다. 수행 중에는 처음 입력한 값을 씁니다.'
+              : '시험에만 사용합니다. 수행할 때 다시 입력합니다.'}
+          </small>
         </div>
       ) : null}
     </div>
@@ -495,17 +618,29 @@ function RepeatChoice({ plan, cfg, patch, model, prior }) {
   )
 }
 
-function Forward({ fields, node, link, step, model, result, navigate }) {
+function Forward({ fields, node, link, step, model, result, navigate, deliver, procedure }) {
   const [key, choose] = useState(fields[0]?.path)
   const choices = model.steps
     .slice(model.steps.indexOf(step) + 1)
     .filter((x) => !x.node.api_binding && ['human', 'tool'].includes(x.node.mode || 'human'))
   const [target, pick] = useState(choices[0]?.node.id || 'new')
+  const recipient = procedure.byId.get(target)
+  const [kind, setKind] = useState('')
+  const person = recipient && target !== node.id
+  const showPerson =
+    person &&
+    (kind ? kind === 'human' : !recipient.calls.length || recipient.node.human_confirmation !== false)
+  const forwardRef = useRef()
+  useEffect(() => {
+    const element = forwardRef.current
+    const t = requestAnimationFrame(() => element?.scrollIntoView({ block: 'nearest' }))
+    return () => cancelAnimationFrame(t)
+  }, [target, kind, key])
   const field = fields.find((f) => f.path === key) || fields[0]
   const values = result?.items.map((i) => i.row[field.path]) || []
   const missing = values.some((v) => v == null || v === '')
   return (
-    <div className="forward">
+    <div className="forward send86" ref={forwardRef}>
       <label>
         보낼 결과
         <Select
@@ -533,31 +668,61 @@ function Forward({ fields, node, link, step, model, result, navigate }) {
             ['new', '다음 작업 만들기'],
           ]}
           value={target}
-          onChange={pick}
+          onChange={(v) => {
+            pick(v)
+            setKind('')
+          }}
         />
       </label>
-      <Btn
-        icon={ArrowRight}
-        primary
-        disabled={missing}
-        onClick={() =>
-          navigate(target, {
-            job_id: node.id,
-            connection_id: link.id,
-            field: field.path,
-            label: field.label,
-            from: step.no + ' ' + node.name,
-          })
-        }
-      >
-        API 찾기
-      </Btn>
+      {person && (
+        <label>
+          사용 방법
+          <Select
+            label="전달 방법"
+            options={[
+              ['human', '담당자에게 표시'],
+              ['api', 'API에 입력'],
+            ]}
+            value={showPerson ? 'human' : 'api'}
+            onChange={setKind}
+          />
+        </label>
+      )}
+      {showPerson ? (
+        <ForPerson86
+          key={target + ':' + field.path}
+          p={procedure}
+          to={target}
+          field={field}
+          from={step}
+          link={link}
+          deliver={deliver}
+        />
+      ) : (
+        <Btn
+          icon={Link2}
+          primary
+          disabled={missing}
+          onClick={() =>
+            navigate(target, {
+              job_id: node.id,
+              connection_id: link.id,
+              field: field.path,
+              label: field.label,
+              from: step.no + ' ' + node.name,
+            })
+          }
+        >
+          API 찾기
+        </Btn>
+      )}
     </div>
   )
 }
 
 export function Lookup({
-  model,
+  procedure,
+  model: rawModel,
   link,
   op,
   prior,
@@ -576,8 +741,11 @@ export function Lookup({
   openPicker,
   remove,
   navigate,
+  deliver,
 }) {
   const { node } = step
+  const facts = pathIssues(procedure, true)
+  const model = { ...rawModel, lookup: (ref) => rawModel.lookup(ref, node.id) }
   const key = makeKey(node.id, link.id)
   const base = linksOf(node).find((l) => l.id === link.id)
   const old = model.results.get(key)
@@ -587,7 +755,6 @@ export function Lookup({
   const [progress, count] = useState('')
   const mounted = useRef(false)
   const anchor = useRef()
-  const confirm = useConfirmation()
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -602,17 +769,79 @@ export function Lookup({
   }
   const fields = outputFields(link, op)
   const stamp = signature(link, model.lookup, trial)
-  const result = [local, old].find((r) => r?.signature === stamp)
+  const connected86 = [local, old].find((r) => r?.signature === stamp)
   const plan = repeatPlan(link, model.lookup)
   const repeats = plan && plan.unique < plan.total
   const existing = !!base && !draft
+  // Direct probes have a private link and result. They never overwrite the procedure or
+  // seed a subsequent API with values that were not produced by the configured route.
+  const [direct, setDirect] = useState(false)
+  const [example, exampleChange] = useState({})
+  const [probe, probeSet] = useState(null)
+  const canProbe =
+    existing &&
+    apiTest &&
+    op.inputs.some((f) => link.inputs[f.name]?.result || link.inputs[f.name]?.constant !== undefined) &&
+    !op.inputs.some((f) => f.in === 'file' || link.inputs[f.name]?.table)
+  const isolated = canProbe && direct
+  const probeLink = isolated
+    ? {
+        ...link,
+        per: undefined,
+        inputs: Object.fromEntries(
+          Object.keys(link.inputs).map((name) => [name, { input: 'probe-' + name }]),
+        ),
+      }
+    : link
+  const testValues = isolated ? example : trial
+  const result = isolated ? probe : connected86
+  // A frame can arrive before React replaces the shorter pending row.
+  // Reveal only the response requested here, never a cached result on revisit.
+  const reveal = useRef(null)
+  useLayoutEffect(() => {
+    if (!result?.stamp || result.stamp !== reveal.current) return
+    reveal.current = null
+    anchor.current?.scrollIntoView({ block: 'nearest' })
+  }, [result?.stamp])
+  const resetMode = (v) => {
+    setDirect(v === 'manual')
+    set('')
+    request.setError('')
+    probeSet(null)
+    if (v === 'manual')
+      exampleChange(
+        Object.fromEntries(
+          op.inputs.map((f) => {
+            const a = link.inputs[f.name]
+            const rows = a?.result && model.lookup(a.result)?.items
+            const val =
+              a?.result && rows?.length === 1
+                ? rows[0].row[a.result.field]
+                : (a?.constant ?? trial[f.name])
+            return [f.name, val ?? '']
+          }),
+        ),
+      )
+  }
+
   const missing =
     !!forward &&
     !Object.values(link.inputs).some(
       (v) => v.result && keyOf(v.result) === keyOf(forward) && v.result.field === forward.field,
     )
+  const conflict = op.inputs.find((f) => {
+    const src = link.inputs[f.name],
+      ref = src?.result
+    if (src?.shared)
+      return !sharedCandidates(procedure, node.id, link, f, facts).some(
+        (a) => a.key === src.input && a.all,
+      )
+    return ref && ref.job_id !== node.id && facts.get(node.id) && !facts.get(node.id).data.has(ref.job_id)
+  })
   const problem =
     validateLink(link, op, prior) ||
+    (conflict &&
+      '모든 경로에서 사용할 수 있는 ' + (conflict.label || conflict.name) + ' 값을 선택하세요.') ||
     op.inputs
       .flatMap((p) => {
         const x = link.inputs[p.name]
@@ -620,54 +849,61 @@ export function Lookup({
       })
       .find(Boolean) ||
     (!fields.length && op.fields.length ? '한 개 이상의 결과를 선택하세요.' : '') ||
-    (missing ? '전달할 결과를 사용할 입력에서 ‘앞 작업 결과’를 선택하세요.' : '') ||
+    (missing ? '보낼 값에서 연결할 결과를 선택하세요.' : '') ||
     (repeats && !link.per && !existing ? '조회 단위를 선택하세요.' : '')
+  let prerequisite = null
   let preview = null,
-    details = problem
+    details = isolated ? '' : problem
   const used = [...model.calls.values()]
     .filter((c) => c.step.node.id === node.id && c.l.id !== link.id)
     .reduce((n, c) => n + (c.result?.requests.length || 0), 0)
   if (!details) {
     try {
-      preview = trialPlan(op, link, trial, model.lookup, 100 - used, existing)
+      preview = trialPlan(op, probeLink, testValues, model.lookup, isolated ? 100 : 100 - used, existing)
     } catch (error) {
       details = error.message || '조회에 사용할 입력값을 확인하세요.'
+      if (error.waitingFor && existing) {
+        const before = model.calls.get(keyOf(error.waitingFor))
+        if (before?.op && before.l?.id && before.step?.node?.id) prerequisite = before
+      }
     }
   }
+  const [confirmation, setConfirmation] = useState(null)
+  const multiple = !op.local && preview?.length > 1
+  const previewKey = multiple ? JSON.stringify([op.id, op.version, preview]) : null
+  const reviewing = multiple && confirmation === previewKey
   async function test() {
     if (details) throw Error(details)
-    if (
-      !op.local &&
-      preview.length > 1 &&
-      !(await confirm(
-        '시험 조회를 시작할까요?',
-        op.name +
-          '에 실제 요청을 ' +
-          preview.length +
-          '회 보냅니다. 조회 결과는 이 작업의 시험에만 사용합니다.',
-        '조회 ' + preview.length + '회',
-      ))
-    )
+    if (multiple && !reviewing) {
+      setConfirmation(previewKey)
       return
+    }
+    setConfirmation(null)
     if (!mounted.current) return
-    update(null)
-    record(key, null)
+    if (isolated) probeSet(null)
+    else {
+      update(null)
+      record(key, null)
+    }
     try {
       const answer = await testRead({
         bridge,
         op,
-        link,
-        trial,
+        link: probeLink,
+        trial: testValues,
         lookup: model.lookup,
         existing,
-        remaining: 100 - used,
+        remaining: isolated ? 100 : 100 - used,
         notify: (i, total) => count(i + ' / ' + total + '회 조회 중'),
         alive: () => mounted.current,
       })
       if (!mounted.current) return
-      update(answer)
-      if (existing) record(key, answer)
-      requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'nearest' }))
+      reveal.current = answer.stamp
+      if (isolated) probeSet(answer)
+      else {
+        update(answer)
+        if (existing) record(key, answer)
+      }
     } finally {
       if (mounted.current) count('')
     }
@@ -675,8 +911,22 @@ export function Lookup({
   const toggle = (part) => set((prev) => (prev === part ? '' : part))
   const inputs = Object.values(link.inputs)
   const choices = linksOf(node)
+  const recipient =
+    existing && !isolated && result?.count
+      ? choices
+          .slice(choices.findIndex((c) => c.id === link.id) + 1)
+          .find((c) => Object.values(c.inputs || {}).some((v) => v.result && keyOf(v.result) === key))
+      : null
+  const nextCall = recipient && model.calls.get(makeKey(node.id, recipient.id))
+  const usedFields =
+    recipient &&
+    fields.filter((f) =>
+      Object.values(recipient.inputs || {}).some(
+        (v) => v.result && keyOf(v.result) === key && v.result.field === f.path,
+      ),
+    )
   return (
-    <div className="lookup">
+    <div className="lookup lookup85">
       <div className="operation-bar">
         <Braces size={18} className="blue" />
         {choices.length > 1 && base ? (
@@ -709,71 +959,139 @@ export function Lookup({
         )}
       </div>
       <div className="lookup-inputs" inert={!!request.pending}>
-        {forward && (
-          <p className="forward-from">
-            <Link2 size={14} />
-            {forward.from} · {forward.label}
-          </p>
-        )}
-        {op.inputs.map((p) => (
-          <LookupInput
-            key={p.name}
-            {...{ p, link, prior, patch, model, trial, write, repeats, forward }}
-          />
-        ))}
-        {!op.inputs.length && <small>입력 없이 한 번 조회합니다.</small>}
-        {repeats ? (
-          <RepeatChoice
-            plan={plan}
-            cfg={{ l: !link.per && existing ? { ...link, per: 'row' } : link }}
-            patch={(v) => patch(v.l)}
-            model={model}
-            prior={prior}
-          />
-        ) : inputs.some((x) => (x.result || x.table)?.mode === 'each') ? (
-          <div className="horizontal live-per">
-            <small>같은 입력이 반복되면</small>
-            <span className="fill" />
+        <div className="testBar86">
+          <h3 className="lookupTitle85">보낼 값</h3>
+          {canProbe && (
             <Select
-              label="조회 단위"
-              value={link.per || 'row'}
-              onChange={(per) => patch({ ...link, per })}
+              label="시험값 출처"
+              value={isolated ? 'manual' : 'linked'}
               options={[
-                ['row', '행마다 조회'],
-                ['unique', '같은 입력은 한 번'],
+                ['linked', '연결값 사용'],
+                ['manual', '직접 입력해 시험'],
               ]}
+              onChange={resetMode}
             />
-          </div>
-        ) : null}
-        <div className="run-line">
-          <span>
-            {progress ||
-              details ||
-              (!apiTest
-                ? '초안을 저장하고 시험 실행하세요.'
-                : preview?.length === 0
-                  ? '전달할 결과가 없어 조회를 건너뜁니다.'
-                  : (op.local ? '내장 조회' : '실제 조회') +
-                    ' ' +
-                    preview?.length +
-                    '회' +
-                    (preview?.length > 1 ? ' · 결과 취합' : ''))}
-          </span>
-          {apiTest && (
-            <Btn
-              primary
-              icon={Play}
-              disabled={!!details || request.pending}
-              onClick={() => request.run(test)}
-            >
-              시험 조회
-            </Btn>
           )}
         </div>
+        {isolated ? (
+          <div className="manualTest86">
+            <p>여기서 넣은 값은 이번 조회에만 씁니다. 앞 API는 실행하지 않습니다.</p>
+            {op.inputs
+              .filter((f) => link.inputs[f.name])
+              .map((f) => (
+                <div key={f.name} className="probeField86">
+                  <b>{f.label || f.name}</b>
+                  <ParamValue
+                    p={f}
+                    label={(f.label || f.name) + ' 단독 시험값'}
+                    value={example[f.name] ?? ''}
+                    onChange={(v) => {
+                      exampleChange((a) => ({ ...a, [f.name]: v }))
+                      probeSet(null)
+                      request.setError('')
+                    }}
+                  />
+                </div>
+              ))}
+          </div>
+        ) : (
+          <>
+            {forward && (
+              <p className="forward-from">
+                <Link2 size={14} />
+                {forward.from} · {forward.label}
+              </p>
+            )}
+            {op.inputs.map((p) => (
+              <LookupInput
+                procedure={procedure}
+                step={step}
+                facts={facts}
+                key={p.name}
+                {...{ p, link, prior, patch, model, trial, write, repeats, forward }}
+              />
+            ))}
+            {!op.inputs.length && <small>입력 없이 한 번 조회합니다.</small>}
+            {repeats ? (
+              <RepeatChoice
+                plan={plan}
+                cfg={{ l: !link.per && existing ? { ...link, per: 'row' } : link }}
+                patch={(v) => patch(v.l)}
+                model={model}
+                prior={prior}
+              />
+            ) : inputs.some((x) => (x.result || x.table)?.mode === 'each') ? (
+              <div className="horizontal live-per">
+                <small>같은 입력이 반복되면</small>
+                <span className="fill" />
+                <Select
+                  label="조회 단위"
+                  value={link.per || 'row'}
+                  onChange={(per) => patch({ ...link, per })}
+                  options={[
+                    ['row', '행마다 조회'],
+                    ['unique', '같은 입력은 한 번'],
+                  ]}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
+        {prerequisite && apiTest ? (
+          <div className="sourceHelp85">
+            <p>연결된 값으로 시험하려면 아래 API부터 조회하세요.</p>
+            <button
+              type="button"
+              disabled={request.pending}
+              className="prior85"
+              onClick={() => choose(prerequisite.step.node.id, prerequisite.l.id)}
+            >
+              <Link2 size={15} aria-hidden="true" />
+              <span>{prerequisite.l.label || prerequisite.op.name}</span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+            <small>값을 알고 있다면 위에서 ‘직접 입력해 시험’을 고르세요.</small>
+          </div>
+        ) : (
+          <div className={'run-line' + (reviewing ? ' confirmLookup86' : '')}>
+            {reviewing ? (
+              <>
+                <span role="status">
+                  {op.name}에 실제 요청을 {preview.length}회 보냅니다.
+                </span>
+                <Btn onClick={() => setConfirmation(null)}>취소</Btn>
+              </>
+            ) : (
+              <span>
+                {progress ||
+                  details ||
+                  (!apiTest
+                    ? '초안을 저장하고 시험 실행하세요.'
+                    : preview?.length === 0
+                      ? '전달할 결과가 없어 조회를 건너뜁니다.'
+                      : (op.local ? '내장 조회' : '시험 조회') +
+                        ' ' +
+                        preview?.length +
+                        '회' +
+                        (preview?.length > 1 ? ' · 결과 취합' : ''))}
+              </span>
+            )}
+            {apiTest && (
+              <Btn
+                primary
+                icon={Play}
+                disabled={!!details || request.pending}
+                onClick={() => request.run(test)}
+              >
+                {reviewing ? '조회 ' + preview.length + '회' : '시험 조회'}
+              </Btn>
+            )}
+          </div>
+        )}
       </div>
       <div className="lookup-output">
         <div className="horizontal return-head">
-          <h3>{result ? '조회 결과' : '가져올 결과'}</h3>
+          <h3>{result ? (isolated ? '단독 시험 결과' : '조회 결과') : '가져올 결과'}</h3>
           {result && (
             <span className="return-num">
               {result.received !== result.count ? result.received + '건 중 ' : ''}
@@ -781,26 +1099,31 @@ export function Lookup({
             </span>
           )}
           <span className="fill" />
-          <button
-            className={cls('lookup-tool', section === 'columns' && 'active')}
-            aria-pressed={section === 'columns'}
-            onClick={() => toggle('columns')}
-          >
-            <Columns3 size={14} />열 선택
-          </button>
-          <button
-            className={cls('lookup-tool', section === 'filters' && 'active')}
-            aria-pressed={section === 'filters'}
-            onClick={() => toggle('filters')}
-          >
-            <Filter size={14} />
-            선별
-          </button>
+          {!isolated && (
+            <>
+              <button
+                className={cls('lookup-tool', section === 'columns' && 'active')}
+                aria-pressed={section === 'columns'}
+                onClick={() => toggle('columns')}
+              >
+                <Columns3 size={14} />열 선택
+              </button>
+              <button
+                className={cls('lookup-tool', section === 'filters' && 'active')}
+                aria-pressed={section === 'filters'}
+                onClick={() => toggle('filters')}
+              >
+                <Filter size={14} />
+                선별
+              </button>
+            </>
+          )}
         </div>
         {section === 'columns' && <ColumnEditor {...{ op, link, locked, patch }} />}
         {section === 'filters' ? (
           <Filters {...{ fields, link, patch }} />
         ) : (
+          !isolated &&
           !!link.filters?.length && (
             <button className="filter-summary" onClick={() => toggle('filters')}>
               {link.filters
@@ -837,6 +1160,21 @@ export function Lookup({
             </div>
           )}
         </div>
+        {nextCall?.op && usedFields.length > 0 && (
+          <button
+            type="button"
+            className="nextQuery85"
+            onClick={() => choose(node.id, recipient.id)}
+            disabled={request.pending}
+          >
+            <Link2 size={16} aria-hidden="true" />
+            <span>
+              <small>{usedFields.map((f) => f.label).join(' · ')} 사용</small>
+              <b>{recipient.label || nextCall.op.name} 설정</b>
+            </span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        )}
         <div className="output-links">
           {result && (
             <button type="button" aria-expanded={section === 'trace'} onClick={() => toggle('trace')}>
@@ -844,9 +1182,13 @@ export function Lookup({
             </button>
           )}
           <span className="fill" />
-          {existing && fields.length > 0 && (
-            <button className="blue" onClick={() => toggle('forward')}>
-              다음 작업에 전달 <ArrowRight size={14} />
+          {existing && !isolated && !node.local_result && fields.length > 0 && (
+            <button
+              className="blue"
+              aria-expanded={section === 'forward'}
+              onClick={() => toggle('forward')}
+            >
+              다음 작업에 전달 <Link2 size={14} />
             </button>
           )}
         </div>
@@ -864,8 +1206,32 @@ export function Lookup({
             ))}
           </div>
         )}
-        {section === 'forward' && existing && fields.length > 0 && (
-          <Forward {...{ fields, node, link, step, model, result, navigate }} />
+        {!isolated && existing && node.local_result && (
+          <small className="hint85">‘이 작업에서만 확인’이 켜져 있어 결과를 전달하지 않습니다.</small>
+        )}
+        {section !== 'forward' &&
+          !isolated &&
+          existing &&
+          procedure.steps
+            .filter(
+              (s) =>
+                s.node.review_source?.job_id === node.id &&
+                s.node.review_source.connection_id === link.id,
+            )
+            .map((s) => (
+              <button type="button" key={s.key} className="nextQuery85" onClick={() => choose(s.key)}>
+                <Link2 size={15} />
+                <span>
+                  <small>{s.node.review_source.label || '조회 결과'} · 담당자에게 표시</small>
+                  <b>
+                    {s.no} {s.title}
+                  </b>
+                </span>
+                <ChevronRight size={14} />
+              </button>
+            ))}
+        {section === 'forward' && existing && !isolated && !node.local_result && fields.length > 0 && (
+          <Forward {...{ fields, node, link, step, model, result, navigate, deliver, procedure }} />
         )}
       </div>
       {draft ? (
@@ -879,14 +1245,16 @@ export function Lookup({
           </Btn>
         </div>
       ) : (
-        <Btn
-          className="flat tinted"
-          icon={Plus}
-          disabled={choices.length >= 16}
-          onClick={() => openPicker(node.id)}
-        >
-          API 추가
-        </Btn>
+        !isolated && (
+          <Btn
+            className="flat tinted"
+            icon={Plus}
+            disabled={choices.length >= 16}
+            onClick={() => openPicker(node.id)}
+          >
+            API 추가
+          </Btn>
+        )
       )}
     </div>
   )

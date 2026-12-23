@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { SavedOutput84 } from './Quick84.jsx'
+import { Status83 } from './Outcome83.jsx'
+import { Timeline, ActualPath, VerdictBadge } from './Clarity.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -16,6 +19,8 @@ import { CheckLine, Empty, JobIcon, SearchBox, Select, State, Tabs, useWork } fr
 import { Endpoint } from './Flow.jsx'
 
 function runProgress(run) {
+  if (run.unit84?.kind === 'api') return '이 API만 조회'
+  if (run.unit84) return run.completed + ' / ' + run.total + '개 작업 완료'
   if (!run.total) return '수행 대상 없음'
   return (
     run.completed +
@@ -35,6 +40,10 @@ function Record({ run }) {
     record.jobs.find((item) => item.status === 'review_required') ||
     record.jobs.find((item) => item.current_attempt) ||
     record.jobs[0]
+  const usedApi84 =
+    record.unit84?.kind === 'api'
+      ? job?.uses?.find((c) => c.api.connection_id === record.unit84.connectionId)?.op
+      : job?.op
   const attempts = record.attempts.filter((a) => a.job_id === job?.id)
   const focus = selected || attempts.find((item) => item.id === job?.current_attempt) || attempts.at(-1)
   const graph = useMemo(() => actual(record), [record])
@@ -71,12 +80,40 @@ function Record({ run }) {
       </Header>
       <div className="receiptHead">
         <div className="row wrap">
-          <State value={run.status} />
+          <Status83 run={run} />
+          {run.unit84 && (
+            <strong className="unitScope84">
+              {run.unit84.label} · {run.unit84.title}
+            </strong>
+          )}
           <small>
             {run.system_id} · {run.factory_name || '시스템 전체'} · {date(run.created_at)} 시작 ·{' '}
             {date(run.closed_at || run.updated_at)} 종료
           </small>
           <span className="grow" />
+          {proc?.byId?.has(job?.id) && (
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                launch({
+                  kind: 'edit',
+                  systemId: run.system_id,
+                  workflowId: run.workflow_id,
+                  jobId: job.id,
+                  origin83:
+                    '게시 ' +
+                    run.version +
+                    '판 · ' +
+                    job.name +
+                    ' · ' +
+                    (run.outcome?.reason || run.outcome?.label || '수행 기록'),
+                })
+              }
+            >
+              <History size={14} />이 작업 개선
+            </button>
+          )}
           {run.published && (
             <button className="link" onClick={() => guide(proc, proc.byId.get(job?.id), true)}>
               <BookOpenText size={14} />
@@ -86,9 +123,23 @@ function Record({ run }) {
         </div>
         <h2>{title}</h2>
         <small>
-          실행 {run.id} · {runProgress(run)}
+          게시 {run.version}판 · 실행 {run.id} · {runProgress(run)}
           {!run.published ? ' · 이전 게시본' : ''}
         </small>
+        {run.outcome?.reason && (
+          <div className={'why83 ' + (run.outcome.state === 'incomplete' ? 'warn83' : '')}>
+            <span>
+              {run.outcome.reason}
+              {run.outcome.recovered ? ' · ' + run.outcome.recovered : ''}
+            </span>
+            {record.byId.has(run.outcome.source) && (
+              <button className="link" onClick={() => choose(record.byId.get(run.outcome.source))}>
+                근거 보기
+              </button>
+            )}
+          </div>
+        )}
+        {!route.diagram && <ActualPath record={record} choose={choose} />}
       </div>
       {route.diagram ? (
         <div className="drawing">
@@ -119,9 +170,25 @@ function Record({ run }) {
                   <strong>
                     {item.no} {item.name}
                   </strong>
-                  <small>{item.stage}</small>
+                  <small>
+                    {item.verdicts?.length > 1
+                      ? item.verdicts.map((d) => d.label).join(' → ')
+                      : item.stage}
+                  </small>
                 </span>
-                <State value={item.status} />
+                {item.verdicts?.length === 1 ? (
+                  <VerdictBadge event={item.verdicts[0]} />
+                ) : item.verdicts?.length > 1 ? (
+                  <small>{item.verdicts.length}회 판정</small>
+                ) : (
+                  <>
+                    {run.unit84?.kind === 'api' && item.status === 'completed' ? (
+                      <small>API만 조회</small>
+                    ) : (
+                      <State value={item.status} />
+                    )}
+                  </>
+                )}
               </button>
             ))}
           </div>
@@ -138,7 +205,17 @@ function Record({ run }) {
                 <h3>
                   {job.no} {job.name}
                 </h3>
-                <State value={job.status} />
+                {job.verdicts?.length ? (
+                  <VerdictBadge event={job.verdicts.at(-1)} />
+                ) : (
+                  <>
+                    {run.unit84?.kind === 'api' && job.status === 'completed' ? (
+                      <small>API만 조회</small>
+                    ) : (
+                      <State value={job.status} />
+                    )}
+                  </>
+                )}
                 <span className="grow" />
                 <button
                   className="btn primary"
@@ -158,80 +235,127 @@ function Record({ run }) {
                   <ArrowUpRight size={14} />
                 </button>
               </div>
-              {job.op && (
+              {focus?.outputs84?.length > 0 && <SavedOutput84 calls={focus.outputs84} />}
+              {focus?.inputs83?.length > 0 && (
+                <div className="inputs83">
+                  <b>이때 사용한 값</b>
+                  {focus.inputs83.map((i, n) => (
+                    <div key={n}>
+                      <strong>
+                        {i.name} · {i.value}
+                      </strong>
+                      <small>
+                        {i.api} · {i.label}
+                        {i.from ? ' · ' + i.from : ''}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {usedApi84 && (
                 <div className="row wrap">
                   <strong>
-                    {job.op.name} · {job.op.version}판
+                    {usedApi84.name} · {usedApi84.version}판
                   </strong>
-                  <Endpoint op={job.op} />
+                  <Endpoint op={usedApi84} />
                 </div>
               )}
               {job.instructions && <p className="instructions">{job.instructions}</p>}
               <CheckLine job={job} />
-              <h4>실행 시도 {attempts.length}건</h4>
+              <Timeline items={job.verdicts} />
+              {job.chosen?.to && (
+                <div className="nextHistory82">
+                  <span>선택 경로 · {job.chosen.caption}</span>
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => choose(record.byId.get(job.chosen.to))}
+                  >
+                    {record.byId.get(job.chosen.to)?.name}
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              )}
+              <h4>
+                {job.verdicts?.length && !job.op ? '판정 기록' : '실행 시도'} {attempts.length}건
+              </h4>
               {focus ? (
                 <>
                   <div className="attempts">
-                    {attempts.map((a) => (
-                      <button key={a.id} aria-pressed={a === focus} onClick={() => choose(job, a)}>
-                        <span>
-                          {a.number}차{a.id === job.current_attempt ? ' · 현재' : ''}
-                        </span>
-                        <small>{date(a.created_at)}</small>
-                        <State value={a.status} />
-                      </button>
-                    ))}
+                    {[...attempts]
+                      .sort((a, b) => a.number - b.number)
+                      .map((a) => (
+                        <button key={a.id} aria-pressed={a === focus} onClick={() => choose(job, a)}>
+                          <span>
+                            {a.number}차{a.id === job.current_attempt ? ' · 현재' : ''}
+                          </span>
+                          <small>{date(a.created_at)}</small>
+                          {a.verdicts?.length ? (
+                            <VerdictBadge event={a.verdicts.at(-1)} />
+                          ) : (
+                            <span>
+                              {a.call_count > 0 && <small>조회 {a.call_count}회 </small>}
+                              <State value={a.status} />
+                            </span>
+                          )}
+                        </button>
+                      ))}
                   </div>
-                  <h4>{focus.number}차에 사용한 입력 출처</h4>
-                  {revised && (
-                    <p className="priorChange">
-                      선행 작업이 다시 실행됐습니다. 아래에는 이 시도에서 사용한 당시의 출처가 표시됩니다.
-                    </p>
-                  )}
-                  {focus.restricted ? (
-                    <p>현재 계정으로 원본 근거를 확인할 수 없습니다.</p>
-                  ) : (
+                  {job.op && (
                     <>
-                      {prior.map(({ from, link }) => (
-                        <button
-                          key={link.dest.name}
-                          className="jump receiptIn"
-                          onClick={() => choose(link.from, from)}
-                        >
-                          <History size={16} />
-                          <span>
-                            <strong>
-                              {link.from.no} {link.from.name} · {from.number}차
-                            </strong>
-                            <small>
-                              {link.origin.label} ({link.origin.path}) → {link.dest.label} (
-                              {link.dest.name})
-                            </small>
-                          </span>
-                          <ChevronRight size={15} />
-                        </button>
-                      ))}
-                      {!prior.length && <p>이 시도에서 확인할 수 있는 선행 결과 참조가 없습니다.</p>}
-                      <h4>이 결과를 사용한 시도</h4>
-                      {later.map(({ to, link }) => (
-                        <button
-                          key={JSON.stringify([to.id, link.dest.name])}
-                          className="jump receiptOut"
-                          onClick={() => choose(link.to, to)}
-                        >
-                          <CircleCheck size={16} />
-                          <span>
-                            <strong>
-                              {link.to.no} {link.to.name} · {to.number}차
-                            </strong>
-                            <small>
-                              {link.origin.label} → {link.dest.label}
-                            </small>
-                          </span>
-                          <ChevronRight size={15} />
-                        </button>
-                      ))}
-                      {!later.length && <p>이 시도의 결과를 사용한 후속 시도가 확인되지 않습니다.</p>}
+                      <h4>{focus.number}차에 사용한 입력 출처</h4>
+                      {revised && (
+                        <p className="priorChange">
+                          선행 작업이 다시 실행됐습니다. 아래에는 이 시도에서 사용한 당시의 출처가
+                          표시됩니다.
+                        </p>
+                      )}
+                      {focus.restricted ? (
+                        <p>현재 계정으로 원본 근거를 확인할 수 없습니다.</p>
+                      ) : (
+                        <>
+                          {prior.map(({ from, link }) => (
+                            <button
+                              key={link.dest.name}
+                              className="jump receiptIn"
+                              onClick={() => choose(link.from, from)}
+                            >
+                              <History size={16} />
+                              <span>
+                                <strong>
+                                  {link.from.no} {link.from.name} · {from.number}차
+                                </strong>
+                                <small>
+                                  {link.origin.label} ({link.origin.path}) → {link.dest.label} (
+                                  {link.dest.name})
+                                </small>
+                              </span>
+                              <ChevronRight size={15} />
+                            </button>
+                          ))}
+                          {!prior.length && <p>이 시도에서 확인할 수 있는 선행 결과 참조가 없습니다.</p>}
+                          <h4>이 결과를 사용한 시도</h4>
+                          {later.map(({ to, link }) => (
+                            <button
+                              key={JSON.stringify([to.id, link.dest.name])}
+                              className="jump receiptOut"
+                              onClick={() => choose(link.to, to)}
+                            >
+                              <CircleCheck size={16} />
+                              <span>
+                                <strong>
+                                  {link.to.no} {link.to.name} · {to.number}차
+                                </strong>
+                                <small>
+                                  {link.origin.label} → {link.dest.label}
+                                </small>
+                              </span>
+                              <ChevronRight size={15} />
+                            </button>
+                          ))}
+                          {!later.length && <p>이 시도의 결과를 사용한 후속 시도가 확인되지 않습니다.</p>}
+                        </>
+                      )}
                     </>
                   )}
                 </>
@@ -258,7 +382,15 @@ export default function Records() {
     (run) =>
       (!route.id ||
         (run.workflow_id === route.id && (!route.version || run.version === route.version))) &&
-      findText(query, run.id, run.name, run.factory_name, run.system_id),
+      findText(
+        query,
+        run.id,
+        run.name,
+        run.factory_name,
+        run.system_id,
+        run.unit84?.title,
+        run.unit84?.label,
+      ),
   )
   const completed = records.filter((r) => r.status === 'completed').length
   const rows = tab === 'all' ? records : records.filter((r) => r.status === tab)
@@ -279,7 +411,7 @@ export default function Records() {
             <h2>{route.id ? data.byId.get(route.id)?.name || '선택한 절차' : '업무 수행 이력'}</h2>
             <p>
               {route.id && route.version ? '게시 ' + route.version + '판 · ' : ''}
-              완료하거나 취소한 회차의 작업 결과와 입력 출처를 확인하세요.
+              종료한 회차의 업무 결과와 판단 근거를 확인하세요.
             </p>
           </div>
           <SearchBox primary value={query} change={set} placeholder="절차, 공장, 실행 번호 검색" />
@@ -290,7 +422,7 @@ export default function Records() {
           change={change}
           items={[
             ['all', '전체', records.length],
-            ['completed', '완료', completed],
+            ['completed', '종료', completed],
             ['cancelled', '취소', records.length - completed],
           ]}
         />
@@ -314,6 +446,11 @@ export default function Records() {
                 </span>
                 <span>
                   <b>{run.name}</b>
+                  {run.unit84 && (
+                    <small className="unitScope84" title={run.unit84.title}>
+                      {run.unit84.label} · {run.unit84.title}
+                    </small>
+                  )}
                   <small title={run.id}>
                     게시 {run.version}판 · 실행 {run.id.slice(0, 8)}
                     {!run.published ? ' · 이전 게시본' : ''}
@@ -328,7 +465,7 @@ export default function Records() {
                 {date(run.closed_at || run.updated_at)}
                 <small className="runProgress">{runProgress(run)}</small>
               </span>
-              <State value={run.status} />
+              <Status83 run={run} />
               <ChevronRight size={15} />
             </button>
           ))}

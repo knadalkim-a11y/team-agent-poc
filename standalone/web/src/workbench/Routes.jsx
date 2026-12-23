@@ -1,3 +1,4 @@
+import { StageRun84, JobRun84, ApiRun84, Mark84 } from '../Quick84.jsx'
 import { useEffect, useState, useRef } from 'react'
 import {
   Braces,
@@ -50,7 +51,7 @@ function stageTitle(p, k, flow) {
   const f = jobOf(p, k)
   return String(f.stage).padStart(2, '0') + ' ' + flow.stages[f.stage - 1].name
 }
-function Heading({ p, k, flow, testStage, back, current, select }) {
+function Heading({ p, k, flow, testStage, back, current, select, unit84 }) {
   const active = jobOf(p, current)?.stage || 1,
     reach = graphReachable(p)
   return (
@@ -72,18 +73,27 @@ function Heading({ p, k, flow, testStage, back, current, select }) {
                 disabled={!entry}
                 key={i}
                 type="button"
-                onClick={() => entry && select(entry.key)}
+                onClick={(e) =>
+                  entry &&
+                  (unit84 ? unit84.open({ kind: 'stage', key: entry.key }, e) : select(entry.key))
+                }
+                title={unit84 ? s.name + ' · 단계 입력과 실행' : undefined}
                 aria-current={active === i + 1 ? 'step' : undefined}
               >
                 {i > 0 && <ChevronRight size={14} />}
                 <span>{String(i + 1).padStart(2, '0')}</span>
                 {s.name}
+                {unit84 && <span className="visuallyHidden">단계 실행</span>}
+                {unit84 && (
+                  <Play className="stageIcon84" size={11} strokeWidth={1.5} aria-hidden="true" />
+                )}
               </button>
             )
           })}
         </div>
       )}
       <i />
+      {unit84 && <StageRun84 unit={unit84} k={current} />}
       {testStage && (
         <TextBtn className="stagePlay78" icon={Play} onClick={() => testStage(current)}>
           {active}단계 시험
@@ -102,7 +112,8 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
   const sym = it?.icon || (manual ? ShieldCheck : file || isTable ? FileSpreadsheet : Braces)
   const labels = fieldsFor(p, k).map((f) => f.label)
   const issue = issueFor(p, k)
-  const tap = () => select(k)
+  const unit = ctx.unit84
+  const tap = (e) => (unit ? unit.open({ kind: 'job', key: k }, e) : select(k))
   const input = job.restricted
     ? '조회 권한 필요'
     : shortList(
@@ -128,6 +139,9 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
       data-task={k}
       className={cls(
         'block78',
+        unit && 'actionable84',
+        unit?.target && unit.activeKey === k && 'activeBlock84',
+        unit?.marks.has(k) && 'executed84',
         hub && 'hub78',
         manual && 'human78',
         k === current && 'selected78',
@@ -155,8 +169,8 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
             <small>{job.no}</small>
             <b>{job.title}</b>
           </span>
-          {ctx.status?.(k)}
-          {hub && (
+          {unit?.marks.has(k) ? <Mark84 unit={unit} k={k} /> : ctx.status?.(k)}
+          {hub && !unit && (
             <span className="kind78">
               {manual ? '담당자' : file ? '파일' : isTable ? '결과표' : 'API'}
             </span>
@@ -184,7 +198,14 @@ function Task({ ctx, k, hub = false, illuminated = false, dim = false, trail = f
           </span>
         )}
       </button>
-      {iconBtn}
+      {unit ? (
+        <>
+          <JobRun84 unit={unit} k={k} />
+          <ApiRun84 unit={unit} k={k} compact={collapsed} />
+        </>
+      ) : (
+        iconBtn
+      )}
     </div>
   )
 }
@@ -201,28 +222,35 @@ function Stop({ ctx, k, text = '여기서 종료', quiet = false }) {
     </button>
   )
 }
+const multiTransfer = (v) => !v || v.total > 1
 function DataLine({ ctx, k, to, usable, compact = false }) {
   const { p, links, select } = ctx
   if (!links || !usable || to === STOP) return null
   const fields = transfer(p, k, to),
     fallback = '별도 입력 사용'
+  if (p.published && !fields.length) return null
+  const edge = p.published
+    ? jobOf(p, k).node.outcomes?.find((o) => o.to === to && o.transfers?.length)
+    : null
+  const hint = edge?.transfers?.[0]?.hint
+  const suffix = edge && multiTransfer(hint) ? ' · ' + (edge.onlyMatches ? '일치만' : '전체') : ''
   return (
     <button
       type="button"
       className={cls('field78', !fields.length && 'mutedTransfer78', compact && 'tinyField78')}
       aria-label={
-        (fields.length ? shortList(fields, compact ? 1 : 2) : '전달 안 함') +
+        (fields.length ? shortList(fields, compact ? 1 : 2) + suffix : '전달 안 함') +
         ' · ' +
         jobName(p, k) +
         '에서 ' +
         jobName(p, to) +
         (p.published ? '로 전달 보기' : '로 전달 설정')
       }
-      onClick={() => select(k, 'data')}
+      onClick={() => select(k, 'data', { to })}
       title={fields.length ? fields.join(' · ') + ' 전달' : fallback || '결과 전달 안 함'}
     >
       {fields.length ? <Link2 size={13} /> : <Unlink size={13} />}
-      {fields.length ? shortList(fields, compact ? 1 : 2) : '전달 안 함'}
+      {fields.length ? shortList(fields, compact ? 1 : 2) + suffix : '전달 안 함'}
     </button>
   )
 }
@@ -266,7 +294,12 @@ function RouteLabel({ ctx, k, edge, active, merged = false }) {
   return (
     <button
       type="button"
-      onClick={() => ctx.select(k, 'path')}
+      onClick={() =>
+        ctx.select(k, 'path', {
+          to: edge.to,
+          label: edge.text === '결과 없음 · 호출 실패' ? null : edge.text,
+        })
+      }
       className={cls('routeTag78', color(edge), active && 'hit78', merged && 'combined78')}
       title={edge.text + ' → ' + targetTitle(ctx.p, edge.to)}
       aria-label={
@@ -300,7 +333,7 @@ function Line({ ctx, k, to, ok = true, silent = false, condition, glow }) {
       {!silent && (
         <div className="pipeNote78">
           {condition && (
-            <button type="button" onClick={() => ctx.select(k, 'path')}>
+            <button type="button" onClick={() => ctx.select(k, 'path', { to })}>
               {condition}
             </button>
           )}
@@ -520,8 +553,22 @@ export function RouteCanvas(props) {
     groups = grouped(p, k)
   const withPreview = groups.length > 1
   const ctx = { ...props, setHub, rootTargets: groups.map((g) => g.to) }
+  const receipt = props.unit84?.marks.get(k)?.receipt
+  const selectedRoute =
+    withPreview && receipt && !receipt.incomplete
+      ? stepsOut(p, k).find((e) =>
+          receipt.via === 'match'
+            ? e.id === 'match' + receipt.rule
+            : e.kind === ({ next: 'ok', otherwise: 'other' }[receipt.via] || receipt.via),
+        )
+      : null
   const choice =
-    withPreview && scenario && !issueFor(p, k) ? stepsOut(p, k).find((e) => e.id === scenario) : null
+    withPreview && scenario && !issueFor(p, k)
+      ? stepsOut(p, k).find((e) => e.id === scenario)
+      : selectedRoute
+  useEffect(() => {
+    setScenario('')
+  }, [props.unit84?.packet?.run?.revision, props.unit84?.packet?.run?.id, props.unit84?.revision])
   // The published graph is refreshed on a timer. Its destinations stay
   // fixed until Guide mounts a new publication. An edit can change them now.
   const draft = p.published ? null : p
@@ -564,7 +611,10 @@ export function RouteCanvas(props) {
   }
   const secondary = current !== k
   return (
-    <section className="canvas-area canvas77 branchBoard78" aria-label="작업 흐름">
+    <section
+      className={cls('canvas-area canvas77 branchBoard78', props.unit84 && 'quickGraph84')}
+      aria-label="작업 흐름"
+    >
       <div className="strip canvas-bar">
         {toggleLeft && (
           <IconBtn
@@ -620,7 +670,7 @@ export function RouteCanvas(props) {
           <Fork ctx={ctx} k={k} groups={groups} choice={choice} />
         </div>
       </div>
-      {withPreview && (
+      {withPreview && !props.unit84?.packet && (
         <MapTest ctx={ctx} k={k} choice={choice} scenario={scenario} setScenario={setScenario} />
       )}
       <div className="legend78">
@@ -633,7 +683,11 @@ export function RouteCanvas(props) {
           실행 조건
         </button>
         {links && (
-          <button className="keyData78" type="button" onClick={() => select(k, 'data')}>
+          <button
+            className="keyData78"
+            type="button"
+            onClick={() => select(k, 'data', { to: choice?.to || groups.find((g) => g.normal)?.to })}
+          >
             <Link2 size={15} />
             데이터 전달
           </button>

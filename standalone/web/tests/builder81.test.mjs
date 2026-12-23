@@ -1,3 +1,6 @@
+import { outcomeOf } from '../src/facts83.js'
+import { canJoin84, decisions84, openPlan84, plan84, priorValue84, validate84 } from '../src/unit84.js'
+import { runSelection, presentRecord, presentRun } from '../src/run86.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { appendNode, blank, choiceInputs, nextReadId, outline, readSequence } from '../src/actions.js'
@@ -292,4 +295,278 @@ test('Only a matching live checkpoint can resume the second API, retries start a
   assert.equal(next('review_required', { result_stale: true }), 'source')
   for (const status of ['unknown', 'running', 'excluded', 'completed', 'waiting_confirmation'])
     assert.equal(next(status), '')
+})
+
+test('86 selects one entry, one job or one pinned connection without borrowing live inputs', () => {
+  const { d, left, middle, right, finish } = setup()
+  const p = openPlan84(d, catalog)
+  const pick = { kind: 'api', key: left.id, connectionId: 'detail' }
+  const api = plan84(p, pick)
+  assert.deepEqual(api.unit.keys, [left.id])
+  assert.deepEqual(
+    api.calls.map((x) => x.l.id),
+    ['detail'],
+  )
+  assert.equal(api.fields.length, 1)
+  const field = api.fields[0]
+  assert.equal(field.sourceLink, 'source')
+  assert.equal(api.values[field.id], '')
+  assert.ok(validate84(api, api.values))
+  assert.equal(validate84(api, { [field.id]: 'TRIAL-CODE' }), '')
+  assert.equal(priorValue84(field, { run: { status: 'completed', trial: true } }), null)
+  const job = plan84(p, { kind: 'job', key: left.id })
+  assert.equal(job.calls.length, 2)
+  assert.deepEqual(job.fields, [])
+  const stage = plan84(p, { kind: 'stage', key: left.id, entry: middle.id })
+  assert.deepEqual(stage.unit.keys, [middle.id])
+  assert.deepEqual(
+    stage.entries.map((j) => j.key),
+    [left.id, middle.id, right.id],
+  )
+  assert.ok(!stage.unit.keys.includes(finish.id))
+  assert.throws(() => plan84(p, { ...pick, connectionId: 'deleted' }))
+})
+
+test('86 follows the server revision, sends only the selected next API, never restarts the procedure', async () => {
+  const { d, left, finish } = setup()
+  const p = openPlan84(d, catalog)
+  const pick = { kind: 'api', key: left.id, connectionId: 'detail' }
+  let live = {
+    id: 'r',
+    workflow_id: 'w',
+    definition: d,
+    status: 'open',
+    version: 4,
+    revision: 22,
+    can_write: true,
+    inputs: {},
+    path: { current: left.id, receipts: [] },
+    jobs: { [left.id]: { status: 'api_pending', current_attempt: 'first', can_execute: true } },
+    attempts: [
+      {
+        id: 'first',
+        job_id: left.id,
+        result: {
+          next_connection_id: 'detail',
+          connections: [{ id: 'source', status: 'succeeded', items: [{ row: { code: 'EQ-57' } }] }],
+        },
+      },
+    ],
+  }
+  assert.ok(canJoin84(p, pick, live))
+  assert.equal(canJoin84(p, { ...pick, connectionId: 'source' }, live), false)
+  const commands = []
+  const bridge = {
+    inspect: async () => ({ run: live }),
+    submit: async (body) => {
+      commands.push(body)
+      live = {
+        ...live,
+        revision: 23,
+        path: { current: finish.id, receipts: [{ job_id: left.id, via: 'next', to: finish.id }] },
+        jobs: { ...live.jobs, [left.id]: { status: 'completed' } },
+        attempts: [...live.attempts, { id: 'second', job_id: left.id }],
+      }
+    },
+  }
+  const request = { workflow_id: 'w', version: 4, revision: 22, run_id: 'r', pick, inputs: {} }
+  await assert.rejects(() => runSelection(bridge, { p }, { ...request, revision: 21 }))
+  await assert.rejects(() =>
+    runSelection(bridge, { p }, { ...request, pick: { ...pick, connectionId: 'source' } }),
+  )
+  assert.equal(commands.length, 0)
+  const result = await runSelection(bridge, { p }, request)
+  assert.deepEqual(commands, [
+    {
+      action: 'execute_job',
+      job_id: left.id,
+      connection_id: 'detail',
+      run_id: 'r',
+      expected_revision: 22,
+    },
+  ])
+  assert.equal(result.run.path.current, finish.id)
+  assert.ok(result.full)
+  await assert.rejects(() => runSelection(bridge, { p }, request))
+  assert.equal(commands.length, 1)
+})
+
+test('86 does not copy restricted evidence or prepare an automatic retry', async () => {
+  const { d, first } = setup(),
+    p = openPlan84(d, catalog)
+  const run = {
+    id: 'r',
+    workflow_id: 'w',
+    definition: d,
+    status: 'open',
+    version: 1,
+    revision: 1,
+    can_write: true,
+    inputs: {},
+    path: { current: first.id, receipts: [] },
+    jobs: { [first.id]: { can_execute: true, status: 'pending' } },
+    attempts: [],
+  }
+  const calls = []
+  const result = await runSelection(
+    {
+      inspect: async () => ({ run }),
+      submit: async (body) => {
+        calls.push(body)
+        throw Error('접속 중단')
+      },
+    },
+    { p },
+    {
+      workflow_id: 'w',
+      version: 1,
+      revision: 1,
+      run_id: 'r',
+      pick: { kind: 'job', key: first.id },
+      inputs: {},
+    },
+  )
+  assert.equal(result.issue, '접속 중단')
+  assert.ok(result.paused)
+  assert.equal(calls.length, 1)
+  const hidden = {
+    id: 'hidden',
+    job_id: first.id,
+    evidence_access: 'denied',
+    result: { connections: [{ name: 'SECRET' }] },
+  }
+  const record = { id: run.id, stages: [{ jobs: [{ id: first.id }] }], attempts: [{ id: hidden.id }] }
+  presentRecord(record, presentRun({ ...run, attempts: [hidden] }))
+  assert.equal(JSON.stringify(record).includes('SECRET'), false)
+  assert.equal(record.attempts[0].inputs83, undefined)
+})
+
+test('whole-job handoff never invents a checklist from inactive legacy settings', () => {
+  const node = {
+    id: 'manual',
+    mode: 'human',
+    result_block: 'human_confirm',
+    confirmation_items: [{ id: 'old' }],
+  }
+  const run = {
+    definition: { nodes: { manual: node } },
+    path: { current: 'manual' },
+    jobs: { manual: {} },
+    attempts: [],
+  }
+  assert.deepEqual(decisions84(run).checks, [])
+  node.result_block = 'checklist'
+  assert.deepEqual(decisions84(run).checks, node.confirmation_items)
+})
+test('completion of a dependency workflow follows confirmed progress without fake route receipts', () => {
+  const r = {
+    definition: { name: '교대 점검' },
+    status: 'open',
+    progress: { remaining: 0, total: 2, completed: 2 },
+  }
+  assert.equal(outcomeOf(r).state, 'completed')
+  assert.equal(outcomeOf({ ...r, progress: { remaining: 1, completed: 1, total: 2 } }).state, 'open')
+  assert.equal(
+    outcomeOf({ ...r, progress: { remaining: 0, completed: 1, total: 2, confirmed_partial: 1 } }).state,
+    'completed',
+  )
+  assert.equal(outcomeOf({ ...r, status: 'cancelled' }).state, 'cancelled')
+  assert.equal(outcomeOf({ ...r, path: { receipts: [] } }).state, 'incomplete')
+  assert.equal(
+    outcomeOf({ ...r, progress: null, jobs: { a: { status: 'completed' }, b: { status: 'excluded' } } })
+      .state,
+    'completed',
+  )
+})
+test('native choices in an isolated job retain identifiers, names and numeric zero', () => {
+  const { d, finish } = setup()
+  finish.inputs = [
+    {
+      id: 'shift',
+      label: '근무조',
+      type: 'single',
+      options: ['day', 'night', { id: 0, name: '지정 안 함' }],
+      required: true,
+    },
+  ]
+  const pick = { kind: 'job', key: finish.id }
+  const plan = plan84(openPlan84(d, catalog), pick)
+  const f = plan.fields.find((x) => x.id === 'shift')
+  assert.deepEqual(
+    f.options.map((o) => o.id),
+    ['day', 'night', 0],
+  )
+  assert.equal(f.options[2].name, '지정 안 함')
+  assert.equal(validate84(plan, { shift: 'day' }), '')
+  assert.equal(validate84(plan, { shift: 0 }), '')
+  assert.ok(validate84(plan, { shift: 'old' }))
+})
+
+test('redacting a private result does not turn a missed inspection into a success', () => {
+  const example = () => ({
+    status: 'completed',
+    jobs: { lookup: {} },
+    attempts: [{ id: 'secret', job_id: 'lookup', evidence_access: 'denied' }],
+    definition: { name: '설비 점검', nodes: { lookup: { name: '조회' } } },
+    path: { receipts: [{ job_id: 'lookup', attempt_id: 'secret', via: 'private' }] },
+  })
+  for (const problem of [{ problem: '조회 0건' }, { unresolved: true }]) {
+    const r = example()
+    Object.assign(r.path.receipts[0], problem)
+    const redacted = presentRun(r)
+    assert.equal(redacted.outcome.state, 'incomplete')
+    assert.equal(redacted.outcome.label, '미점검')
+    assert.equal(redacted.outcome.pending, true)
+    assert.ok(!JSON.stringify(redacted).includes('조회 0건'))
+    assert.deepEqual(presentRun(redacted).outcome, redacted.outcome)
+  }
+  const success = example()
+  assert.equal(presentRun(success).outcome.state, 'completed')
+  const resolved = example()
+  Object.assign(resolved.path.receipts[0], { problem: '조회 0건', resolved_by: 'other' })
+  assert.equal(presentRun(resolved).outcome.state, 'recovered')
+  assert.ok(!JSON.stringify(resolved).includes('조회 0건'))
+})
+
+test('the editor identifies a conflicting verdict and offers the local remedy before publication', () => {
+  const { d, middle, right, finish, first } = setup()
+  const custom = [{ id: 'custom', label: '검수 완료', status: 'completed' }]
+  middle.route = {
+    mode: 'branch',
+    judge: true,
+    rules: [
+      {
+        field: '@verdict',
+        op: 'eq',
+        match: 'any',
+        value: 'action_required',
+        caption: '조치',
+        to: right.id,
+      },
+    ],
+    otherwise: finish.id,
+    otherCaption: '인계',
+  }
+  const checks = () =>
+    pathIssues(view(d), false, custom).filter((x) => x.message.includes('사용자 정의 판정'))
+  assert.deepEqual(
+    checks().map((x) => x.id),
+    [middle.id],
+  )
+  assert.match(checks()[0].message, /다음 작업/)
+  middle.judgments = []
+  assert.deepEqual(checks(), [])
+  finish.review_source = {
+    job_id: first.id,
+    connection_id: 'status',
+    field: 'state',
+    whenMissing: 'note',
+  }
+  assert.deepEqual(
+    checks().map((x) => x.id),
+    [finish.id],
+  )
+  assert.match(checks()[0].message, /결과가 있을 때만 표시/)
+  finish.review_source.whenMissing = 'skip'
+  assert.deepEqual(checks(), [])
 })

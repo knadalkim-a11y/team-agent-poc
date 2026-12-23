@@ -1,8 +1,12 @@
+import { Receivers86 } from '../Delivery86.jsx'
+import { useState, useRef, useLayoutEffect } from 'react'
+import { GroupTitle85 } from '../Inspector85.jsx'
 import {
   ArrowUp,
   ArrowDown,
   Plus,
   ChevronRight,
+  ChevronDown,
   GitBranch,
   Link2,
   RotateCcw,
@@ -18,10 +22,11 @@ import {
   Paperclip,
 } from 'lucide-react'
 import { IconBtn, Select, Toggle, cls } from './Controls.jsx'
-import { TextBtn, Cap, Tabs } from './Parts.jsx'
+import { TextBtn, Cap } from './Parts.jsx'
 import {
   jobOf,
   jobName,
+  conditionLabel,
   policy,
   predicates,
   operators,
@@ -51,18 +56,30 @@ const rowsGroup = [
   ['any', '한 건이라도'],
   ['all', '모든 결과가'],
 ]
-function Rule({ p, k, s, rule: r, index: i, write }) {
+function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
   const fields = predicates(p, k)
   const f = fields.find((t) => t.key === r.field),
     numeric = ['integer', 'number'].includes(f?.type),
     many = multiRows(p, k)
   const touched = s.rules.length > 1
   const setRules = (arr) => write({ rules: arr })
-  const change = (part) => setRules(s.rules.map((a, j) => (i === j ? { ...r, ...part } : a)))
+  const change = (part) =>
+    setRules(
+      s.rules.map((a, j) =>
+        i === j
+          ? {
+              ...r,
+              ...(['field', 'op', 'value', 'match'].some((v) => v in part) ? { caption: '' } : {}),
+              ...part,
+            }
+          : a,
+      ),
+    )
   const move = (offset) => {
     const a = [...s.rules]
     a.splice(i, 1)
     a.splice(i + offset, 0, r)
+    focusItem(i + offset)
     setRules(a)
   }
   const changeField = (field) => change({ ...makeCondition(p, k, field, i), match: r.match, to: r.to })
@@ -75,82 +92,135 @@ function Rule({ p, k, s, rule: r, index: i, write }) {
         ]
       : []
   const setOptions = values.length > 0 && ['eq', 'neq'].includes(r.op)
+  const ref = useRef(null)
+  const raw = conditionLabel({ ...r, caption: '' }, p, k)
+  const dest = jobName(p, r.to)
+  useLayoutEffect(() => {
+    if (opened) ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [opened])
   return (
-    <div className="ruleRow78">
-      <div className="orderLine78">
-        <b>{name}</b>
-        {many && r.field !== '' && (
-          <Select
-            className="allAny78"
-            label={name + ' 적용 범위'}
-            options={rowsGroup}
-            value={r.match}
-            onChange={(match) => change({ match })}
-          />
-        )}
-        <div className="fill" />
-        {touched && (
-          <>
-            <IconBtn small icon={ArrowUp} disabled={!i} label={name + ' 위로'} onClick={() => move(-1)} />
-            <IconBtn
-              small
-              icon={ArrowDown}
-              disabled={i === s.rules.length - 1}
-              label={name + ' 아래로'}
-              onClick={() => move(1)}
+    <details className="rule85" open={opened}>
+      <summary
+        ref={ref}
+        aria-description={name + ' 편집'}
+        aria-expanded={opened}
+        onClick={(e) => {
+          e.preventDefault()
+          focusItem(opened ? -1 : i)
+        }}
+      >
+        <span className="seqNum85">{i + 1}</span>
+        <span>
+          <b>{r.caption?.trim() || raw}</b>
+          {r.caption?.trim() && r.caption.trim() !== raw && <small>{raw}</small>}
+          <span className="routeTarget85">
+            <CornerDownRight size={14} aria-hidden="true" />
+            {dest}
+          </span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <div className="ruleRow78">
+        <div className="orderLine78">
+          <b>비교 조건</b>
+          {many && r.field !== '' && (
+            <Select
+              className="allAny78"
+              label={name + ' 적용 범위'}
+              options={rowsGroup}
+              value={r.match}
+              onChange={(match) => change({ match })}
             />
-            <IconBtn
-              small
-              icon={Trash2}
-              label={name + ' 삭제'}
-              onClick={() => setRules(s.rules.filter((_, j) => j !== i))}
-            />
-          </>
-        )}
-      </div>
-      <div className="compare78">
-        <Select
-          label={name + ' 결과 항목'}
-          value={f?.key ?? '__missing__'}
-          options={[
-            ...(!f ? [['__missing__', '결과 선택', true]] : []),
-            ...fields.map((x) => [x.key, x.label]),
-          ]}
-          onChange={changeField}
-        />
-        <Select
-          label={name + ' 비교'}
-          value={r.op}
-          options={operators(f)}
-          onChange={(op) => change({ op })}
-        />
-        {setOptions ? (
+          )}
+          <div className="fill" />
+          {touched && (
+            <>
+              <IconBtn
+                small
+                icon={ArrowUp}
+                disabled={!i}
+                label={name + ' 위로'}
+                onClick={() => move(-1)}
+              />
+              <IconBtn
+                small
+                icon={ArrowDown}
+                disabled={i === s.rules.length - 1}
+                label={name + ' 아래로'}
+                onClick={() => move(1)}
+              />
+              <IconBtn
+                small
+                icon={Trash2}
+                label={name + ' 삭제'}
+                onClick={() => {
+                  focusItem(Math.min(i, s.rules.length - 2))
+                  setRules(s.rules.filter((_, j) => j !== i))
+                }}
+              />
+            </>
+          )}
+        </div>
+        <div className="compare78">
           <Select
-            label={name + ' 비교값'}
-            options={values}
-            value={r.value}
-            onChange={(value) => change({ value: value === 'true' })}
+            label={name + ' 결과 항목'}
+            value={f?.key ?? '__missing__'}
+            options={[
+              ...(!f ? [['__missing__', '결과 선택', true]] : []),
+              ...fields.map((x) => [x.key, x.label]),
+            ]}
+            onChange={changeField}
           />
-        ) : (
-          <label className="compareEntry78">
-            <input
-              aria-label={name + ' 비교값'}
-              type={numeric ? 'number' : 'text'}
+          <Select
+            label={name + ' 비교'}
+            value={r.op}
+            options={operators(f)}
+            onChange={(op) => change({ op })}
+          />
+          {setOptions ? (
+            <Select
+              label={name + ' 비교값'}
+              options={values}
               value={r.value}
-              step={f?.type === 'number' ? 'any' : '1'}
-              maxLength={240}
-              onChange={(e) => change({ value: typed(e.target.value, f?.type || 'string') })}
-              placeholder={numeric ? '숫자' : '비교값'}
+              onChange={(value) => change({ value: value === 'true' })}
             />
-            {f?.unit && <small>{f.unit}</small>}
-          </label>
-        )}
+          ) : (
+            <label className="compareEntry78">
+              <input
+                aria-label={name + ' 비교값'}
+                type={numeric ? 'number' : 'text'}
+                value={r.value}
+                step={f?.type === 'number' ? 'any' : '1'}
+                maxLength={240}
+                onChange={(e) => change({ value: typed(e.target.value, f?.type || 'string') })}
+                placeholder={numeric ? '숫자' : '비교값'}
+              />
+              {f?.unit && <small>{f.unit}</small>}
+            </label>
+          )}
+        </div>
+        <div className="then78">
+          <b>다음 작업</b>
+          <Target
+            p={p}
+            k={k}
+            value={r.to}
+            label={name + ' 다음 작업'}
+            onChange={(to) => change({ to })}
+          />
+        </div>
+        <label className="caption82">
+          경로 이름 <small>선택</small>
+          <input
+            value={r.caption || ''}
+            placeholder="비우면 조건을 그대로 표시합니다"
+            maxLength={48}
+            onChange={(e) => change({ caption: e.target.value })}
+          />
+        </label>
+        {many && r.field && r.to && <ScopeChoice {...{ p, k, s, r, i, change }} />}
       </div>
-      <div className="then78">
-        <CornerDownRight size={16} />
-        <Target p={p} k={k} value={r.to} label={name + ' 다음 작업'} onChange={(to) => change({ to })} />
-      </div>
-    </div>
+    </details>
   )
 }
 function NextRow({ label, title, icon: Sym, style = 'ok', ...props }) {
@@ -167,6 +237,7 @@ function NextRow({ label, title, icon: Sym, style = 'ok', ...props }) {
 function Success({ p, k, write, s }) {
   const options = predicates(p, k),
     multi = multiRows(p, k)
+  const [indexOpen, focusItem] = useState(() => (s.rules.length === 1 || multi ? 0 : -1))
   function add() {
     const idx = s.rules.length,
       prev = s.rules.at(-1)
@@ -182,18 +253,19 @@ function Success({ p, k, write, s }) {
         idx,
       )
     a.to = s.otherwise
+    focusItem(idx)
     write({ rules: [...s.rules, a] })
   }
   return (
     <>
-      <div className="orderHint78">
-        <CheckCircle2 size={15} />
-        <b>조회 성공</b>
-        <span>위에서부터 처음 맞는 조건만 실행</span>
-      </div>
+      <GroupTitle85 meta="위에서 처음 맞는 경로로 이동">조회 성공</GroupTitle85>
       <div className="ruleStack78">
         {s.rules.map((rule, index) => (
-          <Rule key={index} {...{ p, k, s, rule, index, write }} />
+          <Rule
+            key={index}
+            opened={indexOpen === index}
+            {...{ p, k, s, rule, index, write, focusItem }}
+          />
         ))}
       </div>
       {s.rules.length < 6 ? (
@@ -214,7 +286,7 @@ function Success({ p, k, write, s }) {
       />
       {multi && (
         <p className="note77">
-          조건은 경로 하나를 고릅니다. 다음 작업에는 선택한 열의 모든 결과가 넘어갑니다.
+          위에서 선택한 범위는 해당 경로의 연결된 입력에만 적용됩니다. 원본 결과는 이 작업에 남습니다.
         </p>
       )}
     </>
@@ -228,10 +300,12 @@ function ControlPanel({ ctx, k, write, s }) {
     ? [
         ['next', '다음 작업'],
         ['branch', '조건 분기'],
+        ['judge', '판정 분기'],
         ['end', '여기서 종료'],
       ]
     : [
         ['next', '다음 작업'],
+        ['judge', '판정 분기'],
         ['end', '여기서 종료'],
       ]
   const connected = fieldsOut(p, k)
@@ -239,7 +313,7 @@ function ControlPanel({ ctx, k, write, s }) {
   return (
     <>
       <section className="decision78">
-        <Cap>이 작업이 끝나면</Cap>
+        <Cap>실행 방식</Cap>
         {s.mode !== 'end' && job.calls.length > 1 && (
           <label className="pickSource">
             판단할 API
@@ -251,7 +325,21 @@ function ControlPanel({ ctx, k, write, s }) {
             />
           </label>
         )}
-        <Tabs label="실행 방식" choices={modes} value={s.mode} set={(mode) => write({ mode })} />
+        <Select
+          className="mode83"
+          label="실행 방식"
+          options={modes.map(([id, title]) => [
+            id,
+            {
+              next: '다음 작업으로 이동',
+              branch: '조건 분기 · 조회 결과로 결정',
+              judge: '판정 분기 · 담당자가 결정',
+              end: '여기서 종료',
+            }[id],
+          ])}
+          value={s.judge ? 'judge' : s.mode}
+          onChange={(mode) => write({ mode })}
+        />
         {s.mode === 'end' ? (
           <div className="noNext78">
             <Square size={15} />
@@ -263,8 +351,10 @@ function ControlPanel({ ctx, k, write, s }) {
               </p>
             </div>
           </div>
+        ) : s.judge ? (
+          <VerdictRule {...{ p, k, s, write }} />
         ) : s.mode === 'branch' ? (
-          <Success {...{ p, k, s, write }} />
+          <Success key={k} {...{ p, k, s, write }} />
         ) : (
           <NextRow
             title={api ? '조회 성공' : '완료'}
@@ -276,50 +366,85 @@ function ControlPanel({ ctx, k, write, s }) {
             onChange={(next) => write({ next })}
           />
         )}
+        {api && s.mode === 'end' && (
+          <label className="valid83">
+            <input
+              type="checkbox"
+              checked={s.emptyMode === 'valid'}
+              onChange={(e) => write({ mode: 'end', emptyMode: e.target.checked ? 'valid' : 'jump' })}
+            />
+            0건도 업무상 유효한 결과로 인정
+          </label>
+        )}
         {!!valid && (
           <p role="alert" className="bad77">
             {valid}
           </p>
         )}
       </section>
-      {api && s.mode !== 'end' && (
-        <section className="exceptions78">
-          <Cap>결과가 없거나 실패하면</Cap>
-          <NextRow
-            p={p}
-            k={k}
-            title="결과 없음"
-            label="결과 없음 시 다음 작업"
-            icon={Ellipsis}
-            style="zero"
-            value={job.node.route ? s.empty : s.next}
-            exception
-            onChange={(empty) => write({ empty })}
-          />
-          <NextRow
-            p={p}
-            k={k}
-            title="호출 실패"
-            label="호출 실패 시 다음 작업"
-            icon={TriangleAlert}
-            style="failure"
-            value={s.fail}
-            exception
-            onChange={(fail) => write({ fail })}
-          />
-          {!job.node.route ? (
-            <p className="note77">
-              등록 순서대로 진행합니다. 결과가 0건일 때 멈추려면 ‘결과 없음’에서 ‘여기서 종료’를
-              선택하세요.
-            </p>
-          ) : s.fail === s.empty && s.fail === STOP ? (
-            <p className="note77">두 경우 모두 이 작업에서 종료합니다.</p>
-          ) : (
-            <p className="note77">
-              결과가 0건이면 조회 성공과 구분합니다. 두 경우 모두 결과값을 전달하지 않습니다.
-            </p>
-          )}
-        </section>
+      {api && s.mode !== 'end' && !s.judge && (
+        <details className="exceptions78 exceptions85" key={k}>
+          <summary>
+            <span>
+              <b>결과 없음 · 호출 실패</b>
+              {s.fail === (job.node.route ? s.empty : s.next) ? (
+                <span>모두 {jobName(p, s.fail)}</span>
+              ) : (
+                <>
+                  <span>결과 없음 · {jobName(p, job.node.route ? s.empty : s.next)}</span>
+                  <span>호출 실패 · {jobName(p, s.fail)}</span>
+                </>
+              )}
+              {s.emptyMode === 'valid' && <small>0건도 유효한 결과로 처리</small>}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="exceptionBody85">
+            <label className="valid83">
+              <input
+                type="checkbox"
+                checked={s.emptyMode === 'valid'}
+                onChange={(e) => write({ emptyMode: e.target.checked ? 'valid' : 'jump' })}
+              />
+              0건도 업무상 유효한 결과로 인정
+            </label>
+            <NextRow
+              p={p}
+              k={k}
+              title="결과 없음"
+              label="결과 없음 시 다음 작업"
+              icon={Ellipsis}
+              style="zero"
+              value={job.node.route ? s.empty : s.next}
+              exception
+              onChange={(empty) => write({ empty })}
+            />
+            <NextRow
+              p={p}
+              k={k}
+              title="호출 실패"
+              label="호출 실패 시 다음 작업"
+              icon={TriangleAlert}
+              style="failure"
+              value={s.fail}
+              exception
+              onChange={(fail) => write({ fail })}
+            />
+            {s.emptyMode === 'valid' ? (
+              <p className="note77">
+                예를 들어 활성 알람이 0건인 경우입니다. ‘결과 없음’ 경로로 이동하고 성공으로 기록합니다.
+              </p>
+            ) : !job.node.route ? (
+              <p className="note77">
+                0건과 호출 실패의 다음 작업을 정하세요. 확인할 방법이 없다면 미확인으로 남길 수 있습니다.
+              </p>
+            ) : s.fail === s.empty && s.fail === STOP ? (
+              <p className="note77">두 경로 모두 이 작업에서 종료합니다.</p>
+            ) : (
+              <p className="note77">두 경로 모두 결과값을 전달하지 않습니다.</p>
+            )}
+          </div>
+        </details>
       )}
       {s.mode !== 'end' && (
         <button type="button" className="passSummary78" onClick={() => setPane('data')}>
@@ -456,15 +581,21 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
                 ? '원본 파일'
                 : src.table
                   ? '엑셀·CSV 열'
-                  : src.input
-                    ? '수행 시 입력'
-                    : src.result
-                      ? jobName(p, src.result.job_id) +
-                        ' · ' +
-                        (jobOf(p, src.result.job_id)
-                          ?.calls.find((c) => c.l.id === src.result.connection_id)
-                          ?.fields.find((x) => x.path === src.result.field)?.label || src.result.field)
-                      : valueText(src.constant)}
+                  : src.shared
+                    ? '처음 입력한 ' + src.shared.label + ' 사용'
+                    : src.input
+                      ? '수행 시 입력'
+                      : src.result
+                        ? (src.result.job_id === j.key
+                            ? '앞 API · ' +
+                              (j.calls.find((c) => c.l.id === src.result.connection_id)?.title ||
+                                '조회 결과')
+                            : jobName(p, src.result.job_id)) +
+                          ' · ' +
+                          (jobOf(p, src.result.job_id)
+                            ?.calls.find((c) => c.l.id === src.result.connection_id)
+                            ?.fields.find((x) => x.path === src.result.field)?.label || src.result.field)
+                        : valueText(src.constant)}
               <ChevronRight size={15} />
             </span>
           </button>
@@ -489,22 +620,6 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
             </div>
           </div>
         ))}
-        <div className="ioRow">
-          <b>이 작업에서만 확인</b>
-          <Toggle
-            label="이 작업에서만 확인"
-            disabled={s.mode === 'end'}
-            value={s.local || s.mode === 'end'}
-            onChange={(local) => write({ local })}
-          />
-        </div>
-        <p className="note77">
-          {s.mode === 'end'
-            ? '여기서 절차가 끝납니다. 실행 조건에서 다음 작업을 지정하면 결과를 전달할 수 있습니다.'
-            : s.local
-              ? '다음 작업은 별도의 입력을 사용합니다. 실행 순서는 유지됩니다.'
-              : '전달을 끄면 연결된 입력은 수행할 때 직접 받습니다. 실행 취소로 복원할 수 있습니다.'}
-        </p>
       </section>
       <section className="io78">
         <Cap>다음 작업에서 쓰는 값</Cap>
@@ -525,11 +640,28 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
             />
           </div>
         ))}
-        {!j.outgoing.length && (
+        <Receivers86 p={p} from={k} select={select} />
+        {!j.outgoing.length && !p.steps.some((x) => x.node.review_source?.job_id === k) && (
           <p className="note77">
-            전달할 결과가 없습니다. 다음 작업의 API 입력에서 ‘앞 작업 결과’를 선택할 수 있습니다.
+            전달할 결과가 없습니다. API 결과에서 전달할 항목과 받을 작업을 고르세요.
           </p>
         )}
+        <div className="ioRow">
+          <b>이 작업에서만 확인</b>
+          <Toggle
+            label="이 작업에서만 확인"
+            disabled={s.mode === 'end'}
+            value={s.local || s.mode === 'end'}
+            onChange={(local) => write({ local })}
+          />
+        </div>
+        <p className="note77">
+          {s.mode === 'end'
+            ? '여기서 절차가 끝납니다. 실행 조건에서 다음 작업을 지정하면 결과를 전달할 수 있습니다.'
+            : s.local
+              ? '다음 작업은 별도의 입력을 사용합니다. 실행 순서는 유지됩니다.'
+              : '켜면 이 결과의 전달을 해제합니다. 다음 API 입력은 직접 받으며 담당자에게도 표시하지 않습니다. 실행 취소로 되돌릴 수 있습니다.'}
+        </p>
       </section>
     </>
   )
@@ -550,6 +682,124 @@ export function Rules({ p, k, pane, setPane, change, select, patch, api }) {
               등록 순서로 복원
             </TextBtn>
           )}
+        </>
+      )}
+    </div>
+  )
+}
+import { sampleScope, countHint } from '../impact.js'
+function ScopeChoice({ p, k, s, r, i, change }) {
+  const c = jobOf(p, k).calls.find((v) => v.l.id === s.connection_id)
+  const j = jobOf(p, r.to)
+  const target = j?.calls.find((call) =>
+    Object.values(call.l.inputs).some(
+      (v) => v.result?.job_id === k && v.result?.connection_id === s.connection_id,
+    ),
+  )
+  const hint = sampleScope(c, r, target?.l)
+  return (
+    <div className="scope82">
+      <div className="scopeTitle82">
+        <Link2 size={14} />
+        다음 작업에 보낼 범위
+      </div>
+      <div role="group" aria-label={'조건 ' + (i + 1) + ' 전달 범위'} className="seg82">
+        {[
+          [false, '전체 결과'],
+          [true, '조건 일치만'],
+        ].map(([only, label]) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={!!r.onlyMatches === only}
+            onClick={() => change({ onlyMatches: only })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="scopeNote82" role="status">
+        {target
+          ? hint
+            ? '예시 · ' + countHint(hint)
+            : r.onlyMatches
+              ? '조건에 맞는 행의 값만 넘깁니다.'
+              : '선별된 결과 전체를 넘깁니다.'
+          : '도착 작업에 이 API의 결과를 입력으로 연결하면 적용됩니다.'}
+      </p>
+    </div>
+  )
+}
+function VerdictRule({ p, k, s, write }) {
+  const r = s.rules[0],
+    set = (part) => write({ rules: [{ ...r, ...part }] })
+  return (
+    <div className="humanPaths82">
+      <GroupTitle85 meta="판정별로 다음 작업 선택">담당자 판정</GroupTitle85>
+      {[
+        [r.caption || '', '조치 필요', (value) => set({ caption: value }), r.to, (to) => set({ to })],
+        [
+          s.otherCaption || '',
+          '정상',
+          (otherCaption) => write({ otherCaption }),
+          s.otherwise,
+          (otherwise) => write({ otherwise }),
+        ],
+      ].map(([label, base, fn, to, choose], i) => (
+        <div key={i} className="judgeRow82">
+          <span>{i ? '일반 경로' : '조치 경로'}</span>
+          <input
+            aria-label={base + ' 판정 이름'}
+            placeholder={base}
+            value={label}
+            onChange={(e) => fn(e.target.value)}
+            maxLength={22}
+          />
+          <Target {...{ p, k }} value={to} label={base + ' 판정 시 다음 작업'} onChange={choose} />
+        </div>
+      ))}
+      <p className="hold82">
+        ‘판정 보류’를 선택하면 이 작업에서 멈추고 다음 담당자가 이어받을 수 있습니다.
+      </p>
+      {jobOf(p, k).calls.length > 0 && (
+        <>
+          <label className="zero83">
+            조회 결과가 0건이면
+            <Select
+              label="판정 시 결과 없음 처리"
+              value={s.emptyMode || 'verify'}
+              onChange={(emptyMode) => write({ emptyMode })}
+              options={[
+                ['verify', '담당자가 확인 근거를 기록'],
+                ['jump', '별도 경로로 이동 또는 미확인으로 종료'],
+                ['valid', '0건도 유효한 근거로 사용'],
+              ]}
+            />
+          </label>
+          {s.emptyMode === 'jump' && (
+            <NextRow
+              title="결과 없음"
+              label="결과 없음 시 다음 작업"
+              icon={Ellipsis}
+              style="zero"
+              p={p}
+              k={k}
+              value={s.empty || ''}
+              exception
+              onChange={(empty) => write({ empty })}
+            />
+          )}
+          <NextRow
+            p={p}
+            k={k}
+            title="호출 실패"
+            label="호출 실패 시 다음 작업"
+            icon={TriangleAlert}
+            style="failure"
+            value={s.fail}
+            exception
+            onChange={(fail) => write({ fail })}
+          />
         </>
       )}
     </div>

@@ -1,3 +1,6 @@
+import { optional86 } from '../workflow86.js'
+import { coverage86 } from '../workbench/paths.js'
+import { meaningError } from '../facts83.js'
 // A view of the GSOP. Only stable job, connection and field IDs cross the editor boundary.
 import { newId } from '../actions.js'
 import { makeKey, linksOf, labelOf } from '../connections/plan.js'
@@ -89,10 +92,10 @@ export function attachRoute(def, p, key, exit, to) {
 }
 
 // Funnel guarantees intersect at joins. Do not enumerate all paths.
-export function pathIssues(p) {
+export function pathIssues(p, collect = false, defaultJudgments = []) {
   const warnings = []
-  if (!p.steps.length || !p.steps.some((s) => s.node.route)) return warnings
-  const facts = new Map([[p.steps[0].key, { data: new Set(), done: new Set() }]])
+  if (!p.steps.length) return collect ? new Map() : warnings
+  const facts = new Map([[p.steps[0].key, { data: new Set(), done: new Set(), asked: new Set() }]])
   for (const s of p.steps) {
     const known = facts.get(s.key)
     if (!known) {
@@ -104,14 +107,64 @@ export function pathIssues(p) {
       continue
     }
     const sources = new Set()
-    if (s.node.review_source && !known.done.has(s.node.review_source.job_id)) {
-      warnings.push({
-        id: s.key,
-        message: s.no + ' 담당자가 함께 볼 이전 결과를 모든 경로에서 확인할 수 없습니다.',
-      })
+    const review = s.node.review_source
+    if ((s.node.judgments ?? defaultJudgments)?.length) {
+      const prefix = s.no + ' ' + s.title + ' · 사용자 정의 판정을 사용 중입니다. '
+      if (s.node.route?.judge)
+        warnings.push({
+          id: s.key,
+          message: prefix + '실행 조건에서 판정 분기를 ‘다음 작업’으로 변경하세요.',
+        })
+      if (review?.whenMissing === 'note')
+        warnings.push({
+          id: s.key,
+          message: prefix + '‘결과가 없을 때’를 ‘결과가 있을 때만 표시’로 변경하세요.',
+        })
+    }
+    if (review) {
+      const c =
+        !review.field && !optional86(review)
+          ? { possible: known.done.has(review.job_id), partial: false }
+          : coverage86(p, review.job_id, s.key)
+      if (!c.possible || (c.partial && !optional86(review)))
+        warnings.push({
+          id: s.key,
+          message: c.possible
+            ? s.no + ' 일부 경로에는 이전 결과가 없습니다. ‘결과가 없을 때’를 선택하세요.'
+            : s.no + ' 이 작업으로 오는 경로에 조회 결과가 없습니다. 출처를 바꾸세요.',
+        })
     }
     for (const a of s.inputs) {
+      if (a.src.shared) {
+        const origin = p.byId.get(a.src.shared.job_id)
+        const ref = origin?.calls.find((c) => c.l.id === a.src.shared.connection_id)
+        const local =
+          origin === s &&
+          s.calls.indexOf(ref) >= 0 &&
+          s.calls.indexOf(ref) < s.calls.findIndex((c) => c.l.id === a.link.id)
+        if (
+          ref?.l.inputs[a.src.shared.name]?.input !== a.src.input ||
+          !(local || known.asked.has(a.src.input))
+        )
+          warnings.push({
+            id: s.key,
+            link: a.link.id,
+            message:
+              s.no +
+              ' ' +
+              a.label +
+              '의 원래 입력을 모든 경로에서 얻을 수 없습니다. 입력 출처를 다시 고르세요.',
+          })
+      }
       const ref = a.src.result
+      const source =
+        ref &&
+        p.byId
+          .get(ref.job_id)
+          ?.calls.find((c) => c.l.id === ref.connection_id)
+          ?.fields.find((f) => f.path === ref.field)
+      const error = meaningError(a.f, source)
+      if (error) warnings.push({ id: s.key, link: a.link.id, message: s.no + ' ' + error })
       if (!ref || ref.job_id === s.key) continue
       sources.add(ref.job_id)
       if (!known.data.has(ref.job_id)) {
@@ -127,7 +180,7 @@ export function pathIssues(p) {
             (from ? from.no + ' ' + from.title + '의 ' : '') +
             '‘' +
             a.label +
-            '’ 값을 얻을 수 없습니다. 공통 입력을 선택하세요.',
+            '’ 값을 얻을 수 없습니다. API 설정에서 처음 입력한 값을 사용하거나 다시 입력받으세요.',
         })
       }
     }
@@ -145,16 +198,22 @@ export function pathIssues(p) {
       const prev = facts.get(edge.to)
       const merge = (type, adds) => {
         const next = new Set(known[type])
+        if (type === 'asked') for (const v of s.node.inputs || []) if (v.required) next.add(v.id)
         if (adds) next.add(s.key)
         return prev ? new Set([...next].filter((k) => prev[type].has(k))) : next
       }
       facts.set(edge.to, {
-        data: merge('data', !['empty', 'fail'].includes(edge.kind)),
+        asked: merge('asked', false),
+        data: merge(
+          'data',
+          !['empty', 'fail'].includes(edge.kind) &&
+            (!s.calls.length || !s.node.route?.judge || s.node.route.emptyMode === 'jump'),
+        ),
         done: merge('done', edge.kind !== 'fail'),
       })
     }
   }
-  return warnings
+  return collect ? facts : warnings
 }
 
 export function insertAfter(def, p, after, id) {
@@ -198,7 +257,12 @@ export function duplicateNode(def, key) {
         if (src.input) src.input = fieldId(src.input)
         if (src.table) src.table.input = fieldId(src.table.input)
         if (src.result) src.result.job_id = nodeId(src.result.job_id)
+        if (src.shared) src.shared.job_id = nodeId(src.shared.job_id)
       }
+    if (n.context_input) {
+      n.context_input.job_id = nodeId(n.context_input.job_id)
+      n.context_input.input = fieldId(n.context_input.input)
+    }
     if (n.review_source) n.review_source.job_id = nodeId(n.review_source.job_id)
     if (n.route) {
       for (const name of ['next', 'empty', 'otherwise', 'fail'])

@@ -1,5 +1,6 @@
 """The integrated 81 home, live navigation and local API use the deployed application."""
 
+import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -26,10 +27,11 @@ def test_integrated_home_run_resume_and_history(app):
     page, server = app
     page.set_viewport_size({"width": 1366, "height": 768})
     login(page, ADMIN, server.password)
+    page.locator(".library .jump").filter(has_text="설비 이상 점검").click()
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")
     assert urlsplit(page.url).path == "/procedures"
     expect(page.locator(".rail")).to_be_visible()
-    expect(page.locator(".library .jump")).to_have_count(5)
+    expect(page.locator(".library .jump")).to_have_count(6)
     expect(page.locator(".structure .jobRow")).to_have_count(5)
     flow = page.locator(".publishedPaths")
     expect(flow.locator(".common81")).to_contain_text("3개 경로 합류")
@@ -56,8 +58,8 @@ def test_integrated_home_run_resume_and_history(app):
     execute.click()
     expect(page.locator(".c71-result")).to_contain_text("EQ-0007")
     expect(page.locator(".livePath78")).to_contain_text("가동 상태 = 이상")
-    button(page, "다음 작업", ".aFoot")
-    expect(page.locator(".workDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    expect(page.locator(".liveDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
     expect(page.locator(".runtime81")).to_contain_text("1 / 3 완료 · 다른 경로 2")
     expect(page.locator(".workDetail81")).to_contain_text("설비 ID 1건")
     screenshot(page, "workspace81-run")
@@ -69,11 +71,15 @@ def test_integrated_home_run_resume_and_history(app):
     expect(page.locator(".liveStrip")).to_contain_text("1 / 3개 완료")
     expect(page.locator(".liveStrip")).to_contain_text("다른 경로 2개")
     button(page, "이어서 수행")
-    expect(page.locator(".workDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
+    expect(page.locator(".liveDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
     for w, h in [(390, 844), (360, 740)]:
         page.set_viewport_size({"width": w, "height": h})
         destinations(page.locator(".spaceStrip"), "업무 절차")
-        expect(page.locator(".runtime81 [data-target=collect] .nodeHeader79")).to_be_in_viewport()
+        button(page, "설정 패널 닫기")
+        current = page.locator(".runtime81 [data-target=collect] .nodeHeader79")
+        expect(current).to_be_in_viewport()
+        current.click()
+        expect(page.locator(".liveDetail81 h2")).to_contain_text("알람 원인과 조치 방법 조회")
         expect(page.locator(".livePath78 [aria-current=step]")).to_be_in_viewport()
         expect(execute).to_be_in_viewport()
         screenshot(page, f"workspace81-run-{w}")
@@ -81,8 +87,8 @@ def test_integrated_home_run_resume_and_history(app):
     execute.click()
     expect(page.locator(".c71-result")).to_contain_text("센서 연결 확인")
     expect(page.locator(".join81")).to_contain_text("2.1에서 도착")
-    button(page, "다음 작업", ".aFoot")
-    expect(page.locator(".workDetail81 h2")).to_contain_text("점검 결과 기록")
+    button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
+    expect(page.locator(".liveDetail81 h2")).to_contain_text("점검 결과 기록")
     expect(page.get_by_role("button", name="판정 기록")).to_be_disabled()
     end_selected(page, "점검 결과 확인", manual=True, required=True)
     (run,) = inspect(page, "graph")["runs"]
@@ -98,6 +104,7 @@ def test_integrated_home_run_resume_and_history(app):
 def test_workspace_menu_in_editor_and_nested_api_registration(app):
     page, server = app
     login(page, ADMIN, server.password)
+    page.locator(".library .jump").filter(has_text="설비 이상 점검").click()
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")
     button(page, "편집", ".bar")
     menu = page.locator("div.wb76 > .app76 > .top .spaceNav")
@@ -164,7 +171,7 @@ def test_small_home_lists_procedures_first_and_preserves_direct_bookmarks(app):
     page, server = app
     page.set_viewport_size({"width": 360, "height": 740})
     login(page, ADMIN, server.password)
-    expect(page.locator(".library .jump")).to_have_count(5)
+    expect(page.locator(".library .jump")).to_have_count(6)
     destinations(page.locator(".spaceStrip"), "업무 절차")
     screenshot(page, "workspace81-list-small")
     page.locator(".library .jump").filter(has_text="설비 이상 점검").click()

@@ -1,9 +1,12 @@
+import { displayRows86 } from '../workflow86.js'
+import { emptyMode, unverified } from '../facts83.js'
 // Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
-import { inputsWithPrerequisites } from '../actions.js'
+import { rowSelection } from '../impact.js'
+import { graphChecks, inputsWithPrerequisites } from '../actions.js'
 import { argumentsFor, repeatPlan, rowsFromExample } from '../connections/preview.js'
 import { makeKey, screened, labelOf, match } from '../connections/plan.js'
 import { wireValues } from './contract.js'
-import { jobOf, policy, stepsOut, decide, transfer, validatePolicy, compare } from './paths.js'
+import { jobOf, policy, decide, transfer, validatePolicy, stepsOut, compare } from './paths.js'
 
 export function onlyCall(job, connectionId) {
   const call = job?.calls.find((c) => c.l.id === connectionId)
@@ -63,7 +66,7 @@ const types = {
 }
 const sample = (f) =>
   f.enum?.[0] ?? f.options?.[0]?.id ?? (f.format === 'date' ? '2026-01-01' : (types[f.type] ?? '시험값'))
-function replacement(job, link, name, ref) {
+export function replacement(job, link, name, ref) {
   if (ref.mode === 'each') return JSON.stringify([job.key, link.id, ref.job_id, ref.connection_id])
   return JSON.stringify([job.key, link.id, name])
 }
@@ -76,6 +79,15 @@ export function entryFields(p, job, scope) {
     else fields.set(field.id, { ...arg.f, id: field.id, sample: sample(arg.f || {}), name: arg.label })
   }
   for (const arg of job.inputs) {
+    if (arg.src.shared && (scope.kind === 'api' || !scope.keys.has(arg.src.shared.job_id))) {
+      fields.set(arg.src.input, {
+        ...arg.f,
+        id: arg.src.input,
+        name: arg.label,
+        origin: jobOf(p, arg.src.shared.job_id)?.title,
+        sample: sample(arg.f || {}),
+      })
+    }
     const ref = arg.src.result
     if (!ref || (scope.kind !== 'api' && scope.keys.has(ref.job_id))) continue
     const id = replacement(job, arg.link, arg.name, ref)
@@ -102,7 +114,7 @@ export function entryFields(p, job, scope) {
   }
   return [...fields.values()]
 }
-function sampleOutput(p, job, c, pick) {
+function scenarioOutput(p, job, c, pick) {
   let row = {}
   try {
     row = rowsFromExample(c.op)[0] || {}
@@ -114,7 +126,7 @@ function sampleOutput(p, job, c, pick) {
   const target = stepsOut(p, job.key).find((e) => e.id === scenario)?.rule
   const values = Object.fromEntries(c.fields.map((f) => [f.path, row[f.path] ?? sample(f)]))
   if (pick.kind === 'api') return { state: 'ok', rows: [values] }
-  if (cfg.connection_id === c.l.id) {
+  if (!cfg.judge && cfg.connection_id === c.l.id) {
     const r = target || (scenario ? '' : cfg.rules[0])
     if (r?.field) {
       const v = r.value
@@ -162,20 +174,36 @@ function sampleOutput(p, job, c, pick) {
   }
   return { state: 'ok', rows: [values] }
 }
+function sampleOutput(p, job, c, pick) {
+  // A path preview can supply an editable assumption. A real preview and
+  // a pinned trial stay distinct and never dispatch automatic calls.
+  let example = []
+  try {
+    example = rowsFromExample(c.op).slice(0, 20)
+  } catch {
+    /* optional */
+  }
+  if (!example.length || (pick.key === job.key && pick.scenario)) {
+    return { ...scenarioOutput(p, job, c, pick), source: 'custom' }
+  }
+  const rows = example.map((row) => Object.fromEntries(c.fields.map((f) => [f.path, row[f.path]])))
+  return { state: 'ok', rows, source: 'fixture' }
+}
 export function formsFor(p, pick) {
   const scope = boundary(p, pick)
   return Object.fromEntries(
     scope.list.map((job) => [
       job.key,
       {
-        values: Object.fromEntries(entryFields(p, job, scope).map((f) => [f.id, f.sample ?? ''])),
+        values: Object.fromEntries(
+          entryFields(p, job, scope).map((f) => [f.id, f.example ?? f.sample ?? '']),
+        ),
         calls: Object.fromEntries(job.calls.map((c) => [c.l.id, sampleOutput(p, job, c, pick)])),
       },
     ]),
   )
 }
-
-function requests(job, c, scope, form, cache, remaining) {
+export function requests(job, c, scope, form, cache, remaining) {
   const sources = {}
   const tables = new Map()
   for (const [name, src] of Object.entries(c.l.inputs)) {
@@ -200,7 +228,12 @@ function requests(job, c, scope, form, cache, remaining) {
     } else sources[name] = src
   }
   const lookup = (r) =>
-    r.job_id === null ? tables.get(r.connection_id) : cache.get(makeKey(r.job_id, r.connection_id))
+    r.job_id === null
+      ? tables.get(r.connection_id)
+      : (() => {
+          const source = cache.get(makeKey(r.job_id, r.connection_id))
+          return source?.forJob === job.key ? source.transfer : source
+        })()
   const plan = c.l.per === 'unique' ? repeatPlan({ inputs: sources }, lookup) : null
   return argumentsFor(sources, lookup, remaining, c.l.per).map((values, i) => {
     const origins = {}
@@ -217,7 +250,16 @@ function requests(job, c, scope, form, cache, remaining) {
 export function rehearse(p, pick, forms, approved = {}) {
   const scope = boundary(p, pick),
     cache = new Map(),
-    trace = { steps: [], calls: 0, issue: '', outside: '', waiting: '' }
+    trace = {
+      steps: [],
+      calls: 0,
+      issue: '',
+      outside: '',
+      waiting: '',
+      assumption: false,
+      pendingGap: false,
+      recovered: false,
+    }
   let k = scope.entry
   while (k && scope.keys.has(k)) {
     const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, k)
@@ -245,24 +287,36 @@ export function rehearse(p, pick, forms, approved = {}) {
       for (const c of job.calls) {
         if (!c.op) throw Error('연결된 API를 확인하세요.')
         const answer = form.calls[c.l.id]
-        const args = requests(job, c, scope, form, cache, 100 - count)
-        const failed = args.length > 0 && answer.state === 'fail'
-        const used = failed ? args.slice(0, 1) : args
-        count += used.length
-        trace.calls += used.length
-        const items = []
-        if (answer.state === 'ok' && args.length) {
-          for (const row of answer.rows)
-            for (const f of c.fields) {
-              if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 모의 응답을 확인하세요.')
-            }
-          for (const req of args)
-            for (const row of answer.rows) {
-              const output = { ...row }
-              // The response is an explicit example per call. It need not echo any input.
-              if (screened(c.l, output)) items.push({ request_id: req.id, row: output })
-              if (items.length > 1000) throw Error('결과가 1,000건을 넘습니다. 행을 선별하세요.')
-            }
+        const allValues = Object.assign({}, ...Object.values(forms).map((x) => x.values))
+        const args = requests(
+          job,
+          c,
+          scope,
+          { ...form, values: { ...allValues, ...form.values } },
+          cache,
+          100 - count,
+        )
+        let failed = args.length > 0 && answer.state === 'fail'
+        const custom = answer.source === 'custom',
+          pinned = answer.source === 'pinned'
+        if (custom) trace.assumption = true
+        if (pinned) trace.pinned = true
+        const used = [],
+          items = []
+        for (const req of args) {
+          used.push(req)
+          count++
+          trace.calls++
+          if (failed) break
+          const rows = answer.state === 'ok' ? answer.rows : []
+          for (const row of rows) {
+            if (custom)
+              for (const f of c.fields)
+                if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 가정값을 확인하세요.')
+            const output = { ...row }
+            if (pinned || screened(c.l, output)) items.push({ request_id: req.id, row: output })
+            if (items.length > 1000) throw Error('결과가 1,000건을 넘습니다. 행을 선별하세요.')
+          }
         }
         const results = items.map((i) => i.row)
         const evidence = {
@@ -275,6 +329,7 @@ export function rehearse(p, pick, forms, approved = {}) {
         }
         item.calls.push({
           title: c.title,
+          source: answer.source,
           inputs: used.map((r) => r.values),
           rows: results,
           fields: c.fields,
@@ -295,11 +350,47 @@ export function rehearse(p, pick, forms, approved = {}) {
         item.fields = []
         break
       }
-      item.edge = decide(p, k, item.state, rows)
-      item.fields = ['empty', 'fail'].includes(item.state) ? [] : transfer(p, k, item.edge.to)
+      const zero = item.state === 'empty'
+      const jump = zero && emptyMode(job.node) === 'jump' && !!job.node.route
+      const judge = job.node.route?.judge && item.state !== 'fail' && !jump
+      const gap = item.state === 'fail' || (zero && emptyMode(job.node) !== 'valid')
+      if (gap) trace.pendingGap = true
       item.wait =
-        item.state !== 'fail' && (job.type === 'manual' || job.node.human_confirmation !== false)
+        item.state !== 'fail' && !jump && (job.type === 'manual' || job.node.human_confirmation !== false)
+      const humanSource = job.node.review_source
+      const reviewRows =
+        humanSource &&
+        cache.get(makeKey(humanSource.job_id, humanSource.connection_id))?.items?.map((i) => i.row)
+      item.missingHandover = !!humanSource && displayRows86(reviewRows, humanSource).length === 0
+      item.proofRequired =
+        item.wait &&
+        ((item.missingHandover && humanSource?.whenMissing === 'note') ||
+          job.node.confirmation_note_required ||
+          (trace.pendingGap && (zero || !graphChecks(job.node).length)))
       item.checked = !!approved[k]
+      item.edge = decide(p, k, judge ? approved[k] || 'completed' : item.state, rows)
+      if (judge && !item.checked)
+        item.edge = { kind: 'wait', id: 'wait', to: '', text: '담당자 판정 대기' }
+      if (item.wait && approved[k] === 'unchecked') {
+        item.edge = { kind: 'end', id: 'end', to: '', text: '확인 불가' }
+        item.fields = []
+        trace.incomplete = true
+        break
+      }
+      if (item.wait && item.checked && trace.pendingGap) {
+        trace.recovered = true
+        trace.pendingGap = false
+      }
+      if (item.edge.rule?.field && !item.edge.judge) {
+        const source = cache.get(makeKey(k, policy(p, k).connection_id))
+        if (source) {
+          const transfer = rowSelection(source, item.edge.rule)
+          source.transfer = transfer
+          source.forJob = item.edge.to
+          item.scope = transfer.scope
+        }
+      }
+      item.fields = ['empty', 'fail'].includes(item.state) ? [] : transfer(p, k, item.edge.to)
       if (item.wait && !item.checked) {
         trace.waiting = k
         break
@@ -319,6 +410,7 @@ export function rehearse(p, pick, forms, approved = {}) {
       break
     }
   }
+  if (trace.pendingGap && !trace.waiting && !trace.outside) trace.incomplete = true
   return trace
 }
 
@@ -326,6 +418,10 @@ export function rehearse(p, pick, forms, approved = {}) {
 export function recap(p, scope, trace) {
   return {
     scope: scope.title,
+    source: trace.assumption ? '가정값' : trace.pinned ? '고정한 시험 조회' : '등록한 예시 응답',
+    incomplete: !!trace.incomplete,
+    endLabel: trace.incomplete ? unverified(p.title) : '',
+    recovered: trace.recovered,
     at: new Date().toLocaleTimeString('ko-KR'),
     calls: trace.calls,
     transferred: trace.steps.reduce(

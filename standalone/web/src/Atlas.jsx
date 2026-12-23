@@ -18,6 +18,7 @@ import {
 import { categories, filterProcedures, kind } from './model.js'
 import { overview, related } from './layout.js'
 import Network from './Network.jsx'
+import { MapExits, LargeGraph } from './Clarity.jsx'
 import {
   Empty,
   Facts,
@@ -58,7 +59,7 @@ function Legend({ view, items }) {
           <span className={view === 'apis' ? 'solid' : 'dash'}>
             {view === 'apis' ? 'API 사용' : '단계 소속'}
           </span>
-          {view === 'connections' && <span className="arrow">선행 조건</span>}
+          {view === 'connections' && <span className="arrow">실행 경로</span>}
           <span className="fieldLine">결과 → 입력</span>
           <span className="directionKey receive">입력</span>
           <span className="directionKey send">전달</span>
@@ -226,6 +227,7 @@ function Detail({ proc, job, stage, view, select, close, overlay }) {
           ) : (
             <small>{job.api ? '명세 확인 불가' : kind(job) + ' 작업'}</small>
           )}
+          {view === 'connections' && job.outcomes && <MapExits {...{ proc, job, focus }} />}
           {job.sources.map((edge) => (
             <EdgeRow key={edge.dest.name} edge={edge} focus={focus} />
           ))}
@@ -491,7 +493,9 @@ export default function Atlas() {
               <kbd>/</kbd>
             </button>
             {view === 'connections' ? (
-              <small className="wide">절차 안의 선행 작업과 입력 연결 · 절차 간 인계 조건 미등록</small>
+              <small className="wide">
+                실행 경로와 전달값 · 작업을 누르면 분기 이유를 볼 수 있습니다
+              </small>
             ) : (
               <small className="wide">
                 게시 {proc?.version}판 · API 호출 작업 {proc?.calls.length || 0}개
@@ -526,7 +530,16 @@ export default function Atlas() {
           <Directory items={dataSet} onPick={(p) => choose(p)} empty={empty} />
         ) : (
           <div className="drawing" inert={Boolean(detail && overlay && width <= 580)}>
-            {graph.nodes.length ? (
+            {view === 'connections' && proc?.stages?.length > 6 ? (
+              <LargeGraph
+                key={proc.id + proc.version}
+                proc={proc}
+                graph={graph}
+                selected={focus}
+                select={select}
+                label="업무 연결"
+              />
+            ) : graph.nodes.length ? (
               <Network
                 key={all ? view : JSON.stringify([view, proc.id, proc.version])}
                 graph={graph}

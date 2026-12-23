@@ -467,6 +467,14 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     }
   }
   function resume(run, jobId) {
+    if (run.unit84 && run.published)
+      return go({
+        space: 'guide',
+        id: run.workflow_id,
+        version: run.version,
+        job: jobId || run.current_job,
+        resume84: run.id,
+      })
     launch({
       kind: 'work',
       workflowId: run.workflow_id,
@@ -590,139 +598,141 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         active,
       }}
     >
-      <div className="app" ref={node} onKeyDown={keyDown}>
-        {narrow && drawer && (
-          <button className="shade" aria-label="메뉴 바깥 닫기" onClick={() => setDrawer(false)} />
-        )}
-        {showNav && (
-          <Side
-            isDrawer={narrow}
-            hide={() => setDrawer(false)}
-            help={() => {
-              setHelp(true)
-              setDrawer(false)
-            }}
-          />
-        )}
-        <main inert={narrow && drawer} aria-busy={loading}>
-          {(!showNav || narrow) && (
-            <nav className="spaceStrip" aria-label="화면 바로가기">
-              <WorkspaceLinks />
-            </nav>
+      <div className={'workspace86 ' + (showNav && !narrow ? 'hasRail' : 'noRail')}>
+        <div className="app" ref={node} onKeyDown={keyDown}>
+          {narrow && drawer && (
+            <button className="shade" aria-label="메뉴 바깥 닫기" onClick={() => setDrawer(false)} />
           )}
-          {note && (
-            <div className="notice" role="status">
-              {note}
-              <Icon label="안내 닫기" onClick={() => setNote('')}>
-                <X size={15} />
-              </Icon>
-            </div>
+          {showNav && (
+            <Side
+              isDrawer={narrow}
+              hide={() => setDrawer(false)}
+              help={() => {
+                setHelp(true)
+                setDrawer(false)
+              }}
+            />
           )}
-          {ready && action && !toolForm ? (
+          <main inert={narrow && drawer} aria-busy={loading}>
+            {(!showNav || narrow) && (
+              <nav className="spaceStrip" aria-label="화면 바로가기">
+                <WorkspaceLinks />
+              </nav>
+            )}
+            {note && (
+              <div className="notice" role="status">
+                {note}
+                <Icon label="안내 닫기" onClick={() => setNote('')}>
+                  <X size={15} />
+                </Icon>
+              </div>
+            )}
+            {ready && action && !toolForm ? (
+              <React.Suspense
+                fallback={
+                  <div role="status" className="pending">
+                    작업 흐름을 여는 중입니다.
+                  </div>
+                }
+              >
+                {running ? (
+                  <Perform key={action.key} {...editor} />
+                ) : (
+                  <Studio key={action.key} {...editor} />
+                )}
+              </React.Suspense>
+            ) : ready ? (
+              <>
+                {!liveBookmark && <Screen key={route.space} />}
+                {toolForm && <ToolForm key={action.key} {...editor} />}
+              </>
+            ) : (
+              <>
+                <Header />
+                {loading ? (
+                  <div role="status" className="pending">
+                    <RefreshCw size={16} />
+                    업무 정보를 불러오는 중입니다.
+                  </div>
+                ) : (
+                  <Empty
+                    title={
+                      runId ? '이 실행 기록을 열 수 없습니다' : active[1] + ' 화면을 불러올 수 없습니다'
+                    }
+                    action={
+                      <div className="row">
+                        {runId && (
+                          <button className="btn" onClick={() => go({ space: 'records' }, true)}>
+                            기록 목록
+                          </button>
+                        )}
+                        <button className="btn primary" onClick={() => refresh()}>
+                          다시 시도
+                        </button>
+                      </div>
+                    }
+                  >
+                    접근 권한이나 연결 상태를 확인한 뒤 다시 시도해 주세요.
+                  </Empty>
+                )}
+              </>
+            )}
+          </main>
+          {overlay === 'account' && (
+            <Modal title="내 계정" close={() => setOverlay('')} className="accountSheet">
+              <Profile
+                session={session}
+                ready={onSession}
+                logout={logout}
+                settings={() => panel('admin')}
+              />
+              {issue && (
+                <p role="alert" className="formIssue">
+                  {issue}
+                </p>
+              )}
+            </Modal>
+          )}
+          {overlay === 'admin' && (
             <React.Suspense
               fallback={
-                <div role="status" className="pending">
-                  작업 흐름을 여는 중입니다.
+                <div className="notice" role="status">
+                  관리 설정을 여는 중입니다.
                 </div>
               }
             >
-              {running ? (
-                <Perform key={action.key} {...editor} />
-              ) : (
-                <Studio key={action.key} {...editor} />
-              )}
-            </React.Suspense>
-          ) : ready ? (
-            <>
-              {!liveBookmark && <Screen key={route.space} />}
-              {toolForm && <ToolForm key={action.key} {...editor} />}
-            </>
-          ) : (
-            <>
-              <Header />
-              {loading ? (
-                <div role="status" className="pending">
-                  <RefreshCw size={16} />
-                  업무 정보를 불러오는 중입니다.
-                </div>
-              ) : (
-                <Empty
-                  title={
-                    runId ? '이 실행 기록을 열 수 없습니다' : active[1] + ' 화면을 불러올 수 없습니다'
-                  }
-                  action={
-                    <div className="row">
-                      {runId && (
-                        <button className="btn" onClick={() => go({ space: 'records' }, true)}>
-                          기록 목록
-                        </button>
-                      )}
-                      <button className="btn primary" onClick={() => refresh()}>
-                        다시 시도
-                      </button>
-                    </div>
-                  }
-                >
-                  접근 권한이나 연결 상태를 확인한 뒤 다시 시도해 주세요.
-                </Empty>
-              )}
-            </>
-          )}
-        </main>
-        {overlay === 'account' && (
-          <Modal title="내 계정" close={() => setOverlay('')} className="accountSheet">
-            <Profile
-              session={session}
-              ready={onSession}
-              logout={logout}
-              settings={() => panel('admin')}
-            />
-            {issue && (
-              <p role="alert" className="formIssue">
-                {issue}
-              </p>
-            )}
-          </Modal>
-        )}
-        {overlay === 'admin' && (
-          <React.Suspense
-            fallback={
-              <div className="notice" role="status">
-                관리 설정을 여는 중입니다.
-              </div>
-            }
-          >
-            <Admin
-              locks={locks.current}
-              client={bridge}
-              close={() => {
-                setOverlay('')
-                refresh(true)
-              }}
-            />
-          </React.Suspense>
-        )}
-        {overlay === 'systems' && data && (
-          <ScopePicker close={() => setOverlay('')} apply={chooseSystems} />
-        )}
-        {overlay === 'finder' && data && <Finder close={() => setOverlay('')} />}
-        {help && <Help close={() => setHelp(false)} />}
-        {create && data && (
-          <Modal title="절차를 등록할 시스템" close={() => setCreate(false)}>
-            {data.managed_systems.map((id) => (
-              <button
-                key={id}
-                className="jump"
-                onClick={() => {
-                  setCreate(false)
-                  launch({ kind: 'new', systemId: id })
+              <Admin
+                locks={locks.current}
+                client={bridge}
+                close={() => {
+                  setOverlay('')
+                  refresh(true)
                 }}
-              >
-                {id}
-              </button>
-            ))}
-          </Modal>
-        )}
+              />
+            </React.Suspense>
+          )}
+          {overlay === 'systems' && data && (
+            <ScopePicker close={() => setOverlay('')} apply={chooseSystems} />
+          )}
+          {overlay === 'finder' && data && <Finder close={() => setOverlay('')} />}
+          {help && <Help close={() => setHelp(false)} />}
+          {create && data && (
+            <Modal title="절차를 등록할 시스템" close={() => setCreate(false)}>
+              {data.managed_systems.map((id) => (
+                <button
+                  key={id}
+                  className="jump"
+                  onClick={() => {
+                    setCreate(false)
+                    launch({ kind: 'new', systemId: id })
+                  }}
+                >
+                  {id}
+                </button>
+              ))}
+            </Modal>
+          )}
+        </div>
       </div>
     </Workspace.Provider>
   )

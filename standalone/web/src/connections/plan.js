@@ -1,3 +1,4 @@
+import { meaningError } from '../facts83.js'
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
 export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')
@@ -216,6 +217,7 @@ export function validateLink(link, op, sources) {
         s = sourceFor(sources, ref),
         f = s?.fields.find((x) => x.path === ref.field)
       if (!f) return hint + '에 사용할 앞선 API 결과를 다시 선택하세요.'
+      if (meaningError(p, f)) return meaningError(p, f)
       if (
         !['one', 'each', 'batch'].includes(ref.mode) ||
         (ref.mode === 'batch'
@@ -274,6 +276,7 @@ export function connectionSummary(link, op, sources) {
       ]
     }
     if (src.table) return [labelOf(p) + ' · 엑셀/CSV']
+    if (src.shared) return [labelOf(p) + ' · 처음 입력한 값 사용']
     if (src.input) return [labelOf(p) + (p.in === 'file' ? ' · 원본 파일' : ' 직접 입력')]
     return [
       labelOf(p) === '최근 일수'

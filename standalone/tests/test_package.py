@@ -1,7 +1,10 @@
 """Packages have an explicit inventory. No discovery of runtime files in a checkout."""
 
 import io
+import subprocess
+import sys
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -52,3 +55,26 @@ def test_tampered_runtime_and_remote_resources(files):
     files["web/dist/index.html"] = b'<script src="https://example.test/index.js"></script>'
     with pytest.raises(PackageError):
         archive(files)
+
+
+def test_program_can_import_its_packaged_backend_on_its_own(files, tmp_path):
+    # Exercise the allowlist, not the source tree the test process imports.
+    source = Path(__file__).resolve().parents[1]
+    for name in BASE:
+        if name.endswith(".py"):
+            files[name] = (source / name).read_bytes()
+    bundle = tmp_path / "application.zip"
+    bundle.write_bytes(archive(files))
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            "import sys; sys.path.insert(0,sys.argv[1]); from ees.app import create_app; import ees.engine.reviews",
+            str(bundle),
+        ],
+        cwd=tmp_path,
+        timeout=35,
+        check=True,
+    )

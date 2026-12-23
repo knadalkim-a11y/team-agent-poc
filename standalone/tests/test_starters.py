@@ -87,7 +87,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
     async with client_for(app) as c:
         await sign_in(c, EMAIL, password)
         graph = await get(c, "graph")
-        assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 12
+        assert len(graph["workflows"]) == 6 and len(graph["apis"]) == 12
         assert not graph["runs"]
         assert graph["managed_systems"] == graph["systems"]
         assert (await workflow(c, existing_id)) == before["workflow"]
@@ -124,7 +124,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
         async with client_for(restarted) as client:
             await sign_in(client, EMAIL, password)
             graph = await get(client, "graph")
-            assert len(graph["workflows"]) == 4 and len(graph["apis"]) == 12
+            assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 12
             assert "A라인 설비 확인" in {op["name"] for op in graph["apis"]}
             assert (await workflow(client, proc["id"]))["draft"] == draft
 
@@ -143,7 +143,7 @@ async def test_seed_rollback_and_recovery(profile, monkeypatch):
         with pytest.raises(RuntimeError, match="interrupt after"):
             create_app(root, HOST)
     assert verify_store(root) == original
-    assert len(create_app(root, HOST).state.work.starters) == 5
+    assert len(create_app(root, HOST).state.work.starters) == 6
     assert verify_store(root)["work_api_versions"][0] == 11
 
 
@@ -180,7 +180,7 @@ async def test_clone_current_publication_and_change_api_pins(profile):
         checked = await send(c, "validate_workflow", workflow_id=clone["id"], expected_revision=1)
         assert not checked["validation"]["errors"]
         await send(c, "publish_workflow", workflow_id=clone["id"], expected_revision=1)
-        assert len((await get(c, "graph"))["workflows"]) == 6
+        assert len((await get(c, "graph"))["workflows"]) == 7
 
 
 async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
@@ -411,7 +411,7 @@ async def test_external_service_keeps_its_normal_path_and_cannot_take_fixed_data
         draft["nodes"]["check"]["api_connections"][0]["operation_id"] = saved["id"]
         error = await send(c, "create_workflow", system_id="EMS", definition=draft, status=400)
         assert "다른 절차" in error["error"]["message"]
-        assert len((await get(c, "graph"))["workflows"]) == 5
+        assert len((await get(c, "graph"))["workflows"]) == 6
 
 
 async def test_group_policy_also_protects_legacy_get_and_activation(profile):
@@ -617,7 +617,7 @@ async def test_inspection_upgrade_is_additive_and_never_reseeds(profile, monkeyp
     assert verify_store(root) == before
     upgraded = create_app(root, HOST)
     ids = upgraded.state.work.starters
-    assert set(ids) == set(original) | {"inspection"}
+    assert set(ids) == set(original) | {"inspection", "shift"}
     assert {k: ids[k] for k in original} == original
     async with client_for(upgraded) as c:
         await sign_in(c, EMAIL, password)
@@ -646,3 +646,91 @@ async def test_inspection_upgrade_is_additive_and_never_reseeds(profile, monkeyp
         assert (await workflow(c, target))["draft"]["description"] == "설비팀의 절차"
         assert (await get(c, "workspace?run_id=" + rid))["run"] == active
         await send(c, "execute_job", run_id=rid, job_id="check", expected_revision=active["revision"])
+
+
+async def test_81_to_86_preserves_an_open_api_chain_history_and_unpublished_work(profile, tmp_path, monkeypatch):
+    """Two catalog receipts are the pre-86 database boundary. No reseeding on restore."""
+    root, password = profile
+    with monkeypatch.context() as prior:
+        # Only install the two packs present in 81.
+        prior.setattr(starters, "SHIFT_PACK", starters.INSPECTION_PACK)
+        legacy = create_app(root, HOST)
+    ids = legacy.state.work.starters
+    assert len(ids) == 5 and "shift" not in ids
+    key = ids["inspection"]
+
+    async def step(client, state, action, **args):
+        await send(client, action, run_id=state["id"], expected_revision=state["revision"], **args)
+        return (await get(client, "workspace?run_id=" + state["id"]))["run"]
+
+    async with client_for(legacy) as c:
+        await sign_in(c, EMAIL, password)
+        await add_user(c)
+        wf = await workflow(c, key)
+        wf["draft"]["description"] = "교대 인계 절차 수정 중"
+        await send(c, "save_draft", workflow_id=key, expected_revision=wf["revision"], definition=wf["draft"])
+        edited = await workflow(c, key)
+        previous = (await send(c, "start_run", workflow_id=key, version=1, inputs={"device": "EQ-0001"}))["run"]
+        closed = await step(c, previous, "cancel_run", reason="중복 접수")
+        current = (await send(c, "start_run", workflow_id=key, version=1, inputs={"device": "EQ-0007"}))["run"]
+        current = await step(c, current, "execute_job", job_id="lookup")
+        current = await step(c, current, "execute_job", job_id="collect", connection_id="alarm")
+        assert current["jobs"]["collect"]["status"] == "api_pending"
+        before = await get(c, "catalog")
+    counts = verify_store(root)
+    copy = tmp_path / "backup81"
+    backup(root, copy)
+    for directory in (root, copy):
+        accounts = (directory / ACCOUNTS).read_bytes()
+        new_app = create_app(directory, HOST)
+        assert (directory / ACCOUNTS).read_bytes() == accounts
+        all_ids = new_app.state.work.starters
+        assert set(all_ids) == set(ids) | {"shift"}
+        assert all(all_ids[k] == v for k, v in ids.items())
+        assert create_app(directory, HOST).state.work.starters == all_ids
+        now = verify_store(directory)
+        assert now.keys() == counts.keys()
+        for table, previous in counts.items():
+            if table in {"work_definitions", "work_versions", "work_catalog_installations", "work_audit"}:
+                assert now[table][0] == previous[0] + 1, table
+            else:
+                assert now[table] == previous, table
+        async with client_for(new_app) as c:
+            await sign_in(c, EMAIL, password)
+            assert (await workflow(c, key)) == edited
+            assert (await get(c, "catalog"))["api_catalog"] == before["api_catalog"]
+            for expected in (closed, current):
+                assert (await get(c, "workspace?run_id=" + expected["id"]))["run"] == expected
+            resumed = await step(c, current, "execute_job", job_id="collect", connection_id="action")
+            assert resumed["path"]["current"] == "record"
+            assert (
+                next(a for a in resumed["attempts"] if a["id"] == resumed["jobs"]["collect"]["current_attempt"])[
+                    "result"
+                ]["connections"][-1]["items"][0]["row"]["step"]
+                == "센서 연결 확인"
+            )
+            resumed = await step(
+                c, resumed, "human_confirm", job_id="record", verdict="completed", note="인계 완료"
+            )
+            assert (await step(c, resumed, "close_run"))["status"] == "completed"
+
+
+async def test_upgrade_skips_shift_when_existing_inspection_api_was_withdrawn(profile, monkeypatch):
+    root, password = profile
+    with monkeypatch.context() as prior:
+        prior.setattr(starters, "SHIFT_PACK", starters.INSPECTION_PACK)
+        legacy = create_app(root, HOST)
+    async with client_for(legacy) as client:
+        await sign_in(client, EMAIL, password)
+        apis = (await get(client, "catalog"))["api_catalog"]["apis"]
+        op = next(api for api in apis if api["id"] == training.api_id("state"))
+        await send(client, "api_save", api=dict(op, state="withdrawn"), expected_revision=1)
+        saved = (await get(client, "catalog"))["api_catalog"]
+    baseline = verify_store(root)
+    for _ in range(2):
+        app = create_app(root, HOST)
+        assert app.state.work.starters == legacy.state.work.starters
+        assert verify_store(root) == baseline
+    async with client_for(app) as client:
+        await sign_in(client, EMAIL, password)
+        assert (await get(client, "catalog"))["api_catalog"] == saved
