@@ -4,6 +4,9 @@ import secrets
 
 import pytest
 
+from ees.engine.authoring import WorkflowError
+from ees.engine.connections import ReadGroup
+
 from .test_accounts import send
 from .test_flow86 import answer
 from .test_flow86 import shift as shift
@@ -41,3 +44,30 @@ async def test_whole_trial_is_window_bound_uses_the_path_and_never_advances_a_li
     same = (await get(c, "workspace?run_id=" + live["id"]))["run"]
     assert same["inputs"] == {"eq": "EQ-0001"} and same["revision"] == 1
     assert same["path"]["current"] == "lookup" and not same["attempts"]
+
+
+def test_optional_run_binding_can_be_absent_without_losing_zero_or_false():
+    op = {
+        "inputs": [
+            {"name": "id", "type": "string", "required": True},
+            {"name": "filter", "type": "string", "required": False},
+            {"name": "page", "type": "integer", "required": False},
+            {"name": "active", "type": "boolean", "required": False},
+        ]
+    }
+    link = {"inputs": {p["name"]: {"input": "from_" + p["name"]} for p in op["inputs"]}}
+
+    def resolve(**values):
+        return ReadGroup.arguments(None, link, op, {}, values, 100)
+
+    assert resolve(from_id="X") == [({"id": "X"}, {})]
+    assert resolve(from_id="X", from_filter=" ", from_page=0, from_active=False) == [
+        ({"id": "X", "page": 0, "active": False}, {})
+    ]
+    assert resolve(from_id="X", from_filter="ready")[0][0]["filter"] == "ready"
+    with pytest.raises(WorkflowError) as exc:
+        resolve(from_filter="ready")
+    assert exc.value.code == "api_input_required"
+    with pytest.raises(WorkflowError) as exc:
+        resolve(from_id="X", from_page="wrong")
+    assert exc.value.code == "api_input_type"

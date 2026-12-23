@@ -18,13 +18,14 @@ export function hydrate87(raw, service_id, catalog, previous) {
       : known?.inputs || []
   const fields = declared.map((p) => ({ ...p }))
   for (const p of inputs) {
-    if (fields.some((f) => f.name === p.name)) continue
+    if (fields.some((f) => f.in === p.in && (f.wire_name || f.name) === p.name)) continue
     if (known) throw Error('등록된 요청에 ' + p.name + ' 조건이 없습니다. 경로 뒤의 이름을 확인하세요.')
     fields.push(p)
   }
   const args = {}
   for (const f of fields) {
-    if (Object.hasOwn(values, f.name)) args[f.name] = typed(values[f.name], f.type)
+    const wire = f.wire_name || f.name
+    if (f.in === 'query' && Object.hasOwn(values, wire)) args[f.name] = typed(values[wire], f.type)
     else if (f.enum?.length === 1) args[f.name] = f.enum[0]
   }
   return {
@@ -44,8 +45,10 @@ export function resolve87(form, args) {
     throw Error('입력 설정에서 조회 조건 이름을 확인하세요. 키와 비밀번호는 사용할 수 없습니다.')
   if (new Set(form.inputs.map((f) => f.name)).size !== form.inputs.length)
     throw Error('조회 조건 이름이 겹칩니다. 각 항목에 서로 다른 이름을 사용하세요.')
-  const miss = form.inputs.find((p) => p.in === 'path' && !form.url.includes('{' + p.name + '}'))
-  if (miss) throw Error('경로에서 ' + miss.name + ' 위치를 확인하세요.')
+  const miss = form.inputs.find(
+    (p) => p.in === 'path' && !form.url.includes('{' + (p.wire_name || p.name) + '}'),
+  )
+  if (miss) throw Error('경로에서 ' + (miss.wire_name || miss.name) + ' 위치를 확인하세요.')
   const invalid = form.inputs.find(
     (p) => p.enum?.length && args[p.name] && !p.enum.includes(args[p.name]),
   )

@@ -2,11 +2,25 @@
 
 import json
 import re
+import secrets
 
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, inspect, login, open_76, screenshot, space
+from ees.starters import _shift
+
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    inspect,
+    login,
+    open_76,
+    screenshot,
+    signup_form,
+    space,
+    submit_fixture,
+)
 from .test_browser import app as app
 from .test_browser_flow86 import open_shift
 
@@ -156,6 +170,53 @@ def test_trial_then_live_without_preparation_page_or_duplicate_run(app):
     expect(page.locator(IO)).to_contain_text("최근 수행 결과")
     expect(page.locator(IO)).to_contain_text("E104")
     screenshot(page, "flow91-history")
+
+
+@pytest.mark.parametrize("mid_task", [False, True])
+def test_resume_after_an_earlier_lookup_without_repeating_it_or_asking_for_new_values(app, mid_task):
+    page = open_shift(app)
+    proc = next(w for w in inspect(page, "graph")["workflows"] if w["name"] == "교대 전 설비 점검")
+    # The earlier step-by-step client can leave a run ready for the second job.
+    live = submit_fixture(page, "start_run", workflow_id=proc["id"], version=1, inputs={"eq": "EQ-0007"})["run"]
+    submit_fixture(page, "execute_job", live["revision"], run_id=live["id"], job_id="lookup")
+    endpoint = "workspace?run_id=" + live["id"]
+    before = inspect(page, endpoint)["run"]
+    assert before["path"]["current"] == "collect" and len(before["attempts"]) == 1
+    if mid_task:
+        submit_fixture(
+            page, "execute_job", before["revision"], run_id=live["id"], job_id="collect", connection_id="alarm"
+        )
+        partly_done = inspect(page, endpoint)["run"]
+        assert partly_done["jobs"]["collect"]["status"] == "api_pending"
+        saved = next(a for a in partly_done["attempts"] if a["job_id"] == "collect")["result"]["connections"][0]
+    page.reload()
+    button(page, "이어서 수행", ".bar")
+    panel = page.locator(WHOLE)
+    expect(panel).to_contain_text("수행 대기")
+    expect(panel).not_to_contain_text("입력 대기")
+    expect(page.locator("[data-task=collect] .jobResult91")).to_contain_text(
+        "E104" if mid_task else "아직 호출 전"
+    )
+    page.locator("[data-task=collect] [data-io-call=guide]").click()
+    expect(page.locator(IO)).to_contain_text("아직 호출 전입니다.")
+    button(page, "실행 패널로 돌아가기", IO)
+    button(page, "계속 수행", WHOLE)
+    expect(panel).to_contain_text("담당자 확인 대기")
+    expect(panel).to_contain_text("센서 연결 확인")
+    confirm(page, "이전 결과로 인계")
+    button(page, "확인 완료", WHOLE)
+    expect(panel).to_contain_text("실행 기록에 저장")
+    after = inspect(page, endpoint)["run"]
+    assert (
+        after["status"] == "completed"
+        and [a for a in after["attempts"] if a["job_id"] == "lookup"] == before["attempts"]
+    )
+    assert [r["id"] for r in inspect(page, "graph")["runs"]] == [live["id"]]
+    if mid_task:
+        done = next(a for a in after["attempts"] if a["id"] == after["jobs"]["collect"]["current_attempt"])
+        alarm, guide = done["result"]["connections"]
+        assert alarm["requests"] == saved["requests"] and alarm["items"] == saved["items"]
+        assert guide["requests"][0]["values"] == {"code": "E104"}
 
 
 def test_io_phone_and_tablet_keep_names_and_navigation(app):
@@ -358,3 +419,133 @@ def test_handoff_to_a_person_is_distinct_from_an_api_transfer(app):
     button(page, "실행 패널로 돌아가기", IO)
     expect(page.locator(".unitPanel84")).to_contain_text("다음 작업은 실행하지 않음")
     assert not inspect(page, "graph")["runs"]
+
+
+def test_same_wire_name_for_path_and_optional_query_in_openapi(app, provider):
+    page, server = app
+    base, hits = provider
+    open_76(page, server, base)
+    operation = {
+        "summary": "설비 담당자 확인",
+        "parameters": [
+            {
+                "name": "id",
+                "in": "path",
+                "required": True,
+                "description": "설비 번호",
+                "schema": {"type": "string"},
+            },
+            {
+                "name": "id",
+                "in": "query",
+                "required": False,
+                "description": "조회 구분",
+                "schema": {"type": "string"},
+            },
+        ],
+        "responses": {
+            "200": {
+                "description": "담당자",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {"owner": {"type": "string", "title": "담당자"}},
+                        }
+                    }
+                },
+            }
+        },
+    }
+    doc = {
+        "openapi": "3.0.3",
+        "info": {"title": "EMS", "version": "1.0"},
+        "paths": {"/contact/{id}": {"get": operation}},
+    }
+    button(page, "API 등록", ".bar")
+    page.get_by_label("OpenAPI 문서 선택").set_input_files(
+        {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
+    )
+    button(page, "입력과 결과 설정")
+    page.get_by_label("설비 번호 시험값").fill("EQ-104")
+    button(page, "시험 조회", ".request87")
+    expect(page.locator(".received87")).to_contain_text("김보전")
+    page.get_by_label("조회 구분 시험값").fill("shift")
+    button(page, "시험 조회", ".request87")
+    expect(page.locator(".received87")).to_contain_text("김보전")
+    button(page, "목록에 등록", ".received87")
+    expect(page.locator(".received87")).to_contain_text("도구 목록으로")
+    assert hits == ["/ems/contact/EQ-104", "/ems/contact/EQ-104?id=shift"]
+    api = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "설비 담당자 확인")
+    assert [(p["name"], p["wire_name"]) for p in api["inputs"]] == [("path_id", "id"), ("query_id", "id")]
+
+    # Use both bindings, then leave the optional one blank in a published trial.
+    page.get_by_label("연결할 업무 절차").select_option("new")
+    button(page, "새 절차에서 사용", ".received87")
+    expect(page.locator(".task-pane")).to_contain_text("설비 담당자 확인")
+    page.locator(".toolbar79 h1 button").click()
+    page.get_by_label("절차 이름", exact=True).fill("담당자 조회")
+    button(page, "초안 저장", ".toolbar79")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    button(page, "전체 실행", ".bar")
+    expect(page.get_by_label("조회 구분", exact=True)).to_have_value("")
+    page.get_by_label("설비 번호", exact=True).fill("EQ-104")
+    button(page, "시험 실행", WHOLE)
+    panel = page.locator(WHOLE)
+    expect(panel).to_contain_text("김보전")
+    expect(panel.locator(".details89 summary")).to_contain_text("작업 1개")
+    panel.locator(".details89 summary").click()
+    expect(panel.locator(".details89 ol > li").first).to_contain_text("담당자 확인 대기")
+    assert hits[-1] == "/ems/contact/EQ-104" and len(hits) == 3
+    assert not inspect(page, "graph")["runs"]
+
+
+@pytest.mark.parametrize("restriction", ["withdrawn", "group"])
+def test_active_whole_run_can_still_be_cancelled_after_api_withdrawal(app, restriction):
+    admin, server = app
+    if restriction == "group":
+        page = admin.context.browser.new_page(viewport={"width": 1366, "height": 768}, locale="ko-KR")
+        page.set_default_timeout(8000)
+        page.goto(server.origin)
+        email = "worker@example.test"
+        secret = secrets.token_urlsafe(9)
+        signup_form(page, email, secret)
+        page.get_by_role("checkbox", name="EMS", exact=True).check()
+        button(page, "가입 신청")
+        button(page, "로그인으로 돌아가기")
+        login(admin, ADMIN, server.password)
+        button(admin, "관리 설정")
+        admin.get_by_role("button", name="가입 승인").click()
+        admin.locator(".adminRow").filter(has_text=email).click()
+        admin.get_by_label("EMS 업무 권한").select_option("2")
+        button(admin, "승인", ".directorySubmit")
+        expect(admin.locator(".directoryNote")).to_contain_text("승인했습니다")
+        button(admin, "그룹")
+        button(admin, "그룹 추가")
+        admin.locator(".adminSheet input[name=name]").fill("알람 관리자")
+        button(admin, "저장", ".directorySubmit")
+        expect(admin.locator(".adminRow")).to_have_count(1)
+        policy = {"group_ids": [inspect(admin, "admin")["groups"][0]["id"]]}
+        login(page, email, secret)
+        page.locator(".library .jump").filter(has_text="교대 전 설비 점검").click()
+        expect(page.locator(".bookTitle")).to_have_text("교대 전 설비 점검")
+    else:
+        page = open_shift(app)
+        policy = {"state": "withdrawn"}
+    proc = next(w for w in inspect(page, "graph")["workflows"] if w["name"] == "교대 전 설비 점검")
+    run = submit_fixture(page, "start_run", workflow_id=proc["id"], version=1, inputs={"eq": "EQ-0007"})["run"]
+    alarm = _shift()["nodes"]["collect"]["api_connections"][0]
+    op = next(a for a in inspect(admin, "catalog")["api_catalog"]["apis"] if a["id"] == alarm["operation_id"])
+    submit_fixture(admin, "api_save", op["revision"], api={**op, **policy})
+    page.reload()
+    button(page, "이어서 수행", ".bar")
+    button(page, "수행 취소")
+    if page.locator(".replace83").is_visible():
+        page.get_by_label("취소 사유", exact=True).fill("알람 API 중지")
+    button(page, "취소 기록")
+    expect(page.locator("main")).to_contain_text("취소")
+    expect(page.get_by_role("button", name="취소 기록", exact=True)).to_have_count(0)
+    current = inspect(page, "workspace?run_id=" + run["id"])["run"]
+    assert current["status"] == "cancelled" and not current["attempts"]

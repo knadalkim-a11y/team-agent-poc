@@ -55,6 +55,8 @@ function RunDetails89({ packet, plan, unit }) {
   const last = calls.at(-1)
   const incoming = callInput89(last)
   const waiting = r.status === 'open'
+  // A read may already have returned while its first receipt awaits a person.
+  const reviewing = waiting && packet.waiting && plan.list.find((j) => j.key === r.path.current)
   const count = calls.reduce((v, c) => v + c.requests.length, 0)
   const route = history.filter((e) => e.via !== 'next' && e.caption && e.caption !== '성공').at(-1)
   const row = last?.items?.[0]?.row
@@ -70,9 +72,11 @@ function RunDetails89({ packet, plan, unit }) {
     : waiting
       ? packet.waiting
         ? '담당자 확인 대기'
-        : packet.inputKey || packet.files?.length
-          ? '입력 대기'
-          : '마무리 대기'
+        : packet.ready
+          ? '수행 대기'
+          : packet.inputKey || packet.files?.length
+            ? '입력 대기'
+            : '마무리 대기'
       : r.outcome.state === 'incomplete'
         ? r.outcome.label
         : packet.trial
@@ -160,7 +164,7 @@ function RunDetails89({ packet, plan, unit }) {
           <details className="details89" key={r.revision}>
             <summary>
               <span>실행 경로</span>
-              <small>작업 {history.length}개</small>
+              <small>작업 {history.length + (reviewing ? 1 : 0)}개</small>
               <ChevronDown size={16} aria-hidden />
             </summary>
             <ol>
@@ -177,6 +181,14 @@ function RunDetails89({ packet, plan, unit }) {
                   </li>
                 )
               })}
+              {reviewing && (
+                <li>
+                  <b>
+                    {reviewing.no} {r.definition.nodes[reviewing.key].name}
+                  </b>
+                  <span>담당자 확인 대기</span>
+                </li>
+              )}
             </ol>
             {last && (
               <div className="results85">

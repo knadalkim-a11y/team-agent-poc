@@ -51,7 +51,7 @@ import { verdictName } from './impact.js'
 import { needsFollowUp, unverified } from './facts83.js'
 
 export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
-  const { bridge, route, refresh, back, launch, resume, data } = useWork()
+  const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
   const [live, replaceLive] = useState(base.live || null)
   const [issue, warn] = useState('')
   const plan = base.p
@@ -132,6 +132,10 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       if (next !== live?.unit84) plan84(plan, next, live && canJoin84(plan, next, live) ? live : null)
       warn('')
     } catch (e) {
+      // A retired or restricted API must not strand the existing run.
+      // The original run controls need no executable graph to record a cancellation.
+      if (next.kind === 'all' && active && !active.unit84 && live?.id === active.id)
+        return resumeWork(active)
       warn(e.message)
       return
     }
@@ -183,7 +187,7 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
         !plan.steps.length ||
         (active && (!live?.path || live.version !== proc.version || live.id !== active.id)))
     ) {
-      if (active) resume(active)
+      if (active) resumeWork(active)
       else launch({ kind: 'work', workflowId: proc.id, systemId: proc.system_id, version: proc.version })
       return
     }
@@ -344,7 +348,10 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
     }
     if (motion) out.set(motion.call.key, { label: '조회 중', running: true })
     else if (display.waiting || display.inputKey || display.files?.length)
-      out.set(r.path.current, { label: display.waiting ? '확인 대기' : '입력 대기', warn: true })
+      out.set(r.path.current, {
+        label: display.waiting ? '확인 대기' : display.ready ? '수행 대기' : '입력 대기',
+        warn: true,
+      })
     return out
   }, [display, motion])
   return {

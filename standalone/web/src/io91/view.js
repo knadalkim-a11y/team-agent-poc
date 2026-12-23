@@ -73,7 +73,8 @@ export function summary91(j, calls, display, receipt) {
   if (!open.length) return null
   const issued = open.filter((c) => c.actual)
   const call = (issued.length ? issued : open).at(-1)
-  if (display && !issued.length) return { label: '', value: '이번 실행에서 호출 안 함', quiet: true }
+  if (display && !issued.length)
+    return { label: '', value: call.pending ? '아직 호출 전' : '이번 실행에서 호출 안 함', quiet: true }
   const a = call.actual,
     fields = call.outputs
   if (issueLabel91(a?.status))

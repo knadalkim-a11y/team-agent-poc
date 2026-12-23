@@ -47,6 +47,7 @@ export function restoreWhole(p, r) {
     whole: true,
     files,
     waiting,
+    ready: !!valid && !waiting && !files.length,
     inputKey: !waiting && !files.length && here ? here : '',
     start: here || plan.unit.entry,
   }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { describe90, rows90, text90, preview90 } from '../src/io91/describe.js'
 import { connection91, callsInView91, summary91, selectLink91 } from '../src/io91/view.js'
+import { runSelection } from '../src/run86.js'
 import { calls84 } from '../src/unit84.js'
 import { wires89 } from '../src/graph89/wires.js'
 import { detect87, hydrate87, select87, sheetMatch87, resolve87 } from '../src/api87/discovery.js'
@@ -274,4 +275,86 @@ test('받은 작업의 요약도 같은 작업·API 판·실제 출처가 맞을
   assert.deepEqual(delivered()[0].values, ['EQ-01'])
   b.version++
   assert.equal(delivered().length, 0)
+})
+
+test('현재 진행 중인 작업과 다른 경로에서 건너뛴 API의 문구가 구분된다', () => {
+  const { p, a } = scenario()
+  const run = {
+    status: 'open',
+    path: { current: 'to', skipped: [] },
+    jobs: { to: { status: 'pending' } },
+  }
+  const packet = { run, whole: true }
+  const next = () => describe90(p, [a], packet).find((c) => c.jobKey === 'to')
+  assert.equal(next().status, '호출 전')
+  assert.equal(summary91(p.steps[1], [next()], packet).value, '아직 호출 전')
+  run.jobs.to = { status: 'api_pending', current_attempt: 'partial' }
+  assert.equal(next().status, '호출 전')
+  run.path = { current: 'other', skipped: ['to'] }
+  assert.equal(next().status, '미실행')
+  assert.equal(summary91(p.steps[1], [next()], packet).value, '이번 실행에서 호출 안 함')
+  run.status = 'completed'
+  assert.equal(next().pending, false)
+})
+
+test('OpenAPI의 경로와 조회 조건이 같은 id를 써도 두 위치의 시험값이 섞이지 않는다', () => {
+  const api = {
+    method: 'GET',
+    service_id: 's',
+    url: '/contact/{id}',
+    inputs: [
+      { name: 'path_id', wire_name: 'id', in: 'path', required: true, type: 'string' },
+      { name: 'query_id', wire_name: 'id', in: 'query', required: false, type: 'string' },
+    ],
+  }
+  const args = { path_id: 'EQ-104', query_id: 'shift' }
+  assert.deepEqual(resolve87(api, args), args)
+  assert.deepEqual(
+    hydrate87(api.url, 's', catalog, api).inputs.map((p) => p.name),
+    ['path_id', 'query_id'],
+  )
+  assert.throws(() => resolve87({ ...api, url: '/contact/{other}' }, args))
+})
+
+test('전체 수행 취소에는 현재 회차의 수정 권한과 판만 필요하고 API 실행 계획을 만들지 않는다', async () => {
+  const run = {
+    id: 'R',
+    workflow_id: 'W',
+    version: 1,
+    revision: 4,
+    status: 'open',
+    can_write: true,
+    path: { current: 'next' },
+    jobs: { next: {} },
+    attempts: [],
+  }
+  const cmd = {
+    pick: { kind: 'all', key: 'next' },
+    workflow_id: 'W',
+    version: 1,
+    run_id: 'R',
+    revision: 4,
+    cancel: true,
+  }
+  const sent = []
+  const bridge = {
+    inspect: async () => ({ run }),
+    submit: async (request) => {
+      sent.push(request)
+      return { run: { ...run, status: 'cancelled' } }
+    },
+  }
+  const base = { supported: true, proc: { graph_execution: true }, p: { steps: [], byId: new Map() } }
+  for (const extra of [{ revision: 3 }, { version: 2 }, { run_id: 'incorrect' }, { run_id: null }])
+    await assert.rejects(() => runSelection(bridge, base, { ...cmd, ...extra }))
+  run.can_write = false
+  await assert.rejects(() => runSelection(bridge, base, cmd))
+  run.can_write = true
+  assert.equal(sent.length, 0)
+  const result = await runSelection(bridge, base, cmd)
+  assert.equal(result.run.status, 'cancelled')
+  assert.deepEqual(
+    sent.map(({ action, run_id, expected_revision }) => [action, run_id, expected_revision]),
+    [['cancel_run', 'R', 4]],
+  )
 })

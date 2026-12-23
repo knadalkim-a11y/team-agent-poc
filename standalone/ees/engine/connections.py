@@ -639,8 +639,14 @@ class ReadGroup:
             if "constant" in src:
                 fixed[name] = deepcopy(src["constant"])
             elif "input" in src:
+                value = inputs.get(src["input"])
+                if fields[name].get("required") is False and (
+                    value is None or isinstance(value, str) and not value.strip()
+                ):
+                    # Omit unused query conditions. Both False and 0 are legitimate inputs.
+                    continue
                 _require(src["input"] in inputs, "실행할 때 사용할 값을 입력하세요.", "api_input_required")
-                fixed[name] = inputs[src["input"]]
+                fixed[name] = value
             else:
                 if "table" in src:
                     ref = src["table"]

@@ -273,7 +273,12 @@ export function Pairs91({ call, ctx }) {
   const [limit, increase] = useState(4)
   const actual = call.actual
   if (!call.open) return <p className="empty91">조회 권한이 필요합니다.</p>
-  if (!actual && ctx.seen) return <p className="empty91">이번 실행에서 호출하지 않은 API입니다.</p>
+  if (!actual && ctx.seen)
+    return (
+      <p className="empty91">
+        {call.pending ? '아직 호출 전입니다.' : '이번 실행에서 호출하지 않은 API입니다.'}
+      </p>
+    )
   if (!actual)
     return (
       <>

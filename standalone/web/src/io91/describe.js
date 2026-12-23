@@ -35,6 +35,20 @@ export function describe90(plan, logs, display, motion) {
         open && found && found.version === c.l.version && found.operation_id === c.l.operation_id
           ? found
           : null
+      // An open run can still reach this API. A skipped path or a finished
+      // job with no evidence is different from a job awaiting its first call.
+      const run = display?.run
+      const job = run?.jobs?.[j.key]
+      const pending = !!(
+        open &&
+        !found &&
+        display?.whole &&
+        run?.status === 'open' &&
+        run.path?.current &&
+        !run.path.skipped?.includes(j.key) &&
+        (run.path.current === j.key || job?.status === 'pending') &&
+        (!job?.current_attempt || job.status === 'api_pending')
+      )
       const running = motion?.call?.key === j.key && motion.call.id === c.l.id
       const args = j.inputs.filter((a) => a.link.id === c.l.id)
       const inputs = !open
@@ -96,9 +110,11 @@ export function describe90(plan, logs, display, motion) {
               ? '호출 생략'
               : actual
                 ? actual.count + '건'
-                : display
-                  ? '미실행'
-                  : ''
+                : pending
+                  ? '호출 전'
+                  : display
+                    ? '미실행'
+                    : ''
       return {
         id: k,
         jobKey: j.key,
@@ -112,6 +128,7 @@ export function describe90(plan, logs, display, motion) {
         actual,
         status,
         running,
+        pending,
       }
     }),
   )
@@ -145,7 +162,7 @@ export function describe90(plan, logs, display, motion) {
         continue
       }
       if (display && !dest.actual) {
-        input.hint = '미실행'
+        input.hint = dest.pending ? '호출 전' : '미실행'
         continue
       }
       input.origin = source.id
