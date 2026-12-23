@@ -31,6 +31,10 @@ import './flow83.css'
 import './unit84.css'
 import './inspector85.css'
 import './workflow86.css'
+import './api87/design.css'
+import './tools88/design.css'
+import './graph89/design.css'
+import './io91/design.css'
 
 const Workspace = lazy(() => import('./index.jsx'))
 type State = { user: null } | Session

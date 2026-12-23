@@ -1,0 +1,277 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { describe90, rows90, text90, preview90 } from '../src/io91/describe.js'
+import { connection91, callsInView91, summary91, selectLink91 } from '../src/io91/view.js'
+import { calls84 } from '../src/unit84.js'
+import { wires89 } from '../src/graph89/wires.js'
+import { detect87, hydrate87, select87, sheetMatch87, resolve87 } from '../src/api87/discovery.js'
+import { prepare } from '../src/api87/contract.js'
+import { transfers85 } from '../src/ports85.js'
+import { pairs87 } from '../src/api87/lineage.js'
+import { previewOnly88 } from '../src/tools88/methods.js'
+import { benchState, rememberBench, forgetBench } from '../src/graph89/context.js'
+
+const catalog = { apis: [] }
+function scenario() {
+  const step = (key, title, field, label, src) => {
+    const l = { id: 'get', operation_id: 'api-' + key, version: 3 }
+    const call = { l, op: { method: 'GET' }, title, fields: [{ path: field, label }] }
+    return {
+      key,
+      title,
+      node: {},
+      no: key === 'from' ? '1.1' : '1.2',
+      calls: [call],
+      inputs: src ? [{ link: l, src, name: 'id', label: '설비 번호' }] : [],
+    }
+  }
+  const first = step('from', '대상 조회', 'asset', '설비 ID')
+  const next = step('to', '상태 조회', 'state', '상태', {
+    result: { job_id: 'from', connection_id: 'get', field: 'asset', mode: 'each' },
+  })
+  const p = {
+    steps: [first, next],
+    byId: new Map([
+      ['from', first],
+      ['to', next],
+    ]),
+  }
+  const log = (j) => ({ ...j.calls[0].l, key: j.key, status: 'succeeded', count: 2 })
+  const a = {
+    ...log(first),
+    requests: [{ id: 'q', values: {} }],
+    items: [
+      { id: 'a', request_id: 'q', row: { asset: 'EQ-01' } },
+      { id: 'b', request_id: 'q', row: { asset: 'EQ-01' } },
+    ],
+  }
+  const b = {
+    ...log(next),
+    requests: [
+      { id: 'one', values: { id: 'EQ-01' }, source_rows: { id: ['a'] } },
+      { id: 'two', values: { id: 'EQ-01' }, source_rows: { id: ['b'] } },
+    ],
+    items: [
+      { id: 's2', request_id: 'two', row: { state: false } },
+      { id: 's1', request_id: 'one', row: { state: 0 } },
+    ],
+  }
+  return { p, a, b }
+}
+
+test('설정과 실제 전달을 나누고 같은 값이 반복돼도 행과 요청으로 양방향 추적한다', () => {
+  const { p, a, b } = scenario()
+  const [before, after] = describe90(p, [])
+  assert.equal(after.inputs[0].origin, before.id)
+  assert.equal(after.inputs[0].sent, false)
+  const [src, dst] = describe90(p, [a, b], true)
+  const transfer = (rows = [], requests = []) =>
+    connection91(src, src.outputs[0], dst, dst.inputs[0], dst.id, rows, requests)
+  assert.deepEqual(transfer(['b']).link.requests, ['two'])
+  assert.deepEqual(transfer([], ['one']).link.rows, ['a'])
+  assert.equal(transfer(['a'], ['two']), null)
+  assert.equal(transfer(['absent']), null)
+  assert.deepEqual(
+    rows90(dst).map((g) => g.rows[0][0].value),
+    ['0', '아니요'],
+  )
+  assert.deepEqual(rows90(src)[0].rows[1][0].targets[0].requests, ['two'])
+  const wires = wires89({ p, ioCalls: [src, dst], display: {} }, 'to', p.steps[1].calls[0], 'from')
+  assert.equal(wires[0].sent, true)
+  assert.deepEqual(selectLink91([src, dst], 'from', 'to', wires[0]).link, transfer().link)
+  assert.deepEqual(callsInView91(transfer(), [src, dst], true), [src, dst])
+  assert.deepEqual(callsInView91({ job: 'to' }, [src, dst], true), [dst])
+  assert.deepEqual(callsInView91({ id: src.id }, [src, dst], true), [src])
+  assert.deepEqual(summary91(p.steps[1], [dst], true), { label: '요청 2회', value: '결과 2건' })
+})
+
+test('출처가 없거나 단독 실행한 값은 실제 전달선으로 표시하지 않는다', () => {
+  const { p, a, b } = scenario()
+  for (const req of b.requests) req.source_rows = {}
+  let [src, dst] = describe90(p, [a, b], true)
+  assert.equal(src.outputs[0].targets.length, 0)
+  assert.equal(dst.inputs[0].hint, '출처 미확인')
+  assert.equal(dst.inputs[0].origin, undefined)
+  ;[src, dst] = describe90(p, [a, b], { unit: { kind: 'api', keys: ['to'] } })
+  assert.equal(dst.inputs[0].hint, '직접 입력')
+  b.items[0].request_id = 'other'
+  const groups = rows90(dst)
+  assert.equal(groups.length, 3)
+  assert.ok(groups[2].unknown)
+  assert.equal(groups[2].rows[0][0].value, '아니요')
+  assert.equal(pairs87(b).groups[2].title, '출처 미확인')
+  assert.equal(text90('field access_token', 'private'), '숨김')
+  assert.equal(text90('id', null), '값 없음')
+})
+
+test('실행 순서와 유효한 시도, 권한 및 고정한 API 판을 따른다', () => {
+  const { p, a, b } = scenario()
+  const state = {
+    jobs: { from: { current_attempt: '3' }, to: { current_attempt: '2' } },
+    path: { receipts: [{ job_id: 'from' }], current: 'to' },
+    attempts: [
+      { job_id: 'to', id: '2', result: { connections: [b] } },
+      { job_id: 'from', id: '1', result: { connections: [a] } },
+      { job_id: 'from', id: '3', result: { connections: [a] } },
+    ],
+  }
+  assert.deepEqual(
+    calls84(state).map((c) => c.attempt),
+    ['3', '2'],
+  )
+  b.version = 4
+  assert.equal(describe90(p, calls84(state), true)[1].actual, null)
+  b.version = 3
+  state.attempts[2].evidence_access = 'restricted'
+  const visible = describe90(p, calls84(state), { run: state })
+  const from = visible.find((c) => c.jobKey === 'from')
+  const to = visible.find((c) => c.jobKey === 'to')
+  assert.equal(from.open, false)
+  assert.equal(from.outputs.length, 0)
+  assert.equal(from.actual, null)
+  assert.equal(to.inputs[0].origin, undefined)
+  assert.equal(summary91(p.steps[0], [from], true), null)
+  p.steps[1].calls[0].op.can_use = false
+  assert.equal(describe90(p, [b], true).find((c) => c.jobKey === 'to').actual, null)
+})
+
+test('미확인 응답, 실패, 일부 응답, 생략, 빈 목록을 구분한다', () => {
+  const { p, a } = scenario()
+  for (const [status, label] of Object.entries({
+    unknown: '결과 미확인',
+    failed: '호출 실패',
+    skipped: '호출 생략',
+    succeeded: '결과 없음',
+    partial: '일부 응답',
+  })) {
+    const [c] = describe90(p, [{ ...a, status, count: 0, items: [] }], true)
+    assert.equal(summary91(p.steps[0], [c], true).label, label)
+    assert.equal(preview90(c, true).label, label)
+  }
+})
+
+test('주소는 허용 서비스의 경로로 제한하고 조회값을 입력 명세와 분리한다', () => {
+  const d = hydrate87('GET https://docs.example.test/equipment?plantCd=P01', 'svc', catalog)
+  assert.deepEqual(d.values, { plantCd: 'P01' })
+  assert.equal(d.inputs[0].label, '공장 코드')
+  assert.equal(d.url, '/equipment')
+  assert.equal(d.absolute, true)
+  const f = {
+    service_id: 'svc',
+    method: d.method,
+    name: '조회',
+    url: d.url,
+    inputs: d.inputs,
+    fields: [],
+    purpose: '',
+  }
+  assert.deepEqual(resolve87(f, d.values), { plantCd: 'P01' })
+  assert.doesNotMatch(JSON.stringify(prepare(f, true)), /example\.test|P01/)
+  for (const path of [
+    '//other/x',
+    '/../../x',
+    '/x?token=s',
+    '/x?authorization=a',
+    '/x?plantCd=1&plantCd=2',
+    '/x?__proto__=1',
+    'https://user:pass@example.test/a',
+    'https://example.test/%2e%2e/a',
+    '/x?api%5Fkey=value',
+  ]) {
+    assert.throws(() => hydrate87(path, 'svc', catalog), path)
+  }
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.equal(previewOnly88({ method }), true)
+})
+
+test('문서에서 온 상대 경로와 중첩 응답의 전체 경로를 모두 유지한다', () => {
+  const raw = {
+    items: [
+      { asset: 'A', value: 4, events: [{ name: '점검' }, { name: '교체' }] },
+      { asset: 'B', value: 0, events: [] },
+    ],
+  }
+  const fields = [
+    { path: 'asset', label: '설비 번호', type: 'string' },
+    { path: 'value', label: '진동', type: 'number', nullable: true, selected: false },
+  ]
+  const observed = detect87(raw, { result_path: 'items', fields }, catalog)
+  assert.equal(observed.path, 'items')
+  const picked = select87(observed, observed.path, fields)
+  assert.equal(picked.rows[1].value, 0)
+  assert.deepEqual(picked.fields[1], fields[1])
+  assert.equal(picked.fields[0].label, '설비 번호')
+  assert.deepEqual(Object.values(sheetMatch87(picked.fields, ['진동', '설비 번호'])), [
+    '설비 번호',
+    '진동',
+  ])
+  const events = select87(observed, 'items[].events[]')
+  assert.deepEqual(
+    events.rows.map((r) => r['items[].asset']),
+    ['A', 'A'],
+  )
+  assert.deepEqual(
+    events.rows.map((r) => r['items[].events[].name']),
+    ['점검', '교체'],
+  )
+  const empty = detect87({ items: [] }, { result_path: 'items', fields }, catalog)
+  assert.equal(select87(empty, empty.path, fields).rows.length, 0)
+})
+
+test('도구 시험값은 현재 사용자와 API 판에만 보관한다', () => {
+  const one = { memory: {} },
+    two = { memory: {} }
+  const op = { service_id: 's', id: 'a', version: 1, revision: 2, state: 'active', can_use: true }
+  rememberBench(one, op, { args: { id: 'P01' } })
+  assert.equal(benchState(one, op).args.id, 'P01')
+  for (const patch of [{ version: 2 }, { revision: 3 }, { can_use: false }, { service_id: 'other' }])
+    assert.equal(benchState(one, { ...op, ...patch }), undefined)
+  assert.equal(benchState(two, op), undefined)
+  forgetBench(one, op)
+  assert.equal(benchState(one, op), undefined)
+})
+
+test('연결 이름이 같아도 다른 판, 제한된 결과, 행이나 요청 식별자가 없는 기록은 연결하지 않는다', () => {
+  for (const mode of ['version', 'permission', 'row', 'request', 'field']) {
+    const { p, a, b } = scenario()
+    if (mode === 'version') a.version = 2
+    if (mode === 'permission') p.steps[0].calls[0].op.can_use = false
+    if (mode === 'row') {
+      for (const it of a.items) delete it.id
+      for (const req of b.requests) req.source_rows.id = [undefined]
+    }
+    if (mode === 'request') {
+      for (const r of b.requests) delete r.id
+      for (const item of b.items) delete item.request_id
+      assert.equal(pairs87(b).groups.at(-1).title, '출처 미확인')
+    }
+    if (mode === 'field') for (const r of a.items) delete r.row.asset
+    const ioCalls = describe90(p, [a, b], true)
+    const links = wires89({ p, ioCalls }, 'to', p.steps[1].calls[0], 'from')
+    assert.ok(!links[0]?.sent, mode)
+    assert.ok(!ioCalls[1].inputs[0].origin, mode)
+    if (mode === 'request') assert.equal(rows90(ioCalls[1]).at(-1).unknown, true)
+  }
+})
+
+test('받은 작업의 요약도 같은 작업·API 판·실제 출처가 맞을 때만 전달이라고 표시한다', () => {
+  const { p, a, b } = scenario()
+  b.id = 'next'
+  const links = [
+    p.steps[0].calls[0].l,
+    { ...p.steps[1].calls[0].l, id: 'next', inputs: { id: p.steps[1].inputs[0].src } },
+  ]
+  const delivered = (job = 'from') =>
+    transfers85(
+      [
+        { ...a, key: job },
+        { ...b, key: job },
+      ],
+      { nodes: { [job]: { api_connections: links } } },
+    )[0]
+  assert.equal(delivered('different').length, 0)
+  assert.deepEqual(delivered()[0].values, ['EQ-01', 'EQ-01'])
+  b.requests[0].source_rows.id = ['absent']
+  assert.deepEqual(delivered()[0].values, ['EQ-01'])
+  b.version++
+  assert.equal(delivered().length, 0)
+})

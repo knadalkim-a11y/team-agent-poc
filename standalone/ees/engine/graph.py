@@ -10,6 +10,7 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from .. import training
+from . import routing
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS
@@ -200,6 +201,7 @@ class _Graph:
             "category": definition.get("category", "ops"),
             "mode": definition.get("mode", "on_demand"),
             "scope": definition.get("execution_scope"),
+            "graph_execution": routing.graph_execution(definition),
             "stages": stages,
         }
 

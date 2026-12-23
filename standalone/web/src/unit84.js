@@ -8,7 +8,7 @@ import { entryFields, boundary, replacement, requests } from './workbench/simula
 import { makeKey, readMethod } from './connections/plan.js'
 import { validateValue } from './workbench/contract.js'
 
-export const scopeLabel84 = { stage: '단계', job: '작업', api: 'API' }
+export const scopeLabel84 = { all: '전체', stage: '단계', job: '작업', api: 'API' }
 export const pickKey84 = (v) => JSON.stringify([v?.kind, v?.key, v?.connectionId || '', v?.entry || ''])
 export const present84 = (x) =>
   x != null && (typeof x !== 'string' || !!x.trim()) && (!Array.isArray(x) || !!x.length)
@@ -70,13 +70,16 @@ export function plan84(p, pick, ongoing = null) {
   const stage = groupOf84(p, pick.key)
   const entries = stage.steps.filter((j) => p.entries.has(j.key))
   if (!entries.length) entries.push(stage.steps[0])
-  const entry = ongoing
-    ? ongoing.path.current
-    : pick.kind === 'stage'
-      ? (entries.find((j) => j.key === pick.entry) || entries[0]).key
-      : pick.key
+  const entry =
+    pick.kind === 'all'
+      ? p.steps[0].key
+      : ongoing
+        ? ongoing.path.current
+        : pick.kind === 'stage'
+          ? (entries.find((j) => j.key === pick.entry) || entries[0]).key
+          : pick.key
   if (!scope.keys.has(entry)) throw Error('현재 작업이 선택한 범위에 없습니다.')
-  const accessible = new Set([entry])
+  const accessible = new Set(pick.kind === 'all' ? scope.keys : [entry])
   for (const j of scope.list) {
     if (!accessible.has(j.key)) continue
     if (pick.kind === 'stage')
@@ -123,7 +126,12 @@ export function plan84(p, pick, ongoing = null) {
         label: f.name,
         name: f.name,
         jobKey: job.key,
-        required: !!(original?.required || f.required || args.length || origin),
+        required: !!(
+          original?.required ||
+          f.required ||
+          args.some((x) => x.f?.required !== false) ||
+          origin
+        ),
         sourceTitle: producer?.title || f.origin || '',
         sourceJob: origin?.job_id || '',
         sourceField: origin?.field || '',
@@ -137,6 +145,7 @@ export function plan84(p, pick, ongoing = null) {
         fieldMap.set(f.id, { ...item, ...original, name: item.name, example: [] })
         continue
       }
+      if (call?.op?.local && original?.type === 'text' && !item.enum?.length) delete item.options
       if (original?.type === 'single') {
         item.type = 'single'
         item.options = original.options
@@ -218,7 +227,13 @@ export function plan84(p, pick, ongoing = null) {
   const values = Object.fromEntries(fields.map((f) => [f.id, structuredClone(f.example)]))
   const job = p.byId.get(entry)
   const title =
-    pick.kind === 'stage' ? stage.name : pick.kind === 'api' ? list[0].calls[0].title : job.title
+    pick.kind === 'all'
+      ? '전체 절차'
+      : pick.kind === 'stage'
+        ? stage.name
+        : pick.kind === 'api'
+          ? list[0].calls[0].title
+          : job.title
   const unit = {
     kind: pick.kind,
     key: pick.kind === 'stage' ? stage.steps[0].key : entry,
@@ -227,7 +242,7 @@ export function plan84(p, pick, ongoing = null) {
     stage: stage.key,
     keys: [...keys],
     title,
-    label: scopeLabel84[pick.kind] + ' 단독',
+    label: pick.kind === 'all' ? '절차 전체' : scopeLabel84[pick.kind] + ' 단독',
     no: pick.kind === 'stage' ? String(job.stage).padStart(2, '0') : job.no,
   }
   return {
@@ -363,9 +378,17 @@ export function decisions84(r) {
 }
 export function calls84(r) {
   if (!r) return []
+  // A record API can return attempts sorted by job id. The effective path is
+  // authoritative and includes the pending task even before its receipt exists.
+  const sequence = new Map((r.path?.receipts || []).map((r, i) => [r.job_id, i]))
+  if (r.path?.current) sequence.set(r.path.current, sequence.size)
   return r.attempts
-    .filter((a) => r.jobs[a.job_id]?.current_attempt === a.id)
-    .reverse()
+    .filter((a) => !a.evidence_access && r.jobs[a.job_id]?.current_attempt === a.id)
+    .sort(
+      (a, b) =>
+        (sequence.get(a.job_id) ?? Infinity) - (sequence.get(b.job_id) ?? Infinity) ||
+        String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')),
+    )
     .flatMap((a) => (a.result?.connections || []).map((c) => ({ ...c, key: a.job_id, attempt: a.id })))
 }
 export function inside84(u, key) {

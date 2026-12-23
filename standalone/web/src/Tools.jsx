@@ -1,41 +1,40 @@
 import React, { useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  BookOpenText,
-  Braces,
-  ChevronRight,
-  FilePenLine,
-  FlaskConical,
-  Network as Tree,
-  Plus,
-  Search,
-  Star,
-} from 'lucide-react'
+import { Braces, FilePenLine, Network as Tree, Plus, Search, Star } from 'lucide-react'
 import { affectedJobs, endpoints, findText } from './model.js'
 import {
-  CheckLine,
   Empty,
   Favorite,
   Icon,
   Modal,
   ProcedureLink,
-  Purpose,
   SearchBox,
   Select,
   State,
-  Tabs,
   useMedia,
   useWork,
 } from './shared.jsx'
-import Flow, { Endpoint } from './Flow.jsx'
+import { Endpoint } from './Flow.jsx'
 import Network from './Network.jsx'
 import { usage } from './layout.js'
+import { useLoad, Wait } from './ActionUI.jsx'
+import { benchState, benchKey, rememberBench } from './graph89/context.js'
+import Bench from './tools88/Bench.jsx'
+import Locations from './tools88/Uses.jsx'
+import Place87 from './api87/Place.jsx'
+import { meanings, previewOnly88, purpose88, queryKind } from './tools88/methods.js'
 
 function Catalog({ active, select }) {
-  const { data, pins } = useWork()
-  const [query, search] = useState(''),
-    [service, filter] = useState(''),
-    [favorites, only] = useState(false)
+  const { data, pins, bridge } = useWork()
+  const filters89 = (bridge.memory.toolFilter ??= {})
+  const [query, search] = useState(filters89.query || ''),
+    [service, filter] = useState(filters89.service || ''),
+    [favorites, only] = useState(!!filters89.favorites)
+  React.useLayoutEffect(() => {
+    Object.assign(filters89, { query, service, favorites })
+  }, [query, service, favorites])
+  React.useLayoutEffect(() => {
+    document.querySelector('.toolLibrary .jump[aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }, [active?.id])
   const list = data.tools.filter(
     (tool) =>
       (!favorites || pins.includes('api:' + tool.id)) &&
@@ -45,6 +44,8 @@ function Catalog({ active, select }) {
         ...endpoints(tool),
         tool.service,
         tool.purpose,
+        tool.method,
+        queryKind(tool),
         ...tool.uses.flatMap(({ proc, job }) => [proc.name, job.name]),
       ),
   )
@@ -70,7 +71,7 @@ function Catalog({ active, select }) {
       <div className="row libraryCount">
         <span>API {list.length}개</span>
         <span className="grow" />
-        게시 사용처
+        사용 위치
       </div>
       <div className="indexRows">
         {list.map((tool) => (
@@ -80,11 +81,13 @@ function Catalog({ active, select }) {
             aria-current={active === tool ? 'true' : undefined}
             onClick={() => select(tool)}
           >
-            <b className="method">{tool.method}</b>
+            <b className="method" data-method={tool.method} title={meanings[tool.method]?.[1]}>
+              {tool.method}
+            </b>
             <span>
               <strong>{tool.name}</strong>
               <small>
-                {tool.service} · {tool.version}판
+                {tool.service} · {queryKind(tool)}
               </small>
             </span>
             <small>{tool.uses.length}곳</small>
@@ -112,102 +115,6 @@ function Catalog({ active, select }) {
   )
 }
 
-function Uses({ tool, entry, choose }) {
-  const { guide, map } = useWork()
-  const [filter, set] = useState('')
-  const [lookup, open] = useState(false)
-  const rows = tool.uses.filter(({ proc, job }) =>
-    findText(filter, proc.name, job.stage, job.name, proc.system_id),
-  )
-  if (!tool.uses.length)
-    return (
-      <Empty title="게시된 사용처가 없습니다">
-        이 API를 연결한 절차를 게시하면 작업별 입력과 결과를 볼 수 있습니다.
-      </Empty>
-    )
-  const { proc, job } = rows.includes(entry) ? entry : rows[0] || {}
-  return (
-    <div className="usage">
-      <div className="row">
-        <h4>사용 위치</h4>
-        <small>
-          {new Set(rows.map((item) => item.proc.id)).size}개 절차 · {rows.length}곳
-        </small>
-        <span className="grow" />
-        <button
-          className="link"
-          onClick={() => {
-            open(!lookup)
-            set('')
-          }}
-        >
-          <Search size={14} />
-          사용처 찾기
-        </button>
-      </div>
-      {lookup && (
-        <SearchBox autoFocus value={filter} change={set} placeholder="사용 절차, 단계, 작업 검색" />
-      )}
-      {!rows.length ? (
-        <Empty title="사용처를 찾을 수 없습니다" />
-      ) : (
-        <>
-          <div className="useCards">
-            {rows.map((row) => (
-              <button
-                key={JSON.stringify([row.proc.id, row.job.id])}
-                className={row.proc.category}
-                aria-pressed={row.job === job}
-                onClick={() => choose(row)}
-              >
-                <span className="row">
-                  <Purpose category={row.proc.category} />
-                  <small>{row.proc.system_id}</small>
-                </span>
-                <strong className="ell">{row.proc.name}</strong>
-                <span className="ell">
-                  {row.job.no} {row.job.name}
-                </span>
-                <small className="ell">
-                  게시 {row.proc.version}판 · API {row.job.op.version}판
-                </small>
-              </button>
-            ))}
-          </div>
-          <div className="row crumb">
-            {proc.system_id}
-            <ChevronRight size={13} />
-            <span className="ell">{job.stage}</span>
-            <ChevronRight size={13} />
-            <b className="ell">{proc.name}</b>
-            <span className="grow" />
-            <button className="link" onClick={() => guide(proc, job, true)}>
-              <BookOpenText size={15} />
-              GSOP 읽기
-            </button>
-          </div>
-          <Flow key={proc.id + job.id} proc={proc} job={job} horizontal />
-          <div className="row wrap">
-            <small>
-              게시 {proc.version}판 · API {job.op.version}판
-            </small>
-            <span className="grow" />
-            <button className="link" onClick={() => map('apis', proc, job)}>
-              <Tree size={15} />
-              관계 지도
-            </button>
-            <button className="link" onClick={() => guide(proc, job)}>
-              연결 근거
-              <ArrowUpRight size={14} />
-            </button>
-          </div>
-          <CheckLine job={job} />
-        </>
-      )}
-    </div>
-  )
-}
-
 function Spec({ op }) {
   return (
     <div className="apiSpec">
@@ -223,9 +130,34 @@ function Spec({ op }) {
             <div key={item.name || item.path} className="specRow">
               <b>{item.label}</b>
               <code>{item.name || item.path}</code>
-              <span>{item.type}</span>
+              <span>
+                {
+                  {
+                    string: '문자',
+                    integer: '정수',
+                    number: '숫자',
+                    boolean: '예 · 아니요',
+                    array: '목록',
+                    object: '객체',
+                  }[item.type]
+                }{' '}
+                <code>{item.type}</code>
+              </span>
               <small>
-                {item.in}
+                {item.in && (
+                  <>
+                    {
+                      {
+                        query: '주소 조건',
+                        path: '주소 경로',
+                        body: '요청 본문',
+                        header: '요청 헤더',
+                        file: '파일',
+                      }[item.in]
+                    }{' '}
+                    <code>{item.in}</code>
+                  </>
+                )}
                 {item.required ? ' · 필수' : ''}
               </small>
             </div>
@@ -283,6 +215,11 @@ export default function Tools() {
   const narrow = useMedia('(max-width: 800px)')
   const [picker, open] = useState(false)
   const tool = route.tool ? data.toolById.get(route.tool) : data.tools[0]
+  const { bridge } = useWork()
+  const catalog = useLoad(
+    async (signal) => (await bridge.inspect('catalog', {}, signal)).api_catalog,
+    [data],
+  )
   const admin = data.is_admin
   const tab = route.tab || 'uses'
   const graph = useMemo(() => tool && usage(tool), [tool])
@@ -308,7 +245,7 @@ export default function Tools() {
     setPin(false)
   }
   const edit = () => launch({ kind: 'api', apiId: tool.id, version: tool.version })
-  const catalog = <Catalog active={tool} select={select} />
+  const library = <Catalog active={tool} select={select} />
   return (
     <>
       <Header>
@@ -327,6 +264,9 @@ export default function Tools() {
             <span className="wide">{route.diagram ? '도구 정보' : '도구 관계도'}</span>
           </button>
         )}
+        {!admin && !!data.managed_systems.length && !narrow && (
+          <span className="roleHint87">API 등록은 관리자에게 요청하세요.</span>
+        )}
         {admin && (
           <button className="btn primary" onClick={() => launch({ kind: 'register' })}>
             <Plus size={16} />
@@ -335,7 +275,7 @@ export default function Tools() {
         )}
       </Header>
       <div className="guideBody">
-        {!narrow && catalog}
+        {!narrow && library}
         {!tool ? (
           <Empty
             title="열람할 수 있는 API가 없습니다"
@@ -362,122 +302,158 @@ export default function Tools() {
             </footer>
           </div>
         ) : (
-          <section className="toolPanel" key={tool.id}>
-            <div className="toolIntro">
-              <span className="mark">
-                <Braces size={21} />
-              </span>
-              <div>
-                <small>
-                  {tool.service} · v{tool.version}
-                </small>
-                <div className="row">
-                  <h2>{tool.name}</h2>
-                  <Favorite item={tool} api />
-                </div>
-              </div>
-              <span className="grow" />
-              <div className="endpointBox">
-                <Endpoint op={tool} />
-              </div>
-            </div>
-            <p>{tool.purpose}</p>
-            <Tabs
-              items={[
-                ['info', '기본 정보'],
-                ['spec', '입출력 명세'],
-                ['uses', '사용처', tool.uses.length],
-                ['impact', '영향 분석'],
-                ...(admin ? [['test', '테스트']] : []),
-              ]}
-              label="도구 정보"
-              value={tab}
-              change={(tab) => patch({ tab })}
-            />
-            {stale && (
-              <Empty
-                title="선택했던 판의 API 사용처를 더 이상 열 수 없습니다"
-                action={
-                  <button className="btn" onClick={() => select(tool)}>
-                    현재 사용처 보기
-                  </button>
-                }
-              />
-            )}
-            {tab === 'uses' && !stale && <Uses tool={tool} entry={entry} choose={choose} />}
-            {tab === 'info' && (
-              <div>
-                <h3>서비스와 사용 상태</h3>
-                <div className="row wrap">
-                  <strong>{tool.service}</strong>
-                  <State value={tool.state} />
-                  {admin && (
-                    <button className="btn" onClick={edit}>
-                      <FilePenLine size={15} />
-                      명세 관리
-                    </button>
-                  )}
-                </div>
-                <p>
-                  명세는 현재 {tool.version}판입니다. 사용 중인 작업마다 연결한 판을 따로 확인할 수
-                  있습니다.
-                </p>
-                <h3>호출 경로</h3>
-                <Endpoint op={tool} />
-              </div>
-            )}
-            {tab === 'spec' && (
-              <div>
-                {linked && linked.version !== tool.version && (
-                  <div className="segments">
-                    <button aria-pressed={!pin} onClick={() => setPin(false)}>
-                      현재 {tool.version}판
-                    </button>
-                    <button aria-pressed={pin} onClick={() => setPin(true)}>
-                      선택 작업 {linked.version}판
-                    </button>
-                  </div>
-                )}
-                <h3>
-                  {op.name} · {op.version}판
-                </h3>
-                <Endpoint op={op} />
-                <Spec op={op} />
-              </div>
-            )}
-            {tab === 'impact' && <Impact tool={tool} />}
-            {tab === 'test' && admin && (
-              <div>
-                <h3>API 시험</h3>
-                {tool.state === 'active' ? (
-                  <>
-                    <p>
-                      {tool.local
-                        ? '제품에 내장된 고정 데이터를 조회합니다.'
-                        : '조회는 직접 요청하고 변경 요청은 미리 봅니다.'}{' '}
-                      업무 실행 기록에는 남지 않습니다.
-                    </p>
-                    <button
-                      className="btn primary"
-                      onClick={() => launch({ kind: 'test', apiId: tool.id, version: tool.version })}
-                    >
-                      <FlaskConical size={15} />
-                      시험 입력 열기
-                    </button>
-                  </>
-                ) : (
-                  <p>사용 중인 API만 시험할 수 있습니다.</p>
-                )}
-              </div>
-            )}
-          </section>
+          <ToolDetail
+            catalog={catalog}
+            key={benchKey(tool)}
+            {...{
+              tool,
+              tab,
+              stale,
+              admin,
+              edit,
+              entry: route.id ? entry : null,
+              linked,
+              pin,
+              setPin,
+              op,
+            }}
+          />
         )}
       </div>
       {picker && (
         <Modal title="도구 찾기" large close={() => open(false)}>
-          {catalog}
+          {library}
         </Modal>
       )}
     </>
+  )
+}
+
+function ToolDetail({ catalog, tool, ...rest }) {
+  if (!catalog.value) return <Wait state={catalog} inline title="도구" />
+  const item = catalog.value.apis.find((op) => op.id === tool.id && op.version === tool.version)
+  if (!item) return <Empty title="API 명세가 바뀌었습니다. 목록을 다시 열어 주세요." />
+  return <Home88 key={benchKey(item)} {...rest} tool={{ ...tool, ...item }} />
+}
+
+function Home88({ tool, tab, entry, linked, op, pin, setPin, admin, edit, stale }) {
+  const { launch, bridge, data } = useWork()
+  const [joining, connect] = useState(false)
+  const usable = tool.can_use && tool.state === 'active'
+  const allow = usable && admin
+  const [trial, setTrial] = useState(() => (allow ? benchState(bridge, tool)?.trial || null : null))
+  const plate = React.useRef(null)
+  React.useLayoutEffect(() => {
+    const stored = benchState(bridge, tool)
+    if (!stored?.spot || !plate.current) return
+    const previous = stored.spot
+    rememberBench(bridge, tool, { spot: null })
+    const id = requestAnimationFrame(() => {
+      const row = Array.from(plate.current?.querySelectorAll('.whereRow88') || []).find(
+        (e) => e.dataset.usage89 === previous.id,
+      )
+      if (!row) return
+      plate.current.scrollTop = previous.scroll
+      row.focus({ preventScroll: true })
+      row.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const info = purpose88(tool)
+  const specRef = React.useRef(null)
+  const historyRef = React.useRef(null)
+  React.useEffect(() => {
+    const part =
+      tab === 'spec' || tab === 'info' ? specRef.current : tab === 'impact' ? historyRef.current : null
+    if (part) {
+      part.open = true
+      part.scrollIntoView({ block: 'nearest' })
+    }
+  }, [tab])
+  React.useEffect(() => {
+    if (joining) requestAnimationFrame(() => document.querySelector('.placement88 select')?.focus())
+  }, [joining])
+  return (
+    <section ref={plate} className="toolPanel tool88" aria-label={tool.name}>
+      <div className="intro88">
+        <div className="toolIntro">
+          <span className="mark">
+            <Braces size={22} />
+          </span>
+          <div>
+            <small>
+              {tool.service} · {tool.version}판
+            </small>
+            <div className="row">
+              <h2>{tool.name}</h2>
+              <Favorite item={tool} api />
+            </div>
+          </div>
+          <span className="grow" />
+          {admin && !tool.local && (
+            <button type="button" className="btn edit88" onClick={edit}>
+              <FilePenLine size={15} />
+              명세 관리
+            </button>
+          )}
+        </div>
+        {info && <p className="introText88">{info}</p>}
+      </div>
+      <Bench op={tool} {...{ trial, setTrial, allowed: allow }} />
+      {stale && <p>선택했던 사용 위치가 변경됐습니다. 아래에서 현재 연결을 확인하세요.</p>}
+      <Locations
+        tool={tool}
+        entry={entry}
+        allow={usable && data.managed_systems.length > 0 && !previewOnly88(tool)}
+        onConnect={() => connect(!joining)}
+        focus={joining}
+        trial={trial}
+      >
+        {joining && (
+          <div className="placement88">
+            <Place87
+              {...{
+                bridge,
+                testing: true,
+                item: tool,
+                inline88: true,
+                args: trial?.args,
+                close: () => connect(false),
+                replaceAction: launch,
+              }}
+            />
+          </div>
+        )}
+      </Locations>
+      <div className="secondary88">
+        <details ref={specRef}>
+          <summary>입출력 명세</summary>
+          <div className="row wrap">
+            <strong>
+              {tool.service} · {tool.version}판
+            </strong>
+            <State value={tool.state} />
+            {linked && linked.version !== tool.version && (
+              <div className="segments">
+                <button aria-pressed={!pin} onClick={() => setPin(false)}>
+                  현재 {tool.version}판
+                </button>
+                <button aria-pressed={pin} onClick={() => setPin(true)}>
+                  선택 작업 {linked.version}판
+                </button>
+              </div>
+            )}
+          </div>
+          <Endpoint op={op} />
+          <Spec op={op} />
+        </details>
+        {tool.uses.length > 0 && (
+          <details ref={historyRef}>
+            <summary>영향 분석</summary>
+            <Impact tool={tool} />
+          </details>
+        )}
+      </div>
+    </section>
   )
 }

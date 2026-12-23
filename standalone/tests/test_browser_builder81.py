@@ -6,7 +6,16 @@ from copy import deepcopy
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import CHROME, button, end_selected, inspect, open_76, publish_definition, screenshot
+from .test_browser import (
+    CHROME,
+    button,
+    end_selected,
+    inspect,
+    manual_session,
+    open_76,
+    publish_definition,
+    screenshot,
+)
 from .test_browser import app as app
 from .test_browser_flow import branch, edit, submit_fixture
 from .test_flow78 import one_job
@@ -145,7 +154,7 @@ def test_live_job_continues_at_next_api_and_rejoins(app, provider):
     assert len(columns) == 3 and columns[0] < columns[1] < columns[2]
     expect(published).not_to_contain_text("가동 상태 = 이상")
     screenshot(page, "builder81-published")
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     expect(page.locator(".runtime81 .branchCol81")).to_have_count(3)
     page.get_by_label("설비 ID *").fill("EQ-0007")
@@ -204,7 +213,7 @@ def test_review_only_result_in_draft_and_run(app, provider):
     assert saved["review_source"] == dict(job_id="lookup", connection_id="state")
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     page.locator(".runtime81 .stage81").first.click()
     button(page, "이 단계만 수행", ".aFoot")
@@ -269,7 +278,7 @@ def test_single_api_restart_is_still_one_read_after_edit_or_failure(app, provide
         link["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
     key = publish_definition(page, one_job(definition, "lookup", first))
     page.goto(server.origin + f"/procedures?id={key}&v=1")
-    button(page, "수행 준비")
+    manual_session(page)
     button(page, "업무 시작", ".aPrep")
     first_api = page.get_by_role("button", name="1.1 1번 설비 상태 조회 · 이 API만 조회")
     second_api = page.get_by_role("button", name="1.1 2번 알람 이력 조회 · 이 API만 조회")

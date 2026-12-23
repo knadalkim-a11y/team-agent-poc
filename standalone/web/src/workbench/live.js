@@ -141,7 +141,10 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     if (!v) continue
     if (v.table || p.in === 'file') throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
-      if (trial[p.name] == null || trial[p.name] === '') throw Error(p.label + ' 시험값을 입력하세요.')
+      if (trial[p.name] == null || trial[p.name] === '') {
+        if (!p.required) continue
+        throw Error(p.label + ' 시험값을 입력하세요.')
+      }
       inputs[p.name] = { constant: trial[p.name] }
     } else if (v.result) {
       const data = lookup(v.result)
@@ -150,8 +153,15 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
         issue.waitingFor = v.result
         throw issue
       }
-      if (data.items.some((it) => it.row[v.result.field] == null || it.row[v.result.field] === ''))
-        throw Error('보낼 값이 비어 있습니다. 앞 결과에서 값이 있는 행만 선별하세요.')
+      const missing = data.items.findIndex((it) => !String(it.row[v.result.field] ?? '').trim())
+      if (missing >= 0)
+        throw Error(
+          '앞 결과 ' +
+            (missing + 1) +
+            '행에 ' +
+            (p.label || p.name) +
+            ' 값이 비어 있습니다. 앞 작업에서 값이 있는 행만 선별하세요. 이 API는 호출하지 않았습니다.',
+        )
       if (v.result.mode === 'one' && data.items.length > 1)
         throw Error('한 건만 보내려면 결과를 한 건으로 좁히세요.')
       inputs[p.name] = v
@@ -205,6 +215,7 @@ export async function testRead({ bridge, op, link, trial, lookup, remaining, exi
     received,
     status: requests.length ? 'succeeded' : 'skipped',
     name: connName(link, op),
+    input_labels: Object.fromEntries(op.inputs.map((p) => [p.name, p.label || p.name])),
     field_labels: Object.fromEntries(outputFields(link, op).map((f) => [f.path, f.label])),
   }
 }

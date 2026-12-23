@@ -26,7 +26,8 @@ export const optionName = (p, v) => {
 }
 export function validateValue(p, v) {
   const name = p.label || p.name
-  if (v == null || v === '') return p.required ? name + ' 값을 입력하세요.' : ''
+  if (v == null || (typeof v === 'string' && !v.trim()))
+    return p.required ? name + ' 값을 입력하세요.' : ''
   if (!match(v, p.type)) return name + ' 항목에 ' + types[p.type] + ' 형식의 값을 입력하세요.'
   if (p.enum?.length && !p.enum.includes(v)) return name + ' 목록에서 값을 선택하세요.'
   if (
@@ -44,7 +45,7 @@ export const wireValues = (fields, values) => {
     const v = Object.hasOwn(values, p.name) ? values[p.name] : undefined
     const error = validateValue(p, v)
     if (error) throw Error(error)
-    if (v !== '' && v != null) entries.push([p.name, v])
+    if (v != null && (typeof v !== 'string' || v.trim())) entries.push([p.name, v])
   }
   return Object.fromEntries(entries)
 }

@@ -18,7 +18,7 @@ import { valueText } from '../connections/plan.js'
 import { shapeOf } from './contract.js'
 
 import { optionName } from './contract.js'
-const text = (v) => (v === '' || v == null ? '값 없음' : valueText(v))
+const text = (v) => (String(v ?? '').trim() === '' ? '값 없음' : valueText(v))
 function Series({ items, day, metrics, result, op }) {
   // Draw one request at a time, even when its arguments aren't repeated in the response.
   const returned = new Set(items.map((item) => item.request_id))

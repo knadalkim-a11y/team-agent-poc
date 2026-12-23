@@ -234,6 +234,23 @@ export function requests(job, c, scope, form, cache, remaining) {
           const source = cache.get(makeKey(r.job_id, r.connection_id))
           return source?.forJob === job.key ? source.transfer : source
         })()
+  for (const [name, s] of Object.entries(sources)) {
+    const ref = s.result
+    if (!ref) continue
+    const row = lookup(ref)?.items?.findIndex((it) => !String(it.row[ref.field] ?? '').trim())
+    if (row >= 0) {
+      const label = c.op.inputs.find((p) => p.name === name)?.label || name
+      throw Error(
+        (ref.job_id === null ? '입력 표 ' : '앞 결과 ') +
+          (row + 1) +
+          '행에 ' +
+          label +
+          ' 값이 없습니다. 값이 있는 행만 선별하세요. ' +
+          (c.title || c.l.label || c.op.name) +
+          ' API는 호출하지 않았습니다.',
+      )
+    }
+  }
   const plan = c.l.per === 'unique' ? repeatPlan({ inputs: sources }, lookup) : null
   return argumentsFor(sources, lookup, remaining, c.l.per).map((values, i) => {
     const origins = {}
@@ -244,7 +261,15 @@ export function requests(job, c, scope, form, cache, remaining) {
       const indexes = ref.mode === 'each' ? plan?.groups[i].indexes || [i] : data.items.map((_, n) => n)
       origins[name] = indexes.map((index) => 'line:' + data.items[index].line)
     }
-    return { id: c.l.id + '.' + (i + 1), values: wireValues(c.op.inputs, values), source_rows: origins }
+    // Keep the precise row(s) feeding this request, also for a single stage run.
+    // Only mode=each consumes these indexes. Single and batch references are independent.
+    const sourceIndexes = plan?.groups[i]?.indexes || [i]
+    return {
+      id: c.l.id + '.' + (i + 1),
+      values: wireValues(c.op.inputs, values),
+      source_rows: origins,
+      sourceIndexes,
+    }
   })
 }
 export function rehearse(p, pick, forms, approved = {}) {
@@ -323,7 +348,11 @@ export function rehearse(p, pick, forms, approved = {}) {
           id: c.l.id,
           name: c.title,
           items,
-          requests: used.map((r) => ({ ...r, status: failed ? 'failed' : 'succeeded' })),
+          requests: used.map((r, i) => ({
+            ...r,
+            count: items.filter((it) => it.request_id === r.id).length,
+            status: failed && i === used.length - 1 ? 'failed' : 'succeeded',
+          })),
           field_labels: Object.fromEntries(c.fields.map((f) => [f.key, f.label])),
           input_labels: Object.fromEntries(c.op.inputs.map((f) => [f.name, labelOf(f)])),
         }

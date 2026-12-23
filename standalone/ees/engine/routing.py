@@ -747,6 +747,39 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
     return frozenset(inside)
 
 
+def _inline_job(definition, n):
+    return (
+        n.get("result_block", "human_confirm") in ("checklist", "human_confirm")
+        and not n.get("judgments", definition.get("judgments"))
+        and not n.get("schedule")
+        and not n.get("trigger")
+        and not (isinstance(n.get("completion"), dict) and n["completion"].get("kind") == "delivery")
+    )
+
+
+def graph_execution(definition):
+    """Old approvals and scheduled tasks keep their own controls."""
+    return (
+        definition.get("mode", "on_demand") == "on_demand"
+        and sequential(definition)
+        and all(_inline_job(definition, n) for n in definition["nodes"].values() if n["type"] == "j")
+    )
+
+
+def published_trial(snapshot, pick):
+    """Start at the published entry, with full binding checks and no substitute inputs."""
+    from .connections import ordered_jobs
+
+    definition = snapshot["definition"]
+    ids = ordered_jobs(definition)
+    _check(
+        ids and pick == {"kind": "all", "key": ids[0]} and graph_execution(definition),
+        "게시된 절차를 처음부터 시험하세요.",
+    )
+    snapshot["graph_run"] = True
+    start(snapshot)
+
+
 def published_scope(service, db, groups, snapshot, pick, values):
     """Resolve a selection against one publication, not against client links.
 
@@ -825,11 +858,7 @@ def published_scope(service, db, groups, snapshot, pick, values):
     for k in keys:
         n = nodes[k]
         _check(
-            n.get("result_block", "human_confirm") in ("checklist", "human_confirm")
-            and not n.get("judgments", definition.get("judgments"))
-            and not n.get("schedule")
-            and not n.get("trigger")
-            and not (isinstance(n.get("completion"), dict) and n["completion"].get("kind") == "delivery"),
+            _inline_job(definition, n),
             "이 작업은 전체 수행에서 승인 또는 예약 조건을 확인하세요.",
         )
     unit.update(entry=entrance, keys=keys, title=title)

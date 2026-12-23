@@ -1,5 +1,6 @@
 // Selection is a request, never the authority on the path. The server pins the
 // version and recomputes the path after every attempt or human decision.
+import { stepPlan, pendingFields } from './graph89/whole.js'
 import { canStartAt, newId, outline, entries } from './actions.js'
 import { catalogForEditor } from './connections/author.js'
 import { outcomeOf, unverified } from './facts83.js'
@@ -140,7 +141,8 @@ export async function loadPublication(bridge, proc, contracts, active, signal) {
   const definition = ws.workflow.published
   const ops = catalogForEditor(cat.api_catalog, contracts)
   const p = openPlan84(definition, ops)
-  const supported = canRoute(definition, outline(definition).jobs) && definition.mode !== 'scheduled'
+  const supported =
+    canRoute(definition, outline(definition).jobs) && (definition.mode || 'on_demand') === 'on_demand'
   const canStart = canStartAt(ws.capabilities.start_access, proc.system_id)
   // Attach visible labels only to this authorized detail, never to graph data cached for another user.
   const detail = { ...proc }
@@ -226,21 +228,6 @@ function trialValues(plan, source, inputs) {
   return values
 }
 
-function pendingFields(r) {
-  const key = r.path?.current
-  const node = r.definition.nodes[key]
-  if (!node || r.jobs[key].status === 'waiting_confirmation') return []
-  const used =
-    r.jobs[key].status === 'api_pending'
-      ? visible(r, r.jobs[key].current_attempt)?.result?.connections || []
-      : []
-  return (node.inputs || []).filter(
-    (f) =>
-      (f.scope || 'run') === 'run' &&
-      scopedInput84(f) &&
-      !used.some((c) => c.id === f.source?.api_connection_id),
-  )
-}
 export function resumePacket(run) {
   const files = pendingFields(run)
   const waiting = !files.length && !!decisions84(run)
@@ -254,7 +241,7 @@ export function resumePacket(run) {
     issue: '',
   }
 }
-export async function runSelection(bridge, base, cmd) {
+export async function runSelection(bridge, base, cmd, progress) {
   const test = cmd.trial === true
   const fromLive = test && cmd.from_live
   const windowKey = test ? { try_window: (bridge.memory.tryWindow ??= newId('try')) } : {}
@@ -288,15 +275,28 @@ export async function runSelection(bridge, base, cmd) {
     await mutate('close_run')
     return { run: r, trial: false }
   }
+  const whole = cmd.pick?.kind === 'all'
+  if (
+    whole &&
+    (fromLive ||
+      !base.supported ||
+      !base.proc.graph_execution ||
+      original?.unit84 ||
+      (original && !original.path))
+  )
+    throw Error(stateMessage)
   const full = !!original && !original.unit84 && !fromLive
   const pick = original?.unit84 || cmd.pick
   if (
     original &&
     !original.unit84 &&
-    (!canJoin84(base.p, pick, original) || cmd.version !== original.version)
+    ((!whole && !canJoin84(base.p, pick, original)) || cmd.version !== original.version)
   )
     throw Error(stateMessage)
-  const plan = original?.unit84 ? null : plan84(base.p, pick, original)
+  const selection = original?.unit84 ? null : plan84(base.p, pick, whole ? null : original)
+  const plan = whole
+    ? stepPlan(selection, original ? original.path.current : selection.unit.entry)
+    : selection
   const unit = original?.unit84 || plan.unit
   if (!original || fromLive) {
     const current = fromLive ? plan84(base.p, { ...pick, entry: original.path.current }) : plan
@@ -311,17 +311,18 @@ export async function runSelection(bridge, base, cmd) {
         .map((f) => [f.id, values[f.id]]),
     )
     const started = await bridge.submit({
-      action: 'start_scope',
+      ...(whole && !test
+        ? { action: 'start_run', graph_run: true }
+        : { action: 'start_scope', pick: selector(current.unit), trial: test }),
       workflow_id: cmd.workflow_id,
       version: cmd.version,
       expected_revision: base.revision,
-      pick: selector(current.unit),
       inputs,
-      trial: test,
       factory_id: cmd.factory_id || original?.factory_id || '',
       ...windowKey,
     })
     r = started.run
+    if (!r.path) throw Error(stateMessage)
   } else if (full && !cmd.decision && !cmd.cancel && !cmd.attach && !cmd.resume) {
     if (original.version !== cmd.version) throw Error(stateMessage)
     const invalid = validate84(plan, cmd.inputs)
@@ -342,10 +343,13 @@ export async function runSelection(bridge, base, cmd) {
   const start = r.path?.current
   let waiting = false,
     issue = '',
-    files = []
+    files = [],
+    inputKey = ''
   if (cmd.cancel) {
-    if (test || !r.unit84) throw Error(stateMessage)
-    await mutate('cancel_run', { reason: '단독 수행 중 담당자 취소' })
+    if (test || (!whole && !r.unit84)) throw Error(stateMessage)
+    await mutate('cancel_run', {
+      reason: whole ? '전체 수행 중 담당자 취소' : '단독 수행 중 담당자 취소',
+    })
   } else {
     if (cmd.decision) {
       const { key, ...data } = cmd.decision
@@ -368,6 +372,16 @@ export async function runSelection(bridge, base, cmd) {
       const job = r.jobs[key]
       if (!job.can_execute) {
         issue = '배정된 담당자와 수행 권한을 확인하세요.'
+        break
+      }
+      // Prompt only after the server selects this branch. Never send another
+      // branch's input, or submit an example to a later API silently.
+      if (
+        whole &&
+        key !== plan.job?.key &&
+        stepPlan(selection, key).fields.some((f) => !scopedInput84(f) && !Object.hasOwn(r.inputs, f.id))
+      ) {
+        inputKey = key
         break
       }
       const needed = pendingFields(r)
@@ -405,6 +419,9 @@ export async function runSelection(bridge, base, cmd) {
       if (unit.kind === 'api' && full && nextApi84(r, key) !== unit.connectionId)
         throw Error(stateMessage)
       const revision = r.revision
+      const next = unit.kind === 'api' ? unit.connectionId : nextApi84(r, key)
+      const call = base.p.byId.get(key)?.calls.find((c) => c.l.id === next)
+      progress?.({ run: r, unit, trial: test, call: { key, id: next, name: call?.title || node.name } })
       let failed = ''
       try {
         await bridge.submit({
@@ -441,7 +458,7 @@ export async function runSelection(bridge, base, cmd) {
       }
       if (unit.kind === 'job') break
     }
-    if (!issue && r.unit84 && !r.path.current && !test) {
+    if (!issue && (r.unit84 || whole) && !r.path.current && !test) {
       try {
         await mutate('close_run')
       } catch (e) {
@@ -449,8 +466,15 @@ export async function runSelection(bridge, base, cmd) {
       }
     }
   }
+  if (whole && test && !r.path.current && !issue) {
+    // A trial has no close_run. Only its presentation finishes here.
+    r = { ...r, status: 'completed' }
+    r.outcome = outcomeOf(r)
+  }
   return {
     run: r,
+    whole,
+    inputKey: inputKey || (whole && issue && !files.length && !waiting ? r.path.current : ''),
     trial: test,
     unit: r.unit84 || unit,
     full,

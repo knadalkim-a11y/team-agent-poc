@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { methodDetail } from '../tools88/methods.js'
 import {
   ChevronRight,
   Table2,
@@ -16,15 +17,16 @@ import { types, columnsFromTable } from './contract.js'
 import { readMethod, typed } from '../connections/plan.js'
 import { useConfirmation } from '../Confirmation'
 
-function SheetInput({ open, back, locks }) {
+export function SheetInput({ open, back, locks, inline = false }) {
   const confirm = useConfirmation()
+  const priorDirty = useRef(locks.dirty)
   async function cancel() {
     if (
-      locks.dirty &&
+      (text || path) &&
       !(await confirm('등록 방법으로 돌아갈까요?', '붙여넣은 표와 입력한 위치가 사라집니다.', '돌아가기'))
     )
       return
-    locks.dirty = false
+    locks.dirty = priorDirty.current
     back()
   }
   const [text, write] = useState('')
@@ -45,8 +47,7 @@ function SheetInput({ open, back, locks }) {
         <h2>결과 표에서 시작</h2>
       </div>
       <p>
-        첫 줄에 열 이름을 적은 표를 복사해 붙여넣으세요. 합성 값으로 열의 형식을 제안합니다. 셀의 값은
-        서버에 보내지 않습니다.
+        첫 줄에 열 이름을 적은 표를 복사해 붙여넣으세요. 열 이름만 사용합니다. 셀 값은 저장하지 않습니다.
       </p>
       <label>
         열 이름과 시험용 행
@@ -59,7 +60,7 @@ function SheetInput({ open, back, locks }) {
           spellCheck={false}
           placeholder={'설비 ID\t점검 수\nEQ-01\t3\nEQ-02\t7'}
           onChange={(e) => {
-            locks.dirty = !!(e.target.value || path)
+            locks.dirty = priorDirty.current || !!(e.target.value || path)
             write(e.target.value)
           }}
         />
@@ -82,15 +83,16 @@ function SheetInput({ open, back, locks }) {
               aria-label="목록이 담긴 위치"
               value={path}
               onChange={(e) => {
-                locks.dirty = !!(text || e.target.value)
+                locks.dirty = priorDirty.current || !!(text || e.target.value)
                 setPath(e.target.value)
               }}
               placeholder="예: items · 응답 자체가 목록이면 비워 두세요."
             />
           </label>
           <p>
-            다음 화면에서 각 열을 실제 응답의 항목 이름과 맞추세요. 등록하려면 서비스에 시험 조회해야
-            합니다.
+            {inline
+              ? '시험 조회한 뒤 가져온 열을 응답과 직접 맞출 수 있습니다.'
+              : '다음 화면에서 각 열을 실제 응답의 항목 이름과 맞추세요. 등록하려면 서비스에 시험 조회해야 합니다.'}
           </p>
         </>
       )}
@@ -108,12 +110,26 @@ function SheetInput({ open, back, locks }) {
   )
 }
 
-export function DocumentPicker({ open, request, submit, service, locks, children }) {
+export function DocumentPicker({
+  open,
+  request,
+  submit,
+  service,
+  locks,
+  children,
+  inline,
+  initialDoc,
+  onDoc,
+}) {
   const [sheet, table] = useState(false)
   const file = useRef()
-  const [doc, setDoc] = useState(null)
+  const [doc, setDoc] = useState(initialDoc || null)
   const [query, search] = useState('')
-  const [selected, choose] = useState('')
+  const [selected, choose] = useState(
+    initialDoc?.operations.find((o) => !o.error && o.method === 'GET')?.key ||
+      initialDoc?.operations[0]?.key ||
+      '',
+  )
   async function parse(input) {
     if (!input) return
     if (input.size > 1750000)
@@ -127,6 +143,7 @@ export function DocumentPicker({ open, request, submit, service, locks, children
     })
     const ops = result.operations.filter((o) => o.mode !== 'removed')
     if (!ops.length) throw Error('문서에서 등록할 API를 찾지 못했습니다.')
+    if (inline) return onDoc({ ...result, operations: ops })
     setDoc({ ...result, operations: ops })
     choose(ops.find((o) => !o.error && o.method === 'GET')?.key || ops[0].key)
     search('')
@@ -150,11 +167,17 @@ export function DocumentPicker({ open, request, submit, service, locks, children
           request.run(() => parse(f))
         }}
       />
-      <Btn icon={FileUp} primary={!doc} onClick={() => file.current.click()}>
+      <Btn
+        icon={FileUp}
+        primary={!inline && !doc}
+        title="인증값을 제외한 OpenAPI 3 JSON 또는 YAML"
+        onClick={() => file.current.click()}
+      >
         {doc ? '다른 문서 열기' : 'API 문서 열기'}
       </Btn>
     </>
   )
+  if (inline) return upload
   if (sheet) return <SheetInput open={open} locks={locks} back={() => table(false)} />
   if (!doc)
     return (
@@ -214,7 +237,9 @@ export function DocumentPicker({ open, request, submit, service, locks, children
         <div className="live-directory">
           {rows.map((o) => (
             <button key={o.key} aria-pressed={entry === o} onClick={() => choose(o.key)}>
-              <span className="live-verb">{o.method}</span>
+              <span className="live-verb" data-method={o.method}>
+                {o.method}
+              </span>
               <span>
                 <strong>{o.name}</strong>
                 <code>{o.source_path || o.url}</code>
@@ -233,8 +258,11 @@ export function DocumentPicker({ open, request, submit, service, locks, children
           ) : (
             <>
               <p className="input-note">{entry.purpose}</p>
+              <p className="docMethod88">
+                <b>{entry.method}</b> · {methodDetail({ ...entry, service_id: service })}
+              </p>
               <div className="doc-request">
-                <h3>조회할 때 입력</h3>
+                <h3>보낼 값</h3>
                 {entry.inputs.map((f) => (
                   <div key={f.name} className="doc-param">
                     <b>{f.label}</b>
@@ -245,14 +273,16 @@ export function DocumentPicker({ open, request, submit, service, locks, children
                 {!entry.inputs.length && <p>입력 없음</p>}
               </div>
               <div className="doc-request">
-                <h3>결과로 받을 항목</h3>
+                <h3>문서에 나온 결과 항목</h3>
                 <p>
                   {entry.fields.map((f) => f.label).join(' · ') ||
-                    '시험 조회로 응답에서 항목을 찾을 수 있습니다.'}
+                    (readMethod({ ...entry, service_id: service })
+                      ? '시험 조회로 응답에서 항목을 찾을 수 있습니다.'
+                      : '문서에 결과 항목이 없습니다.')}
                 </p>
               </div>
-              {!readMethod(entry) && (
-                <p className="lookup-warn">변경 요청입니다. 시험 단계에서는 전송하지 않습니다.</p>
+              {!readMethod({ ...entry, service_id: service }) && (
+                <p className="lookup-warn">데이터가 바뀔 수 있어 보내는 내용만 미리 확인합니다.</p>
               )}
               <div className="save-op">
                 <Btn primary onClick={() => open(entry)}>
@@ -432,11 +462,11 @@ function Parameter({ p, i, edit, remove, read, file }) {
 
 export function Parameters({ op, patch }) {
   const file = op.inputs.some((p) => p.in === 'file')
-  const read = readMethod(op) && !file
+  const read = ['GET', 'HEAD', 'OPTIONS'].includes(op.method) && !file
   return (
     <div className="request-def">
       <div className="horizontal">
-        <h3>{read ? '조회할 때 입력' : '보낼 값'}</h3>
+        <h3>{read ? '보낼 값' : '보낼 값'}</h3>
         <span className="fill" />
         <Btn
           small
@@ -473,7 +503,7 @@ export function Columns({ op, patch, groups, selectGroup, discover }) {
   return (
     <>
       <div className="data-row">
-        <h3>결과로 받을 항목</h3>
+        <h3>문서에 나온 결과 항목</h3>
         <span className="fill" />
         {op.method === 'GET' && (
           <Btn small className="flat tinted" onClick={discover}>

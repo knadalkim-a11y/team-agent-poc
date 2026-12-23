@@ -1,3 +1,5 @@
+import Read87 from '../api87/Read.jsx'
+import { prepare, saveOperation } from '../api87/contract.js'
 import { useState, useRef } from 'react'
 import {
   ArrowRight,
@@ -30,37 +32,11 @@ const blank = {
   inputs: [],
   fields: [],
   result_path: '',
+  unit: '',
   state: 'active',
   group_ids: [],
 }
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-
-function prepare(form, discover) {
-  if (!form.service_id) throw Error('허용된 서비스를 선택하세요.')
-  if (!form.name.trim()) throw Error('API 이름을 입력하세요.')
-  if (!form.url.trim()) throw Error('서비스의 요청 경로를 입력하세요.')
-  if (form.inputs.some((p) => !p.name.trim())) throw Error('입력 설정에서 전송할 항목 이름을 입력하세요.')
-  const fields = discover
-    ? []
-    : form.fields.filter((f) => f.selected !== false).map(({ manual, selected, ...f }) => f)
-  if (fields.length > 100) throw Error('작업에서 사용할 결과를 100개 이하로 선택하세요.')
-  if (fields.some((f) => !f.path.trim())) throw Error('선택한 결과의 경로를 확인하세요.')
-  const inputs = form.inputs.map((p) => ({
-    ...p,
-    ...(p.aliases ? { aliases: p.aliases.filter((o) => o.text.trim()) } : {}),
-    ...(p.sample_match && !fields.some((f) => f.path === p.sample_match.field)
-      ? { sample_match: undefined }
-      : {}),
-  }))
-  return {
-    ...form,
-    url: form.url.trim(),
-    purpose: form.purpose.trim() || form.name.trim(),
-    inputs,
-    fields,
-    result_path: discover ? '' : form.result_path,
-  }
-}
 
 function RuntimeForm({ op, values, write }) {
   if (!op.inputs.length) return <p className="empty-condition">별도 입력 없이 요청합니다.</p>
@@ -133,6 +109,7 @@ export default function ApiEditor({
   returnToRegistration,
   inspectSample,
   advanced,
+  context,
 }) {
   const request = useAction(locks)
   const confirm = useConfirmation()
@@ -147,7 +124,9 @@ export default function ApiEditor({
         service_id: services.find((s) => s.configured)?.id || services[0]?.id || '',
       },
   )
-  const [selecting, select] = useState(!current)
+  const [selecting, select] = useState(false)
+  const [other, setOther] = useState(false)
+  const [example, inspectLocal] = useState(null)
   const [values, input] = useState(current?.test_values || {})
   const [result, show] = useState(null)
   const [found, setFound] = useState([])
@@ -196,7 +175,7 @@ export default function ApiEditor({
     const incoming = op
       ? Object.fromEntries(Object.keys(blank).map((key) => [key, op[key] ?? blank[key]]))
       : blank
-    patch({ ...incoming, service_id: form.service_id })
+    patch({ ...incoming, service_id: op?.service_id ?? form.service_id })
     select(false)
     scroller.current?.scrollTo({ top: 0 })
   }
@@ -249,22 +228,8 @@ export default function ApiEditor({
   async function save() {
     const api = prepare(form, false)
     if (api.method === 'GET' && !api.fields.length) throw Error('사용할 결과 항목을 선택하세요.')
-    const command = { api, expected_revision: current?.revision || 0 }
-    if (current) {
-      const { operation } = await bridge.submit({ ...command, action: 'api_change_preview' })
-      if (
-        operation.changes.length &&
-        operation.uses.length &&
-        !(await confirm(
-          '새 판을 저장할까요?',
-          operation.uses.length +
-            '곳에서 사용하는 API입니다. 기존 절차는 연결된 판을 유지합니다. 그룹 변경과 사용 중지는 즉시 적용됩니다.',
-          '새 판 저장',
-        ))
-      )
-        return
-    }
-    const { api: item } = await bridge.submit({ ...command, action: 'api_save', repairs: [] })
+    const item = await saveOperation({ api, current, bridge, confirm })
+    if (!item) return
     locks.dirty = false
     saved(item)
     requestAnimationFrame(() => scroller.current?.scrollTo({ top: 0 }))
@@ -281,6 +246,65 @@ export default function ApiEditor({
       : back()
   const discover = () => request.run(() => trial(true))
   const canTry = file || testing || !!service?.configured
+  async function createService(name) {
+    const { service: s } = await bridge.submit({
+      action: 'api_service_save',
+      expected_revision: 0,
+      service: { name },
+    })
+    setServices([...services, s])
+    return s
+  }
+  if (!other && !current?.inputs?.some((p) => p.in === 'file')) {
+    const restore = () => inspectLocal(null)
+    const showSample = async (op) => {
+      if (locks.pending) return
+      if (locks.dirty && !(await confirm('내장 API를 열까요?', '입력한 등록 내용이 사라집니다.', '열기')))
+        return
+      locks.dirty = false
+      inspectLocal(op)
+    }
+    return (
+      <Read87
+        key={example?.id || 'registration'}
+        {...{ catalog, bridge, locks, groups, replaceAction, context, advanced, services }}
+        current={example || current}
+        action={example ? { kind: 'test' } : action}
+        finish={example ? restore : finish}
+        back={example ? restore : returnToRegistration || back}
+        onRegistered={example ? null : onRegistered}
+        sample={example}
+        firstExample={sample?.id}
+        returnToDraft={example && onRegistered ? back : undefined}
+        showSample={showSample}
+        setup={(item, onCreate, task) => (
+          <ServiceSetup
+            item={item}
+            create={(name) =>
+              task.run(async () => {
+                const s = await createService(name)
+                onCreate(s)
+              })
+            }
+          />
+        )}
+        openOther={(op) => {
+          setOther(true)
+          open(
+            op.method === 'FILE'
+              ? {
+                  ...op,
+                  method: 'POST',
+                  inputs: [
+                    { name: 'files', label: '분석할 파일', in: 'file', type: 'array', required: true },
+                  ],
+                }
+              : op,
+          )
+        }}
+      />
+    )
+  }
   return (
     <Surface
       api
@@ -413,12 +437,7 @@ export default function ApiEditor({
                       item={service}
                       create={(name) =>
                         request.run(async () => {
-                          const { service: s } = await bridge.submit({
-                            action: 'api_service_save',
-                            expected_revision: 0,
-                            service: { name },
-                          })
-                          setServices([...services, s])
+                          const s = await createService(name)
                           patch({ service_id: s.id })
                         })
                       }
