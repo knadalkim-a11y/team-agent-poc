@@ -1487,7 +1487,7 @@ Linux/Python 3.12에서 관련 Python 검사는 `python -X warn_default_encoding
 
 ## 업무 절차의 사용성과 안정화 확인
 
-[실행 계획](../docs/STATUS.md#delivery-plan)에 따라 권한이 있는 사용자에게 과제만 제시한다. AI나 조작 안내 없이 다음 행동과 위치, 용어와 결과를 이해하는지 관찰한다. [첫 사용자 점검](figma-product-parity-20261111.md#first-user-usability-20261118) · [핵심 가치별 검증과 82번 사례](workflow-usability-20261223.md)
+[실행 계획](../docs/STATUS.md#delivery-plan)에 따라 권한이 있는 사용자에게 과제만 준다. AI나 안내 없이 다음 행동과 위치, 용어와 결과를 이해하는지 본다. [첫 사용자 점검](figma-product-parity-20261111.md#first-user-usability-20261118) · [핵심 가치·82번 사례·SIM-01~09](workflow-usability-20261223.md)
 
 | 개발 단계 | 대표 과제 | 확인할 결과 |
 |---|---|---|
