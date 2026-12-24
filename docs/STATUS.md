@@ -24,7 +24,7 @@
 |---|---|---|
 | 1. 워크플로우 등록 | 단계와 작업, 필요한 결과, 직접 확인과 게시 | [S86-01~02](../evals/scenarios.md#standalone-86) 입력·결과와 다음 경로를 그래프에서 편집 |
 | 2. 도구 등록 및 사용 | 허용 서비스, OpenAPI·직접 설정, 시험 응답과 결과 선택 | [S91-06~07](../evals/scenarios.md#standalone-91) 보낼 값과 응답, 사용 위치 및 연결 · [파일 전송 확인](../evals/scenarios.md#standalone-78) |
-| 3. 도구 연결 및 테스트 | 선별, 입력 조합·행별 조회, 작업별 판정과 실행 근거 | [S91-01~05](../evals/scenarios.md#standalone-91) 그래프에서 전체 수행 및 전달된 행 추적 · 사내 확인 전 |
+| 3. 도구 연결 및 테스트 | 선별, 입력 조합·행별 조회, 작업별 판정과 실행 근거 | [S91-01~05](../evals/scenarios.md#standalone-91) 전체 수행 및 전달된 행 추적 · 사내 확인 전. [기준 시나리오로 변경 전후 비교](specs/workflow-knowledge.md#workflow-simulation)는 설계 단계 |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
