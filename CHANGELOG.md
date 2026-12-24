@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 · 업무 절차를 고쳐도 지켜야 하는 기준
+
+[제품 원칙 개정](https://github.com/knadalkim-a11y/team-agent-poc/commit/fbd05fea1d42598da057f18beee25a4f5bdafb54)으로 **검증 가능성**을 핵심 가치에 추가했다. 분기 조건에 맞춰 만든 예시나 최종 응답만 보면 [빠진 작업과 잘못된 입력을 놓칠 수 있었다](evals/workflow-usability-20261223.md#simulation-evidence). 팀이 정한 기대 결과를 유지한 채 변경 전후를 비교하는 [시뮬레이션 설계](docs/specs/workflow-knowledge.md#workflow-simulation)와 [검증 과제 9개](evals/workflow-usability-20261223.md#workflow-simulation)를 정리했다. 제품 동작과 저장 형식은 그대로다.
+
 ## 2026-12-24 · 업무 그래프에서 실행하고 API의 입출력을 따라가는 91번 화면
 
 [91번 구현](https://github.com/knadalkim-a11y/team-agent-poc/commit/f5988020a84ac2ba632e9a679a034682005a661f)으로 전체 절차를 그래프에서 시험하고 수행할 수 있다. 가운데에 경로와 전달값을 남기고 오른쪽에서 요청별 입력, 결과와 다음 API에 쓰인 행을 확인한다. 도구의 시험 조회부터 사용 위치·절차 연결까지 한 흐름으로 이어진다. [시험 도중 화면 갱신과 응답 형식별 등록](https://github.com/knadalkim-a11y/team-agent-poc/commit/8b34430cc6f688a204992cd88a137b6bdb26ee92)을 보완했다. 기존 계정·업무·이력의 저장 형식을 유지했다. [기존 회차 이어서 수행과 선택 조건](https://github.com/knadalkim-a11y/team-agent-poc/commit/03091965870459c88b545fe9b53185c57388ce82)도 확인했다. [화면과 업그레이드 검증](evals/standalone-91-20261224.md#workspace-91)
