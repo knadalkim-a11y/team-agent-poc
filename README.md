@@ -1,6 +1,133 @@
-# EES Workflow · Team Agent POC
+<h1 align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/cover-small.webp">
+    <img src="docs/images/overview/cover.webp" width="100%" alt="EES Workflow — 업무를 아는 사람이 자동화를 설계합니다. 코드 없이 절차를 그리고, 팀과 함께 실행하세요.">
+  </picture>
+</h1>
 
-**EES Workflow는 현업 담당자가 평소 하던 일을 직접 설계하고, 동료가 같은 흐름을 보며 수행하는 노코드 업무 빌더입니다.** 업무 절차(GSOP)를 단계와 작업으로 정리하면 작업 순서가 흐름도로 이어집니다. 사람이 직접 확인하는 작업만으로도 절차를 만들 수 있고, 필요한 작업에만 API를 연결합니다.
+<p align="center">
+  <strong>EES Workflow</strong> · 노코드 업무 자동화<br>
+  조회는 API에, 초안은 AI에 맡기세요.<br>
+  최종 판단은 담당자가 내립니다.
+</p>
+
+<p align="center">
+  <a href="#routes"><img src="docs/images/overview/compare.png" width="115" alt="두 경로 비교"></a>&nbsp;&nbsp;<a href="#ai-review"><img src="docs/images/overview/ai.png" width="125" alt="AI 검토 사례"></a>
+</p>
+
+<p align="center">
+  <a href="#design">설계 기록</a> &nbsp;·&nbsp; <a href="https://github.com/knadalkim-a11y/team-agent-poc/pull/216">React + FastAPI 구현 #216</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/workspace-small.webp">
+    <img src="docs/images/overview/workspace.webp" width="100%" alt="설비 이상 점검 화면입니다. 설비 ID EQ-0007로 알람 이력을 조회하고, 응답 코드 E104로 조치 방법을 조회합니다. 두 API 사이에 전달한 값이 강조됩니다.">
+  </picture>
+</p>
+
+<p align="center"><sub>설비 이상 점검 · 91번 HTML 목업 · 모의 데이터</sub></p>
+
+<a id="routes"></a>
+
+## 설비 이상일까, 조회 실패일까?
+
+설비에 **이상**이 있으면 알람 이력과 조치 방법을 조회합니다. **응답이 없으면** 추가 조회를 멈추고 담당자에게 현장 확인을 요청합니다.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/routes-small.svg">
+    <img src="docs/images/overview/routes.svg" width="100%" alt="이상 응답이면 모의 API를 총 3회 호출하고 센서 연결 확인 지침을 보여 준 뒤 담당자가 점검 결과를 기록합니다. 첫 호출이 실패하면 API 1회로 멈추고 현장 확인을 기다립니다.">
+  </picture>
+</p>
+
+**‘센서 연결 확인’은 조치 지침입니다.** 실제로 무엇을 점검했는지는 담당자가 기록합니다.
+
+<details>
+<summary><strong>실행 화면 비교와 데모 사용법</strong></summary>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/states-small.webp">
+    <img src="docs/images/overview/states.webp" width="100%" alt="91번 목업의 실행 결과 패널입니다. 이상 응답은 점검 결과 기록을 기다리고 호출 실패는 현장에서 설비 상태를 확인하도록 안내합니다.">
+  </picture>
+</p>
+
+[91번 HTML 데모](docs/mockups/ees-work/design-mock-91-unified.html)에서 **Download raw file**을 눌러 파일을 받은 뒤 브라우저에서 엽니다. 로그인 없이 모의 데이터로 동작하며 팀 기록에는 남지 않습니다.
+
+1. **전체 실행 → 이상 → 시험 실행**을 선택합니다.
+2. **API 3회 입출력 보기 → E104**를 선택해 같은 코드가 앞 조회의 출력과 다음 조회의 입력에 표시되는지 확인합니다.
+3. **담당자 확인으로 돌아가기 → 시험 종료**를 누릅니다. **호출 실패 → 시험 실행**을 선택하면 첫 조회 한 건만 남고 현장 확인을 기다립니다.
+
+</details>
+
+<a id="ai-review"></a>
+
+## AI 초안은 사람이 검토합니다
+
+[독립 실행판에 모델을 연결](standalone/README.md#선택-사항인-ai-검토)하면 작업 지시와 근거를 바탕으로 보고서 초안을 받을 수 있습니다. 현장 기록이 없는데도 점검을 마쳤다고 쓴 **모의 응답**으로 검토 과정을 시험했습니다.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/draft-review-small.webp">
+    <img src="docs/images/overview/draft-review.webp" width="100%" alt="모의 초안의 ‘센서 연결을 확인했습니다.’를 ‘센서 연결 확인이 필요합니다. 현장 확인 전입니다.’로 수정하고 조치 필요로 판정했습니다.">
+  </picture>
+</p>
+
+**수정본을 저장해도 판정은 0건이었습니다.** 서버는 이전 초안을 기준으로 한 판정을 거부했고, 최신 수정본에 내린 **조치 필요** 판정만 기록했습니다. 다시 열어도 원문과 수정본이 모두 남았습니다.
+
+[검증 결과와 재현 코드](evals/ai-review-e104.md) · [모델 연결](standalone/ees/models.py) · [판정 처리](standalone/ees/engine/workspace.py#L4222-L4238)
+
+<a id="design"></a>
+
+## EES Workflow 설계 기록
+
+[**@knadalkim-a11y**](https://github.com/knadalkim-a11y) · [제품 원칙 #214](https://github.com/knadalkim-a11y/team-agent-poc/pull/214) · [화면 설계 #215](https://github.com/knadalkim-a11y/team-agent-poc/pull/215) · [구현 #216](https://github.com/knadalkim-a11y/team-agent-poc/pull/216)
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/images/overview/system-small.webp">
+    <img src="docs/images/overview/system.webp" width="100%" alt="독립 실행판 구조. React로 업무를 설계하고 입력값을 추적합니다. FastAPI가 권한과 버전을 확인하고 API나 모델을 호출합니다. SQLite에 근거와 수정 이력, 판정을 저장합니다.">
+  </picture>
+</p>
+
+### 입력값의 출처가 필요한 이유
+
+[이전 목업](evals/workflow-usability-20261223.md#mock-82)에서는 설비 ID에 가동 상태 `이상`을 넣어도 모의 API가 `E104`를 반환했습니다. 결과만 보면 오류를 놓치기 쉽습니다.
+
+[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/io91/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
+
+<details>
+<summary><strong>절차 편집 화면과 값 전달 규칙</strong></summary>
+
+<img src="docs/images/overview/builder.webp" width="100%" alt="절차 편집기입니다. 가운데에서 조건별 작업 경로를 그리고 오른쪽에서 각 작업의 입력과 결과 및 담당자 확인 여부를 정합니다.">
+
+**작업 순서와 데이터 전달은 따로 정합니다.** 알람 조회에는 설비 ID `EQ-0007`을 보냅니다. 조회 결과로 알람 코드, 심각도, 발생 횟수가 돌아오지만 조치 방법을 찾는 데는 코드 `E104`만 넘깁니다. 여기서 확인한 범위는 출처 추적이며, 잘못된 입력을 자동으로 차단하는지는 별도 검증이 필요합니다.
+
+[전달 규칙 테스트](standalone/web/tests/flow91.test.mjs#L63-L107) · [제품 실행 규칙](docs/specs/workflow-knowledge.md#workflow-91)
+
+</details>
+
+### 조회가 실패했는데 ‘완료’라면?
+
+[82번 시험](evals/workflow-usability-20261223.md#mock-82)에서는 ‘0 / 1개 완료’와 ‘완료’가 함께 표시됐습니다. 이를 계기로 **실행 종료와 업무 목표 달성을 구분**하는 [제품 원칙](#product-values)을 세웠습니다. 담당자가 현장에서도 설비 상태를 확인할 수 없다면 ‘미점검’으로 남겨야 합니다.
+
+### 검증 범위
+
+- **독립 실행판** — [로컬 시나리오 13개](evals/standalone-91-20261224.md#checks)에서 시험과 실제 기록의 분리, 권한 변경, 이전 회차 이어하기 등을 확인했습니다.
+- **AI 검토** — 고정 응답으로 수정 이력과 판정 처리를 확인했습니다. 실제 모델의 정확도는 측정하지 않았습니다.
+- **현업 사용성** — [처음 쓰는 사람이 혼자 끝낼 수 있는지](evals/workflow-usability-20261223.md), 무응답을 정상으로 오인하는지, 시간이 얼마나 걸리는지는 현장에서 확인해야 합니다.
+
+## 직접 시작하기
+
+[91번 HTML 데모](docs/mockups/ees-work/design-mock-91-unified.html)로 두 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서는 직접 절차를 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [예제 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
+
+[사용 가이드](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md)
+
+<details>
+<summary><strong>프로젝트 설계와 개발·운영 문서</strong></summary>
+
+<a id="ees-workflow--team-agent-poc"></a>
 
 [제품 철학과 핵심 가치](#product-values) · [업무 절차 시작하기](standalone/README.md#procedure-flow) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
@@ -427,3 +554,5 @@ python scripts/check_docs.py --root . --json
 - 실제 사내 주소·PAT·API Key·개인정보·사용자 DB·대화·키 파일은 Git에 올리지 않습니다. 설정 예제는 placeholder만 사용합니다.
 - 기존 PC의 DB·키·계정·버전을 유지하며, 파일럿에 필요한 접속 범위와 일반 사용자 권한을 설정합니다. 개인 환경의 저장 검사 결과가 팀원의 접속 경로·전송 보호·사용자 격리를 대신하지는 않습니다. 추후 다른 서버로 사용자 데이터를 옮기는 작업은 별도 범위로 정합니다.
 - 모델 선택기의 숨김은 UI 정리입니다. 리소스 권한과 사용자 격리는 별도로 검증합니다.
+
+</details>
