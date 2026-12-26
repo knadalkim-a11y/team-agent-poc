@@ -2,7 +2,7 @@
 
 ## 2026-12-26 · 하나의 업무 흐름에서 시험하고 다시 검증하는 96번 화면
 
-[96번 통합 목업](https://github.com/knadalkim-a11y/team-agent-poc/commit/931030176cd4a2fe33f170ed1a3299ad6adf6d64)을 기준으로 [읽기·편집 그래프와 검증 기준 저장](https://github.com/knadalkim-a11y/team-agent-poc/commit/5e66f26f2d688068d44df09dbc36d76ef5cdbabc)을 연결했다. 수정한 조건에 맞춰 연습 응답까지 바뀌면 잘못된 분기를 놓칠 수 있어 처음의 입력·가정 응답·담당자 판단을 고정하고 게시본과 초안의 첫 차이를 표시한다. 설명 재생과 실제 진행을 분리하고 같은 비교의 중복 계산을 줄였다. [진행 목록](https://github.com/knadalkim-a11y/team-agent-poc/commit/3419e47d40ba63b30ea2347e3af0783419e0f8c2)은 개인 시험을 제외하고 수행 상태가 바뀔 때만 다시 정렬한다. 검증 기준의 판별 이력은 기존 저장소에 별도 테이블로 추가했다. [사용법](standalone/README.md#workflow-96) · [제품 대조와 이전 회차 이어하기](evals/standalone-96-20261226.md#checks)
+[96번 통합 목업](https://github.com/knadalkim-a11y/team-agent-poc/commit/931030176cd4a2fe33f170ed1a3299ad6adf6d64)을 기준으로 [읽기·편집 그래프와 검증 기준 저장](https://github.com/knadalkim-a11y/team-agent-poc/commit/5e66f26f2d688068d44df09dbc36d76ef5cdbabc)을 연결했다. 수정한 조건에 맞춰 연습 응답까지 바뀌면 잘못된 분기를 놓칠 수 있어 처음의 입력·가정 응답·담당자 판단을 고정하고 게시본과 초안의 첫 차이를 표시한다. 설명 재생과 실제 진행을 분리하고 같은 비교의 중복 계산을 줄였다. [진행 목록](https://github.com/knadalkim-a11y/team-agent-poc/commit/3419e47d40ba63b30ea2347e3af0783419e0f8c2)은 개인 시험을 제외하고 수행 상태가 바뀔 때만 다시 정렬한다. [마지막 작업의 확인 대기와 연습값 전환](https://github.com/knadalkim-a11y/team-agent-poc/commit/6d4b424147defbb1e03e4eb1e014be25127a9b12)도 같은 패널에서 처리한다. 검증 기준의 변경 이력은 기존 저장소에 별도 테이블로 추가했다. [사용법](standalone/README.md#workflow-96) · [제품 대조와 이전 회차 이어하기](evals/standalone-96-20261226.md#checks)
 
 ## 2026-12-24 · 업무 절차를 고쳐도 지켜야 하는 기준
 
