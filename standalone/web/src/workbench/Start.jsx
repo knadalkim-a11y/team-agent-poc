@@ -243,7 +243,7 @@ export function TaskStart({ system, systems, apis, onReady, locks, back, advance
         t.name = t.name.trim()
       })
     })
-    onReady(next, connectId)
+    onReady(next, connectId, active)
   }
   function addBulk() {
     modify((d) => {
@@ -265,7 +265,7 @@ export function TaskStart({ system, systems, apis, onReady, locks, back, advance
         <span className="vline" />
         <h1>새 절차</h1>
         <div className="fill" />
-        <Btn className="flat hide-narrow" onClick={advanced}>
+        <Btn className="flat hide-narrow" onClick={() => advanced(draft.system)}>
           일괄 작성
         </Btn>
         <Btn primary icon={Workflow} onClick={() => finish()} disabled={paste}>
@@ -303,7 +303,9 @@ export function TaskStart({ system, systems, apis, onReady, locks, back, advance
                   label="시스템"
                   value={draft.system}
                   options={systems}
-                  onChange={(v) => modify((d) => (d.system = v))}
+                  onChange={(v) => {
+                    if (v !== draft.system) modify((d) => (d.system = v))
+                  }}
                 />
               </label>
               <label>

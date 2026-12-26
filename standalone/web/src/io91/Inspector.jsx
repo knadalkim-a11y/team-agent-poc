@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { callsInView91, connection91 } from './view.js'
 import { Pairs91 } from './Fields.jsx'
+import { Follow93 } from '../flow93/Progress.jsx'
 
 export function ReviewButton91({ unit, count, scope }) {
   if (!unit.display || unit.display.run?.version !== unit.version) return null
@@ -438,12 +439,7 @@ export function Inspector91({ unit, proc }) {
         ))}
       </div>
       {unit.target ? (
-        <div className="footer91">
-          <button type="button" className="return91" onClick={unit.hide90}>
-            <CornerDownLeft size={15} aria-hidden />
-            {unit.packet?.waiting ? '담당자 확인으로 돌아가기' : '실행 패널로 돌아가기'}
-          </button>
-        </div>
+        <Follow93 unit={unit} />
       ) : api && currentCall?.open && !unit.live ? (
         <div className="footer91">
           <button

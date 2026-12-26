@@ -1,3 +1,7 @@
+import { FlaskConical } from 'lucide-react'
+import { focus94 } from '../workspace94/session.js'
+import { describe90 } from '../io91/describe.js'
+import { recalled92 } from '../workspace92/continuity.js'
 import { Inline83 } from '../Inline83.jsx'
 import { useState, useLayoutEffect, useEffect, useMemo, useRef } from 'react'
 import {
@@ -13,6 +17,8 @@ import {
   Check,
   PenLine,
   Info,
+  Braces,
+  History,
 } from 'lucide-react'
 import { useMedia } from '../shared.jsx'
 
@@ -61,6 +67,9 @@ export default function Board(props) {
   const activeApi = f.byApi[id]
   const j = f.byJob[activeApi?.job.id || id],
     stage = j?.stage || f.byStage[id]?.stage
+  useLayoutEffect(() => {
+    if (!trial && j) focus94(props.memoryKey, j.job.id)
+  }, [j?.job.id, props.memoryKey, !!trial])
   const doc = useMemo(
     () => ({
       stages: f.stages.map((s) => s.stage),
@@ -71,23 +80,37 @@ export default function Board(props) {
     [f, def],
   )
   const phone = useMedia('(max-width: 760px)'),
-    narrow = useMedia('(max-width: 999px)')
+    narrow = useMedia('(max-width: 959px)')
   const [rail, openRail] = useState(true),
     [panel, setPanel] = useState(() => !phone || props.autoShow || !!trial)
   const [tall, full] = useState(false),
-    [zoom, setZoom] = useState(1),
+    [zoom, setZoom] = useState(() => recalled92(props.memoryKey)?.zoom || 1),
     [wide, focusMap] = useState(false)
-  const [fold, setFold] = useState(
-    () =>
-      new Set(
-        f.stages.length > 8 ? f.stages.filter((x) => x.stage !== stage).map((x) => x.stage.id) : [],
-      ),
-  )
+  const [fold, setFold] = useState(() => new Set())
   const [jump, to] = useState(0),
     [rename, writing] = useState(null),
     [popup, pop] = useState(null),
     [wire, arm] = useState(null)
   const board83 = useRef(null)
+  const tree94 = narrow && popup?.kind === 'tree'
+  const lastTree94 = useRef(false)
+  // On small screens the tree replaces the canvas. Leaving focus on that
+  // now-hidden opener would dispatch Escape to the outer document instead.
+  useLayoutEffect(() => {
+    const root = board83.current
+    if (!root) return
+    if (tree94) {
+      const current = root.querySelector(
+        '.left79 button[data-tree="true"],.left79 [data-tree="true"] button',
+      )
+      const item = current || root.querySelector('.left79 button')
+      item?.focus({ preventScroll: true })
+    } else if (lastTree94.current && document.activeElement === document.body) {
+      const trigger = root.querySelector('.pane79 .treeOpener94')
+      trigger?.focus({ preventScroll: true })
+    }
+    lastTree94.current = tree94
+  }, [tree94])
   useLayoutEffect(() => {
     const el = board83.current
     if (!el) return
@@ -145,7 +168,7 @@ export default function Board(props) {
         openPanel(true)
       }
       if (scroll) bump()
-      pop(null)
+      if (popup?.kind !== 'read' || api || page !== 'main' || target === 'root') pop(null)
       choose(api?.job.id || (target === 'root' ? '' : target), api?.link || '', page)
     })
   }
@@ -230,7 +253,55 @@ export default function Board(props) {
       else undo()
     }
   }
+  const trialDisplay = useMemo(
+    () =>
+      trial && Object.keys(trial.answers || {}).length
+        ? {
+            trial: true,
+            unit: { kind: trial.onlyApi ? 'api' : 'selection', keys: [...(trial.scope || [])] },
+          }
+        : null,
+    [trial],
+  )
+  const callRows92 = useMemo(() => {
+    const calls = []
+    if (trial && !live)
+      for (const a of f.apis) {
+        const current = trial.answers?.[a.id]
+        if (!current?.evidence) continue
+        calls.push({
+          ...current.evidence,
+          key: a.job.id,
+          operation_id: a.call.l.operation_id,
+          version: a.call.l.version,
+          status: current.failed ? 'failed' : 'succeeded',
+          count: current.rows.length,
+        })
+      }
+    return describe90(p, calls, trialDisplay)
+  }, [p, f, trial, live, trialDisplay])
+  const designer92 = live
+    ? null
+    : {
+        testing92: trial,
+        display: trialDisplay,
+        draft92: true,
+        p,
+        busy: trial ? false : locked,
+        canTest: props.supported,
+        marks: new Map(),
+        calls: callRows92.flatMap((c) => (c.open && c.actual ? [c.actual] : [])),
+        ioCalls: callRows92,
+        io: activeApi ? { job: activeApi.job.id, id: activeApi.id } : null,
+        ioJob: activeApi?.job.id,
+        apiProblem: (key) => issues.some((x) => x.id === key),
+        preview92: (key) => !trial && props.model?.results.get(key),
+        inspect90: (e, focus) => select(focus?.id || focus.job),
+        inspectLink: (e, from, to, link) => select(makeKey(to, link.receiverId)),
+        open: ({ key, connectionId }) => props.startScope('api', key, '', connectionId),
+      }
   const ctx = {
+    designer92,
     ...props,
     f,
     doc,
@@ -264,6 +335,7 @@ export default function Board(props) {
     jump,
     to,
     pop,
+    popup,
     move: (key, sid, before) => relocate('job', key, before, sid),
   }
   return (
@@ -271,7 +343,7 @@ export default function Board(props) {
       <div
         className={cx(
           'desk79 edit80 flow81',
-          phone && (panel || popup || props.reading83) && !wide && 'peek79',
+          phone && (panel || (popup && popup.kind !== 'tree') || props.reading83) && !wide && 'peek79',
           tall && 'tall79',
           wide && 'focus79',
           trial && 'sim80',
@@ -299,10 +371,16 @@ export default function Board(props) {
           role="region"
           aria-label={live ? '업무 진행' : trial ? '초안 시험' : '절차 편집'}
         >
-          {!narrow && rail && !wide && <Outline />}
+          {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline />}
           <MapEditor />
-          <div className="sideSlot81" hidden={(!panel && !popup && !props.reading83) || wide}>
-            {popup ? (
+          <div
+            className="sideSlot81"
+            hidden={(!panel && (!popup || popup.kind === 'tree') && !props.reading83) || wide}
+          >
+            <div className="kept92" hidden={!!popup && popup.kind !== 'tree'}>
+              {children}
+            </div>
+            {popup && popup.kind !== 'tree' && (
               <Inline83
                 title={
                   {
@@ -315,9 +393,7 @@ export default function Board(props) {
                 close={() => pop(null)}
               >
                 <div className="pop81">
-                  {popup.kind === 'tree' ? (
-                    <Outline />
-                  ) : popup.kind === 'issues' ? (
+                  {popup.kind === 'issues' ? (
                     issues.map((x, i) => (
                       <button
                         key={i}
@@ -334,8 +410,6 @@ export default function Board(props) {
                   )}
                 </div>
               </Inline83>
-            ) : (
-              children
             )}
           </div>
           {phone && !panel && !wide && !popup && !props.reading83 && (
@@ -354,7 +428,7 @@ export default function Board(props) {
                 </Btn>
               )}
               <Btn kind="primary" onClick={() => openPanel(true)}>
-                {live ? '작업 열기' : trial ? '시험 보기' : '설정'}
+                {live ? '작업 열기' : props.checking95 ? '비교 결과' : trial ? '시험 보기' : '설정'}
               </Btn>
             </div>
           )}
@@ -383,7 +457,12 @@ function Actions() {
     trial,
     closeTrial,
     startScope,
+    checking95,
+    count96,
     supported,
+    register92,
+    history92,
+    popup,
     p,
     j,
     def,
@@ -409,7 +488,7 @@ function Actions() {
         </button>
       </h1>
       {trial ? (
-        <span className="saveState80">초안 시험</span>
+        <span className="saveState80">{checking95 ? '시뮬레이션' : '초안 시험'}</span>
       ) : (
         <span className={cx('saveState80', dirty && 'dirty80')}>
           {dirty ? '저장 전' : saved ? '초안' : '새 절차'}
@@ -418,16 +497,28 @@ function Actions() {
       <span className="end79" />
       <div className="tools79">
         {trial ? (
-          <Btn icon={ArrowLeft} kind="outline" label="시험 닫고 편집으로 돌아가기" onClick={closeTrial}>
+          <Btn
+            icon={ArrowLeft}
+            kind="outline"
+            label={checking95 ? '시뮬레이션 닫고 편집으로 돌아가기' : '시험 닫고 편집으로 돌아가기'}
+            onClick={closeTrial}
+          >
             <span>편집으로 돌아가기</span>
           </Btn>
         ) : (
           <>
+            {register92 && (
+              <Btn icon={Braces} className="utility92" label="API 등록" onClick={register92} />
+            )}
+            {history92 && (
+              <Btn icon={History} className="utility92" label="시험 기록" onClick={history92} />
+            )}
             <Btn
               icon={BookOpen}
               className="read80"
               label="GSOP 읽기"
-              onClick={() => pop({ kind: 'read' })}
+              aria-expanded={popup?.kind === 'read'}
+              onClick={() => pop(popup?.kind === 'read' ? null : { kind: 'read' })}
             >
               <span>GSOP 읽기</span>
             </Btn>
@@ -448,14 +539,29 @@ function Actions() {
             )}
             <Btn
               icon={Play}
-              label="시험 실행"
+              label="시험 실행 한 번 확인"
+              tip="값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다."
               className="simulate80"
               kind="outline"
               disabled={locked || !p.steps.length || (!supported && blocked)}
               onClick={() => startScope('all', j?.job.id || p.steps[0].key)}
             >
-              <span>시험 실행</span>
+              <span>시험 실행</span> <span className="one96">한 번 확인</span>
             </Btn>
+            {supported && p.steps.length > 0 && (
+              <Btn
+                icon={FlaskConical}
+                className="openSim95"
+                size={15}
+                label={'시뮬레이션 ' + (count96 ? '기준 ' + count96 + '개 비교' : '기준 비교')}
+                tip="저장한 기준으로 수정 전후의 경로와 전달값을 비교합니다."
+                disabled={locked}
+                onClick={() => startScope('check95', p.steps[0].key)}
+              >
+                시뮬레이션{' '}
+                <span className="hint96">{count96 ? '기준 ' + count96 + '개 비교' : '기준 비교'}</span>
+              </Btn>
+            )}
             <Btn
               icon={Save}
               kind="primary"
@@ -503,9 +609,13 @@ function Help() {
   )
 }
 function Paper() {
-  const { f, doc, select } = useFlow()
+  const { f, doc, select, j } = useFlow()
+  const point = useRef(null)
+  useLayoutEffect(() => {
+    point.current?.scrollIntoView({ block: 'nearest' })
+  }, [j?.job.id])
   return (
-    <div className="paper81">
+    <div className="paper81 paper92">
       <h2>{doc.title}</h2>
       {f.stages.map(({ stage: s, no }) => (
         <section key={s.id}>
@@ -513,8 +623,12 @@ function Paper() {
             {no}단계 · {stageTitle(s)}
           </h3>
           {s.jobs.map((z) => (
-            <div key={z.id}>
-              <button onClick={() => select(z.id)}>
+            <div
+              key={z.id}
+              className={j?.job.id === z.id ? 'reading92' : ''}
+              ref={j?.job.id === z.id ? point : null}
+            >
+              <button aria-current={j?.job.id === z.id ? 'step' : undefined} onClick={() => select(z.id)}>
                 {f.byJob[z.id].no} {jobTitle(z)}
               </button>
               <p>{z.step.node.instructions}</p>

@@ -1,3 +1,6 @@
+import { archived95 } from './sim95/narrative.js'
+import { Player95 } from './sim95/Playback.jsx'
+import { Play, X } from 'lucide-react'
 import { SavedOutput84 } from './Quick84.jsx'
 import { Status83 } from './Outcome83.jsx'
 import { Timeline, ActualPath, VerdictBadge } from './Clarity.jsx'
@@ -34,6 +37,9 @@ function runProgress(run) {
 function Record({ run }) {
   const { Header, data, route, patch, guide, launch } = useWork()
   const record = data.record
+  const archived = useMemo(() => archived95(record), [record])
+  const [replay, toggleReplay] = useState(route.entry === 'replay95')
+  const path = useRef(null)
   const selected = record.attempts.find((item) => item.id === route.attempt)
   const job =
     record.byId.get(selected?.job_id || route.job) ||
@@ -78,7 +84,7 @@ function Record({ run }) {
           </button>
         )}
       </Header>
-      <div className="receiptHead">
+      <div className="receiptHead" ref={path}>
         <div className="row wrap">
           <Status83 run={run} />
           {run.unit84 && (
@@ -91,6 +97,18 @@ function Record({ run }) {
             {date(run.closed_at || run.updated_at)} 종료
           </small>
           <span className="grow" />
+          {!route.diagram && archived.length > 0 && (
+            <button
+              type="button"
+              className="link replay95"
+              aria-pressed={replay}
+              onClick={() => toggleReplay((v) => !v)}
+              title="저장된 기록으로만 설명합니다. API를 다시 호출하지 않습니다."
+            >
+              {replay ? <X size={14} /> : <Play size={14} />}
+              {replay ? '재생 닫기' : '기록 재생'}
+            </button>
+          )}
           {proc?.byId?.has(job?.id) && (
             <button
               type="button"
@@ -140,6 +158,22 @@ function Record({ run }) {
           </div>
         )}
         {!route.diagram && <ActualPath record={record} choose={choose} />}
+        {!route.diagram && replay && archived.length > 0 && (
+          <div className="replayBody95">
+            <Player95
+              key={record.id}
+              container={path}
+              beats={archived}
+              mode="기록 설명"
+              archive={(beat) =>
+                choose(
+                  record.byId.get(beat.key),
+                  record.attempts.find((a) => a.id === beat.attempt),
+                )
+              }
+            />
+          </div>
+        )}
       </div>
       {route.diagram ? (
         <div className="drawing">

@@ -1,5 +1,9 @@
 import { Wire87, RequestRows87, requestLabel87 } from './api87/Trace.jsx'
 import { issueLabel91, sensitive } from './graph89/wires.js'
+import { useActivity94, begin94, read94 } from './workspace94/session.js'
+import { canvasKey92 } from './workspace92/continuity.js'
+import { completed93, readable93, marks93 } from './flow93/model.js'
+import { Progress93 } from './flow93/Progress.jsx'
 import { ReviewButton91 } from './io91/Inspector.jsx'
 import { GraphCalls91 } from './io91/Graph.jsx'
 import { selectLink91, selectedJob91 } from './io91/view.js'
@@ -74,29 +78,92 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   }, [active?.id, active?.updated_at, proc.id])
   const [target, setTarget] = useState(() => live?.unit84 || null)
   const [packet, put] = useState(() => (live?.unit84 ? resumePacket(live) : null))
-  const [io, see] = useState(null)
+  const [io, see] = useState(() => {
+    const saved = read94(canvasKey92(proc.id, proc.version))?.io
+    return saved &&
+      !live &&
+      !route.reader &&
+      !route.resume84 &&
+      !route.detail &&
+      plan.byId.get(saved.job)?.calls.some((c) => JSON.stringify([saved.job, c.l.id]) === saved.id)
+      ? saved
+      : null
+  })
   const [history, showHistory] = useState(null)
   const paused89 = useRef(null)
-  const [motion, animate] = useState(null)
+  const [motionLocal, animate] = useState(null)
+  const sending = useActivity94(bridge, proc.id)
+  const motion = motionLocal || (sending?.version === proc.version ? sending.frame : null)
   const [panelWidth, resizePanel] = useState(null)
   const returnIO = useRef(null)
+  const watch93 = useRef(false)
+  const reading93 = useRef(false)
+  reading93.current = !!route.reader
+  const follow93 = useRef(true)
+  const [position93, locate93] = useState(0)
+  const pulse93 = useRef(null)
+  const recentPress = useRef(null)
+  // A fast response can replace the Start control with a human decision
+  // directly under the pointer. One double-click must never submit both.
+  function guardRunClick93(event) {
+    const button = event.target.closest('.unitFoot84 button')
+    const previous = recentPress.current
+    if (!button || !event.detail) {
+      recentPress.current = null
+      return
+    }
+    const { clientX: x, clientY: y, timeStamp: at } = event
+    if (
+      previous &&
+      previous.button !== button &&
+      at - previous.at < 500 &&
+      Math.hypot(x - previous.x, y - previous.y) <= 7
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    recentPress.current = button.closest('.buttons84') ? { button, x, y, at } : null
+  }
+  function returnToRun93() {
+    see(null)
+    watch93.current = false
+    follow93.current = true
+    locate93((n) => n + 1)
+    requestAnimationFrame(() => {
+      const panel = document.querySelector('.book92 .execution85')
+      const heading = panel?.querySelector('.decide84 b[tabindex],.nowTitle93,.unitHeading84')
+      heading?.focus({ preventScroll: true })
+      if (panel?.getClientRects().length && window.innerWidth <= 760)
+        panel.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    })
+  }
   function inspect90(e, selected) {
-    if (busy) return
+    if (busy && !readable93(completed, selected)) return
+    if (!io) watch93.current = busy
     if (e?.currentTarget && !e.currentTarget.closest('.ioPanel90')) returnIO.current = e.currentTarget
     // The top-level Edit action reads the current job from the route.
     const job = proc.byId.get(selected?.job)
-    if (!target && job && route.job !== job.id) pick(job, false, false)
-    see(selected || {})
+    if (!busy && !target && job && route.job !== job.id) pick(job, false, false)
+    // Hold the selected job even in the all-API view, where no specific API is selected.
+    const next = selected || {}
+    see(
+      busy && !next.job && !next.id
+        ? { ...next, hold93: io?.hold93 || io?.job || motion?.call.key }
+        : next,
+    )
   }
   function inspectLink(e, from, to, link) {
     const selected = selectLink91(ioCalls, from, to, link)
-    if (busy) return
+    if (busy && (!selected || !readable93(completed, selected))) return
     if (!selected) return inspect90(e, { job: to })
     const back = io?.link ? io.back : io || { job: to }
     inspect90(e, { ...selected, back })
   }
   function hide90() {
     see(null)
+    watch93.current = false
+    follow93.current = true
     const trigger = returnIO.current
     requestAnimationFrame(() => {
       const visible = trigger?.isConnected && trigger.getClientRects().length
@@ -104,7 +171,8 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       focus?.focus({ preventScroll: true })
     })
   }
-  const [busy, setBusy] = useState(false)
+  const [ownRequest, setBusy] = useState(false)
+  const busy = ownRequest || !!sending
   const [revision, bump] = useState(0)
   const from = useRef(null)
   const canOpen = useRef(true)
@@ -139,9 +207,13 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       warn(e.message)
       return
     }
+    follow93.current = true
+    recentPress.current = null
     see(null)
     showHistory(null)
     if (!force && target && pickKey84(target) === pickKey84(next)) {
+      if (route.reader || route.detail) pick(proc.byId.get(next.entry || next.key), false, false)
+      resetFocus()
       document.querySelector('.unitPanel84 .unitHeading84')?.focus({ preventScroll: true })
       return
     }
@@ -209,9 +281,31 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   }
   const showCurrent = () => openWhole()
   async function send(command) {
-    if (!canOpen.current) return
+    if (!canOpen.current || busy) return
+    const pending94 = begin94(bridge, proc, !!command.trial)
     canOpen.current = false
+    follow93.current = true
     setBusy(true)
+    // This observer is called before a job is dispatched. Its snapshot contains
+    // only earlier, settled calls. The dispatcher never waits for an effect.
+    let lastFrame = packet?.run
+    function publishFrame(run) {
+      try {
+        const now = performance.now()
+        const from = lastFrame?.id === run.id ? lastFrame.path.receipts.length : 0
+        pulse93.current = {
+          run,
+          from,
+          at: now,
+          fast: now - (pulse93.current?.at ?? -Infinity) < 310,
+          hidden: document.hidden,
+          cancel: !!command.cancel,
+        }
+      } catch {
+        pulse93.current = null
+      }
+      lastFrame = run
+    }
     try {
       const result = await runSelection(
         bridge,
@@ -223,7 +317,12 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
           ...command,
         },
         (progress) => {
-          if (alive.current) animate(progress)
+          const frame = { ...progress, apiCount: plan.byId.get(progress.call.key)?.calls.length || 1 }
+          pending94.frame(frame)
+          if (alive.current) {
+            publishFrame(progress.run)
+            animate(frame)
+          }
         },
       )
       if (result.whole) paused89.current = result.trial && result.run.status === 'open' ? result : null
@@ -232,12 +331,17 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
         await refresh(true)
       }
       if (alive.current) {
+        publishFrame(result.run)
         put(
           command.action === 'finish84'
             ? { ...packet, run: result.run, waiting: false, full: false, finishedWhole: true }
             : result,
         )
         const r = result.run
+        if (result.whole && !reading93.current) {
+          const selected = r.path.current || r.path.receipts.at(-1)?.job_id
+          if (selected) pick(proc.byId.get(selected), false, false)
+        }
         if (!result.trial && r.status === 'completed' && r.version === proc.version) last.current = result
       }
       return result
@@ -247,6 +351,7 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
       if (!command.trial) await refresh(true).catch(() => {})
       throw e
     } finally {
+      pending94.end()
       canOpen.current = true
       if (alive.current) {
         animate(null)
@@ -326,35 +431,16 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   }, [motion, packet, target, live, proc.version, base.supported, plan, source, previous, history])
   const calls = useMemo(() => calls84(display?.run), [display?.run])
   const ioCalls = useMemo(() => describe90(plan, calls, display, motion), [plan, calls, display, motion])
-  const marks = useMemo(() => {
-    const out = new Map()
-    const r = display?.run
-    if (!r?.path || r.status === 'cancelled') return out
-    for (const receipt of r.path.receipts) {
-      if (!display.unit.keys.includes(receipt.job_id) || receipt.via === 'api') continue
-      out.set(receipt.job_id, {
-        receipt,
-        label: receipt.incomplete
-          ? '미확인'
-          : needsFollowUp(receipt)
-            ? receipt.problem || '확인 필요'
-            : display.example90
-              ? '예시'
-              : display.trial
-                ? '시험 완료'
-                : '수행 완료',
-        warn: receipt.incomplete || needsFollowUp(receipt),
-      })
-    }
-    if (motion) out.set(motion.call.key, { label: '조회 중', running: true })
-    else if (display.waiting || display.inputKey || display.files?.length)
-      out.set(r.path.current, {
-        label: display.waiting ? '확인 대기' : display.ready ? '수행 대기' : '입력 대기',
-        warn: true,
-      })
-    return out
-  }, [display, motion])
+  const completed = useMemo(() => completed93(ioCalls), [ioCalls])
+  const marks = useMemo(() => marks93(display, motion), [display, motion])
   return {
+    completed,
+    follow93,
+    position93,
+    returnToRun93,
+    pulse93,
+    watch93: watch93.current,
+    guardRunClick93,
     p: plan,
     historyAction: source ? (previous ? '최근 결과' : '예시 보기') : null,
     toggleHistory,
@@ -362,7 +448,7 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
     io,
     inspect90,
     inspectLink,
-    ioJob: selectedJob91(io, ioCalls),
+    ioJob: selectedJob91(io, ioCalls) || io?.hold93,
     panelWidth,
     resizePanel,
     hide90,
@@ -433,12 +519,13 @@ export function JobRun84({ unit, k }) {
     <button
       type="button"
       className="launch84 jobRun84"
+      title={j.no + ' ' + j.title + ' · 이 작업만 시험하거나 수행'}
       aria-label={j.no + ' ' + j.title + ' · 작업 실행'}
       aria-pressed={unit.target?.kind === 'job' && unit.target.key === k}
       disabled={unit.busy}
       onClick={(e) => unit.open({ kind: 'job', key: k }, e)}
     >
-      <PlayTag>작업 실행</PlayTag>
+      <Play aria-hidden="true" size={14} strokeWidth={2.2} />
     </button>
   )
 }
@@ -449,7 +536,7 @@ export function ApiRun84(props) {
 export function Mark84({ unit, k }) {
   const mark = unit.marks.get(k)
   return mark ? (
-    <span className={'mark84 ' + (mark.warn ? 'attention84' : '')}>
+    <span className={'mark84 ' + (mark.warn ? 'attention84' : '')} data-state93={mark.state}>
       {mark.running ? (
         <LoaderCircle className="spin84" size={13} />
       ) : mark.warn ? (
@@ -979,7 +1066,7 @@ function DecisionFields84({ r, d, submit, busy, slot, drafts }) {
   const options = node.route?.judge ? ['completed', 'action_required'] : []
   const ref = useRef()
   useLayoutEffect(() => {
-    ref.current?.focus({ preventScroll: true })
+    if (ref.current?.getClientRects().length) ref.current.focus({ preventScroll: true })
   }, [])
   return (
     <section className="decide84" aria-label="담당자 확인">
@@ -1178,6 +1265,7 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
     </fieldset>
   )
 }
+import { useCapture96 } from './verify96/Published.jsx'
 export function UnitPanel84({ proc, unit }) {
   const { record } = useWork()
   const { target, p, packet, send, put, live, showCurrent, busy } = unit
@@ -1289,12 +1377,15 @@ export function UnitPanel84({ proc, unit }) {
     if (!live) return
     showCurrent()
   }
+  const capture96 = useCapture96(proc, unit, selectedPlan, target)
+  if (capture96.panel) return capture96.panel
   return (
     <aside
       className="wb76 wb77 unitPanel84 inspector85 execution85"
+      onClickCapture={unit.guardRunClick93}
       aria-label="실행 패널"
       data-scope84={target.kind}
-      data-phase={waiting ? 'confirm' : packet ? 'receipt' : 'prepare'}
+      data-phase={unit.motion ? 'running' : waiting ? 'confirm' : packet ? 'receipt' : 'prepare'}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !busy) {
           e.stopPropagation()
@@ -1320,7 +1411,7 @@ export function UnitPanel84({ proc, unit }) {
         closeLabel="실행 패널 닫기"
         disabled={busy}
       />
-      {!packet && forPlant && (
+      {!unit.motion && !packet && forPlant && (
         <label className="plant86">
           수행 공장
           <select
@@ -1337,96 +1428,116 @@ export function UnitPanel84({ proc, unit }) {
           </select>
         </label>
       )}
-      {packet && <Target86 run={packet.run} fields={plan.fields} values={values} trial={trial} />}
+      {unit.motion && (
+        <Target86 run={unit.motion.run} fields={plan.fields} values={values} trial={unit.motion.trial} />
+      )}
+      {!unit.motion && packet && (
+        <Target86 run={packet.run} fields={plan.fields} values={values} trial={trial} />
+      )}
       <div className="unitScroll84" ref={scroll}>
-        {fallback && (
-          <div className="hold84">
-            이 수행은 {fallback.version}판 기준입니다. 왼쪽 흐름은 현재 게시된 {proc.version}판입니다.
-          </div>
-        )}
-        {packet && (
-          <Receipt84
-            unit={unit}
-            key={packet.run.id + '-' + packet.run.revision}
-            packet={packet}
-            plan={plan}
-          />
-        )}
-        {!!packet?.files?.length && (
-          <ScopeInputs
-            people={unit.base.people}
-            key={packet.run.id + packet.run.path.current}
-            {...{ packet, plan, busy }}
-            submit={action}
-            slot={decisionSlot}
-          />
-        )}
-        {packet?.paused && !error && (
-          <p className="hold84">
-            확인된 결과는 유지됩니다. 현재 작업부터 이어서 수행하거나 취소할 수 있습니다.
-          </p>
-        )}
-        {waiting && (
-          <div ref={waitRef}>
-            <Decision84
-              packet={packet}
-              submit={action}
-              busy={busy}
-              drafts={unit.decisionDrafts}
-              slot={decisionSlot}
-            />
-          </div>
-        )}
-        {!packet && blocked && (
-          <div className="hold84">
-            <b>진행 중인 수행이 있습니다</b>
-            <p>여기서 시험할 수 있어요. 실제 수행은 현재 순서에서 이어가세요.</p>
-            {live.path?.current && (
-              <button type="button" className="subtle84" onClick={backTo}>
-                현재 작업 · {live.definition.nodes[live.path.current].name}
-                <ChevronRight size={13} />
+        {unit.motion && <Progress93 unit={unit} />}
+        {!unit.motion && (
+          <>
+            {fallback && (
+              <div className="hold84">
+                이 수행은 {fallback.version}판 기준입니다. 왼쪽 흐름은 현재 게시된 {proc.version}판입니다.
+              </div>
+            )}
+            {packet && (
+              <Receipt84
+                unit={unit}
+                key={packet.run.id + '-' + packet.run.revision}
+                packet={packet}
+                plan={plan}
+              />
+            )}
+            {!!packet?.files?.length && (
+              <ScopeInputs
+                people={unit.base.people}
+                key={packet.run.id + packet.run.path.current}
+                {...{ packet, plan, busy }}
+                submit={action}
+                slot={decisionSlot}
+              />
+            )}
+            {packet?.paused && !error && (
+              <p className="hold84">
+                확인된 결과는 유지됩니다. 현재 작업부터 이어서 수행하거나 취소할 수 있습니다.
+              </p>
+            )}
+            {capture96.button}
+            {waiting && (
+              <div ref={waitRef}>
+                <Decision84
+                  packet={packet}
+                  submit={action}
+                  busy={busy}
+                  drafts={unit.decisionDrafts}
+                  slot={decisionSlot}
+                />
+              </div>
+            )}
+            {!packet && blocked && (
+              <div className="hold84">
+                <b>진행 중인 수행이 있습니다</b>
+                <p>여기서 시험할 수 있어요. 실제 수행은 현재 순서에서 이어가세요.</p>
+                {live.path?.current && (
+                  <button type="button" className="subtle84" onClick={backTo}>
+                    현재 작업 · {live.definition.nodes[live.path.current].name}
+                    <ChevronRight size={13} />
+                  </button>
+                )}
+              </div>
+            )}
+            {!packet && connected && (
+              <div className="live84">
+                진행 중인 회차에 이어서 수행합니다. 이미 실행한 API는 건너뜁니다.
+              </div>
+            )}
+            <details
+              onToggle={(e) => {
+                if (packet && e.currentTarget === e.target && e.currentTarget.open) {
+                  const el = e.currentTarget
+                  requestAnimationFrame(() =>
+                    el
+                      .querySelector('input,select,textarea,.fixed84')
+                      ?.scrollIntoView({ block: 'nearest' }),
+                  )
+                }
+              }}
+              key="parameters"
+              className={'setup84' + (!packet ? ' opened84' : '')}
+              open={!packet}
+            >
+              <summary>
+                <span>{editable ? '입력값 확인·수정' : '실행에 사용한 값'}</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <fieldset className="form84" disabled={busy}>
+                <Params84
+                  key="fields"
+                  plan={plan}
+                  pick={target}
+                  values={values}
+                  update={update}
+                  selectEntry={packet ? null : enter}
+                  last={unit.last.current}
+                  blocked={busy}
+                  readOnly={!editable}
+                />
+              </fieldset>
+            </details>
+            {stopping && !trial && resumeSame && packet.run.can_write && !cancel && (
+              <button
+                type="button"
+                disabled={busy}
+                className="stop86"
+                onClick={() => confirmCancel(true)}
+              >
+                수행 취소
               </button>
             )}
-          </div>
-        )}
-        {!packet && connected && (
-          <div className="live84">진행 중인 회차에 이어서 수행합니다. 이미 실행한 API는 건너뜁니다.</div>
-        )}
-        <details
-          onToggle={(e) => {
-            if (packet && e.currentTarget === e.target && e.currentTarget.open) {
-              const el = e.currentTarget
-              requestAnimationFrame(() =>
-                el.querySelector('input,select,textarea,.fixed84')?.scrollIntoView({ block: 'nearest' }),
-              )
-            }
-          }}
-          key="parameters"
-          className={'setup84' + (!packet ? ' opened84' : '')}
-          open={!packet}
-        >
-          <summary>
-            <span>{editable ? '입력값 확인·수정' : '실행에 사용한 값'}</span>
-            <ChevronDown size={16} aria-hidden="true" />
-          </summary>
-          <fieldset className="form84" disabled={busy}>
-            <Params84
-              key="fields"
-              plan={plan}
-              pick={target}
-              values={values}
-              update={update}
-              selectEntry={packet ? null : enter}
-              last={unit.last.current}
-              blocked={busy}
-              readOnly={!editable}
-            />
-          </fieldset>
-        </details>
-        {stopping && !trial && resumeSame && packet.run.can_write && !cancel && (
-          <button type="button" disabled={busy} className="stop86" onClick={() => confirmCancel(true)}>
-            수행 취소
-          </button>
+          </>
         )}
       </div>
       <footer className="unitFoot84">

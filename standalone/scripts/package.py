@@ -17,6 +17,7 @@ MODULES = (
     "__main__",
     "accounts",
     "app",
+    "criteria",
     "install",
     "lan",
     "models",

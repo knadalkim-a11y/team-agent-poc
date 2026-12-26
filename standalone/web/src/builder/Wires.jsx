@@ -1,3 +1,4 @@
+import { Transfer92 } from '../workspace92/Details.jsx'
 import { useId, useLayoutEffect, useState, useRef, useEffect } from 'react'
 import {
   GitBranch,
@@ -178,7 +179,7 @@ export function WireBar() {
   )
 }
 export function Join({ job }) {
-  const { f, select, trial } = useFlow()
+  const { f, select, trial, view92 } = useFlow()
   const incoming = incomingJobs(job)
   if (incoming.length < 2) return null
   const sources = incoming.map((k) => f.byJob[k].no)
@@ -186,27 +187,23 @@ export function Join({ job }) {
   return (
     <button
       className={cx('join81', via && 'used81')}
-      onClick={() => select(job.id, trial ? 'main' : 'join')}
+      onClick={() => select(job.id, view92 ? 'join' : trial ? 'main' : 'join')}
       title={sources.join(', ') + ' 중 이번에 선택된 경로에서 한 번 이어집니다.'}
     >
       <Pic icon={GitMerge} size={14} />
       {incoming.length}개 경로 합류
-      <span>
-        {via
-          ? f.byJob[via].no + '에서 도착'
-          : sources.slice(0, 4).join(' · ') + (sources.length > 4 ? ' 외 ' + (sources.length - 4) : '')}
-      </span>
+      <span>{via ? f.byJob[via].no + '에서 도착' : '어느 경로든 한 번 실행'}</span>
     </button>
   )
 }
 export function Connector({ entry, insertion, datum }) {
-  const { f, p, select, trial, supported } = useFlow()
+  const { f, p, select, trial, supported, view92 } = useFlow()
   const z = entry.job,
     edges = z.exits
   const next = f.jobs[entry.m + 1]
   const jump = edges[0]?.to && edges[0].to !== next?.job.id
   const done = trial?.jobs[z.id]
-  const choose = () => select(z.id, trial || !supported ? 'main' : 'route')
+  const choose = () => select(z.id, view92 ? 'path' : trial || !supported ? 'main' : 'route')
   const branch = z.route.mode === 'branch'
   const exceptional = edges.slice(1).some((e) => e.to && (e.kind !== 'empty' || e.to !== edges[0]?.to))
   const isFork = branch || exceptional
@@ -223,6 +220,14 @@ export function Connector({ entry, insertion, datum }) {
               (isFork
                 ? z.route.judge
                   ? ' 담당자 판정에 따라 분기'
+                  : ' 결과에 따라 분기'
+                : ' 다음 작업 연결')
+            }
+            aria-label={
+              entry.no +
+              (isFork
+                ? z.route.judge
+                  ? ' 담당자 판정 · 분기 조건'
                   : ' 결과에 따라 분기'
                 : ' 다음 작업 연결')
             }
@@ -250,7 +255,11 @@ export function Connector({ entry, insertion, datum }) {
                   !taken && done && 'idle81',
                 )}
               >
-                <button onClick={choose} title="실행 조건 설정" className="rule81">
+                <button
+                  onClick={view92 ? () => select(z.id, 'path', edge) : choose}
+                  title={view92 ? '실행 조건 보기' : '실행 조건 설정'}
+                  className="rule81"
+                >
                   {taken && <Pic icon={Check} size={13} />}
                   <span>{edge.text}</span>
                 </button>
@@ -262,15 +271,26 @@ export function Connector({ entry, insertion, datum }) {
                 >
                   <span>{jobName(p, edge.to)}</span>
                 </button>
-                {!!uses.length && (
-                  <button
-                    className="wireData81"
-                    onClick={() => select(makeLink(uses[0]))}
-                    title={uses.map((x) => x.field).join(' · ')}
-                    aria-label={entry.no + '에서 전달하는 ' + uses[0].field}
-                  >
-                    <Pic icon={Link2} size={14} />
-                  </button>
+                {!!uses.length && (view92 || trial?.check95) ? (
+                  <Transfer92
+                    from={z.id}
+                    to={edge.to}
+                    field={uses[0].field}
+                    amount={uses.length}
+                    styleName="wireData81"
+                    onFallback={() => select(makeLink(uses[0]))}
+                  />
+                ) : (
+                  !!uses.length && (
+                    <button
+                      className="wireData81"
+                      onClick={() => select(makeLink(uses[0]))}
+                      title={uses.map((x) => x.field).join(' · ')}
+                      aria-label={entry.no + '에서 전달하는 ' + uses[0].field}
+                    >
+                      <Pic icon={Link2} size={14} />
+                    </button>
+                  )
                 )}
                 <Port job={z} exit={edge} />
               </div>
@@ -482,10 +502,13 @@ export function Wires({ canvas }) {
 }
 
 export function Split({ job, insertion }) {
-  const { select, trial } = useFlow()
+  const { select, trial, view92 } = useFlow()
   return (
     <div className="condition81">
-      <button className="forkLabel80" onClick={() => select(job.id, trial ? 'main' : 'route')}>
+      <button
+        className="forkLabel80"
+        onClick={() => select(job.id, view92 ? 'path' : trial ? 'main' : 'route')}
+      >
         <Pic icon={GitBranch} size={14} />
         결과에 따라
       </button>
@@ -496,8 +519,11 @@ export function Split({ job, insertion }) {
 
 export function Alternatives({ layout, renderJob }) {
   const { source, lanes, join } = layout
-  const { select, addJob, trial, f } = useFlow()
+  const { select, addJob, trial, f, view92 } = useFlow()
   const decision = trial?.jobs[source.id]?.key
+  const lane =
+    view92 && decision ? lanes.findIndex((l) => l.edges.some((edge) => edge.id === decision)) : -1
+  const center = ((lane + 0.5) / lanes.length) * 100
   return (
     <div className="forkGrid81" style={{ '--paths': lanes.length }} data-join={join.id}>
       {lanes.map(({ edges, jobs }) => {
@@ -525,7 +551,13 @@ export function Alternatives({ layout, renderJob }) {
                   <button
                     className="branchName81"
                     title={edge.text + ' → ' + jobTitle(first)}
-                    onClick={() => select(source.id, trial ? 'main' : 'route')}
+                    onClick={() =>
+                      select(
+                        source.id,
+                        view92 ? 'path' : trial ? 'main' : 'route',
+                        view92 ? edge : undefined,
+                      )
+                    }
                   >
                     {edge.id === decision && <Pic icon={Check} size={13} />}
                     {edge.text}
@@ -533,12 +565,23 @@ export function Alternatives({ layout, renderJob }) {
                   <Port job={source} exit={edge} />
                 </div>
               ))}
-              {!!refs.length && (
-                <button className="valueBadge81" onClick={() => select(makeLink(refs[0]))}>
-                  <Pic icon={Link2} size={12} />
-                  {refs[0].field}
-                  {refs.length > 1 ? ' 외 ' + (refs.length - 1) : ''}
-                </button>
+              {!!refs.length && (view92 || trial?.check95) ? (
+                <Transfer92
+                  styleName="valueBadge81"
+                  from={source.id}
+                  to={first.id}
+                  amount={refs.length}
+                  field={refs[0].field}
+                  onFallback={() => select(makeLink(refs[0]))}
+                />
+              ) : (
+                !!refs.length && (
+                  <button className="valueBadge81" onClick={() => select(makeLink(refs[0]))}>
+                    <Pic icon={Link2} size={12} />
+                    {refs[0].field}
+                    {refs.length > 1 ? ' 외 ' + (refs.length - 1) : ''}
+                  </button>
+                )
               )}
             </div>
             <div className="branchBody81">
@@ -548,7 +591,7 @@ export function Alternatives({ layout, renderJob }) {
                   <div className="branchTail81">
                     <button
                       className="nextBadge81"
-                      onClick={() => select(job.id, trial ? 'main' : 'route')}
+                      onClick={() => select(job.id, view92 ? 'path' : trial ? 'main' : 'route')}
                       title={'다음 작업 · ' + f.byJob[job.exits[0].to]?.no}
                     >
                       {job.type === 'manual' || !job.apis.length
@@ -570,7 +613,7 @@ export function Alternatives({ layout, renderJob }) {
                   {job.exits.slice(1).some((e) => !e.to) && (
                     <button
                       className="exceptBadge81"
-                      onClick={() => select(job.id, trial ? 'main' : 'route')}
+                      onClick={() => select(job.id, view92 ? 'path' : trial ? 'main' : 'route')}
                     >
                       {job.exits
                         .slice(1)
@@ -586,6 +629,13 @@ export function Alternatives({ layout, renderJob }) {
           </div>
         )
       })}
+      {lane >= 0 && center !== 50 && (
+        <span
+          className="rail93"
+          aria-hidden
+          style={{ left: Math.min(50, center) + '%', width: Math.abs(center - 50) + '%' }}
+        />
+      )}
     </div>
   )
 }

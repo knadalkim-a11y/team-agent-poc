@@ -41,7 +41,7 @@ const titleOf = (action) =>
       ? '수행 결과'
       : action.runId
         ? '업무 수행'
-        : '수행 준비'
+        : '전체 실행'
 const paramsOf = (action) => ({
   workflow_id: action.workflowId,
   system_id: action.systemId,

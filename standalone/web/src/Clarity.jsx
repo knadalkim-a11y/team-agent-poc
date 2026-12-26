@@ -396,7 +396,7 @@ export function ActualPath({ record, choose }) {
         const job = record.byId.get(o.job_id)
         if (!job) return null
         return (
-          <button type="button" key={i} onClick={() => choose(job)}>
+          <button type="button" key={i} data-past95={i} onClick={() => choose(job)}>
             <span>
               {job.no} {job.name}
             </span>

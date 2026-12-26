@@ -12,7 +12,20 @@ export const neighbors = (f, key) => {
   const i = f.byJob[key].m
   return [f.jobs[i - 1], f.jobs[i + 1]]
 }
-export function graph(p) {
+// Published edges use the authorization-checked navigation captions from
+// loadPublication. Never derive display text from a private rule's operand.
+function exitsFor(p, key, published) {
+  const exits = stepsOut(p, key)
+  if (!published) return exits
+  const visible = published.byId.get(key)?.outcomes || []
+  return exits.map((exit, i) => {
+    const caption = visible[i]
+    const fallback = exit.kind === 'match' ? '조건 ' + (i + 1) : exit.text
+    const text = caption?.caption && caption.to === (exit.to || '') ? caption.caption : fallback
+    return { ...exit, text }
+  })
+}
+export function graph(p, published = null) {
   const f = {
     jobs: [],
     stages: [],
@@ -34,7 +47,7 @@ export function graph(p) {
         route: policy(p, step.key),
         apis: [],
         step,
-        exits: stepsOut(p, step.key),
+        exits: exitsFor(p, step.key, published),
         incoming: [],
       }
       const item = { job, stage, k, i, m: step.index, no: step.no }

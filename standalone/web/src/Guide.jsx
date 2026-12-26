@@ -1,5 +1,8 @@
 import { loadPublication } from './run86.js'
 import { useLoad, Wait } from './ActionUI.jsx'
+import { createPortal } from 'react-dom'
+import { Overview94 } from './workspace94/Overview.jsx'
+import { useActivity94, edit94, read94, clear94 } from './workspace94/session.js'
 import { SideHead85, GroupTitle85, Fold85 } from './Inspector85.jsx'
 import { Inspector91 } from './io91/Inspector.jsx'
 import { WholePanel89 } from './graph89/WholePanel.jsx'
@@ -22,7 +25,7 @@ import {
   History,
   Layers,
   Network,
-  PanelsTopLeft,
+  X,
   Play,
   Plus,
   RefreshCw,
@@ -59,26 +62,33 @@ import {
   Select,
   Tabs,
   useMedia,
-  useSize,
   useWork,
 } from './shared.jsx'
 import { BindingList, Endpoint } from './Flow.jsx'
 import TaskFlow from './TaskFlow.jsx'
-import { RouteCanvas } from './workbench/Routes.jsx'
-import { outcomeTitle, publishedPaths } from './workbench/paths.js'
+import { Published92 } from './workspace92/Published.jsx'
+import { currentJob92, canvasKey92, recalled92 } from './workspace92/continuity.js'
+import { outcomeTitle } from './workbench/paths.js'
 import { taskLinks } from './taskLinks.js'
 
-function Index({ proc, pick, table, selectOpen }) {
+function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
   const { data, pins, initial, launch, register, refresh, loading, panel, route } = useWork()
+  const [foldedId, fold] = useState(null)
+  const tiny94 = useMedia('(min-width:960px) and (max-width:1139px)')
   const systems = data.managed_systems
   const live = data.ongoing
+  const inProgress = useMemo(() => {
+    const ids = new Set(live.keys())
+    for (const [id, mode] of activity) if (mode === 'live') ids.add(id)
+    return ids
+  }, [live, activity])
   const [filter, set] = useState({ query: '', category: '', system: '', pinned: false })
   const [more, toggle] = useState(false),
     [sort, sortBy] = useState(false)
   const update = (patch) => set({ ...filter, ...patch })
   const items = useMemo(() => {
     const list = filterProcedures(data.workflows, filter).filter(
-      (p) => (!filter.pinned || pins.includes('proc:' + p.id)) && (!filter.live || live.has(p.id)),
+      (p) => (!filter.pinned || pins.includes('proc:' + p.id)) && (!filter.live || inProgress.has(p.id)),
     )
     // A withdrawn publication is absent from the catalog but its existing
     // runs must remain reachable, including on a narrow screen.
@@ -91,10 +101,10 @@ function Index({ proc, pick, table, selectOpen }) {
     }
     return list.sort(
       (a, b) =>
-        Number(live.has(b.id)) - Number(live.has(a.id)) ||
+        Number(inProgress.has(b.id)) - Number(inProgress.has(a.id)) ||
         (sort ? a.name.localeCompare(b.name, 'ko') : 0),
     )
-  }, [data, pins, filter, sort])
+  }, [data, pins, filter, sort, inProgress])
   const list = useRef()
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
@@ -108,7 +118,12 @@ function Index({ proc, pick, table, selectOpen }) {
         </div>
       )}
       <div className="row">
-        <SearchBox primary value={filter.query} change={(query) => update({ query })} />
+        <SearchBox
+          primary
+          shortHint={tiny94 ? '검색' : ''}
+          value={filter.query}
+          change={(query) => update({ query })}
+        />
         <Icon
           label="절차 목록 필터"
           aria-expanded={more}
@@ -126,13 +141,6 @@ function Index({ proc, pick, table, selectOpen }) {
             change={(system) => update({ system })}
             options={[['', '전체 시스템'], ...data.systems.map((id) => [id, id])]}
           />
-          <Icon
-            label="즐겨찾기만 보기"
-            aria-pressed={filter.pinned}
-            onClick={() => update({ pinned: !filter.pinned })}
-          >
-            <Star size={15} fill={filter.pinned ? 'currentColor' : 'none'} />
-          </Icon>
         </div>
       )}
       <Tabs
@@ -143,16 +151,26 @@ function Index({ proc, pick, table, selectOpen }) {
       />
       <div className="row libraryCount">
         <span>절차 {items.length}개</span>
-        {(live.size > 0 || filter.live) && (
+        {(inProgress.size > 0 || filter.live) && (
           <button
             className="onlyLive"
             aria-pressed={!!filter.live}
             onClick={() => update({ live: !filter.live })}
           >
-            진행 중 {live.size}
+            진행 중 {inProgress.size}
           </button>
         )}
         <div className="grow" />
+        <button
+          type="button"
+          className="star94"
+          aria-label="즐겨찾기만 표시"
+          title="즐겨찾기만 표시"
+          aria-pressed={filter.pinned}
+          onClick={() => update({ pinned: !filter.pinned })}
+        >
+          <Star size={14} fill={filter.pinned ? 'currentColor' : 'none'} />
+        </button>
         <button onClick={() => sortBy(!sort)}>
           <ArrowRight size={13} />
           {sort ? '이름순' : '게시순'}
@@ -162,40 +180,58 @@ function Index({ proc, pick, table, selectOpen }) {
         {items.map((item) => {
           const runs = live.get(item.id)
           const first = runs?.[0]
+          const current = item.id === proc?.id && !item.withdrawn
+          const expanded = current && foldedId !== item.id
           return (
-            <button
-              key={item.id}
-              className="jump"
-              aria-current={proc?.id === item.id ? 'true' : undefined}
-              onClick={() => (item.withdrawn ? selectOpen(runs) : pick(item))}
-            >
-              {item.withdrawn ? (
-                <span className="mark">
-                  <Layers size={16} />
+            <div className={'procEntry94' + (current ? ' here94' : '')} key={item.id}>
+              <button
+                className="jump"
+                aria-expanded={current ? expanded : undefined}
+                aria-current={proc?.id === item.id ? 'true' : undefined}
+                onClick={() => {
+                  if (current) return fold(expanded ? item.id : null)
+                  fold(null)
+                  item.withdrawn ? selectOpen(runs) : pick(item)
+                }}
+              >
+                {item.withdrawn ? (
+                  <span className="mark">
+                    <Layers size={16} />
+                  </span>
+                ) : (
+                  <ProcIcon proc={item} />
+                )}
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>
+                    {item.system_id}
+                    {item.withdrawn && ' · 게시 중지'}
+                    {activity.has(item.id) ? (
+                      <span className="liveLabel">
+                        {activity.get(item.id) === 'trial'
+                          ? first
+                            ? '수행 중 · 개인 시험'
+                            : '시험 중'
+                          : '수행 중'}
+                      </span>
+                    ) : first ? (
+                      <span className="liveLabel">
+                        {runs.length > 1
+                          ? '진행 중 ' + runs.length + '건'
+                          : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
+                      </span>
+                    ) : (
+                      ' · ' + item.stages.length + '단계 · 작업 ' + item.jobs.length + '개'
+                    )}
+                  </small>
                 </span>
-              ) : (
-                <ProcIcon proc={item} />
-              )}
-              <span>
-                <strong>{item.name}</strong>
-                <small>
-                  {item.system_id}
-                  {item.withdrawn && ' · 게시 중지'}
-                  {first ? (
-                    <span className="liveLabel">
-                      {runs.length > 1
-                        ? '진행 중 ' + runs.length + '건'
-                        : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
-                    </span>
-                  ) : (
-                    ' · ' + item.stages.length + '단계 · 작업 ' + item.jobs.length + '개'
-                  )}
-                </small>
-              </span>
-              {pins.includes('proc:' + item.id) && (
-                <Star className="star" size={14} fill="currentColor" />
-              )}
-            </button>
+                {pins.includes('proc:' + item.id) && (
+                  <Star className="star" size={14} fill="currentColor" />
+                )}
+                {current && (expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
+              </button>
+              {current && <div className="outlineSlot94" hidden={!expanded} ref={setBranch} />}
+            </div>
           )
         })}
         {!items.length && (
@@ -312,7 +348,7 @@ function Dependencies({ job, pick, proc }) {
   )
 }
 
-function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navigate }) {
+function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navigate, available }) {
   const current = currentJob(proc, active)
   const [fold, setFold] = useState(
     () =>
@@ -335,9 +371,13 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
     })
   }, [job?.id])
   useEffect(() => {
-    const target = job ? '[aria-current]' : '.stage.current .stageTitle'
-    if (!query) tree.current?.querySelector(target)?.scrollIntoView({ block: 'nearest' })
-  }, [job?.id, job ? null : stageId, job ? fold : null, query])
+    const target =
+      job && (job.stageId === stageId || proc.stages.length < 6)
+        ? '[aria-current]'
+        : '.stage.current .stageTitle'
+    if (!query && tree.current?.offsetWidth)
+      tree.current.querySelector(target)?.scrollIntoView({ block: 'nearest' })
+  }, [job?.id, job && proc.stages.length < 6 ? null : stageId, job ? fold : null, query])
   const matches = proc.stages
     .map((stage) => ({
       ...stage,
@@ -386,7 +426,12 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
           return (
             <div
               key={stage.id}
-              className={'stage ' + ((job?.stageId ?? stageId) === stage.id ? 'current' : '')}
+              className={
+                'stage ' +
+                ((proc.stages.length >= 6 ? stageId : (job?.stageId ?? stageId)) === stage.id
+                  ? 'current'
+                  : '')
+              }
             >
               <button
                 className="stageTitle"
@@ -415,7 +460,9 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
                     className="jobRow"
                     data-wire={peers.get(item.id)?.color}
                     aria-current={job === item ? 'step' : undefined}
-                    onClick={() => pick(!reader && item === job ? null : item, reader)}
+                    disabled={!available(item)}
+                    title={available(item) ? item.name : '이 작업의 결과가 도착하면 열 수 있습니다.'}
+                    onClick={() => pick(item)}
                   >
                     <small>{item.no}</small>
                     <span>{item.name}</span>
@@ -447,32 +494,49 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
   )
 }
 
-function Reader({ proc, job, pick, openTree }) {
+function Reader({ proc, job, pick, close, busy }) {
+  const { data, launch, resume } = useWork()
+  const runs = data.ongoing.get(proc.id) || []
+  const current = runs[0]
+  // A secondary, one-operation-at-a-time path preserves input review, delegation and rechecks.
+  // Scoped runs always stay on the graph. The primary full-run action is unchanged.
+  function stepByStep() {
+    if (current) return resume(current)
+    launch({ kind: 'work', workflowId: proc.id, version: proc.version, systemId: proc.system_id })
+  }
   const active = useRef()
   useEffect(() => {
-    active.current?.scrollIntoView({ block: 'start' })
+    const item = active.current
+    const area = item?.closest('.readerBody')
+    if (area && item)
+      area.scrollTop += item.getBoundingClientRect().top - area.getBoundingClientRect().top - 12
   }, [proc.id, proc.version, job.id])
   return (
-    <section className="reader" aria-label="GSOP">
-      <div className="row readerBar">
-        {openTree && (
-          <button className="link" onClick={openTree}>
-            절차 구성
-          </button>
-        )}
-        <strong>GSOP</strong>
-        <small>
+    <section className="reader unitPanel84 reader92" id="reader92" aria-label="GSOP">
+      <div className="readerHead92">
+        <BookOpenText size={17} />
+        <h2>GSOP 읽기</h2>
+        <span>
           작업 {proc.jobs.indexOf(job) + 1} / {proc.jobs.length}
-        </small>
-        <div className="grow" />
+        </span>
+        <button type="button" className="closeReader92" aria-label="GSOP 닫기" onClick={close}>
+          <X size={17} />
+        </button>
+      </div>
+      <div className="row readerBar">
         <Select
           label="단계 이동"
           value={job?.stageId || ''}
           options={proc.stages.map((s) => [s.id, s.number + '단계 · ' + s.name])}
           change={(id) => pick(proc.stages.find((s) => s.id === id).jobs[0], true)}
         />
+        {runs.length <= 1 && !current?.unit84 && (
+          <button type="button" className="btn plain stepReader96" disabled={busy} onClick={stepByStep}>
+            {current ? (current.can_write ? '한 작업씩 이어서' : '진행 보기') : '한 작업씩 수행'}
+          </button>
+        )}
       </div>
-      <div className="readerBody">
+      <div className="readerBody" tabIndex={0} aria-label="단계별 업무 지침" role="region">
         {proc.stages.map((stage, i) => (
           <section key={stage.id} ref={stage.jobs[0] === job ? active : null}>
             {i === 0 && (
@@ -500,7 +564,12 @@ function Reader({ proc, job, pick, openTree }) {
                 className={item === job ? 'reading' : ''}
                 ref={item === job && item !== stage.jobs[0] ? active : null}
               >
-                <button className="readTitle" onClick={() => pick(item, false)}>
+                <button
+                  className="readTitle"
+                  aria-current={job === item ? 'step' : undefined}
+                  title="그래프에서 이 작업 보기"
+                  onClick={() => pick(item, true)}
+                >
                   {item.no} {item.name}
                   <ArrowUpRight size={15} />
                 </button>
@@ -871,43 +940,6 @@ function JobState({ status, current, other }) {
   )
 }
 
-function PublishedFlow({ proc, job, active, select, showAPIs, wide, expand, openTree, unit }) {
-  const plan = useMemo(() => publishedPaths(proc), [proc])
-  const [compact, setCompact] = useState(false)
-  const [links, showLinks] = useState(true)
-  const current = currentJob(proc, active)
-  return (
-    <article className={'wb76 wb77 publishedPaths' + (wide ? ' wideFlow' : '')}>
-      <RouteCanvas
-        p={plan}
-        flow={plan}
-        unit84={unit}
-        current={unit?.ioJob || unit?.activeKey || job?.id || current?.id || plan.steps[0].key}
-        select={(id, pane, meta) =>
-          select(proc.byId.get(id), false, !!pane, meta ? { pane, ...meta } : null)
-        }
-        status={(id) => (
-          <JobState
-            status={active?.job_states?.[id]}
-            other={active?.other?.has(id)}
-            current={current?.id === id}
-          />
-        )}
-        left={!openTree}
-        toggleLeft={openTree}
-        right
-        focus={wide}
-        toggleFocus={expand}
-        collapsed={compact}
-        compact={setCompact}
-        links={links}
-        showLinks={showLinks}
-        edit={showAPIs}
-      />
-    </article>
-  )
-}
-
 function ProcedureBook(props) {
   const { bridge, data } = useWork()
   const { proc, active } = props
@@ -930,14 +962,13 @@ function LoadedBook({
   active,
   copy,
   reenter,
-  notifyPanel,
-  dismissRequest,
+  selection94,
+  branch94,
+  toggleIndex94,
 }) {
   const { drawer, map } = useWork()
-  const book = useRef()
-  const [width] = useSize(book)
   const [wide, setWide] = useState(false)
-  const routed = !!proc.jobs[0]?.outcomes
+  const routed = base.supported && !!proc.jobs[0]?.outcomes
   const [showAPIs, setShowAPIs] = useState(false)
   const [tree, showTree] = useState(false)
   const [stageId, setStage] = useState(proc.stages[0]?.id)
@@ -950,7 +981,7 @@ function LoadedBook({
     () => taskLinks(reader ? null : job, filter, expanded),
     [job, reader, filter, expanded],
   )
-  const small = (width || window.innerWidth) < 540
+  const small = useMedia('(max-width: 760px)')
   const focused = wide && !reader
   const [edge82, selectEdge] = useState(null)
   const unit = useGraph84({
@@ -966,24 +997,38 @@ function LoadedBook({
     },
   })
   const showingIO = unit.io && !reader && !showAPIs && routed
-  const hasPanel = !!(showingIO || unit.target || (detail && job)) && !reader
+  selection94.current = { io: unit.io, job: unit.ioJob || unit.activeKey || job?.id }
+  const hasPanel = !!(reader || showingIO || unit.target || (detail && job))
+  function leaveReader() {
+    pick(job, false, !!detail)
+    requestAnimationFrame(() => document.querySelector('.readGSOP92')?.focus({ preventScroll: true }))
+  }
+  const graphUnit =
+    reader || detail
+      ? {
+          ...unit,
+          inspect90: (e, target) => {
+            pick(job, false, false)
+            unit.inspect90(e, target)
+          },
+          inspectLink: (...args) => {
+            pick(job, false, false)
+            unit.inspectLink(...args)
+          },
+        }
+      : unit
   useEffect(() => {
-    notifyPanel(hasPanel)
-    return () => notifyPanel(false)
-  }, [notifyPanel, hasPanel])
-  const lastDismiss = useRef(dismissRequest)
-  useEffect(() => {
-    if (lastDismiss.current === dismissRequest) return
-    lastDismiss.current = dismissRequest
-    if (unit.io) return unit.hide90()
-    if (unit.target) unit.close()
-    if (detail) close()
-  }, [dismissRequest])
-  function select(item, read = false, inspect = false, edge = null) {
-    if (unit.busy) return
+    if (reader) {
+      setWide(false)
+      setShowAPIs(false)
+    }
+  }, [reader])
+  function select(item, read = false, inspect = false, edge = null, overview = false) {
+    if (unit.busy && !read) return
     if (
       routed &&
       base.supported &&
+      !overview &&
       !read &&
       !reader &&
       !showAPIs &&
@@ -995,7 +1040,13 @@ function LoadedBook({
       unit.inspect90(null, { job: item.id })
       return
     }
-    if (unit.target || unit.io) unit.close()
+    if (read) {
+      showTree(false)
+      pick(item, true)
+      return
+    }
+    if (unit.io) unit.hide90()
+    if (unit.target && !inspect) unit.close()
     selectEdge(edge ? { ...edge, job: item.id } : null)
     showTree(false)
     setFilter(item?.ownerId && !read ? { jobId: item.ownerId, call: item.id } : {})
@@ -1015,13 +1066,14 @@ function LoadedBook({
         document.querySelector('dialog[open]')
       )
         return
+      if (reader) return leaveReader()
       if (unit.io) return unit.hide90()
-      if (unit.target) {
-        unit.close()
-        return
-      }
       if (detail) {
         close()
+        return
+      }
+      if (unit.target) {
+        unit.close()
         return
       }
       if (focused) setWide(false)
@@ -1031,14 +1083,41 @@ function LoadedBook({
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   })
+  const shown94 =
+    proc.byId.get(unit.ioJob || unit.activeKey) || job || currentJob(proc, active) || proc.jobs[0]
+  function accessibleTask94(item) {
+    return (
+      reader ||
+      !unit.busy ||
+      unit.completed.some((c) => c.jobKey === item.id) ||
+      (item.id === unit.activeKey && !!unit.io)
+    )
+  }
+  // The outline and node header are two ways of opening the same job.
+  // A request in flight may only expose completed, authorized operations.
+  function chooseTask94(item) {
+    if (!item || !accessibleTask94(item)) return
+    showTree(false)
+    if (reader || showAPIs || !routed) return select(item, reader)
+    if (branch94 && toggleIndex94) toggleIndex94()
+    if (unit.busy) {
+      if (unit.completed.some((c) => c.jobKey === item.id)) unit.inspect90(null, { job: item.id })
+      else if (item.id === unit.activeKey && unit.io) unit.returnToRun93()
+      return
+    }
+    if (!small && !unit.target && !unit.display && !unit.io) return select(item, false, false, null, true)
+    if (unit.p.byId.get(item.id)?.calls?.length) return unit.inspect90(null, { job: item.id })
+    return select(item, false, true)
+  }
   const structure = (
     <Structure
       proc={proc}
-      job={showingIO && unit.ioJob ? proc.byId.get(unit.ioJob) || job : job}
+      job={reader ? job : shown94}
       reader={reader}
-      pick={select}
+      pick={chooseTask94}
+      available={accessibleTask94}
       peers={links.peers}
-      stageId={stageId}
+      stageId={(!routed || showAPIs || reader) && job ? job.stageId : stageId}
       active={active}
       copy={
         copy &&
@@ -1050,9 +1129,17 @@ function LoadedBook({
       navigate={() => map('connections', proc, job)}
     />
   )
-  const openTree = small && !focused ? () => showTree(true) : null
+  const openTree = focused ? null : small ? () => showTree(true) : toggleIndex94
   return (
-    <div className={'book' + (hasPanel ? ' openUnit84' : '') + (showingIO ? ' showIO90' : '')} ref={book}>
+    <div
+      className={
+        'book book92' +
+        (reader ? ' showReader92' : '') +
+        (detail && job ? ' showTask92' : '') +
+        (hasPanel ? ' openUnit84' : '') +
+        (showingIO ? ' showIO90' : '')
+      }
+    >
       {unit.issue && (
         <div role="alert" className="notice">
           {unit.issue}
@@ -1061,24 +1148,24 @@ function LoadedBook({
           </button>
         </div>
       )}
-      {!small && structure}
-      {reader && job ? (
-        <Reader proc={proc} job={job} pick={select} openTree={openTree} />
-      ) : routed && !showAPIs ? (
-        <PublishedFlow
+      {routed && !showAPIs ? (
+        <Published92
           proc={proc}
           job={job}
-          active={active}
+          active={currentJob(proc, active)}
           select={select}
-          unit={base.supported ? unit : null}
+          chooseTask94={chooseTask94}
+          reader={reader}
+          hasPanel={hasPanel}
+          onStage={setStage}
+          unit={graphUnit}
           showAPIs={() => {
-            unit.close()
-            if (detail) close()
+            if (reader || detail) pick(job, false, false)
+            if (unit.io) unit.hide90()
             setShowAPIs(true)
           }}
           expand={() => {
-            unit.close()
-            if (detail) close()
+            if (detail || reader) pick(job, false, false)
             setWide(!wide)
           }}
           wide={wide}
@@ -1109,19 +1196,35 @@ function LoadedBook({
           detail={() => pick(job, false, true)}
         />
       )}
+      {!small && branch94 && createPortal(structure, branch94)}
+      {!small && !hasPanel && !focused && shown94 && (
+        <Overview94
+          key={shown94.id}
+          proc={proc}
+          job={shown94}
+          unit={unit}
+          choose={(next) => select(next, false, false, null, true)}
+          detail={() => select(shown94, false, true)}
+          resume={active ? unit.showCurrent : null}
+        />
+      )}
       {small && tree && (
         <Modal title="절차 구성" className="procedureDrawer" close={() => showTree(false)}>
           {structure}
         </Modal>
       )}
+      {reader && job && (
+        <Reader proc={proc} job={job} pick={select} close={leaveReader} busy={unit.busy} />
+      )}
       {showingIO && <Inspector91 unit={unit} proc={proc} />}
-      {unit.target && !reader && !showAPIs ? (
+      {unit.target ? (
         unit.target.kind === 'all' ? (
           <WholePanel89 key={unit.revision} proc={proc} unit={unit} />
         ) : (
           <UnitPanel84 key={unit.revision} proc={proc} unit={unit} />
         )
-      ) : detail && job && !reader ? (
+      ) : null}
+      {detail && job && !reader ? (
         <aside className="infoTask84 inspector85" aria-label="작업 상세">
           <Task
             run={() => unit.open({ kind: 'job', key: job.id })}
@@ -1138,17 +1241,16 @@ function LoadedBook({
 }
 
 export default function Guide() {
-  const { Header, data, initial, route, patch, go, launch, resume, records } = useWork()
+  const { Header, data, initial, bridge, route, patch, go, launch, resume, records } = useWork()
   const [table, showTable] = useState(false)
+  const selection94 = useRef({})
+  const activity = useActivity94(bridge)
   const [sheet, openSheet] = useState('')
+  const [branch94, setBranch] = useState(null)
   const [collapsed, toggle] = useState(false)
-  const [hasPanel, notifyPanel] = useState(false)
-  const [dismissRequest, dismiss] = useState(0)
-  const body = useRef()
-  const [bodyWidth] = useSize(body)
-  const hiddenForPanel = hasPanel && (bodyWidth || window.innerWidth) <= 1490
-  const compact = useMedia('(max-width: 799px)')
-  // A missing bookmark must not silently open a different publication.
+  const [temporary94, reveal94] = useState(false)
+  const slim = useMedia('(min-width:761px) and (max-width:959px)')
+  const compact = useMedia('(max-width: 760px)')
   const listOnly = !route.id && !table && !!(compact || route.alias || route.list)
   const first = data.workflows.find((p) => data.ongoing.has(p.id)) || data.workflows[0]
   // Keep the open page in place when another person starts a different procedure.
@@ -1156,18 +1258,40 @@ export default function Guide() {
   const proc = route.id ? data.byId.get(route.id) : data.byId.get(firstId) || first
   const stale = route.id && (!proc || (route.version != null && proc.version !== route.version))
   const reader = !!route.reader
+  const mode93 = activity.get(proc?.id)
+  const running93 = !!mode93
+  const [returnPoint, dropReturn] = useState(() => read94(canvasKey92(proc?.id, proc?.version)))
+  useEffect(() => {
+    clear94()
+  }, [])
+  const [restore92, discardRestore] = useState(() => {
+    const key = canvasKey92(proc?.id, proc?.version)
+    return { key, last: recalled92(key) }
+  })
   const job =
-    proc?.byId.get(proc?.byId.get(route.job)?.ownerId || route.job) || (reader ? proc?.jobs[0] : null)
+    (returnPoint?.key === canvasKey92(proc?.id, proc?.version) && proc?.byId.get(returnPoint?.job)) ||
+    proc?.byId.get(proc?.byId.get(route.job)?.ownerId || route.job) ||
+    (reader
+      ? proc?.jobs[0]
+      : restore92?.key === canvasKey92(proc?.id, proc?.version) &&
+          restore92?.last?.mode === 'edit' &&
+          !route.entry
+        ? proc?.byId.get(restore92.last.job)
+        : null) ||
+    null
   const runs = data.ongoing.get(route.id || proc?.id)
   const available = !!proc && !stale && !table && !listOnly
   const manage = available && data.managed_systems.includes(proc.system_id)
-  const showIndex = !table && (listOnly || (!compact && !collapsed))
+  const showIndex = !table && (listOnly || (!compact && (slim ? temporary94 : !collapsed)))
   const showRuns = !!runs?.length && !table && !listOnly
   const active = runs?.length === 1 ? runs[0] : null
   const title = available ? proc.name : showRuns ? runs[0].name : listOnly ? '절차 목록' : '업무 절차'
 
   function pickProc(p) {
     reopen(null)
+    if (slim) reveal94(false)
+    dropReturn(null)
+    discardRestore(null)
     const next = { space: 'guide', id: p.id, version: p.version }
     if (listOnly) go(next)
     else patch({ ...next, job: '', reader: undefined, detail: undefined, list: undefined })
@@ -1175,6 +1299,9 @@ export default function Guide() {
     showTable(false)
   }
   function pick(item, read = false, detail = false) {
+    if (slim) reveal94(false)
+    dropReturn(null)
+    discardRestore(null)
     patch({
       id: proc.id,
       version: proc.version,
@@ -1186,14 +1313,15 @@ export default function Guide() {
   }
   const [reenter, reopen] = useState(null)
   function selectOpen(items) {
+    dropReturn(null)
+    discardRestore(null)
     if (
       items.length === 1 &&
       items[0].published &&
       (items[0].unit84 ||
-        (!reader &&
-          data.workflows.some(
-            (p) => p.id === items[0].workflow_id && items[0].version === p.version && p.graph_execution,
-          )))
+        data.workflows.some(
+          (p) => p.id === items[0].workflow_id && items[0].version === p.version && p.graph_execution,
+        ))
     ) {
       const r = items[0]
       patch({
@@ -1215,6 +1343,8 @@ export default function Guide() {
   const choices = sheet.workflow && data.ongoing.get(sheet.workflow)
   const index = (
     <Index
+      setBranch={setBranch}
+      activity={activity}
       proc={listOnly ? null : proc}
       pick={pickProc}
       selectOpen={selectOpen}
@@ -1227,11 +1357,9 @@ export default function Guide() {
   const subject = available && { workflowId: proc.id, version: proc.version, systemId: proc.system_id }
   // A reader can still advance one operation at a time, including inputs,
   // reassignment and rechecks on older runs. The graph starts in place.
-  const runOnGraph = !reader && proc?.graph_execution
+  const runOnGraph = proc?.graph_execution
   const startLabel = !showRuns
-    ? runOnGraph
-      ? '전체 실행'
-      : '수행 준비'
+    ? '전체 실행'
     : !active
       ? '진행 건 선택'
       : active.can_write
@@ -1246,14 +1374,8 @@ export default function Guide() {
               <>
                 <button
                   className="btn plain procedureListToggle"
-                  aria-label={
-                    table
-                      ? '절차 보기'
-                      : showIndex && !hiddenForPanel
-                        ? '절차 목록 접기'
-                        : '절차 목록 펼치기'
-                  }
-                  aria-expanded={(showIndex && !hiddenForPanel) || sheet === 'index'}
+                  aria-label={table ? '절차 보기' : showIndex ? '절차 목록 접기' : '절차 목록 펼치기'}
+                  aria-expanded={showIndex || sheet === 'index'}
                   data-open-search
                   onClick={() => {
                     if (table) {
@@ -1261,11 +1383,9 @@ export default function Guide() {
                       toggle(false)
                       return
                     }
-                    if (compact) openSheet('index')
-                    else if (hiddenForPanel) {
-                      toggle(false)
-                      dismiss((n) => n + 1)
-                    } else toggle(showIndex)
+                    if (slim) reveal94(!showIndex)
+                    else if (compact) openSheet('index')
+                    else toggle(showIndex)
                   }}
                 >
                   <Layers size={16} />
@@ -1290,9 +1410,21 @@ export default function Guide() {
         {(available || showRuns) && (
           <div className="procedureActions">
             {available && proc.jobs.length > 0 && (
-              <button className="btn plain" onClick={() => pick(job || proc.jobs[0], !reader)}>
-                {reader ? <PanelsTopLeft size={15} /> : <BookOpenText size={15} />}
-                {reader ? '작업 보기' : 'GSOP 읽기'}
+              <button
+                type="button"
+                className="btn plain readGSOP92"
+                aria-expanded={reader}
+                aria-controls={reader ? 'reader92' : undefined}
+                onClick={() =>
+                  pick(
+                    reader ? job : proc.byId.get(currentJob92(proc, job)) || job || proc.jobs[0],
+                    !reader,
+                    !!route.detail,
+                  )
+                }
+              >
+                <BookOpenText size={15} />
+                GSOP 읽기
               </button>
             )}
             {available && (
@@ -1310,8 +1442,17 @@ export default function Guide() {
             {manage && (
               <button
                 className="btn editProcedure"
+                disabled={running93}
                 title="절차 편집 및 시험"
-                onClick={() => launch({ kind: 'edit', ...subject, jobId: job?.id })}
+                onClick={() => {
+                  const chosen = currentJob92(proc, job)
+                  edit94(
+                    canvasKey92(proc.id, proc.version),
+                    chosen,
+                    selection94.current.job === chosen ? selection94.current.io : null,
+                  )
+                  launch({ kind: 'edit', ...subject, jobId: chosen })
+                }}
               >
                 <FilePenLine size={15} />
                 편집
@@ -1319,14 +1460,16 @@ export default function Guide() {
             )}
             <button
               className="btn primary prepareProcedure"
+              disabled={running93}
               onClick={() => {
                 if (showRuns) return selectOpen(runs)
                 if (!runOnGraph) return launch({ kind: 'work', ...subject })
+                if (reader || route.detail) pick(job, false, false)
                 reopen({ id: proc.id })
               }}
             >
               <Play size={15} />
-              {startLabel}
+              {mode93 === 'trial' ? '시험 중' : running93 ? '수행 중' : startLabel}
             </button>
           </div>
         )}
@@ -1350,7 +1493,7 @@ export default function Guide() {
           {!data.workflows.length && <Empty title="게시된 절차가 없습니다" />}
         </div>
       ) : (
-        <div ref={body} className={'guideBody' + (listOnly ? ' listOnly' : '')}>
+        <div className={'guideBody' + (listOnly ? ' listOnly' : '')}>
           {showIndex && index}
           {!listOnly && (
             <div className="procedurePane">
@@ -1389,8 +1532,9 @@ export default function Guide() {
                   detail={route.detail}
                   close={() => patch({ detail: undefined })}
                   reenter={reenter}
-                  notifyPanel={notifyPanel}
-                  dismissRequest={dismissRequest}
+                  selection94={selection94}
+                  branch94={branch94}
+                  toggleIndex94={slim ? () => reveal94(!showIndex) : null}
                   active={active?.published || active?.unit84 ? active : null}
                   copy={manage ? () => openSheet('copy') : null}
                 />

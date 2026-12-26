@@ -13,7 +13,7 @@ const labelFor = (items, all) =>
 export function ScopeControl() {
   const { data, unfiltered, panel, action } = useWork()
   if (!data?.systems.length) return null
-  const list = action?.systemId ? [action.systemId] : data.systems
+  const list = data.systems
   const all = list.length === unfiltered.systems.length
   const Mark = list.length === 1 ? Monitor : Layers3
   const title = labelFor(list, all)
@@ -23,9 +23,8 @@ export function ScopeControl() {
       onClick={() => panel('systems')}
       disabled={!!action}
       aria-haspopup="dialog"
-      title={
-        action ? '현재 작업의 시스템입니다. 화면을 닫은 뒤 범위를 바꿀 수 있습니다.' : list.join(', ')
-      }
+      aria-label={'시스템 선택 · ' + title + (list.length > 1 && !all ? ' · ' + list.length + '개' : '')}
+      title={action ? '현재 목록의 조회 범위입니다. 편집을 마치면 바꿀 수 있습니다.' : list.join(', ')}
     >
       <span className="visuallyHidden">시스템 선택</span>
       <i>
@@ -33,6 +32,9 @@ export function ScopeControl() {
       </i>
       <span>
         <strong>{title}</strong>
+        <span className="compactScope94" aria-hidden>
+          {list.length === 1 ? title : all ? '전체' : list.length + '개'}
+        </span>
         <small>
           {(list.length === 1 && (labels[list[0]] || '선택한 시스템')) ||
             list.length + '개 시스템 · ' + data.workflows.length + '개 절차'}

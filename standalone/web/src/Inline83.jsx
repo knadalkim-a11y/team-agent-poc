@@ -1,7 +1,7 @@
 import { useRef, useLayoutEffect } from 'react'
 import { X, GitMerge } from 'lucide-react'
 import { stepsOut, project } from './workbench/paths.js'
-export function Inline83({ title, close, children, footer, tag }) {
+export function Inline83({ title, close, children, footer, tag, fromGraph96 = false }) {
   const ref = useRef()
   useLayoutEffect(() => {
     const last = document.activeElement
@@ -12,7 +12,7 @@ export function Inline83({ title, close, children, footer, tag }) {
   }, [])
   return (
     <aside
-      className="inspector79 side80 replace83"
+      className={fromGraph96 ? 'unitPanel84 replace83 savePanel96' : 'inspector79 side80 replace83'}
       aria-label={title}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {

@@ -15,8 +15,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from starlette.middleware.gzip import GZipMiddleware
 
-from . import signup, starters, training
+from . import criteria, signup, starters, training
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine import attachments
 from .engine.authoring import WorkflowError
@@ -228,6 +229,7 @@ def create_app(
     cookie = "__Host-ees_session" if secure else "ees_session"
     work = Work(data)
     work.starters = starters.register(work)
+    criteria.initialize(work)
     accounts = work.accounts
     app = FastAPI(
         title="EES Work", docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(validate_body)]
@@ -446,6 +448,14 @@ def create_app(
     ):
         return result(await work.workspace_state(user, workflow_id, run_id, system_id, factory_id))
 
+    @app.get("/api/criteria")
+    async def list_criteria(workflow_id: str, user=Depends(current)):
+        return await criteria.read(work, user, workflow_id)
+
+    @app.post("/api/criteria")
+    async def change_criterion(body: criteria.Change, user=Depends(current)):
+        return await criteria.change(work, user, body)
+
     @app.get("/api/catalog")
     async def catalog(user=Depends(current)):
         return {"ok": True, "api_catalog": await work.api_catalog.state(user)}
@@ -487,7 +497,10 @@ def create_app(
     if web is None:
         return app
     if (web / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
+        # Compress only immutable, public bundles. Sessions, API responses and
+        # the HTML entry point stay outside the compression boundary.
+        assets = GZipMiddleware(StaticFiles(directory=web / "assets"), minimum_size=1024, compresslevel=4)
+        app.mount("/assets", assets, name="assets")
 
     @app.get("/{path:path}")
     def index(path: str):

@@ -14,7 +14,7 @@ function Wire91({ unit, k, call }) {
           !!matched &&
           matched.dest === JSON.stringify([k, link.receiverId]) &&
           matched.input === link.input
-        const enabled = !unit.busy && (!unit.display || link.sent)
+        const enabled = link.sent || (!unit.busy && (!unit.display || !!unit.draft92))
         const title = link.fromTitle + '의 ' + link.label + ' → ' + link.toTitle + '의 ' + link.dest
         const line = (
           <>
@@ -58,21 +58,28 @@ function Call91({ unit, job, call, c, index }) {
   const linked = crossed && (call.id === crossed.origin || call.id === crossed.dest)
   const running =
     unit.target?.kind === 'api' && unit.target.key === job.key && unit.target.connectionId === call.api
-  const unavailable = unit.busy || !call.open
+  const editing = !!unit.draft92
+  const preview = unit.preview92?.(call.id)
+  const invalid = unit.apiProblem?.(call.id)
+  const unavailable = (!editing && !call.open) || (unit.busy && !unit.completed?.includes(call))
   const source = unit.source89?.job === job.key && unit.source89?.api === call.api
-  const label = issueLabel91(call.actual?.status)
-    ? call.actual.status === 'failed'
-      ? '실패'
-      : issueLabel91(call.actual.status)
-    : call.actual?.status === 'skipped'
-      ? '생략'
-      : call.actual
-        ? call.actual.count + '건'
-        : ''
+  const label =
+    unit.testing92?.onlyApi && unit.testing92.onlyApi !== call.id
+      ? '범위 밖'
+      : issueLabel91(call.actual?.status)
+        ? call.actual.status === 'failed'
+          ? '실패'
+          : issueLabel91(call.actual.status)
+        : call.actual?.status === 'skipped'
+          ? '생략'
+          : call.actual
+            ? call.actual.count + '건'
+            : ''
   const warn = !!issueLabel91(call.actual?.status)
   return (
     <div
       className="nodeApi91"
+      data-anchor={selected || undefined}
       data-highlight={selected ? 'selected' : linked ? 'related' : undefined}
       data-from-tool={source || undefined}
     >
@@ -80,10 +87,10 @@ function Call91({ unit, job, call, c, index }) {
         type="button"
         data-io-call={call.api}
         className="inspect91"
-        title={call.title + ' · 입력과 출력 보기'}
+        title={call.title + (editing ? ' · API 연결 설정' : ' · 입력과 출력 보기')}
         disabled={unavailable}
         aria-pressed={selected}
-        aria-description={job.no + ' 작업의 API 입출력 보기'}
+        aria-description={job.no + (editing ? ' 작업의 API 연결 설정' : ' 작업의 API 입출력 보기')}
         onClick={(e) => unit.inspect90(e, { job: job.key, id: call.id })}
       >
         {call.running ? (
@@ -94,26 +101,36 @@ function Call91({ unit, job, call, c, index }) {
           </span>
         )}
         <span className="callName84">{c.title}</span>
-        {!call.open ? (
+        {invalid ? (
+          <small className="bad91">입력 확인</small>
+        ) : preview ? (
+          <small>시험 {preview.count}건</small>
+        ) : !call.open ? (
           <small>권한 필요</small>
         ) : (
           label && <small className={warn ? 'bad91' : ''}>{label}</small>
         )}
       </button>
-      <button
-        type="button"
-        data-api84={call.api}
-        className="apiRun84 startCall91"
-        data-working={call.running || undefined}
-        aria-label={job.no + ' ' + call.title + ' · API 실행'}
-        aria-pressed={!!running}
-        disabled={unavailable}
-        title={call.title + ' · 이 API만 시험하거나 수행'}
-        onClick={(e) => unit.open({ kind: 'api', key: job.key, connectionId: call.api }, e)}
-      >
-        <Play size={11} aria-hidden fill="currentColor" strokeWidth={1.5} />
-        <span>API 실행</span>
-      </button>
+      {!unit.testing92 && (
+        <button
+          type="button"
+          data-api84={call.api}
+          className="apiRun84 startCall91"
+          data-working={call.running || undefined}
+          aria-label={
+            editing
+              ? job.no + ' ' + (index + 1) + '번 ' + call.title + ' · 시험 조회'
+              : job.no + ' ' + call.title + ' · API 실행'
+          }
+          aria-pressed={!!running}
+          disabled={unit.busy || unavailable || !call.open || (editing && !unit.canTest)}
+          title={call.title + (editing ? ' · 이 API만 조회' : ' · 이 API만 시험하거나 수행')}
+          onClick={(e) => unit.open({ kind: 'api', key: job.key, connectionId: call.api }, e)}
+        >
+          <Play size={11} aria-hidden fill="currentColor" strokeWidth={1.5} />
+          {editing && <span>시험 조회</span>}
+        </button>
+      )}
     </div>
   )
 }
@@ -123,7 +140,7 @@ export function GraphCalls91({ unit, k, compact, showLinks = true }) {
   if (!job?.calls.length) return null
   const all = unit.ioCalls.filter((c) => c.jobKey === k)
   const active = unit.target?.kind === 'api' && unit.target.key === k
-  const cap = compact ? 0 : 3
+  const cap = compact ? 0 : job.calls.length
   const expanded =
     more || active || (!compact && unit.source89?.job === k) || (!!unit.io && unit.ioJob === k)
   const display = expanded ? job.calls : job.calls.slice(0, cap)
@@ -150,15 +167,15 @@ export function GraphCalls91({ unit, k, compact, showLinks = true }) {
               : 'API ' + job.calls.length + '개 보기'}
         </button>
       )}
-      {brief && !unit.motion && (!compact || expanded) && (
+      {brief && (!unit.motion || all.some((c) => c.actual)) && (!compact || expanded) && (
         <button
           type="button"
           className="jobResult91"
           data-info={brief.planned ? 'plan' : brief.warn ? 'error' : brief.quiet ? 'quiet' : 'value'}
           aria-pressed={scope}
-          title={job.title + ' · 이 작업의 입출력 보기'}
+          title={job.title + (unit.draft92 ? ' · 이 작업의 입출력 설정' : ' · 이 작업의 입출력 보기')}
           aria-description={job.no + ' 작업의 입출력 보기'}
-          disabled={unit.busy}
+          disabled={unit.busy && !unit.completed?.some((c) => c.jobKey === k)}
           onClick={(e) => unit.inspect90(e, { job: k })}
         >
           {brief.planned && <ArrowRightLeft size={13} aria-hidden />}

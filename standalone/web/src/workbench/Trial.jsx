@@ -1,3 +1,6 @@
+import { BookmarkPlus } from 'lucide-react'
+import { Compose96, Decisions96 } from '../verify96/Compose.jsx'
+import { propose96, decision96 } from '../verify96/model.js'
 import { RequestRows87 } from '../api87/Trace.jsx'
 import { Assigned86, Target86 } from '../Focus86.jsx'
 import { displayRows86 } from '../workflow86.js'
@@ -27,7 +30,15 @@ import { downloadResults } from './sheet.js'
 import { FileField } from './Files.jsx'
 import { makeKey } from '../connections/plan.js'
 import { graphChecks } from '../actions.js'
-import { boundary, formsFor, entryFields, rehearse, recap } from './simulation.js'
+import {
+  boundary,
+  sampleOutput,
+  updateTrialForms,
+  formsFor,
+  entryFields,
+  rehearse,
+  recap,
+} from './simulation.js'
 import { jobOf, jobName } from './paths.js'
 import { valueText } from '../connections/plan.js'
 
@@ -116,6 +127,19 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
           {fields.map((f) => {
             const value = form.values[f.id],
               change = (v) => update({ values: { ...form.values, [f.id]: v } })
+            const eq96 = job.calls.find(
+              (c) => c.op?.id === 'api-ees-v1-state' && c.l.inputs.device?.input === f.id,
+            )
+            const observed96 = observed?.calls.find((c) => c.evidence.id === eq96?.l.id)
+            const state96 = observed96
+              ? observed96.failed
+                ? 'EQ-FAIL'
+                : !observed96.rows.length
+                  ? 'EQ-EMPTY'
+                  : observed96.rows[0]?.state === '정상'
+                    ? 'EQ-0001'
+                    : 'EQ-0007'
+              : value
             if (f.columns || f.type === 'files')
               return (
                 <FileField
@@ -129,7 +153,9 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
             return (
               <div key={f.id} className="pickValue78">
                 <b>{f.name}</b>
-                {job.calls.some((c) => c.op?.id === 'state' && c.l.inputs.eqId?.input === f.id) && (
+                {job.calls.some(
+                  (c) => c.op?.id === 'api-ees-v1-state' && c.l.inputs.device?.input === f.id,
+                ) && (
                   <div className="cases83" role="group" aria-label="설비 조회 조건">
                     {[
                       ['EQ-0001', '정상'],
@@ -140,8 +166,13 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                       <button
                         type="button"
                         key={id}
-                        aria-pressed={value === id}
-                        onClick={() => change(id)}
+                        aria-pressed={state96 === id}
+                        onClick={() =>
+                          update({
+                            values: { ...form.values, [f.id]: id },
+                            calls: { ...form.calls, [eq96.l.id]: sampleOutput(p, job, eq96) },
+                          })
+                        }
                       >
                         {caption}
                       </button>
@@ -167,12 +198,15 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
         const previous = prior?.get(makeKey(job.key, c.l.id))
         const usePrevious = previous && previous.requests?.length === 1 && previous.items.length <= 20
         const outcome = observed?.calls.find((x) => x.evidence.id === c.l.id)
+        const sample = sampleOutput(p, job, c, scope)
         const origin =
-          a.source === 'fixture'
-            ? '연결된 API 응답'
-            : a.source === 'pinned'
-              ? '고정한 시험 조회 결과'
-              : '직접 설정한 가정값'
+          a.source === 'saved96'
+            ? '저장한 모의 응답'
+            : a.source === 'fixture'
+              ? '등록한 예시 응답'
+              : a.source === 'pinned'
+                ? '고정한 시험 조회 결과'
+                : '직접 설정한 가정값'
         const write = (part) => update({ calls: { ...form.calls, [c.l.id]: { ...a, ...part } } })
         return (
           <section className="responseForm78" key={c.l.id}>
@@ -182,31 +216,36 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                 label={c.title + ' 시험 자료'}
                 value={a.source || 'fixture'}
                 options={[
-                  ['fixture', '연결된 API · 등록한 예시 응답'],
+                  ...(sample.source === 'fixture' ? [['fixture', '등록한 예시 응답']] : []),
+                  ...(a.batches96 ? [['saved96', '저장한 모의 응답']] : []),
                   ...(usePrevious ? [['pinned', '최근 시험 조회값 고정']] : []),
                   ['custom', '가정값 직접 설정'],
                 ]}
-                onChange={(source) =>
-                  write(
-                    source === 'pinned'
-                      ? {
-                          source,
-                          rows: previous.items.map((x) => x.row),
-                          state: previous.items.length ? 'ok' : 'empty',
-                        }
-                      : source === 'custom'
-                        ? {
-                            source,
-                            state: outcome?.failed ? 'fail' : outcome?.rows.length ? 'ok' : 'empty',
-                            rows: outcome?.rows?.length
-                              ? outcome.rows.slice(0, 20)
-                              : a.rows.length
-                                ? a.rows
-                                : [{}],
-                          }
-                        : { source, state: 'ok' },
-                  )
-                }
+                onChange={(source) => {
+                  let next
+                  if (source === 'pinned')
+                    next = {
+                      source,
+                      rows: previous.items.map((x) => x.row),
+                      state: previous.items.length ? 'ok' : 'empty',
+                    }
+                  else if (source === 'fixture' || a.source === 'pinned') next = { ...sample, source }
+                  else if (source === 'saved96') next = { ...a, source, state: 'ok' }
+                  else
+                    next = {
+                      source,
+                      state: outcome?.failed ? 'fail' : outcome?.rows.length ? 'ok' : 'empty',
+                      rows: outcome?.rows?.length
+                        ? (outcome.batches96?.[0]?.rows?.length
+                            ? outcome.batches96[0].rows
+                            : outcome.rows
+                          ).slice(0, 20)
+                        : a.rows.length
+                          ? a.rows
+                          : [{}],
+                    }
+                  update({ calls: { ...form.calls, [c.l.id]: next } })
+                }}
               />
               {outcome && (
                 <p className={a.source === 'custom' ? 'assumption83' : ''}>
@@ -219,10 +258,14 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                         .join(' · ')}
                     </small>
                   )}
-                  {a.source !== 'fixture' && (
-                    <small>
-                      입력값을 바꿔도 이 응답은 고정됩니다. 게시 후 수행은 연결된 API를 사용합니다.
-                    </small>
+                  {a.source === 'saved96' ? (
+                    <small>이 조건으로 저장한 응답입니다. 입력을 바꾸면 새 시험 자료를 사용합니다.</small>
+                  ) : (
+                    a.source !== 'fixture' && (
+                      <small>
+                        입력값을 바꿔도 이 응답은 고정됩니다. 게시 후 수행은 연결된 API를 사용합니다.
+                      </small>
+                    )
                   )}
                 </p>
               )}
@@ -467,7 +510,13 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
       )}
       {item.wait && (
         <div className="manualStep78">
-          <Cap icon={ShieldCheck}>{item.checked ? '확인 완료' : '담당자 확인'}</Cap>
+          <Cap icon={ShieldCheck}>
+            {item.edge?.text === '확인 불가'
+              ? '미점검 · 확인 불가'
+              : item.checked
+                ? '확인 완료'
+                : '담당자 확인'}
+          </Cap>
           {j.node.route?.judge && !item.checked && (
             <p className="verdictHint82">아래에서 판정을 골라 해당 경로를 시험하세요.</p>
           )}
@@ -539,7 +588,7 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
 function InlineTrial({ title, target, subtitle, close, foot, children, context }) {
   return (
     <aside
-      className="inspector79 side80 trial81 inspector85"
+      className="inspector79 side80 trial81 inspector85 scope96"
       aria-label={title}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -576,11 +625,20 @@ export function Trial({
   sandbox,
   prior,
   review83,
+  save96,
+  back96,
+  dirty96,
+  from96,
 }) {
+  const [compose96, create96] = useState(null)
+  const [problem96, fail96] = useState('')
+  const [changed96, change96] = useState(false)
+  const [assumed96, assume96] = useState(initial.seed96?.approved || {})
   const [pick, setPick] = useState(initial)
   // A valid in-memory rehearsal can seed this rehearsal only. Never write
   // trial values onto the definition, a publication or a run.
   const [forms, set] = useState(() => {
+    if (initial.seed96) return initial.seed96.forms
     const initialValues = formsFor(p, initial)
     for (const job of p.steps) {
       const form = initialValues[job.key]
@@ -591,15 +649,17 @@ export function Trial({
         for (const [name, src] of Object.entries(c.l.inputs || {})) {
           if (!src.input || src.shared || src.table || !Object.hasOwn(form.values, src.input)) continue
           const field = c.op?.inputs.find((p) => p.name === name)
-          if (field && field.in !== 'file' && Object.hasOwn(priorValues, name))
+          if (field && field.in !== 'file' && Object.hasOwn(priorValues, name)) {
             form.values[src.input] = structuredClone(priorValues[name])
+            ;(form.privateInputs ??= []).push(src.input)
+          }
         }
       }
     }
     return initialValues
   })
   const [report, show] = useState(false)
-  const [approved, approve] = useState({})
+  const [approved, approve] = useState(initial.seed96?.approved || {})
   const [notes, write] = useState({})
   const [ticks, tick] = useState({})
   const [index, select] = useState(0)
@@ -611,7 +671,46 @@ export function Trial({
   const step = trace.steps[index] || trace.steps[0]
   const waiting = trace.waiting
   const error = errors.find((e) => !e.id || scope.keys.has(e.id))?.message || trace.issue
+  const linked96 = !!initial.seed96 && !changed96
+  const privateTrial = trace.pinned || trace.steps.some((t) => forms[t.key]?.privateInputs)
+  function replacePrivateValues() {
+    const examples = formsFor(p, pick)
+    let next = forms
+    for (const job of scope.list) {
+      const form = next[job.key]
+      const pinned = Object.keys(form.calls).filter((id) => form.calls[id].source === 'pinned')
+      if (!form.privateInputs && !pinned.length) continue
+      // Preserve unrelated manual assumptions and edited response rows.
+      const clean = { privateInputs: false, previews: {} }
+      if (form.privateInputs) {
+        clean.values = { ...form.values }
+        for (const field of form.privateInputs) clean.values[field] = examples[job.key].values[field]
+      }
+      if (pinned.length) {
+        clean.calls = { ...form.calls }
+        for (const id of pinned) clean.calls[id] = examples[job.key].calls[id]
+      }
+      next = updateTrialForms(p, scope, next, job, clean)
+    }
+    reset()
+    set(next)
+    change96(true)
+    assume96({})
+    approve({})
+  }
+  function rule96() {
+    try {
+      const proposal = propose96(p, pick, forms, approved, trace)
+      fail96('')
+      create96(proposal)
+    } catch (e) {
+      fail96(e.message)
+    }
+  }
   function change(part) {
+    change96(true)
+    assume96({})
+    fail96('')
     const next = { ...pick, scenario: '', ...part }
     setPick(next)
     set(formsFor(p, next))
@@ -621,7 +720,8 @@ export function Trial({
     select(0)
   }
   function reset() {
-    approve({})
+    fail96('')
+    approve(assumed96)
     write({})
     tick({})
     select(0)
@@ -656,7 +756,28 @@ export function Trial({
     person &&
     ((trace.steps.at(-1)?.proofRequired && !notes[waiting]?.trim()) ||
       graphChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
-  const update = (job, patch) => set((prev) => ({ ...prev, [job.key]: { ...prev[job.key], ...patch } }))
+  const update = (job, patch) => {
+    // Never carry a human answer into a different path.
+    change96(true)
+    if (Object.keys(assumed96).length) {
+      const keep = Object.fromEntries(
+        Object.entries(assumed96).filter(([key]) => p.byId.get(key)?.index < job.index),
+      )
+      assume96(keep)
+      approve(keep)
+    }
+    fail96('')
+    set((prev) => updateTrialForms(p, scope, prev, job, patch))
+  }
+  const setDecision96 = (job, v) => {
+    change96(true)
+    const assumptions = Object.fromEntries(
+      Object.entries(assumed96).filter(([key]) => p.byId.get(key)?.index < job.index),
+    )
+    if (v) assumptions[job.key] = v
+    assume96(assumptions)
+    approve(assumptions)
+  }
   useLayoutEffect(() => {
     if (!report || !selected) return
     const i = trace.steps.findIndex((step) => step.key === selected.key)
@@ -674,15 +795,18 @@ export function Trial({
         jobs[t.key] = {
           failed: t.state === 'fail',
           pending: pending || !!onlyApi,
-          label: pending
-            ? '확인 대기'
-            : t.state === 'fail'
-              ? '호출 실패'
-              : onlyApi
-                ? 'API 시험'
-                : t.state === 'empty'
-                  ? '결과 없음'
-                  : '완료',
+          label:
+            t.edge?.text === '확인 불가'
+              ? '미점검'
+              : pending
+                ? '확인 대기'
+                : t.state === 'fail'
+                  ? '호출 실패'
+                  : onlyApi
+                    ? 'API 시험'
+                    : t.state === 'empty'
+                      ? '결과 없음'
+                      : '완료',
           key: pending ? '' : t.edge.id,
           to: pending ? '' : t.edge.to,
         }
@@ -692,6 +816,9 @@ export function Trial({
       jobs,
       answers,
       onlyApi,
+      rehearsal95: report
+        ? { result: { trace, spec: { id: 'trial-' + (onlyApi || scope.id) } }, revision: 0 }
+        : null,
       active,
       scope: scope.keys,
       skipped: new Set(
@@ -705,6 +832,17 @@ export function Trial({
       summary: (report ? status : '시험 준비') + ' · ' + label,
     })
   }, [report, trace, scope, step])
+  if (compose96)
+    return (
+      <Compose96
+        p={p}
+        initial={compose96}
+        dirty={dirty96}
+        from={from96}
+        save={save96}
+        cancel={() => create96(null)}
+      />
+    )
   return (
     <InlineTrial
       title={report ? '시험 결과' : '시험 실행'}
@@ -716,7 +854,15 @@ export function Trial({
           values: forms[scope.list[0].key]?.values || {},
         }
       }
-      subtitle={report ? '' : '여기서 입력한 값은 시험에만 사용합니다.'}
+      subtitle={
+        report
+          ? ''
+          : linked96
+            ? '가정한 입력과 응답으로 한 번 시험합니다.'
+            : initial.add96
+              ? '상황을 정해 시험한 뒤, 결과에서 지킬 기준을 선택하세요.'
+              : '한 번 실행해 보고, 다음에도 지킬 기준을 결과에서 선택하세요.'
+      }
       icon={report ? History : Play}
       size="lg"
       bodyClass="runBody78"
@@ -729,8 +875,8 @@ export function Trial({
               다시 시험
             </Btn>
           ) : (
-            <Btn className="flat" icon={ArrowLeft} onClick={close}>
-              편집으로
+            <Btn className="flat" onClick={initial.return96 ? back96 : close}>
+              {initial.return96 ? '비교 결과로' : '편집으로'}
             </Btn>
           )}
           <span className="fill" />
@@ -802,6 +948,15 @@ export function Trial({
         {!report ? (
           <>
             <Scope {...{ p, scope, change }} />
+            {linked96 && (
+              <div className="linkScope96">
+                <span>시뮬레이션에서 가져온 상황</span>
+                <b>{initial.seed96.title}</b>
+                {Object.keys(assumed96).length > 0 && (
+                  <small>담당자 판단도 가정합니다. 실제 확인은 기록되지 않습니다.</small>
+                )}
+              </div>
+            )}
             <div className="setupSplit78">
               <div className="trialInputs78">
                 {trace.steps.map(({ key }, i) => {
@@ -816,10 +971,12 @@ export function Trial({
                         scope,
                         form: forms[key],
                         update: (part) => update(job, part),
-                        reset: () => update(job, formsFor(p, pick)[key]),
+                        reset: () =>
+                          update(job, { ...formsFor(p, pick)[key], privateInputs: false, previews: {} }),
                       }}
                     />
                   )
+                  if (!job.calls.length && !job.node.inputs?.length && trace.steps[i].wait) return null
                   return i ? (
                     <details
                       className="moreMocks78"
@@ -837,6 +994,29 @@ export function Trial({
                     </div>
                   )
                 })}
+                {scope.kind !== 'api' && trace.steps.some((s) => s.wait) && (
+                  <div className="people96">
+                    <div>
+                      <b>담당자 확인 가정</b>
+                      <span>선택</span>
+                    </div>
+                    {trace.steps
+                      .filter((t) => t.wait)
+                      .map((t) => (
+                        <Decisions96
+                          key={t.key}
+                          job={p.byId.get(t.key)}
+                          value={assumed96[t.key]}
+                          change={(v) => setDecision96(p.byId.get(t.key), v)}
+                        />
+                      ))}
+                    <small>
+                      {Object.keys(assumed96).length
+                        ? '가정한 판단은 시험에서만 사용합니다.'
+                        : '확인 전에는 해당 작업에서 멈춥니다.'}
+                    </small>
+                  </div>
+                )}
                 {different && (
                   <p className="bad77" role="status">
                     현재 모의 응답은 선택한 경로와 다릅니다. 예상 경로를 보며 응답과 조건 순서를
@@ -898,6 +1078,50 @@ export function Trial({
                 {scope.title} · 작업 {trace.steps.length}개 · 모의 호출 {trace.calls}회
               </span>
             </div>
+            {save96 && (
+              <div className="saveTrial96">
+                {privateTrial ? (
+                  <>
+                    <button type="button" onClick={replacePrivateValues}>
+                      <RotateCcw size={16} />
+                      연습값으로 다시 시험
+                    </button>
+                    <small>
+                      최근 시험 조회의 입력과 응답은 공유하지 않습니다. 연습값으로 바꾸고 담당자 확인을
+                      다시 정하세요.
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={rule96}>
+                      <BookmarkPlus size={16} />
+                      검증 기준 만들기
+                    </button>
+                    <small>
+                      {waiting
+                        ? '현재 확인 대기까지 저장할 수 있어요.'
+                        : '절차를 바꾼 뒤 같은 상황으로 비교합니다.'}
+                    </small>
+                  </>
+                )}
+                {problem96 && (
+                  <p className="error96" role="alert">
+                    {problem96}
+                  </p>
+                )}
+              </div>
+            )}
+            {Object.keys(assumed96).length > 0 && (
+              <div className="assumed96">
+                {trace.steps
+                  .filter((t) => t.wait && t.checked && assumed96[t.key])
+                  .map((t) => (
+                    <span key={t.key}>
+                      {p.byId.get(t.key).no} {decision96(p.byId.get(t.key), assumed96[t.key])} 가정
+                    </span>
+                  ))}
+              </div>
+            )}
             <div className="resultSplit78">
               <Timeline {...{ p, scope, trace, index, select }} />
               <Detail

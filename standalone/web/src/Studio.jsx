@@ -37,6 +37,7 @@ import {
 } from './actions.js'
 import Bindings from './Bindings.jsx'
 import ToolForm from './ToolForm.jsx'
+import { canvasKey92 } from './workspace92/continuity.js'
 import Desk from './workbench/Desk.jsx'
 import { project, validatePolicy } from './workbench/paths.js'
 import { Surface } from './workbench/Controls.jsx'
@@ -445,7 +446,7 @@ export function Editor({
           apis={ops.filter((o) => o.selectable)}
           locks={locks}
           back={back}
-          advanced={async () => {
+          advanced={async (system) => {
             if (
               locks.dirty &&
               !(await ask(
@@ -455,11 +456,12 @@ export function Editor({
               ))
             )
               return
+            if (system !== def.system_id) setDef({ ...def, system_id: system })
             locks.dirty = false
             setAdvanced(true)
           }}
-          onReady={(doc, targetId) => {
-            const { d, target } = fromStart(doc, targetId)
+          onReady={(doc, targetId, currentId) => {
+            const { d, target } = fromStart(doc, targetId || currentId)
             setDef(d)
             pick(target)
             startWithPicker(!!targetId)
@@ -507,6 +509,7 @@ export function Editor({
     <>
       {!advanced || publish ? (
         <Desk
+          memoryKey={canvasKey92(action.workflowId, action.version ?? procedure?.published_version)}
           reviewing={
             publish && (
               <Inline83
@@ -596,6 +599,8 @@ export function Editor({
           systems={data.managed_systems}
           initialLink={action.reuse || !!action.addApi}
           initialPane={action.initialPane}
+          savedCheck96={action.savedCheck96}
+          trialPick96={action.trialPick96}
           selected={current}
           pick={select}
           consume={() => setNewApi(null)}
