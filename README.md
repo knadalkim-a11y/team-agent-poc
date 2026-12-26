@@ -114,7 +114,7 @@
 
 ### 검증 범위
 
-- **독립 실행판** — [로컬 시나리오 13개](evals/standalone-91-20261224.md#checks)에서 시험과 실제 기록의 분리, 권한 변경, 이전 회차 이어하기 등을 확인했습니다.
+- **독립 실행판** — [시험과 실제 기록의 분리, 권한 변경, 이전 회차 이어하기](evals/standalone-91-20261224.md#checks)에 더해 [절차 변경 전후의 검증과 데이터 보존](evals/standalone-96-20261226.md#checks)을 확인했습니다.
 - **AI 검토** — 고정 응답으로 수정 이력과 판정 처리를 확인했습니다. 실제 모델의 정확도는 측정하지 않았습니다.
 - **현업 사용성** — [처음 쓰는 사람이 혼자 끝낼 수 있는지](evals/workflow-usability-20261223.md), 무응답을 정상으로 오인하는지, 시간이 얼마나 걸리는지는 현장에서 확인해야 합니다.
 
@@ -127,7 +127,7 @@
 
 교대 전 설비 점검을 생각해 봅시다. 사람이 보던 설비 상태를 API로 조회하게 바꿔도 이상일 때만 알람을 확인합니다. 상태를 확인한 설비의 결과는 다음 교대자에게 한 번만 인계합니다. 끝내 상태를 확인하지 못했다면 미점검으로 남깁니다.
 
-현재는 편집 중 [모의 시험](docs/specs/workflow-knowledge.md#builder-81)으로 경로를 살펴볼 수 있습니다. 다음 목표는 **팀이 실제로 겪은 예외와 판단 근거를 [검증할 사례](docs/specs/workflow-knowledge.md#workflow-simulation)로 남기는 것**입니다. 절차나 API를 바꿀 때 같은 상황을 다시 가정하고, 예상한 행동과 전달값을 팀이 정해 둔 기대 결과와 비교합니다.
+편집에서 **시험 실행**으로 한 번 확인한 뒤 팀이 지킬 [검증 기준](standalone/README.md#workflow-96)을 저장합니다. 절차를 고치면 **시뮬레이션**으로 같은 상황을 게시본과 초안에 적용해 [처음 달라진 작업과 전달값](docs/specs/workflow-knowledge.md#workflow-simulation)을 확인합니다. 사람의 확인을 기다리는 경우에는 어디까지 검증했는지도 표시합니다.
 
 <details>
 <summary><strong>교대 점검 흐름과 여덟 가지 설계 원칙</strong></summary>
@@ -164,9 +164,9 @@ flowchart LR
 
 ## 직접 시작하기
 
-[91번 HTML 데모](docs/mockups/ees-work/design-mock-91-unified.html)로 두 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서는 직접 절차를 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [예제 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
+[96번 HTML 데모](docs/mockups/ees-work/design-mock-96-unified.html)를 내려받아 같은 업무를 수정하기 전과 후의 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서 직접 절차와 검증 기준을 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [예제 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
 
-[사용 가이드](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md)
+[검증 기준 만들기](standalone/README.md#workflow-96) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md)
 
 <details>
 <summary><strong>프로젝트 설계와 개발·운영 문서</strong></summary>
@@ -175,11 +175,11 @@ flowchart LR
 
 [제품 철학과 핵심 가치](#product-values) · [업무 절차 시작하기](standalone/README.md#procedure-flow) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
-**[91번 독립 실행판](standalone/README.md#workflow-91)**에 로그인하면 업무 절차가 열립니다. 가운데 그래프에서 실행 경로와 핵심 결과를 보고, 오른쪽에서 특정 값이 어느 API의 입력으로 쓰였는지 확인합니다. 전체 절차를 시작하거나 진행 중인 회차를 이어서 수행할 수 있습니다. 실행 기록에서 종료한 회차를 확인합니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
+**[96번 독립 실행판](standalone/README.md#workflow-96)**에 로그인하면 업무 절차가 열립니다. 가운데 그래프에서 실행 경로와 핵심 결과를 보고, 오른쪽에서 특정 값이 어느 API의 입력으로 쓰였는지 확인합니다. 전체 절차를 시작하거나 진행 중인 회차를 이어서 수행할 수 있습니다. 실행 기록에서 종료한 회차를 확인합니다. 관리자는 [사내 API를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. 작업마다 어떤 값을 보내고 어떤 열을 받을지, 같은 입력이 반복될 때 몇 번 조회할지, 어디서 담당자가 확인할지 정합니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
 **[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 새로 시작하면 절차 6개와 조회 API 11개가 등록됩니다. **교대 전 설비 점검**을 열어 그래프에서 **전체 실행**을 누르거나 단계, 작업 또는 API 하나를 고르세요. 입력한 설비와 그 작업의 결과를 확인한 뒤 같은 화면에서 수행하거나 담당자 판단을 보류할 수 있습니다. 제품에서 제공하는 고정 데이터로 수행하며, 담당자의 판정과 실행 기록은 팀 업무 공간에 저장됩니다.
 
-[91번 통합 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91) · [통합 목업](docs/mockups/ees-work/design-mock-91-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-91-20261224.md) · [데이터 모델](docs/specs/workflow-knowledge.md#workflow-91) · [기존 자료 이관](standalone/README.md#migration)
+[96번 통합 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-96) · [통합 목업](docs/mockups/ees-work/design-mock-96-unified.html) · [기존 사내 주소에 배포](standalone/README.md#windows-workflow) · [작업별 API 연결](standalone/README.md#gsop에서-api-연결하기) · [검증 결과](evals/standalone-96-20261226.md) · [데이터 모델](docs/specs/workflow-knowledge.md#workflow-simulation) · [기존 자료 이관](standalone/README.md#migration)
 
 ## 이전 버전과 참고 화면
 

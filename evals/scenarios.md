@@ -4,6 +4,7 @@
 
 합성 자료 통과
 
+- <a id="standalone-96"></a>[S96-01~10 공통 그래프·검증 기준·시뮬레이션·보존](standalone-96-20261226.md#checks)
 - <a id="standalone-91"></a>[S91-01~09 수행·입출력·도구](standalone-91-20261224.md#checks)
 - <a id="standalone-86"></a>[S86-01~09 실행·편집·인계·보존](standalone-86-20261223.md#checks)
 - <a id="standalone-81"></a>[S81-01~12 통합 화면·빌더](standalone-81-20261222.md#checks)
@@ -13,15 +14,7 @@
 
 ## 76번 사내 API와 업무 연결 · 2026-12-21
 
-[시나리오별 검증 근거](standalone-76-20261221.md) · [화면 기준](../docs/mockups/ees-work/unified-20261216/README.md#intent-76) · [기능 명세](../docs/specs/workflow-knowledge.md#standalone-76)
-
-| ID | 합격 기준 | 판정 |
-|---|---|---|
-| S76-01 | 빈 절차에서 작업과 필요한 결과를 정한다. 새 API를 등록해 돌아와도 작성 내용이 남는다. 결과가 빠진 초안은 저장되며 게시 전 연결 또는 직접 확인을 요구한다. | 브라우저 통과 |
-| S76-02 | 입력 코드가 응답에 없어도 선택값을 그대로 보낸다. 문서·직접 설정·표로 열을 고르고 시험값과 응답을 명세에 고정하지 않는다. | 로컬 HTTP 통과 |
-| S76-03 | 미허용 서비스·사용자·경로와 인증 실패는 거부한다. 시험을 재전송하지 않는다. 변경 요청 미리보기는 외부 전송이 없다. | 로컬 HTTP·HTTPS 통과 |
-| S76-04 | 설비 8대 중 정비 2대 → 기록 5건 → 서로 다른 입력 2회 또는 행별 5회를 재현한다. 요청별 출처, 담당자 인계, 재시작 뒤 기록을 검증한다. | 합성 자료 통과 |
-| S76-05 | 이전 DB와 백업에서 계정·권한·API 판·작성본·게시본·수행을 보존하고 대기 중인 건을 이어간다. | 이전 main 합성 자료 통과 · 사내 확인 전 |
+[S76-01~05 합격 기준과 검증 근거](standalone-76-20261221.md#checks) · [화면 기준](../docs/mockups/ees-work/unified-20261216/README.md#intent-76) · [기능 명세](../docs/specs/workflow-knowledge.md#standalone-76)
 
 <a id="standalone-71"></a>
 
