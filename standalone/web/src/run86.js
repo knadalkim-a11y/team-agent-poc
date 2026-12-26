@@ -170,7 +170,10 @@ export async function loadPublication(bridge, proc, contracts, active, signal) {
       if (job.outcomes) {
         for (const edge of outcomes) {
           const source = job.outcomes.find((o) => o.via === edge.via && o.rule === edge.rule)
-          if (!source) continue
+          if (!source) {
+            if (edge.via === 'match' && !edge.judge) edge.caption = '조건 ' + edge.rule
+            continue
+          }
           if (!edge.judge && edge.via === 'match') {
             const original =
               proc.alias === 'shift' && proc.version === 1 && job.id === 'lookup' && job.op?.local

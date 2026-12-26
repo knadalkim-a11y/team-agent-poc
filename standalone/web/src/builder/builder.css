@@ -705,8 +705,8 @@
   width: 50%;
   right: 0;
 }
-.flow81 .branchCol81:last-child:before,
-.flow81 .branchCol81:last-child:after {
+.flow81 .branchCol81:last-of-type:before,
+.flow81 .branchCol81:last-of-type:after {
   width: 50%;
   left: 0;
 }

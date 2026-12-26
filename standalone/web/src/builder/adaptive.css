@@ -334,7 +334,7 @@
     display: none;
   }
   .edit80 .action80 .tools79 > .read80 {
-    display: none;
+    display: inline-flex;
   }
   .edit80 .action80 .tools79 > .b79.simulate80 {
     background: var(--tint);

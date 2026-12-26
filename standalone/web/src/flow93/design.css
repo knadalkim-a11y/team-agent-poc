@@ -1,0 +1,471 @@
+/* Inherit 92's surfaces, spacing, and panel widths. These tokens encode
+   run state, not which node the user is currently inspecting. */
+.workspace86 .book92 {
+  --ok93: #047460;
+  --okWash93: #dcf6ec;
+  --pause93: #955008;
+  --pauseWash93: #fff4df;
+  --bad93: #b33537;
+  --live93: #235acf;
+  --tint93: #edf3ff;
+  --line93: #dbe4f0;
+  --foreground93: #203550;
+  --subtle93: #526782;
+}
+html[data-theme='dark'] .workspace86 .book92 {
+  --ok93: #6edac2;
+  --okWash93: #173932;
+  --pause93: #ffc579;
+  --pauseWash93: #402e1d;
+  --bad93: #ffa9a9;
+  --live93: #97baff;
+  --tint93: #1e3354;
+  --line93: #33445d;
+  --foreground93: #e1ebf9;
+  --subtle93: #aec1dc;
+}
+.workspace86 .book92 .liveBody93 {
+  color: var(--foreground93);
+  overflow-wrap: anywhere;
+}
+.workspace86 .book92 .now93 {
+  padding-block: 4px 19px;
+}
+.workspace86 .book92 .now93 .badge93 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--live93);
+  font-size: 14px;
+}
+.workspace86 .book92 .now93 .badge93 strong {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.workspace86 .book92 .now93 .badge93 svg {
+  flex: none;
+}
+.workspace86 .book92 .now93 .badge93 span {
+  margin-left: auto;
+  color: var(--subtle93);
+  text-align: right;
+  font-size: 13px;
+}
+.workspace86 .book92 .now93 .nowTitle93 {
+  font-size: 17px;
+  font-weight: 675;
+  letter-spacing: -0.032em;
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+.workspace86 .book92 .now93 .why93 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  border-radius: 7px;
+  font-size: 14px;
+  background: var(--tint93);
+  margin-top: 14px;
+  padding: 10px 12px;
+}
+.workspace86 .book92 .now93 .why93 span {
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--subtle93);
+}
+.workspace86 .book92 .now93 .why93 b {
+  color: var(--foreground93);
+  font-weight: 590;
+}
+.workspace86 .book92 .now93 .runHint93 {
+  color: var(--subtle93);
+  font-size: 14px;
+  line-height: 1.65;
+  margin-top: 10px;
+  word-break: keep-all;
+}
+.workspace86 .book92 .previous93 {
+  border-top: 1px solid var(--line93);
+  padding: 18px 0 10px;
+}
+.workspace86 .book92 .previous93 h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--foreground93);
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 0 5px;
+}
+.workspace86 .book92 .previous93 h3 span {
+  color: var(--subtle93);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.workspace86 .book92 .previous93 .recent93 {
+  width: 100%;
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  color: var(--subtle93);
+  text-align: left;
+  line-height: 1.52;
+  gap: 10px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line93);
+  border-radius: 0;
+  cursor: pointer;
+}
+.workspace86 .book92 .recent93:hover {
+  background: var(--tint93);
+}
+.workspace86 .book92 .recent93 > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.workspace86 .book92 .recent93 b {
+  font-size: 14px;
+  color: var(--foreground93);
+  font-weight: 600;
+}
+.workspace86 .book92 .recent93 small {
+  font-size: 13px;
+  color: var(--subtle93);
+}
+.workspace86 .book92 .recent93 strong {
+  color: var(--ok93);
+  font-weight: 630;
+}
+.workspace86 .book92 .recent93 svg {
+  flex: none;
+}
+.workspace86 .book92 .recent93 svg:first-child {
+  color: var(--ok93);
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.workspace86 .book92 .recent93[data-failed] :is(strong, svg:first-child) {
+  color: var(--bad93);
+}
+.workspace86 .book92 .whole89 .spin89.during93 {
+  color: var(--subtle93);
+  font-size: 13px;
+  font-weight: 450;
+  min-height: 24px;
+  line-height: 1.6;
+}
+.workspace86 .book92 .whole89[data-phase='confirm'] .summary89.running89 {
+  color: var(--pause93);
+  background: var(--pauseWash93);
+}
+.workspace86 .book92 .readout91 .footer91[data-follow93] {
+  justify-content: space-between;
+  gap: 10px;
+}
+.workspace86 .book92 .readout91 .footer91[data-follow93] .return91 {
+  width: auto;
+  min-width: 0;
+  padding-inline: 11px;
+  flex: none;
+}
+.workspace86 .book92 .readout91 .footer91[data-follow93] .return91:only-child {
+  width: 100%;
+}
+.workspace86 .book92 .status93 {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 2px 5px;
+  color: var(--live93);
+  align-items: center;
+  line-height: 1.4;
+  font-size: 13px;
+  min-width: 0;
+}
+.workspace86 .book92 .status93 strong {
+  font-weight: 600;
+  flex: none;
+}
+.workspace86 .book92 .status93 svg {
+  flex: none;
+}
+.workspace86 .book92 .status93 span {
+  grid-column: 1/-1;
+  color: var(--foreground93);
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.workspace86 .book92 [data-follow93='waiting'] .status93 {
+  color: var(--pause93);
+}
+.workspace86 .book92 [data-follow93='result'] .status93 {
+  color: var(--ok93);
+}
+.workspace86 .book92 .readout91 .footer91 .return91 {
+  background: var(--tint93);
+  color: var(--live93);
+}
+.workspace86 .book92 .readout91 .footer91 .return91:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.workspace86 .book92 :is(.quickGraph84, .readout91) .spin84 {
+  animation: runSpin93 1s linear infinite;
+}
+@keyframes runSpin93 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.workspace86 .book92 .unified92 .mapInner79 {
+  position: relative;
+}
+.workspace86 .book92 .travel93 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+.workspace86 .book92 .travel93 path {
+  opacity: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4.5;
+  stroke-dasharray: 0.105 1;
+}
+.workspace86
+  .book92
+  .mapInner79:has(.travel93)
+  :is(.condition81, .marked81, .arrived81, .lane81, .card80) {
+  z-index: 1;
+}
+.workspace86 .book92 .unified92[data-executing93] .cross92:disabled {
+  background: var(--tint93);
+  opacity: 1;
+  color: var(--subtle93);
+  cursor: default;
+}
+.workspace86 .book92 .unified92 .card80[data-progress93] {
+  --stroke93: var(--ok93);
+}
+.workspace86 .book92 .unified92 .card80[data-progress93='running'] {
+  --stroke93: var(--live93);
+}
+.workspace86
+  .book92
+  .unified92
+  .card80:is([data-progress93='waiting'], [data-progress93='empty'], [data-progress93='uncertain']) {
+  --stroke93: var(--pause93);
+}
+.workspace86 .book92 .unified92 .card80[data-progress93='failed'] {
+  --stroke93: var(--bad93);
+}
+.workspace86 .book92 .unified92 .mapInner79 .card80[data-progress93]:not([data-inspect-job]) {
+  border-color: color-mix(in srgb, var(--stroke93) 74%, var(--line93));
+}
+.workspace86
+  .book92
+  .unified92
+  .mapInner79
+  .card80:is([data-progress93='running'], [data-progress93='waiting']):not([data-inspect-job]) {
+  border-color: var(--stroke93);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--stroke93) 16%, transparent);
+}
+.workspace86 .book92 .unified92 .card80 .nodeHeader79 .mark84[data-state93] {
+  color: var(--stroke93);
+  background: transparent;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.workspace86 .book92 .unified92 .mapInner79 .card80[data-inspect-job]:not([data-progress93]) {
+  border-color: var(--live93);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live93) 17%, transparent);
+}
+.workspace86 .book92 .unified92 .mapInner79 .card80[data-progress93][data-inspect-job] {
+  border-color: var(--stroke93);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--stroke93) 13%, transparent);
+}
+.workspace86 .book92 .unified92 .mapInner79 .card80[data-progress93][data-inspect-job] .taskHeading80 b {
+  color: var(--foreground93);
+}
+.workspace86 .book92 .unified92 .mapInner79 .card80[data-progress93='done']:not([data-inspect-job]) {
+  box-shadow: 0 1px 3px #1934530d;
+}
+.workspace86 .book92 .unified92 .branchCol81.marked81 {
+  --rail: var(--ok93);
+}
+.workspace86 .book92 .unified92 .branchCol81.marked81:has(.pass81:is(.failPath, .emptyPath)) {
+  --rail: var(--pause93);
+}
+.workspace86 .book92 .unified92 .branchCol81.marked81 .pass81:is(.failPath, .emptyPath) .branchName81 {
+  color: var(--pause93);
+  background: var(--pauseWash93);
+  border-color: var(--pause93);
+}
+.workspace86 .book92 .unified92 .branchCol81.marked81:not(.arrived81)::after,
+.workspace86 .book92 .unified92 .branchCol81.marked81:not(.arrived81) .branchBody81:before {
+  background: var(--wire);
+}
+.workspace86 .book92 .unified92[data-view92='read'] .forkGrid81:has(> .marked81) {
+  --entry93: var(--ok93);
+  --idle93: color-mix(in srgb, var(--subtle93) 55%, var(--line93));
+}
+.workspace86
+  .book92
+  .unified92[data-view92='read']
+  .forkGrid81:has(> .marked81 .pass81:is(.failPath, .emptyPath)) {
+  --entry93: var(--pause93);
+}
+.workspace86 .book92 .unified92 .forkGrid81:has(> .marked81)::before {
+  background: var(--entry93);
+  width: 2px;
+}
+.workspace86 .book92 .unified92 .forkGrid81:has(> .arrived81)::after {
+  background: var(--ok93);
+  width: 2px;
+}
+.workspace86
+  .book92
+  .unified92
+  .forkGrid81:has(> .marked81)
+  > .branchCol81:is(.marked81, .skipped81)::before,
+.workspace86
+  .book92
+  .unified92
+  .forkGrid81:has(> .marked81)
+  > .branchCol81:is(.marked81, .skipped81)::after {
+  background: var(--idle93);
+}
+.workspace86 .book92 .unified92 .rail93 {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.workspace86 .book92 .unified92[data-layout92='stack'] .rail93 {
+  display: none;
+}
+.workspace86 .book92 .unified92 .marked81 ~ .rail93 {
+  border-top: 2px solid var(--entry93);
+}
+.workspace86 .book92 .unified92 .arrived81 ~ .rail93 {
+  border-bottom: 2px solid var(--ok93);
+}
+.workspace86 .book92 .unified92 .marked81 > .branchTop81:before {
+  width: 2px;
+  background: var(--entry93);
+}
+.workspace86 .book92 .unified92 .arrived81 > .branchBody81:before {
+  width: 2px;
+  background: var(--ok93);
+}
+.workspace86 .book92 .unified92[data-executing93] .card80 .inspect91:disabled {
+  color: var(--subtle93);
+  opacity: 1;
+}
+.workspace86
+  .book92
+  .unified92[data-executing93]
+  .nodeApi91:has(.inspect91:not(:disabled))
+  .inspect91:hover,
+.workspace86 .book92 .unified92 .jobResult91[data-info='value']:hover {
+  background: var(--tint93);
+}
+.workspace86 .book92 .unified92[data-executing93] .card80 :is(.jobRun84, .startCall91):disabled,
+.workspace86 .book92 .unified92[data-executing93] button.stageRun84:disabled {
+  cursor: default;
+  opacity: 0.54;
+}
+.workspace86 .book92 .unified92[data-executing93] button.inspect91:enabled .callName84 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--live93) 66%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace86 .book92 :is(.mark84, .spin84, .travel93, .card80, .return91, .lane81, .innerWire91),
+  .workspace86 .book92 .unified92 * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@container work (max-width:743px) {
+  .workspace86 .book92 .readout91 .footer91[data-follow93] .return91 {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .workspace86 .book92 .readout91 .footer91[data-follow93] {
+    gap: 7px;
+  }
+  .workspace86 .book92 .status93 span {
+    font-size: 12.5px;
+  }
+  .workspace86 .book92 .now93 {
+    padding: 2px 0 13px;
+  }
+  .workspace86 .book92 .now93 .why93 {
+    margin-top: 8px;
+    padding: 6px 10px;
+  }
+  .workspace86 .book92 .previous93 {
+    padding-top: 12px;
+  }
+  .workspace86 .book92 .liveBody93 .runHint93 {
+    font-size: 13px;
+    margin-top: 6px;
+  }
+}
+/* Keep the theme icons visible where the shell hides the icons of text tabs. */
+@media (max-width: 365px) {
+  .workspace86 nav.demo81-links .appearance92.small92 button svg {
+    display: block;
+  }
+}
+/* Short phones need space for the previous result above the fold. */
+@media (max-width: 600px) and (max-height: 760px) {
+  .workspace86 .book92 .execution85[data-phase='running'] .unitScroll84:has(.previous93) {
+    padding-block: 6px;
+  }
+  .workspace86 .book92 .liveBody93:has(.previous93) .now93 {
+    padding: 0 0 6px;
+  }
+  .workspace86 .book92 .liveBody93:has(.previous93) .nowTitle93 {
+    margin-top: 3px;
+    font-size: 15px;
+  }
+  .workspace86 .book92 .liveBody93:has(.previous93) .why93 {
+    margin-top: 5px;
+    padding-block: 3px;
+  }
+  .workspace86 .book92 .liveBody93:has(.previous93) .runHint93 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .workspace86 .book92 .previous93 {
+    padding: 6px 0 0;
+  }
+  .workspace86 .book92 .previous93 h3 {
+    margin: 0;
+    font-size: 13px;
+  }
+  .workspace86 .book92 .previous93 .recent93 {
+    padding: 5px 3px;
+    min-height: 44px;
+    gap: 6px;
+  }
+}

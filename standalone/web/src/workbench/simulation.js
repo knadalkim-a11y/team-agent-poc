@@ -1,3 +1,4 @@
+import { bundledSample, inspectionSample } from './inspectionSamples.js'
 import { displayRows86 } from '../workflow86.js'
 import { emptyMode, unverified } from '../facts83.js'
 // Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
@@ -174,7 +175,7 @@ function scenarioOutput(p, job, c, pick) {
   }
   return { state: 'ok', rows: [values] }
 }
-function sampleOutput(p, job, c, pick) {
+export function sampleOutput(p, job, c, pick = { kind: 'job', key: job.key }) {
   // A path preview can supply an editable assumption. A real preview and
   // a pinned trial stay distinct and never dispatch automatic calls.
   let example = []
@@ -202,6 +203,27 @@ export function formsFor(p, pick) {
       },
     ]),
   )
+}
+// Edited assumptions invalidate saved responses in execution order. A
+// registered example is read afresh, never relabelled from a previous trial.
+export function updateTrialForms(p, scope, forms, job, patch) {
+  const current = forms[job.key]
+  const next = { ...forms, [job.key]: { ...current, ...patch } }
+  if (!patch.values && !patch.calls) return next
+  let downstream = !!patch.values
+  for (const step of scope.list) {
+    if (step.index < job.index) continue
+    for (const call of step.calls) {
+      const id = call.l.id
+      const form = next[step.key]
+      const response = form.calls[id]
+      if (downstream && response?.source === 'saved96') {
+        next[step.key] = { ...form, calls: { ...form.calls, [id]: sampleOutput(p, step, call) } }
+      }
+      if (step.key === job.key && patch.calls && current.calls[id] !== response) downstream = true
+    }
+  }
+  return next
 }
 export function requests(job, c, scope, form, cache, remaining) {
   const sources = {}
@@ -256,10 +278,14 @@ export function requests(job, c, scope, form, cache, remaining) {
     const origins = {}
     for (const [name, src] of Object.entries(sources)) {
       const ref = src.result
-      if (ref?.job_id !== null) continue
+      if (!ref) continue
       const data = lookup(ref)
       const indexes = ref.mode === 'each' ? plan?.groups[i].indexes || [i] : data.items.map((_, n) => n)
-      origins[name] = indexes.map((index) => 'line:' + data.items[index].line)
+      // Keep the IDs that actually supplied the request, before any later
+      // sorting. Equal values and response positions cannot establish origin.
+      origins[name] = indexes
+        .map((index) => (ref.job_id === null ? 'line:' + data.items[index].line : data.items[index].id))
+        .filter(Boolean)
     }
     // Keep the precise row(s) feeding this request, also for a single stage run.
     // Only mode=each consumes these indexes. Single and batch references are independent.
@@ -270,6 +296,47 @@ export function requests(job, c, scope, form, cache, remaining) {
       source_rows: origins,
       sourceIndexes,
     }
+  })
+}
+// Identity includes the origin, field and cardinality. A coincidentally equal
+// value must never authorize replaying another connection's response.
+export function inputIdentity(link, source) {
+  const r = source?.result
+  const kind = r
+    ? 'result'
+    : source?.shared
+      ? 'shared'
+      : source?.input
+        ? 'input'
+        : source?.table
+          ? 'table'
+          : 'constant'
+  return {
+    kind,
+    signature: r
+      ? [r.job_id, r.connection_id, r.field, r.mode, link.per || '']
+      : source?.shared
+        ? [source.input, source.shared.job_id, kind, source.shared.connection_id, source.shared.name]
+        : [source?.input || null, null, kind],
+  }
+}
+function sameRequests(link, answer, requests) {
+  const fields = answer.bindings96
+  if (!fields) return true
+  const batches = answer.batches96
+  // A failure terminates a sequence. Later requests never ran, even if planned.
+  const used = batches.at(-1)?.failed ? requests.slice(0, batches.length) : requests
+  if (fields.length !== Object.keys(link.inputs).length) return false
+  return fields.every((field) => {
+    const src = link.inputs[field.field]
+    if (!src || used.length !== field.values.length) return false
+    if (JSON.stringify(inputIdentity(link, src).signature) !== JSON.stringify(field.signature))
+      return false
+    return used.every(
+      (q, i) =>
+        JSON.stringify(q.values[field.field]) === JSON.stringify(field.values[i]) &&
+        JSON.stringify(q.source_rows[field.field] || []) === JSON.stringify(field.sourceRows[i]),
+    )
   })
 }
 export function rehearse(p, pick, forms, approved = {}) {
@@ -285,6 +352,7 @@ export function rehearse(p, pick, forms, approved = {}) {
       pendingGap: false,
       recovered: false,
     }
+  const allValues = Object.assign(Object.create(null), ...Object.values(forms).map((x) => x.values))
   let k = scope.entry
   while (k && scope.keys.has(k)) {
     const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, k)
@@ -310,9 +378,9 @@ export function rehearse(p, pick, forms, approved = {}) {
       let rows = [],
         count = 0
       for (const c of job.calls) {
-        if (!c.op) throw Error('연결된 API를 확인하세요.')
+        if (!c.op || c.op.can_use === false) throw Error('연결된 API를 확인하세요.')
         const answer = form.calls[c.l.id]
-        const allValues = Object.assign({}, ...Object.values(forms).map((x) => x.values))
+        if (answer.gap96) throw Error(answer.gap96)
         const args = requests(
           job,
           c,
@@ -321,28 +389,66 @@ export function rehearse(p, pick, forms, approved = {}) {
           cache,
           100 - count,
         )
+        if (answer.source === 'saved96' && !sameRequests(c.l, answer, args)) {
+          item.pending96 = { title: c.title, evidence: { id: c.l.id, requests: args } }
+          throw Error('이전과 입력값이나 출처가 달라 저장한 응답을 사용할 수 없습니다.')
+        }
         let failed = args.length > 0 && answer.state === 'fail'
         const custom = answer.source === 'custom',
           pinned = answer.source === 'pinned'
         if (custom) trace.assumption = true
         if (pinned) trace.pinned = true
         const used = [],
+          batches96 = [],
           items = []
         for (const req of args) {
           used.push(req)
           count++
           trace.calls++
-          if (failed) break
-          const rows = answer.state === 'ok' ? answer.rows : []
-          for (const row of rows) {
-            if (custom)
+          if (failed) {
+            batches96.push({ failed: true, rows: [] })
+            break
+          }
+          // A repeated request has its own answer. Keep original rows before
+          // the user's filter. A new request cannot borrow another item's response.
+          const fixed96 =
+            answer.source === 'saved96'
+              ? answer.batches96?.[used.length - 1]
+              : answer.source === 'fixture' && bundledSample(c.op)
+                ? inspectionSample(c.op.id, req.values)
+                : null
+          if (answer.source === 'saved96' && !fixed96) {
+            // Retain the new request plan to explain a count or mapping change.
+            // The missing response cannot be fabricated or treated as a result.
+            item.pending96 = { title: c.title, evidence: { id: c.l.id, requests: args } }
+            throw Error('추가된 호출에 맞는 응답이 없습니다. 이 조건으로 다시 시험하세요.')
+          }
+          if (fixed96?.failed) {
+            batches96.push(fixed96)
+            failed = true
+            break
+          }
+          const rows = fixed96 ? fixed96.rows : answer.state === 'ok' ? answer.rows : []
+          batches96.push({
+            rows: rows.map((row) => Object.fromEntries(c.fields.map(({ key }) => [key, row[key]]))),
+          })
+          if (answer.source === 'saved96') trace.assumption = true
+          for (const [ordinal96, row] of batches96.at(-1).rows.entries()) {
+            if (custom || fixed96)
               for (const f of c.fields)
                 if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 가정값을 확인하세요.')
-            const output = { ...row }
-            if (pinned || screened(c.l, output)) items.push({ request_id: req.id, row: output })
+            const output = row
+            if (pinned || (fixed96 && answer.pinned96) || screened(c.l, output))
+              items.push({
+                id: JSON.stringify([k, c.l.id, req.id, ordinal96]),
+                request_id: req.id,
+                row: output,
+              })
             if (items.length > 1000) throw Error('결과가 1,000건을 넘습니다. 행을 선별하세요.')
           }
         }
+        const counts = new Map()
+        for (const item of items) counts.set(item.request_id, (counts.get(item.request_id) || 0) + 1)
         const results = items.map((i) => i.row)
         const evidence = {
           id: c.l.id,
@@ -350,7 +456,7 @@ export function rehearse(p, pick, forms, approved = {}) {
           items,
           requests: used.map((r, i) => ({
             ...r,
-            count: items.filter((it) => it.request_id === r.id).length,
+            count: counts.get(r.id) || 0,
             status: failed && i === used.length - 1 ? 'failed' : 'succeeded',
           })),
           field_labels: Object.fromEntries(c.fields.map((f) => [f.key, f.label])),
@@ -359,6 +465,8 @@ export function rehearse(p, pick, forms, approved = {}) {
         item.calls.push({
           title: c.title,
           source: answer.source,
+          wasPinned96: answer.pinned96,
+          batches96,
           inputs: used.map((r) => r.values),
           rows: results,
           fields: c.fields,
@@ -396,7 +504,7 @@ export function rehearse(p, pick, forms, approved = {}) {
         ((item.missingHandover && humanSource?.whenMissing === 'note') ||
           job.node.confirmation_note_required ||
           (trace.pendingGap && (zero || !graphChecks(job.node).length)))
-      item.checked = !!approved[k]
+      item.checked = !!item.wait && !!approved[k]
       item.edge = decide(p, k, judge ? approved[k] || 'completed' : item.state, rows)
       if (judge && !item.checked)
         item.edge = { kind: 'wait', id: 'wait', to: '', text: '담당자 판정 대기' }

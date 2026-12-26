@@ -1,3 +1,4 @@
+import { useCapture96 } from '../verify96/Published.jsx'
 import { useMemo, useRef, useState, useLayoutEffect } from 'react'
 import {
   CheckCircle2,
@@ -21,6 +22,7 @@ import { wholePlan, stepPlan, wholePick } from './whole.js'
 import { calls84, emptyLabel84, validate84, openPlan84 } from '../unit84.js'
 
 import { readable89, issueLabel91 } from './wires.js'
+import { Progress93 } from '../flow93/Progress.jsx'
 
 function callInput89(call) {
   const first = call?.requests?.[0]
@@ -261,12 +263,15 @@ export function WholePanel89({ proc, unit }) {
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
     const handle = requestAnimationFrame(() => {
-      if (!scroll.current) return
+      if (!scroll.current || !scroll.current.getClientRects().length) return
       if (!waiting) head.current?.focus({ preventScroll: true })
       if (ongoing && current.current) {
         const body = scroll.current.getBoundingClientRect()
         const panel = current.current.getBoundingClientRect()
-        if (body.height >= 375 && panel.bottom > body.bottom)
+        if (body.height < 375 && waiting) {
+          const fields = scroll.current.querySelector('.decide84 .field84')
+          if (fields) scroll.current.scrollTop += fields.getBoundingClientRect().top - body.top - 42
+        } else if (panel.bottom > body.bottom)
           scroll.current.scrollTop = Math.max(
             0,
             Math.min(panel.top - body.top - 10, panel.bottom - body.bottom + 10),
@@ -274,7 +279,7 @@ export function WholePanel89({ proc, unit }) {
       }
     })
     return () => cancelAnimationFrame(handle)
-  }, [r?.revision, r?.id, key])
+  }, [r?.revision, r?.id, key, unit.position93])
   async function send(test, extra = {}) {
     if (busy || pending.current) return
     const follow = ongoing
@@ -324,11 +329,14 @@ export function WholePanel89({ proc, unit }) {
       </button>
     </div>
   )
+  const capture96 = useCapture96(proc, unit, base, wholePick(base))
+  if (capture96.panel) return capture96.panel
   return (
     <aside
       className="wb76 wb77 unitPanel84 inspector85 execution85 whole89"
+      onClickCapture={unit.guardRunClick93}
       data-scope84="all"
-      data-phase={waiting ? 'confirm' : r ? 'receipt' : 'prepare'}
+      data-phase={motion ? 'running' : waiting ? 'confirm' : r ? 'receipt' : 'prepare'}
       aria-label="실행 패널"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -348,7 +356,7 @@ export function WholePanel89({ proc, unit }) {
         close={unit.close}
         closeLabel="실행 패널 닫기"
       />
-      {!packet && forPlant && (
+      {!motion && !packet && forPlant && (
         <label className="plant86">
           수행 공장
           <select value={factory} disabled={busy || !!live} onChange={(e) => setFactory(e.target.value)}>
@@ -361,10 +369,15 @@ export function WholePanel89({ proc, unit }) {
           </select>
         </label>
       )}
-      {r && <Target86 run={r} fields={plan.fields} values={r.inputs} trial={trial} />}
-      <div ref={scroll} className="unitScroll84" aria-busy={busy}>
-        {r && <RunDetails89 packet={packet} plan={plan} unit={unit} />}
-        {key && part.job && (
+      {motion && (
+        <Target86 run={motion.run} fields={plan.fields} values={motion.run.inputs} trial={motion.trial} />
+      )}
+      {!motion && r && <Target86 run={r} fields={plan.fields} values={r.inputs} trial={trial} />}
+      <div ref={scroll} className="unitScroll84" aria-busy={busy && !motion}>
+        {motion && <Progress93 unit={unit} />}
+        {!motion && r && <RunDetails89 packet={packet} plan={plan} unit={unit} />}
+        {!motion && capture96.button}
+        {!motion && key && part.job && (
           <div ref={current} className="inputPart89">
             <Origin89 job={part.job} first={!packet} />
             {(part.fields.length > 0 || part.constants.length > 0) && (
@@ -382,7 +395,7 @@ export function WholePanel89({ proc, unit }) {
             )}
           </div>
         )}
-        {!r && (
+        {!motion && !r && (
           <div className="summaryStart89">
             <GitBranch size={17} aria-hidden />
             <div>
@@ -399,7 +412,7 @@ export function WholePanel89({ proc, unit }) {
             </div>
           </div>
         )}
-        {files && (
+        {!motion && files && (
           <div ref={current}>
             <ScopeInputs
               people={unit.base.people}
@@ -409,18 +422,18 @@ export function WholePanel89({ proc, unit }) {
             />
           </div>
         )}
-        {waiting && (
+        {!motion && waiting && (
           <div ref={current}>
             <Decision84
               packet={packet}
               submit={(obj) => send(trial, obj)}
               busy={busy}
-              slot={slot}
+              slot={busy || cancel ? null : slot}
               drafts={unit.decisionDrafts}
             />
           </div>
         )}
-        {ongoing && !trial && !cancel && r.can_write && (
+        {!motion && ongoing && !trial && !cancel && r.can_write && (
           <button type="button" className="stop86" disabled={busy} onClick={() => ask(true)}>
             수행 취소
           </button>
@@ -434,9 +447,14 @@ export function WholePanel89({ proc, unit }) {
           </p>
         )}
         {busy ? (
-          <div className="spin89" role="status">
-            <LoaderCircle size={17} className="spin84" />
-            {motion ? motion.call.name + ' 조회 중' : '처리 중입니다.'}
+          <div key="processing93" className="spin89 during93">
+            <span>
+              {motion
+                ? motion.trial
+                  ? '시험 결과는 실행 기록에 남지 않습니다.'
+                  : '실제 수행 상태는 실행 기록과 별개로 즉시 반영됩니다.'
+                : '상태를 확인하고 있습니다.'}
+            </span>
           </div>
         ) : cancel ? (
           <>
@@ -499,7 +517,7 @@ export function WholePanel89({ proc, unit }) {
             </div>
           </>
         ) : waiting || files ? (
-          <div className="decideFoot86" ref={setSlot}>
+          <div key="confirm93" className="decideFoot86" ref={setSlot}>
             <button type="button" className="submit84" onClick={leave}>
               {trial ? '시험 종료' : '나중에 이어서'}
             </button>

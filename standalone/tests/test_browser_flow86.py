@@ -87,7 +87,7 @@ def test_independent_job_and_one_api_history(app):
 
 def test_stage_review_hold_resume_uses_one_target(app):
     page = open_shift(app, 1280, 720)
-    button(page, "02 상태별 대응 단계 실행", ".phases78")
+    button(page, "2단계 실행 · 상태별 대응", ".publishedPaths")
     a = panel(page)
     page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
     button(page, "실제 수행", UNIT)
@@ -182,7 +182,7 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
 def test_new_procedure_api_and_publication_from_blank(app):
     page = open_shift(app)
     button(page, "절차 등록", "main")
-    button(page, "EMS", ".sheet")
+    page.get_by_label("시스템", exact=True).select_option("EMS")
     for label, value in [
         ("절차 이름", "수리 요청 전 점검"),
         ("1단계 이름", "상태 확인"),
@@ -215,8 +215,7 @@ def test_path_and_source_inspection_are_inline(app):
     page = open_shift(app, 1366, 768)
     button(page, "2.2 알람 원인 확인 · 작업 실행")
     button(page, "실행 패널 닫기", UNIT)
-    button(page, "2.2 경로 보기")
-    button(page, "실행 조건")
+    button(page, "0건·실패 시 종료", ".publishedPaths")
     a = panel(page, ".infoTask84")
     for text in ("성공", "교대자에게 결과 인계", "결과 없음", "호출 실패"):
         expect(a).to_contain_text(text)
@@ -391,7 +390,7 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
 
 def test_mobile_linked_result_reveals_receiver_after_render(app):
     page = open_shift(app, 390, 844)
-    page.locator(".pickBlock78").first.click()
+    page.locator(".jobResult91").first.click()
     button(page, "입출력 닫기")
     button(page, "편집", ".bar")
     page.locator('[data-target="collect"] .nodeHeader79').click()

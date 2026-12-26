@@ -1,0 +1,95 @@
+html[data-theme='dark'] {
+  --ink: #eaf0fa;
+  --text: #d0dbea;
+  --muted: #b0c0d6;
+  --quiet: #a2b4cc;
+  --blue: #91b5ff;
+  --line: #2f3d51;
+  --hair: #293649;
+  --control: #465872;
+  --wash: #101722;
+  --hover: #202b3b;
+  --tint: #1b3052;
+  --teal: #6bdec6;
+  background: #101722;
+}
+html[data-theme='dark'] :is(input, textarea)::placeholder {
+  color: #98aac4;
+  opacity: 1;
+}
+html[data-theme='dark'] .appearance92 {
+  background: #101722;
+  border-color: #2e3b4d;
+}
+html[data-theme='dark'] .appearance92 button[aria-pressed='true'] {
+  color: #b7ceff;
+  background: #2a3d5c;
+  box-shadow: 0 1px 2px #0003;
+}
+html[data-theme='dark'] :is(.app, .workspace86) :focus-visible {
+  outline-color: #99beff;
+}
+html[data-theme='dark'] .app .brand .home img,
+html[data-theme='dark'] .spaceHome img {
+  border-radius: 6px;
+}
+html[data-theme='dark'] .app ::selection {
+  color: #fff;
+  background: #365592;
+}
+html[data-theme='dark'] .app :is(input, button, select, textarea) {
+  accent-color: #699aff;
+}
+
+html[data-theme='dark'] .workspace86 .unified92 .canvas79 {
+  background-color: #0f1621;
+  background-image: radial-gradient(circle, #273448 0.8px, transparent 1px);
+}
+html[data-theme='dark']
+  .workspace86
+  .unified92
+  :is(.chooseStage79, .branchTail81, .nextBadge81, .edgeItems80) {
+  background-color: #0f1621;
+}
+html[data-theme='dark']
+  .workspace86
+  .unified92
+  :is(.branchRule81.pass81 .branchName81, .cross92[data-delivered]) {
+  background: #133932;
+  color: #83e2c7;
+  border-color: #2a7062;
+}
+html[data-theme='dark'] .workspace86 .unified92 .node79:not(.chosen79) {
+  border-color: #3c4c64;
+}
+html[data-theme='dark'] .workspace86 .unified92 .node79.chosen79 {
+  border-color: #709fff;
+  box-shadow: 0 0 0 3px #709fff25;
+}
+html[data-theme='dark'] .workspace86 .unified92 .branchCol81 {
+  --rail: #9b8bdb;
+}
+html[data-theme='dark'] .workspace86 .unified92 .branchCol81.arrived81 {
+  --rail: #4ebda3;
+}
+html[data-theme='dark'] .workspace86 .unified92 .branchCol81.skipped81 {
+  --rail: #636f83;
+}
+html[data-theme='dark'] .workspace86 .book92 .reader92 article.reading {
+  background: #1c2b45;
+  border-color: #435e8e;
+}
+html[data-theme='dark'] .workspace86 .desk79 .unified92 .groupHead79 i {
+  background: #34455d;
+}
+html[data-theme='dark'] .workspace86 .desk79 .unified92 .pane79 .b79.ioOpen90[aria-pressed='true'] {
+  background: #22385e;
+}
+html[data-theme='dark'] .workspace86 .library .procIcon {
+  background: #243248;
+}
+html[data-theme='dark'] .workspace86 .navItem.selected {
+  background: #20385d;
+  border-color: #31527e;
+  color: #c7dafe;
+}

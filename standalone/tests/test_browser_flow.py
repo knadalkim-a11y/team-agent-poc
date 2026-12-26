@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 from .test_browser import (
     CHROME,
     button,
+    inspect,
     manual_session,
     open_76,
     procedure_action,
@@ -286,7 +287,7 @@ def test_file_service_in_browser(app, provider):
     assert api["inputs"][0]["in"] == "file" and not hits
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "EMS", ".sheet")
+    page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "설비 로그 진단")
     field(page, "1단계 이름", "파일 점검")
     field(page, "1.1 작업", "로그 분석")
@@ -460,13 +461,15 @@ def test_gsop_from_empty_editor(app, provider):
     page.reload()
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "EMS", ".sheet")
+    page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "설비별 보전 요청")
     field(page, "1단계 이름", "설비 점검")
     field(page, "1.1 작업", "엑셀로 설비 조회")
     page.get_by_label("1.1 작업", exact=True).press("Enter")
     field(page, "1.2 작업", "담당자 점검 기록 확인")
     button(page, "편집기에서 열기")
+    expect(page.locator(".mapInner79 .chosen79")).to_contain_text("담당자 점검 기록 확인")
+    page.locator('[data-job="1.1"] .nodeHeader79').click()
     button(page, "API 연결", ".inspector79")
     page.locator(".pick-name").filter(has_text="설비 상태 조회").filter(has_text="EMS").click()
     page.get_by_label("설비 ID 입력 방식").select_option("table")
@@ -485,7 +488,7 @@ def test_gsop_from_empty_editor(app, provider):
     screenshot(page, "flow-evidence")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
-    button(page, "시험 실행", ".toolbar79")
+    page.locator(".toolbar79 .simulate80").click()
     page.locator(".trial81 .fileField78 input").filter(visible=False).first.set_input_files(
         {"name": "목록.csv", "mimeType": "text/csv", "buffer": "설비 ID\nEQ-0007\nEQ-0007\nEQ-0001".encode()}
     )
@@ -592,7 +595,7 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     button(page, "업무 절차", ".bar")
     expect(page.locator(".liveStrip")).to_contain_text("실패 후 분기 1건")
     expect(page.locator(".liveJump")).to_contain_text("담당자 확인")
-    expect(page.locator(".publishedPaths .selected78")).to_contain_text("담당자 확인")
+    expect(page.locator(".publishedPaths .chosen79")).to_contain_text("담당자 확인")
     failed = page.locator('.publishedPaths [data-task="lookup"]')
     expect(failed.locator(".mark84.attention84")).to_have_text("조회 실패")
     expect(failed.locator(".inspect91 .bad91")).to_have_text("실패")
@@ -612,23 +615,25 @@ def test_published_paths_and_direct_edit_on_phone(app, provider):
     key = publish_definition(page, definition)
     path = server.origin + f"/procedures?id={key}&v=1"
     page.goto(path)
-    board = page.locator(".publishedPaths .branchBoard78")
+    board = page.locator(".publishedPaths .quickGraph84")
     expect(board).to_contain_text("조건 1")
     expect(board).to_contain_text("그 외 결과")
-    expect(board).to_contain_text("결과 없음 · 호출 실패")
+    expect(board).to_contain_text("결과 없음")
+    expect(board).to_contain_text("호출 실패")
     expect(board).not_to_contain_text("EQ-0007")
     expect(board).not_to_contain_text("가동 상태 = 이상")
-    expect(board.locator(".stagePlay78")).to_have_count(0)
+    expect(board.locator(".play81")).to_have_count(0)
     expect(board.locator(".field78").first).to_contain_text("설비 ID")
     screenshot(page, "published-branch")
-    button(page, "조건 1", ".quick78")
-    expect(board.locator(".hitLane78")).to_contain_text("알람 이력 조회")
-    expect(board.locator(".quickResult78")).to_contain_text("2.1 알람 이력 조회")
-    expect(board.locator(".quickResult78 button")).to_have_count(0)
-    button(page, "실행 조건", ".legend78")
+    board.locator(".rule81, .branchName81").filter(has_text="조건 1").first.click()
+    expect(page.locator(".context82")).to_contain_text("2.1 알람 이력 조회")
+    expect(page.locator(".context82 .apiRun84,.context82 .play81")).to_have_count(0)
+    assert not inspect(page, "graph")["runs"]
+    page.keyboard.press("Escape")
+    button(page, "1.1 결과에 따라 분기", ".publishedPaths")
     expect(page.locator(".infoTask84")).to_contain_text("호출 실패 → 2.3 담당자 확인")
     page.keyboard.press("Escape")
-    button(page, "API 연결", ".canvas-bar")
+    button(page, "API 연결", ".publishedPaths")
     expect(page.locator(".procedureFlow")).to_be_visible()
     button(page, "실행 경로", ".flowToolbar")
     expect(board).to_be_visible()
@@ -641,9 +646,9 @@ def test_published_paths_and_direct_edit_on_phone(app, provider):
     expect(board).to_be_visible()
     expect(page.locator(".bar .editProcedure")).to_be_visible()
     screenshot(page, "published-branch-390")
-    button(page, "절차 구성 열기")
+    button(page, "절차 구성 보기")
     page.locator(".procedureDrawer .jobRow").filter(has_text="알람 이력 조회").click()
-    expect(board.locator(".selected78")).to_contain_text("2.1")
+    expect(board.locator(".chosen79")).to_contain_text("2.1")
     button(page, "편집", ".bar")
     editor = page.locator(".flow81 .board79")
     expect(editor.locator(".chosen79")).to_contain_text("알람 이력 조회")

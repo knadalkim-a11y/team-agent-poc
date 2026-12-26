@@ -1,3 +1,4 @@
+import { Theme92 } from '../workspace92/Theme.jsx'
 import { Search, ShieldCheck, UserRound, History } from 'lucide-react'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { Braces, ChevronDown, Workflow, Pencil, X } from 'lucide-react'
@@ -220,6 +221,7 @@ export function Surface({ title, api = false, back, register, status, history, h
         </nav>
         {headerScope}
         <div className="top-end">
+          <Theme92 mini />
           {status}
           <IconBtn icon={X} label="닫기" onClick={back} />
         </div>

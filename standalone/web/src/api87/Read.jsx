@@ -520,7 +520,7 @@ export default function Read87({
                           붙여 넣은 표 · {sheet.join(' / ')}
                           <button
                             onClick={() => {
-                              setSheet([])
+                              setTemplate(null)
                               assign({})
                               stale()
                             }}

@@ -198,12 +198,7 @@ export function Panel({ children, extra }) {
       </div>
       {!sub && j && supported && !locked && (
         <div className="foot80 quick83">
-          <Btn
-            icon={Plus}
-            kind="outline"
-            title="이 작업 다음에 추가"
-            onClick={() => addJob(stage.id, id)}
-          >
+          <Btn icon={Plus} kind="outline" label="다음 작업 추가" onClick={() => addJob(stage.id, id)}>
             다음 작업 추가
           </Btn>
           <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
@@ -795,6 +790,7 @@ function Job({ children, tools }) {
           <button
             type="button"
             className="routeSummary85"
+            aria-description="실행 조건 설정"
             title={title + ' · 실행 조건 설정'}
             onClick={() => select(id, 'route')}
           >

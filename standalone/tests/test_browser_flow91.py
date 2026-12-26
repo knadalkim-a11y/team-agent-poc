@@ -68,12 +68,13 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
     expect(graph).not_to_contain_text("설비 보전")
     expect(graph).to_contain_text("센서 연결 확인")
     screenshot(page, "flow91-io")
-    assert panel.bounding_box()["width"] == pytest.approx(416, abs=4)
+    start_width = round(panel.bounding_box()["width"])
+    assert start_width == pytest.approx(max(354, 1366 * 0.256), abs=1)
     bar = panel.get_by_role("separator", name="입출력 패널 너비")
     bar.press("ArrowLeft")
-    expect(bar).to_have_attribute("aria-valuenow", "440")
+    expect(bar).to_have_attribute("aria-valuenow", str(start_width + 24))
     bar.press("Enter")
-    expect(bar).to_have_attribute("aria-valuenow", "416")
+    expect(bar).to_have_attribute("aria-valuenow", str(start_width))
     for block in panel.locator("[data-step-io]").all():
         expect(block).to_be_in_viewport(ratio=0.99)
     tag = panel.locator('[data-step-io="alarm"] [data-kind=output] .value91').first

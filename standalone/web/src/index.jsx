@@ -1,4 +1,7 @@
+import { Theme92 } from './workspace92/Theme.jsx'
 import { Confirmations } from './Confirmation'
+import { clearContinuity92 } from './workspace92/continuity.js'
+import { clear94 } from './workspace94/session.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './connections/Scope.jsx'
 import { scopedGraph, selectedSystems } from './connections/scope.js'
@@ -27,11 +30,11 @@ import {
 } from 'lucide-react'
 import { closed, indexGraph, procedureRuns } from './model.js'
 import { Empty, Icon, Modal, Workspace, useMedia, useWork } from './shared.jsx'
-import Atlas from './Atlas.jsx'
+const Atlas = React.lazy(() => import('./Atlas.jsx'))
 import Guide from './Guide.jsx'
-import Tools from './Tools.jsx'
-import Records from './Records.jsx'
-import ToolForm from './ToolForm.jsx'
+const Tools = React.lazy(() => import('./Tools.jsx'))
+const Records = React.lazy(() => import('./Records.jsx'))
+const ToolForm = React.lazy(() => import('./ToolForm.jsx'))
 const Studio = React.lazy(() => import('./Studio.jsx'))
 const Perform = React.lazy(() => import('./Perform.jsx'))
 const menus = [
@@ -132,6 +135,7 @@ function Side({ isDrawer, hide, help }) {
               {key === 'tools' && <h5>관리</h5>}
               <button
                 className={'navItem ' + (key === active[0] ? 'selected' : '')}
+                title={label}
                 data-space={key}
                 aria-current={active[0] === key ? 'page' : undefined}
                 onClick={() => go(destination(key), true)}
@@ -188,9 +192,15 @@ function Side({ isDrawer, hide, help }) {
           전체 검색
         </button>
       )}
-      <button className="navItem foot" onClick={help}>
+      <Theme92 />
+      <button
+        className="navItem foot"
+        aria-label="사용법과 단축키"
+        title="사용법과 단축키"
+        onClick={help}
+      >
         <CircleHelp size={16} />
-        사용법과 단축키
+        <span>사용법과 단축키</span>
       </button>
       {user.role === 'admin' && (
         <button className="navItem foot" onClick={() => panel('admin')}>
@@ -229,6 +239,12 @@ function Help({ close }) {
       <p>
         관리자는 도구에서 API 문서를 열거나 요청 경로와 입력을 직접 설정할 수 있습니다. 시험 조회는 허용된
         서비스에 실제로 요청합니다. 시험값은 수행할 때 다시 입력합니다.
+      </p>
+      <h3>시험하고 검증 기준 남기기</h3>
+      <p>
+        편집에서 ‘시험 실행’으로 한 번 따라가세요. 결과에서 ‘검증 기준 만들기’를 누르고 다음에도 지킬
+        항목을 선택합니다. 절차를 고친 뒤에는 ‘시뮬레이션’에서 같은 상황으로 다시 비교할 수 있습니다. 실제
+        API 연결이나 현장 확인 결과는 검증하지 않습니다.
       </p>
       <h3>작업 흐름을 읽는 법</h3>
       <p>
@@ -274,6 +290,7 @@ function Header({ children, tabs, title, onRefresh, procedureTitle }) {
     drawer,
     setDrawer,
     setCompact,
+    compact,
     loading,
     refresh,
     back,
@@ -283,11 +300,11 @@ function Header({ children, tabs, title, onRefresh, procedureTitle }) {
   return (
     <header className={'bar ' + (procedureTitle ? 'procedureBar' : tabs ? 'mapTop' : '')}>
       <Icon
-        label={showNav ? '메뉴 접기' : '메뉴 펼치기'}
-        aria-expanded={showNav}
+        label={(narrow ? drawer : !compact) ? '메뉴 접기' : '메뉴 펼치기'}
+        aria-expanded={narrow ? drawer : !compact}
         onClick={() => {
           if (narrow) setDrawer(!drawer)
-          else setCompact(showNav)
+          else setCompact(!compact)
         }}
       >
         <PanelLeft size={18} />
@@ -327,13 +344,19 @@ function Header({ children, tabs, title, onRefresh, procedureTitle }) {
 }
 
 function App({ bridge, session, ready: onSession, logout, issue }) {
+  useEffect(
+    () => () => {
+      clearContinuity92()
+      clear94()
+    },
+    [bridge],
+  )
   const { initial, memory, read } = bridge
   const locks = useRef({ dirty: false, pending: false })
   const [overlay, setOverlay] = useState('')
   const nav = useNavigation(locks, () => {
     setOverlay('')
     setDrawer(false)
-    setCreate(false)
     setNote('')
     setHelp(false)
   })
@@ -356,17 +379,12 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const [snapshot, setSnapshot] = useState(null)
   const [note, setNote] = useState('')
   const [help, setHelp] = useState(false)
-  const [create, setCreate] = useState(false)
-  const [compact, setCompact] = useState(false)
-  // Focusing a procedure must not change the navigation choice on other screens.
-  const [guideCompact, setGuideCompact] = useState(false)
-  const [focusCompact, setFocusCompact] = useState(true)
-  const viewingGuide = route.space === 'guide'
+  const [compact, setCompact] = useState(true)
   const [drawer, setDrawer] = useState(false)
   const node = useRef(),
     request = useRef()
-  const narrow = useMedia('(max-width: 1023px)')
-  const showNav = narrow ? drawer : !(action ? focusCompact : viewingGuide ? guideCompact : compact)
+  const narrow = useMedia('(max-width: 1240px)')
+  const showNav = !narrow || drawer
   const runId = route.run || ''
   // Editing and running use the full, permission-checked workspace endpoint.
   // Suspend periodic map reads while a form is active. A one-off count
@@ -387,7 +405,6 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         if (!ctrl.signal.aborted && !inAction) {
           setSnapshot(null)
           setFailure(true)
-          setCreate(false)
         }
       } finally {
         if (!ctrl.signal.aborted) setLoading(false)
@@ -491,10 +508,6 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const toolForm = ['api', 'register', 'test'].includes(action?.kind)
   const running = ['work', 'record', 'trial'].includes(action?.kind)
   function register() {
-    if (data.managed_systems.length > 1) {
-      setCreate(true)
-      return
-    }
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
   // Old record bookmarks can still name an open run. Show the procedure
@@ -591,13 +604,19 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         drawer,
         setDrawer,
         WorkspaceLinks,
-        setCompact: action ? setFocusCompact : viewingGuide ? setGuideCompact : setCompact,
+        setCompact,
+        compact,
         loading,
         refresh,
         active,
       }}
     >
-      <div className={'workspace86 ' + (showNav && !narrow ? 'hasRail' : 'noRail')}>
+      <div
+        className={
+          'workspace86 edition94 ' +
+          (showNav && !narrow ? 'hasRail' + (compact ? ' slim94' : '') : 'noRail')
+        }
+      >
         <div className="app" ref={node} onKeyDown={keyDown}>
           {narrow && drawer && (
             <button className="shade" aria-label="메뉴 바깥 닫기" onClick={() => setDrawer(false)} />
@@ -615,7 +634,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           <main inert={narrow && drawer} aria-busy={loading}>
             {(!showNav || narrow) && (
               <nav className="spaceStrip" aria-label="화면 바로가기">
-                <WorkspaceLinks />
+                <WorkspaceLinks editor={!!action} />
+                <Theme92 mini />
               </nav>
             )}
             {note && (
@@ -642,8 +662,16 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
               </React.Suspense>
             ) : ready ? (
               <>
-                {!liveBookmark && <Screen key={route.space} />}
-                {toolForm && <ToolForm key={action.key} {...editor} />}
+                <React.Suspense
+                  fallback={
+                    <div className="pending" role="status">
+                      화면을 여는 중입니다.
+                    </div>
+                  }
+                >
+                  {!liveBookmark && <Screen key={route.space} />}
+                  {toolForm && <ToolForm key={action.key} {...editor} />}
+                </React.Suspense>
               </>
             ) : (
               <>
@@ -715,22 +743,6 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           )}
           {overlay === 'finder' && data && <Finder close={() => setOverlay('')} />}
           {help && <Help close={() => setHelp(false)} />}
-          {create && data && (
-            <Modal title="절차를 등록할 시스템" close={() => setCreate(false)}>
-              {data.managed_systems.map((id) => (
-                <button
-                  key={id}
-                  className="jump"
-                  onClick={() => {
-                    setCreate(false)
-                    launch({ kind: 'new', systemId: id })
-                  }}
-                >
-                  {id}
-                </button>
-              ))}
-            </Modal>
-          )}
         </div>
       </div>
     </Workspace.Provider>

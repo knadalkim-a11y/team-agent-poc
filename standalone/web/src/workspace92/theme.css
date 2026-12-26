@@ -1,0 +1,86 @@
+/* Outer rail / compact header use the same keyboard-accessible control. */
+:is(.workspace86, .app, .top-end) .appearance92 {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 3px;
+  margin: 10px 14px 3px;
+  background: #eef2f7;
+  border: 1px solid #e0e6ee;
+  border-radius: 10px;
+}
+:is(.workspace86, .app, .top-end) .appearance92 button {
+  min-width: 0;
+  min-height: 30px;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 6px;
+  margin: 0;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #4f6079;
+  font:
+    550 12.3px/1.35 'Inter Variable',
+    'Noto Sans KR Variable',
+    sans-serif;
+  letter-spacing: -0.025em;
+  background: none;
+  white-space: nowrap;
+}
+:is(.workspace86, .app, .top-end) .appearance92 button:hover {
+  color: #1c4389;
+  background: #f6f9fd;
+}
+:is(.workspace86, .app, .top-end) .appearance92 button[aria-pressed='true'] {
+  background: white;
+  color: #2049b0;
+  box-shadow: 0 1px 3px #132d5d26;
+}
+:is(.workspace86, .app, .top-end) .appearance92 svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+:is(.workspace86, .app, .top-end) .appearance92.small92 {
+  margin: 0 3px;
+  padding: 2px;
+  border-radius: 8px;
+}
+:is(.workspace86, .app, .top-end) .appearance92.small92 button {
+  width: 29px;
+  min-height: 26px;
+  padding: 4px;
+  border-radius: 5px;
+}
+@media (max-width: 670px) {
+  :is(.workspace86, .app, .top-end) .appearance92.small92 {
+    margin: 0;
+    gap: 0;
+    background: none;
+    border: 0;
+  }
+  :is(.workspace86, .app, .top-end) .appearance92.small92 button {
+    width: 27px;
+    height: 30px;
+  }
+}
+body .workspace86 :is(button, a, input, select, textarea, [tabindex='0']):focus-visible {
+  outline: 2px solid #265fd3;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace86 *,
+  .workspace86 *::before,
+  .workspace86 *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

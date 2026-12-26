@@ -1,0 +1,861 @@
+/* #94 — one work surface. Keep the active procedure tree out of the inspector. */
+.edition94 {
+  --nav94: clamp(226px, 18.3vw, 292px);
+  --prop94: clamp(332px, 25.6vw, 430px);
+  --paper94: #fff;
+  --ink94: #203456;
+  --panel94: #f6f8fc;
+  --quiet94: #65738a;
+  --blue94: #2555ce;
+}
+html[data-theme='dark'] .edition94 {
+  --paper94: #161f2d;
+  --ink94: #e3ebfc;
+  --panel94: #111925;
+  --quiet94: #aabbd3;
+  --blue94: #9fbdff;
+}
+.edition94 .compactScope94 {
+  display: none;
+}
+.edition94.slim94 .app {
+  --rail: 72px;
+}
+.edition94.slim94 .app > .sRail {
+  display: flex;
+  padding: 0 7px;
+  flex-shrink: 0;
+  width: 72px;
+  align-items: stretch;
+  background: var(--panel94);
+  border-color: var(--line);
+}
+.edition94.slim94 .rail .identity {
+  font-size: 0;
+  gap: 0;
+}
+.edition94.slim94 .rail .brand {
+  padding: 0;
+  justify-content: center;
+  height: 62px;
+}
+.edition94.slim94 .rail .brand img {
+  width: 30px;
+  height: 30px;
+}
+.edition94.slim94 .rail .navScroll {
+  margin: 0;
+  padding: 0 0 6px;
+  overflow: auto;
+}
+.edition94.slim94 .rail .sMain {
+  gap: 5px;
+  padding: 0;
+}
+.edition94.slim94
+  .rail
+  :is(
+    h5,
+    .pins,
+    .profile div,
+    .profile svg,
+    .foot span,
+    .u71-scope strong,
+    .u71-scope small,
+    .u71-scope > svg,
+    .appearance92 span
+  ) {
+  display: none;
+}
+.edition94.slim94 .rail :is(.navItem, .u71-scope) {
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 540;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 6px 0;
+  gap: 5px;
+  min-height: 58px;
+  position: relative;
+}
+.edition94.slim94 .rail .navItem.selected {
+  color: var(--blue94);
+  background: var(--tint);
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow: none;
+}
+.edition94.slim94 .rail .navItem.selected svg {
+  color: inherit;
+}
+.edition94.slim94 .rail .navItem .count {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  font-size: 11px;
+  min-width: 16px;
+  padding: 0 3px;
+}
+.edition94.slim94 .rail .navItem svg {
+  width: 19px;
+  height: 19px;
+}
+.edition94.slim94 .rail .u71-scope {
+  margin: 7px 0 10px;
+  padding: 6px 0;
+  box-shadow: none;
+  gap: 3px;
+  background: var(--paper94);
+}
+.edition94.slim94 .rail .u71-scope i {
+  height: 22px;
+  width: 24px;
+  background: none;
+}
+.edition94.slim94 .rail .compactScope94 {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edition94.slim94 .rail .profile {
+  padding: 9px 0;
+  margin: 0;
+  justify-content: center;
+  min-height: 54px;
+}
+.edition94.slim94 .rail .profile > span {
+  margin: 0;
+}
+.edition94.slim94 .rail .appearance92:not(.small92) {
+  flex-direction: column;
+  align-self: center;
+  width: 40px;
+  padding: 3px;
+  gap: 2px;
+  margin: 0 auto;
+}
+.edition94.slim94 .rail .appearance92:not(.small92) button {
+  flex: 0 0 32px;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+}
+.edition94.slim94 .rail button.foot {
+  min-height: 36px;
+  margin-top: 5px;
+}
+.edition94 .app main:has(> .register83) > :not(.register83):not(.notice) {
+  display: none;
+}
+@media (min-width: 1241px) {
+  .workspace86.edition94.hasRail .app:has(.wb76) > .sRail {
+    display: flex;
+  }
+  .edition94.hasRail .app main > div.wb76 {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .edition94.hasRail .app main > div.wb76 > .app76 {
+    height: 100%;
+  }
+  .edition94.hasRail .app main > div.wb76 > .app76 > .top {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .edition94.noRail .app > .rail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 95;
+  }
+  .edition94.noRail .app > .shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #15213840;
+    z-index: 94;
+  }
+}
+@media (min-width: 761px) and (max-width: 959px) {
+  .edition94 {
+    --nav94: 220px;
+    --prop94: clamp(310px, 39vw, 362px);
+  }
+}
+@media (min-width: 960px) and (max-width: 1240px) {
+  .edition94 {
+    --nav94: clamp(172px, calc(28vw - 97px), 258px);
+    --prop94: clamp(286px, calc(34vw - 40px), 382px);
+  }
+}
+@media (min-width: 960px) and (max-width: 1139px) {
+  .edition94 .library .tabs {
+    gap: 1px;
+  }
+  .edition94 .library .tabs button {
+    font-size: 12.5px;
+    padding-inline: 2px;
+  }
+  .edition94 .library .jump .mark,
+  .edition94 .library .jump .star,
+  .edition94 .library .libraryTools kbd {
+    display: none;
+  }
+}
+
+/* Derive both boards from the same widths, independent of the current mode. */
+@media (min-width: 761px) {
+  .workspace86.edition94 .app .guideBody:not(.listOnly):not(:has(.wideFlow)) > .library {
+    display: flex;
+    flex: 0 0 var(--nav94);
+    width: var(--nav94);
+    padding: 14px 12px 0;
+    min-width: 0;
+  }
+  .workspace86.edition94
+    .app
+    .guideBody
+    .book92:not(:has(.wideFlow))
+    > :is(.unitPanel84:not(.readout91), .infoTask84, .overview94) {
+    width: var(--prop94);
+    min-width: 0;
+    max-width: none;
+    flex: 0 0 var(--prop94);
+  }
+  .workspace86.edition94 .app .guideBody .book92.openUnit84 > .unitPanel84.readout91 {
+    --normal: var(--prop94);
+    --cap: max(var(--prop94), min(610px, calc(100% - 372px)));
+  }
+  .workspace86.edition94 .app .desk79:has(.unified92) {
+    --side: var(--nav94);
+    --prop: var(--prop94);
+  }
+  .workspace86.edition94 .app .desk79 .body79 > .left79 {
+    display: flex;
+    width: var(--nav94);
+    min-width: 0;
+    flex: 0 0 var(--nav94);
+  }
+}
+.edition94 .procEntry94 {
+  margin-bottom: 3px;
+  min-width: 0;
+}
+.edition94 .library .indexRows {
+  padding: 1px 1px 6px;
+  margin-inline: -5px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.edition94 .library .indexRows .jump {
+  min-height: 56px;
+  padding: 9px 8px;
+  margin: 0;
+  gap: 8px;
+  align-items: center;
+  border-radius: 8px;
+}
+.edition94 .indexRows .jump strong {
+  font-size: 14px;
+  letter-spacing: -0.025em;
+}
+.edition94 .indexRows .jump small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.edition94 .library .indexRows .jump svg {
+  flex: none;
+}
+.edition94 .library .indexRows .jump .mark {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+}
+.edition94 .procEntry94.here94 {
+  border-radius: 9px;
+  background: var(--paper94);
+}
+.edition94 .library .libraryCount {
+  margin: 1px;
+  gap: 3px;
+}
+.edition94 .library .libraryCount button {
+  min-height: 26px;
+}
+.edition94 .library .star94 {
+  width: 26px;
+  justify-content: center;
+  border-radius: 5px;
+}
+.edition94 .library .star94:hover {
+  background: var(--wash);
+}
+.edition94 .library .star94[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.edition94 .outlineSlot94 .structure {
+  padding: 3px 4px 6px;
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.edition94 .outlineSlot94 .treeHead {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 3px 0 10px;
+  border-bottom: none;
+}
+.edition94 .outlineSlot94 .treeHead strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.edition94 .outlineSlot94 .treeHead small {
+  display: none;
+}
+.edition94 .outlineSlot94 .structure .treeHead .icon {
+  height: 27px;
+  min-width: 27px;
+  width: 27px;
+}
+.edition94 .outlineSlot94 .structure .stageScroll {
+  padding: 0 0 5px 5px;
+  flex: none;
+  overflow: visible;
+  min-height: 0;
+}
+.edition94 .outlineSlot94 .stageScroll .stage {
+  padding: 0 0 2px;
+  margin: 0;
+}
+.edition94 .outlineSlot94 .stageScroll .stageTitle {
+  font-size: 13.5px;
+  min-height: 34px;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.edition94 .outlineSlot94 .stageTitle b {
+  font-size: 12px;
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+  box-shadow: none;
+}
+.edition94 .outlineSlot94 .stageScroll .jobRow {
+  margin: 1px 0 1px 19px;
+  width: calc(100% - 19px);
+  padding: 6px 6px 6px 10px;
+  min-height: 32px;
+  font-size: 13px;
+  gap: 7px;
+}
+.edition94 .outlineSlot94 .stageScroll .jobRow span {
+  white-space: normal;
+  line-height: 1.45;
+}
+.edition94 .outlineSlot94 .stageScroll .jobRow small {
+  font-size: 12px;
+  min-width: 18px;
+}
+.edition94 .outlineSlot94 .stage .stageTitle span {
+  white-space: normal;
+}
+.edition94 .outlineSlot94 .guideFoot {
+  padding: 0 0 4px;
+  min-height: 35px;
+  border-top: 0;
+  border-bottom: 1px solid var(--hair);
+  margin: 0 0 4px;
+  gap: 0;
+}
+.edition94 .outlineSlot94 .guideFoot .btn {
+  font-size: 12px;
+  min-height: 28px;
+  height: auto;
+  padding: 4px;
+  gap: 4px;
+}
+.edition94 .outlineSlot94 .guideFoot .btn svg {
+  width: 13px;
+  height: 13px;
+}
+.edition94 .outlineSlot94 .structure .search {
+  margin: 3px 2px 7px;
+}
+.edition94 .indexRows .liveLabel {
+  margin-left: 5px;
+}
+@media (max-width: 1139px) {
+  .edition94 .outlineSlot94 .guideFoot svg,
+  .edition94 .library .libraryCount:has(.onlyLive) button:not(.onlyLive) svg {
+    display: none;
+  }
+  .edition94 .library .libraryCount:has(.onlyLive) {
+    flex-wrap: wrap;
+  }
+}
+
+.edition94 .overview94 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--paper94);
+  color: var(--text);
+  border-left: 1px solid var(--line);
+  font-size: 14px;
+  order: 3;
+}
+.edition94 .overview94 header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 19px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.edition94 .overview94 header > i {
+  color: var(--blue);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--tint);
+  border-radius: 11px;
+}
+.edition94 .overview94 header span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue94);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.edition94 .overview94 header small {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.edition94 .overview94 h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-weight: 680;
+  margin-top: 2px;
+}
+.edition94 .overviewScroll94 {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 0 19px 16px;
+  scrollbar-gutter: stable;
+}
+.edition94 .overviewScroll94 > p {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hair);
+  line-height: 1.6;
+}
+.edition94 .overview94 section {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hair);
+  min-width: 0;
+}
+.edition94 .overview94 h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.edition94 .overview94 h3 small {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 470;
+}
+.edition94 .overview94 .field94 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.edition94 .overview94 .field94 strong {
+  font-weight: 550;
+}
+.edition94 .overview94 .field94 > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.edition94 .overview94 .field94 button {
+  font-size: 13px;
+  text-align: right;
+}
+.edition94 .overview94 .call94 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  border-radius: 9px;
+  padding: 9px 9px;
+  width: 100%;
+  background: var(--panel94);
+}
+.edition94 .overview94 .call94 > b {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--blue94);
+  font-size: 12px;
+  font-weight: 650;
+  height: 23px;
+  width: 23px;
+  border-radius: 7px;
+  align-self: flex-start;
+  flex: none;
+}
+.edition94 .overview94 .call94 > span {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--ink);
+}
+.edition94 .overview94 .call94 > span strong {
+  font-weight: 625;
+}
+.edition94 .overview94 .call94 > span small {
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--teal);
+}
+.edition94 .overview94 .call94 > span span {
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.edition94 .overview94 .call94 > svg {
+  flex: none;
+  color: var(--quiet94);
+}
+.edition94 .overview94 .call94:enabled:hover,
+.edition94 .overview94 .route94 button:enabled:hover {
+  background: var(--tint);
+  color: var(--blue94);
+}
+.edition94 .overview94 .carry94 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--teal);
+  padding: 5px 14px;
+}
+.edition94 .overview94 .route94 {
+  display: grid;
+  grid-template-columns: minmax(80px, 33%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.edition94 .overview94 .route94 + .route94 {
+  border-top: 1px solid var(--hair);
+}
+.edition94 .overview94 .route94 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  color: var(--ink94);
+  border-radius: 5px;
+  min-height: 28px;
+  font-size: 13.5px;
+  font-weight: 570;
+  text-align: left;
+}
+.edition94 .overview94 .route94 button svg {
+  flex: none;
+  color: var(--muted);
+}
+.edition94 .details94 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.edition94 .overview94 footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 17px;
+  gap: 5px;
+  border-top: 1px solid var(--line);
+}
+.edition94 .overview94 footer > .btn:last-child {
+  margin-left: auto;
+  color: var(--blue94);
+  border-color: var(--control);
+  min-height: 38px;
+}
+.edition94 .overview94 footer > .btn {
+  padding-inline: 9px;
+  min-width: 0;
+}
+.edition94 .quickGraph84.unified92 .node79 button.jobRun84,
+.edition94 .quickGraph84.unified92 button.startCall91:not(:has(span)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 30px;
+  min-width: 30px;
+  flex: 0 0 32px;
+  color: var(--blue94);
+  border-radius: 8px;
+}
+.edition94 .quickGraph84.unified92 .node79 button.jobRun84 {
+  background: var(--tint);
+  border: 1px solid transparent;
+}
+.edition94 .quickGraph84.unified92 button.startCall91:not(:has(span)) {
+  border: 0;
+  color: var(--quiet94);
+  background: none;
+}
+.edition94
+  .quickGraph84.unified92
+  .node79
+  :is(button.startCall91, button.jobRun84):is(:hover, :focus-visible, [aria-pressed='true']) {
+  color: var(--blue94);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--blue94);
+}
+.edition94 .continuous92 .card80 .nodeHeader79 {
+  padding-right: 53px;
+}
+.edition94 .quickGraph84.unified92 .branchBody81 .node79 .nodeHeader79 .taskHeading80 {
+  margin-right: 0;
+}
+.edition94 .continuous92 .quickGraph84.unified92 button.stageRun84 {
+  font-size: 13px;
+  background: transparent;
+  color: var(--blue94);
+  border: 1px solid var(--control);
+}
+.edition94 .unified92 .join81 > span {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .edition94 .desk79 .body79:has(> .left79) > .left79 {
+    display: flex;
+    position: relative;
+    inset: auto;
+    height: 100%;
+    width: 100%;
+    flex: 1;
+    order: 1;
+  }
+  .edition94 .desk79 .body79:has(> .left79) > .board79,
+  .edition94 .desk79 .body79:has(> .left79) > .sideSlot81 {
+    display: none;
+  }
+  .edition94 .book92 .decide84 .field84 textarea {
+    min-height: 60px;
+  }
+  .edition94 .book92 .decide84 .field84 {
+    margin-block: 5px;
+  }
+}
+
+/* One navigation row on tablets and phones. API and trial actions stay with the document. */
+@media (max-width: 1240px) {
+  .workspace86.edition94.noRail .app main:has(> div.wb76) > .spaceStrip {
+    display: flex;
+  }
+  .workspace86.edition94.noRail .app main > div.wb76 {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .workspace86.edition94.noRail .app main > div.wb76 > .app76 {
+    height: 100%;
+  }
+  .workspace86.edition94.noRail .app main > div.wb76 > .app76 > .top {
+    display: none;
+  }
+  .workspace86.edition94 .desk79 .toolbar79.action80 .utility92 {
+    display: inline-flex;
+  }
+  .workspace86.edition94 .desk79 .action80 .utility92 svg {
+    width: 16px;
+    height: 16px;
+  }
+  .workspace86.edition94 .desk79 .capTop79 h2 {
+    flex: 1;
+  }
+}
+@container unitCard (max-width:226px) {
+  .workspace86.edition94 .quickGraph84 .graphCalls91 button.jobResult91 {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding-inline: 5px;
+    word-break: keep-all;
+  }
+  .workspace86.edition94 .quickGraph84 .graphCalls91 .jobResult91 strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .workspace86.edition94 .quickGraph84 .graphCalls91 .jobResult91 svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .workspace86.edition94 .desk79 .toolbar79.action80 .tools79 {
+    gap: 2px;
+  }
+  .workspace86.edition94 .desk79 .toolbar79.action80 .utility92 {
+    min-width: 28px;
+    width: 28px;
+    padding: 0;
+  }
+}
+@media (min-width: 960px) and (max-width: 1100px) {
+  .workspace86.edition94 .app .guideBody:not(.listOnly):not(:has(.wideFlow)) > .library {
+    padding-inline: 9px;
+  }
+  .edition94 .outlineSlot94 .stageScroll .jobRow {
+    margin-left: 11px;
+    width: calc(100% - 11px);
+    padding-inline: 6px 1px;
+    gap: 4px;
+  }
+  .edition94 .outlineSlot94 .guideFoot .btn {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .edition94 .overview94 header {
+    padding: 13px;
+    gap: 9px;
+  }
+  .edition94 .overview94 footer {
+    padding-inline: 10px;
+  }
+  .edition94 .overviewScroll94 {
+    padding-inline: 13px;
+  }
+}
+
+/* Keep the registration and draft actions available at both edges of the three-pane range. */
+@media (min-width: 960px) and (max-width: 1139px) {
+  .workspace86.edition94 .library > .guideFoot {
+    gap: 4px;
+    padding: 12px 6px;
+    justify-content: space-evenly;
+    margin-inline: -8px;
+  }
+  .workspace86.edition94 .library > .guideFoot button.btn {
+    padding-inline: 6px;
+    gap: 3px;
+    min-width: 0;
+  }
+  .workspace86.edition94 .library > .guideFoot .plain svg,
+  .workspace86.edition94 .library .row .search kbd {
+    display: none;
+  }
+  .workspace86.edition94 .library .indexRows .jump small {
+    font-size: 12px;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.45;
+  }
+  .workspace86.edition94 .library .indexRows .jump {
+    gap: 3px;
+  }
+  .workspace86.edition94 .desk79 .left79 .doc80 {
+    display: grid;
+    grid-template-columns: 16px 1fr;
+    column-gap: 6px;
+    row-gap: 3px;
+    align-items: center;
+    text-align: left;
+    padding-block: 8px;
+  }
+  .workspace86.edition94 .desk79 .left79 .doc80 span {
+    grid-column: 2;
+    margin: 0;
+  }
+  .workspace86.edition94 .desk79 .left79 .treeChildren80 {
+    padding-left: 14px;
+    margin-left: 0;
+  }
+  .workspace86.edition94 .desk79 .left79 .treeChildren80 > button {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .workspace86.edition94 .desk79 .left79 .treeHead80 button {
+    gap: 5px;
+    padding-inline: 4px;
+  }
+}
+@container board (max-width:780px) {
+  .workspace86.edition94
+    .quickGraph84.unified92
+    .branchBody81
+    .graphCalls91
+    .jobResult91
+    > svg:last-child {
+    display: none;
+  }
+  .workspace86.edition94 .quickGraph84.unified92 .branchBody81 .graphCalls91 .jobResult91 {
+    flex-wrap: nowrap;
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
+
+.edition94 .outlineSlot94 .jobRow:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.edition94 .overview94 .call94 strong,
+.edition94 .overview94 .call94 small {
+  overflow-wrap: anywhere;
+}

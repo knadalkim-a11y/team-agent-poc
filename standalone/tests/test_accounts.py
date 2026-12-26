@@ -439,3 +439,32 @@ async def test_managed_private_ip_is_opt_in_exact_and_supports_separate_employee
         assert created["workflow_id"]
         assert (await staff.post("/api/logout", json={})).status_code == 200
         assert (await admin.get("/api/admin")).status_code == 200
+
+
+async def test_only_immutable_bundles_are_compressed(site, tmp_path):
+    _, data, password = site
+    web = tmp_path / "web"
+    assets = web / "assets"
+    assets.mkdir(parents=True)
+    script = b"function check() { return 1; }\n" * 300
+    (assets / "ui-test0001.js").write_bytes(script)
+    (assets / "ui-test0002.woff2").write_bytes(b"woff" * 1000)
+    (web / "index.html").write_bytes(b"<main></main>" * 200)
+    async with client_for(create_app(data, HOST, web=web)) as c:
+        c.headers["accept-encoding"] = "gzip"
+        result = await c.get("/assets/ui-test0001.js")
+        assert result.headers["content-encoding"] == "gzip"
+        assert "accept-encoding" in result.headers["vary"].lower()
+        assert result.content == script and int(result.headers["content-length"]) < len(script)
+        assert "immutable" in result.headers["cache-control"]
+        plain = await c.get("/assets/ui-test0001.js", headers={"accept-encoding": "identity"})
+        assert "content-encoding" not in plain.headers and plain.content == script
+        subset = await c.get("/assets/ui-test0001.js", headers={"range": "bytes=0-1199"})
+        assert subset.status_code == 206 and subset.content == script[:1200]
+        assert "content-encoding" not in subset.headers
+        assert "content-encoding" not in (await c.get("/assets/ui-test0002.woff2")).headers
+        await sign_in(c, EMAIL, password)
+        for path in ("/", "/api/graph", "/api/session"):
+            result = await c.get(path)
+            assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+            assert "content-encoding" not in result.headers

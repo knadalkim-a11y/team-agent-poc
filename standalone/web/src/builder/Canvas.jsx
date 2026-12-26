@@ -1,4 +1,9 @@
 import { graphChecks } from '../actions.js'
+import { StageRun84, JobRun84, Mark84 } from '../Quick84.jsx'
+import { GraphCalls91 } from '../io91/Graph.jsx'
+import { Explain95 } from '../sim95/Playback.jsx'
+import { useContinuity92, useStageTracking92 } from '../workspace92/continuity.js'
+import { Transfer92, ViewButtons92, GuideFooter92 } from '../workspace92/Details.jsx'
 import { coverage } from '../workbench/live.js'
 import { Fragment, useRef, useState, useLayoutEffect, useEffect } from 'react'
 import {
@@ -46,6 +51,8 @@ function useAnchor(ref, flag, token, enabled = true) {
     const box = ref.current,
       b = box.getBoundingClientRect(),
       a = anchor.getBoundingClientRect()
+    // A side-panel action must not move a task already visible on the graph.
+    if (flag === 'anchor' && a.top >= b.top && a.bottom <= b.bottom) return
     const margin = Math.min(flag === 'anchor' ? 64 : 50, b.height * 0.17)
     if (a.top < b.top + margin || a.bottom > b.bottom - margin) {
       anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
@@ -54,7 +61,8 @@ function useAnchor(ref, flag, token, enabled = true) {
 }
 const jobIssues = (x, j) => x.id === j.id || j.apis.some((a) => a.id === x.id)
 export function Outline() {
-  const { doc, f, id, stage, j, select, addStage, trial, issues, jump, wire, connect } = useFlow()
+  const { doc, f, id, stage, j, select, addStage, trial, issues, jump, wire, connect, narrow, pop } =
+    useFlow()
   const [term, search] = useState(''),
     q = term.trim().toLowerCase()
   const [closed, collapse] = useState(() =>
@@ -82,6 +90,7 @@ export function Outline() {
           label={closed.length ? '단계 모두 펼치기' : '단계 모두 접기'}
           onClick={() => collapse(closed.length ? [] : doc.stages.map((s) => s.id))}
         />
+        {narrow && <Btn icon={X} label="목차 닫기" onClick={() => pop(null)} />}
       </div>
       {!trial && (
         <button className="doc80" aria-pressed={id === 'root'} onClick={() => select('root')}>
@@ -111,7 +120,11 @@ export function Outline() {
           const done =
             trial &&
             t.jobs.every(
-              (z) => trial.jobs?.[z.id] && !trial.jobs[z.id].failed && !trial.jobs[z.id].pending,
+              (z) =>
+                trial.jobs?.[z.id] &&
+                !trial.jobs[z.id].untested &&
+                !trial.jobs[z.id].failed &&
+                !trial.jobs[z.id].pending,
             )
           return (
             <section key={t.id} className={cx('twig80', selected && 'here80')}>
@@ -162,6 +175,8 @@ export function Outline() {
                         </span>
                         {issues.some((x) => jobIssues(x, z)) ? (
                           <Pic className="amber80" icon={TriangleAlert} size={14} />
+                        ) : state?.untested ? (
+                          <small className="notTested96">미검증</small>
                         ) : state && !state.failed && !state.pending ? (
                           <Pic icon={Check} size={14} className="passed80" />
                         ) : z.route.mode === 'branch' ? (
@@ -218,7 +233,7 @@ function DropSlot({ s, before, drag, small = false }) {
   )
 }
 function Link({ entry, drag, split }) {
-  const { f, j, select, addJob, trial, issues } = useFlow()
+  const { f, j, select, addJob, trial, issues, view92 } = useFlow()
   const { job: z, stage: t, k, no } = entry
   const [, next] = m.neighbors(f, z.id)
   const sel = j?.job === z,
@@ -246,24 +261,36 @@ function Link({ entry, drag, split }) {
   if (drag.from) return <DropSlot drag={drag} s={t} before={t.jobs[k + 1]?.id || ''} />
   const title = first?.from ? (belongs ? '' : first.from.no + ' → ') + first.field : '출처 확인'
   const broken = first && issues.some((x) => x.id === first.to.id)
-  const datum = first && (
-    <button
-      className={cx('value80', broken && 'broken80')}
-      title={
-        (first.from ? first.from.no + ' ' + first.from.title + ' → ' : '') +
-        next.no +
-        ' ' +
-        first.to.title
-      }
-      onClick={() => select(first.to.id)}
-    >
-      <Pic icon={broken ? Link2Off : Link2} size={14} />
-      <span>
-        {title}
-        {links.length > 1 ? ' 외 ' + (links.length - 1) : ''}
-      </span>
-    </button>
-  )
+  const datum =
+    first && (view92 || trial?.check95) && first.from ? (
+      <Transfer92
+        styleName="value80"
+        from={first.from.job.id}
+        to={next.job.id}
+        field={first.field}
+        amount={links.length}
+        onFallback={() => select(first.to.id)}
+      />
+    ) : (
+      first && (
+        <button
+          className={cx('value80', broken && 'broken80')}
+          title={
+            (first.from ? first.from.no + ' ' + first.from.title + ' → ' : '') +
+            next.no +
+            ' ' +
+            first.to.title
+          }
+          onClick={() => select(first.to.id)}
+        >
+          <Pic icon={broken ? Link2Off : Link2} size={14} />
+          <span>
+            {title}
+            {links.length > 1 ? ' 외 ' + (links.length - 1) : ''}
+          </span>
+        </button>
+      )
+    )
   if (split) return <Split job={z} insertion={insertion} />
   return <Connector entry={entry} insertion={insertion} datum={datum} />
 }
@@ -317,7 +344,22 @@ function NameHere({ object, itemNo, isStage = false }) {
   )
 }
 function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
-  const { f, id, select, j, issues, trial, phone, rename, nameHere, wire, connect, model } = useFlow()
+  const {
+    f,
+    id,
+    select,
+    j,
+    issues,
+    trial,
+    phone,
+    rename,
+    nameHere,
+    wire,
+    connect,
+    model,
+    view92,
+    designer92,
+  } = useFlow()
   const wanted = z.step.node.requested_outputs
   const goals = !trial && wanted?.length && model ? coverage(z.step.node, model) : null
   const entry = f.byJob[z.id],
@@ -356,7 +398,7 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
     : z.apis.some((a) => a.call.l.filters?.length)
       ? Filter
       : Braces
-  const activeRow = chosen && id !== z.id
+  const activeRow = chosen && (id !== z.id || !!view92?.unit.io?.id)
   const source = z.step.node.review_source
   const review = source && f.byJob[source.job_id]
   const shared83 = z.step.inputs.filter((x) => x.src.shared)
@@ -377,8 +419,9 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
           open && !!z.apis.length && 'opened79',
           !z.apis.length && 'person79',
           drag.from === z.id && 'moving80',
-          state && !state.failed && !state.pending && 'settled80',
+          state && !state.untested && !state.failed && !state.pending && 'settled80',
           state?.failed && 'failed81',
+          state?.untested && 'untested96',
           wire && f.byJob[wire.from]?.m < entry.m && 'available81',
           wire?.hover === z.id && 'dropTarget81',
           wire?.from === z.id && 'source81',
@@ -386,6 +429,11 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
         data-anchor={chosen && !activeRow}
         data-job={no}
         data-target={z.id}
+        data-task={z.id}
+        data-scope92={view92?.unit.target?.kind}
+        data-progress93={view92?.unit.marks.get(z.id)?.state}
+        data-live93={view92?.unit.motion?.call.key === z.id || undefined}
+        data-inspect-job={view92?.unit.ioJob === z.id || undefined}
         onClickCapture={(e) => {
           if (wire) {
             e.preventDefault()
@@ -437,12 +485,18 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
               </span>
             </span>
             <span className="nodeStatus79">
-              {trial ? (
+              {view92 ? (
+                view92.unit.marks.has(z.id) ? (
+                  <Mark84 unit={view92.unit} k={z.id} />
+                ) : (
+                  note && <span>{note}</span>
+                )
+              ) : trial ? (
                 <span
                   className={cx(
                     'state80',
                     current && 'current80',
-                    state && !state.failed && !state.pending && 'done80',
+                    state && !state.untested && !state.failed && !state.pending && 'done80',
                     state?.failed && 'error80',
                   )}
                 >
@@ -467,7 +521,11 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
             </span>
           </button>
         )}
-        {!rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />}
+        {view92 ? (
+          <JobRun84 unit={view92.unit} k={z.id} />
+        ) : (
+          !rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />
+        )}
         {!!shared83.length && (
           <button
             className="goals81 shared83"
@@ -476,9 +534,34 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
             {shared83.map((x) => x.label).join(' · ')} · 처음 입력한 값
           </button>
         )}
-        {review && (
-          <button className="goals81" onClick={() => select(review.job.id)}>
-            {source.label || '조회 결과'} · {review.no} {m.jobTitle(review.job)}
+        {review && (!view92 || view92.links) && (
+          <button
+            className="goals81 handoff92"
+            aria-label={
+              review.no +
+              ' 결과 · ' +
+              (source.label || m.jobTitle(review.job)) +
+              ' · ' +
+              m.jobTitle(z) +
+              '로 전달 보기'
+            }
+            title="담당자가 확인할 이전 결과"
+            onClick={(e) => {
+              if (!view92 || view92.reader) return select(review.job.id)
+              if (!view92.unit.display && !view92.unit.target)
+                return select(review.job.id, 'data', { to: z.id })
+              view92.unit.inspect90(e, {
+                job: review.job.id,
+                ...(source.connection_id
+                  ? { id: JSON.stringify([review.job.id, source.connection_id]) }
+                  : {}),
+              })
+            }}
+          >
+            <Pic icon={UserRoundCheck} size={14} />
+            <span>
+              {review.no} 결과 · {source.label || m.jobTitle(review.job)}
+            </span>
           </button>
         )}
         {goals && (
@@ -493,59 +576,69 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
                 : '결과 ' + wanted.length + '개 연결'}
           </button>
         )}
-        {open && !!z.apis.length && (
-          <div className="nodeApis79">
-            {z.apis.map((a, i) => {
-              const op = a.call.op,
-                warn = issues.some((x) => x.id === a.id),
-                preview = !trial && model?.results.get(a.id),
-                result = trial?.answers?.[a.id] || (preview && { label: preview.count + '건' })
-              const connected = Object.values(a.inputs).find((b) => b.via === 'result')
-              return (
-                <div key={a.id} className="apiRow81">
-                  <button
-                    className={cx('apiLine79', id === a.id && 'here80')}
-                    aria-pressed={id === a.id}
-                    onClick={() => select(a.id)}
-                    data-anchor={id === a.id}
-                  >
-                    <span className="ord79">{i + 1}</span>
-                    <span className="apiTag79">API</span>
-                    <b>{a.title}</b>
-                    <i />
-                    <span className={cx('apiVal79', result && 'count81')}>
-                      {warn ? (
-                        '입력 확인'
-                      ) : result ? (
-                        result.label || (result.failed ? '실패' : result.rows.length + '건')
-                      ) : trial ? (
-                        trial.onlyApi && trial.onlyApi !== a.id ? (
-                          '범위 밖'
-                        ) : ['다른 경로', '건너뜀', '범위 밖'].includes(runState) ? (
-                          runState
+        {view92 || designer92 ? (
+          <GraphCalls91
+            unit={view92?.unit || designer92}
+            k={z.id}
+            compact={!open}
+            showLinks={view92?.links ?? true}
+          />
+        ) : (
+          open &&
+          !!z.apis.length && (
+            <div className="nodeApis79">
+              {z.apis.map((a, i) => {
+                const op = a.call.op,
+                  warn = issues.some((x) => x.id === a.id),
+                  preview = !trial && model?.results.get(a.id),
+                  result = trial?.answers?.[a.id] || (preview && { label: preview.count + '건' })
+                const connected = Object.values(a.inputs).find((b) => b.via === 'result')
+                return (
+                  <div key={a.id} className="apiRow81">
+                    <button
+                      className={cx('apiLine79', id === a.id && 'here80')}
+                      aria-pressed={id === a.id}
+                      onClick={() => select(a.id)}
+                      data-anchor={id === a.id}
+                    >
+                      <span className="ord79">{i + 1}</span>
+                      <span className="apiTag79">API</span>
+                      <b>{a.title}</b>
+                      <i />
+                      <span className={cx('apiVal79', result && 'count81')}>
+                        {warn ? (
+                          '입력 확인'
+                        ) : result ? (
+                          result.label || (result.failed ? '실패' : result.rows.length + '건')
+                        ) : trial ? (
+                          trial.onlyApi && trial.onlyApi !== a.id ? (
+                            '범위 밖'
+                          ) : ['다른 경로', '건너뜀', '범위 밖'].includes(runState) ? (
+                            runState
+                          ) : (
+                            '대기'
+                          )
+                        ) : connected ? (
+                          <>
+                            <Pic icon={Link2} size={12} /> {connected.column}
+                          </>
                         ) : (
-                          '대기'
-                        )
-                      ) : connected ? (
-                        <>
-                          <Pic icon={Link2} size={12} /> {connected.column}
-                        </>
-                      ) : (
-                        op?.inputs[0]?.label || ''
-                      )}
-                    </span>
-                    <Pic icon={ChevronRight} size={14} />
-                  </button>
-                  <RunButton
-                    kind="api"
-                    job={z.id}
-                    api={a.link}
-                    title={no + ' ' + (i + 1) + '번 ' + a.title}
-                  />
-                </div>
-              )
-            })}
-          </div>
+                          op?.inputs[0]?.label || ''
+                        )}
+                      </span>
+                      <Pic icon={ChevronRight} size={14} />
+                    </button>
+                    <RunButton
+                      kind="api"
+                      job={z.id}
+                      api={a.link}
+                      title={no + ' ' + (i + 1) + '번 ' + a.title}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          )
         )}
       </div>
       {!inLane && <Link entry={entry} drag={drag} split={split} />}
@@ -556,6 +649,11 @@ function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
 export function MapEditor() {
   const {
     f,
+    p,
+    startScope,
+    supported,
+    locked,
+    count96,
     id,
     select,
     stage,
@@ -568,6 +666,7 @@ export function MapEditor() {
     narrow,
     phone,
     pop,
+    popup,
     wide,
     focusMap,
     panel,
@@ -583,8 +682,10 @@ export function MapEditor() {
     rename,
     wire,
     model,
+    view92,
+    memoryKey,
   } = useFlow()
-  const [expand, setExpand] = useState(false)
+  const [expand, setExpand] = useState(true)
   const [kept, keep] = useState([])
   const openList = expand || kept.length > 0
   const toggleList = () => {
@@ -603,8 +704,13 @@ export function MapEditor() {
   const drag = { from, grab, over, point, clear }
   const box = useRef()
   const [width] = useSize(box)
-  const { layouts, splits } =
-    width / zoom >= 537 && !from ? m.alternatives(f) : { layouts: new Map(), splits: new Set() }
+  const [tracker, showTracker] = useState(0)
+  useStageTracking92(box, f.stages.length, showTracker, true)
+  const tracking = f.stages[tracker]
+  useEffect(() => {
+    if (f.stages.length >= 6 && tracking) view92?.onStage?.(tracking.stage.id)
+  }, [tracking?.stage.id, f.stages.length])
+  const { layouts, splits } = !from ? m.alternatives(f) : { layouts: new Map(), splits: new Set() }
   const renderJob = (z, inLane = false) => (
     <JobCard
       key={z.id}
@@ -618,7 +724,7 @@ export function MapEditor() {
   )
   const origin = useRef(null)
   function chooseHere(event, key) {
-    if (phone || wide || !panel) {
+    if (view92 || phone || wide || !panel) {
       select(key)
       return
     }
@@ -646,11 +752,36 @@ export function MapEditor() {
     })
   }
   const highlight = () => {
+    if (view92?.unit) view92.unit.follow93.current = true
     if (stage && fold.has(stage.id)) flip(stage.id)
     if (trial?.active) select(trial.active, 'main', false)
     else to((n) => n + 1)
   }
-  useAnchor(box, 'anchor', jump + '-' + wide + '-' + zoom + '-' + panel + '-' + expand + '-' + rail)
+  const unit93 = view92?.unit
+  const locateRun93 =
+    !view92?.reader && (unit93?.motion || unit93?.packet?.waiting || unit93?.packet?.inputKey)
+  const hold93 = () => {
+    if (unit93?.busy && !view92.reader) unit93.follow93.current = false
+  }
+  // Keep the confirmed status visible in the inspector. Let the explanation
+  // own passive scrolling while it has a readable result to describe.
+  const explained95 =
+    unit93?.target &&
+    unit93.completed?.length &&
+    !unit93.display?.example90 &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const followStatus95 =
+    !unit93 ||
+    view92.reader ||
+    !!unit93.io ||
+    (unit93.follow93.current && (!explained95 || unit93.position93 > 0))
+  useAnchor(
+    box,
+    'anchor',
+    [jump, wide, zoom, panel, expand, rail, unit93?.io?.id, unit93?.position93].join('-'),
+    followStatus95,
+  )
+  useContinuity92(box, memoryKey, view92 ? 'read' : 'edit', zoom)
   const inc = (n) => setZoom((x) => Math.max(0.7, Math.min(1.6, Math.round((x + n) * 10) / 10)))
   useEffect(() => {
     if (!from) return
@@ -666,19 +797,56 @@ export function MapEditor() {
     if (e.clientY > b.bottom - 42) c.scrollBy(0, 25)
   }
   return (
-    <section className="board79" aria-label="작업 흐름">
+    <section
+      className="board79 unified92 quickGraph84"
+      data-view92={view92 ? 'read' : 'edit'}
+      data-layout92={width / zoom < 490 ? 'stack' : width / zoom < 755 ? 'compact' : 'full'}
+      aria-label="작업 흐름"
+      data-executing93={unit93?.busy || undefined}
+      onWheelCapture={hold93}
+      onTouchMoveCapture={hold93}
+      onPointerDownCapture={(e) => {
+        if (e.target === box.current) hold93()
+      }}
+      onKeyDownCapture={(e) => {
+        if (['Home', 'End', 'PageDown', 'PageUp', 'ArrowUp', 'ArrowDown'].includes(e.key)) hold93()
+      }}
+    >
       {wire ? (
         <WireBar />
       ) : (
         <header className="pane79">
-          {!wide && (
-            <Btn
-              icon={PanelLeft}
-              label={narrow ? '절차 구성 보기' : rail ? '절차 구성 닫기' : '절차 구성 열기'}
-              onClick={() => (narrow ? pop({ kind: 'tree' }) : openRail(!rail))}
-            />
-          )}
+          {view92
+            ? view92.openTree && <Btn icon={PanelLeft} label="절차 구성 보기" onClick={view92.openTree} />
+            : !wide && (
+                <Btn
+                  icon={PanelLeft}
+                  className="treeOpener94"
+                  label={
+                    narrow
+                      ? popup?.kind === 'tree'
+                        ? '절차 구성 닫기'
+                        : '절차 구성 보기'
+                      : rail
+                        ? '절차 구성 닫기'
+                        : '절차 구성 열기'
+                  }
+                  onClick={() =>
+                    narrow ? pop(popup?.kind === 'tree' ? null : { kind: 'tree' }) : openRail(!rail)
+                  }
+                />
+              )}
           <h2>작업 흐름</h2>
+          {tracking && f.stages.length >= 6 && (
+            <span
+              className="nowStage92"
+              role="status"
+              aria-label="보고 있는 단계"
+              title={m.stageTitle(tracking.stage)}
+            >
+              {tracker + 1} / {f.stages.length}단계
+            </span>
+          )}
           {!trial && !phone && (
             <Btn
               className="help81"
@@ -694,20 +862,23 @@ export function MapEditor() {
             <Btn
               className="jump79"
               icon={LocateFixed}
-              tip="선택 위치로 이동"
-              onClick={highlight}
+              tip={locateRun93 ? '현재 작업으로 이동' : '선택 위치로 이동'}
+              onClick={locateRun93 ? unit93.returnToRun93 : highlight}
               size={15}
             >
               <span>
-                {trial?.active
-                  ? '현재 ' + f.byJob[trial.active].no
-                  : j
-                    ? '선택 ' + j.no
-                    : f.byStage[stage.id].no + '단계'}
+                {locateRun93
+                  ? '현재 ' + unit93.p.byId.get(unit93.activeKey)?.no
+                  : trial?.active
+                    ? '현재 ' + f.byJob[trial.active].no
+                    : j
+                      ? '선택 ' + j.no
+                      : f.byStage[stage.id].no + '단계'}
               </span>
             </Btn>
           )}
           <span className="divider79" />
+          {view92 && <ViewButtons92 />}
           {!!f.apis.length && (
             <Btn
               icon={Table2}
@@ -724,7 +895,7 @@ export function MapEditor() {
             label={wide ? '전체 화면 종료' : '흐름 크게 보기'}
             onClick={() => focusMap(!wide)}
           />
-          {!wide && (
+          {!wide && !view92 && (
             <Btn
               icon={PanelRight}
               label={panel ? '설정 패널 닫기' : '설정 패널 열기'}
@@ -733,6 +904,14 @@ export function MapEditor() {
           )}
         </header>
       )}
+      <Explain95
+        p={p}
+        container={box}
+        unit={unit93}
+        trial={trial}
+        reader={view92?.reader}
+        layout={[width, zoom, expand, fold.size, wide, kept.length, panel].join('-')}
+      />
       <div
         className="canvas79"
         ref={box}
@@ -748,7 +927,12 @@ export function MapEditor() {
               const active = stage === t,
                 closed = fold.has(t.id) && !from
               return (
-                <div className="cluster79" key={t.id}>
+                <div
+                  className="cluster79"
+                  data-stage92={t.id}
+                  data-visible92={tracking?.stage?.id === t.id || undefined}
+                  key={t.id}
+                >
                   <div
                     className={cx('groupHead79', active && 'now79')}
                     data-anchor={id === t.id || (active && !!closed)}
@@ -773,8 +957,16 @@ export function MapEditor() {
                     )}
                     <i />
                     {closed && <span className="smallct79">{t.jobs.length}개</span>}
-                    {!!t.jobs.length && (
-                      <RunButton kind="stage" title={no + '단계 ' + m.stageTitle(t)} job={t.jobs[0].id} />
+                    {!!t.jobs.length && view92 ? (
+                      <StageRun84 unit={view92.unit} k={t.jobs[0].id} />
+                    ) : (
+                      !!t.jobs.length && (
+                        <RunButton
+                          kind="stage"
+                          title={no + '단계 ' + m.stageTitle(t)}
+                          job={t.jobs[0].id}
+                        />
+                      )
                     )}
                     {!trial && !!t.jobs.length && (
                       <Btn
@@ -831,7 +1023,9 @@ export function MapEditor() {
         </div>
       </div>
       <footer className="mapBar79">
-        {trial ? (
+        {view92 ? (
+          <GuideFooter92 />
+        ) : trial ? (
           <strong className="trialFoot80">
             <Pic icon={Play} size={14} />
             {trial.summary || '시험 중'}

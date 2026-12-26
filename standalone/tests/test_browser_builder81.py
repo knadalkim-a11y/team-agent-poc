@@ -112,7 +112,7 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     page.set_viewport_size({"width": 1440, "height": 930})
     board.locator('[data-target="collect"] .nodeHeader79').click()
     screenshot(page, "builder81-edit")
-    button(page, "2.1 2번 조치 방법 조회 · 이 API만 조회")
+    button(page, "2.1 2번 조치 방법 조회 · 시험 조회")
     panel = page.locator(".trial81")
     expect(panel).to_contain_text("앞 API 대신 넣을 값")
     page.get_by_label("알람 코드", exact=True).fill("E104")
@@ -122,7 +122,7 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     screenshot(page, "builder81-api-mock")
     button(page, "편집으로 돌아가기", ".trial81")
     assert not hits
-    button(page, "2.1 2번 조치 방법 조회 · 이 API만 조회")
+    button(page, "2.1 2번 조치 방법 조회 · 시험 조회")
     page.locator(".draftWalk83 summary").click()
     button(page, "실제 조회 준비", ".trial81")
     button(page, "시험 시작")
@@ -147,10 +147,12 @@ def test_live_job_continues_at_next_api_and_rejoins(app, provider):
     page.goto(server.origin + f"/procedures?id={key}&v=1")
     published = page.locator(".publishedPaths")
     expect(published.locator('[data-task="record"]')).to_have_count(1)
-    expect(published.locator(".common81")).to_contain_text("3개 경로 합류")
+    expect(published.locator(".join81")).to_contain_text("3개 경로 합류")
     # Exercise direct navigation without first loading the lazy editor CSS.
-    expect(published.locator(".common81")).to_have_css("display", "flex")
-    columns = published.locator(".lane78").evaluate_all("lanes => lanes.map(n => n.getBoundingClientRect().left)")
+    expect(published.locator(".join81")).to_have_css("position", "absolute")
+    columns = published.locator(".branchCol81").evaluate_all(
+        "lanes => lanes.map(n => n.getBoundingClientRect().left)"
+    )
     assert len(columns) == 3 and columns[0] < columns[1] < columns[2]
     expect(published).not_to_contain_text("가동 상태 = 이상")
     screenshot(page, "builder81-published")
@@ -200,8 +202,8 @@ def test_review_only_result_in_draft_and_run(app, provider):
     page.locator('[data-target="review"] .nodeHeader79').click()
     page.locator(".targetFold86 summary").click()
     page.get_by_label("함께 볼 이전 결과").select_option(label="1.1 설비 상태 조회")
-    expect(page.locator('[data-target="review"]')).to_contain_text("조회 결과 · 1.1")
-    button(page, "시험 실행")
+    expect(page.locator('[data-target="review"]')).to_contain_text("1.1 결과")
+    page.locator(".toolbar79 .simulate80").click()
     button(page, "전체 절차 시험", ".trial81")
     expect(page.locator(".reviewSource81")).to_contain_text("함께 볼 이전 결과")
     button(page, "확인 완료", ".trial81")
@@ -243,7 +245,7 @@ def test_one_api_can_load_dependent_choices_before_query(app, provider):
         dict(id="eq", name="설비 ID", type="single", options=["EQ-0007"], depends_on=["system"], required=True),
     ]
     edit(page, definition)
-    button(page, "1.1 1번 설비 상태 조회 · 이 API만 조회")
+    button(page, "1.1 1번 설비 상태 조회 · 시험 조회")
     panel = page.locator(".trial81 .entryForm78")
     expect(panel).to_contain_text("사업장")
     expect(panel).to_contain_text("설비 시스템")

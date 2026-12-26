@@ -102,6 +102,7 @@ export function SearchBox({
   value,
   change,
   placeholder = '절차, 작업, API 검색',
+  shortHint,
   autoFocus = false,
   primary = false,
 }) {
@@ -113,7 +114,8 @@ export function SearchBox({
         type="text"
         ref={input}
         aria-label={placeholder}
-        placeholder={placeholder}
+        placeholder={shortHint || placeholder}
+        title={shortHint ? placeholder : undefined}
         data-search={primary ? 'primary' : 'secondary'}
         value={value}
         autoFocus={autoFocus}

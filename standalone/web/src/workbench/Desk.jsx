@@ -1,3 +1,4 @@
+import { useCriteria } from '../verify96/useCriteria.js'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import Board from '../builder/Board.jsx'
@@ -10,6 +11,8 @@ import { issuesFor, updateConnections } from '../connections/author.js'
 import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../connections/plan.js'
 import { Surface, Btn, IconBtn } from './Controls.jsx'
 import { Rules } from './Rules.jsx'
+import Simulation96 from '../sim95/Simulation.jsx'
+import { seedTrial96 } from '../verify96/model.js'
 import { Trial, TrialHistory } from './Trial.jsx'
 import { canRoute, project, validatePolicy } from './paths.js'
 import './paths.css'
@@ -70,6 +73,7 @@ function Wanted({ node, ops, patch, report }) {
 }
 
 export default function Desk({
+  memoryKey,
   reviewing,
   fromHistory,
   def,
@@ -103,6 +107,8 @@ export default function Desk({
   startPicker,
   initialLink,
   initialPane,
+  savedCheck96,
+  trialPick96,
   systems,
   sandbox = false,
   endGroup,
@@ -119,10 +125,24 @@ export default function Desk({
   const p = useMemo(() => project(flow, ops), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
   const [pane, choosePane] = useState(
-    initialLink ? 'api' : initialPane === 'trial83' ? 'main' : initialPane || 'main',
+    initialLink ? 'api' : ['trial83', 'sim95'].includes(initialPane) ? 'main' : initialPane || 'main',
   )
   const [simulation, simulate] = useState(
-    initialPane === 'trial83' ? { kind: 'all', key: p.steps[0]?.key } : null,
+    initialPane === 'sim95' && supported
+      ? {
+          kind: 'check95',
+          key: p.steps[0].key,
+          id: savedCheck96,
+          notice: savedCheck96 ? '검증 기준을 저장했습니다.' : '',
+        }
+      : initialPane === 'trial83'
+        ? trialPick96 &&
+          p.byId.has(trialPick96.key) &&
+          (trialPick96.kind !== 'api' ||
+            p.byId.get(trialPick96.key).calls.some((c) => c.l.id === trialPick96.connectionId))
+          ? { kind: trialPick96.kind, key: trialPick96.key, connectionId: trialPick96.connectionId }
+          : { kind: 'all', key: p.steps[0]?.key }
+        : null,
   )
   const [history, showHistory] = useState(false)
   useEffect(() => {
@@ -130,6 +150,39 @@ export default function Desk({
   }, [!!reviewing, history])
   const [localId] = useState(() => newId('trial'))
   const recordKey = saved?.id || localId
+  const checks = useCriteria(bridge, saved, ops, supported && !sandbox)
+  const count96 = checks.cases.length
+  function openChecks96(notice = '', id = '') {
+    inspect(null)
+    setTrace(null)
+    simulate({ kind: 'check95', key: p.steps[0]?.key, notice, id })
+    expose()
+  }
+  function trialFrom96(spec, assumed) {
+    const seed = spec && seedTrial96(p, spec, assumed)
+    inspect(null)
+    setTrace(null)
+    simulate({
+      ...seed?.pick,
+      kind: seed?.pick.kind || 'all',
+      key: seed?.pick.key || p.steps[0]?.key,
+      add96: !seed,
+      seed96: seed,
+      return96: true,
+    })
+    expose()
+  }
+  async function save96(spec) {
+    const w = await save()
+    if (!w?.id) throw Error('초안을 저장할 수 없습니다.')
+    request.setNotice('')
+    try {
+      await checks.persist(spec, { workflow: w })
+    } catch (e) {
+      throw Error('초안은 저장됐습니다. 기준은 저장하지 못했습니다. ' + e.message)
+    }
+    openChecks96('검증 기준을 저장했습니다.', spec.id)
+  }
   function retain(item) {
     bridge.memory.trials = [{ ...item, key: recordKey }, ...(bridge.memory.trials || [])].slice(0, 20)
   }
@@ -427,7 +480,10 @@ export default function Desk({
   const openRegistration = register ? () => guard(register) : undefined
   const pending = request.pending
   const blocked = pending || !!draft || !!errors.length
-  const feedback = (request.error || pending || request.notice || errors.length > 0) && (
+  const feedback = (request.error ||
+    pending ||
+    request.notice ||
+    (errors.length > 0 && simulation?.kind !== 'check95')) && (
     <div className="live-feedback">
       {request.error || pending || request.notice ? (
         <Message state={request} />
@@ -561,6 +617,11 @@ export default function Desk({
       history={supported && !simulation ? () => guard(() => showHistory(true)) : null}
     >
       <Board
+        memoryKey={memoryKey}
+        count96={count96}
+        checking95={simulation?.kind === 'check95'}
+        register92={simulation ? null : openRegistration}
+        history92={supported && !simulation ? () => guard(() => showHistory(true)) : null}
         reading83={!!(reviewing || history)}
         fromHistory83={fromHistory}
         {...{
@@ -625,6 +686,25 @@ export default function Desk({
                 startScope('all', step?.node.id || p.steps[0].key)
               }}
             />
+          ) : simulation?.kind === 'check95' ? (
+            <Simulation96
+              {...{ p, saved, checks, change, inspect, undo, past, dirty }}
+              initial={simulation}
+              selected={viewNode}
+              onTrace={setTrace}
+              close={closeTrial}
+              advanced={trialFrom96}
+              edit={(key, linkId) => {
+                closeTrial()
+                pick(key)
+                focus(linkId || '')
+                choosePane(
+                  linkId ? 'api' : p.byId.get(key)?.node.route?.mode === 'branch' ? 'route' : 'main',
+                )
+                switchTo('task')
+                expose()
+              }}
+            />
           ) : simulation ? (
             <Trial
               p={p}
@@ -635,6 +715,14 @@ export default function Desk({
                 commit(review)
               }}
               initial={simulation}
+              back96={() => openChecks96()}
+              dirty96={dirty || !saved}
+              from96={
+                saved?.published_version && !dirty && !saved?.unpublished_changes
+                  ? '게시 ' + saved.published_version + '판'
+                  : '초안'
+              }
+              save96={!sandbox ? save96 : null}
               close={closeTrial}
               real={(scope) => {
                 closeTrial()

@@ -1,0 +1,1003 @@
+/* Both modes share the map, stage headings, branch grid and scroll container. */
+.workspace86 .common92 .continuous92 {
+  height: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  --pane: 52px;
+  --bar: 42px;
+}
+.workspace86 .book92 .publishedPaths.wideFlow {
+  position: absolute;
+  inset: 0;
+  background: white;
+  z-index: 5;
+}
+.workspace86 .book92:has(.publishedPaths.wideFlow) {
+  position: relative;
+}
+.workspace86 .desk79 .unified92 {
+  min-width: 0;
+  --trace: #657f9e;
+  --wire: #647fa6;
+  --fork: #6040b3;
+}
+.workspace86 .desk79 .unified92 .map79 {
+  min-width: 0;
+  padding: 16px 29px 42px;
+}
+.workspace86 .desk79 .unified92 .mapInner79 {
+  max-width: 705px;
+  width: 100%;
+  min-width: 0;
+}
+.workspace86 .desk79 .unified92 .canvas79 {
+  background-color: #f6f8fc;
+  background-image: radial-gradient(circle, #d5dfef 0.85px, transparent 1px);
+  background-size: 20px 20px;
+  cursor: auto;
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+  scroll-padding-block: 29px;
+}
+.workspace86 .desk79 .unified92 .pane79 {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+}
+.workspace86 .desk79 .unified92 .pane79 h2 {
+  font-size: 15.5px;
+  font-weight: 660;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+.workspace86 .unified92 .groupHead79 {
+  gap: 7px;
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+.workspace86 .unified92 .groupHead79 .chooseStage79 {
+  min-height: 31px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.workspace86 .unified92 .chooseStage79 > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace86 .unified92 .chooseStage79 > b {
+  font-weight: 660;
+  flex-shrink: 0;
+  font-size: 12.5px;
+}
+.workspace86 .unified92 .mapInner79 .taskHeading80 b {
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+}
+.workspace86 .unified92 .mapInner79 .nodeStatus79 {
+  font-size: 12.5px;
+}
+.workspace86 .unified92 .mapInner79 .nodeHeader79 {
+  min-height: 56px;
+  padding-block: 11px;
+}
+.workspace86 .continuous92 .card80 .nodeHeader79 {
+  padding: 11px 112px 11px 14px;
+}
+.workspace86 .continuous92 .node79 .jobRun84 {
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  margin: 0;
+  z-index: 2;
+}
+.workspace86 .quickGraph84.unified92 button.launch84 {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 10px;
+  min-height: 31px;
+}
+.workspace86 .quickGraph84.unified92 button.stageRun84 {
+  font-size: 13px;
+  border-color: transparent;
+  background: #eaf0ff;
+}
+.workspace86 .quickGraph84.unified92 button.launch84:is(:hover, [aria-pressed='true']) {
+  color: #1f4daf;
+  background: #e1eaff;
+  border-color: #a6c1f8;
+}
+.workspace86 .quickGraph84.unified92 .node79 .graphCalls91 {
+  margin-inline: 12px;
+  padding-block: 6px 9px;
+}
+.workspace86 .continuous92 .graphCalls91 .jobResult91 {
+  max-width: 100%;
+  white-space: normal;
+}
+.workspace86 .quickGraph84.unified92 .mark84 {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.workspace86 .quickGraph84.unified92 .card80[data-inspect-job] {
+  border-color: #4378e6;
+  box-shadow: 0 0 0 3px #e1eaff;
+}
+.workspace86 .desk79 .unified92 button.ioOpen90[aria-pressed='true'],
+.workspace86 .procedureBar button.readGSOP92[aria-expanded='true'] {
+  background: #eaf1ff;
+  color: var(--blue);
+  border-color: #b8cffa;
+}
+.workspace86 .desk79 .unified92 .mapBar79 {
+  padding-inline: 14px;
+  min-height: 42px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.workspace86 .unified92 .count92 {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 540;
+}
+.workspace86 .unified92 .count92 i {
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background: var(--quiet);
+}
+.workspace86 .unified92 .toggleLinks92[aria-checked='true'] {
+  color: var(--blue);
+}
+.workspace86 .unified92 .value80,
+.workspace86 .unified92 .valueBadge81 {
+  font-size: 12.5px;
+  max-width: 97%;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  min-height: 28px;
+  font-weight: 590;
+}
+.workspace86 .unified92 .cross92[data-delivered] {
+  background: #e1f6ef;
+  color: #006453;
+  border: 1px solid #92cec0;
+}
+.workspace86 .unified92 .cross92:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workspace86 .unified92 .wireData81.cross92 span {
+  max-width: 104px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workspace86 .unified92 .branchCol81 {
+  min-width: 0;
+  --rail: #8780ba;
+}
+.workspace86 .unified92 .branchCol81.marked81 {
+  --rail: #0d806b;
+}
+.workspace86 .unified92 .branchCol81.skipped81 {
+  --rail: #a0b0c9;
+}
+.workspace86 .unified92 .branchCol81 .branchRule81 .branchName81 {
+  font-size: 13px;
+  min-height: 29px;
+  line-height: 1.42;
+  padding-block: 4px;
+}
+.workspace86 .unified92 .branchBody81 .card80 .nodeHeader79 {
+  min-height: 103px;
+  padding: 11px 10px 9px;
+  align-items: flex-start;
+  row-gap: 5px;
+  white-space: normal;
+}
+.workspace86 .unified92 .branchBody81 .node79 .nodeText79 {
+  max-width: 100%;
+  width: 100%;
+}
+.workspace86 .unified92 .branchBody81 .node79 .taskHeading80 b {
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.workspace86 .unified92 .branchBody81 .card80 .nodeStatus79 {
+  margin: 0;
+  font-size: 12.5px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .jobRun84 {
+  top: 7px;
+  right: 7px;
+  padding: 4px 7px;
+  min-height: 28px;
+  font-size: 12.5px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .taskIcon79 {
+  margin-left: 0;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .number79 {
+  left: 40px;
+  top: 14px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 {
+  margin-inline: 6px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .inspect91 {
+  padding: 3px;
+  gap: 5px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .startCall91 {
+  margin-left: auto;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .jobResult91 {
+  flex-wrap: wrap;
+  padding-inline: 6px;
+  font-size: 12.5px;
+  gap: 4px;
+}
+.workspace86 .unified92 .forkGrid81:before,
+.workspace86 .unified92 .forkGrid81:after {
+  background: #8780ba;
+}
+.workspace86 .unified92 .branchTail81 .nextBadge81 {
+  font-size: 12.5px;
+}
+.workspace86 .unified92 .node79 .nodeHeader79 {
+  cursor: pointer;
+}
+.workspace86 .continuous92 .card80 .branchRule81 .pin81,
+.workspace86 .continuous92 .pin81.inert81 {
+  pointer-events: none;
+}
+.workspace86 .unified92 .mapBar79 .keys79 {
+  margin-left: auto;
+}
+.workspace86 .book92.showReader92 > :is(.unitPanel84:not(.reader92), .infoTask84),
+.workspace86 .book92.showTask92 > .unitPanel84:not(.reader92):not(.ioPanel90),
+.workspace86 .book92:has(> .taskFlow) > .unitPanel84:not(.reader92) {
+  display: none !important;
+}
+.workspace86 .book92 .unitPanel84.reader92 {
+  width: clamp(365px, 32cqw, 437px);
+  min-width: 0;
+  flex: none;
+}
+.workspace86 .reader92 .readerHead92 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 9px 16px 8px 19px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--hair);
+}
+.workspace86 .readerHead92 h2 {
+  font-size: 16px;
+  font-weight: 655;
+}
+.workspace86 .readerHead92 > svg {
+  color: var(--blue);
+}
+.workspace86 .readerHead92 span {
+  font-size: 13px;
+  font-weight: 495;
+  color: var(--muted);
+  margin-left: auto;
+}
+.workspace86 .reader92 .closeReader92 {
+  display: grid;
+  place-items: center;
+  background: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.workspace86 .reader92 .closeReader92:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.workspace86 .reader92 .readerBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 10px 18px;
+}
+.workspace86 .reader92 .readerBar .stepReader96 {
+  flex: none;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.workspace86 .reader92 .readerBar .select,
+.workspace86 .reader92 .readerBar .select select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  width: 100%;
+  font-size: 14px;
+  min-height: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+.workspace86 .reader92 .readerBody {
+  padding: 0 18px 36px;
+  overscroll-behavior: contain;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.workspace86 .reader92 .readerBody > section {
+  padding: 19px 0;
+}
+.workspace86 .reader92 .readerBody h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.workspace86 .reader92 .readerBody article {
+  padding: 11px 13px 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+}
+.workspace86 .reader92 .readerBody article.reading {
+  border-color: #b8cef7;
+  background: #f5f8ff;
+}
+.workspace86 .reader92 .readerBody .readTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  justify-content: space-between;
+  font-size: 15px;
+  line-height: 1.52;
+}
+.workspace86 .reader92 .readerBody .readTitle svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.workspace86 .reader92 .readerBody small {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.workspace86 .reader92 .readerBody article p {
+  font-size: 14.5px;
+  line-height: 1.65;
+  margin-top: 9px;
+}
+.workspace86 .reader92 .readerBody .guideIntro {
+  padding: 0 0 16px;
+}
+.workspace86 .reader92 .readerBody :is(summary, .link) {
+  font-size: 13.5px;
+}
+@container board (max-width:695px) {
+  .workspace86 .desk79 .unified92 .map79 {
+    padding-inline: 21px;
+  }
+  .workspace86 .desk79 .unified92 .mapBar79 .keys79 {
+    display: none;
+  }
+  .workspace86 .unified92 .branchCol81 {
+    padding-inline: 4px;
+  }
+  .workspace86 .unified92 .pane79 .b79 {
+    padding-inline: 6px;
+  }
+  .workspace86 .unified92 .pane79 .divider79 {
+    display: none;
+  }
+}
+@container board (max-width:587px) {
+  .workspace86 .desk79 .unified92 .map79 {
+    padding-inline: 15px;
+  }
+  .workspace86 .unified92 .pane79 .jump79 span,
+  .workspace86 .unified92 .pane79 .allApis79 span {
+    display: none;
+  }
+  .workspace86 .unified92 .nodeHeader79 .nodeStatus79 > span:not(.mark84) {
+    display: none;
+  }
+  .workspace86 .unified92 .branchBody81 .nodeHeader79 .nodeStatus79 > span:not(.mark84) {
+    display: block;
+  }
+  .workspace86 .unified92 .pane79 .backTool89 {
+    font-size: 0 !important;
+    gap: 0;
+  }
+}
+@container board (max-width:495px) {
+  .workspace86 .desk79 .unified92 .pane79 {
+    gap: 3px;
+    padding-inline: 9px;
+  }
+  .workspace86 .desk79 .unified92 .pane79 .b79:not(.icon79) {
+    padding-inline: 6px;
+  }
+  .workspace86 .unified92 .mapBar79 .count92 {
+    display: none;
+  }
+  .workspace86 .unified92 .groupHead79 {
+    gap: 3px;
+  }
+  .workspace86 .unified92 .groupHead79 .chooseStage79 {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    padding-right: 3px;
+  }
+  .workspace86 .unified92 .pane79 .jump79 {
+    display: none;
+  }
+  .workspace86 .quickGraph84.unified92 .mapInner79 .card80 .nodeHeader79:not(.branchBody81 *) {
+    padding-right: 93px;
+    padding-left: 10px;
+    gap: 7px;
+  }
+  .workspace86 .quickGraph84.unified92 .node79 .jobRun84 {
+    right: 6px;
+    padding-inline: 7px;
+  }
+  .workspace86 .quickGraph84.unified92 .mapInner79 .nodeText79 b {
+    white-space: normal;
+    line-height: 1.45;
+    font-size: 14px;
+  }
+  .workspace86 .quickGraph84.unified92 .node79:not(.branchBody81 *) .nodeStatus79:has(.mark84) {
+    position: static;
+  }
+}
+.workspace86 .unified92[data-layout92='stack'] .forkGrid81 {
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: 0;
+  row-gap: 13px;
+  padding-inline: 8px;
+}
+.workspace86 .unified92[data-layout92='stack'] .branchCol81 {
+  grid-template-rows: auto;
+  grid-row: auto;
+  border-left: 2px solid var(--rail);
+  padding: 0 0 0 12px;
+}
+.workspace86 .unified92[data-layout92='stack'] .branchCol81:before,
+.workspace86 .unified92[data-layout92='stack'] .branchCol81:after,
+.workspace86 .unified92[data-layout92='stack'] .forkGrid81:before,
+.workspace86 .unified92[data-layout92='stack'] .forkGrid81:after {
+  display: none;
+}
+.workspace86 .unified92[data-layout92='stack'] .branchTop81 {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 9px;
+}
+.workspace86 .unified92[data-layout92='stack'] .branchTop81:before,
+.workspace86 .unified92[data-layout92='stack'] .branchTop81:after {
+  display: none;
+}
+@container work (max-width:743px) {
+  .workspace86 .book92.openUnit84 .unitPanel84.reader92 {
+    width: 100%;
+    flex: 0 0 58%;
+  }
+  .workspace86 .book92.openUnit84 .unified92 > .mapBar79 {
+    display: none;
+  }
+  .workspace86 .book92.openUnit84 .unified92 > .pane79 {
+    min-height: 41px;
+    height: 41px;
+  }
+  .workspace86 .reader92 .readerHead92 {
+    min-height: 44px;
+    padding: 6px 13px;
+  }
+  .workspace86 .reader92 .readerBar {
+    padding: 7px 13px;
+  }
+  .workspace86 .reader92 .readerBody {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .workspace86 .book92 .continuous92 .board79 {
+    height: auto;
+    min-height: 0;
+    flex: 1;
+  }
+  .workspace86 .book92 .continuous92 .canvas79 {
+    overflow: auto;
+  }
+  .workspace86 .book92 .unified92 > .mapBar79 {
+    min-height: 38px;
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .workspace86 .procedureBar .readGSOP92 {
+    font-size: 13px;
+  }
+}
+
+/* A fixed work area. The index and inspector replace each other in the right column. */
+.workspace86 {
+  --nav92: clamp(207px, 17.25vw, 269px);
+  --detail92: clamp(337px, 26.75vw, 426px);
+}
+.workspace86 .book92 > .structure {
+  order: 3;
+  border-left: 1px solid var(--line);
+  border-right: none;
+}
+.workspace86 .book92.openUnit84 > .structure,
+.workspace86 .book92:has(.wideFlow) > .structure {
+  display: none !important;
+}
+.workspace86 .book92 .reader92 .readerBody .guideIntro {
+  margin: 0;
+  border-bottom: 0;
+}
+.workspace86 .book92 .structure .treeHead {
+  min-height: 52px;
+}
+.workspace86 .book92 .stageScroll {
+  scrollbar-gutter: stable;
+}
+.workspace86 .desk79 .unified92 .pane79 {
+  height: 52px;
+}
+.workspace86 .desk79 .unified92 .pane79 .b79.ioOpen90 {
+  background: white;
+}
+.workspace86 .desk79 .unified92 .pane79 .ioOpen90[aria-pressed='true'] {
+  background: #e8f0ff;
+}
+.workspace86 .quickGraph84.unified92 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-flow: row nowrap;
+  width: auto;
+  min-height: 30px;
+  min-width: 0;
+  flex: none;
+  gap: 5px;
+  padding: 4px 7px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #2255ba;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.workspace86
+  .quickGraph84.unified92
+  .graphCalls91
+  .nodeApi91
+  button.apiRun84.startCall91:is(:hover, [aria-pressed='true']) {
+  background: #eff5ff;
+  color: #1f50b7;
+  border-color: #c7d9f8;
+}
+.workspace86 .quickGraph84.unified92 .graphCalls91 .nodeApi91 button.apiRun84.startCall91[disabled] {
+  opacity: 0.63;
+  cursor: default;
+}
+.workspace86 .quickGraph84.unified92 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 svg {
+  color: currentColor;
+  fill: currentColor;
+}
+.workspace86 .desk79 .quickGraph84.unified92 .branchBody81 .nodeApi91 {
+  flex-wrap: nowrap;
+  column-gap: 3px;
+  align-items: center;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .inspect91 {
+  padding: 4px 2px;
+  line-height: 1.45;
+  font-size: 13px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .startCall91 {
+  margin-left: 0;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 {
+  padding-inline: 4px;
+  font-size: 12.5px;
+  gap: 3px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 .jobResult91 {
+  justify-content: flex-start;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .inspect91:has(small) {
+  flex-wrap: wrap;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .number91 {
+  display: none;
+}
+.workspace86 .desk79 .unified92 .branchBody81 .node79:has(.graphCalls91) .nodeHeader79 {
+  min-height: 76px;
+}
+.workspace86 .desk79 .unified92 .branchBody81 .node79:has(.graphCalls91) .nodeStatus79:empty {
+  display: none;
+}
+.workspace86 .desk79 .unified92 .branchBody81 .node79 .nodeHeader79 .taskIcon79 {
+  flex: none;
+}
+.workspace86 .desk79 .unified92 .branchBody81 .node79 .nodeHeader79 .taskHeading80 {
+  min-height: 21px;
+}
+.workspace86 .continuous92 .pin81.inert81 {
+  visibility: hidden;
+}
+.workspace86 .continuous92 .branchRule81 {
+  padding: 0;
+}
+.workspace86 .continuous92 .branchRule81 .branchName81 {
+  padding-inline: 10px;
+}
+.workspace86 .continuous92 .lane81 .pin81.inert81 {
+  visibility: visible;
+}
+.workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79 > svg {
+  width: 15px;
+}
+.workspace86 .unified92 .board79 .btn {
+  letter-spacing: -0.015em;
+}
+.workspace86 .desk79 .action80 .utility92 {
+  display: none;
+}
+.workspace86 .desk79 .action80 .read80[aria-expanded='true'] {
+  background: #eaf1ff;
+  color: var(--blue);
+}
+.workspace86 .rail .appearance92:not(.small92) {
+  margin: 7px 3px 4px;
+  align-self: stretch;
+  gap: 2px;
+}
+.workspace86 .rail .appearance92:not(.small92) button {
+  padding-inline: 4px;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.workspace86 .rail .appearance92:not(.small92) button:first-child {
+  flex: 0 1 44px;
+}
+.workspace86 .sRail .profile small {
+  font-size: 12.5px;
+}
+@container work (min-width:1000px) {
+  .workspace86 .guideBody .library,
+  .workspace86 .guideBody:has(.book92.openUnit84) > .library {
+    display: flex;
+    width: var(--nav92);
+    padding-inline: 12px;
+  }
+  .workspace86 .guideBody > .procedurePane .book92 > .structure,
+  .workspace86 .book92.openUnit84 > .unitPanel84:not(.readout91),
+  .workspace86 .book92.openUnit84 > .infoTask84 {
+    width: var(--detail92);
+  }
+  .workspace86 .book92.openUnit84 > .unitPanel84.readout91 {
+    --normal: max(355px, var(--detail92));
+    --cap: min(590px, calc(100% - 500px));
+  }
+  .workspace86 .book92 .structure .stageScroll {
+    padding-inline: 14px;
+  }
+  .workspace86 .book92 .structure .treeHead small {
+    display: inline-flex;
+  }
+  .workspace86 .book92 .structure .treeHead {
+    padding-inline: 19px 15px;
+  }
+}
+/* With room for two columns the index, reader and inspector use one panel width.
+   Stage and branch layout must depend on the space for the graph in both modes. */
+@container work (min-width:761px) and (max-width:999px) {
+  .workspace86 .guideBody:not(.listOnly) .library,
+  .workspace86 .guideBody .book92 > .structure,
+  .workspace86 .book92.openUnit84 > .infoTask84,
+  .workspace86 .book92.openUnit84 > .unitPanel84:not(.readout91) {
+    width: clamp(319px, 40cqw, 374px);
+  }
+}
+@media (min-width: 1000px) {
+  .workspace86.noRail .desk79:has(.unified92) {
+    --side: var(--nav92);
+    --prop: var(--detail92);
+  }
+}
+@media (min-width: 1241px) {
+  .workspace86.hasRail .wb76:has(.unified92) .app76 > .top {
+    display: none;
+  }
+  .workspace86.hasRail .desk79 .toolbar79.action80 .utility92 {
+    display: inline-flex;
+  }
+  .workspace86.hasRail .desk79 .action80 .utility92 svg {
+    width: 16px;
+    height: 16px;
+  }
+  .workspace86.hasRail .desk79:has(.unified92) {
+    --side: var(--nav92);
+    --prop: var(--detail92);
+    --tools: 61px;
+    --pane: 52px;
+    --bar: 42px;
+  }
+  .workspace86.hasRail .desk79 .toolbar79 {
+    min-height: 61px;
+    gap: 8px;
+    padding-inline: 15px;
+  }
+  .workspace86.hasRail .desk79 .tools79 {
+    gap: 5px;
+  }
+  .workspace86.hasRail .desk79 .toolbar79 .tools79 .b79 {
+    padding-inline: 9px;
+  }
+  .workspace86.hasRail .desk79 .toolbar79 .tools79 .b79.icon79 {
+    padding-inline: 5px;
+  }
+}
+@container board (min-width:490px) and (max-width:619px) {
+  .workspace86
+    .quickGraph84.unified92
+    .branchBody81
+    .graphCalls91
+    .nodeApi91
+    button.apiRun84.startCall91 {
+    padding-inline: 2px;
+  }
+  .workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 .nodeApi91 .inspect91 {
+    font-size: 12.8px;
+  }
+  .workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 {
+    margin-inline: 4px;
+  }
+  .workspace86 .quickGraph84.unified92 .branchBody81 .jobRun84 {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .workspace86 .quickGraph84.unified92 .branchBody81 .card80 .nodeHeader79 {
+    padding-inline: 7px;
+  }
+  .workspace86 .continuous92 .quickGraph84.unified92 .branchBody81 .card80 .number79 {
+    left: 32px;
+    font-size: 12px;
+  }
+  .workspace86 .quickGraph84.unified92 .branchBody81 .jobResult91 > :is(svg:first-child, svg:last-child) {
+    display: none;
+  }
+}
+@container board (max-width:380px) {
+  .workspace86 .desk79 .unified92 .mapBar79 .b79 {
+    font-size: 12.5px;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .workspace86 .desk79 .unified92 .mapBar79 .b79.viewApis92 svg {
+    display: none;
+  }
+  .workspace86 .desk79 .unified92 .mapBar79 .zoom79 button {
+    padding-inline: 4px;
+  }
+  .workspace86 .desk79 .unified92 .pane79 .b79:not(.ioOpen90) {
+    width: 29px;
+    min-width: 24px;
+    padding: 2px;
+  }
+}
+
+@media (min-width: 1241px) {
+  .workspace86.hasRail .app:has(.wb76 .desk79 .unified92):not(:has(.register83)) > .rail {
+    display: flex;
+  }
+  .workspace86.hasRail .app .wb76:has(.unified92) {
+    width: 100%;
+    min-width: 0;
+  }
+  .workspace86.hasRail .app .wb76:has(.unified92) > .app76 {
+    width: 100%;
+    min-width: 0;
+  }
+}
+.workspace86 .guideBody:has(.wideFlow) > .library {
+  display: none !important;
+}
+.workspace86 .book92 .unitPanel84.readout91 {
+  --cap: min(620px, calc(100% - 356px));
+}
+.workspace86 .book92 .structure .stageScroll .jobRow {
+  font-size: 14px;
+}
+.workspace86 .unified92[data-view92='edit'] .branchBody81 .card80 .grip80 {
+  width: 17px;
+}
+.workspace86 .unified92[data-view92='edit'] .branchBody81 .card80 .nodeHeader79 .taskIcon79 {
+  margin-left: 11px;
+}
+.workspace86 .unified92[data-view92='edit'] .branchBody81 .number79 {
+  left: 48px;
+}
+.workspace86 .unified92[data-view92='read'] .branchBody81 .card80 .nodeHeader79 .number79 {
+  left: 36px;
+}
+.workspace86 .quickGraph84.unified92 .graphCalls91 button {
+  scroll-margin-block: 20px;
+}
+.workspace86 .unified92 .mapBar79 button {
+  white-space: nowrap;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeHeader79 .mark84 {
+  display: inline-flex;
+  gap: 4px;
+}
+.workspace86 .unified92 .mapInner79 .branchBody81 .card80:has(.mark84) .nodeHeader79 {
+  min-height: 94px;
+}
+.workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79:has(.mark84) {
+  display: inline-flex;
+}
+.workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79 .mark84 svg {
+  display: block;
+}
+.workspace86 .quickGraph84.unified92 .node79 .nodeHeader79 .mark84 {
+  padding: 0 2px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeHeader79 .nodeStatus79:has(.mark84) {
+  position: static;
+  margin: 0;
+  align-self: flex-start;
+  width: auto;
+}
+.workspace86 .unified92 .groupHead79 .chooseStage79 {
+  max-width: calc(100% - 160px);
+}
+.workspace86 .book92 .reader92 select {
+  padding-inline: 10px 28px;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 .jobResult91:has(strong) strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace86 .quickGraph84.unified92 .branchBody81 .graphCalls91 .jobResult91 {
+  font-size: 13px;
+}
+.workspace86 .quickGraph84.unified92 .mapBar79 {
+  font-size: 13px;
+}
+
+@media (min-width: 1241px) {
+  .workspace86.hasRail .app main > div.wb76:has(.desk79 .unified92) {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .workspace86.hasRail .app main > div.wb76:has(.desk79 .unified92) > .app76 {
+    height: 100%;
+  }
+  .workspace86.hasRail .app main > div.wb76 .desk79 .action80 .pills79 {
+    flex: none;
+  }
+  .workspace86.hasRail .app main > div.wb76 .desk79 .action80 h1 {
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+.workspace86 .unified92 .card80 .goals81.handoff92 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  background: var(--tint);
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+  max-width: calc(100% - 26px);
+  margin: 2px 13px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: left;
+}
+.workspace86 .unified92 .card80 .goals81.handoff92 span {
+  white-space: normal;
+  word-break: keep-all;
+}
+.workspace86 .unified92 .card80 .goals81.handoff92:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workspace86 .desk79 .kept92:not([hidden]) {
+  display: contents;
+}
+.workspace86 .desk79 .kept92[hidden] {
+  display: none !important;
+}
+.workspace86 .desk79 .nowStage92 {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-left: 3px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.workspace86 .desk79 .paper92 > section > div {
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin-bottom: 9px;
+}
+.workspace86 .desk79 .paper92 > section > div.reading92 {
+  background: #f5f8ff;
+  border-color: #b4caf8;
+}
+.workspace86 .desk79 .paper92 button[aria-current] {
+  color: var(--blue);
+}
+.workspace86 .desk79 .paper92 h3 {
+  margin-block: 13px;
+}
+.workspace86 .desk79 .paper92 p {
+  line-height: 1.65;
+  font-size: 14.5px;
+}
+.workspace86 .desk79 .paper92 > section button {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.workspace86 .desk79 .paper92 small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.workspace86 .desk79 .unified92 .pane79:has(.nowStage92) .jump79 span {
+  display: none;
+}
+@container board (max-width:460px) {
+  .workspace86 .desk79 .unified92 .pane79:has(.nowStage92) :is(.help81, .jump79) {
+    display: none;
+  }
+  .workspace86 .desk79 .unified92 .pane79 .nowStage92 {
+    font-size: 12.5px;
+    margin: 0;
+  }
+  .workspace86 .book92.openUnit84 .unified92 .pane79 .b79 {
+    min-height: 30px;
+    height: 31px;
+    max-height: 31px;
+  }
+}
+@container board (max-width:353px) {
+  .workspace86 .desk79 .unified92 .pane79:has(.nowStage92) h2 {
+    display: none;
+  }
+}
