@@ -92,7 +92,7 @@ export function useGraph84({ proc, base, active, pick, reenter, resetFocus }) {
   const [history, showHistory] = useState(null)
   const paused89 = useRef(null)
   const [motionLocal, animate] = useState(null)
-  const sending = useActivity94(bridge).get(proc.id)
+  const sending = useActivity94(bridge, proc.id)
   const motion = motionLocal || (sending?.version === proc.version ? sending.frame : null)
   const [panelWidth, resizePanel] = useState(null)
   const returnIO = useRef(null)

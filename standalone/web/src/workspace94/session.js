@@ -4,28 +4,38 @@ import { useSyncExternalStore } from 'react'
 // Never retain inputs or responses when the request settles.
 const sessions = new WeakMap()
 function session(bridge) {
-  if (!sessions.has(bridge)) sessions.set(bridge, { active: new Map(), listeners: new Set() })
+  if (!sessions.has(bridge)) {
+    const listeners = new Set()
+    sessions.set(bridge, {
+      active: new Map(),
+      index: new Map(),
+      listeners,
+      subscribe(fn) {
+        listeners.add(fn)
+        return () => listeners.delete(fn)
+      },
+    })
+  }
   return sessions.get(bridge)
 }
-export function useActivity94(bridge) {
+// A new API frame only changes its own procedure. The list needs a new
+// snapshot on start and finish, never on every row of an in-flight request.
+export function useActivity94(bridge, id) {
   const s = session(bridge)
-  return useSyncExternalStore(
-    (fn) => {
-      s.listeners.add(fn)
-      return () => s.listeners.delete(fn)
-    },
-    () => s.active,
-  )
+  return useSyncExternalStore(s.subscribe, () => (id === undefined ? s.index : s.active.get(id)))
 }
 export function begin94(bridge, proc, trial) {
   const s = session(bridge)
   if (s.active.has(proc.id)) throw Error('진행 중인 작업을 확인해 주세요.')
   const owner = Symbol()
   const update = (frame, remove = false) => {
-    const copy = new Map(s.active)
-    if (remove) copy.delete(proc.id)
-    else copy.set(proc.id, { owner, version: proc.version, trial, frame })
-    s.active = copy
+    if (remove || !s.active.has(proc.id)) {
+      s.index = new Map(s.index)
+      if (remove) s.index.delete(proc.id)
+      else s.index.set(proc.id, trial ? 'trial' : 'live')
+    }
+    if (remove) s.active.delete(proc.id)
+    else s.active.set(proc.id, { owner, version: proc.version, trial, frame })
     for (const fn of [...s.listeners]) fn()
   }
   update(null)

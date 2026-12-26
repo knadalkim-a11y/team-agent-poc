@@ -77,16 +77,18 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
   const tiny94 = useMedia('(min-width:960px) and (max-width:1139px)')
   const systems = data.managed_systems
   const live = data.ongoing
-  const inProgress = new Set([...live.keys(), ...activity.keys()]).size
+  const inProgress = useMemo(() => {
+    const ids = new Set(live.keys())
+    for (const [id, mode] of activity) if (mode === 'live') ids.add(id)
+    return ids
+  }, [live, activity])
   const [filter, set] = useState({ query: '', category: '', system: '', pinned: false })
   const [more, toggle] = useState(false),
     [sort, sortBy] = useState(false)
   const update = (patch) => set({ ...filter, ...patch })
   const items = useMemo(() => {
     const list = filterProcedures(data.workflows, filter).filter(
-      (p) =>
-        (!filter.pinned || pins.includes('proc:' + p.id)) &&
-        (!filter.live || live.has(p.id) || activity.has(p.id)),
+      (p) => (!filter.pinned || pins.includes('proc:' + p.id)) && (!filter.live || inProgress.has(p.id)),
     )
     // A withdrawn publication is absent from the catalog but its existing
     // runs must remain reachable, including on a narrow screen.
@@ -99,10 +101,10 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
     }
     return list.sort(
       (a, b) =>
-        Number(live.has(b.id) || activity.has(b.id)) - Number(live.has(a.id) || activity.has(a.id)) ||
+        Number(inProgress.has(b.id)) - Number(inProgress.has(a.id)) ||
         (sort ? a.name.localeCompare(b.name, 'ko') : 0),
     )
-  }, [data, pins, filter, sort, activity])
+  }, [data, pins, filter, sort, inProgress])
   const list = useRef()
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
@@ -149,13 +151,13 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
       />
       <div className="row libraryCount">
         <span>절차 {items.length}개</span>
-        {(inProgress > 0 || filter.live) && (
+        {(inProgress.size > 0 || filter.live) && (
           <button
             className="onlyLive"
             aria-pressed={!!filter.live}
             onClick={() => update({ live: !filter.live })}
           >
-            진행 중 {inProgress}
+            진행 중 {inProgress.size}
           </button>
         )}
         <div className="grow" />
@@ -205,7 +207,13 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
                     {item.system_id}
                     {item.withdrawn && ' · 게시 중지'}
                     {activity.has(item.id) ? (
-                      <span className="liveLabel">실행 중</span>
+                      <span className="liveLabel">
+                        {activity.get(item.id) === 'trial'
+                          ? first
+                            ? '수행 중 · 개인 시험'
+                            : '시험 중'
+                          : '수행 중'}
+                      </span>
                     ) : first ? (
                       <span className="liveLabel">
                         {runs.length > 1
@@ -1250,7 +1258,8 @@ export default function Guide() {
   const proc = route.id ? data.byId.get(route.id) : data.byId.get(firstId) || first
   const stale = route.id && (!proc || (route.version != null && proc.version !== route.version))
   const reader = !!route.reader
-  const running93 = activity.has(proc?.id)
+  const mode93 = activity.get(proc?.id)
+  const running93 = !!mode93
   const [returnPoint, dropReturn] = useState(() => read94(canvasKey92(proc?.id, proc?.version)))
   useEffect(() => {
     clear94()
@@ -1460,7 +1469,7 @@ export default function Guide() {
               }}
             >
               <Play size={15} />
-              {running93 ? '실행 중' : startLabel}
+              {mode93 === 'trial' ? '시험 중' : running93 ? '수행 중' : startLabel}
             </button>
           </div>
         )}
