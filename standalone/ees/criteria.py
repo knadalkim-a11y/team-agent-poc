@@ -13,6 +13,9 @@ from .engine.authoring import WorkflowError, _fail, _hash, _now, _value
 from .engine.definition import _dump
 from .engine.workspace import _id, _public
 
+_MAX_ACTIVE_CRITERIA = 100
+_MAX_ACTIVE_CHARS = 4_000_000
+
 
 # A change never rewrites the first comparison. The same store backup covers all
 # revisions, including procedures which predate this optional, additive table.
@@ -366,9 +369,10 @@ def _validate(spec):
     compact = spec.model_dump(by_alias=True, exclude_unset=True)
     _public(compact)
     _guard(compact)
+    serialized = _dump(compact)
     if (
         not spec.name.strip()
-        or len(_dump(compact).encode()) > 245760
+        or len(serialized.encode()) > 245760
         or not (spec.groups.path or spec.groups.human or spec.groups.data or spec.require or spec.forbid)
         or spec.groups.data
         and not spec.data
@@ -378,7 +382,21 @@ def _validate(spec):
         or any(len(pair) != 2 for item in spec.human for pair in item.checks)
     ):
         _reject()
-    return compact
+    return compact, serialized
+
+
+def _check_capacity(db, key, criterion, serialized):
+    # Only the latest, unarchived revisions count. A replacement occupies its
+    # predecessor's slot. SQLite length(TEXT) and len(str) both count characters.
+    count, size = db.execute(
+        """SELECT count(*),coalesce(sum(length(spec)),0) FROM work_criteria
+        WHERE workflow_id=? AND (criterion_id,revision) IN (SELECT criterion_id,max(revision)
+        FROM work_criteria WHERE workflow_id=? AND criterion_id<>? GROUP BY criterion_id)
+        AND spec IS NOT NULL""",
+        (key, key, criterion),
+    ).fetchone()
+    if count >= _MAX_ACTIVE_CRITERIA or size + len(serialized) > _MAX_ACTIVE_CHARS:
+        _fail("criteria_limit", "기준의 개수나 크기가 한도에 도달했습니다. 더 쓰지 않는 기준을 정리하세요.")
 
 
 def _present(row):
@@ -452,11 +470,11 @@ async def change(work, user, request: Change):
     if request.action == "archive":
         if spec or not request.expected_revision:
             _reject()
-        new = None
+        new = serialized = None
     else:
         if not spec or spec.id != criterion:
             _reject()
-        new = _validate(spec)
+        new, serialized = _validate(spec)
     with work._db(write=True) as db:
         w = work._work_definition(db, actor, groups, key, manage=True)
         prior = db.execute(
@@ -499,16 +517,6 @@ async def change(work, user, request: Change):
             if new:
                 _update(json.loads(prior["spec"]), new, reason, definition)
         else:
-            count, size = db.execute(
-                """SELECT count(*),coalesce(sum(length(spec)),0) FROM work_criteria
-                WHERE workflow_id=? AND (criterion_id,revision) IN (SELECT criterion_id,max(revision)
-                FROM work_criteria WHERE workflow_id=? GROUP BY criterion_id) AND spec IS NOT NULL""",
-                (key, key),
-            ).fetchone()
-            if count >= 100 or size + len(_dump(new)) > 4_000_000:
-                _fail(
-                    "criteria_limit", "기준의 개수나 크기가 한도에 도달했습니다. 더 쓰지 않는 기준을 정리하세요."
-                )
             _check_scope(spec, definition)
             for a in spec.answers:
                 api = _resolve(work, db, groups, a.api, a.version, cache)
@@ -520,6 +528,8 @@ async def change(work, user, request: Change):
                 "published_version": version,
                 "hash": _hash(definition),
             }
+        if serialized is not None and (not prior or len(serialized) > len(prior["spec"])):
+            _check_capacity(db, key, criterion, serialized)
         db.execute(
             """INSERT INTO work_criteria
             (workflow_id,criterion_id,revision,actor_id,saved_at,basis,reason,spec) VALUES(?,?,?,?,?,?,?,?)""",
@@ -531,7 +541,7 @@ async def change(work, user, request: Change):
                 now,
                 _dump(basis),
                 reason,
-                _dump(new) if new else None,
+                serialized,
             ),
         )
         return {"revision": rev + 1, "basis": basis, "saved_at": now, "reason": reason, "spec": new}

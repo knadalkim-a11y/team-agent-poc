@@ -5,8 +5,9 @@ from copy import deepcopy
 
 import pytest
 
-from ees import training
+from ees import criteria, training
 from ees.app import create_app
+from ees.engine.definition import _dump
 from ees.install import backup, verify_store
 
 from .test_accounts import EMAIL, HOST, activate, add_user, client_for, send, sign_in
@@ -145,6 +146,37 @@ async def test_concurrent_writes_immutable_capture_and_archival(profile):
         await save(c, dict(body, expected_revision=3, action="archive", spec=None))
         assert (await read(c, body))["items"] == []
         await save(c, body, 404)
+
+
+async def test_capacity_counts_only_live_revisions_and_includes_edits(profile, monkeypatch):
+    root, pw = profile
+    app = create_app(root, HOST)
+    first = example(app.state.work)
+    second = deepcopy(first)
+    second["criterion_id"] = second["spec"]["id"] = "case-" + "b" * 24
+    third = deepcopy(first)
+    third["criterion_id"] = third["spec"]["id"] = "case-" + "c" * 24
+    monkeypatch.setattr(criteria, "_MAX_ACTIVE_CRITERIA", 2)
+    monkeypatch.setattr(criteria, "_MAX_ACTIVE_CHARS", len(_dump(first["spec"])) * 2)
+    async with client_for(app) as c:
+        await sign_in(c, EMAIL, pw)
+        await save(c, first)
+        await save(c, second)
+        first["expected_revision"] = 1
+        first["spec"]["name"] += "수정"
+        assert (await save(c, first, 400))["error"]["code"] == "criteria_limit"
+        second["expected_revision"] = 1
+        second["spec"]["name"] = "기준"
+        await save(c, second)
+        assert (await save(c, first))["revision"] == 2
+        monkeypatch.setattr(criteria, "_MAX_ACTIVE_CHARS", len(_dump(first["spec"])) * 3)
+        assert (await save(c, third, 400))["error"]["code"] == "criteria_limit"
+        await save(c, dict(first, expected_revision=2, action="archive", spec=None))
+        await save(c, third)
+        assert {item["spec"]["id"] for item in (await read(c, third))["items"]} == {
+            second["criterion_id"],
+            third["criterion_id"],
+        }
 
 
 async def test_capture_rejects_raw_documents_file_tokens_unrelated_version_and_stale_save(profile):
