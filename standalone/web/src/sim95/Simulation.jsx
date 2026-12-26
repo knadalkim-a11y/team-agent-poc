@@ -19,7 +19,7 @@ import { comparisonCache, coverageText, sections96, decision96 } from '../verify
 import { useFlow } from '../builder/Context.jsx'
 import { Inline83 } from '../Inline83.jsx'
 import { Evidence95 } from './Inspect.jsx'
-import { project95, stepName, verdictNames, board95 } from './model.js'
+import { project95, stepName, verdictNames, board95, matchesToWait } from './model.js'
 
 function Status({ value, full = true, desc }) {
   if (value === 'off') return <span className="off96">{desc || '검증 제외'}</span>
@@ -131,7 +131,7 @@ function Matrix({ result }) {
 }
 function shortStatus(result) {
   if (result.verdict !== 'match') return undefined
-  if (result.coverage.remaining.length) return '대기까지 일치'
+  if (matchesToWait(result)) return '대기까지 일치'
   const details = result.details
   if (
     details.path.verdict === 'match' &&
@@ -294,9 +294,7 @@ export default function Simulation96({
       fail('저장한 시험 범위를 찾지 못했습니다. 기준 추가로 새 상황을 시험하세요.')
     }
   }
-  const partialCount = compared.filter(
-    (c) => c.now.verdict === 'match' && c.now.coverage.remaining.length,
-  ).length
+  const partialCount = compared.filter((c) => matchesToWait(c.now)).length
   const summary96 = Object.entries(verdictNames)
     .map(([k, label]) => [k, label, compared.filter((c) => c.now.verdict === k).length])
     .filter((x) => x[2] > 0)
@@ -458,13 +456,22 @@ export default function Simulation96({
                   {then ? '게시 ' + saved.published_version + '판' : '저장 당시'}{' '}
                   <Status
                     value={then?.verdict || spec.atSave || 'unknown'}
-                    desc={then && shortStatus(then)}
+                    desc={
+                      then
+                        ? shortStatus(then)
+                        : spec.atSave === 'match' && spec.waiting
+                          ? '대기까지 일치'
+                          : undefined
+                    }
                   />
                   <ArrowRight size={13} />
                   초안 <Status value={now.verdict} desc={shortStatus(now)} />
                 </span>
               </div>
-              <p className="coverage96" data-partial={!!now.coverage.remaining.length}>
+              <p
+                className="coverage96"
+                data-partial={!!now.trace.waiting || !!now.coverage.remaining.length}
+              >
                 {coverageText(p, now)}
               </p>
               {missing && (

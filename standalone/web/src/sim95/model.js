@@ -17,6 +17,10 @@ export function origin95(p, ref) {
   const label = c?.fields.find((f) => f.key === ref.field)?.label
   return !s || !c || !label ? '출처 확인 필요' : s.no + ' ' + c.title + ' · ' + label
 }
+// Even the very last task may need a person to confirm it. The number of
+// pending successors cannot tell us whether that confirmation took place.
+export const matchesToWait = (result) => result.verdict === 'match' && !!result.trace.waiting
+
 export function board95(p, result, active, revision) {
   const jobs = Object.create(null),
     answers = Object.create(null)
@@ -67,9 +71,7 @@ export function board95(p, result, active, revision) {
       '가정 · ' +
       result.spec.name +
       '  /  ' +
-      (coverage.remaining.length && result.verdict === 'match'
-        ? '대기까지 일치'
-        : verdictNames[result.verdict]),
+      (matchesToWait(result) ? '대기까지 일치' : verdictNames[result.verdict]),
     check95: { result, revision },
   }
 }

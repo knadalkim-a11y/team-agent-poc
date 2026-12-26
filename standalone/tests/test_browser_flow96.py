@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, field, inspect, login, screenshot
+from .test_browser import ADMIN, CHROME, button, connect_plant_from_task, field, inspect, login, screenshot
 from .test_browser import app as app
 from .test_browser_flow86 import open_shift
 from .test_browser_flow91 import IO, WHOLE, inspection
@@ -281,7 +281,10 @@ def test_dark_inspection_compares_binding_then_branch_without_any_api_invocation
     page.locator(".openSim95").click()
     summary = page.locator(".sum96")
     diff = page.locator(".diff95")
-    expect(summary).to_contain_text("일치 4")
+    expect(summary).to_contain_text("일치 4 (대기까지 4)")
+    expect(page.locator(".versions95 .verdict95")).to_have_text(["대기까지 일치", "대기까지 일치"])
+    expect(page.locator(".coverage96")).to_contain_text("3.1 확인 대기까지")
+    expect(page.locator(".coverage96")).not_to_contain_text("이후")
     link = page.get_by_label("알람 조회에 전달할 값", exact=True)
     rule = page.get_by_label("알람 조회 조건", exact=True)
     link.select_option("state")
@@ -340,4 +343,49 @@ def test_shift_missing_status_and_human_choice_are_distinct_from_input_and_polic
     assert updated["spec"]["forbid"] == ["collect"]
     for k in ("atSave", "inputs", "answers", "decisions", "path", "human", "data"):
         assert updated["spec"][k] == prior["spec"][k]
+    assert not inspect(page, "graph")["runs"]
+
+
+def test_new_service_keeps_real_trials_out_of_shared_criteria(app, provider):
+    page, hits = connect_plant_from_task(app, provider)
+    assert len(hits) == 2
+    page.locator(".simulate80").click()
+    panel = page.locator(".trial81")
+    source = page.get_by_label("공장별 정비 설비 조회 시험 자료", exact=True)
+    source.select_option("pinned")
+    button(page, "전체 절차 시험")
+    expect(panel).to_contain_text("EQ-302")
+    expect(panel.get_by_role("button", name="검증 기준 만들기")).to_have_count(0)
+    button(page, "연습값으로 다시 시험")
+    expect(source).to_have_value("custom")
+    expect(page.get_by_label("공장", exact=True)).to_have_value("P01")
+    expect(page.get_by_label("설비 ID 모의 결과 1행")).not_to_have_value("EQ-302")
+    for key, value in [("설비 ID", "S-100"), ("설비명", "연습용 설비"), ("가동 상태", "정비")]:
+        field(page, key + " 모의 결과 1행", value)
+    button(page, "전체 절차 시험")
+    button(page, "검증 기준 만들기")
+    button(page, "초안과 검증 기준 저장")
+    expect(page.locator(".comparison95")).to_contain_text("일치")
+    key = next(
+        w["id"]
+        for w in inspect(page, "workspace")["workflows"]
+        if w.get("draft", {}).get("name") == "설비 인계 준비"
+    )
+    (saved,) = criteria(page, key)
+    assert "P02" not in str(saved) and "EQ-302" not in str(saved)
+    assert "P01" in str(saved) and "S-100" in str(saved)
+    assert len(hits) == 2
+    button(page, "시뮬레이션 닫고 편집으로 돌아가기")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    button(page, "전체 실행", ".bar")
+    page.get_by_label("공장", exact=True).select_option("P02")
+    button(page, "시험 실행", WHOLE)
+    expect(page.locator(WHOLE)).to_contain_text("EQ-302")
+    expect(page.locator(WHOLE).get_by_role("button", name="검증 기준 만들기")).to_have_count(0)
+    button(page, "가정값으로 다시 시험", WHOLE)
+    expect(page.get_by_label("공장", exact=True)).to_have_value("P01")
+    expect(page.get_by_label("설비 ID 모의 결과 1행")).not_to_have_value("EQ-302")
+    assert len(hits) == 3
+    assert criteria(page, key) == [saved]
     assert not inspect(page, "graph")["runs"]

@@ -1889,7 +1889,7 @@ def test_manual_registration_detects_and_pins_selected_columns(app, provider):
     assert "EQ-107" not in json.dumps(metadata)
 
 
-def test_register_from_task_keeps_workflow_and_never_pins_test_arguments(app, provider):
+def connect_plant_from_task(app, provider):
     page, server = app
     base, hits = provider
     open_76(page, server, base)
@@ -1919,6 +1919,11 @@ def test_register_from_task_keeps_workflow_and_never_pins_test_arguments(app, pr
     button(page, "작업에 연결", ".inspector79")
     expect(page.locator(".mapInner79 .chosen79")).to_contain_text("결과 2개 연결")
     expect(page.locator(".toolbar79")).to_contain_text("설비 인계 준비")
+    return page, hits
+
+
+def test_register_from_task_keeps_workflow_and_never_pins_test_arguments(app, provider):
+    page, hits = connect_plant_from_task(app, provider)
     screenshot(page, "live-linked")
     for width in (1000, 400):
         page.set_viewport_size({"width": width, "height": 840})

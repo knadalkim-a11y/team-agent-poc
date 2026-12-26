@@ -651,7 +651,7 @@ export function Trial({
           const field = c.op?.inputs.find((p) => p.name === name)
           if (field && field.in !== 'file' && Object.hasOwn(priorValues, name)) {
             form.values[src.input] = structuredClone(priorValues[name])
-            form.privateInputs = true
+            ;(form.privateInputs ??= []).push(src.input)
           }
         }
       }
@@ -672,6 +672,32 @@ export function Trial({
   const waiting = trace.waiting
   const error = errors.find((e) => !e.id || scope.keys.has(e.id))?.message || trace.issue
   const linked96 = !!initial.seed96 && !changed96
+  const privateTrial = trace.pinned || trace.steps.some((t) => forms[t.key]?.privateInputs)
+  function replacePrivateValues() {
+    const examples = formsFor(p, pick)
+    let next = forms
+    for (const job of scope.list) {
+      const form = next[job.key]
+      const pinned = Object.keys(form.calls).filter((id) => form.calls[id].source === 'pinned')
+      if (!form.privateInputs && !pinned.length) continue
+      // Preserve unrelated manual assumptions and edited response rows.
+      const clean = { privateInputs: false, previews: {} }
+      if (form.privateInputs) {
+        clean.values = { ...form.values }
+        for (const field of form.privateInputs) clean.values[field] = examples[job.key].values[field]
+      }
+      if (pinned.length) {
+        clean.calls = { ...form.calls }
+        for (const id of pinned) clean.calls[id] = examples[job.key].calls[id]
+      }
+      next = updateTrialForms(p, scope, next, job, clean)
+    }
+    reset()
+    set(next)
+    change96(true)
+    assume96({})
+    approve({})
+  }
   function rule96() {
     try {
       const proposal = propose96(p, pick, forms, approved, trace)
@@ -1054,15 +1080,30 @@ export function Trial({
             </div>
             {save96 && (
               <div className="saveTrial96">
-                <button type="button" onClick={rule96}>
-                  <BookmarkPlus size={16} />
-                  검증 기준 만들기
-                </button>
-                <small>
-                  {waiting
-                    ? '현재 확인 대기까지 저장할 수 있어요.'
-                    : '절차를 바꾼 뒤 같은 상황으로 비교합니다.'}
-                </small>
+                {privateTrial ? (
+                  <>
+                    <button type="button" onClick={replacePrivateValues}>
+                      <RotateCcw size={16} />
+                      연습값으로 다시 시험
+                    </button>
+                    <small>
+                      최근 시험 조회의 입력과 응답은 공유하지 않습니다. 연습값으로 바꾸고 담당자 확인을
+                      다시 정하세요.
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={rule96}>
+                      <BookmarkPlus size={16} />
+                      검증 기준 만들기
+                    </button>
+                    <small>
+                      {waiting
+                        ? '현재 확인 대기까지 저장할 수 있어요.'
+                        : '절차를 바꾼 뒤 같은 상황으로 비교합니다.'}
+                    </small>
+                  </>
+                )}
                 {problem96 && (
                   <p className="error96" role="alert">
                     {problem96}
