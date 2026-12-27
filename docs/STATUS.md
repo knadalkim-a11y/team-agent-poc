@@ -97,7 +97,7 @@
 
 ## 최근 점검
 
-2026-12-26 [96번](../evals/standalone-96-20261226.md#workspace-96)에서 검증 기준과 첫 차이, 실행 설명 중 입력과 결과 확인을 시험했다. 직전 main의 합성 DB와 백업을 각각 열어 기존 업무 테이블 31개와 계정 테이블 4개의 내용이 동일하고 멈춘 회차가 이어지는 것을 확인했다. 이전 근거는 [91번 입출력](../evals/standalone-91-20261224.md#workspace-91) · [86번 인계](../evals/standalone-86-20261223.md#workspace-86) · [81번 편집](../evals/standalone-81-20261222.md) · [78번 분기·파일](../evals/standalone-78-20261222.md) · [76번 API](../evals/standalone-76-20261221.md) · [71번 등록](../evals/standalone-71-20261220.md#workspace-starters)과 [게시](../evals/standalone-71-20261220.md#procedure-flow) · [63번 이관·복구](../evals/standalone-63-20261217.md)에 있다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)과 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)는 합성 시험이다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
+2026-12-27 [96번 성능과 동작 보존](../evals/standalone-96-performance-20261227.md#workspace-96-performance)을 로컬에서 확인했다. 40단계 편집·전환, CSS 크기, 복잡도와 JS 줄 커버리지 목표를 통과했다. [기존 96번](../evals/standalone-96-20261226.md#workspace-96)의 시험용 원본과 백업에서 업무 32개·계정 4개 테이블의 내용이 같고 진행 중인 회차가 이어졌다. 사내 PC에서는 측정하지 않았다. 이전 근거는 [91번 입출력](../evals/standalone-91-20261224.md#workspace-91) · [86번 인계](../evals/standalone-86-20261223.md#workspace-86) · [81번 편집](../evals/standalone-81-20261222.md) · [78번 분기·파일](../evals/standalone-78-20261222.md) · [76번 API](../evals/standalone-76-20261221.md) · [71번 등록](../evals/standalone-71-20261220.md#workspace-starters)과 [게시](../evals/standalone-71-20261220.md#procedure-flow) · [63번 이관·복구](../evals/standalone-63-20261217.md)에 있다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)과 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)는 합성 시험이다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
 
 ## 목표별 구현 현황
 
