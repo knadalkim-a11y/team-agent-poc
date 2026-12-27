@@ -172,7 +172,7 @@
 | 작업 흐름 | 첫 화면은 등록된 작업을 위에서 아래로 읽는다. 선택하면 상세 버튼과 오른쪽 필드 연결만 더한다. 휠, 끌기, 터치, 방향키와 넓게 보기를 지원한다. 절차 본문이 540px보다 좁으면 절차 구성을 버튼으로 연다. |
 | 상세와 더보기 | 상세에서 API와 선행 작업, 입력·출력을 확인한다. 모의 값이 있던 자리는 제품의 권한 범위에서 필드 이름·경로만 보인다. 실제 값은 실행 기록에서 확인한다. 더보기에서 GSOP, 기록, 표, 등록·관리 기능을 연다. |
 
-[입력·상태·권한 규칙](../../../specs/workflow-knowledge.md#procedure-flow) · [단계와 작업](../../../../standalone/web/src/Guide.jsx) · [세로 흐름](../../../../standalone/web/src/TaskFlow.jsx) · [연결과 배치](../../../../standalone/web/src/taskLinks.js)
+[입력·상태·권한 규칙](../../../specs/workflow-knowledge.md#procedure-flow) · [단계와 작업](../../../../standalone/web/src/features/procedures/Guide.jsx) · [세로 흐름](../../../../standalone/web/src/features/procedures/TaskFlow.jsx) · [연결과 배치](../../../../standalone/web/src/features/procedures/taskLinks.js)
 
 <a id="workspace-starters"></a>
 

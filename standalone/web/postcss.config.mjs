@@ -14,7 +14,7 @@ function family(r, g, b) {
   if (g - r > 2.85 * (b - g)) return 'teal'
   return 'blue'
 }
-export function ink92(literal, role) {
+export function themeInk(literal, role) {
   const raw =
     literal === 'white' ? 'ffffff' : literal === 'black' ? '000000' : literal.slice(1).toLowerCase()
   const rgb = raw.length <= 4 ? [...raw].map((n) => n + n).join('') : raw
@@ -148,16 +148,21 @@ function role(prop) {
     return 'ink'
   return 'other'
 }
-// Convert legacy declarations in the bundle once. Keep normal CSS fallbacks and native SVG/currentColor.
+// These styles include their own theme rules. A second conversion changes their colours.
+const themed = [
+  '/app/overrides.css',
+  '/shared/dataflow/progress.css',
+  '/features/procedures/layout.css',
+  '/features/simulation/playback.css',
+  '/features/simulation/criteria.css',
+]
 function convert(rules, { postcss }) {
   const file = rules.source?.input?.file?.replaceAll('\\', '/')
   if (
     !file ||
     !file.includes('/src/') ||
     file.includes('/node_modules/') ||
-    /\/(workspace92\/overrides|flow93\/design|workspace94\/layout|sim95\/style|verify96\/style)\.css$/.test(
-      file,
-    )
+    themed.some((path) => file.endsWith(path))
   )
     return
   const shades = new Map()
@@ -170,7 +175,7 @@ function convert(rules, { postcss }) {
     const familyRole = role(prop)
     const change = (str, r) =>
       str.replace(literal, (t) => {
-        const mapped = ink92(t.toLowerCase(), r)
+        const mapped = themeInk(t.toLowerCase(), r)
         if (!shades.has(mapped)) shades.set(mapped, '--ink-' + mapped.slice(1))
         return 'var(' + shades.get(mapped) + ',' + t + ')'
       })

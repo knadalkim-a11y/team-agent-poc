@@ -95,7 +95,7 @@
 
 [이전 목업](evals/workflow-usability-20261223.md#mock-82)에서는 설비 ID에 가동 상태 `이상`을 넣어도 모의 API가 `E104`를 반환했습니다. 결과만 보면 오류를 놓치기 쉽습니다.
 
-[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/io91/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
+[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/shared/dataflow/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
 
 <details>
 <summary><strong>절차 편집 화면과 값 전달 규칙</strong></summary>
@@ -104,7 +104,7 @@
 
 **작업 순서와 데이터 전달은 따로 정합니다.** 알람 조회에는 설비 ID `EQ-0007`을 보냅니다. 조회 결과로 알람 코드, 심각도, 발생 횟수가 돌아오지만 조치 방법을 찾는 데는 코드 `E104`만 넘깁니다. 여기서 확인한 범위는 출처 추적이며, 잘못된 입력을 자동으로 차단하는지는 별도 검증이 필요합니다.
 
-[전달 규칙 테스트](standalone/web/tests/flow91.test.mjs#L63-L107) · [제품 실행 규칙](docs/specs/workflow-knowledge.md#workflow-91)
+[전달 규칙 테스트](standalone/web/tests/dataflow.test.mjs#L63-L107) · [제품 실행 규칙](docs/specs/workflow-knowledge.md#workflow-91)
 
 </details>
 
@@ -394,13 +394,13 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 ### 코드와 배포 원본 찾기
 
-현재 EES Workflow는 [standalone/](standalone/README.md)에서 빌드합니다. 화면을 수정할 때는 [React 진입점](standalone/web/src/main.tsx)과 [메뉴 연결](standalone/web/src/index.jsx)에서 시작하세요.
+현재 EES Workflow는 [standalone/](standalone/README.md)에서 빌드합니다. 화면을 수정할 때는 [React 진입점](standalone/web/src/main.tsx)과 [메뉴 연결](standalone/web/src/app/Workspace.jsx)에서 시작하세요.
 
 | 변경할 곳 | 먼저 읽을 원본 |
 |---|---|
-| 업무 지도·절차·도구·실행 기록 | [주소](standalone/web/src/routes.js) · [업무 지도](standalone/web/src/Atlas.jsx) · [업무 절차](standalone/web/src/Guide.jsx) · [도구](standalone/web/src/Tools.jsx) · [기록](standalone/web/src/Records.jsx) |
-| 절차 편집과 검증 | [편집](standalone/web/src/Studio.jsx) · [시험](standalone/web/src/workbench/Trial.jsx) · [시뮬레이션](standalone/web/src/sim95/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
-| API 등록·연결·수행 | [등록](standalone/web/src/ToolForm.jsx) · [연결 규칙](standalone/web/src/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
+| 업무 지도·절차·도구·실행 기록 | [주소](standalone/web/src/app/routes.js) · [업무 지도](standalone/web/src/features/knowledge/Atlas.jsx) · [업무 절차](standalone/web/src/features/procedures/Guide.jsx) · [도구](standalone/web/src/features/tools/Tools.jsx) · [기록](standalone/web/src/features/history/Records.jsx) |
+| 절차 편집과 검증 | [편집](standalone/web/src/features/builder/Studio.jsx) · [시험](standalone/web/src/features/simulation/Trial.jsx) · [시뮬레이션](standalone/web/src/features/simulation/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
+| API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/features/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
 | 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [회차와 판정](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
 | 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
 | 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |

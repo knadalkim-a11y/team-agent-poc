@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { hrefFor, lessons, parseLocation } from '../src/routes.js'
-import { updateConnections, catalogForEditor, issuesFor } from '../src/connections/author.js'
-import { argumentsFor, rowsFromExample } from '../src/connections/preview.js'
-import { connectionSummary, screened, withLinks } from '../src/connections/plan.js'
-import { indexGraph } from '../src/model.js'
-import { selectedSystems } from '../src/connections/scope.js'
+import { hrefFor, lessons, parseLocation } from '../src/app/routes.js'
+import {
+  updateConnections,
+  catalogForEditor,
+  issuesFor,
+} from '../src/features/builder/editConnections.js'
+import { argumentsFor, rowsFromExample } from '../src/features/connections/preview.js'
+import { connectionSummary, screened, withLinks } from '../src/features/connections/plan.js'
+import { indexGraph } from '../src/features/procedures/model.js'
+import { selectedSystems } from '../src/features/procedures/systems.js'
 
 test('training deep links contain only the allowlisted lesson, never work keys or choices', () => {
   for (const view of lessons) {

@@ -11,9 +11,9 @@ import {
   newLink,
   connName,
   connectionSummary,
-  sourcesFor,
+  connectionRows,
   withLinks,
-} from '../../../../../standalone/web/src/connections/plan.js'
+} from '../../../../../standalone/web/src/features/connections/plan.js'
 import { project, columns, uid } from './schema.mjs'
 import { starterApis, latest } from './examples.mjs'
 export const compactSteps = (steps) => steps.map(({ job, number }) => ({ node: job, no: number }))
@@ -126,8 +126,8 @@ export function promptFields(node, catalog) {
   )
 }
 export function runLinked({ job, previous, catalog, fail, skip, bindings, sampleCall, requestRows }) {
-  const prior = compactSteps(previous)
-  const problem = firstIssue(job, catalog, prior)
+  const calls = connectionRows([...compactSteps(previous), { node: job }], catalog).at(-1)
+  const problem = firstIssue(calls)
   if (problem) throw Error(problem)
   const sourceMap = new Map()
   for (const prev of previous)
@@ -138,11 +138,9 @@ export function runLinked({ job, previous, catalog, fail, skip, bindings, sample
     fields = [],
     blocked = false,
     pending = false
-  for (const [index, link] of linksOf(job).entries()) {
-    const op = pin(catalog, link),
-      api = op.fixture,
+  for (const { link, op, sources } of calls) {
+    const api = op.fixture,
       all = project(api)
-    const sources = sourcesFor(prior, job, index, catalog)
     const title = connName(link, op)
     fields = columns(api).filter((f) => link.outputs.includes(f.key))
     const branch = {

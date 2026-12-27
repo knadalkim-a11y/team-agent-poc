@@ -1,5 +1,5 @@
 import test from 'node:test'
-import { priorValue84, liveValue84, planRequests84, validate84 } from '../src/unit84.js'
+import { priorValue, liveValue, planRequests, validateScope } from '../src/features/execution/scope.js'
 import assert from 'node:assert/strict'
 import {
   buildTransfer,
@@ -9,7 +9,7 @@ import {
   routedUsage,
   sampleScope,
   selectedFor,
-} from '../src/impact.js'
+} from '../src/features/execution/impact.js'
 
 function inspection() {
   const example = [
@@ -128,31 +128,31 @@ test('직전 실수행과 현재 회차의 값은 같은 분기 선별을 따르
     name: '설비',
   }
   Object.assign(run, { status: 'open', can_write: true })
-  const rows = liveValue84(field, run)
+  const rows = liveValue(field, run)
   assert.deepEqual(rows.value, [
     { line: 1, values: { id: 'A' } },
     { line: 2, values: { id: 'A' } },
   ])
   assert.match(rows.label, /3건 중 조건에 맞는 2건/)
-  assert.equal(validate84({ fields: [field] }, { devices: rows.value }), '')
-  assert.match(validate84({ fields: [field] }, { devices: [{ values: { id: '' } }] }), /모든 행/)
-  assert.equal(liveValue84({ ...field, type: 'files' }, run), null)
-  assert.equal(priorValue84(field, { run }), null)
+  assert.equal(validateScope({ fields: [field] }, { devices: rows.value }), '')
+  assert.match(validateScope({ fields: [field] }, { devices: [{ values: { id: '' } }] }), /모든 행/)
+  assert.equal(liveValue({ ...field, type: 'files' }, run), null)
+  assert.equal(priorValue(field, { run }), null)
   run.status = 'completed'
-  assert.equal(liveValue84(field, run), null)
+  assert.equal(liveValue(field, run), null)
   const batch = { ...field, sourceMode: 'batch' }
-  assert.deepEqual(priorValue84(batch, { run }).value, ['A', 'A'])
-  assert.equal(priorValue84({ ...field, sourceMode: 'one' }, { run }), null)
-  assert.equal(priorValue84(field, { run: { ...run, trial: true } }), null)
-  const requests = planRequests84(run, 'check', link, op, (ref) => selectedFor(run, 'check', ref), 100)
+  assert.deepEqual(priorValue(batch, { run }).value, ['A', 'A'])
+  assert.equal(priorValue({ ...field, sourceMode: 'one' }, { run }), null)
+  assert.equal(priorValue(field, { run: { ...run, trial: true } }), null)
+  const requests = planRequests(run, 'check', link, op, (ref) => selectedFor(run, 'check', ref), 100)
   assert.deepEqual(
     requests.map((r) => r.values),
     [{ id: 'A' }],
   )
-  assert.throws(() => planRequests84(run, 'check', link, op, () => null, 100), /가져올 결과/)
+  assert.throws(() => planRequests(run, 'check', link, op, () => null, 100), /가져올 결과/)
   connection.items[0].row.code = ''
-  assert.equal(priorValue84(field, { run }), null)
-  assert.equal(priorValue84(batch, { run }), null)
+  assert.equal(priorValue(field, { run }), null)
+  assert.equal(priorValue(batch, { run }), null)
   run.inputs.devices = 0
-  assert.equal(priorValue84({ ...field, shared: true }, { run }).value, 0)
+  assert.equal(priorValue({ ...field, shared: true }, { run }).value, 0)
 })

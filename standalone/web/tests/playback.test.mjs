@@ -1,10 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { completed93, marks93, now93, readable93 } from '../src/flow93/model.js'
-import { assumed95, reported95, archived95, pace95 } from '../src/sim95/narrative.js'
-import { jobState, settled, apiStatus, jobNote } from '../src/builder/jobStatus.js'
-import { trialBoard, trialStatus } from '../src/workbench/trialBoard.js'
-import { makeKey } from '../src/connections/plan.js'
+import {
+  completedSteps,
+  executionMarks,
+  currentProgress,
+  readableCalls,
+} from '../src/shared/dataflow/progress.js'
+import {
+  simulationNarrative,
+  runNarrative,
+  archivedNarrative,
+  playbackDelay,
+} from '../src/features/simulation/narrative.js'
+import { jobState, settled, apiStatus, jobNote } from '../src/features/graph/jobStatus.js'
+import { trialBoard, trialStatus } from '../src/features/simulation/trialBoard.js'
+import { makeKey } from '../src/features/connections/plan.js'
 
 function view() {
   const steps = ['lookup', 'normal', 'review', 'end'].map((key, index) => ({
@@ -54,33 +64,33 @@ function active() {
 test('재시도 전 기록과 범위 밖 작업을 제외하고 현재 확인을 기다리는 위치까지만 표시한다', () => {
   const unit = active()
   const saved = structuredClone(unit)
-  const beats = reported95(unit)
+  const beats = runNarrative(unit)
   assert.deepEqual(
     beats.map((b) => b.detail),
     ['설비 A → 상태 이상', '이상 → 1.3 review', '담당자가 근거를 남길 차례입니다.'],
   )
   assert.deepEqual(
-    [...marks93(unit.display)].map(([id, m]) => [id, m.state]),
+    [...executionMarks(unit.display)].map(([id, m]) => [id, m.state]),
     [
       ['lookup', 'done'],
       ['review', 'waiting'],
     ],
   )
-  assert.equal(now93(unit).status, '확인 대기')
+  assert.equal(currentProgress(unit).status, '확인 대기')
   assert.deepEqual(unit, saved)
   unit.motion = { call: { key: 'review' } }
-  assert.equal(reported95(unit).length, 2)
-  assert.equal(marks93(unit.display, unit.motion).get('review').running, true)
-  assert.equal(now93(unit).job.key, 'review')
+  assert.equal(runNarrative(unit).length, 2)
+  assert.equal(executionMarks(unit.display, unit.motion).get('review').running, true)
+  assert.equal(currentProgress(unit).job.key, 'review')
   delete unit.motion
   unit.display.waiting = false
   unit.display.inputKey = 'review'
-  assert.match(reported95(unit).at(-1).detail, /입력/)
-  assert.equal(now93(unit).status, '입력 대기')
+  assert.match(runNarrative(unit).at(-1).detail, /입력/)
+  assert.equal(currentProgress(unit).status, '입력 대기')
   unit.display.run.status = 'cancelled'
-  assert.equal(marks93(unit.display).size, 0)
-  assert.deepEqual(reported95(unit), [])
-  assert.equal(now93(unit).status, '취소')
+  assert.equal(executionMarks(unit.display).size, 0)
+  assert.deepEqual(runNarrative(unit), [])
+  assert.equal(currentProgress(unit).status, '취소')
 })
 
 test('입출력 확인은 열람 가능한 두 호출이 모두 완료된 경우에만 연결을 따라간다', () => {
@@ -93,22 +103,22 @@ test('입출력 확인은 열람 가능한 두 호출이 모두 완료된 경우
     { ...a, id: 's', actual: { status: 'skipped' } },
     { ...a, id: 'b', actual: null },
   ]
-  const calls = completed93(pending)
+  const calls = completedSteps(pending)
   assert.deepEqual(calls, [a])
   const transfer = { link: { origin: 'c', dest: 'b' } }
-  assert.equal(readable93(calls, transfer), false)
-  assert.equal(readable93(calls, { id: 'c' }), true)
-  assert.equal(readable93(calls, { job: 'review' }), false)
-  assert.equal(readable93([], null), false)
-  unit.completed = completed93([...pending, second])
-  assert.equal(readable93(unit.completed, transfer), true)
-  const beats = reported95(unit)
+  assert.equal(readableCalls(calls, transfer), false)
+  assert.equal(readableCalls(calls, { id: 'c' }), true)
+  assert.equal(readableCalls(calls, { job: 'review' }), false)
+  assert.equal(readableCalls([], null), false)
+  unit.completed = completedSteps([...pending, second])
+  assert.equal(readableCalls(unit.completed, transfer), true)
+  const beats = runNarrative(unit)
   assert.equal(beats.filter((b) => b.api).length, 2)
   assert.equal(beats[2].detail, '설비 A → 조회 실패')
   assert.equal(beats[2].tone, 'warning')
   unit.display.example90 = true
-  assert.deepEqual(reported95(unit), [])
-  assert.equal(now93(unit), null)
+  assert.deepEqual(runNarrative(unit), [])
+  assert.equal(currentProgress(unit), null)
 })
 
 test('단독 호출은 경로 이동이 없어도 한 번 표시하고 미확인 종료는 경로를 이어 그리지 않는다', () => {
@@ -118,22 +128,22 @@ test('단독 호출은 경로 이동이 없어도 한 번 표시하고 미확인
   unit.display.waiting = false
   unit.display.trial = true
   run.status = 'completed'
-  assert.equal(reported95(unit).length, 1)
-  assert.equal(now93(unit).status, '시험 완료')
+  assert.equal(runNarrative(unit).length, 1)
+  assert.equal(currentProgress(unit).status, '시험 완료')
   run.path.receipts = [
     { job_id: 'lookup', via: 'api' },
     { job_id: 'lookup', via: 'empty', problem: '결과 없음' },
     { job_id: 'review', incomplete: true, reason: '근거 부족', to: 'lookup' },
   ]
   assert.deepEqual(
-    reported95(unit).map((b) => b.detail),
+    runNarrative(unit).map((b) => b.detail),
     ['설비 A → 상태 이상', '확인 결과 기록', '근거 부족'],
   )
-  const marks = marks93(unit.display)
+  const marks = executionMarks(unit.display)
   assert.equal(marks.get('lookup').state, 'empty')
   assert.equal(marks.get('review').label, '미확인')
   run.outcome = { state: 'incomplete' }
-  assert.equal(now93(unit).status, '미확인')
+  assert.equal(currentProgress(unit).status, '미확인')
 })
 
 test('시뮬레이션은 차이가 난 호출에서 멈추며 뒤 API의 응답을 노출하지 않는다', () => {
@@ -151,26 +161,32 @@ test('시뮬레이션은 차이가 난 호출에서 멈추며 뒤 API의 응답�
     edge: { to: 'review', text: '이상' },
   }
   const trace = { steps: [step, { key: 'review', calls: [], wait: true }] }
-  const issue = assumed95(p, { trace, at: 'lookup', api: 'get', verdict: 'miss', reason: '경로 변경' })
+  const issue = simulationNarrative(p, {
+    trace,
+    at: 'lookup',
+    api: 'get',
+    verdict: 'miss',
+    reason: '경로 변경',
+  })
   assert.deepEqual(
     issue.map((b) => b.detail),
     ['설비 A → 토큰 숨김', '경로 변경'],
   )
   assert.equal(issue.at(-1).stop, true)
   step.calls = [first]
-  assert.equal(assumed95(p, { trace }).at(-1).tone, 'wait')
+  assert.equal(simulationNarrative(p, { trace }).at(-1).tone, 'wait')
   Object.assign(trace.steps[1], { checked: true, edge: { text: '확인 불가' } })
-  assert.match(assumed95(p, { trace }).at(-1).detail, /미점검/)
+  assert.match(simulationNarrative(p, { trace }).at(-1).detail, /미점검/)
   trace.steps[1].edge = { to: 'end' }
   trace.steps.push({ key: 'end', calls: [] })
   assert.deepEqual(
-    assumed95(p, { trace })
+    simulationNarrative(p, { trace })
       .slice(-2)
       .map((x) => x.detail),
     ['담당자 확인을 가정 → 1.4 end', '여기서 종료'],
   )
-  assert.equal(pace95({ title: '조회', detail: '완료' }), 3200)
-  assert.equal(pace95({ title: '조회', detail: '가'.repeat(100) }, 2), 3100)
+  assert.equal(playbackDelay({ title: '조회', detail: '완료' }), 3200)
+  assert.equal(playbackDelay({ title: '조회', detail: '가'.repeat(100) }, 2), 3100)
 })
 
 test('과거 기록은 당시에 저장한 요청과 응답만 설명하고 시도 불일치나 열람 제한이 있으면 재생하지 않는다', () => {
@@ -197,20 +213,20 @@ test('과거 기록은 당시에 저장한 요청과 응답만 설명하고 시�
     ],
   }
   assert.deepEqual(
-    archived95(record).map((x) => x.detail),
+    archivedNarrative(record).map((x) => x.detail),
     ['번호 A → 값 0', '정상 → 2 검토', '확인 기록을 남겼습니다.'],
   )
   output.requests.push({ values: { id: 'B' } })
   output.status = 'failed'
   record.receipts[1].incomplete = true
-  const beats = archived95(record)
+  const beats = archivedNarrative(record)
   assert.equal(beats[0].detail, '2건 입력 → 조회 실패')
   assert.equal(beats[2].tone, 'warning')
   record.attempts[1].restricted = true
-  assert.deepEqual(archived95(record), [])
+  assert.deepEqual(archivedNarrative(record), [])
   record.attempts[1] = { id: 'y', job_id: 'a' }
-  assert.deepEqual(archived95(record), [])
-  assert.deepEqual(archived95({ ...record, status: 'open' }), [])
+  assert.deepEqual(archivedNarrative(record), [])
+  assert.deepEqual(archivedNarrative({ ...record, status: 'open' }), [])
 })
 
 test('시험 준비, 경로 건너뜀, 확인 대기와 단일 API 완료를 작업 완료와 구별한다', () => {

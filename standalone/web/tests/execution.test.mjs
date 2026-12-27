@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { taskReview, decisionState, reviewReminder } from '../src/taskReview.js'
-import { appendNode, blank, outline } from '../src/actions.js'
-import { runSelection, loadPublication, resumePacket, presentRecord, presentRun } from '../src/run86.js'
-import { openPlan84, calls84 } from '../src/unit84.js'
-import { restoreWhole, pendingFields } from '../src/graph89/whole.js'
+import { taskReview, decisionState, reviewReminder } from '../src/features/execution/taskReview.js'
+import { appendNode, blank, outline } from '../src/features/procedures/actions.js'
+import {
+  runSelection,
+  loadPublication,
+  resumePacket,
+  presentRecord,
+  presentRun,
+} from '../src/features/execution/session.js'
+import { openPlan, callsForRun } from '../src/features/execution/scope.js'
+import { restoreWhole, pendingFields } from '../src/features/execution/procedureRun.js'
 
 function fixture() {
   const definition = blank('EMS')
@@ -37,7 +43,7 @@ function fixture() {
     jobs,
     stages: [{ jobs }],
   }
-  const base = { p: openPlan84(definition, [op]), proc, supported: true, revision: 5 }
+  const base = { p: openPlan(definition, [op]), proc, supported: true, revision: 5 }
   const cmd = { pick: { key: first.id, kind: 'all' }, workflow_id: proc.id, version: 2, inputs: {} }
   const run = {
     id: 'r',
@@ -238,7 +244,7 @@ test('기록의 근거와 입력 출처는 같은 회차와 허용된 시도에�
   assert.equal(run.path.receipts[1].problem, undefined)
   assert.equal(run.path.receipts[1].unresolved, true)
   assert.deepEqual(
-    calls84(run).map((c) => c.attempt),
+    callsForRun(run).map((c) => c.attempt),
     ['a'],
   )
   const record = {
@@ -288,15 +294,15 @@ test('담당자 판정은 현재 시도의 보류 항목을 복원하고 확인 
     current.judgments.map((j) => j.label),
     ['정상', '조치 요청', '판정 보류', '확인 불가'],
   )
-  assert.deepEqual(current.checked83, ['a'])
+  assert.deepEqual(current.checkedSteps, ['a'])
   assert.equal(current.remainingChecks, 1)
   assert.equal(review('1').holds, false)
   assert.equal(review('2').holds, true)
-  assert.deepEqual(review('1', { a: false, b: true }).checked83, ['b'])
+  assert.deepEqual(review('1', { a: false, b: true }).checkedSteps, ['b'])
   assert.equal(review('3').requireProof, true)
   assert.deepEqual(run, original)
   job.status = 'completed'
-  assert.deepEqual(review('0', { b: true }).checked83, ['a'])
+  assert.deepEqual(review('0', { b: true }).checkedSteps, ['a'])
 })
 
 test('확인에 필요한 근거는 연결된 응답, 빈 값 정책, 사용자 정의 판정을 따른다', () => {
