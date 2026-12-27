@@ -12,8 +12,7 @@ import json
 from . import training
 from .engine.api_catalog import normalize
 from .engine.authoring import WorkflowError, _hash, _now
-from .engine.definition import _dump
-from .engine.workspace import _public
+from .engine.definition import _dump, _public
 from .storage import SetupError
 
 # A non-login author for the fixed installation data. No account or grant is created.

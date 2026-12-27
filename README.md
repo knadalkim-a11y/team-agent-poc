@@ -402,11 +402,14 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | 절차 편집과 검증 | [편집](standalone/web/src/features/builder/Studio.jsx) · [시험](standalone/web/src/features/simulation/Trial.jsx) · [시뮬레이션](standalone/web/src/features/simulation/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
 | 편집·시험·수행에 공통인 규칙 | [분기와 합류](standalone/web/src/domain/graph/routing.js) · [입력과 행 매핑](standalone/web/src/domain/graph/requestPlan.js) · [호출 계획](standalone/web/src/domain/graph/connectionPlan.js) |
 | API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/domain/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
-| 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [회차와 판정](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
+| 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [권한·트랜잭션](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
+| 서버에서 처리하는 업무 규칙 | [절차와 입력 검증](standalone/ees/engine/validation.py) · [절차 저장·게시](standalone/ees/engine/workflow_commands.py) · [실행과 변경](standalone/ees/engine/run_commands.py) · [사람의 판정](standalone/ees/engine/reviews.py) · [조회 결과 구성](standalone/ees/engine/views.py) |
 | 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
 | 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |
 
 [화면별 기능](standalone/web/src/features/)과 [공통 UI](standalone/web/src/shared/)에서 [업무 규칙](standalone/web/src/domain/)을 가져옵니다. 업무 규칙은 화면이나 네트워크에 의존하지 않습니다.
+
+서버의 절차·회차 변경은 `workspace_command`가 같은 트랜잭션에서 처리합니다. 작업별 처리 함수가 요청을 따로 저장하거나 커밋하지 않습니다. 저장 직후의 응답과 다시 열 때의 조회는 같은 `views.py`에서 권한에 맞춰 구성합니다.
 
 <details>
 <summary>이전 Native 제품의 원본과 복구 경로</summary>

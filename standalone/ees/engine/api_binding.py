@@ -429,7 +429,7 @@ def apply_api_repairs(service, db, actor, groups, old, new, repairs):
                 auto = set(node["api_generated_deps"])
                 node["deps"] = [dep for dep in node.get("deps", []) if dep not in auto or dep in used]
                 node["api_generated_deps"] = [dep for dep in node["api_generated_deps"] if dep in used]
-        from .workspace import definition_check
+        from .validation import definition_check
 
         errs, _ = definition_check(definition, False)
         if not errs:

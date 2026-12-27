@@ -18,8 +18,7 @@ from .accounts import (
     validate_password,
 )
 from .engine.authoring import _hash, _now
-from .engine.definition import SYSTEMS
-from .engine.workspace import ROLES
+from .engine.definition import ROLES, SYSTEMS
 from .storage import tables, transaction
 
 AVAILABLE = (*SYSTEMS, "COMMON")

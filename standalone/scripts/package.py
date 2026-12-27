@@ -40,7 +40,11 @@ MODULES = (
     "engine/operations",
     "engine/reviews",
     "engine/routing",
+    "engine/run_commands",
     "engine/tables",
+    "engine/validation",
+    "engine/views",
+    "engine/workflow_commands",
     "engine/workspace",
 )
 LICENSES = (

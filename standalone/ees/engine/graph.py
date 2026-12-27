@@ -10,11 +10,11 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from .. import training
-from . import routing
+from . import routing, views
 from .authoring import WorkflowError, _value
 from .connections import source_key
-from .definition import SYSTEMS
-from .workspace import TERMINAL, human_check_items
+from .definition import SYSTEMS, TERMINAL
+from .validation import human_check_items
 
 
 def _pick(obj, *keys):
@@ -310,7 +310,7 @@ class _Graph:
             "SELECT job_id,status,current_attempt FROM work_jobs WHERE run_id=?", (run_id,)
         ):
             jobs[state["job_id"]].update(_pick(state, "status", "current_attempt"))
-        attempts = self.service._work_view_attempts(self.db, self.actor, run_id, evidence_access)
+        attempts = views.attempts_by_id(self.service, self.db, self.actor, run_id, evidence_access)
         timeline = []
         for attempt in attempts.values():
             job = jobs[attempt["job_id"]]

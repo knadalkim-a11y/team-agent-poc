@@ -32,3 +32,9 @@ def _now():
 
 def _fail(code, message):
     raise WorkflowError(code, message)
+
+
+def _revision(body, current):
+    expected = body.get("expected_revision")
+    if isinstance(expected, bool) or not isinstance(expected, int) or expected != current:
+        _fail("revision_conflict", "다른 변경이 있습니다. 최신 내용을 다시 확인해 주세요.")

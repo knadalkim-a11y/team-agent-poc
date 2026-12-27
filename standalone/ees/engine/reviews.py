@@ -6,9 +6,15 @@ Only the relevant, still visible events are included in a client's timeline.
 """
 
 import json
+from uuid import uuid4
 
-from .authoring import _fail, _now, _value
-from .definition import _dump
+from .authoring import _fail, _now, _revision, _value
+from .definition import _dump, _id, _is_try
+
+
+def requires_graph_review(job):
+    """These settings require a recorded verification, not a legacy approval."""
+    return job.get("route", {}).get("judge") or job.get("review_source", {}).get("whenMissing") == "note"
 
 
 def lookup_empty(node, result):
@@ -141,7 +147,8 @@ def record(service, db, actor, groups, run, job, node, body, options, allowed):
         # Use the existing evidence validation and immutable per-item rows.
         items = ids if human and not gap and ids and node.get("result_block") == "checklist" else ["job"]
         for item in items:
-            service._work_decide(
+            decide(
+                service,
                 db,
                 actor,
                 run,
@@ -189,3 +196,209 @@ def present(run, jobs, attempts):
         for decision in job["decisions"]:
             if attempts.get(decision["attempt_id"], {}).get("evidence_access"):
                 decision["note"] = ""
+
+
+def decide(service, db, actor, run, job, node, body, *, graph_review=False):
+    if not graph_review and requires_graph_review(node):
+        _fail("review_required", "담당자 확인에서 근거와 판정을 함께 기록하세요.")
+    if not job["current_attempt"]:
+        _fail("result_revision_conflict", "현재 결과를 다시 확인한 뒤 판정해 주세요.")
+    attempt = db.execute("SELECT * FROM work_attempts WHERE id=?", (job["current_attempt"],)).fetchone()
+    # Rule 10 of mock 21: a verdict in a try can be changed in place. Real
+    # decisions stay append-only evidence.
+    trying = _is_try(run)
+    if (
+        job["status"] == "completed"
+        and not trying
+        and db.execute("SELECT 1 FROM work_decisions WHERE attempt_id=?", (attempt["id"],)).fetchone()
+    ):
+        _fail("decision_conflict", "이미 확정한 판정입니다. 새 근거 없이 변경할 수 없습니다.")
+    if node.get("result_block") == "change_request":
+        external = db.execute(
+            "SELECT data FROM work_external_requests WHERE run_id=? AND job_id=? AND state='effect_verified'",
+            (run["id"], job["job_id"]),
+        ).fetchall()
+        verified = any(
+            (record := json.loads(item["data"])).get("attempt_id") == attempt["id"]
+            and record.get("reported_complete") is True
+            and record.get("effect_verified") is True
+            for item in external
+        )
+        if not verified:
+            _fail("request_effect_unconfirmed", "EES 완료 보고와 효과 확인을 먼저 받아야 합니다.")
+    current_snapshot = service._work_snapshot(db, run, job["job_id"])
+    prior_snapshot = json.loads(attempt["snapshot"])
+    if (
+        json.loads(attempt["inputs"]) != current_snapshot["inputs"]
+        or (prior_snapshot.get("deadline_source") or {}).get("value")
+        != (current_snapshot.get("deadline_source") or {}).get("value")
+        or not service._work_sources_current(db, run, prior_snapshot)
+    ):
+        _fail("stale_result", "입력이나 선행 근거가 바뀌었습니다. 다시 실행한 근거를 확인해 주세요.")
+    if body.get("result_revision") != attempt["number"]:
+        _fail("result_revision_conflict", "현재 근거 revision을 확인한 뒤 판정해 주세요.")
+    if attempt["status"] not in ("succeeded", "partial", "waiting_confirmation"):
+        _fail("result_unconfirmed", "실패하거나 결과가 불명인 실행을 성공으로 확정할 수 없습니다.")
+    if node.get("mode") != "human" and attempt["actor_id"] != _value(actor, "id"):
+        _fail("evidence_access_required", "본인 권한으로 근거를 다시 조회한 뒤 판정해 주세요.")
+    verdict = body.get("verdict")
+    item_id = body.get("item_id", "job")
+    incomplete = graph_review and verdict == "unchecked"
+    if (not incomplete and verdict not in ("completed", "failed", "unknown", "action_required")) or not _id(
+        item_id
+    ):
+        _fail("invalid_verdict", "판정의 업무 의미와 항목 ID를 확인해 주세요.")
+    note = str(body.get("note", ""))[:4000]
+    if node.get("confirmation_note_required") and (not isinstance(body.get("note"), str) or not note.strip()):
+        _fail("confirmation_note_required", "확인한 내용을 메모에 적어 주세요.")
+    if body.get("judgment_id") is not None:
+        judgments = node.get("judgments", prior_snapshot["definition"].get("judgments", []))
+        judgment = next(
+            (item for item in judgments if isinstance(item, dict) and item.get("id") == body["judgment_id"]),
+            None,
+        )
+        if (
+            not judgment
+            or judgment.get("status") != verdict
+            or not isinstance(judgment.get("label"), str)
+            or len(judgment["label"]) > 160
+        ):
+            _fail("invalid_judgment", "선택한 판정 문구와 기본 상태를 확인해 주세요.")
+        suffix = "\n선택한 판정: " + judgment["label"] + " (" + judgment["id"] + ")"
+        note = note[: 4000 - len(suffix)] + suffix
+    result = json.loads(attempt["result"]) if attempt["result"] else {}
+    items = result.get("items", []) if isinstance(result, dict) else []
+    required = {
+        str(item["id"])
+        for item in items
+        if isinstance(item, dict) and "id" in item and item.get("required", True)
+    }
+    if node.get("result_block") == "change_request" or (
+        (node.get("api_binding") or node.get("api_connections")) and node.get("result_block") == "human_confirm"
+    ):
+        # The verified change and its response are one decision. Returned
+        # rows are evidence, not independently actionable verdict items.
+        required = {"job"}
+    shared_empty_selection = False
+    if node.get("result_block") == "list_confirm":
+        required = {
+            str(item["id"])
+            for item in items
+            if isinstance(item, dict)
+            and "id" in item
+            and item.get("required", True)
+            and item.get("selected", True)
+        }
+        if not required and verdict == "completed":
+            shared_empty_selection = service._work_allows_empty_list(node, attempt)
+            if not shared_empty_selection:
+                _fail(
+                    "zero_selection_policy_required",
+                    "선택 항목이 없는 목록의 완료 정책이 정해지지 않았습니다. 확정을 보류합니다.",
+                )
+            # The source classification survives amendments and is never
+            # inferred from a user-edited list becoming empty.
+            message = "0건 확인" if result.get("completeness") == "empty" else "맞는 문서 없음 · 0개 선택"
+            note = message + ("\n" + note[:3900] if note and note != message else "")
+    if incomplete:
+        required = {"job"}
+    if node.get("result_block") == "item_verdict" and items:
+        if item_id not in {str(item["id"]) for item in items if isinstance(item, dict) and "id" in item}:
+            _fail("item_not_found", "현재 결과의 항목을 선택해 주세요.")
+    elif node.get("result_block") in ("checklist", "list_confirm") and required:
+        if item_id not in required:
+            _fail("item_not_found", "현재 결과의 필수 항목을 선택해 주세요.")
+    elif item_id != "job":
+        _fail("item_not_found", "현재 작업 결과를 확인해 주세요.")
+    # Every decision is evidence-bound. A second click cannot override an
+    # earlier verdict; changing evidence requires another attempt.
+    if db.execute(
+        "SELECT 1 FROM work_decisions WHERE run_id=? AND job_id=? AND item_id=? AND attempt_id=?",
+        (run["id"], job["job_id"], item_id, attempt["id"]),
+    ).fetchone():
+        if not trying:
+            _fail("decision_conflict", "이 근거에 대한 판정이 이미 저장되었습니다.")
+        db.execute(
+            "DELETE FROM work_decisions WHERE run_id=? AND job_id=? AND item_id=? AND attempt_id=?",
+            (run["id"], job["job_id"], item_id, attempt["id"]),
+        )
+    review = None
+    if node.get("result_block") == "ai_review":
+        review = db.execute(
+            "SELECT * FROM work_review_revisions WHERE attempt_id=? ORDER BY revision DESC LIMIT 1",
+            (attempt["id"],),
+        ).fetchone()
+        # A confirmation cannot silently include a later autosave from a
+        # second tab. With no edits, the original immutable result is used.
+        if review:
+            _revision({"expected_revision": body.get("review_revision")}, review["revision"])
+    decision_id, decided_at = str(uuid4()), _now()
+    db.execute(
+        "INSERT INTO work_decisions VALUES(?,?,?,?,?,?,?,?,?,?)",
+        (
+            decision_id,
+            run["id"],
+            job["job_id"],
+            item_id,
+            attempt["id"],
+            attempt["number"],
+            verdict,
+            note,
+            _value(actor, "id"),
+            decided_at,
+        ),
+    )
+    if node.get("result_block") == "ai_review":
+        text = (
+            review["text"]
+            if review
+            else next(
+                (result[key] for key in ("text", "draft", "summary") if isinstance(result.get(key), str)), ""
+            )
+        )
+        db.execute(
+            "INSERT INTO work_review_revisions VALUES(?,?,?,?,?,?)",
+            (
+                attempt["id"],
+                (review["revision"] if review else 0) + 1,
+                text,
+                _value(actor, "id"),
+                decided_at,
+                decision_id,
+            ),
+        )
+    decisions = list(
+        db.execute(
+            "SELECT item_id,verdict FROM work_decisions WHERE run_id=? AND job_id=? AND attempt_id=?",
+            (run["id"], job["job_id"], attempt["id"]),
+        )
+    )
+    resolved = not required or required <= {item["item_id"] for item in decisions}
+    state = "waiting_confirmation"
+    if resolved:
+        meanings = {item["verdict"] for item in decisions if not required or item["item_id"] in required}
+        state = (
+            "completed"
+            if meanings == {"completed"}
+            or (graph_review and node.get("route", {}).get("judge") and meanings == {"action_required"})
+            else "failed"
+            if "failed" in meanings or incomplete
+            else "unknown"
+            if "unknown" in meanings
+            else "waiting_input"
+        )
+        if attempt["status"] == "partial" and state == "completed" and not shared_empty_selection:
+            state = "partial"
+    reason = "unverified" if incomplete else job["reason"]
+    if (
+        state == "completed"
+        and isinstance(node.get("completion"), dict)
+        and node["completion"].get("kind") == "delivery"
+    ):
+        # Reviewing a draft is evidence of review, never evidence of send.
+        # No delivery adapter or channel policy is configured by this UI.
+        state, reason = "blocked", "delivery_unconfigured"
+    db.execute(
+        "UPDATE work_jobs SET status=?,reason=?,revision=revision+1,claim_actor=? WHERE run_id=? AND job_id=?",
+        (state, reason, _value(actor, "id"), run["id"], job["job_id"]),
+    )
