@@ -15,6 +15,8 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       output: {
+        // Coalesce small shared modules without maintaining a list of file paths for each screen.
+        experimentalMinChunkSize: 12 * 1024,
         manualChunks(id) {
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
           // Sharing a single icon bundle avoids a request per icon on a cold route.
