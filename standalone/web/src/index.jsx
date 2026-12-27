@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './connections/Scope.jsx'
 import { scopedGraph, selectedSystems } from './connections/scope.js'
 import { useNavigation } from './navigation.jsx'
+import { useScreen } from './useScreen'
 import { destination, home, hrefFor } from './routes.js'
 import logo from './logo.svg'
 import { Profile, Brand } from './Auth'
@@ -45,7 +46,15 @@ const loadSpace = {
   records: () => import('./Records.jsx'),
   tools: () => import('./Tools.jsx'),
 }
-const spaces = Object.fromEntries(Object.entries(loadSpace).map(([k, load]) => [k, React.lazy(load)]))
+
+function OpeningSpace() {
+  return (
+    <div className="pending" role="status">
+      화면을 여는 중입니다.
+    </div>
+  )
+}
+
 // Keep the same destinations when the rail gives way to the active procedure or editor.
 function WorkspaceLinks({ editor, api, returnToDraft }) {
   const { active, go } = useWork()
@@ -396,11 +405,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   // Suspend periodic map reads while a form is active. A one-off count
   // refresh must never unmount an open form on a network error.
   const inAction = Boolean(action)
-  // Fetch just the active screen while its workspace is loading. A route
-  // change still uses Suspense and the usual server-side access checks.
-  useEffect(() => {
-    if (!snapshot && !inAction) loadSpace[route.space]().catch(() => {})
-  }, [snapshot, inAction, route.space])
+  const toolForm = ['api', 'register', 'test'].includes(action?.kind)
+  const Screen = useScreen(inAction && !toolForm ? undefined : loadSpace[route.space]) ?? OpeningSpace
   const refresh = useCallback(
     async (quiet = false) => {
       request.current?.abort()
@@ -516,7 +522,6 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     setNote(message)
   }
   const editor = { bridge, locks: locks.current, action, finish, replaceAction, back }
-  const toolForm = ['api', 'register', 'test'].includes(action?.kind)
   const running = ['work', 'record', 'trial'].includes(action?.kind)
   function register() {
     launch({ kind: 'new', systemId: systemOf(data, initial) })
@@ -541,7 +546,6 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const space =
     action?.kind === 'record' ? 'records' : (action && !toolForm) || liveBookmark ? 'guide' : route.space
   const active = menus.find((row) => row[0] === space)
-  const Screen = spaces[route.space]
   useEffect(() => {
     document.title = active[1] + ' · EES Workflow'
   }, [active])
@@ -673,13 +677,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
               </React.Suspense>
             ) : ready ? (
               <>
-                <React.Suspense
-                  fallback={
-                    <div className="pending" role="status">
-                      화면을 여는 중입니다.
-                    </div>
-                  }
-                >
+                <React.Suspense fallback={<OpeningSpace />}>
                   {!liveBookmark && <Screen key={route.space} />}
                   {toolForm && <ToolForm key={action.key} {...editor} />}
                 </React.Suspense>

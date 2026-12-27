@@ -417,14 +417,14 @@ function StageHeading({ entry, closed, chooseHere, flip }) {
   )
 }
 
-// Only one-line, direct hand-offs have a predictable footprint. Leave
-// richer cards (evidence, branching, joins, API input and output) fully laid out.
+// Only one-line, direct hand-offs have a predictable footprint. The API
+// component checks its actual summary before the browser can skip it.
 // The 600px board breakpoint reserves room for 14 full-width characters
 // after the grip, icon, sequence number, status and play controls.
 function simpleRow(job) {
   const { node } = job.step
   return (
-    !job.apis.length &&
+    job.apis.length <= 1 &&
     !node.requested_outputs?.length &&
     !node.review_source &&
     !node.route &&
@@ -440,7 +440,9 @@ function stageRows(flow, stage) {
   if (!rows.length || !rows.every(simpleRow)) return
   const next = flow.f.byJob[rows.at(-1).exits[0]?.to]?.job
   if (next?.incoming.length !== 1) return
-  return rows.length
+  const plans = rows.filter((job) => job.apis.length).length
+  if (plans && (!flow.designer92 || flow.trial)) return
+  return { rows: rows.length, plans }
 }
 
 function StageCluster({ entry, visible, distant, layout, drag, flip, chooseHere, renderJob }) {
@@ -449,11 +451,11 @@ function StageCluster({ entry, visible, distant, layout, drag, flip, chooseHere,
   const t = entry.stage
   const from = drag.from
   const closed = fold.has(t.id) && !from
-  const rows = distant && !from && !closed && stageRows(flow, t)
+  const size = distant && !from && !closed ? stageRows(flow, t) : undefined
   return (
     <div
-      className={cx('cluster79', rows && 'linearStage79')}
-      style={rows ? { '--rows': rows } : undefined}
+      className={cx('cluster79', size && (size.plans ? 'planStage79' : 'linearStage79'))}
+      style={size && { '--rows': size.rows, '--plans': size.plans }}
       data-stage92={t.id}
       data-visible92={visible || undefined}
     >

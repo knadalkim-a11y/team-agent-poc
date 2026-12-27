@@ -5,6 +5,8 @@ import re
 import pytest
 from playwright.sync_api import expect
 
+from ees import starters
+
 from .test_browser import (
     ADMIN,
     CHROME,
@@ -27,11 +29,13 @@ def criteria(page, key):
     return inspect(page, "criteria?workflow_id=" + key)["items"]
 
 
-def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app):
+@pytest.mark.parametrize("with_api", [False, True], ids=["manual", "connected"])
+def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app, with_api):
     page, server = app
     login(page, ADMIN, server.password)
     page.locator(".app").wait_for()
-    key = publish_fixture(page, "정기 보전 점검", 40, sequential=True)
+    connection = starters._link("state", {"device": {"constant": "EQ-0007"}}) if with_api else None
+    key = publish_fixture(page, "정기 보전 점검", 40, sequential=True, first_connection=connection)
     page.goto(server.origin + "/procedures?id=" + key + "&v=1")
     button(page, "편집", ".bar")
     area = page.locator(".canvas79")
@@ -59,6 +63,18 @@ def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app):
         assert extent() == original
 
     page.set_viewport_size({"width": 1366, "height": 768})
+    if with_api:
+        expect(area.locator(".nodeApi91")).to_have_count(40)
+        expanded = extent()
+        late_call = area.locator('[data-target="job-38-0"] .inspect91')
+        late_call.focus()
+        expect(late_call).to_be_in_viewport()
+        assert extent() == expanded
+        first.focus()
+        page.locator(".allApis79").first.click()
+        assert extent() < expanded
+        page.locator(".allApis79").first.click()
+        assert extent() == expanded
     area.locator('[data-heading="job-27-0"]').press("Enter")
     expect(area.locator('[data-target="job-27-0"]')).to_have_class(re.compile("chosen79"))
     first.click()

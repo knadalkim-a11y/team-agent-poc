@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useScreen } from './useScreen'
 import { createRoot } from 'react-dom/client'
 import { LoaderCircle } from 'lucide-react'
 import { Login } from './Auth'
@@ -36,7 +37,7 @@ import './workspace92/overrides.css'
 import './flow93/design.css'
 import './workspace94/layout.css'
 
-const Workspace = lazy(() => import('./index.jsx'))
+const loadWorkspace = () => import('./index.jsx')
 type State = { user: null } | Session
 const signedOut: State = { user: null }
 const sessionEvent = 'ees:session-changed'
@@ -68,6 +69,7 @@ function Root() {
     warn('로그인 정보가 변경되었습니다. 다시 로그인해 주세요.')
   }, [])
   const session = state?.user ? state : undefined
+  const Workspace = useScreen(session && !session.user.must_change ? loadWorkspace : undefined)
   const client = useMemo(() => session && workspaceClient(session, expire), [session, expire])
   useEffect(
     () => () => {
@@ -158,17 +160,16 @@ function Root() {
         notice={issue}
       />
     )
+  if (!Workspace) return <Loading />
   return (
-    <Suspense fallback={<Loading />}>
-      <Workspace
-        key={session.user.id + '-' + session.user.revision}
-        bridge={client}
-        session={session}
-        ready={ready}
-        logout={logout}
-        issue={issue}
-      />
-    </Suspense>
+    <Workspace
+      key={session.user.id + '-' + session.user.revision}
+      bridge={client}
+      session={session}
+      ready={ready}
+      logout={logout}
+      issue={issue}
+    />
   )
 }
 

@@ -116,9 +116,13 @@
   background: #e1eaff;
   border-color: #a6c1f8;
 }
+.workspace86 .quickGraph84.unified92 {
+  --call-top: 6px;
+  --call-bottom: 9px;
+}
 .workspace86 .quickGraph84.unified92 .node79 .graphCalls91 {
   margin-inline: 12px;
-  padding-block: 6px 9px;
+  padding-block: var(--call-top) var(--call-bottom);
 }
 .workspace86 .continuous92 .graphCalls91 .jobResult91 {
   max-width: 100%;

@@ -134,6 +134,18 @@ function Call91({ unit, job, call, c, index }) {
     </div>
   )
 }
+// Keep a wide margin for both of the visible labels, the arrow and the
+// controls in a 600px editor. Longer or collapsed rows use natural layout.
+function singleLinePlan(job, brief) {
+  return (
+    job.calls.length === 1 &&
+    job.calls[0].title?.length <= 14 &&
+    brief?.planned &&
+    brief.label.length <= 10 &&
+    brief.value.length <= 14
+  )
+}
+
 export function GraphCalls91({ unit, k, compact, showLinks = true }) {
   const [more, setMore] = useState(false)
   const job = unit.p.byId.get(k)
@@ -147,7 +159,10 @@ export function GraphCalls91({ unit, k, compact, showLinks = true }) {
   const brief = summary91(job, all, unit.display, unit.marks.get(k)?.receipt)
   const scope = !!unit.io && !unit.io.id && unit.io.job === k
   return (
-    <div className="calls84 graphCalls91">
+    <div
+      className="calls84 graphCalls91"
+      data-single-plan={(unit.draft92 && !compact && singleLinePlan(job, brief)) || undefined}
+    >
       {display.map((c, i) => {
         const call = all.find((a) => a.api === c.l.id)
         if (!call) return null

@@ -404,14 +404,32 @@
 /* Let the browser skip distant rows, without removing buttons from the DOM.
    Account for both 1px borders on each card. Across-stage arrows extend past
    the last connector, so only opt in where the clip edge can follow them. */
-@supports (overflow-clip-margin: 64px) {
+@supports (overflow-clip-margin: 64px) and (contain-intrinsic-block-size: 1px) {
   @media (min-width: 761px) {
     @container board (min-width: 600px) {
-      .edit80 .linearStage79 {
+      /* The API group adds its top border, two one-line controls and their
+         spacing. Never constrain a visible row or a variable-height hand-off. */
+      .edit80
+        :is(
+          .linearStage79,
+          .planStage79:not(
+            :has(
+              .graphCalls91:not([data-single-plan]),
+              .inspect91 small,
+              .goals81,
+              .value80,
+              .innerWire91
+            )
+          )
+        ) {
+        --plan-height: calc(
+          1px + var(--call-top) + var(--call-height) + var(--call-gap) + var(--result-height) +
+            var(--call-bottom)
+        );
         content-visibility: auto;
-        block-size: calc(
+        contain-intrinsic-block-size: calc(
           var(--heading) + var(--below-heading) + var(--rows) * (var(--job-title) + 2px) +
-            (var(--rows) - 1) * var(--row-link) + var(--stage-link)
+            (var(--rows) - 1) * var(--row-link) + var(--stage-link) + var(--plans) * var(--plan-height)
         );
         overflow-clip-margin: 64px;
       }
