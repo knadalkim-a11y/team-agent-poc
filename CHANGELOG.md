@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 · 96번 업무 규칙과 서버 처리 코드 정리
+
+[독립 실행판과 이전 제품의 코드 위치](README.md#workflow-source)를 구분하고(`4950eeac`), React 화면을 기능별로 정리했다(`8f092f3e`). 편집·시험·수행의 공통 규칙을 분리하면서 조회 결과가 6행 이상인 수행 기록의 펼치기 오류를 고쳤다(`2e46acdd`). 서버의 검증·조회·저장·회차 처리를 나누고 변경과 감사 기록은 같은 트랜잭션으로 유지했다(`2a7326fa`). 작은 웹 모듈은 함께 묶었다(`89bab350`). [구조·성능·화면·데이터 비교](evals/standalone-96-structure-20261227.md#workspace-96-structure)
+
+## 2026-12-27 · 96번 업무 절차의 편집과 시험 반응 속도
+
+긴 절차에서 한 작업을 확인할 때마다 모든 카드를 다시 측정하던 일을 줄이고, 작업별 판정과 API 연결 검사를 분리했다(`cce36372`). 필요한 화면의 코드와 스타일을 나눠 받고(`e825e97f`), 첫 메뉴가 열릴 때 불필요한 대기를 없앴다(`987a8446`). 화면 밖의 단순한 단계는 배치를 늦추되 키보드로 모든 작업에 접근할 수 있다. 서버와 저장 형식은 그대로 유지했다. [전후 측정과 화면·데이터 대조](evals/standalone-96-performance-20261227.md#workspace-96-performance)
+
 ## 2026-12-26 · 하나의 업무 흐름에서 시험하고 다시 검증하는 96번 화면
 
 [96번 통합 목업](https://github.com/knadalkim-a11y/team-agent-poc/commit/931030176cd4a2fe33f170ed1a3299ad6adf6d64)을 기준으로 [읽기·편집 그래프와 검증 기준 저장](https://github.com/knadalkim-a11y/team-agent-poc/commit/5e66f26f2d688068d44df09dbc36d76ef5cdbabc)을 연결했다. 수정한 조건에 맞춰 연습 응답까지 바뀌면 잘못된 분기를 놓칠 수 있어 처음의 입력·가정 응답·담당자 판단을 고정하고 게시본과 초안의 첫 차이를 표시한다. 설명 재생과 실제 진행을 분리하고 같은 비교의 중복 계산을 줄였다. [진행 목록](https://github.com/knadalkim-a11y/team-agent-poc/commit/3419e47d40ba63b30ea2347e3af0783419e0f8c2)은 개인 시험을 제외하고 수행 상태가 바뀔 때만 다시 정렬한다. [마지막 작업의 확인 대기와 연습값 전환](https://github.com/knadalkim-a11y/team-agent-poc/commit/6d4b424147defbb1e03e4eb1e014be25127a9b12)도 같은 패널에서 처리한다. 검증 기준의 변경 이력은 기존 저장소에 별도 테이블로 추가했다. [사용법](standalone/README.md#workflow-96) · [제품 대조와 이전 회차 이어하기](evals/standalone-96-20261226.md#checks)

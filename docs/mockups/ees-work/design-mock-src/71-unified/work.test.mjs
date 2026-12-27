@@ -347,7 +347,7 @@ test('duplicate business identities require review even for a newly registered f
   assert.notEqual(p.output.rows[0].key, p.output.rows[1].key)
 })
 import { registerLocal, withRegistered } from './registry.mjs'
-import { indexGraph } from '../../../../../standalone/web/src/model.js'
+import { indexGraph } from '../../../../../standalone/web/src/domain/graph/model.js'
 test('local registration guards incomplete procedures and snapshots distinct revisions', () => {
   const { doc, select, run } = setup()
   const first = registerLocal(doc, [], run())

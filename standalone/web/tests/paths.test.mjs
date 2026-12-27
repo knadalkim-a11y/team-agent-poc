@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, outline, appendNode } from '../src/actions.js'
+import { blank, outline, appendNode } from '../src/domain/graph/actions.js'
 import {
   project,
   decide,
@@ -12,14 +12,20 @@ import {
   writePolicy,
   targets,
   canRoute,
-} from '../src/workbench/paths.js'
-import { evaluate96, prepared96, propose96, seedTrial96 } from '../src/verify96/model.js'
-import { boundary, formsFor, rehearse, recap, updateTrialForms } from '../src/workbench/simulation.js'
-import { freshLink } from '../src/workbench/live.js'
-import { sourcesFor, withLinks, validateLink, valueText } from '../src/connections/plan.js'
-import { updateConnections } from '../src/connections/author.js'
-import { sheetPlan, localTable, exportSheets } from '../src/workbench/sheet.js'
-import { parseCSV, openOriginals, openTable, workbook } from '../src/workbench/files.js'
+} from '../src/domain/graph/routing.js'
+import {
+  evaluateCriteria,
+  prepareCriterion,
+  proposeCriterion,
+  seedTrial,
+} from '../src/domain/simulation/criteria.js'
+import { formsFor, rehearse, recap, updateTrialForms } from '../src/domain/simulation/rehearsal.js'
+import { boundary } from '../src/domain/graph/requestPlan.js'
+import { freshLink } from '../src/domain/graph/connectionPlan.js'
+import { sourcesFor, withLinks, validateLink, valueText } from '../src/domain/connections/plan.js'
+import { updateConnections } from '../src/domain/graph/editConnections.js'
+import { sheetPlan, localTable, exportSheets } from '../src/shared/sheet.js'
+import { parseCSV, openOriginals, openTable, workbook } from '../src/shared/files.js'
 
 const op = (id, inputs, fields) => ({
   id,
@@ -395,10 +401,10 @@ test('Analysis requires a file port, with no file bytes retained by the draft or
 function savedCase(p, pick, forms = formsFor(p, pick), approved = {}) {
   const result = rehearse(p, pick, forms, approved)
   assert.equal(result.issue, '')
-  const saved = prepared96(propose96(p, pick, forms, approved, result), '초안', p)
+  const saved = prepareCriterion(proposeCriterion(p, pick, forms, approved, result), '초안', p)
   const restored = JSON.parse(JSON.stringify(saved))
   assert.equal(saved.atSave, 'match')
-  assert.equal(evaluate96(p, restored).verdict, 'match')
+  assert.equal(evaluateCriteria(p, restored).verdict, 'match')
   return restored
 }
 
@@ -409,13 +415,16 @@ test('Verification rejects a different source with the same value without borrow
   const spec = savedCase(p, all, forms)
   b.api_connections[0].inputs.eqId = { constant: 'EQ-0007' }
   const next = project(outline(d), catalog)
-  const changed = evaluate96(next, spec)
+  const changed = evaluateCriteria(next, spec)
   assert.equal(changed.verdict, 'miss')
   assert.equal(changed.details.data.at, b.id)
   assert.equal(changed.details.path.verdict, 'unknown')
   assert.equal(changed.trace.steps.at(-1).calls.length, 0)
   assert.match(changed.reason, /출처|연결/)
-  assert.equal(evaluate96(next, { ...spec, groups: { ...spec.groups, data: false } }).verdict, 'unknown')
+  assert.equal(
+    evaluateCriteria(next, { ...spec, groups: { ...spec.groups, data: false } }).verdict,
+    'unknown',
+  )
 })
 test('Selection uses the matching row and detects a different original row even with identical IDs', () => {
   const { a, b, d, all } = setup()
@@ -442,7 +451,7 @@ test('Selection uses the matching row and detects a different original row even 
   assert.equal(spec.answers[0].batches96[0].rows[0].active, false)
   assert.equal(spec.answers[0].batches96[0].rows[0].level, 0)
   a.route.rules[0].onlyMatches = false
-  const changed = evaluate96(project(outline(d), catalog), spec)
+  const changed = evaluateCriteria(project(outline(d), catalog), spec)
   assert.equal(changed.verdict, 'miss')
   assert.equal(changed.details.data.at, b.id)
   assert.match(changed.reason, /원본 행/)
@@ -465,12 +474,12 @@ test('Repetition count and partially failed batches are compared independently f
   const mixed = [{ rows: [{ code: 'first' }] }, { failed: true, rows: [] }]
   forms[b.id].calls.second = { source: 'saved96', state: 'ok', batches96: mixed }
   const failed = savedCase(p, all, forms)
-  const replay = evaluate96(p, failed)
+  const replay = evaluateCriteria(p, failed)
   assert.deepEqual(replay.trace.steps[1].calls[0].batches96, mixed)
   assert.equal(replay.trace.steps[1].calls[0].inputs.length, 2)
   assert.equal(replay.trace.steps[1].state, 'fail')
   b.api_connections[0].per = 'unique'
-  const changed = evaluate96(project(outline(d), catalog), old)
+  const changed = evaluateCriteria(project(outline(d), catalog), old)
   assert.equal(changed.verdict, 'miss')
   assert.match(changed.reason, /횟수/)
   assert.match(changed.expected, /3회/)
@@ -487,7 +496,7 @@ test('No API access, a different version, or an extra selected field never fabri
   ]) {
     link.version = op.version
     link.outputs = op.fields.map((f) => f.path)
-    const changed = evaluate96(project(outline(d), [state, op, guide]), spec)
+    const changed = evaluateCriteria(project(outline(d), [state, op, guide]), spec)
     assert.equal(changed.verdict, 'unknown')
     assert.equal(changed.at, b.id)
     assert.equal(changed.trace.steps.at(-1).calls.length, 0)
@@ -498,7 +507,7 @@ test('Reusing a saved assumption never saves pinned/private material or recycles
   const forms = formsFor(p, all)
   forms[b.id].calls.second.rows[0].code = '기준을 만들 때만 쓴 코드'
   const old = savedCase(p, all, forms)
-  const seeded = seedTrial96(p, old)
+  const seeded = seedTrial(p, old)
   const aJob = p.byId.get(a.id)
   const next = updateTrialForms(p, boundary(p, all), seeded.forms, aJob, { calls: forms[a.id].calls })
   assert.equal(seeded.forms[b.id].calls.second.source, 'saved96')
@@ -507,13 +516,13 @@ test('Reusing a saved assumption never saves pinned/private material or recycles
   assert.equal(next[b.id].calls.second.batches96, undefined)
   assert.notEqual(next[b.id].calls.second.rows[0].code, '기준을 만들 때만 쓴 코드')
   forms[a.id].privateInputs = true
-  assert.throws(() => propose96(p, all, forms, {}, rehearse(p, all, forms)), /연습값/)
+  assert.throws(() => proposeCriterion(p, all, forms, {}, rehearse(p, all, forms)), /연습값/)
   forms[a.id].privateInputs = false
   forms[a.id].calls.first.source = 'pinned'
-  assert.throws(() => propose96(p, all, forms, {}, rehearse(p, all, forms)), /실제 조회 결과/)
+  assert.throws(() => proposeCriterion(p, all, forms, {}, rehearse(p, all, forms)), /실제 조회 결과/)
   forms[a.id].calls.first.source = 'custom'
   forms[b.id].calls.second.rows[0].code = 'Bearer NOT-FOR-SHARING'
-  assert.throws(() => propose96(p, all, forms, {}, rehearse(p, all, forms)), /인증 정보/)
+  assert.throws(() => proposeCriterion(p, all, forms, {}, rehearse(p, all, forms)), /인증 정보/)
 })
 test('A job rehearsal with external stand-ins keeps stable paired rows, not evidence of a hand-off', () => {
   const { d, a, b } = setup()
@@ -532,4 +541,33 @@ test('A job rehearsal with external stand-ins keeps stable paired rows, not evid
   assert.deepEqual(spec.data[0].sourceRows, [['line:2', 'line:3'], ['line:4']])
   assert.match(spec.promise, /입력값/)
   assert.doesNotMatch(spec.promise, /전달값/)
+})
+
+test('CSV keeps leading zeros and quoted separators and rejects a missing header or unreadable data', async () => {
+  const csv = async (value) => openTable(new File([value], '설비.CSV'))
+  const table = await csv('\uFEFF번호;내용\r\n001;"이상, 경고"\r\n')
+  assert.deepEqual(table.sheets[0].rows, [
+    ['번호', '내용'],
+    ['001', '이상, 경고'],
+  ])
+  await assert.rejects(csv('번호'), /열 이름/)
+  await assert.rejects(csv('a\0b\n3'), /인코딩/)
+  await assert.rejects(csv('a\n' + 'x'.repeat(2001)), /2,000/)
+  await assert.rejects(csv(''), /빈 파일/)
+  const [log] = await openOriginals([new File(['E-112 E-112 alm246 ' + '가'.repeat(1800)], 'alerts.log')])
+  assert.deepEqual(log.codes, ['E-112', 'ALM246'])
+  assert.equal(log.truncated, true)
+  assert.equal(log.excerpt.length, 1600)
+})
+
+test('Damaged original XLSX is rejected before a worksheet is opened or attached', async () => {
+  const blob = workbook([{ name: '설비', rows: [['번호'], ['001']] }])
+  const bytes = Buffer.from(await blob.arrayBuffer())
+  const workbookStart = bytes.indexOf('<workbook ')
+  assert.ok(workbookStart > 0)
+  bytes[workbookStart] = 0
+  const broken = new File([bytes], 'damaged.xlsx')
+  await assert.rejects(openTable(broken), /파일을 읽을 수 없/)
+  await assert.rejects(openOriginals([broken]), /파일을 읽을 수 없/)
+  await assert.rejects(openTable(new File([bytes.subarray(0, 32)], 'partial.xlsx')), /암호나 매크로/)
 })

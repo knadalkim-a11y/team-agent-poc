@@ -1,50 +1,43 @@
-import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useScreen } from './app/useScreen'
 import { createRoot } from 'react-dom/client'
 import { LoaderCircle } from 'lucide-react'
-import { Login } from './Auth'
-import { request, workspaceClient, message, APIError } from './api'
-import type { Session } from './api'
+import { Login } from './app/Auth'
+import { request, workspaceClient, message, APIError } from './shared/api'
+import type { Session } from './shared/api'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/noto-sans-kr/wght.css'
-import './theme.css'
-import './atlas.css'
-import './guide.css'
-import './taskFlow.css'
-import './catalog.css'
-import './actions.css'
-import './shell.css'
-import './signup.css'
-import './connections/connections.css'
-import './connections/author.css'
-import './builder/work.css'
-import './builder/graph.css'
-import './builder/small.css'
-import './builder/canvas.css'
-import './builder/editor.css'
-import './builder/adaptive.css'
-import './builder/builder.css'
-import './workbench/theme.css'
-import './workbench/live.css'
-import './workbench/paths.css'
-import './clarity.css'
-import './flow83.css'
-import './unit84.css'
-import './inspector85.css'
-import './workflow86.css'
-import './api87/design.css'
-import './tools88/design.css'
-import './graph89/design.css'
-import './io91/design.css'
-import './workspace92/Theme.jsx'
-import './workspace92/theme.css'
-import './workspace92/design.css'
-import './workspace92/overrides.css'
-import './flow93/design.css'
-import './workspace94/layout.css'
-import './sim95/style.css'
-import './verify96/style.css'
+import './app/theme.css'
+import './features/procedures/guide.css'
+import './features/procedures/taskFlow.css'
+import './features/tools/catalog.css'
+import './shared/actions.css'
+import './app/shell.css'
+import './app/signup.css'
+import './app/systems.css'
+import './features/graph/work.css'
+import './features/graph/graph.css'
+import './features/graph/small.css'
+import './features/graph/canvas.css'
+import './features/graph/adaptive.css'
+import './features/graph/builder.css'
+import './shared/controls.css'
+import './features/knowledge/clarity.css'
+import './shared/dataflow/outcome.css'
+import './features/execution/scope.css'
+import './shared/panel.css'
+import './features/execution/fields.css'
+import './shared/dataflow/trace.css'
+import './features/execution/procedureRun.css'
+import './shared/dataflow/inspector.css'
+import './shared/Theme.jsx'
+import './app/colors.css'
+import './features/graph/details.css'
+import './app/overrides.css'
+import './shared/dataflow/progress.css'
+import './features/procedures/layout.css'
 
-const Workspace = lazy(() => import('./index.jsx'))
+const loadWorkspace = () => import('./app/Workspace.jsx')
 type State = { user: null } | Session
 const signedOut: State = { user: null }
 const sessionEvent = 'ees:session-changed'
@@ -76,6 +69,7 @@ function Root() {
     warn('로그인 정보가 변경되었습니다. 다시 로그인해 주세요.')
   }, [])
   const session = state?.user ? state : undefined
+  const Workspace = useScreen(session && !session.user.must_change ? loadWorkspace : undefined)
   const client = useMemo(() => session && workspaceClient(session, expire), [session, expire])
   useEffect(
     () => () => {
@@ -166,17 +160,16 @@ function Root() {
         notice={issue}
       />
     )
+  if (!Workspace) return <Loading />
   return (
-    <Suspense fallback={<Loading />}>
-      <Workspace
-        key={session.user.id + '-' + session.user.revision}
-        bridge={client}
-        session={session}
-        ready={ready}
-        logout={logout}
-        issue={issue}
-      />
-    </Suspense>
+    <Workspace
+      key={session.user.id + '-' + session.user.revision}
+      bridge={client}
+      session={session}
+      ready={ready}
+      logout={logout}
+      issue={issue}
+    />
   )
 }
 

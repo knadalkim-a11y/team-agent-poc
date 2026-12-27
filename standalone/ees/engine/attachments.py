@@ -7,7 +7,7 @@ import re
 import secrets
 from uuid import uuid4
 
-from .authoring import _fail, _now, _value
+from .authoring import _fail, _now, _revision, _value
 
 LIMIT = 3 * 1024 * 1024
 UPLOAD_BODY = LIMIT * 4 // 3 + 8192
@@ -127,8 +127,6 @@ def for_send(db, actor, run_id, field, items):
 
 async def exchange(service, user, body):
     """No URL, path, workflow ID, operation or destination comes from this upload."""
-    from .workspace import _revision
-
     actor, _, groups = await service._work_actor(user)
     actor_id = _value(actor, "id")
     upload = body.get("action") == "upload"

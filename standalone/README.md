@@ -486,7 +486,9 @@ AI 검토를 실행하면 작업 지시문, 입력과 필요한 선행 근거가
 
 ## 개발과 검증
 
-소스 폴더 기준입니다. Windows에서는 `python`을 가상 환경의 `$Python`으로 바꿉니다. Python 3.11용 실행 의존성은 `requirements.txt`, 개발 검사는 `requirements-dev.txt`에 고정했습니다.
+[저장소의 코드 안내](../README.md#workflow-source)에서 화면·서버·시험의 위치를 찾을 수 있습니다. 아래 명령은 저장소의 `standalone/`에서 실행합니다. 루트의 `frontend/`는 이전 Native 화면을 유지하는 경로입니다.
+
+Windows에서는 `python`을 가상 환경의 `$Python`으로 바꿉니다. Python 3.11용 실행 의존성은 `requirements.txt`, 개발 검사는 `requirements-dev.txt`에 고정했습니다.
 
 ```bash
 python -m pip install -r requirements-dev.txt

@@ -377,6 +377,47 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         items = [{"id": item["id"], "selected": i != 1} for i, item in enumerate(source["result"]["items"])]
         return run_id, source, revision, items
 
+    async def test_list_edit_and_decisions_roll_back_and_retry_together(self):
+        run_id, source, revision, items = await self.start_list_handoff()
+        actor = self.users["operator"]
+        command = self.command(
+            "confirm_list",
+            run_id=run_id,
+            job_id="backup-job",
+            expected_revision=revision,
+            attempt_id=source["id"],
+            result_revision=source["number"],
+            items=items,
+            reason="Exclude the equipment under maintenance",
+        )
+
+        def snapshot():
+            with self.service._db() as db:
+                return list(db.iterdump())
+
+        # Fail the second decision, after the amended attempt and first decision were inserted.
+        with self.service._db(write=True) as db:
+            db.execute(
+                "CREATE TRIGGER fail_second BEFORE INSERT ON work_decisions "
+                "WHEN EXISTS(SELECT 1 FROM work_decisions WHERE attempt_id=NEW.attempt_id) "
+                "BEGIN SELECT RAISE(ABORT,'interrupted'); END"
+            )
+        before = snapshot()
+        failure = await self.service.workspace_command(actor, command)
+        self.assertEqual(failure["error"]["code"], "invalid_command")
+        self.assertEqual(snapshot(), before)
+        with self.service._db(write=True) as db:
+            db.execute("DROP TRIGGER fail_second")
+
+        result = await self.service.workspace_command(actor, command)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["run"]["jobs"]["backup-job"]["status"], "completed")
+        committed = snapshot()
+        retry = await self.open_service().workspace_command(actor, command)
+        self.assertEqual(retry["revision"], result["revision"])
+        self.assertEqual(snapshot(), committed)
+        self.assertEqual(len(self.http.requests), 1)
+
     async def test_successor_receives_only_the_confirmed_subset_of_api_rows(self):
         run_id, source, revision, items = await self.start_list_handoff()
         actor, runtime = self.users["operator"], self.service.operations

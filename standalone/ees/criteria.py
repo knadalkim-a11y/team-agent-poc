@@ -10,8 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import training
 from .engine.authoring import WorkflowError, _fail, _hash, _now, _value
-from .engine.definition import _dump
-from .engine.workspace import _id, _public
+from .engine.definition import _dump, _id, _public
 
 _MAX_ACTIVE_CRITERIA = 100
 _MAX_ACTIVE_CHARS = 4_000_000

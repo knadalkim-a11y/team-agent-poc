@@ -1,0 +1,497 @@
+.workspace86 .flow81 .editor85 .decision78 {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: var(--p-gap) var(--p-pad) 16px;
+  background: #fff;
+}
+.workspace86 .flow81 .editor85 .decision78 .groupTitle85 {
+  margin: 5px 0 0;
+  gap: 6px;
+}
+.workspace86 .flow81 .editor85 .decision78 .groupTitle85 > span {
+  text-align: right;
+  flex: 1;
+}
+.workspace86 .flow81 .editor85 .ruleStack78 {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+.workspace86 .flow81 .editor85 .rule85 {
+  border: 1px solid var(--p-edge);
+  border-radius: 10px;
+  color: var(--p-ink);
+  background: white;
+  min-width: 0;
+}
+.workspace86 .flow81 .editor85 .rule85[open] {
+  border-color: #b8cef8;
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary {
+  display: flex;
+  align-items: center;
+  padding: 11px 12px;
+  gap: 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.52;
+  font-weight: 470;
+  text-align: left;
+  margin: 0;
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary:hover {
+  background: var(--p-soft);
+}
+.workspace86 .flow81 .editor85 .rule85[open] > summary {
+  background: #f2f6ff;
+  border-radius: 9px 9px 0 0;
+}
+.workspace86 .flow81 .editor85 .rule85 > summary .seqNum85 {
+  margin: 1px 0 0;
+  align-self: flex-start;
+  background: #eef2fa;
+  color: #3c5681;
+}
+.workspace86 .flow81 .editor85 .rule85[open] > summary .seqNum85 {
+  background: var(--p-blue);
+  color: white;
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary > span:last-of-type {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  color: var(--p-sub);
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary b {
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--p-ink);
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary small {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85) > summary > svg {
+  flex: none;
+  color: var(--p-sub);
+}
+.workspace86 .flow81 .editor85 :is(.rule85, .exceptions85)[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.workspace86 .flow81 .editor85 .routeTarget85 {
+  color: var(--p-blue);
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-weight: 530;
+}
+.workspace86 .flow81 .editor85 .routeTarget85 svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.workspace86 .flow81 .editor85 .rule85 .ruleRow78 {
+  background: white;
+  border: 0;
+  border-radius: 0 0 9px 9px;
+  padding: 9px 12px 14px;
+  gap: 11px;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .orderLine78 {
+  display: flex;
+  align-items: center;
+  color: var(--p-text);
+  height: auto;
+  min-height: 30px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .orderLine78 button {
+  min-height: 32px;
+  min-width: 32px;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .compare78 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 7px;
+  align-items: center;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .compare78 > *:first-child {
+  grid-column: 1/-1;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .then78 {
+  padding-left: 0;
+  display: grid;
+  gap: 5px;
+  color: var(--p-text);
+  font-size: 14px;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .caption82 {
+  display: block;
+  color: var(--p-text);
+  font-size: 14px;
+  font-weight: 570;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .caption82 small {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--p-sub);
+  margin-left: 4px;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .caption82 input {
+  display: block;
+  margin-top: 5px;
+  font-weight: 450;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .compareEntry78 input {
+  padding-right: 12px;
+}
+.workspace86 .flow81 .editor85 .ruleRow78 .compareEntry78.withUnit78 input {
+  padding-right: 44px;
+}
+.workspace86 .flow81 .editor85 :is(.exceptions85, .decision78) :is(select, input:not([type='checkbox'])) {
+  height: 39px;
+  min-width: 0;
+  width: 100%;
+  color: var(--p-ink);
+  font-size: 14px;
+  border: 1px solid var(--p-field);
+  border-radius: 7px;
+  background-color: white;
+  font-weight: 480;
+  letter-spacing: -0.016em;
+}
+.workspace86 .flow81 .editor85 :is(.exceptions85, .decision78) :is(.select, .compareEntry78) {
+  min-width: 0;
+  width: 100%;
+}
+.workspace86 .flow81 .editor85 .decision78 .orderLine78 .allAny78 select {
+  height: 32px;
+  font-size: 13px;
+}
+.workspace86 .flow81 .editor85 .decision78 button.addRule78 {
+  font-size: 14px;
+  align-self: flex-start;
+  padding: 1px 5px 1px 0;
+  min-height: 32px;
+  color: var(--p-blue);
+  margin-top: -5px;
+}
+.workspace86 .flow81 .editor85 .nextRow78 {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+}
+.workspace86 .flow81 .editor85 .nextRow78 > span:first-child {
+  font-size: 13.5px;
+}
+.workspace86 .flow81 .editor85 .exceptions85 {
+  margin: 0 var(--p-pad);
+  border-top: 1px solid var(--p-rule);
+  border-bottom: 1px solid var(--p-rule);
+}
+.workspace86 .flow81 .editor85 .exceptions85 > summary {
+  padding: 14px 1px;
+}
+.workspace86 .flow81 .editor85 .exceptions85 > summary > span:last-of-type {
+  font-size: 13.5px;
+  gap: 2px;
+}
+.workspace86 .flow81 .editor85 .exceptionBody85 {
+  padding: 2px 1px 16px;
+  display: grid;
+  gap: 12px;
+}
+.workspace86 .flow81 .editor85 .exceptionBody85 .note77 {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--p-sub);
+}
+.workspace86 .flow81 .editor85 .passSummary78 {
+  margin: 6px var(--p-pad) 14px;
+  max-width: calc(100% - 2 * var(--p-pad));
+  gap: 7px;
+  padding: 10px 0;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+}
+.workspace86 .flow81 .editor85 .passSummary78 span {
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--p-sub);
+}
+.workspace86 .flow81 .editor85 .passSummary78:hover {
+  color: var(--p-blue);
+  background: var(--p-soft);
+}
+
+/* Request inputs, linked test and output stay on one scroll surface. */
+.workspace86 .flow81 .editor85 .lookup85 {
+  --gutter: var(--p-pad);
+  font-size: 14px;
+  line-height: 1.52;
+  min-width: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  background: var(--p-soft);
+  padding: 6px var(--p-pad);
+  margin: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-bar > strong {
+  font-size: 14.5px;
+  color: var(--p-ink);
+  font-weight: 590;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-bar > svg {
+  display: none;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-bar > small {
+  max-width: 28%;
+  color: var(--p-sub);
+  font-size: 13px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-choice {
+  flex: 1;
+}
+.workspace86 .flow81 .editor85 .lookup85 .operation-choice + .fill {
+  display: none;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.lookup-output, .lookup-inputs) {
+  padding: 16px var(--p-pad);
+  margin: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .lookup-output {
+  border-top: 1px solid var(--p-rule);
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(h3.lookupTitle85, .return-head h3) {
+  color: var(--p-ink);
+  font-weight: 660;
+  font-size: 15px;
+  line-height: 1.52;
+  padding: 0;
+  letter-spacing: -0.017em;
+  margin: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .lookup-param {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .lookup-param + .lookup-param {
+  margin-top: 16px;
+  border-top: 1px solid var(--p-rule);
+  padding-top: 15px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .param-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.workspace86 .flow81 .editor85 .lookup85 .param-label b {
+  font-size: 14.5px;
+  color: var(--p-ink);
+  font-weight: 600;
+}
+.workspace86
+  .flow81
+  .editor85
+  .lookup85
+  :is(.origin83, .source-ref, .sample-only, .input-note, .sample-bits) {
+  margin: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .sample-bits {
+  margin-top: 8px;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.sample-bits, .sample-only) {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.sample-bits, .origin83, .source-ref) small,
+.workspace86 .flow81 .editor85 .lookup85 :is(.input-note, .run-line, .origin83 p, .pending-fields p) {
+  color: var(--p-sub);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.workspace86 .flow81 .editor85 .lookup85 .origin83 {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .origin83 strong {
+  font-size: 13.5px;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.mode-choice, .count-choice) select {
+  color: var(--p-blue);
+  background: white;
+  border: 1px solid var(--p-edge);
+  font-size: 14px;
+  height: 35px;
+  border-radius: 7px;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(select, .field-input) {
+  font-weight: 490;
+  min-height: 38px;
+  max-width: 100%;
+  min-width: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 .source-ref > .select select {
+  width: 100%;
+  padding-inline: 10px 26px;
+  letter-spacing: -0.028em;
+  font-size: 14px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .run-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .return-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.return-head .lookup-tool, .output-links button) {
+  font-size: 13.5px;
+  min-height: 34px;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.run-line, .commit-bar) .btn {
+  min-height: 39px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.workspace86 .flow81 .editor85 .lookup85 .commit-bar {
+  padding-inline: var(--p-pad);
+  border-top-color: var(--p-edge);
+  bottom: 0;
+}
+.workspace86 .flow81 .editor85 .lookup85 > .btn.flat {
+  margin: 0 var(--p-pad) 8px;
+  max-width: calc(100% - 2 * var(--p-pad));
+  min-height: 38px;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.workspace86 .flow81 .editor85 .sourceHelp85 {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--p-soft);
+  border-radius: 9px;
+  margin-top: 13px;
+}
+.workspace86 .flow81 .editor85 .sourceHelp85 p {
+  font-size: 14px;
+  color: var(--p-ink);
+  line-height: 1.55;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.prior85, .nextQuery85) {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: flex-start;
+  white-space: normal;
+  min-height: 36px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 615;
+  line-height: 1.52;
+  color: var(--p-blue);
+  margin: 0;
+  border: 0;
+  padding: 2px 0;
+  border-radius: 7px;
+  background: transparent;
+  width: 100%;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.prior85, .nextQuery85) svg {
+  flex: none;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.prior85, .nextQuery85) svg:last-child {
+  margin-left: auto;
+}
+.workspace86 .flow81 .editor85 .lookup85 .sourceHelp85 small {
+  color: var(--p-sub);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.workspace86 .flow81 .editor85 .lookup85 .nextQuery85 {
+  padding: 11px 12px;
+  margin-top: 12px;
+  background: #eef8f5;
+  color: var(--p-green);
+  gap: 10px;
+}
+.workspace86 .flow81 .editor85 .lookup85 .nextQuery85 small {
+  display: block;
+  font-size: 13px;
+  font-weight: 490;
+}
+.workspace86 .flow81 .editor85 .lookup85 :is(.prior85, .nextQuery85):hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workspace86 .flow81 .editor85 .picker .pick-name span {
+  font-size: 14px;
+}
+.workspace86 .flow81 .editor85 .picker .io-mini {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+@container panel (max-width:360px) {
+  .workspace86 .flow81 .editor85 .lookup85 .run-line {
+    flex-wrap: wrap;
+  }
+  .workspace86 .flow81 .editor85 .rule85 > summary {
+    padding-inline: 10px;
+  }
+  .workspace86 .flow81 .editor85 .nextRow78 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}
+@container (max-width:315px) {
+  .workspace86 .flow81 .editor85 .lookup85 .param-label {
+    gap: 4px;
+  }
+  .workspace86 .flow81 .editor85 .lookup85 .operation-bar > small {
+    display: none;
+  }
+}
+
+.workspace86 .flow81 .editor85 .lookup87 .operation-bar .change87 {
+  cursor: pointer;
+  color: #2156bf;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.6;
+  background: none;
+  border: 0;
+  min-height: 30px;
+  padding: 2px;
+}
+.workspace86 .flow81 .editor85 .lookup87 .operation-bar.single87 strong {
+  font-size: 13px;
+  color: #435674;
+  font-weight: 560;
+}
+.workspace86 .flow81 .editor85 .lookup87 .emptyWarn87 {
+  margin: 8px 0;
+  color: #8b410d;
+  font-size: 13px;
+  line-height: 1.6;
+}

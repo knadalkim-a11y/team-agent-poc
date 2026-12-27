@@ -23,6 +23,27 @@ def destinations(menu, current):
     }""")
 
 
+def test_late_procedure_screen_does_not_replace_the_selected_menu(app):
+    page, server = app
+    delayed = []
+    module = re.compile(r"/assets/Guide-[^/]+\.js$")
+    page.route(module, delayed.append)
+    with page.expect_request(module):
+        login(page, ADMIN, server.password)
+    tools = page.locator(".rail [data-space=tools]")
+    tools.click()
+    expect(page.locator(".toolLibrary .jump").first).to_be_visible()
+    assert len(delayed) == 1
+    with page.expect_request_finished(lambda request: module.search(request.url) is not None):
+        delayed.pop().continue_()
+    expect(tools).to_have_attribute("aria-current", "page")
+    expect(page.locator(".toolLibrary .jump").first).to_be_visible()
+    page.locator(".rail [data-space=guide]").click()
+    expect(page.locator('[aria-label="업무 절차 목록"] .jump').filter(has_text="설비 이상 점검")).to_be_visible()
+    assert not delayed
+    assert not inspect(page, "graph")["runs"]
+
+
 def test_integrated_home_run_resume_and_history(app):
     page, server = app
     page.set_viewport_size({"width": 1366, "height": 768})

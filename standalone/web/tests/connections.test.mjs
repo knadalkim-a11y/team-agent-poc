@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseWork, updateConnections, catalogForEditor } from '../src/connections/author.js'
+import { parseWork, updateConnections, catalogForEditor } from '../src/domain/graph/editConnections.js'
 import {
   withLinks,
   validateLink,
@@ -8,10 +8,13 @@ import {
   screened,
   usedBy,
   sourcesFor,
-} from '../src/connections/plan.js'
-import { selectedSystems, scopedGraph } from '../src/connections/scope.js'
-import { previewTask, rowsFromExample } from '../src/connections/preview.js'
-import { responseOptions, mappedColumns } from '../src/connections/response.js'
+  connectionRows,
+  connectionSummary,
+  firstIssue,
+} from '../src/domain/connections/plan.js'
+import { selectedSystems, scopedGraph } from '../src/domain/graph/systems.js'
+import { previewTask, rowsFromExample } from '../src/domain/connections/preview.js'
+import { responseOptions, mappedColumns } from '../src/domain/connections/responseFields.js'
 
 const sample = {
   area: [
@@ -208,7 +211,7 @@ test('Scope is permission-limited, keeps shared and unused APIs, and honors a di
   assert.deepEqual(selectedSystems(graph, ['hidden'], {}), graph.systems)
 })
 test('An explicit read sequence pauses after the first confirmation and never repeats an attempt', async () => {
-  const { readSequence } = await import('../src/actions.js')
+  const { readSequence } = await import('../src/domain/graph/actions.js')
   const nodes = {
     root: { id: 'root', type: 'p', children: ['stage'] },
     stage: { id: 'stage', type: 't', parent: 'root', children: ['one', 'two', 'three'] },
@@ -249,7 +252,7 @@ test('An explicit read sequence pauses after the first confirmation and never re
 })
 
 test('Run order bypasses only excluded implicit gates and still requires real sources', async () => {
-  const { availableJob, readSequence, requires, outline } = await import('../src/actions.js')
+  const { availableJob, readSequence, requires, outline } = await import('../src/domain/graph/actions.js')
   const ids = ['one', 'two', 'three']
   const nodes = {
     root: { type: 'p', children: ['stage'] },
@@ -331,4 +334,56 @@ test('disconnecting the last read preserves only the human verdict and its two d
   assert.equal(node.mode, 'human')
   assert.deepEqual(node.route, route)
   assert.equal(node.local_result, undefined)
+})
+
+test('Sequential validation resolves the same calls and fields as the connection picker', () => {
+  const later = { ...j, id: 'j2', api_connections: [b] }
+  const full = [...steps, { no: '2.1', node: later }]
+  const [local, next] = connectionRows(full, ops)
+  assert.equal(firstIssue(local), '')
+  assert.equal(firstIssue(next), '')
+  assert.deepEqual(local[1].sources, sourcesFor([], j, 1, ops))
+  assert.equal(local[1].sources.length, 1)
+  assert.deepEqual(next[0].sources, [sourcesFor(steps, later, 0, ops)[0]])
+  assert.equal(
+    connectionSummary(b, child, next[0].sources),
+    connectionSummary(b, child, sourcesFor(steps, later, 0, ops)),
+  )
+  assert.match(connectionSummary(b, child, next[0].sources), /1\.1 작업/)
+  for (const extra of [{ local_result: true }, { route: { mode: 'end' } }]) {
+    const [inside, outside] = connectionRows([{ node: { ...j, ...extra } }, full[1]], ops)
+    assert.equal(firstIssue(inside), '')
+    assert.equal(outside[0].sources.length, 0)
+    assert.match(firstIssue(outside), /1번 API/)
+  }
+  assert.equal(connectionRows(full.slice().reverse(), ops)[0][0].sources.length, 0)
+  assert.equal(connectionRows([{ node: { ...j, api_connections: [b, a] } }], ops)[0][0].sources.length, 0)
+  assert.equal(connectionRows(steps, [child])[0][1].sources.length, 0)
+  assert.equal(
+    connectionRows([{ node: { ...j, api_connections: [{ ...a, version: 2 }, b] } }], ops)[0][1].sources
+      .length,
+    0,
+  )
+})
+
+test('One large chain resolves only earlier references without rescanning every available field', () => {
+  let reads = 0
+  const measured = {
+    ...head,
+    get fields() {
+      reads++
+      return head.fields
+    },
+  }
+  const many = Array.from({ length: 80 }, (_, i) => {
+    const second = structuredClone(b)
+    for (const input of Object.values(second.inputs)) input.result.job_id = 'job' + i
+    return { node: { ...j, id: 'job' + i, api_connections: [a, second] } }
+  })
+  const snapshot = structuredClone(many)
+  const chains = connectionRows(many, [measured, child])
+  assert.equal(chains.length, 80)
+  assert.equal(chains.at(-1)[1].sources[0].job_id, 'job79')
+  assert.equal(reads, 80 * a.outputs.length)
+  assert.deepEqual(many, snapshot)
 })

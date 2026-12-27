@@ -8,9 +8,10 @@ input edits, retries and process restarts.
 import json
 from copy import deepcopy
 
-from . import api_http, attachments, reviews
+from . import api_http, attachments
 from .authoring import _fail
 from .definition import _dump
+from .reviews import lookup_empty, requires_graph_review
 
 SKIP = "선택한 실행 경로 밖"
 OUTSIDE = "시험 범위 밖"
@@ -228,11 +229,6 @@ def _validate_shared(nodes, job, before, asked):
                     break
             else:
                 _check(False, msg)
-
-
-def requires_graph_review(job):
-    """These settings require a recorded verification, not a legacy approval."""
-    return job.get("route", {}).get("judge") or job.get("review_source", {}).get("whenMissing") == "note"
 
 
 def validate(definition, ids, complete):
@@ -552,7 +548,7 @@ def refresh(db, run_id):
                 choice = {"via": "api", "to": ""}
             if choice and choice["via"] == "fail":
                 choice["problem"] = "조회 실패"
-            elif choice and choice["via"] != "api" and reviews.lookup_empty(node, result):
+            elif choice and choice["via"] != "api" and lookup_empty(node, result):
                 choice["problem"] = "조회 0건"
         if not choice:
             path["current"] = key

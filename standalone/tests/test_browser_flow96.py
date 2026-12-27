@@ -5,7 +5,19 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, connect_plant_from_task, field, inspect, login, screenshot
+from ees import starters
+
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    connect_plant_from_task,
+    field,
+    inspect,
+    login,
+    publish_fixture,
+    screenshot,
+)
 from .test_browser import app as app
 from .test_browser_flow86 import open_shift
 from .test_browser_flow91 import IO, WHOLE, inspection
@@ -15,6 +27,63 @@ pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromi
 
 def criteria(page, key):
     return inspect(page, "criteria?workflow_id=" + key)["items"]
+
+
+@pytest.mark.parametrize("with_api", [False, True], ids=["manual", "connected"])
+def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app, with_api):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".app").wait_for()
+    connection = starters._link("state", {"device": {"constant": "EQ-0007"}}) if with_api else None
+    key = publish_fixture(page, "정기 보전 점검", 40, sequential=True, first_connection=connection)
+    page.goto(server.origin + "/procedures?id=" + key + "&v=1")
+    button(page, "편집", ".bar")
+    area = page.locator(".canvas79")
+    expect(area.locator("[data-target]")).to_have_count(80)
+    last = area.locator('[data-heading="job-40-1"]')
+    first = area.locator('[data-heading="job-1-0"]')
+
+    def extent():
+        return area.evaluate("""async box => {
+            await document.fonts.ready
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+            return box.scrollHeight
+        }""")
+
+    # Use the same list and keyboard controls at either end. Offscreen rendering
+    # must reserve the actual row height at both desktop densities and on a phone.
+    for width, height in ((1366, 768), (1440, 900), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        original = extent()
+        last.focus()
+        expect(last).to_be_in_viewport()
+        assert extent() == original
+        first.focus()
+        expect(first).to_be_in_viewport()
+        assert extent() == original
+
+    page.set_viewport_size({"width": 1366, "height": 768})
+    if with_api:
+        expect(area.locator(".nodeApi91")).to_have_count(40)
+        expanded = extent()
+        late_call = area.locator('[data-target="job-38-0"] .inspect91')
+        late_call.focus()
+        expect(late_call).to_be_in_viewport()
+        assert extent() == expanded
+        first.focus()
+        page.locator(".allApis79").first.click()
+        assert extent() < expanded
+        page.locator(".allApis79").first.click()
+        assert extent() == expanded
+    area.locator('[data-heading="job-27-0"]').press("Enter")
+    expect(area.locator('[data-target="job-27-0"]')).to_have_class(re.compile("chosen79"))
+    first.click()
+    page.locator(".simulate80").click()
+    button(page, "전체 절차 시험", ".trial81")
+    for title in ("1.2 1구역 보전 판정", "2.1 2구역 보전 이력"):
+        button(page, "확인 완료", ".trial81")
+        expect(page.locator(".trial81 .detail78 h3").first).to_have_text(title)
+    expect(area.locator("[data-target]")).to_have_count(80)
 
 
 def test_from_blank_pause_continue_change_fix_and_reopen(app):
@@ -169,6 +238,12 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     button(page, "전체 실행", ".bar")
     button(page, "이상", ".examples84")
     button(page, "시험 실행", WHOLE)
+    # Entering from the graph must not need the API form to supply shared
+    # select styles. Only the select itself may draw the decision border.
+    verdict = page.locator(f"{WHOLE} .decide84 .select")
+    expect(verdict).to_be_visible()
+    expect(verdict).to_have_css("border-top-width", "0px")
+    expect(verdict.locator("select")).to_have_css("border-top-width", "1px")
     button(page, "검증 기준 만들기", WHOLE)
     field(page, "상황 이름", "작업 전 이상 확인")
     button(page, "검증 기준 저장")
@@ -182,6 +257,11 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     assert not inspect(page, "graph")["runs"]
     screenshot(page, "flow96-graph-recheck")
     page.emulate_media(reduced_motion="reduce")
+    # Loading editor fields after the graph must preserve the narrow header.
+    page.set_viewport_size(dict(width=1366, height=768))
+    header = page.locator(".replace83 .head80")
+    expect(header).to_have_css("padding-left", "12px")
+    expect(header).to_have_css("padding-right", "8px")
     for width in (1024, 768, 390, 320):
         page.set_viewport_size(dict(width=width, height=844))
         expect(page.locator(".choice96")).to_be_in_viewport()

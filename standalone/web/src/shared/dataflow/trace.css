@@ -1,0 +1,192 @@
+/* Compact provenance in task, API, stage, trial and history views. */
+.pair87 {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.45;
+  color: #233652;
+}
+.pair87 .pairTop87,
+.chain87 .via87 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #425879;
+  font-size: 13px;
+  margin: 6px 0 7px;
+}
+.pair87 .pairTop87 b {
+  color: #254e8b;
+  font-size: inherit;
+  font-weight: 650;
+}
+.pair87 .pairTop87 small {
+  font-size: 12px;
+  color: #566786;
+}
+.pair87 .pairArea87 {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 330px;
+  border: 1px solid #d9e2ee;
+  border-radius: 8px;
+  background: white;
+}
+.pair87 .pairArea87 table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  color: #263b5b;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.pair87 .pairArea87 :is(th, td) {
+  vertical-align: top;
+  text-align: left;
+  padding: 7px 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.45;
+  max-width: 204px;
+  overflow: auto;
+  border-bottom: 0;
+  border-top: 1px solid #ecf0f6;
+}
+.pair87 .pairArea87 thead th {
+  position: sticky;
+  top: 0;
+  background: #f6f9fd;
+  color: #485c77;
+  font-weight: 620;
+  z-index: 1;
+  border: 0;
+  font-size: 12px;
+}
+.pair87 .pairArea87 thead th svg {
+  vertical-align: -2px;
+  margin-left: 4px;
+}
+.pair87 .pairArea87 tbody th {
+  background: #f4f8ff;
+  color: #174eab;
+  font-weight: 660;
+  position: sticky;
+  left: 0;
+}
+.pair87 .pairArea87 th small {
+  display: block;
+  color: #566d8c;
+  font-size: 12px;
+  font-weight: 500;
+}
+.pair87 .pairArea87 tr.break87 > * {
+  border-top: 1px solid #dae3f0;
+}
+.pair87 .pairArea87 tr:first-child > * {
+  border-top: 0;
+}
+.pair87 > button,
+.sentHint87,
+.skip87 {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 5px 0 7px;
+  line-height: 1.55;
+  color: #365371;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.pair87 > button {
+  color: #204db3;
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+.chain87 {
+  font-size: 13px;
+  display: grid;
+  gap: 7px;
+}
+.chain87 .chainStep87 {
+  border-top: 1px solid #cfe6e1;
+  padding-top: 7px;
+}
+.chain87 .chainStep87 strong {
+  font-size: 14px;
+  font-weight: 640;
+}
+.chain87 .chainStep87 p {
+  margin: 2px 0;
+  color: #354962;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.chain87 .via87 {
+  color: #075e52;
+  font-weight: 500;
+  margin-block: 4px;
+}
+.wire87 {
+  overflow-wrap: anywhere;
+}
+.inputs83 > summary {
+  cursor: pointer;
+  font-weight: 570;
+  color: #405579;
+}
+
+.roleHint87 {
+  color: #485e80;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.try87.btn {
+  color: #1757c7;
+  font-weight: 610;
+}
+
+@media (max-height: 800px) {
+  .receipt84 .pair87 .pairArea87 :is(th, td) {
+    padding-block: 5px;
+  }
+  .receipt84 .pair87 .pairArea87 {
+    margin-top: 9px;
+  }
+}
+@media (max-width: 405px) {
+  .pair87 .pairArea87 :is(th, td) {
+    padding: 6px;
+  }
+}
+
+/* Fit the input disclosure as well as the last returned row at laptop height. */
+@media (max-height: 800px) {
+  .workspace86 .execution85 .unitScroll84:has(.pair87) .banner84 {
+    margin-top: 9px;
+    padding-block: 8px;
+  }
+  .workspace86 .execution85 .unitScroll84 .results85:has(.pair87) {
+    margin-top: 10px;
+  }
+  .workspace86 .execution85 .results85:has(.pair87) .receipt84 {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .workspace86 .execution85 .results85:has(.pair87) .pairArea87 {
+    margin-top: 3px;
+  }
+  .workspace86 .execution85 .results85:has(.pair87) + .setup84 {
+    padding-top: 2px;
+  }
+  .workspace86 .execution85 .results85:has(.pair87) + .setup84 summary {
+    min-height: 36px;
+  }
+}

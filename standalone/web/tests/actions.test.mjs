@@ -30,7 +30,7 @@ import {
   promptInput,
   requires,
   setSource,
-} from '../src/actions.js'
+} from '../src/domain/graph/actions.js'
 
 const input = { name: 'key', type: 'string', label: '지그 코드', required: true }
 const lookup = { id: 'jigs', method: 'GET', version: 2, inputs: [input], fields: [{ path: 'code' }] }

@@ -95,7 +95,7 @@
 
 [이전 목업](evals/workflow-usability-20261223.md#mock-82)에서는 설비 ID에 가동 상태 `이상`을 넣어도 모의 API가 `E104`를 반환했습니다. 결과만 보면 오류를 놓치기 쉽습니다.
 
-[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/io91/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
+[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/domain/dataflow/view.js#L20-L66)해 어느 조회에서 온 값인지 구별합니다.
 
 <details>
 <summary><strong>절차 편집 화면과 값 전달 규칙</strong></summary>
@@ -104,7 +104,7 @@
 
 **작업 순서와 데이터 전달은 따로 정합니다.** 알람 조회에는 설비 ID `EQ-0007`을 보냅니다. 조회 결과로 알람 코드, 심각도, 발생 횟수가 돌아오지만 조치 방법을 찾는 데는 코드 `E104`만 넘깁니다. 여기서 확인한 범위는 출처 추적이며, 잘못된 입력을 자동으로 차단하는지는 별도 검증이 필요합니다.
 
-[전달 규칙 테스트](standalone/web/tests/flow91.test.mjs#L63-L107) · [제품 실행 규칙](docs/specs/workflow-knowledge.md#workflow-91)
+[전달 규칙 테스트](standalone/web/tests/dataflow.test.mjs#L85-L109) · [제품 실행 규칙](docs/specs/workflow-knowledge.md#workflow-91)
 
 </details>
 
@@ -166,7 +166,7 @@ flowchart LR
 
 [96번 HTML 데모](docs/mockups/ees-work/design-mock-96-unified.html)를 내려받아 같은 업무를 수정하기 전과 후의 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서 직접 절차와 검증 기준을 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [예제 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
 
-[검증 기준 만들기](standalone/README.md#workflow-96) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md)
+[검증 기준 만들기](standalone/README.md#workflow-96) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md) · [현재 제품 코드 찾기](#workflow-source)
 
 <details>
 <summary><strong>프로젝트 설계와 개발·운영 문서</strong></summary>
@@ -227,6 +227,11 @@ EES 팀의 업무 절차를 워크플로우로 등록해, 사람이 실행하며
 
 ### 전체 구성과 화면의 역할
 
+**현재 제품**은 [독립 실행판](#workflow-source)입니다. 브라우저의 React 화면이 같은 주소의 FastAPI 서버에서 절차와 권한을 읽습니다. 게시한 절차의 작업 ID는 그래프와 API 입출력, 실행 기록을 연결합니다. 시험과 시뮬레이션은 [검증 기준](docs/specs/workflow-knowledge.md#workflow-simulation)을 따르고 실제 수행과 판정은 서버가 권한과 회차를 확인한 뒤 기록합니다.
+
+<details>
+<summary>이전 제품의 Open WebUI 화면과 대화 연결</summary>
+
 아래는 같은 Open WebUI 안의 논리적 책임과 외부 연결입니다. 별도 서버를 추가하는 배포 설계가 아닙니다. 외부 연결의 실제 사용 가능 여부는 설치·권한·개인 설정과 해당 기능의 검증 상태를 따릅니다.
 
 ```mermaid
@@ -260,6 +265,8 @@ flowchart TD
 
 일부 자산 관리는 Native 화면을 사용합니다. EES 화면 틀과 Native 관리 화면의 전환 범위는 [메뉴 안내](docs/03-openwebui-native-agent.md#menu-integration-20261006)가 원본입니다. 지정한 판의 목업과 현재 구현의 예외를 구분합니다.
 
+</details>
+
 <a id="workflow-graph"></a>
 
 ### 장기 핵심 아키텍처 · 업무 그래프
@@ -288,7 +295,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 - **연결을 좁게 엽니다.** 운영 DB 직접 연결과 범용 SQL·Shell 도구를 두지 않습니다. 서비스 주소와 인증값은 API 명세가 아니라 서버 설정에 두고, 설정에 없거나 허용되지 않은 호출은 거절합니다. [서비스 연결 조건](docs/specs/shared-tools.md#api-tools-v11)
 - **없는 것을 있는 것처럼 답하지 않습니다.** 실제 연결이 없는 요청은 차단하고 성공 응답을 합성하지 않으며, 예시 데이터와 실제 실행 결과를 구별합니다.
 - **프로그램과 사용자 자료를 분리합니다.** 프로그램 갱신·복원은 계정·대화·첨부·개인 설정·키를 바꾸지 않습니다. [원본과 배포본](#원본과-배포본)
-- **화면 변경을 검토할 수 있게 둡니다.** Open WebUI 화면은 고정한 소스 커밋에 대한 [패치](frontend/patches/)로 바꾸고 CI에서 빌드해 해시를 검사합니다. 사내에는 CI가 만든 ZIP만 전달합니다. [유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)
+- **화면 변경을 검토할 수 있게 둡니다.** 현재 화면은 [React 원본과 브라우저 시험](#workflow-source)을 함께 확인합니다. 이전 Open WebUI 화면은 고정한 소스 커밋에 대한 [패치](frontend/patches/)로 바꾸고 CI에서 빌드해 해시를 검사합니다. 사내에는 CI가 만든 ZIP만 전달합니다. [유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)
 
 자세한 범위는 아래 [범위와 안전 경계](#범위와-안전-경계)에 있습니다.
 
@@ -337,10 +344,12 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 ## 어디부터 읽나
 
+현재 제품은 [팀원 안내](standalone/README.md#procedure-flow), [기존 PC에서 갱신](standalone/README.md#windows-workflow), [개발과 검증](standalone/README.md#개발과-검증)에서 시작합니다.
+
 - **개발을 이어갈 AI**: [AGENTS.md](AGENTS.md) → [현재 상태](docs/STATUS.md) → [개발 개선 계획과 명령](docs/development-plan.md)에서 필요한 기능의 원본과 시험을 찾습니다.
-- **설치·운영할 사람**: [환경 기준](versions.md)을 읽고, 최초 설치는 [설치·기동](docs/01-openwebui-install.md), 기존 EES 환경의 업데이트는 [래퍼 운영](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)에서 시작합니다.
-- **팀원**: [EES Workflow 시작 안내](docs/07-team-quickstart.md) — 팀 시연용 준비본. 실제 전달 상태는 STATUS에서 확인.
-- **업무와 대화 화면**은 왼쪽에서 공장·시스템과 업무를 선택하고, 가운데에서 업무 진행·작성을 하며 오른쪽에서 대화합니다. 작은 화면에서는 채팅을 업무 위에 열 수 있습니다. [화면 기준과 제품 구현 계약](docs/mockups/ees-work/TASK.md#work-centered-20261106)
+- **이전 Native 설치·운영** · [환경 기준](versions.md)을 읽고, 최초 설치는 [설치·기동](docs/01-openwebui-install.md), 기존 EES 환경의 업데이트는 [래퍼 운영](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)에서 시작합니다.
+- **이전 Native 팀원** · [EES Workflow 시작 안내](docs/07-team-quickstart.md) — 팀 시연용 준비본. 실제 전달 상태는 STATUS에서 확인.
+- **이전 Native 업무와 대화 화면**은 왼쪽에서 공장·시스템과 업무를 선택하고, 가운데에서 업무 진행·작성을 하며 오른쪽에서 대화합니다. 작은 화면에서는 채팅을 업무 위에 열 수 있습니다. [화면 기준과 제품 구현 계약](docs/mockups/ees-work/TASK.md#work-centered-20261106)
 - **준비·배포·검증 여부 확인**: [STATUS](docs/STATUS.md)의 요약과 연결된 [평가표](evals/scenarios.md)를 확인합니다.
 
 <details>
@@ -363,13 +372,13 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | [standalone/](standalone/README.md) | React + FastAPI 독립 실행판의 원본, 빌드·설치, 이관과 복구, 자동 시험 |
 | [AGENTS.md](AGENTS.md) | 이 프로젝트를 개발하는 AI의 작업 규칙 |
 | [docs/STATUS.md](docs/STATUS.md) | 현재 목표·다음 작업·미해결·Git 준비와 WebUI 적용 상태 |
-| [agent-pack/](agent-pack/README.md) | 서비스 Assistant에 배포할 Prompt·정책·Skill·합성 Knowledge 원본 |
+| [agent-pack/](agent-pack/README.md) | 기존 Native Assistant에 배포할 Prompt·정책·Skill·합성 Knowledge 원본 |
 | [agent-pack/skills/confluence-read/](agent-pack/skills/confluence-read/) | 기능 단위 묶음: 지침과 실행 코드를 함께 관리 |
 | [scripts/](scripts/) | 개발·운영자의 시작·점검·배포물 생성 스크립트 |
-| [frontend/](frontend/) | 고정 Open WebUI 0.11.3 소스 manifest·순서가 있는 Svelte 패치; CI에서 빌드하고 사내에는 ZIP 전달 |
+| [frontend/](frontend/) | 이전 Open WebUI 0.11.3의 소스 정보, Svelte 패치와 Native용 React 업무 화면 |
 | [branding/ees/](branding/ees/) | EES 이름·아이콘 배포 자산; [빌드·배포 안내](docs/03-openwebui-native-agent.md#release-delivery) |
 | [config/](config/) | 비밀값 없는 설정 예제 |
-| [tests/](tests/) | 자동 실행하는 검증 코드 |
+| [tests/](tests/) | 저장소 공통 검사와 이전 Native 및 Windows 배포 시험. 독립 실행판의 시험은 [별도 경로](#workflow-source)에 있음 |
 | [.github/workflows/](.github/workflows/ees-delivery.yml) | 빌드·설치·복원·브라우저 검사를 실행하는 CI |
 | [evals/](evals/) | 합격 기준·실환경 판정·날짜별 검증 증거 |
 | [docs/](docs/) | 설치·연동·장애 대응 방법 |
@@ -381,9 +390,31 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 ## 코드와 관리 원본
 
-**공식 Open WebUI 패키지와 우리 프로젝트 래퍼** 두 구성으로 관리하며, 이 저장소는 사내 설정·Agent Pack과 Open WebUI 수정사항·빌드/적용 절차를 관리합니다. 기존 Python·호환 의존성을 재사용하고 데이터·키는 프로그램 변경과 분리합니다. [단순 유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)과 실제 구현·적용 상태는 [STATUS](docs/STATUS.md)를 따릅니다.
+<a id="workflow-source"></a>
 
 ### 코드와 배포 원본 찾기
+
+현재 EES Workflow는 [standalone/](standalone/README.md)에서 빌드합니다. 화면을 수정할 때는 [React 진입점](standalone/web/src/main.tsx)과 [메뉴 연결](standalone/web/src/app/Workspace.jsx)에서 시작하세요.
+
+| 변경할 곳 | 먼저 읽을 원본 |
+|---|---|
+| 업무 지도·절차·도구·실행 기록 | [주소](standalone/web/src/app/routes.js) · [업무 지도](standalone/web/src/features/knowledge/Atlas.jsx) · [업무 절차](standalone/web/src/features/procedures/Guide.jsx) · [도구](standalone/web/src/features/tools/Tools.jsx) · [기록](standalone/web/src/features/history/Records.jsx) |
+| 절차 편집과 검증 | [편집](standalone/web/src/features/builder/Studio.jsx) · [시험](standalone/web/src/features/simulation/Trial.jsx) · [시뮬레이션](standalone/web/src/features/simulation/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
+| 편집·시험·수행에 공통인 규칙 | [분기와 합류](standalone/web/src/domain/graph/routing.js) · [입력과 행 매핑](standalone/web/src/domain/graph/requestPlan.js) · [호출 계획](standalone/web/src/domain/graph/connectionPlan.js) |
+| API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/domain/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
+| 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [권한·트랜잭션](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
+| 서버에서 처리하는 업무 규칙 | [절차와 입력 검증](standalone/ees/engine/validation.py) · [절차 저장·게시](standalone/ees/engine/workflow_commands.py) · [실행과 변경](standalone/ees/engine/run_commands.py) · [사람의 판정](standalone/ees/engine/reviews.py) · [조회 결과 구성](standalone/ees/engine/views.py) |
+| 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
+| 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |
+
+[화면별 기능](standalone/web/src/features/)과 [공통 UI](standalone/web/src/shared/)에서 [업무 규칙](standalone/web/src/domain/)을 가져옵니다. 업무 규칙은 화면이나 네트워크에 의존하지 않습니다.
+
+서버의 절차·회차 변경은 `workspace_command`가 같은 트랜잭션에서 처리합니다. 작업별 처리 함수가 요청을 따로 저장하거나 커밋하지 않습니다. 저장 직후의 응답과 다시 열 때의 조회는 같은 `views.py`에서 권한에 맞춰 구성합니다.
+
+<details>
+<summary>이전 Native 제품의 원본과 복구 경로</summary>
+
+**공식 Open WebUI 패키지와 우리 프로젝트 래퍼** 두 구성으로 관리하며, 이 저장소는 사내 설정·Agent Pack과 Open WebUI 수정사항·빌드/적용 절차를 관리합니다. 기존 Python·호환 의존성을 재사용하고 데이터·키는 프로그램 변경과 분리합니다. [단순 유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)과 실제 구현·적용 상태는 [STATUS](docs/STATUS.md)를 따릅니다.
 
 [63번 업무 지도](docs/07-team-quickstart.md#workspace-63)는 로그인 후 기본 경로에서 열리는 [React 화면](frontend/workspace/src/)입니다. Native 로그인과 Vite 빌드를 공유합니다. [조회 API](agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py)가 게시된 업무 절차와 실행 당시의 작업, API 명세와 시도를 [각각의 근거](docs/specs/workflow-knowledge.md#workspace-63)로 연결합니다. 절차 작성과 시험·게시, 도구 등록과 테스트, 한 절차의 수행과 판정도 이 화면에서 처리합니다. [기존 명령](agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)과 권한·이력을 그대로 사용합니다. 이전 화면과 대화는 **기존 업무 화면**에서 엽니다.
 
@@ -446,7 +477,13 @@ factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 
 | 서비스 API 명세·작업 연결·호출 | [API 명세](tests/test_ees_api_catalog.py), [작업 연결](tests/test_ees_api_binding.py), [HTTP 호출](tests/test_ees_api_http.py), [API 명세 Native](tests/test_ees_api_catalog_native.py) |
 | 공용 도구 조건·저장·실행 결과 | [공용 도구 Native](tests/test_ees_shared_tools_native.py), [workspace](tests/test_ees_work_workspace.py), [결과 계약](tests/test_ees_workflow_contract.py), [실행 UI](tests/test_ees_work_figma_runtime_ui.cjs) |
 
+</details>
+
 ### 원본과 배포본
+
+독립 실행판의 배포 ZIP에는 빌드한 화면과 서버 코드가 들어갑니다. 계정과 업무 데이터는 [운영 PC의 저장소](standalone/README.md#migration)에 별도로 유지합니다.
+
+**이전 Open WebUI에서 관리하는 자료**
 
 팀원이 만든 개인·공유 프롬프트·Skill·Tool은 허용된 생성·공유·수정 권한 안에서 WebUI에서 관리합니다. 공유할 때마다 담당자의 채택이나 Git 반영을 거칠 필요는 없습니다. 담당자가 팀 공통 배포 대상으로 채택한 항목만 검토한 버전을 Git에 보관하고, 이후에는 Git에서 변경을 관리해 해당 배포 절차로 반영합니다. 교차 분석 시연에 `ApplyDemo`를 쓰던 절차는 과거 기록입니다. 현재 ApplyDemo 재등록은 중지됐으며, 기존 사용자 자산의 변경은 승인된 해당 관리 절차를 따릅니다. 개발 환경에 없는 사용자 자산도 계속 보존하며, 프로그램 내부 리팩토링을 자산 ID 변경·재등록·초기화와 결합하지 않습니다.
 
@@ -465,6 +502,8 @@ factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 
 | 실제 PAT·DB·대화 | 승인된 실행 환경 | Git에 저장하지 않음 |
 
 ## 설치·검증 안내
+
+현재 제품은 [독립 실행판 안내](standalone/README.md)에서 설치·갱신과 검증 방법을 확인합니다. 아래 표는 이전 Native 환경과 공통 운영 자료를 찾을 때 사용합니다.
 
 | 할 일 | 안내 |
 |---|---|
@@ -555,7 +594,7 @@ python scripts/check_docs.py --root . --json
 
 ## 범위와 안전 경계
 
-기존 Windows PC의 Docker 없는 Open WebUI를 유지하고, 팀원이 브라우저로 접속하는 소규모 파일럿부터 진행합니다. 별도 서버 이전은 가용성·사용량 등 운영 필요가 확인될 때 검토합니다. 정확한 버전은 [환경 기준](versions.md), 접속·공유 절차는 [기존 PC 파일럿 안내](docs/01-openwebui-install.md#local-pc-pilot), 현재 상태는 [STATUS](docs/STATUS.md)에서 확인합니다. 별도 Tool Server·Router·A2A·자동 동기화는 실제 필요가 확인되고 범위가 승인된 뒤에만 추가합니다.
+현재 제품은 [Windows PC의 독립 실행판](standalone/README.md#windows-workflow)을 기준으로 개발합니다. 이전 Native 환경에서는 기존 Windows PC의 Docker 없는 Open WebUI를 유지하고, 팀원이 브라우저로 접속하는 소규모 파일럿부터 진행합니다. 별도 서버 이전은 가용성·사용량 등 운영 필요가 확인될 때 검토합니다. 정확한 버전은 [환경 기준](versions.md), 접속·공유 절차는 [기존 PC 파일럿 안내](docs/01-openwebui-install.md#local-pc-pilot), 현재 상태는 [STATUS](docs/STATUS.md)에서 확인합니다. 별도 Tool Server·Router·A2A·자동 동기화는 실제 필요가 확인되고 범위가 승인된 뒤에만 추가합니다.
 
 - 운영 DB 직접 연결, DB 자격증명, 범용 SQL·Shell·쓰기 도구는 이 POC에 제공하지 않습니다.
 - 승인된 읽기 전용 API 또는 Query Broker를 연결할 때에도 도구·권한·네트워크 수준의 검증이 필요합니다.

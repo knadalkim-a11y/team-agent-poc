@@ -6,10 +6,11 @@ import {
   wireValues,
   uniqueLabels,
   validateValue,
-} from '../src/workbench/contract.js'
-import { coverage, freshLink, plan, signature, testRead, trialPlan } from '../src/workbench/live.js'
-import { makeKey } from '../src/connections/plan.js'
-import { repeatPlan } from '../src/connections/preview.js'
+} from '../src/domain/connections/inputs.js'
+import { coverage, freshLink, plan, signature, trialPlan } from '../src/domain/graph/connectionPlan.js'
+import { testRead } from '../src/features/builder/testRead.js'
+import { makeKey } from '../src/domain/connections/plan.js'
+import { repeatPlan } from '../src/domain/connections/preview.js'
 
 const plant = {
   name: 'code',

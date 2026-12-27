@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { routeLinks, taskLinks, taskSummary } from '../src/taskLinks.js'
+import { routeLinks, taskLinks, taskSummary } from '../src/domain/graph/taskLinks.js'
 import {
   affectedJobs,
   filterProcedures,
@@ -8,9 +8,9 @@ import {
   receipts,
   procedureRuns,
   currentJob,
-} from '../src/model.js'
-import { scopedGraph, selectedSystems } from '../src/connections/scope.js'
-import { publishedPaths, graphReachable, grouped, transfer } from '../src/workbench/paths.js'
+} from '../src/domain/graph/model.js'
+import { scopedGraph, selectedSystems } from '../src/domain/graph/systems.js'
+import { publishedPaths, graphReachable, grouped, transfer } from '../src/domain/graph/routing.js'
 import {
   layout,
   overview,
@@ -20,7 +20,7 @@ import {
   overviewLabels,
   wrapEdge,
   linkCurve,
-} from '../src/layout.js'
+} from '../src/features/knowledge/layout.js'
 
 const op = {
   id: 'op',
