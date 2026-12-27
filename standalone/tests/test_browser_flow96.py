@@ -5,7 +5,17 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, connect_plant_from_task, field, inspect, login, screenshot
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    connect_plant_from_task,
+    field,
+    inspect,
+    login,
+    publish_fixture,
+    screenshot,
+)
 from .test_browser import app as app
 from .test_browser_flow86 import open_shift
 from .test_browser_flow91 import IO, WHOLE, inspection
@@ -15,6 +25,49 @@ pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromi
 
 def criteria(page, key):
     return inspect(page, "criteria?workflow_id=" + key)["items"]
+
+
+def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".app").wait_for()
+    key = publish_fixture(page, "정기 보전 점검", 40, sequential=True)
+    page.goto(server.origin + "/procedures?id=" + key + "&v=1")
+    button(page, "편집", ".bar")
+    area = page.locator(".canvas79")
+    expect(area.locator("[data-target]")).to_have_count(80)
+    last = area.locator('[data-heading="job-40-1"]')
+    first = area.locator('[data-heading="job-1-0"]')
+
+    def extent():
+        return area.evaluate("""async box => {
+            await document.fonts.ready
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+            return box.scrollHeight
+        }""")
+
+    # Use the same list and keyboard controls at either end. Offscreen rendering
+    # must reserve the actual row height at both desktop densities and on a phone.
+    for width, height in ((1366, 768), (1440, 900), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        original = extent()
+        last.focus()
+        expect(last).to_be_in_viewport()
+        assert extent() == original
+        first.focus()
+        expect(first).to_be_in_viewport()
+        assert extent() == original
+
+    page.set_viewport_size({"width": 1366, "height": 768})
+    area.locator('[data-heading="job-27-0"]').press("Enter")
+    expect(area.locator('[data-target="job-27-0"]')).to_have_class(re.compile("chosen79"))
+    first.click()
+    page.locator(".simulate80").click()
+    button(page, "전체 절차 시험", ".trial81")
+    for title in ("1.2 1구역 보전 판정", "2.1 2구역 보전 이력"):
+        button(page, "확인 완료", ".trial81")
+        expect(page.locator(".trial81 .detail78 h3").first).to_have_text(title)
+    expect(area.locator("[data-target]")).to_have_count(80)
 
 
 def test_from_blank_pause_continue_change_fix_and_reopen(app):

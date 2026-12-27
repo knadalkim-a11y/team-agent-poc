@@ -4,7 +4,7 @@ import { describe90, rows90, text90, preview90 } from '../src/io91/describe.js'
 import { connection91, callsInView91, summary91, selectLink91 } from '../src/io91/view.js'
 import { runSelection } from '../src/run86.js'
 import { calls84 } from '../src/unit84.js'
-import { wires89 } from '../src/graph89/wires.js'
+import { wires89, outcomeLabels89, sourceLabel89, wireLabel89, lineText89 } from '../src/graph89/wires.js'
 import { detect87, hydrate87, select87, sheetMatch87, resolve87 } from '../src/api87/discovery.js'
 import { prepare } from '../src/api87/contract.js'
 import { transfers85 } from '../src/ports85.js'
@@ -393,4 +393,55 @@ test('문서에 null을 허용한 열만 보존하고 임의의 빈 열은 만�
   const observed = detect87({ items: [{ note: null }] }, { fields, result_path: 'items[]' }, catalog)
   assert.deepEqual(select87(observed, observed.path, fields).fields, fields)
   assert.throws(() => detect87({ note: null }, { fields: [] }, catalog))
+})
+
+test('다건 응답의 카드 요약만 줄이고 상세의 500행은 보존한다', () => {
+  const { p, a, b } = scenario()
+  const from = p.steps[0],
+    to = p.steps[1]
+  const describe = () => describe90(p, [a, b], true)
+  const [src, dst] = describe()
+  assert.deepEqual(summary91(from, [src], true), { label: '설비 ID', value: 'EQ-01, EQ-01' })
+  assert.match(lineText89({ p, ioCalls: [src, dst], display: {} }, 'from', 'to'), /2건 · 2회 조회/)
+  assert.equal(sourceLabel89(to.inputs[0], p), '1.1 결과 · 설비 번호')
+  assert.equal(sourceLabel89({ label: '번호', src: { shared: true } }, p), '처음 입력 · 번호')
+  assert.equal(wireLabel89([{}, {}]), '')
+  b.requests[1].values.id = 'EQ-02'
+  a.items[1].row.asset = 'EQ-02'
+  assert.equal(summary91(to, [describe()[1]], true).value, 'EQ-01 1건 · EQ-02 1건')
+  a.items = Array.from({ length: 500 }, (_, i) => ({
+    id: String(i),
+    request_id: 'q',
+    row: { asset: 'EQ-' + i },
+  }))
+  a.count = 500
+  b.requests[0].source_rows.id = ['0']
+  b.requests[1].source_rows.id = ['1']
+  const [many] = describe()
+  assert.equal(many.outputs[0].value, '')
+  assert.equal(rows90(many)[0].rows.length, 500)
+  assert.equal(rows90(many)[0].rows[499][0].value, 'EQ-499')
+  assert.deepEqual(summary91(from, [many], true), { label: '조회 500건', value: '2건 전달' })
+})
+
+test('그래프의 단건 요약은 실제 분기 필드를 우선하며 연동 자격 증명을 요약에서 제외한다', () => {
+  const { p, a } = scenario()
+  const job = p.steps[0]
+  const describe = () => describe90(p, [a], true)[0]
+  a.items = a.items.slice(0, 1)
+  a.count = 1
+  job.calls[0].fields.push({ path: 'state', label: '상태' })
+  a.items[0].row.state = false
+  assert.equal(summary91(job, [describe()], true).value, 'EQ-01')
+  job.node.route = { connection_id: 'get', rules: [{ field: 'state' }] }
+  assert.equal(summary91(job, [describe()], true, { rule: 1 }).value, '아니요')
+  a.items[0].row.token = 'sensitive'
+  assert.equal(outcomeLabels89([a]), 'asset EQ-01 · state 아니요')
+  assert.equal(outcomeLabels89([{ count: 0 }]), '0건')
+  assert.equal(
+    outcomeLabels89([{ count: 2, field_labels: { asset: '번호', state: '상태' } }]),
+    '2건 · 번호, 상태',
+  )
+  assert.equal(outcomeLabels89([{ status: 'failed' }]), '호출 실패')
+  assert.equal(outcomeLabels89([{ status: 'skipped' }]), '호출 생략')
 })

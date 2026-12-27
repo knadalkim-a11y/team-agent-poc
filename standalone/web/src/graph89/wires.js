@@ -16,6 +16,30 @@ export function countHint89(ref, label) {
   const noun = /^(설비|지그|회의실|LOT)\s*(번호|ID)$/i.exec(label)?.[1]
   return noun ? noun + '별 1회' : '한 건씩'
 }
+function transferValue({ arg, ref, original, input, label, receiver }) {
+  const sent = input.sent === true
+  const dest = input.label
+  const values = sent
+    ? receiver.requests.flatMap((req) =>
+        req.source_rows?.[arg.name]?.some((id) => input.validRows.has(id)) &&
+        Object.hasOwn(req.values || {}, arg.name)
+          ? [req.values[arg.name]].flat()
+          : [],
+      )
+    : []
+  const hint = countHint89(ref, label)
+  const compact =
+    values.length > 1
+      ? values.length + '건 · ' + receiver.requests.length + '회 조회'
+      : readable89([arg.name, ref.field, dest, label].join(' '), values[0])
+  return !sent && receiver && !input.missing && receiver.requests?.length
+    ? input.hint
+    : receiver?.status === 'skipped'
+      ? '생략'
+      : !receiver && issueLabel91(original.actual?.status)
+        ? '전달 안 됨'
+        : compact || hint || ''
+}
 export function wires89(unit, key, call, from = key) {
   const job = unit.p.byId.get(key)
   const to = unit.ioCalls.find((c) => c.jobKey === key && c.api === call.l.id)
@@ -31,28 +55,8 @@ export function wires89(unit, key, call, from = key) {
     const label = original.outputs.find((f) => f.key === ref.field)?.label || arg.label
     const dest = input.label
     const sent = input.sent === true
-    const values = sent
-      ? receiver.requests.flatMap((req) =>
-          req.source_rows?.[arg.name]?.some((id) => input.validRows.has(id)) &&
-          Object.hasOwn(req.values || {}, arg.name)
-            ? [req.values[arg.name]].flat()
-            : [],
-        )
-      : []
     const each = ref.mode === 'each'
-    const hint = countHint89(ref, label)
-    const compact =
-      values.length > 1
-        ? values.length + '건 · ' + receiver.requests.length + '회 조회'
-        : readable89([arg.name, ref.field, dest, label].join(' '), values[0])
-    const text =
-      !sent && receiver && !input.missing && receiver.requests?.length
-        ? input.hint
-        : receiver?.status === 'skipped'
-          ? '생략'
-          : !receiver && issueLabel91(original.actual?.status)
-            ? '전달 안 됨'
-            : compact || hint || ''
+    const text = transferValue({ arg, ref, original, input, label, receiver })
     const position = job.calls.indexOf(source)
     const cross = key !== from
     return [
@@ -79,7 +83,9 @@ export function crossing89(unit, from, to) {
   return job?.calls.flatMap((c) => wires89(unit, to, c, from)) || []
 }
 export function lineText89(unit, from, to) {
-  const wires = crossing89(unit, from, to)
+  return wireLabel89(crossing89(unit, from, to))
+}
+export function wireLabel89(wires) {
   if (wires.length !== 1) return ''
   const w = wires[0]
   return w.text ? w.label + (/^\d+건/.test(w.text) ? ' ' : ' · ') + w.text : ''

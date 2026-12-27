@@ -18,6 +18,149 @@ function fieldValue(field, v) {
   return text90(field.key + ' ' + field.label, v)
 }
 
+function awaitingCall(display, key) {
+  // An open run can still reach this API. A skipped path or a finished
+  // job with no evidence is different from a job awaiting its first call.
+  const run = display?.run
+  const job = run?.jobs?.[key]
+  return !!(
+    display?.whole &&
+    run?.status === 'open' &&
+    run.path?.current &&
+    !run.path.skipped?.includes(key) &&
+    (run.path.current === key || job?.status === 'pending') &&
+    (!job?.current_attempt || job.status === 'api_pending')
+  )
+}
+
+function inputDescription(a, actual) {
+  const key = a.name
+  const label = actual?.input_labels?.[key] || a.label || key
+  const isConstant = isPresent(a.src, 'constant')
+  const requests = actual?.requests || []
+  const values = requests.filter((q) => isPresent(q.values, key)).map((q) => q.values[key])
+  const many = [...new Set(values.map((v) => text90(key + ' ' + label, v)))]
+  const value = actual
+    ? many.length <= 3
+      ? many.join(', ')
+      : many.length + '개'
+    : isConstant
+      ? text90(key + ' ' + label, a.src.constant)
+      : ''
+  return {
+    key,
+    label,
+    value,
+    required: a.f?.required,
+    ref: a.src.result,
+    hint: isConstant ? '고정값' : a.src.shared ? '처음 입력' : a.src.table ? '파일에서' : '직접 입력',
+    missing: actual && !values.length,
+  }
+}
+
+function outputDescription(field, c, actual) {
+  const key = field.path
+  const label = actual?.field_labels?.[key] || field.label || key
+  const rows = actual?.items || []
+  let value = ''
+  // Cards show a single value, or at most three short values of the first
+  // column. Keep the full rows for the inspector without formatting them here.
+  if (rows.length === 1) value = text90(key + ' ' + label, rows[0].row?.[key])
+  else if (rows.length > 1 && rows.length < 4 && field === c.fields[0]) {
+    const compact = rows.map((it) => text90(key + ' ' + label, it.row?.[key])).join(', ')
+    if (compact.length < 26) value = compact
+  }
+  return { key, label, value, targets: [] }
+}
+
+function callLabel({ open, running, actual, pending, display }) {
+  if (running) return '조회 중'
+  if (!open) return '권한 필요'
+  const issue = issueLabel91(actual?.status)
+  if (issue) return issue
+  if (actual?.status === 'skipped') return '호출 생략'
+  if (actual) return actual.count + '건'
+  if (pending) return '호출 전'
+  return display ? '미실행' : ''
+}
+
+function describeCall(j, c, { byKey, restricted, display, motion }) {
+  const k = identity(j.key, c.l.id)
+  const found = byKey.get(k)
+  const open =
+    !restricted.has(j.key) && !!c.op && !c.op.restricted && c.op.can_use !== false && !c.l.restricted
+  const actual =
+    open && found && found.version === c.l.version && found.operation_id === c.l.operation_id
+      ? found
+      : null
+  const pending = !!open && !found && awaitingCall(display, j.key)
+  const running = motion?.call?.key === j.key && motion.call.id === c.l.id
+  const args = j.inputs.filter((a) => a.link.id === c.l.id)
+  const inputs = open ? args.map((arg) => inputDescription(arg, actual)) : []
+  const outputs = open ? c.fields.map((field) => outputDescription(field, c, actual)) : []
+  const status = callLabel({ open, running, actual, pending, display })
+  return {
+    id: k,
+    jobKey: j.key,
+    no: j.no,
+    title: c.title,
+    api: c.l.id,
+    method: open ? c.op.method : '',
+    inputs,
+    outputs,
+    open,
+    actual,
+    status,
+    running,
+    pending,
+  }
+}
+
+function lineage(source, ref, input, dest, separate) {
+  const fromRows = resultIds(source.actual, ref.field)
+  // The provenance printed in the panel is attached to this request, field and row.
+  // Equal strings (or matching row numbers on two unrelated calls) are not evidence.
+  const sentTo = new Map()
+  for (const q of separate ? [] : dest.actual?.requests || []) {
+    for (const id of matchedRows(q, input.key, fromRows)) {
+      if (!sentTo.has(id)) sentTo.set(id, [])
+      sentTo.get(id).push(q.id)
+    }
+  }
+  return { fromRows, sentTo }
+}
+
+function attachSource(dest, input, { index, display, inScope }) {
+  const ref = input.ref
+  if (!ref) return
+  const source = index.get(identity(ref.job_id, ref.connection_id))
+  const field = source?.outputs.find((f) => f.key === ref.field)
+  const separate = display?.unit?.kind === 'api' || (inScope && !inScope.has(ref.job_id))
+  const unverified = separate ? '직접 입력' : '출처 미확인'
+  if (!field) {
+    input.hint = dest.actual ? unverified : '이전 결과'
+    return
+  }
+  const { fromRows, sentTo } = lineage(source, ref, input, dest, separate)
+  const sent = !!sentTo.size
+  if (dest.actual && !sent) {
+    input.hint = dest.actual.requests?.length ? unverified : '전달 안 됨'
+    return
+  }
+  if (display && !dest.actual) {
+    input.hint = dest.pending ? '호출 전' : '미실행'
+    return
+  }
+  input.origin = source.id
+  input.from = field.label
+  input.hint = source.title + ' · ' + field.label
+  input.mode = countHint89(ref, field.label)
+  input.sent = sent
+  input.validRows = fromRows
+  if (sent || !display)
+    field.targets.push({ id: dest.id, name: dest.title, label: input.label, key: input.key, sentTo })
+}
+
 export function describe90(plan, logs, display, motion) {
   const byKey = new Map(logs.map((x) => [identity(x.key, x.id), x]))
   const restricted = new Set(
@@ -25,155 +168,12 @@ export function describe90(plan, logs, display, motion) {
       .filter((a) => a.evidence_access && display.run.jobs?.[a.job_id]?.current_attempt === a.id)
       .map((a) => a.job_id),
   )
-  const steps = plan.steps.flatMap((j) =>
-    j.calls.map((c) => {
-      const k = identity(j.key, c.l.id)
-      const found = byKey.get(k)
-      const open =
-        !restricted.has(j.key) && !!c.op && !c.op.restricted && c.op.can_use !== false && !c.l.restricted
-      const actual =
-        open && found && found.version === c.l.version && found.operation_id === c.l.operation_id
-          ? found
-          : null
-      // An open run can still reach this API. A skipped path or a finished
-      // job with no evidence is different from a job awaiting its first call.
-      const run = display?.run
-      const job = run?.jobs?.[j.key]
-      const pending = !!(
-        open &&
-        !found &&
-        display?.whole &&
-        run?.status === 'open' &&
-        run.path?.current &&
-        !run.path.skipped?.includes(j.key) &&
-        (run.path.current === j.key || job?.status === 'pending') &&
-        (!job?.current_attempt || job.status === 'api_pending')
-      )
-      const running = motion?.call?.key === j.key && motion.call.id === c.l.id
-      const args = j.inputs.filter((a) => a.link.id === c.l.id)
-      const inputs = !open
-        ? []
-        : args.map((a) => {
-            const key = a.name
-            const label = actual?.input_labels?.[key] || a.label || key
-            const isConstant = isPresent(a.src, 'constant')
-            const requests = actual?.requests || []
-            const values = requests.filter((q) => isPresent(q.values, key)).map((q) => q.values[key])
-            const many = [...new Set(values.map((v) => text90(key + ' ' + label, v)))]
-            const value = actual
-              ? many.length <= 3
-                ? many.join(', ')
-                : many.length + '개'
-              : isConstant
-                ? text90(key + ' ' + label, a.src.constant)
-                : ''
-            return {
-              key,
-              label,
-              value,
-              required: a.f?.required,
-              ref: a.src.result,
-              hint: isConstant
-                ? '고정값'
-                : a.src.shared
-                  ? '처음 입력'
-                  : a.src.table
-                    ? '파일에서'
-                    : '직접 입력',
-              missing: actual && !values.length,
-            }
-          })
-      const outputs = !open
-        ? []
-        : c.fields.map((field) => {
-            const key = field.path,
-              label = actual?.field_labels?.[key] || field.label || key
-            const values = (actual?.items || []).map((it) => text90(key + ' ' + label, it.row?.[key]))
-            const value =
-              values.length === 1
-                ? values[0]
-                : values.length > 1 &&
-                    field === c.fields[0] &&
-                    values.length < 4 &&
-                    values.join(', ').length < 26
-                  ? values.join(', ')
-                  : ''
-            return { key, label, value, targets: [] }
-          })
-      const status = running
-        ? '조회 중'
-        : !open
-          ? '권한 필요'
-          : issueLabel91(actual?.status)
-            ? issueLabel91(actual.status)
-            : actual?.status === 'skipped'
-              ? '호출 생략'
-              : actual
-                ? actual.count + '건'
-                : pending
-                  ? '호출 전'
-                  : display
-                    ? '미실행'
-                    : ''
-      return {
-        id: k,
-        jobKey: j.key,
-        no: j.no,
-        title: c.title,
-        api: c.l.id,
-        method: open ? c.op.method : '',
-        inputs,
-        outputs,
-        open,
-        actual,
-        status,
-        running,
-        pending,
-      }
-    }),
-  )
+  const context = { byKey, restricted, display, motion }
+  const steps = plan.steps.flatMap((j) => j.calls.map((c) => describeCall(j, c, context)))
   const index = new Map(steps.map((step) => [step.id, step]))
-  for (const dest of steps)
-    for (const input of dest.inputs) {
-      const ref = input.ref
-      if (!ref) continue
-      const source = index.get(identity(ref.job_id, ref.connection_id))
-      const field = source?.outputs.find((f) => f.key === ref.field)
-      const separate =
-        display?.unit?.kind === 'api' || (display?.unit?.keys && !display.unit.keys.includes(ref.job_id))
-      const unverified = separate ? '직접 입력' : '출처 미확인'
-      if (!field) {
-        input.hint = dest.actual ? unverified : '이전 결과'
-        continue
-      }
-      const fromRows = resultIds(source.actual, ref.field)
-      // The provenance printed in the panel is attached to this request, field and row.
-      // Equal strings (or matching row numbers on two unrelated calls) are not evidence.
-      const sentTo = new Map()
-      for (const q of separate ? [] : dest.actual?.requests || []) {
-        for (const id of matchedRows(q, input.key, fromRows)) {
-          if (!sentTo.has(id)) sentTo.set(id, [])
-          sentTo.get(id).push(q.id)
-        }
-      }
-      const sent = !!sentTo.size
-      if (dest.actual && !sent) {
-        input.hint = dest.actual.requests?.length ? unverified : '전달 안 됨'
-        continue
-      }
-      if (display && !dest.actual) {
-        input.hint = dest.pending ? '호출 전' : '미실행'
-        continue
-      }
-      input.origin = source.id
-      input.from = field.label
-      input.hint = source.title + ' · ' + field.label
-      input.mode = countHint89(ref, field.label)
-      input.sent = sent
-      input.validRows = fromRows
-      if (sent || !display)
-        field.targets.push({ id: dest.id, name: dest.title, label: input.label, key: input.key, sentTo })
-    }
+  const inScope = display?.unit?.keys && new Set(display.unit.keys)
+  const graph = { index, display, inScope }
+  for (const dest of steps) for (const input of dest.inputs) attachSource(dest, input, graph)
   // A conditional branch can visit jobs in a different order than the definition.
   const rank = new Map(logs.map((x, i) => [identity(x.key, x.id), i]))
   return display

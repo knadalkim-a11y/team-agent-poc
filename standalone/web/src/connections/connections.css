@@ -656,33 +656,3 @@
 .c71-head .c71-link {
   padding-right: 2px;
 }
-.c71-chain-list {
-  padding: 0;
-  margin: 10px 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-}
-.c71-chain-list li {
-  display: flex;
-  gap: 9px;
-  line-height: 1.6;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.c71-chain-list li > span {
-  border-radius: 7px;
-  background: #eaf1ff;
-  color: #214dc7;
-  font-size: 13px;
-  min-width: 23px;
-  height: 23px;
-  display: grid;
-  place-items: center;
-}
-.c71-chain-list li small {
-  display: block;
-  text-align: left;
-  font-size: 13px;
-  color: #526688;
-}

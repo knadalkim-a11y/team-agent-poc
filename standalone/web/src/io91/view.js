@@ -17,18 +17,7 @@ export function callsInView91(view, calls, display) {
   const done = calls.filter((c) => c.actual)
   return display && done.length ? done : calls
 }
-export function connection91(source, field, recipient, arg, focus, rows = [], requests = []) {
-  if (
-    !source?.open ||
-    !recipient?.open ||
-    !field ||
-    !arg ||
-    arg.origin !== source.id ||
-    arg.ref?.field !== field.key
-  )
-    return null
-  const target = field.targets.find((t) => t.id === recipient.id && t.key === arg.key)
-  if (!target) return null
+function matchingIds(target, rows, requests) {
   // Match both sides through row and request identifiers, including after a filter.
   // Values do not identify requests. Two requests may legitimately have equal inputs.
   const rowSet = new Set(rows),
@@ -43,6 +32,22 @@ export function connection91(source, field, recipient, arg, focus, rows = [], re
         requestIds.add(req)
       }
   }
+  return { rowIds, requestIds }
+}
+
+export function connection91(source, field, recipient, arg, focus, rows = [], requests = []) {
+  if (
+    !source?.open ||
+    !recipient?.open ||
+    !field ||
+    !arg ||
+    arg.origin !== source.id ||
+    arg.ref?.field !== field.key
+  )
+    return null
+  const target = field.targets.find((t) => t.id === recipient.id && t.key === arg.key)
+  if (!target) return null
+  const { rowIds, requestIds } = matchingIds(target, rows, requests)
   if ((source.actual || recipient.actual) && !rowIds.length) return null
   return {
     id: focus,
@@ -68,15 +73,7 @@ export function selectLink91(calls, from, to, wire) {
   return connection91(src, field, dest, arg, dest.id)
 }
 const short = (v) => (String(v).length > 36 ? String(v).slice(0, 35) + '…' : v)
-export function summary91(j, calls, display, receipt) {
-  const open = calls.filter((c) => c.open)
-  if (!open.length) return null
-  const issued = open.filter((c) => c.actual)
-  const call = (issued.length ? issued : open).at(-1)
-  if (display && !issued.length)
-    return { label: '', value: call.pending ? '아직 호출 전' : '이번 실행에서 호출 안 함', quiet: true }
-  const a = call.actual,
-    fields = call.outputs
+function outcomeSummary(a) {
   if (issueLabel91(a?.status))
     return {
       label: issueLabel91(a.status),
@@ -87,54 +84,68 @@ export function summary91(j, calls, display, receipt) {
   if (a && a.received > a.count)
     return { label: a.received + '건 중', value: a.count + '건 선별', quiet: a.count === 0 }
   if (a?.count === 0) return { label: '결과 없음', value: '0건', quiet: true }
-  if (!fields.length) return null
+}
+
+function routeSummary(j, open, receipt) {
   const route = j.node?.route
   const rule = route?.rules?.[receipt?.rule - 1] || route?.rules?.[0]
   const ruleCall = rule && open.find((c) => c.api === route.connection_id)
   const condition = ruleCall?.outputs.find((f) => f.key === rule?.field)
   if (condition && ruleCall?.actual?.count === 1 && condition.value) {
-    return { label: condition.label, value: short(condition.value), key: condition.key }
-  }
-  if (!a) {
-    const from = open[0].inputs[0]?.label
-    const first = condition?.label || fields[0].label
     return {
-      label: from || '결과',
-      value: first + (fields.length > 1 ? ' 외 ' + (fields.length - 1) + '개' : ''),
-      planned: true,
-      between: !!from,
+      condition,
+      one: { label: condition.label, value: short(condition.value), key: condition.key },
     }
   }
-  if (a.count > 1 || a.requests?.length > 1) {
-    if (a.requests?.length > 1) {
-      // A short per-request breakdown is more helpful than repeating the total.
-      if (a.requests.length <= 2) {
-        const groups = rows90(call)
-        const keys = groups.map((g) => g.inputs.find((f) => f.origin && f.value)?.value)
-        if (
-          keys.every((v) => v && v.length <= 12 && v !== '숨김' && v !== '값 없음') &&
-          new Set(keys).size === keys.length
-        )
-          return {
-            label: '',
-            value: groups.map((g, i) => keys[i] + ' ' + g.rows.length + '건').join(' · '),
-          }
-      }
-      return { label: '요청 ' + a.requests.length + '회', value: '결과 ' + a.count + '건' }
-    }
-    const send = fields.flatMap((f) => f.targets).filter((t) => t.sentTo.size)
-    const forwarded = new Set(send.flatMap((t) => Array.from(t.sentTo.keys())))
+
+  return { condition }
+}
+
+function plannedSummary(open, fields, condition) {
+  const from = open[0].inputs[0]?.label
+  const first = condition?.label || fields[0].label
+  return {
+    label: from || '결과',
+    value: first + (fields.length > 1 ? ' 외 ' + (fields.length - 1) + '개' : ''),
+    planned: true,
+    between: !!from,
+  }
+}
+
+function repeatedSummary(call) {
+  const a = call.actual
+  // A short per-request breakdown is more helpful than repeating the total.
+  if (a.requests.length <= 2) {
+    const groups = rows90(call)
+    const keys = groups.map((g) => g.inputs.find((f) => f.origin && f.value)?.value)
     if (
-      forwarded.size === a.count &&
-      fields[0]?.value &&
-      fields[0].targets.length &&
-      !fields[0].value.includes('숨김')
+      keys.every((v) => v && v.length <= 12 && v !== '숨김' && v !== '값 없음') &&
+      new Set(keys).size === keys.length
     )
-      return { label: fields[0].label, value: short(fields[0].value) }
-    return forwarded.size && forwarded.size < a.count
-      ? { label: '조회 ' + a.count + '건', value: forwarded.size + '건 전달' }
-      : { label: '조회 결과', value: a.count + '건' }
+      return {
+        label: '',
+        value: groups.map((g, i) => keys[i] + ' ' + g.rows.length + '건').join(' · '),
+      }
   }
+  return { label: '요청 ' + a.requests.length + '회', value: '결과 ' + a.count + '건' }
+}
+
+function forwardedSummary(a, fields) {
+  const send = fields.flatMap((f) => f.targets).filter((t) => t.sentTo.size)
+  const forwarded = new Set(send.flatMap((t) => Array.from(t.sentTo.keys())))
+  if (
+    forwarded.size === a.count &&
+    fields[0]?.value &&
+    fields[0].targets.length &&
+    !fields[0].value.includes('숨김')
+  )
+    return { label: fields[0].label, value: short(fields[0].value) }
+  return forwarded.size && forwarded.size < a.count
+    ? { label: '조회 ' + a.count + '건', value: forwarded.size + '건 전달' }
+    : { label: '조회 결과', value: a.count + '건' }
+}
+
+function primarySummary(call, fields) {
   const primary =
     fields.find(
       (f) =>
@@ -143,4 +154,24 @@ export function summary91(j, calls, display, receipt) {
         !call.inputs.some((v) => v.label === f.label && v.value === f.value),
     ) || fields[0]
   return { label: primary.label, value: short(primary.value || '값 없음'), key: primary.key }
+}
+
+export function summary91(j, calls, display, receipt) {
+  const open = calls.filter((c) => c.open)
+  if (!open.length) return null
+  const issued = open.filter((c) => c.actual)
+  const call = (issued.length ? issued : open).at(-1)
+  if (display && !issued.length)
+    return { label: '', value: call.pending ? '아직 호출 전' : '이번 실행에서 호출 안 함', quiet: true }
+  const a = call.actual,
+    fields = call.outputs
+  const outcome = outcomeSummary(a)
+  if (outcome) return outcome
+  if (!fields.length) return null
+  const { condition, one } = routeSummary(j, open, receipt)
+  if (one) return one
+  if (!a) return plannedSummary(open, fields, condition)
+  if (a.requests?.length > 1) return repeatedSummary(call)
+  if (a.count > 1) return forwardedSummary(a, fields)
+  return primarySummary(call, fields)
 }

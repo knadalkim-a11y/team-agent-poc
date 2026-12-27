@@ -1,56 +1,4 @@
 /* Edition 84 keeps the route layout, type and connection colours of 83. */
-.workspace86 .quickGraph84 .actionable84 {
-  container: unitCard / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  overflow: visible;
-  --base84: #1e55bd;
-  --tint84: #f1f6ff;
-}
-.workspace86 .quickGraph84 .actionable84.activeBlock84 {
-  border-color: #5e88ea;
-  box-shadow:
-    0 0 0 2px #315fda18,
-    0 2px 6px #1740800b;
-}
-.workspace86 .quickGraph84 .actionable84 .pickBlock78 {
-  grid-column: 1/-1;
-  grid-row: 1;
-  min-width: 0;
-  padding: 12px 13px 11px;
-  gap: 6px;
-}
-.workspace86 .quickGraph84 .actionable84 .blockTop78 {
-  padding-right: 82px;
-  min-height: 29px;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.workspace86 .quickGraph84 .actionable84 .blockName78 {
-  flex: 1;
-  min-width: 78px;
-  gap: 1px 7px;
-}
-.workspace86 .quickGraph84 .actionable84 .blockName78 b {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  line-height: 1.44;
-}
-.workspace86 .quickGraph84 .actionable84 .blockInfo78 {
-  word-break: keep-all;
-  font-size: 13px;
-  max-width: 100%;
-}
-.workspace86 .quickGraph84 .actionable84.hub78 .pickBlock78 {
-  padding: 13px 15px 12px;
-}
-.workspace86 .quickGraph84 .actionable84.hub78 .blockInfo78 {
-  padding-left: 41px;
-}
-.workspace86 .quickGraph84 .actionable84.hub78 .blockTop78 {
-  padding-right: 90px;
-}
 .workspace86 .quickGraph84 button.launch84,
 .workspace86 .quickGraph84 button.apiRun84,
 .workspace86 .quickGraph84 button.apiMore84,
@@ -183,9 +131,6 @@
 .workspace86 .quickGraph84 .mark84.attention84 {
   color: #925411;
 }
-.workspace86 .quickGraph84 .actionable84 .blockTop78:has(.mark84) .blockName78 {
-  min-width: min(100%, 125px);
-}
 .workspace86 .quickGraph84 .boardHead78 {
   gap: 7px;
   max-width: 100%;
@@ -204,12 +149,6 @@
 .workspace86 .quickGraph84 .phases78 button[aria-current] {
   color: #204eaa;
 }
-.workspace86
-  .quickGraph84
-  .actionable84:has(.apiRun84[aria-pressed='true'])
-  .apiRun84[aria-pressed='true'] {
-  box-shadow: inset 2.5px 0 #3c70de;
-}
 .workspace86 .quickGraph84 :is(button, summary):focus-visible,
 .workspace86 .unitPanel84 :is(button, summary, input, textarea, select, [tabindex='0']):focus-visible {
   outline: 2px solid #2863d4;
@@ -219,80 +158,6 @@
 .workspace86 .unitPanel84 button:disabled {
   cursor: default;
   opacity: 0.48;
-}
-@container unitCard (max-width:293px) {
-  .workspace86 .quickGraph84 .actionable84 .blockTop78 {
-    padding-right: 0;
-    align-items: flex-start;
-    min-height: auto;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockName78 {
-    min-width: 0;
-  }
-  .workspace86 .quickGraph84 .actionable84 .pickBlock78 {
-    grid-row: 1;
-    padding: 10px 10px 4px;
-    gap: 4px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .jobRun84 {
-    grid-row: 2;
-    grid-column: 1/-1;
-    justify-self: stretch;
-    justify-content: center;
-    margin: 4px 9px 8px;
-    min-height: 29px;
-    padding-block: 4px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .calls84 {
-    grid-row: 3;
-    margin: 0 7px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockInfo78 {
-    padding-left: 0;
-    line-height: 1.42;
-    font-size: 12.5px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .apiRun84 {
-    gap: 5px;
-    padding-inline: 4px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockTop78 .symbol77 {
-    display: none;
-  }
-  .workspace86 .quickGraph84 .actionable84 .apiRun84:is(:has(strong)) {
-    flex-wrap: wrap;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockTop78 .mark84 {
-    margin: 0;
-  }
-}
-@container unitCard (max-width:205px) {
-  .workspace86 .quickGraph84 .actionable84 .apiRun84 {
-    display: flex;
-    align-items: stretch;
-    flex-direction: column;
-    min-height: 41px;
-    padding-block: 5px;
-    gap: 1px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .apiRun84 :is(.callOrder84, .callName84 + strong),
-  .workspace86 .quickGraph84 .actionable84 .apiRun84 > svg {
-    display: none;
-  }
-  .workspace86 .quickGraph84 .actionable84 .apiRun84 .callGo84 {
-    justify-content: flex-start;
-    min-height: 22px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockTop78 {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockName78 b {
-    font-size: 14px;
-  }
-  .workspace86 .quickGraph84 .actionable84 .blockName78 small {
-    font-size: 11.8px;
-  }
 }
 @container board (max-width:534px) {
   .workspace86 .quickGraph84 .boardHead78 .phases78 button:not([aria-current]) {
@@ -312,9 +177,6 @@
   }
   .workspace86 .quickGraph84 .boardHead78 .phases78 {
     gap: 6px;
-  }
-  .workspace86 .quickGraph84 .lane78 .actionable84.human78 .pickBlock78 {
-    padding-bottom: 11px;
   }
 }
 .workspace86 .book .unitPanel84,

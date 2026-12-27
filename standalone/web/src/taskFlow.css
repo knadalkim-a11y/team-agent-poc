@@ -807,7 +807,9 @@
 .guideBody:has(.wideFlow) > .library,
 .book:has(.wideFlow) > .structure,
 .procedurePane:has(.wideFlow) .liveStrip,
-main:has(.wideFlow) > .procedureBar > :not(.bookTitle) {
+main:has(.wideFlow)
+  > .procedureBar
+  > :is(.icon, .procedureListToggle, .procedureDivider, .bookMeta, .favorite, .grow, .procedureActions) {
   display: none;
 }
 main:has(.wideFlow) > .procedureBar {

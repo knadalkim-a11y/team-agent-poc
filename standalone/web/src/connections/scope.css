@@ -1,0 +1,153 @@
+.u71-scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px;
+  margin: 10px 0 16px;
+  min-height: 62px;
+  width: 100%;
+  background: white;
+  border: 1px solid #dce4ee;
+  box-shadow: var(--lift);
+  border-radius: 12px;
+  color: var(--text);
+  text-align: left;
+}
+.u71-scope:not(:disabled):hover {
+  border-color: #b4c9f7;
+  background: #fcfdff;
+}
+.u71-scope:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.u71-scope i {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 9px;
+  color: var(--blue);
+  background: #edf3ff;
+}
+.u71-scope span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.u71-scope strong {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 670;
+}
+.u71-scope small {
+  font-size: 11.6px;
+  color: #576b89;
+}
+.u71-scope-copy {
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.u71-scope-toolbar,
+.u71-scope-choices > div,
+.u71-scope-choices label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.u71-scope-toolbar {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.u71-scope-toolbar small,
+.u71-scope-choices small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.u71-scope-choices {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.u71-scope-choices > div + div {
+  border-top: 1px solid var(--line);
+}
+.u71-scope-choices > div {
+  padding: 3px 8px 3px 13px;
+}
+.u71-scope-choices > div:has(:checked) {
+  background: #f5f9ff;
+}
+.u71-scope-choices label {
+  flex: 1;
+  min-height: 50px;
+  cursor: pointer;
+  gap: 12px;
+}
+.u71-scope-choices label span {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.u71-scope-choices input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.u71-scope-choices .btn {
+  font-size: 12px;
+  color: var(--blue);
+}
+.u71-scope-toolbar .btn.primary {
+  color: white;
+  background: var(--action);
+}
+@media (max-width: 450px) {
+  .u71-scope-choices label span {
+    display: grid;
+    gap: 2px;
+  }
+  .u71-scope-choices label > small {
+    display: none;
+  }
+}
+
+/* A published task may list its linked calls before the editor loads. */
+.c71-chain-list {
+  padding: 0;
+  margin: 10px 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.c71-chain-list li {
+  display: flex;
+  gap: 9px;
+  line-height: 1.6;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.c71-chain-list li > span {
+  border-radius: 7px;
+  background: #eaf1ff;
+  color: #214dc7;
+  font-size: 13px;
+  min-width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+}
+.c71-chain-list li small {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  color: #526688;
+}

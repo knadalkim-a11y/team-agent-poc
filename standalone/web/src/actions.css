@@ -800,8 +800,8 @@
   .aPaper .aText {
     font-size: 13px;
   }
-  .bar:has(~ .aSurface) .rule,
-  .bar:has(~ .aSurface) > .icon:last-child {
+  .bar.surfaceBar .rule,
+  .bar.surfaceBar > .icon:last-child {
     display: none;
   }
 }
@@ -848,22 +848,22 @@
   .aWire code {
     font-size: 11px;
   }
-  .bar:has(~ .aSurface) {
+  .bar.surfaceBar {
     gap: 4px;
     padding-inline: 8px;
   }
-  .bar:has(~ .aSurface) h1 {
+  .bar.surfaceBar h1 {
     font-size: 15px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .bar:has(~ .aSurface) .btn {
+  .bar.surfaceBar .btn {
     font-size: 13px;
     padding: 7px;
     gap: 3px;
   }
-  .bar:has(~ .aSurface) .btn svg {
+  .bar.surfaceBar .btn svg {
     display: none;
   }
   .bar:has(> .draftsButton) > .rule,

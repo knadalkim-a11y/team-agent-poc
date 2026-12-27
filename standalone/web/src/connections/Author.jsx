@@ -1,11 +1,10 @@
 import React, { useState } from 'react'
+import { ConnectionList } from './ConnectionList.jsx'
 import {
   Braces,
-  Check,
   ChevronRight,
   ArrowRight,
   ChevronDown,
-  ChevronLeft,
   Hand,
   Pencil,
   Plus,
@@ -13,9 +12,7 @@ import {
   ListTree,
   Sparkles,
   UserRound,
-  TriangleAlert,
   FileText,
-  SlidersHorizontal,
   Workflow,
 } from 'lucide-react'
 import { Field } from '../ActionUI.jsx'
@@ -25,7 +22,7 @@ import { appendNode } from '../actions.js'
 import { parseWork, canConvert, convert, updateConnections } from './author.js'
 import { ApiTrail, Panel, countText } from './Panel.jsx'
 import { previewTask } from './preview.js'
-import { linksOf, external, pin, connName, sourcesFor, connectionSummary } from './plan.js'
+import { linksOf, pin, connectionRows } from './plan.js'
 
 function OutlinePreview({ stages }) {
   return (
@@ -62,7 +59,7 @@ function Paste({ text, set, wide = false }) {
     />
   )
 }
-export function FirstEntry({ def, patch, systems, text, setText, begin, stageCount, request }) {
+export function FirstEntry({ def, patch, systems, text, setText, begin, request }) {
   const stages = parseWork(text)
   const jobs = stages.reduce((s, t) => s + t.jobs.length, 0)
   return (
@@ -327,6 +324,7 @@ export function PasteDialog({ close, apply, remaining }) {
   )
 }
 export function ConnectionsView({ steps, ops, select, close }) {
+  const chains = connectionRows(steps, ops)
   return (
     <Modal title="업무 흐름" close={close} className="c71-dialog" large>
       <div className="u71-flow">
@@ -343,23 +341,8 @@ export function ConnectionsView({ steps, ops, select, close }) {
               <strong>{node.name}</strong>
               <ChevronRight size={16} />
             </button>
-            {linksOf(node).length ? (
-              <ol className="c71-chain-list">
-                {linksOf(node).map((l, k) => {
-                  const op = pin(ops, l)
-                  return (
-                    <li key={l.id}>
-                      <span>{k + 1}</span>
-                      <div>
-                        <b>{connName(l, op)}</b>
-                        <small>
-                          {connectionSummary(l, op, sourcesFor(steps.slice(0, i), node, k, ops))}
-                        </small>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+            {chains[i].length ? (
+              <ConnectionList rows={chains[i]} />
             ) : (
               <p>
                 {node.api_binding ? pin(ops, node.api_binding)?.name : node.instructions || '직접 수행'}

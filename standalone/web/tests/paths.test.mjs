@@ -533,3 +533,32 @@ test('A job rehearsal with external stand-ins keeps stable paired rows, not evid
   assert.match(spec.promise, /입력값/)
   assert.doesNotMatch(spec.promise, /전달값/)
 })
+
+test('CSV keeps leading zeros and quoted separators and rejects a missing header or unreadable data', async () => {
+  const csv = async (value) => openTable(new File([value], '설비.CSV'))
+  const table = await csv('\uFEFF번호;내용\r\n001;"이상, 경고"\r\n')
+  assert.deepEqual(table.sheets[0].rows, [
+    ['번호', '내용'],
+    ['001', '이상, 경고'],
+  ])
+  await assert.rejects(csv('번호'), /열 이름/)
+  await assert.rejects(csv('a\0b\n3'), /인코딩/)
+  await assert.rejects(csv('a\n' + 'x'.repeat(2001)), /2,000/)
+  await assert.rejects(csv(''), /빈 파일/)
+  const [log] = await openOriginals([new File(['E-112 E-112 alm246 ' + '가'.repeat(1800)], 'alerts.log')])
+  assert.deepEqual(log.codes, ['E-112', 'ALM246'])
+  assert.equal(log.truncated, true)
+  assert.equal(log.excerpt.length, 1600)
+})
+
+test('Damaged original XLSX is rejected before a worksheet is opened or attached', async () => {
+  const blob = workbook([{ name: '설비', rows: [['번호'], ['001']] }])
+  const bytes = Buffer.from(await blob.arrayBuffer())
+  const workbookStart = bytes.indexOf('<workbook ')
+  assert.ok(workbookStart > 0)
+  bytes[workbookStart] = 0
+  const broken = new File([bytes], 'damaged.xlsx')
+  await assert.rejects(openTable(broken), /파일을 읽을 수 없/)
+  await assert.rejects(openOriginals([broken]), /파일을 읽을 수 없/)
+  await assert.rejects(openTable(new File([bytes.subarray(0, 32)], 'partial.xlsx')), /암호나 매크로/)
+})

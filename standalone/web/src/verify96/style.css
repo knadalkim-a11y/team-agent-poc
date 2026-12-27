@@ -800,7 +800,7 @@
   }
 }
 @media (max-width: 559px) {
-  .workspace86.edition94 .desk79 .toolbar79.action80:has(.simulate80) {
+  .workspace86.edition94 .desk79 .toolbar79.action80.editing96 {
     height: auto;
     min-height: 0;
     display: flex;
@@ -809,28 +809,28 @@
     gap: 1px 4px;
     padding: 3px 8px 6px;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80) .tools79 {
+  .workspace86.edition94 .desk79 .action80.editing96 .tools79 {
     display: contents;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80) :is(.end79, .pills79, .hist80, .divider79) {
+  .workspace86.edition94 .desk79 .action80.editing96 :is(.end79, .pills79, .hist80, .divider79) {
     display: none;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80) h1 {
+  .workspace86.edition94 .desk79 .action80.editing96 h1 {
     flex: 1;
     max-width: none;
     min-width: 0;
     font-size: 15px;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80) h1 button {
+  .workspace86.edition94 .desk79 .action80.editing96 h1 button {
     min-height: 34px;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80)::after {
+  .workspace86.edition94 .desk79 .action80.editing96::after {
     content: '';
     height: 0;
     flex: 1 0 100%;
     order: 1;
   }
-  .workspace86.edition94 .desk79 .action80:has(.simulate80) .b79 {
+  .workspace86.edition94 .desk79 .action80.editing96 .b79 {
     min-height: 34px;
     height: 34px;
     padding-inline: 4px;

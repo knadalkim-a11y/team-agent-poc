@@ -1,3 +1,5 @@
+import './connections/connections.css'
+import './connections/author.css'
 import { Inline83 } from './Inline83.jsx'
 import { Status83, Outcome83 } from './Outcome83.jsx'
 import { useConfirmation } from './Confirmation'
@@ -742,6 +744,7 @@ function Run(props) {
   return (
     <>
       <Header
+        surface
         title={trial ? '초안 시험' : finished ? '수행 결과' : !run.can_write ? '회차 조회' : '업무 수행'}
       >
         <button

@@ -114,30 +114,72 @@ export function outputFields(link, op) {
     return [link.output_labels?.[path] ? { ...field, label: link.output_labels[path] } : field]
   })
 }
+function sourceDetails({ node, no, link, index, op }, local) {
+  const name = connName(link, op)
+  return {
+    job_id: node.id,
+    connection_id: link.id,
+    key: makeKey(node.id, link.id),
+    no,
+    local,
+    position: index + 1,
+    name,
+    title: (local ? '현재 작업' : no + ' ' + node.name) + ' · ' + (index + 1) + '. ' + name,
+    fields: outputFields(link, op),
+  }
+}
+const publishes = (node) => !node.local_result && node.route?.mode !== 'end'
+
+// The picker needs every eligible field; the workflow summary and validation
+// only need the sources already chosen. They must agree on previous vs local.
 export function sourcesFor(previous, node, index, catalog) {
   const locals = linksOf(node).slice(0, index)
   return [
-    ...previous.filter((s) => !s.node.local_result && s.node.route?.mode !== 'end'),
+    ...previous.filter((s) => publishes(s.node)),
     { node: { ...node, api_connections: locals }, local: true },
-  ].flatMap(({ node: n, local, no }) =>
-    linksOf(n).flatMap((link, i) => {
+  ].flatMap(({ node, local, no }) =>
+    linksOf(node).flatMap((link, index) => {
       const op = pin(catalog, link)
-      if (!op) return []
-      return [
-        {
-          job_id: n.id,
-          connection_id: link.id,
-          key: makeKey(n.id, link.id),
-          no,
-          local,
-          position: i + 1,
-          name: connName(link, op),
-          title: (local ? '현재 작업' : no + ' ' + n.name) + ' · ' + (i + 1) + '. ' + connName(link, op),
-          fields: outputFields(link, op),
-        },
-      ]
+      return op ? [sourceDetails({ node, no, link, index, op }, local)] : []
     }),
   )
+}
+
+function selectedSources(inputs, previous, sameJob, id) {
+  const sources = []
+  const resolved = new Set()
+  for (const input of Object.values(inputs || {})) {
+    const ref = input?.result
+    if (!ref) continue
+    const local = ref.job_id === id
+    const known = local ? sameJob : previous.get(ref.job_id)
+    const source = known?.get(ref.connection_id)
+    if (!source || resolved.has(source)) continue
+    resolved.add(source)
+    sources.push(
+      local ? sourceDetails({ ...source, no: undefined }, true) : sourceDetails(source, source.local),
+    )
+  }
+  return sources
+}
+
+// Index calls in execution order. Insert the current call only after resolving
+// its inputs. A local result stays available inside its own job only.
+export function connectionRows(steps, catalog) {
+  const previous = new Map()
+  return steps.map(({ node, no, local }) => {
+    const links = linksOf(node)
+    if (!links.length) return []
+    const sameJob = new Map()
+    const rows = links.map((link, index) => {
+      const op = pin(catalog, link)
+      const sources = selectedSources(link.inputs, previous, sameJob, node.id)
+      if (op && !sameJob.has(link.id)) sameJob.set(link.id, { node, no, local, link, index, op })
+      return { link, op, sources }
+    })
+    if (publishes(node)) previous.set(node.id, sameJob)
+    return rows
+  })
 }
 export const sourceFor = (sources, ref) =>
   sources.find((s) => s.job_id === ref?.job_id && s.connection_id === ref.connection_id)
@@ -245,10 +287,9 @@ export function validateLink(link, op, sources) {
   }
   return ''
 }
-export function firstIssue(node, catalog, previous) {
-  const links = linksOf(node)
-  for (let i = 0; i < links.length; i++) {
-    const error = validateLink(links[i], pin(catalog, links[i]), sourcesFor(previous, node, i, catalog))
+export function firstIssue(rows) {
+  for (const [i, { link, op, sources }] of rows.entries()) {
+    const error = validateLink(link, op, sources)
     if (error) return i + 1 + '번 API · ' + error
   }
   return ''

@@ -5,7 +5,7 @@ import { RequestRows87 } from '../api87/Trace.jsx'
 import { Assigned86, Target86 } from '../Focus86.jsx'
 import { displayRows86 } from '../workflow86.js'
 import { SideHead85 } from '../Inspector85.jsx'
-import { unverified } from '../facts83.js'
+import { trialBoard, trialStatus } from './trialBoard.js'
 import { Inline83 } from '../Inline83.jsx'
 import { verdictName } from '../impact.js'
 import { useState, useMemo, useRef, useLayoutEffect } from 'react'
@@ -739,18 +739,15 @@ export function Trial({
     if (!current.waiting) remember(recap(p, scope, current))
   }
   useLayoutEffect(() => {
-    top.current?.parentElement.scrollTo(0, 0)
+    // Wait for the graph and inspector to commit the same trace. A synchronous
+    // scroll here forces layout for the outgoing graph before onTrace runs.
+    const container = top.current?.parentElement
+    if (!container) return
+    const frame = requestAnimationFrame(() => container.scrollTo(0, 0))
+    return () => cancelAnimationFrame(frame)
   }, [report, index])
   const label = scope.kind === 'api' ? '이 API만' : kinds.find((x) => x[0] === scope.kind)[1]
-  const status = trace.incomplete
-    ? unverified(p.title) + ' 종료'
-    : trace.recovered && !waiting
-      ? '대체 확인 완료'
-      : waiting
-        ? '확인 대기'
-        : trace.steps.some((i) => i.state === 'fail')
-          ? '호출 실패 포함'
-          : '시험 완료'
+  const status = trialStatus(p, trace)
   const person = jobOf(p, waiting)?.node
   const ask =
     person &&
@@ -784,53 +781,7 @@ export function Trial({
     if (i >= 0) select(i)
   }, [selected])
   useLayoutEffect(() => {
-    if (!onTrace) return
-    const jobs = Object.create(null),
-      answers = Object.create(null)
-    const onlyApi = scope.kind === 'api' ? makeKey(scope.id, scope.connectionId) : null
-    const active = report ? step?.key : scope.entry
-    if (report)
-      for (const t of trace.steps) {
-        const pending = t.wait && !t.checked
-        jobs[t.key] = {
-          failed: t.state === 'fail',
-          pending: pending || !!onlyApi,
-          label:
-            t.edge?.text === '확인 불가'
-              ? '미점검'
-              : pending
-                ? '확인 대기'
-                : t.state === 'fail'
-                  ? '호출 실패'
-                  : onlyApi
-                    ? 'API 시험'
-                    : t.state === 'empty'
-                      ? '결과 없음'
-                      : '완료',
-          key: pending ? '' : t.edge.id,
-          to: pending ? '' : t.edge.to,
-        }
-        for (const c of t.calls) answers[makeKey(t.key, c.evidence.id)] = c
-      }
-    onTrace({
-      jobs,
-      answers,
-      onlyApi,
-      rehearsal95: report
-        ? { result: { trace, spec: { id: 'trial-' + (onlyApi || scope.id) } }, revision: 0 }
-        : null,
-      active,
-      scope: scope.keys,
-      skipped: new Set(
-        report
-          ? scope.list
-              .filter((s) => !jobs[s.key] && (!waiting || s.index < jobOf(p, waiting).index))
-              .map((s) => s.key)
-          : [],
-      ),
-      status: !report ? 'ready' : waiting ? 'human' : 'done',
-      summary: (report ? status : '시험 준비') + ' · ' + label,
-    })
+    onTrace?.(trialBoard(p, scope, trace, report, step, label))
   }, [report, trace, scope, step])
   if (compose96)
     return (

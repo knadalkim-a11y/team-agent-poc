@@ -600,15 +600,15 @@ html[data-theme='dark'] .edition94 {
     opacity: 0;
   }
 }
-.edition94 .desk79.sim80:has(.sim95) .toolbar79 h1 button:disabled {
+.edition94 .desk79.sim80.comparing95 .toolbar79 h1 button:disabled {
   color: var(--ink94);
   opacity: 1;
   cursor: default;
 }
-.edition94 .desk79.sim80:has(.sim95) .replace83 h2[tabindex='-1']:focus {
+.edition94 .desk79.sim80.comparing95 .replace83 h2[tabindex='-1']:focus {
   outline: none;
 }
-.edition94 .desk79.sim80:has(.sim95) .action83 {
+.edition94 .desk79.sim80.comparing95 .action83 {
   min-height: 58px;
   padding: 8px 14px;
 }
@@ -661,65 +661,6 @@ html[data-theme='dark'] .edition94 {
     animation: none !important;
     transition: none !important;
   }
-}
-
-.edition94 .board79 .pane79 .openSim95.b79 {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  padding: 4px 9px;
-  border-radius: 6px;
-  min-height: 33px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: var(--light95);
-  color: var(--blue94);
-  border: 1px solid color-mix(in srgb, var(--blue94) 20%, var(--paper94));
-}
-.edition94 .board79 .pane79 .openSim95.b79:hover:not(:disabled) {
-  border-color: var(--blue94);
-}
-@container board (max-width:590px) {
-  .edition94 .board79 .pane79:has(.openSim95) .help81 {
-    display: none;
-  }
-  .edition94 .board79 .pane79:has(.openSim95) .jump79 span {
-    display: none;
-  }
-  .edition94 .board79 .pane79:has(.openSim95) .allApis79 span {
-    display: none;
-  }
-}
-@container board (max-width:470px) {
-  .edition94 .board79 .pane79:has(.openSim95) .nowStage92 {
-    display: none;
-  }
-  .edition94 .board79 .pane79 .openSim95.b79 {
-    padding-inline: 6px;
-    font-size: 0.8125rem;
-  }
-}
-@container board (max-width:375px) {
-  .edition94 .board79 .pane79 .openSim95.b79 svg {
-    display: none;
-  }
-  .edition94 .board79 .pane79:has(.openSim95) {
-    gap: 3px;
-    padding-inline: 6px;
-  }
-}
-@container board (max-width:320px) {
-  .edition94 .board79 .pane79:has(.openSim95) .jump79 {
-    display: none;
-  }
-}
-
-.edition94 .desk79.edit80 .board79.unified92 .pane79 .b79.openSim95 {
-  width: max-content;
-  max-width: none;
-  min-width: 0;
-  flex: none;
 }
 
 .edition94 .receiptHead .replayBody95 {

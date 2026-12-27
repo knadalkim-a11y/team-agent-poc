@@ -843,7 +843,7 @@ def test_navigation_search_and_graph_controls(app):
             }"""), (target, width)
 
 
-def publish_fixture(page, name, count=1):
+def publish_fixture(page, name, count=1, *, sequential=False, first_connection=None):
     """Build scale fixtures through the same authenticated commands as the editor."""
     nodes = {"p": {"id": "p", "name": name, "type": "p", "children": [], "parent": None, "deps": []}}
     previous = None
@@ -871,11 +871,20 @@ def publish_fixture(page, name, count=1):
                 "result_block": "human_confirm",
                 "human_confirmation": True,
             }
+            if index == 0 and first_connection:
+                nodes[key].update(mode="tool", api_connections=[first_connection])
             nodes[stage]["children"].append(key)
             previous = key
-    return publish_definition(
-        page, {"name": name, "category": "ops", "system_id": "EMS", "nodes": nodes, "execution_scope": "system"}
-    )
+    definition = {
+        "name": name,
+        "category": "ops",
+        "system_id": "EMS",
+        "nodes": nodes,
+        "execution_scope": "system",
+    }
+    if sequential:
+        definition["job_order"] = "sequential"
+    return publish_definition(page, definition)
 
 
 def submit_fixture(page, action, revision=0, **values):

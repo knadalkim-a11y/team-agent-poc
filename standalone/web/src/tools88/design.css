@@ -741,30 +741,6 @@
     min-height: 42px;
   }
 }
-.wb76 .bench87 .explain88 {
-  color: #37537d;
-  font-size: 13.5px;
-  line-height: 1.58;
-  background: #f4f8fe;
-  padding: 10px 12px;
-  margin: 10px 0 0;
-  border-radius: 7px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  gap: 10px;
-}
-.wb76 .bench87 .explain88 b {
-  font: 700 13px var(--mono);
-  color: #136c60;
-}
-.wb76 .bench87 .explain88.possible88 {
-  background: #fffaef;
-  color: #744512;
-}
-.wb76 .bench87 .explain88.possible88 b {
-  color: #924a04;
-}
 .explain88 summary {
   list-style: none;
   color: #2554b8;
@@ -800,127 +776,9 @@
 .explain88 dt {
   font: 650 13px var(--mono);
 }
-.wb76 .bench87 .protect88 {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-}
-.wb76 .shortcuts87 code {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #3c526f;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}
-.wb76 .shortcuts87 .verb88 {
-  font-style: normal;
-  flex: none;
-}
-.wb76 .shortcuts87 button {
-  padding: 14px 6px;
-  border-radius: 0;
-}
-.wb76 .shortcuts87 button > span + span {
-  font-size: 13.5px;
-}
-.wb76 .shortcuts87 button:hover {
-  background: #f5f8ff;
-}
-.wb76 .waiting87 .columns88 {
-  justify-content: center;
-  margin-top: 7px;
-}
-.wb76 .bench87 .waiting87 {
-  padding-block: 37px;
-}
-.wb76 .preview88 p {
-  margin-top: 15px;
-}
-.wb76 .bench87 .path87 .select {
-  flex-basis: 106px;
-}
-.wb76 .bench87 .path87 .select select {
-  padding-right: 26px;
-}
-.wb76 .read87 .request87 .input87 > div small {
-  font-size: 12px;
-}
-@media (max-height: 800px) {
-  .wb76 .shortcuts87 button {
-    padding: 11px 5px;
-  }
-  .wb76 .bench87 .explain88 {
-    font-size: 13px;
-    padding: 8px 10px;
-  }
-  .wb76 .bench87 .protect88 {
-    margin-top: 4px;
-  }
-}
-@media (max-width: 580px) {
-  .wb76 .bench87 .path87 .select {
-    flex-basis: 92px;
-  }
-  .wb76 .bench87 .shortcuts87 button {
-    gap: 5px;
-  }
-  .wb76 .bench87 .path87 input {
-    font-size: 13px;
-  }
-  .wb76 .bench87 .explain88 {
-    font-size: 13px;
-  }
-  .wb76 .bench87 .explain88 summary {
-    padding: 3px 0;
-  }
-}
 
 .url88 .query88 {
   display: inline-block;
   max-width: 100%;
   color: #295fb2;
-}
-.wb76 .bench87 .input87 .key88 {
-  font: 12px var(--mono);
-  color: #536983;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  background: transparent;
-  padding: 0;
-}
-.wb76 .bench87 .request87 {
-  position: relative;
-}
-.wb76 .bench87 .channel88 {
-  position: absolute;
-  right: -17px;
-  top: clamp(90px, 29%, 205px);
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--line);
-  background: white;
-  display: grid;
-  place-items: center;
-  z-index: 1;
-  color: #225ada;
-  box-shadow: 0 2px 5px #1535750a;
-}
-.wb76 .live-directory .live-verb[data-method='POST'] {
-  background: #fff2db;
-  color: #8f4905;
-}
-.wb76 .reg-preview .docMethod88 {
-  background: #f4f8fe;
-  color: #36537f;
-  padding: 12px;
-  border-radius: 7px;
-  line-height: 1.6;
-  font-size: 14px;
-}
-@media (max-width: 920px) {
-  .wb76 .bench87 .request87 .channel88 {
-    display: none;
-  }
 }

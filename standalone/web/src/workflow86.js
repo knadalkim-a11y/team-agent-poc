@@ -14,14 +14,20 @@ export function displayRows86(rows, source) {
     )
     .map((row) => ({ [source.field]: row[source.field] }))
 }
-export function read86(run, source, item) {
-  if (!run || !source) return {}
+// With a historical snapshot, never fall back to the latest attempt.
+function sourceAttempt(run, source, item) {
   const job = run.jobs[source.job_id]
   const saved = item?.snapshot?.prerequisite_sources?.[source.job_id]
   const id = saved?.attempt_id || (!item && job?.current_attempt)
   const attempt = id && run.attempts.find((a) => a.id === id && a.job_id === source.job_id)
+  return { id, attempt, status: saved?.status || job?.status }
+}
+
+export function read86(run, source, item) {
+  if (!run || !source) return {}
+  const { id, attempt, status } = sourceAttempt(run, source, item)
   if (attempt?.evidence_access) return { restricted: true }
-  if ((saved?.status || job?.status) !== 'completed') return {}
+  if (status !== 'completed') return {}
   const result = attempt?.result?.connections?.find(
     (c) => c.id === source.connection_id && c.status !== 'failed',
   )

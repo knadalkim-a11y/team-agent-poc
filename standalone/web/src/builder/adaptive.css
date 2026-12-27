@@ -70,17 +70,13 @@
     min-height: 36px;
   }
   .edit80 .map79 {
+    --row-link: 42px;
+    --stage-link: 34px;
     padding-block: 5px 18px;
   }
   .edit80 .groupHead79 {
     margin-bottom: 4px;
     min-height: 30px;
-  }
-  .edit80 .edge80 {
-    min-height: 42px;
-  }
-  .edit80 .edge80.across80 {
-    min-height: 34px;
   }
   .edit80 .edge80.across80:before {
     bottom: -34px;

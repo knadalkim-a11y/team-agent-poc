@@ -1,5 +1,14 @@
 import { runInputType, appendNode, outline, newId } from '../actions.js'
-import { readMethod, linksOf, pin, newLink, firstIssue, withLinks, external } from './plan.js'
+import {
+  readMethod,
+  linksOf,
+  pin,
+  newLink,
+  firstIssue,
+  connectionRows,
+  withLinks,
+  external,
+} from './plan.js'
 
 // "단계<TAB>작업<TAB>수행 내용<TAB>완료 기준", ordinary numbered lists,
 // and pasted spreadsheet blocks share one parser. Never guess a binding.
@@ -200,16 +209,16 @@ export function issuesFor(steps, ops) {
   const issues = []
   let localSource,
     hasExternal = false
+  const chains = connectionRows(steps, ops)
   for (const [i, { node }] of steps.entries()) {
-    const links = linksOf(node)
+    const calls = chains[i]
     if (node.mode === 'ai') hasExternal = true
-    for (const link of node.api_binding ? [node.api_binding] : links) {
-      const op = pin(ops, link)
+    for (const { op } of node.api_binding ? [{ op: pin(ops, node.api_binding) }] : calls) {
       if (op?.local) localSource ??= node
       else if (op) hasExternal = true
     }
-    if (!links.length) continue
-    const message = firstIssue(node, ops, steps.slice(0, i))
+    if (!calls.length) continue
+    const message = firstIssue(calls)
     if (message) issues.push({ id: node.id, message: node.name + ' · ' + message })
   }
   if (localSource && hasExternal)

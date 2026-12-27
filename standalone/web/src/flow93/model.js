@@ -9,29 +9,39 @@ export function readable93(calls, view) {
   if (view?.job) return calls.some((c) => c.jobKey === view.job)
   return calls.length > 0
 }
+export function currentReceipt(run, keys, row) {
+  return (
+    keys.has(row.job_id) && (!row.attempt_id || run.jobs[row.job_id]?.current_attempt === row.attempt_id)
+  )
+}
+
+function receiptMark(row, display) {
+  const problem = !row.resolved && row.problem
+  const state = row.incomplete
+    ? 'uncertain'
+    : row.via === 'fail'
+      ? 'failed'
+      : row.via === 'empty' || problem
+        ? 'empty'
+        : 'done'
+  return {
+    receipt: row,
+    state,
+    label: row.incomplete
+      ? '미확인'
+      : problem || (display.example90 ? '예시' : display.trial ? '시험 완료' : '수행 완료'),
+    warn: state !== 'done',
+  }
+}
+
 export function marks93(display, progress) {
   const marks = new Map()
   const r = display?.run
   if (!r?.path || r.status === 'cancelled') return marks
+  const keys = new Set(display.unit.keys)
   for (const row of r.path.receipts) {
-    if (!display.unit.keys.includes(row.job_id) || row.via === 'api') continue
-    if (row.attempt_id && r.jobs[row.job_id]?.current_attempt !== row.attempt_id) continue
-    const problem = !row.resolved && row.problem
-    const state = row.incomplete
-      ? 'uncertain'
-      : row.via === 'fail'
-        ? 'failed'
-        : row.via === 'empty' || problem
-          ? 'empty'
-          : 'done'
-    marks.set(row.job_id, {
-      receipt: row,
-      state,
-      label: row.incomplete
-        ? '미확인'
-        : problem || (display.example90 ? '예시' : display.trial ? '시험 완료' : '수행 완료'),
-      warn: state !== 'done',
-    })
+    if (row.via !== 'api' && currentReceipt(r, keys, row))
+      marks.set(row.job_id, receiptMark(row, display))
   }
   if (progress) {
     marks.set(progress.call.key, { state: 'running', label: '처리 중', running: true })

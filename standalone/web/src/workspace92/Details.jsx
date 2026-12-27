@@ -1,8 +1,15 @@
 import { ArrowRightLeft, Link2, Link2Off, ArrowLeft, Layers3 } from 'lucide-react'
-import { crossing89, lineText89 } from '../graph89/wires.js'
+import { crossing89, wireLabel89 } from '../graph89/wires.js'
 import { Btn, Pic } from '../builder/parts.jsx'
 import { useFlow } from '../builder/Context.jsx'
 
+function transferLabel(wires, link, field, amount) {
+  const amountShown = Math.max(wires.length, amount)
+  return (
+    wireLabel89(wires) ||
+    (link?.label || field || '결과') + (amountShown > 1 ? ' 외 ' + (amountShown - 1) : '')
+  )
+}
 export function Transfer92({ from, to, styleName, field, amount = 0, onFallback }) {
   const { view92, f, designer92, trial } = useFlow()
   const unit = view92?.unit || (trial?.check95 ? designer92 : null)
@@ -10,10 +17,7 @@ export function Transfer92({ from, to, styleName, field, amount = 0, onFallback 
   const wires = crossing89(unit, from, to)
   const sent = wires.find((w) => w.sent)
   const link = sent || wires[0]
-  const amountShown = Math.max(wires.length, amount)
-  const label =
-    lineText89(unit, from, to) ||
-    (link?.label || field || '결과') + (amountShown > 1 ? ' 외 ' + (amountShown - 1) : '')
+  const label = transferLabel(wires, link, field, amount)
   const origin = f.byJob[from],
     dest = f.byJob[to]
   if (!origin || !dest) return null

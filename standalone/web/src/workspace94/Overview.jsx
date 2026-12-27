@@ -3,6 +3,48 @@ import { outcomeTitle } from '../workbench/paths.js'
 
 // The inspector describes the selected job. Its input sources are the actual
 // bindings from describe90; a matching field name by itself is not a link.
+function NextSteps({ human, job, next, proc, unit, choose }) {
+  return (
+    <>
+      {human && (
+        <section>
+          <h3>담당자 확인</h3>
+          <p>
+            {job.review_source?.label
+              ? job.review_source.label + ' 확인'
+              : '작업을 마친 뒤 직접 판정합니다.'}
+          </p>
+        </section>
+      )}
+      <section>
+        <h3>
+          다음 경로 <small>{next.length > 1 ? '조건에 따라 한 경로로 진행' : ''}</small>
+        </h3>
+        {next.length ? (
+          next.map((r, i) => {
+            const to = r.to && proc.byId.get(r.to)
+            return (
+              <div className="route94" key={i}>
+                <span>{outcomeTitle(r)}</span>
+                {to ? (
+                  <button disabled={unit.busy} onClick={() => choose(to)}>
+                    {to.no} {to.name}
+                    <ChevronRight size={14} aria-hidden />
+                  </button>
+                ) : (
+                  <b>여기서 종료</b>
+                )}
+              </div>
+            )
+          })
+        ) : (
+          <p>이 작업에서 마칩니다.</p>
+        )}
+      </section>
+    </>
+  )
+}
+
 export function Overview94({ proc, job, unit, choose, detail, resume }) {
   const steps = unit.ioCalls.filter((c) => c.jobKey === job.id)
   const inputs = steps.flatMap((c) => c.inputs.map((input) => ({ input, call: c })))
@@ -104,41 +146,7 @@ export function Overview94({ proc, job, unit, choose, detail, resume }) {
             ))}
           </section>
         )}
-        {human && (
-          <section>
-            <h3>담당자 확인</h3>
-            <p>
-              {job.review_source?.label
-                ? job.review_source.label + ' 확인'
-                : '작업을 마친 뒤 직접 판정합니다.'}
-            </p>
-          </section>
-        )}
-        <section>
-          <h3>
-            다음 경로 <small>{next.length > 1 ? '조건에 따라 한 경로로 진행' : ''}</small>
-          </h3>
-          {next.length ? (
-            next.map((r, i) => {
-              const to = r.to && proc.byId.get(r.to)
-              return (
-                <div className="route94" key={i}>
-                  <span>{outcomeTitle(r)}</span>
-                  {to ? (
-                    <button disabled={unit.busy} onClick={() => choose(to)}>
-                      {to.no} {to.name}
-                      <ChevronRight size={14} aria-hidden />
-                    </button>
-                  ) : (
-                    <b>여기서 종료</b>
-                  )}
-                </div>
-              )
-            })
-          ) : (
-            <p>이 작업에서 마칩니다.</p>
-          )}
-        </section>
+        <NextSteps {...{ human, job, next, proc, unit, choose }} />
         <button type="button" className="link details94" onClick={detail} disabled={unit.busy}>
           <Route size={15} />
           작업 상세 보기

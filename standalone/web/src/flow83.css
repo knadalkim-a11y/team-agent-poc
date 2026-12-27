@@ -561,12 +561,6 @@
 .workspace86 .flow81 .cases83 button[aria-pressed='true'] {
   font-weight: 650;
 }
-.workspace86 .register83 {
-  z-index: 80;
-}
-.workspace86 main:has(.register83) .wb76:not(.register83) {
-  display: none;
-}
 .workspace86 .flow81.reading83 .board79 :is(.grip80, .adder80, .port81, .pin81) {
   visibility: hidden;
 }

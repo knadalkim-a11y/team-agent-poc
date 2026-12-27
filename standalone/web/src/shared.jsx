@@ -40,7 +40,11 @@ export function useSize(ref) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const measure = () => set([el.clientWidth, el.clientHeight])
+    const measure = () => {
+      const w = el.clientWidth,
+        h = el.clientHeight
+      set((prev) => (prev[0] === w && prev[1] === h ? prev : [w, h]))
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)

@@ -1,3 +1,4 @@
+import './atlas.css'
 import { archived95 } from './sim95/narrative.js'
 import { Player95 } from './sim95/Playback.jsx'
 import { Play, X } from 'lucide-react'

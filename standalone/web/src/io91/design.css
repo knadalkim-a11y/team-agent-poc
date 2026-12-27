@@ -25,18 +25,6 @@
   color: #174fbd;
   border-color: #bed4fc;
 }
-.workspace86 .quickGraph84 .actionable84:has(.graphCalls91) .pickBlock78 {
-  padding-block: 10px 9px;
-}
-.workspace86 .quickGraph84 .actionable84:has(.graphCalls91) .jobRun84 {
-  margin-block: 9px 7px;
-}
-.workspace86 .quickGraph84 .actionable84[data-inspect-job] {
-  border-color: #2563ed;
-  box-shadow:
-    0 0 0 3px #2661f01c,
-    0 2px 5px #153e7e0d;
-}
 .workspace86 .quickGraph84 .calls84.graphCalls91 {
   padding: 5px 0 7px;
   gap: 1px;
@@ -118,38 +106,10 @@
   background: #d7e6ff;
   color: #1d52bd;
 }
-.workspace86 .quickGraph84 .actionable84 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-flow: row nowrap;
-  min-width: 0;
-  width: auto;
-  min-height: 30px;
-  flex: none;
-  gap: 4px;
-  padding: 4px 7px;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: #2155ba;
-  font-weight: 555;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
 .workspace86 .quickGraph84 .graphCalls91 .nodeApi91 button.startCall91 > svg {
   color: currentColor;
   display: block;
   flex: none;
-}
-.workspace86
-  .quickGraph84
-  .actionable84
-  .graphCalls91
-  .nodeApi91
-  button.apiRun84.startCall91:is(:hover, [aria-pressed='true']) {
-  background: #f0f5ff;
-  border-color: #c9d9f7;
 }
 .workspace86 .quickGraph84 .graphCalls91 .innerWire91 {
   padding: 0;
@@ -254,12 +214,6 @@
   outline-offset: -1px;
 }
 @container unitCard (max-width:293px) {
-  .workspace86 .quickGraph84 .actionable84:has(.graphCalls91) .jobRun84 {
-    margin-block: 2px 7px;
-  }
-  .workspace86 .quickGraph84 .actionable84:has(.graphCalls91) .pickBlock78 {
-    padding: 9px 9px 6px;
-  }
   .workspace86 .quickGraph84 .calls84.graphCalls91 {
     padding: 4px 0 7px;
   }
@@ -275,11 +229,6 @@
   .workspace86 .quickGraph84 .nodeApi91 .number91 {
     display: none;
   }
-  .workspace86 .quickGraph84 .actionable84 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 {
-    gap: 3px;
-    padding-inline: 3px;
-    font-size: 0.8rem;
-  }
   .workspace86 .quickGraph84 .graphCalls91 .innerWire91 {
     margin-left: 3px;
   }
@@ -293,14 +242,6 @@
   }
 }
 @container unitCard (max-width:205px) {
-  .workspace86 .quickGraph84 .actionable84 .graphCalls91 .nodeApi91 button.apiRun84.startCall91 {
-    width: 30px;
-    height: 30px;
-    min-height: 30px;
-    background: #f4f7ff;
-    color: #215abc;
-    border-color: #dde8fc;
-  }
   .workspace86 .quickGraph84 .nodeApi91 .startCall91 span {
     display: none;
   }

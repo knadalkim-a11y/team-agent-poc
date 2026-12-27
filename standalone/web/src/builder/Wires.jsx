@@ -196,8 +196,98 @@ export function Join({ job }) {
     </button>
   )
 }
+function RouteOptions({ entry, isFork, choose, insertion }) {
+  const { f, p, select, trial, view92 } = useFlow()
+  const z = entry.job
+  const edges = z.exits
+  const done = trial?.jobs[z.id]
+  return (
+    <div className="routeBox81">
+      <div className="condition81">
+        <button
+          className="forkLabel80"
+          title={
+            entry.no +
+            (isFork
+              ? z.route.judge
+                ? ' 담당자 판정에 따라 분기'
+                : ' 결과에 따라 분기'
+              : ' 다음 작업 연결')
+          }
+          aria-label={
+            entry.no +
+            (isFork
+              ? z.route.judge
+                ? ' 담당자 판정 · 분기 조건'
+                : ' 결과에 따라 분기'
+              : ' 다음 작업 연결')
+          }
+          onClick={choose}
+        >
+          <Pic icon={isFork ? GitBranch : CornerDownRight} size={14} />
+          <span className="visuallyHidden">{entry.no} </span>
+          {isFork ? (z.route.judge ? '담당자 판정' : '결과에 따라') : '다음 작업'}
+          <span className="visuallyHidden">{isFork ? ' 분기' : ' 연결'}</span>
+        </button>
+        {insertion}
+      </div>
+      <div className="lanes81">
+        {edges.map((edge) => {
+          const taken = done?.key === edge.id
+          const dest = f.byJob[edge.to]
+          const uses = z.step.outgoing.filter((d) => d.to === edge.to)
+          return (
+            <div
+              key={edge.id}
+              className={cx('lane81', edge.kind + 'Path', taken && 'taken81', !taken && done && 'idle81')}
+            >
+              <button
+                onClick={view92 ? () => select(z.id, 'path', edge) : choose}
+                title={view92 ? '실행 조건 보기' : '실행 조건 설정'}
+                className="rule81"
+              >
+                {taken && <Pic icon={Check} size={13} />}
+                <span>{edge.text}</span>
+              </button>
+              <Pic icon={edge.to ? ArrowRight : Square} size={13} />
+              <button
+                className="dest81"
+                onClick={() => (dest ? select(dest.job.id, 'main', false) : choose())}
+                title={jobName(p, edge.to)}
+              >
+                <span>{jobName(p, edge.to)}</span>
+              </button>
+              {!!uses.length && (view92 || trial?.check95) ? (
+                <Transfer92
+                  from={z.id}
+                  to={edge.to}
+                  field={uses[0].field}
+                  amount={uses.length}
+                  styleName="wireData81"
+                  onFallback={() => select(makeLink(uses[0]))}
+                />
+              ) : (
+                !!uses.length && (
+                  <button
+                    className="wireData81"
+                    onClick={() => select(makeLink(uses[0]))}
+                    title={uses.map((x) => x.field).join(' · ')}
+                    aria-label={entry.no + '에서 전달하는 ' + uses[0].field}
+                  >
+                    <Pic icon={Link2} size={14} />
+                  </button>
+                )
+              )}
+              <Port job={z} exit={edge} />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 export function Connector({ entry, insertion, datum }) {
-  const { f, p, select, trial, supported, view92 } = useFlow()
+  const { f, select, trial, supported, view92 } = useFlow()
   const z = entry.job,
     edges = z.exits
   const next = f.jobs[entry.m + 1]
@@ -209,97 +299,8 @@ export function Connector({ entry, insertion, datum }) {
   const isFork = branch || exceptional
   const tip = edges[0] || { id: 'ok', text: '다음 작업', to: '' }
   const isEnd = !tip.to
-  if (isFork || jump) {
-    return (
-      <div className="routeBox81">
-        <div className="condition81">
-          <button
-            className="forkLabel80"
-            title={
-              entry.no +
-              (isFork
-                ? z.route.judge
-                  ? ' 담당자 판정에 따라 분기'
-                  : ' 결과에 따라 분기'
-                : ' 다음 작업 연결')
-            }
-            aria-label={
-              entry.no +
-              (isFork
-                ? z.route.judge
-                  ? ' 담당자 판정 · 분기 조건'
-                  : ' 결과에 따라 분기'
-                : ' 다음 작업 연결')
-            }
-            onClick={choose}
-          >
-            <Pic icon={isFork ? GitBranch : CornerDownRight} size={14} />
-            <span className="visuallyHidden">{entry.no} </span>
-            {isFork ? (z.route.judge ? '담당자 판정' : '결과에 따라') : '다음 작업'}
-            <span className="visuallyHidden">{isFork ? ' 분기' : ' 연결'}</span>
-          </button>
-          {insertion}
-        </div>
-        <div className="lanes81">
-          {edges.map((edge) => {
-            const taken = done?.key === edge.id
-            const dest = f.byJob[edge.to]
-            const uses = z.step.outgoing.filter((d) => d.to === edge.to)
-            return (
-              <div
-                key={edge.id}
-                className={cx(
-                  'lane81',
-                  edge.kind + 'Path',
-                  taken && 'taken81',
-                  !taken && done && 'idle81',
-                )}
-              >
-                <button
-                  onClick={view92 ? () => select(z.id, 'path', edge) : choose}
-                  title={view92 ? '실행 조건 보기' : '실행 조건 설정'}
-                  className="rule81"
-                >
-                  {taken && <Pic icon={Check} size={13} />}
-                  <span>{edge.text}</span>
-                </button>
-                <Pic icon={edge.to ? ArrowRight : Square} size={13} />
-                <button
-                  className="dest81"
-                  onClick={() => (dest ? select(dest.job.id, 'main', false) : choose())}
-                  title={jobName(p, edge.to)}
-                >
-                  <span>{jobName(p, edge.to)}</span>
-                </button>
-                {!!uses.length && (view92 || trial?.check95) ? (
-                  <Transfer92
-                    from={z.id}
-                    to={edge.to}
-                    field={uses[0].field}
-                    amount={uses.length}
-                    styleName="wireData81"
-                    onFallback={() => select(makeLink(uses[0]))}
-                  />
-                ) : (
-                  !!uses.length && (
-                    <button
-                      className="wireData81"
-                      onClick={() => select(makeLink(uses[0]))}
-                      title={uses.map((x) => x.field).join(' · ')}
-                      aria-label={entry.no + '에서 전달하는 ' + uses[0].field}
-                    >
-                      <Pic icon={Link2} size={14} />
-                    </button>
-                  )
-                )}
-                <Port job={z} exit={edge} />
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
+  if (isFork || jump)
+    return <RouteOptions entry={entry} isFork={isFork} choose={choose} insertion={insertion} />
   if (isEnd)
     return (
       <div className="terminal80">
@@ -338,102 +339,90 @@ function makeLink(row) {
   return JSON.stringify([row.to, row.link.id])
 }
 
-// Measure rendered anchors, not title widths or row counts. A ResizeObserver keeps
-// the same ports aligned after expansion, fonts, folding and browser zoom.
-export function Wires({ canvas }) {
+// Simple vertical edges are CSS. Only a branch, merge or active drag needs
+// SVG coordinates. A new trial result should not measure unrelated cards.
+function portsForLines(root, wire) {
+  const dragging = wire?.x != null
+  const selector = dragging ? '[data-port]' : '.lane81 [data-port],.intoJoin81 [data-port]'
+  return Array.from(root.querySelectorAll(selector)).filter((el) => {
+    if (dragging && el.dataset.from === wire.from && el.dataset.port === wire.exit) return true
+    return (!dragging || el.closest('.lane81,.intoJoin81')) && !el.closest('.forkGrid81')
+  })
+}
+
+function routedLine(lanes, to, x, y, toX, toY) {
+  let i = lanes.findIndex((a) => a.to === to || a.bottom < y - 2)
+  if (i === -1) i = lanes.length
+  lanes[i] = { to, bottom: toY }
+  const end = Math.max(toX, x) + 10 + Math.min(i, 5) * 4
+  const r = Math.min(6, (toY - y) / 2)
+  return `M ${x} ${y} H ${end - r} Q ${end} ${y} ${end} ${y + r} V ${toY - r} Q ${end} ${toY} ${end - r} ${toY} H ${toX}`
+}
+
+function measureLines(root, ports, f, wire, trial, j) {
+  const rect = root.getBoundingClientRect()
+  const scale = rect.width / root.offsetWidth
+  if (!scale || !rect.width) return []
+  const cards = new Map(
+    Array.from(root.querySelectorAll('[data-target]'), (el) => [el.dataset.target, el]),
+  )
+  const bounds = new Map()
+  const lanes = [],
+    list = []
+  for (const el of ports) {
+    const { from, port } = el.dataset
+    const point = el.getBoundingClientRect()
+    const x = (point.left + point.width / 2 - rect.left) / scale
+    const y = (point.top + point.height / 2 - rect.top) / scale
+    if (wire?.from === from && wire.exit === port && wire.x != null) {
+      const d = `M ${x} ${y} Q ${x + 40} ${y} ${(wire.x - rect.left) / scale} ${(wire.y - rect.top) / scale}`
+      list.push({ id: 'draft', from, selected: true, d })
+      continue
+    }
+    const to = f.byJob[from]?.job.exits.find((e) => e.id === port)?.to
+    if (!cards.has(to)) continue
+    if (!bounds.has(to)) bounds.set(to, cards.get(to).getBoundingClientRect())
+    const dest = bounds.get(to)
+    if (dest.top < point.top) continue
+    const d = routedLine(
+      lanes,
+      to,
+      x,
+      y,
+      (dest.right - rect.left) / scale + 2,
+      (dest.top - rect.top) / scale + 24,
+    )
+    const selected = trial ? trial.jobs?.[from]?.key === port : j?.job.id === from || j?.job.id === to
+    list.push({ id: JSON.stringify([from, port]), from, d, selected })
+  }
+  return list.sort((a, b) => Number(a.selected) - Number(b.selected))
+}
+
+function sameLines(a, b) {
+  return (
+    a.length === b.length &&
+    a.every(
+      ({ id, d, from, selected }, i) =>
+        id === b[i].id && d === b[i].d && from === b[i].from && selected === b[i].selected,
+    )
+  )
+}
+
+export function Wires({ canvas, dragging }) {
   const { f, wire, zoom, trial, fold, j, select } = useFlow()
   const host = useRef()
   const [paths, setPaths] = useState([])
   const uid = useId().replaceAll(':', '')
   useLayoutEffect(() => {
     const root = host.current.parentElement
+    const ports = portsForLines(root, wire)
+    if (!ports.length) {
+      setPaths((previous) => (previous.length ? [] : previous))
+      return
+    }
     function measure() {
-      const rect = root.getBoundingClientRect(),
-        scale = rect.width / root.offsetWidth
-      if (!scale || !rect.width) return
-      const cards = new Map(
-        Array.from(root.querySelectorAll('[data-target]'), (el) => [
-          el.dataset.target,
-          el.getBoundingClientRect(),
-        ]),
-      )
-      const lanes = [],
-        list = []
-      for (const el of root.querySelectorAll('[data-port]')) {
-        const { from, port } = el.dataset
-        const edge = f.byJob[from]?.job.exits.find((e) => e.id === port)
-        const point = el.getBoundingClientRect()
-        const x = (point.left + point.width / 2 - rect.left) / scale,
-          y = (point.top + point.height / 2 - rect.top) / scale
-        if (wire?.from === from && wire?.exit === port && wire.x != null) {
-          list.push({
-            id: 'draft',
-            from,
-            selected: true,
-            d:
-              'M ' +
-              x +
-              ' ' +
-              y +
-              ' Q ' +
-              (x + 40) +
-              ' ' +
-              y +
-              ' ' +
-              (wire.x - rect.left) / scale +
-              ' ' +
-              (wire.y - rect.top) / scale,
-          })
-          continue
-        }
-        if (el.closest('.forkGrid81')) continue
-        const dest = cards.get(edge?.to)
-        if (
-          !dest ||
-          dest.top < point.top ||
-          (!el.closest('.lane81') && incomingJobs(f.byJob[edge.to].job).length < 2)
-        )
-          continue
-        const toX = (dest.right - rect.left) / scale + 2,
-          toY = (dest.top - rect.top) / scale + 24
-        let i = lanes.findIndex((a) => a.to === edge.to || a.bottom < y - 2)
-        if (i === -1) i = lanes.length
-        lanes[i] = { to: edge.to, bottom: toY }
-        const end = Math.max(toX, x) + 10 + Math.min(i, 5) * 4
-        const r = Math.min(6, (toY - y) / 2)
-        const selected = trial
-          ? trial.jobs?.[from]?.key === port
-          : j?.job.id === from || j?.job.id === edge.to
-        const d =
-          'M ' +
-          x +
-          ' ' +
-          y +
-          ' H ' +
-          (end - r) +
-          ' Q ' +
-          end +
-          ' ' +
-          y +
-          ' ' +
-          end +
-          ' ' +
-          (y + r) +
-          ' V ' +
-          (toY - r) +
-          ' Q ' +
-          end +
-          ' ' +
-          toY +
-          ' ' +
-          (end - r) +
-          ' ' +
-          toY +
-          ' H ' +
-          toX
-        list.push({ id: JSON.stringify([from, port]), from, d, selected })
-      }
-      setPaths(list.sort((a, b) => Number(a.selected) - Number(b.selected)))
+      const next = measureLines(root, ports, f, wire, trial, j)
+      setPaths((previous) => (sameLines(previous, next) ? previous : next))
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -445,7 +434,7 @@ export function Wires({ canvas }) {
       observer.disconnect()
       c?.removeEventListener('scroll', measure)
     }
-  }, [f, wire, zoom, trial, fold, j, canvas.current?.clientWidth])
+  }, [f, wire, zoom, trial, fold, j, dragging])
   useEffect(() => {
     if (wire?.y == null) return
     let frame

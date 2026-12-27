@@ -1,23 +1,4 @@
 /* Extra states for real services, permissions, network and saved versions. */
-dialog.wb76,
-div.wb76 {
-  width: 100%;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: white;
-  color: var(--ink);
-  font-size: 16px;
-}
-dialog.wb76::backdrop {
-  background: white;
-}
 .wb76 .screen76.register-work {
   display: flex;
   min-width: 0;
@@ -498,21 +479,10 @@ dialog.wb76::backdrop {
     left: auto;
     right: 0;
   }
-  .wb76 .work-tools .new-doc,
-  .wb76 .work-tools .run,
-  .wb76 .work-tools .review-btn {
-    display: inline-flex;
-  }
-  .wb76 .workbar .work-tools .btn {
-    padding: 5px 9px;
-  }
   .wb76 .work .workbar {
     flex-wrap: wrap;
     height: auto;
     min-height: 52px;
-  }
-  .wb76 .work .workbar .work-tools {
-    margin-left: auto;
   }
   .wb76 .top-end .btn {
     font-size: 0.78rem;
@@ -534,28 +504,11 @@ dialog.wb76::backdrop {
   }
 }
 @media (max-width: 570px) {
-  .wb76 .workbar .work-tools .btn {
-    font-size: 0.79rem;
-  }
   .wb76 .work .workbar h1 {
     min-width: 135px;
   }
-  .wb76 .workbar .work-tools {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .wb76 .workbar .work-tools .history {
-    margin-right: auto;
-  }
   .wb76 .top-end {
     gap: 2px;
-  }
-  .wb76 .workbar .work-tools .btn span {
-    display: none;
-  }
-  .wb76 .workbar .work-tools .history .iconbtn {
-    min-width: 25px;
-    width: 25px;
   }
 }
 
@@ -598,17 +551,7 @@ dialog.wb76::backdrop {
   border-radius: 6px;
   background: #eff9f6;
 }
-.wb76 .work > .workbar .work-tools .new-doc {
-  display: inline-flex;
-}
 @media (max-width: 450px) {
-  .wb76 .work > .workbar .work-tools > button.btn {
-    font-size: 0.77rem;
-    padding-inline: 7px;
-  }
-  .wb76 .work > .workbar .work-tools > .new-doc svg {
-    display: none;
-  }
   .wb76 .work > .workbar > .scope .select {
     max-width: 70px;
   }

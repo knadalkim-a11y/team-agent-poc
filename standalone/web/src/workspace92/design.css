@@ -51,10 +51,15 @@
   color: var(--ink);
   letter-spacing: -0.03em;
 }
+.workspace86 .unified92 .mapInner79 {
+  --heading: 32px;
+  --below-heading: 8px;
+  --job-title: 56px;
+}
 .workspace86 .unified92 .groupHead79 {
   gap: 7px;
-  min-height: 32px;
-  margin-bottom: 8px;
+  min-height: var(--heading);
+  margin-bottom: var(--below-heading);
 }
 .workspace86 .unified92 .groupHead79 .chooseStage79 {
   min-height: 31px;
@@ -82,7 +87,7 @@
   font-size: 12.5px;
 }
 .workspace86 .unified92 .mapInner79 .nodeHeader79 {
-  min-height: 56px;
+  min-height: var(--job-title);
   padding-block: 11px;
 }
 .workspace86 .continuous92 .card80 .nodeHeader79 {
@@ -463,7 +468,7 @@
     line-height: 1.45;
     font-size: 14px;
   }
-  .workspace86 .quickGraph84.unified92 .node79:not(.branchBody81 *) .nodeStatus79:has(.mark84) {
+  .workspace86 .quickGraph84.unified92 .node79:not(.branchBody81 *) .nodeStatus79.markedJob92 {
     position: static;
   }
 }
@@ -636,10 +641,10 @@
 .workspace86 .quickGraph84.unified92 .branchBody81 .nodeApi91 .number91 {
   display: none;
 }
-.workspace86 .desk79 .unified92 .branchBody81 .node79:has(.graphCalls91) .nodeHeader79 {
+.workspace86 .desk79 .unified92 .branchBody81 .node79.hasCalls91 .nodeHeader79 {
   min-height: 76px;
 }
-.workspace86 .desk79 .unified92 .branchBody81 .node79:has(.graphCalls91) .nodeStatus79:empty {
+.workspace86 .desk79 .unified92 .branchBody81 .node79.hasCalls91 .nodeStatus79:empty {
   display: none;
 }
 .workspace86 .desk79 .unified92 .branchBody81 .node79 .nodeHeader79 .taskIcon79 {
@@ -814,7 +819,7 @@
 }
 
 @media (min-width: 1241px) {
-  .workspace86.hasRail .app:has(.wb76 .desk79 .unified92):not(:has(.register83)) > .rail {
+  .workspace86.hasRail .app:has(.wb76 .desk79 .unified92) > .rail {
     display: flex;
   }
   .workspace86.hasRail .app .wb76:has(.unified92) {
@@ -857,10 +862,10 @@
   display: inline-flex;
   gap: 4px;
 }
-.workspace86 .unified92 .mapInner79 .branchBody81 .card80:has(.mark84) .nodeHeader79 {
+.workspace86 .unified92 .mapInner79 .branchBody81 .card80.markedJob92 .nodeHeader79 {
   min-height: 94px;
 }
-.workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79:has(.mark84) {
+.workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79.markedJob92 {
   display: inline-flex;
 }
 .workspace86 .unified92 .card80 .nodeHeader79 .nodeStatus79 .mark84 svg {
@@ -869,7 +874,7 @@
 .workspace86 .quickGraph84.unified92 .node79 .nodeHeader79 .mark84 {
   padding: 0 2px;
 }
-.workspace86 .quickGraph84.unified92 .branchBody81 .nodeHeader79 .nodeStatus79:has(.mark84) {
+.workspace86 .quickGraph84.unified92 .branchBody81 .nodeHeader79 .nodeStatus79.markedJob92 {
   position: static;
   margin: 0;
   align-self: flex-start;
@@ -979,11 +984,11 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.workspace86 .desk79 .unified92 .pane79:has(.nowStage92) .jump79 span {
+.workspace86 .desk79 .unified92 .pane79.tracking92 .jump79 span {
   display: none;
 }
 @container board (max-width:460px) {
-  .workspace86 .desk79 .unified92 .pane79:has(.nowStage92) :is(.help81, .jump79) {
+  .workspace86 .desk79 .unified92 .pane79.tracking92 :is(.help81, .jump79) {
     display: none;
   }
   .workspace86 .desk79 .unified92 .pane79 .nowStage92 {
@@ -997,7 +1002,7 @@
   }
 }
 @container board (max-width:353px) {
-  .workspace86 .desk79 .unified92 .pane79:has(.nowStage92) h2 {
+  .workspace86 .desk79 .unified92 .pane79.tracking92 h2 {
     display: none;
   }
 }

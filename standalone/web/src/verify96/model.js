@@ -155,6 +155,41 @@ export function details96(p, pick, trace, approved) {
   return { path, data, human, answers }
 }
 
+function inputCaption(f, value) {
+  const selected = f.enum?.find?.((x) => x?.id === value) || f.options?.find?.((x) => x?.id === value)
+  // A picker can prefix an ID with the expected outcome ("이상 · EQ-0007").
+  // Keep that outcome out of the input. The response supplies it separately.
+  const caption = selected?.label || selected?.name
+  return caption && !caption.endsWith(' · ' + value) ? caption : text90(f.name, value)
+}
+
+function saveInput(job, f, value, values, hints) {
+  if (f.trial_source && f.columns) {
+    // In a scoped test, save only the substitute input cells that were
+    // explicitly used. This is independent of file/table uploads.
+    if (f.columns.some((c) => redacted(c.key + ' ' + c.label))) error('인증 항목은 저장할 수 없습니다.')
+    values[f.id] = (value || []).map((row) => ({
+      line: row.line,
+      values: Object.fromEntries(f.columns.map((c) => [c.key, copy(row.values[c.key])])),
+    }))
+    hints.push({ job, label: '대신 넣은 값', value: values[f.id].length + '건' })
+    return
+  }
+  if (f.type === 'files' || f.columns) {
+    if (value?.length || f.required)
+      error('이 시험에는 파일이나 표가 필요해요. 원본 자료는 저장할 수 없습니다.')
+    return
+  }
+  if (value === undefined || value === '') return
+  if (redacted(f.name + ' ' + f.id) || secret(value))
+    error('인증 정보가 포함된 시험은 저장할 수 없습니다.')
+  if (typeof value === 'object' && !Array.isArray(value))
+    error('개별 가정값을 사용하세요. 원본 문서는 저장하지 않습니다.')
+  values[f.id] = copy(value)
+
+  hints.push({ job, label: f.name, value: inputCaption(f, value) })
+}
+
 export function propose96(p, pick, forms, approved, trace) {
   if (!trace?.steps.length || trace.issue) error('시험 입력과 결과를 확인한 뒤 다시 시도하세요.')
   const scope = boundary(p, pick)
@@ -171,35 +206,7 @@ export function propose96(p, pick, forms, approved, trace) {
     const values = (inputs[k.job] = Object.create(null))
     for (const f of fields) {
       const value = forms[s.key]?.values[f.id]
-      if (f.trial_source && f.columns) {
-        // In a scoped test, save only the substitute input cells that were
-        // explicitly used. This is independent of file/table uploads.
-        if (f.columns.some((c) => redacted(c.key + ' ' + c.label)))
-          error('인증 항목은 저장할 수 없습니다.')
-        values[f.id] = (value || []).map((row) => ({
-          line: row.line,
-          values: Object.fromEntries(f.columns.map((c) => [c.key, copy(row.values[c.key])])),
-        }))
-        hints.push({ job: s.key, label: '대신 넣은 값', value: values[f.id].length + '건' })
-        continue
-      }
-      if (f.type === 'files' || f.columns) {
-        if (value?.length || f.required)
-          error('이 시험에는 파일이나 표가 필요해요. 원본 자료는 저장할 수 없습니다.')
-        continue
-      }
-      if (value === undefined || value === '') continue
-      if (redacted(f.name + ' ' + f.id) || secret(value))
-        error('인증 정보가 포함된 시험은 저장할 수 없습니다.')
-      if (typeof value === 'object' && !Array.isArray(value))
-        error('개별 가정값을 사용하세요. 원본 문서는 저장하지 않습니다.')
-      values[f.id] = copy(value)
-      const selected = f.enum?.find?.((x) => x?.id === value) || f.options?.find?.((x) => x?.id === value)
-      // A picker can prefix an ID with the expected outcome ("이상 · EQ-0007").
-      // Keep that outcome out of the input. The response supplies it separately.
-      const caption = selected?.label || selected?.name
-      const shown = caption && !caption.endsWith(' · ' + value) ? caption : text90(f.name, value)
-      hints.push({ job: s.key, label: f.name, value: shown })
+      saveInput(s.key, f, value, values, hints)
     }
   }
   for (const h of human) if (h.decision) decisions[h.job] = h.decision
@@ -304,6 +311,16 @@ function evidenceOK(evidence, a) {
   })
 }
 
+function replayGap(c, a) {
+  if (!a) return '새로 거치는 API에 시험 응답이 없습니다.'
+  if (!c.op || c.op.can_use === false) return 'API 명세를 확인할 수 없습니다.'
+  if (a.api !== c.l.operation_id || a.version !== c.l.version)
+    return 'API 판이 달라졌습니다. 같은 조건으로 다시 시험하세요.'
+  if (a.batches96?.some((b) => b.rows.some((r) => c.fields.some((f) => !Object.hasOwn(r, f.key)))))
+    return '새 결과 항목에 해당하는 가정값이 없습니다.'
+  return ''
+}
+
 export function forms96(p, spec, forTrial = false) {
   const pick = scope96(p, spec)
   const scope = boundary(p, pick)
@@ -327,15 +344,7 @@ export function forms96(p, spec, forTrial = false) {
     for (const c of s.calls) {
       const key = makeKey(s.key, c.l.id)
       const a = answers.get(key)
-      const gap = !a
-        ? '새로 거치는 API에 시험 응답이 없습니다.'
-        : !c.op || c.op.can_use === false
-          ? 'API 명세를 확인할 수 없습니다.'
-          : a.api !== c.l.operation_id || a.version !== c.l.version
-            ? 'API 판이 달라졌습니다. 같은 조건으로 다시 시험하세요.'
-            : a.batches96?.some((b) => b.rows.some((r) => c.fields.some((f) => !Object.hasOwn(r, f.key))))
-              ? '새 결과 항목에 해당하는 가정값이 없습니다.'
-              : ''
+      const gap = replayGap(c, a)
       if (gap) {
         if (!forTrial) form.calls[c.l.id] = { gap96: gap }
         continue
@@ -404,57 +413,52 @@ function compareClaims(p, spec) {
       const i = rows.findIndex((t, n) => t.key !== path[n]?.job)
       return i < 0 ? atEnd : rows[Math.max(0, i - 1)].key
     }
-    const checkRoute = () => {
-      if (!use.path) return no()
-      if (spec.groups.path)
-        for (const [i, old] of path.entries()) {
-          const t = rows[i]
-          if (!t || old.job !== t.key) {
-            if (!t && !finished) return pending()
-            const prev = rows[Math.max(0, i - 1)]
-            return conflict(
-              prev?.key || first,
-              '다음에 거칠 작업이 달라졌습니다.',
-              old.no + ' ' + old.name,
-              t ? stepName(p, t.key) : '여기서 종료',
-            )
-          }
-          if (gap && t === last) return pending()
-          if (
-            !same(
-              t.calls.map((c) => c.evidence.id),
-              old.calls,
-            )
-          )
-            return conflict(
-              t.key,
-              '실행하는 API나 순서가 달라졌습니다.',
-              old.title || '직접 수행',
-              t.calls.map((c) => c.title).join(' · ') || '직접 수행',
-            )
-          if (t.state !== old.state) {
-            const show = (s) =>
-              ({ fail: '조회 실패', empty: '결과 없음', ok: '결과 있음', manual: '직접 수행' })[s] ||
-              '미확인'
-            return conflict(t.key, '분기에 사용한 결과가 달라졌습니다.', show(old.state), show(t.state))
-          }
-          if (t.wait && !t.checked && !old.wait) return pending(t.key)
-          if (old.wait && (!t.wait || t.checked))
-            return conflict(
-              t.key,
-              '담당자 확인에서 멈추지 않습니다.',
-              '확인 대기',
-              stepName(p, t.edge?.to),
-            )
-          if (!old.wait && (t.edge?.to || '') !== old.to) {
-            return conflict(
-              t.key,
-              '이 작업 다음에 선택한 경로가 달라졌습니다.',
-              path[i + 1]?.name || stepName(p, old.to),
-              stepName(p, t.edge?.to),
-            )
-          }
-        }
+    const checkDestination = (t, old, i) => {
+      if (t.wait && !t.checked && !old.wait) return pending(t.key)
+      if (old.wait && (!t.wait || t.checked))
+        return conflict(t.key, '담당자 확인에서 멈추지 않습니다.', '확인 대기', stepName(p, t.edge?.to))
+      if (!old.wait && (t.edge?.to || '') !== old.to) {
+        return conflict(
+          t.key,
+          '이 작업 다음에 선택한 경로가 달라졌습니다.',
+          path[i + 1]?.name || stepName(p, old.to),
+          stepName(p, t.edge?.to),
+        )
+      }
+    }
+    const checkStep = (old, i) => {
+      const t = rows[i]
+      if (!t || old.job !== t.key) {
+        if (!t && !finished) return pending()
+        const prev = rows[Math.max(0, i - 1)]
+        return conflict(
+          prev?.key || first,
+          '다음에 거칠 작업이 달라졌습니다.',
+          old.no + ' ' + old.name,
+          t ? stepName(p, t.key) : '여기서 종료',
+        )
+      }
+      if (gap && t === last) return pending()
+      if (
+        !same(
+          t.calls.map((c) => c.evidence.id),
+          old.calls,
+        )
+      )
+        return conflict(
+          t.key,
+          '실행하는 API나 순서가 달라졌습니다.',
+          old.title || '직접 수행',
+          t.calls.map((c) => c.title).join(' · ') || '직접 수행',
+        )
+      if (t.state !== old.state) {
+        const show = (s) =>
+          ({ fail: '조회 실패', empty: '결과 없음', ok: '결과 있음', manual: '직접 수행' })[s] || '미확인'
+        return conflict(t.key, '분기에 사용한 결과가 달라졌습니다.', show(old.state), show(t.state))
+      }
+      return checkDestination(t, old, i)
+    }
+    const checkRequiredJobs = () => {
       for (const key of spec.require)
         if (!reached.has(key)) {
           if (!p.byId.has(key)) return missing(atEnd, '지정한 작업이 이 판에 없습니다.')
@@ -477,6 +481,16 @@ function compareClaims(p, spec) {
         if (!p.byId.has(key)) return missing(atEnd, '지정한 작업이 이 판에 없습니다.')
         if (!finished && remaining.has(key)) return pending()
       }
+    }
+    const checkRoute = () => {
+      if (!use.path) return no()
+      if (spec.groups.path)
+        for (const [i, old] of path.entries()) {
+          const difference = checkStep(old, i)
+          if (difference) return difference
+        }
+      const constraint = checkRequiredJobs()
+      if (constraint) return constraint
       if (spec.groups.path && rows.length > path.length)
         return conflict(
           firstEdge(),
@@ -539,6 +553,40 @@ function compareClaims(p, spec) {
       }
       return ok()
     }
+    const checkConfirmation = (old, row) => {
+      const s = unit(p, scope, row.key)
+      const now = proof(s, row, approved)
+      if (!now.wait)
+        return conflict(row.key, '담당자 확인을 건너뜁니다.', '담당자 확인', '확인 없이 진행')
+      if (now.required !== old.required)
+        return conflict(
+          row.key,
+          '확인 메모의 필수 여부가 바뀌었습니다.',
+          old.required ? '메모 필수' : '메모 선택',
+          now.required ? '메모 필수' : '메모 선택',
+        )
+      if (!same(now.checks, old.checks))
+        return conflict(
+          row.key,
+          '담당자가 확인할 항목이 달라졌습니다.',
+          old.checks.map((x) => x[1]).join(' · ') || '항목 없음',
+          now.checks.map((x) => x[1]).join(' · ') || '항목 없음',
+        )
+      if (now.judge !== old.judge || !same(now.review, old.review) || old.decision !== now.decision)
+        return conflict(
+          row.key,
+          '담당자가 확인할 자료나 판정 방식이 바뀌었습니다.',
+          old.name + ' · 저장한 확인 조건',
+          s.title + ' · 수정된 확인 조건',
+        )
+      if (old.decision === 'unchecked' && (!trace.incomplete || last.key !== old.job))
+        return conflict(
+          row.key,
+          '확인 불가 후 다음 작업으로 넘어갑니다.',
+          '미점검으로 종료',
+          stepName(p, row.edge?.to),
+        )
+    }
     const checkHuman = () => {
       if (!use.human) return no(spec.human.length ? '선택 안 함' : '해당 없음')
       for (const old of spec.human) {
@@ -546,38 +594,8 @@ function compareClaims(p, spec) {
         if (!row)
           return partial(firstEdge(), old.name + '에 도달하지 않아 확인 절차를 검증하지 못했습니다.')
         if (gap && row === last) return pending()
-        const s = unit(p, scope, row.key)
-        const now = proof(s, row, approved)
-        if (!now.wait)
-          return conflict(row.key, '담당자 확인을 건너뜁니다.', '담당자 확인', '확인 없이 진행')
-        if (now.required !== old.required)
-          return conflict(
-            row.key,
-            '확인 메모의 필수 여부가 바뀌었습니다.',
-            old.required ? '메모 필수' : '메모 선택',
-            now.required ? '메모 필수' : '메모 선택',
-          )
-        if (!same(now.checks, old.checks))
-          return conflict(
-            row.key,
-            '담당자가 확인할 항목이 달라졌습니다.',
-            old.checks.map((x) => x[1]).join(' · ') || '항목 없음',
-            now.checks.map((x) => x[1]).join(' · ') || '항목 없음',
-          )
-        if (now.judge !== old.judge || !same(now.review, old.review) || old.decision !== now.decision)
-          return conflict(
-            row.key,
-            '담당자가 확인할 자료나 판정 방식이 바뀌었습니다.',
-            old.name + ' · 저장한 확인 조건',
-            s.title + ' · 수정된 확인 조건',
-          )
-        if (old.decision === 'unchecked' && (!trace.incomplete || last.key !== old.job))
-          return conflict(
-            row.key,
-            '확인 불가 후 다음 작업으로 넘어갑니다.',
-            '미점검으로 종료',
-            stepName(p, row.edge?.to),
-          )
+        const change = checkConfirmation(old, row)
+        if (change) return change
       }
       return ok()
     }
@@ -643,6 +661,19 @@ export function coverageText(p, result) {
   return words.join(' · ')
 }
 
+function decidingValue(p, trace, hints) {
+  const first = trace.steps.find((t) => t.edge?.rule?.field)
+  const condition = first?.edge?.rule
+  const call = first?.calls.find((c) => c.evidence.id === policy(p, first.key).connection_id)
+  const selected = call?.rows.find((r) => compare(r[condition.field], condition))
+  const label = call?.fields.find((f) => f.key === condition.field)?.label
+  return selected
+    ? (label || '상태') + ' ' + text90(label, selected[condition.field]) + ' 시 '
+    : hints[0]
+      ? hints[0].label + ' ' + hints[0].value + ' · '
+      : ''
+}
+
 function situationName(p, scope, path, answers, hints, trace, human) {
   const end = path.at(-1)
   const outcome = trace.waiting
@@ -683,16 +714,7 @@ function situationName(p, scope, path, answers, hints, trace, human) {
       : ''
     return join(reason + ' · ' + route)
   }
-  const first = trace.steps.find((t) => t.edge?.rule?.field)
-  const condition = first?.edge?.rule
-  const call = first?.calls.find((c) => c.evidence.id === policy(p, first.key).connection_id)
-  const selected = call?.rows.find((r) => compare(r[condition.field], condition))
-  const label = call?.fields.find((f) => f.key === condition.field)?.label
-  const source = selected
-    ? (label || '상태') + ' ' + text90(label, selected[condition.field]) + ' 시 '
-    : hints[0]
-      ? hints[0].label + ' ' + hints[0].value + ' · '
-      : ''
+  const source = decidingValue(p, trace, hints)
   const prev = path.at(-2)
   const via = prev && prev.name !== end.name ? (prev.title?.split(' · ')[0] || prev.name) + ' 후 ' : ''
   return join(source + via)

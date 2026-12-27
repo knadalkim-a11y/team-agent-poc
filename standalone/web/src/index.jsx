@@ -35,7 +35,7 @@ import Guide from './Guide.jsx'
 const Tools = React.lazy(() => import('./Tools.jsx'))
 const Records = React.lazy(() => import('./Records.jsx'))
 const ToolForm = React.lazy(() => import('./ToolForm.jsx'))
-const Studio = React.lazy(() => import('./Studio.jsx'))
+import Studio from './StudioEntry.jsx'
 const Perform = React.lazy(() => import('./Perform.jsx'))
 const menus = [
   ['map', '업무 지도', MapIcon],
@@ -281,7 +281,7 @@ function Help({ close }) {
 
 const systemOf = (data, initial) =>
   data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
-function Header({ children, tabs, title, onRefresh, procedureTitle }) {
+function Header({ children, tabs, title, onRefresh, procedureTitle, surface }) {
   const {
     active,
     depth,
@@ -298,7 +298,11 @@ function Header({ children, tabs, title, onRefresh, procedureTitle }) {
     action,
   } = useWork()
   return (
-    <header className={'bar ' + (procedureTitle ? 'procedureBar' : tabs ? 'mapTop' : '')}>
+    <header
+      className={
+        'bar ' + (procedureTitle ? 'procedureBar' : tabs ? 'mapTop' : surface ? 'surfaceBar' : '')
+      }
+    >
       <Icon
         label={(narrow ? drawer : !compact) ? '메뉴 접기' : '메뉴 펼치기'}
         aria-expanded={narrow ? drawer : !compact}
@@ -401,7 +405,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           setSnapshot(indexGraph(data))
           setFailure(false)
         }
-      } catch (error) {
+      } catch {
         if (!ctrl.signal.aborted && !inAction) {
           setSnapshot(null)
           setFailure(true)

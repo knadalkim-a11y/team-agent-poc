@@ -1,3 +1,4 @@
+import { prepareStudio } from './StudioEntry.jsx'
 import { loadPublication } from './run86.js'
 import { useLoad, Wait } from './ActionUI.jsx'
 import { createPortal } from 'react-dom'
@@ -1444,6 +1445,7 @@ export default function Guide() {
                 className="btn editProcedure"
                 disabled={running93}
                 title="절차 편집 및 시험"
+                onPointerDown={prepareStudio}
                 onClick={() => {
                   const chosen = currentJob92(proc, job)
                   edit94(

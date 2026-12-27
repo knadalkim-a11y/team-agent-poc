@@ -7,10 +7,37 @@ export function clearContinuity92() {
 }
 export const canvasKey92 = (id, version) => (id ? JSON.stringify([id, version ?? null]) : '')
 export const recalled92 = (key) => (key ? memories.get(key) : null)
+// Stage containers are stacked in document order, even when the tasks inside
+// them form parallel branches. Locate the first candidate without measuring
+// every earlier task or forcing distant stages to render their contents.
+function stageAt(stages, y, includeEdge = false) {
+  let low = 0
+  let high = stages.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    const bottom = stages[mid].getBoundingClientRect().bottom
+    if (bottom > y || (includeEdge && bottom === y)) high = mid
+    else low = mid + 1
+  }
+  return low
+}
+
+function visibleJobs(box, bounds) {
+  if (box.scrollTop <= box.clientHeight) return box.querySelectorAll('[data-target]')
+  const stages = box.querySelectorAll('[data-stage92]')
+  if (stages.length <= 8) return box.querySelectorAll('[data-target]')
+  const jobs = []
+  for (let i = stageAt(stages, bounds.top + 18, true); i < stages.length; i++) {
+    if (stages[i].getBoundingClientRect().top > bounds.bottom - 24) break
+    jobs.push(...stages[i].querySelectorAll('[data-target]'))
+  }
+  return jobs
+}
+
 function capture(box, key, mode) {
   if (!key || !box?.isConnected || !box.clientHeight) return
   const bounds = box.getBoundingClientRect()
-  const jobs = box.querySelectorAll('[data-target]')
+  const jobs = visibleJobs(box, bounds)
   let first, selected
   for (const el of jobs) {
     const rect = el.getBoundingClientRect()
@@ -75,16 +102,17 @@ export function useStageTracking92(box, count, change, enabled) {
   useLayoutEffect(() => {
     const area = box.current
     if (!area || !enabled || count < 6) return
-    const stages = [...area.querySelectorAll('[data-stage92]')]
     let frame
     const measure = () => {
+      // A drag can reorder the stages without changing the stage count.
+      const stages = area.querySelectorAll('[data-stage92]')
       const rect = area.getBoundingClientRect()
       const line = rect.top + Math.min(96, rect.height * 0.22)
       const index =
         area.scrollTop + area.clientHeight >= area.scrollHeight - 1
           ? stages.length - 1
-          : stages.findIndex((el) => el.getBoundingClientRect().bottom > line)
-      if (index >= 0) change(index)
+          : stageAt(stages, line)
+      if (index >= 0 && index < stages.length) change(index)
     }
     const scroll = () => {
       cancelAnimationFrame(frame)

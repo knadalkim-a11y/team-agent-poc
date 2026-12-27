@@ -6,6 +6,13 @@ import { graph } from '../builder/graph.js'
 import { canvasKey92, recalled92 } from './continuity.js'
 import { routeMarks92, apiIdentity92 } from './state.js'
 
+// Inspect a previous call without changing the active execution or following a new edge.
+function inspectWhileRunning(unit, subject, api) {
+  if (unit.completed.some((c) => c.jobKey === subject))
+    unit.inspect90(null, { job: subject, ...(api ? { id: apiIdentity92(subject, api.link) } : {}) })
+  else if (subject === unit.activeKey && unit.io) unit.returnToRun93()
+}
+
 export function Published92({
   proc,
   job,
@@ -37,14 +44,13 @@ export function Published92({
   const id = j?.job.id || 'root'
   const trial = useMemo(() => routeMarks92(f, unit.marks), [f, unit.marks])
   useLayoutEffect(() => {
-    if (!stage) return
+    if (!stage || !fold.has(stage.id)) return
     setFold((current) => {
       if (!current.has(stage.id)) return current
       const next = new Set(current)
       next.delete(stage.id)
       return next
     })
-    to((n) => n + 1)
   }, [id, stage?.id])
   function choose(key, pane, meta) {
     const api = f.byApi[key]
@@ -53,12 +59,7 @@ export function Published92({
     const task = proc.byId.get(subject)
     if (!task) return
     if (reader) return select(task, true)
-    if (unit.busy) {
-      if (unit.completed.some((c) => c.jobKey === subject))
-        unit.inspect90(null, { job: subject, ...(api ? { id: apiIdentity92(subject, api.link) } : {}) })
-      else if (subject === unit.activeKey && unit.io) unit.returnToRun93()
-      return
-    }
+    if (unit.busy) return inspectWhileRunning(unit, subject, api)
     if (api) return unit.inspect90(null, { job: subject, id: apiIdentity92(subject, api.link) })
     if (stage) return unit.open({ kind: 'stage', key: subject })
     if (pane === 'path' || pane === 'join' || pane === 'data')
@@ -87,7 +88,7 @@ export function Published92({
     locked: unit.busy,
     fold,
     setFold,
-    jump,
+    jump: JSON.stringify([jump, id, stage?.id]),
     to,
     zoom,
     setZoom,

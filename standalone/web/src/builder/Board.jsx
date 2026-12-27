@@ -28,13 +28,7 @@ import { Outline, MapEditor } from './Canvas.jsx'
 import { graph, attachRoute, duplicateNode, jobTitle, stageTitle } from './graph.js'
 import { categories } from '../model.js'
 import { makeKey } from '../connections/plan.js'
-import './work.css'
-import './graph.css'
-import './small.css'
-import './canvas.css'
 import './editor.css'
-import './adaptive.css'
-import './builder.css'
 
 export default function Board(props) {
   const {
@@ -45,7 +39,6 @@ export default function Board(props) {
     choose,
     guard,
     change,
-    ops,
     request,
     issues,
     addJob,
@@ -57,8 +50,6 @@ export default function Board(props) {
     undo,
     redo,
     save,
-    past,
-    future,
     children,
   } = props
   const f = useMemo(() => graph(p), [p])
@@ -128,7 +119,7 @@ export default function Board(props) {
     full(false)
   }
   useLayoutEffect(() => {
-    if (stage)
+    if (stage && fold.has(stage.id))
       setFold((v) => {
         if (!v.has(stage.id)) return v
         const c = new Set(v)
@@ -137,8 +128,7 @@ export default function Board(props) {
       })
     if (prev.current !== id) {
       prev.current = id
-      if (!phone || trial) setPanel(true)
-      bump()
+      if ((!phone || trial) && !panel) setPanel(true)
     }
   }, [id, stage?.id])
   useLayoutEffect(() => {
@@ -221,6 +211,13 @@ export default function Board(props) {
     if (trial || locked || wire) return
     writing({ key, before: def.nodes[key].name })
   }
+  function dismissTopLayer() {
+    if (wire) arm(null)
+    else if (wide) focusMap(false)
+    else if (popup) pop(null)
+    else if (props.escape?.()) return
+    else if (phone) openPanel(false)
+  }
   function onKey(e) {
     if (props.reading83 || e.defaultPrevented || e.nativeEvent.isComposing) return
     const typing = e.target.matches('input,textarea,select,[contenteditable=true]')
@@ -230,11 +227,7 @@ export default function Board(props) {
     }
     if (e.key === 'Escape') {
       stop()
-      if (wire) arm(null)
-      else if (wide) focusMap(false)
-      else if (popup) pop(null)
-      else if (props.escape?.()) return
-      else if (phone) openPanel(false)
+      dismissTopLayer()
       return
     }
     if (trial || locked) return
@@ -332,7 +325,8 @@ export default function Board(props) {
     setZoom,
     fold,
     setFold,
-    jump,
+    // A new selection is itself a scroll request. No second render just to bump a counter.
+    jump: JSON.stringify([jump, id]),
     to,
     pop,
     popup,
@@ -347,6 +341,7 @@ export default function Board(props) {
           tall && 'tall79',
           wide && 'focus79',
           trial && 'sim80',
+          props.checking95 && 'comparing95',
           live && 'runtime81',
           props.reading83 && 'reading83',
         )}
@@ -437,38 +432,109 @@ export default function Board(props) {
     </Flow.Provider>
   )
 }
-function Actions() {
+function EditingTools() {
   const {
-    doc,
-    issues,
-    select,
-    pop,
-    back,
-    save,
-    review,
-    undo,
-    redo,
-    dirty,
-    saved,
-    past,
-    future,
-    locked,
-    blocked,
-    trial,
-    closeTrial,
-    startScope,
-    checking95,
-    count96,
-    supported,
     register92,
     history92,
     popup,
+    pop,
+    locked,
+    past,
+    future,
+    undo,
+    redo,
+    issues,
     p,
+    supported,
+    blocked,
+    startScope,
     j,
-    def,
+    count96,
+    saved,
+    dirty,
+    save,
+    review,
   } = useFlow()
   return (
-    <div className="toolbar79 action80">
+    <>
+      {register92 && <Btn icon={Braces} className="utility92" label="API 등록" onClick={register92} />}
+      {history92 && <Btn icon={History} className="utility92" label="시험 기록" onClick={history92} />}
+      <Btn
+        icon={BookOpen}
+        className="read80"
+        label="GSOP 읽기"
+        aria-expanded={popup?.kind === 'read'}
+        onClick={() => pop(popup?.kind === 'read' ? null : { kind: 'read' })}
+      >
+        <span>GSOP 읽기</span>
+      </Btn>
+      <div className="hist80">
+        <Btn icon={Undo2} label="실행 취소" disabled={locked || !past.length} onClick={undo} />
+        <Btn icon={Redo2} label="다시 실행" disabled={locked || !future.length} onClick={redo} />
+      </div>
+      {issues.length > 0 && (
+        <Btn
+          icon={AlertTriangle}
+          className="problems80"
+          label={'확인 ' + issues.length}
+          onClick={() => pop({ kind: 'issues' })}
+        >
+          <span>확인 </span>
+          {issues.length}
+        </Btn>
+      )}
+      <Btn
+        icon={Play}
+        label="시험 실행 한 번 확인"
+        tip="값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다."
+        className="simulate80"
+        kind="outline"
+        disabled={locked || !p.steps.length || (!supported && blocked)}
+        onClick={() => startScope('all', j?.job.id || p.steps[0].key)}
+      >
+        <span>시험 실행</span> <span className="one96">한 번 확인</span>
+      </Btn>
+      {supported && p.steps.length > 0 && (
+        <Btn
+          icon={FlaskConical}
+          className="openSim95"
+          size={15}
+          label={'시뮬레이션 ' + (count96 ? '기준 ' + count96 + '개 비교' : '기준 비교')}
+          tip="저장한 기준으로 수정 전후의 경로와 전달값을 비교합니다."
+          disabled={locked}
+          onClick={() => startScope('check95', p.steps[0].key)}
+        >
+          시뮬레이션{' '}
+          <span className="hint96">{count96 ? '기준 ' + count96 + '개 비교' : '기준 비교'}</span>
+        </Btn>
+      )}
+      <Btn
+        icon={Save}
+        kind="primary"
+        label="초안 저장"
+        className="save80"
+        disabled={blocked || (!!saved && !dirty)}
+        onClick={save}
+      >
+        <span>초안 저장</span>
+      </Btn>
+      <Btn
+        icon={Check}
+        kind="outline"
+        label="게시 검토"
+        className="publish81"
+        disabled={blocked}
+        onClick={review}
+      >
+        <span>게시 검토</span>
+      </Btn>
+    </>
+  )
+}
+function Actions() {
+  const { doc, select, back, dirty, saved, trial, closeTrial, checking95 } = useFlow()
+  return (
+    <div className={cx('toolbar79 action80', !trial && 'editing96')}>
       {!trial && (
         <>
           <Btn className="back80" icon={ChevronLeft} label="업무 절차로" onClick={back}>
@@ -506,83 +572,7 @@ function Actions() {
             <span>편집으로 돌아가기</span>
           </Btn>
         ) : (
-          <>
-            {register92 && (
-              <Btn icon={Braces} className="utility92" label="API 등록" onClick={register92} />
-            )}
-            {history92 && (
-              <Btn icon={History} className="utility92" label="시험 기록" onClick={history92} />
-            )}
-            <Btn
-              icon={BookOpen}
-              className="read80"
-              label="GSOP 읽기"
-              aria-expanded={popup?.kind === 'read'}
-              onClick={() => pop(popup?.kind === 'read' ? null : { kind: 'read' })}
-            >
-              <span>GSOP 읽기</span>
-            </Btn>
-            <div className="hist80">
-              <Btn icon={Undo2} label="실행 취소" disabled={locked || !past.length} onClick={undo} />
-              <Btn icon={Redo2} label="다시 실행" disabled={locked || !future.length} onClick={redo} />
-            </div>
-            {issues.length > 0 && (
-              <Btn
-                icon={AlertTriangle}
-                className="problems80"
-                label={'확인 ' + issues.length}
-                onClick={() => pop({ kind: 'issues' })}
-              >
-                <span>확인 </span>
-                {issues.length}
-              </Btn>
-            )}
-            <Btn
-              icon={Play}
-              label="시험 실행 한 번 확인"
-              tip="값을 넣어 한 번 따라보고 결과에서 기준을 저장합니다."
-              className="simulate80"
-              kind="outline"
-              disabled={locked || !p.steps.length || (!supported && blocked)}
-              onClick={() => startScope('all', j?.job.id || p.steps[0].key)}
-            >
-              <span>시험 실행</span> <span className="one96">한 번 확인</span>
-            </Btn>
-            {supported && p.steps.length > 0 && (
-              <Btn
-                icon={FlaskConical}
-                className="openSim95"
-                size={15}
-                label={'시뮬레이션 ' + (count96 ? '기준 ' + count96 + '개 비교' : '기준 비교')}
-                tip="저장한 기준으로 수정 전후의 경로와 전달값을 비교합니다."
-                disabled={locked}
-                onClick={() => startScope('check95', p.steps[0].key)}
-              >
-                시뮬레이션{' '}
-                <span className="hint96">{count96 ? '기준 ' + count96 + '개 비교' : '기준 비교'}</span>
-              </Btn>
-            )}
-            <Btn
-              icon={Save}
-              kind="primary"
-              label="초안 저장"
-              className="save80"
-              disabled={blocked || (!!saved && !dirty)}
-              onClick={save}
-            >
-              <span>초안 저장</span>
-            </Btn>
-            <Btn
-              icon={Check}
-              kind="outline"
-              label="게시 검토"
-              className="publish81"
-              disabled={blocked}
-              onClick={review}
-            >
-              <span>게시 검토</span>
-            </Btn>
-          </>
+          <EditingTools />
         )}
       </div>
     </div>

@@ -185,7 +185,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
               onChange={(value) => change({ value: value === 'true' })}
             />
           ) : (
-            <label className="compareEntry78">
+            <label className={f?.unit ? 'compareEntry78 withUnit78' : 'compareEntry78'}>
               <input
                 aria-label={name + ' 비교값'}
                 type={numeric ? 'number' : 'text'}
@@ -328,7 +328,7 @@ function ControlPanel({ ctx, k, write, s }) {
         <Select
           className="mode83"
           label="실행 방식"
-          options={modes.map(([id, title]) => [
+          options={modes.map(([id]) => [
             id,
             {
               next: '다음 작업으로 이동',

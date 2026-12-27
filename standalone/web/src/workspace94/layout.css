@@ -153,9 +153,6 @@ html[data-theme='dark'] .edition94 {
   min-height: 36px;
   margin-top: 5px;
 }
-.edition94 .app main:has(> .register83) > :not(.register83):not(.notice) {
-  display: none;
-}
 @media (min-width: 1241px) {
   .workspace86.edition94.hasRail .app:has(.wb76) > .sRail {
     display: flex;
@@ -407,7 +404,7 @@ html[data-theme='dark'] .edition94 {
 }
 @media (max-width: 1139px) {
   .edition94 .outlineSlot94 .guideFoot svg,
-  .edition94 .library .libraryCount:has(.onlyLive) button:not(.onlyLive) svg {
+  .edition94 .library .libraryCount .onlyLive ~ button:not(.onlyLive) svg {
     display: none;
   }
   .edition94 .library .libraryCount:has(.onlyLive) {

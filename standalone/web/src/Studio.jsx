@@ -1,3 +1,4 @@
+import './builder/inspector.css'
 import { Inline83, Version83 } from './Inline83.jsx'
 import { HandoffReview } from './Clarity.jsx'
 import { useConfirmation } from './Confirmation'
@@ -36,7 +37,10 @@ import {
   sources,
 } from './actions.js'
 import Bindings from './Bindings.jsx'
-import ToolForm from './ToolForm.jsx'
+import './connections/connections.css'
+import './connections/author.css'
+import './workbench/theme.css'
+import './workbench/live.css'
 import { canvasKey92 } from './workspace92/continuity.js'
 import Desk from './workbench/Desk.jsx'
 import { project, validatePolicy } from './workbench/paths.js'
@@ -48,7 +52,9 @@ import { FirstEntry, Paper, PasteDialog, ConnectionsView, JobSettings } from './
 import { parseWork, appendWork, attachFirst, catalogForEditor, issuesFor } from './connections/author.js'
 import { FileText, ChevronLeft, ListTree } from 'lucide-react'
 
-function Drafts({ bridge, action, replaceAction }) {
+const ToolForm = React.lazy(() => import('./ToolForm.jsx'))
+
+export function Drafts({ bridge, action, replaceAction }) {
   const { Header, data } = useWork()
   const [system, setSystem] = useState(action.systemId)
   const [query, setQuery] = useState('')
@@ -110,62 +116,50 @@ function Drafts({ bridge, action, replaceAction }) {
   )
 }
 
-export default function Studio(props) {
-  return props.action.kind === 'drafts' ? <Drafts {...props} /> : <OpenStudio {...props} />
+function checkTrialTarget(action, procedure, catalog) {
+  const op = catalog.apis.find(
+    (a) =>
+      a.id === action.addApi &&
+      a.version === action.apiTrial.version &&
+      a.state === 'active' &&
+      a.can_use,
+  )
+  const job = procedure.draft.nodes[action.jobId]
+  if (
+    !op ||
+    job?.type !== 'j' ||
+    (action.reuse &&
+      !linksOf(job).some(
+        (l) => l.id === action.reuse && l.operation_id === op.id && l.version === op.version,
+      ))
+  )
+    throw Error('업무 절차나 API가 변경되었습니다. 연결할 작업을 다시 선택하세요.')
 }
-function OpenStudio(props) {
-  const { bridge, action } = props
-  const state = useLoad(async (signal) => {
-    const { workflowId = '', systemId } = action
-    const [ws, cat] = await Promise.all([
-      bridge.inspect('state', { system_id: systemId, workflow_id: workflowId }, signal),
-      bridge.inspect('catalog', {}, signal).catch((e) => {
-        if (e.status === 401 || e.status === 403 || action.addApi) throw e
-        return { api_catalog: null }
-      }),
-    ])
-    if (!ws.capabilities.managed_systems.includes(systemId)) throw Error('절차 작성 권한이 없습니다.')
-    const procedure = workflowId ? ws.workflow : null
-    if (workflowId) {
-      assertVersion(procedure, action)
-      if (!procedure.can_manage || !procedure.draft) throw Error('초안 편집 권한을 확인하세요.')
-    }
-    if (procedure && action.apiTrial) {
-      const op = cat.api_catalog.apis.find(
-        (a) =>
-          a.id === action.addApi &&
-          a.version === action.apiTrial.version &&
-          a.state === 'active' &&
-          a.can_use,
-      )
-      const job = procedure.draft.nodes[action.jobId]
-      if (
-        !op ||
-        job?.type !== 'j' ||
-        (action.reuse &&
-          !linksOf(job).some(
-            (l) => l.id === action.reuse && l.operation_id === op.id && l.version === op.version,
-          ))
-      )
-        throw Error('업무 절차나 API가 변경되었습니다. 연결할 작업을 다시 선택하세요.')
-    }
-    const draft = procedure?.draft || blank(systemId)
-    if (!procedure) draft.job_order = 'sequential'
-    if (!procedure && action.addApi) {
-      const op = cat.api_catalog.apis.find(
-        (op) => op.id === action.addApi && op.can_use && op.state === 'active',
-      )
-      if (!op || (action.apiTrial && op.version !== action.apiTrial.version))
-        throw Error('선택한 도구의 사용 권한과 판을 다시 확인하세요.')
-      const first = outline(draft).jobs[0].node
-      first.name = op.name
-      if (readMethod(op)) attachFirst(first, op, Object.keys(action.apiTrial?.args || {}))
-      else bind(first, op)
-    }
-    return { procedure, draft, catalog: cat.api_catalog }
-  }, [])
-  if (!state.value) return <Wait state={state} title="업무 절차" />
-  return <Editor {...props} {...state.value} />
+
+function bindInitialApi(draft, action, catalog) {
+  const op = catalog.apis.find((op) => op.id === action.addApi && op.can_use && op.state === 'active')
+  if (!op || (action.apiTrial && op.version !== action.apiTrial.version))
+    throw Error('선택한 도구의 사용 권한과 판을 다시 확인하세요.')
+  const first = outline(draft).jobs[0].node
+  first.name = op.name
+  if (readMethod(op)) attachFirst(first, op, Object.keys(action.apiTrial?.args || {}))
+  else bind(first, op)
+}
+
+// Use only the newly authorised workspace and catalog, never the read-only graph.
+export function editorData(action, ws, cat) {
+  const { workflowId = '', systemId } = action
+  if (!ws.capabilities.managed_systems.includes(systemId)) throw Error('절차 작성 권한이 없습니다.')
+  const procedure = workflowId ? ws.workflow : null
+  if (workflowId) {
+    assertVersion(procedure, action)
+    if (!procedure.can_manage || !procedure.draft) throw Error('초안 편집 권한을 확인하세요.')
+  }
+  if (procedure && action.apiTrial) checkTrialTarget(action, procedure, cat.api_catalog)
+  const draft = procedure?.draft || blank(systemId)
+  if (!procedure) draft.job_order = 'sequential'
+  if (!procedure && action.addApi) bindInitialApi(draft, action, cat.api_catalog)
+  return { procedure, draft, catalog: cat.api_catalog }
 }
 export function Editor({
   sandbox = false,
@@ -617,7 +611,7 @@ export function Editor({
         />
       ) : (
         <>
-          <Header title={title}>
+          <Header surface title={title}>
             <button
               className="btn"
               onClick={() => {
@@ -976,52 +970,54 @@ export function Editor({
         />
       )}
       {panel === 'api' && (
-        <ToolForm
-          bridge={bridge}
-          action={{ kind: 'register' }}
-          context={step ? step.no + ' ' + node.name : undefined}
-          locks={toolLocks.current}
-          back={async () => {
-            if (
-              !toolLocks.current.pending &&
-              (!toolLocks.current.dirty ||
-                (await ask('API 등록을 닫을까요?', '저장하지 않은 명세는 사라집니다.', '닫기')))
-            )
+        <React.Suspense fallback={<Wait state={{}} inline />}>
+          <ToolForm
+            bridge={bridge}
+            action={{ kind: 'register' }}
+            context={step ? step.no + ' ' + node.name : undefined}
+            locks={toolLocks.current}
+            back={async () => {
+              if (
+                !toolLocks.current.pending &&
+                (!toolLocks.current.dirty ||
+                  (await ask('API 등록을 닫을까요?', '저장하지 않은 명세는 사라집니다.', '닫기')))
+              )
+                show(null)
+            }}
+            finish={() => show(null)}
+            replaceAction={() => show(null)}
+            onRegistered={async (next, onlySave = false, apiTrial) => {
               show(null)
-          }}
-          finish={() => show(null)}
-          replaceAction={() => show(null)}
-          onRegistered={async (next, onlySave = false, apiTrial) => {
-            show(null)
-            try {
-              const state = await bridge.inspect('catalog', {})
-              const item = state.api_catalog.apis.find(
-                (a) => a.id === next.id && a.version === next.version,
-              )
-              if (!item?.can_use || item.state !== 'active') {
-                request.setNotice('API를 등록했습니다. 연결하려면 사용 권한과 활성 상태를 확인하세요.')
-                return
+              try {
+                const state = await bridge.inspect('catalog', {})
+                const item = state.api_catalog.apis.find(
+                  (a) => a.id === next.id && a.version === next.version,
+                )
+                if (!item?.can_use || item.state !== 'active') {
+                  request.setNotice('API를 등록했습니다. 연결하려면 사용 권한과 활성 상태를 확인하세요.')
+                  return
+                }
+                const service = state.api_catalog.services.find((s) => s.id === item.service_id)
+                added((items) => [
+                  { ...item, service: service?.name },
+                  ...items.filter((x) => x.id !== item.id),
+                ])
+                if (!onlySave && readMethod(item)) trialSeed.current = apiTrial || null
+                if (!onlySave && readMethod(item)) setNewApi(newLink(item, newId('link')))
+                request.setNotice(
+                  next.name +
+                    (readMethod(item)
+                      ? ' 등록 완료 · 이 작업에 연결할 값을 확인하세요.'
+                      : ' 등록 완료 · 변경 요청은 별도 작업에서 설정하세요.'),
+                )
+              } catch {
+                request.setNotice(
+                  'API는 저장되었습니다. 목록을 불러오려면 초안을 저장하고 다시 열어 주세요.',
+                )
               }
-              const service = state.api_catalog.services.find((s) => s.id === item.service_id)
-              added((items) => [
-                { ...item, service: service?.name },
-                ...items.filter((x) => x.id !== item.id),
-              ])
-              if (!onlySave && readMethod(item)) trialSeed.current = apiTrial || null
-              if (!onlySave && readMethod(item)) setNewApi(newLink(item, newId('link')))
-              request.setNotice(
-                next.name +
-                  (readMethod(item)
-                    ? ' 등록 완료 · 이 작업에 연결할 값을 확인하세요.'
-                    : ' 등록 완료 · 변경 요청은 별도 작업에서 설정하세요.'),
-              )
-            } catch {
-              request.setNotice(
-                'API는 저장되었습니다. 목록을 불러오려면 초안을 저장하고 다시 열어 주세요.',
-              )
-            }
-          }}
-        />
+            }}
+          />
+        </React.Suspense>
       )}
     </>
   )

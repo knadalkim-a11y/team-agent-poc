@@ -1,11 +1,10 @@
 import { Assigned86 } from './Focus86.jsx'
-import { needsFallback86 } from './workflow86.js'
+import { taskReview, decisionState, reviewReminder, choices } from './taskReview.js'
 import { Proof83 } from './Outcome83.jsx'
-import { emptyMode, unverified } from './facts83.js'
+import { unverified } from './facts83.js'
 import { ExecutionScope, DecisionHint, VerdictBadge, Timeline } from './Clarity.jsx'
-import { verdictName } from './impact.js'
 import { useConfirmation } from './Confirmation'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   Play,
   CheckCircle2,
@@ -17,7 +16,8 @@ import {
   Braces,
 } from 'lucide-react'
 import { useWork, Modal, State } from './shared.jsx'
-import { linksOf, pin, connName, connectionSummary, sourcesFor } from './connections/plan.js'
+import { ConnectionList } from './connections/ConnectionList.jsx'
+import { linksOf, pin, connName, connectionRows } from './connections/plan.js'
 import { Results } from './Results.jsx'
 import { Field, Message } from './ActionUI.jsx'
 import { JobInput, JobSettings } from './RunInputs.jsx'
@@ -28,24 +28,14 @@ import {
   asText,
   entries,
   requires,
-  currentDecisions,
-  verifiedChange,
   canRelease,
   editInput,
-  requiredChecks,
   executionModel,
   currentRequest,
   nextReadId,
 } from './actions.js'
 import { statusName, keyOf, date } from './model.js'
 
-const choices = [
-  ['completed', '완료'],
-  ['action_required', '조치 필요'],
-  ['unknown', '미확인'],
-  ['failed', '실패'],
-]
-const fallback = choices.map(([status, label]) => ({ status, label }))
 const permissionReasons = {
   assignee_required: '배정된 담당자나 그룹이 수행할 수 있습니다.',
   task_claimed: '다른 담당자가 맡은 작업입니다.',
@@ -287,16 +277,24 @@ export default function Task({
   }, [node.id, target?.mode, target?.api, job?.current_attempt])
   const [intent, setIntent] = useState(null)
   const [attemptBase, setBase] = useState(job?.current_attempt)
+  useEffect(() => {
+    if (!locks.dirty) setBase(job?.current_attempt)
+  }, [job?.current_attempt])
   const fields = (node.inputs || []).filter((f) => (f.scope || 'run') === 'run')
   const saved = Object.keys(values).length === 0
   const stale = baseRevision != null && baseRevision !== run.revision
   const changedAttempt = attemptBase !== job?.current_attempt
   const linked = linksOf(node)
-  const available = [...data.contracts.values()]
-  const caseKey = linked.find(
-    (l) =>
-      l.inputs?.device?.input && pin(available, l)?.local && pin(available, l)?.url?.endsWith('/state'),
-  )?.inputs?.device?.input
+  const available = useMemo(() => [...data.contracts.values()], [data.contracts])
+  const connections = useMemo(() => {
+    if (!linksOf(node).length) return []
+    const position = flow.jobs.findIndex((j) => j.node.id === node.id)
+    return connectionRows([...flow.jobs.slice(0, position), { node }], available).at(-1)
+  }, [flow.jobs, node, available])
+  if (!job) return <div className="aWait">이 작업의 회차 정보를 확인할 수 없습니다.</div>
+  const caseKey = connections.find(
+    ({ link, op }) => link.inputs?.device?.input && op?.local && op?.url?.endsWith('/state'),
+  )?.link.inputs.device.input
   const binding = node.api_binding
   const op = binding && data.contracts.get(keyOf({ id: binding.operation_id, version: binding.version }))
   const attempts = run.attempts.filter((a) => a.job_id === node.id)
@@ -309,64 +307,21 @@ export default function Task({
   const nextLink = linked.find((l) => l.id === nextId)
   const canStep = !single || single.id === nextId
   const stageOnly = target?.mode === 'stage'
-  const human = (node.mode || 'human') === 'human'
-  const change = node.result_block === 'change_request'
-  const custom = node.judgments ?? run.definition.judgments
-  const graphReview =
-    !!run.path &&
-    (human || !!linked.length) &&
-    ['human_confirm', 'checklist'].includes(node.result_block || 'human_confirm') &&
-    !change &&
-    !custom?.length &&
-    node.completion?.kind !== 'delivery' &&
-    (!job?.current_attempt ||
-      !job.decisions?.some((d) => d.attempt_id === job.current_attempt) ||
-      !!job.timeline?.some((d) => d.attempt === job.current_attempt))
-  const baseJudgments = node.route?.judge
-    ? [
-        { status: 'completed', label: verdictName(node, 'completed') },
-        { status: 'action_required', label: verdictName(node, 'action_required') },
-        { status: 'unknown', label: '판정 보류' },
-      ]
-    : custom?.length
-      ? custom
-      : fallback
-  const judgments = !graphReview
-    ? baseJudgments
-    : [
-        ...baseJudgments
-          .filter((j) => j.status !== 'failed')
-          .map((j) => (j.status === 'unknown' ? { ...j, label: '판정 보류' } : j)),
-        { status: 'unchecked', label: '확인 불가' },
-      ]
-  const lastDecision = job?.timeline?.filter((d) => d.attempt === job.current_attempt).at(-1)
-  const decision = selection === '' ? null : judgments[Number(selection)]
-  const holds =
-    !!decision &&
-    ['unknown', 'failed', ...(node.route?.judge ? [] : ['action_required'])].includes(decision.status)
+  const confirmation = taskReview(run, node, attempt, selection, ticks)
+  const {
+    graphReview,
+    judgments,
+    decision,
+    lastDecision,
+    holds,
+    priorHold,
+    incomplete,
+    checks,
+    checked83,
+    remainingChecks,
+    requireProof,
+  } = confirmation
   const livePlan = !finished && node.id === run.path?.current && job?.status !== 'waiting_confirmation'
-  const priorHold = lastDecision?.held && job.status === 'waiting_confirmation'
-  const checks = requiredChecks(node, attempt, graphReview)
-  const incomplete = decision?.status === 'unchecked'
-  const dataSource =
-    attempt?.result?.connections?.find((c) => c.id === node.route?.connection_id) ||
-    attempt?.result?.connections?.at(-1)
-  const noEvidence = dataSource?.items?.length === 0 && emptyMode(node) !== 'valid'
-  const requireProof =
-    needsFallback86(run, node) ||
-    incomplete ||
-    node.confirmation_note_required ||
-    (!holds && (noEvidence || (run.outcome?.pending && !checks.length)))
-  const checked83 =
-    job?.status === 'completed' || lastDecision?.verdict === 'unchecked'
-      ? lastDecision?.check_ids || []
-      : checks
-          .filter((c) => ticks[c.id] ?? (priorHold && lastDecision?.check_ids?.includes(c.id)))
-          .map((c) => c.id)
-  const remainingChecks = checks.length - checked83.length
-  const items = attempt?.result?.items || []
-  const list = node.result_block === 'list_confirm'
-  const each = node.result_block === 'item_verdict' && items.length > 0
   const ai = node.result_block === 'ai_review'
   const reviewed = job?.review_draft
   const original = attempt?.result?.text ?? attempt?.result?.draft ?? attempt?.result?.summary ?? ''
@@ -401,10 +356,10 @@ export default function Task({
           job.effective_inputs[f.id] === '' ||
           (Array.isArray(job.effective_inputs[f.id]) && !job.effective_inputs[f.id].length)),
     )
-  const review =
-    !!attempt &&
-    ['succeeded', 'partial', 'waiting_confirmation'].includes(attempt.status) &&
-    !job.result_stale
+  const { items, approved, human, change, list, each, review, shouldDecide, hasVerdict } = decisionState(
+    { node, job, attempt, trial, canDo, selection, ticks },
+    confirmation,
+  )
   const dirty = () => {
     locks.dirty = true
     setRevision((prev) => prev ?? run.revision)
@@ -425,9 +380,6 @@ export default function Task({
     setIntent(null)
     editReview(null)
   }
-  useEffect(() => {
-    if (!locks.dirty) setBase(job?.current_attempt)
-  }, [job?.current_attempt])
   const execute = (action, extra = {}) =>
     request.run(async () => {
       if (stale || (changedAttempt && locks.dirty))
@@ -500,37 +452,9 @@ export default function Task({
       ...(verdict.id ? { judgment_id: verdict.id } : {}),
     })
   }
-  if (!job) return <div className="aWait">이 작업의 회차 정보를 확인할 수 없습니다.</div>
-  const approved = currentDecisions(job)
-  const shouldDecide =
-    canDo &&
-    !done &&
-    (human || review) &&
-    (!change || (!trial && verifiedChange(job, attempt))) &&
-    job.can_decide &&
-    (graphReview || !checks.length) &&
-    (trial || human || !approved.length || each || priorHold) &&
-    !job.failure_handled
-  const hasVerdict =
-    (!human && list) ||
-    (!human && each
-      ? items.every((i) => ticks[i.id] || approved.find((d) => d.item_id === i.id))
-      : selection !== '')
-  const act86 = !!target && !past && !finished && canDo && shouldDecide && saved && !changedText
+  const act86 = !!target && shouldDecide && saved && !changedText
   const slim86 = act86 && human && !linked.length
-  const todo86 =
-    act86 &&
-    !stale &&
-    !changedAttempt &&
-    (!holds && !incomplete && remainingChecks
-      ? '남은 확인 항목 ' + remainingChecks + '개'
-      : !hasVerdict
-        ? '판정을 선택하세요.'
-        : requireProof && !note.trim()
-          ? incomplete
-            ? '사유를 남기세요.'
-            : '메모를 남기세요.'
-          : '')
+  const todo86 = act86 && !stale && !changedAttempt && reviewReminder(confirmation, hasVerdict, note)
   const ongoing = currentRequest(operations?.requests, node.id, job, run.revision)
   const myClaim = editable && job.claim_actor && job.claim_actor === data.actor_id
   const releaseReady =
@@ -823,30 +747,7 @@ export default function Task({
                   작업 전체 보기
                 </button>
               )}
-              <ol className="c71-chain-list">
-                {linked.map((link, index) => {
-                  const operation = pin(available, link)
-                  const previous = flow.jobs.slice(
-                    0,
-                    flow.jobs.findIndex((j) => j.node.id === node.id),
-                  )
-                  return (
-                    <li key={link.id} aria-current={single?.id === link.id ? 'step' : undefined}>
-                      <span>{index + 1}</span>
-                      <div>
-                        <b>{connName(link, operation)}</b>
-                        <small>
-                          {connectionSummary(
-                            link,
-                            operation,
-                            sourcesFor(previous, node, index, available),
-                          )}
-                        </small>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+              <ConnectionList rows={connections} active={single} />
               {node.human_confirmation !== false && (
                 <p>{node.confirmation_notes || '조회 결과를 확인한 후 다음 작업을 진행하세요.'}</p>
               )}
@@ -990,7 +891,7 @@ export default function Task({
             <section className="aList">
               <b>확인 항목</b>
               {checks.map((item) => {
-                const prior = approved.find((a) => a.item_id === item.id)
+                const prior = approved.get(item.id)
                 const checked = prior?.verdict === 'completed'
                 return (
                   <label key={item.id} className="aTick">
@@ -1158,7 +1059,7 @@ export default function Task({
                   <h3>{list ? '결과에 포함할 항목' : '항목별 판정'}</h3>
                   {items.map((item) => {
                     const label = item.title || item.name || item.id
-                    const prior = approved.find((d) => d.item_id === item.id)
+                    const prior = approved.get(item.id)
                     if (list)
                       return (
                         <label key={item.id} className="aTick">

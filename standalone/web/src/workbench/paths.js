@@ -29,6 +29,15 @@ export const canRoute = (def, jobs) =>
       node.result_block !== 'change_request',
   )
 export function project(flow, ops) {
+  // Index stages once. Repeatedly filtering every job for each stage made
+  // opening a long procedure quadratic even when no API was attached.
+  const stages = flow.stages.map(({ node }) => ({
+    key: node.id,
+    name: node.name,
+    deps: node.deps,
+    steps: [],
+  }))
+  const stageNumber = new Map(stages.map((stage, index) => [stage.key, index + 1]))
   const steps = flow.jobs.map(({ node, stage, no }, i) => {
     const calls = linksOf(node).map((l) => {
       const op = pin(ops, l)
@@ -52,7 +61,7 @@ export function project(flow, ops) {
       node,
       no,
       index: i,
-      stage: flow.stages.findIndex((s) => s.node.id === stage.id) + 1,
+      stage: stageNumber.get(stage.id) ?? 0,
       type: calls.length ? 'api' : 'manual',
       calls,
       inputs,
@@ -64,14 +73,10 @@ export function project(flow, ops) {
     steps,
     ops,
     byId: new Map(steps.map((s) => [s.key, s])),
-    stages: flow.stages.map(({ node }, i) => ({
-      key: node.id,
-      name: node.name,
-      deps: node.deps,
-      steps: steps.filter((s) => s.stage === i + 1),
-    })),
+    stages,
   }
-  for (const step of steps)
+  for (const step of steps) {
+    stages[step.stage - 1]?.steps.push(step)
     for (const arg of step.inputs) {
       const ref = arg.src.result
       const producer = ref && jobOf(p, ref.job_id)
@@ -81,6 +86,7 @@ export function project(flow, ops) {
         ?.fields.find((f) => f.path === ref.field)
       producer.outgoing.push({ ...arg, to: step.key, field: port?.label || ref.field })
     }
+  }
   return p
 }
 // Published navigation contains destinations, never comparison operands.
@@ -222,11 +228,7 @@ export function makeCondition(p, k, field, idx = 0, s) {
     to: following(p, k),
   }
 }
-export function validatePolicy(p, k) {
-  const s = policy(p, k),
-    job = jobOf(p, k)
-  if (job?.node?.confirmation_items?.some((c) => !c.name.trim()))
-    return '확인할 항목의 이름을 입력하거나 빈 항목을 삭제하세요.'
+function reviewIssue(p, job) {
   const review = job?.node.review_source
   if (review) {
     const source = jobOf(p, review.job_id)
@@ -245,33 +247,36 @@ export function validatePolicy(p, k) {
     )
       return '함께 볼 이전 결과를 다시 선택하세요.'
   }
-  if (!job?.node.route || s.mode === 'end') return ''
-  if (s.judge) {
-    if (job.calls.length && job.node.human_confirmation === false)
-      return '판정 분기에는 담당자 확인이 필요합니다.'
-    const options = new Set(targets(p, k).map(([v]) => v))
-    if (
-      job.calls.length &&
-      (!options.has(s.fail || '') || (s.emptyMode === 'jump' && !options.has(s.empty || '')))
-    )
-      return '결과 없음과 호출 실패의 다음 작업을 확인하세요.'
-    if (!options.has(s.rules?.[0]?.to) || !options.has(s.otherwise))
-      return '담당자 판정 뒤에 수행할 작업을 다시 선택하세요.'
-    if ((s.rules?.[0]?.caption?.trim() || '조치 필요') === (s.otherCaption?.trim() || '정상'))
-      return '두 판정 이름을 구별할 수 있게 적어 주세요.'
-    if (s.rules[0].to === s.otherwise)
-      return '두 판정의 도착지를 다르게 선택하세요. 경로가 같으면 다음 작업을 선택하세요.'
-    return ''
-  }
-  if (!job.calls.length && s.mode === 'branch')
-    return '분기에서 판단할 API를 연결하거나 담당자 판정을 선택하세요.'
-  if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
-  const labels = new Set(targets(p, k).map(([v]) => v))
-  if ([s.next, s.otherwise, s.empty, s.fail, ...s.rules.map((r) => r.to)].some((id) => !labels.has(id)))
-    return '뒤에 있는 작업을 선택하세요.'
+  return ''
+}
+
+// Route targets are either STOP or a strictly later step. Building the
+// labelled dropdown for each validation used to scan the entire suffix.
+function validTarget(p, job, to) {
+  return to === STOP || jobOf(p, to)?.index > job.index
+}
+
+function judgmentIssue(p, job, s) {
+  if (job.calls.length && job.node.human_confirmation === false)
+    return '판정 분기에는 담당자 확인이 필요합니다.'
+  const permits = (to) => validTarget(p, job, to)
+  if (job.calls.length && (!permits(s.fail || '') || (s.emptyMode === 'jump' && !permits(s.empty || ''))))
+    return '결과 없음과 호출 실패의 다음 작업을 확인하세요.'
+  const first = s.rules?.[0]
+  if (!permits(first?.to) || !permits(s.otherwise))
+    return '담당자 판정 뒤에 수행할 작업을 다시 선택하세요.'
+  if ((first.caption?.trim() || '조치 필요') === (s.otherCaption?.trim() || '정상'))
+    return '두 판정 이름을 구별할 수 있게 적어 주세요.'
+  if (first.to === s.otherwise)
+    return '두 판정의 도착지를 다르게 선택하세요. 경로가 같으면 다음 작업을 선택하세요.'
+  return ''
+}
+
+function ruleIssue(p, k, s) {
+  const fields = predicates(p, k, s)
   const seen = new Set()
   for (const [i, r] of s.rules.entries()) {
-    const f = predicates(p, k).find((x) => x.key === r.field)
+    const f = fields.find((x) => x.key === r.field)
     if (!f || !operators(f).some(([v]) => v === r.op))
       return '조건 ' + (i + 1) + '의 결과 항목과 비교 방법을 확인하세요.'
     if (
@@ -290,6 +295,23 @@ export function validatePolicy(p, k) {
     seen.add(key)
   }
   return ''
+}
+
+export function validatePolicy(p, k) {
+  const s = policy(p, k),
+    job = jobOf(p, k)
+  if (job?.node?.confirmation_items?.some((c) => !c.name.trim()))
+    return '확인할 항목의 이름을 입력하거나 빈 항목을 삭제하세요.'
+  const review = reviewIssue(p, job)
+  if (review) return review
+  if (!job?.node.route || s.mode === 'end') return ''
+  if (s.judge) return judgmentIssue(p, job, s)
+  if (!job.calls.length && s.mode === 'branch')
+    return '분기에서 판단할 API를 연결하거나 담당자 판정을 선택하세요.'
+  if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
+  const destinations = [s.next, s.otherwise, s.empty, s.fail, ...s.rules.map((r) => r.to)]
+  if (destinations.some((id) => !validTarget(p, job, id))) return '뒤에 있는 작업을 선택하세요.'
+  return ruleIssue(p, k, s)
 }
 const signs = {
   eq: '=',
@@ -432,6 +454,38 @@ export function disconnectPorts(def, p, k, only) {
     updateConnections(consumer, withLinks(consumer, all), p.ops)
   }
 }
+function judgmentRoute(p, k, s, api) {
+  const keep = !!s.judge
+  const next = following(p, k)
+  const other = p.steps[jobOf(p, k).index + 2]?.key || STOP
+  return {
+    mode: 'branch',
+    judge: true,
+    rules: keep
+      ? s.rules
+      : [
+          {
+            field: '@verdict',
+            op: 'eq',
+            value: 'action_required',
+            match: 'any',
+            caption: '조치 필요',
+            to: next,
+          },
+        ],
+    otherwise: keep ? s.otherwise : other,
+    otherCaption: keep ? s.otherCaption : '정상',
+    ...(api
+      ? {
+          connection_id: s.connection_id,
+          fail: s.fail,
+          emptyMode: s.emptyMode || (s.empty ? 'jump' : 'verify'),
+          empty: s.empty || '',
+        }
+      : {}),
+  }
+}
+
 export function writePolicy(def, p, k, part) {
   const node = def.nodes[k]
   if (part === null) {
@@ -458,35 +512,7 @@ export function writePolicy(def, p, k, part) {
     (s.judge && s.mode === 'branch' && !('mode' in part))
   ) {
     node.human_confirmation = true
-    const keep = !!s.judge
-    const next = following(p, k)
-    const other = p.steps[jobOf(p, k).index + 2]?.key || STOP
-    node.route = {
-      mode: 'branch',
-      judge: true,
-      rules: keep
-        ? s.rules
-        : [
-            {
-              field: '@verdict',
-              op: 'eq',
-              value: 'action_required',
-              match: 'any',
-              caption: '조치 필요',
-              to: next,
-            },
-          ],
-      otherwise: keep ? s.otherwise : other,
-      otherCaption: keep ? s.otherCaption : '정상',
-      ...(api
-        ? {
-            connection_id: s.connection_id,
-            fail: s.fail,
-            emptyMode: s.emptyMode || (s.empty ? 'jump' : 'verify'),
-            empty: s.empty || '',
-          }
-        : {}),
-    }
+    node.route = judgmentRoute(p, k, s, api)
     return
   }
   if (s.mode === 'branch' && (s.judge || !s.rules.length || 'connection_id' in part))

@@ -409,3 +409,21 @@
 .edit80 .fields80 .search79 {
   width: 100%;
 }
+
+/* Let the browser skip distant rows, without removing buttons from the DOM.
+   Account for both 1px borders on each card. Across-stage arrows extend past
+   the last connector, so only opt in where the clip edge can follow them. */
+@supports (overflow-clip-margin: 64px) {
+  @media (min-width: 761px) {
+    @container board (min-width: 600px) {
+      .edit80 .linearStage79 {
+        content-visibility: auto;
+        block-size: calc(
+          var(--heading) + var(--below-heading) + var(--rows) * (var(--job-title) + 2px) +
+            (var(--rows) - 1) * var(--row-link) + var(--stage-link)
+        );
+        overflow-clip-margin: 64px;
+      }
+    }
+  }
+}

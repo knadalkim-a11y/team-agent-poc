@@ -963,7 +963,7 @@
   min-height: 69px;
   padding-bottom: 3px;
 }
-.flow81 .branchBody81 .card80.opened79 .nodeStatus79:not(:has(.state80)) {
+.flow81 .branchBody81 .card80.opened79 .nodeStatus79:not(.hasState80) {
   display: none;
 }
 .flow81 .branchBody81 .card80 .apiLine79 .count81 {

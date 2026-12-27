@@ -21,34 +21,32 @@ export function origin95(p, ref) {
 // pending successors cannot tell us whether that confirmation took place.
 export const matchesToWait = (result) => result.verdict === 'match' && !!result.trace.waiting
 
+function comparisonLabel(result, t, waiting) {
+  if (result.at === t.key) return result.verdict === 'miss' ? '첫 차이' : '미확인'
+  if (waiting) return '확인 대기'
+  if (t.checked) return t.edge?.text === '확인 불가' ? '미점검' : '확인 가정'
+  if (t.state === 'fail') return '실패 가정'
+  return t.state === 'empty' ? '0건 가정' : '예상 경로'
+}
+
+function comparisonJob(result, t) {
+  const untested = result.verdict === 'unknown' && result.at === t.key
+  const waiting = t.wait && !t.checked
+  return {
+    failed: t.state === 'fail' || (result.verdict === 'miss' && result.at === t.key),
+    pending: waiting || untested,
+    untested,
+    label: comparisonLabel(result, t, waiting),
+    key: waiting ? '' : t.edge?.id || '',
+    to: waiting ? '' : t.edge?.to || '',
+  }
+}
+
 export function board95(p, result, active, revision) {
   const jobs = Object.create(null),
     answers = Object.create(null)
   for (const t of result.trace.steps) {
-    const waiting = t.wait && !t.checked
-    jobs[t.key] = {
-      failed: t.state === 'fail' || (result.verdict === 'miss' && result.at === t.key),
-      pending: waiting || (result.verdict === 'unknown' && result.at === t.key),
-      untested: result.verdict === 'unknown' && result.at === t.key,
-      label:
-        result.at === t.key
-          ? result.verdict === 'miss'
-            ? '첫 차이'
-            : '미확인'
-          : waiting
-            ? '확인 대기'
-            : t.checked && t.edge?.text === '확인 불가'
-              ? '미점검'
-              : t.checked
-                ? '확인 가정'
-                : t.state === 'fail'
-                  ? '실패 가정'
-                  : t.state === 'empty'
-                    ? '0건 가정'
-                    : '예상 경로',
-      key: waiting ? '' : t.edge?.id || '',
-      to: waiting ? '' : t.edge?.to || '',
-    }
+    jobs[t.key] = comparisonJob(result, t)
     for (const c of t.calls) answers[makeKey(t.key, c.evidence.id)] = c
   }
   const coverage = result.coverage

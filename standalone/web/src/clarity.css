@@ -793,12 +793,6 @@
 .workspace86 .ruleInfo82 p {
   margin: 0;
 }
-.workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) .b79 {
-  font-size: 13px;
-  white-space: nowrap;
-  padding-inline: 5px;
-  gap: 4px;
-}
 .workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) {
   gap: 5px;
   padding-inline: 10px;
@@ -817,11 +811,6 @@
 .workspace86 .wb77 .branchBoard78 .field78 {
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-@media (max-width: 415px) {
-  .workspace86 .edit80 .side80 .foot80:has(button:nth-child(3)) .b79 svg {
-    display: none;
-  }
 }
 
 .aFoot .btn.go82 {

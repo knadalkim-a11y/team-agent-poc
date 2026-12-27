@@ -4,8 +4,6 @@ import { useState, useLayoutEffect, useRef } from 'react'
 import { Braces, ChevronDown, Workflow, Pencil, X } from 'lucide-react'
 import { useWork } from '../shared.jsx'
 import logo from '../logo.svg'
-import './theme.css'
-import './live.css'
 export const cls = (...classes) => classes.filter(Boolean).join(' ')
 export const num = (n) => String(n).padStart(2, '0')
 export function Btn({
