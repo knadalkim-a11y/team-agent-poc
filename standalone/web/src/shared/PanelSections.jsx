@@ -1,5 +1,5 @@
-import { graphChecks } from '../features/procedures/actions.js'
-import { callOrder } from './dataflow/ports.js'
+import { graphChecks } from '../domain/graph/actions.js'
+import { callOrder } from '../domain/dataflow/ports.js'
 import { useState, useId } from 'react'
 import {
   Braces,
@@ -13,7 +13,7 @@ import {
   X,
   GitBranch,
 } from 'lucide-react'
-import { labelOf } from '../features/connections/plan.js'
+import { labelOf } from '../domain/connections/plan.js'
 
 const icons = {
   job: ListChecks,

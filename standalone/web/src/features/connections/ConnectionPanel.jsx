@@ -22,7 +22,7 @@ import {
   validateLink,
   withLinks,
   valueText,
-} from './plan.js'
+} from '../../domain/connections/plan.js'
 
 export function ApiTrail({ node, catalog }) {
   const links = linksOf(node)

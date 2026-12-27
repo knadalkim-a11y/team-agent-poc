@@ -1,4 +1,4 @@
-import { connName, connectionSummary } from './plan.js'
+import { connName, connectionSummary } from '../../domain/connections/plan.js'
 
 export function ConnectionList({ rows, active }) {
   return (

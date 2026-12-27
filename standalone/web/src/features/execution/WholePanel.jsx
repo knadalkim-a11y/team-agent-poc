@@ -18,10 +18,10 @@ import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { PanelHeading } from '../../shared/PanelSections.jsx'
 import { RunTarget } from '../../shared/RunTarget.jsx'
 import { RunRequests, RunDecision, RunParameters, ScopeInputs } from './RunControls.jsx'
-import { wholePlan, stepPlan, wholePick } from './procedureRun.js'
-import { callsForRun, emptyLabel, validateScope, openPlan } from './scope.js'
+import { wholePlan, stepPlan, wholePick } from '../../domain/execution/procedureRun.js'
+import { callsForRun, emptyLabel, validateScope, openPlan } from '../../domain/execution/scope.js'
 
-import { readableValue, issueLabel } from '../../shared/dataflow/wires.js'
+import { readableValue, issueLabel } from '../../domain/dataflow/wires.js'
 import { RunProgress } from '../../shared/dataflow/Progress.jsx'
 
 function callInput(call) {

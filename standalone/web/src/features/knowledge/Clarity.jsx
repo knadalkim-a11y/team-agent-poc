@@ -1,4 +1,4 @@
-import { graphChecks } from '../procedures/actions.js'
+import { graphChecks } from '../../domain/graph/actions.js'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   Check,
@@ -16,9 +16,15 @@ import {
   ArrowRight,
   Info,
 } from 'lucide-react'
-import { pathBadge, countHint, planForRun, routedUsage, buildTransfer } from '../execution/impact.js'
-import { stepsOut, jobName, project } from '../builder/paths.js'
-import { date } from '../procedures/model.js'
+import {
+  pathBadge,
+  countHint,
+  planForRun,
+  routedUsage,
+  buildTransfer,
+} from '../../domain/graph/impact.js'
+import { stepsOut, jobName, project } from '../../domain/graph/routing.js'
+import { date } from '../../domain/graph/model.js'
 
 import Network from './Network.jsx'
 
@@ -35,7 +41,6 @@ export function HandoffReview({ flow, ops }) {
       !graphChecks(s.node).length,
   )
   const links = stepsOut(p, id)
-  const destinations = links.filter((e) => e.to)
   const branches = p.steps.filter((s) => s.node.route?.mode === 'branch')
   const matches = links.flatMap((e) => buildTransfer(p, step, e))
   return (

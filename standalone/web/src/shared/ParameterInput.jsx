@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
-import { optionValue } from '../features/procedures/actions.js'
-import { typed, valueText } from '../features/connections/plan.js'
-import { optionName } from '../features/connections/inputs.js'
+import { optionValue } from '../domain/graph/actions.js'
+import { typed, valueText } from '../domain/connections/plan.js'
+import { optionName } from '../domain/connections/inputs.js'
 import { Select, Btn, IconBtn } from './Controls.jsx'
 function ListValue({ choices: values, label, value, onChange }) {
   const [open, toggle] = useState(false),

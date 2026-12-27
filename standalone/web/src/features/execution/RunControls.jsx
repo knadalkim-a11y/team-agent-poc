@@ -1,21 +1,20 @@
 import { DataRows, RequestWire, RequestRows } from '../../shared/dataflow/Trace.jsx'
-import { issueLabel, sensitive } from '../../shared/dataflow/wires.js'
+import { issueLabel, sensitive } from '../../domain/dataflow/wires.js'
 import { useActivity, beginActivity, readActivity } from '../../shared/activity.js'
 import { canvasKey } from '../../shared/continuity.js'
 import { completedSteps, readableCalls, executionMarks } from '../../shared/dataflow/progress.js'
 import { RunProgress } from '../../shared/dataflow/Progress.jsx'
 import { ReviewButton } from '../../shared/dataflow/Inspector.jsx'
-import { GraphCalls } from '../../shared/dataflow/Calls.jsx'
-import { selectLink, selectedJob } from '../../shared/dataflow/view.js'
-import { describeTransfer } from '../../shared/dataflow/describe.js'
-import { wholePick, restoreWhole } from './procedureRun.js'
-import { scopedInput, hasInputValue } from './scope.js'
+import { selectLink, selectedJob } from '../../domain/dataflow/view.js'
+import { describeTransfer } from '../../domain/dataflow/describe.js'
+import { wholePick, restoreWhole } from '../../domain/execution/procedureRun.js'
+import { scopedInput, hasInputValue } from '../../domain/execution/scope.js'
 import { JobInput } from './RunInputs.jsx'
-import { editInput, optionValue } from '../procedures/actions.js'
+import { editInput, optionValue } from '../../domain/graph/actions.js'
 import { runSelection, resumePacket } from './session.js'
 import { createPortal } from 'react-dom'
 import { RunTarget, AssignedValue } from '../../shared/RunTarget.jsx'
-import { portTransfers } from '../../shared/dataflow/ports.js'
+import { portTransfers } from '../../domain/dataflow/ports.js'
 import { PanelHeading, RunSteps, GroupTitle } from '../../shared/PanelSections.jsx'
 import { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
 import {
@@ -50,9 +49,9 @@ import {
   priorValue,
   scopeLabel,
   validateScope,
-} from './scope.js'
-import { verdictName } from './impact.js'
-import { needsFollowUp, unverified } from './outcomes.js'
+} from '../../domain/execution/scope.js'
+import { verdictName } from '../../domain/graph/impact.js'
+import { unverified } from '../../domain/outcomes.js'
 
 export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
@@ -492,65 +491,6 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   }
 }
 
-const PlayTag = ({ children }) => (
-  <>
-    <Play aria-hidden="true" size={12} strokeWidth={2.15} />
-    {children}
-  </>
-)
-export function RunStageButton({ unit, k }) {
-  const j = unit.p.byId.get(k)
-  const s = stageForJob(unit.p, k)
-  const focused = unit.target?.kind === 'stage' && stageForJob(unit.p, unit.target.key) === s
-  return (
-    <button
-      type="button"
-      className="launch84 stageRun84"
-      data-stage84={s.key}
-      aria-label={j.stage + '단계 실행 · ' + s.name}
-      aria-pressed={focused}
-      onClick={(e) => unit.open({ kind: 'stage', key: s.steps[0].key }, e)}
-      disabled={unit.busy}
-    >
-      <PlayTag>{j.stage}단계 실행</PlayTag>
-    </button>
-  )
-}
-export function RunJobButton({ unit, k }) {
-  const j = unit.p.byId.get(k)
-  return (
-    <button
-      type="button"
-      className="launch84 jobRun84"
-      title={j.no + ' ' + j.title + ' · 이 작업만 시험하거나 수행'}
-      aria-label={j.no + ' ' + j.title + ' · 작업 실행'}
-      aria-pressed={unit.target?.kind === 'job' && unit.target.key === k}
-      disabled={unit.busy}
-      onClick={(e) => unit.open({ kind: 'job', key: k }, e)}
-    >
-      <Play aria-hidden="true" size={14} strokeWidth={2.2} />
-    </button>
-  )
-}
-export function RunApiButton(props) {
-  return <GraphCalls {...props} />
-}
-
-export function RunMark({ unit, k }) {
-  const mark = unit.marks.get(k)
-  return mark ? (
-    <span className={'mark84 ' + (mark.warn ? 'attention84' : '')} data-state93={mark.state}>
-      {mark.running ? (
-        <LoaderCircle className="spin84" size={13} />
-      ) : mark.warn ? (
-        <CircleAlert size={13} />
-      ) : (
-        <Check size={12} />
-      )}
-      {mark.label}
-    </span>
-  ) : null
-}
 export function RunParameters({ plan, pick, values, update, selectEntry, last, blocked, readOnly }) {
   const tests = plan.calls.find((c) => c.op.local && c.op.url?.endsWith('/state'))
   const cases = [

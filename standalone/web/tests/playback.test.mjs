@@ -13,8 +13,8 @@ import {
   playbackDelay,
 } from '../src/features/simulation/narrative.js'
 import { jobState, settled, apiStatus, jobNote } from '../src/features/graph/jobStatus.js'
-import { trialBoard, trialStatus } from '../src/features/simulation/trialBoard.js'
-import { makeKey } from '../src/features/connections/plan.js'
+import { trialBoard, trialStatus } from '../src/domain/simulation/trialBoard.js'
+import { makeKey } from '../src/domain/connections/plan.js'
 
 function view() {
   const steps = ['lookup', 'normal', 'review', 'end'].map((key, index) => ({

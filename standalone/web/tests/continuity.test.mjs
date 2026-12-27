@@ -8,14 +8,8 @@ import {
   readActivity,
 } from '../src/shared/activity.js'
 import { canvasKey, clearContinuity, recalledJob, recallPosition } from '../src/shared/continuity.js'
-import { routeMarks } from '../src/features/graph/state.js'
-import {
-  readSourceRows,
-  needsFallback,
-  runTarget,
-  shortValue,
-  gapText,
-} from '../src/features/execution/fields.js'
+import { routeMarks } from '../src/domain/graph/markers.js'
+import { readSourceRows, needsFallback, runTarget, shortValue, gapText } from '../src/domain/fields.js'
 import { writeCriterion } from '../src/features/simulation/useCriteria.js'
 
 test('겹치는 실행을 막고 지난 요청이 늦게 끝나도 같은 절차의 새 실행은 그대로 둔다', () => {

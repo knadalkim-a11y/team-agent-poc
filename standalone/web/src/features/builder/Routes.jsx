@@ -4,8 +4,8 @@ import {
   lineText,
   transferSourceLabel,
   outcomeLabels,
-} from '../../shared/dataflow/wires.js'
-import { RunStageButton, RunJobButton, RunApiButton, RunMark } from '../execution/RunControls.jsx'
+} from '../../domain/dataflow/wires.js'
+import { RunStageButton, RunJobButton, RunApiButton, RunMark } from '../graph/RunButtons.jsx'
 import { useEffect, useState, useRef } from 'react'
 import {
   Braces,
@@ -47,7 +47,7 @@ import {
   validatePolicy,
   graphReachable,
   stepsOut,
-} from './paths.js'
+} from '../../domain/graph/routing.js'
 const shortList = (xs, upto = 1) =>
   xs.length > upto ? xs[0] + ' 외 ' + (xs.length - 1) + '개' : xs.join(' · ')
 const color = (e) =>

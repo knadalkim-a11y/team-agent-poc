@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, UserRoundCheck, CircleHelp, CornerDownRight } from 'lucide-react'
-import { scenarioOrigin, stepName } from './scenario.js'
-import { formatFieldValue } from '../../shared/dataflow/describe.js'
+import { scenarioOrigin, stepName } from '../../domain/simulation/scenario.js'
+import { formatFieldValue } from '../../domain/dataflow/describe.js'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
 
 export function ScenarioEvidence({ p, result, focus, back, choose, edit }) {

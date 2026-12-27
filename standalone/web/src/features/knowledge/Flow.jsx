@@ -1,7 +1,7 @@
 import { UsageLabels } from './Clarity.jsx'
 import React, { useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Braces, ChevronRight, CodeXml, GitFork } from 'lucide-react'
-import { kind, sourceNames } from '../procedures/model.js'
+import { kind, sourceNames } from '../../domain/graph/model.js'
 import { JobIcon, Modal, useWork } from '../../shared/WorkspaceUI.jsx'
 
 export function Endpoint({ op }) {

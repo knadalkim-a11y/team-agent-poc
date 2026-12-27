@@ -1,5 +1,5 @@
 import { Braces, ChevronRight, ListChecks, Play, ArrowDown, Route, ArrowRightLeft } from 'lucide-react'
-import { outcomeTitle } from '../builder/paths.js'
+import { outcomeTitle } from '../../domain/graph/routing.js'
 
 // The inspector describes the selected job. Its input sources are the actual
 // bindings from describe90; a matching field name by itself is not a link.

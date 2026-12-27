@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { ArrowRight, CircleAlert, ListFilter } from 'lucide-react'
 import { Editable, Select, Btn } from '../../shared/Controls.jsx'
-import { valueText } from '../connections/plan.js'
+import { valueText } from '../../domain/connections/plan.js'
 import { fieldName } from './parameters.js'
-import { metadataOnly } from './methods.js'
+import { metadataOnly } from '../../domain/connections/methods.js'
 import { describeInputs } from './discovery.js'
 
 export function FieldShortcuts({ catalog, firstExample, choose }) {

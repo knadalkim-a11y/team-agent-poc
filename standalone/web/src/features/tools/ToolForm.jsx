@@ -22,7 +22,7 @@ import {
 import { Results } from '../execution/TaskResults.jsx'
 import { Modal, Icon, useWork } from '../../shared/WorkspaceUI.jsx'
 import { useLoad, useAction, Wait, Message, Field } from '../../shared/ActionUI.jsx'
-import { isRead, entries, asText } from '../procedures/actions.js'
+import { isRead, entries, asText } from '../../domain/graph/actions.js'
 
 const types = [
   ['string', '문자'],

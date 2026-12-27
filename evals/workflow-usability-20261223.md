@@ -67,7 +67,7 @@ Chromium 156에서 합성 데이터로 조작한 결과다. 목업 내부의 시
 
 ## 경로를 연습하는 예시와 변경을 검증하는 기준 · 2026-12-24
 
-[기준 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/b00c491ec89190f94545175950def887df4e4af4)의 [설비 점검 시험 자료](../standalone/web/tests/paths.test.mjs)로 [편집기 계산 함수](../standalone/web/src/features/simulation/rehearsal.js)를 비교했다. 이 자료에서는 분기 조건이 맞지 않으면 첫 작업에서 종료한다. 아래 횟수는 모의 계산이 거친 API 수다. 실제 외부 요청은 없었다.
+[기준 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/b00c491ec89190f94545175950def887df4e4af4)의 [설비 점검 시험 자료](../standalone/web/tests/paths.test.mjs)로 [편집기 계산 함수](../standalone/web/src/domain/simulation/rehearsal.js)를 비교했다. 이 자료에서는 분기 조건이 맞지 않으면 첫 작업에서 종료한다. 아래 횟수는 모의 계산이 거친 API 수다. 실제 외부 요청은 없었다.
 
 | 분기 조건 | 상태 응답을 정한 방법 | 알람 조회에 넣은 설비 ID | 조치 방법 조회에 넣은 코드 | 모의 호출 수 |
 |---|---|---|---|---|

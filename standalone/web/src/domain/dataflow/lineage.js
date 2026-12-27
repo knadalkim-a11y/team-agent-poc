@@ -1,5 +1,5 @@
 import { sensitive } from './wires.js'
-import { valueText } from '../../features/connections/plan.js'
+import { valueText } from '../connections/plan.js'
 export const readable = (v, key = '') =>
   sensitive.test(key)
     ? '숨김'

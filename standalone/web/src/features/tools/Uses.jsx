@@ -1,13 +1,13 @@
 import { useLoad } from '../../shared/ActionUI.jsx'
-import { linksOf, screened } from '../connections/plan.js'
-import { decide, outcomeTitle, project } from '../builder/paths.js'
-import { outline } from '../procedures/actions.js'
+import { linksOf, screened } from '../../domain/connections/plan.js'
+import { decide, outcomeTitle, project } from '../../domain/graph/routing.js'
+import { outline } from '../../domain/graph/actions.js'
 import React, { useState } from 'react'
 import { GitBranch, CornerDownRight, Check, LocateFixed, Network } from 'lucide-react'
 import { benchState, rememberBench } from './benchState.js'
 import { useWork, SearchBox } from '../../shared/WorkspaceUI.jsx'
-import { previewOnly } from './methods.js'
-import { findText } from '../procedures/model.js'
+import { previewOnly } from '../../domain/connections/methods.js'
+import { findText } from '../../domain/graph/model.js'
 
 export function usageText({ job, proc }, suggestion) {
   const stageJob = proc.byId.get(job.ownerId || job.id) || job

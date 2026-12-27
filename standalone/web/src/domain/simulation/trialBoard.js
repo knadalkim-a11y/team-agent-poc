@@ -1,5 +1,5 @@
 import { makeKey } from '../connections/plan.js'
-import { unverified } from '../execution/outcomes.js'
+import { unverified } from '../outcomes.js'
 
 export function trialStatus(p, trace) {
   if (trace.incomplete) return unverified(p.title) + ' 종료'

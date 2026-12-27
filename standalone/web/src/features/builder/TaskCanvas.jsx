@@ -30,9 +30,9 @@ import {
   GitBranch,
 } from 'lucide-react'
 import { cls, num, IconBtn, Btn, JobIcon, Flag, SearchBox } from '../../shared/Controls.jsx'
-import { makeKey, linksOf, outputFields, valueText, filterOps } from '../connections/plan.js'
-import { quantity } from '../connections/inputs.js'
-import { coverage, keyOf } from './live.js'
+import { makeKey, linksOf, outputFields, valueText, filterOps } from '../../domain/connections/plan.js'
+import { quantity } from '../../domain/connections/inputs.js'
+import { coverage, keyOf } from '../../domain/graph/connectionPlan.js'
 
 const dragType = 'application/x-ees-flow'
 function grab(e, data) {

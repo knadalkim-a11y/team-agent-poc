@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Undo2,
 } from 'lucide-react'
-import { categories } from '../procedures/model.js'
+import { categories } from '../../domain/graph/model.js'
 import { clamp, layout, overviewLabels, wrapEdge, linkCurve, makeWireLabeler } from './layout.js'
 import { Icon, JobIcon, purposeIcons, useSize } from '../../shared/WorkspaceUI.jsx'
 

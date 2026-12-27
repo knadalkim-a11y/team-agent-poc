@@ -8,7 +8,7 @@ import {
   CornerDownLeft,
 } from 'lucide-react'
 import { currentProgress } from './progress.js'
-import { transferSummary } from './view.js'
+import { transferSummary } from '../../domain/dataflow/view.js'
 
 export function RunProgress({ unit }) {
   const current = currentProgress(unit)

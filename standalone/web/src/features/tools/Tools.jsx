@@ -2,7 +2,7 @@ import '../knowledge/atlas.css'
 import './tools.css'
 import React, { useMemo, useState } from 'react'
 import { Braces, FilePenLine, Network as Tree, Plus, Search, Star } from 'lucide-react'
-import { affectedJobs, endpoints, findText } from '../procedures/model.js'
+import { affectedJobs, endpoints, findText } from '../../domain/graph/model.js'
 import {
   Empty,
   Favorite,
@@ -23,7 +23,7 @@ import { benchState, benchKey, rememberBench } from './benchState.js'
 import Bench from './Bench.jsx'
 import Locations from './Uses.jsx'
 import ApiPlacement from './Placement.jsx'
-import { meanings, previewOnly, operationPurpose, queryKind } from './methods.js'
+import { meanings, previewOnly, operationPurpose, queryKind } from '../../domain/connections/methods.js'
 
 function Catalog({ active, select }) {
   const { data, pins, bridge } = useWork()

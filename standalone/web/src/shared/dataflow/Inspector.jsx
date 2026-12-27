@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { issueLabel } from './wires.js'
-import { meanings } from '../../features/tools/methods.js'
+import { issueLabel } from '../../domain/dataflow/wires.js'
+import { meanings } from '../../domain/connections/methods.js'
 import {
   ArrowDown,
   ArrowLeft,
@@ -12,7 +12,7 @@ import {
   Play,
   X,
 } from 'lucide-react'
-import { callsInView, connectionInView } from './view.js'
+import { callsInView, connectionInView } from '../../domain/dataflow/view.js'
 import { FieldPairs } from './Fields.jsx'
 import { FollowCurrent } from './Progress.jsx'
 

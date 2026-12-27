@@ -15,11 +15,22 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { CriteriaEditor, criterionCondition, ScopeHint, checkInputsOnly } from './CriteriaEditor.jsx'
-import { comparisonCache, coverageText, criterionSections, decisionLabel } from './criteria.js'
+import {
+  comparisonCache,
+  coverageText,
+  criterionSections,
+  decisionLabel,
+} from '../../domain/simulation/criteria.js'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
 import { ScenarioEvidence } from './Inspect.jsx'
-import { projectScenario, stepName, verdictNames, scenarioBoard, matchesToWait } from './scenario.js'
+import {
+  projectScenario,
+  stepName,
+  verdictNames,
+  scenarioBoard,
+  matchesToWait,
+} from '../../domain/simulation/scenario.js'
 
 function Status({ value, full = true, desc }) {
   if (value === 'off') return <span className="off96">{desc || '검증 제외'}</span>

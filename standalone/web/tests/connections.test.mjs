@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  parseWork,
-  updateConnections,
-  catalogForEditor,
-} from '../src/features/builder/editConnections.js'
+import { parseWork, updateConnections, catalogForEditor } from '../src/domain/graph/editConnections.js'
 import {
   withLinks,
   validateLink,
@@ -15,10 +11,10 @@ import {
   connectionRows,
   connectionSummary,
   firstIssue,
-} from '../src/features/connections/plan.js'
-import { selectedSystems, scopedGraph } from '../src/features/procedures/systems.js'
-import { previewTask, rowsFromExample } from '../src/features/connections/preview.js'
-import { responseOptions, mappedColumns } from '../src/features/tools/responseFields.js'
+} from '../src/domain/connections/plan.js'
+import { selectedSystems, scopedGraph } from '../src/domain/graph/systems.js'
+import { previewTask, rowsFromExample } from '../src/domain/connections/preview.js'
+import { responseOptions, mappedColumns } from '../src/domain/connections/responseFields.js'
 
 const sample = {
   area: [
@@ -215,7 +211,7 @@ test('Scope is permission-limited, keeps shared and unused APIs, and honors a di
   assert.deepEqual(selectedSystems(graph, ['hidden'], {}), graph.systems)
 })
 test('An explicit read sequence pauses after the first confirmation and never repeats an attempt', async () => {
-  const { readSequence } = await import('../src/features/procedures/actions.js')
+  const { readSequence } = await import('../src/domain/graph/actions.js')
   const nodes = {
     root: { id: 'root', type: 'p', children: ['stage'] },
     stage: { id: 'stage', type: 't', parent: 'root', children: ['one', 'two', 'three'] },
@@ -256,8 +252,7 @@ test('An explicit read sequence pauses after the first confirmation and never re
 })
 
 test('Run order bypasses only excluded implicit gates and still requires real sources', async () => {
-  const { availableJob, readSequence, requires, outline } =
-    await import('../src/features/procedures/actions.js')
+  const { availableJob, readSequence, requires, outline } = await import('../src/domain/graph/actions.js')
   const ids = ['one', 'two', 'three']
   const nodes = {
     root: { type: 'p', children: ['stage'] },

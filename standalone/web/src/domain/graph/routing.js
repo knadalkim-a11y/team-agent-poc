@@ -1,6 +1,6 @@
 // The map is a projection of the saved GSOP and its pinned ports. It never
 // chooses a live path. That receipt comes from the server after each attempt.
-import { newId } from '../procedures/actions.js'
+import { newId } from './actions.js'
 import {
   linksOf,
   pin,

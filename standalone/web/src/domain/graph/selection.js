@@ -1,4 +1,4 @@
-import { compare } from '../builder/paths.js'
+import { compare } from './routing.js'
 export function rowSelection(result, rule) {
   if (!result) return null
   const { items = [] } = result

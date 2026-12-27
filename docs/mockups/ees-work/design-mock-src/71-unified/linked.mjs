@@ -13,7 +13,7 @@ import {
   connectionSummary,
   connectionRows,
   withLinks,
-} from '../../../../../standalone/web/src/features/connections/plan.js'
+} from '../../../../../standalone/web/src/domain/connections/plan.js'
 import { project, columns, uid } from './schema.mjs'
 import { starterApis, latest } from './examples.mjs'
 export const compactSteps = (steps) => steps.map(({ job, number }) => ({ node: job, no: number }))

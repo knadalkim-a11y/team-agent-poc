@@ -1,4 +1,4 @@
-import { graphChecks } from '../procedures/actions.js'
+import { graphChecks } from '../../domain/graph/actions.js'
 
 // A scope or skipped route takes precedence over a previous answer for the same job.
 export function jobState(trial, id) {

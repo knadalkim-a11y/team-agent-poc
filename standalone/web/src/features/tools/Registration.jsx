@@ -28,7 +28,7 @@ import ApiPlacement from './Placement.jsx'
 import ResponseFields, { FieldShortcuts } from './ResponseFields.jsx'
 
 import { MethodHelp, ReviewRequest } from './Method.jsx'
-import { previewOnly, metadataOnly } from './methods.js'
+import { previewOnly, metadataOnly } from '../../domain/connections/methods.js'
 import { ResponseColumns } from './Bench.jsx'
 const initialRegistration = {
   method: 'GET',

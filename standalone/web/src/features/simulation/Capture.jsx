@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { writeCriterion } from './useCriteria.js'
-import { bundledSample } from './inspectionSamples.js'
+import { bundledSample } from '../../domain/simulation/inspectionSamples.js'
 import { BookmarkPlus } from 'lucide-react'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
-import { callsForRun } from '../execution/scope.js'
-import { boundary, formsFor, rehearse, replacement } from './rehearsal.js'
-import { proposeCriterion } from './criteria.js'
+import { callsForRun } from '../../domain/execution/scope.js'
+import { formsFor, rehearse } from '../../domain/simulation/rehearsal.js'
+import { boundary, replacement } from '../../domain/graph/requestPlan.js'
+import { proposeCriterion } from '../../domain/simulation/criteria.js'
 import { CriteriaEditor } from './CriteriaEditor.jsx'
 
 const normalized = (value) =>

@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from ees.starters import _shift
+from ees.starters import _procedures, _shift
 
 from .test_browser import (
     ADMIN,
@@ -43,6 +43,28 @@ def panel(page, selector=UNIT):
     assert a.evaluate("e=>e.scrollWidth<=e.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1")
     assert not re.search(r"undefined|NaN|\[object Object\]|nullnull", a.inner_text())
     return a
+
+
+def test_single_request_history_can_expand_and_collapse_six_rows(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = dict(_procedures())["equipment"]
+    spec["name"] = spec["nodes"]["root"]["name"] = "전체 설비 단일 조회"
+    spec["nodes"]["find"]["api_connections"][0]["filters"] = []
+    publish_definition(page, spec)
+    page.reload()
+    page.locator(".library .jump").filter(has_text=spec["name"]).click()
+    page.locator('.apiRun84[data-api84="equipment"]').click()
+    page.get_by_label("생산 라인", exact=True).select_option("A")
+    button(page, "실제 수행", UNIT)
+    button(page, "실행 기록", UNIT)
+    rows = page.get_by_role("region", name="조회 결과 6건").locator("tbody tr")
+    expect(rows).to_have_count(5)
+    button(page, "전체 6건 보기", ".saved84")
+    expect(rows).to_have_count(6)
+    button(page, "5건만 보기", ".saved84")
+    expect(rows).to_have_count(5)
 
 
 def test_independent_job_and_one_api_history(app):

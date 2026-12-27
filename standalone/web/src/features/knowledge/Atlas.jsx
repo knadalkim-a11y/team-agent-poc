@@ -16,7 +16,7 @@ import {
   Waypoints,
   X,
 } from 'lucide-react'
-import { categories, filterProcedures, kind } from '../procedures/model.js'
+import { categories, filterProcedures, kind } from '../../domain/graph/model.js'
 import { overview, related } from './layout.js'
 import Network from './Network.jsx'
 import { MapExits, LargeGraph } from './Clarity.jsx'

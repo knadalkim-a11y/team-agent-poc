@@ -16,7 +16,7 @@ import {
   History,
   Network as Tree,
 } from 'lucide-react'
-import { date, findText, receipts } from '../procedures/model.js'
+import { date, findText, receipts } from '../../domain/graph/model.js'
 import { actual } from '../knowledge/layout.js'
 import Network from '../knowledge/Network.jsx'
 import {

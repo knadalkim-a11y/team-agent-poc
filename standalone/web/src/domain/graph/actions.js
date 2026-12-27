@@ -1,4 +1,4 @@
-import { optionalSource } from '../execution/fields.js'
+import { optionalSource } from '../fields.js'
 import { external, linksOf } from '../connections/plan.js'
 // Edit the authoritative definition in its native shape. The map is a lossy,
 // read-only projection and must never be used to rebuild an existing draft.

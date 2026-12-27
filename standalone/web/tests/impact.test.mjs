@@ -1,5 +1,5 @@
 import test from 'node:test'
-import { priorValue, liveValue, planRequests, validateScope } from '../src/features/execution/scope.js'
+import { priorValue, liveValue, planRequests, validateScope } from '../src/domain/execution/scope.js'
 import assert from 'node:assert/strict'
 import {
   buildTransfer,
@@ -9,7 +9,7 @@ import {
   routedUsage,
   sampleScope,
   selectedFor,
-} from '../src/features/execution/impact.js'
+} from '../src/domain/graph/impact.js'
 
 function inspection() {
   const example = [

@@ -1,12 +1,13 @@
 // The same rehearsal engine drives both panels. Save a fixed, synthetic example
 // and the promises chosen by the operator. Never learn an expectation on replay.
-import { boundary, formsFor, entryFields, rehearse, inputIdentity } from './rehearsal.js'
+import { formsFor, rehearse } from './rehearsal.js'
+import { boundary, entryFields, inputIdentity } from '../graph/requestPlan.js'
 import { stepName, scenarioOrigin } from './scenario.js'
-import { formatFieldValue } from '../../shared/dataflow/describe.js'
-import { verdictName } from '../execution/impact.js'
-import { compare, policy, stepsOut } from '../builder/paths.js'
+import { formatFieldValue } from '../dataflow/describe.js'
+import { verdictName } from '../graph/impact.js'
+import { compare, policy, stepsOut } from '../graph/routing.js'
 import { makeKey } from '../connections/plan.js'
-import { graphChecks, newId } from '../procedures/actions.js'
+import { graphChecks, newId } from '../graph/actions.js'
 
 export const criterionSections = { path: '실행 경로', data: '데이터 전달', human: '담당자 확인' }
 const copy = (value) => structuredClone(value)

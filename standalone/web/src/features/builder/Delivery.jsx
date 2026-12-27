@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link2, UserRoundCheck, ChevronDown, Check } from 'lucide-react'
-import { deliveryCoverage } from './paths.js'
+import { deliveryCoverage } from '../../domain/graph/routing.js'
 import { Select } from '../../shared/Widgets.jsx'
-import { optionalSource } from '../execution/fields.js'
+import { optionalSource } from '../../domain/fields.js'
 
 export function DeliveryCoverage({ p, source, to, detail = false, go }) {
   const { rows, possible, partial } = deliveryCoverage(p, source.job_id, to)

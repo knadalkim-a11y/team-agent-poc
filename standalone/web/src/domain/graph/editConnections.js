@@ -1,4 +1,4 @@
-import { runInputType, appendNode, outline, newId } from '../procedures/actions.js'
+import { runInputType, appendNode, outline, newId } from './actions.js'
 import {
   readMethod,
   linksOf,

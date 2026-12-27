@@ -1,8 +1,8 @@
 import { Fragment, useState, useRef } from 'react'
-import { newId } from '../procedures/actions.js'
-import { parseWork } from './editConnections.js'
-import { categories } from '../procedures/model.js'
-import { same, uniqueLabels } from '../connections/inputs.js'
+import { newId } from '../../domain/graph/actions.js'
+import { parseWork } from '../../domain/graph/editConnections.js'
+import { categories } from '../../domain/graph/model.js'
+import { same, uniqueLabels } from '../../domain/connections/inputs.js'
 
 import {
   Plus,

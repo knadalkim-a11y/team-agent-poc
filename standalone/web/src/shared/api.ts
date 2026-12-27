@@ -1,5 +1,5 @@
-import { presentRun, presentRecord } from '../features/execution/session.js'
-import { newId } from '../features/procedures/actions.js'
+import { presentRun, presentRecord } from '../domain/execution/receipts.js'
+import { newId } from '../domain/graph/actions.js'
 
 export type Member = {
   id: string

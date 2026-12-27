@@ -1,9 +1,9 @@
 import { requestPath, nameFields, nameColumns } from './address.js'
-import { responseOptions } from './responseFields.js'
-import { rowsFromExample } from '../connections/preview.js'
+import { responseOptions } from '../../domain/connections/responseFields.js'
+import { rowsFromExample } from '../../domain/connections/preview.js'
 import { validKey, fieldName, localService, splitPath } from './parameters.js'
-import { typed, valueText } from '../connections/plan.js'
-import { wireValues } from '../connections/inputs.js'
+import { typed, valueText } from '../../domain/connections/plan.js'
+import { wireValues } from '../../domain/connections/inputs.js'
 
 // A response sample never becomes part of the API's input definition.
 export function hydrateParameters(raw, service_id, catalog, previous) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { routeLinks, taskLinks, taskSummary } from '../src/features/procedures/taskLinks.js'
+import { routeLinks, taskLinks, taskSummary } from '../src/domain/graph/taskLinks.js'
 import {
   affectedJobs,
   filterProcedures,
@@ -8,9 +8,9 @@ import {
   receipts,
   procedureRuns,
   currentJob,
-} from '../src/features/procedures/model.js'
-import { scopedGraph, selectedSystems } from '../src/features/procedures/systems.js'
-import { publishedPaths, graphReachable, grouped, transfer } from '../src/features/builder/paths.js'
+} from '../src/domain/graph/model.js'
+import { scopedGraph, selectedSystems } from '../src/domain/graph/systems.js'
+import { publishedPaths, graphReachable, grouped, transfer } from '../src/domain/graph/routing.js'
 import {
   layout,
   overview,

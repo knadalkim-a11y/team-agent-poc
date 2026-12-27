@@ -2,7 +2,7 @@ import { linksOf, pin, screened } from '../connections/plan.js'
 import { rowsFromExample, repeatPlan } from '../connections/preview.js'
 import { rowSelection } from './selection.js'
 export { rowSelection } from './selection.js'
-import { trialPlan } from '../builder/live.js'
+import { trialPlan } from './connectionPlan.js'
 
 export const verdictTitle = {
   unchecked: '확인 불가',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { projectScenario } from './scenario.js'
-import { inspectionCases } from './inspection.js'
+import { projectScenario } from '../../domain/simulation/scenario.js'
+import { inspectionCases } from '../../domain/simulation/inspection.js'
 
 function hydrate({ spec, revision, basis, saved_at, reason }) {
   return {

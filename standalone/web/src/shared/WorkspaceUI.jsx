@@ -18,7 +18,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { categories, statusName } from '../features/procedures/model.js'
+import { categories, statusName } from '../domain/graph/model.js'
 
 export const Workspace = createContext(null)
 export const useWork = () => useContext(Workspace)

@@ -14,7 +14,7 @@ import {
   promptInput,
   setSource,
   sources,
-} from '../procedures/actions.js'
+} from '../../domain/graph/actions.js'
 
 const allowed = (from, to) => from === to || to === 'array' || (from === 'integer' && to === 'number')
 const resolve = (catalog, node) =>

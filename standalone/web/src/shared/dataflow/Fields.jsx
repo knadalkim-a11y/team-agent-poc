@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpLeft, ChevronDown } from 'lucide-react'
-import { issueLabel } from './wires.js'
-import { transferRows } from './describe.js'
-import { connectionInView } from './view.js'
+import { issueLabel } from '../../domain/dataflow/wires.js'
+import { transferRows } from '../../domain/dataflow/describe.js'
+import { connectionInView } from '../../domain/dataflow/view.js'
 
 function Direction({ out = false }) {
   return <span className={'kind91 ' + (out ? 'out91' : 'in91')}>{out ? '출력' : '입력'}</span>

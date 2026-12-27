@@ -1,8 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronRight, Maximize, Minimize, PanelLeft, X } from 'lucide-react'
-import { currentJob, kind, statusName } from './model.js'
+import { currentJob, kind, statusName } from '../../domain/graph/model.js'
 import { Icon, JobIcon, Modal, Select } from '../../shared/WorkspaceUI.jsx'
-import { routeLinks, taskSummary } from './taskLinks.js'
+import { routeLinks, taskSummary } from '../../domain/graph/taskLinks.js'
 
 function Port({ point }) {
   return point.receives ? (

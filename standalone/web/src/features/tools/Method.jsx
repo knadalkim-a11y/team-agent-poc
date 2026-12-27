@@ -1,6 +1,6 @@
 import React from 'react'
-import { meanings, methodDetail, previewOnly } from './methods.js'
-import { valueText } from '../connections/plan.js'
+import { meanings, methodDetail, previewOnly } from '../../domain/connections/methods.js'
+import { valueText } from '../../domain/connections/plan.js'
 import { protectedKey } from './parameters.js'
 import { ShieldCheck } from 'lucide-react'
 

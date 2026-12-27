@@ -16,13 +16,13 @@ import { useAction, Message } from '../../shared/ActionUI.jsx'
 import { ConnectionHelp } from '../../shared/ConnectionHelp'
 import { useConfirmation } from '../../shared/Confirmation'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
-import { readMethod } from '../connections/plan.js'
-import { responseOptions, mappedColumns } from './responseFields.js'
+import { readMethod } from '../../domain/connections/plan.js'
+import { responseOptions, mappedColumns } from '../../domain/connections/responseFields.js'
 import { Btn, Select, Surface, cls } from '../../shared/Controls.jsx'
 import { DocumentPicker, Columns, Parameters } from './ApiFields.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { Results } from '../../shared/PreviewTable.jsx'
-import { wireValues, rowCount } from '../connections/inputs.js'
+import { wireValues, rowCount } from '../../domain/connections/inputs.js'
 
 const blank = {
   method: 'GET',

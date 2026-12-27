@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { outline, appendNode, blank } from '../src/features/procedures/actions.js'
-import { project } from '../src/features/builder/paths.js'
-import { formsFor, rehearse } from '../src/features/simulation/rehearsal.js'
+import { outline, appendNode, blank } from '../src/domain/graph/actions.js'
+import { project } from '../src/domain/graph/routing.js'
+import { formsFor, rehearse } from '../src/domain/simulation/rehearsal.js'
 import {
   evaluateCriteria,
   prepareCriterion,
@@ -10,8 +10,8 @@ import {
   comparisonCache,
   coverageText,
   validateCriterion,
-} from '../src/features/simulation/criteria.js'
-import { scenarioBoard } from '../src/features/simulation/scenario.js'
+} from '../src/domain/simulation/criteria.js'
+import { scenarioBoard } from '../src/domain/simulation/scenario.js'
 
 function manual() {
   const d = blank('EMS')

@@ -1,10 +1,10 @@
-import { needsFallback } from './fields.js'
+import { needsFallback } from '../fields.js'
 // The three entry points use stable published IDs. A partial run never mutates
 // the published GSOP, skips gates within its bounds or completes the entire GSOP.
-import { selectedFor } from './impact.js'
-import { optionValue, outline, graphChecks } from '../procedures/actions.js'
-import { project, stepsOut } from '../builder/paths.js'
-import { entryFields, boundary, replacement, requests } from '../simulation/rehearsal.js'
+import { selectedFor } from '../graph/impact.js'
+import { optionValue, outline, graphChecks } from '../graph/actions.js'
+import { project, stepsOut } from '../graph/routing.js'
+import { entryFields, boundary, replacement, requests } from '../graph/requestPlan.js'
 import { makeKey, readMethod } from '../connections/plan.js'
 import { validateValue } from '../connections/inputs.js'
 

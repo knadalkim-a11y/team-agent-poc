@@ -14,10 +14,10 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { cls, Select, IconBtn } from './Controls.jsx'
-import { valueText } from '../features/connections/plan.js'
-import { shapeOf } from '../features/connections/inputs.js'
+import { valueText } from '../domain/connections/plan.js'
+import { shapeOf } from '../domain/connections/inputs.js'
 
-import { optionName } from '../features/connections/inputs.js'
+import { optionName } from '../domain/connections/inputs.js'
 const text = (v) => (String(v ?? '').trim() === '' ? '값 없음' : valueText(v))
 function Series({ items, day, metrics, result, op }) {
   // Draw one request at a time, even when its arguments aren't repeated in the response.

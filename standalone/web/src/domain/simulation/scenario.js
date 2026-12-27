@@ -1,7 +1,7 @@
 // A case is an input, a fixed set of responses and a business expectation.
 // None of these are regenerated from the branch being tested. No run or bridge here.
-import { outline } from '../procedures/actions.js'
-import { project } from '../builder/paths.js'
+import { outline } from '../graph/actions.js'
+import { project } from '../graph/routing.js'
 import { makeKey } from '../connections/plan.js'
 
 export const projectScenario = (d, ops) => (d?.nodes ? project(outline(d), ops) : null)

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { Icon } from '../../shared/WorkspaceUI.jsx'
 import { Evidence } from '../connections/ConnectionPanel.jsx'
-import { asText } from '../procedures/actions.js'
+import { asText } from '../../domain/graph/actions.js'
 
 // Keep the row order and field labels captured at execution time. Values
 // displayed here are never copied into a new API request by the browser.

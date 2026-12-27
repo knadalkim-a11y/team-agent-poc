@@ -10,12 +10,18 @@ import {
 } from 'lucide-react'
 import { benchState, rememberBench, forgetBench } from './benchState.js'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
-import { wireValues } from '../connections/inputs.js'
-import { valueText } from '../connections/plan.js'
+import { wireValues } from '../../domain/connections/inputs.js'
+import { valueText } from '../../domain/connections/plan.js'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { describeInputs } from './discovery.js'
 import { ReviewRequest, Method } from './Method.jsx'
-import { examplesFor, metadataOnly, previewOnly, sampleValues, hasFileInput } from './methods.js'
+import {
+  examplesFor,
+  metadataOnly,
+  previewOnly,
+  sampleValues,
+  hasFileInput,
+} from '../../domain/connections/methods.js'
 
 export function ShowRows({ op, rows }) {
   const fields = op.fields

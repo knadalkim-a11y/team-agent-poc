@@ -4,7 +4,7 @@ import { clearContinuity } from '../shared/continuity.js'
 import { clearActivity } from '../shared/activity.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './SystemPicker.jsx'
-import { scopedGraph, selectedSystems } from '../features/procedures/systems.js'
+import { scopedGraph, selectedSystems } from '../domain/graph/systems.js'
 import { useNavigation } from './navigation.jsx'
 import { useScreen } from './useScreen'
 import { destination, home, hrefFor } from './routes.js'
@@ -29,7 +29,7 @@ import {
   Star,
   X,
 } from 'lucide-react'
-import { closed, indexGraph, procedureRuns } from '../features/procedures/model.js'
+import { closed, indexGraph, procedureRuns } from '../domain/graph/model.js'
 import { Empty, Icon, Modal, Workspace, useMedia, useWork } from '../shared/WorkspaceUI.jsx'
 const ToolForm = React.lazy(() => import('../features/tools/ToolForm.jsx'))
 import Studio from '../features/procedures/StudioEntry.jsx'

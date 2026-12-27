@@ -1,7 +1,7 @@
 import { AssignedValue } from '../../shared/RunTarget.jsx'
-import { taskReview, decisionState, reviewReminder, choices } from './taskReview.js'
+import { taskReview, decisionState, reviewReminder, choices } from '../../domain/execution/taskReview.js'
 import { JobProof } from '../../shared/dataflow/Outcome.jsx'
-import { unverified } from './outcomes.js'
+import { unverified } from '../../domain/outcomes.js'
 import { ExecutionScope, DecisionHint, VerdictBadge, Timeline } from '../knowledge/Clarity.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useWork, Modal, State } from '../../shared/WorkspaceUI.jsx'
 import { ConnectionList } from '../connections/ConnectionList.jsx'
-import { linksOf, pin, connName, connectionRows } from '../connections/plan.js'
+import { linksOf, pin, connName, connectionRows } from '../../domain/connections/plan.js'
 import { Results } from './TaskResults.jsx'
 import { Field, Message } from '../../shared/ActionUI.jsx'
 import { JobInput, JobSettings } from './RunInputs.jsx'
@@ -33,8 +33,8 @@ import {
   executionModel,
   currentRequest,
   nextReadId,
-} from '../procedures/actions.js'
-import { statusName, keyOf, date } from '../procedures/model.js'
+} from '../../domain/graph/actions.js'
+import { statusName, keyOf, date } from '../../domain/graph/model.js'
 
 const permissionReasons = {
   assignee_required: '배정된 담당자나 그룹이 수행할 수 있습니다.',

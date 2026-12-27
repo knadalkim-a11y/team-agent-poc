@@ -1,8 +1,8 @@
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { describeInputs } from '../tools/discovery.js'
 import { ManualDelivery } from './Delivery.jsx'
-import { pathIssues } from '../graph/graph.js'
-import { sharedCandidates, meaningError } from '../execution/outcomes.js'
+import { pathIssues } from '../../domain/graph/editor.js'
+import { sharedCandidates, meaningError } from '../../domain/outcomes.js'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import {
   ArrowRight,
@@ -19,7 +19,7 @@ import {
   Trash2,
   Play,
 } from 'lucide-react'
-import { newId } from '../procedures/actions.js'
+import { newId } from '../../domain/graph/actions.js'
 import {
   compatibleFields,
   outputFields,
@@ -32,13 +32,14 @@ import {
   valueText,
   validateLink,
   makeKey,
-} from '../connections/plan.js'
-import { repeatPlan } from '../connections/preview.js'
+} from '../../domain/connections/plan.js'
+import { repeatPlan } from '../../domain/connections/preview.js'
 import { cls, Btn, Select, IconBtn, Editable, SearchBox } from '../../shared/Controls.jsx'
 import { Results } from '../../shared/PreviewTable.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
-import { keyOf, signature, testRead, trialPlan } from './live.js'
-import { same, clean, validateValue } from '../connections/inputs.js'
+import { keyOf, signature, trialPlan } from '../../domain/graph/connectionPlan.js'
+import { testRead } from './testRead.js'
+import { same, clean, validateValue } from '../../domain/connections/inputs.js'
 
 export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
   const [text, search] = useState(''),

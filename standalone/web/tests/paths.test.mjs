@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, outline, appendNode } from '../src/features/procedures/actions.js'
+import { blank, outline, appendNode } from '../src/domain/graph/actions.js'
 import {
   project,
   decide,
@@ -12,23 +12,18 @@ import {
   writePolicy,
   targets,
   canRoute,
-} from '../src/features/builder/paths.js'
+} from '../src/domain/graph/routing.js'
 import {
   evaluateCriteria,
   prepareCriterion,
   proposeCriterion,
   seedTrial,
-} from '../src/features/simulation/criteria.js'
-import {
-  boundary,
-  formsFor,
-  rehearse,
-  recap,
-  updateTrialForms,
-} from '../src/features/simulation/rehearsal.js'
-import { freshLink } from '../src/features/builder/live.js'
-import { sourcesFor, withLinks, validateLink, valueText } from '../src/features/connections/plan.js'
-import { updateConnections } from '../src/features/builder/editConnections.js'
+} from '../src/domain/simulation/criteria.js'
+import { formsFor, rehearse, recap, updateTrialForms } from '../src/domain/simulation/rehearsal.js'
+import { boundary } from '../src/domain/graph/requestPlan.js'
+import { freshLink } from '../src/domain/graph/connectionPlan.js'
+import { sourcesFor, withLinks, validateLink, valueText } from '../src/domain/connections/plan.js'
+import { updateConnections } from '../src/domain/graph/editConnections.js'
 import { sheetPlan, localTable, exportSheets } from '../src/shared/sheet.js'
 import { parseCSV, openOriginals, openTable, workbook } from '../src/shared/files.js'
 

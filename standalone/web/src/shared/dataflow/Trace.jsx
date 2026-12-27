@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { ArrowRight, CornerDownRight } from 'lucide-react'
-import { portTransfers } from './ports.js'
-import { emptyLabel } from '../../features/execution/scope.js'
-import { issueLabel, sensitive } from './wires.js'
-import { resultPairs, readable, requestLabel } from './lineage.js'
+import { ArrowRight, ChevronDown, CornerDownRight } from 'lucide-react'
+import { portTransfers } from '../../domain/dataflow/ports.js'
+import { emptyLabel } from '../../domain/execution/scope.js'
+import { issueLabel, sensitive } from '../../domain/dataflow/wires.js'
+import { resultPairs, readable, requestLabel } from '../../domain/dataflow/lineage.js'
 export { requestLabel }
 
 export function RequestRows({ call: c, max = 6, compact = false }) {

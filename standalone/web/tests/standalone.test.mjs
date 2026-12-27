@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bind, bindReview, formerConnection } from '../src/features/procedures/actions.js'
+import { bind, bindReview, formerConnection } from '../src/domain/graph/actions.js'
 import { hrefFor, parseLocation } from '../src/app/routes.js'
 
 test('restore identifiers and view without leaking an input, query, or private trial', () => {

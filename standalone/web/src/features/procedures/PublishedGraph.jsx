@@ -2,9 +2,9 @@ import { useState, useMemo, useLayoutEffect } from 'react'
 import { useMedia } from '../../shared/WorkspaceUI.jsx'
 import { Flow } from '../../shared/FlowContext.jsx'
 import { MapEditor } from '../graph/Canvas.jsx'
-import { graph } from '../graph/graph.js'
+import { graph } from '../../domain/graph/editor.js'
 import { canvasKey, recallPosition } from '../../shared/continuity.js'
-import { routeMarks, apiIdentity } from '../graph/state.js'
+import { routeMarks, apiIdentity } from '../../domain/graph/markers.js'
 
 // Inspect a previous call without changing the active execution or following a new edge.
 function inspectWhileRunning(unit, subject, api) {

@@ -1,5 +1,5 @@
 import { ScanLine, Link2, MessageSquareText, ChevronDown } from 'lucide-react'
-import { gapText, shortValue, readSourceRows, runTarget } from '../features/execution/fields.js'
+import { gapText, shortValue, readSourceRows, runTarget } from '../domain/fields.js'
 export function RunTarget({ run, fields, values, trial }) {
   const item = runTarget(run, fields, values)
   if (!item) return null

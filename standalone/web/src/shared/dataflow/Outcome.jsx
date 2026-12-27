@@ -7,9 +7,9 @@ import {
   CirclePause,
   ShieldCheck,
 } from 'lucide-react'
-import { issueLabel } from './wires.js'
-import { linksOf } from '../../features/connections/plan.js'
-import { emptyMode, needsFollowUp, outcomeOf } from '../../features/execution/outcomes.js'
+import { issueLabel } from '../../domain/dataflow/wires.js'
+import { linksOf } from '../../domain/connections/plan.js'
+import { emptyMode, needsFollowUp, outcomeOf } from '../../domain/outcomes.js'
 
 export const outcomeValue = (x) =>
   x == null

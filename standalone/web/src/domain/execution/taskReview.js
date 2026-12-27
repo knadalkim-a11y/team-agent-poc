@@ -1,8 +1,8 @@
-import { requiredChecks, currentDecisions, verifiedChange } from '../procedures/actions.js'
+import { requiredChecks, currentDecisions, verifiedChange } from '../graph/actions.js'
 import { linksOf } from '../connections/plan.js'
-import { emptyMode } from './outcomes.js'
-import { verdictName } from './impact.js'
-import { needsFallback } from './fields.js'
+import { emptyMode } from '../outcomes.js'
+import { verdictName } from '../graph/impact.js'
+import { needsFallback } from '../fields.js'
 
 export const choices = [
   ['completed', '완료'],

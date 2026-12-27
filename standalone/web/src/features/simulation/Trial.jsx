@@ -1,13 +1,13 @@
 import { BookmarkPlus } from 'lucide-react'
 import { CriteriaEditor, ExpectedDecisions } from './CriteriaEditor.jsx'
-import { proposeCriterion, decisionLabel } from './criteria.js'
+import { proposeCriterion, decisionLabel } from '../../domain/simulation/criteria.js'
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { AssignedValue, RunTarget } from '../../shared/RunTarget.jsx'
-import { displayRows } from '../execution/fields.js'
+import { displayRows } from '../../domain/fields.js'
 import { PanelHeading } from '../../shared/PanelSections.jsx'
-import { trialBoard, trialStatus } from './trialBoard.js'
+import { trialBoard, trialStatus } from '../../domain/simulation/trialBoard.js'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
-import { verdictName } from '../execution/impact.js'
+import { verdictName } from '../../domain/graph/impact.js'
 import { useState, useMemo, useRef, useLayoutEffect } from 'react'
 import {
   Link2,
@@ -28,19 +28,18 @@ import { Cap, TextBtn } from '../../shared/Parts.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { downloadResults } from '../../shared/sheet.js'
 import { FileField } from '../../shared/FileField.jsx'
-import { makeKey } from '../connections/plan.js'
-import { graphChecks } from '../procedures/actions.js'
+import { makeKey } from '../../domain/connections/plan.js'
+import { graphChecks } from '../../domain/graph/actions.js'
 import {
-  boundary,
   sampleOutput,
   updateTrialForms,
   formsFor,
-  entryFields,
   rehearse,
   recap,
-} from './rehearsal.js'
-import { jobOf, jobName } from '../builder/paths.js'
-import { valueText } from '../connections/plan.js'
+} from '../../domain/simulation/rehearsal.js'
+import { boundary, entryFields } from '../../domain/graph/requestPlan.js'
+import { jobOf, jobName } from '../../domain/graph/routing.js'
+import { valueText } from '../../domain/connections/plan.js'
 
 const kinds = [
   ['all', '전체 절차'],

@@ -13,9 +13,9 @@ import {
   Check,
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
-import { incomingJobs, jobTitle } from './graph.js'
+import { incomingJobs, jobTitle } from '../../domain/graph/editor.js'
 import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
-import { jobName, targets } from '../builder/paths.js'
+import { jobName, targets } from '../../domain/graph/routing.js'
 
 export function RunButton({ kind, job, api, title }) {
   const { startScope, trial, supported, live, locked } = useFlow()

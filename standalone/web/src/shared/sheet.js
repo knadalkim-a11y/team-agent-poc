@@ -1,4 +1,4 @@
-import { match, typed, valueText } from '../features/connections/plan.js'
+import { match, typed, valueText } from '../domain/connections/plan.js'
 import { letter, workbook, download } from './files.js'
 
 const key = (v) =>

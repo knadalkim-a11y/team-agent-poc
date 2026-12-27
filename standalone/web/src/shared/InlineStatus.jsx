@@ -1,6 +1,6 @@
 import { useRef, useLayoutEffect } from 'react'
 import { X, GitMerge } from 'lucide-react'
-import { stepsOut, project } from '../features/builder/paths.js'
+import { stepsOut, project } from '../domain/graph/routing.js'
 export function InlineStatus({ title, close, children, footer, tag, fromGraph = false }) {
   const ref = useRef()
   useLayoutEffect(() => {

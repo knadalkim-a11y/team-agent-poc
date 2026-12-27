@@ -22,7 +22,7 @@ import {
   ChevronRight,
   Upload,
 } from 'lucide-react'
-import { categories } from '../procedures/model.js'
+import { categories } from '../../domain/graph/model.js'
 import { useWork, Icon, Empty, SearchBox } from '../../shared/WorkspaceUI.jsx'
 import { useAction, useLoad, Wait, Message, Field } from '../../shared/ActionUI.jsx'
 import {
@@ -35,7 +35,7 @@ import {
   assertVersion,
   newId,
   sources,
-} from '../procedures/actions.js'
+} from '../../domain/graph/actions.js'
 import Bindings from './Bindings.jsx'
 import '../connections/connections.css'
 import './author.css'
@@ -43,13 +43,19 @@ import '../connections/forms.css'
 import '../connections/live.css'
 import { canvasKey } from '../../shared/continuity.js'
 import Desk from './Desk.jsx'
-import { project, validatePolicy } from './paths.js'
+import { project, validatePolicy } from '../../domain/graph/routing.js'
 import { Surface } from '../../shared/Controls.jsx'
 import { TaskStart } from './Start.jsx'
-import { fromStart } from './live.js'
-import { readMethod, linksOf, external, newLink } from '../connections/plan.js'
+import { fromStart } from '../../domain/graph/connectionPlan.js'
+import { readMethod, linksOf, external, newLink } from '../../domain/connections/plan.js'
 import { FirstEntry, Paper, PasteDialog, ConnectionsView, JobSettings } from './Author.jsx'
-import { parseWork, appendWork, attachFirst, catalogForEditor, issuesFor } from './editConnections.js'
+import {
+  parseWork,
+  appendWork,
+  attachFirst,
+  catalogForEditor,
+  issuesFor,
+} from '../../domain/graph/editConnections.js'
 import { FileText, ChevronLeft, ListTree } from 'lucide-react'
 
 const ToolForm = React.lazy(() => import('../tools/ToolForm.jsx'))

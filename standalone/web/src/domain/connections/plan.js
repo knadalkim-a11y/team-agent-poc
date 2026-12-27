@@ -1,4 +1,4 @@
-import { meaningError } from '../execution/outcomes.js'
+import { meaningError } from '../outcomes.js'
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
 export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')

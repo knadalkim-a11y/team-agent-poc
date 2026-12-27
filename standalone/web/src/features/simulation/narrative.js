@@ -1,6 +1,6 @@
 // Pure projections. The playback cursor is never stored with execution data.
 import { currentReceipt } from '../../shared/dataflow/progress.js'
-import { formatFieldValue } from '../../shared/dataflow/describe.js'
+import { formatFieldValue } from '../../domain/dataflow/describe.js'
 const limited = (s) => {
   const v = String(s || '')
   return v.length > 48 ? v.slice(0, 46) + '…' : v

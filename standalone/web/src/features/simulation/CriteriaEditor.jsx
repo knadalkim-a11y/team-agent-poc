@@ -2,9 +2,14 @@ import './criteria.css'
 import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, CircleAlert, CornerDownRight, Save, ShieldCheck, ListChecks } from 'lucide-react'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
-import { formatFieldValue } from '../../shared/dataflow/describe.js'
-import { stepName } from './scenario.js'
-import { decisionLabel, prepareCriterion, validateCriterion, evaluateCriteria } from './criteria.js'
+import { formatFieldValue } from '../../domain/dataflow/describe.js'
+import { stepName } from '../../domain/simulation/scenario.js'
+import {
+  decisionLabel,
+  prepareCriterion,
+  validateCriterion,
+  evaluateCriteria,
+} from '../../domain/simulation/criteria.js'
 
 export function criterionCondition(spec) {
   const intro = spec.hints

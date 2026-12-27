@@ -15,7 +15,7 @@ import {
   Link2,
 } from 'lucide-react'
 import { Modal, Icon } from '../../shared/WorkspaceUI.jsx'
-import { newId } from '../procedures/actions.js'
+import { newId } from '../../domain/graph/actions.js'
 import {
   readMethod,
   pin,
@@ -34,7 +34,7 @@ import {
   suggested,
   connName,
   connectionSummary,
-} from './plan.js'
+} from '../../domain/connections/plan.js'
 const list = (entries) =>
   entries.map(([id, t]) => (
     <option key={id} value={id}>

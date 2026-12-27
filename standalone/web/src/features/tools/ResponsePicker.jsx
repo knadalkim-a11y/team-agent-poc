@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { Braces, Check, ListTree } from 'lucide-react'
 import { Field } from '../../shared/ActionUI.jsx'
-import { responseOptions, mappedColumns } from './responseFields.js'
+import { responseOptions, mappedColumns } from '../../domain/connections/responseFields.js'
 
 export default function Response({ sample, change, form, apply }) {
   const [target, select] = useState(form.result_path || '')

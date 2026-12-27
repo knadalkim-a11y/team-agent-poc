@@ -3,7 +3,7 @@ import '../builder/author.css'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
 import { OutcomeStatus, Outcome } from '../../shared/dataflow/Outcome.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
-import { planForRun, countHint } from './impact.js'
+import { planForRun, countHint } from '../../domain/graph/impact.js'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import {
   ArrowLeft,
@@ -19,7 +19,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useWork, State, Icon } from '../../shared/WorkspaceUI.jsx'
-import { categories, closed, date } from '../procedures/model.js'
+import { categories, closed, date } from '../../domain/graph/model.js'
 import { Banner, Road, Field, Wait, useLoad, useAction, Message } from '../../shared/ActionUI.jsx'
 import {
   startingFactory,
@@ -31,9 +31,9 @@ import {
   availableJob,
   readSequence,
   progressText,
-} from '../procedures/actions.js'
+} from '../../domain/graph/actions.js'
 import Task from './Task.jsx'
-import { canRoute, outcomeTitle } from '../builder/paths.js'
+import { canRoute, outcomeTitle } from '../../domain/graph/routing.js'
 import { RunMap } from './RunMap.jsx'
 
 const titleOf = (action) =>

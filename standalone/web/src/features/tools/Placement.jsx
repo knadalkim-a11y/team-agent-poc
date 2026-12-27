@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
-import { outline } from '../procedures/actions.js'
+import { outline } from '../../domain/graph/actions.js'
 import { useLoad } from '../../shared/ActionUI.jsx'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { Btn, Select } from '../../shared/Controls.jsx'
-import { linksOf, pin } from '../connections/plan.js'
+import { linksOf, pin } from '../../domain/connections/plan.js'
 
 function eligible(job) {
   const n = job.node

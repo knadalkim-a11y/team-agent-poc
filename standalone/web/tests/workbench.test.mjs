@@ -6,17 +6,11 @@ import {
   wireValues,
   uniqueLabels,
   validateValue,
-} from '../src/features/connections/inputs.js'
-import {
-  coverage,
-  freshLink,
-  plan,
-  signature,
-  testRead,
-  trialPlan,
-} from '../src/features/builder/live.js'
-import { makeKey } from '../src/features/connections/plan.js'
-import { repeatPlan } from '../src/features/connections/preview.js'
+} from '../src/domain/connections/inputs.js'
+import { coverage, freshLink, plan, signature, trialPlan } from '../src/domain/graph/connectionPlan.js'
+import { testRead } from '../src/features/builder/testRead.js'
+import { makeKey } from '../src/domain/connections/plan.js'
+import { repeatPlan } from '../src/domain/connections/preview.js'
 
 const plant = {
   name: 'code',

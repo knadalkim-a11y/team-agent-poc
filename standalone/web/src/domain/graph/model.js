@@ -1,4 +1,4 @@
-import { otherBranches, publishedPaths } from '../builder/paths.js'
+import { otherBranches, publishedPaths } from './routing.js'
 
 // A job belongs to one (procedure, publication, stage) or one frozen run.
 // Index APIs separately. Two calls of the same operation remain two jobs.

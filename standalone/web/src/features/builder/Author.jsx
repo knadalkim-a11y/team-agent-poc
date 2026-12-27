@@ -17,12 +17,12 @@ import {
 } from 'lucide-react'
 import { Field } from '../../shared/ActionUI.jsx'
 import { Icon, Modal } from '../../shared/WorkspaceUI.jsx'
-import { categories } from '../procedures/model.js'
-import { appendNode } from '../procedures/actions.js'
-import { parseWork, canConvert, convert, updateConnections } from './editConnections.js'
+import { categories } from '../../domain/graph/model.js'
+import { appendNode } from '../../domain/graph/actions.js'
+import { parseWork, canConvert, convert, updateConnections } from '../../domain/graph/editConnections.js'
 import { ApiTrail, Panel, countText } from '../connections/ConnectionPanel.jsx'
-import { previewTask } from '../connections/preview.js'
-import { linksOf, pin, connectionRows } from '../connections/plan.js'
+import { previewTask } from '../../domain/connections/preview.js'
+import { linksOf, pin, connectionRows } from '../../domain/connections/plan.js'
 
 function OutlinePreview({ stages }) {
   return (

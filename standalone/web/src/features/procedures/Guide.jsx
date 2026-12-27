@@ -37,7 +37,7 @@ import {
   UnfoldVertical,
 } from 'lucide-react'
 import { Field, Message, useAction } from '../../shared/ActionUI.jsx'
-import { assertVersion } from './actions.js'
+import { assertVersion } from '../../domain/graph/actions.js'
 import {
   blocks,
   categories,
@@ -48,7 +48,7 @@ import {
   kind,
   modes,
   statusName,
-} from './model.js'
+} from '../../domain/graph/model.js'
 import {
   CheckLine,
   Empty,
@@ -69,8 +69,8 @@ import { BindingList, Endpoint } from '../knowledge/Flow.jsx'
 import TaskFlow from './TaskFlow.jsx'
 import { PublishedGraph } from './PublishedGraph.jsx'
 import { recalledJob, canvasKey, recallPosition } from '../../shared/continuity.js'
-import { outcomeTitle } from '../builder/paths.js'
-import { taskLinks } from './taskLinks.js'
+import { outcomeTitle } from '../../domain/graph/routing.js'
+import { taskLinks } from '../../domain/graph/taskLinks.js'
 
 function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
   const { data, pins, initial, launch, register, refresh, loading, panel, route } = useWork()

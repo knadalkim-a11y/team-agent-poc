@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { taskReview, decisionState, reviewReminder } from '../src/features/execution/taskReview.js'
-import { appendNode, blank, outline } from '../src/features/procedures/actions.js'
-import {
-  runSelection,
-  loadPublication,
-  resumePacket,
-  presentRecord,
-  presentRun,
-} from '../src/features/execution/session.js'
-import { openPlan, callsForRun } from '../src/features/execution/scope.js'
-import { restoreWhole, pendingFields } from '../src/features/execution/procedureRun.js'
+import { taskReview, decisionState, reviewReminder } from '../src/domain/execution/taskReview.js'
+import { appendNode, blank, outline } from '../src/domain/graph/actions.js'
+import { runSelection, loadPublication, resumePacket } from '../src/features/execution/session.js'
+import { presentRecord, presentRun } from '../src/domain/execution/receipts.js'
+import { openPlan, callsForRun } from '../src/domain/execution/scope.js'
+import { restoreWhole, pendingFields } from '../src/domain/execution/procedureRun.js'
 
 function fixture() {
   const definition = blank('EMS')

@@ -1,10 +1,10 @@
-import { optionalSource } from '../execution/fields.js'
-import { deliveryCoverage } from '../builder/paths.js'
-import { meaningError } from '../execution/outcomes.js'
+import { optionalSource } from '../fields.js'
+import { deliveryCoverage } from './routing.js'
+import { meaningError } from '../outcomes.js'
 // A view of the GSOP. Only stable job, connection and field IDs cross the editor boundary.
-import { newId } from '../procedures/actions.js'
+import { newId } from './actions.js'
 import { makeKey, linksOf, labelOf } from '../connections/plan.js'
-import { policy, stepsOut, jobOf, writePolicy, following } from '../builder/paths.js'
+import { policy, stepsOut, jobOf, writePolicy, following } from './routing.js'
 
 export const stageTitle = (s) => s.title || '단계 이름 입력'
 export const jobTitle = (j) => j.title || '작업 이름 입력'

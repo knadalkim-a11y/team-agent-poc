@@ -38,9 +38,9 @@ import {
   STOP,
   writePolicy,
   disconnectPorts,
-} from './paths.js'
-import { typed, valueText } from '../connections/plan.js'
-import { newId } from '../procedures/actions.js'
+} from '../../domain/graph/routing.js'
+import { typed, valueText } from '../../domain/connections/plan.js'
+import { newId } from '../../domain/graph/actions.js'
 function Target({ p, k, value, onChange, label, exception = false }) {
   return (
     <Select
@@ -687,7 +687,7 @@ export function Rules({ p, k, pane, setPane, change, select, patch, api }) {
     </div>
   )
 }
-import { sampleScope, countHint } from '../execution/impact.js'
+import { sampleScope, countHint } from '../../domain/graph/impact.js'
 function ScopeChoice({ p, k, s, r, i, change }) {
   const c = jobOf(p, k).calls.find((v) => v.l.id === s.connection_id)
   const j = jobOf(p, r.to)

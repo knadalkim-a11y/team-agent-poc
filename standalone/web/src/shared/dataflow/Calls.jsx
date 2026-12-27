@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { ArrowDown, ChevronRight, LoaderCircle, Play, ArrowRightLeft } from 'lucide-react'
-import { transferWires, issueLabel } from './wires.js'
-import { transferSummary } from './view.js'
+import { transferWires, issueLabel } from '../../domain/dataflow/wires.js'
+import { transferSummary } from '../../domain/dataflow/view.js'
 
 function TransferWire({ unit, k, call }) {
   const links = transferWires(unit, k, call)

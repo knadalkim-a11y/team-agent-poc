@@ -1,4 +1,4 @@
-import { RunStageButton } from '../execution/RunControls.jsx'
+import { RunStageButton } from './RunButtons.jsx'
 import { JobCard, NameHere, DropSlot, jobIssues } from './JobCard.jsx'
 import { ReplayExplanation } from '../simulation/Playback.jsx'
 import { useContinuity, useStageTracking } from '../../shared/continuity.js'
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { Pic, Btn, cx } from '../../shared/GraphControls.jsx'
 import { useFlow } from '../../shared/FlowContext.jsx'
-import * as m from './graph.js'
+import * as m from '../../domain/graph/editor.js'
 import { useSize } from '../../shared/WorkspaceUI.jsx'
 import { RunButton, WireBar, Wires, Alternatives } from './Wires.jsx'
 

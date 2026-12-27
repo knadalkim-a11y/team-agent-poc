@@ -26,11 +26,11 @@ import {
   Pencil,
 } from 'lucide-react'
 import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
-import { incomingJobs, jobTitle, stageTitle } from '../graph/graph.js'
+import { incomingJobs, jobTitle, stageTitle } from '../../domain/graph/editor.js'
 import { useFlow } from '../../shared/FlowContext.jsx'
-import { newId } from '../procedures/actions.js'
-import { categories } from '../procedures/model.js'
-import { jobName } from './paths.js'
+import { newId } from '../../domain/graph/actions.js'
+import { categories } from '../../domain/graph/model.js'
+import { jobName } from '../../domain/graph/routing.js'
 import {
   Text,
   Select,
@@ -62,7 +62,6 @@ export function Panel({ children, extra }) {
     shift,
     locked,
     cancel,
-    change,
     def,
     canCopy,
     supported,
@@ -575,7 +574,6 @@ function Job({ children, tools }) {
     j,
     stage,
     select,
-    addJob,
     move,
     p,
     node,

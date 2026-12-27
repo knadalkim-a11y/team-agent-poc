@@ -5,22 +5,22 @@ import {
   transferRows,
   formatFieldValue,
   previewTransfer,
-} from '../src/shared/dataflow/describe.js'
+} from '../src/domain/dataflow/describe.js'
 import {
   connectionInView,
   callsInView,
   transferSummary,
   selectLink,
-} from '../src/shared/dataflow/view.js'
+} from '../src/domain/dataflow/view.js'
 import { runSelection } from '../src/features/execution/session.js'
-import { callsForRun } from '../src/features/execution/scope.js'
+import { callsForRun } from '../src/domain/execution/scope.js'
 import {
   transferWires,
   outcomeLabels,
   transferSourceLabel,
   wireLabel,
   lineText,
-} from '../src/shared/dataflow/wires.js'
+} from '../src/domain/dataflow/wires.js'
 import {
   detectResponse,
   hydrateParameters,
@@ -29,9 +29,9 @@ import {
   resolveParameters,
 } from '../src/features/tools/discovery.js'
 import { prepare } from '../src/features/tools/registration.js'
-import { portTransfers } from '../src/shared/dataflow/ports.js'
-import { resultPairs } from '../src/shared/dataflow/lineage.js'
-import { previewOnly } from '../src/features/tools/methods.js'
+import { portTransfers } from '../src/domain/dataflow/ports.js'
+import { resultPairs } from '../src/domain/dataflow/lineage.js'
+import { previewOnly } from '../src/domain/connections/methods.js'
 import { benchState, rememberBench, forgetBench } from '../src/features/tools/benchState.js'
 
 const catalog = { apis: [] }

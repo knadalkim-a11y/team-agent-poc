@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { methodDetail } from './methods.js'
+import { methodDetail } from '../../domain/connections/methods.js'
 import {
   ChevronRight,
   Table2,
@@ -13,8 +13,8 @@ import {
   Info,
 } from 'lucide-react'
 import { Btn, Select, Editable, IconBtn, cls } from '../../shared/Controls.jsx'
-import { types, columnsFromTable } from '../connections/inputs.js'
-import { readMethod, typed } from '../connections/plan.js'
+import { types, columnsFromTable } from '../../domain/connections/inputs.js'
+import { readMethod, typed } from '../../domain/connections/plan.js'
 import { useConfirmation } from '../../shared/Confirmation'
 
 export function SheetInput({ open, back, locks, inline = false }) {

@@ -1,4 +1,4 @@
-import { outcomeOf } from '../src/features/execution/outcomes.js'
+import { outcomeOf } from '../src/domain/outcomes.js'
 import {
   canJoin,
   pendingDecisions,
@@ -6,8 +6,9 @@ import {
   planScope,
   priorValue,
   validateScope,
-} from '../src/features/execution/scope.js'
-import { runSelection, presentRecord, presentRun } from '../src/features/execution/session.js'
+} from '../src/domain/execution/scope.js'
+import { runSelection } from '../src/features/execution/session.js'
+import { presentRecord, presentRun } from '../src/domain/execution/receipts.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -17,7 +18,7 @@ import {
   nextReadId,
   outline,
   readSequence,
-} from '../src/features/procedures/actions.js'
+} from '../src/domain/graph/actions.js'
 import {
   alternatives,
   attachRoute,
@@ -25,9 +26,10 @@ import {
   graph,
   incomingJobs,
   pathIssues,
-} from '../src/features/graph/graph.js'
-import { commonContinuation, grouped, project, stepsOut } from '../src/features/builder/paths.js'
-import { boundary, entryFields, formsFor, rehearse } from '../src/features/simulation/rehearsal.js'
+} from '../src/domain/graph/editor.js'
+import { commonContinuation, grouped, project, stepsOut } from '../src/domain/graph/routing.js'
+import { formsFor, rehearse } from '../src/domain/simulation/rehearsal.js'
+import { boundary, entryFields } from '../src/domain/graph/requestPlan.js'
 
 const op = (id, arg, field) => ({
   id,

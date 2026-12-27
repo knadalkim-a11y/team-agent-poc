@@ -12,7 +12,7 @@ import {
   editInput,
   jobSettings,
   settingsValues,
-} from '../procedures/actions.js'
+} from '../../domain/graph/actions.js'
 
 const labels = {
   string: '문자',

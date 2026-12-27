@@ -95,7 +95,7 @@
 
 [이전 목업](evals/workflow-usability-20261223.md#mock-82)에서는 설비 ID에 가동 상태 `이상`을 넣어도 모의 API가 `E104`를 반환했습니다. 결과만 보면 오류를 놓치기 쉽습니다.
 
-[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/shared/dataflow/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
+[91번 화면](docs/mockups/ees-work/unified-20261216/README.md#workspace-91)에서 `E104`를 선택하면 이 코드를 주고받은 두 요청이 함께 보입니다. 같은 값이 여러 번 나와도 [원본 행과 요청 ID를 대조](standalone/web/src/domain/dataflow/view.js#L20-L59)해 어느 조회에서 온 값인지 구별합니다.
 
 <details>
 <summary><strong>절차 편집 화면과 값 전달 규칙</strong></summary>
@@ -400,10 +400,13 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 |---|---|
 | 업무 지도·절차·도구·실행 기록 | [주소](standalone/web/src/app/routes.js) · [업무 지도](standalone/web/src/features/knowledge/Atlas.jsx) · [업무 절차](standalone/web/src/features/procedures/Guide.jsx) · [도구](standalone/web/src/features/tools/Tools.jsx) · [기록](standalone/web/src/features/history/Records.jsx) |
 | 절차 편집과 검증 | [편집](standalone/web/src/features/builder/Studio.jsx) · [시험](standalone/web/src/features/simulation/Trial.jsx) · [시뮬레이션](standalone/web/src/features/simulation/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
-| API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/features/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
+| 편집·시험·수행에 공통인 규칙 | [분기와 합류](standalone/web/src/domain/graph/routing.js) · [입력과 행 매핑](standalone/web/src/domain/graph/requestPlan.js) · [호출 계획](standalone/web/src/domain/graph/connectionPlan.js) |
+| API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/domain/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
 | 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [회차와 판정](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
 | 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
 | 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |
+
+[화면별 기능](standalone/web/src/features/)과 [공통 UI](standalone/web/src/shared/)에서 [업무 규칙](standalone/web/src/domain/)을 가져옵니다. 업무 규칙은 화면이나 네트워크에 의존하지 않습니다.
 
 <details>
 <summary>이전 Native 제품의 원본과 복구 경로</summary>

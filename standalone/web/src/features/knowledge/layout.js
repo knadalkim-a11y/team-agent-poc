@@ -1,7 +1,7 @@
 // #63. A spoke means membership / use. Only actual, typed edges get arrows.
 // All matching nodes are placed. Zooming changes labels, never the dataset.
-import { pathBadge } from '../execution/impact.js'
-import { receipts } from '../procedures/model.js'
+import { pathBadge } from '../../domain/graph/impact.js'
+import { receipts } from '../../domain/graph/model.js'
 export const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
 const add = (map, key, item) => {
   if (!map.has(key)) map.set(key, [])

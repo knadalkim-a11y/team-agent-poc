@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Braces, ClipboardList, History, ListChecks, PlayCircle, Search } from 'lucide-react'
 import { useWork, Modal } from '../shared/WorkspaceUI.jsx'
-import { categories, closed, statusName } from '../features/procedures/model.js'
+import { categories, closed, statusName } from '../domain/graph/model.js'
 
 const normalize = (text) => text.normalize('NFC').trim().toLocaleLowerCase('ko').replace(/\s+/g, '')
 

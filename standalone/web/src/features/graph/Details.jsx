@@ -1,5 +1,5 @@
 import { ArrowRightLeft, Link2, Link2Off, ArrowLeft, Layers3 } from 'lucide-react'
-import { crossingWires, wireLabel } from '../../shared/dataflow/wires.js'
+import { crossingWires, wireLabel } from '../../domain/dataflow/wires.js'
 import { Btn, Pic } from '../../shared/GraphControls.jsx'
 import { useFlow } from '../../shared/FlowContext.jsx'
 

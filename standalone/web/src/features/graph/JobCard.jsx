@@ -12,13 +12,13 @@ import {
   TriangleAlert,
   UserRoundCheck,
 } from 'lucide-react'
-import { RunJobButton, RunMark } from '../execution/RunControls.jsx'
+import { RunJobButton, RunMark } from './RunButtons.jsx'
 import { GraphCalls } from '../../shared/dataflow/Calls.jsx'
 import { DataTransfer } from './Details.jsx'
-import { coverage } from '../builder/live.js'
+import { coverage } from '../../domain/graph/connectionPlan.js'
 import { Pic, Btn, cx } from '../../shared/GraphControls.jsx'
 import { useFlow } from '../../shared/FlowContext.jsx'
-import * as m from './graph.js'
+import * as m from '../../domain/graph/editor.js'
 import { apiStatus, jobNote, jobState, settled } from './jobStatus.js'
 import { RunButton, Connector, Join, Split } from './Wires.jsx'
 
