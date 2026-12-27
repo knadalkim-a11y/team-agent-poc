@@ -1,4 +1,4 @@
-import { Wire87, RequestRows87, requestLabel87 } from './api87/Trace.jsx'
+import { DataRows84, Wire87, RequestRows87 } from './api87/Trace.jsx'
 import { issueLabel91, sensitive } from './graph89/wires.js'
 import { useActivity94, begin94, read94 } from './workspace94/session.js'
 import { canvasKey92 } from './workspace92/continuity.js'
@@ -686,111 +686,6 @@ export function Params84({ plan, pick, values, update, selectEntry, last, blocke
       )}
       {pick.kind !== 'all' && <RunSteps85 plan={plan} />}
     </>
-  )
-}
-function DataRows84({ items, labels }) {
-  const [more, expand] = useState(false)
-  const keys = [...new Set(items.flatMap((item) => Object.keys(item.row)))]
-  if (!items.length) return null
-  if (!keys.length) return <small>설정에서 선택한 반환 항목이 없습니다.</small>
-  if (items.length === 1)
-    return (
-      <dl className="dataList84">
-        {keys.map((k) => (
-          <div key={k}>
-            <dt>{labels[k] || k}</dt>
-            <dd
-              className={
-                items[0].row[k] == null || ['이상', '미기록', '경고'].includes(items[0].row[k])
-                  ? 'attention84'
-                  : ''
-              }
-            >
-              {sensitive.test(k + ' ' + labels[k]) ? '숨김' : emptyLabel84(items[0].row[k])}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    )
-  return (
-    <>
-      <div
-        className="scrollTable84"
-        tabIndex={0}
-        role="region"
-        aria-label={'조회 결과 ' + items.length + '건'}
-      >
-        <table>
-          <thead>
-            <tr>
-              {keys.map((k) => (
-                <th key={k}>{labels[k] || k}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(more ? items : items.slice(0, 5)).map((item, i) => (
-              <tr key={item.id || i}>
-                {keys.map((k) => (
-                  <td
-                    key={k}
-                    className={
-                      item.row[k] == null || ['미기록', '이상'].includes(item.row[k]) ? 'attention84' : ''
-                    }
-                  >
-                    {sensitive.test(k + ' ' + labels[k]) ? '숨김' : emptyLabel84(item.row[k])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {items.length > 5 && (
-        <button className="subtle84" type="button" onClick={() => expand(!more)}>
-          {more ? '5건만 보기' : '전체 ' + items.length + '건 보기'}
-          <ChevronDown size={14} />
-        </button>
-      )}
-    </>
-  )
-}
-export function SavedOutput84({ calls }) {
-  return (
-    <div className="saved84">
-      {calls.map((c, i) => (
-        <div key={i}>
-          <b>
-            {c.name} ·{' '}
-            {issueLabel91(c.status)
-              ? issueLabel91(c.status)
-              : c.status === 'skipped'
-                ? '호출 생략'
-                : c.requests?.length > 1
-                  ? '입력별 결과'
-                  : c.count + '건'}
-          </b>
-          <>
-            {c.requests?.length > 1 ? (
-              <RequestRows87 call={c} />
-            ) : (
-              <>
-                {c.requests?.length === 1 && (
-                  <div className="sentHint87">보낸 값 · {requestLabel87(c, c.requests[0])}</div>
-                )}
-                {c.status === 'skipped' ? (
-                  <p>전달할 값이 없어 호출하지 않았습니다.</p>
-                ) : !c.count && !issueLabel91(c.status) ? (
-                  <p>조건에 맞는 결과가 없습니다.</p>
-                ) : (
-                  <DataRows84 items={c.items} labels={c.fields} />
-                )}
-              </>
-            )}
-          </>
-        </div>
-      ))}
-    </div>
   )
 }
 export function Calls84({ rows, def }) {

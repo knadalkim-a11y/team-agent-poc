@@ -699,8 +699,7 @@
   background: #f4f6fb;
   border-radius: 7px;
 }
-.workspace86 .flow81 .inspector85 .manualTest86,
-.workspace86 .flow81 .inspector85 .lookup85 .sample-bits {
+.workspace86 .flow81 .inspector85 .manualTest86 {
   margin-top: 8px;
 }
 .workspace86 .flow81 .inspector85 .lookup85 .lookup-inputs .source-ref {

@@ -153,32 +153,6 @@
   font-weight: 610;
 }
 
-.workspace86 .flow81 .editor85 .lookup87 .operation-bar .change87 {
-  cursor: pointer;
-  color: #2156bf;
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.6;
-  background: none;
-  border: 0;
-  min-height: 30px;
-  padding: 2px;
-}
-.workspace86 .flow81 .editor85 .lookup87 .operation-bar {
-  min-height: 41px;
-  padding-block: 6px;
-}
-.workspace86 .flow81 .editor85 .lookup87 .operation-bar.single87 strong {
-  font-size: 13px;
-  color: #435674;
-  font-weight: 560;
-}
-.workspace86 .flow81 .editor85 .lookup87 .emptyWarn87 {
-  margin: 8px 0;
-  color: #8b410d;
-  font-size: 13px;
-  line-height: 1.6;
-}
 @media (max-height: 800px) {
   .receipt84 .pair87 .pairArea87 :is(th, td) {
     padding-block: 5px;

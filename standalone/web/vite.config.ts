@@ -17,6 +17,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+          // Sharing a single icon bundle avoids a request per icon on a cold route.
+          if (id.includes('/node_modules/lucide-react/')) return 'icons'
         },
       },
     },

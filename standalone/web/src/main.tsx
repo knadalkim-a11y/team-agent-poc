@@ -35,8 +35,6 @@ import './workspace92/design.css'
 import './workspace92/overrides.css'
 import './flow93/design.css'
 import './workspace94/layout.css'
-import './sim95/style.css'
-import './verify96/style.css'
 
 const Workspace = lazy(() => import('./index.jsx'))
 type State = { user: null } | Session

@@ -513,6 +513,14 @@
 .wb76 .history .iconbtn {
   width: 34px;
 }
+.wb76 .task-pane p,
+.wb76 .picker p,
+.wb76 .result-note {
+  font-size: 0.825rem;
+  color: var(--muted);
+  margin: 5px 0;
+  line-height: 1.54;
+}
 .wb76 .select {
   display: inline-flex;
   position: relative;
@@ -520,6 +528,19 @@
   max-width: 100%;
   align-items: center;
   vertical-align: middle;
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+  overflow: visible;
+  gap: 0;
+}
+.wb76 .select:focus-within {
+  outline: 0;
+}
+.wb76 .select select:focus-visible {
+  outline: 3px solid #3069df;
+  outline-offset: 1px;
 }
 .wb76 .select select {
   width: 100%;
@@ -949,11 +970,6 @@
   --skyline: #c8d9fa;
   --pane-width: 1160px;
 }
-.wb76 .select.count-choice select,
-.wb76 .select.count-choice > svg {
-  color: var(--muted);
-}
-
 dialog.wb76,
 div.wb76 {
   width: 100%;
@@ -1704,5 +1720,20 @@ dialog.wb76::backdrop {
   .wb77 .winFoot77 .btn {
     font-size: 13px;
     padding-inline: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb76 *,
+  .wb76 *:before,
+  .wb76 *:after {
+    animation-duration: 0.01ms !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .wb77 * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

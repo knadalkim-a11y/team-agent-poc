@@ -129,13 +129,6 @@
     padding-inline: 14px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .wb77 * {
-    transition: none !important;
-    animation: none !important;
-    scroll-behavior: auto !important;
-  }
-}
 .wb77 .tree-node {
   align-items: baseline;
 }

@@ -1,3 +1,4 @@
+import './style.css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SkipBack, Play, Pause, SkipForward, RotateCcw, LocateFixed } from 'lucide-react'
 import { assumed95, reported95, pace95 } from './narrative.js'

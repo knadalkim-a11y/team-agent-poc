@@ -30,10 +30,6 @@ import {
 } from 'lucide-react'
 import { closed, indexGraph, procedureRuns } from './model.js'
 import { Empty, Icon, Modal, Workspace, useMedia, useWork } from './shared.jsx'
-const Atlas = React.lazy(() => import('./Atlas.jsx'))
-import Guide from './Guide.jsx'
-const Tools = React.lazy(() => import('./Tools.jsx'))
-const Records = React.lazy(() => import('./Records.jsx'))
 const ToolForm = React.lazy(() => import('./ToolForm.jsx'))
 import Studio from './StudioEntry.jsx'
 const Perform = React.lazy(() => import('./Perform.jsx'))
@@ -43,7 +39,13 @@ const menus = [
   ['records', '실행 기록', History],
   ['tools', '도구', Braces],
 ]
-const spaces = { map: Atlas, guide: Guide, records: Records, tools: Tools }
+const loadSpace = {
+  map: () => import('./Atlas.jsx'),
+  guide: () => import('./Guide.jsx'),
+  records: () => import('./Records.jsx'),
+  tools: () => import('./Tools.jsx'),
+}
+const spaces = Object.fromEntries(Object.entries(loadSpace).map(([k, load]) => [k, React.lazy(load)]))
 // Keep the same destinations when the rail gives way to the active procedure or editor.
 function WorkspaceLinks({ editor, api, returnToDraft }) {
   const { active, go } = useWork()
@@ -394,6 +396,11 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   // Suspend periodic map reads while a form is active. A one-off count
   // refresh must never unmount an open form on a network error.
   const inAction = Boolean(action)
+  // Fetch just the active screen while its workspace is loading. A route
+  // change still uses Suspense and the usual server-side access checks.
+  useEffect(() => {
+    if (!snapshot && !inAction) loadSpace[route.space]().catch(() => {})
+  }, [snapshot, inAction, route.space])
   const refresh = useCallback(
     async (quiet = false) => {
       request.current?.abort()

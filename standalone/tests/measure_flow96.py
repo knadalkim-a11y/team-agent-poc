@@ -3,7 +3,9 @@
 Run from standalone after building both revisions:
 python -m tests.measure_flow96 --baseline /path/to/old/standalone --pairs 20 --output measurements.jsonl
 For all 79 hand-offs in the manual procedure, add --cases long --moves 79.
+Use --cases short to compare the same confirmation steps in a three-stage procedure.
 Use --cases linked to include one built-in equipment status read per stage.
+Optional --network 10 20 limits each new session to 10 Mbps and 20 ms latency.
 """
 
 import argparse
@@ -22,12 +24,18 @@ from ees import starters
 from . import test_browser as ui
 
 CONTEXT = {"viewport": {"width": 1366, "height": 768}, "locale": "ko-KR", "timezone_id": "Asia/Seoul"}
-TITLES = {"normal": "설비 이상 점검", "long": "정기 보전 점검 40단계", "linked": "상태 조회 포함 40단계"}
+STAGES = {"short": 3, "long": 40, "linked": 40}
+TITLES = {
+    "normal": "설비 이상 점검",
+    "short": "정기 보전 점검 3단계",
+    "long": "정기 보전 점검 40단계",
+    "linked": "상태 조회 포함 40단계",
+}
 
 # Start at navigation or a browser click. Stop only when the expected content
 # has been committed and the browser has had two animation frames to paint.
 OBSERVER = """
-const title = __TITLE__, long = __LONG__
+const title = __TITLE__, sequential = __SEQUENTIAL__
 performance.setResourceTimingBufferSize(2000)
 window.timeResult = (selector, text) => {
   window.measured = new Promise(resolve => {
@@ -41,7 +49,7 @@ window.timeResult = (selector, text) => {
             && (!selector.includes('simulate80') || document.querySelector('.mapInner79 [data-target] .nodeHeader79'))
         }
         return document.querySelector('.bookTitle')?.textContent.trim() === title
-          && (long ? document.querySelector('.publishedPaths [data-task],.taskStep')
+          && (sequential ? document.querySelector('.publishedPaths [data-task],.taskStep')
             : document.querySelectorAll('.quickGraph84 .inspect91').length === 3)
           && document.querySelector('.bar button')
       }
@@ -96,11 +104,11 @@ def pair(browser, baseline, root, cases):
         context, page = signed_in(browser, seed)
         work = ui.inspect(page, "workspace?system_id=EMS")["workflows"]
         keys = {"normal": next(item["id"] for item in work if item["name"] == TITLES["normal"])}
-        for case in ("long", "linked"):
+        for case, count in STAGES.items():
             if case not in cases:
                 continue
             status = starters._link("state", {"device": {"constant": "EQ-0007"}}) if case == "linked" else None
-            keys[case] = ui.publish_fixture(page, TITLES[case], 40, sequential=True, first_connection=status)
+            keys[case] = ui.publish_fixture(page, TITLES[case], count, sequential=True, first_connection=status)
         context.close()
         seed.stop()
         for label, project in (("before", baseline), ("after", ui.ROOT)):
@@ -138,18 +146,33 @@ def resources(page):
       const parts = performance.getEntriesByType('resource')
       function sum(ext) {
         const files = parts.filter(r => new URL(r.name).pathname.endsWith(ext))
-        return {raw:files.reduce((n,r) => n + r.decodedBodySize,0),
+        return {requests:files.filter(r => r.transferSize).length,
+                raw:files.reduce((n,r) => n + r.decodedBodySize,0),
                 bytes:files.reduce((n,r) => n + (r.transferSize ? r.encodedBodySize : 0),0)}
       }
       return {css:sum('.css'),js:sum('.js')}
     }""")
 
 
-def measure(browser, server, key, case, moves):
-    long = case != "normal"
+def measure(browser, server, key, case, moves, network):
+    sequential = case in STAGES
+    job_count = 2 * STAGES[case] if sequential else 5
     context = browser.new_context(storage_state=server.session, **CONTEXT)
     page = context.new_page()
     page.set_default_timeout(15000)
+    if network:
+        mbps, latency = network
+        cdp = context.new_cdp_session(page)
+        cdp.send("Network.enable")
+        cdp.send(
+            "Network.emulateNetworkConditions",
+            {
+                "offline": False,
+                "latency": latency,
+                "downloadThroughput": mbps * 125_000,
+                "uploadThroughput": mbps * 125_000,
+            },
+        )
     errors = []
     page.on("pageerror", lambda _: errors.append("page error"))
     page.on(
@@ -161,7 +184,7 @@ def measure(browser, server, key, case, moves):
         ),
     )
     page.add_init_script(
-        OBSERVER.replace("__TITLE__", json.dumps(TITLES[case])).replace("__LONG__", json.dumps(long))
+        OBSERVER.replace("__TITLE__", json.dumps(TITLES[case])).replace("__SEQUENTIAL__", json.dumps(sequential))
     )
 
     def button(scope, name):
@@ -178,7 +201,7 @@ def measure(browser, server, key, case, moves):
             page.wait_for_load_state("load")
             row[load + "Res"] = resources(page)
         row["nodes"] = page.locator(".publishedPaths [data-task]").count()
-        if not long:
+        if not sequential:
             row["details"] = click(
                 page, page.locator("[data-task=collect] .jobResult91"), ".readout91[data-mode=job]", "실행 전"
             )
@@ -188,15 +211,15 @@ def measure(browser, server, key, case, moves):
         page.evaluate(SETTLE)
         row["editRes"] = resources(page)
         row["editNodes"] = page.locator(".mapInner79 [data-target]").count()
-        assert row["nodes"] == row["editNodes"] == (80 if long else 5)
+        assert row["nodes"] == row["editNodes"] == job_count
         row["trial"] = click(page, page.locator(".simulate80"), ".trial81", "전체 절차 시험")
         page.evaluate(SETTLE)
         row["run"] = click(
             page, button(".trial81", "전체 절차 시험"), '.trial81[aria-label="시험 결과"]', "다시 시험"
         )
-        if long:
+        if sequential:
             row["moves"] = []
-            for i in range(1, moves + 1):
+            for i in range(1, min(job_count, moves + 1)):
                 n, label = i // 2 + 1, "판정" if i % 2 else "이력"
                 title = f"{n}.{i % 2 + 1} {n}구역 보전 {label}"
                 row["moves"].append(click(page, button(".trial81", "확인 완료"), ".trial81 .detail78 h3", title))
@@ -222,6 +245,12 @@ def report(case, rows):
             print(f"  {key} p50={statistics.median(series):.1f}ms p90={p90:.1f}ms")
         print(f"  edit from pointerdown p50={statistics.median(r['edit']['fromPress'] for r in data):.1f}ms")
         print("  cold CSS decoded bytes", statistics.median(r["coldRes"]["css"]["raw"] for r in data))
+        for metric in ("requests", "bytes"):
+            cold = [sum(part[metric] for part in r["coldRes"].values()) for r in data]
+            editor = [sum(part[metric] for part in r["editRes"].values()) for r in data]
+            print(
+                f"  JS + CSS {metric}: cold {statistics.median(cold)}, warm through edit {statistics.median(editor)}"
+            )
 
 
 def main():
@@ -229,9 +258,14 @@ def main():
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pairs", type=int, default=20)
-    parser.add_argument("--moves", type=int, default=4, help="1–79 manual confirmations in each 40-stage case")
+    parser.add_argument(
+        "--moves", type=int, default=4, help="maximum hand-offs to measure per sequential procedure (1–79)"
+    )
     parser.add_argument("--cases", nargs="+", choices=tuple(TITLES), default=["long", "normal"])
+    parser.add_argument("--network", type=int, nargs=2, metavar=("MBPS", "LATENCY_MS"))
     args = parser.parse_args()
+    if args.network and (args.network[0] <= 0 or args.network[1] < 0):
+        parser.error("Network speed must be positive, latency must not be negative.")
     if not 1 <= args.moves <= 79:
         parser.error("--moves must be between 1 and 79.")
     old = args.baseline.resolve()
@@ -250,9 +284,9 @@ def main():
             for case in args.cases:
                 rows = []
                 for i in range(-1, args.pairs):
-                    row = {"case": case, "i": i}
+                    row = {"case": case, "i": i, "network": args.network}
                     for side in ("before", "after") if i % 2 == 0 else ("after", "before"):
-                        row[side] = measure(browser, servers[side], keys[case], case, args.moves)
+                        row[side] = measure(browser, servers[side], keys[case], case, args.moves, args.network)
                     if i >= 0:  # a single unrecorded warm-up pair
                         rows.append(row)
                         print(json.dumps(row), file=log, flush=True)

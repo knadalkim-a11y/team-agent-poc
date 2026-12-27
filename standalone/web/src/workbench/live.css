@@ -278,21 +278,6 @@
 .wb76 .horizontal {
   padding: 0;
 }
-.wb76 .select {
-  border: none;
-  background: transparent;
-  padding: 0;
-  min-height: 0;
-  overflow: visible;
-  gap: 0;
-}
-.wb76 .select:focus-within {
-  outline: 0;
-}
-.wb76 .select select:focus-visible {
-  outline: 3px solid #3069df;
-  outline-offset: 1px;
-}
 .wb76 .request-def .horizontal {
   margin: 16px 0 8px;
 }

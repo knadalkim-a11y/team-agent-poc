@@ -222,6 +222,12 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     button(page, "전체 실행", ".bar")
     button(page, "이상", ".examples84")
     button(page, "시험 실행", WHOLE)
+    # Entering from the graph must not need the API form to supply shared
+    # select styles. Only the select itself may draw the decision border.
+    verdict = page.locator(f"{WHOLE} .decide84 .select")
+    expect(verdict).to_be_visible()
+    expect(verdict).to_have_css("border-top-width", "0px")
+    expect(verdict.locator("select")).to_have_css("border-top-width", "1px")
     button(page, "검증 기준 만들기", WHOLE)
     field(page, "상황 이름", "작업 전 이상 확인")
     button(page, "검증 기준 저장")
@@ -235,6 +241,11 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     assert not inspect(page, "graph")["runs"]
     screenshot(page, "flow96-graph-recheck")
     page.emulate_media(reduced_motion="reduce")
+    # Loading editor fields after the graph must preserve the narrow header.
+    page.set_viewport_size(dict(width=1366, height=768))
+    header = page.locator(".replace83 .head80")
+    expect(header).to_have_css("padding-left", "12px")
+    expect(header).to_have_css("padding-right", "8px")
     for width in (1024, 768, 390, 320):
         page.set_viewport_size(dict(width=width, height=844))
         expect(page.locator(".choice96")).to_be_in_viewport()

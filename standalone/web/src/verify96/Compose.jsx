@@ -1,3 +1,4 @@
+import './style.css'
 import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, CircleAlert, CornerDownRight, Save, ShieldCheck, ListChecks } from 'lucide-react'
 import { Inline83 } from '../Inline83.jsx'

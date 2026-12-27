@@ -1534,16 +1534,6 @@
     font-size: 1rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .wb76 *,
-  .wb76 *:before,
-  .wb76 *:after {
-    animation-duration: 0.01ms !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 @media (max-width: 789px) {
   .wb76 .trial .workbar h1 {
     flex: 1;
@@ -1822,9 +1812,6 @@
 }
 .wb76 .write-row:focus-within > span {
   color: var(--blue);
-}
-.wb76 .write-stage input:focus-visible {
-  outline: none;
 }
 .wb76 .write-stage > .btn {
   margin: 3px 0 3px 8px;
@@ -2727,14 +2714,6 @@
   letter-spacing: -0.03em;
   font-weight: 660;
 }
-.wb76 .task-pane p,
-.wb76 .picker p,
-.wb76 .result-note {
-  font-size: 0.825rem;
-  color: var(--muted);
-  margin: 5px 0;
-  line-height: 1.54;
-}
 .wb76 .task-name {
   margin: 0 var(--gutter);
   padding: 15px 0 12px;
@@ -2837,6 +2816,10 @@
 .wb76 .select:is(.mode-choice, .count-choice) > svg {
   right: 5px;
   color: var(--blue);
+}
+.wb76 .select.count-choice select,
+.wb76 .select.count-choice > svg {
+  color: var(--muted);
 }
 .wb76 .select:is(.mode-choice, .count-choice) select:hover {
   background: var(--tint);
