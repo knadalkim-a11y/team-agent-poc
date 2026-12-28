@@ -40,6 +40,8 @@ import { align100 } from './align100.js'
 import { geometry100, placeLines100, vacancy } from './geometry100.js'
 
 const EMPTY = {}
+// A 34px hit area remains over 24 screen pixels down to this zoom.
+const DETAIL_ZOOM = 0.75
 const speed = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200)
 const client = (e) => ({
   x: e.clientX ?? e.changedTouches?.[0]?.clientX ?? 0,
@@ -331,7 +333,11 @@ function View100({ Toolbar, Frame }) {
     pointing = useRef()
   const can = !!a?.editable
   const overview =
-    zoomed < 0.78 && (phone || intention.current === 'auto') && !a?.pending && !a?.multi && !flow.rename
+    zoomed < DETAIL_ZOOM &&
+    (phone || intention.current === 'auto') &&
+    !a?.pending &&
+    !a?.multi &&
+    !flow.rename
   const xy = p.canvas100?.xy || def?.canvas100?.xy || EMPTY
   const groups = useMemo(() => a?.groups || stageGroups100(p), [p, a?.groups])
   const closed = a?.folded || folded
@@ -382,7 +388,7 @@ function View100({ Toolbar, Frame }) {
         z = vp.zoom
       if (
         local &&
-        z >= 0.78 &&
+        z >= DETAIL_ZOOM &&
         r.x * z + vp.x > 8 &&
         (r.x + r.w) * z + vp.x < b.clientWidth - 8 &&
         r.y * z + vp.y > 27 &&

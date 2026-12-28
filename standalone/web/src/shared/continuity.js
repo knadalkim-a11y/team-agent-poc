@@ -61,10 +61,10 @@ export function recalledJob(proc, job) {
   const surface = document.querySelector('.book .canvas79')
   // A freely positioned graph has no reliable DOM reading order. Carry the
   // explicit selection across modes even if the card was panned off screen.
-  if (surface?.classList.contains('free100')) {
+  if (surface?.classList?.contains('free100')) {
     const selected = surface.querySelector('.chosen79[data-target]')?.dataset.target
     if (selected && proc?.byId.has(selected)) return selected
-    if (job?.id) return job.id
+    return job?.id && proc?.byId.has(job.id) ? job.id : proc?.jobs[0]?.id
   }
   capture(surface, key, 'read')
   const id = recallPosition(key)?.job
