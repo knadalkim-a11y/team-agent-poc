@@ -438,11 +438,11 @@ def test_mobile_linked_result_reveals_receiver_after_render(app):
     page.locator('[data-target="collect"] .jobResult91').click()
     button(page, "입출력 닫기")
     button(page, "편집", ".bar")
-    page.locator(".builder100").wait_for()
-    if page.locator(".zoomTask100").count():
-        page.get_by_role("button", name=re.compile("알람 원인 확인 확대$")).click()
-        expect(page.locator(".zoomTask100")).to_have_count(0)
-    item = page.locator('[data-target="collect"] .nodeHeader79')
+    # Editing keeps the API's current job. Wait for React Flow to reveal
+    # the selected task instead of clicking a transient overview overlay.
+    item = page.locator('.builder100 .task100[data-key100="collect"]:not([inert]) .nodeHeader79')
+    expect(item).to_be_in_viewport(ratio=0.9)
+    expect(page.locator(".zoomTask100")).to_have_count(0)
     item.focus()
     item.click()
     a = panel(page, ".inspector79")
