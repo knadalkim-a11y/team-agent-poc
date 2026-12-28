@@ -1,4 +1,4 @@
-import { listResult } from '../connections/preview.js'
+import { returnsMany } from '../connections/preview.js'
 import { match, typed } from '../connections/plan.js'
 import { visibleInput } from '../fields.js'
 
@@ -11,9 +11,6 @@ const allowed = (a, b) =>
   visibleInput({ ...b, id: b.key || b.id })
 export const sourceKey = (ref) =>
   ref ? JSON.stringify([ref.kind, ref.job_id, ref.connection_id, ref.field, ref.input]) : ''
-const isMany = (call) =>
-  listResult(call.op) ||
-  Object.values(call.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
 
 // This function must stay independent of routing. Building an edge caption must
 // never walk its own graph or evaluate a condition against an example.
@@ -64,7 +61,7 @@ export function candidates(p, k, route, lhs, origin = null) {
     }
     if (src === j || src.node.local_result) continue
     for (const call of src.calls) {
-      if (isMany(call)) continue
+      if (returnsMany(call)) continue
       for (const f of call.fields)
         add(
           { kind: 'previous', job_id: src.key, connection_id: call.l.id, field: f.key },

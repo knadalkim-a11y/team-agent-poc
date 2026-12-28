@@ -9,6 +9,7 @@ import { strict as assert } from 'node:assert'
 import {
   project,
   decide,
+  multiRows,
   operandsFor,
   predicates,
   validatePolicy,
@@ -16,7 +17,8 @@ import {
 } from '../src/domain/graph/routing.js'
 import { evaluateRule } from '../src/domain/graph/operands105.js'
 import { rowSelection, forLink } from '../src/domain/graph/selection.js'
-import { simulatePath } from '../src/domain/graph/sim98.js'
+import { pendingDecisions } from '../src/domain/execution/scope.js'
+import { simulatePath, suggestPath } from '../src/domain/graph/sim98.js'
 import { applyPreview105, handoff105 } from '../src/domain/graph/assumptions105.js'
 import { formsFor, rehearse } from '../src/domain/simulation/rehearsal.js'
 import { fromBody101, request101, renameParam102, valueError101 } from '../src/features/tools/http101.js'
@@ -427,11 +429,13 @@ test('105 · a nested record is a usable prior value but a list is not, even wit
   const op = p.steps[0].calls[0].op
   op.result_path = 'data.limit'
   op.example = { data: { limit: { n: 8 } } }
+  assert.equal(multiRows(p, 'budget'), false)
   assert.equal(validatePolicy(p, 'source'), '')
   const trial = rehearse(p, all, formsFor(p, all))
   assert.equal(trial.issue, '')
   assert.equal(trial.waiting, 'approve')
   op.example.data.limit = [{ n: 8 }]
+  assert.equal(multiRows(p, 'budget'), true)
   assert.match(validatePolicy(p, 'source'), /비교 기준/)
   op.result_path = ''
   op.example = [{ n: 8 }]
@@ -475,5 +479,95 @@ test('105 · structured document fields preserve JSON types and reject incomplet
   for (const values of [[], [record]]) {
     assert.equal(valueError101(list, values), '')
     assert.deepEqual(request101({ ...op, inputs: [list] }, { ids: values }).body, values)
+  }
+})
+
+test('105 · a live confirmation after a handoff follows the source attempt and its connection', () => {
+  const p = source(local, true)
+  const node = p.byId.get('approve').node
+  const items = batch.map((r, i) => ({ row: { ...r, code: i === 0 ? null : r.code } }))
+  const match = { connection_id: 'read', total: items.length, indices: [3] }
+  const receipt = { job_id: 'source', attempt_id: 'chosen', to: 'arrive', matched_rows: match }
+  const run = {
+    definition: { nodes: Object.fromEntries(p.steps.map((s) => [s.key, s.node])) },
+    path: {
+      current: 'approve',
+      receipts: [
+        { ...receipt, attempt_id: 'old', matched_rows: { ...match, indices: [0] } },
+        receipt,
+        { job_id: 'arrive', attempt_id: 'checked', to: 'approve' },
+      ],
+    },
+    jobs: {
+      source: { current_attempt: 'chosen', status: 'completed' },
+      approve: { status: 'waiting_confirmation' },
+    },
+    attempts: [
+      {
+        id: 'chosen',
+        job_id: 'source',
+        result: { connections: [{ id: 'read', status: 'succeeded', items }] },
+      },
+    ],
+  }
+  assert.equal(pendingDecisions(run).needsNote, false)
+  const values = () => reviewBrief(p, node.id, { run }).info
+  assert.equal(values().mustExplain, false)
+  assert.deepEqual(
+    values().rows.map((row) => row.code),
+    ['D'],
+  )
+  match.indices = [0, 3]
+  assert.equal(pendingDecisions(run).needsNote, true)
+  assert.equal(values().mustExplain, true)
+  match.indices = [3]
+  match.connection_id = 'other'
+  assert.equal(pendingDecisions(run).needsNote, true)
+  match.connection_id = 'read'
+  receipt.attempt_id = 'old'
+  assert.equal(pendingDecisions(run).needsNote, true)
+})
+
+test('105 · the path handoff preserves nullable evidence without weakening comparison validation', () => {
+  const p = source()
+  const c = p.byId.get('source').calls[0]
+  const code = c.fields.find((f) => f.key === 'code')
+  code.nullable = true
+  c.op.example = batch.map((row, i) => (i === 3 ? { ...row, code: null } : row))
+  const { trial, forms } = throughPreview(p)
+  assert.equal(trial.waiting, 'approve')
+  assert.equal(trial.steps.at(-1).proofRequired, true)
+  assert.equal(trial.steps[1].calls[0].rows[3].code, null)
+  code.nullable = false
+  assert.match(rehearse(p, all, forms).issue, /가정값/)
+  const condition = c.fields.find((f) => f.key === 'n')
+  condition.nullable = true
+  code.nullable = true
+  forms.source.calls.read.rows[3].n = null
+  assert.match(rehearse(p, all, forms).issue, /미처리 건수/)
+})
+
+test('105 · suggestions replay the actual path using the earlier API response or start value', () => {
+  for (const rhs of [prior, input]) {
+    const p = source(rhs)
+    const s = get(p)
+    s.empty = ''
+    assert.ok(simulatePath(p).order.includes('approve'))
+    for (const target of ['approve', 'joint']) {
+      const path = suggestPath(p, target)
+      assert.ok(path, target)
+      const preview = simulatePath(p, path)
+      assert.ok(preview.order.includes(target))
+      assert.equal(preview.block, '')
+    }
+    assert.equal(suggestPath(p, 'not-a-job'), null)
+    // The limit can be well outside the generic sample choices.
+    p.steps[0].calls[0].op.example = { n: 8200 }
+    p.steps[0].node.inputs[0].example = 8200
+    const proposal = suggestPath(p, 'approve')
+    assert.ok(proposal)
+    const trace = simulatePath(p, proposal)
+    assert.ok(trace.order.includes('approve'))
+    assert.equal(trace.jobs.source.whole[0].n, 8201)
   }
 })

@@ -19,6 +19,10 @@ export function listResult(op) {
   const path = op?.result_path || ''
   return path.includes('[]') || Array.isArray(read(op?.example, path, true))
 }
+export const returnsMany = (call) =>
+  listResult(call?.op) ||
+  Object.values(call?.l?.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
+
 // For authoring only, a missing leaf can stay blank in its original row
 // so the branch validator can point to it. A missing list path still fails.
 export function rowsFromExample(op, { keepMissing = false } = {}) {

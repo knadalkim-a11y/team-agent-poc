@@ -1,4 +1,4 @@
-import { hasResult, reviewSources } from './reviewRefs.js'
+import { hasResult, reviewSources, evidenceRows, sourceReceipt } from './reviewRefs.js'
 import { sensitive } from './dataflow/wires.js'
 
 // Deliberately display references only. They never participate in scheduling, API requests,
@@ -50,15 +50,15 @@ export const needsFallback = (run, node) =>
     if (ref.whenMissing !== 'note') return false
     const data = readSourceRows(run, ref)
     if (!data.result || (data.result.status && data.result.status !== 'succeeded')) return true
-    const match = run.path?.receipts?.find(
-      (r) => r.attempt_id === data.id && r.to === node.id,
-    )?.matched_rows
-    const all = data.result.items.map((x) => x.row ?? x)
-    const rows =
-      match?.connection_id === ref.connection_id && match.total === all.length
-        ? match.indices.map((i) => all[i])
-        : all
-    if (!Array.isArray(ref.columns) && !node.confirmation_items?.some((item) => item.basis))
+    const receipt = sourceReceipt(run.path?.receipts, ref.job_id, data.id)
+    const rows = evidenceRows(
+      data.result.items.map((x) => x.row ?? x),
+      ref,
+      receipt?.matched_rows,
+    )
+    // Pre-graph records display any available single field. Live graph
+    // reviews require the same selected cells as the server and the trial.
+    if (!run.path && !Array.isArray(ref.columns) && !node.confirmation_items?.some((item) => item.basis))
       return !displayRows(rows, ref).length
     return !hasResult(rows, ref)
   })

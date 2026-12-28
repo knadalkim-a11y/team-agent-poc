@@ -1,3 +1,4 @@
+import { listResult } from '../connections/preview.js'
 import { reviewSources } from '../reviewRefs.js'
 import { optionalSource } from '../fields.js'
 import { external, linksOf } from '../connections/plan.js'
@@ -422,11 +423,7 @@ export function bind(node, op) {
   if (!isRead(op) && approvals !== undefined) node.approval_count = approvals
   node.mode = 'tool'
   node.human_confirmation = true
-  node.result_block = isRead(op)
-    ? op.result_path || Array.isArray(op.example)
-      ? 'list_confirm'
-      : 'human_confirm'
-    : 'change_request'
+  node.result_block = isRead(op) ? (listResult(op) ? 'list_confirm' : 'human_confirm') : 'change_request'
   node.api_binding = {
     operation_id: op.id,
     version: op.version,

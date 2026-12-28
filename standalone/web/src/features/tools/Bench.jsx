@@ -1,3 +1,4 @@
+import { listResult } from '../../domain/connections/preview.js'
 import { testWorkbook } from '../../shared/fileExchange99.js'
 import { places101 } from './http101.js'
 import React, { useState, useRef, useLayoutEffect } from 'react'
@@ -27,7 +28,7 @@ import {
 
 export function ShowRows({ op, rows }) {
   const fields = op.fields
-  const list = rows.length > 1 || !!op.result_path
+  const list = rows.length > 1 || listResult(op)
   const [expand, setExpand] = useState(false)
   if (!rows.length)
     return (

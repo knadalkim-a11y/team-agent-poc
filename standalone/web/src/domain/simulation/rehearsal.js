@@ -1,4 +1,4 @@
-import { reviewSources, hasResult, matchedIndices } from '../reviewRefs.js'
+import { reviewSources, hasResult, evidenceRows } from '../reviewRefs.js'
 import { bundledSample, inspectionSample, lessonResponse } from './inspectionSamples.js'
 import { displayRows, visibleInput } from '../fields.js'
 import { emptyMode, unverified } from '../outcomes.js'
@@ -180,7 +180,8 @@ function appendResults(k, c, answer, req, fixedResponse, rows, items) {
   for (const [ordinal, row] of rows.entries()) {
     if (answer.source === 'custom' || fixedResponse)
       for (const f of c.fields)
-        if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 가정값을 확인하세요.')
+        if (!(row[f.key] === null && f.nullable === true) && !match(row[f.key], f.type))
+          throw Error(labelOf(f) + ' 가정값을 확인하세요.')
     if (answer.source === 'pinned' || (fixedResponse && answer.pinned96) || screened(c.l, row))
       items.push({
         id: JSON.stringify([k, c.l.id, req.id, ordinal]),
@@ -287,8 +288,7 @@ function requireProof(job, item, zero, cache, trace) {
   const unavailable = reviewSources(job.node).filter((r) => {
     const rows = cache.get(makeKey(r.job_id, r.connection_id))?.items?.map((i) => i.row ?? i) || []
     const match = trace.steps.find((step) => step.key === r.job_id)?.edge?.matched_rows
-    const indices = matchedIndices(r.connection_id, rows, match)
-    return !hasResult(indices ? indices.map((i) => rows[i]) : rows, r)
+    return !hasResult(evidenceRows(rows, r, match), r)
   })
   item.missingHandover = unavailable.length > 0
   item.proofRequired =

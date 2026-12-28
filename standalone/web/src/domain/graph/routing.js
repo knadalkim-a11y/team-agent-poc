@@ -1,3 +1,4 @@
+import { returnsMany } from '../connections/preview.js'
 import { sourceKey, sourceLabel, identify, candidates, evaluateRule } from './operands105.js'
 export { compare } from './operands105.js'
 import { reviewSources, removeOrigin, apiRef, pointsTo, checkRefs, valueRef } from '../reviewRefs.js'
@@ -202,13 +203,7 @@ export const predicates = (p, k, s) => [
   ) || []),
   { key: '', label: '결과 건수', type: 'integer', unit: '건', values: [] },
 ]
-export const multiRows = (p, k, selection) => {
-  const c = selectedCall(p, k, selection)
-  return (
-    !!c?.op?.result_path ||
-    Object.values(c?.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
-  )
-}
+export const multiRows = (p, k, selection) => returnsMany(selectedCall(p, k, selection))
 export const operators = (f) => [
   ['eq', '같음'],
   ['neq', '다름'],

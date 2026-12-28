@@ -58,10 +58,9 @@ export function circumstances(p, j) {
   )
   return { route, rules, fields, samples, call, examples, issue, inputs: inputCriteria(p, j) }
 }
-function evaluate(p, j, value, env = { inputs: {} }) {
-  const settings = circumstances(p, j)
+function evaluate(p, j, value, env, settings = circumstances(p, j)) {
   const { call, route } = settings
-  const input = previewInputs(p, j, value, env)
+  const input = previewInputs(settings.inputs, value, env)
   if (input.problem) return input
   const result = value?.outcome || 'ok'
   const rows = previewRows(settings, value, result)
@@ -85,6 +84,21 @@ function evaluate(p, j, value, env = { inputs: {} }) {
   const edge = decide(p, j.key, review ? choice : state, selected, env)
   return { ...seed, edge, problem: edge?.problem }
 }
+// Use the same input and row resolution for full previews and for each
+// candidate prefix explored by the task panel.
+function comparisonContext(p, previous, inputs = Object.create(null)) {
+  return {
+    inputs,
+    rows: (ref) => {
+      const src = previous(ref.job_id)
+      const c = p.byId.get(ref.job_id)?.calls.find((c) => c.l.id === ref.connection_id)
+      if (!c || src?.result !== 'ok') return []
+      return (ref.connection_id === src.callId105 ? src.whole : sampleRows105(c)).filter((row) =>
+        screened(c.l, row),
+      )
+    },
+  }
+}
 export function simulatePath(p, values = {}) {
   const jobs = Object.create(null),
     order = [],
@@ -102,17 +116,7 @@ export function simulatePath(p, values = {}) {
       terminal: '',
       success: false,
     }
-  const env = {
-    inputs: Object.create(null),
-    rows: (ref) => {
-      const src = jobs[ref.job_id]
-      const c = p.byId.get(ref.job_id)?.calls.find((c) => c.l.id === ref.connection_id)
-      if (!c || src?.result !== 'ok') return []
-      return (ref.connection_id === src.callId105 ? src.whole : sampleRows105(c)).filter((row) =>
-        screened(c.l, row),
-      )
-    },
-  }
+  const env = comparisonContext(p, (id) => jobs[id])
   let key = p.steps[0]?.key
   while (key && p.byId.has(key) && !jobs[key]) {
     const j = p.byId.get(key)
@@ -254,13 +258,23 @@ export function changesBetween(before, after) {
   }
   return null
 }
-function choices(p, j) {
-  const { fields, rules, route } = circumstances(p, j)
+function choices(j, settings, env) {
+  const { fields, rules, route, inputs, samples } = settings
   const cases = [{ outcome: 'ok', judge: 'completed' }]
   if (route.judge) cases.push({ outcome: 'ok', judge: 'action_required' })
   for (const rule of rules) {
     const f = fields.find((t) => t.key === rule.field)
-    cases.push({ outcome: 'ok', fields: { [rule.field]: sampleFor(rule, f) } })
+    const ref = rule.rhs
+    const limit =
+      ref?.kind === 'previous'
+        ? env.rows(ref)[0]?.[ref.field]
+        : ref?.kind === 'input'
+          ? (env.inputs[ref.input] ?? inputs.find((v) => v.id === ref.input)?.sample)
+          : ref?.kind === 'row'
+            ? samples[ref.field]
+            : undefined
+    const example = limit == null ? rule : { ...rule, rhs: undefined, value: limit }
+    cases.push({ outcome: 'ok', fields: { [rule.field]: sampleFor(example, f) } })
   }
   if (rules.length)
     for (const q of [1, 0, -1, 2, 20, 1000]) {
@@ -290,11 +304,22 @@ export function suggestPath(p, target) {
     }
     const j = p.byId.get(id)
     if (!j) continue
-    for (const value of choices(p, j)) {
-      const next = evaluate(p, j, value)?.edge?.to
+    // Read only the path to this job. Sibling branches must not supply
+    // values, and trying an alternative must not change an earlier prefix.
+    const previous = (key) => {
+      for (let path = prev.get(id); path; path = prev.get(path.id)) {
+        if (path.id === key) return path.result
+      }
+    }
+    const settings = circumstances(p, j)
+    const env = comparisonContext(p, previous, prev.get(id)?.inputs)
+    for (const value of choices(j, settings, env)) {
+      const context = { ...env, inputs: { ...env.inputs } }
+      const result = evaluate(p, j, value, context, settings)
+      const next = result.edge?.to
       if (next && !prev.has(next)) {
         q.push(next)
-        prev.set(next, { id, value })
+        prev.set(next, { id, value, result, inputs: context.inputs })
       }
     }
   }

@@ -59,6 +59,18 @@ export function matchedIndices(connection, rows, match) {
   return match.indices
 }
 
+export function sourceReceipt(history, job, attempt) {
+  // A join can be several jobs downstream. Never pick an earlier attempt
+  // of the same job, even if that earlier branch had the same destination.
+  const row = history?.find((r) => r.job_id === job && r.attempt_id === attempt)
+  return row || history?.find((r) => r.job_id === job && !r.attempt_id)
+}
+
+export function evidenceRows(rows, ref, match) {
+  const indices = matchedIndices(ref.connection_id, rows, match)
+  return indices ? indices.map((i) => rows[i]) : rows
+}
+
 export function hasResult(rows, ref) {
   if (!Array.isArray(rows) || !rows.length) return false
   const keys = keysOf(ref)

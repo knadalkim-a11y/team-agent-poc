@@ -51,9 +51,9 @@ export function usedAsLimit(p, j, c, key) {
     ),
   )
 }
-export function previewInputs(p, j, value, env) {
+export function previewInputs(criteria, value, env) {
   const inputs = {}
-  for (const f of inputCriteria(p, j)) {
+  for (const f of criteria) {
     const v = typed(value?.inputs?.[f.id] ?? f.sample, f.type)
     if (!match(v, f.type)) return { problem: f.label + ' 시작 입력을 확인하세요.' }
     inputs[f.id] = v

@@ -1,4 +1,4 @@
-import { matchedIndices } from '../../domain/reviewRefs.js'
+import { matchedIndices, sourceReceipt } from '../../domain/reviewRefs.js'
 // Presentation-only lookups. Nothing here starts a request, changes the route, or
 // borrows an attempt from another execution.
 import { stepsOut } from '../../domain/graph/routing.js'
@@ -133,7 +133,7 @@ export function fromRun(p, key, r, automatic = false, assigned) {
   const id = pinned ? pinned.attempt_id : job?.current_attempt
   const a = id && r.attempts?.find((x) => x.id === id && x.job_id === step.key)
   if (a?.evidence_access) return fact(info, [], '현재 계정으로 이 결과를 볼 수 없습니다.')
-  const receipt = history.slice(0, idx < 0 ? history.length : idx).find((e) => e.job_id === step.key)
+  const receipt = sourceReceipt(history.slice(0, idx < 0 ? history.length : idx), step.key, id)
   const c = a?.result?.connections?.find((c) => c.id === source.connection_id)
   const bad =
     (receipt?.via === 'empty' &&
@@ -165,7 +165,7 @@ export function fromRun(p, key, r, automatic = false, assigned) {
       info,
       (c.items || []).map((item) => item.row ?? item),
     ),
-    !receipt?.attempt_id || receipt.attempt_id === id ? receipt?.matched_rows : null,
+    receipt?.matched_rows,
     c.received,
     receipt?.caption,
   )

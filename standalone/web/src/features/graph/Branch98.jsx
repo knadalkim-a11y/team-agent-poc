@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react'
 import { Plus, Trash2, GitMerge, ChevronDown, ArrowDown, CornerDownRight } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { addBranch, describe } from '../../domain/graph/edit98.js'
-import { predicates, operators, policy, selectedCall, multiRows } from '../../domain/graph/routing.js'
+import { predicates, operators, policy, multiRows } from '../../domain/graph/routing.js'
 import { typed, numberType } from '../../domain/graph/sim98.js'
 import { Form, Intro, Select, Field, Value, Button, Callout, Warnings, forward } from './PanelParts98.jsx'
 import { attempt } from './useDesign98.js'
@@ -28,10 +28,7 @@ export function Branch98() {
   const [link, use] = useState(policy(p, from).connection_id || node.calls.at(-1)?.l.id)
   const by = { connection_id: link }
   const fields = predicates(p, from, by)
-  const selected = selectedCall(p, from, by)
-  const many =
-    !!selected?.op?.result_path ||
-    Object.values(selected?.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
+  const many = multiRows(p, from, by)
   const [rules, update] = useState(() => [make(fields[0])])
   const [arms, write] = useState(() => [arm('조치 필요'), arm('확인 완료')])
   const [join, meet] = useState(original ? 'next' : 'new')
