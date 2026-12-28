@@ -1,0 +1,585 @@
+/* 102 — keep the first line and the next one within reach on the same canvas. */
+.workspace86.edition94 .desk79 .board79:has(.free100) {
+  container: board cardPane102 / inline-size;
+  min-width: 0;
+}
+.edition94 .desk79 .board79 .start102 {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -46%);
+  z-index: 6;
+  width: min(510px, calc(100% - 40px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  border: 1px solid var(--stroke101);
+  border-radius: 15px;
+  background: var(--p101);
+  box-shadow:
+    0 4px 16px #142c5310,
+    0 1px 2px #142c5306;
+  cursor: default;
+}
+.edition94 .desk79 .board79 .start102 .insert101.onboard101 {
+  padding: clamp(20px, 4cqw, 32px);
+  line-height: 1.55;
+}
+.edition94 .start102 .insert101.onboard101 > p {
+  margin: 9px 0 20px;
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: pretty;
+  word-break: keep-all;
+}
+.edition94 .start102 .firstTaskLabel102 {
+  display: block;
+  color: var(--detail101);
+  font-size: 0.86rem;
+  font-weight: 620;
+  margin: 0 0 7px;
+}
+.edition94 .start102 .addRow101 input {
+  font-size: 0.97rem;
+}
+.edition94 .start102 .insert101 .entryHint101 {
+  margin-top: 10px;
+}
+.edition94 .desk79 .board79 .start102 .entryHint101 button:first-child {
+  padding-left: 0;
+}
+.edition94 .start102 .entryHint101 > span {
+  padding-right: 0;
+}
+.edition94 .desk79 .board79 .start102 .insert101 .newLine101:not(:disabled) {
+  background: var(--accent97);
+  color: #fff;
+  font-weight: 600;
+}
+.edition94 .inputHost102 .rowError101 {
+  color: var(--bad101);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.edition94 .outline100 .railEntry102 {
+  flex-shrink: 0;
+  border-top: 1px solid var(--rule101);
+  max-height: 50%;
+  overflow: auto;
+}
+.edition94 .desk79 .outline100 .railEntry102 .insert101 {
+  padding: 12px 12px 3px;
+}
+.edition94 .railEntry102 .continue102 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 8px;
+  font-size: 11.5px;
+  color: var(--quiet101);
+}
+.edition94 .continue102 b {
+  font-size: 12.5px;
+  color: var(--txt101);
+  font-weight: 600;
+}
+.edition94 .railEntry102 .insert101 .addRow101 {
+  padding: 3px 4px 3px 6px;
+  gap: 3px;
+}
+.edition94 .railEntry102 .addRow101 > svg {
+  display: none;
+}
+.edition94 .railEntry102 .insert101 :is(.entryStage101 input, .addRow101 input) {
+  font-size: 13px;
+  line-height: 1.42;
+}
+.edition94 .railEntry102 .addRow101 input::placeholder {
+  color: var(--quiet101);
+  opacity: 1;
+}
+.edition94 .railEntry102 .insert101 .addRow101 :is(button.newLine101) {
+  background: var(--ice101);
+  color: var(--act101);
+  min-width: 31px;
+  padding-inline: 6px;
+}
+.edition94 .railEntry102 .insert101 .addRow101 :is(button.newLine101):disabled {
+  color: var(--quiet101);
+  background: var(--fog101);
+  opacity: 1;
+}
+.edition94 .railEntry102 .entryHint101 {
+  margin-top: 2px;
+}
+.edition94 .outline100 .railEntry102 .entryHint101 button {
+  padding-left: 1px;
+  font-size: 12px;
+  font-weight: 520;
+}
+.edition94 .railEntry102 + .railTail100 {
+  padding: 0 12px 12px;
+  border: 0;
+}
+.edition94 .inputHost102 .pasteRows101 {
+  min-width: 0;
+  max-height: 158px;
+  overflow: auto;
+  word-break: break-word;
+  font-size: 13px;
+}
+.edition94 .railEntry102 .insert101 .addRow101:has(.pasteRows101) {
+  flex-wrap: wrap;
+}
+.edition94 .railEntry102 .pasteRows101 {
+  flex: 1 1 100%;
+  padding: 3px;
+}
+.edition94 .railEntry102 .tailChoice101 {
+  display: grid;
+  padding: 6px;
+  gap: 0;
+}
+.edition94 .railEntry102 .tailChoice101 select {
+  padding: 3px;
+}
+.edition94 .barEntry102 {
+  border-bottom: 1px solid var(--rule101);
+  background: var(--p101);
+  max-height: 37%;
+  overflow: auto;
+}
+.edition94 .desk79 .board79 .barEntry102 .insert101 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+}
+.edition94 .desk79 .board79 .barEntry102 .insert101 .addRow101 {
+  flex: 1 1 215px;
+  min-width: 0;
+  padding: 1px 5px 1px 7px;
+}
+.edition94 .barEntry102 .entryHint101 {
+  margin: 0;
+}
+.edition94 .barEntry102 .insert101 :is(.entryStage101, .tailChoice101) {
+  width: 195px;
+  margin: 0;
+}
+.edition94 .barEntry102 .entryHint101 > span {
+  display: none;
+}
+.edition94 .desk79 .board79 .barEntry102 .insert101 .newLine101 {
+  min-height: 29px;
+  padding: 4px 8px;
+}
+.edition94 .barEntry102 .addRow101 input {
+  font-size: 13px;
+  padding-block: 7px;
+}
+.edition94 .desk79 .board79 .actions100.activeTools102 {
+  gap: 4px;
+}
+.edition94 .actions100.activeTools102 .toolAdvice100 {
+  display: none;
+}
+.edition94 .actions100.activeTools102 button.connectAction100 {
+  border-color: transparent !important;
+  color: var(--txt101) !important;
+}
+.edition94 .actions100.activeTools102 :is(.apiAction102, .forkAction102, .connectAction100) svg {
+  color: var(--act101);
+}
+.edition94 .actions100.activeTools102 > i:last-of-type {
+  display: none;
+}
+.edition94 .sheet101 .wireHit101 {
+  stroke-dasharray: 20000 40000;
+  stroke-dashoffset: -13;
+}
+.edition94 .sheet101 .apiPick101 {
+  justify-content: flex-start;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+}
+@container cardPane102 (max-width: 640px) {
+  .edition94 .desk79 .board79 .actions100 {
+    padding: 5px 7px;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .edition94 .desk79 .board79 .actions100 button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .edition94 .actions100 .toolAdvice100 {
+    display: none;
+  }
+}
+@container cardPane102 (max-width: 546px) {
+  .edition94 .actions100.activeTools102 button span {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .barEntry102 .insert101 {
+    padding: 4px 7px;
+  }
+  .edition94 .barEntry102 .entryHint101 button:nth-child(2) {
+    display: none;
+  }
+  .edition94 .start102 .entryHint101 > span {
+    display: none;
+  }
+}
+@container cardPane102 (max-width: 433px) {
+  .edition94 .desk79 .board79 .actions100.activeTools102 {
+    gap: 1px;
+    justify-content: space-around;
+    padding-inline: 3px;
+  }
+  .edition94 .desk79 .board79 .actions100.activeTools102 button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .edition94 .actions100.activeTools102 :is(.apiAction102, .forkAction102, .connectAction100) svg {
+    display: none;
+  }
+  .edition94 .start102 .insert101.onboard101 > p {
+    font-size: 12px;
+    margin-bottom: 15px;
+  }
+  .edition94 .desk79 .board79 .start102 {
+    width: calc(100% - 20px);
+  }
+  .edition94 .desk79 .board79 .start102 .insert101.onboard101 {
+    padding: 17px;
+  }
+  .edition94 .start102 .addRow101 > svg {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .start102 .insert101 .addRow101 .newLine101 {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .edition94 .start102 .addRow101 input {
+    font-size: 13px;
+  }
+}
+@container cardPane102 (max-width: 342px) {
+  .edition94 .barEntry102 .entryHint101 {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .actions100.activeTools102 button {
+    padding-inline: 3px;
+  }
+  .edition94 .actions100.activeTools102 .primary100 svg {
+    display: none;
+  }
+}
+/* HTTP — display labels, request values and wire names are editable together. */
+.desk101 .workGrid101.setup102 {
+  align-items: stretch;
+}
+.desk101 .explainParam102,
+.desk101 .learn102 {
+  font-size: 0.89rem;
+  margin: 0 0 16px;
+  color: var(--quiet101);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.desk101 .explainParam102 b {
+  font-weight: 600;
+  color: var(--detail101);
+}
+.desk101 .pendingAddress102 {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  line-height: 1.5;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--rust101);
+  background: var(--honey101);
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+.desk101 .pendingAddress102 button {
+  color: var(--act101);
+}
+.desk101 .paramZone101 {
+  --paraGrid101: minmax(110px, 1fr) minmax(122px, 1.12fr) minmax(104px, 0.92fr) 32px;
+}
+.desk101 .paramZone101 :is(.paramRow101, .paramHeads101) {
+  align-items: start;
+  column-gap: clamp(7px, 0.8vw, 14px);
+}
+.desk101 .paramHeads101 {
+  font-size: 0.83rem;
+  color: var(--detail101);
+}
+.desk101 .paramRow101 > div {
+  min-width: 0;
+}
+.desk101 .paramRow101 :is(input, select):not([type='checkbox']) {
+  padding-inline: 9px;
+}
+.desk101 .paramName101 .labelEdit102 {
+  font-weight: 590;
+}
+.desk101 .keyBox102 input.wireEdit102 {
+  font-family: var(--mono101);
+  font-size: 0.89rem;
+  line-height: 1.42;
+  color: var(--detail101);
+}
+.desk101 .keyBox102 .where101 {
+  display: flex;
+  align-items: center;
+  color: var(--quiet101);
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  font-weight: 470;
+  margin-top: 7px;
+}
+.desk101 .where101 code {
+  font-size: 0.76rem;
+  margin: 0;
+}
+.desk101 .paramRow101 .meta102 {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.desk101 .paramRow101 .meta102 small {
+  font-size: 12px;
+  color: var(--quiet101);
+}
+.desk101 .paramRow101 .meta102 select:not([type='checkbox']) {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  min-height: 25px;
+  padding: 2px 6px;
+  border-color: transparent;
+  appearance: auto;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.desk101 .paramRow101 .meta102 select.require102 {
+  color: var(--quiet101);
+  background: var(--wash101);
+}
+.desk101 .paramRow101 .meta102 select.important101 {
+  color: var(--act101);
+  background: var(--ice101);
+}
+.desk101 .paramRow101 .meta102 select:disabled {
+  cursor: default;
+  appearance: none;
+  opacity: 1;
+}
+.desk101 .paramRow101 .mobileField102 {
+  display: none;
+}
+.call101 b {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  word-break: normal;
+}
+.call101 code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk101 .paramRow101 .valueHelp101 {
+  line-height: 1.5;
+}
+.desk101 .setup102 .emptyTxt101 {
+  line-height: 1.6;
+  font-size: 0.9rem;
+  color: var(--quiet101);
+  margin-bottom: 10px;
+}
+.edition94 .inputHost102 .insert101 input:focus-visible {
+  outline: none;
+}
+@media (max-width: 1000px) {
+  .desk101 .paramZone101 {
+    --paraGrid101: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) 32px;
+  }
+}
+@media (max-width: 660px) {
+  .desk101 .paramHeads101 {
+    display: none;
+  }
+  .desk101 .paramZone101 .paramRow101 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+    gap: 8px 10px;
+  }
+  .desk101 .paramRow101 .mobileField102 {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.79rem;
+    font-weight: 550;
+    color: var(--quiet101);
+  }
+  .desk101 .paramRow101 .paramName101 {
+    display: block;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .desk101 .paramRow101 .paramVal101 {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .desk101 .paramRow101 .keyBox102 {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .desk101 .paramRow101 .settingIcon101 {
+    grid-row: 1;
+    grid-column: 3;
+    margin-top: 22px;
+  }
+  .desk101 .paramRow101 .where101 code {
+    display: block;
+  }
+  .desk101 .paramRow101 .valueHelp101 {
+    grid-row: 3;
+  }
+}
+.edition94 .desk79 .choice102 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: -1px;
+  font-size: 12px;
+  color: var(--quiet101);
+}
+.edition94 .desk79 .choice102 button {
+  background: var(--p101);
+  border: 1px solid var(--stroke101);
+  border-radius: 6px;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  color: var(--detail101);
+  min-height: 29px;
+  cursor: pointer;
+}
+.edition94 .desk79 .choice102 button:is(:hover, [aria-pressed='true']) {
+  color: var(--act101);
+  background: var(--ice101);
+  border-color: color-mix(in srgb, var(--act101) 44%, var(--stroke101));
+}
+.edition94 .desk79 .choice102 + .matchTip102 {
+  margin-top: 1px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.edition94 .desk79 .board79 .free100 .groupHead100 :is(.stage81, .stageRun84) {
+  max-width: none;
+  width: auto;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  white-space: nowrap;
+}
+.edition94 .desk79 .board79 .free100 .groupHead100 button.stageRun84 span {
+  font-size: 12px;
+}
+.wb76 .desk101 .requestPanel101 .testline101 {
+  border-top: 0;
+  margin: 10px 0 14px;
+  padding: 0;
+  gap: 12px;
+}
+.wb76 .desk101 .responseSlot102 {
+  scroll-margin-block-start: 70px;
+}
+.wb76 .desk101 .requestPanel101 .testline101 button {
+  flex: none;
+}
+.wb76 .desk101 .requestPanel101 .testline101 p {
+  line-height: 1.65;
+  word-break: keep-all;
+}
+@container cardPane102 (max-width:445px) {
+  .edition94 .desk79 .board79 .footCanvas100 {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .edition94 .desk79 .board79 .footCanvas100 button {
+    padding-inline: 4px;
+  }
+  .edition94 .desk79 .board79 .footCanvas100 .info100 svg {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .footCanvas100 .zoom100 button {
+    min-width: 26px;
+    padding: 3px;
+  }
+  .edition94 .desk79 .board79 .footCanvas100 .layoutButton101 {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .edition94 .desk79 .board79 .actions100.activeTools102 i {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .actions100.activeTools102 {
+    justify-content: space-between;
+  }
+  .edition94 .desk79 .board79 .barEntry102 .insert101 .addRow101 > svg {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .barEntry102 .insert101 .newLine101 {
+    padding-inline: 6px;
+  }
+}
+/* Keep the connector and the insertion action on opposite sides of a short line. */
+.edition94 .free100 .task100.on100 .react-flow__handle .hintPort100 {
+  left: auto;
+  right: calc(100% + 5px);
+  pointer-events: none;
+}
+.edition94 .free100 .task100.can100 .dragDots100 {
+  opacity: 0.62;
+  left: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet101);
+}
+.edition94 .free100 .task100.can100:is(:hover, .on100) .dragDots100 {
+  opacity: 1;
+  color: var(--act101);
+}
+.edition94 .free100 .jobFace100 .dragDots100 > svg {
+  flex: none;
+  width: 11px;
+}
+
+/* An open phone inspector already contains the next-task action.
+   Reserve space for the canvas and keep the toolbar out of the card hit area. */
+@media (max-width: 760px) {
+  .edition94 .desk79.peek79 .board79 .barEntry102 {
+    display: none;
+  }
+  .edition94 .desk79.peek79:not(.tall79):has(.board79 .actions100) .inspector79:not(.trial81) {
+    height: min(50dvh, max(210px, calc(100% - 231px)));
+  }
+}
+@media (max-width: 379px) {
+  .edition94 .desk79 .board79 .pane79 .see98 span {
+    display: none;
+  }
+}

@@ -4,6 +4,7 @@ param (
     [Parameter(Mandatory)][ValidatePattern('^svc-[a-f0-9]{32}$')][string]$ServiceId,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_.-]{1,120}$')][string[]]$ActorId,
     [string[]]$FileReadPath = @(),
+    [string[]]$ReadPostPath = @(),
     [switch]$SessionOnly
 )
 
@@ -52,6 +53,18 @@ if ($FileReadPath.Count) {
         $paths += $path
     }
     $config.file_read_paths = $paths
+}
+# JSON query endpoints are independent of confirmed file uploads.
+if ($ReadPostPath.Count) {
+    $paths = @()
+    foreach ($path in $ReadPostPath) {
+        if ($path.Length -gt 2048 -or $path -cnotmatch '\A/[A-Za-z0-9_.~/-]+\z' -or
+            $path -match '//|/\.{1,2}(/|$)' -or $path -cin $paths -or $path -cin $FileReadPath) {
+            throw 'Use unique, fixed service-relative paths for read-only JSON POST queries.'
+        }
+        $paths += $path
+    }
+    $config.post_read_paths = $paths
 }
 $header = (Read-Host 'Auth header name (Authorization or X-API-Key), or Enter if none. Never type a key').Trim()
 if ($header) {

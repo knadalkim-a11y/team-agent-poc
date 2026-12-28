@@ -1,3 +1,6 @@
+import { AfterLookup104 } from '../tools/AfterLookup104.jsx'
+import { fromCall } from '../../domain/reviewRefs.js'
+import { definition101, places101, request101 } from '../tools/http101.js'
 import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { describeInputs } from '../tools/discovery.js'
@@ -40,7 +43,7 @@ import { cls, Btn, Select, IconBtn, Editable, SearchBox } from '../../shared/Con
 import { Results } from '../../shared/PreviewTable.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { keyOf, signature, trialPlan } from '../../domain/graph/connectionPlan.js'
-import { filterSample100, testRead } from './testRead.js'
+import { filterSample100, registrationTrial, testRead } from './testRead.js'
 import { same, clean, validateValue } from '../../domain/connections/inputs.js'
 
 export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
@@ -55,6 +58,8 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
         [
           o.name,
           o.service,
+          o.method,
+          definition101(o),
           o.purpose,
           ...o.fields.map((f) => f.label),
           ...o.inputs.map((f) => f.label),
@@ -73,7 +78,14 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
   return (
     <div className="picker">
       <div className="picker-top">
-        <h3>{node.name}</h3>
+        <div className="pickHead104">
+          <h3>{node.name}</h3>
+          {register && (
+            <Btn icon={Plus} onClick={register}>
+              새 API 등록
+            </Btn>
+          )}
+        </div>
         {forward ? (
           <p className="forward-from">
             <ArrowDownRight size={15} />
@@ -86,7 +98,7 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
             </p>
           )
         )}
-        <SearchBox label="API 또는 항목 검색" value={text} onChange={search} />
+        <SearchBox label="API, 주소, 입력 항목 검색" value={text} onChange={search} />
         <div className="horizontal">
           <Select
             label="서비스 선택"
@@ -105,12 +117,19 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
             <button key={op.id} onClick={() => choose(op)} title={op.name + ' 선택'}>
               <div className="pick-name">
                 <strong>{op.name}</strong>
-                <span>{op.service}</span>
+                {op.service && !/^https?:\/\//i.test(op.url) && <span>{op.service}</span>}
+                <span className="opMethod101" data-method={op.method}>
+                  {op.method}
+                </span>
                 {score(op) > 0 && <Check className="good" size={15} />}
               </div>
+              <code className="pickUrl101">{definition101(op)}</code>
               <div className="io-mini">
                 <span>입력</span>
-                <span>{op.inputs.map((f) => f.label).join(' · ') || '없음'}</span>
+                <span>
+                  {op.inputs.map((f) => (f.label || f.name) + (f.required ? '' : '(선택)')).join(' · ') ||
+                    '없음'}
+                </span>
                 <span>결과</span>
                 <span>
                   {op.fields
@@ -128,11 +147,6 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
         )}
       </div>
       <div className="picker-foot">
-        {register && (
-          <Btn icon={Plus} onClick={register}>
-            새 API 등록
-          </Btn>
-        )}
         {advanced && (
           <Btn className="flat" onClick={advanced}>
             변경 요청 설정
@@ -365,7 +379,7 @@ function LookupInput({
     <div className="lookup-param">
       <div className="horizontal param-label">
         <b>{name}</b>
-        {!p.required && <small>선택</small>}
+        <small className={p.required ? 'must101' : ''}>{p.required ? '필수' : '선택'}</small>
         <span className="fill" />
         <Select
           label={name + ' 입력 방식'}
@@ -382,6 +396,11 @@ function LookupInput({
         />
       </div>
       {onZero && <p className="input-note">앞 결과가 0건이면 이 API는 호출하지 않습니다.</p>}
+      <div className="fieldKey101">
+        <code>{p.wire_name || p.name}</code>
+        <span>{places101[p.in] || '주소 뒤'}</span>
+        {p.format === 'date' && <span>연-월-일</span>}
+      </div>
       {p.hint && <p className="input-note">{p.hint}</p>}
       {mode === 'common' ? (
         <div className={'origin83 ' + (picked?.all ? '' : 'warn83')}>
@@ -505,6 +524,15 @@ function LookupInput({
             write={(v) => write({ ...trial, [p.name]: v })}
             label={name + ' 시험값'}
           />
+          {p.example != null && p.example !== '' && (
+            <button
+              type="button"
+              className="trialExample101"
+              onClick={() => write({ ...trial, [p.name]: p.example })}
+            >
+              예시 {String(p.example)} 넣기
+            </button>
+          )}
           {mode === 'run' && direct && local && (
             <label className="initial100">
               <input
@@ -885,6 +913,19 @@ export function Lookup({
   const key = makeKey(node.id, link.id)
   const base = linksOf(node).find((l) => l.id === link.id)
   const old = model.results.get(key)
+  // This decision belongs to a job, never to the reusable HTTP tool.
+  const canChoose104 =
+    !!draft &&
+    !linksOf(node).length &&
+    readMethod(op) &&
+    !node.route?.judge &&
+    !node.confirmation_items?.length &&
+    !node.confirmation_note_required &&
+    !node.confirmation_notes &&
+    !node.review_source &&
+    !node.manual_outputs?.length
+  const [confirm104, setConfirm104] = useState(() => node.human_confirmation !== false)
+
   const [trial, setTrial] = useState(() => {
     if (old?.trial) return old.trial
     const seed = trialSeed?.current
@@ -893,7 +934,11 @@ export function Lookup({
     return Object.fromEntries(Object.entries(recent).filter(([name]) => link.inputs[name]?.input))
   })
   const [section, set] = useState('')
-  const [local, update] = useState(null)
+  const [local, update] = useState(() =>
+    !old && apiTest
+      ? registrationTrial({ seed: trialSeed?.current, op, link, trial, lookup: model.lookup })
+      : null,
+  )
   const [progress, count] = useState('')
   const mounted = useRef(false)
   const anchor = useRef()
@@ -1125,6 +1170,21 @@ export function Lookup({
         )}
       </div>
       <div className="lookup-inputs" inert={!!request.pending}>
+        <div className="operationUrl101">
+          <div>
+            <b data-method={op.method}>{op.method}</b>
+            <code>{definition101(op)}</code>
+          </div>
+          {preview?.length > 0 && (
+            <details>
+              <summary>시험 요청 보기{preview.length > 1 ? ' · 첫 번째 요청' : ''}</summary>
+              <code>{request101(op, preview[0].values, true).url}</code>
+              {op.inputs.some((v) => v.in === 'body') && (
+                <pre>{JSON.stringify(request101(op, preview[0].values, true).body, null, 2)}</pre>
+              )}
+            </details>
+          )}
+        </div>
         <div className="testBar86">
           <h3 className="lookupTitle85">보낼 값</h3>
           {canProbe && (
@@ -1274,7 +1334,15 @@ export function Lookup({
       </div>
       <div className="lookup-output">
         <div className="horizontal return-head">
-          <h3>{result ? (isolated ? '단독 시험 결과' : '조회 결과') : '가져올 결과'}</h3>
+          <h3>
+            {result
+              ? isolated
+                ? '단독 시험 결과'
+                : result.fromRegistration
+                  ? '등록할 때 받은 조회 결과'
+                  : '조회 결과'
+              : '가져올 결과'}
+          </h3>
           {result && !rescreen && result.requests?.length <= 1 && (
             <span className="return-num">
               {result.received !== result.count ? result.received + '건 중 ' : ''}
@@ -1412,16 +1480,14 @@ export function Lookup({
           !isolated &&
           existing &&
           procedure.steps
-            .filter(
-              (s) =>
-                s.node.review_source?.job_id === node.id &&
-                s.node.review_source.connection_id === link.id,
-            )
+            .filter((s) => fromCall(s.node, node.id, link.id))
             .map((s) => (
               <button type="button" key={s.key} className="nextQuery85" onClick={() => choose(s.key)}>
                 <Link2 size={15} />
                 <span>
-                  <small>{s.node.review_source.label || '조회 결과'} · 담당자에게 표시</small>
+                  <small>
+                    {fromCall(s.node, node.id, link.id).label || '조회 결과'} · 담당자에게 표시
+                  </small>
                   <b>
                     {s.no} {s.title}
                   </b>
@@ -1434,7 +1500,8 @@ export function Lookup({
         )}
       </div>
       {draft ? (
-        <div className="commit-bar">
+        <div className={'commit-bar' + (canChoose104 ? ' commit105' : '')}>
+          {canChoose104 && <AfterLookup104 {...{ confirm104, setConfirm104 }} compact />}
           <Btn small className="flat" onClick={cancel}>
             {base ? '변경 취소' : '취소'}
           </Btn>
@@ -1443,7 +1510,7 @@ export function Lookup({
             icon={Check}
             primary={!!result || !!details || !apiTest}
             disabled={!!problem || request.pending}
-            onClick={() => apply(result)}
+            onClick={() => apply(result, canChoose104 ? confirm104 : undefined, trial)}
           >
             {base ? '변경 적용' : '작업에 연결'}
           </Btn>

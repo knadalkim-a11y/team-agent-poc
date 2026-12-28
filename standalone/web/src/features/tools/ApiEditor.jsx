@@ -1,3 +1,4 @@
+import Http101 from './Http101.jsx'
 import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
 import { prepare, saveOperation } from './registration.js'
@@ -127,6 +128,7 @@ export default function ApiEditor({
   )
   const [selecting, select] = useState(false)
   const [other, setOther] = useState(false)
+  const [relative, useRelativeForm] = useState(false)
   const [example, inspectLocal] = useState(null)
   const [values, input] = useState(current?.test_values || {})
   const [result, show] = useState(null)
@@ -281,6 +283,53 @@ export default function ApiEditor({
             locks.dirty = false
             update({ ...blank, service_id: form.service_id })
           }
+        }}
+      />
+    )
+  }
+  if (!other && !relative && !testing && (!current || current?.http101)) {
+    return (
+      <Http101
+        {...{
+          current,
+          action,
+          request,
+          locks,
+          catalog,
+          bridge,
+          onRegistered,
+          replaceAction,
+          close,
+          context,
+          confirm,
+          saved,
+          done,
+          advanced,
+          groups,
+        }}
+        relative={async () => {
+          if (
+            locks.pending ||
+            (locks.dirty &&
+              !(await confirm(
+                '서비스 경로 등록으로 이동할까요?',
+                '작성 중인 HTTP 설정은 사라집니다.',
+                '이동',
+              )))
+          )
+            return
+          locks.dirty = false
+          request.setError('')
+          useRelativeForm(true)
+        }}
+        file={(op) => {
+          setOther('workbook')
+          open({
+            ...op,
+            method: 'POST',
+            inputs: [{ name: 'files', label: '분석할 파일', in: 'file', type: 'array', required: true }],
+          })
+          update((prev) => ({ ...prev, origin101: op.origin101 }))
         }}
       />
     )

@@ -1,3 +1,4 @@
+import { reviewSources, apiRef, fromCall, describes } from '../../domain/reviewRefs.js'
 import { graphChecks } from '../../domain/graph/actions.js'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
@@ -127,9 +128,7 @@ export function PathContext({ proc, job, selected, pick }) {
   )
   const outgoing = job.targets.filter((x) => x.to === destination)
   const plan = routes.flatMap((o) => o.transfers || [])
-  const handed = destination?.review_source?.job_id === job.id && destination.review_source
-  const sourceApi =
-    handed && (job.uses || [job]).find((x) => x.api?.connection_id === handed.connection_id)?.op?.name
+  const sent = reviewSources(destination).filter((r) => r.job_id === job.id)
   const data = selected.pane === 'data'
   const Symbol = data ? Link2 : GitBranch
   return (
@@ -147,20 +146,25 @@ export function PathContext({ proc, job, selected, pick }) {
       <div className="pathDetail82">
         {data ? (
           <>
-            {handed && (
-              <p className="outcome86">
-                {sourceApi && <small>{sourceApi}에서 받은 값</small>}
-                <strong>{handed.label || '조회 결과'}</strong> · {destination?.name} 담당자에게 표시
-                {handed.whenMissing && (
-                  <small className="explain86">
-                    {handed.whenMissing === 'note'
-                      ? '결과가 없으면 확인 메모를 작성합니다.'
-                      : '결과가 있는 경로에서만 표시합니다.'}
-                  </small>
-                )}
-              </p>
-            )}
-            {!outgoing.length && !handed && (
+            {sent.map((handed) => {
+              const sourceApi = (job.uses || [job]).find(
+                (x) => x.api?.connection_id === handed.connection_id,
+              )?.op?.name
+              return (
+                <p className="outcome86" key={apiRef(handed)}>
+                  {sourceApi && <small>{sourceApi}에서 받은 값</small>}
+                  <strong>{handed.label || '조회 결과'}</strong> · {destination?.name} 담당자에게 표시
+                  {handed.whenMissing && (
+                    <small className="explain86">
+                      {handed.whenMissing === 'note'
+                        ? '결과가 없으면 확인 메모를 작성합니다.'
+                        : '결과가 있는 경로에서만 표시합니다.'}
+                    </small>
+                  )}
+                </p>
+              )
+            })}
+            {!outgoing.length && !sent.length && (
               <p>앞 작업의 조회 결과를 보내지 않고 다음 작업으로 이동합니다.</p>
             )}
             {outgoing.map((e, i) => (
@@ -213,12 +217,10 @@ export function PathContext({ proc, job, selected, pick }) {
 export function UsageLabels({ call, path, proc }) {
   const { match, filter, uses } = routedUsage(call, path)
   const reviews =
-    proc?.jobs?.filter(
-      (j) =>
-        j.review_source?.job_id === (call.ownerId || call.id) &&
-        j.review_source.connection_id === call.api.connection_id &&
-        (!j.review_source.field || j.review_source.field === path),
-    ) || []
+    proc?.jobs?.filter((j) => {
+      const r = fromCall(j, call.ownerId || call.id, call.api.connection_id)
+      return r && describes(r, path)
+    }) || []
   return (
     <>
       {match.length > 0 && (

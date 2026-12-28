@@ -30,7 +30,7 @@ export function selectedFor(run, target, ref, live) {
   )
   const r = run.definition.nodes[ref.job_id]?.route
   const condition = rule && r?.connection_id === c?.id && !r.judge ? r.rules[rule.rule - 1] : null
-  return rowSelection(c, condition)
+  return rowSelection(c, condition, rule?.matched_rows)
 }
 export function planForRun(run, node, ops, only) {
   if (run.path?.current !== node.id || run.jobs[node.id]?.status === 'waiting_confirmation') return []
@@ -81,7 +81,7 @@ export function planForRun(run, node, ops, only) {
 }
 
 export function sampleScope(c, rule, link) {
-  if (!c?.op?.example) return null
+  if (!c?.op?.example || (rule?.rhs && rule.rhs.kind !== 'row')) return null
   try {
     const rows = rowsFromExample(c.op)
     const all = {

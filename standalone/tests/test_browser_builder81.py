@@ -107,8 +107,14 @@ def test_graph_edit_route_and_one_api_only(app, provider):
         board.locator('.edgeChip100[data-from100=lookup][data-to100=record] [data-port="other"]')
     ).to_have_count(1)
     button(page, "실행 취소")
+    button(page, "화면에 맞추기", ".footCanvas100")
     board.locator("[data-taskid100=normal][data-port100=new]").click()
-    board.locator('[data-target="lookup"] .nodeHeader79').click()
+    # Keyboard focus reveals the target when the connection inspector
+    # has panned the first card above the visible canvas.
+    origin = board.locator('[data-target="lookup"] .nodeHeader79')
+    origin.focus()
+    expect(origin).to_be_in_viewport()
+    origin.click()
     expect(page.locator(".toast100")).to_contain_text("순환")
     button(page, "화면에 맞추기", ".footCanvas100")
     board.locator(".join100").click()
@@ -208,19 +214,28 @@ def test_review_only_result_in_draft_and_run(app, provider):
     del nodes["action"], nodes["collect"]
     key = edit(page, definition)
     page.locator('[data-target="review"] .nodeHeader79').click()
-    page.locator(".targetFold86 summary").click()
-    page.get_by_label("함께 볼 이전 결과").select_option(label="1.1 설비 상태 조회")
-    expect(page.locator('[data-target="review"]')).to_contain_text("1.1 결과")
+    page.get_by_label("1.1 설비 상태 조회 · 진동값 표시").uncheck()
+    expect(page.locator('[data-target="review"]')).to_contain_text("1.1 설비 상태 조회")
+    expect(page.locator('[data-target="review"]')).to_contain_text("가동 상태 · 설비 ID")
     page.locator(".toolbar79 .simulate80").click()
     button(page, "전체 절차 시험", ".trial81")
-    expect(page.locator(".reviewSource81")).to_contain_text("함께 볼 이전 결과")
+    facts = page.locator(".trial81 .results104")
+    expect(facts).to_contain_text("설비 ID")
+    expect(facts).to_contain_text("가동 상태")
+    expect(facts).not_to_contain_text("진동값")
     button(page, "확인 완료", ".trial81")
     button(page, "편집으로 돌아가기", ".trial81")
     assert not hits
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     saved = inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["review"]
-    assert saved["review_source"] == dict(job_id="lookup", connection_id="state")
+    assert saved["review_source"] == dict(
+        job_id="lookup",
+        connection_id="state",
+        columns=["state", "eqId"],
+        whenMissing="skip",
+        label="가동 상태 외 1개",
+    )
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
     manual_session(page)
@@ -228,7 +243,8 @@ def test_review_only_result_in_draft_and_run(app, provider):
     page.locator(".runtime81 .stage81").first.click()
     button(page, "이 단계만 수행", ".aFoot")
     button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
-    expect(page.locator(".reviewSource81")).to_contain_text("EQ-0007")
+    expect(page.locator(".liveDetail81 .received86")).to_have_count(2)
+    expect(page.locator(".liveDetail81 .received86").last).to_contain_text("EQ-0007")
     screenshot(page, "builder81-review")
     end_selected(page, "직접 가동 상태 확인", manual=True)
     assert hits == ["/ems/state?eqId=EQ-0007"]

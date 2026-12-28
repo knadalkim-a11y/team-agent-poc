@@ -313,7 +313,8 @@ def register_tools(page, service, base):
         ),
     ]
     for name, path, desc, label, key, output, result in apis:
-        button(page, "API 등록", ".bar")
+        button(page, "HTTP 도구 등록", ".bar")
+        button(page, "서비스 경로로 등록", ".reg-bar")
         page.locator(".other87 summary").click()
         button(page, "상세 명세", ".other87")
         field(page, "API 이름", name)
@@ -338,7 +339,7 @@ def register_tools(page, service, base):
 def author(page, apis):
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
     field(page, "절차 이름", PROCEDURE)
@@ -599,7 +600,7 @@ def test_use_a_registered_provider_in_a_new_gsop(app, prompt):
     login(page, ADMIN, server.password)
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
     field(page, "절차 이름", "라인별 설비 운전 상태")
@@ -760,10 +761,10 @@ def test_people_permissions_first_login_and_two_tabs(app):
     assert inspect(page, "graph")["managed_systems"] == ["EMS"]
     expect(page.get_by_role("button", name="관리 설정")).to_have_count(0)
     space(page, "tools")
-    expect(page.get_by_role("button", name="API 등록")).to_have_count(0)
+    expect(page.get_by_role("button", name="HTTP 도구 등록")).to_have_count(0)
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     field(page, "절차 이름", "설비 일상점검")
     # Cancelling browser navigation must leave the editor and text intact.
     page.once("dialog", lambda d: d.dismiss())
@@ -795,7 +796,7 @@ def test_navigation_search_and_graph_controls(app):
     login(page, ADMIN, server.password)
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
     field(page, "절차 이름", "설비 일상점검")
@@ -1278,7 +1279,7 @@ def test_author_review_and_confirm_in_browser(app, monkeypatch):
         login(page, ADMIN, server.password)
         space(page, "guide")
         procedure_action(page, "절차 등록")
-        button(page, "목록으로 입력", ".startPad100")
+        button(page, "목록으로 입력", ".onboard101")
         page.get_by_label("시스템", exact=True).select_option("EMS")
         button(page, "일괄 작성")
         field(page, "절차 이름", "지그 점검 보고서")
@@ -1321,7 +1322,7 @@ def test_task_connections_and_personal_confirmation(app):
         names = register_tools(page, service, base)
         space(page, "guide")
         procedure_action(page, "절차 등록")
-        button(page, "목록으로 입력", ".startPad100")
+        button(page, "목록으로 입력", ".onboard101")
         page.get_by_label("시스템", exact=True).select_option("EMS")
         button(page, "일괄 작성")
         field(page, "절차 이름", "검사 지그 예방 점검")
@@ -1450,7 +1451,7 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
         expect(page.locator(".rail")).to_be_visible()
         expect(page.locator(".u71-scope")).to_contain_text("EMS")
         procedure_action(page, "절차 등록")
-        button(page, "목록으로 입력", ".startPad100")
+        button(page, "목록으로 입력", ".onboard101")
         button(page, "일괄 작성")
         field(page, "절차 이름", "설비 조치 검토")
         field(page, "작업 목록", "[점검]\n설비 확인\n알람 대조\n[후속 조치]\n교대조 기록")
@@ -1473,6 +1474,7 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
             page.locator(".u71-card").nth(i).click()
             button(page, "API 연결", ".c71-panel")
             button(page, "새 API 등록", "dialog")
+            button(page, "서비스 경로로 등록", ".reg-bar")
             page.locator(".other87 summary").click()
             button(page, "상세 명세", ".other87")
             field(page, "API 이름", name)
@@ -1672,7 +1674,8 @@ def register_plant(page, *, in_task=False, devices=False):
         doc["paths"]["/devices"] = doc["paths"].pop("/equipment")
         doc["paths"]["/devices"]["get"]["summary"] = "설비 목록 조회"
     if not in_task:
-        button(page, "API 등록", ".bar")
+        button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
     )
@@ -1753,7 +1756,7 @@ def downstream_apis(page, service):
 def start_76(page):
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "정비 설비 인계")
     field(page, "1단계 이름", "정비 대상 확인")
@@ -1840,6 +1843,7 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     expect(page.locator(".mapBar79")).to_contain_text(f"시험 조회 {count + 3}회")
     screenshot(page, "live-units-" + str(count))
     # Editing a run-time trial value invalidates the entire downstream preview, not the saved wiring.
+    button(page, "API 펼치기")
     button(page, "API 접기")
     button(page, "API 펼치기")
     api = page.locator(".nodeApi91 .inspect91")
@@ -1904,7 +1908,8 @@ def test_manual_registration_detects_and_pins_selected_columns(app, provider):
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     screenshot(page, "live-register")
     field(page, "API 이름", "설비별 조회")
     field(page, "요청 경로", "/equipment")
@@ -1948,7 +1953,7 @@ def connect_plant_from_task(app, provider):
     open_76(page, server, base)
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "설비 인계 준비")
     field(page, "1단계 이름", "설비 상태 파악")
@@ -1960,11 +1965,11 @@ def connect_plant_from_task(app, provider):
     button(page, "API 연결", ".write-options")
     expect(page.locator(".mapInner79 .chosen79")).to_contain_text("결과 필요")
     screenshot(page, "live-choose")
-    button(page, "새 API 등록", ".picker-foot")
+    button(page, "새 API 등록", ".pickHead104")
     register_plant(page, in_task=True)
     button(page, "시험 조회", ".register-work")
     button(page, "목록에 등록", ".register-work")
-    button(page, "이 작업에 연결", ".register-work")
+    button(page, "이 작업 연결 설정", ".register-work")
     expect(page.locator(".inspector79")).to_contain_text("공장별 정비 설비 조회")
     expect(page.get_by_label("공장 시험값", exact=True)).to_have_value("P01")
     page.get_by_label("공장 시험값", exact=True).select_option("P02")
@@ -2014,7 +2019,7 @@ def test_gap_can_be_saved_but_must_be_covered_before_publication(app, provider):
     open_76(page, server, base)
     space(page, "guide")
     procedure_action(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "작업자 연락망 확인")
     field(page, "1.1 작업", "연락처 확인")
@@ -2044,7 +2049,8 @@ def test_table_only_infers_columns_and_a_write_is_never_sent_by_a_trial(app, pro
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     button(page, "표 붙여넣기")
     field(page, "열 이름과 시험용 행", "eqId\towner\nEX-001\t합성 인물")
     screenshot(page, "live-sheet")
@@ -2071,7 +2077,8 @@ def test_first_service_setup_keeps_target_on_operator_pc(app):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     field(page, "서비스 이름", "보전 시스템")
     button(page, "서비스 등록")
     page.locator(".connectionHelp summary").click()

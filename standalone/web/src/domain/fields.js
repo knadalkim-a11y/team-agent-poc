@@ -1,9 +1,14 @@
+import { hasResult, reviewSources } from './reviewRefs.js'
 import { sensitive } from './dataflow/wires.js'
 
 // Deliberately display references only. They never participate in scheduling, API requests,
 // or a decision. Evaluate them against the current run or a saved attempt, never a prior run.
 export const optionalSource = (source) => source?.whenMissing === 'skip' || source?.whenMissing === 'note'
 export function displayRows(rows, source) {
+  if (Array.isArray(source?.columns) && source.columns.length)
+    return (rows || [])
+      .filter((r) => source.columns.some((k) => r?.[k] != null && r[k] !== ''))
+      .map((r) => Object.fromEntries(source.columns.map((k) => [k, r[k]])))
   if (!source?.field) return rows || []
   return (rows || [])
     .filter(
@@ -41,7 +46,22 @@ export function readSourceRows(run, source, item) {
   return { result, rows, id }
 }
 export const needsFallback = (run, node) =>
-  node?.review_source?.whenMissing === 'note' && !readSourceRows(run, node.review_source).rows?.length
+  reviewSources(node).some((ref) => {
+    if (ref.whenMissing !== 'note') return false
+    const data = readSourceRows(run, ref)
+    if (!data.result || (data.result.status && data.result.status !== 'succeeded')) return true
+    const match = run.path?.receipts?.find(
+      (r) => r.attempt_id === data.id && r.to === node.id,
+    )?.matched_rows
+    const all = data.result.items.map((x) => x.row ?? x)
+    const rows =
+      match?.connection_id === ref.connection_id && match.total === all.length
+        ? match.indices.map((i) => all[i])
+        : all
+    if (!Array.isArray(ref.columns) && !node.confirmation_items?.some((item) => item.basis))
+      return !displayRows(rows, ref).length
+    return !hasResult(rows, ref)
+  })
 export const gapText = (source) =>
   source?.whenMissing === 'note'
     ? '이 경로에는 전달된 값이 없습니다. 확인한 내용을 메모로 남기세요.'

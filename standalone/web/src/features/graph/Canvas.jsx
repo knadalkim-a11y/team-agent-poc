@@ -266,7 +266,7 @@ function MapToolbar({ tracker, openList, toggleList, highlight }) {
   return (
     <header className={cx('pane79', showStage && 'tracking92')}>
       <TreeButton />
-      <h2>작업 흐름</h2>
+      <h2>GSOP 작업 흐름</h2>
       {showStage && (
         <span
           className="nowStage92"

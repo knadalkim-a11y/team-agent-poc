@@ -396,7 +396,7 @@ def create_app(
             services = [
                 {
                     **dict(row),
-                    "configured": row["id"] in training.SERVICES
+                    "configured": row["id"] in (*training.SERVICES, training.PRACTICE_SERVICE)
                     or isinstance(registry, dict)
                     and isinstance(registry.get(row["id"]), dict)
                     and bool(registry[row["id"]].get("base_url")),

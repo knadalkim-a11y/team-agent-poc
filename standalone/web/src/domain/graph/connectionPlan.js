@@ -3,6 +3,7 @@ import { newId, blank, outline } from './actions.js'
 import { appendWork } from './editConnections.js'
 import {
   makeKey,
+  typed,
   pin,
   linksOf,
   outputFields,
@@ -119,8 +120,13 @@ export function signature(link, lookup, trial = {}) {
 export function plan(jobs, ops, records) {
   const calls = new Map(),
     results = new Map()
+  const inputs = Object.create(null)
   const byId = new Map(jobs.map((j) => [j.node.id, j.node]))
-  const lookup = (ref, target) => forLink(results.get(keyOf(ref)), byId.get(ref.job_id), target, ref)
+  const lookup = (ref, target) =>
+    forLink(results.get(keyOf(ref)), byId.get(ref.job_id), target, ref, {
+      rows: (r) => results.get(keyOf(r))?.items?.map((i) => i.row),
+      inputs,
+    })
   let count = 0,
     uses = 0
   for (const step of jobs) {
@@ -132,6 +138,14 @@ export function plan(jobs, ops, records) {
         record && record.signature === signature(l, (ref) => lookup(ref, step.node.id), record.trial)
       const result = valid ? record : null
       if (result) {
+        // Trial arguments are indexed by HTTP parameter, while a branch
+        // references the stable GSOP input. Ignore stale or unrelated trials.
+        for (const arg of op?.inputs || []) {
+          const id = l.inputs?.[arg.name]?.input
+          if (id && arg.in !== 'file' && Object.hasOwn(record.trial || {}, arg.name)) {
+            inputs[id] = typed(record.trial[arg.name], arg.type)
+          }
+        }
         results.set(key, result)
         count += result.requests.length
       }

@@ -42,6 +42,12 @@ import './features/canvas100/map98.css'
 import './features/canvas100/graphPanel98.css'
 import './features/canvas100/unified99.css'
 import './features/canvas100/builder100.css'
+import './features/canvas100/sheet101.css'
+import './features/canvas100/http101.css'
+import './features/canvas100/workflow102.css'
+import './features/canvas100/review103.css'
+import './features/canvas100/review104.css'
+import './features/canvas100/compose105.css'
 
 const loadWorkspace = () => import('./app/Workspace.jsx')
 type State = { user: null } | Session

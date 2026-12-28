@@ -1,3 +1,4 @@
+import { reviewSources, apiRef } from '../../domain/reviewRefs.js'
 import { AssignedValue } from '../../shared/RunTarget.jsx'
 import { taskReview, decisionState, reviewReminder, choices } from '../../domain/execution/taskReview.js'
 import { JobProof } from '../../shared/dataflow/Outcome.jsx'
@@ -150,6 +151,27 @@ function Evidence({ attempt, run, pick, all, item, choose, actor, recheck, activ
   )
 }
 function ReviewSource({ run, source, item, pick }) {
+  if (source.columns?.length) {
+    const data = run.attempts?.find(
+      (a) =>
+        a.job_id === source.job_id &&
+        a.id ===
+          (item?.snapshot?.prerequisite_sources?.[source.job_id]?.attempt_id ||
+            (!item && run.jobs[source.job_id]?.current_attempt)),
+    )
+    const labels =
+      data?.result?.connections?.find((c) => c.id === source.connection_id)?.field_labels || {}
+    return source.columns.map((field) => (
+      <AssignedValue
+        key={field}
+        {...{
+          run,
+          item,
+          source: { ...source, columns: undefined, field, label: labels[field] || field },
+        }}
+      />
+    ))
+  }
   if (source.field) return <AssignedValue {...{ run, source, item }} />
 
   const saved = item?.snapshot?.prerequisite_sources?.[source.job_id]
@@ -719,9 +741,11 @@ export default function Task({
               })}
             </div>
           )}
-          {node.review_source && job.status !== 'excluded' && (
-            <ReviewSource run={run} source={node.review_source} item={item} pick={pick} />
-          )}
+          {node.review_source &&
+            job.status !== 'excluded' &&
+            reviewSources(node).map((source) => (
+              <ReviewSource key={apiRef(source)} {...{ run, source, item, pick }} />
+            ))}
           {linked.length > 0 && (
             <details
               className="u71-runinfo chain83"

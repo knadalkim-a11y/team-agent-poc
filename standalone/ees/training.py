@@ -406,8 +406,66 @@ def read(operation, arguments):
         raise WorkflowError("api_input_type", "API의 입력 형식과 선택할 수 있는 값을 확인해 주세요.") from None
 
 
+# Reserved contracts use only deliberately supplied, synthetic data. They
+# cannot be redirected into a service holding operator credentials.
+PRACTICE_SERVICE = "svc-ees-practice-v1"
+PRACTICE_PREFIX = "api-ees-sample-"
+LESSONS = {
+    "http://ems.example.test:8080/api/equipment/status": ("GET", "status"),
+    "http://ems.example.test:8080/api/equipment/{eqId}/alarms": ("GET", "alarms"),
+    "http://ems.example.test:8080/api/maintenance/search": ("POST", "history"),
+}
+
+
+def practice(operation):
+    return operation.get("service_id") == PRACTICE_SERVICE and operation.get("id", "").startswith(PRACTICE_PREFIX)
+
+
+def lesson(operation):
+    method, title = LESSONS.get(operation["url"], (None, ""))
+    return title if operation["method"] == method else ""
+
+
+def practice_response(operation, arguments):
+    kind = lesson(operation)
+    if not kind:
+        return operation["example"]
+    params = {p.get("lessonKey102", p["name"]): arguments.get(p["name"]) for p in operation["inputs"]}
+    eq = str(params.get("eqId") or "").upper()
+    if eq == "EQ-0000":
+        return []
+    normal = eq in ("EQ-0001", "EQ-0002")
+    if kind == "status":
+        if params.get("line") and str(params["line"]).upper() != ("B" if normal else "A"):
+            return []
+        return {
+            "eqId": eq,
+            "state": "정상" if normal else "이상",
+            "alarmCode": "없음" if normal else "E104",
+            "vibration": 2.6 if normal else 18.3,
+        }
+    if kind == "alarms":
+        items = [
+            {"date": "2026-04-08", "alarmCode": "E104", "message": "진동 허용치 초과"},
+            {"date": "2026-04-07", "alarmCode": "E205", "message": "전원 점검 필요"},
+        ]
+        return {"items": [] if normal else [x for x in items if x["date"] >= str(params.get("from") or "")]}
+    code = str(params.get("alarmCode") or "").upper()
+    jobs = [
+        {"eqId": eq, "date": "2026-04-08", "alarmCode": "E104", "action": "진동 센서 고정", "team": "설비 보전"},
+        {
+            "eqId": eq,
+            "date": "2026-04-01",
+            "alarmCode": "E205",
+            "action": "전원 케이블 교체",
+            "team": "전기 보전",
+        },
+    ]
+    return {"items": [job for job in jobs if not code or code == job["alarmCode"]]}
+
+
 def local_operation(operation):
-    return workbooks.registered(operation) or bool(provider_for(operation))
+    return practice(operation) or workbooks.registered(operation) or bool(provider_for(operation))
 
 
 def data_sources(definition):
@@ -423,13 +481,16 @@ def data_sources(definition):
             if isinstance(link, dict) and isinstance(link.get("operation_id"), str):
                 sources.add(
                     "local"
-                    if link["operation_id"] in OPERATIONS or link["operation_id"].startswith(workbooks.PREFIX)
+                    if link["operation_id"] in OPERATIONS
+                    or link["operation_id"].startswith((workbooks.PREFIX, PRACTICE_PREFIX))
                     else "external"
                 )
     return sources
 
 
 def catalog_properties(operation):
+    if practice(operation):
+        return {"local": True, "lesson101": lesson(operation), "test_values": {}}
     if workbooks.registered(operation):
         return {
             "local": True,

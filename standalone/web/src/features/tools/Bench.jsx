@@ -1,4 +1,5 @@
 import { testWorkbook } from '../../shared/fileExchange99.js'
+import { places101 } from './http101.js'
 import React, { useState, useRef, useLayoutEffect } from 'react'
 import {
   ArrowRight,
@@ -271,7 +272,7 @@ export default function Bench({ op, trial, setTrial, allowed }) {
   }
   return (
     <>
-      <Method op={op} args={displayed?.args || (initial && allowed ? values : {})} />
+      <Method op={op} args={allowed ? values : {}} />
       <div className="io88" ref={wrap}>
         <section className="input88" aria-label="보낼 값">
           <header>
@@ -290,7 +291,16 @@ export default function Bench({ op, trial, setTrial, allowed }) {
                   onChange={(v) => input(p.name, v)}
                   label={(p.label || p.name) + ' 시험값'}
                 />
+                <div className="paramHint101">
+                  <code>{p.wire_name || p.name}</code> · {places101[p.in] || '입력값'}
+                  {p.format === 'date' ? ' · 연-월-일' : ''}
+                </div>
                 {p.hint && <small>{p.hint}</small>}
+                {p.example && (
+                  <button type="button" className="sample101" onClick={() => input(p.name, p.example)}>
+                    예시 {p.example}
+                  </button>
+                )}
                 {!!preset.length && op.inputs[0] === p && (
                   <div className="samples88">
                     <span>예시</span>

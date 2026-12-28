@@ -1,11 +1,17 @@
-import { compare } from './routing.js'
-export function rowSelection(result, rule) {
+import { evaluateRule } from './operands105.js'
+export function rowSelection(result, rule, receipt) {
   if (!result) return null
   const { items = [] } = result
-  const matching =
+  const positions =
     rule?.field && rule.field !== '@verdict'
-      ? items.filter((i) => compare(i.row[rule.field], rule))
+      ? (receipt?.indices ??
+        evaluateRule(
+          items.map((i) => i.row),
+          rule,
+        ).indices)
       : null
+  const selected = positions && new Set(positions)
+  const matching = selected ? items.filter((_, i) => selected.has(i)) : null
   const eachOnly = !!(matching && rule?.onlyMatches)
   const keep = eachOnly ? matching : items
   return {
@@ -26,7 +32,7 @@ export function rowSelection(result, rule) {
 
 // A branch's selection affects only inputs on its direct destination.
 // The original response and uses outside the edge stay intact.
-export function forLink(record, source, target, ref) {
+export function forLink(record, source, target, ref, env) {
   const route = source?.route
   if (
     !record ||
@@ -37,13 +43,24 @@ export function forLink(record, source, target, ref) {
     route.connection_id !== ref.connection_id
   )
     return record
-  const eligible = route.rules.find((rule) => {
-    const rows = record.items
-    const values = rule.field ? rows.map((i) => i.row[rule.field]) : [rows.length]
-    return (
-      !!rows.length && values[rule.match === 'all' ? 'every' : 'some']((value) => compare(value, rule))
+  let eligible, receipt
+  for (const rule of route.rules) {
+    if (!record.items.length) break
+    const hit = evaluateRule(
+      record.items.map((i) => i.row),
+      rule,
+      env,
     )
-  })
+    if (hit.problem) return null
+    if (hit.matches) {
+      eligible = rule
+      receipt = hit
+      break
+    }
+  }
   if (!eligible || eligible.to !== target || !eligible.field) return record
-  return { ...rowSelection(record, eligible), stamp: JSON.stringify([record.stamp, eligible]) }
+  return {
+    ...rowSelection(record, eligible, receipt),
+    stamp: JSON.stringify([record.stamp, eligible, receipt.indices]),
+  }
 }

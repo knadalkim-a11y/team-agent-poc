@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import training
 from .engine.authoring import WorkflowError, _fail, _hash, _now, _value
 from .engine.definition import _dump, _id, _public
+from .engine.reviews import item_basis
 
 _MAX_ACTIVE_CRITERIA = 100
 _MAX_ACTIVE_CHARS = 4_000_000
@@ -94,12 +95,42 @@ class Checkpoint(Strict):
     title: str
 
 
-class Review(Strict):
+class ReviewSource(Strict):
     job_id: Key
     connection_id: Key
     field: str | None = None
     label: str | None = None
     whenMissing: Literal["skip", "note"] | None = None
+    columns: list[Key] | None = None
+
+
+class Review(ReviewSource):
+    additional: list[ReviewSource] | None = Field(default=None, max_length=99)
+
+
+class ContextInput(Strict):
+    job_id: Key
+    input: Key
+
+
+class CheckField(Strict):
+    job_id: Key
+    connection_id: Key
+    field: Key
+
+
+class CheckBasis(Strict):
+    id: Key
+    sources: list[CheckField]
+
+
+class ReviewOptions(Strict):
+    guide: str
+    draft: bool
+    hidden: bool
+    caption: str
+    input: ContextInput | None
+    basis: list[CheckBasis]
 
 
 class Confirmation(Strict):
@@ -111,6 +142,7 @@ class Confirmation(Strict):
     judge: bool
     checks: list[list[str]]
     review: Review | None
+    reviewOptions: ReviewOptions | None = None
 
 
 class Binding(Strict):
@@ -297,6 +329,27 @@ def _check_scope(spec, definition):
         _reject()
     if any(step.to != following for step, following in zip(spec.path, order[1:], strict=False)):
         _reject()
+    for checkpoint in spec.human:
+        node = jobs[checkpoint.job]
+        reference = checkpoint.review
+        if (reference.model_dump(exclude_unset=True) if reference else None) != node.get("review_source"):
+            _reject()
+        options = checkpoint.reviewOptions
+        # Older 96 criteria have no options. A new assertion may copy only
+        # the published or draft configuration, never a person's response.
+        if options and options.model_dump() != {
+            "guide": node.get("confirmation_notes", ""),
+            "draft": bool(node.get("review_draft")),
+            "hidden": bool(node.get("review_hidden")),
+            "caption": node.get("review_caption", ""),
+            "input": node.get("context_input"),
+            "basis": [
+                {"id": c["id"], "sources": item_basis(c)}
+                for c in node.get("confirmation_items", [])
+                if c.get("basis")
+            ],
+        }:
+            _reject()
     links = {(job, c["id"]): c for job in reached for c in jobs[job].get("api_connections") or []}
     calls = [(item.job, call) for item in spec.path for call in item.calls]
     if (

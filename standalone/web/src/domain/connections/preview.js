@@ -2,15 +2,20 @@ import { linksOf, pin, connName, screened, readMethod } from './plan.js'
 
 // Never call an endpoint from the editor. Preview only examples with explicit,
 // reproducible input semantics. Omit a count when a runtime value is missing.
-const read = (row, key) => {
+const read = (row, key, keepMissing = false) => {
   if (!key) return row
   for (const part of key.split('.')) {
-    if (!row || !Object.hasOwn(row, part)) throw Error()
+    if (!row || !Object.hasOwn(row, part)) {
+      if (keepMissing) return undefined
+      throw Error()
+    }
     row = row[part]
   }
   return row
 }
-export function rowsFromExample(op) {
+// For authoring only, a missing leaf can stay blank in its original row
+// so the branch validator can point to it. A missing list path still fails.
+export function rowsFromExample(op, { keepMissing = false } = {}) {
   if (op.example == null) throw Error()
   const path = op.result_path || ''
   let list = [{ row: op.example, parents: new Map() }],
@@ -37,10 +42,10 @@ export function rowsFromExample(op) {
     Object.fromEntries(
       op.fields.map((f) => {
         const p = f.path.lastIndexOf('[]')
-        if (p === -1) return [f.path, f.root_value ? row : read(row, f.path)]
+        if (p === -1) return [f.path, f.root_value ? row : read(row, f.path, keepMissing)]
         const owner = f.path.slice(0, p + 2)
         if (!parents.has(owner)) throw Error()
-        return [f.path, read(parents.get(owner), f.path.slice(p + 3))]
+        return [f.path, read(parents.get(owner), f.path.slice(p + 3), keepMissing)]
       }),
     ),
   )

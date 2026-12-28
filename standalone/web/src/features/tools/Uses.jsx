@@ -1,3 +1,4 @@
+import { fromCall } from '../../domain/reviewRefs.js'
 import { useLoad } from '../../shared/ActionUI.jsx'
 import { linksOf, screened } from '../../domain/connections/plan.js'
 import { decide, outcomeTitle, project } from '../../domain/graph/routing.js'
@@ -45,11 +46,8 @@ export function usageText({ job, proc }, suggestion) {
     })
   }
   for (const s of send) messages.push({ kind: 'send', text: s })
-  const human = proc.jobs.find(
-    (x) =>
-      x.review_source?.job_id === stageJob.id && x.review_source?.connection_id === job.api.connection_id,
-  )
-  if (human) messages.push({ kind: 'check', text: '담당자 확인 → ' + human.name })
+  for (const human of proc.jobs.filter((x) => fromCall(x, stageJob.id, job.api.connection_id)))
+    messages.push({ kind: 'check', text: '담당자 확인 → ' + human.name })
   if (!messages.length)
     messages.push({
       kind: 'check',

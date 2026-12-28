@@ -8,7 +8,7 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import attachments, connections, routing, tables
+from . import attachments, connections, reviews, routing, tables
 from .api_binding import binding_shape
 from .authoring import WorkflowError
 from .definition import CATEGORIES, SECRET_KEYS, SYSTEMS, _id, _result_bindings, tool_connection_required
@@ -40,15 +40,20 @@ BLOCKS = (
 def _order_edges(definition, job_id, conditions):
     gate = connections.gate_before(definition, job_id, conditions)
     edges = {gate} if gate else set()
-    ref = definition["nodes"][job_id].get("review_source")
-    origin = ref.get("job_id") if isinstance(ref, dict) else None
-    if (
-        isinstance(origin, str)
-        and origin != job_id
-        and origin in definition["nodes"]
-        and not ref.get("whenMissing")
-    ):
-        edges.add(origin)
+    node = definition["nodes"][job_id]
+    for ref in reviews.review_sources(node):
+        origin = ref.get("job_id")
+        if (
+            isinstance(origin, str)
+            and origin != job_id
+            and origin in definition["nodes"]
+            and not ref.get("whenMissing")
+        ):
+            edges.add(origin)
+    for ref in routing.operands(node):
+        origin = ref.get("job_id")
+        if isinstance(origin, str) and origin != job_id and origin in definition["nodes"]:
+            edges.add(origin)
     if conditions:
         # A valid binding can rely on implicit order without declaring a second
         # edge. Excluding its source must never make its output optional.
@@ -524,7 +529,7 @@ def _check_job_policy(definition, key, node, complete, errors, warnings):
             or len(items) > 100
             or any(
                 not isinstance(item, dict)
-                or set(item) - {"id", "name"}
+                or set(item) - {"id", "name", "basis"}
                 or not _id(item.get("id"))
                 or item.get("id") == "job"
                 or not isinstance(item.get("name"), str)

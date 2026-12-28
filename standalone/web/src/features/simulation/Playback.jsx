@@ -1,3 +1,5 @@
+import { BriefStrip } from '../review103/Brief.jsx'
+import { reviewBrief, receipt } from '../review103/brief.js'
 import './playback.css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SkipBack, Play, Pause, SkipForward, RotateCcw, LocateFixed } from 'lucide-react'
@@ -8,7 +10,7 @@ import { useMedia } from '../../shared/WorkspaceUI.jsx'
 // mark existing nodes and move *this* canvas after a user asks it to.
 function targets(box, beat) {
   if (beat.index != null) return { from: box?.querySelector('[data-past95="' + beat.index + '"]') }
-  const cards = Array.from(box?.querySelectorAll('.card80[data-target]') || [])
+  const cards = Array.from(box?.querySelectorAll('.card80[data-target],.sheetRow101[data-target]') || [])
   const from = cards.find((c) => c.dataset.target === beat.key)
   const to = beat.to && cards.find((c) => c.dataset.target === beat.to)
   const call =
@@ -34,9 +36,9 @@ function within(box, el, smooth = false) {
 // Draw a single safely routed segment, never diagonal across unrelated lanes.
 function travel(box, from, to, tone) {
   if (!from || !to) return
-  const board = box.querySelector('.mapInner79')
+  const board = box.querySelector('.mapInner79,.sheetBody101')
   if (!board || !board.offsetWidth) return
-  const track = Array.from(board.querySelectorAll('.pulse98')).find(
+  const track = Array.from(board.querySelectorAll('.pulse98,.visibleLine101')).find(
     (a) => a.dataset.lineFrom === from.dataset.target && a.dataset.lineTo === to.dataset.target,
   )
   const origin = board.getBoundingClientRect()
@@ -115,7 +117,7 @@ function usePlaybackFrame(container, beat, paused, reduced, duration, epoch, lay
     layout,
   ])
 }
-export function ReplayPlayer({ container, beats, mode, pending, layout, reading, archive }) {
+export function ReplayPlayer({ container, beats, mode, pending, layout, reading, archive, onBack }) {
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
   const [cursor, move] = useState(0)
   const [held, hold] = useState(reduced)
@@ -150,6 +152,9 @@ export function ReplayPlayer({ container, beats, mode, pending, layout, reading,
     const timer = setTimeout(() => stop(beat.id), duration)
     return () => clearTimeout(timer)
   }, [index, beat?.id, duration, repeat, frozen, last, stopped])
+  useEffect(() => {
+    if (end && onBack) onBack()
+  }, [end, onBack])
   const following = useRef(true)
   // A manual choice wins. Never change the inspector, document focus, or the
   // active job just to illustrate a previous decision.
@@ -229,12 +234,18 @@ export function ReplayPlayer({ container, beats, mode, pending, layout, reading,
       role="group"
       aria-label={mode + ' 경로 설명'}
     >
-      <div className="legend95">
-        <b>{mode}</b>
-        <span>
-          {index + 1} / {beats.length}
-        </span>
-      </div>
+      {onBack ? (
+        <button type="button" className="backBrief103" onClick={onBack}>
+          결과 보기
+        </button>
+      ) : (
+        <div className="legend95">
+          <b>{mode}</b>
+          <span>
+            {index + 1} / {beats.length}
+          </span>
+        </div>
+      )}
       <button
         type="button"
         className="point95"
@@ -303,11 +314,32 @@ export function ReplayExplanation({ container, unit, trial, p, layout, reader })
     () => (snapshot ? simulationNarrative(p, snapshot.result) : runNarrative(unit)),
     [p, snapshot?.result, unit?.completed, d?.run, unit?.target, unit?.motion],
   )
+  const [showing, play] = useState(null)
   if (reader || !beats.length) return null
   const id = snapshot ? 'case-' + snapshot.result.spec.id + '-' + snapshot.revision : 'run-' + d.run.id
+  const finished = unit?.packet && !unit.motion && receipt(d?.run)
+  const key =
+    snapshot?.result?.trace?.waiting ||
+    (!unit?.motion && unit?.packet?.waiting && d?.run?.path?.current) ||
+    finished?.key ||
+    null
+  const brief =
+    key &&
+    !trial?.scenarioCheck &&
+    reviewBrief(unit?.p || p, key, { run: d?.run, trace: snapshot?.result?.trace })
+  const token = key && id + '-' + key + '-' + (d?.run?.revision ?? '')
+  if (brief && showing !== token)
+    return (
+      <BriefStrip
+        brief={brief}
+        play={() => play(token)}
+        inspect={unit ? (e, v) => unit.inspectData(e, { job: v.job, id: v.id }) : null}
+      />
+    )
   return (
     <ReplayPlayer
       key={id}
+      onBack={brief ? () => play(null) : null}
       beats={beats}
       container={container}
       layout={layout}

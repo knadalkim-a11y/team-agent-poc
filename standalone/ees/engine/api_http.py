@@ -445,12 +445,34 @@ async def fetch_spec(url, service_id=None, actor=None):
         fail("api_spec_encoding_invalid", "UTF-8 명세를 사용해 주세요.")
 
 
+def is_read(operation):
+    # The catalog stores intent. Authorization is repeated against the live
+    # registry immediately before every real read, including pinned versions.
+    return operation["method"] in READ_METHODS or (
+        operation["method"] == "POST" and operation.get("read_only_post") is True
+    )
+
+
 def authorize_service(operation, actor):
     if training.local_operation(operation):
         # Catalog ACLs and pinned versions have already been checked. Local
         # providers never consult external credentials or a host registry.
         return {}
-    config, _ = _configured_target(operation["service_id"], operation["url"], actor)
+    config, target = _configured_target(operation["service_id"], operation["url"], actor)
+    if operation.get("read_only_post"):
+        paths = config.get("post_read_paths")
+        if (
+            operation["method"] != "POST"
+            or operation["service_id"] not in _registry()
+            or not isinstance(paths, list)
+            or not any(
+                isinstance(path, str)
+                and re.fullmatch(r"/[A-Za-z0-9_.~/\-]+", path)
+                and target == config["base_url"].rstrip("/") + path
+                for path in paths
+            )
+        ):
+            fail("post_read_forbidden", "운영자가 이 서비스의 조회용 POST 경로를 허용해야 합니다.")
     if attachments.analysis(operation):
         # A name, API editor permission or a generic POST grant cannot turn a
         # change endpoint into a file reader. Operators explicitly list reads.
@@ -485,8 +507,28 @@ async def invoke_http(
 ):
     if attachments.file_field(operation):
         fail("file_confirmation_required", "작업에 원본 파일을 첨부하고 전송 대상을 확인하세요.")
-    if discover and operation["method"] != "GET":
-        fail("api_discovery_read_only", "응답 항목 찾기는 GET 조회에서만 가능합니다.")
+    if discover and not (operation["method"] == "GET" or operation.get("read_only_post")):
+        fail("api_discovery_read_only", "응답 항목 찾기는 GET과 허용된 조회용 POST에서 가능합니다.")
+    if training.practice(operation):
+        fields = {item["name"]: item for item in operation["inputs"]}
+        if not isinstance(arguments, dict) or set(arguments) - fields.keys():
+            fail("api_arguments_invalid", "등록한 API 입력 항목을 확인해 주세요.")
+        for name, item in fields.items():
+            if name not in arguments and item["required"]:
+                fail("api_input_required", "필수 API 입력이 없습니다: " + name)
+            if name in arguments and not valid_input(item, arguments[name]):
+                fail("api_input_type", "입력 형식과 선택값을 확인하세요 · " + item["label"])
+        payload = training.practice_response(operation, arguments)
+        return _project_response(
+            operation,
+            outputs,
+            operation["method"],
+            200,
+            json.dumps(payload, ensure_ascii=False).encode(),
+            (),
+            {},
+            discover=discover,
+        )
     if training.provider_for(operation):
         if not preview:
             try:
@@ -508,7 +550,7 @@ async def invoke_http(
             "count": 0,
         }
     observation = {}
-    if correlation_id and method in WRITE_METHODS:
+    if correlation_id and not is_read(operation):
         observation = authorize_service(operation, actor).get("observations", {}).get(operation["id"], {})
         header = observation.get("correlation_header")
         if header:
@@ -528,7 +570,7 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
     if not 200 <= status < 300:
         # A permitted file analysis uses multipart POST for a read. Transport
         # failures never reach this point and still have an unknown outcome.
-        read_only = method in READ_METHODS or attachments.analysis(operation)
+        read_only = is_read(operation) or attachments.analysis(operation)
         return {
             **result,
             "status": "failed" if read_only or 400 <= status < 500 else "unknown",

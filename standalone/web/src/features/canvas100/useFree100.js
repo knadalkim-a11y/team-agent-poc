@@ -13,6 +13,8 @@ import {
   successors100,
 } from '../../domain/graph/free100.js'
 import { availableRepairs, repairPlan } from '../../domain/graph/data98.js'
+import { splicePlan101 } from '../../domain/graph/sheet101.js'
+import { stepsOut } from '../../domain/graph/routing.js'
 
 export function useFree100(ctx, design, board) {
   const { def, p, f, trial, locked, readingView, request, guard, change, choose, writing, pop } = ctx
@@ -343,8 +345,22 @@ export function useFree100(ctx, design, board) {
     if (!keys.length || !keys[0]) return
     open('remove', { keys })
   }
-  function erase(keys) {
-    commit((d) => drop100(d, keys), '', '작업을 삭제했어요. 실행 취소로 되돌릴 수 있습니다.')
+  function erase(keys, join = null) {
+    commit(
+      (d) => {
+        if (!join) return drop100(d, keys)
+        const plan = splicePlan101(d, keys)
+        if (!plan || plan.from !== join.from || plan.to !== join.to)
+          throw Error('앞뒤 작업이 바뀌었어요. 연결을 다시 확인해 주세요.')
+        drop100(d, keys)
+        control100(d, plan.from, plan.to)
+        return plan.to
+      },
+      '',
+      join
+        ? '앞뒤 작업을 연결했어요. 실행 취소로 되돌릴 수 있습니다.'
+        : '작업을 삭제했어요. 실행 취소로 되돌릴 수 있습니다.',
+    )
   }
   function key(e) {
     if (e.target.closest('input,select,textarea,[contenteditable=true]')) return false

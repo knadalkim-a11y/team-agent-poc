@@ -1,3 +1,4 @@
+import { reviewSources } from '../../domain/reviewRefs.js'
 import { ArrowRightLeft } from 'lucide-react'
 import {
   crossingWires,
@@ -310,7 +311,7 @@ function DataLine({ ctx, k, to, usable, compact = false }) {
           // A handoff to a person is not an API input. Preserve the route details
           // outside an execution, and never discard a pending decision to show them.
           if (!ctx.unit84.target) return select(k, 'data', { to })
-          const handoff = jobOf(p, to)?.node?.review_source
+          const handoff = reviewSources(jobOf(p, to)?.node).find((r) => r.job_id === k)
           const source = handoff?.job_id === k && handoff.connection_id
           return ctx.unit84.inspectData(
             e,

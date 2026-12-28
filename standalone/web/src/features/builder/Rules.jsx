@@ -1,3 +1,5 @@
+import { Operand105 } from '../graph/Operand105.jsx'
+import { reviewSources } from '../../domain/reviewRefs.js'
 import { DeliveryTargets } from './Delivery.jsx'
 import { useState, useRef, useLayoutEffect } from 'react'
 import { GroupTitle } from '../../shared/PanelSections.jsx'
@@ -33,6 +35,7 @@ import {
   multiRows,
   makeCondition,
   validatePolicy,
+  invalidRule,
   targets,
   fieldsOut,
   STOP,
@@ -56,7 +59,7 @@ const rowsGroup = [
   ['any', '한 건이라도'],
   ['all', '모든 결과가'],
 ]
-function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
+function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem, issue }) {
   const fields = predicates(p, k)
   const f = fields.find((t) => t.key === r.field),
     numeric = ['integer', 'number'].includes(f?.type),
@@ -69,7 +72,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
         i === j
           ? {
               ...r,
-              ...(['field', 'op', 'value', 'match'].some((v) => v in part) ? { caption: '' } : {}),
+              ...(['field', 'op', 'value', 'rhs', 'match'].some((v) => v in part) ? { caption: '' } : {}),
               ...part,
             }
           : a,
@@ -82,7 +85,8 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
     focusItem(i + offset)
     setRules(a)
   }
-  const changeField = (field) => change({ ...makeCondition(p, k, field, i), match: r.match, to: r.to })
+  const changeField = (field) =>
+    change({ ...makeCondition(p, k, field, i), rhs: undefined, match: r.match, to: r.to })
   const name = '조건 ' + (i + 1)
   const values =
     f?.type === 'boolean'
@@ -99,7 +103,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
     if (opened) ref.current?.scrollIntoView({ block: 'nearest' })
   }, [opened])
   return (
-    <details className="rule85" open={opened}>
+    <details className={cls('rule85', issue && 'invalid105')} open={opened}>
       <summary
         ref={ref}
         aria-description={name + ' 편집'}
@@ -117,6 +121,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
             <CornerDownRight size={14} aria-hidden="true" />
             {dest}
           </span>
+          {!opened && issue && <small className="fieldIssue105">{issue}</small>}
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
@@ -161,7 +166,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
             </>
           )}
         </div>
-        <div className="compare78">
+        <div className={'compare78' + (r.rhs ? ' dynamic105' : '')}>
           <Select
             label={name + ' 결과 항목'}
             value={f?.key ?? '__missing__'}
@@ -177,7 +182,7 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
             options={operators(f)}
             onChange={(op) => change({ op })}
           />
-          {setOptions ? (
+          {r.rhs ? null : setOptions ? (
             <Select
               label={name + ' 비교값'}
               options={values}
@@ -199,6 +204,20 @@ function Rule({ p, k, s, rule: r, index: i, write, opened, focusItem }) {
             </label>
           )}
         </div>
+        <Operand105
+          p={p}
+          from={k}
+          api={s.connection_id}
+          field={f}
+          value={r.rhs}
+          label={name + ' 비교 기준'}
+          change={(rhs) => change({ rhs, value: rhs ? undefined : f?.type === 'boolean' ? true : '' })}
+        />
+        {issue && opened && (
+          <p className="fieldIssue105" role="alert">
+            {issue}
+          </p>
+        )}
         <div className="then78">
           <b>다음 작업</b>
           <Target
@@ -234,16 +253,21 @@ function NextRow({ label, title, icon: Sym, style = 'ok', ...props }) {
     </div>
   )
 }
-function Success({ p, k, write, s }) {
+function Success({ p, k, write, s, initialIndex, invalid }) {
   const options = predicates(p, k),
     multi = multiRows(p, k)
-  const [indexOpen, focusItem] = useState(() => (s.rules.length === 1 || multi ? 0 : -1))
+  const [indexOpen, focusItem] = useState(() => initialIndex ?? (s.rules.length === 1 || multi ? 0 : -1))
   function add() {
     const idx = s.rules.length,
       prev = s.rules.at(-1)
     const f = options.find((v) => v.key === prev.field)
     const fresh = f?.values?.find((v) => !s.rules.some((r) => r.field === f.key && r.value === v))
-    const a = { ...prev, caption: '', value: fresh ?? (f?.type === 'boolean' ? !prev.value : '') }
+    const a = {
+      ...prev,
+      rhs: undefined,
+      caption: '',
+      value: fresh ?? (f?.type === 'boolean' ? !prev.value : ''),
+    }
     a.to = s.otherwise
     focusItem(idx)
     write({ rules: [...s.rules, a] })
@@ -256,6 +280,7 @@ function Success({ p, k, write, s }) {
           <Rule
             key={index}
             opened={indexOpen === index}
+            issue={invalid?.index === index ? invalid.message : null}
             {...{ p, k, s, rule, index, write, focusItem }}
           />
         ))}
@@ -300,8 +325,14 @@ function ControlPanel({ ctx, k, write, s }) {
         ['judge', '판정 분기'],
         ['end', '여기서 종료'],
       ]
-  const connected = fieldsOut(p, k)
+  const connected = [
+    ...fieldsOut(p, k),
+    ...p.steps
+      .filter((j) => reviewSources(j.node).some((r) => r.job_id === k))
+      .map((j) => j.no + ' ' + j.title + ' · 담당자 확인'),
+  ]
   const valid = validatePolicy(p, k)
+  const invalid = valid && s.mode === 'branch' && !s.judge && invalidRule(p, k, s)
   return (
     <>
       <section className="decision78">
@@ -346,7 +377,7 @@ function ControlPanel({ ctx, k, write, s }) {
         ) : s.judge ? (
           <VerdictRule {...{ p, k, s, write }} />
         ) : s.mode === 'branch' ? (
-          <Success key={k} {...{ p, k, s, write }} />
+          <Success key={k} invalid={invalid} initialIndex={ctx.initialIndex} {...{ p, k, s, write }} />
         ) : (
           <NextRow
             title={api ? '조회 성공' : '완료'}
@@ -368,7 +399,7 @@ function ControlPanel({ ctx, k, write, s }) {
             0건도 업무상 유효한 결과로 인정
           </label>
         )}
-        {!!valid && (
+        {!!valid && valid !== invalid?.message && (
           <p role="alert" className="bad77">
             {valid}
           </p>
@@ -633,11 +664,12 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
           </div>
         ))}
         <DeliveryTargets p={p} from={k} select={select} />
-        {!j.outgoing.length && !p.steps.some((x) => x.node.review_source?.job_id === k) && (
-          <p className="note77">
-            전달할 결과가 없습니다. API 결과에서 전달할 항목과 받을 작업을 고르세요.
-          </p>
-        )}
+        {!j.outgoing.length &&
+          !p.steps.some((x) => reviewSources(x.node).some((r) => r.job_id === k)) && (
+            <p className="note77">
+              전달할 결과가 없습니다. API 결과에서 전달할 항목과 받을 작업을 고르세요.
+            </p>
+          )}
         <div className="ioRow">
           <b>이 작업에서만 확인</b>
           <Toggle
@@ -659,7 +691,7 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
   )
 }
 
-export function Rules({ p, k, pane, setPane, change, select, patch, api }) {
+export function Rules({ p, k, pane, setPane, change, select, patch, api, initialIndex }) {
   const s = policy(p, k)
   const write = (part) => change((d) => writePolicy(d, p, k, part))
   return (
@@ -668,7 +700,7 @@ export function Rules({ p, k, pane, setPane, change, select, patch, api }) {
         <DataPanel {...{ p, k, write, s, change, select, patch, api }} />
       ) : (
         <>
-          <ControlPanel ctx={{ p, setPane }} {...{ k, write, s }} />
+          <ControlPanel ctx={{ p, setPane, initialIndex }} {...{ k, write, s }} />
           {jobOf(p, k).node.route && (
             <TextBtn icon={RotateCcw} onClick={() => write(null)}>
               등록 순서로 복원

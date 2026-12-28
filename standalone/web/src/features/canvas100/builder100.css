@@ -1955,7 +1955,10 @@
   overflow-clip-margin: 64px;
 }
 .edition94 .free100.long100 .react-flow__node-task100 .jobFace100 {
-  contain-intrinsic-block-size: var(--height100, 72px);
+  /* Measure new and resized cards once, including their handoff rows.
+     Skipping them before the first measurement shifts distant joins on focus. */
+  content-visibility: var(--paint100, visible);
+  contain-intrinsic-block-size: auto var(--height100, 72px);
 }
 
 .edition94 .free100 button[data-partial100],
@@ -1967,4 +1970,33 @@
   .free100:not([data-keyboard100])
   button[data-partial100]:not(.nodeHeader79, .inspect91, :focus) {
   visibility: hidden;
+}
+
+.edition94 .free100 .edgeChip100.tightOnly.noTag100 {
+  left: 30px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.edition94 .free100 .edgeChip100.tightOnly.noTag100 .adjust100 {
+  position: absolute;
+  right: calc(100% + 41px);
+  top: 0;
+  opacity: 0;
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  background: var(--base97);
+}
+.edition94 .free100 .edgeChip100.tightOnly.noTag100:is(:hover, :focus-within, .selected100) .adjust100 {
+  opacity: 1;
+}
+.edition94 .free100 .edgeChip100.tightOnly.noTag100 .plus100 {
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  background: var(--base97);
+}
+
+/* Keep the compact API disclosure at least 24px high at 64% auto-fit. */
+.workspace86 .quickGraph84 .free100 .graphCalls91 button.apiMore84 {
+  min-height: 38px;
 }

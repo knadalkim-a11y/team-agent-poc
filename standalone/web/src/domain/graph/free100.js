@@ -1,3 +1,5 @@
+import { comparisonJobs } from './operands105.js'
+import { reviewSources } from '../reviewRefs.js'
 // The graph is the source of execution. Positions are presentation data.
 // Keep the 99 reader/executor contract by projecting explicit control edges onto
 // a stable topological list. Never infer a link from distance or drag order.
@@ -338,7 +340,8 @@ export function drop100(d, keys) {
     const uses = [
       ...external(n).map((r) => r.job_id),
       ...linksOf(n).flatMap((l) => Object.values(l.inputs).map((v) => v.shared?.job_id)),
-      n.review_source?.job_id,
+      ...reviewSources(n).map((r) => r.job_id),
+      ...comparisonJobs(n),
       n.context_input?.job_id,
       ...(n.deps || []),
     ]

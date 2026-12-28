@@ -81,7 +81,7 @@ def test_register_workbook_without_saving_a_test_file(app):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
     button(page, "파일 API")
     name = "교대 입고 점검표"
     page.get_by_label("API 이름", exact=True).fill(name)
@@ -193,14 +193,22 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
     title = "입고 검사와 출하 판정"
     page.get_by_label("절차 이름", exact=True).fill(title)
     page.get_by_label("시스템", exact=True).select_option("EMS")
-    button(page, "첫 작업 추가", ".startPad100")
-    field = page.get_by_label("흐름에서 작업 이름 입력", exact=True)
+    field = page.get_by_label("첫 작업 이름", exact=True)
     field.fill("성적서 검토")
     field.press("Enter")
 
     def branch(source, yes, no, merge):
         page.locator(".indexRow100").filter(has=page.get_by_text(source, exact=True)).first.click()
-        button(page, "분기 만들기", ".inspector79")
+        button(page, "분기 추가", ".actions100")
+        if source == "성적서 검토":
+            for idx, (verdict, job) in zip(("첫", "두"), (yes, no), strict=True):
+                page.get_by_label(f"{idx} 번째 조건", exact=True).fill(verdict)
+                page.get_by_label(f"{idx} 번째 경로 작업", exact=True).fill(job)
+            page.get_by_label("합류 후 공통 작업", exact=True).fill(merge)
+            button(page, "분기 적용", ".inspector79")
+            expect(page.locator(".task100")).to_have_count(4)
+            return
+        button(page, "기존 작업으로 분기 연결", ".inspector79")
         for i, (verdict, job) in enumerate((yes, no), 1):
             page.get_by_label(f"경로 {i} 판정 이름", exact=True).fill(verdict)
             page.get_by_label(f"경로 {i} 작업 이름", exact=True).fill(job)
@@ -259,7 +267,7 @@ def test_empty_collection_preview_skips_query_and_returns_to_normal(app):
     expect(page.locator(".bookTitle")).to_have_text("빈 회의실 찾기")
     button(page, "편집", ".bar")
     button(page, "경로 미리보기")
-    choices = page.locator(".predict98 select")
+    choices = page.locator('.predict98 select[aria-label$="API 결과"]')
     expect(choices).to_have_count(2)
     choices.first.select_option("empty")
     expect(choices).to_have_count(1)

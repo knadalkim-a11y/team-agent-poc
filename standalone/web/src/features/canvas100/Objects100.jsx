@@ -326,6 +326,7 @@ export function Wire100({ id, data }) {
   }
   const plus = (ev) => {
     ev.stopPropagation()
+    if (e.ids.length > 1) return a.open('line', { ...spec, adding: true })
     a.more(e.from, spec)
   }
   return (
@@ -393,6 +394,9 @@ export function Wire100({ id, data }) {
         <div
           className={
             'edgeChip100 nodrag nopan ' +
+            (route.segments.length === 1 && Math.abs(route.segments[0].a.y - route.segments[0].b.y) < 48
+              ? 'tightOnly '
+              : '') +
             e.kind +
             ' ' +
             (selected ? 'selected100 ' : '') +
@@ -425,10 +429,13 @@ export function Wire100({ id, data }) {
                       type="button"
                       aria-label={name + ' ' + part.text + ' 연결'}
                       data-port={part.id}
+                      title={edit && part.id.startsWith('match') ? '조건 편집 · ' + part.text : undefined}
                       data-from={e.from}
                       onClick={(ev) => {
                         ev.stopPropagation()
-                        if (edit) a.open('line', { ...spec, ids: [part.id] })
+                        if (edit && /^match[0-9]+$/.test(part.id) && !f.byJob[e.from]?.job.route.judge)
+                          select(e.from, 'route', true, false, Number(part.id.slice(5)))
+                        else if (edit) a.open('line', { ...spec, ids: [part.id] })
                         else select(e.from, 'path', { to: e.to, text: part.text })
                       }}
                     >
@@ -476,7 +483,7 @@ export function Wire100({ id, data }) {
           {edit && (
             <button
               className="plus100"
-              title="사이에 작업 추가"
+              title={bundled ? '어떤 조건에 작업을 추가할지 선택' : '사이에 작업 추가'}
               aria-label={name + ' 사이에 작업 추가'}
               onClick={plus}
             >

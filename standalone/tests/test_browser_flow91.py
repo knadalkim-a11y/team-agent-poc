@@ -34,6 +34,7 @@ def inspection(app, width=1366, height=768):
     page.set_viewport_size({"width": width, "height": height})
     login(page, ADMIN, server.password)
     page.locator(".library .jump").filter(has_text="설비 이상 점검").click()
+    button(page, "API 펼치기", ".publishedPaths")
     expect(page.locator(".quickGraph84 .inspect91")).to_have_count(3)
     expect(page.locator(".aPrep")).to_have_count(0)
     return page
@@ -126,9 +127,9 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
 
 def confirm(page, note):
     panel = page.locator(WHOLE)
+    panel.locator("textarea").fill(note)
     for item in panel.locator(".tick84 input").all():
         item.check()
-    panel.locator("textarea").fill(note)
 
 
 def test_trial_then_live_without_preparation_page_or_duplicate_run(app):
@@ -146,7 +147,7 @@ def test_trial_then_live_without_preparation_page_or_duplicate_run(app):
     button(page, "시험 실행", WHOLE)
     expect(panel).to_contain_text("담당자 확인 대기")
     confirm(page, "시험 확인")
-    panel.locator(".review90 button").first.click()
+    button(page, "전체 입출력 보기", WHOLE)
     expect(page.locator(IO)).to_contain_text("시험 결과")
     expect(page.locator(IO)).to_contain_text("E104")
     button(page, "담당자 확인으로 돌아가기", IO)
@@ -208,6 +209,12 @@ def test_resume_after_an_earlier_lookup_without_repeating_it_or_asking_for_new_v
     expect(panel).to_contain_text("담당자 확인 대기")
     expect(panel).to_contain_text("센서 연결 확인")
     confirm(page, "이전 결과로 인계")
+    # A changed handoff cannot keep approvals for the previous text.
+    expect(panel.locator(".tick84 input:checked")).to_have_count(1)
+    panel.locator("textarea").fill("이전 결과와 대조한 후 인계")
+    expect(panel.locator(".tick84 input:checked")).to_have_count(0)
+    expect(panel.get_by_role("button", name="확인 완료", exact=True)).to_be_disabled()
+    panel.locator(".tick84 input").check()
     button(page, "확인 완료", WHOLE)
     expect(panel).to_contain_text("실행 기록에 저장")
     after = inspect(page, endpoint)["run"]
@@ -254,7 +261,8 @@ def test_new_api_from_a_url_passes_only_transient_inputs_to_a_draft(app, provide
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     path = page.get_by_label("요청 경로", exact=True)
     path.fill("GET https://docs.example.test/equipment?plantCd=P01")
     path.press("Enter")
@@ -414,7 +422,7 @@ def test_branch_only_reports_actual_inputs_and_does_not_claim_a_transfer(app, va
     button(page, "전체 실행", ".bar")
     page.get_by_label("설비 ID", exact=True).fill(value)
     button(page, "시험 실행", WHOLE)
-    page.locator(".whole89 .reviewAction91").first.click()
+    page.locator(".whole89 :is(.reviewAction91, .briefLabel103 .inspect103)").first.click()
     box = page.locator(IO)
     expect(box).to_contain_text(answer)
     expect(box).not_to_contain_text("E104")
@@ -516,7 +524,8 @@ def test_same_wire_name_for_path_and_optional_query_in_openapi(app, provider):
         "info": {"title": "EMS", "version": "1.0"},
         "paths": {"/contact/{id}": {"get": operation}},
     }
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
     )
@@ -610,7 +619,8 @@ def test_status_probe_can_be_registered_without_a_response_body(app, provider, m
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("요청 방식", exact=True).select_option(method)
     path = page.get_by_label("요청 경로", exact=True)
     path.fill("https://docs.example.test/" if method == "HEAD" else "/availability")
@@ -651,7 +661,8 @@ def test_null_in_a_declared_column_survives_a_root_service_query(app, provider):
     content = {"application/json": {"schema": {"type": "object", "properties": properties}}}
     op = {"summary": "설비 확인", "responses": {"200": {"description": "설비 정보", "content": content}}}
     doc = {"openapi": "3.0.3", "info": {"title": "EMS", "version": "1.0"}, "paths": {"/": {"get": op}}}
-    button(page, "API 등록", ".bar")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "root.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
     )

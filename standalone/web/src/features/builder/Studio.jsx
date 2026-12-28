@@ -1,3 +1,4 @@
+import { appendRows101 } from '../../domain/graph/sheet101.js'
 import './inspector.css'
 import { receiving100 } from './receiving100.js'
 import { InlineStatus, PublicationVersion } from '../../shared/InlineStatus.jsx'
@@ -150,8 +151,10 @@ function bindInitialApi(draft, action, catalog) {
     throw Error('선택한 도구의 사용 권한과 판을 다시 확인하세요.')
   const first = outline(draft).jobs[0].node
   first.name = op.name
-  if (readMethod(op)) attachFirst(first, op, Object.keys(action.apiTrial?.args || {}))
-  else bind(first, op)
+  if (readMethod(op)) {
+    attachFirst(first, op, Object.keys(action.apiTrial?.args || {}))
+    if (action.confirm104 === false) first.human_confirmation = false
+  } else bind(first, op)
 }
 
 // Use only the newly authorised workspace and catalog, never the read-only graph.
@@ -166,6 +169,7 @@ export function editorData(action, ws, cat) {
   if (procedure && action.apiTrial) checkTrialTarget(action, procedure, cat.api_catalog)
   const draft = procedure?.draft || blank(systemId)
   if (!procedure) draft.job_order = 'sequential'
+  if (!procedure && action.name101) draft.name = action.name101
   if (!procedure && action.addApi) bindInitialApi(draft, action, cat.api_catalog)
   const initial =
     procedure || action.addApi
@@ -1015,7 +1019,7 @@ export function Editor({
           <ToolForm
             bridge={bridge}
             action={{ kind: 'register' }}
-            context={step ? step.no + ' ' + node.name : undefined}
+            context={step ? step.no + ' ' + node.name : !jobs.length ? '새 절차의 첫 작업' : undefined}
             locks={toolLocks.current}
             back={async () => {
               if (
@@ -1043,14 +1047,18 @@ export function Editor({
                   { ...item, service: service?.name },
                   ...items.filter((x) => x.id !== item.id),
                 ])
-                if (!onlySave && readMethod(item)) trialSeed.current = apiTrial || null
-                if (!onlySave && readMethod(item)) setNewApi(newLink(item, newId('link')))
-                request.setNotice(
-                  next.name +
-                    (readMethod(item)
-                      ? ' 등록 완료 · 이 작업에 연결할 값을 확인하세요.'
-                      : ' 등록 완료 · 변경 요청은 별도 작업에서 설정하세요.'),
-                )
+                if (onlySave || (!step && jobs.length)) {
+                  request.setNotice(next.name + ' 등록 완료 · 작업을 선택해 API를 연결하세요.')
+                  return
+                }
+                if (!readMethod(item)) {
+                  request.setNotice(next.name + ' 등록 완료 · 변경 요청은 별도 작업에서 설정하세요.')
+                  return
+                }
+                if (!jobs.length && !change((d) => appendRows101(d, [item.name]), true)) return
+                trialSeed.current = apiTrial || null
+                setNewApi(newLink(item, newId('link')))
+                request.setNotice(next.name + ' 등록 완료 · 이 작업에 연결할 값을 확인하세요.')
               } catch {
                 request.setNotice(
                   'API는 저장되었습니다. 목록을 불러오려면 초안을 저장하고 다시 열어 주세요.',

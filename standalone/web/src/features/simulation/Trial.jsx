@@ -1,3 +1,7 @@
+import { reviewSources } from '../../domain/reviewRefs.js'
+import { applyPreview105, previewConflict105 } from '../../domain/graph/assumptions105.js'
+import { reviewBrief } from '../review103/brief.js'
+import { BriefResults, ReviewActions } from '../review103/Brief.jsx'
 import { runnableGroups100 } from '../../domain/graph/free100.js'
 import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 import { fileParam99, isFileCall99, exchange99 } from '../../shared/fileExchange99.js'
@@ -5,8 +9,7 @@ import { BookmarkPlus } from 'lucide-react'
 import { CriteriaEditor, ExpectedDecisions } from './CriteriaEditor.jsx'
 import { proposeCriterion, decisionLabel } from '../../domain/simulation/criteria.js'
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
-import { AssignedValue, RunTarget } from '../../shared/RunTarget.jsx'
-import { displayRows } from '../../domain/fields.js'
+import { RunTarget } from '../../shared/RunTarget.jsx'
 import { PanelHeading } from '../../shared/PanelSections.jsx'
 import { trialBoard, trialStatus } from '../../domain/simulation/trialBoard.js'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
@@ -106,17 +109,59 @@ function Scope({ p, scope, change }) {
     </div>
   )
 }
-function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
+// Pagination is only a rendering choice. Every row still participates in
+// selection, routing and evidence. Actions refer to the original row index.
+function RowWindow105({ rows, limit = 5, label, children }) {
+  const [page, move] = useState(0)
+  const count = Math.ceil(rows.length / limit)
+  const current = Math.min(page, Math.max(0, count - 1))
+  const start = current * limit
+  return (
+    <>
+      {count > 1 && (
+        <div className="rowWindow105">
+          <b>전체 {rows.length}건</b>
+          <Select
+            label={label}
+            value={String(current)}
+            options={Array.from({ length: count }, (_, i) => [
+              String(i),
+              i * limit + 1 + '–' + Math.min(rows.length, (i + 1) * limit) + '행',
+            ])}
+            onChange={(v) => move(Number(v))}
+          />
+        </div>
+      )}
+      {rows.slice(start, start + limit).map((r, i) => children(r, start + i))}
+    </>
+  )
+}
+function Inputs({ p, scope, job, form, update, prior, observed }) {
   const fields = entryFields(p, job, scope)
+  const empty = fields.filter(
+    (f) =>
+      !f.columns &&
+      f.type !== 'files' &&
+      f.in !== 'file' &&
+      (form.values[f.id] == null || form.values[f.id] === '') &&
+      ((f.example !== '' && f.example != null) || (f.sample !== '' && f.sample != null)),
+  )
+  function fillEmpty() {
+    const values = { ...form.values }
+    for (const f of empty) values[f.id] = f.example == null || f.example === '' ? f.sample : f.example
+    update({ values })
+  }
   return (
     <>
       {!!fields.length && (
         <section className="entryForm78">
           <Cap
             action={
-              <TextBtn icon={RotateCcw} onClick={reset}>
-                연습값 사용
-              </TextBtn>
+              empty.length ? (
+                <TextBtn icon={Plus} onClick={fillEmpty}>
+                  빈칸에 연습값 넣기
+                </TextBtn>
+              ) : null
             }
           >
             {fields.some((f) => f.origin)
@@ -178,6 +223,23 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
             return (
               <div key={f.id} className="pickValue78">
                 <b>{f.name}</b>
+                {f.httpInput101 && (
+                  <div className="inputHint101">
+                    <span>
+                      {f.required ? '필수' : '선택'} · {f.wire_name} {f.hint}
+                    </span>
+                    {f.sampleSet101?.map(([id, text]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={value === id}
+                        onClick={() => change(id)}
+                      >
+                        {id} · {text}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {job.calls.some(
                   (c) => c.op?.id === 'api-ees-v1-state' && c.l.inputs.device?.input === f.id,
                 ) && (
@@ -238,18 +300,25 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
             </div>
           )
         const previous = prior?.get(makeKey(job.key, c.l.id))
-        const usePrevious = previous && previous.requests?.length === 1 && previous.items.length <= 20
+        const usePrevious = previous && previous.requests?.length === 1 && previous.items.length <= 500
         const outcome = observed?.calls.find((x) => x.evidence.id === c.l.id)
         const sample = sampleOutput(p, job, c, scope)
         const origin =
           a.source === 'saved96'
             ? '저장한 모의 응답'
             : a.source === 'fixture'
-              ? '등록한 예시 응답'
+              ? c.op?.lesson101
+                ? '입력에 따른 모의 응답'
+                : c.op?.http101
+                  ? '고정 응답 예시'
+                  : '등록한 예시 응답'
               : a.source === 'pinned'
                 ? '고정한 시험 조회 결과'
-                : '직접 설정한 가정값'
-        const write = (part) => update({ calls: { ...form.calls, [c.l.id]: { ...a, ...part } } })
+                : a.fromPreview105
+                  ? '경로 미리보기에서 가져온 값'
+                  : '직접 설정한 가정값'
+        const write = (part) =>
+          update({ calls: { ...form.calls, [c.l.id]: { ...a, fromPreview105: false, ...part } } })
         return (
           <section className="responseForm78" key={c.l.id}>
             <div className="trialSource83">
@@ -258,7 +327,18 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                 label={c.title + ' 시험 자료'}
                 value={a.source || 'fixture'}
                 options={[
-                  ...(sample.source === 'fixture' ? [['fixture', '등록한 예시 응답']] : []),
+                  ...(sample.source === 'fixture'
+                    ? [
+                        [
+                          'fixture',
+                          c.op?.lesson101
+                            ? '입력에 따른 모의 응답'
+                            : c.op?.http101
+                              ? '고정 응답 예시'
+                              : '등록한 예시 응답',
+                        ],
+                      ]
+                    : []),
                   ...(a.batches96 ? [['saved96', '저장한 모의 응답']] : []),
                   ...(usePrevious ? [['pinned', '최근 시험 조회값 고정']] : []),
                   ['custom', '가정값 직접 설정'],
@@ -276,15 +356,18 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                   else
                     next = {
                       source,
-                      state: outcome?.failed ? 'fail' : outcome?.rows.length ? 'ok' : 'empty',
-                      rows: outcome?.rows?.length
-                        ? (outcome.batches96?.[0]?.rows?.length
-                            ? outcome.batches96[0].rows
-                            : outcome.rows
-                          ).slice(0, 20)
-                        : a.rows.length
-                          ? a.rows
-                          : [{}],
+                      state: outcome?.failed
+                        ? 'fail'
+                        : outcome?.batches96?.[0]?.rows?.length || outcome?.rows.length
+                          ? 'ok'
+                          : 'empty',
+                      rows: outcome?.batches96?.[0]?.rows?.length
+                        ? outcome.batches96[0].rows
+                        : outcome?.rows?.length
+                          ? outcome.rows
+                          : a.rows.length
+                            ? a.rows
+                            : [{}],
                     }
                   update({ calls: { ...form.calls, [c.l.id]: next } })
                 }}
@@ -303,10 +386,8 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                   {a.source === 'saved96' ? (
                     <small>이 조건으로 저장한 응답입니다. 입력을 바꾸면 새 시험 자료를 사용합니다.</small>
                   ) : (
-                    a.source !== 'fixture' && (
-                      <small>
-                        입력값을 바꿔도 이 응답은 고정됩니다. 게시 후 수행은 연결된 API를 사용합니다.
-                      </small>
+                    (a.source !== 'fixture' || (c.op?.http101 && !c.op.lesson101)) && (
+                      <small>입력값을 바꿔도 이 응답은 고정됩니다.</small>
                     )
                   )}
                 </p>
@@ -333,36 +414,38 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                 />
                 {a.state === 'ok' && (
                   <>
-                    {a.rows.map((row, i) => (
-                      <div
-                        key={i}
-                        className={cls('parameterPair78', c.fields.length === 3 && 'triples78')}
-                      >
-                        {c.fields.map((f) => (
-                          <div key={f.key} className="pickValue78">
-                            <b>{f.label}</b>
-                            <ParamValue
-                              p={{ ...f, name: f.key }}
-                              label={f.label + ' 모의 결과 ' + (i + 1) + '행'}
-                              value={row[f.key]}
-                              onChange={(v) =>
-                                write({
-                                  rows: a.rows.map((r, n) => (n === i ? { ...r, [f.key]: v } : r)),
-                                })
-                              }
+                    <RowWindow105 rows={a.rows} label={c.title + ' 가정값 행 범위'}>
+                      {(row, i) => (
+                        <div
+                          key={i}
+                          className={cls('parameterPair78', c.fields.length === 3 && 'triples78')}
+                        >
+                          {c.fields.map((f) => (
+                            <div key={f.key} className="pickValue78">
+                              <b>{f.label}</b>
+                              <ParamValue
+                                p={{ ...f, name: f.key }}
+                                label={f.label + ' 모의 결과 ' + (i + 1) + '행'}
+                                value={row[f.key]}
+                                onChange={(v) =>
+                                  write({
+                                    rows: a.rows.map((r, n) => (n === i ? { ...r, [f.key]: v } : r)),
+                                  })
+                                }
+                              />
+                            </div>
+                          ))}
+                          {a.rows.length > 1 && (
+                            <IconBtn
+                              icon={X}
+                              small
+                              label={i + 1 + '행 삭제'}
+                              onClick={() => write({ rows: a.rows.filter((_, n) => n !== i) })}
                             />
-                          </div>
-                        ))}
-                        {a.rows.length > 1 && (
-                          <IconBtn
-                            icon={X}
-                            small
-                            label={i + 1 + '행 삭제'}
-                            onClick={() => write({ rows: a.rows.filter((_, n) => n !== i) })}
-                          />
-                        )}
-                      </div>
-                    ))}
+                          )}
+                        </div>
+                      )}
+                    </RowWindow105>
                   </>
                 )}
               </>
@@ -477,41 +560,30 @@ function Values({ row, fields }) {
     </dl>
   )
 }
-function Detail({ p, item, note, write, marked, mark, form, trace }) {
+function Detail({ p, item, note, write, marked, mark, form, trace, select }) {
   const j = jobOf(p, item.key)
-  const source = item.wait && j.node.review_source
-  const ref =
-    source &&
-    trace.steps
-      .find((s) => s.key === source.job_id)
-      ?.calls.find((c) => c.evidence.id === source.connection_id)
+  const brief = reviewBrief(p, item.key, { trace })
+  const previousIndex = trace.steps.indexOf(item) - 1
+  const previous = trace.steps[previousIndex]
+  const canInspectPrevious =
+    item.wait &&
+    previous?.calls.length > 0 &&
+    previous.edge?.to === item.key &&
+    !jobOf(p, previous.key)?.node.local_result
   return (
     <div className="detail78">
       <h3>{jobName(p, item.key)}</h3>
-      {source?.field && (
-        <AssignedValue
-          source={source}
-          title={jobName(p, source.job_id)}
-          rows={displayRows(item.missingHandover ? [] : ref?.rows, source)}
+      {brief ? (
+        <BriefResults
+          brief={brief}
+          inspect={(e, v) => select(trace.steps.findIndex((t) => t.key === v.job))}
         />
-      )}
-      {source && !source.field && (
-        <section className="simEvidence reviewSource81">
-          <Cap>함께 볼 이전 결과 · {jobName(p, source.job_id)}</Cap>
-          {ref ? (
-            <>
-              <b>
-                {ref.title} · {ref.rows.length}건
-              </b>
-              {ref.rows.slice(0, 25).map((row, i) => (
-                <Values key={i} row={row} fields={ref.fields} />
-              ))}
-              {ref.rows.length > 25 && <small>앞 25건 표시</small>}
-            </>
-          ) : (
-            <small>이전 결과가 시험 범위에 없습니다.</small>
-          )}
-        </section>
+      ) : (
+        canInspectPrevious && (
+          <TextBtn onClick={() => select(previousIndex)}>
+            {jobName(p, previous.key)} · {previous.edge.text} · 입출력 보기
+          </TextBtn>
+        )
       )}
       {item.calls.map((c, i) => (
         <section key={i} className="simEvidence">
@@ -526,11 +598,21 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
               {c.inputs.map((r, n) => (
                 <Values key={n} row={r} fields={c.op.inputs} />
               ))}
-              <b>{c.failed ? '호출 실패' : '받은 결과 · ' + c.rows.length + '건'}</b>
-              {c.rows.slice(0, 25).map((r, n) => (
-                <Values key={n} row={r} fields={c.fields} />
-              ))}
-              {c.rows.length > 25 && <small>앞 25건 표시</small>}
+              <b>
+                {c.failed
+                  ? '호출 실패'
+                  : c.evidence?.received > c.rows.length
+                    ? '조회 ' + c.evidence.received + '건 · 선별 후 ' + c.rows.length + '건'
+                    : '받은 결과 · ' + c.rows.length + '건'}
+              </b>
+              <RowWindow105 rows={c.rows} limit={10} label={c.title + ' 받은 결과 행 범위'}>
+                {(r, n) => (
+                  <div key={n}>
+                    {c.rows.length > 1 && <small>{n + 1}번째 결과</small>}
+                    <Values row={r} fields={c.fields} />
+                  </div>
+                )}
+              </RowWindow105>
             </>
           )}
         </section>
@@ -552,45 +634,81 @@ function Detail({ p, item, note, write, marked, mark, form, trace }) {
       )}
       {item.wait && (
         <div className="manualStep78">
-          <Cap icon={ShieldCheck}>
-            {item.edge?.text === '확인 불가'
-              ? '미점검 · 확인 불가'
-              : item.checked
-                ? '확인 완료'
-                : '담당자 확인'}
-          </Cap>
+          {(!brief || item.checked) && (
+            <Cap icon={ShieldCheck}>
+              {item.edge?.text === '확인 불가'
+                ? '미점검 · 확인 불가'
+                : item.checked
+                  ? '확인 완료'
+                  : '담당자 확인'}
+            </Cap>
+          )}
           {j.node.route?.judge && !item.checked && (
             <p className="verdictHint82">아래에서 판정을 골라 해당 경로를 시험하세요.</p>
           )}
-          <p>{j.node.confirmation_notes || j.node.instructions || '결과를 확인한 후 진행하세요.'}</p>
-          {graphChecks(j.node).map((check) => (
-            <label className="check78" key={check.id}>
-              <input
-                type="checkbox"
-                disabled={item.checked}
-                checked={marked.includes(check.id)}
-                onChange={(e) =>
-                  mark(e.target.checked ? [...marked, check.id] : marked.filter((t) => t !== check.id))
-                }
-              />
-              {check.name || check.title || check.label || check.id}
-            </label>
-          ))}
-          <label className="note86" htmlFor="memo-trial86">
-            확인 메모 {item.proofRequired ? '(필수)' : '(선택)'}
-          </label>
+          {brief ? (
+            <ReviewActions
+              brief={brief}
+              trial
+              checks={graphChecks(j.node)}
+              ids={marked}
+              check={mark}
+              note={note ?? brief.note}
+              write={write}
+              busy={!!item.checked}
+              required={item.proofRequired}
+            />
+          ) : (
+            <>
+              {item.proofRequired && !item.checked && (
+                <div className="sourceGap105">
+                  {previous?.state === 'fail'
+                    ? '이전 API 호출이 실패했어요. '
+                    : previous?.state === 'empty'
+                      ? '이전 API의 결과가 없어요. '
+                      : ''}
+                  직접 확인한 근거를 메모해야 진행할 수 있어요.
+                </div>
+              )}
+              <p>
+                {j.node.confirmation_notes ||
+                  j.node.instructions ||
+                  (!item.proofRequired && '결과를 확인한 후 진행하세요.')}
+              </p>
+              {graphChecks(j.node).map((check) => (
+                <label className="check78" key={check.id}>
+                  <input
+                    type="checkbox"
+                    disabled={item.checked}
+                    checked={marked.includes(check.id)}
+                    onChange={(e) =>
+                      mark(
+                        e.target.checked ? [...marked, check.id] : marked.filter((t) => t !== check.id),
+                      )
+                    }
+                  />
+                  {check.name || check.title || check.label || check.id}
+                </label>
+              ))}
+              <label className="note86" htmlFor="memo-trial86">
+                확인 메모 {item.proofRequired ? '(필수)' : '(선택)'}
+              </label>
 
-          <textarea
-            className="field-input"
-            id="memo-trial86"
-            aria-label="시험 확인 의견"
-            placeholder={
-              item.proofRequired ? '확인 근거나 인계 내용을 적어 주세요.' : '확인한 내용을 적어 주세요.'
-            }
-            value={note || ''}
-            onChange={(e) => write(e.target.value)}
-            disabled={item.checked}
-          />
+              <textarea
+                className="field-input"
+                id="memo-trial86"
+                aria-label="시험 확인 의견"
+                placeholder={
+                  item.proofRequired
+                    ? '확인 근거나 인계 내용을 적어 주세요.'
+                    : '확인한 내용을 적어 주세요.'
+                }
+                value={note || ''}
+                onChange={(e) => write(e.target.value)}
+                disabled={item.checked}
+              />
+            </>
+          )}
           {!item.checked && (
             <small className="memo83">확인할 수 없으면 사유를 적고 ‘확인 불가’를 선택하세요.</small>
           )}
@@ -647,7 +765,7 @@ function InlineTrial({ title, target, subtitle, close, foot, children, context }
         closeLabel="시험 창 닫기"
       />
       {context && <RunTarget trial fields={context.fields} values={context.values} />}
-      <div className="runBody78 scroll">
+      <div className="runBody78 scroll" key={title}>
         {subtitle && <p className="hint81">{subtitle}</p>}
         {children}
       </div>
@@ -666,6 +784,7 @@ export function Trial({
   onTrace,
   sandbox,
   prior,
+  inputTrial105,
   reviewTrial,
   saveCriterion,
   backToCriteria,
@@ -679,17 +798,22 @@ export function Trial({
   const [criteriaError, setCriteriaError] = useState('')
   const [trialChanged, setTrialChanged] = useState(false)
   const [assumedDecisions, setAssumedDecisions] = useState(initial.seed96?.approved || {})
-  const [pick, setPick] = useState(initial)
+  const [pick, setPick] = useState(() => {
+    const { preview105, ...pick } = initial
+    return pick
+  })
   // A valid in-memory rehearsal can seed this rehearsal only. Never write
   // trial values onto the definition, a publication or a run.
-  const [forms, set] = useState(() => {
-    if (initial.seed96) return initial.seed96.forms
-    const initialValues = formsFor(p, initial)
+  function newForms105(pick, carry) {
+    const initialValues = formsFor(p, pick)
     for (const job of p.steps) {
       const form = initialValues[job.key]
       if (!form) continue
       for (const c of job.calls) {
-        const priorValues = prior?.get(makeKey(job.key, c.l.id))?.trial
+        const temp = inputTrial105?.get(makeKey(job.key, c.l.id))
+        const priorValues =
+          prior?.get(makeKey(job.key, c.l.id))?.trial ??
+          (temp?.id === c.op?.id && temp?.version === c.op?.version ? temp?.trial : null)
         if (!priorValues) continue
         for (const [name, src] of Object.entries(c.l.inputs || {})) {
           if (!src.input || src.shared || src.table || !Object.hasOwn(form.values, src.input)) continue
@@ -701,8 +825,21 @@ export function Trial({
         }
       }
     }
+    if (carry)
+      for (const [key, form] of Object.entries(initialValues)) {
+        const before = carry[key]
+        if (!before) continue
+        for (const id of Object.keys(form.values))
+          if (Object.hasOwn(before.values, id)) form.values[id] = before.values[id]
+        for (const [id, a] of Object.entries(before.calls)) {
+          if (form.calls[id] && a.source === 'custom' && !a.batches99) form.calls[id] = a
+        }
+      }
     return initialValues
-  })
+  }
+  const [forms, set] = useState(
+    () => initial.seed96?.forms || applyPreview105(p, newForms105(initial), initial.preview105),
+  )
   const [report, show] = useState(false)
   const [approved, approve] = useState(initial.seed96?.approved || {})
   const [notes, write] = useState({})
@@ -711,6 +848,14 @@ export function Trial({
   const top = useRef(null)
   const scope = useMemo(() => boundary(p, pick), [p, pick])
   const trace = useMemo(() => rehearse(p, pick, forms, approved), [p, pick, forms, approved])
+  const missingPrior =
+    scope.kind === 'job' &&
+    scope.list.some(
+      (j) =>
+        reviewSources(j.node).some((r) => !scope.keys.has(r.job_id)) ||
+        j.node.route?.rules?.some((r) => r.rhs?.job_id && !scope.keys.has(r.rhs.job_id)),
+    )
+  const conflict = scope.kind === 'all' && previewConflict105(p, trace, initial.preview105)
   const requested = pick.scenario && trace.steps.find((i) => i.key === pick.key)
   const different = requested?.edge && requested.edge.id !== pick.scenario
   const step = trace.steps[index] || trace.steps[0]
@@ -758,7 +903,7 @@ export function Trial({
     setCriteriaError('')
     const next = { ...pick, scenario: '', ...part }
     setPick(next)
-    set(formsFor(p, next))
+    set(newForms105(next, forms))
     approve({})
     write({})
     tick({})
@@ -837,9 +982,11 @@ export function Trial({
   const label = scope.kind === 'api' ? '이 API만' : kinds.find((x) => x[0] === scope.kind)[1]
   const status = trialStatus(p, trace)
   const person = jobOf(p, waiting)?.node
+  const decisionBrief = waiting && reviewBrief(p, waiting, { trace })
+  const checkedNote = waiting ? (notes[waiting] ?? decisionBrief?.note ?? '') : ''
   const ask =
     person &&
-    ((trace.steps.at(-1)?.proofRequired && !notes[waiting]?.trim()) ||
+    (((trace.steps.at(-1)?.proofRequired || decisionBrief?.fallback) && !checkedNote.trim()) ||
       graphChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
   const update = (job, patch) => {
     warn99('')
@@ -869,6 +1016,9 @@ export function Trial({
     const i = trace.steps.findIndex((step) => step.key === selected.key)
     if (i >= 0) select(i)
   }, [selected])
+  useLayoutEffect(() => {
+    if (report && waiting && top.current?.parentElement) top.current.parentElement.scrollTop = 0
+  }, [report, waiting, step?.key])
   useLayoutEffect(() => {
     onTrace?.(trialBoard(p, scope, trace, report, step, label))
   }, [report, trace, scope, step])
@@ -965,7 +1115,7 @@ export function Trial({
                     </Btn>
                   )}
                   <Btn
-                    disabled={!notes[waiting]?.trim()}
+                    disabled={!notes[waiting]?.trim() || notes[waiting] === decisionBrief?.note}
                     title="확인할 수 없다면 사유를 적고 종료하세요"
                     onClick={() => complete({ ...approved, [waiting]: 'unchecked' })}
                   >
@@ -974,7 +1124,7 @@ export function Trial({
                 </>
               ) : (
                 <Btn primary icon={ShieldCheck} onClick={() => select(trace.steps.length - 1)}>
-                  담당자 확인
+                  담당자 확인으로 돌아가기
                 </Btn>
               )
             ) : (
@@ -996,6 +1146,29 @@ export function Trial({
         {!report ? (
           <>
             <Scope {...{ p, scope, change }} />
+            {missingPrior && (
+              <div className="prior105">
+                <strong>이 작업만 시험하면 이전 조회값이 없어요.</strong>
+                <button type="button" onClick={() => change({ kind: 'all', key: p.steps[0].key })}>
+                  이전 조회부터 시험하기 <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+            {initial.preview105 && !trialChanged && !conflict && (
+              <div className="linkScope96 previewNotice105">
+                <span>경로 미리보기의 가정값을 가져왔어요. 확인 작업에서는 직접 판단하세요.</span>
+              </div>
+            )}
+            {conflict && (
+              <div role="status" className="linkScope96 previewNotice105 mismatched_rows">
+                <b>{conflict.message}</b>
+                <span>
+                  {conflict.name}
+                  {conflict.expected ? ' · ' + conflict.expected + ' → ' + conflict.current : ''}
+                </span>
+                <small>시험은 현재 입력과 응답을 기준으로 진행해요.</small>
+              </div>
+            )}
             {reusingTrial && (
               <div className="linkScope96">
                 <span>시뮬레이션에서 가져온 상황</span>
@@ -1019,8 +1192,6 @@ export function Trial({
                         scope,
                         form: forms[key],
                         update: (part) => update(job, part),
-                        reset: () =>
-                          update(job, { ...formsFor(p, pick)[key], privateInputs: false, previews: {} }),
                       }}
                     />
                   )
@@ -1182,10 +1353,11 @@ export function Trial({
                   ))}
               </div>
             )}
-            <div className="resultSplit78">
+            <div className={cls('resultSplit78', waiting && 'manualSplit103')}>
               <Transfer99 calls={transfers99} />
               <Timeline {...{ p, scope, trace, index, select }} />
               <Detail
+                select={select}
                 trace={trace}
                 p={p}
                 item={step}
@@ -1193,7 +1365,10 @@ export function Trial({
                 marked={ticks[step.key] || []}
                 mark={(v) => tick({ ...ticks, [step.key]: v })}
                 note={notes[step.key]}
-                write={(v) => write({ ...notes, [step.key]: v })}
+                write={(v) => {
+                  write({ ...notes, [step.key]: v })
+                  if (step.key === waiting && decisionBrief) tick({ ...ticks, [step.key]: [] })
+                }}
               />
             </div>
           </>

@@ -91,7 +91,14 @@ export function reserveSpace100(rects, membership, outgoing) {
       const line = outgoing[before]?.find((e) => e.to === key)
       const labelled = line && (line.branch || line.data.length || line.conditions)
       const clear =
-        (labelled ? 98 : line ? 66 : 38) +
+        (labelled
+          ? 98
+          : line &&
+              (distinct ||
+                Math.abs(above.x + above.w / 2 - next.x - next.w / 2) > 1 ||
+                outgoing[before].length > 1)
+            ? 66
+            : 38) +
         (distinct && membership[key] ? 44 : 0) +
         (distinct && membership[before] ? 14 : 0)
       next.y = Math.max(next.y, Math.ceil(above.y + above.h + clear))
@@ -195,7 +202,23 @@ export function geometry100({
     }
     y += max
     rowBands.push({ top: y - max, bottom: y })
-    y += row.some((k) => children[k]?.some((e) => e.branch || e.data.length || e.conditions)) ? 115 : 78
+    const a = row[0],
+      b = levels[index + 1]?.[0]
+    const simple =
+      row.length === 1 &&
+      levels[index + 1]?.length === 1 &&
+      membership[a] === membership[b] &&
+      parents[b]?.length === 1 &&
+      children[a]?.length === 1 &&
+      children[a][0].to === b &&
+      !children[a][0].branch &&
+      !children[a][0].data.length &&
+      !children[a][0].conditions
+    const levelEdges = row.flatMap((k) => children[k] || [])
+    const reserved = levelEdges.some((e) => e.data.length || membership[e.from] !== membership[e.to])
+    const split = levelEdges.some((e) => e.branch || e.conditions)
+    // Reserve the data receipt and the group head, not an empty lane on every edge.
+    y += simple ? 18 : reserved ? 115 : split ? 82 : 59
   }
   // Branch wizards can add several unpositioned tasks at once. Anchor
   // them below their parent in a free-layout document, never on top of it.
@@ -214,7 +237,17 @@ export function geometry100({
       const pt = ref
         ? {
             x: b.x + ref.x - native.x + (ref.w - native.w) / 2,
-            y: Math.max(b.y + ref.y - native.y, ref.y + ref.h + 118),
+            y: Math.max(
+              b.y + ref.y - native.y,
+              ref.y +
+                ref.h +
+                (membership[k] !== membership[last.from] ||
+                last.branch ||
+                last.data?.length ||
+                last.conditions
+                  ? 118
+                  : 38),
+            ),
           }
         : b
       Object.assign(b, vacancy(fixed, pt, k, b.w, b.h))
@@ -363,6 +396,7 @@ export function geometry100({
     }
     byKey[k] = { incoming, outgoing, box: b, group: b.group || membership[k] }
   }
+  const visualTop = Math.min(...Object.values(visible).map((r) => r.y))
   return {
     rects,
     natural,
@@ -375,7 +409,11 @@ export function geometry100({
     count,
     rowBands,
     bounds: bounds(
-      [...Object.values(visible), ...blocks, ...rails.map((r) => ({ x: r.x - 66, y: 0, w: 132, h: 0 }))],
+      [
+        ...Object.values(visible),
+        ...blocks,
+        ...rails.map((r) => ({ x: r.x - 66, y: visualTop, w: 132, h: 0 })),
+      ],
       18,
     ),
   }

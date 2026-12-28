@@ -1,6 +1,9 @@
+import { reviewBrief } from '../review103/brief.js'
+import { BriefResults, CompletedHandover } from '../review103/Brief.jsx'
+import { fromRun } from '../review103/result.js'
 import { Transfer99 } from '../../shared/Inputs99.jsx'
 import { useCriteriaCapture } from '../simulation/Capture.jsx'
-import { useMemo, useRef, useState, useLayoutEffect } from 'react'
+import { useMemo, useRef, useState, useLayoutEffect, useEffect } from 'react'
 import {
   CheckCircle2,
   CircleAlert,
@@ -57,11 +60,15 @@ function RunOrigin({ job, first }) {
   )
 }
 
-function RunDetails({ packet, plan, unit }) {
+function RunDetails({ packet, plan, unit, helper, handover }) {
   const r = packet.run
   const calls = callsForRun(r)
   const history = r.path.receipts
-  const last = calls.at(-1)
+  const hidden =
+    packet.waiting &&
+    r.definition.nodes?.[r.path.current]?.review_hidden &&
+    calls.at(-1)?.key !== r.path.current
+  const last = helper || hidden ? null : calls.at(-1)
   const incoming = callInput(last)
   const waiting = r.status === 'open'
   // A read may already have returned while its first receipt awaits a person.
@@ -96,37 +103,47 @@ function RunDetails({ packet, plan, unit }) {
   const RunSymbol = waiting ? ClipboardCheck : caution ? CircleAlert : CheckCircle2
   return (
     <>
-      <div
-        role="status"
-        className={'summary89 ' + (caution ? 'warning89' : waiting ? 'running89' : 'finished89')}
-      >
-        <div>
-          <RunSymbol size={17} aria-hidden />
-          <strong>{status}</strong>
-          <small>
-            {packet.trial ? '시험 · 기록 안 함' : waiting ? '실제 수행 중' : '실행 기록에 저장'}
-          </small>
+      {!helper && (
+        <div
+          role="status"
+          className={'summary89 ' + (caution ? 'warning89' : waiting ? 'running89' : 'finished89')}
+        >
+          <div>
+            <RunSymbol size={17} aria-hidden />
+            <strong>{status}</strong>
+            <small>
+              {packet.trial ? '시험 · 기록 안 함' : waiting ? '실제 수행 중' : '실행 기록에 저장'}
+            </small>
+          </div>
+          {route && (
+            <span className="route89">
+              <GitBranch size={14} aria-hidden />
+              {route.caption}
+              {route.to
+                ? ' · ' +
+                  (plan.list.find((j) => j.key === route.to)?.no || '') +
+                  ' ' +
+                  r.definition.nodes[route.to].name
+                : ''}
+            </span>
+          )}
+          {r.outcome.reason && (
+            <span>
+              {r.outcome.reason}
+              {r.outcome.recovered ? ' · ' + r.outcome.recovered : ''}
+            </span>
+          )}
         </div>
-        {route && (
-          <span className="route89">
-            <GitBranch size={14} aria-hidden />
-            {route.caption}
-            {route.to
-              ? ' · ' +
-                (plan.list.find((j) => j.key === route.to)?.no || '') +
-                ' ' +
-                r.definition.nodes[route.to].name
-              : ''}
-          </span>
-        )}
-        {r.outcome.reason && (
-          <span>
-            {r.outcome.reason}
-            {r.outcome.recovered ? ' · ' + r.outcome.recovered : ''}
-          </span>
-        )}
-      </div>
-      <Transfer99 calls={calls} />
+      )}
+      {r.status === 'completed' && <CompletedHandover r={r} trial={packet.trial} />}
+      {handover && (
+        <BriefResults
+          brief={handover}
+          inspectAll={(e) => unit.inspectData(e)}
+          inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })}
+        />
+      )}
+      {!helper && !hidden && <Transfer99 calls={calls} />}
       {last && !last.requests?.some((q) => q.transfer99) && (
         <div className="latest89">
           <div className="line84">
@@ -170,7 +187,7 @@ function RunDetails({ packet, plan, unit }) {
           )}
         </div>
       )}
-      {(history.length > 0 || last) && (
+      {!helper && (history.length > 0 || last) && (
         <div className="review90">
           {last && <ReviewButton unit={unit} count={count} />}
           <details className="details89" key={r.revision}>
@@ -273,6 +290,10 @@ export function ProcedureRunPanel({ proc, unit }) {
       if (!scroll.current || !scroll.current.getClientRects().length) return
       if (!waiting) head.current?.focus({ preventScroll: true })
       if (ongoing && current.current) {
+        if (waiting && scroll.current.querySelector('.evidence103')) {
+          scroll.current.scrollTop = 0
+          return
+        }
         const body = scroll.current.getBoundingClientRect()
         const panel = current.current.getBoundingClientRect()
         if (body.height < 375 && waiting) {
@@ -317,6 +338,10 @@ export function ProcedureRunPanel({ proc, unit }) {
       pending.current = false
     }
   }
+  const brief =
+    !motion && waiting && r?.status === 'open' && reviewBrief(unit.p, r.path.current, { run: r })
+  const helper = brief?.info
+  const handover = brief || null
   const view = { pick: unit.target, plan: part, values, update, blocked: busy, readOnly: false }
   const leave = trial ? reset : unit.close
   const startBtns = (
@@ -343,6 +368,7 @@ export function ProcedureRunPanel({ proc, unit }) {
       className="wb76 wb77 unitPanel84 inspector85 execution85 whole89"
       onClickCapture={unit.guardRunClick}
       data-scope84="all"
+      data-handover103={handover ? 'yes' : undefined}
       data-phase={motion ? 'running' : waiting ? 'confirm' : r ? 'receipt' : 'prepare'}
       aria-label="실행 패널"
       onKeyDown={(e) => {
@@ -354,17 +380,27 @@ export function ProcedureRunPanel({ proc, unit }) {
       }}
     >
       <PanelHeading
-        type="stage"
-        tag="전체 실행"
+        type={helper ? 'review' : 'stage'}
+        tag={helper ? '담당자 확인 대기' : '전체 실행'}
         meta={
-          '게시 ' +
-          (r?.version || proc.version) +
-          '판 · ' +
-          (base.stages.some((t) => t.loose100)
-            ? '작업 ' + base.steps.length + '개'
-            : base.stages.length + '단계')
+          helper
+            ? trial
+              ? external
+                ? '시험 · 실제 API 호출'
+                : '시험 · 기록 안 함'
+              : '전체 실행 · 수행 중'
+            : '게시 ' +
+              (r?.version || proc.version) +
+              '판 · ' +
+              (base.stages.some((t) => t.loose100)
+                ? '작업 ' + base.steps.length + '개'
+                : base.stages.length + '단계')
         }
-        title={r?.definition.name || proc.name}
+        title={
+          helper
+            ? unit.p.byId.get(r.path.current)?.no + ' ' + r.definition.nodes[r.path.current].name
+            : r?.definition.name || proc.name
+        }
         headRef={head}
         disabled={busy}
         close={unit.close}
@@ -394,8 +430,10 @@ export function ProcedureRunPanel({ proc, unit }) {
       {!motion && r && <RunTarget run={r} fields={plan.fields} values={r.inputs} trial={trial} />}
       <div ref={scroll} className="unitScroll84" aria-busy={busy && !motion}>
         {motion && <RunProgress unit={unit} />}
-        {!motion && r && <RunDetails packet={packet} plan={plan} unit={unit} />}
-        {!motion && captureCriteria.button}
+        {!motion && r && (
+          <RunDetails packet={packet} plan={plan} unit={unit} helper={helper} handover={handover} />
+        )}
+        {!motion && !waiting && captureCriteria.button}
         {!motion && key && part.job && (
           <div ref={current} className="inputPart89">
             <RunOrigin job={part.job} first={!packet} />
@@ -444,12 +482,28 @@ export function ProcedureRunPanel({ proc, unit }) {
         {!motion && waiting && (
           <div ref={current}>
             <RunDecision
+              handover={handover}
+              hasEvidence={!!helper}
+              headingAbove={!!helper}
               packet={packet}
               submit={(obj) => send(trial, obj)}
               busy={busy}
               slot={busy || cancel ? null : slot}
               drafts={unit.decisionDrafts}
             />
+          </div>
+        )}
+        {!motion && waiting && !cancel && captureCriteria.button}
+        {helper && !cancel && (
+          <div className="extra103">
+            <details>
+              <summary>실행 경로 · 완료한 작업 {r.path.receipts.length}개</summary>
+              {r.path.receipts.map((e, i) => (
+                <p key={e.job_id + '-' + i}>
+                  {i + 1}. {r.definition.nodes[e.job_id]?.name} · {e.caption || '완료'}
+                </p>
+              ))}
+            </details>
           </div>
         )}
         {!motion && ongoing && !trial && !cancel && r.can_write && (

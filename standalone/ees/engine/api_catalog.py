@@ -28,6 +28,8 @@ CORE = (
     "state",
     "group_ids",
     "fileMode99",
+    "http101",
+    "read_only_post",
 )
 ORIGIN = (
     "source_url",
@@ -248,6 +250,37 @@ def normalize(api, service_id, old=None):
     state = values.get("state", "active")
     if state not in ("active", "withdrawn", "deprecated"):
         invalid("API의 사용 상태를 확인하세요.")
+    options = {}
+    if values.get("http101") is True and urlsplit(url).hostname:
+        options["http101"] = True
+        for item in inputs:
+            item["httpInput101"] = True
+            if item["in"] == "body" and "." in item["wire_name"]:
+                item["nested105"] = True
+    if values.get("read_only_post"):
+        if values["read_only_post"] is not True or method != "POST" or file_parts:
+            invalid("조회용 POST는 파일이 없는 POST 요청에만 적용하세요.")
+        options["read_only_post"] = True
+    if service_id == training.PRACTICE_SERVICE:
+        host = urlsplit(url).hostname or ""
+        if (
+            not options.get("http101")
+            or not (host == "example.test" or host.endswith(".example.test"))
+            or not (method == "GET" or options.get("read_only_post"))
+            or example is None
+            or not fields
+            or any(p["in"] in ("file", "header") for p in inputs)
+        ):
+            invalid("연습용 API에는 example.test 주소와 직접 만든 조회 응답이 필요합니다.")
+        if url in training.LESSONS:
+            for item, original in zip(inputs, values["inputs"]):
+                if original.get("lessonKey102") in ("eqId", "line", "from", "alarmCode"):
+                    item["lessonKey102"] = original["lessonKey102"]
+                if (
+                    training.LESSONS[url] == (method, "status")
+                    and item.get("lessonKey102", item["name"]) == "eqId"
+                ):
+                    item["sampleSet101"] = [["EQ-0007", "이상"], ["EQ-0001", "정상"], ["EQ-0000", "결과 없음"]]
     workbook_fields = {}
     if service_id == workbooks.SERVICE:
         mode = values.get("fileMode99")
@@ -281,6 +314,7 @@ def normalize(api, service_id, old=None):
     elif values.get("fileMode99"):
         invalid("점검표 처리는 내장 점검표 서비스에 등록하세요.")
     return {
+        **options,
         **workbook_fields,
         "name": string(values.get("name"), 180, required=True),
         "purpose": string(values.get("purpose"), 8192, required=True),
@@ -326,6 +360,7 @@ def changes(old, new):
         "source_version",
         "operation_key",
         "source_path",
+        "read_only_post",
     ):
         difference("state" if k == "state" else "operation", k, old.get(k), new.get(k))
     return result
@@ -395,7 +430,7 @@ class ApiCatalog:
             ]
             visible_services = {a["service_id"] for a in apis}
             services = [
-                dict(s, local=True) if s["id"] in training.SERVICES else dict(s)
+                dict(s, local=True) if s["id"] in (*training.SERVICES, training.PRACTICE_SERVICE) else dict(s)
                 for s in db.execute(
                     "SELECT id,name,revision FROM work_api_services ORDER BY name COLLATE NOCASE,id"
                 )
@@ -474,7 +509,10 @@ class ApiCatalog:
     def _check_provider(old, data, new_id=None):
         # A normal catalog edit/import cannot attach a provider, redirect a
         # packaged operation, or send its prepared inputs to an external URL.
-        if data["service_id"] == workbooks.SERVICE or old and workbooks.registered(old):
+        if data["service_id"] == training.PRACTICE_SERVICE or old and training.practice(old):
+            if data["service_id"] != training.PRACTICE_SERVICE or (old and not training.practice(old)) or new_id:
+                invalid("연습용 API와 실제 API는 따로 등록하세요.", "api_provider_managed")
+        elif data["service_id"] == workbooks.SERVICE or old and workbooks.registered(old):
             if not data.get("fileMode99") or (old and not workbooks.registered(old)):
                 invalid("내장 점검표와 일반 API 간 변경은 지원하지 않습니다.", "api_provider_managed")
             if (
@@ -500,6 +538,15 @@ class ApiCatalog:
         if old and all(old.get(k) == data.get(k) for k in (*CORE, *ORIGIN)):
             return old
         version = old["version"] + 1 if old else 1
+        if data["service_id"] == training.PRACTICE_SERVICE and not old:
+            new_id = training.PRACTICE_PREFIX + uuid4().hex
+            if not db.execute(
+                "SELECT 1 FROM work_api_services WHERE id=?", (training.PRACTICE_SERVICE,)
+            ).fetchone():
+                name = "연습용 HTTP"
+                if db.execute("SELECT 1 FROM work_api_services WHERE name=? COLLATE NOCASE", (name,)).fetchone():
+                    name += " " + uuid4().hex[:8]
+                db.execute("INSERT INTO work_api_services VALUES(?,?,1)", (training.PRACTICE_SERVICE, name))
         if data["service_id"] == workbooks.SERVICE and not old:
             new_id = new_id or workbooks.PREFIX + uuid4().hex
         record = dict(
@@ -546,16 +593,23 @@ class ApiCatalog:
         if not isinstance(raw, dict):
             invalid("등록할 API를 입력하세요.")
         old = self._get(db, raw["id"]) if raw.get("id") else None
-        service_id = self._destination(
-            db,
-            raw.get("service_id", (old or {}).get("service_id")),
-            body.get("service_name", ""),
-            create=not preview,
+        selected = raw.get("service_id", (old or {}).get("service_id"))
+        service_id = (
+            selected
+            if selected == training.PRACTICE_SERVICE
+            else self._destination(
+                db,
+                selected,
+                body.get("service_name", ""),
+                create=not preview,
+            )
         )
         data = normalize(raw, service_id, old)
         if old:
             data.update({k: old[k] for k in ORIGIN if k in old})
         self._check_provider(old, data)
+        if data.get("read_only_post") and data["service_id"] != training.PRACTICE_SERVICE:
+            api_http.authorize_service(data, actor)
         if preview:
             return {
                 "ok": True,

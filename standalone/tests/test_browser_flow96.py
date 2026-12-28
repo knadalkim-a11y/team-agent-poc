@@ -69,6 +69,7 @@ def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app, with_api
 
     page.set_viewport_size({"width": 1366, "height": 768})
     if with_api:
+        button(page, "API 펼치기", ".board79")
         expect(area.locator(".nodeApi91")).to_have_count(40)
         expanded = extent()
         late_call = area.locator('[data-target="job-38-0"] .inspect91')
@@ -96,7 +97,7 @@ def test_from_blank_pause_continue_change_fix_and_reopen(app):
     page, server = app
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
-    button(page, "목록으로 입력", ".startPad100")
+    button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     title = "작업 전 안전 확인"
     field(page, "절차 이름", title)
@@ -232,6 +233,7 @@ def test_previous_api_during_slow_request_and_replay_is_observational(app, trial
     assert len(state) == (0 if trial else 1)
     if not trial:
         assert state[0]["status"] == "open"
+    button(page, "실행 흐름 재생")
     button(page, "다음 설명")
     button(page, "이전 설명")
     expect(whole).to_contain_text("담당자 확인 대기")
@@ -247,7 +249,7 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     button(page, "시험 실행", WHOLE)
     # Entering from the graph must not need the API form to supply shared
     # select styles. Only the select itself may draw the decision border.
-    verdict = page.locator(f"{WHOLE} .decide84 .select")
+    verdict = page.locator(f"{WHOLE} .decide84 .handChoice103")
     expect(verdict).to_be_visible()
     expect(verdict).to_have_css("border-top-width", "0px")
     expect(verdict.locator("select")).to_have_css("border-top-width", "1px")
