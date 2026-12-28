@@ -229,6 +229,8 @@ export function Data98() {
                   ))}
                 </div>
               </>
+            ) : file && !call.op?.fileMode99 ? (
+              <small>외부 API에는 직접 첨부한 원본을 확인한 뒤 전송합니다.</small>
             ) : file ? (
               <small>앞 API가 파일을 반환하면 여기서 연결할 수 있어요.</small>
             ) : null}

@@ -76,6 +76,12 @@ export function freshLink(op, prior, forward) {
   }
   for (const p of op.inputs) {
     if (p.in === 'file') {
+      // Only the built-in workbook service can consume another call's file.
+      // An external destination requires an explicit, run-bound upload.
+      if (!op.fileMode99) {
+        link.inputs[p.name] = { input: newId('v') }
+        continue
+      }
       const choices = prior.flatMap((s) =>
         compatibleFields(s, p)
           .filter((f) => !forward || (forward.field === f.path && keyOf(forward) === s.key))

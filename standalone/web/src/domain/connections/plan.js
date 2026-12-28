@@ -208,13 +208,24 @@ export function join(source, field, target, mode) {
       job_id: source.job_id,
       connection_id: source.connection_id,
       field: field.path,
-      mode: mode || (target.type === 'array' && field.type !== 'array' ? 'batch' : 'each'),
+      mode:
+        mode ||
+        (target.in === 'file'
+          ? 'one'
+          : target.type === 'array' && field.type !== 'array'
+            ? 'batch'
+            : 'each'),
     },
   }
 }
 export function newLink(op, id) {
   const inputs = {}
   for (const param of op.inputs) {
+    if (param.in === 'file') {
+      // The catalog permits one required file part per call.
+      inputs[param.name] = { input: 'file-' + id }
+      continue
+    }
     const value = typed(param.value, param.type)
     if (match(value, param.type)) inputs[param.name] = { constant: value }
     else if (param.required) inputs[param.name] = { constant: '' }
@@ -242,7 +253,8 @@ export function validateLink(link, op, sources) {
     if (!source && !p.required) continue
     const hint = labelOf(p)
     if (!source) return hint + ' 값을 설정하세요.'
-    if (p.in === 'file' && !source.input && !source.result) return '원본 파일은 수행할 때 첨부하세요.'
+    if (p.in === 'file' && !source.input && (!op.fileMode99 || !source.result))
+      return '원본 파일은 수행할 때 첨부하세요.'
     if (source.table) {
       const table = source.table
       if (

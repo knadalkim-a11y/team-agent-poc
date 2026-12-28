@@ -113,7 +113,7 @@ function Input({ p, src, edit, previous, index }) {
   }
   const options = [
     ...(p.required ? [] : [['omit', '사용 안 함']]),
-    ['constant', '직접 지정'],
+    ...(p.in === 'file' ? [] : [['constant', '직접 지정']]),
     ['input', '실행 시 입력'],
     ...(available.length || ref ? [['result', '앞선 API 결과']] : []),
   ]
@@ -185,12 +185,14 @@ function Input({ p, src, edit, previous, index }) {
               title={label + ' 전달 방식'}
               value={ref.mode}
               choices={
-                p.type === 'array' && from?.type !== 'array'
-                  ? [['batch', '목록 한 번에 전달']]
-                  : [
-                      ['each', '한 건씩 반복 조회'],
-                      ['one', '결과가 한 건일 때만'],
-                    ]
+                p.in === 'file'
+                  ? [['one', '결과 파일 하나']]
+                  : p.type === 'array' && from?.type !== 'array'
+                    ? [['batch', '목록 한 번에 전달']]
+                    : [
+                        ['each', '한 건씩 반복 조회'],
+                        ['one', '결과가 한 건일 때만'],
+                      ]
               }
               onChange={(mode) => edit({ result: { ...ref, mode } })}
             />
@@ -498,7 +500,7 @@ export default function Configure({
                     p={p}
                     src={link.inputs[p.name]}
                     edit={(v) => input(p, v)}
-                    previous={previous}
+                    previous={p.in === 'file' && !op.fileMode99 ? [] : previous}
                     index={index}
                   />
                 ))}

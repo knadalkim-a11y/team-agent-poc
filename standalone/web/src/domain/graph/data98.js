@@ -16,7 +16,7 @@ import { updateConnections } from './editConnections.js'
 
 export function choices98(p, step, call, input) {
   const sources = sourcesFor(p.steps.slice(0, step.index), step.node, step.calls.indexOf(call), p.ops)
-  if (!input) return []
+  if (!input || (input.in === 'file' && !call.op?.fileMode99)) return []
   return sources
     .flatMap((source) =>
       compatibleFields(source, input)

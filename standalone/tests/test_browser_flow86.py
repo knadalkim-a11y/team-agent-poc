@@ -288,7 +288,12 @@ def test_branch_and_handoff_rules_survive_publication(app):
     expect(destination).to_have_value("")
     expect(box.locator('[data-port="fail"]')).to_have_count(0)
     screenshot(page, "flow86-change-branch")
-    page.locator('[data-target="record"] .nodeHeader79').click()
+    # The last task is below this 720px viewport. React Flow pans the
+    # canvas itself, so browser scrolling cannot reliably reveal it.
+    button(page, "화면에 맞추기", ".footCanvas100")
+    record = page.locator('[data-target="record"] .nodeHeader79')
+    expect(record).to_be_in_viewport(ratio=0.95)
+    record.click()
     a.locator(".targetFold86 > summary").click()
     source = page.get_by_label("함께 볼 이전 결과", exact=True)
     source.select_option("none")

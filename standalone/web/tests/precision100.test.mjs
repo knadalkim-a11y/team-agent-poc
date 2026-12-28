@@ -10,6 +10,11 @@ import { updateConnections, suggestedId } from '../src/domain/graph/editConnecti
 import { outline } from '../src/domain/graph/actions.js'
 import { project } from '../src/domain/graph/routing.js'
 import { init100, compile100, stageGroups100 } from '../src/domain/graph/free100.js'
+import { freshLink } from '../src/domain/graph/connectionPlan.js'
+import { makeKey, validateLink, newLink, join } from '../src/domain/connections/plan.js'
+import { choices98 } from '../src/domain/graph/data98.js'
+import { openPlan, validateScope } from '../src/domain/execution/scope.js'
+import { restoreWhole, stepPlan, wholePlan } from '../src/domain/execution/procedureRun.js'
 import { argumentsFor } from '../src/domain/connections/preview.js'
 const seed = JSON.parse(readFileSync(new URL('./fixtures/reference100.json', import.meta.url), 'utf8'))
 const ops = seed.catalog.apis
@@ -310,4 +315,73 @@ test('Identity reference choices exclude secret and hidden inputs even if the vi
     assert.equal(visibleInput({ id: 'route', name: '확인값', label: id }), false, id)
   }
   assert.equal(visibleInput({ id: 'assetCode', name: '설비 ID' }), true)
+})
+
+test('Earlier workbook results can feed workbook tools only, even on explicit forward', () => {
+  const workbook = ops.find((o) => o.fileMode99 === 'report')
+  const { fileMode99, ...external } = { ...workbook, id: 'external', service_id: 'custom' }
+  const prior = [
+    {
+      job_id: 'check',
+      connection_id: 'analyze',
+      key: makeKey('check', 'analyze'),
+      fields: ops.find((o) => o.fileMode99 === 'analyze').fields,
+    },
+  ]
+  const ref = { job_id: 'check', connection_id: 'analyze', field: 'report', mode: 'one' }
+  const direct = newLink(external, 'fresh')
+  assert.ok(direct.inputs.files.input)
+  assert.equal(validateLink(direct, external, prior), '')
+  assert.deepEqual(join(prior[0], prior[0].fields[0], workbook.inputs[0]), { result: ref })
+  const connected = freshLink(workbook, prior)
+  assert.deepEqual(connected.inputs.files, { result: ref })
+  assert.equal(validateLink(connected, workbook, prior), '')
+  for (const forward of [undefined, ref]) {
+    const l = freshLink(external, prior, forward)
+    assert.ok(l.inputs.files.input)
+    assert.equal(validateLink(l, external, prior), '')
+  }
+  assert.match(validateLink(connected, external, prior), /첨부/)
+  const p = project(outline(original('sheet')), ops)
+  const step = p.byId.get('makeReport')
+  const call = step.calls[0]
+  assert.equal(choices98(p, step, call, call.op.inputs[0]).length, 1)
+  call.op = external
+  assert.equal(choices98(p, step, call, external.inputs[0]).length, 0)
+})
+
+test('Reviewing a completed upload uses the server receipt, new runs still need a tab-local file', () => {
+  const definition = original('sheet')
+  definition.nodes.check.human_confirmation = true
+  const p = openPlan(definition, ops)
+  const step = stepPlan(wholePlan(p), 'check')
+  const inputs = {
+    machine: 'EQ-0083',
+    sheet_input: [{ id: 'stored', name: 'inspection.xlsx', size: 8400, sha256: 'a'.repeat(64) }],
+  }
+  const run = {
+    definition,
+    inputs,
+    path: { current: 'check', receipts: [] },
+    jobs: { check: { status: 'waiting_confirmation', current_attempt: 'a' } },
+    attempts: [
+      {
+        id: 'a',
+        job_id: 'check',
+        result: { connections: [{ id: 'analyze', items: [{ row: { rows: 6 } }] }] },
+      },
+    ],
+  }
+  const restored = restoreWhole(p, run)
+  assert.equal(restored.waiting, true)
+  assert.equal(restored.inputKey, '')
+  assert.deepEqual(restored.files, [])
+  assert.match(validateScope(step, inputs), /첨부/)
+  assert.match(validateScope(step, { machine: inputs.machine }), /첨부/)
+  assert.equal(
+    validateScope(step, { ...inputs, sheet_input: [{ ...inputs.sheet_input[0], file99: true }] }),
+    '',
+  )
+  run.jobs.check.status = 'pending'
+  assert.equal(restoreWhole(p, run).waiting, false)
 })

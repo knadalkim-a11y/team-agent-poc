@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import pytest
 from playwright.sync_api import expect
 
-from ees.starters import _inspection
+from ees.starters import _checklist, _inspection
 
 from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
@@ -43,6 +43,38 @@ def test_trial_and_recorded_run_use_own_workbooks(app):
     (run,) = inspect(page, "graph")["runs"]
     assert run["status"] == "completed"
     screenshot(page, "flow100-live")
+
+
+def test_reopen_uploaded_workbook_at_human_review(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator("main .bar").wait_for()
+    spec = _checklist()
+    spec["name"] = spec["nodes"]["root"]["name"] = "담당자가 확인하는 점검표"
+    spec["nodes"]["check"]["human_confirmation"] = True
+    key = publish_definition(page, spec)
+    page.goto(server.origin + "/procedures?id=" + key)
+    button(page, "전체 실행", ".bar")
+    panel = page.locator(".whole89")
+    panel.get_by_label("설비 ID", exact=True).fill("EQ-0083")
+    button(page, "예시 엑셀 첨부", ".whole89")
+    expect(panel.locator(".pickedFile99").first).to_be_visible()
+    button(page, "실제 수행", ".whole89")
+    expect(panel).to_contain_text("담당자 확인 대기")
+    button(page, "나중에 이어서", ".whole89")
+    (active,) = inspect(page, "graph")["runs"]
+    page.reload()
+    button(page, "이어서 수행", ".bar")
+    expect(panel.locator(".decide84")).to_be_visible()
+    expect(panel.get_by_role("button", name="예시 엑셀 첨부")).to_have_count(0)
+    for item in panel.locator(".tick84 input").all():
+        item.check()
+    panel.locator("textarea").fill("검토 완료")
+    button(page, "확인 완료", ".whole89")
+    expect(panel).to_contain_text("실행 기록에 저장")
+    expect(panel.locator(".download99")).to_have_count(2)
+    (done,) = inspect(page, "graph")["runs"]
+    assert done["id"] == active["id"] and done["status"] == "completed"
 
 
 def test_register_workbook_without_saving_a_test_file(app):
