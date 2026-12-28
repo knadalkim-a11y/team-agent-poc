@@ -72,7 +72,7 @@
 **명세·과정**
 - 명세 ST-OPEN-8(공통 패널 폭)을 어떻게 닫을지. ST-OPEN-3·4·5·6·9는 전제가 된 기능이 없어졌을 수 있는데 ‘결정 필요’로 남아 있다. [명세](specs/shared-tools.md#st-open)
 - 기능 명세 시범(공용 도구)을 끝낼지 넓힐지(효과 판단 기록 없음). [기록](../evals/v4-ui-20260930.md#feature-spec-pilot-20261016) · 목표 3의 정할 것 넷은 사용자가 요청할 때 정한다. [README](../README.md#프로젝트-목표)
-- GitHub 이슈 #77·#78·#79·#83·#84·#92가 열려 있다(2026-12-11 조회). 뒤 결정으로 내용이 바뀌었거나 착수 기록이 없다. 닫을지. [열린 이슈](https://github.com/knadalkim-a11y/team-agent-poc/issues)
+- [열린 이슈](https://github.com/knadalkim-a11y/team-agent-poc/issues) #77·#78·#83·#92는 현재 요구사항과 사내 확인 결과를 대조해 종료 여부를 정한다. #84는 [설계안 수락](https://github.com/knadalkim-a11y/team-agent-poc/issues/83#issuecomment-6135949035)으로 완료했고, #79는 [자동 실행 맡기기 철회](https://github.com/knadalkim-a11y/team-agent-poc/blob/f405d87fa8ec3c053b1c5e00895b71f30d8cbb60/evals/status-history-20261211.md#L791-L798)에 따라 종료했다.
 - 연결된 Figma 도구(MCP)를 끊을지. [근거](../evals/figma-page-structure-20261110.md#figma-removed-20261210) · 버전을 올릴 때 실제 이전 설치본 위 적용·복구 시험이 필요한지. [기록](../evals/no-run-mode-20261102.md#restore-tests-removed-20261118)
 
 ## 사용자 몫
