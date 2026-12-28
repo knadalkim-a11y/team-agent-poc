@@ -270,7 +270,9 @@ export function outline(def) {
     }
   })
   const jobs = stages.flatMap((s) => s.items)
-  return { root, stages, jobs }
+  if (def.canvas100?.flat && stages.some(({ node }) => node.loose100))
+    jobs.forEach((j, i) => (j.no = String(i + 1).padStart(2, '0')))
+  return { root, stages, jobs, ...(def.canvas100 ? { canvas100: def.canvas100 } : {}) }
 }
 export function requires(def, node, runJobs) {
   const result = new Set()
@@ -443,7 +445,7 @@ export function checkFlow(d) {
   let wires = 0
   const errors = []
   if (!d.name.trim()) errors.push({ id: '', message: '절차 이름을 입력하세요.' })
-  if (!jobs.length) errors.push({ id: '', message: '단계와 작업을 한 개 이상 추가하세요.' })
+  if (!jobs.length) errors.push({ id: '', message: '첫 작업을 추가하세요.' })
   for (const { node } of [...stages, ...jobs]) {
     if (!node.name.trim())
       errors.push({ id: node.id, message: (node.type === 't' ? '단계' : '작업') + ' 이름을 입력하세요.' })

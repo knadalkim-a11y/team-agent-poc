@@ -1,35 +1,69 @@
+import { testWorkbook } from '../../shared/fileExchange99.js'
 import { newId } from '../../domain/graph/actions.js'
 import { trialPlan, signature } from '../../domain/graph/connectionPlan.js'
 import { screened, outputFields, connName } from '../../domain/connections/plan.js'
 
+// A response belongs to the editor's current trial only. Store unfiltered rows
+// out of band so they never enter a procedure, run record or download.
+const samples = new WeakMap()
+const sampleKey = (link, lookup, trial) => {
+  const { filters, match, ...request } = link
+  return signature(request, lookup, trial)
+}
+export function filterSample100(answer, link, lookup, trial) {
+  const cached = samples.get(answer)
+  if (!cached || sampleKey(link, lookup, trial) !== cached.key) return null
+  const items = []
+  const requests = answer.requests.map((r, i) => {
+    const rows = cached.rows[i].filter((row) => screened(link, row))
+    for (const row of rows) items.push({ id: r.id + '.' + items.length, request_id: r.id, row })
+    return { ...r, count: rows.length }
+  })
+  const next = {
+    ...answer,
+    stamp: newId('trial'),
+    trial,
+    requests,
+    items,
+    count: items.length,
+    signature: signature(link, lookup, trial),
+  }
+  samples.set(next, cached)
+  return next
+}
 export async function testRead({ bridge, op, link, trial, lookup, remaining, existing, notify, alive }) {
   const requests = trialPlan(op, link, trial, lookup, remaining, existing)
   const items = []
+  const raw = []
   let received = 0
   for (const [i, req] of requests.entries()) {
     if (!alive()) throw Error('시험 조회를 멈췄습니다.')
     notify(i + 1, requests.length)
-    const { result } = await bridge.submit({
-      action: 'api_test',
-      transient: true,
-      api_id: op.id,
-      version: op.version,
-      expected_revision: op.revision ?? op.version,
-      arguments: req.values,
-      outputs: link.outputs,
-    })
+    const { result } = op.fileMode99
+      ? await testWorkbook(bridge, op, req.values, { outputs: link.outputs })
+      : await bridge.submit({
+          action: 'api_test',
+          transient: true,
+          api_id: op.id,
+          version: op.version,
+          expected_revision: op.revision ?? op.version,
+          arguments: req.values,
+          outputs: link.outputs,
+        })
     if (!alive()) throw Error('시험 조회를 멈췄습니다.')
     if (result.status !== 'succeeded' || !['complete', 'empty'].includes(result.completeness))
       throw Error('전체 결과를 받지 못했습니다. 범위를 좁혀서 다시 조회하세요.')
     const id = 'trial-' + i
     const rows = result.items.filter((item) => screened(link, item.row))
+    if (result.transfer99) req.transfer99 = result.transfer99
     Object.assign(req, { id, status: 'succeeded', received: result.items.length, count: rows.length })
     received += result.items.length
+    if (received <= 1000) raw.push(result.items.map((item) => item.row))
     if (items.length + rows.length > 1000)
       throw Error('결과가 많습니다. 조회 대상을 1,000건 이내로 선별하세요.')
     for (const { row } of rows) items.push({ id: id + '.' + items.length, request_id: id, row })
   }
-  return {
+  const answer = {
     id: link.id,
     stamp: newId('trial'),
     signature: signature(link, lookup, trial),
@@ -43,4 +77,7 @@ export async function testRead({ bridge, op, link, trial, lookup, remaining, exi
     input_labels: Object.fromEntries(op.inputs.map((p) => [p.name, p.label || p.name])),
     field_labels: Object.fromEntries(outputFields(link, op).map((f) => [f.path, f.label])),
   }
+  if (received <= 1000 && !requests.some((req) => req.transfer99))
+    samples.set(answer, { key: sampleKey(link, lookup, trial), rows: raw })
+  return answer
 }

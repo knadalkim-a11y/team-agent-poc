@@ -76,7 +76,13 @@ export function freshLink(op, prior, forward) {
   }
   for (const p of op.inputs) {
     if (p.in === 'file') {
-      link.inputs[p.name] = { input: newId('v') }
+      const choices = prior.flatMap((s) =>
+        compatibleFields(s, p)
+          .filter((f) => !forward || (forward.field === f.path && keyOf(forward) === s.key))
+          .map((f) => ({ s, f })),
+      )
+      link.inputs[p.name] =
+        choices.length === 1 ? join(choices[0].s, choices[0].f, p, 'one') : { input: newId('v') }
       continue
     }
     const exact = prior.flatMap((src) =>
@@ -137,8 +143,10 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     const v = link.inputs[p.name]
     if (!v && p.required) throw Error((p.label || p.name) + ' 값을 설정하세요.')
     if (!v) continue
-    if (v.table || p.in === 'file') throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
+    if (v.table || (p.in === 'file' && !op.fileMode99))
+      throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
+      if (p.in === 'file' && !trial[p.name]?.length) throw Error('시험용 파일을 첨부하세요.')
       if (trial[p.name] == null || trial[p.name] === '') {
         if (!p.required) continue
         throw Error(p.label + ' 시험값을 입력하세요.')

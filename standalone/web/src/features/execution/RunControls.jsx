@@ -8,6 +8,7 @@ import { ReviewButton } from '../../shared/dataflow/Inspector.jsx'
 import { selectLink, selectedJob } from '../../domain/dataflow/view.js'
 import { describeTransfer } from '../../domain/dataflow/describe.js'
 import { wholePick, restoreWhole } from '../../domain/execution/procedureRun.js'
+import { usePrepared99, Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 import { scopedInput, hasInputValue } from '../../domain/execution/scope.js'
 import { JobInput } from './RunInputs.jsx'
 import { editInput, optionValue } from '../../domain/graph/actions.js'
@@ -48,6 +49,7 @@ import {
   planScope,
   priorValue,
   scopeLabel,
+  preparedValues,
   validateScope,
 } from '../../domain/execution/scope.js'
 import { verdictName } from '../../domain/graph/impact.js'
@@ -58,6 +60,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const [live, replaceLive] = useState(base.live || null)
   const [issue, warn] = useState('')
   const plan = base.p
+  const inputs99 = usePrepared99(proc, plan, base.supported)
   useEffect(() => {
     if (!active) {
       replaceLive(null)
@@ -436,6 +439,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const completed = useMemo(() => completedSteps(ioCalls), [ioCalls])
   const marks = useMemo(() => executionMarks(display, motion), [display, motion])
   return {
+    ...inputs99,
     completed,
     followProgress,
     runPosition,
@@ -535,6 +539,29 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
               !readOnly && tests?.l.inputs.device?.input === f.id && !scopedInput(f)
                 ? cases.filter(([id]) => !allowed?.length || allowed.includes(id))
                 : []
+            if (
+              !readOnly &&
+              !scopedInput(f) &&
+              !f.columns &&
+              (f.type === 'files' || !f.sourceTitle || !latest)
+            )
+              return (
+                <div className="field99" key={f.id}>
+                  <Field99
+                    field={f}
+                    value={v}
+                    onChange={change}
+                    disabled={blocked}
+                    receiver={f.forCall}
+                    samples={!!tests && tests.l.inputs.device?.input === f.id}
+                  />
+                  {f.sourceTitle && (
+                    <small className="origin84">
+                      단독 시험용 · 전체 실행 시 {f.sourceTitle}에서 받아요.
+                    </small>
+                  )}
+                </div>
+              )
             return (
               <div className="field84" key={f.id}>
                 <span className="line84">
@@ -807,6 +834,7 @@ function RunReceipt({ packet, plan, unit }) {
           </p>
         )}
       </div>
+      <Transfer99 calls={rows} />
       {previous.length > 0 && (
         <details className="fold84" open={waiting}>
           <summary>이미 실행한 API {previous.length}개 · 재호출 안 함</summary>
@@ -915,7 +943,7 @@ function RunDecisionFields({ r, d, submit, busy, slot, drafts }) {
         <span>담당자 확인</span>
       </div>
       {held && <p className="hold84">보류한 작업입니다. 남은 항목을 확인하고 판정하세요.</p>}
-      <p>{node.instructions || node.confirmation_notes || node.completion?.rule}</p>
+      <p>{node.confirmation_notes || node.instructions || node.completion?.rule}</p>
       {node.review_source?.field && <AssignedValue run={r} source={node.review_source} />}
       {checks.length > 0 && (
         <fieldset>
@@ -1120,7 +1148,7 @@ export function RunPanel({ proc, unit }) {
   )
   const frozen = useRef(null)
   const plan = packet && frozen.current ? frozen.current : config
-  const [values, set] = useState(() => ({ ...config.values, ...(packet?.run.inputs || {}) }))
+  const [values, set] = useState(() => preparedValues(config, unit.draft99, packet?.run.inputs))
   const [error, warn] = useState('')
   const [cancel, confirmCancel] = useState(false)
   const scroll = useRef(null)
@@ -1151,6 +1179,7 @@ export function RunPanel({ proc, unit }) {
     if (!editable || busy) return
     if (packet) put(null)
     warn('')
+    unit.prepare99(key, v)
     set((a) => ({ ...a, [key]: v }))
   }
   function reset() {

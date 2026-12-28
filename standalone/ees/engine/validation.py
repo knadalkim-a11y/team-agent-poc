@@ -182,6 +182,42 @@ def human_check_items(node):
     ]
 
 
+def _valid_layout(nodes, layout):
+    """Presentation only. A moved card never changes control flow or execution order."""
+    if not isinstance(layout, dict) or set(layout) - {"entry", "xy", "flat", "bends"}:
+        return False
+    xy, start = layout.get("xy"), layout.get("entry")
+    jobs = {k for k, n in nodes.items() if isinstance(n, dict) and n.get("type") == "j"}
+    if (
+        not isinstance(xy, dict)
+        or not xy.keys() <= jobs
+        or not isinstance(start, str)
+        or (start not in jobs if jobs else start != "")
+        or type(layout.get("flat", False)) is not bool
+        or layout.get("bends", {}) != {}
+    ):
+        return False
+    if not all(
+        isinstance(pt, dict)
+        and set(pt) in ({"x", "y"}, {"x", "y", "w"})
+        and type(pt.get("w", 248)) in (int, float)
+        and 152 <= pt.get("w", 248) <= 700
+        and all(type(v) in (int, float) and -10_000_000 <= v <= 10_000_000 for v in pt.values())
+        for pt in xy.values()
+    ):
+        return False
+    return all(
+        isinstance(n, dict)
+        and (
+            not ({"group100", "loose100"} & n.keys())
+            or n.get("type") == "t"
+            and type(n.get("loose100", False)) is bool
+            and ("group100" not in n or _id(n["group100"]))
+        )
+        for n in nodes.values()
+    )
+
+
 def definition_check(definition, complete=True):
     """Validation is independent of the editor and never evaluates expressions."""
     errors, warnings = [], []
@@ -223,6 +259,8 @@ def definition_check(definition, complete=True):
     nodes = definition.get("nodes")
     if not isinstance(nodes, dict) or len(nodes) > 250:
         return errors + ["절차·단계·작업 구조를 확인해 주세요."], warnings
+    if "canvas100" in definition and not _valid_layout(nodes, definition["canvas100"]):
+        errors.append("작업의 시작 위치, 그룹과 좌표를 확인해 주세요.")
     # 2026-11-02: schedules are no longer authored with the procedure. A rule
     # left in an earlier draft is kept as data but cannot be edited on screen,
     # so it no longer blocks publication. Reservations validate their own rule.
@@ -362,7 +400,10 @@ def definition_check(definition, complete=True):
             )
     if not errors:
         try:
-            routing.validate(definition, connections.ordered_jobs(definition), complete)
+            order = connections.ordered_jobs(definition)
+            if order and "canvas100" in definition and definition["canvas100"]["entry"] != order[0]:
+                errors.append("시작 작업과 실제 수행 순서가 일치하지 않습니다.")
+            routing.validate(definition, order, complete)
         except WorkflowError as exc:
             errors.append(exc.message)
     if jobs and sum(bool(n.get("condition")) for n in jobs) > len(jobs) / 2:

@@ -1,3 +1,4 @@
+import { PickTarget99 } from './Gestures99.jsx'
 import { useRef, useEffect } from 'react'
 import {
   Braces,
@@ -5,6 +6,7 @@ import {
   ChevronRight,
   Filter,
   GripVertical,
+  Paperclip,
   Link2,
   Link2Off,
   LoaderCircle,
@@ -215,9 +217,43 @@ function jobInputs(flow, z) {
   const source = z.step.node.review_source
   const review = source && f.byJob[source.job_id]
   const sharedInputs = z.step.inputs.filter((x) => x.src.shared)
-  if (!sharedInputs.length && !review && !goals) return null
+  const fallback = z.step.inputs.filter((x) => x.src.result?.fallback98)
+  const fileInputs = flow.design?.enabled ? z.step.inputs.filter((i) => i.f?.in === 'file') : []
+  if (!sharedInputs.length && !review && !goals && !fallback.length && !fileInputs.length) return null
   return (
     <>
+      {fileInputs.map((a) => {
+        const title = z.step.calls.find((c) => c.l.id === a.link.id)?.title
+        const origin =
+          a.src.result &&
+          flow.p.byId.get(a.src.result.job_id)?.calls.find((c) => c.l.id === a.src.result.connection_id)
+        return (
+          <button
+            type="button"
+            key={a.link.id + a.name}
+            className="cardInput99"
+            title={title + ' 파일 입력 설정'}
+            onClick={() => flow.design.show('data', { from: z.id, api: a.link.id, name: a.name })}
+          >
+            {origin ? <Link2 size={14} aria-hidden /> : <Paperclip size={14} aria-hidden />}
+            <span>{origin ? origin.title + '에서 받은 파일' : '실행할 때 ' + a.label + ' 첨부'}</span>
+            <b>설정</b>
+          </button>
+        )
+      })}
+      {fallback.length > 0 && (
+        <button
+          className="goals81 shared83"
+          type="button"
+          onClick={() =>
+            flow.design?.enabled
+              ? flow.design.show('data', { from: z.id, api: fallback[0].link.id })
+              : select(z.apis.find((a) => a.link === fallback[0].link.id)?.id || z.id)
+          }
+        >
+          {fallback.map((x) => x.label).join(' · ')} · 결과 없으면 최초 입력
+        </button>
+      )}
       {!!sharedInputs.length && (
         <button
           className="goals81 shared83"
@@ -423,7 +459,7 @@ function jobPresentation({ publishedView, editorPreview, f, j, trial }, z, expan
   return { entry, unit, chosen, open, hasCalls, marked, runState }
 }
 
-export function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
+export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) {
   const flow = useFlow()
   const { id, trial, phone, rename, wire, connect, publishedView } = flow
   const card = jobPresentation(flow, z, expand)
@@ -448,23 +484,45 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane }) {
           }
         }}
       >
-        <Join job={z} />
-        {!trial && !phone && (
-          <span
-            className="grip80"
-            draggable="true"
-            title="끌어서 작업 이동"
-            aria-hidden="true"
-            onDragStart={(e) => {
-              e.dataTransfer.effectAllowed = 'move'
-              e.dataTransfer.setData('text/plain', no)
-              e.dataTransfer.setDragImage(e.currentTarget.parentElement, 20, 22)
-              drag.grab(z.id)
-            }}
-            onDragEnd={drag.clear}
+        {!joined && <Join job={z} />}
+        {flow.design?.drag && <PickTarget99 id={z.id} />}
+        {flow.free ? null : flow.design?.enabled && inLane ? (
+          <button
+            type="button"
+            className="grip80 grip98"
+            disabled={flow.f?.jobs?.length === 1}
+            {...flow.design.gesture({ type: 'task', key: z.id })}
+            onClick={() => flow.design.arm99({ type: 'task', key: z.id })}
+            aria-label={no + ' 작업 이동'}
+            title={
+              flow.f?.jobs?.length === 1
+                ? '작업을 하나 더 추가하면 옮길 수 있어요'
+                : '연결선에 끌어 놓거나 눌러서 위치 선택'
+            }
           >
-            <Pic icon={GripVertical} size={16} />
-          </span>
+            <Pic icon={GripVertical} size={15} />
+            <span>이동</span>
+          </button>
+        ) : (
+          !trial &&
+          !phone &&
+          !publishedView && (
+            <span
+              className="grip80"
+              draggable="true"
+              title="끌어서 작업 이동"
+              aria-hidden="true"
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move'
+                e.dataTransfer.setData('text/plain', no)
+                e.dataTransfer.setDragImage(e.currentTarget.parentElement, 20, 22)
+                drag.grab(z.id)
+              }}
+              onDragEnd={drag.clear}
+            >
+              <Pic icon={GripVertical} size={16} />
+            </span>
+          )
         )}
         {jobHeading(flow, card, chooseHere)}
         {publishedView ? (

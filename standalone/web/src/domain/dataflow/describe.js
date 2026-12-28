@@ -10,6 +10,7 @@ export function formatFieldValue(name, value) {
     return value.length < 4
       ? value.map((v) => formatFieldValue(name, v)).join(', ') || '0건'
       : value.length + '개'
+  if (value?.file99 && value.name) return value.name
   if (typeof value === 'object') return '항목 ' + Object.keys(value).length + '개'
   if (typeof value === 'boolean') return value ? '예' : '아니요'
   return String(value)
@@ -55,7 +56,20 @@ function inputDescription(a, actual) {
     value,
     required: a.f?.required,
     ref: a.src.result,
-    hint: isConstant ? '고정값' : a.src.shared ? '처음 입력' : a.src.table ? '파일에서' : '직접 입력',
+    field99: a.src.input,
+    raw99: a.src,
+    attachment99: a.f?.in === 'file',
+    hint: isConstant
+      ? '고정값'
+      : a.src.shared
+        ? '처음 입력'
+        : a.src.table
+          ? '파일에서'
+          : a.f?.in === 'file'
+            ? '파일 첨부'
+            : a.f?.enum?.length
+              ? '목록 선택'
+              : '직접 입력',
     missing: actual && !values.length,
   }
 }
@@ -72,7 +86,7 @@ function outputDescription(field, c, actual) {
     const compact = rows.map((it) => formatFieldValue(key + ' ' + label, it.row?.[key])).join(', ')
     if (compact.length < 26) value = compact
   }
-  return { key, label, value, targets: [] }
+  return { key, label, value, file99: field.file99, targets: [] }
 }
 
 function callLabel({ open, running, actual, pending, display }) {

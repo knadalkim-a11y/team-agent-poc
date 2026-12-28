@@ -73,55 +73,76 @@ export function useEmphasis(container, unit) {
           dest = cards.get(receipt.to)
         if (from && dest && unit.marks.get(receipt.job_id)?.receipt === receipt) {
           const board = region.querySelector('.mapInner79')
-          const rect = board.getBoundingClientRect()
-          const scale = rect.width / Math.max(1, board.offsetWidth)
-          const point = (el) => {
-            const b = el.getBoundingClientRect()
-            return {
-              x: (b.left + b.width / 2 - rect.x) / scale,
-              top: (b.top - rect.y) / scale,
-              bottom: (b.bottom - rect.y) / scale,
-            }
-          }
-          const a = point(from),
-            b = point(dest)
-          const start = from.closest('.branchCol81')
-          const end = dest.closest('.branchCol81')
-          const junction =
-            end && !start ? point(end).top + 1 : start && !end ? point(start).bottom - 1 : null
-          const y = junction || (a.bottom + b.top) / 2
-          const stack = region.closest('.unified92').dataset.layout92 === 'stack'
-          // Don't draw diagonals through unrelated tasks, e.g. a jump over collapsed lanes.
-          if (
-            b.top > a.bottom + 3 &&
-            ((!stack && junction && y >= a.bottom && y <= b.top) ||
-              (Math.abs(a.x - b.x) < 4 && b.top - a.bottom < 210))
-          ) {
-            const NS = 'http://www.w3.org/2000/svg'
-            const path = document.createElementNS(NS, 'path')
-            overlay = document.createElementNS(NS, 'svg')
-            overlay.setAttribute('class', 'travel93')
-            overlay.setAttribute('aria-hidden', 'true')
-            overlay.setAttribute('width', '100%')
-            overlay.setAttribute('height', '100%')
+          // A grouped fork uses its own measured port geometry, including bypasses.
+          // Reuse that same path for movement so it cannot cut across a skipped task.
+          const route = Array.from(
+            board.querySelectorAll('.connections97 .pulse97,.wires98 .pulse98'),
+          ).find((el) => el.dataset.lineFrom === receipt.job_id && el.dataset.lineTo === receipt.to)
+          if (route) {
             const color =
               receipt.via === 'fail' || receipt.via === 'empty' ? 'var(--pause93)' : 'var(--ok93)'
-            path.setAttribute('stroke', color)
-            path.setAttribute('pathLength', '1')
-            path.setAttribute('d', 'M' + a.x + ' ' + a.bottom + ' V' + y + ' H' + b.x + ' V' + b.top)
-            overlay.append(path)
-            board.append(overlay)
-            const beam = path.animate(
-              [
-                { strokeDashoffset: 0.12, opacity: 0 },
-                { opacity: 1, offset: 0.14 },
-                { opacity: 1, offset: 0.8 },
-                { strokeDashoffset: -1, opacity: 0 },
-              ],
-              { duration: 335, easing: 'cubic-bezier(.27,.12,.25,1)' },
+            effects.push(
+              route.animate(
+                [
+                  { strokeDashoffset: 0.12, stroke: color, opacity: 0 },
+                  { stroke: color, opacity: 1, offset: 0.14 },
+                  { stroke: color, opacity: 1, offset: 0.8 },
+                  { strokeDashoffset: -1, stroke: color, opacity: 0 },
+                ],
+                { duration: 335, easing: 'cubic-bezier(.27,.12,.25,1)' },
+              ),
             )
-            effects.push(beam)
-            beam.onfinish = () => overlay.remove()
+          } else {
+            const rect = board.getBoundingClientRect()
+            const scale = rect.width / Math.max(1, board.offsetWidth)
+            const point = (el) => {
+              const b = el.getBoundingClientRect()
+              return {
+                x: (b.left + b.width / 2 - rect.x) / scale,
+                top: (b.top - rect.y) / scale,
+                bottom: (b.bottom - rect.y) / scale,
+              }
+            }
+            const a = point(from),
+              b = point(dest)
+            const start = from.closest('.branchCol81')
+            const end = dest.closest('.branchCol81')
+            const junction =
+              end && !start ? point(end).top + 1 : start && !end ? point(start).bottom - 1 : null
+            const y = junction || (a.bottom + b.top) / 2
+            const stack = region.closest('.unified92').dataset.layout92 === 'stack'
+            // Don't draw diagonals through unrelated tasks, e.g. a jump over collapsed lanes.
+            if (
+              b.top > a.bottom + 3 &&
+              ((!stack && junction && y >= a.bottom && y <= b.top) ||
+                (Math.abs(a.x - b.x) < 4 && b.top - a.bottom < 210))
+            ) {
+              const NS = 'http://www.w3.org/2000/svg'
+              const path = document.createElementNS(NS, 'path')
+              overlay = document.createElementNS(NS, 'svg')
+              overlay.setAttribute('class', 'travel93')
+              overlay.setAttribute('aria-hidden', 'true')
+              overlay.setAttribute('width', '100%')
+              overlay.setAttribute('height', '100%')
+              const color =
+                receipt.via === 'fail' || receipt.via === 'empty' ? 'var(--pause93)' : 'var(--ok93)'
+              path.setAttribute('stroke', color)
+              path.setAttribute('pathLength', '1')
+              path.setAttribute('d', 'M' + a.x + ' ' + a.bottom + ' V' + y + ' H' + b.x + ' V' + b.top)
+              overlay.append(path)
+              board.append(overlay)
+              const beam = path.animate(
+                [
+                  { strokeDashoffset: 0.12, opacity: 0 },
+                  { opacity: 1, offset: 0.14 },
+                  { opacity: 1, offset: 0.8 },
+                  { strokeDashoffset: -1, opacity: 0 },
+                ],
+                { duration: 335, easing: 'cubic-bezier(.27,.12,.25,1)' },
+              )
+              effects.push(beam)
+              beam.onfinish = () => overlay.remove()
+            }
           }
         }
       }

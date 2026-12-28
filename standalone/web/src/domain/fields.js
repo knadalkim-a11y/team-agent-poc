@@ -1,3 +1,5 @@
+import { sensitive } from './dataflow/wires.js'
+
 // Deliberately display references only. They never participate in scheduling, API requests,
 // or a decision. Evaluate them against the current run or a saved attempt, never a prior run.
 export const optionalSource = (source) => source?.whenMissing === 'skip' || source?.whenMissing === 'note'
@@ -52,23 +54,31 @@ export const shortValue = (value) => {
   if (typeof value === 'object' && value) return value.name || '상세 값'
   return String(value ?? '')
 }
+export function visibleInput(field) {
+  return !!(
+    field?.id &&
+    !field.secret &&
+    !field.sensitive &&
+    !field.writeOnly &&
+    !['password', 'secret', 'files', 'file', 'object', 'array', 'list'].includes(field.type) &&
+    !sensitive.test([field.id, field.name, field.label].join(' '))
+  )
+}
 export function runTarget(run, fields = [], values = {}) {
   const choose = (list, vals) => {
     const all = list.filter(
       (f) =>
-        f?.id &&
-        !f.secret &&
-        !['password', 'secret', 'files', 'file'].includes(f.type) &&
-        !/token|password|secret|api.?key|인증키|비밀번호/i.test([f.id, f.name, f.label].join(' ')) &&
-        vals?.[f.id] !== undefined &&
-        vals[f.id] !== null &&
-        String(vals[f.id]).trim(),
+        visibleInput(f) && vals?.[f.id] !== undefined && vals[f.id] !== null && String(vals[f.id]).trim(),
     )
     const one = all.find((f) => /(?:ID|번호|코드|대상)$/i.test(f.label || f.name || '')) || all[0]
     if (!one) return null
     return { name: one.label || one.name || one.id, value: shortValue(vals[one.id]) }
   }
   // A linked input is shown in the context of the first job that collected it.
+  const nodes = run?.definition?.nodes
+  const context = nodes?.[run?.path?.current]?.context_input
+  const assigned = nodes?.[context?.job_id]?.inputs?.find((f) => f.id === context?.input)
+  if (assigned && visibleInput(assigned)) return choose([assigned], { ...values, ...run?.inputs })
   const labels = Object.values(run?.definition?.nodes || {}).flatMap((n) => n.inputs || [])
   return choose(fields, { ...values, ...run?.inputs }) || choose(labels, run?.inputs)
 }

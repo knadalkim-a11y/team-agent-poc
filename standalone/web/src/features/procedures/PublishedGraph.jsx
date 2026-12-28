@@ -24,6 +24,7 @@ export function PublishedGraph({
   openTree,
   unit,
   reader,
+  readTrace,
   showAPIs,
   hasPanel,
   onStage,
@@ -66,7 +67,7 @@ export function PublishedGraph({
       return select(task, false, true, meta?.to ? { pane, to: meta.to, label: meta.text } : null)
     return chooseTask(task)
   }
-  const publishedView = { unit, proc, reader, links, showLinks, showAPIs, openTree, onStage }
+  const publishedView = { unit, proc, reader, readTrace, links, showLinks, showAPIs, openTree, onStage }
   const ctx = {
     f,
     p,

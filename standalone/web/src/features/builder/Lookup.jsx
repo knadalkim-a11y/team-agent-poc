@@ -1,9 +1,11 @@
+import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { describeInputs } from '../tools/discovery.js'
 import { ManualDelivery } from './Delivery.jsx'
-import { pathIssues } from '../../domain/graph/editor.js'
+import { suggestedId } from '../../domain/graph/editConnections.js'
+import { pathIssues, receivesResult100 } from '../../domain/graph/editor.js'
 import { sharedCandidates, meaningError } from '../../domain/outcomes.js'
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import {
   ArrowRight,
   ArrowDownRight,
@@ -38,7 +40,7 @@ import { cls, Btn, Select, IconBtn, Editable, SearchBox } from '../../shared/Con
 import { Results } from '../../shared/PreviewTable.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { keyOf, signature, trialPlan } from '../../domain/graph/connectionPlan.js'
-import { testRead } from './testRead.js'
+import { filterSample100, testRead } from './testRead.js'
 import { same, clean, validateValue } from '../../domain/connections/inputs.js'
 
 export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
@@ -141,8 +143,36 @@ export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
   )
 }
 
+function TrialPrompt100({ p, label, value, write, direct }) {
+  const [manual, set] = useState(false)
+  const text = direct && (manual || (!!value && !p.options.some((o) => o.id === value)))
+  return (
+    <>
+      <ParamValue
+        p={text ? { ...p, options: undefined } : p}
+        value={value}
+        label={label}
+        onChange={write}
+      />
+      {direct && (
+        <button
+          className="sampleSwitch100"
+          type="button"
+          onClick={() => {
+            if (text && !p.options.some((o) => o.id === value)) write('')
+            set(!text)
+          }}
+        >
+          {text ? '예시에서 선택' : '직접 입력'}
+        </button>
+      )}
+    </>
+  )
+}
 function LookupInput({
   p,
+  workbook,
+  local,
   procedure,
   step,
   facts,
@@ -163,17 +193,80 @@ function LookupInput({
   )
   const chosen = options.findIndex(({ s, f }) => ref && s.key === keyOf(ref) && ref.field === f.path)
   const source = options[chosen]
-  if (p.in === 'file')
+  const onZero =
+    ref &&
+    ref.job_id !== step.node.id &&
+    !facts.get(step.node.id)?.data.has(ref.job_id) &&
+    receivesResult100(procedure, facts.get(step.node.id), ref)
+  if (p.in === 'file' && !workbook)
     return (
       <div className="lookup-param">
         <b>{name} · 원본 파일</b>
         <p className="input-note">수행할 때 파일을 선택하고 분석 API로 전송하기 전에 직접 확인합니다.</p>
       </div>
     )
+  if (p.in === 'file')
+    return (
+      <div className="lookup-param fileFrom99">
+        <b>{name} · 파일 입력</b>
+        <div className="sourceModes99">
+          <button
+            type="button"
+            aria-pressed={!!src?.input}
+            onClick={() => change({ input: src?.input || newId('v') })}
+          >
+            직접 첨부
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!ref}
+            disabled={!options.length}
+            onClick={() => change(join(options[0].s, options[0].f, p, 'one'))}
+          >
+            앞 API의 파일
+          </button>
+        </div>
+        {options.map(({ s, f }, i) => (
+          <button
+            type="button"
+            key={s.key + f.path}
+            className="fileSource99"
+            aria-pressed={chosen === i}
+            onClick={() => change(join(s, f, p, 'one'))}
+          >
+            <b>
+              {chosen === i ? '선택됨 · ' : ''}
+              {f.label || f.path}
+            </b>
+            <small>{s.title}</small>
+          </button>
+        ))}
+        <p className="input-note">
+          {ref
+            ? onZero
+              ? '앞 API가 파일을 반환하지 않으면 이 호출은 건너뜁니다.'
+              : '연결한 파일을 자동으로 전달해요.'
+            : '실행할 때 이 API에 파일을 첨부해요.'}
+        </p>
+        {!ref && src?.input && (
+          <div className="trialAttach99">
+            <small>시험용 파일 · 절차에 저장되지 않아요</small>
+            <Field99
+              field={p}
+              value={trial[p.name]}
+              compact
+              withTitle={false}
+              onChange={(v) => write({ ...trial, [p.name]: v })}
+            />
+          </div>
+        )}
+      </div>
+    )
   const all = sharedCandidates(procedure, step.node.id, link, p, facts)
   const candidate = all.find((x) => x.all)
   const picked = all.find((x) => x.key === src?.input)
-  const missing = ref && ref.job_id !== step.node.id && !facts.get(step.node.id)?.data.has(ref.job_id)
+  const missing =
+    ref && ref.job_id !== step.node.id && !receivesResult100(procedure, facts.get(step.node.id), ref)
   const mismatch = meaningError(p, source?.f)
   const wrong =
     mismatch ||
@@ -200,6 +293,15 @@ function LookupInput({
           : src
             ? 'constant'
             : 'none'
+  const flexible =
+    suggestedId(p) &&
+    !step.node.inputs?.some((f) => src?.input && f.id === src.input && !f.source?.api_connection_id)
+  const original = step.node.inputs?.find((f) => f.id === src?.input)
+  const initialExample =
+    src?.initialExample ?? !!(original?.example && !original?.quick99 && !original?.blank99)
+  const direct =
+    flexible &&
+    (src?.inputStyle || step.node.inputs?.find((f) => f.id === src?.input)?.type || 'text') === 'text'
   const vals = ref ? model.lookup(ref)?.items.map((i) => i.row[ref.field]) : null
   function change(value) {
     const next = { ...link, inputs: { ...link.inputs, [p.name]: value } }
@@ -210,6 +312,12 @@ function LookupInput({
     patch(next)
   }
   const switchTo = (key) => {
+    if (flexible && (key === 'run' || key === 'options')) {
+      return change({
+        input: mode === 'run' ? src.input : newId('v'),
+        inputStyle: key === 'run' ? 'text' : 'single',
+      })
+    }
     if (key === 'common') return reuse(candidate)
     if (key === 'table') {
       const table = Object.values(link.inputs).find((v) => v.table)?.table
@@ -240,7 +348,8 @@ function LookupInput({
     change(key === 'run' ? { input: newId('v') } : key === 'constant' ? { constant: '' } : null)
   }
   const labels = [
-    ['run', '수행 시 입력'],
+    ['run', flexible ? '수행 시 직접 입력' : '수행 시 입력'],
+    ...(flexible ? [['options', '수행 시 목록 선택']] : []),
     ...(candidate || src?.shared ? [['common', '처음 입력한 값']] : []),
     ['constant', '고정값'],
     ...(options.some((x) => x.s.local) || ref?.job_id === step.node.id
@@ -262,10 +371,17 @@ function LookupInput({
           label={name + ' 입력 방식'}
           className="mode-choice"
           options={labels}
-          value={mode === 'source' && ref?.job_id === step.node.id ? 'local' : mode}
+          value={
+            mode === 'source' && ref?.job_id === step.node.id
+              ? 'local'
+              : mode === 'run' && flexible && !direct
+                ? 'options'
+                : mode
+          }
           onChange={switchTo}
         />
       </div>
+      {onZero && <p className="input-note">앞 결과가 0건이면 이 API는 호출하지 않습니다.</p>}
       {p.hint && <p className="input-note">{p.hint}</p>}
       {mode === 'common' ? (
         <div className={'origin83 ' + (picked?.all ? '' : 'warn83')}>
@@ -382,16 +498,29 @@ function LookupInput({
         <ParamValue p={p} value={src.constant} onChange={(constant) => change({ constant })} />
       ) : mode === 'run' || mode === 'common' ? (
         <div className="sample-only">
-          <ParamValue
+          <TrialPrompt100
             p={p}
+            direct={mode === 'run' && direct}
             value={trial[p.name]}
-            onChange={(v) => write({ ...trial, [p.name]: v })}
+            write={(v) => write({ ...trial, [p.name]: v })}
             label={name + ' 시험값'}
           />
+          {mode === 'run' && direct && local && (
+            <label className="initial100">
+              <input
+                type="checkbox"
+                checked={initialExample}
+                onChange={(ev) => change({ ...src, initialExample: ev.target.checked })}
+              />
+              수행 시 {p.options[0]?.id}로 미리 채우기
+            </label>
+          )}
           <small>
             {mode === 'common'
               ? '이 값은 단독 시험용입니다. 수행 중에는 처음 입력한 값을 씁니다.'
-              : '시험에만 사용합니다. 수행할 때 다시 입력합니다.'}
+              : direct && initialExample
+                ? '시작할 때 입력값을 바꿀 수 있습니다.'
+                : '시험에만 사용합니다. 수행할 때 다시 입력합니다.'}
           </small>
         </div>
       ) : null}
@@ -528,7 +657,9 @@ function Filters({ fields, link, patch }) {
                   <Select
                     label={f.label + ' 비교 항목'}
                     value={r.other}
-                    options={simple.filter((x) => x.type === f.type).map((x) => [x.path, x.label])}
+                    options={simple
+                      .filter((x) => x.type === f.type && x.path !== f.path)
+                      .map((x) => [x.path, x.label])}
                     onChange={(other) => edit(i, { other })}
                   />
                 ) : (
@@ -792,10 +923,10 @@ export function Lookup({
   const [example, exampleChange] = useState({})
   const [probe, probeSet] = useState(null)
   const canProbe =
-    existing &&
+    (existing || op.fileMode99) &&
     apiTest &&
     op.inputs.some((f) => link.inputs[f.name]?.result || link.inputs[f.name]?.constant !== undefined) &&
-    !op.inputs.some((f) => f.in === 'file' || link.inputs[f.name]?.table)
+    !op.inputs.some((f) => (f.in === 'file' && !op.fileMode99) || link.inputs[f.name]?.table)
   const isolated = canProbe && direct
   const probeLink = isolated
     ? {
@@ -807,7 +938,13 @@ export function Lookup({
       }
     : link
   const testValues = isolated ? example : trial
-  const result = isolated ? probe : matchingPreview
+  const rescreen = useMemo(() => {
+    if (isolated || matchingPreview || validateLink(link, op, prior)) return null
+    return (
+      filterSample100(local, link, model.lookup, trial) || filterSample100(old, link, model.lookup, trial)
+    )
+  }, [stamp, local, old, matchingPreview, isolated])
+  const result = isolated ? probe : matchingPreview || rescreen
   // A frame can arrive before React replaces the shorter pending row.
   // Reveal only the response requested here, never a cached result on revisit.
   const reveal = useRef(null)
@@ -849,7 +986,12 @@ export function Lookup({
       return !sharedCandidates(procedure, node.id, link, f, facts).some(
         (a) => a.key === src.input && a.all,
       )
-    return ref && ref.job_id !== node.id && facts.get(node.id) && !facts.get(node.id).data.has(ref.job_id)
+    return (
+      ref &&
+      ref.job_id !== node.id &&
+      facts.get(node.id) &&
+      !receivesResult100(procedure, facts.get(node.id), ref)
+    )
   })
   const problem =
     validateLink(link, op, prior) ||
@@ -1005,16 +1147,30 @@ export function Lookup({
               .map((f) => (
                 <div key={f.name} className="probeField86">
                   <b>{f.label || f.name}</b>
-                  <ParamValue
-                    p={f}
-                    label={(f.label || f.name) + ' 단독 시험값'}
-                    value={example[f.name] ?? ''}
-                    onChange={(v) => {
-                      exampleChange((a) => ({ ...a, [f.name]: v }))
-                      probeSet(null)
-                      request.setError('')
-                    }}
-                  />
+                  {f.in === 'file' ? (
+                    <Field99
+                      field={f}
+                      compact
+                      withTitle={false}
+                      value={example[f.name]}
+                      onChange={(v) => {
+                        exampleChange((prev) => ({ ...prev, [f.name]: v }))
+                        probeSet(null)
+                        request.setError('')
+                      }}
+                    />
+                  ) : (
+                    <ParamValue
+                      p={f}
+                      label={(f.label || f.name) + ' 단독 시험값'}
+                      value={example[f.name] ?? ''}
+                      onChange={(v) => {
+                        exampleChange((a) => ({ ...a, [f.name]: v }))
+                        probeSet(null)
+                        request.setError('')
+                      }}
+                    />
+                  )}
                 </div>
               ))}
           </div>
@@ -1028,6 +1184,8 @@ export function Lookup({
             )}
             {op.inputs.map((p) => (
               <LookupInput
+                workbook={!!op.fileMode99}
+                local={op.local}
                 procedure={procedure}
                 step={step}
                 facts={facts}
@@ -1117,7 +1275,7 @@ export function Lookup({
       <div className="lookup-output">
         <div className="horizontal return-head">
           <h3>{result ? (isolated ? '단독 시험 결과' : '조회 결과') : '가져올 결과'}</h3>
-          {result && result.requests?.length <= 1 && (
+          {result && !rescreen && result.requests?.length <= 1 && (
             <span className="return-num">
               {result.received !== result.count ? result.received + '건 중 ' : ''}
               {result.count}건
@@ -1156,7 +1314,11 @@ export function Lookup({
                   [
                     fields.find((f) => f.path === r.field)?.label,
                     filterOps(fields.find((f) => f.path === r.field)?.type)[r.op],
-                    'value' in r ? valueText(r.value) : r.other,
+                    r.other
+                      ? fields.find((f) => f.path === r.other)?.label || '비교 항목 확인'
+                      : needsValue(r.op)
+                        ? valueText(r.value)
+                        : '',
                   ]
                     .filter(Boolean)
                     .join(' '),
@@ -1165,8 +1327,19 @@ export function Lookup({
             </button>
           )
         )}
+        {rescreen && (
+          <div className="rescreen100" role="status">
+            <Filter size={14} />
+            <span>
+              시험 결과 {result.received}건 중 <b>{result.count}건 선택</b>
+            </span>
+            <small>재호출 없이 반영</small>
+          </div>
+        )}
         <div className="live-result" ref={anchor}>
-          {result?.requests?.length > 1 ? (
+          {result?.requests?.some((r) => r.transfer99) ? (
+            <Transfer99 calls={[result]} />
+          ) : result?.requests?.length > 1 ? (
             <RequestRows call={result} />
           ) : result?.status === 'skipped' ? (
             <p className="skip87">앞 결과가 0건이라 이 API는 호출하지 않았습니다.</p>

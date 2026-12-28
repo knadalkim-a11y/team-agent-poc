@@ -1,0 +1,763 @@
+/* EES 98. The procedure, draft, trial and run share the same measured tracks. */
+.edition94 .desk79 .unified92 .canvas79:has(.lanes98) {
+  overflow: auto;
+  scroll-padding: 32px;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.workspace86.edition94 .desk79 .unified92 .mapInner79.hasRoutes97.lanes98,
+.edition94 .lanes98 {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: var(--min98);
+  max-width: var(--max98);
+  margin-inline: auto;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  container: tracks98 / inline-size;
+  color: var(--text97);
+}
+.edition94 .lanes98 :is(.band98, .unit98, .align98, .short98, .bridgeRow98, .region98) {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.workspace86.edition94 .desk79 .lanes98 .cluster79.region98,
+.edition94 .lanes98 .region98 {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+}
+.edition94 .lanes98 .region98:before,
+.edition94 .lanes98 .region98:after,
+.edition94 .lanes98 .unit98:before,
+.edition94 .lanes98 .card80:after {
+  content: none !important;
+}
+.workspace86.edition94 .unified92 .lanes98 .groupHead79 > i {
+  visibility: hidden;
+}
+.workspace86.edition94 .unified92 .lanes98 .groupHead79 {
+  margin-bottom: 9px;
+  position: relative;
+  z-index: 2;
+}
+.workspace86.edition94 .unified92 .lanes98 .groupHead79 .chooseStage79 {
+  max-width: calc(50% - 10px);
+}
+.edition94 .lanes98 .band98 {
+  display: grid;
+  grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
+  align-items: start;
+  position: relative;
+  pointer-events: none;
+}
+.edition94
+  .lanes98
+  .band98
+  :is(button, input, textarea, select, .card80, .tag98, .lineInsert98, .merge98, .link98) {
+  pointer-events: auto;
+}
+.edition94 .lanes98 .unit98 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  container: routecard98 / inline-size;
+}
+.edition94 .lanes98 .nodeCell97 {
+  padding-inline: 7px;
+}
+.edition94 .lanes98 .unit98 > .node79 {
+  width: 100%;
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+.edition94 .lanes98 .align98 {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  padding: 0 4px;
+}
+.edition94 .lanes98 .outBar98 {
+  padding: 9px 0 18px;
+  align-items: center;
+}
+.edition94 .lanes98 .split98 {
+  padding-top: 30px;
+  padding-bottom: 20px;
+}
+.edition94 .lanes98 .joinBar98 {
+  padding-bottom: 16px;
+  align-items: start;
+}
+.edition94 .lanes98 .bridgeRow98 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  min-height: 41px;
+  pointer-events: none;
+}
+.edition94 .lanes98 .bridgeTag98 {
+  position: relative;
+  transform: translateX(-50%);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 6px 12px;
+}
+.edition94 .lanes98 .bridgeTag98 .tag98 {
+  pointer-events: auto;
+  max-width: calc(100% - 14px);
+}
+.edition94 .lanes98 .cross98 {
+  padding-top: 3px;
+  padding-bottom: 0;
+}
+.edition94 .lanes98 .cross98 + .joinBar98 {
+  margin-top: -16px;
+}
+.edition94 .lanes98 .short98 {
+  position: relative;
+  padding-top: 7px;
+  display: flex;
+  align-items: center;
+  margin-left: calc(50% + 14px);
+  width: calc(50% - 12px);
+  min-height: 32px;
+}
+.edition94 .lanes98 .align98.verdictBox98 {
+  padding-top: 8px;
+}
+.edition94 .lanes98 .endSlot98 {
+  padding-top: 15px;
+  padding-bottom: 7px;
+}
+.edition94 .lanes98 :is(.tag98, .verdict98, .merge98, .lineInsert98, .link98, .folded98, .fixLost98) {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  gap: 4px;
+  border: 1px solid var(--iris97);
+  background: var(--lilac97);
+  color: var(--purple97);
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.021em;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 29px;
+  padding: 5px 9px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition:
+    background-color 0.13s ease,
+    border-color 0.13s ease;
+}
+.edition94 .lanes98 .tag98 {
+  padding: 1px 4px;
+  gap: 1px 2px;
+}
+.edition94 .lanes98 .tag98 > :is(button, i) {
+  min-width: 0;
+  display: inline-flex;
+  max-width: 100%;
+  line-height: 1.4;
+  align-items: center;
+  justify-content: center;
+  font-size: inherit;
+  color: inherit;
+  font-family: inherit;
+  background: none;
+  border: 0;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  font-style: normal;
+  gap: 2px;
+  min-height: 25px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  cursor: pointer;
+}
+.edition94 .lanes98 .tag98 .sep98 {
+  font-weight: 700;
+  padding: 0;
+  min-height: 0;
+}
+.edition94 .lanes98 .tag98 button span {
+  min-width: 0;
+}
+.edition94 .lanes98 :is(.tag98, .merge98, .verdict98, .link98) svg {
+  flex-shrink: 0;
+}
+.edition94 .lanes98 .tag98 :is(button, .insert98):hover {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.edition94 .lanes98 .tag98 button.insert98 {
+  height: 21px;
+  width: 21px;
+  min-height: 21px;
+  padding: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.edition94 .lanes98 .canGrab98,
+.edition94 .lanes98 .canGrab98 *,
+.edition94 .lanes98 .grip98 {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.edition94 .lanes98 .canGrab98:active {
+  cursor: grabbing;
+}
+.edition94 .lanes98 .verdict98 {
+  font-size: 12.5px;
+  padding: 4px 10px;
+}
+.edition94 .lanes98 :is(.pass98, .end98, .folded98) {
+  background: var(--base97);
+  color: var(--faint97);
+  border-color: var(--border97);
+}
+.edition94 .lanes98 .end98 {
+  border-radius: 20px;
+  padding-inline: 9px;
+}
+.edition94 .lanes98 :is(.stop98, .exception, .fixLost98) {
+  color: var(--warn97);
+  background: var(--sand97);
+  border-color: var(--cream97);
+}
+.edition94 .lanes98 .short98 .stop98 {
+  font-size: 12px;
+  line-height: 1.32;
+  border-radius: 7px;
+  flex-wrap: wrap;
+  padding-inline: 2px;
+}
+.edition94 .lanes98 .short98 .stop98 button {
+  padding: 3px 4px;
+}
+.edition94 .lanes98 .merge98 {
+  background: var(--mint97);
+  color: var(--green97);
+  border-color: var(--mintEdge97);
+  gap: 6px;
+}
+.edition94 .lanes98 .merge98 span:before {
+  content: '·';
+  margin-right: 5px;
+}
+.edition94 .lanes98 .merge98 b {
+  font-weight: 630;
+}
+.edition94 .lanes98 .linear98 {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.edition94 .lanes98 .lineInsert98 {
+  width: 27px;
+  height: 27px;
+  min-height: 27px;
+  border-color: var(--border97);
+  background: var(--base97);
+  color: var(--blue97);
+  border-radius: 50%;
+  padding: 0;
+  box-shadow: 0 1px 3px #2740770c;
+}
+.edition94 .lanes98 .link98 {
+  border-radius: 6px;
+  background: var(--hint97);
+  border-color: var(--border97);
+  color: var(--accent97);
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.edition94
+  .lanes98
+  :is(.tag98, .merge98, .verdict98, .lineInsert98, .link98, .fixLost98, .folded98):hover {
+  border-color: currentColor;
+}
+.edition94 .lanes98 .chosenRule98 {
+  font-weight: 720;
+}
+.edition94 .lanes98 :is(.select98, .hot98, .valid98, .dropActive98) {
+  color: var(--accent97);
+  background: var(--hint97);
+  border-color: var(--accent97);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent97) 12%, transparent);
+}
+.edition94 .lanes98 .stop98.hot98 {
+  color: var(--warn97);
+  border-color: var(--warn97);
+  background: var(--sand97);
+}
+.edition94
+  .lanes98
+  :is(.tag98, .merge98, .verdict98, .lineInsert98, .link98, .fixLost98, button):focus-visible {
+  outline: 2px solid var(--accent97);
+  outline-offset: 2px;
+}
+.edition94 .lanes98 :is(.wires98, .dragWire98) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.edition94 .lanes98 .dragWire98 {
+  z-index: 1;
+}
+.edition94 .lanes98 .dragWire98 path {
+  stroke: var(--accent97);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  fill: none;
+  stroke-dasharray: 5 5;
+}
+.edition94 .lanes98 .wires98 .hit98 {
+  pointer-events: stroke;
+  cursor: pointer;
+  stroke: transparent;
+  stroke-width: 15;
+  fill: none;
+}
+.edition94 .lanes98 .wires98 :is(.stem98, .in98) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.edition94 .lanes98 .wires98 {
+  color: var(--track97);
+}
+.edition94 .lanes98 .wires98 :is(.tip98, .knot98) {
+  fill: currentColor;
+  stroke: none;
+}
+.edition94 .lanes98 .wires98 .stop98 {
+  color: var(--warn97);
+}
+.edition94 .lanes98 .wires98 .sight98 {
+  color: var(--purple97);
+  stroke-width: 2.7;
+}
+.edition94 .lanes98 .wires98 .taken98 {
+  color: var(--accent97);
+  stroke-width: 2.8;
+}
+.edition94 .lanes98 .wires98 .stop98.taken98 {
+  color: var(--warn97);
+}
+.edition94 .lanes98 .visited98 .card80 {
+  border-color: var(--accent97);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent97) 10%, transparent);
+}
+.edition94 .lanes98 .away98 .card80 {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--wash97) 62%, var(--base97));
+  border-color: var(--border97);
+}
+.edition94 .lanes98 .issue98 .card80 {
+  border-color: var(--warn97);
+}
+.edition94 .lanes98 .ord98 {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 1px;
+  top: -7px;
+  background: #2455dc;
+  color: white;
+  border-radius: 20px;
+  min-width: 23px;
+  height: 23px;
+  font-weight: 650;
+  font-size: 12px;
+  padding: 0 3px;
+  border: 2px solid var(--base97);
+  z-index: 3;
+}
+.edition94 .lanes98 .issue98 .ord98 {
+  background: var(--warn97);
+  color: var(--base97);
+}
+.edition94 .lanes98 .missing98 {
+  position: relative;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--cream97);
+  margin-top: 14px;
+  border-radius: 14px;
+  background: var(--sand97);
+  color: var(--warn97);
+  font-size: 13px;
+}
+.edition94 .lanes98 .missing98 strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.edition94 .lanes98 .folded98 {
+  min-height: 36px;
+  padding: 8px 10px;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.edition94 .lanes98 .folded98 span {
+  color: var(--blue97);
+}
+@container routecard98 (max-width:190px) {
+  .edition94 .lanes98 .short98 .stop98 {
+    font-size: 11.5px;
+  }
+  .edition94 .lanes98 .short98 .stop98 .insert98 {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .edition94 .lanes98 .tag98 button,
+  .edition94 .lanes98 .tag98 button.insert98,
+  .edition94 .lanes98 :is(.lineInsert98, .merge98, .verdict98, .fixLost98) {
+    min-height: 42px;
+    min-width: 42px;
+  }
+}
+
+.edition94 .lanes98 .bridgeRow98 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.edition94 .lanes98 .bridgeTag98 {
+  grid-area: 1/1;
+}
+.edition94 .lanes98 .cross98 + .joinBar98 {
+  margin-top: 0;
+}
+.edition94 .desk79 .lanes98 .grip80.grip98 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  padding: 3px;
+  opacity: 1;
+  color: var(--track97);
+  border-radius: 6px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.edition94 .desk79 .lanes98 .grip80.grip98:hover {
+  color: var(--accent97);
+  background: var(--hint97);
+}
+.edition94 .desk79 .lanes98 .canGrab98 {
+  touch-action: none;
+  cursor: grab;
+}
+.edition94 .moving98,
+.edition94 .moving98 * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+.edition94 .moving98 .dragging98 .lineInsert98 {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent97) 15%, transparent);
+  border-color: var(--accent97);
+}
+.edition94 .moving98 .dragging98 .dropActive98:not(path),
+.edition94 .moving98 .dropActive98[data-stop98] {
+  outline: 2px solid var(--accent97);
+  outline-offset: 2px;
+  background: var(--hint97) !important;
+}
+.edition94 .moving98 .dragging98 .dropBad98:not(path) {
+  outline: 2px solid var(--warn97);
+  outline-offset: 2px;
+  background: var(--sand97) !important;
+}
+.edition94 .moving98 .lanes98 .wires98 .hit98 {
+  stroke-width: 22;
+}
+.edition94 .moving98 .lanes98 .wires98 .hit98.dropActive98 {
+  stroke: color-mix(in srgb, var(--accent97) 23%, transparent);
+}
+.edition94 .moving98 .lanes98 .dragWire98 {
+  z-index: 6;
+}
+.edition94 .desk79 .dragCue98 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 590;
+  color: var(--accent97);
+}
+.edition94 .desk79 .dragCue98 [data-stop98] {
+  display: inline-flex;
+  padding: 6px 10px;
+  color: var(--warn97);
+  background: var(--sand97);
+  border: 1px dashed var(--warn97);
+  border-radius: 7px;
+}
+.edition94 .desk79 .see98[aria-pressed='true'] {
+  background: var(--hint97);
+  color: var(--accent97);
+}
+.edition94 .desk79 .pane79 .see98 {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.edition94 .desk79 .lanes98 .bubble98 {
+  font-weight: 600;
+}
+
+.workspace86.edition94 .desk79 .unified92 .lanes98 .card80 button.grip98 {
+  z-index: 5;
+  width: 23px;
+  height: 44px;
+  left: 0;
+  top: 2px;
+  padding: 0;
+  outline-offset: -2px;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .unit98:not(.nodeCell97) .card80 button.grip98 {
+  top: 6px;
+}
+.edition94 .unified92 .mapBar79 button.note98 {
+  white-space: normal;
+}
+
+.edition94 .lanes98 .wires98 .pulse98 {
+  fill: none;
+  stroke: var(--accent97);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 0.13 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.edition94 .lanes98 .wires98 .reach98:not(.taken98):not(.sight98) {
+  opacity: 0;
+}
+.edition94 .lanes98 .short98 .tag98.stop98 {
+  font-size: 12px;
+  padding: 1px;
+  column-gap: 0;
+}
+.edition94 .lanes98 .short98 .tag98.stop98 button {
+  white-space: normal;
+  padding-inline: 3px;
+  line-height: 1.36;
+  min-height: 25px;
+}
+@container routecard98 (max-width:235px) {
+  .edition94 .lanes98 .short98 .tag98 .sep98 {
+    display: none;
+  }
+}
+.edition94 .lanes98 .bridgeTag98 .condition98 {
+  white-space: normal;
+}
+.edition94 .lanes98 .wires98 .final98 {
+  color: var(--track97);
+}
+
+.edition94 .lanes98 .lineInsert98 {
+  touch-action: none;
+}
+@container tracks98 (max-width:430px) {
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 {
+    padding-inline: 3px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80 .nodeHeader79 {
+    padding: 7px;
+    gap: 4px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80:has(.grip80) .taskIcon79 {
+    margin-left: 0;
+    visibility: hidden;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80:has(.grip80) .number79 {
+    left: 23px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80:not(:has(.grip80)) .number79 {
+    left: 35px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80 .number79 {
+    top: 10px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .nodeCell97 .card80 .job81 {
+    width: 24px;
+    min-width: 24px;
+    right: 4px;
+    top: 5px;
+  }
+  .edition94 .lanes98 .merge98 span {
+    display: none;
+  }
+  .edition94 .lanes98 .tag98 .sep98 {
+    display: none;
+  }
+  .edition94 .lanes98 .tag98 .canGrab98 svg,
+  .edition94 .lanes98 .short98 .tag98 svg {
+    display: none;
+  }
+  .edition94 .lanes98 .tag98 > :is(button, i) {
+    font-size: 12px;
+    min-height: 24px;
+  }
+  .edition94 .lanes98 .tag98.bundled98.button {
+    font-size: 12px;
+  }
+  .edition94 .lanes98 .verdict98 {
+    padding-inline: 5px;
+  }
+  .edition94 .lanes98 .bridgeTag98 {
+    padding-inline: 5px;
+  }
+  .edition94 .lanes98 .align98 {
+    padding: 0 3px;
+  }
+  .edition94 .lanes98 .merge98 {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .edition94 .lanes98 .link98 {
+    font-size: 11.5px;
+    padding: 3px;
+    white-space: normal;
+    word-break: normal;
+  }
+}
+@media (max-width: 500px) {
+  .workspace86.edition94 .desk79 .unified92 .canvas79 .map79:has(.lanes98) {
+    padding-inline: 10px;
+    display: block;
+  }
+  .workspace86.edition94 .desk79 .unified92 .canvas79 .lanes98 {
+    margin-inline: auto;
+  }
+  .edition94 .desk79 .dragCue98 {
+    font-size: 12px;
+  }
+  .edition94 .desk79 .dragCue98 span {
+    white-space: nowrap;
+  }
+  .edition94 .desk79 .lanes98 .groupHead79 .chooseStage79 {
+    max-width: 62%;
+  }
+  .edition94 .desk79 .quick98 .button98 {
+    font-size: 13px;
+  }
+}
+
+.edition94 .lanes98 .jumpBox98 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  padding: 6px 3px;
+  min-width: 0;
+}
+.edition94 .lanes98 button.skip98 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  max-width: 100%;
+  min-height: 26px;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  color: var(--faint97);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 520;
+  gap: 4px;
+  padding: 4px 7px;
+  z-index: 2;
+  position: relative;
+}
+.edition94 .lanes98 .skip98 svg {
+  flex-shrink: 0;
+}
+.edition94 .lanes98 button.skip98.hot98,
+.edition94 .lanes98 button.skip98:hover {
+  color: var(--accent97);
+  background: var(--hint97);
+  border-color: var(--accent97);
+}
+.edition94 .desk79 .mapBar79 .fit98 {
+  height: 30px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@container board (max-width:590px) {
+  .edition94 .desk79 .mapBar79 .fit98 span {
+    display: none;
+  }
+  .edition94 .desk79 .mapBar79:has(.fit98) .keys79 {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .lanes98
+    .unit98:not(.nodeCell97)
+    .card80:has(.grip98)
+    .nodeHeader79 {
+    padding-left: 26px;
+  }
+}
+
+.workspace86.edition94 .desk79 .unified92 .canvas79 .map79:has(.lanes98) {
+  display: block;
+  min-width: 0;
+}
+.edition94 .lanes98[data-columns] .groupHead79 {
+  scroll-margin-inline: 12px;
+}
+.edition94 .unified92 .mapBar79 .fit98 {
+  color: var(--faint97);
+}
+.edition94 .lanes98 .tag98 button:focus-visible {
+  outline: 2px solid var(--accent97);
+  outline-offset: 1px;
+}

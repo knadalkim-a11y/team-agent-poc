@@ -1,3 +1,6 @@
+import { runnableGroups100 } from '../../domain/graph/free100.js'
+import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
+import { fileParam99, isFileCall99, exchange99 } from '../../shared/fileExchange99.js'
 import { BookmarkPlus } from 'lucide-react'
 import { CriteriaEditor, ExpectedDecisions } from './CriteriaEditor.jsx'
 import { proposeCriterion, decisionLabel } from '../../domain/simulation/criteria.js'
@@ -52,6 +55,7 @@ const states = [
   ['fail', '호출 실패'],
 ]
 function Scope({ p, scope, change }) {
+  const runnable = runnableGroups100(p)
   if (scope.kind === 'api')
     return (
       <div className="scopeBar78 single81">
@@ -70,9 +74,16 @@ function Scope({ p, scope, change }) {
       <Select
         className="range83"
         label="시험 범위"
-        options={kinds}
+        options={kinds.filter(([k]) => k !== 'stage' || runnable.length > 0)}
         value={scope.kind}
-        onChange={(kind) => change({ kind })}
+        onChange={(kind) =>
+          change({
+            kind,
+            ...(kind === 'stage'
+              ? { key: (runnable.find((s) => s.keys.includes(scope.entry)) || runnable[0])?.keys[0] }
+              : {}),
+          })
+        }
       />
       <div className="fill" />
       {scope.kind === 'job' ? (
@@ -86,9 +97,7 @@ function Scope({ p, scope, change }) {
         <Select
           label="시험할 단계"
           value={scope.entry}
-          options={p.stages
-            .filter((s) => s.steps.length)
-            .map((s) => [s.steps[0].key, s.steps[0].stage + '단계 ' + s.name])}
+          options={runnable.map((s) => [s.keys[0], s.name])}
           onChange={(key) => change({ key })}
         />
       ) : (
@@ -139,7 +148,24 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
                     ? 'EQ-0001'
                     : 'EQ-0007'
               : value
-            if (f.columns || f.type === 'files')
+            if (
+              fileParam99(f) &&
+              job.calls.some((c) => isFileCall99(c.op) && (f.origin || c.l.inputs.files?.input === f.id))
+            ) {
+              const recipient =
+                job.calls.find((c) => Object.values(c.l.inputs).some((x) => x.input === f.id)) ||
+                job.calls.find((c) => isFileCall99(c.op))
+              return (
+                <Field99
+                  key={f.id}
+                  field={f}
+                  value={value}
+                  onChange={change}
+                  receiver={recipient?.title}
+                />
+              )
+            }
+            if (f.columns || fileParam99(f))
               return (
                 <FileField
                   key={f.id}
@@ -197,6 +223,20 @@ function Inputs({ p, scope, job, form, update, reset, prior, observed }) {
       )}
       {job.calls.map((c) => {
         const a = form.calls[c.l.id]
+        if (isFileCall99(c.op))
+          return (
+            <div className="probe99" key={c.l.id}>
+              <b>{c.title} · POST</b>
+              <p>
+                시험을 누르면{' '}
+                {Object.values(c.l.inputs).some((s) => s.result && s.result.field === 'report')
+                  ? '앞에서 받은 파일'
+                  : '첨부한 파일'}
+                로 모의 API를 호출해요.
+              </p>
+              <small>응답 · {c.fields.map((f) => f.label).join(' · ')}</small>
+            </div>
+          )
         const previous = prior?.get(makeKey(job.key, c.l.id))
         const usePrevious = previous && previous.requests?.length === 1 && previous.items.length <= 20
         const outcome = observed?.calls.find((x) => x.evidence.id === c.l.id)
@@ -632,6 +672,9 @@ export function Trial({
   criteriaDirty,
   criterionSource,
 }) {
+  const [running99, run99] = useState(false)
+  const [warning99, warn99] = useState('')
+  const [transfers99, received99] = useState([])
   const [criteriaDraft, setCriteriaDraft] = useState(null)
   const [criteriaError, setCriteriaError] = useState('')
   const [trialChanged, setTrialChanged] = useState(false)
@@ -722,6 +765,8 @@ export function Trial({
     select(0)
   }
   function reset() {
+    warn99('')
+    received99([])
     setCriteriaError('')
     approve(assumedDecisions)
     write({})
@@ -729,8 +774,49 @@ export function Trial({
     select(0)
     show(false)
   }
-  function complete(which) {
-    const current = rehearse(p, pick, forms, which)
+  async function complete(which) {
+    if (running99) return
+    let revised = forms
+    let current = rehearse(p, pick, forms, which)
+    const results = []
+    // Only the explicitly requested mock trial can consume the file. Recompute
+    // after each response so a branch, a filter or a repeat uses the new data.
+    if (scope.list.some((job) => job.calls.some((c) => isFileCall99(c.op)))) {
+      run99(true)
+      warn99('')
+      try {
+        for (const job of scope.list)
+          for (const c of job.calls) {
+            if (!isFileCall99(c.op)) continue
+            const item = current.steps
+              .find((s) => s.key === job.key)
+              ?.calls?.find((a) => a.evidence.id === c.l.id)
+            if (!item?.inputs?.length) continue
+            const batches99 = []
+            const records = []
+            for (const values of item.inputs) {
+              const { row, transfer } = await exchange99(c.op, values)
+              batches99.push({ rows: [row] })
+              records.push({ transfer99: transfer })
+            }
+            const before = revised[job.key]
+            const answer = { ...before.calls[c.l.id], batches99 }
+            revised = {
+              ...revised,
+              [job.key]: { ...before, calls: { ...before.calls, [c.l.id]: answer } },
+            }
+            results.push({ name: c.title, requests: records })
+            current = rehearse(p, pick, revised, which)
+          }
+        received99(results)
+        set(revised)
+      } catch (e) {
+        warn99(e.message || '파일을 다시 확인하세요.')
+        return
+      } finally {
+        run99(false)
+      }
+    }
     approve(which)
     if (current.issue) {
       show(false)
@@ -756,6 +842,7 @@ export function Trial({
     ((trace.steps.at(-1)?.proofRequired && !notes[waiting]?.trim()) ||
       graphChecks(person).some((check) => !ticks[waiting]?.includes(check.id)))
   const update = (job, patch) => {
+    warn99('')
     // Never carry a human answer into a different path.
     setTrialChanged(true)
     if (Object.keys(assumedDecisions).length) {
@@ -796,16 +883,24 @@ export function Trial({
         cancel={() => setCriteriaDraft(null)}
       />
     )
+  const assigned = report && step && jobOf(p, step.key)?.node?.context_input
+  const target = assigned && scope.list.find((j) => j.key === assigned.job_id)
   return (
     <InlineTrial
       title={report ? '시험 결과' : '시험 실행'}
       target={scope.title}
       context={
         report &&
-        scope.list[0] && {
-          fields: entryFields(p, scope.list[0], scope),
-          values: forms[scope.list[0].key]?.values || {},
-        }
+        scope.list[0] &&
+        (target
+          ? {
+              fields: entryFields(p, target, scope).filter((f) => f.id === assigned.input),
+              values: forms[target.key]?.values || {},
+            }
+          : {
+              fields: entryFields(p, scope.list[0], scope),
+              values: forms[scope.list[0].key]?.values || {},
+            })
       }
       subtitle={
         report
@@ -836,7 +931,7 @@ export function Trial({
           {!report && (
             <>
               <span className="estimate78">모의 호출 {trace.calls}회 예상</span>
-              <Btn primary icon={Play} disabled={!!error} onClick={() => complete(approved)}>
+              <Btn primary icon={Play} disabled={!!error || running99} onClick={() => complete(approved)}>
                 {label} 시험
               </Btn>
             </>
@@ -976,6 +1071,11 @@ export function Trial({
                     확인하세요. 결과가 0건이면 ‘결과 없음’으로 진행합니다.
                   </p>
                 )}
+                {warning99 && (
+                  <p role="alert" className="bad77">
+                    {warning99}
+                  </p>
+                )}
                 {!!error && error !== trace.issue && (
                   <p className="bad77" role="alert">
                     {error}
@@ -1025,7 +1125,13 @@ export function Trial({
             >
               <b>{status}</b>
               <small>
-                {trace.assumption ? '가정값 포함' : trace.pinned ? '고정 응답 포함' : '등록한 예시 응답'}
+                {transfers99.length
+                  ? '파일 송수신 시험'
+                  : trace.assumption
+                    ? '가정값 포함'
+                    : trace.pinned
+                      ? '고정 응답 포함'
+                      : '등록한 예시 응답'}
               </small>
               <span>
                 {scope.title} · 작업 {trace.steps.length}개 · 모의 호출 {trace.calls}회
@@ -1077,6 +1183,7 @@ export function Trial({
               </div>
             )}
             <div className="resultSplit78">
+              <Transfer99 calls={transfers99} />
               <Timeline {...{ p, scope, trace, index, select }} />
               <Detail
                 trace={trace}

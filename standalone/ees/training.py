@@ -6,6 +6,7 @@ from typing import Annotated, Callable, Literal, get_args
 from fastapi import APIRouter, HTTPException
 from pydantic import StringConstraints, ValidationError, validate_call
 
+from . import workbooks
 from .engine.authoring import WorkflowError
 
 router = APIRouter(prefix="/api/practice")
@@ -14,7 +15,9 @@ People = Literal["2", "4", "6", "8", "10", "12"]
 Hour = Literal["10", "14", "16"]
 Line = Literal["A", "B"]
 Shift = Literal["day", "night"]
-InspectionId = Annotated[str, StringConstraints(pattern=r"^EQ-(?:[0-9]{4}|EMPTY|FAIL)$")]
+InspectionId = Annotated[
+    str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9가-힣_][A-Za-z0-9가-힣._:-]{0,79}$")
+]
 
 # A single set of allowed values for the HTTP routes, direct calls, editor
 # constants, run prompts and API tests. IDs can still come from prior results.
@@ -100,6 +103,7 @@ class InspectionUnavailable(HTTPException):
 
 @router.get("/ems/inspection/state")
 def inspection_state(device: InspectionId):
+    device = device.upper()
     if device == "EQ-FAIL":
         raise InspectionUnavailable()
     if device == "EQ-EMPTY":
@@ -210,7 +214,11 @@ SERVICE = "svc-ees-workflow-v1"
 # Earlier releases deliberately reject unknown operations in their own fixed
 # service. A new service lets them keep reading the original catalog on recovery.
 INSPECTION_SERVICE = "svc-ees-inspection-v1"
-SERVICES = {SERVICE: "EES Workflow", INSPECTION_SERVICE: "EES Workflow · 설비 점검"}
+SERVICES = {
+    SERVICE: "EES Workflow",
+    INSPECTION_SERVICE: "EES Workflow · 설비 점검",
+    workbooks.SERVICE: "EES Workflow · 점검표",
+}
 
 
 @dataclass(frozen=True)
@@ -398,6 +406,10 @@ def read(operation, arguments):
         raise WorkflowError("api_input_type", "API의 입력 형식과 선택할 수 있는 값을 확인해 주세요.") from None
 
 
+def local_operation(operation):
+    return workbooks.registered(operation) or bool(provider_for(operation))
+
+
 def data_sources(definition):
     """Classify the actual connections, never a user-supplied workflow flag."""
     sources = set()
@@ -409,11 +421,21 @@ def data_sources(definition):
         links = job.get("api_connections", [])
         for link in [job.get("api_binding"), *(links if isinstance(links, list) else [])]:
             if isinstance(link, dict) and isinstance(link.get("operation_id"), str):
-                sources.add("local" if link["operation_id"] in OPERATIONS else "external")
+                sources.add(
+                    "local"
+                    if link["operation_id"] in OPERATIONS or link["operation_id"].startswith(workbooks.PREFIX)
+                    else "external"
+                )
     return sources
 
 
 def catalog_properties(operation):
+    if workbooks.registered(operation):
+        return {
+            "local": True,
+            "test_values": {},
+            "customFile99": operation["id"] not in (workbooks.PREFIX + "analyze", workbooks.PREFIX + "report"),
+        }
     provider = provider_for(operation)
     if provider is None:
         return {}

@@ -7,7 +7,7 @@ const paths = {
 }
 export const lessons = ['rooms', 'equipment', 'alarms', 'lots', 'inspection']
 const flags = ['reader', 'diagram', 'detail', 'list']
-const ids = ['id', 'tool', 'stage', 'job', 'attempt', 'run']
+const ids = ['compare', 'sample', 'verdict', 'id', 'tool', 'stage', 'job', 'attempt', 'run']
 const valid = /^[A-Za-z0-9_.:-]{1,160}$/
 export const home = { space: 'guide' }
 export const destination = (space) => (space === 'map' ? { space, view: 'all' } : { space })

@@ -1,4 +1,4 @@
-import { optionalSource } from '../fields.js'
+import { optionalSource, visibleInput } from '../fields.js'
 import { deliveryCoverage } from './routing.js'
 import { meaningError } from '../outcomes.js'
 // A view of the GSOP. Only stable job, connection and field IDs cross the editor boundary.
@@ -104,7 +104,43 @@ export function attachRoute(def, p, key, exit, to) {
   return true
 }
 
+// A request input exists even on the failure/empty exits. An API result may not.
+// At a join only offer required scalar inputs known along every incoming path.
+export function contextChoices(p, key, facts = pathIssues(p, true)) {
+  const asked = facts.get(key)?.asked
+  const end = p.byId.get(key)?.index
+  if (!asked?.size || end == null) return []
+  return p.steps.slice(0, end).flatMap((s) =>
+    (s.node.inputs || []).flatMap((f) =>
+      visibleInput(f) && f.required && asked.has(f.id)
+        ? [
+            {
+              job_id: s.key,
+              input: f.id,
+              label: f.label || f.name || f.id,
+              title: s.no + ' ' + s.title,
+            },
+          ]
+        : [],
+    ),
+  )
+}
 function checkReview(p, s, known, defaultJudgments, warnings) {
+  const context = s.node.context_input
+  if (context) {
+    const parent = p.byId.get(context.job_id)
+    const field = parent?.node.inputs?.find((v) => v.id === context.input)
+    if (
+      !field?.required ||
+      !visibleInput(field) ||
+      parent.index >= s.index ||
+      !known.asked.has(context.input)
+    )
+      warnings.push({
+        id: s.key,
+        message: s.no + ' ' + s.title + ' · 모든 경로에서 받을 수 있는 처음 입력값을 다시 선택하세요.',
+      })
+  }
   const review = s.node.review_source
   if ((s.node.judgments ?? defaultJudgments)?.length) {
     const prefix = s.no + ' ' + s.title + ' · 사용자 정의 판정을 사용 중입니다. '
@@ -150,6 +186,21 @@ function checkSharedInput(p, s, a, known, warnings) {
         '의 원래 입력을 모든 경로에서 얻을 수 없습니다. 입력 출처를 다시 고르세요.',
     })
 }
+// A confirmed empty collection is distinct from an absent/failed source.
+// Only the single shared success/zero route can pass an empty iteration.
+// The request planner emits zero calls for zero rows, never a blank parameter.
+export function receivesResult100(p, known, ref) {
+  if (!ref || !known) return false
+  if (known.data.has(ref.job_id)) return true
+  if (!known.done.has(ref.job_id)) return false
+  const step = p.byId.get(ref.job_id),
+    route = step?.node.route
+  if (route?.mode !== 'next' || !route.next || route.empty !== route.next) return false
+  const call = step.calls.find((c) => c.l.id === ref.connection_id)
+  if (!call || call.l.id !== route.connection_id) return false
+  const field = call.fields.find((f) => f.path === ref.field)
+  return !!field && (ref.mode === 'each' || (ref.mode === 'one' && field.file99 === true))
+}
 function checkInputs(p, s, known, warnings) {
   const sources = new Set()
   for (const a of s.inputs) {
@@ -165,7 +216,7 @@ function checkInputs(p, s, known, warnings) {
     if (error) warnings.push({ id: s.key, link: a.link.id, message: s.no + ' ' + error })
     if (!ref || ref.job_id === s.key) continue
     sources.add(ref.job_id)
-    if (!known.data.has(ref.job_id)) {
+    if (!receivesResult100(p, known, ref) && !(ref.fallback98 && known.asked.has(ref.fallback98.input))) {
       const from = jobOf(p, ref.job_id)
       warnings.push({
         id: s.key,
@@ -255,7 +306,7 @@ export function insertAfter(def, p, after, id) {
   if (old !== next) def.nodes[id].route = { mode: 'next', next: old }
 }
 
-function remapInputs(n, fieldId) {
+export function remapInputs(n, fieldId) {
   if (n.deadline?.input) n.deadline.input = fieldId(n.deadline.input)
   for (const field of n.inputs || []) {
     field.id = fieldId(field.id)
@@ -267,13 +318,17 @@ function remapInputs(n, fieldId) {
       if (src.input) src.input = fieldId(src.input)
   }
 }
-function remapReferences(n, nodeId, fieldId) {
+export function remapReferences(n, nodeId, fieldId) {
   for (const l of linksOf(n))
     for (const src of Object.values(l.inputs)) {
       if (src.input) src.input = fieldId(src.input)
       if (src.table) src.table.input = fieldId(src.table.input)
       if (src.result) src.result.job_id = nodeId(src.result.job_id)
       if (src.shared) src.shared.job_id = nodeId(src.shared.job_id)
+      if (src.result?.fallback98) {
+        src.result.fallback98.input = fieldId(src.result.fallback98.input)
+        src.result.fallback98.job = nodeId(src.result.fallback98.job)
+      }
     }
   if (n.context_input) {
     n.context_input.job_id = nodeId(n.context_input.job_id)

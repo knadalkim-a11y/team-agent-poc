@@ -1,6 +1,9 @@
 export const sensitive =
-  /token|password|passwd|secret|api.?key|credential|비밀번호|인증키|접근키|암호|토큰|authorization|cookie/i
+  /token|password|passwd|secret|api.?key|credential|비밀번호|비밀키|인증키|접근키|암호|토큰|authorization|cookie/i
 export const readableValue = (name, value) => {
+  if (!sensitive.test(name) && value?.file99) return value.name
+  if (!sensitive.test(name) && Array.isArray(value) && value.length === 1 && value[0]?.file99)
+    return value[0].name
   if (sensitive.test(name) || !['number', 'string', 'boolean'].includes(typeof value)) return ''
   return typeof value === 'boolean' ? (value ? '예' : '아니요') : String(value)
 }
@@ -32,13 +35,15 @@ function transferValue({ arg, ref, original, input, label, receiver }) {
     values.length > 1
       ? values.length + '건 · ' + receiver.requests.length + '회 조회'
       : readableValue([arg.name, ref.field, dest, label].join(' '), values[0])
-  return !sent && receiver && !input.missing && receiver.requests?.length
-    ? input.hint
-    : receiver?.status === 'skipped'
-      ? '생략'
-      : !receiver && issueLabel(original.actual?.status)
-        ? '전달 안 됨'
-        : compact || hint || ''
+  const text =
+    !sent && receiver && !input.missing && receiver.requests?.length
+      ? input.hint
+      : receiver?.status === 'skipped'
+        ? '생략'
+        : !receiver && issueLabel(original.actual?.status)
+          ? '전달 안 됨'
+          : compact || hint || ''
+  return { text, count: values.length }
 }
 export function transferWires(unit, key, call, from = key) {
   const job = unit.p.byId.get(key)
@@ -56,7 +61,7 @@ export function transferWires(unit, key, call, from = key) {
     const dest = input.label
     const sent = input.sent === true
     const each = ref.mode === 'each'
-    const text = transferValue({ arg, ref, original, input, label, receiver })
+    const { text, count } = transferValue({ arg, ref, original, input, label, receiver })
     const position = job.calls.indexOf(source)
     const cross = key !== from
     return [
@@ -64,6 +69,7 @@ export function transferWires(unit, key, call, from = key) {
         label,
         dest,
         text,
+        count,
         each,
         sourceId: ref.connection_id,
         field: ref.field,

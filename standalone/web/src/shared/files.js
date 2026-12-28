@@ -485,3 +485,10 @@ export function download(name, content) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4500)
 }
+
+export async function encodeFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(s)
+}

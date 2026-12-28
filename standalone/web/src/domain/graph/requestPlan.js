@@ -99,7 +99,18 @@ export function entryFields(p, job, scope) {
     if (field.columns || field.type === 'files' || !arg)
       fields.set(field.id, { ...field, name: field.name || field.label || field.id })
     else
-      fields.set(field.id, { ...arg.f, id: field.id, sample: fieldSample(arg.f || {}), name: arg.label })
+      fields.set(field.id, {
+        ...arg.f,
+        id: field.id,
+        sample: fieldSample(arg.f || {}),
+        name: arg.label,
+        ...(field.type === 'single'
+          ? { type: 'single', options: field.options, enum: field.options?.map((o) => o.id || o) }
+          : field.type === 'text' && !arg.f?.enum?.length
+            ? { options: undefined }
+            : {}),
+        ...(field.blank99 || field.quick99 ? { blank99: true } : {}),
+      })
   }
   for (const arg of job.inputs) {
     if (outsideScope(scope, arg.src.shared)) {
@@ -142,7 +153,7 @@ function requestSources(job, c, scope, form) {
         throw Error('사용할 입력을 확인하세요.')
       // File previews are local to the form. Never use the contents as an argument.
       const file = c.op.inputs.some((f) => f.name === name && f.in === 'file')
-      sources[name] = { constant: file ? v.map((x) => x.name) : v }
+      sources[name] = { constant: file && !v.every((x) => x?.file99) ? v.map((x) => x.name) : v }
     } else sources[name] = src
   }
   return { sources, tables }
@@ -174,6 +185,13 @@ export function requests(job, c, scope, form, cache, remaining) {
     if (ref.job_id === null) return tables.get(ref.connection_id)
     const source = cache.get(makeKey(ref.job_id, ref.connection_id))
     return source?.forJob === job.key ? source.transfer : source
+  }
+  for (const [name, src] of Object.entries(sources)) {
+    const ref = src.result
+    if (ref?.fallback98 && !lookup(ref)?.items?.length) {
+      const v = form.values[ref.fallback98.input]
+      if (v != null && v !== '') sources[name] = { constant: v }
+    }
   }
   validateSourceRows(c, sources, lookup)
   const plan = c.l.per === 'unique' ? repeatPlan({ inputs: sources }, lookup) : null

@@ -1,7 +1,9 @@
 import './inspector.css'
+import { receiving100 } from './receiving100.js'
 import { InlineStatus, PublicationVersion } from '../../shared/InlineStatus.jsx'
 import { HandoffReview } from '../knowledge/Clarity.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
+import { init100, blank100, compile100, workSize100 } from '../../domain/graph/free100.js'
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import {
   ArrowUp,
@@ -43,7 +45,7 @@ import '../connections/forms.css'
 import '../connections/live.css'
 import { canvasKey } from '../../shared/continuity.js'
 import Desk from './Desk.jsx'
-import { project, validatePolicy } from '../../domain/graph/routing.js'
+import { canRoute, project, validatePolicy } from '../../domain/graph/routing.js'
 import { Surface } from '../../shared/Controls.jsx'
 import { TaskStart } from './Start.jsx'
 import { fromStart } from '../../domain/graph/connectionPlan.js'
@@ -165,7 +167,19 @@ export function editorData(action, ws, cat) {
   const draft = procedure?.draft || blank(systemId)
   if (!procedure) draft.job_order = 'sequential'
   if (!procedure && action.addApi) bindInitialApi(draft, action, cat.api_catalog)
-  return { procedure, draft, catalog: cat.api_catalog }
+  const initial =
+    procedure || action.addApi
+      ? canRoute(draft, outline(draft).jobs)
+        ? init100(draft, !procedure)
+        : draft
+      : action.kind === 'new' && action.exercise === 'receiving'
+        ? receiving100(blank100(draft))
+        : blank100(draft)
+  return {
+    procedure: procedure ? { ...procedure, draft: initial } : null,
+    draft: initial,
+    catalog: cat.api_catalog,
+  }
 }
 export function Editor({
   sandbox = false,
@@ -187,7 +201,7 @@ export function Editor({
     const { jobs } = outline(draft)
     return (jobs.find((j) => j.node.id === action.jobId) || jobs[0])?.node.id || ''
   })
-  const [compose, start] = useState(!procedure && !action.addApi)
+  const [compose, start] = useState(false)
   const [text, write] = useState('')
   const [panel, show] = useState(null)
   const [mobileDetail, setDetail] = useState(true)
@@ -232,7 +246,8 @@ export function Editor({
     : undefined
   const [past, remember] = useState([])
   const [future, rememberFuture] = useState([])
-  const [advanced, setAdvanced] = useState(false)
+  // Older non-sequential, binding and change-request drafts keep their original editor.
+  const [advanced, setAdvanced] = useState(() => !canRoute(draft, outline(draft).jobs))
   const [startPicker, startWithPicker] = useState(false)
   const [publish, askPublish] = useState(null)
   const paper = useRef(),
@@ -269,7 +284,11 @@ export function Editor({
       return
     }
     if (stages.length) change((d) => appendWork(d, stages, true), true)
-    else select(jobs[0].node.id)
+    else if (jobs.length) select(jobs[0].node.id)
+    else {
+      request.setError('작업을 한 줄 이상 적어 주세요.')
+      return
+    }
     start(false)
     write('')
     remember([])
@@ -286,7 +305,14 @@ export function Editor({
   function change(modify, pick = false, group) {
     if (locks.pending) return
     const next = structuredClone(def)
-    const id = modify(next)
+    let id
+    try {
+      id = modify(next)
+      compile100(next)
+    } catch (e) {
+      request.setError(e.message || '연결을 다시 확인하세요.')
+      return false
+    }
     if (!group || lastGroup.current !== group) remember((list) => [...list.slice(-29), { def, current }])
     lastGroup.current = group
     rememberFuture([])
@@ -295,6 +321,7 @@ export function Editor({
     request.setNotice('')
     request.setError('')
     if (pick) select(id)
+    return true
   }
   function undo() {
     endGroup()
@@ -442,6 +469,7 @@ export function Editor({
       <Surface title="절차 등록" back={back}>
         <TaskStart
           system={def.system_id}
+          initial={def}
           systems={data.managed_systems}
           apis={ops.filter((o) => o.selectable)}
           locks={locks}
@@ -456,13 +484,19 @@ export function Editor({
               ))
             )
               return
-            if (system !== def.system_id) setDef({ ...def, system_id: system })
+            // The bulk editor starts with its own first stage and task.
+            const next = blank(system)
+            next.job_order = 'sequential'
+            setDef(next)
+            pick(outline(next).jobs[0].node.id)
             locks.dirty = false
             setAdvanced(true)
           }}
           onReady={(doc, targetId, currentId) => {
             const { d, target } = fromStart(doc, targetId || currentId)
-            setDef(d)
+            d.description = def.description
+            d.execution_scope = def.execution_scope
+            setDef(init100(d))
             pick(target)
             startWithPicker(!!targetId)
             locks.dirty = true
@@ -509,6 +543,7 @@ export function Editor({
     <>
       {!advanced || publish ? (
         <Desk
+          onList100={!saved && !jobs.length ? () => start(true) : null}
           memoryKey={canvasKey(action.workflowId, action.version ?? procedure?.published_version)}
           reviewing={
             publish && (
@@ -543,7 +578,7 @@ export function Editor({
                   {' '}
                   <h3>{def.name}</h3>
                   <p>
-                    {def.system_id} · {categories[def.category]} · {stages.length}단계 · {jobs.length}작업
+                    {def.system_id} · {categories[def.category]} · {workSize100(stages, jobs.length)}
                   </p>
                   {publish.errors.map((e, i) => (
                     <p className="aMessage err" key={i}>

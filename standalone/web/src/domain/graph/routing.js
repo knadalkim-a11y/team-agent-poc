@@ -35,6 +35,8 @@ export function project(flow, ops) {
     key: node.id,
     name: node.name,
     deps: node.deps,
+    group100: node.group100,
+    loose100: node.loose100,
     steps: [],
   }))
   const stageNumber = new Map(stages.map((stage, index) => [stage.key, index + 1]))
@@ -69,6 +71,7 @@ export function project(flow, ops) {
     }
   })
   const p = {
+    canvas100: flow.canvas100,
     title: flow.root?.name || '',
     steps,
     ops,

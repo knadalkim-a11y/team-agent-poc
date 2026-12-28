@@ -8,6 +8,7 @@ input edits, retries and process restarts.
 import json
 from copy import deepcopy
 
+from .. import workbooks
 from . import api_http, attachments
 from .authoring import _fail
 from .definition import _dump
@@ -182,10 +183,20 @@ def shared_sources(node):
         yield node["context_input"], None
 
 
+def _backups(job):
+    for link in job.get("api_connections", []):
+        for name, src in link["inputs"].items():
+            ref = src.get("result", {})
+            if backup := ref.get("fallback98"):
+                yield name, ref, backup
+
+
 def shared_fields(nodes, job):
     """Only validated run inputs. Never lift defaults, protected files or prior results."""
     seen = {f["id"] for f in job.get("inputs", [])}
-    for ref, _ in shared_sources(job):
+    refs = [ref for ref, _ in shared_sources(job)]
+    refs.extend({"job_id": back["job"], "input": back["input"]} for _, _, back in _backups(job))
+    for ref in refs:
         if ref["input"] not in seen:
             for field in nodes[ref["job_id"]].get("inputs", []):
                 if field["id"] == ref["input"]:
@@ -225,10 +236,56 @@ def _validate_shared(nodes, job, before, asked):
                 if origin == job["id"] and link["id"] == target:
                     _check(False, msg)
                 if link["id"] == ref["connection_id"]:
-                    _check(link["inputs"].get(ref["name"]) == {"input": ref["input"]}, msg)
+                    src = link["inputs"].get(ref["name"], {})
+                    _check(src.get("input") == ref["input"] and "shared" not in src, msg)
                     break
             else:
                 _check(False, msg)
+
+
+def _fallback_sources(nodes, job, before, asked):
+    """Allow only a named, required scalar the operator entered on every incoming path."""
+    for _, ref, back in _backups(job):
+        msg = f"{job['name']} · 대체할 첫 입력의 출처와 실행 경로를 확인하세요."
+        source = back["job"]
+        _check(source in before and source == ref["job_id"] and (asked is None or source in asked), msg)
+        node = nodes[source]
+        field = next((f for f in node.get("inputs", []) if f["id"] == back["input"]), None)
+        _check(
+            field
+            and field.get("scope", "run") == "run"
+            and field.get("required")
+            and field["type"] in ("text", "single", "number", "boolean")
+            and any(
+                src.get("input") == back["input"] and "shared" not in src
+                for link in node.get("api_connections", [])
+                for src in link["inputs"].values()
+            ),
+            msg,
+        )
+
+
+def _empty_allowed(job, ref):
+    # An empty input list is a valid zero-iteration loop. A trusted workbook
+    # operation either produces its one file or fails. Never invent a scalar.
+    route = job.get("route", {})
+    if not (
+        route.get("mode") == "next"
+        and route.get("next")
+        and route["next"] == route.get("empty")
+        and ref["connection_id"] == route.get("connection_id")
+    ):
+        return False
+    if ref["mode"] == "each":
+        return True
+    return (
+        ref["mode"] == "one"
+        and ref["field"] == "report"
+        and any(
+            c["id"] == ref["connection_id"] and c["operation_id"].startswith(workbooks.PREFIX)
+            for c in job["api_connections"]
+        )
+    )
 
 
 def validate(definition, ids, complete):
@@ -268,6 +325,7 @@ def validate(definition, ids, complete):
         if "route" in job:
             _validate(job, ids[i + 1 :])
         _validate_shared(nodes, job, ids[:i], asked.get(key) if complete else None)
+        _fallback_sources(nodes, job, ids[:i], asked.get(key) if complete else None)
         if "review_source" in job:
             ref = job["review_source"]
             message = f"{job['name']} · 담당자가 함께 볼 이전 API 결과를 다시 선택하세요."
@@ -329,13 +387,25 @@ def validate(definition, ids, complete):
                 f"{job['name']} · 앞 작업에서만 확인하는 결과입니다. 별도 입력으로 변경하세요.",
             )
         if complete and routed and key in data:
+            required = set()
+            for link in job.get("api_connections", []):
+                for src in link["inputs"].values():
+                    ref = src.get("result")
+                    if not ref or (origin := ref["job_id"]) == key or ref.get("fallback98"):
+                        continue
+                    if origin not in done[key] or not _empty_allowed(nodes[origin], ref):
+                        required.add(origin)
             _check(
-                refs <= data[key],
+                required <= data[key],
                 f"{job['name']} · 앞 작업의 결과가 없는 경로가 있습니다. 입력 출처를 확인하세요.",
             )
             deps = set(job.get("deps", [])) | set(nodes[job["parent"]].get("deps", []))
             expanded = {j for dep in deps for j in (nodes[dep].get("children", []) if dep not in ids else [dep])}
-            _check(expanded <= done[key], f"{job['name']} · 필수 선행 작업을 건너뛰는 경로가 있습니다.")
+            backups = {back["job"] for _, _, back in _backups(job)}
+            optional = backups.intersection(job.get("connection_deps", [])) - required
+            _check(
+                expanded - optional <= done[key], f"{job['name']} · 필수 선행 작업을 건너뛰는 경로가 있습니다."
+            )
         if not routed or i and key not in data:
             continue
         for dest, supplies, completed in _edges(job, ids[i + 1] if i + 1 < len(ids) else ""):
@@ -734,6 +804,14 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
                         "array": "list",
                         "object": "json_object",
                     }[field["type"]]
+                    if field.get("in") == "file":
+                        entry.update(
+                            type="files",
+                            purpose="analysis",
+                            extensions=field["extensions"],
+                            max_files=1,
+                            source={"api_connection_id": link["id"], "api_operation_id": link["operation_id"]},
+                        )
                     if field.get("enum") and field["type"] == "string":
                         entry.update(type="single", options=field["enum"])
                     node.setdefault("inputs", []).append(entry)

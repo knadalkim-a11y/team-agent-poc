@@ -1,0 +1,1970 @@
+/* 100 — use the same color, type, inspector and shell tokens as edition 99. */
+.edition94 .free100,
+.edition94 .actions100,
+.edition94 .outline100,
+.edition94 .footCanvas100,
+.edition94 .freePanel100,
+.edition94 .gsop100 {
+  color: var(--text97);
+  letter-spacing: -0.2px;
+}
+.edition94
+  :is(.free100, .actions100, .outline100, .footCanvas100, .freePanel100, .gsop100)
+  :is(button, [role='button'], input, select):focus-visible {
+  outline: 2px solid var(--blue97);
+  outline-offset: 2px;
+}
+.edition94 :is(.actions100, .outline100, .footCanvas100, .startPad100) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 31px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  white-space: nowrap;
+  color: var(--faint97);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+.edition94 :is(.actions100, .outline100, .footCanvas100, .startPad100) button:not(:disabled):hover {
+  color: var(--blue97);
+  background: var(--hint97);
+}
+.edition94 :is(.actions100, .outline100, .startPad100) button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.edition94 .actions100 {
+  flex: 0 0 auto;
+  min-height: 47px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  background: var(--base97);
+  border-bottom: 1px solid var(--borderSoft97);
+  font-size: 12.5px;
+}
+.edition94 .actions100 i,
+.edition94 .groupGap100 {
+  flex: 1;
+}
+.edition94 .actions100 b {
+  font-weight: 650;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edition94 .actions100 button {
+  padding-inline: 8px;
+  color: var(--text97);
+}
+.edition94 :is(.actions100, .startPad100) .primary100 {
+  background: var(--accent97);
+  color: white;
+  box-shadow: 0 1px 2px #11385d1a;
+  font-weight: 650;
+  padding-inline: 11px;
+  min-height: 32px;
+}
+.edition94 :is(.actions100, .startPad100) button.primary100:not(:disabled):hover {
+  background: #1e4bcb;
+  color: #fff;
+}
+[data-theme='dark'] .edition94 :is(.actions100, .startPad100) .primary100 {
+  background: #3364e4;
+  color: #fff;
+}
+.edition94 .actions100 .toolAdvice100 {
+  font-size: 11.5px;
+  color: var(--faint97);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.edition94 .actions100 .connectTip100 svg {
+  background: var(--hint97);
+  color: var(--blue97);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.edition94 .linking100 {
+  color: var(--blue97);
+  background: var(--hint97);
+}
+.edition94 .connectAction100 {
+  color: var(--blue97) !important;
+  border-color: var(--border97) !important;
+}
+.edition94 .footCanvas100 {
+  position: relative;
+  z-index: 1;
+  min-height: 43px;
+  flex: 0 0 auto;
+  gap: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: var(--base97);
+  padding: 5px 12px;
+  border-top: 1px solid var(--borderSoft97);
+}
+.edition94 .footCanvas100 .zoom100,
+.edition94 .footCanvas100 .keyNote100 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.edition94 .footCanvas100 .keyNote100 {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--faint97);
+}
+.edition94 .footCanvas100 .data100 svg {
+  color: var(--blue97);
+}
+.edition94 .footCanvas100 .cond100 svg {
+  color: var(--purple97);
+}
+.edition94 .footCanvas100 .zoom100 {
+  margin-left: auto;
+  gap: 1px;
+}
+.edition94 .footCanvas100 .zoom100 button {
+  min-width: 29px;
+  padding: 3px 5px;
+  min-height: 29px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.edition94 .zoom100 > span {
+  height: 15px;
+  width: 1px;
+  background: var(--borderSoft97);
+  margin: 0 4px;
+}
+.edition94 .footCanvas100 .info100 {
+  border-color: var(--border97);
+  min-height: 29px;
+}
+.edition94 .desk79 .outline100 {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  background: var(--base97);
+  container: rail100 / inline-size;
+}
+.edition94 .outline100 > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 17px 0 20px;
+  height: 52px;
+  flex: none;
+  border-bottom: 1px solid var(--borderSoft97);
+}
+.edition94 .outline100 h2 {
+  font-size: 15px;
+  font-weight: 730;
+  letter-spacing: -0.45px;
+}
+.edition94 .outline100 > header button,
+.edition94 .indexGroup100 > button + button {
+  padding: 4px;
+  width: 28px;
+}
+.edition94 .outline100 > header button:empty {
+  display: none;
+}
+.edition94 .railList100 {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 11px 12px 22px;
+}
+.edition94 .outline100 .indexInfo100 {
+  width: 100%;
+  padding: 10px 9px;
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--text97);
+  font-size: 13px;
+}
+.edition94 .outline100 small {
+  color: var(--faint97);
+  font-size: 11.5px;
+  white-space: nowrap;
+  font-weight: 500;
+  margin-left: auto;
+}
+.edition94 .outline100 .indexRow100 {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: normal;
+  line-height: 1.55;
+  min-height: 40px;
+  padding: 9px 8px;
+  text-align: left;
+  margin: 2px 0;
+}
+.edition94 .indexRow100 > span {
+  font-size: 11.5px;
+  min-width: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  letter-spacing: 0;
+}
+.edition94 .indexRow100 > b {
+  font-size: 13px;
+  font-weight: 560;
+  flex: 1;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  color: var(--text97);
+}
+.edition94 .indexRow100 > svg {
+  flex: none;
+  opacity: 0.7;
+}
+.edition94 .indexRow100 svg.lucide-git-branch {
+  color: var(--purple97);
+  opacity: 1;
+}
+.edition94 .indexRow100 svg.lucide-git-merge {
+  color: var(--green97);
+  opacity: 1;
+}
+.edition94 .outline100 :is(.active100, .active100 b) {
+  color: var(--blue97) !important;
+  font-weight: 670;
+}
+.edition94 .outline100 button.active100 {
+  background: var(--hint97);
+}
+.edition94 .outline100 .groupIndex100 {
+  margin-top: 13px;
+}
+.edition94 .indexGroup100 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.edition94 .indexGroup100 > button:first-child {
+  justify-content: flex-start;
+  color: var(--text97);
+  font-size: 13.5px;
+  padding: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.edition94 .indexGroup100 b {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 660;
+}
+.edition94 .outline100 .indexGroup100 svg {
+  flex: none;
+}
+.edition94 .groupIndex100 .indexRow100 {
+  margin-left: 13px;
+  width: calc(100% - 13px);
+}
+.edition94 .outline100 .looseIndex100 {
+  padding-top: 7px;
+  margin-top: 8px;
+  border-top: 1px solid var(--borderSoft97);
+}
+.edition94 .indexRow100 .tick100 {
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--border97);
+  border-radius: 4px;
+  flex: none;
+  display: grid;
+  place-content: center;
+}
+.edition94 .active100 .tick100 {
+  background: var(--accent97);
+  color: var(--base97);
+}
+.edition94 .outline100 .orphan100,
+.edition94 .outline100 .orphan100 b {
+  color: var(--warn97);
+}
+.edition94 .railEmpty100 {
+  font-size: 12.5px;
+  color: var(--faint97);
+  line-height: 1.75;
+  padding: 16px 12px;
+  margin-top: 5px;
+  border-top: 1px solid var(--borderSoft97);
+  word-break: keep-all;
+}
+.edition94 .railTail100 {
+  display: grid;
+  gap: 4px;
+  flex: none;
+  padding: 11px 15px;
+  border-top: 1px solid var(--borderSoft97);
+}
+.edition94 .outline100 .railAdd100 {
+  border-color: var(--border97);
+  padding: 8px;
+  color: var(--blue97);
+}
+.edition94 .filter100 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint97);
+  border: 1px solid var(--border97);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+.edition94 .filter100 input {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  color: var(--text97);
+}
+/* The canvas is a single pan/zoom and selection surface, including saved workflows. */
+.workspace86.edition94 .desk79 .board79 .canvas79.free100 {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  scrollbar-gutter: stable;
+  overflow: hidden !important;
+  flex: 1 1 0%;
+  min-height: 0;
+  padding: 0 !important;
+  margin: 0;
+  scroll-padding: 0;
+  background-color: color-mix(in srgb, var(--wash97) 84%, var(--base97));
+  background-image: none;
+  outline-offset: -3px;
+  touch-action: none;
+}
+.workspace86.edition94 .desk79 .canvas79.free100 .stageFree100 {
+  display: block;
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.edition94 .free100 .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--track97);
+  --xy-connectionline-stroke: var(--blue97);
+  --xy-node-background-color: transparent;
+  --xy-handle-background-color: var(--base97);
+  --xy-attribution-background-color: transparent;
+  --xy-edge-stroke-width: 1.7;
+}
+.edition94 .free100 .react-flow__node {
+  box-sizing: border-box;
+  border: none;
+  box-shadow: none;
+  text-align: left;
+  color: var(--text97);
+  font-family: inherit;
+  background: transparent;
+  padding: 0;
+  cursor: default;
+}
+.edition94 .free100 .react-flow__attribution {
+  background: transparent;
+  color: var(--faint97);
+  font-size: 10px;
+  padding: 2px 5px;
+  opacity: 1;
+  color: var(--text97);
+  background: var(--base97);
+  border-radius: 4px;
+  line-height: 1.3;
+}
+.edition94 .free100 .react-flow__attribution a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  color: inherit;
+}
+.edition94 .free100 .react-flow__edge {
+  cursor: pointer;
+}
+.edition94 .free100 .react-flow__pane {
+  cursor: grab;
+}
+.edition94 .free100 .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+.edition94 .free100 .react-flow__node-task100,
+.edition94 .free100 .react-flow__node-closed100 {
+  pointer-events: all !important;
+}
+.edition94 .free100 .react-flow__node-frame100 {
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+.edition94 .free100 .frameBox100 {
+  width: 100%;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--border97) 83%, var(--accent97));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--base97) 49%, transparent);
+  pointer-events: none;
+}
+.edition94 .free100 .groupHead100 {
+  pointer-events: auto;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 3px;
+  padding: 0 11px 3px 8px;
+  height: 35px;
+  color: var(--faint97);
+  font-size: 12px;
+}
+.edition94 .frameBox100.movable100 .groupHead100 {
+  cursor: grab;
+}
+.edition94 .frameBox100.closed100 {
+  background: var(--base97);
+  box-shadow: var(--softShadow97);
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+.edition94 .groupHead100 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: inherit;
+  min-height: 26px;
+  padding: 4px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.edition94 .groupHead100 .groupTitle100 {
+  color: var(--text97);
+  min-width: 0;
+  max-width: calc(100% - 118px);
+  justify-content: flex-start;
+}
+.edition94 .groupTitle100 b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 660;
+}
+.edition94 .groupTitle100 span {
+  font-variant-numeric: tabular-nums;
+  color: var(--faint97);
+  font-size: 11px;
+}
+.edition94 .groupHead100 svg {
+  flex: none;
+}
+.edition94 .groupHead100 button:not(:disabled):hover {
+  background: var(--hint97);
+  color: var(--blue97);
+}
+.edition94 .groupHead100 .railGrip100 {
+  color: var(--line97);
+}
+.edition94 .groupHead100 :is(.stage81, .stageRun84) {
+  font-size: 0;
+  min-width: 26px;
+  max-width: 58px;
+  width: auto;
+  line-height: 1;
+  background: var(--hint97);
+  color: var(--blue97);
+  padding: 5px 6px;
+  border: 0;
+  box-shadow: none;
+  position: static;
+}
+.edition94 .groupHead100 .stageRun84 span {
+  font-size: 0;
+}
+.edition94 .groupHead100 :is(.stage81, .stageRun84) svg {
+  height: 13px;
+  width: 13px;
+}
+.edition94 .free100 .unit98.task100,
+.edition94 .free100 .jobFace100 {
+  min-width: 0;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+}
+.edition94 .free100 .task100 {
+  container: node100 / inline-size;
+}
+.workspace86.edition94 .desk79 .board79 .lanes98 .task100 .node79.card80 {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  max-width: none;
+  margin: 0 !important;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: center;
+  padding: 8px 10px 9px;
+  border-radius: 12px;
+  border: 1.3px solid var(--border97);
+  background: var(--base97);
+  box-shadow: 0 2px 5px #1f397609;
+  overflow: visible;
+}
+.workspace86.edition94 .desk79 .board79 .lanes98 .task100.on100 .node79.card80 {
+  border-color: var(--blue97);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--blue97) 12%, transparent),
+    0 3px 9px #10296410;
+}
+.edition94 .free100 .jobFace100 .card80:before,
+.edition94 .free100 .jobFace100 .card80:after {
+  content: none !important;
+}
+.workspace86.edition94 .board79 .task100 .card80 .nodeHeader79 {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px 6px 3px;
+  gap: 7px;
+  margin: 0;
+  align-items: center;
+  width: 100%;
+  min-height: 39px;
+  position: relative;
+}
+.workspace86.edition94 .board79 .task100.can100 .nodeHeader79:not(.inline80) {
+  cursor: grab;
+}
+.workspace86.edition94 .board79 .task100.can100 .nodeHeader79:active {
+  cursor: grabbing;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .taskHeading80 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+  line-height: 1.47;
+  flex: 1;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .taskHeading80 b {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  flex: 1;
+  min-width: 58px;
+  font-size: 14px;
+  font-weight: 670;
+  line-height: 1.45;
+  letter-spacing: -0.3px;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .taskHeading80 .number79 {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--faint97);
+  margin: 0;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .nodeText79 {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .taskIcon79 {
+  display: grid;
+  place-items: center;
+  height: 29px;
+  width: 29px;
+  border-radius: 8px;
+  color: var(--blue97);
+  background: var(--hint97);
+  flex: none;
+}
+.workspace86.edition94 .board79 .task100 .nodeStatus79 > svg:last-child {
+  display: none;
+}
+.workspace86.edition94 .board79 .task100 .nodeHeader79 .nodeStatus79:empty {
+  display: none;
+}
+.workspace86.edition94 .board79 .task100 .card80 > :is(.job81, .jobRun84, .launch84, .play81) {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  height: 28px;
+  min-width: 27px;
+  max-width: 66px;
+  margin: 0;
+}
+.workspace86.edition94
+  .board79
+  .task100
+  .card80
+  > :not(.nodeHeader79, .job81, .jobRun84, .launch84, .play81) {
+  grid-column: 1/-1;
+}
+.workspace86.edition94 .board79 .task100 .card80 .nameHere80 {
+  min-width: 0;
+  flex: 1;
+}
+.workspace86.edition94 .board79 .task100 .card80 input {
+  min-width: 0;
+  flex: 1;
+  cursor: text;
+}
+.edition94 .free100 .dragDots100 {
+  position: absolute;
+  left: -1px;
+  top: 20px;
+  width: 11px;
+  overflow: hidden;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--line97);
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.edition94 .free100 .can100:is(:hover, .on100) .dragDots100 {
+  opacity: 0.9;
+}
+.edition94 .free100 .task100 :is(.caps100, .editChip100, .stopCap100, .targetBadge100) {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.edition94 .free100 .task100 .caps100 {
+  top: -10px;
+  left: 10px;
+  gap: 5px;
+}
+.edition94 .free100 .caps100 > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--blue97);
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  background: var(--hint97);
+  min-height: 21px;
+  padding: 1px 6px;
+}
+.edition94 .free100 .caps100 .join100 {
+  background: var(--mint97);
+  border-color: var(--mintEdge97);
+  color: var(--green97);
+}
+.edition94 .free100 .caps100 .orphan100 {
+  background: var(--sand97);
+  border-color: var(--cream97);
+  color: var(--warn97);
+}
+.edition94 .free100 .caps100 .check100 {
+  background: var(--base97);
+  color: transparent;
+  min-height: 22px;
+  width: 22px;
+  padding: 0;
+  justify-content: center;
+}
+.edition94 .free100 .caps100 .checked100 {
+  background: var(--accent97);
+  color: var(--base97);
+  border-color: var(--accent97);
+}
+.edition94 .free100 .task100 .editChip100 {
+  right: calc(var(--tap100, 25px) + 16px);
+  top: -10px;
+  min-width: 23px;
+  height: 23px;
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  color: var(--blue97);
+  background: var(--base97);
+  opacity: 0;
+}
+.edition94 .free100 .task100:is(:hover, :focus-within) .editChip100 {
+  opacity: 1;
+}
+.edition94 .free100 .task100 .stopCap100 {
+  bottom: -8px;
+  right: 15px;
+  color: var(--faint97);
+  background: var(--base97);
+  border: 1px solid var(--borderSoft97);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 550;
+}
+.edition94 .free100 .task100 .targetBadge100 {
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--blue97);
+  color: var(--base97);
+  font-size: 12px;
+  font-weight: 630;
+  pointer-events: none;
+}
+.edition94 .free100 .task100.denied100 .targetBadge100 {
+  background: var(--sand97);
+  color: var(--warn97);
+}
+.edition94 .free100 .task100.denied100 {
+  opacity: 0.6;
+}
+.edition94 .free100 .task100.drop100 .card80 {
+  outline: 2px dashed var(--blue97);
+  outline-offset: 3px;
+}
+.edition94 .free100 .task100.drop100:hover .card80 {
+  outline-style: solid;
+  box-shadow: 0 0 0 4px var(--hint97) !important;
+}
+.edition94 .free100 .task100.drop100 *,
+.edition94 .free100.multiple100 .task100 * {
+  cursor: pointer !important;
+}
+.edition94 .free100 .task100.taken100 .card80 {
+  outline: 2px solid var(--green97);
+  outline-offset: 2px;
+}
+.edition94 .free100 .task100.dim100,
+.edition94 .free100 .line100.dim100,
+.edition94 .free100 .edgeChip100.dim100 {
+  opacity: 0.47;
+}
+.edition94 .free100 .task100.ghost100 {
+  filter: drop-shadow(0 9px 14px #193a7f20);
+}
+@container node100 (max-width:279px) {
+  .workspace86.edition94 .board79 .task100 .nodeHeader79 .taskIcon79 {
+    display: none;
+  }
+  .workspace86.edition94 .board79 .task100 .nodeHeader79 .taskHeading80 {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .workspace86.edition94 .board79 .task100 .nodeHeader79 .taskHeading80 b {
+    flex: auto;
+    font-size: 13.5px;
+  }
+  .workspace86.edition94 .board79 .task100 .nodeHeader79 .nodeStatus79 {
+    max-width: 70px;
+    font-size: 11px;
+  }
+}
+
+/* Ports, condition labels, drag targets. */
+.edition94 .free100 .react-flow__handle {
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--blue97);
+  border: 1.6px solid var(--blue97);
+  background: var(--base97);
+  width: 19px;
+  height: 19px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  box-shadow: 0 1px 3px #17316924;
+  transform: translate(-50%, 50%);
+  bottom: 0;
+  transition: background-color 0.12s;
+}
+.edition94 .free100 .react-flow__handle:after {
+  content: '';
+  inset: -5px;
+  position: absolute;
+  border-radius: 50%;
+}
+.edition94 .free100 .react-flow__handle svg,
+.edition94 .free100 .react-flow__handle span {
+  pointer-events: none;
+}
+.edition94 .free100 .react-flow__handle.in100 {
+  top: 0;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  color: var(--line97);
+  border-color: currentColor;
+}
+.edition94 .free100 .react-flow__handle.forkPort100 {
+  color: var(--purple97);
+  border-color: currentColor;
+}
+.edition94 .free100 .react-flow__handle.out100:is(:hover, :focus-visible, .armed100),
+.edition94 .free100 .task100.on100 .out100:not(.forkPort100) {
+  background: var(--accent97);
+  border-color: var(--accent97);
+  color: var(--base97);
+}
+.edition94 .free100 .react-flow__handle .hintPort100 {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--blue97);
+  font-size: 11px;
+  font-weight: 640;
+  white-space: nowrap;
+  line-height: 1.3;
+  background: var(--hint97);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.edition94 .free100.viewer100 .react-flow__handle,
+.edition94 .free100 .frameBox100 .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.edition94 .free100 .line100:hover .lineInk100 {
+  stroke: var(--blue97) !important;
+  stroke-width: 2.4 !important;
+}
+.edition94 .free100 .react-flow__edgeupdater {
+  cursor: crosshair;
+  fill: transparent;
+  pointer-events: all;
+}
+.edition94 .free100 .react-flow__edgeupdater:hover {
+  stroke: var(--blue97);
+  stroke-width: 2px;
+  fill: var(--base97);
+}
+.edition94 .free100 .edgeChip100 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  position: absolute;
+  z-index: 7;
+  pointer-events: all;
+  background: var(--base97);
+  border: 1px solid var(--border97);
+  border-radius: 7px;
+  box-shadow: 0 1px 3px #2046960c;
+  color: var(--faint97);
+  width: max-content;
+  line-height: 1.44;
+}
+.edition94 .edgeChip100 .label100 {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1.45;
+  text-align: left;
+}
+.edition94 .edgeChip100 .label100 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
+}
+.edition94 .edgeChip100 .plus100,
+.edition94 .edgeChip100 .bareLine100 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 5px;
+  min-width: 24px;
+  height: 24px;
+}
+.edition94 .edgeChip100 .label100 + .plus100 {
+  border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+.edition94 .edgeChip100 .plus100:hover {
+  background: var(--base97);
+  color: var(--blue97);
+}
+.edition94 .free100 .edgeChip100.noTag100:not(.selected100) {
+  border-radius: 50%;
+  color: var(--blue97);
+}
+.edition94 .free100 .edgeChip100.noTag100:not(.can100) {
+  opacity: 0;
+}
+.edition94 .free100 .edgeChip100.condition {
+  background: var(--lilac97);
+  border-color: var(--iris97);
+  color: var(--purple97);
+}
+.edition94 .free100 .edgeChip100.exception {
+  background: var(--sand97);
+  border-color: var(--cream97);
+  color: var(--warn97);
+}
+.edition94 .free100 .edgeChip100 .send100 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--blue97);
+  font-weight: 570;
+  font-size: 11.5px;
+}
+.edition94 .free100 .edgeChip100.lit100 {
+  background: var(--mint97);
+  color: var(--green97);
+  border-color: var(--mintEdge97);
+}
+.edition94 .free100 .edgeChip100:is(:hover, :focus-within, .selected100) {
+  border-color: var(--blue97);
+  box-shadow: 0 0 0 2px var(--hint97);
+}
+.edition94 .free100 .startPad100 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: calc(100% - 28px);
+  font-size: 12px;
+  color: var(--faint97);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  word-break: keep-all;
+}
+.edition94 .startPad100 {
+  top: 46%;
+  transform: translate(-50%, -50%) !important;
+  flex-direction: column;
+  width: 418px;
+  padding: 32px 25px;
+  gap: 10px;
+  border: 1px dashed var(--border97);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--base97) 88%, transparent);
+  box-shadow: 0 8px 48px #1b468309;
+}
+.edition94 .startPad100 h3 {
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 2px 0;
+  font-weight: 710;
+  color: var(--text97);
+  letter-spacing: -0.6px;
+}
+.edition94 .startPad100 p {
+  line-height: 1.7;
+  font-size: 13px;
+  color: var(--faint97);
+  margin: 0 0 9px;
+}
+.edition94 .startPad100 > div {
+  display: flex;
+  gap: 7px;
+}
+.edition94 .startPad100 button {
+  pointer-events: auto;
+  border-color: var(--border97);
+  background: var(--base97);
+  min-height: 36px !important;
+}
+.edition94 .startPad100 .seedIcon100 {
+  height: 66px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 6px;
+}
+.edition94 .seedIcon100 > div {
+  background: var(--base97);
+  border-radius: 7px;
+  height: 31px;
+  width: 94px;
+  border: 1px solid var(--border97);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 3px 8px #1f438c0c;
+}
+.edition94 .seedIcon100 span {
+  background: var(--hint97);
+  color: var(--blue97);
+  padding: 2px;
+  border-radius: 5px;
+  display: flex;
+}
+.edition94 .seedIcon100 i {
+  background: var(--grid97);
+  border-radius: 6px;
+  height: 5px;
+  width: 24px;
+}
+.edition94 .seedIcon100 i + i {
+  width: 14px;
+}
+.edition94 .seedIcon100 b {
+  border-left: 1.6px solid var(--blue97);
+  height: 12px;
+}
+.edition94 .seedIcon100 > div:last-child {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--blue97);
+  background: var(--hint97);
+  color: var(--blue97);
+  border-radius: 50%;
+}
+.edition94 .stack100 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 5px 0;
+}
+.edition94 .freePanel100 .chooseMembers100 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--borderSoft97);
+  border-radius: 10px;
+}
+.edition94 .chooseMembers100 h3 {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 5px 6px;
+}
+.edition94 .chooseMembers100 label {
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  font-size: 13px;
+}
+.edition94 .chooseMembers100 label:hover,
+.edition94 .chooseMembers100 label:has(input:checked) {
+  background: var(--hint97);
+}
+.edition94 :is(.chooseMembers100, .gsop100) input {
+  accent-color: var(--blue97);
+  height: 16px;
+  width: 16px;
+  flex: none;
+}
+.edition94 .chooseMembers100 label > span {
+  color: var(--faint97);
+  font-size: 12px;
+}
+.edition94 .chooseMembers100 label b {
+  font-weight: 600;
+  word-break: keep-all;
+}
+.edition94 .chooseMembers100 label small {
+  display: block;
+  color: var(--faint97);
+}
+.edition94 .freePanel100 .arrowConnect100 {
+  color: var(--blue97);
+  display: flex;
+  justify-content: center;
+  margin: -6px;
+}
+.edition94 .freePanel100 .target100 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--blue97);
+  margin-top: 7px;
+}
+.edition94 .freePanel100 .compare100 {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 6px;
+}
+.edition94 .freePanel100 .compare100 > * {
+  min-width: 0;
+}
+.edition94 .freePanel100 .compare100 :is(input, select) {
+  width: 100%;
+}
+.edition94 .gsop100 {
+  padding: 0 2px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.6;
+}
+.edition94 .gsop100 h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.edition94 .gsop100 p,
+.edition94 .gsop100 small {
+  color: var(--faint97);
+  font-size: 12.5px;
+  margin: 0;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.edition94 .gsop100 :is(.only100, h4, small, .pickGS100) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.edition94 .gsop100 .only100 {
+  font-size: 13px;
+  color: var(--text97);
+  font-weight: 580;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.edition94 .gsop100 h4 {
+  font-size: 13px;
+  color: var(--faint97);
+  font-weight: 650;
+  margin: 10px 0 9px;
+}
+.edition94 .gsop100 article {
+  padding: 12px 10px;
+  border: 1px solid var(--borderSoft97);
+  border-radius: 9px;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 8px;
+}
+.edition94 .gsop100 article.current100 {
+  border-color: var(--blue97);
+  background: color-mix(in srgb, var(--hint97) 40%, var(--base97));
+}
+.edition94 .gsop100 article > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text97);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.edition94 .gsop100 article > button b {
+  color: var(--blue97);
+  font-size: 12px;
+}
+.edition94 .gsop100 article > button svg {
+  margin-left: auto;
+  flex: none;
+}
+.edition94 .gsop100 .warn100 {
+  color: var(--warn97);
+  font-size: 12px;
+}
+.edition94 .dest100 {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.edition94 .dest100 :is(.merge100, .done100) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--green97);
+  font-weight: 580;
+}
+.edition94 .dest100 .done100 {
+  color: var(--faint97);
+}
+.edition94 .dest100 button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 5px;
+  background: var(--wash97);
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  color: var(--text97);
+}
+.edition94 .dest100 span {
+  color: var(--purple97);
+  font-weight: 520;
+}
+.edition94 .dest100 svg {
+  flex: none;
+  color: var(--faint97);
+}
+.edition94 .dest100 button b {
+  flex: 1;
+  font-weight: 580;
+}
+.edition94 .dest100 button:hover {
+  background: var(--hint97);
+}
+.edition94 .gsop100 .pickGS100 {
+  font-size: 12px;
+}
+.edition94 .gsop100 select {
+  flex: 1;
+  border: 1px solid var(--border97);
+  padding: 6px;
+  border-radius: 6px;
+  min-width: 0;
+  background: var(--base97);
+  color: inherit;
+}
+@container (max-width:690px) {
+  .edition94 .actions100 .toolAdvice100 {
+    display: none;
+  }
+}
+@media (max-width: 1300px) {
+  .edition94 .actions100 .toolAdvice100 {
+    display: none;
+  }
+  .edition94 .footCanvas100 .keyNote100 {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .edition94 .actions100 {
+    gap: 2px;
+    padding: 6px;
+  }
+  .edition94 .actions100 button {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .edition94 .footCanvas100 {
+    gap: 3px;
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 760px) {
+  .edition94 .actions100 button span,
+  .edition94 .footCanvas100 .keyNote100 {
+    display: none;
+  }
+  .edition94 .actions100 button {
+    height: 34px;
+    min-width: 32px;
+  }
+  .edition94 .actions100 .toolAdvice100,
+  .edition94 .linking100 > b {
+    display: none;
+  }
+  .edition94 .startPad100 {
+    padding: 22px 12px;
+  }
+  .edition94 .startPad100 p {
+    font-size: 12px;
+  }
+  .edition94 .outline100 > header button {
+    min-height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition94 .free100 * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Compact horizontal headings at normal zoom. Keep numbers in the text flow. */
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80
+  .nodeHeader79:not(.inline80) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 7px 5px 7px 8px;
+  min-height: 42px;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100.nodeCell97 .node79.card80 .number79 {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 620;
+  font-size: 12.5px;
+  color: var(--faint97);
+  line-height: 1.45;
+  min-width: unset;
+  opacity: 1;
+  align-self: baseline;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100.nodeCell97 .node79.card80 .taskHeading80 {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100.nodeCell97 .node79.card80 .taskHeading80 b {
+  font-size: 14.5px;
+  line-height: 1.48;
+  font-weight: 670;
+  flex: 1;
+  letter-spacing: -0.3px;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100.nodeCell97 .node79.card80 .nodeText79 {
+  flex: 1;
+  min-width: 86px;
+  width: auto;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100.nodeCell97 .node79.card80 .nodeStatus79 {
+  position: static;
+  flex: none;
+  font-size: 11.5px;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97
+  .node79.card80
+  .nodeStatus79:has(> svg:only-child) {
+  display: none;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97.mini100
+  .node79.card80
+  .nodeStatus79 {
+  margin: 0;
+  display: inline-flex;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97.mini100
+  .node79.card80
+  .nodeHeader79:not(.inline80) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-inline: 6px 3px;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97.mini100
+  .node79.card80
+  .taskHeading80
+  b {
+  font-size: 14px;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .task100.nodeCell97.mini100
+  .node79.card80
+  .taskIcon79 {
+  display: none;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100 .caps100 .join100 {
+  font-size: 11.5px;
+  letter-spacing: -0.25px;
+  left: 0;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .task100 .join100.hot100 {
+  color: var(--base97);
+  background: var(--green97);
+  border-color: var(--green97);
+}
+.edition94 .free100 .task100:not(.can100) .out100,
+.edition94 .free100 .task100:not(.can100) .in100 {
+  opacity: 0;
+  pointer-events: none;
+}
+.edition94 .task100 .caps100:has(.join100) {
+  left: 7px;
+  top: -9px;
+  transform: none;
+}
+.edition94 .free100 .groupTitle100,
+.edition94 .free100 .groupHead100 button {
+  background: color-mix(in srgb, var(--base97) 80%, transparent);
+}
+.edition94 .free100 .frameBox100:has(.groupTitle100:hover) {
+  border-color: var(--blue97);
+}
+.edition94 .free100 .frameBox100 .railGrip100 {
+  opacity: 0.55;
+}
+.edition94 .free100 .frameBox100 .groupTitle100 b {
+  font-size: 13px;
+}
+.edition94 .reader92 .dest100 {
+  margin: 7px 0 4px;
+}
+.edition94 .reader92 .dest100 button {
+  font-size: 12px;
+  text-align: left;
+}
+.edition94 .reader92 .dest100 button:disabled {
+  opacity: 0.8;
+}
+
+.edition94 .edgeChip100 .label100 .parts100 {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.edition94 .edgeChip100 .parts100 button,
+.edition94 .edgeChip100 .label100 button.send100 {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  white-space: nowrap;
+  background: transparent;
+  text-overflow: ellipsis;
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  min-width: 0;
+  padding: 1px;
+}
+.edition94 .edgeChip100 .parts100 button:hover,
+.edition94 .edgeChip100 .label100 button.send100:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edition94 .edgeChip100 .parts100 button + button:before {
+  content: '·';
+  padding: 0 4px;
+}
+.edition94 .edgeChip100 .label100 button.send100 {
+  color: var(--blue97);
+  display: flex;
+  font-size: 11.5px;
+  gap: 4px;
+  max-width: 100%;
+}
+.edition94 .free100 .line100 .sight100 {
+  stroke-width: 2.8 !important;
+  stroke: var(--blue97) !important;
+}
+.edition94 .free100 .frameBox100.closed100 .in100,
+.edition94 .free100 .frameBox100.closed100 .out100 {
+  display: none;
+}
+.edition94 .free100 .caps100 button.join100:hover {
+  background: var(--green97);
+  color: var(--base97);
+}
+
+.edition94 .free100 .groupHead100 .groupGap100 {
+  height: 24px;
+}
+.edition94 .free100 .groupTitle100 b {
+  max-width: 9em;
+}
+.edition94 .free100 .edgeChip100 .parts100 button {
+  letter-spacing: -0.14px;
+}
+.edition94 .pop81 button.repair100 {
+  border: 1px solid var(--border97);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--hint97);
+  color: var(--blue97);
+}
+.edition94 .pop81 button.repair100:hover {
+  border-color: var(--blue97);
+}
+
+.edition94 .free100 .taskHeading80 b,
+.edition94 .free100 .apiRow79 b {
+  text-wrap: balance;
+}
+.edition94 .only100 small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--blue97);
+}
+.edition94 .reader92 .only100 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--faint97);
+  font-size: 13px;
+  font-weight: 570;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--borderSoft97);
+}
+.edition94 .reader92 label.only100 input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue97);
+}
+.edition94 .reader92 .pickGS100 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin: 8px 0;
+}
+.edition94 .reader92 .pickGS100 select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  background: var(--base97);
+  padding: 6px;
+  color: inherit;
+}
+
+.edition94 .rescreen100 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green97);
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  background: var(--mint97);
+  padding: 8px 10px;
+  margin: 8px 0 4px;
+  border-radius: 7px;
+  flex-wrap: wrap;
+}
+.edition94 .rescreen100 small {
+  color: var(--green97);
+  font-size: 11.5px;
+  margin-left: auto;
+}
+.edition94 .lookup .filter-summary {
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: left;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.edition94 .sample-only .sampleSwitch100 {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--blue97);
+  min-height: 31px;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  border-radius: 7px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.edition94 .sample-only .sampleSwitch100:hover {
+  background: var(--tint97);
+}
+
+/* Keep the actual response count readable even when a long registered name wraps.
+   A file already has its own attachment strip above the API. */
+.workspace86.edition94 .board79 .free100 .graphCalls91 .nodeApi91 .inspect91 small {
+  flex: none;
+}
+.workspace86.edition94 .board79 .free100 .graphCalls91 .nodeApi91 .inspect91 .graphFile99:has(+ small) {
+  display: none;
+}
+
+/* Keep names, receipts, and test controls legible inside three-way splits. */
+@container node100 (max-width: 279px) {
+  .workspace86.edition94 .board79 .free100 .task100 .graphCalls91 .nodeApi91:has(.startCall91 span) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    position: relative;
+    padding: 1px 0 4px;
+  }
+  .workspace86.edition94
+    .board79
+    .free100
+    .task100
+    .graphCalls91
+    .nodeApi91:has(.startCall91 span)
+    button.inspect91 {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: 19px minmax(0, 1fr);
+    column-gap: 6px;
+    row-gap: 1px;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    align-self: start;
+    padding: 5px 6px;
+    margin: 0;
+  }
+  .workspace86.edition94
+    .board79
+    .free100
+    .task100
+    .graphCalls91
+    .nodeApi91:has(.startCall91 span)
+    .callName84 {
+    grid-column: 2;
+    font-size: 13px;
+    line-height: 1.42;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .workspace86.edition94
+    .board79
+    .free100
+    .task100
+    .graphCalls91
+    .nodeApi91:has(.startCall91 span)
+    button.inspect91
+    small {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    padding: 2px 0;
+    font-size: 12px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    max-width: calc(100% - 72px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .workspace86.edition94
+    .board79
+    .free100
+    .task100
+    .graphCalls91
+    .nodeApi91:has(.startCall91 span)
+    button.inspect91:not(:has(small)) {
+    padding-bottom: 30px;
+  }
+  .workspace86.edition94
+    .board79
+    .free100
+    .task100
+    .graphCalls91
+    .nodeApi91
+    button.startCall91:has(span) {
+    position: absolute;
+    right: 0;
+    bottom: 7px;
+    z-index: 1;
+    min-height: 26px;
+    margin: 0;
+    padding: 3px 5px;
+  }
+}
+
+.edition94 .free100 .edgeChip100.noTag100.can100:not(.selected100) {
+  color: var(--faint97);
+  border-radius: 7px;
+}
+.edition94 .free100 .edgeChip100 .adjust100 {
+  align-items: center;
+  display: inline-flex;
+  padding: 0 7px;
+  gap: 3px;
+  white-space: nowrap;
+  min-height: 25px;
+  color: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: 6px 0 0 6px;
+}
+.edition94 .edgeChip100 .adjust100 + .plus100 {
+  color: var(--blue97);
+  border-radius: 0 6px 6px 0;
+  border-left: 1px solid var(--border97);
+  min-width: 26px;
+  min-height: 25px;
+}
+.edition94 .free100 .edgeChip100 :is(.adjust100, .plus100):is(:hover, :focus-visible) {
+  background: var(--hint97);
+  color: var(--blue97);
+}
+.edition94 .lookup .sample-only .initial100 {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 4px 0;
+  text-wrap: balance;
+}
+.edition94 .lookup .sample-only .initial100 input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--blue97);
+}
+
+.edition94 .footCanvas100 .toast100 {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 2px;
+  font-size: 12px;
+  line-height: 1.37;
+  color: var(--blue97);
+  font-weight: 550;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.edition94 .footCanvas100 .zoom100 {
+  flex: none;
+}
+.edition94 .footCanvas100 .info100 {
+  flex: none;
+}
+@media (max-width: 700px) {
+  .edition94 .footCanvas100:has(.toast100) .info100 {
+    display: none;
+  }
+}
+
+.edition94 .free100 .alignGuide100 {
+  position: absolute;
+  pointer-events: none;
+  z-index: 12;
+  color: var(--blue97);
+  opacity: 0.8;
+}
+
+.edition94 .edgeChip100 .label100 button.send100[data-receipt100='skipped'] {
+  color: var(--faint97);
+}
+.edition94 .edgeChip100 .label100 button.send100[data-receipt100='sent'] {
+  color: var(--green97);
+}
+
+/* The edge label and handoff are independent targets at the reader's zoom. */
+.edition94 .free100 .task100 .caps100 .join100,
+.edition94 .free100 .edgeChip100 .label100:has(.parts100):has(.send100) button {
+  min-height: var(--tap100, 25px);
+}
+.edition94 .free100 .edgeChip100 .label100:has(.parts100):has(.send100) {
+  padding-block: 0;
+}
+.edition94 .free100 .caps100:has(.join100) {
+  margin-top: 0;
+}
+
+/* Account for the actual transformed size of the default canvas. The full
+   overview remains available on demand, including on narrow devices. */
+.workspace86.edition94 .free100 .flowWire89 button,
+.workspace86.edition94 .free100 .groupHead100 button,
+.workspace86.edition94 .desk79 .unified92 .free100 .lanes98 .task100 .caps100 .join100,
+.workspace86.edition94
+  .desk79
+  .unified92
+  .free100
+  .lanes98
+  .task100
+  .card80
+  :is(.jobRun84, .launch84, .goals81, .inspect91, .apiRun84),
+.workspace86.edition94 .free100 .edgeChip100 button {
+  min-height: var(--tap100, 25px);
+  min-width: var(--tap100, 25px);
+}
+
+.workspace86.edition94 .desk79 .unified92 .free100 .lanes98 .task100 .card80 :is(.play81, .jobResult91),
+.workspace86.edition94 .free100 .react-flow__handle.out100 {
+  min-width: var(--tap100, 25px);
+  min-height: var(--tap100, 25px);
+}
+/* Enlarging hit areas at reduced zoom should never shrink the normal rows. */
+.workspace86.edition94 .desk79 .unified92 .free100 .lanes98 .task100 .card80 .inspect91 {
+  min-height: max(34px, var(--tap100, 25px));
+}
+.workspace86.edition94 .desk79 .unified92 .free100 .lanes98 .task100 .card80 .apiRun84 {
+  min-height: max(30px, var(--tap100, 25px));
+}
+.workspace86.edition94 .desk79 .unified92 .free100 .lanes98 .task100 .card80 .jobResult91 {
+  min-height: max(33px, var(--tap100, 25px));
+}
+.workspace86.edition94 .free100 .flowWire89 button {
+  min-height: max(26px, var(--tap100, 25px));
+}
+.workspace86.edition94 .free100 .react-flow__handle.out100 {
+  border: 1px solid currentColor;
+  box-shadow: none;
+}
+.workspace86.edition94 .free100 .react-flow__handle.out100:after {
+  inset: 0;
+}
+.edition94 .outline100 .railList100 {
+  padding-bottom: 16px;
+}
+
+.workspace86.edition94 .free100 .task100 .editChip100 {
+  min-width: var(--tap100, 25px);
+  min-height: var(--tap100, 25px);
+}
+
+/* At overview scale the whole card is the touch target. Keyboard focus
+   recenters the genuine control at editing scale before it is activated. */
+
+.edition94 .free100 .zoomTask100 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
+}
+.edition94 .free100 .zoomTask100:is(:hover, :focus-visible) {
+  outline: 3px solid var(--blue97);
+  outline-offset: 2px;
+}
+.edition94
+  .free100.compactView100
+  :is(.addWithin100, .editChip100, .railGrip100, .play81, .launch84, .apiRun84, .adjust100, .plus100) {
+  visibility: hidden;
+}
+.edition94 .overviewHint100 {
+  position: absolute;
+  z-index: 5;
+  left: 8px;
+  bottom: 6px;
+  color: var(--faint97);
+  background: var(--base97);
+  border: 1px solid var(--borderSoft97);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 3px 7px;
+  pointer-events: none;
+}
+
+.edition94 .free100.compactView100 .edgeChip100.noTag100 {
+  display: none;
+}
+
+/* Keep distant steps in the document for keyboard navigation, GSOP search
+   and edge positions. Only the browser's layout and paint can be skipped. */
+.edition94 .free100.long100 .react-flow__node-task100 .jobFace100,
+.edition94 .free100.long100 .react-flow__node-frame100,
+.edition94 .free100.long100 .edgeChip100 {
+  content-visibility: auto;
+  overflow-clip-margin: 64px;
+}
+.edition94 .free100.long100 .react-flow__node-task100 .jobFace100 {
+  contain-intrinsic-block-size: var(--height100, 72px);
+}
+
+.edition94 .free100 button[data-partial100],
+.edition94 .free100 button[data-partial100] * {
+  pointer-events: none;
+}
+
+.edition94
+  .free100:not([data-keyboard100])
+  button[data-partial100]:not(.nodeHeader79, .inspect91, :focus) {
+  visibility: hidden;
+}

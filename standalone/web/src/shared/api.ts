@@ -1,3 +1,4 @@
+import { clearFiles } from './fileExchange99.js'
 import { presentRun, presentRecord } from '../domain/execution/receipts.js'
 import { newId } from '../domain/graph/actions.js'
 
@@ -128,6 +129,7 @@ export function workspaceClient(session: Session, expire: () => void) {
     user: session.user,
     call,
     dispose() {
+      clearFiles()
       active = false
       pending.clear()
     },

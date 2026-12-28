@@ -1,0 +1,1307 @@
+/* EES 99. Graph and execution inputs share the visual language of 98. */
+.edition94 .editHint99 {
+  padding: 6px 16px;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  border-bottom: 1px solid var(--borderSoft97);
+  background: var(--base97);
+  font-size: 13px;
+  color: var(--faint97);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+.edition94 .editHint99 > span,
+.edition94 .editHint99 button,
+.edition94 .editHint99 .to99 {
+  display: inline-flex;
+  align-items: center;
+}
+.edition94 .editHint99 svg {
+  flex: none;
+}
+.edition94 .editHint99 > span svg {
+  margin-right: 4px;
+  color: var(--accent97);
+}
+.edition94 .editHint99 > span:nth-child(2) svg {
+  color: var(--purple97);
+}
+.edition94 .editHint99 b {
+  font-weight: 620;
+  color: var(--text97);
+}
+.edition94 .editHint99 .to99 b {
+  padding: 0 3px;
+  color: var(--accent97);
+  font-size: 16px;
+}
+.edition94 .editHint99 button {
+  gap: 5px;
+  font: inherit;
+  font-weight: 570;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  color: var(--text97);
+  padding: 4px 9px;
+  min-height: 29px;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.edition94 .editHint99:not(.cue99) button {
+  margin-left: auto;
+}
+.edition94 .editHint99 button:hover {
+  background: var(--hint97);
+  color: var(--accent97);
+  border-color: var(--accent97);
+}
+.edition94 .editHint99.cue99 {
+  background: var(--hint97);
+  color: var(--accent97);
+  gap: 7px;
+}
+.edition94 .editHint99.cue99.wire99 {
+  background: var(--lilac97);
+  color: var(--purple97);
+}
+.edition94 .editHint99.cue99 b {
+  color: inherit;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edition94 .desk79 .lanes98 .tag98:has(.pinPair99) {
+  padding: 2px 3px;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.edition94 .lanes98 .ghostPair99 {
+  display: contents;
+}
+.edition94 .lanes98 .tag98 .ghostPair99 button,
+.edition94 .lanes98 .tag98 .pinPair99 button,
+.edition94 .lanes98 .port99 {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 2px 4px;
+  min-height: 25px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  gap: 3px;
+  white-space: normal;
+  letter-spacing: inherit;
+  line-height: 1.35;
+}
+.edition94 .lanes98 .tag98 .pinPair99 {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: center;
+  gap: 2px;
+}
+.edition94 .lanes98 .tag98 .pinPair99 button.canGrab98,
+.edition94 .lanes98 .port99 {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.edition94 .lanes98 .tag98 .pinPair99 button:hover,
+.edition94 .lanes98 .tag98 .pinPair99 button[aria-pressed='true'] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.edition94 .lanes98 .tag98 .pinPair99 .port99,
+.edition94 .lanes98 .port99 {
+  font-size: 12px;
+  min-width: 26px;
+  min-height: 26px;
+  white-space: nowrap;
+  font-weight: 620;
+  flex: none;
+  line-height: 1.2;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+  background: var(--base97);
+  color: var(--purple97);
+}
+.edition94 .lanes98 .port99.narrow99 span,
+.edition94 .lanes98 .bridgeRow98 .port99 span,
+.edition94 .lanes98 .short98 .port99 span {
+  display: none;
+}
+.edition94 .lanes98 .port99 svg {
+  display: block !important;
+  flex: none;
+}
+.edition94 .desk79 .lanes98 .tag98 button.insert98 {
+  min-height: 26px;
+  min-width: 26px;
+  width: 26px;
+}
+.edition94 .lanes98 .linear98:has(.port99) {
+  height: 33px;
+  position: relative;
+  pointer-events: auto;
+}
+.edition94 .lanes98 .linear98 .port99 {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 3px;
+  width: max-content;
+  max-width: none;
+}
+.edition94 .lanes98 .linear98 .port99:hover {
+  background: var(--lilac97);
+}
+.edition94 .lanes98 .linear98 .lineInsert98 {
+  background: var(--base97);
+}
+.edition94 .lanes98 .linear98 .lineInsert98:hover {
+  background: var(--hint97);
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.grip98 {
+  background: var(--wash97);
+  border: 1px solid var(--borderSoft97);
+  color: var(--faint97);
+  width: 52px;
+  height: 30px;
+  left: 9px;
+  top: 11px;
+  font-size: 12px;
+  font-weight: 580;
+  gap: 1px;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.grip98:hover {
+  background: var(--hint97);
+  color: var(--accent97);
+  border-color: var(--accent97);
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.nodeHeader79 {
+  padding-left: 70px;
+}
+.edition94 .lanes98 .card80:has(.grip98) .nodeHeader79 {
+  min-height: 52px;
+}
+.edition94 .lanes98 .card80 button.grip98:focus-visible,
+.edition94 .editHint99 button:focus-visible {
+  outline: 2px solid var(--accent97);
+  outline-offset: 1px;
+}
+@container routecard98 (max-width:345px) {
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.grip98 {
+    height: 28px;
+    top: 8px;
+    left: 7px;
+    width: 48px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.nodeHeader79 {
+    padding-left: 62px;
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .lanes98
+    .card80:has(.grip98)
+    button.nodeHeader79
+    .taskIcon79 {
+    display: none;
+  }
+}
+@container routecard98 (max-width:175px) {
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.grip98 {
+    width: 31px;
+    left: 4px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.grip98 span {
+    display: none;
+  }
+  .workspace86.edition94 .desk79 .unified92 .lanes98 .card80:has(.grip98) button.nodeHeader79 {
+    padding-left: 39px;
+  }
+}
+@container tracks98 (max-width:610px) {
+  .edition94 .lanes98 .split98 .port99 span,
+  .edition94 .lanes98 .linear98 .port99 span {
+    display: none;
+  }
+}
+@container board (max-width:606px) {
+  .edition94 .editHint99 {
+    padding: 5px 10px;
+    gap: 10px;
+  }
+  .edition94 .editHint99 .method99 {
+    display: none;
+  }
+}
+@container board (max-width:428px) {
+  .edition94 .editHint99 {
+    font-size: 12.5px;
+    gap: 8px;
+  }
+  .edition94 .editHint99 .to99 {
+    display: none;
+  }
+  .edition94 .editHint99 .method99 {
+    display: inline-flex;
+  }
+  .edition94 .editHint99 button {
+    padding: 5px;
+  }
+  .edition94 .editHint99:not(.cue99) button span {
+    display: none;
+  }
+}
+.edition94 .lanes98 .card80 .target99,
+.edition94 .lanes98 .card80 .source99 {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  inset: 0;
+  z-index: 17;
+  background: transparent;
+  padding: 0 4px 5px;
+  border: 0;
+  color: var(--purple97);
+  border-radius: inherit;
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+.edition94 .lanes98 .card80 .target99 span,
+.edition94 .lanes98 .card80 .source99 {
+  font-weight: 650;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.edition94 .lanes98 .card80 .target99 span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--base97);
+  color: var(--faint97);
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+}
+.edition94 .lanes98 .card80 .target99.yes99 span {
+  color: var(--base97);
+  background: var(--purple97);
+  border-color: transparent;
+}
+.edition94 .lanes98 .card80 .target99.no99 {
+  cursor: not-allowed;
+}
+.edition94 .lanes98 .card80 .target99.current99 {
+  cursor: default;
+}
+.edition94 .lanes98 .card80 .source99 {
+  inset: auto 7px 6px auto;
+  background: var(--hint97);
+  padding: 4px 8px;
+  color: var(--accent97);
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  pointer-events: none !important;
+}
+.edition94 .lanes98.placing99 [data-target][data-dest99='ready'] {
+  outline: 2px dashed var(--purple97);
+  outline-offset: 2px;
+  background: var(--lilac97);
+}
+.edition94
+  .lanes98.placing99
+  [data-target][data-dest99='ready']:is(:hover, :focus-within, .marked99, .dropActive98) {
+  outline-style: solid;
+  box-shadow: 0 0 0 6px var(--iris97);
+}
+.edition94 .lanes98.placing99 [data-target][data-dest99='off'] {
+  opacity: 0.54;
+}
+.edition94 .lanes98.placing99 [data-target][data-dest99='from'] {
+  outline: 2px solid var(--purple97);
+  outline-offset: 2px;
+}
+.edition94
+  .lanes98.shifting99
+  :is(.merge98, .skip98, .tag98, .linear98, .firstSlot99)[data-dest99='ready'],
+.edition94 .lanes98.shifting99 .pinPair99 button.canGrab98[data-dest99='ready'] {
+  outline: 2px dashed var(--accent97);
+  outline-offset: 2px;
+  cursor: copy;
+  background: var(--hint97);
+  color: var(--accent97);
+  position: relative;
+}
+.edition94
+  .lanes98.shifting99
+  .tag98:has([data-dest99='ready'])[data-dest99='ready']
+  .canGrab98[data-dest99='ready'] {
+  outline: 0;
+}
+.edition94 .lanes98.shifting99 .linear98[data-dest99='ready'] {
+  border-radius: 50%;
+  height: 33px;
+}
+.edition94 .lanes98.shifting99 :is(.marked99, [data-dest99='ready']:hover) {
+  box-shadow: 0 0 0 6px var(--iris97);
+}
+.edition94 .lanes98.shifting99 .port99 {
+  visibility: hidden;
+}
+.edition94 .lanes98.shifting99 .firstSlot99 {
+  position: absolute !important;
+  top: 2px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 0;
+}
+.edition94 .lanes98.shifting99 .wires98 .hit98[data-dest99='ready'] {
+  stroke: var(--accent97);
+  stroke-width: 5;
+  opacity: 0.38;
+  pointer-events: stroke;
+  cursor: copy;
+}
+.edition94 .routeFrom99,
+.edition94 .choices99 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edition94 .routeFrom99 span {
+  color: var(--faint97);
+}
+.edition94 .choices99 button {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  color: var(--text97);
+  background: var(--base97);
+  border: 1px solid var(--border97);
+  border-radius: 8px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  word-break: keep-all;
+}
+.edition94 .choices99 button svg {
+  flex: none;
+  color: var(--accent97);
+}
+.edition94 .choices99 button:enabled:is(:hover, :focus-visible) {
+  border-color: var(--accent97);
+  background: var(--hint97);
+}
+.edition94 .choices99 button:disabled {
+  cursor: default;
+  color: var(--faint97);
+  background: var(--wash97);
+}
+.edition94 .choices99 button small {
+  margin-left: auto;
+  flex: none;
+  color: var(--faint97);
+}
+/* The compact lane uses an absolutely positioned number and a separate title row. */
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .unit98.nodeCell97
+  .card80:has(.grip98)
+  button.nodeHeader79 {
+  padding: 42px 12px 10px;
+  min-height: 72px;
+}
+.workspace86.edition94
+  .desk79
+  .unified92
+  .lanes98
+  .unit98.nodeCell97
+  .card80:has(.grip98)
+  button.nodeHeader79
+  .number79 {
+  left: 64px !important;
+  top: 12px !important;
+  position: absolute;
+  display: block;
+}
+.workspace86.edition94 .desk79 .unified92 .lanes98 .unit98.nodeCell97 .card80:has(.grip98) .taskIcon79 {
+  display: none;
+}
+@container routecard98 (max-width:175px) {
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .lanes98
+    .unit98.nodeCell97
+    .card80:has(.grip98)
+    button.nodeHeader79
+    .number79 {
+    left: 40px !important;
+  }
+}
+.edition94 .lanes98 .card80:has(.target99) .target99 span {
+  pointer-events: none;
+}
+.edition94 .lanes98 .card80:has(.target99) .target99 {
+  align-items: flex-start;
+  padding-top: 6px;
+}
+.edition94 .lanes98 .card80:has(.target99) .grip98,
+.edition94 .lanes98 .card80:has(.target99) .number79,
+.edition94 .lanes98 .card80:has(.target99) .runJob84 {
+  visibility: hidden;
+}
+.edition94 .lanes98 .card80:has(.target99) .target99 {
+  justify-content: flex-start;
+  padding-left: 7px;
+}
+.edition94 .lanes98 .unit98:not(.nodeCell97) .card80:has(.target99) .target99 {
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 5px;
+}
+.edition94 .lanes98 .unit98:not(.nodeCell97) .card80:has(.target99) .number79 {
+  visibility: visible;
+}
+/* Inputs remain in the same place in the task inspector, API and execution panel. */
+.edition94 .inputUnit99,
+.edition94 .fileTrace99,
+.edition94 .upload99,
+.edition94 .bench99,
+.edition94 .callInputs99,
+.edition94 .field99 {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--text97);
+  font-size: 14px;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
+}
+.edition94 .inputUnit99,
+.edition94 .upload99,
+.edition94 .fileTrace99,
+.edition94 .bench99,
+.edition94 .callInputs99 {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.edition94 .inputUnit99 {
+  position: relative;
+  text-align: left;
+  container: entry99 / inline-size;
+  width: 100%;
+}
+.edition94 .inputUnit99 + .inputUnit99,
+.edition94 .inputUnit99 + .field94,
+.edition94 .field94 + .inputUnit99 {
+  margin-top: 15px;
+}
+.edition94 .field99 + .field99 {
+  margin-top: 8px;
+}
+.edition94 .inputUnit99 .inputTitle99,
+.edition94 .fileTrace99 .traceTitle99,
+.edition94 .fileTrace99 .routeTitle99,
+.edition94 .fileTrace99 .sentFile99 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.edition94 .inputUnit99 .inputTitle99 strong,
+.edition94 .fileTrace99 :is(.traceTitle99, .routeTitle99) b {
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.edition94 .inputUnit99 .inputTitle99 > span,
+.edition94 .inputUnit99 .receiver99,
+.edition94 .inputUnit99 small,
+.edition94 .fileTrace99 .traceTitle99 small {
+  color: var(--faint97);
+  font-size: 12.5px;
+  font-weight: 480;
+  line-height: 1.45;
+}
+.edition94 .inputUnit99 .inputTitle99 > span {
+  flex: none;
+}
+.edition94 .inputUnit99 .receiver99 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -4px;
+  color: var(--accent97);
+  font-weight: 550;
+  word-break: keep-all;
+}
+.edition94 .inputUnit99 svg,
+.edition94 .fileTrace99 svg {
+  flex: none;
+}
+.edition94 .inputUnit99 .typeSlot99 {
+  position: relative;
+  min-width: 0;
+}
+.edition94 .inputUnit99 .typeSlot99 .field-input,
+.edition94 .inputUnit99 .typeSlot99 .select,
+.edition94 .inputUnit99 .typeSlot99 select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.edition94 .inputUnit99 .typeSlot99 input.field-input,
+.edition94 .inputUnit99 .typeSlot99 textarea.field-input {
+  display: block;
+  border: 1px solid var(--track97);
+  border-color: color-mix(in srgb, var(--track97) 60%, var(--base97));
+  border-radius: 8px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 520;
+  line-height: 1.45;
+  padding: 9px 34px 9px 11px;
+  background: var(--base97);
+  color: var(--text97);
+  min-height: 41px;
+}
+.edition94 .inputUnit99 .typeSlot99 input::placeholder {
+  font-weight: 420;
+  color: var(--faint97);
+  opacity: 0.91;
+}
+.edition94 .inputUnit99 .typeSlot99 input.field-input:focus {
+  outline: none;
+  border-color: var(--accent97);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent97) 12%, transparent);
+}
+.edition94 .inputUnit99 button,
+.edition94 button.download99,
+.edition94 .fileTrace99 button.download99 {
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 1.35;
+  color: var(--accent97);
+  background: none;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  min-width: 0;
+  font-weight: 560;
+  border-radius: 6px;
+  padding: 5px 7px;
+}
+.edition94 .inputUnit99 .typeSlot99 > button {
+  position: absolute;
+  top: calc(50% - 15px);
+  right: 6px;
+  height: 30px;
+  width: 30px;
+  color: var(--faint97);
+}
+.edition94 .inputUnit99 button:disabled,
+.edition94 .download99:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.edition94 .inputUnit99 button:focus-visible,
+.edition94 .fileTrace99 button:focus-visible,
+.edition94 .bench99 button:focus-visible {
+  outline: 2px solid var(--accent97);
+  outline-offset: 2px;
+}
+.edition94 .inputUnit99 .presets99 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.edition94 .inputUnit99 .presets99 small {
+  padding-right: 2px;
+}
+.edition94 .inputUnit99 .presets99 button {
+  background: var(--base97);
+  color: var(--faint97);
+  border: 1px solid var(--border97);
+  min-height: 29px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  padding: 4px 7px;
+  line-height: 1.25;
+}
+.edition94 .inputUnit99 .presets99 button[aria-pressed='true'],
+.edition94 .inputUnit99 button:not(:disabled):hover {
+  background: var(--hint97);
+  color: var(--accent97);
+  border-color: color-mix(in srgb, var(--accent97) 48%, var(--base97));
+}
+.edition94 .upload99 .fileSelector99 {
+  display: none !important;
+}
+.edition94 .upload99 button.drop99,
+.edition94 .upload99 .pickedFile99,
+.edition94 .fileTrace99 button.download99,
+.edition94 button.download99 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  white-space: normal;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+  border-radius: 9px;
+  border: 1px dashed color-mix(in srgb, var(--accent97) 55%, var(--base97));
+  background: color-mix(in srgb, var(--hint97) 65%, var(--base97));
+  padding: 12px 11px;
+  color: var(--accent97);
+  min-height: 66px;
+}
+.edition94 .upload99 button.drop99:hover,
+.edition94 .upload99.over99 button.drop99,
+.edition94 .upload99.over99 .pickedFile99 {
+  background: var(--hint97);
+  border-color: var(--accent97);
+  box-shadow: 0 0 0 2px var(--hint97);
+}
+.edition94 .upload99.over99 button.drop99 * {
+  pointer-events: none;
+}
+.edition94 .upload99 .pickedFile99,
+.edition94 .fileTrace99 button.download99,
+.edition94 button.download99 {
+  border: 1px solid var(--mintEdge97);
+  background: color-mix(in srgb, var(--mint97) 64%, var(--base97));
+  color: var(--green97);
+  gap: 7px;
+  padding: 9px 10px;
+}
+.edition94 .fileTrace99 button.download99,
+.edition94 button.download99 {
+  min-height: 55px;
+}
+.edition94 .fileTrace99 .download99:hover:enabled,
+.edition94 .download99:hover:enabled {
+  border-color: var(--green97);
+  background: var(--mint97);
+}
+.edition94 .upload99 :is(.pickedFile99, .drop99) > span,
+.edition94 button.download99 > span {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.edition94 .upload99 :is(.pickedFile99, .drop99) > span b,
+.edition94 button.download99 > span b {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  font-weight: 630;
+  font-size: 14px;
+  line-height: 1.34;
+  color: inherit;
+}
+.edition94 .upload99 :is(.pickedFile99, .drop99) > span small,
+.edition94 button.download99 > span small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--faint97);
+  font-weight: 450;
+  white-space: normal;
+  line-height: 1.3;
+}
+.edition94 .upload99 .pickedFile99 button {
+  width: 28px;
+  height: 32px;
+  padding: 2px;
+  color: var(--faint97);
+  flex: none;
+}
+.edition94 .inputUnit99 .sampleLinks99 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.edition94 .inputUnit99 .sampleLinks99 button {
+  font-size: 13px;
+  min-height: 29px;
+  padding: 4px 3px;
+}
+.edition94 .inputUnit99 .sampleLinks99 button + button {
+  color: var(--faint97);
+}
+.edition94 .upload99 .safe99 {
+  font-size: 12.5px;
+  color: var(--faint97);
+  margin-top: -1px;
+}
+.edition94 .inputIssue99,
+.edition94 .upload99 .fileNote99 {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: 540;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--warn97);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.edition94 .inputIssue99 svg {
+  margin-top: 2px;
+}
+.edition94 .callInputs99 {
+  padding: 12px 0 8px;
+}
+.edition94 .bench99 {
+  padding: 16px 1px;
+  margin-bottom: 10px;
+  gap: 12px;
+  max-width: 520px;
+}
+.edition94 .fileTrace99 {
+  margin: 0 0 8px;
+  gap: 10px;
+  text-align: left;
+}
+.edition94 .exchange99 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.edition94 .fileTrace99 .routeTitle99 small,
+.edition94 .fileTrace99 .stats99,
+.edition94 .fileTrace99 .forward99 {
+  color: var(--green97);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: normal;
+  font-size: 12.5px;
+  font-weight: 590;
+}
+.edition94 .fileTrace99 .routeTitle99 small {
+  flex: none;
+}
+.edition94 .fileTrace99 .forward99 {
+  color: var(--accent97);
+  border-block: 1px solid var(--borderSoft97);
+  padding: 8px 0;
+  margin-bottom: 3px;
+}
+.edition94 .fileTrace99 .sentFile99,
+.edition94 .fileTrace99 .backFile99 {
+  font-size: 13px;
+  font-weight: 470;
+  color: var(--faint97);
+  gap: 10px;
+}
+.edition94 .fileTrace99 .sentFile99 b,
+.edition94 .fileTrace99 .stats99 {
+  color: var(--text97);
+  font-size: 13.5px;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+}
+.edition94 .fileTrace99 .sentFile99 span {
+  flex: none;
+}
+.edition94 .fileTrace99 .sentFile99 b {
+  min-width: 0;
+  text-align: right;
+  word-break: break-all;
+}
+.edition94 .ioStep91 .fileTrace99 {
+  margin-top: 12px;
+}
+.edition94 .graphFile99 {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent97);
+  font-weight: 580;
+  font-size: 12.5px;
+  gap: 3px;
+  max-width: 43%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edition94 .graphFile99.need99 {
+  color: var(--warn97);
+}
+.edition94 .graphFile99.good99 {
+  color: var(--green97);
+}
+@container entry99 (max-width:281px) {
+  .edition94 .inputUnit99 .presets99 small {
+    display: none;
+  }
+  .edition94 .inputUnit99 .presets99 button {
+    padding: 4px 5px;
+  }
+  .edition94 .upload99 button.drop99 svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .edition94 .inputUnit99 .typeSlot99 input.field-input {
+    font-size: 16px;
+  }
+  .edition94 .inputUnit99 .presets99 button,
+  .edition94 .inputUnit99 .sampleLinks99 button {
+    min-height: 36px;
+  }
+  .edition94 .inputUnit99 .typeSlot99 > button,
+  .edition94 .upload99 .pickedFile99 button {
+    min-width: 32px;
+  }
+}
+.edition94 .sourceModes99 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.edition94 .sourceModes99 button,
+.edition94 .act98 .sourceModes99 .button98,
+.edition94 button.fileSource99 {
+  flex: 1;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  color: var(--faint97);
+  font-size: 13px;
+  min-height: 36px;
+  line-height: 1.32;
+  padding: 6px;
+  font-weight: 570;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.edition94 .sourceModes99 button svg {
+  flex: none;
+}
+.edition94 .sourceModes99 button:enabled:hover,
+.edition94 button.fileSource99:hover,
+.edition94 .sourceModes99 button[aria-pressed='true'],
+.edition94 .act98 .sourceModes99 .button98[aria-pressed='true'],
+.edition94 button.fileSource99[aria-pressed='true'] {
+  background: var(--hint97);
+  color: var(--accent97);
+  border-color: var(--accent97);
+}
+.edition94 .sourceModes99 button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.edition94 .fileFrom99 {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+.edition94 .fileFrom99 button.fileSource99 {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px;
+  text-align: left;
+  white-space: normal;
+}
+.edition94 .fileFrom99 button.fileSource99 small {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.edition94 .probe99 {
+  padding: 12px 2px;
+  border-top: 1px solid var(--borderSoft97);
+  font-size: 14px;
+}
+.edition94 .probe99 p {
+  margin: 6px 0;
+  font-size: 13px;
+  word-break: keep-all;
+}
+.edition94 .probe99 small {
+  font-size: 12.5px;
+  color: var(--faint97);
+}
+.edition94 .desk79 .lanes98 .node79 button.cardInput99 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% - 24px);
+  min-width: 0;
+  margin: 0 12px 9px;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--border97);
+  border-radius: 7px;
+  color: var(--accent97);
+  background: var(--hint97);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: left;
+}
+.edition94 .desk79 .lanes98 .node79 button.cardInput99:hover {
+  border-color: var(--accent97);
+}
+.edition94 .desk79 .lanes98 .cardInput99 span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.edition94 .desk79 .lanes98 .cardInput99 :is(b, svg) {
+  flex: none;
+}
+.edition94 .desk79 .lanes98 .cardInput99 b {
+  font-size: 12.5px;
+  font-weight: 620;
+}
+.edition94 .act98 .sourceModes99 .button98 {
+  padding: 6px 4px;
+}
+.edition94 .act98 .sourceModes99:has(button:nth-child(3)) .button98 svg {
+  display: none;
+}
+.edition94 .desk79 .lanes98 .inspect91 .graphFile99 {
+  color: var(--accent97);
+}
+.edition94 .desk79 .lanes98 .inspect91 .graphFile99.need99 {
+  color: var(--warn97);
+}
+.edition94 .desk79 .lanes98 .inspect91 .graphFile99.good99 {
+  color: var(--green97);
+}
+
+.edition94 .fileTrace99.chain99 {
+  gap: 7px;
+}
+.edition94 .fileTrace99.chain99 .exchange99 {
+  gap: 4px;
+}
+.edition94 .fileTrace99.chain99 .forward99 {
+  border: 0;
+  padding: 0;
+  line-height: 1.45;
+  margin-bottom: 2px;
+}
+.edition94 .fileTrace99.chain99 button.download99 {
+  min-height: 46px;
+  padding: 7px 9px;
+}
+.edition94 .fileTrace99.chain99 button.download99 > span small {
+  margin-top: 1px;
+}
+
+.edition94 .wb76 .fileForm99 {
+  max-width: 1120px;
+  color: var(--text97);
+  align-items: stretch;
+  background: var(--base97);
+}
+.edition94 .fileForm99 > section,
+.edition94 .fileForm99 .received99,
+.edition94 .fileForm99 .fileName99 {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+.edition94 .wb76 .fileForm99 h2 {
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  font-size: 19px;
+  margin: 0;
+  padding: 0;
+  color: var(--text97);
+}
+.edition94 .wb76 .fileForm99 p,
+.edition94 .wb76 .fileForm99 .sub99 span,
+.edition94 .wb76 .fileLocal99 {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 13px;
+  color: var(--faint97);
+  font-weight: 450;
+}
+.edition94 .wb76 .fileForm99 p.warn87 {
+  color: var(--red, #ae351c);
+}
+.edition94 .wb76 .fileForm99 .row99,
+.edition94 .wb76 .fileForm99 .sub99 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.4;
+}
+.edition94 .wb76 .fileForm99 .sub99,
+.edition94 .wb76 .fileForm99 .received99 {
+  border-top: 1px solid var(--border97);
+  padding-top: 16px;
+  margin-top: 2px;
+}
+.edition94 .wb76 .fileForm99 .fileName99 {
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 580;
+  line-height: 1.35;
+}
+.edition94 .wb76 .fileForm99 .fileName99 input {
+  height: 40px;
+  width: 100%;
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  box-sizing: border-box;
+  border: 1px solid var(--border97);
+  color: var(--text97);
+  background: var(--base97);
+  border-radius: 8px;
+}
+.edition94 .fileForm99 .fileName99 input:focus {
+  outline: 2px solid var(--accent97);
+  outline-offset: 1px;
+}
+.edition94 .wb76 .fileForm99 .replyKinds99 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.edition94 .wb76 .fileForm99 .replyKinds99 .btn {
+  flex: auto;
+  padding-inline: 8px;
+  font-size: 13.5px;
+}
+.edition94 .wb76 .fileForm99 .replyKinds99 .btn[aria-pressed='true'] {
+  background: var(--hint97);
+  border-color: var(--accent97);
+  color: var(--accent97);
+  opacity: 1;
+}
+.edition94 .wb76 .fileForm99 .foot87 {
+  margin-top: 4px;
+}
+.edition94 .wb76 .fileForm99 .received99 > .btn {
+  align-self: flex-end;
+}
+.edition94 .wb76 .fileForm99 .place87 {
+  margin-top: 0;
+}
+@media (max-width: 920px) {
+  .edition94 .wb76 .fileForm99 {
+    grid-template-columns: 1fr;
+  }
+  .edition94 .wb76 .fileForm99 > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--border97);
+  }
+  .edition94 .wb76 .workbar .fileLocal99 {
+    display: none;
+  }
+}
+
+.edition94 .trialAttach99 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+.edition94 .trialAttach99 > small {
+  font-size: 12.5px;
+  color: var(--faint97);
+}
+.edition94 .fileFrom99 .inputUnit99 .upload99 .sampleLinks99 button {
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.edition94 .tool88 .io88.bench99 {
+  display: grid;
+  gap: 0;
+  max-width: none;
+  padding: 0;
+  margin: 19px 0 24px;
+}
+.edition94 .io88.bench99 .inputUnit99 {
+  margin: 0 0 14px;
+}
+.edition94 .io88.bench99 .inputUnit99:last-of-type {
+  margin-bottom: 0;
+}
+.edition94 .io88 .expectFile99 {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.edition94 .io88 .expectFile99 p {
+  font-size: 13.5px;
+  color: var(--faint97);
+  margin: 0;
+  line-height: 1.6;
+}
+.edition94 .io88 .expectFile99 .outFile99 {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 15px 16px;
+  border: 1px solid var(--border97);
+  border-radius: 10px;
+  background: var(--wash97);
+}
+.edition94 .io88 .expectFile99 .outFile99 svg {
+  color: var(--green97);
+  flex: none;
+}
+.edition94 .io88 .expectFile99 .outFile99 b {
+  font-weight: 620;
+  font-size: 15px;
+}
+.edition94 .io88 .expectFile99 .outFile99 p {
+  margin-top: 5px;
+}
+.edition94 .lanes98 .card80 .source99 {
+  inset: 11px auto auto 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 52px;
+  height: 30px;
+  font-size: 12.5px;
+  padding: 0;
+  box-sizing: border-box;
+}
+.edition94 .lanes98 .card80:has(.source99) .grip98 {
+  opacity: 0;
+}
+.edition94 .lanes98.shifting99 .linear98[data-dest99='off'] .lineInsert98,
+.edition94 .lanes98.shifting99 .tag98[data-dest99='off'] .insert98 {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.edition94 .lanes98.shifting99 .linear98[data-dest99='ready'] .lineInsert98 {
+  color: var(--base97);
+  background: var(--accent97);
+  cursor: copy;
+}
+.edition94
+  .lanes98.shifting99
+  .linear98[data-dest99='ready']:is(.marked99, .dropActive98, :hover)::after {
+  content: '여기로 이동';
+  position: absolute;
+  top: 2px;
+  left: calc(100% + 7px);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 640;
+  background: var(--accent97);
+  color: var(--base97);
+  padding: 6px 8px;
+  border-radius: 6px;
+  line-height: 1.4;
+  z-index: 5;
+  pointer-events: none;
+}
+@container routecard98 (max-width:345px) {
+  .edition94 .lanes98 .card80 .source99 {
+    inset: 8px auto auto 7px;
+    width: 48px;
+    height: 28px;
+  }
+}
+@container routecard98 (max-width:200px) {
+  .edition94 .lanes98 .short98 .tag98.stop98 .pinPair99 {
+    flex-direction: column;
+    gap: 0;
+  }
+  .edition94 .lanes98 .short98 .tag98.stop98 .pinPair99 button.canGrab98 {
+    min-width: 29px;
+    padding-inline: 1px;
+  }
+  .edition94 .lanes98 .short98 .tag98.stop98 .pinPair99 button.canGrab98 span {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    min-width: 23px;
+  }
+}
+@container routecard98 (max-width:175px) {
+  .edition94 .lanes98 .card80 .source99 {
+    left: 3px;
+    width: 33px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 650px) {
+  .edition94 .lanes98.shifting99 .linear98[data-dest99='ready']::after {
+    display: none;
+  }
+}
+
+.workspace86.edition94 .desk79 .unified92 .lanes98 .card80 button.grip98:disabled {
+  cursor: default;
+  opacity: 0.44;
+}
+
+.drop99 .fileLabel99 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

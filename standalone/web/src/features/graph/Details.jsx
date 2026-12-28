@@ -1,3 +1,4 @@
+import { workSize100 } from '../../domain/graph/free100.js'
 import { ArrowRightLeft, Link2, Link2Off, ArrowLeft, Layers3 } from 'lucide-react'
 import { crossingWires, wireLabel } from '../../domain/dataflow/wires.js'
 import { Btn, Pic } from '../../shared/GraphControls.jsx'
@@ -72,13 +73,11 @@ export function ViewButtons() {
   )
 }
 export function GuideFooter() {
-  const { publishedView, f } = useFlow()
+  const { publishedView, f, p } = useFlow()
   const { unit, links, showLinks, showAPIs } = publishedView
   return (
     <>
-      <span className="count92">
-        {f.stages.length}단계 <i /> 작업 {f.jobs.length}개
-      </span>
+      <span className="count92">{workSize100(p.stages, f.jobs.length)}</span>
       {f.apis.length > 0 && (
         <Btn
           icon={Layers3}

@@ -241,17 +241,9 @@ function Success({ p, k, write, s }) {
   function add() {
     const idx = s.rules.length,
       prev = s.rules.at(-1)
-    let a = makeCondition(p, k, prev.field, idx)
     const f = options.find((v) => v.key === prev.field)
-    const fresh = f?.values.find((v) => !s.rules.some((r) => r.field === f.key && r.value === v))
-    if (fresh) a.value = fresh
-    else
-      a = makeCondition(
-        p,
-        k,
-        options.find((v) => s.rules.every((r) => r.field !== v.key))?.key ?? prev.field,
-        idx,
-      )
+    const fresh = f?.values?.find((v) => !s.rules.some((r) => r.field === f.key && r.value === v))
+    const a = { ...prev, caption: '', value: fresh ?? (f?.type === 'boolean' ? !prev.value : '') }
     a.to = s.otherwise
     focusItem(idx)
     write({ rules: [...s.rules, a] })

@@ -1,3 +1,7 @@
+import { graph as project100 } from '../../domain/graph/editor.js'
+import { useGuidePath100, PathSwitch100, GuideExit100 } from '../canvas100/Outline100.jsx'
+import { Comparison, firstPair } from './Compare.jsx'
+import { Columns2 } from 'lucide-react'
 import { prepareStudio } from './StudioEntry.jsx'
 import { loadPublication } from '../execution/session.js'
 import { useLoad, Wait } from '../../shared/ActionUI.jsx'
@@ -74,7 +78,7 @@ import { taskLinks } from '../../domain/graph/taskLinks.js'
 
 function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
   const { data, pins, initial, launch, register, refresh, loading, panel, route } = useWork()
-  const [foldedId, fold] = useState(null)
+  const [openId, fold] = useState(null)
   const narrowDesktop = useMedia('(min-width:960px) and (max-width:1139px)')
   const systems = data.managed_systems
   const live = data.ongoing
@@ -108,10 +112,14 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
   }, [data, pins, filter, sort, inProgress])
   const list = useRef()
   useEffect(() => {
+    if (openId && openId === proc?.id)
+      list.current?.querySelector('.jobRow[aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }, [openId, proc?.id])
+  useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
   }, [proc?.id])
   return (
-    <aside className="library" aria-label="업무 절차 목록">
+    <aside className="library library97" aria-label="업무 절차 목록">
       {route.list && !route.id && (
         <div className="procedureLinkHelp" role="status">
           <b>요청한 절차를 열 수 없습니다.</b>
@@ -182,56 +190,78 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
           const runs = live.get(item.id)
           const first = runs?.[0]
           const current = item.id === proc?.id && !item.withdrawn
-          const expanded = current && foldedId !== item.id
+          const expanded = current && openId === item.id
           return (
             <div className={'procEntry94' + (current ? ' here94' : '')} key={item.id}>
-              <button
-                className="jump"
-                aria-expanded={current ? expanded : undefined}
-                aria-current={proc?.id === item.id ? 'true' : undefined}
-                onClick={() => {
-                  if (current) return fold(expanded ? item.id : null)
-                  fold(null)
-                  item.withdrawn ? selectOpen(runs) : pick(item)
-                }}
-              >
-                {item.withdrawn ? (
-                  <span className="mark">
-                    <Layers size={16} />
+              <div className="listRow97">
+                <button
+                  className="jump"
+                  aria-expanded={current ? expanded : undefined}
+                  aria-controls={current ? 'outline97' : undefined}
+                  title={current ? (expanded ? '단계와 작업 접기' : '단계와 작업 펼치기') : item.name}
+                  aria-current={proc?.id === item.id ? 'true' : undefined}
+                  onClick={() => {
+                    if (current) return fold(expanded ? null : item.id)
+                    fold(null)
+                    item.withdrawn ? selectOpen(runs) : pick(item)
+                  }}
+                >
+                  {item.withdrawn ? (
+                    <span className="mark">
+                      <Layers size={16} />
+                    </span>
+                  ) : (
+                    <ProcIcon proc={item} />
+                  )}
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.system_id}
+                      {item.withdrawn && ' · 게시 중지'}
+                      {activity.has(item.id) ? (
+                        <span className="liveLabel">
+                          {activity.get(item.id) === 'trial'
+                            ? first
+                              ? '수행 중 · 개인 시험'
+                              : '시험 중'
+                            : '수행 중'}
+                        </span>
+                      ) : first ? (
+                        <span className="liveLabel">
+                          {runs.length > 1
+                            ? '진행 중 ' + runs.length + '건'
+                            : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
+                        </span>
+                      ) : (
+                        ' · ' + operations100(item)
+                      )}
+                    </small>
                   </span>
-                ) : (
-                  <ProcIcon proc={item} />
-                )}
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    {item.system_id}
-                    {item.withdrawn && ' · 게시 중지'}
-                    {activity.has(item.id) ? (
-                      <span className="liveLabel">
-                        {activity.get(item.id) === 'trial'
-                          ? first
-                            ? '수행 중 · 개인 시험'
-                            : '시험 중'
-                          : '수행 중'}
-                      </span>
-                    ) : first ? (
-                      <span className="liveLabel">
-                        {runs.length > 1
-                          ? '진행 중 ' + runs.length + '건'
-                          : liveCaption(first) + ' · ' + first.completed + ' / ' + first.total}
-                      </span>
+                  {pins.includes('proc:' + item.id) && (
+                    <Star className="star" size={14} fill="currentColor" />
+                  )}
+                </button>
+                {current && (
+                  <button
+                    type="button"
+                    className="expand97"
+                    aria-expanded={expanded}
+                    aria-controls="outline97"
+                    aria-label={item.name + ' 단계와 작업 ' + (expanded ? '접기' : '펼치기')}
+                    title={expanded ? '절차 구성 접기' : '단계와 작업 펼치기'}
+                    onClick={() => fold(expanded ? null : item.id)}
+                  >
+                    {expanded ? (
+                      <ChevronDown size={17} aria-hidden />
                     ) : (
-                      ' · ' + item.stages.length + '단계 · 작업 ' + item.jobs.length + '개'
+                      <ChevronRight size={17} aria-hidden />
                     )}
-                  </small>
-                </span>
-                {pins.includes('proc:' + item.id) && (
-                  <Star className="star" size={14} fill="currentColor" />
+                  </button>
                 )}
-                {current && (expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
-              </button>
-              {current && <div className="outlineSlot94" hidden={!expanded} ref={setBranch} />}
+              </div>
+              {current && (
+                <div id="outline97" className="outlineSlot94" hidden={!expanded} ref={setBranch} />
+              )}
             </div>
           )
         })}
@@ -376,8 +406,9 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
       job && (job.stageId === stageId || proc.stages.length < 6)
         ? '[aria-current]'
         : '.stage.current .stageTitle'
-    if (!query && tree.current?.offsetWidth)
-      tree.current.querySelector(target)?.scrollIntoView({ block: 'nearest' })
+    const list = tree.current
+    if (!list || query || list.closest('[hidden]')) return
+    list.querySelector(target)?.scrollIntoView({ block: 'nearest' })
   }, [job?.id, job && proc.stages.length < 6 ? null : stageId, job ? fold : null, query])
   const matches = proc.stages
     .map((stage) => ({
@@ -399,9 +430,7 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
     <section className="structure" aria-label="절차 구성">
       <div className="row treeHead">
         <strong>절차 구성</strong>
-        <small>
-          {proc.stages.length}단계 · 작업 {proc.jobs.length}개
-        </small>
+        <small>{operations100(proc)}</small>
         <div className="grow" />
         <Icon
           label="단계·작업 검색"
@@ -423,7 +452,7 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
       {find && <SearchBox value={query} change={setQuery} autoFocus placeholder="단계, 작업, API 검색" />}
       <div className="stageScroll" ref={tree}>
         {matches.map((stage) => {
-          const expanded = !!query || !fold.has(stage.id)
+          const expanded = stage.loose100 || !!query || !fold.has(stage.id)
           return (
             <div
               key={stage.id}
@@ -434,26 +463,28 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
                   : '')
               }
             >
-              <button
-                className="stageTitle"
-                aria-expanded={expanded}
-                onClick={() => {
-                  if (query) {
-                    setQuery('')
-                    setFold(new Set(proc.stages.filter((s) => s.id !== stage.id).map((s) => s.id)))
-                    return
-                  }
-                  const next = new Set(fold)
-                  if (expanded) next.add(stage.id)
-                  else next.delete(stage.id)
-                  setFold(next)
-                }}
-              >
-                <b>{String(stage.number).padStart(2, '0')}</b>
-                <span>{stage.name}</span>
-                {!expanded && <small>{stage.jobs.length}개</small>}
-                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              </button>
+              {!stage.loose100 && (
+                <button
+                  className="stageTitle"
+                  aria-expanded={expanded}
+                  onClick={() => {
+                    if (query) {
+                      setQuery('')
+                      setFold(new Set(proc.stages.filter((s) => s.id !== stage.id).map((s) => s.id)))
+                      return
+                    }
+                    const next = new Set(fold)
+                    if (expanded) next.add(stage.id)
+                    else next.delete(stage.id)
+                    setFold(next)
+                  }}
+                >
+                  <b>{String(stage.number).padStart(2, '0')}</b>
+                  <span>{stage.name}</span>
+                  {!expanded && <small>{stage.jobs.length}개</small>}
+                  {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </button>
+              )}
               {expanded &&
                 stage.jobs.map((item) => (
                   <button
@@ -495,7 +526,23 @@ function Structure({ proc, job, pick, reader, peers, stageId, active, copy, navi
   )
 }
 
-function Reader({ proc, job, pick, close, busy }) {
+function operations100(proc) {
+  const n = new Set(proc.stages.filter((s) => !s.loose100).map((s) => s.group100 || s.id)).size
+  return (n ? n + '단계 · ' : '') + '작업 ' + proc.jobs.length + '개'
+}
+function Reader({ proc, job, pick, close, busy, p, setReadTrace }) {
+  const f = useMemo(() => (p ? project100(p, proc) : null), [p, proc])
+  const route = useGuidePath100(f, setReadTrace)
+  const { pathOnly, pathKeys } = route
+  const present = (item) => !pathOnly || pathKeys.includes(item.id)
+  const flat = !!p?.stages?.some((t) => t.loose100) || pathOnly
+  const readable = proc.jobs.filter(present)
+  const index = readable.indexOf(job)
+  const prior = useRef(job.id)
+  useEffect(() => {
+    if (prior.current !== job.id && pathOnly && index < 0) route.path(false)
+    prior.current = job.id
+  }, [job.id])
   const { data, launch, resume } = useWork()
   const runs = data.ongoing.get(proc.id) || []
   const current = runs[0]
@@ -517,19 +564,26 @@ function Reader({ proc, job, pick, close, busy }) {
       <div className="readerHead92">
         <BookOpenText size={17} />
         <h2>GSOP 읽기</h2>
-        <span>
-          작업 {proc.jobs.indexOf(job) + 1} / {proc.jobs.length}
-        </span>
+        <span>{index < 0 ? '경로 밖의 작업' : '작업 ' + (index + 1) + ' / ' + readable.length}</span>
         <button type="button" className="closeReader92" aria-label="GSOP 닫기" onClick={close}>
           <X size={17} />
         </button>
       </div>
       <div className="row readerBar">
         <Select
-          label="단계 이동"
-          value={job?.stageId || ''}
-          options={proc.stages.map((s) => [s.id, s.number + '단계 · ' + s.name])}
-          change={(id) => pick(proc.stages.find((s) => s.id === id).jobs[0], true)}
+          label={flat ? '작업 이동' : '단계 이동'}
+          value={flat ? (index < 0 ? '' : job?.id || '') : job?.stageId || ''}
+          options={
+            flat
+              ? [
+                  ...(index < 0 ? [['', '작업 이동']] : []),
+                  ...readable.map((j) => [j.id, j.no + ' ' + j.name]),
+                ]
+              : proc.stages.map((s) => [s.id, s.number + '단계 · ' + s.name])
+          }
+          change={(id) =>
+            id && pick(flat ? proc.byId.get(id) : proc.stages.find((s) => s.id === id).jobs[0], true)
+          }
         />
         {runs.length <= 1 && !current?.unit84 && (
           <button type="button" className="btn plain stepReader96" disabled={busy} onClick={stepByStep}>
@@ -537,73 +591,90 @@ function Reader({ proc, job, pick, close, busy }) {
           </button>
         )}
       </div>
+      <PathSwitch100 route={route} />
       <div className="readerBody" tabIndex={0} aria-label="단계별 업무 지침" role="region">
-        {proc.stages.map((stage, i) => (
-          <section key={stage.id} ref={stage.jobs[0] === job ? active : null}>
-            {i === 0 && (
-              <div className="guideIntro">
-                <small>
-                  {proc.system_id} · {categories[proc.category]} · 게시 {proc.version}판
-                  {modes[proc.mode] && ' · ' + modes[proc.mode]}
-                  {proc.scope === 'factory'
-                    ? ' · 공장 단위'
-                    : proc.scope === 'system'
-                      ? ' · 시스템 단위'
-                      : ''}
-                </small>
-                {proc.description && <p>{proc.description}</p>}
-              </div>
-            )}
-            <h3>
-              <span>{String(stage.number).padStart(2, '0')}</span>
-              {stage.name}
-            </h3>
-            {stage.instructions && <p>{stage.instructions}</p>}
-            {stage.jobs.map((item) => (
-              <article
-                key={item.id}
-                className={item === job ? 'reading' : ''}
-                ref={item === job && item !== stage.jobs[0] ? active : null}
-              >
-                <button
-                  className="readTitle"
-                  aria-current={job === item ? 'step' : undefined}
-                  title="그래프에서 이 작업 보기"
-                  onClick={() => pick(item, true)}
+        {proc.stages
+          .filter((s) => s.jobs.some(present))
+          .map((stage, i) => (
+            <section key={stage.id} ref={stage.jobs[0] === job ? active : null}>
+              {i === 0 && (
+                <div className="guideIntro">
+                  <small>
+                    {proc.system_id} · {categories[proc.category]} · 게시 {proc.version}판
+                    {modes[proc.mode] && ' · ' + modes[proc.mode]}
+                    {proc.scope === 'factory'
+                      ? ' · 공장 단위'
+                      : proc.scope === 'system'
+                        ? ' · 시스템 단위'
+                        : ''}
+                  </small>
+                  {proc.description && <p>{proc.description}</p>}
+                </div>
+              )}
+              {!stage.loose100 && (
+                <h3>
+                  {!flat && <span>{String(stage.number).padStart(2, '0')}</span>}
+                  {stage.name}
+                </h3>
+              )}
+              {stage.instructions && <p>{stage.instructions}</p>}
+              {stage.jobs.filter(present).map((item) => (
+                <article
+                  key={item.id}
+                  className={item === job ? 'reading' : ''}
+                  ref={item === job && item !== stage.jobs[0] ? active : null}
                 >
-                  {item.no} {item.name}
-                  <ArrowUpRight size={15} />
-                </button>
-                <small>
-                  {kind(item)} · {completionLabel(item)}
-                  {item.uses
-                    ? ' · ' + item.uses.map((c) => c.op?.name || '권한 제한').join(' → ')
-                    : item.op && ' · ' + item.op.name + ' ' + item.op.version + '판'}
-                </small>
-                {item.instructions && <p>{item.instructions}</p>}
-                {item.sources.length > 0 && (
-                  <div className="chips">
-                    <b>입력 출처</b>
-                    {[...new Set(item.sources.map((s) => s.from))].map((prior) => (
-                      <button key={prior.id} className="link" onClick={() => pick(prior, true)}>
-                        {prior.no} {prior.name}
-                        <ChevronRight size={13} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <Dependencies proc={proc} job={item} pick={(j) => pick(j, true)} />
-                <CheckLine job={item} />
-                {item.api && (
-                  <details>
-                    <summary>연결한 API · 입력과 결과</summary>
-                    <BindingList job={item} pick={(j) => pick(j, true)} />
-                  </details>
-                )}
-              </article>
-            ))}
-          </section>
-        ))}
+                  <button
+                    className="readTitle"
+                    aria-current={job === item ? 'step' : undefined}
+                    title="그래프에서 이 작업 보기"
+                    onClick={() => pick(item, true)}
+                  >
+                    {item.no} {item.name}
+                    <ArrowUpRight size={15} />
+                  </button>
+                  <small>
+                    {kind(item)} · {completionLabel(item)}
+                    {item.uses
+                      ? ' · ' + item.uses.map((c) => c.op?.name || '권한 제한').join(' → ')
+                      : item.op && ' · ' + item.op.name + ' ' + item.op.version + '판'}
+                  </small>
+                  {item.instructions && <p>{item.instructions}</p>}
+                  {item.sources.length > 0 && (
+                    <div className="chips">
+                      <b>입력 출처</b>
+                      {[...new Set(item.sources.map((s) => s.from))].map((prior) => (
+                        <button key={prior.id} className="link" onClick={() => pick(prior, true)}>
+                          {prior.no} {prior.name}
+                          <ChevronRight size={13} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <CheckLine job={item} />
+                  {f?.byJob[item.id] ? (
+                    <>
+                      {item.local_result && <small>이 작업에서만 확인</small>}
+                      <GuideExit100
+                        route={route}
+                        row={f.byJob[item.id]}
+                        f={f}
+                        visit={(key) => pick(proc.byId.get(key), true)}
+                      />
+                    </>
+                  ) : (
+                    <Dependencies proc={proc} job={item} pick={(j) => pick(j, true)} />
+                  )}
+                  {item.api && (
+                    <details>
+                      <summary>연결한 API · 입력과 결과</summary>
+                      <BindingList job={item} pick={(j) => pick(j, true)} />
+                    </details>
+                  )}
+                </article>
+              ))}
+            </section>
+          ))}
       </div>
     </section>
   )
@@ -969,6 +1040,7 @@ function LoadedBook({
 }) {
   const { drawer, map } = useWork()
   const [wide, setWide] = useState(false)
+  const [readTrace, setReadTrace] = useState(null)
   const routed = base.supported && !!proc.jobs[0]?.outcomes
   const [showAPIs, setShowAPIs] = useState(false)
   const [tree, showTree] = useState(false)
@@ -1151,6 +1223,7 @@ function LoadedBook({
       )}
       {routed && !showAPIs ? (
         <PublishedGraph
+          readTrace={reader ? readTrace : null}
           proc={proc}
           job={job}
           active={currentJob(proc, active)}
@@ -1215,7 +1288,15 @@ function LoadedBook({
         </Modal>
       )}
       {reader && job && (
-        <Reader proc={proc} job={job} pick={select} close={leaveReader} busy={unit.busy} />
+        <Reader
+          setReadTrace={setReadTrace}
+          proc={proc}
+          p={routed ? unit?.p : null}
+          job={job}
+          pick={select}
+          close={leaveReader}
+          busy={unit.busy}
+        />
       )}
       {showingIO && <DataInspector unit={unit} proc={proc} />}
       {unit.target ? (
@@ -1253,7 +1334,12 @@ export default function Guide() {
   const slim = useMedia('(min-width:761px) and (max-width:959px)')
   const compact = useMedia('(max-width: 760px)')
   const listOnly = !route.id && !table && !!(compact || route.alias || route.list)
-  const first = data.workflows.find((p) => data.ongoing.has(p.id)) || data.workflows[0]
+  // Provisioning the additional workbook must not change the default
+  // procedure for an existing installation.
+  const first =
+    data.workflows.find((p) => data.ongoing.has(p.id)) ||
+    data.workflows.find((p) => p.alias !== 'sheet') ||
+    data.workflows[0]
   // Keep the open page in place when another person starts a different procedure.
   const [firstId] = useState(() => data.byId.get(initial.workflow)?.id || first?.id)
   const proc = route.id ? data.byId.get(route.id) : data.byId.get(firstId) || first
@@ -1359,6 +1445,33 @@ export default function Guide() {
   // A reader can still advance one operation at a time, including inputs,
   // reassignment and rechecks on older runs. The graph starts in place.
   const runOnGraph = proc?.graph_execution
+  const candidate97 = available && firstPair(proc, data.workflows)
+  const peer97 =
+    available &&
+    route.compare &&
+    (route.compare === '1'
+      ? candidate97
+      : data.workflows.find((p) => p.id === route.compare && p.id !== proc.id))
+  function leave97(subject, jobId) {
+    dropReturn(null)
+    discardRestore(null)
+    if (slim) revealTemporarily(false)
+    patch({
+      space: 'guide',
+      id: subject.id,
+      version: subject.version,
+      job: jobId,
+      compare: undefined,
+      sample: undefined,
+      verdict: undefined,
+      reader: undefined,
+      detail: undefined,
+      list: undefined,
+    })
+  }
+  function compare97() {
+    go({ space: 'guide', id: proc.id, compare: candidate97.id, ...(job ? { job: job.id } : {}) })
+  }
   const startLabel = !showRuns
     ? '전체 실행'
     : !active
@@ -1366,6 +1479,28 @@ export default function Guide() {
       : active.can_write
         ? '이어서 수행'
         : '진행 보기'
+  if (peer97)
+    return (
+      <>
+        <Header
+          procedureTitle={
+            <>
+              <button className="btn plain leave97" onClick={() => leave97(proc, job?.id)}>
+                <ChevronLeft size={17} /> 업무 절차
+              </button>
+              <ChevronRight className="procedureDivider" size={14} />
+              <h1 className="bookTitle ell">절차 비교</h1>
+            </>
+          }
+        >
+          <button className="btn closeCompare97" onClick={() => leave97(proc, job?.id)}>
+            비교 닫기
+            <X size={15} />
+          </button>
+        </Header>
+        <Comparison key={proc.id + '/' + peer97.id} proc={proc} peer={peer97} open={leave97} />
+      </>
+    )
   return (
     <>
       <Header
@@ -1410,6 +1545,19 @@ export default function Guide() {
       >
         {(available || showRuns) && (
           <div className="procedureActions">
+            {candidate97 && (
+              <button
+                type="button"
+                className="btn plain compareButton97"
+                disabled={activityInProgress}
+                aria-label="절차 비교"
+                title="두 절차 나란히 비교"
+                onClick={compare97}
+              >
+                <Columns2 size={16} />
+                <span>절차 비교</span>
+              </button>
+            )}
             {available && proc.jobs.length > 0 && (
               <button
                 type="button"

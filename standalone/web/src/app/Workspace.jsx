@@ -239,17 +239,48 @@ function Help({ close }) {
     <Modal title="사용법과 단축키" close={close}>
       <h3>처음 사용한다면</h3>
       <p>
-        업무 절차에서 담당 시스템의 절차를 열고 ‘전체 실행’을 누르세요. 오른쪽에 첫 작업의 입력이
-        보입니다. 시험도 연결된 API를 호출합니다. 실제 수행만 실행 기록에 남습니다.
+        업무 절차에서 담당 시스템의 절차를 열고 ‘전체 실행’을 누르세요. 오른쪽 작업 정보에서 값을 먼저
+        넣거나 실행 직전에 입력할 수 있습니다. 게시한 절차를 시험하면 연결된 API를 호출합니다. 실제 수행만
+        실행 기록에 남습니다.
+      </p>
+      <h3>엑셀 파일을 주고받을 때</h3>
+      <p>
+        ‘설비 점검표 검토’에서 설비 ID를 직접 입력하고 ‘예시 엑셀 첨부’를 누르세요. ‘전체 실행’에서 ‘시험
+        실행’을 선택하면 분석표가 다음 API로 전달됩니다. 오른쪽에서 분석표와 최종 보고서를 각각 내려받을
+        수 있습니다.
+      </p>
+      <p>
+        편집기에서 작업의 ‘입력 연결’을 열면 API별로 직접 첨부할 파일과 앞 API에서 받을 파일을 구분할 수
+        있습니다. 아직 보내지 않은 파일은 새로고침하면 다시 첨부해야 합니다. 실행 중에 보낸 파일과 받은
+        파일은 해당 회차에만 연결됩니다.
+      </p>
+      <h3>두 절차를 비교할 때</h3>
+      <p>
+        업무 절차에서 ‘절차 비교’를 열고 교대 전 설비 점검과 설비 이상 점검을 선택하세요. 조회 결과가
+        없거나 호출에 실패하면 교대 전 점검에서 현장 판정을 바꿔 볼 수 있습니다. 그래프에서 작업을
+        선택하면 해당 절차로 이동합니다.
       </p>
       <h3>직접 절차를 만들 때</h3>
       <p>
-        절차 등록에서 평소 일하는 순서대로 단계와 작업을 적으세요. 필요한 결과를 적고 API를 찾거나,
-        담당자가 직접 확인할 항목을 지정합니다. 앞선 작업의 결과가 필요하면 다음 작업에 전달을 누르세요.
+        ‘절차 등록’에서 이름을 적고 빈 곳을 두 번 눌러 첫 작업을 만드세요. 목록으로 입력할 수도 있습니다.
+        각 작업을 선택해 API를 연결하고, 필요한 입력값과 담당자의 확인 항목을 지정하세요.
       </p>
       <p>
-        관리자는 도구에서 API 문서를 열거나 요청 경로와 입력을 직접 설정할 수 있습니다. 시험 조회는 허용된
-        서비스에 실제로 요청합니다. 시험값은 수행할 때 다시 입력합니다.
+        관리자는 도구의 ‘API 등록’에서 API 문서를 열거나 요청 경로를 설정할 수 있습니다. ‘파일 API’에서는
+        표현 형식과 받을 결과를 지정하세요. 사내 API의 시험 조회는 승인된 서비스에 실제로 요청합니다.
+      </p>
+      <h3>분기와 합류 편집</h3>
+      <p>
+        카드를 움직여도 실행 순서는 유지됩니다. 작업 아래의 점을 다음 카드까지 끌거나, 두 곳을 차례로
+        누르세요. 선의 끝을 옮겨 도착지를 바꿀 수 있습니다.
+      </p>
+      <p>
+        두 번째 선을 이으면 분기 조건을 정합니다. 서로 다른 경로를 같은 작업에 이으면 합류합니다. ‘여러
+        선택’으로 묶은 작업만 단계가 됩니다.
+      </p>
+      <p>
+        ‘GSOP 읽기’에서 전체 절차와 한 가지 경로를 번갈아 읽으세요. ‘경로 미리보기’로 작업 간 전달값을
+        확인한 후 시험할 수도 있습니다.
       </p>
       <h3>시험하고 검증 기준 남기기</h3>
       <p>
@@ -369,6 +400,8 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   const { initial, memory, read } = bridge
   const locks = useRef({ dirty: false, pending: false })
   const [overlay, setOverlay] = useState('')
+  // Share an empty registration or an existing editor. Deep links never run or save.
+  const editorLink = useRef(new URLSearchParams(window.location.search).get('open'))
   const nav = useNavigation(locks, () => {
     setOverlay('')
     setDrawer(false)
@@ -526,6 +559,22 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
   function register() {
     launch({ kind: 'new', systemId: systemOf(data, initial) })
   }
+  useEffect(() => {
+    if (!data || !editorLink.current || action || route.space !== 'guide') return
+    const kind = editorLink.current
+    editorLink.current = ''
+    if (kind === 'new') register()
+    else if (kind === 'receiving')
+      launch({ kind: 'new', systemId: systemOf(data, initial), exercise: 'receiving' })
+    else if (kind === 'edit' && opened)
+      launch({
+        kind: 'edit',
+        workflowId: opened.id,
+        systemId: opened.system_id,
+        version: opened.version,
+        jobId: route.job || opened.jobs?.[0]?.id,
+      })
+  }, [data, opened, action])
   // Old record bookmarks can still name an open run. Show the procedure
   // and its resume control without dispatching a command on page load.
   const liveBookmark =

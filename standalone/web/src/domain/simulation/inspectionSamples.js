@@ -1,8 +1,25 @@
+import { visibleInput } from '../fields.js'
 // The installation's three read-only examples have public, fixed answers.
 // Never use the URL, operation name or another user's previous result to infer a response.
 const localNames = new Set(['api-ees-v1-state', 'api-ees-v1-alarm', 'api-ees-v1-action'])
 export const bundledSample = (op) => op?.local && op.version === 1 && localNames.has(op.id)
 
+// Procedure copies and newly authored steps have generated field IDs.
+// Accept only the input actually wired to the built-in state query. Other
+// fields, files and arbitrary responses still cannot be promoted.
+export function bundledDeviceInput(step, field) {
+  if (!visibleInput(field) || !['text', 'single'].includes(field.type)) return false
+  return step.calls.some(({ op, l }) => {
+    const binding = l?.inputs?.device
+    return (
+      bundledSample(op) &&
+      op.id === 'api-ees-v1-state' &&
+      !binding?.shared &&
+      binding?.input === field.id &&
+      (!field.source?.api_connection_id || field.source.api_connection_id === l.id)
+    )
+  })
+}
 export function inspectionSample(id, values) {
   if (id === 'api-ees-v1-state') {
     const { device } = values

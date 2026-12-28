@@ -47,7 +47,12 @@ def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app, with_api
         return area.evaluate("""async box => {
             await document.fonts.ready
             await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
-            return box.scrollHeight
+            const rows = box.querySelectorAll('[data-target]')
+            const first = rows[0].getBoundingClientRect()
+            const last = rows[rows.length - 1].getBoundingClientRect()
+            const graph = box.querySelector('.react-flow__viewport')
+            const zoom = new DOMMatrixReadOnly(getComputedStyle(graph).transform).a
+            return Math.round((last.bottom - first.top) / zoom)
         }""")
 
     # Use the same list and keyboard controls at either end. Offscreen rendering
@@ -77,6 +82,7 @@ def test_long_editor_keeps_all_jobs_reachable_without_scroll_drift(app, with_api
         assert extent() == expanded
     area.locator('[data-heading="job-27-0"]').press("Enter")
     expect(area.locator('[data-target="job-27-0"]')).to_have_class(re.compile("chosen79"))
+    first.focus()
     first.click()
     page.locator(".simulate80").click()
     button(page, "전체 절차 시험", ".trial81")
@@ -90,6 +96,7 @@ def test_from_blank_pause_continue_change_fix_and_reopen(app):
     page, server = app
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "목록으로 입력", ".startPad100")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     title = "작업 전 안전 확인"
     field(page, "절차 이름", title)
@@ -191,7 +198,7 @@ def test_previous_api_during_slow_request_and_replay_is_observational(app, trial
 
     page.route("**/api/command", hold)
     button(page, "전체 실행", ".bar")
-    button(page, "이상", ".examples84")
+    button(page, "이상", ".presets99")
     button(page, "시험 실행" if trial else "실제 수행", WHOLE)
     expect(page.locator(".now93")).to_contain_text("시험 실행 중" if trial else "실제 수행 중")
     expect(page.locator(".now93")).to_contain_text("2.1 알람 원인과 조치 방법 조회")
@@ -236,7 +243,7 @@ def test_trial_from_graph_reuses_same_evaluator_and_source_on_mobile(app):
     page = inspection(app, 1440, 900)
     key = next(w["id"] for w in inspect(page, "graph")["workflows"] if w["name"] == "설비 이상 점검")
     button(page, "전체 실행", ".bar")
-    button(page, "이상", ".examples84")
+    button(page, "이상", ".presets99")
     button(page, "시험 실행", WHOLE)
     # Entering from the graph must not need the API form to supply shared
     # select styles. Only the select itself may draw the decision border.
@@ -313,7 +320,7 @@ def test_interrupted_response_after_commit_retries_same_criterion_without_rerunn
     page = inspection(app, 1366, 768)
     key = next(w["id"] for w in inspect(page, "graph")["workflows"] if w["name"] == "설비 이상 점검")
     button(page, "전체 실행", ".bar")
-    button(page, "이상", ".examples84")
+    button(page, "이상", ".presets99")
     button(page, "시험 실행", WHOLE)
     button(page, "검증 기준 만들기", WHOLE)
     sent, commands = [], []
@@ -393,7 +400,7 @@ def test_shift_missing_status_and_human_choice_are_distinct_from_input_and_polic
     key = next(w["id"] for w in inspect(page, "graph")["workflows"] if w["name"] == "교대 전 설비 점검")
     button(page, "편집", ".bar")
     page.locator(".simulate80").click()
-    page.get_by_label("설비 ID", exact=True).select_option("EQ-EMPTY")
+    page.get_by_label("설비 ID", exact=True).fill("EQ-EMPTY")
     page.get_by_label("현장 확인 담당자 확인 가정").select_option("action_required")
     page.get_by_label("교대자에게 결과 인계 담당자 확인 가정").select_option("completed")
     button(page, "전체 절차 시험")

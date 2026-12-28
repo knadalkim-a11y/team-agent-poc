@@ -1,0 +1,314 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { blank, outline } from '../src/domain/graph/actions.js'
+import { graph, pathIssues } from '../src/domain/graph/editor.js'
+import { project, stepsOut, graphReachable } from '../src/domain/graph/routing.js'
+import { simulatePath } from '../src/domain/graph/sim98.js'
+import { availableRepairs, repairPlan } from '../src/domain/graph/data98.js'
+import {
+  add100,
+  blank100,
+  compile100,
+  init100,
+  control100,
+  copy100,
+  drop100,
+  insert100,
+  judge100,
+  membership100,
+  renameGroup100,
+  stageGroups100,
+  runnableGroups100,
+  workSize100,
+} from '../src/domain/graph/free100.js'
+import { geometry100, placeLines100, vacancy, overlaps } from '../src/features/canvas100/geometry100.js'
+import { readFileSync } from 'node:fs'
+// Immutable reference for the approved canvas, never included in the production bundle.
+const reference = JSON.parse(
+  readFileSync(new URL('./fixtures/reference100.json', import.meta.url), 'utf8'),
+)
+const example = (name) => {
+  const definition = structuredClone(reference.books.find((b) => b.id === name).published)
+  const ops = reference.catalog.apis
+  return { definition, ops, p: project(outline(definition), ops) }
+}
+const prep = (count) => {
+  const d = blank100({ ...blank('EMS'), job_order: 'sequential', name: '상태 확인' })
+  const ids = Array.from({ length: count }, (_, i) => add100(d, '작업 ' + (i + 1)))
+  compile100(d)
+  return { d, ids }
+}
+const plan = (d, ops = []) => project(outline(compile100(d)), ops)
+const shape = (p) => p.steps.map((s) => [s.key, ...stepsOut(p, s.key).map((e) => [e.id, e.to, e.text])])
+const nested = () => {
+  const { d, ids } = prep(7)
+  const [start, first, second, x, y, join, last] = ids
+  judge100(d.nodes[start], first, second, '보완', '통과')
+  judge100(d.nodes[first], x, y, '재검', '적합')
+  for (const [src, dest] of [
+    [x, join],
+    [y, join],
+    [second, last],
+    [join, last],
+  ])
+    control100(d, src, dest)
+  compile100(d)
+  return { d, ids }
+}
+test('A blank procedure can hold ungrouped tasks with no implicit edges', () => {
+  const { d, ids } = prep(3)
+  const p = plan(d)
+  assert.equal(stageGroups100(p).length, 0)
+  assert.deepEqual(
+    p.steps.map((s) => s.no),
+    ['01', '02', '03'],
+  )
+  assert.deepEqual([...graphReachable(p)], [ids[0]])
+  assert.equal(pathIssues(p).filter((x) => x.unreachable).length, 2)
+  assert.deepEqual(
+    p.steps.flatMap((s) => stepsOut(p, s.key)),
+    [],
+  )
+})
+test('Acyclic backward links change GSOP order, not identity. A loop is rejected.', () => {
+  const {
+    d,
+    ids: [a, b, c],
+  } = prep(3)
+  control100(d, a, c)
+  control100(d, c, b)
+  const p = plan(d)
+  assert.deepEqual(
+    p.steps.map((s) => s.key),
+    [a, c, b],
+  )
+  assert.deepEqual(simulatePath(p).order, [a, c, b])
+  assert.throws(() => control100(structuredClone(d), b, a), /순환/)
+  assert.throws(() => control100(structuredClone(d), a, a), /같은 작업/)
+  assert.deepEqual(pathIssues(p), [])
+})
+test('Nested decisions visit only the chosen limb and one copy of each join', () => {
+  const {
+    d,
+    ids: [s, a, b, x, y, j, z],
+  } = nested()
+  const p = plan(d)
+  for (const [vals, order] of [
+    [{}, [s, b, z]],
+    [{ [s]: { judge: 'action_required' } }, [s, a, y, j, z]],
+    [{ [s]: { judge: 'action_required' }, [a]: { judge: 'action_required' } }, [s, a, x, j, z]],
+  ]) {
+    const t = simulatePath(p, vals)
+    assert.equal(t.success, true)
+    assert.deepEqual(t.order, order)
+    assert.equal(new Set(t.order).size, t.order.length)
+  }
+  assert.deepEqual(pathIssues(p), [])
+})
+test('Changing coordinates and optional groups cannot affect control flow or simulated receipts', () => {
+  const { d, ids } = nested()
+  const p = plan(d)
+  const expected = shape(p)
+  for (const [i, k] of ids.entries()) d.canvas100.xy[k] = { x: (i - 5) * 341, y: 600 - i * 155 }
+  const key = membership100(d, [ids[2], ids[4]], '선택한 범위')
+  const out = plan(d)
+  assert.deepEqual(shape(out), expected)
+  assert.equal(stageGroups100(out).length, 1)
+  assert.equal(stageGroups100(out)[0].keys.length, 2)
+  renameGroup100(d, key, '추가 점검')
+  assert.equal(stageGroups100(plan(d))[0].name, '추가 점검')
+  membership100(d, [ids[2], ids[4]], '')
+  const after = plan(d)
+  assert.deepEqual(shape(after), expected)
+  assert.deepEqual(simulatePath(after).order, simulatePath(p).order)
+  assert.equal(stageGroups100(after).length, 0)
+  assert.deepEqual(shape(plan(JSON.parse(JSON.stringify(d)))), expected)
+})
+test('Insert affects one chosen exit, copy starts loose, remove preserves the old targets', () => {
+  const {
+    d,
+    ids: [s, a, b],
+  } = nested()
+  const midway = insert100(d, s, ['other'], b, '확인')
+  const p = plan(d)
+  assert.equal(stepsOut(p, s)[0].to, a)
+  assert.equal(stepsOut(p, s)[1].to, midway)
+  assert.equal(stepsOut(p, midway)[0].to, b)
+  const duplicate = copy100(d, midway, { x: 90, y: -240 })
+  assert.equal(graphReachable(plan(d)).has(duplicate), false)
+  drop100(d, [duplicate])
+  assert.deepEqual(shape(plan(d)), shape(p))
+  assert.equal(d.canvas100.xy[duplicate], undefined)
+})
+test('Moving a shared destination before its consumer surfaces a missing input, resolved only by opting in', async () => {
+  const { definition, ops } = await example('inspection')
+  const d = init100(definition)
+  control100(d, 'review', 'collect')
+  const p = plan(d, ops)
+  assert.ok(p.byId.get('review').index < p.byId.get('collect').index)
+  assert.ok(pathIssues(p).some((e) => e.id === 'collect'))
+  const list = availableRepairs(d, ops)
+  assert.ok(list.length > 0)
+  const fix = repairPlan({ draft: d }, ops, list)
+  assert.equal(fix.warnings.length, 0)
+  assert.ok(pathIssues(p).length > 0)
+  assert.deepEqual(shape(plan(fix.draft, ops)), shape(p))
+})
+const routeCheck = (layout, blocked = true) => {
+  for (const { route, e } of placeLines100(layout)) {
+    assert.ok(route.d.startsWith('M') && !/NaN|undefined|Infinity/.test(route.d))
+    assert.ok(route.points[0].y === layout.visible[e.start].y + layout.visible[e.start].h)
+    assert.ok(route.points.at(-1).y === layout.visible[e.end].y)
+    for (let i = 1; i < route.points.length; i++) {
+      const a = route.points[i - 1],
+        b = route.points[i]
+      assert.ok(a.x === b.x || a.y === b.y)
+      if (!blocked) continue
+      for (const [k, r] of Object.entries(layout.visible)) {
+        const insideX = Math.max(a.x, b.x) > r.x && Math.min(a.x, b.x) < r.x + r.w
+        const insideY = Math.max(a.y, b.y) > r.y && Math.min(a.y, b.y) < r.y + r.h
+        assert.ok(!(insideX && insideY), 'wire ' + e.key + ' must clear ' + k)
+      }
+    }
+  }
+}
+test('Both workflows route around unrelated tasks, including the two independent bypasses', async () => {
+  for (const id of ['inspection', 'shift']) {
+    const { p } = await example(id),
+      f = graph(p)
+    for (const compact of [false, true])
+      for (const expand of [false, true])
+        for (const height of [74, 122, 207, 340]) {
+          const input = { f, groups: stageGroups100(p), compact, expand }
+          const base = geometry100(input)
+          const sizes = Object.fromEntries(
+            Object.entries(base.rects).map(([k, b], i) => [k, { w: b.w, h: height + i * 16 }]),
+          )
+          const layout = geometry100({ ...input, sizes })
+          routeCheck(layout)
+          if (id === 'shift') {
+            const rails = layout.shown.filter((e) => e.rail).map((e) => e.rail.x)
+            assert.equal(new Set(rails).size, 3)
+          }
+          const fold = geometry100({ ...input, sizes, folded: [input.groups[1].id] })
+          routeCheck(fold)
+          assert.ok(fold.shown.every((e) => e.start !== e.end))
+        }
+  }
+})
+test('Free layout avoids obstacles in a U turn with reversed vertical coordinates', () => {
+  const {
+    d,
+    ids: [a, b, c],
+  } = prep(3)
+  control100(d, a, b)
+  control100(d, b, c)
+  const f = graph(plan(d))
+  const xy = { [a]: { x: -121, y: 480 }, [b]: { x: -121, y: 10 }, [c]: { x: -119, y: 216 } }
+  const view = geometry100({ f, groups: [], xy })
+  routeCheck(view)
+  const v = vacancy(view.rects, { x: 0, y: 25 })
+  for (const box of Object.values(view.rects))
+    assert.equal(overlaps(box, { ...v, w: 248, h: 110 }), false)
+})
+test('A wizard can grow from a free-floating origin without covering that card', () => {
+  const { d, ids } = nested()
+  const view = geometry100({ f: graph(plan(d)), groups: [], xy: { [ids[0]]: { x: 24, y: 275 } } })
+  const boxes = Object.values(view.rects)
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) assert.equal(overlaps(a, b), false)
+  routeCheck(view)
+})
+
+test('Loose work is never counted as a stage, and selecting nonconsecutive work cannot start a partial trial', () => {
+  const {
+    d,
+    ids: [a, b, c, dKey],
+  } = prep(4)
+  control100(d, a, b)
+  control100(d, b, c)
+  control100(d, c, dKey)
+  const p = plan(d)
+  assert.equal(workSize100(p.stages, p.steps.length), '작업 4개')
+  const before = shape(p)
+  const group = membership100(d, [a, c], '점검')
+  const split = plan(d)
+  assert.deepEqual(shape(split), before)
+  assert.equal(workSize100(split.stages, 4), '1단계 · 작업 4개')
+  assert.equal(stageGroups100(split)[0].parts.length, 2)
+  assert.deepEqual(runnableGroups100(split), [])
+  renameGroup100(d, group, '검토')
+  membership100(d, [a, b, c], '세 작업')
+  const grouped = plan(d)
+  assert.deepEqual(shape(grouped), before)
+  assert.deepEqual(runnableGroups100(grouped)[0].keys, [a, b, c])
+  assert.deepEqual(simulatePath(grouped).order, [a, b, c, dKey])
+})
+test('A 72-job SOP retains the same order with reverse positions and multiple optional stages', () => {
+  const { d, ids } = prep(72)
+  ids.forEach((k, i) => {
+    if (i) control100(d, ids[i - 1], k)
+    d.canvas100.xy[k] = { x: i % 2 ? 256 : -256, y: 180 * (72 - i) }
+  })
+  for (let i = 0; i < ids.length; i += 12) membership100(d, ids.slice(i, i + 8), '공정 ' + i)
+  const p = plan(d)
+  assert.equal(runnableGroups100(p).length, 6)
+  assert.deepEqual(simulatePath(p).order, ids)
+  assert.deepEqual(
+    p.steps.map((s) => s.key),
+    ids,
+  )
+  const layout = geometry100({ f: graph(p), groups: stageGroups100(p) })
+  assert.equal(layout.shown.length, 71)
+  routeCheck(layout)
+})
+
+test('Nested branches keep bypasses away from unrelated elbows and do not cover them with the merge label', () => {
+  const {
+    d,
+    ids: [, decision, approval, , case2, , finish],
+  } = nested()
+  const f = graph(plan(d))
+  for (const compact of [true, false]) {
+    const base = geometry100({ f, groups: [], compact })
+    for (const height of [60, 85, 244]) {
+      const sizes = Object.fromEntries(
+        Object.entries(base.rects).map(([k, b]) => [k, { w: b.w, h: height }]),
+      )
+      const layout = geometry100({ f, groups: [], compact, sizes })
+      routeCheck(layout)
+      const paths = placeLines100(layout)
+      const native = paths.find((l) => l.e.from === decision && l.e.to === case2)
+      const bypass = paths.find((l) => l.e.from === approval && l.e.to === finish)
+      const turn = (t) => t.route.points[1].y
+      assert.ok(
+        turn(native) - turn(bypass) >= 16,
+        'neighboring elbows should have visible air between them',
+      )
+      for (const item of paths) {
+        const box = {
+          x: item.pos.x - item.pos.max / 2,
+          y: item.pos.y - item.h / 2,
+          w: item.pos.max,
+          h: item.h,
+        }
+        for (const other of paths) {
+          if (other === item) continue
+          for (const { a, b } of other.route.segments) {
+            const edge = {
+              x: Math.min(a.x, b.x),
+              y: Math.min(a.y, b.y),
+              w: Math.abs(a.x - b.x),
+              h: Math.abs(a.y - b.y),
+            }
+            assert.equal(
+              overlaps(box, edge, 1),
+              false,
+              'a connection label must not obscure a different wire',
+            )
+          }
+        }
+      }
+    }
+  }
+})

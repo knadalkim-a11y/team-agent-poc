@@ -162,6 +162,7 @@ function convert(rules, { postcss }) {
     !file ||
     !file.includes('/src/') ||
     file.includes('/node_modules/') ||
+    file.includes('/src/features/canvas100/') ||
     themed.some((path) => file.endsWith(path))
   )
     return

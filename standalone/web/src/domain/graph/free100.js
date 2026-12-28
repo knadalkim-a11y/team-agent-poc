@@ -1,0 +1,384 @@
+// The graph is the source of execution. Positions are presentation data.
+// Keep the 99 reader/executor contract by projecting explicit control edges onto
+// a stable topological list. Never infer a link from distance or drag order.
+import { appendNode, newId, outline } from './actions.js'
+import { linksOf, external } from '../connections/plan.js'
+import { graphReachable, validatePolicy, project } from './routing.js'
+import { pathIssues } from './editor.js'
+
+export const rawJobs = (d) => outline(d).jobs.map((j) => j.node)
+const titleOf = (d, key) => d.nodes[key]?.name || '작업'
+const stop = () => ({ mode: 'end' })
+export function next100(n, to, empty = '') {
+  const op = linksOf(n).at(-1)
+  return to
+    ? { mode: 'next', next: to, ...(op ? { connection_id: op.id, empty, fail: '' } : {}) }
+    : stop()
+}
+export function explicit100(d) {
+  const list = rawJobs(d)
+  for (const [i, j] of list.entries()) {
+    const to = list[i + 1]?.id || ''
+    if (!j.route) j.route = next100(j, to, to)
+    if (j.route.mode === 'next' && j.route.next == null) j.route.next = to
+  }
+  return d
+}
+export function init100(def, loose = false) {
+  const d = structuredClone(def)
+  if (!d.canvas100) {
+    d.canvas100 = { xy: {}, entry: rawJobs(d)[0]?.id || '', bends: {} }
+    for (const { node } of outline(d).stages) if (loose || node.name === '업무 수행') node.loose100 = true
+    if (outline(d).stages.every(({ node }) => node.loose100)) d.canvas100.flat = true
+  }
+  return explicit100(d)
+}
+export function blank100(def) {
+  const d = init100(def, true)
+  const { root } = outline(d)
+  root.children = []
+  d.nodes = { [root.id]: root }
+  d.canvas100.entry = ''
+  d.canvas100.flat = true
+  return d
+}
+export function arms100(n) {
+  const r = n.route
+  if (!r || r.mode === 'end') return []
+  const result =
+    r.mode === 'branch'
+      ? [
+          ...r.rules.map((item, i) => ({ id: 'match' + i, to: item.to })),
+          { id: 'other', to: r.otherwise },
+        ]
+      : [{ id: 'ok', to: r.next }]
+  if (linksOf(n).length) {
+    if (!r.judge || r.emptyMode === 'jump') result.push({ id: 'empty', to: r.empty })
+    result.push({ id: 'fail', to: r.fail })
+  }
+  return result
+}
+export function put100(n, port, to) {
+  const r = n.route
+  if (port === 'ok') {
+    if (!r || r.mode === 'end') {
+      n.route = next100(n, to)
+      return
+    }
+    if (r.mode === 'branch') throw Error('바꿀 분기 조건을 선택하세요.')
+    r.next = to
+    if (!to && !r.fail && !r.empty) n.route = stop()
+  } else if (port === 'empty' || port === 'fail') {
+    r[port] = to
+    if (port === 'empty' && r.judge) r.emptyMode = 'jump'
+  } else if (port === 'other') r.otherwise = to
+  else if (port.startsWith('match') && r.rules?.[Number(port.slice(5))])
+    r.rules[Number(port.slice(5))].to = to
+  else throw Error('연결을 다시 선택하세요.')
+}
+export function successors100(list) {
+  return new Map(
+    list.map((n) => [
+      n.id,
+      [
+        ...new Set(
+          arms100(n)
+            .map((x) => x.to)
+            .filter(Boolean),
+        ),
+      ],
+    ]),
+  )
+}
+export function reach100(next, start) {
+  const set = new Set(),
+    queue = start ? [start] : []
+  while (queue.length) {
+    const k = queue.pop()
+    if (!k || set.has(k)) continue
+    set.add(k)
+    for (const v of next.get(k) || []) queue.push(v)
+  }
+  return set
+}
+function sort100(d, list) {
+  const next = successors100(list),
+    rank = new Map(list.map((x, i) => [x.id, i]))
+  const count = new Map(list.map((n) => [n.id, 0]))
+  for (const dests of next.values())
+    for (const to of dests) {
+      if (!count.has(to)) throw Error('삭제된 작업에 연결되어 있어요. 도착지를 다시 정해 주세요.')
+      count.set(to, count.get(to) + 1)
+    }
+  const roots = list.map((t) => t.id).filter((k) => count.get(k) === 0)
+  const prefer = d.canvas100.entry
+  const first = roots.includes(prefer)
+    ? prefer
+    : roots.find((k) => reach100(next, k).has(prefer)) || roots[0] || ''
+  const connected = reach100(next, first)
+  const result = []
+  // Among independent limbs of a new SOP, read the first condition before
+  // its alternative. The dependency count still holds back a shared join.
+  if (d.canvas100.flat) {
+    const seen = new Set()
+    const visit = (k) => {
+      if (!k || seen.has(k)) return
+      rank.set(k, seen.size)
+      seen.add(k)
+      for (const dest of next.get(k) || []) visit(dest)
+    }
+    visit(first)
+    for (const n of list) visit(n.id)
+  }
+  while (roots.length) {
+    roots.sort(
+      (a, b) =>
+        Number(b === first) - Number(a === first) ||
+        Number(connected.has(b)) - Number(connected.has(a)) ||
+        rank.get(a) - rank.get(b),
+    )
+    const k = roots.shift()
+    result.push(d.nodes[k])
+    for (const to of next.get(k)) {
+      count.set(to, count.get(to) - 1)
+      if (count.get(to) === 0) roots.push(to)
+    }
+  }
+  if (result.length !== list.length)
+    throw Error('이 선을 이으면 이전 작업으로 되돌아오는 순환이 생겨요. 다른 도착지를 선택하세요.')
+  d.canvas100.entry = first
+  return result
+}
+function stageNode(id, title, root, loose = false) {
+  return {
+    id,
+    name: title,
+    type: 't',
+    parent: root.id,
+    children: [],
+    deps: [],
+    ...(loose ? { loose100: true } : {}),
+  }
+}
+// Loose tasks use an internal, unlabelled execution range; a person never
+// needs to make a stage. If a group is interrupted, keep its visual identity
+// and represent each encounter as a separate range in the GSOP.
+export function compile100(d) {
+  if (!d.canvas100) return d
+  explicit100(d)
+  const { root, stages } = outline(d)
+  const order = sort100(d, rawJobs(d))
+  const prior = new Map(stages.map((s) => [s.node.id, s.node]))
+  const ranges = []
+  const occupied = new Set()
+  for (const n of order) {
+    const old = prior.get(n.parent)
+    const group = old && !old.loose100 ? old.group100 || old.id : ''
+    let range = ranges.at(-1)
+    if (!range || range.g !== group) {
+      const id = old && !occupied.has(old.id) ? old.id : newId('t')
+      range = {
+        g: group,
+        node: {
+          ...(old || stageNode(id, '작업 흐름', root, true)),
+          id,
+          children: [],
+          ...(group ? { group100: group } : {}),
+        },
+      }
+      ranges.push(range)
+      occupied.add(id)
+    }
+    n.parent = range.node.id
+    range.node.children.push(n.id)
+  }
+  for (const { node } of stages) delete d.nodes[node.id]
+  root.children = ranges.map(({ node }) => node.id)
+  for (const { node } of ranges) d.nodes[node.id] = node
+  for (const k of Object.keys(d.canvas100.xy)) if (!d.nodes[k]) delete d.canvas100.xy[k]
+  return d
+}
+export function stageGroups100(p) {
+  const groups = new Map()
+  for (const s of p.stages) {
+    if (s.loose100) continue
+    const id = s.group100 || s.key
+    if (!groups.has(id)) groups.set(id, { id, name: s.name, parts: [], keys: [] })
+    const g = groups.get(id)
+    g.parts.push(s.key)
+    g.keys.push(...s.steps.map((t) => t.key))
+  }
+  return [...groups.values()]
+}
+// A split group can be read as several sections. The inherited trial engine
+// scopes a stage to one continuous section, so never offer a partial group run.
+export function runnableGroups100(p) {
+  return stageGroups100(p).filter((group) => group.keys.length && group.parts.length === 1)
+}
+export function workSize100(stages, count) {
+  const groups = new Set(
+    stages
+      .map((s) => s.node || s)
+      .filter((n) => !n.loose100)
+      .map((n) => n.group100 || n.id || n.key),
+  )
+  return (groups.size ? groups.size + '단계 · ' : '') + '작업 ' + count + '개'
+}
+export function membership100(d, keys, title) {
+  const { root, stages } = outline(d)
+  const keySet = new Set(keys)
+  const parent = newId('t')
+  const node = stageNode(parent, title?.trim() || '작업 흐름', root, !title?.trim())
+  const all = rawJobs(d)
+  if (!keySet.size || !all.some((n) => keySet.has(n.id))) throw Error('묶을 작업을 선택하세요.')
+  if (!node.loose100) node.group100 = node.id
+  // Split the projection where necessary. This operation cannot reorder or rewire jobs.
+  const old = new Map(stages.map((t) => [t.node.id, t.node]))
+  root.children = []
+  let last = null
+  for (const task of all) {
+    const base = keySet.has(task.id) ? node : old.get(task.parent)
+    if (!last || last.source !== base.id) {
+      const id = !root.children.includes(base.id) ? base.id : newId('t')
+      const part = {
+        ...base,
+        id,
+        children: [],
+        ...(!base.loose100 ? { group100: base.group100 || base.id } : {}),
+      }
+      last = { source: base.id, part }
+      d.nodes[id] = part
+      root.children.push(id)
+    }
+    task.parent = last.part.id
+    last.part.children.push(task.id)
+  }
+  for (const k of old.keys()) if (!root.children.includes(k)) delete d.nodes[k]
+  return parent
+}
+export function renameGroup100(d, g, value) {
+  for (const { node } of outline(d).stages)
+    if ((node.group100 || node.id) === g) node.name = value.trim() || node.name
+}
+export function add100(d, name, pt, group = '') {
+  if (Object.keys(d.nodes).length >= 249) throw Error('등록할 수 있는 작업 수를 넘었어요.')
+  const { root, stages } = outline(d)
+  let stage = (group ? stages.find((s) => (s.node.group100 || s.node.id) === group) : null)?.node
+  if (!stage) stage = stages.at(-1)?.node?.loose100 ? stages.at(-1).node : null
+  if (!stage) {
+    const k = newId('t')
+    stage = stageNode(k, '작업 흐름', root, true)
+    d.nodes[k] = stage
+    root.children.push(k)
+  }
+  const count = rawJobs(d).length
+  const key = appendNode(d, stage.id)
+  const n = d.nodes[key]
+  n.name = name?.trim().slice(0, 80) || '작업 ' + (count + 1)
+  n.route = stop()
+  if (pt) d.canvas100.xy[key] = { x: pt.x, y: pt.y }
+  if (!d.canvas100.entry) d.canvas100.entry = key
+  return key
+}
+export function drop100(d, keys) {
+  const gone = new Set(keys),
+    list = rawJobs(d)
+  const keep = list.filter((x) => !gone.has(x.id))
+  for (const n of keep) {
+    const uses = [
+      ...external(n).map((r) => r.job_id),
+      ...linksOf(n).flatMap((l) => Object.values(l.inputs).map((v) => v.shared?.job_id)),
+      n.review_source?.job_id,
+      n.context_input?.job_id,
+      ...(n.deps || []),
+    ]
+    if (uses.some((k) => gone.has(k)))
+      throw Error('‘' + n.name + '’의 입력 연결에서 사용 중입니다. 값을 먼저 변경하세요.')
+    for (const a of arms100(n)) if (gone.has(a.to)) put100(n, a.id, '')
+  }
+  for (const id of gone) {
+    const old = d.nodes[id]
+    if (!old) continue
+    const owner = d.nodes[old.parent]
+    owner.children = owner.children.filter((x) => x !== id)
+    delete d.nodes[id]
+  }
+  if (gone.has(d.canvas100.entry)) d.canvas100.entry = ''
+  return keep[0]?.id || ''
+}
+export const diagnostics100 = (d, ops) => {
+  const p = project(outline(d), ops)
+  return [
+    ...p.steps.map((t) => ({ id: t.key, message: validatePolicy(p, t.key) })).filter((x) => x.message),
+    ...pathIssues(p, false, d.judgments),
+  ]
+}
+export function control100(d, from, to, which = 'ok') {
+  if (!from || !d.nodes[from] || (to && !d.nodes[to])) throw Error('출발 작업과 도착 작업을 확인하세요.')
+  if (from === to) throw Error('같은 작업에는 연결할 수 없어요.')
+  const n = d.nodes[from]
+  for (const port of Array.isArray(which) ? which : [which]) put100(n, port, to)
+  if (to && reach100(successors100(rawJobs(d)), to).has(from))
+    throw Error(
+      '‘' + titleOf(d, to) + '’에서 이미 이 작업에 도달할 수 있어요. 순환 연결은 만들 수 없습니다.',
+    )
+}
+export function judge100(node, yes, no, label = '조치 필요', other = '정상') {
+  const op = linksOf(node).at(-1)
+  const old = node.route
+  node.human_confirmation = true
+  node.route = {
+    mode: 'branch',
+    judge: true,
+    rules: [
+      {
+        field: '@verdict',
+        op: 'eq',
+        value: 'action_required',
+        match: 'any',
+        caption: label.trim(),
+        to: yes,
+      },
+    ],
+    otherwise: no,
+    otherCaption: other.trim(),
+    ...(op
+      ? { connection_id: op.id, emptyMode: 'jump', empty: old?.empty || '', fail: old?.fail || '' }
+      : {}),
+  }
+}
+export function insert100(d, from, ids, to, name, pt) {
+  const stage = d.nodes[d.nodes[from]?.parent]
+  const key = add100(d, name, pt, stage && !stage.loose100 ? stage.group100 || stage.id : '')
+  if (to) d.nodes[key].route = next100(d.nodes[key], to)
+  for (const id of ids) put100(d.nodes[from], id, key)
+  return key
+}
+export function copy100(d, id, pt) {
+  const n = d.nodes[id]
+  const copy = add100(d, n.name + ' 복사', pt)
+  const next = d.nodes[copy]
+  Object.assign(next, structuredClone(n), {
+    id: copy,
+    name: next.name,
+    parent: next.parent,
+    route: stop(),
+  })
+  const map = new Map()
+  for (const input of next.inputs || []) map.set(input.id, newId('v'))
+  for (const input of next.inputs || []) input.id = map.get(input.id)
+  for (const link of linksOf(next)) {
+    for (const value of Object.values(link.inputs)) {
+      if (map.has(value.input)) value.input = map.get(value.input)
+      if (value.result?.job_id === id) value.result.job_id = copy
+      if (value.shared?.job_id === id) value.shared.job_id = copy
+    }
+  }
+  return copy
+}
+export const graphIssues100 = (p) => {
+  const live = graphReachable(p)
+  return p.steps
+    .filter((j) => !live.has(j.key))
+    .map((j) => ({ id: j.key, message: j.title + ' · 시작 작업과 연결되지 않았습니다.' }))
+}

@@ -8,7 +8,7 @@ from datetime import date
 from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
-from .. import training
+from .. import training, workbooks
 from . import api_http, attachments
 from .api_openapi import SENSITIVE, TYPES, VERBS, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
@@ -27,6 +27,7 @@ CORE = (
     "example",
     "state",
     "group_ids",
+    "fileMode99",
 )
 ORIGIN = (
     "source_url",
@@ -247,7 +248,40 @@ def normalize(api, service_id, old=None):
     state = values.get("state", "active")
     if state not in ("active", "withdrawn", "deprecated"):
         invalid("API의 사용 상태를 확인하세요.")
+    workbook_fields = {}
+    if service_id == workbooks.SERVICE:
+        mode = values.get("fileMode99")
+        expected = {"rows": "integer", "issueCount": "integer"}
+        if mode != "values":
+            expected["report"] = "array"
+        if any(p["name"] == "eqId" for p in inputs):
+            expected["eqId"] = "string"
+        if (
+            mode not in workbooks.MODES
+            or method != "POST"
+            or result_path
+            or not file_parts
+            or file_parts[0]["name"] != "files"
+            or len(url) > 140
+            or len(fields) != len(expected)
+            or {f["path"]: f["type"] for f in fields} != expected
+            or any(
+                p["name"] != p["wire_name"]
+                or not p["required"]
+                or (p["in"] != "file" and (p["name"] != "eqId" or p["type"] != "string"))
+                for p in inputs
+            )
+        ):
+            invalid("점검표 API의 파일과 설비 ID, 결과 구성을 확인하세요.")
+        file_parts[0]["extensions"] = ["xlsx", "csv"]
+        for field in fields:
+            if field["path"] == "report":
+                field["file99"] = True
+        workbook_fields = {"fileMode99": mode}
+    elif values.get("fileMode99"):
+        invalid("점검표 처리는 내장 점검표 서비스에 등록하세요.")
     return {
+        **workbook_fields,
         "name": string(values.get("name"), 180, required=True),
         "purpose": string(values.get("purpose"), 8192, required=True),
         "service_id": service_id,
@@ -440,7 +474,18 @@ class ApiCatalog:
     def _check_provider(old, data, new_id=None):
         # A normal catalog edit/import cannot attach a provider, redirect a
         # packaged operation, or send its prepared inputs to an external URL.
-        if new_id in training.OPERATIONS and not old:
+        if data["service_id"] == workbooks.SERVICE or old and workbooks.registered(old):
+            if not data.get("fileMode99") or (old and not workbooks.registered(old)):
+                invalid("내장 점검표와 일반 API 간 변경은 지원하지 않습니다.", "api_provider_managed")
+            if (
+                old
+                and old["id"] in (workbooks.PREFIX + "analyze", workbooks.PREFIX + "report")
+                and any(
+                    old[k] != data[k] for k in ("method", "url", "inputs", "result_path", "fields", "fileMode99")
+                )
+            ):
+                invalid("기본 점검표 API의 호출 방식과 입출력은 고정되어 있습니다.", "api_provider_managed")
+        elif new_id in training.OPERATIONS and not old:
             training.provider_for(dict(data, id=new_id))
         elif old and training.provider_for(old):
             if any(old[k] != data[k] for k in ("service_id", "method", "url", "inputs", "result_path", "fields")):
@@ -455,6 +500,8 @@ class ApiCatalog:
         if old and all(old.get(k) == data.get(k) for k in (*CORE, *ORIGIN)):
             return old
         version = old["version"] + 1 if old else 1
+        if data["service_id"] == workbooks.SERVICE and not old:
+            new_id = new_id or workbooks.PREFIX + uuid4().hex
         record = dict(
             data, id=old["id"] if old else (new_id or "api-" + uuid4().hex), version=version, revision=version
         )
