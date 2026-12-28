@@ -209,6 +209,10 @@ def test_document_post_preserves_structured_search_values_in_default_editor(app,
     expect(page.locator(".response101")).to_contain_text("E104")
     button(page, "도구 등록", ".desk101")
     expect(page.locator(".receipt105")).to_contain_text("설비 상태 확인")
+    receipt = page.locator(".receipt105 .handoff101")
+    expect(receipt).not_to_contain_text("[object Object]")
+    sent = receipt.locator("div").first.locator("strong")
+    assert [json.loads(text) for text in sent.all_inner_texts()] == [{"pending": False}, ["WH-283", "WH-471"]]
     (req,) = hits
     assert json.loads(req[2]) == {"filter": {"pending": False}, "centers": ["WH-283", "WH-471"]}
     saved = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "입고 목록 분석")

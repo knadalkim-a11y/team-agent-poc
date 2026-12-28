@@ -58,7 +58,7 @@ const blank101 = (method = 'GET') => ({
 const savedValue105 = (v, fallback) => {
   if (v === null || v === undefined || v === '') return fallback
   if (typeof v === 'boolean') return v ? '예 (true)' : '아니요 (false)'
-  return String(v)
+  return typeof v === 'object' ? JSON.stringify(v) : String(v)
 }
 const pretty = (x) => (x == null ? '' : JSON.stringify(x, null, 2))
 const canBody = (m) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(m)
@@ -611,7 +611,7 @@ export default function Http101({
                                   {i +
                                     1 +
                                     '번째 결과 · ' +
-                                    String(row[done.fields[0]?.path] ?? '').slice(0, 30)}
+                                    savedValue105(row[done.fields[0]?.path], '').slice(0, 30)}
                                 </option>
                               ))}
                             </select>
