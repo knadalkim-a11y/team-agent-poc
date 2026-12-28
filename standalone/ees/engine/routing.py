@@ -12,7 +12,7 @@ from .. import workbooks
 from . import api_http, attachments
 from .authoring import _fail
 from .definition import _dump
-from .reviews import lookup_empty, requires_graph_review
+from .reviews import item_basis, lookup_empty, requires_graph_review, review_contract, review_sources
 
 SKIP = "선택한 실행 경로 밖"
 OUTSIDE = "시험 범위 밖"
@@ -22,7 +22,9 @@ TEXT = ("contains", "notContains")
 
 
 def remap(node, mapping):
-    references = [node.get("review_source"), node.get("context_input")]
+    references = [*review_sources(node), node.get("context_input")]
+    references.extend(ref for c in node.get("confirmation_items", []) for ref in item_basis(c))
+    references.extend(r for r in operands(node) if "job_id" in r)
     for link in node.get("api_connections", []):
         references.extend(src.get("shared") for src in link["inputs"].values())
     for source in references:
@@ -41,6 +43,62 @@ def remap(node, mapping):
 def _check(test, message):
     if not test:
         _fail("invalid_route", message)
+
+
+def operands(job):
+    route = job.get("route")
+    if isinstance(route, dict) and isinstance(route.get("rules"), list):
+        for rule in route["rules"]:
+            if isinstance(rule, dict) and isinstance(rule.get("rhs"), dict):
+                yield rule["rhs"]
+
+
+def _check_operands(job, nodes, before, available, asked):
+    for ref in operands(job):
+        origin = ref.get("job_id")
+        message = f"{job['name']} · 비교 기준을 이 경로에서 사용할 수 없습니다. 출처와 항목을 다시 선택하세요."
+        if ref["kind"] == "row":
+            continue
+        _check(origin in before or ref["kind"] == "input" and origin == job["id"], message)
+        source = nodes[origin]
+        if ref["kind"] == "input":
+            field = next((f for f in source.get("inputs", []) if f["id"] == ref["input"]), None)
+            _check(
+                field
+                and not field.get("columns")
+                and field.get("scope", "run") == "run"
+                and field["type"] in ("text", "single", "number", "boolean")
+                and not any(field.get(k) for k in ("secret", "sensitive", "writeOnly"))
+                and not api_http.SECRET_NAME.search(field["id"] + " " + field.get("name", ""))
+                and (origin == job["id"] or asked is None or origin in asked),
+                message,
+            )
+        else:
+            _check(
+                not source.get("local_result")
+                and (available is None or origin in available[0])
+                and any(
+                    link["id"] == ref["connection_id"] and ref["field"] in link["outputs"]
+                    for link in source.get("api_connections", [])
+                ),
+                message,
+            )
+
+
+def _valid_operand(ref, link, field):
+    if not isinstance(ref, dict) or not all(isinstance(v, str) and v for v in ref.values()):
+        return False
+    kind = ref.get("kind")
+    if kind == "row":
+        return (
+            bool(field)
+            and set(ref) == {"kind", "field"}
+            and ref["field"] in link["outputs"]
+            and ref["field"] != field
+        )
+    if kind == "input":
+        return set(ref) == {"kind", "job_id", "input"}
+    return kind == "previous" and set(ref) == {"kind", "job_id", "connection_id", "field"}
 
 
 def _validate(job, later):
@@ -101,7 +159,8 @@ def _validate(job, later):
         for item in rules:
             _check(
                 isinstance(item, dict)
-                and set(item) - {"onlyMatches", "caption"} == {"field", "op", "value", "match", "to"}
+                and set(item) - {"onlyMatches", "caption"}
+                == {"field", "op", "rhs" if "rhs" in item else "value", "match", "to"}
                 and isinstance(item.get("caption", ""), str)
                 and len(item.get("caption", "")) <= 48
                 and type(item.get("onlyMatches", False)) is bool
@@ -109,11 +168,16 @@ def _validate(job, later):
                 and item["match"] in ("any", "all")
                 and (item["field"] == "" or item["field"] in link["outputs"])
                 and item["op"] in ("eq", "neq", *TEXT, *ORDER)
-                and type(item["value"]) in (str, int, float, bool)
-                and (not isinstance(item["value"], str) or 0 < len(item["value"].strip()) <= 240),
+                and isinstance(item["field"], str)
+                and (
+                    _valid_operand(item["rhs"], link, item["field"])
+                    if "rhs" in item
+                    else type(item["value"]) in (str, int, float, bool)
+                    and (not isinstance(item["value"], str) or 0 < len(item["value"].strip()) <= 240)
+                ),
                 "선택한 결과 항목, 비교 방법과 값을 확인하세요.",
             )
-            value = item["value"]
+            value = tuple(sorted(item["rhs"].items())) if "rhs" in item else item["value"]
             key = (
                 item["field"],
                 item["op"],
@@ -130,24 +194,40 @@ def _validate(job, later):
     )
 
 
-def validate_types(job, ports):
+def validate_types(job, ports, nodes=None, multiple=()):
     """A comparison is valid only for the registered version and selected output."""
     rule = job.get("route", {})
     if rule.get("judge"):
         return
     for item in rule.get("rules", []):
         kind = ports[(job["id"], rule["connection_id"])].get(item["field"]) if item["field"] else "integer"
+        if ref := item.get("rhs"):
+            if ref["kind"] == "input":
+                source = nodes[ref["job_id"]]
+                f = next((v for v in source.get("inputs", []) if v["id"] == ref["input"]), {})
+                other = {"text": "string", "single": "string", "number": "number", "boolean": "boolean"}.get(
+                    f.get("type")
+                )
+            else:
+                pair = (ref.get("job_id", job["id"]), ref.get("connection_id", rule["connection_id"]))
+                _check(
+                    ref["kind"] != "previous" or pair not in multiple,
+                    "이전 조회의 목록을 비교 기준으로 사용할 수 없습니다. 한 건의 값을 선택하세요.",
+                )
+                other = ports.get(pair, {}).get(ref["field"])
+            valid = other == kind or other in NUMERIC and kind in NUMERIC
+        else:
+            valid = api_http._matches(item["value"], kind) and (item["field"] or 0 <= item["value"] <= 1000)
         _check(
             kind in (*NUMERIC, "string", "boolean")
-            and api_http._matches(item["value"], kind)
+            and valid
             and (
                 item["op"] in ("eq", "neq")
                 or kind in NUMERIC
                 and item["op"] in ORDER
                 or kind == "string"
                 and item["op"] in TEXT
-            )
-            and (item["field"] or 0 <= item["value"] <= 1000),
+            ),
             "실행 조건의 결과 자료형과 비교 기준을 확인하세요. 건수는 0~1,000 사이의 정수입니다.",
         )
 
@@ -295,8 +375,18 @@ def validate(definition, ids, complete):
     paths, even for a long procedure with repeated joins.
     """
     nodes = definition["nodes"]
-    extra = {"route", "local_result", "review_source", "context_input"}
-    if not any(extra.intersection(n) or any(shared_sources(n)) for n in nodes.values()):
+    extra = {
+        "route",
+        "local_result",
+        "review_source",
+        "context_input",
+        "review_caption",
+        "review_hidden",
+        "review_draft",
+    }
+    if not any(
+        extra.intersection(n) or any(shared_sources(n)) or "confirmation_items" in n for n in nodes.values()
+    ):
         return
     routed = any("route" in n for n in nodes.values())
     _check(
@@ -326,43 +416,9 @@ def validate(definition, ids, complete):
             _validate(job, ids[i + 1 :])
         _validate_shared(nodes, job, ids[:i], asked.get(key) if complete else None)
         _fallback_sources(nodes, job, ids[:i], asked.get(key) if complete else None)
-        if "review_source" in job:
-            ref = job["review_source"]
-            message = f"{job['name']} · 담당자가 함께 볼 이전 API 결과를 다시 선택하세요."
-            _check(
-                isinstance(ref, dict)
-                and set(ref) - {"field", "label", "whenMissing"} == {"job_id", "connection_id"}
-                and ("whenMissing" not in ref or ref["whenMissing"] in ("skip", "note"))
-                and ("label" not in ref or isinstance(ref["label"], str) and 0 < len(ref["label"].strip()) <= 180)
-                and ("field" not in ref or isinstance(ref["field"], str))
-                and isinstance(ref["job_id"], str)
-                and isinstance(ref["connection_id"], str)
-                and definition.get("job_order") == "sequential"
-                and job.get("human_confirmation", True)
-                and (job.get("api_connections") or job.get("mode", "human") == "human")
-                and job.get("result_block") != "change_request",
-                message,
-            )
-            origin = ref["job_id"]
-            source = nodes.get(origin, {})
-            _check(
-                origin in ids[:i]
-                and not source.get("local_result")
-                and any(
-                    c["id"] == ref["connection_id"]
-                    and c.get("outputs")
-                    and ("field" not in ref or ref["field"] in c["outputs"])
-                    for c in source.get("api_connections", [])
-                )
-                and (
-                    not complete
-                    or not routed
-                    or key not in done
-                    or origin
-                    in (possible[key] if ref.get("whenMissing") else data[key] if "field" in ref else done[key])
-                ),
-                message,
-            )
+        available = (data[key], done[key], possible[key]) if complete and routed and key in done else None
+        review_contract(job, nodes, ids[:i], definition.get("job_order") == "sequential", available)
+        _check_operands(job, nodes, ids[:i], available, asked.get(key) if complete else None)
         if complete and requires_graph_review(job):
             _check(
                 not job.get("judgments", definition.get("judgments")),
@@ -454,12 +510,49 @@ def selected(snapshot, origin, link_id, target, data):
         None,
     )
     if choice and (rule := route["rules"][choice["rule"] - 1]).get("onlyMatches"):
-        items = [r for r in data["items"] if _matches(r["row"].get(rule["field"]), rule)]
+        match = choice.get("matched_rows")
+        if match and match["connection_id"] == link_id and match["total"] == len(data["items"]):
+            items = [data["items"][i] for i in match["indices"]]
+        elif not rule.get("rhs"):
+            # Historical receipts do not contain selected indices.
+            items = [r for r in data["items"] if _matches(r["row"].get(rule["field"]), rule)]
+        else:
+            _fail("invalid_route", "비교한 항목이 바뀌었습니다. 원본 조회를 다시 실행하세요.")
         return {**data, "items": items, "count": len(items)}
     return data
 
 
-def decide(job, state, result, verdict=None):
+def _criterion(ref, inputs, previous):
+    if ref["kind"] == "input":
+        return inputs.get(ref["input"])
+    data = previous.get((ref["job_id"], ref["connection_id"]), {})
+    rows = data.get("items", [])
+    _check(
+        data.get("status") == "succeeded" and len(rows) == 1,
+        "이전 조회 결과가 한 건이어야 비교할 수 있습니다. 앞 작업의 결과를 확인하세요.",
+    )
+    return rows[0]["row"].get(ref["field"])
+
+
+def _matching_rows(rule, rows, inputs, previous):
+    ref = rule.get("rhs")
+    paired = ref and ref["kind"] == "row"
+    fixed = _criterion(ref, inputs, previous) if ref and not paired else rule.get("value")
+    matched = []
+    for index, item in enumerate(rows if rule["field"] else [None]):
+        value = item["row"].get(rule["field"]) if item else len(rows)
+        other = item["row"].get(ref["field"]) if paired else fixed
+        _check(
+            all(type(v) in (str, int, float, bool) and str(v).strip() for v in (value, other))
+            and (type(value) is type(other) or type(value) in (int, float) and type(other) in (int, float)),
+            "분기 기준에 필요한 값이 없거나 형식이 다릅니다. 입력과 조회 결과를 확인하세요.",
+        )
+        if _matches(value, {"op": rule["op"], "value": other}):
+            matched.append(index)
+    return matched
+
+
+def decide(job, state, result, verdict=None, *, inputs=None, previous=None):
     """Return a small, non-payload receipt. A timeout is never a known failure."""
     policy = job["route"]
     if state == "failed":
@@ -486,10 +579,16 @@ def decide(job, state, result, verdict=None):
         if not rows and (not policy.get("judge") or policy.get("emptyMode") == "jump"):
             return {"via": "empty", "to": policy["empty"]}
         for i, rule in enumerate([] if policy.get("judge") else policy.get("rules", []), 1):
-            values = (r["row"].get(rule["field"]) for r in rows) if rule["field"] else [len(rows)]
-            compare = any if rule["match"] == "any" else all
-            if compare(_matches(value, rule) for value in values):
-                return {"via": "match", "rule": i, "to": rule["to"]}
+            indices = _matching_rows(rule, rows, inputs or {}, previous or {})
+            if indices and (not rule["field"] or rule["match"] == "any" or len(indices) == len(rows)):
+                receipt = {"via": "match", "rule": i, "to": rule["to"]}
+                if rule["field"]:
+                    receipt["matched_rows"] = {
+                        "connection_id": data["id"],
+                        "total": len(rows),
+                        "indices": indices,
+                    }
+                return receipt
     if policy.get("judge"):
         if verdict == "action_required":
             return {"via": "match", "rule": 1, "to": policy["rules"][0]["to"]}
@@ -562,6 +661,27 @@ def check_idle(db, run_id, snapshot):
         _fail("execution_overlap", "현재 경로에서 실행 중인 작업을 먼저 확인해 주세요.")
 
 
+def _comparison_values(db, run_id, job):
+    # Refresh decisions only from this run's confirmed, pinned attempts.
+    inputs, previous = {}, {}
+    for ref in operands(job):
+        if ref["kind"] == "input" and not inputs:
+            inputs = json.loads(db.execute("SELECT inputs FROM work_runs WHERE id=?", (run_id,)).fetchone()[0])
+        if ref["kind"] != "previous":
+            continue
+        source = ref["job_id"]
+        if (source, ref["connection_id"]) not in previous:
+            row = db.execute(
+                """SELECT a.result FROM work_jobs j JOIN work_attempts a
+                ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
+                WHERE j.run_id=? AND j.job_id=? AND j.status='completed' AND a.status='succeeded'""",
+                (run_id, source),
+            ).fetchone()
+            if row:
+                previous.update({(source, c["id"]): c for c in json.loads(row[0]).get("connections", [])})
+    return inputs, previous
+
+
 def refresh(db, run_id):
     """Called in the same write transaction as a result, decision or input change."""
     from .connections import ordered_jobs
@@ -609,7 +729,8 @@ def refresh(db, run_id):
                 ).fetchone()
                 result = json.loads(row[0] or "{}") if row else {}
             if "route" in node:
-                choice = decide(node, state, result, verdict)
+                inputs, sources = _comparison_values(db, run_id, node)
+                choice = decide(node, state, result, verdict, inputs=inputs, previous=sources)
             else:
                 following = next((j for j in ids[i + 1 :] if j in outside or base.get(j) is not False), "")
                 choice = {"via": "next", "to": following} if state == "completed" else None
@@ -714,11 +835,24 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
             and not node.get("api_binding"),
             "단계·작업 시험은 조회 API와 담당자 확인에서 사용할 수 있습니다.",
         )
+        # A unit may not silently lose a comparison value from outside the
+        # selected path. A single API read has no enclosing routing decision.
+        if not single and conditions.get(key) is True:
+            _check(
+                all(
+                    ref["kind"] == "row" or ref["job_id"] in inside and conditions.get(ref["job_id"]) is True
+                    for ref in operands(node)
+                ),
+                "분기 기준이 되는 앞 작업이 빠져 있습니다. 전체 절차로 실행하거나 API만 선택하세요.",
+            )
         if single or (
             node.get("review_source", {}).get("job_id") not in inside
             and not node.get("review_source", {}).get("whenMissing")
         ):
             node.pop("review_source", None)
+            node.pop("review_draft", None)
+            for check in node.get("confirmation_items", []):
+                check.pop("basis", None)
         if single:
             # Only an existing use of a pinned read is selectable. This copy is
             # never returned to the authoring layer or attached to a live run.
@@ -727,7 +861,7 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
             _check(isinstance(chosen, str) and selected, "이 작업에서 시험할 API를 선택하세요.")
             op = service.api_catalog.resolve(db, selected["operation_id"], selected["version"], groups=groups)
             _check(
-                op["method"] in api_http.READ_METHODS or attachments.analysis(op),
+                api_http.is_read(op) or attachments.analysis(op),
                 "조회 API만 시험할 수 있습니다.",
             )
             node.pop("context_input", None)

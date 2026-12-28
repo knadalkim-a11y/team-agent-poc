@@ -252,7 +252,7 @@ def shape_error(job):
 
 def _validate_fields(job, link, op, ports, eligible):
     _require(
-        op["method"] in api_http.READ_METHODS or attachments.analysis(op),
+        api_http.is_read(op) or attachments.analysis(op),
         "변경 API는 별도 변경 요청 작업에 연결해 주세요.",
     )
     output = {f["path"]: f["type"] for f in op["fields"] if f["path"] in link["outputs"]}
@@ -418,10 +418,26 @@ def check_read_outputs(job, result, responses):
     return result
 
 
+def _list_result(op):
+    """Mirror the list shapes in api_http._project_rows. A dotted path can select one record."""
+    path = op.get("result_path") or ""
+    if "[]" in path:
+        return True
+    # Legacy operations can point at a list without an explicit [] segment.
+    # Without a sample, the live comparison still requires exactly one row.
+    value = op.get("example")
+    for key in path.split(".") if path else ():
+        if not isinstance(value, dict):
+            return False
+        value = value.get(key)
+    return isinstance(value, list)
+
+
 def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None, execution_jobs=None):
     """Pin, authorize and type-check both endpoints on save, publish and run."""
     result = []
     ports = {}
+    multiple = set()
     for job_id in ordered_jobs(definition):
         if execution_jobs is not None and job_id not in execution_jobs:
             continue
@@ -449,8 +465,13 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                 shared = list(routing.shared_fields(definition["nodes"], job))
                 effective = {**job, "inputs": [*job.get("inputs", []), *shared]} if shared else job
                 _validate_fields(effective, link, op, ports, eligible)
+                if _list_result(op) or any(
+                    (src.get("result") or src.get("table") or {}).get("mode") == "each"
+                    for src in link["inputs"].values()
+                ):
+                    multiple.add((job_id, link["id"]))
                 resolved.append((link, op))
-            routing.validate_types(job, ports)
+            routing.validate_types(job, ports, definition["nodes"], multiple)
             if not for_new and (issue := required_output_error(job, resolved)):
                 result.append(issue)
         except WorkflowError as exc:
@@ -504,6 +525,8 @@ class ReadGroup:
         self.records = []
         self.sources = {}
         self.previous = {}
+        self.criteria = {}
+        self.criteria_inputs = {}
         self.prefix = []
         self.resume_id = None
         self.single = False
@@ -513,7 +536,7 @@ class ReadGroup:
         for ref in self.references:
             op = self.runtime._api_operation(db, ref, groups)
             _require(
-                op["method"] in api_http.READ_METHODS or attachments.analysis(op),
+                api_http.is_read(op) or attachments.analysis(op),
                 "변경 요청은 별도로 승인해 주세요.",
                 "request_confirmation_required",
             )
@@ -530,63 +553,71 @@ class ReadGroup:
             snapshot["definition"], self.job["id"], snapshot.get("condition_results")
         )
         records = {}
-        for link in self.links:
-            for name, src in link["inputs"].items():
-                ref = src.get("result")
-                if not ref or ref["job_id"] == self.job["id"]:
-                    continue
-                job = ref["job_id"]
-                _require(job in deps, "입력 출처가 선행 작업이 아닙니다.", "result_binding_invalid")
-                if ref.get("fallback98") and job in snapshot.get("path", {}).get("handled", []):
-                    # Only the server-recorded failure edge authorizes this fallback.
-                    continue
-                if job not in records:
-                    row = db.execute(
-                        """SELECT a.*, j.status AS business_status FROM work_jobs j JOIN work_attempts a
-                        ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
-                        WHERE j.run_id=? AND j.job_id=?""",
-                        (run["id"], job),
-                    ).fetchone()
-                    _require(
-                        row and row["business_status"] == "completed" and row["status"] == "succeeded",
-                        "앞선 작업의 결과를 먼저 확인하세요.",
-                        "confirmed_result_required",
-                    )
-                    previous = json.loads(row["result"])
-                    _require(
-                        previous.get("completeness") in ("complete", "empty"),
-                        "조회가 끝난 결과만 전달할 수 있습니다.",
-                        "complete_result_required",
-                    )
-                    _require(
-                        json.loads(row["inputs"]) == self.service._work_snapshot(db, run, job)["inputs"]
-                        and self.service._work_sources_current(db, run, json.loads(row["snapshot"])),
-                        "앞선 작업의 입력이 변경되었습니다.",
-                        "result_source_changed",
-                    )
-                    records[job] = (
-                        dict(row),
-                        _hash(previous),
-                        {v["id"]: v for v in previous.get("connections", [])},
-                    )
-                record, fingerprint, items = records[job]
-                link_id = ref["connection_id"]
-                data = items.get(link_id)
+        self.criteria_inputs = json.loads(run["inputs"])
+        sources = [
+            (link, name, src["result"])
+            for link in self.links
+            for name, src in link["inputs"].items()
+            if "result" in src and src["result"]["job_id"] != self.job["id"]
+        ]
+        sources.extend((None, None, ref) for ref in routing.operands(self.job) if ref["kind"] == "previous")
+        for link, name, ref in sources:
+            job = ref["job_id"]
+            _require(job in deps, "입력 출처가 선행 작업이 아닙니다.", "result_binding_invalid")
+            if ref.get("fallback98") and job in snapshot.get("path", {}).get("handled", []):
+                # Only the server-recorded failure edge authorizes this fallback.
+                continue
+            if job not in records:
+                row = db.execute(
+                    """SELECT a.*, j.status AS business_status FROM work_jobs j JOIN work_attempts a
+                    ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
+                    WHERE j.run_id=? AND j.job_id=?""",
+                    (run["id"], job),
+                ).fetchone()
                 _require(
-                    data and data["status"] in ("succeeded", "skipped") and ref["field"] in data["field_labels"],
-                    "입력으로 사용할 결과를 찾을 수 없습니다.",
-                    "result_binding_invalid",
+                    row and row["business_status"] == "completed" and row["status"] == "succeeded",
+                    "앞선 작업의 결과를 먼저 확인하세요.",
+                    "confirmed_result_required",
                 )
-                self.previous[(job, link_id)] = routing.selected(
-                    json.loads(run["snapshot"]), job, link_id, self.job["id"], data
+                previous = json.loads(row["result"])
+                _require(
+                    previous.get("completeness") in ("complete", "empty"),
+                    "조회가 끝난 결과만 전달할 수 있습니다.",
+                    "complete_result_required",
                 )
-                self.sources[source_key(link["id"], name)] = {
-                    **ref,
-                    "name": name,
-                    "target_id": link["id"],
-                    "attempt_id": record["id"],
-                    "result_hash": fingerprint,
-                }
+                _require(
+                    json.loads(row["inputs"]) == self.service._work_snapshot(db, run, job)["inputs"]
+                    and self.service._work_sources_current(db, run, json.loads(row["snapshot"])),
+                    "앞선 작업의 입력이 변경되었습니다.",
+                    "result_source_changed",
+                )
+                records[job] = (
+                    dict(row),
+                    _hash(previous),
+                    {v["id"]: v for v in previous.get("connections", [])},
+                )
+            record, fingerprint, items = records[job]
+            link_id = ref["connection_id"]
+            data = items.get(link_id)
+            _require(
+                data and data["status"] in ("succeeded", "skipped") and ref["field"] in data["field_labels"],
+                "입력으로 사용할 결과를 찾을 수 없습니다.",
+                "result_binding_invalid",
+            )
+            if link is None:
+                # Compare against the prior lookup without sending it to this API.
+                self.criteria[(job, link_id)] = data
+                continue
+            self.previous[(job, link_id)] = routing.selected(
+                json.loads(run["snapshot"]), job, link_id, self.job["id"], data
+            )
+            self.sources[source_key(link["id"], name)] = {
+                **ref,
+                "name": name,
+                "target_id": link["id"],
+                "attempt_id": record["id"],
+                "result_hash": fingerprint,
+            }
         self.records = [row for row, _, _ in records.values()]
 
     def prepare(self, db, run, actor_id, requested, options):
@@ -920,4 +951,13 @@ class ReadGroup:
                 )
                 return clean(result)
         result = check_read_outputs(self.job, result, responses)
+        if self.job.get("route", {}).get("mode") == "branch" and result["status"] == "succeeded":
+            try:
+                routing.decide(self.job, "completed", result, inputs=self.criteria_inputs, previous=self.criteria)
+            except WorkflowError as exc:
+                # Missing criteria are not HTTP failures and must never trigger
+                # the failure or catch-all edge. Retain the authorized evidence.
+                result.update(
+                    status="failed", completeness="unknown", error={"code": exc.code, "message": exc.message}
+                )
         return clean(result)

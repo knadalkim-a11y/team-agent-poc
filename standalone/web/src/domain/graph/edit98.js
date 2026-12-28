@@ -1,3 +1,5 @@
+import { comparisonJobs } from './operands105.js'
+import { reviewSources } from '../reviewRefs.js'
 // One transaction edits the same definition used for publication, trials and runs.
 // The physical list is a topological order; screen coordinates are never stored.
 import { appendNode, outline, newId } from './actions.js'
@@ -185,7 +187,8 @@ function finish(d, p, focus, opts = {}) {
         fail('같은 작업이나 이전 작업에 연결할 수 없어요. 뒤에 있는 작업을 선택하세요.')
     const refs = [
       ...external(j.node).map((a) => a.job_id),
-      j.node.review_source?.job_id,
+      ...reviewSources(j.node).map((r) => r.job_id),
+      ...comparisonJobs(j.node),
       j.node.context_input?.job_id,
       ...(j.node.deps || []).filter((id) => ids.has(id)),
       ...j.inputs.map((a) => a.src.shared?.job_id),
@@ -398,7 +401,8 @@ function refsTo(d, keys) {
         ...external(n).map((a) => a.job_id),
         ...linksOf(n).flatMap((l) => Object.values(l.inputs).map((v) => v.shared?.job_id)),
         n.context_input?.job_id,
-        n.review_source?.job_id,
+        ...reviewSources(n).map((r) => r.job_id),
+        ...comparisonJobs(n),
       ].some((id) => keys.has(id)),
   )
 }

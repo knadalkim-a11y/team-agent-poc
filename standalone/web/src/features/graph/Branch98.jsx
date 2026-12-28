@@ -1,8 +1,9 @@
+import { Operand105 } from './Operand105.jsx'
 import React, { useMemo, useState } from 'react'
 import { Plus, Trash2, GitMerge, ChevronDown, ArrowDown, CornerDownRight } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { addBranch, describe } from '../../domain/graph/edit98.js'
-import { predicates, operators, policy, selectedCall, multiRows } from '../../domain/graph/routing.js'
+import { predicates, operators, policy, multiRows } from '../../domain/graph/routing.js'
 import { typed, numberType } from '../../domain/graph/sim98.js'
 import { Form, Intro, Select, Field, Value, Button, Callout, Warnings, forward } from './PanelParts98.jsx'
 import { attempt } from './useDesign98.js'
@@ -10,6 +11,7 @@ import { attempt } from './useDesign98.js'
 const arm = (label, mode = 'task') => ({ label, mode, name: '', to: '' })
 const make = (f) => ({
   field: f.key,
+  rhs: undefined,
   op: numberType(f) ? 'gte' : 'eq',
   match: 'any',
   value: f.type === 'boolean' ? 'true' : '',
@@ -26,10 +28,7 @@ export function Branch98() {
   const [link, use] = useState(policy(p, from).connection_id || node.calls.at(-1)?.l.id)
   const by = { connection_id: link }
   const fields = predicates(p, from, by)
-  const selected = selectedCall(p, from, by)
-  const many =
-    !!selected?.op?.result_path ||
-    Object.values(selected?.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
+  const many = multiRows(p, from, by)
   const [rules, update] = useState(() => [make(fields[0])])
   const [arms, write] = useState(() => [arm('조치 필요'), arm('확인 완료')])
   const [join, meet] = useState(original ? 'next' : 'new')
@@ -50,17 +49,17 @@ export function Branch98() {
     arms: aV,
     empty: judge && hold ? 'verify' : empty,
     fail,
-    rules: rules.map((r) => ({ ...r, value: typed(fieldOf(r), r.value) })),
+    rules: rules.map((r) => ({ ...r, value: r.rhs ? undefined : typed(fieldOf(r), r.value) })),
   }
   const missing =
     arms.some((a) => (a.mode === 'task' && !a.name.trim()) || (judge && !a.label.trim())) ||
     (jr === 'new' && !name.trim()) ||
-    (!judge && rules.some((r) => !String(r.value).trim()))
+    (!judge && rules.some((r) => !r.rhs && !String(r.value).trim()))
   const plan = missing ? null : attempt(() => addBranch(def, p, from, config))
   function submit() {
     if (missing)
       return d.report(
-        !judge && rules.some((r) => !String(r.value).trim())
+        !judge && rules.some((r) => !r.rhs && !String(r.value).trim())
           ? '비교할 결과값을 입력하세요.'
           : judge && arms.some((a) => !a.label.trim())
             ? '각 판정의 이름을 입력하세요.'
@@ -78,7 +77,11 @@ export function Branch98() {
     const prev = rules.at(-1)
     update([
       ...rules,
-      { ...prev, value: fieldOf(prev).type === 'boolean' ? String(prev.value !== 'true') : '' },
+      {
+        ...prev,
+        rhs: undefined,
+        value: fieldOf(prev).type === 'boolean' ? String(prev.value !== 'true') : '',
+      },
     ])
     write([...arms.slice(0, -1), arm(''), arms.at(-1)])
   }
@@ -166,7 +169,16 @@ export function Branch98() {
                         ])}
                         change={(v) => updateRule(i, make(fields.find((f) => f.key === v)))}
                       />
-                      <div className="pair98">
+                      <Operand105
+                        p={p}
+                        from={from}
+                        api={link}
+                        field={field}
+                        value={r.rhs}
+                        label={lab + ' 비교 기준'}
+                        change={(rhs) => updateRule(i, { rhs })}
+                      />
+                      <div className={r.rhs ? '' : 'pair98'}>
                         <Select
                           label={lab + ' 비교 방법'}
                           hide
@@ -174,13 +186,15 @@ export function Branch98() {
                           options={operators(field)}
                           change={(op) => updateRule(i, { op })}
                         />
-                        <Value
-                          f={field}
-                          label={lab + ' 비교 값'}
-                          hide
-                          value={r.value}
-                          change={(value) => updateRule(i, { value })}
-                        />
+                        {!r.rhs && (
+                          <Value
+                            f={field}
+                            label={lab + ' 비교 값'}
+                            hide
+                            value={r.value}
+                            change={(value) => updateRule(i, { value })}
+                          />
+                        )}
                       </div>
                       {many && r.field && (
                         <Select

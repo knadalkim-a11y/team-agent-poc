@@ -83,6 +83,11 @@ export async function loadPublication(bridge, proc, contracts, active, signal) {
         ...job,
         outcomes,
         review_source: step.node.review_source,
+        review_hidden: step.node.review_hidden,
+        review_draft: step.node.review_draft,
+        review_caption: step.node.review_caption,
+        confirmation_items: step.node.confirmation_items,
+        context_input: step.node.context_input,
         confirmation_note_required: !!step.node.confirmation_note_required,
       }
     })

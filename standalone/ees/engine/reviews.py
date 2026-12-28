@@ -12,9 +12,102 @@ from .authoring import _fail, _now, _revision, _value
 from .definition import _dump, _id, _is_try
 
 
+def review_sources(job):
+    """Iterate the original single reference first. Keep old definitions byte-for-byte intact."""
+    ref = job.get("review_source")
+    if isinstance(ref, dict):
+        yield ref
+        if isinstance(ref.get("additional"), list):
+            yield from (other for other in ref["additional"] if isinstance(other, dict))
+
+
+def item_basis(item):
+    refs = item.get("basis", [])
+    return refs if isinstance(refs, list) else [refs]
+
+
 def requires_graph_review(job):
     """These settings require a recorded verification, not a legacy approval."""
-    return job.get("route", {}).get("judge") or job.get("review_source", {}).get("whenMissing") == "note"
+    return job.get("route", {}).get("judge") or any(
+        ref.get("whenMissing") == "note" for ref in review_sources(job)
+    )
+
+
+def review_contract(job, nodes, before, sequential, available):
+    """A check may cite only the selected columns of an earlier, deliverable API.
+
+    An optional source may be absent on one arm of a join. It can never come
+    from the future, a local-only operation or an unrelated branch.
+    """
+    message = f"{job['name']} · 담당자가 함께 볼 이전 API 결과를 다시 선택하세요."
+
+    def require(valid):
+        if not valid:
+            _fail("invalid_route", message)
+
+    require(type(job.get("review_hidden", False)) is bool and type(job.get("review_draft", False)) is bool)
+    caption = job.get("review_caption", "")
+    require(isinstance(caption, str) and len(caption) <= 180)
+    selected = {}
+    if "review_source" in job:
+        first = job["review_source"]
+        require(
+            isinstance(first, dict)
+            and sequential
+            and job.get("human_confirmation", True)
+            and (job.get("api_connections") or job.get("mode", "human") == "human")
+            and job.get("result_block") != "change_request"
+        )
+        more = first.get("additional", [])
+        require(isinstance(more, list) and len(more) < 100 and all(isinstance(r, dict) for r in more))
+        for i, ref in enumerate(review_sources(job)):
+            optional = {"label", "field", "columns", "whenMissing"}
+            if i == 0:
+                optional.add("additional")
+            require(
+                set(ref) - optional == {"job_id", "connection_id"}
+                and ("whenMissing" not in ref or ref["whenMissing"] in ("skip", "note"))
+                and ("label" not in ref or isinstance(ref["label"], str) and 0 < len(ref["label"].strip()) <= 220)
+                and isinstance(ref["job_id"], str)
+                and isinstance(ref["connection_id"], str)
+                and not ("field" in ref and "columns" in ref)
+            )
+            key = (ref["job_id"], ref["connection_id"])
+            source = nodes.get(key[0], {})
+            require(key not in selected and key[0] in before and not source.get("local_result"))
+            outputs = next((c["outputs"] for c in source.get("api_connections", []) if c["id"] == key[1]), [])
+            cols = [ref["field"]] if "field" in ref else ref.get("columns", outputs)
+            require(
+                isinstance(cols, list)
+                and cols
+                and all(isinstance(k, str) and k in outputs for k in cols)
+                and len(set(cols)) == len(cols)
+            )
+            if available:
+                data, done, possible = available
+                require(
+                    key[0]
+                    in (
+                        possible
+                        if ref.get("whenMissing")
+                        else data
+                        if "field" in ref or "columns" in ref
+                        else done
+                    )
+                )
+            selected[key] = set(cols)
+    require(not job.get("review_draft") or selected)
+    for item in job.get("confirmation_items", []):
+        seen = set()
+        for ref in item_basis(item):
+            require(
+                isinstance(ref, dict)
+                and set(ref) == {"job_id", "connection_id", "field"}
+                and all(isinstance(v, str) for v in ref.values())
+            )
+            key = (ref["job_id"], ref["connection_id"], ref["field"])
+            require(key not in seen and key[2] in selected.get(key[:2], ()))
+            seen.add(key)
 
 
 def lookup_empty(node, result):
@@ -27,23 +120,45 @@ def lookup_empty(node, result):
 
 
 def needs_note(db, run, node, allowed):
-    ref = node.get("review_source", {})
-    if not ref.get("whenMissing") == "note":
+    if not any(ref.get("whenMissing") == "note" for ref in review_sources(node)):
         return False
-    row = db.execute(
-        """SELECT j.current_attempt,a.result FROM work_jobs j
-        JOIN work_attempts a ON j.current_attempt=a.id AND a.run_id=j.run_id AND a.job_id=j.job_id
-        WHERE j.run_id=? AND j.job_id=? AND j.status='completed' AND a.status='succeeded'""",
-        (run["id"], ref["job_id"]),
-    ).fetchone()
-    if not row or row["current_attempt"] not in (allowed or ()):
-        return True
-    for call in json.loads(row["result"]).get("connections", []):
-        if call["id"] != ref["connection_id"] or call["status"] != "succeeded":
+    receipts = json.loads(run["snapshot"]).get("path", {}).get("receipts", [])
+    loaded = {}
+    for ref in review_sources(node):
+        if ref.get("whenMissing") != "note":
             continue
-        if any(not ref.get("field") or item["row"].get(ref["field"]) not in (None, "") for item in call["items"]):
-            return False
-    return True
+        source = ref["job_id"]
+        if source not in loaded:
+            row = db.execute(
+                """SELECT j.current_attempt,a.result FROM work_jobs j
+                JOIN work_attempts a ON j.current_attempt=a.id AND a.run_id=j.run_id AND a.job_id=j.job_id
+                WHERE j.run_id=? AND j.job_id=? AND j.status='completed' AND a.status='succeeded'""",
+                (run["id"], source),
+            ).fetchone()
+            if not row or row["current_attempt"] not in (allowed or ()):
+                return True
+            loaded[source] = (row["current_attempt"], json.loads(row["result"]).get("connections", []))
+        attempt, calls = loaded[source]
+        call = next((c for c in calls if c["id"] == ref["connection_id"] and c["status"] == "succeeded"), None)
+        if not call or not call["items"]:
+            return True
+        rows = [item["row"] for item in call["items"]]
+        # The card shows the rows that matched this pinned attempt, even
+        # after a hand-off or join. Follow that selection for the note too.
+        match = next((r.get("matched_rows") for r in receipts if r["attempt_id"] == attempt), None)
+        if match and match["connection_id"] == ref["connection_id"] and match["total"] == len(rows):
+            rows = [rows[i] for i in match["indices"]]
+        columns = [ref["field"]] if "field" in ref else ref.get("columns", [])
+        if not rows:
+            return True
+        # Same contract as hasResult in domain/reviewRefs.js. Zero and
+        # false are valid values. Every explicitly selected cell is required.
+        if columns:
+            if any(row.get(k) is None or not str(row[k]).strip() for row in rows for k in columns):
+                return True
+        elif not any(v is not None and str(v).strip() for row in rows for v in row.values()):
+            return True
+    return False
 
 
 def record(service, db, actor, groups, run, job, node, body, options, allowed):

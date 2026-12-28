@@ -10,7 +10,11 @@ export const meanings = {
 
 export const hasFileInput = (op) => !!op?.inputs?.some((p) => p.in === 'file')
 export const metadataOnly = (op) => ['HEAD', 'OPTIONS'].includes(op?.method)
-export const previewOnly = (op) => !hasFileInput(op) && op?.method !== 'GET' && !metadataOnly(op)
+export const previewOnly = (op) =>
+  !(op?.method === 'POST' && op?.read_only_post === true) &&
+  !hasFileInput(op) &&
+  op?.method !== 'GET' &&
+  !metadataOnly(op)
 export const queryKind = (op) =>
   hasFileInput(op) ? '파일 분석' : previewOnly(op) ? '변경 가능' : '조회 전용'
 export const operationPurpose = (op) => (op.purpose && op.purpose !== op.name ? op.purpose : '')

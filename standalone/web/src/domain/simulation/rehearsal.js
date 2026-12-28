@@ -1,9 +1,11 @@
-import { bundledSample, inspectionSample } from './inspectionSamples.js'
-import { displayRows } from '../fields.js'
+import { reviewSources, hasResult, evidenceRows } from '../reviewRefs.js'
+import { bundledSample, inspectionSample, lessonResponse } from './inspectionSamples.js'
+import { displayRows, visibleInput } from '../fields.js'
 import { emptyMode, unverified } from '../outcomes.js'
 // Pure, tab-local rehearsal. Never pass these samples to bridge.submit.
 import { rowSelection } from '../graph/impact.js'
 import { graphChecks } from '../graph/actions.js'
+import { storedExample105 } from '../graph/assumptions105.js'
 import { rowsFromExample } from '../connections/preview.js'
 import { makeKey, screened, labelOf, match } from '../connections/plan.js'
 import { boundary, entryFields, fieldSample, inputIdentity, requests } from '../graph/requestPlan.js'
@@ -19,7 +21,7 @@ function matchingValue({ op, value }) {
 function avoidMatchedRules(values, rules) {
   for (const rule of rules) {
     const key = rule.field
-    if (key && compare(values[key], rule)) {
+    if (!rule.rhs && key && compare(values[key], rule)) {
       const opts =
         typeof rule.value === 'number'
           ? [0, rule.value + 1, rule.value - 1]
@@ -58,7 +60,7 @@ function scenarioOutput(p, job, c, pick, row = {}) {
   if (pick.kind === 'api') return { state: 'ok', rows: [values] }
   if (cfg.judge || cfg.connection_id !== c.l.id) return { state: 'ok', rows: [values] }
   const rule = target || (scenario ? '' : cfg.rules[0])
-  if (rule?.field) values[rule.field] = matchingValue(rule)
+  if (rule?.field && !rule.rhs) values[rule.field] = matchingValue(rule)
   if (scenario === 'other') avoidMatchedRules(values, cfg.rules)
   const rows = scenarioRows(p, job, values, scenario, cfg, rule)
   return { state: ['fail', 'empty'].includes(scenario) ? scenario : 'ok', rows }
@@ -66,12 +68,10 @@ function scenarioOutput(p, job, c, pick, row = {}) {
 export function sampleOutput(p, job, c, pick = { kind: 'job', key: job.key }) {
   // A path preview can supply an editable assumption. A real preview and
   // a pinned trial stay distinct and never dispatch automatic calls.
-  let example = []
-  try {
-    example = rowsFromExample(c.op).slice(0, 20)
-  } catch {
-    /* optional */
-  }
+  const { rows: example, issue } = storedExample105(c)
+  if (issue) return { state: 'empty', rows: [], source: 'fixture', gap96: issue }
+  if (!example.length && c.op?.http101 && c.op?.example != null && !pick.scenario)
+    return { state: 'empty', rows: [], source: 'fixture' }
   if (!example.length || (pick.key === job.key && pick.scenario)) {
     return { ...scenarioOutput(p, job, c, pick, example[0] || {}), source: 'custom' }
   }
@@ -156,6 +156,11 @@ function responseBatch(c, answer, req, index, item, args) {
   // A repeated request has its own answer. Keep original rows before
   // the user's filter. A new request cannot borrow another item's response.
   if (answer.batches99) return answer.batches99[index]
+  if (answer.source === 'fixture' && c.op?.local && c.op.http101 && c.op.lesson101) {
+    const example = lessonResponse(c.op, req.values)
+    if (Array.isArray(example) && !example.length) return { rows: [] }
+    return { rows: rowsFromExample({ ...c.op, example, fields: c.fields }) }
+  }
   const fixedResponse =
     answer.source === 'saved96'
       ? answer.batches96?.[index]
@@ -175,7 +180,8 @@ function appendResults(k, c, answer, req, fixedResponse, rows, items) {
   for (const [ordinal, row] of rows.entries()) {
     if (answer.source === 'custom' || fixedResponse)
       for (const f of c.fields)
-        if (!match(row[f.key], f.type)) throw Error(labelOf(f) + ' 가정값을 확인하세요.')
+        if (!(row[f.key] === null && f.nullable === true) && !match(row[f.key], f.type))
+          throw Error(labelOf(f) + ' 가정값을 확인하세요.')
     if (answer.source === 'pinned' || (fixedResponse && answer.pinned96) || screened(c.l, row))
       items.push({
         id: JSON.stringify([k, c.l.id, req.id, ordinal]),
@@ -193,6 +199,7 @@ function callRecord(c, answer, used, items, batches96, failed) {
     id: c.l.id,
     name: c.title,
     items,
+    received: batches96.reduce((n, b) => n + (b.rows?.length || 0), 0),
     requests: used.map((r, i) => ({
       ...r,
       count: counts.get(r.id) || 0,
@@ -278,20 +285,21 @@ function rehearseConnections(context, job, item, form) {
 }
 
 function requireProof(job, item, zero, cache, trace) {
-  const humanSource = job.node.review_source
-  const reviewRows =
-    humanSource &&
-    cache.get(makeKey(humanSource.job_id, humanSource.connection_id))?.items?.map((i) => i.row)
-  item.missingHandover = !!humanSource && displayRows(reviewRows, humanSource).length === 0
+  const unavailable = reviewSources(job.node).filter((r) => {
+    const rows = cache.get(makeKey(r.job_id, r.connection_id))?.items?.map((i) => i.row ?? i) || []
+    const match = trace.steps.find((step) => step.key === r.job_id)?.edge?.matched_rows
+    return !hasResult(evidenceRows(rows, r, match), r)
+  })
+  item.missingHandover = unavailable.length > 0
   item.proofRequired =
     item.wait &&
-    ((item.missingHandover && humanSource?.whenMissing === 'note') ||
+    (unavailable.some((r) => r.whenMissing === 'note') ||
       job.node.confirmation_note_required ||
       (trace.pendingGap && (zero || !graphChecks(job.node).length)))
 }
 
 // Keep manual decisions separate from API failures and empty-result policies.
-function decideNext({ p, trace, cache }, job, item, rows, approval) {
+function decideNext({ p, trace, cache, allValues }, job, item, rows, approval) {
   const k = job.key
   const zero = item.state === 'empty'
   const empty = zero && emptyMode(job.node)
@@ -302,7 +310,11 @@ function decideNext({ p, trace, cache }, job, item, rows, approval) {
   item.wait = canConfirm && (job.type === 'manual' || job.node.human_confirmation !== false)
   requireProof(job, item, zero, cache, trace)
   item.checked = !!item.wait && !!approval
-  item.edge = decide(p, k, judge ? approval || 'completed' : item.state, rows)
+  item.edge = decide(p, k, judge ? approval || 'completed' : item.state, rows, {
+    inputs: allValues,
+    rows: (ref) => cache.get(makeKey(ref.job_id, ref.connection_id))?.items.map((i) => i.row),
+  })
+  if (item.edge.problem) throw Error(item.edge.problem)
   if (judge && !item.checked) item.edge = { kind: 'wait', id: 'wait', to: '', text: '담당자 판정 대기' }
   if (item.wait && approval === 'unchecked') {
     item.edge = { kind: 'end', id: 'end', to: '', text: '확인 불가' }
@@ -322,7 +334,7 @@ function prepareTransfer({ p, cache }, item) {
   if (item.edge.rule?.field && !item.edge.judge) {
     const source = cache.get(makeKey(k, policy(p, k).connection_id))
     if (source) {
-      const transfer = rowSelection(source, item.edge.rule)
+      const transfer = rowSelection(source, item.edge.rule, item.edge.matched_rows)
       source.transfer = transfer
       source.forJob = item.edge.to
       item.scope = transfer.scope
@@ -381,6 +393,17 @@ export function rehearse(p, pick, forms, approved = {}) {
     const job = scope.kind === 'api' ? scope.list[0] : jobOf(p, k)
     const form = forms[k]
     const item = { key: k, calls: [], state: job.type === 'manual' ? 'manual' : 'ok' }
+    // Only keep the scalar the author explicitly assigned. The preview
+    // context is not part of saved criteria or serialized trial evidence.
+    const wanted = scope.list.map((s) => s.node.context_input).filter((x) => x?.job_id === job.key)
+    if (wanted.length) {
+      const inputs = (job.node.inputs || []).filter(
+        (f) => visibleInput(f) && wanted.some((x) => x.input === f.id),
+      )
+      Object.defineProperty(item, 'context104', {
+        value: Object.fromEntries(inputs.map((f) => [f.id, form?.values?.[f.id]])),
+      })
+    }
     trace.steps.push(item)
     try {
       k = rehearseStep(context, job, item, form, approved[k])

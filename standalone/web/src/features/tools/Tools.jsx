@@ -1,3 +1,4 @@
+import { definition101 } from './http101.js'
 import '../knowledge/atlas.css'
 import './tools.css'
 import React, { useMemo, useState } from 'react'
@@ -44,6 +45,8 @@ function Catalog({ active, select }) {
       findText(
         query,
         ...endpoints(tool),
+        definition101(tool),
+        ...(tool.inputs || []).map((p) => p.label || p.name),
         tool.service,
         tool.purpose,
         tool.method,
@@ -53,7 +56,7 @@ function Catalog({ active, select }) {
   )
   return (
     <aside className="library toolLibrary">
-      <SearchBox primary value={query} placeholder="API, 경로, 작업명 검색" change={search} />
+      <SearchBox primary value={query} placeholder="API, 주소, 입력 항목 검색" change={search} />
       <div className="row">
         <Select
           label="서비스"
@@ -87,9 +90,15 @@ function Catalog({ active, select }) {
               {tool.method}
             </b>
             <span>
-              <strong>{tool.name}</strong>
+              <strong title={definition101(tool)}>{tool.name}</strong>
               <small>
-                {tool.service} · {queryKind(tool)}
+                {(tool.inputs || []).length
+                  ? '입력 ' +
+                    tool.inputs.length +
+                    '개 · 필수 ' +
+                    tool.inputs.filter((p) => p.required).length +
+                    '개'
+                  : '입력 없음'}
               </small>
             </span>
             <small>{tool.uses.length}곳</small>
@@ -267,7 +276,7 @@ export default function Tools() {
         {admin && (
           <button className="btn primary" onClick={() => launch({ kind: 'register' })}>
             <Plus size={16} />
-            API 등록
+            HTTP 도구 등록
           </button>
         )}
       </Header>
@@ -393,7 +402,7 @@ function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, 
             </div>
           </div>
           <span className="grow" />
-          {admin && (!tool.local || tool.customFile99) && (
+          {admin && (!tool.local || tool.http101 || tool.customFile99) && (
             <button type="button" className="btn edit88" onClick={edit}>
               <FilePenLine size={15} />
               명세 관리

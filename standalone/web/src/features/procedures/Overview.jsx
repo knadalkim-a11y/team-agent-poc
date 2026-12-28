@@ -1,3 +1,6 @@
+import { reviewSources } from '../../domain/reviewRefs.js'
+import { ReviewOverview } from '../review103/Review.jsx'
+import { reviewInfo, incomingSources } from '../review103/result.js'
 import { Field99 } from '../../shared/Inputs99.jsx'
 import { Braces, ChevronRight, ListChecks, Play, ArrowDown, Route, ArrowRightLeft } from 'lucide-react'
 import { outcomeTitle } from '../../domain/graph/routing.js'
@@ -12,7 +15,9 @@ function NextSteps({ human, job, next, proc, unit, choose }) {
           <h3>담당자 확인</h3>
           <p>
             {job.review_source?.label
-              ? job.review_source.label + ' 확인'
+              ? reviewSources(job)
+                  .map((r) => r.label || '조회 결과')
+                  .join(' · ') + ' 확인'
               : '작업을 마친 뒤 직접 판정합니다.'}
           </p>
         </section>
@@ -53,6 +58,13 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
   const Glyph = steps.length ? Braces : ListChecks
   const next = job.outcomes || []
   const human = !steps.length || job.human_confirmation === true
+  const node = unit.p.byId.get(job.id)
+  const explanation =
+    human &&
+    !node?.node.review_hidden &&
+    (reviewInfo(unit.p, job.id) ||
+      (!steps.length &&
+        incomingSources(unit.p, job.id).some((s) => !s.node.local_result && s.calls.length)))
   const show = (e, c) => unit.inspectData(e, { job: job.id, id: c.id })
   return (
     <aside className="overview94" aria-label="선택한 작업">
@@ -70,63 +82,67 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
           <h2>{job.name}</h2>
         </div>
       </header>
-      <div className="overviewScroll94">
+      <div key={job.id} className="overviewScroll94">
+        {explanation && <ReviewOverview unit={unit} job={job} />}
         {job.instructions && <p>{job.instructions}</p>}
-        <section>
-          <h3>
-            입력 <small>{external.length ? external.length + '개' : ''}</small>
-          </h3>
-          {external.length ? (
-            external.map(({ input, call }) => {
-              const source = unit.ioCalls.find((c) => c.id === input.origin)
-              const field = unit.fields99.find((f) => f.jobKey === job.id && f.id === input.field99)
-              if (
-                field &&
-                !call.actual &&
-                !unit.display &&
-                call.open &&
-                input.raw99?.input &&
-                !input.raw99.shared
-              ) {
-                if (field.call99 && field.call99 !== call.api) return null
+        {(!explanation || external.length > 0) && (
+          <section>
+            <h3>
+              입력 <small>{external.length ? external.length + '개' : ''}</small>
+            </h3>
+            {external.length ? (
+              external.map(({ input, call }) => {
+                const source = unit.ioCalls.find((c) => c.id === input.origin)
+                const field = unit.fields99.find((f) => f.jobKey === job.id && f.id === input.field99)
+                if (
+                  field &&
+                  !call.actual &&
+                  !unit.display &&
+                  call.open &&
+                  input.raw99?.input &&
+                  !input.raw99.shared
+                ) {
+                  if (field.call99 && field.call99 !== call.api) return null
+                  return (
+                    <Field99
+                      key={call.id + input.key}
+                      field={field}
+                      value={unit.prepared99[field.id]}
+                      receiver={call.title}
+                      disabled={unit.busy}
+                      onChange={(v) => unit.prepare99(field.id, v)}
+                      samples={unit.p.byId
+                        .get(job.id)
+                        ?.calls?.some((c) => c.l.id === call.api && c.op?.id === 'api-ees-v1-state')}
+                    />
+                  )
+                }
                 return (
-                  <Field99
-                    key={call.id + input.key}
-                    field={field}
-                    value={unit.prepared99[field.id]}
-                    receiver={call.title}
-                    disabled={unit.busy}
-                    onChange={(v) => unit.prepare99(field.id, v)}
-                    samples={unit.p.byId
-                      .get(job.id)
-                      ?.calls?.some((c) => c.l.id === call.api && c.op?.id === 'api-ees-v1-state')}
-                  />
+                  <div className="field94" key={call.id + input.key}>
+                    <strong>{input.label}</strong>
+                    {source ? (
+                      <button
+                        className="link"
+                        disabled={unit.busy && !source.actual}
+                        onClick={(e) => unit.inspectData(e, { job: source.jobKey, id: source.id })}
+                      >
+                        {source.no} {source.title} · {input.from}
+                      </button>
+                    ) : (
+                      <span>{(call.actual && input.value) || input.value || input.hint}</span>
+                    )}
+                  </div>
                 )
-              }
-              return (
-                <div className="field94" key={call.id + input.key}>
-                  <strong>{input.label}</strong>
-                  {source ? (
-                    <button
-                      className="link"
-                      disabled={unit.busy && !source.actual}
-                      onClick={(e) => unit.inspectData(e, { job: source.jobKey, id: source.id })}
-                    >
-                      {source.no} {source.title} · {input.from}
-                    </button>
-                  ) : (
-                    <span>{(call.actual && input.value) || input.value || input.hint}</span>
-                  )}
-                </div>
-              )
-            })
-          ) : (
-            <p>
-              {job.review_source?.label ||
-                (job.requires?.length ? '이전 작업 완료 후 진행' : '별도 입력 없음')}
-            </p>
-          )}
-        </section>
+              })
+            ) : (
+              <p>
+                {reviewSources(job)
+                  .map((r) => r.label || '조회 결과')
+                  .join(' · ') || (job.requires?.length ? '이전 작업 완료 후 진행' : '별도 입력 없음')}
+              </p>
+            )}
+          </section>
+        )}
         {!!steps.length && (
           <section>
             <h3>
@@ -171,7 +187,7 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
             ))}
           </section>
         )}
-        <NextSteps {...{ human, job, next, proc, unit, choose }} />
+        <NextSteps {...{ human: human && !explanation, job, next, proc, unit, choose }} />
         <button type="button" className="link details94" onClick={detail} disabled={unit.busy}>
           <Route size={15} />
           작업 상세 보기

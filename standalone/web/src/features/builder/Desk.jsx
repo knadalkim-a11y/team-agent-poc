@@ -1,5 +1,6 @@
+import { reviewSources, keysOf, addReviewValue } from '../../domain/reviewRefs.js'
 import { useCriteria } from '../simulation/useCriteria.js'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import Board from '../graph/Board.jsx'
 import { Panel } from './TaskPanel.jsx'
@@ -125,6 +126,8 @@ export default function Desk({
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
   const p = useMemo(() => project(flow, ops), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
+  const [ruleFocus, focusRule] = useState({ seq: 0 })
+  const inputTrial105 = useRef(new Map())
   const [pane, choosePane] = useState(
     initialLink ? 'api' : ['trial83', 'sim95'].includes(initialPane) ? 'main' : initialPane || 'main',
   )
@@ -187,7 +190,7 @@ export default function Desk({
   function retain(item) {
     bridge.memory.trials = [{ ...item, key: recordKey }, ...(bridge.memory.trials || [])].slice(0, 20)
   }
-  function startScope(kind, key, scenario = '', connectionId) {
+  function startScope(kind, key, scenario = '', connectionId, preview105) {
     if (kind === 'all' && diagnostics.length) {
       request.setError('전체 시험 전에 확인해 주세요. ' + diagnostics[0].message)
       return
@@ -199,7 +202,7 @@ export default function Desk({
     guard(() => {
       inspect(null)
       setTrace(null)
-      simulate({ kind, key, scenario, connectionId })
+      simulate({ kind, key, scenario, connectionId, preview105 })
       expose()
     })
   }
@@ -244,10 +247,10 @@ export default function Desk({
   // Field references for the recipient stay valid when columns are edited.
   if (link && node)
     for (const s of p.steps) {
-      const a = s.node.review_source
-      if (a?.job_id === node.id && a.connection_id === link.id) {
-        for (const k of a.field ? [a.field] : link.outputs || []) locked.add(k)
-      }
+      for (const a of reviewSources(s.node))
+        if (a.job_id === node.id && a.connection_id === link.id) {
+          for (const k of keysOf(a).length ? keysOf(a) : link.outputs || []) locked.add(k)
+        }
     }
   function record(key, data) {
     remember((prev) => {
@@ -279,11 +282,12 @@ export default function Desk({
     request.setError('')
     fn()
   }
-  function select(id, linkId = '', page = 'main') {
+  function select(id, linkId = '', page = 'main', ruleIndex) {
     if (simulation) {
       inspect({ key: id, linkId })
       return
     }
+    focusRule((old) => ({ seq: old.seq + 1, index: ruleIndex }))
     pick(id)
     choosePane(linkId ? 'api' : page)
     focus(linkId)
@@ -351,28 +355,57 @@ export default function Desk({
       const n = def.nodes[to]
       if (!n || !source || !p.byId.has(source.job_id)) return
       change((next) => {
-        next.nodes[to].review_source = source
+        const call = p.byId.get(source.job_id)?.calls?.find((c) => c.l.id === source.connection_id)
+        next.nodes[to].review_source = addReviewValue(next.nodes[to], source, call)
+        delete next.nodes[to].review_hidden
         next.nodes[to].human_confirmation = true
       })
       select(to)
       expose()
     })
   }
-  function updateList(list) {
+  function updateList(list, confirmAtJob) {
     change((d) => {
       const n = d.nodes[node.id]
-      updateConnections(n, withLinks(n, list), ops)
+      const connectionChange = withLinks(n, list)
+      if (
+        typeof confirmAtJob === 'boolean' &&
+        !linksOf(n).length &&
+        list.length === 1 &&
+        !n.review_source &&
+        !n.confirmation_notes &&
+        !n.manual_outputs?.length
+      )
+        connectionChange.human_confirmation = confirmAtJob
+      updateConnections(n, connectionChange, ops)
       if (n.route?.connection_id && !n.route.judge && !list.some((l) => l.id === n.route.connection_id))
         delete n.route
       if (!list.length) delete n.local_result
     })
   }
-  function apply(result) {
+  function apply(result, confirmAtJob, trial105) {
     const next = links.some((l) => l.id === link.id)
       ? links.map((l) => (l.id === link.id ? link : l))
       : [...links, link]
-    updateList(next)
+    updateList(next, confirmAtJob)
     const key = makeKey(node.id, link.id)
+    if (trial105 && op.http101) {
+      const trial = Object.fromEntries(
+        op.inputs
+          .filter(
+            (f) =>
+              f.in !== 'file' &&
+              !f.sensitive &&
+              !f.secret &&
+              link.inputs[f.name]?.input &&
+              trial105[f.name] !== undefined &&
+              trial105[f.name] !== '' &&
+              typeof trial105[f.name] !== 'object',
+          )
+          .map((f) => [f.name, trial105[f.name]]),
+      )
+      inputTrial105.current.set(key, { trial, id: op.id, version: op.version })
+    }
     record(key, result)
     focus(link.id)
     edit(null)
@@ -716,6 +749,7 @@ export default function Desk({
               p={p}
               remember={retain}
               prior={model.results}
+              inputTrial105={inputTrial105.current}
               reviewTrial={() => {
                 closeTrial()
                 commit(review)
@@ -753,6 +787,8 @@ export default function Desk({
               ) : step && ['route', 'data'].includes(page) ? (
                 <div className="task-pane rules78">
                   <Rules
+                    key={ruleFocus.seq}
+                    initialIndex={ruleFocus.index}
                     p={p}
                     k={node.id}
                     pane={page === 'route' ? 'path' : 'data'}

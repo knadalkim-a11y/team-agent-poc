@@ -113,6 +113,7 @@ def run(service, db, actor, groups, row, evidence_access=None, *, read=None):
     for receipt in value.get("path", {}).get("receipts", []):
         if by_attempt.get(receipt["attempt_id"], {}).get("evidence_access"):
             receipt.pop("rule", None)
+            receipt.pop("matched_rows", None)
             if receipt.pop("problem", None) and not receipt.get("resolved_by"):
                 # Preserve the outcome without disclosing why a lookup needs review.
                 receipt["unresolved"] = True

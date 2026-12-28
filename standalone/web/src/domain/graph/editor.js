@@ -1,3 +1,4 @@
+import { reviewSources, packSources, checkRefs } from '../reviewRefs.js'
 import { optionalSource, visibleInput } from '../fields.js'
 import { deliveryCoverage } from './routing.js'
 import { meaningError } from '../outcomes.js'
@@ -35,7 +36,7 @@ export function graph(p, published = null) {
     byStage: Object.create(null),
   }
   for (const [i, s] of p.stages.entries()) {
-    const stage = { id: s.key, title: s.name, jobs: [] }
+    const stage = { id: s.key, title: s.name, jobs: [], loose101: !!s.loose100 }
     const entry = { stage, i, no: String(i + 1).padStart(2, '0') }
     f.stages.push(entry)
     f.byStage[s.key] = entry
@@ -141,7 +142,7 @@ function checkReview(p, s, known, defaultJudgments, warnings) {
         message: s.no + ' ' + s.title + ' · 모든 경로에서 받을 수 있는 처음 입력값을 다시 선택하세요.',
       })
   }
-  const review = s.node.review_source
+  const refs = reviewSources(s.node)
   if ((s.node.judgments ?? defaultJudgments)?.length) {
     const prefix = s.no + ' ' + s.title + ' · 사용자 정의 판정을 사용 중입니다. '
     if (s.node.route?.judge)
@@ -149,13 +150,13 @@ function checkReview(p, s, known, defaultJudgments, warnings) {
         id: s.key,
         message: prefix + '실행 조건에서 판정 분기를 ‘다음 작업’으로 변경하세요.',
       })
-    if (review?.whenMissing === 'note')
+    if (refs.some((r) => r.whenMissing === 'note'))
       warnings.push({
         id: s.key,
         message: prefix + '‘결과가 없을 때’를 ‘결과가 있을 때만 표시’로 변경하세요.',
       })
   }
-  if (review) {
+  for (const review of refs) {
     const c =
       !review.field && !optionalSource(review)
         ? { possible: known.done.has(review.job_id), partial: false }
@@ -336,11 +337,18 @@ export function remapReferences(n, nodeId, fieldId) {
     n.context_input.job_id = nodeId(n.context_input.job_id)
     n.context_input.input = fieldId(n.context_input.input)
   }
-  if (n.review_source) n.review_source.job_id = nodeId(n.review_source.job_id)
+  if (n.review_source)
+    n.review_source = packSources(reviewSources(n).map((r) => ({ ...r, job_id: nodeId(r.job_id) })))
+  for (const c of n.confirmation_items || [])
+    for (const source of checkRefs(c)) source.job_id = nodeId(source.job_id)
   if (n.route) {
     for (const name of ['next', 'empty', 'otherwise', 'fail'])
       if (n.route[name]) n.route[name] = nodeId(n.route[name])
-    for (const r of n.route.rules || []) r.to = nodeId(r.to)
+    for (const r of n.route.rules || []) {
+      r.to = nodeId(r.to)
+      if (r.rhs?.job_id) r.rhs.job_id = nodeId(r.rhs.job_id)
+      if (r.rhs?.input) r.rhs.input = fieldId(r.rhs.input)
+    }
   }
 }
 // Link ids are local to a job. Run input ids are global to the procedure.

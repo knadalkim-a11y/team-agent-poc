@@ -105,3 +105,23 @@ test('criterion choice and explanation replay do not recompute comparisons, but 
   compare(p, a, 'completed')
   assert.equal(checks, 6)
 })
+
+test('105 records the confirmation instructions and the evidence for each check, preserving older expectations', () => {
+  const { jobs, view } = manual()
+  const first = jobs[0]
+  first.confirmation_notes = '작업 전 차단기를 확인하세요.'
+  first.confirmation_items = [{ id: 'breaker', name: '차단기 위치를 대조했다' }]
+  const fixed = capture(view())
+  const legacy = structuredClone(fixed)
+  delete legacy.human[0].reviewOptions
+  const observed = fixed.human[0]
+  assert.equal(observed.reviewOptions.guide, first.confirmation_notes)
+  observed.reviewOptions = Object.fromEntries(Object.entries(observed.reviewOptions).reverse())
+  assert.equal(evaluateCriteria(view(), fixed).verdict, 'match')
+  first.confirmation_notes = '작업 전 스위치를 확인하세요.'
+  assert.equal(evaluateCriteria(view(), fixed).details.human.verdict, 'miss')
+  assert.equal(evaluateCriteria(view(), legacy).verdict, 'match')
+  first.confirmation_notes = observed.reviewOptions.guide
+  first.confirmation_items[0].basis = [{ job_id: 'sensor', connection_id: 'lookup', field: 'state' }]
+  assert.equal(evaluateCriteria(view(), fixed).details.human.verdict, 'unknown')
+})

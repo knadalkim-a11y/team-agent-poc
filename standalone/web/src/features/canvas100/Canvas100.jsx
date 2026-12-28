@@ -1,3 +1,5 @@
+import Sheet101, { Insert101 } from './Sheet101.jsx'
+import { action101 } from './SheetRows101.jsx'
 import { useLayoutEffect, useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import {
   ReactFlow,
@@ -27,6 +29,7 @@ import {
   Play,
   FileText,
   AlignHorizontalJustifyCenter,
+  Braces,
   Trash2,
   Workflow,
 } from 'lucide-react'
@@ -42,6 +45,9 @@ import { geometry100, placeLines100, vacancy } from './geometry100.js'
 const EMPTY = {}
 // A 34px hit area remains over 24 screen pixels down to this zoom.
 const DETAIL_ZOOM = 0.75
+const SHORT_FIT = 0.84
+const fitZoom = (box, bounds) =>
+  Math.min(1, (box.clientWidth - 20) / bounds.w, (box.clientHeight - 18) / bounds.h)
 const speed = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200)
 const client = (e) => ({
   x: e.clientX ?? e.changedTouches?.[0]?.clientX ?? 0,
@@ -100,7 +106,8 @@ function useCanvasEdge(box) {
   }, [box])
 }
 function Tools100() {
-  const { free: a, f, design, phone, select, j, rename, nameHere, openPanel, focusMap } = useFlow()
+  const ctx = useFlow()
+  const { free: a, f, design, phone, select, j, rename, nameHere, openPanel, focusMap, cardMode } = ctx
   if (!a?.editable) return null
   const count = a.selected.length
   if (a.pending) {
@@ -128,7 +135,7 @@ function Tools100() {
     )
   }
   return (
-    <div className="actions100">
+    <div className={'actions100' + (cardMode && j && !rename ? ' activeTools102' : '')}>
       {a.multi ? (
         <>
           <CheckSquare size={16} />
@@ -153,11 +160,46 @@ function Tools100() {
             draggable
             onDragStart={draw100}
             onClick={() => a.add()}
-            title="클릭하거나 캔버스로 끌어 놓기"
+            title="독립 작업 추가 · 클릭하거나 캔버스로 끌어 놓기"
           >
             <Plus size={16} />
             작업 추가
           </button>
+          {cardMode && j && !rename && (
+            <>
+              {j.job.apis.length < 16 && (
+                <button
+                  className="apiAction102"
+                  title={j.job.title + '에 API 연결'}
+                  onClick={() => {
+                    if (!a.check()) {
+                      a.clear()
+                      ctx.openPicker(j.job.id)
+                    }
+                  }}
+                >
+                  <Braces size={15} />
+                  {j.job.apis.length ? 'API 추가' : 'API 연결'}
+                </button>
+              )}
+              <button
+                className="forkAction102"
+                title={j.job.title + ' 다음 경로 설정'}
+                onClick={() => action101(ctx, j.job.id)}
+              >
+                <GitBranch size={15} />
+                {j.job.route.mode === 'branch' ? '분기 수정' : '분기 추가'}
+              </button>
+              <button
+                className="connectAction100"
+                onClick={() => a.begin(j.job.id)}
+                title="두 작업을 차례로 눌러 연결"
+              >
+                <Link2 size={15} />선 연결
+              </button>
+              <i />
+            </>
+          )}
           <button
             aria-label="여러 작업 선택"
             disabled={!f.jobs.length}
@@ -186,7 +228,7 @@ function Tools100() {
             <ArrowDown size={13} />
             아래 점에서 연결
           </span>
-          {!!j && !rename && (
+          {!cardMode && !!j && !rename && (
             <button
               className="connectAction100"
               onClick={() => a.begin(j.job.id)}
@@ -203,11 +245,15 @@ function Tools100() {
 function RowsIcon() {
   return <ListPlus size={14} />
 }
-function Rail100({ zoom, home, fit, change, guidance }) {
+function Rail100({ zoom, home, fit, change, guidance, flipLayout }) {
   const { publishedView, trial, select, free: a, f, design, model } = useFlow()
   const message = a?.dragging ? guidance : a?.note || design?.note || guidance
   return (
     <footer className="mapBar79 footCanvas100">
+      <button type="button" className="layoutButton101" title="행과 연결로 편집" onClick={flipLayout}>
+        <ListPlus size={15} />
+        GSOP 표
+      </button>
       {publishedView ? (
         <GuideFooter />
       ) : trial ? (
@@ -273,56 +319,29 @@ function Rail100({ zoom, home, fit, change, guidance }) {
   )
 }
 function Empty100() {
-  const { free: a, onList100, select, phone, def } = useFlow()
   return (
-    <div className="startPad100">
-      <div className="seedIcon100" aria-hidden>
-        <div>
-          <span>
-            <Check size={13} />
-          </span>
-          <i />
-          <i />
-        </div>
-        <b />
-        <div>
-          <Plus size={18} />
-        </div>
-      </div>
-      <h3>첫 작업을 놓아 보세요</h3>
-      <p>
-        빈 곳을 두 번 누르거나 작업을 끌어 놓으세요.
-        <br />각 작업의 아래 점에서 다음 작업으로 연결할 수 있어요.
-      </p>
-      <div>
-        <button className="primary100" draggable onDragStart={draw100} onClick={() => a.add()}>
-          <Plus size={16} />첫 작업 추가
-        </button>
-        {onList100 && (
-          <button onClick={onList100}>
-            <ListPlus size={16} />
-            목록으로 입력
-          </button>
-        )}
-      </div>
-      {phone && !def.name && (
-        <button className="giveTitle100" onClick={() => select('root')}>
-          절차 이름 설정
-        </button>
-      )}
+    <div
+      className="start102 inputHost102 nodrag nopan nowheel"
+      onDoubleClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Insert101 mode="start" />
     </div>
   )
 }
-function View100({ Toolbar, Frame }) {
+function View100({ Toolbar, Frame, flipLayout, camera }) {
   const flow = useFlow()
   const { p, f, free: a, trial, design, def, publishedView, zoom, setZoom, j, id, phone, select } = flow
-  const [expand, setExpand] = useState(true)
+  const graphKey = f.jobs.map((n) => n.job.id).join('|')
+  const retain = camera.current?.key === graphKey && camera.current?.focus === j?.job.id
+  const [expand, setExpand] = useState(() => (retain ? camera.current.expand : false))
   const [zoomed, displayZoom] = useState(zoom || 1)
   const [folded, hide] = useState([])
   const [sizes, measure] = useState({})
   const [pending, transient] = useState(EMPTY)
   const [guides, showGuides] = useState([])
   const [canvasWidth, width] = useState(0)
+  const [canvasHeight, height] = useState(0)
   const [ready, init] = useState(false)
   const box = useRef(),
     rf = useReactFlow()
@@ -368,12 +387,15 @@ function View100({ Toolbar, Frame }) {
     const b = box.current,
       shape = view.current.bounds
     if (!b || !b.clientWidth || !b.clientHeight) return
-    const nextZoom = whole
-      ? Math.max(0.18, Math.min(1, (b.clientWidth - 20) / shape.w, (b.clientHeight - 26) / shape.h))
-      : Math.max(phone ? 0.42 : 0.51, Math.min(1, (b.clientWidth - 16) / shape.w))
-    const z = Math.round(nextZoom * 100) / 100
+    const all = fitZoom(b, shape)
+    const across = Math.max(phone ? 0.42 : 0.51, Math.min(1, (b.clientWidth - 16) / shape.w))
+    // Prefer fitting a short procedure in full, but never reduce a long list to miniature text.
+    const nextZoom = whole ? Math.max(0.18, all) : all >= SHORT_FIT ? all : across
+    const z = Math.floor(nextZoom * 100 + 0.00001) / 100
     const x = b.clientWidth / 2 - (shape.x + shape.w / 2) * z,
-      y = whole ? (b.clientHeight - shape.h * z) / 2 - shape.y * z : 16 - shape.y * z
+      y = whole
+        ? (b.clientHeight - shape.h * z) / 2 - shape.y * z
+        : (shape.h * z > b.clientHeight - 26 ? 8 : 12) - shape.y * z
     intention.current = whole ? 'fit' : 'auto'
     if (!animate) displayZoom(z)
     rf.setViewport({ x, y, zoom: z }, { duration: animate ? speed() : 0 })
@@ -383,7 +405,11 @@ function View100({ Toolbar, Frame }) {
       const cur = view.current
       const r = cur.visible[cur.alias[k] || k]
       const b = box.current
-      if (!r || !b) return
+      if (!r || !b || !b.clientWidth || !b.clientHeight) return
+      // React Flow can report its previous viewport for a frame while a
+      // review opens. Let the automatic fit finish instead of pinning one
+      // branch off-centre. Explicit jumps, zooms and long graphs still pan.
+      if (local && intention.current === 'auto' && fitZoom(b, cur.bounds) >= SHORT_FIT) return
       const vp = rf.getViewport(),
         z = vp.zoom
       if (
@@ -412,6 +438,7 @@ function View100({ Toolbar, Frame }) {
         width(el.clientWidth)
         prev = el.clientWidth
       }
+      height(el.clientHeight)
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -419,8 +446,23 @@ function View100({ Toolbar, Frame }) {
   const dims = [layout.bounds.x, layout.bounds.y, layout.bounds.w, layout.bounds.h].join('|')
   useLayoutEffect(() => {
     if (!ready || !canvasWidth || dragRef.current || pending !== EMPTY) return
+    if (camera.current) {
+      const saved = camera.current
+      camera.current = null
+      if (
+        retain &&
+        Math.abs(canvasWidth - saved.width) < 3 &&
+        Math.abs(canvasHeight - saved.height) < 3
+      ) {
+        intention.current = saved.mode
+        rf.setViewport(saved.position)
+        displayZoom(saved.position.zoom)
+        setZoom(saved.position.zoom)
+        return
+      }
+    }
     if (intention.current !== 'manual') home(intention.current === 'fit')
-  }, [ready, canvasWidth, dims])
+  }, [ready, canvasWidth, canvasHeight, dims])
   useLayoutEffect(() => {
     if (box.current) box.current.locateTask100 = locate
   })
@@ -445,6 +487,16 @@ function View100({ Toolbar, Frame }) {
     const frame = requestAnimationFrame(() => locate(focus, true))
     return () => cancelAnimationFrame(frame)
   }, [focus, key, ready])
+  const panelSize = useRef('')
+  useEffect(() => {
+    if (!ready || !canvasWidth || !canvasHeight) return
+    const dims = canvasWidth + '-' + canvasHeight
+    if (dims === panelSize.current) return
+    panelSize.current = dims
+    if (!key || publishedView?.unit?.followProgress?.current === false || dragRef.current) return
+    const tick = requestAnimationFrame(() => locate(key, true, false))
+    return () => cancelAnimationFrame(tick)
+  }, [ready, canvasWidth, canvasHeight, key])
   function next(k) {
     const r = view.current.rects[k],
       el = box.current
@@ -579,7 +631,11 @@ function View100({ Toolbar, Frame }) {
         type: group ? 'closed100' : 'task100',
         position: { x, y },
         width: w,
-        ...(group ? { height: h } : long ? { style: { '--height100': h + 'px' } } : {}),
+        ...(group
+          ? { height: h }
+          : long && sizes[k]?.w === w
+            ? { style: { '--height100': h + 'px', '--paint100': 'auto' } }
+            : {}),
         measured: { width: w, height: sizes[k]?.h ?? h },
         data,
         focusable: false,
@@ -779,8 +835,8 @@ function View100({ Toolbar, Frame }) {
         ? connection.current?.create
           ? '카드에 놓아 연결 · 빈 곳에 놓아 작업 추가'
           : '연결할 작업에 놓으세요'
-        : n < 3 && !edges.length && !a.pending && !a.multi && !flow.rename
-          ? '아래 점에서 다른 카드나 빈 곳으로 끌어 보세요.'
+        : n < 3 && !a.pending && !a.multi && !flow.rename
+          ? '카드는 끌어 이동 · 아래 점에서 선 연결'
           : ''
   return (
     <Frame
@@ -799,9 +855,30 @@ function View100({ Toolbar, Frame }) {
       keptCount={n}
       canvasWidth={canvasWidth}
       expand={expand}
-      tools100={<Tools100 />}
+      tools100={
+        <>
+          <Tools100 />
+          {!!n && a?.editable && !a.pending && !a.multi && (flow.narrow || !flow.rail || flow.wide) && (
+            <div className="barEntry102 inputHost102">
+              <Insert101 mode="bar" />
+            </div>
+          )}
+        </>
+      }
       bar100={
         <Rail100
+          flipLayout={() => {
+            camera.current = {
+              key: graphKey,
+              focus,
+              expand,
+              mode: intention.current,
+              position: rf.getViewport(),
+              width: canvasWidth,
+              height: canvasHeight,
+            }
+            flipLayout()
+          }}
           guidance={guidance}
           zoom={zoomed}
           home={() => home(false, true)}
@@ -999,9 +1076,23 @@ function View100({ Toolbar, Frame }) {
   )
 }
 export function FreeCanvas100(props) {
+  const camera = useRef(null)
+  const [local, localMode] = useState(() => document.documentElement.dataset.layout101 !== 'sheet')
+  const { free: a, cardMode: free = local, setCardMode: active = localMode } = useFlow()
+  const toggle = () => {
+    if (!a?.check()) {
+      a?.dismiss()
+      document.documentElement.dataset.layout101 = free ? 'sheet' : 'free'
+      active((s) => !s)
+    }
+  }
   return (
     <ReactFlowProvider>
-      <View100 {...props} />
+      {free ? (
+        <View100 {...props} camera={camera} flipLayout={toggle} />
+      ) : (
+        <Sheet101 {...props} Controls={Tools100} flipLayout={toggle} />
+      )}
     </ReactFlowProvider>
   )
 }

@@ -1,5 +1,7 @@
+import { reviewSources, apiRef } from '../../domain/reviewRefs.js'
+import { ReviewSetup } from '../review104/ReviewSetup.jsx'
 import { Quick98 } from '../graph/PanelParts98.jsx'
-import { HumanSource, DeliveryTargets, DeliveryCoverage } from './Delivery.jsx'
+import { DeliveryTargets, DeliveryCoverage } from './Delivery.jsx'
 import { PanelHeading, ApiSequence, GroupTitle, PanelFold } from '../../shared/PanelSections.jsx'
 import { useRef, useLayoutEffect } from 'react'
 import {
@@ -210,9 +212,20 @@ export function Panel({ children, extra }) {
           <Btn icon={Plus} kind="outline" label="다음 작업 추가" onClick={() => addJob(stage.id, id)}>
             다음 작업 추가
           </Btn>
-          <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
-            이 작업만 시험
-          </Btn>
+          {j.job.step.node.review_source ? (
+            <Btn
+              icon={FlaskConical}
+              kind="primary"
+              onClick={() => startScope('all', j.job.id)}
+              title="앞 작업의 API 결과까지 포함해 전체 절차를 시험합니다"
+            >
+              조회부터 시험
+            </Btn>
+          ) : (
+            <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
+              이 작업만 시험
+            </Btn>
+          )}
         </div>
       )}
       {sub && !locked && (
@@ -236,7 +249,8 @@ export function Panel({ children, extra }) {
   )
 }
 function Document() {
-  const { def, free, change, f, select, systems, saved, addStage, paste, pop, sandbox } = useFlow()
+  const { def, free, change, f, select, systems, saved, addStage, paste, pop, sandbox, cardMode } =
+    useFlow()
   const update = (key, value) =>
     change(
       (d) => {
@@ -248,12 +262,14 @@ function Document() {
   return (
     <>
       <Section>
-        <Text
-          label="절차 이름"
-          value={def.name}
-          change={(v) => update('name', v)}
-          placeholder="예) 설비 이상 점검"
-        />
+        {(!cardMode || !free?.editable || f.jobs.length > 0) && (
+          <Text
+            label="절차 이름"
+            value={def.name}
+            change={(v) => update('name', v)}
+            placeholder="예) 설비 이상 점검"
+          />
+        )}
         <div className="pair81">
           <Select
             label="시스템"
@@ -443,13 +459,16 @@ function JoinPanel() {
       <GroupTitle meta={j.job.incoming.length + '개 경로'}>이 작업으로 오는 경로</GroupTitle>
       <p className="hint85">어느 경로에서 도착해도 한 번 실행합니다.</p>
       {j.job.step.node.review_source ? (
-        <DeliveryCoverage
-          p={p}
-          detail
-          source={j.job.step.node.review_source}
-          to={j.job.id}
-          go={(from) => select(from, 'route')}
-        />
+        reviewSources(j.job.step.node).map((source) => (
+          <DeliveryCoverage
+            key={apiRef(source)}
+            p={p}
+            detail
+            source={source}
+            to={j.job.id}
+            go={(from) => select(from, 'route')}
+          />
+        ))
       ) : (
         <div className="links80">
           {j.job.incoming.map(({ from, exit }) => (
@@ -605,10 +624,6 @@ function Job({ children, tools }) {
   const desc = node.instructions || node.completion?.rule || ''
   const count = incomingJobs(z).length
   const reviews = f.apis.filter((x) => x.m < j.m && !x.job.route.local && x.call.l.outputs?.length)
-  const review = reviews.find(
-    (x) => x.job.id === node.review_source?.job_id && x.link === node.review_source.connection_id,
-  )
-
   const contexts = needReview ? contextChoices(p, id) : []
   const assigned = contexts.find(
     (c) => c.input === node.context_input?.input && c.job_id === node.context_input?.job_id,
@@ -657,27 +672,6 @@ function Job({ children, tools }) {
         </button>
       )}
       <Quick98 />
-      <details className="instructions83 instruction85">
-        <summary>
-          <Pic icon={FileText} size={16} />
-          <span>{desc || '수행 안내와 완료 기준 작성'}</span>
-          <Pic icon={Pencil} size={14} />
-        </summary>
-        <Text
-          label="수행 내용"
-          rows={3}
-          value={node.instructions || ''}
-          change={(v) => patchNode({ instructions: v })}
-          placeholder="담당자가 할 일을 적으세요."
-        />
-        <Text
-          label="완료 기준"
-          limit={250}
-          value={node.completion?.rule || ''}
-          change={(v) => patchNode({ completion: { ...node.completion, rule: v } })}
-          placeholder="예) 모든 대상 설비의 점검 기록을 확인함"
-        />
-      </details>
       {target ? (
         <Section className="services80 actions85">
           {linked && (
@@ -702,7 +696,7 @@ function Job({ children, tools }) {
               onChoose={(c) => select(z.apis.find((a) => a.link === c.l.id).id)}
               issue={(c) => issues.some((x) => x.link === c.l.id && x.id === id)}
             />
-          ) : (
+          ) : supported && needReview ? null : (
             <GroupTitle action={connect}>담당자 직접 수행</GroupTitle>
           )}
           {linked && <DeliveryTargets p={p} from={id} select={select} />}
@@ -720,6 +714,8 @@ function Job({ children, tools }) {
                           confirmation_note_required: false,
                           manual_outputs: [],
                           review_source: undefined,
+                          review_hidden: true,
+                          review_draft: undefined,
                           context_input: undefined,
                           confirmation_notes: undefined,
                         }
@@ -740,119 +736,21 @@ function Job({ children, tools }) {
               />
             </div>
           )}
-          {needReview && (
-            <div className="review85">
-              {supported && needReview && (
-                <details
-                  className="targetFold86"
-                  open={
-                    missing || (node.review_source && (!review || !node.review_source.whenMissing))
-                      ? true
-                      : undefined
-                  }
-                >
-                  <summary>
-                    <Pic icon={Link2} />
-                    {review ? (
-                      <span>
-                        <b>
-                          {[assigned?.label, node.review_source.label || '조회 결과']
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </b>{' '}
-                        함께 보기
-                        <small>
-                          {node.review_source.whenMissing === 'note'
-                            ? '결과가 없으면 메모로 대체'
-                            : node.review_source.whenMissing === 'skip'
-                              ? '결과가 있을 때만 표시'
-                              : '값이 없는 경로를 확인하세요'}
-                        </small>
-                      </span>
-                    ) : (
-                      <span>
-                        {missing
-                          ? '처음 입력값을 다시 선택하세요'
-                          : node.review_source
-                            ? '이전 결과를 다시 선택하세요'
-                            : assigned
-                              ? assigned.label + ' 함께 보기'
-                              : node.confirmation_notes
-                                ? '확인 안내 작성됨'
-                                : '확인 안내와 참고 값'}
-                        {(assigned || reviews.length > 0 || node.confirmation_notes) && (
-                          <small>
-                            {node.confirmation_notes
-                              ? '담당자 안내 포함'
-                              : [
-                                  contexts.length ? '처음 입력한 값' : '',
-                                  reviews.length ? '이전 결과 함께 보기' : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                          </small>
-                        )}
-                      </span>
-                    )}
-                    <ChevronRight size={15} />
-                  </summary>
-                  <Text
-                    label="확인 안내"
-                    rows={2}
-                    limit={360}
-                    placeholder="담당자가 확인할 때 보여 줄 안내를 적으세요."
-                    value={node.confirmation_notes || ''}
-                    change={(v) => patchNode({ confirmation_notes: v || undefined })}
-                  />
-                  {(contexts.length > 0 || node.context_input) && (
-                    <Select
-                      label="함께 볼 처음 입력값"
-                      value={missing ? '' : assigned?.input || 'none'}
-                      empty="처음 입력값을 다시 선택하세요"
-                      options={[
-                        ['none', '표시하지 않음'],
-                        ...contexts.map((c) => [c.input, c.label + ' · ' + c.title]),
-                      ]}
-                      change={(v) => {
-                        const c = contexts.find((c) => c.input === v)
-                        patchNode({ context_input: c ? { job_id: c.job_id, input: c.input } : undefined })
-                      }}
-                    />
-                  )}
-                  {(reviews.length > 0 || node.review_source) && (
-                    <Select
-                      label="함께 볼 이전 결과"
-                      value={node.review_source ? review?.id || '' : 'none'}
-                      empty="출처를 다시 선택하세요"
-                      options={[
-                        ['none', '이전 결과 없이 확인'],
-                        ...reviews.map((x) => [
-                          x.id,
-                          x.no + ' ' + x.title + (x.job.apis.length > 1 ? ' · API ' + x.slot : ''),
-                        ]),
-                      ]}
-                      change={(v) => {
-                        const x = reviews.find((r) => r.id === v)
-                        patchNode({
-                          review_source: x ? { job_id: x.job.id, connection_id: x.link } : undefined,
-                        })
-                      }}
-                    />
-                  )}
-                  {supported && (
-                    <HumanSource
-                      p={p}
-                      to={id}
-                      api={review}
-                      source={node.review_source}
-                      patch={patchNode}
-                    />
-                  )}
-                </details>
-              )}
-              <Checks />
-            </div>
-          )}
+          {needReview &&
+            (supported ? (
+              <ReviewSetup
+                key={id}
+                p={p}
+                to={id}
+                patch={patchNode}
+                apiButton={!linked ? connect : null}
+                {...{ node, reviews, contexts, assigned, missing }}
+              />
+            ) : (
+              <div className="review85">
+                <Checks />
+              </div>
+            ))}
         </Section>
       ) : (
         <Section>
@@ -862,6 +760,27 @@ function Job({ children, tools }) {
           </Btn>
         </Section>
       )}
+      <details className="instructions83 instruction85">
+        <summary>
+          <Pic icon={FileText} size={16} />
+          <span>{desc || '수행 안내와 완료 기준 작성'}</span>
+          <Pic icon={Pencil} size={14} />
+        </summary>
+        <Text
+          label="수행 내용"
+          rows={3}
+          value={node.instructions || ''}
+          change={(v) => patchNode({ instructions: v })}
+          placeholder="담당자가 할 일을 적으세요."
+        />
+        <Text
+          label="완료 기준"
+          limit={250}
+          value={node.completion?.rule || ''}
+          change={(v) => patchNode({ completion: { ...node.completion, rule: v } })}
+          placeholder="예) 모든 대상 설비의 점검 기록을 확인함"
+        />
+      </details>
       {supported && (
         <Section className="routeArea85">
           <button
@@ -891,23 +810,25 @@ function Job({ children, tools }) {
                     <b>{jobName(p, edge.to)}</b>
                   </span>
                 ))}
-                {(ruleRows.length > summary.length || others.length > 0) && (
-                  <small>
-                    {ruleRows.length > summary.length
-                      ? '조건 ' + (ruleRows.length - summary.length) + '개 더 보기'
-                      : ''}
-                    {others.length && ruleRows.length > summary.length ? ' · ' : ''}
-                    {others.length === 0
-                      ? ''
-                      : others.every((e) => e.to === others[0].to)
-                        ? others
-                            .map((e) => (e.kind === 'empty' ? '결과 없음' : '호출 실패'))
-                            .join(' · ') +
-                          ' 시 ' +
-                          jobName(p, others[0].to)
-                        : '예외 경로 ' + others.length + '개'}
-                  </small>
+                {ruleRows.length > summary.length && (
+                  <small>조건 {ruleRows.length - summary.length}개 더 보기</small>
                 )}
+                {others.length > 0 &&
+                  (others.every((e) => e.to === others[0].to) ? (
+                    <small>
+                      {others
+                        .map((edge) => (edge.kind === 'empty' ? '결과 없음' : '호출 실패'))
+                        .join(' · ')}{' '}
+                      시 {jobName(p, others[0].to)}
+                    </small>
+                  ) : (
+                    others.map((edge) => (
+                      <span className="pair85 exceptionPair105" key={edge.id}>
+                        <span>{edge.kind === 'empty' ? '결과 없음' : '호출 실패'}</span>
+                        <b>{jobName(p, edge.to)}</b>
+                      </span>
+                    ))
+                  ))}
               </>
             )}
           </button>

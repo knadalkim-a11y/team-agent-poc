@@ -1,3 +1,13 @@
+import {
+  storedExample105,
+  sampleRows105,
+  usedAsLimit,
+  previewRows,
+  previewInputs,
+  inputCriteria,
+} from './assumptions105.js'
+import { screened } from '../connections/plan.js'
+import { reviewSources } from '../reviewRefs.js'
 // Preview paths against user assumptions only. This does not issue a request or
 // change a run. The branch evaluator is shared with draft trials and the mock host.
 import { decide, stepsOut, selectedCall, predicates, validatePolicy } from './routing.js'
@@ -14,7 +24,7 @@ export const typed = (f, v) =>
       : String(v ?? '')
 function sampleFor(rule, f) {
   const x = rule?.value
-  if (!rule) return f?.type === 'boolean' ? true : numberType(f) ? 1 : ''
+  if (!rule || rule.rhs) return f?.type === 'boolean' ? true : numberType(f) ? 1 : '시험값'
   if (rule.op === 'lt') return Number(x) - 1
   if (rule.op === 'gt') return Number(x) + 1
   if (['neq', 'notContains'].includes(rule.op))
@@ -24,59 +34,69 @@ function sampleFor(rule, f) {
 export function circumstances(p, j) {
   const route = j.node.route || {}
   const rules = route.judge ? [] : route.rules || []
-  const fields = j.calls.length
-    ? predicates(p, j.key).filter((f) => rules.some((r) => r.field === f.key))
+  const call = selectedCall(p, j.key)
+  const { rows: examples, issue } = call?.op?.http101 ? storedExample105(call) : { rows: [] }
+  const fields = call
+    ? predicates(p, j.key).filter(
+        (f) =>
+          rules.some((r) => r.field === f.key || (r.rhs?.kind === 'row' && r.rhs.field === f.key)) ||
+          usedAsLimit(p, j, call, f.key) ||
+          call.l.filters?.some((x) => x.field === f.key || x.other === f.key),
+      )
     : []
   const samples = Object.fromEntries(
     fields.map((f) => [
       f.key,
-      sampleFor(
-        rules.find((r) => r.field === f.key),
-        f,
-      ),
+      f.key && examples.length
+        ? (examples[0]?.[f.key] ?? '')
+        : ((f.key ? undefined : examples.length || undefined) ??
+          sampleFor(
+            rules.find((r) => r.field === f.key),
+            f,
+          )),
     ]),
   )
-  return { route, rules, fields, samples }
+  return { route, rules, fields, samples, call, examples, issue, inputs: inputCriteria(p, j) }
 }
-function evaluate(p, j, value) {
-  const { route, fields, samples } = circumstances(p, j)
+function evaluate(p, j, value, env, settings = circumstances(p, j)) {
+  const { call, route } = settings
+  const input = previewInputs(settings.inputs, value, env)
+  if (input.problem) return input
   const result = value?.outcome || 'ok'
-  const review = route.judge && (result === 'ok' || (result === 'empty' && route.emptyMode !== 'jump'))
-  const choice = value?.judge || 'completed'
-  const status = review ? choice : result
-  const count =
-    result !== 'ok' ? 0 : Math.max(0, Math.min(1001, Number(value?.fields?.[''] ?? samples[''] ?? 1)))
-  const row = Object.fromEntries(
-    fields.filter((f) => f.key).map((f) => [f.key, typed(f, value?.fields?.[f.key] ?? samples[f.key])]),
-  )
-  if (review && status === 'wait') return { wait: true, review, result }
-  if (
-    j.calls.length &&
-    result === 'ok' &&
-    fields.some((f) => {
-      const v = value?.fields?.[f.key] ?? samples[f.key]
-      return (
-        String(v).trim() === '' ||
-        (numberType(f) && !Number.isFinite(Number(v))) ||
-        (f.type === 'integer' && !Number.isInteger(Number(v))) ||
-        (f.key === '' && (Number(v) < 0 || Number(v) > 1001))
-      )
-    })
-  )
-    return { problem: '가정할 결과값을 확인하세요.', review, result }
+  const rows = previewRows(settings, value, result)
+  if (rows.problem) return rows
+  const { whole, row, count, selected } = rows
   const state = !j.calls.length ? 'ok' : result === 'ok' && !count ? 'empty' : result
-  return {
+  const review = route.judge && (state === 'ok' || (state === 'empty' && route.emptyMode !== 'jump'))
+  const choice = value?.judge || 'completed'
+  const seed = {
     result: state,
     review,
     row,
     choice,
     count,
-    edge: decide(
-      p,
-      j.key,
-      review ? status : state,
-      Array.from({ length: count }, () => row),
-    ),
+    whole,
+    values105: input.inputs,
+    callId105: call?.l.id,
+    response105: result === 'ok' && !whole.length ? 'empty' : result,
+  }
+  if (review && choice === 'wait') return { ...seed, wait: true }
+  const edge = decide(p, j.key, review ? choice : state, selected, env)
+  return { ...seed, edge, problem: edge?.problem }
+}
+// Use the same input and row resolution for full previews and for each
+// candidate prefix explored by the task panel.
+function comparisonContext(p, previous, inputs = Object.create(null)) {
+  return {
+    inputs,
+    rows: (ref) => {
+      const src = previous(ref.job_id)
+      const c = p.byId.get(ref.job_id)?.calls.find((c) => c.l.id === ref.connection_id)
+      if (!c || src?.result !== 'ok') return []
+      return (ref.connection_id === src.callId105 ? src.whole : sampleRows105(c)).filter((row) =>
+        screened(c.l, row),
+      )
+    },
   }
 }
 export function simulatePath(p, values = {}) {
@@ -96,6 +116,7 @@ export function simulatePath(p, values = {}) {
       terminal: '',
       success: false,
     }
+  const env = comparisonContext(p, (id) => jobs[id])
   let key = p.steps[0]?.key
   while (key && p.byId.has(key) && !jobs[key]) {
     const j = p.byId.get(key)
@@ -112,7 +133,7 @@ export function simulatePath(p, values = {}) {
           receivesResult100(p, { data: supply, done: emptyCalls }, ref))
     for (const a of j.inputs) if (skipsRows(a.src.result)) skipped.add(a.link.id)
     const bypass = skipped.has(selected)
-    const r = evaluate(p, j, bypass ? { ...values[key], outcome: 'empty' } : values[key])
+    const r = evaluate(p, j, bypass ? { ...values[key], outcome: 'empty' } : values[key], env)
     order.push(key)
     const s = (jobs[key] = {
       ...r,
@@ -158,12 +179,18 @@ export function simulatePath(p, values = {}) {
       else if (a.src.shared) text = '처음 입력한 ' + (a.src.shared.label || a.label)
       if (text) s.inputs.push(text + ' → ' + a.label)
     }
-    const check = j.node.review_source
-    if (check) {
-      if (supply.has(check.job_id))
-        s.inputs.push(
-          (p.byId.get(check.job_id)?.no || '') + ' ' + (check.label || check.field || '조회 결과'),
-        )
+    for (const check of reviewSources(j.node)) {
+      const sourceStep = p.byId.get(check.job_id)
+      const call = sourceStep?.calls.find((c) => c.l.id === check.connection_id)
+      const label =
+        check.label ||
+        call?.fields
+          .filter((f) => (check.field ? f.key === check.field : check.columns?.includes(f.key)))
+          .map((f) => f.label)
+          .join(' · ') ||
+        call?.title ||
+        '조회 결과'
+      if (supply.has(check.job_id)) s.inputs.push((sourceStep?.no || '') + ' ' + label)
       else if (check.whenMissing === 'skip') s.inputs.push((check.label || '결과') + ' 생략')
       else if (check.whenMissing === 'note') s.inputs.push('확인 메모로 보완')
       else
@@ -231,13 +258,23 @@ export function changesBetween(before, after) {
   }
   return null
 }
-function choices(p, j) {
-  const { fields, rules, route } = circumstances(p, j)
+function choices(j, settings, env) {
+  const { fields, rules, route, inputs, samples } = settings
   const cases = [{ outcome: 'ok', judge: 'completed' }]
   if (route.judge) cases.push({ outcome: 'ok', judge: 'action_required' })
   for (const rule of rules) {
     const f = fields.find((t) => t.key === rule.field)
-    cases.push({ outcome: 'ok', fields: { [rule.field]: sampleFor(rule, f) } })
+    const ref = rule.rhs
+    const limit =
+      ref?.kind === 'previous'
+        ? env.rows(ref)[0]?.[ref.field]
+        : ref?.kind === 'input'
+          ? (env.inputs[ref.input] ?? inputs.find((v) => v.id === ref.input)?.sample)
+          : ref?.kind === 'row'
+            ? samples[ref.field]
+            : undefined
+    const example = limit == null ? rule : { ...rule, rhs: undefined, value: limit }
+    cases.push({ outcome: 'ok', fields: { [rule.field]: sampleFor(example, f) } })
   }
   if (rules.length)
     for (const q of [1, 0, -1, 2, 20, 1000]) {
@@ -267,11 +304,22 @@ export function suggestPath(p, target) {
     }
     const j = p.byId.get(id)
     if (!j) continue
-    for (const value of choices(p, j)) {
-      const next = evaluate(p, j, value)?.edge?.to
+    // Read only the path to this job. Sibling branches must not supply
+    // values, and trying an alternative must not change an earlier prefix.
+    const previous = (key) => {
+      for (let path = prev.get(id); path; path = prev.get(path.id)) {
+        if (path.id === key) return path.result
+      }
+    }
+    const settings = circumstances(p, j)
+    const env = comparisonContext(p, previous, prev.get(id)?.inputs)
+    for (const value of choices(j, settings, env)) {
+      const context = { ...env, inputs: { ...env.inputs } }
+      const result = evaluate(p, j, value, context, settings)
+      const next = result.edge?.to
       if (next && !prev.has(next)) {
         q.push(next)
-        prev.set(next, { id, value })
+        prev.set(next, { id, value, result, inputs: context.inputs })
       }
     }
   }

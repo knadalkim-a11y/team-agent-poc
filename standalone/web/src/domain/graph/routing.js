@@ -1,3 +1,7 @@
+import { returnsMany } from '../connections/preview.js'
+import { sourceKey, sourceLabel, identify, candidates, evaluateRule } from './operands105.js'
+export { compare } from './operands105.js'
+import { reviewSources, removeOrigin, apiRef, pointsTo, checkRefs, valueRef } from '../reviewRefs.js'
 // The map is a projection of the saved GSOP and its pinned ports. It never
 // chooses a live path. That receipt comes from the server after each attempt.
 import { newId } from './actions.js'
@@ -199,13 +203,7 @@ export const predicates = (p, k, s) => [
   ) || []),
   { key: '', label: '결과 건수', type: 'integer', unit: '건', values: [] },
 ]
-export const multiRows = (p, k) => {
-  const c = selectedCall(p, k)
-  return (
-    !!c?.op?.result_path ||
-    Object.values(c?.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
-  )
-}
+export const multiRows = (p, k, selection) => returnsMany(selectedCall(p, k, selection))
 export const operators = (f) => [
   ['eq', '같음'],
   ['neq', '다름'],
@@ -235,8 +233,17 @@ export function makeCondition(p, k, field, idx = 0, s) {
   }
 }
 function reviewIssue(p, job) {
-  const review = job?.node.review_source
-  if (review) {
+  const sources = reviewSources(job?.node)
+  if (new Set(sources.map(apiRef)).size !== sources.length) return '중복된 API 출처를 다시 선택하세요.'
+  for (const item of job?.node?.confirmation_items || []) {
+    const refs = checkRefs(item)
+    if (
+      new Set(refs.map(valueRef)).size !== refs.length ||
+      refs.some((ref) => !ref.field || !sources.some((s) => pointsTo(s, ref)))
+    )
+      return '확인할 일에 연결한 결과를 다시 선택하세요.'
+  }
+  for (const review of sources) {
     const source = jobOf(p, review.job_id)
     if (
       !source ||
@@ -247,7 +254,9 @@ function reviewIssue(p, job) {
         (c) =>
           c.l.id === review.connection_id &&
           c.l.outputs?.length &&
-          (!review.field || c.l.outputs.includes(review.field)),
+          (!review.field || c.l.outputs.includes(review.field)) &&
+          (!review.columns ||
+            (Array.isArray(review.columns) && review.columns.every((k) => c.l.outputs.includes(k)))),
       ) ||
       (review.whenMissing && !['skip', 'note'].includes(review.whenMissing))
     )
@@ -278,26 +287,49 @@ function judgmentIssue(p, job, s) {
   return ''
 }
 
-function ruleIssue(p, k, s) {
+export function operandsFor(p, k, s, field) {
+  const reachable = new Map()
+  return candidates(p, k, s, field).filter(({ ref }) => {
+    if (!ref.job_id || ref.job_id === k) return true
+    if (!reachable.has(ref.job_id)) reachable.set(ref.job_id, deliveryCoverage(p, ref.job_id, k))
+    const gate = reachable.get(ref.job_id)
+    return gate.possible && !gate.partial
+  })
+}
+
+export function invalidRule(p, k, s) {
   const fields = predicates(p, k, s)
   const seen = new Set()
   for (const [i, r] of s.rules.entries()) {
     const f = fields.find((x) => x.key === r.field)
     if (!f || !operators(f).some(([v]) => v === r.op))
-      return '조건 ' + (i + 1) + '의 결과 항목과 비교 방법을 확인하세요.'
-    if (
+      return { index: i, message: '조건 ' + (i + 1) + '의 결과 항목과 비교 방법을 확인하세요.' }
+    if (r.rhs) {
+      if (!operandsFor(p, k, s, f).some((x) => x.key === sourceKey(r.rhs)))
+        return {
+          index: i,
+          message:
+            '조건 ' +
+            (i + 1) +
+            '의 비교 기준이 바뀌었어요. 모든 경로에서 사용할 수 있는 값을 선택하세요.',
+        }
+    } else if (
       !match(r.value, f.type) ||
       (typeof r.value === 'string' && (!r.value.trim() || r.value.trim().length > 240)) ||
       (!f.key && (r.value < 0 || r.value > 1000))
     )
-      return '조건 ' + (i + 1) + '의 비교값을 입력하세요.'
+      return { index: i, message: '조건 ' + (i + 1) + '의 비교값을 입력하세요.' }
     const key = JSON.stringify([
       r.field,
       r.op,
-      typeof r.value === 'string' ? r.value.trim() : r.value,
+      r.rhs ? ['reference', sourceKey(r.rhs)] : typeof r.value === 'string' ? r.value.trim() : r.value,
       r.field ? r.match : 'any',
     ])
-    if (seen.has(key)) return '조건 ' + (i + 1) + '과 같은 조건이 위에 있습니다.'
+    if (seen.has(key))
+      return {
+        index: i,
+        message: '조건 ' + (i + 1) + '과 같은 조건이 위에 있습니다. 다른 값이나 비교 기준을 선택하세요.',
+      }
     seen.add(key)
   }
   return ''
@@ -317,7 +349,7 @@ export function validatePolicy(p, k) {
   if (job.calls.length && !selectedCall(p, k, s)) return '결과를 판단할 API를 선택하세요.'
   const destinations = [s.next, s.otherwise, s.empty, s.fail, ...s.rules.map((r) => r.to)]
   if (destinations.some((id) => !validTarget(p, job, id))) return '뒤에 있는 작업을 선택하세요.'
-  return ruleIssue(p, k, s)
+  return invalidRule(p, k, s)?.message || ''
 }
 const signs = {
   eq: '=',
@@ -338,7 +370,7 @@ export function conditionLabel(r, p, k) {
     ' ' +
     signs[r.op] +
     ' ' +
-    (valueText(r.value) || '값 입력')
+    (r.rhs ? sourceLabel(p, k, policy(p, k), f, r.rhs) : valueText(r.value) || '값 입력')
   )
 }
 // A single verdict destination no longer needs a decision, but it is not
@@ -456,14 +488,14 @@ export const transfer = (p, k, to) => {
   const fields = jobOf(p, k)
     .outgoing.filter((x) => x.to === to)
     .map((x) => x.field)
-  const review = p.byId.get(to)?.node?.review_source
-  if (review?.job_id === k) fields.push(review.label || '조회 결과')
+  for (const review of reviewSources(p.byId.get(to)?.node))
+    if (review.job_id === k) fields.push(review.label || '조회 결과')
   return [...new Set(fields)]
 }
 export function disconnectPorts(def, p, k, only) {
   if (!only)
     for (const target of Object.values(def.nodes)) {
-      if (target.review_source?.job_id === k) delete target.review_source
+      removeOrigin(target, k)
     }
   for (const { to, link, name } of jobOf(p, k).outgoing) {
     if (only && (only.link.id !== link.id || only.name !== name || only.to !== to)) continue
@@ -552,32 +584,7 @@ export function writePolicy(def, p, k, part) {
     ...(s.mode === 'branch' ? { rules: s.rules, otherwise: s.otherwise } : { next: s.next }),
   }
 }
-export function compare(value, r) {
-  if (value == null || (typeof value === 'string' && !value.trim())) return false
-  const a = typeof value === 'string' ? value.trim() : value
-  const b = typeof r.value === 'string' ? r.value.trim() : r.value
-  switch (r.op) {
-    case 'eq':
-      return a === b
-    case 'neq':
-      return a !== b
-    case 'gte':
-      return a >= b
-    case 'gt':
-      return a > b
-    case 'lte':
-      return a <= b
-    case 'lt':
-      return a < b
-    case 'contains':
-      return String(a).includes(b)
-    case 'notContains':
-      return !String(a).includes(b)
-    default:
-      return false
-  }
-}
-export function decide(p, k, state, rows = []) {
+export function decide(p, k, state, rows = [], context = {}) {
   const edges = stepsOut(p, k)
   const job = jobOf(p, k)
   if (!edges.length) return { id: 'end', kind: 'end', to: STOP, text: '여기서 종료' }
@@ -589,12 +596,29 @@ export function decide(p, k, state, rows = []) {
   if (job.node.route?.judge)
     return edges.find((e) => e.id === (state === 'action_required' ? 'match0' : 'other'))
   if (job.type === 'manual') return edges[0]
-  return edges.find((e) => {
-    if (!e.rule) return e.kind === 'other' || e.kind === 'ok'
+  const s = policy(p, k)
+  for (const e of edges) {
+    if (!e.rule) {
+      if (e.kind === 'other' || e.kind === 'ok') return e
+      continue
+    }
     const r = e.rule
-    const values = r.field ? rows.map((row) => row[r.field]) : [rows.length]
-    return values.length > 0 && values[r.match === 'all' ? 'every' : 'some']((a) => compare(a, r))
-  })
+    const field = predicates(p, k, s).find((f) => f.key === r.field)
+    const operand = r.rhs && identify(p, k, s, field, r.rhs)
+    const result =
+      r.rhs && !operand
+        ? { problem: '비교 기준을 다시 선택하세요.' }
+        : evaluateRule(rows, r, context, field, operand)
+    if (result.problem)
+      return { id: 'missing', kind: 'missing', to: STOP, text: result.problem, problem: result.problem }
+    if (result.matches)
+      return !r.field
+        ? e
+        : {
+            ...e,
+            matched_rows: { connection_id: s.connection_id, indices: result.indices, total: rows.length },
+          }
+  }
 }
 
 // Two bits per node, independent of the number of possible routes. A failed / empty

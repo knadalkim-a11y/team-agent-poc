@@ -1,3 +1,5 @@
+import { splicePlan101 } from '../../domain/graph/sheet101.js'
+import { Fork101 } from './Fork101.jsx'
 import { useState, useEffect, useRef } from 'react'
 import {
   X,
@@ -23,7 +25,7 @@ import {
 import { predicates, operators, multiRows } from '../../domain/graph/routing.js'
 import { typed } from '../../domain/graph/sim98.js'
 
-function Form100({ title, submit, label, disabled, danger, children, foot }) {
+function Form100({ title, submit, label, disabled, danger, children, foot, feedback, onEdit }) {
   const { free: a, phone, openPanel } = useFlow()
   const form = useRef(null)
   useEffect(() => {
@@ -66,12 +68,14 @@ function Form100({ title, submit, label, disabled, danger, children, foot }) {
           if (!disabled) submit?.()
         }}
         onChangeCapture={() => {
+          onEdit?.()
           if (submit) a.setEditing(true)
         }}
       >
         <div className="body98">{children}</div>
         {(submit || foot) && (
-          <div className="foot98">
+          <div className={'foot98' + (feedback ? ' routeFoot105' : '')}>
+            {feedback}
             {foot || (
               <>
                 <Button onClick={exit}>취소</Button>
@@ -182,12 +186,14 @@ function Group100({ keys, group }) {
   )
 }
 function Remove100({ keys }) {
-  const { free: a, f } = useFlow()
+  const { free: a, f, def } = useFlow()
+  const plan = document.documentElement.dataset.layout101 === 'free' ? null : splicePlan101(def, keys)
+  const [join, toggle] = useState(true)
   const links = f.jobs.flatMap((j) =>
     j.job.exits.filter((x) => x.to && (keys.includes(x.to) || keys.includes(j.job.id))),
   )
   return (
-    <Form100 title="작업 삭제" submit={() => a.erase(keys)} danger label="작업 삭제">
+    <Form100 title="작업 삭제" submit={() => a.erase(keys, join ? plan : null)} danger label="작업 삭제">
       <div className="chooseMembers100">
         {keys.map((k) => (
           <p key={k}>
@@ -195,6 +201,18 @@ function Remove100({ keys }) {
           </p>
         ))}
       </div>
+      {plan && (
+        <label className="splice101">
+          <input type="checkbox" checked={join} onChange={(e) => toggle(e.target.checked)} />
+          <span>
+            앞뒤 작업을 바로 연결
+            <b>
+              {def.nodes[plan.from].name} → {def.nodes[plan.to].name}
+            </b>
+            {!join && <small>체크를 풀면 앞 작업에서 경로가 끝나요.</small>}
+          </span>
+        </label>
+      )}
       <Callout warn>
         {keys.length}개 작업과 연결선 {links.length}개를 초안에서 삭제합니다. 실행 취소로 되돌릴 수
         있어요.
@@ -211,8 +229,9 @@ function Line100({ from, to, ids, proposed, adding }) {
   const canChoose = !adding && job.route.mode === 'next' && job.step.calls.length > 1
   const changed = canChoose && basis && basis !== source
   const rows = exits.length ? exits : [{ id: 'ok', to: '', text: '다음 작업' }]
-  const [which, set] = useState(ids?.length ? ids.join('|') : rows[0].id)
-  const ports = which.split('|')
+  const together = adding && ids?.length > 1
+  const [which, set] = useState(together ? '' : ids?.length ? ids.join('|') : rows[0].id)
+  const ports = which ? which.split('|') : []
   const selected = rows.filter((x) => ports.includes(x.id))
   const orig = selected[0]?.to || ''
   const [dest, point] = useState(proposed || orig)
@@ -272,6 +291,7 @@ function Line100({ from, to, ids, proposed, adding }) {
                 : '여기서 종료'
       }
       submit={redirect}
+      disabled={together && !which}
     >
       <Intro k={from} />
       {canChoose && (
@@ -282,33 +302,75 @@ function Line100({ from, to, ids, proposed, adding }) {
           options={job.step.calls.map((c, i) => [c.l.id, i + 1 + '. ' + c.title])}
         />
       )}
-      <Select
-        label="실행 조건"
-        value={which}
-        options={[
-          ...(ids?.length > 1
-            ? [
-                [
-                  ids.join('|'),
-                  rows
-                    .filter((x) => ids.includes(x.id))
-                    .map((x) => x.text)
-                    .join(' · '),
-                ],
-              ]
-            : []),
-          ...rows.map((x) => [x.id, x.text]),
-        ]}
-        change={(v) => {
-          set(v)
-          point(proposed || rows.find((x) => x.id === v)?.to || '')
-        }}
-      />
-      <div className="arrowConnect100">
-        <ArrowDown size={16} />
-      </div>
-      {adding ? (
+      {together ? (
+        <div role="group" aria-label="추가할 경로" className="routeChoice103">
+          <strong>언제 새 작업을 실행할까요?</strong>
+          <span>같은 선으로 이어진 조건 중에서 선택하세요.</span>
+          {rows
+            .filter((x) => ids.includes(x.id))
+            .map((x) => (
+              <button
+                type="button"
+                aria-pressed={which === x.id}
+                key={x.id}
+                onClick={() => {
+                  set(x.id)
+                  point(x.to)
+                }}
+              >
+                {x.text}
+              </button>
+            ))}
+          <button
+            type="button"
+            aria-pressed={which === ids.join('|')}
+            onClick={() => {
+              set(ids.join('|'))
+              point(to)
+            }}
+          >
+            위 조건 각각에 적용
+          </button>
+        </div>
+      ) : (
+        <Select
+          label="실행 조건"
+          value={which}
+          options={[
+            ...(ids?.length > 1
+              ? [
+                  [
+                    ids.join('|'),
+                    rows
+                      .filter((x) => ids.includes(x.id))
+                      .map((x) => x.text)
+                      .join(' · '),
+                  ],
+                ]
+              : []),
+            ...rows.map((x) => [x.id, x.text]),
+          ]}
+          change={(v) => {
+            set(v)
+            point(proposed || rows.find((x) => x.id === v)?.to || '')
+          }}
+        />
+      )}
+      {(!together || which) && (
+        <div className="arrowConnect100">
+          <ArrowDown size={16} />
+        </div>
+      )}
+      {together && !which ? null : adding ? (
         <p className="small98">
+          {together && (
+            <b>
+              {ports.length > 1
+                ? '위 조건 중 하나라도 해당할 때'
+                : '‘' + selected[0].text + '’ 조건에서만'}{' '}
+              →{' '}
+            </b>
+          )}
           {orig ? f.byJob[orig]?.job.title + ' 앞에 새 작업을 넣습니다.' : '선택한 경로 끝에 추가합니다.'}
         </p>
       ) : (
@@ -508,6 +570,7 @@ export function FreePanel100() {
   const a = useFlow().free
   const panel = a.panel,
     Part = { group: Group100, remove: Remove100, line: Line100, fork: Fork100 }[panel?.kind]
+  if (panel?.kind === 'fork101') return <Fork101 key={panel.from} Frame={Form100} from={panel.from} />
   return Part ? (
     <Part key={[panel.kind, panel.from, panel.to, panel.ids, panel.group?.id].join('~')} {...panel} />
   ) : null

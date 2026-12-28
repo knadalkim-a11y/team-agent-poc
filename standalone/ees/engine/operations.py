@@ -253,7 +253,7 @@ class OperationsRuntime:
     def _request_contract(self, db, groups, key, reference=None):
         if reference and reference.get("kind") == "api":
             operation = self._api_operation(db, reference, groups)
-            if operation["id"] != key or operation["method"] in api_http.READ_METHODS:
+            if operation["id"] != key or api_http.is_read(operation):
                 fail("request_job_mismatch")
             return {
                 "id": key,
@@ -297,7 +297,7 @@ class OperationsRuntime:
                 arguments,
                 actor,
                 discover=discover,
-                preview=operation["method"] not in api_http.READ_METHODS,
+                preview=not api_http.is_read(operation),
             )
         )
         actor, caps, groups = await self._actor(actor)
@@ -364,7 +364,7 @@ class OperationsRuntime:
                 operation,
                 arguments,
                 actor,
-                preview=operation["method"] not in api_http.READ_METHODS,
+                preview=not api_http.is_read(operation),
                 **({"outputs": chosen} if chosen is not None else {}),
             )
             outcome = self._test_outcome(clean(result))
@@ -1229,7 +1229,7 @@ class OperationsRuntime:
             reference = self._api_reference(job["api_binding"])
             with self.service._db() as db:
                 api_operation = self._api_operation(db, reference, groups)
-            if api_operation["method"] not in api_http.READ_METHODS:
+            if not api_http.is_read(api_operation):
                 fail("request_confirmation_required", "상태 변경 API는 요청 확인 후 실행해 주세요.")
         if group:
             with self.service._db() as db:

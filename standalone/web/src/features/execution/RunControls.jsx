@@ -1,3 +1,6 @@
+import { ReviewActions, BriefResults } from '../review103/Brief.jsx'
+import { reviewBrief } from '../review103/brief.js'
+import { fromRun } from '../review103/result.js'
 import { DataRows, RequestWire, RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { issueLabel, sensitive } from '../../domain/dataflow/wires.js'
 import { useActivity, beginActivity, readActivity } from '../../shared/activity.js'
@@ -903,141 +906,250 @@ function RunReceipt({ packet, plan, unit }) {
   )
 }
 
-export function RunDecision({ packet, submit, busy, slot, drafts }) {
+export function RunDecision({ packet, submit, busy, slot, drafts, hasEvidence, headingAbove, handover }) {
   const r = packet.run
   const d = pendingDecisions(r)
   if (!d) return null
   if (!r.can_write || !r.jobs[d.node.id]?.can_decide)
     return <p className="hold84">이 작업은 판정 권한이 있는 담당자가 확인해야 합니다.</p>
   return (
-    <RunDecisionFields key={r.id + d.node.id + r.revision} {...{ r, d, submit, busy, slot, drafts }} />
+    <RunDecisionFields
+      key={r.id + d.node.id + r.revision}
+      {...{
+        r,
+        d,
+        submit,
+        busy,
+        slot,
+        drafts,
+        hasEvidence,
+        headingAbove,
+        handover,
+        trial: !!packet.trial,
+      }}
+    />
   )
 }
-function RunDecisionFields({ r, d, submit, busy, slot, drafts }) {
+function RunDecisionFields({
+  r,
+  d,
+  submit,
+  busy,
+  slot,
+  drafts,
+  hasEvidence,
+  headingAbove,
+  handover,
+  trial,
+}) {
   const { node, checks, held, needsNote } = d
   const draftKey = JSON.stringify([r.id, d.node.id, r.revision])
   const initial = drafts.current.get(draftKey)
-  const [ids, check] = useState(initial?.ids ?? held?.check_ids ?? [])
-  const [note, write] = useState(initial?.note ?? held?.note ?? '')
+  const [ids, check] = useState(initial?.ids ?? (handover ? [] : held?.check_ids) ?? [])
+  const [note, write] = useState(
+    initial?.note ?? (handover ? null : held?.note) ?? (handover && trial ? handover.note : ''),
+  )
+  const [draftNotes, keepNotes] = useState(
+    initial?.draftNotes ?? (handover && held ? { unknown: held.note } : {}),
+  )
   const [verdict, choose] = useState(initial?.verdict ?? (node.route?.judge ? '' : 'completed'))
+  const [revised, flagEdit] = useState(false)
+  function changeHandover(v) {
+    flagEdit(false)
+    keepNotes({ ...draftNotes, [verdict]: note })
+    // A first answer to a branch has the same evidence as the pending question.
+    // Waiting/declining has separate notes and can never keep a signed checklist.
+    const firstAnswer = !verdict && ['completed', 'action_required'].includes(v)
+    if (!firstAnswer) {
+      write(draftNotes[v] ?? (v === 'completed' && trial ? handover.note : ''))
+      check([])
+    }
+    choose(v)
+  }
+  function reviseHandover(value) {
+    if (ids.length && value !== note) {
+      check([])
+      flagEdit(true)
+    }
+    write(value)
+  }
   useEffect(() => {
-    drafts.current.set(draftKey, { ids, note, verdict })
+    drafts.current.set(draftKey, { ids, note, verdict, draftNotes })
     if (drafts.current.size > 6) drafts.current.delete(drafts.current.keys().next().value)
-  }, [ids, note, verdict, draftKey])
+  }, [ids, note, verdict, draftKey, draftNotes])
   const unchecked = verdict === 'unchecked'
   const hold = verdict === 'unknown'
   const gap = !hold && !unchecked && checks.some((c) => !ids.includes(c.id))
-  const required = unchecked || hold || needsNote
+  const required = unchecked || hold || needsNote || !!handover?.fallback
   const valid = verdict && !gap && (!required || note.trim())
   const options = node.route?.judge ? ['completed', 'action_required'] : []
   const ref = useRef()
+  const form103 = useRef(null)
+  function visitRequired() {
+    const el = form103.current?.querySelector(
+      gap && !(handover?.draft && required && !note.trim())
+        ? 'input[type=checkbox]:not(:checked)'
+        : !verdict
+          ? 'select'
+          : 'textarea',
+    )
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }
   useLayoutEffect(() => {
     if (ref.current?.getClientRects().length) ref.current.focus({ preventScroll: true })
   }, [])
   return (
-    <section className="decide84" aria-label="담당자 확인">
-      <div className="line84">
-        <b ref={ref} tabIndex={-1}>
-          {node.name}
-        </b>
-        <span>담당자 확인</span>
-      </div>
-      {held && <p className="hold84">보류한 작업입니다. 남은 항목을 확인하고 판정하세요.</p>}
-      <p>{node.confirmation_notes || node.instructions || node.completion?.rule}</p>
-      {node.review_source?.field && <AssignedValue run={r} source={node.review_source} />}
-      {checks.length > 0 && (
-        <fieldset>
-          <legend>
-            확인 항목 · {ids.length} / {checks.length}
-          </legend>
-          {checks.map((c) => (
-            <label className="tick84" key={c.id}>
-              <input
-                type="checkbox"
-                checked={ids.includes(c.id)}
-                disabled={busy}
-                onChange={(e) => check(e.target.checked ? [...ids, c.id] : ids.filter((k) => k !== c.id))}
-              />
-              <span>{c.name}</span>
-            </label>
-          ))}
-        </fieldset>
+    <section
+      ref={form103}
+      className="decide84"
+      aria-label="담당자 확인"
+      data-has-evidence={hasEvidence || undefined}
+    >
+      {!headingAbove && (
+        <div className="line84">
+          <b ref={ref} tabIndex={-1}>
+            {node.name}
+          </b>
+          <span>담당자 확인</span>
+        </div>
       )}
-      <label className="field84">
-        <b>판정</b>
-        <span className="select">
-          <select
-            aria-label="담당자 판정"
-            value={verdict}
-            onChange={(e) => choose(e.target.value)}
-            disabled={busy}
-          >
-            {options.length ? (
-              <option disabled value="">
-                판정 선택
-              </option>
-            ) : (
-              <option value="completed">확인 완료</option>
-            )}
-            {options.map((k) => (
-              <option key={k} value={k}>
-                {verdictName(node, k)}
-              </option>
-            ))}
-            <option value="unknown">판정 보류</option>
-            <option value="unchecked">확인 불가</option>
-          </select>
-          <ChevronDown size={15} />
-        </span>
-      </label>
-      {verdict && !unchecked && !hold && node.route?.judge && (
-        <p className="signal84">
-          <GitBranch size={14} />
-          {(() => {
-            const id = verdict === 'action_required' ? node.route.rules[0]?.to : node.route.otherwise
-            return id && !r.unit84?.keys.includes(id) && r.unit84
-              ? '선택 범위에서 종료 · ' + (r.definition.nodes[id]?.name || '다음 작업') + ' 미실행'
-              : id
-                ? '다음 작업 · ' + r.definition.nodes[id]?.name
-                : '여기서 종료'
-          })()}
+      {held && (
+        <p className="hold84">
+          보류한 작업입니다.{' '}
+          {handover && held.note ? '보류 사유 · ' + held.note : '남은 항목을 확인하고 판정하세요.'}
         </p>
       )}
-      <label className="field84">
-        <b>
-          {unchecked ? '확인 불가 사유' : hold ? '보류 및 인계 메모' : '확인 메모'}
-          {required ? ' (필수)' : ' (선택)'}
-        </b>
-        <textarea
-          className="field-input"
-          aria-label="확인 메모"
-          rows={required ? 2 : 1}
-          value={note}
-          maxLength={1200}
-          placeholder={
-            hold
-              ? '다음 담당자가 확인할 내용을 적어주세요.'
-              : unchecked
-                ? '확인할 수 없는 이유를 적어주세요.'
-                : '판정 근거나 인계 내용을 적어주세요.'
-          }
-          onChange={(e) => write(e.target.value)}
-          disabled={busy}
+      {handover ? (
+        <ReviewActions
+          required={required}
+          brief={handover}
+          {...{ trial, checks, ids, check, verdict, note, busy }}
+          choose={changeHandover}
+          write={reviseHandover}
         />
-      </label>
+      ) : (
+        <>
+          {needsNote && (
+            <div className="sourceGap105">
+              {node.confirmation_note_required
+                ? '이 작업에는 확인 메모가 필요해요.'
+                : '확인에 필요한 조회 결과가 없어요. 직접 확인한 근거를 메모해야 진행할 수 있어요.'}
+            </div>
+          )}
+          <p>{node.confirmation_notes || node.instructions || node.completion?.rule}</p>
+          {!hasEvidence && node.review_source?.field && (
+            <AssignedValue run={r} source={node.review_source} />
+          )}
+          {checks.length > 0 && (
+            <fieldset>
+              <legend>
+                확인 항목 · {ids.length} / {checks.length}
+              </legend>
+              {checks.map((c) => (
+                <label className="tick84" key={c.id}>
+                  <input
+                    type="checkbox"
+                    checked={ids.includes(c.id)}
+                    disabled={busy}
+                    onChange={(e) =>
+                      check(e.target.checked ? [...ids, c.id] : ids.filter((k) => k !== c.id))
+                    }
+                  />
+                  <span>{c.name}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <label className="field84">
+            <b>판정</b>
+            <span className="select">
+              <select
+                aria-label="담당자 판정"
+                value={verdict}
+                onChange={(e) => choose(e.target.value)}
+                disabled={busy}
+              >
+                {options.length ? (
+                  <option disabled value="">
+                    판정 선택
+                  </option>
+                ) : (
+                  <option value="completed">확인 완료</option>
+                )}
+                {options.map((k) => (
+                  <option key={k} value={k}>
+                    {verdictName(node, k)}
+                  </option>
+                ))}
+                <option value="unknown">판정 보류</option>
+                <option value="unchecked">확인 불가</option>
+              </select>
+              <ChevronDown size={15} />
+            </span>
+          </label>
+          {verdict && !unchecked && !hold && node.route?.judge && (
+            <p className="signal84">
+              <GitBranch size={14} />
+              {(() => {
+                const id = verdict === 'action_required' ? node.route.rules[0]?.to : node.route.otherwise
+                return id && !r.unit84?.keys.includes(id) && r.unit84
+                  ? '선택 범위에서 종료 · ' + (r.definition.nodes[id]?.name || '다음 작업') + ' 미실행'
+                  : id
+                    ? '다음 작업 · ' + r.definition.nodes[id]?.name
+                    : '여기서 종료'
+              })()}
+            </p>
+          )}
+          <label className="field84">
+            <b>
+              {unchecked ? '확인 불가 사유' : hold ? '보류 및 인계 메모' : '확인 메모'}
+              {required ? ' (필수)' : ' (선택)'}
+            </b>
+            <textarea
+              className="field-input"
+              aria-label="확인 메모"
+              rows={required ? 2 : 1}
+              value={note}
+              maxLength={1200}
+              placeholder={
+                hold
+                  ? '다음 담당자가 확인할 내용을 적어주세요.'
+                  : unchecked
+                    ? '확인할 수 없는 이유를 적어주세요.'
+                    : '판정 근거나 인계 내용을 적어주세요.'
+              }
+              onChange={(e) => write(e.target.value)}
+              disabled={busy}
+            />
+          </label>
+        </>
+      )}
       {slot &&
         createPortal(
           <>
             {!valid && (
-              <span className="reason86" aria-live="polite">
+              <button
+                type="button"
+                onClick={visitRequired}
+                className="reason86 required103"
+                aria-live="polite"
+              >
                 {gap
-                  ? '남은 확인 항목 ' + (checks.length - ids.length) + '개'
+                  ? handover?.draft && required && !note.trim()
+                    ? '메모를 먼저 작성하세요.'
+                    : revised
+                      ? '메모가 바뀌었어요. 다시 읽고 체크하세요.'
+                      : '남은 확인 항목 ' + checks.filter((c) => !ids.includes(c.id)).length + '개'
                   : !verdict
                     ? '판정을 선택하세요.'
                     : unchecked
                       ? '확인 불가 사유를 남기세요.'
-                      : '메모를 남기세요.'}
-              </span>
+                      : hold
+                        ? '보류 사유를 남기세요.'
+                        : '메모를 남기세요.'}
+                <ChevronRight size={14} aria-hidden />
+              </button>
             )}
             <button
               className="submit84 blue84"
@@ -1054,7 +1166,9 @@ function RunDecisionFields({ r, d, submit, busy, slot, drafts }) {
                   ? '보류하고 메모 남기기'
                   : node.route?.judge
                     ? '판정 기록'
-                    : '확인 완료'}
+                    : handover?.caption
+                      ? handover.caption + (trial ? ' 연습 완료' : ' 확인 완료')
+                      : '확인 완료'}
             </button>
           </>,
           slot,
@@ -1157,6 +1271,10 @@ export function RunPanel({ proc, unit }) {
   const [decisionSlot, setDecisionSlot] = useState(null)
   const trial = !!packet?.trial
   const waiting = packet?.waiting
+  const helper =
+    waiting &&
+    packet?.run?.version === proc.version &&
+    reviewBrief(unit.p, packet.run.path.current, { run: packet.run })
   const interrupted = !!(packet?.paused || packet?.files?.length)
   const stopping = waiting || interrupted
   const u = plan.unit
@@ -1332,10 +1450,18 @@ export function RunPanel({ proc, unit }) {
                 확인된 결과는 유지됩니다. 현재 작업부터 이어서 수행하거나 취소할 수 있습니다.
               </p>
             )}
-            {captureCriteria.button}
+            {!waiting && captureCriteria.button}
             {waiting && (
               <div ref={waitRef}>
+                {helper && (
+                  <BriefResults
+                    brief={helper}
+                    inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })}
+                  />
+                )}
                 <RunDecision
+                  handover={helper}
+                  hasEvidence={!!helper}
                   packet={packet}
                   submit={action}
                   busy={busy}
@@ -1344,6 +1470,7 @@ export function RunPanel({ proc, unit }) {
                 />
               </div>
             )}
+            {waiting && captureCriteria.button}
             {!packet && blocked && (
               <div className="hold84">
                 <b>진행 중인 수행이 있습니다</b>

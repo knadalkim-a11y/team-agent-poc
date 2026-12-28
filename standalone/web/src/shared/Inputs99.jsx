@@ -251,12 +251,14 @@ export function Field99({
   const issue = touched && entry ? validateValue(f, value) : ''
   const equipment = !file && /^(설비|장비)\s*(ID|번호)$/i.test(title)
   const chosen = f.enum?.length ? f.enum : f.options?.map((o) => o.id)
-  const cases = [
-    ['EQ-0001', '정상'],
-    ['EQ-0007', '이상'],
-    ['EQ-EMPTY', '결과 없음'],
-    ['EQ-FAIL', '호출 실패'],
-  ].filter(([key]) => !chosen?.length || chosen.includes(key))
+  const cases = f.httpInput101
+    ? f.sampleSet101 || []
+    : [
+        ['EQ-0001', '정상'],
+        ['EQ-0007', '이상'],
+        ['EQ-EMPTY', '결과 없음'],
+        ['EQ-FAIL', '호출 실패'],
+      ].filter(([key]) => !chosen?.length || chosen.includes(key))
   return (
     <div
       className="inputUnit99"
@@ -272,6 +274,11 @@ export function Field99({
             {hint}
             {f.required ? ' · 필수' : ''}
           </span>
+        </div>
+      )}
+      {f.httpInput101 && (
+        <div className="inputHint101">
+          <span>{f.hint || f.wire_name}</span>
         </div>
       )}
       {receiver && (

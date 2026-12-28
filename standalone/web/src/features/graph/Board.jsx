@@ -82,6 +82,7 @@ export default function Board(props) {
   const [tall, full] = useState(false),
     [zoom, setZoom] = useState(() => recallPosition(props.memoryKey)?.zoom || 1),
     [wide, focusMap] = useState(false)
+  const [cardMode, setCardMode] = useState(() => document.documentElement.dataset.layout101 !== 'sheet')
   const [fold, setFold] = useState(() => new Set())
   const [jump, to] = useState(0),
     [rename, writing] = useState(null),
@@ -116,6 +117,11 @@ export default function Board(props) {
     nodes.forEach((item) => (item.inert = !!props.readingView))
     return () => nodes.forEach((item) => (item.inert = false))
   }, [props.readingView, wide, rail])
+  // Do not cover the blank authoring form with secondary metadata when
+  // crossing from a wide desktop to a narrow window.
+  useLayoutEffect(() => {
+    if (!p.steps.length && !trial && !props.autoShow) setPanel(!phone)
+  }, [phone])
   const prev = useRef(id)
   const bump = () => to((n) => n + 1)
   function openPanel(next) {
@@ -150,7 +156,7 @@ export default function Board(props) {
   useEffect(() => {
     if (!narrow && popup?.kind === 'tree') pop(null)
   }, [narrow])
-  function select(target, page = 'main', show = true, scroll = true) {
+  function select(target, page = 'main', show = true, scroll = true, ruleIndex) {
     if (free?.check()) return
     if (free.pending && f.byJob[target]) {
       free.connect(free.pending, target)
@@ -172,7 +178,7 @@ export default function Board(props) {
       }
       if (scroll) bump()
       if (popup?.kind !== 'read' || api || page !== 'main' || target === 'root') pop(null)
-      choose(api?.job.id || (target === 'root' ? '' : target), api?.link || '', page)
+      choose(api?.job.id || (target === 'root' ? '' : target), api?.link || '', page, ruleIndex)
     })
   }
   function setWire(value) {
@@ -374,8 +380,13 @@ export default function Board(props) {
   const design = useDesign98(ctx, boardRef)
   const free = useFree100(ctx, design, boardRef)
   const hasFreePanel = free.editable && !!free.panel && !design.mode && !popup
+  const [reviewPicker, setReviewPicker] = useState(null)
   const context = {
     ...ctx,
+    reviewPicker,
+    setReviewPicker,
+    cardMode,
+    setCardMode,
     free,
     design,
     ...(design.enabled
@@ -689,25 +700,25 @@ function Actions() {
 function Help() {
   return (
     <div className="notes81">
-      <b>작업을 놓고 움직이기</b>
+      <b>업무 절차를 한 줄씩 작성하기</b>
       <p>
-        빈 곳을 두 번 누르거나 ‘작업 추가’를 끌어 놓으세요. 카드를 끌면 위치만 바뀝니다. 이름은 두 번
-        누르거나 F2로 고칠 수 있어요.
+        아래 빈 행에 이름을 입력하고 Enter를 누르면 앞 작업과 연결됩니다. 여러 줄을 한 번에 붙여 넣어도
+        됩니다. 연필이나 F2로 이름을 고치고, 왼쪽 손잡이를 끌어 순서 변경안을 확인하세요.
       </p>
       <b>순서와 조건을 선으로 정하기</b>
       <p>
-        작업 아래 점에서 도착할 카드까지 끌어 놓으세요. 출발점과 도착 카드를 차례로 눌러도 됩니다. 선을
-        누르면 도착지와 조건을 바꿀 수 있어요.
+        ‘다음 작업’에서 조건이나 번호를 누르면 도착지를 선택할 수 있어요. 오른쪽 점을 다른 행까지 끌어도
+        됩니다. 여러 조건이 한 곳으로 가면 연결선은 하나로 표시합니다.
       </p>
       <b>분기와 합류</b>
       <p>
-        ‘분기 만들기’를 누르거나 두 번째 작업으로 선을 이으세요. 담당자 판정이나 API 결과에 따라 한 경로로
-        진행합니다. 여러 경로를 같은 작업에 연결하면 한 번만 수행합니다.
+        ‘분기 추가’를 누르거나 ‘선 연결’로 두 번째 작업을 선택하세요. 담당자 판정이나 API 결과에 따라 한
+        경로로 진행합니다. 여러 경로를 같은 작업에 연결하면 한 번만 수행합니다.
       </p>
       <b>필요한 작업만 단계로 묶기</b>
       <p>
-        ‘여러 선택’이나 Shift를 누른 채 작업을 선택하고 ‘단계로 묶기’를 누르세요. 단계는 접고 펴거나 풀 수
-        있어요. Ctrl + Z로 변경을 되돌릴 수 있습니다.
+        상단 ‘단계로 묶기’를 누르고 묶을 행을 고르세요. Shift를 누른 채 작업을 선택할 수도 있어요. 단계는
+        접고 펴거나 풀 수 있어요. Ctrl + Z로 변경을 되돌릴 수 있습니다.
       </p>
       <b>연결한 순서로 확인하기</b>
       <p>

@@ -1,3 +1,4 @@
+import { AfterLookup104 } from './AfterLookup104.jsx'
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
 import { outline } from '../../domain/graph/actions.js'
@@ -6,6 +7,15 @@ import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { Btn, Select } from '../../shared/Controls.jsx'
 import { linksOf, pin } from '../../domain/connections/plan.js'
 
+function Destination105({ caption, active, children }) {
+  if (!active) return children
+  return (
+    <label className="where105">
+      {caption}
+      {children}
+    </label>
+  )
+}
 function eligible(job) {
   const n = job.node
   return (
@@ -26,9 +36,12 @@ export default function ApiPlacement({
   testing,
   inline88,
   args,
+  rows,
 }) {
   const { data, initial } = useWork()
-  const [where, setWhere] = useState(''),
+  const [name101, setName101] = useState('')
+  const [confirm104, setConfirm104] = useState(true)
+  const [where, setWhere] = useState(testing && !onRegistered ? 'new' : ''),
     [job, setJob] = useState('')
   const [system, setSystem] = useState(
     data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0],
@@ -67,9 +80,26 @@ export default function ApiPlacement({
   const reuse = existing.length === 1 ? existing[0].id : ''
   const place = () => {
     const apiTrial = { id: item.id, version: item.version, args: structuredClone(args || {}) }
+    // Keep only the elected columns on this in-memory handoff. The transient
+    // response is not part of the contract, the URL or the procedure draft.
+    if (rows?.length && rows.length <= 1000 && item.fields.length)
+      apiTrial.rows = rows.map((row) =>
+        Object.fromEntries(
+          item.fields
+            .filter((f) => Object.hasOwn(row, f.path))
+            .map((f) => [f.path, structuredClone(row[f.path])]),
+        ),
+      )
     if (onRegistered) return onRegistered(item, false, apiTrial)
     if (where === 'new')
-      return replaceAction({ kind: 'new', systemId: system, addApi: item.id, apiTrial })
+      return replaceAction({
+        kind: 'new',
+        systemId: system,
+        addApi: item.id,
+        apiTrial,
+        name101: name101.trim(),
+        confirm104,
+      })
     if (chosen)
       replaceAction({
         kind: 'edit',
@@ -91,11 +121,12 @@ export default function ApiPlacement({
       )}
       {onRegistered ? (
         <>
+          {testing && <h3>이 작업에 연결할까요?</h3>}
           <p>{context || '방금 편집한 작업'}에서 입력값을 설정할 수 있습니다.</p>
           <div className="foot87">
-            <Btn onClick={close}>등록만 하고 돌아가기</Btn>
+            <Btn onClick={() => onRegistered(item, true)}>등록만 하고 돌아가기</Btn>
             <Btn primary icon={ArrowRight} onClick={place}>
-              이 작업에 연결
+              이 작업 연결 설정
             </Btn>
           </div>
         </>
@@ -104,41 +135,60 @@ export default function ApiPlacement({
           <h3>어디에서 사용할까요?</h3>
           <div className="row87">
             {data.managed_systems.length > 1 && (
+              <Destination105 caption="시스템" active={testing}>
+                <Select
+                  label="절차의 시스템"
+                  value={system}
+                  options={data.managed_systems}
+                  onChange={(s) => {
+                    setWhere(testing && !onRegistered ? 'new' : '')
+                    setJob('')
+                    setSystem(s)
+                  }}
+                />
+              </Destination105>
+            )}
+            <Destination105 caption="업무 절차" active={testing}>
               <Select
-                label="절차의 시스템"
-                value={system}
-                options={data.managed_systems}
+                label="연결할 업무 절차"
+                value={where}
+                options={[
+                  ['', '업무 절차 선택'],
+                  ['new', '＋ 새 업무 절차 만들기'],
+                  ...(state.value || []).map((w) => [w.id, w.name]),
+                ]}
                 onChange={(s) => {
-                  setWhere('')
+                  setWhere(s)
                   setJob('')
-                  setSystem(s)
                 }}
               />
-            )}
-            <Select
-              label="연결할 업무 절차"
-              value={where}
-              options={[
-                ['', '업무 절차 선택'],
-                ['new', '＋ 새 업무 절차 만들기'],
-                ...(state.value || []).map((w) => [w.id, w.name]),
-              ]}
-              onChange={(s) => {
-                setWhere(s)
-                setJob('')
-              }}
-            />
+            </Destination105>
           </div>
+          {where === 'new' && (
+            <label className="procName101">
+              절차 이름
+              <input
+                aria-label="새 절차 이름"
+                placeholder="어떤 업무에 사용할까요?"
+                maxLength={110}
+                value={name101}
+                onChange={(e) => setName101(e.target.value)}
+              />
+            </label>
+          )}
+          {where === 'new' && testing && <AfterLookup104 {...{ confirm104, setConfirm104 }} />}
           {row && (
-            <Select
-              label="연결할 작업"
-              value={job}
-              options={[
-                ['', '단계와 작업 선택'],
-                ...row.jobs.map((j) => [j.node.id, j.no + '  ' + j.stage.name + '  ›  ' + j.node.name]),
-              ]}
-              onChange={setJob}
-            />
+            <Destination105 caption="작업" active={testing}>
+              <Select
+                label="연결할 작업"
+                value={job}
+                options={[
+                  ['', '단계와 작업 선택'],
+                  ...row.jobs.map((j) => [j.node.id, j.no + '  ' + j.stage.name + '  ›  ' + j.node.name]),
+                ]}
+                onChange={setJob}
+              />
+            </Destination105>
           )}
           {state.error && <p role="alert">{state.error}</p>}
           <div className="foot87">

@@ -1,3 +1,4 @@
+import { fromCall, describes, reviewSources, apiRef } from '../../domain/reviewRefs.js'
 import { useState, useRef, useEffect } from 'react'
 import { Link2, UserRoundCheck, ChevronDown, Check } from 'lucide-react'
 import { deliveryCoverage } from '../../domain/graph/routing.js'
@@ -110,9 +111,8 @@ export function FallbackInput({ p, source, to, choose, detail = false }) {
 }
 export function ManualDelivery({ p, to, field, from, deliver, link }) {
   const d = p.byId.get(to)
-  const current = d?.node.review_source
-  const same =
-    current?.job_id === from.node.id && current.connection_id === link.id && current.field === field.path
+  const current = fromCall(d?.node, from.node.id, link.id)
+  const same = current && describes(current, field.path)
   const { partial, possible } = deliveryCoverage(p, from.node.id, to)
   const [mode, setMode] = useState(
     same && current?.whenMissing ? current.whenMissing : partial ? '' : 'skip',
@@ -147,11 +147,7 @@ export function ManualDelivery({ p, to, field, from, deliver, link }) {
           setMode(v.whenMissing)
         }}
       />
-      {current && !same && (
-        <p className="caution86">
-          기존에 표시하던 ‘{current.label || p.byId.get(current.job_id)?.title}’을 바꿉니다.
-        </p>
-      )}
+      {current && !same && <p className="caution86">이미 선택한 결과에 이 항목도 추가합니다.</p>}
       <button
         type="button"
         ref={button}
@@ -160,7 +156,7 @@ export function ManualDelivery({ p, to, field, from, deliver, link }) {
         onClick={() => deliver(to, source)}
       >
         <Check size={16} />
-        {current && !same ? '표시할 값 바꾸기' : '담당자에게 표시'}
+        {same ? '표시 설정 적용' : current ? '보여줄 값 추가' : '담당자에게 표시'}
       </button>
     </div>
   )
@@ -185,14 +181,18 @@ export function HumanSource({ p, to, api, source, patch }) {
   )
 }
 export function DeliveryTargets({ p, from, select }) {
-  const destinations = p.steps.filter((s) => s.node.review_source?.job_id === from)
+  const destinations = p.steps.flatMap((s) =>
+    reviewSources(s.node)
+      .filter((r) => r.job_id === from)
+      .map((r) => ({ s, r })),
+  )
   if (!destinations.length) return null
   return (
     <div className="sent86">
-      {destinations.map((s) => (
-        <button type="button" key={s.key} onClick={() => select(s.key)}>
+      {destinations.map(({ s, r }) => (
+        <button type="button" key={s.key + apiRef(r)} onClick={() => select(s.key)}>
           <Link2 size={15} />
-          <b>{s.node.review_source.label || '조회 결과'}</b>
+          <b>{r.label || '조회 결과'}</b>
           <span>
             {s.no} {s.title} · 담당자 확인
           </span>

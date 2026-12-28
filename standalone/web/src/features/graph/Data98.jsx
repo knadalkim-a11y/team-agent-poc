@@ -1,3 +1,4 @@
+import { returnsMany } from '../../domain/connections/preview.js'
 import React, { useMemo, useState } from 'react'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import {
@@ -105,8 +106,8 @@ export function Data98() {
     if (!match) return
     const { source, field: out } = match
     const next = join(source, out, field)
-    const op = p.byId.get(source.job_id)?.calls.find((c) => c.l.id === source.connection_id)?.op
-    if (file || (!op?.result_path && next.result.mode !== 'batch')) next.result.mode = 'one'
+    const origin = p.byId.get(source.job_id)?.calls.find((c) => c.l.id === source.connection_id)
+    if (file || (!returnsMany(origin) && next.result.mode !== 'batch')) next.result.mode = 'one'
     update(next)
   }
   const value = draft || current

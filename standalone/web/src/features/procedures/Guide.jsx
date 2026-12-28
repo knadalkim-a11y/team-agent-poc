@@ -1,3 +1,4 @@
+import { reviewSources, apiRef } from '../../domain/reviewRefs.js'
 import { graph as project100 } from '../../domain/graph/editor.js'
 import { useGuidePath100, PathSwitch100, GuideExit100 } from '../canvas100/Outline100.jsx'
 import { Comparison, firstPair } from './Compare.jsx'
@@ -691,8 +692,14 @@ function Task({ proc, job, pick, close, selected, run }) {
       if (source?.isConnected) source.focus({ preventScroll: true })
     }
   }, [])
-  const received = job.review_source && proc.byId.get(job.review_source.job_id)
-  const readers = proc.jobs.filter((j) => j.review_source?.job_id === job.id)
+  const receivedItems = reviewSources(job)
+    .map((r) => ({ r, received: proc.byId.get(r.job_id) }))
+    .filter((x) => x.received)
+  const readers = proc.jobs.flatMap((to) =>
+    reviewSources(to)
+      .filter((r) => r.job_id === job.id)
+      .map((r) => ({ to, r })),
+  )
   const current = proc.jobs.indexOf(job)
   const runs = data.history.filter((r) => r.workflow_id === proc.id && r.version === proc.version)
   const lookup = (item) => {
@@ -724,26 +731,27 @@ function Task({ proc, job, pick, close, selected, run }) {
             <Dependencies proc={proc} job={job} pick={lookup} />
           </section>
         )}
-        {selected?.pane !== 'data' && received && (
-          <button type="button" className="showLink86" onClick={() => pick(received)}>
-            <span>
-              <b>{job.review_source.label || '조회 결과'}</b> · {received.no} {received.name}
-              <small>
-                {job.review_source.whenMissing === 'note'
-                  ? '결과가 없으면 확인 메모를 작성합니다.'
-                  : job.review_source.whenMissing === 'skip'
-                    ? '결과가 있는 경로에서만 확인합니다.'
-                    : '함께 확인할 이전 결과'}
-              </small>
-            </span>
-            <ChevronRight size={15} />
-          </button>
-        )}
         {selected?.pane !== 'data' &&
-          readers.map((to) => (
-            <button type="button" className="showLink86" key={to.id} onClick={() => pick(to)}>
+          receivedItems.map(({ received, r }) => (
+            <button type="button" key={apiRef(r)} className="showLink86" onClick={() => pick(received)}>
               <span>
-                <b>{to.review_source.label || '조회 결과'}</b> · {to.no} {to.name} 담당자에게 표시
+                <b>{r.label || '조회 결과'}</b> · {received.no} {received.name}
+                <small>
+                  {r.whenMissing === 'note'
+                    ? '결과가 없으면 확인 메모를 작성합니다.'
+                    : r.whenMissing === 'skip'
+                      ? '결과가 있는 경로에서만 확인합니다.'
+                      : '함께 확인할 이전 결과'}
+                </small>
+              </span>
+              <ChevronRight size={15} />
+            </button>
+          ))}
+        {selected?.pane !== 'data' &&
+          readers.map(({ to, r }) => (
+            <button type="button" className="showLink86" key={to.id + apiRef(r)} onClick={() => pick(to)}>
+              <span>
+                <b>{r.label || '조회 결과'}</b> · {to.no} {to.name} 담당자에게 표시
               </span>
               <ChevronRight size={15} />
             </button>

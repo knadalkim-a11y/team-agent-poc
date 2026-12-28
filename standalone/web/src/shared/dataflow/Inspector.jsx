@@ -1,3 +1,4 @@
+import { fromCall, describes } from '../../domain/reviewRefs.js'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { issueLabel } from '../../domain/dataflow/wires.js'
 import { meanings } from '../../domain/connections/methods.js'
@@ -159,23 +160,18 @@ function RowCount({ call, filtered }) {
 }
 function HumanReview({ call, ctx }) {
   if (!call.open || (ctx.seen && !call.actual)) return null
-  const assigned = [...ctx.byId.values()].filter((task) => {
-    const r = task.node?.review_source
-    return (
-      r?.job_id === call.jobKey &&
-      r.connection_id === call.api &&
-      call.outputs.some((f) => f.key === r.field)
-    )
+  const assigned = [...ctx.byId.values()].flatMap((task) => {
+    const r = fromCall(task.node, call.jobKey, call.api)
+    const list = r ? call.outputs.filter((f) => describes(r, f.key)) : []
+    return list.length ? [{ task, r, list }] : []
   })
-  return assigned.map((task) => {
-    const r = task.node.review_source
-    const field = call.outputs.find((f) => f.key === r.field)
+  return assigned.map(({ task, r, list }) => {
     return (
       <div className="humanReview91" key={task.key}>
         <p>
           <b>담당자 확인</b> {task.no} {task.title}
         </p>
-        <span>{r.label || field.label} 항목을 담당자에게 표시하도록 설정됨</span>
+        <span>{list.map((f) => f.label).join(' · ')} 항목을 담당자에게 표시하도록 설정됨</span>
         {call.actual && !issueLabel(call.actual.status) && !call.actual.count && (
           <span>
             {r.whenMissing === 'note'

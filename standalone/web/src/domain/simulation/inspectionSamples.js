@@ -41,3 +41,40 @@ export function inspectionSample(id, values) {
   }
   throw Error('연결된 API의 가정값을 설정해 주세요.')
 }
+
+// Synthetic lessons are evaluated once per request in both the registration
+// preview and rehearsal. The server separately identifies the reserved service.
+export function lessonResponse(op, values) {
+  if (op.lesson101) {
+    const source = values
+    values = Object.fromEntries((op.inputs || []).map((p) => [p.lessonKey102 || p.name, source[p.name]]))
+  }
+  const eqId = String(values.eqId || '').toUpperCase()
+  if (!op.lesson101) return structuredClone(op.example ?? {})
+  if (eqId === 'EQ-0000') return []
+  const good = eqId === 'EQ-0001' || eqId === 'EQ-0002'
+  if (op.lesson101 === 'status') {
+    if (values.line && String(values.line).toUpperCase() !== (good ? 'B' : 'A')) return []
+    return {
+      eqId,
+      state: good ? '정상' : '이상',
+      alarmCode: good ? '없음' : 'E104',
+      vibration: good ? 2.6 : 18.3,
+    }
+  }
+  if (op.lesson101 === 'alarms') {
+    const items = [
+      { date: '2026-04-08', alarmCode: 'E104', message: '진동 허용치 초과' },
+      { date: '2026-04-07', alarmCode: 'E205', message: '전원 점검 필요' },
+    ]
+    return { items: good ? [] : items.filter((x) => !values.from || x.date >= values.from) }
+  }
+  if (op.lesson101 === 'history')
+    return {
+      items: [
+        { eqId, date: '2026-04-08', alarmCode: 'E104', action: '진동 센서 고정', team: '설비 보전' },
+        { eqId, date: '2026-04-01', alarmCode: 'E205', action: '전원 케이블 교체', team: '전기 보전' },
+      ].filter((x) => !values.alarmCode || x.alarmCode === String(values.alarmCode).toUpperCase()),
+    }
+  return []
+}

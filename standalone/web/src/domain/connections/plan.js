@@ -2,7 +2,10 @@ import { meaningError } from '../outcomes.js'
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
 export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')
-export const readMethod = (op) => fileAnalysis(op) || ['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
+export const readMethod = (op) =>
+  !!(op?.method === 'POST' && op?.read_only_post === true) ||
+  fileAnalysis(op) ||
+  ['GET', 'HEAD', 'OPTIONS'].includes(op?.method)
 export const linksOf = (node) => node?.api_connections || []
 export const pin = (catalog, link) =>
   catalog.find((a) => a.id === link.operation_id && a.version === link.version)

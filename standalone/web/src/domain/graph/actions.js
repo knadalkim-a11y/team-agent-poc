@@ -1,3 +1,5 @@
+import { listResult } from '../connections/preview.js'
+import { reviewSources } from '../reviewRefs.js'
 import { optionalSource } from '../fields.js'
 import { external, linksOf } from '../connections/plan.js'
 // Edit the authoritative definition in its native shape. The map is a lossy,
@@ -6,7 +8,9 @@ export function newId(prefix) {
   const bytes = crypto.getRandomValues(new Uint8Array(12))
   return prefix + '-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
-export const isRead = (op) => ['GET', 'HEAD', 'OPTIONS'].includes(op.method)
+export const isRead = (op) =>
+  !!(op?.method === 'POST' && op?.read_only_post === true) ||
+  ['GET', 'HEAD', 'OPTIONS'].includes(op.method)
 export const asText = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v))
 export const inputTypes = {
   string: 'text',
@@ -252,7 +256,7 @@ export function appendNode(def, parent) {
     children: [],
     deps: [],
   }
-  if (!stage) Object.assign(node, { mode: 'human', result_block: 'human_confirm' })
+  if (!stage) Object.assign(node, { mode: 'human', result_block: 'human_confirm', review_hidden: true })
   def.nodes[id] = node
   owner.children.push(id)
   if (stage) appendNode(def, id)
@@ -279,7 +283,7 @@ export function requires(def, node, runJobs) {
   if (node.type === 'j') {
     // A field for a person to read can be absent on a different route.
     // Explicit dependencies and API mappings are checked separately below.
-    if (node.review_source && !optionalSource(node.review_source)) result.add(node.review_source.job_id)
+    for (const ref of reviewSources(node)) if (!optionalSource(ref)) result.add(ref.job_id)
     let waiting = null
     for (const { node: n } of outline(def).jobs) {
       if (n.id === node.id) {
@@ -419,11 +423,7 @@ export function bind(node, op) {
   if (!isRead(op) && approvals !== undefined) node.approval_count = approvals
   node.mode = 'tool'
   node.human_confirmation = true
-  node.result_block = isRead(op)
-    ? op.result_path || Array.isArray(op.example)
-      ? 'list_confirm'
-      : 'human_confirm'
-    : 'change_request'
+  node.result_block = isRead(op) ? (listResult(op) ? 'list_confirm' : 'human_confirm') : 'change_request'
   node.api_binding = {
     operation_id: op.id,
     version: op.version,

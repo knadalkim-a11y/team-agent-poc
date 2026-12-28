@@ -1,3 +1,4 @@
+import { handoff105 } from '../../domain/graph/assumptions105.js'
 import React from 'react'
 import {
   ChevronRight,
@@ -20,16 +21,29 @@ function Settings({ k }) {
   const step = p.byId.get(k),
     v = d.values[k] || {},
     s = trace.jobs[k]
-  const { route, fields, samples } = circumstances(p, step)
+  const { route, fields, samples, examples, inputs } = circumstances(p, step)
+  const [nth, selectRow] = React.useState(s.missingRow105 ?? 0)
+  const total = s.whole?.length || examples.length
+  const idx = Math.min(nth, Math.max(0, total - 1))
   const api = step.calls.length > 0,
     judge = route.judge
   const change = (part) => d.assume((old) => ({ ...old, [k]: { ...old[k], ...part } }))
   const first = route.rules?.[0]?.caption || '조치 필요'
   const next = route.otherCaption || '확인 완료'
-  if (!api && !judge) return null
+  if (!api && !judge && !inputs.length) return null
   return (
     <section className="predict98">
       <strong>{describe(f, k)}</strong>
+      {inputs.map((field) => (
+        <Value
+          key={field.id}
+          label={'시작 입력 · ' + field.label}
+          aria={step.no + ' 시작 입력 ' + field.label}
+          f={field}
+          value={v.inputs?.[field.id] ?? field.sample}
+          change={(x) => change({ inputs: { ...v.inputs, [field.id]: x } })}
+        />
+      ))}
       {s.skipped && <small>앞 작업의 결과가 0건이라 이 API를 호출하지 않아요.</small>}
       {api && !s.skipped && (
         <Select
@@ -44,6 +58,21 @@ function Settings({ k }) {
           ]}
         />
       )}
+      {api && (v.outcome || 'ok') === 'ok' && total > 1 && fields.some((f) => f.key) && (
+        <Select
+          label="가정할 행"
+          aria={step.no + ' 가정할 행'}
+          value={String(idx)}
+          change={(x) => selectRow(Number(x))}
+          sub={'총 ' + total + '건'}
+          options={Array.from({ length: total }, (_, i) => [String(i), String(i + 1) + '번째 결과'])}
+        />
+      )}
+      {s.missingRow105 != null && s.missingRow105 !== idx && (
+        <button type="button" className="jumpMissing105" onClick={() => selectRow(s.missingRow105)}>
+          {s.missingRow105 + 1}번째 결과의 빈 값 확인
+        </button>
+      )}
       {api &&
         !s.skipped &&
         (v.outcome || 'ok') === 'ok' &&
@@ -53,8 +82,19 @@ function Settings({ k }) {
             label={field.label + (field.unit ? ' (' + field.unit + ')' : '')}
             aria={step.no + ' ' + field.label}
             f={field}
-            value={v.fields?.[field.key] ?? samples[field.key]}
-            change={(value) => change({ fields: { ...v.fields, [field.key]: value } })}
+            value={
+              (field.key && idx
+                ? (v.rows105?.[idx]?.[field.key] ??
+                  (examples[idx] ? (examples[idx][field.key] ?? '') : samples[field.key]))
+                : v.fields?.[field.key]) ?? samples[field.key]
+            }
+            change={(value) =>
+              idx > 0 && field.key
+                ? change({
+                    rows105: { ...v.rows105, [idx]: { ...v.rows105?.[idx], [field.key]: value } },
+                  })
+                : change({ fields: { ...v.fields, [field.key]: value } })
+            }
           />
         ))}
       {judge && s.review && (
@@ -82,9 +122,10 @@ export function Preview98() {
   if (!trace) return null
   const settings = trace.order.filter((k) => {
     const t = p.byId.get(k)
-    return t.calls.length || t.node.route?.judge
+    return t.calls.length || t.node.route?.judge || circumstances(p, t).inputs.length
   })
   const a = d.changes
+  const tooMany = trace.order.some((k) => trace.jobs[k].whole?.length > 500)
   return (
     <Form
       title="경로 미리보기"
@@ -96,9 +137,10 @@ export function Preview98() {
           <Button
             primary
             icon={FlaskConical}
+            disabled={!!trace.block || tooMany}
             onClick={() => {
               d.close()
-              startScope('all', p.steps[0].key)
+              startScope('all', p.steps[0].key, '', undefined, handoff105(trace))
             }}
           >
             시험 실행
@@ -106,7 +148,11 @@ export function Preview98() {
         </>
       }
     >
-      <p className="small98">가정한 결과로 경로를 따라가요. API 호출이나 실행 기록은 남지 않아요.</p>
+      <p className="small98">
+        {tooMany
+          ? '시험 실행으로 이어가려면 결과를 500건 이하로 설정하세요.'
+          : '여기서 정한 응답을 시험 실행에 사용해요. 담당자 확인은 시험 중 직접 진행합니다.'}
+      </p>
       {j && !trace.order.includes(j.job.id) && (
         <NextPath from={j.job.id} label={j.no + ' 작업을 지나는 조건 보기'} />
       )}

@@ -18,11 +18,12 @@ import {
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { graphReachable } from '../../domain/graph/routing.js'
+import { Insert101 } from './Sheet101.jsx'
 
 export const distinct100 = (arr) => [...new Set(arr.filter(Boolean))]
 export const joined100 = (job) => distinct100(job.incoming.map((x) => x.from)).length > 1
 export function Outline100() {
-  const { p, f, id, j, free: a, select, trial, pop, narrow } = useFlow()
+  const { p, f, id, j, free: a, select, trial, pop, narrow, cardMode } = useFlow()
   const [query, search] = useState('')
   const [collapsed, collapse] = useState([])
   const rail = useRef(null)
@@ -180,6 +181,11 @@ export function Outline100() {
           <p className="railEmpty100">검색 결과가 없어요.</p>
         )}
       </div>
+      {a.editable && cardMode && !narrow && !!f.jobs.length && !a.multi && !a.pending && (
+        <div className="railEntry102 inputHost102">
+          <Insert101 mode="rail" />
+        </div>
+      )}
       {a.editable && (
         <div className="railTail100">
           <button

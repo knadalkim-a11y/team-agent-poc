@@ -11,7 +11,16 @@ import { graphChecks, newId } from '../graph/actions.js'
 
 export const criterionSections = { path: '실행 경로', data: '데이터 전달', human: '담당자 확인' }
 const copy = (value) => structuredClone(value)
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Stored object keys may be ordered differently after a round trip.
+const canonical = (_, v) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.keys(v)
+          .sort()
+          .map((k) => [k, v[k]]),
+      )
+    : v
+const same = (a, b) => JSON.stringify(a, canonical) === JSON.stringify(b, canonical)
 const error = (msg) => {
   throw Error(msg)
 }
@@ -100,6 +109,16 @@ function proof(s, t, approved) {
     judge: !!s.node.route?.judge,
     checks: graphChecks(s.node).map((v) => [v.id, v.name || v.title || v.label || '']),
     review: s.node.review_source || null,
+    reviewOptions: {
+      guide: s.node.confirmation_notes || '',
+      draft: !!s.node.review_draft,
+      hidden: !!s.node.review_hidden,
+      caption: s.node.review_caption || '',
+      input: s.node.context_input || null,
+      basis: (s.node.confirmation_items || [])
+        .filter((c) => c.basis?.length || c.basis?.field)
+        .map((c) => ({ id: c.id, sources: Array.isArray(c.basis) ? c.basis : [c.basis] })),
+    },
   }
 }
 function response(s, c) {
@@ -572,6 +591,13 @@ function compareClaims(p, spec) {
           '담당자가 확인할 항목이 달라졌습니다.',
           old.checks.map((x) => x[1]).join(' · ') || '항목 없음',
           now.checks.map((x) => x[1]).join(' · ') || '항목 없음',
+        )
+      if (old.reviewOptions && !same(now.reviewOptions, old.reviewOptions))
+        return conflict(
+          row.key,
+          '담당자 안내나 확인 항목에 연결한 값이 바뀌었습니다.',
+          old.name + ' · 저장한 확인 설정',
+          s.title + ' · 변경된 확인 설정',
         )
       if (now.judge !== old.judge || !same(now.review, old.review) || old.decision !== now.decision)
         return conflict(

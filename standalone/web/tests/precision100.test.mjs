@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { filterSample100, testRead } from '../src/features/builder/testRead.js'
+import { filterSample100, registrationTrial, testRead } from '../src/features/builder/testRead.js'
 import { contextChoices, pathIssues, receivesResult100, graph } from '../src/domain/graph/editor.js'
 import { geometry100, overlaps, placeLines100 } from '../src/features/canvas100/geometry100.js'
 import { visibleInput, runTarget } from '../src/domain/fields.js'
@@ -387,4 +387,37 @@ test('Reviewing a completed upload uses the server receipt, new runs still need 
   )
   run.jobs.check.status = 'pending'
   assert.equal(restoreWhole(p, run).waiting, false)
+})
+
+test('A saved HTTP receipt only primes the same, direct, in-memory lookup', () => {
+  const operation = { ...op, http101: true, local: false }
+  const link = { ...state(), outputs: ['state', 'eqId'] }
+  const seed = {
+    id: operation.id,
+    version: operation.version,
+    args: { device: 'EQ-0007' },
+    rows: [{ ...row('정상'), extra: 'not chosen' }, row('이상')],
+  }
+  const get = (changes) =>
+    registrationTrial({ seed, op: operation, link, trial: seed.args, lookup: () => null, ...changes })
+  const result = get()
+  assert.equal(result.count, 2)
+  assert.equal(result.fromRegistration, true)
+  assert.deepEqual(result.items[0].row, { state: '정상', eqId: 'EQ-0007' })
+  assert.ok(!JSON.stringify(result).includes('not chosen'))
+  assert.equal(
+    filterSample100(
+      result,
+      { ...link, filters: [{ field: 'state', op: 'eq', value: '이상' }] },
+      () => null,
+      seed.args,
+    ).count,
+    1,
+  )
+  assert.equal(get({ trial: { device: 'EQ-0001' } }), null)
+  assert.equal(get({ op: { ...operation, version: operation.version + 1 } }), null)
+  assert.equal(get({ op: { ...operation, id: 'other' } }), null)
+  assert.equal(get({ link: { ...link, inputs: { device: { constant: 'EQ-0007' } } } }), null)
+  assert.equal(get({ link: { ...link, inputs: { device: { input: 'other', shared: true } } } }), null)
+  assert.equal(get({ seed: { ...seed, args: { ...seed.args, optional: 1 } } }), null)
 })

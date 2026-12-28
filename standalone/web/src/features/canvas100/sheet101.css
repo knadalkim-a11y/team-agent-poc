@@ -1,0 +1,1436 @@
+/* One native scroll surface. All stages and task rows share the same grid;
+   the measured gutter is reserved exclusively for React Flow connections. */
+.workspace86.edition94 .desk79 .board79:has(.sheet101) {
+  container: board sheetPane101 / inline-size;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--p101);
+}
+.workspace86.edition94 .desk79 .board79 .canvas79.sheet101 {
+  --cols101: minmax(0, 1.07fr) minmax(0, 1.05fr) minmax(151px, 0.88fr);
+  --inset101: clamp(8px, 1.27cqw, 16px);
+  --ordinary101: #7288a8;
+  --branch101: #4975c7;
+  --except101: #b88344;
+  background: var(--p101);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  position: relative;
+  flex: 1 1 0;
+  cursor: auto;
+  color: var(--txt101);
+  isolation: isolate;
+  scroll-padding-top: 60px;
+  scroll-padding-bottom: 38px;
+}
+:root[data-theme='dark'] .workspace86.edition94 .desk79 .board79 .canvas79.sheet101 {
+  --ordinary101: #91a9c8;
+  --branch101: #80a8fa;
+  --except101: #e5ac65;
+}
+.workspace86.edition94 .desk79 .board79 .canvas79.sheet101.compact101 {
+  --cols101: minmax(0, 1fr) minmax(0, 1fr) minmax(112px, 0.84fr);
+  --inset101: 7px;
+}
+.workspace86 .desk79 .sheet101 .react-flow {
+  position: relative;
+  isolation: isolate;
+}
+.workspace86 .desk79 .sheet101 .react-flow__node {
+  border: none;
+  outline: none;
+  box-sizing: border-box;
+  background: transparent;
+  cursor: default;
+  font: inherit;
+  color: inherit;
+  pointer-events: all;
+}
+.workspace86 .desk79 .sheet101 .react-flow__node:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--act101);
+}
+.workspace86 .desk79 .sheet101 .react-flow__pane,
+.workspace86 .desk79 .sheet101 .react-flow__viewport {
+  cursor: default;
+  touch-action: pan-y;
+}
+.workspace86 .desk79 .sheet101 .react-flow__edges {
+  overflow: visible;
+  pointer-events: none;
+}
+.sheetBody101 {
+  position: relative;
+  background: linear-gradient(90deg, var(--p101) calc(100% - var(--lanes101)), var(--fog101) 0);
+  border-bottom: 1px solid var(--stroke101);
+}
+.colHeads101,
+.sheetRow101 {
+  display: grid;
+  grid-template-columns: var(--cols101);
+  align-items: stretch;
+}
+.colHeads101 {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 36px;
+  color: var(--quiet101);
+  font-weight: 565;
+  letter-spacing: -0.02em;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  background: var(--fog101);
+  padding-right: var(--lanes101);
+  box-shadow: 0 1px var(--stroke101);
+}
+.colHeads101 > span {
+  padding-inline: var(--inset101);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.colHeads101 > span:first-child {
+  padding-left: 14px;
+}
+.colHeads101 i,
+.footSheet101 i {
+  font-style: normal;
+}
+.colHeads101 > span + span {
+  box-shadow: inset 1px 0 var(--rule101);
+}
+.sheetRow101,
+.section101 {
+  box-sizing: border-box;
+  width: 100%;
+  position: relative;
+  font-size: 0.9rem;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  color: var(--txt101);
+}
+.sheetRow101 {
+  grid-template-rows: minmax(0, 1fr);
+  box-shadow:
+    inset 0 -1px var(--stroke101),
+    inset -1px 0 var(--stroke101);
+  cursor: pointer;
+  background: var(--p101);
+  transition: background-color 0.14s ease;
+}
+.sheetRow101:hover {
+  background: var(--fog101);
+}
+.sheetRow101.selected101,
+.sheetRow101.traced101 {
+  background: var(--tint101);
+}
+.sheetRow101.selected101 {
+  box-shadow:
+    inset 3px 0 var(--act101),
+    inset 0 -1px var(--stroke101),
+    inset -1px 0 var(--stroke101);
+}
+.sheetRow101.current101,
+.sheetRow101[data-state93='running'] {
+  background: var(--mint101);
+  box-shadow:
+    inset 3px 0 var(--green101),
+    inset 0 -1px var(--stroke101);
+}
+.sheetRow101.muted101 {
+  color: var(--quiet101);
+  filter: saturate(0.5);
+  opacity: 0.7;
+}
+.sheetRow101.muted101:hover {
+  opacity: 1;
+}
+.sheetRow101 > div:not(.react-flow__handle),
+.sheetRow101
+  :is(
+    .titleStack101,
+    .apiCell101,
+    .apiPick101,
+    .apiTitle101,
+    .withPerson101,
+    .inlineTitle101,
+    .pathPart101
+  ) {
+  min-width: 0;
+}
+.edition94 :is(.sheet101, .moving101, .lineTools101, .footSheet101, .footCanvas100) button {
+  cursor: pointer;
+  line-height: 1.35;
+  transition:
+    color 0.14s,
+    background 0.14s;
+}
+.edition94
+  :is(.sheet101, .moving101, .lineTools101, .footSheet101, .footCanvas100)
+  :is(button, input, select):focus-visible {
+  outline: 2px solid var(--act101);
+  outline-offset: 1px;
+  border-radius: 5px;
+}
+.edition94 :is(.sheet101, .moving101, .lineTools101, .footSheet101) button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.edition94
+  .sheet101
+  :is(
+    .who101,
+    .order101,
+    .inlineTitle101,
+    .subline101,
+    .apiCell101,
+    .apiTitle101,
+    .withPerson101,
+    .addApi101,
+    .apiPick101,
+    .pathPart101,
+    .pathPick101,
+    .pathPick101 b,
+    .section101,
+    .playCell101,
+    .addSection101,
+    .collapsedApi101,
+    .rename101,
+    .human101,
+    .runState101
+  ) {
+  display: flex;
+  align-items: center;
+}
+.edition94 .sheet101 .section101 {
+  gap: 8px;
+  box-shadow: inset 0 -1px var(--stroke101);
+  padding: 5px 10px;
+  background: linear-gradient(90deg, var(--wash101) calc(100% - var(--lanes101) + 10px), transparent 0);
+  width: 100%;
+  font-size: 0.89rem;
+  padding-right: max(12px, var(--lanes101));
+  pointer-events: none;
+}
+.edition94 .sheet101 .section101 > * {
+  pointer-events: auto;
+}
+.edition94 .sheet101 .section101 button {
+  min-height: 28px;
+  color: var(--detail101);
+}
+.edition94 .sheet101 .section101 button:hover {
+  color: var(--act101);
+}
+.edition94 .sheet101 .collapse101 {
+  width: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.edition94 .sheet101 .sectionTitle101 {
+  font-weight: 675;
+  text-align: left;
+  min-width: 0;
+  font-size: 0.93rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edition94 .sheet101 .stageNo101 {
+  font-size: 0.79rem;
+  color: var(--act101);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.edition94 .sheet101 .section101 small {
+  color: var(--quiet101);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  font-weight: 460;
+}
+.edition94 .sheet101 .section101 > i,
+.lineTools101 > i,
+.footSheet101 > i {
+  margin-left: auto;
+}
+.edition94 .sheet101 .addSection101 {
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 0.81rem;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-weight: 540;
+}
+.edition94 .sheet101 .addSection101:hover {
+  background-color: var(--ice101);
+}
+.sheet101 .who101 {
+  position: relative;
+  gap: 7px;
+  padding: 10px var(--inset101);
+  border-right: 1px solid var(--rule101);
+  grid-column: 1;
+  min-width: 0;
+}
+.sheet101.editable101 .who101 {
+  padding-left: 5px;
+}
+.sheet101 .order101 {
+  gap: 3px;
+  flex: none;
+  min-width: 27px;
+  justify-content: center;
+  font-feature-settings: 'tnum';
+  font-size: 0.83rem;
+  color: var(--quiet101);
+  font-weight: 620;
+}
+.sheet101 .order101 > span {
+  font-variant-numeric: tabular-nums;
+}
+.sheet101 .selected101 .order101 > span,
+.sheet101 .selected101 .jobTitle101 {
+  color: var(--act101);
+}
+.edition94 .sheet101 .grip101 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--quiet101);
+  cursor: grab;
+  min-width: 19px;
+  padding: 0;
+  height: 33px;
+  border-radius: 5px;
+}
+.edition94 .sheet101 .grip101:hover {
+  background: var(--ice101);
+  color: var(--act101);
+}
+.sheet101 .titleStack101 {
+  flex: 1;
+}
+.sheet101 .inlineTitle101 {
+  gap: 4px;
+  position: relative;
+}
+.edition94 .sheet101 .jobTitle101 {
+  text-align: left;
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.36;
+  letter-spacing: -0.035em;
+  font-size: 0.94rem;
+  font-weight: 635;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+  max-height: 2.72em;
+}
+.edition94 .sheet101 .jobTitle101:hover {
+  color: var(--act101);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edition94 .sheet101 .pencil101 {
+  color: var(--quiet101);
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  min-height: 22px;
+  border-radius: 5px;
+}
+.edition94 .sheet101 .sheetRow101:not(.selected101):not(:hover):not(:focus-within) .pencil101 {
+  opacity: 0;
+}
+.edition94 .sheet101 .pencil101:hover {
+  color: var(--act101);
+  background: var(--ice101);
+}
+.edition94 .sheet101 .subline101 {
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  line-height: 1.35;
+  font-size: 0.76rem;
+  max-height: 42px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.edition94 .sheet101 .subline101:empty {
+  display: none;
+}
+.edition94 .sheet101 .subline101 > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 545;
+  font-size: inherit;
+  color: var(--quiet101);
+  min-height: 18px;
+  line-height: 1.4;
+  text-align: left;
+}
+.edition94 .sheet101 .subline101 :is(.forkBadge101, .joinTag101) {
+  color: var(--act101);
+}
+.edition94 .sheet101 .subline101 button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edition94 .sheet101 .subline101 :is(.joinTag101, .runState101) {
+  color: var(--green101);
+}
+.edition94 .sheet101 .subline101 .warn101 {
+  color: var(--rust101);
+}
+.edition94 .sheet101 .subline101 svg {
+  flex: none;
+}
+.edition94 .sheet101 .rename101 {
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.edition94 .sheet101 .rename101 input {
+  border: 1px solid var(--act101);
+  padding: 6px 7px;
+  font: inherit;
+  color: var(--txt101);
+  background: var(--p101);
+  border-radius: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.edition94 .sheet101 .rename101 button {
+  color: var(--act101);
+  display: grid;
+  place-items: center;
+}
+.edition94 .sheet101 .renaming101 .playTask101 {
+  display: none;
+}
+.edition94 .sheet101 .how101 {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px solid var(--rule101);
+  gap: 0;
+  padding: 8px var(--inset101);
+}
+.edition94 .sheet101 .apiCell101 {
+  gap: 3px;
+  min-height: 35px;
+  max-height: 35px;
+  overflow: hidden;
+}
+.edition94 .sheet101 .apiCell101.showInfo101 {
+  height: 52px;
+  max-height: 52px;
+}
+.edition94 .sheet101 .apiCell101 + .apiCell101 {
+  border-top: 1px dashed var(--stroke101);
+}
+.edition94 .sheet101 .apiPick101 {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  text-align: left;
+  padding: 3px 2px;
+  gap: 3px;
+  line-height: 1.35;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.edition94 .sheet101 .apiPick101:hover,
+.edition94 .sheet101 .apiCell101.inspected101 .apiPick101 {
+  background: var(--ice101);
+}
+.edition94 .sheet101 .apiTitle101 {
+  width: 100%;
+  gap: 6px;
+  color: var(--txt101);
+  font-weight: 590;
+  font-size: 0.87rem;
+  line-height: 1.38;
+}
+.edition94 .sheet101 .apiTitle101 b {
+  font-size: 0.75rem;
+  font-weight: 730;
+  letter-spacing: 0;
+  color: var(--act101);
+}
+.edition94 .sheet101 .apiTitle101 b[data-method='GET'] {
+  color: var(--green101);
+}
+.edition94 .sheet101 .apiTitle101 svg {
+  color: var(--act101);
+  flex: none;
+}
+.edition94 .sheet101 :is(.apiTitle101 > span, .apiPick101 small, .pathPick101 span) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edition94 .sheet101 .apiPick101 small {
+  font-size: 0.77rem;
+  color: var(--quiet101);
+  line-height: 1.4;
+}
+.edition94 .sheet101 .apiPick101 small.given101 {
+  color: var(--act101);
+}
+.edition94 .sheet101 .apiPick101 small.received101 {
+  color: var(--green101);
+}
+.edition94 .sheet101 :is(.withPerson101, .collapsedApi101) {
+  gap: 6px;
+  min-height: 30px;
+  font-size: 0.88rem;
+  color: var(--detail101);
+  font-weight: 525;
+  text-align: left;
+}
+.edition94 .sheet101 :is(.withPerson101, .collapsedApi101) svg {
+  flex: none;
+}
+.edition94 .sheet101 .addApi101 {
+  font-size: 0.79rem;
+  gap: 2px;
+  color: var(--act101);
+  min-height: 23px;
+  width: max-content;
+  font-weight: 555;
+}
+.edition94 .sheet101 :is(.withPerson101, .collapsedApi101, .addApi101):hover {
+  color: var(--act101);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edition94 .desk79 .sheet101 .playCell101 {
+  flex: none;
+  justify-content: center;
+  margin-left: auto;
+  position: static;
+}
+.edition94 .desk79 .board79 .sheet101 .playCell101 button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  transform: none;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--stroke101);
+  box-shadow: 0 1px 2px #1a356008;
+  border-radius: 7px;
+  background: var(--p101);
+  color: var(--act101);
+  gap: 4px;
+  opacity: 1;
+  margin: 0;
+}
+.edition94 .desk79 .board79 .sheet101 .apiCell101 .playCell101 button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  width: 25px;
+  min-width: 25px;
+}
+.edition94 .desk79 .board79 .sheet101 .playCell101 button svg {
+  fill: none;
+  flex: none;
+}
+.edition94 .desk79 .board79 .sheet101 .playCell101 button:disabled {
+  opacity: 0.4;
+}
+.edition94 .desk79 .board79 .sheet101 .playCell101 button:not(:disabled):hover {
+  color: white;
+  background: #2358d1;
+  border-color: #2358d1;
+}
+.edition94 .desk79 .board79 .sheet101 .playCell101 button:not(:disabled):hover svg {
+  fill: currentColor;
+}
+.edition94 .desk79 .board79 .sheet101 .stageGo101 {
+  margin-left: 0;
+}
+.edition94 .desk79 .board79 .sheet101 .stageGo101 button {
+  width: auto;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.edition94 .desk79 .board79 .sheet101 .stageGo101 button.play81:after {
+  content: '단계 시험';
+}
+.edition94 .sheet101 .next101 {
+  position: relative;
+  align-self: start;
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  padding: 0 9px 0 6px;
+}
+.edition94 .sheet101 .pathPart101 {
+  height: var(--step101);
+  justify-content: stretch;
+}
+.edition94 .sheet101 .pathPick101 {
+  gap: 5px;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  height: calc(var(--step101) - 1px);
+  padding: 0 4px 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.81rem;
+  line-height: 1.4;
+  color: var(--detail101);
+  border-radius: 6px;
+  letter-spacing: -0.025em;
+}
+.edition94 .sheet101 .pathPick101 > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wire101);
+  flex: none;
+}
+.edition94 .sheet101 .pathPick101 > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 520;
+  text-align: left;
+  display: -webkit-box;
+  white-space: normal;
+  line-height: 1.16;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.edition94 .sheet101 .pathPick101 > b {
+  gap: 0;
+  font-weight: 660;
+  font-size: 0.81rem;
+  color: var(--act101);
+  flex: none;
+}
+.edition94 .sheet101 .pathPick101.ending101 {
+  color: var(--quiet101);
+}
+.edition94 .sheet101 .pathPick101.ending101 b {
+  font-size: 0.76rem;
+  font-weight: 510;
+  color: var(--quiet101);
+}
+.edition94 .sheet101 .pathPick101.exception101 span {
+  color: var(--rust101);
+}
+.edition94 .sheet101 .pathPick101:hover,
+.edition94 .sheet101 .pathPick101:focus-visible {
+  background: var(--ice101);
+  color: var(--act101);
+}
+.edition94 .sheet101 .pathOn101 {
+  background: var(--mint101);
+  color: var(--green101);
+}
+.edition94 .sheet101 :is(.ordinary101, .condition101, .exception101, .inkLine101) {
+  --wire101: var(--ordinary101);
+}
+.edition94 .sheet101 .condition101 {
+  --wire101: var(--branch101);
+}
+.edition94 .sheet101 .exception101 {
+  --wire101: var(--except101);
+}
+.sheet101 .inkLine101 {
+  pointer-events: none;
+}
+.sheet101 .inkLine101 path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sheet101 .cutLine101 {
+  stroke: var(--fog101);
+  stroke-width: 5.7;
+}
+.sheet101 .inkLine101 :is(.visibleLine101, .tip101) {
+  stroke: var(--wire101);
+  stroke-width: 1.7;
+}
+.sheet101 .inkLine101.exception101 .visibleLine101 {
+  stroke-dasharray: 4 3;
+}
+.sheet101 .inkLine101 .wireHit101 {
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.sheet101 .inkLine101:is(:hover, .active101, .flowing101) :is(.visibleLine101, .tip101) {
+  stroke: var(--act101);
+  stroke-width: 2.1;
+}
+.sheet101 .inkLine101.flowing101 :is(.visibleLine101, .tip101) {
+  stroke: var(--green101);
+  stroke-width: 2.25;
+}
+.sheet101 .inkLine101.faint101 {
+  opacity: 0.35;
+}
+.sheet101 .inkLine101.faint101:hover {
+  opacity: 1;
+}
+.edition94 .sheet101 .react-flow__handle {
+  box-sizing: border-box;
+  z-index: 5;
+  border-radius: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+.edition94 .sheet101 .land101 {
+  width: 5px;
+  height: 5px;
+  min-width: 5px;
+  min-height: 5px;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.edition94 .sheet101 .outDot101 {
+  width: 7px;
+  height: 7px;
+  min-width: 6px;
+  min-height: 6px;
+  background: var(--ordinary101);
+  border: 1px solid var(--p101);
+  pointer-events: none;
+}
+.edition94 .sheet101 .stopDot101 {
+  visibility: hidden;
+}
+.edition94 .sheet101.editable101 .outDot101 {
+  visibility: visible;
+  width: 10px;
+  height: 10px;
+  background: var(--p101);
+  border: 2px solid var(--act101);
+  cursor: crosshair;
+  pointer-events: all;
+  touch-action: none;
+}
+.edition94 .sheet101.editable101 .outDot101::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.edition94 .sheet101.editable101 .outDot101:is(:hover, .connectingfrom) {
+  background: var(--act101);
+  box-shadow: 0 0 0 5px var(--ice101);
+}
+.edition94 .sheet101.editable101 .entryDot101 {
+  left: 7px;
+  right: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  visibility: hidden;
+}
+.edition94 .sheet101.editable101.linking101 .destination101 .entryDot101 {
+  visibility: visible;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--green101);
+  background: var(--p101);
+  pointer-events: all;
+}
+.edition94 .sheet101.linking101 .destination101 {
+  box-shadow: inset 0 0 0 1.5px var(--green101);
+  cursor: crosshair;
+}
+.edition94 .sheet101.linking101 .destination101 * {
+  cursor: crosshair;
+}
+.edition94 .sheet101.linking101 .denied101 {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.edition94 .sheet101 .targetLabel101 {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  border: 1px solid var(--stroke101);
+  background: var(--p101);
+  color: var(--green101);
+  font-size: 0.8rem;
+  font-weight: 620;
+  border-radius: 6px;
+  padding: 5px 10px;
+  pointer-events: none;
+}
+.edition94 .sheet101 .denied101 .targetLabel101 {
+  color: var(--bad101);
+}
+.edition94 .sheet101 .batch101 {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--quiet101);
+  background: var(--p101);
+}
+.edition94 .sheet101 .batch101[aria-checked='true'] {
+  background: var(--act101);
+  color: var(--p101);
+  border-color: var(--act101);
+}
+.edition94 .sheet101 .sheetRow101.drop101 {
+  box-shadow:
+    inset 0 2px 0 var(--act101),
+    inset 0 0 0 1px var(--act101);
+  background: var(--ice101);
+}
+.edition94 .sheet101 .sheetRow101.source101 {
+  opacity: 0.55;
+}
+
+/* React Flow disables node hit testing on nodes without a drag or select handler.
+   Child controls and drag grips, not the full row, own interaction here. */
+.edition94
+  .desk79
+  .sheet101
+  .react-flow__node:is(.react-flow__node-job101, .react-flow__node-section101) {
+  pointer-events: auto !important;
+}
+.edition94 .desk79 .sheet101 .react-flow__node.react-flow__node-section101 {
+  pointer-events: none !important;
+}
+.edition94 .desk79 .sheet101 .react-flow__node-section101 .section101 > * {
+  pointer-events: auto;
+}
+.edition94 .desk79 .sheet101 .react-flow__edges .react-flow__edge {
+  pointer-events: none;
+}
+.edition94 .desk79 .sheet101 .react-flow__edges .wireHit101 {
+  pointer-events: stroke;
+}
+.edition94 .desk79 .board79:has(.sheet101) > .pane79 {
+  padding-inline: 12px;
+  gap: 6px;
+  min-width: 0;
+}
+.edition94 .desk79 .board79:has(.sheet101) > .pane79 h2 {
+  font-size: 0.95rem;
+}
+.edition94 .desk79 .board79 :is(.lineTools101, .moving101, .footSheet101) {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  padding: 7px 12px;
+  background: var(--p101);
+  color: var(--detail101);
+  font-size: 0.84rem;
+  border-bottom: 1px solid var(--stroke101);
+  min-width: 0;
+  overflow: auto;
+}
+.edition94 .desk79 .board79 .lineTools101 {
+  min-height: 48px;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.edition94 .desk79 .board79 :is(.lineTools101, .moving101, .insert101, .footSheet101) button:not(.b79),
+.edition94 .desk79 .footCanvas100 .layoutButton101 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-height: 31px;
+  white-space: nowrap;
+  padding: 6px 9px;
+  color: var(--detail101);
+  font-size: 0.84rem;
+  letter-spacing: -0.02em;
+  font-weight: 555;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.edition94
+  .desk79
+  .board79
+  :is(.lineTools101, .moving101, .insert101, .footSheet101)
+  button:not(.b79, .primary101):not(:disabled):hover,
+.edition94 .desk79 .footCanvas100 .layoutButton101:hover {
+  color: var(--act101);
+  background-color: var(--ice101);
+}
+.edition94 .desk79 .board79 :is(.lineTools101, .moving101) button.primary101 {
+  background: var(--ice101);
+  color: var(--act101);
+  border-color: color-mix(in srgb, var(--act101) 13%, var(--p101));
+}
+.edition94 .desk79 .board79 :is(.lineTools101, .moving101) button.primary101:hover {
+  color: white;
+  background: #2759cc;
+}
+.edition94 .desk79 .board79 .footSheet101 {
+  border: 0;
+  border-top: 1px solid var(--stroke101);
+  gap: 7px;
+  min-height: 41px;
+  padding: 4px 10px;
+  color: var(--quiet101);
+  font-size: 0.79rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.edition94 .desk79 .board79 .footSheet101 :is(button.b79, button.layoutButton101, button.sheetInfo101) {
+  font-size: 0.8rem;
+  min-height: 29px;
+  padding: 3px 6px;
+}
+.edition94 .desk79 .board79 .footSheet101 :is(.count92, .sheetInfo101) {
+  margin: 0;
+}
+.edition94 .desk79 .board79 .footSheet101 .notice101 {
+  white-space: normal;
+  font-size: 0.81rem;
+  max-height: 60px;
+  line-height: 1.4;
+  overflow-y: auto;
+  padding: 3px;
+  color: var(--act101);
+  font-weight: 540;
+}
+.edition94 .desk79 .board79 .moving101 {
+  display: block;
+  padding: 8px 14px;
+  background: var(--tint101);
+  max-height: 35%;
+  line-height: 1.6;
+}
+.edition94 .desk79 .board79 .moving101 .moveHead101,
+.delta101 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edition94 .desk79 .board79 .moveHead101 > b {
+  color: var(--txt101);
+  font-size: 0.89rem;
+  margin-right: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edition94 .desk79 .board79 .moveHead101 button {
+  border-color: var(--stroke101);
+  background: var(--p101);
+}
+.edition94 .desk79 .board79 .moving101 p {
+  margin: 8px 0 3px;
+}
+.delta101 {
+  margin-top: 7px;
+  justify-content: space-between;
+}
+.delta101 > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+}
+.delta101 small {
+  font-size: 0.79rem;
+  color: var(--quiet101);
+}
+.delta101 b {
+  font-weight: 625;
+  color: var(--act101);
+}
+.rowError101 {
+  color: var(--bad101);
+  font-size: 0.85rem;
+  padding-block: 6px;
+  line-height: 1.55;
+}
+.edition94 .desk79 :is(.sheet101, .inputHost102) .insert101 {
+  color: var(--detail101);
+  padding: 13px 14px 22px;
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+.edition94 .desk79 :is(.sheet101, .inputHost102) .insert101.onboard101 {
+  max-width: 645px;
+  margin: 0 auto;
+  padding: clamp(36px, 8vh, 95px) clamp(18px, 4cqw, 46px) 28px;
+  color: var(--txt101);
+}
+.edition94 :is(.sheet101, .inputHost102) .starterLabel101 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--act101);
+}
+.edition94 :is(.sheet101, .inputHost102) .starterLabel101 h3 {
+  font-size: 1.18rem;
+  font-weight: 670;
+  color: var(--txt101);
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+.edition94 :is(.sheet101, .inputHost102) .onboard101 > p {
+  margin: 10px 0 27px;
+  line-height: 1.65;
+  font-size: 0.93rem;
+  color: var(--detail101);
+}
+.edition94 :is(.sheet101, .inputHost102) .firstName101 {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 620;
+  color: var(--detail101);
+  margin: 0 0 16px;
+}
+.edition94 :is(.sheet101, .inputHost102) .firstName101 input,
+.edition94 :is(.sheet101, .inputHost102) .entryStage101 input,
+.edition94 :is(.sheet101, .inputHost102) .addRow101 input,
+.edition94 :is(.sheet101, .inputHost102) .tailChoice101 select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  color: var(--txt101);
+  background: var(--p101);
+  border: none;
+  outline: 0;
+  padding: 8px 4px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  font-weight: 455;
+}
+.edition94 :is(.sheet101, .inputHost102) .firstName101 input {
+  border-radius: 8px;
+  border: 1px solid var(--stroke101);
+  padding: 11px 13px;
+  font-size: 0.98rem;
+  font-weight: 530;
+  margin-top: 7px;
+}
+.edition94 :is(.sheet101, .inputHost102) :is(.addRow101, .entryStage101, .tailChoice101) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  border: 1px solid var(--stroke101);
+  border-radius: 8px;
+  min-width: 0;
+  padding: 4px 6px 4px 10px;
+  color: var(--quiet101);
+  background: var(--p101);
+  margin: 0;
+}
+.edition94 :is(.sheet101, .inputHost102) .entryStage101,
+.edition94 :is(.sheet101, .inputHost102) .tailChoice101 {
+  background: var(--fog101);
+  margin-bottom: 9px;
+  color: var(--act101);
+  font-size: 0.83rem;
+}
+.edition94 :is(.sheet101, .inputHost102) :is(.entryStage101 input, .tailChoice101 select) {
+  background: transparent;
+  flex: 1;
+}
+.edition94 :is(.sheet101, .inputHost102) .tailChoice101 select {
+  font-size: 0.84rem;
+  color: var(--detail101);
+  appearance: auto;
+}
+.edition94
+  :is(.sheet101, .inputHost102)
+  .insert101
+  :is(.addRow101, .entryStage101, .tailChoice101):focus-within,
+.edition94 :is(.sheet101, .inputHost102) .firstName101 input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--act101) 10%, transparent);
+  border-color: var(--act101);
+}
+.edition94 :is(.sheet101, .inputHost102) .insert101 .addRow101 > svg,
+.edition94 :is(.sheet101, .inputHost102) .insert101 .entryStage101 > svg {
+  flex: none;
+}
+.edition94 .desk79 .board79 .insert101 .addRow101 button.newLine101 {
+  color: var(--act101);
+  background: var(--ice101);
+  font-size: 0.86rem;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+.edition94 .desk79 .board79 .insert101 .addRow101 button.newLine101:enabled:hover {
+  color: #fff;
+  background: #2257cb;
+}
+.edition94 .desk79 .board79 .insert101 .addRow101 button.newLine101:disabled {
+  color: var(--quiet101);
+  background: var(--fog101);
+  opacity: 0.92;
+}
+.edition94 :is(.sheet101, .inputHost102) .entryHint101 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--quiet101);
+  font-size: 0.8rem;
+  margin-top: 6px;
+}
+.edition94 :is(.sheet101, .inputHost102) .entryHint101 > span {
+  margin-left: auto;
+  padding-right: 4px;
+}
+.edition94 .desk79 .board79 .insert101 .entryHint101 button {
+  padding: 4px 7px;
+  font-size: 0.8rem;
+}
+.edition94 :is(.sheet101, .inputHost102) .pasteRows101 {
+  flex: 1;
+  padding: 10px 4px;
+}
+.pasteRows101 ol {
+  list-style: decimal;
+  padding-inline-start: 22px;
+  color: var(--detail101);
+}
+.edition94 .sheet101 .connect101 {
+  position: sticky;
+  bottom: 12px;
+  z-index: 30;
+  background: var(--txt101);
+  color: var(--p101);
+  font-size: 0.88rem;
+  margin: 0 auto;
+  padding: 9px 15px;
+  border-radius: 8px;
+  width: max-content;
+  box-shadow: 0 5px 22px #09182e15;
+  pointer-events: none;
+}
+.edition94 .freePanel100 :is(.splitGroup101, .mergeGroup101) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  padding: 14px;
+  background: var(--fog101);
+  border: 1px solid var(--stroke101);
+  border-radius: 10px;
+  color: var(--detail101);
+  line-height: 1.5;
+  font-size: 0.87rem;
+}
+.edition94 .freePanel100 :is(.splitGroup101, .mergeGroup101) > strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.92rem;
+  color: var(--txt101);
+  font-weight: 640;
+}
+.edition94 .freePanel100 .splitGroup101 > strong svg {
+  color: var(--act101);
+}
+.edition94 .freePanel100 .mergeGroup101 > strong svg {
+  color: var(--green101);
+}
+.edition94 .freePanel100 .skipLine101 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 0.89rem;
+}
+.edition94 .freePanel100 .skipLine101 input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--act101);
+  appearance: auto;
+}
+.edition94 .freePanel100 .pairFields101 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  min-width: 0;
+}
+.edition94 .freePanel100 .forkTip101 {
+  font-size: 0.86rem;
+  color: var(--detail101);
+  line-height: 1.6;
+}
+@container sheetPane101 (max-width:730px) {
+  .edition94 .desk79 .board79 .lineTools101 .optional101,
+  .edition94 .sheet101 .section101 small,
+  .footExtra101 {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .lineTools101 {
+    gap: 1px;
+    padding-inline: 8px;
+  }
+  .edition94 .desk79 .board79 .lineTools101 button:not(.b79) {
+    padding-inline: 7px;
+    font-size: 0.81rem;
+  }
+  .edition94 .sheet101 .who101 {
+    gap: 5px;
+  }
+  .edition94 .sheet101 .order101 {
+    gap: 1px;
+    min-width: 20px;
+  }
+  .edition94 .sheet101 .apiTitle101 {
+    font-size: 0.83rem;
+    gap: 4px;
+  }
+  .edition94 .sheet101 .jobTitle101 {
+    font-size: 0.89rem;
+  }
+  .edition94 .sheet101 .pathPick101 {
+    font-size: 0.79rem;
+    padding-left: 2px;
+    gap: 3px;
+  }
+  .edition94 .desk79 .board79 .sheet101 .playCell101 button {
+    width: 25px;
+    min-width: 25px;
+    height: 26px;
+    min-height: 25px;
+  }
+  .edition94 .desk79 .board79 .sheet101 .stageGo101 button {
+    width: auto;
+  }
+  .edition94 .desk79 .board79 .sheet101 .stageGo101 button.play81:after {
+    content: '시험';
+  }
+  .edition94 .sheet101 .pencil101 {
+    position: absolute;
+    top: -20px;
+    right: 0;
+    background: var(--p101);
+  }
+  .edition94 .sheet101 .pathPick101 > b {
+    font-size: 0.78rem;
+  }
+  .edition94 .desk79 .board79 .footSheet101 > button span {
+    white-space: nowrap;
+  }
+  .edition94 .desk79 .board79:has(.sheet101) > .pane79 h2 {
+    font-size: 0.88rem;
+    flex-shrink: 1;
+  }
+  .edition94 .desk79 .board79:has(.sheet101) > .pane79 {
+    padding-inline: 9px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+}
+@container sheetPane101 (max-width:644px) {
+  .edition94 .desk79 .board79 .lineTools101 {
+    overflow-x: auto;
+    padding: 6px 5px;
+    gap: 3px;
+  }
+  .edition94 .desk79 .board79 .lineTools101 button:not(.b79) {
+    padding-inline: 6px;
+    font-size: 0.8rem;
+  }
+  .edition94 .sheet101 .who101 {
+    gap: 5px;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: start;
+  }
+  .edition94 .sheet101 .order101 {
+    width: 100%;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    height: 17px;
+  }
+  .edition94 .sheet101 .titleStack101 {
+    padding: 0;
+  }
+  .edition94 .sheet101 .jobTitle101 {
+    font-size: 0.86rem;
+  }
+  .edition94 .sheet101 .playTask101 {
+    position: absolute !important;
+    top: 7px;
+    right: 7px;
+  }
+  .edition94 .sheet101 .pencil101 {
+    top: -22px;
+    right: 29px;
+  }
+  .edition94 .sheet101 .subline101 {
+    display: none;
+  }
+  .edition94 .sheet101 .subline101:has(.joinTag101, .forkBadge101, .runState101, .warn101) {
+    display: flex;
+    max-height: 20px;
+  }
+  .edition94 .sheet101 .subline101 > * {
+    font-size: 0.75rem;
+  }
+  .edition94 .sheet101 .pathPick101 > i {
+    display: none;
+  }
+  .edition94 .sheet101 .apiTitle101 {
+    gap: 3px;
+  }
+  .edition94 .sheet101 .apiTitle101 b[data-method] {
+    font-size: 0.75rem;
+  }
+  .edition94 .sheet101 .section101 {
+    padding-left: 3px;
+    gap: 5px;
+  }
+  .edition94 .desk79 .board79 .footSheet101 {
+    font-size: 0.78rem;
+  }
+  .edition94 .desk79 .board79 .footSheet101 .count92 {
+    display: none;
+  }
+  .edition94 .desk79 .board79 .footSheet101 :is(.viewApis92, .toggleLinks92) {
+    padding: 5px;
+  }
+  .edition94 .desk79 .board79 .lineTools101 .optional101 {
+    display: none;
+  }
+}
+.edition94 .sheet101.mobile101 .colHeads101 {
+  display: none;
+}
+.edition94 .sheet101.mobile101 .sheetRow101 {
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.edition94 .sheet101.mobile101 .who101 {
+  grid-column: 1/-1;
+  grid-row: 1;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 54px;
+  padding: 9px 32px 5px 6px;
+  gap: 4px;
+  border: none;
+}
+.edition94 .sheet101.mobile101 .order101 {
+  width: auto;
+  flex-basis: auto;
+  height: auto;
+  font-size: 0.8rem;
+}
+.edition94 .sheet101.mobile101 .how101 {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 2px 6px 8px 11px;
+  align-self: stretch;
+}
+.edition94 .sheet101.mobile101 .next101 {
+  grid-column: 2;
+  grid-row: 1/-1;
+  top: var(--py101);
+}
+.edition94 .sheet101.mobile101 .jobTitle101 {
+  -webkit-line-clamp: 1;
+  max-height: 1.45em;
+  font-size: 0.89rem;
+}
+.edition94 .sheet101.mobile101 .pencil101 {
+  position: static;
+}
+.edition94 .sheet101.mobile101 .playTask101 {
+  top: 12px;
+}
+.edition94 .sheet101.mobile101 .section101 {
+  padding-inline: 5px var(--lanes101);
+}
+.edition94 .sheet101.mobile101 .stageNo101 {
+  font-size: 0.75rem;
+}
+.edition94 .sheet101.mobile101 .sectionTitle101 {
+  font-size: 0.83rem;
+}
+.edition94 .sheet101.mobile101 .section101 .addSection101 {
+  font-size: 0;
+  gap: 0;
+  padding-inline: 4px;
+}
+.edition94 .sheet101.mobile101 .apiCell101 {
+  padding: 0;
+}
+.edition94 .sheet101.mobile101 .entryHint101 > span {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition94 .sheet101 * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.edition94 .freePanel100 .splice101 {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--wash101);
+  color: var(--detail101);
+  font-size: 0.89rem;
+  line-height: 1.6;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.edition94 .splice101 input[type='checkbox'] {
+  height: 16px;
+  width: 16px;
+  flex: none;
+  accent-color: var(--act101);
+  margin-top: 3px;
+}
+.edition94 .splice101 :is(b, small) {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.edition94 .splice101 b {
+  font-weight: 620;
+  color: var(--txt101);
+}
+.edition94 .splice101 small {
+  color: var(--rust101);
+}

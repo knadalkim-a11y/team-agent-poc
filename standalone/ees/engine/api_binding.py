@@ -169,7 +169,9 @@ def binding_errors(
             errors.append(f"{job_id}: 파일 분석은 작업의 조회 연결에서 설정하세요.")
             continue
         ops[job_id] = op
-        read = op["method"] in ("GET", "HEAD", "OPTIONS")
+        from .api_http import is_read
+
+        read = is_read(op)
         if (node.get("result_block") == "change_request") == read:
             errors.append(f"{job_id}: 조회와 변경 요청의 처리 방식을 확인해 주세요.")
         if not read and node.get("read_retry"):

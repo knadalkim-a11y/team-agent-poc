@@ -1,3 +1,4 @@
+import { ReviewBadge, OutgoingReview } from '../review103/Review.jsx'
 import { PickTarget99 } from './Gestures99.jsx'
 import { useRef, useEffect } from 'react'
 import {
@@ -211,15 +212,13 @@ function ApiLine({ entry, api: a, index: i, runState }) {
 }
 
 function jobInputs(flow, z) {
-  const { f, trial, model, publishedView, select } = flow
+  const { trial, model, select } = flow
   const wanted = z.step.node.requested_outputs
   const goals = !trial && wanted?.length && model ? coverage(z.step.node, model) : null
-  const source = z.step.node.review_source
-  const review = source && f.byJob[source.job_id]
   const sharedInputs = z.step.inputs.filter((x) => x.src.shared)
   const fallback = z.step.inputs.filter((x) => x.src.result?.fallback98)
   const fileInputs = flow.design?.enabled ? z.step.inputs.filter((i) => i.f?.in === 'file') : []
-  if (!sharedInputs.length && !review && !goals && !fallback.length && !fileInputs.length) return null
+  if (!sharedInputs.length && !goals && !fallback.length && !fileInputs.length) return null
   return (
     <>
       {fileInputs.map((a) => {
@@ -260,36 +259,6 @@ function jobInputs(flow, z) {
           onClick={() => select(z.apis.find((a) => a.link === sharedInputs[0].link.id)?.id || z.id)}
         >
           {sharedInputs.map((x) => x.label).join(' · ')} · 처음 입력한 값
-        </button>
-      )}
-      {review && (!publishedView || publishedView.links) && (
-        <button
-          className="goals81 handoff92"
-          aria-label={
-            review.no +
-            ' 결과 · ' +
-            (source.label || m.jobTitle(review.job)) +
-            ' · ' +
-            m.jobTitle(z) +
-            '로 전달 보기'
-          }
-          title="담당자가 확인할 이전 결과"
-          onClick={(e) => {
-            if (!publishedView || publishedView.reader) return select(review.job.id)
-            if (!publishedView.unit.display && !publishedView.unit.target)
-              return select(review.job.id, 'data', { to: z.id })
-            publishedView.unit.inspectData(e, {
-              job: review.job.id,
-              ...(source.connection_id
-                ? { id: JSON.stringify([review.job.id, source.connection_id]) }
-                : {}),
-            })
-          }}
-        >
-          <Pic icon={UserRoundCheck} size={14} />
-          <span>
-            {review.no} 결과 · {source.label || m.jobTitle(review.job)}
-          </span>
         </button>
       )}
       {goals && (
@@ -531,7 +500,10 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
           !rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />
         )}
         {jobInputs(flow, z)}
-        {callsForJob(flow, card)}
+        <OutgoingReview flow={flow} z={z} card={card}>
+          {callsForJob(flow, card)}
+        </OutgoingReview>
+        <ReviewBadge flow={flow} z={z} />
       </div>
       {!inLane && <Link entry={entry} drag={drag} split={split} />}
     </>

@@ -267,9 +267,13 @@ export function Quick98() {
       <Button
         icon={GitBranch}
         className="fork98"
-        onClick={() => d.show(condition ? 'routes' : 'branch', { from })}
+        onClick={() =>
+          free && !condition
+            ? free.open('fork101', { from })
+            : d.show(condition ? 'routes' : 'branch', { from })
+        }
       >
-        {condition ? '분기 편집' : '분기 만들기'}
+        {condition ? '분기 수정' : free ? '분기 추가' : '분기 만들기'}
       </Button>
       {free ? (
         <Button icon={Link2} onClick={() => free.begin(from)}>

@@ -1,3 +1,4 @@
+import { request101, definition101 } from './http101.js'
 import React from 'react'
 import { meanings, methodDetail, previewOnly } from '../../domain/connections/methods.js'
 import { valueText } from '../../domain/connections/plan.js'
@@ -5,32 +6,28 @@ import { protectedKey } from './parameters.js'
 import { ShieldCheck } from 'lucide-react'
 
 export function Method({ op, args = {} }) {
-  // Only short non-sensitive GET query examples are printed beside the endpoint.
-  const query = new URLSearchParams()
-  for (const p of op.inputs) {
-    const value = args[p.name]
-    if (
-      op.method === 'GET' &&
-      p.in === 'query' &&
-      !protectedKey.test(p.wire_name || p.name) &&
-      value != null &&
-      value !== '' &&
-      !Array.isArray(value) &&
-      /^[A-Za-z0-9.-]{1,20}$/.test(String(value))
-    )
-      query.set(p.wire_name || p.name, String(value))
-  }
-  const suffix = query.toString()
+  const { url, body, headers } = request101(op, args, true)
+  const [base, suffix] = url.split('?')
   const help = methodDetail(op)
   return (
     <div className="protocol88">
       <div className="url88">
         <strong data-method={op.method}>{op.method}</strong>
         <code>
-          {op.path || op.url}
-          {suffix && suffix.length <= 64 && <span className="query88">?{suffix}</span>}
+          {base}
+          {suffix && <span className="query88">?{suffix}</span>}
         </code>
       </div>
+      {!!Object.keys(body).length && (
+        <div className="methodBody101">
+          Body <code>{JSON.stringify(body)}</code>
+        </div>
+      )}
+      {!!Object.keys(headers).length && (
+        <div className="methodBody101">
+          Header <code>{JSON.stringify(headers)}</code>
+        </div>
+      )}
       <span>{help}</span>
     </div>
   )

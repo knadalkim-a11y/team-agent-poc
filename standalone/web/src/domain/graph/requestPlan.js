@@ -149,8 +149,17 @@ function requestSources(job, c, scope, form) {
       sources[name] = { result: { ...t, job_id: null, connection_id: t.input } }
     } else if (id) {
       const v = form.values[id]
-      if (v === '' || v == null || (Array.isArray(v) && !v.length))
+      if (v === '' || v == null || (Array.isArray(v) && !v.length)) {
+        // Omit an unused optional HTTP input. A missing previous result is still an error.
+        if (
+          !external &&
+          !src.result &&
+          c.op.http101 &&
+          c.op.inputs.some((p) => p.name === name && p.required === false && p.in !== 'path')
+        )
+          continue
         throw Error('사용할 입력을 확인하세요.')
+      }
       // File previews are local to the form. Never use the contents as an argument.
       const file = c.op.inputs.some((f) => f.name === name && f.in === 'file')
       sources[name] = { constant: file && !v.every((x) => x?.file99) ? v.map((x) => x.name) : v }
