@@ -3,8 +3,8 @@
 // a stable topological list. Never infer a link from distance or drag order.
 import { appendNode, newId, outline } from './actions.js'
 import { linksOf, external } from '../connections/plan.js'
-import { graphReachable, validatePolicy, project } from './routing.js'
-import { pathIssues } from './editor.js'
+import { graphReachable, validatePolicy, project, joinedVerdictRoute } from './routing.js'
+import { pathIssues, remapInputs, remapReferences } from './editor.js'
 
 export const rawJobs = (d) => outline(d).jobs.map((j) => j.node)
 const titleOf = (d, key) => d.nodes[key]?.name || '작업'
@@ -75,6 +75,11 @@ export function put100(n, port, to) {
   else if (port.startsWith('match') && r.rules?.[Number(port.slice(5))])
     r.rules[Number(port.slice(5))].to = to
   else throw Error('연결을 다시 선택하세요.')
+}
+function combineVerdicts(n) {
+  const r = n.route
+  if (r?.judge && r.rules[0].to === r.otherwise)
+    n.route = linksOf(n).length ? joinedVerdictRoute(r) : next100(n, r.otherwise)
 }
 export function successors100(list) {
   return new Map(
@@ -160,6 +165,18 @@ function stageNode(id, title, root, loose = false) {
     ...(loose ? { loose100: true } : {}),
   }
 }
+// A factory filter and prerequisite edges apply to every descendant. A
+// reference to a stage also depends on its complete set of children.
+export function protectedStages(d) {
+  const ids = new Set()
+  for (const n of Object.values(d.nodes)) {
+    if (n.type === 't' && (n.condition || n.deps?.length || n.inputs?.length)) ids.add(n.id)
+    for (const dep of n.deps || []) if (d.nodes[dep]?.type === 't') ids.add(dep)
+  }
+  return ids
+}
+const keepStage = '실행 조건이나 선행 작업이 있는 단계예요. 단계 구성을 유지하고 작업 위치만 옮겨 주세요.'
+
 // Loose tasks use an internal, unlabelled execution range; a person never
 // needs to make a stage. If a group is interrupted, keep its visual identity
 // and represent each encounter as a separate range in the GSOP.
@@ -169,13 +186,17 @@ export function compile100(d) {
   const { root, stages } = outline(d)
   const order = sort100(d, rawJobs(d))
   const prior = new Map(stages.map((s) => [s.node.id, s.node]))
+  const locked = protectedStages(d)
   const ranges = []
   const occupied = new Set()
   for (const n of order) {
     const old = prior.get(n.parent)
     const group = old && !old.loose100 ? old.group100 || old.id : ''
     let range = ranges.at(-1)
-    if (!range || range.g !== group) {
+    const boundary =
+      range && range.node.id !== old?.id && (locked.has(range.node.id) || locked.has(old?.id))
+    if (!range || range.g !== group || boundary) {
+      if (locked.has(old?.id) && occupied.has(old.id)) throw Error(keepStage)
       const id = old && !occupied.has(old.id) ? old.id : newId('t')
       range = {
         g: group,
@@ -231,6 +252,8 @@ export function membership100(d, keys, title) {
   const node = stageNode(parent, title?.trim() || '작업 흐름', root, !title?.trim())
   const all = rawJobs(d)
   if (!keySet.size || !all.some((n) => keySet.has(n.id))) throw Error('묶을 작업을 선택하세요.')
+  const locked = protectedStages(d)
+  if (all.some((n) => keySet.has(n.id) && locked.has(n.parent))) throw Error(keepStage)
   if (!node.loose100) node.group100 = node.id
   // Split the projection where necessary. This operation cannot reorder or rewire jobs.
   const old = new Map(stages.map((t) => [t.node.id, t.node]))
@@ -264,7 +287,8 @@ export function add100(d, name, pt, group = '') {
   if (Object.keys(d.nodes).length >= 249) throw Error('등록할 수 있는 작업 수를 넘었어요.')
   const { root, stages } = outline(d)
   let stage = (group ? stages.find((s) => (s.node.group100 || s.node.id) === group) : null)?.node
-  if (!stage) stage = stages.at(-1)?.node?.loose100 ? stages.at(-1).node : null
+  const tail = stages.at(-1)?.node
+  if (!stage && tail?.loose100 && !protectedStages(d).has(tail.id)) stage = tail
   if (!stage) {
     const k = newId('t')
     stage = stageNode(k, '작업 흐름', root, true)
@@ -284,6 +308,14 @@ export function drop100(d, keys) {
   const gone = new Set(keys),
     list = rawJobs(d)
   const keep = list.filter((x) => !gone.has(x.id))
+  const locked = protectedStages(d)
+  for (const n of Object.values(d.nodes)) {
+    if (
+      n.type === 't' &&
+      (n.deps?.some((k) => gone.has(k)) || (locked.has(n.id) && n.children.some((k) => gone.has(k))))
+    )
+      throw Error(keepStage)
+  }
   for (const n of keep) {
     const uses = [
       ...external(n).map((r) => r.job_id),
@@ -295,6 +327,7 @@ export function drop100(d, keys) {
     if (uses.some((k) => gone.has(k)))
       throw Error('‘' + n.name + '’의 입력 연결에서 사용 중입니다. 값을 먼저 변경하세요.')
     for (const a of arms100(n)) if (gone.has(a.to)) put100(n, a.id, '')
+    combineVerdicts(n)
   }
   for (const id of gone) {
     const old = d.nodes[id]
@@ -318,14 +351,16 @@ export function control100(d, from, to, which = 'ok') {
   if (from === to) throw Error('같은 작업에는 연결할 수 없어요.')
   const n = d.nodes[from]
   for (const port of Array.isArray(which) ? which : [which]) put100(n, port, to)
+  combineVerdicts(n)
   if (to && reach100(successors100(rawJobs(d)), to).has(from))
     throw Error(
       '‘' + titleOf(d, to) + '’에서 이미 이 작업에 도달할 수 있어요. 순환 연결은 만들 수 없습니다.',
     )
 }
 export function judge100(node, yes, no, label = '조치 필요', other = '정상') {
-  const op = linksOf(node).at(-1)
   const old = node.route
+  const calls = linksOf(node)
+  const op = calls.find((call) => call.id === old?.connection_id) || calls.at(-1)
   node.human_confirmation = true
   node.route = {
     mode: 'branch',
@@ -356,6 +391,7 @@ export function insert100(d, from, ids, to, name, pt) {
 }
 export function copy100(d, id, pt) {
   const n = d.nodes[id]
+  if (protectedStages(d).has(n.parent)) throw Error(keepStage)
   const copy = add100(d, n.name + ' 복사', pt)
   const next = d.nodes[copy]
   Object.assign(next, structuredClone(n), {
@@ -364,16 +400,10 @@ export function copy100(d, id, pt) {
     parent: next.parent,
     route: stop(),
   })
-  const map = new Map()
-  for (const input of next.inputs || []) map.set(input.id, newId('v'))
-  for (const input of next.inputs || []) input.id = map.get(input.id)
-  for (const link of linksOf(next)) {
-    for (const value of Object.values(link.inputs)) {
-      if (map.has(value.input)) value.input = map.get(value.input)
-      if (value.result?.job_id === id) value.result.job_id = copy
-      if (value.shared?.job_id === id) value.shared.job_id = copy
-    }
-  }
+  const map = new Map((next.inputs || []).map((input) => [input.id, newId('v')]))
+  const fieldId = (k) => map.get(k) || k
+  remapInputs(next, fieldId)
+  remapReferences(next, (k) => (k === id ? copy : k), fieldId)
   return copy
 }
 export const graphIssues100 = (p) => {

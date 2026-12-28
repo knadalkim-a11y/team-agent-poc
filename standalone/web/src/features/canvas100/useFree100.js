@@ -236,15 +236,7 @@ export function useFree100(ctx, design, board) {
   }
   function detach(spec) {
     const { from, ids } = spec
-    commit(
-      (d) => {
-        control100(d, from, '', ids)
-        const r = d.nodes[from].route
-        if (r.judge && !r.rules[0].to && !r.otherwise) d.nodes[from].route = { mode: 'end' }
-      },
-      from,
-      '선을 끊었어요. 작업은 그대로 남습니다.',
-    )
+    commit((d) => control100(d, from, '', ids), from, '선을 끊었어요. 작업은 그대로 남습니다.')
   }
   function toggle(id) {
     if (blocked() || check()) return

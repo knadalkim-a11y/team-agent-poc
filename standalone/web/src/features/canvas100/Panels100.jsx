@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { Field, Select, Value, Button, Callout, Intro } from '../graph/PanelParts98.jsx'
-import { membership100, control100, judge100, next100 } from '../../domain/graph/free100.js'
+import { membership100, control100, judge100, protectedStages } from '../../domain/graph/free100.js'
 import { predicates, operators, multiRows } from '../../domain/graph/routing.js'
 import { typed } from '../../domain/graph/sim98.js'
 
@@ -81,9 +81,12 @@ function Form100({ title, submit, label, disabled, danger, children, foot }) {
   )
 }
 function Group100({ keys, group }) {
-  const { free: a, f, select, startScope } = useFlow()
+  const { free: a, f, def, startScope } = useFlow()
+  const locked = protectedStages(def)
+  const fixed = (key) => locked.has(def.nodes[key]?.parent)
+  const keep = group && keys.some(fixed)
   const [title, set] = useState(group?.name || '')
-  const [members, check] = useState(keys)
+  const [members, check] = useState(() => (group ? keys : keys.filter((k) => !fixed(k))))
   const changed = group && (members.length !== keys.length || members.some((k) => !keys.includes(k)))
   const indices = f.jobs.flatMap(({ job }, i) => (members.includes(job.id) ? [i] : []))
   const split = indices.length > 1 && indices.at(-1) - indices[0] + 1 !== indices.length
@@ -109,7 +112,13 @@ function Group100({ keys, group }) {
       disabled={!members.length || !title.trim()}
     >
       <Field label="단계 이름" value={title} change={set} auto={!group} placeholder="예) 현장 조치" />
-      <p className="small98">함께 볼 작업을 선택하세요. 그룹을 바꿔도 연결과 실행 순서는 유지돼요.</p>
+      <p className="small98">
+        {keep
+          ? '실행 조건이나 선행 작업을 유지하기 위해 이 단계는 이름만 바꿀 수 있어요.'
+          : locked.size
+            ? '실행 조건이나 선행 작업이 있는 단계의 작업은 옮길 수 없어요.'
+            : '함께 볼 작업을 선택하세요. 그룹을 바꿔도 연결과 실행 순서는 유지돼요.'}
+      </p>
       <div className="chooseMembers100">
         <h3>작업 {members.length}개 선택</h3>
         {f.jobs.map(({ job: z, no }) => {
@@ -119,6 +128,7 @@ function Group100({ keys, group }) {
               <input
                 type="checkbox"
                 checked={members.includes(z.id)}
+                disabled={keep || fixed(z.id)}
                 onChange={(e) =>
                   check(e.target.checked ? [...members, z.id] : members.filter((x) => x !== z.id))
                 }
@@ -126,7 +136,12 @@ function Group100({ keys, group }) {
               <span>{no}</span>
               <b>
                 {z.title}
-                {g && g !== group && <small>{g.name}에서 이동</small>}
+                {!keep &&
+                  (fixed(z.id) ? (
+                    <small>단계 유지</small>
+                  ) : (
+                    g && g !== group && <small>{g.name}에서 이동</small>
+                  ))}
               </b>
             </label>
           )
@@ -150,7 +165,7 @@ function Group100({ keys, group }) {
               단계 시험 실행
             </Button>
           )}
-          <Button icon={Ungroup} onClick={() => a.ungroup(group)}>
+          <Button icon={Ungroup} disabled={keep} onClick={() => a.ungroup(group)}>
             단계 풀기
           </Button>
         </div>
@@ -221,11 +236,12 @@ function Line100({ from, to, ids, proposed, adding }) {
       a.detach(spec)
       return
     }
-    if (job.route.judge && exits.some((x) => !ports.includes(x.id) && x.to === dest && x.judge)) {
+    if (
+      selected.some((x) => x.judge) &&
+      exits.some((x) => !ports.includes(x.id) && x.to === dest && x.judge)
+    ) {
       a.commit(
-        (d) => {
-          d.nodes[from].route = next100(d.nodes[from], dest)
-        },
+        (d) => control100(d, from, dest, ports),
         from,
         '두 판정이 같은 작업으로 가서 한 경로로 정리했어요.',
       )
@@ -343,7 +359,7 @@ function Fork100({ from, to, original }) {
   const item = f.byJob[from].job
   const api = item.apis.length > 0
   const [type, choose] = useState(api ? 'api' : 'person')
-  const [link, bind] = useState(item.apis.at(-1)?.link)
+  const [link, bind] = useState(item.route.connection_id || item.apis.at(-1)?.link)
   const fields = predicates(p, from, { connection_id: link })
   const [field, setField] = useState(fields[0].key)
   const target = fields.find((x) => x.key === field) || fields[0]

@@ -5,7 +5,9 @@ from zipfile import ZipFile
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, inspect, login, screenshot, space
+from ees.starters import _inspection
+
+from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -215,3 +217,47 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
         expect(page.locator(".whole89")).to_contain_text("시험 완료")
         expect(page.locator(".line100.lit100")).to_have_count(len(expected) - 1)
     assert not inspect(page, "graph")["runs"]
+
+
+def test_empty_collection_preview_skips_query_and_returns_to_normal(app):
+    page, server = app
+    page.emulate_media(reduced_motion="reduce")
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").filter(has_text="빈 회의실 찾기").click()
+    expect(page.locator(".bookTitle")).to_have_text("빈 회의실 찾기")
+    button(page, "편집", ".bar")
+    button(page, "경로 미리보기")
+    choices = page.locator(".predict98 select")
+    expect(choices).to_have_count(2)
+    choices.first.select_option("empty")
+    expect(choices).to_have_count(1)
+    expect(page.locator(".trail98")).to_contain_text("0건")
+    expect(page.get_by_text("경로 확인 완료 · 입력 0건으로 API 호출 생략")).to_be_visible()
+    choices.first.select_option("ok")
+    expect(choices).to_have_count(2)
+    expect(page.locator(".trail98")).not_to_contain_text("호출 생략")
+    assert not inspect(page, "graph")["runs"]
+
+
+def test_legacy_factory_stage_cannot_be_ungrouped_in_the_editor(app):
+    page, server = app
+    page.emulate_media(reduced_motion="reduce")
+    login(page, ADMIN, server.password)
+    page.locator("main .bar").wait_for()
+    spec = _inspection()
+    spec["name"] = spec["nodes"]["root"]["name"] = "조건 보호 확인"
+    spec["execution_scope"] = "factory"
+    spec["nodes"]["response"]["condition"] = {"field": "line", "op": "eq", "value": "A"}
+    key = publish_definition(page, spec)
+    page.goto(server.origin + "/procedures?id=" + key)
+    expect(page.locator(".bookTitle")).to_have_text(spec["name"])
+    button(page, "편집", ".bar")
+    page.locator(".groupTitle100").filter(has_text="상태별 대응").click()
+    expect(page.get_by_text("실행 조건이나 선행 작업을 유지하기 위해", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="단계 풀기", exact=True)).to_be_disabled()
+    expect(page.locator(".chooseMembers100 input:enabled")).to_have_count(0)
+    expect(page.locator(".groupTitle100")).to_have_count(3)
+    assert (
+        inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["response"]["condition"]
+        == spec["nodes"]["response"]["condition"]
+    )

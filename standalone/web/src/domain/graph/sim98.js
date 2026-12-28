@@ -1,7 +1,7 @@
 // Preview paths against user assumptions only. This does not issue a request or
 // change a run. The branch evaluator is shared with draft trials and the mock host.
 import { decide, stepsOut, selectedCall, predicates, validatePolicy } from './routing.js'
-import { jobTitle, pathIssues } from './editor.js'
+import { jobTitle, pathIssues, receivesResult100 } from './editor.js'
 
 export const numberType = (f) => ['integer', 'number'].includes(f?.type)
 export const typed = (f, v) =>
@@ -83,6 +83,7 @@ export function simulatePath(p, values = {}) {
   const jobs = Object.create(null),
     order = [],
     supply = new Set(),
+    emptyCalls = new Map(),
     asked = new Set(),
     trace = {
       jobs,
@@ -97,11 +98,25 @@ export function simulatePath(p, values = {}) {
     }
   let key = p.steps[0]?.key
   while (key && p.byId.has(key) && !jobs[key]) {
-    const j = p.byId.get(key),
-      r = evaluate(p, j, values[key])
+    const j = p.byId.get(key)
+    const selected = selectedCall(p, key)?.l.id
+    // One job can mix independent calls and iterations. Only calls that
+    // consume a confirmed empty collection (or their dependents) are skipped.
+    const skipped = new Set()
+    const skipsRows = (ref) =>
+      ref?.mode === 'each' &&
+      !ref.fallback98 &&
+      (ref.job_id === key
+        ? skipped.has(ref.connection_id)
+        : emptyCalls.get(ref.job_id)?.has(ref.connection_id) &&
+          receivesResult100(p, { data: supply, done: emptyCalls }, ref))
+    for (const a of j.inputs) if (skipsRows(a.src.result)) skipped.add(a.link.id)
+    const bypass = skipped.has(selected)
+    const r = evaluate(p, j, bypass ? { ...values[key], outcome: 'empty' } : values[key])
     order.push(key)
     const s = (jobs[key] = {
       ...r,
+      skipped: bypass,
       no: j.no,
       title: j.title,
       label: order.length + '번째',
@@ -123,8 +138,12 @@ export function simulatePath(p, values = {}) {
       const ref = a.src.result,
         src = ref && p.byId.get(ref.job_id)
       let text = ''
+      if (skipsRows(ref)) {
+        s.inputs.push((src?.no || '') + ' 결과 0건 → ' + a.label + ' · API 호출 생략')
+        continue
+      }
       if (ref && ref.job_id !== key) {
-        if (supply.has(ref.job_id))
+        if (supply.has(ref.job_id) && !emptyCalls.get(ref.job_id)?.has(ref.connection_id))
           text =
             (src?.no || '') +
             ' ' +
@@ -159,6 +178,8 @@ export function simulatePath(p, values = {}) {
       return trace
     }
     if (r.result === 'ok') supply.add(key)
+    if (r.result === 'empty' && selected) skipped.add(selected)
+    if (skipped.size) emptyCalls.set(key, skipped)
     s.key = r.edge?.id || 'end'
     s.to = r.edge?.to || ''
     s.label = r.edge?.text
@@ -167,7 +188,11 @@ export function simulatePath(p, values = {}) {
     trace.terminal = key
     if (!s.to) {
       trace.success = s.key === 'end' || s.key === 'ok'
-      trace.reason = trace.success ? '마지막 작업 완료 · ' + j.title + ' 1회' : s.label + ' · 여기서 종료'
+      trace.reason = !trace.success
+        ? s.label + ' · 여기서 종료'
+        : s.skipped
+          ? '경로 확인 완료 · 입력 0건으로 API 호출 생략'
+          : '마지막 작업 완료 · ' + j.title + ' 1회'
       return trace
     }
     key = s.to

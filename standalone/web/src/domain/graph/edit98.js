@@ -1,7 +1,14 @@
 // One transaction edits the same definition used for publication, trials and runs.
 // The physical list is a topological order; screen coordinates are never stored.
 import { appendNode, outline, newId } from './actions.js'
-import { project, stepsOut, validatePolicy, graphReachable, following } from './routing.js'
+import {
+  project,
+  stepsOut,
+  validatePolicy,
+  graphReachable,
+  following,
+  joinedVerdictRoute,
+} from './routing.js'
 import { pathIssues, remapInputs, remapReferences } from './editor.js'
 import { linksOf, external } from '../connections/plan.js'
 
@@ -128,14 +135,7 @@ function writeSnapshot(d, p, edges, skip = new Set()) {
       const r = n.route
       if (r.judge && r.rules[0].to === r.otherwise) {
         const to = r.otherwise
-        if (linksOf(n).length)
-          n.route = {
-            mode: 'next',
-            next: to,
-            empty: r.emptyMode === 'jump' ? r.empty : to,
-            fail: r.fail || '',
-            connection_id: r.connection_id,
-          }
+        if (linksOf(n).length) n.route = joinedVerdictRoute(r)
         else plain(n, to, to === next)
       }
     }

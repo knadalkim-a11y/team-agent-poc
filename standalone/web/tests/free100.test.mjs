@@ -312,3 +312,110 @@ test('Nested branches keep bypasses away from unrelated elbows and do not cover 
     }
   }
 })
+
+test('Changing groups cannot remove inherited factory conditions or prerequisite stages', () => {
+  for (const kind of ['condition', 'deps', 'referenced']) {
+    const d = init100(example('shift').definition)
+    if (kind === 'condition') d.nodes.response.condition = { field: 'site', op: 'eq', value: 'A' }
+    if (kind === 'deps') d.nodes.response.deps = ['lookup']
+    if (kind === 'referenced') d.nodes.record.deps = ['response']
+    const original = structuredClone(d)
+    for (const label of ['새 그룹', '']) {
+      assert.throws(() => membership100(d, ['review', 'lookup'], label), /단계/)
+      assert.deepEqual(d, original)
+    }
+    d.canvas100.xy.review = { x: -400, y: 620 }
+    compile100(d)
+    assert.equal(d.nodes.review.parent, 'response')
+    assert.deepEqual(d.nodes.response.condition, original.nodes.response.condition)
+    assert.deepEqual(d.nodes.response.deps, original.nodes.response.deps)
+  }
+})
+
+test('Compiling adjacent ungrouped ranges never merges unrelated execution conditions', () => {
+  const d = init100(example('rooms').definition)
+  d.nodes.select.loose100 = d.nodes.review.loose100 = true
+  d.nodes.select.condition = { field: 'factory', op: 'eq', value: 'A' }
+  compile100(d)
+  assert.equal(d.nodes.find.parent, 'select')
+  assert.equal(d.nodes.check.parent, 'review')
+  assert.equal(d.nodes.review.condition, undefined)
+})
+
+test('Duplicating a table consumer rewrites its own input IDs and leaves external sources intact', () => {
+  const d = init100(example('shift').definition)
+  const job = d.nodes.collect
+  const [one, two] = job.api_connections
+  job.inputs = [
+    { id: 'rows', type: 'table' },
+    { id: 'local', type: 'text', depends_on: ['rows'] },
+  ]
+  one.inputs = {
+    id: { table: { input: 'rows', field: 'equipment', mode: 'each' } },
+    local: { input: 'local' },
+    external: { input: 'eq', shared: { job_id: 'lookup', input: 'eq' } },
+  }
+  two.inputs = { id: { result: { job_id: job.id, connection_id: one.id, field: 'code', mode: 'each' } } }
+  const before = structuredClone(job)
+  const k = copy100(d, job.id, { x: 50, y: 200 })
+  const node = d.nodes[k]
+  const [a, b] = node.api_connections
+  assert.notEqual(node.inputs[0].id, 'rows')
+  assert.equal(a.inputs.id.table.input, node.inputs[0].id)
+  assert.equal(a.inputs.local.input, node.inputs[1].id)
+  assert.deepEqual(node.inputs[1].depends_on, [node.inputs[0].id])
+  assert.deepEqual(a.inputs.external, one.inputs.external)
+  assert.equal(b.inputs.id.result.job_id, k)
+  assert.deepEqual(job, before)
+})
+
+test('Joining verdicts keeps the chosen API and both recovery destinations, including when detached', () => {
+  const d = init100(example('inspection').definition)
+  const job = d.nodes.collect
+  job.route = { mode: 'next', next: 'normal', connection_id: 'alarm', empty: 'review', fail: 'record' }
+  judge100(job, 'normal', 'record')
+  assert.equal(job.route.connection_id, 'alarm')
+  control100(d, 'collect', 'normal', 'other')
+  assert.deepEqual(job.route, {
+    mode: 'next',
+    next: 'normal',
+    connection_id: 'alarm',
+    empty: 'review',
+    fail: 'record',
+  })
+  judge100(job, 'normal', '')
+  control100(d, 'collect', '', 'match0')
+  assert.deepEqual(job.route, {
+    mode: 'next',
+    next: '',
+    connection_id: 'alarm',
+    empty: 'review',
+    fail: 'record',
+  })
+  judge100(job, 'normal', 'record')
+  control100(d, 'collect', 'normal', 'fail')
+  assert.equal(job.route.judge, true)
+  assert.equal(job.route.otherwise, 'record')
+  assert.equal(job.route.fail, 'normal')
+})
+
+test('A confirmed zero-row result skips the repeating call, unlike a missing or failed source', () => {
+  const { definition, ops } = example('rooms')
+  const d = init100(definition)
+  const p = plan(d, ops)
+  assert.deepEqual(pathIssues(p), [])
+  const trace = simulatePath(p, { find: { outcome: 'empty' }, check: { outcome: 'fail' } })
+  assert.equal(trace.block, '')
+  assert.equal(trace.success, true)
+  assert.deepEqual(trace.order, ['find', 'check'])
+  assert.equal(trace.jobs.check.result, 'empty')
+  assert.equal(trace.jobs.check.count, 0)
+  assert.equal(trace.jobs.check.skipped, true)
+  assert.match(trace.reason, /0건으로 API 호출 생략/)
+  assert.match(trace.jobs.check.inputs.join(' '), /0건/)
+  assert.equal(simulatePath(p).jobs.check.result, 'ok')
+  d.nodes.find.route.fail = 'check'
+  assert.equal(simulatePath(plan(d, ops), { find: { outcome: 'fail' } }).block, 'check')
+  d.nodes.check.api_connections[0].inputs.room_id.result.mode = 'one'
+  assert.equal(simulatePath(plan(d, ops), { find: { outcome: 'empty' } }).block, 'check')
+})

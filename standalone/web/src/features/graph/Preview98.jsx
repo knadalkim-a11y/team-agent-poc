@@ -30,7 +30,8 @@ function Settings({ k }) {
   return (
     <section className="predict98">
       <strong>{describe(f, k)}</strong>
-      {api && (
+      {s.skipped && <small>앞 작업의 결과가 0건이라 이 API를 호출하지 않아요.</small>}
+      {api && !s.skipped && (
         <Select
           label={step.no + ' API 결과'}
           hide
@@ -44,6 +45,7 @@ function Settings({ k }) {
         />
       )}
       {api &&
+        !s.skipped &&
         (v.outcome || 'ok') === 'ok' &&
         fields.map((field) => (
           <Value
@@ -69,9 +71,7 @@ function Settings({ k }) {
         />
       )}
       {s.edge && !s.problem && (
-        <small>
-          {s.edge.text} → {describe(f, s.to)}
-        </small>
+        <small>{s.edge.id === 'end' ? '여기서 종료' : s.edge.text + ' → ' + describe(f, s.to)}</small>
       )}
     </section>
   )

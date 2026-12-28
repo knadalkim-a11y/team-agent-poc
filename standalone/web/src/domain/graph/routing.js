@@ -338,6 +338,20 @@ export function conditionLabel(r, p, k) {
     (valueText(r.value) || '값 입력')
   )
 }
+// A single verdict destination no longer needs a decision, but it is not
+// permission to change the chosen API or either independent recovery path.
+export function joinedVerdictRoute(route) {
+  const to = route.otherwise
+  return {
+    mode: 'next',
+    next: to,
+    empty: route.emptyMode === 'jump' ? route.empty : to,
+    fail: route.fail || '',
+    connection_id: route.connection_id,
+    ...(route.emptyMode === 'valid' ? { emptyMode: 'valid' } : {}),
+  }
+}
+
 export function stepsOut(p, k) {
   const job = jobOf(p, k)
   if (p.published) return job?.exits || []
