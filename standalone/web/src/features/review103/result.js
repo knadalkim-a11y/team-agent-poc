@@ -1,3 +1,4 @@
+import { matchedIndices } from '../../domain/reviewRefs.js'
 // Presentation-only lookups. Nothing here starts a request, changes the route, or
 // borrows an attempt from another execution.
 import { stepsOut } from '../../domain/graph/routing.js'
@@ -96,16 +97,9 @@ function fact(info, raw, why = '') {
   }
 }
 export function focusEvidence(info, match, received, caption) {
-  if (
-    !info ||
-    info.reason ||
-    match?.connection_id !== info.source.connection_id ||
-    match.total !== info.rows.length ||
-    !match.indices?.length ||
-    match.indices.some((i) => !Number.isInteger(i) || i < 0 || i >= info.rows.length)
-  )
-    return info
-  return { ...info, indices: match.indices, condition: caption, received: received ?? info.rows.length }
+  if (!info || info.reason) return info
+  const indices = matchedIndices(info.source.connection_id, info.rows, match)
+  return indices ? { ...info, indices, condition: caption, received: received ?? info.rows.length } : info
 }
 export const zeroReason = (received) =>
   received > 0 ? '조회 ' + received + '건 · 선별 후 0건입니다.' : '조회 결과가 0건입니다.'

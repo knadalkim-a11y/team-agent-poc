@@ -20,6 +20,8 @@ export const types101 = {
   number: '숫자',
   boolean: '예 / 아니요',
   date: '날짜',
+  object: 'JSON 객체 · { }',
+  array: 'JSON 목록 · [ ]',
 }
 const id = {
   name: 'eqId',
@@ -116,7 +118,18 @@ export function practice101(op) {
   const host = new URL(op.origin101).hostname
   return host === 'example.test' || host.endsWith('.example.test')
 }
-export const filled101 = (x) => x !== undefined && x !== null && String(x).trim() !== ''
+export const filled101 = (x) => x != null && (typeof x === 'object' || String(x).trim() !== '')
+export const structured101 = (p) => p.type === 'object' || p.type === 'array'
+// The editor keeps incomplete JSON as text while typing. Only send a checked
+// structured value to the probe. Never copy trial values into the contract.
+function structuredValue(p, raw) {
+  const value = parseJson101(typeof raw === 'string' ? raw : JSON.stringify(raw))
+  if (Array.isArray(value) !== (p.type === 'array'))
+    throw Error(types101[p.type] + ' 형식으로 입력하세요.')
+  return value
+}
+const wireValue = (value) => (typeof value === 'string' ? value : JSON.stringify(value))
+
 export const safe101 = (k) => validKey(k) && !k.split('.').some((x) => !validKey(x))
 const keyOf = (k) => String(k).replace(/[-_]/g, '').toLowerCase()
 const dictionary101 = {
@@ -257,6 +270,15 @@ export function valueError101(p, value) {
     return p.required
       ? '필수 값입니다. ' + (p.example ? '예시 ' + p.example + '을 넣어 보세요.' : '값을 입력해 주세요.')
       : ''
+  if (structured101(p)) {
+    try {
+      structuredValue(p, value)
+      return ''
+    } catch (error) {
+      return error.message
+    }
+  }
+  if (typeof value === 'object') return '값의 형식을 확인하세요.'
   if (String(value).length > 350) return '값을 350자 이내로 입력하세요.'
   if (p.type === 'integer' && (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value))))
     return '소수점이 없는 정수를 입력하세요.'
@@ -282,24 +304,33 @@ export function valueError101(p, value) {
 }
 export function request101(op, values = {}, safe = false) {
   let url = definition101(op)
-  const body = {},
-    headers = {},
+  let body = {}
+  const headers = {},
     args = {},
     query = new URLSearchParams()
   for (const p of op.inputs || []) {
     const k = p.wire_name || p.name,
       raw = values[p.name]
-    if (!filled101(raw) || !safe101(k) || p.in === 'file' || typeof raw === 'object') continue
-    if (safe && String(raw).length > 96) continue
-    const val =
-      ['number', 'integer'].includes(p.type) && Number.isFinite(Number(raw))
-        ? Number(raw)
-        : p.type === 'boolean' && ['true', 'false'].includes(String(raw))
-          ? String(raw) === 'true'
-          : raw
+    if (!filled101(raw) || !safe101(k) || !safe101(p.name) || p.in === 'file') continue
+    let val = raw
+    if (structured101(p)) {
+      if (safe) continue
+      try {
+        val = structuredValue(p, raw)
+      } catch {
+        // The field displays the error and blocks probing until it is fixed.
+        continue
+      }
+    } else {
+      if (typeof raw === 'object' || (safe && String(raw).length > 96)) continue
+      if (['number', 'integer'].includes(p.type) && Number.isFinite(Number(raw))) val = Number(raw)
+      if (p.type === 'boolean' && ['true', 'false'].includes(String(raw))) val = String(raw) === 'true'
+    }
     args[p.name] = val
-    if (p.in === 'path') url = url.replaceAll('{' + k + '}', encodeURIComponent(String(val)))
+    if (p.in === 'path') url = url.replaceAll('{' + k + '}', encodeURIComponent(wireValue(val)))
+    else if (p.in === 'body' && p.whole_body) body = val
     else if (p.in === 'body') {
+      if (typeof body !== 'object' || Array.isArray(body)) continue
       const parts = k.split('.')
       let target = body
       for (const segment of parts.slice(0, -1)) {
@@ -311,8 +342,8 @@ export function request101(op, values = {}, safe = false) {
         target = target[segment]
       }
       if (target) target[parts.at(-1)] = val
-    } else if (p.in === 'header') headers[k] = val
-    else query.set(k, String(val))
+    } else if (p.in === 'header') headers[k] = structured101(p) ? wireValue(val) : val
+    else for (const item of Array.isArray(val) ? val : [val]) query.append(k, wireValue(item))
   }
   return { url: url + (query.size ? '?' + query.toString() : ''), body, headers, args }
 }

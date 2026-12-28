@@ -79,8 +79,11 @@ async def test_live_read_post_requires_exact_operator_approval_at_probe_save_and
     assert len(hits) == 2
 
 
-async def inventory(c, definition, *, operand="row", ceiling=8, value=4, first_minimum=12):
+async def inventory(c, definition, *, operand="row", ceiling=8, value=4, first_minimum=12, nested=False):
     source = operation("http://stock.example.test:8001/v1/limit", rows={"current": 0, "minimum": ceiling})
+    if nested:
+        source["result_path"] = "data.limit"
+        source["example"] = {"data": {"limit": source["example"]}}
     raw = [{"current": 15, "minimum": first_minimum}, {"current": value, "minimum": 7}]
     other = operation("http://stock.example.test:8001/v1/check", post=True, rows={"data": {"items": raw}})
     other["result_path"] = "data.items[]"
@@ -157,10 +160,12 @@ async def inventory(c, definition, *, operand="row", ceiling=8, value=4, first_m
     return d
 
 
-@pytest.mark.parametrize("operand", ["row", "input", "previous"])
-async def test_comparisons_across_rows_inputs_and_prior_calls_and_confirm(flow, operand):
+@pytest.mark.parametrize(
+    "operand,nested", [("row", False), ("input", False), ("previous", False), ("previous", True)]
+)
+async def test_comparisons_across_rows_inputs_and_prior_calls_and_confirm(flow, operand, nested):
     c, hits, d = flow
-    spec = await inventory(c, d, operand=operand)
+    spec = await inventory(c, d, operand=operand, nested=nested)
     pub = await publish(c, spec)
     r = (await send(c, "start_run", **pub, inputs={"plant": "D4", "threshold": 6}))["run"]
     r = await read(c, r, "lookup")

@@ -160,3 +160,57 @@ def test_author_read_only_post_with_nested_json(app, provider):
     assert json.loads(req[2]) == {"filter": {"center": "WH-398", "pending": False}}
     op = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "검사장별 대조")
     assert op["read_only_post"] and "WH-398" not in str(op) and "E104" not in str(op)
+
+
+def test_document_post_preserves_structured_search_values_in_default_editor(app, provider):
+    page, server = app
+    base, hits = provider
+    login(page, ADMIN, server.password)
+    sid = configure(page, server, base)
+    server.env["EES_WORK_API_SERVICES"] = json.dumps({sid: {"base_url": base, "post_read_paths": ["/analyze"]}})
+    server.start()
+    page.reload()
+    space(page, "tools")
+    schema = {
+        "type": "object",
+        "required": ["filter", "centers"],
+        "properties": {
+            "filter": {"type": "object", "title": "검사 조건", "properties": {"pending": {"type": "boolean"}}},
+            "centers": {"type": "array", "title": "대상 목록", "items": {"type": "string"}},
+        },
+    }
+    op = {
+        "summary": "입고 목록 분석",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": schema}}},
+        "responses": {
+            "200": {"description": "ok", "content": {"application/json": {"schema": {"type": "object"}}}}
+        },
+    }
+    doc = {
+        "openapi": "3.0.3",
+        "info": {"title": "EMS", "version": "1.0"},
+        "servers": [{"url": base}],
+        "paths": {"/analyze": {"post": op}},
+    }
+    button(page, "HTTP 도구 등록", ".bar")
+    label(page, "OpenAPI 문서 선택").set_input_files(
+        {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
+    )
+    button(page, "입력과 결과 설정")
+    query = label(page, "검사 조건 시험값")
+    query.fill('["WH-283"]')
+    label(page, "대상 목록 시험값").fill('["WH-283", "WH-471"]')
+    page.locator(".postChoice101 input").check()
+    button(page, "시험 조회", ".desk101")
+    expect(query).to_have_attribute("aria-invalid", "true")
+    assert not hits
+    query.fill('{"pending":false}')
+    button(page, "시험 조회", ".desk101")
+    expect(page.locator(".response101")).to_contain_text("E104")
+    button(page, "도구 등록", ".desk101")
+    expect(page.locator(".receipt105")).to_contain_text("설비 상태 확인")
+    (req,) = hits
+    assert json.loads(req[2]) == {"filter": {"pending": False}, "centers": ["WH-283", "WH-471"]}
+    saved = next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "입고 목록 분석")
+    assert {p["name"]: p["type"] for p in saved["inputs"]} == {"filter": "object", "centers": "array"}
+    assert "WH-283" not in str(saved) and "E104" not in str(saved)

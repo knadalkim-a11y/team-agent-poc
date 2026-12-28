@@ -44,6 +44,21 @@ export function removeOrigin(node, key) {
       ),
     )
 }
+// Review and trial validation must use the same rows from the source
+// attempt, independently of which rows another API receives.
+export function matchedIndices(connection, rows, match) {
+  if (
+    !match ||
+    match.connection_id !== connection ||
+    match.total !== rows.length ||
+    !Array.isArray(match.indices) ||
+    !match.indices.length ||
+    match.indices.some((i) => !Number.isInteger(i) || i < 0 || i >= rows.length)
+  )
+    return null
+  return match.indices
+}
+
 export function hasResult(rows, ref) {
   if (!Array.isArray(rows) || !rows.length) return false
   const keys = keysOf(ref)

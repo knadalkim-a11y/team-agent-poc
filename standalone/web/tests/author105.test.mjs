@@ -19,7 +19,7 @@ import { rowSelection, forLink } from '../src/domain/graph/selection.js'
 import { simulatePath } from '../src/domain/graph/sim98.js'
 import { applyPreview105, handoff105 } from '../src/domain/graph/assumptions105.js'
 import { formsFor, rehearse } from '../src/domain/simulation/rehearsal.js'
-import { fromBody101, request101, renameParam102 } from '../src/features/tools/http101.js'
+import { fromBody101, request101, renameParam102, valueError101 } from '../src/features/tools/http101.js'
 import { reviewBrief } from '../src/features/review103/brief.js'
 import { selectedFor } from '../src/domain/graph/impact.js'
 
@@ -33,7 +33,7 @@ const local = { kind: 'row', field: 'limit' }
 const input = { kind: 'input', job_id: 'budget', input: 'start' }
 const prior = { kind: 'previous', job_id: 'budget', connection_id: 'read', field: 'n' }
 const all = { kind: 'all', key: 'budget' }
-function source(rhs = local) {
+function source(rhs = local, intermediate = false) {
   const call = (id, fields) => ({
     id: 'read',
     operation_id: id,
@@ -111,6 +111,10 @@ function source(rhs = local) {
     },
     { id: 'joint', name: '기록', route: { mode: 'end' } },
   ]
+  if (intermediate) {
+    steps[1].route.rules[0].to = 'arrive'
+    steps.splice(2, 0, { id: 'arrive', name: '도착 확인', route: { mode: 'next', next: 'approve' } })
+  }
   const stage = { id: 'group', name: '업무' }
   return project(
     { stages: [{ node: stage }], jobs: steps.map((node, i) => ({ stage, node, no: '0' + (i + 1) })) },
@@ -416,4 +420,60 @@ test('105 · an exercise uses the current renamed input for each request and nev
   assert.equal(lessonResponse(op, { device: 'EQ-0001' }).state, '정상')
   assert.deepEqual(lessonResponse(op, { device: 'EQ-0001', line: 'A' }), [])
   assert.deepEqual(lessonResponse(op, { device: 'EQ-0000' }), [])
+})
+
+test('105 · a nested record is a usable prior value but a list is not, even with one row', () => {
+  const p = source(prior)
+  const op = p.steps[0].calls[0].op
+  op.result_path = 'data.limit'
+  op.example = { data: { limit: { n: 8 } } }
+  assert.equal(validatePolicy(p, 'source'), '')
+  const trial = rehearse(p, all, formsFor(p, all))
+  assert.equal(trial.issue, '')
+  assert.equal(trial.waiting, 'approve')
+  op.example.data.limit = [{ n: 8 }]
+  assert.match(validatePolicy(p, 'source'), /비교 기준/)
+  op.result_path = ''
+  op.example = [{ n: 8 }]
+  assert.match(validatePolicy(p, 'source'), /비교 기준/)
+})
+
+test('105 · a trial requires a note only for missing data on the rows shown for review', () => {
+  for (const intermediate of [false, true]) {
+    const p = source(local, intermediate)
+    for (const missing of [0, 3]) {
+      const forms = formsFor(p, all)
+      const answer = forms.source.calls.read
+      answer.rows = batch.map((row, i) => (i === missing ? { ...row, code: '' } : row))
+      const trial = rehearse(p, all, forms, { arrive: true })
+      assert.equal(trial.issue, '')
+      assert.equal(trial.waiting, 'approve')
+      assert.deepEqual(trial.steps[1].edge.matched_rows.indices, [3])
+      assert.equal(trial.steps.at(-1).proofRequired, missing === 3)
+      assert.equal(trial.steps.at(-1).missingHandover, missing === 3)
+    }
+  }
+})
+
+test('105 · structured document fields preserve JSON types and reject incomplete or sensitive input', () => {
+  const filter = { type: 'object', name: 'filter', in: 'body', required: true }
+  const ids = { type: 'array', name: 'ids', in: 'query', required: true }
+  const op = { url: '/lookup', method: 'POST', inputs: [filter, ids] }
+  for (const v of ['{', '[]', '{"password":"x"}', '{"constructor":true}', '[1,2]', 'null']) {
+    assert.ok(valueError101(filter, v))
+    assert.deepEqual(request101(op, { filter: v }).args, {})
+  }
+  const record = { pending: false, min: 0, depth: { ids: [1, 2] } }
+  for (const val of [record, JSON.stringify(record)]) {
+    assert.equal(valueError101(filter, val), '')
+    const built = request101(op, { filter: val, ids: '[1,2]' })
+    assert.deepEqual(built.body, { filter: record })
+    assert.deepEqual(built.args, { filter: record, ids: [1, 2] })
+    assert.equal(built.url, '/lookup?ids=1&ids=2')
+  }
+  const list = { ...ids, in: 'body', whole_body: true }
+  for (const values of [[], [record]]) {
+    assert.equal(valueError101(list, values), '')
+    assert.deepEqual(request101({ ...op, inputs: [list] }, { ids: values }).body, values)
+  }
 })

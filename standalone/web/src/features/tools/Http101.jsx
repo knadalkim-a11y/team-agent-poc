@@ -366,6 +366,7 @@ export default function Http101({
           ({
             name,
             wire_name,
+            whole_body,
             label,
             hint,
             type,
@@ -382,6 +383,7 @@ export default function Http101({
             hint,
             required: !!required,
             in: place,
+            ...(whole_body && place === 'body' ? { whole_body: true } : {}),
             enum: options,
             aliases,
             type: type === 'date' ? 'string' : type,

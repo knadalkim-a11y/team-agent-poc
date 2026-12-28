@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import {
   types101,
+  structured101,
   places101,
   filled101,
   valueError101,
@@ -42,7 +43,7 @@ const inputPlace = {
 export function RequestView101({ op, values, compact = false, focusField }) {
   const { url, body, headers, args } = request101(op, values)
   const [host, query] = url.split('?')
-  const hasBody = Object.keys(body).length > 0
+  const hasBody = op.inputs?.some((p) => p.in === 'body' && Object.hasOwn(args, p.name))
   const k = focusField?.wire_name || focusField?.name
   const template = focusField?.in === 'path' ? definition101(op) : ''
   const path = template
@@ -51,7 +52,9 @@ export function RequestView101({ op, values, compact = false, focusField }) {
         const name = piece.slice(1, -1),
           input = op.inputs.find((p) => (p.wire_name || p.name) === name)
         const value = args[input?.name],
-          part = filled101(value) ? encodeURIComponent(String(value)) : piece
+          part = filled101(value)
+            ? encodeURIComponent(typeof value === 'object' ? JSON.stringify(value) : String(value))
+            : piece
         return name === k ? <mark key={index}>{part}</mark> : part
       })
     : host
@@ -272,7 +275,7 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
         ...p,
         name,
         label: p.label?.trim() || name,
-        wire_name: name,
+        wire_name: original && name === original.name ? original.wire_name || name : name,
         source101:
           original?.source101 === 'doc' && name === original.name && original.type === p.type
             ? 'doc'
@@ -412,7 +415,17 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                 <label className="mobileField102" htmlFor={attr.id}>
                   시험할 값
                 </label>
-                {p.type === 'boolean' ? (
+                {structured101(p) ? (
+                  <textarea
+                    {...attr}
+                    value={typeof v === 'object' ? JSON.stringify(v, null, 2) : v}
+                    autoComplete="off"
+                    spellCheck={false}
+                    rows={3}
+                    placeholder={p.type === 'array' ? '["A", "B"]' : '{"id":"A"}'}
+                    maxLength={60000}
+                  />
+                ) : p.type === 'boolean' ? (
                   <select {...attr} value={String(v)}>
                     <option value="">값을 선택하세요</option>
                     <option value="true">예 · true</option>
@@ -444,7 +457,7 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                       title="예시 값 넣기"
                       onClick={() => setValue(p.example)}
                     >
-                      예시 {String(p.example)}
+                      예시 {typeof p.example === 'object' ? JSON.stringify(p.example) : String(p.example)}
                     </button>
                   )}
                 </small>

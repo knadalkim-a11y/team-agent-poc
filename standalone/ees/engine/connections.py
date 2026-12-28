@@ -418,6 +418,21 @@ def check_read_outputs(job, result, responses):
     return result
 
 
+def _list_result(op):
+    """Mirror the list shapes in api_http._project_rows. A dotted path can select one record."""
+    path = op.get("result_path") or ""
+    if "[]" in path:
+        return True
+    # Legacy operations can point at a list without an explicit [] segment.
+    # Without a sample, the live comparison still requires exactly one row.
+    value = op.get("example")
+    for key in path.split(".") if path else ():
+        if not isinstance(value, dict):
+            return False
+        value = value.get(key)
+    return isinstance(value, list)
+
+
 def errors(service, db, groups, definition, *, previous=None, for_new=False, overrides=None, execution_jobs=None):
     """Pin, authorize and type-check both endpoints on save, publish and run."""
     result = []
@@ -450,7 +465,7 @@ def errors(service, db, groups, definition, *, previous=None, for_new=False, ove
                 shared = list(routing.shared_fields(definition["nodes"], job))
                 effective = {**job, "inputs": [*job.get("inputs", []), *shared]} if shared else job
                 _validate_fields(effective, link, op, ports, eligible)
-                if op.get("result_path") or any(
+                if _list_result(op) or any(
                     (src.get("result") or src.get("table") or {}).get("mode") == "each"
                     for src in link["inputs"].values()
                 ):

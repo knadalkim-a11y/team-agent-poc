@@ -13,6 +13,12 @@ const read = (row, key, keepMissing = false) => {
   }
   return row
 }
+// A path can point to a single object. Also recognize older list paths
+// with no [] marker when a saved sample is available.
+export function listResult(op) {
+  const path = op?.result_path || ''
+  return path.includes('[]') || Array.isArray(read(op?.example, path, true))
+}
 // For authoring only, a missing leaf can stay blank in its original row
 // so the branch validator can point to it. A missing list path still fails.
 export function rowsFromExample(op, { keepMissing = false } = {}) {

@@ -1,4 +1,4 @@
-import { reviewSources, hasResult } from '../reviewRefs.js'
+import { reviewSources, hasResult, matchedIndices } from '../reviewRefs.js'
 import { bundledSample, inspectionSample, lessonResponse } from './inspectionSamples.js'
 import { displayRows, visibleInput } from '../fields.js'
 import { emptyMode, unverified } from '../outcomes.js'
@@ -284,13 +284,12 @@ function rehearseConnections(context, job, item, form) {
 }
 
 function requireProof(job, item, zero, cache, trace) {
-  const unavailable = reviewSources(job.node).filter(
-    (r) =>
-      !hasResult(
-        cache.get(makeKey(r.job_id, r.connection_id))?.items?.map((i) => i.row ?? i),
-        r,
-      ),
-  )
+  const unavailable = reviewSources(job.node).filter((r) => {
+    const rows = cache.get(makeKey(r.job_id, r.connection_id))?.items?.map((i) => i.row ?? i) || []
+    const match = trace.steps.find((step) => step.key === r.job_id)?.edge?.matched_rows
+    const indices = matchedIndices(r.connection_id, rows, match)
+    return !hasResult(indices ? indices.map((i) => rows[i]) : rows, r)
+  })
   item.missingHandover = unavailable.length > 0
   item.proofRequired =
     item.wait &&

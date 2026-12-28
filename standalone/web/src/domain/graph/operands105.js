@@ -1,3 +1,4 @@
+import { listResult } from '../connections/preview.js'
 import { match, typed } from '../connections/plan.js'
 import { visibleInput } from '../fields.js'
 
@@ -11,7 +12,7 @@ const allowed = (a, b) =>
 export const sourceKey = (ref) =>
   ref ? JSON.stringify([ref.kind, ref.job_id, ref.connection_id, ref.field, ref.input]) : ''
 const isMany = (call) =>
-  !!call.op?.result_path ||
+  listResult(call.op) ||
   Object.values(call.l.inputs || {}).some((v) => (v.result || v.table)?.mode === 'each')
 
 // This function must stay independent of routing. Building an edge caption must
