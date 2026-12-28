@@ -15,7 +15,7 @@ export const neighbors = (f, key) => {
 // Published edges use the authorization-checked navigation captions from
 // loadPublication. Never derive display text from a private rule's operand.
 function exitsFor(p, key, published) {
-  const exits = stepsOut(p, key)
+  const exits = stepsOut(p, key, !!p.canvas100 && !published)
   if (!published) return exits
   const visible = published.byId.get(key)?.outcomes || []
   return exits.map((exit, i) => {
@@ -187,7 +187,8 @@ function checkSharedInput(p, s, a, known, warnings) {
     })
 }
 // A confirmed empty collection is distinct from an absent/failed source.
-// Only the single shared success/zero route can pass an empty iteration.
+// Implicit sequences continue on a confirmed empty result. For an explicit
+// policy only the shared success/zero route can pass an empty iteration.
 // The request planner emits zero calls for zero rows, never a blank parameter.
 export function receivesResult100(p, known, ref) {
   if (!ref || !known) return false
@@ -195,9 +196,10 @@ export function receivesResult100(p, known, ref) {
   if (!known.done.has(ref.job_id)) return false
   const step = p.byId.get(ref.job_id),
     route = step?.node.route
-  if (route?.mode !== 'next' || !route.next || route.empty !== route.next) return false
+  if (!step || (route && (route.mode !== 'next' || !route.next || route.empty !== route.next)))
+    return false
   const call = step.calls.find((c) => c.l.id === ref.connection_id)
-  if (!call || call.l.id !== route.connection_id) return false
+  if (!call || (route && call.l.id !== route.connection_id)) return false
   const field = call.fields.find((f) => f.path === ref.field)
   return !!field && (ref.mode === 'each' || (ref.mode === 'one' && field.file99 === true))
 }

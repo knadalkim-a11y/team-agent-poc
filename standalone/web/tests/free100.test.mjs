@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { blank, outline } from '../src/domain/graph/actions.js'
 import { graph, pathIssues } from '../src/domain/graph/editor.js'
-import { project, stepsOut, graphReachable } from '../src/domain/graph/routing.js'
+import { project, stepsOut, graphReachable, canRoute } from '../src/domain/graph/routing.js'
 import { simulatePath } from '../src/domain/graph/sim98.js'
 import { availableRepairs, repairPlan } from '../src/domain/graph/data98.js'
 import {
@@ -18,6 +18,7 @@ import {
   membership100,
   renameGroup100,
   stageGroups100,
+  successors100,
   runnableGroups100,
   workSize100,
 } from '../src/domain/graph/free100.js'
@@ -414,8 +415,116 @@ test('A confirmed zero-row result skips the repeating call, unlike a missing or 
   assert.match(trace.reason, /0건으로 API 호출 생략/)
   assert.match(trace.jobs.check.inputs.join(' '), /0건/)
   assert.equal(simulatePath(p).jobs.check.result, 'ok')
-  d.nodes.find.route.fail = 'check'
+  control100(d, 'find', 'check', 'fail')
   assert.equal(simulatePath(plan(d, ops), { find: { outcome: 'fail' } }).block, 'check')
   d.nodes.check.api_connections[0].inputs.room_id.result.mode = 'one'
   assert.equal(simulatePath(plan(d, ops), { find: { outcome: 'empty' } }).block, 'check')
+})
+
+test('Regrouping cannot discard stage guidance, including a stage called 업무 수행', () => {
+  for (const field of ['instructions', 'description']) {
+    const { definition } = example('shift')
+    Object.assign(definition.nodes.response, {
+      [field]: '현장을 확인하고 기록하세요.',
+      name: '업무 수행',
+    })
+    const d = init100(definition)
+    const original = structuredClone(d)
+    const jobs = d.nodes.response.children
+    for (const label of ['새 구성', '']) {
+      assert.throws(() => membership100(d, jobs, label), /단계/)
+      assert.deepEqual(d, original)
+    }
+    assert.ok(!d.nodes.response.loose100)
+    renameGroup100(d, 'response', '확인 지침')
+    d.canvas100.xy[jobs[0]] = { x: 71, y: 147 }
+    compile100(d)
+    assert.equal(d.nodes.response.name, '확인 지침')
+    assert.equal(d.nodes.response[field], definition.nodes.response[field])
+    assert.deepEqual(d.nodes.response.children, definition.nodes.response.children)
+  }
+})
+
+test('Moving and regrouping a legacy scalar chain preserves its implicit policy', () => {
+  const { definition, ops } = example('equipment')
+  const a = definition.nodes.find.api_connections[0]
+  a.filters = [{ field: 'items[].eqId', op: 'eq', value: 'EQ-0007' }]
+  definition.nodes.check.api_connections[0].inputs.eq_id.result.mode = 'one'
+  const d = init100(definition)
+  const list = () => outline(d).jobs.map((j) => j.node)
+  assert.equal(d.nodes.find.route, undefined)
+  assert.deepEqual(successors100(list()).get('find'), ['check'])
+  d.nodes.find.name = '조회 대상'
+  d.canvas100.xy.find = { x: 399, y: 414 }
+  membership100(d, ['find', 'check'], '설비 확인')
+  compile100(d)
+  assert.deepEqual(pathIssues(plan(d, ops)), [])
+  assert.equal(d.nodes.find.route, undefined)
+  assert.equal(d.nodes.check.route, undefined)
+  assert.deepEqual(
+    list().map((n) => n.id),
+    ['find', 'check'],
+  )
+  assert.deepEqual(d.nodes.check.api_connections, definition.nodes.check.api_connections)
+  assert.throws(() => control100(structuredClone(d), 'check', 'find'), /순환/)
+  assert.deepEqual(simulatePath(plan(d, ops)).order, ['find', 'check'])
+  const newTask = add100(d, '다른 작업')
+  compile100(d)
+  assert.deepEqual(successors100(list()).get('check'), [])
+  assert.equal(d.nodes.find.route, undefined)
+  assert.equal(d.nodes[newTask].route.mode, 'end')
+  control100(d, 'check', newTask)
+  compile100(d)
+  assert.deepEqual(pathIssues(plan(d, ops)), [])
+  assert.equal(d.nodes.find.route, undefined)
+  assert.equal(d.nodes.check.route.next, newTask)
+})
+
+test('Implicit edges expose editable outcomes without altering the validation policy', () => {
+  const { definition, ops } = example('rooms')
+  const d = init100(definition)
+  const p = plan(d, ops)
+  const rows = graph(p).byJob.find.job.exits
+  assert.deepEqual(
+    rows.map((e) => [e.id, e.to]),
+    [
+      ['ok', 'check'],
+      ['empty', 'check'],
+      ['fail', ''],
+    ],
+  )
+  assert.deepEqual(
+    stepsOut(p, 'find').map((e) => e.id),
+    ['ok'],
+  )
+  const key = add100(d, '조회 후 확인')
+  control100(d, 'find', key, ['ok'])
+  assert.equal(d.nodes.find.route.next, key)
+  assert.equal(d.nodes.find.route.empty, 'check')
+  assert.equal(d.nodes.find.route.fail, '')
+  assert.deepEqual(
+    stepsOut(plan(d, ops), 'find').map((e) => [e.id, e.to]),
+    [
+      ['ok', key],
+      ['empty', 'check'],
+      ['fail', ''],
+    ],
+  )
+})
+
+test('An unfinished legacy stage stays in the structured editor until it has a task', () => {
+  const { definition: d } = example('equipment')
+  const jobs = outline(d).jobs
+  assert.equal(canRoute(d, jobs), true)
+  d.nodes.root.children.push('t_unfinished')
+  d.nodes.t_unfinished = {
+    type: 't',
+    parent: 'root',
+    id: 't_unfinished',
+    name: '인계',
+    instructions: '기존 기록 유지',
+    children: [],
+  }
+  assert.equal(canRoute(d, outline(d).jobs), false)
+  assert.equal(canRoute(blank100(d), []), true)
 })

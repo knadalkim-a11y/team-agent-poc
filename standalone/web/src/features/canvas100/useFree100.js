@@ -13,7 +13,6 @@ import {
   successors100,
 } from '../../domain/graph/free100.js'
 import { availableRepairs, repairPlan } from '../../domain/graph/data98.js'
-import { stepsOut } from '../../domain/graph/routing.js'
 
 export function useFree100(ctx, design, board) {
   const { def, p, f, trial, locked, readingView, request, guard, change, choose, writing, pop } = ctx
@@ -148,7 +147,7 @@ export function useFree100(ctx, design, board) {
   }
   function more(from, edge, at) {
     if (!from || !f.byJob[from]) return add()
-    const exits = stepsOut(p, from).filter((a) => a.to)
+    const exits = f.byJob[from].job.exits.filter((a) => a.to)
     if (!edge && new Set(exits.map((a) => a.to)).size > 1) {
       open('line', { from, ids: [], to: '', adding: true })
       return
@@ -209,8 +208,8 @@ export function useFree100(ctx, design, board) {
       notice(problem)
       return
     }
-    const exits = stepsOut(p, from)
-    const n = def.nodes[from]
+    const n = f.byJob[from].job
+    const exits = n.exits
     const ids = spec.ids || []
     if (spec.to === to || (!ids.length && exits.some((a) => a.to === to))) {
       notice('이미 연결된 경로입니다. 선을 눌러 조건을 바꿀 수 있어요.')

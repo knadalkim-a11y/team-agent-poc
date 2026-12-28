@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import pytest
 from playwright.sync_api import expect
 
-from ees.starters import _checklist, _inspection
+from ees.starters import _checklist, _inspection, _procedures
 
 from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
@@ -293,3 +293,37 @@ def test_legacy_factory_stage_cannot_be_ungrouped_in_the_editor(app):
         inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["response"]["condition"]
         == spec["nodes"]["response"]["condition"]
     )
+
+
+def test_legacy_scalar_chain_can_be_renamed_and_republished_with_its_guidance(app):
+    page, server = app
+    page.emulate_media(reduced_motion="reduce")
+    login(page, ADMIN, server.password)
+    page.locator("main .bar").wait_for()
+    spec = dict(_procedures())["equipment"]
+    nodes = spec["nodes"]
+    spec["name"] = nodes["root"]["name"] = "기존 설비 단건 점검"
+    nodes["find"]["api_connections"][0]["filters"] = [{"field": "items[].eqId", "op": "eq", "value": "EQ-0007"}]
+    nodes["check"]["api_connections"][0]["inputs"]["eq_id"]["result"]["mode"] = "one"
+    nodes["select"]["instructions"] = "현장 표지판의 설비 번호와 대조하세요."
+    key = publish_definition(page, spec)
+    page.goto(server.origin + "/procedures?id=" + key)
+    expect(page.locator(".bookTitle")).to_have_text(spec["name"])
+    button(page, "편집", ".bar")
+    page.locator(".groupTitle100").filter(has_text=nodes["select"]["name"]).click()
+    expect(page.get_by_text("작성한 단계 안내를 보존", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="단계 풀기", exact=True)).to_be_disabled()
+    page.get_by_label("단계 이름", exact=True).fill("설비 번호 확인")
+    button(page, "변경 적용", ".freePanel100")
+    expect(page.locator(".groupTitle100").filter(has_text="설비 번호 확인")).to_be_visible()
+    button(page, "초안 저장", ".toolbar79")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".publishedPaths")).to_be_visible()
+    saved = inspect(page, "workspace?workflow_id=" + key)["workflow"]["published"]["nodes"]
+    assert saved["select"]["name"] == "설비 번호 확인"
+    assert saved["select"]["instructions"] == nodes["select"]["instructions"]
+    for job in ("find", "check"):
+        assert "route" not in saved[job]
+        assert saved[job]["api_connections"] == nodes[job]["api_connections"]

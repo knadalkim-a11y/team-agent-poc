@@ -139,6 +139,20 @@ def _bounded(rows):
     return result
 
 
+def _delimiter(text):
+    """Mirror files.js parseCSV: first record, outside quotes, stable tie order."""
+    counts = {",": 0, "\t": 0, ";": 0}
+    quoted = False
+    for char in text:
+        if not quoted and char in "\r\n":
+            break
+        if char == '"':
+            quoted = not quoted
+        elif not quoted and char in counts:
+            counts[char] += 1
+    return max(counts, key=counts.get)
+
+
 def table(name, raw):
     _need(0 < len(raw) <= MAX, SHEET_LIMIT)
     try:
@@ -150,7 +164,7 @@ def table(name, raw):
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = raw.decode("cp949")
-        return _bounded(csv.reader(io.StringIO(text, newline=""), strict=True))
+        return _bounded(csv.reader(io.StringIO(text, newline=""), delimiter=_delimiter(text), strict=True))
     except (
         ValueError,
         ET.ParseError,

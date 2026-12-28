@@ -15,12 +15,11 @@ export function next100(n, to, empty = '') {
     ? { mode: 'next', next: to, ...(op ? { connection_id: op.id, empty, fail: '' } : {}) }
     : stop()
 }
-export function explicit100(d) {
+function normalizeNext100(d) {
   const list = rawJobs(d)
   for (const [i, j] of list.entries()) {
     const to = list[i + 1]?.id || ''
-    if (!j.route) j.route = next100(j, to, to)
-    if (j.route.mode === 'next' && j.route.next == null) j.route.next = to
+    if (j.route?.mode === 'next' && j.route.next == null) j.route.next = to
   }
   return d
 }
@@ -28,10 +27,12 @@ export function init100(def, loose = false) {
   const d = structuredClone(def)
   if (!d.canvas100) {
     d.canvas100 = { xy: {}, entry: rawJobs(d)[0]?.id || '', bends: {} }
-    for (const { node } of outline(d).stages) if (loose || node.name === '업무 수행') node.loose100 = true
+    const protectedIds = protectedStages(d)
+    for (const { node } of outline(d).stages)
+      if (!protectedIds.has(node.id) && (loose || node.name === '업무 수행')) node.loose100 = true
     if (outline(d).stages.every(({ node }) => node.loose100)) d.canvas100.flat = true
   }
-  return explicit100(d)
+  return normalizeNext100(d)
 }
 export function blank100(def) {
   const d = init100(def, true)
@@ -42,9 +43,12 @@ export function blank100(def) {
   d.canvas100.flat = true
   return d
 }
-export function arms100(n) {
+// An absent route is the original sequential policy, including its retry
+// and scalar-result semantics. Keep it implicit through layout-only edits.
+export function arms100(n, following = '') {
   const r = n.route
-  if (!r || r.mode === 'end') return []
+  if (!r) return following ? [{ id: 'ok', to: following }] : []
+  if (r.mode === 'end') return []
   const result =
     r.mode === 'branch'
       ? [
@@ -83,11 +87,11 @@ function combineVerdicts(n) {
 }
 export function successors100(list) {
   return new Map(
-    list.map((n) => [
+    list.map((n, i) => [
       n.id,
       [
         ...new Set(
-          arms100(n)
+          arms100(n, list[i + 1]?.id)
             .map((x) => x.to)
             .filter(Boolean),
         ),
@@ -105,6 +109,14 @@ export function reach100(next, start) {
     for (const v of next.get(k) || []) queue.push(v)
   }
   return set
+}
+// A new neighbour must never silently become an execution destination.
+function retainOrder100(before, after) {
+  const next = new Map(after.map((n, i) => [n.id, after[i + 1]?.id || '']))
+  before.forEach((n, i) => {
+    const to = before[i + 1]?.id || ''
+    if (!n.route && next.has(n.id) && next.get(n.id) !== to) n.route = next100(n, next.has(to) ? to : '')
+  })
 }
 function sort100(d, list) {
   const next = successors100(list),
@@ -165,26 +177,30 @@ function stageNode(id, title, root, loose = false) {
     ...(loose ? { loose100: true } : {}),
   }
 }
-// A factory filter and prerequisite edges apply to every descendant. A
-// reference to a stage also depends on its complete set of children.
+// A stage's guidance and execution constraints belong to its whole set
+// of tasks. Regrouping must not drop them or apply them to other tasks.
+export const hasGuidance100 = (n) => !!(n?.instructions || n?.description)
 export function protectedStages(d) {
   const ids = new Set()
   for (const n of Object.values(d.nodes)) {
-    if (n.type === 't' && (n.condition || n.deps?.length || n.inputs?.length)) ids.add(n.id)
+    if (n.type === 't' && (hasGuidance100(n) || n.condition || n.deps?.length || n.inputs?.length))
+      ids.add(n.id)
     for (const dep of n.deps || []) if (d.nodes[dep]?.type === 't') ids.add(dep)
   }
   return ids
 }
-const keepStage = '실행 조건이나 선행 작업이 있는 단계예요. 단계 구성을 유지하고 작업 위치만 옮겨 주세요.'
+const keepStage = '안내문이나 실행 조건이 있는 단계는 구성을 유지하고 작업 위치만 옮겨 주세요.'
 
 // Loose tasks use an internal, unlabelled execution range; a person never
 // needs to make a stage. If a group is interrupted, keep its visual identity
 // and represent each encounter as a separate range in the GSOP.
 export function compile100(d) {
   if (!d.canvas100) return d
-  explicit100(d)
+  normalizeNext100(d)
   const { root, stages } = outline(d)
-  const order = sort100(d, rawJobs(d))
+  const list = rawJobs(d)
+  const order = sort100(d, list)
+  retainOrder100(list, order)
   const prior = new Map(stages.map((s) => [s.node.id, s.node]))
   const locked = protectedStages(d)
   const ranges = []
@@ -287,6 +303,7 @@ export function add100(d, name, pt, group = '') {
   if (Object.keys(d.nodes).length >= 249) throw Error('등록할 수 있는 작업 수를 넘었어요.')
   const { root, stages } = outline(d)
   let stage = (group ? stages.find((s) => (s.node.group100 || s.node.id) === group) : null)?.node
+  if (stage && protectedStages(d).has(stage.id)) throw Error(keepStage)
   const tail = stages.at(-1)?.node
   if (!stage && tail?.loose100 && !protectedStages(d).has(tail.id)) stage = tail
   if (!stage) {
@@ -295,11 +312,12 @@ export function add100(d, name, pt, group = '') {
     d.nodes[k] = stage
     root.children.push(k)
   }
-  const count = rawJobs(d).length
+  const before = rawJobs(d)
   const key = appendNode(d, stage.id)
   const n = d.nodes[key]
-  n.name = name?.trim().slice(0, 80) || '작업 ' + (count + 1)
+  n.name = name?.trim().slice(0, 80) || '작업 ' + (before.length + 1)
   n.route = stop()
+  retainOrder100(before, rawJobs(d))
   if (pt) d.canvas100.xy[key] = { x: pt.x, y: pt.y }
   if (!d.canvas100.entry) d.canvas100.entry = key
   return key
@@ -329,6 +347,7 @@ export function drop100(d, keys) {
     for (const a of arms100(n)) if (gone.has(a.to)) put100(n, a.id, '')
     combineVerdicts(n)
   }
+  retainOrder100(list, keep)
   for (const id of gone) {
     const old = d.nodes[id]
     if (!old) continue
@@ -350,7 +369,13 @@ export function control100(d, from, to, which = 'ok') {
   if (!from || !d.nodes[from] || (to && !d.nodes[to])) throw Error('출발 작업과 도착 작업을 확인하세요.')
   if (from === to) throw Error('같은 작업에는 연결할 수 없어요.')
   const n = d.nodes[from]
-  for (const port of Array.isArray(which) ? which : [which]) put100(n, port, to)
+  const ports = Array.isArray(which) ? which : [which]
+  if (!n.route) {
+    const list = rawJobs(d)
+    const following = list[list.indexOf(n) + 1]?.id || ''
+    n.route = next100(n, following, following)
+  }
+  for (const port of ports) put100(n, port, to)
   combineVerdicts(n)
   if (to && reach100(successors100(rawJobs(d)), to).has(from))
     throw Error(
@@ -386,7 +411,7 @@ export function insert100(d, from, ids, to, name, pt) {
   const stage = d.nodes[d.nodes[from]?.parent]
   const key = add100(d, name, pt, stage && !stage.loose100 ? stage.group100 || stage.id : '')
   if (to) d.nodes[key].route = next100(d.nodes[key], to)
-  for (const id of ids) put100(d.nodes[from], id, key)
+  control100(d, from, key, ids)
   return key
 }
 export function copy100(d, id, pt) {

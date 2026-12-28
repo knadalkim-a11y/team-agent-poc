@@ -108,6 +108,17 @@ def test_first_sheet_values_and_explicit_unclassified_count_are_preserved():
     assert counts["rows"] == 1 and not a and not b
 
 
+@pytest.mark.parametrize("delimiter", [";", "\t", ","])
+def test_checklist_csv_uses_the_preview_delimiter_outside_quotes(delimiter):
+    header = '"항목,명,설명;참고;기준\t예\n다음 행의 설명"'
+    raw = f"{header}{delimiter}status\r\nPump{delimiter}normal\r\nValve{delimiter}fail\r\n"
+    for encoding in ("utf-8-sig", "cp949"):
+        stats, name, data = workbooks.process("analyze", "EQ-7", "장비.csv", raw.encode(encoding))
+        assert stats == {"eqId": "EQ-7", "rows": 2, "issueCount": 1, "unread": 0}
+        assert workbooks.table(name, data)[2] == ["EQ-7", "Valve", "fail"]
+        assert workbooks.process("report", None, name, data)[0] == stats
+
+
 def replace_part(raw, target, value):
     output = BytesIO()
     with ZipFile(BytesIO(raw)) as source, ZipFile(output, "w", ZIP_DEFLATED) as dest:

@@ -13,7 +13,13 @@ import {
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { Field, Select, Value, Button, Callout, Intro } from '../graph/PanelParts98.jsx'
-import { membership100, control100, judge100, protectedStages } from '../../domain/graph/free100.js'
+import {
+  membership100,
+  control100,
+  judge100,
+  protectedStages,
+  hasGuidance100,
+} from '../../domain/graph/free100.js'
 import { predicates, operators, multiRows } from '../../domain/graph/routing.js'
 import { typed } from '../../domain/graph/sim98.js'
 
@@ -114,9 +120,11 @@ function Group100({ keys, group }) {
       <Field label="단계 이름" value={title} change={set} auto={!group} placeholder="예) 현장 조치" />
       <p className="small98">
         {keep
-          ? '실행 조건이나 선행 작업을 유지하기 위해 이 단계는 이름만 바꿀 수 있어요.'
+          ? group.parts.some((id) => hasGuidance100(def.nodes[id]))
+            ? '작성한 단계 안내를 보존하기 위해 이 단계는 이름만 바꿀 수 있어요.'
+            : '실행 조건이나 선행 작업을 유지하기 위해 이 단계는 이름만 바꿀 수 있어요.'
           : locked.size
-            ? '실행 조건이나 선행 작업이 있는 단계의 작업은 옮길 수 없어요.'
+            ? '안내문이나 실행 조건이 있는 단계의 작업은 옮길 수 없어요.'
             : '함께 볼 작업을 선택하세요. 그룹을 바꿔도 연결과 실행 순서는 유지돼요.'}
       </p>
       <div className="chooseMembers100">
@@ -216,7 +224,7 @@ function Line100({ from, to, ids, proposed, adding }) {
     if (changed) {
       a.commit(
         (d) => {
-          if (dest !== orig) control100(d, from, dest, ports)
+          if (dest !== orig || !d.nodes[from].route) control100(d, from, dest, ports)
           if (d.nodes[from].route.mode === 'next') d.nodes[from].route.connection_id = basis
         },
         from,
@@ -389,8 +397,8 @@ function Fork100({ from, to, original }) {
             connection_id: link,
             rules: [{ field: target.key, op, value: typed(target, value), match: many, to: yes }],
             otherwise: no,
-            empty: node.route.empty || '',
-            fail: node.route.fail || '',
+            empty: item.route.empty || '',
+            fail: item.route.fail || '',
           }
       },
       from,

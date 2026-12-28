@@ -9,7 +9,7 @@ import { bundledDeviceInput } from '../src/domain/simulation/inspectionSamples.j
 import { updateConnections, suggestedId } from '../src/domain/graph/editConnections.js'
 import { outline } from '../src/domain/graph/actions.js'
 import { project } from '../src/domain/graph/routing.js'
-import { init100, compile100, stageGroups100 } from '../src/domain/graph/free100.js'
+import { init100, compile100, stageGroups100, next100 } from '../src/domain/graph/free100.js'
 import { freshLink } from '../src/domain/graph/connectionPlan.js'
 import { makeKey, validateLink, newLink, join } from '../src/domain/connections/plan.js'
 import { choices98 } from '../src/domain/graph/data98.js'
@@ -174,8 +174,11 @@ test('Only required visible inputs offered at a join, including failed result pa
 })
 test('Only confirmed zero-row list and file flows skip the next call. Missing and failed results stay blocked', () => {
   for (const k of ['rooms', 'lots', 'equipment', 'sheet']) {
-    const d = init100(original(k)),
-      p = project(outline(d), ops)
+    const d = init100(original(k))
+    // This case exercises the explicit shared success/zero policy.
+    const [source, target] = outline(d).jobs.map((j) => j.node)
+    source.route = next100(source, target.id, target.id)
+    const p = project(outline(d), ops)
     const dest = p.steps[1]
     const a = dest.inputs.find((a) => a.src.result),
       ref = a.src.result
