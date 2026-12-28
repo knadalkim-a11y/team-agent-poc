@@ -93,7 +93,10 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
     screenshot(page, "flow91-link")
     button(page, "이전 보기", IO)
     assert_transfer(page)
-    graph.locator(".field78[data-delivered]").first.click()
+    link = graph.locator(".send100[data-receipt100='sent']").first
+    link.focus()
+    expect(link).to_be_in_viewport()
+    link.click()
     expect(panel).to_have_attribute("data-mode", "link")
     for step in ("state", "alarm"):
         expect(panel.locator(f'[data-step-io="{step}"] [data-point]').first).to_contain_text("EQ-0007")
@@ -113,7 +116,7 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
     # should return there even when the recorded result is hidden.
     page.keyboard.press("Escape")
     expect(panel).to_have_count(0)
-    expect(graph.locator(".field78:focus")).to_contain_text("설비 ID")
+    expect(graph.locator(".send100:focus")).to_contain_text("설비 ID")
     trigger.press("Enter")
     expect(panel).to_have_attribute("data-mode", "job")
     page.keyboard.press("Escape")
@@ -135,10 +138,10 @@ def test_trial_then_live_without_preparation_page_or_duplicate_run(app):
     expect(page.locator(".aPrep,dialog[open]")).to_have_count(0)
     device = page.get_by_label("설비 ID", exact=True)
     expect(device).to_have_value("")
-    expect(panel.locator(".examples84 button")).to_have_text(["정상", "이상", "결과 없음", "호출 실패"])
-    button(page, "이상", ".examples84")
+    expect(panel.locator(".presets99 button")).to_have_text(["정상", "이상", "결과 없음", "호출 실패"])
+    button(page, "이상", ".presets99")
     expect(device).to_have_value("EQ-0007")
-    expect(panel.locator(".examples84 [aria-pressed=true]")).to_have_text("이상")
+    expect(panel.locator(".presets99 [aria-pressed=true]")).to_have_text("이상")
     assert not inspect(page, "graph")["runs"]
     button(page, "시험 실행", WHOLE)
     expect(panel).to_contain_text("담당자 확인 대기")
@@ -223,6 +226,10 @@ def test_resume_after_an_earlier_lookup_without_repeating_it_or_asking_for_new_v
 def test_io_phone_and_tablet_keep_names_and_navigation(app):
     page = inspection(app, 390, 844)
     panel = page.locator(IO)
+    enlarge = page.locator(".zoomTask100")
+    if enlarge.count():
+        page.get_by_role("button", name=re.compile("알람 원인과 조치 방법 조회 확대$")).press("Enter")
+        expect(page.locator(".zoomTask100")).to_have_count(0)
     trigger = page.locator("[data-task=collect] .inspect91").first
     trigger.press("Enter")
     expect(panel).to_have_attribute("data-mode", "api")
@@ -289,7 +296,7 @@ def test_tool_location_highlights_the_api_and_returns_without_another_request(ap
     tool = page.locator(".tool88")
     expect(tool.locator(".protocol88")).to_contain_text("GET")
     expect(tool.locator(".protocol88")).to_contain_text("조회 조건")
-    expect(tool.locator(".whereRow88")).to_have_count(2)
+    expect(tool.locator(".whereRow88")).to_have_count(3)
     location = tool.locator(".whereRow88").filter(has_text="교대 전 설비 점검")
     expect(location).to_contain_text("가동 상태에 따라 분기")
     expect(location).to_contain_text("이상일 때")
@@ -405,7 +412,7 @@ def test_progressive_inputs_and_multi_request_provenance(app):
 def test_branch_only_reports_actual_inputs_and_does_not_claim_a_transfer(app, value, answer):
     page = inspection(app, 1280, 720)
     button(page, "전체 실행", ".bar")
-    page.get_by_label("설비 ID", exact=True).select_option(value=value)
+    page.get_by_label("설비 ID", exact=True).fill(value)
     button(page, "시험 실행", WHOLE)
     page.locator(".whole89 .reviewAction91").first.click()
     box = page.locator(IO)
@@ -452,7 +459,10 @@ def test_handoff_to_a_person_is_distinct_from_an_api_transfer(app):
     page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
     button(page, "시험 실행", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("다음 작업은 실행하지 않음")
-    page.get_by_role("button", name=re.compile("조치 방법.*전달 보기$")).first.click()
+    handoff = page.get_by_role("button", name=re.compile("조치 방법.*전달 보기$")).first
+    handoff.focus()
+    expect(handoff).to_be_in_viewport()
+    handoff.click()
     box = page.locator(IO)
     human = box.locator(".humanReview91")
     for text in ("조치 방법", "교대자에게 결과 인계", "담당자 확인"):

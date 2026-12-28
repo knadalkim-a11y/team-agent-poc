@@ -17,6 +17,10 @@ function targets(box, beat) {
   return { from, to, call }
 }
 function within(box, el, smooth = false) {
+  if (box.locateTask100) {
+    box.locateTask100(el.closest('[data-key100]')?.dataset.key100, true, smooth)
+    return
+  }
   const a = box.getBoundingClientRect(),
     b = el.getBoundingClientRect()
   if (b.top < a.top + 18 || b.bottom > a.bottom - 18 || b.left < a.left || b.right > a.right) {
@@ -32,6 +36,9 @@ function travel(box, from, to, tone) {
   if (!from || !to) return
   const board = box.querySelector('.mapInner79')
   if (!board || !board.offsetWidth) return
+  const track = Array.from(board.querySelectorAll('.pulse98')).find(
+    (a) => a.dataset.lineFrom === from.dataset.target && a.dataset.lineTo === to.dataset.target,
+  )
   const origin = board.getBoundingClientRect()
   const scale = origin.width / board.offsetWidth
   if (!scale) return
@@ -51,11 +58,12 @@ function travel(box, from, to, tone) {
   const y = fork || (a.bottom + b.top) / 2
   const stack = box.closest('.unified92')?.dataset.layout92 === 'stack'
   if (
-    b.top <= a.bottom + 3 ||
-    !(
-      (!stack && fork && y >= a.bottom && y <= b.top) ||
-      (Math.abs(a.x - b.x) < 4 && b.top - a.bottom < 210)
-    )
+    !track &&
+    (b.top <= a.bottom + 3 ||
+      !(
+        (!stack && fork && y >= a.bottom && y <= b.top) ||
+        (Math.abs(a.x - b.x) < 4 && b.top - a.bottom < 210)
+      ))
   )
     return
   const svg = 'http://www.w3.org/2000/svg'
@@ -65,9 +73,12 @@ function travel(box, from, to, tone) {
   overlay.setAttribute('aria-hidden', 'true')
   path.setAttribute('stroke', tone === 'fail' || tone === 'empty' ? 'var(--caution95)' : 'var(--calm95)')
   path.setAttribute('pathLength', '1')
-  path.setAttribute('d', 'M' + a.x + ' ' + a.bottom + ' V' + y + ' H' + b.x + ' V' + b.top)
+  path.setAttribute(
+    'd',
+    track?.getAttribute('d') || 'M' + a.x + ' ' + a.bottom + ' V' + y + ' H' + b.x + ' V' + b.top,
+  )
   overlay.append(path)
-  board.append(overlay)
+  ;(track?.closest('.react-flow__viewport') || board).append(overlay)
   return overlay
 }
 function usePlaybackFrame(container, beat, paused, reduced, duration, epoch, layout) {

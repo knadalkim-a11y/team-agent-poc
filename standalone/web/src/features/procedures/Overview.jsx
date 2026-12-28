@@ -1,3 +1,4 @@
+import { Field99 } from '../../shared/Inputs99.jsx'
 import { Braces, ChevronRight, ListChecks, Play, ArrowDown, Route, ArrowRightLeft } from 'lucide-react'
 import { outcomeTitle } from '../../domain/graph/routing.js'
 
@@ -78,6 +79,30 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
           {external.length ? (
             external.map(({ input, call }) => {
               const source = unit.ioCalls.find((c) => c.id === input.origin)
+              const field = unit.fields99.find((f) => f.jobKey === job.id && f.id === input.field99)
+              if (
+                field &&
+                !call.actual &&
+                !unit.display &&
+                call.open &&
+                input.raw99?.input &&
+                !input.raw99.shared
+              ) {
+                if (field.call99 && field.call99 !== call.api) return null
+                return (
+                  <Field99
+                    key={call.id + input.key}
+                    field={field}
+                    value={unit.prepared99[field.id]}
+                    receiver={call.title}
+                    disabled={unit.busy}
+                    onChange={(v) => unit.prepare99(field.id, v)}
+                    samples={unit.p.byId
+                      .get(job.id)
+                      ?.calls?.some((c) => c.l.id === call.api && c.op?.id === 'api-ees-v1-state')}
+                  />
+                )
+              }
               return (
                 <div className="field94" key={call.id + input.key}>
                   <strong>{input.label}</strong>
@@ -90,7 +115,7 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
                       {source.no} {source.title} · {input.from}
                     </button>
                   ) : (
-                    <span>{(call.actual && input.value) || input.hint}</span>
+                    <span>{(call.actual && input.value) || input.value || input.hint}</span>
                   )}
                 </div>
               )

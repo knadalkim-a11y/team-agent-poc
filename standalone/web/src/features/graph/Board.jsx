@@ -1,4 +1,9 @@
+import { useFree100 } from '../canvas100/useFree100.js'
+import { Outline100, GSOP100 } from '../canvas100/Outline100.jsx'
+import { FreePanel100 } from '../canvas100/Panels100.jsx'
 import { FlaskConical } from 'lucide-react'
+import { useDesign98 } from './useDesign98.js'
+import { GraphPanel98 } from './GraphPanel98.jsx'
 import { rememberFocus } from '../../shared/activity.js'
 import { describeTransfer } from '../../domain/dataflow/describe.js'
 import { recallPosition } from '../../shared/continuity.js'
@@ -146,12 +151,20 @@ export default function Board(props) {
     if (!narrow && popup?.kind === 'tree') pop(null)
   }, [narrow])
   function select(target, page = 'main', show = true, scroll = true) {
+    if (free?.check()) return
+    if (free.pending && f.byJob[target]) {
+      free.connect(free.pending, target)
+      return
+    }
+    free?.dismiss()
+    free?.unfold(target)
     if (wire && f.byJob[target]) {
       connect(wire, target)
       return
     }
     const api = f.byApi[target]
     guard(() => {
+      design.close()
       arm(null)
       if (show) {
         focusMap(false)
@@ -168,6 +181,8 @@ export default function Board(props) {
   function connect(w, target) {
     arm(null)
     if (!w || trial) return
+    if (design.enabled)
+      return design.connect({ kind: 'edge', from: w.from, ids: [w.exit], to: w.to || '' }, target)
     guard(() => {
       const from = f.byJob[w.from],
         next = f.byJob[target]
@@ -213,6 +228,7 @@ export default function Board(props) {
   }
   function dismissTopLayer() {
     if (wire) arm(null)
+    else if (design.mode) design.close()
     else if (wide) focusMap(false)
     else if (popup) pop(null)
     else if (props.escape?.()) return
@@ -225,6 +241,10 @@ export default function Board(props) {
       e.preventDefault()
       e.stopPropagation()
     }
+    if (free?.key(e)) {
+      stop()
+      return
+    }
     if (e.key === 'Escape') {
       stop()
       dismissTopLayer()
@@ -233,9 +253,28 @@ export default function Board(props) {
     if (trial || locked) return
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       stop()
-      if (!props.blocked) save()
+      if (!props.blocked && !design.checkForm()) save()
+      return
     }
     if (typing) return
+    if (
+      design.staged &&
+      (e.key === 'F2' || ((e.metaKey || e.ctrlKey) && ['y', 'z'].includes(e.key.toLowerCase()))) &&
+      design.checkForm()
+    ) {
+      stop()
+      return
+    }
+    if (!design.mode && design.enabled && j && id === j.job.id && e.key === 'Delete') {
+      stop()
+      design.remove()
+      return
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+      stop()
+      redo()
+      return
+    }
     if (e.key === 'F2' && id !== 'root' && def.nodes[id]) {
       stop()
       nameHere(id)
@@ -332,8 +371,26 @@ export default function Board(props) {
     popup,
     move: (key, sid, before) => relocate('job', key, before, sid),
   }
+  const design = useDesign98(ctx, boardRef)
+  const free = useFree100(ctx, design, boardRef)
+  const hasFreePanel = free.editable && !!free.panel && !design.mode && !popup
+  const context = {
+    ...ctx,
+    free,
+    design,
+    ...(design.enabled
+      ? {
+          addJob: (stageId, from) => (from ? free.more(from) : free.add(null, '', stageId)),
+          addStage: () => free.startMulti(),
+          remove: () => free.remove(),
+          duplicate: () => free.duplicate(),
+          shift: design.shift,
+          move: design.relocate,
+        }
+      : {}),
+  }
   return (
-    <Flow.Provider value={ctx}>
+    <Flow.Provider value={context}>
       <div
         className={cx(
           'desk79 edit80 flow81',
@@ -346,6 +403,17 @@ export default function Board(props) {
           props.readingView && 'reading83',
         )}
         ref={boardRef}
+        onClickCapture={(e) => {
+          if (design.onPick99(e)) return
+          if (!design.staged || e.target.closest('.act98')) return
+          const hit = e.target.closest(
+            '.toolbar79 button,.left79 button,.canvas79 button,.pane79 .see98,.pane79 .treeOpener94,.pane79 .help81,.canvas79 [role="button"]',
+          )
+          if (hit && design.checkForm()) {
+            e.stopPropagation()
+            e.preventDefault()
+          }
+        }}
         onKeyDown={onKey}
         onBlur={(e) => {
           if (e.target.matches('input,textarea')) props.endGroup?.()
@@ -366,15 +434,22 @@ export default function Board(props) {
           role="region"
           aria-label={live ? '업무 진행' : trial ? '초안 시험' : '절차 편집'}
         >
-          {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline />}
+          {((!narrow && rail) || (narrow && popup?.kind === 'tree')) && !wide && <Outline100 />}
           <MapEditor />
           <div
             className="sideSlot81"
             hidden={(!panel && (!popup || popup.kind === 'tree') && !props.readingView) || wide}
           >
-            <div className="kept92" hidden={!!popup && popup.kind !== 'tree'}>
+            <div
+              className="kept92"
+              hidden={
+                (!!popup && popup.kind !== 'tree') || !!design.mode || !!design.drag || hasFreePanel
+              }
+            >
               {children}
             </div>
+            {hasFreePanel && <FreePanel100 />}
+            {(!!design.mode || !!design.drag) && <GraphPanel98 />}
             {popup && popup.kind !== 'tree' && (
               <InlineStatus
                 title={
@@ -389,17 +464,34 @@ export default function Board(props) {
               >
                 <div className="pop81">
                   {popup.kind === 'issues' ? (
-                    issues.map((x, i) => (
-                      <button
-                        key={i}
-                        onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}
-                      >
-                        <Pic icon={AlertTriangle} />
-                        {x.message}
-                      </button>
-                    ))
+                    <>
+                      {free.repairs.map((r) => (
+                        <button
+                          type="button"
+                          className="repair100"
+                          key={r.k + '-' + r.link + '-' + r.name}
+                          onClick={() => free.repair(r)}
+                        >
+                          <Check size={16} />
+                          <span>
+                            <b>{r.title}</b>
+                            <br />
+                            결과가 없으면 처음 입력한 {r.match.label} 사용
+                          </span>
+                        </button>
+                      ))}
+                      {issues.map((x, i) => (
+                        <button
+                          key={i}
+                          onClick={() => select(x.link ? makeKey(x.id, x.link) : x.id || 'root')}
+                        >
+                          <Pic icon={AlertTriangle} />
+                          {x.message}
+                        </button>
+                      ))}
+                    </>
                   ) : popup.kind === 'read' ? (
-                    <Paper />
+                    <GSOP100 />
                   ) : (
                     <Help />
                   )}
@@ -410,16 +502,18 @@ export default function Board(props) {
           {phone && !panel && !wide && !popup && !props.readingView && (
             <div className="quick79 compact80">
               <button onClick={() => openPanel(true)}>
-                <span>{j ? j.no + ' ' + jobTitle(j.job) : stage ? stageTitle(stage) : doc.title}</span>
+                <span>
+                  {j
+                    ? j.no + ' ' + jobTitle(j.job)
+                    : stage
+                      ? stageTitle(stage)
+                      : doc.title || '새 업무 절차'}
+                </span>
                 <small>{trial ? trial.summary : '선택한 항목'}</small>
               </button>
               {!trial && (
-                <Btn
-                  icon={Plus}
-                  kind="outline"
-                  onClick={() => (stage ? addJob(stage.id, j?.job.id) : addStage())}
-                >
-                  {stage ? '작업 추가' : '단계 추가'}
+                <Btn icon={Plus} kind="outline" onClick={() => (j ? free.more(j.job.id) : free.add())}>
+                  {j ? '다음 작업 추가' : '작업 추가'}
                 </Btn>
               )}
               <Btn kind="primary" onClick={() => openPanel(true)}>
@@ -595,68 +689,31 @@ function Actions() {
 function Help() {
   return (
     <div className="notes81">
-      <b>순서를 적으면 기본 흐름이 만들어집니다.</b>
-      <p>두 번 클릭하거나 F2로 이름을 고치세요. + 버튼으로 사이에 작업을 추가할 수 있습니다.</p>
-      <b>다음 작업을 연결하세요.</b>
+      <b>작업을 놓고 움직이기</b>
       <p>
-        보라색 연결점을 뒤의 작업으로 끌거나, 연결점을 누른 뒤 작업을 선택하세요. 여러 경로를 같은 작업에
-        연결하면 선택된 경로에서 한 번 이어집니다. Esc를 누르면 연결이 취소됩니다.
+        빈 곳을 두 번 누르거나 ‘작업 추가’를 끌어 놓으세요. 카드를 끌면 위치만 바뀝니다. 이름은 두 번
+        누르거나 F2로 고칠 수 있어요.
       </p>
-      <b>실행 순서와 전달하는 값은 별개입니다.</b>
-      <p>파란색 항목을 눌러 이전 API의 어떤 결과가 다음 작업에 쓰이는지 확인하세요.</p>
-      <b>원하는 범위만 시험하세요.</b>
+      <b>순서와 조건을 선으로 정하기</b>
       <p>
-        단계, 작업, API의 ▶ 버튼으로 시험 범위를 선택합니다. 모의 시험은 예시 응답을 쓰고, 시험 조회는
-        연결된 API를 호출합니다.
+        작업 아래 점에서 도착할 카드까지 끌어 놓으세요. 출발점과 도착 카드를 차례로 눌러도 됩니다. 선을
+        누르면 도착지와 조건을 바꿀 수 있어요.
       </p>
-    </div>
-  )
-}
-function Paper() {
-  const { f, doc, select, j } = useFlow()
-  const point = useRef(null)
-  useLayoutEffect(() => {
-    point.current?.scrollIntoView({ block: 'nearest' })
-  }, [j?.job.id])
-  return (
-    <div className="paper81 paper92">
-      <h2>{doc.title}</h2>
-      {f.stages.map(({ stage: s, no }) => (
-        <section key={s.id}>
-          <h3>
-            {no}단계 · {stageTitle(s)}
-          </h3>
-          {s.jobs.map((z) => (
-            <div
-              key={z.id}
-              className={j?.job.id === z.id ? 'reading92' : ''}
-              ref={j?.job.id === z.id ? point : null}
-            >
-              <button aria-current={j?.job.id === z.id ? 'step' : undefined} onClick={() => select(z.id)}>
-                {f.byJob[z.id].no} {jobTitle(z)}
-              </button>
-              <p>{z.step.node.instructions}</p>
-              {z.apis.map((a) => (
-                <p key={a.id}>
-                  API · {a.title}{' '}
-                  {Object.values(a.inputs)
-                    .map((v) => v.column)
-                    .join(' · ')}
-                </p>
-              ))}
-              {z.confirm && <p>담당자 확인 · {z.step.node.completion?.rule || '직접 확인 후 완료'}</p>}
-              {z.exits.map((e) => (
-                <small key={e.id}>
-                  {e.text} →{' '}
-                  {e.to
-                    ? f.byJob[e.to]?.no + ' ' + (f.byJob[e.to]?.job.title || '연결 확인')
-                    : '여기서 종료'}{' '}
-                </small>
-              ))}
-            </div>
-          ))}
-        </section>
-      ))}
+      <b>분기와 합류</b>
+      <p>
+        ‘분기 만들기’를 누르거나 두 번째 작업으로 선을 이으세요. 담당자 판정이나 API 결과에 따라 한 경로로
+        진행합니다. 여러 경로를 같은 작업에 연결하면 한 번만 수행합니다.
+      </p>
+      <b>필요한 작업만 단계로 묶기</b>
+      <p>
+        ‘여러 선택’이나 Shift를 누른 채 작업을 선택하고 ‘단계로 묶기’를 누르세요. 단계는 접고 펴거나 풀 수
+        있어요. Ctrl + Z로 변경을 되돌릴 수 있습니다.
+      </p>
+      <b>연결한 순서로 확인하기</b>
+      <p>
+        ‘GSOP 읽기’에서 전체 또는 한 경로만 읽을 수 있어요. ‘경로 미리보기’에서 조건을 바꾸거나 ▶ 버튼으로
+        필요한 범위만 시험하세요. 시뮬레이션은 실제 API를 호출하지 않습니다.
+      </p>
     </div>
   )
 }

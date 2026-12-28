@@ -1,3 +1,4 @@
+import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
 import { prepare, saveOperation } from './registration.js'
 import { useState, useRef } from 'react'
@@ -255,6 +256,35 @@ export default function ApiEditor({
     setServices([...services, s])
     return s
   }
+  if (file && (other === 'workbook' || current?.fileMode99)) {
+    return (
+      <FileRegistration99
+        {...{
+          form,
+          current,
+          bridge,
+          context,
+          onRegistered,
+          replaceAction,
+          close,
+          testing,
+          request,
+          locks,
+          confirm,
+          saved,
+          done,
+        }}
+        returnToForm={() => {
+          if (!locks.pending) {
+            setOther(false)
+            clear()
+            locks.dirty = false
+            update({ ...blank, service_id: form.service_id })
+          }
+        }}
+      />
+    )
+  }
   if (!other && !current?.inputs?.some((p) => p.in === 'file')) {
     const restore = () => inspectLocal(null)
     const showSample = async (op) => {
@@ -289,9 +319,9 @@ export default function ApiEditor({
           />
         )}
         openOther={(op) => {
-          setOther(true)
+          setOther(op.method === 'WORKBOOK' ? 'workbook' : true)
           open(
-            op.method === 'FILE'
+            ['FILE', 'WORKBOOK'].includes(op.method)
               ? {
                   ...op,
                   method: 'POST',
@@ -446,7 +476,7 @@ export default function ApiEditor({
                       <Select
                         label="요청 방식"
                         value={file ? 'FILE' : form.method}
-                        options={[...methods, ['FILE', '파일 분석 · POST']]}
+                        options={[...methods, ['FILE', '사내 API로 파일 전송 · POST']]}
                         disabled={!!current && file}
                         onChange={(method) =>
                           method === 'FILE'

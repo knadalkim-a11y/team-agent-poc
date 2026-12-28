@@ -1,3 +1,4 @@
+import '@xyflow/react/dist/base.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useScreen } from './app/useScreen'
 import { createRoot } from 'react-dom/client'
@@ -36,6 +37,11 @@ import './features/graph/details.css'
 import './app/overrides.css'
 import './shared/dataflow/progress.css'
 import './features/procedures/layout.css'
+import './features/canvas100/visual.css'
+import './features/canvas100/map98.css'
+import './features/canvas100/graphPanel98.css'
+import './features/canvas100/unified99.css'
+import './features/canvas100/builder100.css'
 
 const loadWorkspace = () => import('./app/Workspace.jsx')
 type State = { user: null } | Session

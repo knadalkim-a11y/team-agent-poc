@@ -1,3 +1,9 @@
+import { FreeCanvas100 } from '../canvas100/Canvas100.jsx'
+import { DesignHint99 } from './Gestures99.jsx'
+import { routeLayouts } from '../../domain/graph/paths97.js'
+import { RouteMap98 } from './RouteMap98.jsx'
+import { Connections } from './Connections.jsx'
+import { InteractiveRoutes } from './RouteGrid.jsx'
 import { RunStageButton } from './RunButtons.jsx'
 import { JobCard, NameHere, DropSlot, jobIssues } from './JobCard.jsx'
 import { ReplayExplanation } from '../simulation/Playback.jsx'
@@ -26,6 +32,7 @@ import {
   X,
   Layers3,
   LocateFixed,
+  MoveHorizontal,
   CirclePlus,
   Play,
 } from 'lucide-react'
@@ -44,7 +51,11 @@ function useAnchor(ref, flag, token, enabled = true) {
       b = box.getBoundingClientRect(),
       a = anchor.getBoundingClientRect()
     // A side-panel action must not move a task already visible on the graph.
-    if (flag === 'anchor' && a.top >= b.top && a.bottom <= b.bottom) return
+    if (flag === 'anchor' && a.top >= b.top && a.bottom <= b.bottom) {
+      if (a.width <= b.width && (a.left < b.left - 1 || a.right > b.right + 1))
+        box.scrollBy({ left: a.left - b.left - (b.width - a.width) / 2 })
+      return
+    }
     const margin = Math.min(flag === 'anchor' ? 64 : 50, b.height * 0.17)
     if (a.top < b.top + margin || a.bottom > b.bottom - margin) {
       anchor.scrollIntoView({ block: 'center', inline: 'nearest' })
@@ -247,7 +258,8 @@ function LocateButton({ highlight }) {
 }
 
 function MapToolbar({ tracker, openList, toggleList, highlight }) {
-  const { publishedView, trial, phone, pop, f, wide, focusMap, panel, openPanel, wire } = useFlow()
+  const { publishedView, trial, phone, pop, f, wide, focusMap, panel, openPanel, wire, design } =
+    useFlow()
   if (wire) return <WireBar />
   const tracking = f.stages[tracker]
   const showStage = tracking && f.stages.length >= 6
@@ -276,7 +288,19 @@ function MapToolbar({ tracker, openList, toggleList, highlight }) {
       )}
 
       <span className="end79" />
-      <LocateButton highlight={highlight} />
+      {design?.enabled && !design.drag && (
+        <Btn
+          icon={GitBranch}
+          size={15}
+          className="see98"
+          aria-pressed={design.mode === 'preview'}
+          label="경로 미리보기"
+          onClick={() => (design.mode === 'preview' ? design.close() : design.preview())}
+        >
+          <span>경로 미리보기</span>
+        </Btn>
+      )}
+      {!design?.drag && <LocateButton highlight={highlight} />}
       <span className="divider79" />
       {publishedView && <ViewButtons />}
       {!!f.apis.length && (
@@ -306,8 +330,53 @@ function MapToolbar({ tracker, openList, toggleList, highlight }) {
   )
 }
 
-function MapFooter() {
-  const { publishedView, trial, select, model, zoom, setZoom } = useFlow()
+function Fit98({ box, width }) {
+  const { zoom, setZoom, wide, focusMap, f } = useFlow()
+  const [show, visible] = useState(false)
+  const find = () => {
+    const c = box.current,
+      el = c?.querySelector('.lanes98')
+    if (!el) return
+    const n = Number(el.dataset.columns),
+      min = parseFloat(el.style.getPropertyValue('--min98'))
+    const pad = parseFloat(getComputedStyle(el.parentElement).paddingLeft) * 2 || 0
+    const scale = Math.min(1, Math.floor(((c.clientWidth - 3) * 100) / (min + pad)) / 100)
+    return { c, el, n, scale }
+  }
+  useLayoutEffect(() => {
+    const q = find()
+    visible(!!q && (q.n >= 4 || q.c.scrollWidth > q.c.clientWidth + 3))
+  }, [width, zoom, wide, f])
+  if (!show) return null
+  const size = () => {
+    const q = find()
+    if (!q) return
+    setZoom(Math.max(0.2, q.scale))
+    q.c.scrollLeft = 0
+  }
+  const fit = () => {
+    const q = find()
+    if (!q) return
+    if (q.scale < 0.7 && !wide) {
+      focusMap(true)
+      requestAnimationFrame(() => requestAnimationFrame(size))
+    } else size()
+  }
+  return (
+    <Btn
+      icon={MoveHorizontal}
+      size={15}
+      label="흐름 폭 맞춤"
+      className="fit98"
+      tip="좌우 폭에 맞게 조정"
+      onClick={fit}
+    >
+      <span>폭 맞춤</span>
+    </Btn>
+  )
+}
+function MapFooter({ box, width }) {
+  const { publishedView, trial, select, model, zoom, setZoom, design } = useFlow()
   const inc = (n) => setZoom((x) => Math.max(0.7, Math.min(1.6, Math.round((x + n) * 10) / 10)))
 
   return (
@@ -331,6 +400,17 @@ function MapFooter() {
         </Btn>
       )}
       {!trial && !!model?.count && <span className="previewCount81">시험 조회 {model.count}회</span>}
+      {design?.note && !trial && (
+        <button
+          type="button"
+          role="status"
+          aria-label="안내 닫기"
+          onClick={() => design.msg('')}
+          className="note98"
+        >
+          {design.note}
+        </button>
+      )}
       <div className="keys79">
         <span>
           <Pic icon={ArrowDown} size={13} />
@@ -346,6 +426,7 @@ function MapFooter() {
         </span>
       </div>
       <span className="end79" />
+      <Fit98 box={box} width={width} />
       <div className="zoom79">
         <Btn icon={Minus} label="축소" size={15} disabled={zoom <= 0.7} onClick={() => inc(-0.1)} />
         <button
@@ -465,7 +546,9 @@ function StageCluster({ entry, visible, distant, layout, drag, flip, chooseHere,
       {!closed && (
         <>
           <DropSlot drag={drag} s={t} before={t.jobs[0]?.id || ''} small />
-          {layout ? (
+          {layout?.kind ? (
+            <InteractiveRoutes layout={layout} renderJob={(z) => renderJob(z, true)} />
+          ) : layout ? (
             <Alternatives layout={layout} renderJob={(z) => renderJob(z, true)} />
           ) : (
             t.jobs.map((z) => renderJob(z))
@@ -517,9 +600,10 @@ function useMapPosition(box, expand) {
 // Resize updates belong to the frame. The stage tree is its child, so an
 // initial width measurement does not rebuild every job and API card.
 
-function MapFrame({ box, toolbar, expand, keptCount, children }) {
+function MapFrame({ box, toolbar, expand, keptCount, children, tools100, bar100, canvasWidth }) {
   const { publishedView, p, trial, zoom, fold, wide, panel } = useFlow()
-  const [width] = useSize(box)
+  const [measuredWidth] = useSize(canvasWidth === undefined ? box : null)
+  const width = canvasWidth ?? measuredWidth
   const runUnit = publishedView?.unit
   const heldJob = () => {
     if (runUnit?.busy && !publishedView.reader) runUnit.followProgress.current = false
@@ -542,6 +626,7 @@ function MapFrame({ box, toolbar, expand, keptCount, children }) {
       }}
     >
       {toolbar}
+      {tools100 || <DesignHint99 />}
       <ReplayExplanation
         p={p}
         container={box}
@@ -551,12 +636,18 @@ function MapFrame({ box, toolbar, expand, keptCount, children }) {
         layout={[width, zoom, expand, fold.size, wide, keptCount, panel].join('-')}
       />
       {children}
-      <MapFooter />
+      {bar100 || <MapFooter box={box} width={width} />}
     </section>
   )
 }
 
 export function MapEditor() {
+  const c = useFlow()
+  if (c.free || c.publishedView) return <FreeCanvas100 Toolbar={MapToolbar} Frame={MapFrame} />
+  return <Classic99 />
+}
+function Classic99() {
+  const context98 = useFlow()
   const {
     f,
     stage,
@@ -602,8 +693,8 @@ export function MapEditor() {
   useEffect(() => {
     if (f.stages.length >= 6 && tracking) publishedView?.onStage?.(tracking.stage.id)
   }, [tracking?.stage.id, f.stages.length])
-  const { layouts, splits } = useMemo(
-    () => (from ? { layouts: new Map(), splits: new Set() } : m.alternatives(f)),
+  const { layouts, splits, merged } = useMemo(
+    () => (from ? { layouts: new Map(), splits: new Set(), merged: new Set() } : routeLayouts(f)),
     [f, from],
   )
   const renderJob = (z, inLane = false) => (
@@ -615,6 +706,9 @@ export function MapEditor() {
       chooseHere={chooseHere}
       split={splits.has(z.id)}
       inLane={inLane}
+      joined={
+        merged.has(z.id) && ![...layouts.values()].some((l) => l.join === z && fold.has(l.stage?.id))
+      }
     />
   )
   const origin = useRef(null)
@@ -684,28 +778,50 @@ export function MapEditor() {
         onDragOver={scroll}
       >
         <div className="map79" style={{ zoom }}>
-          <div className={cx('mapInner79', wire && 'connecting81')}>
-            <Wires canvas={box} dragging={from} />
-            {f.stages.map((entry, index) => (
-              <StageCluster
-                key={entry.stage.id}
-                entry={entry}
-                visible={index === tracker}
-                distant={Math.abs(index - tracker) > horizon}
-                layout={layouts.get(entry.stage.id)}
-                drag={drag}
-                flip={flip}
-                chooseHere={chooseHere}
-                renderJob={renderJob}
-              />
-            ))}
-            {!trial && (
-              <button onClick={() => addStage()} className="append80">
-                <Pic icon={Plus} size={16} />
-                {f.stages.length ? '마지막에 단계 추가' : '첫 단계 추가'}
-              </button>
-            )}
-          </div>
+          {context98.supported && f.jobs.length ? (
+            <RouteMap98
+              flow={context98}
+              tracker={tracker}
+              flip={flip}
+              heading={(entry, closed) => <StageHeading {...{ entry, closed, chooseHere, flip }} />}
+              renderJob={(z) => (
+                <JobCard
+                  key={z.id}
+                  z={z}
+                  drag={drag}
+                  expand={expand || kept.includes(z.id)}
+                  chooseHere={chooseHere}
+                  split
+                  inLane
+                  joined
+                />
+              )}
+            />
+          ) : (
+            <div className={cx('mapInner79', wire && 'connecting81', merged.size > 0 && 'hasRoutes97')}>
+              {merged.size > 0 && <Connections layouts={layouts} trace={trial} fold={fold} zoom={zoom} />}
+              <Wires canvas={box} dragging={from} />
+              {f.stages.map((entry, index) => (
+                <StageCluster
+                  key={entry.stage.id}
+                  entry={entry}
+                  visible={index === tracker}
+                  distant={Math.abs(index - tracker) > horizon}
+                  layout={layouts.get(entry.stage.id)}
+                  drag={drag}
+                  flip={flip}
+                  chooseHere={chooseHere}
+                  renderJob={renderJob}
+                />
+              ))}
+              {!trial && (
+                <button onClick={() => addStage()} className="append80">
+                  <Pic icon={Plus} size={16} />
+                  {f.stages.length ? '마지막에 단계 추가' : '첫 단계 추가'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </MapFrame>

@@ -4,6 +4,7 @@
 
 합성 자료 통과
 
+- <a id="standalone-100"></a>[S100-01~07 자유 배치·GSOP·중첩 분기·파일 전달·기존 자료 보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
 - <a id="standalone-96"></a>[S96-01~10 공통 그래프·검증 기준·시뮬레이션·보존](standalone-96-20261226.md#checks)
 - <a id="standalone-91"></a>[S91-01~09 수행·입출력·도구](standalone-91-20261224.md#checks)
 - <a id="standalone-86"></a>[S86-01~09 실행·편집·인계·보존](standalone-86-20261223.md#checks)

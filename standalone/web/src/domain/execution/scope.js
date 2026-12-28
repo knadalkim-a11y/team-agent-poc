@@ -1,3 +1,4 @@
+import { fileParam99, validateFile99 } from '../connections/fileInputs.js'
 import { needsFallback } from '../fields.js'
 // The three entry points use stable published IDs. A partial run never mutates
 // the published GSOP, skips gates within its bounds or completes the entire GSOP.
@@ -139,9 +140,21 @@ export function planScope(p, pick, ongoing = null) {
         shared: !!a?.src.shared,
         sourceMode: a?.src.result?.mode,
         forCall: call?.title || job.title,
+        call99: call?.l.id || original?.source?.api_connection_id,
+        param99: a?.name,
+        procedureInput99: !!original,
+        ...(fileParam99(f) && call?.op?.fileMode99
+          ? {
+              type: 'files',
+              purpose: 'analysis',
+              extensions: f.extensions || a?.f?.extensions || ['xlsx', 'csv'],
+              max_files: 1,
+              prepareFile: true,
+            }
+          : {}),
       }
       if (original && (original.scope || 'run') !== 'run') continue
-      if (original && scopedInput(original)) {
+      if (original && scopedInput(original) && !item.prepareFile) {
         fieldMap.set(f.id, { ...item, ...original, name: item.name, example: [] })
         continue
       }
@@ -150,7 +163,8 @@ export function planScope(p, pick, ongoing = null) {
         item.type = 'single'
         item.options = original.options
       } else if (item.type === 'text' || !item.type) item.type = 'string'
-      if (item.columns && f.trial_source) {
+      if (original?.blank99 || original?.quick99) item.example = ''
+      else if (item.columns && f.trial_source) {
         item.sourceKeys = Object.fromEntries(args.map((a) => [a.name, a.src.result?.field]))
         item.name = f.columns.map((k) => k.label).join(' · ')
         item.example = [
@@ -304,15 +318,29 @@ function referencedValue(f, r) {
 // Run-specific choices require permission checks against the real run.
 export function scopedInput(f) {
   return (
-    f.type === 'files' ||
+    (f.type === 'files' && !f.prepareFile) ||
     (!f.columns && ['person', 'datetime', 'multi', 'list', 'json_object'].includes(f.type)) ||
     (f.type === 'single' && f.options_source && f.options_source !== 'manual')
   )
 }
+// Browser file handles survive a trial in this tab. Uploaded references only
+// belong to the run that issued them and cannot be reused by a new execution.
+export function preparedValues(plan, draft = {}, received = {}) {
+  const values = { ...plan.values, ...draft }
+  for (const field of plan.fields) {
+    if (!field.prepareFile && Object.hasOwn(received, field.id)) values[field.id] = received[field.id]
+  }
+  return values
+}
 export function validateScope(plan, values) {
   for (const f of plan.fields) {
     const v = values[f.id]
-    // Original files are selected after the server opens this job.
+    if (f.prepareFile) {
+      const issue = validateFile99(f, v)
+      if (issue) return issue
+      continue
+    }
+    // Non-file, job-scoped choices are still captured at their own step.
     if (scopedInput(f)) continue
     if (f.required && !hasInputValue(v)) return f.name + ' 값을 입력하세요.'
     if (f.type === 'single') {
@@ -343,7 +371,7 @@ export function planRequests(r, key, l, op, lookup, remaining) {
     const group = makeKey(ref.job_id, ref.connection_id)
     if (!cache.has(group)) {
       const data = lookup(ref)
-      if (!data) throw Error('이전 API에서 가져올 결과가 없습니다.')
+      if (!data && !ref.fallback98) throw Error('이전 API에서 가져올 결과가 없습니다.')
       cache.set(group, data)
     }
   }

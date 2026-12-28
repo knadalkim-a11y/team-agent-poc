@@ -41,10 +41,25 @@ function checkCell(s) {
   need(s.length <= 2000, '2,000자가 넘는 셀이 있습니다. 값을 줄여 다시 시도해 주세요.')
   return s
 }
+// Keep delimiter detection in sync with workbooks.py, including quoted
+// headers that contain line breaks. Ties use comma, then tab, then semicolon.
+function csvSeparator(data) {
+  const counts = new Map([
+    [',', 0],
+    ['\t', 0],
+    [';', 0],
+  ])
+  let quoted = false
+  for (const c of data) {
+    if (!quoted && c === '\n') break
+    if (c === '"') quoted = !quoted
+    else if (!quoted && counts.has(c)) counts.set(c, counts.get(c) + 1)
+  }
+  return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a))[0]
+}
 export function parseCSV(input) {
   const data = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
-  const first = data.split('\n')[0].replace(/"(?:[^"]|"")*"/g, '')
-  const sep = [',', '\t', ';'].sort((a, b) => first.split(b).length - first.split(a).length)[0]
+  const sep = csvSeparator(data)
   const rows = []
   let row = [],
     buf = '',
@@ -484,4 +499,11 @@ export function download(name, content) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4500)
+}
+
+export async function encodeFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(s)
 }

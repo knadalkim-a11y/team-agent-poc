@@ -38,7 +38,7 @@ export function useMedia(query) {
 export function useSize(ref) {
   const [size, set] = useState([0, 0])
   useLayoutEffect(() => {
-    const el = ref.current
+    const el = ref?.current
     if (!el) return
     const measure = () => {
       const w = el.clientWidth,

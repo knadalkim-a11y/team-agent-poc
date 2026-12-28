@@ -85,7 +85,10 @@ export function formsFor(p, pick) {
       job.key,
       {
         values: Object.fromEntries(
-          entryFields(p, job, scope).map((f) => [f.id, f.example ?? f.sample ?? '']),
+          entryFields(p, job, scope).map((f) => [
+            f.id,
+            f.in === 'file' || f.type === 'files' ? [] : (f.example ?? f.sample ?? ''),
+          ]),
         ),
         calls: Object.fromEntries(job.calls.map((c) => [c.l.id, sampleOutput(p, job, c, pick)])),
       },
@@ -105,7 +108,7 @@ export function updateTrialForms(p, scope, forms, job, patch) {
       const id = call.l.id
       const form = next[step.key]
       const response = form.calls[id]
-      if (downstream && response?.source === 'saved96') {
+      if (downstream && (response?.source === 'saved96' || response?.batches99)) {
         next[step.key] = { ...form, calls: { ...form.calls, [id]: sampleOutput(p, step, call) } }
       }
       if (step.key === job.key && patch.calls && current.calls[id] !== response) downstream = true
@@ -152,6 +155,7 @@ function validateForm(p, job, scope, form) {
 function responseBatch(c, answer, req, index, item, args) {
   // A repeated request has its own answer. Keep original rows before
   // the user's filter. A new request cannot borrow another item's response.
+  if (answer.batches99) return answer.batches99[index]
   const fixedResponse =
     answer.source === 'saved96'
       ? answer.batches96?.[index]

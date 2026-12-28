@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from ees import starters, training
+from ees import starters, training, workbooks
 from ees.app import create_app
 from ees.engine import api_http
 from ees.engine.authoring import WorkflowError
@@ -87,7 +87,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
     async with client_for(app) as c:
         await sign_in(c, EMAIL, password)
         graph = await get(c, "graph")
-        assert len(graph["workflows"]) == 6 and len(graph["apis"]) == 12
+        assert len(graph["workflows"]) == 7 and len(graph["apis"]) == 14
         assert not graph["runs"]
         assert graph["managed_systems"] == graph["systems"]
         assert (await workflow(c, existing_id)) == before["workflow"]
@@ -97,6 +97,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
             "EES Workflow",
             "EES Workflow (2)",
             "EES Workflow · 설비 점검",
+            "EES Workflow · 점검표",
         }
         apis = {op["id"]: op for op in catalog["apis"]}
         assert apis[training.api_id("equipment")]["name"] == "설비 목록 조회 (2)"
@@ -124,7 +125,7 @@ async def test_existing_installation_receipt_backup_and_colliding_names(profile,
         async with client_for(restarted) as client:
             await sign_in(client, EMAIL, password)
             graph = await get(client, "graph")
-            assert len(graph["workflows"]) == 5 and len(graph["apis"]) == 12
+            assert len(graph["workflows"]) == 6 and len(graph["apis"]) == 14
             assert "A라인 설비 확인" in {op["name"] for op in graph["apis"]}
             assert (await workflow(client, proc["id"]))["draft"] == draft
 
@@ -143,8 +144,8 @@ async def test_seed_rollback_and_recovery(profile, monkeypatch):
         with pytest.raises(RuntimeError, match="interrupt after"):
             create_app(root, HOST)
     assert verify_store(root) == original
-    assert len(create_app(root, HOST).state.work.starters) == 6
-    assert verify_store(root)["work_api_versions"][0] == 11
+    assert len(create_app(root, HOST).state.work.starters) == 7
+    assert verify_store(root)["work_api_versions"][0] == 13
 
 
 async def test_clone_current_publication_and_change_api_pins(profile):
@@ -180,7 +181,7 @@ async def test_clone_current_publication_and_change_api_pins(profile):
         checked = await send(c, "validate_workflow", workflow_id=clone["id"], expected_revision=1)
         assert not checked["validation"]["errors"]
         await send(c, "publish_workflow", workflow_id=clone["id"], expected_revision=1)
-        assert len((await get(c, "graph"))["workflows"]) == 7
+        assert len((await get(c, "graph"))["workflows"]) == 8
 
 
 async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
@@ -197,10 +198,20 @@ async def test_catalog_access_no_network_and_fixed_routes(profile, monkeypatch):
         await activate(staff, invitation)
         assert not (await get(staff, "graph"))["workflows"]
         catalog = (await get(c, "catalog"))["api_catalog"]
-        assert len(catalog["apis"]) == len(training.PROVIDERS) == 11
+        assert len(catalog["apis"]) == 13 and len(training.PROVIDERS) == 11
+        assert {op["id"] for op in catalog["apis"] if workbooks.registered(op)} == {
+            "api-ees-99-analyze",
+            "api-ees-99-report",
+        }
         assert all(s["configured"] for s in (await get(c, "admin"))["services"])
         assert {s["id"] for s in catalog["services"] if s.get("local")} == set(training.SERVICES)
         for op in catalog["apis"]:
+            if workbooks.registered(op):
+                assert op["method"] == "POST" and op["local"]
+                with pytest.raises(WorkflowError) as blocked:
+                    await api_http.invoke_http(op, {}, {})
+                assert blocked.value.code == "file_confirmation_required"
+                continue
             expected = training.OPERATIONS[op["id"]].service_id
             assert op["service_id"] == expected
             other = next(key for key in training.SERVICES if key != expected)
@@ -411,7 +422,7 @@ async def test_external_service_keeps_its_normal_path_and_cannot_take_fixed_data
         draft["nodes"]["check"]["api_connections"][0]["operation_id"] = saved["id"]
         error = await send(c, "create_workflow", system_id="EMS", definition=draft, status=400)
         assert "다른 절차" in error["error"]["message"]
-        assert len((await get(c, "graph"))["workflows"]) == 6
+        assert len((await get(c, "graph"))["workflows"]) == 7
 
 
 async def test_group_policy_also_protects_legacy_get_and_activation(profile):
@@ -617,7 +628,7 @@ async def test_inspection_upgrade_is_additive_and_never_reseeds(profile, monkeyp
     assert verify_store(root) == before
     upgraded = create_app(root, HOST)
     ids = upgraded.state.work.starters
-    assert set(ids) == set(original) | {"inspection", "shift"}
+    assert set(ids) == set(original) | {"inspection", "shift", "sheet"}
     assert {k: ids[k] for k in original} == original
     async with client_for(upgraded) as c:
         await sign_in(c, EMAIL, password)
@@ -650,6 +661,8 @@ async def test_inspection_upgrade_is_additive_and_never_reseeds(profile, monkeyp
 
 async def test_81_to_86_preserves_an_open_api_chain_history_and_unpublished_work(profile, tmp_path, monkeypatch):
     """Two catalog receipts are the pre-86 database boundary. No reseeding on restore."""
+    # Exercise this historic transition in isolation. The 96->100 upgrade is tested separately.
+    monkeypatch.setattr(starters, "WORKBOOK_PACK", starters.INSPECTION_PACK)
     root, password = profile
     with monkeypatch.context() as prior:
         # Only install the two packs present in 81.
@@ -718,6 +731,7 @@ async def test_81_to_86_preserves_an_open_api_chain_history_and_unpublished_work
 async def test_upgrade_skips_shift_when_existing_inspection_api_was_withdrawn(profile, monkeypatch):
     root, password = profile
     with monkeypatch.context() as prior:
+        prior.setattr(starters, "WORKBOOK_PACK", starters.INSPECTION_PACK)
         prior.setattr(starters, "SHIFT_PACK", starters.INSPECTION_PACK)
         legacy = create_app(root, HOST)
     async with client_for(legacy) as client:

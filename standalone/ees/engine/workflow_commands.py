@@ -28,10 +28,15 @@ def _copy_definition_nodes(definition):
         )
         for old, node in definition["nodes"].items()
     }
+    if canvas := definition.get("canvas100"):
+        canvas["entry"] = mapping.get(canvas["entry"], canvas["entry"])
+        canvas["xy"] = {mapping[key]: point for key, point in canvas["xy"].items()}
     # asset IDs, input IDs, literal arguments and connector evidence
     # stay unchanged even when their string equals an old node ID.
     for node in definition["nodes"].values():
         routing.remap(node, mapping)
+        if "group100" in node:
+            node["group100"] = mapping.get(node["group100"], node["group100"])
         for field in ("result_source_job_id", "effect_job_id"):
             if node.get(field) in mapping:
                 node[field] = mapping[node[field]]
@@ -45,6 +50,8 @@ def _copy_definition_nodes(definition):
         for result in _result_bindings(node):
             if result.get("job_id") in mapping:
                 result["job_id"] = mapping[result["job_id"]]
+            if backup := result.get("fallback98"):
+                backup["job"] = mapping.get(backup["job"], backup["job"])
     if isinstance(definition.get("factory_overrides"), dict):
         definition["factory_overrides"] = {
             mapping.get(node_id, node_id): value for node_id, value in definition["factory_overrides"].items()

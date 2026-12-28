@@ -9,6 +9,7 @@ import json
 import unicodedata
 from copy import deepcopy
 
+from .. import workbooks
 from . import api_http, attachments, routing, tables
 from .authoring import WorkflowError, _fail
 from .definition import IDENTIFIER, _dump
@@ -169,6 +170,12 @@ def _shape(job):
                 and (
                     len(source) == 1
                     or (
+                        "input" in source
+                        and set(source) <= {"input", "inputStyle", "initialExample"}
+                        and source.get("inputStyle", "text") in ("text", "single")
+                        and type(source.get("initialExample", False)) is bool
+                    )
+                    or (
                         set(source) == {"input", "shared"}
                         and isinstance(source["shared"], dict)
                         and set(source["shared"]) == {"job_id", "connection_id", "name", "label"}
@@ -194,7 +201,18 @@ def _shape(job):
             ref = source["result"]
             _require(
                 isinstance(ref, dict)
-                and set(ref) == {"job_id", "connection_id", "field", "mode"}
+                and set(ref) - {"fallback98"} == {"job_id", "connection_id", "field", "mode"}
+                and (
+                    "fallback98" not in ref
+                    or (
+                        isinstance(ref["fallback98"], dict)
+                        and set(ref["fallback98"]) == {"job", "input", "label"}
+                        and ref["fallback98"]["job"] == ref.get("job_id")
+                        and _id(ref["fallback98"]["input"])
+                        and _text(ref["fallback98"]["label"], 180)
+                        and ref.get("mode") in ("each", "one")
+                    )
+                )
                 and _id(ref["job_id"])
                 and _id(ref["connection_id"])
                 and _text(ref["field"])
@@ -254,6 +272,17 @@ def _validate_fields(job, link, op, ports, eligible):
                 f.get("type") == "files" and f.get("purpose") == "analysis" and src.get("input") == f["id"]
                 for f in job.get("inputs", [])
             )
+            if ref := src.get("result"):
+                ok = (
+                    workbooks.registered(op)
+                    and ref["mode"] == "one"
+                    and not ref.get("fallback98")
+                    and (ref["job_id"] == job["id"] or ref["job_id"] in eligible)
+                    and ports.get((ref["job_id"], ref["connection_id"]), {}).get(ref["field"]) == "file"
+                )
+            elif ok and workbooks.registered(op):
+                match = next(f for f in job["inputs"] if f["id"] == src["input"])
+                ok = match.get("max_files") == 1 and set(match.get("extensions", [])) <= {"csv", "xlsx"}
         elif "constant" in src:
             value = src["constant"]
             ok = api_http.valid_input(fields[name], value) and (not isinstance(value, str) or bool(value.strip()))
@@ -288,7 +317,7 @@ def _validate_fields(job, link, op, ports, eligible):
             key = (ref["job_id"], ref["connection_id"])
             source = ports.get(key, {}).get(ref["field"])
             _require(
-                (ref["job_id"] == job["id"] or ref["job_id"] in eligible) and source,
+                (ref["job_id"] == job["id"] or ref["job_id"] in eligible) and source and source != "file",
                 "앞선 작업 또는 현재 작업의 앞쪽 API에서 사용할 결과를 선택하세요.",
             )
             ok = (
@@ -296,6 +325,13 @@ def _validate_fields(job, link, op, ports, eligible):
                 if ref["mode"] == "batch"
                 else _compatible(source, target)
             )
+            if back := ref.get("fallback98"):
+                ok = ok and local.get(back["input"]) in {
+                    "string": ("text", "single"),
+                    "integer": ("number",),
+                    "number": ("number",),
+                    "boolean": ("boolean",),
+                }.get(target, ())
             if ref["mode"] == "each":
                 _require(repeat in (None, key), "반복할 입력은 같은 목록에서 선택하세요.")
                 repeat = key
@@ -321,6 +357,8 @@ def _validate_fields(job, link, op, ports, eligible):
             _require(_compatible(output.get(rule["other"]), kind), "비교할 두 항목의 자료형을 확인하세요.")
         if "value" in rule:
             _require(api_http._matches(rule["value"], kind), "비교 기준의 자료형을 확인하세요.")
+    if workbooks.registered(op) and "report" in output:
+        output["report"] = "file"
     ports[(job["id"], link["id"])] = output
 
 
@@ -499,6 +537,9 @@ class ReadGroup:
                     continue
                 job = ref["job_id"]
                 _require(job in deps, "입력 출처가 선행 작업이 아닙니다.", "result_binding_invalid")
+                if ref.get("fallback98") and job in snapshot.get("path", {}).get("handled", []):
+                    # Only the server-recorded failure edge authorizes this fallback.
+                    continue
                 if job not in records:
                     row = db.execute(
                         """SELECT a.*, j.status AS business_status FROM work_jobs j JOIN work_attempts a
@@ -656,6 +697,11 @@ class ReadGroup:
                 else:
                     ref = src["result"]
                     source = available.get((ref["job_id"], ref["connection_id"]))
+                    if (back := ref.get("fallback98")) and (not source or not source.get("items")):
+                        _require(back["input"] in inputs, "대체 입력을 확인하세요.", "api_input_required")
+                        fixed[name] = inputs[back["input"]]
+                        origins[name] = []
+                        continue
                 _require(
                     source and source["status"] in ("succeeded", "skipped"),
                     "먼저 조회에 성공한 결과를 선택하세요.",
@@ -807,7 +853,14 @@ class ReadGroup:
                 result["call_count"] += 1
                 data["requests"].append(meta)
                 try:
-                    if file := attachments.file_field(op):
+                    if workbooks.registered(op):
+                        reply = clean(
+                            await attachments.checklist(
+                                self.service, actor, attempt["run_id"], self.job, link, op, values
+                            )
+                        )
+                        meta["transfer99"] = reply.pop("transfer99")
+                    elif file := attachments.file_field(op):
                         field_id = link["inputs"][file["name"]]["input"]
                         field = next(f for f in self.job["inputs"] if f["id"] == field_id)
                         with self.service._db() as db:

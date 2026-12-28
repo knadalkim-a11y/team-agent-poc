@@ -446,7 +446,7 @@ async def fetch_spec(url, service_id=None, actor=None):
 
 
 def authorize_service(operation, actor):
-    if training.provider_for(operation):
+    if training.local_operation(operation):
         # Catalog ACLs and pinned versions have already been checked. Local
         # providers never consult external credentials or a host registry.
         return {}

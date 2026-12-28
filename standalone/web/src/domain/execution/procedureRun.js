@@ -37,7 +37,10 @@ export function restoreWhole(p, r) {
   const plan = wholePlan(p)
   const here = r.path.current
   const step = stepPlan(plan, here)
-  const valid = here && !validateScope(step, r.inputs)
+  // The server has accepted these inputs and recorded the result. A review
+  // must survive reload even though local file handles cannot survive it.
+  const confirmedInputs = here && r.jobs[here].status === 'waiting_confirmation'
+  const valid = here && (confirmedInputs || !validateScope(step, r.inputs))
   const files = valid ? pendingFields(r) : []
   const waiting = !!valid && !files.length && !!pendingDecisions(r)
   return {

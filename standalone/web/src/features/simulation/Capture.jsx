@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { writeCriterion } from './useCriteria.js'
-import { bundledSample } from '../../domain/simulation/inspectionSamples.js'
+import { bundledSample, bundledDeviceInput } from '../../domain/simulation/inspectionSamples.js'
 import { BookmarkPlus } from 'lucide-react'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { callsForRun } from '../../domain/execution/scope.js'
@@ -43,7 +43,7 @@ function sampleReceipt(p, pick, packet) {
       !scope.list.every(
         (s) =>
           s.calls.every((c) => bundledSample(c.op)) &&
-          (s.node.inputs || []).every((f) => ['device', 'eq'].includes(f.id)),
+          (s.node.inputs || []).every((field) => bundledDeviceInput(s, field)),
       )
     )
       return false

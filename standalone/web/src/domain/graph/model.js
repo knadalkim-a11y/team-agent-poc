@@ -143,7 +143,7 @@ function buildProcedure(def, contracts) {
     number: i + 1,
     jobs: stage.jobs.map((node, j) => ({
       ...node,
-      no: i + 1 + '.' + (j + 1),
+      no: node.planNo100 || i + 1 + '.' + (j + 1),
       stageId: stage.id,
       stage: stage.name,
       stageNo: i + 1,

@@ -73,6 +73,7 @@ function Wanted({ node, ops, patch, report }) {
 }
 
 export default function Desk({
+  onList100,
   memoryKey,
   reviewing,
   fromHistory,
@@ -187,6 +188,10 @@ export default function Desk({
     bridge.memory.trials = [{ ...item, key: recordKey }, ...(bridge.memory.trials || [])].slice(0, 20)
   }
   function startScope(kind, key, scenario = '', connectionId) {
+    if (kind === 'all' && diagnostics.length) {
+      request.setError('전체 시험 전에 확인해 주세요. ' + diagnostics[0].message)
+      return
+    }
     if (!supported) {
       if (!sandbox) request.run(() => trial())
       return
@@ -483,7 +488,7 @@ export default function Desk({
   const feedback = (request.error ||
     pending ||
     request.notice ||
-    (errors.length > 0 && simulation?.kind !== 'check95')) && (
+    (errors.length > 0 && p.steps.length > 0 && simulation?.kind !== 'check95')) && (
     <div className="live-feedback">
       {request.error || pending || request.notice ? (
         <Message state={request} />
@@ -526,7 +531,7 @@ export default function Desk({
           ? 'main'
           : pane
   const diagnostics = useMemo(
-    () => [...errors, ...(supported ? pathIssues(p, false, def.judgments) : [])],
+    () => (!p.steps.length ? [] : [...errors, ...(supported ? pathIssues(p, false, def.judgments) : [])]),
     [errors, supported, p, def.judgments],
   )
   const moveApi = (delta) =>
@@ -617,6 +622,7 @@ export default function Desk({
       history={supported && !simulation ? () => guard(() => showHistory(true)) : null}
     >
       <Board
+        onList100={onList100}
         memoryKey={memoryKey}
         criterionCount={criterionCount}
         checkingCriterion={simulation?.kind === 'check95'}

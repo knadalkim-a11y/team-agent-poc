@@ -571,3 +571,19 @@ test('Damaged original XLSX is rejected before a worksheet is opened or attached
   await assert.rejects(openOriginals([broken]), /파일을 읽을 수 없/)
   await assert.rejects(openTable(new File([bytes.subarray(0, 32)], 'partial.xlsx')), /암호나 매크로/)
 })
+
+test('CSV delimiters ignore quoted punctuation and match the workbook service', () => {
+  for (const sep of [',', ';', '\t']) {
+    const title = '항목,명,설명;참고;기준\t예\n다음 행의 설명'
+    assert.deepEqual(
+      parseCSV(
+        '\uFEFF"' + title + '"' + sep + 'status\r\nPump' + sep + 'normal\r\nValve' + sep + 'fail\r\n',
+      ),
+      [
+        [title, 'status'],
+        ['Pump', 'normal'],
+        ['Valve', 'fail'],
+      ],
+    )
+  }
+})

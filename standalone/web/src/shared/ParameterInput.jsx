@@ -122,7 +122,7 @@ export function ParamValue({ p, value, onChange, label, examples = [] }) {
       aria-label={title}
       autoComplete="off"
       value={value ?? ''}
-      placeholder={p.required ? '필수 입력' : '선택 입력'}
+      placeholder={title === '설비 ID' ? '예) EQ-0001' : p.required ? '필수 입력' : '선택 입력'}
       onChange={(e) => onChange(number ? typed(e.target.value, p.type) : e.target.value)}
     />
   )

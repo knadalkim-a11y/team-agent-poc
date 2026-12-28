@@ -1,5 +1,6 @@
 """Bounded run attachments. Only references enter commands, evidence or retries."""
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -7,6 +8,7 @@ import re
 import secrets
 from uuid import uuid4
 
+from .. import workbooks
 from .authoring import _fail, _now, _revision, _value
 
 LIMIT = 3 * 1024 * 1024
@@ -125,9 +127,188 @@ def for_send(db, actor, run_id, field, items):
     return files
 
 
+def _decode(body, extensions):
+    name, data = body.get("name"), body.get("content")
+    if (
+        not isinstance(name, str)
+        or not NAME.fullmatch(name)
+        or "." not in name
+        or name.startswith(".")
+        or name.rsplit(".", 1)[1].lower() not in extensions
+        or not isinstance(data, str)
+    ):
+        _fail("file_type", "파일 이름과 허용 형식을 확인하세요.")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except ValueError:
+        _fail("file_invalid", "파일을 읽지 못했습니다. 다시 선택하세요.")
+    if not 0 < len(raw) <= LIMIT:
+        _fail("file_size", "파일 한 개의 크기는 3 MB 이하입니다. 빈 파일은 제외하세요.")
+    if name.lower().endswith(".xlsx"):
+        if not raw.startswith(b"PK\x03\x04"):
+            _fail("file_type", "XLSX 형식을 확인하세요.")
+    elif b"\0" in raw:
+        _fail("file_type", "텍스트 형식의 파일을 선택하세요.")
+    return name, raw
+
+
+def _store(db, run_id, field_id, actor_id, name, raw):
+    if not 0 < len(raw) <= LIMIT or not NAME.fullmatch(name):
+        _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
+    # The optional table is created only on the first upload. Existing
+    # accounts, definitions, versions and backup inventories are unchanged.
+    db.execute("""CREATE TABLE IF NOT EXISTS work_attachments (
+        id TEXT PRIMARY KEY, run_id TEXT NOT NULL, field_id TEXT NOT NULL, actor_id TEXT NOT NULL,
+        name TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL,
+        content BLOB NOT NULL, UNIQUE (run_id, field_id, actor_id, name, sha256))""")
+    digest = hashlib.sha256(raw).hexdigest()
+    existing = db.execute(
+        """SELECT id,name,size,sha256 FROM work_attachments WHERE run_id=? AND field_id=?
+           AND actor_id=? AND name=? AND sha256=?""",
+        (run_id, field_id, actor_id, name, digest),
+    ).fetchone()
+    if existing:
+        return _metadata(existing)
+    count, size = db.execute(
+        "SELECT COUNT(*), COALESCE(SUM(size),0) FROM work_attachments WHERE run_id=?", (run_id,)
+    ).fetchone()
+    if count >= 100 or size + len(raw) > 20 * LIMIT:
+        _fail("file_limit", "한 회차에서 첨부 가능한 파일 수나 크기를 초과했습니다.")
+    key = str(uuid4())
+    db.execute(
+        "INSERT INTO work_attachments VALUES(?,?,?,?,?,?,?,?,?)",
+        (key, run_id, field_id, actor_id, name, len(raw), digest, _now(), raw),
+    )
+    return {"id": key, "name": name, "size": len(raw), "sha256": digest}
+
+
+def _result_field(job, link):
+    # "/" and "@" are outside the allowed alphabet for user-authored input IDs.
+    return f"@result/{job}/{link}"
+
+
+def _owned_result(db, actor, run_id, field_id, file_id):
+    row = _find(db, run_id, field_id, file_id)
+    if not row or row["actor_id"] != _value(actor, "id"):
+        _fail("access_denied", "이 회차에서 본인이 생성한 파일만 사용할 수 있습니다.")
+    return row
+
+
+def _download_result(service, db, actor, groups, run, snapshot, field_id, file_id):
+    source = next(
+        (
+            link
+            for node in snapshot["definition"]["nodes"].values()
+            for link in node.get("api_connections", [])
+            if "report" in link["outputs"] and field_id == _result_field(node["id"], link["id"])
+        ),
+        None,
+    )
+    if not source:
+        _fail("file_invalid", "이 회차의 파일 결과를 선택하세요.")
+    op = service.api_catalog.resolve(db, source["operation_id"], source["version"], groups=groups, evidence=True)
+    if not workbooks.registered(op):
+        _fail("file_invalid", "점검표 API를 확인하세요.")
+    row = _owned_result(db, actor, run["id"], field_id, file_id)
+    return {**_metadata(row), "content": base64.b64encode(_content(db, row)).decode("ascii")}
+
+
+def _reply(stats, sent, received, outputs):
+    row = {name: stats[name] for name in outputs if name in stats}
+    if received:
+        row["report"] = [received]
+    return {
+        "status": "succeeded",
+        "completeness": "complete",
+        "http_status": 200,
+        "items": [{"id": "row-1", "row": row}],
+        "transfer99": {
+            "received": received,
+            "sent": sent,
+            "status": 200,
+            **{k: stats[k] for k in ("rows", "issueCount", "unread")},
+        },
+    }
+
+
+async def checklist(service, actor, run_id, job, link, op, values):
+    """Receive either this job's upload or an authenticated predecessor's exact output."""
+    src, items = link["inputs"]["files"], values["files"]
+    if not isinstance(items, list) or len(items) != 1:
+        _fail("file_invalid", "점검표 한 개를 첨부하세요.")
+    with service._db() as db:
+        if ref := src.get("result"):
+            field_id = _result_field(ref["job_id"], ref["connection_id"])
+            item = items[0]
+            if not isinstance(item, dict) or item.get("run_id") != run_id or item.get("field_id") != field_id:
+                _fail("file_invalid", "받은 파일의 출처를 확인하세요.")
+            row = _owned_result(db, actor, run_id, field_id, item.get("id"))
+            if any(item.get(k) != v for k, v in _metadata(row).items()):
+                _fail("file_changed", "파일이 변경되었습니다.")
+            name, raw = row["name"], _content(db, row)
+        else:
+            field = next(f for f in job["inputs"] if f["id"] == src["input"])
+            (part,) = for_send(db, actor, run_id, field, items)
+            name, raw = part
+    stats, filename, content = await asyncio.to_thread(
+        workbooks.process, op["fileMode99"], values.get("eqId"), name, raw
+    )
+    received = None
+    if content and "report" in link["outputs"]:
+        field_id = _result_field(job["id"], link["id"])
+        with service._db(write=True) as db:
+            if not db.execute(
+                "SELECT 1 FROM work_runs WHERE id=? AND (status='open' OR mode='try')", (run_id,)
+            ).fetchone():
+                _fail("file_invalid", "진행 중인 회차를 확인하세요.")
+            meta = _store(db, run_id, field_id, _value(actor, "id"), filename, content)
+        received = {**meta, "run_id": run_id, "field_id": field_id, "file99": True, "received": True}
+    return _reply(stats, items, received, link["outputs"])
+
+
+async def _preview(service, actor, groups, body):
+    """Explicit administrator test. No command log, receipt, run or attachment is written."""
+    from .api_catalog import normalize
+
+    if _value(actor, "role") != "admin":
+        _fail("admin_required", "관리자만 도구를 시험 조회할 수 있습니다.")
+    with service._db() as db:
+        if "api_id" in body:
+            if not isinstance(body["api_id"], str) or not body["api_id"] or type(body.get("version")) is not int:
+                _fail("file_invalid", "점검표 API와 버전을 확인하세요.")
+            op = service.api_catalog.resolve(db, body["api_id"], body.get("version"), groups=groups)
+            if not workbooks.registered(op) or op["version"] != body.get("version"):
+                _fail("file_invalid", "점검표 API의 버전을 확인하세요.")
+        else:
+            # Probes may choose only a preset processor. The path is a catalog label.
+            op = normalize(body.get("api"), workbooks.SERVICE)
+    outputs = {f["path"] for f in op["fields"]}
+    chosen = body.get("outputs", list(outputs))
+    if (
+        not isinstance(chosen, list)
+        or not 0 < len(chosen) <= len(outputs)
+        or not all(isinstance(x, str) and x in outputs for x in chosen)
+        or len(set(chosen)) != len(chosen)
+    ):
+        _fail("api_output_invalid", "점검표의 반환 항목을 확인하세요.")
+    eq = body.get("eqId", "")
+    needs_eq = any(p["name"] == "eqId" for p in op["inputs"])
+    if not isinstance(eq, str) or needs_eq != bool(eq.strip()):
+        _fail("api_input_required", "설비 ID 입력 항목을 확인하세요.")
+    name, raw = _decode(body, ("csv", "xlsx"))
+    stats, filename, content = await asyncio.to_thread(workbooks.process, op["fileMode99"], eq, name, raw)
+    received = {"name": filename, "size": len(content)} if content and "report" in chosen else None
+    return {
+        "result": _reply(stats, [{"name": name, "size": len(raw)}], received, chosen),
+        "content": base64.b64encode(content).decode("ascii") if received else "",
+    }
+
+
 async def exchange(service, user, body):
     """No URL, path, workflow ID, operation or destination comes from this upload."""
     actor, _, groups = await service._work_actor(user)
+    if body.get("action") == "preview_checklist":
+        return await _preview(service, actor, groups, body)
     actor_id = _value(actor, "id")
     upload = body.get("action") == "upload"
     if not (upload or body.get("action") == "download") or not isinstance(body.get("run_id"), str):
@@ -138,6 +319,8 @@ async def exchange(service, user, body):
         )
         snapshot = json.loads(run["snapshot"])
         field_id = body.get("field_id")
+        if not upload and isinstance(field_id, str) and field_id.startswith("@result/"):
+            return _download_result(service, db, actor, groups, run, snapshot, field_id, body.get("id"))
         pair = next(
             (
                 (n, f)
@@ -165,53 +348,10 @@ async def exchange(service, user, body):
         routing.check_idle(db, run["id"], snapshot)
         if snapshot["condition_results"].get(node["id"]) is not True:
             _fail("job_unavailable", "이 실행 범위에 포함된 작업에 첨부하세요.")
-        name, data = body.get("name"), body.get("content")
-        if (
-            not isinstance(name, str)
-            or not NAME.fullmatch(name)
-            or "." not in name
-            or name.startswith(".")
-            or name.rsplit(".", 1)[1].lower() not in field["extensions"]
-            or not isinstance(data, str)
-        ):
-            _fail("file_type", "파일 이름과 허용 형식을 확인하세요.")
-        try:
-            raw = base64.b64decode(data, validate=True)
-        except ValueError:
-            _fail("file_invalid", "파일을 읽지 못했습니다. 다시 선택하세요.")
-        if not 0 < len(raw) <= LIMIT:
-            _fail("file_size", "파일 한 개의 크기는 3 MB 이하입니다. 빈 파일은 제외하세요.")
-        if name.lower().endswith(".xlsx"):
-            if not raw.startswith(b"PK\x03\x04"):
-                _fail("file_type", "XLSX 형식을 확인하세요.")
-        elif b"\0" in raw:
-            _fail("file_type", "텍스트 형식의 파일을 선택하세요.")
-        # The optional table is created only on the first upload. Existing
-        # accounts, definitions, versions and backup inventories are unchanged.
-        db.execute("""CREATE TABLE IF NOT EXISTS work_attachments (
-            id TEXT PRIMARY KEY, run_id TEXT NOT NULL, field_id TEXT NOT NULL, actor_id TEXT NOT NULL,
-            name TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL,
-            content BLOB NOT NULL, UNIQUE (run_id, field_id, actor_id, name, sha256))""")
-        digest = hashlib.sha256(raw).hexdigest()
-        existing = db.execute(
-            """SELECT id,name,size,sha256 FROM work_attachments WHERE run_id=? AND field_id=?
-               AND actor_id=? AND name=? AND sha256=?""",
-            (run["id"], field_id, actor_id, name, digest),
-        ).fetchone()
-        if existing:
-            return _metadata(existing)
-        count, size = db.execute(
-            "SELECT COUNT(*), COALESCE(SUM(size),0) FROM work_attachments WHERE run_id=?", (run["id"],)
-        ).fetchone()
-        if count >= 100 or size + len(raw) > 20 * LIMIT:
-            _fail("file_limit", "한 회차에서 첨부 가능한 파일 수나 크기를 초과했습니다.")
-        key = str(uuid4())
-        db.execute(
-            "INSERT INTO work_attachments VALUES(?,?,?,?,?,?,?,?,?)",
-            (key, run["id"], field_id, actor_id, name, len(raw), digest, _now(), raw),
-        )
+        name, raw = _decode(body, field["extensions"])
+        result = _store(db, run["id"], field_id, actor_id, name, raw)
         service._work_touch_try(db, run["id"])
-        return {"id": key, "name": name, "size": len(raw), "sha256": digest}
+        return result
 
 
 def file_field(op):

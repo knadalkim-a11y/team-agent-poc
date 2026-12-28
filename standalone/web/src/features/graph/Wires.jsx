@@ -38,7 +38,7 @@ export function RunButton({ kind, job, api, title }) {
 
 // Connectors are keyboard controls too. Recognize a drag after a movement threshold,
 // so clicking a port once can arm it without requiring a drag or a precise drop.
-function Port({ job, exit }) {
+export function Port({ job, exit }) {
   const { f, wire, setWire, connect, supported, trial, locked } = useFlow()
   const gesture = useRef(null)
   const suppress = useRef(false)
@@ -503,7 +503,11 @@ export function Split({ job, insertion }) {
         onClick={() => select(job.id, publishedView ? 'path' : trial ? 'main' : 'route')}
       >
         <Pic icon={GitBranch} size={14} />
-        결과에 따라
+        {job.exits.some((e) => e.text.startsWith('가동 상태 = '))
+          ? '가동 상태에 따라'
+          : job.route.judge
+            ? '담당자 판정'
+            : '결과에 따라'}
       </button>
       {insertion}
     </div>

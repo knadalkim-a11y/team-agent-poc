@@ -1,0 +1,2085 @@
+/* 97 · same shell, color roles and type scale as the product. */
+.edition94 {
+  --base97: var(--paper94);
+  --wash97: var(--panel94);
+  --text97: var(--ink94);
+  --blue97: var(--blue94);
+  --faint97: #536884;
+  --border97: #d5dfee;
+  --borderSoft97: #e4eaf3;
+  --accent97: #2859dd;
+  --hint97: #eff4ff;
+  --purple97: #6243bc;
+  --lilac97: #f3f0ff;
+  --iris97: #d8d0fa;
+  --track97: #7486a5;
+  --warn97: #92480e;
+  --sand97: #fff6e8;
+  --cream97: #f2d6ac;
+  --green97: #087664;
+  --mint97: #e5f7f1;
+  --mintEdge97: #b4e2d6;
+  --grid97: #d2def1;
+  --line97: #8491ad;
+  --softShadow97: 0px 2px 5px #294c8726;
+}
+html[data-theme='dark'] .edition94 {
+  --faint97: #b1c0d6;
+  --border97: #374a63;
+  --borderSoft97: #2c3b50;
+  --accent97: #8fb7ff;
+  --hint97: #1c3356;
+  --purple97: #cabaff;
+  --lilac97: #302949;
+  --iris97: #5d5284;
+  --track97: #879bb9;
+  --warn97: #ffcb90;
+  --sand97: #382b21;
+  --cream97: #735536;
+  --green97: #6bdec5;
+  --mint97: #183a38;
+  --mintEdge97: #245d56;
+  --grid97: #2c3d56;
+  --line97: #8193ac;
+  --softShadow97: 0 2px 6px #0003;
+}
+.edition94 :is(.library97, .routeGrid97, .compare97) :is(button, select):focus-visible,
+.edition94 .btn.compareButton97:focus-visible {
+  outline: 2px solid var(--accent97);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 5;
+}
+.edition94 .procedureActions .btn.compareButton97 {
+  color: var(--text97);
+  gap: 6px;
+}
+.edition94 .procedureActions .btn.compareButton97:hover {
+  color: var(--blue97);
+  background: var(--hint97);
+}
+/* The list has a fixed rhythm. The outline only opens from its own control. */
+.edition94 .app .library.library97 {
+  gap: 8px;
+}
+.edition94 .library.library97 .tabs {
+  min-height: 40px;
+}
+.edition94 .library.library97 .tabs button {
+  font-size: 13.5px;
+  letter-spacing: -0.025em;
+}
+.edition94 .library.library97 .libraryCount {
+  margin: 0 3px;
+  min-height: 28px;
+  color: var(--faint97);
+}
+.edition94 .library.library97 .libraryCount button {
+  min-height: 29px;
+  padding-inline: 4px;
+}
+.edition94 .library.library97 .libraryCount .star94 {
+  min-width: 28px;
+}
+.edition94 .library.library97 .libraryCount .star94 svg {
+  transform: none;
+}
+.edition94 .app .library.library97 .indexRows {
+  padding: 4px 3px 6px;
+  margin: 0 -6px;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scroll-padding: 6px;
+}
+.edition94 .library97 .procEntry94 {
+  margin: 0 0 3px;
+  border-radius: 10px;
+  position: relative;
+}
+.edition94 .library97 .listRow97 {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  min-height: 65px;
+  border: 1px solid transparent;
+}
+.edition94 .library97 .listRow97:hover {
+  background: var(--wash97);
+}
+.edition94 .library97 .here94 .listRow97 {
+  background: var(--hint97);
+  border-color: color-mix(in srgb, var(--accent97) 24%, var(--base97));
+}
+.edition94 .library97 .listRow97 .jump {
+  flex: 1;
+}
+.workspace86.edition94 .app .library.library97 .indexRows .jump {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 63px;
+  padding: 10px 8px;
+  gap: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace86.edition94 .app .library.library97 .indexRows .here94 .jump {
+  padding-right: 0;
+  cursor: default;
+}
+.edition94 .library.library97 .indexRows .listRow97 .jump strong {
+  font-size: 14.5px;
+  font-weight: 610;
+  line-height: 1.47;
+  letter-spacing: -0.027em;
+  display: block;
+  color: var(--text97);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.edition94 .library.library97 .indexRows .listRow97 .jump[aria-current] strong {
+  color: var(--blue97);
+  font-weight: 710;
+}
+.edition94 .library97 .indexRows .jump small {
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--faint97);
+}
+.edition94 .library97 .jump .mark {
+  flex: none;
+}
+.edition94 .library97 .jump .star {
+  flex: none;
+}
+.edition94 .library97 .listRow97 .expand97 {
+  flex: none;
+  width: 30px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  margin-right: 3px;
+  color: var(--blue97);
+  padding: 0;
+}
+.edition94 .library97 .listRow97 .expand97:hover,
+.edition94 .library97 .listRow97 .expand97[aria-expanded='true'] {
+  background: var(--base97);
+}
+.edition94 .library97 .outlineSlot94:not([hidden]) {
+  margin: 0 2px 9px;
+  border-bottom: 1px solid var(--borderSoft97);
+}
+.edition94 .library97 .indexRows .procEntry94 .outlineSlot94[hidden] {
+  display: none;
+}
+.edition94 .library97 .outlineSlot94 .structure .stageScroll {
+  padding-bottom: 6px;
+}
+.edition94 .library97 .outlineSlot94 .stageScroll .jobRow {
+  font-size: 13px;
+  min-height: 35px;
+}
+.edition94 .library97 .libraryTools {
+  margin-top: 0;
+  min-height: 40px;
+}
+.edition94 .library97 .guideFoot {
+  margin-top: 0;
+  min-height: 54px;
+}
+@media (min-width: 960px) and (max-width: 1139px) {
+  .workspace86.edition94 .app .library.library97 .indexRows .jump {
+    gap: 5px;
+    padding-left: 9px;
+  }
+  .edition94 .library.library97 .tabs {
+    gap: 1px;
+  }
+  .edition94 .library.library97 .tabs button {
+    padding: 0 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .edition94 .library97 .listRow97 .expand97 {
+    width: 44px;
+    height: 44px;
+  }
+  .edition94 .app .procedureBar .procedureActions .compareButton97 {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 440px) {
+  .edition94 .app .procedureBar .procedureActions .compareButton97 span {
+    display: none;
+  }
+  .edition94 .app .procedureBar .procedureActions .compareButton97 svg {
+    display: inline-flex;
+  }
+}
+
+/* One non-interactive SVG sits under each map. Each route is drawn from the
+   border of its source to the border of its destination in the same frame. */
+.mapInner79.hasRoutes97,
+.compareMap97 {
+  position: relative;
+  isolation: isolate;
+}
+.edition94 svg.connections97 {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: visible;
+}
+.connections97 .treeInk97 {
+  color: var(--track97);
+}
+.connections97 .treeInk97 .taken97 {
+  color: var(--accent97);
+}
+.connections97 .treeInk97 .sight97 {
+  color: var(--purple97);
+}
+.connections97 .treeInk97 .halt97 {
+  color: var(--warn97);
+}
+.connections97 .treeInk97 :is(path, circle) {
+  fill: currentColor;
+  stroke: none;
+}
+.connections97 .treeInk97 :is(.trunks97, .pulse97) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linejoin: round;
+  stroke-linecap: butt;
+}
+.connections97 .treeInk97 .trunks97:is(.taken97, .halt97, .sight97) {
+  stroke-width: 2.7;
+}
+.connections97 .treeInk97 [data-inlet97] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.connections97 .treeInk97 .pulse97 {
+  stroke-linecap: round;
+  stroke-width: 4;
+  stroke-dasharray: 0.12 1;
+  opacity: 0;
+}
+@media (forced-colors: active) {
+  .connections97 .treeInk97 {
+    color: CanvasText;
+  }
+  .connections97 .treeInk97 .taken97 {
+    color: Highlight;
+  }
+}
+
+/* Rows 1 and 7 reserve the same bend radius above and below the cards.
+   The horizontal decision and the two-input caption have separate rows. */
+.routeGrid97 {
+  container: routes97 / inline-size;
+  position: relative;
+  min-width: 0;
+  display: grid;
+  --railSpace97: 20px;
+  grid-template-rows: var(--railSpace97) auto auto auto auto auto var(--railSpace97) auto;
+  --sep97: 6px;
+  font-size: 13px;
+  color: var(--text97);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+.routeGrid97 > * {
+  min-width: 0;
+}
+.routeGrid97 :is(.forkLine97, .mergeLine97) {
+  grid-column: 1/-1;
+  grid-row: 1;
+  pointer-events: none;
+}
+.routeGrid97 .mergeLine97 {
+  grid-row: 7;
+}
+.routeGrid97 .routeTop97 {
+  grid-row: 2;
+  padding: 0 5px 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+}
+.routeGrid97 .condition97,
+.routeGrid97 .join97,
+.routeGrid97 .judgment97,
+.routeGrid97 .carry97,
+.routeGrid97 .bypass97 > span {
+  border: 1px solid var(--iris97);
+  border-radius: 7px;
+  position: relative;
+  padding: 4px 10px;
+  line-height: 1.45;
+  font-size: 12.5px;
+  color: var(--purple97);
+  background: var(--lilac97);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  word-break: keep-all;
+  text-align: center;
+  white-space: normal;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.routeGrid97 .condition97 button {
+  color: inherit;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  letter-spacing: inherit;
+  text-align: center;
+  word-break: keep-all;
+  white-space: normal;
+  min-width: 0;
+  line-height: inherit;
+}
+.routeGrid97 .condition97:has(> .chooseEdge97) {
+  padding: 0;
+}
+.routeGrid97 .condition97 > .chooseEdge97 {
+  padding: 4px 9px;
+  min-height: 26px;
+}
+.routeGrid97 .condition97 > span > span:not(.dot97),
+.routeGrid97 .chooseEdge97 > span > span:not(.dot97) {
+  display: inline-block;
+}
+.routeGrid97 .condition97.exception97 {
+  color: var(--warn97);
+  background: var(--sand97);
+  border-color: var(--cream97);
+}
+.routeGrid97 .condition97:is(.pass97, .terminal97),
+.routeGrid97 .bypass97 > span {
+  color: var(--faint97);
+  font-size: 12px;
+  background: var(--base97);
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+}
+.routeGrid97 .condition97.terminal97 {
+  color: var(--warn97);
+  font-weight: 520;
+  background: var(--sand97);
+  font-size: 12px;
+}
+.routeGrid97 .condition97.terminal97 .chooseEdge97 {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.routeGrid97 .condition97:has(button:hover),
+.routeGrid97 button.join97:hover,
+.routeGrid97 .carry97:hover {
+  outline: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+  outline-offset: 1px;
+}
+.routeGrid97 .condition97 .exact97 {
+  font-weight: 750;
+}
+.routeGrid97 .editChoices97 {
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+}
+.routeGrid97 .condition97 .pin81 {
+  position: relative;
+  right: auto;
+  top: auto;
+  left: auto;
+  margin: -3px -7px -3px 0;
+  transform: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 23px;
+}
+.routeGrid97 .condition97 .pin81 i {
+  display: block;
+}
+.routeGrid97 .carry97 {
+  background: var(--hint97);
+  color: var(--blue97);
+  border-color: var(--border97);
+  font-size: 12px;
+  padding: 2px 7px;
+  min-height: 24px;
+}
+
+.routeGrid97 .parallel97 {
+  grid-row: 3/7;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  padding-inline: var(--sep97);
+}
+.routeGrid97 .parallel97 > .nodeCell97 {
+  grid-row: 1;
+  align-self: start;
+}
+.routeGrid97 .tail97 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  align-content: end;
+  min-width: 0;
+  justify-items: center;
+  position: relative;
+}
+@supports (grid-template-rows: subgrid) {
+  .routeGrid97 .parallel97 {
+    grid-template-rows: subgrid;
+  }
+  .routeGrid97 .parallel97 .tail97 {
+    grid-row: 2/5;
+    grid-template-rows: subgrid;
+  }
+}
+/* A terminal exit has its own side track. Its label never sits on a success path. */
+.routeGrid97 .offramp97 {
+  grid-row: 1;
+  grid-column: 1;
+  position: relative;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-block: 10px 0;
+  border-radius: 7px;
+}
+.routeGrid97 [data-last97] .offramp97 {
+  left: -50%;
+}
+.routeGrid97 [data-stagger97] .offramp97 {
+  grid-row: 2;
+}
+.routeGrid97 .offramp97 .condition97.terminal97 {
+  border-radius: 7px;
+  border: 1px solid var(--cream97);
+  padding: 3px 8px;
+  font-weight: 560;
+}
+.routeGrid97 .offramp97 .condition97.terminal97:has(.chooseEdge97) {
+  padding: 0;
+}
+.routeGrid97 .offramp97 .editChoices97 {
+  gap: 4px;
+  max-width: 100%;
+}
+.routeGrid97 .offramp97 .condition97.terminal97.selected97 {
+  border-color: var(--warn97);
+  background: var(--sand97);
+  color: var(--warn97);
+}
+.routeGrid97 .tailActions97 {
+  grid-row: 3;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-height: 26px;
+  gap: 3px;
+  margin-top: 10px;
+  max-width: 100%;
+}
+.routeGrid97 .add97 {
+  border: 1px solid var(--border97);
+  background: var(--base97);
+  color: var(--blue97);
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+}
+.routeGrid97 .join97 {
+  color: var(--green97);
+  background: var(--mint97);
+  border-color: var(--mintEdge97);
+  font-size: 12.5px;
+  gap: 6px;
+  padding: 4px 10px;
+  align-self: center;
+}
+.routeGrid97 .join97 span {
+  font-weight: 500;
+}
+.routeGrid97 .join97 strong {
+  font-weight: 690;
+}
+.routeGrid97 .join97 span:before {
+  content: '·';
+  margin-right: 6px;
+}
+.routeGrid97 .merge97 {
+  position: relative;
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12px 0 6px;
+  grid-row: 8;
+}
+.routeGrid97 .down97 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.routeGrid97 .firstNode97 {
+  position: relative;
+  grid-column: 1;
+  grid-row: 3;
+  padding-inline: var(--sep97);
+  text-align: center;
+}
+.routeGrid97 .judgment97 {
+  padding: 3px 7px;
+  background: var(--base97);
+  color: var(--purple97);
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--border97);
+  border-radius: 6px;
+  margin-top: 9px;
+}
+.routeGrid97 .bypass97 {
+  grid-column: 3;
+  grid-row: 3/7;
+}
+.routeGrid97 .bypass97 > span {
+  font-size: 12px;
+  padding: 5px 8px;
+  display: inline-flex;
+  gap: 4px;
+  max-width: min(124px, 19cqi);
+}
+.routeGrid97 .bend97 {
+  grid-column: 1/3;
+  grid-row: 4;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 8px;
+}
+.routeGrid97 .bend97 .bridge97 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: calc(50% - 24px);
+}
+.routeGrid97 .direct97,
+.routeGrid97 .mid97 {
+  grid-row: 5;
+  grid-column: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px 20px;
+}
+.routeGrid97 .mid97 {
+  grid-column: 2;
+}
+.routeGrid97 .mid97 .join97 {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.routeGrid97 .secondNode97 {
+  grid-column: 2;
+  grid-row: 6;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--sep97);
+}
+.routeGrid97 .secondNode97 > .nodeCell97 {
+  margin-inline: -18%;
+}
+.routeGrid97 .secondNode97 > .tail97 {
+  margin-top: auto;
+}
+.routeGrid97 .condition97.selected97,
+.routeGrid97 .join97.reached97,
+.routeGrid97 .bypass97.reached97 > span {
+  background: var(--hint97);
+  color: var(--blue97);
+  border: 1px solid var(--accent97);
+}
+.routeGrid97 .nodeCell97 {
+  min-width: 0;
+  text-align: left;
+  position: relative;
+}
+.routeGrid97 .routed97 .condition97:not(.selected97) {
+  color: var(--faint97);
+  background: var(--wash97);
+  border-color: var(--borderSoft97);
+}
+
+/* Size against the graph itself, including when the details pane is open or zoomed. */
+.edition94 .desk79 .unified92 .map79:has(.hasRoutes97) {
+  padding: 14px clamp(12px, 1.35vw, 24px) 36px;
+}
+.workspace86.edition94 .desk79 .unified92 .mapInner79.hasRoutes97 {
+  max-width: 826px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .cluster79 {
+  position: relative;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .condition81 {
+  min-height: 43px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .terminal80:before {
+  background: var(--track97);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.85px;
+}
+.workspace86.edition94
+  .unified92
+  .hasRoutes97
+  .cluster79:has(+ .cluster79 > .routeGrid97)
+  > .condition81:before {
+  content: none;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .condition81 .forkLabel80 {
+  background: var(--lilac97);
+  border-color: var(--iris97);
+  color: var(--purple97);
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 27px;
+  padding: 3px 9px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .groupHead79 {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 8px;
+}
+
+/* Leave the centre of crossed stage headings open. The fine decorative rule
+   otherwise looks like an extra branch. Keep the stage name and controls. */
+.workspace86.edition94
+  .unified92
+  .hasRoutes97
+  :is(.cluster79:has(> .routeGrid97), .cluster79:has(> .routeGrid97) + .cluster79)
+  > .groupHead79
+  > i {
+  visibility: hidden;
+}
+.workspace86.edition94
+  .unified92
+  .hasRoutes97
+  :is(.cluster79:has(> .routeGrid97), .cluster79:has(> .routeGrid97) + .cluster79)
+  > .groupHead79
+  > :is(.chooseStage79, .nameHere80) {
+  max-width: calc(50% - 10px);
+}
+@container board (max-width:380px) {
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .groupHead79 .chooseStage79 {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .groupHead79 .chooseStage79 > span {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .groupHead79 button.stageRun84 {
+    font-size: 0;
+    gap: 0;
+    width: 34px;
+    padding: 5px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .groupHead79 button.adder80 span {
+    display: none;
+  }
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 {
+  min-height: 0;
+  margin: 0;
+  width: 100%;
+  border-radius: 11px;
+  z-index: 1;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeHeader79:not(.inline80) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 67px;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 11px;
+  word-break: keep-all;
+  white-space: normal;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeText79 {
+  width: 100%;
+  min-width: 0;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .taskHeading80 {
+  padding: 0;
+  margin: 0;
+  white-space: normal;
+  line-height: 1.44;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .taskHeading80 b {
+  display: block;
+  line-height: 1.47;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  letter-spacing: -0.03em;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .taskIcon79 {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  margin: 0;
+  flex: none;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .number79 {
+  position: absolute;
+  left: 42px;
+  top: 13px;
+  line-height: 19px;
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80:has(.grip80) .taskIcon79 {
+  margin-left: 11px;
+}
+.workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80:has(.grip80) .number79 {
+  left: 52px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeStatus79 {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.5;
+  font-size: 12px;
+  white-space: normal;
+  color: var(--faint97);
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeStatus79:not(:has(span)) {
+  display: none;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeStatus79 > svg {
+  display: none;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .jobRun84 {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  max-width: calc(100% - 85px);
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .goals81 {
+  padding-inline: 8px;
+  min-width: 0;
+  font-size: 12px;
+  max-width: calc(100% - 12px);
+  word-break: keep-all;
+  white-space: normal;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 {
+  margin-inline: 7px;
+  padding: 5px 0 7px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 .nodeApi91 {
+  gap: 3px;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .graphCalls91 .nodeApi91 .inspect91 {
+  font-size: 12.5px;
+  min-width: 0;
+  flex: 1;
+  white-space: normal;
+  padding: 3px;
+  line-height: 1.46;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .graphCalls91 .nodeApi91 .startCall91 {
+  flex: none;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .graphCalls91 .jobResult91 {
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-inline: 6px;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .graphCalls91 .jobResult91 > svg {
+  display: none;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97 .graphCalls91 .innerWire91 {
+  font-size: 12px;
+}
+.workspace86.edition94 .unified92 .hasRoutes97 .nodeCell97.reached97 .card80:not(.chosen79) {
+  border-color: var(--accent97);
+}
+/* Two procedures in the same workspace. Each pane uses the same branch renderer. */
+.compare97 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--wash97);
+  color: var(--text97);
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  container: pair97 / inline-size;
+}
+.compare97 .conditionsBar97 {
+  background: var(--base97);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  min-height: 65px;
+  padding: 11px clamp(16px, 2vw, 32px);
+  gap: 12px clamp(22px, 2.3vw, 42px);
+  border-bottom: 1px solid var(--border97);
+}
+.set97 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+.set97 > strong {
+  font-weight: 660;
+}
+.set97 > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--wash97);
+  border: 1px solid var(--borderSoft97);
+  border-radius: 10px;
+}
+.set97 button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 540;
+  min-height: 32px;
+  min-width: 52px;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  color: var(--faint97);
+  white-space: nowrap;
+}
+.set97 button:hover {
+  background: var(--base97);
+  color: var(--blue97);
+}
+.set97 button[aria-pressed='true'] {
+  background: var(--base97);
+  box-shadow: 0 1px 3px #2b4f9e1e;
+  color: var(--blue97);
+  border-color: var(--border97);
+  font-weight: 690;
+}
+.note97,
+.neutral97 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint97);
+  font-size: 12.5px;
+  font-weight: 510;
+  line-height: 1.5;
+}
+.note97 {
+  margin-left: auto;
+}
+.note97 .blueLine97 {
+  height: 3px;
+  border-radius: 6px;
+  background: var(--accent97);
+  width: 19px;
+}
+.note97 i {
+  height: 12px;
+  width: 1px;
+  background: var(--border97);
+  margin: 0 3px;
+}
+.compareScroll97 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  scrollbar-width: thin;
+}
+.comparisonColumn97 {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  background-color: var(--wash97);
+  background-image: radial-gradient(circle, var(--grid97) 0.8px, transparent 1px);
+  background-size: 20px 20px;
+}
+.comparisonColumn97 + .comparisonColumn97 {
+  border-left: 1px solid var(--border97);
+}
+.compareHead97 {
+  flex: none;
+  background: var(--base97);
+  border-bottom: 1px solid var(--borderSoft97);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 12px clamp(16px, 2vw, 32px);
+  min-height: 74px;
+  gap: 12px;
+}
+.compareHead97 .mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+}
+.compareHead97 .mark.ops {
+  color: var(--green97);
+  background: var(--mint97);
+}
+.compareHead97 .mark.incident {
+  color: var(--warn97);
+  background: var(--sand97);
+}
+.compareSelect97 {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 3px;
+  flex: 1;
+}
+.compareSelect97 label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  line-height: 1.45;
+}
+.compareSelect97 select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  color: var(--text97);
+  background-color: var(--base97);
+}
+.compareSelect97 label:focus-within {
+  outline: 2px solid var(--blue97);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.compareSelect97 label:hover {
+  color: var(--blue97);
+}
+.compareSelect97 label b {
+  font-size: 17px;
+  font-weight: 670;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.compareSelect97 label > svg {
+  flex: none;
+  color: var(--faint97);
+}
+.compareSelect97 small {
+  font-size: 12.5px;
+  color: var(--faint97);
+  font-weight: 490;
+}
+.compareHead97 .openOne97.btn {
+  flex: none;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 33px;
+  box-shadow: none;
+}
+.compareMap97 {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 850px;
+  align-self: center;
+  padding: 14px clamp(14px, 1.8vw, 30px) 16px;
+  display: flex;
+  flex-direction: column;
+}
+.miniStage97 {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.miniStage97 h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px;
+  min-height: 22px;
+  line-height: 1.45;
+  font-size: 13.5px;
+  font-weight: 630;
+  color: var(--faint97);
+  letter-spacing: -0.018em;
+}
+.miniStage97 h3:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border97);
+  margin-left: 8px;
+}
+.miniStage97 h3 span {
+  font-weight: 630;
+  font-size: 12.5px;
+}
+.miniStage97 .baseNode97 {
+  position: relative;
+}
+.compare97 .miniJob97 {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  min-height: 57px;
+  color: var(--text97);
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border97);
+  border-radius: 11px;
+  background: var(--base97);
+  padding: 10px 14px;
+  box-shadow: 0 1px 3px #2b50840d;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+  white-space: normal;
+}
+.compare97 .miniJob97.reached97 {
+  border-color: var(--accent97);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent97) 10%, transparent);
+}
+.compare97 .miniJob97.muted97 {
+  color: var(--faint97);
+  background: color-mix(in srgb, var(--base97) 62%, var(--wash97));
+  box-shadow: none;
+}
+.compare97 .miniJob97:hover {
+  border-color: var(--blue97);
+  box-shadow: var(--softShadow97);
+  color: var(--blue97);
+}
+.compare97 .miniJob97 .glyph97 {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.compare97 .miniJob97 .glyph97.api97 {
+  background: var(--hint97);
+  color: var(--blue97);
+}
+.compare97 .miniJob97 .glyph97.manual97 {
+  background: var(--mint97);
+  color: var(--green97);
+}
+.miniContent97 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.miniContent97 .name97 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.miniContent97 .name97 small {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--faint97);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.reached97 .miniContent97 .name97 small {
+  color: var(--blue97);
+}
+.miniContent97 .name97 b {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.44;
+}
+.miniContent97 .small97 {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint97);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.markPath97 {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  font-weight: 660;
+  font-size: 12px;
+  color: var(--base97);
+  background: var(--accent97);
+  border-radius: 50%;
+}
+.compare97 .part97.miniJob97 {
+  padding: 11px;
+  flex-direction: column;
+  gap: 5px;
+  align-items: stretch;
+  min-height: 74px;
+}
+.compare97 .part97 .miniContent97 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.compare97 .part97 .name97 small {
+  position: absolute;
+  top: 15px;
+  left: 42px;
+}
+.compare97 .part97 .glyph97 {
+  width: 24px;
+  height: 24px;
+  align-self: flex-start;
+}
+.compare97 .part97 .name97 b {
+  font-size: 14px;
+}
+.compare97 .part97 .markPath97 {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+}
+.miniDecision97 {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 35px;
+}
+
+.compareMap97 .miniStage97:has(> .routeGrid97) h3,
+.compareMap97 .miniStage97:has(> .routeGrid97) + .miniStage97 h3 {
+  max-width: calc(50% - 9px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.compareMap97 .miniStage97:has(> .routeGrid97) h3:after,
+.compareMap97 .miniStage97:has(> .routeGrid97) + .miniStage97 h3:after {
+  content: none;
+}
+.compareMap97 .miniStage97 h3 span {
+  flex: none;
+}
+.miniDecision97 span {
+  display: flex;
+  position: relative;
+  gap: 5px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple97);
+  background: var(--lilac97);
+  border: 1px solid var(--iris97);
+  border-radius: 7px;
+  padding: 3px 9px;
+}
+.miniDecision97.reached97 span {
+  color: var(--blue97);
+  background: var(--hint97);
+  border-color: var(--accent97);
+}
+.compareFlow97 .routeTop97 {
+  min-height: 43px;
+  padding-bottom: 12px;
+}
+.compareFlow97 .tail97 {
+  padding-top: 7px;
+  padding-bottom: 6px;
+  gap: 0;
+}
+.compareFlow97 .merge97 {
+  padding: 6px 0 12px;
+}
+.compareFlow97 .condition97.terminal97,
+.compareFlow97 .condition97.pass97 {
+  padding: 2px 6px;
+}
+.compareFlow97 .bend97 {
+  min-height: 46px;
+}
+.pathSummary97 {
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  background: var(--base97);
+  border-top: 1px solid var(--borderSoft97);
+  padding: 9px clamp(14px, 2vw, 32px);
+  font-size: 13px;
+  line-height: 1.65;
+  font-weight: 500;
+  color: var(--faint97);
+  word-break: keep-all;
+}
+.pathSummary97 > strong {
+  color: var(--text97);
+  font-size: 13px;
+  flex: none;
+  font-weight: 650;
+}
+.pathSummary97 > span,
+.pathSummary97 > span > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pathSummary97 button {
+  min-width: 32px;
+  font-weight: 640;
+  font-size: 13px;
+  border: 0;
+  background: var(--hint97);
+  color: var(--blue97);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.pathSummary97 button:hover {
+  text-decoration: underline;
+}
+.simplePass97,
+.simpleChoices97 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--faint97);
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+.simpleChoices97 button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--lilac97);
+  color: var(--purple97);
+  border: 1px solid var(--iris97);
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+.routeGrid97 .branchBody81.nodeCell97:before {
+  content: none;
+}
+.routeGrid97 .judgment97 {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.routeGrid97 .routeTop97 .condition97,
+.routeGrid97 .bend97 .rule97,
+.routeGrid97 .direct97 .rule97 {
+  font-size: 13px;
+}
+
+.routeGrid97 .down97.bypass97 > span {
+  word-break: keep-all;
+}
+.routeGrid97 .condition97 svg,
+.routeGrid97 .join97 svg {
+  flex: none;
+}
+.routeGrid97.tracing97 .routed97 .card80:not(.chosen79) {
+  box-shadow: none;
+}
+.compareSelect97 small b {
+  font-weight: 650;
+  color: var(--blue97);
+}
+.comparisonColumn97 .pathSummary97 > span {
+  gap: 3px;
+}
+.comparisonColumn97 .pathSummary97 > span > span {
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+.comparisonColumn97 .pathSummary97 > span button {
+  line-height: 1.5;
+  font-size: 12.5px;
+  letter-spacing: -0.025em;
+  white-space: normal;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.compare97 .compareScroll97 {
+  scroll-padding-top: 84px;
+}
+.compare97 .compareScroll97:focus-visible {
+  outline-offset: -2px;
+  outline-color: var(--blue97);
+}
+.compare97 .set97 button {
+  font-size: 14px;
+}
+.compare97 .routeGrid97 .routeTop97 .condition97 {
+  min-height: 28px;
+}
+.edition94 .compare97 .miniJob97:focus-visible {
+  outline-offset: 2px;
+}
+.edition94 .compare97 .compareHead97 .openOne97.btn {
+  color: var(--blue97);
+}
+/* Shared tracks keep both final tasks aligned even when the left side makes a second decision. */
+@supports (grid-template-rows: subgrid) {
+  @container pair97 (min-width:921px) {
+    .compare97 .align97 {
+      grid-template-rows: max-content max-content minmax(max-content, 1fr) max-content max-content;
+    }
+    .compare97 .align97 .comparisonColumn97 {
+      display: grid;
+      grid-row: 1/6;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: stretch;
+    }
+    .compare97 .align97 .comparisonColumn97:first-child {
+      grid-column: 1;
+    }
+    .compare97 .align97 .comparisonColumn97:nth-child(2) {
+      grid-column: 2;
+    }
+    .compare97 .align97 .compareMap97 {
+      grid-row: 2/5;
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      align-self: stretch;
+      justify-self: center;
+    }
+    .compare97 .align97 .miniStage97 {
+      display: flex;
+      flex-direction: column;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97 {
+      flex: 1;
+      grid-template-rows:
+        var(--railSpace97) max-content minmax(max-content, 1fr)
+        max-content max-content max-content var(--railSpace97) max-content;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97.nest97 {
+      grid-template-rows:
+        var(--railSpace97) max-content max-content max-content max-content minmax(max-content, 1fr)
+        var(--railSpace97) max-content;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97 .routeTop97 {
+      min-height: 60px;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97 .tail97 {
+      min-height: min-content;
+    }
+  }
+}
+@container pair97 (max-width:1120px) {
+  .compare97 .conditionsBar97 {
+    padding: 9px 16px;
+    gap: 8px 16px;
+  }
+  .compare97 .set97 {
+    gap: 8px;
+  }
+  .compare97 .set97 button {
+    min-width: 44px;
+    padding: 4px 9px;
+    font-size: 13px;
+  }
+  .compare97 .compareHead97 {
+    gap: 9px;
+    padding: 10px 15px;
+    min-height: 67px;
+  }
+  .compare97 .compareMap97 {
+    padding: 12px 14px;
+  }
+  .compare97 .pathSummary97 {
+    padding: 8px 14px;
+    gap: 9px;
+  }
+  .compare97 .pathSummary97 > strong {
+    display: none;
+  }
+}
+@container pair97 (max-width:920px) {
+  .compare97 .compareScroll97 {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    scroll-padding-top: 75px;
+  }
+  .compare97 .comparisonColumn97 {
+    flex: none;
+  }
+  .compare97 .comparisonColumn97 + .comparisonColumn97 {
+    border-left: 0;
+    border-top: 1px solid var(--border97);
+  }
+  .compare97 .compareHead97 {
+    box-shadow: 0 2px 4px #142a510a;
+  }
+  .compare97 .note97 {
+    font-size: 12px;
+  }
+  .compare97 .note97 .blueLine97,
+  .compare97 .note97 i {
+    display: none;
+  }
+  .compare97 .conditionsBar97 {
+    gap: 6px 12px;
+  }
+  .compare97 .set97 button {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+}
+@container pair97 (max-width:780px) {
+  .compare97 .conditionsBar97 {
+    padding: 9px 14px;
+    gap: 6px 16px;
+  }
+  .compare97 .set97:first-of-type {
+    width: 100%;
+  }
+  .compare97 .set97 > div {
+    flex: 1;
+    max-width: 420px;
+  }
+  .compare97 .set97 > div button {
+    flex: 1;
+    min-width: 0;
+  }
+  .compare97 .set97:nth-of-type(2) button {
+    min-width: 55px;
+  }
+  .compare97 .note97 {
+    margin-left: 0;
+  }
+  .compare97 .note97 i {
+    display: block;
+  }
+}
+@container pair97 (max-width:520px) {
+  .compare97 .set97 {
+    width: 100%;
+    font-size: 13px;
+  }
+  .compare97 .set97:first-of-type > strong {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+  }
+  .compare97 .set97 > div {
+    max-width: none;
+    flex: auto;
+    padding: 2px;
+  }
+  .compare97 .set97:nth-of-type(2) {
+    width: auto;
+    flex: 1;
+  }
+  .compare97 .set97:nth-of-type(2) > div {
+    max-width: 134px;
+  }
+  .compare97 .set97 > div button {
+    font-size: 13px;
+    padding-inline: 3px;
+    flex: 1 0 auto;
+    min-height: 38px;
+  }
+  .compare97 .note97 {
+    display: none;
+  }
+  .compare97 .compareHead97 {
+    padding: 10px 12px;
+    min-height: 65px;
+    gap: 8px;
+  }
+  .compare97 .compareHead97 .mark {
+    width: 27px;
+    height: 27px;
+  }
+  .compare97 .compareHead97 .compareSelect97 b {
+    font-size: 15px;
+  }
+  .compare97 .compareHead97 .compareSelect97 small,
+  .compare97 .compareHead97 .compareSelect97 small b {
+    font-size: 12px;
+  }
+  .compare97 .compareHead97 .openOne97.btn {
+    padding: 0 9px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .compare97 .compareMap97 {
+    padding: 10px 9px;
+  }
+  .compare97 .pathSummary97 {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .compare97 .miniJob97 {
+    padding: 9px;
+    gap: 8px;
+  }
+  .compare97 .miniContent97 {
+    gap: 4px 8px;
+  }
+  .compare97 .part97.miniJob97 {
+    gap: 6px;
+    padding: 8px;
+  }
+  .compare97 .part97 .name97 small {
+    top: 11px;
+    left: 35px;
+  }
+  .compare97 .part97 .markPath97 {
+    width: 19px;
+    height: 19px;
+    top: 10px;
+    right: 7px;
+  }
+  .compare97 .part97 .glyph97 {
+    width: 22px;
+    height: 22px;
+  }
+  .compare97 .part97 .name97 b {
+    font-size: 13.5px;
+  }
+}
+@container pair97 (max-width:370px) {
+  .compare97 .compareHead97 .mark {
+    display: none;
+  }
+  .compare97 .conditionsBar97 {
+    padding-inline: 7px;
+  }
+  .compare97 .set97 > div button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .compare97 .part97.miniJob97 {
+    padding: 8px 6px;
+  }
+  .compare97 .part97 .name97 small {
+    left: 31px;
+  }
+  .compare97 .part97 .markPath97 {
+    right: 5px;
+  }
+}
+@container routes97 (max-width:560px) {
+  .routeGrid97 :is(.parallel97, .firstNode97, .secondNode97) {
+    padding-inline: 3px;
+  }
+  .routeGrid97 .condition97,
+  .routeGrid97 .routeTop97 .condition97 {
+    padding: 4px 6px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .routeGrid97 .condition97 .chooseEdge97 {
+    padding: 3px 5px;
+    gap: 3px;
+  }
+  .routeGrid97 .routeTop97 {
+    padding-inline: 2px;
+  }
+  .routeGrid97 .smallJoin97 {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .routeGrid97 .offramp97 .condition97.terminal97:not(:has(.chooseEdge97)) {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .routeGrid97 .bypass97 > span {
+    flex-direction: column;
+    line-height: 1.4;
+    gap: 3px;
+    padding-inline: 4px;
+    max-width: min(76px, 19cqi);
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .nodeCell97
+    .card80
+    .nodeHeader79:not(.inline80) {
+    padding: 9px 8px;
+    gap: 5px;
+    min-height: 68px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .taskHeading80 b {
+    font-size: 13.5px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .number79 {
+    font-size: 12px;
+    left: 34px;
+    top: 11px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80:has(.grip80) .number79 {
+    left: 45px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .taskIcon79 {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .jobRun84 {
+    right: 4px;
+    top: 4px;
+    min-width: 28px;
+    max-width: 30px;
+    padding: 3px;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 {
+    margin-inline: 4px;
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .nodeCell97
+    .card80
+    .graphCalls91
+    .nodeApi91
+    .inspect91 {
+    padding: 2px;
+    flex-wrap: wrap;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .nodeCell97
+    .card80
+    .graphCalls91
+    .nodeApi91
+    .startCall91
+    span {
+    display: none;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 .callName84 {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.42;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 .jobResult91 {
+    flex-wrap: wrap;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}
+@container routes97 (max-width:400px) {
+  .routeGrid97 .bypass97 > span {
+    font-size: 12px;
+    max-width: min(58px, 19cqi);
+  }
+  .routeGrid97 .mid97 .join97 {
+    gap: 3px;
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .routeGrid97 .mid97 .join97 svg {
+    width: 12px;
+  }
+  .routeGrid97 .condition97 > .chooseEdge97 {
+    min-height: 32px;
+  }
+  .routeGrid97 .tail97 .condition97.terminal97 .chooseEdge97 {
+    padding-inline: 3px;
+    flex-wrap: wrap;
+  }
+  .routeGrid97 .offramp97 .condition97.terminal97 svg {
+    display: none;
+  }
+  .routeGrid97 .routeTop97 .condition97 {
+    max-width: 100%;
+  }
+  .routeGrid97 .condition97 .dot97 {
+    display: none;
+  }
+  .routeGrid97 .condition97 > span > span:not(.dot97),
+  .routeGrid97 .chooseEdge97 > span > span:not(.dot97) {
+    display: block;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .nodeStatus79 {
+    white-space: normal;
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .nodeCell97
+    .card80
+    .graphCalls91
+    .jobResult91
+    strong {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .workspace86.edition94 .desk79 .unified92 .hasRoutes97 .nodeCell97 .card80 .graphCalls91 .nodeApi91 {
+    flex-wrap: wrap;
+  }
+}
+
+.workspace86.edition94 .app .library.library97 .indexRows .here94 .jump {
+  cursor: pointer;
+}
+.edition94 .library97 .listRow97:has(.jump[aria-current]:hover) .expand97 {
+  background: var(--base97);
+}
+.routeGrid97 .condition97.choiceGroup97 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2px;
+  padding: 0 5px;
+}
+.routeGrid97 .condition97.choiceGroup97 button {
+  min-height: 27px;
+  padding: 3px 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.routeGrid97 .condition97.choiceGroup97 button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.routeGrid97 .condition97.choiceGroup97 button.ruleHit97 {
+  font-weight: 750;
+}
+.routeGrid97 .condition97.choiceGroup97.selected97 button:not(.ruleHit97) {
+  color: var(--faint97);
+  font-weight: 490;
+}
+.miniContent97 .apiPrefix97 {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--blue97);
+  font-weight: 610;
+  margin-right: 5px;
+}
+@container pair97 (min-width:1121px) {
+  .compare97 .nest97 .part97.miniJob97 {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 53px;
+    padding: 11px;
+  }
+  .compare97 .nest97 .part97 .glyph97 {
+    align-self: center;
+  }
+  .compare97 .nest97 .part97 .name97 small {
+    position: static;
+  }
+  .compare97 .nest97 .part97 .name97 {
+    padding-right: 0;
+  }
+  .compare97 .nest97 .part97.reached97 .name97 {
+    padding-right: 17px;
+  }
+  .compare97 .nest97 .part97 .markPath97 {
+    top: 50%;
+    transform: translateY(-50%);
+    right: 8px;
+  }
+  .compare97 .nest97 .part97.reached97 .miniContent97 {
+    padding-right: 11px;
+  }
+}
+@media (max-height: 860px) {
+  @container pair97 (min-width:921px) {
+    .compare97 .conditionsBar97 {
+      padding-block: 7px;
+      min-height: 55px;
+    }
+    .compare97 .compareHead97 {
+      padding-block: 8px;
+      min-height: 62px;
+    }
+    .compare97 .comparisonColumn97 .compareMap97 {
+      padding-block: 9px;
+    }
+    .compare97 .miniStage97 h3 {
+      min-height: 20px;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .compare97 .baseNode97 .miniJob97 {
+      padding-block: 7px;
+      min-height: 46px;
+    }
+    .compare97 .miniDecision97 {
+      height: 34px;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97 .routeTop97 {
+      min-height: 46px;
+    }
+    .compare97 .nest97 .part97.miniJob97 {
+      padding-block: 8px;
+      min-height: 48px;
+    }
+    .compare97 .compareFlow97 .judgment97 {
+      margin-top: 3px;
+    }
+    .compare97 .compareFlow97 .bend97 {
+      min-height: 44px;
+    }
+
+    .compare97 .compareFlow97 {
+      --railSpace97: 17px;
+    }
+    .compare97 .compareFlow97 .tailActions97 {
+      margin-top: 6px;
+    }
+    .compare97 .compareFlow97 .offramp97 {
+      margin-top: 6px;
+    }
+    .compare97 .compareFlow97 .merge97 {
+      padding: 8px 0 6px;
+    }
+    .compare97 .align97 .miniStage97 .routeGrid97 .join97:not(.smallJoin97) {
+      padding-block: 3px;
+    }
+  }
+}
+@container board (min-width:620px) {
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .cluster79:has(.condition81)
+    > .card80.hasCalls91
+    .graphCalls91:has(.nodeApi91:only-of-type):has(.jobResult91[data-info='plan']):not(:has(.apiMore84)) {
+    display: grid;
+    grid-template-columns: minmax(175px, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 12px;
+    padding-block: 7px;
+  }
+  .workspace86.edition94
+    .desk79
+    .unified92
+    .hasRoutes97
+    .cluster79:has(.condition81)
+    > .card80.hasCalls91
+    .graphCalls91
+    .jobResult91 {
+    margin-block: 0;
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .edition94 .app .compareButton97 span {
+    display: inline;
+  }
+  .edition94 .app .bar.procedureBar:has(.closeCompare97) {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .edition94 .app .bar.procedureBar:has(.closeCompare97) .grow {
+    display: block;
+  }
+  .edition94 .app .bar.procedureBar:has(.closeCompare97) .btn {
+    padding-inline: 8px;
+    min-height: 38px;
+  }
+  .edition94 .app .bar.procedureBar:has(.closeCompare97) h1 {
+    font-size: 17px;
+  }
+  .edition94 .procedureActions .btn.compareButton97 {
+    gap: 4px;
+  }
+  .edition94 .app .guideBody.listOnly > .library.library97 .indexRows .jump {
+    min-height: 67px;
+  }
+}
+@media (max-width: 465px) {
+  .edition94 .app .bar.procedureBar .procedureActions .compareButton97 span {
+    display: none;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions .compareButton97 svg {
+    display: inline-flex;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions .compareButton97 {
+    padding-inline: 6px;
+    min-width: 34px;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions .procedureHistory span {
+    display: none;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions {
+    gap: 3px;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions .btn {
+    padding-inline: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition94 :is(.routeGrid97, .compare97, .library97) * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (min-width: 960px) and (max-height: 805px) {
+  .workspace86.edition94 .app .library.library97 .indexRows .listRow97 {
+    min-height: 61px;
+  }
+  .workspace86.edition94 .app .library.library97 .indexRows .jump {
+    min-height: 59px;
+    padding-block: 8px;
+  }
+  .edition94 .app .library.library97 {
+    gap: 6px;
+  }
+  .edition94 .app .library.library97 .guideFoot {
+    min-height: 53px;
+    padding-block: 8px;
+  }
+}
+
+@media (max-width: 465px) {
+  .edition94 .app .bar.procedureBar .procedureActions .compareButton97 svg {
+    display: none;
+  }
+  .edition94 .app .bar.procedureBar .procedureActions .compareButton97:after {
+    content: '비교';
+  }
+}

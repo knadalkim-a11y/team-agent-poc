@@ -1,0 +1,2156 @@
+{
+  "catalog": {
+    "apis": [
+      {
+        "name": "회의실 목록 조회",
+        "purpose": "참석 인원에 맞는 회의실과 좌석 수를 확인합니다. 인원은 2·4·6·8·10·12명 중 선택합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/rooms",
+        "inputs": [
+          {
+            "name": "people",
+            "wire_name": "people",
+            "in": "query",
+            "label": "참석 인원",
+            "type": "string",
+            "required": true,
+            "options": [
+              {
+                "id": "2",
+                "name": "2명"
+              },
+              {
+                "id": "4",
+                "name": "4명"
+              },
+              {
+                "id": "6",
+                "name": "6명"
+              },
+              {
+                "id": "8",
+                "name": "8명"
+              },
+              {
+                "id": "10",
+                "name": "10명"
+              },
+              {
+                "id": "12",
+                "name": "12명"
+              }
+            ]
+          }
+        ],
+        "result_path": "rooms[]",
+        "fields": [
+          {
+            "path": "rooms[].roomId",
+            "label": "회의실 번호",
+            "type": "string"
+          },
+          {
+            "path": "rooms[].capacity",
+            "label": "좌석 수",
+            "type": "integer"
+          },
+          {
+            "path": "rooms[].fits",
+            "label": "수용 가능",
+            "type": "boolean"
+          }
+        ],
+        "example": {
+          "rooms": [
+            {
+              "roomId": "101",
+              "capacity": 2,
+              "fits": false
+            },
+            {
+              "roomId": "102",
+              "capacity": 4,
+              "fits": false
+            },
+            {
+              "roomId": "201",
+              "capacity": 6,
+              "fits": true
+            },
+            {
+              "roomId": "202",
+              "capacity": 6,
+              "fits": true
+            },
+            {
+              "roomId": "301",
+              "capacity": 8,
+              "fits": true
+            },
+            {
+              "roomId": "302",
+              "capacity": 12,
+              "fits": true
+            }
+          ]
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/rooms",
+        "id": "api-ees-v1-rooms",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "people": "6"
+        }
+      },
+      {
+        "name": "회의실 예약 현황 조회",
+        "purpose": "회의실 번호와 시작 시각(10·14·16시)으로 한 시간 동안 사용할 수 있는지 조회합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/rooms/{room_id}/availability",
+        "inputs": [
+          {
+            "name": "room_id",
+            "wire_name": "room_id",
+            "in": "path",
+            "label": "회의실 번호",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "hour",
+            "wire_name": "hour",
+            "in": "query",
+            "label": "회의 시작 시각",
+            "type": "string",
+            "required": true,
+            "options": [
+              {
+                "id": "10",
+                "name": "10시"
+              },
+              {
+                "id": "14",
+                "name": "14시"
+              },
+              {
+                "id": "16",
+                "name": "16시"
+              }
+            ]
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "roomId",
+            "label": "회의실 번호",
+            "type": "string"
+          },
+          {
+            "path": "hour",
+            "label": "시작 시각",
+            "type": "integer"
+          },
+          {
+            "path": "available",
+            "label": "사용 가능",
+            "type": "boolean"
+          }
+        ],
+        "example": {
+          "roomId": "201",
+          "hour": 14,
+          "available": true
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/rooms/{room_id}/availability",
+        "id": "api-ees-v1-availability",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "room_id": "201",
+          "hour": "14"
+        }
+      },
+      {
+        "name": "설비 목록 조회",
+        "purpose": "생산 라인(A·B)에 속한 설비와 가동 상태를 조회합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/equipment",
+        "inputs": [
+          {
+            "name": "line",
+            "wire_name": "line",
+            "in": "query",
+            "label": "생산 라인",
+            "type": "string",
+            "required": true,
+            "options": [
+              {
+                "id": "A",
+                "name": "A라인"
+              },
+              {
+                "id": "B",
+                "name": "B라인"
+              }
+            ]
+          }
+        ],
+        "result_path": "items[]",
+        "fields": [
+          {
+            "path": "items[].eqId",
+            "label": "설비 ID",
+            "type": "string"
+          },
+          {
+            "path": "items[].status",
+            "label": "가동 상태",
+            "type": "string"
+          }
+        ],
+        "example": {
+          "items": [
+            {
+              "eqId": "EQ-01",
+              "status": "가동"
+            },
+            {
+              "eqId": "EQ-02",
+              "status": "대기"
+            },
+            {
+              "eqId": "EQ-03",
+              "status": "가동"
+            },
+            {
+              "eqId": "EQ-04",
+              "status": "가동"
+            },
+            {
+              "eqId": "EQ-05",
+              "status": "정비 중"
+            },
+            {
+              "eqId": "EQ-06",
+              "status": "가동"
+            }
+          ]
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/equipment",
+        "id": "api-ees-v1-equipment",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "line": "A"
+        }
+      },
+      {
+        "name": "설비 점검 이력 조회",
+        "purpose": "설비 ID와 근무조(day·night)로 전산 등록 여부와 현장 점검표를 대조합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/equipment/{eq_id}/checks",
+        "inputs": [
+          {
+            "name": "eq_id",
+            "wire_name": "eq_id",
+            "in": "path",
+            "label": "설비 ID",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "shift",
+            "wire_name": "shift",
+            "in": "query",
+            "label": "근무조",
+            "type": "string",
+            "required": true,
+            "options": [
+              {
+                "id": "day",
+                "name": "주간"
+              },
+              {
+                "id": "night",
+                "name": "야간"
+              }
+            ]
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "eqId",
+            "label": "설비 ID",
+            "type": "string"
+          },
+          {
+            "path": "recorded",
+            "label": "전산 등록",
+            "type": "boolean"
+          },
+          {
+            "path": "onsite",
+            "label": "현장 점검 시각",
+            "type": "string"
+          },
+          {
+            "path": "records",
+            "label": "전산 기록",
+            "type": "array"
+          }
+        ],
+        "example": {
+          "eqId": "EQ-03",
+          "shift": "day",
+          "records": [],
+          "paperTime": "08:53",
+          "recorded": false,
+          "onsite": "08:53"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/equipment/{eq_id}/checks",
+        "id": "api-ees-v1-checks",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "eq_id": "EQ-03",
+          "shift": "day"
+        }
+      },
+      {
+        "name": "설비 알람 조회",
+        "purpose": "설비별 알람을 한 행에 한 건씩 펼쳐 설비 ID, 알람 코드와 등급을 함께 표시합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/ems/equipment/alarms",
+        "inputs": [],
+        "result_path": "result.equipment[].alarms[]",
+        "fields": [
+          {
+            "path": "result.equipment[].eqId",
+            "label": "설비 ID",
+            "type": "string"
+          },
+          {
+            "path": "result.equipment[].alarms[].code",
+            "label": "알람 코드",
+            "type": "string"
+          },
+          {
+            "path": "result.equipment[].alarms[].level",
+            "label": "알람 등급",
+            "type": "integer"
+          }
+        ],
+        "example": {
+          "result": {
+            "equipment": [
+              {
+                "eqId": "EQ-01",
+                "alarms": [
+                  {
+                    "code": "A01",
+                    "level": 3
+                  },
+                  {
+                    "code": "A12",
+                    "level": 1
+                  }
+                ]
+              },
+              {
+                "eqId": "EQ-02",
+                "alarms": [
+                  {
+                    "code": "A01",
+                    "level": 4
+                  },
+                  {
+                    "code": "B02",
+                    "level": 2
+                  }
+                ]
+              },
+              {
+                "eqId": "EQ-03",
+                "alarms": [
+                  {
+                    "code": "C21",
+                    "level": 1
+                  },
+                  {
+                    "code": "B02",
+                    "level": 3
+                  }
+                ]
+              },
+              {
+                "eqId": "EQ-04",
+                "alarms": [
+                  {
+                    "code": "A12",
+                    "level": 2
+                  },
+                  {
+                    "code": "C30",
+                    "level": 4
+                  }
+                ]
+              },
+              {
+                "eqId": "EQ-05",
+                "alarms": []
+              }
+            ]
+          }
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/equipment/alarms",
+        "id": "api-ees-v1-alarms",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {}
+      },
+      {
+        "name": "알람 조치 지침 조회",
+        "purpose": "같은 알람 코드라도 설비에 따라 다른 조치와 담당 조직을 조회합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/ems/equipment/{eq_id}/alarms/{code}",
+        "inputs": [
+          {
+            "name": "eq_id",
+            "wire_name": "eq_id",
+            "in": "path",
+            "label": "설비 ID",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "code",
+            "wire_name": "code",
+            "in": "path",
+            "label": "알람 코드",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "eqId",
+            "label": "설비 ID",
+            "type": "string"
+          },
+          {
+            "path": "code",
+            "label": "알람 코드",
+            "type": "string"
+          },
+          {
+            "path": "action",
+            "label": "권장 조치",
+            "type": "string"
+          },
+          {
+            "path": "team",
+            "label": "담당 조직",
+            "type": "string"
+          }
+        ],
+        "example": {
+          "eqId": "EQ-01",
+          "code": "A01",
+          "action": "접점 마모 점검",
+          "team": "설비 1조"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/equipment/{eq_id}/alarms/{code}",
+        "id": "api-ees-v1-guide",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "eq_id": "EQ-01",
+          "code": "A01"
+        }
+      },
+      {
+        "name": "LOT 온도 조회",
+        "purpose": "LOT별 측정 온도와 허용 하한·상한을 조회합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/apc/production/lots",
+        "inputs": [],
+        "result_path": "data.lots[]",
+        "fields": [
+          {
+            "path": "data.lots[].lotId",
+            "label": "LOT ID",
+            "type": "string"
+          },
+          {
+            "path": "data.lots[].temp",
+            "label": "측정 온도(℃)",
+            "type": "integer"
+          },
+          {
+            "path": "data.lots[].limits.min",
+            "label": "하한(℃)",
+            "type": "integer"
+          },
+          {
+            "path": "data.lots[].limits.max",
+            "label": "상한(℃)",
+            "type": "integer"
+          },
+          {
+            "path": "data.lots[].active",
+            "label": "활성",
+            "type": "boolean"
+          }
+        ],
+        "example": {
+          "data": {
+            "lots": [
+              {
+                "lotId": "LOT-101",
+                "temp": 203,
+                "limits": {
+                  "min": 200,
+                  "max": 210
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-102",
+                "temp": 213,
+                "limits": {
+                  "min": 200,
+                  "max": 210
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-103",
+                "temp": 196,
+                "limits": {
+                  "min": 198,
+                  "max": 208
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-104",
+                "temp": 225,
+                "limits": {
+                  "min": 210,
+                  "max": 220
+                },
+                "active": false
+              },
+              {
+                "lotId": "LOT-105",
+                "temp": 215,
+                "limits": {
+                  "min": 210,
+                  "max": 220
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-106",
+                "temp": 217,
+                "limits": {
+                  "min": 210,
+                  "max": 220
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-107",
+                "temp": 200,
+                "limits": {
+                  "min": 200,
+                  "max": 210
+                },
+                "active": true
+              },
+              {
+                "lotId": "LOT-108",
+                "temp": 208,
+                "limits": {
+                  "min": 198,
+                  "max": 208
+                },
+                "active": false
+              },
+              {
+                "lotId": "LOT-109",
+                "temp": 209,
+                "limits": {
+                  "min": 198,
+                  "max": 208
+                },
+                "active": true
+              }
+            ]
+          }
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/apc/production/lots",
+        "id": "api-ees-v1-lots",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {}
+      },
+      {
+        "name": "LOT 후속 조치 조회",
+        "purpose": "온도 이탈 폭과 LOT 상태에 따른 후속 조치 계획을 확인합니다.",
+        "service_id": "svc-ees-workflow-v1",
+        "method": "GET",
+        "url": "/api/practice/apc/lot/{lot_id}/review",
+        "inputs": [
+          {
+            "name": "lot_id",
+            "wire_name": "lot_id",
+            "in": "path",
+            "label": "LOT ID",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "lotId",
+            "label": "LOT ID",
+            "type": "string"
+          },
+          {
+            "path": "deviation",
+            "label": "온도 편차(℃)",
+            "type": "integer"
+          },
+          {
+            "path": "step",
+            "label": "후속 조치",
+            "type": "string"
+          }
+        ],
+        "example": {
+          "lotId": "LOT-102",
+          "deviation": 3,
+          "step": "재측정 요청"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/apc/lot/{lot_id}/review",
+        "id": "api-ees-v1-review",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "lot_id": "LOT-102"
+        }
+      },
+      {
+        "name": "설비 상태 조회",
+        "purpose": "가동 상태와 진동값을 조회합니다. 이상, 정상, 결과 없음, 호출 실패 중 하나를 선택해 경로를 확인합니다.",
+        "service_id": "svc-ees-inspection-v1",
+        "method": "GET",
+        "url": "/api/practice/ems/inspection/state",
+        "inputs": [
+          {
+            "name": "device",
+            "wire_name": "device",
+            "in": "query",
+            "label": "설비 ID",
+            "type": "string",
+            "required": true,
+            "options": [
+              {
+                "id": "EQ-0007",
+                "name": "이상 · EQ-0007"
+              },
+              {
+                "id": "EQ-0001",
+                "name": "정상 · EQ-0001"
+              },
+              {
+                "id": "EQ-EMPTY",
+                "name": "결과 없음 · EQ-EMPTY"
+              },
+              {
+                "id": "EQ-FAIL",
+                "name": "호출 실패 · EQ-FAIL"
+              }
+            ]
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "state",
+            "label": "가동 상태",
+            "type": "string"
+          },
+          {
+            "path": "vibration",
+            "label": "진동값",
+            "type": "number"
+          },
+          {
+            "path": "eqId",
+            "label": "설비 ID",
+            "type": "string"
+          }
+        ],
+        "example": {
+          "state": "이상",
+          "vibration": 18,
+          "eqId": "EQ-0007"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/inspection/state",
+        "id": "api-ees-v1-state",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "device": "EQ-0007"
+        }
+      },
+      {
+        "name": "알람 이력 조회",
+        "purpose": "이상 설비의 ID로 최근 알람 코드와 심각도, 발생 횟수를 확인합니다.",
+        "service_id": "svc-ees-inspection-v1",
+        "method": "GET",
+        "url": "/api/practice/ems/inspection/{eq_id}/alarm",
+        "inputs": [
+          {
+            "name": "eq_id",
+            "wire_name": "eq_id",
+            "in": "path",
+            "label": "설비 ID",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "code",
+            "label": "알람 코드",
+            "type": "string"
+          },
+          {
+            "path": "level",
+            "label": "심각도",
+            "type": "string"
+          },
+          {
+            "path": "count",
+            "label": "발생 횟수",
+            "type": "integer"
+          }
+        ],
+        "example": {
+          "code": "E104",
+          "level": "경고",
+          "count": 2
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/inspection/{eq_id}/alarm",
+        "id": "api-ees-v1-alarm",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "eq_id": "EQ-0007"
+        }
+      },
+      {
+        "name": "조치 방법 조회",
+        "purpose": "알람 코드에 해당하는 표준 조치와 담당 부서를 확인합니다.",
+        "service_id": "svc-ees-inspection-v1",
+        "method": "GET",
+        "url": "/api/practice/ems/inspection/action/{code}",
+        "inputs": [
+          {
+            "name": "code",
+            "wire_name": "code",
+            "in": "path",
+            "label": "알람 코드",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "step",
+            "label": "조치 방법",
+            "type": "string"
+          },
+          {
+            "path": "team",
+            "label": "담당 부서",
+            "type": "string"
+          }
+        ],
+        "example": {
+          "step": "센서 연결 확인",
+          "team": "설비 보전"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/inspection/action/{code}",
+        "id": "api-ees-v1-action",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "code": "E104"
+        }
+      },
+      {
+        "name": "점검표 분석",
+        "purpose": "엑셀 또는 CSV 원본을 받아 첫 시트의 점검 항목과 이상 건수를 정리한 분석표를 돌려줍니다.",
+        "service_id": "svc-ees-inspection-v1",
+        "method": "POST",
+        "url": "/api/practice/ems/checklists/analyze",
+        "inputs": [
+          {
+            "name": "eqId",
+            "wire_name": "eqId",
+            "label": "설비 ID",
+            "type": "string",
+            "required": true,
+            "in": "body"
+          },
+          {
+            "name": "files",
+            "wire_name": "files",
+            "label": "설비 점검표",
+            "type": "array",
+            "required": true,
+            "extensions": ["xlsx", "csv"],
+            "in": "file"
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "report",
+            "label": "분석표",
+            "type": "array",
+            "file99": true
+          },
+          {
+            "path": "rows",
+            "type": "integer",
+            "label": "점검 건수"
+          },
+          {
+            "path": "issueCount",
+            "type": "integer",
+            "label": "이상 건수"
+          },
+          {
+            "path": "eqId",
+            "type": "string",
+            "label": "설비 ID"
+          }
+        ],
+        "example": {
+          "rows": 6,
+          "issueCount": 2,
+          "report": ["분석표.xlsx"],
+          "eqId": "EQ-0001"
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/checklists/analyze",
+        "id": "api-ees-99-analyze",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {
+          "eqId": "EQ-0001"
+        },
+        "fileMode99": "analyze"
+      },
+      {
+        "name": "점검 보고서 생성",
+        "purpose": "분석표를 받아 점검 결과와 이상 항목을 나눈 엑셀 보고서를 돌려줍니다.",
+        "service_id": "svc-ees-inspection-v1",
+        "method": "POST",
+        "url": "/api/practice/ems/checklists/report",
+        "inputs": [
+          {
+            "name": "files",
+            "wire_name": "files",
+            "label": "분석표",
+            "type": "array",
+            "required": true,
+            "extensions": ["xlsx", "csv"],
+            "in": "file"
+          }
+        ],
+        "result_path": "",
+        "fields": [
+          {
+            "path": "report",
+            "label": "점검 보고서",
+            "type": "array",
+            "file99": true
+          },
+          {
+            "path": "rows",
+            "type": "integer",
+            "label": "점검 건수"
+          },
+          {
+            "path": "issueCount",
+            "type": "integer",
+            "label": "이상 건수"
+          }
+        ],
+        "example": {
+          "rows": 6,
+          "issueCount": 2,
+          "report": ["점검 보고서.xlsx"]
+        },
+        "state": "active",
+        "group_ids": [],
+        "source_path": "/api/practice/ems/checklists/report",
+        "id": "api-ees-99-report",
+        "version": 1,
+        "revision": 1,
+        "can_use": true,
+        "local": true,
+        "test_values": {},
+        "fileMode99": "report"
+      }
+    ]
+  },
+  "books": [
+    {
+      "id": "shift",
+      "published": {
+        "name": "교대 전 설비 점검",
+        "system_id": "EMS",
+        "category": "ops",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "description": "상태를 확인하고 이상이 있으면 알람을 조회합니다. 조회가 어렵다면 현장에서 확인한 뒤 결과를 한 번 인계합니다.",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "교대 전 설비 점검",
+            "type": "p",
+            "parent": null,
+            "children": ["initial", "response", "finish"],
+            "deps": []
+          },
+          "initial": {
+            "id": "initial",
+            "name": "상태 확인",
+            "type": "t",
+            "parent": "root",
+            "children": ["lookup"],
+            "deps": []
+          },
+          "lookup": {
+            "id": "lookup",
+            "name": "설비 상태 확인",
+            "type": "j",
+            "parent": "initial",
+            "children": [],
+            "deps": [],
+            "instructions": "설비 ID로 가동 상태를 조회하세요. 결과가 없거나 실패하면 현장에서 확인합니다.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "inputs": [
+              {
+                "id": "eq",
+                "label": "설비 ID",
+                "type": "text",
+                "required": true,
+                "example": "EQ-0007"
+              }
+            ],
+            "api_connections": [
+              {
+                "id": "state",
+                "operation_id": "api-ees-v1-state",
+                "version": 1,
+                "inputs": {
+                  "device": {
+                    "input": "eq"
+                  }
+                },
+                "outputs": ["state", "vibration", "eqId"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "route": {
+              "mode": "branch",
+              "connection_id": "state",
+              "rules": [
+                {
+                  "field": "state",
+                  "op": "eq",
+                  "value": "이상",
+                  "match": "any",
+                  "to": "collect"
+                },
+                {
+                  "field": "state",
+                  "op": "eq",
+                  "value": "정상",
+                  "match": "any",
+                  "to": "record"
+                }
+              ],
+              "otherwise": "review",
+              "empty": "review",
+              "fail": "review"
+            },
+            "completion": {
+              "rule": "가동 상태에 따라 다음 작업을 결정함"
+            }
+          },
+          "response": {
+            "id": "response",
+            "name": "상태별 대응",
+            "type": "t",
+            "parent": "root",
+            "children": ["review", "collect"],
+            "deps": []
+          },
+          "collect": {
+            "id": "collect",
+            "name": "알람 원인 확인",
+            "type": "j",
+            "parent": "response",
+            "children": [],
+            "deps": [],
+            "instructions": "같은 설비의 알람과 조치 방법을 확인하세요.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "api_connections": [
+              {
+                "id": "alarm",
+                "operation_id": "api-ees-v1-alarm",
+                "version": 1,
+                "inputs": {
+                  "eq_id": {
+                    "input": "eq",
+                    "shared": {
+                      "job_id": "lookup",
+                      "connection_id": "state",
+                      "name": "device",
+                      "label": "설비 ID"
+                    }
+                  }
+                },
+                "outputs": ["code", "level", "count"],
+                "filters": [],
+                "match": "all"
+              },
+              {
+                "id": "guide",
+                "operation_id": "api-ees-v1-action",
+                "version": 1,
+                "inputs": {
+                  "code": {
+                    "result": {
+                      "job_id": "collect",
+                      "connection_id": "alarm",
+                      "field": "code",
+                      "mode": "one"
+                    }
+                  }
+                },
+                "outputs": ["step", "team"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "route": {
+              "mode": "next",
+              "next": "record",
+              "connection_id": "guide",
+              "empty": "",
+              "fail": ""
+            },
+            "completion": {
+              "rule": "알람과 조치 방법을 확인함"
+            }
+          },
+          "review": {
+            "id": "review",
+            "name": "현장 확인",
+            "type": "j",
+            "parent": "response",
+            "children": [],
+            "deps": [],
+            "instructions": "명판의 설비 ID와 경광등을 직접 확인하세요. 확인할 수 없다면 사유를 남기세요.",
+            "mode": "human",
+            "human_confirmation": true,
+            "result_block": "checklist",
+            "route": {
+              "mode": "branch",
+              "judge": true,
+              "rules": [
+                {
+                  "field": "@verdict",
+                  "op": "eq",
+                  "value": "action_required",
+                  "match": "any",
+                  "caption": "이상",
+                  "to": "collect"
+                }
+              ],
+              "otherwise": "record",
+              "otherCaption": "정상"
+            },
+            "context_input": {
+              "job_id": "lookup",
+              "input": "eq"
+            },
+            "confirmation_items": [
+              {
+                "id": "plate",
+                "name": "설비 명판과 점검 대상이 일치함"
+              },
+              {
+                "id": "lamp",
+                "name": "경광등과 가동 상태를 직접 확인함"
+              }
+            ],
+            "completion": {
+              "rule": "현장에서 두 항목을 확인하고 상태를 판정함"
+            }
+          },
+          "finish": {
+            "id": "finish",
+            "name": "결과 인계",
+            "type": "t",
+            "parent": "root",
+            "children": ["record"],
+            "deps": []
+          },
+          "record": {
+            "id": "record",
+            "name": "교대자에게 결과 인계",
+            "type": "j",
+            "parent": "finish",
+            "children": [],
+            "deps": [],
+            "instructions": "설비 상태와 확인한 내용, 남은 조치를 교대자에게 전달하세요.",
+            "mode": "human",
+            "human_confirmation": true,
+            "result_block": "checklist",
+            "confirmation_note_required": true,
+            "context_input": {
+              "job_id": "lookup",
+              "input": "eq"
+            },
+            "completion": {
+              "rule": "점검 결과와 다음 조치를 인계 메모에 기록함"
+            },
+            "confirmation_items": [
+              {
+                "id": "told",
+                "name": "다음 교대자에게 점검 결과를 전달함"
+              }
+            ],
+            "review_source": {
+              "job_id": "collect",
+              "connection_id": "guide",
+              "field": "step",
+              "label": "조치 방법",
+              "whenMissing": "skip"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "inspection",
+      "published": {
+        "name": "설비 이상 점검",
+        "system_id": "EMS",
+        "category": "incident",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "description": "설비 상태에 따라 알람 원인 조회, 정상 가동 확인, 현장 확인 중 한 경로를 거쳐 점검 결과를 기록합니다.",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "설비 이상 점검",
+            "type": "p",
+            "parent": null,
+            "children": ["initial", "response", "finish"],
+            "deps": []
+          },
+          "initial": {
+            "id": "initial",
+            "name": "가동 상태 확인",
+            "type": "t",
+            "parent": "root",
+            "children": ["lookup"],
+            "deps": []
+          },
+          "lookup": {
+            "id": "lookup",
+            "name": "설비 상태 조회",
+            "type": "j",
+            "parent": "initial",
+            "children": [],
+            "deps": [],
+            "instructions": "설비의 가동 상태와 진동값을 확인합니다.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "inputs": [
+              {
+                "id": "device",
+                "name": "설비 ID",
+                "type": "text",
+                "scope": "run",
+                "required": true,
+                "source": {
+                  "api_operation_id": "api-ees-v1-state",
+                  "api_connection_id": "state"
+                },
+                "example": "",
+                "quick99": true
+              }
+            ],
+            "api_connections": [
+              {
+                "id": "state",
+                "operation_id": "api-ees-v1-state",
+                "version": 1,
+                "inputs": {
+                  "device": {
+                    "input": "device"
+                  }
+                },
+                "outputs": ["state", "vibration", "eqId"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "route": {
+              "mode": "branch",
+              "connection_id": "state",
+              "rules": [
+                {
+                  "field": "state",
+                  "op": "eq",
+                  "value": "이상",
+                  "match": "any",
+                  "to": "collect"
+                }
+              ],
+              "otherwise": "normal",
+              "empty": "review",
+              "fail": "review"
+            }
+          },
+          "response": {
+            "id": "response",
+            "name": "상태별 대응",
+            "type": "t",
+            "parent": "root",
+            "children": ["collect", "normal", "review"],
+            "deps": []
+          },
+          "collect": {
+            "id": "collect",
+            "name": "알람 원인과 조치 방법 조회",
+            "type": "j",
+            "parent": "response",
+            "children": [],
+            "deps": ["lookup"],
+            "instructions": "발생한 알람 코드로 표준 조치 방법을 찾습니다.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "api_connections": [
+              {
+                "id": "alarm",
+                "operation_id": "api-ees-v1-alarm",
+                "version": 1,
+                "inputs": {
+                  "eq_id": {
+                    "result": {
+                      "job_id": "lookup",
+                      "connection_id": "state",
+                      "field": "eqId",
+                      "mode": "one"
+                    }
+                  }
+                },
+                "outputs": ["code", "level", "count"],
+                "filters": [],
+                "match": "all"
+              },
+              {
+                "id": "action",
+                "operation_id": "api-ees-v1-action",
+                "version": 1,
+                "inputs": {
+                  "code": {
+                    "result": {
+                      "job_id": "collect",
+                      "connection_id": "alarm",
+                      "field": "code",
+                      "mode": "one"
+                    }
+                  }
+                },
+                "outputs": ["step", "team"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "route": {
+              "mode": "next",
+              "next": "record",
+              "connection_id": "action",
+              "empty": "",
+              "fail": ""
+            },
+            "connection_deps": ["lookup"]
+          },
+          "normal": {
+            "id": "normal",
+            "name": "정상 가동 확인",
+            "type": "j",
+            "parent": "response",
+            "children": [],
+            "deps": [],
+            "instructions": "설비가 정상 상태인지 확인합니다.",
+            "mode": "human",
+            "human_confirmation": true,
+            "result_block": "human_confirm",
+            "route": {
+              "mode": "next",
+              "next": "record"
+            }
+          },
+          "review": {
+            "id": "review",
+            "name": "현장 담당자 확인",
+            "type": "j",
+            "parent": "response",
+            "children": [],
+            "deps": [],
+            "instructions": "설비 상태를 직접 확인합니다.",
+            "mode": "human",
+            "human_confirmation": true,
+            "result_block": "human_confirm",
+            "route": {
+              "mode": "next",
+              "next": "record"
+            }
+          },
+          "finish": {
+            "id": "finish",
+            "name": "점검 마감",
+            "type": "t",
+            "parent": "root",
+            "children": ["record"],
+            "deps": []
+          },
+          "record": {
+            "id": "record",
+            "name": "점검 결과 기록",
+            "type": "j",
+            "parent": "finish",
+            "children": [],
+            "deps": [],
+            "instructions": "점검 결과와 후속 조치 내용을 남기세요.",
+            "mode": "human",
+            "human_confirmation": true,
+            "result_block": "human_confirm",
+            "confirmation_note_required": true
+          }
+        }
+      }
+    },
+    {
+      "id": "sheet",
+      "published": {
+        "name": "설비 점검표 검토",
+        "system_id": "EMS",
+        "category": "ops",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "description": "설비 ID와 점검표를 입력하면 점검표 분석 API의 응답 파일이 보고서 생성 API로 전달됩니다.",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "설비 점검표 검토",
+            "type": "p",
+            "parent": null,
+            "children": ["verify", "results"],
+            "deps": []
+          },
+          "verify": {
+            "id": "verify",
+            "name": "설비 점검",
+            "type": "t",
+            "parent": "root",
+            "children": ["check"],
+            "deps": []
+          },
+          "check": {
+            "id": "check",
+            "name": "설비 확인과 점검표 분석",
+            "type": "j",
+            "parent": "verify",
+            "children": [],
+            "deps": [],
+            "instructions": "설비를 조회한 뒤 점검표 원본을 분석합니다.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "api_connections": [
+              {
+                "id": "state",
+                "operation_id": "api-ees-v1-state",
+                "version": 1,
+                "inputs": {
+                  "device": {
+                    "input": "machine"
+                  }
+                },
+                "outputs": ["state", "vibration", "eqId"],
+                "filters": [],
+                "match": "all"
+              },
+              {
+                "id": "analyze",
+                "operation_id": "api-ees-99-analyze",
+                "version": 1,
+                "inputs": {
+                  "eqId": {
+                    "result": {
+                      "job_id": "check",
+                      "connection_id": "state",
+                      "field": "eqId",
+                      "mode": "one"
+                    }
+                  },
+                  "files": {
+                    "input": "sheet_input"
+                  }
+                },
+                "outputs": ["report", "rows", "issueCount", "eqId"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "inputs": [
+              {
+                "id": "machine",
+                "name": "설비 ID",
+                "type": "text",
+                "required": true,
+                "scope": "run",
+                "blank99": true,
+                "source": {
+                  "api_operation_id": "api-ees-v1-state",
+                  "api_connection_id": "state"
+                }
+              },
+              {
+                "id": "sheet_input",
+                "name": "설비 점검표",
+                "type": "files",
+                "required": true,
+                "scope": "run",
+                "purpose": "analysis",
+                "extensions": ["xlsx", "csv"],
+                "max_files": 1,
+                "source": {
+                  "api_operation_id": "api-ees-99-analyze",
+                  "api_connection_id": "analyze"
+                }
+              }
+            ],
+            "connection_deps": [],
+            "completion": {
+              "rule": "결과 파일이 생성됨"
+            }
+          },
+          "results": {
+            "id": "results",
+            "name": "결과 정리",
+            "type": "t",
+            "parent": "root",
+            "children": ["makeReport"],
+            "deps": []
+          },
+          "makeReport": {
+            "id": "makeReport",
+            "name": "점검 보고서 작성",
+            "type": "j",
+            "parent": "results",
+            "children": [],
+            "deps": [],
+            "instructions": "앞에서 받은 분석표로 최종 보고서를 만듭니다. 다시 첨부할 필요가 없습니다.",
+            "mode": "tool",
+            "human_confirmation": false,
+            "result_block": "human_confirm",
+            "api_connections": [
+              {
+                "id": "report",
+                "operation_id": "api-ees-99-report",
+                "version": 1,
+                "inputs": {
+                  "files": {
+                    "result": {
+                      "job_id": "check",
+                      "connection_id": "analyze",
+                      "field": "report",
+                      "mode": "one"
+                    }
+                  }
+                },
+                "outputs": ["report", "rows", "issueCount"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "inputs": [],
+            "connection_deps": ["check"],
+            "completion": {
+              "rule": "결과 파일이 생성됨"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "lots",
+      "published": {
+        "name": "LOT 온도 검증",
+        "system_id": "APC",
+        "category": "ops",
+        "description": "LOT별 허용 범위에서 벗어난 온도를 찾아 재측정과 검토 대상을 구분합니다.",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "LOT 온도 검증",
+            "type": "p",
+            "parent": null,
+            "children": ["select", "review"],
+            "deps": []
+          },
+          "select": {
+            "id": "select",
+            "name": "온도 검증",
+            "type": "t",
+            "parent": "root",
+            "children": ["find"],
+            "deps": []
+          },
+          "find": {
+            "id": "find",
+            "name": "허용 범위를 벗어난 LOT 선별",
+            "type": "j",
+            "parent": "select",
+            "children": [],
+            "deps": [],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "하한 미만이거나 상한을 초과한 LOT를 찾습니다. 경계값은 정상입니다.",
+            "inputs": [],
+            "human_confirmation": false,
+            "api_connections": [
+              {
+                "id": "lots",
+                "operation_id": "api-ees-v1-lots",
+                "version": 1,
+                "inputs": {},
+                "outputs": [
+                  "data.lots[].lotId",
+                  "data.lots[].temp",
+                  "data.lots[].limits.min",
+                  "data.lots[].limits.max",
+                  "data.lots[].active"
+                ],
+                "filters": [
+                  {
+                    "field": "data.lots[].temp",
+                    "op": "lt",
+                    "other": "data.lots[].limits.min"
+                  },
+                  {
+                    "field": "data.lots[].temp",
+                    "op": "gt",
+                    "other": "data.lots[].limits.max"
+                  }
+                ],
+                "match": "any"
+              }
+            ]
+          },
+          "review": {
+            "id": "review",
+            "name": "후속 조치",
+            "type": "t",
+            "parent": "root",
+            "children": ["check"],
+            "deps": []
+          },
+          "check": {
+            "id": "check",
+            "name": "LOT별 온도 편차와 조치 확인",
+            "type": "j",
+            "parent": "review",
+            "children": [],
+            "deps": ["find"],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "이탈한 LOT별로 온도 편차와 활성 상태에 따른 조치 계획을 조회합니다.",
+            "inputs": [],
+            "human_confirmation": true,
+            "api_connections": [
+              {
+                "id": "review",
+                "operation_id": "api-ees-v1-review",
+                "version": 1,
+                "inputs": {
+                  "lot_id": {
+                    "result": {
+                      "job_id": "find",
+                      "connection_id": "lots",
+                      "field": "data.lots[].lotId",
+                      "mode": "each"
+                    }
+                  }
+                },
+                "outputs": ["lotId", "deviation", "step"],
+                "filters": [],
+                "match": "all"
+              }
+            ],
+            "confirmation_notes": "재측정 대상과 검토 대기 대상을 구분하세요. 실제 재측정 요청은 보내지 않습니다.",
+            "completion": {
+              "rule": "허용 범위를 벗어난 모든 LOT에 후속 조치가 지정되었는지 확인합니다."
+            },
+            "connection_deps": ["find"]
+          }
+        }
+      }
+    },
+    {
+      "id": "alarms",
+      "published": {
+        "name": "설비 알람 대응",
+        "system_id": "EMS",
+        "category": "incident",
+        "description": "높은 등급의 알람을 선별하고 설비마다 필요한 조치와 담당 조직을 확인합니다.",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "설비 알람 대응",
+            "type": "p",
+            "parent": null,
+            "children": ["select", "review"],
+            "deps": []
+          },
+          "select": {
+            "id": "select",
+            "name": "알람 분석",
+            "type": "t",
+            "parent": "root",
+            "children": ["find"],
+            "deps": []
+          },
+          "find": {
+            "id": "find",
+            "name": "등급 3 이상 알람과 조치 지침 조회",
+            "type": "j",
+            "parent": "select",
+            "children": [],
+            "deps": [],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "설비 ID와 알람 코드를 같은 행에서 함께 전달합니다.",
+            "inputs": [],
+            "human_confirmation": false,
+            "api_connections": [
+              {
+                "id": "alarms",
+                "operation_id": "api-ees-v1-alarms",
+                "version": 1,
+                "inputs": {},
+                "outputs": [
+                  "result.equipment[].eqId",
+                  "result.equipment[].alarms[].code",
+                  "result.equipment[].alarms[].level"
+                ],
+                "filters": [
+                  {
+                    "field": "result.equipment[].alarms[].level",
+                    "op": "gte",
+                    "value": 3
+                  }
+                ],
+                "match": "all"
+              },
+              {
+                "id": "guide",
+                "operation_id": "api-ees-v1-guide",
+                "version": 1,
+                "inputs": {
+                  "eq_id": {
+                    "result": {
+                      "job_id": "find",
+                      "connection_id": "alarms",
+                      "field": "result.equipment[].eqId",
+                      "mode": "each"
+                    }
+                  },
+                  "code": {
+                    "result": {
+                      "job_id": "find",
+                      "connection_id": "alarms",
+                      "field": "result.equipment[].alarms[].code",
+                      "mode": "each"
+                    }
+                  }
+                },
+                "outputs": ["eqId", "code", "action", "team"],
+                "filters": [],
+                "match": "all"
+              }
+            ]
+          },
+          "review": {
+            "id": "review",
+            "name": "조치 검토",
+            "type": "t",
+            "parent": "root",
+            "children": ["check"],
+            "deps": []
+          },
+          "check": {
+            "id": "check",
+            "name": "설비별 조치와 담당 조직 확인",
+            "type": "j",
+            "parent": "review",
+            "children": [],
+            "deps": ["find"],
+            "mode": "human",
+            "result_block": "human_confirm",
+            "instructions": "같은 알람 코드라도 설비에 따라 조치가 다릅니다. 앞 작업에서 찾은 지침을 대조하세요.",
+            "inputs": [],
+            "human_confirmation": true,
+            "confirmation_notes": "설비별 조치와 담당 조직을 메모에 남기세요. 별도 조치 요청은 전송하지 않습니다.",
+            "completion": {
+              "rule": "등급 3 이상인 알람별로 설비와 조치 지침이 일치하는지 확인합니다."
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "equipment",
+      "published": {
+        "name": "설비 일상 점검",
+        "system_id": "EMS",
+        "category": "ops",
+        "description": "가동 설비의 전산 점검 기록을 현장 점검표와 대조합니다.",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "설비 일상 점검",
+            "type": "p",
+            "parent": null,
+            "children": ["select", "review"],
+            "deps": []
+          },
+          "select": {
+            "id": "select",
+            "name": "점검 대상 선정",
+            "type": "t",
+            "parent": "root",
+            "children": ["find"],
+            "deps": []
+          },
+          "find": {
+            "id": "find",
+            "name": "가동 설비 선별",
+            "type": "j",
+            "parent": "select",
+            "children": [],
+            "deps": [],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "생산 라인을 고르면 가동 중인 설비만 다음 작업에 전달합니다.",
+            "inputs": [
+              {
+                "id": "line",
+                "name": "생산 라인",
+                "type": "single",
+                "scope": "run",
+                "required": true,
+                "options": [
+                  {
+                    "id": "A",
+                    "name": "A라인"
+                  },
+                  {
+                    "id": "B",
+                    "name": "B라인"
+                  }
+                ],
+                "source": {
+                  "api_operation_id": "api-ees-v1-equipment",
+                  "api_connection_id": "equipment"
+                }
+              }
+            ],
+            "human_confirmation": false,
+            "api_connections": [
+              {
+                "id": "equipment",
+                "operation_id": "api-ees-v1-equipment",
+                "version": 1,
+                "inputs": {
+                  "line": {
+                    "input": "line"
+                  }
+                },
+                "outputs": ["items[].eqId", "items[].status"],
+                "filters": [
+                  {
+                    "field": "items[].status",
+                    "op": "eq",
+                    "value": "가동"
+                  }
+                ],
+                "match": "all"
+              }
+            ]
+          },
+          "review": {
+            "id": "review",
+            "name": "점검 기록 대조",
+            "type": "t",
+            "parent": "root",
+            "children": ["check"],
+            "deps": []
+          },
+          "check": {
+            "id": "check",
+            "name": "설비별 미등록 기록 확인",
+            "type": "j",
+            "parent": "review",
+            "children": [],
+            "deps": ["find"],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "전산 기록이 없는 설비만 골라 현장 점검 시각을 확인합니다.",
+            "inputs": [
+              {
+                "id": "shift",
+                "name": "근무조",
+                "type": "single",
+                "scope": "run",
+                "required": true,
+                "options": [
+                  {
+                    "id": "day",
+                    "name": "주간"
+                  },
+                  {
+                    "id": "night",
+                    "name": "야간"
+                  }
+                ],
+                "source": {
+                  "api_operation_id": "api-ees-v1-checks",
+                  "api_connection_id": "checks"
+                }
+              }
+            ],
+            "human_confirmation": true,
+            "api_connections": [
+              {
+                "id": "checks",
+                "operation_id": "api-ees-v1-checks",
+                "version": 1,
+                "inputs": {
+                  "eq_id": {
+                    "result": {
+                      "job_id": "find",
+                      "connection_id": "equipment",
+                      "field": "items[].eqId",
+                      "mode": "each"
+                    }
+                  },
+                  "shift": {
+                    "input": "shift"
+                  }
+                },
+                "outputs": ["eqId", "recorded", "onsite"],
+                "filters": [
+                  {
+                    "field": "recorded",
+                    "op": "eq",
+                    "value": false
+                  }
+                ],
+                "match": "all"
+              }
+            ],
+            "confirmation_notes": "현장 점검 시각이 있으면 전산 등록을, 둘 다 없으면 실제 점검 여부를 확인하세요. 미등록 건이 없으면 확인을 마치세요.",
+            "completion": {
+              "rule": "현장 점검표와 전산 기록을 대조하고 추가 확인이 필요한 설비를 구분합니다."
+            },
+            "connection_deps": ["find"]
+          }
+        }
+      }
+    },
+    {
+      "id": "rooms",
+      "published": {
+        "name": "빈 회의실 찾기",
+        "system_id": "COMMON",
+        "category": "ops",
+        "description": "참석 인원과 시작 시각에 맞는 회의실을 골라 안내할 장소를 정합니다.",
+        "execution_scope": "system",
+        "job_order": "sequential",
+        "nodes": {
+          "root": {
+            "id": "root",
+            "name": "빈 회의실 찾기",
+            "type": "p",
+            "parent": null,
+            "children": ["select", "review"],
+            "deps": []
+          },
+          "select": {
+            "id": "select",
+            "name": "인원 확인",
+            "type": "t",
+            "parent": "root",
+            "children": ["find"],
+            "deps": []
+          },
+          "find": {
+            "id": "find",
+            "name": "인원에 맞는 회의실 선별",
+            "type": "j",
+            "parent": "select",
+            "children": [],
+            "deps": [],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "참석 인원을 선택해 좌석이 충분한 회의실을 찾습니다.",
+            "inputs": [
+              {
+                "id": "people",
+                "name": "참석 인원",
+                "type": "single",
+                "scope": "run",
+                "required": true,
+                "options": [
+                  {
+                    "id": "2",
+                    "name": "2명"
+                  },
+                  {
+                    "id": "4",
+                    "name": "4명"
+                  },
+                  {
+                    "id": "6",
+                    "name": "6명"
+                  },
+                  {
+                    "id": "8",
+                    "name": "8명"
+                  },
+                  {
+                    "id": "10",
+                    "name": "10명"
+                  },
+                  {
+                    "id": "12",
+                    "name": "12명"
+                  }
+                ],
+                "source": {
+                  "api_operation_id": "api-ees-v1-rooms",
+                  "api_connection_id": "rooms"
+                }
+              }
+            ],
+            "human_confirmation": false,
+            "api_connections": [
+              {
+                "id": "rooms",
+                "operation_id": "api-ees-v1-rooms",
+                "version": 1,
+                "inputs": {
+                  "people": {
+                    "input": "people"
+                  }
+                },
+                "outputs": ["rooms[].roomId", "rooms[].capacity", "rooms[].fits"],
+                "filters": [
+                  {
+                    "field": "rooms[].fits",
+                    "op": "eq",
+                    "value": true
+                  }
+                ],
+                "match": "all"
+              }
+            ]
+          },
+          "review": {
+            "id": "review",
+            "name": "예약 현황 확인",
+            "type": "t",
+            "parent": "root",
+            "children": ["check"],
+            "deps": []
+          },
+          "check": {
+            "id": "check",
+            "name": "회의실별 사용 가능 여부 조회",
+            "type": "j",
+            "parent": "review",
+            "children": [],
+            "deps": ["find"],
+            "mode": "tool",
+            "result_block": "human_confirm",
+            "instructions": "시작 시각부터 한 시간 동안 비어 있는 곳만 남깁니다.",
+            "inputs": [
+              {
+                "id": "hour",
+                "name": "회의 시작 시각",
+                "type": "single",
+                "scope": "run",
+                "required": true,
+                "options": [
+                  {
+                    "id": "10",
+                    "name": "10시"
+                  },
+                  {
+                    "id": "14",
+                    "name": "14시"
+                  },
+                  {
+                    "id": "16",
+                    "name": "16시"
+                  }
+                ],
+                "source": {
+                  "api_operation_id": "api-ees-v1-availability",
+                  "api_connection_id": "availability"
+                }
+              }
+            ],
+            "human_confirmation": true,
+            "api_connections": [
+              {
+                "id": "availability",
+                "operation_id": "api-ees-v1-availability",
+                "version": 1,
+                "inputs": {
+                  "room_id": {
+                    "result": {
+                      "job_id": "find",
+                      "connection_id": "rooms",
+                      "field": "rooms[].roomId",
+                      "mode": "each"
+                    }
+                  },
+                  "hour": {
+                    "input": "hour"
+                  }
+                },
+                "outputs": ["roomId", "hour", "available"],
+                "filters": [
+                  {
+                    "field": "available",
+                    "op": "eq",
+                    "value": true
+                  }
+                ],
+                "match": "all"
+              }
+            ],
+            "confirmation_notes": "사용할 회의실을 확인하고 메모에 남기세요. 빈 방이 없으면 시간을 바꿔 다시 조회하세요. 예약이나 발송은 하지 않습니다.",
+            "completion": {
+              "rule": "선택한 회의실 또는 다른 시각으로 변경할 필요가 있는지 기록합니다."
+            },
+            "connection_deps": ["find"]
+          }
+        }
+      }
+    }
+  ]
+}

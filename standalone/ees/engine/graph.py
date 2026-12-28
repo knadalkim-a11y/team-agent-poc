@@ -25,7 +25,7 @@ def _operation(op):
     # No base addresses, credentials, query values, examples or group IDs.
     return {
         **_pick(op, "id", "version", "service_id", "name", "purpose", "method", "state"),
-        **({"local": True} if training.provider_for(op) else {}),
+        **({"local": True} if training.local_operation(op) else {}),
         "path": urlsplit(op["url"]).path or "/",
         **({"unit": op["unit"]} if op.get("unit") else {}),
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
@@ -194,7 +194,14 @@ class _Graph:
                         field.get("name") or field.get("label") or field["id"] for field in job.get("inputs", [])
                     ]
                 jobs.append(item)
-            stages.append({**_pick(stage, "id", "name"), "jobs": jobs, "instructions": _guidance(stage)})
+            stages.append(
+                {
+                    **_pick(stage, "id", "name"),
+                    "jobs": jobs,
+                    "instructions": _guidance(stage),
+                    **{k: stage[k] for k in ("group100", "loose100") if k in stage and "canvas100" in definition},
+                }
+            )
         return {
             "name": definition["name"],
             "description": _text(definition, "description"),

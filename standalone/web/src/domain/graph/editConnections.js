@@ -71,6 +71,16 @@ export function catalogForEditor(catalog, contracts) {
     .map((a) => ({ ...a, selectable: false }))
   return [...current, ...pinned]
 }
+// Local ID examples are suggestions. A declared enum (or an actual choice field)
+// must never silently become free text.
+export function suggestedId(field) {
+  return (
+    field?.type === 'string' &&
+    !field.enum?.length &&
+    !!field.options?.length &&
+    [field.label, field.name].some((v) => /(?:^id$|\sID$|_id$|Id$|ID$|식별자$)/.test(v || ''))
+  )
+}
 export function updateConnections(node, change, catalog) {
   Object.assign(node, change)
   if (!change.api_connections) return
@@ -140,9 +150,33 @@ export function updateConnections(node, change, catalog) {
             type: 'files',
             scope: 'run',
             purpose: 'analysis',
-            extensions: ['log', 'txt', 'csv', 'xlsx'],
-            max_files: 3,
+            extensions: p.extensions || ['log', 'txt', 'csv', 'xlsx'],
+            max_files: 1,
             required: true,
+            source: { api_operation_id: op.id, api_connection_id: link.id },
+          },
+        ]
+      }
+      const prior = id && node.inputs?.find((f) => f.id === id)
+      const style = link.inputs[p.name]?.inputStyle
+      if (
+        id &&
+        !keep.some((f) => f.id === id) &&
+        suggestedId(p) &&
+        (style || prior?.type || 'text') === 'text'
+      ) {
+        return [
+          {
+            id,
+            name: p.label || p.name,
+            type: 'text',
+            scope: 'run',
+            required: p.required !== false,
+            ...(op.local && link.inputs[p.name]?.initialExample === true
+              ? { example: p.options[0].id }
+              : prior?.type === 'text' && link.inputs[p.name]?.initialExample == null
+                ? { example: prior.example, quick99: prior.quick99, blank99: prior.blank99 }
+                : { blank99: true }),
             source: { api_operation_id: op.id, api_connection_id: link.id },
           },
         ]
@@ -161,7 +195,7 @@ export function updateConnections(node, change, catalog) {
         : [
             {
               id,
-              name: i + 1 + '번 ' + (link.label || op.name) + ' · ' + (p.label || p.name),
+              name: p.label || p.name,
               ...runInputType(p),
               scope: 'run',
               required: p.required !== false,
@@ -170,7 +204,16 @@ export function updateConnections(node, change, catalog) {
           ]
     })
   })
-  node.inputs = [...keep, ...generated, ...tables.values()]
+  const initial = [...keep, ...generated, ...tables.values()]
+  // Use a source qualifier only where several prompts share the same name.
+  node.inputs = initial.map((f) => {
+    const i = links.findIndex((l) => l.id === f.source?.api_connection_id)
+    if (i < 0 || !f.name || !initial.some((other) => other !== f && other.name === f.name)) return f
+    return {
+      ...f,
+      name: i + 1 + '번 ' + (links[i].label || pin(catalog, links[i])?.name || 'API') + ' · ' + f.name,
+    }
+  })
 }
 export function attachFirst(node, op, used = []) {
   const link = newLink(op, newId('link'))

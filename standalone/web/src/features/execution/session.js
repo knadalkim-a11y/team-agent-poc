@@ -1,5 +1,6 @@
 // Selection is a request, never the authority on the path. The server pins the
 // version and recomputes the path after every attempt or human decision.
+import { attachPrepared, available99 } from '../../shared/fileExchange99.js'
 import { stepPlan, pendingFields } from '../../domain/execution/procedureRun.js'
 import { canStartAt, newId, outline, entries } from '../../domain/graph/actions.js'
 import { catalogForEditor } from '../../domain/graph/editConnections.js'
@@ -142,6 +143,7 @@ export function resumePacket(run) {
 }
 export async function runSelection(bridge, base, cmd, progress) {
   const test = cmd.trial === true
+  const prepared = { ...(cmd.prepared99 || {}), ...(cmd.inputs || {}) }
   const fromLive = test && cmd.from_live
   const windowKey = test ? { try_window: (bridge.memory.tryWindow ??= newId('try')) } : {}
   const load = async (id, trial = test) => {
@@ -225,10 +227,17 @@ export async function runSelection(bridge, base, cmd, progress) {
       throw Error('현재 작업이나 API를 선택해 단독 시험하세요.')
     const values = fromLive ? trialValues(current, original, cmd.inputs) : cmd.inputs
     const error = validateScope(current, values)
+    for (const f of current.fields) {
+      if (f.prepareFile && values[f.id]?.length && !available99(values[f.id][0]))
+        throw Error('선택한 점검표를 다시 첨부하세요.')
+    }
     if (error) throw Error(error)
     const inputs = Object.fromEntries(
       current.fields
-        .filter((f) => values[f.id] !== undefined && values[f.id] !== '' && !scopedInput(f))
+        .filter(
+          (f) =>
+            values[f.id] !== undefined && values[f.id] !== '' && !scopedInput(f) && f.type !== 'files',
+        )
         .map((f) => [f.id, values[f.id]]),
     )
     const started = await bridge.submit({
@@ -253,6 +262,7 @@ export async function runSelection(bridge, base, cmd, progress) {
         .filter(
           (f) =>
             !scopedInput(f) &&
+            f.type !== 'files' &&
             cmd.inputs[f.id] !== undefined &&
             JSON.stringify(cmd.inputs[f.id]) !== JSON.stringify(r.inputs[f.id]),
         )
@@ -291,32 +301,73 @@ export async function runSelection(bridge, base, cmd, progress) {
     }
     // Prompt only after the server selects this branch. Never send another
     // branch's input, or submit an example to a later API silently.
-    if (
-      whole &&
-      key !== plan.job?.key &&
-      stepPlan(selection, key).fields.some((f) => !scopedInput(f) && !Object.hasOwn(r.inputs, f.id))
-    ) {
-      inputKey = key
-      break
+    const currentPlan = whole ? stepPlan(selection, key) : plan
+    if (whole && key !== plan.job?.key) {
+      // Only the user's explicit preparations can fill a later step. Restrict
+      // them to the selected path, and revalidate against the pinned fields.
+      const missing = currentPlan.fields.filter((f) => !scopedInput(f) && !Object.hasOwn(r.inputs, f.id))
+      if (missing.length) {
+        if (
+          missing.some((f) => !Object.hasOwn(cmd.prepared99 || {}, f.id)) ||
+          validateScope(currentPlan, { ...cmd.prepared99, ...r.inputs })
+        ) {
+          inputKey = key
+          break
+        }
+        const values = Object.fromEntries(
+          missing.filter((f) => f.type !== 'files').map((f) => [f.id, cmd.prepared99[f.id]]),
+        )
+        if (Object.keys(values).length)
+          await mutate('save_inputs', { inputs: { ...r.inputs, ...values } })
+        if (r.path.current !== key) throw Error(stateMessage)
+      }
     }
     const needed = pendingFields(r)
     let confirmed = false
     if (needed.length) {
       // The file picker is bound to a real run, user, revision and current job.
       // Never copy a file ID across a trial or forward a file to a skipped node.
-      if (cmd.attach?.key !== key) {
-        files = needed
-        break
+      let selected = cmd.attach?.key === key ? cmd.attach.files : null
+      if (!selected) {
+        // The server can issue a new field ID for an isolated API whose usual
+        // source is outside the unit. Match its stable connection, never a label.
+        const staged = needed.map((f) => {
+          if (f.type !== 'files' || f.purpose !== 'analysis') return null
+          const field = currentPlan?.fields.find(
+            (t) =>
+              t.prepareFile &&
+              t.jobKey === key &&
+              (t.id === f.id ||
+                (f.trial_source &&
+                  f.source?.api_connection_id === t.call99 &&
+                  t.sourceLink === f.trial_source.connection_id)),
+          )
+          return field && prepared[field.id]?.[0]
+        })
+        if (!staged.every(available99)) {
+          files = needed
+          break
+        }
+        selected = {}
+        try {
+          for (const [i, f] of needed.entries()) {
+            selected[f.id] = [await attachPrepared(bridge, r, f, staged[i], windowKey)]
+          }
+        } catch (e) {
+          issue = e.message || '파일을 다시 첨부하세요.'
+          files = needed
+          break
+        }
       }
       const inputs = { ...r.inputs }
       const other = entries(
-        cmd.attach.files,
+        selected,
         needed.filter((f) => f.type !== 'files'),
         'id',
       )
       for (const f of needed) {
         if (f.type === 'files') {
-          const refs = cmd.attach.files[f.id] || []
+          const refs = selected[f.id] || []
           if (!refs.length && f.required) throw Error('필수 파일을 첨부하세요.')
           if (refs.length) inputs[f.id] = refs
           else delete inputs[f.id]

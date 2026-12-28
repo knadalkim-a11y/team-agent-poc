@@ -1,3 +1,4 @@
+import { CallBadge99 } from '../Inputs99.jsx'
 import { Fragment, useState } from 'react'
 import { ArrowDown, ChevronRight, LoaderCircle, Play, ArrowRightLeft } from 'lucide-react'
 import { transferWires, issueLabel } from '../../domain/dataflow/wires.js'
@@ -101,6 +102,7 @@ function ApiCallRow({ unit, job, call, c, index }) {
           </span>
         )}
         <span className="callName84">{c.title}</span>
+        <CallBadge99 {...{ unit, c, call }} />
         {invalid ? (
           <small className="bad91">입력 확인</small>
         ) : preview ? (

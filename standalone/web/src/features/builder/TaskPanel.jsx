@@ -1,3 +1,4 @@
+import { Quick98 } from '../graph/PanelParts98.jsx'
 import { HumanSource, DeliveryTargets, DeliveryCoverage } from './Delivery.jsx'
 import { PanelHeading, ApiSequence, GroupTitle, PanelFold } from '../../shared/PanelSections.jsx'
 import { useRef, useLayoutEffect } from 'react'
@@ -26,7 +27,7 @@ import {
   Pencil,
 } from 'lucide-react'
 import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
-import { incomingJobs, jobTitle, stageTitle } from '../../domain/graph/editor.js'
+import { incomingJobs, jobTitle, stageTitle, contextChoices } from '../../domain/graph/editor.js'
 import { useFlow } from '../../shared/FlowContext.jsx'
 import { newId } from '../../domain/graph/actions.js'
 import { categories } from '../../domain/graph/model.js'
@@ -235,7 +236,7 @@ export function Panel({ children, extra }) {
   )
 }
 function Document() {
-  const { def, change, f, select, systems, saved, addStage, paste, pop, sandbox } = useFlow()
+  const { def, free, change, f, select, systems, saved, addStage, paste, pop, sandbox } = useFlow()
   const update = (key, value) =>
     change(
       (d) => {
@@ -285,46 +286,54 @@ function Document() {
             ['factory', '공장 단위'],
           ]}
         />
-        <Select
-          label="작업 진행"
-          value={def.job_order || 'dependencies'}
-          disabled={f.jobs.some((x) => x.job.step.node.route)}
-          options={[
-            ['sequential', '등록한 순서대로'],
-            ['dependencies', '선행 조건과 담당자 확인에 따라'],
-          ]}
-          change={(v) => update('job_order', v)}
-        />
+        {!free && (
+          <Select
+            label="작업 진행"
+            value={def.job_order || 'dependencies'}
+            disabled={!!free || f.jobs.some((x) => x.job.step.node.route)}
+            options={[
+              ['sequential', free ? '그래프의 연결 순서대로' : '등록한 순서대로'],
+              ['dependencies', '선행 조건과 담당자 확인에 따라'],
+            ]}
+            change={(v) => update('job_order', v)}
+          />
+        )}
       </Section>
       <Section>
-        <FieldHead
-          action={
-            <Btn icon={Plus} onClick={() => addStage()}>
-              단계 추가
-            </Btn>
-          }
-        >
-          단계 <em>{f.stages.length}</em>
-        </FieldHead>
-        <div className="links80">
-          {f.stages.map(({ stage: t, no }) => (
-            <LinkRow
-              key={t.id}
-              no={no}
-              title={stageTitle(t)}
-              info={'작업 ' + t.jobs.length + '개'}
-              go={() => select(t.id)}
-            />
-          ))}
-        </div>
+        {free ? null : (
+          <>
+            <FieldHead
+              action={
+                <Btn icon={Plus} onClick={() => addStage()}>
+                  단계 추가
+                </Btn>
+              }
+            >
+              단계 <em>{f.stages.length}</em>
+            </FieldHead>
+            <div className="links80">
+              {f.stages.map(({ stage: t, no }) => (
+                <LinkRow
+                  key={t.id}
+                  no={no}
+                  title={stageTitle(t)}
+                  info={'작업 ' + t.jobs.length + '개'}
+                  go={() => select(t.id)}
+                />
+              ))}
+            </div>
+          </>
+        )}
         {paste && (
           <Btn kind="outline" icon={ClipboardPaste} onClick={paste}>
             여러 작업 붙여넣기
           </Btn>
         )}
-        <Btn kind="outline" icon={BookOpen} onClick={() => pop({ kind: 'read' })}>
-          GSOP로 읽기
-        </Btn>
+        {f.jobs.length > 0 && (
+          <Btn kind="outline" icon={BookOpen} onClick={() => pop({ kind: 'read' })}>
+            GSOP로 읽기
+          </Btn>
+        )}
         {sandbox && <Notice>연습용 초안은 이 창에서만 유지됩니다.</Notice>}
       </Section>
     </>
@@ -569,6 +578,9 @@ function Checks() {
 }
 function Job({ children, tools }) {
   const {
+    free,
+    duplicate,
+    remove,
     id,
     f,
     j,
@@ -597,6 +609,11 @@ function Job({ children, tools }) {
     (x) => x.job.id === node.review_source?.job_id && x.link === node.review_source.connection_id,
   )
 
+  const contexts = needReview ? contextChoices(p, id) : []
+  const assigned = contexts.find(
+    (c) => c.input === node.context_input?.input && c.job_id === node.context_input?.job_id,
+  )
+  const missing = node.context_input && !assigned
   const connect = (
     <Btn
       className="addApi80"
@@ -639,6 +656,7 @@ function Job({ children, tools }) {
           <ChevronRight size={15} />
         </button>
       )}
+      <Quick98 />
       <details className="instructions83 instruction85">
         <summary>
           <Pic icon={FileText} size={16} />
@@ -702,6 +720,8 @@ function Job({ children, tools }) {
                           confirmation_note_required: false,
                           manual_outputs: [],
                           review_source: undefined,
+                          context_input: undefined,
+                          confirmation_notes: undefined,
                         }
                       : {}),
                   })
@@ -722,18 +742,25 @@ function Job({ children, tools }) {
           )}
           {needReview && (
             <div className="review85">
-              {supported && needReview && (reviews.length > 0 || node.review_source) && (
+              {supported && needReview && (
                 <details
                   className="targetFold86"
                   open={
-                    node.review_source && (!review || !node.review_source.whenMissing) ? true : undefined
+                    missing || (node.review_source && (!review || !node.review_source.whenMissing))
+                      ? true
+                      : undefined
                   }
                 >
                   <summary>
                     <Pic icon={Link2} />
                     {review ? (
                       <span>
-                        <b>{node.review_source.label || '조회 결과'}</b> · {review.no} {review.title}
+                        <b>
+                          {[assigned?.label, node.review_source.label || '조회 결과']
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </b>{' '}
+                        함께 보기
                         <small>
                           {node.review_source.whenMissing === 'note'
                             ? '결과가 없으면 메모로 대체'
@@ -744,12 +771,55 @@ function Job({ children, tools }) {
                       </span>
                     ) : (
                       <span>
-                        {node.review_source ? '이전 결과를 다시 선택하세요' : '이전 결과 함께 보기'}
+                        {missing
+                          ? '처음 입력값을 다시 선택하세요'
+                          : node.review_source
+                            ? '이전 결과를 다시 선택하세요'
+                            : assigned
+                              ? assigned.label + ' 함께 보기'
+                              : node.confirmation_notes
+                                ? '확인 안내 작성됨'
+                                : '확인 안내와 참고 값'}
+                        {(assigned || reviews.length > 0 || node.confirmation_notes) && (
+                          <small>
+                            {node.confirmation_notes
+                              ? '담당자 안내 포함'
+                              : [
+                                  contexts.length ? '처음 입력한 값' : '',
+                                  reviews.length ? '이전 결과 함께 보기' : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                          </small>
+                        )}
                       </span>
                     )}
                     <ChevronRight size={15} />
                   </summary>
-                  {supported && needReview && (reviews.length > 0 || node.review_source) && (
+                  <Text
+                    label="확인 안내"
+                    rows={2}
+                    limit={360}
+                    placeholder="담당자가 확인할 때 보여 줄 안내를 적으세요."
+                    value={node.confirmation_notes || ''}
+                    change={(v) => patchNode({ confirmation_notes: v || undefined })}
+                  />
+                  {(contexts.length > 0 || node.context_input) && (
+                    <Select
+                      label="함께 볼 처음 입력값"
+                      value={missing ? '' : assigned?.input || 'none'}
+                      empty="처음 입력값을 다시 선택하세요"
+                      options={[
+                        ['none', '표시하지 않음'],
+                        ...contexts.map((c) => [c.input, c.label + ' · ' + c.title]),
+                      ]}
+                      change={(v) => {
+                        const c = contexts.find((c) => c.input === v)
+                        patchNode({ context_input: c ? { job_id: c.job_id, input: c.input } : undefined })
+                      }}
+                    />
+                  )}
+                  {(reviews.length > 0 || node.review_source) && (
                     <Select
                       label="함께 볼 이전 결과"
                       value={node.review_source ? review?.id || '' : 'none'}
@@ -852,14 +922,46 @@ function Job({ children, tools }) {
         )}
         {children}
         <Requirements />
-        <PanelFold label="작업 관리" value="소속 단계 · 순서 · 복제 · 삭제">
-          <Select
-            label="소속 단계"
-            value={stage.id}
-            options={f.stages.map((t) => [t.stage.id, t.no + ' ' + stageTitle(t.stage)])}
-            change={(sid) => move(id, sid)}
-          />
-          {tools}
+        <PanelFold
+          label="작업 관리"
+          value={free ? '단계로 묶기 · 복제 · 삭제' : '소속 단계 · 순서 · 복제 · 삭제'}
+        >
+          {free ? (
+            <div className="stack100">
+              <Btn
+                kind="outline"
+                onClick={() => {
+                  const group = free.findGroup(id)
+                  free.open('group', { group, keys: group?.keys || [id] })
+                }}
+              >
+                {free.findGroup(id) ? '단계 관리' : '다른 작업과 단계로 묶기'}
+              </Btn>
+              <div className="tools85">
+                <Btn icon={Copy} label="작업 복제" onClick={() => free.duplicate(id)}>
+                  작업 복제
+                </Btn>
+                <Btn
+                  icon={Trash2}
+                  label="작업 삭제"
+                  className="remove80"
+                  onClick={() => free.remove([id])}
+                >
+                  작업 삭제
+                </Btn>
+              </div>
+            </div>
+          ) : (
+            <>
+              <Select
+                label="소속 단계"
+                value={stage.id}
+                options={f.stages.map((t) => [t.stage.id, t.no + ' ' + stageTitle(t.stage)])}
+                change={(sid) => move(id, sid)}
+              />
+              {tools}
+            </>
+          )}
           {target && advanced && (
             <Btn className="wide80" onClick={advanced}>
               기존 도구와 판정 설정

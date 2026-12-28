@@ -1,3 +1,4 @@
+import { testWorkbook } from '../../shared/fileExchange99.js'
 import React, { useState, useRef, useLayoutEffect } from 'react'
 import {
   ArrowRight,
@@ -99,6 +100,7 @@ export function ResponseColumns({ op }) {
     </div>
   )
 }
+import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 export default function Bench({ op, trial, setTrial, allowed }) {
   const { bridge, launch } = useWork()
   const prior = allowed && benchState(bridge, op)
@@ -135,17 +137,24 @@ export default function Bench({ op, trial, setTrial, allowed }) {
         return
       }
       pending(true)
-      const { result } = await bridge.submit({
-        action: 'api_test',
-        api_id: op.id,
-        version: op.version,
-        expected_revision: op.revision,
-        arguments: args,
-        transient: true,
-      })
+      const { result } = op.fileMode99
+        ? await testWorkbook(bridge, op, args)
+        : await bridge.submit({
+            action: 'api_test',
+            api_id: op.id,
+            version: op.version,
+            expected_revision: op.revision,
+            arguments: args,
+            transient: true,
+          })
       if (result.status !== 'succeeded' || result.completeness === 'partial')
         throw Error('조회를 마치지 못했습니다. 입력값을 확인하세요.')
-      setTrial({ args, rows: result.items.map((i) => i.row), status: result.http_status })
+      setTrial({
+        args,
+        rows: result.items.map((i) => i.row),
+        status: result.http_status,
+        transfer99: result.transfer99,
+      })
     } catch (e) {
       fail(e.message || '입력값을 확인하세요.')
     } finally {
@@ -159,22 +168,107 @@ export default function Bench({ op, trial, setTrial, allowed }) {
     if (parent && el.getBoundingClientRect().bottom > parent.getBoundingClientRect().bottom - 18)
       el.scrollIntoView({ block: 'nearest' })
   }, [trial])
-  if (hasFileInput(op))
+  if (op.fileMode99) {
+    const returned = op.fields.find((f) => f.file99)
+    const missing = op.inputs.find(
+      (f) => f.required && (!values[f.name] || !String(values[f.name]).trim()),
+    )
     return (
       <>
         <Method op={op} />
-        <section className="file88">
-          <strong>업무 절차에서 파일과 전송 대상을 확인한 뒤 분석합니다.</strong>
-          <button
-            className="btn"
-            disabled={!allowed}
-            onClick={() => launch({ kind: 'test', apiId: op.id, version: op.version })}
-          >
-            요청 미리보기
-          </button>
-        </section>
+        <div className="io88 bench99" ref={wrap}>
+          <section className="input88" aria-label="보낼 내용">
+            <header>
+              <h3>보낼 내용</h3>
+              <span>파일 송수신 시험</span>
+            </header>
+            {op.inputs.map((f) => (
+              <Field99
+                key={f.name}
+                field={f}
+                value={values[f.name]}
+                onChange={(v) => input(f.name, v)}
+                disabled={busy || !allowed}
+                samples={false}
+                compact
+              />
+            ))}
+            {error && (
+              <div className="inputIssue99" role="alert">
+                {error}
+              </div>
+            )}
+            <div className="send88">
+              <small>
+                {!allowed
+                  ? '시험 권한 필요'
+                  : missing
+                    ? missing.in === 'file'
+                      ? '파일 첨부 필요'
+                      : (missing.label || missing.name) + ' 입력 필요'
+                    : 'EES 내장 처리 · 외부 전송 없음'}
+              </small>
+              <button
+                className="btn primary"
+                type="button"
+                disabled={busy || !allowed || !!missing}
+                onClick={execute}
+              >
+                <Play size={16} aria-hidden />
+                {busy ? '파일 확인 중' : '시험 조회'}
+              </button>
+            </div>
+          </section>
+          <div className="connect88" aria-hidden>
+            <i>
+              <ArrowRight size={19} />
+            </i>
+          </div>
+          <section ref={out} className="out88" aria-label="받는 결과">
+            <header>
+              <h3>받는 결과</h3>
+              {trial?.transfer99 && (
+                <span className="ok88">
+                  <CheckCircle2 size={14} aria-hidden />
+                  시험 완료
+                </span>
+              )}
+            </header>
+            {trial?.transfer99 ? (
+              <Transfer99
+                single
+                calls={[
+                  { name: op.name, requests: [{ transfer99: trial.transfer99, values: trial.args }] },
+                ]}
+              />
+            ) : (
+              <div className="expectFile99">
+                {returned && (
+                  <div className="outFile99">
+                    <FileSearch size={21} aria-hidden />
+                    <div>
+                      <b>{returned.label} · XLSX</b>
+                      <p>
+                        {op.fileMode99 === 'report'
+                          ? '요약, 이상 항목, 점검 내역을 시트별로 받아요.'
+                          : '응답 파일을 내려받거나 다른 API에 그대로 보낼 수 있어요.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <ResponseColumns op={{ ...op, fields: op.fields.filter((f) => !f.file99) }} />
+                <p>
+                  {busy
+                    ? '첫 시트의 점검 내역을 확인하고 있어요.'
+                    : '파일을 첨부하고 시험 조회하면 이곳에서 결과를 확인할 수 있어요.'}
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
       </>
     )
+  }
   return (
     <>
       <Method op={op} args={displayed?.args || (initial && allowed ? values : {})} />

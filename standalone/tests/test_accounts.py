@@ -144,8 +144,9 @@ async def test_origin_csrf_host_and_no_secret_reflection(site):
             "LOT 온도 검증",
             "설비 이상 점검",
             "교대 전 설비 점검",
+            "설비 점검표 검토",
         }
-        assert len(graph["apis"]) == 11 and not graph["runs"]
+        assert len(graph["apis"]) == 13 and not graph["runs"]
         assert (await client.get("/api/unknown")).status_code == 404
         assert (await client.post("/api/logout", json={})).status_code == 200
         client.cookies.set("__Host-ees_session", cookie)
@@ -232,6 +233,7 @@ async def test_team_scope_is_live_and_receipt_does_not_bypass_revocation(site):
             "설비 알람 대응",
             "설비 이상 점검",
             "교대 전 설비 점검",
+            "설비 점검표 검토",
         }
         assert created["workflow_id"] not in {p["id"] for p in published}  # unposted draft
         removed = await admin.post(
@@ -246,7 +248,8 @@ async def test_team_scope_is_live_and_receipt_does_not_bypass_revocation(site):
                 db.execute("SELECT count(*) FROM work_definitions WHERE published_version IS NULL").fetchone()[0]
                 == 1
             )
-            assert db.execute("SELECT count(*) FROM work_definitions").fetchone()[0] == 7
+            count = db.execute("SELECT count(*) FROM work_definitions").fetchone()[0]
+            assert count == len(app.state.work.starters) + 1
 
 
 async def test_scopes_are_factory_specific_and_read_only(site):

@@ -5,6 +5,7 @@ import {
   Play,
   Save,
   Table2,
+  Paperclip,
   SlidersHorizontal,
   CircleAlert,
   Plus,
@@ -349,6 +350,9 @@ export default function ApiRegistration({
           <span className="fill" />
           {!readOnly && !mode && !current && (
             <>
+              <Btn icon={Paperclip} onClick={() => openOther({ ...form, method: 'WORKBOOK' })}>
+                파일 API
+              </Btn>
               <DocumentPicker
                 locks={locks}
                 open={open}
@@ -451,7 +455,7 @@ export default function ApiRegistration({
                             'DELETE',
                             'HEAD',
                             'OPTIONS',
-                            ['FILE', '파일 분석'],
+                            ['FILE', '사내 API로 파일 전송 · POST'],
                           ]}
                           onChange={selectMethod}
                         />

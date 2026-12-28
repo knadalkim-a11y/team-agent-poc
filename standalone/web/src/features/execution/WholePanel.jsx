@@ -1,3 +1,4 @@
+import { Transfer99 } from '../../shared/Inputs99.jsx'
 import { useCriteriaCapture } from '../simulation/Capture.jsx'
 import { useMemo, useRef, useState, useLayoutEffect } from 'react'
 import {
@@ -19,7 +20,13 @@ import { PanelHeading } from '../../shared/PanelSections.jsx'
 import { RunTarget } from '../../shared/RunTarget.jsx'
 import { RunRequests, RunDecision, RunParameters, ScopeInputs } from './RunControls.jsx'
 import { wholePlan, stepPlan, wholePick } from '../../domain/execution/procedureRun.js'
-import { callsForRun, emptyLabel, validateScope, openPlan } from '../../domain/execution/scope.js'
+import {
+  callsForRun,
+  emptyLabel,
+  preparedValues,
+  validateScope,
+  openPlan,
+} from '../../domain/execution/scope.js'
 
 import { readableValue, issueLabel } from '../../domain/dataflow/wires.js'
 import { RunProgress } from '../../shared/dataflow/Progress.jsx'
@@ -60,7 +67,9 @@ function RunDetails({ packet, plan, unit }) {
   // A read may already have returned while its first receipt awaits a person.
   const reviewing = waiting && packet.waiting && plan.list.find((j) => j.key === r.path.current)
   const count = calls.reduce((v, c) => v + c.requests.length, 0)
-  const route = history.filter((e) => e.via !== 'next' && e.caption && e.caption !== '성공').at(-1)
+  const route = history
+    .filter((e) => e.via !== 'next' && e.via !== 'end' && e.caption && e.caption !== '성공')
+    .at(-1)
   const row = last?.items?.[0]?.row
   const shown =
     row &&
@@ -117,7 +126,8 @@ function RunDetails({ packet, plan, unit }) {
           </span>
         )}
       </div>
-      {last && (
+      <Transfer99 calls={calls} />
+      {last && !last.requests?.some((q) => q.transfer99) && (
         <div className="latest89">
           <div className="line84">
             <b>
@@ -218,11 +228,7 @@ export function ProcedureRunPanel({ proc, unit }) {
   const plan = useMemo(() => wholePlan(base), [base])
   const key = packet?.inputKey || (!packet ? plan.unit.entry : '')
   const part = useMemo(() => stepPlan(plan, key), [key, plan])
-  const [values, set] = useState(() => ({
-    ...stepPlan(plan, plan.unit.entry).values,
-    ...part.values,
-    ...r?.inputs,
-  }))
+  const [values, set] = useState(() => preparedValues(plan, unit.draft99, r?.inputs))
   const [issue, report] = useState('')
   const [slot, setSlot] = useState(null)
   const [cancel, ask] = useState(false)
@@ -247,6 +253,7 @@ export function ProcedureRunPanel({ proc, unit }) {
   const pending = useRef(false)
   const update = (k, v) => {
     report('')
+    unit.prepare99(k, v)
     set((old) => ({ ...old, [k]: v }))
   }
   function reset() {
@@ -297,12 +304,12 @@ export function ProcedureRunPanel({ proc, unit }) {
         factory_id: factory,
         pick: wholePick(base),
         version: follow ? r.version : proc.version,
+        prepared99: unit.draft99,
         inputs: Object.fromEntries(step.fields.map((f) => [f.id, values[f.id]])),
         ...(follow ? { run_id: r.id, revision: r.revision } : {}),
         ...extra,
       })
-      if (result?.inputKey) set({ ...stepPlan(plan, result.inputKey).values, ...result.run.inputs })
-      else if (result) set({ ...first.values, ...result.run.inputs })
+      if (result) set(preparedValues(plan, unit.draft99, result.run.inputs))
       ask(false)
     } catch (e) {
       report(e.message || '입력을 다시 확인하세요.')
@@ -349,7 +356,14 @@ export function ProcedureRunPanel({ proc, unit }) {
       <PanelHeading
         type="stage"
         tag="전체 실행"
-        meta={'게시 ' + (r?.version || proc.version) + '판 · ' + base.stages.length + '단계'}
+        meta={
+          '게시 ' +
+          (r?.version || proc.version) +
+          '판 · ' +
+          (base.stages.some((t) => t.loose100)
+            ? '작업 ' + base.steps.length + '개'
+            : base.stages.length + '단계')
+        }
         title={r?.definition.name || proc.name}
         headRef={head}
         disabled={busy}

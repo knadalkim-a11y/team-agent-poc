@@ -393,7 +393,7 @@ function ToolOverview({ tool, tab, entry, linked, op, pin, setPin, admin, edit, 
             </div>
           </div>
           <span className="grow" />
-          {admin && !tool.local && (
+          {admin && (!tool.local || tool.customFile99) && (
             <button type="button" className="btn edit88" onClick={edit}>
               <FilePenLine size={15} />
               명세 관리

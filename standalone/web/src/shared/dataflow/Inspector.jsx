@@ -187,6 +187,7 @@ function HumanReview({ call, ctx }) {
     )
   })
 }
+import { CallInput99, Transfer99 } from '../Inputs99.jsx'
 function InspectorStep({ ctx, call, seq, single, group, focus }) {
   const actual = call.actual
   const status = actual?.requests?.map((q) => q.http_status).filter(Boolean) || []
@@ -244,6 +245,8 @@ function InspectorStep({ ctx, call, seq, single, group, focus }) {
           <RowCount call={call} filtered={ctx.filtered && ctx.link.dest === call.id} />
         </div>
       )}
+      {!ctx.link && <CallInput99 unit={ctx.unit} call={call} />}
+      {actual && <Transfer99 calls={[actual]} single />}
       <div className="apiData91">
         <FieldPairs ctx={ctx} call={call} />
         <HumanReview ctx={ctx} call={call} />
@@ -276,6 +279,7 @@ export function DataInspector({ unit, proc }) {
   const picked = list.find((c) => c.id === link?.dest)
   const filtered = link?.requests.length > 0 && link.requests.length < picked?.actual?.requests.length
   const ctx = {
+    unit,
     seen,
     link,
     filtered,

@@ -52,11 +52,11 @@ def test_integrated_home_run_resume_and_history(app):
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")
     assert urlsplit(page.url).path == "/procedures"
     expect(page.locator(".rail")).to_be_visible()
-    expect(page.locator(".library .jump")).to_have_count(6)
+    expect(page.locator(".library .jump")).to_have_count(7)
     expect(page.locator(".structure .jobRow")).to_have_count(5)
     flow = page.locator(".publishedPaths")
-    expect(flow.locator(".join81")).to_contain_text("3개 경로 합류")
-    expect(flow.locator(".branchCol81")).to_have_count(3)
+    expect(flow.locator(".join100")).to_contain_text("3개 경로 합류")
+    expect(flow.locator(".edgeChip100[data-from100=lookup]")).to_have_count(3)
     expect(flow).to_contain_text("가동 상태 = 이상")
     assert not inspect(page, "graph")["runs"]
     screenshot(page, "workspace81-home")
@@ -69,9 +69,9 @@ def test_integrated_home_run_resume_and_history(app):
     execute = page.get_by_role("button", name="연결된 API 실행", exact=True)
     expect(execute).to_be_disabled()
     expect(page.locator(".aFoot")).to_contain_text("입력 필요")
-    choice = page.get_by_role("radio", name="이상 · EQ-0007")
-    choice.press("Space")
-    expect(choice).to_be_checked()
+    choice = page.get_by_label("설비 ID *", exact=True)
+    choice.fill("EQ-0007")
+    expect(choice).to_have_value("EQ-0007")
     expect(execute).to_be_disabled()
     button(page, "입력 저장")
     expect(execute).to_be_enabled()
@@ -107,7 +107,7 @@ def test_integrated_home_run_resume_and_history(app):
     page.set_viewport_size({"width": 1366, "height": 768})
     execute.click()
     expect(page.locator(".c71-result")).to_contain_text("센서 연결 확인")
-    expect(page.locator(".join81")).to_contain_text("2.1에서 도착")
+    expect(page.locator(".join100")).to_contain_text("2.1에서 도착")
     button(page, re.compile(r"^다음 작업 · \d+\.\d+ "), ".aFoot")
     expect(page.locator(".liveDetail81 h2")).to_contain_text("점검 결과 기록")
     expect(page.get_by_role("button", name="판정 기록")).to_be_disabled()
@@ -139,7 +139,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
         expect(menu.get_by_role("button", name="API 등록")).to_be_in_viewport()
     screenshot(page, "workspace81-edit-small")
     page.set_viewport_size({"width": 1366, "height": 768})
-    expect(page.locator(".board79 .join81")).to_contain_text("3개 경로 합류")
+    expect(page.locator(".board79 .join100")).to_contain_text("3개 경로 합류")
     screenshot(page, "workspace81-edit")
     menu.get_by_role("button", name="API 등록").click()
     dialog = page.locator("dialog.wb76[open]")
@@ -183,11 +183,11 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     dialog.get_by_role("link", name="업무 절차").click()
     expect(page.get_by_role("alertdialog")).to_contain_text("API 등록을 닫을까요?")
     button(page, "닫기", "dialog.confirmation")
-    expect(page.locator(".board79 .join81")).to_be_visible()
+    expect(page.locator(".board79 .join100")).to_be_visible()
     page.locator(".rail [data-space=map]").press("Enter")
     expect(page.locator(".vertex.system").first).to_be_visible()
     graph = inspect(page, "graph")
-    assert len(graph["apis"]) == 11 and not graph["runs"]
+    assert len(graph["apis"]) == 13 and not graph["runs"]
     assert "저장하지 않은 설비 진단" not in {item["name"] for item in graph["apis"]}
 
 
@@ -195,7 +195,7 @@ def test_small_home_lists_procedures_first_and_preserves_direct_bookmarks(app):
     page, server = app
     page.set_viewport_size({"width": 360, "height": 740})
     login(page, ADMIN, server.password)
-    expect(page.locator(".library .jump")).to_have_count(6)
+    expect(page.locator(".library .jump")).to_have_count(7)
     destinations(page.locator(".spaceStrip"), "업무 절차")
     screenshot(page, "workspace81-list-small")
     page.locator(".library .jump").filter(has_text="설비 이상 점검").click()
@@ -203,7 +203,7 @@ def test_small_home_lists_procedures_first_and_preserves_direct_bookmarks(app):
     page.locator(".spaceStrip").get_by_role("link", name="도구").press("Enter")
     button(page, "도구 검색")
     expect(page.locator(".toolLibrary")).to_be_visible()
-    expect(page.locator(".toolLibrary .jump")).to_have_count(11)
+    expect(page.locator(".toolLibrary .jump")).to_have_count(13)
     page.goto(server.origin + "/examples?view=inspection&screen=run")
     expect(page.locator(".publishedPaths")).to_be_visible()
     expect(page.locator(".bookTitle")).to_have_text("설비 이상 점검")

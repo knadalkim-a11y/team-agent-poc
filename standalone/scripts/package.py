@@ -25,6 +25,7 @@ MODULES = (
     "signup",
     "storage",
     "training",
+    "workbooks",
     "starters",
     "engine/__init__",
     "engine/api_binding",
@@ -51,6 +52,20 @@ LICENSES = (
     "react",
     "react-dom",
     "scheduler",
+    "@xyflow/react",
+    "@xyflow/system",
+    "d3-color",
+    "d3-dispatch",
+    "d3-drag",
+    "d3-ease",
+    "d3-interpolate",
+    "d3-selection",
+    "d3-timer",
+    "d3-transition",
+    "d3-zoom",
+    "use-sync-external-store",
+    "zustand",
+    "classcat",
     "lucide-react",
     "@fontsource-variable/inter",
     "@fontsource-variable/noto-sans-kr",
@@ -90,7 +105,9 @@ def collect(project: Path, dist: Path) -> dict[str, bytes]:
         files[name] = checked_bytes(project, project / name)
     licenses = []
     for package in LICENSES:
-        license_path = project / "web" / "node_modules" / package / "LICENSE"
+        license_path = (
+            project / "web" / "node_modules" / package / ("LICENSE.md" if package == "classcat" else "LICENSE")
+        )
         licenses.append(package + "\n\n" + checked_bytes(project, license_path).decode("utf-8").strip())
     files["THIRD-PARTY.txt"] = ("\n\n" + "\n\n".join(licenses) + "\n").lstrip().encode()
     files["web/dist/index.html"] = checked_bytes(dist, dist / "index.html")

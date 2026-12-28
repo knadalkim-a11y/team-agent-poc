@@ -63,7 +63,11 @@ export default function ToolForm(props) {
       throw Error('도구 명세가 변경되었습니다. 목록에서 다시 선택하세요.')
     return { catalog, current, groups: state.groups_directory || [] }
   }, [])
-  if (info.value && !legacy && (!info.value.current?.local || action.kind === 'test')) {
+  if (
+    info.value &&
+    !legacy &&
+    (!info.value.current?.local || info.value.current?.customFile99 || action.kind === 'test')
+  ) {
     // Resolve the installed operation through the visible publication. A service
     // with the same display name can never be used by this shortcut.
     const op =

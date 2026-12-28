@@ -176,7 +176,10 @@ def test_full_shift_handoff_and_ledger(app):
 def test_linked_inputs_manual_probe_and_branch_editor(app):
     page = open_shift(app)
     button(page, "편집", ".bar")
-    page.locator('[data-target="collect"] .nodeHeader79').click()
+    collect = page.locator('[data-target="collect"] .nodeHeader79')
+    collect.focus()
+    expect(collect).to_be_in_viewport()
+    collect.click()
     a = panel(page, ".inspector79")
     for key in (".io86", ".routeSummary85", ".arrive86"):
         expect(a.locator(key)).to_be_in_viewport()
@@ -210,6 +213,7 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
 def test_new_procedure_api_and_publication_from_blank(app):
     page = open_shift(app)
     button(page, "절차 등록", "main")
+    button(page, "목록으로 입력", ".startPad100")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     for label, value in [
         ("절차 이름", "수리 요청 전 점검"),
@@ -233,6 +237,10 @@ def test_new_procedure_api_and_publication_from_blank(app):
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("수리 요청 전 점검")
     page.locator(".apiRun84").first.click()
+    # The probe value must never become a production default.
+    entry = page.locator(UNIT).get_by_label("설비 ID", exact=True)
+    expect(entry).to_have_value("")
+    entry.fill("EQ-0007")
     button(page, "시험 실행", UNIT)
     expect(page.locator(UNIT)).to_contain_text("시험 완료")
     assert not inspect(page, "graph")["runs"]
@@ -246,10 +254,13 @@ def test_path_and_source_inspection_are_inline(app):
     page = open_shift(app, 1366, 768)
     button(page, "2.2 알람 원인 확인 · 작업 실행")
     button(page, "실행 패널 닫기", UNIT)
-    button(page, "0건·실패 시 종료", ".publishedPaths")
-    a = panel(page, ".infoTask84")
+    # The three outcomes now stay visible in the selected task's panel.
+    a = panel(page, ".overview94")
+    expect(a.locator(".route94").filter(has_text="여기서 종료")).to_have_count(2)
     for text in ("성공", "교대자에게 결과 인계", "결과 없음", "호출 실패"):
         expect(a).to_contain_text(text)
+    button(page, "작업 상세 보기", ".overview94")
+    a = panel(page, ".infoTask84")
     expect(a.locator(".intent86")).to_be_in_viewport()
     expect(a.locator("details.apiTech86[open]")).to_have_count(0)
     button(page, "닫기", ".infoTask84")
@@ -268,15 +279,21 @@ def test_branch_and_handoff_rules_survive_publication(app):
     a.locator("details.rule85>summary").nth(1).click()
     field(page, "조건 2 비교값", "점검")
     page.get_by_label("조건 2 다음 작업", exact=True).select_option("review")
-    box = page.locator(".routeBox81").first
+    box = page.locator('.edgeChip100[data-from100="lookup"][data-to100="review"]')
     expect(box).to_contain_text("점검")
-    expect(box).to_contain_text("2.1 현장 확인")
+    expect(page.locator('[data-key100="review"]')).to_contain_text("현장 확인")
     a.locator(".exceptions85>summary").click()
     destination = page.get_by_label("호출 실패 시 다음 작업", exact=True)
     destination.select_option(destination.locator("option").filter(has_text="종료").first.get_attribute("value"))
-    expect(box).to_contain_text("종료")
+    expect(destination).to_have_value("")
+    expect(box.locator('[data-port="fail"]')).to_have_count(0)
     screenshot(page, "flow86-change-branch")
-    page.locator('[data-target="record"] .nodeHeader79').click()
+    # The last task is below this 720px viewport. React Flow pans the
+    # canvas itself, so browser scrolling cannot reliably reveal it.
+    button(page, "화면에 맞추기", ".footCanvas100")
+    record = page.locator('[data-target="record"] .nodeHeader79')
+    expect(record).to_be_in_viewport(ratio=0.95)
+    record.click()
     a.locator(".targetFold86 > summary").click()
     source = page.get_by_label("함께 볼 이전 결과", exact=True)
     source.select_option("none")
@@ -421,10 +438,18 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
 
 def test_mobile_linked_result_reveals_receiver_after_render(app):
     page = open_shift(app, 390, 844)
-    page.locator(".jobResult91").first.click()
+    page.get_by_role("button", name=re.compile("알람 원인 확인 확대$")).click()
+    expect(page.locator(".zoomTask100")).to_have_count(0)
+    page.locator('[data-target="collect"] .jobResult91').click()
     button(page, "입출력 닫기")
     button(page, "편집", ".bar")
-    page.locator('[data-target="collect"] .nodeHeader79').click()
+    # Editing keeps the API's current job. Wait for React Flow to reveal
+    # the selected task instead of clicking a transient overview overlay.
+    item = page.locator('.builder100 .task100[data-key100="collect"]:not([inert]) .nodeHeader79')
+    expect(item).to_be_in_viewport(ratio=0.9)
+    expect(page.locator(".zoomTask100")).to_have_count(0)
+    item.focus()
+    item.click()
     a = panel(page, ".inspector79")
     a.locator(".editCall85").nth(1).click()
     a.locator(".prior85").click()

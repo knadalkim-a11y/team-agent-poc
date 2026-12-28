@@ -23,7 +23,7 @@ export const valueText = (v) =>
         : Array.isArray(v)
           ? v
               .map((x) =>
-                x?.sha256 && x?.id && x?.name
+                (x?.file99 || x?.sha256) && x?.id && x?.name
                   ? x.name
                   : typeof x === 'object' && x != null
                     ? JSON.stringify(x)
@@ -184,10 +184,12 @@ export function connectionRows(steps, catalog) {
 export const sourceFor = (sources, ref) =>
   sources.find((s) => s.job_id === ref?.job_id && s.connection_id === ref.connection_id)
 export function compatibleFields(s, target) {
-  return (s?.fields || []).filter(
-    (f) =>
-      isCompatible(f.type, target.type) ||
-      (target.type === 'array' && !['object', 'array'].includes(f.type)),
+  return (s?.fields || []).filter((f) =>
+    target.in === 'file'
+      ? !!f.file99
+      : !f.file99 &&
+        (isCompatible(f.type, target.type) ||
+          (target.type === 'array' && !['object', 'array'].includes(f.type))),
   )
 }
 export function suggested(sources, p) {
@@ -206,13 +208,24 @@ export function join(source, field, target, mode) {
       job_id: source.job_id,
       connection_id: source.connection_id,
       field: field.path,
-      mode: mode || (target.type === 'array' && field.type !== 'array' ? 'batch' : 'each'),
+      mode:
+        mode ||
+        (target.in === 'file'
+          ? 'one'
+          : target.type === 'array' && field.type !== 'array'
+            ? 'batch'
+            : 'each'),
     },
   }
 }
 export function newLink(op, id) {
   const inputs = {}
   for (const param of op.inputs) {
+    if (param.in === 'file') {
+      // The catalog permits one required file part per call.
+      inputs[param.name] = { input: 'file-' + id }
+      continue
+    }
     const value = typed(param.value, param.type)
     if (match(value, param.type)) inputs[param.name] = { constant: value }
     else if (param.required) inputs[param.name] = { constant: '' }
@@ -240,7 +253,8 @@ export function validateLink(link, op, sources) {
     if (!source && !p.required) continue
     const hint = labelOf(p)
     if (!source) return hint + ' 값을 설정하세요.'
-    if (p.in === 'file' && !source.input) return '원본 파일은 수행할 때 첨부하세요.'
+    if (p.in === 'file' && !source.input && (!op.fileMode99 || !source.result))
+      return '원본 파일은 수행할 때 첨부하세요.'
     if (source.table) {
       const table = source.table
       if (
@@ -259,6 +273,9 @@ export function validateLink(link, op, sources) {
         s = sourceFor(sources, ref),
         f = s?.fields.find((x) => x.path === ref.field)
       if (!f) return hint + '에 사용할 앞선 API 결과를 다시 선택하세요.'
+      if (p.in === 'file' && (!f.file99 || ref.mode !== 'one'))
+        return hint + '에 사용할 결과 파일 한 개를 선택하세요.'
+      if (p.in !== 'file' && f.file99) return '파일을 받을 수 있는 API 항목을 선택하세요.'
       if (meaningError(p, f)) return meaningError(p, f)
       if (
         !['one', 'each', 'batch'].includes(ref.mode) ||

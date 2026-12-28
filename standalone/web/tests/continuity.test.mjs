@@ -213,3 +213,29 @@ test('뷰포트에서 벗어난 단계의 작업 좌표는 읽지 않고 경계�
   box.getBoundingClientRect = () => ({ top: 1, bottom: 321 })
   assert.equal(recalledJob(proc), '37-first')
 })
+
+test('자유 배치는 보이는 순서 대신 선택한 작업으로 전환하며 삭제한 작업은 열지 않는다', (t) => {
+  const proc = {
+    id: 'p',
+    version: 2,
+    byId: new Set(['a', 'b', 'c']),
+    jobs: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+  }
+  const before = globalThis.document
+  let selected = 'c'
+  const surface = {
+    classList: { contains: (key) => key === 'free100' },
+    querySelector: () => selected && { dataset: { target: selected } },
+    querySelectorAll: () => assert.fail('자유 배치의 순서를 화면 위치로 유추하면 안 됩니다.'),
+  }
+  globalThis.document = { querySelector: () => surface }
+  t.after(() => {
+    if (before) globalThis.document = before
+    else delete globalThis.document
+  })
+  assert.equal(recalledJob(proc, { id: 'b' }), 'c')
+  selected = 'removed'
+  assert.equal(recalledJob(proc, { id: 'b' }), 'b')
+  selected = null
+  assert.equal(recalledJob(proc, { id: 'removed' }), 'a')
+})

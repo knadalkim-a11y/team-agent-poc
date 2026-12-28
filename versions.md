@@ -1,5 +1,7 @@
 # 버전 및 환경 기준
 
+2026-12-28 [100번 그래프 편집](standalone/README.md#workflow-100)은 React 19.2.4와 @xyflow/react 12.12.1을 [잠금 파일](standalone/web/package-lock.json)에 고정한다. [업무 앱 ZIP](standalone/scripts/package.py)에 React Flow와 포함된 의존 패키지의 라이선스를 넣는다. 서버의 XLSX·CSV 처리는 기존 Python 표준 라이브러리만 사용한다. Windows 설치 계열과 데이터 위치는 기존 71번을 유지한다.
+
 [사내 71번 프로그램](standalone/README.md#windows-workflow)은 Windows CPython 3.11 x64에서 빌드한 전용 의존 파일과 React 배포본을 사용한다. Windows 2022 전체 배포 작업에서 Node.js 22.16.0과 고정된 의존성을 사용한다. 실행은 기존 등록 Python에서 독립 모드로 진행하고 기존 패키지 설치 상태는 유지한다. 관리 PC의 기존 IPv4와 포트로 전환할 때는 같은 주소에 71번만 기동한다. 사설 대역 밖에서는 [사내망 전용 등록 주소](standalone/README.md#사내망-범위-확인) 조건을 적용한다.
 
 2026-12-21 [첫 등록](standalone/README.md#built-in-training)은 기존 71번 의존성과 포트 구성을 유지한다. 서버를 시작할 때 업무 SQLite에 `work_catalog_installations` 이력과 절차·도구의 첫 판을 함께 저장한다. 첫 시작 전 백업과 [검증 범위](evals/standalone-71-20261220.md#workspace-starters)를 확인한다.

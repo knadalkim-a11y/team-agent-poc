@@ -169,11 +169,11 @@ function Intent({ task, no, change, hints, openApi }) {
     </div>
   )
 }
-export function TaskStart({ system, systems, apis, onReady, locks, back, advanced }) {
+export function TaskStart({ system, initial, systems, apis, onReady, locks, back, advanced }) {
   const [draft, setScratch] = useState(() => ({
-    name: '',
+    name: initial?.name || '',
     system,
-    axis: 'ops',
+    axis: initial?.category || 'ops',
     stages: [stage('', [blankTask()])],
   }))
   const [error, setError] = useState('')
@@ -277,7 +277,9 @@ export function TaskStart({ system, systems, apis, onReady, locks, back, advance
           <div className="author-main">
             <section className="author-heading">
               <h2>평소에 하는 순서대로 적어 보세요</h2>
-              <p>작업 이름을 적으면 필요한 결과와 담당자 확인을 선택할 수 있어요.</p>
+              <p>
+                작업만 적어도 돼요. 입력한 순서대로 연결되고, 캔버스에서 분기와 합류를 추가할 수 있어요.
+              </p>
             </section>
             <div className="start-meta">
               <label>
@@ -319,7 +321,7 @@ export function TaskStart({ system, systems, apis, onReady, locks, back, advance
               </label>
             </div>
             <div className="spread start-sub">
-              <h3>단계와 작업</h3>
+              <h3>작업 목록 · 단계는 선택</h3>
               <Btn icon={ClipboardList} className="flat tinted" onClick={() => setPaste(!paste)}>
                 {paste ? '직접 작성' : '여러 작업 붙여넣기'}
               </Btn>

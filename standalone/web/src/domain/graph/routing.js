@@ -22,6 +22,9 @@ export const jobName = (p, k, short = false) => {
 }
 export const canRoute = (def, jobs) =>
   def.job_order === 'sequential' &&
+  // The task canvas cannot render an unfinished stage with no cards. Leave
+  // these drafts in the structured editor so even their guidance survives.
+  !Object.values(def.nodes || {}).some((n) => n.type === 't' && !n.children?.length) &&
   jobs.every(
     ({ node }) =>
       !node.api_binding &&
@@ -35,6 +38,8 @@ export function project(flow, ops) {
     key: node.id,
     name: node.name,
     deps: node.deps,
+    group100: node.group100,
+    loose100: node.loose100,
     steps: [],
   }))
   const stageNumber = new Map(stages.map((stage, index) => [stage.key, index + 1]))
@@ -69,6 +74,7 @@ export function project(flow, ops) {
     }
   })
   const p = {
+    canvas100: flow.canvas100,
     title: flow.root?.name || '',
     steps,
     ops,
@@ -176,7 +182,7 @@ export const policy = (p, k) => {
   return {
     mode: following(p, k) ? 'next' : 'end',
     next: following(p, k),
-    empty: STOP,
+    empty: p.canvas100 && !j?.node.route && j?.calls.length ? following(p, k) : STOP,
     fail: STOP,
     otherwise: STOP,
     rules: [],
@@ -335,7 +341,23 @@ export function conditionLabel(r, p, k) {
     (valueText(r.value) || '값 입력')
   )
 }
-export function stepsOut(p, k) {
+// A single verdict destination no longer needs a decision, but it is not
+// permission to change the chosen API or either independent recovery path.
+export function joinedVerdictRoute(route) {
+  const to = route.otherwise
+  return {
+    mode: 'next',
+    next: to,
+    empty: route.emptyMode === 'jump' ? route.empty : to,
+    fail: route.fail || '',
+    connection_id: route.connection_id,
+    ...(route.emptyMode === 'valid' ? { emptyMode: 'valid' } : {}),
+  }
+}
+
+// The editor can split an implicit sequence's outcomes. Until the author
+// actually edits the connection it stays one sequential step for execution.
+export function stepsOut(p, k, editImplicit = false) {
   const job = jobOf(p, k)
   if (p.published) return job?.exits || []
   const s = policy(p, k)
@@ -362,7 +384,7 @@ export function stepsOut(p, k) {
         : []),
       ...(job.type === 'api' ? [{ id: 'fail', kind: 'fail', to: s.fail, text: '호출 실패' }] : []),
     ]
-  if (!job.node.route || job.type === 'manual')
+  if ((!job.node.route && !editImplicit) || job.type === 'manual')
     return [{ id: 'ok', kind: 'ok', to: s.next, text: job.type === 'manual' ? '확인 완료' : '성공' }]
   const ok =
     s.mode === 'next'
