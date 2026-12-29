@@ -1,0 +1,410 @@
+"""109 · Real HTTP to a throwaway provider. No tokens or responses in the tool contract."""
+
+import json
+import os
+import secrets
+import subprocess
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from ees.app import create_app
+from ees.credentials import Vault, protect
+from ees.engine import api_http
+from ees.engine.api_catalog import normalize
+from ees.engine.authoring import WorkflowError
+from ees.install import install
+from ees.storage import WORK, transaction
+
+from .test_accounts import EMAIL, HEADERS, HOST, activate, add_user, client_for, send, sign_in
+
+ALLOW = Path(__file__).resolve().parents[2] / "scripts/ees_allow_api.py"
+
+
+def grant(data, url, emails="", intent="READ", scope="service", revoke=False, method="POST"):
+    return subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-X",
+            "utf8",
+            str(ALLOW),
+            "--data",
+            str(data),
+            "--scope",
+            scope,
+            "--method",
+            method,
+            *(["--revoke"] if revoke else []),
+        ],
+        input=url
+        + "\n"
+        + ("REVOKE\n" if revoke else emails + "\n" + (intent + "\n" if method == "POST" else "") + "YES\n"),
+        encoding="utf-8",
+        capture_output=True,
+        timeout=25,
+    )
+
+
+@pytest.fixture
+def gateway109():
+    state = SimpleNamespace(
+        secret=secrets.token_urlsafe(30), proof=secrets.token_urlsafe(22), hits=[], reverse=False, partial=False
+    )
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            auth = self.headers.get("Authorization", "")
+            proof = self.headers.get("X-User-Proof", "")
+            ok = self.path == "/api/queries/assets/run" and auth == "Bearer " + state.secret
+            state.hits.append((ok, proof == state.proof, self.headers["Content-Type"], body))
+            keys = ["machine", "section", "label", "level", "line", "active"]
+            rows = [[v, "온도", "기계", 3, "북", True] for v in body["params"]["ids"].split(",")]
+            if state.reverse:
+                keys = keys[::-1]
+                rows = [r[::-1] for r in rows]
+            raw = json.dumps(
+                dict(
+                    columns=keys,
+                    rows=rows,
+                    rowCount=len(rows),
+                    truncated=state.partial,
+                    echo=auth,
+                    details=auth.removeprefix("Bearer "),
+                    proof=proof,
+                ),
+                ensure_ascii=False,
+            ).encode()
+            self.send_response(200 if ok else 401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
+        thread = Thread(target=http.serve_forever, daemon=True)
+        thread.start()
+        state.url = f"http://127.0.0.1:{http.server_port}/api/queries/assets/run"
+        try:
+            yield state
+        finally:
+            http.shutdown()
+            thread.join(timeout=3)
+
+
+def contract(service, url):
+    return dict(
+        name="조회",
+        purpose="검사",
+        method="POST",
+        read_only_post=True,
+        http101=True,
+        url=url,
+        service_id=service,
+        inputs=[
+            dict(
+                name="params_ids",
+                wire_name="params.ids",
+                label="설비 ID",
+                type="string",
+                required=True,
+                **{"in": "body"},
+            )
+        ],
+        request_settings=dict(
+            timeout=75,
+            body={
+                "dbId": "TEST",
+                "params": {},
+                "columns": ["machine", "line"],
+                "timeoutSeconds": 60,
+                "limit": 100,
+            },
+        ),
+        fields=[],
+        auth_requirements=[[{"header": "Authorization", "scheme": "bearer"}]],
+    )
+
+
+@pytest.mark.anyio
+async def test_operator_grant_enroll_probe_version_dispatch_rotation_and_revocation(tmp_path, gateway109):
+    g = gateway109
+    root = tmp_path / "data"
+    pwd = secrets.token_urlsafe()
+    install(root, EMAIL, pwd)
+    app = create_app(root, HOST)
+    async with client_for(app) as c, client_for(app) as staff:
+        await sign_in(c, EMAIL, pwd)
+        await activate(staff, await add_user(c))
+        assert (await c.get("/api/connections")).json()["routes"] == []
+        assert grant(root, g.url).returncode == 0
+        assert grant(root, g.url).returncode == 0
+        (entry,) = (await c.get("/api/connections")).json()["routes"]
+        assert entry["read"] and not entry["ready"]
+        sid = entry["id"]
+        assert (await staff.get("/api/connections")).json()["routes"] == []
+        api = contract(sid, g.url)
+        args = {"params_ids": "S3,S6"}
+        await send(c, "api_probe", api=api, discover=True, arguments=args, status=400)
+        cfg = dict(id=sid, scheme="bearer", name="사내 조회", token=g.secret)
+        assert (await staff.post("/api/connections", json=cfg)).status_code == 403
+        assert (await c.post("/api/connections", json=cfg)).status_code == 400
+        assert not g.hits
+        cfg["approve_http"] = True
+        r = await c.post("/api/connections", json={**cfg, "token": "incorrect"})
+        assert r.status_code == 200 and "incorrect" not in r.text
+        failed = await send(c, "api_probe", api=api, arguments=args, discover=True, status=400)
+        assert failed["result"]["http_status"] == 401 and len(g.hits) == 1
+        assert "연결 관리" in failed["error"]["message"] and "서비스 토큰" in failed["error"]["message"]
+        cfg.update(token="Bearer " + g.secret, userProof=g.proof, revision=r.json()["route"]["revision"])
+        ok = await c.post("/api/connections", json=cfg)
+        assert ok.status_code == 200 and g.secret not in ok.text and g.proof not in ok.text
+        assert (await c.post("/api/connections", json=cfg)).status_code == 409
+        for change in (
+            dict(url=g.url + "/other"),
+            dict(url=g.url.replace("127.0.0.1", "localhost")),
+            dict(read_only_post=False),
+        ):
+            await send(c, "api_probe", api={**api, **change}, arguments=args, status=403)
+        assert len(g.hits) == 1
+        result = await send(c, "api_probe", api=api, arguments=args, discover=True)
+        assert g.secret not in str(result) and g.proof not in str(result)
+        observed = result["result"]["observed"]
+        assert observed["rowCount"] == 2 and observed["echo"] == "[가림]"
+        assert g.hits[-1] == (
+            True,
+            True,
+            "application/json",
+            {**api["request_settings"]["body"], "params": {"ids": "S3,S6"}},
+        )
+        api.update(result_path="$[]", fields=[dict(path="$[].machine", label="이름", type="string")])
+        api["request_settings"]["matrix"] = True
+        item = (await send(c, "api_save", api=api))["api"]
+        assert "S3,S6" not in str(item) and not item["example"]
+        assert len(g.hits) == 2
+        live = dict(
+            api_id=item["id"],
+            expected_revision=1,
+            version=1,
+            arguments={"params_ids": "S8,S9,S0"},
+            transient=True,
+        )
+        g.reverse = True
+        answer = (await send(c, "api_test", **live))["result"]
+        assert [row["row"]["$[].machine"] for row in answer["items"]] == ["S8", "S9", "S0"]
+        assert g.hits[-1][3]["params"]["ids"] == "S8,S9,S0"
+        for path in ("/api/catalog", "/api/graph", "/api/connections", "/api/admin"):
+            raw = (await c.get(path)).text
+            assert g.secret not in raw and g.proof not in raw
+        with transaction(root / WORK) as db:
+            text = "\n".join(db.iterdump())
+            assert not any(v in text for v in (g.secret, g.proof, "S3,S6", "S8,S9", "incorrect"))
+        assert all(
+            g.secret.encode() not in f.read_bytes() and g.proof.encode() not in f.read_bytes()
+            for f in root.rglob("*")
+            if f.is_file()
+        )
+        assert grant(root, g.url, revoke=True).returncode == 0
+        await send(c, "api_test", **live, status=403)
+        assert len(g.hits) == 3
+
+
+@pytest.mark.anyio
+async def test_remote_plain_http_cannot_enroll(tmp_path):
+    root = tmp_path / "data"
+    pwd = secrets.token_urlsafe()
+    install(root, EMAIL, pwd)
+    host = "http://192.168.7.6:8080"
+    app = create_app(root, host, team=True)
+    for source, allowed in [("192.168.7.5", False), ("192.168.7.6", True)]:
+        async with httpx.AsyncClient(
+            base_url=host, headers=HEADERS, transport=httpx.ASGITransport(app=app, client=(source, 4321))
+        ) as c:
+            await sign_in(c, EMAIL, pwd)
+            assert (await c.get("/api/connections")).json()["local"] is allowed
+            if not allowed:
+                result = await c.post(
+                    "/api/connections", json={"token": "not-sent"}, headers={"X-Forwarded-For": "192.168.7.6"}
+                )
+                assert result.status_code == 403 and "not-sent" not in result.text
+
+
+def test_personal_scope_and_service_switch(tmp_path):
+    root = tmp_path / "data"
+    pwd = secrets.token_urlsafe()
+    install(root, EMAIL, pwd)
+    assert grant(root, "https://service.example.test/path", scope="personal", method="GET").returncode == 0
+    vault = Vault(root)
+    (entry,) = vault.routes().values()
+    first = entry["actor_ids"][0]
+    entry["actor_ids"].append("second")
+    key = secrets.token_urlsafe(18)
+    actor = dict(id=first, role="user")
+    public = vault.enroll(actor, dict(id=entry.sid, name="개인", scheme="basic", account=EMAIL, token=key))
+    assert key not in str(public)
+    header, masks = entry.auth(first)
+    assert header["Authorization"].startswith("Basic ") and key in masks
+    with pytest.raises(WorkflowError):
+        entry.auth("second")
+    assert entry.public(dict(id="second", role="user"))["ready"] is False
+    # An undecryptable value should never be reused in another installation.
+    if os.name == "nt":
+        assert Vault(root).routes()[entry.sid].auth(first)[0] == header
+        with pytest.raises(OSError):
+            protect(protect(b"example", b"one"), b"two", decrypt=True)
+    else:
+        assert not Vault(root).routes()[entry.sid].public(actor)["ready"]
+    assert not vault.enroll(actor, dict(id=entry.sid, revision=public["revision"], remove=True))["ready"]
+
+
+def test_untrusted_constants_and_matrix():
+    form = contract("srv", "https://service.example.test/a")
+    for bad in (
+        {"timeout": 91},
+        {"timeout": True},
+        {"body": {"authorization": "hidden"}},
+        {"body": {"params": {"ids": ""}}},
+        {"body": {"nested": [{"k": "Bearer example-key"}]}},
+        {"extra": [{"key": "X-User-Proof", "value": "stripped"}]},
+        {"extra": [{"key": "Content-Type", "value": "text/plain"}]},
+        {"extra": [{"key": "Host", "value": "redirect.test"}]},
+        {"extra": [{"key": "X-Foo", "value": "line\nend"}]},
+    ):
+        with pytest.raises(WorkflowError):
+            normalize({**form, "request_settings": bad}, "srv")
+    for bad in (
+        {"columns": ["x", "x"], "rows": [[1, 2]]},
+        {"columns": ["x"], "rows": [[]]},
+        {"columns": ["secret"], "rows": [[3]]},
+        {"columns": ["x"], "rows": [[3]], "rowCount": 3},
+    ):
+        with pytest.raises(WorkflowError):
+            api_http._matrix_rows(bad, ())
+
+
+@pytest.mark.anyio
+async def test_service_token_only_sends_the_callers_proof_and_a_rotation_invalidates_it(tmp_path, gateway109):
+    root = tmp_path / "users"
+    password = secrets.token_urlsafe()
+    install(root, EMAIL, password)
+    app = create_app(root, HOST)
+    g = gateway109
+    async with client_for(app) as admin, client_for(app) as staff:
+        await sign_in(admin, EMAIL, password)
+        invitation = await add_user(admin)
+        await activate(staff, invitation)
+        from .test_accounts import MEMBER
+
+        emails = f"{EMAIL},{MEMBER}"
+        assert grant(root, g.url, emails).returncode == 0
+        (route,) = (await admin.get("/api/connections")).json()["routes"]
+        sid = route["id"]
+        spec = dict(id=sid, name="공용", scheme="bearer", token=g.secret, approve_http=True)
+        assert (await staff.post("/api/connections", json=spec)).status_code == 403
+        response = await admin.post("/api/connections", json=spec)
+        assert response.status_code == 200
+        (member,) = (await staff.get("/api/connections")).json()["routes"]
+        assert member["ready"] and not member["can_edit"] and not member["proof"]
+        proof = dict(id=sid, proof_only=True, revision=member["revision"], approve_http=True, userProof=g.proof)
+        response = await staff.post("/api/connections", json=proof)
+        assert response.status_code == 200 and response.json()["route"]["proof"]
+        assert g.proof not in response.text
+        assert not (await admin.get("/api/connections")).json()["routes"][0]["proof"]
+        assert not g.hits
+        # A staff member's optional identity must not follow the shared credential.
+        probe = dict(api=contract(sid, g.url), arguments={"params_ids": "E1"}, discover=True)
+        reply = await send(admin, "api_probe", **probe)
+        assert reply["result"]["http_status"] == 200 and g.hits[-1][:2] == (True, False)
+        assert reply["result"]["observed"]["proof"] == ""
+        spec.update(revision=member["revision"], token=secrets.token_hex(12))
+        assert (await admin.post("/api/connections", json=spec)).status_code == 200
+        assert not (await staff.get("/api/connections")).json()["routes"][0]["proof"]
+        assert (await staff.post("/api/connections", json=proof)).status_code == 409
+        assert grant(root, g.url, "unknown@example.test").returncode != 0
+        assert len(g.hits) == 1
+
+
+@pytest.mark.anyio
+async def test_http_write_never_dispatched_for_a_registration_trial(tmp_path, gateway109):
+    g = gateway109
+    password = secrets.token_urlsafe()
+    root = tmp_path / "write"
+    install(root, EMAIL, password)
+    assert grant(root, g.url, intent="WRITE").returncode == 0
+    app = create_app(root, HOST)
+    async with client_for(app) as c:
+        await sign_in(c, EMAIL, password)
+        route = (await c.get("/api/connections")).json()["routes"][0]
+        cfg = dict(id=route["id"], name="업무 변경", scheme="bearer", token=g.secret, approve_http=True)
+        assert (await c.post("/api/connections", json=cfg)).status_code == 200
+        api = contract(route["id"], g.url)
+        args = {"params_ids": "X"}
+        await send(c, "api_probe", api=api, discover=True, arguments=args, status=403)
+        api["read_only_post"] = False
+        first = await send(c, "api_probe", api=api, discover=False, arguments=args)
+        assert first["result"]["preview"] is True and g.secret not in str(first)
+        assert not g.hits
+
+
+def test_exact_managed_service_and_template_required_even_if_a_legacy_origin_matches(tmp_path, monkeypatch):
+    from ees import credentials
+
+    root = tmp_path / "mixed"
+    password = secrets.token_urlsafe()
+    install(root, EMAIL, password)
+    target = "https://git.example.test/repos/{owner}/{repo}/issues"
+    assert grant(root, target, method="GET").returncode == 0
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({"other": {"base_url": "https://git.example.test"}}))
+    vault = Vault(root)
+    ctx = credentials.current.set(vault)
+    try:
+        (entry,) = vault.routes().values()
+        user = entry["actor_ids"][0]
+        actor = dict(id=user, role="admin")
+        key = secrets.token_hex(24)
+        payload = dict(id=entry.sid, name="Issues", scheme="apikey", token=key, header="X-Access-Key")
+        vault.enroll(actor, payload)
+        raw = dict(
+            name="Issues",
+            purpose="List issues",
+            method="GET",
+            url=target + "?state=open&page={page}",
+            http101=True,
+            inputs=[
+                {"name": k, "in": "path" if k != "page" else "query", "required": True, "type": "string"}
+                for k in ["owner", "repo", "page"]
+            ],
+            auth_requirements=[[{"header": "X-Access-Key", "scheme": "apiKey"}]],
+            request_settings={"extra": [{"key": "Accept", "value": "application/vnd.github+json"}]},
+            fields=[],
+        )
+        op = normalize(raw, entry.sid)
+        args = {"owner": "example", "repo": "workflow", "page": "2"}
+        outbound = api_http.prepare_request(op, args, actor)
+        assert outbound[2] == "/repos/example/workflow/issues?state=open&page=2"
+        assert outbound[3]["X-Access-Key"] == key and outbound[3]["Accept"] == "application/vnd.github+json"
+        for value in ["../other", "x%2fadmin", "/", ".."]:
+            with pytest.raises(WorkflowError):
+                api_http.prepare_request(op, {**args, "owner": value}, actor)
+        with pytest.raises(WorkflowError):
+            api_http.prepare_request({**op, "url": target + "/other"}, args, actor)
+        with pytest.raises(WorkflowError):
+            api_http.prepare_request({**op, "service_id": "unknown"}, args, actor)
+        with pytest.raises(WorkflowError):
+            api_http.prepare_request(op, args, dict(id="unapproved", role="admin"))
+        assert grant(root, target, method="GET", revoke=True).returncode == 0
+        # Even an older OpenAPI tool without request_settings must not match another service.
+        with pytest.raises(WorkflowError):
+            api_http.prepare_request({k: v for k, v in op.items() if k != "request_settings"}, args, actor)
+    finally:
+        credentials.current.reset(ctx)

@@ -18,6 +18,7 @@ MODULES = (
     "accounts",
     "app",
     "criteria",
+    "credentials",
     "install",
     "lan",
     "models",

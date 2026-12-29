@@ -14,9 +14,9 @@
 
 ## 다음 하나
 
-**[107번 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107)의 사내 적용과 플랫폼에서 내보낸 비식별 명세 한 건을 확인한다.** [배포 요청](../.github/ees-release.txt)과 같은 main 커밋의 전체 검사와 두 배포 파일을 확인한 뒤 [기존 주소에 갱신](../standalone/README.md#windows-workflow)한다. `edition=71`은 설치 계열이다. 적용한 커밋, 백업, 로그인과 진행 회차를 확인한다.
+**[109번 HTTP 도구 등록](../standalone/README.md#http-109)으로 사내 조회 POST를 확인한다.** 운영 PC에서 승인한 주소와 계정으로 서비스 토큰을 등록한다. 플랫폼 요청 예시로 시험한 뒤 작업에서 입력을 바꿔 재실행한다. 사내 적용 여부와 실제 응답은 미확인이다.
 
-[107번 로컬 검증](../evals/standalone-openapi-20261229.md)은 합성 자료 기준이다. 명세의 필수 입력과 인증 방식, 시험 응답이 플랫폼과 일치하는지 확인한다. [105번 작업 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다. 새 절차의 작업에 새 도구를 연결하고 분기와 담당자 확인에 결과를 쓸 수 있는지 살핀다.
+[109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
 <a id="delivery-plan"></a>
 
@@ -25,7 +25,7 @@
 | 개발 우선순위 | 집중할 업무 | 현재 상태 |
 |---|---|---|
 | 1. 워크플로우 등록 | 단계와 작업, 필요한 결과, 직접 확인과 게시 | [S105-01~07](../evals/scenarios.md#standalone-105) 처음부터 직접 구성 · [S100-01~07](../evals/scenarios.md#standalone-100) 작업 자유 배치와 경로·단계 구성 · [S86-01~02](../evals/scenarios.md#standalone-86) 입력·결과와 다음 경로를 그래프에서 편집 |
-| 2. 도구 등록 및 사용 | 허용 서비스, OpenAPI·직접 설정, 시험 응답과 결과 선택 | [S107-01~07](../evals/scenarios.md#standalone-openapi-107) 플랫폼 명세와 시험값 · [S91-06~07](../evals/scenarios.md#standalone-91) 보낼 값과 응답, 사용 위치 및 연결 · [파일 전송 확인](../evals/scenarios.md#standalone-78) |
+| 2. 도구 등록 및 사용 | 허용 서비스, OpenAPI·직접 설정, 시험 응답과 결과 선택 | [S109-01~06](../evals/scenarios.md#standalone-http109) 직접 등록과 인증 · [S107-01~08](../evals/scenarios.md#standalone-openapi-107) 플랫폼 명세와 시험값 · [S91-06~07](../evals/scenarios.md#standalone-91) 보낼 값과 응답, 사용 위치 및 연결 · [파일 전송 확인](../evals/scenarios.md#standalone-78) |
 | 3. 도구 연결 및 테스트 | 선별, 입력 조합·행별 조회, 작업별 판정과 실행 근거 | [S91-01~05](../evals/scenarios.md#standalone-91) 전체 수행과 전달된 행 추적 · [S96-01~10](../evals/scenarios.md#standalone-96) 시험 결과를 고정한 [변경 전후 비교](specs/workflow-knowledge.md#workflow-simulation)까지 로컬 확인 |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
@@ -40,6 +40,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
+| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 통합 시안 지정 | [서비스·개인별 인증과 JSON 시험](specs/workflow-knowledge.md#http-109) | [검사 기록](../evals/standalone-http109-20261229.md) · 사내 미확인 |
 | [HTTP 도구 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107) | 107번 붙여넣기·파일 열기 지정 | [가져오기와 수행](specs/workflow-knowledge.md#openapi-107) | [로컬 검증](../evals/standalone-openapi-20261229.md) · 사내 미확인 |
 | [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [105번 지정본](mockups/ees-work/unified-20261216/README.md#workspace-105) | [GSOP·HTTP 도구·확인 근거](specs/workflow-knowledge.md#graph-105) · [검증 기준](specs/workflow-knowledge.md#workflow-simulation) | [구현 대조·보존](../evals/standalone-105-20261229.md) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
@@ -100,7 +101,7 @@
 
 ## 최근 점검
 
-2026-12-29 [105번 신규 작성과 업무 인계](../evals/standalone-105-20261229.md)를 로컬에서 점검했다. 이전 main의 합성 업무 32개 테이블과 계정 관련 4개 테이블을 대조하고 진행 중인 회차를 완료했다. 사내 적용은 별도 확인한다. 이전 근거는 [100번](../evals/standalone-100-20261228.md) · [96번 구조](../evals/standalone-96-structure-20261227.md#workspace-96-structure) · [96번 성능](../evals/standalone-96-performance-20261227.md#workspace-96-performance) · [96번 화면](../evals/standalone-96-20261226.md#workspace-96) · [91번 입출력](../evals/standalone-91-20261224.md#workspace-91) · [86번 인계](../evals/standalone-86-20261223.md#workspace-86) · [81번 편집](../evals/standalone-81-20261222.md) · [78번 분기·파일](../evals/standalone-78-20261222.md) · [76번 API](../evals/standalone-76-20261221.md) · [71번 등록](../evals/standalone-71-20261220.md#workspace-starters)과 [게시](../evals/standalone-71-20261220.md#procedure-flow) · [63번 이관·복구](../evals/standalone-63-20261217.md)에 있다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)과 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)는 합성 시험이다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
+2026-12-29 [107번 명세 등록과 HTTP·HTTPS 인증](../evals/standalone-openapi-20261229.md#credentials)을 가상 서비스로 검증했다. 이전 근거는 [105번 신규 작성과 업무 인계](../evals/standalone-105-20261229.md) · [100번](../evals/standalone-100-20261228.md) · [96번 구조](../evals/standalone-96-structure-20261227.md#workspace-96-structure) · [96번 성능](../evals/standalone-96-performance-20261227.md#workspace-96-performance) · [96번 화면](../evals/standalone-96-20261226.md#workspace-96) · [91번 입출력](../evals/standalone-91-20261224.md#workspace-91) · [86번 인계](../evals/standalone-86-20261223.md#workspace-86) · [81번 편집](../evals/standalone-81-20261222.md) · [78번 분기·파일](../evals/standalone-78-20261222.md) · [76번 API](../evals/standalone-76-20261221.md) · [71번 등록](../evals/standalone-71-20261220.md#workspace-starters)과 [게시](../evals/standalone-71-20261220.md#procedure-flow) · [63번 이관·복구](../evals/standalone-63-20261217.md)에 있다. [배포 중단](../evals/standalone-71-20261220.md#workflow-process-mismatch)과 [등록 앱 자동 복구](../evals/standalone-71-20261220.md#workflow-auto-recovery)는 합성 시험이다. 현장 원인과 복구 여부, 실서비스 호출은 미확인이다.
 
 ## 목표별 구현 현황
 

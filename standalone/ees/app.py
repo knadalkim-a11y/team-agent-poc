@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import criteria, signup, starters, training
+from . import credentials, criteria, signup, starters, training
 from .accounts import SESSION_SECONDS, AccountError, csrf
 from .engine import attachments
 from .engine.authoring import WorkflowError
@@ -235,6 +235,7 @@ def create_app(
         title="EES Work", docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(validate_body)]
     )
     app.state.work = work
+    vault = credentials.Vault(data)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -271,7 +272,11 @@ def create_app(
                     csrf(token).encode(), request.headers.get("x-ees-csrf", "").encode()
                 ):
                     return _error("session_changed", "다른 창에서 로그인 정보가 변경되었습니다.", 401)
-        response = await call_next(request)
+        context = credentials.current.set(vault)
+        try:
+            response = await call_next(request)
+        finally:
+            credentials.current.reset(context)
         response.headers.update(
             {
                 "Cache-Control": "public, max-age=31536000, immutable"
@@ -455,6 +460,37 @@ def create_app(
     @app.post("/api/criteria")
     async def change_criterion(body: criteria.Change, user=Depends(current)):
         return await criteria.change(work, user, body)
+
+    def local_enrollment(request):
+        # The managed listener has one exact host and disables proxy headers.
+        # An EES login from another PC over plaintext must not submit credentials.
+        return secure or (
+            request.client is not None
+            and (
+                request.client.host in ("127.0.0.1", "::1")
+                or team
+                and request.client.host == urlsplit(origin).hostname
+            )
+        )
+
+    @app.get("/api/connections")
+    def connections(request: Request, user=Depends(current)):
+        return {
+            "local": local_enrollment(request),
+            "persistent": vault.persistent,
+            "routes": [
+                route.public(user) for route in vault.routes().values() if user["id"] in route["actor_ids"]
+            ],
+        }
+
+    @app.post("/api/connections")
+    def enroll(request: Request, body: dict, user=Depends(current)):
+        if not local_enrollment(request):
+            raise WorkflowError(
+                "api_credential_denied", "토큰은 서버를 실행하는 PC에서 등록하거나 HTTPS로 접속하세요."
+            )
+        # This separate channel has no retry fingerprints, request receipts or command audit bodies.
+        return {"route": vault.enroll(user, body)}
 
     @app.get("/api/catalog")
     async def catalog(user=Depends(current)):

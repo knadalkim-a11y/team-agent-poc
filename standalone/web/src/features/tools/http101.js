@@ -317,8 +317,9 @@ export function valueError101(p, value, op) {
 }
 export function request101(op, values = {}, safe = false) {
   let url = definition101(op)
-  let body = {}
-  const headers = {},
+  const settings = op.request_settings
+  let body = settings && Object.hasOwn(settings, 'body') ? structuredClone(settings.body) : {}
+  const headers = Object.fromEntries((settings?.extra || []).map(({ key, value }) => [key, value])),
     args = {},
     query = new URLSearchParams()
   for (const p of op.inputs || []) {
@@ -358,9 +359,16 @@ export function request101(op, values = {}, safe = false) {
       }
       if (target) target[parts.at(-1)] = val
     } else if (p.in === 'header') headers[k] = structured101(p) ? wireValue(val) : val
-    else for (const item of Array.isArray(val) ? val : [val]) query.append(k, wireValue(item))
+    else if (settings && url.includes('{' + k + '}')) {
+      url = url.replaceAll('{' + k + '}', encodeURIComponent(wireValue(val)))
+    } else for (const item of Array.isArray(val) ? val : [val]) query.append(k, wireValue(item))
   }
-  return { url: url + (query.size ? '?' + query.toString() : ''), body, headers, args }
+  return {
+    url: url + (query.size ? (url.includes('?') ? '&' : '?') + query.toString() : ''),
+    body,
+    headers,
+    args,
+  }
 }
 export function parseJson101(text, request = false) {
   if (!text?.trim()) throw Error('가상의 JSON 예시를 붙여 넣어 주세요.')

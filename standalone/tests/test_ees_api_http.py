@@ -84,6 +84,51 @@ class ApiHttpTests(unittest.IsolatedAsyncioTestCase):
                     await http.invoke_http(operation, {**self.args, "custom": "POST"}, self.actor)
             call.assert_not_called()
 
+    async def test_http_requires_an_explicit_service_actor_and_exact_method_and_template(self):
+        self.base = "http://service.test:8095/api"
+        self.config.update(base_url=self.base + "/", http_credential_routes=["GET /rows/{id}", "GET /spec"])
+        self.op["url"] = self.base + "/rows/{id}?fixed=yes&range={period}"
+        self.install_config()
+        origin, method, path, headers, _, _ = http.prepare_request(self.op, self.args, self.actor)
+        self.assertEqual(origin, ("http", "service.test", 8095))
+        self.assertEqual(method, "GET")
+        self.assertEqual(path, "/api/rows/%EC%97%B4%20A?fixed=yes&range=a+b&range=b%2Fc")
+        self.assertEqual(headers["Authorization"], "Bearer actual-secret")
+        with patch.object(http, "_exchange") as call:
+            for changes in (
+                {"method": "POST"},
+                {"service_id": "unconfigured"},
+                {"url": self.base + "/rows/{id}/child"},
+                {"url": self.base + "/Rows/{id}"},
+                {"url": self.base + "/rows/{other}"},
+                {"url": self.base + "/rows/%2e%2e/spec"},
+                {"url": self.op["url"].replace("8095", "8096")},
+                {"url": self.op["url"].replace("service.test", "other.test")},
+                {"url": self.op["url"].replace("http:", "https:")},
+            ):
+                with self.subTest(changes=changes), self.assertRaises(http.WorkflowError):
+                    await http.invoke_http({**self.op, **changes}, self.args, self.actor)
+            with self.assertRaises(http.WorkflowError):
+                await http.fetch_spec(self.base + "/spec", service_id="svc", actor=self.actor)
+            for value in ("../spec", "..", "nested/path", "a%2Fb", "abc#fragment"):
+                with self.subTest(value=value), self.assertRaises(http.WorkflowError):
+                    await http.invoke_http(self.op, {"key": value}, self.actor)
+            baseline = self.config
+            for config in (
+                {"actor_ids": None},
+                {"actor_ids": ["other"]},
+                {"http_credential_routes": True},
+                {"http_credential_routes": "GET /rows/{id}"},
+                {"http_credential_routes": ["GET /*"]},
+                {"http_credential_routes": []},
+                {"user_credential_headers": {}, "credential_headers": {"X-API-Key": "TEST_SERVICE_TOKEN"}},
+            ):
+                with self.subTest(config=config), self.assertRaises(http.WorkflowError):
+                    self.config = {**baseline, **config}
+                    self.install_config()
+                    await http.invoke_http(self.op, self.args, self.actor)
+            call.assert_not_called()
+
     async def test_trial_preview_and_independent_mutation_status_and_effect(self):
         self.op.update(
             method="POST",

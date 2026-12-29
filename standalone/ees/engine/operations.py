@@ -306,17 +306,28 @@ class OperationsRuntime:
         with self.service._db() as db:
             if service != catalog._service(db, service_id):
                 fail("api_service_changed", "서비스가 바뀌었습니다. 다시 선택하세요.")
-        api_http.authorize_service(operation, actor)
-        return self._test_outcome(reply)
+        config = api_http.authorize_service(operation, actor)
+        return self._test_outcome(reply, token_scope=getattr(config, "scope", None))
 
     @staticmethod
-    def _test_outcome(result):
+    def _test_outcome(result, *, token_scope=None):
         if result["status"] in ("succeeded", "partial", "preview"):
             return {"ok": True, "result": result}
         status = result.get("http_status")
         message = "조회에 실패했습니다. 서비스와 조회 조건을 확인하세요."
-        if status in (401, 403):
+        if status == 401 and token_scope in ("personal", "service"):
+            kind = "서비스 토큰" if token_scope == "service" else "개인 토큰"
+            message = (
+                f"API에서 인증을 거부했습니다. 연결 관리에서 인증 방식과 {kind}을 확인한 뒤 다시 호출하세요."
+            )
+        elif status in (401, 403):
             message = "서버의 사용자 인증과 서비스 접근 권한을 확인하세요."
+        elif status in (400, 422):
+            message = "명세의 요청 예시와 조회 조건, 본문의 항목 이름과 자료형을 비교하세요."
+        elif status == 405:
+            message = "명세에 표시된 요청 방식과 주소를 확인하세요. GET과 POST는 서로 다른 요청입니다."
+        elif status == 415:
+            message = "API가 받는 본문 형식을 확인하세요. JSON 본문은 application/json으로 보냅니다."
         elif status == 404:
             message = "서비스에서 경로를 찾지 못했습니다. 허용 주소와 요청 경로를 확인하세요."
         if status:

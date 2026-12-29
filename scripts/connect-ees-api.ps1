@@ -5,6 +5,8 @@ param (
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_.-]{1,120}$')][string[]]$ActorId,
     [string[]]$FileReadPath = @(),
     [string[]]$ReadPostPath = @(),
+    [switch]$SharedCredential,
+    [string[]]$HttpCredentialRoute = @(),
     [switch]$SessionOnly
 )
 
@@ -66,21 +68,53 @@ if ($ReadPostPath.Count) {
     }
     $config.post_read_paths = $paths
 }
+function Read-WorkflowCredentialName([string]$Owner) {
+    $name = (Read-Host "Existing WORKFLOW_API_ environment variable NAME for $Owner (never the value)").Trim()
+    if ($name -cnotmatch '\AWORKFLOW_API_[A-Z0-9_]{1,80}\z' -or
+        -not [Environment]::GetEnvironmentVariable($name, 'Process')) {
+        throw 'Provide a pre-provisioned variable name, never the token.'
+    }
+    return $name
+}
+
 $header = (Read-Host 'Auth header name (Authorization or X-API-Key), or Enter if none. Never type a key').Trim()
+if (!$header -and ($SharedCredential -or $HttpCredentialRoute.Count)) {
+    throw 'The selected credential options require an authentication header.'
+}
 if ($header) {
-    if ($uri.Scheme -ne 'https' -or $header -notin @('Authorization', 'X-API-Key')) {
-        throw 'Use HTTPS and a supported header name.'
-    }
-    $refs = @{}
-    foreach ($user in $users) {
-        $name = (Read-Host "Existing WORKFLOW_API_ environment variable NAME for $user (never the value)").Trim()
-        if ($name -cnotmatch '^WORKFLOW_API_[A-Z0-9_]{1,80}$' -or
-            -not [Environment]::GetEnvironmentVariable($name, 'Process') -or $name -in $refs.Values.$header) {
-            throw 'Provide a distinct pre-provisioned variable name for each account.'
+    if ($header -notin @('Authorization', 'X-API-Key')) { throw 'Use a supported header name.' }
+    if ($uri.Scheme -eq 'http') {
+        if (!$HttpCredentialRoute.Count) {
+            throw 'HTTP exposes credentials in transit. Use HTTPS or authorize a specific -HttpCredentialRoute.'
         }
-        $refs[$user] = @{ $header = $name }
+        $routes = @()
+        foreach ($route in $HttpCredentialRoute) {
+            $method, $path = $route -split ' ', 2
+            if ($method -cnotin @('GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE') -or
+                !$path -or $path.Length -gt 2048 -or $path -match '/\.{1,2}(/|$)' -or $route -cin $routes -or
+                $path -cnotmatch '\A(?:/(?:[A-Za-z0-9_.~-]+|\{[A-Za-z0-9_.-]+\}))*/?\z') {
+                throw 'Use distinct HTTP routes such as GET /items/{id} or POST /search, without query strings.'
+            }
+            $routes += $route
+        }
+        Write-Warning 'HTTP sends credentials without encryption. Only use these routes on an approved network.'
+        $config.http_credential_routes = $routes
+    } elseif ($HttpCredentialRoute.Count) {
+        throw 'Do not specify HTTP credential routes for HTTPS services.'
     }
-    $config.user_credential_headers = $refs
+    if ($SharedCredential) {
+        $config.credential_headers = @{ $header = (Read-WorkflowCredentialName 'this service') }
+    } else {
+        $refs = @{}
+        foreach ($user in $users) {
+            $name = Read-WorkflowCredentialName $user
+            if ($name -in $refs.Values.$header) {
+                throw 'Provide a distinct pre-provisioned variable name for each account.'
+            }
+            $refs[$user] = @{ $header = $name }
+        }
+        $config.user_credential_headers = $refs
+    }
 }
 
 # Append one property without reserializing other owners' settings or changing their types.
