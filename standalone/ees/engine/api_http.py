@@ -605,8 +605,46 @@ async def invoke_analysis(operation, arguments, actor, files, outputs):
     return _project_response(operation, outputs, method, status, raw, secrets, {})
 
 
+def _trial_error(raw, secrets):
+    """Select a short public-facing explanation only for one-use administrator trials."""
+    if not raw or len(raw) > 16384:
+        return None
+    try:
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+
+    error = payload.get("error")
+    source = error if isinstance(error, dict) else payload
+    code = source.get("code", payload.get("code", ""))
+    message = source.get("message") or source.get("detail") or error
+    if not isinstance(message, str) or not 1 <= len(message) <= 240 or not message.strip():
+        return None
+    if not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{0,48}", code):
+        code = ""
+
+    # Don't let reflected credentials, markup, URLs, logs or encoded data reach the browser.
+    text = f"{code} {message}"
+    if (
+        not text.isprintable()
+        or contains_secret(text)
+        or _safe_output(text, secrets) != text
+        or SECRET_NAME.search(text)
+        or re.search(
+            r"[<>{}\\@]|://|%[0-9a-f]{2}|(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9_+/=-]{48,}"
+            r"|traceback|stacktrace|stack trace|\bbearer\b|비밀번호|인증키|토큰",
+            text,
+            re.I,
+        )
+    ):
+        return None
+    return {"code": code, "message": message.strip()}
+
+
 async def invoke_http(
-    operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None, discover=False
+    operation, arguments, actor, *, outputs=None, preview=False, correlation_id=None, discover=False, trial=False
 ):
     if attachments.file_field(operation):
         fail("file_confirmation_required", "작업에 원본 파일을 첨부하고 전송 대상을 확인하세요.")
@@ -672,7 +710,12 @@ async def invoke_http(
     status, raw = await asyncio.to_thread(
         _exchange, origin, method, path, headers, data, **({"timeout": timeout} if timeout else {})
     )
-    return _project_response(operation, outputs, method, status, raw, secrets, observation, discover=discover)
+    result = _project_response(operation, outputs, method, status, raw, secrets, observation, discover=discover)
+    if trial and 400 <= status < 600:
+        detail = _trial_error(raw, secrets)
+        if detail:
+            result["error"]["provider"] = detail
+    return result
 
 
 def _matrix_rows(parsed, secrets):

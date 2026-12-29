@@ -344,6 +344,10 @@ export default function Direct109(props) {
   const canSave =
     result && !result.unmapped && (result.preview || !result.groups.length || result.fields.length > 0)
   const err = issue?.message || request.error
+  const problem = useRef(null)
+  useLayoutEffect(() => {
+    if (issue?.field === 'response') problem.current?.scrollIntoView({ block: 'nearest' })
+  }, [issue])
   function report(message, field = 'address') {
     setIssue(message ? { message, field } : null)
     request.setError('')
@@ -716,7 +720,7 @@ export default function Direct109(props) {
                 </p>
               )}
               {err && !naming && (
-                <p role="alert" className="problem108">
+                <p ref={problem} role="alert" className="problem108">
                   <Icon as={AlertCircle} />
                   {err}
                 </p>

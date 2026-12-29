@@ -55,7 +55,12 @@ def grant(data, url, emails="", intent="READ", scope="service", revoke=False, me
 @pytest.fixture
 def gateway109():
     state = SimpleNamespace(
-        secret=secrets.token_urlsafe(30), proof=secrets.token_urlsafe(22), hits=[], reverse=False, partial=False
+        secret=secrets.token_urlsafe(30),
+        proof=secrets.token_urlsafe(22),
+        hits=[],
+        reverse=False,
+        partial=False,
+        failure=None,
     )
 
     class Handler(BaseHTTPRequestHandler):
@@ -85,7 +90,11 @@ def gateway109():
                 ),
                 ensure_ascii=False,
             ).encode()
-            self.send_response(200 if ok else 401)
+            status = 200 if ok else 401
+            if state.failure and ok:
+                status, failure = state.failure
+                raw = json.dumps(failure, ensure_ascii=False).encode()
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
@@ -217,6 +226,72 @@ async def test_operator_grant_enroll_probe_version_dispatch_rotation_and_revocat
         assert grant(root, g.url, revoke=True).returncode == 0
         await send(c, "api_test", **live, status=403)
         assert len(g.hits) == 3
+
+
+def test_trial_error_selects_only_short_plain_json_and_never_echoes_auth():
+    secret, proof = "example-for-bearer", "temporary-identity"
+    credentials = ("Bearer " + secret, proof)
+
+    def detail(payload):
+        return api_http._trial_error(json.dumps(payload).encode(), credentials)
+
+    assert detail({"error": {"code": "BadInput", "message": "라인을 선택하세요.", "trace": secret}}) == {
+        "code": "BadInput",
+        "message": "라인을 선택하세요.",
+    }
+    assert detail({"detail": "No such item"}) == {"code": "", "message": "No such item"}
+    for value in (
+        secret,
+        proof,
+        "Bearer sample",
+        "sdgp_dummy",
+        "password: test",
+        "%74est",
+        "<b>debug</b>",
+        "trace\nnext",
+        "\ud800",
+        "a" * 241,
+        ["raw"],
+        {"debug": secret},
+    ):
+        assert detail({"error": value}) is None
+    assert detail({"code": secret, "message": "unknown"}) is None
+    for raw in (b"", b"not json", b"[]", b"\xff", b"[" * 1200, b" " * 16385 + b'{"message":"large"}'):
+        assert api_http._trial_error(raw, credentials) is None
+
+
+@pytest.mark.anyio
+async def test_provider_message_is_transient_and_never_changes_the_error_contract(tmp_path, gateway109):
+    g = gateway109
+    root = tmp_path / "trial"
+    password = secrets.token_urlsafe()
+    install(root, EMAIL, password)
+    app = create_app(root, HOST)
+    async with client_for(app) as admin:
+        await sign_in(admin, EMAIL, password)
+        grant_spec = dict(url=g.url, method="POST", read=True, scope="service", emails=[])
+        cfg = dict(name="조회", scheme="bearer", token=g.secret, approve_http=True, grant=grant_spec)
+        route = (await admin.post("/api/connections", json=cfg)).json()["route"]
+        api = contract(route["id"], g.url)
+        api.update(result_path="$[]", fields=[dict(path="$[].machine", label="이름", type="string")])
+        api["request_settings"]["matrix"] = True
+        item = (await send(admin, "api_save", api=api))["api"]
+        args = dict(api_id=item["id"], version=1, expected_revision=1, arguments={"params_ids": "T1"})
+
+        reason = "쿼리가 없거나 권한이 없습니다. : demo_lookup"
+        g.failure = 404, {"code": "NOT_FOUND", "error": reason, "debug": g.secret}
+        reply = await send(admin, "api_test", status=400, **args, transient=True, request_id="safe-trial")
+        assert reply["error"]["code"] == "api_http_error" and reply["result"]["http_status"] == 404
+        assert reason in reply["error"]["message"] and "NOT_FOUND" in reply["error"]["message"]
+        assert g.secret not in str(reply)
+        replay = await send(admin, "api_test", status=409, **args, transient=True, request_id="safe-trial")
+        assert reason not in str(replay) and len(g.hits) == 1
+        cached = await send(admin, "api_test", status=400, **args)
+        assert reason not in str(cached) and "NOT_FOUND" not in str(cached)
+        assert "접근 권한" in cached["error"]["message"]
+        with transaction(root / WORK) as db:
+            records = "\n".join(db.iterdump())
+            assert reason not in records and "NOT_FOUND" not in records and g.secret not in records
 
 
 @pytest.mark.anyio

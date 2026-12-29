@@ -431,6 +431,7 @@ function Form({
     const args = entries(values, saved.inputs)
     const response = await bridge.submit({
       action: 'api_test',
+      transient: true,
       api_id: saved.id,
       version: saved.version,
       expected_revision: saved.revision,
