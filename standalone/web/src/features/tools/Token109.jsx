@@ -88,7 +88,7 @@ export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }
           ) : (
             <>
               <Plus size={15} />
-              {needsGrant ? (canGrant ? grantLabel : '호출 허용 안내') : '토큰 등록'}
+              {needsGrant && !canGrant ? '호출 허용 안내' : '토큰 등록'}
             </>
           )}
         </button>
