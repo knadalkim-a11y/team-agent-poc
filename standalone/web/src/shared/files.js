@@ -4,8 +4,25 @@ const utf = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
 const MiB = 1024 * 1024
 export const MAX = 3 * MiB,
+  RUN_LIMIT = 60 * MiB,
   LIMIT = 500,
   MAXCOL = 50
+const MAX_XLSX = 30 * MiB
+const uploadLimit = (type) => (type === 'xlsx' ? MAX_XLSX : MAX)
+export function fileLimits(types) {
+  const groups = new Map()
+  for (const type of types) {
+    const limit = uploadLimit(type)
+    if (!groups.has(limit)) groups.set(limit, [])
+    groups.get(limit).push(type.toUpperCase())
+  }
+  return [...groups].map(([bytes, names]) => names.join('·') + ' ' + bytes / MiB + ' MB 이하').join(' · ')
+}
+function checkSize(file) {
+  need(file && file.size > 0, '빈 파일은 사용할 수 없습니다. 내용이 있는 파일을 선택하세요.')
+  const type = ext(file.name)
+  need(file.size <= uploadLimit(type), fileLimits([type]) + '인 파일을 선택해 주세요.')
+}
 function need(v, reason = '파일을 읽을 수 없습니다. 일반 XLSX 또는 CSV로 다시 저장해 주세요.') {
   if (!v) throw new Error(reason)
 }
@@ -137,19 +154,26 @@ async function unzipBook(bytes) {
       error,
     )
     total += size
-    need(total <= 12 * MiB && size <= 6 * MiB, compact)
+    need(total <= 256 * MiB, compact)
+    need([0, 8].includes(method), error)
     files.set(name, { method, c, size, crc, off })
     p += 46 + short(p + 28) + short(p + 30) + short(p + 32)
   }
   const used = new Set()
-  return async (name) => {
+  let parsed = 0
+  return async (name, preview = false) => {
     if (!files.has(name)) return ''
     need(!used.has(name))
     used.add(name)
     const { method, c, size, crc, off } = files.get(name)
-    need(wide(off) === 0x04034b50 && [0, 8].includes(method), error)
+    need(wide(off) === 0x04034b50, error)
     const offset = off + 30 + short(off + 26) + short(off + 28)
     need(offset + c <= end)
+    // Original uploads are checked in full by the server. Skip a large sample
+    // before inflation. Imports only parse the XML they actually use.
+    if (preview && size > 6 * MiB) return null
+    parsed += size
+    need(size <= 32 * MiB && parsed <= 64 * MiB, compact)
     const raw = bytes.subarray(offset, offset + c)
     let content = raw
     if (method === 8) {
@@ -182,6 +206,14 @@ async function unzipBook(bytes) {
     need(content.length === size && crc32(content) === crc)
     const s = decoder.decode(content)
     need(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(s), error)
+    // Bound DOM allocation independently of the byte limit before parsing.
+    let tags = 0
+    for (let i = s.indexOf('<'); i !== -1; i = s.indexOf('<', i + 1)) {
+      if (++tags > 240000) {
+        if (preview) return null
+        throw Error(compact)
+      }
+    }
     return s
   }
 }
@@ -217,7 +249,7 @@ function formatExcel(n, fmt, epoch1904) {
   }
   return n
 }
-export async function unbook(bytes, { preview = false } = {}) {
+export async function unbook(bytes, { preview = false, firstOnly = false } = {}) {
   const read = await unzipBook(bytes)
   const wb = xml(await read('xl/workbook.xml')),
     rel = xml(await read('xl/_rels/workbook.xml.rels'))
@@ -227,13 +259,15 @@ export async function unbook(bytes, { preview = false } = {}) {
       .filter((r) => r.getAttribute('TargetMode') !== 'External')
       .map((r) => [r.getAttribute('Id'), r.getAttribute('Target')]),
   )
-  const sst = await read('xl/sharedStrings.xml')
+  const sst = await read('xl/sharedStrings.xml', preview)
+  if (sst === null) return null
   const text = (n) =>
     nodes(n, 't')
       .map((x) => x.textContent)
       .join('')
   const shared = sst ? nodes(xml(sst), 'si').map(text) : []
-  const styles = await read('xl/styles.xml')
+  const styles = await read('xl/styles.xml', preview)
+  if (styles === null) return null
   let fmts = []
   if (styles) {
     const doc = xml(styles),
@@ -251,16 +285,18 @@ export async function unbook(bytes, { preview = false } = {}) {
     (s) => !['hidden', 'veryHidden'].includes(s.getAttribute('state')),
   )
   need(visible.length > 0, '표시할 수 있는 시트가 없습니다.')
-  if (!preview) need(visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
+  if (!preview && !firstOnly) need(visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
   // An attachment retains its original bytes. Bound only the visible sample,
   // keeping ZIP, XML and macro checks common to both operations.
-  for (const sheet of preview ? visible.slice(0, 1) : visible) {
+  for (const sheet of preview || firstOnly ? visible.slice(0, 1) : visible) {
     const target = rels.get(
       sheet.getAttribute('r:id') ||
         sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'),
     )
     need(/^(?:\/?xl\/)?worksheets\/[A-Za-z0-9_-]+\.xml$/.test(target))
-    const doc = xml(await read('xl/' + target.replace(/^\/?xl\//, '')))
+    const source = await read('xl/' + target.replace(/^\/?xl\//, ''), preview)
+    if (source === null) return null
+    const doc = xml(source)
     const rows = [],
       formulas = []
     for (const r of nodes(doc, 'row')) {
@@ -296,11 +332,8 @@ export async function unbook(bytes, { preview = false } = {}) {
   }
   return sheets
 }
-export async function openTable(file) {
-  need(
-    file && file.size > 0 && file.size <= MAX,
-    '빈 파일은 읽을 수 없습니다. 3 MB 이하의 파일을 선택해 주세요.',
-  )
+export async function openTable(file, { firstOnly = false } = {}) {
+  checkSize(file)
   const type = ext(file.name)
   need(['xlsx', 'csv'].includes(type), '표는 .xlsx 또는 .csv 파일로 받을 수 있습니다.')
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -309,7 +342,7 @@ export async function openTable(file) {
     sheets =
       type === 'csv'
         ? [{ name: 'CSV', rows: parseCSV(textBytes(bytes)), formulas: [] }]
-        : await unbook(bytes)
+        : await unbook(bytes, { firstOnly })
   } catch (e) {
     if (!/[가-힣]/.test(e.message))
       throw Error('파일 구조를 읽지 못했습니다. 암호와 매크로가 없는 XLSX나 CSV로 다시 저장해 주세요.')
@@ -327,11 +360,15 @@ export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx']
     new Set(files.map((f) => f.name)).size === files.length,
     '같은 이름의 파일이 있습니다. 이름을 구분해 주세요.',
   )
+  files.forEach(checkSize)
+  need(
+    files.reduce((sum, file) => sum + file.size, 0) <= RUN_LIMIT,
+    '한 회차에 총 60 MB까지 첨부할 수 있습니다.',
+  )
   const all = []
   for (const f of files) {
     const t = ext(f.name)
     need(types.includes(t), '허용 형식을 확인해 주세요. ' + types.join(', '))
-    need(f.size > 0 && f.size <= MAX, '빈 파일은 사용할 수 없습니다. 파일당 3 MB 이하만 선택해 주세요.')
     const bytes = new Uint8Array(await f.arrayBuffer())
     const info = { name: f.name, size: f.size }
     if (t === 'xlsx') info.preview = await unbook(bytes, { preview: true })
@@ -503,7 +540,17 @@ export function download(name, content) {
 
 export async function encodeFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer())
-  let s = ''
-  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
-  return btoa(s)
+  if (bytes.toBase64) return bytes.toBase64()
+  // A multiple of three keeps padding confined to the final chunk.
+  const chunks = []
+  for (let i = 0; i < bytes.length; i += 8190)
+    chunks.push(btoa(String.fromCharCode(...bytes.subarray(i, i + 8190))))
+  return chunks.join('')
+}
+export function decodeFile(content) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(content)
+  const binary = atob(content)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
 }

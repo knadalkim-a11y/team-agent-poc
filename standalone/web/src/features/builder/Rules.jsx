@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { IconBtn, Select, Toggle, cls } from '../../shared/Controls.jsx'
 import { TextBtn, Cap } from '../../shared/Parts.jsx'
+import { fileLimits } from '../../shared/files.js'
 import {
   jobOf,
   jobName,
@@ -533,7 +534,7 @@ function FileSettings({ node, field, patch }) {
         ))}
       </div>
       <label>
-        파일당 3 MB 이하
+        {fileLimits(field.extensions)}
         <Select
           label="첨부 가능 개수"
           options={[1, 2, 3].map((v) => [v, '최대 ' + v + '개'])}

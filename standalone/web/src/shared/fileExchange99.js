@@ -1,6 +1,15 @@
 // A tab-local binary store. Only descriptors, never file bytes or cells, are
 // copied into the procedure. Runs receive an authenticated reference after upload.
-import { openTable, openOriginals, workbook, download, MAX, encodeFile } from './files.js'
+import {
+  openTable,
+  openOriginals,
+  workbook,
+  download,
+  MAX,
+  RUN_LIMIT,
+  encodeFile,
+  decodeFile,
+} from './files.js'
 const memory = new Map()
 const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const pretty = (n) => n.toLocaleString('ko-KR')
@@ -71,8 +80,9 @@ async function table99(file) {
       codes: meta.codes,
     }
   }
-  const t = await openTable(file)
+  const t = await openTable(file, { firstOnly: true })
   const first = t.sheets[0]
+  if (first.rows.length > 500) throw Error('점검표는 열 이름을 포함해 500행까지 사용할 수 있습니다.')
   if (first.formulas.length)
     throw Error('수식이나 셀 오류가 있어요. 첫 시트를 값으로 붙여넣은 뒤 다시 첨부하세요.')
   const [header, ...data] = first.rows.filter(nonblank)
@@ -115,7 +125,7 @@ function store99(file, attrs) {
   memory.set(id, file)
   let all = 0
   for (const f of memory.values()) all += f.size
-  while (memory.size > 90 || all > 42 * 1024 * 1024) {
+  while (memory.size > 90 || all > RUN_LIMIT) {
     const key = memory.keys().next().value
     all -= memory.get(key).size
     memory.delete(key)
@@ -124,7 +134,6 @@ function store99(file, attrs) {
 }
 export async function register99(file, types = ['xlsx', 'csv']) {
   if (!file || file.size <= 0) throw Error('비어 있는 파일이에요. 내용이 있는 파일을 선택하세요.')
-  if (file.size > MAX) throw Error('파일 크기가 3 MB를 넘어요. 용량을 줄인 뒤 다시 첨부하세요.')
   if (!types.includes(file.name.toLowerCase().split('.').pop()))
     throw Error(types.map((t) => '.' + t).join(', ') + ' 형식의 파일을 선택하세요.')
   const t = await table99(file)
@@ -185,7 +194,7 @@ export async function exchange99(op, values) {
 }
 
 function binary({ name, content }) {
-  return new File([Uint8Array.from(atob(content), (c) => c.charCodeAt(0))], name, { type: mime })
+  return new File([decodeFile(content)], name, { type: mime })
 }
 
 export async function testWorkbook(bridge, op, args, { draft = false, outputs } = {}) {

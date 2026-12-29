@@ -28,7 +28,7 @@ import {
   execute109,
   matchRoute,
 } from './request109.js'
-import { TokenEditor, Select109, ConnectionStatus, PermitHelp, useRoutes109 } from './Token109.jsx'
+import { TokenEditor, Select109, ConnectionStatus, useRoutes109 } from './Token109.jsx'
 import { Body109, More109, QuickInputs109 } from './Fields109.jsx'
 import { Report109 } from './Report109.jsx'
 import { saveOperation } from './registration.js'
@@ -424,7 +424,7 @@ export default function Direct109(props) {
   function run() {
     if (busy || done || tokenMode || locks.pending) return
     if (info && !route && !legacy) {
-      if (unmanaged.length) {
+      if (unmanaged.length && !store.can_grant) {
         report('사용할 연결 서비스를 선택하세요.', 'auth')
         expand(true)
       } else manage(true)
@@ -623,7 +623,10 @@ export default function Direct109(props) {
                 )}
               </div>
               <div className="under108">
-                <ConnectionStatus {...{ route, legacy, done, open: tokenMode, toggle: toggleToken }} />
+                <ConnectionStatus
+                  {...{ route, legacy, done, open: tokenMode, toggle: toggleToken }}
+                  canGrant={info && !store.pending ? !!store.can_grant : undefined}
+                />
                 <div className="right109">
                   {post && route && (
                     <span className="summary109">
@@ -653,21 +656,18 @@ export default function Direct109(props) {
                   )}
                 </div>
               </div>
-              {tokenMode ? (
-                route ? (
-                  <TokenEditor
-                    key={route.id}
-                    {...{ route, store, bridge, onPending: tokenPending }}
-                    cancel={() => manage(false)}
-                    finish={(next) => {
-                      manage(false)
-                      report('')
-                      if (next.ready && post && !draft.body.trim()) expand(true)
-                    }}
-                  />
-                ) : (
-                  <PermitHelp {...{ store, method: draft.method }} />
-                )
+              {tokenMode && info ? (
+                <TokenEditor
+                  key={route?.id || info.method + ' ' + info.origin + info.path}
+                  route={route || info}
+                  {...{ store, bridge, onPending: tokenPending }}
+                  cancel={() => manage(false)}
+                  finish={(next) => {
+                    manage(false)
+                    report('')
+                    if (next.ready && post && !draft.body.trim()) expand(true)
+                  }}
+                />
               ) : (
                 <div id="tokenArea109" hidden />
               )}
@@ -707,15 +707,6 @@ export default function Direct109(props) {
                   <Icon as={Braces} />
                   요청 예시 JSON 붙여넣기
                 </button>
-              )}
-              {!tokenMode && !route && !legacy && info && !store.pending && (
-                <p className="hint109">
-                  허용된 주소를 선택하거나{' '}
-                  <button type="button" className="light108" onClick={toggleToken}>
-                    주소 허용 방법
-                  </button>
-                  을 확인하세요.
-                </p>
               )}
               {!tokenMode && store.error && (
                 <p className="problem108" role="alert">

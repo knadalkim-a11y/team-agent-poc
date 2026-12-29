@@ -208,6 +208,12 @@ async def validate_body(request: Request):
             # Starlette caches the parsed body. Reject out-of-range numbers and invalid Unicode
             # before dispatch (including external actions with a result to persist).
             body = await request.json()
+            if request.url.path == "/api/files" and isinstance(body, dict) and "content" in body:
+                # Avoid serializing another 40 MiB just to check UTF-8. _decode
+                # checks the exact Base64 payload and per-format byte limit.
+                if not isinstance(body["content"], str) or not body["content"].isascii():
+                    raise ValueError
+                body = {k: v for k, v in body.items() if k != "content"}
             json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
         except (ValueError, OverflowError, RecursionError):
             raise AccountError("invalid_json", "JSON 값과 문자 인코딩을 확인해 주세요.", 422) from None
@@ -475,8 +481,10 @@ def create_app(
 
     @app.get("/api/connections")
     def connections(request: Request, user=Depends(current)):
+        local = local_enrollment(request)
         return {
-            "local": local_enrollment(request),
+            "can_grant": local and user["role"] == "admin",
+            "local": local,
             "persistent": vault.persistent,
             "routes": [
                 route.public(user) for route in vault.routes().values() if user["id"] in route["actor_ids"]
@@ -487,7 +495,8 @@ def create_app(
     def enroll(request: Request, body: dict, user=Depends(current)):
         if not local_enrollment(request):
             raise WorkflowError(
-                "api_credential_denied", "토큰은 서버를 실행하는 PC에서 등록하거나 HTTPS로 접속하세요."
+                "api_credential_denied",
+                "호출 허용과 토큰 등록은 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.",
             )
         # This separate channel has no retry fingerprints, request receipts or command audit bodies.
         return {"route": vault.enroll(user, body)}

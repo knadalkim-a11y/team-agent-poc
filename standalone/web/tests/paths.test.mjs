@@ -25,7 +25,16 @@ import { freshLink } from '../src/domain/graph/connectionPlan.js'
 import { sourcesFor, withLinks, validateLink, valueText } from '../src/domain/connections/plan.js'
 import { updateConnections } from '../src/domain/graph/editConnections.js'
 import { sheetPlan, localTable, exportSheets } from '../src/shared/sheet.js'
-import { parseCSV, openOriginals, openTable, workbook } from '../src/shared/files.js'
+import {
+  parseCSV,
+  openOriginals,
+  openTable,
+  workbook,
+  encodeFile,
+  decodeFile,
+  fileLimits,
+} from '../src/shared/files.js'
+import { register99 } from '../src/shared/fileExchange99.js'
 
 const op = (id, inputs, fields) => ({
   id,
@@ -570,6 +579,47 @@ test('Damaged original XLSX is rejected before a worksheet is opened or attached
   await assert.rejects(openTable(broken), /파일을 읽을 수 없/)
   await assert.rejects(openOriginals([broken]), /파일을 읽을 수 없/)
   await assert.rejects(openTable(new File([bytes.subarray(0, 32)], 'partial.xlsx')), /암호나 매크로/)
+})
+
+test('Only XLSX may reach 30 MiB, and no oversized selection is read', async () => {
+  const MiB = 1024 ** 2
+  assert.equal(fileLimits(['xlsx', 'csv', 'txt']), 'XLSX 30 MB 이하 · CSV·TXT 3 MB 이하')
+  assert.equal(fileLimits(['log']), 'LOG 3 MB 이하')
+  const original = (file) => openOriginals([file])
+  for (const read of [openTable, original, register99]) {
+    await assert.rejects(read({ name: '업무.XLSX', size: 30 * MiB + 1 }), /30 MB/)
+    await assert.rejects(read({ name: '점검.csv', size: 3 * MiB + 1 }), /3 MB/)
+    await assert.rejects(read({ name: '빈.xlsx', size: 0 }), /빈|비어/)
+  }
+  for (const name of ['설비.LOG', '파일.txt'])
+    await assert.rejects(original({ name, size: 3 * MiB + 1 }), /3 MB/)
+  const files = ['a.xlsx', 'b.xlsx'].map((name) => ({ name, size: 30 * MiB }))
+  await assert.rejects(openOriginals([...files, { name: 'c.txt', size: 1 }]), /60 MB/)
+})
+
+test('An oversized expanded XLSX is rejected before allocating its worksheet', async () => {
+  const bytes = Buffer.from(await workbook([{ name: '설비', rows: [['id'], ['A1']] }]).arrayBuffer())
+  const central = bytes.indexOf('PK\x01\x02', 0, 'latin1')
+  assert.ok(central > 0)
+  bytes.writeUInt32LE(256 * 1024 ** 2, central + 24)
+  const bad = new File([bytes], '압축.xlsx')
+  await assert.rejects(openTable(bad), /압축 해제 후/)
+  await assert.rejects(openOriginals([bad]), /압축 해제 후/)
+})
+
+test('The built-in checklist counts the header in its 500 rows, unlike a table import', async () => {
+  const csv = new File(['번호\n' + 'EQ-1\n'.repeat(500)], '목록.csv')
+  assert.equal((await openTable(csv)).sheets[0].rows.length, 501)
+  await assert.rejects(register99(csv), /열 이름을 포함해 500행/)
+})
+
+test('Binary attachments survive Base64 chunk and padding boundaries', async () => {
+  for (const length of [8190, 8191, 8192, 3 * 1024 ** 2 + 1]) {
+    const bytes = Uint8Array.from({ length }, (_, index) => index % 256)
+    const content = await encodeFile(new File([bytes], '점검.xlsx'))
+    assert.equal(content, Buffer.from(bytes).toString('base64'))
+    assert.deepEqual(decodeFile(content), bytes)
+  }
 })
 
 test('CSV delimiters ignore quoted punctuation and match the workbook service', () => {

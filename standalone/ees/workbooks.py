@@ -13,7 +13,7 @@ import zlib
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 
-from .engine.authoring import _fail
+from .engine.authoring import WorkflowError, _fail
 
 SERVICE = "svc-ees-workbooks-v1"
 PREFIX = "api-ees-99-"
@@ -24,8 +24,25 @@ OFFICE = NAMESPACE + "officeDocument/2006/relationships"
 PACKAGE = NAMESPACE + "package/2006/"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 MAX = 3 * 1024 * 1024
+MAX_XLSX = 30 * 1024 * 1024
+MAX_EXPANDED = 256 * 1024 * 1024
+MAX_XML = 32 * 1024 * 1024
 SHEET_LIMIT = "첫 시트에 열 이름을 포함해 500행, 50열, 3 MB 이내의 값만 넣어 주세요."
 INVALID = "시트의 형식과 내용을 확인해 주세요. XLSX 또는 CSV 파일의 첫 시트에 값으로 붙여넣어 주세요."
+ZIP_ERRORS = (
+    ValueError,
+    LookupError,
+    OSError,
+    EOFError,
+    zipfile.BadZipFile,
+    zlib.error,
+    RuntimeError,
+    OverflowError,
+)
+
+
+def upload_limit(name):
+    return MAX_XLSX if name.lower().endswith(".xlsx") else MAX
 
 
 def registered(op):
@@ -65,20 +82,28 @@ class _SheetTree(ET.TreeBuilder):
 
 def _xml(book, filename):
     info = book.getinfo(filename)
-    _need(info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) and not info.flag_bits & 1)
-    raw = book.read(info)
-    _need(len(raw) == info.file_size)
-    return ET.fromstring(raw, parser=ET.XMLParser(target=_SheetTree()))
+    _need(info.file_size <= MAX_XML, "압축을 푼 시트가 너무 큽니다. 필요한 값만 새 파일에 복사해 주세요.")
+    with book.open(info) as source:
+        root = ET.parse(source, parser=ET.XMLParser(target=_SheetTree())).getroot()
+        _need(source.tell() == info.file_size)
+        return root
 
 
 def _text(element):
     return "".join(v.text or "" for v in element.iterfind(".//{*}t"))
 
 
-def _worksheet(book):
+def _first_sheet(book):
     entries = book.infolist()
     _need(len(entries) <= 512 and len({entry.filename for entry in entries}) == len(entries))
-    _need(sum(e.file_size for e in entries) <= 16 * 1024 * 1024, SHEET_LIMIT)
+    _need(sum(e.file_size for e in entries) <= MAX_EXPANDED, "압축 해제 후 파일이 너무 큽니다.")
+    for entry in entries:
+        _need(entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) and not entry.flag_bits & 1)
+        _need(
+            not re.search(
+                r"vbaproject|macrosheets|activex|externalLinks|embeddings|\.\.[/\\]", entry.filename, re.I
+            )
+        )
     sheets = _xml(book, "xl/workbook.xml").iterfind(".//{*}sheet")
     sheet = next((s for s in sheets if s.get("state", "visible") == "visible"), None)
     _need(sheet is not None, "표시된 시트에 열 이름과 점검 내역을 넣어 주세요.")
@@ -95,10 +120,30 @@ def _worksheet(book):
     _need(target is not None)
     match = re.fullmatch(r"(?:/?xl/)?(worksheets/[A-Za-z0-9_-]+\.xml)", target)
     _need(match)
+    info = book.getinfo("xl/" + match[1])
+    _need(info.file_size > 0)
+    return info.filename
+
+
+def check_original(raw):
+    """Validate the package even if a large sheet was too big for a browser preview."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as book:
+            _first_sheet(book)
+            # testzip reads in chunks. Never build a tree of the original's rows.
+            _need(book.testzip() is None, "손상된 XLSX 파일입니다. 새 파일로 다시 저장하세요.")
+    except WorkflowError as error:
+        _fail("file_type", error.message if error.message != INVALID else "XLSX 형식을 확인하세요.")
+    except (*ZIP_ERRORS, ET.ParseError):
+        _fail("file_type", "XLSX 형식을 확인하세요.")
+
+
+def _worksheet(book):
+    filename = _first_sheet(book)
     strings = []
     if "xl/sharedStrings.xml" in book.namelist():
         strings = [_text(node) for node in _xml(book, "xl/sharedStrings.xml").iterfind("{*}si")]
-    data = _xml(book, "xl/" + match[1])
+    data = _xml(book, filename)
     for row in data.iterfind(".//{*}sheetData/{*}row"):
         current = []
         for cell in row.iterfind("{*}c"):
@@ -154,7 +199,7 @@ def _delimiter(text):
 
 
 def table(name, raw):
-    _need(0 < len(raw) <= MAX, SHEET_LIMIT)
+    _need(0 < len(raw) <= upload_limit(name), "XLSX는 30 MB, CSV는 3 MB 이하인 파일을 선택하세요.")
     try:
         if name.lower().endswith(".xlsx"):
             with zipfile.ZipFile(io.BytesIO(raw)) as book:
@@ -165,19 +210,7 @@ def table(name, raw):
         except UnicodeDecodeError:
             text = raw.decode("cp949")
         return _bounded(csv.reader(io.StringIO(text, newline=""), delimiter=_delimiter(text), strict=True))
-    except (
-        ValueError,
-        ET.ParseError,
-        LookupError,
-        csv.Error,
-        StopIteration,
-        OSError,
-        EOFError,
-        zipfile.BadZipFile,
-        zlib.error,
-        NotImplementedError,
-        OverflowError,
-    ):
+    except (*ZIP_ERRORS, ET.ParseError, csv.Error, StopIteration):
         _fail("checklist_invalid", INVALID)
 
 

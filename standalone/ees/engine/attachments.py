@@ -11,8 +11,9 @@ from uuid import uuid4
 from .. import workbooks
 from .authoring import _fail, _now, _revision, _value
 
-LIMIT = 3 * 1024 * 1024
-UPLOAD_BODY = LIMIT * 4 // 3 + 8192
+RUN_LIMIT = 60 * 1024 * 1024
+# One Base64-encoded upload plus JSON metadata. All other endpoints keep their own limit.
+UPLOAD_BODY = workbooks.MAX_XLSX * 4 // 3 + 8192
 EXTENSIONS = ("txt", "log", "csv", "xlsx")
 NAME = re.compile(r'[^/\\:\x00-\x1f\x7f<>*?"|]{1,160}')
 
@@ -138,12 +139,15 @@ def _decode(body, extensions):
         or not isinstance(data, str)
     ):
         _fail("file_type", "파일 이름과 허용 형식을 확인하세요.")
+    limit = workbooks.upload_limit(name)
+    if not data or len(data) > limit * 4 // 3:
+        _fail("file_size", f"빈 파일은 제외하고 {limit // (1024 * 1024)} MB 이하인 파일을 선택하세요.")
     try:
         raw = base64.b64decode(data, validate=True)
     except ValueError:
         _fail("file_invalid", "파일을 읽지 못했습니다. 다시 선택하세요.")
-    if not 0 < len(raw) <= LIMIT:
-        _fail("file_size", "파일 한 개의 크기는 3 MB 이하입니다. 빈 파일은 제외하세요.")
+    if not 0 < len(raw) <= limit:
+        _fail("file_size", "파일 크기를 확인하세요.")
     if name.lower().endswith(".xlsx"):
         if not raw.startswith(b"PK\x03\x04"):
             _fail("file_type", "XLSX 형식을 확인하세요.")
@@ -153,7 +157,7 @@ def _decode(body, extensions):
 
 
 def _store(db, run_id, field_id, actor_id, name, raw):
-    if not 0 < len(raw) <= LIMIT or not NAME.fullmatch(name):
+    if not 0 < len(raw) <= workbooks.upload_limit(name) or not NAME.fullmatch(name):
         _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
     # The optional table is created only on the first upload. Existing
     # accounts, definitions, versions and backup inventories are unchanged.
@@ -172,8 +176,8 @@ def _store(db, run_id, field_id, actor_id, name, raw):
     count, size = db.execute(
         "SELECT COUNT(*), COALESCE(SUM(size),0) FROM work_attachments WHERE run_id=?", (run_id,)
     ).fetchone()
-    if count >= 100 or size + len(raw) > 20 * LIMIT:
-        _fail("file_limit", "한 회차에서 첨부 가능한 파일 수나 크기를 초과했습니다.")
+    if count >= 100 or size + len(raw) > RUN_LIMIT:
+        _fail("file_limit", "한 회차에 첨부한 파일은 총 100개, 60 MB 이하여야 합니다.")
     key = str(uuid4())
     db.execute(
         "INSERT INTO work_attachments VALUES(?,?,?,?,?,?,?,?,?)",
@@ -309,6 +313,10 @@ async def exchange(service, user, body):
     actor, _, groups = await service._work_actor(user)
     if body.get("action") == "preview_checklist":
         return await _preview(service, actor, groups, body)
+    return await asyncio.to_thread(_exchange_file, service, actor, groups, body)
+
+
+def _exchange_file(service, actor, groups, body):
     actor_id = _value(actor, "id")
     upload = body.get("action") == "upload"
     if not (upload or body.get("action") == "download") or not isinstance(body.get("run_id"), str):
@@ -349,6 +357,8 @@ async def exchange(service, user, body):
         if snapshot["condition_results"].get(node["id"]) is not True:
             _fail("job_unavailable", "이 실행 범위에 포함된 작업에 첨부하세요.")
         name, raw = _decode(body, field["extensions"])
+        if name.lower().endswith(".xlsx"):
+            workbooks.check_original(raw)
         result = _store(db, run["id"], field_id, actor_id, name, raw)
         service._work_touch_try(db, run["id"])
         return result

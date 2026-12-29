@@ -118,7 +118,7 @@
 .wb76 .direct109 .identity109:not(:has(.required109)) > svg.lucide-key-round {
   color: var(--muted108);
 }
-.wb76 .direct109 .under108 .connect109.light108 {
+.wb76 .direct109 .identity109 .connect109.light108 {
   margin-right: 0;
   color: var(--accent);
   font-weight: 640;
@@ -214,6 +214,16 @@
   border-top: 1px solid var(--soft);
   padding: 14px 0 10px;
   gap: 14px;
+}
+.wb76 .direct109 .enroll109 .hint109 {
+  overflow-wrap: anywhere;
+}
+.wb76 .direct109 .users109 summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 580;
+  font-size: 0.93rem;
+  padding: 10px 0;
 }
 .wb76 .direct109 .enroll109 .line109 {
   margin-bottom: -4px;

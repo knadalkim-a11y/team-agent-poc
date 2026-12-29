@@ -1,6 +1,7 @@
 """Canvas 100. Tests use synthetic procedures on the real authenticated store."""
 
 import base64
+import sqlite3
 from copy import deepcopy
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -9,7 +10,7 @@ import pytest
 
 from ees import starters, workbooks
 from ees.app import create_app
-from ees.engine import api_http
+from ees.engine import api_http, attachments
 from ees.engine.authoring import WorkflowError
 from ees.engine.validation import definition_check
 from ees.engine.workflow_commands import _copy_definition_nodes
@@ -22,6 +23,7 @@ from .test_starters import profile as profile
 CSV = "점검 항목,상태\n센서,정상\n흡착,이상\n출하,미확인".encode()
 BODY = {"name": "교대점검.csv", "content": base64.b64encode(CSV).decode("ascii")}
 MODEL = "api-ees-99-analyze"
+XLSX_LIMIT = 30 * 1024 * 1024
 
 
 def layout():
@@ -117,6 +119,88 @@ def test_checklist_csv_uses_the_preview_delimiter_outside_quotes(delimiter):
         assert stats == {"eqId": "EQ-7", "rows": 2, "issueCount": 1, "unread": 0}
         assert workbooks.table(name, data)[2] == ["EQ-7", "Valve", "fail"]
         assert workbooks.process("report", None, name, data)[0] == stats
+
+
+@pytest.fixture(scope="module")
+def xlsx_boundary_books(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("xlsx")
+    original, oversized = folder / "점검표.xlsx", folder / "초과.xlsx"
+    seed = workbooks._write([("점검표", [["점검 항목", "판정"], ["센서", "정상"], ["진동", "이상"]])])
+    with ZipFile(BytesIO(seed)) as source:
+        parts = {name: source.read(name) for name in source.namelist()}
+
+    # ZIP_STORED keeps XML whitespace byte-for-byte without changing any cell or adding trailing ZIP data.
+    def write(path, padding=0):
+        with ZipFile(path, "w") as book:
+            for name, data in parts.items():
+                if name == "xl/worksheets/sheet1.xml":
+                    data += b" " * padding
+                book.writestr(name, data)
+
+    write(original)
+    padding = XLSX_LIMIT - original.stat().st_size
+    write(original, padding)
+    write(oversized, padding + 1)
+    assert original.stat().st_size == XLSX_LIMIT and oversized.stat().st_size == XLSX_LIMIT + 1
+    return original, oversized
+
+
+def test_only_xlsx_gets_30_mib_and_the_run_still_has_a_60_mib_limit(xlsx_boundary_books):
+    original, oversized = xlsx_boundary_books
+    name = "점검표.XLSX"
+    encoded = base64.b64encode(original.read_bytes()).decode("ascii")
+    assert len(encoded) + 8192 == attachments.UPLOAD_BODY
+    _, raw = attachments._decode({"name": name, "content": encoded}, ("xlsx",))
+    workbooks.check_original(raw)
+    assert workbooks.process("values", "EQ", name, raw)[0]["issueCount"] == 1
+    assert len(raw) == XLSX_LIMIT
+    with pytest.raises(WorkflowError, match="30 MB"):
+        attachments._decode({"name": name, "content": encoded + "AA=="}, ("xlsx",))
+    with pytest.raises(WorkflowError, match="30 MB"):
+        workbooks.table(name, oversized.read_bytes())
+
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    try:
+
+        def store(filename, content):
+            return attachments._store(db, "run", "field", "actor", filename, content)
+
+        first = store(name, raw)
+        assert store("두 번째.xlsx", raw)["size"] == XLSX_LIMIT
+        assert store(name, raw) == first
+        with pytest.raises(WorkflowError, match="60 MB"):
+            store("초과.txt", b"x")
+        assert db.execute("SELECT SUM(size) FROM work_attachments").fetchone()[0] == 60 * 1024 * 1024
+    finally:
+        db.close()
+
+
+def test_text_uploads_stay_at_3_mib():
+    data = b"a" * (3 * 1024 * 1024)
+    encoded = base64.b64encode(data).decode("ascii")
+    for extension in ("CSV", "log", "txt"):
+        body = {"name": "점검." + extension, "content": encoded}
+        assert attachments._decode(body, attachments.EXTENSIONS)[1] == data
+        with pytest.raises(WorkflowError, match="3 MB"):
+            attachments._decode({**body, "content": encoded + "YQ=="}, attachments.EXTENSIONS)
+
+
+def test_xlsx_without_preview_still_requires_an_intact_bounded_workbook(xlsx_boundary_books):
+    original, _ = xlsx_boundary_books
+    damaged = bytearray(original.read_bytes())
+    damaged[len(damaged) // 2] ^= 1
+    with pytest.raises(WorkflowError, match="손상") as error:
+        workbooks.check_original(damaged)
+    assert error.value.code == "file_type"
+    # Declared expansion is checked before any XML is opened.
+    raw = bytearray(workbooks._write([("시트", [["id"], ["1"]])]))
+    offset = raw.index(b"PK\x01\x02") + 24
+    raw[offset : offset + 4] = (256 * 1024 * 1024).to_bytes(4, "little")
+    with pytest.raises(WorkflowError, match="압축 해제"):
+        workbooks.check_original(raw)
+    with pytest.raises(WorkflowError):
+        workbooks.check_original(b"PK\x03\x04not a workbook")
 
 
 def replace_part(raw, target, value):

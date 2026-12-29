@@ -83,7 +83,8 @@ export const matchRoute = (routes, info) =>
   info && routes.find((r) => r.origin === info.origin && r.path === info.path && r.method === info.method)
 export function prepare109(draft, current, route, legacy) {
   const info = read108(draft)
-  if (!route && !legacy) throw invalid109('먼저 운영 PC에서 이 주소와 요청 방식을 허용하세요.', 'auth')
+  if (!route && !legacy)
+    throw invalid109('먼저 이 주소와 요청 방식의 호출을 허용하거나 허용된 서비스를 선택하세요.', 'auth')
   if (route && !route.ready) throw invalid109('이 요청에 사용할 토큰을 등록하세요.', 'auth')
   const { method, origin, path, entries } = info
   const inputs = [],

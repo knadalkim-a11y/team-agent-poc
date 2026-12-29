@@ -1,4 +1,4 @@
-"""Operator-owned API routes. Web users can enroll credentials, never grant a destination."""
+"""Exact API permissions and credentials. Only administrators can approve new routes."""
 
 from __future__ import annotations
 
@@ -8,12 +8,16 @@ import json
 import os
 import re
 import threading
+from contextlib import ExitStack
 from contextvars import ContextVar
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
+from . import route_grants
+from .accounts import _audit, _check_admin
 from .engine.authoring import WorkflowError
+from .storage import ACCOUNTS, WORK, transaction
 
 current: ContextVar[Vault | None] = ContextVar("api_credentials", default=None)
 SERVICE = re.compile(r"svc-route-[0-9a-f]{32}")
@@ -227,13 +231,95 @@ class Vault:
                 return
             encrypted = protect(json.dumps(record).encode(), key.encode())
             tmp = self.files / (uuid4().hex + ".tmp")
-            with tmp.open("xb") as out:
-                out.write(encrypted)
-            os.replace(tmp, self.files / key)
+            try:
+                with tmp.open("xb") as out:
+                    out.write(encrypted)
+                os.replace(tmp, self.files / key)
+            finally:
+                tmp.unlink(missing_ok=True)
         except OSError:
             raise WorkflowError("api_vault_unavailable", "Windows 인증 정보 저장소를 확인하세요.") from None
 
+    def _grant(self, actor, body):
+        if actor["role"] != "admin":
+            denied()
+        options = body.get("grant")
+        if not isinstance(options, dict) or set(options) - {"method", "url", "scope", "read", "emails"}:
+            invalid()
+        method, read, scope = (options.get(k) for k in ("method", "read", "scope"))
+        emails = options.get("emails", [])
+        if (
+            method not in ("GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE")
+            or type(read) is not bool
+            or (method != "POST" and read != (method in ("GET", "HEAD", "OPTIONS")))
+            or scope not in ("service", "personal", "none")
+            or not isinstance(emails, list)
+            or not all(isinstance(key, str) and len(key) <= 254 for key in emails)
+        ):
+            raise WorkflowError("api_grant_invalid", "요청 방식, 조회 여부와 허용할 사용자를 확인하세요.")
+        fields = {"grant", "approve_http"}
+        if scope != "none":
+            fields.update(("name", "scheme", "token", "header", "account", "userProof"))
+        if set(body) - fields:
+            invalid()
+        try:
+            root, path = route_grants.endpoint(options.get("url"))
+        except ValueError as error:
+            raise WorkflowError("api_address_invalid", str(error)) from None
+        if method == "POST" and read and "{" in path:
+            raise WorkflowError("api_address_invalid", "조회용 POST에는 고정된 경로를 입력하세요.")
+        for key in ("token", "userProof"):
+            value = body.get(key)
+            if isinstance(value, str):
+                raw = re.sub(r"^Bearer +", "", value.strip(), count=1, flags=re.I)
+                if raw and raw in root + path:
+                    raise WorkflowError("api_address_invalid", "주소에서 인증 정보를 제거하세요.")
+        sid = "svc-route-" + uuid4().hex
+        file = self.grants / (sid + ".json")
+        # The CLI takes the same work DB write lock. Never replace a different
+        # operator's permission, even when a second form was already open.
+        uid = actor["id"]
+        data = self.grants.parent
+        try:
+            with ExitStack() as rollback:
+                with transaction(data / ACCOUNTS, write=True, work=data / WORK) as db:
+                    _check_admin(db, uid)
+                    ids = route_grants.authorized_ids(db, emails, admin_id=uid)
+                    if any(
+                        (r["base_url"], r.method, r.path) == (root, method, path) for r in self.routes().values()
+                    ):
+                        raise WorkflowError(
+                            "api_grant_duplicate", "이미 허용된 요청입니다. 새로고침 후 허용 계정을 확인하세요."
+                        )
+                    spec = dict(base_url=root, method=method, path=path, read=read, scope=scope, actor_ids=ids)
+                    route = Route(self, sid, spec)
+                    route_grants.register(db, sid, spec)
+                    _audit(db, uid, "grant_api", sid, scope=scope, method=method, read=read, members=ids)
+                    if scope == "none":
+                        result = route.public(actor)
+                    else:
+                        rollback.callback(self.put, route.slot(uid), None)
+                        rollback.callback(self.put, route.slot(uid, "proof"), None)
+                        result = self._enroll(route, actor, body)
+                    # Publish last. If writing or committing fails, remove both
+                    # the permission file and the newly allocated secret slots.
+                    self.grants.mkdir(mode=0o700, exist_ok=True)
+                    rollback.callback(file.unlink, missing_ok=True)
+                    route_grants.write_entry(file, spec)
+                rollback.pop_all()
+            return result
+        except ValueError:
+            raise WorkflowError(
+                "api_grant_invalid", "추가할 사용자의 계정 수와 활성 이메일을 확인하세요."
+            ) from None
+        except OSError:
+            raise WorkflowError(
+                "api_grant_failed", "호출 허용을 저장할 수 없습니다. 저장소를 확인하세요."
+            ) from None
+
     def enroll(self, actor, body):
+        if "grant" in body:
+            return self._grant(actor, body)
         if set(body) - {
             "id",
             "revision",
@@ -253,6 +339,10 @@ class Vault:
         route = self.routes().get(sid) if isinstance(sid, str) else None
         if not route or uid not in route["actor_ids"] or route.scope == "none":
             denied()
+        return self._enroll(route, actor, body)
+
+    def _enroll(self, route, actor, body):
+        uid = actor["id"]
         with self.lock:
             previous = route.public(actor)
             only_proof = body.get("proof_only") is True

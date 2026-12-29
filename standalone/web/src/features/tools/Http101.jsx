@@ -159,6 +159,7 @@ export default function Http101({
   const [doc, setDoc] = useState(() => draft107())
   const importing = source === 'doc'
   const openDocument = (text, issue) => {
+    editAuth('')
     request.setError('')
     if (text !== undefined) setDoc(issue ? { raw: '', issue } : draft107(text, true))
     pickSource('doc')
@@ -185,7 +186,6 @@ export default function Http101({
   }
   const practice = practice101(op)
   const metadata = ['HEAD', 'OPTIONS'].includes(op.method)
-  const preview = !op.read101
   const matching =
     active &&
     !practice &&
@@ -195,7 +195,20 @@ export default function Http101({
   const serviceId = chosenService || matching?.id || ''
   const service = services.find((s) => s.id === serviceId)
   const connection = service?.route
-  const authOpen = !!connection && authEditor === connection.id
+  const grantTarget =
+    active &&
+    !practice &&
+    connections &&
+    !connections.pending &&
+    !matching &&
+    (!service || connections.can_grant)
+      ? { method: op.method, origin: op.origin101, path: op.url }
+      : null
+  const authTarget =
+    grantTarget || (connection === matching && connection?.kind !== 'none' ? connection : null)
+  const authKey = grantTarget ? op.method + ' ' + definition101(op) : authTarget?.id
+  const authOpen = !!authTarget && authEditor === authKey
+  const preview = !op.read101 || (op.method === 'POST' && connection?.read === false)
 
   const credentialLabel =
     service?.credential_scope === 'personal'
@@ -247,6 +260,8 @@ export default function Http101({
     write(next)
   }
   const clear = () => {
+    editAuth('')
+    if (connection) selectService('')
     traceField(-1)
     setEd(null)
     attempt(false)
@@ -285,9 +300,15 @@ export default function Http101({
         setEd(null)
         update({ ...op, ...next })
       } else if (keptDoc) {
+        if (!same && connection) selectService('')
         start(false)
         editUrl(definition101(next))
-        update({ ...op, origin101: next.origin101, values: { ...op.values, ...next.values } })
+        update({
+          ...op,
+          origin101: next.origin101,
+          read101: next.read101,
+          values: { ...op.values, ...next.values },
+        })
       } else {
         const firstAddress = !op.url && !next.lesson101
         setFresh({
@@ -334,6 +355,7 @@ export default function Http101({
     request.setError('')
   }
   function editAddress(value) {
+    editAuth('')
     editUrl(value)
     request.setError('')
     setFormError('')
@@ -342,6 +364,7 @@ export default function Http101({
     locks.dirty = true
   }
   function pickMethod(m) {
+    editAuth('')
     verb(m)
     setFormError('')
     if (!raw.trim()) {
@@ -396,6 +419,10 @@ export default function Http101({
       editAuth(connection.id)
       throw Error('선택한 서비스에 사용할 토큰을 등록하세요.')
     }
+    if (!service && grantTarget) {
+      editAuth(authKey)
+      throw Error('먼저 이 주소와 요청 방식의 호출을 허용하세요.')
+    }
     if (!practice && !service)
       throw Error(
         '허용된 연결 서비스를 선택하세요. 연결 전이라면 서비스 경로로 등록에서 서비스 연결을 먼저 설정하세요.',
@@ -411,7 +438,7 @@ export default function Http101({
         http101: true,
         auth_requirements: op.auth_requirements,
         body_required: op.body_required,
-        read_only_post: op.method === 'POST' && op.read101 === true,
+        read_only_post: op.method === 'POST' && !preview,
         purpose: op.purpose?.trim() || name,
         inputs: op.inputs.map(
           ({
@@ -793,26 +820,36 @@ export default function Http101({
                     </div>
                     {active && !practice && (
                       <div className="service105">
-                        <label>
-                          연결 서비스
-                          <select
-                            aria-label="연결 서비스"
-                            value={serviceId}
-                            onChange={(e) => {
-                              editAuth('')
-                              selectService(e.target.value)
-                              update({ ...op })
-                            }}
-                          >
-                            <option value="">서비스 선택</option>
-                            {services.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        {services.length ? (
+                        {(!grantTarget || services.length > 0) && (
+                          <label>
+                            연결 서비스
+                            <select
+                              aria-label="연결 서비스"
+                              value={serviceId}
+                              onChange={(e) => {
+                                editAuth('')
+                                selectService(e.target.value)
+                                update({ ...op })
+                              }}
+                            >
+                              <option value="">서비스 선택</option>
+                              {services.map((s) => (
+                                <option
+                                  key={s.id}
+                                  value={s.id}
+                                  disabled={!!s.route && s.route !== matching}
+                                >
+                                  {s.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {grantTarget && !service ? (
+                          !!op.auth_requirements?.length && (
+                            <span>문서의 인증 방식 · {authName(op.auth_requirements)}</span>
+                          )
+                        ) : services.length ? (
                           <span>
                             {!!op.auth_requirements?.length && (
                               <>
@@ -846,34 +883,34 @@ export default function Http101({
                         )}
                       </div>
                     )}
-                    {active &&
-                      !practice &&
-                      connection &&
-                      connection.id === matching?.id &&
-                      connection.kind !== 'none' && (
-                        <div className="direct108 direct109 imported109">
-                          <ConnectionStatus
-                            route={connection}
-                            open={authOpen}
-                            done={done}
-                            toggle={() => editAuth(authOpen ? '' : connection.id)}
+                    {authTarget && (
+                      <div className="direct108 direct109 imported109">
+                        <ConnectionStatus
+                          route={connection}
+                          canGrant={!!connections.can_grant}
+                          open={authOpen}
+                          done={done}
+                          toggle={() => editAuth(authOpen ? '' : authKey)}
+                        />
+                        {authOpen && !done ? (
+                          <TokenEditor
+                            key={authKey}
+                            route={authTarget}
+                            store={connections}
+                            bridge={bridge}
+                            onPending={onTokenPending}
+                            cancel={() => editAuth('')}
+                            finish={(next) => {
+                              editAuth('')
+                              selectService(next.id)
+                              update(grantTarget ? { ...op, read101: next.read } : op)
+                            }}
                           />
-                          {authOpen && !done && (
-                            <TokenEditor
-                              key={connection.id}
-                              route={connection}
-                              store={connections}
-                              bridge={bridge}
-                              onPending={onTokenPending}
-                              cancel={() => editAuth('')}
-                              finish={() => {
-                                editAuth('')
-                                update(op)
-                              }}
-                            />
-                          )}
-                        </div>
-                      )}
+                        ) : (
+                          <div id="tokenArea109" hidden />
+                        )}
+                      </div>
+                    )}
                     {formError ? (
                       <div className="httpError101" role="alert">
                         <CircleAlert size={15} />
@@ -1061,11 +1098,12 @@ export default function Http101({
                             ))}
                           </div>
                         )}
-                        {unknown && op.method === 'POST' && (
+                        {unknown && op.method === 'POST' && !(grantTarget && authOpen) && (
                           <label className="postChoice101">
                             <input
                               type="checkbox"
-                              checked={!!op.read101}
+                              checked={!preview}
+                              disabled={connection?.read === false}
                               onChange={(e) => update({ ...op, read101: e.target.checked })}
                             />
                             <span>
@@ -1137,7 +1175,7 @@ export default function Http101({
                         <button
                           type="button"
                           className="solid101 run101"
-                          disabled={!!ed || !active}
+                          disabled={!!ed || !active || authOpen}
                           onClick={test}
                         >
                           <Play size={15} fill="currentColor" />
@@ -1219,7 +1257,7 @@ export default function Http101({
                         </span>
                         <button
                           className="solid101"
-                          disabled={!validResponse || !!ed || !active}
+                          disabled={!validResponse || !!ed || !active || authOpen}
                           onClick={() => request.run(save)}
                         >
                           <Save size={15} />
