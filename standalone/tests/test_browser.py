@@ -314,6 +314,7 @@ def register_tools(page, service, base):
     ]
     for name, path, desc, label, key, output, result in apis:
         button(page, "HTTP 도구 등록", ".bar")
+        button(page, "상세 등록", ".direct109")
         button(page, "서비스 경로로 등록", ".reg-bar")
         page.locator(".other87 summary").click()
         button(page, "상세 명세", ".other87")
@@ -1474,6 +1475,7 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
             page.locator(".u71-card").nth(i).click()
             button(page, "API 연결", ".c71-panel")
             button(page, "새 API 등록", "dialog")
+            button(page, "상세 등록", ".direct109")
             button(page, "서비스 경로로 등록", ".reg-bar")
             page.locator(".other87 summary").click()
             button(page, "상세 명세", ".other87")
@@ -1675,6 +1677,7 @@ def register_plant(page, *, in_task=False, devices=False):
         doc["paths"]["/devices"]["get"]["summary"] = "설비 목록 조회"
     if not in_task:
         button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
@@ -1909,6 +1912,7 @@ def test_manual_registration_detects_and_pins_selected_columns(app, provider):
     base, hits = provider
     open_76(page, server, base)
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "서비스 경로로 등록", ".reg-bar")
     screenshot(page, "live-register")
     field(page, "API 이름", "설비별 조회")
@@ -2050,6 +2054,7 @@ def test_table_only_infers_columns_and_a_write_is_never_sent_by_a_trial(app, pro
     base, hits = provider
     open_76(page, server, base)
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "서비스 경로로 등록", ".reg-bar")
     button(page, "표 붙여넣기")
     field(page, "열 이름과 시험용 행", "eqId\towner\nEX-001\t합성 인물")
@@ -2078,6 +2083,7 @@ def test_first_service_setup_keeps_target_on_operator_pc(app):
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "서비스 경로로 등록", ".reg-bar")
     field(page, "서비스 이름", "보전 시스템")
     button(page, "서비스 등록")

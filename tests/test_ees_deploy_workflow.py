@@ -219,22 +219,40 @@ class ArchiveAndStateTests(unittest.TestCase):
 $ErrorActionPreference = 'Stop'
 $global:syntheticPrompts = [Collections.Generic.Queue[string]]::new()
 function Read-Host([string]$Prompt) { return $global:syntheticPrompts.Dequeue() }
-function Add-Service([string]$id, [string[]]$answers, [string[]]$filePaths = @(), [string[]]$postPaths = @()) {
+function Add-Service([string]$id, [string[]]$answers, [string[]]$filePaths = @(), [string[]]$postPaths = @(),
+                     [string[]]$routes = @(), [switch]$shared) {
     $global:syntheticPrompts.Clear()
     foreach ($item in $answers) { $global:syntheticPrompts.Enqueue($item) }
-    & $env:SCRIPT_PATH -SessionOnly -ServiceId $id -ActorId 'u-1','u-2' -FileReadPath $filePaths -ReadPostPath $postPaths | Out-Null
+    $options = @{ SharedCredential = $shared; HttpCredentialRoute = $routes; WarningAction = 'SilentlyContinue' }
+    & $env:SCRIPT_PATH -SessionOnly -ServiceId $id -ActorId 'u-1','u-2' -FileReadPath $filePaths -ReadPostPath $postPaths @options | Out-Null
+    if ($global:syntheticPrompts.Count) { throw 'Unexpected remaining prompts.' }
 }
 $id = 'svc-' + ('a' * 32)
 $other = 'svc-' + ('b' * 32)
 $plain = 'svc-' + ('c' * 32)
 Add-Service $id @('https://example.test/factory','Authorization','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND') @('/analyze','/v2/inspect') @('/v2/search')
 Add-Service $plain @('http://private.test/ems','')
+$common = @('http://plant.test:8095/api','Authorization','WORKFLOW_API_SHARED')
+Add-Service ('svc-' + ('d' * 32)) $common -postPaths @('/query/run') -routes @('POST /query/run') -shared
+Add-Service ('svc-' + ('e' * 32)) @('http://plant.test/api','X-API-Key','WORKFLOW_API_FIRST','WORKFLOW_API_SECOND') -routes @('GET /equipment/{id}','GET /state')
+Add-Service ('svc-' + ('f' * 32)) @('https://plant.test/api','X-API-Key','WORKFLOW_API_SHARED') -shared
 $prior = $env:EES_WORKFLOW_API_SERVICES
+foreach ($bad in @('*','GET /*','GET /../out','GET /a//b','GET /x?val=1','GET /x%2fy','POST /bad#fragment',
+                   'GET /{bad','GET /{id}/.','post /run','POST','GET ','GET /x ','POST https://other.test/a')) {
+    $stopped = $false
+    try { Add-Service $other $common -routes @($bad) -shared } catch { $stopped = $true }
+    if (!$stopped -or $prior -cne $env:EES_WORKFLOW_API_SERVICES) { throw 'Invalid HTTP route accepted.' }
+}
 foreach ($case in @('already-set','key-in-url','insecure','duplicate-identity','missing','bad-name','traversal','duplicate-path','query','blank-path',
-                    'duplicate-post','post-query','post-overlap','post-relative')) {
+                    'duplicate-post','post-query','post-overlap','post-relative','no-header','no-route','wrong-protocol','duplicate-route','missing-shared')) {
     $stopped = $false
     try {
         switch ($case) {
+            'no-header' { Add-Service $other @('http://plant.test/api','') -routes @('POST /query/run') -shared }
+            'no-route' { Add-Service $other $common -shared }
+            'wrong-protocol' { Add-Service $other @('https://plant.test','Authorization','WORKFLOW_API_SHARED') -routes @('GET /items') -shared }
+            'duplicate-route' { Add-Service $other $common -routes @('POST /query/run','POST /query/run') -shared }
+            'missing-shared' { Add-Service $other @('https://plant.test','Authorization','WORKFLOW_API_NO_TEST_VALUE') -shared }
             'duplicate-post' { Add-Service $other @('https://example.test','') @() @('/list','/list') }
             'post-query' { Add-Service $other @('https://example.test','') @() @('/list?x=1') }
             'post-overlap' { Add-Service $other @('https://example.test','') @('/inspect') @('/inspect') }
@@ -259,14 +277,26 @@ Write-Output $prior
         result = subprocess.run(
             ["powershell.exe" if os.name == "nt" else "pwsh", "-NoProfile", "-NonInteractive", "-Command", command],
             env=dict(os.environ, SCRIPT_PATH=str(script), EES_WORKFLOW_API_SERVICES=json.dumps({"old": old}),
-                     WORKFLOW_API_FIRST="placeholder-a", WORKFLOW_API_SECOND="placeholder-b"),
+                     WORKFLOW_API_FIRST="placeholder-a", WORKFLOW_API_SECOND="placeholder-b", WORKFLOW_API_SHARED="placeholder-c"),
             check=False, capture_output=True, encoding="utf-8", timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("placeholder", result.stdout)
         config = json.loads(result.stdout)
         self.assertEqual(config["old"], old)
-        self.assertEqual(len(config), 3)
+        self.assertEqual(len(config), 6)
+        self.assertEqual(config["svc-" + "d" * 32], {
+            "base_url": "http://plant.test:8095/api", "actor_ids": ["u-1", "u-2"],
+            "http_credential_routes": ["POST /query/run"], "post_read_paths": ["/query/run"],
+            "credential_headers": {"Authorization": "WORKFLOW_API_SHARED"},
+        })
+        personal = config["svc-" + "e" * 32]
+        self.assertEqual(personal["http_credential_routes"], ["GET /equipment/{id}", "GET /state"])
+        self.assertEqual(personal["user_credential_headers"],
+                         {"u-1": {"X-API-Key": "WORKFLOW_API_FIRST"}, "u-2": {"X-API-Key": "WORKFLOW_API_SECOND"}})
+        shared = config["svc-" + "f" * 32]
+        self.assertEqual(shared["credential_headers"], {"X-API-Key": "WORKFLOW_API_SHARED"})
+        self.assertNotIn("http_credential_routes", shared)
         self.assertEqual(config["svc-" + "c" * 32], {"base_url": "http://private.test/ems", "actor_ids": ["u-1", "u-2"]})
         self.assertEqual(config["svc-" + "a" * 32]["file_read_paths"], ["/analyze", "/v2/inspect"])
         self.assertEqual(config["svc-" + "a" * 32]["post_read_paths"], ["/v2/search"])
@@ -443,6 +473,14 @@ class VerifiedUpdateTests(unittest.TestCase):
 
     def test_unverified_connection_helper_is_operator_code(self):
         head = self.publish("scripts/connect-ees-api.ps1", "unreleased")
+        self.git(self.checkout, "fetch", str(self.source), head)
+        self.git(self.checkout, "merge", "--ff-only", head)
+        with self.assertRaisesRegex(control.Error, "operator_unverified"):
+            self.server.latest()
+        self.assertFalse(self.client.downloaded)
+
+    def test_unverified_permission_helper_is_operator_code(self):
+        head = self.publish("scripts/ees_allow_api.py", "unreleased")
         self.git(self.checkout, "fetch", str(self.source), head)
         self.git(self.checkout, "merge", "--ff-only", head)
         with self.assertRaisesRegex(control.Error, "operator_unverified"):

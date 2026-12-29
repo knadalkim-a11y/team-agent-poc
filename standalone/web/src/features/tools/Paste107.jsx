@@ -421,7 +421,8 @@ export default function Paste107({ draft, write, apply, submit, scroller }) {
                 {needsAuth(op.auth_requirements) &&
                   /^http:\/\//i.test(op.url.startsWith('/') ? origin : op.url) && (
                     <p className="attention107">
-                      토큰을 보낼 때는 HTTPS가 필요해요. 연결 서비스의 HTTPS 주소를 확인하세요.
+                      HTTP에서는 토큰이 평문으로 전송돼요. HTTPS를 권장해요. HTTP를 쓰려면 운영자가 이
+                      요청의 사용자와 경로를 허용해야 해요.
                     </p>
                   )}
               </div>

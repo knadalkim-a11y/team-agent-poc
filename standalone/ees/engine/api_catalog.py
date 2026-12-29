@@ -8,7 +8,7 @@ from datetime import date
 from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
-from .. import training, workbooks
+from .. import credentials, training, workbooks
 from . import api_http, attachments
 from .api_constraints import TYPES, constraints
 from .api_openapi import SENSITIVE, VERBS, http_url, invalid, parse_document, string, validate_json
@@ -33,6 +33,7 @@ CORE = (
     "read_only_post",
     "auth_requirements",
     "body_required",
+    "request_settings",
 )
 ORIGIN = (
     "source_url",
@@ -134,6 +135,81 @@ def _auth_requirements(requirements):
             rules.append({"header": header, "scheme": scheme})
         options.append(rules)
     return options
+
+
+def _settings(raw, method, inputs, auth):
+    """Fixed, non-secret values are a versioned part of the HTTP contract."""
+    if not isinstance(raw, dict) or raw.keys() - {"timeout", "extra", "body", "matrix"}:
+        invalid("요청 설정 항목을 확인하세요.")
+    timeout = raw.get("timeout", 75)
+    if type(timeout) is not int or not 1 <= timeout <= 90 or type(raw.get("matrix", False)) is not bool:
+        invalid("응답 대기 시간을 1~90초로 설정하세요.")
+    values = {"timeout": timeout}
+    if raw.get("matrix"):
+        values["matrix"] = True
+    if "body" in raw:
+        value = raw["body"]
+        if method not in api_http.WRITE_METHODS or any(f.get("whole_body") for f in inputs):
+            invalid("이 요청에는 고정 JSON 본문을 사용할 수 없습니다.")
+        validate_json(value, maximum=6000, scrub=True)
+
+        def check(data, depth):
+            if depth > 12:
+                invalid("요청 본문이 너무 깊습니다.")
+            if isinstance(data, list):
+                for v in data:
+                    check(v, depth + 1)
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if (
+                        k in ("__proto__", "constructor", "prototype")
+                        or api_http.SECRET_NAME.search(k)
+                        or k.casefold() == "key"
+                    ):
+                        invalid("인증 정보와 예약된 항목 이름은 요청 본문에 저장할 수 없습니다.")
+                    check(v, depth + 1)
+
+        check(value, 0)
+        # A variable has exactly one owner. The trial value may never mask a fixed default.
+        from copy import deepcopy
+
+        layout = deepcopy(value)
+        for f in inputs:
+            if f["in"] != "body":
+                continue
+            obj = layout
+            keys = f["wire_name"].split(".")
+            if any(not k or k in ("__proto__", "constructor", "prototype") for k in keys):
+                invalid("요청 본문 입력 경로를 확인하세요.")
+            for key in keys[:-1]:
+                if not isinstance(obj, dict):
+                    invalid("고정값과 작업 입력 경로가 겹칩니다.")
+                obj = obj.setdefault(key, {})
+            if not isinstance(obj, dict) or keys[-1] in obj:
+                invalid("고정값과 작업 입력 경로가 겹칩니다.")
+            obj[keys[-1]] = None
+        values["body"] = value
+    protected = {item["header"].lower() for option in auth for item in option}
+    protected.update(i["wire_name"].lower() for i in inputs if i["in"] == "header")
+    for pair in list_of(raw.get("extra", []), 20):
+        if not isinstance(pair, dict) or set(pair) != {"key", "value"}:
+            invalid("일반 헤더 이름과 값을 확인하세요.")
+        key = string(pair["key"], 64, required=True)
+        val = string(pair["value"], 2048, required=True)
+        if (
+            not api_http.HEADER_NAME.fullmatch(key)
+            or key.lower() in protected | api_http.TRANSPORT_HEADERS
+            or key.lower().startswith(("proxy-", "x-forwarded-", "x-original-", "x-rewrite-", "x-ees-"))
+            or api_http.SECRET_NAME.search(key)
+            or not re.fullmatch(r"[ -~]+", val)
+        ):
+            invalid("인증 및 전송 제어 헤더를 제외하고 일반 헤더만 지정하세요.")
+        protected.add(key.lower())
+        values.setdefault("extra", []).append({"key": key, "value": val})
+    encoded = dump(values)
+    if len(encoded.encode("utf-8")) > 96000 or api_http.contains_secret(encoded):
+        invalid("요청 설정은 인증 정보 없이 96 KB 이내로 입력하세요.")
+    return values
 
 
 def normalize(api, service_id, old=None):
@@ -297,6 +373,21 @@ def normalize(api, service_id, old=None):
             item["httpInput101"] = True
             if item["in"] == "body" and "." in item["wire_name"]:
                 item["nested105"] = True
+    if "request_settings" in values:
+        if (
+            not service_id
+            or file_parts
+            or service_id in (*training.SERVICES, training.PRACTICE_SERVICE, workbooks.SERVICE)
+            or not options.get("http101")
+            or api_http.contains_secret(url)
+            or example is not None
+        ):
+            invalid("실제 HTTP 도구의 주소와 요청 설정을 확인하세요.")
+        options["request_settings"] = _settings(
+            values["request_settings"], method, inputs, options.get("auth_requirements", [])
+        )
+        if options["request_settings"].get("matrix") and result_path != "$[]":
+            invalid("열 이름과 행으로 구성된 응답은 표 전체를 사용하세요.")
     if values.get("read_only_post"):
         if values["read_only_post"] is not True or method != "POST" or file_parts:
             invalid("조회용 POST는 파일이 없는 POST 요청에만 적용하세요.")
@@ -403,6 +494,7 @@ def changes(old, new):
         "read_only_post",
         "auth_requirements",
         "body_required",
+        "request_settings",
     ):
         difference("state" if k == "state" else "operation", k, old.get(k), new.get(k))
     return result
@@ -487,7 +579,13 @@ class ApiCatalog:
                 if not entry.get("local") and registry.get(entry["id"], {}).get("base_url"):
                     entry["configured"] = True
                     config = registry[entry["id"]]
-                    if "user_credential_headers" in config:
+                    if isinstance(config, credentials.Route):
+                        entry["managed_route"] = True
+                        if actor["id"] not in config["actor_ids"]:
+                            entry["configured"] = False
+                        else:
+                            entry["credential_scope"] = config.scope
+                    elif "user_credential_headers" in config:
                         entry["credential_scope"] = "personal"
                     elif config.get("credential_headers"):
                         entry["credential_scope"] = "service"
@@ -655,7 +753,9 @@ class ApiCatalog:
         if old:
             data.update({k: old[k] for k in ORIGIN if k in old})
         self._check_provider(old, data)
-        if data.get("read_only_post") and data["service_id"] != training.PRACTICE_SERVICE:
+        if (data.get("read_only_post") or data.get("request_settings")) and data[
+            "service_id"
+        ] != training.PRACTICE_SERVICE:
             api_http.authorize_service(data, actor)
         if preview:
             return {

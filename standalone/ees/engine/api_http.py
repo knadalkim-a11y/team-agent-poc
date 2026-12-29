@@ -6,13 +6,12 @@ import json
 import math
 import os
 import re
-import socket
 import ssl
 import time
 from copy import deepcopy
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
-from .. import training
+from .. import credentials, training
 from . import attachments
 from .api_constraints import accepts as valid_input
 from .api_constraints import matches as _matches
@@ -23,7 +22,8 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LIMIT = 1024 * 1024
 TIMEOUT = 12
 SECRET_NAME = re.compile(
-    r"authorization|cookie|password|passwd|secret|token|credential|(?:api|private)[-_]?key|(^|_)pat($|_)", re.I
+    r"x[-_]user[-_]proof|authorization|cookie|password|passwd|secret|token|credential|(?:api|private)[-_]?key|(^|_)pat($|_)",
+    re.I,
 )
 HEADER_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,99}")
 TRANSPORT_HEADERS = {
@@ -53,10 +53,31 @@ def _registry():
     try:
         values = json.loads(os.environ.get("EES_WORK_API_SERVICES", "{}"))
         if isinstance(values, dict) and all(isinstance(config, dict) for config in values.values()):
+            store = credentials.current.get()
+            if store:
+                for key, route in store.routes().items():
+                    if key in values:
+                        raise ValueError
+                    values[key] = route
             return values
     except (ValueError, TypeError):
         pass
     fail("api_service_config_invalid", "서버의 API 서비스 설정을 확인해 주세요.")
+
+
+def contains_secret(text):
+    for _ in range(5):
+        if re.search(
+            r"\b(?:sdgp_|sdup_|gh[pousr]_|github_pat_|xox[baprs]-|ATATT|sk-)[a-z0-9_-]+|\b(?:basic|bearer)[\s+]+\S+",
+            text,
+            re.I,
+        ):
+            return True
+        decoded = unquote(text)
+        if decoded == text:
+            return False
+        text = decoded
+    return True
 
 
 def _parts(address, *, allow_query=False):
@@ -124,7 +145,44 @@ def _service(config, actor):
     return config
 
 
-def _headers(config, actor, scheme):
+def _http_credentials_allowed(config, actor, target, method):
+    """Only a named actor and an explicitly configured HTTP operation may opt in."""
+    users = config.get("actor_ids")
+    routes = config.get("http_credential_routes")
+    user = _actor_id(actor)
+    if (
+        target.scheme != "http"
+        or not isinstance(user, str)
+        or not user
+        or not isinstance(users, list)
+        or user not in users
+        or not isinstance(routes, list)
+        or method not in READ_METHODS | WRITE_METHODS
+    ):
+        return False
+    # Origin and prefix have already been verified by _allowed. Match the exact
+    # registered template before filling its single-segment path parameters.
+    prefix = urlsplit(config["base_url"]).path.rstrip("/")
+    path = target.path.removeprefix(prefix) or "/"
+    return (
+        len(path) <= 2048
+        and re.fullmatch(r"(?:/(?:[A-Za-z0-9_.~-]+|\{[A-Za-z0-9_.-]+\}))*/?", path) is not None
+        and f"{method} {path}" in routes
+    )
+
+
+def _headers(config, actor, target, method=None):
+    if isinstance(config, credentials.Route):
+        if (
+            method != config.method
+            or (target.path or "/") != config.path
+            or not _allowed(target.geturl(), config["base_url"])
+        ):
+            fail("api_target_forbidden", "운영 PC에서 허용한 요청 방식과 경로를 확인하세요.")
+        if target.scheme == "http" and not _http_credentials_allowed(config, actor, target, method):
+            fail("api_auth_requires_tls", "이 HTTP 요청에 허용된 사용자와 경로를 확인하세요.")
+        private, masked = config.auth(_actor_id(actor))
+        return {"Accept": "application/json", "Accept-Encoding": "identity", **private}, masked
     # Credentials are references to environment variables provisioned on the server.
     # A per-user mapping, when configured, must never fall back to another identity.
     references = config.get("credential_headers", {})
@@ -135,8 +193,11 @@ def _headers(config, actor, scheme):
         references = by_user[_actor_id(actor)]
     if not isinstance(references, dict):
         fail("api_service_config_invalid", "서비스 인증 헤더 설정을 확인해 주세요.")
-    if references and scheme != "https":
-        fail("api_auth_requires_tls", "인증 정보를 전송하려면 HTTPS 서비스 주소가 필요합니다.")
+    if references and target.scheme != "https" and not _http_credentials_allowed(config, actor, target, method):
+        fail(
+            "api_auth_requires_tls",
+            "HTTP에서는 토큰이 평문으로 전송됩니다. HTTPS를 사용하거나 운영자에게 이 서비스의 사용자와 요청 방식·경로 허용을 요청하세요.",
+        )
     headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
     for header, variable in references.items():
         if (
@@ -265,15 +326,24 @@ def _target(operation, arguments, config, actor):
     if not _allowed(address, base):
         fail("api_target_forbidden", "이 서비스에 허용된 주소와 경로만 호출할 수 있습니다.")
     target, origin = _parts(address, allow_query=True)
-    headers, secrets = _headers(config, actor, origin[0])
-    _check_auth(operation, headers)
     method = operation["method"]
     if method not in READ_METHODS | WRITE_METHODS:
         fail("api_method_unsupported", "지원하는 HTTP 요청 방식을 선택해 주세요.")
+    headers, secrets = _headers(config, actor, target, method)
+    _check_auth(operation, headers)
     fields = {field["name"]: field for field in operation["inputs"]}
     if not isinstance(arguments, dict) or set(arguments) - set(fields):
         fail("api_arguments_invalid", "등록한 API 입력 항목을 확인해 주세요.")
-    path, query, body = target.path or "/", [], {}
+    settings = operation.get("request_settings", {})
+    for entry in settings.get("extra", []):
+        key = entry["key"]
+        if key.lower() == "accept":
+            headers["Accept"] = entry["value"]
+        elif key.lower() in {k.lower() for k in headers}:
+            fail("api_header_forbidden", "인증 헤더를 일반 항목으로 전송할 수 없습니다.")
+        else:
+            headers[key] = entry["value"]
+    path, query, body = target.path or "/", [], deepcopy(settings.get("body", {}))
     supplied = {
         field.get("wire_name", field["name"])
         for field in fields.values()
@@ -281,7 +351,7 @@ def _target(operation, arguments, config, actor):
     }
     rendered = set()
     check_body(fields, arguments)
-    body_present = bool(operation.get("body_required"))
+    body_present = bool(operation.get("body_required")) or "body" in settings
     has_whole_body = any(field.get("whole_body") for field in fields.values())
     if has_whole_body and sum(field["in"] == "body" for field in fields.values()) != 1:
         fail("api_arguments_invalid", "전체 JSON 본문과 개별 본문 필드를 함께 보낼 수 없습니다.")
@@ -370,16 +440,19 @@ def _target(operation, arguments, config, actor):
         headers["Content-Type"] = "application/json"
     if len(path) > 16384 or data and len(data) > LIMIT:
         fail("api_input_too_large", "요청 크기를 줄여 주세요.")
+    if settings and (contains_secret(path) or data and contains_secret(data.decode())):
+        fail("api_input_invalid", "인증 정보는 토큰 등록에서 설정하세요.")
     return origin, method, path, headers, data, secrets
 
 
-def _exchange(origin, method, path, headers, body):
-    deadline = time.monotonic() + TIMEOUT
+def _exchange(origin, method, path, headers, body, *, timeout=None):
+    timeout = TIMEOUT if timeout is None else timeout
+    deadline = time.monotonic() + timeout
     scheme, host, port = origin
     conn = (
-        http.client.HTTPSConnection(host, port, context=ssl.create_default_context(), timeout=TIMEOUT)
+        http.client.HTTPSConnection(host, port, context=ssl.create_default_context(), timeout=timeout)
         if scheme == "https"
-        else http.client.HTTPConnection(host, port, timeout=TIMEOUT)
+        else http.client.HTTPConnection(host, port, timeout=timeout)
     )
     try:
         conn.request(method, path, body=body, headers=headers)
@@ -400,7 +473,11 @@ def _exchange(origin, method, path, headers, body):
             if len(raw) > LIMIT:
                 fail("api_response_too_large", "응답 크기가 허용 범위를 초과했습니다.")
         return response.status, bytes(raw)
-    except (OSError, http.client.HTTPException, socket.timeout) as error:
+    except TimeoutError as error:
+        raise WorkflowError(
+            "api_io_unknown", "응답 대기 시간이 지났습니다. 서버 처리 결과를 확인한 뒤 대기 시간을 조정하세요."
+        ) from error
+    except (OSError, http.client.HTTPException) as error:
         raise WorkflowError("api_io_unknown", "서비스 응답을 확인하지 못했습니다.") from error
     finally:
         conn.close()
@@ -411,6 +488,13 @@ def _configured_target(service_id, address, actor, operation=None):
     registry = _registry()
     if not isinstance(address, str) or not address:
         fail("api_address_invalid", "서비스 주소를 확인해 주세요.")
+    if (
+        isinstance(service_id, str)
+        and credentials.SERVICE.fullmatch(service_id)
+        and not isinstance(registry.get(service_id), credentials.Route)
+    ):
+        # Removing an operator grant (including a DB-only restore) cannot switch identities.
+        fail("api_target_forbidden", "이 API 요청의 운영 PC 허용이 없거나 취소되었습니다.")
     if service_id in registry:
         config = _service(registry[service_id], actor)
         base = config["base_url"]
@@ -419,18 +503,25 @@ def _configured_target(service_id, address, actor, operation=None):
         if not _allowed(address, base):
             fail("api_target_forbidden", "이 서비스의 허용 주소와 등록 주소가 다릅니다.")
     else:
+        if operation and operation.get("request_settings"):
+            fail("api_target_forbidden", "운영 PC에서 이 도구의 API 요청을 허용하세요.")
         # Relative URLs lack an origin; resolving against every credential set would guess an identity.
         if address.startswith("/"):
             fail("api_target_forbidden", "상대 경로에는 해당 서비스의 허용 주소가 필요합니다.")
         matches = [
             config
             for config in registry.values()
-            if config.get("base_url") and _allowed(address, config["base_url"])
+            if not isinstance(config, credentials.Route)
+            and config.get("base_url")
+            and _allowed(address, config["base_url"])
         ]
         if len(matches) != 1:
             fail("api_target_forbidden", "등록 주소와 일치하는 서버 허용 서비스를 하나 지정해 주세요.")
         config = _service(matches[0], actor)
-    headers, _ = _headers(config, actor, _parts(address, allow_query=True)[1][0])
+    # An inferred service match or a document fetch must never opt into sending
+    # credentials in clear text. Only the explicitly selected service can do so.
+    method = operation.get("method") if operation and service_id in registry else None
+    headers, _ = _headers(config, actor, _parts(address, allow_query=True)[0], method)
     if operation:
         _check_auth(operation, headers)
     return config, address
@@ -439,7 +530,7 @@ def _configured_target(service_id, address, actor, operation=None):
 async def fetch_spec(url, service_id=None, actor=None):
     config, address = _configured_target(service_id, url, actor)
     target, origin = _parts(address)
-    headers, _ = _headers(config, actor, origin[0])
+    headers, _ = _headers(config, actor, target)
     status, data = await asyncio.to_thread(
         _exchange, origin, "GET", quote(target.path or "/", safe="/%:@-._~"), headers, None
     )
@@ -465,6 +556,12 @@ def authorize_service(operation, actor):
         # providers never consult external credentials or a host registry.
         return {}
     config, target = _configured_target(operation["service_id"], operation["url"], actor, operation)
+    if isinstance(config, credentials.Route):
+        if config.read != is_read(operation):
+            fail("post_read_forbidden", "등록한 조회·변경 구분이 운영자가 허용한 방식과 다릅니다.")
+        if attachments.analysis(operation):
+            fail("file_service_unconfigured", "파일 전송에는 별도 승인된 연결을 사용하세요.")
+        return config
     if operation.get("read_only_post"):
         paths = config.get("post_read_paths")
         if (
@@ -568,8 +665,41 @@ async def invoke_http(
             ):
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
-    status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, data)
+    options = operation.get("request_settings", {})
+    timeout = options.get("timeout")
+    if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= 90):
+        fail("api_timeout_invalid", "응답 대기 시간을 1~90초로 설정하세요.")
+    status, raw = await asyncio.to_thread(
+        _exchange, origin, method, path, headers, data, **({"timeout": timeout} if timeout else {})
+    )
     return _project_response(operation, outputs, method, status, raw, secrets, observation, discover=discover)
+
+
+def _matrix_rows(parsed, secrets):
+    """Interpret tabular JSON by column name on each call, even if column order changes."""
+    columns = parsed.get("columns") if isinstance(parsed, dict) else None
+    rows = parsed.get("rows") if isinstance(parsed, dict) else None
+    if (
+        not isinstance(columns, list)
+        or not 1 <= len(columns) <= 256
+        or not isinstance(rows, list)
+        or any(
+            not isinstance(k, str)
+            or not re.fullmatch(r"[^.\[\]\s/\\]{1,180}", k)
+            or k in {"__proto__", "constructor", "prototype"}
+            or SECRET_NAME.search(k)
+            or _safe_output(k, secrets) != k
+            for k in columns
+        )
+        or len(set(columns)) != len(columns)
+        or any(not isinstance(row, list) or len(row) != len(columns) for row in rows)
+    ):
+        fail("api_result_mapping_invalid", "응답의 열 이름, 중복 또는 행별 값 개수를 확인하세요.")
+    if len(rows) > 500:
+        fail("api_response_too_large", "조회 결과를 500건 이하로 좁혀 주세요.")
+    if "rowCount" in parsed and (type(parsed["rowCount"]) is not int or parsed["rowCount"] != len(rows)):
+        fail("api_incomplete", "응답 건수와 받은 행 수가 다릅니다. 조회 범위를 좁혀 주세요.")
+    return [dict(zip(columns, row)) for row in rows]
 
 
 def _project_response(operation, outputs, method, status, raw, secrets, observation, *, discover=False):
@@ -599,6 +729,18 @@ def _project_response(operation, outputs, method, status, raw, secrets, observat
     partial = isinstance(parsed, dict) and any(
         parsed.get(key) is True for key in ("has_more", "partial", "truncated")
     )
+    settings = operation.get("request_settings", {})
+    if settings.get("matrix") or (
+        discover
+        and settings
+        and isinstance(parsed, dict)
+        and isinstance(parsed.get("columns"), list)
+        and isinstance(parsed.get("rows"), list)
+        and (not parsed["rows"] or any(isinstance(row, list) for row in parsed["rows"]))
+    ):
+        table = _matrix_rows(parsed, secrets)
+        if not discover:
+            parsed = table
     if discover:
         # A bounded, transient answer for the administrator choosing columns.
         # The caller never puts the response in a saved example or receipt.

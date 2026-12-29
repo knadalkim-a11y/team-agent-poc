@@ -1,6 +1,7 @@
 """Clipboard, file, actual HTTP and new GSOP. Only synthetic loopback services."""
 
 import json
+import secrets
 
 import pytest
 import yaml
@@ -173,6 +174,7 @@ def test_upload_yaml_body_omission_null_and_invalid_edits(app, provider):
     page.reload()
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "명세 붙여넣기")
     doc = inspection()
     doc["openapi"] = "3.2.0"
     doc["servers"] = [{"url": base}]
@@ -232,8 +234,9 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
-    assert page.locator(".reg-bar").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    assert page.locator(".direct109").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     button(page, "명세 붙여넣기")
+    assert page.locator(".reg-bar").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     button(page, "가상 예시로 연습")
     card = page.locator(".details107")
     expect(card).to_contain_text("설비 점검 이력 조회")
@@ -255,9 +258,9 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     expect(card.get_by_role("alert")).to_contain_text("서버 주소")
     origin = page.get_by_label("명세의 서버 주소")
     origin.fill("http://ems.example.test")
-    expect(card).to_contain_text("HTTPS가 필요해요")
+    expect(card).to_contain_text("HTTP에서는 토큰이 평문으로 전송돼요")
     origin.fill("https://ems.example.test")
-    expect(card).not_to_contain_text("HTTPS가 필요해요")
+    expect(card).not_to_contain_text("HTTP에서는 토큰이 평문으로 전송돼요")
     button(page, "입력과 결과 설정")
     expect(page.get_by_label("설비 번호 시험값")).to_have_value("EQ-042")
     button(page, "명세 다시 보기")
@@ -267,12 +270,24 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     expect(page.get_by_label("API 명세 전체")).to_have_value("")
 
 
-def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provider):
+@pytest.mark.parametrize("auth", ["none", "service", "personal"])
+def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provider, auth):
     page, server = app
     base, hits = provider
     login(page, ADMIN, server.password)
     sid = configure(page, server, base)
-    server.env["EES_WORK_API_SERVICES"] = json.dumps({sid: {"base_url": base, "post_read_paths": ["/analyze"]}})
+    cfg = {"base_url": base, "post_read_paths": ["/analyze"]}
+    marker = secrets.token_urlsafe()
+    if auth != "none":
+        actor = next(u["id"] for u in inspect(page, "admin")["users"] if u["email"] == ADMIN)
+        cfg.update(actor_ids=[actor], http_credential_routes=["POST /analyze"])
+        headers = {"Authorization": "WORKFLOW_API_BROWSER_107"}
+        if auth == "service":
+            cfg["credential_headers"] = headers
+        else:
+            cfg["user_credential_headers"] = {actor: headers}
+        server.env["WORKFLOW_API_BROWSER_107"] = "Bearer " + marker
+    server.env["EES_WORK_API_SERVICES"] = json.dumps({sid: cfg})
     server.start()
     page.reload()
     space(page, "guide")
@@ -284,7 +299,8 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     doc = inspection()
     doc["servers"] = [{"url": base}]
     op = post(doc)
-    op["security"] = []
+    if auth == "none":
+        op["security"] = []
     op["summary"] = "출하 확인서 검색"
     doc["paths"] = {"/analyze": {"post": op}}
     media(op)["schema"] = {
@@ -299,7 +315,14 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     expected = {"owner": None, "note": None}
     media(op)["example"] = expected
     paste(page, json.dumps(doc, ensure_ascii=False))
+    if auth != "none":
+        expect(page.locator(".details107")).to_contain_text("토큰이 평문으로 전송")
     button(page, "도구 설정에 적용")
+    if auth != "none":
+        scope = "서비스 공용" if auth == "service" else "개인별"
+        expect(page.locator(".service105")).to_contain_text(scope + " 인증 설정 사용")
+        expect(page.locator(".service105")).to_contain_text("HTTP는 평문 전송")
+        assert marker not in page.content() and marker not in str(inspect(page, "catalog"))
     page.locator(".postChoice101 input").check()
     button(page, "시험 조회", ".desk101")
     expect(page.locator(".response101")).to_contain_text("E104")
@@ -322,3 +345,5 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     button(page, "실제 수행", ".whole89")
     expect(page.locator(".whole89")).to_contain_text("실행 기록에서", timeout=9000)
     assert [json.loads(hit[2]) for hit in hits] == [expected, expected, expected]
+    assert marker not in server.console.read_text(encoding="utf-8")
+    assert marker not in page.content() and marker not in str(inspect(page, "catalog"))

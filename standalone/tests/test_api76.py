@@ -185,9 +185,9 @@ def test_repeated_tuples_preserve_every_source_and_old_behavior():
     assert not api_http.valid_input({"type": "string", "format": "date"}, "2026-02-29")
 
 
-@pytest.mark.anyio
-@pytest.mark.skipif(not shutil.which("openssl"), reason="Local HTTPS certificate generator unavailable")
-async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tmp_path, monkeypatch):
+def server_tls_context(tmp_path):
+    if not shutil.which("openssl"):
+        pytest.skip("Local HTTPS certificate generator unavailable")
     cert = tmp_path / "cert.pem"
     key = tmp_path / "key.pem"
     subprocess.run(
@@ -213,6 +213,15 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
         capture_output=True,
         timeout=15,
     )
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(cert, key)
+    return tls, cert
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("scheme", ["https", "http"])
+@pytest.mark.parametrize("scope", ["personal", "service"])
+async def test_auth_header_is_injected_only_for_a_trusted_target(tmp_path, monkeypatch, scheme, scope):
     marker = secrets.token_urlsafe(25)
     hits = []
 
@@ -237,10 +246,10 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
             self.end_headers()
             self.wfile.write(json.dumps(payload).encode())
 
-    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    tls.load_cert_chain(cert, key)
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.socket = tls.wrap_socket(server.socket, server_side=True)
+        if scheme == "https":
+            tls, cert = server_tls_context(tmp_path)
+            server.socket = tls.wrap_socket(server.socket, server_side=True)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -250,12 +259,15 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
             async with client_for(create_app(root, HOST)) as c:
                 admin = await sign_in(c, EMAIL, password)
                 sid = (await send(c, "api_service_save", service={"name": "보전 시스템"}))["service"]["id"]
-                base = f"https://127.0.0.1:{server.server_port}/factory"
-                cfg = {
-                    "base_url": base,
-                    "actor_ids": [admin["id"]],
-                    "user_credential_headers": {admin["id"]: {"Authorization": "WORKFLOW_API_TEST_76"}},
-                }
+                base = f"{scheme}://127.0.0.1:{server.server_port}/factory"
+                cfg = {"base_url": base, "actor_ids": [admin["id"]]}
+                header = {"Authorization": "WORKFLOW_API_TEST_76"}
+                if scope == "personal":
+                    cfg["user_credential_headers"] = {admin["id"]: header}
+                else:
+                    cfg["credential_headers"] = header
+                if scheme == "http":
+                    cfg["http_credential_routes"] = ["GET /echo", "GET /denied", "GET /redirect"]
                 api = {
                     "service_id": sid,
                     "method": "GET",
@@ -269,10 +281,14 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
                 missing = await send(c, "api_probe", api=api, status=400)
                 assert missing["error"]["code"] == "api_auth_required"
                 monkeypatch.setenv("WORKFLOW_API_TEST_76", "Bearer " + marker)
-                # Before the local CA is trusted, TLS must fail without a request.
-                await send(c, "api_probe", api=api, status=400)
+                if scheme == "https":
+                    # Before the local CA is trusted, TLS must fail without a request.
+                    await send(c, "api_probe", api=api, status=400)
+                    monkeypatch.setenv("SSL_CERT_FILE", str(cert))
+                else:
+                    denied = await send(c, "api_probe", api={**api, "url": "/echo/extra"}, status=400)
+                    assert denied["error"]["code"] == "api_auth_requires_tls"
                 assert not hits
-                monkeypatch.setenv("SSL_CERT_FILE", str(cert))
                 discovered = await send(c, "api_probe", api=api, discover=True)
                 assert marker not in str(discovered)
                 assert set(discovered["result"]["observed"]) == {"owner", "note", "tracking"}
@@ -286,6 +302,7 @@ async def test_https_single_user_header_is_injected_only_for_a_trusted_target(tm
                 assert "HTTP 403" in denied["error"]["message"]
                 redirect = await send(c, "api_probe", api={**api, "url": "/redirect"}, status=400)
                 assert redirect["error"]["code"] == "api_redirect_refused"
+                cfg.pop("http_credential_routes", None)
                 monkeypatch.setenv(
                     "EES_WORK_API_SERVICES",
                     json.dumps({sid: {**cfg, "base_url": base.replace("https:", "http:")}}),

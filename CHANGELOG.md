@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 · 109번 HTTP 도구 등록과 수행
+
+[도구 등록](standalone/README.md#http-109)에서 허용된 주소를 선택하고 토큰을 등록한다. 요청 예시 JSON을 붙여넣고 실행할 때 바꿀 값만 정한다. 조회 전용 POST를 시험한 뒤 표와 원본을 확인하고 같은 도구를 작업에 연결한다. [검사 기록](evals/standalone-http109-20261229.md)
+
+## 2026-12-29 · 사내 API의 공용·개인별 토큰 연결
+
+[서비스 연결](standalone/README.md#api-credentials)에서 운영자가 공용 또는 개인별 토큰을 연결한다. HTTPS는 인증서를 검증하며 HTTP는 운영자가 서비스별로 허용한 사용자와 요청 방식·경로에서만 인증값을 전송한다. 기존 연결과 조회용 POST 승인을 유지한다(`937396ee`). [확인 범위](evals/standalone-openapi-20261229.md#credentials)
+
 ## 2026-12-29 · OpenAPI 명세로 HTTP 도구 등록
 
 [107번 명세 입력](standalone/README.md#openapi-107)에서 JSON·YAML을 붙여넣거나 파일로 연다. 보내는 항목과 예시, 0건과 오류를 구분한다. 선택한 요청의 입력 조건과 인증 요건을 기존 시험·저장·업무 수행에 연결한다(`aedc7c1a`). 작업에서도 명시한 JSON `null`과 선택 항목 생략을 구별한다. [검증 범위](evals/standalone-openapi-20261229.md)

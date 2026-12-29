@@ -2,17 +2,27 @@
 import argparse
 import http.client
 import json
-from pathlib import Path
 import secrets
 import socket
 import subprocess
 import sys
 import tempfile
-from unittest.mock import patch
 import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ees_workflow_control import Workflow, archive, health, manager, recovery, team_address, team_origin
+from ees_workflow_control import (
+    Workflow,
+    archive,
+    health,
+    manager,
+    recovery,
+    team_address,
+    team_origin,
+)
 
 
 def require(condition):
@@ -39,9 +49,7 @@ def browse(server, commit, email, password):
         conn.close()
 
 
-def check_employee(address, email, password):
-    """Test manual invitations and approved signups with isolated browser sessions."""
-    origin = team_origin(**address)
+def requester(address, origin):
     headers = {"Content-Type": "application/json", "X-EES-Request": "workspace", "Origin": origin}
 
     def request(session, path, data=None, status=200):
@@ -61,10 +69,142 @@ def check_employee(address, email, password):
         finally:
             conn.close()
 
+    return request
+
+
+def check_token_post(server, email, password):
+    """Run against the real ZIP with a disposable loopback gateway. No private endpoints."""
+    token = secrets.token_hex(32)
+    payload = {"params": {"ids": "XA,XB"}, "columns": ["asset", "state"], "limit": 100, "active": True}
+    hits = []
+
+    class Gateway(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            hits.append(
+                self.path == "/lookup"
+                and self.headers.get_all("Authorization") == ["Bearer " + token]
+                and self.headers["Content-Type"] == "application/json"
+                and data == payload
+            )
+            reply = json.dumps(
+                {
+                    "columns": ["asset", "state"],
+                    "rows": [["XA", "on"], ["XB", "off"]],
+                    "rowCount": 2,
+                    "truncated": False,
+                    "echo": token,
+                }
+            ).encode()
+            self.send_response(200 if hits[-1] else 401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Gateway) as api:
+        url = f"http://127.0.0.1:{api.server_port}/lookup"
+        config = server.root.parent / "check-config.json"
+        config.write_text(
+            json.dumps({"source_python": sys.executable, "state_root": str(server.root.parent)}),
+            encoding="utf-8",
+        )
+        if sys.platform == "win32":
+            command = [
+                "powershell.exe",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(Path(__file__).with_name("allow-ees-api.ps1")),
+                "-Config",
+                str(config),
+            ]
+        else:
+            command = [
+                sys.executable,
+                "-I",
+                "-B",
+                "-X",
+                "utf8",
+                str(Path(__file__).with_name("ees_allow_api.py")),
+                "--data",
+                str(server.root / "data"),
+            ]
+        subprocess.run(
+            command, input=(url + "\n\nREAD\nYES\n").encode(), capture_output=True, check=True, timeout=30
+        )
+        address = {"host": "127.0.0.1", "port": server.port}
+        request = requester(address, f"http://127.0.0.1:{server.port}")
+        admin = {}
+        request(admin, "/api/login", {"email": email, "password": password})
+        (grant,) = request(admin, "/api/connections")["routes"]
+        require(grant["read"] and not grant["ready"])
+        reply = request(
+            admin,
+            "/api/connections",
+            {"id": grant["id"], "token": token, "name": "Lookup", "scheme": "bearer", "approve_http": True},
+        )
+        require(reply["route"]["ready"] and token not in str(reply))
+        if sys.platform == "win32":
+            # A fresh process must be able to decrypt the credential under the same account.
+            server.stop()
+            require(server.run("start", {}, None)["running"])
+            admin.clear()
+            request(admin, "/api/login", {"email": email, "password": password})
+            require(request(admin, "/api/connections")["routes"][0]["ready"])
+        worker = Thread(target=api.serve_forever, daemon=True)
+        worker.start()
+        try:
+            op = {
+                "name": "Lookup",
+                "purpose": "check",
+                "method": "POST",
+                "service_id": grant["id"],
+                "url": url,
+                "read_only_post": True,
+                "http101": True,
+                "request_settings": {"body": payload, "timeout": 75},
+                "inputs": [],
+                "fields": [],
+                "auth_requirements": [[{"header": "Authorization", "scheme": "bearer"}]],
+            }
+            result = request(
+                admin,
+                "/api/command",
+                {
+                    "action": "api_probe",
+                    "api": op,
+                    "arguments": {},
+                    "discover": True,
+                    "request_id": secrets.token_hex(16),
+                    "expected_revision": 0,
+                },
+            )
+            require(hits == [True] and result["result"]["http_status"] == 200 and token not in str(result))
+            require(result["result"]["observed"]["rows"] == [["XA", "on"], ["XB", "off"]])
+        finally:
+            api.shutdown()
+            worker.join(timeout=5)
+    print(
+        "Workflow token verified",
+        "Windows DPAPI restart" if sys.platform == "win32" else "memory",
+        "operator grant, Bearer HTTP POST, matrix, echo redaction",
+    )
+
+
+def check_employee(address, email, password):
+    """Test manual invitations and approved signups with isolated browser sessions."""
+    request = requester(address, team_origin(**address))
     admin, staff = {}, {}
     request({"Origin": "http://other.invalid"}, "/api/login", {}, 403)
     request({"Host": "other.invalid"}, "/api/login", {}, 403)
     request(admin, "/api/login", dict(email=email, password=password))
+    # The operator uses the existing team URL from the host PC, not a separate localhost site.
+    require(request(admin, "/api/connections")["local"])
     user = dict(name="Member", email="staff@example.test", role="user", enabled=True, expected_revision=0)
     invitation = request(admin, "/api/admin/user", user)
     temporary = invitation["temporary_password"]
@@ -73,6 +213,7 @@ def check_employee(address, email, password):
     changed = request(staff, "/api/password", dict(current=temporary, password=secrets.token_urlsafe(8)))
     require(not changed["user"]["must_change"] and changed["user"]["id"] == invitation["id"])
     request(staff, "/api/admin/user", user, 403)
+    require(request(staff, "/api/connections")["routes"] == [])
 
     applicant = {}
     credentials = dict(email="applicant@example.test", password=secrets.token_urlsafe(6))
@@ -241,6 +382,7 @@ def check(folder, sha, *, team=False):
             first = server.inspect()
             browse(server, sha, email, password)
             require(not server.apply(receipt) and first == server.inspect())
+            check_token_post(server, email, password)
             if sys.platform == "win32":
                 check_silent_workflow(server, receipt, email, password)
             server.stop()

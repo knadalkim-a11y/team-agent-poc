@@ -1,3 +1,4 @@
+import { ConnectionStatus, TokenEditor } from './Token109.jsx'
 import Paste107, { draft107, ExampleTable107 } from './Paste107.jsx'
 import { authName, documentInput, needsAuth } from './openapi.js'
 import './paste107.css'
@@ -48,7 +49,7 @@ import {
 } from './http101.js'
 import { ParamRows101, Response101, RequestView101 } from './HttpParts101.jsx'
 import ApiPlacement from './Placement.jsx'
-const blank101 = (method = 'GET') => ({
+export const blank101 = (method = 'GET') => ({
   method,
   name: '',
   purpose: '',
@@ -81,6 +82,10 @@ function prepared101(op) {
   }
 }
 export default function Http101({
+  returnToDirect,
+  connections,
+  onTokenPending,
+  tokenBusy,
   current,
   action,
   request,
@@ -99,9 +104,21 @@ export default function Http101({
   relative,
   groups = [],
 }) {
-  const services = catalog.services.filter((s) => !s.local && s.configured)
-  const [serviceId, selectService] = useState(
-    current?.service_id || (services.length === 1 ? services[0].id : ''),
+  const services = catalog.services.filter(
+    (s) => !s.local && s.configured && !(connections && s.managed_route),
+  )
+  for (const route of connections?.routes || []) {
+    services.push({
+      id: route.id,
+      name: route.method + ' ' + route.origin + route.path,
+      credential_scope: route.kind,
+      route,
+    })
+  }
+  const [authEditor, editAuth] = useState('')
+
+  const [chosenService, selectService] = useState(
+    current?.service_id || (services.length === 1 && !services[0].route ? services[0].id : ''),
   )
   const [access, selectAccess] = useState(current?.group_ids || [])
 
@@ -138,7 +155,7 @@ export default function Http101({
   const [bodyIssue, explainBody] = useState('')
   const choiceDrafts = useRef(new Map())
   const [savedRow, showRow] = useState(0)
-  const [source, pickSource] = useState('')
+  const [source, pickSource] = useState(action.import109 ? 'doc' : '')
   const [doc, setDoc] = useState(() => draft107())
   const importing = source === 'doc'
   const openDocument = (text, issue) => {
@@ -169,9 +186,25 @@ export default function Http101({
   const practice = practice101(op)
   const metadata = ['HEAD', 'OPTIONS'].includes(op.method)
   const preview = !op.read101
+  const matching =
+    active &&
+    !practice &&
+    connections?.routes.find(
+      (r) => r.method === op.method && r.origin + r.path === definition101(op).split('?')[0],
+    )
+  const serviceId = chosenService || matching?.id || ''
   const service = services.find((s) => s.id === serviceId)
+  const connection = service?.route
+  const authOpen = !!connection && authEditor === connection.id
+
+  const credentialLabel =
+    service?.credential_scope === 'personal'
+      ? '개인별 인증 설정 사용'
+      : service?.credential_scope === 'service'
+        ? '서비스 공용 인증 설정 사용'
+        : ''
   const selected = fields.filter((x) => x.selected !== false)
-  const pending = request.pending
+  const pending = request.pending || !!tokenBusy
   // The form is disabled during validation. Focus after re-enabling the
   // fieldset, including when the user repeats an unchanged invalid request.
   const [focusAfter, afterValidation] = useState(null)
@@ -357,6 +390,12 @@ export default function Http101({
       throw Error(
         '연습용 주소는 GET과 조회용 POST만 지원합니다. 실제 요청은 허용된 서비스 주소를 입력하세요.',
       )
+    if (!practice && connection && connection.id !== matching?.id)
+      throw Error('허용한 연결의 요청 방식, 서버와 경로를 확인하세요.')
+    if (!practice && connection && !connection.ready) {
+      editAuth(connection.id)
+      throw Error('선택한 서비스에 사용할 토큰을 등록하세요.')
+    }
     if (!practice && !service)
       throw Error(
         '허용된 연결 서비스를 선택하세요. 연결 전이라면 서비스 경로로 등록에서 서비스 연결을 먼저 설정하세요.',
@@ -541,13 +580,26 @@ export default function Http101({
   // service always supplies its own schema and never receives practice data.
   const sketch =
     unknown && !preview && !metadata && (practice || (!op.url && !current)) && !(op.doc101 && sample)
-  const cc = () => (source ? pickSource('') : close())
+  const cc = () =>
+    source === 'doc' && returnToDirect && !op.url
+      ? returnToDirect()
+      : source
+        ? pickSource('')
+        : returnToDirect && !done && !op.url
+          ? returnToDirect()
+          : close()
   return (
     <Surface api register={onRegistered ? close : undefined} title={title} back={cc}>
       <div className={'screen76 register-work read87 httpApp101' + (importing ? ' api106' : '')}>
         <div className="workbar reg-bar">
           <Btn className="flat back" icon={ChevronLeft} onClick={cc}>
-            {source ? '등록으로' : onRegistered ? '업무 절차' : '도구'}
+            {source
+              ? '등록으로'
+              : returnToDirect && !done && !op.url
+                ? '간편 등록'
+                : onRegistered
+                  ? '업무 절차'
+                  : '도구'}
           </Btn>
           <div className="vline" />
           <h1>{title}</h1>
@@ -747,6 +799,7 @@ export default function Http101({
                             aria-label="연결 서비스"
                             value={serviceId}
                             onChange={(e) => {
+                              editAuth('')
                               selectService(e.target.value)
                               update({ ...op })
                             }}
@@ -761,21 +814,23 @@ export default function Http101({
                         </label>
                         {services.length ? (
                           <span>
-                            {op.auth_requirements?.length ? (
+                            {!!op.auth_requirements?.length && (
                               <>
                                 문서의 인증 방식 · {authName(op.auth_requirements)}
                                 <br />
-                                {needsAuth(op.auth_requirements) && /^http:\/\//i.test(definition101(op))
-                                  ? '인증값을 보내려면 HTTPS 주소로 연결하세요.'
-                                  : service?.credential_scope === 'personal'
-                                    ? '개인별 인증 설정 사용'
-                                    : service?.credential_scope === 'service'
-                                      ? '서비스 공용 인증 설정 사용'
-                                      : '인증은 연결 서비스에서 설정합니다.'}
                               </>
-                            ) : (
-                              '등록한 서비스와 주소가 일치해야 합니다.'
                             )}
+                            {credentialLabel ||
+                              (needsAuth(op.auth_requirements)
+                                ? '운영자가 서비스에 인증을 설정해야 합니다.'
+                                : '등록한 서비스와 주소가 일치해야 합니다.')}
+                            {(credentialLabel || needsAuth(op.auth_requirements)) &&
+                              /^http:\/\//i.test(definition101(op)) && (
+                                <>
+                                  <br />
+                                  HTTP는 평문 전송입니다. 운영자가 허용한 요청에만 토큰을 보냅니다.
+                                </>
+                              )}
                           </span>
                         ) : (
                           <span>
@@ -791,6 +846,34 @@ export default function Http101({
                         )}
                       </div>
                     )}
+                    {active &&
+                      !practice &&
+                      connection &&
+                      connection.id === matching?.id &&
+                      connection.kind !== 'none' && (
+                        <div className="direct108 direct109 imported109">
+                          <ConnectionStatus
+                            route={connection}
+                            open={authOpen}
+                            done={done}
+                            toggle={() => editAuth(authOpen ? '' : connection.id)}
+                          />
+                          {authOpen && !done && (
+                            <TokenEditor
+                              key={connection.id}
+                              route={connection}
+                              store={connections}
+                              bridge={bridge}
+                              onPending={onTokenPending}
+                              cancel={() => editAuth('')}
+                              finish={() => {
+                                editAuth('')
+                                update(op)
+                              }}
+                            />
+                          )}
+                        </div>
+                      )}
                     {formError ? (
                       <div className="httpError101" role="alert">
                         <CircleAlert size={15} />
@@ -1118,31 +1201,7 @@ export default function Http101({
                             onChange={(e) => update({ ...op, purpose: e.target.value }, false)}
                           />
                         </label>
-                        {!!groups?.length && (
-                          <details className="groups105">
-                            <summary>
-                              사용 범위 · {access.length ? access.length + '개 그룹' : '전체 그룹'}
-                            </summary>
-                            {groups.map((g) => (
-                              <label key={g.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={access.includes(g.id)}
-                                  onChange={(e) => {
-                                    selectAccess(
-                                      e.target.checked
-                                        ? [...access, g.id]
-                                        : access.filter((id) => id !== g.id),
-                                    )
-                                    locks.dirty = true
-                                  }}
-                                />
-                                {g.name}
-                              </label>
-                            ))}
-                            <small>실제 호출에는 서비스 접근 권한도 필요합니다.</small>
-                          </details>
-                        )}
+                        <GroupScope {...{ groups, access, selectAccess, locks }} />
                       </section>
                       <div className="callToSave101">
                         <span>
@@ -1181,5 +1240,29 @@ export default function Http101({
         </div>
       </div>
     </Surface>
+  )
+}
+
+export function GroupScope({ groups, access, selectAccess, locks }) {
+  return (
+    !!groups?.length && (
+      <details className="groups105">
+        <summary>사용 범위 · {access.length ? access.length + '개 그룹' : '전체 그룹'}</summary>
+        {groups.map((g) => (
+          <label key={g.id}>
+            <input
+              type="checkbox"
+              checked={access.includes(g.id)}
+              onChange={(e) => {
+                selectAccess(e.target.checked ? [...access, g.id] : access.filter((id) => id !== g.id))
+                locks.dirty = true
+              }}
+            />
+            {g.name}
+          </label>
+        ))}
+        <small>실제 호출에는 서비스 접근 권한도 필요합니다.</small>
+      </details>
+    )
   )
 }

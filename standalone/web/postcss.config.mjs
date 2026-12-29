@@ -150,6 +150,8 @@ function role(prop) {
 }
 // These styles include their own theme rules. A second conversion changes their colours.
 const themed = [
+  '/features/tools/direct108.css',
+  '/features/tools/universal109.css',
   '/app/overrides.css',
   '/shared/dataflow/progress.css',
   '/features/procedures/layout.css',

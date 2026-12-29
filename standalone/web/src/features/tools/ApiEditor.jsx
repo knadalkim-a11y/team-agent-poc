@@ -1,3 +1,4 @@
+import Direct109 from './Direct109.jsx'
 import Http101 from './Http101.jsx'
 import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
@@ -293,8 +294,9 @@ export default function ApiEditor({
     )
   }
   if (!other && !relative && !testing && (!current || current?.http101)) {
+    const Register = (!current || current.request_settings) && !action.demo101 ? Direct109 : Http101
     return (
-      <Http101
+      <Register
         {...{
           current,
           action,

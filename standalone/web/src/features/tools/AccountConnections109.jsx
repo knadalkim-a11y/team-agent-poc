@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { TokenEditor, useRoutes109 } from './Token109.jsx'
+import './direct108.css'
+import './universal109.css'
+
+// Team members without tool-edit permission can still supply their own identity.
+export default function AccountConnections109({ bridge }) {
+  const store = useRoutes109(bridge)
+  const [selected, select] = useState('')
+  const [notice, say] = useState('')
+  const routes = store.routes.filter(
+    (r) => r.kind === 'personal' || (r.kind === 'service' && r.ready && r.scheme === 'bearer'),
+  )
+  const active = routes.find((r) => r.id === selected)
+  if (store.error)
+    return (
+      <p className="formIssue" role="alert">
+        {store.error}
+      </p>
+    )
+  if (!routes.length) return null
+  return (
+    <details className="members109">
+      <summary>내 API 인증</summary>
+      {notice && <p role="status">{notice}</p>}
+      {active ? (
+        <div className="wb76">
+          <div className="app76">
+            <div className="direct108 direct109">
+              <TokenEditor
+                key={active.id}
+                route={active}
+                store={store}
+                bridge={bridge}
+                proofOnly={active.kind === 'service'}
+                cancel={() => select('')}
+                finish={(next) => {
+                  select('')
+                  say(
+                    next.kind === 'service'
+                      ? next.proof
+                        ? '내 사용자 증명을 저장했습니다.'
+                        : '내 사용자 증명을 해제했습니다.'
+                      : next.ready
+                        ? '개인 토큰을 저장했습니다.'
+                        : '개인 토큰을 해제했습니다.',
+                  )
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        routes.map((route) => {
+          const personal = route.kind === 'personal'
+          const ready = personal ? route.ready : route.proof
+          return (
+            <button
+              key={route.id}
+              type="button"
+              onClick={() => {
+                say('')
+                select(route.id)
+              }}
+            >
+              <b>
+                {personal ? '개인 토큰' : '내 사용자 증명 · 선택'} {ready ? '관리' : '등록'}
+              </b>
+              <small>
+                {route.name ? route.name + ' · ' : ''}
+                {route.method} {route.origin + route.path}
+              </small>
+            </button>
+          )
+        })
+      )}
+    </details>
+  )
+}

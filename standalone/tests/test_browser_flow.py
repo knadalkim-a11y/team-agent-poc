@@ -273,6 +273,7 @@ def test_file_service_in_browser(app, provider):
     page.locator(".app").wait_for()
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "서비스 경로로 등록", ".reg-bar")
     button(page, "표 붙여넣기")
     field(page, "열 이름과 시험용 행", "code\treport\nE104\t설비 조치")

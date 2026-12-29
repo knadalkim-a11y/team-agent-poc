@@ -11,6 +11,7 @@ import { destination, home, hrefFor } from './routes.js'
 import logo from '../logo.svg'
 import { Profile, Brand } from './Auth'
 import Finder from './Finder.jsx'
+const AccountConnections = React.lazy(() => import('../features/tools/AccountConnections109.jsx'))
 const Admin = React.lazy(() => import('../features/admin/Admin'))
 import {
   Search,
@@ -774,6 +775,9 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
                 logout={logout}
                 settings={() => panel('admin')}
               />
+              <React.Suspense fallback={null}>
+                <AccountConnections bridge={bridge} />
+              </React.Suspense>
               {issue && (
                 <p role="alert" className="formIssue">
                   {issue}

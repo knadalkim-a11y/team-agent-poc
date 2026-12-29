@@ -54,7 +54,14 @@ export function ConnectionHelp({ service, actor }: { service: string; actor: str
             />
             <p>
               허용할 기본 주소와 인증 헤더 이름을 입력하세요. 인증이 없다면 헤더 이름은 Enter로 넘기세요.
-              인증이 있으면 HTTPS 주소와 사용자별 환경 변수 이름이 필요합니다.
+              인증이 필요하면 개인별 환경 변수 이름을 입력하세요. 서비스 공용 토큰은 명령 끝에{' '}
+              <kbd>-SharedCredential</kbd>를 붙이고 공용 변수 이름 하나를 입력하세요.
+            </p>
+            <p>
+              HTTPS를 권장합니다. HTTP는 토큰을 평문으로 전송합니다. 승인된 사내망에서만 명령 끝에{' '}
+              <kbd>-HttpCredentialRoute 'POST /search'</kbd>처럼 요청 방식과 기본 주소 아래 경로를
+              지정하세요. 데이터를 바꾸지 않는 조회용 POST라면 별도로 <kbd>-ReadPostPath '/search'</kbd>도
+              추가하세요.
             </p>
             <p>
               원본 파일을 받는 조회 전용 분석 API는 서비스 등록 시 운영자가 경로를 따로 허용해야 합니다.

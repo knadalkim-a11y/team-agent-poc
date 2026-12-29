@@ -82,6 +82,7 @@ def test_register_workbook_without_saving_a_test_file(app):
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
+    button(page, "상세 등록", ".direct109")
     button(page, "파일 API")
     name = "교대 입고 점검표"
     page.get_by_label("API 이름", exact=True).fill(name)
