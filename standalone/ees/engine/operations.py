@@ -297,6 +297,7 @@ class OperationsRuntime:
                 arguments,
                 actor,
                 discover=discover,
+                trial=True,
                 preview=not api_http.is_read(operation),
             )
         )
@@ -329,7 +330,12 @@ class OperationsRuntime:
         elif status == 415:
             message = "API가 받는 본문 형식을 확인하세요. JSON 본문은 application/json으로 보냅니다."
         elif status == 404:
-            message = "서비스에서 경로를 찾지 못했습니다. 허용 주소와 요청 경로를 확인하세요."
+            message = "요청 경로와 대상 이름, 호출 계정의 접근 권한을 확인하세요."
+        provider = result.get("error", {}).get("provider")
+        if provider:
+            title = "API 응답" + (f" · {provider['code']}" if provider["code"] else "")
+            guidance = f"\n{message}" if status in (401, 403) else ""
+            message = f"{title}\n{provider['message']}{guidance}"
         if status:
             message = f"HTTP {status} · {message}"
         return {
@@ -376,6 +382,7 @@ class OperationsRuntime:
                 arguments,
                 actor,
                 preview=not api_http.is_read(operation),
+                trial=body.get("transient") is True,
                 **({"outputs": chosen} if chosen is not None else {}),
             )
             outcome = self._test_outcome(clean(result))

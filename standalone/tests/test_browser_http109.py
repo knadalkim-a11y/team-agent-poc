@@ -188,6 +188,51 @@ def test_direct_screen_small_window(app, gateway109):
     assert not g.hits
 
 
+def test_probe_shows_safe_provider_error_and_clears_it_on_retry(app, gateway109):
+    page, server = app
+    page.set_viewport_size({"width": 1366, "height": 760})
+    g = gateway109
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "HTTP 도구 등록", ".bar")
+    page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
+    page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
+    button(page, "토큰 등록")
+    page.get_by_role("radio", name="조회 전용", exact=True).check()
+    page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
+    button(page, "연결", ".simpleToken")
+    body = page.get_by_label("요청 본문 JSON", exact=True)
+    sample = '{"params":{"ids":"A1"}}'
+    body.fill(sample)
+
+    message = "쿼리가 없거나 권한이 없습니다. : demo_lookup"
+    g.failure = (404, {"code": "NOT_FOUND", "error": message, "debug": "private-debug-data"})
+    with page.expect_response(lambda response: response.url.endswith("/api/command")) as failed:
+        button(page, "시험 호출")
+    alert = page.locator(".direct109 [role=alert]")
+    expect(alert).to_contain_text("HTTP 404")
+    expect(alert).to_contain_text("NOT_FOUND")
+    expect(alert).to_contain_text(message)
+    expect(alert).to_be_in_viewport(ratio=0.99)
+    assert failed.value.status == 400 and failed.value.json()["result"]["http_status"] == 404
+    assert "private-debug-data" not in failed.value.text() + page.content()
+    expect(body).to_have_value(sample)
+    screenshot(page, "provider-error109")
+
+    g.failure = (404, {"error": "Bearer " + g.secret})
+    with page.expect_response(lambda response: response.url.endswith("/api/command")) as unsafe:
+        button(page, "시험 호출")
+    expect(alert).to_contain_text("HTTP 404")
+    expect(alert).not_to_contain_text(message)
+    assert g.secret not in unsafe.value.text() + page.content()
+
+    g.failure = None
+    button(page, "시험 호출")
+    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect(alert).to_have_count(0)
+    assert len(g.hits) == 3 and all(hit[-1] == json.loads(sample) for hit in g.hits)
+
+
 def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway109):
     page, server = app
     g = gateway109

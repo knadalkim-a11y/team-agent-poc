@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · API 시험 호출 오류 안내
+
+[도구 시험](standalone/README.md#http-109)이 실패하면 HTTP 상태와 함께 외부 API의 짧은 오류 코드와 설명을 표시한다. 404만으로 경로 오류를 단정하지 않는다. [검사 기록](evals/standalone-http109-20261229.md#trial-error)
+
 ## 2026-12-29 · API 도구 간편 토큰 연결
 
 [도구 등록](standalone/README.md#http-109)에서 서비스 토큰을 붙여넣고 연결한다. HTTP는 평문 전송을 안내하고 선택한 요청에만 적용한다. 추가 인증 방식과 허용 계정은 고급 설정에서 관리한다. [검사 기록](evals/standalone-http109-20261229.md#compact-token)

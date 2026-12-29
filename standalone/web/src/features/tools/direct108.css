@@ -509,6 +509,8 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
 }
 .wb76 .direct108 p.problem108 {
   display: flex;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 8px;
   background: var(--failBg);
