@@ -19,9 +19,9 @@ from ees.engine import api_http
 from ees.engine.api_catalog import normalize
 from ees.engine.authoring import WorkflowError
 from ees.install import install
-from ees.storage import WORK, transaction
+from ees.storage import ACCOUNTS, WORK, transaction
 
-from .test_accounts import EMAIL, HEADERS, HOST, activate, add_user, client_for, send, sign_in
+from .test_accounts import EMAIL, HEADERS, HOST, MEMBER, activate, add_user, client_for, send, sign_in
 
 ALLOW = Path(__file__).resolve().parents[2] / "scripts/ees_allow_api.py"
 
@@ -231,7 +231,16 @@ async def test_remote_plain_http_cannot_enroll(tmp_path):
             base_url=host, headers=HEADERS, transport=httpx.ASGITransport(app=app, client=(source, 4321))
         ) as c:
             await sign_in(c, EMAIL, pwd)
-            assert (await c.get("/api/connections")).json()["local"] is allowed
+            capability = (await c.get("/api/connections")).json()
+            assert capability["local"] is allowed and capability["can_grant"] is allowed
+            attempt = await c.post(
+                "/api/connections",
+                headers={"X-Forwarded-For": "192.168.7.6"},
+                json={
+                    "grant": dict(url="https://service.example.test/team", method="GET", read=True, scope="none")
+                },
+            )
+            assert attempt.status_code == (200 if allowed else 403)
             if not allowed:
                 result = await c.post(
                     "/api/connections", json={"token": "not-sent"}, headers={"X-Forwarded-For": "192.168.7.6"}
@@ -303,16 +312,16 @@ async def test_service_token_only_sends_the_callers_proof_and_a_rotation_invalid
         await sign_in(admin, EMAIL, password)
         invitation = await add_user(admin)
         await activate(staff, invitation)
-        from .test_accounts import MEMBER
-
-        emails = f"{EMAIL},{MEMBER}"
-        assert grant(root, g.url, emails).returncode == 0
-        (route,) = (await admin.get("/api/connections")).json()["routes"]
+        permission = dict(url=g.url, method="POST", read=True, scope="service", emails=[MEMBER.upper(), MEMBER])
+        spec = dict(name="공용", scheme="bearer", token=g.secret, approve_http=True)
+        assert not (await staff.get("/api/connections")).json()["can_grant"]
+        assert (await staff.post("/api/connections", json=dict(spec, grant=permission))).status_code == 403
+        response = await admin.post("/api/connections", json=dict(spec, grant=permission))
+        assert response.status_code == 200 and not g.hits
+        route = response.json()["route"]
         sid = route["id"]
-        spec = dict(id=sid, name="공용", scheme="bearer", token=g.secret, approve_http=True)
+        spec["id"] = sid
         assert (await staff.post("/api/connections", json=spec)).status_code == 403
-        response = await admin.post("/api/connections", json=spec)
-        assert response.status_code == 200
         (member,) = (await staff.get("/api/connections")).json()["routes"]
         assert member["ready"] and not member["can_edit"] and not member["proof"]
         proof = dict(id=sid, proof_only=True, revision=member["revision"], approve_http=True, userProof=g.proof)
@@ -408,3 +417,132 @@ def test_exact_managed_service_and_template_required_even_if_a_legacy_origin_mat
             api_http.prepare_request({k: v for k, v in op.items() if k != "request_settings"}, args, actor)
     finally:
         credentials.current.reset(ctx)
+
+
+@pytest.mark.anyio
+async def test_new_grant_validates_the_whole_form_before_publishing_and_preserves_existing_data(
+    tmp_path, monkeypatch
+):
+    from ees import route_grants
+
+    root = tmp_path / "data"
+    password = secrets.token_urlsafe()
+    install(root, EMAIL, password)
+    app = create_app(root, HOST)
+    token = secrets.token_urlsafe(24)
+    url = "http://api.example.test:8181/queries/assets/run"
+    permission = dict(method="POST", url=url, scope="service", read=True)
+    body = dict(grant=permission, scheme="bearer", name="업무 조회", token=token, approve_http=True)
+    path = "/api/connections"
+    async with client_for(app) as client, client_for(app) as staff:
+        owner = await sign_in(client, EMAIL, password)
+        await activate(staff, await add_user(client))
+        with transaction(root / WORK) as db:
+            before = list(db.execute("SELECT * FROM work_api_services ORDER BY id"))
+        for override in [
+            {"approve_http": False},
+            {"token": ""},
+            {"id": "overwrite"},
+            {"remove": True},
+            {"proof_only": True},
+            *[
+                {"grant": dict(permission, **changes)}
+                for changes in (
+                    dict(emails=["missing@example.test"]),
+                    dict(emails=[None]),
+                    dict(scope="none"),
+                    dict(method="GET", read=False),
+                    dict(method="DELETE"),
+                    dict(read=1),
+                    dict(actor_ids=["ignored"]),
+                    dict(url=url + "/{key}"),
+                    dict(url=url + "?" + token),
+                    dict(url=url + "/" + token),
+                    dict(url="http://actor:private@example.test/"),
+                    dict(url="http://169.254.0.1/"),
+                    dict(url="http://example.test/a/../b"),
+                    dict(url="http://example.test/a#fragment"),
+                )
+            ],
+        ]:
+            response = await client.post(path, json={**body, **override})
+            assert response.status_code == 400 and token not in response.text
+        with monkeypatch.context() as patch:
+            original = route_grants.write_entry
+
+            def broken(*args):
+                original(*args)
+                raise OSError("failed to publish")
+
+            patch.setattr(route_grants, "write_entry", broken)
+            failed = await client.post(path, json=body)
+            assert failed.json()["error"]["code"] == "api_grant_failed"
+        assert (await client.get(path)).json()["routes"] == []
+        assert not list((root / "api-credentials").glob("*"))
+        with transaction(root / WORK) as db:
+            assert list(db.execute("SELECT * FROM work_api_services ORDER BY id")) == before
+        reply = await client.post(path, json=body)
+        assert reply.status_code == 200 and token not in reply.text
+        route = reply.json()["route"]
+        assert route["ready"] and route["kind"] == "service"
+        assert (await staff.get(path)).json()["routes"] == []
+        # A stale admin window cannot widen the audience or rotate the token.
+        duplicate = await client.post(path, json={**body, "grant": dict(permission, emails=[MEMBER])})
+        assert duplicate.status_code == 409 and (await client.get(path)).json()["routes"] == [route]
+        assert (await staff.get(path)).json()["routes"] == []
+        with transaction(root / ACCOUNTS) as db:
+            (audit,) = db.execute("SELECT * FROM account_audit WHERE action='grant_api'")
+            assert audit["target"] == route["id"] and audit["actor"] == owner["id"]
+            assert token not in audit["details"] and url not in audit["details"]
+        assert all(token.encode() not in file.read_bytes() for file in root.rglob("*") if file.is_file())
+        assert grant(root, url, revoke=True).returncode == 0
+        assert not (await client.get(path)).json()["routes"]
+
+
+@pytest.mark.anyio
+async def test_grant_personal_tokens_are_isolated_and_admin_is_always_included(tmp_path):
+    root = tmp_path / "data"
+    password = secrets.token_urlsafe()
+    install(root, EMAIL, password)
+    app = create_app(root, HOST)
+    path = "/api/connections"
+    async with client_for(app) as client, client_for(app) as staff:
+        await sign_in(client, EMAIL, password)
+        await activate(staff, await add_user(client))
+        grant_spec = dict(
+            method="GET",
+            url="https://API.example.test:443/assets/{id}",
+            scope="personal",
+            read=True,
+            emails=[MEMBER],
+        )
+        body = dict(grant=grant_spec, scheme="bearer", name="관리자용", token=secrets.token_urlsafe())
+        response = await client.post(path, json=body)
+        assert response.status_code == 200
+        route = response.json()["route"]
+        assert (
+            route["ready"] and route["origin"] == "https://api.example.test" and route["path"] == "/assets/{id}"
+        )
+        (member,) = (await staff.get(path)).json()["routes"]
+        assert member["can_edit"] and not member["ready"] and not member["name"]
+        personal = await staff.post(
+            path, json=dict(id=member["id"], scheme="bearer", name="직원용", token=secrets.token_urlsafe())
+        )
+        assert personal.status_code == 200 and personal.json()["route"]["ready"]
+        assert (await client.get(path)).json()["routes"] == [route]
+
+
+def test_old_permissions_can_still_be_revoked_after_host_validation_change(tmp_path):
+    root = tmp_path / "data"
+    install(root, EMAIL, secrets.token_urlsafe())
+    host = "https://api.example.test."
+    target = host + "/lookup"
+    assert grant(root, target).returncode != 0
+    folder = root / "api-routes"
+    folder.mkdir(exist_ok=True)
+    file = folder / ("svc-route-" + "a" * 32 + ".json")
+    spec = dict(base_url=host, method="POST", path="/lookup", read=True, scope="service", actor_ids=["existing"])
+    file.write_text(json.dumps(spec), encoding="utf-8")
+    assert Vault(root).routes()
+    assert grant(root, target, revoke=True).returncode == 0
+    assert not Vault(root).routes() and file.with_suffix(".revoked").exists()

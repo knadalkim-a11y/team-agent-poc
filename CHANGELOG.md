@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 · HTTP 요청 허용과 엑셀 첨부
+
+관리자가 [도구 등록](standalone/README.md#http-109)에서 새 요청의 호출을 허용하고 토큰을 함께 등록한다. 업무 절차의 XLSX 업로드 상한을 30 MB로 높였다. [검사 기록](evals/standalone-http109-20261229.md#grant-xlsx)
+
 ## 2026-12-29 · 109번 HTTP 도구 등록과 수행
 
 [도구 등록](standalone/README.md#http-109)에서 허용된 주소를 선택하고 토큰을 등록한다. 요청 예시 JSON을 붙여넣고 실행할 때 바꿀 값만 정한다. 조회 전용 POST를 시험한 뒤 표와 원본을 확인하고 같은 도구를 작업에 연결한다. [검사 기록](evals/standalone-http109-20261229.md)

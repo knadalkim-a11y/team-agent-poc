@@ -1,6 +1,14 @@
 import { useState, useRef } from 'react'
 import { Paperclip, Sheet, Upload, Download, Plus, X, Check } from 'lucide-react'
-import { openTable, openOriginals, sizeLabel, download } from './files.js'
+import {
+  openTable,
+  openOriginals,
+  fileLimits,
+  sizeLabel,
+  download,
+  encodeFile,
+  decodeFile,
+} from './files.js'
 import { sheetPlan, localTable } from './sheet.js'
 import { Btn, Select } from './Controls.jsx'
 import { Modal, TextBtn } from './Parts.jsx'
@@ -218,7 +226,6 @@ function Grid({ book, field, apply, close, inlineGrid }) {
   )
 }
 
-import { encodeFile as encode } from './files.js'
 export function FileField({
   run,
   bridge,
@@ -237,7 +244,7 @@ export function FileField({
   const input = useRef()
   const items = Array.isArray(value) ? value : []
   const table = !!field.columns
-  const accept = table ? '.xlsx,.csv' : field.extensions.map((x) => '.' + x).join(',')
+  const types = table ? ['xlsx', 'csv'] : field.extensions
   const params = run
     ? {
         run_id: run.id,
@@ -260,6 +267,7 @@ export function FileField({
   function take(files) {
     if (!files.length) return
     safely(async () => {
+      stage(null)
       if (table) {
         if (files.length !== 1) throw Error('표 파일을 하나씩 선택하세요.')
         set(await openTable(files[0]))
@@ -283,7 +291,7 @@ export function FileField({
             ...params,
             expected_revision: run.revision,
             name: file.name,
-            content: await encode(file),
+            content: await encodeFile(file),
           }),
         )
       }
@@ -294,12 +302,7 @@ export function FileField({
   function receive(id) {
     safely(async () => {
       const reply = await bridge.call('files', { action: 'download', ...params, id })
-      download(
-        reply.name,
-        new Blob([Uint8Array.from(atob(reply.content), (s) => s.charCodeAt(0))], {
-          type: 'application/octet-stream',
-        }),
-      )
+      download(reply.name, new Blob([decodeFile(reply.content)], { type: 'application/octet-stream' }))
     })
   }
   function blank(line) {
@@ -387,7 +390,7 @@ export function FileField({
             type="file"
             ref={input}
             aria-label={(field.name || field.label) + ' 파일 선택'}
-            accept={accept}
+            accept={types.map((x) => '.' + x).join(',')}
             multiple={!table && field.max_files > 1}
             onChange={(e) => {
               take(Array.from(e.target.files))
@@ -411,9 +414,7 @@ export function FileField({
               : field.purpose === 'analysis'
                 ? '분석용 원본 선택'
                 : '확인용 파일 선택'}
-            <small>
-              {accept.replaceAll('.', '').toUpperCase().split(',').join(' · ')} · 파일당 3 MB 이하
-            </small>
+            <small>{fileLimits(types)}</small>
           </button>
           {table && field.trial_source && !manual && (
             <button type="button" className="btn" onClick={() => enter(true)}>
@@ -437,7 +438,11 @@ export function FileField({
                   {f.preview && (
                     <small>첫 시트의 20행·50열까지만 표시합니다. 원본 전체가 첨부됩니다.</small>
                   )}
-                  <pre>{f.excerpt || f.preview?.[0].rows.map((r) => r.join(' · ')).join('\n')}</pre>
+                  {f.preview === null ? (
+                    <small>큰 엑셀 파일은 미리보기를 생략하고 원본을 첨부합니다.</small>
+                  ) : (
+                    <pre>{f.excerpt || f.preview?.[0].rows.map((r) => r.join(' · ')).join('\n')}</pre>
+                  )}
                 </details>
               ))}
               <p>회차에 첨부한 원본은 서버에 저장됩니다. 민감한 정보가 없는지 확인하세요.</p>

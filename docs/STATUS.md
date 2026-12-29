@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[109번 HTTP 도구 등록](../standalone/README.md#http-109)으로 사내 조회 POST를 확인한다.** 운영 PC에서 승인한 주소와 계정으로 서비스 토큰을 등록한다. 플랫폼 요청 예시로 시험한 뒤 작업에서 입력을 바꿔 재실행한다. 사내 적용 여부와 실제 응답은 미확인이다.
+**[109번 HTTP 도구 등록](../standalone/README.md#http-109)으로 사내 조회 POST를 확인한다.** 운영 PC의 등록 화면에서 관리자가 주소와 토큰을 함께 등록한다. 플랫폼 요청 예시로 시험한 뒤 작업에서 입력을 바꿔 재실행한다. 사내 적용 여부와 실제 응답은 미확인이다.
 
 [109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
@@ -40,7 +40,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 통합 시안 지정 | [서비스·개인별 인증과 JSON 시험](specs/workflow-knowledge.md#http-109) | [검사 기록](../evals/standalone-http109-20261229.md) · 사내 미확인 |
+| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 통합 시안 지정 | [관리자 호출 허용·인증](specs/workflow-knowledge.md#http-109)과 XLSX 30 MB | [검사 기록](../evals/standalone-http109-20261229.md) · 사내 미확인 |
 | [HTTP 도구 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107) | 107번 붙여넣기·파일 열기 지정 | [가져오기와 수행](specs/workflow-knowledge.md#openapi-107) | [로컬 검증](../evals/standalone-openapi-20261229.md) · 사내 미확인 |
 | [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [105번 지정본](mockups/ees-work/unified-20261216/README.md#workspace-105) | [GSOP·HTTP 도구·확인 근거](specs/workflow-knowledge.md#graph-105) · [검증 기준](specs/workflow-knowledge.md#workflow-simulation) | [구현 대조·보존](../evals/standalone-105-20261229.md) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |

@@ -17,7 +17,7 @@ import { wholePlan } from '../domain/execution/procedureRun.js'
 import { ParamValue } from './ParameterInput.jsx'
 import { FileField } from './FileField.jsx'
 import { validateValue } from '../domain/connections/inputs.js'
-import { download } from './files.js'
+import { download, fileLimits } from './files.js'
 import { useWork } from './WorkspaceUI.jsx'
 import {
   register99,
@@ -162,7 +162,7 @@ export function Upload99({ field: f, value, onChange, receiver, disabled = false
                     ? '엑셀 파일 첨부'
                     : '파일 첨부'}
             </b>
-            <small id={id}>{accepts.map((t) => t.toUpperCase()).join(' · ')} 한 개, 최대 3 MB</small>
+            <small id={id}>1개 · {fileLimits(accepts)}</small>
           </span>
           <FolderOpen size={17} aria-hidden />
         </button>

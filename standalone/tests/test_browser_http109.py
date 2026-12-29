@@ -25,12 +25,13 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     button(page, "첫 작업에 새 API 연결")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
-    button(page, "토큰 등록")
-    expect(page.locator(".enroll109")).to_contain_text("운영 PC")
+    button(page, "호출 허용 및 토큰 등록")
+    expect(page.locator(".enroll109")).to_contain_text("POST " + g.url)
+    read = page.get_by_label("조회용 POST로 허용")
+    expect(read).not_to_be_checked()
+    read.check()
     assert not g.hits
-    check = grant(server.data, g.url)
-    assert check.returncode == 0
-    button(page, "허용 목록 새로고침")
+    audit(page, "grant109")
     page.get_by_label("연결 이름", exact=True).fill("업무 조회")
     screenshot(page, "enrollment109")
     commands = []
@@ -38,10 +39,11 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
         "request", lambda req: commands.append(req.post_data or "") if req.url.endswith("/api/command") else None
     )
     page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
-    button(page, "등록하고 연결")
+    button(page, "허용하고 연결")
     expect(page.locator(".enroll109")).to_contain_text("평문 전송 대상")
+    assert not inspect(page, "connections")["routes"]
     page.locator(".route109 input").check()
-    button(page, "등록하고 연결")
+    button(page, "허용하고 연결")
     expect(page.locator(".identity109")).to_contain_text("업무 조회")
     assert not g.hits
     content = {
@@ -200,7 +202,6 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
 
     page, server = app
     base, hits = provider
-    assert grant(server.data, base + "/analyze").returncode == 0
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
@@ -210,11 +211,11 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     doc["paths"] = {"/analyze": {"post": post(doc)}}
     paste(page, json.dumps(doc, ensure_ascii=False))
     button(page, "도구 설정에 적용")
-    expect(page.locator(".imported109")).to_contain_text("인증 필요")
-    button(page, "토큰 등록", ".imported109")
+    button(page, "호출 허용 및 토큰 등록", ".imported109")
+    page.get_by_label("조회용 POST로 허용").check()
     page.get_by_label("서비스 토큰", exact=True).fill("temporary-service-for-document-only")
     page.locator(".route109 input").check()
-    button(page, "등록하고 연결")
+    button(page, "허용하고 연결")
     expect(page.locator(".imported109")).to_contain_text("Bearer")
     assert not hits
     page.locator(".postChoice101 input").check()
@@ -229,12 +230,19 @@ def test_literal_address_needs_no_variables_or_authentication(app):
 
     page, server = app
     with transport() as (base, hits):
-        assert grant(server.data, base + "/checks", scope="none", method="GET").returncode == 0
         login(page, ADMIN, server.password)
         space(page, "tools")
         button(page, "HTTP 도구 등록", ".bar")
         page.get_by_label("HTTP 전체 주소", exact=True).fill(base + "/checks?plant=C3")
+        button(page, "호출 허용 및 토큰 등록")
+        page.get_by_label("사용 범위", exact=True).select_option("none")
+        expect(page.get_by_label("서비스 토큰", exact=True)).to_have_count(0)
+        button(page, "허용하고 연결")
+        expect(page.locator(".enroll109")).to_have_count(0)
         expect(page.locator(".identity109")).to_contain_text("인증 없음")
+        assert not hits
+        (route,) = inspect(page, "connections")["routes"]
+        assert route["origin"] == base and route["path"] == "/checks" and route["kind"] == "none"
         button(page, "시험 호출")
         expect(page.locator(".table108")).to_contain_text("보전 완료")
         assert hits == [("/checks", {"plant": ["C3"]})]
@@ -244,3 +252,38 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         expect(page.locator(".saved108")).to_contain_text("고정 주소 조회")
         op = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == "고정 주소 조회")
         assert op["inputs"] == [] and op["url"].endswith("/checks?plant=C3") and len(hits) == 1
+
+
+def test_approval_never_reuses_a_personal_secret_or_sends_a_write_on_save(app, gateway109):
+    page, server = app
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "HTTP 도구 등록", ".bar")
+    page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
+    page.get_by_label("HTTP 전체 주소", exact=True).fill(gateway109.url)
+    button(page, "호출 허용 및 토큰 등록")
+    scope = page.get_by_label("사용 범위", exact=True)
+    scope.select_option("personal")
+    page.get_by_label("개인 토큰", exact=True).fill(gateway109.secret)
+    page.locator(".route109 input").check()
+    scope.select_option("service")
+    expect(page.get_by_label("서비스 토큰", exact=True)).to_have_value("")
+    expect(page.locator(".route109 input")).not_to_be_checked()
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.emulate_media(color_scheme="dark")
+    page.locator(".users109 summary").click()
+    email = page.get_by_label("추가 사용자 이메일")
+    email.fill("missing@example.test")
+    assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+    screenshot(page, "mobile-grant109")
+    page.get_by_label("서비스 토큰", exact=True).fill(gateway109.secret)
+    page.locator(".route109 input").check()
+    button(page, "허용하고 연결")
+    expect(page.locator(".enroll109 [role=alert]")).to_contain_text("이메일")
+    assert not inspect(page, "connections")["routes"]
+    email.fill("")
+    button(page, "허용하고 연결")
+    expect(page.locator(".enroll109")).to_have_count(0)
+    (route,) = inspect(page, "connections")["routes"]
+    assert route["kind"] == "service" and not route["read"] and not gateway109.hits
+    expect(page.locator(".call108")).to_contain_text("미리보기")

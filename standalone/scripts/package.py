@@ -22,6 +22,7 @@ MODULES = (
     "install",
     "lan",
     "models",
+    "route_grants",
     "service",
     "signup",
     "storage",
