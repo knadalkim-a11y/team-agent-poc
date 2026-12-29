@@ -1,3 +1,6 @@
+import Paste107, { draft107, ExampleTable107 } from './Paste107.jsx'
+import { authName, documentInput, needsAuth } from './openapi.js'
+import './paste107.css'
 import Response104 from './Response104.jsx'
 import { fromResponse, responseDraft } from './sample104.js'
 import { useState, useRef, useLayoutEffect } from 'react'
@@ -5,6 +8,8 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
+  ClipboardPaste,
+  SquarePen,
   ChevronRight,
   Paperclip,
   Play,
@@ -39,7 +44,7 @@ import {
   answer101,
   fromBody101,
   parseJson101,
-  filled101,
+  includesValue,
 } from './http101.js'
 import { ParamRows101, Response101, RequestView101 } from './HttpParts101.jsx'
 import ApiPlacement from './Placement.jsx'
@@ -56,7 +61,8 @@ const blank101 = (method = 'GET') => ({
   read101: method === 'GET',
 })
 const savedValue105 = (v, fallback) => {
-  if (v === null || v === undefined || v === '') return fallback
+  if (v === null) return 'null'
+  if (v === undefined || v === '') return fallback
   if (typeof v === 'boolean') return v ? '예 (true)' : '아니요 (false)'
   return typeof v === 'object' ? JSON.stringify(v) : String(v)
 }
@@ -133,7 +139,14 @@ export default function Http101({
   const choiceDrafts = useRef(new Map())
   const [savedRow, showRow] = useState(0)
   const [source, pickSource] = useState('')
-  const [doc, setDoc] = useState(null)
+  const [doc, setDoc] = useState(() => draft107())
+  const importing = source === 'doc'
+  const openDocument = (text, issue) => {
+    request.setError('')
+    if (text !== undefined) setDoc(issue ? { raw: '', issue } : draft107(text, true))
+    pickSource('doc')
+    scroller.current?.scrollTo({ top: 0 })
+  }
   const [attempted, attempt] = useState(false)
   const [outside, note] = useState('')
   const [formError, setFormError] = useState('')
@@ -181,13 +194,10 @@ export default function Http101({
       submit={bridge.submit}
       service={current?.service_id || ''}
       inline
-      onDoc={(v) => {
-        setDoc(v)
-        pickSource('doc')
-      }}
+      onSource={openDocument}
     />
   )
-  const issue = op.inputs.find((p) => valueError101(p, op.values[p.name]))
+  const issue = op.inputs.find((p) => valueError101(p, op.values[p.name], op))
   const unresolved = op.inputs.filter((p) => p.undecided)
   const invalid = attempted && issue
   const update = (next, stale = true) => {
@@ -236,7 +246,7 @@ export default function Http101({
       const next = parse101(rawUrl, nextMethod, op)
       const same = op.url === next.url && op.origin101 === next.origin101 && op.method === next.method
       const keptDoc = op.doc101 && op.url === next.url && op.method === next.method
-      if (same) {
+      if (same && !keptDoc) {
         start(false)
         editUrl(definition101(next))
         setEd(null)
@@ -263,32 +273,32 @@ export default function Http101({
     }
   }
   function readDoc(entry) {
-    try {
-      if (!entry?.url) throw Error('이 문서의 주소를 확인해 주세요.')
-      const base = /^https?:\/\//.test(entry.url)
-        ? entry.url
-        : (doc?.origin || op.origin101 || 'https://api.example.test') + entry.url
-      const r = parse101(base, entry.method)
-      const inputs = (entry.inputs || r.inputs).map((p) => ({ ...p, source101: 'openapi' }))
-      const next = {
-        ...r,
-        inputs,
-        doc101: true,
-        values: entry.values || {},
-        name: entry.name,
-        purpose: entry.purpose || '',
-        lesson101: '',
-        fields: entry.fields || [],
-        result_path: entry.result_path || '',
-      }
-      setFresh(next)
-      sampleText(pretty(entry.example))
-      setTable(fromResponse(pretty(entry.example), next.fields))
-      columns(next.fields)
-      note('문서에서 선택한 한 요청을 가져왔어요. 서버 주소와 시험값을 확인하세요.')
-    } catch (e) {
-      request.setError(e.message)
+    const parsed = parse101(entry.url, entry.method)
+    const inputs = entry.inputs.map((p) => documentInput(p, entry.values[p.name]))
+    // The document describes the operation. It cannot declare a POST safe
+    // to run, pick a credential or inject an existing practice lesson.
+    const next = {
+      ...parsed,
+      inputs,
+      doc101: true,
+      values: entry.values,
+      name: entry.name,
+      purpose: entry.purpose || '',
+      lesson101: '',
+      fields: entry.fields || [],
+      result_path: entry.result_path || '',
+      read101: ['GET', 'HEAD', 'OPTIONS'].includes(entry.method),
+      auth_requirements: entry.auth_requirements,
+      body_required: entry.body_required,
+      preview: entry.preview,
+      sampleIndex: entry.sampleIndex,
+      openapi: entry.openapi,
     }
+    setFresh(next)
+    sampleText(pretty(entry.example))
+    setTable(fromResponse(pretty(entry.example), next.fields))
+    columns(next.fields)
+    request.setError('')
   }
   function editAddress(value) {
     editUrl(value)
@@ -360,6 +370,8 @@ export default function Http101({
         url: definition101(op),
         name,
         http101: true,
+        auth_requirements: op.auth_requirements,
+        body_required: op.body_required,
         read_only_post: op.method === 'POST' && op.read101 === true,
         purpose: op.purpose?.trim() || name,
         inputs: op.inputs.map(
@@ -367,6 +379,8 @@ export default function Http101({
             name,
             wire_name,
             whole_body,
+            constraints,
+            required_with_body,
             label,
             hint,
             type,
@@ -382,6 +396,8 @@ export default function Http101({
             label,
             hint,
             required: !!required,
+            constraints,
+            required_with_body,
             in: place,
             ...(whole_body && place === 'body' ? { whole_body: true } : {}),
             enum: options,
@@ -467,7 +483,7 @@ export default function Http101({
         }
       explainResponse('')
       const lists = observed.groups.filter((g) => g.path?.includes('[]'))
-      const explicit = current || op.lesson101 || op.result_path || doc
+      const explicit = current || op.lesson101 || op.result_path
       if (lists.length > 1 && !explicit) {
         choiceDrafts.current.clear()
         show({ observed, path: null, rows: [], args, pending105: true })
@@ -523,11 +539,12 @@ export default function Http101({
   const unknown = !op.lesson101
   // Before an address is chosen, let authors sketch a response. A live
   // service always supplies its own schema and never receives practice data.
-  const sketch = unknown && !preview && !metadata && (practice || (!op.url && !current))
+  const sketch =
+    unknown && !preview && !metadata && (practice || (!op.url && !current)) && !(op.doc101 && sample)
   const cc = () => (source ? pickSource('') : close())
   return (
     <Surface api register={onRegistered ? close : undefined} title={title} back={cc}>
-      <div className="screen76 register-work read87 httpApp101">
+      <div className={'screen76 register-work read87 httpApp101' + (importing ? ' api106' : '')}>
         <div className="workbar reg-bar">
           <Btn className="flat back" icon={ChevronLeft} onClick={cc}>
             {source ? '등록으로' : onRegistered ? '업무 절차' : '도구'}
@@ -535,8 +552,19 @@ export default function Http101({
           <div className="vline" />
           <h1>{title}</h1>
           <span className="fill" />
+          {importing && (
+            <>
+              {docButton}
+              <Btn icon={SquarePen} onClick={cc}>
+                {op.url ? '기존 설정으로' : '직접 입력'}
+              </Btn>
+            </>
+          )}
           {!done && !current && !source && (
             <>
+              <Btn className="pasteButton107" icon={ClipboardPaste} onClick={() => openDocument()}>
+                {op.doc101 ? '명세 다시 보기' : '명세 붙여넣기'}
+              </Btn>
               <Btn onClick={relative}>서비스 경로로 등록</Btn>
               {docButton}
               <Btn icon={Table2} className="fromSheet101" onClick={() => pickSource('sheet')}>
@@ -549,14 +577,13 @@ export default function Http101({
           )}
         </div>
         <div className="reg-scroller scroll workScroll101" ref={scroller}>
-          {source === 'doc' ? (
-            <DocumentPicker
-              locks={locks}
-              open={readDoc}
-              request={request}
+          {importing ? (
+            <Paste107
+              draft={doc}
+              write={setDoc}
+              apply={readDoc}
               submit={bridge.submit}
-              service={current?.service_id || ''}
-              initialDoc={doc}
+              scroller={scroller}
             />
           ) : source === 'sheet' ? (
             <SheetInput
@@ -733,7 +760,23 @@ export default function Http101({
                           </select>
                         </label>
                         {services.length ? (
-                          <span>등록한 서비스와 주소가 일치해야 합니다.</span>
+                          <span>
+                            {op.auth_requirements?.length ? (
+                              <>
+                                문서의 인증 방식 · {authName(op.auth_requirements)}
+                                <br />
+                                {needsAuth(op.auth_requirements) && /^http:\/\//i.test(definition101(op))
+                                  ? '인증값을 보내려면 HTTPS 주소로 연결하세요.'
+                                  : service?.credential_scope === 'personal'
+                                    ? '개인별 인증 설정 사용'
+                                    : service?.credential_scope === 'service'
+                                      ? '서비스 공용 인증 설정 사용'
+                                      : '인증은 연결 서비스에서 설정합니다.'}
+                              </>
+                            ) : (
+                              '등록한 서비스와 주소가 일치해야 합니다.'
+                            )}
+                          </span>
                         ) : (
                           <span>
                             아직 허용된 서비스가 없습니다.{' '}
@@ -763,7 +806,7 @@ export default function Http101({
                             {op.lesson101
                               ? '예시 명세에서 불러옴'
                               : op.doc101
-                                ? '문서에서 가져옴'
+                                ? 'OpenAPI ' + op.openapi
                                 : '직접 지정'}{' '}
                             · 입력 {op.inputs.length}개
                           </span>
@@ -973,14 +1016,14 @@ export default function Http101({
                           {op.inputs[focusField]
                             ? op.inputs[focusField].label +
                               ' · ' +
-                              (filled101(op.values[op.inputs[focusField].name])
+                              (includesValue(op.inputs[focusField], op.values[op.inputs[focusField].name])
                                 ? '요청에 포함'
                                 : op.inputs[focusField].required
                                   ? '입력 필요'
                                   : '비우면 생략')
                             : !op.inputs.length
                               ? ''
-                              : op.inputs.filter((p) => filled101(op.values[p.name])).length +
+                              : op.inputs.filter((p) => includesValue(p, op.values[p.name])).length +
                                 '개 값 입력'}
                         </span>
                       </div>
@@ -1025,24 +1068,35 @@ export default function Http101({
                         </div>
                       )}
                       <div ref={resultRef} className="responseSlot102">
-                        <Response101
-                          op={{ ...op, practice }}
-                          result={result}
-                          fields={fields}
-                          pick={pick}
-                          modify={(i, props) => {
-                            if (table && props.label !== undefined && !op.lesson101) {
-                              const key = fields[i].path.replace(/^\$\[\]\./, '')
-                              setTable({
-                                ...table,
-                                items: table.items.map((x) =>
-                                  x.key.trim() === key ? { ...x, label: props.label } : x,
-                                ),
-                              })
-                            }
-                            columns(fields.map((x, k) => (i === k ? { ...x, ...props } : x)))
-                          }}
-                        />
+                        {op.doc101 && !result && !modified ? (
+                          <div className="api106 pending107">
+                            <ExampleTable107 op={op} index={op.sampleIndex} />
+                            <p>
+                              {practice
+                                ? '연습용 응답입니다. 외부로 보내지 않아요.'
+                                : '문서에 있는 예시입니다. 아직 시험하지 않았어요.'}
+                            </p>
+                          </div>
+                        ) : (
+                          <Response101
+                            op={{ ...op, practice }}
+                            result={result}
+                            fields={fields}
+                            pick={pick}
+                            modify={(i, props) => {
+                              if (table && props.label !== undefined && !op.lesson101) {
+                                const key = fields[i].path.replace(/^\$\[\]\./, '')
+                                setTable({
+                                  ...table,
+                                  items: table.items.map((x) =>
+                                    x.key.trim() === key ? { ...x, label: props.label } : x,
+                                  ),
+                                })
+                              }
+                              columns(fields.map((x, k) => (i === k ? { ...x, ...props } : x)))
+                            }}
+                          />
+                        )}
                       </div>
                       <section className="fpanel101 namePanel101">
                         <label>

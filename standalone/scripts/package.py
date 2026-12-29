@@ -30,6 +30,7 @@ MODULES = (
     "engine/__init__",
     "engine/api_binding",
     "engine/api_catalog",
+    "engine/api_constraints",
     "engine/api_http",
     "engine/api_openapi",
     "engine/attachments",

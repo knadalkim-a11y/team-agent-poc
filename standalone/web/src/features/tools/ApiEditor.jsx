@@ -178,7 +178,12 @@ export default function ApiEditor({
     const incoming = op
       ? Object.fromEntries(Object.keys(blank).map((key) => [key, op[key] ?? blank[key]]))
       : blank
-    patch({ ...incoming, service_id: op?.service_id ?? form.service_id })
+    patch({
+      ...incoming,
+      service_id: op?.service_id ?? form.service_id,
+      auth_requirements: op?.auth_requirements,
+      body_required: op?.body_required,
+    })
     select(false)
     scroller.current?.scrollTo({ top: 0 })
   }

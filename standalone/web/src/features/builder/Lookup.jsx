@@ -36,6 +36,8 @@ import {
   sourceFor,
   valueText,
   validateLink,
+  nullableBody,
+  sendsNull,
   makeKey,
 } from '../../domain/connections/plan.js'
 import { repeatPlan } from '../../domain/connections/preview.js'
@@ -162,13 +164,26 @@ function TrialPrompt100({ p, label, value, write, direct }) {
   const text = direct && (manual || (!!value && !p.options.some((o) => o.id === value)))
   return (
     <>
-      <ParamValue
-        p={text ? { ...p, options: undefined } : p}
-        value={value}
-        label={label}
-        onChange={write}
-      />
-      {direct && (
+      {nullableBody(p) && (
+        <label className="initial100">
+          <input
+            type="checkbox"
+            aria-label={label + ' null 보내기'}
+            checked={value === null}
+            onChange={(e) => write(e.target.checked ? null : '')}
+          />
+          시험값으로 null 보내기
+        </label>
+      )}
+      {!sendsNull(p, value) && (
+        <ParamValue
+          p={text ? { ...p, options: undefined } : p}
+          value={value}
+          label={label}
+          onChange={write}
+        />
+      )}
+      {direct && !sendsNull(p, value) && (
         <button
           className="sampleSwitch100"
           type="button"
@@ -326,6 +341,7 @@ function LookupInput({
     patch(next)
   }
   const switchTo = (key) => {
+    if (key === 'null' && nullableBody(p)) return change({ constant: null })
     if (flexible && (key === 'run' || key === 'options')) {
       return change({
         input: mode === 'run' ? src.input : newId('v'),
@@ -366,6 +382,7 @@ function LookupInput({
     ...(flexible ? [['options', '수행 시 목록 선택']] : []),
     ...(candidate || src?.shared ? [['common', '처음 입력한 값']] : []),
     ['constant', '고정값'],
+    ...(nullableBody(p) ? [['null', 'null 보내기']] : []),
     ...(options.some((x) => x.s.local) || ref?.job_id === step.node.id
       ? [['local', '앞 API 결과', !options.some((x) => x.s.local)]]
       : []),
@@ -386,11 +403,13 @@ function LookupInput({
           className="mode-choice"
           options={labels}
           value={
-            mode === 'source' && ref?.job_id === step.node.id
-              ? 'local'
-              : mode === 'run' && flexible && !direct
-                ? 'options'
-                : mode
+            sendsNull(p, src?.constant)
+              ? 'null'
+              : mode === 'source' && ref?.job_id === step.node.id
+                ? 'local'
+                : mode === 'run' && flexible && !direct
+                  ? 'options'
+                  : mode
           }
           onChange={switchTo}
         />
@@ -513,6 +532,8 @@ function LookupInput({
             </div>
           )}
         </div>
+      ) : sendsNull(p, src?.constant) ? (
+        <p className="input-note">이 항목을 본문에 포함하고 값은 항상 null로 보냅니다.</p>
       ) : mode === 'constant' ? (
         <ParamValue p={p} value={src.constant} onChange={(constant) => change({ constant })} />
       ) : mode === 'run' || mode === 'common' ? (
@@ -1009,6 +1030,8 @@ export function Lookup({
           op.inputs.map((f) => {
             const a = link.inputs[f.name]
             const rows = a?.result && model.lookup(a.result)?.items
+            if (sendsNull(f, a?.constant) || (a?.input && sendsNull(f, trial[f.name])))
+              return [f.name, null]
             const val =
               a?.result && rows?.length === 1
                 ? rows[0].row[a.result.field]
@@ -1220,11 +1243,11 @@ export function Lookup({
                       }}
                     />
                   ) : (
-                    <ParamValue
+                    <TrialPrompt100
                       p={f}
                       label={(f.label || f.name) + ' 단독 시험값'}
-                      value={example[f.name] ?? ''}
-                      onChange={(v) => {
+                      value={example[f.name]}
+                      write={(v) => {
                         exampleChange((a) => ({ ...a, [f.name]: v }))
                         probeSet(null)
                         request.setError('')

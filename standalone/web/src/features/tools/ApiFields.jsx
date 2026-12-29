@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { maxDocumentSize, previewDocument } from './openapi.js'
 import { methodDetail } from '../../domain/connections/methods.js'
 import {
   ChevronRight,
@@ -120,6 +121,7 @@ export function DocumentPicker({
   inline,
   initialDoc,
   onDoc,
+  onSource,
 }) {
   const [sheet, table] = useState(false)
   const file = useRef()
@@ -132,17 +134,22 @@ export function DocumentPicker({
   )
   async function parse(input) {
     if (!input) return
-    if (input.size > 1750000)
-      throw Error('1.75 MB 이내의 문서를 선택하세요. 큰 문서는 필요한 API만 남겨 주세요.')
-    const source_text = await input.text()
-    const result = await submit({
-      action: 'api_import_preview',
-      expected_revision: 0,
-      source_text,
-      service_id: service,
-    })
-    const ops = result.operations.filter((o) => o.mode !== 'removed')
-    if (!ops.length) throw Error('문서에서 등록할 API를 찾지 못했습니다.')
+    let source
+    try {
+      if (input.size > maxDocumentSize)
+        throw Error('1.75 MB 이내의 문서를 선택하세요. 큰 문서는 필요한 API만 남겨 주세요.')
+      source = await input.text()
+      if (!source.trim() || source.includes('\uFFFD'))
+        throw Error('빈 파일이거나 문자를 읽을 수 없습니다. UTF-8 JSON 또는 YAML 문서를 선택하세요.')
+    } catch (error) {
+      const message =
+        error instanceof DOMException ? '파일을 읽을 수 없습니다. 다시 열어 주세요.' : error.message
+      if (onSource) return onSource('', message)
+      throw Error(message)
+    }
+    if (onSource) return onSource(source)
+    const result = await previewDocument(source, submit, service)
+    const ops = result.operations
     if (inline) return onDoc({ ...result, operations: ops })
     setDoc({ ...result, operations: ops })
     choose(ops.find((o) => !o.error && o.method === 'GET')?.key || ops[0].key)

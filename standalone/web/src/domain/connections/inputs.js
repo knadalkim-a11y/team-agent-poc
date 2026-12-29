@@ -1,4 +1,4 @@
-import { valueText, match } from './plan.js'
+import { valueText, match, bodyRequirement, sendsNull } from './plan.js'
 
 export const types = {
   string: '문자',
@@ -24,8 +24,75 @@ export const optionName = (p, v) => {
     ? alias + ' (' + String(v) + ')'
     : p?.options?.find((o) => o.id === v)?.name || valueText(v)
 }
+// Shared by the HTTP trial and GSOP bindings. Patterns are evaluated only by
+// the bounded server engine. Never compile a regular expression from a document here.
+export function constraintHint(p) {
+  const r = p.constraints || {}
+  return [
+    p.required_with_body && '본문을 보내면 필수',
+    r.minLength != null && '최소 ' + r.minLength + '자',
+    r.maxLength != null && '최대 ' + r.maxLength + '자',
+    r.minimum != null && r.minimum + ' 이상',
+    r.maximum != null && r.maximum + ' 이하',
+    r.exclusiveMinimum != null && r.exclusiveMinimum + ' 초과',
+    r.exclusiveMaximum != null && r.exclusiveMaximum + ' 미만',
+    r.minItems != null && '최소 ' + r.minItems + '개',
+    r.maxItems != null && '최대 ' + r.maxItems + '개',
+    r.items && types[r.items.type] + ' 목록',
+    r.required?.length && '필수 항목 ' + r.required.join(', '),
+    r.pattern && '형식 ' + r.pattern,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+export function constraintIssue(p, value, name = p.label || p.name) {
+  const r = p.constraints
+  if (!r) return ''
+  if (value === null && r.nullable) return ''
+  const hint = () => name + ' · ' + constraintHint(p)
+  if (typeof value === 'string') {
+    const n = Array.from(value).length
+    if (n < r.minLength || n > r.maxLength) return hint()
+  }
+  if (
+    typeof value === 'number' &&
+    (value < r.minimum || value > r.maximum || value <= r.exclusiveMinimum || value >= r.exclusiveMaximum)
+  )
+    return hint()
+  const nested = (child, v, label) => {
+    if (v === null && child.nullable) return ''
+    if (
+      (!match(v, child.type) && !(v === '' && child.type === 'string')) ||
+      (child.enum && !child.enum.includes(v))
+    )
+      return label + ' 형식과 허용값을 확인하세요.'
+    return constraintIssue({ constraints: child, name: label }, v, label)
+  }
+  if (Array.isArray(value)) {
+    if (value.length < r.minItems || value.length > r.maxItems) return hint()
+    if (r.items)
+      for (const [i, item] of value.entries()) {
+        const issue = nested(r.items, item, name + ' ' + (i + 1) + '번째 값')
+        if (issue) return issue
+      }
+  } else if (value && typeof value === 'object') {
+    const missing = r.required?.find((key) => !Object.hasOwn(value, key))
+    if (missing) return name + '에 ' + missing + ' 값이 필요합니다.'
+    for (const [key, v] of Object.entries(value)) {
+      const rule = Object.hasOwn(r.properties || {}, key) ? r.properties[key] : r.additionalProperties
+      if (rule === false) return name + '에 ' + key + ' 항목은 보낼 수 없습니다.'
+      if (rule && rule !== true) {
+        const issue = nested(rule, v, name + ' · ' + key)
+        if (issue) return issue
+      }
+    }
+  }
+  return ''
+}
+
 export function validateValue(p, v) {
   const name = p.label || p.name
+  if (sendsNull(p, v)) return ''
   if (v == null || (typeof v === 'string' && !v.trim()))
     return p.required ? name + ' 값을 입력하세요.' : ''
   if (!match(v, p.type)) return name + ' 항목에 ' + types[p.type] + ' 형식의 값을 입력하세요.'
@@ -37,7 +104,7 @@ export function validateValue(p, v) {
       new Date(v).toISOString().slice(0, 10) !== v)
   )
     return name + ' 날짜를 확인하세요.'
-  return ''
+  return constraintIssue(p, v)
 }
 export const wireValues = (fields, values) => {
   const entries = []
@@ -45,9 +112,12 @@ export const wireValues = (fields, values) => {
     const v = Object.hasOwn(values, p.name) ? values[p.name] : undefined
     const error = validateValue(p, v)
     if (error) throw Error(error)
-    if (v != null && (typeof v !== 'string' || v.trim())) entries.push([p.name, v])
+    if (sendsNull(p, v) || (v != null && (typeof v !== 'string' || v.trim()))) entries.push([p.name, v])
   }
-  return Object.fromEntries(entries)
+  const result = Object.fromEntries(entries)
+  const issue = bodyRequirement(fields, result)
+  if (issue) throw Error(issue)
+  return result
 }
 
 export const clean = (value) =>

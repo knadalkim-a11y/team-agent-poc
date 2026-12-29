@@ -1,3 +1,5 @@
+import { sendsNull } from '../../domain/connections/plan.js'
+import { constraintIssue } from '../../domain/connections/inputs.js'
 import { lessonResponse } from '../../domain/simulation/inspectionSamples.js'
 import { validKey, protectedKey } from './parameters.js'
 import { suggestFieldName } from './address.js'
@@ -263,17 +265,26 @@ export function lesson101(key) {
   const result = parse101(domain101 + item.url, item.method)
   return { ...result, values: { ...item.values } }
 }
-export function valueError101(p, value) {
+export function includesValue(p, value) {
+  return filled101(value) || sendsNull(p, value)
+}
+export function valueError101(p, value, op) {
   if (p.wireError102) return p.wireError102
   if (typeof p.label === 'string' && !p.label.trim()) return '업무에 보일 이름을 입력하세요.'
+  if (value === null && includesValue(p, value)) return ''
+  if (
+    !filled101(value) &&
+    p.required_with_body &&
+    op?.inputs.some((i) => i.in === 'body' && includesValue(i, op.values[i.name]))
+  )
+    return '다른 본문 항목을 보낼 때 이 값이 필요합니다.'
   if (!filled101(value))
     return p.required
       ? '필수 값입니다. ' + (p.example ? '예시 ' + p.example + '을 넣어 보세요.' : '값을 입력해 주세요.')
       : ''
   if (structured101(p)) {
     try {
-      structuredValue(p, value)
-      return ''
+      return constraintIssue(p, structuredValue(p, value))
     } catch (error) {
       return error.message
     }
@@ -293,6 +304,8 @@ export function valueError101(p, value) {
       new Date(value).toISOString().slice(0, 10) !== value)
   )
     return '날짜를 연-월-일 형식으로 입력하세요.'
+  if (p.enum?.length && !p.enum.map(String).includes(String(value)))
+    return '목록에서 허용한 값을 선택하세요.'
   if (p.source101 === 'doc' && (p.lessonKey102 || p.name) === 'eqId' && !/^EQ-\d{4}$/i.test(value))
     return 'EQ- 뒤에 숫자 네 자리를 넣으세요. 예시 EQ-0007'
   if (p.source101 === 'doc' && (p.lessonKey102 || p.name) === 'line' && !/^[AB]$/i.test(value))
@@ -300,7 +313,7 @@ export function valueError101(p, value) {
   if (p.source101 === 'doc' && (p.lessonKey102 || p.name) === 'alarmCode' && !/^[a-z]\d{3}$/i.test(value))
     return '문자 한 자리와 숫자 세 자리를 입력하세요. 예시 E104'
   if (p.in === 'header' && /[\r\n]/.test(value)) return '헤더에는 한 줄만 입력하세요.'
-  return ''
+  return constraintIssue(p, ['integer', 'number'].includes(p.type) ? Number(value) : value)
 }
 export function request101(op, values = {}, safe = false) {
   let url = definition101(op)
@@ -311,9 +324,11 @@ export function request101(op, values = {}, safe = false) {
   for (const p of op.inputs || []) {
     const k = p.wire_name || p.name,
       raw = values[p.name]
-    if (!filled101(raw) || !safe101(k) || !safe101(p.name) || p.in === 'file') continue
+    if (!includesValue(p, raw) || !safe101(k) || !safe101(p.name) || p.in === 'file') continue
     let val = raw
-    if (structured101(p)) {
+    if (raw === null) {
+      val = null
+    } else if (structured101(p)) {
       if (safe) continue
       try {
         val = structuredValue(p, raw)

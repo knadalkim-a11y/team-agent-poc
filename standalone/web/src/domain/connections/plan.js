@@ -243,6 +243,19 @@ export function newLink(op, id) {
     match: 'all',
   }
 }
+// Only an explicit null in a nullable JSON body is a value. A missing
+// input, a blank form field and an unavailable upstream result stay distinct.
+export const nullableBody = (p) => p?.in === 'body' && p.constraints?.nullable === true
+export const sendsNull = (p, value) => value === null && nullableBody(p)
+
+// A required property inside an optional requestBody is required only
+// when another field actually selects that body.
+export function bodyRequirement(fields, values) {
+  if (!fields.some((p) => p.in === 'body' && Object.hasOwn(values, p.name))) return ''
+  const missing = fields.find((p) => p.required_with_body && !Object.hasOwn(values, p.name))
+  return missing ? '본문을 보낼 때 필요한 값입니다 · ' + (missing.label || missing.name) : ''
+}
+
 export function validateLink(link, op, sources) {
   if (!op) return '연결한 API 버전을 찾을 수 없습니다. API를 다시 선택하세요.'
   if (!readMethod(op)) return '변경 요청은 별도 작업으로 등록하고 전송 전에 확인하세요.'
@@ -250,6 +263,8 @@ export function validateLink(link, op, sources) {
   if (fields.length !== link.outputs.length) return 'API에서 사용할 결과를 다시 선택하세요.'
   if (Object.keys(link.inputs).some((k) => !op.inputs.find((p) => p.name === k)))
     return 'API 입력 항목을 확인하세요.'
+  const issue = bodyRequirement(op.inputs, link.inputs)
+  if (issue) return issue
   let group = ''
   for (const p of op.inputs) {
     const source = link.inputs[p.name]
@@ -292,7 +307,8 @@ export function validateLink(link, op, sources) {
           return '반복할 입력은 같은 목록에서 선택하세요. 다른 목록은 한 건만 전달할 수 있습니다.'
         group = s.key
       }
-    } else if (!source.input && !match(source.constant, p.type)) return hint + ' 값을 확인하세요.'
+    } else if (!source.input && !sendsNull(p, source.constant) && !match(source.constant, p.type))
+      return hint + ' 값을 확인하세요.'
   }
   for (const rule of link.filters || []) {
     const f = fields.find((f) => f.path === rule.field)
@@ -339,6 +355,7 @@ export function connectionSummary(link, op, sources) {
     if (src.table) return [labelOf(p) + ' · 엑셀/CSV']
     if (src.shared) return [labelOf(p) + ' · 처음 입력한 값 사용']
     if (src.input) return [labelOf(p) + (p.in === 'file' ? ' · 원본 파일' : ' 직접 입력')]
+    if (sendsNull(p, src.constant)) return [labelOf(p) + ' · null 보내기']
     return [
       labelOf(p) === '최근 일수'
         ? '최근 ' + valueText(src.constant) + '일'

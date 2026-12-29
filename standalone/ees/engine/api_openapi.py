@@ -7,12 +7,18 @@ import re
 from collections import Counter
 from urllib.parse import unquote, urljoin, urlsplit
 
+from .api_constraints import constraints, kind_of, nullable
 from .authoring import WorkflowError
 
 VERBS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
-TYPES = {"string", "number", "integer", "boolean", "object", "array"}
 SENSITIVE = re.compile(
     r"(^|[-_])(authorization|cookie|token|pat|secret|password|credential|api[-_]?key)([-_]|$)", re.I
+)
+
+
+EXAMPLE_SECRET = re.compile(
+    r"authorization|cookie|password|passwd|secret|token|credential|(?:private|api)[-_]?key|비밀번호|인증값",
+    re.I,
 )
 
 
@@ -67,7 +73,11 @@ def validate_json(value, *, maximum=100000, scrub=False):
                 for key, val in item.items():
                     if not isinstance(key, str):
                         invalid("문서 속성 이름은 문자열이어야 합니다.")
-                    if scrub and SENSITIVE.search(key) and val not in (None, "", "[redacted]"):
+                    if (
+                        scrub
+                        and (SENSITIVE.search(key) or EXAMPLE_SECRET.search(key))
+                        and val not in (None, "", "[redacted]")
+                    ):
                         invalid("비밀값을 제거한 예시만 저장하세요.")
                     check(val, depth + 1)
         elif type(item) is float and not math.isfinite(item):
@@ -78,20 +88,45 @@ def validate_json(value, *, maximum=100000, scrub=False):
     check(value, 0)
 
 
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if not isinstance(key, (str, int)) or key in result:
+            invalid("명세에 중복되거나 올바르지 않은 이름이 있습니다. 같은 이름은 한 번만 정의하세요.")
+        result[key] = value
+    return result
+
+
+def _yaml_doc(text):
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        # OpenAPI follows YAML 1.2. Keep unquoted dates and names like "on"
+        # as strings without changing the process-wide loader.
+        yaml_implicit_resolvers = {
+            key: [(tag, rex) for tag, rex in options if not tag.endswith((":bool", ":timestamp"))]
+            for key, options in yaml.SafeLoader.yaml_implicit_resolvers.items()
+        }
+
+        def construct_mapping(self, node, deep=False):
+            return _unique(self.construct_pairs(node, deep=deep))
+
+    Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$", re.I), list("tTfF"))
+    try:
+        return yaml.load(text, Loader=Loader)
+    except (ValueError, yaml.YAMLError, RecursionError):
+        invalid("OpenAPI JSON 또는 YAML 문법을 확인하세요.")
+
+
 def read_doc(text):
     if not isinstance(text, str) or not text.strip() or len(text.encode("utf-8")) > 2_000_000:
         invalid("2 MB 이내의 OpenAPI JSON 또는 YAML 문서가 필요합니다.")
     try:
-        doc = json.loads(text)
+        doc = json.loads(text.lstrip("\ufeff"), object_pairs_hook=_unique)
     except (ValueError, RecursionError):
-        import yaml
-
-        try:
-            doc = yaml.safe_load(text)
-        except (ValueError, yaml.YAMLError, RecursionError):
-            invalid("JSON 또는 YAML 문법을 확인하세요.")
-    if not isinstance(doc, dict) or not re.fullmatch(r"3\.[01]\.\d+(?:[-+].*)?", str(doc.get("openapi", ""))):
-        invalid("OpenAPI 3.0 또는 3.1 문서를 입력하세요.")
+        doc = _yaml_doc(text)
+    if not isinstance(doc, dict) or not re.fullmatch(r"3\.[012]\.\d+", str(doc.get("openapi", ""))):
+        invalid("OpenAPI 3.0.x, 3.1.x 또는 3.2.x 문서를 입력하세요. 표준 JSON 요청을 우선 지원합니다.")
 
     # OpenAPI response status codes are frequently unquoted in YAML.
     def yaml_keys(x, visited):
@@ -117,6 +152,11 @@ def read_doc(text):
     except RecursionError:
         invalid("명세의 중첩 단계가 너무 깊습니다.")
     validate_json(doc)
+    if re.search(
+        r"(?i)\b(?:bearer|basic)[ \t]+(?!(?:authentication|authorization|information|credentials|parameters|description)\b)[a-z0-9_+./=-]{10,}|\b[a-z]{3,6}_[a-z0-9]{25,}\b",
+        text,
+    ):
+        invalid("인증값이 포함된 것으로 보입니다. 실제 키를 제거하고 securitySchemes만 남겨 주세요.")
     if not isinstance(doc.get("info"), dict) or not isinstance(doc.get("paths"), dict):
         invalid("명세의 info와 paths를 확인하세요.")
     string(doc["info"].get("title"), 180, required=True)
@@ -131,16 +171,24 @@ def _expand(value, doc, budget, trail=(), depth=0):
     if isinstance(value, list):
         return [_expand(v, doc, budget, trail, depth + 1) for v in value]
     if not isinstance(value, dict):
+        if isinstance(value, str):
+            budget[1] -= len(value)
+            if budget[1] < 0:
+                invalid("참조를 펼친 문서가 너무 큽니다. 필요한 API만 남겨 주세요.")
         return value
     ref = value.get("$ref")
     result = {}
     if ref is not None:
+        if any(
+            key not in ("$ref", "description", "summary", "title") and not key.startswith("x-") for key in value
+        ):
+            invalid("$ref 옆에 입력 조건을 덧붙이지 말고 하나의 schema로 묶어 주세요.")
         if not isinstance(ref, str) or not ref.startswith("#/") or ref in trail:
             invalid("순환 참조와 외부 참조는 먼저 한 문서로 정리하세요.")
         node = doc
         for part in unquote(ref[2:]).split("/"):
             part = part.replace("~1", "/").replace("~0", "~")
-            if isinstance(node, list) and part.isdecimal() and int(part) < len(node):
+            if isinstance(node, list) and len(part) < 10 and part.isdecimal() and int(part) < len(node):
                 node = node[int(part)]
             elif isinstance(node, dict) and part in node:
                 node = node[part]
@@ -150,40 +198,80 @@ def _expand(value, doc, budget, trail=(), depth=0):
         if not isinstance(result, dict):
             invalid("참조가 객체를 가리켜야 합니다.")
     for key, child in value.items():
+        budget[1] -= len(key)
+        if budget[1] < 0:
+            invalid("참조를 펼친 문서가 너무 큽니다. 필요한 API만 남겨 주세요.")
         if key != "$ref":
             result[key] = _expand(child, doc, budget, trail, depth + 1)
     return result
 
 
-def _schema_type(schema):
-    kind = schema.get("type", "object" if "properties" in schema else "array" if "items" in schema else "string")
-    if isinstance(kind, list):
-        options = [k for k in kind if k != "null"]
-        kind = options[0] if len(options) == 1 else None
-    if kind not in TYPES or any(option in schema for option in ("oneOf", "anyOf", "allOf")):
-        invalid("지원하지 않는 복합 자료형이 있습니다. 해당 API는 입력 형식을 확인한 뒤 직접 등록하세요.")
-    return kind
-
-
-def _json_media(content):
+def _json_media(content, *, request=False):
     if not isinstance(content, dict):
         invalid("요청·응답 content를 확인하세요.")
-    for key in content:
+    fallback = None
+    for key, item in content.items():
         media = key.split(";")[0].lower().strip()
-        if media == "application/json" or media.endswith("+json"):
-            return content[key]
-    return None
+        if media == "application/json":
+            return item
+        if not request and media.endswith("+json") and fallback is None:
+            fallback = item
+    return fallback
+
+
+def _schema(value):
+    """Normalize a common 3.1 nullable union, only at schema positions.
+
+    FastAPI emits anyOf [T, null]. Do not guess which member of a general
+    union applies, or reinterpret an example object that happens to say anyOf.
+    """
+    if not isinstance(value, dict):
+        invalid("입력과 응답의 schema를 확인하세요.")
+    schema = dict(value)
+    choices = schema.get("anyOf")
+    if isinstance(choices, list) and len(choices) == 2 and {"type": "null"} in choices:
+        other = choices[1] if choices[0] == {"type": "null"} else choices[0]
+        annotations = {
+            "anyOf",
+            "title",
+            "description",
+            "default",
+            "example",
+            "examples",
+            "readOnly",
+            "writeOnly",
+            "deprecated",
+        }
+        if isinstance(other, dict) and all(k in annotations or k.startswith("x-") for k in schema):
+            schema.pop("anyOf")
+            schema = {**other, **schema, "nullable": True}
+            if isinstance(schema.get("enum"), list) and schema["enum"] and None not in schema["enum"]:
+                schema["enum"] = [*schema["enum"], None]
+    if isinstance(schema.get("properties"), dict):
+        schema["properties"] = {k: _schema(child) for k, child in schema["properties"].items()}
+    for key in ("items", "additionalProperties"):
+        if isinstance(schema.get(key), dict):
+            schema[key] = _schema(schema[key])
+    return schema
 
 
 def _input_details(schema, param):
     details = {}
+    kind = kind_of(schema)
+    rule = constraints(schema, kind)
+    if rule:
+        details["constraints"] = rule
     if schema.get("format") == "date":
         details["format"] = "date"
     hint = param.get("description") or schema.get("description")
     if hint:
         details["hint"] = string(hint, 1024)
-    if schema.get("enum"):
-        options = schema["enum"]
+    if "enum" in schema:
+        if not isinstance(schema["enum"], list) or not schema["enum"]:
+            invalid("enum에는 허용할 값을 하나 이상 지정하세요.")
+        options = [v for v in schema["enum"] if v is not None]
+        if not options:
+            invalid("사용할 수 있는 선택값이 없습니다.")
         details["enum"] = options
         # OpenAPI 3.1 Schema.examples is an array of sample values. Only
         # Parameter.examples maps example names to labeled Example Objects.
@@ -214,15 +302,266 @@ def _fields(schema, prefix=""):
     for key, prop in schema.get("properties", {}).items():
         if not isinstance(prop, dict):
             invalid("응답 필드 정의를 확인하세요.")
+        if prop.get("writeOnly") is True:
+            continue
         path = prefix + key
-        kind = _schema_type(prop)
+        kind = kind_of(prop)
         if kind == "object" and prop.get("properties"):
             fields.extend(_fields(prop, path + "."))
         else:
             fields.append({"path": path, "label": prop.get("title") or key, "type": kind})
-            if prop.get("nullable") is True or isinstance(prop.get("type"), list) and "null" in prop["type"]:
+            if nullable(prop):
                 fields[-1]["nullable"] = True
     return fields
+
+
+def _examples(container, schema):
+    """OpenAPI Media Type / Parameter Objects and JSON Schema use different examples."""
+    choices = []
+    if "example" in container:
+        choices.append(("", container["example"]))
+    elif container.get("examples"):
+        for name, sample in container["examples"].items():
+            if not isinstance(sample, dict) or "value" not in sample:
+                invalid("예시는 외부 주소 대신 examples 안의 value에 넣어 주세요.")
+            choices.append((sample.get("summary") or name, sample["value"]))
+    elif "example" in schema:
+        choices.append(("", schema["example"]))
+    elif isinstance(schema.get("examples"), list):
+        choices.extend(("", sample) for sample in schema["examples"])
+    if len(choices) > 32:
+        invalid("요청 또는 응답의 예시를 32개 이내로 줄여 주세요.")
+    for name, value in choices:
+        string(name, 256)
+        validate_json(value, maximum=6000, scrub=True)
+    return choices
+
+
+def _security(doc, op, budget):
+    """Retain header *requirements*, never a credential or an account selection."""
+    requirements = op.get("security", doc.get("security"))
+    if requirements is None:
+        return None
+    if not isinstance(requirements, list):
+        invalid("security를 목록으로 지정하세요.")
+    schemes = doc.get("components", {}).get("securitySchemes", {})
+    alternatives = []
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            invalid("security 항목을 확인하세요.")
+        combined = []
+        for name in requirement:
+            rule = _expand(schemes.get(name), doc, budget)
+            if not isinstance(rule, dict):
+                invalid("security에 쓴 인증 방식을 components.securitySchemes에 정의하세요.")
+            scheme = str(rule.get("scheme", "")).lower()
+            if rule.get("type") == "http" and scheme in ("bearer", "basic"):
+                combined.append({"header": "Authorization", "scheme": scheme})
+            elif rule.get("type") == "apiKey" and rule.get("in") == "header":
+                combined.append({"header": string(rule.get("name"), 100, required=True), "scheme": "apiKey"})
+            else:
+                invalid("이 인증 방식은 자동 설정할 수 없습니다. Bearer, Basic 또는 헤더 API 키를 확인하세요.")
+        alternatives.append(combined)
+    return alternatives
+
+
+def _field(schema, where, wire, param, required):
+    try:
+        kind = kind_of(schema)
+        if kind == "array" and "items" not in schema:
+            invalid("목록에 들어갈 값의 자료형을 items에 지정하세요.")
+        if where != "body" and (
+            kind == "object"
+            or kind == "array"
+            and (
+                where != "query"
+                or param.get("explode") is False
+                or kind_of(schema.get("items", {})) in ("object", "array")
+                or nullable(schema.get("items", {}))
+            )
+        ):
+            invalid("주소에는 단일 값 또는 반복 쿼리 목록(form, explode=true)만 사용할 수 있습니다.")
+        if (
+            SENSITIVE.search(wire)
+            or EXAMPLE_SECRET.search(wire)
+            or wire in ("__proto__", "prototype", "constructor")
+        ):
+            invalid("인증 정보나 예약된 이름은 보낼 값에 넣지 마세요.")
+        if not schema or schema.get("format") in ("binary", "byte", "password") and kind == "string":
+            invalid("schema에 전송할 값의 자료형을 명시하세요. 파일은 파일 API에서 설정하세요.")
+        if schema.get("type") is None and not ("properties" in schema or "items" in schema):
+            invalid("schema에 type을 지정해 주세요.")
+        if not isinstance(required, bool):
+            invalid("필수 여부는 true 또는 false로 지정하세요.")
+        if where == "body" and "." in wire:
+            invalid("점이 든 본문 이름은 중첩 경로와 구분할 수 없습니다.")
+        details = _input_details(schema, param)
+        if where != "body":
+            # A missing query/header is omitted. JSON null cannot be encoded
+            # as a distinct path/query/header value.
+            rules = details.get("constraints", {})
+            rules.pop("nullable", None)
+            if kind == "array":
+                rules["minItems"] = max(1, rules.get("minItems", 0))
+            if not rules:
+                details.pop("constraints", None)
+        return {
+            "name": wire,
+            "wire_name": wire,
+            "in": where,
+            "type": kind,
+            "label": schema.get("title") or (param.get("description") if param is not schema else None) or wire,
+            "required": required,
+            **details,
+        }
+    except WorkflowError as exc:
+        invalid(f"{wire[:120]} · {exc.message}")
+
+
+def _request(op, params, endpoint, security):
+    inputs = []
+    samples = {}
+    for (where, wire), p in params.items():
+        if where not in ("path", "query", "header"):
+            invalid("이 입력 위치는 직접 등록에서 확인하세요.")
+        # OpenAPI reserves content negotiation for the media types. The
+        # transport owns these two headers and must never ask a user for them.
+        if where == "header" and wire.lower() in ("content-type", "accept"):
+            continue
+        if where == "header" and (
+            SENSITIVE.search(wire)
+            or any(rule["header"].lower() == wire.lower() for option in security or [] for rule in option)
+        ):
+            invalid("인증 헤더는 parameters에서 빼고 securitySchemes에 전송 방식만 정의하세요.")
+        if (
+            p.get("style", {"query": "form", "path": "simple", "header": "simple"}[where])
+            != {"query": "form", "path": "simple", "header": "simple"}[where]
+            or p.get("allowReserved")
+            or "content" in p
+        ):
+            invalid("지원하지 않는 파라미터 직렬화 방식입니다.")
+        if where == "path" and (not p.get("required") or "{" + wire + "}" not in endpoint):
+            invalid("필수 경로 변수 정의를 확인하세요.")
+        schema = _schema(p.get("schema", {}))
+        inputs.append(_field(schema, where, wire, p, p.get("required", False)))
+        sample = _examples(p, schema)
+        if sample:
+            samples[where, wire] = sample[0][1]
+    if set(re.findall(r"\{([^{}]+)\}", endpoint)) != {i["wire_name"] for i in inputs if i["in"] == "path"}:
+        invalid("경로 변수의 파라미터 정의가 없습니다.")
+    body = op.get("requestBody")
+    examples = []
+    options = {}
+    if body is not None:
+        content = _json_media(body["content"], request=True)
+        if not content:
+            invalid("요청 본문에 application/json 형식이 필요합니다. 다른 형식은 직접 등록에서 확인하세요.")
+        schema = _schema(content.get("schema", {}))
+        required = body.get("required", False)
+        if not isinstance(required, bool):
+            invalid("requestBody.required는 true 또는 false로 지정하세요.")
+        examples = _examples(content, schema)
+        if kind_of(schema) == "object" and schema.get("properties") and not nullable(schema):
+            members = schema["properties"]
+            keys = schema.get("required", [])
+            if not isinstance(keys, list) or not all(isinstance(k, str) and k in members for k in keys):
+                invalid("본문의 필수 항목을 properties에도 정의하세요.")
+            if any(k in schema for k in ("minProperties", "maxProperties", "dependentRequired")):
+                invalid("본문 전체의 속성 개수나 조건을 자동 설정할 수 없습니다.")
+            if isinstance(schema.get("additionalProperties"), dict):
+                invalid("가변 속성과 고정 속성이 있는 본문은 직접 설정해 주세요.")
+            for key, prop in members.items():
+                if prop.get("readOnly") is True:
+                    continue
+                field = _field(prop, "body", key, prop, required and key in keys)
+                if not required and key in keys:
+                    field["required_with_body"] = True
+                inputs.append(field)
+                sample = _examples({}, prop)
+                if sample:
+                    samples["body", key] = sample[0][1]
+            for _, value in examples:
+                if not isinstance(value, dict) or any(k not in members for k in value):
+                    invalid("요청 예시의 이름과 본문 properties가 다릅니다. 전송할 항목을 모두 정의하세요.")
+            if required:
+                options["body_required"] = True
+        else:
+            field = _field(schema, "body", "body", body, required)
+            field.update(whole_body=True, label=schema.get("title") or body.get("description") or "요청 본문")
+            inputs.append(field)
+
+    frequency = Counter(i["name"] for i in inputs)
+    for inp in inputs:
+        if frequency[inp["name"]] > 1:
+            inp["name"] = inp["in"] + "_" + inp["name"]
+    variants = []
+    for title, obj in examples or [("", {})]:
+        values = {}
+        for inp in inputs:
+            place, wire = inp["in"], inp["wire_name"]
+            if place == "body" and examples:
+                if inp.get("whole_body"):
+                    values[inp["name"]] = obj
+                elif wire in obj:
+                    values[inp["name"]] = obj[wire]
+            elif (place, wire) in samples:
+                values[inp["name"]] = samples[place, wire]
+        if values or examples:
+            variants.append({"title": title, "values": values})
+    return inputs, variants, options
+
+
+def _responses(responses):
+    if not isinstance(responses, dict) or not responses:
+        invalid("응답 명세가 없습니다.")
+    selected, examples, cases, statuses = None, [], [], []
+    for code in sorted(responses):
+        response = responses[code]
+        if not isinstance(response, dict) or not re.fullmatch(r"[1-5](?:[0-9][0-9]|XX)|default", code):
+            if code.startswith("x-"):
+                continue
+            invalid("응답 코드와 형식을 확인하세요.")
+        media = _json_media(response.get("content", {}))
+        success = code.startswith("2")
+        choices = _examples(media, media.get("schema", {})) if media else []
+        if success and media is not None and selected is None:
+            selected, examples = media, choices
+        status = {"code": code, "description": string(response.get("description", ""), 2048)}
+        if not success and media and choices:
+            props = media.get("schema", {}).get("properties", {})
+            labels = {
+                key: spec["title"]
+                for key, spec in props.items()
+                if isinstance(spec, dict) and isinstance(spec.get("title"), str)
+            }
+            if labels:
+                status["labels"] = labels
+        statuses.append(status)
+        for name, value in choices:
+            cases.append({"code": code, "title": name, "value": value})
+    if len(cases) > 64:
+        invalid("응답 예시를 64개 이내로 줄여 주세요.")
+    schema = _schema((selected or {}).get("schema", {}))
+    example = examples[0][1] if examples else None
+    root = ""
+    if kind_of(schema) == "array":
+        schema = schema.get("items", {})
+    elif isinstance(schema.get("properties"), dict):
+        # One list inside an envelope (including data.items) defines rows.
+        # Multiple sibling lists must be chosen by the author after the trial.
+        arrays = [field["path"] for field in _fields(schema) if field["type"] == "array"]
+        if len(arrays) == 1:
+            array = schema
+            for name in arrays[0].split("."):
+                array = array["properties"][name]
+            if array.get("items"):
+                root, schema = arrays[0], array["items"]
+    fields = _fields(schema)
+    if schema and not fields and kind_of(schema) != "object":
+        fields = [
+            {"path": "$", "type": kind_of(schema), "root_value": True, "label": schema.get("title") or "결과"}
+        ]
+    return root, fields, example, cases, statuses
 
 
 def _compile(doc, endpoint, method, item, op, source_url, budget):
@@ -254,119 +593,21 @@ def _compile(doc, endpoint, method, item, op, source_url, budget):
                 invalid("중복된 요청 파라미터가 있습니다.")
             local.add(key)
             params[key] = p
-    inputs = []
-    for (where, wire), p in params.items():
-        if where not in ("path", "query", "header"):
-            invalid("이 입력 위치는 직접 등록에서 확인하세요.")
-        if where == "header" and SENSITIVE.search(wire):
-            # Provider credentials are resolved by the trusted transport.
-            continue
-        if (
-            p.get("style", {"query": "form", "path": "simple", "header": "simple"}[where])
-            != {"query": "form", "path": "simple", "header": "simple"}[where]
-            or p.get("allowReserved")
-            or "content" in p
-        ):
-            invalid("지원하지 않는 파라미터 직렬화 방식입니다.")
-        if where == "path" and (not p.get("required") or "{" + wire + "}" not in endpoint):
-            invalid("필수 경로 변수 정의를 확인하세요.")
-        schema = p.get("schema", {})
-        inputs.append(
-            {
-                "name": wire,
-                "wire_name": wire,
-                "in": where,
-                "type": _schema_type(schema),
-                "label": schema.get("title") or p.get("description") or wire,
-                "required": bool(p.get("required")),
-                **_input_details(schema, p),
-            }
-        )
-    if re.findall(r"\{([^{}]+)\}", endpoint) and set(re.findall(r"\{([^{}]+)\}", endpoint)) != {
-        i["wire_name"] for i in inputs if i["in"] == "path"
-    }:
-        invalid("경로 변수의 파라미터 정의가 없습니다.")
-    body = op.get("requestBody")
-    if body:
-        content = _json_media(body["content"])
-        if not content:
-            invalid("JSON 이외의 요청 본문 형식은 직접 등록에서 확인하세요.")
-        schema = content.get("schema", {})
-        if _schema_type(schema) == "object" and schema.get("properties"):
-            for key, prop in schema["properties"].items():
-                inputs.append(
-                    {
-                        "name": key,
-                        "wire_name": key,
-                        "in": "body",
-                        "type": _schema_type(prop),
-                        "label": prop.get("title") or key,
-                        "required": bool(body.get("required") and key in schema.get("required", [])),
-                        **_input_details(prop, prop),
-                    }
-                )
-        else:
-            inputs.append(
-                {
-                    "name": "body",
-                    "wire_name": "body",
-                    "in": "body",
-                    "type": _schema_type(schema) if schema else "object",
-                    "whole_body": True,
-                    "label": schema.get("title") or body.get("description") or "요청 본문",
-                    "required": bool(body.get("required")),
-                }
-            )
-    frequency = Counter(i["name"] for i in inputs)
-    for inp in inputs:
-        if frequency[inp["name"]] > 1:
-            inp["name"] = inp["in"] + "_" + inp["name"]
-    responses = op.get("responses")
-    if not isinstance(responses, dict) or not responses:
-        invalid("응답 명세가 없습니다.")
-    selected = None
-    for code in sorted(responses):
-        if re.fullmatch(r"2(?:[0-9][0-9]|XX)", code) and isinstance(responses[code], dict):
-            selected = _json_media(responses[code].get("content", {}))
-            if selected is not None:
-                break
-    schema = (selected or {}).get("schema", {})
-    example = (selected or {}).get("example", schema.get("example"))
-    if example is None:
-        for ex in (selected or {}).get("examples", {}).values():
-            if isinstance(ex, dict) and "value" in ex:
-                example = ex["value"]
-                break
-    if example is None and schema.get("examples"):
-        example = schema["examples"][0]
-    validate_json(example, maximum=6000, scrub=True)
-    root = ""
-    if schema.get("type") == "array":
-        schema = schema.get("items", {})
-    elif isinstance(schema.get("properties"), dict):
-        arrays = [
-            (key, s)
-            for key, s in schema["properties"].items()
-            if s.get("type") == "array" and s.get("items", {}).get("properties")
-        ]
-        if len(arrays) == 1:
-            root, array = arrays[0]
-            schema = array["items"]
-    output_fields = _fields(schema)
-    if schema and not output_fields and _schema_type(schema) != "object":
-        output_fields = [
-            {
-                "path": "$",
-                "type": _schema_type(schema),
-                "root_value": True,
-                "label": schema.get("title") or "결과",
-            }
-        ]
+    security = _security(doc, op, budget)
+    inputs, variants, options = _request(op, params, endpoint, security)
+    root, output_fields, example, cases, statuses = _responses(op.get("responses"))
+    if security is not None:
+        options["auth_requirements"] = security
+    preview = {"request_examples": variants, "response_examples": cases, "statuses": statuses}
+    if len(json.dumps(preview, ensure_ascii=False).encode()) > 384_000:
+        invalid("예시가 너무 큽니다. 필요한 요청과 응답만 남겨 주세요.")
     return {
         "name": op.get("summary") or op.get("operationId") or method + " " + endpoint,
         "purpose": op.get("description") or op.get("summary") or method + " " + endpoint,
         "method": method,
         "url": url,
+        **options,
+        "preview": preview,
         "inputs": inputs,
         "result_path": root,
         "fields": output_fields,
@@ -381,7 +622,7 @@ def parse_document(text, source_url=""):
     doc = read_doc(text)
     operations = []
     ids = {}
-    budget = [140000]
+    budget = [140000, 8_000_000]
     for endpoint, item in doc["paths"].items():
         if endpoint.startswith("x-"):
             continue
@@ -391,7 +632,7 @@ def parse_document(text, source_url=""):
             item = _expand(item, doc, budget)
         for method, op in item.items():
             method = method.upper()
-            if method not in VERBS | {"TRACE"}:
+            if method not in VERBS | {"TRACE", "QUERY"}:
                 continue
             key = method + " " + endpoint
             try:
@@ -420,6 +661,7 @@ def parse_document(text, source_url=""):
             if len(operations) > 1000:
                 invalid("한 번에 1000개 이하의 API를 확인할 수 있습니다.")
     return {
+        "openapi": doc["openapi"],
         "service_name": doc["info"]["title"],
         "service_version": doc["info"]["version"],
         "document_hash": hashlib.sha256(text.encode("utf-8")).hexdigest(),
