@@ -263,6 +263,7 @@ def _validate_fields(job, link, op, ports, eligible):
         and all(not f["required"] or name in link["inputs"] for name, f in fields.items()),
         "API 필수 입력과 버전을 확인하세요.",
     )
+    api_http.check_body(fields, link["inputs"])
     local = {v["id"]: v["type"] for v in job.get("inputs", []) if "columns" not in v}
     repeat = None
     for name, src in link["inputs"].items():

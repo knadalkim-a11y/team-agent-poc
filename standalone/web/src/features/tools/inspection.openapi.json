@@ -1,0 +1,99 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "설비 점검 API", "version": "1.0.0" },
+  "servers": [{ "url": "https://ems.example.test" }],
+  "paths": {
+    "/api/inspections/search": {
+      "post": {
+        "operationId": "searchInspections",
+        "summary": "설비 점검 이력 조회",
+        "description": "조회 전용이며 데이터를 변경하지 않습니다.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["equipmentNo"],
+                "properties": {
+                  "equipmentNo": {
+                    "type": "string",
+                    "title": "설비 번호",
+                    "description": "설비 명판의 관리 번호"
+                  },
+                  "inspectionType": {
+                    "type": "string",
+                    "title": "점검 유형",
+                    "description": "생략하면 전체 유형을 조회합니다.",
+                    "enum": ["정기", "수시"]
+                  }
+                }
+              },
+              "example": { "equipmentNo": "EQ-042", "inspectionType": "정기" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "조회 성공. 이력이 없으면 빈 목록을 반환합니다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["date", "result"],
+                        "properties": {
+                          "date": { "type": "string", "format": "date", "title": "점검일" },
+                          "result": { "type": "string", "title": "점검 결과", "enum": ["정상", "이상"] }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "found": {
+                    "summary": "이력 있음",
+                    "value": {
+                      "items": [
+                        { "date": "2026-06-12", "result": "이상" },
+                        { "date": "2026-06-05", "result": "정상" }
+                      ]
+                    }
+                  },
+                  "empty": { "summary": "이력 없음", "value": { "items": [] } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "입력값 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["code", "message"],
+                  "properties": {
+                    "code": { "type": "string", "title": "오류 코드" },
+                    "message": { "type": "string", "title": "오류 내용" }
+                  }
+                },
+                "example": { "code": "MISSING_INPUT", "message": "설비 번호가 필요합니다." }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer" }
+    }
+  }
+}

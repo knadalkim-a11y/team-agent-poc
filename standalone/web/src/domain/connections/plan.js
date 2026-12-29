@@ -243,6 +243,14 @@ export function newLink(op, id) {
     match: 'all',
   }
 }
+// A required property inside an optional requestBody is required only
+// when another field actually selects that body.
+export function bodyRequirement(fields, values) {
+  if (!fields.some((p) => p.in === 'body' && Object.hasOwn(values, p.name))) return ''
+  const missing = fields.find((p) => p.required_with_body && !Object.hasOwn(values, p.name))
+  return missing ? '본문을 보낼 때 필요한 값입니다 · ' + (missing.label || missing.name) : ''
+}
+
 export function validateLink(link, op, sources) {
   if (!op) return '연결한 API 버전을 찾을 수 없습니다. API를 다시 선택하세요.'
   if (!readMethod(op)) return '변경 요청은 별도 작업으로 등록하고 전송 전에 확인하세요.'
@@ -250,6 +258,8 @@ export function validateLink(link, op, sources) {
   if (fields.length !== link.outputs.length) return 'API에서 사용할 결과를 다시 선택하세요.'
   if (Object.keys(link.inputs).some((k) => !op.inputs.find((p) => p.name === k)))
     return 'API 입력 항목을 확인하세요.'
+  const issue = bodyRequirement(op.inputs, link.inputs)
+  if (issue) return issue
   let group = ''
   for (const p of op.inputs) {
     const source = link.inputs[p.name]

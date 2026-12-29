@@ -1,3 +1,4 @@
+import { constraintHint, optionName } from '../../domain/connections/inputs.js'
 import { selectResponseFields } from './discovery.js'
 import { Fragment, useState } from 'react'
 import {
@@ -43,7 +44,8 @@ const inputPlace = {
 export function RequestView101({ op, values, compact = false, focusField }) {
   const { url, body, headers, args } = request101(op, values)
   const [host, query] = url.split('?')
-  const hasBody = op.inputs?.some((p) => p.in === 'body' && Object.hasOwn(args, p.name))
+  const hasBody =
+    op.body_required || op.inputs?.some((p) => p.in === 'body' && Object.hasOwn(args, p.name))
   const k = focusField?.wire_name || focusField?.name
   const template = focusField?.in === 'path' ? definition101(op) : ''
   const path = template
@@ -287,6 +289,14 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
     if (!remove) {
       const row = inputs[i]
       if (op.lesson101 && original) row.lessonKey102 = original.lessonKey102 || original.name
+      if (original && original.type !== row.type) {
+        delete row.constraints
+        delete row.enum
+        delete row.aliases
+        delete row.format
+      }
+      if (row.in !== 'body' || row.required) delete row.required_with_body
+      if (row.in !== 'body') delete row.whole_body
       delete row.wireError102
       delete row.wireDraft102
     }
@@ -341,7 +351,8 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
         const name = p.label || p.name,
           v = op.values[p.name] ?? ''
         const error =
-          (attempted || filled101(v) || p.wireError102 || !p.label?.trim()) && valueError101(p, v)
+          (attempted || filled101(v) || p.wireError102 || !p.label?.trim()) &&
+          valueError101(p, op.values[p.name], op)
         const editRow = (changeSet, stale = true) =>
           change(
             {
@@ -353,7 +364,9 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
         const inSettings = edit?.i === i
         const locked = !!edit
         const setValue = (val) => change({ ...op, values: { ...op.values, [p.name]: val } })
+        const sendNull = op.values[p.name] === null && p.in === 'body' && p.constraints?.nullable
         const attr = {
+          disabled: !!sendNull,
           id: 'http101-param-' + i,
           'aria-label': name + ' 시험값',
           value: v,
@@ -398,7 +411,13 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                         ? '주소 안에 들어가는 값은 필수입니다'
                         : '실행할 때 꼭 필요한 값인지 지정'
                     }
-                    onChange={(e) => editRow({ required: e.target.value === 'y', undecided: false })}
+                    onChange={(e) =>
+                      editRow({
+                        required: e.target.value === 'y',
+                        required_with_body: false,
+                        undecided: false,
+                      })
+                    }
                   >
                     {p.undecided && (
                       <option value="" disabled>
@@ -425,11 +444,14 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                     placeholder={p.type === 'array' ? '["A", "B"]' : '{"id":"A"}'}
                     maxLength={60000}
                   />
-                ) : p.type === 'boolean' ? (
+                ) : p.enum?.length || p.type === 'boolean' ? (
                   <select {...attr} value={String(v)}>
-                    <option value="">값을 선택하세요</option>
-                    <option value="true">예 · true</option>
-                    <option value="false">아니요 · false</option>
+                    <option value="">{p.required ? '값을 선택하세요' : '보내지 않음'}</option>
+                    {(p.enum || [true, false]).map((x) => (
+                      <option key={String(x)} value={String(x)}>
+                        {p.type === 'boolean' ? (x ? '예 · true' : '아니요 · false') : optionName(p, x)}
+                      </option>
+                    ))}
                   </select>
                 ) : (
                   <input
@@ -450,16 +472,29 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                 )}
                 <small>
                   {simpleHint(p)}
-                  {filled101(p.example) && (
-                    <button
-                      type="button"
-                      className="sample101"
-                      title="예시 값 넣기"
-                      onClick={() => setValue(p.example)}
-                    >
-                      예시 {typeof p.example === 'object' ? JSON.stringify(p.example) : String(p.example)}
-                    </button>
+                  {p.in === 'body' && p.constraints?.nullable && (
+                    <label className="null107">
+                      <input
+                        type="checkbox"
+                        aria-label={name + ' null 보내기'}
+                        checked={!!sendNull}
+                        onChange={(e) => setValue(e.target.checked ? null : '')}
+                      />
+                      null 보내기
+                    </label>
                   )}
+                  {filled101(p.example) &&
+                    (p.source101 !== 'openapi' || String(v) !== String(p.example)) && (
+                      <button
+                        type="button"
+                        className="sample101"
+                        title="예시 값 넣기"
+                        onClick={() => setValue(p.example)}
+                      >
+                        예시{' '}
+                        {typeof p.example === 'object' ? JSON.stringify(p.example) : String(p.example)}
+                      </button>
+                    )}
                 </small>
               </div>
               <div className="keyBox102">
@@ -508,7 +543,9 @@ export function ParamRows101({ op, change, attempted, focusName, edit, setEdit }
                     {error}
                   </span>
                 ) : (
-                  p.hint || (p.undecided ? '이름과 형식도 확인해 주세요.' : '')
+                  [p.hint || (p.undecided ? '이름과 형식도 확인해 주세요.' : ''), constraintHint(p)]
+                    .filter(Boolean)
+                    .join(' · ')
                 )}
               </div>
             </div>

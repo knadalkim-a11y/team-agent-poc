@@ -182,7 +182,10 @@ export function workspaceClient(session: Session, expire: () => void) {
     async submit<T = Record<string, unknown>>(body: Body): Promise<T> {
       if (!Number.isInteger(body.expected_revision)) throw Error('작업 버전을 다시 확인해 주세요.')
       // Reuse a receipt only while the outcome is unknown. Never cache a confirmation token.
-      const fingerprint = body.action === 'request_dispatch' ? '' : JSON.stringify(body)
+      const fingerprint =
+        body.action === 'request_dispatch' || body.action === 'api_import_preview'
+          ? ''
+          : JSON.stringify(body)
       const id = body.request_id || (fingerprint && pending.get(fingerprint)) || newId('req')
       if (fingerprint) pending.set(fingerprint, String(id))
       try {

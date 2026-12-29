@@ -212,6 +212,8 @@ export default function ApiRegistration({
       unit: entry.unit || '',
       url: entry.url,
       inputs: nameFields(entry.inputs),
+      body_required: entry.body_required,
+      auth_requirements: entry.auth_requirements,
       fields: nameColumns(entry.fields),
       result_path: entry.result_path,
     })

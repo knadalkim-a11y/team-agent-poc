@@ -10,11 +10,12 @@ import socket
 import ssl
 import time
 from copy import deepcopy
-from datetime import date
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from .. import training
 from . import attachments
+from .api_constraints import accepts as valid_input
+from .api_constraints import matches as _matches
 from .authoring import WorkflowError
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -153,30 +154,31 @@ def _headers(config, actor, scheme):
     return headers, tuple(headers[k] for k in references)
 
 
-def _matches(value, kind):
-    return {
-        "string": isinstance(value, str),
-        "integer": type(value) is int,
-        "number": type(value) in (int, float) and (type(value) is int or math.isfinite(value)),
-        "boolean": type(value) is bool,
-        "array": isinstance(value, list),
-        "object": isinstance(value, dict),
-        "null": value is None,
-        "any": True,
-    }.get(kind, False)
+def _check_auth(operation, headers):
+    options = operation.get("auth_requirements")
+    if not options:
+        return
+    available = {k.lower(): v for k, v in headers.items() if k.lower() not in ("accept", "accept-encoding")}
+
+    def supplied(item):
+        value = available.get(item["header"].lower(), "")
+        return bool(value) and (
+            item["scheme"] == "apiKey" or bool(re.fullmatch(item["scheme"] + r" +\S+", value, re.I))
+        )
+
+    if not any(all(supplied(item) for item in option) for option in options):
+        fail(
+            "api_auth_required",
+            "명세에서 요구하는 인증 방식을 연결 서비스에 설정하세요. 입력칸에는 토큰을 넣지 마세요.",
+        )
 
 
-def valid_input(field, value):
-    if not _matches(value, field["type"]):
-        return False
-    if field.get("enum") and value not in field["enum"]:
-        return False
-    if field.get("format") == "date":
-        try:
-            return date.fromisoformat(value).isoformat() == value
-        except (TypeError, ValueError):
-            return False
-    return True
+def check_body(fields, arguments):
+    """Shared by bindings and wire values. Legacy links can omit the input location."""
+    if any(field.get("in") == "body" and name in arguments for name, field in fields.items()):
+        for name, field in fields.items():
+            if field.get("required_with_body") and name not in arguments:
+                fail("api_input_required", "본문을 보낼 때 필요한 값입니다 · " + field.get("label", name))
 
 
 def _wire(value):
@@ -264,6 +266,7 @@ def _target(operation, arguments, config, actor):
         fail("api_target_forbidden", "이 서비스에 허용된 주소와 경로만 호출할 수 있습니다.")
     target, origin = _parts(address, allow_query=True)
     headers, secrets = _headers(config, actor, origin[0])
+    _check_auth(operation, headers)
     method = operation["method"]
     if method not in READ_METHODS | WRITE_METHODS:
         fail("api_method_unsupported", "지원하는 HTTP 요청 방식을 선택해 주세요.")
@@ -277,7 +280,8 @@ def _target(operation, arguments, config, actor):
         if field["in"] == "query" and field["name"] in arguments
     }
     rendered = set()
-    body_present = False
+    check_body(fields, arguments)
+    body_present = bool(operation.get("body_required"))
     has_whole_body = any(field.get("whole_body") for field in fields.values())
     if has_whole_body and sum(field["in"] == "body" for field in fields.values()) != 1:
         fail("api_arguments_invalid", "전체 JSON 본문과 개별 본문 필드를 함께 보낼 수 없습니다.")
@@ -402,7 +406,7 @@ def _exchange(origin, method, path, headers, body):
         conn.close()
 
 
-def _configured_target(service_id, address, actor):
+def _configured_target(service_id, address, actor, operation=None):
     """An explicit service identity always takes precedence, including an unusable one."""
     registry = _registry()
     if not isinstance(address, str) or not address:
@@ -426,7 +430,9 @@ def _configured_target(service_id, address, actor):
         if len(matches) != 1:
             fail("api_target_forbidden", "등록 주소와 일치하는 서버 허용 서비스를 하나 지정해 주세요.")
         config = _service(matches[0], actor)
-    _headers(config, actor, _parts(address, allow_query=True)[1][0])
+    headers, _ = _headers(config, actor, _parts(address, allow_query=True)[1][0])
+    if operation:
+        _check_auth(operation, headers)
     return config, address
 
 
@@ -458,7 +464,7 @@ def authorize_service(operation, actor):
         # Catalog ACLs and pinned versions have already been checked. Local
         # providers never consult external credentials or a host registry.
         return {}
-    config, target = _configured_target(operation["service_id"], operation["url"], actor)
+    config, target = _configured_target(operation["service_id"], operation["url"], actor, operation)
     if operation.get("read_only_post"):
         paths = config.get("post_read_paths")
         if (
@@ -513,6 +519,7 @@ async def invoke_http(
         fields = {item["name"]: item for item in operation["inputs"]}
         if not isinstance(arguments, dict) or set(arguments) - fields.keys():
             fail("api_arguments_invalid", "등록한 API 입력 항목을 확인해 주세요.")
+        check_body(fields, arguments)
         for name, item in fields.items():
             if name not in arguments and item["required"]:
                 fail("api_input_required", "필수 API 입력이 없습니다: " + name)

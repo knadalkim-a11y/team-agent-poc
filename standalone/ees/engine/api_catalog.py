@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from .. import training, workbooks
 from . import api_http, attachments
-from .api_openapi import SENSITIVE, TYPES, VERBS, http_url, invalid, parse_document, string, validate_json
+from .api_constraints import TYPES, constraints
+from .api_openapi import SENSITIVE, VERBS, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
 from .operations import dump
 
@@ -30,6 +31,8 @@ CORE = (
     "fileMode99",
     "http101",
     "read_only_post",
+    "auth_requirements",
+    "body_required",
 )
 ORIGIN = (
     "source_url",
@@ -70,6 +73,12 @@ def path(value_, empty=False):
 def _input_details(item, kind):
     """Only store a field's contract. Never copy example or trial arguments into defaults."""
     extra = {}
+    if item.get("constraints"):
+        extra["constraints"] = constraints(item["constraints"], kind)
+    if item.get("required_with_body"):
+        if item.get("in") != "body" or item.get("required") or item.get("whole_body"):
+            invalid("본문이 있을 때만 필수인 항목의 위치를 확인하세요.")
+        extra["required_with_body"] = True
     if item.get("hint"):
         extra["hint"] = string(item["hint"], 1024)
     if item.get("format") == "date":
@@ -103,6 +112,28 @@ def _input_details(item, kind):
     if aliases:
         extra["aliases"] = aliases
     return extra
+
+
+def _auth_requirements(requirements):
+    options = []
+    for option in list_of(requirements, 16):
+        rules = []
+        for item in list_of(option, 12):
+            if not isinstance(item, dict) or set(item) != {"header", "scheme"}:
+                invalid("인증 방식과 헤더 이름만 지정하세요. 인증값은 서비스 연결에서 관리합니다.")
+            header = string(item["header"], 100, required=True)
+            scheme = item["scheme"]
+            if (
+                not api_http.HEADER_NAME.fullmatch(header)
+                or header.lower() in api_http.TRANSPORT_HEADERS | {"accept"}
+                or scheme not in ("basic", "bearer", "apiKey")
+                or (scheme != "apiKey" and header.lower() != "authorization")
+                or any(r["header"].lower() == header.lower() for r in rules)
+            ):
+                invalid("연결 서비스의 인증 헤더 형식을 확인하세요.")
+            rules.append({"header": header, "scheme": scheme})
+        options.append(rules)
+    return options
 
 
 def normalize(api, service_id, old=None):
@@ -251,6 +282,15 @@ def normalize(api, service_id, old=None):
     if state not in ("active", "withdrawn", "deprecated"):
         invalid("API의 사용 상태를 확인하세요.")
     options = {}
+    if "auth_requirements" in values:
+        options["auth_requirements"] = _auth_requirements(values["auth_requirements"])
+        protected = {rule["header"].lower() for option in options["auth_requirements"] for rule in option}
+        if any(i["in"] == "header" and i["wire_name"].lower() in protected for i in inputs):
+            invalid("인증 헤더는 보낼 값에 넣지 말고 서비스 연결에서 설정하세요.")
+    if values.get("body_required"):
+        if method not in api_http.WRITE_METHODS or file_parts or any(i.get("whole_body") for i in body_inputs):
+            invalid("JSON 본문의 전송 방식을 확인하세요.")
+        options["body_required"] = True
     if values.get("http101") is True and urlsplit(url).hostname:
         options["http101"] = True
         for item in inputs:
@@ -361,6 +401,8 @@ def changes(old, new):
         "operation_key",
         "source_path",
         "read_only_post",
+        "auth_requirements",
+        "body_required",
     ):
         difference("state" if k == "state" else "operation", k, old.get(k), new.get(k))
     return result
@@ -444,6 +486,11 @@ class ApiCatalog:
             for entry in services:
                 if not entry.get("local") and registry.get(entry["id"], {}).get("base_url"):
                     entry["configured"] = True
+                    config = registry[entry["id"]]
+                    if "user_credential_headers" in config:
+                        entry["credential_scope"] = "personal"
+                    elif config.get("credential_headers"):
+                        entry["credential_scope"] = "service"
         result = {"services": services, "apis": apis, "can_manage": admin}
         result["ai_review"] = self.service.operations.model.allowed(actor)
         request_url = os.environ.get("EES_WORK_API_REQUEST_URL", "")
@@ -675,9 +722,21 @@ class ApiCatalog:
                     for k in ("name", "purpose"):
                         if old.get("provider_" + k) and old[k] != old["provider_" + k]:
                             data[k] = old[k]
-                rows.append(self._preview(db, actor, groups, old, data, key))
+                row = self._preview(db, actor, groups, old, data, key)
+                # Import-only data is deliberately outside CORE and every saved version.
+                row["preview"] = item["preview"]
+                rows.append(row)
             except WorkflowError as exc:
-                rows.append(dict(item, mode="blocked", error=exc.message))
+                rows.append(
+                    {
+                        "method": item["method"],
+                        "key": key,
+                        "source_path": item["source_path"],
+                        "name": key,
+                        "mode": "blocked",
+                        "error": exc.message,
+                    }
+                )
         for op in owned:
             if op["id"] not in present and op["state"] != "withdrawn":
                 data = {k: op[k] for k in (*CORE, *ORIGIN) if k in op}
