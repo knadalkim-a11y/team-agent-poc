@@ -713,10 +713,19 @@ class ReadGroup:
                 fixed[name] = deepcopy(src["constant"])
             elif "input" in src:
                 value = inputs.get(src["input"])
-                if fields[name].get("required") is False and (
-                    value is None or isinstance(value, str) and not value.strip()
+                field = fields[name]
+                explicit_null = (
+                    value is None
+                    and src["input"] in inputs
+                    and field.get("in") == "body"
+                    and field.get("constraints", {}).get("nullable") is True
+                )
+                if (
+                    field.get("required") is False
+                    and not explicit_null
+                    and (value is None or isinstance(value, str) and not value.strip())
                 ):
-                    # Omit unused query conditions. Both False and 0 are legitimate inputs.
+                    # An omitted field differs from explicit JSON null, false and zero.
                     continue
                 _require(src["input"] in inputs, "실행할 때 사용할 값을 입력하세요.", "api_input_required")
                 fixed[name] = value
@@ -787,6 +796,7 @@ class ReadGroup:
         for indexes in batches.values():
             i = indexes[0]
             values = {**fixed, **{k: vs[i] for k, vs in repeat.items()}}
+            api_http.check_body(fields, values)
             _require(
                 all(api_http.valid_input(fields[k], v) for k, v in values.items()),
                 "연결한 값의 자료형을 확인하세요.",

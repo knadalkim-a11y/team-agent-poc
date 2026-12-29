@@ -3,7 +3,7 @@
 import { inputsWithPrerequisites } from './actions.js'
 import { jobOf } from './routing.js'
 import { wireValues } from '../connections/inputs.js'
-import { makeKey } from '../connections/plan.js'
+import { makeKey, sendsNull } from '../connections/plan.js'
 import { argumentsFor, repeatPlan } from '../connections/preview.js'
 
 export function onlyCall(job, connectionId) {
@@ -149,19 +149,15 @@ function requestSources(job, c, scope, form) {
       sources[name] = { result: { ...t, job_id: null, connection_id: t.input } }
     } else if (id) {
       const v = form.values[id]
-      if (v === '' || v == null || (Array.isArray(v) && !v.length)) {
+      const field = c.op.inputs.find((p) => p.name === name)
+      if (!sendsNull(field, v) && (v === '' || v == null || (Array.isArray(v) && !v.length))) {
         // Omit an unused optional HTTP input. A missing previous result is still an error.
-        if (
-          !external &&
-          !src.result &&
-          c.op.http101 &&
-          c.op.inputs.some((p) => p.name === name && p.required === false && p.in !== 'path')
-        )
+        if (!external && !src.result && c.op.http101 && field?.required === false && field.in !== 'path')
           continue
         throw Error('사용할 입력을 확인하세요.')
       }
       // File previews are local to the form. Never use the contents as an argument.
-      const file = c.op.inputs.some((f) => f.name === name && f.in === 'file')
+      const file = field?.in === 'file'
       sources[name] = { constant: file && !v.every((x) => x?.file99) ? v.map((x) => x.name) : v }
     } else sources[name] = src
   }
@@ -204,7 +200,7 @@ export function requests(job, c, scope, form, cache, remaining) {
   }
   validateSourceRows(c, sources, lookup)
   const plan = c.l.per === 'unique' ? repeatPlan({ inputs: sources }, lookup) : null
-  return argumentsFor(sources, lookup, remaining, c.l.per).map((values, i) => {
+  return argumentsFor(sources, lookup, remaining, c.l.per, c.op.inputs).map((values, i) => {
     const origins = {}
     for (const [name, src] of Object.entries(sources)) {
       const ref = src.result

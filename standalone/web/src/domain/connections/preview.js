@@ -1,4 +1,4 @@
-import { linksOf, pin, connName, screened, readMethod } from './plan.js'
+import { linksOf, pin, connName, screened, readMethod, nullableBody } from './plan.js'
 
 // Never call an endpoint from the editor. Preview only examples with explicit,
 // reproducible input semantics. Omit a count when a runtime value is missing.
@@ -106,7 +106,7 @@ export function repeatPlan(link, lookup) {
   return { refs, groups: [...groups.values()], total: data.items.length, unique: groups.size }
 }
 
-export function argumentsFor(inputs, lookup, remainder, per = 'row') {
+export function argumentsFor(inputs, lookup, remainder, per = 'row', fields = []) {
   const args = [],
     fixed = new Map(),
     repeat = new Map()
@@ -115,7 +115,8 @@ export function argumentsFor(inputs, lookup, remainder, per = 'row') {
     empty = false
   for (const [name, v] of Object.entries(inputs)) {
     if (Object.hasOwn(v, 'constant')) {
-      if (v.constant === '' || v.constant == null) throw Error()
+      if (v.constant === '' || v.constant === undefined) throw Error()
+      if (v.constant === null && !fields.some((p) => p.name === name && nullableBody(p))) throw Error()
       fixed.set(name, v.constant)
       continue
     }
@@ -154,7 +155,7 @@ function project(link, op, lookup, remainder) {
   for (const name of Object.keys(link.inputs)) {
     if (!op.inputs.find((i) => i.name === name)?.sample_match) throw Error()
   }
-  const args = argumentsFor(link.inputs, lookup, remainder, link.per)
+  const args = argumentsFor(link.inputs, lookup, remainder, link.per, op.inputs)
   const rows = rowsFromExample(op)
   const result = {
     id: link.id,

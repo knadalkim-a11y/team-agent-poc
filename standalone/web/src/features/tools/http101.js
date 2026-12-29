@@ -1,3 +1,4 @@
+import { sendsNull } from '../../domain/connections/plan.js'
 import { constraintIssue } from '../../domain/connections/inputs.js'
 import { lessonResponse } from '../../domain/simulation/inspectionSamples.js'
 import { validKey, protectedKey } from './parameters.js'
@@ -265,7 +266,7 @@ export function lesson101(key) {
   return { ...result, values: { ...item.values } }
 }
 export function includesValue(p, value) {
-  return filled101(value) || (value === null && p.in === 'body' && !!p.constraints?.nullable)
+  return filled101(value) || sendsNull(p, value)
 }
 export function valueError101(p, value, op) {
   if (p.wireError102) return p.wireError102

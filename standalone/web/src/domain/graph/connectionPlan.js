@@ -3,6 +3,7 @@ import { newId, blank, outline } from './actions.js'
 import { appendWork } from './editConnections.js'
 import {
   makeKey,
+  sendsNull,
   typed,
   pin,
   linksOf,
@@ -167,7 +168,7 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
       throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
       if (p.in === 'file' && !trial[p.name]?.length) throw Error('시험용 파일을 첨부하세요.')
-      if (trial[p.name] == null || trial[p.name] === '') {
+      if (!sendsNull(p, trial[p.name]) && (trial[p.name] == null || trial[p.name] === '')) {
         if (!p.required) continue
         throw Error(p.label + ' 시험값을 입력하세요.')
       }
@@ -196,7 +197,7 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
   const groups = repeatPlan(link, lookup)
   if (groups?.unique < groups?.total && !link.per && !existing)
     throw Error('같은 입력이 있습니다. 조회 단위를 선택하세요.')
-  const args = argumentsFor(inputs, lookup, remaining, link.per)
+  const args = argumentsFor(inputs, lookup, remaining, link.per, op.inputs)
   return args.map((args, i) => ({
     values: wireValues(op.inputs, args),
     sourceIndexes: link.per === 'unique' ? groups?.groups[i]?.indexes : groups ? [i] : [],

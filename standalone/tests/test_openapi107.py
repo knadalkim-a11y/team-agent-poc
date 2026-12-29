@@ -408,3 +408,40 @@ def test_transport_headers_are_not_business_inputs_and_credentials_are_not_ordin
     assert headers["X-Plant"] == "P01"
     op["parameters"][-1]["name"] = "Authorization"
     assert "securitySchemes" in compile_op(doc)["error"]
+
+
+def test_published_request_distinguishes_omission_from_an_explicit_nullable_body():
+    doc = inspection()
+    op = post(doc)
+    op["security"] = []
+    op["requestBody"]["required"] = False
+    payload = media(op)
+    payload.pop("example", None)
+    payload["schema"] = {
+        "type": "object",
+        "required": ["ticket"],
+        "properties": {
+            "ticket": {"type": "string", "nullable": True},
+            "note": {"type": "string", "nullable": True},
+            "active": {"type": "boolean"},
+        },
+    }
+    saved = normalize(compile_op(doc), "service")
+    link = {"inputs": {field["name"]: {"input": field["name"]} for field in saved["inputs"]}}
+
+    def send_body(values):
+        [(args, _)] = connections.ReadGroup.arguments(None, link, saved, {}, values, 100)
+        return http._target(saved, args, {"base_url": doc["servers"][0]["url"]}, {})[4]
+
+    assert send_body({}) is None
+    assert send_body({"note": " ", "active": None}) is None
+    with pytest.raises(WorkflowError) as exc:
+        send_body({"note": None})
+    assert exc.value.code == "api_input_required"
+    assert json.loads(send_body({"ticket": None})) == {"ticket": None}
+    link["inputs"]["ticket"] = {"constant": None}
+    assert json.loads(send_body({"note": None, "active": False})) == {
+        "ticket": None,
+        "note": None,
+        "active": False,
+    }

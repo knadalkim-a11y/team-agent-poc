@@ -16,7 +16,9 @@ import {
 } from '../src/features/tools/openapi.js'
 import { request101, valueError101 } from '../src/features/tools/http101.js'
 import { validateLink } from '../src/domain/connections/plan.js'
-import { constraintIssue, wireValues } from '../src/domain/connections/inputs.js'
+import { trialPlan } from '../src/domain/graph/connectionPlan.js'
+import { requests } from '../src/domain/graph/requestPlan.js'
+import { constraintIssue, validateValue, wireValues } from '../src/domain/connections/inputs.js'
 
 test('a preview is a read of one OpenAPI document, never a save or a call to the described API', async () => {
   let sent
@@ -226,4 +228,65 @@ test('server URLs with user information and encoded key names do not enter impor
     'https://example.test/api?access%5F%74oken=demo',
   ])
     assert.throws(() => checkDocument(JSON.stringify({ openapi: '3.0.3', servers: [{ url }] })), /인증값/)
+})
+
+test('nullable JSON values survive workflow trials, direct inputs and fixed sources without turning blanks into nulls', () => {
+  for (const required of [true, false]) {
+    const ticket = {
+      name: 'ticket',
+      in: 'body',
+      type: 'string',
+      required,
+      constraints: { nullable: true, minLength: 1 },
+      enum: ['confirmed'],
+    }
+    const op = {
+      method: 'POST',
+      read_only_post: true,
+      http101: true,
+      inputs: [ticket],
+      fields: [],
+    }
+    const expected = { ticket: null }
+    assert.equal(validateValue(ticket, null), '')
+    assert.deepEqual(wireValues(op.inputs, expected), expected)
+    for (const source of [{ constant: null }, { input: 'userInput' }]) {
+      const l = { id: 'report', inputs: { ticket: source }, outputs: [] }
+      assert.equal(validateLink(l, op, []), '')
+      assert.deepEqual(trialPlan(op, l, expected, () => {})[0].values, expected)
+      const run = (values) =>
+        requests({ key: 'job' }, { l, op }, { kind: 'all' }, { values }, new Map(), 100)[0].values
+      assert.deepEqual(run({ userInput: null }), expected)
+      if (source.input) {
+        if (required) {
+          assert.throws(() => run({}), /입력/)
+          assert.throws(() => trialPlan(op, l, {}, () => {}), /시험값/)
+        } else {
+          assert.deepEqual(run({}), {})
+          assert.deepEqual(run({ userInput: '' }), {})
+          assert.deepEqual(trialPlan(op, l, {}, () => {})[0].values, {})
+        }
+      }
+    }
+    for (const other of [
+      { ...ticket, in: 'query' },
+      { ...ticket, constraints: {} },
+    ]) {
+      const l = { inputs: { ticket: { constant: null } }, outputs: [] }
+      assert.match(validateLink(l, { ...op, inputs: [other] }, []), /확인/)
+      if (required) assert.throws(() => wireValues([other], expected), /입력/)
+      else assert.deepEqual(wireValues([other], expected), {})
+    }
+  }
+})
+
+test('an explicit null selects a JSON body but never fills a missing upstream result', () => {
+  const field = { name: 'memo', in: 'body', type: 'string', constraints: { nullable: true } }
+  const code = { ...field, name: 'code', required_with_body: true }
+  assert.deepEqual(wireValues([field, code], {}), {})
+  assert.throws(() => wireValues([field, code], { memo: null }), /본문/)
+  assert.deepEqual(wireValues([field, code], { code: null }), { code: null })
+  const op = { method: 'POST', read_only_post: true, inputs: [field] }
+  const link = { inputs: { memo: { result: { field: 'note', mode: 'one' } } } }
+  assert.throws(() => trialPlan(op, link, {}, () => ({ items: [{ row: {} }] })), /앞 결과/)
 })

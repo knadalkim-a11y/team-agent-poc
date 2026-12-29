@@ -1,4 +1,4 @@
-import { valueText, match, bodyRequirement } from './plan.js'
+import { valueText, match, bodyRequirement, sendsNull } from './plan.js'
 
 export const types = {
   string: '문자',
@@ -92,6 +92,7 @@ export function constraintIssue(p, value, name = p.label || p.name) {
 
 export function validateValue(p, v) {
   const name = p.label || p.name
+  if (sendsNull(p, v)) return ''
   if (v == null || (typeof v === 'string' && !v.trim()))
     return p.required ? name + ' 값을 입력하세요.' : ''
   if (!match(v, p.type)) return name + ' 항목에 ' + types[p.type] + ' 형식의 값을 입력하세요.'
@@ -111,7 +112,7 @@ export const wireValues = (fields, values) => {
     const v = Object.hasOwn(values, p.name) ? values[p.name] : undefined
     const error = validateValue(p, v)
     if (error) throw Error(error)
-    if (v != null && (typeof v !== 'string' || v.trim())) entries.push([p.name, v])
+    if (sendsNull(p, v) || (v != null && (typeof v !== 'string' || v.trim()))) entries.push([p.name, v])
   }
   const result = Object.fromEntries(entries)
   const issue = bodyRequirement(fields, result)

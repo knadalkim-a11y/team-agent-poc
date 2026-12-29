@@ -265,3 +265,60 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     button(page, "비우기")
     expect(card.locator(".accept107")).to_have_count(0)
     expect(page.get_by_label("API 명세 전체")).to_have_value("")
+
+
+def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provider):
+    page, server = app
+    base, hits = provider
+    login(page, ADMIN, server.password)
+    sid = configure(page, server, base)
+    server.env["EES_WORK_API_SERVICES"] = json.dumps({sid: {"base_url": base, "post_read_paths": ["/analyze"]}})
+    server.start()
+    page.reload()
+    space(page, "guide")
+    button(page, "절차 등록")
+    page.get_by_label("절차 이름", exact=True).fill("출하 확인서 조회")
+    page.get_by_label("첫 작업 이름", exact=True).fill("담당자 미지정 건 확인")
+    button(page, "첫 작업에 새 API 연결")
+    button(page, "명세 붙여넣기")
+    doc = inspection()
+    doc["servers"] = [{"url": base}]
+    op = post(doc)
+    op["security"] = []
+    op["summary"] = "출하 확인서 검색"
+    doc["paths"] = {"/analyze": {"post": op}}
+    media(op)["schema"] = {
+        "type": "object",
+        "required": ["owner"],
+        "properties": {
+            "owner": {"type": "string", "title": "담당자", "nullable": True},
+            "note": {"type": "string", "title": "비고", "nullable": True},
+            "area": {"type": "string", "title": "지역", "nullable": True},
+        },
+    }
+    expected = {"owner": None, "note": None}
+    media(op)["example"] = expected
+    paste(page, json.dumps(doc, ensure_ascii=False))
+    button(page, "도구 설정에 적용")
+    page.locator(".postChoice101 input").check()
+    button(page, "시험 조회", ".desk101")
+    expect(page.locator(".response101")).to_contain_text("E104")
+    assert json.loads(hits[0][2]) == expected
+    button(page, "도구 등록", ".desk101")
+    button(page, "이 작업 연결 설정", ".confirmation101")
+    for name in ["담당자", "비고"]:
+        page.get_by_label(name + " 입력 방식", exact=True).select_option(label="null 보내기")
+    expect(page.get_by_label("지역 입력 방식", exact=True)).to_have_value("none")
+    button(page, "시험 조회", ".inspector79")
+    expect(page.locator(".inspector79 .live-result")).to_contain_text("E104")
+    page.get_by_label("바로 진행", exact=True).check()
+    button(page, "작업에 연결", ".inspector79")
+    button(page, "초안 저장", ".toolbar79")
+    button(page, "게시 검토", ".toolbar79")
+    button(page, "게시하기", ".replace83")
+    expect(page.locator(".bookTitle")).to_contain_text("출하 확인서 조회")
+    page.reload()
+    button(page, "전체 실행", ".bar")
+    button(page, "실제 수행", ".whole89")
+    expect(page.locator(".whole89")).to_contain_text("실행 기록에서", timeout=9000)
+    assert [json.loads(hit[2]) for hit in hits] == [expected, expected, expected]
