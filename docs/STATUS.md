@@ -14,9 +14,9 @@
 
 ## 다음 하나
 
-**[107번 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107)을 플랫폼에서 내보낸 비식별 문서 한 건으로 대조한다.** [제품 코드와 로컬 검증](../evals/standalone-openapi-20261229.md)은 합성 자료 기준이다. 107번의 사내 적용·실서비스 연결은 미확인이다.
+**[107번 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107)의 사내 적용과 플랫폼에서 내보낸 비식별 명세 한 건을 확인한다.** [배포 요청](../.github/ees-release.txt)과 같은 main 커밋의 전체 검사와 두 배포 파일을 확인한 뒤 [기존 주소에 갱신](../standalone/README.md#windows-workflow)한다. `edition=71`은 설치 계열이다. 적용한 커밋, 백업, 로그인과 진행 회차를 확인한다.
 
-**이전 적용 확인 대상** · **[105번 통합 화면](mockups/ees-work/unified-20261216/README.md#workspace-105)의 사내 적용을 확인한다.** [로컬 검증](../evals/standalone-105-20261229.md)과 사내 적용은 구별한다. [배포 요청](../.github/ees-release.txt)과 같은 main 커밋의 전체 검사와 두 배포 파일이 준비되면 [기존 주소에 갱신](../standalone/README.md#windows-workflow)한다. `edition=71`은 설치 계열이다. 적용한 커밋과 백업, 로그인·진행 회차를 확인한다. 현업 담당자가 새 절차에 새 HTTP 도구를 연결하고 분기와 확인 근거를 지정할 수 있는지 현장에서 검증한다.
+[107번 로컬 검증](../evals/standalone-openapi-20261229.md)은 합성 자료 기준이다. 명세의 필수 입력과 인증 방식, 시험 응답이 플랫폼과 일치하는지 확인한다. [105번 작업 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다. 새 절차의 작업에 새 도구를 연결하고 분기와 담당자 확인에 결과를 쓸 수 있는지 살핀다.
 
 <a id="delivery-plan"></a>
 

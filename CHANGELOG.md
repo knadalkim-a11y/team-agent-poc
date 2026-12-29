@@ -2,7 +2,7 @@
 
 ## 2026-12-29 · OpenAPI 명세로 HTTP 도구 등록
 
-[107번 명세 입력](standalone/README.md#openapi-107)에서 JSON·YAML을 붙여넣거나 파일로 연다. 보내는 항목과 예시, 0건과 오류를 구분한다. 선택한 요청의 입력 조건과 인증 요건을 기존 시험·저장·업무 수행에 연결한다. [검증 범위](evals/standalone-openapi-20261229.md)
+[107번 명세 입력](standalone/README.md#openapi-107)에서 JSON·YAML을 붙여넣거나 파일로 연다. 보내는 항목과 예시, 0건과 오류를 구분한다. 선택한 요청의 입력 조건과 인증 요건을 기존 시험·저장·업무 수행에 연결한다(`aedc7c1a`). [검증 범위](evals/standalone-openapi-20261229.md)
 
 ## 2026-12-29 · 105번 업무 절차 작성과 담당자 확인
 
