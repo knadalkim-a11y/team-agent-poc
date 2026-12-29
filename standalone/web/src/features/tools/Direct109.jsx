@@ -622,40 +622,42 @@ export default function Direct109(props) {
                   </button>
                 )}
               </div>
-              <div className="under108">
-                <ConnectionStatus
-                  {...{ route, legacy, done, open: tokenMode, toggle: toggleToken }}
-                  canGrant={info && !store.pending ? !!store.can_grant : undefined}
-                />
-                <div className="right109">
-                  {post && route && (
-                    <span className="summary109">
-                      {route.read ? '조회용 POST' : '변경 요청 · 미리보기만'}
-                    </span>
-                  )}
-                  {draft.body.trim() && !tokenMode && <span className="summary109">JSON 본문</span>}
-                  {!done && (
-                    <button
-                      type="button"
-                      className="light108 settings108"
-                      aria-expanded={details && !tokenMode}
-                      aria-controls="more108"
-                      disabled={tokenMode}
-                      onClick={() => {
-                        const invalidField = root.current?.querySelector(
-                          '.bodyValue109 [aria-invalid="true"]',
-                        )
-                        if (invalidField) invalidField.focus()
-                        else expand(!details)
-                      }}
-                    >
-                      <Icon as={SlidersHorizontal} />
-                      요청 설정
-                      <Icon as={ChevronDown} />
-                    </button>
-                  )}
+              {!tokenMode && (
+                <div className="under108">
+                  <ConnectionStatus
+                    {...{ route, legacy, done, open: tokenMode, toggle: toggleToken }}
+                    canGrant={info && !store.pending ? !!store.can_grant : undefined}
+                  />
+                  <div className="right109">
+                    {post && route && (
+                      <span className="summary109">
+                        {route.read ? '조회용 POST' : '변경 요청 · 미리보기만'}
+                      </span>
+                    )}
+                    {draft.body.trim() && !tokenMode && <span className="summary109">JSON 본문</span>}
+                    {!done && (
+                      <button
+                        type="button"
+                        className="light108 settings108"
+                        aria-expanded={details && !tokenMode}
+                        aria-controls="more108"
+                        disabled={tokenMode}
+                        onClick={() => {
+                          const invalidField = root.current?.querySelector(
+                            '.bodyValue109 [aria-invalid="true"]',
+                          )
+                          if (invalidField) invalidField.focus()
+                          else expand(!details)
+                        }}
+                      >
+                        <Icon as={SlidersHorizontal} />
+                        요청 설정
+                        <Icon as={ChevronDown} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
               {tokenMode && info ? (
                 <TokenEditor
                   key={route?.id || info.method + ' ' + info.origin + info.path}

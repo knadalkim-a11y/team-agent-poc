@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import {
-  Check,
+  LockOpen,
   ChevronDown,
   KeyRound,
   ShieldCheck,
@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { blocked108 } from './safe109.js'
 
-const grantLabel = '호출 허용 및 토큰 등록'
 const schemes = {
   bearer: 'Bearer Token',
   basic: 'Basic · 계정과 API 토큰',
@@ -64,11 +63,15 @@ export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }
   return (
     <div className="identity109">
       {linked ? <ShieldCheck aria-hidden="true" size={17} /> : <KeyRound aria-hidden="true" size={17} />}
-      <span className={needsGrant || (route && !route.ready) ? 'required109' : ''}>
-        {needsGrant
-          ? '호출 허용 필요'
+      <span
+        className={
+          linked ? 'stReady' : (needsGrant && !canGrant) || (route && !route.ready) ? 'required109' : ''
+        }
+      >
+        {needsGrant && !canGrant
+          ? '관리자 확인 필요'
           : linked
-            ? route.name
+            ? '토큰 연결됨'
             : route && !route.ready
               ? '인증 필요'
               : legacy?.credential_scope
@@ -95,7 +98,7 @@ export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }
       )}
       {linked && (
         <small className="scheme109">
-          {route.kind === 'service' ? '서비스 공용' : '내 계정'} ·{' '}
+          {route.name} · {route.kind === 'service' ? '서비스 공용' : '내 계정'} ·{' '}
           {route.scheme === 'bearer' ? 'Bearer' : schemes[route.scheme]}
           {route.proof ? ' · 사용자 증명' : ''}
           {route.origin.startsWith('http:') ? ' · HTTP 평문' : ''}
@@ -139,7 +142,8 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
   const [scheme, select] = useState(route.scheme || 'bearer')
   const [name, rename] = useState(route.name || new URL(route.origin).hostname.slice(0, 60))
   const [visible, reveal] = useState(false)
-  const [proof, choose] = useState(proofOnly || !!route.proof)
+  const [more, expand] = useState(!proofOnly && scheme === 'apikey')
+  const [purpose, setPurpose] = useState('')
   const [error, warn] = useState('')
   const [confirmRemove, ask] = useState(false)
   const [sending, wait] = useState(false)
@@ -148,36 +152,56 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
     privateProof = useRef(),
     login = useRef(),
     keyName = useRef(),
-    consent = useRef(),
-    readPost = useRef(),
+    purposeInput = useRef(),
     emails = useRef(),
     inFlight = useRef(false)
   const url = route.origin + route.path
   const auth = kind !== 'none'
   const http = auth && route.origin.startsWith('http:')
   const withProof = kind === 'service' && scheme === 'bearer'
-  const fixedPath = !/[{}]/.test(route.path)
+  const classify = granting && route.method === 'POST' && !/[{}]/.test(route.path)
   function resetSecret() {
-    choose(false)
+    ask(false)
     reveal(false)
     warn('')
   }
   useEffect(() => {
-    const t = proofOnly ? privateProof.current : secret.current
+    const t = proofOnly ? privateProof.current : login.current || secret.current
     t?.focus({ preventScroll: true })
     root.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   async function send(remove = false) {
     if (inFlight.current) return
-    if (granting && !emails.current.validity.valid)
+    if (granting && !emails.current.validity.valid) {
+      expand(true)
       return warn('추가 사용자의 이메일을 쉼표로 구분해 입력하세요.')
+    }
     if (!remove && auth) {
-      if (!proofOnly && (!name.trim() || blocked108(name)))
+      if (!proofOnly && blocked108(name)) {
+        expand(true)
         return warn('인증 정보 없이 연결 이름을 지정하세요.')
-      if (!proofOnly && !secret.current?.value.trim()) return warn('연결할 토큰을 입력하세요.')
-      if (withProof && proof && !privateProof.current?.value.trim())
-        return warn('사용자 증명을 넣거나 선택을 해제하세요.')
-      if (http && !consent.current?.checked) return warn('HTTP 평문 전송 대상과 경로를 확인하세요.')
+      }
+      if (proofOnly && !privateProof.current?.value.trim()) return warn('사용자 증명을 입력하세요.')
+      if (!proofOnly) {
+        const input = secret.current.value.trim()
+        const value = scheme === 'bearer' ? input.replace(/^Bearer(?: +|$)/i, '') : input
+        if (!value || /\s/.test(value) || value.length > 8000) {
+          secret.current.focus()
+          return warn('토큰 값 하나를 입력해 주세요.')
+        }
+        if (scheme === 'apikey' && !keyName.current.value.trim()) {
+          expand(true)
+          return warn('API 키 헤더 이름을 입력하세요.')
+        }
+        if (scheme === 'basic' && !login.current.value.trim()) {
+          login.current.focus()
+          return warn('계정 또는 이메일을 입력하세요.')
+        }
+      }
+    }
+    if (classify && !purpose) {
+      purposeInput.current.focus()
+      return warn('POST가 조회 전용인지 등록·수정 요청인지 선택해 주세요.')
     }
     inFlight.current = true
     wait(true)
@@ -191,7 +215,7 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
               method: route.method,
               url,
               scope: kind,
-              read: ['GET', 'HEAD', 'OPTIONS'].includes(route.method) || !!readPost.current?.checked,
+              read: ['GET', 'HEAD', 'OPTIONS'].includes(route.method) || purpose === 'read',
               emails: emails.current.value
                 .split(',')
                 .map((s) => s.trim())
@@ -200,17 +224,18 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
           }
         : { id: route.id, revision: route.revision, proof_only: proofOnly, remove }
       if (!remove) {
-        payload.approve_http = !!consent.current?.checked
+        payload.approve_http = http
         if (auth && !proofOnly) {
           Object.assign(payload, {
-            name,
+            name: name.trim() || new URL(route.origin).hostname.slice(0, 60),
             scheme,
             header: keyName.current?.value,
             account: login.current?.value,
             token: secret.current.value,
           })
         }
-        if (withProof && proof) payload.userProof = privateProof.current.value.trim()
+        if (withProof && privateProof.current?.value.trim())
+          payload.userProof = privateProof.current.value.trim()
       }
       const { route: updated } = await bridge.call('connections', payload)
       if (secret.current) secret.current.value = ''
@@ -218,6 +243,7 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
       store.save(updated)
       finish(updated)
     } catch (e) {
+      if (e.code === 'api_grant_invalid' || e.code === 'api_credential_name') expand(true)
       warn(e.message)
     } finally {
       reveal(false)
@@ -226,274 +252,304 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
       onPending?.(false)
     }
   }
-  const [lead, action] = granting
-    ? [grantLabel, '허용하고 연결']
-    : proofOnly
-      ? ['내 사용자 증명', '증명 저장']
-      : edit
-        ? ['인증 연결 관리', '토큰 교체']
-        : ['토큰 등록', '등록하고 연결']
+  const [lead, action] = proofOnly
+    ? ['내 사용자 증명', '증명 저장']
+    : edit
+      ? ['토큰 교체', '교체']
+      : ['토큰 등록', '연결']
   if (granting && !store.can_grant) return <PermitHelp store={store} cancel={cancel} />
-  if (granting && blocked108(url))
+  const restriction =
+    granting && blocked108(url)
+      ? '주소에서 인증 정보를 제거한 뒤 다시 시도하세요.'
+      : !store.local
+        ? '토큰 등록은 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.'
+        : !granting && !proofOnly && !route.can_edit
+          ? '이 서비스 토큰은 허용된 관리자만 변경할 수 있어요.'
+          : ''
+  if (restriction)
     return (
-      <p className="problem108" id="tokenArea109" role="alert">
-        주소에서 인증 정보를 제거한 뒤 다시 시도하세요.
-      </p>
-    )
-  if (!store.local || (!granting && !proofOnly && !route.can_edit))
-    return (
-      <p className="problem108" id="tokenArea109" role="alert">
-        토큰 등록은 허용된 계정으로 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.
-      </p>
-    )
-  return (
-    <section
-      ref={root}
-      className="enroll109"
-      id="tokenArea109"
-      aria-label={lead}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.nativeEvent.isComposing) {
-          e.preventDefault()
-          if (!granting) send()
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          e.stopPropagation()
-          if (!sending) cancel()
-        }
-      }}
-    >
-      <div className="line109">
-        <h2>{lead}</h2>
-        <button
-          type="button"
-          className="light108 mini109"
-          aria-label={granting ? '호출 허용 닫기' : '토큰 등록 닫기'}
-          onClick={cancel}
-          disabled={sending}
-        >
-          <X size={16} />
+      <section className="enroll109" id="tokenArea109" aria-label="토큰 등록 안내">
+        <p className="problem108" role="alert">
+          {restriction}
+        </p>
+        <button type="button" className="light108" onClick={cancel}>
+          닫기
         </button>
-      </div>
-      {!proofOnly && (
-        <>
-          <div className="enrollFields109">
-            {auth && (
-              <label>
-                연결 이름
-                <input
-                  aria-label="연결 이름"
-                  maxLength={60}
-                  value={name}
-                  onChange={(e) => rename(e.target.value)}
-                />
-              </label>
-            )}
-            <label>
-              사용 범위
-              {granting ? (
-                <Select109
-                  label="사용 범위"
-                  value={kind}
-                  onChange={(value) => {
-                    setKind(value)
-                    resetSecret()
-                  }}
-                >
-                  <option value="service">서비스 공용</option>
-                  <option value="personal">개인별</option>
-                  <option value="none">인증 없음</option>
-                </Select109>
-              ) : (
-                <input readOnly value={kind === 'service' ? '서비스 공용' : '내 계정'} />
-              )}
-            </label>
-            {auth && (
-              <label>
-                인증 방식
-                <Select109
-                  label="인증 방식"
-                  value={scheme}
-                  onChange={(s) => {
-                    select(s)
-                    resetSecret()
-                  }}
-                >
-                  {Object.entries(schemes).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </Select109>
-              </label>
-            )}
-          </div>
-          {auth && scheme === 'basic' && (
-            <label key={kind} className="stack109">
-              계정 또는 이메일
-              <input ref={login} autoComplete="off" placeholder="API 발급 계정" />
-            </label>
-          )}
-          {auth && scheme === 'apikey' && (
-            <label key={kind} className="stack109">
-              API 키 헤더 이름
+      </section>
+    )
+  const label = proofOnly ? '사용자 증명' : kind === 'personal' ? '개인 토큰' : '서비스 토큰'
+  return (
+    <>
+      {classify && (
+        <div role="radiogroup" aria-label="POST 용도" className="postPurpose109">
+          <b>POST 용도</b>
+          {['read', 'write'].map((value, i) => (
+            <label key={value}>
               <input
-                ref={keyName}
-                defaultValue={route.scheme === 'apikey' ? route.header : 'X-API-Key'}
+                type="radio"
+                name="postPurpose109"
+                value={value}
+                checked={purpose === value}
+                ref={i === 0 ? purposeInput : null}
+                disabled={sending}
+                onChange={() => {
+                  setPurpose(value)
+                  warn('')
+                }}
               />
+              {i === 0 ? '조회 전용' : '등록·수정'}
             </label>
-          )}
+          ))}
+          {purpose === 'write' && <small>시험할 때는 전송하지 않고 요청만 미리 봐요.</small>}
+        </div>
+      )}
+      <section
+        ref={root}
+        className="enroll109 simpleToken"
+        id="tokenArea109"
+        aria-label={lead}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!sending) cancel()
+          }
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.target.tagName === 'INPUT') {
+            e.preventDefault()
+            e.stopPropagation()
+            send()
+          }
+        }}
+      >
+        <div className="stHeader">
+          <label htmlFor={auth ? 'credential109' : undefined}>
+            <KeyRound size={17} aria-hidden="true" />
+            {auth ? lead : '인증 없이 연결'}
+          </label>
+          <button
+            type="button"
+            className="light108 stClose"
+            aria-label="토큰 등록 닫기"
+            onClick={cancel}
+            disabled={sending}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {auth && scheme === 'basic' && (
+          <label className="stack109" key={kind}>
+            계정 또는 이메일
+            <input ref={login} autoComplete="off" placeholder="API 발급 계정" />
+          </label>
+        )}
+        <div className="stEntry">
           {auth && (
-            <div key={kind + scheme} className="secret109">
-              <label htmlFor="credential109">
-                {edit ? '교체할 토큰' : kind === 'personal' ? '개인 토큰' : '서비스 토큰'}
-                {scheme === 'bearer' && <small>Bearer는 자동으로 한 번만 붙어요.</small>}
-              </label>
-              <div className="secretEntry109">
-                <div>
-                  <input
-                    id="credential109"
-                    ref={secret}
-                    type={visible ? 'text' : 'password'}
-                    aria-label={kind === 'personal' ? '개인 토큰' : '서비스 토큰'}
-                    placeholder="발급받은 토큰을 붙여넣으세요"
-                    autoComplete="new-password"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    maxLength={8007}
-                  />
-                  <button
-                    type="button"
-                    className="light108 mini109"
-                    aria-label={visible ? '토큰 가리기' : '입력값 보기'}
-                    onClick={() => reveal(!visible)}
-                  >
-                    {visible ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-              </div>
+            <div className="stInput" key={kind + scheme}>
+              <input
+                id="credential109"
+                ref={proofOnly ? privateProof : secret}
+                type={visible ? 'text' : 'password'}
+                aria-label={label}
+                placeholder={
+                  proofOnly ? '발급받은 사용자 증명을 붙여넣으세요' : '발급받은 토큰을 붙여넣으세요'
+                }
+                aria-describedby="tokenHint"
+                autoComplete="new-password"
+                autoCapitalize="off"
+                spellCheck={false}
+                disabled={sending}
+                onChange={() => {
+                  warn('')
+                  ask(false)
+                }}
+              />
+              <button
+                type="button"
+                className="light108 stReveal"
+                aria-label={visible ? '입력값 가리기' : '입력값 보기'}
+                onClick={() => reveal(!visible)}
+              >
+                {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
             </div>
           )}
-        </>
-      )}
-      {withProof && (
-        <>
+          {!auth && (
+            <span className="hint109">
+              {route.method} {url}
+            </span>
+          )}
+          <button
+            type="button"
+            className="primary108 stConnect"
+            disabled={sending}
+            onClick={() => send()}
+          >
+            {sending ? '연결 중' : action}
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="problem108">
+            <TriangleAlert size={15} />
+            {error}
+          </p>
+        )}
+        <div className="stBottom">
+          <div id="tokenHint" className="stExplain">
+            {proofOnly ? (
+              <span>내 계정으로 실행할 때만 함께 보내요.</span>
+            ) : (
+              auth && scheme === 'bearer' && <span>Bearer는 자동으로 붙어요.</span>
+            )}
+            {http && (
+              <span className="stRisk">
+                <LockOpen size={14} aria-hidden="true" />
+                HTTP는 토큰을 암호화하지 않아요.
+              </span>
+            )}
+          </div>
           {!proofOnly && (
-            <label className="proofToggle109">
-              <input type="checkbox" checked={proof} onChange={(e) => choose(e.target.checked)} />내
-              사용자 증명 추가 <small>X-User-Proof · 선택</small>
-            </label>
-          )}
-          {proof && (
-            <label className="stack109">
-              내 사용자 증명 <small>내 계정으로 실행할 때만 함께 보내요.</small>
-              <input
-                ref={privateProof}
-                type="password"
-                aria-label="사용자 증명"
-                autoComplete="new-password"
-                spellCheck={false}
-                maxLength={8000}
-              />
-            </label>
-          )}
-        </>
-      )}
-      {granting && (
-        <>
-          {route.method === 'POST' && (
-            <label className="proofToggle109">
-              <input
-                type="checkbox"
-                ref={readPost}
-                disabled={!fixedPath}
-                aria-label="조회용 POST로 허용"
-              />
-              조회용 POST로 허용
-              <small>
-                {fixedPath
-                  ? '데이터를 변경하지 않는 요청만 선택하세요. 선택하지 않으면 등록할 때 미리보기만 가능해요.'
-                  : '경로에 변수가 있으면 미리보기만 가능해요.'}
-              </small>
-            </label>
-          )}
-          <details className="users109">
-            <summary>
-              사용자 추가 (선택) <small>추가하지 않으면 내 계정만 호출할 수 있어요.</small>
-            </summary>
-            <label className="stack109">
-              추가 사용자 이메일
-              <small>
-                내 계정은 자동으로 포함됩니다. 승인된 계정의 이메일을 쉼표로 구분하세요.
-                {kind === 'service'
-                  ? ' 추가한 사용자도 이 서비스 토큰으로 호출합니다.'
-                  : kind === 'personal'
-                    ? ' 각자 개인 토큰을 등록해야 합니다.'
-                    : ''}
-              </small>
-              <input
-                ref={emails}
-                aria-label="추가 사용자 이메일"
-                type="email"
-                multiple
-                autoComplete="off"
-              />
-            </label>
-          </details>
-        </>
-      )}
-      {http ? (
-        <label key={kind} className="protect108 route109">
-          <input type="checkbox" ref={consent} />
-          <span>
-            <b>이 요청에만 HTTP 평문 전송 허용</b>
-            <small>HTTP에서는 전송 중 토큰이 노출될 수 있어요. 승인된 사내망에서만 사용하세요.</small>
-            <code>{route.method + ' ' + url}</code>
-          </span>
-        </label>
-      ) : (
-        <p className="hint109">{route.method + ' ' + url}</p>
-      )}
-      {auth && (
-        <p className="hint109">
-          {store.persistent
-            ? '이 PC의 Windows 계정으로 암호화해 저장해요.'
-            : '이 서버에서는 실행 중에만 보관합니다. 서버를 재시작하면 다시 등록하세요.'}{' '}
-          {edit &&
-            !proofOnly &&
-            '교체하면 이 연결을 쓰는 작업에 바로 적용됩니다. 기존 사용자 증명은 다시 등록하세요.'}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="problem108">
-          <TriangleAlert size={16} />
-          {error}
-        </p>
-      )}
-      <div className="line109">
-        <div>
-          {(proofOnly ? route.proof : edit) && (
             <button
               type="button"
-              className="light108"
-              disabled={sending}
-              onClick={() => (confirmRemove ? send(true) : ask(true))}
+              className="light108 stMore"
+              aria-expanded={more}
+              aria-controls="tokenOptions"
+              onClick={() => {
+                ask(false)
+                expand(!more)
+              }}
             >
-              {confirmRemove ? '등록 해제 확인' : proofOnly ? '증명 해제' : '토큰 해제'}
+              고급 설정 <ChevronDown size={15} aria-hidden="true" />
             </button>
           )}
         </div>
-        <div className="saveConnection109">
-          <button type="button" disabled={sending} className="light108" onClick={cancel}>
-            취소
+        {edit && !proofOnly && (
+          <small>
+            {kind === 'service'
+              ? '교체하면 허용된 모든 사용자에게 적용돼요. 기존 사용자 증명은 다시 등록하세요.'
+              : '교체하면 내 계정으로 실행하는 작업에 바로 적용돼요.'}
+          </small>
+        )}
+        {!proofOnly && (
+          <div className="stOptions" id="tokenOptions" hidden={!more}>
+            <div className="enrollFields109">
+              {auth && (
+                <label>
+                  연결 이름
+                  <input
+                    aria-label="연결 이름"
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => rename(e.target.value)}
+                    placeholder="주소에서 자동 생성"
+                  />
+                </label>
+              )}
+              <label>
+                사용 범위
+                {granting ? (
+                  <Select109
+                    label="사용 범위"
+                    value={kind}
+                    onChange={(value) => {
+                      setKind(value)
+                      resetSecret()
+                    }}
+                  >
+                    <option value="service">서비스 공용</option>
+                    <option value="personal">개인별</option>
+                    <option value="none">인증 없음</option>
+                  </Select109>
+                ) : (
+                  <input readOnly value={kind === 'service' ? '서비스 공용' : '내 계정'} />
+                )}
+              </label>
+              {auth && (
+                <label>
+                  인증 방식
+                  <Select109
+                    label="인증 방식"
+                    value={scheme}
+                    onChange={(s) => {
+                      select(s)
+                      resetSecret()
+                    }}
+                  >
+                    {Object.entries(schemes).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </Select109>
+                </label>
+              )}
+            </div>
+            {auth && scheme === 'apikey' && (
+              <label key={kind} className="stack109">
+                API 키 헤더 이름
+                <input
+                  ref={keyName}
+                  defaultValue={route.scheme === 'apikey' && route.header ? route.header : 'X-API-Key'}
+                />
+              </label>
+            )}
+            {withProof && (
+              <label className="stack109">
+                내 사용자 증명 (선택)
+                <input
+                  type="password"
+                  aria-label="사용자 증명"
+                  ref={privateProof}
+                  placeholder="X-User-Proof"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                />
+              </label>
+            )}
+            {granting && (
+              <label className="stack109">
+                사용자 추가 (선택)
+                <input
+                  key={kind}
+                  ref={emails}
+                  type="email"
+                  aria-label="추가 사용자 이메일"
+                  multiple
+                  autoComplete="off"
+                  placeholder="활성 계정 이메일을 쉼표로 구분"
+                />
+                <small>
+                  기본은 나만 사용해요.{' '}
+                  {kind === 'service'
+                    ? '추가한 사용자도 이 서비스 토큰으로 호출해요.'
+                    : kind === 'personal'
+                      ? '추가한 사용자는 각자 토큰을 등록해요.'
+                      : ''}
+                </small>
+              </label>
+            )}
+            <small className="hint109">
+              {route.method} {url}
+            </small>
+            {auth && (
+              <small>
+                {store.persistent
+                  ? '이 PC의 Windows 계정으로 암호화해 저장해요.'
+                  : '이 서버에서는 재시작할 때 토큰을 다시 등록해야 해요.'}
+              </small>
+            )}
+          </div>
+        )}
+        {(proofOnly ? route.proof : edit && more) && (
+          <button
+            type="button"
+            className="light108 stRemove"
+            disabled={sending}
+            onClick={() => (confirmRemove ? send(true) : ask(true))}
+          >
+            {confirmRemove ? '연결 해제 확인' : proofOnly ? '증명 해제' : '연결 해제'}
           </button>
-          <button type="button" disabled={sending} className="primary108" onClick={() => send()}>
-            <Check size={16} />
-            {sending ? '등록 중' : action}
-          </button>
-        </div>
-      </div>
-    </section>
+        )}
+      </section>
+    </>
   )
 }

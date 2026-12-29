@@ -7,13 +7,11 @@
     .pick109,
     .lineTools109,
     .right109,
-    .saveConnection109,
     .replace109,
     .partial109,
     .collection109,
     .timeout109,
     .limit109,
-    .proofToggle109,
     .format109
   ) {
   display: flex;
@@ -203,7 +201,7 @@
   padding-inline: 0;
   color: var(--muted108);
 }
-.wb76 .direct109 :is(.enroll109, .advancedGroup109, .stack109, .secret109, .body109, .fieldName109) {
+.wb76 .direct109 :is(.enroll109, .advancedGroup109, .stack109, .body109, .fieldName109) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -218,25 +216,12 @@
 .wb76 .direct109 .enroll109 .hint109 {
   overflow-wrap: anywhere;
 }
-.wb76 .direct109 .users109 summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 580;
-  font-size: 0.93rem;
-  padding: 10px 0;
-}
-.wb76 .direct109 .enroll109 .line109 {
-  margin-bottom: -4px;
-}
-.wb76 .direct109 .enroll109 .line109 .mini109 {
-  margin-right: -9px;
-}
 .wb76 .direct109 .enrollFields109 {
   display: grid;
   grid-template-columns: 1.22fr 0.95fr 1.2fr;
   gap: 14px;
 }
-.wb76 .direct109 :is(.stack109, .secret109, .enrollFields109 label) {
+.wb76 .direct109 :is(.stack109, .enrollFields109 label) {
   font-size: 0.91rem;
   font-weight: 610;
   line-height: 1.5;
@@ -245,76 +230,12 @@
   flex-direction: column;
   min-width: 0;
 }
-.wb76 .direct109 .secret109 label small {
-  margin-left: 10px;
-}
-.wb76 .direct109 .secretEntry109 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-}
-.wb76 .direct109 .secretEntry109 > div {
-  position: relative;
-  min-width: 0;
-}
-.wb76 .direct109 .secretEntry109 input:not([type='checkbox']) {
-  padding-right: 48px;
-  font-family: var(--mono108);
-}
-.wb76 .direct109 .secretEntry109 .mini109 {
-  position: absolute;
-  top: 0;
-  right: 1px;
-}
-.wb76 .direct109 .proofToggle109 {
-  cursor: pointer;
-  min-height: 44px;
-  font-size: 0.93rem;
-  font-weight: 580;
-  margin: -6px 0;
-}
-.wb76 .direct109 .proofToggle109 + .stack109 {
-  margin-top: 10px;
-}
-.wb76 .direct109 .proofToggle109 input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-}
 .wb76 .direct109 .limit109 {
   flex-wrap: nowrap;
   align-items: center;
   overflow-wrap: anywhere;
 }
-.wb76 .direct109 .route109 {
-  align-items: flex-start;
-  padding: 12px 15px;
-  gap: 10px;
-}
-.wb76 .direct109 .route109 input {
-  margin: 3px 0 0;
-}
-.wb76 .direct109 .route109 span {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  gap: 3px;
-  font-weight: 580;
-}
-.wb76 .direct109 .route109 small,
-.wb76 .direct109 .route109 code {
-  font-weight: 470;
-  font-size: 0.875rem;
-  color: inherit;
-  overflow-wrap: anywhere;
-}
-.wb76 .direct109 .route109 code {
-  font-family: var(--mono108);
-  font-size: 0.84rem;
-}
-.wb76 .direct109 :is(.format109, .saveConnection109) {
+.wb76 .direct109 .format109 {
   justify-content: flex-end;
 }
 .wb76 .direct109 .replace109 {
@@ -530,9 +451,6 @@
   .wb76 .direct109 .under108 .identity109 .connect109 {
     padding-inline: 4px;
   }
-  .wb76 .direct109 .secretEntry109 {
-    grid-template-columns: 1fr;
-  }
   .wb76 .direct109 .enrollFields109 {
     gap: 12px 8px;
   }
@@ -700,4 +618,202 @@
 }
 .members109 .wb76 .direct109 .line109 {
   flex-wrap: wrap;
+}
+.wb76 .direct109 .simpleToken.enroll109 {
+  padding: 14px 0 0;
+  margin-top: 18px;
+  gap: 8px;
+}
+.wb76 .direct109 .simpleToken :is(.stHeader, .stEntry, .stBottom, .stExplain, .stRisk, .stHeader label) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wb76 .direct109 .simpleToken :is(.stHeader, .stBottom) {
+  justify-content: space-between;
+}
+.wb76 .direct109 .simpleToken .stHeader label {
+  font-weight: 650;
+  font-size: 0.97rem;
+}
+.wb76 .direct109 .simpleToken .stHeader label svg {
+  color: var(--accent);
+}
+.wb76 .direct109 .simpleToken :is(.stClose, .stMore, .stReveal).light108 {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 7px;
+  font-size: 0.86rem;
+  gap: 5px;
+  white-space: nowrap;
+}
+.wb76 .direct109 .simpleToken :is(.stClose, .stMore) {
+  margin-right: 0;
+}
+.wb76 .direct109 .simpleToken .stEntry {
+  gap: 12px;
+}
+.wb76 .direct109 .simpleToken .stInput {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.wb76 .direct109 .simpleToken .stInput input:not([type='checkbox']) {
+  width: 100%;
+  height: 48px;
+  padding: 0 54px 0 14px;
+  font-size: 0.96rem;
+}
+.wb76 .direct109 .simpleToken .stInput .stReveal {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.wb76 .direct109 .simpleToken .stConnect.primary108 {
+  min-width: 122px;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.wb76 .direct109 .simpleToken .stExplain {
+  color: var(--muted108);
+  font-size: 0.86rem;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  word-break: keep-all;
+}
+.wb76 .direct109 .simpleToken .stRisk {
+  color: var(--caution);
+  gap: 5px;
+}
+.wb76 .direct109 .simpleToken .stMore {
+  flex: none;
+}
+.wb76 .direct109 .simpleToken .stMore[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.wb76 .direct109 .simpleToken .stOptions[hidden] {
+  display: none;
+}
+.wb76 .direct109 .simpleToken .stOptions:not([hidden]) {
+  display: grid;
+  gap: 16px;
+  background: var(--shade);
+  padding: 16px;
+  border-radius: 10px;
+}
+.wb76 .direct109 .simpleToken .stOptions select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.wb76 .direct109 .simpleToken .stRemove {
+  color: var(--fail);
+  justify-self: start;
+}
+.wb76 .direct109 .identity109 .stReady {
+  color: var(--ok);
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  .wb76 .direct109 .simpleToken .stBottom {
+    align-items: flex-start;
+  }
+  .wb76 .direct109 .simpleToken .stEntry {
+    gap: 8px;
+  }
+  .wb76 .direct109 .simpleToken .stConnect.primary108 {
+    min-width: 72px;
+    padding: 0 14px;
+  }
+  .wb76 .direct109 .simpleToken .stExplain {
+    font-size: 0.8rem;
+    padding-top: 4px;
+  }
+  .wb76 .direct109 .simpleToken .stExplain svg {
+    display: none;
+  }
+  .wb76 .direct109 .simpleToken .stInput input:not([type='checkbox']) {
+    font-size: 1rem;
+    padding-left: 10px;
+    padding-right: 48px;
+  }
+  .wb76 .direct109 .simpleToken .stInput input::placeholder {
+    font-size: 0.84rem;
+  }
+  .wb76 .direct109 .simpleToken .stInput .stReveal.light108 {
+    right: 4px;
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 490px) {
+  .wb76 .direct109 .simpleToken .stEntry {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wb76 .direct109 .simpleToken .stBottom {
+    flex-wrap: wrap;
+  }
+  .wb76 .direct109 .simpleToken .stMore {
+    margin-left: -5px;
+  }
+}
+.wb76 .direct109 .postPurpose109 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 0.9rem;
+  margin: 12px 0 -9px;
+}
+.wb76 .direct109 .postPurpose109 label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.wb76 .direct109 .postPurpose109 input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.wb76 .direct109 .postPurpose109 small {
+  color: var(--muted108);
+}
+.wb76 .direct109 .simpleToken .stEntry .hint109,
+.wb76 .direct109 .simpleToken small.hint109 {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.wb76 .direct109 .simpleToken .stRemove {
+  align-self: flex-start;
+}
+.wb76 .direct109 .identity109 .scheme109 {
+  overflow-wrap: anywhere;
+}
+.members109 .wb76 .direct109 .simpleToken .stEntry {
+  flex-direction: column;
+  align-items: stretch;
+}
+.members109 .accountTarget109 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+.wb76 .direct109 .simpleToken .stInput,
+.wb76 .direct109 .simpleToken .stOptions label {
+  min-width: 0;
+}
+@media (max-width: 490px) {
+  .wb76 .direct109 .simpleToken .stInput,
+  .wb76 .direct109 .simpleToken .stConnect.primary108 {
+    width: 100%;
+  }
 }

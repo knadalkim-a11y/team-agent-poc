@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 · API 도구 간편 토큰 연결
+
+[도구 등록](standalone/README.md#http-109)에서 서비스 토큰을 붙여넣고 연결한다. HTTP는 평문 전송을 안내하고 선택한 요청에만 적용한다. 추가 인증 방식과 허용 계정은 고급 설정에서 관리한다. [검사 기록](evals/standalone-http109-20261229.md#compact-token)
+
 ## 2026-12-29 · HTTP 요청 허용과 엑셀 첨부
 
 관리자가 [도구 등록](standalone/README.md#http-109)에서 새 요청의 호출을 허용하고 토큰을 함께 등록한다. 업무 절차의 XLSX 업로드 상한을 30 MB로 높였다. [검사 기록](evals/standalone-http109-20261229.md#grant-xlsx)
