@@ -26,25 +26,32 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
     button(page, "토큰 등록")
-    expect(page.locator(".enroll109")).to_contain_text("호출 허용 및 토큰 등록")
-    expect(page.locator(".enroll109")).to_contain_text("POST " + g.url)
-    read = page.get_by_label("조회용 POST로 허용")
+    panel = page.locator(".simpleToken")
+    token = page.get_by_label("서비스 토큰", exact=True)
+    expect(token).to_be_focused()
+    expect(token).to_have_attribute("type", "password")
+    expect(panel).to_contain_text("HTTP는 토큰을 암호화하지 않아요.")
+    expect(panel.locator('input[type="checkbox"]')).to_have_count(0)
+    expect(panel.locator("input:not([type=radio]):visible")).to_have_count(1)
+    expect(panel.locator(".stMore")).to_have_attribute("aria-expanded", "false")
+    read = page.get_by_role("radio", name="조회 전용", exact=True)
     expect(read).not_to_be_checked()
-    read.check()
-    assert not g.hits
+    expect(page.get_by_role("radio", name="등록·수정", exact=True)).not_to_be_checked()
     audit(page, "grant109")
-    page.get_by_label("연결 이름", exact=True).fill("업무 조회")
-    screenshot(page, "enrollment109")
     commands = []
     page.on(
         "request", lambda req: commands.append(req.post_data or "") if req.url.endswith("/api/command") else None
     )
-    page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
-    button(page, "허용하고 연결")
-    expect(page.locator(".enroll109")).to_contain_text("평문 전송 대상")
-    assert not inspect(page, "connections")["routes"]
-    page.locator(".route109 input").check()
-    button(page, "허용하고 연결")
+    token.fill(g.secret)
+    token.press("Enter")
+    expect(panel).to_be_visible()
+    assert not inspect(page, "connections")["routes"] and not g.hits
+    read.check()
+    button(page, "고급 설정", ".simpleToken")
+    page.get_by_label("연결 이름", exact=True).fill("업무 조회")
+    screenshot(page, "enrollment109")
+    button(page, "연결", ".simpleToken")
+    expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
     expect(page.locator(".identity109")).to_contain_text("업무 조회")
     assert not g.hits
     content = {
@@ -91,6 +98,8 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("설비 위치 확인")
     page.reload()
+    # Wait for the published procedure to be restored before interacting with its toolbar.
+    expect(page.locator(".bookTitle")).to_contain_text("설비 위치 확인", timeout=15000)
     button(page, "전체 실행", ".bar")
     page.get_by_label("설비 번호", exact=True).fill("UU-03,UU-04,UU-05")
     button(page, "실제 수행", ".whole89")
@@ -102,6 +111,50 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
         {**content, "params": {"ids": "UU-03,UU-04,UU-05"}},
     )
     assert g.secret not in str(commands) + page.content() + server.console.read_text(encoding="utf-8")
+
+
+def test_compact_https_token_enter_and_exact_route(app, gateway109):
+    page, server = app
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "HTTP 도구 등록", ".bar")
+    address = page.get_by_label("HTTP 전체 주소", exact=True)
+    method = page.get_by_label("HTTP 요청 방식", exact=True)
+    url = gateway109.url.replace("http://", "https://")
+    address.fill(url)
+    button(page, "토큰 등록")
+    panel = page.locator(".simpleToken")
+    expect(panel.locator(".stRisk")).to_have_count(0)
+    expect(panel.locator("input:not([type=radio]):visible")).to_have_count(1)
+    token = page.get_by_label("서비스 토큰", exact=True)
+    token.fill("Bearer ")
+    token.press("Enter")
+    expect(panel.get_by_role("alert")).to_contain_text("토큰 값")
+    assert not inspect(page, "connections")["routes"]
+    token.fill("Bearer " + gateway109.secret)
+    token.press("Enter")
+    identity = page.locator(".identity109")
+    expect(identity).to_contain_text("토큰 연결됨")
+    (route,) = inspect(page, "connections")["routes"]
+    assert route["origin"] + route["path"] == url and route["method"] == "GET"
+    assert route["kind"] == "service" and route["scheme"] == "bearer"
+    assert gateway109.secret not in str(route) + page.content()
+    for changed in (url + "/other", gateway109.url):
+        address.fill(changed)
+        expect(identity).not_to_contain_text("토큰 연결됨")
+        address.fill(url)
+        expect(identity).to_contain_text("토큰 연결됨")
+    method.select_option("POST")
+    expect(identity).not_to_contain_text("토큰 연결됨")
+    method.select_option("GET")
+    expect(identity).to_contain_text("토큰 연결됨")
+    button(page, "연결 관리")
+    button(page, "고급 설정", ".simpleToken")
+    button(page, "연결 해제", ".simpleToken")
+    button(page, "연결 해제 확인", ".simpleToken")
+    expect(identity).to_contain_text("인증 필요")
+    assert not inspect(page, "connections")["routes"][0]["ready"]
+    assert not gateway109.hits
 
 
 def test_direct_screen_small_window(app, gateway109):
@@ -122,10 +175,11 @@ def test_direct_screen_small_window(app, gateway109):
     expect(address).to_contain_text("POST")
     page.get_by_label("허용된 API 주소 선택", exact=True).select_option(index=1)
     button(page, "토큰 등록")
-    expect(page.locator(".enroll109")).to_be_visible()
+    expect(page.locator(".simpleToken")).to_be_visible()
+    expect(page.get_by_role("radio", name="조회 전용", exact=True)).to_have_count(0)
     screenshot(page, "small109")
     assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
-    button(page, "취소", ".enroll109")
+    button(page, "토큰 등록 닫기", ".simpleToken")
     button(page, "요청 설정")
     page.get_by_label("요청 본문 JSON", exact=True).fill('{"params":{"ids":"K"}}')
     button(page, "항목으로 보기")
@@ -144,8 +198,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     page.get_by_label("허용된 API 주소 선택", exact=True).select_option(index=1)
     button(page, "토큰 등록")
     page.get_by_label("서비스 토큰", exact=True).fill("rejected-temporary-value")
-    page.locator(".route109 input").check()
-    button(page, "등록하고 연결")
+    button(page, "연결", ".simpleToken")
     body = page.get_by_label("요청 본문 JSON", exact=True)
     body.fill('{"params":{"ids":"U"},"limit":5}')
     button(page, "시험 호출")
@@ -154,8 +207,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     button(page, "연결 관리")
     expect(page.get_by_label("서비스 토큰", exact=True)).to_have_value("")
     page.get_by_label("서비스 토큰", exact=True).fill("Bearer " + g.secret)
-    page.locator(".route109 input").check()
-    button(page, "토큰 교체")
+    button(page, "교체", ".simpleToken")
     expect(page.locator(".identity109")).to_contain_text("Bearer")
     button(page, "시험 호출")
     expect(page.locator(".reportHead108")).to_contain_text("200 OK")
@@ -189,8 +241,8 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     page.locator("button.profile:visible,button.topAccount:visible").first.click()
     page.locator(".members109 summary").click()
     page.locator(".members109>button").first.click()
+    expect(page.locator(".members109 .accountTarget109")).to_contain_text("POST " + g.url)
     page.get_by_label("사용자 증명", exact=True).fill(g.proof)
-    page.locator(".route109 input").check()
     button(page, "증명 저장")
     expect(page.locator(".members109")).to_contain_text("증명을 저장")
     assert g.proof not in page.content() and g.secret not in page.content()
@@ -213,13 +265,11 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     paste(page, json.dumps(doc, ensure_ascii=False))
     button(page, "도구 설정에 적용")
     button(page, "토큰 등록", ".imported109")
-    page.get_by_label("조회용 POST로 허용").check()
+    page.get_by_role("radio", name="조회 전용", exact=True).check()
     page.get_by_label("서비스 토큰", exact=True).fill("temporary-service-for-document-only")
-    page.locator(".route109 input").check()
-    button(page, "허용하고 연결")
+    button(page, "연결", ".simpleToken")
     expect(page.locator(".imported109")).to_contain_text("Bearer")
     assert not hits
-    page.locator(".postChoice101 input").check()
     button(page, "시험 조회", ".desk101")
     expect(page.locator(".response101")).to_contain_text("E104")
     assert len(hits) == 1
@@ -236,9 +286,10 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         button(page, "HTTP 도구 등록", ".bar")
         page.get_by_label("HTTP 전체 주소", exact=True).fill(base + "/checks?plant=C3")
         button(page, "토큰 등록")
+        button(page, "고급 설정", ".simpleToken")
         page.get_by_label("사용 범위", exact=True).select_option("none")
         expect(page.get_by_label("서비스 토큰", exact=True)).to_have_count(0)
-        button(page, "허용하고 연결")
+        button(page, "연결", ".simpleToken")
         expect(page.locator(".enroll109")).to_have_count(0)
         expect(page.locator(".identity109")).to_contain_text("인증 없음")
         assert not hits
@@ -263,28 +314,53 @@ def test_approval_never_reuses_a_personal_secret_or_sends_a_write_on_save(app, g
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gateway109.url)
     button(page, "토큰 등록")
+    page.get_by_role("radio", name="등록·수정", exact=True).check()
+    button(page, "고급 설정", ".simpleToken")
     scope = page.get_by_label("사용 범위", exact=True)
     scope.select_option("personal")
     page.get_by_label("개인 토큰", exact=True).fill(gateway109.secret)
-    page.locator(".route109 input").check()
+    page.get_by_label("추가 사용자 이메일").fill("member@example.test")
     scope.select_option("service")
+    expect(page.get_by_label("추가 사용자 이메일")).to_have_value("")
     expect(page.get_by_label("서비스 토큰", exact=True)).to_have_value("")
-    expect(page.locator(".route109 input")).not_to_be_checked()
+    expect(page.locator(".simpleToken input[type=checkbox]")).to_have_count(0)
     page.set_viewport_size({"width": 360, "height": 800})
     page.emulate_media(color_scheme="dark")
-    page.locator(".users109 summary").click()
     email = page.get_by_label("추가 사용자 이메일")
     email.fill("missing@example.test")
     assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
     screenshot(page, "mobile-grant109")
     page.get_by_label("서비스 토큰", exact=True).fill(gateway109.secret)
-    page.locator(".route109 input").check()
-    button(page, "허용하고 연결")
+    button(page, "연결", ".simpleToken")
     expect(page.locator(".enroll109 [role=alert]")).to_contain_text("이메일")
     assert not inspect(page, "connections")["routes"]
     email.fill("")
-    button(page, "허용하고 연결")
+    button(page, "연결", ".simpleToken")
     expect(page.locator(".enroll109")).to_have_count(0)
     (route,) = inspect(page, "connections")["routes"]
     assert route["kind"] == "service" and not route["read"] and not gateway109.hits
     expect(page.locator(".call108")).to_contain_text("미리보기")
+
+
+def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gateway109):
+    from .test_browser_openapi107 import paste
+    from .test_openapi107 import inspection, post
+
+    page, server = app
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    button(page, "HTTP 도구 등록", ".bar")
+    button(page, "명세 붙여넣기")
+    doc = inspection()
+    # The example.test domain is reserved for offline practice and never accepts credentials.
+    doc["servers"] = [{"url": gateway109.url.split("/api/", 1)[0]}]
+    doc["components"]["securitySchemes"]["headerKey"] = {"type": "apiKey", "in": "header", "name": "X-Auth"}
+    post(doc)["security"] = [{"headerKey": []}]
+    paste(page, json.dumps(doc, ensure_ascii=False))
+    button(page, "도구 설정에 적용")
+    button(page, "토큰 등록", ".imported109")
+    expect(page.get_by_label("인증 방식", exact=True)).to_have_value("apikey")
+    expect(page.get_by_label("API 키 헤더 이름")).to_have_value("X-Auth")
+    expect(page.locator("#credential109")).to_have_value("")
+    button(page, "토큰 등록 닫기", ".simpleToken")
+    assert not inspect(page, "connections")["routes"] and not gateway109.hits

@@ -27,6 +27,9 @@ export default function AccountConnections109({ bridge }) {
         <div className="wb76">
           <div className="app76">
             <div className="direct108 direct109">
+              <p className="accountTarget109">
+                {active.method} {active.origin + active.path}
+              </p>
               <TokenEditor
                 key={active.id}
                 route={active}

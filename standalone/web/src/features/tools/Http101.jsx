@@ -195,6 +195,19 @@ export default function Http101({
   const serviceId = chosenService || matching?.id || ''
   const service = services.find((s) => s.id === serviceId)
   const connection = service?.route
+  // Only infer a single unambiguous authentication method, never a credential or account.
+  const hint =
+    op.auth_requirements?.length === 1 && op.auth_requirements[0].length === 1
+      ? op.auth_requirements[0][0]
+      : null
+  const suggestedScheme =
+    hint?.scheme === 'apiKey'
+      ? hint.header.toLowerCase() === 'authorization'
+        ? 'raw'
+        : 'apikey'
+      : hint?.scheme === 'basic'
+        ? 'basic'
+        : 'bearer'
   const grantTarget =
     active &&
     !practice &&
@@ -202,7 +215,13 @@ export default function Http101({
     !connections.pending &&
     !matching &&
     (!service || connections.can_grant)
-      ? { method: op.method, origin: op.origin101, path: op.url }
+      ? {
+          method: op.method,
+          origin: op.origin101,
+          path: op.url,
+          scheme: suggestedScheme,
+          header: hint?.header,
+        }
       : null
   const authTarget =
     grantTarget || (connection === matching && connection?.kind !== 'none' ? connection : null)
@@ -885,13 +904,15 @@ export default function Http101({
                     )}
                     {authTarget && (
                       <div className="direct108 direct109 imported109">
-                        <ConnectionStatus
-                          route={connection}
-                          canGrant={!!connections.can_grant}
-                          open={authOpen}
-                          done={done}
-                          toggle={() => editAuth(authOpen ? '' : authKey)}
-                        />
+                        {!authOpen && (
+                          <ConnectionStatus
+                            route={connection}
+                            canGrant={!!connections.can_grant}
+                            open={authOpen}
+                            done={done}
+                            toggle={() => editAuth(authKey)}
+                          />
+                        )}
                         {authOpen && !done ? (
                           <TokenEditor
                             key={authKey}
