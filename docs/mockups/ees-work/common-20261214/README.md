@@ -1,6 +1,6 @@
 # 게시 업무 44차 · 입력, 처리, 결과와 다음 작업
 
-2026-12-14 사용자가 같은 등록 데이터로 네 업무를 그린 44차를 제품에 적용하도록 지정했다. [고정 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/3a497f775af5082f18b1838c69c416c524f43397) · [시안](../design-mock-44-common.html) · [편집 원본](../design-mock-src/44-common.html) · [41차 진입 규칙](../published-20261214/README.md) · [동작 명세](../../../specs/shared-tools.md#published-gsop-40) · [검증](../../../../evals/common-44-20261214.md)
+2026-12-14 사용자가 같은 등록 데이터로 네 업무를 그린 44차를 제품에 적용하도록 지정했다. [고정 커밋](https://github.com/knadalkim-a11y/team-agent-poc/commit/3a497f775af5082f18b1838c69c416c524f43397) · [시안](../design-mock-44-common.html) · [편집 원본](../design-mock-src/44-common.html) · [41차 진입 규칙](../published-20261214/README.md) · [동작 명세](../../../legacy/shared-tools.md#published-gsop-40) · [검증](../../../../evals/common-44-20261214.md)
 
 시안의 API와 실행 기록은 가상이다. 인터락의 대량 송신 내역은 서버에서 전체 건수와 조회 번호를 얻고 추린 결과를 별도로 받는 예시다. 제품에 이 API를 추가하거나 목록 한도를 바꾸지 않는다.
 

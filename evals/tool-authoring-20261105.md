@@ -28,7 +28,7 @@
 
 ## 2026-11-06 · 도구의 공장·시스템 분류
 
-- **기준·원인:** main `7a56cdbbcbf1`, `codex/tools-work-location`. 기존 명세와 `globalTools`가 도구 진입 시 작업 위치를 숨겼고 새 작성 도구에는 시스템/공장 분류가 없었다. 사용자 지시로 [ST-SCOPE](../docs/specs/shared-tools.md#tools-work-location-20261106)와 Figma 2.2판 T01/T02를 함께 바꿨다.
+- **기준·원인:** main `7a56cdbbcbf1`, `codex/tools-work-location`. 기존 명세와 `globalTools`가 도구 진입 시 작업 위치를 숨겼고 새 작성 도구에는 시스템/공장 분류가 없었다. 사용자 지시로 [ST-SCOPE](../docs/legacy/shared-tools.md#tools-work-location-20261106)와 Figma 2.2판 T01/T02를 함께 바꿨다.
 - **보존·회귀:** 코드/토큰/그룹·사용 버전/회차 참조는 유지한다. 선택적 scope를 저장하고 기존 클라이언트가 생략하면 원래 분류를 보존한다. 분류 없는 자료는 공통, 이전 계약은 기존 system_id다. 관리자용 전체 공장 이름 선택지는 기본 정보에서 다른 시스템을 고를 때도 제공하며 비관리자에게는 반환하지 않는다.
 - **로컬 결과:** Node `node --test tests/test_ees_work_authoring_ui.cjs tests/test_ees_execution_ui.cjs` 472/472 통과. Python3.12 unittest discover의 `test_ees_tool_drafts.py` 14/14, `test_ees_tool_runtime.py` 21/21, `test_ees_tool_lifecycle.py` 19/19 통과. `test_ees_frontend_build.py` 32건 중19통과·고정 upstream 소스 필요13생략이다. 생략은 성공으로 집계하지 않는다.
 - **최초 실패·보완:** 새 공통 필터를 standalone UI harness에 주입하지 않은 오류와 기존 전역 목록/제목/가져오기 인자 기대를 수정했다. 기존 scope 없는 도구를 열기만 해도 빈 scope를 추가해 미저장으로 표시하던 제품 문제를 고쳤다. 공통 분류의 공장 select를 setBusy가 다시 켜던 문제는 기존 data-preserve 규칙을 사용해 고쳤다. 재검에서 오래된 초안·생애주기·분류 변경/저장·다른 시스템 공장 선택을 함께 통과했다.
@@ -58,7 +58,7 @@
 
 ## 기준과 실행 환경
 
-- 2026-11-05, main `8258318`, 공통 계약 `1b81452`. [ST-P1](../docs/specs/shared-tools.md#tools-redesign-v2-phase1-20261105)의 새 작성 경로만 구현한다. 실제 사내 연결/토큰/DB는 사용하지 않는다.
+- 2026-11-05, main `8258318`, 공통 계약 `1b81452`. [ST-P1](../docs/legacy/shared-tools.md#tools-redesign-v2-phase1-20261105)의 새 작성 경로만 구현한다. 실제 사내 연결/토큰/DB는 사용하지 않는다.
 - Linux, 단일 Python 3.11.17 venv, CI 고정 Python 의존성. Python 3.12 기본 환경의 검사와 고정 3.11 검사를 구분한다. 공식 wheel은 관리 pin SHA256을 대조한 뒤 로컬 시험 자료로 보존했다.
 - 서버 `72b2524`·화면 `bcd9cb5`는 같은 계약에서 독립 worktree로 개발하고 총괄이 merge로 통합했다. 별도 검증 담당이 실제 Native UI 검사를 추가하고 리뷰 담당이 수정 전 재현으로 보완을 확인했다. 실제 사내 배포는 미실행이다.
 - Figma 2판 T01/T02/T02A/T03/T04의 PNG·노드·해시는 [고정 자료](../docs/mockups/ees-work/tools-phase1-20261105/metadata.json)에 보존했다. 참조 이미지 보존은 제품 렌더 비교 통과를 뜻하지 않는다.
@@ -130,7 +130,7 @@
 
 ## 2페이즈 기준과 완료 조건
 
-2026-11-05 사용자 요청으로 PR #123에서 [ST-P2](../docs/specs/shared-tools.md#tools-redesign-v2-phase2-20261105)를 이어 구현한다. 기준은 위 CI479 head, 공통 계약 `92e9bf9`, 합성 fixture `aff087b`다. Python 3.11.17·기존 고정 의존성·공식 0.11.3 wheel과 Node 22를 재사용한다. 브라우저의 로컬 OS 기동 제한은 그대로이며 실제 브라우저 판정은 CI에서 한다. 실제 서비스·사내 토큰·사용자 DB는 사용하지 않는다.
+2026-11-05 사용자 요청으로 PR #123에서 [ST-P2](../docs/legacy/shared-tools.md#tools-redesign-v2-phase2-20261105)를 이어 구현한다. 기준은 위 CI479 head, 공통 계약 `92e9bf9`, 합성 fixture `aff087b`다. Python 3.11.17·기존 고정 의존성·공식 0.11.3 wheel과 Node 22를 재사용한다. 브라우저의 로컬 OS 기동 제한은 그대로이며 실제 브라우저 판정은 CI에서 한다. 실제 서비스·사내 토큰·사용자 DB는 사용하지 않는다.
 
 | ID | 확인할 행동 |
 |---|---|
@@ -229,7 +229,7 @@ CI484 최종은 40 jobs 중 35성공·3실패·Windows 집계1취소·출하1정
 
 2026-11-05 KST. 사용자 요청에 따라 main `16cf557`에서 시작했다. 이전 2페이즈 CI487 head `fdf82c7`과 main의 tree `8ea725d9`가 같고 필수39개·브라우저105개가 성공했다. 실제 제품 worker2건/5.999초·자격 비노출, 최종 화면8장 및 증거589개 해시 검증을 완료한 상태다. 이전 실패 기록은 위에 보존한다.
 
-3페이즈 시작 시 열린 관련 PR은 없었다. 기존 AGENTS는 main과 bytes가 같음을 확인했고 현재기준·ST-P2 보존조건·shared catalog/회차/실행·Figma T06A~T09/O15 화면을 확인했다. [ST-P3 계약](../docs/specs/shared-tools.md#tools-redesign-v2-phase3-20261105)과 공통 fixture `tests/fixtures/tools_phase3_contract.json`을 `cc66c23`에 정의했다. Figma는 읽기만 하며 저장/게시·기존 진행·사람 판정의 구분을 유지한다.
+3페이즈 시작 시 열린 관련 PR은 없었다. 기존 AGENTS는 main과 bytes가 같음을 확인했고 현재기준·ST-P2 보존조건·shared catalog/회차/실행·Figma T06A~T09/O15 화면을 확인했다. [ST-P3 계약](../docs/legacy/shared-tools.md#tools-redesign-v2-phase3-20261105)과 공통 fixture `tests/fixtures/tools_phase3_contract.json`을 `cc66c23`에 정의했다. Figma는 읽기만 하며 저장/게시·기존 진행·사람 판정의 구분을 유지한다.
 
 초기 조사에서 작성 도구의 Optional/float/bool/primitive list/typed enum이 기존 shared 질문 생성에서 자료형을 잃을 수 있음을 확인했다. 작성 도구에만 원래 property schema를 보존하고 실제 고정 사용본 schema로 검사하는 경계를 둔다. 기존 Native의 일반 사용자 UserValves 조회/저장 경로는 실제 고정 Native HTTP handlers·SQLite에서 성공했고 다른 사용자 PAT·inert identity는 보존됐다. 이는 실제 로그인/브라우저 검증과 구분한다. 제품·통합 검사는 구현 후 결과를 아래에 기록한다.
 

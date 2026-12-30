@@ -32,7 +32,7 @@
 
 ## 2026-12-10 · 워크스페이스 도구 상세
 
-[목업 26번 2판](../docs/mockups/ees-work/design-mock-26-api-detail.html)을 기준으로 필요한 값과 결과 예시를 먼저 보여주고, 작업 연결과 API 명세를 펼쳐 볼 수 있게 했다. [동작과 권한](../docs/specs/shared-tools.md#api-tools-v11) · [제품 화면 대조와 실행 검증](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210). 사내 배포 확인은 별도다.
+[목업 26번 2판](../docs/mockups/ees-work/design-mock-26-api-detail.html)을 기준으로 필요한 값과 결과 예시를 먼저 보여주고, 작업 연결과 API 명세를 펼쳐 볼 수 있게 했다. [동작과 권한](../docs/legacy/shared-tools.md#api-tools-v11) · [제품 화면 대조와 실행 검증](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210). 사내 배포 확인은 별도다.
 
 ## 2026-12-09 · 대시보드 목업 27번 3판(틀과 셋업 탭) · 제품과 사내는 그대로
 
@@ -140,13 +140,13 @@
 
 ## 2026-12-08 · 업무절차 입력을 작업에서 받기
 
-기본 Confluence 가이드와 절차 예시 3개의 정의에서 절차·단계 시작 입력은 0개였다. Confluence 등록 예제도 페이지 ID를 첫 작업에만 선언한다. 사내 DB에 개별 등록한 절차는 미확인이다. 작성 화면과 실행 시 시작 입력 창을 제거했다. [작업별 입력과 기존 정의 처리](../docs/specs/shared-tools.md#api-tools-v11)
+기본 Confluence 가이드와 절차 예시 3개의 정의에서 절차·단계 시작 입력은 0개였다. Confluence 등록 예제도 페이지 ID를 첫 작업에만 선언한다. 사내 DB에 개별 등록한 절차는 미확인이다. 작성 화면과 실행 시 시작 입력 창을 제거했다. [작업별 입력과 기존 정의 처리](../docs/legacy/shared-tools.md#api-tools-v11)
 
 ## 2026-12-08 · 도구 목록에서 서비스 추가와 이름 변경 · 제품 반영
 
 [목업 25번 2판](../docs/mockups/ees-work/design-mock-25-tool-services.html)에서 기존 화면과 변경안을 전환할 수 있다. 기준은 main `31a4d3b`다. 마지막 서비스 아래 ‘＋ 서비스 추가’ 행에서 이름을 입력한다. 기존 서비스는 해당 줄에서 이름을 바꾼다. [표시·저장·취소 기준](../docs/mockups/ees-work/TASK.md#tool-services-20261208). 사용자가 2판을 지정해 제품의 도구 목록에 반영했다. 사내 적용은 미확인이다.
 
-후속 변경으로 도구 목록 상단을 명세 개수와 등록 버튼으로 줄였다. 작업의 도구 연결 창에서는 API 검색을 계속 제공한다. [현재 도구 명세](../docs/specs/shared-tools.md#api-tools-v11)
+후속 변경으로 도구 목록 상단을 명세 개수와 등록 버튼으로 줄였다. 작업의 도구 연결 창에서는 API 검색을 계속 제공한다. [현재 도구 명세](../docs/legacy/shared-tools.md#api-tools-v11)
 
 ## 2026-12-06 · 업무 쪽 절차 화면(목업 24번 4판) 제품 구현 · 브랜치 `claude/vigilant-fermi-hm5vcj`(2026-12-07 PR #162로 main `e201b7e`에 병합, 병합 뒤 찾은 결함의 수정은 PR #163) · 사내 적용본은 보고받지 못함(마지막 보고는 main 62d58c2)
 
@@ -225,7 +225,7 @@
 
 ## 2026-11-30 · 프로젝트 목표를 다섯 가지로 다시 정함 · 문서만 · 제품과 사내는 그대로
 
-- **요청·결정:** 사용자가 핵심 역할 다섯(워크플로우 등록·관리, API 호출과 결과 받기, 워크플로우를 API로 제공, 사람이 직접 실행하며 확인, 진행 현황 관리·모니터링)을 제시하고 “좀 더 목표를 다듬고 반영하자”라고 했다. 대화·AI, 문서 조회, 공통 정책은 수단과 전제로 내렸다. [목표](../README.md#프로젝트-목표) · [경위·사용자 답·이전 여섯 목표와의 대응](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#five-project-goals-20261130)
+- **요청·결정:** 사용자가 핵심 역할 다섯(워크플로우 등록·관리, API 호출과 결과 받기, 워크플로우를 API로 제공, 사람이 직접 실행하며 확인, 진행 현황 관리·모니터링)을 제시하고 “좀 더 목표를 다듬고 반영하자”라고 했다. 대화·AI, 문서 조회, 공통 정책은 수단과 전제로 내렸다. [목표](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#프로젝트-목표) · [경위·사용자 답·이전 여섯 목표와의 대응](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#five-project-goals-20261130)
 - **바꾼 것:** README 목표 절, 아래 [실행 계획](#delivery-plan)의 목표별 표, CHANGELOG, Native 가이드의 링크 문장 하나. 제품 코드·설정·시험·Figma는 바꾸지 않았다.
 - **목표별 위치:** 1·2·4는 구현이 있고, 3(다른 에이전트에 제공)과 5(공장·시스템별 현황과 일정)는 없다. 표의 위치는 문서와 코드를 읽어 적은 것이고 다시 실행해 검증한 것이 아니다.
 - **미정:** 목표 3과 5의 ‘정할 것’ 일곱 가지(README 목표 절). 목표에 적은 것은 방향이며 두 목표의 설계·목업·구현은 사용자가 요청할 때 시작한다.
@@ -466,7 +466,7 @@
 ## 2026-11-17 · CI를 필요한 만큼만 실행
 
 - **요청·결정:** 사용자가 CI를 최소화하고 필요할 때만 특정해서 실행하기로 정했다. main `3b7c653`에서 시작했고 관련 열린 PR은 없었다. 작업 뒤 main `06cccd3`(PR #148)을 이 브랜치에 합쳤다.
-- **현재:** PR에서는 빌드 없는 빠른 검사만 자동으로 돈다. main 병합 뒤 자동 실행은 없다. 브라우저·Windows·설치/복구 검사는 범위와 묶음을 골라 수동으로 실행하고, 전체 검사와 프로그램 ZIP은 사내 배포 전에 main에서 실행한다. [실행 방법](../docs/03-openwebui-native-agent.md#ci-scopes). 사용자가 PR 생성과 병합을 지시해(2026-11-17) [PR #149](https://github.com/knadalkim-a11y/team-agent-poc/pull/149)로 main에 넣는다.
+- **현재:** PR에서는 빌드 없는 빠른 검사만 자동으로 돈다. main 병합 뒤 자동 실행은 없다. 브라우저·Windows·설치/복구 검사는 범위와 묶음을 골라 수동으로 실행하고, 전체 검사와 프로그램 ZIP은 사내 배포 전에 main에서 실행한다. [실행 방법](../docs/legacy/03-openwebui-native-agent.md#ci-scopes). 사용자가 PR 생성과 병합을 지시해(2026-11-17) [PR #149](https://github.com/knadalkim-a11y/team-agent-poc/pull/149)로 main에 넣는다.
 - **검증:** [측정·결과·미확인](../evals/no-run-mode-20261102.md#ci-on-demand-20261117). 작업 브랜치에서 빠른 검사는 2분 51초, 브라우저 묶음 하나만 고른 실행은 7분 43초에 성공했다. 바꾸기 전 전체 실행은 16.7분이었다. 전체 범위는 두 번 실행했고 둘 다 첫 시도에 기존 간헐 실패로 떨어져 실패한 작업만 한 번씩 다시 돌려 통과했다. 첫 번째에서 프로그램 ZIP 작업이 건너뛰어지는 결함을 찾아 고쳤고, 두 번째에서 ZIP이 만들어지는 것을 확인했다.
 - **병합하면 달라지는 것:** 열려 있는 다른 PR도 빠른 검사만 돈다. 병합 뒤 첫 사내 적용 전에는 main에서 전체 검사를 한 번 실행해야 한다. 워크플로 파일이 프로그램 빌드 입력이라 이전 프로그램 ZIP을 다시 쓰지 않는다.
 - **미확인:** GitHub 브랜치 보호의 필수 검사 설정, 사내 Upgrade. PR 이벤트로 시작되는 빠른 검사는 PR #149에서 처음 실행된다.
@@ -480,7 +480,7 @@
 - **요청·기준:** 사용자가 4단계는 “PR 만들고 통과하면 병합”을, ②에서 등록할 사람은 “시스템 공용 계정의 담당자”를 골랐다(2026-11-17). 4단계의 결정 네 가지는 권장안대로다(제품 전체, 지금 글꼴 유지, 가운데 흰 바탕, 밝은 모드만). [4단계 계약](../docs/mockups/ees-work/TASK.md#workspace-product-step4-20261117).
 - **병합:** 1단계 [PR #143](https://github.com/knadalkim-a11y/team-agent-poc/pull/143) `89247a7`, [PR #142](https://github.com/knadalkim-a11y/team-agent-poc/pull/142) `5efd0a1`, 2단계 [PR #144](https://github.com/knadalkim-a11y/team-agent-poc/pull/144) `93ec537`, 기록 [PR #145](https://github.com/knadalkim-a11y/team-agent-poc/pull/145) `42e86ce`, 3단계 [PR #146](https://github.com/knadalkim-a11y/team-agent-poc/pull/146) `efd0214`, 4단계 [PR #147](https://github.com/knadalkim-a11y/team-agent-poc/pull/147) `3b7c653`, 등록 화면 문구 [PR #148](https://github.com/knadalkim-a11y/team-agent-poc/pull/148) `06cccd3`. [1단계](../docs/mockups/ees-work/TASK.md#workspace-product-step1-20261116)·[2단계](../docs/mockups/ees-work/TASK.md#workspace-product-step2-20261117)·[3단계](../docs/mockups/ees-work/TASK.md#workspace-product-step3-20261117) 계약. 워크스페이스 2판의 네 단계가 모두 main에 있다.
 - **4단계 결과:** 테마 시트 ‘나’의 색 값이 제품 전체의 밝은 모드에 들어갔다. 가운데는 흰색, 강조색은 먹색, 왼쪽 메뉴는 `#F4F5F6`이다. PR 리뷰에서 나온 결함(보조 글자색 변수 두 곳)을 고쳤다. 최종 커밋 CI와 병합 뒤 main CI가 첫 시도에 통과했다. [검증·결함·CI](../evals/figma-product-parity-20261111.md#workspace-product-step4-20261117).
-- **현재(②):** 담당자 권한이 있는 일반 계정으로 처음 등록하는 과정을 실제 제품에서 따라갔다. 도구·API 없이 등록·게시·실행·판정까지 된다. 걸린 점 가운데 문구와 안내를 고쳤다(편집 화면에 남은 ‘워크플로우’ 표기 네 곳, 내용 확인의 ‘P/T/J’ 문구, 사용 안내에 [처음 업무 절차 등록하기](../docs/07-team-quickstart.md#first-procedure-20261117)). [PR #148](https://github.com/knadalkim-a11y/team-agent-poc/pull/148)로 main에 넣는다. 사용자가 이 PR은 CI 없이 병합하라고 지시해(2026-11-17) GitHub CI 결과를 기다리지 않았다. [따라간 순서·고친 것·남긴 것](../evals/figma-product-parity-20261111.md#first-procedure-walkthrough-20261117).
+- **현재(②):** 담당자 권한이 있는 일반 계정으로 처음 등록하는 과정을 실제 제품에서 따라갔다. 도구·API 없이 등록·게시·실행·판정까지 된다. 걸린 점 가운데 문구와 안내를 고쳤다(편집 화면에 남은 ‘워크플로우’ 표기 네 곳, 내용 확인의 ‘P/T/J’ 문구, 사용 안내에 [처음 업무 절차 등록하기](../docs/legacy/07-team-quickstart.md#first-procedure-20261117)). [PR #148](https://github.com/knadalkim-a11y/team-agent-poc/pull/148)로 main에 넣는다. 사용자가 이 PR은 CI 없이 병합하라고 지시해(2026-11-17) GitHub CI 결과를 기다리지 않았다. [따라간 순서·고친 것·남긴 것](../evals/figma-product-parity-20261111.md#first-procedure-walkthrough-20261117).
 - **검증(②의 문구 수정):** 개발 환경에서 다시 빌드해 제품 브라우저 시험 16개 모듈 178개, Node 778개, 서비스·플랫폼·계약 묶음, 시험 ID 감사, 문서 점검이 통과했다. 이 변경의 GitHub CI 결과와 Windows에서의 시험은 확인하지 않았다(사용자 지시에 따른 예외). 사내 적용·사용자 확인은 미실행이다.
 - **사내 적용본(사용자 보고, 2026-11-17):** 사내에 배포된 것은 `d0f205874936`(main의 [PR #140](https://github.com/knadalkim-a11y/team-agent-poc/pull/140) 병합, 2026-11-16)이다. 그 뒤 main에 들어간 여덟 병합(#141~#148: 워크스페이스 2판 1~4단계, #142의 작업 지침·참고 문서 오류 수정, 등록 화면 문구)은 사내에 적용하지 않았다. 담당자 권한 판정은 `d0f2058`과 main이 같고, 그 판에서는 만들기 단추 이름이 ‘＋ 새 워크플로우’다.
 - **사용자가 밝힌 순서(2026-11-17):** ① 가운데를 흰색으로 바꾸고 관련 색을 맞춘다(4단계로 끝남). ② API 연동보다 먼저, 사람들이 이 시스템에서 자기 업무 플로우를 등록할 수 있게 한다. ③ 그 뒤에 API를 등록할 수 있게 한다. ④ ②에서 등록한 업무 플로우에 API를 맞춰 연계한다. ①②는 최대한 빠르게 진행하기를 원한다.
@@ -507,11 +507,11 @@
 
 ## 2026-11-16 · Confluence 기본 업무 가이드
 
-새 설치와 기존 설치에서 같은 [업무 가이드 및 서비스 설정](../docs/specs/shared-tools.md#confluence-starter)을 사용한다. 적용 전 업무 목록은 한 번 정리하고 과거 회차를 보존한다. 사내 서버의 접근·인증·실제 데이터 확인은 배포 환경에서 진행한다.
+새 설치와 기존 설치에서 같은 [업무 가이드 및 서비스 설정](../docs/legacy/shared-tools.md#confluence-starter)을 사용한다. 적용 전 업무 목록은 한 번 정리하고 과거 회차를 보존한다. 사내 서버의 접근·인증·실제 데이터 확인은 배포 환경에서 진행한다.
 
 ## 2026-11-13 · 워크 · 도구 API 명세 관리
 
-사용자가 공식 Figma의 API 명세 구조를 제품 구현 대상으로 지정했다. [지정 판과 대표 화면](../docs/mockups/ees-work/api-tools-20261113/README.md)에 Figma·브라우저 PNG와 동작 목업 v11을 고정했다. 구현 브랜치에서 API 명세 저장·가져오기, 작업 연결, HTTP 호출과 이력 조회를 구현했다. 개발용 HTTP 서버로 등록부터 실행까지 확인했다. [제품 화면 6개와 실측값](../evals/artifacts/api-tools-20261113/README.md)을 Figma와 함께 비교할 수 있다. 제품 대조 기준은 1920 × 1080 Figma 6개 상태이며, [서비스 연결과 실행 조건](../docs/specs/shared-tools.md#api-tools-v11)을 따른다. [제품 PR #138](https://github.com/knadalkim-a11y/team-agent-poc/pull/138)의 [첫 정식 제품 검증](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/43374926909)에서는 등록·업무 호출·도우미 제안 반영과 전체 Native 제품 검사가 통과했다. 지연된 화면 전환 뒤 기존 도구 상세가 이미 복원된 경우를 브라우저 시험에 반영했다. 최종 CI와 사내 인증·호출 확인은 별도로 기록한다.
+사용자가 공식 Figma의 API 명세 구조를 제품 구현 대상으로 지정했다. [지정 판과 대표 화면](../docs/mockups/ees-work/api-tools-20261113/README.md)에 Figma·브라우저 PNG와 동작 목업 v11을 고정했다. 구현 브랜치에서 API 명세 저장·가져오기, 작업 연결, HTTP 호출과 이력 조회를 구현했다. 개발용 HTTP 서버로 등록부터 실행까지 확인했다. [제품 화면 6개와 실측값](../evals/artifacts/api-tools-20261113/README.md)을 Figma와 함께 비교할 수 있다. 제품 대조 기준은 1920 × 1080 Figma 6개 상태이며, [서비스 연결과 실행 조건](../docs/legacy/shared-tools.md#api-tools-v11)을 따른다. [제품 PR #138](https://github.com/knadalkim-a11y/team-agent-poc/pull/138)의 [첫 정식 제품 검증](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/43374926909)에서는 등록·업무 호출·도우미 제안 반영과 전체 Native 제품 검사가 통과했다. 지연된 화면 전환 뒤 기존 도구 상세가 이미 복원된 경우를 브라우저 시험에 반영했다. 최종 CI와 사내 인증·호출 확인은 별도로 기록한다.
 
 ## 2026-11-11 · 공식 화면과 제품 시각 비교
 
@@ -528,7 +528,7 @@
 
 ## 2026-11-09 · Figma 기능 페이지 정리
 
-[00 기능 지도](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1288-2)와 [README의 네 헤더](../README.md#figma-active-pages)를 현재 설계의 진입점으로 사용한다. 공통 화면 틀, 업무 운영, 업무 절차 작성, 도구 페이지의 ID와 원본 헤더를 유지한다. [고정 점검기](https://github.com/knadalkim-a11y/team-agent-poc/blob/e71f51d75ccfac3fd0b0632b50e28b19120024ca/scripts/figma_check.js)는 각 헤더가 지정된 페이지에 있는지, 기능 지도가 네 헤더로 연결되는지 검사하며 이전 헤더를 가리키는 안내를 별도로 보고한다. 당시 판의 근거는 [업무 중심 화면 1판 기록](../docs/mockups/ees-work/work-centered-20261106/implementation-plan.md)에 있다.
+[00 기능 지도](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=1288-2)와 [README의 네 헤더](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#figma-active-pages)를 현재 설계의 진입점으로 사용한다. 공통 화면 틀, 업무 운영, 업무 절차 작성, 도구 페이지의 ID와 원본 헤더를 유지한다. [고정 점검기](https://github.com/knadalkim-a11y/team-agent-poc/blob/e71f51d75ccfac3fd0b0632b50e28b19120024ca/scripts/figma_check.js)는 각 헤더가 지정된 페이지에 있는지, 기능 지도가 네 헤더로 연결되는지 검사하며 이전 헤더를 가리키는 안내를 별도로 보고한다. 당시 판의 근거는 [업무 중심 화면 1판 기록](../docs/mockups/ees-work/work-centered-20261106/implementation-plan.md)에 있다.
 
 - **구조 개선:** 2026-11-10 사용자 요청으로 기능 페이지 안의 구조 개선안과 실행 계획을 세웠다. 페이지 4개는 그대로 두고, 페이지 맨 위에는 머리말과 세부 기능별 구역(Section)만 두며 머리말에 구역 색인을 둔다. 같은 날 사용자가 결정 다섯 가지를 모두 권장안으로 정했다.
   - 2026-11-11 0단계 기록과 1단계 ‘워크 · 도구’ 시범을 마쳤다. 화면 19개를 구역 5개로 묶고 머리말에 구역 색인을 넣었다(C167). 구역 여백이 겹치지 않도록 화면 14개를 140px 내렸다.
@@ -538,7 +538,7 @@
   - 네 기능 페이지 모두 노드 ID·화면 안 배치·인스턴스 연결·표본 화면 PNG가 바꾸기 전과 같다(업무 절차는 지운 노드 1개를 뺀 기준). [고정 점검기](https://github.com/knadalkim-a11y/team-agent-poc/blob/e71f51d75ccfac3fd0b0632b50e28b19120024ca/scripts/figma_check.js)는 네 페이지의 맨 위 요소와 색인을 검사하며, 기록 전과 후 모두 오류0·경고0이다.
   - 2단계 기록을 더하다 `evals/v4-ui-20260930.md`가 문서 점검의 1 MiB 한도를 넘었다. 1단계 커밋부터 이미 Windows 줄바꿈(CRLF) 기준으로는 넘어 있었다. 구조 개선 기록을 별도 파일로 옮기고, 문서 점검기가 CRLF 기준 크기를 보도록 고쳤다. [재발 기록](../evals/no-run-mode-20261102.md#doc-size-crlf-20261111).
   - 5단계: 70 작업실의 4판 검토안을 구역 하나로 묶고, 채택된 1판 검토안 5개를 91 ‘작업실 지난 시안과 검토’로 옮겼다(C171). 옮긴 화면은 내용이 같고, 91의 큰 좌표에서 생기는 0.01px 반올림 차이는 원래 자리로 되돌려 잰 진단으로 확인했다.
-  - 6단계: 구역 규칙을 고정했다(C172). 고정 점검은 네 기능 페이지 모두에서 구역 밖 요소와 색인에 없는 구역을 오류로 본다. [AGENTS](../AGENTS.md#design-mock-first)·[README](../README.md#figma-active-pages)·Figma 00 관리 규칙에 구조와 읽는 순서(README → 머리말 → 구역 하나 → 화면)를 적었다. 점검은 기록 전과 후 모두 오류0·경고0이다.
+  - 6단계: 구역 규칙을 고정했다(C172). 고정 점검은 네 기능 페이지 모두에서 구역 밖 요소와 색인에 없는 구역을 오류로 본다. [AGENTS](../AGENTS.md#design-mock-first)·[README](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#figma-active-pages)·Figma 00 관리 규칙에 구조와 읽는 순서(README → 머리말 → 구역 하나 → 화면)를 적었다. 점검은 기록 전과 후 모두 오류0·경고0이다.
   - 7단계: ‘워크 · 업무 절차’의 명세 카드 2개와 메모에서 결정 날짜·변경 기록 번호·PR·CI·지운 백업 번호·지난 구현 상태를 뺐다(C173). 원문은 먼저 [Git에 내보냈다](../evals/artifacts/figma-page-structure-20261110/step7-originals.json).
     - 사용자가 [분류 제안](../evals/artifacts/figma-page-structure-20261110/step7-proposal.json)의 세 묶음(A 계획 범위 29곳, B ‘지금 제품’ 열 머리글 3곳, C 같은 페이지의 다른 메모 10곳)을 모두 승인했다.
     - 바꾸지 않은 글 314개는 원문과 해시가 같다. 고정 점검은 기록 전과 후 모두 오류0·경고0이다.
@@ -608,7 +608,7 @@
 ## 2026-11-06 · 도구 작업 위치 유지와 분류
 
 - **기준·범위:** main `7a56cdbbcbf1`, 사용자 요청으로 도구 메뉴의 공장·시스템 선택을 복원하고 선택 범위와 공통 도구를 표시한다. 별도 업무절차 저장 PR #126 및 다른 메뉴 정리 작업은 포함하지 않는다.
-- **설계·구현:** Figma ‘워크 · 도구’ 2.2판 [T01](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=2017-76)·T02와 [ST-SCOPE](../docs/specs/shared-tools.md#tools-work-location-20261106)를 구현했다. 분류 저장·가져오기·기존 자료 보존·목록 건수·위치 전환 시 도구 메뉴 유지·미저장 편집 보존을 포함한다.
+- **설계·구현:** Figma ‘워크 · 도구’ 2.2판 [T01](https://www.figma.com/design/XK2wTos6sEuxSHhIj7cqg6?node-id=2017-76)·T02와 [ST-SCOPE](../docs/legacy/shared-tools.md#tools-work-location-20261106)를 구현했다. 분류 저장·가져오기·기존 자료 보존·목록 건수·위치 전환 시 도구 메뉴 유지·미저장 편집 보존을 포함한다.
 - **검증:** Node 작성/실행472개, Python 작성14개·실행21개·생애주기19개 통과. 실제 브라우저는 로컬 OS socket/ptrace 제한으로 제품 로드 전 기동 실패했으므로 시각 대조 완료로 표시하지 않는다. [증거와 최초 실패](../evals/tool-authoring-20261105.md#tools-work-location-20261106).
 - **다음 하나:** PR 최신 head의 전체 CI와 실제 제품 화면을 확인한다. 병합·사내 적용은 미실행이다.
 
@@ -650,7 +650,7 @@
 
 ## 2026-11-05 · 작성 도구의 업무절차 연결·실행 3페이즈
 
-- **기준·요청:** 사용자가 3페이즈 진행을 요청했다. #123·#124 병합 main `16cf557`에서 시작한다. 2페이즈 최종 CI487 필수39개·브라우저105개 성공과 실제3폭 대조 완료를 확인했다. [ST-P3 계약](../docs/specs/shared-tools.md#tools-redesign-v2-phase3-20261105)·[진행 근거](../evals/tool-authoring-20261105.md#phase3-evidence).
+- **기준·요청:** 사용자가 3페이즈 진행을 요청했다. #123·#124 병합 main `16cf557`에서 시작한다. 2페이즈 최종 CI487 필수39개·브라우저105개 성공과 실제3폭 대조 완료를 확인했다. [ST-P3 계약](../docs/legacy/shared-tools.md#tools-redesign-v2-phase3-20261105)·[진행 근거](../evals/tool-authoring-20261105.md#phase3-evidence).
 - **범위:** 도구→절차/단계/작업 선택→입력 연결→별도 저장·게시→공동 진행에서 실행→작업 전체 사람 판정. 기존 회차 고정·명시 버전 수락·개인 자격·불변 근거를 재사용한다.
 - **현재:** 서버·화면·검사를 병렬 구현해 통합했다. Figma T06A/T07/T08/T08A와 O15A/B/C·시작/예외 규칙의 고정 PNG11개를 보존한다. 작성 도구 목록을 행별 확정으로 바꾸지 않고 문서를 근거로 승인·조건부 승인·미승인을 선택한다. 최종 로컬 Node739/739·실제 Native 신규12/12·이전 프로그램 복원3개·시험 ID1734개 및 문서 점검을 통과했다.
 - **CI 후속:** [PR #125](https://github.com/knadalkim-a11y/team-agent-poc/pull/125)의 CI491은36성공·2실패·1취소·출하1정상생략이다. 실제 브라우저110/110·신규5/5와 Windows/Linux 플랫폼 검사가 통과했다. 정상 T06A/T07/O15A/B/C의1920·1366·360 화면15장과 unknown 화면을 직접 대조해 잘림·겹침 및 상태 문구 중복이 없음을 확인했다. 최초 실패·수정과 증거 해시는 [검증 기록](../evals/tool-authoring-20261105.md#phase3-evidence)에 보존한다.
@@ -669,7 +669,7 @@
 
 ## 2026-11-05 · 도구 재설계 2판 · 연결·시험·사용 설정 2페이즈
 
-- **요청·기준:** 사용자가 2페이즈 진행을 요청했다. 1페이즈 최종 `448f9aa`·[CI479 성공](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/41976283599)을 기준으로 같은 [PR #123](https://github.com/knadalkim-a11y/team-agent-poc/pull/123)에서 서버·화면·Native 검증을 병렬 구현한다. [ST-P2 계약](../docs/specs/shared-tools.md#tools-redesign-v2-phase2-20261105)·[사용 안내](../docs/03-openwebui-native-agent.md#tool-authoring-phase2-20261105).
+- **요청·기준:** 사용자가 2페이즈 진행을 요청했다. 1페이즈 최종 `448f9aa`·[CI479 성공](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/41976283599)을 기준으로 같은 [PR #123](https://github.com/knadalkim-a11y/team-agent-poc/pull/123)에서 서버·화면·Native 검증을 병렬 구현한다. [ST-P2 계약](../docs/legacy/shared-tools.md#tools-redesign-v2-phase2-20261105)·[사용 안내](../docs/legacy/03-openwebui-native-agent.md#tool-authoring-phase2-20261105).
 - **범위:** 연결 주소·현재 계정 토큰, 저장본 시험, 현재 사용 버전·그룹·근거·이력, 중지/재개. 수정본 저장은 사용본을 바꾸지 않으며 업무절차 연결·실행은 3페이즈다. 기존 Native 도구·계정·개인 설정·프로그램 복원을 보존한다.
 - **검증·현재:** 서버·화면·브라우저 검사를 통합했고 관련 Python 278통과/실제 frontend 필요 1생략, 복원 3개, Node 작성·실행 443개, 독립 리뷰 원재현 6개를 통과했다. 전체 설치·실제 브라우저는 최종 head의 필수 CI에서 확인한다. 1페이즈 최종 실제 브라우저·시각 대조와 2페이즈 완료 기준을 [같은 검증 기록](../evals/tool-authoring-20261105.md#phase2-evidence)에 구분해 보존한다. 2페이즈의 최종 CI/화면은 해당 코드 head에서 확인한다.
 - **CI 후속:** [CI480](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/41987460942)·[CI484](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/41990693577)의 최초 실패를 검증 기록에 보존했다. CI484는 35성공·3실패·1취소·출하1정상 생략이다. 전체 설치 worker의 실제 보호 context 누락과 360px 근거 높이 갱신을 수정했고, 실제 Native 자산64개·최종 작성 도구 Native19개·Node 작성311개를 통과했다. Native 동시 권한 변경도 기존 보호 장치로 직렬화해 보존한다. 수정 head의 전체 CI·실제 화면은 재확인 대상이다.
@@ -680,7 +680,7 @@
 
 ## 2026-11-05 · 도구 재설계 2판 · 작성·저장 1페이즈
 
-- **요청·기준:** 사용자가 확인한 병렬 지시문을 서브에이전트로 실행하도록 요청했다. main `8258318fe9e6f4766417148beb3ecb26b53534ed`, 공통 계약 `1b81452`에서 서버 `72b2524`·화면 `bcd9cb5`를 독립 worktree로 구현하고 `codex/tools-p1-integration`에 merge했다(제품 통합 `2b70693`). [기능 계약](../docs/specs/shared-tools.md#tools-redesign-v2-phase1-20261105)·[작성 안내](../docs/03-openwebui-native-agent.md#tool-authoring-phase1-20261105).
+- **요청·기준:** 사용자가 확인한 병렬 지시문을 서브에이전트로 실행하도록 요청했다. main `8258318fe9e6f4766417148beb3ecb26b53534ed`, 공통 계약 `1b81452`에서 서버 `72b2524`·화면 `bcd9cb5`를 독립 worktree로 구현하고 `codex/tools-p1-integration`에 merge했다(제품 통합 `2b70693`). [기능 계약](../docs/legacy/shared-tools.md#tools-redesign-v2-phase1-20261105)·[작성 안내](../docs/legacy/03-openwebui-native-agent.md#tool-authoring-phase1-20261105).
 - **범위:** 새 도구·Python 정적 검사·기존 코드 가져오기·입력/결과 정의·수정본 저장/재조회. 시험·사용 설정은 2페이즈, 업무절차 연결·실행은 3페이즈다. 기존 사용본과 자료를 보존한다. Figma 원본은 변경하지 않는다.
 - **구현·검증:** 로컬 구현·통합·독립 리뷰 보완을 마쳤다. Node TAP 653/653와 별도 assertion 스크립트 2개, 관련 Python 329개 통과·실제 과거 wheel/현재 frontend 자료가 필요한 7개 건너뜀. 시험 ID 감사·문서·구문·diff 통과. [최초 실패·보완·검증 범위](../evals/tool-authoring-20261105.md).
 - **디자인·검증 경계:** Figma 2판 5화면의 [고정 PNG·해시](../docs/mockups/ees-work/tools-phase1-20261105/metadata.json)를 보존했다. 로컬 Chromium은 OS socket/ptrace 제한으로 제품 로드 전에 실패했다. 실제 브라우저 왕복·시각 대조와 최종 원격 CI의 판정은 [PR #123 본문과 Checks](https://github.com/knadalkim-a11y/team-agent-poc/pull/123)를 최신 원본으로 삼는다. 사내 적용은 미실행이다.
@@ -766,7 +766,7 @@
 ## 2026-11-04 · 2단계 병합과 시스템 토큰 설명
 
 - **현재:** 사용자 요청으로 PR #117(꺼진 ‘실행’ 단추 모양, 시스템 공용 계정 결정)을 최종 head `7425f21`의 [CI446](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/41588611892) 39성공·PR 출하1생략과 Codex 리뷰 지적 없음을 확인한 뒤 main `93749cc10fc551748c018a06cc85318013d2970d`에 병합했다. 2단계 결정은 시스템마다 로그인 계정 하나를 담당자들이 함께 쓰고 그 계정의 도구 개인 설정에 시스템 토큰을 넣는 것이다. [결정과 감수할 점](../docs/mockups/ees-work/TASK.md#system-account-decision-20261103) · [2단계 기록](../evals/factory-unit-runs-20261103.md#system-account-check-20261103)
-- **변경(문서만):** 사용자 질문(“시스템 토큰이 뭔데”)과 요청에 따라 [사용 안내](../docs/07-team-quickstart.md#system-account-20261103)·ST-AUTH-5·AGENTS 5장에 시스템 토큰을 풀어 썼다. 그 시스템용으로 Jira·Confluence·GitHub에서 서비스마다 발급받은 토큰이고, 쓰는 서비스와 권한은 시스템마다 다를 수 있으며, 실행에는 실행한 계정의 토큰이 쓰인다.
+- **변경(문서만):** 사용자 질문(“시스템 토큰이 뭔데”)과 요청에 따라 [사용 안내](../docs/legacy/07-team-quickstart.md#system-account-20261103)·ST-AUTH-5·AGENTS 5장에 시스템 토큰을 풀어 썼다. 그 시스템용으로 Jira·Confluence·GitHub에서 서비스마다 발급받은 토큰이고, 쓰는 서비스와 권한은 시스템마다 다를 수 있으며, 실행에는 실행한 계정의 토큰이 쓰인다.
 - **검증:** 문서 점검·diff 검사 통과. `docs/**`가 EES delivery CI의 경로 조건에 들어 있어 PR #118의 CI로 전체 검사를 확인한다.
 - **미해결:** #117 병합 뒤 main CI447 1회차와 이 PR의 CI449 1회차가 브라우저 시험 준비 단계의 Chrome 지연으로 실패했고, 실패한 작업만 한 번 다시 실행해 모두 성공했다. 이전에도 있던 같은 유형이며 원인은 확인하지 못했다. 다시 나오면 준비 단계 재시도 보완을 정한다. [기록](../evals/factory-unit-runs-20261103.md#browser-startup-timeout-20261104)
 - **다음 하나:** 이 문서 PR의 검토·병합. 실제 시스템 계정과 서비스별 토큰의 발급·권한 범위, 사내 적용은 미확인이다.
@@ -815,7 +815,7 @@
 
 - **승인·기준:** 사용자의 “좋은거같아. 이대로 반영해줄래?”로 시안2 `aecff7a`의 [화면01~03](../docs/mockups/ees-work/TASK.md#navigation-panel-followup-20261102)을 구현 기준으로 고정했다. 로컬 구현·검수 뒤 push·PR·CI를 마지막에 진행하며 병합·사내 적용은 범위 밖이다.
 - **현재 변경:** 사이드바 폭/라벨 잘림, 모드 선택 배경 이동, 카테고리 높이/화살표, 범위 메뉴의 불투명 펼침, 오른쪽 패널의 동일한 슬라이드와 대화 공간 확보, 열기/닫기 a9175 아이콘을 제품 소스에 연결했다. 빠른 반전·초점·초안·동작 줄이기 계약을 유지한다.
-- **전역 도구:** 작업 위치 영역을 접고 접근 가능한 모든 기존 도구를 공용 도구와 함께 조회한다. 기존 계약의 소속 시스템·저장 구조·업무 절차의 시스템별 선택은 보존하며, 편집 권한과 담당자 조회는 열린 도구의 시스템을 따른다. 기존 방식 도구를 만들 때에만 담당 시스템을 명시적으로 고른다. [기능 계약](../docs/specs/shared-tools.md#shared-tools).
+- **전역 도구:** 작업 위치 영역을 접고 접근 가능한 모든 기존 도구를 공용 도구와 함께 조회한다. 기존 계약의 소속 시스템·저장 구조·업무 절차의 시스템별 선택은 보존하며, 편집 권한과 담당자 조회는 열린 도구의 시스템을 따른다. 기존 방식 도구를 만들 때에만 담당 시스템을 명시적으로 고른다. [기능 계약](../docs/legacy/shared-tools.md#shared-tools).
 - **로컬 검수:** 전체 Node665/665·frontend32/32·운영 계약52/52·공용 도구43/43·목업 빌드6/6 및 실제 패키지 Native14개 대상을 최종 통과했다. 첫 실패·수정·재검과 환경 경계는 아래 증거에 보존한다. 원격 PR·CI 결과는 이 변경의 PR에서 확인한다. Figma C3 `1443:137`을 2026-11-02 UTC에 읽어 시간·초점 계약을 확인했으며, 종전 페이드/16px/즉시 공간 변경은 사용자가 선택한2판으로 대체한다. [증거](../evals/navigation-motion-20261102.md#navigation-motion-product-20261102).
 - **게시 원본:** 로컬 HTTPS 인증 부재로 연결된 GitHub에서 동일한 Git blob/root tree를 게시했다. 승인 시안의 로컬 `aecff7a`는 원격 `39d4739`, 구현 `93154e2`는 원격 `24c2869`와 파일 내용이 같다. [전체 대응 기록](../evals/navigation-motion-20261102.md#원격-게시-원본-연결).
 - **첫 CI·후속:** [PR #114](https://github.com/knadalkim-a11y/team-agent-poc/pull/114)의 CI430은 Windows 줄바꿈으로 누적 v4 기록이1MiB를 넘어 문서 검사에 실패했다. 이번 탐색 관련 기록을 전용 증거 문서에 그대로 옮기고 기존 앵커를 보존한다. 제품 코드·검사 한계는 변경하지 않는다.
@@ -880,14 +880,14 @@
 - **현재:** 사용자가 배포 문서 [PR #110](https://github.com/knadalkim-a11y/team-agent-poc/pull/110)의 병합도 요청했다. 문서·실패 기록을 보완하고 최종 CI 확인 후 병합한다. 제품 코드는 바꾸지 않는다.
 - **현장 보고:** 재부팅 뒤 새 PowerShell 창에서 첫 `Status`가 `UnauthorizedAccess`로 차단됐다. 이번 시도의 Update·Upgrade·Stop·프로그램 교체는 미실행이며 Restore는 불필요하다. 현재 실행 정책 값·재시도·새 프로그램 적용 성공은 아직 미확인이고, 마지막 성공 보고는42f5ae5다. [원인 판단과 재발 방지](../evals/v4-ui-20260930.md#powershell-preflight-20261030).
 - **병합 전 CI 보완:** 최종 문서 head9b2df31의 CI410에서 Windows 재시도 시험이 실제1초 경과에 의존해 실패했다. 제어한 시계로 대기 전·만료 경계·재시도 횟수를 검사하도록 시험만 고치며 제품의 재시도 정책·호출 예산은 유지한다. [첫 실패와 검증](../evals/v4-ui-20260930.md#ci410-windows-retry-clock-20261030)을 보존하고 수정 head의 전체 CI를 확인한 뒤 병합한다.
-- **다음 하나:** PR #110 병합 뒤 정확한 새 main에서 프로그램 포함 CI/ZIP을 검증하고 새 고정 적용 블록을 같은 PR 본문에 제공한다. 기존6b1c256 블록은 병합 전 이력으로 보존하며 재실행하지 않는다. [새 터미널 준비](../docs/03-openwebui-native-agent.md#ees-new-powershell-window)를 현재 배포 안내에 연결했다.
+- **다음 하나:** PR #110 병합 뒤 정확한 새 main에서 프로그램 포함 CI/ZIP을 검증하고 새 고정 적용 블록을 같은 PR 본문에 제공한다. 기존6b1c256 블록은 병합 전 이력으로 보존하며 재실행하지 않는다. [새 터미널 준비](../docs/legacy/03-openwebui-native-agent.md#ees-new-powershell-window)를 현재 배포 안내에 연결했다.
 
 > 아래는 앞선 배포 준비·구현 당시 기록이다. Draft 유지·다음 작업 문구와 CI 성공은 각 당시 상태이며, 이번 병합이나 사내 적용 성공을 뜻하지 않는다.
 
 ## 2026-10-30 · PR #109 병합 · 운영32/작성12 사내 적용 준비
 
 - **병합:** 사용자의 “병합하고, 사내배포 스크립트까지 복붙가능하게 제공해줘” 요청에 따라 [PR #109](https://github.com/knadalkim-a11y/team-agent-poc/pull/109)를08:50 KST에 main `6b1c256ef44691ffec53cdcd7b65db329e11c4e1`으로 병합했다. 최종 head `3c5ba1d`의 [CI407](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40973385124)은39성공/PR 출하1정상생략이며 미해결 리뷰0이었다. 병합 main과 검증 head의 tree `63bec1690b08c9eb3c6a39196ba95f89fee4d19c`는 같다.
-- **배포 준비:** [main CI408](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40975832132)은 첫 실행40/40 성공했다. 새 프로그램 ZIP의 실제 바이트·clean 원본·32포함 파일·wheel RECORD·프런트엔드139입력/5,582출력을 strict 검증하고 [복사 실행·복구 블록](../docs/03-openwebui-native-agent.md#main-6b1c256-apply-prep-20261030)을 준비했다. 마지막 사내 보고 `42f5ae502b57be68aefa5d141f09259c8f6e9ee9`에서 기존 Update→Upgrade/명시적 Restore를 사용한다. 기존 관리 스크립트·업무 Python·Work/Confluence 도구 원본은 이 구간에서 바뀌지 않았으며 자료 이관·재등록·의존성 설치는 추가하지 않는다.
+- **배포 준비:** [main CI408](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40975832132)은 첫 실행40/40 성공했다. 새 프로그램 ZIP의 실제 바이트·clean 원본·32포함 파일·wheel RECORD·프런트엔드139입력/5,582출력을 strict 검증하고 [복사 실행·복구 블록](../docs/legacy/03-openwebui-native-agent.md#main-6b1c256-apply-prep-20261030)을 준비했다. 마지막 사내 보고 `42f5ae502b57be68aefa5d141f09259c8f6e9ee9`에서 기존 Update→Upgrade/명시적 Restore를 사용한다. 기존 관리 스크립트·업무 Python·Work/Confluence 도구 원본은 이 구간에서 바뀌지 않았으며 자료 이관·재등록·의존성 설치는 추가하지 않는다.
 - **다음 하나·현장:** 검증된 main ZIP과 복사 실행 블록으로 적용한 결과1줄·읽기 전용 화면/기존 자료 확인1줄을 받는다. 배포 기록 문서는 별도 Draft로 두어 적용 대상 main6b1c256을 유지한다. 이 준비를 사내 적용 성공으로 표시하지 않는다. 아래 Draft·미병합 문구는 작업 당시 이력이다.
 
 ## 2026-10-30 · 사유의 파란 바깥선 제거 · PR #109 후속
@@ -967,9 +967,9 @@
 - **제품 연결:** 실제 Job을 한 행으로 표시하고 기존 판정·실행 명령과 실제 도구/지침/입출력 기록을 연결한다. 실행 성공/실패를 승인/미승인으로 바꾸지 않는다. 다중 도구의 종합 판정·사유 자동 저장·첨부 연동은 새 기능으로 추가하지 않는다.
 - **확인된 범위:** 최종 PR head `018e7cc42b8d13e93d3e2789b4cf26f33ebe9e59`의 [CI381](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40604943707)은 첫 실행40개 작업 중39성공·PR 출하1정상 생략이며 실패/취소0이다. Native8모듈85/85(신규2시험 포함)·PNG247장 디코더 검사, Complete Native20단계·중앙 대화17단계가 통과했다. 새 단계 자동 진입과 명시적 전체 개요의 기존 A5 자산 검사도 각각 통과했다. main과 검증한 PR/합성 merge의 tree `3e8213adf92e7171963b71804a32ac5d5a11e55c`가 같다. 앞선1920/480 폭의 목업11개 부품 대조·12상태 넘침0과 초기SKIP·CI380 최초 실패는 [평가 기록](../evals/v4-ui-20260930.md#operations-stage26-product-20261028)에 보존한다.
 - **사내 설치 상태:** 사용자가 `result=ok / stage=complete / running=true / commit=42f5ae502b57`를 보고했다. 프로그램 적용·기동 성공 보고로 기록하며 이전924d919 보고와 적용 준비·실패 이력은 보존한다. 사내 PC·화면을 직접 확인한 결과가 아니며 이번 단계 화면의 실제 표시·기존 자료 보존은 아직 미확인이다. [문서 PR #104](https://github.com/knadalkim-a11y/team-agent-poc/pull/104).
-- **현재 화면 관측:** 사용자는 `배포 산출물 점검` 선택 뒤 `새로 시작`·`대상 공장 시스템 전체`가 보인다고 했다. 코드상 진행 건을 선택하지 않은 수시 업무의 시작 화면이며 이번 변경은 그 뒤의 단계 화면이다. 시작 화면은924d919와42f5ae5에서 동일하다. 배포·캐시 오류로 확정하지 않으며 시작 화면 미변경과 진입 안내 누락을 구분한다. [읽기 전용 진입 안내](../docs/03-openwebui-native-agent.md#operations-stage26-readonly-entry-20261028)·[관측과 코드 근거](../evals/v4-ui-20260930.md#main-42f5ae5-intranet-report-20261028).
+- **현재 화면 관측:** 사용자는 `배포 산출물 점검` 선택 뒤 `새로 시작`·`대상 공장 시스템 전체`가 보인다고 했다. 코드상 진행 건을 선택하지 않은 수시 업무의 시작 화면이며 이번 변경은 그 뒤의 단계 화면이다. 시작 화면은924d919와42f5ae5에서 동일하다. 배포·캐시 오류로 확정하지 않으며 시작 화면 미변경과 진입 안내 누락을 구분한다. [읽기 전용 진입 안내](../docs/legacy/03-openwebui-native-agent.md#operations-stage26-readonly-entry-20261028)·[관측과 코드 근거](../evals/v4-ui-20260930.md#main-42f5ae5-intranet-report-20261028).
 - **배포물 검증:** 같은 main의 [CI382](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40606766540)는 첫 실행40/40 성공했다. 새 프로그램 artifact12781047790의 실제 다운로드 크기155,277,967bytes·SHA256·내외 ZIP CRC·clean exact source_commit·32개 포함 파일·wheel/프런트엔드 원본을 기존 엄격 검증기로 확인했다. wheel SHA256은 실제 Native 시각 검증본과 같다. [메타·검증·블록 대조](../evals/artifacts/ci-delivery-20261016/main-42f5ae5-apply-prep.json).
-- **다음 하나:** 기존 진행 건을 읽기 전용으로 열어 실제 단계 화면과 기존 자료를 확인한다. 이미 성공한 [적용 블록](../docs/03-openwebui-native-agent.md#main-42f5ae5-apply-prep-20261028)은 다시 실행하지 않는다. 확인만을 위해 새 진행 건·작업 실행·판정 변경을 만들지 않으며, 기존 진행 건이 없으면 그 사실만 남긴다. 문서 PR #104는 Draft·미병합으로 유지하고 워크스페이스의 운영 워크플로우 작성 목업은 이 확인 다음 순서다.
+- **다음 하나:** 기존 진행 건을 읽기 전용으로 열어 실제 단계 화면과 기존 자료를 확인한다. 이미 성공한 [적용 블록](../docs/legacy/03-openwebui-native-agent.md#main-42f5ae5-apply-prep-20261028)은 다시 실행하지 않는다. 확인만을 위해 새 진행 건·작업 실행·판정 변경을 만들지 않으며, 기존 진행 건이 없으면 그 사실만 남긴다. 문서 PR #104는 Draft·미병합으로 유지하고 워크스페이스의 운영 워크플로우 작성 목업은 이 확인 다음 순서다.
 
 > 아래는25판 설계·보완 당시 기록이다. 당시 ‘제품 변경 없음’과 다음 작업 안내는 위의 새 구현·배포 요청으로 대체하며, 승인·실패·이전 검증 근거는 보존한다.
 
@@ -998,7 +998,7 @@
 ## 2026-10-26 · 사내 적용 사전 중단·설치 기준 정정
 
 - **사용자 보고:** `EES before commit=1c1efff7abe… valid=true running=true`. 최초924d919 블록은 과거2a4b82a 보고를 예상해 Update·Stop·백업·Apply 전에 중단했다. Status는 읽기 전용이며 **924d919 적용은 미실행**, 보고 당시 기존 프로그램은 유효·실행 중이다.
-- **정정·보호:** Git의 #101 병합 원본은 `1c1efff8abe19da3e6e8921859b52858fc6cacfb`이다. 사용자 타이핑7/8 차이를 확정하지 않고 [정정 블록](../docs/03-openwebui-native-agent.md#main-924d919-apply-prep-20261026)이 전체 SHA를 정확히 검사한다. 이미 받은 동일 ZIP은 크기/해시 재검증 뒤 재사용하며, 없을 때만 기존 다운로드를 진행한다. 1c1efff8→924d919 운영·Work 백엔드·저장·도구 코드는 동일하다.
+- **정정·보호:** Git의 #101 병합 원본은 `1c1efff8abe19da3e6e8921859b52858fc6cacfb`이다. 사용자 타이핑7/8 차이를 확정하지 않고 [정정 블록](../docs/legacy/03-openwebui-native-agent.md#main-924d919-apply-prep-20261026)이 전체 SHA를 정확히 검사한다. 이미 받은 동일 ZIP은 크기/해시 재검증 뒤 재사용하며, 없을 때만 기존 다운로드를 진행한다. 1c1efff8→924d919 운영·Work 백엔드·저장·도구 코드는 동일하다.
 - **다음 하나:** 정정 블록의 `result/stage/running/commit`1~2줄을 받는다. 다시 EES before면 출력의 commit 앞12자리만 확인하고 반복하지 않는다. Restore는 필요하지 않으며 문서 #104는 미병합으로 유지한다. [실패와 정정 근거](../evals/v4-ui-20260930.md#main-924d919-apply-evidence-20261026). 대상 main의 CI#345 성공과 문서 정정 head의 CI는 별개다.
 
 > 아래 최초 준비와2a4b82a 기준·미실행 표기는 정정 전 기록이다. 실패와 당시 판단을 보존한다.
@@ -1007,7 +1007,7 @@
 
 - **병합·승인:** 사용자 “병합하고 해” 승인으로 #103을 **2026-10-26 17:45:45 KST**, main `924d919333b8804ece2cf5322e14adc681ad6457`에 merge commit으로 병합했다. 최신 PR head afc4697의 [CI40290888003/#344](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40290888003)는39성공/PR 출하1정상 생략이었다. rebase·force-push·main 직접 push는 하지 않았다.
 - **main 검증:** [CI40294530820/#345](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40294530820) **첫 시도40/40 성공**, Native83/83·작성29/29·Complete Native·execution5/5·Windows 검증을 확인했다. 프로그램 ZIP 실제 크기·SHA256·내/외 CRC·기존 manifest/wheel 검사를 통과했다. [적용 근거](../evals/v4-ui-20260930.md#main-924d919-apply-evidence-20261026).
-- **사내 적용:** 사용자 실행용 [2,500자 이내 한 블록](../docs/03-openwebui-native-agent.md#main-924d919-apply-prep-20261026)을 준비했다. 마지막 설치 보고2a4b82a의 정상/미완료·정확SHA와 목표ZIP·HEAD/origin/main 보호를 유지한다. 운영·Work/Confluence 도구·업무 백엔드/저장 형식은2a4b82a와 동일하며 도구 재등록/자료 이관은 하지 않는다. 실제 사내 PC 실행·적용은 아직 **미실행**이다.
+- **사내 적용:** 사용자 실행용 [2,500자 이내 한 블록](../docs/legacy/03-openwebui-native-agent.md#main-924d919-apply-prep-20261026)을 준비했다. 마지막 설치 보고2a4b82a의 정상/미완료·정확SHA와 목표ZIP·HEAD/origin/main 보호를 유지한다. 운영·Work/Confluence 도구·업무 백엔드/저장 형식은2a4b82a와 동일하며 도구 재등록/자료 이관은 하지 않는다. 실제 사내 PC 실행·적용은 아직 **미실행**이다.
 - **다음 하나:** 사용자가 블록을 실행하고 기존 `result/stage/running/commit`1~2줄을 전달한다. 실패면 반복하지 않고 보존된 단계/상태로 판단한다. 새 문서 PR을 먼저 병합해 main을 바꾸지 않으며, 실제 적용 성공이나 도구 설정 완료는 사용자 결과를 받은 범위에서만 기록한다.
 
 > 아래 #103 미병합·“병합은 사용자”와 과거 적용 대기는 이번 승인 전 기록이다. 현재 병합/적용 상태는 위 절을 따르며 모든 과거 기록을 보존한다.
@@ -1045,7 +1045,7 @@
 
 - **현재 원본:** #101까지 main `1c1efff8abe19da3e6e8921859b52858fc6cacfb`에 병합됐다. main [CI 39694472521 / #326](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/39694472521) 첫 시도 40개 작업 성공·native-compose 81 PASS와 프로그램 ZIP을 확인했다. 준비 착수 시 열린 PR은 0개였다. 아래 #101 재검토·병합 대기는 당시 상태다.
 - **사내 적용·최초 시도:** 2026-10-22 사용자가 Claude 검토 후 실행했고 `EES before commit=2a4b82a5f482… valid=true running=true`로 중단됐다고 보고했다. 접두어는 #96 병합 main `2a4b82a5f482b6b1677b40cad171589c71bae13f`와 일치한다. 최초 준비의 d4f1806 기준이 실제보다 오래돼 Update·Stop·Apply **전**에 차단됐다. 1c1efff 적용·새 기동·설정 변경은 **미실행**이며 보고 당시 기존 프로그램은 유효·실행 중이다. 실제 PC 파일·DB를 직접 확인한 것은 아니다.
-- **다음 하나:** [설치 기준을 실제 2a4b82a로 정정한 한 블록](../docs/03-openwebui-native-agent.md#main-1c1efff-apply-prep-20261022)을 사용하고 기존 `result/stage/running/commit` 1~2줄로 적용 결과를 받는다. 목표 ZIP·해시·정상/미완료 설치 검사·정확한 SHA 비교는 유지한다. 남은 main 변경은 #100·#101이며 운영/업무 Python 코드는 동일하다. [최초 중단과 근거](../evals/v4-ui-20260930.md#main-1c1efff-apply-evidence-20261022). 이 문서 PR 병합과 에이전트의 사내 실행·도구 변경은 하지 않는다.
+- **다음 하나:** [설치 기준을 실제 2a4b82a로 정정한 한 블록](../docs/legacy/03-openwebui-native-agent.md#main-1c1efff-apply-prep-20261022)을 사용하고 기존 `result/stage/running/commit` 1~2줄로 적용 결과를 받는다. 목표 ZIP·해시·정상/미완료 설치 검사·정확한 SHA 비교는 유지한다. 남은 main 변경은 #100·#101이며 운영/업무 Python 코드는 동일하다. [최초 중단과 근거](../evals/v4-ui-20260930.md#main-1c1efff-apply-evidence-20261022). 이 문서 PR 병합과 에이전트의 사내 실행·도구 변경은 하지 않는다.
 
 ## 2026-10-21 · PR #101 C61 동시 편집 안내
 
@@ -1087,7 +1087,7 @@
 ## 2026-10-20 · #96 최신 main 통합·최종 병합 검증
 
 - **완료한 선행 조건:** #95·#94에 이어 main 시험 신뢰성 보완 [#99](https://github.com/knadalkim-a11y/team-agent-poc/pull/99)를 main `b1cee7d1a678891caff7c332c9a7fd5595628ddd`로 병합했다. 이 main의 [push CI39345522634](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/39345522634) 첫 시도40개 성공과 [Agent Pack ZIP12232065133](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/39345522634/artifacts/12232065133), 1,200,576 bytes 확인 뒤 #96 통합을 시작했다. 시험·문서 변경인 #99의 산출물은 Agent Pack ZIP이며 새 프로그램 ZIP으로 표시하지 않는다. [#94 최초 실패·#99 보완 완료](../evals/v4-ui-20260930.md#main-native-reliability-20261020)는 보존한다.
-- **현재 범위:** #96 head `9de04fb42120ca99dff7b17065b4d14faf47078b`에 위 main을 merge commit으로 통합 중이다. 양쪽 기록·시험과 main의 작성 머리 구조를 유지하며 #96의 `도구 · 공용`·시스템 이름 숨김을 결합한다. README는 [기능 명세](../docs/specs/shared-tools.md)를 현재 진입점으로 연결한다. 기존 ST-OPEN-3/4/5/6/8/9 결정 필요 항목은 다루지 않는다. [이번 통합·검증](../evals/v4-ui-20260930.md#pr96-merge-validation-20261020).
+- **현재 범위:** #96 head `9de04fb42120ca99dff7b17065b4d14faf47078b`에 위 main을 merge commit으로 통합 중이다. 양쪽 기록·시험과 main의 작성 머리 구조를 유지하며 #96의 `도구 · 공용`·시스템 이름 숨김을 결합한다. README는 [기능 명세](../docs/legacy/shared-tools.md)를 현재 진입점으로 연결한다. 기존 ST-OPEN-3/4/5/6/8/9 결정 필요 항목은 다루지 않는다. [이번 통합·검증](../evals/v4-ui-20260930.md#pr96-merge-validation-20261020).
 - **통합 검사:** 충돌0, Node224PASS·strict Python209PASS/77SKIP(고정 Native 자료 미준비). 추가 실행 모듈명 오기1ERROR는 평가에 보존하고 정확한 모듈의35PASS/2SKIP로 확인했다. 시험 ID 감사1550개/오류0·전체 diff 통과. 실제 Native/Windows를 포함한 최종 head CI와 병합 main CI/ZIP은 순차 확인한다.
 - **다음 하나:** 충돌 해소·관련 시험·문서/diff·최종 head 전체 CI·PR 본문 검증을 마친 뒤 #96 Draft를 해제하고 merge commit으로 병합한다. 병합 main push CI 성공과 해당 배포 ZIP을 확인한다. 기존 head 성공을 이번 통합 검증으로 대신하지 않으며 새 실패는 원인 판단과 함께 보존한다.
 - **보존/범위:** main 직접 push·rebase·force-push·브랜치 삭제·사내 실행/적용·Figma 수정·#77/#79 착수는 하지 않는다. Figma 카드의 ‘미병합’ 표기는 Claude가 정리한다. 아래는 당시의 중단·Draft·병합 대기·실제 적용 이력이며 현재 진행 상태는 이 절을 따른다.
@@ -1126,7 +1126,7 @@
 ## 2026-10-17 · 기본 절차를 일반 업무 절차로 정정·개인 PC 적용
 
 - **기준:** 사용자가 병합한 #97을 받아 `feat/figma-parity-20261017`을 main `f7cfeee51a2b97aa61a1bbcd5b961232f6c3cd3e`로 fast-forward했다. #97은 설계 문서 변경이며 UI 구현 병합이 아니다. 기존 설치 변경·통합 전 stash·개인 데이터는 보존했다. #94/#95/#96의 미병합 변경은 가져오지 않았다.
-- **범위:** 사용자 정정에 따라 별도 기본 제공 목록·보기 전용 흐름을 제거했다. 배포 산출물 점검·신규 공장 횡전개·일일 시스템 점검은 업무 절차의 일반 초안이며 직접 편집한다. 시스템 담당자의 최초 절차 진입 POST에서 한 번 등록하고 기존 이름·수정·삭제를 보존한다. Figma 목록·편집·복사·새 절차 배경·설명도 수정했다. [현재 계약과 Figma](../docs/mockups/ees-work/TASK.md#initial-procedures-20261017), [사용 안내](../docs/03-openwebui-native-agent.md#procedure-examples-20261006). 이전 전체 조사·첫 적용 증거는 [기존 대조표](../docs/mockups/ees-work/TASK.md#figma-parity-20261017)에 보존한다.
+- **범위:** 사용자 정정에 따라 별도 기본 제공 목록·보기 전용 흐름을 제거했다. 배포 산출물 점검·신규 공장 횡전개·일일 시스템 점검은 업무 절차의 일반 초안이며 직접 편집한다. 시스템 담당자의 최초 절차 진입 POST에서 한 번 등록하고 기존 이름·수정·삭제를 보존한다. Figma 목록·편집·복사·새 절차 배경·설명도 수정했다. [현재 계약과 Figma](../docs/mockups/ees-work/TASK.md#initial-procedures-20261017), [사용 안내](../docs/legacy/03-openwebui-native-agent.md#procedure-examples-20261006). 이전 전체 조사·첫 적용 증거는 [기존 대조표](../docs/mockups/ees-work/TASK.md#figma-parity-20261017)에 보존한다.
 - **검증/실행:** UI 291·백엔드 69·HTTP 10·패키지 브라우저 4 PASS, 프런트엔드 소스 26 PASS/Windows symlink 1 SKIP. `0.11.3+ees.14` wheel(`2fe52157…`)로 localhost:8080을 재시작했다. 실제 관리자 로그인·일반 목록 4개(기존 1+초기 3)·편집·새로고침 중복 없음·기존 레코드/키 보존·브라우저 오류 0을 확인했다. 설치 파일 6,011개와 wheel 바이트, 현재 프런트엔드/백엔드 원본과 빌드를 대조했다. [실패·재검증·산출물 기록](../evals/v4-ui-20260930.md#initial-procedures-20261017).
 - **미완료:** 전체 화면 일치나 전체 CI 통과 상태가 아니다. AI 도우미·스킬·참고 문서는 실제 화면이 전체 페이지로 열려 Figma의 가운데 대화/오른쪽 편집 구조와 다르다. C44 자동 질문·항목별 기록/되돌리기·패널 변경의 대화 기록, 목록 행의 메뉴, 요약 카드의 제자리 편집도 남았다. 옛 시작 안내를 전제로 한 전체 도움말 Native 시험도 현행 흐름으로 전환해야 한다. Figma에 화면이 없는 대화 기록·빠른 문장·공장/접근 범위는 기존 기능을 보존한다. 실제 모델·사내 연동은 미검증이다.
 - **다음 개발 하나:** Native 자산 화면의 대화 보존과 오른쪽 편집 전환을 공통으로 구현한다. 사용자가 직접 만들 `EES Workflow 셋업`은 대신 생성하거나 게시하지 않는다. 전체 Figma 일치나 PR 병합 준비가 끝났다고 판단하지 않는다.
@@ -1134,7 +1134,7 @@
 ## 2026-10-17 · 개인 Windows 개발 환경 설치·실행
 
 - **원본:** 최신 main `0f4c905ea6cb277b0704af32c40dd198fab3f959`와 [CI38858836722 성공](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38858836722)을 확인했다. #94 성능/권한, #95 CI, #96 공용 도구 후속, #97 설계 문서는 열린 Draft이며 가져오거나 병합하지 않았다. 별도 로컬 브랜치 `chore/windows-local-setup-20261017`의 미커밋 변경이다.
-- **개인 PC:** 사용자 폴더 `source/repos/team-agent-poc`에 새 clone, Python3.11.13 `.venv`, 전용 Node22.16.0/npm10.9.2를 준비했다. 먼저 검증한 main CI wheel로 실행한 뒤 로컬 Windows 빌드·적용·재기동까지 확인했다. 현재 앱은 `0.11.3+ees.14`, main 기반에 Windows 빌드 보완이 있는 dirty 개발본이다. [설치·명령·저장 위치](../docs/01-openwebui-install.md#personal-windows-development).
+- **개인 PC:** 사용자 폴더 `source/repos/team-agent-poc`에 새 clone, Python3.11.13 `.venv`, 전용 Node22.16.0/npm10.9.2를 준비했다. 먼저 검증한 main CI wheel로 실행한 뒤 로컬 Windows 빌드·적용·재기동까지 확인했다. 현재 앱은 `0.11.3+ees.14`, main 기반에 Windows 빌드 보완이 있는 dirty 개발본이다. [설치·명령·저장 위치](../docs/legacy/01-openwebui-install.md#personal-windows-development).
 - **검증:** 실제 Chrome의 새 관리자 가입/로그인, 업무/워크스페이스, 빈 절차 생성·단계 추가·초안 r2 저장/새로고침, 정상 Stop, 로컬 wheel 적용 후 재로그인·r2 보존, 공용 도구 목록 통과. 업무 API3개200·미인증401·연결 모델0·브라우저 오류0. 설치 파일6,011개와 wheel 바이트를 대조했다. [최초 실패·검사·해시·미확인](../evals/v4-ui-20260930.md#personal-windows-20261017).
 - **경계:** localhost 전용, 새 개인 데이터/키/테스트 계정만 사용했다. 사내 설치·DB·PAT·키·Figma는 변경하지 않았다. 실제 모델 대화·Confluence/Jira/EMS 연동·실사용 권한 격리는 미검증이다. 아래 사내 적용 기록은 그대로 보존한다.
 - **다음 개발 하나:** 환경 준비 결과를 기준으로 별도 작업트리에서 #96의 부분 결과 확정·공용 찾기 후속을 현재 main과 대조하고 로컬 검증 범위를 정한다. 이번 설치 작업에서 착수·병합하지 않았다.
@@ -1169,7 +1169,7 @@
 
 - **현재 지시:** [#96 Claude 재검토](https://github.com/knadalkim-a11y/team-agent-poc/pull/96#pullrequestreview-5544185853)(head `6748300`)와 Figma C51의 작은 수정만 같은 Draft #96에서 마무리한다. 버전 문구 조사와 공용 찾기의 중복 완결성 줄을 고치고, 장애 중 관리 ST-ADMIN-8 · 부분 결과 인자 전달 · 자동 회차와 집계 규칙 · 상태 조회 비용 · 시범 중간 측정을 문서에 반영한다. 기존 관리 코드는 그대로이며 화면 다듬기는 이후 기능별 UI/UX 개선에서 다룬다.
 - **#93 병합 경계:** 최초 후속 요청은 같은 PR #93의 **Draft 유지·PR 병합 금지**였다. 작업 도중 다른 세션이 원격 head `06a92e4`의 #93을 2026-10-16 15:01:03 KST에 merge commit `0f4c905ea6cb277b0704af32c40dd198fab3f959`로 병합했음을 확인했다. 이 세션은 PR을 병합하지 않았다. 명세 후속은 [Draft #96](https://github.com/knadalkim-a11y/team-agent-poc/pull/96)에 게시했으며, 이미 병합된 #93에는 같은 PR 갱신이 불가능해 승인된 GitHub 반영·Draft·CI·Claude 재검토를 #96에서 이어간다. 아래 #91 → #93 병합 승인은 당시 기록으로 보존한다.
-- **원본/통합:** `ccr-5c97dda0-jb5rxv`의 `2e737ac`을 #93의 `06a92e4`에 두 부모 원격 merge commit `1aaebd44d94672c59254ae927e5a56ee23b19b4e`(같은 tree의 로컬 검증본 `631f15d`)로 합쳤다. rebase·force-push 없이 CHANGELOG 양쪽 항목을 보존했다. [기능 명세](../docs/specs/shared-tools.md), B10-1 `1369:732`·B10-2 `1368:724`·B10-5 `1372:741`와 공통-3 S1 `944:1036`을 먼저 읽고 구현한다. 조건·권한·저장/반영 시점은 명세, 배치·문구·상태 표현은 카드가 기준이다.
+- **원본/통합:** `ccr-5c97dda0-jb5rxv`의 `2e737ac`을 #93의 `06a92e4`에 두 부모 원격 merge commit `1aaebd44d94672c59254ae927e5a56ee23b19b4e`(같은 tree의 로컬 검증본 `631f15d`)로 합쳤다. rebase·force-push 없이 CHANGELOG 양쪽 항목을 보존했다. [기능 명세](../docs/legacy/shared-tools.md), B10-1 `1369:732`·B10-2 `1368:724`·B10-5 `1372:741`와 공통-3 S1 `944:1036`을 먼저 읽고 구현한다. 조건·권한·저장/반영 시점은 명세, 배치·문구·상태 표현은 카드가 기준이다.
 - **범위:** 카드의 ‘다름’, 공용 읽기 재조회, 그룹 밖 실행 단추 숨김, 실행 중/멈추지 않은 자동 회차의 버전 교체 단추 숨김, 서버·화면 문구 원본 통합을 반영한다. 사람이 확정한 부분 결과의 다음 작업·회차 종료와 공용 찾기 0건/0개 선택 완료를 구현하며, 확정 전 부분 결과 차단과 이전 방식 0개 완료 거부는 유지한다. 게시자의 PAT(ST-OPEN-4)는 바꾸지 않는다.
 - **검증/다음 작업:** C51 관련 로컬 UI103개 · Native 문구 일치1개를 통과했다. [이번 구현·최초 실패·C51 검증](../evals/v4-ui-20260930.md#shared-tools-spec-20261016)은 원본을 보존하며, 기록 커밋 이후 **최종 head CI·버전 바뀜/0건 2장 판정은 [#96 본문/Checks](https://github.com/knadalkim-a11y/team-agent-poc/pull/96/checks)가 원본**이다. 이전 head의 성공으로 대신하지 않는다. 다음은 같은 Draft #96의 최종 CI·2장 확인 뒤 댓글 하나로 Claude 재검토를 요청하는 것이다.
 - **금지/미확인:** main 직접 push·PR 병합·사내 실행/적용·Figma 수정·#77/#79 착수·사내 도구 삭제/재등록/덮어쓰기·TLS 검증 해제·공용 PAT를 하지 않는다. 사내 Confluence 설치 원본·주소·허용 공간·암호화·팀원 PAT와 실제 적용은 미확인이다.
@@ -1237,7 +1237,7 @@
 - **첫 CI와 보완:** [Draft PR #88](https://github.com/knadalkim-a11y/team-agent-poc/pull/88) 첫 head `b4f370b`의 [CI38515563587](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38515563587)에서 기준42cc756은 로딩1082프레임으로 같은 시험에 실패했고, 후보는23이동 구간2644감시 프레임에서 메뉴/패널 로딩0건이었다. Native-compose57개와 신규 이동/보존3개가 통과했으나 기존 비공개 근거 제거3개·전체 제품의 갱신 대기1개는 실패했다. 근거 조회 실패/의미상 접근 거부를 캐시 유지와 분리하고, 제품 시험은 알려진 진행 건 표시를 기다리도록 보완했다. 최초 실패와 수치는 [이번 평가](../evals/v4-ui-20260930.md#navigation-state-evidence-20261014)에 보존한다.
 - **추가 전 검증:** head `4470049977c464fcafc0b96638b0a2b3a0bccd44`의 [CI38518902180](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38518902180)은31success/정상 PR 조건부1skip이다. `f719f784`의 Chrome 준비 실패도 재검 통과했으며 [처음 실패·재검 근거](../evals/v4-ui-20260930.md#navigation-state-ci-handshake-20261014)는 보존한다. 이 결과를 아래 새 드롭다운의 검증 결과로 대신하지 않는다.
 - **사용자 추가 범위:** 같은 PR #88에 Figma 공통-1 A2 `832:8953`/C41의 칸 아래 드롭다운을 구현했다. 업무 공장·시스템과 워크스페이스 관리 시스템, 검색·선택 체크·권한 없음·키보드/포커스·내부 스크롤·화면 변경 닫기를 포함한다. 범위 변경 중 로딩0건과 입력 보존을 실제 Native 시험에 추가했으며 [이번 구현·검증 증거](../evals/v4-ui-20260930.md#scope-dropdown-evidence-20261014)에서 판정한다.
-- **Figma와 전달:** 2026-10-14부터 관리 `897:760`의 기능 지도 `1288:2`와 공통-1 페이지 `1284:3046`를 기준으로 찾는다. 기존 노드 ID와 과거 `832:131` 기록은 보존한다. [병합 뒤 적용 템플릿](../docs/03-openwebui-native-agent.md#source-phase2-route-cache-zip-20261014)은 브라우저 열기·최대15분 ZIP 대기·크기/해시 검사·기존 Upgrade를 한 블록으로 묶고 예상 설치 SHA를 `42cc756`으로 고정한다. 최종 main·ZIP 확정 전에는 실행할 수 없다.
+- **Figma와 전달:** 2026-10-14부터 관리 `897:760`의 기능 지도 `1288:2`와 공통-1 페이지 `1284:3046`를 기준으로 찾는다. 기존 노드 ID와 과거 `832:131` 기록은 보존한다. [병합 뒤 적용 템플릿](../docs/legacy/03-openwebui-native-agent.md#source-phase2-route-cache-zip-20261014)은 브라우저 열기·최대15분 ZIP 대기·크기/해시 검사·기존 Upgrade를 한 블록으로 묶고 예상 설치 SHA를 `42cc756`으로 고정한다. 최종 main·ZIP 확정 전에는 실행할 수 없다.
 - **A2 포함 검증:** head `fe936ba`의 [CI38526788935](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38526788935)는31성공/정상1skip이다. 세 드롭다운 실제 동작과 A2 화면 대조를 완료했고 범위 변경 감시1,171프레임·Native/대화 이동 감시2,646프레임에서 메뉴·패널 로딩0건이었다. 기준42cc756의 같은 시험은1,080프레임으로 기대한 실패였다. 최초 시험 입력/아이콘 가정 오류와 보정, 화면3장·원자료는 위 평가 기록에 보존한다. 이후 문서·증거 전용 최종 head의 CI는 PR Checks에서 별도로 확인한다.
 - **실제 목록의 추가 보완:** 앞 CI는 권한 없음 표시를 합성 응답으로만 확인했다. production API에는 해당 항목이 없어 A2 요청의 실제 경로가 빠졌음을 발견해 최소 선택 metadata를 별도 제공하도록 보완했다. 상세·설정·조회·명령 권한은 유지하고 factory-only 사용자의 다른 허용 시스템 전환도 공장 해제 후 권한으로 계산한다. workspace62개/Node92개가 통과했으며 제한 사용자·실제 권한 HTTP 응답을 쓰는 브라우저 시험으로 교체했다. 이전31성공을 새 보완의 CI로 대신하지 않는다.
 - **추가 직전 완료 확인:** #88의 실제 권한 목록 보완 head `ae788f4985a51914551aa75f5691d06625baf83e`의 [CI38531260469](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38531260469)와 별도 Work 도구 원본 갱신 #89 head `bdc8a4405a79e8befaccf3382b50a9dad59ef77b`의 [CI38530487433](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38530487433)가 completed/success임을 재확인했다. 두 PR은 미병합이며 이 결과를 아래 R11 추가의 CI로 사용하지 않는다.
@@ -1257,7 +1257,7 @@
 ## 2026-10-14 · 2-2 후속: Work 도구 원본 갱신
 
 - **사내 상태:** 사용자 확인 설치는 main `42cc7568eb8477013abcf0a042617dd9e3279db2`다. 새 절차 질문의 업무 도우미 사용 불가와 설정의 `blocked_existing`이 보고됐다. 등록본의 정확한 해시/버전은 미확인이다.
-- **수정:** main 기준 별도 PR에서 Git 이력의 제품 원본·고정 편집기 정렬본을 정확한 해시로 확인하고 알려진 이전 원본만 같은 ID로 바꾼다. 명시적 확인·예상 token·비공개 백업/복원으로 이름·소유자·읽기 권한·설정을 보존한다. 모르는 원본은 지원 형태와 다름으로 표시하며 쓰지 않는다. [사용 절차](../docs/03-openwebui-native-agent.md#work-tool-source-update-20261014).
+- **수정:** main 기준 별도 PR에서 Git 이력의 제품 원본·고정 편집기 정렬본을 정확한 해시로 확인하고 알려진 이전 원본만 같은 ID로 바꾼다. 명시적 확인·예상 token·비공개 백업/복원으로 이름·소유자·읽기 권한·설정을 보존한다. 모르는 원본은 지원 형태와 다름으로 표시하며 쓰지 않는다. [사용 절차](../docs/legacy/03-openwebui-native-agent.md#work-tool-source-update-20261014).
 - **검증:** 제품 수정 전에 main에10-02 원본과 정렬본을 등록한 두 시험이 `blocked_existing != update_available`로 실패함을 확인했다. 수정본의 실제 Native79개·기존 guard16개·UI Node69개가 통과했다. 갱신·도우미 available·직접 질문 Work 도구 연결, 설정 보존·복원·모르는 원본·권한·동시 변경·프로그램 교체를 포함한다. 배포/공통 요약80개 중77PASS/PowerShell3SKIP이며 Windows는 새 head CI로 판정한다. 최초 복원 실패와 독립 검토의 완료기록 저장 실패 보완은 [이번 평가](../evals/v4-ui-20260930.md#work-tool-update-evidence-20261014)에 보존한다. 최종 head CI 성공과 사내 해결은 구분한다.
 - **전달:** 성공 적용 뒤 출하 Work 도구 파일이 달라지면 설정 확인 안내를 추가했다. #88의 이동 상태/A2 드롭다운과 별도 검토하며 둘 다 병합한 뒤 예상 설치42cc756에서 한 번만 사내 적용하도록 안내한다. 원인별 전체 알림은2-3으로 남긴다.
 - **첫 CI 보완:** [Draft PR #89](https://github.com/knadalkim-a11y/team-agent-poc/pull/89)의 첫 CI는 Windows 출하 원본 줄바꿈/갱신 뒤 백업 판정과 기존 계정 전환의 단계 추가 대기로 실패했다. 제품 원본·fixture의 LF를 고정하고 미확인 출하 바이트는 쓰기 전에 막으며 영향12개 Native가 통과했다. 계정 화면 실패의 근본원인은 미확정이라 읽기 전용 클릭 진단만 추가해 새 head에서 재검한다. 최초 실패·재검 범위는 [같은 평가](../evals/v4-ui-20260930.md#work-tool-update-evidence-20261014)에 남기고 최종 판정은 [#89 Checks](https://github.com/knadalkim-a11y/team-agent-poc/pull/89/checks)에서 확인한다.
@@ -1272,7 +1272,7 @@
 - **승인과 원본:** 사용자가 #86 병합 및 #87 화면 수정3건의 최종 head CI 성공 후 순서대로 병합을 승인했다. #86 head `ac2ec0120adb6eb99da833f818977fc524eee112`의 CI 성공과 Claude 검토를 재확인해 main `f872fc9dfc7de10ca087935d6e64256296c95e7d`로 병합했다. #87은 같은 브랜치를 유지하고 base를 main으로 바꿨다. [최신 계약](../docs/mockups/ees-work/TASK.md#helper-chat-review-20261014).
 - **수정:** 도우미 답의 특별 라벨을 제거해 모든 답에 Native 모델명·모양을 사용한다. 기존 대화에는 입력창 바로 위 질문3개만, 빈 대화에는 전체 안내를 유지한다. 사용 불가 안내를 질문 바로 위 C36 아이콘·문장으로 옮기고 관리자 확인 요청 fallback을 적용했다. 전송·참고·작성 중 글/첨부·권한 경계는 보존한다.
 - **검증:** 고정 upstream에 최종 patch 적용과 전체 소스 SHA 일치를 확인했고 소스22개 검사를 통과했다. 실제 컴파일 UI의1366×768 높이120px 상한·응답 이름/모양 동일성·C36 위치/폭과 기존 전송/보존 조건을 기존 필수 브라우저 시험에 추가했다. 최신 빌드/실행 및 실패·미실행의 구분은 [이번 평가](../evals/v4-ui-20260930.md#helper-chat-review-evidence-20261014), 최종 head CI는 [#87 Checks](https://github.com/knadalkim-a11y/team-agent-poc/pull/87/checks)에서 판정한다.
-- **다음 작업 하나:** #87 최종 head CI 성공 후 병합하고 최종 main CI·프로그램 ZIP·바깥 SHA256을 확인해 [브라우저 ZIP 안내](../docs/03-openwebui-native-agent.md#source-phase2-local-zip-20261014) 하나를 확정한다. 현재 사내 설치 원본은 사용자 보고 `4e89341a4db453bab16fc91baa0af7884b92fef9`다. 결과는1~2줄·`menu_flash`/`helper_chat` 포함이며 실제 적용/모델 품질은 미확인이다. main 직접 push·사내 실행·Figma 수정·#77/#79는 수행하지 않는다.
+- **다음 작업 하나:** #87 최종 head CI 성공 후 병합하고 최종 main CI·프로그램 ZIP·바깥 SHA256을 확인해 [브라우저 ZIP 안내](../docs/legacy/03-openwebui-native-agent.md#source-phase2-local-zip-20261014) 하나를 확정한다. 현재 사내 설치 원본은 사용자 보고 `4e89341a4db453bab16fc91baa0af7884b92fef9`다. 결과는1~2줄·`menu_flash`/`helper_chat` 포함이며 실제 적용/모델 품질은 미확인이다. main 직접 push·사내 실행·Figma 수정·#77/#79는 수행하지 않는다.
 
 아래는 승인 전 단계의 당시 기록이다. Draft 유지·병합 보류는 위2026-10-14 승인으로 대체됐다.
 
@@ -1292,7 +1292,7 @@
 
 - **기준과 범위:** main `1c6ddaa04f05b2eea02bbf15155b8602f1e4a1a8`에서 `feat/source-frontend-phase1-20261013`을 시작했다. [#83 설계·착수 댓글](https://github.com/knadalkim-a11y/team-agent-poc/issues/83#issuecomment-6133363909)과 [8문항 설계안](../docs/mockups/ees-work/TASK.md#source-frontend-phase1-20261013)을 게시했다. 이번 구현은 고정 0.11.3 소스/CI 빌드·컴파일 후 바이트 패치 제거·초기 깜빡임/안내 문구·CI ZIP 전달/복구까지다. 2단계 화면 이전과 #77·#79는 미구현이며 설계 검토·확정 뒤 별도로 시작한다.
 - **사내 상태:** #83에서 사용자가 PR #82 병합본 적용 뒤 Native 화면 깜빡임과 새 절차 안내의 문제를 보고했다. 이는 사용자 관찰이며 모든 로그인·첨부·팀원 완료 항목의 수락 결과로 확대하지 않는다. 새 `.14`는 아직 사내 적용하지 않았다. 아래 10-12의 결과 대기/착수 보류는 당시 기록이고 현재 작업 허가는 이번 #83 요청을 따른다.
-- **검토 반영:** 사용자가 [#85 검토](https://github.com/knadalkim-a11y/team-agent-poc/pull/85#issuecomment-6134606371)의 보완과 최종 head CI 성공 후 병합을 승인했다. 화면 제품명은 `EES Workflow`로 표시하고 코드 식별자·경로·등록 자산·과거 기록은 유지한다. 새 절차 안내의 세 번째 질문을 `빈 절차로 시작하면 무엇부터 정하나요?`로 바꾸고, 토큰이 없으면 처음부터 [브라우저 ZIP 안내](../docs/03-openwebui-native-agent.md#source-frontend-local-zip-20261013)를 따른다. [#83 검토](https://github.com/knadalkim-a11y/team-agent-poc/issues/83#issuecomment-6134603956)의 네 가지 보완은 설계안에 반영하며 2단계 구현은 별도 지시를 기다린다.
+- **검토 반영:** 사용자가 [#85 검토](https://github.com/knadalkim-a11y/team-agent-poc/pull/85#issuecomment-6134606371)의 보완과 최종 head CI 성공 후 병합을 승인했다. 화면 제품명은 `EES Workflow`로 표시하고 코드 식별자·경로·등록 자산·과거 기록은 유지한다. 새 절차 안내의 세 번째 질문을 `빈 절차로 시작하면 무엇부터 정하나요?`로 바꾸고, 토큰이 없으면 처음부터 [브라우저 ZIP 안내](../docs/legacy/03-openwebui-native-agent.md#source-frontend-local-zip-20261013)를 따른다. [#83 검토](https://github.com/knadalkim-a11y/team-agent-poc/issues/83#issuecomment-6134603956)의 네 가지 보완은 설계안에 반영하며 2단계 구현은 별도 지시를 기다린다.
 - **검증:** 보완 전 head `101479e282f3a8305a908168839b611dea17f369`의 [CI38318606922](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38318606922)는27개 성공·main 전용1개 skip이었다. 표시명 변경 뒤 새 소스 빌드·실제 Native 표시/질문 입력은 통과했다. 보완 head4fa89ced CI는 Windows 설치 검사가 전체10분 제한에 걸려 미완료였고, 기존 실제 wheel1개를 양 OS 별도 필수 묶음으로 분리한다. 전체71개 설치/복구·검증식·10분 제한은 유지하며 새 head의 전체 CI를 판정한다. 최초 실패·로컬 결과·검증 한계는 [같은 기록](../evals/v4-ui-20260930.md#source-frontend-phase1-review-20261013)에 보존하고 최종 head와 병합 main CI는 [PR #85](https://github.com/knadalkim-a11y/team-agent-poc/pull/85)의 본문/Checks에서 확정한다.
 - **다음 작업 하나:** 최종 head CI 성공 후 승인된 PR #85를 병합하고, 병합 main CI 성공과 해당 프로그램 ZIP을 확인해 사용자가 사내 적용한다. 복사 블록은 각각2,500자 이하, 사용자 결과는1~2줄이다. 사내 적용·main 직접 push·Figma 수정은 하지 않는다. Native 초안 복원 유지·회차 대화 카드 우선 이전·제안 기록의 권한/호환성·처리/오류 표시를 반영한 [설계안 v2를 #83에 게시했으며](https://github.com/knadalkim-a11y/team-agent-poc/issues/83#issuecomment-6134977642) 2단계·#77·#79는 구현하지 않는다.
 
@@ -1303,7 +1303,7 @@
 - **현재 결정:** 사용자가 PR #82의 코드 보완을 승인했다. 문서를 병합 후 절차에 맞추고 최종 head CI 성공 후 병합한다. **적용 대상은 PR #82의 병합 SHA**이며, 해당 SHA의 main CI 성공을 확인한 뒤 [#78](https://github.com/knadalkim-a11y/team-agent-poc/issues/78)에 전체 40자리 SHA와 결과를 확정한다. f0148에는 긴 경로 보완이 없으므로 재실행 대상으로 사용하지 않는다.
 - **변경:** 임시 원본만 clone 부모의 고유 폴더로 분리하고 Windows 경로 예산을 사전 검사한다. 원본 바이트·로컬/링크 보호·기존 state_root ZIP/복구 계약을 유지하며 정리 실패는 최초 오류와 함께 남긴다. 설치/데이터/키/Windows 정책·기존 복사 블록은 변경하지 않는다.
 - **검증:** 코드head951e799의 [CI38213662729](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38213662729)는24개 성공/조건부1skip이다. Windows 정책0에서 기존290자 경로의 읽기 실패와 새241자 경로의 준비·정리 성공을 재현했고 정책 복원 뒤 전체 platform 검사도 통과했다. 관련 Linux76개 중74PASS/Windows 전용2skip과 [최초 실패·검증 한계](../evals/v4-ui-20260930.md#internal-pilot-trial-source-failure-20261012)를 함께 보존한다. 이후 문서만 고친 최종 head와 병합 SHA의 CI는 PR #82 및 #78에 구분해 기록한다.
-- **다음 작업 하나:** 사용자가 #78에서 확정한 병합 SHA와 [적용·복구 원문 블록](../docs/03-openwebui-native-agent.md#internal-pilot-20261012)으로 사내 재실행한다. 예상 설치 SHA는 `7670a1b8f43e122250e0b766bc86986a2abb34ee` 그대로다. 실제 적용·로그인·기존 대화와 [확인5개](../docs/03-openwebui-native-agent.md#internal-pilot-checks-20261012)는 미확인이다. 그 결과를 받을 때까지 후속 병합과 #78 PR2~4·#79·#77 착수는 보류한다.
+- **다음 작업 하나:** 사용자가 #78에서 확정한 병합 SHA와 [적용·복구 원문 블록](../docs/legacy/03-openwebui-native-agent.md#internal-pilot-20261012)으로 사내 재실행한다. 예상 설치 SHA는 `7670a1b8f43e122250e0b766bc86986a2abb34ee` 그대로다. 실제 적용·로그인·기존 대화와 [확인5개](../docs/legacy/03-openwebui-native-agent.md#internal-pilot-checks-20261012)는 미확인이다. 그 결과를 받을 때까지 후속 병합과 #78 PR2~4·#79·#77 착수는 보류한다.
 - **최초 Windows CI 보완:** 코드head5b21398의 platform 시험에서 무관한 worktree 보존 시험이 실제 CRLF를 LF로 잘못 기대해1실패했다. 실행 전/후 바이트 보존 비교로 고쳤고 Linux에서도 CRLF checkout을 명시해 같은 조건을 재검한다. Windows 정책0 핵심 검사는 전체 suite보다 먼저 실행해 결과를 독립적으로 얻으며 기존 전체 검사를 유지한다. 제품 코드·기존 블록은 직전 head와 같다.
 
 아래 두 절은 PR #82 검토 승인 전의 실패·판단 이력이다. 당시 f0148 고정·병합/재실행 보류는 위 결정으로 대체됐으며 현재 실행 지시가 아니다.
@@ -1318,7 +1318,7 @@
 ## 2026-10-12 · 실제 설치 SHA 확인과 적용 안내 정정
 
 - **사내 첫 결과:** 사용자가 기존 안내를 실행했고 예상 원본 불일치로 Update·Stop·Apply 전에 중단했다. 실제 설치 원본은 `7670a1b8f43e122250e0b766bc86986a2abb34ee`(PR #76), `valid=true / running=true`다. 프로그램 파일 검증·등록 프로세스 확인이며 웹 접속 health, 새 적용 성공, 로그인·기존 대화는 미확인이다.
-- **당시 작업:** 사용자 승인에 따라 [적용 블록](../docs/03-openwebui-native-agent.md#internal-pilot-20261012)의 예상 설치 SHA 한 줄만 정정해 Draft PR #82에서 검토·Windows 구문/길이 검사를 받았다. 처음에는 문서 수정·병합 보류 범위였고 이후 긴 경로 보완을 같은 PR에 포함했다. [사내 중단과 기존 main hover 실패 기록](../evals/v4-ui-20260930.md#internal-pilot-installed-sha-20261012)에 최초 결과와 확인 한계를 함께 보존한다.
+- **당시 작업:** 사용자 승인에 따라 [적용 블록](../docs/legacy/03-openwebui-native-agent.md#internal-pilot-20261012)의 예상 설치 SHA 한 줄만 정정해 Draft PR #82에서 검토·Windows 구문/길이 검사를 받았다. 처음에는 문서 수정·병합 보류 범위였고 이후 긴 경로 보완을 같은 PR에 포함했다. [사내 중단과 기존 main hover 실패 기록](../evals/v4-ui-20260930.md#internal-pilot-installed-sha-20261012)에 최초 결과와 확인 한계를 함께 보존한다.
 - **당시 대상:** PR #81 병합 SHA `f0148aa0de592df89ab841c7c9e82cd6ca268149`의 [main CI38193958368](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38193958368)는 25개 작업 모두 성공했다. 당시 이 SHA로 고정해 사용자가 실행했고 이후 긴 경로 오류가 발생했다. 현재 적용 대상은 위 PR #82 병합 SHA 확정 절차를 따른다.
 
 아래는 정정 전 준비 이력이다.
@@ -1326,9 +1326,9 @@
 ## 2026-10-12 · 첫 사내 적용 준비
 
 - **병합 완료:** [PR #80](https://github.com/knadalkim-a11y/team-agent-poc/pull/80)의 Q5는 Native 배경막·초점 제한 유지로 확정했다. 제품 변경 없이 결정을 기록했고 최종 head `7415dfd3851942343237acd594b486e19e0c4b87`의 [CI38189324021](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38189324021) 24 success/조건부1skip을 확인해 main `2f0e00c8a40beb72ed5aae39943ac2f3c7c43e89`로 병합했다. 최초 CI 실패와 Native39PASS는 [기존 기록](../evals/v4-ui-20260930.md#c18-review-focus-20261011)에 연결한다.
-- **현재 작업:** [PR #81](https://github.com/knadalkim-a11y/team-agent-poc/pull/81)의 준비1~5는 사용자 검토를 받았으며, 종료 실패 복구 블록(1,752자)·검토 근거 예시와 Windows 두 블록 구문/길이 검사를 보완했다. 최종 head CI 성공 시 병합 승인을 받았다. 위 최신 main의 새 브랜치에서 [#78 준비 항목1~5](https://github.com/knadalkim-a11y/team-agent-poc/issues/78#issuecomment-6115636532)를 Draft PR 하나로 제출한다. [착수 계획](https://github.com/knadalkim-a11y/team-agent-poc/issues/78#issuecomment-6115694225)에 따라 단일 적용·실패/DB복원 안내, 등록 Python 시간대 사전 검사, 실제3a51 ees.12 Windows 적용/Restore 검사와 [실제 업무 안내](../docs/07-team-quickstart.md#first-work-20261012)를 보완했다. 화면/Figma·Q5 동작은 변경하지 않았다.
+- **현재 작업:** [PR #81](https://github.com/knadalkim-a11y/team-agent-poc/pull/81)의 준비1~5는 사용자 검토를 받았으며, 종료 실패 복구 블록(1,752자)·검토 근거 예시와 Windows 두 블록 구문/길이 검사를 보완했다. 최종 head CI 성공 시 병합 승인을 받았다. 위 최신 main의 새 브랜치에서 [#78 준비 항목1~5](https://github.com/knadalkim-a11y/team-agent-poc/issues/78#issuecomment-6115636532)를 Draft PR 하나로 제출한다. [착수 계획](https://github.com/knadalkim-a11y/team-agent-poc/issues/78#issuecomment-6115694225)에 따라 단일 적용·실패/DB복원 안내, 등록 Python 시간대 사전 검사, 실제3a51 ees.12 Windows 적용/Restore 검사와 [실제 업무 안내](../docs/legacy/07-team-quickstart.md#first-work-20261012)를 보완했다. 화면/Figma·Q5 동작은 변경하지 않았다.
 - **검증과 경계:** [준비 검증·최초 실패·한계](../evals/v4-ui-20260930.md#internal-pilot-prep-20261012)에 로컬 결과를 보존한다. 최종 원격 HEAD/Windows CI는 이 준비 PR 본문/Checks에서 판정한다. 자동 검사 성공은 사내 적용·실제 인증/ACL·개인 PAT·모델 품질·팀원 사용성 확인을 대신하지 않는다.
-- **다음 작업 하나:** 준비 PR의 CI·검토·병합 후 사용자가 [한 번 적용 안내](../docs/03-openwebui-native-agent.md#internal-pilot-20261012)를 실행한다. 결과는 [5개 확인](../docs/03-openwebui-native-agent.md#internal-pilot-checks-20261012)을 한 줄로 받으며, 실제 적용 성공·기존 대화 유지·관리자 준비·**비관리 팀원1명의 실제 회차 완료**가 우선이다. 최종 병합 SHA와 main CI 결과는 [#78](https://github.com/knadalkim-a11y/team-agent-poc/issues/78)에 기록한다. 사내 실행 결과는 아직 미수신이다.
+- **다음 작업 하나:** 준비 PR의 CI·검토·병합 후 사용자가 [한 번 적용 안내](../docs/legacy/03-openwebui-native-agent.md#internal-pilot-20261012)를 실행한다. 결과는 [5개 확인](../docs/legacy/03-openwebui-native-agent.md#internal-pilot-checks-20261012)을 한 줄로 받으며, 실제 적용 성공·기존 대화 유지·관리자 준비·**비관리 팀원1명의 실제 회차 완료**가 우선이다. 최종 병합 SHA와 main CI 결과는 [#78](https://github.com/knadalkim-a11y/team-agent-poc/issues/78)에 기록한다. 사내 실행 결과는 아직 미수신이다.
 - **사내 설치 상태:** 마지막 보고는 10-01 복구 ees.12이며 정확한 설치 SHA는 미수신이다(3a51 추정). 준비 블록이 Status로 전체 SHA를 확인하고 예상 원본이 다르면 적용 전 중단한다. 09-10·10-01 `process_stop` 실패의 근본원인은 미확정이며 새 실패만 기존 기록/명시 복구 경로로 판단한다.
 - **미룬 작업:** #78 PR2~4·#79·#77은 착수하지 않는다. 사내 결과의 결함을 먼저 고치고 위 목표 완료 뒤 최신 main에서 PR2를 시작한다. 지침 변경 뒤 열린 회차를 정상 완료할 수 없는 문제는 #79 착수 계획에서 결정하며 이번 업무는 스킬·자동 실행·EES 요청을 쓰지 않는다. B6-1의 모든 대화 즉시 적용 문구는 확인되지 않으면 표시하지 않는다.
 
@@ -1414,7 +1414,7 @@
 - **원격 검사:** 첫 통합 head89d910e의 [run36954271808](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/36954271808)은 failure다. Native37개/완전 Native 두 게이트·Linux contracts/platform은 PASS이며 실제5artifact93파일의 digest·PNG/DOM/report를 확인했다. Linux services는 기능 PASS 뒤 고정 archive 숨김 파일 누락 문서15FAIL, Windows는 LF 고정 fixture·시간대 데이터·JS 주입·OS 경로/UTF-8 fixture 문제를 확인했다. 각각 최소 보완했으며 긴 ees.10/11/12 실제 설치·복구는 정확한 ID별 필수 묶음으로 나눈다. 첫 Windows platform의10분 취소·미완료를 성공으로 바꾸지 않는다. [첫 결과·원인/재현·수정](../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)을 보존한다. 이후 **최종 head의 완료 CI·배포 후보 식별/해시는 [PR 본문과 Checks](https://github.com/knadalkim-a11y/team-agent-poc/pull/73)**에서 관리하며 이전 실패와 구분한다.
 - **외부·정책 경계:** 실제 EES 기능/인증/상태·효과 조회 연결은 미제공이며 운영 요청은 사유를 표시해 차단한다. 결과 송부 채널·미승인 CR 처리·휴일 계산 정책도 미정이다. 계약/화면/저장/검토·합성 전송 검사는 구현했고 이를 사내 성공으로 표현하지 않는다. Native 개인 PAT·기반 모델·사용자 자료는 보존한다.
 - **잔여 검사 보완:** 두 번째 [run36956218460](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/36956218460)의 Windows 서비스·실제 복구3개와 완전 Native 두 게이트는 통과했다. Native 애니메이션 준비 전 관측 실패는 실제 pending→회전 진단으로 원인을 확인해11개 재검을 통과했다. Windows 시험 SQLite 종료 누수8개는 명시 close 뒤 영향8개 PASS이며, 작은 Node fixture의 지연 원인은 미확정으로 단계 진단을 추가했다. 긴 일반 설치58개·Native 예제5개를 누락 없이 필수 묶음으로 분리했다. [첫/두 번째 원격 실패·취소와 로컬 보완](../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)을 보존한다. **마지막 HEAD의 실제 Windows/전체 CI 완료 판정과 후보는 PR 본문/Checks에서 확인**하며, 앞선 실패·미실행을 성공으로 바꾸지 않는다.
-- **적용 준비:** [기존 설치 업데이트·새 설치·백업·프로그램/자료 복구 안내](../docs/03-openwebui-native-agent.md#integrated-work-install-20261002)를 갱신했다. 실제 ees.12→13 Apply 중단→명시 Resume→Restore12는 Linux 합성 설치에서 통과했다. 실제 사내 Windows 설치/등록 목록·사용자 수정 여부는 미확인이다. 자산 정리 도구는 미리보기/정확한 hash/사용자 변경 보호/백업/중복 방지/복구를 개발 데이터로 검증했으며 실제 삭제는 수행하지 않았다.
+- **적용 준비:** [기존 설치 업데이트·새 설치·백업·프로그램/자료 복구 안내](../docs/legacy/03-openwebui-native-agent.md#integrated-work-install-20261002)를 갱신했다. 실제 ees.12→13 Apply 중단→명시 Resume→Restore12는 Linux 합성 설치에서 통과했다. 실제 사내 Windows 설치/등록 목록·사용자 수정 여부는 미확인이다. 자산 정리 도구는 미리보기/정확한 hash/사용자 변경 보호/백업/중복 방지/복구를 개발 데이터로 검증했으며 실제 삭제는 수행하지 않았다.
 - **변경 금지 경계:** main 직접 push·PR 병합·Draft 해제·실제 사내 배포·실제 사용자 자산 삭제·운영 변경 요청·Figma 원본 수정은 수행하지 않는다. 별개 PR #72의 완료된 사용자 복구도 반복하지 않았다.
 - **최근 원격 확인:** 세 번째 [run36957905733](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/36957905733)에서 양 OS16개 서비스/계약/플랫폼/설치/복구 job과 완전 Native 두 gate·계정/업무/compose가 통과했다. Native 실행1건의 화면 진입 전 Chrome 초기 응답 timeout은 실패로 보존한다. 기존15초 내 준비 확인·첫 실패 진단 보완 후 helper6개/영향 Native5개가 로컬 통과했고 실제 Chrome 지연 원인은 미확정이다. [이력·보완·후보 동일성](../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)과 마지막 HEAD의 PR Checks를 구분한다.
 - **네 번째 CI와 후속 보완:** [run36958974158](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/36958974158)은 Native4묶음42PASS·플랫폼16묶음 중15success였으나 완전 제품 Chrome 첫 응답 timeout과 Windows 자연 종료 관측2ERROR로 failure다. 실제 제품 수집기에 누락된 첫/종료 진단 보존을 보완했다. Windows 제품은 신원 미확인 프로세스에 신호 없이 차단했고 실제 Win32 원인은 미확정이다. 원래 시간·보호 조건을 유지하며 시험 소유 child의 자연 종료 관측을 보완하고 최종 CI에서 검증한다. [실패·원본 파일·보완·재검](../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)을 보존한다.
@@ -1473,18 +1473,18 @@
 - **접속·스트리밍:** 09-14 수신 소실은 CPython accept 오류→listener 종료 경로와 일치함. 임시 복구 이후 자식 Proactor 보호를 사내 적용하고 기동 health를 확인했으나 유휴 이후 안정성은 미확인. 최초 단절 주체는 미확정이고 제한된 System 이벤트 0건으로 모든 전원·세션 원인을 배제하지 않음. 과거 Selector 준비본은 미적용. [검증·남은 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#accept64-guard-20260914).
 - **연동과 팀 공개:** 최신 일반 출력·페이지 이동·부분 실패/빈 결과·개인 권한/비밀 보호는 다음 관련 사용·변경 또는 공개 시점에 확인함. Confluence 검색 범위/시각·본문 근거·C07 개별 오류·Skill 로딩은 일반 조회 성공으로 통과 처리하지 않음. 초기 카드 디자인/키보드 검사는 제거 작업의 남은 게이트가 아님. [시점과 공개 기준](../evals/scenarios.md#validation-timing).
 - **정책·격리·사용성:** 팀원 로그인 화면 접속과 자산 Public 설정 보고는 있으나 전송 보호·I01~I05·비개발자 실제 업무/공유 확인은 미완료. 합성 Knowledge POC-POL-001 v0.1과 공통 정책 v0.2를 구분하고 기존 PASS를 미확인 시험으로 확대하지 않음. 초기 EES Memory·Chat History·위험 실행 기능 OFF를 유지함. 운영 DB 직접 연결·자격증명·범용 SQL·Shell·쓰기를 제공하지 않으며 S06은 승인된 DB 중계 기능을 도입할 때만 실행함.
-- **운영 연동:** EMS/APC/FDC 시연은 합성 자료임. 공유 DB의 실제 의미/권한·스키마는 미조사이고 실제 발행은 미구현. 설비 조회는 운영 설계에서 독립 Tool로 관리하되 이번 시연은 기존 단일 등록 항목을 유지하는 합의임. [관계 발견](../docs/03-openwebui-native-agent.md#shared-db-relations), [발행 경계](../docs/03-openwebui-native-agent.md#legacy-ui-design).
+- **운영 연동:** EMS/APC/FDC 시연은 합성 자료임. 공유 DB의 실제 의미/권한·스키마는 미조사이고 실제 발행은 미구현. 설비 조회는 운영 설계에서 독립 Tool로 관리하되 이번 시연은 기존 단일 등록 항목을 유지하는 합의임. [관계 발견](../docs/legacy/03-openwebui-native-agent.md#shared-db-relations), [발행 경계](../docs/legacy/03-openwebui-native-agent.md#legacy-ui-design).
 
 <a id="delivery-plan"></a>
 
 ## 실행 계획
 
-현재 순서와 완료 게이트는 [통합 구현 계약](../docs/mockups/ees-work/TASK.md#integrated-work-20261002)을 따른다. 목표는 2026-11-30에 [다섯 가지](../README.md#프로젝트-목표)로 다시 정했다. 아래 첫 표는 그날 문서와 코드를 읽어 적은 위치이며 구현 순서나 실행 승인이 아니다.
+현재 순서와 완료 게이트는 [통합 구현 계약](../docs/mockups/ees-work/TASK.md#integrated-work-20261002)을 따른다. 목표는 2026-11-30에 [다섯 가지](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#프로젝트-목표)로 다시 정했다. 아래 첫 표는 그날 문서와 코드를 읽어 적은 위치이며 구현 순서나 실행 승인이 아니다.
 
 | 목표 | 현재 위치(2026-11-30, main `a95b75e`) | 남은 것 |
 |---|---|---|
 | 1. 워크플로우 등록·관리 | 구현이 있다. 단계·작업 편집, 초안 저장, 게시(바뀌지 않는 버전)와 게시 내림. 최근 변경은 목업 23번 3판 | 사내는 main `62d58c2`가 마지막 보고이고 그 뒤 커밋의 적용 결과를 받지 못함 |
-| 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 작업의 입력·결과 연결, 실행 때 호출](../docs/specs/shared-tools.md#api-tools-v11). 기본 콘텐츠는 Confluence 읽기 API 둘 | 실제 사내 업무 API(EMS/APC/FDC 등)에 연결해 확인한 기록이 없음 |
+| 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 작업의 입력·결과 연결, 실행 때 호출](../docs/legacy/shared-tools.md#api-tools-v11). 기본 콘텐츠는 Confluence 읽기 API 둘 | 실제 사내 업무 API(EMS/APC/FDC 등)에 연결해 확인한 기록이 없음 |
 | 3. 워크플로우를 API로 제공 | 없다. `/api/ees-work/*`는 로그인한 사용자의 화면용이고, 대화의 AI가 쓰는 조회·입력 제안 도구만 있다 | 정할 것 넷(권한, 사람 확인 단계, 보여 줄 범위, 제공 방식) → 설계 |
 | 4. 사람이 직접 실행하며 확인 | 구현이 있다. 게시 전 [시험해 보기](../docs/mockups/ees-work/TASK.md#try-before-publish-implementation-20261124)와, 게시한 절차의 실행·판정·여럿이 이어받기 | 시험에서 끝낼 수 없는 작업 종류(항목별 판정, AI 초안 검토 등), 사내와 실제 팀원 확인 |
 | 5. 진행 현황 관리·모니터링 | 한 진행 건 안의 단계별 완료 수, 손볼 작업·대기 표시만 있다(기한은 서버에 작업 단위의 선택 값만 남아 있고 지금 작성 화면에는 칸이 없다, 2026-12-08 확인). 여러 업무를 공장·시스템별로 모아 보는 화면은 제품에 없다. 날짜 없이 다시 설계한 [목업 27번](../docs/mockups/ees-work/TASK.md#progress-20261209)의 1판·2판은 대시보드가 아니었다. 대시보드는 왼쪽 패널의 독립 모드(안에 셋업·운영·장애대응 탭)로 하기로 했고, 틀과 셋업 탭을 27번 3판으로 그렸다([구조와 일 나누기·3판](../docs/mockups/ees-work/TASK.md#dashboard-20261209)) | 3판 의견·운영과 장애대응 탭(다른 세션) 목업 → 사용자 의견 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |
@@ -1508,11 +1508,11 @@
 
 현재 재개 대상은 위 통합 구현과 PR #73이다. 아래 첫 항목의 V4 복구·재배포 설명은 당시 이력이며, 최신 사용자 보고로 완료된 사내 복구를 다시 수행하라는 지시가 아니다.
 
-- 다음 세션은 그때의 원격 최신 main·관련 열린 PR·로컬 변경을 확인하고 AGENTS와 이 문서를 읽습니다. 과거 적용 SHA를 개발 head로 고정하지 않습니다. EES Work의 현재 작업은 [4차 UI 후속 수정](../evals/v4-ui-20260930.md#v4-ui-breakage-fix)이며 #69 병합3a51의 종료 실패와 PR #70 병합 뒤의 retained_bundle_mismatch 후속 수정·최신 main/열린 PR을 먼저 확인한다. 설치본713·등록 프로세스 잔류·listener 부재 보고 뒤의 실제 복구 결과부터 확인하며 과거 Status 확인을 반복하지 않는다. PR #68은 main에 병합됐고 사용자가 사내 화면 파손을 보고했다. 이번 권한은 09-30 18:04의 #69 후속 승인에 근거하며 완료한 수정/검사를 반복하지 않는다. #67까지의 C안은 병합된 기반이며 종료된 시각 작업을 재개하지 않는다. 기존 [09-29 C안 2단계](../docs/mockups/ees-work/TASK.md#c-design-phase2-20260929)와 [검토 보완](../docs/mockups/ees-work/TASK.md#c-design-phase2-review-20260929)을 보존하고 [3차 개발환경 검수](../docs/mockups/ees-work/TASK.md#c-design-phase3-20260929)를 완료했다. 완료된 1·2단계·보완·3차 검사를 미완료로 보아 반복하지 않는다. [09-23 A안](../docs/mockups/ees-work/TASK.md#a-design-20260923)·Figma 478:131/498:363은 기존 구현 근거로 보존하고 [09-22 단계별 UX](../docs/mockups/ees-work/TASK.md#step-progress-ux-20260922)·[확정 왼쪽](../docs/mockups/ees-work/TASK.md#sidebar-final-20260922)·[오른쪽 기록 계약](../docs/mockups/ees-work/TASK.md#right-panel-20260922)을 보존합니다. 기존 HTML·223번 통합안·공동 작업 장기안은 이번 단계별 진행 화면을 대체하지 않습니다. 새 ZIP이나 이전 대화 전체가 없어도 이 경로에서 이어갑니다. 별도 인계 파일은 만들지 않습니다. 수락 보호는 [적용 가이드](../docs/03-openwebui-native-agent.md#ees-accept64-guard)·[장애·검증 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#accept64-guard-20260914)를 보존하며 관련 변경이 있을 때만 해당 코드/시험을 읽습니다.
+- 다음 세션은 그때의 원격 최신 main·관련 열린 PR·로컬 변경을 확인하고 AGENTS와 이 문서를 읽습니다. 과거 적용 SHA를 개발 head로 고정하지 않습니다. EES Work의 현재 작업은 [4차 UI 후속 수정](../evals/v4-ui-20260930.md#v4-ui-breakage-fix)이며 #69 병합3a51의 종료 실패와 PR #70 병합 뒤의 retained_bundle_mismatch 후속 수정·최신 main/열린 PR을 먼저 확인한다. 설치본713·등록 프로세스 잔류·listener 부재 보고 뒤의 실제 복구 결과부터 확인하며 과거 Status 확인을 반복하지 않는다. PR #68은 main에 병합됐고 사용자가 사내 화면 파손을 보고했다. 이번 권한은 09-30 18:04의 #69 후속 승인에 근거하며 완료한 수정/검사를 반복하지 않는다. #67까지의 C안은 병합된 기반이며 종료된 시각 작업을 재개하지 않는다. 기존 [09-29 C안 2단계](../docs/mockups/ees-work/TASK.md#c-design-phase2-20260929)와 [검토 보완](../docs/mockups/ees-work/TASK.md#c-design-phase2-review-20260929)을 보존하고 [3차 개발환경 검수](../docs/mockups/ees-work/TASK.md#c-design-phase3-20260929)를 완료했다. 완료된 1·2단계·보완·3차 검사를 미완료로 보아 반복하지 않는다. [09-23 A안](../docs/mockups/ees-work/TASK.md#a-design-20260923)·Figma 478:131/498:363은 기존 구현 근거로 보존하고 [09-22 단계별 UX](../docs/mockups/ees-work/TASK.md#step-progress-ux-20260922)·[확정 왼쪽](../docs/mockups/ees-work/TASK.md#sidebar-final-20260922)·[오른쪽 기록 계약](../docs/mockups/ees-work/TASK.md#right-panel-20260922)을 보존합니다. 기존 HTML·223번 통합안·공동 작업 장기안은 이번 단계별 진행 화면을 대체하지 않습니다. 새 ZIP이나 이전 대화 전체가 없어도 이 경로에서 이어갑니다. 별도 인계 파일은 만들지 않습니다. 수락 보호는 [적용 가이드](../docs/legacy/03-openwebui-native-agent.md#ees-accept64-guard)·[장애·검증 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#accept64-guard-20260914)를 보존하며 관련 변경이 있을 때만 해당 코드/시험을 읽습니다.
 - 브랜치 정리 완료: 사용자 `branch_cleanup=ok, deleted=32` 보고와 원격 조회로 대상 32개 삭제를 확인함. 정리 당시 남은 브랜치는 `main`과 미병합 커밋 3개가 있는 `fix/upgrade-apply-failure`였으며, 미병합 head `b088f3be029dae108d82d6feec003fbd55bf5245` 보존을 확인함. [고정 대상·완료 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#repository-maintenance-20260911).
 - 사내 결과 전달은 직접 타이핑 1~2줄만 가능함. 전체 로그·파일·사진을 요구하지 않으며 복사 블록은 각각 2,500자 이내. 기존 clone·Git 프록시 설정 완료 보고를 재사용하고 허용된 외부 호스트·기존 캐시만 전제함. 웹 프로젝트 지침의 저장소 참조 문구도 이미 설정한 것으로 유지함.
-- 등록된 `manage-ees.ps1`의 Python·작업 위치·주소·DATA_DIR·DB·키·계정을 유지함. 설치 예제의 loopback·기본 폴더로 현재 등록값을 덮지 않음. [등록 설정과 기록 위치](../docs/03-openwebui-native-agent.md#ees-local-state). 중단한 후보 환경 Diagnose/Deploy는 재개하지 않으며 과거 도구·실패·복구 증거는 보존함.
-- 현재 사내 모델은 [GLM 5.3 UI 반영 보고](../versions.md#사내-모델-운용-기준)를 따르며 작은 Tool·짧은 절차·일반 JSON을 유지함. 과거 GLM 5.2 결과를 새 모델의 검증으로 바꾸지 않고 다음 관련 사용에서 대표 업무·실패/금지 요청을 비교함. 화면·답변에 이모지를 쓰지 않음. 기존 Hermes·팀원 작성물은 보존하며 서비스화·서버 이전·별도 Router/A2A/자동 동기화·공통 UI 프레임워크는 실제 필요에 따라 후속으로 다룸. [공통 자산 관리 경계](../README.md#원본과-배포본).
+- 등록된 `manage-ees.ps1`의 Python·작업 위치·주소·DATA_DIR·DB·키·계정을 유지함. 설치 예제의 loopback·기본 폴더로 현재 등록값을 덮지 않음. [등록 설정과 기록 위치](../docs/legacy/03-openwebui-native-agent.md#ees-local-state). 중단한 후보 환경 Diagnose/Deploy는 재개하지 않으며 과거 도구·실패·복구 증거는 보존함.
+- 현재 사내 모델은 [GLM 5.3 UI 반영 보고](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/versions.md#사내-모델-운용-기준)를 따르며 작은 Tool·짧은 절차·일반 JSON을 유지함. 과거 GLM 5.2 결과를 새 모델의 검증으로 바꾸지 않고 다음 관련 사용에서 대표 업무·실패/금지 요청을 비교함. 화면·답변에 이모지를 쓰지 않음. 기존 Hermes·팀원 작성물은 보존하며 서비스화·서버 이전·별도 Router/A2A/자동 동기화·공통 UI 프레임워크는 실제 필요에 따라 후속으로 다룸. [공통 자산 관리 경계](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#원본과-배포본).
 
 ## 최근 점검
 

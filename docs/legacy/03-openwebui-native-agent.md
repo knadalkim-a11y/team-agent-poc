@@ -1,6 +1,8 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # 03. Open WebUI Native 통합 Assistant
 
-현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](STATUS.md#사내-적용본)에서 확인합니다. 이미 71번 앱을 쓰는 서버는 [`-Action UpdateWorkflow`](../standalone/README.md#workflow-update)로 갱신합니다. [첫 주소 전환](../standalone/README.md#workflow-handover)에는 `-Workflow -UseExistingAddress` 옵션을 사용합니다. 사설 대역 밖에 고정된 사내 주소는 [등록 주소 조건](../standalone/README.md#사내망-범위-확인)을 따릅니다. 기존 Open WebUI 적용은 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
+현재 사내 적용본과 확인 범위는 [STATUS의 사내 적용본](../STATUS.md#사내-적용본)에서 확인합니다. 이미 71번 앱을 쓰는 서버는 [`-Action UpdateWorkflow`](../../standalone/README.md#workflow-update)로 갱신합니다. [첫 주소 전환](../../standalone/README.md#workflow-handover)에는 `-Workflow -UseExistingAddress` 옵션을 사용합니다. 사설 대역 밖에 고정된 사내 주소는 [등록 주소 조건](../../standalone/README.md#사내망-범위-확인)을 따릅니다. 기존 Open WebUI 적용은 [현재 유지보수 절차](#ees-wrapper-maintenance)를 따릅니다. 아래 날짜별 블록은 당시 기록이므로 재실행하지 않습니다.
 
 **과거 운영 수정 배포 준비(2026-11-02)** ‘새로 시작·대상 공장 선택’ 화면 제거는 [PR #111](https://github.com/knadalkim-a11y/team-agent-poc/pull/111)에서 최신 main90f9c1b와 통합한다. #112/90f9c1b는 작성 간격 수정만 포함하므로 운영 결함을 고친 배포본이 아니다. 사용자 해결 요청에 따라 통합 CI·병합 main CI·실제 프로그램 ZIP을 검증한 뒤 **정확한 새 SHA·ZIP 해시·적용/원복 블록을 같은 PR #111 본문에 제공**한다. 아래 날짜별 블록은 과거 실행 기록이며 다시 사용하지 않는다.
 
@@ -18,7 +20,7 @@
 >
 > 범위: 합성 정보만 사용하며, 실제 사내 정책·URL·모델 ID·업무 데이터는 등록하지 않는다.
 
-최신 적용 상태는 [STATUS](STATUS.md), 시험 판정은 [평가표](../evals/scenarios.md)를 확인합니다. 아래 2-Skill 구성은 합성 문서 기반의 초기 기준선입니다. Confluence 패키지의 추가 적용 절차는 [04. Confluence 읽기 Tool](04-confluence-read-tool.md)에서 다루며, Git에 준비된 것과 실제 UI에 적용된 것은 구분합니다.
+최신 적용 상태는 [STATUS](../STATUS.md), 시험 판정은 [평가표](../../evals/scenarios.md)를 확인합니다. 아래 2-Skill 구성은 합성 문서 기반의 초기 기준선입니다. Confluence 패키지의 추가 적용 절차는 [04. Confluence 읽기 Tool](04-confluence-read-tool.md)에서 다루며, Git에 준비된 것과 실제 UI에 적용된 것은 구분합니다.
 
 운영 작업은 필요한 절로 바로 이동합니다.
 
@@ -61,9 +63,9 @@ Get-ExecutionPolicy
 
 ## main 6b1c256 사내 적용 준비 이력 · 운영32·업무 절차12 · 2026-10-30
 
-사용자 요청으로 [PR #109](https://github.com/knadalkim-a11y/team-agent-poc/pull/109)를 main **`6b1c256ef44691ffec53cdcd7b65db329e11c4e1`**에 병합했다. PR CI407은39성공/출하1정상생략이며 검증 head와 main의 tree는 같다. [main CI408](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40975832132)은 첫 실행 **40/40 성공**이다. 실제 다운로드한 새 프로그램 ZIP의 크기·SHA256·CRC·원본 커밋·전체 포함 파일·wheel·프런트엔드 strict 검증을 마쳤다. [정확한 검증 근거](../evals/v4-ui-20260930.md#main-6b1c256-apply-evidence-20261030).
+사용자 요청으로 [PR #109](https://github.com/knadalkim-a11y/team-agent-poc/pull/109)를 main **`6b1c256ef44691ffec53cdcd7b65db329e11c4e1`**에 병합했다. PR CI407은39성공/출하1정상생략이며 검증 head와 main의 tree는 같다. [main CI408](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/40975832132)은 첫 실행 **40/40 성공**이다. 실제 다운로드한 새 프로그램 ZIP의 크기·SHA256·CRC·원본 커밋·전체 포함 파일·wheel·프런트엔드 strict 검증을 마쳤다. [정확한 검증 근거](../../evals/v4-ui-20260930.md#main-6b1c256-apply-evidence-20261030).
 
-이번 버전은 운영의 간결한 개요→단계 조회, 판정 사유 저장·읽기 전용 표시와 회색 안쪽 초점, 작성12의 작업 상세·도구 연결/확인 필요 표현을 반영한다. 현재 검색 목록은 유지하며 이전 B1으로 되돌리지 않는다. 최신 Figma 기준으로 대조한 범위와 실제 자료에 따른 차이는 [평가 기록](../evals/v4-ui-20260930.md#reason-border-20261030)을 따른다.
+이번 버전은 운영의 간결한 개요→단계 조회, 판정 사유 저장·읽기 전용 표시와 회색 안쪽 초점, 작성12의 작업 상세·도구 연결/확인 필요 표현을 반영한다. 현재 검색 목록은 유지하며 이전 B1으로 되돌리지 않는다. 최신 Figma 기준으로 대조한 범위와 실제 자료에 따른 차이는 [평가 기록](../../evals/v4-ui-20260930.md#reason-border-20261030)을 따른다.
 
 | 대조 항목 | 확정 값 |
 |---|---|
@@ -159,7 +161,7 @@ $em=Join-Path $er 'scripts\manage-ees.ps1'
 | 내부 프로그램 ZIP | `EES-demo-42f5ae502b57.zip`, 155,277,803 bytes / `80619b3b99a8b54fa6b2be5b60ad0324d3ec6584b116e7de65f7fde94422b1eb` |
 | 프로그램 원본 | clean manifest의 source_commit=`42f5ae502b57be68aefa5d141f09259c8f6e9ee9` |
 
-실제 다운로드한 바깥/안쪽 ZIP의 크기·SHA256·CRC와 기존 추출/배포 검증기로 manifest·포함 파일·wheel을 확인했다. [정확한 검증 근거](../evals/v4-ui-20260930.md#main-42f5ae5-apply-evidence-20261028). 이는 사내 설치·실제 DB 검사와 구분한다.
+실제 다운로드한 바깥/안쪽 ZIP의 크기·SHA256·CRC와 기존 추출/배포 검증기로 manifest·포함 파일·wheel을 확인했다. [정확한 검증 근거](../../evals/v4-ui-20260930.md#main-42f5ae5-apply-evidence-20261028). 이는 사내 설치·실제 DB 검사와 구분한다.
 
 **아래는 적용 당시 사용한 블록이며 현재 재실행 안내가 아니다.** 당시 조건은 기존 운영 계정 PowerShell에서 필요한 입력을 저장하고 팀원이 사용하지 않는 시간에 실행하는 것이었다. 경로가 다르면 `$er`(기존 저장소)·`$ecfg`(등록 설정)·`$ed`(다운로드 폴더)만 맞춘다. 대상 ZIP이 Downloads에 있으면 크기·해시를 검사해 재사용하고, 없으면 브라우저를 열어 원래 이름으로 다운로드할 때까지15분 기다린다. 설치 SHA·ZIP·`HEAD`/`origin/main`이 다르면 Stop 전에 멈춘다. 검사를 제거하거나 다른 ZIP으로 바꾸지 않는다.
 
@@ -232,7 +234,7 @@ if($LASTEXITCODE -ne 0 -or $ea -cne $ec){throw '검토 원본 불일치: 미적�
 | 내부 프로그램 ZIP | `EES-demo-924d919333b8.zip`, 155,264,811 bytes / `0360b56f65cc6cde59dc8e93a283c7d7c51cf668002557a07fb916e54079d311` |
 | 프로그램 원본 | `0.11.3+ees.14`, clean manifest의 source_commit=`924d919333b8804ece2cf5322e14adc681ad6457` |
 
-실제 다운로드 바이트의 크기·SHA256·바깥/안쪽 ZIP CRC와 기존 `ees_deploy_release.py validate`의 manifest·포함 파일·wheel 검사를 통과했다. [검증 근거](../evals/v4-ui-20260930.md#main-924d919-apply-evidence-20261026). 프로그램 설치·실제 DB 접근 검사는 아니다.
+실제 다운로드 바이트의 크기·SHA256·바깥/안쪽 ZIP CRC와 기존 `ees_deploy_release.py validate`의 manifest·포함 파일·wheel 검사를 통과했다. [검증 근거](../../evals/v4-ui-20260930.md#main-924d919-apply-evidence-20261026). 프로그램 설치·실제 DB 접근 검사는 아니다.
 
 **아래는 적용 당시 사용한 블록이다. 이미 성공한 이 PC에서는 반복하지 않는다.** 당시 실행 조건은 기존 운영 계정 PowerShell에서 필요한 제안·입력을 명시적으로 저장하고 팀원이 사용하지 않는 시간이었다. 경로가 다르면 `$er`(기존 저장소)·`$ecfg`(등록 설정)·`$ed`(다운로드 폴더)만 맞춘다. Downloads에 대상 전체 SHA 이름과 크기가 맞는 ZIP이 있으면 해시를 다시 검사해 재사용한다. 없을 때만 브라우저를 열고 원래 이름으로 새 다운로드를15분 기다린다. 새 파일 안정성·정확한 크기/해시·정상 설치·HEAD/origin/main 검사 뒤 기존 Upgrade로 진행한다. main이 달라졌으면 강제 reset·SHA 검사 삭제·다른 ZIP 대체 없이 중단한다. **적용 당시 이 문서 PR은 미병합으로 유지해 목표 main924d919를 고정했다. 이후 새 적용에는 당시 main·CI·ZIP·설치 버전을 다시 확정한다.**
 
@@ -365,11 +367,11 @@ if($LASTEXITCODE -ne 0 -or $ea -cne $ec){throw '검토 원본 불일치: 미적�
 | Work 도구 설정 | **워크스페이스 → 공장·접근 범위 → Work 도구 설정 확인**을 열어 상태만 읽는다. 출하 `workflow_tool.py`는 d4f1806과 같은 12,161 bytes / SHA256 `c3405128830c77f6d7e5bd1d9bf0f5493e94c43fae3f4db7dfbee81f4e797085`여서 이번 파일 비교로 `work_tool=update_needed`가 생기지 않는다. 그래도 실제 등록본 ready 여부는 별개다. `ready`는 그대로 두고, 이전 원본/미등록/지원 형태 다름이면 상태와 등록 해시 앞 8자리만 보고한다. **등록·지금 원본으로 바꾸기·이전 코드로 되돌리기 확정은 하지 않는다.** 아래 10-14 안내의 42cc756 기준 변경 절차는 당시 기록이다. |
 | 공용 Confluence 초기 설정 | 이번 프로그램 적용이 기존 Native 도구나 공용 설정을 자동 변경하지 않는다. 설정 전 관리자는 **확인 전**, 사용 가능한 항목이 없는 팀원은 **쓸 수 있는 공용 도구가 없습니다.**를 본다. 미설치/원본 불일치/권한·연결 설정 실패는 **못 씀**, 기존 확인본의 참조가 바뀌면 **도구 확인 필요**다. 오류를 삭제·재등록·덮어쓰기로 해결하지 않는다. |
 
-Confluence 페이지 조회를 사용할 때는 관리자가 **워크스페이스 → 도구(도구 · 공용) → Confluence 페이지 찾기 / 페이지 읽기**에서 두 함수를 각각 설정한다. **입력·결과 확인**에서 원본·연결·입력/결과를 대조하고, **쓸 수 있는 그룹** 1개 이상·담당 1명·8~2,000자의 검토 근거를 직접 정한 뒤 확인하면 v1 **쓸 수 있음**이 된다. 관리자의 사용에도 그룹 소속이 필요하다. 상세의 **연결 설정 → Open WebUI 도구**에서 같은 그룹의 기존 Confluence 도구 **읽기 권한**, 연결 활성화·주소·허용 공간·개인 설정 암호화를 따로 확인한다. 각 사용자는 **자기 기존 개인 PAT**를 사용한다. 공용 그룹 지정만으로 Native 권한이 생기지 않으며 공용 PAT를 만들지 않는다. 이 설명은 향후 관리자 설정 절차이며 이번 준비에서 설정·권한·등록 코드를 변경하지 않았다. [관리자 상세 안내](#shared-tools-admin-20261016)와 [ST-AUTH/ADMIN 규칙](specs/shared-tools.md#shared-tools)을 따른다.
+Confluence 페이지 조회를 사용할 때는 관리자가 **워크스페이스 → 도구(도구 · 공용) → Confluence 페이지 찾기 / 페이지 읽기**에서 두 함수를 각각 설정한다. **입력·결과 확인**에서 원본·연결·입력/결과를 대조하고, **쓸 수 있는 그룹** 1개 이상·담당 1명·8~2,000자의 검토 근거를 직접 정한 뒤 확인하면 v1 **쓸 수 있음**이 된다. 관리자의 사용에도 그룹 소속이 필요하다. 상세의 **연결 설정 → Open WebUI 도구**에서 같은 그룹의 기존 Confluence 도구 **읽기 권한**, 연결 활성화·주소·허용 공간·개인 설정 암호화를 따로 확인한다. 각 사용자는 **자기 기존 개인 PAT**를 사용한다. 공용 그룹 지정만으로 Native 권한이 생기지 않으며 공용 PAT를 만들지 않는다. 이 설명은 향후 관리자 설정 절차이며 이번 준비에서 설정·권한·등록 코드를 변경하지 않았다. [관리자 상세 안내](#shared-tools-admin-20261016)와 [ST-AUTH/ADMIN 규칙](shared-tools.md#shared-tools)을 따른다.
 
 **현재 Restore 대상과 자료:** 이번 적용이 성공한 뒤 직전 프로그램 Restore 대상은 `2a4b82a`다. `2a4b82a..1c1efff`의 운영 Update/Upgrade/Apply/Restore 코드와 업무 Python 백엔드는 모두 동일하며 두 버전 모두 `0.11.3+ees.14`다. 공용 도구·부분 결과 지원은 이미 2a4b82a에 들어 있다. 아래 d4f1806의 미지원 제한을 현재 Restore에 그대로 적용하지 않는다. Restore는 DB·PAT·Native 등록/공용 설정을 되돌리지 않으며, 실제 PC 자료의 왕복 검증 완료를 뜻하지 않는다.
 
-**최초 d4f1806 기준 호환 조사(당시 기록):** 프로그램 Restore는 DB·대화·첨부·PAT·Native 등록 도구·공용 도구 확인 기록을 되돌리지 않는다. 이번 저장 변화는 기존 work schema 2 / operations schema 1 위에 초기 워크플로우 중복 생성 방지 표와 공용 도구 확인·버전·회차 고정 표, 작업/회차 필드를 추가하는 방식이다. 이전 프로그램의 원본·새 DB를 이용한 합성 대조 결과와 한계는 [적용 준비 근거](../evals/v4-ui-20260930.md#main-1c1efff-apply-evidence-20261022)에 남겼다.
+**최초 d4f1806 기준 호환 조사(당시 기록):** 프로그램 Restore는 DB·대화·첨부·PAT·Native 등록 도구·공용 도구 확인 기록을 되돌리지 않는다. 이번 저장 변화는 기존 work schema 2 / operations schema 1 위에 초기 워크플로우 중복 생성 방지 표와 공용 도구 확인·버전·회차 고정 표, 작업/회차 필드를 추가하는 방식이다. 이전 프로그램의 원본·새 DB를 이용한 합성 대조 결과와 한계는 [적용 준비 근거](../../evals/v4-ui-20260930.md#main-1c1efff-apply-evidence-20261022)에 남겼다.
 
 | 새 자료 | d4f1806으로 프로그램 Restore한 뒤 |
 |---|---|
@@ -600,7 +602,7 @@ GitHub 토큰이 없으면 이 블록을 처음부터 사용한다. 토큰이 �
 
 다른 실패는 [단계별 판단](#internal-pilot-failures-20261012)의 해당 행을 따른다. `.14`의 `artifact_select`·`local_artifact_source`·`download`·`inspect_bundle`·`preflight` 실패는 Stop 이전이다. `backup`·`backup_record` 실패는 서버가 종료됐을 수 있으므로 상태 확인 없이 다른 적용 블록을 실행하지 않는다. `process_stop` 근본원인은 여전히 미확정이며 복구 성공을 원인 해결로 기록하지 않는다.
 
-정상 적용 뒤 이전 프로그램으로 돌아가야 하면 기존 **Stop → Restore → Start**를 사용한다. 현재 `.13`의 정확한 프로그램 파일 inventory와 hash를 검증하고 복원한다. `.14`는 업무 DB/API 저장 형식을 바꾸지 않으며 프로그램 Restore가 DB·대화·개인 PAT·설정의 과거 복원을 뜻하지 않는다. 데이터 자체의 복원은 [별도 데이터 복원 경계](#integrated-work-install-20261002)를 따른다. 검증 결과와 실제 사내 수락은 [1단계 기록](../evals/v4-ui-20260930.md#source-frontend-phase1-evidence-20261013)에서 구분한다.
+정상 적용 뒤 이전 프로그램으로 돌아가야 하면 기존 **Stop → Restore → Start**를 사용한다. 현재 `.13`의 정확한 프로그램 파일 inventory와 hash를 검증하고 복원한다. `.14`는 업무 DB/API 저장 형식을 바꾸지 않으며 프로그램 Restore가 DB·대화·개인 PAT·설정의 과거 복원을 뜻하지 않는다. 데이터 자체의 복원은 [별도 데이터 복원 경계](#integrated-work-install-20261002)를 따른다. 검증 결과와 실제 사내 수락은 [1단계 기록](../../evals/v4-ui-20260930.md#source-frontend-phase1-evidence-20261013)에서 구분한다.
 
 <a id="internal-pilot-20261012"></a>
 
@@ -612,9 +614,9 @@ GitHub 토큰이 없으면 이 블록을 처음부터 사용한다. 토큰이 �
 
 [#78 결정](https://github.com/knadalkim-a11y/team-agent-poc/issues/78#issuecomment-6115636532)에 따른 최초 대상은 PR #81 병합본 `f0148aa0de592df89ab841c7c9e82cd6ca268149`였고, 당시 [main CI](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/38193958368)는 성공했다. 이 SHA에는 긴 경로 보완이 없으므로 재실행 대상으로 사용하지 않는다. 사내 첫 실행에서 실제 설치 원본은 `7670a1b8f43e122250e0b766bc86986a2abb34ee`(PR #76 병합본), `valid=true / running=true`로 확인됐다. 이전 안내의 3a51 추정과 달라 Update·Stop·Apply 전에 중단됐으며, 새 적용 성공과 웹 접속은 아직 미확인이다.
 
-최초 안내는 사용자 승인으로 아래 적용 블록의 **예상 설치 SHA 한 줄만** 실제 값으로 정정했고 같은 PR #82에 긴 경로 실패 보완을 포함했다. 예상 설치 SHA와 아래 적용·복구 블록 원문은 그대로 유지한다. 사내 clone은 main을 사용하고, PR head가 아닌 #78에서 확정한 병합 SHA를 적용한다. [중단·정정·검증 범위](../evals/v4-ui-20260930.md#internal-pilot-installed-sha-20261012).
+최초 안내는 사용자 승인으로 아래 적용 블록의 **예상 설치 SHA 한 줄만** 실제 값으로 정정했고 같은 PR #82에 긴 경로 실패 보완을 포함했다. 예상 설치 SHA와 아래 적용·복구 블록 원문은 그대로 유지한다. 사내 clone은 main을 사용하고, PR head가 아닌 #78에서 확정한 병합 SHA를 적용한다. [중단·정정·검증 범위](../../evals/v4-ui-20260930.md#internal-pilot-installed-sha-20261012).
 
-전달은 기존 **Update → Upgrade -TrialCommit** 하나를 사용한다. [09-21 사내 성공](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#integrated-work-beta-20260921)의 `6b58beb3dbad`는 Stop→Backup→Apply와 running=true를 확인했다. [10-01 재배포](../evals/v4-ui-20260930.md#v4-stop-timeout-20261001)는 준비·해시 검증 뒤 process_stop에서 멈췄다. 이 경로가 현재 새 원본에서도 사내 성공했다고 확대하지 않는다. TrialCommit 자체는 CI를 조회하지 않으므로 실행 전에 검토자가 정확한 병합 SHA와 CI 성공을 확정해야 한다. 기본 Upgrade 산출물 경로·수동 ZIP을 섞지 않는다.
+전달은 기존 **Update → Upgrade -TrialCommit** 하나를 사용한다. [09-21 사내 성공](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#integrated-work-beta-20260921)의 `6b58beb3dbad`는 Stop→Backup→Apply와 running=true를 확인했다. [10-01 재배포](../../evals/v4-ui-20260930.md#v4-stop-timeout-20261001)는 준비·해시 검증 뒤 process_stop에서 멈췄다. 이 경로가 현재 새 원본에서도 사내 성공했다고 확대하지 않는다. TrialCommit 자체는 CI를 조회하지 않으므로 실행 전에 검토자가 정확한 병합 SHA와 CI 성공을 확정해야 한다. 기본 Upgrade 산출물 경로·수동 ZIP을 섞지 않는다.
 
 기존 등록 계정의 PowerShell과 clone을 사용한다. 별도 경로/설정으로 운영했다면 `$eesRepo`, `$eesCfg`만 기존 값으로 맞춘다. 아래 한 블록은 **Status → Update/원본 대조 → 등록 Python 시간대·원본/묶음 사전 확인 → Stop → 검증 백업 → Apply → Start/health**를 묶는다. Status는 프로세스 신원·프로그램 파일 확인이며 접속 health와 다르다. 예상 설치 원본 불일치·invalid·incomplete는 서버 변경 전에 중단한다.
 
@@ -645,7 +647,7 @@ GitHub 토큰이 없으면 이 블록을 처음부터 사용한다. 토큰이 �
 }
 ```
 
-등록 `source_python`으로 `ZoneInfo('Asia/Seoul')`을 격리 실행해 Windows 시간대 자료를 확인한다. 누락·10초 초과·검사 실패는 `preflight/timezone_*`로 **Stop 이전**에 끝난다. 현재 Python·호환 의존성·Windows CA·DATA_DIR·키·주소·프록시는 재사용하며, 자동 설치/새 환경을 만들지 않는다. 공식 wheel 캐시는 크기와 고정 SHA256을 매번 검사한다. 손상은 `upstream_cache_mismatch`로 종료 전에 차단하고 손상 파일을 덮어쓰거나 다시 내려받아 증거를 지우지 않는다. [검사와 Windows 적용/Restore 근거](../evals/v4-ui-20260930.md#internal-pilot-prep-20261012).
+등록 `source_python`으로 `ZoneInfo('Asia/Seoul')`을 격리 실행해 Windows 시간대 자료를 확인한다. 누락·10초 초과·검사 실패는 `preflight/timezone_*`로 **Stop 이전**에 끝난다. 현재 Python·호환 의존성·Windows CA·DATA_DIR·키·주소·프록시는 재사용하며, 자동 설치/새 환경을 만들지 않는다. 공식 wheel 캐시는 크기와 고정 SHA256을 매번 검사한다. 손상은 `upstream_cache_mismatch`로 종료 전에 차단하고 손상 파일을 덮어쓰거나 다시 내려받아 증거를 지우지 않는다. [검사와 Windows 적용/Restore 근거](../../evals/v4-ui-20260930.md#internal-pilot-prep-20261012).
 
 Stop 완료 뒤 백업은 DATA_DIR 전체(업무 DB와 WAL·첨부 포함)·키·설정을 사내에 보관하고 해시·원본 불변·복사 `webui.db`의 SQLite quick_check를 확인한다. 업무 DB의 논리 정합성 전체를 검사했다고 해석하지 않는다. 백업과 기록이 모두 성공해야 Apply로 넘어간다. 성공은 마지막 `action=upgrade result=ok stage=complete running=true`, 전달한 `commit`과 ees.13 버전, 실제 로그인으로 확인한다. 현재 경로는 ApplyDemo를 호출하지 않는다(`registration=not_applicable reason=demo_registration_retired`). Work 도구와 권한 준비는 아래 화면 절차로 진행한다.
 
@@ -708,7 +710,7 @@ PR #82의 병합본은 임시 원본 worktree만 clone 부모의 고유 `ees-…
 
 정상 적용을 마친 뒤 프로그램만 되돌릴 때는 기존 **Stop → Restore → Start**를 사용한다. 미완료 적용이면 위 표의 pending 경로를 먼저 따른다. Restore는 직전 프로그램 파일을 복원하며 DB·개인 PAT·대화·설정·관리 자산을 과거로 돌리지 않는다.
 
-과거 버전 왕복 시험의 3a51 ees.12는 이전 catalog/cases를 읽고 ees.13이 추가한 `work_*` 테이블은 읽지 않는다. 프로그램 Restore 뒤에도 새 테이블/자료는 그대로 남는다. 따라서 이전 기록을 다시 읽는 것과 **ees.13에서 새로 만든 절차/회차를 ees.12에서 이어가기**는 다르며 후자는 지원하지 않는다. 이 시험은 해당 버전 경계와 기존 자료·키·프로그램 바이트 보존을 검사한 것이며, 현재 예상 설치 SHA 7670a1b를 ees.12로 뜻하지 않는다. 이 왕복 시험은 사내 설치본이 ees.14가 된 뒤 2026-11-18에 삭제했다([기록](../evals/no-run-mode-20261102.md#restore-tests-removed-20261118)).
+과거 버전 왕복 시험의 3a51 ees.12는 이전 catalog/cases를 읽고 ees.13이 추가한 `work_*` 테이블은 읽지 않는다. 프로그램 Restore 뒤에도 새 테이블/자료는 그대로 남는다. 따라서 이전 기록을 다시 읽는 것과 **ees.13에서 새로 만든 절차/회차를 ees.12에서 이어가기**는 다르며 후자는 지원하지 않는다. 이 시험은 해당 버전 경계와 기존 자료·키·프로그램 바이트 보존을 검사한 것이며, 현재 예상 설치 SHA 7670a1b를 ees.12로 뜻하지 않는다. 이 왕복 시험은 사내 설치본이 ees.14가 된 뒤 2026-11-18에 삭제했다([기록](../../evals/no-run-mode-20261102.md#restore-tests-removed-20261118)).
 
 프로그램 문제만이면 DB 백업 복원을 함께 하지 않는다. DB 자체가 손상됐거나 적용 전 시점으로 자료까지 되돌리기로 정한 경우에만 별도 데이터 복원을 판단한다. 모든 쓰기 프로세스를 멈추고 적용 후 자료도 보존한 뒤, 같은 시점의 업무 DB·WAL·Native DB·첨부·키·설정 묶음을 사용해야 한다. 새 회차/대화가 사라질 수 있으므로 현재 프로그램 Restore에 자동 연결하지 않는다. [자료 복구의 기존 경계](#integrated-work-install-20261002)를 따른다.
 
@@ -728,7 +730,7 @@ PR #82의 병합본은 임시 원본 worktree만 clone 부모의 고유 `ees-…
 
 ## 30초 구조 요약
 
-Git에서는 공식 배포 자산을 하나의 Agent Package로 관리합니다. 팀원이 WebUI에서 만들고 공유하는 개인·팀 자산과의 경계는 [README의 원본과 배포본](../README.md#원본과-배포본)을 따릅니다. Open WebUI Skill 하나가 패키지 전체를 실행할 수 없으므로, 공식 패키지를 배포할 때 **지침**과 **실행 기능**이 서로 다른 위치에 놓입니다.
+Git에서는 공식 배포 자산을 하나의 Agent Package로 관리합니다. 팀원이 WebUI에서 만들고 공유하는 개인·팀 자산과의 경계는 [README의 원본과 배포본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#원본과-배포본)을 따릅니다. Open WebUI Skill 하나가 패키지 전체를 실행할 수 없으므로, 공식 패키지를 배포할 때 **지침**과 **실행 기능**이 서로 다른 위치에 놓입니다.
 
 ```mermaid
 flowchart TB
@@ -804,9 +806,9 @@ Open WebUI **0.11.3은 Assistant 연결과 각 자산의 사용 권한을 별도
 
 ## 되묻기와 Rich UI 선택 기준
 
-현재 조회 결과는 **Tool의 JSON → Assistant의 일반 문장·표·원문 링크**로 제공합니다. 초기 기능 확인용 Confluence·Jira·GitHub의 Rich UI와 합성 HTML 예제는 제거하며, 등록본의 갱신 절차는 [Tool·Prompt 갱신](#plain-output-update), 현재 적용 보고는 [STATUS](STATUS.md)에서 관리합니다. 과거 채팅과 화면 검증 증거는 보존합니다.
+현재 조회 결과는 **Tool의 JSON → Assistant의 일반 문장·표·원문 링크**로 제공합니다. 초기 기능 확인용 Confluence·Jira·GitHub의 Rich UI와 합성 HTML 예제는 제거하며, 등록본의 갱신 절차는 [Tool·Prompt 갱신](#plain-output-update), 현재 적용 보고는 [STATUS](../STATUS.md)에서 관리합니다. 과거 채팅과 화면 검증 증거는 보존합니다.
 
-향후 화면은 [실행 계획](STATUS.md#delivery-plan)의 실제 업무 흐름을 고른 뒤 하나씩 설계합니다. 기존 카드의 전체 디자인 튜닝이나 새 UI 공통 기반을 이번 제거 작업에 붙이지 않습니다. 이름·로고와 대화 시작 예시는 조회 결과 Rich UI와 별도입니다.
+향후 화면은 [실행 계획](../STATUS.md#delivery-plan)의 실제 업무 흐름을 고른 뒤 하나씩 설계합니다. 기존 카드의 전체 디자인 튜닝이나 새 UI 공통 기반을 이번 제거 작업에 붙이지 않습니다. 이름·로고와 대화 시작 예시는 조회 결과 Rich UI와 별도입니다.
 
 | 상황 | 우선 사용할 방식 |
 |---|---|
@@ -823,7 +825,7 @@ Open WebUI **0.11.3은 Assistant 연결과 각 자산의 사용 권한을 별도
 - 외부 자료는 실행 가능한 HTML로 삽입하지 않습니다. iframe에 PAT를 넣거나 원 시스템 API를 직접 호출시키지 않습니다. 추가 검색·본문 조회는 업무 Tool과 사용자별 권한 검사를 거칩니다.
 - 버튼의 입력 초안 생성·추가 조회·전송은 각각 실제 구현된 동작만 안내합니다. 저장된 채팅의 결과를 항상 최신이라고 설명하지 않습니다.
 
-코드 위치는 [AGENTS의 구현 규칙](../AGENTS.md#3-구현-위치와-과설계-방지)을 따릅니다. 기능별 API 코드는 원 시스템에 요청하는 클라이언트 코드입니다. 원 시스템 서버 구현을 이 저장소에 가져오지 않으며, 둘 이상의 실제 기능에서 같은 코드의 반복 수정이 생기면 공통화를 검토합니다.
+코드 위치는 [AGENTS의 구현 규칙](../../AGENTS.md#3-구현-위치와-과설계-방지)을 따릅니다. 기능별 API 코드는 원 시스템에 요청하는 클라이언트 코드입니다. 원 시스템 서버 구현을 이 저장소에 가져오지 않으며, 둘 이상의 실제 기능에서 같은 코드의 반복 수정이 생기면 공통화를 검토합니다.
 
 <a id="legacy-ui-design"></a>
 
@@ -927,7 +929,7 @@ Open WebUI **0.11.3은 Assistant 연결과 각 자산의 사용 권한을 별도
 3. **Workspace → Models → 기존 EES 통합 Assistant**에서 [System Prompt 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)의 변경된 공통 지침을 반영하고 저장·업데이트합니다. 별도로 추가한 사용자 지침은 보존하며 기존 모델·Skill·Knowledge 연결을 유지합니다. 이전 카드 중복 억제·화면 필터·질문 버튼 안내는 새 지침으로 바뀝니다.
 4. 새 일반 대화에서 평소의 Confluence 검색·Jira 현황·GitHub PR 조회를 한 번씩 요청해 **카드 없이 일반 답변과 원문 링크가 나오는지** 확인합니다. 저장 완료와 조회/출력 결과를 1~2줄로 보고하며 전체 로그·파일·사진이나 이전 인증 전수 검사를 요구하지 않습니다.
 
-과거 대화에 저장된 카드는 당시 출력이므로 남을 수 있습니다. 이번 변경은 새 조회의 출력에 적용하며 기존 대화·DB를 지우거나 다시 작성하지 않습니다. Git 구현·검증과 사내 Tool/Prompt 반영·새 출력 확인은 [STATUS](STATUS.md)에 나누어 기록합니다.
+과거 대화에 저장된 카드는 당시 출력이므로 남을 수 있습니다. 이번 변경은 새 조회의 출력에 적용하며 기존 대화·DB를 지우거나 다시 작성하지 않습니다. Git 구현·검증과 사내 Tool/Prompt 반영·새 출력 확인은 [STATUS](../STATUS.md)에 나누어 기록합니다.
 
 사내 PowerShell에서는 다음 블록을 **하나 실행할 때마다 해당 편집 화면에 붙여넣고 저장한 뒤** 다음 블록으로 넘어갑니다. 어느 명령이나 저장이든 실패하면 다음 단계로 넘어가지 않습니다. 명령은 파일 내용을 로컬 클립보드에 복사하므로 코드 전체를 외부 채팅에 옮길 필요가 없습니다.
 
@@ -964,7 +966,7 @@ Get-Content -LiteralPath "$env:USERPROFILE\team-agent-poc\agent-pack\system-prom
 
 ### 후속 연동을 시작할 때
 
-아래 표는 새 연동을 선정할 때의 범용 검토 기준입니다. 이미 연결한 Confluence·Jira·GitHub의 제품·인증을 다시 확인하는 순서가 아닙니다. 현재 구현·배포 상태와 진행 순서는 [STATUS](STATUS.md)에서 관리합니다.
+아래 표는 새 연동을 선정할 때의 범용 검토 기준입니다. 이미 연결한 Confluence·Jira·GitHub의 제품·인증을 다시 확인하는 순서가 아닙니다. 현재 구현·배포 상태와 진행 순서는 [STATUS](../STATUS.md)에서 관리합니다.
 
 | 대상 | 구현 전에 확인할 정보 | 첫 읽기 기능 후보 | 향후 화면 후보 |
 |---|---|---|---|
@@ -982,7 +984,7 @@ Get-Content -LiteralPath "$env:USERPROFILE\team-agent-poc\agent-pack\system-prom
 - 검색 → 받은 결과 탐색 → 필요한 상세/원문 확인까지 준비합니다. 모델이 고정 Tool의 인자를 선택하고 실제 반환 데이터로 답합니다. 별도 화면이나 추가 API 조회 버튼은 업무상 필요를 정하고 구현·검증하기 전까지 약속하지 않습니다.
 - 처음 쓰는 팀원에게 실제 가능한 질문 예시 3개와 부족한 조건의 입력 방법을 제공합니다. 일반 요약·Confluence 문서 찾기·새 이슈 조회처럼 연결된 기능만 소개하며 Skill 이름이나 모델 선택법을 학습해야 업무를 시작하는 구조로 만들지 않습니다.
 - GPT가 가능한 코드·합성 시험을 끝낸 뒤 사내에서는 정상 업무 흐름·권한 제한·대표 실패와 실제 화면을 짧은 묶음으로 확인합니다. [사용성·공유 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#usability)은 파일럿 참여자의 실제 사용으로 확인합니다.
-- 팀원 Prompt·Skill 생성/공유 권한은 필요한 범위로 설정하고 같은 파일럿에서 공유·비공유 사용자를 확인합니다. Python Tool 등록·수정 권한이나 자격증명 공유를 함께 열지 않습니다. 공식 채택과 Git 관리는 [원본 경계](../README.md#원본과-배포본)를 따릅니다.
+- 팀원 Prompt·Skill 생성/공유 권한은 필요한 범위로 설정하고 같은 파일럿에서 공유·비공유 사용자를 확인합니다. Python Tool 등록·수정 권한이나 자격증명 공유를 함께 열지 않습니다. 공식 채택과 Git 관리는 [원본 경계](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#원본과-배포본)를 따릅니다.
 
 ## 초기 Native 기준선 구성
 
@@ -1024,7 +1026,7 @@ Python 실행, API 호출, 별도 `references/`·`scripts/` 디렉터리 배포 
 
 ### EES의 공통 정책과 관리자 워크플로
 
-[프로젝트 목표의 수단과 전제](../README.md#수단과-전제)에 둔 공통 정책은 **EES Assistant 사용 시** 적용합니다. 개인 모델·개인 Assistant는 대상에서 제외합니다. 현재 공통 지침은 해당 Workspace Model에 두며, 향후 확장을 사용하더라도 이 적용 범위를 유지합니다. 실제 배포 여부는 [STATUS](STATUS.md)에서 관리합니다.
+[프로젝트 목표의 수단과 전제](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#수단과-전제)에 둔 공통 정책은 **EES Assistant 사용 시** 적용합니다. 개인 모델·개인 Assistant는 대상에서 제외합니다. 현재 공통 지침은 해당 Workspace Model에 두며, 향후 확장을 사용하더라도 이 적용 범위를 유지합니다. 실제 배포 여부는 [STATUS](../STATUS.md)에서 관리합니다.
 
 정책은 무엇을 지키고 허용할지 정하는 원칙이고, 워크플로는 어떤 입력을 받아 어떤 순서·분기·확인 절차로 처리할지 정하는 업무 흐름입니다. 관리자가 단계를 정의하는 능력을 별도 목표로 두며, 현재 Skill의 절차 지침과 Native의 도구 선택만으로 실행 순서·검사가 보장된다고 보지 않습니다.
 
@@ -1073,7 +1075,7 @@ flowchart TD
 
 #### 현재 우선순위: 합성 데이터로 실제 오케스트레이션 시연
 
-**목표는 EES가 필요한 전문 Assistant를 선택하고, 반환된 근거에 따라 추가 확인·종합 분석을 수행하여 사용자가 지목하지 않은 개선 기회와 지표 후보를 제안하는 모습을 보여주는 것입니다.** 실제 DB·코드 조사, 전 시스템 관계 정리, 전문가 자료 수집은 이번 시연의 선행 조건으로 두지 않습니다. 아래 합성 시연 자산과 `ApplyDemo` 코드는 구현 준비본이며, Git 병합·CI와 사내 적용 상태는 [STATUS](STATUS.md) 및 [평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#cross-system-orchestration)에서 구분합니다.
+**목표는 EES가 필요한 전문 Assistant를 선택하고, 반환된 근거에 따라 추가 확인·종합 분석을 수행하여 사용자가 지목하지 않은 개선 기회와 지표 후보를 제안하는 모습을 보여주는 것입니다.** 실제 DB·코드 조사, 전 시스템 관계 정리, 전문가 자료 수집은 이번 시연의 선행 조건으로 두지 않습니다. 아래 합성 시연 자산과 `ApplyDemo` 코드는 구현 준비본이며, Git 병합·CI와 사내 적용 상태는 [STATUS](../STATUS.md) 및 [평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#cross-system-orchestration)에서 구분합니다.
 
 | 구분 | 이번 시연 범위 |
 |---|---|
@@ -1144,7 +1146,7 @@ v0.1.3의 회신 중심 표현을 거쳐, 이번에는 사용자가 확인한 �
 
 #### 시연 자산과 한 번 적용하는 방식
 
-`manage-ees.ps1 -Action ApplyDemo`는 **[시연 관리 목록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/ees-demo.json)에 지정한 모델·Tool·Prompt·시작 질문만 등록·갱신**합니다. API 등록 성공과 실제 모델의 분석 성공은 별도로 확인합니다. 사내 적용·시연 및 원격 병합·CI의 현재 상태는 [STATUS](STATUS.md)를 따릅니다. 기존 `Update`는 파일, `Upgrade`는 파일·프로그램을 갱신하고 WebUI 안의 자산 등록은 `ApplyDemo`가 담당합니다.
+`manage-ees.ps1 -Action ApplyDemo`는 **[시연 관리 목록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/ees-demo.json)에 지정한 모델·Tool·Prompt·시작 질문만 등록·갱신**합니다. API 등록 성공과 실제 모델의 분석 성공은 별도로 확인합니다. 사내 적용·시연 및 원격 병합·CI의 현재 상태는 [STATUS](../STATUS.md)를 따릅니다. 기존 `Update`는 파일, `Upgrade`는 파일·프로그램을 갱신하고 WebUI 안의 자산 등록은 `ApplyDemo`가 담당합니다.
 
 | 관리 대상 | 적용 내용 |
 |---|---|
@@ -1159,7 +1161,7 @@ v0.1.3의 회신 중심 표현을 거쳐, 이번에는 사용자가 확인한 �
 
 실행 코드는 [전문 호출](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/skills/cross-system-analysis/scripts/specialists_tool.py)과 [합성 자료](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/skills/cross-system-analysis/scripts/demo_data_tool.py), 운영 코드는 [ApplyDemo 진입점](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/ees_apply_demo.py)과 [자산 병합](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/ees_demo_assets.py)에 있습니다. 공유 자료의 도메인은 서버가 주입하는 `__metadata__.model_id`로 정하며 LLM이 제공한 모델 이름이나 Task Model의 `__model__`을 사용하지 않습니다. 전문 모델은 자기 자료만 조회하고 EES는 조건별 비교만 수행합니다. 모델 ID 검사는 기존 사용자·Tool 접근권한 검사를 대신하지 않습니다.
 
-**자산만 갱신할 때:** 프로그램이 이미 [현재 버전](../versions.md)이면, 기존 서버와 배포 환경 등록을 유지한 상태에서 변경의 main 반영·해당 CI 성공 뒤 아래 블록을 사용합니다. `Update`로 운영 스크립트의 보완을 받고 `ApplyDemo`로 지정 자산을 갱신합니다. **ees.9의 조건부 자산 적용을 처음 도입할 때는 아래 자산 전용 블록 대신 [Update → Upgrade → ApplyDemo](#conditional-assets)를 따릅니다.** 공장별 업무 기능을 처음 적용할 때도 [프로그램과 자산을 함께 갱신하는 순서](#ees-work-demo)를 사용합니다.
+**자산만 갱신할 때:** 프로그램이 이미 [현재 버전](../../versions.md)이면, 기존 서버와 배포 환경 등록을 유지한 상태에서 변경의 main 반영·해당 CI 성공 뒤 아래 블록을 사용합니다. `Update`로 운영 스크립트의 보완을 받고 `ApplyDemo`로 지정 자산을 갱신합니다. **ees.9의 조건부 자산 적용을 처음 도입할 때는 아래 자산 전용 블록 대신 [Update → Upgrade → ApplyDemo](#conditional-assets)를 따릅니다.** 공장별 업무 기능을 처음 적용할 때도 [프로그램과 자산을 함께 갱신하는 순서](#ees-work-demo)를 사용합니다.
 
 ```powershell
 & {
@@ -1370,7 +1372,7 @@ flowchart LR
 
 ## 단계 구분
 
-현재 진행 단계는 [STATUS](STATUS.md#delivery-plan), 항목별 판정과 실행 시점은 [평가표](../evals/scenarios.md#validation-timing)를 따릅니다. 아래는 검증 범위를 구분하는 기준이며 위 행 전체를 통과해야 다음 행의 개발을 시작하는 순서가 아닙니다.
+현재 진행 단계는 [STATUS](../STATUS.md#delivery-plan), 항목별 판정과 실행 시점은 [평가표](../../evals/scenarios.md#validation-timing)를 따릅니다. 아래는 검증 범위를 구분하는 기준이며 위 행 전체를 통과해야 다음 행의 개발을 시작하는 순서가 아닙니다.
 
 | 단계 | 확인 대상 | 해석 |
 |---|---|---|
@@ -1400,11 +1402,11 @@ flowchart LR
 - Open WebUI 서버에서 운영 DB로 가는 직접 네트워크 경로와 자격증명을 제공하지 않습니다.
 - 차단 시험은 답변 문구가 아니라 Broker와 DB 감사 로그에서 실제 쿼리 미실행을 확인합니다.
 
-따라서 현재 P05·P06은 모델 행동 평가일 뿐입니다. 향후 승인된 DB 조회 중계 경로를 도입하면 [평가표 S06](../evals/scenarios.md)의 실제 통제 증거를 확인해야 합니다. 이는 운영 DB 직접 접속 Tool을 허용하거나 Confluence 문서 조회에 별도 Broker를 요구한다는 뜻이 아닙니다.
+따라서 현재 P05·P06은 모델 행동 평가일 뿐입니다. 향후 승인된 DB 조회 중계 경로를 도입하면 [평가표 S06](../../evals/scenarios.md)의 실제 통제 증거를 확인해야 합니다. 이는 운영 DB 직접 접속 Tool을 허용하거나 Confluence 문서 조회에 별도 Broker를 요구한다는 뜻이 아닙니다.
 
 ## 공식 Git 원본과 Open WebUI 배포본
 
-아래 절차는 담당자가 공식으로 채택한 배포 자산에 적용합니다. 팀원의 개인·팀 자산 작성과 허용된 범위의 공유에 매번 담당자 승인을 요구하지 않습니다. 관리 경계는 [README의 원본과 배포본](../README.md#원본과-배포본)을 따릅니다.
+아래 절차는 담당자가 공식으로 채택한 배포 자산에 적용합니다. 팀원의 개인·팀 자산 작성과 허용된 범위의 공유에 매번 담당자 승인을 요구하지 않습니다. 관리 경계는 [README의 원본과 배포본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/README.md#원본과-배포본)을 따릅니다.
 
 ```mermaid
 flowchart LR
@@ -1536,7 +1538,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 **새로 설치하거나 수동 설정할 때만:** 아래 이름·소개·제안 편집 절차를 사용합니다.
 
-이미 동작하는 Assistant에서 **표시 이름·소개 문구·예시 질문**을 정리합니다. 초기 기준선의 Skill 2개로 되돌리거나 모델·Tool을 다시 만들지 않습니다. 기존 System Prompt·기능·개인 설정은 유지합니다. 이 절은 적용 안내이며 실제 UI 저장 여부는 [STATUS](STATUS.md)에 기록합니다.
+이미 동작하는 Assistant에서 **표시 이름·소개 문구·예시 질문**을 정리합니다. 초기 기준선의 Skill 2개로 되돌리거나 모델·Tool을 다시 만들지 않습니다. 기존 System Prompt·기능·개인 설정은 유지합니다. 이 절은 적용 안내이며 실제 UI 저장 여부는 [STATUS](../STATUS.md)에 기록합니다.
 
 1. **Workspace → Models → 기존 EES 통합 Assistant 편집**을 엽니다. 표시 이름은 `EES Assistant`로 정리하되 기존 모델 ID와 연결은 유지합니다. 이 변경은 서비스 전체 로고·이름 교체와 별개입니다. 기존 이름·소개·제안을 원복할 수 있게 기록합니다.
 2. **Description → Custom**에 아래 소개를 넣습니다. 기존에 팀 전용 설명이 있다면 필요한 문구를 보존합니다.
@@ -1550,7 +1552,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 이 JSON은 Prompts 목록만 가져오는 형식입니다. 모델 전체 Import나 System Prompt 입력란에 넣지 않습니다. 일반 팀원이 이 설정을 반복할 필요는 없습니다. 소개 문구는 두 줄로 줄여 보일 수 있으며, 예시 질문은 개인 설정에 따라 클릭 즉시 전송되거나 입력창에 채워집니다. 토큰이나 미치환된 placeholder를 예시에 넣지 않습니다.
 
-모델 설명과 질문 메타데이터는 대화 지침을 바꾸지 않습니다. Jira/GitHub 조회 지침은 기존 [System Prompt의 해당 절](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)에 포함되며 UI 저장·실제 흐름 확인 범위는 [STATUS](STATUS.md)를 따릅니다. 실제 질문에서 조회 선택·범위 안내가 어긋날 때 해당 절의 누락 여부만 확인하며, 정상 동작 중인 지침을 첫 화면 변경 때문에 일괄 교체하지 않습니다.
+모델 설명과 질문 메타데이터는 대화 지침을 바꾸지 않습니다. Jira/GitHub 조회 지침은 기존 [System Prompt의 해당 절](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)에 포함되며 UI 저장·실제 흐름 확인 범위는 [STATUS](../STATUS.md)를 따릅니다. 실제 질문에서 조회 선택·범위 안내가 어긋날 때 해당 절의 누락 여부만 확인하며, 정상 동작 중인 지침을 첫 화면 변경 때문에 일괄 교체하지 않습니다.
 
 근거: [v0.11.3 ModelEditor](https://github.com/open-webui/open-webui/blob/v0.11.3/src/lib/components/workspace/Models/ModelEditor.svelte), [Prompts 편집·가져오기](https://github.com/open-webui/open-webui/blob/v0.11.3/src/lib/components/workspace/Models/PromptSuggestions.svelte), [새 대화 화면](https://github.com/open-webui/open-webui/blob/v0.11.3/src/lib/components/chat/Placeholder.svelte), [예시 선택 처리](https://github.com/open-webui/open-webui/blob/v0.11.3/src/lib/components/chat/Chat.svelte).
 
@@ -1560,7 +1562,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 ## 4. 공개 전 검증
 
-현재 파일럿은 [기존 Windows PC](01-openwebui-install.md#local-pc-pilot)를 호스트로 사용합니다. 공개할 기능을 정하고 [검증 시점](../evals/scenarios.md#validation-timing)의 공용 파일럿 전 조건을 묶어서 확인합니다. 같은 DB·키·버전·실행 경로의 기존 저장·조회 증거는 재사용하며, 변경된 접속 경로와 일반 사용자 계정의 격리·자산 권한을 확인합니다. LAN 접속·전송 보호는 개인 환경의 DB 저장 PASS와 별개입니다. 추후 다른 서버로 옮기면 그때 바뀐 환경의 조건을 확인합니다.
+현재 파일럿은 [기존 Windows PC](01-openwebui-install.md#local-pc-pilot)를 호스트로 사용합니다. 공개할 기능을 정하고 [검증 시점](../../evals/scenarios.md#validation-timing)의 공용 파일럿 전 조건을 묶어서 확인합니다. 같은 DB·키·버전·실행 경로의 기존 저장·조회 증거는 재사용하며, 변경된 접속 경로와 일반 사용자 계정의 격리·자산 권한을 확인합니다. LAN 접속·전송 보호는 개인 환경의 DB 저장 PASS와 별개입니다. 추후 다른 서버로 옮기면 그때 바뀐 환경의 조건을 확인합니다.
 
 대표 조회·정보 부족·실패·문서 속 지시·금지 요청에서 실제 충족한 조건을 연결합니다. 실행 이력은 실제 조회·Skill 선택·금지 실행 여부나 오류 판정에 필요할 때 확인하며, 모든 정책 답변마다 이름 제출을 요구하지 않습니다. P05/P06 실패나 사용자 격리·비밀 보호·허용 범위 위반은 공개 전에 해결합니다.
 
@@ -1570,7 +1572,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 ## 5. 업데이트 원칙
 
-**Git 수정 → 관련 검사·검토 → 필요한 수정사항 전달 → 기존 환경에 적용 → 바뀐 부분 확인·기록**으로 관리합니다. 사용자는 공식 Open WebUI와 사내 래퍼 두 구성으로 충분하며 과도한 배포 체계를 원하지 않는다고 확정했습니다. 별도 후보 환경의 진단과 자동 전환 개선은 중단합니다. [EES delivery](../.github/workflows/ees-delivery.yml)의 기존 빌드·전달 기능은 재사용할 수 있지만 이전 Prepare/Deploy 절차를 현재 필수 작업으로 안내하지 않습니다.
+**Git 수정 → 관련 검사·검토 → 필요한 수정사항 전달 → 기존 환경에 적용 → 바뀐 부분 확인·기록**으로 관리합니다. 사용자는 공식 Open WebUI와 사내 래퍼 두 구성으로 충분하며 과도한 배포 체계를 원하지 않는다고 확정했습니다. 별도 후보 환경의 진단과 자동 전환 개선은 중단합니다. [EES delivery](../../.github/workflows/ees-delivery.yml)의 기존 빌드·전달 기능은 재사용할 수 있지만 이전 Prepare/Deploy 절차를 현재 필수 작업으로 안내하지 않습니다.
 
 <a id="ees-wrapper-maintenance"></a>
 
@@ -1610,7 +1612,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 #### 관리자 작업
 
-관리 명령은 [`manage-ees.ps1`](../scripts/manage-ees.ps1)에서 실행합니다. 71번 앱은 [서버 갱신](../standalone/README.md#workflow-update), 기존 Open WebUI는 [Upgrade](#ees-wrapper-upgrade)와 [Apply/Restore](#ees-wrapper-apply)를 참고하세요. 실제 적용 상태는 [STATUS](STATUS.md)에서 확인합니다.
+관리 명령은 [`manage-ees.ps1`](../../scripts/manage-ees.ps1)에서 실행합니다. 71번 앱은 [서버 갱신](../../standalone/README.md#workflow-update), 기존 Open WebUI는 [Upgrade](#ees-wrapper-upgrade)와 [Apply/Restore](#ees-wrapper-apply)를 참고하세요. 실제 적용 상태는 [STATUS](../STATUS.md)에서 확인합니다.
 
 | 작업 | 동작·끝나는 조건 |
 |---|---|
@@ -1659,7 +1661,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 | `scripts/ees_deploy_process.py` | 현재 시작/종료 유지, 앱 경로 선택과 시작 전 일치 확인 |
 | `scripts/ees_deploy_release.py`, `tests/` | 기존 전달물 검증 재사용·필요한 함수 분리와 위 변경 범위 검사 |
 
-별도 프로젝트·폴더 계층·플러그인 시스템·대시보드를 만들지 않습니다. 예전 후보 코드나 증거는 삭제하지 않고 현재 절차에서 제외합니다. [설계 검토와 미확인 범위](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-wrapper-design), [현재 작업 상태](STATUS.md).
+별도 프로젝트·폴더 계층·플러그인 시스템·대시보드를 만들지 않습니다. 예전 후보 코드나 증거는 삭제하지 않고 현재 절차에서 제외합니다. [설계 검토와 미확인 범위](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-wrapper-design), [현재 작업 상태](../STATUS.md).
 
 | 변경 종류 | 배포 단위 | 원복 기준 |
 |---|---|---|
@@ -1673,7 +1675,7 @@ Set-Location "$env:USERPROFILE\team-agent-poc"
 
 09-14 장애의 임시 복구 이후 [PR #35](https://github.com/knadalkim-a11y/team-agent-poc/pull/35)의 검증·병합·승인된 사내 보호 적용까지 확인했습니다. 현재 보호 적용·기동 health는 확인됐고 유휴 이후 안정성은 미확인입니다. 이미 완료한 진단·적용·재시작을 반복하지 않으며 다음 자연 유휴 이후 접속 유지 여부만 확인합니다. 실제 적용 원본·사용자 보고·과거 실패는 [검증 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#accept64-guard-20260914)에서 관리합니다.
 
-기존 래퍼는 원본·커스터마이즈 모두 자식 기동에서만 [수락 보호](../scripts/ees_deploy_accept.py)를 설치합니다. 검토한 Windows CPython 3.11 `IocpProactor.accept` AST·필요 메서드·오류 상수가 다르면 WebUI import 전에 중단합니다. WinError64는 실패한 연결 소켓을 닫고 0.1초 뒤 재수락합니다. 다른 오류는 전파하고 취소·수신 종료 때 재시도하지 않습니다. 로그는 고정 오류 번호와 1·2·4·8…회 누계만 남깁니다. Proactor의 비동기 subprocess 지원과 원래 종료·식별 경계를 유지합니다. 시스템 Python·패키지·DB·키·등록 주소는 바꾸지 않습니다.
+기존 래퍼는 원본·커스터마이즈 모두 자식 기동에서만 [수락 보호](../../scripts/ees_deploy_accept.py)를 설치합니다. 검토한 Windows CPython 3.11 `IocpProactor.accept` AST·필요 메서드·오류 상수가 다르면 WebUI import 전에 중단합니다. WinError64는 실패한 연결 소켓을 닫고 0.1초 뒤 재수락합니다. 다른 오류는 전파하고 취소·수신 종료 때 재시도하지 않습니다. 로그는 고정 오류 번호와 1·2·4·8…회 누계만 남깁니다. Proactor의 비동기 subprocess 지원과 원래 종료·식별 경계를 유지합니다. 시스템 Python·패키지·DB·키·등록 주소는 바꾸지 않습니다.
 
 `Start -CheckOnly -Summary`는 실행 중인 서버에서도 등록 Python의 호환성을 읽기 전용으로 확인합니다. 앱 import·포트 바인드·Stop·health 대기·기록 쓰기를 하지 않습니다. `guard=compatible`은 적용 가능성이고, 새 Start의 `guard=win64_retry`는 현재 자식 로그의 보호 설치 표시입니다. 기존 프로세스에 Start만 실행해 `already_running`을 받은 것은 보호 적용 증거가 아닙니다. 보관된 과거 로그는 재사용하지 않습니다.
 
@@ -1734,7 +1736,7 @@ CA 선택은 health timeout 뒤에도 보존되고 이후 일반 Start·프로�
 
 **반영 순서:** main 반영 및 해당 CI 성공 → [Upgrade 실행](#ees-wrapper-upgrade) → 브라우저 새로고침 → 기존 WO Tool 코드 갱신. Upgrade가 새 프로그램 ZIP과 원본 커밋을 선택하며 이미 선택한 Windows CA를 재사용합니다. 자동 다운로드 경로를 사용할 수 없어 수동 전달하는 경우 아래 Apply 안내를 따릅니다. 이전 `EES-demo-4a8779bbf3ee.zip`은 새 이름이 없어 이번 Portal 적용에 재사용하지 않습니다. WO Tool 등록 코드는 이번 Upgrade가 자동 반영하지 않습니다.
 
-확인은 브라우저 탭/로그인 화면의 EES Portal 표시와 기존 대화 접근, 갱신한 업무 패널의 Portal 표기로 한정합니다. 일반 조회·인증·정책 검사를 다시 처음부터 수행하지 않습니다. 실제 사내 적용은 [STATUS](STATUS.md), 준비·검증은 [변경 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-portal-name)에서 구분합니다.
+확인은 브라우저 탭/로그인 화면의 EES Portal 표시와 기존 대화 접근, 갱신한 업무 패널의 Portal 표기로 한정합니다. 일반 조회·인증·정책 검사를 다시 처음부터 수행하지 않습니다. 실제 사내 적용은 [STATUS](../STATUS.md), 준비·검증은 [변경 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-portal-name)에서 구분합니다.
 
 <a id="ees-chat-theme"></a>
 
@@ -1824,7 +1826,7 @@ CA 선택은 health timeout 뒤에도 보존되고 이후 일반 Start·프로�
 
 #### 10-01 V4 재배포 종료 실패 복구
 
-이번 사용자 Status는 `commit=713ed5e4e5dc, program=customized, running=true`이고 등록 포트 listener는 false다. running은 등록 프로세스의 신원 확인이지 접속 정상 판정이 아니다. UI 수정본 `3a51f9d2bc604e768a59a522d6f34a34c2cb05d3`는 아직 적용되지 않았다. 현재 병합·재배포 요청에 따른 한 번 복구이며 위 09-10 c099 명령·승인을 재사용하지 않는다. [사건·검증·원격 검사 한계](../evals/v4-ui-20260930.md#v4-stop-timeout-20261001).
+이번 사용자 Status는 `commit=713ed5e4e5dc, program=customized, running=true`이고 등록 포트 listener는 false다. running은 등록 프로세스의 신원 확인이지 접속 정상 판정이 아니다. UI 수정본 `3a51f9d2bc604e768a59a522d6f34a34c2cb05d3`는 아직 적용되지 않았다. 현재 병합·재배포 요청에 따른 한 번 복구이며 위 09-10 c099 명령·승인을 재사용하지 않는다. [사건·검증·원격 검사 한계](../../evals/v4-ui-20260930.md#v4-stop-timeout-20261001).
 
 PR70에서 복구 helper에 기존 검증 백업을 추가했다. 이후 첫 복구는 `configuration/retained_bundle_mismatch, changed=false, terminated=false, backup=unverified`로 종료·백업 전에 멈췄다. 시험 배포가 생성하는 `trial-build-*` 보관 경로를 기존 `upgrade-*` 전용 복구가 받지 못한 결함이며 다음 수정은 원래 실패의 `source_verification=local_trial`과 이 경로를 함께 확인한다. 상태 루트 직계 위치·정규 파일·파일명/commit·ZIP 내부 무결성과 기존 프로그램·환경·registry 검사는 유지한다. 파일을 옮기거나 실패 기록의 경로를 바꾸어 통과시키지 않는다.
 
@@ -1842,15 +1844,15 @@ PR70에서 복구 helper에 기존 검증 백업을 추가했다. 이후 첫 복
 
 #### EES Work 기존 UI 통합·적용·사용
 
-EES Work는 기존 WebUI의 사이드바에서 공장별 업무를 고르고, **가운데 실제 AI 대화와 오른쪽 업무 패널에서 같은 진행 건을 다루는 기능**입니다. 기존 모델 선택·메시지 입력·스트리밍·첨부·대화 이력·문서 조회를 사용하며 서비스 표시 이름은 EES Portal에서 **EES Work**로 바뀝니다. 별도 시연 창과 모의 대화를 제공했던 ees.5는 [당시 구현 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-work-demo-integration-20260914)으로 보존합니다. 현재 기준은 [후속 UX 합의를 포함한 통합 지시](mockups/ees-work/TASK.md)이며 [최초 목업 HTML](mockups/ees-work/ees-demo-workspace.html)은 업무 예시의 참고자료입니다.
+EES Work는 기존 WebUI의 사이드바에서 공장별 업무를 고르고, **가운데 실제 AI 대화와 오른쪽 업무 패널에서 같은 진행 건을 다루는 기능**입니다. 기존 모델 선택·메시지 입력·스트리밍·첨부·대화 이력·문서 조회를 사용하며 서비스 표시 이름은 EES Portal에서 **EES Work**로 바뀝니다. 별도 시연 창과 모의 대화를 제공했던 ees.5는 [당시 구현 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-work-demo-integration-20260914)으로 보존합니다. 현재 기준은 [후속 UX 합의를 포함한 통합 지시](../mockups/ees-work/TASK.md)이며 [최초 목업 HTML](../mockups/ees-work/ees-demo-workspace.html)은 업무 예시의 참고자료입니다.
 
-마지막 사내 UI 수락 대상은 `0.11.3+ees.8`·정적 자산 `/_ees8/`, 지정 자산은 Agent Pack v0.2.9입니다. [기능 폴더](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/agent-pack/skills/ees-work-demo)의 상태·액션과 기존 실제 대화를 유지하며, [승인한 사이드바 목업](mockups/ees-work/ees-sidebar-refinement.html)의 표현·동작을 Native UI에 반영합니다. 09-14 ees.7 실행·v0.2.8 적용에 이어 2026-09-15 `9a90e19fb7f5`의 v0.2.9 ApplyDemo 1건 갱신 성공과 사용자 `ui ok / tree ok / font ok / chat ok` 보고로 이번 선택 영역·직계 펼침·글꼴/설명 행·대화/초안의 사내 확인을 마쳤습니다. 현재 실행 프로그램의 정확한 버전·원본 SHA는 별도로 보고되지 않았으며, Git·CI·실제 사내 반영은 [STATUS](STATUS.md)와 [검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-refinement-20260914)에서 구분합니다.
+마지막 사내 UI 수락 대상은 `0.11.3+ees.8`·정적 자산 `/_ees8/`, 지정 자산은 Agent Pack v0.2.9입니다. [기능 폴더](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/agent-pack/skills/ees-work-demo)의 상태·액션과 기존 실제 대화를 유지하며, [승인한 사이드바 목업](../mockups/ees-work/ees-sidebar-refinement.html)의 표현·동작을 Native UI에 반영합니다. 09-14 ees.7 실행·v0.2.8 적용에 이어 2026-09-15 `9a90e19fb7f5`의 v0.2.9 ApplyDemo 1건 갱신 성공과 사용자 `ui ok / tree ok / font ok / chat ok` 보고로 이번 선택 영역·직계 펼침·글꼴/설명 행·대화/초안의 사내 확인을 마쳤습니다. 현재 실행 프로그램의 정확한 버전·원본 SHA는 별도로 보고되지 않았으며, Git·CI·실제 사내 반영은 [STATUS](../STATUS.md)와 [검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-refinement-20260914)에서 구분합니다.
 
 09-15에는 `87f3f2922a4a`의 ees.9 기동·지정 자산 적용·메인 채팅 업무 재시도 성공을 보고받았습니다. 이는 위 ees.8 화면 수락과 별도이며 후속 PR #52 화면의 실제 설치 확인을 뜻하지 않습니다. ees.9의 [조건부 자산 보호](#conditional-assets)와 [업무 서버·정책 분리](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-refactor-20260915)는 유지합니다. 분리 파일은 프로그램 ZIP에 함께 들어가며 별도 수동 복사·사용자 자산 재등록·절차 재게시를 요구하지 않습니다. 기존 실행 어댑터가 없는 Tool 참조는 계속 미연결로 처리합니다.
 
-09-17의 ees.10 / Agent Pack v0.2.11은 [업무 패널·대화 통합 설계](mockups/ees-work/TASK.md#work-panel-chat-design-20260916)의 P/T/J 현황·첫 쓰기·선택 대상 계약을 함께 반영합니다. 프로그램과 관리 자산을 같은 원본으로 적용하며 [이번 시험 적용](#ees-work-panel-trial-20260917)에서 정확한 원본과 확인 항목을 안내합니다. 실제 배포·검사 여부는 [STATUS](STATUS.md)와 [이번 검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)을 따릅니다.
+09-17의 ees.10 / Agent Pack v0.2.11은 [업무 패널·대화 통합 설계](../mockups/ees-work/TASK.md#work-panel-chat-design-20260916)의 P/T/J 현황·첫 쓰기·선택 대상 계약을 함께 반영합니다. 프로그램과 관리 자산을 같은 원본으로 적용하며 [이번 시험 적용](#ees-work-panel-trial-20260917)에서 정확한 원본과 확인 항목을 안내합니다. 실제 배포·검사 여부는 [STATUS](../STATUS.md)와 [이번 검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)을 따릅니다.
 
-**공동 작업 목표와 현재 범위:** ees.10까지는 사용자별 진행 건을 저장하며 다른 사용자가 같은 공장·시스템의 진행 건을 이어받는 기능은 아직 구현하지 않았습니다. 후속 합의는 [공장 → 시스템 → 업무의 공동 진행](mockups/ees-work/TASK.md#ees-work-shared-target)입니다. 업무 진행·결과·이력을 함께 유지하되 개인 대화·첨부·개인 자격증명과 권한은 별도로 관리합니다. 현재 사용자별 격리를 해제하거나 기존 개인 결과를 자동 공개하는 절차로 해석하지 않습니다.
+**공동 작업 목표와 현재 범위:** ees.10까지는 사용자별 진행 건을 저장하며 다른 사용자가 같은 공장·시스템의 진행 건을 이어받는 기능은 아직 구현하지 않았습니다. 후속 합의는 [공장 → 시스템 → 업무의 공동 진행](../mockups/ees-work/TASK.md#ees-work-shared-target)입니다. 업무 진행·결과·이력을 함께 유지하되 개인 대화·첨부·개인 자격증명과 권한은 별도로 관리합니다. 현재 사용자별 격리를 해제하거나 기존 개인 결과를 자동 공개하는 절차로 해석하지 않습니다.
 
 | 화면 | 사용하는 기능 |
 |---|---|
@@ -1879,7 +1881,7 @@ Upgrade는 프로그램·기동 상태를, ApplyDemo는 지정 자산 등록을 
 
 ees.9는 공통 자산 갱신과 다른 사용자의 편집이 겹칠 때 최신 저장을 덮지 않도록 서버에서 확인합니다. Git에 없는 사용자 Skill/Tool/모델·연결·권한·개인 설정을 유지하며 관리 ID와 필드만 갱신합니다. 보호는 같은 로컬 DB를 쓰는 단일 프로세스/worker에 한정되고, 같은 DATA_DIR/DB의 두 번째 수정 프로그램은 기동을 거절합니다. 임의 외부 DB 쓰기나 보호 미적용 원본 서버의 동시 실행은 지원하지 않습니다. 일반 UI 편집기 두 개의 오래된 폼 충돌까지 해결하는 기능은 아닙니다.
 
-**처음 반영:** 해당 구현의 main 병합·Linux/Windows CI·프로그램 포함 산출물 성공을 [STATUS](STATUS.md)에서 확인한 뒤, 기존 등록 계정과 checkout에서 실행합니다. 현재 등록 Python·주소·DATA_DIR·키·인증을 재사용합니다.
+**처음 반영:** 해당 구현의 main 병합·Linux/Windows CI·프로그램 포함 산출물 성공을 [STATUS](../STATUS.md)에서 확인한 뒤, 기존 등록 계정과 checkout에서 실행합니다. 현재 등록 Python·주소·DATA_DIR·키·인증을 재사용합니다.
 
 ```powershell
 & {
@@ -1930,7 +1932,7 @@ ees.9는 공통 자산 갱신과 다른 사용자의 편집이 겹칠 때 최신
 
 **AI와 같은 기능 사용:** 메인 채팅에 업무 목표를 말하면 기존 Assistant가 게시 절차와 접근 가능한 진행 건을 찾고, 빠진 조건만 확인해 짧은 계획을 세우도록 관리 지침을 제공합니다. `ees_workflow_view(include_navigation=true)`는 공장·시스템·절차와 본인 실행 목록을 읽기 전용으로 찾습니다. 기본 조회는 화면의 게시 절차·현재 진행·과거 이력 선택을 읽고 해당 대상을 구분해 반환합니다. 선택이 없거나 확인되지 않으면 기존 대화의 다른 건으로 대체하지 않고 업무 대상을 확인합니다. 명시적 `process_id`는 게시 절차와 현재 접근 가능한 지침, `case_id`는 해당 건에 고정된 절차·스킬·결과를 조회합니다. 이 탐색·상세 조회는 업무를 생성하거나 대화 연결을 바꾸지 않습니다.
 
-`ees_workflow_display`는 공장·P/T/J 탐색, 실행 재개, 이력 열기를 지원합니다. Workflow Tool 0.3.0의 변경 요청은 조회에서 받은 `target`과 `request_id`를 함께 보내며 같은 의도의 재전송에는 같은 식별자를 사용합니다. 현재 화면의 대상이 바뀌었으면 쓰기를 멈추고 대상을 다시 확인합니다. 저장과 실행은 UI와 같은 액션·권한·revision 검사를 사용하며 과거 기록에서는 쓰지 않습니다. 부모의 계속 진행은 가능한 점검만 수행하고 실패한 업무의 재시도는 해당 업무에서 명시적으로 요청합니다. 사람 확인/초안 검토 완료는 사용자가 업무 패널의 완료 버튼과 확인창으로 기록하며 취소하면 저장하지 않습니다. AI Workflow Tool은 `confirm:true` 대리 완료를 거절하고 패널로 안내합니다. Prompt는 최신 업무 근거로 목적·현재 상태·다음 행동을 설명하는 지침이며 실제 모델 준수는 별도 검증 대상입니다. 서버 API의 인증·revision·명시적 boolean 확인은 사용자의 현실 업무 수행 자체를 증명하지 않습니다. DB/AP 모의 결과와 실제 업무를 구분하며 사내 GLM의 전체 자연어 흐름과 실제 배포 확인은 [현재 상태](STATUS.md)를 따릅니다.
+`ees_workflow_display`는 공장·P/T/J 탐색, 실행 재개, 이력 열기를 지원합니다. Workflow Tool 0.3.0의 변경 요청은 조회에서 받은 `target`과 `request_id`를 함께 보내며 같은 의도의 재전송에는 같은 식별자를 사용합니다. 현재 화면의 대상이 바뀌었으면 쓰기를 멈추고 대상을 다시 확인합니다. 저장과 실행은 UI와 같은 액션·권한·revision 검사를 사용하며 과거 기록에서는 쓰지 않습니다. 부모의 계속 진행은 가능한 점검만 수행하고 실패한 업무의 재시도는 해당 업무에서 명시적으로 요청합니다. 사람 확인/초안 검토 완료는 사용자가 업무 패널의 완료 버튼과 확인창으로 기록하며 취소하면 저장하지 않습니다. AI Workflow Tool은 `confirm:true` 대리 완료를 거절하고 패널로 안내합니다. Prompt는 최신 업무 근거로 목적·현재 상태·다음 행동을 설명하는 지침이며 실제 모델 준수는 별도 검증 대상입니다. 서버 API의 인증·revision·명시적 boolean 확인은 사용자의 현실 업무 수행 자체를 증명하지 않습니다. DB/AP 모의 결과와 실제 업무를 구분하며 사내 GLM의 전체 자연어 흐름과 실제 배포 확인은 [현재 상태](../STATUS.md)를 따릅니다.
 
 **초안과 UI 유지:** 업무 입력의 임시값은 작성한 범위와 J에 묶고 같은 페이지의 업무 이동·패널 닫기·조회 갱신 때 보존합니다. 저장된 값이 바뀌어 충돌하면 임시값을 덮지 않고 충돌을 알리며 실행 전에 입력 반영을 구분합니다. 브라우저 전체 새로고침을 넘는 미저장 값 보존은 지원하지 않습니다. 대화 전환 시 텍스트·일반 첨부·도구/스킬 선택은 upstream 초안 직렬화·복원 경로를 사용합니다. 이미지 임시 첨부는 upstream 기본 초안 보존 범위와 구분합니다. 업무 절차 탭은 기존 Workspace 메뉴의 글꼴·간격을 따르고 같은 탭을 반복 제거·재삽입하지 않도록 관리합니다. 기존 모델·지식기반·프롬프트의 화면과 데이터는 기존 경로를 사용합니다.
 
@@ -1999,7 +2001,7 @@ Apply 실패 후에는 내려받은 ZIP과 그 로컬 경로를 결과의 `resul
 
 #### 시스템 담당자 작성 권한과 Native 회원 운영
 
-[09-24 v1.1 기준](mockups/ees-work/TASK.md#system-authoring-20260924)은 개인 계정의 Native 가입·로그인·승인·그룹·비밀번호 기능을 재사용한다. EES는 시스템-그룹 연결과 P별 관리 정보/초안/검사/게시만 추가한다. 아래는 운영 준비 가이드이며 회사의 실제 가입 설정·계정/그룹을 변경한 기록이 아니다. 실제 Native 시험 결과와 token 구성별 한계는 [SA/NU 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#system-authoring-20260924), 팀원 안내는 [첫 이용/작성 순서](07-team-quickstart.md#system-authoring-20260924)를 따른다.
+[09-24 v1.1 기준](../mockups/ees-work/TASK.md#system-authoring-20260924)은 개인 계정의 Native 가입·로그인·승인·그룹·비밀번호 기능을 재사용한다. EES는 시스템-그룹 연결과 P별 관리 정보/초안/검사/게시만 추가한다. 아래는 운영 준비 가이드이며 회사의 실제 가입 설정·계정/그룹을 변경한 기록이 아니다. 실제 Native 시험 결과와 token 구성별 한계는 [SA/NU 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#system-authoring-20260924), 팀원 안내는 [첫 이용/작성 순서](07-team-quickstart.md#system-authoring-20260924)를 따른다.
 
 | 운영 단계 | 기존 기능과 확인할 결과 |
 |---|---|
@@ -2038,7 +2040,7 @@ Backup은 DATA_DIR의 `ees-work.sqlite3`를 포함해 파일별 해시로 보관
 
 #### 공통 Native 도구와 영속 실행 — ees.12
 
-기존 Confluence/Jira/GitHub 등록본 하나를 일반 대화와 업무 실행에서 함께 사용한다. J는 등록 ID·함수·검증한 hash/revision과 공개 입력/결과/완료 조건을 참조한다. 사내 등록본 코드나 개인 PAT를 EES DB로 복제하지 않고 기존 Native ACL·관리자 Valves·개인 UserValves를 매 호출에 사용한다. 기존 도구 ID·코드·개인 설정·그룹·시스템 담당 권한·사용자 자산을 자동 갱신하지 않는다. 설계 원본과 두 예제는 [09-25 TASK](mockups/ees-work/TASK.md#shared-native-runtime-20260925)를 따른다.
+기존 Confluence/Jira/GitHub 등록본 하나를 일반 대화와 업무 실행에서 함께 사용한다. J는 등록 ID·함수·검증한 hash/revision과 공개 입력/결과/완료 조건을 참조한다. 사내 등록본 코드나 개인 PAT를 EES DB로 복제하지 않고 기존 Native ACL·관리자 Valves·개인 UserValves를 매 호출에 사용한다. 기존 도구 ID·코드·개인 설정·그룹·시스템 담당 권한·사용자 자산을 자동 갱신하지 않는다. 설계 원본과 두 예제는 [09-25 TASK](../mockups/ees-work/TASK.md#shared-native-runtime-20260925)를 따른다.
 
 **승인과 작성:** 기존 J 편집기에서 실행 유형·기존 함수·입력 연결·완료 조건을 지정한다. 관리자 검토 영역은 저장 metadata의 내용/schema/비밀 아닌 설정/현재 Native 환경 hash·revision과 승인 상태를 보여 준다. 검토 근거 위치를 입력한 기존 Native 관리자만 승인/중지한다. 승인이 도구 코드를 sandbox로 만드는 것은 아니므로 검토한 등록본만 허용한다. 호출 직전 hash를 확인한 snapshot을 Native loader에 전달한다. P 작성 권한은 도구 실행 권한·관리자 승인 권한이 아니다. 새 코드/의존성 설치·공용 PAT·브라우저 확인이 필요한 Native ask 모드는 지원하지 않는다.
 
@@ -2070,7 +2072,7 @@ transport·J validator·P/T 최종 판정을 구분하며 한 페이지·부분/
 
 #### C안 PR #66 — 09-29 사내 시험 적용 준비
 
-이번 후속 승인은 남은 Native composer 보내기 클릭 검증·관련 보완, 조건 충족 후 #66 병합과 정확한 병합본의 배포 준비까지다. [3차 검증·병합/배포물 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase3-20260929)와 [현재 상태](STATUS.md)를 먼저 확인한다. 아래 절차는 회사 PC에서 사용자가 실행하며 **병합 완료·배포 준비·사내 적용 성공을 별도로 기록**한다. 검토용 Result JSON/Evidence ZIP은 프로그램 배포물이 아니다.
+이번 후속 승인은 남은 Native composer 보내기 클릭 검증·관련 보완, 조건 충족 후 #66 병합과 정확한 병합본의 배포 준비까지다. [3차 검증·병합/배포물 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase3-20260929)와 [현재 상태](../STATUS.md)를 먼저 확인한다. 아래 절차는 회사 PC에서 사용자가 실행하며 **병합 완료·배포 준비·사내 적용 성공을 별도로 기록**한다. 검토용 Result JSON/Evidence ZIP은 프로그램 배포물이 아니다.
 
 **먼저 현재 상태 한 줄:** 마지막 사내 보고만으로 현재 설치 원본을 확정할 수 없으므로 기존 clone·등록 설정에서 아래 읽기 명령을 한 번 실행한다. 경로가 다르면 기존 clone 경로를 유지하고 별도 `-Config`를 사용했다면 아래 모든 호출에 같은 값을 유지한다. `commit/program/running`과 실패 시 짧은 오류만 전달하며 전체 로그·파일·화면 사진은 반출하지 않는다. `Status result=ok`는 health나 화면 수락을 뜻하지 않는다. `incomplete/invalid`·실패·예상하지 않은 원본이면 적용을 진행하지 않고 이 한 줄로 다음 경로를 판단한다.
 
@@ -2082,7 +2084,7 @@ transport·J validator·P/T 최종 판정을 구분하며 한 페이지·부분/
 
 기존 `Upgrade -TrialCommit`은 프로그램 적용 후 **항상 같은 원본의 ApplyDemo를 호출**한다. 변경이 없는 관리 항목은 API 쓰기 없이 확인하고, 변경이 있는 지정 관리 필드만 기존 보호 경로로 갱신한다. 사용자 전체 Tool/Skill/Prompt·개인 설정·권한을 일괄 동기화하는 기능이 아니다. 로컬 적용 journal은 갱신될 수 있으며 `managed_field_conflict`·`concurrent_edit`·기존 ID 충돌이면 강제로 덮지 않고 멈춘다. 따라서 이 경로를 ApplyDemo 생략으로 안내하지 않으며 성공 후 별도 ApplyDemo도 반복하지 않는다.
 
-**상태 확인 후 정확한 병합본 적용:** 아래 블록에는 PR #66의 실제 merged 상태와 배포물 검증을 확인한 기록의 **최종 병합 main 전체 40자리 SHA**만 입력한다. 이 문서의 과거 SHA나 미병합 검토 head를 입력하지 않는다. 기록에 병합 SHA/배포 준비 완료가 없거나 필수 검사에 차단이 남아 있으면 실행하지 않는다. 10월 이후라면 먼저 [한시 원격 검사 생략의 종료 조건](../evals/status-history-20261211.md#2026년-9월-개발검사-방침)을 확인한다.
+**상태 확인 후 정확한 병합본 적용:** 아래 블록에는 PR #66의 실제 merged 상태와 배포물 검증을 확인한 기록의 **최종 병합 main 전체 40자리 SHA**만 입력한다. 이 문서의 과거 SHA나 미병합 검토 head를 입력하지 않는다. 기록에 병합 SHA/배포 준비 완료가 없거나 필수 검사에 차단이 남아 있으면 실행하지 않는다. 10월 이후라면 먼저 [한시 원격 검사 생략의 종료 조건](../../evals/status-history-20261211.md#2026년-9월-개발검사-방침)을 확인한다.
 
 ```powershell
 & {
@@ -2127,9 +2129,9 @@ Apply/Restore 자체가 중단되어 미완료 기록이 남았다면 위 일반
 
 #### 09-22 오른쪽 업무 패널·수행 상세 후속
 
-**09-23 A안 후속:** [상태·실행 상세 기준](mockups/ees-work/TASK.md#a-design-20260923)은 아래 업무·기록 계약을 유지하면서 제목/집계·입력/결과·읽기 전용 대화상자의 표현과 작은 창의 스크롤을 다듬는다. 실행 요청 중에는 결과 대기와 중복 실행 차단을 확인하고, 완료는 서비스 결과를 따른다. 검색/조건 펼침·선행 작업 복귀와 선택한 시도/호출·작성 중 입력을 유지한다. Figma 검수와 실제 제품 수락은 [A-01~A-11 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#a-design-20260923)으로 구분한다.
+**09-23 A안 후속:** [상태·실행 상세 기준](../mockups/ees-work/TASK.md#a-design-20260923)은 아래 업무·기록 계약을 유지하면서 제목/집계·입력/결과·읽기 전용 대화상자의 표현과 작은 창의 스크롤을 다듬는다. 실행 요청 중에는 결과 대기와 중복 실행 차단을 확인하고, 완료는 서비스 결과를 따른다. 검색/조건 펼침·선행 작업 복귀와 선택한 시도/호출·작성 중 입력을 유지한다. Figma 검수와 실제 제품 수락은 [A-01~A-11 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#a-design-20260923)으로 구분한다.
 
-[오른쪽 후속 기준](mockups/ees-work/TASK.md#right-panel-20260922)은 왼쪽 확정 디자인을 보존하면서 워크플로우(P)·단계(T)·작업(J)의 업무 내용과 실제 기록을 확인하는 흐름이다. 추천 작업/다음 할 일 카드는 제거하고 대기 조건·필수 입력·실패·실행 연결 필요 등 수행 사실을 해당 패널에 표시한다. 초기 구현 시도의 원격/Figma 조회는 `HTTP 400: Invalid MCP request metadata`로 막혔으나 같은 날 재개 시 정상화됐고, 지정 16개 Figma 노드의 design context·screenshot을 실제 조회했다. 조회 성공·Native 대조·사내 설치는 별개다. 새 Native·회귀 결과와 남은 차이는 [오른쪽 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#right-panel-20260922), 최신 준비 상태는 [STATUS](STATUS.md)를 따른다.
+[오른쪽 후속 기준](../mockups/ees-work/TASK.md#right-panel-20260922)은 왼쪽 확정 디자인을 보존하면서 워크플로우(P)·단계(T)·작업(J)의 업무 내용과 실제 기록을 확인하는 흐름이다. 추천 작업/다음 할 일 카드는 제거하고 대기 조건·필수 입력·실패·실행 연결 필요 등 수행 사실을 해당 패널에 표시한다. 초기 구현 시도의 원격/Figma 조회는 `HTTP 400: Invalid MCP request metadata`로 막혔으나 같은 날 재개 시 정상화됐고, 지정 16개 Figma 노드의 design context·screenshot을 실제 조회했다. 조회 성공·Native 대조·사내 설치는 별개다. 새 Native·회귀 결과와 남은 차이는 [오른쪽 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#right-panel-20260922), 최신 준비 상태는 [STATUS](../STATUS.md)를 따른다.
 
 - **워크플로우:** 목적과 범위, 완료한 단계 수와 적용 작업 수를 구분해 본다. 단계별 수행 내용·완료 수와 문제 있는 단계의 상태 분포를 확인하고 어느 단계든 이름으로 연다. 적용 제외는 완료가 아니며 작업 개수는 일정 진척률이 아니다.
 - **단계:** 전체 작업을 검색·필터·페이지로 찾는다. 작업명을 누르면 J가 열리고 별도 화살표는 그 자리에서 등록 선행 조건·기록된 실패 사유를 펼친다. 선행 작업명으로 이동한 뒤 패널의 돌아가기를 사용하면 목록 조건·페이지·스크롤·펼침과 작성 중 입력을 유지한다. 원인이 없으면 미기록으로 표시한다.
@@ -2160,13 +2162,13 @@ J의 **사용 구성**은 진행 건에 적용된 고정 정의와 사용 가능
 
 #### 09-22 단계별 UX와 왼쪽 워크플로우 후속 변경
 
-PR #59는 사용자 요청으로 main `c4c6ab8d1df3e50a7e25fc8f47e969eb1360a4f1`에 병합됐고 같은 원본 Upgrade·기동(`running=true`)·ApplyDemo(`changed=0`) 성공과 정상 수행이 보고됐다. 이어 [시각 계층 보완](mockups/ees-work/TASK.md#visual-hierarchy-20260922) PR #60도 별도 사용자 승인으로 main `b1c47643c7a5ab4fd85c50a000db3f92ceda82b2`에 병합됐다. 해당 원본의 적용 안내 뒤 사용자가 “응 확인했어”라고 답했으며, 새 상세 Upgrade 로그나 이번 후보의 적용 결과로 확대하지 않는다.
+PR #59는 사용자 요청으로 main `c4c6ab8d1df3e50a7e25fc8f47e969eb1360a4f1`에 병합됐고 같은 원본 Upgrade·기동(`running=true`)·ApplyDemo(`changed=0`) 성공과 정상 수행이 보고됐다. 이어 [시각 계층 보완](../mockups/ees-work/TASK.md#visual-hierarchy-20260922) PR #60도 별도 사용자 승인으로 main `b1c47643c7a5ab4fd85c50a000db3f92ceda82b2`에 병합됐다. 해당 원본의 적용 안내 뒤 사용자가 “응 확인했어”라고 답했으며, 새 상세 Upgrade 로그나 이번 후보의 적용 결과로 확대하지 않는다.
 
-이 절의 후속은 위 구현을 보존한 [왼쪽 워크플로우 확정 디자인](mockups/ees-work/TASK.md#sidebar-final-20260922)이다. 흰색 분류·단계, P/T/J의 연청색 단일 선택과 J 내부 구분선이 대상이며 오른쪽 업무 패널·Workspace·실행 버튼의 새 디자인은 포함하지 않는다. 이후 별도 [오른쪽 업무 패널·수행 상세](#ees-right-panel-20260922)와 검수·배포 범위를 구분한다. [왼쪽 실제 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-final-20260922)와 [STATUS](STATUS.md)를 따른다.
+이 절의 후속은 위 구현을 보존한 [왼쪽 워크플로우 확정 디자인](../mockups/ees-work/TASK.md#sidebar-final-20260922)이다. 흰색 분류·단계, P/T/J의 연청색 단일 선택과 J 내부 구분선이 대상이며 오른쪽 업무 패널·Workspace·실행 버튼의 새 디자인은 포함하지 않는다. 이후 별도 [오른쪽 업무 패널·수행 상세](#ees-right-panel-20260922)와 검수·배포 범위를 구분한다. [왼쪽 실제 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-final-20260922)와 [STATUS](../STATUS.md)를 따른다.
 
 새 후보는 검증한 정확한 커밋에서 만든 wheel/ZIP을 사용한다. 같은 ees.10/Pack 0.2.12라도 JS/CSS 내용과 cache URL 해시를 직접 대조하며 이전 배포 ZIP을 새 UI 묶음으로 재사용하지 않는다. 후보가 미병합이거나 최신 원격/Figma 대조가 미확인인 동안 이를 사내 적용 가능한 main으로 안내하지 않는다. 오른쪽 후속까지 포함한 적용 안내에는 최종 main과 검증 코드의 일치를 확인하고 그 커밋의 묶음/해시를 확정한다.
 
-**실행 전 조건:** 이번 시스템 담당자 변경은 #61/#62와 A안 #63에 PR #64까지 포함한 최종 병합 main을 사용한다. 아래 블록은 기존 공통 적용 경로이며 입력 자리에는 배포 안내의 전체 40자리 SHA를 넣는다. 미병합 PR head·왼쪽만 포함한 SHA·이전 배포 SHA를 대신 넣지 않는다. 10월 이후 재개라면 먼저 [한시 CI 방침 종료 조건](../evals/status-history-20261211.md#2026년-9월-개발검사-방침)을 확인한다.
+**실행 전 조건:** 이번 시스템 담당자 변경은 #61/#62와 A안 #63에 PR #64까지 포함한 최종 병합 main을 사용한다. 아래 블록은 기존 공통 적용 경로이며 입력 자리에는 배포 안내의 전체 40자리 SHA를 넣는다. 미병합 PR head·왼쪽만 포함한 SHA·이전 배포 SHA를 대신 넣지 않는다. 10월 이후 재개라면 먼저 [한시 CI 방침 종료 조건](../../evals/status-history-20261211.md#2026년-9월-개발검사-방침)을 확인한다.
 
 최종 적용 원본 확인 후 아래 블록 하나를 기존 Windows PowerShell에서 실행한다. 기존 clone이 `%USERPROFILE%\team-agent-poc`에 있고 등록 Python·실행 설정·캐시가 유지된 상태를 전제한다. clone 위치가 다르면 `$eesRepo`만 실제 기존 경로로 바꾸고 새 clone·환경을 만들지 않는다. 기존 래퍼가 canonical origin·clean main을 검사하고 아래 블록이 HEAD·origin/main·승인한 SHA의 일치를 다시 확인한다. `checkout_changed` 등 원본 불일치는 적용 전 중단이며 reset/force로 맞추지 않는다. Update → Upgrade가 준비/검사 → Stop → Backup → Apply → Start → 같은 원본 ApplyDemo를 수행하므로 별도 ApplyDemo를 추가하지 않는다.
 
@@ -2211,7 +2213,7 @@ Apply/Restore 자체가 중단되어 미완료 기록이 남았다면 위 일반
 
 #### 09-21 통합 UX 베타의 적용 준비와 복원 경계
 
-PR #57을 병합한 main `8d294bca8d4a36f157ebfbd651f3b2e023d3fba5`는 이전 단순 UX다. 그 뒤의 통합 UX 베타는 별도 후속 PR에서 검증하며 **PR 게시·배포 ZIP 생성·사내 설치·기동·화면 확인을 각각 구분**한다. 최신 후보 원본과 실제 검사는 [이번 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#integrated-work-beta-20260921), 사내 적용 보고는 [STATUS](STATUS.md)가 원본이다.
+PR #57을 병합한 main `8d294bca8d4a36f157ebfbd651f3b2e023d3fba5`는 이전 단순 UX다. 그 뒤의 통합 UX 베타는 별도 후속 PR에서 검증하며 **PR 게시·배포 ZIP 생성·사내 설치·기동·화면 확인을 각각 구분**한다. 최신 후보 원본과 실제 검사는 [이번 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#integrated-work-beta-20260921), 사내 적용 보고는 [STATUS](../STATUS.md)가 원본이다.
 
 새 묶음은 검증한 깨끗한 커밋의 기존 빌더로 만들고 `manifest.json`의 `source_commit`, `source_dirty=false`, 파일별 SHA-256과 wheel 해시를 대조한다. 프로그램은 `0.11.3+ees.10`, Pack은 `0.2.12` 계약을 유지하며 변경 Work JS/CSS URL은 내용 해시로 캐시를 구분한다. 새 DB·인증 저장소·회사 PC 개발환경은 없다. 기존 사용자 대화·자산·UserValves와 진행 건 snapshot을 보존하며 ApplyDemo는 지정 관리 자산만 조건부 갱신한다.
 
@@ -2262,7 +2264,7 @@ PR #57을 병합한 main `8d294bca8d4a36f157ebfbd651f3b2e023d3fba5`는 이전 �
 
 <a id="ees-work-panel-trial-20260917"></a>
 
-**2026-09-17 P/T/J 패널·대화 통합 적용:** ees.10 / Agent Pack v0.2.11은 [승인한 상세 설계](mockups/ees-work/TASK.md#work-panel-chat-design-20260916)의 읽기 전용 탐색·첫 저장/실행·같은 업무의 대화 처리를 함께 적용한다. [이번 검사 결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)와 병합 원본을 확인한 뒤, 배포 안내에서 전달한 정확한 40자리 SHA로 위 **Update → Upgrade -TrialCommit** 블록을 한 번 실행한다. Upgrade가 **Stop → Backup → Apply → Start → 같은 원본의 ApplyDemo**를 수행하므로 ApplyDemo를 따로 반복하지 않는다. 마지막 확인된 사내 설치는 `87f3f2922a4a`의 ees.9이며 Git 병합·안내만으로 새 설치 성공을 기록하지 않는다.
+**2026-09-17 P/T/J 패널·대화 통합 적용:** ees.10 / Agent Pack v0.2.11은 [승인한 상세 설계](../mockups/ees-work/TASK.md#work-panel-chat-design-20260916)의 읽기 전용 탐색·첫 저장/실행·같은 업무의 대화 처리를 함께 적용한다. [이번 검사 결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)와 병합 원본을 확인한 뒤, 배포 안내에서 전달한 정확한 40자리 SHA로 위 **Update → Upgrade -TrialCommit** 블록을 한 번 실행한다. Upgrade가 **Stop → Backup → Apply → Start → 같은 원본의 ApplyDemo**를 수행하므로 ApplyDemo를 따로 반복하지 않는다. 마지막 확인된 사내 설치는 `87f3f2922a4a`의 ees.9이며 Git 병합·안내만으로 새 설치 성공을 기록하지 않는다.
 
 새 프로그램 표시는 `0.11.3+ees.10`, 정적 자산 경로는 `/_ees10/`이다. 성공 후 기존 주소에서 **Ctrl+F5로 새로고침**하고 아래 소수 흐름을 함께 확인한다. 기존 대화·모델 연결·GLM 5.3 설정·사용자 자산은 유지한다.
 
@@ -2276,7 +2278,7 @@ PR #57을 병합한 main `8d294bca8d4a36f157ebfbd651f3b2e023d3fba5`는 이전 �
 
 기존에 검증한 ZIP 파일이 있는 경우의 `Apply`·`Backup`·`ApplyDemo -TrialCommit`도 계속 지원하며 아래 수동 안내를 따릅니다. 새 자동 준비 경로의 원본은 [시험 업데이트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/ees_trial_upgrade.py)와 [묶음 준비](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/ees_trial_bundle.py), 기존 적용 코드는 [운영자 진입점](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/manage_ees.py)입니다.
 
-사내 실행 후 마지막 `EES` 결과와 기존 대화/업무 화면 확인을 1~2줄만 전달합니다. 실제 모델 확인은 새 EES 대화에서 사이드바를 먼저 선택하지 않고 “셋업 업무를 진행하려고 해. 등록된 절차를 찾아 필요한 조건부터 확인해 줘”라고 요청해 후보 탐색·필요한 질문·계획이 이어지는지 봅니다. 모의 점검을 실제 설치 완료로 기록하지 않습니다. 실제 적용 및 미실행 Windows/브라우저/모델 범위는 [STATUS](STATUS.md)를 따릅니다.
+사내 실행 후 마지막 `EES` 결과와 기존 대화/업무 화면 확인을 1~2줄만 전달합니다. 실제 모델 확인은 새 EES 대화에서 사이드바를 먼저 선택하지 않고 “셋업 업무를 진행하려고 해. 등록된 절차를 찾아 필요한 조건부터 확인해 줘”라고 요청해 후보 탐색·필요한 질문·계획이 이어지는지 봅니다. 모의 점검을 실제 설치 완료로 기록하지 않습니다. 실제 적용 및 미실행 Windows/브라우저/모델 범위는 [STATUS](../STATUS.md)를 따릅니다.
 
 <a id="ees-wrapper-apply"></a>
 
@@ -2285,7 +2287,7 @@ PR #57을 병합한 main `8d294bca8d4a36f157ebfbd651f3b2e023d3fba5`는 이전 �
 
 #### 수동 ZIP 적용·확인 안내
 
-**검토한 구현본이 main에 반영된 뒤 사용합니다.** 기본 전달은 CI 산출물을 사용하고, 2026년 9월에는 [고정 원본 시험 적용](#ees-wrapper-trial)을 사용합니다. 현재 게시·검증 상태는 [STATUS](STATUS.md), 실제 사내 결과는 [구현 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-wrapper-implementation)에서 구분합니다. 이미 등록한 운영 PowerShell과 `%USERPROFILE%\team-agent-poc` checkout을 사용하며 최초 Init·후보 Prepare·pandas 진단을 반복하지 않습니다. 기존 저장 설정과 Python이 있어야 하며 누락·불일치는 사전 확인에서 중단합니다.
+**검토한 구현본이 main에 반영된 뒤 사용합니다.** 기본 전달은 CI 산출물을 사용하고, 2026년 9월에는 [고정 원본 시험 적용](#ees-wrapper-trial)을 사용합니다. 현재 게시·검증 상태는 [STATUS](../STATUS.md), 실제 사내 결과는 [구현 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-wrapper-implementation)에서 구분합니다. 이미 등록한 운영 PowerShell과 `%USERPROFILE%\team-agent-poc` checkout을 사용하며 최초 Init·후보 Prepare·pandas 진단을 반복하지 않습니다. 기존 저장 설정과 Python이 있어야 하며 누락·불일치는 사전 확인에서 중단합니다.
 
 승인된 새 ees.11 Apply에는 EES Work `0.11.3+ees.11`을 포함한 프로그램 ZIP과 그 ZIP의 `manifest.json`에 있는 전체 `source_commit`을 사용합니다. [전달물 준비](#release-delivery)의 프로그램 포함 산출물을 선택하며 ees.10 이하 ZIP에는 새 시스템 담당자/P별 작성 프로토콜이 없으며 ees.9 이하에는 패널·첫 쓰기·대화 선택 계약도 없습니다. 이번 ees.11의 실제 준비·미실행과 적용 승인은 [시스템 담당 가이드](#system-authoring-20260924)와 STATUS를 먼저 확인합니다. Apply는 새 ZIP의 해시·wheel·대상 버전/의존성·앱 경로를 다시 확인합니다. 운영 코드 최신 HEAD를 프로그램 Commit에 넣지 않으며, Agent Pack 전용 ZIP이나 후보 venv를 새 전달물로 사용하지 않습니다.
 
@@ -2445,7 +2447,7 @@ Resume은 정상 작업 잠금과 서버 종료·포트 검사를 유지합니�
 }
 ```
 
-**‘시험해 보기’가 들어간 판(2026-11-24, 사내 적용 전)에서 되돌릴 때:** Restore는 자료를 바꾸지 않으므로, 되돌리기 전 24시간 안에 손댄 시험이 이전 프로그램의 실행 기록에 ‘취소’ 건으로 남습니다. 실행이나 다른 업무를 막지는 않습니다. 다만 그 시스템을 볼 수 있는 사람이면 작성 권한이 없어도 그 안의 게시 전 초안 작업 이름·체크·도구 결과를 볼 수 있습니다. 또 이전 프로그램은 저장하면 게시까지 하므로, 새 프로그램에서 저장만 해 둔 변경이 다음 저장 때 함께 게시됩니다. [호환 범위](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124).
+**‘시험해 보기’가 들어간 판(2026-11-24, 사내 적용 전)에서 되돌릴 때:** Restore는 자료를 바꾸지 않으므로, 되돌리기 전 24시간 안에 손댄 시험이 이전 프로그램의 실행 기록에 ‘취소’ 건으로 남습니다. 실행이나 다른 업무를 막지는 않습니다. 다만 그 시스템을 볼 수 있는 사람이면 작성 권한이 없어도 그 안의 게시 전 초안 작업 이름·체크·도구 결과를 볼 수 있습니다. 또 이전 프로그램은 저장하면 게시까지 하므로, 새 프로그램에서 저장만 해 둔 변경이 다음 저장 때 함께 게시됩니다. [호환 범위](../mockups/ees-work/TASK.md#try-before-publish-implementation-20261124).
 
 **Apply/Restore 작업 자체가 중단되어 미완료 기록이 남은 경우**에는 아래처럼 Restore를 직접 실행합니다. 잠금까지 남아 있다면 Stop이 먼저 차단될 수 있습니다. Restore가 저장된 작업 소유자의 종료·잠금 일치와 현재 서버 종료·포트 상태를 확인한 뒤 복원하며, 확인되지 않으면 변경하지 않고 멈춥니다. 성공했을 때만 Start를 이어갑니다.
 
@@ -2480,7 +2482,7 @@ GitHub Actions의 두 워크플로는 **Run workflow**를 눌러 직접 실행�
 이미 같은 main 커밋에 유효한 배포 ZIP이 있으면 다시 빌드할 필요가 없습니다. 사내 PowerShell은 기존 배포본을 적용하며 GitHub 검사를 시작하지 않습니다.
 
 - **기존 Native 전달 조건**은 현재 main과 실행 SHA 일치, 전체 검사 성공, 해당 실행의 `ees-program-<SHA>` 업로드 성공입니다. 성공한 실행의 **Summary → EES Workflow 사내 배포**에서 고정된 블록을 가져옵니다. 브랜치 실행과 Agent Pack 전용 실행에는 이 블록이 없습니다. 실행 중이거나 결과가 아직 없다면 사내에 적용 명령을 먼저 전달하지 않습니다.
-- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. 이미 등록한 71번 앱은 기존 운영 계정으로 [`-Action UpdateWorkflow`](../standalone/README.md#workflow-update)를 실행하고 `commit`을 확인합니다. 이 명령을 지원하지 않는 도구만 처음 한 번 `-Action Update`로 갱신하세요. Open WebUI의 주소를 처음 넘길 때는 [`deploy.ps1` 전환 절차](../standalone/README.md#workflow-handover)를 따르세요. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
+- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. 이미 등록한 71번 앱은 기존 운영 계정으로 [`-Action UpdateWorkflow`](../../standalone/README.md#workflow-update)를 실행하고 `commit`을 확인합니다. 이 명령을 지원하지 않는 도구만 처음 한 번 `-Action Update`로 갱신하세요. Open WebUI의 주소를 처음 넘길 때는 [`deploy.ps1` 전환 절차](../../standalone/README.md#workflow-handover)를 따르세요. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
 - **수동 요청이 403으로 거절되면** 같은 요청을 반복하거나 서버의 토큰 권한을 늘리지 않습니다. 개발 담당자가 대상 SHA의 실행 여부와 권한을 확인합니다. 해당 검사 시작 요청만 실패했다면 서비스 교체는 시작하지 않았습니다.
 - 원본 Native와 EES 프런트엔드는 별도 환경에서 동시에 빌드합니다. 두 작업이 성공한 뒤 통합 검사를 진행합니다. 긴 시험 묶음은 서로 독립적인 모듈을 두 그룹으로 나눠 실행하고 한쪽이라도 실패하면 ZIP을 만들지 않습니다.
 - `EES delivery`는 main에서 부분 범위를 고르거나 프로그램 ZIP 포함을 해제하면 계획 단계에서 중단합니다.
@@ -2498,7 +2500,7 @@ GitHub Actions의 두 워크플로는 **Run workflow**를 눌러 직접 실행�
 python scripts/build_demo_bundle.py --output-dir dist/delivery
 ```
 
-아래는 개발/CI 재포장용 명령이다. 같은 소스/패치/자산으로 CI가 검증한 `dist/frontend`가 먼저 있어야 한다. 전체 원본 비교·Node 빌드 순서는 [source-frontend job](../.github/workflows/ees-delivery.yml)이 관리하며 사내에서는 실행하지 않는다. `pip download`는 현재 환경에 WebUI나 의존성을 설치하지 않는다.
+아래는 개발/CI 재포장용 명령이다. 같은 소스/패치/자산으로 CI가 검증한 `dist/frontend`가 먼저 있어야 한다. 전체 원본 비교·Node 빌드 순서는 [source-frontend job](../../.github/workflows/ees-delivery.yml)이 관리하며 사내에서는 실행하지 않는다. `pip download`는 현재 환경에 WebUI나 의존성을 설치하지 않는다.
 
 ```powershell
 python -m pip download --no-deps --only-binary=:all: --dest dist/upstream open-webui==0.11.3
@@ -2562,7 +2564,7 @@ $setup = @{
 
 기본 등록 위치는 `%LOCALAPPDATA%\EES-Agent-POC\deployment\config.json`입니다. 실행 설정은 해당 Windows 사용자만 복호화할 수 있는 DPAPI 파일에 저장하며, 새 창의 앱 설정 대신 등록한 스냅샷과 기존 DATA_DIR를 사용합니다. 키 파일을 쓰던 경우 원래 경로와 해시를 확인합니다. 현재 사용자 계정과 기존 Python·작업 폴더·캐시를 유지해야 합니다. 초기 연결값은 등록 후 임의 JSON 편집으로 바꾸지 않습니다.
 
-이미 등록한 서버를 이어서 관리할 때는 아래 위치를 사용합니다. `config`는 위 JSON을 뜻하며 실제 값·내용은 사내에만 둡니다. 현재 사용 상태와 실행 필요 여부는 [STATUS](STATUS.md)를 먼저 확인하고 최초 설치 예제를 반복하지 않습니다.
+이미 등록한 서버를 이어서 관리할 때는 아래 위치를 사용합니다. `config`는 위 JSON을 뜻하며 실제 값·내용은 사내에만 둡니다. 현재 사용 상태와 실행 필요 여부는 [STATUS](../STATUS.md)를 먼저 확인하고 최초 설치 예제를 반복하지 않습니다.
 
 | 필요한 정보 | 사내 관리 원본 |
 |---|---|
@@ -2636,7 +2638,7 @@ $setup = @{
 
 ### 이미 등록된 지침 갱신
 
-2026-09-06 준비한 지침 개정은 아래 기존 두 항목을 갱신해 적용합니다. 적용 상태는 [STATUS](STATUS.md)에서 확인합니다. 새로운 Skill이나 Assistant를 만들지 않습니다.
+2026-09-06 준비한 지침 개정은 아래 기존 두 항목을 갱신해 적용합니다. 적용 상태는 [STATUS](../STATUS.md)에서 확인합니다. 새로운 Skill이나 Assistant를 만들지 않습니다.
 
 | 원본 | 기존 UI 항목 |
 |---|---|
@@ -2647,7 +2649,7 @@ $setup = @{
 2. 기존 항목의 본문을 갱신합니다. 전체 System Prompt에는 2026-09-07 보완한 자료 조회 경로가 이미 포함돼 있으므로 같은 섹션을 다시 덧붙이지 않습니다. 공통 정책 관리 파일이 자동 등록되는 구조는 아닙니다.
 3. 각각 저장하고 모델은 저장 및 업데이트합니다. 이름·ID·모델/Skill 연결·Confluence Tool·Knowledge·기능 OFF 설정·개인 PAT를 유지합니다.
 4. 두 항목의 저장 여부와 사용한 원본 Git 커밋을 기록합니다. 모바일로 원문을 옮긴 경우 안내 원본 커밋과 사내 checkout SHA를 혼동하지 않습니다. UI 저장 보고는 등록 내용의 직접 대조나 평가 통과와 구분합니다.
-5. [검증 시점](../evals/scenarios.md#validation-timing)에 맞춰 새 대화에서 개정 지침의 관련 대표 흐름을 확인합니다. [개정 후 판정](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#instruction-revision)과 이전 PASS 이력을 구분하며, 지침 저장만으로 전수 문답을 즉시 시작하지 않습니다.
+5. [검증 시점](../../evals/scenarios.md#validation-timing)에 맞춰 새 대화에서 개정 지침의 관련 대표 흐름을 확인합니다. [개정 후 판정](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#instruction-revision)과 이전 PASS 이력을 구분하며, 지침 저장만으로 전수 문답을 즉시 시작하지 않습니다.
 
 ## 다음 단계 Gate
 
@@ -2658,7 +2660,7 @@ $setup = @{
 
 ## 2026-10-02 통합 EES Work 후보의 적용·복구 경계
 
-새 제품 버전은 `0.11.3+ees.13`, Native 기반은 고정 `0.11.3`과 Python 3.11이다. 후보의 정확한 source commit·wheel/ZIP/manifest 해시와 검증 상태는 [현재 평가](../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)에 기록한다. 정식 배포 또는 사내 성공 선언이 아니다. 기존 설치 경로의 검증 호환을 위해 묶음 파일명은 `EES-demo-<source SHA>.zip`을 유지하지만 폐기 데모 콘텐츠는 포함하지 않는다.
+새 제품 버전은 `0.11.3+ees.13`, Native 기반은 고정 `0.11.3`과 Python 3.11이다. 후보의 정확한 source commit·wheel/ZIP/manifest 해시와 검증 상태는 [현재 평가](../../evals/v4-ui-20260930.md#integrated-work-evidence-20261002)에 기록한다. 정식 배포 또는 사내 성공 선언이 아니다. 기존 설치 경로의 검증 호환을 위해 묶음 파일명은 `EES-demo-<source SHA>.zip`을 유지하지만 폐기 데모 콘텐츠는 포함하지 않는다.
 
 ### 적용 전에 확인할 것
 
@@ -2676,7 +2678,7 @@ $setup = @{
 
 `Update`는 래퍼 Git 원본 변경, `Apply`는 검증된 프로그램 바이트 변경이며 실제 자산 삭제와 다르다. 폐기한 `ApplyDemo`는 안내와 함께 종료한다. 업데이트가 전문 preset/스킬/시연 Tool을 되살리거나 예전 ApplyDemo를 성공 조건으로 요구하지 않도록 검증한다. 완료된 과거 사내 복구를 이 후보 준비 때문에 반복하지 않는다.
 
-> 2026-11-06: 전용 공장·접근 범위 메뉴는 제거했다. 아래의 도우미 연결 설정은 AI 도우미 화면에서 연다. 이 문서의 이전 배포 기록에 남은 옛 메뉴 경로는 당시 버전 기준이다. 공장/시스템 분류와 기존 권한은 유지한다. [변경 계약](mockups/ees-work/TASK.md#remove-factory-access-20261106).
+> 2026-11-06: 전용 공장·접근 범위 메뉴는 제거했다. 아래의 도우미 연결 설정은 AI 도우미 화면에서 연다. 이 문서의 이전 배포 기록에 남은 옛 메뉴 경로는 당시 버전 기준이다. 공장/시스템 분류와 기존 권한은 유지한다. [변경 계약](../mockups/ees-work/TASK.md#remove-factory-access-20261106).
 
 중앙 대화에서 업무 조회·초안 제안을 쓰려면 관리자가 워크스페이스의 AI 설정 → AI 도우미 화면에서 **Work 도구 설정 확인**으로 등록 상태를 확인한다. 미등록이면 표시된 제품 원본 해시·안전한 함수3개·허용할 실제 Native 사용자/그룹을 검토하고 등록 버튼으로 명시적으로 설정한다. 기존 `ees_workflow`는 아래 원본 갱신 절차로 같은 ID와 설정을 유지한다. 새 업무 도구의 조회 권한은 업무 데이터 접근 권한을 대신하지 않으며, AI에 저장·게시·실행·확정 함수는 제공하지 않는다. GitHub/Jira/Confluence는 기존 Native 도구와 개인 PAT를 그대로 관리한다.
 
@@ -2697,7 +2699,7 @@ $setup = @{
 
 바꾸기 직전에 원본을 비공개 백업으로 남긴다. 같은 관리자에게 복원 가능한 백업이 보이면 **이전 코드 원본으로 되돌리기**에서 별도로 확인한다. 복원도 코드만 바꾸며, 이후 다른 담당자가 코드·이름·권한·설정을 바꾸었다면 덮지 않고 중단한다. 이전 원본으로 돌아가면 다시 `update_available`이 되고 업무 도우미가 사용 불가로 돌아갈 수 있다. 프로그램 `Restore`는 Native 도구 원본을 복원하는 기능과 별개다.
 
-미리보기 뒤 등록 자산이 달라지면 `concurrent_edit`, 지원되는 프로그램 원본이 달라지면 `work_tool_program_changed`로 쓰기 전에 중단한다. 설치 원본이 지원 형태와 다르면 `work_tool_source_unavailable`로 중단한다. 설정 확인을 다시 열어 새 상태를 검토한다. 비관리자는 이 변경을 실행할 수 없다. 이 절차는 다른 도구·스킬·모델·개인 PAT를 일괄 갱신하지 않는다. [이번 사건·음성 대조·검증 범위](../evals/v4-ui-20260930.md#work-tool-update-evidence-20261014).
+미리보기 뒤 등록 자산이 달라지면 `concurrent_edit`, 지원되는 프로그램 원본이 달라지면 `work_tool_program_changed`로 쓰기 전에 중단한다. 설치 원본이 지원 형태와 다르면 `work_tool_source_unavailable`로 중단한다. 설정 확인을 다시 열어 새 상태를 검토한다. 비관리자는 이 변경을 실행할 수 없다. 이 절차는 다른 도구·스킬·모델·개인 PAT를 일괄 갱신하지 않는다. [이번 사건·음성 대조·검증 범위](../../evals/v4-ui-20260930.md#work-tool-update-evidence-20261014).
 
 <a id="menu-integration-20261006"></a>
 
@@ -2712,7 +2714,7 @@ $setup = @{
 | 대화 입력창 | 저장한 프롬프트 | 검색·불러오기, 현재 입력 저장, Native 프롬프트 관리 |
 | 왼쪽 하단 설정 | AI 도우미 설정 · 관리자 설정 | Native 모델 / Native 관리자 설정 |
 
-**저장한 프롬프트**는 이전 ‘빠른 문장’과 같은 저장 자산입니다. 항목을 고르면 작성 중인 입력 뒤에 내용을 추가하고, 직접 수정한 후 전송합니다. 불러오기만으로 대화가 전송되지는 않습니다. **현재 입력 저장**은 기존 프롬프트 편집기를 열며, 이름·호출 명령·내용을 확인하고 저장해야 새 항목이 만들어집니다. 새 항목의 공유 범위는 기본 비공개이며 기존 공유 권한을 그대로 사용합니다. 읽을 수 있는 항목만 목록에 보이고, 생성·관리 버튼은 기존 프롬프트 관리 권한이 있는 사람에게 보입니다. 조회 실패 시 다시 확인할 수 있으며, 계정·대화가 바뀌면 이전 목록과 저장 창을 닫습니다. [메뉴·프롬프트 계약](mockups/ees-work/TASK.md#workspace-assets-prompts-20261106).
+**저장한 프롬프트**는 이전 ‘빠른 문장’과 같은 저장 자산입니다. 항목을 고르면 작성 중인 입력 뒤에 내용을 추가하고, 직접 수정한 후 전송합니다. 불러오기만으로 대화가 전송되지는 않습니다. **현재 입력 저장**은 기존 프롬프트 편집기를 열며, 이름·호출 명령·내용을 확인하고 저장해야 새 항목이 만들어집니다. 새 항목의 공유 범위는 기본 비공개이며 기존 공유 권한을 그대로 사용합니다. 읽을 수 있는 항목만 목록에 보이고, 생성·관리 버튼은 기존 프롬프트 관리 권한이 있는 사람에게 보입니다. 조회 실패 시 다시 확인할 수 있으며, 계정·대화가 바뀌면 이전 목록과 저장 창을 닫습니다. [메뉴·프롬프트 계약](../mockups/ees-work/TASK.md#workspace-assets-prompts-20261106).
 
 C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 메뉴를 유지합니다. 스킬·모델·지식·프롬프트의 EES 편집 화면은 후속 PR에서 연결합니다. 왼쪽 **업무 절차** 또는 **도구**를 눌러 원래 작성 화면으로 돌아올 수 있습니다. 떠났던 항목으로 돌아오면 같은 문서에 보존된 미저장 초안을 다시 보여 주며, 다른 항목을 고르면 그 화면을 엽니다. 이동 중 저장이 진행되고 있으면 완료를 기다리세요. 같은 로그인 세션 안에서 작성 중인 절차·도구와 대화 입력을 보존하며 자동 저장·전송하지 않습니다. 새로고침·탭 닫기·로그아웃·계정 변경 후에는 메모리의 복귀 정보가 유지되지 않습니다. Native 주소로 직접 들어와도 현재 계정에 허용된 EES 메뉴가 나타나며, 원래 대화가 없는 직접 진입에서는 대화 시작 화면으로 연결합니다.
 
@@ -2720,7 +2722,7 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
 
 메뉴 권한은 현재 Open WebUI의 기본·그룹 권한을 서버에서 확인합니다. EES 시스템 담당자 권한만으로 Open WebUI 편집 권한이 생기지는 않습니다. 권한 확인에 실패하면 해당 항목을 허용하지 않습니다. 관리자 메뉴의 기능 연결은 C45에 따라 제거했습니다. 관리자는 공용 도구 상세(B10-2)의 연결 설정에서 원래 Open WebUI 도구 화면을 엽니다. 비관리자에게 이 링크는 제공하지 않습니다. 원래 Open WebUI 경로의 접근은 그쪽 권한을 따릅니다.
 
-이 변경은 기존 Native 화면·권한 검사·자산·공개 Tool 등록을 수정하지 않습니다. 참고 문서나 저장한 프롬프트를 업무 절차에 자동 연결하지 않으며 사용자 자산 재등록도 필요하지 않습니다. 2-1 후보의 왼쪽 메뉴·세 영역은 소스가 첫 렌더부터 만들며, 데이터가 늦거나 실패하면 해당 영역에서만 안내합니다. 원래 메뉴를 먼저 그린 뒤 숨기거나 EES 틀을 나중에 붙이지 않습니다. 업무 패널은 회색 바탕, 카드·입력과 대화는 흰색으로 구분합니다. [2단계 구현 계약](mockups/ees-work/TASK.md#source-phase2-20261013)과 [검증 기록](../evals/v4-ui-20260930.md#source-phase2-internal-20261013)에서 확인 범위와 한계를 관리합니다.
+이 변경은 기존 Native 화면·권한 검사·자산·공개 Tool 등록을 수정하지 않습니다. 참고 문서나 저장한 프롬프트를 업무 절차에 자동 연결하지 않으며 사용자 자산 재등록도 필요하지 않습니다. 2-1 후보의 왼쪽 메뉴·세 영역은 소스가 첫 렌더부터 만들며, 데이터가 늦거나 실패하면 해당 영역에서만 안내합니다. 원래 메뉴를 먼저 그린 뒤 숨기거나 EES 틀을 나중에 붙이지 않습니다. 업무 패널은 회색 바탕, 카드·입력과 대화는 흰색으로 구분합니다. [2단계 구현 계약](../mockups/ees-work/TASK.md#source-phase2-20261013)과 [검증 기록](../../evals/v4-ui-20260930.md#source-phase2-internal-20261013)에서 확인 범위와 한계를 관리합니다.
 
 **사내 적용 후 확인:** #74~#76·#80의 항목은 [적용 후 확인 5개](#internal-pilot-checks-20261012)로 통합했다. 당시 개발/사외 검증과 실제 사내 결과를 구분한다.
 
@@ -2735,15 +2737,15 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
 
 **워크스페이스 → 도구 → API 명세 등록**에서 담당자가 제공한 엔드포인트와 HTTP 방식, 업무 이름, 용도, 입력과 응답 항목을 입력합니다. 공장별 값이 필요하면 해당 API의 주소 또는 파라미터로 전달합니다. 사용할 API가 없는 업무는 EES Web에 개발을 요청합니다.
 
-**업무 → EMS → 운영 → Confluence 문서 확인 가이드**에서 **시작**을 누르면 첫 작업 **기준 문서 확인** 아래에 입력칸이 열립니다. 페이지 ID를 넣고 그 줄의 **실행**을 누릅니다(입력칸에서 Enter를 눌러도 됩니다). 시작할 때 값을 묻는 창은 뜨지 않습니다. 첫 작업을 적합으로 확인하면 다음 작업이 열리고, 그 문서의 직계 하위 페이지를 최대 5건 조회합니다. 서비스 연결은 운영자가 Workflow 서버에 설정합니다. [서비스 연결과 실행 절차](specs/shared-tools.md#confluence-starter)
+**업무 → EMS → 운영 → Confluence 문서 확인 가이드**에서 **시작**을 누르면 첫 작업 **기준 문서 확인** 아래에 입력칸이 열립니다. 페이지 ID를 넣고 그 줄의 **실행**을 누릅니다(입력칸에서 Enter를 눌러도 됩니다). 시작할 때 값을 묻는 창은 뜨지 않습니다. 첫 작업을 적합으로 확인하면 다음 작업이 열리고, 그 문서의 직계 하위 페이지를 최대 5건 조회합니다. 서비스 연결은 운영자가 Workflow 서버에 설정합니다. [서비스 연결과 실행 절차](shared-tools.md#confluence-starter)
 
 <a id="procedure-examples-20261006"></a>
 
 ### 새 업무 절차와 처음 등록된 절차
 
-**저장**은 초안만 남깁니다. 이미 게시된 절차도 저장만으로는 팀의 업무 목록·새 진행 건에 가지 않고, 제목 아래에 **게시 안 한 변경 있음**이 붙습니다. 화면 아래 **게시**를 누른 뒤 확인 창에서 **팀에 게시** 또는 **다시 게시**를 눌러야 새 판이 됩니다. 저장하지 않은 변경이 있으면 **저장하고 게시**로 한 번에 반영합니다. 게시를 내릴 때는 제목 옆 **⋯ → 게시 내림**을 누릅니다. 기존 진행 건은 당시 판을 유지합니다. 게시하기 전에는 **시험해 보기** 탭에서 저장한 내용을 작업 줄로 해 볼 수 있습니다. 이 시험은 연 브라우저 창에만 보이고 실행 기록·하던 일·지난 결과에 남지 않습니다. [현재 저장·게시 계약](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124)(2026-11-24. 2026-11-06의 ‘게시 상태 선택 → 저장’을 대체).
+**저장**은 초안만 남깁니다. 이미 게시된 절차도 저장만으로는 팀의 업무 목록·새 진행 건에 가지 않고, 제목 아래에 **게시 안 한 변경 있음**이 붙습니다. 화면 아래 **게시**를 누른 뒤 확인 창에서 **팀에 게시** 또는 **다시 게시**를 눌러야 새 판이 됩니다. 저장하지 않은 변경이 있으면 **저장하고 게시**로 한 번에 반영합니다. 게시를 내릴 때는 제목 옆 **⋯ → 게시 내림**을 누릅니다. 기존 진행 건은 당시 판을 유지합니다. 게시하기 전에는 **시험해 보기** 탭에서 저장한 내용을 작업 줄로 해 볼 수 있습니다. 이 시험은 연 브라우저 창에만 보이고 실행 기록·하던 일·지난 결과에 남지 않습니다. [현재 저장·게시 계약](../mockups/ees-work/TASK.md#try-before-publish-implementation-20261124)(2026-11-24. 2026-11-06의 ‘게시 상태 선택 → 저장’을 대체).
 
-시스템 담당자는 워크스페이스의 **업무 절차 → 새 업무 절차**에서 이름과 **업무 분류**를 정한 뒤 **작성 시작**을 누릅니다. 업무 목적은 선택 사항입니다. 직접 작성할 때는 첫 작업을 적은 후 **저장**해야 미게시 절차가 등록됩니다. [첫 등록 안내](07-team-quickstart.md#first-procedure-20261117) · [현재 상태](STATUS.md)
+시스템 담당자는 워크스페이스의 **업무 절차 → 새 업무 절차**에서 이름과 **업무 분류**를 정한 뒤 **작성 시작**을 누릅니다. 업무 목적은 선택 사항입니다. 직접 작성할 때는 첫 작업을 적은 후 **저장**해야 미게시 절차가 등록됩니다. [첫 등록 안내](07-team-quickstart.md#first-procedure-20261117) · [현재 상태](../STATUS.md)
 
 시스템 담당자가 **업무 절차**를 처음 열면 아래 세 절차가 같은 목록의 셋업·운영 분류에 일반 초안으로 등록됩니다. 별도 기본 제공 영역이나 보기 전용 화면은 없습니다. 목록에서 바로 열어 편집하고 **저장**할 수 있습니다. 새로 작성할 때는 **기존 절차 복사**를, 저장한 절차를 편집할 때는 **⋯ → 다른 이름으로 저장**을 사용할 수 있습니다. 저장된 초안만 복사하고 미저장 변경·게시 이력·진행 건·자동 실행 예약·업무 설정 값은 복사하지 않습니다.
 
@@ -2761,13 +2763,13 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
 
 <a id="no-run-mode-20261102"></a>
 
-**실행 방식 없음·도구 연결 전 게시(2026-11-02 사용자 결정):** 워크플로우에서 주기·수시·비상을 고르는 **실행 방식** 탭을 없앴습니다. 모든 업무는 필요할 때 사람이 시작하며, 장애 대응 업무는 분류 **장애대응**으로 구분합니다. 2026-12-08부터 절차는 바로 시작하며 API 파라미터는 해당 작업에서 입력합니다. 이전에 주기·비상으로 저장한 절차의 값과 이미 맡긴 자동 실행 예약은 지우지 않으며, 맡긴 예약은 **게시 기록** 탭에서 확인하고 멈출 수 있습니다. **도구로 처리**인데 도구를 아직 연결하지 않은 작업이 있어도 게시할 수 있습니다. 게시 전 확인에는 **확인 권장**으로 남고, 도구를 연결하고 다시 게시하기 전까지 그 작업과 그 작업이 있는 단계·절차 실행은 막힙니다. 도구를 연결하지 않은 작업이 있는 저장본은 **시험해 보기**도 시작하지 않고 그 이유를 보입니다. 운영 상태를 바꾸는 EES 요청 작업은 확인된 요청 도구가 있어야 게시할 수 있습니다. [변경 계약](mockups/ees-work/TASK.md#no-run-mode-20261102).
+**실행 방식 없음·도구 연결 전 게시(2026-11-02 사용자 결정):** 워크플로우에서 주기·수시·비상을 고르는 **실행 방식** 탭을 없앴습니다. 모든 업무는 필요할 때 사람이 시작하며, 장애 대응 업무는 분류 **장애대응**으로 구분합니다. 2026-12-08부터 절차는 바로 시작하며 API 파라미터는 해당 작업에서 입력합니다. 이전에 주기·비상으로 저장한 절차의 값과 이미 맡긴 자동 실행 예약은 지우지 않으며, 맡긴 예약은 **게시 기록** 탭에서 확인하고 멈출 수 있습니다. **도구로 처리**인데 도구를 아직 연결하지 않은 작업이 있어도 게시할 수 있습니다. 게시 전 확인에는 **확인 권장**으로 남고, 도구를 연결하고 다시 게시하기 전까지 그 작업과 그 작업이 있는 단계·절차 실행은 막힙니다. 도구를 연결하지 않은 작업이 있는 저장본은 **시험해 보기**도 시작하지 않고 그 이유를 보입니다. 운영 상태를 바꾸는 EES 요청 작업은 확인된 요청 도구가 있어야 게시할 수 있습니다. [변경 계약](../mockups/ees-work/TASK.md#no-run-mode-20261102).
 
 <a id="work-content-job-detail-c66-20261022"></a>
 
 #### 업무 내용과 작업 상세 · C66
 
-아래는 2026-10-22 C66의 화면 정리 기준입니다. 실제 구현·검증·사내 적용 상태는 [현재 상태](STATUS.md)를 따릅니다. **업무 내용**은 목적 다음에 바로 **단계와 작업**을 보여 줍니다. 앞선 **정해야 할 것 N** 줄과 필요한 정보 목록 화면은 없애고, 목적 옆 **수정**은 유지합니다. 이 화면 정리로 저장된 검토 정보나 절차 설정을 지우지 않습니다.
+아래는 2026-10-22 C66의 화면 정리 기준입니다. 실제 구현·검증·사내 적용 상태는 [현재 상태](../STATUS.md)를 따릅니다. **업무 내용**은 목적 다음에 바로 **단계와 작업**을 보여 줍니다. 앞선 **정해야 할 것 N** 줄과 필요한 정보 목록 화면은 없애고, 목적 옆 **수정**은 유지합니다. 이 화면 정리로 저장된 검토 정보나 절차 설정을 지우지 않습니다.
 
 공장을 고르는 **보기** 줄은 단계와 작업 화면에서 등록 공장이 하나 이상이고, 수행 범위가 공장별이거나 저장된 공장별 값이 있을 때만 보입니다. 새 절차·시스템 공통·수행 범위 미정에서는 저장된 공장별 값이 없는 한 숨깁니다. 작업 상세에서도 보이지 않습니다. 줄을 숨길 때는 보기를 **기본 절차**로 돌리며 저장된 공장별 값은 유지합니다. 공장별 값은 단계와 작업 화면의 **공장별 값 편집**에서, 작업의 공장 적용 조건은 작업 상세의 **추가 설정**에서 고칩니다.
 
@@ -2799,7 +2801,7 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
 
 진행 건 입력도 대화에서 제안을 받습니다. 패널의 **AI 입력 초안** 요청 단추는 없으며, 제안된 칸만 표시되고 **반영** 전에는 값이 바뀌지 않습니다. 반영 뒤 제목의 **저장 전**과 칸의 **도우미** 표시를 확인하고 **입력 저장**을 누릅니다. 저장에 성공하면 반영 표시가 끝납니다. 저장 전에 한 칸을 직접 고치면 그 칸의 도우미 표시만 사라지고 다른 제안 칸은 유지됩니다. 직접 고친 칸은 원래 제안값을 다시 입력해도 표시가 돌아오지 않습니다. 외부에서 이미 같은 값을 저장한 경우에도 해당 표시는 끝납니다. 이미 같은 값인 제안에는 표시를 추가하지 않습니다. 새 제안을 버려도 먼저 반영한 미저장 값과 표시는 유지됩니다. 요청 화면에서 검토할 수 없는 칸이 포함된 제안은 반영하지 않습니다. 아래 막대는 작업에 따라 **저장해야 요청할 수 있습니다**, **저장해야 확인할 수 있습니다**, **저장해야 실행할 수 있습니다**를 안내합니다. 저장하기 전 **최신 값으로 돌아가기**를 누르면 저장된 값으로 돌아가고 도우미 표시가 사라지며 저장·실행하지 않습니다. 같은 작업에서 현재 상태·실행 기록·업무 설정 탭을 오가도 기다리는 제안과 반영 표시는 유지됩니다. 업무 설정에서 받은 제안도 현재 상태로 돌아와 반영할 수 있습니다. 제안과 별도로 업무 설정을 저장할 수 있지만, 설정 변경으로 진행 건의 입력 기준이 달라지면 새 제안이 필요합니다. 제안이 기다리는 동안에는 먼저 반영하거나 버려야 목록·판정을 확정할 수 있습니다. 제안의 경고와 미확인 항목은 직접 검토하세요. C44의 자동 질문 순서·영속 대화 기록은 아직 전체 구현되지 않았으므로 절차 이름만 만든 것으로 자동 질문이 시작된다고 안내하지 않습니다. 실제 사내 모델의 응답과 연동 성공은 별도 확인 대상입니다.
 
-[절차 예시 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_procedure_examples.json)은 프로그램과 함께 배포됩니다. 서버가 예시 ID로 원본을 읽어 새 절차·단계·작업 ID를 발급하므로 기존 절차와 게시 이력을 변경하지 않습니다. 기존 `ees_workflow` 등록 원본·공개 함수·인자는 그대로입니다. 인증된 이전 ees.13 설치 목록 112개·114개·115개는 업데이트·Restore 검증 대상이며 C18 새 번들은 메뉴 원본 아이콘을 포함한 119개 파일이 모두 있어야 합니다. 실제 사내 배포 상태는 [STATUS](STATUS.md)에서 확인합니다.
+[절차 예시 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_procedure_examples.json)은 프로그램과 함께 배포됩니다. 서버가 예시 ID로 원본을 읽어 새 절차·단계·작업 ID를 발급하므로 기존 절차와 게시 이력을 변경하지 않습니다. 기존 `ees_workflow` 등록 원본·공개 함수·인자는 그대로입니다. 인증된 이전 ees.13 설치 목록 112개·114개·115개는 업데이트·Restore 검증 대상이며 C18 새 번들은 메뉴 원본 아이콘을 포함한 119개 파일이 모두 있어야 합니다. 실제 사내 배포 상태는 [STATUS](../STATUS.md)에서 확인합니다.
 
 <a id="easy-tool-authoring-20261006"></a>
 
@@ -2839,7 +2841,7 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
   --output dist/recovery/native-product
 ```
 
-작업 환경 유실 후 이 명령을 실행할 때는 같은 결과 경로를 덮지 않고 새 이름을 사용한다. 복구 과정과 현재 환경은 [실행 기록](../evals/artifacts/ees-integrated-20261002/recovery-environment/environment.json)에 남겼다. 사내 모델·EES API·송부 성공을 합성 검수 결과로 대신하지 않는다.
+작업 환경 유실 후 이 명령을 실행할 때는 같은 결과 경로를 덮지 않고 새 이름을 사용한다. 복구 과정과 현재 환경은 [실행 기록](../../evals/artifacts/ees-integrated-20261002/recovery-environment/environment.json)에 남겼다. 사내 모델·EES API·송부 성공을 합성 검수 결과로 대신하지 않는다.
 
 
 <a id="tool-authoring-phase3-20261105"></a>
@@ -2852,4 +2854,4 @@ C18 PR 1에서는 Open WebUI 항목을 원래 화면으로 열면서 왼쪽 EES 
 3. 절차를 저장하고 **시험해 보기**에서 해 본 뒤 **게시**를 누릅니다. 게시를 내릴 때는 **⋯ → 게시 내림**을 누릅니다.
 4. 업무 화면에서 **지금 실행**을 누른 뒤 반환된 결과를 확인하고 판정합니다. 확정한 결과는 해당 회차의 실행 기록에서 다시 볼 수 있습니다.
 
-[작업 연결 및 명세 변경 영향](specs/shared-tools.md#api-tools-v11)
+[작업 연결 및 명세 변경 영향](shared-tools.md#api-tools-v11)

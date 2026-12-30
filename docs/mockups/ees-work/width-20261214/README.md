@@ -2,7 +2,7 @@
 
 [중앙 여백의 기존 검토](../TASK.md#work-centered-wide-20261109) · [44차 구현](../common-20261214/README.md) · [비교 화면](../design-mock-45-width.html)
 
-2026-12-14. 넓은 창에서 업무가 양옆으로 잘려 보인다는 의견에 따라 같은 단계·작업·목록을 보며 본문 상한만 비교한다. 사용자가 제안안의 main 반영을 지정했다. [고정 시안](https://github.com/knadalkim-a11y/team-agent-poc/blob/84720036051332bba5e8f6838f261bd153515e73/docs/mockups/ees-work/design-mock-45-width.html) · 기준 main `bd0131ae0477` · [적용 규칙](../../../specs/shared-tools.md#published-gsop-40).
+2026-12-14. 넓은 창에서 업무가 양옆으로 잘려 보인다는 의견에 따라 같은 단계·작업·목록을 보며 본문 상한만 비교한다. 사용자가 제안안의 main 반영을 지정했다. [고정 시안](https://github.com/knadalkim-a11y/team-agent-poc/blob/84720036051332bba5e8f6838f261bd153515e73/docs/mockups/ees-work/design-mock-45-width.html) · 기준 main `bd0131ae0477` · [적용 규칙](../../../legacy/shared-tools.md#published-gsop-40).
 
 - 게시 업무의 상한을 지금의 960px에서 1,280px로 바꾸는 안이다. 화면 전체에서 왼쪽 메뉴와 열린 대화 영역을 뺀 너비를 기준으로 가운데 정렬한다. 기본 양쪽 패딩은 최소 32px로 유지한다. 좁은 화면의 기존 예외는 유지한다.
 - 제목부터 단계·작업과 결과까지 같은 시작선과 끝선을 쓴다. 설명 문장은 읽기 편한 길이로 제한한다. 버튼·글자 크기, 작업 들여쓰기와 API 흐름은 44차와 동일하다.

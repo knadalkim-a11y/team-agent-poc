@@ -1,6 +1,8 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # GitHub Enterprise PR 읽기
 
-허용 저장소 한 곳의 PR 목록·본문을 일반 채팅의 표·요약과 원문 링크로 확인하는 읽기 흐름입니다. 실행 원본은 [github_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/github-read/scripts/github_tool.py), 환경은 [versions](../versions.md#github-확인-환경), 준비·반영 상태는 [STATUS](STATUS.md), 검증은 [GitHub 기록](../evals/github-offline.md)에서 관리합니다.
+허용 저장소 한 곳의 PR 목록·본문을 일반 채팅의 표·요약과 원문 링크로 확인하는 읽기 흐름입니다. 실행 원본은 [github_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/github-read/scripts/github_tool.py), 환경은 [versions](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/versions.md#github-확인-환경), 준비·반영 상태는 [STATUS](../STATUS.md), 검증은 [GitHub 기록](../../evals/github-offline.md)에서 관리합니다.
 
 ## 1. 확인한 제품과 범위
 
@@ -79,7 +81,7 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 
 ## 5. 작은 사내 확인 묶음과 복구
 
-현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](../evals/status-history-20261211.md#delivery-plan)에 유지합니다.
+현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](../../evals/status-history-20261211.md#delivery-plan)에 유지합니다.
 
 새 환경에서는 저장 확인 통과 후 한 저장소의 열린 PR 목록 → 하나의 본문 요약 → 원문을 한 흐름으로 확인합니다. 같은 개인 계정의 GitHub 화면과 제목·상태·본문·링크를 대조합니다. 빈 목록이면 정상 빈 결과를 확인하고 PR이 있는 다른 허용 저장소로 대표 상세를 확인합니다. 필요할 때만 다음 페이지나 닫힌 PR을 확인합니다.
 
@@ -93,7 +95,7 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 
 ## 6. 기존 등록본의 시험용 화면 제거 적용
 
-2026-09-09 사용자가 EES 수정본에서 GitHub를 포함한 기존 조회·대화 유지와 이름·아이콘 변경을 확인하고, 초기 시험용 Rich UI를 모두 제거한 뒤 필요한 화면을 하나씩 다시 만들도록 요청했습니다. v0.1.4의 코드 준비·검증과 실제 WebUI 등록 결과는 [STATUS](STATUS.md)에서 구분합니다. 과거 카드 표시·후속 조회의 당시 증거는 [기존 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-rich-ui-acceptance)에 보존합니다.
+2026-09-09 사용자가 EES 수정본에서 GitHub를 포함한 기존 조회·대화 유지와 이름·아이콘 변경을 확인하고, 초기 시험용 Rich UI를 모두 제거한 뒤 필요한 화면을 하나씩 다시 만들도록 요청했습니다. v0.1.4의 코드 준비·검증과 실제 WebUI 등록 결과는 [STATUS](../STATUS.md)에서 구분합니다. 과거 카드 표시·후속 조회의 당시 증거는 [기존 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-rich-ui-acceptance)에 보존합니다.
 
 Workspace → 도구에서 **기존 `EES GitHub Read` 항목을 편집**해 검수한 커밋의 [Python 코드](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/github-read/scripts/github_tool.py) 전체로 교체하고 저장합니다. 기존 Tool ID·관리자 설정·개인 PAT·Assistant 연결을 유지하며 항목을 삭제하거나 새로 만들지 않습니다. 개인 필드·저장·인증·전송 코드가 같으므로 이미 완료한 DB/재시작/인증 검사를 반복하지 않습니다. 서버 재시작이나 프로그램 Apply도 필요하지 않습니다.
 

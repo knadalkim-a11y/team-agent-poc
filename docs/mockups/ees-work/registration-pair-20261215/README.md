@@ -1,6 +1,6 @@
 # 48번 3판 · 워크스페이스의 업무 절차와 도구 등록
 
-[검토용 HTML](../design-mock-48-registration-pair.html) · [편집 원본](../design-mock-src/48-registration-pair.html) · [29번 첫 절차 등록](../registration-20261213/README.md) · [46번 도구 등록 검토안](../mapping-20261214/README.md) · [47번 작업 간 연결](../handoff-20261214/README.md) · [제품의 API 명세 관리와 업무 작업 연결](../../../specs/shared-tools.md#api-tools-v11)
+[검토용 HTML](../design-mock-48-registration-pair.html) · [편집 원본](../design-mock-src/48-registration-pair.html) · [29번 첫 절차 등록](../registration-20261213/README.md) · [46번 도구 등록 검토안](../mapping-20261214/README.md) · [47번 작업 간 연결](../handoff-20261214/README.md) · [제품의 API 명세 관리와 업무 작업 연결](../../../legacy/shared-tools.md#api-tools-v11)
 
 **시안 · 저장·실행 안 됨.** 합성 예시와 편집 내용은 열린 페이지의 메모리에만 남는다. 새로 고치면 초기화된다. URL을 입력해도 서버에 접속하지 않는다. 등록·게시·조회 결과는 화면에서만 바뀐다.
 

@@ -1,10 +1,12 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # 01. Open WebUI 설치 및 기동
 
 > 문서 역할: Windows 최초 설치·기동 및 기존 PC 팀 파일럿 절차
 >
 > 목표: Docker를 사용하지 않는 Windows PC에서 Open WebUI 0.11.3의 로그인 화면까지 확인한다.
 
-최신 적용 상태는 [STATUS](STATUS.md), 환경값은 [versions](../versions.md), 기동 판정은 [평가표 A](../evals/scenarios.md)에서 관리합니다.
+최신 적용 상태는 [STATUS](../STATUS.md), 환경값은 [versions](../../versions.md), 기동 판정은 [평가표 A](../../evals/scenarios.md)에서 관리합니다.
 
 이 단계에서는 사내 vLLM과 Hermes를 아직 연결하지 않습니다.
 
@@ -12,7 +14,7 @@
 
 ## 개인 Windows PC의 EES 개발 환경
 
-회사 설치와 분리된 신규 개인 개발용이다. 아래 기존 초기 설치의 `start-openwebui.ps1`는 공식 Open WebUI를 실행하므로 EES 수정본의 실행 명령으로 사용하지 않는다. 최초 설치 기준은 main `0f4c905ea6cb277b0704af32c40dd198fab3f959`, 프로그램 `0.11.3+ees.14`다. 이후 #97 문서 병합과 Figma UI 개발본의 반영 상태는 [STATUS](STATUS.md)를 따른다. 미병합 PR #94–96은 포함하지 않는다.
+회사 설치와 분리된 신규 개인 개발용이다. 아래 기존 초기 설치의 `start-openwebui.ps1`는 공식 Open WebUI를 실행하므로 EES 수정본의 실행 명령으로 사용하지 않는다. 최초 설치 기준은 main `0f4c905ea6cb277b0704af32c40dd198fab3f959`, 프로그램 `0.11.3+ees.14`다. 이후 #97 문서 병합과 Figma UI 개발본의 반영 상태는 [STATUS](../STATUS.md)를 따른다. 미병합 PR #94–96은 포함하지 않는다.
 
 - checkout: 사용자 폴더의 `source/repos/team-agent-poc`, Python: 그 안의 `.venv/Scripts/python.exe`(3.11). 기존 시스템 Python/Node는 교체하지 않는다.
 - 초기 공식 의존성은 `uv venv --python 3.11 --seed .venv`, `uv pip install --python .venv/Scripts/python.exe open-webui==0.11.3`으로 준비한다. 개인망에서는 사내 프록시·주소·인증값을 설정하지 않는다.
@@ -127,9 +129,9 @@ EES Portal (Open WebUI)
 |---|---|
 | EES 선택 시 모델 이름·소개·빠른 제안 | 기존 Model의 메타데이터 편집. [첫 화면 적용 안내](03-openwebui-native-agent.md#first-use-entry) |
 | 서비스 표시 이름 | EES 패키지의 기본값은 `EES Portal`, 자동 접미사는 제거함. 기존 `EES Assistant` 이름은 Portal로 호환 처리하고 다른 사용자 지정 이름은 유지함. [이름 변경 안내](03-openwebui-native-agent.md#ees-portal-name) |
-| 로그인·사이드바·시작 로고·favicon·제목 | [EES 아이콘](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.svg)과 이름을 넣은 프로그램. 배포물 버전은 [환경 기준](../versions.md#open-webui-대상-환경), 적용은 기존 Python·의존성을 사용하는 [래퍼 방식](03-openwebui-native-agent.md#ees-wrapper-maintenance)을 따름 |
+| 로그인·사이드바·시작 로고·favicon·제목 | [EES 아이콘](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.svg)과 이름을 넣은 프로그램. 배포물 버전은 [환경 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/versions.md#open-webui-대상-환경), 적용은 기존 Python·의존성을 사용하는 [래퍼 방식](03-openwebui-native-agent.md#ees-wrapper-maintenance)을 따름 |
 
-첫 화면의 모델 이름·프로필 이미지와 서비스 전체 로고는 서로 다른 위치입니다. 기존 모델의 프로필도 바꾸려면 편집 화면에 [favicon.png](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.png)를 올립니다. 도움말·라이선스·출처 링크나 CLI의 upstream 이름까지 전부 지우는 패키지는 아닙니다. 사내망에서 외부 메타데이터를 조회하는 legacy `CUSTOM_NAME`은 사용하지 않습니다. uvx 캐시나 설치된 파일을 직접 덮어쓰는 대신 [Upgrade 업데이트](03-openwebui-native-agent.md#ees-wrapper-upgrade) 또는 [수동 Apply·Restore](03-openwebui-native-agent.md#ees-wrapper-apply)를 따릅니다. 현재 사내 적용본과 준비된 변경은 [STATUS](STATUS.md)에서 구분합니다.
+첫 화면의 모델 이름·프로필 이미지와 서비스 전체 로고는 서로 다른 위치입니다. 기존 모델의 프로필도 바꾸려면 편집 화면에 [favicon.png](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.png)를 올립니다. 도움말·라이선스·출처 링크나 CLI의 upstream 이름까지 전부 지우는 패키지는 아닙니다. 사내망에서 외부 메타데이터를 조회하는 legacy `CUSTOM_NAME`은 사용하지 않습니다. uvx 캐시나 설치된 파일을 직접 덮어쓰는 대신 [Upgrade 업데이트](03-openwebui-native-agent.md#ees-wrapper-upgrade) 또는 [수동 Apply·Restore](03-openwebui-native-agent.md#ees-wrapper-apply)를 따릅니다. 현재 사내 적용본과 준비된 변경은 [STATUS](../STATUS.md)에서 구분합니다.
 
 저장소의 `start-openwebui.ps1`는 초기 loopback 설치용이며 위 값을 기본 적용합니다. 현재 정상인 LAN 수동 실행을 이 스크립트로 교체하지 않습니다. 초기 설치에서 다른 이름으로 시험하려면 다음처럼 실행할 수 있습니다.
 
@@ -181,7 +183,7 @@ Uvicorn running on http://127.0.0.1:8080
 
 ## 6. 통과 조건
 
-아래 체크 표시는 2026-09-03 초기 설치의 사용자 보고입니다. 최신 판정과 남은 시험은 [평가표 A](../evals/scenarios.md)에서 확인합니다.
+아래 체크 표시는 2026-09-03 초기 설치의 사용자 보고입니다. 최신 판정과 남은 시험은 [평가표 A](../../evals/scenarios.md)에서 확인합니다.
 
 - [x] 프로세스가 오류 없이 유지된다.
 - [x] http://127.0.0.1:8080 이 열린다.

@@ -1,8 +1,10 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # Jira 읽기·CR 목록·첨부 확인
 
-2026-10-02 원본 **v0.2.0**은 기존 읽기 기능에 실제 프로젝트·상태·날짜 필드 조회, 조건이 제한된 CR 목록, 필수 첨부 존재·접근 확인을 추가합니다. 기존 Native 도구 ID·ACL·개인 PAT를 사용하며 별도 도구나 전문 Assistant를 만들지 않습니다. Git 변경은 사내 등록 코드 적용을 뜻하지 않습니다. 실제 적용 여부는 [STATUS](STATUS.md)를 따릅니다.
+2026-10-02 원본 **v0.2.0**은 기존 읽기 기능에 실제 프로젝트·상태·날짜 필드 조회, 조건이 제한된 CR 목록, 필수 첨부 존재·접근 확인을 추가합니다. 기존 Native 도구 ID·ACL·개인 PAT를 사용하며 별도 도구나 전문 Assistant를 만들지 않습니다. Git 변경은 사내 등록 코드 적용을 뜻하지 않습니다. 실제 적용 여부는 [STATUS](../STATUS.md)를 따릅니다.
 
-Jira 프로젝트를 시스템 구분으로 사용해 전체·미완료 건수를 비교하고, 최근 이슈를 좁혀 본 뒤 상세 내용과 원문을 확인합니다. 실행 원본은 [jira_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py), 검증 근거는 [Jira 검증 기록](../evals/jira-offline.md), 실제 적용 여부는 [STATUS](STATUS.md)에서 관리합니다.
+Jira 프로젝트를 시스템 구분으로 사용해 전체·미완료 건수를 비교하고, 최근 이슈를 좁혀 본 뒤 상세 내용과 원문을 확인합니다. 실행 원본은 [jira_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py), 검증 근거는 [Jira 검증 기록](../../evals/jira-offline.md), 실제 적용 여부는 [STATUS](../STATUS.md)에서 관리합니다.
 
 ## 1. 기존 환경·인증 확인 이력
 
@@ -14,7 +16,7 @@ Jira 프로젝트를 시스템 구분으로 사용해 전체·미완료 건수�
 
 현재 사용자 환경에서는 완료한 절차입니다. 아래 명령은 다른 환경에서 처음 확인하거나 인증 경로가 달라졌을 때만 사용합니다.
 
-[check-jira-auth.ps1](../scripts/check-jira-auth.ps1)은 Windows PowerShell 5.1 이상에서 실행하는 읽기 확인입니다. Jira 기본 주소와 개인 토큰을 실행 시 입력하며 토큰 입력은 숨깁니다. `GET /rest/api/2/myself` 한 곳만 호출하고, 리디렉션·쿠키·Windows 기본 인증·자동 재시도를 사용하지 않습니다. WebUI·DB·설정을 변경하거나 토큰을 파일에 저장하지 않습니다. .NET 기본 TLS 검증을 유지하고 응답은 64 KiB·시간은 15초로 제한합니다.
+[check-jira-auth.ps1](../../scripts/check-jira-auth.ps1)은 Windows PowerShell 5.1 이상에서 실행하는 읽기 확인입니다. Jira 기본 주소와 개인 토큰을 실행 시 입력하며 토큰 입력은 숨깁니다. `GET /rest/api/2/myself` 한 곳만 호출하고, 리디렉션·쿠키·Windows 기본 인증·자동 재시도를 사용하지 않습니다. WebUI·DB·설정을 변경하거나 토큰을 파일에 저장하지 않습니다. .NET 기본 TLS 검증을 유지하고 응답은 64 KiB·시간은 15초로 제한합니다.
 
 최초 구현은 [PR #2](https://github.com/knadalkim-a11y/team-agent-poc/pull/2)에서 관리했습니다. 배포할 때는 검수한 main 커밋을 사용합니다. 기존 저장소에서 fetch 후 확인 스크립트만 임시 파일로 꺼내면 작업 브랜치나 기존 파일을 바꿀 필요가 없습니다. 아래 `git show`의 커밋은 전달 시 검수한 원본 SHA로 고정합니다.
 
@@ -132,7 +134,7 @@ CR 입력 선언은 같은 작업의 실제 선택지 조회와 도구 인자에
 
 CR 검색은 코드가 고정한 JQL만 생성합니다. 임의 JQL·URL·HTTP 메서드는 받지 않습니다. 페이지 커서·총수 변화·중복·누락·권한 실패는 부분 또는 실패 결과이며, 상한에 도달해도 전체 성공으로 바꾸지 않습니다. 후속 위치에서 시작한 결과도 전체 목록으로 간주하지 않습니다. 기존 `jira_dashboard`의 집계/한 페이지 계약은 유지합니다.
 
-업무 배치 첨부 조회는 **사람이 확정한 현재 목록에서 실제로 받고 선택한 ID**만 사용합니다. 부분 목록은 확정 전에는 다음 조회를 막고, 사람이 확정하면 받은 범위 안에서 첨부 읽기를 허용합니다([ST-RUN-7](specs/shared-tools.md#6-실행과-반영-시점)). 원본의 전체 건수·부분 결과·조회 시도는 그대로 보존하며, 다음 작업과 기록에 **부분 결과에서 시작함**을 남깁니다. 받지 못한 CR의 ID를 추정하거나 그 CR의 첨부를 조회하지 않습니다. 실행 시 원본 작업·시도·결과 revision·선택 ID·결과 지문을 보존합니다. 명시적으로 제외한 항목은 전달하지 않으며, 목록을 변경하면 후속 작업의 근거를 재확인합니다.
+업무 배치 첨부 조회는 **사람이 확정한 현재 목록에서 실제로 받고 선택한 ID**만 사용합니다. 부분 목록은 확정 전에는 다음 조회를 막고, 사람이 확정하면 받은 범위 안에서 첨부 읽기를 허용합니다([ST-RUN-7](shared-tools.md#6-실행과-반영-시점)). 원본의 전체 건수·부분 결과·조회 시도는 그대로 보존하며, 다음 작업과 기록에 **부분 결과에서 시작함**을 남깁니다. 받지 못한 CR의 ID를 추정하거나 그 CR의 첨부를 조회하지 않습니다. 실행 시 원본 작업·시도·결과 revision·선택 ID·결과 지문을 보존합니다. 명시적으로 제외한 항목은 전달하지 않으며, 목록을 변경하면 후속 작업의 근거를 재확인합니다.
 
 2026-10-02 당시에는 완전히 조회한 목록만 배치에 넘기고 부분 목록을 모두 차단했습니다. 이 조건은 2026-10-16 사용자 결정으로 위의 **사람 확정 후 받은 범위만 허용**으로 바뀌었습니다. 전체 조회 완료나 누락 CR의 검토 완료를 뜻하지 않습니다.
 
@@ -152,17 +154,17 @@ CR 검색은 코드가 고정한 JQL만 생성합니다. 임의 JQL·URL·HTTP �
 
 당시 v0.1.6 전환 절차는 기존 `EES Jira Read`의 코드 전체를 검수한 [jira_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py)로 교체하고 `version: 0.1.6`을 확인하는 방식이었습니다. 현재 업데이트 대상은 상단 v0.2.0 계약이며 아래 당시 Prompt 반영 지시는 새로운 전문 Assistant 등록 지시가 아닙니다. 기존 도구 ID·관리자 Valves·개인 PAT·Assistant 연결을 유지하며 도구를 삭제하거나 재생성하지 않습니다. [공통 Prompt](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)의 카드/버튼 전제를 제거한 답변·Jira 조회 안내도 반영합니다. 기존 사내 지침을 보존하며 Git 갱신만으로 등록 코드/Prompt가 바뀌지는 않습니다.
 
-저장 뒤 새 대화에서 평소 쓰는 프로젝트 현황을 한 번 요청해 일반 답변·표·원문 링크가 나오고 시험용 카드가 없는지만 확인합니다. 이전 대화에 저장된 카드나 대화 데이터를 삭제하지 않습니다. 기존 인증·암호화·전체 집계/계정 격리 검사를 반복하지 않으며, Open WebUI 프로그램 Apply·서버 재시작도 필요하지 않습니다. [이번 변경 검증](../evals/jira-offline.md#rich-ui-removed), [실제 적용 상태](STATUS.md).
+저장 뒤 새 대화에서 평소 쓰는 프로젝트 현황을 한 번 요청해 일반 답변·표·원문 링크가 나오고 시험용 카드가 없는지만 확인합니다. 이전 대화에 저장된 카드나 대화 데이터를 삭제하지 않습니다. 기존 인증·암호화·전체 집계/계정 격리 검사를 반복하지 않으며, Open WebUI 프로그램 Apply·서버 재시작도 필요하지 않습니다. [이번 변경 검증](../../evals/jira-offline.md#rich-ui-removed), [실제 적용 상태](../STATUS.md).
 
 <a id="failure-followup-update"></a>
 
 ### 목록 실패·페이지 범위
 
-목록 조회 실패 시 안전한 오류와 성공한 프로젝트 집계를 함께 반환합니다. 부분 실패는 0건이나 전체 합계로 바꾸지 않습니다. 일부 프로젝트 집계에 실패한 첫 페이지는 받은 목록만 제공하고 다음 위치는 제공하지 않습니다. 후속 페이지에서 프로젝트 범위가 달라지면 목록 요청 전에 중단합니다. 다음 페이지는 반환된 위치와 원래 프로젝트 범위를 사용하고, 프로젝트가 바뀌면 처음부터 조회합니다. 이 API 동작은 화면 제거 뒤에도 유지합니다. [v0.1.2 당시 검증](../evals/jira-offline.md#merge-review-fixes).
+목록 조회 실패 시 안전한 오류와 성공한 프로젝트 집계를 함께 반환합니다. 부분 실패는 0건이나 전체 합계로 바꾸지 않습니다. 일부 프로젝트 집계에 실패한 첫 페이지는 받은 목록만 제공하고 다음 위치는 제공하지 않습니다. 후속 페이지에서 프로젝트 범위가 달라지면 목록 요청 전에 중단합니다. 다음 페이지는 반환된 위치와 원래 프로젝트 범위를 사용하고, 프로젝트가 바뀌면 처음부터 조회합니다. 이 API 동작은 화면 제거 뒤에도 유지합니다. [v0.1.2 당시 검증](../../evals/jira-offline.md#merge-review-fixes).
 
 <a id="jira-followup-actions"></a>
 <a id="jira-mvp-usability"></a>
 
 ### 제거한 시험용 화면의 이력
 
-v0.1.1~0.1.5의 차트·카드·필터·질문 버튼은 당시 기능 확인용 구현이었으며 현재 적용 대상에서 제거했습니다. 과거 사용·검증 결과는 [대시보드 디자인](../evals/jira-offline.md#dashboard-design), [질문 버튼](../evals/jira-offline.md#followup-actions), [사용성 보완](../evals/jira-offline.md#mvp-usability)에 보존합니다. 당시 화면 코드는 [제거 전 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/99a9ee6584a3b23a2dd26ebb94ede079886b2831/agent-pack/skills/jira-read/scripts/jira_tool.py)에서 확인할 수 있습니다. 과거 버튼/화면 시험을 현재 사내 실행 목록으로 재사용하지 않습니다.
+v0.1.1~0.1.5의 차트·카드·필터·질문 버튼은 당시 기능 확인용 구현이었으며 현재 적용 대상에서 제거했습니다. 과거 사용·검증 결과는 [대시보드 디자인](../../evals/jira-offline.md#dashboard-design), [질문 버튼](../../evals/jira-offline.md#followup-actions), [사용성 보완](../../evals/jira-offline.md#mvp-usability)에 보존합니다. 당시 화면 코드는 [제거 전 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/99a9ee6584a3b23a2dd26ebb94ede079886b2831/agent-pack/skills/jira-read/scripts/jira_tool.py)에서 확인할 수 있습니다. 과거 버튼/화면 시험을 현재 사내 실행 목록으로 재사용하지 않습니다.

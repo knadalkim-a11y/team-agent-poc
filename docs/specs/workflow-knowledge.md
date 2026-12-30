@@ -287,7 +287,7 @@ flowchart TD
 
 | 범위 | 사용자에게 보여 줄 결과 | 현재 경계 |
 |---|---|---|
-| 1. GSOP 등록과 독립 실행 | 사람 작업부터 등록하고 게시한 판으로 한 회차를 수행한다. | 기존 서비스와 [값 전달 계약](shared-tools.md#published-gsop-40) 유지 |
+| 1. GSOP 등록과 독립 실행 | 사람 작업부터 등록하고 게시한 판으로 한 회차를 수행한다. | 기존 서비스와 [값 전달 계약](../legacy/shared-tools.md#published-gsop-40) 유지 |
 | 2. 한 절차의 시각화와 업무 지도 | 단계·작업·API·입력 출처를 양방향으로 따라가고 여러 업무의 사용처를 찾는다. | [63번 조회](#workspace-63). 긴 절차와 선행 합류의 [검증 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph) 적용 |
 | 3. 명시적인 절차 간 인계 | 이상 확정 후 담당자가 출처와 받을 값을 검토하고 장애 분석을 이어서 시작한다. | 다음 설계 단위. 두 절차 사이의 한 인계로 검증 |
 | 4. 여러 절차의 연결 실행 | 상위 목적과 각 회차의 진행·대기·실패를 같은 지도에서 확인하고 재개한다. | 인계·종료 조건 검증 후 확장 |
@@ -308,13 +308,13 @@ flowchart TD
 | 3 · 작업 관계 | 작업과 상위 단계의 `deps`, `api_binding.inputs`와 `outputs` | 선행 조건과 실제로 연결한 입력 출처. 앞 작업 결과를 쓰는 경우 `api_binding.inputs[입력명].result`의 `job_id`, `field`, `confirmed` | 앞에 보이는 작업이나 지침에서 언급한 작업을 선행 조건으로 간주하지 않는다. `confirmed: true`는 확정된 값만 쓰라는 설정이다. 특정 회차의 전달 성공은 별도 기록으로 확인한다. |
 | 4 · 실행 기록 | `work_runs`의 업무·버전과 고정한 `snapshot`, `work_jobs.current_attempt`와 `work_attempts`의 시도별 입력·출처·결과, `work_decisions`의 판정과 결과 버전 | 어느 회차·작업·시도에서 무엇을 확인했는지 | `mode=try`인 시험 건은 실제 실적에서 제외한다. 한 회차에서 두 대를 선택했다는 기록으로 다음 점검의 대상 수를 정할 수 없다. |
 
-기존 [업무 정의와 회차](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py), [작업 안내 편집](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js), [API 명세와 입력 출처](shared-tools.md#api-tools-v11), [값 전달 규칙](shared-tools.md#published-gsop-40)을 따른다. 표의 저장 위치는 근거를 대조하는 용도다. 조회·추천은 기존 서비스의 권한과 공개 범위를 따른다.
+기존 [업무 정의와 회차](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py), [작업 안내 편집](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js), [API 명세와 입력 출처](../legacy/shared-tools.md#api-tools-v11), [값 전달 규칙](../legacy/shared-tools.md#published-gsop-40)을 따른다. 표의 저장 위치는 근거를 대조하는 용도다. 조회·추천은 기존 서비스의 권한과 공개 범위를 따른다.
 
 <a id="workspace-63"></a>
 
 ## 63번 업무 지도와 실행 기록
 
-[화면 계약](../mockups/ees-work/unified-20261216/README.md) · [서버 조회](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py) · [관계 계산](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/workspace/src/model.js) · [사용 방법](../07-team-quickstart.md#workspace-63)
+[화면 계약](../mockups/ees-work/unified-20261216/README.md) · [서버 조회](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py) · [관계 계산](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/workspace/src/model.js) · [사용 방법](../legacy/07-team-quickstart.md#workspace-63)
 
 기존 Native 앱은 로그인 후 기본 경로(`/`)에서 63번 업무 지도를 연다. [독립 앱](#workflow-91)의 기본 화면은 업무 절차다. 대화·설정·관리 화면으로 연결된 주소는 요청한 화면을 유지한다. `GET /api/ees-work/workspace/graph`가 기존 SQLite에서 조회한다. 응답은 `no-store`다. 게시본이나 회차를 복제해 별도 그래프 저장소에 쓰지 않는다. 그리기·검색·드래그·GSOP 열람은 저장, 실행, 인계, 외부 업무 API 호출을 일으키지 않는다.
 
@@ -329,7 +329,7 @@ flowchart TD
 ### 한 절차의 등록과 수행
 
 - 63번에서 네 메뉴의 탐색을 유지한 채 절차 편집기·도구 등록창·수행창을 연다. **기존 업무 화면** 또는 상단 닫기 버튼으로 Native와 기존 편집 화면을 연다. 입력을 버릴 때는 확인하고 저장 중에는 이동하지 않는다. 기존 화면과 두 곳에서 동시에 편집하지 않는다.
-- 지도에는 초안·실제 값이 빠져 있으므로 조회 결과로 정의를 만들지 않는다. 편집기는 `workspace`의 원본 초안을 읽고, 화면에서 바꾸지 않은 속성과 식별자를 유지한다. 등록·게시·시험 및 진행 건의 실행·확정에는 [기존 명령](shared-tools.md#published-gsop-40)과 버전 검사를 적용한다. 전환할 때 로그인 사용자와 편집 가능 여부를 확인하고, 게시본이 달라졌다면 새로 선택한다. 공장 단위 수행 준비는 같은 시스템에서 이미 선택한 공장을 유지한다. 범위를 지정하지 않은 기존 절차에서는 공장을 생략할 수 있다. 시스템 전용 절차에는 공장을 보내지 않는다. 권한을 회수하면 이후 요청에서 해당 자료를 열 수 없다.
+- 지도에는 초안·실제 값이 빠져 있으므로 조회 결과로 정의를 만들지 않는다. 편집기는 `workspace`의 원본 초안을 읽고, 화면에서 바꾸지 않은 속성과 식별자를 유지한다. 등록·게시·시험 및 진행 건의 실행·확정에는 [기존 명령](../legacy/shared-tools.md#published-gsop-40)과 버전 검사를 적용한다. 전환할 때 로그인 사용자와 편집 가능 여부를 확인하고, 게시본이 달라졌다면 새로 선택한다. 공장 단위 수행 준비는 같은 시스템에서 이미 선택한 공장을 유지한다. 범위를 지정하지 않은 기존 절차에서는 공장을 생략할 수 있다. 시스템 전용 절차에는 공장을 보내지 않는다. 권한을 회수하면 이후 요청에서 해당 자료를 열 수 없다.
 - 절차를 선택하면 `workspace`의 `capabilities.start_access`가 해당 시스템의 수행 가능 여부와 수행 가능한 공장 ID만 알려 준다. 위치를 볼 수 있는 권한과 회차를 시작할 수 있는 권한은 따로 판단한다. 조회 전용 위치에서는 시작 버튼을 잠그며, 진행 중인 회차는 해당 회차의 쓰기 권한에 따라 열어 본다. 회차 시작 명령에서 현재 권한과 정식 게시 판을 다시 검사한다.
 - 수행 화면은 `save_inputs`와 `save_settings`를 구분한다. 설정은 범위별 관리자만 해당 설정의 버전을 기준으로 바꿀 수 있다. 공장별 설정은 바꾼 항목만 덮어쓰고 다른 작업의 값을 보존한다. 서버가 변경의 영향을 받는 미종료 실제 회차를 다시 계산한다.
 - 모델이 하나일 때만 자동 선택한다. 점검표는 직접 확인 작업이면 정의의 확인 항목을, 도구와 AI는 현재 근거의 필수 항목을 쓴다. 접근할 수 없는 결과는 권한을 다시 확인하기 전까지 감춘다. 본인이 맡은 작업은 실행과 외부 요청의 미해결 상태를 확인한 뒤 `release_task`로 인계할 수 있다. 인계가 원본 조회 권한까지 부여하지는 않는다.

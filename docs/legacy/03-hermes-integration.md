@@ -1,10 +1,12 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # 03. Open WebUI ↔ Hermes 연동
 
 > 문서 역할: 선택적 Hermes 비교 절차
 >
 > 선행 조건: Open WebUI Native `EES 통합 Assistant` 평가에서 외부 Agent 엔진이 필요한 구체적 실패 사례가 확인되어야 한다.
 
-Native MVP의 필수 절차가 아닙니다. 아래 내용은 추후 비교를 위해 보존합니다. 최신 착수·보류 상태는 [STATUS](STATUS.md), 환경은 [versions](../versions.md), 실제 시험 판정은 [평가표 G](../evals/scenarios.md)를 확인합니다.
+Native MVP의 필수 절차가 아닙니다. 아래 내용은 추후 비교를 위해 보존합니다. 최신 착수·보류 상태는 [STATUS](../STATUS.md), 환경은 [versions](../../versions.md), 실제 시험 판정은 [평가표 G](../../evals/scenarios.md)를 확인합니다.
 
 ## 목표
 
@@ -80,7 +82,7 @@ Hermes 연결 전에 직접 경로의 모든 장기 시험을 끝낼 필요는 �
 
 ## 환경 및 호환성 확인
 
-설치 버전·방식·Python·Profile은 [versions](../versions.md)에서 관리합니다. 이 문서의 명령 예시는 2026-09-03에 기록한 Hermes 0.19.0 환경을 기준으로 하며, 다른 버전에는 확인 없이 적용하지 않습니다.
+설치 버전·방식·Python·Profile은 [versions](../../versions.md)에서 관리합니다. 이 문서의 명령 예시는 2026-09-03에 기록한 Hermes 0.19.0 환경을 기준으로 하며, 다른 버전에는 확인 없이 적용하지 않습니다.
 
 0.19.0은 필요한 OpenAI-compatible API를 제공하지만 pip/uv 설치에는 API 서버용 aiohttp가 없을 수 있습니다. 이 예시는 동일 PC의 localhost smoke test까지만 대상으로 합니다. Hermes 비교를 실제로 선택하고 의존성·Windows 호환성 점검에서 변경 필요가 확인되면, 승인된 설치 방식·버전을 정한 뒤 재검증합니다. Native MVP 진행을 위해 Hermes를 미리 업그레이드하지 않습니다.
 

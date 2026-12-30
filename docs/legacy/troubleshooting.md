@@ -1,6 +1,8 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # Troubleshooting
 
-현재 EES Portal은 등록된 `manage-ees.ps1`로 운영합니다. [STATUS](STATUS.md)의 실제 적용 상태와 [환경 기준](../versions.md)을 먼저 확인하고, 실패한 경로에 맞는 절차만 선택합니다.
+현재 EES Portal은 등록된 `manage-ees.ps1`로 운영합니다. [STATUS](../STATUS.md)의 실제 적용 상태와 [환경 기준](../../versions.md)을 먼저 확인하고, 실패한 경로에 맞는 절차만 선택합니다.
 
 | 증상 | 먼저 확인할 안내 |
 |---|---|

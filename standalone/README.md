@@ -21,7 +21,7 @@
 
 ### 기존 71번 앱을 한 번에 갱신
 
-개발 담당자가 [EES Workflow 71 ZIP](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-workflow-zip.yml) 또는 전체 배포에서 대상 `main` 커밋의 ZIP이 준비됐는지 확인합니다. 교체 중 연결이 잠시 끊길 수 있으니 먼저 팀의 작업을 저장하세요.
+개발 담당자가 [EES Workflow 71 ZIP](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-workflow-zip.yml)에서 대상 `main` 커밋의 ZIP이 준비됐는지 확인합니다. 교체 중 연결이 잠시 끊길 수 있으니 먼저 팀의 작업을 저장하세요.
 
 이미 사내 주소에서 71번 앱을 쓰고 있다면 기존 Windows 운영 계정의 PowerShell에서 아래 명령을 실행하세요. [관리 도구](../scripts/manage-ees.ps1)가 준비된 배포본을 받아 한 번 갱신하고 종료합니다. 서버에서 별도로 빌드하거나 ZIP을 직접 받을 필요가 없습니다.
 
@@ -119,13 +119,13 @@ PC에 실제 할당된 사설 IPv4 하나를 등록합니다. 사내에서 고�
 
 ### 배포본 선택과 버전 확인
 
-첫 전환이 끝나면 [`UpdateWorkflow`](#workflow-update)로 갱신하세요. 관리 도구가 사용하는 `-LatestVerified`는 같은 저장소의 main에 게시한 71번 전용 실행과 전체 실행 중 성공한 배포본을 찾습니다. 실행 시각보다 main의 병합 순서를 우선합니다. 전용 실행은 앱 ZIP 하나를, 전체 실행은 같은 실행의 앱과 프로그램 ZIP을 모두 확인합니다. 전용 실행의 성공은 전체 CI 통과를 의미하지 않습니다.
+첫 전환이 끝나면 [`UpdateWorkflow`](#workflow-update)로 갱신하세요. 관리 도구가 사용하는 `-LatestVerified`는 같은 저장소의 main에서 성공한 71번 ZIP 및 과거 전체 배포 이력을 확인합니다. 실행 시각보다 main의 병합 순서를 우선합니다. 현재는 전용 실행에서 앱 ZIP 하나를 게시합니다. 과거 전체 배포본은 같은 실행의 앱과 프로그램 ZIP을 모두 확인합니다. 수동 전체 검사는 별도이며 배포본을 게시하지 않습니다.
 
 `commit`은 실행 중인 프로그램, `main`은 이번에 가져온 개발 버전입니다. 새 코드가 아직 배포되지 않았다면 서로 달라도 정상입니다. 적용하려던 수정이 들어갔는지는 `commit`으로 확인하세요. `changed=false`는 같은 프로그램이 이미 정상 실행 중이었다는 뜻입니다. 관리 도구가 저장한 배포 파일 해시까지 같으면 다운로드를 생략하고 설치 파일 및 프로세스를 다시 검사합니다.
 
 - 새 배포본이 준비되면 관리 도구도 검증된 버전까지만 앞으로 이동합니다. 이미 그보다 앞선 작업 폴더는 되돌리지 않습니다. 로컬 수정이나 갈라진 이력, 검증되지 않은 운영 코드 차이가 있으면 기존 서비스를 보호합니다.
 - `workflow_release_unavailable` 또는 `workflow_release_incomplete`는 성공한 실행을 찾지 못했거나 그 실행에 필요한 파일이 누락되거나 만료됐을 때 표시됩니다. `workflow_downgrade_blocked`는 더 오래된 버전이 선택될 때, `workflow_operator_unverified`는 앞선 작업 폴더의 관리 도구가 검증본과 다를 때 표시됩니다. 개발 담당자가 배포 준비를 확인합니다. 사내 PC에서 검사를 요청하거나 Git을 강제로 되돌리지 마세요.
-- 정확한 커밋을 고정한 기존 `-Commit`은 전체 실행용이며 로컬 main과 origin/main까지 일치해야 합니다. `-LatestVerified`와 함께 사용할 수 없습니다. 강제 종료가 필요한 첫 주소 전환 복구는 계속 별도 절차입니다.
+- `-Commit`은 지정한 40자리 커밋의 배포본만 허용합니다. 로컬 main과 origin/main까지 일치해야 합니다. `-LatestVerified`와 함께 사용할 수 없습니다. 강제 종료가 필요한 첫 주소 전환 복구는 계속 별도 절차입니다.
 
 ### 사내망 범위 확인
 
@@ -167,7 +167,7 @@ $manage = Join-Path $env:USERPROFILE 'team-agent-poc\scripts\manage-ees.ps1'
 
 첫 관리자 설정 후 `stage=native_stop`에서 실패하고 기존 주소가 계속 응답하지 않는 경우에만 사용합니다. `port_free=true`가 표시돼도 기존 서버가 작업을 마무리하는 중일 수 있습니다. 등록된 고정 IP와 포트를 사내망에서만 사용하고, 진행 중인 기존 작업을 중단해도 되는지 먼저 확인하세요.
 
-1. 같은 Windows 계정의 대화형 PowerShell에서 성공한 main 전체 실행 요약 중 **첫 주소 전환이 native_stop에서 멈추고 기존 주소가 응답하지 않을 때만**을 펼치고 그 안의 블록 하나를 실행합니다. 일반 적용과 달리 `-RecoverNativeStop`이 포함됩니다.
+1. 기존 설치가 위 조건에 해당할 때만 같은 Windows 계정의 대화형 PowerShell에서 [기존 관리 도구](../scripts/manage-ees.ps1)에 `-Action Upgrade -Workflow -LatestVerified -UseExistingAddress -TrustRegisteredIntranet -RecoverNativeStop -Summary`를 지정합니다. 주소와 실행 중인 프로그램을 확인하세요.
 2. 등록된 서버가 남았으면 진행 중인 작업이 끊길 수 있습니다. 그 서버 하나를 강제 종료해도 될 때만 `STOP 71`을 입력합니다. 이미 종료된 경우에는 `RESUME 71`을 입력합니다. Enter만 누르면 취소됩니다.
 3. 기존 71번 관리자 계정과 저장소를 검증하고 백업합니다. 등록된 프로세스의 종료를 확인한 뒤 기존 자료도 백업합니다. 복구 도중 실패해도 원래 서비스를 다시 시작하지 않습니다.
 4. 마지막 줄에서 `result=ok edition=71`, `running=true`, `backup=verified address=existing`을 확인합니다. 기존 주소에서 앞서 설정한 71번 관리자 계정으로 로그인합니다. 다른 PC에서 회원가입을 신청하고 관리자가 승인한 범위만 열리는지 확인합니다.

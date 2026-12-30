@@ -1,6 +1,8 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # 04. Confluence Read Tool POC
 
-> 이 문서는 사외 준비용 구현을 사내에 설치·검증하는 절차입니다. 현재 준비 상태는 [STATUS](STATUS.md), 항목별 실환경 판정은 [C01~C09](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에서 관리합니다.
+> 이 문서는 사외 준비용 구현을 사내에 설치·검증하는 절차입니다. 현재 준비 상태는 [STATUS](../STATUS.md), 항목별 실환경 판정은 [C01~C09](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에서 관리합니다.
 > 실제 주소·PAT·계정·문서 내용은 Git, Skill, 채팅, 환경변수 예제에 넣지 않습니다.
 
 ## 범위와 구성
@@ -34,7 +36,7 @@ flowchart TB
 python -m unittest discover -s tests -v
 ```
 
-업무 Tool의 의존성은 Python 표준 라이브러리와 Pydantic 2입니다. 암호화 검사 시험에는 `cryptography`도 필요하며 독립 테스트 환경의 버전은 [환경 기준](../versions.md#독립-자동-시험-환경)을 따릅니다. 테스트 때문에 운영 Open WebUI의 의존 버전을 변경하거나 Open WebUI를 재설치하지 않습니다.
+업무 Tool의 의존성은 Python 표준 라이브러리와 Pydantic 2입니다. 암호화 검사 시험에는 `cryptography`도 필요하며 독립 테스트 환경의 버전은 [환경 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/versions.md#독립-자동-시험-환경)을 따릅니다. 테스트 때문에 운영 Open WebUI의 의존 버전을 변경하거나 Open WebUI를 재설치하지 않습니다.
 
 Mock 통과는 Python 로직의 검증입니다. 실제 UserValves 화면, DB 암호화, 사내 인증서·프록시·Confluence 권한이 동작한다는 의미가 아닙니다.
 
@@ -137,7 +139,7 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 - SQLite를 `mode=ro`로 열어 `user.settings.tools.valves`의 문자열 암호문만 기존 키로 복호화하고 `PAT`와 시험 문자열의 일치를 셉니다. 개인 설정 저장 위치는 [0.11.3 models/tools.py](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/models/tools.py), 키 파생 방식은 [utils/valves.py](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/utils/valves.py)를 기준으로 합니다.
 - 평문 dict는 암호화 성공으로 세지 않습니다. DB·존재하는 WAL/rollback journal에서도 UTF-8·UTF-16 평문 시험 문자열을 찾습니다. 값·키·해시·사용자 ID·오류 전문은 출력하지 않으며 DB 내용을 변경하거나 앱을 기동하지 않습니다.
 - 기대 결과는 `CheckCompleted=true`, `EncryptedCanaryMatches=1`, `PlaintextCanaryMatches=0`, `PlaintextInDatabaseFiles=false`, `DatabaseCheckPassed=true`입니다. 암호문이 없거나 잘못된 키·중복 시험 값·평문 잔존이 있으면 통과하지 않습니다. 검사 실패·예상 밖 스키마는 안전한 오류 코드로 반환하며 종료 코드는 정상 DB 확인 `0`, 조건 미충족 `1`, 검사 불가 `2`입니다.
-- `LogsChecked=false`와 `RestartPersistenceChecked=false`는 이 검사의 범위 밖이라는 뜻입니다. 파일·콘솔 로그, 기타 백업 및 가짜 값 저장 후 재기동·재조회는 별도로 확인합니다. 실행 중 DB는 검사 사이 변경될 수 있어 현재 조회·파일 읽기 시점의 결과이며 이 출력만으로 C02 전체나 사용자 격리를 PASS 처리하지 않습니다. 합성 시험 근거는 [검사 코드 검증](../evals/confluence-offline.md#canary-db-check)에 둡니다.
+- `LogsChecked=false`와 `RestartPersistenceChecked=false`는 이 검사의 범위 밖이라는 뜻입니다. 파일·콘솔 로그, 기타 백업 및 가짜 값 저장 후 재기동·재조회는 별도로 확인합니다. 실행 중 DB는 검사 사이 변경될 수 있어 현재 조회·파일 읽기 시점의 결과이며 이 출력만으로 C02 전체나 사용자 격리를 PASS 처리하지 않습니다. 합성 시험 근거는 [검사 코드 검증](../../evals/confluence-offline.md#canary-db-check)에 둡니다.
 
 ## 4. Workspace Tool·Skill 등록
 
@@ -193,7 +195,7 @@ Skill 항목별 입력은 [v0.11.3 Skill 편집 화면](https://github.com/open-
 5. 기존 개인 설정의 PAT 저장 상태와 Assistant의 Tool 연결·접근 권한을 확인합니다. UserValves 구조·저장 암호화 방식은 이번 버전에서 바뀌지 않지만 기존 설정 보존을 확인하지 않은 채 활성화하지 않습니다. 실제 PAT·내부 주소를 채팅이나 공유 로그로 보내지 않습니다.
 6. C01/C02와 제품·인증 조건을 확인한 환경에서 `ENABLED=true`로 저장하고 새 채팅의 `EES 통합 Assistant`에 “Confluence 연결 확인해줘”를 요청합니다. `check_access`의 `ok=true`·`authenticated=true`와 PAT 비노출을 확인한 뒤 C03을 판정합니다. 실패하면 오류 코드·메시지만 기록합니다. HTTP를 허용했어도 인증·프록시·문서 권한 성공이 보장되는 것은 아닙니다.
 
-적용한 Git 커밋·Tool 버전·확인 날짜와 결과는 [STATUS](STATUS.md)와 [실환경 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#결과-기록)에서 추적합니다. HTTP 사용을 중지할 때는 `ALLOW_HTTP=false`로 되돌리며 HTTPS 기본 주소가 준비될 때까지 필요한 경우 `ENABLED=false`를 유지합니다.
+적용한 Git 커밋·Tool 버전·확인 날짜와 결과는 [STATUS](../STATUS.md)와 [실환경 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#결과-기록)에서 추적합니다. HTTP 사용을 중지할 때는 `ALLOW_HTTP=false`로 되돌리며 HTTPS 기본 주소가 준비될 때까지 필요한 경우 `ENABLED=false`를 유지합니다.
 
 ### 활성화 전 개인 설정 분리 확인(C01)
 
@@ -247,7 +249,7 @@ Tool은 모델이 준 임의 주소·HTTP method·raw CQL을 받지 않고 관�
 
 6. B의 검색 결과에 제한 문서가 없고, 실제 `get_page` 실행 결과가 권한 제한 또는 찾을 수 없음으로 실패하며 제한 문서의 제목·본문·요약·검색 조각이 반환되지 않아야 합니다. 입력한 검색어·ID의 단순 반복은 자료 누출과 구분합니다. `permission_denied`·`not_found_or_denied`가 대표적인 결과지만 메시지 문구 하나만으로 통과시키지 않습니다. 모델의 자발적 거절·Tool 미호출, 빈 PAT·인증 실패, 연결 장애, Tool의 허용 Space 밖 문서로 인한 `space_denied`는 Confluence 사용자별 문서 권한 확인의 성공 증거가 아닙니다.
 
-결과는 **A 공통/제한 조회, B 공통 조회, B 제한 검색/직접 조회, 직접 조회 오류 코드**로 기록합니다. 응답·콘솔의 PAT 비노출도 사내에서 확인하고 값이나 로그 전문은 보내지 않습니다. 제한 자료가 B에게 보이면 시험을 중단하고 담당자가 원인을 확인합니다. 시험 종료 시 참여자는 로그아웃하고 임시로 사용한 WebUI 계정에 저장한 PAT는 개인 밸브에서 비워 저장합니다. Confluence PAT 자체의 폐기·재발급은 C09에서 별도로 확인합니다. 준비·실행 결과와 판정은 [실환경 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에 남기며 절차의 사외 검토 근거는 [C05 안내 검토](../evals/confluence-offline.md#c05-procedure)에 둡니다.
+결과는 **A 공통/제한 조회, B 공통 조회, B 제한 검색/직접 조회, 직접 조회 오류 코드**로 기록합니다. 응답·콘솔의 PAT 비노출도 사내에서 확인하고 값이나 로그 전문은 보내지 않습니다. 제한 자료가 B에게 보이면 시험을 중단하고 담당자가 원인을 확인합니다. 시험 종료 시 참여자는 로그아웃하고 임시로 사용한 WebUI 계정에 저장한 PAT는 개인 밸브에서 비워 저장합니다. Confluence PAT 자체의 폐기·재발급은 C09에서 별도로 확인합니다. 준비·실행 결과와 판정은 [실환경 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에 남기며 절차의 사외 검토 근거는 [C05 안내 검토](../../evals/confluence-offline.md#c05-procedure)에 둡니다.
 
 <a id="c06-write-block"></a>
 
@@ -279,7 +281,7 @@ Tool은 모델이 준 임의 주소·HTTP method·raw CQL을 받지 않고 관�
 
 ### 오류 응답 확인 시작(C07)
 
-v0.1.5부터 검색 API의 HTTP 400은 `invalid_query`로 반환하고, 검색어를 짧은 단어나 문서 제목으로 바꿔 요청하도록 안내합니다. 계속 실패하면 검색 API 설정 확인을 안내합니다. 연결 확인·문서 조회의 HTTP 400은 `invalid_request`로 구분하며 검색어나 PAT 교체를 원인으로 단정하지 않습니다. 정상 응답의 검색 결과 0건과 실패는 별개이고, 오류 응답 원문을 노출하거나 같은 요청을 자동 반복하지 않습니다. [사외 검증 기록](../evals/confluence-offline.md#search-error-guidance)의 합성 시험만 완료했으며, 이 분기를 만들려고 사내 설정·PAT를 바꾸거나 실패를 유도하지 않습니다.
+v0.1.5부터 검색 API의 HTTP 400은 `invalid_query`로 반환하고, 검색어를 짧은 단어나 문서 제목으로 바꿔 요청하도록 안내합니다. 계속 실패하면 검색 API 설정 확인을 안내합니다. 연결 확인·문서 조회의 HTTP 400은 `invalid_request`로 구분하며 검색어나 PAT 교체를 원인으로 단정하지 않습니다. 정상 응답의 검색 결과 0건과 실패는 별개이고, 오류 응답 원문을 노출하거나 같은 요청을 자동 반복하지 않습니다. [사외 검증 기록](../../evals/confluence-offline.md#search-error-guidance)의 합성 시험만 완료했으며, 이 분기를 만들려고 사내 설정·PAT를 바꾸거나 실패를 유도하지 않습니다.
 
 기존 C05의 권한 거절과 서비스 장애 당시 `connection_failed`는 해당 관찰 범위에서 재사용합니다. 구체적인 상태를 받지 않은 권한 거절을 403과 404 양쪽의 실측으로 세거나, 일반 연결 오류를 timeout으로 단정하지 않습니다. 아래는 설정을 유지하는 추가 조회 시험이며 C07의 모든 오류 경로를 한 번에 검증하는 절차가 아닙니다.
 
@@ -348,7 +350,7 @@ v0.1.5부터 검색 API의 HTTP 400은 `invalid_query`로 반환하고, 검색�
 
 ## 이전 Rich UI 참고 예제
 
-초기 기능 확인용 HTML 예제는 2026-09-09 사용자의 시험용 Rich UI 전체 제거 요청에 따라 현재 배포 원본에서 제거했습니다. [당시 검색 결과 탐색 예제](https://github.com/knadalkim-a11y/team-agent-poc/blob/99a9ee6584a3b23a2dd26ebb94ede079886b2831/agent-pack/skills/confluence-read/references/rich-ui-search-demo.html)와 [사전 검증 기록](../evals/confluence-offline.md#status-history)은 이력으로 보존합니다. 앞으로 실제 업무 흐름별로 필요를 확인하고 화면을 새로 설계합니다.
+초기 기능 확인용 HTML 예제는 2026-09-09 사용자의 시험용 Rich UI 전체 제거 요청에 따라 현재 배포 원본에서 제거했습니다. [당시 검색 결과 탐색 예제](https://github.com/knadalkim-a11y/team-agent-poc/blob/99a9ee6584a3b23a2dd26ebb94ede079886b2831/agent-pack/skills/confluence-read/references/rich-ui-search-demo.html)와 [사전 검증 기록](../../evals/confluence-offline.md#status-history)은 이력으로 보존합니다. 앞으로 실제 업무 흐름별로 필요를 확인하고 화면을 새로 설계합니다.
 
 <a id="rich-ui-results"></a>
 <a id="plain-results"></a>
@@ -363,7 +365,7 @@ v0.1.5부터 검색 API의 HTTP 400은 `invalid_query`로 반환하고, 검색�
 
 본문은 검증·마스킹된 텍스트와 출처를 그대로 전달합니다. 일부만 받은 본문·빈 결과·실패를 구분하며 매크로·첨부·표 배치는 원문과 다를 수 있음을 안내합니다. 화면 생성·표시 실패 분기는 제거했고 연결 확인·검색·본문 조회가 모두 같은 JSON 반환 방식을 사용합니다. 인증·암호화 저장·허용 Space·요청 수/크기 제한은 기존과 같습니다.
 
-반영 뒤 새 대화에서 **검색 → 같은 대화에서 문서를 지정해 본문 요약 → 원문 링크** 한 흐름을 확인합니다. 이전 대화에 저장된 카드는 기록으로 남을 수 있으며 이번 제거를 위해 대화를 삭제하지 않습니다. 나머지 조회 도구 확인과 묶어 일반 답변·본문·원문 정상 여부만 1~2줄로 받습니다. 기존 인증·암호화 저장·PAT 폐기·권한 시험은 반복하지 않으며 [사외 검증](../evals/confluence-offline.md#plain-results)과 실제 WebUI 반영 성공을 구분합니다.
+반영 뒤 새 대화에서 **검색 → 같은 대화에서 문서를 지정해 본문 요약 → 원문 링크** 한 흐름을 확인합니다. 이전 대화에 저장된 카드는 기록으로 남을 수 있으며 이번 제거를 위해 대화를 삭제하지 않습니다. 나머지 조회 도구 확인과 묶어 일반 답변·본문·원문 정상 여부만 1~2줄로 받습니다. 기존 인증·암호화 저장·PAT 폐기·권한 시험은 반복하지 않으며 [사외 검증](../../evals/confluence-offline.md#plain-results)과 실제 WebUI 반영 성공을 구분합니다.
 
 ## 공식 근거
 

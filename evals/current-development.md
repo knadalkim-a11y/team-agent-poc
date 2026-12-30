@@ -26,3 +26,22 @@ Python 3.11의 개발 도구 시험에서 이전 빌드 모듈을 필요할 때�
 - 배포·복구 시험에서 모의 프로세스가 과거 라이브러리를 요구해 실패했다. 현재 설치에 있는 패키지를 이용해 외부 의존성 로딩을 확인하도록 수정했다. 복구 시험 11건이 통과했다. 커밋 지정 설치도 ZIP 단독 생성본을 검증한다. 잘못된 출처·해시, 중단된 다운로드, 다른 버전의 파일과 잘못된 복구 경로를 거부한다.
 - Python 3.11, PowerShell 7.7.1과 임시 저장소를 사용했다. 웹 시험 374건과 TypeScript·Vite 빌드가 통과했다. 실제 Chromium에서 합성 POST 도구를 등록해 게시하고, 진행 중인 절차를 다시 열고, 절차 삭제 뒤 연결 도구와 기록을 확인했다. 세 시나리오 모두 통과했다.
 - 전체 운영·개발 시험 329건 중 317건 통과, Windows 전용 등 12건 미실행. [이전 main](https://github.com/knadalkim-a11y/team-agent-poc/tree/7a5b9f9c7ed6216b48178ef2b4fb8e4d56d2f844)에서 소스 실행은 가능하지만 독립 ZIP의 서버 가져오기가 실패했다. `response_files.py`가 패키지 목록에서 빠져 있었다. [목록](../standalone/scripts/package.py)에 모듈 하나를 추가하고 깨끗한 프로세스에서 패키지 검사를 다시 실행했다. 이제 [ZIP 게시 전](../.github/workflows/ees-workflow-zip.yml)에 설치 폴더만으로 서버를 불러온다. 누락·변조·중복 ZIP 거부를 포함한 배포본 검사 4건도 통과했다.
+
+<a id="post-review"></a>
+
+## 네 단계 정리 후 재평가
+
+비교 기준은 [시작 커밋](https://github.com/knadalkim-a11y/team-agent-poc/tree/7a5b9f9c7ed6216b48178ef2b4fb8e4d56d2f844)이다. `git ls-tree -rl`의 Git 파일 크기를 합산했다. 압축·네트워크 전송량과 작업 소요 시간은 따로 측정한다.
+
+| 항목 | 시작 | 정리 후 | 의미 |
+| --- | ---: | ---: | --- |
+| 제품 소스·웹·제품 시험 | 426개 | 426개 | `standalone/ees`, `web`, `tests`에서 변경된 Git 객체 0개 |
+| 루트 `scripts/`와 `tests/` | 188개 | 42개 | 6,319,044 → 627,147바이트. 기존 빌드와 그 전용 시험을 보존 태그로 분리 |
+| 이전 앱 제작 폴더 | 204개 | 0개 | `frontend/`, `agent-pack/`, `branding/` 집계 |
+| 작업 시작 문서 두 개 | 39,044바이트 | 15,014바이트 | `AGENTS.md`와 `docs/STATUS.md` 전체 크기 |
+| 주요 안내 여섯 개 | 167,142바이트 | 48,458바이트 | 위 두 문서와 README, versions, 개발 계획 및 상세 지침 |
+| 최근 제품·문서 병합 중 기존 quick 선택 | 9/9 | 0/9 | 동일 파일 목록 재분류. 웹 9/9 및 서버 변경 6/6 검사를 선택 |
+
+- Linux의 Python 3.11 환경에서 브라우저를 제외한 제품 시험 31개 파일을 나누어 실행했다. 첫 묶음 122건 중 패키지 가져오기 1건이 실패했다. 수정 뒤 해당 모듈 32건을 다시 확인하고 중복을 빼면 122건이 통과했다. 나머지 120건, 137건, 24건까지 총 403건이다. [기본 업무 전체 수행](../standalone/tests/test_browser.py), [도구 등록](../standalone/tests/test_browser_http109.py), [재선택](../standalone/tests/test_browser_resume.py), [삭제](../standalone/tests/test_browser_workflow_delete.py)의 Chromium 대표 시나리오 4건이 통과했다.
+- [검사 도구 리뷰](https://github.com/knadalkim-a11y/team-agent-poc/pull/250)에서 Chromium이 없는 PC에서도 모의 명령 실행 시험이 브라우저를 찾는 문제를 재현했다. 이 시험에서만 탐색을 대체하고 존재하지 않는 브라우저 경로로 개발 도구 시험 13건을 통과했다. 실제 제품 검사는 브라우저 준비가 필요하다.
+- 설치와 복귀를 위한 과거 문서 10개는 [이전 환경](../docs/legacy/)에 남겼다. 이전 작업 화면과 검증 이미지 원본도 보존했다. 문서 분량과 검사 범위가 감소한 만큼 실제 작업 시간이 줄었다고 가정하지 않는다. 유사한 변경 5건부터 [중앙값과 재작업률](../docs/development-plan.md#active-checks)을 다시 확인한다.
