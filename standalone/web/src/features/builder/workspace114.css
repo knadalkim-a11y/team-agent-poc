@@ -948,3 +948,159 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
     height: 34px;
   }
 }
+
+.wb76 .flowDesk114 .details114 {
+  & .identity114 {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 1px 10px;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  & .identity114 > svg {
+    grid-row: span 2;
+    width: 38px;
+    height: 38px;
+    background: var(--tint114);
+    color: var(--blue114);
+    padding: 10px;
+    border-radius: 10px;
+  }
+  & section {
+    gap: 6px;
+    margin-top: 4px;
+    padding: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  & .identity114 + section {
+    margin-top: 14px;
+  }
+  & h3 {
+    font-size: 14px;
+    min-height: 29px;
+  }
+  & h3 > svg {
+    color: var(--dim114);
+  }
+  & :is(.service114, .runState114, .confirmLine114) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  & .service114 {
+    border: 1px solid var(--edge114);
+    border-radius: 9px;
+    background: var(--bg114);
+    padding: 9px 10px;
+  }
+  & .service114 small {
+    margin-top: 3px;
+  }
+  & .method114:not([data-method='GET']) {
+    background: var(--tint114);
+    color: var(--blue114);
+  }
+  & .runState114 {
+    margin-top: 4px;
+  }
+  & .runState114 > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--green114);
+    font-weight: 650;
+  }
+  & .confirmLine114 {
+    font-size: 12px;
+  }
+  & .runState114 .blue114 {
+    color: white;
+    justify-content: center;
+    min-width: 100px;
+  }
+  & section :is(.service114, h3) button,
+  & section .detailOutput114 > button:last-child:not(.detailItem114),
+  & section .detailItem114 > span:last-child:not(:only-of-type) {
+    margin-left: auto;
+    font-size: 12px;
+    flex: none;
+    color: var(--blue114);
+  }
+  & section .detailItem114 {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+    text-align: left;
+    padding: 4px 3px;
+    color: var(--ink114);
+    overflow-wrap: anywhere;
+    & > span:first-of-type {
+      flex: 1;
+      min-width: 0;
+    }
+    & small {
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+    & sup {
+      color: #c73827;
+    }
+    & :is(.file114, .data114) {
+      width: 26px;
+      height: 26px;
+      padding: 5px;
+    }
+  }
+  & .detailOutput114 {
+    gap: 6px;
+  }
+  & details {
+    font-size: 12px;
+    color: var(--dim114);
+  }
+  & summary {
+    cursor: pointer;
+    padding: 3px 0;
+  }
+}
+.wb76 .pop114:has(.previewActions114) {
+  width: min(740px, 95vw);
+  & > header strong {
+    overflow-wrap: anywhere;
+  }
+  & :is(.previewActions114, .previewNav114, .receivedBy114) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--blue114);
+  }
+  & .previewActions114:empty {
+    display: none;
+  }
+  & .previewActions114 select {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1;
+    color: var(--ink114);
+    background: var(--surface114);
+    padding: 6px;
+    border: 1px solid var(--edge114);
+    border-radius: 7px;
+  }
+  & .previewActions114 button {
+    margin-left: auto;
+  }
+  & .receivedBy114 {
+    justify-content: flex-start;
+  }
+  & .receivedBy114 button {
+    overflow-wrap: anywhere;
+  }
+}

@@ -10,6 +10,7 @@ import {
   connectCard,
   displayRef,
   inputText,
+  outputReceivers114,
   ports,
   portRef,
   setMapping,
@@ -74,6 +75,34 @@ test('114 · stage an output without sending it and map by stable file port', ()
   assert.throws(() => bindRefs(p, p.steps[0], target, param, [r]))
   setMapping(d, p, to, param, null)
   assert.deepEqual(d.nodes[to].deps, [])
+})
+test('114 · recipients follow staged, bound and removed files, including reordered arrays', () => {
+  const { d, ref } = start()
+  const a = { name: 'a.xlsx', named: true },
+    b = { name: 'b.xlsx', named: true }
+  const named = { ...ref, selection: { by: 'name', name: b.name } }
+  const next = appendCard(d, { ref: named })
+  compile100(d)
+  function recipients(files, i) {
+    const p = view(d),
+      step = p.steps[0],
+      call = step.calls[0]
+    return outputReceivers114(p)(step, call, ports(call)[1], files, i).map((s) => s.key)
+  }
+  assert.deepEqual(recipients([a, b]), [])
+  assert.deepEqual(recipients([a, b], 0), [])
+  assert.deepEqual(recipients([a, b], 1), [next])
+  connectCard(d, view(d), view(d).steps[1], target, { attachment: [named] })
+  assert.deepEqual(recipients([b, a], 0), [next])
+  assert.deepEqual(recipients([b, { ...b }], 0), [])
+  const second = { ...ref, selection: { by: 'position', index: 1 } }
+  setMapping(d, view(d), next, param, { files: [second] })
+  assert.deepEqual(recipients([b, a], 1), [next])
+  setMapping(d, view(d), next, param, { files: [ref] })
+  assert.deepEqual(recipients([b, a]), [next])
+  assert.deepEqual(recipients([b, a], 0), [next])
+  setMapping(d, view(d), next, param, null)
+  assert.deepEqual(recipients([b, a], 0), [])
 })
 test('114 · file names fail closed and position always uses the current response', () => {
   const a = { name: 'a.xlsx', named: true },

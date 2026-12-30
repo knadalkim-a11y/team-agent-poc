@@ -1,6 +1,6 @@
 import {
-  ArrowRight,
   Braces,
+  Check,
   CheckCircle2,
   ChevronDown,
   CornerDownRight,
@@ -15,9 +15,17 @@ import {
 import { Editable } from '../../shared/Controls.jsx'
 import { labelOf, valueText, makeKey } from '../../domain/connections/plan.js'
 import { httpFileInputs } from '../../domain/connections/fileInputs.js'
-import { displayRef, ports, portRef, inputText } from '../../domain/graph/cards114.js'
+import {
+  displayRef,
+  fieldFor,
+  ports,
+  portRef,
+  inputText,
+  selectedFile114,
+} from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
 import { pathLabel } from '../tools/responseFiles113.js'
+import './taskVisual114.css'
 
 export function outputValues(answer, f) {
   return answer?.items?.map((it) => it.row[f.key]).filter((v) => v !== undefined) || []
@@ -28,17 +36,26 @@ function Product114({ api, step, call, field: f, answer }) {
   const files = answer?.files?.[f.key] || []
   const values = outputValues(answer, f)
   const example = files.length
-    ? files.length === 1
+    ? files.length === 1 && !f.array
       ? files[0].name
       : files.length + '개'
     : values.length > 1
       ? values.length + '건'
       : valueText(values[0])
   const single = files.length === 1 && !f.array
-  const title = single ? files[0].name : (f.label || f.key) + (f.array ? ' 전체' : '')
+  const label = f.label || f.key
+  const extension = files[0]?.name.match(/\.[a-z0-9]{1,8}$/i)?.[0]
+  const suffix =
+    f.array &&
+    extension &&
+    !label.endsWith(extension) &&
+    files.every((file) => file.name.endsWith(extension))
+      ? extension
+      : ''
+  const title = single ? files[0].name : label + suffix + (f.array ? ' 전체' : '')
   const detail = [
     single && f.base64 ? '' : single ? f.label : answer ? example || '값 없음' : f.type,
-    f.base64 ? (answer ? 'Base64 복원' : 'Base64') : '',
+    f.base64 ? (files.length ? 'Base64 복원' : 'Base64') : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -54,62 +71,177 @@ function Product114({ api, step, call, field: f, answer }) {
           },
         }
   if (!isShown(f)) return null
-  return (
-    <div className={'output114' + (files.length ? ' ready114' : '')} data-output={f.key} {...attrs(ref)}>
-      <div className="line114">
+  const all = api.receivers(step, call, f)
+  function row(file, index) {
+    const member = index !== undefined
+    const source = member ? { ...ref, selection: { by: 'position', index } } : ref
+    const receivers = member ? api.receivers(step, call, f, index) : all
+    const used = receivers.length > 0
+    const destination = receivers.map((s) => s.no + ' ' + s.title).join(', ') + '에서 사용 중'
+    const name = member ? file.name : label
+    const preview = () => inspect(step, call, f, file)
+    const next = name + ' 다음 작업'
+    return (
+      <div
+        key={index}
+        className={member ? 'line114 part114' : 'line114'}
+        data-member={index}
+        data-used={member ? used : undefined}
+        {...(member && attrs(source))}
+      >
         {!disabled && <GripVertical className="grip114" />}
-        <TypeIcon field={f} />
+        {member ? <span className="tag114">{index + 1}</span> : <TypeIcon field={f} />}
         <button
           className="item114"
           disabled={!answer}
-          title={[f.label, title, detail].filter(Boolean).join(' · ')}
-          onClick={() => inspect(step, call, f, files[0])}
+          title={member ? file.name : [f.label, title, detail].filter(Boolean).join(' · ')}
+          onClick={preview}
         >
-          <b>{title}</b>
-          <small>{detail}</small>
+          {member ? (
+            file.name
+          ) : (
+            <>
+              <b>{title}</b>
+              <small>{detail}</small>
+            </>
+          )}
         </button>
         {answer && (
-          <button aria-label={f.label + ' 미리보기'} onClick={() => inspect(step, call, f, files[0])}>
+          <button
+            className="preview114"
+            aria-label={name + ' 미리보기'}
+            title={name + ' 미리보기'}
+            onClick={preview}
+          >
             <Eye />
           </button>
+        )}
+        {used && (
+          <span className="used114" role="img" aria-label={destination} title={destination}>
+            <Check />
+          </span>
         )}
         {!disabled && (
           <button
             className="next114"
-            aria-label={f.label + ' 다음 작업'}
+            aria-label={next}
+            title={next}
             onClick={(e) => {
               e.stopPropagation()
-              add({ ref })
+              add({ ref: source })
             }}
           >
             <CornerDownRight />
-            <span>다음 작업</span>
+            {!used && <span>다음 작업</span>}
           </button>
         )}
       </div>
-      {f.array &&
-        files.map((file, i) => {
-          const member = { ...ref, selection: { by: 'position', index: i } }
-          return (
-            <div className="line114 part114" data-member={i} key={i} {...attrs(member)}>
-              <GripVertical />
-              <button className="item114" onClick={() => inspect(step, call, f, file)}>
-                {i + 1}. {file.name}
-              </button>
-              {!disabled && (
-                <button
-                  aria-label={file.name + ' 다음 작업'}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    add({ ref: member })
-                  }}
-                >
-                  <CornerDownRight />
-                </button>
-              )}
-            </div>
-          )
-        })}
+    )
+  }
+  return (
+    <div
+      className="output114"
+      data-output={f.key}
+      data-used={all.length > 0}
+      data-group={f.array && files.length > 0}
+      {...attrs(ref)}
+    >
+      {row(files[0])}
+      {f.array && files.map(row)}
+    </div>
+  )
+}
+function Input114({ step, api, param: t, trial }) {
+  const { p, dropProps, map, readOnly, resultFor } = api
+  const { op, l } = step.calls[0]
+  const src = l.inputs[t.name]
+  const parts = t.in === 'file' ? httpFileInputs(op) : []
+  const ref = src?.files?.length === 1 ? src.files[0] : src?.result
+  const origin = ref && p.byId.get(ref.job_id)
+  const files =
+    origin && origin.calls[0]?.l.id === ref.connection_id ? resultFor(origin)?.files?.[ref.field] : null
+  const selected = ref?.selection
+  const name = inputName(op, t)
+  const mapping = inputText(p, src, trial)
+  const empty = !src && !trial?.length
+  const filename = selected
+    ? selected.by === 'name'
+      ? selected.name
+      : files?.[selected.index]?.name || selected.index + 1 + '번째 파일'
+    : files?.length === 1
+      ? files[0].name
+      : null
+  const jsonPath = op.request_settings?.bindings?.find((b) => b.input === t.name)?.path
+  const target =
+    parts.length > 1
+      ? parts.map((part) => (part.path ? pathLabel(part.path) : part.label)).join(' + ')
+      : jsonPath
+        ? pathLabel(jsonPath)
+        : t.wire_name || t.name
+  const array = t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array'
+  const base64 = t.base64 || parts.some((f) => f.base64)
+  const unresolved = selected && origin && resultFor(origin) && !selectedFile114(files, selected)
+  const count = selected ? 1 : files?.length || trial?.length
+  const edit = () => map(step, t)
+  return (
+    <div className="twins114" data-empty={empty} {...dropProps(step, t)}>
+      <div className="source114">
+        <button
+          className="input114"
+          data-input={t.name}
+          title={mapping}
+          aria-label={empty ? name + ' · ' + mapping : undefined}
+          aria-description={origin ? name + ' · ' + mapping : undefined}
+          disabled={readOnly}
+          onClick={edit}
+        >
+          {!empty && <TypeIcon field={parts[0] || t} />}
+          {origin ? (
+            <>
+              <span className="tag114">{origin.no}</span>{' '}
+              <span className="item114">
+                <b>{filename || labelOf(fieldFor(p, ref)) || ref.field}</b>
+              </span>
+            </>
+          ) : (
+            <span className="item114">
+              {!empty && <b>{name}</b>}
+              <small>{mapping}</small>
+            </span>
+          )}
+          {selected ? <Settings2 /> : <ChevronDown />}
+        </button>
+        {selected && (
+          <button className="criterion114" title={mapping} disabled={readOnly} onClick={edit}>
+            선택 기준{' '}
+            <span>
+              {selected.by === 'name' ? '파일명 일치' : '순서 기준 · ' + (selected.index + 1) + '번째'}
+              <ChevronDown />
+            </span>
+          </button>
+        )}
+      </div>
+      <button
+        className="target114"
+        title={parts[0]?.path && parts.length === 1 ? pathLabel(parts[0].path) : target}
+        disabled={readOnly}
+        onClick={edit}
+      >
+        <span className="arrow114" aria-hidden="true" />
+        <span className="field114">
+          <b>
+            {name}
+            {t.required && <span className="required114"> *</span>}
+          </b>
+          {target && target !== name && <code>{target}</code>}
+        </span>
+        {unresolved ? (
+          <span className="required114">선택 확인</span>
+        ) : (
+          array && <span className="array114">배열{count ? ' ' + count : ''}</span>
+        )}
+        {base64 && <small>Base64</small>}
+      </button>
     </div>
   )
 }
@@ -162,7 +294,9 @@ export function Task114({ step, api }) {
         )}
         {op && (
           <button className="op114" onClick={() => details(step)}>
-            <span className="method114">{op.method}</span>
+            <span className="method114" data-method={op.method}>
+              {op.method}
+            </span>
             {call.title}
           </button>
         )}
@@ -176,7 +310,7 @@ export function Task114({ step, api }) {
         {!readOnly &&
           !legacy &&
           (op ? (
-            <button className="outline114" onClick={() => run(step)}>
+            <button className={active ? 'blue114' : 'outline114'} onClick={() => run(step)}>
               {answer ? <RotateCw /> : <Play />}
               {answer ? '다시 실행' : 'API 실행'}
             </button>
@@ -217,63 +351,9 @@ export function Task114({ step, api }) {
                 )}
               </div>
             </div>
-            {op?.inputs.map((t) => {
-              const src = link.inputs[t.name]
-              const parts = t.in === 'file' ? httpFileInputs(op) : []
-              const selected = src?.files?.length === 1 && src.files[0].selection
-              const mapping = inputText(p, src, trial[t.name])
-              const jsonPath = op.request_settings?.bindings?.find((b) => b.input === t.name)?.path
-              const target = jsonPath ? pathLabel(jsonPath) : t.wire_name || t.name
-              return (
-                <div key={t.name} className="twins114" {...dropProps(step, t)}>
-                  <button
-                    className="input114"
-                    data-input={t.name}
-                    title={mapping}
-                    disabled={readOnly}
-                    onClick={() => map(step, t)}
-                  >
-                    <TypeIcon field={t.in === 'file' ? { type: 'file' } : t} />
-                    <span className="item114">
-                      <b>
-                        {selected
-                          ? selected.by === 'name'
-                            ? selected.name
-                            : selected.index + 1 + '번째 파일'
-                          : inputName(op, t)}
-                      </b>
-                      <small>
-                        {selected
-                          ? displayRef(p, { ...src.files[0], selection: undefined }) +
-                            (selected.by === 'name' ? ' · 파일명 일치' : ' · 순서 기준')
-                          : mapping}
-                      </small>
-                    </span>
-                    <ChevronDown />
-                  </button>
-                  <button className="target114" disabled={readOnly} onClick={() => map(step, t)}>
-                    <ArrowRight />
-                    <b>
-                      {inputName(op, t)}
-                      {t.required && <span className="required114"> *</span>}
-                    </b>
-                    <small>
-                      {[
-                        parts.length
-                          ? parts.map((f) => f.label).join(' + ')
-                          : target === inputName(op, t)
-                            ? ''
-                            : target,
-                        t.base64 || parts.some((f) => f.base64) ? 'Base64' : '',
-                        (t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array') ? '배열' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
-                  </button>
-                </div>
-              )
-            })}
+            {op?.inputs.map((t) => (
+              <Input114 key={t.name} step={step} api={api} param={t} trial={trial[t.name]} />
+            ))}
             {(!op || !op.inputs.length || held.length > 0) && (
               <div className="twins114 bare114">
                 <div>

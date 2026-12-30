@@ -1,6 +1,6 @@
 import { reviewSources } from '../reviewRefs.js'
 import { appendNode, outline, newId } from './actions.js'
-import { freshLink } from './connectionPlan.js'
+import { freshLink, selectFiles } from './connectionPlan.js'
 import { put100, protectedStages } from './free100.js'
 import { updateConnections } from './editConnections.js'
 import { httpFileOutputs } from '../connections/fileInputs.js'
@@ -60,6 +60,37 @@ export const portRef = (step, call, field) => ({
   connection_id: call.l.id,
   field: field.key,
 })
+export function selectedFile114(files, selection) {
+  if (!selection || !files?.length) return undefined
+  try {
+    return selectFiles(files, selection)[0]
+  } catch {
+    // A missing or ambiguous name will also be rejected at execution time.
+    return undefined
+  }
+}
+// Index both staged inputs and API bindings. A selected member does not consume the entire array.
+export function outputReceivers114(p) {
+  const key = (r) => JSON.stringify([r.job_id, r.connection_id, r.field])
+  const index = new Map()
+  for (const step of p.steps) {
+    const refs = [...(step.node.flow_inputs || []), ...step.inputs.flatMap((a) => inputRefs(a.src))]
+    for (const r of refs) {
+      if (!r.job_id) continue
+      const id = key(r)
+      if (!index.has(id)) index.set(id, [])
+      index.get(id).push({ step, selection: r.selection })
+    }
+  }
+  return (from, call, field, files, member) => {
+    const targets = new Set()
+    for (const { step, selection } of index.get(key(portRef(from, call, field))) || []) {
+      if (!selection) targets.add(step)
+      else if (files?.[member] && selectedFile114(files, selection) === files[member]) targets.add(step)
+    }
+    return [...targets]
+  }
+}
 export const isFile = (f) => f?.type === 'file' || f?.file99
 export const sameRef = (a, b) =>
   a?.label === b?.label && a?.constant === b?.constant && fileRefKey(a || {}) === fileRefKey(b || {})
