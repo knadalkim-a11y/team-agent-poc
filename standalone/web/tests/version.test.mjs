@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { watchVersion } from '../src/app/version.js'
@@ -37,6 +38,22 @@ test('a managed build sees a deployment even before its first health check, then
   reply = health(original)
   await visible()
   assert.deepEqual(updates, [next, ''])
+})
+
+test('the unrendered HTML template uses the first healthy response as the local version', async (t) => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const tags = [...html.matchAll(/<meta name="ees-workflow-sha" content="([^"]*)" \/>/g)]
+  assert.deepEqual(
+    tags.map((match) => match[1]),
+    ['$EES_WORKFLOW_SHA'],
+  )
+  const replies = [health(next, 503), health(original), health(next)]
+  const { updates, visible } = tab(t, tags[0][1], async () => replies.shift())
+  await setImmediate()
+  await visible()
+  assert.deepEqual(updates, [''])
+  await visible()
+  assert.deepEqual(updates, ['', next])
 })
 
 test('a local build remembers its first healthy version and ignores outages and incomplete replies', async (t) => {

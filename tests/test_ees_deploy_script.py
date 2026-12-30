@@ -1,12 +1,12 @@
 """Exercise the unattended Windows command with no console input or live installation."""
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POWERSHELL = "powershell.exe" if os.name == "nt" else shutil.which("pwsh")
@@ -17,7 +17,7 @@ from pathlib import Path
 assert sys.flags.isolated and sys.dont_write_bytecode
 assert sys.argv[1:] == ['upgrade', '--config', os.environ['EXPECTED_CONFIG'],
                         '--latest-verified', '--existing-only', '--summary']
-with Path('calls').open('a') as out:
+with Path('calls').open('a', encoding='ascii') as out:
     out.write('upgrade\\n')
 case = os.environ['SCENARIO']
 if case == 'invalid':
@@ -57,7 +57,7 @@ class UpdateScriptTests(unittest.TestCase):
                                "-File", str(self.entry), "-Action", "UpdateWorkflow", *extra],
                               env=dict(os.environ, LOCALAPPDATA=str(self.appdata), SCENARIO=scenario,
                                        EXPECTED_CONFIG=str(config or self.config)),
-                              cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+                              cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, timeout=20, check=False)
 
     def test_unattended_update_reports_status_and_elapsed_time_once(self):
         for case, code, expected in (
@@ -69,7 +69,7 @@ class UpdateScriptTests(unittest.TestCase):
             with self.subTest(case=case):
                 result = self.invoke(case)
                 self.assertEqual(result.returncode, code, (result.stdout, result.stderr))
-                self.assertEqual(self.log.read_text().splitlines(), ["upgrade"])
+                self.assertEqual(self.log.read_text(encoding="ascii").splitlines(), ["upgrade"])
                 self.assertIn(expected, result.stdout)
                 self.assertRegex(result.stdout.strip(), rb"^EES result=(ok|pending|failed) edition=71 .* elapsed_ms=[0-9]+$")
 
@@ -78,9 +78,9 @@ class UpdateScriptTests(unittest.TestCase):
         self.config.rename(other)
         self.assertEqual(self.invoke("current", "-Config", str(other), config=other).returncode, 0)
         self.assertNotEqual(self.invoke("missing").returncode, 0)
-        self.assertEqual(self.log.read_text(), "")
+        self.assertEqual(self.log.read_text(encoding="ascii"), "")
 
     def test_rejects_handover_and_credentials_options_before_running_python(self):
         for option in ("-UseExistingAddress", "-ResetUpdateToken"):
             self.assertNotEqual(self.invoke("installed", option).returncode, 0)
-            self.assertEqual(self.log.read_text(), "")
+            self.assertEqual(self.log.read_text(encoding="ascii"), "")

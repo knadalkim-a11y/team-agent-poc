@@ -396,7 +396,10 @@ function VersionNotice({ nav }) {
   const [version, setVersion] = useState('')
   const [dismissed, dismiss] = useState('')
   const [warning, warn] = useState('')
-  useEffect(() => watchVersion(import.meta.env.EES_WORKFLOW_SHA, setVersion), [])
+  useEffect(() => {
+    const build = document.head.querySelector('meta[name="ees-workflow-sha"]')?.content
+    return watchVersion(build, setVersion)
+  }, [])
   useEffect(() => {
     if (!warning) return
     const timer = setTimeout(() => warn(''), 5000)
