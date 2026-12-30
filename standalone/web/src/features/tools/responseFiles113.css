@@ -1,0 +1,163 @@
+.wb76 .app76 .direct109 {
+  & .recv113 {
+    border-top: var(--panel109);
+    max-height: min(385px, 50dvh);
+    overflow: auto;
+  }
+  & .rule113 {
+    padding: 14px 17px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .rule113 + .rule113 {
+    border-top: var(--panel109);
+  }
+  & .ruleHead113,
+  & .fileLine113,
+  & .sheetTabs113 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    min-width: 0;
+  }
+  & .ruleHead113 {
+    flex-wrap: wrap;
+  }
+  & .ruleHead113 > svg {
+    color: var(--accent);
+  }
+  & .ruleHead113 button,
+  & .fileLine113 button,
+  & .sheetTabs113 button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    background: var(--paper);
+    border: var(--panel109);
+    border-radius: 7px;
+    min-height: 34px;
+    min-width: 34px;
+    gap: 5px;
+    padding: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  & .ruleHead113 button {
+    margin-left: auto;
+    padding-inline: 11px;
+    background: var(--accent);
+    color: var(--paper);
+  }
+  & .ruleHead113 button.active113 {
+    background: color-mix(in srgb, var(--ok) 8%, var(--paper));
+    color: var(--ok);
+  }
+  & .rule113 summary {
+    cursor: pointer;
+    color: var(--muted108);
+    font-size: 0.8rem;
+    width: fit-content;
+  }
+  & .rule113 dl {
+    font-size: 0.84rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 10px 0;
+  }
+  & .rule113 dt,
+  & .fileLine113 small,
+  & .rule113 p,
+  & .preview113 small {
+    color: var(--muted108);
+    font-size: 0.82rem;
+  }
+  & .rule113 dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & .fileLine113 {
+    padding: 9px 10px;
+    border: var(--panel109);
+    background: var(--wash111, var(--paper));
+    border-radius: 9px;
+  }
+  & .fileLine113 > svg {
+    color: var(--ok);
+    flex: none;
+  }
+  & .fileLine113 > span,
+  & .fileLine113 > b {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .hint113 {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    border-top: var(--panel109);
+    color: var(--accent);
+    padding: 11px 16px;
+    font-size: 0.84rem;
+  }
+  & .fileLine113 button:hover,
+  & .sheetTabs113 button[aria-pressed='true'] {
+    border-color: var(--accent);
+  }
+  & .preview113 {
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 76dvh;
+    overflow: auto;
+  }
+  & .preview113 img {
+    display: block;
+    margin: auto;
+    max-width: 100%;
+    max-height: 54dvh;
+  }
+  & .preview113 pre {
+    overflow: auto;
+    max-height: 52dvh;
+    white-space: pre-wrap;
+  }
+  & .sheetTabs113 {
+    overflow: auto;
+  }
+  & .sheetTabs113 button {
+    white-space: nowrap;
+    flex: none;
+  }
+  & .sheetTable113 {
+    overflow: auto;
+    max-height: 48dvh;
+  }
+  & .sheetTable113 table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+  }
+  & .sheetTable113 :is(th, td) {
+    border: var(--panel109);
+    padding: 8px;
+    white-space: nowrap;
+    max-width: 400px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .sheetTable113 th,
+  & .sheetTable113 tr:first-child td {
+    background: color-mix(in srgb, var(--accent) 7%, var(--paper));
+    font-weight: 600;
+  }
+}

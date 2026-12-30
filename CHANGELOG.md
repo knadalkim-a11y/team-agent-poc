@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30 · OpenAPI 파일 송수신 설정과 시험 응답 파일 감지
+
+[도구 등록](standalone/README.md#files-113)에서 JSON 파일 입력과 응답 파일 경로를 읽는다. 명세에서 빠진 파일은 시험 결과에서 확인한 뒤 선택해 저장한다. 파일 원본을 도구나 실행 기록으로 복사하지 않는다. [검증](evals/standalone-http109-20261229.md#files-113)
+
+## 2026-12-30 · HTTP 도구의 JSON 응답 수신 한도 확대
+
+[시험 호출과 업무 수행](standalone/README.md#response-size)에서 받는 JSON 응답의 상한을 1 MiB에서 30 MiB로 높였다. 파일 하나를 Base64로 받으면 인코딩으로 늘어난 크기도 허용한다. 큰 문자열은 등록 미리보기에서 생략한다. [수신 한도와 기존 결과 제한 검증](evals/standalone-http109-20261229.md#response-size)
+
 ## 2026-12-30 · 진행 중인 절차에서 현재 작업 바로 열기
 
 [절차 이름](standalone/README.md#resume-procedure)을 누르면 진행 중인 작업과 이전 결과가 바로 열린다. 이름 옆 화살표는 목차를 펼치고 접는다. 이전 작업을 살펴본 뒤에는 진행 표시줄의 작업 이름으로 돌아온다. 선택만으로 API를 실행하거나 판정·기록을 변경하지 않는다.

@@ -19,7 +19,8 @@ const labelOf = (path) =>
 export function readJson109(text, previous = [], nodes) {
   const data = parsePayload109(text)
   const whole = previous.find((p) => p.field?.whole_body)
-  if (!whole && (data == null || typeof data !== 'object'))
+  const rootFile = data === null && previous.some((p) => p.source === 'file' && !p.path.length)
+  if (!whole && !rootFile && (data == null || typeof data !== 'object'))
     problem('JSON 객체 { } 또는 배열 [ ]을 입력하세요.')
   if (whole && data === undefined)
     return [{ ...whole, id: '[]', label: whole.field.wire_name, start: 0, end: 0, missing: true }]
@@ -60,6 +61,7 @@ export function readJson109(text, previous = [], nodes) {
     const retain =
       old &&
       (old.field ||
+        old.source === 'file' ||
         type === old.type ||
         !old.type ||
         (old.type === 'integer' && type === 'number') ||
@@ -120,7 +122,11 @@ function syncSpecRows(field, rows) {
   const sources = new Map(
     field.links.filter((l) => l.path.some(Number.isInteger)).map((l) => [arrayShape(l.path), l.source]),
   )
-  const links = field.links.filter((l) => known.has(JSON.stringify(l.path)))
+  const slots = new Set(rows.map((r) => r.id))
+  const links = field.links.filter(
+    (l) =>
+      known.has(JSON.stringify(l.path)) && (l.source !== 'file' || slots.has(JSON.stringify(l.path))),
+  )
   const bound = new Set(links.map((l) => JSON.stringify(l.path)))
   let previous
   const added = []
@@ -128,6 +134,10 @@ function syncSpecRows(field, rows) {
     const shape = arrayShape(row.path)
     if (known.has(row.id)) {
       const spec = known.get(row.id)
+      if (spec.file && !bound.has(row.id) && row.value === null) {
+        links.push({ path: row.path, type: 'string', source: 'file' })
+        continue
+      }
       if (spec.inferred && (row.value !== null || !bound.has(row.id)))
         known.set(row.id, { ...spec, type: row.type })
       // Mixed fixed/dynamic positions can change meaning after a raw insert or reorder.
@@ -158,8 +168,10 @@ function syncSpecRows(field, rows) {
         hasDefault,
         optionalParents: optionalParents?.map((p) => row.path.slice(0, p.length)),
         nullableParents: nullableParents?.map((p) => row.path.slice(0, p.length)),
+        ...(template.file ? { file: true } : {}),
+        ...(template.fileCount ? { fileCount: template.fileCount } : {}),
       })
-      row.source = sources.get(shape) || row.source
+      row.source = sources.get(shape) || (template.file ? 'file' : row.source)
     }
     links.push(...links109([row]))
   }
@@ -207,13 +219,12 @@ export function importJson109({ value, specRows }) {
   const links = specRows
     .filter(
       (s) =>
-        s.required &&
-        !s.hasDefault &&
+        (s.file || (s.required && !s.hasDefault)) &&
         !s.omitted &&
         s.type !== 'null' &&
         !(s.nullable && nulls.has(JSON.stringify(s.path))),
     )
-    .map(({ path, type }) => ({ path, type, source: 'user' }))
+    .map(({ path, type, file }) => ({ path, type, source: file ? 'file' : 'user' }))
   // A generated 0 or false is not an example supplied by the API owner.
   const placeholders = new Set(
     specRows
@@ -244,6 +255,7 @@ export function fieldRows109(field) {
     const row = byPath.get(id)
     byPath.delete(id)
     const absentParent = optionalParents.some((p) => !nodes.has(JSON.stringify(p)))
+    if (absentParent && spec.fileCount && path.at(-1) > 0) continue
     const required = spec.required && !absentParent
     const source = sources.get(id)
     if (!row && nodes.has(id)) {
@@ -268,11 +280,19 @@ export function fieldRows109(field) {
       ...row,
       path,
       id,
-      label: labelOf(path),
+      label: labelOf(path) || '파일 원본',
       type,
       inferred: spec.inferred,
       required,
-      source: source?.source || (required && !row && !spec.hasDefault ? 'user' : 'fixed'),
+      source:
+        source?.source ||
+        (spec.file && required && !row
+          ? 'file'
+          : required && !row && !spec.hasDefault
+            ? 'user'
+            : 'fixed'),
+      ...(spec.file ? { file: true } : {}),
+      ...(spec.fileCount ? { fileCount: spec.fileCount } : {}),
       alias: source?.alias,
       input: source?.input,
       nullable: spec.nullable,
@@ -320,6 +340,30 @@ function omitMember(text, row) {
 }
 
 export function changeField109(field, row, patch) {
+  if (row.fileCount && row.path.at(-1) === 0 && row.absent && patch.source === 'file') {
+    const path = row.path.slice(0, -1)
+    const raw = JSON.stringify(Array(Math.min(3, row.fileCount.min)).fill(null))
+    return editJson109(field, addMember(field.value, path, raw))
+  }
+  if (row.fileCount && patch.source === 'omit') {
+    const path = row.path.slice(0, -1)
+    return editJson109(field, omitMember(field.value, { id: JSON.stringify(path) }))
+  }
+  if (patch.fileCount) {
+    if (patch.fileCount < row.fileCount?.min || patch.fileCount > row.fileCount?.max)
+      problem(row.label + ' 파일 수를 명세서와 맞춰 주세요.')
+    const nodes = new Map()
+    readJson109(field.value, field.links, nodes)
+    const parent = nodes.get(JSON.stringify(row.path.slice(0, -1)))
+    const array = field.value.slice(parent.start, parent.end)
+    if (!/^\[\s*null(?:\s*,\s*null)*\s*\]$/.test(array) || ![1, 2, 3].includes(patch.fileCount))
+      problem('파일 배열의 항목을 확인하세요.')
+    const next = replace(field.value, [parent], () => JSON.stringify(Array(patch.fileCount).fill(null)))
+    return editJson109(field, next)
+  }
+  if (patch.source === 'file') patch = { ...patch, raw: 'null' }
+  else if (row.source === 'file' && patch.source && patch.source !== 'omit')
+    patch = { ...patch, raw: '""' }
   const next = { ...row, ...patch }
   let value = field.value
   let specRows = field.specRows
@@ -334,9 +378,9 @@ export function changeField109(field, row, patch) {
     const raw = patch.raw ?? row.initial ?? (row.type === 'string' ? '""' : 'null')
     value = row.absent ? addMember(value, row.path, raw) : replace(value, [row], () => raw)
   }
-  readJson109(value)
   const links = field.links.filter((l) => JSON.stringify(l.path) !== row.id)
   if (next.source !== 'omit') links.push(...links109([{ ...next, missing: false }]))
+  readJson109(value, links)
   return { ...field, value, links, specRows }
 }
 
@@ -348,6 +392,17 @@ export function renderJson109({ json, bindings = [] }, values) {
     readJson109(json).filter((row) => lookup.has(row.id)),
     (row) => JSON.stringify(values[lookup.get(row.id)] ?? null),
   )
+}
+
+export function jsonFilePreview109(text, slots, files) {
+  if (!slots.length) return text
+  const lookup = new Map(slots.map(({ path }, i) => [JSON.stringify(path), i]))
+  const links = slots.map(({ path }) => ({ path, source: 'file' }))
+  const rows = readJson109(text, links).filter((row) => lookup.has(row.id))
+  return replace(text, rows, (row) => {
+    const name = files?.[lookup.get(row.id)]?.name
+    return JSON.stringify(name && !blocked108(name) ? '[Base64 · ' + name + ']' : '[파일 내용 생략]')
+  })
 }
 
 const missingTrial = (value) => value == null || (typeof value === 'string' && !value.trim())
@@ -393,8 +448,24 @@ export function bindJson109(f, inputs, values, limit) {
   if (f.value.length > limit) problem('JSON을 ' + limit.toLocaleString('ko-KR') + '자 이내로 입력하세요.')
   const fields = f.specRows ? fieldRows109(f) : readJson109(f.value, f.links)
   if (f.specRows) {
+    if (fields.filter((r) => r.source === 'file' && !r.absent).length > 3)
+      problem('파일은 최대 3개까지 보낼 수 있습니다.')
+    // An empty array has no visible file row, so validate the original array paths.
+    let body
+    for (const { path, fileCount } of f.specRows) {
+      if (!fileCount || path.at(-1) !== 0) continue
+      body ??= JSON.parse(f.value)
+      const array = path.slice(0, -1).reduce((obj, key) => obj?.[key], body)
+      if (Array.isArray(array) && (array.length < fileCount.min || array.length > fileCount.max))
+        problem(labelOf(path) + ' 파일 수를 명세서와 맞춰 주세요.')
+    }
     for (const r of fields) {
       if (r.absent && !r.required) continue
+      if (r.source === 'file') {
+        if (r.absent || r.value !== null)
+          problem(r.label + ' 파일 위치에는 JSON 원문에서 null을 입력하세요.')
+        continue
+      }
       if (r.source === 'review') problem(r.label + ' 값의 출처를 항목별 입력에서 다시 선택하세요.')
       if (r.nullable && r.value === null && r.source === 'fixed') continue
       // Required means present. Only dynamic inputs need a nonblank trial value.
@@ -414,7 +485,7 @@ export function bindJson109(f, inputs, values, limit) {
     }
   }
   const rows = fields
-    .filter((row) => !row.absent && row.source !== 'fixed')
+    .filter((row) => !row.absent && row.source !== 'fixed' && row.source !== 'file')
     .sort((a, b) => a.start - b.start)
   const bindings = rows.map((row) => {
     const input = newSlot109(inputs, values, row, row.missing ? null : row.value)
@@ -432,7 +503,7 @@ export function bindJson109(f, inputs, values, limit) {
 }
 
 export function restoreLinks109(settings, inputs) {
-  return (settings.bindings || []).map(({ path, input }) => {
+  const links = (settings.bindings || []).map(({ path, input }) => {
     const slot = inputs.find((p) => p.name === input)
     return {
       path,
@@ -443,6 +514,8 @@ export function restoreLinks109(settings, inputs) {
       missing: true,
     }
   })
+  for (const { path } of settings.json_files || []) links.push({ path, source: 'file', type: 'string' })
+  return links
 }
 export function indentParams(text) {
   // Older direct tools may have a scalar JSON body. It has no editable paths,

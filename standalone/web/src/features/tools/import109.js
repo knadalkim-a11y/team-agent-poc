@@ -59,5 +59,9 @@ export function applySpec(op, index = 0, serviceName = '') {
       value: blocked108(f.value) ? '' : f.value,
     }))
   }
-  return { ...draft, ...importBody109(fields) }
+  return {
+    ...draft,
+    ...importBody109(fields),
+    ...(op.responseFiles?.length ? { responseFiles: op.responseFiles } : {}),
+  }
 }

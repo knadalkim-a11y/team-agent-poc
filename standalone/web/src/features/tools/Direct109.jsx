@@ -30,6 +30,7 @@ import {
 import { AuthDialog109, ServiceAuth109 } from './Auth109.jsx'
 import { ImportDialog } from './Import109.jsx'
 import Inspector109 from './Inspector109.jsx'
+import { ruleKey, setResponseRule } from './responseFiles113.js'
 import RunPreview109 from './RunPreview109.jsx'
 import { Select109, useRoutes109 } from './Token109.jsx'
 import RequestBody109 from './RequestBody109.jsx'
@@ -337,6 +338,8 @@ export default function Direct109(props) {
   const [tokenMode, manage] = useState(false)
   const [issue, setIssue] = useState(null)
   const [result, show] = useState(null)
+  // Keep received bytes local to this editor, out of saved tools and trial handoffs.
+  const [receivedFiles, setReceivedFiles] = useState([])
   const [access, selectAccess] = useState(current?.group_ids || [])
   const [naming, editName] = useState(false)
   const [title, name] = useState(current?.name || '')
@@ -370,7 +373,10 @@ export default function Direct109(props) {
     fileMode &&
     (!file?.length ||
       file.some((f) => !f) ||
-      file.length < draft.bodyItems.filter((f) => f.type === 'file').length)
+      file.length <
+        (draft.bodyType === 'jsonfile'
+          ? 1 + (draft.moreFiles?.length || 0)
+          : draft.bodyItems.filter((f) => f.type === 'file').length))
   const addingFile = fileMode && !!current && !hasFileInput(current)
   const copy =
     addingFile &&
@@ -384,7 +390,12 @@ export default function Direct109(props) {
     !fileMode &&
     (['DELETE', 'PUT', 'PATCH'].includes(draft.method) || (post && !(route ? route.read : draft.read)))
   const canSave =
-    result && !result.unmapped && (result.preview || !result.groups.length || result.fields.length > 0)
+    result &&
+    !result.unmapped &&
+    (result.preview || !result.groups.length || result.fields.length > 0) &&
+    (!receivedFiles.length ||
+      result.fields.length > 0 ||
+      receivedFiles.some(({ rule }) => draft.responseFiles?.some((r) => ruleKey(rule) === ruleKey(r))))
   const err = issue?.message || request.error
   const problem = useRef(null)
   useLayoutEffect(() => {
@@ -412,6 +423,13 @@ export default function Direct109(props) {
   }
   function update(change) {
     if (busy || done) return
+    setReceivedFiles([])
+    if (
+      ('method' in change && change.method !== draft.method) ||
+      ('raw' in change && change.raw.split('?')[0] !== draft.raw.split('?')[0])
+    ) {
+      change = { responseFiles: [], offeredFiles: [], ...change }
+    }
     setPane('request')
     if (change.method && change.method !== 'POST' && fileMode && !change.bodyType)
       change = { ...removeFiles109(draft), ...change }
@@ -427,6 +445,17 @@ export default function Direct109(props) {
     show(null)
     editName(false)
     report('')
+  }
+  function selectResponseFile(rule, checked) {
+    if (busy || naming || done) return
+    const responseFiles = setResponseRule(draft.responseFiles, rule, checked)
+    if (responseFiles.length > 12) return
+    locks.dirty = true
+    set((d) => ({
+      ...d,
+      offeredFiles: d.offeredFiles?.length ? d.offeredFiles : d.responseFiles,
+      responseFiles,
+    }))
   }
   function changeURL(text, key, clear = false) {
     const { raw, method } = splitPrefix108(text)
@@ -476,7 +505,7 @@ export default function Direct109(props) {
 
     manage(false)
     reset((i) => i + 1)
-    update(next)
+    update({ responseFiles: [], offeredFiles: [], ...next })
     locks.dirty = false
   }
   function secureHeader(key) {
@@ -537,10 +566,21 @@ export default function Direct109(props) {
     request.run(async () => {
       setPane('request')
       show(null)
+      setReceivedFiles([])
       editName(false)
       report('')
       try {
         const got = await execute109(draft, editing, route, legacy, bridge, catalog, file)
+        const files = got.inspection?.files || []
+        setReceivedFiles(files)
+        if (files.length) {
+          got.inspection = { ...got.inspection }
+          delete got.inspection.files
+          if (!got.fields.length && !current?.fields?.length) {
+            got.emptyMessage = ''
+            got.unmapped = false
+          }
+        }
         show(got)
         setPane(got.preview ? 'request' : 'json')
         if (file && route && !route.file_read) store.reload()
@@ -563,6 +603,11 @@ export default function Direct109(props) {
     request.run(async () => {
       const api = {
         ...result.op,
+        ...(draft.responseFiles?.length ||
+        editing?.response_files?.length ||
+        result.op.response_files?.length
+          ? { response_files: draft.responseFiles || [] }
+          : {}),
         ...(editing?.id ? { id: editing.id } : {}),
         group_ids: access,
         name: toolTitle.trim(),
@@ -571,6 +616,7 @@ export default function Direct109(props) {
       const registered = await saveOperation({ api, current: editing, bridge, confirm })
       if (!registered) return
       attach(undefined)
+      setReceivedFiles([])
       locks.dirty = false
       saved(registered)
       editName(false)
@@ -621,7 +667,7 @@ export default function Direct109(props) {
   function replaceDraft(next) {
     reset((i) => i + 1)
     attach(undefined)
-    update(next)
+    update({ responseFiles: [], offeredFiles: next.responseFiles || [], ...next })
     openImport(null)
     name('')
   }
@@ -926,7 +972,19 @@ export default function Direct109(props) {
                   )}
                 </fieldset>
                 <Inspector109
-                  {...{ draft, info, file, route, result, pane, setPane, update, issue }}
+                  {...{
+                    draft,
+                    info,
+                    file,
+                    route,
+                    result,
+                    pane,
+                    setPane,
+                    update,
+                    issue,
+                    selectResponseFile,
+                  }}
+                  receivedFiles={result ? receivedFiles : []}
                   locked={naming || busy}
                   onChange={show}
                 />

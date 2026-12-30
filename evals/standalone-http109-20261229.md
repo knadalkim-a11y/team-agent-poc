@@ -328,3 +328,31 @@ Node 24의 빌드와 웹 단위 시험 338건, Python 3.11의 HTTP·OpenAPI·파
 - **시간** · [응답 대기](../standalone/tests/test_browser_http109.py)의 기본 75초, 601초 전송 전 차단, 600초 저장·재열기를 확인했다. 별도 본문 값 timeoutSeconds는 로컬 수신 서버에서 첫 시험 60, 두 번째 시험 48로 확인했다. 실제 600초 대기와 사내 API·서버, 모바일 실기기는 미확인이다.
 
 독립 앱에서 Node 24 빌드와 웹 단위 시험 361건, Python 3.11의 서버 시험 65건과 하위 검사 7건, Chromium 브라우저 시험 16건이 통과했다. 브라우저 시험은 재열기 시나리오를 보강한 뒤 같은 항목을 다시 실행했고 중복은 한 번만 셌다. Ruff·Prettier와 문서, 시험 ID 및 화면 캡처 검사도 통과했다. 구형 Native 앱과 대화 통합 검사는 전용 Open WebUI wheel이 없어 시작하지 못했다.
+
+<a id="response-size"></a>
+
+## S109-23 · HTTP 도구의 응답 수신 한도
+
+2026-12-30 · `4670c6a2` 기준. [HTTP 서버 시험](../standalone/tests/test_ees_api_http.py)에서 합성 JSON과 모의 HTTP 연결로 [응답 크기 기준](../docs/specs/workflow-knowledge.md#http-109)을 확인했다.
+
+- 일반 JSON은 30 MiB까지 수신하고 UTF-8 기준 1바이트 초과 시 거부한다. 크기 헤더가 없거나 작게 선언돼도 실제로 읽은 바이트를 제한한다. 잘못된 크기와 상한 초과를 구분하고 HEAD와 204는 본문 없이 처리한다.
+- 원본 30 MiB를 Base64로 인코딩하고 나머지 본문을 8,192바이트로 채웠다. 등록 시 파일명과 상태는 남고 큰 문자열과 인증값은 보이지 않으며 생략 안내가 있다. 원본이 1바이트 더 크면 전송 상한 이내라도 거부한다.
+- 일반 요청과 명세 다운로드, 오류 응답은 1 MiB를 초과할 수 없다. 선택한 실행 결과가 256,000바이트를 넘으면 기존 오류를 반환한다. 여러 행에서 상위 객체가 반복되면 전체 결과를 직렬화하기 전에 누적 크기를 확인한다. 등록을 위한 구조 분석 외에는 99,000자 필드도 기존 미리보기에 남는다.
+- 별도 루프백 HTTP 서버에서 합성 POST 응답을 전송했다. 30 MiB 원본을 표준 Base64로 인코딩한 JSON을 Content-Length와 청크 전송으로 각각 보내 시험 조회와 실행 결과에서 상태·파일명을 확인했다. 원본 크기 30 MiB + 1바이트는 거부했다.
+
+Linux·Python 3.11에서 `standalone/` 기준 `python -B -m pytest -q --tb=short tests/test_ees_api_http.py` 19건과 하위 검사 52건이 통과했다. 사내 API는 호출하지 않았다. 응답 파일을 실행 이력에 보관하고 다음 API에 첨부하는 기능은 시안 범위다.
+
+<a id="files-113"></a>
+
+## S109-24 · OpenAPI 파일 송수신과 시험 응답 보완
+
+2026-12-30 · `4670c6a2` 기준. [113번 지정 범위](../docs/specs/workflow-knowledge.md#files-113)를 Linux의 합성 명세, 파일 및 루프백 API로 확인한다.
+
+- [송신 명세](../standalone/web/tests/sendFiles113.test.mjs)와 [수신 명세](../standalone/web/tests/receiveFiles113.test.mjs)에서 중첩 경로·배열, JSON Base64, 파일 원본과 multipart를 구분한다. 복수 응답 형식과 기존 Accept를 보존한다. 예시 데이터나 외부 참조를 가져와 전송하지 않는다.
+- [송신](../standalone/tests/test_send_files113.py)에서 확인된 파일만 JSON의 지정한 자리에 보낸다. 경로 중복·개수 불일치와 크기 초과를 거부한다. [응답 파일](../standalone/tests/test_response_files113.py)에서는 시트 파일과 CSV, 바이너리 및 multipart의 이름과 데이터를 확인한다. 일반 문자열과 URL, 인증 정보는 후보에서 제외한다.
+- [등록·수정](../standalone/tests/test_registration_files113.py)에서 시험 응답으로 확인한 위치만 저장한다. 파일 이름·원본과 인증값은 등록 정보나 실행 이력에 남지 않는다.
+- [브라우저 시험](../standalone/tests/test_browser_receive113.py)은 명세에 없는 CSV 확인·내려받기·선택, PDF 단독 응답의 자동 설정과 저장, JSON에 시험 파일을 넣고 응답의 XLSX를 시트별로 본 뒤 저장·다시 열기를 검증한다. 각 시험에서 서버가 받은 호출은 한 번이다.
+
+별도 루프백 시험에서 시트 두 개가 있는 XLSX에 압축하지 않은 데이터를 추가해 원본을 정확히 30 MiB로 맞췄다. 파일 선언이 없는 명세로 시험 호출해 JSON 속 Base64 파일을 감지했다. 받은 내용은 원본과 일치했고 저장한 데이터베이스에 파일 본문이 남지 않았다. 390px와 1440px에서는 작은 XLSX의 파일 표시, 미리보기, 시트 전환과 닫기를 확인했다.
+
+사내 API와 사내 배포본은 확인하지 않았다. 업무 절차에서 실행별 파일을 보관하고 다음 작업으로 넘기는 동작은 [후속 시안](../docs/mockups/ees-work/unified-20261216/README.md#workspace-files-113)에만 있다.

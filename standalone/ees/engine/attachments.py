@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import hashlib
+import io
 import json
 import re
 import secrets
@@ -420,6 +421,38 @@ def form_values(settings, arguments):
         else:
             value = arguments[pair["input"]] if "input" in pair else pair["value"]
         yield pair["key"], value, pair.get("part", False)
+
+
+def json_body(template, links, files):
+    """Write file bytes only to their declared Base64 slots, never into the saved template."""
+    from .api_http import json_segments
+
+    if len(links) != len(files) or sum(len(raw) for _, raw in files) > RUN_LIMIT:
+        _fail("file_invalid", "전송할 파일의 수와 크기를 확인하세요.")
+    pending = {}
+    for link, (name, raw) in zip(links, files, strict=True):
+        if not NAME.fullmatch(name) or not 0 < len(raw) <= workbooks.MAX_UPLOAD:
+            _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
+        pending[tuple(link["path"])] = raw
+    # Keep other JSON tokens intact. Stream in multiples of three to avoid
+    # intermediate padding or a second, full Base64 copy of large attachments.
+    output = io.BytesIO()
+    block = 3 * 64 * 1024
+    for prefix, path in json_segments(template.decode()):
+        output.write(prefix.encode())
+        if path is None:
+            break
+        if path not in pending:
+            output.write(b"null")
+            continue
+        raw = memoryview(pending.pop(path))
+        output.write(b'"')
+        for start in range(0, len(raw), block):
+            output.write(base64.b64encode(raw[start : start + block]))
+        output.write(b'"')
+    if pending:
+        _fail("file_invalid", "파일을 전송할 JSON 위치를 확인하세요.")
+    return output.getvalue()
 
 
 def multipart(op, arguments, files, *, json_body=None):

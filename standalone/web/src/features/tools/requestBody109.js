@@ -2,8 +2,15 @@ import { blocked108, invalid109 } from './safe109.js'
 import { safe101 } from './http101.js'
 import { pretty109, bind109, parsePayload109, write109, isRecord109 } from './payload109.js'
 import { wireValues } from '../../domain/connections/inputs.js'
-import { bindJson109, newSlot109, readJson109, renderJson109 } from './jsonBody109.js'
-import { octets109, withFile109, withJson109, format109, isJson109 } from './bodyDraft109.js'
+import { bindJson109, newSlot109, readJson109, renderJson109, jsonFilePreview109 } from './jsonBody109.js'
+import {
+  octets109,
+  withFile109,
+  withJson109,
+  format109,
+  isJson109,
+  jsonFiles109,
+} from './bodyDraft109.js'
 export * from './bodyDraft109.js'
 import { sizeLabel } from '../../shared/files.js'
 
@@ -110,7 +117,7 @@ function bindNamedBody(f, body, rows, settings, inputs, values) {
 export function bindBody109(kind, draft, settings, inputs, values) {
   if (!withJson109(kind)) return
   const f = draft.bodyItems?.find(
-    (f) => isJson109(f) && (kind === 'json' || (f.legacy && f.type === 'part')),
+    (f) => isJson109(f) && (format109(kind) === 'json' || (f.legacy && f.type === 'part')),
   )
   if (f && !f.legacy) {
     if (!f.value.trim() && f.optional) return
@@ -150,6 +157,18 @@ export function bindBody109(kind, draft, settings, inputs, values) {
 // Only the active body format enters the persisted request. No File objects or trial names here.
 export function setBody109(kind, draft, settings, headers, count, inputs, values) {
   if (kind === 'none') return
+  if (kind === 'jsonfile') {
+    const slots = jsonFiles109(draft.bodyItems[0])
+    if (!settings.json || !count || count > 3 || count !== slots.length)
+      throw invalid109(
+        'JSON의 파일 항목마다 시험 파일을 하나씩 선택하세요. 최대 3개까지 보낼 수 있습니다.',
+        'file',
+      )
+    settings.json_files = slots
+    settings.file_parts = parts109(draft, count)
+    headers['Content-Type'] = 'application/json'
+    return
+  }
   if (kind === 'json') {
     if (
       settings.json ||
@@ -238,6 +257,8 @@ export function bodyLines109(r) {
   }
   if (settings.body_type === 'text')
     return ['', settings.text_input ? r.values[settings.text_input] : settings.text]
+  if (settings.json_files)
+    return ['', jsonFilePreview109(renderJson109(settings, r.values), settings.json_files, r.files)]
   if (!r.file && settings.json) return ['', renderJson109(settings, r.values)]
   if (settings.body_type === 'multipart')
     return ['', ...form.map(({ key, value }) => key + ' = ' + value)]
@@ -294,7 +315,8 @@ export function bodyPreview109(draft, file) {
             if (!sent && !f.requiredBody) continue
             value = pretty109(sent || {})
           }
-        } else if (f.specRows) readJson109(value)
+        } else if (draft.bodyType === 'jsonfile') value = jsonFilePreview109(value, jsonFiles109(f), file)
+        else if (f.specRows) readJson109(value, f.links)
         else bindJson109(f, [], {}, format === 'multi' ? 4096 : 64000)
         parts.push({ name, type: f.type, value })
       } else {
