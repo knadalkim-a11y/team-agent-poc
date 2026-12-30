@@ -56,6 +56,15 @@ def check_work(db: sqlite3.Connection):
             raise SetupError("지원하는 업무 저장 형식이 아닙니다. 버전을 확인해 주세요.")
 
 
+def _prepare_workflow_deletions(db: sqlite3.Connection):
+    # A deleted procedure keeps its identity, versions, criteria and historical
+    # references. Existing installations need no rewrite of the definitions.
+    db.execute("""CREATE TABLE IF NOT EXISTS work_deleted_workflows (
+        workflow_id TEXT PRIMARY KEY NOT NULL REFERENCES work_definitions(id),
+        deleted_at TEXT NOT NULL, deleted_by TEXT NOT NULL
+    )""")
+
+
 def initialize_work(data: Path, *, imported: bool):
     with transaction(data / WORK, create=not imported, write=True) as db:
         if imported:
@@ -63,6 +72,7 @@ def initialize_work(data: Path, *, imported: bool):
         db.execute("""CREATE TABLE IF NOT EXISTS system_groups(system_id TEXT PRIMARY KEY, group_id TEXT NOT NULL,
                     active INTEGER NOT NULL, revision INTEGER NOT NULL)""")
         WorkspaceMixin()._init_workspace(db)
+        _prepare_workflow_deletions(db)
         ApiCatalog.init(db)
         init_operations(db)
         check_work(db)
@@ -78,6 +88,7 @@ class Work(WorkspaceMixin):
         self.group_lookup = self.accounts.groups
         with self._db(write=True) as db:
             check_work(db)
+            _prepare_workflow_deletions(db)
             ApiCatalog.prepare_operations(db)
             available = tables(db)
             self.has_archived_apis = "work_guide_archive_api_operations" in available

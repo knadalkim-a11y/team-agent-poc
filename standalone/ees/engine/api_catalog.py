@@ -929,6 +929,7 @@ class ApiCatalog:
         # is stored as cancelled for compatibility but can still execute.
         definitions = db.execute("""
             SELECT draft FROM work_definitions
+              WHERE id NOT IN (SELECT workflow_id FROM work_deleted_workflows)
             UNION ALL
             SELECT v.definition FROM work_definitions d JOIN work_versions v
               ON v.workflow_id=d.id AND v.version=d.published_version
@@ -942,7 +943,8 @@ class ApiCatalog:
               WHERE slot.status IN ('queued','running','waiting')
             UNION ALL
             SELECT json_extract(snapshot,'$.definition') FROM work_runs
-              WHERE mode='try' OR status NOT IN ('completed','cancelled')
+              WHERE (mode='try' AND workflow_id NOT IN (SELECT workflow_id FROM work_deleted_workflows))
+                 OR status NOT IN ('completed','cancelled')
         """)
         return any(
             (node.get("api_binding") or {}).get("operation_id") == api_id

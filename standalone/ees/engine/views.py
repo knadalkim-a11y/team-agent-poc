@@ -383,7 +383,10 @@ def scopes(service, db, actor, groups, system_id, *, read):
 
 def list_workflows(service, db, actor, groups, system_id, factory_id, *, read):
     workflows = []
-    for row in db.execute("SELECT * FROM work_definitions ORDER BY updated_at DESC,id"):
+    for row in db.execute(
+        "SELECT * FROM work_definitions WHERE id NOT IN (SELECT workflow_id FROM work_deleted_workflows) "
+        "ORDER BY updated_at DESC,id"
+    ):
         if system_id and row["system_id"] != system_id:
             continue
         try:
