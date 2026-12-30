@@ -1,0 +1,200 @@
+import { pretty109, restore109 } from './payload109.js'
+import { restoreLinks109 } from './jsonBody109.js'
+import { invalid109 } from './safe109.js'
+
+export const octets109 = 'application/octet-stream'
+export const withFile109 = (kind) => ['multipart', 'binary'].includes(kind)
+export const withJson109 = (kind) => ['json', 'multipart'].includes(kind)
+export const isJson109 = (f) => f.type === 'json' || f.type === 'part'
+const isFile = (f) => f.type === 'file'
+export const format109 = (kind) =>
+  ({ multipart: 'multi', fields: 'multi', urlencoded: 'url' })[kind] || kind
+export const grouped109 = (format) => format === 'multi' || format === 'url'
+let seq = 0
+const item = (type, key = '', value = '') => ({ id: ++seq, type, key, value })
+const fileItem = (key = 'file', content_type = octets109) => ({ ...item('file', key), content_type })
+
+// The editor keeps a separate set of fields for each explicitly chosen media type.
+// File contents are never part of the draft. Only the active fields enter a request.
+export function bodyPatch109(rows, format, bodyMode) {
+  const parts = rows.filter(isFile)
+  const data = rows.find((f) => format === 'json' || (f.legacy && f.type === 'part' && parts.length))
+  const raw = format === 'text' && rows[0]
+  const form = grouped109(format) ? rows.filter((f) => !isFile(f) && f !== data) : []
+  const bodyType =
+    format === 'multi'
+      ? parts.length
+        ? 'multipart'
+        : 'fields'
+      : format === 'url'
+        ? 'urlencoded'
+        : format
+  return {
+    bodyItems: rows,
+    bodyType,
+    bodyMode,
+    body: data?.value ?? '',
+    bodyKeys: [],
+    fieldLabels: {},
+    inputTypes: {},
+    jsonKey: data?.type === 'part' ? data.key : 'payload',
+    text: raw?.value || '',
+    textType: raw?.content_type || 'text/plain',
+    form,
+    fileKey: parts[0]?.key ?? 'file',
+    fileType: parts[0]?.content_type ?? octets109,
+    moreFiles: parts.slice(1).map(({ key: name, content_type }) => ({ name, content_type })),
+  }
+}
+
+export function initialBody109(current) {
+  const s = current?.request_settings || {}
+  const inputs = current?.inputs || []
+  const file = inputs.find((p) => p.in === 'file')
+  const fields = inputs.filter(
+    (p) =>
+      p.in === 'body' &&
+      p.name !== s.text_input &&
+      !s.bindings?.some((b) => b.input === p.name) &&
+      !s.form?.some((f) => f.input === p.name || f.bindings?.some((b) => b.input === p.name)),
+  )
+  const rows = []
+  const format = format109(
+    s.body_type ||
+      (file ? 'multipart' : s.json || Object.hasOwn(s, 'body') || fields.length ? 'json' : 'none'),
+  )
+  if (file) {
+    for (const part of s.file_parts || [{ name: file.wire_name || 'file' }])
+      rows.push(fileItem(part.name, part.content_type))
+  }
+  const load = (f) =>
+    f.json != null
+      ? { ...item(f.part ? 'part' : 'json', f.key, f.json), links: restoreLinks109(f, inputs) }
+      : { ...item('text', f.key, f.value), input: f.input, variable: !!f.input }
+  const loadedForm = (s.form || []).map(load)
+  rows.push(...loadedForm)
+  if (s.body_type === 'text')
+    rows.push({ ...load({ value: s.text, input: s.text_input }), content_type: s.content_type })
+  if (s.json != null) {
+    const f = load(s)
+    rows.push(file ? { ...f, key: s.json_part, type: 'part', legacy: true } : f)
+  }
+  if (Object.hasOwn(s, 'body') || fields.length) {
+    const text = pretty109(restore109({ ...current, inputs: fields }, {}, true))
+    rows.push({
+      ...item(file ? 'part' : 'json', s.json_part, text),
+      legacy: true,
+      links: fields.map((p) => ({
+        source: p.prior ? 'prior' : 'user',
+        path: p.wire_name.split('.'),
+        type: p.type,
+        alias: p.label,
+        missing: true,
+      })),
+    })
+  }
+  return {
+    ...bodyPatch109(rows, format, current && rows.length ? 'manual' : 'auto'),
+    bodyCache: {},
+    // Preserve the old single JSON part and flat form contract when reopening a tool.
+    form: (s.form || []).map((f, i) =>
+      f.json != null ? loadedForm[i] : f.input ? { ...f, variable: true, value: '' } : f,
+    ),
+    bodyKeys: fields.map((p) => p.wire_name),
+    fieldLabels: Object.fromEntries(fields.map((p) => [p.wire_name, p.label])),
+    inputTypes: Object.fromEntries(fields.map((p) => [p.wire_name, p.type])),
+  }
+}
+
+export function importBody109(d) {
+  const cache = {}
+  for (const format of ['multi', 'json', 'url', 'binary', 'text']) {
+    const fields = d[format === 'url' ? 'urlform' : format] || []
+    if (format !== d.format && !fields.some((f) => f.optional != null || f.value || f.name)) continue
+    cache[format] = fields.map((f) => ({
+      ...(isFile(f) ? fileItem(f.name, f.content_type) : item(f.type, f.name, f.value)),
+      optional: !!f.optional,
+      ...(format === 'text' && f.content_type ? { content_type: f.content_type } : {}),
+    }))
+  }
+  return {
+    ...bodyPatch109(cache[d.format] || [], d.format, 'spec'),
+    specType: d.format,
+    bodyCache: cache,
+  }
+}
+
+export function formatFor109(d, type) {
+  const current = format109(d.bodyType)
+  if (current === 'none') return type === 'file' ? 'multi' : type === 'json' ? 'json' : 'url'
+  if (current === 'url' && type === 'text') return 'url'
+  return 'multi'
+}
+
+export function switchBody109(d, format) {
+  const old = format109(d.bodyType)
+  const cache = { ...d.bodyCache, [old]: d.bodyItems }
+  let rows = cache[format]
+  if (!rows) {
+    const items = d.bodyItems
+    const solo = items.length === 1 && items[0]
+    if (format === 'none') rows = []
+    else if (format === 'multi')
+      rows = items.map((f) => (isFile(f) && !f.key ? { ...f, key: 'file' } : f))
+    else if (format === 'url') rows = items.filter((f) => f.type === 'text')
+    else if (format === 'binary') rows = [items.find(isFile) || fileItem()]
+    else if (format === 'json')
+      rows = [solo && isJson109(solo) ? { ...solo, type: 'json', key: '' } : item('json')]
+    else rows = [solo && solo.type === 'text' ? { ...solo, key: '' } : item('text')]
+  }
+  return { ...bodyPatch109(rows, format, format === d.specType ? 'spec' : 'manual'), bodyCache: cache }
+}
+
+export function addBodyItem109(d, type) {
+  const current = format109(d.bodyType)
+  const next = formatFor109(d, type)
+  const changed = current !== next && d.bodyMode !== 'auto'
+  const patch = changed ? switchBody109(d, next) : {}
+  if (changed && current === 'none' && !grouped109(next)) return patch
+  const rows = [...(patch.bodyItems || d.bodyItems)]
+  if (changed && next === 'multi') {
+    for (const f of d.bodyItems) {
+      const index = rows.findIndex((row) => row.id === f.id)
+      if (index < 0) rows.push(f)
+      else rows[index] = { ...f, key: f.key || rows[index].key }
+    }
+  }
+  if (type === 'file' && rows.filter(isFile).length >= 3)
+    throw invalid109('파일은 최대 3개까지 추가할 수 있어요.', 'file')
+  rows.push(type === 'file' ? fileItem(rows.some((f) => f.key === 'file') ? '' : 'file') : item(type))
+  return { ...patch, ...bodyPatch109(rows, next, patch.bodyMode || d.bodyMode) }
+}
+
+export function removeBodyItem109(d, id) {
+  const rows = d.bodyItems.filter((f) => f.id !== id)
+  let format = format109(d.bodyType)
+  if (!rows.length && (d.bodyMode === 'auto' || !grouped109(format))) format = 'none'
+  else if (d.bodyMode === 'auto' && format === 'multi') {
+    if (rows.every((f) => f.type === 'text')) format = 'url'
+    else if (rows.length === 1 && isJson109(rows[0]) && !rows[0].key.trim()) format = 'json'
+  }
+  return bodyPatch109(rows, format, format === 'none' ? 'auto' : d.bodyMode)
+}
+
+export function attachFiles109(d, count) {
+  if (d.bodyType === 'binary') return {}
+  const rows = d.bodyItems
+    .filter((f) => !isFile(f))
+    .map((f) => (d.bodyType === 'json' ? { ...f, key: d.jsonKey, type: 'part' } : f))
+  const parts = d.bodyItems.filter(isFile)
+  const files = Array.from(
+    { length: Math.max(Math.min(count, 3), parts.length) },
+    (_, i) => parts[i] || fileItem(d.fileKey),
+  )
+  return bodyPatch109([...files, ...rows], 'multi', d.bodyMode)
+}
+export function removeFiles109(d) {
+  const rows = d.bodyItems.filter((f) => !isFile(f))
+  const format = !rows.length ? 'none' : rows.some(isJson109) ? 'multi' : 'url'
+  return bodyPatch109(rows, format, 'auto')
+}

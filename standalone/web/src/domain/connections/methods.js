@@ -28,7 +28,9 @@ export const methodDetail = (op) =>
   hasFileInput(op)
     ? op.fileMode99
       ? '제품 안에서 점검표 내용을 읽습니다.'
-      : '원본 파일을 multipart/form-data로 전송합니다.'
+      : op.request_settings?.body_type === 'binary'
+        ? '파일 원본을 요청 본문으로 전송합니다.'
+        : '원본 파일을 multipart/form-data로 전송합니다.'
     : meanings[op?.method]?.[1] || 'API 문서에 정해진 방식입니다.'
 export const sampleValues = (op) => (op.local ? { ...op.test_values } : {})
 export const examplesFor = (op) => {

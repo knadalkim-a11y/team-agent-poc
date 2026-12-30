@@ -2,7 +2,7 @@
 
 2026-12-30 · [실행 명세](../docs/specs/workflow-knowledge.md#draft-execution) · [사용 순서](../standalone/README.md#draft-execution) · [110번의 API 입출력](standalone-editor110-20261230.md)
 
-`c7ca39d43210`의 그래프와 오른쪽 패널을 기준으로, 사용자가 요청한 실행 방식 변경을 적용했다. 작업 중 추가된 [계정 화면의 버전 표시](../standalone/README.md#deployment-info)를 포함해 `31541ef9e266` 위에 변경을 통합했다. Linux, Python 3.11, Node.js 22와 Chromium에서 임시 계정과 DB를 사용했다. HTTP 연결은 로컬 수신기에 요청을 보내 횟수와 본문을 대조했다. 사내 서비스, 운영 DB와 실제 토큰은 사용하지 않았다.
+`c7ca39d43210`의 그래프와 오른쪽 패널을 기준으로, 사용자가 요청한 실행 방식 변경을 적용했다. 작업 중 추가된 [계정 화면의 버전 표시](../standalone/README.md#deployment-info)와 [109-6 도구 등록](../standalone/README.md#http-109)을 포함해 `1e5e51670818` 위에 변경을 통합했다. Linux, Python 3.11, Node.js 22와 Chromium에서 임시 계정과 DB를 사용했다. HTTP 연결은 로컬 수신기에 요청을 보내 횟수와 본문을 대조했다. 사내 서비스, 운영 DB와 실제 토큰은 사용하지 않았다.
 
 ## 범위와 관찰 결과
 

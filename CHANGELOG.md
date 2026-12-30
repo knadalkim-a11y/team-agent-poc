@@ -4,6 +4,14 @@
 
 [업무 그래프](standalone/README.md#draft-execution)에서 실행할 범위를 고르고 실제 조회 결과로 다음 작업과 담당자 확인을 진행한다. 시험·연습과 가상 응답 입력을 걷어냈다. 편집 실행은 초안을 저장하되 팀 이력과 분리한다. 기존 게시본, 회차, 첨부와 검증 기준은 보존한다. [검증 기록](evals/standalone-direct-execution-20261230.md)
 
+## 2026-12-30 · 109-6 HTTP 도구 등록
+
+[등록 화면](standalone/README.md#http-109)에서 서비스 인증과 개인별 토큰 헤더를 함께 연결한다. OpenAPI JSON·YAML에서 요청을 만들고 파일과 JSON 문자열, JSON 파트, 일반값을 함께 보낼 수 있다. JSON 항목별로 사용자 입력이나 앞선 작업 결과를 연결하고 시험 전후 요청과 응답을 대조한다. [검증 기록](evals/standalone-http109-20261229.md#composer-109-6)
+
+## 2026-12-30 · 109번 HTTP 요청 헤더와 파일 설정
+
+[도구 등록](standalone/README.md#http-109)에서 고정값과 작업 입력을 구분하고 기본 인증에 공용·개인별 인증 헤더를 추가할 수 있다. 401·403 시험 오류에 전송한 인증 헤더 이름을 표시한다. 파일별 항목 이름과 형식, 함께 보낼 폼과 JSON을 지정할 수 있다. 파일 원본, URL 인코딩 폼과 텍스트도 지원한다. [로컬 검증](evals/standalone-http109-20261229.md#request-formats) · 사내 401 원인은 미확인이다.
+
 ## 2026-12-30 · 내 계정에서 화면 버전과 배포 시각 확인
 
 [내 계정](standalone/README.md#deployment-info)에 화면 버전과 사내 배포 시각을 한국 시간으로 표시한다. 열린 탭이 이전 버전이면 현재 서버 버전을 함께 표시한다. 같은 버전의 재기동과 실제 교체를 구분한다. [검증 기록](evals/standalone-71-20261220.md#deployment-info)

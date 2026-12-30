@@ -9,6 +9,7 @@ import {
   linksOf,
   outputFields,
   readMethod,
+  fixedFileCount,
   join,
   compatibleFields,
 } from '../connections/plan.js'
@@ -93,6 +94,9 @@ export function freshLink(op, prior, forward) {
         choices.length === 1 ? join(choices[0].s, choices[0].f, p, 'one') : { input: newId('v') }
       continue
     }
+    // An explicit previous-result slot must be chosen in the editor. A trial value
+    // cannot silently become a run prompt or an automatic match with another job.
+    if (p.prior && !forward) continue
     const exact = prior.flatMap((src) =>
       compatibleFields(src, p)
         .filter(
@@ -104,7 +108,7 @@ export function freshLink(op, prior, forward) {
         .map((f) => [src, f]),
     )
     if (exact.length === 1 && (p.required || forward)) link.inputs[p.name] = join(...exact[0], p)
-    else if (p.required) link.inputs[p.name] = { input: newId('v') }
+    else if (p.required && !p.prior) link.inputs[p.name] = { input: newId('v') }
   }
   return link
 }
@@ -167,7 +171,13 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     if (v.table || (p.in === 'file' && !op.fileMode99 && !v.input))
       throw Error('작업 설정을 적용한 후 실행할 때 파일을 선택하세요.')
     if (v.input) {
-      if (p.in === 'file' && !trial[p.name]?.length) throw Error('파일을 첨부하세요.')
+      if (p.in === 'file') {
+        const files = trial[p.name]
+        if (!files?.length) throw Error('파일을 첨부하세요.')
+        const count = fixedFileCount(op)
+        if (count && (files.length !== count || files.filter(Boolean).length !== count))
+          throw Error('파일 ' + count + '개를 모두 첨부하세요.')
+      }
       if (!sendsNull(p, trial[p.name]) && (trial[p.name] == null || trial[p.name] === '')) {
         if (!p.required) continue
         throw Error((p.label || p.name) + ' 값을 입력하세요.')

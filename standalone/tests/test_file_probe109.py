@@ -36,7 +36,7 @@ def receiver():
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             auth = self.headers.get("Authorization", "")
-            proof = self.headers.get("X-User-Proof", "")
+            proof = self.headers.get(getattr(state, "proof_header", "X-User-Proof"), "")
             state.hits.append(
                 (
                     self.path,

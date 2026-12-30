@@ -2,6 +2,9 @@ import { meaningError } from '../outcomes.js'
 // A connection identifies one use of an immutable API. The same version can be used
 // more than once. Edges never depend on the position or on the Korean display name.
 export const fileAnalysis = (op) => op?.method === 'POST' && op.inputs?.some((f) => f.in === 'file')
+// Older multipart tools repeat one field up to a limit chosen in the procedure.
+export const fixedFileCount = (op) =>
+  op?.request_settings?.body_type === 'binary' ? 1 : op?.request_settings?.file_parts?.length
 export const readMethod = (op) =>
   !!(op?.method === 'POST' && op?.read_only_post === true) ||
   fileAnalysis(op) ||
@@ -224,6 +227,7 @@ export function join(source, field, target, mode) {
 export function newLink(op, id) {
   const inputs = {}
   for (const param of op.inputs) {
+    if (param.prior) continue
     if (param.in === 'file') {
       // The catalog permits one required file part per call.
       inputs[param.name] = { input: 'file-' + id }

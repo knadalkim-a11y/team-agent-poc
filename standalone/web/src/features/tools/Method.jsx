@@ -6,7 +6,7 @@ import { protectedKey } from './parameters.js'
 import { ShieldCheck } from 'lucide-react'
 
 export function Method({ op, args = {} }) {
-  const { url, body, headers } = request101(op, args, true)
+  const { url, body, headers, form } = request101(op, args, true)
   const [base, suffix] = url.split('?')
   const help = methodDetail(op)
   return (
@@ -18,9 +18,18 @@ export function Method({ op, args = {} }) {
           {suffix && <span className="query88">?{suffix}</span>}
         </code>
       </div>
-      {!!Object.keys(body).length && (
+      {form && (
         <div className="methodBody101">
-          Body <code>{JSON.stringify(body)}</code>
+          {op.request_settings.body_type === 'urlencoded' ? 'URL 인코딩 폼' : 'Multipart 폼'}{' '}
+          <code>
+            {form.map(({ key, value }) => key + '=' + (value ?? '(작업에서 지정)')).join(' · ')}
+          </code>
+        </div>
+      )}
+      {!!Object.keys(body ?? {}).length && (
+        <div className="methodBody101">
+          {op.request_settings?.content_type || 'Body'}{' '}
+          <code>{typeof body === 'string' ? body : JSON.stringify(body)}</code>
         </div>
       )}
       {!!Object.keys(headers).length && (
@@ -74,7 +83,7 @@ export function ReviewRequest({ op, args }) {
           </React.Fragment>
         ))}
       </dl>
-      {!fields.length && <p>보낼 값이 없는 요청입니다.</p>}
+      {!fields.length && <p>실행 시 입력할 항목이 없습니다.</p>}
       <p>실제로 전송하면 데이터가 바뀔 수 있습니다. 이 미리보기에는 실제 응답이 없습니다.</p>
     </div>
   )

@@ -250,6 +250,7 @@ export function FileField({
     !table &&
     field.purpose === 'analysis' &&
     (run ? !!fileOperation && !fileOperation.fileMode99 && !fileOperation.local : types.includes('*'))
+  const parts = forward && fileOperation?.request_settings?.file_parts
   const params = run
     ? {
         run_id: run.id,
@@ -280,6 +281,8 @@ export function FileField({
       }
       // Replacing a file must not leave a previous selection ready to send.
       if (forward && items.length) change([])
+      if (parts && files.length !== parts.length)
+        throw Error('이 API에 보낼 파일을 ' + parts.length + '개 선택하세요.')
       const info = await openOriginals(files, types, field.max_files, { forward })
       if (!params) {
         change(info)
@@ -287,6 +290,14 @@ export function FileField({
       }
       stage({ info, files })
     })
+  }
+  function moveEarlier(i) {
+    function swap(rows) {
+      const next = [...rows]
+      next.splice(i - 1, 2, rows[i], rows[i - 1])
+      return next
+    }
+    stage({ info: swap(staged.info), files: swap(staged.files) })
   }
   function upload() {
     safely(async () => {
@@ -423,6 +434,12 @@ export function FileField({
                 : '확인용 파일 선택'}
             <small>{fileLimits(types)}</small>
           </button>
+          {parts?.length > 1 && (
+            <p>
+              파일 {parts.length}개를 한 번에 선택하세요. 전송 순서 ·{' '}
+              {parts.map(({ name }) => name).join(' → ')}
+            </p>
+          )}
           {table && field.trial_source && !manual && (
             <button type="button" className="btn" onClick={() => enter(true)}>
               직접 입력
@@ -441,13 +458,25 @@ export function FileField({
           )}
           {staged && (
             <div className="staged78">
-              {staged.info.map((f) =>
+              {staged.info.map((f, i) =>
                 forward ? (
                   <div className="fileBar" key={f.name}>
                     <Paperclip size={16} />
                     <span>
+                      {parts?.length > 1 && parts[i].name + ' · '}
                       {f.name} · {sizeLabel(f.size)}
                     </span>
+                    {parts?.length > 1 && i > 0 && (
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={f.name + ' 위로 이동'}
+                        disabled={pending}
+                        onClick={() => moveEarlier(i)}
+                      >
+                        위로
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <details key={f.name}>

@@ -11,7 +11,7 @@ from uuid import uuid4
 from .. import credentials, training, workbooks
 from . import api_http, attachments
 from .api_constraints import TYPES, constraints
-from .api_openapi import SENSITIVE, VERBS, http_url, invalid, parse_document, string, validate_json
+from .api_openapi import SENSITIVE, VERBS, _unique, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
 from .operations import dump
 
@@ -54,7 +54,8 @@ RESERVED_HEADERS = {
     "set-cookie",
 }
 WIRE_NAME = re.compile(r"^[^\s{}?&#=/\\\x00-\x1f]{1,120}$")
-PART_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{0,79}")
+PART_NAME = re.compile(r"(?=.{1,80}$)[A-Za-z_][A-Za-z0-9_.-]*(?:\[\])?")
+MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_-]*/[A-Za-z0-9][A-Za-z0-9.+_-]*")
 SEGMENT = r"[^\s.\[\]/\\\x00-\x1f]+(?:\[\])?"
 FIELD_PATH = re.compile(rf"^{SEGMENT}(?:\.{SEGMENT})*$")
 
@@ -127,10 +128,10 @@ def _auth_requirements(requirements):
             scheme = item["scheme"]
             if (
                 not api_http.HEADER_NAME.fullmatch(header)
-                or header.lower() in api_http.TRANSPORT_HEADERS | {"accept"}
+                or api_http.header_id(header) in api_http.TRANSPORT_HEADERS | {"accept"}
                 or scheme not in ("basic", "bearer", "apiKey")
                 or (scheme != "apiKey" and header.lower() != "authorization")
-                or any(r["header"].lower() == header.lower() for r in rules)
+                or any(api_http.header_id(r["header"]) == api_http.header_id(header) for r in rules)
             ):
                 invalid("연결 서비스의 인증 헤더 형식을 확인하세요.")
             rules.append({"header": header, "scheme": scheme})
@@ -138,58 +139,211 @@ def _auth_requirements(requirements):
     return options
 
 
+def _part_name(name):
+    if (
+        not isinstance(name, str)
+        or not PART_NAME.fullmatch(name)
+        or SENSITIVE.search(name)
+        or api_http.SECRET_NAME.search(name)
+        or name.lower() == "key"
+    ):
+        invalid("파일·폼 항목 이름을 확인하세요. 인증 정보는 연결에서 관리하세요.")
+    return name
+
+
+def _media_type(value, *, text=False):
+    if not isinstance(value, str) or len(value) > 128 or not MEDIA_TYPE.fullmatch(value):
+        invalid("전송 형식은 매개변수 없이 text/plain처럼 입력하세요.")
+    kind = value.lower()
+    if kind.startswith("multipart/"):
+        invalid("파일과 폼은 묶기 전의 개별 전송 형식을 지정하세요.")
+    if text and not (
+        kind.startswith("text/")
+        or kind in ("application/xml", "application/graphql", "application/yaml", "application/x-yaml")
+        or kind.startswith("application/")
+        and kind.endswith("+xml")
+    ):
+        invalid("문자 본문은 텍스트, XML, GraphQL 또는 YAML 형식을 사용하세요.")
+    return kind
+
+
+def _check_json(data, depth=0):
+    if depth > 12:
+        invalid("요청 본문이 너무 깊습니다.")
+    if isinstance(data, list):
+        for v in data:
+            _check_json(v, depth + 1)
+    elif isinstance(data, dict):
+        for k, v in data.items():
+            if (
+                k in ("__proto__", "constructor", "prototype")
+                or api_http.SECRET_NAME.search(k)
+                or k.casefold() == "key"
+            ):
+                invalid("인증 정보와 예약된 항목 이름은 요청 본문에 저장할 수 없습니다.")
+            _check_json(v, depth + 1)
+    elif isinstance(data, str) and api_http.contains_secret(data, assignments=True):
+        invalid("인증 정보는 본문에서 제거하고 토큰 등록에서 설정하세요.")
+
+
+def _json_template(raw, use_input, maximum):
+    """Only declared null leaves can be filled. Never store a trial argument as a fallback."""
+    text = api_http.body_text(raw["json"], maximum)
+    try:
+        value = json.loads(text, object_pairs_hook=_unique)
+        # The surrounding JSON can be valid even when its inner text has an unpaired Unicode escape.
+        dump(value).encode()
+    except (ValueError, RecursionError):
+        invalid("요청 JSON의 형식과 숫자, 문자를 확인하세요.")
+    if not isinstance(value, (list, dict)):
+        invalid("요청 JSON은 객체 또는 배열로 입력하세요.")
+    validate_json(value, maximum=6000, scrub=True)
+    _check_json(value)
+    available = set(api_http.json_slots(value))
+    for link in list_of(raw.get("bindings", [])):
+        if not isinstance(link, dict) or set(link) != {"path", "input"}:
+            invalid("JSON 값에 연결할 입력과 위치를 확인하세요.")
+        target = list_of(link["path"], 12)
+        if any(type(k) not in (str, int) for k in target) or tuple(target) not in available:
+            invalid("JSON 연결 위치에는 고정값 없이 null을 한 번만 지정하세요.")
+        available.remove(tuple(target))
+        use_input(link["input"], scalar=True)
+    return {k: raw[k] for k in ("json", "bindings") if k in raw}
+
+
+def _form_fields(raw, use_input):
+    fields = []
+    for field in list_of(raw.get("form", []), 40):
+        if not isinstance(field, dict):
+            invalid("폼 항목마다 이름과 값 또는 작업 입력을 지정하세요.")
+        key = _part_name(field.get("key"))
+        if "json" in field:
+            if field.keys() - {"key", "json", "bindings", "part"} or type(field.get("part", False)) is not bool:
+                invalid("폼의 JSON 항목과 전송 형식을 확인하세요.")
+            if field.get("part") and raw.get("body_type") == "urlencoded":
+                invalid("JSON 파트는 multipart에서만 보낼 수 있습니다.")
+            _json_template(field, use_input, 4096)
+            fields.append(dict(field))
+        elif set(field) == {"key", "input"}:
+            use_input(field["input"])
+            fields.append({"key": key, "input": field["input"]})
+        elif set(field) == {"key", "value"}:
+            fields.append({"key": key, "value": api_http.body_text(field["value"], 4096)})
+        else:
+            invalid("폼 항목마다 이름과 값 또는 작업 입력을 지정하세요.")
+    return fields
+
+
+def _body_settings(raw, method, inputs):
+    """Validate the exact mapping from the single workflow attachment list to HTTP parts."""
+    values = {}
+    file = next((f for f in inputs if f["in"] == "file"), None)
+    by_name = {item["name"]: item for item in inputs if item["in"] == "body"}
+    variables = set()
+
+    def use_input(name, *, scalar=False):
+        if not isinstance(name, str) or not re.fullmatch("form109_[A-Za-z0-9_-]+", name):
+            invalid("본문 항목의 작업 입력 이름을 확인하세요.")
+        source = by_name.get(name)
+        if (
+            not source
+            or name in variables
+            or source["type"] not in (("string", "integer", "number", "boolean") if scalar else ("string",))
+            or source["wire_name"] != name
+            or not source["required"]
+            or source.get("whole_body")
+            or source.get("constraints", {}).get("nullable")
+        ):
+            invalid("본문 항목마다 자료형에 맞는 서로 다른 필수 입력을 연결하세요.")
+        variables.add(name)
+
+    kind = raw.get("body_type")
+    fields = _form_fields(raw, use_input)
+    if "text_input" in raw:
+        if kind != "text" or "text" in raw:
+            invalid("문자 본문은 고정값 또는 작업 입력 중 하나만 선택하세요.")
+        use_input(raw["text_input"])
+        values["text_input"] = raw["text_input"]
+    if "json" in raw:
+        values.update(_json_template(raw, use_input, 64000))
+        if method not in api_http.WRITE_METHODS or "body" in raw or by_name.keys() - variables:
+            invalid("JSON 원문과 별도의 본문 설정을 함께 사용할 수 없습니다.")
+    elif "bindings" in raw:
+        invalid("JSON 원문과 연결 위치를 함께 지정하세요.")
+    has_json = "body" in raw or "json" in raw or bool(by_name.keys() - variables)
+    if "body_type" in raw:
+        if (
+            kind not in ("urlencoded", "multipart", "text", "binary")
+            or method not in api_http.WRITE_METHODS
+            or has_json
+        ):
+            invalid("요청 방식과 본문 형식을 확인하세요. JSON과 다른 본문 형식은 함께 쓸 수 없습니다.")
+        if (kind == "binary") != bool(file):
+            invalid("바이너리 전송에는 POST의 파일 한 개가 필요합니다.")
+        values["body_type"] = kind
+    if kind == "text":
+        if "text_input" not in raw:
+            values["text"] = api_http.body_text(raw.get("text"), 64000)
+        values["content_type"] = _media_type(raw.get("content_type", "text/plain"), text=True)
+    elif "text" in raw or "content_type" in raw:
+        invalid("문자 본문을 선택한 뒤 텍스트와 전송 형식을 지정하세요.")
+    names = {file["wire_name"].lower()} if file else set()
+    if "file_parts" in raw:
+        parts = list_of(raw["file_parts"], 3)
+        if not file or not parts or kind == "binary" and len(parts) != 1:
+            invalid("전송할 파일 수와 전송 방식을 확인하세요.")
+        for entry in parts:
+            if not isinstance(entry, dict) or entry.keys() - {"name", "content_type"}:
+                invalid("파일 전송 이름과 형식을 확인하세요.")
+            name = _part_name(entry.get("name"))
+            media = _media_type(entry.get("content_type", "application/octet-stream"))
+            values.setdefault("file_parts", []).append({"name": name, "content_type": media})
+            names.add(name.lower())
+        if file["wire_name"] != values["file_parts"][0]["name"]:
+            invalid("첨부 입력과 첫 번째 파일의 전송 이름이 일치해야 합니다.")
+    if file and has_json:
+        part = _part_name(raw.get("json_part"))
+        if part.lower() in names:
+            invalid("JSON 전송 이름은 파일과 다른 영문 항목 이름으로 지정하세요.")
+        values["json_part"] = part
+        names.add(part.lower())
+    elif "json_part" in raw:
+        invalid("파일과 JSON 본문을 함께 보낼 때만 JSON 전송 이름을 지정하세요.")
+    is_form = kind in ("urlencoded", "multipart")
+    if "form" in raw or is_form:
+        if not fields or not (is_form or file and kind is None):
+            invalid("폼 항목은 URL 인코딩 폼이나 multipart에서 사용하세요.")
+        if any(field["key"].lower() in names for field in fields):
+            invalid("폼 항목은 파일과 JSON 전송 이름과 다르게 지정하세요.")
+        values["form"] = fields
+    return values, variables
+
+
 def _settings(raw, method, inputs, auth):
     """Fixed, non-secret values are a versioned part of the HTTP contract."""
-    if not isinstance(raw, dict) or raw.keys() - {"timeout", "extra", "body", "matrix", "json_part"}:
+    allowed = {"timeout", "extra", "body", "matrix", "json_part", "json", "bindings", "text_input"}
+    allowed.update({"body_type", "text", "content_type", "file_parts", "form"})
+    if not isinstance(raw, dict) or raw.keys() - allowed:
         invalid("요청 설정 항목을 확인하세요.")
     timeout = raw.get("timeout", 75)
     if type(timeout) is not int or not 1 <= timeout <= 90 or type(raw.get("matrix", False)) is not bool:
         invalid("응답 대기 시간을 1~90초로 설정하세요.")
-    values = {"timeout": timeout}
+    values, variables = _body_settings(raw, method, inputs)
+    values["timeout"] = timeout
     if raw.get("matrix"):
         values["matrix"] = True
-    file = next((f for f in inputs if f["in"] == "file"), None)
-    if file and ("body" in raw or any(f["in"] == "body" for f in inputs)):
-        part = string(raw.get("json_part"), 80, required=True)
-        if (
-            not PART_NAME.fullmatch(part)
-            or SENSITIVE.search(part)
-            or api_http.SECRET_NAME.search(part)
-            or part.lower() == file["wire_name"].lower()
-        ):
-            invalid("JSON 전송 이름은 파일과 다른 영문 항목 이름으로 지정하세요.")
-        values["json_part"] = part
-    elif "json_part" in raw:
-        invalid("파일과 JSON 본문을 함께 보낼 때만 JSON 전송 이름을 지정하세요.")
     if "body" in raw:
         value = raw["body"]
         if method not in api_http.WRITE_METHODS or any(f.get("whole_body") for f in inputs):
             invalid("이 요청에는 고정 JSON 본문을 사용할 수 없습니다.")
         validate_json(value, maximum=6000, scrub=True)
-
-        def check(data, depth):
-            if depth > 12:
-                invalid("요청 본문이 너무 깊습니다.")
-            if isinstance(data, list):
-                for v in data:
-                    check(v, depth + 1)
-            if isinstance(data, dict):
-                for k, v in data.items():
-                    if (
-                        k in ("__proto__", "constructor", "prototype")
-                        or api_http.SECRET_NAME.search(k)
-                        or k.casefold() == "key"
-                    ):
-                        invalid("인증 정보와 예약된 항목 이름은 요청 본문에 저장할 수 없습니다.")
-                    check(v, depth + 1)
-
-        check(value, 0)
+        _check_json(value)
         # A variable has exactly one owner. The trial value may never mask a fixed default.
         from copy import deepcopy
 
         layout = deepcopy(value)
         for f in inputs:
-            if f["in"] != "body":
+            if f["in"] != "body" or f["name"] in variables:
                 continue
             obj = layout
             keys = f["wire_name"].split(".")
@@ -203,22 +357,18 @@ def _settings(raw, method, inputs, auth):
                 invalid("고정값과 작업 입력 경로가 겹칩니다.")
             obj[keys[-1]] = None
         values["body"] = value
-    protected = {item["header"].lower() for option in auth for item in option}
-    protected.update(i["wire_name"].lower() for i in inputs if i["in"] == "header")
+    protected = {api_http.header_id(item["header"]) for option in auth for item in option}
+    protected.update(api_http.header_id(i["wire_name"]) for i in inputs if i["in"] == "header")
     for pair in list_of(raw.get("extra", []), 20):
         if not isinstance(pair, dict) or set(pair) != {"key", "value"}:
             invalid("일반 헤더 이름과 값을 확인하세요.")
-        key = string(pair["key"], 64, required=True)
+        key = string(pair["key"], 100, required=True)
         val = string(pair["value"], 2048, required=True)
-        if (
-            not api_http.HEADER_NAME.fullmatch(key)
-            or key.lower() in protected | api_http.TRANSPORT_HEADERS
-            or key.lower().startswith(("proxy-", "x-forwarded-", "x-original-", "x-rewrite-", "x-ees-"))
-            or api_http.SECRET_NAME.search(key)
-            or not re.fullmatch(r"[ -~]+", val)
-        ):
+        if api_http.header_id(key) in protected:
+            invalid("일반 헤더 이름이 인증 헤더나 다른 입력과 중복됩니다.")
+        if not api_http.public_header(pair["key"].strip(" "), pair["value"]):
             invalid("인증 및 전송 제어 헤더를 제외하고 일반 헤더만 지정하세요.")
-        protected.add(key.lower())
+        protected.add(api_http.header_id(key))
         values.setdefault("extra", []).append({"key": key, "value": val})
     encoded = dump(values)
     if len(encoded.encode("utf-8")) > 96000 or api_http.contains_secret(encoded):
@@ -235,8 +385,8 @@ def _file_contract(method, url, inputs, files, *, direct):
         or not PART_NAME.fullmatch(files[0]["wire_name"])
     ):
         invalid("파일 전송은 POST와 필수 파일 항목 하나를 사용하세요. 파일 전송 이름을 확인하세요.")
-    # Existing service-relative readers send named scalar form fields. A
-    # direct HTTP tool sends a single JSON part and keeps queries in the URL.
+    # Direct tools declare ordered parts in their settings. Existing
+    # service-relative readers send scalar inputs as named form fields.
     endpoint = (urlsplit(url).path or "/") if direct else url
     if (
         not re.fullmatch(r"/[A-Za-z0-9_.~/-]*", endpoint)
@@ -246,8 +396,8 @@ def _file_contract(method, url, inputs, files, *, direct):
     ):
         invalid("파일을 전송할 고정 요청 경로와 본문 입력을 확인하세요.")
     if direct:
-        if any(i["in"] not in ("file", "body", "query") for i in inputs):
-            invalid("파일과 함께 보낼 값은 조회 조건이나 JSON 본문에서 지정하세요.")
+        if any(i["in"] not in ("file", "body", "query", "header") for i in inputs):
+            invalid("파일과 함께 보낼 값은 조회 조건, 헤더나 본문에서 지정하세요.")
     elif (
         endpoint == "/"
         or len({i["wire_name"] for i in inputs}) != len(inputs)
@@ -290,6 +440,8 @@ def normalize(api, service_id, old=None):
             and not required
         ):
             invalid("입력 이름, 위치, 필수 여부와 자료형을 확인하세요.")
+        if loc == "header" and "request_settings" in values and not api_http.public_header_name(wire):
+            invalid("인증 및 전송 제어 헤더는 작업 입력으로 지정할 수 없습니다.")
         if loc == "header" and (
             not re.fullmatch(r"[A-Za-z0-9!#$%&'*+.^_`|~-]+", wire) or wire.lower() in RESERVED_HEADERS
         ):
@@ -307,6 +459,9 @@ def normalize(api, service_id, old=None):
                 **_input_details(item, kind),
             }
         )
+        if item.get("prior") is True and "request_settings" in values and loc != "file":
+            # A preferred source for the editor. The workflow still validates the actual result binding.
+            inputs[-1]["prior"] = True
         if item.get("whole_body"):
             if loc != "body" or item["whole_body"] is not True:
                 invalid("전체 JSON 본문은 하나의 본문 입력으로 지정하세요.")
@@ -323,7 +478,7 @@ def normalize(api, service_id, old=None):
     ):
         invalid("요청 방식과 JSON 본문 입력 구성을 확인하세요.")
     if len({i["name"] for i in inputs}) != len(inputs) or len(
-        {(i["in"], i["wire_name"].lower() if i["in"] == "header" else i["wire_name"]) for i in inputs}
+        {(i["in"], api_http.header_id(i["wire_name"]) if i["in"] == "header" else i["wire_name"]) for i in inputs}
     ) != len(inputs):
         invalid("입력 이름과 요청 위치가 중복되었습니다.")
     template = urlsplit(url).path
@@ -392,8 +547,10 @@ def normalize(api, service_id, old=None):
     options = {}
     if "auth_requirements" in values:
         options["auth_requirements"] = _auth_requirements(values["auth_requirements"])
-        protected = {rule["header"].lower() for option in options["auth_requirements"] for rule in option}
-        if any(i["in"] == "header" and i["wire_name"].lower() in protected for i in inputs):
+        protected = {
+            api_http.header_id(rule["header"]) for option in options["auth_requirements"] for rule in option
+        }
+        if any(i["in"] == "header" and api_http.header_id(i["wire_name"]) in protected for i in inputs):
             invalid("인증 헤더는 보낼 값에 넣지 말고 서비스 연결에서 설정하세요.")
     if values.get("body_required"):
         if method not in api_http.WRITE_METHODS or file_parts or any(i.get("whole_body") for i in body_inputs):
@@ -417,6 +574,8 @@ def normalize(api, service_id, old=None):
         options["request_settings"] = _settings(
             values["request_settings"], method, inputs, options.get("auth_requirements", [])
         )
+        if options.get("body_required") and options["request_settings"].get("body_type"):
+            invalid("필수 JSON 본문과 다른 본문 형식을 함께 쓸 수 없습니다.")
         if options["request_settings"].get("matrix") and result_path != "$[]":
             invalid("열 이름과 행으로 구성된 응답은 표 전체를 사용하세요.")
     if values.get("read_only_post"):

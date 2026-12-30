@@ -1,4 +1,4 @@
-import { encodeFile } from '../../shared/files.js'
+import { encodeFile, openOriginals } from '../../shared/files.js'
 import { registrationView } from './exchange110.js'
 import { getAsset99, testWorkbook } from '../../shared/fileExchange99.js'
 import { newId } from '../../domain/graph/actions.js'
@@ -42,16 +42,16 @@ async function invoke(bridge, op, values, outputs, alive) {
   const part = op.inputs.find((p) => p.in === 'file')
   if (part) {
     const { [part.name]: refs, ...args } = values
-    const file = getAsset99(refs?.[0])
-    if (!file || !refs[0].original || refs.length !== 1)
-      throw Error('전송할 원본 파일을 다시 선택하세요.')
-    const content = await encodeFile(file)
+    const originals = refs.map((r) => r?.original && getAsset99(r))
+    if (originals.some((file) => !file)) throw Error('전송할 원본 파일을 다시 선택하세요.')
+    await openOriginals(originals, ['*'], 3, { forward: true })
+    const files = []
+    for (const file of originals) files.push({ name: file.name, content: await encodeFile(file) })
     if (!alive()) throw Error('파일 전송을 취소했습니다.')
     return bridge.call('file-probe', {
       ...ref,
       request_id: newId('req'),
-      name: file.name,
-      content,
+      ...(files.length === 1 ? files[0] : { files }),
       arguments: args,
       confirm_file: true,
     })

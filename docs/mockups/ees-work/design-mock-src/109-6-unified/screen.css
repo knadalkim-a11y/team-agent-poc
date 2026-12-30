@@ -1,0 +1,451 @@
+.serviceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(148px, 0.84fr) minmax(0, 1.14fr) 30px;
+  gap: 10px;
+  align-items: start;
+}
+.serviceRow > div {
+  min-width: 0;
+}
+.serviceRow > div > span {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.serviceRow strong,
+.scopeInfo strong,
+.wireLine,
+.secretLabel,
+.scopeInfo,
+.serviceType,
+.requiredHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.serviceRow strong {
+  font-size: 14px;
+  font-weight: 570;
+  min-height: 41px;
+}
+.serviceRow small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.serviceType svg,
+.privateType svg,
+.scopeInfo > svg,
+.wireLine svg,
+.secretBox svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.serviceType,
+.serviceType svg,
+.scopeInfo.shared strong,
+.scopeInfo.shared > svg {
+  color: #2456be;
+}
+.privateType,
+.privateType svg,
+.scopeInfo.private strong,
+.scopeInfo.private > svg {
+  color: #07684f;
+}
+.manageToken b {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.manageToken svg {
+  color: #647a97;
+  width: 15px;
+}
+.manageToken .dots {
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+.manageToken.waiting {
+  justify-content: center;
+  color: var(--blue);
+  border-style: dashed;
+  border-color: #97b6fb;
+  background: #f9fbff;
+}
+.manageToken.waiting svg,
+.headerTools .authPlus {
+  color: var(--blue);
+}
+.headerTools .authPlus {
+  gap: 5px;
+}
+.requiredHeader {
+  min-height: 41px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.block input[readonly] {
+  background: #f7f9fc;
+}
+.owner {
+  font-size: 11px;
+  letter-spacing: -0.02em;
+  padding: 2px 6px;
+  line-height: 1.5;
+  font-weight: 570;
+  border-radius: 5px;
+  margin-left: 3px;
+}
+.owner.service,
+.scopeInfo.shared {
+  background: #e9f0ff;
+  color: #2253ac;
+}
+.owner.personal,
+.scopeInfo.private {
+  background: #e2f6ef;
+  color: #07644b;
+}
+.credentialFields {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scopeInfo {
+  padding: 13px 14px;
+  border-radius: 10px;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+.scopeInfo > svg {
+  margin-top: 2px;
+}
+.scopeInfo p,
+.changeWarning {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 4px;
+  color: #435675;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.credentialFields .secretField,
+.secretField > span {
+  display: block;
+  color: #304869;
+  font-weight: 580;
+  font-size: 13.5px;
+}
+.secretField > span {
+  margin-bottom: 7px;
+}
+.secretLabel {
+  justify-content: space-between;
+  margin-top: -5px;
+  margin-bottom: 3px;
+}
+.secretLabel .link {
+  color: var(--blue);
+}
+.secretBox {
+  position: relative;
+}
+.secretBox input {
+  padding-left: 38px;
+}
+.secretBox svg {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: #697fa2;
+}
+.secretField small {
+  font-size: 12.5px;
+  display: block;
+  margin-top: 6px;
+  word-break: keep-all;
+}
+.wireLine {
+  padding: 13px 14px;
+  background: #f5f7fb;
+  color: #405a83;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+  letter-spacing: 0;
+}
+.credentialForm .disconnect {
+  color: #b12c37;
+  margin-right: auto;
+}
+.credentialForm .disconnect:hover {
+  background: #fff1f0;
+  color: #94232c;
+}
+.credentialFields .changeWarning {
+  color: #944600;
+  background: #fff7ed;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 0;
+}
+.credentialFields [role='alert'],
+.credentialFields .rowNote {
+  margin: 0;
+}
+.credentialForm button.primary {
+  min-width: 82px;
+}
+.credentialForm input[readonly] {
+  background: var(--subtle);
+}
+@media (min-width: 1000px) {
+  .workspace {
+    padding-block: 25px 36px;
+  }
+  .heading {
+    margin-bottom: 18px;
+  }
+  .layout {
+    margin-top: 16px;
+  }
+  .settings {
+    gap: 14px;
+  }
+  .paper header {
+    min-height: 53px;
+    padding-block: 8px;
+  }
+  .block .inside {
+    padding-block: 14px 16px;
+  }
+  .end {
+    margin-top: 14px;
+  }
+  .inspector {
+    align-self: start;
+    position: sticky;
+    top: 12px;
+    min-height: 492px;
+  }
+  .inspector .inspectorBody {
+    max-height: calc(100vh - 148px);
+    overflow: auto;
+  }
+  .inspector .tabs button {
+    height: 37px;
+  }
+  .inspector .tabs button[aria-pressed='true']:after {
+    bottom: -9px;
+  }
+}
+@media (max-width: 1199px) {
+  .serviceRow {
+    gap: 7px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(137px, 0.83fr) minmax(0, 1fr) 28px;
+  }
+  .serviceRow strong {
+    font-size: 13px;
+  }
+  .manageToken .dots {
+    letter-spacing: 1px;
+  }
+}
+@media (max-width: 720px) {
+  .serviceRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .serviceRow > div > span {
+    margin-bottom: 4px;
+  }
+  .serviceRow strong {
+    min-height: auto;
+  }
+  .serviceSecret {
+    grid-column: 1/-1;
+  }
+  .serviceRow .serviceSecret > span {
+    margin-bottom: 7px;
+  }
+  .row .requiredHeader {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .headerTools {
+    gap: 6px;
+  }
+}
+@media (max-width: 520px) {
+  .credentialFields {
+    gap: 13px;
+    padding: 15px;
+  }
+  .credentialForm footer {
+    gap: 6px;
+    padding: 12px;
+  }
+  .headerTools .add {
+    gap: 3px;
+  }
+  .manageToken {
+    gap: 5px;
+  }
+  .row .manageToken svg {
+    width: 14px;
+  }
+  .row .manageToken b {
+    font-size: 11.5px;
+  }
+  .owner {
+    margin-left: 0;
+  }
+  .piece > span {
+    min-width: 0;
+  }
+}
+@media (max-width: 368px) {
+  .row .requiredHeader {
+    grid-column: 2;
+  }
+}
+@media (max-width: 355px) {
+  .headerTools .add {
+    font-size: 11px;
+  }
+  .headerTools {
+    gap: 3px;
+  }
+  .block h2 button svg:last-child {
+    display: none;
+  }
+}
+.found .scopeChange {
+  min-height: 20px;
+  color: var(--blue);
+  font-size: 12px;
+}
+.found dd .select {
+  max-width: 100%;
+}
+.credentialForm footer {
+  justify-content: flex-end;
+}
+.credentialForm .secretField select:has(option:only-child) {
+  pointer-events: none;
+  background: var(--subtle);
+}
+.credentialForm .select:has(option:only-child) svg {
+  display: none;
+}
+
+.viewBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--light);
+}
+.viewBar button {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #536580;
+  padding: 0 11px;
+}
+.viewBar button:hover {
+  background: #f5f8ff;
+  color: var(--blue);
+}
+.viewBar button[aria-pressed='true'] {
+  color: #2159d9;
+  font-weight: 650;
+  background: #eaf1ff;
+}
+.viewBar .onlyBody {
+  margin-left: auto;
+}
+.sourceView {
+  min-width: 0;
+}
+.sourceView .codeview {
+  max-height: none;
+  overflow: visible;
+  padding-top: 16px;
+}
+.sourceView .pending,
+.sourceView .caution,
+.empty .pending {
+  margin: 0 18px 16px;
+}
+.sourceView .pending {
+  font-size: 12.5px;
+}
+.sourceHint {
+  padding: 14px 19px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.large .sourceView {
+  max-height: 65dvh;
+  overflow: auto;
+}
+.large .sourceView .codeview {
+  height: auto;
+}
+.sourceView.http .codeLine code {
+  color: #284264;
+}
+.sourceView.http .codeLine:first-child code {
+  color: #2057cb;
+  font-weight: 600;
+}
+@media (min-width: 1000px) {
+  .inspector:has(.viewBar) .inspectorBody {
+    max-height: calc(100vh - 205px);
+  }
+  .sourceView .codeview {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+}
+@media (max-width: 520px) {
+  .viewBar {
+    padding: 8px;
+    gap: 2px;
+  }
+  .viewBar button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .sourceHint {
+    padding: 12px 13px 0;
+  }
+  .sourceView .pending,
+  .sourceView .caution {
+    margin-inline: 12px;
+  }
+  .sourceView .codeview {
+    font-size: 12px;
+    line-height: 1.75;
+    padding-right: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .viewBar button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}

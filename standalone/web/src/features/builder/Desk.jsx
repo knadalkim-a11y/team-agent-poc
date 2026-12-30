@@ -341,7 +341,7 @@ export default function Desk({
       const used =
         seed?.id === operation.id && seed?.version === operation.version ? Object.keys(seed.args) : []
       for (const param of operation.inputs) {
-        if (!next.inputs[param.name] && used.includes(param.name))
+        if (!param.prior && !next.inputs[param.name] && used.includes(param.name))
           next.inputs[param.name] = { input: newId('v') }
       }
     }

@@ -14,6 +14,8 @@ from .authoring import _fail, _now, _revision, _value
 RUN_LIMIT = 60 * 1024 * 1024
 # One Base64-encoded upload plus JSON metadata. All other endpoints keep their own limit.
 UPLOAD_BODY = workbooks.MAX_UPLOAD * 4 // 3 + 8192
+# Three padded Base64 strings together can occupy a few bytes more than encoding their concatenation.
+PROBE_BODY = RUN_LIMIT * 4 // 3 + 8192
 EXTENSIONS = ("txt", "log", "csv", "xlsx")
 NAME = re.compile(r'[^/\\:\x00-\x1f\x7f<>*?"|]{1,160}')
 
@@ -171,6 +173,24 @@ def _decode(body, extensions, *, original=False):
     elif b"\0" in raw:
         _fail("file_type", "텍스트 형식의 파일을 선택하세요.")
     return name, raw
+
+
+def probe_files(body):
+    if "files" not in body:
+        return [_decode(body, ["*"], original=True)]
+    entries = body["files"]
+    if (
+        "content" in body
+        or "name" in body
+        or not isinstance(entries, list)
+        or not 1 <= len(entries) <= 3
+        or not all(isinstance(e, dict) and set(e) == {"name", "content"} for e in entries)
+    ):
+        _fail("file_invalid", "시험할 원본 파일을 1~3개 선택하세요.")
+    files = [_decode(entry, ["*"], original=True) for entry in entries]
+    if sum(len(raw) for _, raw in files) > RUN_LIMIT:
+        _fail("file_limit", "한 번에 전송할 파일의 합계는 60 MB 이하여야 합니다.")
+    return files
 
 
 def _store(db, run_id, field_id, actor_id, name, raw):
@@ -390,37 +410,54 @@ def analysis(op):
     return op.get("method") == "POST" and file_field(op) is not None
 
 
+def form_values(settings, arguments):
+    """Keep part order, repeated names and empty literal values as declared."""
+    from .api_http import render_json
+
+    for pair in settings.get("form", []):
+        if "json" in pair:
+            value = render_json(pair, arguments, 4096)
+        else:
+            value = arguments[pair["input"]] if "input" in pair else pair["value"]
+        yield pair["key"], value, pair.get("part", False)
+
+
 def multipart(op, arguments, files, *, json_body=None):
-    """Use the rendered JSON once or the legacy scalar form fields, never both."""
+    """Build a single multipart body for probes and pinned workflow versions."""
     from .api_http import _wire
 
+    settings = op.get("request_settings", {})
+    parts = settings.get("file_parts")
     boundary = "ees-" + secrets.token_hex(24)
     data = bytearray()
+
+    def prefix(name):
+        return f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
+
     for field in op["inputs"]:
         if field["in"] != "file" and (
             "request_settings" in op or field["in"] != "body" or field["name"] not in arguments
         ):
             continue
         name = field["wire_name"]
-        prefix = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
         if field["in"] == "file":
-            for filename, raw in files:
+            for index, (filename, raw) in enumerate(files):
                 if not NAME.fullmatch(filename) or not 0 < len(raw) <= workbooks.MAX_UPLOAD:
                     _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
-                data.extend(
-                    f'{prefix}; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode()
-                )
+                key = parts[index]["name"] if parts else name
+                media = parts[index]["content_type"] if parts else "application/octet-stream"
+                data.extend(f'{prefix(key)}; filename="{filename}"\r\nContent-Type: {media}\r\n\r\n'.encode())
                 data.extend(raw)
                 data.extend(b"\r\n")
         else:
-            data.extend(f"{prefix}\r\n\r\n".encode())
+            data.extend(f"{prefix(name)}\r\n\r\n".encode())
             data.extend(_wire(arguments[field["name"]]).encode())
             data.extend(b"\r\n")
+    for key, value, part in form_values(settings, arguments):
+        media = "\r\nContent-Type: application/json" if part else ""
+        data.extend(f"{prefix(key)}{media}\r\n\r\n{value}\r\n".encode())
     if json_body is not None:
-        name = op["request_settings"]["json_part"]
-        data.extend(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\nContent-Type: application/json\r\n\r\n'.encode()
-        )
+        data.extend(f"{prefix(settings['json_part'])}\r\nContent-Type: application/json\r\n\r\n".encode())
         data.extend(json_body)
         data.extend(b"\r\n")
     data.extend(f"--{boundary}--\r\n".encode())

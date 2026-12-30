@@ -343,7 +343,44 @@
   grid-template-columns: 1.2fr minmax(96px, 0.68fr) minmax(110px, 1.3fr) auto 44px;
 }
 .wb76 .direct109 .headerRow109 {
-  grid-template-columns: 1fr 1.5fr 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.6fr) minmax(0, 1.3fr) 44px;
+  align-items: end;
+}
+.wb76 .direct109 .headerItem109 {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.wb76 .direct109 .headerRow109 .stack109 {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  font-size: 0.88rem;
+  color: var(--muted108);
+}
+.wb76 .direct109 .headerRow109 .select109 select {
+  width: 100%;
+}
+.wb76 .direct109 .headerRow109 .registerHeader109 {
+  background: var(--hover);
+  color: var(--accent);
+  justify-content: center;
+  min-height: 44px;
+}
+.wb76 .direct109 .connectedHeaders109 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--ok);
+  font-size: 0.9rem;
+}
+.wb76 .direct109 .connectedHeaders109 code {
+  padding: 4px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  background: var(--okBg);
+  font: 0.875rem var(--mono108);
 }
 .wb76 .direct109 .body109 .field109 .bodyValue109 textarea.codeField109:not([type='checkbox']) {
   min-height: 68px;
@@ -530,7 +567,7 @@
     gap: 6px;
   }
   .wb76 .direct109 .field109 > :not(.mini109),
-  .wb76 .direct109 .headerRow109 input {
+  .wb76 .direct109 .headerRow109 > :not(.mini109) {
     grid-column: 1;
   }
   .wb76 .direct109 .field109 .mini109,
