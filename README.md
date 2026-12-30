@@ -405,7 +405,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [권한·트랜잭션](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
 | 서버에서 처리하는 업무 규칙 | [절차와 입력 검증](standalone/ees/engine/validation.py) · [절차 저장·게시](standalone/ees/engine/workflow_commands.py) · [실행과 변경](standalone/ees/engine/run_commands.py) · [사람의 판정](standalone/ees/engine/reviews.py) · [조회 결과 구성](standalone/ees/engine/views.py) |
 | 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
-| 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |
+| 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [바탕화면 업데이트](EES-Update.cmd) · [첫 전환과 복구](standalone/README.md#windows-workflow) |
 
 [화면별 기능](standalone/web/src/features/)과 [공통 UI](standalone/web/src/shared/)에서 [업무 규칙](standalone/web/src/domain/)을 가져옵니다. 업무 규칙은 화면이나 네트워크에 의존하지 않습니다.
 

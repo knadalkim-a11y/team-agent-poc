@@ -36,8 +36,10 @@ class WorkflowZipTests(unittest.TestCase):
         self.assertIn("package.py --build-only --out", STEPS[4]["run"])
         self.assertEqual(STEPS[5:7], FULL["jobs"]["workflow-71"]["steps"][4:6])
         self.assertEqual(STEPS[7]["shell"], "python")
-        self.assertEqual(STEPS[8], actions[-1])
-        self.assertEqual(len(STEPS), 10)
+        self.assertEqual(STEPS[8]["run"], "python -B -m unittest discover -s tests -p test_ees_deploy_desktop.py")
+        self.assertEqual(STEPS[9], actions[-1])
+        self.assertEqual(len(STEPS), 11)
+        self.assertIn("/raw/${{ github.sha }}/EES-Update.cmd", STEPS[-1]["run"])
         self.assertIn("-Action Update", STEPS[-1]["run"])
         self.assertIn("deploy.ps1", STEPS[-1]["run"])
 

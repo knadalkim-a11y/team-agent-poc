@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 PC 업데이트와 새 버전 알림
+
+기존 운영 PC에서 [바탕화면 파일](standalone/README.md#windows-workflow)로 갱신하면 실행 버전과 PC 작업 시간이 표시된다. 로그인한 팀원은 새 버전 안내에서 저장 후 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#desktop-update)
+
 ## 2026-12-30 · 71번 Windows 앱 단독 배포
 
 [71번 ZIP](standalone/README.md#windows-workflow)을 수동으로 만들 수 있다. 전체 검사는 별도 선택으로 유지한다. 사내 PC에서는 처음 한 번만 관리 도구를 갱신하고 기존 명령으로 최신 71번 앱을 적용한다.

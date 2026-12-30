@@ -139,11 +139,22 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(repair, (self.old, self.selected))
             self.server.restart = "graceful"
 
-    def latest(self, receipt):
+    def latest(self, receipt, *, handover=True):
         self.mock(self.server, "latest", return_value=(None, {"source_commit": receipt["commit"]}, HEAD, HEAD))
         self.mock(self.server, "acquire", return_value=receipt)
         self.mock(self.server, "check_snapshot")
-        return self.server.run("upgrade", self.config, None, handover=True, latest_verified=True)
+        return self.server.run("upgrade", self.config, None, handover=handover, latest_verified=True)
+
+    def test_desktop_reuses_saved_team_without_native_handover(self):
+        self.probe.side_effect = None
+        self.probe.return_value = None
+        result = self.latest(self.new, handover=False)
+        self.assertEqual(self.server.acquire.call_args.args[3], self.address)
+        self.assertEqual(self.steps, ["verify", "stop", "backup", "start"])
+        self.assertEqual(control.read(self.earlier), self.old)
+        self.assertEqual((result["address"], result["commit"], result["running"]), ("existing", HEAD, True))
+        self.assertFalse(self.latest(self.new, handover=False)["changed"])
+        self.assertEqual(self.steps, ["verify", "stop", "backup", "start"])
 
     def test_unavailable_service_upgrade_preserves_data_and_rollback(self):
         result = self.latest(self.new)

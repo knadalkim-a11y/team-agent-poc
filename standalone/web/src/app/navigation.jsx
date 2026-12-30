@@ -126,5 +126,5 @@ export function useNavigation(locks, resetChrome) {
     if (next) write(next, true, false, depth + 1)
     else if (pos.current) window.history.back()
   }
-  return { action, route, depth, back, go, patch, finish, open, replaceAction }
+  return { action, route, depth, back, go, patch, finish, open, replaceAction, busy, unsaved }
 }

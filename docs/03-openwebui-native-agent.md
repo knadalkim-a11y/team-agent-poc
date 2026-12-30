@@ -2479,7 +2479,7 @@ GitHub Actions의 두 워크플로는 **Run workflow**를 눌러 직접 실행�
 이미 같은 main 커밋에 유효한 배포 ZIP이 있으면 다시 빌드할 필요가 없습니다. 사내 PowerShell은 기존 배포본을 적용하며 GitHub 검사를 시작하지 않습니다.
 
 - **기존 Native 전달 조건**은 현재 main과 실행 SHA 일치, 전체 검사 성공, 해당 실행의 `ees-program-<SHA>` 업로드 성공입니다. 성공한 실행의 **Summary → EES Workflow 사내 배포**에서 고정된 블록을 가져옵니다. 브랜치 실행과 Agent Pack 전용 실행에는 이 블록이 없습니다. 실행 중이거나 결과가 아직 없다면 사내에 적용 명령을 먼저 전달하지 않습니다.
-- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. [기존 주소용 배포 명령](../standalone/README.md#windows-workflow)은 전용 ZIP으로 전환할 때만 관리 도구를 한 번 갱신합니다. 이후에는 같은 `deploy.ps1`을 사용하며 실제 적용 버전은 `commit`으로 확인합니다. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
+- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. [기존 주소용 배포 명령](../standalone/README.md#windows-workflow)은 전용 ZIP으로 전환할 때만 관리 도구를 한 번 갱신합니다. 이미 71번을 쓰는 사내 PC에서는 [EES-Update.cmd](../EES-Update.cmd)를 더블클릭합니다. 실제 적용 버전은 `commit`으로 확인합니다. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
 - **수동 요청이 403으로 거절되면** 같은 요청을 반복하거나 서버의 토큰 권한을 늘리지 않습니다. 개발 담당자가 대상 SHA의 실행 여부와 권한을 확인합니다. 해당 검사 시작 요청만 실패했다면 서비스 교체는 시작하지 않았습니다.
 - 원본 Native와 EES 프런트엔드는 별도 환경에서 동시에 빌드합니다. 두 작업이 성공한 뒤 통합 검사를 진행합니다. 긴 시험 묶음은 서로 독립적인 모듈을 두 그룹으로 나눠 실행하고 한쪽이라도 실패하면 ZIP을 만들지 않습니다.
 - `EES delivery`는 main에서 부분 범위를 고르거나 프로그램 ZIP 포함을 해제하면 계획 단계에서 중단합니다.
