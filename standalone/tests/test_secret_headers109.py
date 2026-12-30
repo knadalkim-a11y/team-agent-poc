@@ -255,6 +255,7 @@ def test_named_keys_and_invalid_extra_headers(tmp_path, monkeypatch):
         "Transfer-Encoding",
         "Bad\r\nKey",
         "X-Ees-Request",
+        "X-ghp_secretInName",
     ):
         with pytest.raises(WorkflowError):
             make_header(dict(scheme="apikey", header=header, token="invalid"))
@@ -277,3 +278,182 @@ def test_general_headers_reject_embedded_credentials_and_control_characters():
     assert api_http.public_header("X-Trace", "id=abc")
     for value in ("name=abc&access_token=test", "token%3Dtest", "abc\r\n", "abc\t"):
         assert not api_http.public_header("X-Trace", value)
+
+
+@pytest.fixture
+def personal_connection(tmp_path, monkeypatch):
+    vault = Vault(tmp_path)
+    route = Route(
+        vault,
+        "service",
+        dict(
+            method="GET",
+            path="/data",
+            scope="service",
+            read=True,
+            base_url="https://provider.example.test",
+            actor_ids=["owner", "member"],
+        ),
+    )
+    monkeypatch.setattr(vault, "routes", lambda: {route.sid: route})
+    return vault, route, dict(id="owner", role="admin"), dict(id="member", role="user")
+
+
+def test_incremental_private_registration_and_shared_rotation(personal_connection):
+    vault, route, admin, member = personal_connection
+    service, extra, owner, staff, proof, more, second, replacement = (secrets.token_urlsafe() for _ in range(8))
+    base = vault.enroll(
+        admin,
+        dict(
+            id=route.sid,
+            name="조회",
+            scheme="bearer",
+            token=service,
+            extraHeaders=[dict(header="Client_Key", token=extra)],
+        ),
+    )
+
+    def enroll(actor, previous, header, token, profile="portal"):
+        return vault.enroll(
+            actor,
+            dict(
+                id=route.sid,
+                revision=previous["revision"],
+                personalHeader=dict(header=header, token=token, profile=profile),
+            ),
+        )
+
+    for denied_name in (
+        "Authorization",
+        "Client-Key",
+        "X-User-Proof",
+        "Proxy",
+        "Cookie",
+        "Content_Type",
+        "X-" + service,
+    ):
+        with pytest.raises(WorkflowError):
+            enroll(admin, base, denied_name, owner)
+    with pytest.raises(WorkflowError):
+        enroll(member, base, PORTAL, staff)
+    first = enroll(admin, base, PORTAL, owner)
+    assert first["personal_registered"] == [PORTAL]
+    assert route.public(member)["personal_registered"] == []
+    assert route.public(member)["personal_profiles"] == {PORTAL: "portal"}
+    assert owner not in str(vault.get(route.slot("owner")))
+    with pytest.raises(WorkflowError, match="연결이 바뀌었습니다"):
+        enroll(member, base, PORTAL, staff)
+    member_payload = dict(
+        id=route.sid,
+        revision=first["revision"],
+        proof_only=True,
+        userProof=proof,
+        extraHeaders=[dict(header=PORTAL, token=staff, personal=True, profile="portal")],
+    )
+    vault.enroll(member, member_payload)
+    updated = enroll(admin, first, "External_Ticket", more, "bearer")
+    common = {"Authorization": "Bearer " + service, "Client_Key": extra}
+    assert route.auth("owner")[0] == {**common, PORTAL: owner, "External_Ticket": "Bearer " + more}
+    partial = route.public(member)
+    assert partial["personal_registered"] == [PORTAL] and partial["proof"] and not partial["personal_ready"]
+    with pytest.raises(WorkflowError):
+        route.auth("member")
+    for changes in (dict(remove=True), dict(keepPrimary=True), dict(token=staff), dict(proof_only=True)):
+        with pytest.raises(WorkflowError):
+            vault.enroll(
+                member,
+                dict(
+                    id=route.sid,
+                    revision=updated["revision"],
+                    personalHeader=dict(header=PORTAL, token=staff),
+                    **changes,
+                ),
+            )
+    enrolled = enroll(member, updated, "External_Ticket", "Bearer " + second, "bearer")
+    assert enrolled["revision"] == updated["revision"]
+    assert route.auth("member")[0] == {
+        **common,
+        PORTAL: staff,
+        "External_Ticket": "Bearer " + second,
+        "X-User-Proof": proof,
+    }
+    reset = vault.enroll(
+        member, dict(id=route.sid, revision=updated["revision"], personalHeader=dict(header=PORTAL, remove=True))
+    )
+    assert reset["personal_registered"] == ["External_Ticket"] and reset["proof"]
+    assert route.auth("owner")[0][PORTAL] == owner
+    reloaded = enroll(member, updated, PORTAL, staff)
+    assert reloaded["personal_ready"] and route.auth("member")[0]["X-User-Proof"] == proof
+    rotate = dict(
+        id=route.sid,
+        name="조회",
+        scheme="bearer",
+        token=replacement,
+        revision=updated["revision"],
+        keepExtras=True,
+    )
+    with pytest.raises(WorkflowError):
+        vault.enroll(member, rotate)
+    with pytest.raises(WorkflowError):
+        vault.enroll(admin, dict(rotate, scheme="apikey", header="External-Ticket"))
+    renewed = vault.enroll(admin, rotate)
+    assert renewed["extra_headers"] == ["Client_Key", PORTAL, "External_Ticket"]
+    for actor in (admin, member):
+        info = route.public(actor)
+        assert not info["personal_ready"] and not info["personal_registered"] and not info["proof"]
+        with pytest.raises(WorkflowError):
+            route.auth(actor["id"])
+        assert all(v not in str(info) for v in (owner, staff, service, extra, proof, more, second, replacement))
+    enroll(member, renewed, PORTAL, staff)
+    enroll(member, renewed, "External_Ticket", second, "bearer")
+    assert route.auth("member")[0] == {
+        "Authorization": "Bearer " + replacement,
+        "Client_Key": extra,
+        PORTAL: staff,
+        "External_Ticket": "Bearer " + second,
+    }
+
+
+def test_personal_authorization_with_shared_api_key(personal_connection):
+    vault, route, admin, member = personal_connection
+    service, personal = (secrets.token_urlsafe() for _ in range(2))
+    base = vault.enroll(admin, dict(id=route.sid, name="조회", scheme="apikey", header="X-App-ID", token=service))
+
+    def payload(profile, token):
+        return dict(
+            id=route.sid,
+            revision=base["revision"],
+            personalHeader=dict(header="Authorization", profile=profile, token=token),
+        )
+
+    for wrong, invalid_value in (
+        ("api", personal),
+        ("unknown", personal),
+        ("bearer", "Bearer"),
+        ("bearer", personal + "\r"),
+    ):
+        with pytest.raises(WorkflowError):
+            vault.enroll(admin, payload(wrong, invalid_value))
+    result = vault.enroll(admin, payload("bearer", personal))
+    assert route.auth(admin["id"])[0] == {"X-App-ID": service, "Authorization": "Bearer " + personal}
+    assert personal in route.auth(admin["id"])[1] and personal not in str(result)
+    with pytest.raises(WorkflowError):
+        route.auth(member["id"])
+
+
+def test_additional_personal_key_on_account_only_permission(personal_connection):
+    vault, route, admin, member = personal_connection
+    route.scope = "personal"
+    primary, personal = (secrets.token_urlsafe() for _ in range(2))
+    base = vault.enroll(member, dict(id=route.sid, name="조회", scheme="raw", token=primary))
+    next_route = vault.enroll(
+        member, dict(id=route.sid, revision=base["revision"], personalHeader=dict(header=PORTAL, token=personal))
+    )
+    assert not route.public(admin)["ready"] and route.public(admin)["extra_headers"] == []
+    assert next_route["personal_registered"] == [PORTAL]
+    assert route.auth(member["id"])[0] == {"Authorization": primary, PORTAL: personal}
+    vault.enroll(
+        member,
+        dict(id=route.sid, revision=next_route["revision"], personalHeader=dict(header=PORTAL, remove=True)),
+    )
+    assert route.auth(member["id"])[0] == {"Authorization": primary}

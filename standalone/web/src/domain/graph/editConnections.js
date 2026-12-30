@@ -223,7 +223,8 @@ export function updateConnections(node, change, catalog) {
 export function attachFirst(node, op, used = []) {
   const link = newLink(op, newId('link'))
   for (const field of op.inputs)
-    if (field.required || used.includes(field.name)) link.inputs[field.name] = { input: newId('v') }
+    if (!field.prior && (field.required || used.includes(field.name)))
+      link.inputs[field.name] = { input: newId('v') }
   updateConnections(node, withLinks(node, [link]), [op])
 }
 // Keep the existing single-binding contract on older publications, writes, lists

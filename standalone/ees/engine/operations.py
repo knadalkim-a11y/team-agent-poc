@@ -273,44 +273,38 @@ class OperationsRuntime:
         if body.get("confirm_file") is not True:
             fail("file_confirmation_required", "보낼 파일과 수신 주소를 확인하세요.")
         files = attachments.probe_files(body)
-        if "api_id" in body:
-            if len(files) != 1:
-                fail("file_invalid", "편집기에서는 파일 한 개를 선택하세요.")
+        # Hash originals for replay protection. Never include their bytes in a command or receipt.
+        if len(files) == 1:
             name, content = files[0]
+            fingerprint = dict(file_name=name, file_digest=hashlib.sha256(content).hexdigest())
+        else:
+            fingerprint = {"files": [(name, hashlib.sha256(raw).hexdigest()) for name, raw in files]}
+        probe = {
+            **fingerprint,
+            "arguments": body.get("arguments", {}),
+            "request_id": body.get("request_id"),
+        }
+        if "api_id" in body:
             if "api" in body:
                 fail("api_binding_required", "등록한 파일 API 하나를 선택하세요.")
-            # Do not include base64 content in a command, receipt or event. Never
-            # create file permission through the workflow editor.
+            # A saved tool can use an existing file grant, never create one.
             return await self._api_test(
                 actor,
                 groups,
                 {
+                    **probe,
                     "action": "api_test",
                     "transient": True,
                     "inspect": True,
                     "api_id": body["api_id"],
                     "version": body.get("version"),
-                    "arguments": body.get("arguments", {}),
                     "outputs": body.get("outputs"),
-                    "request_id": body.get("request_id"),
-                    "file_name": name,
-                    "file_digest": hashlib.sha256(content).hexdigest(),
                 },
-                upload=(name, content),
+                upload=files,
             )
-        probe = {
-            "action": "file_probe",
-            "api": body.get("api"),
-            "arguments": body.get("arguments", {}),
-            "request_id": body.get("request_id"),
-            "discover": True,
-        }
-        if len(files) == 1:
-            # Preserve the idempotency fingerprint of existing single-file clients.
-            name, content = files[0]
-            probe.update(file_name=name, file_digest=hashlib.sha256(content).hexdigest())
-        else:
-            probe["files"] = [(name, hashlib.sha256(content).hexdigest()) for name, content in files]
+        probe.update(action="file_probe", api=body.get("api"), discover=True)
+        if body.get("inspect") is True:
+            probe["inspect"] = True
         return await self._api_probe(actor, groups, probe, upload=files, may_grant=may_grant)
 
     async def _api_probe(self, actor, groups, body, *, upload=None, may_grant=False):
@@ -330,7 +324,7 @@ class OperationsRuntime:
             fail("api_forbidden", "이 API를 사용할 그룹 권한을 확인하세요.")
         arguments = clean(body.get("arguments", {}))
         discover = body.get("discover") is True
-        inspection = {} if discover and body.get("inspect") is True and not upload else None
+        inspection = {} if discover and body.get("inspect") is True else None
         if service_id not in api_http._registry():
             fail("api_service_unconfigured", "관리 설정에서 이 서비스의 허용 주소를 먼저 연결하세요.")
         if upload and not (attachments.analysis(operation) and operation.get("request_settings")):
@@ -348,7 +342,9 @@ class OperationsRuntime:
                 db, service_id, actor, body["action"], {"method": operation["method"], "discover": discover}
             )
         if upload:
-            reply = await api_http.invoke_analysis(operation, arguments, actor, upload, [], trial=True)
+            reply = await api_http.invoke_analysis(
+                operation, arguments, actor, upload, [], trial=True, inspection=inspection
+            )
         else:
             reply = await api_http.invoke_http(
                 operation,
@@ -459,7 +455,7 @@ class OperationsRuntime:
                 fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
             if upload:
                 result = await api_http.invoke_analysis(
-                    operation, arguments, actor, [upload], chosen, inspection=inspection
+                    operation, arguments, actor, upload, chosen, inspection=inspection
                 )
             else:
                 result = await api_http.invoke_http(

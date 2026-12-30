@@ -412,8 +412,14 @@ def analysis(op):
 
 def form_values(settings, arguments):
     """Keep part order, repeated names and empty literal values as declared."""
+    from .api_http import render_json
+
     for pair in settings.get("form", []):
-        yield pair["key"], arguments[pair["input"]] if "input" in pair else pair["value"]
+        if "json" in pair:
+            value = render_json(pair, arguments, 4096)
+        else:
+            value = arguments[pair["input"]] if "input" in pair else pair["value"]
+        yield pair["key"], value, pair.get("part", False)
 
 
 def multipart(op, arguments, files, *, json_body=None):
@@ -447,8 +453,9 @@ def multipart(op, arguments, files, *, json_body=None):
             data.extend(f"{prefix(name)}\r\n\r\n".encode())
             data.extend(_wire(arguments[field["name"]]).encode())
             data.extend(b"\r\n")
-    for key, value in form_values(settings, arguments):
-        data.extend(f"{prefix(key)}\r\n\r\n{value}\r\n".encode())
+    for key, value, part in form_values(settings, arguments):
+        media = "\r\nContent-Type: application/json" if part else ""
+        data.extend(f"{prefix(key)}{media}\r\n\r\n{value}\r\n".encode())
     if json_body is not None:
         data.extend(f"{prefix(settings['json_part'])}\r\nContent-Type: application/json\r\n\r\n".encode())
         data.extend(json_body)

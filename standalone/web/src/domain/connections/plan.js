@@ -224,6 +224,7 @@ export function join(source, field, target, mode) {
 export function newLink(op, id) {
   const inputs = {}
   for (const param of op.inputs) {
+    if (param.prior) continue
     if (param.in === 'file') {
       // The catalog permits one required file part per call.
       inputs[param.name] = { input: 'file-' + id }

@@ -61,10 +61,12 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
         "timeoutSeconds": 60,
         "limit": 100,
     }
+    button(page, "JSON 추가")
     page.get_by_label("요청 본문 JSON", exact=True).fill(json.dumps(content))
-    button(page, "항목으로 보기")
-    expect(page.locator(".field109")).to_have_count(5)
-    page.get_by_label("params.ids 사용 방식", exact=True).select_option("variable")
+    button(page, "값 연결")
+    expect(page.locator(".binding109")).to_have_count(10)
+    expect(page.get_by_label("columns[5] 값의 출처", exact=True)).to_have_value("fixed")
+    page.get_by_label("params.ids 값의 출처", exact=True).select_option("user")
     page.get_by_label("params.ids 표시 이름", exact=True).fill("설비 번호")
     screenshot(page, "settings109")
     button(page, "시험 호출")
@@ -88,7 +90,11 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     expect(page.locator(".saved108")).to_contain_text("상태 조회 109")
     assert len(g.hits) == 1
     op = next(o for o in inspect(page, "catalog")["api_catalog"]["apis"] if o["name"] == "상태 조회 109")
-    assert op["request_settings"]["body"]["params"] == {} and "UU-01" not in str(op)
+    assert json.loads(op["request_settings"]["json"]) == {**content, "params": {"ids": None}}
+    (slot,) = op["inputs"]
+    assert slot["label"] == "설비 번호"
+    assert op["request_settings"]["bindings"] == [{"path": ["params", "ids"], "input": slot["name"]}]
+    assert "UU-01" not in str(op)
     button(page, "이 작업에 연결")
     expect(page.locator(".inspector79 .live-result")).to_contain_text("UU-01")
     page.get_by_label("바로 진행", exact=True).check()
@@ -180,9 +186,9 @@ def test_direct_screen_small_window(app, gateway109):
     screenshot(page, "small109")
     assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
     button(page, "토큰 등록 닫기", ".simpleToken")
-    button(page, "요청 설정")
+    button(page, "JSON 추가")
     page.get_by_label("요청 본문 JSON", exact=True).fill('{"params":{"ids":"K"}}')
-    button(page, "항목으로 보기")
+    button(page, "값 연결")
     assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
     audit(page, "compact109")
     assert not g.hits
@@ -201,6 +207,7 @@ def test_probe_shows_safe_provider_error_and_clears_it_on_retry(app, gateway109)
     page.get_by_role("radio", name="조회 전용", exact=True).check()
     page.get_by_label("서비스 토큰", exact=True).fill(g.secret)
     button(page, "연결", ".simpleToken")
+    button(page, "JSON 추가")
     body = page.get_by_label("요청 본문 JSON", exact=True)
     sample = '{"params":{"ids":"A1"}}'
     body.fill(sample)
@@ -244,6 +251,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     button(page, "토큰 등록")
     page.get_by_label("서비스 토큰", exact=True).fill("rejected-temporary-value")
     button(page, "연결", ".simpleToken")
+    button(page, "JSON 추가")
     body = page.get_by_label("요청 본문 JSON", exact=True)
     body.fill('{"params":{"ids":"U"},"limit":5}')
     button(page, "시험 호출")
@@ -265,15 +273,14 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert api["version"] == 1
     button(page, "명세 관리")
     expect(page.locator(".direct109")).to_have_count(1)
-    button(page, "요청 설정")
-    limit = page.get_by_label("limit 본문 값", exact=True)
-    expect(limit).to_have_value("5")
-    limit.fill("invalid")
-    page.get_by_label("params.ids 본문 값", exact=True).fill("V")
+    expect(body).to_be_visible()
+    assert json.loads(body.input_value()) == {"params": {"ids": "U"}, "limit": 5}
+    body.fill('{"params":{"ids":"V"},"limit":invalid}')
     button(page, "시험 호출")
-    expect(limit).to_be_focused()
+    expect(page.locator(".direct109 [role=alert]")).to_contain_text("JSON")
+    expect(body).to_be_focused()
     assert len(g.hits) == 2
-    limit.fill("7")
+    body.fill('{"params":{"ids":"V"},"limit":7}')
     button(page, "시험 호출")
     expect(page.locator(".reportHead108")).to_contain_text("200 OK")
     button(page, "수정 내용 저장")
@@ -303,7 +310,8 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "명세 붙여넣기")
+    button(page, "OpenAPI 붙여넣기")
+    button(page, "상세 명세 등록")
     doc = inspection()
     doc["servers"] = [{"url": base}]
     doc["paths"] = {"/analyze": {"post": post(doc)}}
@@ -396,7 +404,8 @@ def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gatew
     login(page, ADMIN, server.password)
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "명세 붙여넣기")
+    button(page, "OpenAPI 붙여넣기")
+    button(page, "상세 명세 등록")
     doc = inspection()
     # The example.test domain is reserved for offline practice and never accepts credentials.
     doc["servers"] = [{"url": gateway109.url.split("/api/", 1)[0]}]

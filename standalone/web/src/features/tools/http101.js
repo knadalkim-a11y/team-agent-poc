@@ -1,3 +1,4 @@
+import { renderJson109 } from './jsonBody109.js'
 import { sendsNull } from '../../domain/connections/plan.js'
 import { constraintIssue } from '../../domain/connections/inputs.js'
 import { lessonResponse } from '../../domain/simulation/inspectionSamples.js'
@@ -343,7 +344,15 @@ export function request101(op, values = {}, safe = false) {
       if (p.type === 'boolean' && ['true', 'false'].includes(String(raw))) val = String(raw) === 'true'
     }
     args[p.name] = val
-    if (p.in === 'body' && settings?.form?.some((row) => row.input === p.name)) continue
+    if (
+      p.in === 'body' &&
+      (settings?.json ||
+        settings?.text_input === p.name ||
+        settings?.form?.some(
+          (row) => row.input === p.name || row.bindings?.some((b) => b.input === p.name),
+        ))
+    )
+      continue
     if (p.in === 'path') url = url.replaceAll('{' + k + '}', encodeURIComponent(wireValue(val)))
     else if (p.in === 'body' && p.whole_body) body = val
     else if (p.in === 'body') {
@@ -366,12 +375,20 @@ export function request101(op, values = {}, safe = false) {
   }
   return {
     url: url + (query.size ? (url.includes('?') ? '&' : '?') + query.toString() : ''),
-    body: settings?.body_type === 'text' ? settings.text : body,
+    body:
+      settings?.body_type === 'text'
+        ? settings.text_input
+          ? args[settings.text_input]
+          : settings.text
+        : settings?.json
+          ? JSON.parse(renderJson109(settings, args))
+          : body,
     ...(settings?.form
       ? {
-          form: settings.form.map(({ key, input, value }) => ({
-            key,
-            value: input ? args[input] : value,
+          form: settings.form.map((f) => ({
+            key: f.key,
+            value: f.json ? renderJson109(f, args) : f.input ? args[f.input] : f.value,
+            ...(f.part ? { part: true } : {}),
           })),
         }
       : {}),

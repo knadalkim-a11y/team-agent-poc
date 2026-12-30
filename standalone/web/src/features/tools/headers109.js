@@ -67,6 +67,7 @@ export function headerIssue109(rows, i, route) {
 
 export function applyHeaders109(rows, route, headers, settings, inputs, values) {
   for (const [i, row] of rows.entries()) {
+    if (row.optional && !row.value.trim() && !needsSecure109(row, route)) continue
     const problem = headerIssue109(rows, i, route)
     if (problem) throw invalid109('요청 헤더 ' + (i + 1) + '행 · ' + problem.message, 'headers')
     if (!row.key.trim()) continue

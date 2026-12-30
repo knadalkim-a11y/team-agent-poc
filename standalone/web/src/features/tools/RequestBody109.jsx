@@ -1,137 +1,342 @@
-import { Plus, X } from 'lucide-react'
-import { Body109 } from './Fields109.jsx'
+import { useRef, useState, useEffect } from 'react'
+import {
+  Braces,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Layers3,
+  Pencil,
+  Plus,
+  Settings2,
+  TextCursorInput,
+  Trash2,
+  Type,
+  Upload,
+} from 'lucide-react'
+import { Modal } from '../../shared/WorkspaceUI.jsx'
 import { Select109 } from './Token109.jsx'
-import { parts109, withFile109, withJson109 } from './requestBody109.js'
+import {
+  parts109,
+  format109,
+  formatFor109,
+  bodyPatch109,
+  addBodyItem109,
+  removeBodyItem109,
+  switchBody109,
+  isJson109,
+  grouped109,
+  octets109,
+} from './requestBody109.js'
 import { blocked108, blockText106 } from './safe109.js'
-import { sizeLabel } from '../../shared/files.js'
+import { sizeLabel, openOriginals } from '../../shared/files.js'
+import JsonPanel109 from './JsonPanel109.jsx'
 import './requestBody109.css'
 
-const emptyRow = { key: '', value: '' }
-function FormRows({ draft, update, report }) {
-  const { form } = draft
-  function change(index, patch) {
-    if (blocked108(patch.value)) return report(blockText106, 'parts')
-    update({ form: form.map((row, i) => (i === index ? { ...row, ...patch } : row)) })
-  }
+const types = {
+  multi: ['파일이나 여러 항목을 함께 보내기', 'multipart/form-data'],
+  json: ['JSON 하나 보내기', 'application/json'],
+  url: ['이름과 값으로 된 폼 보내기', 'application/x-www-form-urlencoded'],
+  text: ['텍스트 그대로 보내기', 'text/plain'],
+  binary: ['파일 원본만 보내기', octets109],
+  none: ['바디 없이 보내기', '바디 없음'],
+}
+const additions = [
+  ['file', '파일 추가', Upload],
+  ['json', 'JSON 추가', Braces],
+  ['text', '일반값 추가', Type],
+]
+const suffix = (n) => (n > 1 ? ' ' + n : '')
+
+function BodyDialog({ draft, lockedFile, dialog, close, apply, add }) {
+  const format = format109(draft.bodyType)
+  const [next, pick] = useState(format)
+  const choosing = dialog === 'format'
   return (
-    <div className="body108 body109">
-      <div className="line109">
-        <strong>폼 항목 {draft.bodyType === 'multipart' && <small>선택</small>}</strong>
+    <Modal title={choosing ? '전송 형식 변경' : '전송 형식 확인'} close={close} className="bodyModal109">
+      {choosing ? (
+        <div className="bodyFormatPanel109">
+          <p>명세서에 지정된 Content-Type이 있다면 같은 형식을 선택하세요.</p>
+          {Object.entries(types).map(([key, [title, mime]]) => {
+            if (
+              (lockedFile && !['multi', 'binary'].includes(key)) ||
+              (key === 'binary' && draft.method !== 'POST')
+            )
+              return null
+            return (
+              <label key={key}>
+                <input
+                  type="radio"
+                  name="bodyFormat"
+                  value={key}
+                  checked={next === key}
+                  onChange={() => pick(key)}
+                />
+                <span>
+                  {title}
+                  <small>
+                    {mime}
+                    {draft.specType === key ? ' · OpenAPI 명세' : ''}
+                  </small>
+                </span>
+              </label>
+            )
+          })}
+          <p>선택한 형식의 내용만 보냅니다. 형식을 바꾸면 시험 파일은 다시 선택해야 합니다.</p>
+        </div>
+      ) : (
+        <div>
+          <p>
+            현재 {draft.bodyMode === 'spec' ? 'OpenAPI 명세에서 가져온' : '직접 지정한'} 형식은{' '}
+            <strong>{types[format][1]}</strong>입니다.
+          </p>
+          <p>
+            이 항목을 추가하면 <strong>{types[formatFor109(draft, dialog)][1]}</strong> 형식으로 바뀝니다.
+            API가 이 형식을 받는지 확인하세요.
+          </p>
+        </div>
+      )}
+      <div className="bodyActions109">
+        <button type="button" onClick={close}>
+          취소
+        </button>
         <button
           type="button"
-          className="light108"
-          disabled={form.length >= 40}
-          onClick={() => update({ form: [...form, emptyRow] })}
+          className="primary109"
+          onClick={() => (choosing ? apply(switchBody109(draft, next)) : add(dialog))}
         >
-          <Plus size={16} aria-hidden="true" /> 폼 항목 추가
+          {choosing ? '적용' : '형식 변경 후 추가'}
         </button>
       </div>
-      {form.map(({ key, value, variable }, i) => (
-        <div className="formPair109" key={i}>
-          <input
-            aria-label={'폼 이름 ' + (i + 1)}
-            placeholder="이름"
-            maxLength={80}
-            spellCheck={false}
-            value={key}
-            onChange={(e) => change(i, { key: e.target.value })}
-          />
-          <input
-            aria-label={'폼 값 ' + (i + 1)}
-            placeholder={variable ? '이번 시험에 쓸 값' : '값'}
-            maxLength={4096}
-            value={value}
-            onChange={(e) => change(i, { value: e.target.value })}
-          />
-          <Select109
-            label={'폼 사용 방식 ' + (i + 1)}
-            value={variable ? 'variable' : 'fixed'}
-            onChange={(mode) => change(i, { variable: mode === 'variable' })}
-          >
-            <option value="fixed">항상 이 값 사용</option>
-            <option value="variable">작업에서 지정</option>
-          </Select109>
-          <button
-            type="button"
-            className="light108 mini109"
-            aria-label={'폼 항목 삭제 ' + (i + 1)}
-            onClick={() => update({ form: form.filter((_, j) => i !== j) })}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      ))}
-      {form.length > 0 && (
-        <small>같은 이름을 여러 번 쓸 수 있어요. 인증값은 토큰 등록에 입력하세요.</small>
+    </Modal>
+  )
+}
+
+function FilePick({ n, selected, pick }) {
+  const input = useRef()
+  return (
+    <>
+      <input
+        hidden
+        type="file"
+        ref={input}
+        aria-label={'시험 파일 선택 ' + n}
+        onChange={(e) => {
+          if (e.target.files.length) pick(e.target.files)
+          e.target.value = ''
+        }}
+      />
+      <button
+        type="button"
+        className="pickFile109"
+        onClick={() => input.current.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          pick(e.dataTransfer.files)
+        }}
+      >
+        {selected ? <FileText size={16} /> : <Upload size={16} />}
+        <span>{selected?.name || '시험 파일 선택'}</span>
+        {selected && <b>바꾸기</b>}
+      </button>
+    </>
+  )
+}
+
+function PlainInput({ f, n, change, big, report }) {
+  const [open, toggle] = useState(false)
+  const Tag = big ? 'textarea' : 'input'
+  const label = big ? '본문' : '폼'
+  return (
+    <div className="literal109">
+      <div>
+        <Tag
+          aria-label={big ? '요청 본문 텍스트' : '폼 값 ' + n}
+          placeholder={f.variable ? '실행 전 시험값' : f.optional ? '선택 입력' : '값 입력'}
+          value={f.value}
+          autoComplete="off"
+          spellCheck={false}
+          rows={big ? 4 : undefined}
+          onChange={(e) =>
+            blocked108(e.target.value) ? report(blockText106, 'parts') : change({ value: e.target.value })
+          }
+        />
+        <button
+          type="button"
+          aria-label={label + ' 값의 출처 ' + n}
+          title={f.variable ? '실행 시 입력' : '항상 같은 값'}
+          aria-expanded={open}
+          onClick={() => toggle(!open)}
+        >
+          {f.variable ? <TextCursorInput size={16} /> : <Settings2 size={16} />}
+        </button>
+      </div>
+      {open && (
+        <Select109
+          label={label + ' 사용 방식 ' + n}
+          value={f.variable ? 'variable' : 'fixed'}
+          onChange={(mode) => {
+            change({ variable: mode === 'variable', value: '' })
+            toggle(false)
+          }}
+        >
+          <option value="fixed">항상 같은 값</option>
+          <option value="variable">실행 시 입력</option>
+        </Select109>
       )}
     </div>
   )
 }
 
-function FileParts({ draft, file, update }) {
-  const binary = draft.bodyType === 'binary'
-  const parts = parts109(draft, binary ? 1 : file?.length || draft.moreFiles.length + 1)
-  function change(index, value) {
-    if (!index) update('name' in value ? { fileKey: value.name } : { fileType: value.content_type })
-    else
-      update({
-        moreFiles: parts.slice(1).map((part, i) => (i + 1 === index ? { ...part, ...value } : part)),
-      })
-  }
+function BodyItem({ f, n, format, selected, pick, change, remove, report, required }) {
+  const file = f.type === 'file',
+    json = isJson109(f),
+    grouped = grouped109(format)
+  const [open, toggle] = useState(json && !f.value)
+  const [showMedia, setShowMedia] = useState(
+    !!f.content_type && f.content_type !== (file ? octets109 : 'text/plain'),
+  )
+  const label = file ? '파일 전송 이름' + suffix(n) : json ? 'JSON 전송 이름' + suffix(n) : '폼 이름 ' + n
+  const total = f.links?.length
+  const preview =
+    !json || !f.value.trim() || f.value.trim() === '{}'
+      ? 'JSON 입력'
+      : total
+        ? total + '개 연결됨'
+        : f.value.trim().replace(/\s+/g, ' ').slice(0, 100)
+  const del = (
+    <button
+      type="button"
+      className="removeItem109"
+      aria-label={label + ' 삭제'}
+      disabled={required}
+      onClick={remove}
+      title={required ? '기존 파일 도구에는 파일 한 개가 필요합니다.' : '삭제'}
+    >
+      <Trash2 size={16} />
+    </button>
+  )
+  const value = file ? (
+    <FilePick n={n} selected={selected} pick={pick} />
+  ) : json ? (
+    <button
+      type="button"
+      className="jsonTrigger109"
+      aria-expanded={open}
+      aria-label={(f.key || '항목 ' + n) + ' JSON 편집 · ' + preview}
+      onClick={() => toggle(!open)}
+    >
+      <Braces size={16} />
+      <span>{preview}</span>
+      {open ? <ChevronDown size={16} /> : <Pencil size={16} />}
+    </button>
+  ) : (
+    <PlainInput {...{ f, n, change, report }} big={!grouped} />
+  )
   return (
-    <div className="body108 body109">
-      {parts.map((part, i) => {
-        const suffix = i === 0 ? '' : ' ' + (i + 1)
-        return (
-          <div className="uploadPart109" key={i}>
-            <div>{file?.[i]?.name || (binary ? '원본 파일' : '파일 ' + (i + 1))}</div>
-            {!binary && (
-              <label className="stack109">
-                파일 전송 이름
-                <input
-                  aria-label={'파일 전송 이름' + suffix}
-                  maxLength={80}
-                  spellCheck={false}
-                  value={part.name}
-                  onChange={(e) => change(i, { name: e.target.value })}
-                />
-              </label>
-            )}
-            <label className="stack109">
-              파일 Content-Type
-              <input
-                aria-label={'파일 Content-Type' + suffix}
-                maxLength={128}
-                spellCheck={false}
-                value={part.content_type}
-                onChange={(e) => change(i, { content_type: e.target.value })}
-              />
-            </label>
+    <div className="bodyItem109" id={'bodyField109-' + f.id}>
+      {grouped ? (
+        <div className="bodyRow109" data-format={format}>
+          <input
+            aria-label={label}
+            autoComplete="off"
+            spellCheck={false}
+            value={f.key}
+            placeholder={
+              file ? '예) file' : json ? '예) params' : format === 'url' ? '필드명' : '예) timeoutSeconds'
+            }
+            onChange={(e) => change({ key: e.target.value })}
+          />
+          {format === 'multi' &&
+            (json ? (
+              <Select109
+                label={'JSON 전송 형식 ' + n}
+                value={f.type}
+                onChange={(type) => change({ type })}
+              >
+                <option value="json">JSON 문자열</option>
+                <option value="part">JSON 파트</option>
+              </Select109>
+            ) : (
+              <span className="dataKind109">
+                {file ? <FileText size={16} /> : <Type size={16} />}
+                {file ? '파일' : '일반값'}
+              </span>
+            ))}
+          <div className="itemValue109">{value}</div>
+          {del}
+        </div>
+      ) : (
+        <>
+          <div className="soloTop109">
+            <strong>
+              {file ? '파일 원본' : json ? '명세서의 JSON 예시를 붙여 넣으세요.' : '텍스트'}
+            </strong>
+            {del}
           </div>
-        )
-      })}
-      <small>
-        {binary
-          ? '파일 하나를 본문으로 보냅니다. JSON과 폼 항목은 보내지 않아요.'
-          : '파일을 함께 선택하면 각각 이름과 형식을 지정할 수 있어요. 같은 이름을 반복해도 됩니다.'}
-      </small>
+          {!json && value}
+        </>
+      )}
+      {json && grouped && !f.key.trim() && !!f.value && (
+        <small>명세서에서 JSON을 받는 항목의 이름을 입력하세요.</small>
+      )}
+      {json && (!grouped || open) && (
+        <>
+          {grouped && (
+            <small>
+              {f.type === 'json'
+                ? 'JSON을 그대로 붙여 넣으세요. 보낼 때 문자열로 변환합니다.'
+                : '이 항목을 application/json 형식으로 보냅니다.'}
+            </small>
+          )}
+          <JsonPanel109 field={f} label={'요청 본문 JSON' + suffix(n)} {...{ grouped, report, change }} />
+        </>
+      )}
+      {(file || format === 'text') && (
+        <details
+          className="partMedia109"
+          open={showMedia}
+          onToggle={(e) => setShowMedia(e.currentTarget.open)}
+        >
+          <summary>
+            {file ? '파일 형식' : '본문 형식'} · {f.content_type ?? 'text/plain'}
+          </summary>
+          <label>
+            Content-Type
+            <input
+              aria-label={file ? '파일 Content-Type' + suffix(n) : '본문 Content-Type'}
+              value={f.content_type ?? 'text/plain'}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={128}
+              onChange={(e) => change({ content_type: e.target.value })}
+            />
+          </label>
+        </details>
+      )}
     </div>
   )
 }
 
 export function FileNotice109({ draft, file, reorder }) {
-  if (!file)
+  if (!file?.length)
     return draft.bodyType === 'binary'
       ? '시험할 파일 1개를 첨부하세요. 최대 30 MB입니다.'
-      : '시험할 파일 1~3개를 첨부하세요. 파일당 최대 30 MB, 합계 60 MB입니다.'
+      : '시험 파일은 최대 3개, 파일당 30 MB, 합계 60 MB까지 첨부할 수 있습니다.'
   const parts = parts109(draft, file.length)
   return (
     <>
       {file.map((f, i) => (
-        <div key={f.name}>
-          <b>{f.name}</b> · {sizeLabel(f.size)}
+        <div key={i}>
+          {f ? (
+            <>
+              <b>{f.name}</b> · {sizeLabel(f.size)}
+            </>
+          ) : (
+            '시험 파일을 선택하세요.'
+          )}
           <small>{draft.bodyType === 'binary' ? draft.fileType : parts[i].name}</small>
-          {i > 0 && (
+          {i > 0 && f && file[i - 1] && reorder && (
             <button
               type="button"
               className="light108"
@@ -157,76 +362,139 @@ export function FileNotice109({ draft, file, reorder }) {
   )
 }
 
-export default function RequestBody109({ draft, info, file, lockedFile, update, report, issue }) {
-  const kind = draft.bodyType
-  function select(bodyType) {
-    const patch = { bodyType }
-    if ((bodyType === 'urlencoded' || bodyType === 'fields') && draft.form.length === 0)
-      patch.form = [emptyRow]
+export default function RequestBody109({ draft, file, lockedFile, update, report, issue, attach }) {
+  const [dialog, open] = useState('')
+  const [collapsed, collapse] = useState(false)
+  const format = format109(draft.bodyType)
+  const rows = draft.bodyItems
+  const files = rows.filter((f) => f.type === 'file')
+  const origin =
+    draft.bodyMode === 'spec' ? 'OpenAPI 명세' : draft.bodyMode === 'manual' ? '직접 지정' : '자동'
+  useEffect(() => {
+    if (['body', 'file', 'parts'].includes(issue?.field)) collapse(false)
+  }, [issue])
+  const close = () => open('')
+  function apply(patch) {
     update(patch)
+    if (patch.bodyType && format109(patch.bodyType) !== format) attach(undefined)
+    close()
   }
+  function add(type) {
+    try {
+      const patch = addBodyItem109(draft, type)
+      apply(patch)
+      const id = patch.bodyItems.at(-1).id
+      requestAnimationFrame(() => {
+        const input = document
+          .getElementById('bodyField109-' + id)
+          ?.querySelector('input:not([hidden]),textarea')
+        input?.focus()
+        input?.select()
+      })
+    } catch (e) {
+      close()
+      report(e.message, e.field)
+    }
+  }
+  function prepare(type) {
+    if (draft.bodyMode !== 'auto' && formatFor109(draft, type) !== format) open(type)
+    else add(type)
+  }
+  function change(f, v) {
+    const items = rows.map((row) => (row === f ? { ...f, ...v } : row))
+    update(bodyPatch109(items, format, draft.bodyMode))
+  }
+  function remove(f) {
+    const patch = removeBodyItem109(draft, f.id)
+    apply(patch)
+    if (file && f.type === 'file') {
+      const next = file.filter((_, i) => i !== files.indexOf(f))
+      attach(next.some(Boolean) ? [...next] : undefined)
+    }
+  }
+  async function choose(n, list) {
+    const next = files.map((_, i) => file?.[i])
+    next[n] = undefined
+    update({})
+    attach(next.some(Boolean) ? [...next] : undefined)
+    try {
+      if (list.length !== 1) throw Error('한 항목에 파일 한 개를 선택하세요.')
+      next[n] = list[0]
+      await openOriginals(next.filter(Boolean), ['*'], 3, { forward: true })
+      attach(next)
+    } catch (e) {
+      report(e.message, 'file')
+    }
+  }
+  let fileCount = 0,
+    jsonCount = 0,
+    textCount = 0
   return (
-    <>
-      <div className="inline108" data-focus="parts" tabIndex={-1}>
-        <strong>본문 형식</strong>
-        <Select109 label="요청 본문 형식" value={kind} onChange={select}>
-          {!lockedFile && <option value="json">JSON</option>}
-          {draft.method === 'POST' && <option value="multipart">파일과 폼 · multipart/form-data</option>}
-          {!lockedFile && <option value="fields">폼만 · multipart/form-data</option>}
-          {!lockedFile && <option value="urlencoded">폼 · x-www-form-urlencoded</option>}
-          {!lockedFile && <option value="text">텍스트 · Raw</option>}
-          {draft.method === 'POST' && <option value="binary">파일 원본 · Binary</option>}
-        </Select109>
+    <section aria-label="바디" className="composerBody109" data-focus="parts" tabIndex={-1}>
+      <h2>
+        <button type="button" aria-expanded={!collapsed} onClick={() => collapse(!collapsed)}>
+          <Layers3 size={19} />
+          바디{!!rows.length && <b>{rows.length}</b>}
+          {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+        </button>
+      </h2>
+      <div className="bodyContent109" hidden={collapsed}>
+        {!rows.length && <p>보낼 항목을 추가하세요. 파일과 JSON, 일반값을 한 번에 보낼 수 있습니다.</p>}
+        {grouped109(format) && rows.length > 0 && (
+          <div className="bodyRow109 rowLabels109" data-format={format}>
+            <span>항목 이름</span>
+            {format === 'multi' && <span>데이터 형식</span>}
+            <span>값</span>
+          </div>
+        )}
+        {rows.map((f) => {
+          const n = f.type === 'file' ? ++fileCount : isJson109(f) ? ++jsonCount : ++textCount
+          return (
+            <BodyItem
+              key={f.id}
+              {...{ f, n, format, report }}
+              selected={file?.[n - 1]}
+              pick={(list) => choose(n - 1, list)}
+              change={(v) => change(f, v)}
+              remove={() => remove(f)}
+              required={lockedFile && f.type === 'file' && files.length === 1}
+            />
+          )
+        })}
+        {!!files.length && (
+          <small className="fileHint109">
+            시험 파일은 저장되지 않습니다. 실행할 때 사용자가 파일을 선택합니다.
+          </small>
+        )}
+        <div className="addItems109">
+          {additions.map(
+            ([type, label, Icon]) =>
+              (type !== 'file' || draft.method === 'POST') && (
+                <button
+                  key={type}
+                  type="button"
+                  disabled={type === 'file' && files.length >= 3}
+                  onClick={() => prepare(type)}
+                >
+                  <Icon size={17} />
+                  {label}
+                  <Plus size={14} />
+                </button>
+              ),
+          )}
+        </div>
+        <div className="formatLine109">
+          전송 형식
+          <span aria-live="polite">
+            {format === 'text' ? draft.textType : format === 'binary' ? draft.fileType : types[format][1]}
+            {(format !== 'none' || draft.bodyMode !== 'auto') && <b>{origin}</b>}
+          </span>
+          <button type="button" aria-label="전송 형식 변경" onClick={() => open('format')}>
+            변경
+          </button>
+        </div>
+        {!!dialog && <BodyDialog {...{ draft, lockedFile, dialog, close, add, apply }} />}
       </div>
-      {withFile109(kind) && <FileParts {...{ draft, file, update }} />}
-      {['multipart', 'fields', 'urlencoded'].includes(kind) && (
-        <FormRows {...{ draft, update, report }} />
-      )}
-      {kind === 'text' && (
-        <div className="body108 body109">
-          <label className="stack109">
-            본문 Content-Type
-            <input
-              aria-label="본문 Content-Type"
-              spellCheck={false}
-              maxLength={128}
-              value={draft.textType}
-              onChange={(e) => update({ textType: e.target.value })}
-            />
-          </label>
-          <textarea
-            className="codeField109"
-            rows={4}
-            aria-label="요청 본문 텍스트"
-            maxLength={64000}
-            placeholder="전송할 텍스트"
-            spellCheck={false}
-            value={draft.text}
-            onChange={(e) =>
-              blocked108(e.target.value)
-                ? report(blockText106, 'parts')
-                : update({ text: e.target.value })
-            }
-          />
-          <small>텍스트, XML, GraphQL, YAML을 UTF-8로 보냅니다. 본문은 도구에 저장돼요.</small>
-        </div>
-      )}
-      {withJson109(kind) && <Body109 {...{ draft, info, issue, report, update }} />}
-      {kind === 'multipart' && !!draft.body.trim() && (
-        <div className="parts109">
-          <label>
-            JSON 전송 이름
-            <input
-              aria-label="JSON 전송 이름"
-              maxLength={80}
-              spellCheck={false}
-              value={draft.jsonKey}
-              onChange={(e) => update({ jsonKey: e.target.value })}
-            />
-          </label>
-          <small>파일과 함께 application/json으로 보냅니다.</small>
-        </div>
-      )}
-    </>
+    </section>
   )
 }

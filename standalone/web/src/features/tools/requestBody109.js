@@ -1,29 +1,10 @@
 import { blocked108, invalid109 } from './safe109.js'
 import { safe101 } from './http101.js'
-import { pretty109 } from './payload109.js'
+import { pretty109, bind109, parsePayload109 } from './payload109.js'
+import { bindJson109, newSlot109, readJson109, renderJson109 } from './jsonBody109.js'
+import { octets109, withFile109, withJson109, format109, isJson109 } from './bodyDraft109.js'
+export * from './bodyDraft109.js'
 import { sizeLabel } from '../../shared/files.js'
-
-export const octets109 = 'application/octet-stream'
-export const withFile109 = (kind) => kind === 'multipart' || kind === 'binary'
-export const withJson109 = (kind) => kind === 'json' || kind === 'multipart'
-
-export function initialBody109(current) {
-  const settings = current?.request_settings
-  const file = current?.inputs.find((p) => p.in === 'file')
-  return {
-    bodyType:
-      settings?.body_type === 'multipart'
-        ? 'fields'
-        : settings?.body_type || (file ? 'multipart' : 'json'),
-    text: settings?.text ?? '',
-    textType: settings?.content_type || 'text/plain',
-    form: (settings?.form || []).map((row) => (row.input ? { ...row, variable: true, value: '' } : row)),
-    fileKey: file?.wire_name || 'file',
-    fileType: settings?.file_parts?.[0].content_type || octets109,
-    moreFiles: settings?.file_parts?.slice(1) || [],
-    jsonKey: settings?.json_part || 'payload',
-  }
-}
 
 export function partName(value) {
   const name = value.trim()
@@ -74,15 +55,53 @@ export function parts109(draft, count) {
   )
 }
 
+export function bindBody109(kind, draft, settings, inputs, values) {
+  if (!withJson109(kind)) return
+  const f = draft.bodyItems?.find(
+    (f) => isJson109(f) && (kind === 'json' || (f.legacy && f.type === 'part')),
+  )
+  if (f && !f.legacy) {
+    if (!f.value.trim() && f.optional) return
+    Object.assign(settings, bindJson109(f, inputs, values, 64000))
+    return JSON.parse(f.value)
+  }
+  const body = parsePayload109(draft.body)
+  if (body === undefined) return
+  if (f?.legacy && f.links && body && typeof body === 'object') {
+    const rows = readJson109(f.value, f.links).filter((row) => row.source !== 'fixed')
+    if (rows.some((row) => row.missing))
+      throw invalid109('JSON 원문에 이번 시험에 쓸 값을 입력하세요.', 'body')
+    if (
+      rows.some(
+        (row) => row.source === 'prior' || row.path.some((p) => typeof p !== 'string' || p.includes('.')),
+      )
+    ) {
+      Object.assign(settings, bindJson109(f, inputs, values, 64000))
+    } else
+      settings.body = bind109(
+        body,
+        rows.map((r) => r.label),
+        Object.fromEntries(rows.map((r) => [r.label, r.alias])),
+        inputs,
+        values,
+      )
+  } else settings.body = bind109(body, draft.bodyKeys, draft.fieldLabels, inputs, values)
+  return body
+}
+
 // Only the active body format enters the persisted request. No File objects or trial names here.
 export function setBody109(kind, draft, settings, headers, count, inputs, values) {
+  if (kind === 'none') return
   if (kind === 'json') {
-    if (Object.hasOwn(settings, 'body')) headers['Content-Type'] = 'application/json'
+    if (settings.json || Object.hasOwn(settings, 'body')) headers['Content-Type'] = 'application/json'
     return
   }
   if (kind !== 'multipart') settings.body_type = kind === 'fields' ? 'multipart' : kind
   if (kind === 'text') {
-    settings.text = fixedText(draft.text, 64000)
+    const f = draft.bodyItems?.[0]
+    const value = fixedText(draft.text, 64000)
+    if (f?.variable) settings.text_input = newSlot109(inputs, values, { ...f, label: '텍스트' }, value)
+    else settings.text = value
     settings.content_type = mediaType(draft.textType, true)
     headers['Content-Type'] = settings.content_type
     return
@@ -91,6 +110,8 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
   if (withFile109(kind)) {
     if (!count || count > 3 || (kind === 'binary' && count !== 1))
       throw invalid109('파일은 최대 3개, 바이너리는 1개만 첨부하세요.', 'file')
+    if (draft.bodyItems?.filter((f) => f.type === 'file').length > count)
+      throw invalid109('시험 파일을 모두 첨부하세요.', 'file')
     const parts = parts109(draft, count).map((f) => ({
       name: kind === 'binary' ? 'file' : partName(f.name),
       content_type: mediaType(f.content_type),
@@ -103,7 +124,7 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
     }
     headers['Content-Type'] = 'multipart/form-data'
     for (const p of parts) used.add(p.name.toLowerCase())
-    if (Object.hasOwn(settings, 'body')) {
+    if (settings.json || Object.hasOwn(settings, 'body')) {
       settings.json_part = partName(draft.jsonKey)
       if (used.has(settings.json_part.toLowerCase()))
         throw invalid109('파일과 JSON의 전송 이름을 다르게 지정하세요.', 'parts')
@@ -112,7 +133,7 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
   }
   if (kind === 'urlencoded') headers['Content-Type'] = 'application/x-www-form-urlencoded'
   if (kind === 'fields') headers['Content-Type'] = 'multipart/form-data'
-  const rows = draft.form.filter(({ key, value, variable }) => key.trim() || value || variable)
+  const rows = draft.form.filter((f) => !f.optional || f.value.trim() || f.variable)
   if (rows.length > 40 || (kind !== 'multipart' && !rows.length))
     throw invalid109('폼 항목을 1~40개 입력하세요.', 'parts')
   if (rows.length)
@@ -120,29 +141,27 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
       const key = partName(f.key)
       if (used.has(key.toLowerCase()))
         throw invalid109('폼 이름은 파일 및 JSON 전송 이름과 다르게 지정하세요.', 'parts')
+      if (isJson109(f)) {
+        if (kind === 'urlencoded') throw invalid109('JSON은 multipart/form-data로 보내세요.', 'parts')
+        return {
+          key,
+          ...bindJson109(f, inputs, values, 4096),
+          ...(f.type === 'part' ? { part: true } : {}),
+        }
+      }
       const value = fixedText(f.value, 4096)
       if (!f.variable) return { key, value }
       if (!value.trim()) throw invalid109(key + '에 이번 시험에 쓸 값을 입력하세요.', 'parts')
-      let input = f.input || 'form109_' + (index + 1)
-      while (inputs.some((p) => p.name === input || p.wire_name === input)) input += '_'
-      inputs.push({
-        in: 'body',
-        type: 'string',
-        name: input,
-        wire_name: input,
-        label: key,
-        required: true,
-      })
-      values[input] = value
+      const input = newSlot109(inputs, values, { ...f, key }, value, index + 1)
       return { key, input }
     })
 }
 
 export function bodyLines109(r) {
   const settings = r.op.request_settings
-  const form = (settings.form || []).map(({ key, value, input }) => ({
-    key,
-    value: input ? r.values[input] : value,
+  const form = (settings.form || []).map((f) => ({
+    key: f.key + (f.part ? ' · application/json' : ''),
+    value: f.json ? renderJson109(f, r.values) : f.input ? r.values[f.input] : f.value,
   }))
   if (settings.body_type === 'urlencoded') {
     const encode = (s) =>
@@ -151,7 +170,9 @@ export function bodyLines109(r) {
         .replaceAll('%20', '+')
     return ['', form.map(({ key, value }) => encode(key) + '=' + encode(value)).join('&')]
   }
-  if (settings.body_type === 'text') return ['', settings.text]
+  if (settings.body_type === 'text')
+    return ['', settings.text_input ? r.values[settings.text_input] : settings.text]
+  if (!r.file && settings.json) return ['', renderJson109(settings, r.values)]
   if (settings.body_type === 'multipart')
     return ['', ...form.map(({ key, value }) => key + ' = ' + value)]
   if (!r.file) return r.body === undefined ? [] : ['', pretty109(r.body)]
@@ -169,6 +190,57 @@ export function bodyLines109(r) {
       ].join(' · ')
     }),
     ...form.map(({ key, value }) => key + ' = ' + value),
-    ...(settings.json_part ? [settings.json_part + ' · application/json', pretty109(r.body)] : []),
+    ...(settings.json_part
+      ? [
+          settings.json_part + ' · application/json',
+          settings.json ? renderJson109(settings, r.values) : pretty109(r.body),
+        ]
+      : []),
   ]
+}
+
+// A partial preview excludes invalid rows and never reads a file's contents.
+export function bodyPreview109(draft, file) {
+  const format = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(draft.method)
+    ? format109(draft.bodyType)
+    : 'none'
+  const parts = []
+  let index = 0
+  for (const f of format === 'none' ? [] : draft.bodyItems || []) {
+    const chosen = f.type === 'file' ? file?.[index++] : undefined
+    try {
+      const name = ['multi', 'url'].includes(format) ? partName(f.key) : ''
+      if (f.optional && !f.value?.trim() && f.type !== 'file') continue
+      if (f.type === 'file') {
+        if (!chosen || blocked108(chosen.name)) continue
+        parts.push({ type: 'file', name, value: chosen.name, content_type: mediaType(f.content_type) })
+      } else if (isJson109(f)) {
+        if (f.legacy) parsePayload109(f.value)
+        else bindJson109(f, [], {}, format === 'multi' ? 4096 : 64000)
+        parts.push({ name, type: f.type, value: f.value })
+      } else {
+        if (f.variable && !f.value.trim()) continue
+        parts.push({ name, type: 'text', value: fixedText(f.value, format === 'text' ? 64000 : 4096) })
+      }
+    } catch {
+      /* Let the editor report the failing row on submit. */
+    }
+  }
+  let content = parts[0]?.value || ''
+  if (format === 'url') content = new URLSearchParams(parts.map((p) => [p.name, p.value])).toString()
+  if (format === 'multi') content = parts.map((p) => p.name + ': ' + p.value).join('\n')
+  let mime = {
+    multi: 'multipart/form-data',
+    url: 'application/x-www-form-urlencoded',
+    json: 'application/json',
+    none: '',
+  }[format]
+  if (format === 'binary' || format === 'text') {
+    try {
+      mime = format === 'text' ? mediaType(draft.textType, true) : mediaType(draft.fileType)
+    } catch {
+      mime = ''
+    }
+  }
+  return { format, parts, content, mime }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TokenEditor, useRoutes109 } from './Token109.jsx'
+import { AuthDialog109, PersonalHeaders109 } from './Auth109.jsx'
 import './direct108.css'
 import './universal109.css'
 
@@ -8,6 +9,8 @@ export default function AccountConnections109({ bridge }) {
   const store = useRoutes109(bridge)
   const [selected, select] = useState('')
   const [notice, say] = useState('')
+  const [all, editAll] = useState(false)
+  const [mode, toggleToken] = useState(false)
   const routes = store.routes.filter(
     (r) =>
       r.kind === 'personal' ||
@@ -32,30 +35,60 @@ export default function AccountConnections109({ bridge }) {
               <p className="accountTarget109">
                 {active.method} {active.origin + active.path}
               </p>
-              <TokenEditor
-                key={active.id}
-                route={active}
-                store={store}
-                bridge={bridge}
-                proofOnly={active.kind === 'service'}
-                cancel={() => select('')}
-                finish={(next) => {
-                  select('')
-                  say(
-                    next.kind === 'service'
-                      ? next.personal_headers?.length
-                        ? next.personal_ready
+              {!all && active.kind === 'service' && active.personal_headers?.length > 1 ? (
+                <>
+                  <p>헤더를 하나씩 등록하거나 변경할 수 있어요. 다른 인증값은 유지됩니다.</p>
+                  <PersonalHeaders109 route={active} toggleToken={toggleToken} accountOnly />
+                  <div className="line109">
+                    <button className="light108" type="button" onClick={() => select('')}>
+                      닫기
+                    </button>
+                    <button className="neutral108" type="button" onClick={() => editAll(true)}>
+                      {active.scheme === 'bearer' ? '전체 설정 · 사용자 증명' : '전체 설정'}
+                    </button>
+                  </div>
+                  <AuthDialog109
+                    route={active}
+                    mode={mode}
+                    store={store}
+                    bridge={bridge}
+                    cancel={() => toggleToken(false)}
+                    finish={(next) => {
+                      say(
+                        next.personal_registered.includes(mode.header)
                           ? '내 인증 헤더를 저장했습니다.'
-                          : '내 인증 헤더를 해제했습니다.'
-                        : next.proof
-                          ? '내 사용자 증명을 저장했습니다.'
-                          : '내 사용자 증명을 해제했습니다.'
-                      : next.ready
-                        ? '개인 토큰을 저장했습니다.'
-                        : '개인 토큰을 해제했습니다.',
-                  )
-                }}
-              />
+                          : '내 인증 헤더를 해제했습니다.',
+                      )
+                      toggleToken(false)
+                    }}
+                  />
+                </>
+              ) : (
+                <TokenEditor
+                  key={active.id}
+                  route={active}
+                  store={store}
+                  bridge={bridge}
+                  proofOnly={active.kind === 'service'}
+                  cancel={() => select('')}
+                  finish={(next) => {
+                    select('')
+                    say(
+                      next.kind === 'service'
+                        ? next.personal_headers?.length
+                          ? next.personal_ready
+                            ? '내 인증 헤더를 저장했습니다.'
+                            : '내 인증 헤더를 해제했습니다.'
+                          : next.proof
+                            ? '내 사용자 증명을 저장했습니다.'
+                            : '내 사용자 증명을 해제했습니다.'
+                        : next.ready
+                          ? '개인 토큰을 저장했습니다.'
+                          : '개인 토큰을 해제했습니다.',
+                    )
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -70,6 +103,8 @@ export default function AccountConnections109({ bridge }) {
               type="button"
               onClick={() => {
                 say('')
+                editAll(false)
+                toggleToken(false)
                 select(route.id)
               }}
             >

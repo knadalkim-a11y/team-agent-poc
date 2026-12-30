@@ -96,6 +96,36 @@ def body_text(value, maximum):
     return value
 
 
+def json_slots(value, path=()):
+    """Enumerate null leaves in document order, including nulls intentionally kept fixed."""
+    if value is None:
+        yield path
+    elif isinstance(value, (dict, list)):
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from json_slots(item, (*path, key))
+
+
+def render_json(template, arguments, maximum):
+    text = template["json"]
+    if not template.get("bindings"):
+        return text
+    names = {tuple(link["path"]): link["input"] for link in template["bindings"]}
+    slots = iter(json_slots(json.loads(text)))
+
+    # The catalog has already checked the JSON, duplicate keys and each path.
+    # Preserve fixed number lexemes, ordering and whitespace. A quoted "null"
+    # (including escaped quotes) is never a slot or a substitution instruction.
+    def fill(match):
+        if match[0] != "null":
+            return match[0]
+        name = names.get(next(slots))
+        if name is None:
+            return "null"
+        return json.dumps(arguments[name], ensure_ascii=False, allow_nan=False)
+
+    return body_text(re.sub(r'"(?:[^"\\]|\\.)*"|null', fill, text), maximum)
+
+
 def _parts(address, *, allow_query=False):
     if not isinstance(address, str) or not address or re.search(r"[\x00-\x20\x7f\\]", address):
         fail("api_address_invalid", "유효한 서비스 주소를 입력해 주세요.")
@@ -398,7 +428,9 @@ def _target(operation, arguments, config, actor):
     for entry in settings.get("extra", []):
         add_header(entry["key"], entry["value"])
     path, query, body = target.path or "/", [], deepcopy(settings.get("body", {}))
-    form_inputs = {field["input"] for field in settings.get("form", []) if "input" in field}
+    form = settings.get("form", [])
+    form_inputs = {field["input"] for field in form if "input" in field}
+    json_inputs = {link["input"] for part in [settings, *form] for link in part.get("bindings", [])}
     supplied = {
         field.get("wire_name", field["name"])
         for field in fields.values()
@@ -457,8 +489,9 @@ def _target(operation, arguments, config, actor):
         elif place == "header":
             add_header(wire, _wire(val))
         elif place == "body" and method in WRITE_METHODS:
-            if name in form_inputs:
-                body_text(val, 4096)
+            if name in form_inputs or name in json_inputs or name == settings.get("text_input"):
+                if isinstance(val, str):
+                    body_text(val, 4096 if name in form_inputs else 64000)
                 continue
             body_present = True
             if field.get("whole_body"):
@@ -483,15 +516,19 @@ def _target(operation, arguments, config, actor):
     data = None
     kind = settings.get("body_type")
     if kind == "text":
-        data = settings["text"].encode()
+        text = arguments[settings["text_input"]] if "text_input" in settings else settings["text"]
+        data = text.encode()
         headers["Content-Type"] = settings["content_type"]
     elif kind == "urlencoded":
-        data = urlencode(list(attachments.form_values(settings, arguments))).encode()
+        data = urlencode([(k, v) for k, v, _ in attachments.form_values(settings, arguments)]).encode()
         headers["Content-Type"] = "application/x-www-form-urlencoded"
     elif kind == "multipart":
         # Multipart without any file. For actual files invoke_analysis verifies
         # the sender, destination and attachment count before building parts.
         headers["Content-Type"], data = attachments.multipart(operation, arguments, [])
+    elif "json" in settings:
+        data = render_json(settings, arguments, 64000).encode()
+        headers["Content-Type"] = "application/json"
     elif body_present:
         data = json.dumps(body, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         headers["Content-Type"] = "application/json"
@@ -674,7 +711,7 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
     binary = settings.get("body_type") == "binary"
     parts = settings.get("file_parts")
     # Historical workflow versions can send a variable number of originals under one name.
-    expected = len(parts) if parts else (1 if trial or binary else None)
+    expected = len(parts) if parts else (1 if probe or binary else None)
     if expected and len(files) != expected:
         fail("file_invalid", f"등록된 순서대로 파일 {expected}개를 첨부하세요.")
     config = authorize_service(operation, actor, file_trial=trial)
@@ -694,9 +731,16 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
             operation, values, files, json_body=data if settings else None
         )
     if inspection is not None:
-        _inspect_request(inspection, operation, path, headers, data, secrets)
+        _inspect_request(inspection, operation, path, headers, data, secrets, values)
         view = inspection["request"]
-        view["files"] = [{"key": part["wire_name"], "name": name, "size": len(raw)} for name, raw in files]
+        view["files"] = [
+            {
+                "key": parts[i]["name"] if parts else part["wire_name"],
+                "name": _safe_output(name, secrets) if not contains_secret(name) else "[가림]",
+                "size": len(raw),
+            }
+            for i, (name, raw) in enumerate(files)
+        ]
         if data and settings.get("json_part"):
             view["json_part"] = operation["request_settings"]["json_part"]
         elif "body" in view:
@@ -803,7 +847,7 @@ def _inspect_json(inspection, key, payload, secrets):
     inspection["notice"] = "크기 또는 구조 제한으로 원본 JSON을 표시할 수 없습니다."
 
 
-def _inspect_request(inspection, operation, path, headers, data, secrets):
+def _inspect_request(inspection, operation, path, headers, data, secrets, arguments):
     # Only show declared public headers. A deployment can supply a credential
     # under an arbitrary header name, including one that sounds harmless.
     public = {"content-type", "accept", "accept-encoding"}
@@ -826,7 +870,16 @@ def _inspect_request(inspection, operation, path, headers, data, secrets):
             for k, v in headers.items()
         },
     }
-    if data:
+    settings = operation.get("request_settings", {})
+    if settings.get("form"):
+        rows = [
+            {"key": k, "value": json.loads(v), "part": True} if part else {"key": k, "value": v}
+            for k, v, part in attachments.form_values(settings, arguments)
+        ]
+        _inspect_json(view, "form", rows, secrets)
+    if settings.get("body_type") == "text":
+        _inspect_json(view, "body", data.decode(), secrets)
+    elif data and not settings.get("body_type"):
         _inspect_json(view, "body", json.loads(data), secrets)
     inspection["request"] = view
 
@@ -911,7 +964,7 @@ async def invoke_http(
                 fail("api_service_config_invalid", "서비스 추적 헤더 설정을 확인해 주세요.")
             headers[header] = correlation_id
     if inspection is not None:
-        _inspect_request(inspection, operation, path, headers, data, secrets)
+        _inspect_request(inspection, operation, path, headers, data, secrets, arguments)
     return await _send(
         operation,
         outputs,

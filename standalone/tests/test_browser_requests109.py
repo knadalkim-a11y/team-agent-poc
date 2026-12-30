@@ -22,16 +22,15 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     def field(name):
         return page.get_by_label(name, exact=True)
 
-    button(page, "헤더 · 대기 시간")
     button(page, "헤더 추가")
     field("헤더 이름 1").fill(PORTAL)
     expect(field("헤더 값 1")).to_have_count(0)
     expect(field("헤더 사용 방식 1")).to_have_value("secure")
     button(page, "보안 등록")
-    expect(field("추가 인증 헤더 이름 1")).to_have_value(PORTAL)
-    expect(field("추가 인증 헤더 사용 범위 1")).to_have_value("personal")
-    field("추가 인증 헤더 값 1").fill(receiver.proof)
-    button(page, "교체", ".simpleToken")
+    expect(field("개인 토큰 헤더 이름")).to_have_value(PORTAL)
+    expect(field("토큰 종류")).to_have_value("portal")
+    field("개인 포털 토큰").fill(receiver.proof)
+    button(page, "연결", ".authDialog109")
     expect(page.locator(".connectedHeaders109")).to_contain_text(PORTAL)
     expect(page.locator(".headerRow109")).to_have_count(0)
     assert receiver.proof not in page.content()
@@ -44,7 +43,6 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     expect(page.locator(".headerItem109").last).to_contain_text("중복")
     field("헤더 이름 2").fill("Accept-Language")
     field("헤더 값 2").fill("ko-KR")
-    field("요청 본문 형식").select_option("multipart")
     field("첨부할 파일").set_input_files(
         [
             {"name": "one.txt", "mimeType": "text/plain", "buffer": b"alpha"},
@@ -52,11 +50,14 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
         ]
     )
     field("파일 전송 이름").fill("report")
+    page.locator(".partMedia109 summary").first.click()
     field("파일 Content-Type").fill("text/plain")
     field("파일 전송 이름 2").fill("evidence")
-    button(page, "폼 항목 추가")
+    button(page, "일반값 추가")
     field("폼 이름 1").fill("category")
     field("폼 값 1").fill("검토")
+    button(page, "JSON 추가")
+    field("JSON 전송 형식 1").select_option("part")
     field("요청 본문 JSON").fill('{"max": 5}')
     field("JSON 전송 이름").fill("meta")
     assert not receiver.hits
@@ -108,28 +109,80 @@ def test_switch_between_form_raw_and_binary_without_stale_attachments(app, recei
         expect(page.locator(".reportHead108")).to_contain_text("200 OK")
         button(page, "요청 설정")
 
-    field("요청 본문 형식").select_option("urlencoded")
+    def switch(kind):
+        button(page, "전송 형식 변경")
+        page.locator(f'.bodyModal109 input[value="{kind}"]').check()
+        button(page, "적용", ".bodyModal109")
+
+    button(page, "일반값 추가")
     field("폼 이름 1").fill("query")
     field("폼 값 1").fill("한 글 +")
     button(page, "시험 호출")
     reopen()
     assert parse_qsl(receiver.hits[-1][-1].decode()) == [("query", "한 글 +")]
-    field("요청 본문 형식").select_option("fields")
+    switch("multi")
     button(page, "시험 호출")
     reopen()
     assert parts(*receiver.hits[-1][-2:])["query"].get_payload(decode=True).decode() == "한 글 +"
-    field("요청 본문 형식").select_option("text")
+    switch("text")
+    page.locator(".partMedia109 summary").first.click()
     field("본문 Content-Type").fill("application/xml")
     field("요청 본문 텍스트").fill("<record>가</record>")
     button(page, "시험 호출")
     reopen()
     assert receiver.hits[-1][-2:] == ("application/xml", "<record>가</record>".encode())
-    field("요청 본문 형식").select_option("binary")
+    switch("binary")
+    page.locator(".partMedia109 summary").first.click()
     field("파일 Content-Type").fill("image/png")
     field("첨부할 파일").set_input_files({"name": "image.png", "mimeType": "image/png", "buffer": b"\x00binary"})
     button(page, "파일 시험 전송")
     reopen()
     assert receiver.hits[-1][-2:] == ("image/png", b"\x00binary")
-    field("요청 본문 형식").select_option("json")
+    switch("json")
     expect(page.locator(".fileTrial109")).to_have_count(0)
     assert len(receiver.hits) == 4
+
+
+def test_files_and_json_string_with_bound_array_and_prior_value(app, receiver):
+    page, _, _ = start_direct_post(app, receiver)
+
+    def field(name):
+        return page.get_by_label(name, exact=True)
+
+    button(page, "JSON 추가")
+    expect(page.locator(".formatLine109")).to_contain_text("application/json")
+    field("요청 본문 JSON").fill('{"rows":[{"n":0,"name":"trial"}],"keep":false}')
+    button(page, "값 연결")
+    field("rows[0].name 값의 출처").select_option("user")
+    field("rows[0].name 표시 이름").fill("표시 이름")
+    field("rows[0].n 값의 출처").select_option("prior")
+    button(page, "파일 추가")
+    expect(page.locator(".formatLine109")).to_contain_text("multipart/form-data")
+    field("시험 파일 선택 1").set_input_files(
+        {"name": "example.pdf", "mimeType": "application/pdf", "buffer": b"synthetic"}
+    )
+    field("JSON 전송 이름").fill("params")
+    expect(field("JSON 전송 형식 1")).to_have_value("json")
+    button(page, "일반값 추가")
+    field("폼 이름 1").fill("timeoutSeconds")
+    field("폼 값 1").fill("60")
+    assert not receiver.hits
+    button(page, "파일 시험 전송")
+    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    (hit,) = receiver.hits
+    sent = parts(*hit[-2:])
+    assert sent["file"].get_payload(decode=True) == b"synthetic"
+    assert sent["params"].get_content_type() == "text/plain"
+    assert json.loads(sent["params"].get_payload(decode=True)) == {
+        "rows": [{"n": 0, "name": "trial"}],
+        "keep": False,
+    }
+    assert sent["timeoutSeconds"].get_payload(decode=True) == b"60"
+    button(page, "도구로 저장")
+    field("도구 이름").fill("JSON 문자열 확인")
+    button(page, "저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text("JSON 문자열 확인")
+    (api,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "JSON 문자열 확인"]
+    assert "trial" not in str(api) and "example.pdf" not in str(api)
+    assert json.loads(api["request_settings"]["form"][0]["json"])["rows"] == [{"n": None, "name": None}]
+    assert [p["type"] for p in api["inputs"] if p.get("prior")] == ["integer"]

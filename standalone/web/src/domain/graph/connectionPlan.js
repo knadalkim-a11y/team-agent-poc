@@ -93,6 +93,9 @@ export function freshLink(op, prior, forward) {
         choices.length === 1 ? join(choices[0].s, choices[0].f, p, 'one') : { input: newId('v') }
       continue
     }
+    // An explicit previous-result slot must be chosen in the editor. A trial value
+    // cannot silently become a run prompt or an automatic match with another job.
+    if (p.prior && !forward) continue
     const exact = prior.flatMap((src) =>
       compatibleFields(src, p)
         .filter(
@@ -104,7 +107,7 @@ export function freshLink(op, prior, forward) {
         .map((f) => [src, f]),
     )
     if (exact.length === 1 && (p.required || forward)) link.inputs[p.name] = join(...exact[0], p)
-    else if (p.required) link.inputs[p.name] = { input: newId('v') }
+    else if (p.required && !p.prior) link.inputs[p.name] = { input: newId('v') }
   }
   return link
 }

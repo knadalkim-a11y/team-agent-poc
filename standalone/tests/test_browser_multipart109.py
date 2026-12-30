@@ -24,10 +24,13 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     for i, (field_name, sample) in enumerate(zip(("document", "cover"), samples, strict=True)):
         suffix = " 2" if i else ""
         page.get_by_label("파일 전송 이름" + suffix, exact=True).fill(field_name)
+        page.locator(".partMedia109 summary").nth(i).click()
         page.get_by_label("파일 Content-Type" + suffix, exact=True).fill(sample["mimeType"])
-    button(page, "폼 항목 추가")
+    button(page, "일반값 추가")
     page.get_by_label("폼 이름 1", exact=True).fill("category")
     page.get_by_label("폼 값 1", exact=True).fill("작업 표준")
+    button(page, "JSON 추가")
+    page.get_by_label("JSON 전송 형식 1", exact=True).select_option("part")
     page.get_by_label("요청 본문 JSON", exact=True).fill('{"active":true}')
     page.get_by_label("JSON 전송 이름", exact=True).fill("meta")
     assert not receiver.hits

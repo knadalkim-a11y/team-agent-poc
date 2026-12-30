@@ -13,12 +13,15 @@ import {
 import { blocked108, headerId109, reservedHeader109, validHeaderName109 } from './safe109.js'
 import './credentialHeaders109.css'
 
-const schemes = {
+export const schemes = {
   bearer: 'Bearer Token',
   basic: 'Basic · 계정과 API 토큰',
   apikey: 'API Key · 헤더',
   raw: 'Authorization · 직접 입력',
 }
+export const personalTypes = { portal: '포털 토큰', api: '개인 API 키', bearer: 'Bearer 토큰' }
+export const profile109 = (route, name) =>
+  Object.hasOwn(route?.personal_profiles || {}, name) ? route.personal_profiles[name] : 'api'
 export function Select109({ label, value, onChange, children, ...rest }) {
   return (
     <span className="select109">
@@ -160,12 +163,12 @@ function PermitHelp({ store, cancel }) {
   )
 }
 
-const validKeyHeader = (s) =>
+export const validKeyHeader = (s) =>
   validHeaderName109(s) && !reservedHeader109(s) && s.toLowerCase() !== 'authorization'
 
 // Keep the values only in password controls, outside the editable tool and React state.
-function secretRow(id, header = '', personal = true) {
-  return { id, header, personal, input: createRef(), value: createRef() }
+function secretRow(id, header = '', personal = true, profile = 'api') {
+  return { id, header, personal, profile, input: createRef(), value: createRef() }
 }
 
 function SecretHeaders({ rows, setRows, service, proofOnly, sending, editing }) {
@@ -211,13 +214,13 @@ function SecretHeaders({ rows, setRows, service, proofOnly, sending, editing }) 
           <label className="stack109">
             헤더 값
             <input
-              key={String(row.personal)}
+              key={String(row.personal) + row.profile}
               type="password"
               aria-label={'추가 인증 헤더 값 ' + (index + 1)}
               ref={row.value}
               autoComplete="new-password"
               autoCapitalize="off"
-              placeholder="발급받은 값"
+              placeholder={row.profile === 'bearer' ? 'Bearer 자동 추가' : '발급받은 값'}
               spellCheck={false}
               disabled={sending}
             />
@@ -230,11 +233,32 @@ function SecretHeaders({ rows, setRows, service, proofOnly, sending, editing }) 
                 disabled={sending}
                 value={row.personal ? 'personal' : 'service'}
                 onChange={(value) =>
-                  setRows(rows.map((r) => (r === row ? { ...r, personal: value === 'personal' } : r)))
+                  setRows(
+                    rows.map((r) =>
+                      r === row ? { ...r, personal: value === 'personal', profile: 'api' } : r,
+                    ),
+                  )
                 }
               >
                 <option value="personal">개인별</option>
                 <option value="service">서비스 공용</option>
+              </Select109>
+            </label>
+          )}
+          {(!service || row.personal) && (
+            <label className="stack109">
+              토큰 종류
+              <Select109
+                label={'추가 인증 헤더 토큰 종류 ' + (index + 1)}
+                disabled={sending}
+                value={row.profile}
+                onChange={(profile) => setRows(rows.map((r) => (r === row ? { ...r, profile } : r)))}
+              >
+                {Object.entries(personalTypes).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
               </Select109>
             </label>
           )}
@@ -270,16 +294,20 @@ export function TokenEditor({
   proofOnly = false,
   onPending,
   suggestedHeader = '',
+  defaultKind,
+  removeHeader,
 }) {
   const granting = !route.id
   const edit = route.ready
   const suggest = validKeyHeader(suggestedHeader) ? suggestedHeader : ''
-  const [kind, setKind] = useState(route.kind || (suggest && !edit ? 'personal' : 'service'))
+  const [kind, setKind] = useState(
+    route.kind || defaultKind || (suggest && !edit ? 'personal' : 'service'),
+  )
   const [scheme, select] = useState(suggest && !edit ? 'apikey' : route.scheme || 'bearer')
   const [rows, setRows] = useState(() => {
     const personal = route.personal_headers || []
-    const names = proofOnly ? personal : route.extra_headers || []
-    const list = names.map((h, i) => secretRow(i, h, personal.includes(h)))
+    const names = proofOnly ? personal : (route.extra_headers || []).filter((h) => h !== removeHeader)
+    const list = names.map((h, i) => secretRow(i, h, personal.includes(h), profile109(route, h)))
     if (
       edit &&
       suggest &&
@@ -293,7 +321,7 @@ export function TokenEditor({
   })
   const [name, rename] = useState(route.name || new URL(route.origin).hostname.slice(0, 60))
   const [visible, reveal] = useState(false)
-  const [more, expand] = useState(!proofOnly && (scheme === 'apikey' || !!rows.length))
+  const [more, expand] = useState(!proofOnly && (scheme === 'apikey' || !!rows.length || !!removeHeader))
   const [purpose, setPurpose] = useState('')
   const [error, warn] = useState('')
   const [confirmRemove, ask] = useState(false)
@@ -312,7 +340,7 @@ export function TokenEditor({
   const withProof = kind === 'service' && scheme === 'bearer'
   const keepAllowed = edit && !proofOnly && scheme === route.scheme
   const replacingAuthorization = edit && route.header === 'Authorization' && scheme === 'apikey'
-  const hasPrivate = route.proof || (route.personal_ready && route.personal_headers?.length > 0)
+  const hasPrivate = route.proof || !!route.personal_registered?.length
   const classify = granting && route.method === 'POST' && !/[{}]/.test(route.path)
   function resetSecret() {
     ask(false)
@@ -377,19 +405,26 @@ export function TokenEditor({
       for (const [i, row] of rows.entries()) {
         const header = row.input.current.value.trim()
         const token = row.value.current.value.trim()
-        const problem = !validKeyHeader(header)
-          ? '이름에 사용할 수 없는 형식 또는 예약된 이름입니다.'
-          : used.has(headerId109(header))
-            ? '같은 이름의 인증 헤더가 있어요.'
-            : !/^[ -~]{1,8000}$/.test(token)
-              ? '값을 영문, 숫자, 기호와 공백으로 입력하세요.'
-              : ''
+        const bearer = row.profile === 'bearer' && (row.personal || kind === 'personal')
+        const problem =
+          !validKeyHeader(header) && !(bearer && header.toLowerCase() === 'authorization')
+            ? '이름에 사용할 수 없는 형식 또는 예약된 이름입니다.'
+            : used.has(headerId109(header))
+              ? '같은 이름의 인증 헤더가 있어요.'
+              : !/^[ -~]{1,8000}$/.test(token)
+                ? '값을 영문, 숫자, 기호와 공백으로 입력하세요.'
+                : ''
         if (problem) {
           expand(true)
           return warn('추가 인증 헤더 ' + (i + 1) + '번 · ' + problem)
         }
         used.add(headerId109(header))
-        extraHeaders.push({ header, token, personal: row.personal })
+        extraHeaders.push({
+          header,
+          token,
+          personal: row.personal,
+          ...((row.personal || kind === 'personal') && { profile: row.profile }),
+        })
       }
     }
     if (classify && !purpose) {
@@ -534,6 +569,13 @@ export function TokenEditor({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+        {removeHeader && (
+          <p role="status" className="authWarning109">
+            교체를 누르면 {kind === 'service' ? '모든 사용자의 요청' : '내 계정의 요청'}에서{' '}
+            {removeHeader} 헤더가 빠집니다. 기본 토큰은 비우면 유지됩니다. 다른 추가 헤더 값은 다시
+            입력하세요.
+          </p>
+        )}
         {auth && !proofOnly && scheme === 'basic' && (
           <label className="stack109" key={kind}>
             계정 또는 이메일

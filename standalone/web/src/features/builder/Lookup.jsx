@@ -325,7 +325,7 @@ function LookupInput({
     ? 'common'
     : src?.table
       ? 'table'
-      : ref
+      : ref || (p.prior && !src)
         ? 'source'
         : src?.input
           ? 'run'
@@ -424,6 +424,13 @@ function LookupInput({
           onChange={switchTo}
         />
       </div>
+      {p.prior && !src && (
+        <p className="input-note">
+          {options.some((x) => !x.s.local)
+            ? '이전에 등록한 작업에서 가져올 결과 항목을 선택하세요.'
+            : '연결할 결과가 없습니다. 먼저 앞 작업에 같은 자료형의 결과를 추가하거나 입력 방식을 바꾸세요.'}
+        </p>
+      )}
       {onZero && <p className="input-note">앞 결과가 0건이면 이 API는 호출하지 않습니다.</p>}
       <div className="fieldKey101">
         <code>{p.wire_name || p.name}</code>

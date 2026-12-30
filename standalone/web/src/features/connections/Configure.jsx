@@ -105,7 +105,8 @@ function Input({ p, src, edit, previous, index }) {
     source = ref && sourceFor(previous, ref)
   const fields = compatibleFields(source, p)
   const label = labelOf(p)
-  const kind = ref ? 'result' : src?.input ? 'input' : src ? 'constant' : 'omit'
+  const awaiting = p.prior && !src
+  const kind = ref || awaiting ? 'result' : src?.input ? 'input' : src ? 'constant' : 'omit'
   function pick(s) {
     if (!s) return
     const preferred = s === proposal?.source ? proposal.field : compatibleFields(s, p)[0]
@@ -115,7 +116,7 @@ function Input({ p, src, edit, previous, index }) {
     ...(p.required ? [] : [['omit', '사용 안 함']]),
     ...(p.in === 'file' ? [] : [['constant', '직접 지정']]),
     ['input', '실행 시 입력'],
-    ...(available.length || ref ? [['result', '앞선 API 결과']] : []),
+    ...(available.length || ref || awaiting ? [['result', '앞선 API 결과']] : []),
   ]
   function choose(k) {
     if (k === 'result') return pick(proposal?.source || available.at(-1))
@@ -146,12 +147,12 @@ function Input({ p, src, edit, previous, index }) {
               examples={p.examples}
               options={p.options}
             />
-          ) : ref ? (
+          ) : ref || awaiting ? (
             <Field
               title={label + ' 출처'}
               value={source?.key || ''}
               choices={[
-                ...(!source ? [['', '결과 다시 선택']] : []),
+                ...(!source ? [['', awaiting ? '이전 작업 결과 선택' : '결과 다시 선택']] : []),
                 ...available.map((s) => [s.key, s.title]),
               ]}
               onChange={(v) => pick(available.find((s) => s.key === v))}
