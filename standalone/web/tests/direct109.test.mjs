@@ -169,6 +169,34 @@ test('An array, an object, a named nested list, and an empty success work withou
   assert.match(receive(r, undefined).emptyMessage, /본문/)
   assert.equal(receive109(r, { status: 'preview', preview: true }, null, {}).preview, true)
 })
+test('A direct edit keeps the selected root and its own column hints on a shared endpoint', () => {
+  const r = plan(draft())
+  const first = {
+    ...r.op,
+    id: 'a',
+    can_use: true,
+    result_path: 'events[]',
+    fields: [{ path: 'events[].code', type: 'string', label: '기록 코드' }],
+  }
+  const current = {
+    ...r.op,
+    id: 'b',
+    can_use: true,
+    result_path: '',
+    fields: [{ path: 'note', type: 'string', nullable: true, label: '요약 메모' }],
+  }
+  const response = {
+    status: 'succeeded',
+    http_status: 200,
+    observed: { note: null, events: [{ code: 'ok' }] },
+  }
+  const result = receive109(r, response, current, { apis: [first, current] })
+  assert.equal(result.op.result_path, '')
+  assert.equal(result.observed.prior, current)
+  assert.equal(result.fields[0].label, '요약 메모')
+  assert.deepEqual(result.rows, [{ note: null }])
+  assert.equal(Object.hasOwn(r.op, 'id'), false)
+})
 test('No credentials, unsafe object paths, reserved headers, or invalid timeouts in the tool', () => {
   for (const body of [
     '{"headers":{"Authorization":"anything"}}',

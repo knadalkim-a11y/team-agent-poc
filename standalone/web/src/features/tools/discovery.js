@@ -11,7 +11,7 @@ export function hydrateParameters(raw, service_id, catalog, previous) {
   const method = prefix ? prefix[1].toUpperCase() : previous?.method || 'GET'
   const { path, absolute } = requestPath(raw.trim().slice(prefix?.[0].length || 0))
   const { url, inputs, values } = splitPath(path)
-  const known = localService(url, service_id, catalog, method)
+  const known = localService(url, service_id, catalog, method, previous?.id)
   const declared =
     previous?.method === method && previous?.url === url && previous.service_id === service_id
       ? previous.inputs
@@ -33,6 +33,7 @@ export function hydrateParameters(raw, service_id, catalog, previous) {
     url,
     absolute,
     fields: known?.fields || [],
+    result_path: known?.result_path ?? '',
     name: known?.name || '',
     inputs: known ? fields : nameFields(fields),
     values: args,
@@ -56,8 +57,8 @@ export function resolveParameters(form, args) {
   return wireValues(form.inputs, args)
 }
 export function detectResponse(raw, form, catalog) {
-  const prior = localService(form.url, form.service_id, catalog, form.method)
-  const prefer = form.result_path || prior?.result_path || ''
+  const prior = localService(form.url, form.service_id, catalog, form.method, form.id)
+  const prefer = form.result_path ?? prior?.result_path ?? ''
   // The walker uses absolute paths. Older contracts declare columns relative
   // to their result list. A null supplies no type of its own.
   const nullable = new Map()
