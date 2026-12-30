@@ -448,9 +448,12 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
             expect(target).to_contain_text("확인 대기")
             if i < len(labels):
                 page.get_by_label("담당자 판정", exact=True).select_option(label=labels[i])
-                button(page, "판정 기록", ".whole89")
-            else:
-                button(page, "확인 완료", ".whole89")
+            # Successive decisions replace the button under the pointer. A rapid second
+            # click there is deliberately ignored to prevent accidental approvals.
+            action = "판정 기록" if i < len(labels) else "확인 완료"
+            decision = page.locator(".whole89").get_by_role("button", name=action, exact=True)
+            expect(decision).to_be_enabled()
+            decision.press("Enter")
         expect(page.locator(".whole89")).to_contain_text("수행 완료")
         expect(page.locator(".line100.lit100")).to_have_count(len(expected) - 1)
     runs = inspect(page, "graph")["runs"]

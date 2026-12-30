@@ -445,7 +445,7 @@ export function Workspace114(props) {
   function update(fn) {
     if (change(fn)) close()
   }
-  function bind(step, param, { value, refs }, previous) {
+  function bind(step, param, { value, refs, join, separator }, previous) {
     let field
     const changed = change((d) => {
       const n = d.nodes[step.key]
@@ -457,16 +457,20 @@ export function Workspace114(props) {
         else delete n.flow_inputs
         return
       }
-      const source = refs
-        ? bindRefs(p, step, step.calls[0].op, param, refs)
-        : value === undefined
-          ? null
-          : param.in === 'file'
-            ? { input: (field = newId('v')) }
-            : { constant: value }
+      const source = join
+        ? { join, separator }
+        : refs
+          ? bindRefs(p, step, step.calls[0].op, param, refs)
+          : value === undefined
+            ? null
+            : param.in === 'file'
+              ? { input: (field = newId('v')) }
+              : { constant: value }
       setMapping(d, p, step.key, param, source)
-      if (refs?.[0]?.label && n.flow_inputs)
-        n.flow_inputs = n.flow_inputs.filter((r) => !sameRef(r, refs[0]))
+      if (refs?.some((r) => r.label) && n.flow_inputs) {
+        n.flow_inputs = n.flow_inputs.filter((r) => !refs.some((t) => sameRef(t, r)))
+        if (!n.flow_inputs.length) delete n.flow_inputs
+      }
     })
     if (changed) {
       if (field) attach((old) => ({ ...old, [field]: value }))

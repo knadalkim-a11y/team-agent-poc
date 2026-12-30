@@ -8,6 +8,7 @@ never a Cartesian product or an implicit pick of the first row.
 import json
 import unicodedata
 from copy import deepcopy
+from decimal import Decimal
 
 from .. import workbooks
 from . import api_http, attachments, response_files, routing, tables
@@ -111,6 +112,84 @@ def valid_file_ref(ref):
     )
 
 
+def _public_text(text):
+    return "\0" not in text and "[가림]" not in text and not api_http.contains_secret(text, assignments=True)
+
+
+def _valid_join(source):
+    parts = source["join"]
+    if (
+        set(source) != {"join", "separator"}
+        or source["separator"] not in (" · ", ", ", " ", "\n", "")
+        or not isinstance(parts, list)
+        or not 1 <= len(parts) <= 8
+    ):
+        return False
+    for part in parts:
+        if not isinstance(part, dict):
+            return False
+        if set(part) == {"constant"}:
+            if not _text(part["constant"], 1000) or not _public_text(part["constant"]):
+                return False
+        elif not (
+            set(part) == {"job_id", "connection_id", "field"}
+            and _id(part["job_id"])
+            and _id(part["connection_id"])
+            and _text(part["field"])
+            and not part["field"].startswith("@file/")
+            and not api_http.SECRET_NAME.search(part["field"])
+        ):
+            return False
+    # Catch credentials split across adjacent literal fragments before saving a draft.
+    text = source["separator"].join(part.get("constant", "…") for part in parts)
+    return len({frozenset(part.items()) for part in parts}) == len(parts) and _public_text(text)
+
+
+def _join_text(value):
+    # The browser preview uses String(number), with ordinary decimal notation
+    # between 1e-6 (inclusive) and 1e21 (exclusive). Do not round source values.
+    if isinstance(value, float):
+        if not value:
+            return "0"
+        if 1e-6 <= abs(value) < 1e21:
+            return format(Decimal(str(value)), "f").removesuffix(".0")
+        return str(value).replace("e-0", "e-")
+    return api_http._wire(value)
+
+
+def _joined(source, available):
+    texts, rows = [], []
+    for part in source["join"]:
+        if "constant" in part:
+            texts.append(part["constant"])
+            continue
+        data = available.get((part["job_id"], part["connection_id"]))
+        _require(
+            data and data["status"] == "succeeded" and len(data["items"]) == 1,
+            "텍스트로 합칠 앞 작업의 결과는 한 건이어야 합니다.",
+            "api_result_cardinality",
+        )
+        item = data["items"][0]
+        value = item["row"].get(part["field"])
+        _require(
+            (
+                type(value) is bool
+                or api_http._matches(value, "number")
+                or isinstance(value, str)
+                and value.strip()
+            ),
+            "텍스트로 합칠 값이 없거나 형식이 다릅니다.",
+            "api_result_missing",
+        )
+        text = _join_text(value)
+        _require(_public_text(text), "가려진 값이나 인증 정보는 합칠 수 없습니다.", "secret_input_forbidden")
+        texts.append(text)
+        rows.append(item["id"])
+    value = source["separator"].join(texts)
+    _require(_public_text(value), "인증 정보를 입력에 사용할 수 없습니다.", "secret_input_forbidden")
+    return value, rows
+
+
 def _shape(job):
     links = job.get("api_connections")
     _require(
@@ -200,6 +279,9 @@ def _shape(job):
             "사용할 결과의 표시 이름을 확인하세요.",
         )
         for name, source in inputs.items():
+            if isinstance(source, dict) and "join" in source:
+                _require(_text(name) and _valid_join(source), "합칠 값 1~8개와 구분자를 확인하세요.")
+                continue
             _require(
                 _text(name)
                 and isinstance(source, dict)
@@ -327,7 +409,20 @@ def _validate_fields(job, link, op, ports, eligible):
     repeat = None
     for name, src in link["inputs"].items():
         target = fields[name]["type"]
-        if "files" in src:
+        if "join" in src:
+            ok = (
+                target == "string"
+                and fields[name].get("in") != "file"
+                and all(
+                    part["job_id"] in eligible
+                    and part["job_id"] != job["id"]
+                    and ports.get((part["job_id"], part["connection_id"]), {}).get(part["field"])
+                    in ("string", "integer", "number", "boolean")
+                    for part in src["join"]
+                    if "job_id" in part
+                )
+            )
+        elif "files" in src:
             _require(
                 fields[name].get("in") == "file" and attachments.analysis(op) and not workbooks.registered(op),
                 "앞 작업의 응답 파일은 파일 분석 API의 첨부 항목에만 연결할 수 있습니다.",
@@ -656,7 +751,8 @@ class ReadGroup:
             (link, name, ref, index)
             for link in self.links
             for name, src in link["inputs"].items()
-            for index, ref in enumerate(src.get("files", []))
+            for index, ref in enumerate(src.get("files", src.get("join", [])))
+            if "job_id" in ref
         )
         sources.extend((None, None, ref, None) for ref in routing.operands(self.job) if ref["kind"] == "previous")
         for link, name, ref, index in sources:
@@ -700,7 +796,8 @@ class ReadGroup:
             _require(
                 data
                 and data["status"] in ("succeeded", "skipped")
-                and ref["field"] in (data.get("files", {}) if index is not None else data["field_labels"]),
+                and ref["field"]
+                in (data.get("files", {}) if ref["field"] in FILE_PATHS else data["field_labels"]),
                 "입력으로 사용할 결과를 찾을 수 없습니다.",
                 "result_binding_invalid",
             )
@@ -810,6 +907,8 @@ class ReadGroup:
         for name, src in link["inputs"].items():
             if "constant" in src:
                 fixed[name] = deepcopy(src["constant"])
+            elif "join" in src:
+                fixed[name], origins[name] = _joined(src, available)
             elif "files" in src:
                 selected = []
                 for ref in src["files"]:
@@ -822,6 +921,8 @@ class ReadGroup:
                         "file_invalid",
                     )
                     selected.extend(items)
+                # Fail before recording a request when distinct selectors resolve to the same file.
+                attachments.check_response_selection(selected)
                 fixed[name] = selected
             elif "input" in src:
                 value = inputs.get(src["input"])

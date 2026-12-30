@@ -1,5 +1,18 @@
+import { JoinEditor114 } from './JoinEditor114.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Braces, Check, Download, FileSpreadsheet, Plus, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Braces,
+  Check,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Hash,
+  Type,
+  CalendarDays,
+  Plus,
+  X,
+} from 'lucide-react'
 import {
   isFile,
   compatibleService,
@@ -9,7 +22,13 @@ import {
   displayRef,
   sameRef,
 } from '../../domain/graph/cards114.js'
-import { fixedFileCount, labelOf, readMethod, valueText } from '../../domain/connections/plan.js'
+import {
+  duplicateFiles,
+  fixedFileCount,
+  labelOf,
+  readMethod,
+  valueText,
+} from '../../domain/connections/plan.js'
 import { validateValue } from '../../domain/connections/inputs.js'
 import { httpFileInputs } from '../../domain/connections/fileInputs.js'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
@@ -46,11 +65,17 @@ export function Dialog114({ title, close, children }) {
   )
 }
 export function TypeIcon({ field }) {
-  return isFile(field) ? <FileSpreadsheet className="file114" /> : <Braces className="data114" />
+  if (isFile(field)) {
+    const Icon = field.media_type === 'application/pdf' ? FileText : FileSpreadsheet
+    return <Icon className="file114" />
+  }
+  const Icon = { string: Type, date: CalendarDays, number: Hash, integer: Hash }[field?.type] || Braces
+  return <Icon className="data114" />
 }
 export function inputName(op, param) {
   if (param.in !== 'file') return labelOf(param)
   const parts = httpFileInputs(op)
+  if (param.label && parts.length <= 1) return param.label
   return parts.map((f) => f.label).join(' + ') || labelOf(param)
 }
 
@@ -245,6 +270,13 @@ function SelectMember({ r, field, files, set }) {
   )
 }
 export function Mapping114({ p, step, param, op, src, initial, trial, lookup, apply, clear }) {
+  const canJoin =
+    param?.type === 'string' &&
+    !param.prior &&
+    !param.enum?.length &&
+    !param.options?.length &&
+    !param.format
+  const [combine, setCombine] = useState(!!src?.join)
   const file = param?.in === 'file'
   const limit = file ? fixedFileCount(op) || (op.fileMode99 ? 1 : 3) : 1
   const [refs, set] = useState(initial ? [initial] : src?.files || (src?.result ? [src.result] : []))
@@ -266,6 +298,7 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
         ? !val.length
         : !!validateValue(param, val) || val === ''
     : !refs.length ||
+      (file && duplicateFiles(refs)) ||
       refs.some(
         (r) =>
           r.selection &&
@@ -298,122 +331,155 @@ export function Mapping114({ p, step, param, op, src, initial, trial, lookup, ap
       )}
       {!param?.prior && (
         <div className="switch114">
-          <button aria-pressed={direct} onClick={() => mode(true)}>
+          <button
+            aria-pressed={!combine && direct}
+            onClick={() => {
+              setCombine(false)
+              mode(true)
+            }}
+          >
             {file ? '파일 첨부' : '직접 입력'}
           </button>
-          <button aria-pressed={!direct} onClick={() => mode(false)}>
+          <button
+            aria-pressed={!combine && !direct}
+            onClick={() => {
+              setCombine(false)
+              mode(false)
+            }}
+          >
             이전 산출물
           </button>
+          {canJoin && (
+            <button aria-pressed={combine} onClick={() => setCombine(true)}>
+              조합
+            </button>
+          )}
         </div>
       )}
-      {direct ? (
-        !param ? (
-          <>
-            <label>
-              입력 이름
-              <input maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
-            </label>
-            <label>
-              입력값
-              <input
-                value={val}
-                maxLength={1000}
-                onChange={(e) => change(e.target.value)}
-                placeholder="예) EQ-0007"
-              />
-            </label>
-            <small>값은 절차에 저장됩니다. API 요청 항목과 연결한 뒤 전송합니다.</small>
-          </>
-        ) : file ? (
-          <>
-            <input
-              aria-label="파일 첨부"
-              type="file"
-              multiple={limit > 1}
-              onChange={(e) => selectFiles(e.target)}
-            />
-            {Array.isArray(val) && val.map((f) => <span key={f.id}>{f.name}</span>)}
-            <small>
-              여기서 선택한 원본은 이 탭의 API 실행에만 사용합니다. 게시 후에는 다시 첨부하세요.
-            </small>
-          </>
-        ) : (
-          <>
-            <ParamValue p={param} value={val} onChange={change} />
-            <small>절차에 저장되므로 비밀번호나 인증 키는 입력하지 마세요.</small>
-          </>
-        )
+      {combine ? (
+        <JoinEditor114 {...{ p, step, param, lookup, src, refs, apply, clear }} value={val} />
       ) : (
         <>
-          {!unique.length && <p>연결할 수 있는 앞 작업의 산출물이 없습니다.</p>}
-          {refs.map((r, i) => {
-            const f = fieldFor(p, r)
-            return (
-              <div key={i} className="selection114">
-                <div>
-                  <b>{displayRef(p, r)}</b>
-                  <button aria-label="선택 취소" onClick={() => set(refs.filter((_, j) => j !== i))}>
-                    <X />
-                  </button>
-                </div>
-                {f?.array && isFile(f) && (
-                  <SelectMember
-                    field={f}
-                    r={r}
-                    files={lookup(r)?.files?.[r.field] || []}
-                    set={(selection) =>
-                      set(
-                        refs.map((t, j) =>
-                          i !== j
-                            ? t
-                            : {
-                                job_id: t.job_id,
-                                connection_id: t.connection_id,
-                                field: t.field,
-                                ...(selection ? { selection } : {}),
-                              },
-                        ),
-                      )
-                    }
+          {direct ? (
+            !param ? (
+              <>
+                <label>
+                  입력 이름
+                  <input maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
+                </label>
+                <label>
+                  입력값
+                  <input
+                    value={val}
+                    maxLength={1000}
+                    onChange={(e) => change(e.target.value)}
+                    placeholder="예) EQ-0007"
                   />
-                )}
-              </div>
+                </label>
+                <small>값은 절차에 저장됩니다. API 요청 항목과 연결한 뒤 전송합니다.</small>
+              </>
+            ) : file ? (
+              <>
+                <input
+                  aria-label="파일 첨부"
+                  type="file"
+                  multiple={limit > 1}
+                  onChange={(e) => selectFiles(e.target)}
+                />
+                {Array.isArray(val) && val.map((f) => <span key={f.id}>{f.name}</span>)}
+                <small>
+                  여기서 선택한 원본은 이 탭의 API 실행에만 사용합니다. 게시 후에는 다시 첨부하세요.
+                </small>
+              </>
+            ) : (
+              <>
+                <ParamValue p={param} value={val} onChange={change} />
+                <small>절차에 저장되므로 비밀번호나 인증 키는 입력하지 마세요.</small>
+              </>
             )
-          })}
-          {limit > 1 && <small>최대 {limit}개까지 선택한 순서대로 보냅니다.</small>}
-          {unique.map((r, i) => (
+          ) : (
+            <>
+              {!unique.length && <p>연결할 수 있는 앞 작업의 산출물이 없습니다.</p>}
+              {refs.map((r, i) => {
+                const f = fieldFor(p, r)
+                return (
+                  <div key={i} className="selection114">
+                    <div>
+                      <b>{displayRef(p, r)}</b>
+                      <button aria-label="선택 취소" onClick={() => set(refs.filter((_, j) => j !== i))}>
+                        <X />
+                      </button>
+                    </div>
+                    {f?.array && isFile(f) && (
+                      <SelectMember
+                        field={f}
+                        r={r}
+                        files={lookup(r)?.files?.[r.field] || []}
+                        set={(selection) =>
+                          set(
+                            refs.map((t, j) =>
+                              i !== j
+                                ? t
+                                : {
+                                    job_id: t.job_id,
+                                    connection_id: t.connection_id,
+                                    field: t.field,
+                                    ...(selection ? { selection } : {}),
+                                  },
+                            ),
+                          )
+                        }
+                      />
+                    )}
+                  </div>
+                )
+              })}
+              {file && duplicateFiles(refs) && <p role="alert">같은 파일을 두 번 연결할 수 없습니다.</p>}
+              {limit > 1 && <small>최대 {limit}개까지 선택한 순서대로 보냅니다.</small>}
+              {unique.map((r, i) => (
+                <button
+                  key={i}
+                  className="choice114"
+                  aria-pressed={refs.some((t) => sameRef(t, r))}
+                  disabled={limit > 1 && refs.length >= limit && !refs.some((t) => sameRef(t, r))}
+                  onClick={() =>
+                    set(
+                      limit === 1
+                        ? [r]
+                        : refs.some((t) => sameRef(t, r))
+                          ? refs.filter((t) => !sameRef(t, r))
+                          : [...refs, r],
+                    )
+                  }
+                >
+                  <TypeIcon field={fieldFor(p, r)} />
+                  {displayRef(p, r)}
+                  {refs.some((t) => sameRef(t, r)) && <Check />}
+                </button>
+              ))}
+            </>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <footer>
+            {clear && <button onClick={clear}>연결 해제</button>}
             <button
-              key={i}
-              className="choice114"
-              aria-pressed={refs.some((t) => sameRef(t, r))}
-              onClick={() => set(limit > 1 && refs.length < limit ? [...refs, r] : [r])}
+              className="blue114"
+              disabled={busy || !!error || invalid}
+              onClick={() =>
+                apply(
+                  direct
+                    ? param
+                      ? { value: val }
+                      : { refs: [{ label: label.trim(), constant: val }] }
+                    : { refs },
+                )
+              }
             >
-              <TypeIcon field={fieldFor(p, r)} />
-              {displayRef(p, r)}
-              {refs.some((t) => sameRef(t, r)) && <Check />}
+              적용
             </button>
-          ))}
+          </footer>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
-      <footer>
-        {clear && <button onClick={clear}>연결 해제</button>}
-        <button
-          className="blue114"
-          disabled={busy || !!error || invalid}
-          onClick={() =>
-            apply(
-              direct
-                ? param
-                  ? { value: val }
-                  : { refs: [{ label: label.trim(), constant: val }] }
-                : { refs },
-            )
-          }
-        >
-          적용
-        </button>
-      </footer>
     </>
   )
 }

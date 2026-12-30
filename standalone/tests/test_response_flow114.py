@@ -96,7 +96,14 @@ async def test_explicit_trial_returns_files_once_without_receipt_or_attachment(s
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("refs,order", [([BY_NAME, BY_POSITION], [1, 0]), ([REF], [0, 1])])
+@pytest.mark.parametrize(
+    "refs,order",
+    [
+        ([BY_NAME, BY_POSITION], [1, 0]),
+        ([REF], [0, 1]),
+        ([BY_NAME, dict(REF, selection=dict(by="position", index=1))], None),
+    ],
+)
 async def test_file_outputs_send_in_declared_order_only_after_confirmation(
     site, gateway109, receiver, refs, order
 ):
@@ -128,6 +135,14 @@ async def test_file_outputs_send_in_declared_order_only_after_confirmation(
             status=400,
         )
         assert forbidden["error"]["code"] == "file_confirmation_required" and len(receiver.hits) == 1
+        if order is None:
+            run = await read(admin, run, "collect", confirm_file_send=True, status=400)
+            attempt = next(row for row in run["attempts"] if row["job_id"] == "collect")
+            assert attempt["result"]["error"]["code"] == "file_invalid"
+            assert attempt["result"]["call_count"] == 0 and len(receiver.hits) == 1
+            graph = (await admin.get("/api/graph", params={"run_id": run["id"]})).json()
+            assert not graph["record"]["attempts"][-1]["sources"]
+            return
         run = await read(admin, run, "collect", confirm_file_send=True)
         assert len(receiver.hits) == 2
         assert json.loads(receiver.hits[-1][-1])["docs"] == [

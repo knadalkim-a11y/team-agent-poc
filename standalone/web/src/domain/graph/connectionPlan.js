@@ -3,6 +3,7 @@ import { newId, blank, outline } from './actions.js'
 import { appendWork } from './editConnections.js'
 import {
   fileCallIssue,
+  duplicateFiles,
   inputRefs,
   makeKey,
   sendsNull,
@@ -47,13 +48,23 @@ export const keyOf = (r) => makeKey(r.job_id, r.connection_id)
 export function coverage(node, model) {
   const selected = linksOf(node).flatMap((link) => {
     const call = model.calls.get(makeKey(node.id, link.id))
-    return outputFields(link, call?.op).map((f) => ({
+    const fields = outputFields(link, call?.op).map((f) => ({
       ...f,
       original: call?.op?.fields.find((p) => p.path === f.path)?.label,
       blank: !!call?.result?.items.some(
         ({ row }) => row[f.path] == null || String(row[f.path]).trim() === '',
       ),
     }))
+    for (const file of call?.op?.file_outputs || []) {
+      if (!link.file_outputs?.includes(file.path)) continue
+      fields.push({
+        ...file,
+        original: file.label,
+        label: link.output_labels?.[file.path] || file.label,
+        blank: !!call.result && !call.result.files?.[file.path]?.length,
+      })
+    }
+    return fields
   })
   const binding = node.api_binding
   if (binding && !node.api_connections) selected.push(...outputFields(binding, pin(model.ops, binding)))
@@ -186,6 +197,8 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     if (!v) continue
     if (v.files) {
       const files = v.files.flatMap((ref) => selectFiles(lookup(ref)?.files?.[ref.field], ref.selection))
+      if (duplicateFiles(v.files) || new Set(files.map((f) => f.id ?? f)).size !== files.length)
+        throw Error('같은 파일을 두 번 전송할 수 없습니다.')
       if (files.length > 3 || (fixedFileCount(op) && fixedFileCount(op) !== files.length))
         throw Error('요청 파일 수를 확인하세요.')
       inputs[p.name] = { constant: files }

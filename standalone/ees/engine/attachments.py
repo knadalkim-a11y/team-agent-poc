@@ -278,10 +278,14 @@ def selected_response(ref, items):
     return selected
 
 
-def response_parts(db, actor, run_id, items):
-    # Items come exclusively from the confirmed predecessor, never from client input.
+def check_response_selection(items):
     if not 1 <= len(items) <= 3 or len({item["id"] for item in items}) != len(items):
         _fail("file_invalid", "중복 없이 1~3개 파일을 선택하세요.")
+
+
+def response_parts(db, actor, run_id, items):
+    # Items come exclusively from the confirmed predecessor, never from client input.
+    check_response_selection(items)
     parts = []
     for item in items:
         row = _owned_result(db, actor, run_id, item["field_id"], item["id"])

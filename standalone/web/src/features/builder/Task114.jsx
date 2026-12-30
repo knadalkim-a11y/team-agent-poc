@@ -19,6 +19,11 @@ import { displayRef, ports, portRef } from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
 
 export function inputText(p, src, trial) {
+  if (src?.join)
+    return (
+      '조합 · ' +
+      src.join.map((r) => ('constant' in r ? r.constant : displayRef(p, r))).join(src.separator)
+    )
   if (src?.files || src?.result)
     return inputRefs(src)
       .map((r) => displayRef(p, r))
@@ -39,10 +44,18 @@ function Product114({ api, step, call, field: f, answer }) {
   const example = files.length
     ? files.length === 1
       ? files[0].name
-      : files.length + '개 파일'
+      : files.length + '개'
     : values.length > 1
       ? values.length + '건'
       : valueText(values[0])
+  const single = files.length === 1 && !f.array
+  const title = single ? files[0].name : (f.label || f.key) + (f.array ? ' 전체' : '')
+  const detail = [
+    single && f.base64 ? '' : single ? f.label : answer ? example || '값 없음' : f.type,
+    f.base64 ? (answer ? 'Base64 복원' : 'Base64') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const disabled = readOnly || step.node.local_result
   const attrs = (r) =>
     disabled
@@ -60,16 +73,14 @@ function Product114({ api, step, call, field: f, answer }) {
       <div className="line114">
         {!disabled && <GripVertical className="grip114" />}
         <TypeIcon field={f} />
-        <button className="item114" disabled={!answer} onClick={() => inspect(step, call, f, files[0])}>
-          <b>
-            {f.label || f.key}
-            {f.array ? ' []' : ''}
-          </b>
-          <small>
-            {[f.base64 ? (answer ? 'Base64 복원' : 'Base64') : '', answer ? example || '값 없음' : f.type]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
+        <button
+          className="item114"
+          disabled={!answer}
+          title={[f.label, title, detail].filter(Boolean).join(' · ')}
+          onClick={() => inspect(step, call, f, files[0])}
+        >
+          <b>{title}</b>
+          <small>{detail}</small>
         </button>
         {answer && (
           <button aria-label={f.label + ' 미리보기'} onClick={() => inspect(step, call, f, files[0])}>
@@ -223,18 +234,32 @@ export function Task114({ step, api }) {
             {op?.inputs.map((t) => {
               const src = link.inputs[t.name]
               const parts = t.in === 'file' ? httpFileInputs(op) : []
+              const selected = src?.files?.length === 1 && src.files[0].selection
+              const mapping = inputText(p, src, trial[t.name])
               return (
                 <div key={t.name} className="twins114" {...dropProps(step, t)}>
                   <button
                     className="input114"
                     data-input={t.name}
+                    title={mapping}
                     disabled={readOnly}
                     onClick={() => map(step, t)}
                   >
                     <TypeIcon field={t.in === 'file' ? { type: 'file' } : t} />
                     <span className="item114">
-                      <b>{inputName(op, t)}</b>
-                      <small>{inputText(p, src, trial[t.name])}</small>
+                      <b>
+                        {selected
+                          ? selected.by === 'name'
+                            ? selected.name
+                            : selected.index + 1 + '번째 파일'
+                          : inputName(op, t)}
+                      </b>
+                      <small>
+                        {selected
+                          ? displayRef(p, { ...src.files[0], selection: undefined }) +
+                            (selected.by === 'name' ? ' · 파일명 일치' : ' · 순서 기준')
+                          : mapping}
+                      </small>
                     </span>
                     <ChevronDown />
                   </button>
@@ -246,7 +271,7 @@ export function Task114({ step, api }) {
                     </b>
                     <small>
                       {[
-                        t.wire_name || t.name,
+                        parts.length ? parts.map((f) => f.label).join(' + ') : t.wire_name || t.name,
                         parts.some((f) => f.base64) ? 'Base64' : '',
                         (t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array') ? '배열' : '',
                       ]
@@ -315,9 +340,9 @@ export function Task114({ step, api }) {
                 </button>
               ))
             ) : op && ports(call).length ? (
-              ports(call).map((f) => (
-                <Product114 key={f.key} {...{ api, step, call, field: f, answer }} />
-              ))
+              ports(call)
+                .sort((a, b) => Number(b.type === 'file') - Number(a.type === 'file'))
+                .map((f) => <Product114 key={f.key} {...{ api, step, call, field: f, answer }} />)
             ) : (
               <small>없음</small>
             )}

@@ -1,4 +1,6 @@
 import { request101, definition101 } from '../tools/http101.js'
+import { jsonFilePreview109 } from '../tools/jsonBody109.js'
+import { blocked108 } from '../tools/safe109.js'
 // Ephemeral handoff by object identity. The seed is never part of the saved definition.
 export const registrationView = new WeakMap()
 export function withRegistration(seed, result) {
@@ -19,7 +21,8 @@ export function requestView(op, values) {
   const settings = op.request_settings
   const kind = settings?.body_type
   const fileInputs = op.inputs.filter((p) => p.in === 'file')
-  const multipart = kind === 'multipart' || (kind !== 'binary' && !!fileInputs.length)
+  const jsonFiles = settings?.json_files
+  const multipart = kind === 'multipart' || (!jsonFiles && kind !== 'binary' && !!fileInputs.length)
   const withBody =
     kind === 'text'
       ? clean.body !== undefined
@@ -32,12 +35,26 @@ export function requestView(op, values) {
     .filter((p) => values?.[p.name])
     .flatMap((p) => {
       const list = values[p.name]
-      return (Array.isArray(list) ? list : [list]).map((v, i) => ({
-        key: settings?.file_parts?.[i]?.name || p.wire_name || p.name,
-        name: v.name || v.file?.name || v.filename || '첨부 파일',
-        size: v.size || v.file?.size,
-      }))
+      return (Array.isArray(list) ? list : [list]).map((v, i) => {
+        const name = v.name || v.file?.name || v.filename
+        return {
+          key: settings?.file_parts?.[i]?.name || p.wire_name || p.name,
+          name: typeof name === 'string' && name && !blocked108(name) ? name : '첨부 파일',
+          size: v.size ?? v.file?.size,
+        }
+      })
     })
+  let body = clean.body
+  if (jsonFiles) {
+    try {
+      body = JSON.parse(
+        jsonFilePreview109(JSON.stringify(body), jsonFiles, attachments, settings.file_parts),
+      )
+    } catch {
+      // The resolved body can exceed the preview limit or contain credentials.
+      body = '[요청 본문 생략]'
+    }
+  }
   const headers = {}
   for (const [key, val] of Object.entries(clean.headers || {})) {
     headers[key] =
@@ -56,7 +73,7 @@ export function requestView(op, values) {
     url: clean.url || definition101(op),
     method: op.method,
     headers,
-    ...(withBody ? { body: clean.body } : {}),
+    ...(withBody ? { body } : {}),
     ...(clean.form && {
       form: clean.form.map((f) => (f.part ? { ...f, value: JSON.parse(f.value) } : f)),
     }),

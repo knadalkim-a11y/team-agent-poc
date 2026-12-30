@@ -1,3 +1,6 @@
+import { coverage } from '../src/domain/graph/connectionPlan.js'
+import { validateLink, joinIssue, usedBy } from '../src/domain/connections/plan.js'
+import { remapReferences } from '../src/domain/graph/editor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blank, outline } from '../src/domain/graph/actions.js'
@@ -126,4 +129,102 @@ test('114 · a human review cannot silently lose the referenced API', () => {
   d.nodes[dest].review_source = { job_id: id, connection_id: ref.connection_id }
   const p = view(d)
   assert.throws(() => connectCard(d, p, p.steps[0], null), /사용 중/)
+})
+test('114 · coverage uses selected file labels and file receipts, not row values', () => {
+  const { d, id, ref } = start()
+  const node = d.nodes[id],
+    link = node.api_connections[0]
+  link.output_labels = { [ref.field]: '원본' }
+  node.requested_outputs = ['분석표', '원본', '설비명']
+  const model = plan(outline(d).jobs, [op], new Map())
+  assert.deepEqual(coverage(node, model).gaps, [])
+  const record = { items: [{ row: { name: 'EQ' } }], files: { [ref.field]: [{ id: 'ok' }] } }
+  model.calls.get(keyOf(ref)).result = record
+  assert.deepEqual(coverage(node, model).gaps, [])
+  record.files = {}
+  assert.deepEqual(coverage(node, model).partial, ['분석표', '원본'])
+  link.file_outputs = []
+  assert.deepEqual(coverage(node, model).missing, ['분석표', '원본'])
+})
+test('114 · clearing selected files permits scalar iteration again', () => {
+  const { d, ref } = start()
+  const dest = appendCard(d)
+  const arg = { name: 'name', in: 'query', type: 'string' }
+  const next = { ...op, inputs: [arg] }
+  let p = view(d)
+  connectCard(d, p, p.steps[1], next)
+  const source = { ...ref, field: 'name' }
+  const link = d.nodes[dest].api_connections[0]
+  for (const selected of [[], undefined, [ref.field]]) {
+    link.file_outputs = selected
+    p = view(d)
+    const bound = bindRefs(p, p.steps[1], next, arg, [source])
+    assert.equal(bound.result.mode, selected?.length ? 'one' : 'each')
+    if (!selected?.length) {
+      link.inputs.name = bound
+      const rows = ['A', 'B'].map((name) => ({ row: { name } }))
+      const lookup = () => ({ items: rows })
+      assert.deepEqual(
+        trialPlan(next, link, {}, lookup).map((v) => v.values.name),
+        ['A', 'B'],
+      )
+    }
+  }
+})
+test('114 · reject duplicate file selectors before saving and resolved duplicates before calling', () => {
+  const { d, ref } = start()
+  appendCard(d)
+  const p = view(d)
+  const a = { ...ref, selection: { by: 'name', name: 'a.xlsx' } }
+  const b = { ...ref, selection: { name: 'a.xlsx', by: 'name' } }
+  const c = { ...ref, selection: { by: 'position', index: 0 } }
+  const multiple = { ...target, request_settings: { file_parts: [{}, {}] } }
+  const sources = [{ ...ref, files: op.file_outputs }]
+  const link = { outputs: [], inputs: { attachment: { files: [a, b] } } }
+  assert.throws(() => bindRefs(p, p.steps[1], multiple, param, [a, b]), /같은 파일/)
+  assert.match(validateLink(link, multiple, sources), /같은 파일/)
+  link.inputs.attachment.files = [a, c]
+  assert.equal(validateLink(link, multiple, sources), '')
+  const file = { id: '1', name: 'a.xlsx', named: true }
+  const lookup = () => ({ files: { [ref.field]: [{ ...file }] } })
+  assert.throws(() => trialPlan(multiple, link, {}, lookup), /같은 파일/)
+})
+test('114 · joined inputs use one typed row, invalidate downstream, and remap on copy', () => {
+  const { d, ref, id } = start()
+  const name = { ...ref, field: 'name' }
+  const dest = appendCard(d, { ref: name })
+  const arg = { name: 'memo', type: 'string', in: 'query' }
+  const consumer = { ...op, id: 'consumer', inputs: [arg], file_outputs: [] }
+  let p = view(d)
+  connectCard(d, p, p.steps[1], consumer)
+  const join = { join: [{ constant: '점검' }, name], separator: ' · ' }
+  setMapping(d, p, dest, arg, join)
+  const link = d.nodes[dest].api_connections[0]
+  assert.deepEqual(d.nodes[dest].deps, [id])
+  assert.equal(d.nodes[dest].flow_inputs, undefined)
+  assert.equal(usedBy(d.nodes[id], ref.connection_id, view(d).steps).length, 1)
+  const lookup = (value) => () => ({ items: [{ row: { name: value } }] })
+  const values = (v) => trialPlan(consumer, link, {}, lookup(v))[0].values.memo
+  assert.equal(values('EQ-0152'), '점검 · EQ-0152')
+  assert.equal(values(0), '점검 · 0')
+  assert.equal(values(false), '점검 · false')
+  for (const bad of [null, undefined, ' ', [], {}, '[가림]']) assert.throws(() => values(bad))
+  for (const items of [[], [{ row: { name: 'A' } }, { row: { name: 'B' } }]])
+    assert.throws(() => trialPlan(consumer, link, {}, () => ({ items })), /한 건/)
+  assert.equal(joinIssue(arg, join, [{ ...ref, fields: op.fields }]), '')
+  assert.ok(joinIssue(arg, join, []))
+  assert.ok(joinIssue(arg, { ...join, join: [ref] }))
+  assert.ok(joinIssue(arg, { ...join, join: [name, name] }))
+  assert.ok(joinIssue({ ...arg, type: 'integer' }, join))
+  assert.notEqual(
+    signature(link, () => ({ stamp: 1 })),
+    signature(link, () => ({ stamp: 2 })),
+  )
+  remapReferences(
+    d.nodes[dest],
+    (k) => k + '-copy',
+    (k) => k,
+  )
+  assert.equal(link.inputs.memo.join[1].job_id, id + '-copy')
+  assert.deepEqual(link.inputs.memo.join[0], { constant: '점검' })
 })

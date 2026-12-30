@@ -457,8 +457,8 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
     0 0 0 5px #446aff10;
 }
 .task114 > header {
-  min-height: 40px;
-  padding: 4px 14px;
+  min-height: 36px;
+  padding: 2px 14px;
   background: color-mix(in srgb, var(--bg114), var(--surface114));
   border-bottom: 1px solid var(--edge114);
   flex-wrap: wrap;
@@ -505,7 +505,7 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
 }
 .request114,
 .result114 {
-  padding: 5px 13px 10px;
+  padding: 3px 12px 8px;
   min-width: 0;
 }
 .result114 {
@@ -545,7 +545,7 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
 .wb76 button.input114,
 .output114 {
   border: 1px solid var(--edge114);
-  padding: 5px 7px;
+  padding: 3px 7px;
   border-radius: 8px;
   min-width: 0;
 }
@@ -623,6 +623,15 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
 .output114.ready114 {
   background: var(--mint114);
   border-color: #73cdb6;
+}
+.wb76 .output114 .line114 > svg {
+  flex-shrink: 0;
+}
+.wb76 .output114 .item114 small {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .wb76 .output114 .grip114 {
   width: 10px;

@@ -198,7 +198,11 @@ function buildProcedure(def, contracts) {
         const inputs = call.api.inputs.flatMap((input) =>
           input.kind === 'files'
             ? input.files.map((ref) => ({ ...ref, name: input.name, kind: 'result', file: true }))
-            : [input],
+            : input.kind === 'join'
+              ? input.join
+                  .filter((r) => r.job_id)
+                  .map((ref) => ({ ...ref, name: input.name, kind: 'result' }))
+              : [input],
         )
         for (const input of inputs) {
           if (input.kind !== 'result' || (input.job_id !== job.id && !job.deps.includes(input.job_id)))

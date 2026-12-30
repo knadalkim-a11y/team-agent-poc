@@ -15,6 +15,8 @@ import {
   usedBy,
   pin,
   inputRefs,
+  duplicateFiles,
+  fileRefKey,
 } from '../connections/plan.js'
 
 export function appendCard(d, { stage = false, ref } = {}) {
@@ -58,12 +60,7 @@ export const portRef = (step, call, field) => ({
 })
 export const isFile = (f) => f?.type === 'file' || f?.file99
 export const sameRef = (a, b) =>
-  a?.label === b?.label &&
-  a?.constant === b?.constant &&
-  a?.job_id === b?.job_id &&
-  a?.connection_id === b?.connection_id &&
-  a?.field === b?.field &&
-  JSON.stringify(a?.selection) === JSON.stringify(b?.selection)
+  a?.label === b?.label && a?.constant === b?.constant && fileRefKey(a || {}) === fileRefKey(b || {})
 export function fieldFor(p, r) {
   if (r.label) return { label: r.label, type: 'string' }
   const c = p.byId.get(r.job_id)?.calls.find((c) => c.l.id === r.connection_id)
@@ -93,7 +90,14 @@ export function accepts(p, op, param, ref) {
   if (param.in === 'file') return op.fileMode99 ? !!f.file99 : f.type === 'file' && !f.file99
   return !!compatibleFields({ fields: [f] }, param).length && !isFile(f)
 }
-export function bindRefs(p, step, op, param, refs) {
+export function bindRefs(
+  p,
+  step,
+  op,
+  param,
+  refs,
+  link = step.calls.find((c) => c.op?.id === op.id && c.op.version === op.version)?.l,
+) {
   if (refs.length === 1 && refs[0].label && accepts(p, op, param, refs[0]))
     return { constant: typed(refs[0].constant, param.type) }
   if (
@@ -101,14 +105,17 @@ export function bindRefs(p, step, op, param, refs) {
     !refs.every((ref) => p.byId.get(ref.job_id)?.index < step.index && accepts(p, op, param, ref))
   )
     throw Error('앞 작업에서 형식이 맞는 산출물을 선택하세요.')
-  if (param.in === 'file' && !op.fileMode99) return { files: refs }
+  if (param.in === 'file' && !op.fileMode99) {
+    if (duplicateFiles(refs)) throw Error('같은 파일을 두 번 연결할 수 없습니다.')
+    return { files: refs }
+  }
   const ref = refs[0]
   const binding = join(ref, fieldFor(p, ref), param)
   // Files belong to one request. Scalar inputs must resolve to exactly one
   // row, while an array may still gather several rows into that request.
   if (
     binding.result.mode === 'each' &&
-    (op.inputs.some((t) => t.in === 'file') || op.file_outputs?.length)
+    (op.inputs.some((t) => t.in === 'file') || (link || op).file_outputs?.length)
   ) {
     binding.result.mode = 'one'
   }
@@ -166,7 +173,7 @@ export function connectCard(d, p, step, op, mappings = {}) {
     if (refs?.length) {
       if ((param.in !== 'file' && refs.length > 1) || refs.length > 3)
         throw Error('요청 항목에 연결한 결과 개수를 확인하세요.')
-      link.inputs[param.name] = bindRefs(p, step, op, param, refs)
+      link.inputs[param.name] = bindRefs(p, step, op, param, refs, link)
       removeUsed(node, refs)
     }
   }

@@ -452,3 +452,62 @@ test('111 · 합류하는 다른 경로에 자동으로 넘어가는 항목을 �
   p.byId.set('other', other)
   assert.equal(links().recipient, null)
 })
+
+test('114 · JSON file requests show Base64 placeholders in the actual JSON slots', () => {
+  const slot = { name: null, contentType: null, content: null }
+  const json = JSON.stringify({ sheets: [slot, slot], note: null })
+  const op = {
+    method: 'POST',
+    url: 'https://example.test/report',
+    inputs: [
+      { in: 'file', name: 'sheets', type: 'array' },
+      { in: 'body', name: 'description', type: 'string' },
+    ],
+    request_settings: {
+      json,
+      bindings: [{ input: 'description', path: ['note'] }],
+      json_files: [0, 1].map((i) => ({
+        path: ['sheets', i, 'content'],
+        name_path: ['sheets', i, 'name'],
+        type_path: ['sheets', i, 'contentType'],
+      })),
+      file_parts: ['a', 'b'].map((name) => ({ name, content_type: 'text/csv' })),
+      extra: [{ key: 'X-Token', value: 'not-for-display' }],
+    },
+  }
+  const files = ['점검.csv', '분석.csv'].map((name) => ({ name, content: 'AAH/', size: 3 }))
+  const view = requestView(op, { sheets: files, description: '점검 · EQ-0152' })
+  assert.equal(view.headers['Content-Type'], 'application/json')
+  assert.equal(view.json_part, undefined)
+  assert.deepEqual(view.body, {
+    note: '점검 · EQ-0152',
+    sheets: files.map(({ name }) => ({
+      name,
+      contentType: 'text/csv',
+      content: '[Base64 · ' + name + ']',
+    })),
+  })
+  assert.doesNotMatch(JSON.stringify(view), /AAH|not-for-display/)
+  assert.equal(op.request_settings.json, json)
+  assert.equal(requestView(op, {}).body.sheets[0].content, '[파일 내용 생략]')
+  const secret = requestView(op, {
+    sheets: [{ name: 'Bearer secret.csv' }],
+    description: 'Bearer secret',
+  })
+  assert.doesNotMatch(JSON.stringify(secret), /secret/)
+  assert.equal(secret.body, '[요청 본문 생략]')
+})
+test('114 · JSON root file is displayed as a single redacted value', () => {
+  const op = {
+    method: 'POST',
+    url: 'https://example.test/report',
+    inputs: [{ in: 'file', name: 'file' }],
+    request_settings: { json: 'null', json_files: [{ path: [] }], file_parts: [{ name: 'doc' }] },
+  }
+  const view = requestView(op, {
+    file: { file: { name: '점검.pdf', size: 9 }, content: 'not-for-display' },
+  })
+  assert.equal(view.headers['Content-Type'], 'application/json')
+  assert.equal(view.body, '[Base64 · 점검.pdf]')
+  assert.doesNotMatch(JSON.stringify(view), /not-for-display/)
+})

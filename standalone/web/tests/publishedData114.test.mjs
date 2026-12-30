@@ -94,3 +94,39 @@ test('파일 선택과 순서가 표시되며 원본 조회 권한이 사라지�
   ioCalls[0].open = false
   assert.doesNotMatch(source(), /B.pdf|점검 보고서/)
 })
+test('조합에 사용한 공개 필드만 연결하고 직접 입력 원문은 노출하지 않는다', () => {
+  const name = { key: 'name', path: 'name', label: '설비명', type: 'string' }
+  const text = { ...op, fields: [name] }
+  const dest = { ...target, inputs: [{ name: 'memo', type: 'string', in: 'query' }] }
+  const source = { ...ref, field: 'name' }
+  const published = structuredClone(workflow)
+  const [a, b] = published.stages[0].jobs
+  a.connections[0].outputs = ['name']
+  b.connections[0].inputs = [
+    { name: 'memo', kind: 'join', join: [{ kind: 'constant' }, source], separator: ' · ' },
+  ]
+  const flows = (apis) =>
+    indexGraph({ apis, workflows: [published], runs: [], services: [], versions: [] }).workflows[0].flows
+  assert.equal(flows([text, dest])[0].origin.path, 'name')
+  assert.equal(flows([dest]).length, 0)
+  const steps = [
+    { key: 'one', no: '1.1', calls: [{ op: text, l: { ...first, id: 'first' } }] },
+    { key: 'two', no: '1.2', calls: [{ op: dest, l: { ...second, id: 'second' } }] },
+  ]
+  const ioCalls = [
+    { jobKey: 'one', api: 'first', outputs: [name], inputs: [], open: true },
+    {
+      jobKey: 'two',
+      api: 'second',
+      outputs: [],
+      inputs: [{ key: 'memo', raw99: { join: [{ constant: '내용' }, source] } }],
+      open: true,
+    },
+  ]
+  const read = () =>
+    publishedData114({ p: { steps, byId: new Map(steps.map((s) => [s.key, s])) }, ioCalls }).get('two')
+      .calls[0].params[0].source
+  assert.equal(read(), '조합 · 직접 입력 + 1.1 설비명')
+  ioCalls[0].open = false
+  assert.doesNotMatch(read(), /내용|설비명/)
+})

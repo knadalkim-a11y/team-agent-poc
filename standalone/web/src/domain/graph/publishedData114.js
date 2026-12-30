@@ -51,13 +51,17 @@ export function publishedData114(unit) {
       const inputs = new Map(call.inputs.map((arg) => [arg.key, arg]))
       call.params = (call.op?.inputs || []).map((f) => {
         const input = inputs.get(f.name)
-        const refs = input?.raw99?.files || (input?.ref ? [input.ref] : [])
+        const parts = input?.raw99?.join
+        const refs =
+          parts?.filter((r) => r.job_id) || input?.raw99?.files || (input?.ref ? [input.ref] : [])
         const label = input?.label || f.label || f.name
-        const source = refs.length
-          ? refs.map((r) => sourceLabel(index, r)).join(' + ')
-          : input?.attachment99
-            ? '직접 첨부'
-            : input?.value || input?.hint || '선택 안 함'
+        const source = parts
+          ? '조합 · ' + parts.map((r) => (r.job_id ? sourceLabel(index, r) : '직접 입력')).join(' + ')
+          : refs.length
+            ? refs.map((r) => sourceLabel(index, r)).join(' + ')
+            : input?.attachment99
+              ? '직접 첨부'
+              : input?.value || input?.hint || '선택 안 함'
         return { label, key: f.name, required: f.required, file: f.in === 'file', source, refs }
       })
     }

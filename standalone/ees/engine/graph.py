@@ -118,10 +118,15 @@ class _Graph:
                     kind="input",
                     label="엑셀·CSV · " + (field.get("name") or field.get("label") or arg.get("label") or name),
                 )
-            elif "files" in source:
-                # The public map explains provenance, never a file name or original.
+            elif "files" in source or "join" in source:
+                # Show only authorized provenance, never literals, filenames or file contents.
+                kind = "files" if "files" in source else "join"
+                outputs = "file_outputs" if kind == "files" else "outputs"
                 refs = []
-                for ref in source["files"]:
+                for ref in source[kind]:
+                    if "constant" in ref:
+                        refs.append({"kind": "constant"})
+                        continue
                     prior = nodes.get(ref["job_id"]) if ref["job_id"] in deps else None
                     link = next(
                         (
@@ -131,13 +136,15 @@ class _Graph:
                         ),
                         None,
                     )
-                    if not link or ref["field"] not in link.get("file_outputs", []):
+                    if not link or ref["field"] not in link.get(outputs, []):
                         break
                     if not self._api(dict(prior, api_binding=link)):
                         break
                     refs.append(_pick(ref, "job_id", "connection_id", "field"))
                 else:
-                    item.update(kind="files", files=refs)
+                    item.update(kind=kind, **{kind: refs})
+                    if kind == "join":
+                        item["separator"] = source["separator"]
             elif "result" in source:
                 result = source["result"]
                 prior = nodes.get(result["job_id"]) if result["job_id"] in deps else None
@@ -356,8 +363,12 @@ class _Graph:
                     continue
                 origins = []
                 for field in call.get("inputs", []):
-                    if field.get("kind") == "files":
-                        origins.extend((dict(ref, name=field["name"]), i) for i, ref in enumerate(field["files"]))
+                    if field.get("kind") in ("files", "join"):
+                        origins.extend(
+                            (dict(ref, name=field["name"]), i)
+                            for i, ref in enumerate(field[field["kind"]])
+                            if "job_id" in ref
+                        )
                     elif field.get("kind") == "result":
                         origins.append((field, None))
                 for field, index in origins:

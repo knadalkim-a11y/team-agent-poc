@@ -437,13 +437,14 @@ def validate(definition, ids, complete):
             for src in link["inputs"].values()
             if "result" in src and src["result"]["job_id"] != key
         }
-        file_sources = {
+        required_sources = {
             ref["job_id"]
             for link in job.get("api_connections", [])
             for src in link["inputs"].values()
-            for ref in src.get("files", [])
+            for ref in src.get("files", src.get("join", []))
+            if "job_id" in ref
         }
-        refs.update(file_sources)
+        refs.update(required_sources)
         for origin in refs:
             _check(
                 not nodes.get(origin, {}).get("local_result")
@@ -451,7 +452,7 @@ def validate(definition, ids, complete):
                 f"{job['name']} · 앞 작업에서만 확인하는 결과입니다. 별도 입력으로 변경하세요.",
             )
         if complete and routed and key in data:
-            required = set(file_sources)
+            required = set(required_sources)
             for link in job.get("api_connections", []):
                 for src in link["inputs"].values():
                     ref = src.get("result")
@@ -903,6 +904,12 @@ def scope_draft(service, db, groups, definition, scope, conditions, *, unit=None
             groups_of_rows = {}
             op = service.api_catalog.resolve(db, link["operation_id"], link["version"], groups=groups)
             for name, source in link["inputs"].items():
+                if "join" in source:
+                    _check(
+                        all(not single and ref["job_id"] in inside for ref in source["join"] if "job_id" in ref),
+                        "텍스트로 합칠 결과를 받는 앞 작업을 포함하여 실행하세요.",
+                    )
+                    continue
                 if "files" in source:
                     _check(
                         not single and all(ref["job_id"] in inside for ref in source["files"]),

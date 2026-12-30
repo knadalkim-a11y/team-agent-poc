@@ -261,8 +261,9 @@ def _uses_in(definition, api_id, state, row, *, selected=None, include_sources=F
             for other in nodes.values():
                 for target in other.get("api_connections") or [other.get("api_binding") or {}]:
                     for name, source in target.get("inputs", {}).items():
-                        ref = source.get("result", {})
-                        if ref.get("job_id") == node["id"] and ref.get("connection_id") == b.get("id"):
+                        for ref in source.get("join", [source.get("result", {})]):
+                            if ref.get("job_id") != node["id"] or ref.get("connection_id") != b.get("id"):
+                                continue
                             deps.append(
                                 {
                                     "job_id": other["id"],

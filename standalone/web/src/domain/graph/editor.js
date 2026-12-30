@@ -4,7 +4,7 @@ import { deliveryCoverage } from './routing.js'
 import { meaningError } from '../outcomes.js'
 // A view of the GSOP. Only stable job, connection and field IDs cross the editor boundary.
 import { newId } from './actions.js'
-import { makeKey, linksOf, labelOf } from '../connections/plan.js'
+import { makeKey, linksOf, inputRefs, labelOf } from '../connections/plan.js'
 import { policy, stepsOut, jobOf, writePolicy, following } from './routing.js'
 
 export const stageTitle = (s) => s.title || '단계 이름 입력'
@@ -217,6 +217,17 @@ function checkInputs(p, s, known, warnings) {
           message: s.no + '에 도착하는 일부 경로에서는 앞 작업의 파일을 얻을 수 없습니다.',
         })
     }
+    if (a.src.join) {
+      for (const ref of inputRefs(a.src)) {
+        sources.add(ref.job_id)
+        if (!receivesResult100(p, known, ref))
+          warnings.push({
+            id: s.key,
+            link: a.link.id,
+            message: s.no + '에 도착하는 일부 경로에서는 ' + a.label + '에 합칠 값을 얻을 수 없습니다.',
+          })
+      }
+    }
     const ref = a.src.result
     const source =
       ref &&
@@ -336,8 +347,7 @@ export function remapReferences(n, nodeId, fieldId) {
     for (const src of Object.values(l.inputs)) {
       if (src.input) src.input = fieldId(src.input)
       if (src.table) src.table.input = fieldId(src.table.input)
-      if (src.result) src.result.job_id = nodeId(src.result.job_id)
-      for (const ref of src.files || []) ref.job_id = nodeId(ref.job_id)
+      for (const ref of inputRefs(src)) ref.job_id = nodeId(ref.job_id)
       if (src.shared) src.shared.job_id = nodeId(src.shared.job_id)
       if (src.result?.fallback98) {
         src.result.fallback98.input = fieldId(src.result.fallback98.input)

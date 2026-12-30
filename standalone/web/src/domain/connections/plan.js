@@ -13,7 +13,18 @@ export const linksOf = (node) => node?.api_connections || []
 export const pin = (catalog, link) =>
   catalog.find((a) => a.id === link.operation_id && a.version === link.version)
 export const makeKey = (job, id) => JSON.stringify([job, id])
-export const inputRefs = (src) => src?.files || (src?.result ? [src.result] : [])
+export const valueRefs = (src) =>
+  Array.isArray(src?.join) ? src.join.filter((part) => part?.job_id) : src?.result ? [src.result] : []
+export const inputRefs = (src) => src?.files || valueRefs(src)
+export const fileRefKey = ({ job_id, connection_id, field, selection }) =>
+  JSON.stringify([
+    job_id,
+    connection_id,
+    field,
+    selection?.by,
+    selection?.by === 'name' ? selection.name : selection?.index,
+  ])
+export const duplicateFiles = (refs) => new Set(refs.map(fileRefKey)).size !== refs.length
 export const external = (node) =>
   linksOf(node).flatMap((c) =>
     Object.values(c.inputs).flatMap((v) => inputRefs(v).filter((r) => r.job_id !== node.id)),
@@ -190,6 +201,51 @@ export function connectionRows(steps, catalog) {
 }
 export const sourceFor = (sources, ref) =>
   sources.find((s) => s.job_id === ref?.job_id && s.connection_id === ref.connection_id)
+export const joinSeparators = [' · ', ', ', ' ', '\n', '']
+export const canJoinField = (f) =>
+  !f?.file99 && ['string', 'number', 'integer', 'boolean'].includes(f?.type)
+
+// A join always supplies one string. Repeating and batching belong only to
+// ordinary result references, even when the other inputs of this call repeat.
+export function joinIssue(p, src, sources) {
+  const hint = labelOf(p)
+  if (p?.type !== 'string' || p.in === 'file') return '문자열 입력에만 텍스트를 합칠 수 있습니다.'
+  if (!Array.isArray(src.join) || !src.join.length || src.join.length > 8)
+    return hint + '에 합칠 값을 1~8개 선택하세요.'
+  if (Object.keys(src).length !== 2 || !joinSeparators.includes(src.separator))
+    return hint + '의 텍스트 조합과 구분자를 확인하세요.'
+  const seen = new Set()
+  for (const part of src.join) {
+    if (!part || typeof part !== 'object') return hint + '에 합칠 값을 확인하세요.'
+    let key
+    if (Object.hasOwn(part, 'constant')) {
+      if (
+        Object.keys(part).length !== 1 ||
+        !match(part.constant, 'string') ||
+        Array.from(part.constant).length > 1000
+      )
+        return hint + '에 직접 입력한 텍스트를 확인하세요. 1~1,000자까지 입력할 수 있습니다.'
+      key = JSON.stringify(part.constant)
+    } else {
+      const ref = [part.job_id, part.connection_id, part.field]
+      if (
+        Object.keys(part).length !== 3 ||
+        !ref.every((v) => match(v, 'string')) ||
+        part.field.startsWith('@file/')
+      )
+        return hint + '에 합칠 앞 작업의 결과를 다시 선택하세요.'
+      if (sources) {
+        const field = sourceFor(sources, part)?.fields.find((f) => f.path === part.field)
+        if (!canJoinField(field))
+          return hint + '에 합칠 앞 작업의 문자, 숫자 또는 참·거짓 값을 선택하세요.'
+      }
+      key = JSON.stringify(ref)
+    }
+    if (seen.has(key)) return hint + '에 같은 값을 두 번 연결할 수 없습니다.'
+    seen.add(key)
+  }
+  return ''
+}
 export function compatibleFields(s, target) {
   return (s?.fields || []).filter((f) =>
     target.in === 'file'
@@ -287,9 +343,15 @@ export function validateLink(link, op, sources) {
     if (!source && !p.required) continue
     const hint = labelOf(p)
     if (!source) return hint + ' 값을 설정하세요.'
+    if (Object.hasOwn(source, 'join')) {
+      const error = joinIssue(p, source, sources || [])
+      if (error) return error
+      continue
+    }
     if (source.files) {
       if (p.in !== 'file' || op.fileMode99 || !source.files.length || source.files.length > 3)
         return hint + '의 파일 연결을 확인하세요.'
+      if (duplicateFiles(source.files)) return hint + '에 같은 파일을 두 번 연결할 수 없습니다.'
       for (const ref of source.files) {
         const file = sourceFor(sources, ref)?.files?.find((f) => f.path === ref.field)
         if (!file || (ref.selection && !file.array) || (ref.selection?.by === 'name' && !file.has_name))
@@ -361,6 +423,18 @@ export function connectionSummary(link, op, sources) {
   const inputs = op.inputs.flatMap((p) => {
     const src = link.inputs[p.name]
     if (!src) return []
+    if (Array.isArray(src.join)) {
+      const names = src.join.map((r) => {
+        if (!r?.job_id) return '직접 입력'
+        const s = sourceFor(sources, r)
+        return (
+          (s?.no || '?') +
+          ' 작업 · ' +
+          (labelOf(s?.fields.find((f) => f.path === r.field)) || '결과 다시 선택')
+        )
+      })
+      return [labelOf(p) + ' 텍스트 조합 · ' + names.join(' + ')]
+    }
     if (src.result) {
       const s = sourceFor(sources, src.result),
         field = s?.fields.find((f) => f.path === src.result.field)
