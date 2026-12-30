@@ -170,6 +170,27 @@ body {
 .profileMenu strong {
   font-size: 16px;
 }
+.profileMenu .deployment {
+  margin-top: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.deployment > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-block: 3px;
+}
+.deployment dt {
+  color: var(--muted);
+}
+.deployment dd {
+  margin: 0;
+  font-weight: 550;
+  user-select: text;
+}
 .profileActions {
   margin-top: 16px;
   padding-top: 8px;

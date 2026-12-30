@@ -43,6 +43,13 @@ def read(path):
     return value
 
 
+def read_release(path):
+    # Activation time describes this installation, never the identity of a release.
+    receipt = read(path)
+    receipt.pop("deployed_at", None)
+    return receipt
+
+
 def check_team(address, config):
     """Validate saved and newly selected endpoints against the signed operator config."""
     if not isinstance(address, dict):
@@ -125,7 +132,7 @@ class Workflow:
     def current(self):
         if not os.path.lexists(self.active):
             return None
-        receipt = read(self.active)
+        receipt = read_release(self.active)
         self.release(receipt)
         if "team" in receipt:
             check_team(receipt["team"], self.config)
@@ -374,17 +381,30 @@ class Workflow:
         finally:
             self.stage = stage
 
+    def _write_active(self, target):
+        active = dict(target, deployed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        try:
+            manager.write_json(self.active, active)
+        except PermissionError as exc:
+            # Windows may temporarily deny replacement while a health probe reads active.json.
+            if getattr(exc, "winerror", None) not in {5, 32, 33}:
+                raise
+            time.sleep(.05)
+            manager.write_json(self.active, active)
+
     def publish(self, target, previous):
         # A failed launch must not replace the operator's last working rollback point.
         self.stage = "workflow_activate"
-        if not previous or previous == target:
-            manager.write_json(self.active, target)
+        if previous == target:
+            return  # Restart or repair of the same installation, including pre-timestamp releases.
+        if not previous:
+            self._write_active(target)
             return
         prior = self.root / "previous.json"
         saved = read(prior) if os.path.lexists(prior) else None
         manager.write_json(prior, previous)
         try:
-            manager.write_json(self.active, target)
+            self._write_active(target)
         except BaseException:
             if saved is None:
                 prior.unlink(missing_ok=True)
@@ -618,7 +638,7 @@ class Workflow:
                 raise Error("workflow_not_installed")
             self.apply(current)
         elif action == "restore":
-            previous = read(self.root / "previous.json")
+            previous = read_release(self.root / "previous.json")
             if previous.get("team") != (self.current() or {}).get("team"):
                 raise Error("workflow_restore_address_changed")
             self.apply(previous)

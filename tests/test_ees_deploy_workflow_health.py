@@ -2,7 +2,6 @@
 import http.client
 import io
 import os
-from pathlib import Path
 import socket
 import struct
 import subprocess
@@ -10,9 +9,11 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import Mock, patch
+from pathlib import Path
+from unittest.mock import patch
 
 from scripts import ees_workflow_control as control
+from scripts import ees_workflow_launch as launcher
 from tests.test_ees_deploy_workflow import HEAD, OLDER, outer
 
 health = control.health
@@ -145,6 +146,70 @@ class UpdateTests(unittest.TestCase):
         self.mock(self.server, "check_snapshot")
         return self.server.run("upgrade", self.config, None, handover=handover, latest_verified=True)
 
+    def deployment_time(self, receipt):
+        return launcher.deployment_time(self.server.active, receipt["commit"], receipt["inventory"])
+
+    def test_active_file_replacement_retries_a_windows_reader_once(self):
+        replace = os.replace
+        for winerror, failures, expected in ((32, 2, 2), (None, 1, 1), (5, 1, 2)):
+            attempts = []
+
+            def overlap(source, dest, *, attempts=attempts, failures=failures, winerror=winerror):
+                if dest == self.server.active:
+                    attempts.append(dest)
+                    if len(attempts) <= failures:
+                        issue = PermissionError()
+                        issue.winerror = winerror
+                        raise issue
+                replace(source, dest)
+
+            with self.subTest(winerror=winerror), patch.object(os, "replace", side_effect=overlap):
+                if failures == expected:
+                    with self.assertRaises(PermissionError):
+                        self.server.publish(self.new, self.old)
+                    self.assertEqual(self.server.current(), self.old)
+                    self.assertEqual(control.read(self.earlier), {"sentinel": True})
+                else:
+                    self.server.publish(self.new, self.old)
+                    self.assertEqual(self.server.current(), self.new)
+                    self.assertEqual(control.read(self.earlier), self.old)
+                self.assertEqual(len(attempts), expected)
+
+    def test_deployment_time_follows_publication_and_explicit_restore(self):
+        self.server.active.unlink()
+        self.assertIsNone(self.deployment_time(self.old))
+        with patch.object(control.time, "gmtime", return_value=time.gmtime(1640995200)):
+            self.server.publish(self.old, None)
+        self.assertEqual(self.deployment_time(self.old), "2022-01-01T00:00:00Z")
+        self.assertEqual(self.server.current(), self.old)
+        self.assertIsNone(self.deployment_time(self.new))
+        self.probe.side_effect = None
+        self.probe.return_value = None
+        with patch.object(control.time, "gmtime", return_value=time.gmtime(1640995201)):
+            self.latest(self.new)
+        self.assertEqual(self.deployment_time(self.new), "2022-01-01T00:00:01Z")
+        self.assertIsNone(self.deployment_time(self.old))
+        self.assertEqual(control.read(self.earlier), self.old)
+        self.running = self.live
+        with patch.object(control.time, "gmtime", return_value=time.gmtime(1640995202)):
+            self.server.run("restore", self.config, None)
+        self.assertEqual(self.deployment_time(self.old), "2022-01-01T00:00:02Z")
+        self.assertEqual(control.read(self.earlier), self.new)
+
+    def test_optional_deployment_time_requires_valid_utc_and_matching_release(self):
+        self.server.publish(self.old, self.old)
+        self.assertIsNone(self.deployment_time(self.old))  # Pre-timestamp installation.
+        for invalid in (None, 17, "2025-02-29T00:00:00Z", "2025-01-01T00:00:00+00:00",
+                        "2025-01-01T00:00:00Z\r\n"):
+            self.write_active(dict(self.old, deployed_at=invalid))
+            self.assertIsNone(self.deployment_time(self.old))
+            self.assertEqual(self.server.current(), self.old)
+        self.write_active(dict(self.old, deployed_at="2024-02-29T00:00:00Z"))
+        self.assertIsNone(self.deployment_time(dict(self.old, commit=HEAD)))
+        self.assertIsNone(self.deployment_time(dict(self.old, inventory="0" * 64)))
+        self.server.active.write_bytes(b"{")
+        self.assertIsNone(self.deployment_time(self.old))
+
     def test_script_reuses_saved_team_without_native_handover(self):
         self.probe.side_effect = None
         self.probe.return_value = None
@@ -214,8 +279,10 @@ class UpdateTests(unittest.TestCase):
         self.terminate.assert_not_called()
 
     def test_unavailable_same_release_restarts_without_losing_previous(self):
+        self.write_active(dict(self.old, deployed_at="2024-02-29T00:00:00Z"))
         self.probe.side_effect = lambda r, *a: REFUSED if r is self.running else None
         self.assertTrue(self.latest(self.old)["changed"])
+        self.assertEqual(self.deployment_time(self.old), "2024-02-29T00:00:00Z")
         self.assertEqual(self.steps, ["verify", "stop", "backup", "start"])
         self.assertEqual(control.read(self.earlier), {"sentinel": True})
         self.assertIsNone(self.server.run("status", self.config, None).get("restart"))
@@ -292,6 +359,7 @@ class UpdateTests(unittest.TestCase):
         self.stop.assert_not_called()
 
     def test_failed_backup_or_new_start_returns_to_old_release(self):
+        self.write_active(dict(self.old, deployed_at="2024-02-29T00:00:00Z"))
         for operation in ("backup", "start"):
             with self.subTest(operation=operation):
                 self.live = self.running
@@ -306,6 +374,7 @@ class UpdateTests(unittest.TestCase):
                 self.start.assert_called_with(self.old)
                 self.assertEqual(self.server.current(), self.old)
                 self.assertEqual(self.server.recovery, "workflow")
+                self.assertEqual(self.deployment_time(self.old), "2024-02-29T00:00:00Z")
                 self.assertEqual(control.read(self.earlier), {"sentinel": True})
 
     def test_status_summary_redacts_addresses_and_distinguishes_cause(self):

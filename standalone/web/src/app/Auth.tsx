@@ -344,11 +344,13 @@ export function Login({
 
 export function Profile({
   session,
+  deployment,
   ready,
   logout,
   settings,
 }: {
   session: Session
+  deployment: string[][]
   ready: (value: Session) => void
   logout: () => void
   settings: () => void
@@ -359,6 +361,14 @@ export function Profile({
     <div className="profileMenu">
       <strong>{session.user.name}</strong>
       <p className="muted">{session.user.email}</p>
+      <dl className="deployment" aria-label="배포 정보">
+        {deployment.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="profileActions">
         {session.user.role === 'admin' && (
           <button className="jump" onClick={settings}>

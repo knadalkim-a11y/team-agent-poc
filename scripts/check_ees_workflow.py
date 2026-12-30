@@ -40,11 +40,18 @@ def browse(server, commit, email, password):
         release = server.release(server.current())
         require(response.status == 200 and response.getheader("x-ees-workflow") == commit)
         require(html == (release / "app/web/dist/index.html").read_bytes() and b"/assets/" in html)
+        require(response.getheader("x-ees-deployed-at") is None)
+        conn.request("GET", "/api/health")
+        response = conn.getresponse()
+        require(response.status == 200 and json.loads(response.read()) == {"ok": True})
+        deployed_at = json.loads(server.active.read_bytes())["deployed_at"]
+        require(deployed_at and response.getheader("x-ees-deployed-at") == deployed_at)
         conn.request("POST", "/api/login", json.dumps(dict(email=email, password=password)),
                      headers={"Content-Type": "application/json", "X-EES-Request": "workspace"})
         response = conn.getresponse()
         body = json.loads(response.read())
         require(response.status == 200 and body["user"]["role"] == "admin" and body.get("csrf"))
+        return deployed_at
     finally:
         conn.close()
 
@@ -380,7 +387,7 @@ def check(folder, sha, *, team=False):
         try:
             require(server.apply(receipt, test_input=f"{email}\n{password}\n".encode()))
             first = server.inspect()
-            browse(server, sha, email, password)
+            deployed_at = browse(server, sha, email, password)
             require(not server.apply(receipt) and first == server.inspect())
             check_token_post(server, email, password)
             if sys.platform == "win32":
@@ -388,7 +395,7 @@ def check(folder, sha, *, team=False):
             server.stop()
             require(not server.inspect())
             require(server.run("start", {}, None)["running"])
-            browse(server, sha, email, password)
+            require(browse(server, sha, email, password) == deployed_at)
             if team:
                 check_handover(server, receipt, email, password)
                 fixed_root = root / "registered"

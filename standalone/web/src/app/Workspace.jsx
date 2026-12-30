@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './SystemPicker.jsx'
 import { scopedGraph, selectedSystems } from '../domain/graph/systems.js'
 import { useNavigation } from './navigation.jsx'
-import { watchVersion } from './version.js'
+import { versionInfo, watchVersion } from './version.js'
 import { useScreen } from './useScreen'
 import { destination, home, hrefFor } from './routes.js'
 import logo from '../logo.svg'
@@ -107,7 +107,7 @@ function WorkspaceLinks({ editor, api, returnToDraft }) {
 }
 
 function Side({ isDrawer, hide, help }) {
-  const { active, data, go, pins, recent, panel, guide, tools, user } = useWork()
+  const { active, data, go, pins, recent, panel, guide, tools, user, accountTitle } = useWork()
   const roleName =
     user.role === 'admin' ? '관리자' : data?.managed_systems.length ? '절차 관리자' : '업무 사용자'
   const visited = recent.map((id) => data?.byId.get(id)).filter(Boolean)
@@ -221,7 +221,13 @@ function Side({ isDrawer, hide, help }) {
           관리 설정
         </button>
       )}
-      <button className="profile" title="내 계정" aria-haspopup="dialog" onClick={() => panel('account')}>
+      <button
+        className="profile"
+        title={accountTitle}
+        aria-label="내 계정"
+        aria-haspopup="dialog"
+        onClick={() => panel('account')}
+      >
         <span aria-hidden="true">{user.name.slice(0, 1)}</span>
         <div>
           <strong>
@@ -328,6 +334,7 @@ const systemOf = (data, initial) =>
   data.managed_systems.includes(initial.system) ? initial.system : data.managed_systems[0]
 function Header({ children, tabs, title, onRefresh, procedureTitle, surface }) {
   const {
+    accountTitle,
     active,
     depth,
     showNav,
@@ -384,7 +391,12 @@ function Header({ children, tabs, title, onRefresh, procedureTitle, surface }) {
         </Icon>
       )}
       {!showNav && !action && !procedureTitle && (
-        <Icon label="내 계정" className="topAccount" onClick={() => panel('account')}>
+        <Icon
+          label="내 계정"
+          title={accountTitle}
+          className="topAccount"
+          onClick={() => panel('account')}
+        >
           <UserRound size={17} />
         </Icon>
       )}
@@ -392,14 +404,34 @@ function Header({ children, tabs, title, onRefresh, procedureTitle, surface }) {
   )
 }
 
-function VersionNotice({ nav }) {
-  const [version, setVersion] = useState('')
+function useVersion() {
+  const [build] = useState(() => document.head.querySelector('meta[name="ees-workflow-sha"]')?.content)
+  const [info, setInfo] = useState(() => versionInfo(build))
+  useEffect(
+    () =>
+      watchVersion(build, (next) => {
+        setInfo((prev) =>
+          prev.loaded === next.loaded &&
+          prev.update === next.update &&
+          prev.deployedAt === next.deployedAt
+            ? prev
+            : next,
+        )
+      }),
+    [build],
+  )
+  const { loaded, update, deployedAt } = info
+  const rows = [
+    [update ? '화면 버전' : '현재 버전', loaded.slice(0, 12) || '확인 불가'],
+    ...(update ? [['서버 버전', update.slice(0, 12)]] : []),
+    [update ? '서버 배포 시각' : '배포 시각', deployedAt || '기록 없음'],
+  ]
+  return { update, rows, accountTitle: ['내 계정', ...rows.map((row) => row.join('  '))].join('\n') }
+}
+
+function VersionNotice({ nav, version }) {
   const [dismissed, dismiss] = useState('')
   const [warning, warn] = useState('')
-  useEffect(() => {
-    const build = document.head.querySelector('meta[name="ees-workflow-sha"]')?.content
-    return watchVersion(build, setVersion)
-  }, [])
   useEffect(() => {
     if (!warning) return
     const timer = setTimeout(() => warn(''), 5000)
@@ -429,6 +461,7 @@ function VersionNotice({ nav }) {
 }
 
 function App({ bridge, session, ready: onSession, logout, issue }) {
+  const { update, rows, accountTitle } = useVersion()
   useEffect(
     () => () => {
       clearContinuity()
@@ -694,6 +727,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         pins,
         recent,
         user: session.user,
+        accountTitle,
         togglePin,
         panel,
         Header,
@@ -735,7 +769,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             />
           )}
           <main inert={narrow && drawer} aria-busy={loading}>
-            <VersionNotice nav={nav} />
+            <VersionNotice nav={nav} version={update} />
             {(!showNav || narrow) && (
               <nav className="spaceStrip" aria-label="화면 바로가기">
                 <WorkspaceLinks editor={!!action} />
@@ -807,6 +841,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             <Modal title="내 계정" close={() => setOverlay('')} className="accountSheet">
               <Profile
                 session={session}
+                deployment={rows}
                 ready={onSession}
                 logout={logout}
                 settings={() => panel('admin')}
