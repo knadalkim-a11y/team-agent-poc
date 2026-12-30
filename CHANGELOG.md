@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 · 업무 절차 114-10
+
+[지정 목업](docs/mockups/ees-work/unified-20261216/README.md#workspace-cards-114)을 기준으로 작업 생성, 요청 연결과 개별 실행, 파일 배열 선택, 게시와 재편집을 연결했다. 기존 복수 API 절차를 보존하고 새 작업에는 API 하나만 허용한다. [사용법](standalone/README.md#cards-114) · [검증](evals/standalone-cards114.md)
+
 ## 2026-12-30 · 로컬 검사와 PR 검토
 
 브라우저 시험에서 공통 함수의 직접·간접 호출을 추적하고, 입력과 산출물이 일치하면 로컬 웹 빌드를 재사용한다. [같은 커밋의 검사와 리뷰 대조](docs/development-plan.md#parallel-review)를 추가했다. [변경 전후 비교](evals/current-development.md#focused-checks)

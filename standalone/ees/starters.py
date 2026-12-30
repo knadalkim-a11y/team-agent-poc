@@ -13,6 +13,7 @@ from . import training
 from .engine.api_catalog import normalize
 from .engine.authoring import WorkflowError, _hash, _now
 from .engine.definition import _dump, _public
+from .engine.workflow_commands import create_or_copy
 from .storage import SetupError
 
 # A non-login author for the fixed installation data. No account or grant is created.
@@ -494,7 +495,15 @@ def _publish(work, db, pack, procedures):
     ids = {}
     for key, procedure in procedures:
         procedure["name"] = procedure["nodes"]["root"]["name"] = _available(procedure["name"], names)
-        created = command("create_workflow", 0, system_id=procedure["system_id"], definition=procedure)
+        # Preserve the shipped v1 chains and their checkpoint IDs. Only the
+        # installer sees this flag. Browser commands, including copies, never do.
+        body = dict(
+            action="create_workflow", expected_revision=0, system_id=procedure["system_id"], definition=procedure
+        )
+        _public(body)
+        created = create_or_copy(
+            work, db, actor, set(), body, _now(), legacy_starter=key in {"alarms", "inspection", "shift", "sheet"}
+        )
         target = created["workflow_id"]
         rev = created["revision"]
         checked = command("validate_workflow", rev, workflow_id=target)

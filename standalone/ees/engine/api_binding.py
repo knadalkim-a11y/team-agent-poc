@@ -259,10 +259,19 @@ def _uses_in(definition, api_id, state, row, *, selected=None, include_sources=F
                 continue
             deps = []
             for other in nodes.values():
+                if selected is not None and other["id"] not in selected:
+                    continue
                 for target in other.get("api_connections") or [other.get("api_binding") or {}]:
                     for name, source in target.get("inputs", {}).items():
-                        ref = source.get("result", {})
-                        if ref.get("job_id") == node["id"] and ref.get("connection_id") == b.get("id"):
+                        refs = source.get("files", source.get("join", [source.get("result", {})]))
+                        seen = set()
+                        for ref in refs:
+                            if ref.get("job_id") != node["id"] or ref.get("connection_id") != b.get("id"):
+                                continue
+                            # Several file selectors can feed the same input from one port.
+                            if ref["field"] in seen:
+                                continue
+                            seen.add(ref["field"])
                             deps.append(
                                 {
                                     "job_id": other["id"],

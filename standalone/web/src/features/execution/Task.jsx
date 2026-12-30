@@ -5,6 +5,7 @@ import { JobProof } from '../../shared/dataflow/Outcome.jsx'
 import { unverified } from '../../domain/outcomes.js'
 import { ExecutionScope, DecisionHint, VerdictBadge, Timeline } from '../knowledge/Clarity.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
+import { approveFiles, cancelledSend, forwardedFiles } from '../../domain/execution/fileSend.js'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   Play,
@@ -1306,27 +1307,27 @@ export default function Task({
                       (!linked.length ||
                         sending.some((l) => Object.values(l.inputs).some((s) => s.input === f.id))),
                   )
-                  if (
-                    uploads.length &&
-                    !(await ask(
-                      '원본 파일을 API로 보낼까요?',
-                      uploads
-                        .map((f) => {
-                          const op = fileReceiver(f, connections)?.op
-                          const files = (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
-                          const destination = [op?.service, op?.name || node.name, op?.url]
-                            .filter(Boolean)
-                            .join(' · ')
-                          return files + ' → ' + destination
-                        })
-                        .join(' / ') + (trial ? ' · 연결된 API에 원본이 전송됩니다.' : ''),
-                      '원본 파일 전송',
-                    ))
-                  )
+                  const transfers = uploads.map((f) => {
+                    const op = fileReceiver(f, connections)?.op
+                    const files = (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
+                    const destination = [op?.service, op?.name || node.name, op?.url]
+                      .filter(Boolean)
+                      .join(' · ')
+                    return files + ' → ' + destination
+                  })
+                  try {
+                    transfers.push(...forwardedFiles(run, node, available, single?.id))
+                  } catch (err) {
+                    request.setError(err.message)
                     return
+                  }
+                  if (transfers.length && !(await approveFiles(ask, transfers, trial))) {
+                    request.setNotice(cancelledSend)
+                    return
+                  }
                   execute('execute_job', {
                     ...(single ? { connection_id: single.id } : {}),
-                    ...(uploads.length ? { confirm_file_send: true } : {}),
+                    ...(transfers.length ? { confirm_file_send: true } : {}),
                     ...(node.mode === 'ai' ? { model_id: selectedModel } : {}),
                   })
                 }}

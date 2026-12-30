@@ -5,6 +5,7 @@ import { InlineStatus, PublicationVersion } from '../../shared/InlineStatus.jsx'
 import { HandoffReview } from '../knowledge/Clarity.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
 import { DeleteProcedure, DeletionNotice, useProcedureDeletion } from '../procedures/DeleteProcedure.jsx'
+import { checkApiChanges } from '../../domain/graph/editConnections.js'
 import { init100, blank100, compile100, workSize100 } from '../../domain/graph/free100.js'
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import {
@@ -147,6 +148,7 @@ function checkTrialTarget(action, procedure, catalog) {
   if (
     !op ||
     job?.type !== 'j' ||
+    (!action.reuse && (linksOf(job).length || job.api_binding)) ||
     (action.reuse &&
       !linksOf(job).some(
         (l) => l.id === action.reuse && l.operation_id === op.id && l.version === op.version,
@@ -341,6 +343,7 @@ export function Editor({
     try {
       id = modify(next)
       compile100(next)
+      checkApiChanges(def, next)
     } catch (e) {
       request.setError(e.message || '연결을 다시 확인하세요.')
       return false

@@ -6,6 +6,9 @@ from copy import deepcopy
 
 import pytest
 
+from ees.service import Work
+
+from .legacy_connections import legacy_draft
 from .test_accounts import send
 from .test_flow78 import analysis_flow as analysis_flow
 from .test_flow78 import change, one_job, read, start, upload
@@ -13,6 +16,11 @@ from .test_flow78 import flow as flow
 from .test_starters import get
 
 pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def legacy_work(tmp_path, flow):
+    return Work(tmp_path / "data")
 
 
 def chain(definition):
@@ -25,10 +33,10 @@ def chain(definition):
     return one_job(definition, "lookup", first)
 
 
-async def test_single_api_probe_is_bound_to_use_and_does_not_run_its_sibling(flow):
+async def test_single_api_probe_is_bound_to_use_and_does_not_run_its_sibling(flow, legacy_work):
     c, hits, definition = flow
     definition = chain(definition)
-    draft = await send(c, "create_workflow", definition=definition, system_id="EMS")
+    draft = legacy_draft(legacy_work, definition)
     window = secrets.token_urlsafe()
     target = {"workflow_id": draft["workflow_id"], "try_window": window}
     scope = {"kind": "api", "id": "lookup", "connection_id": "history"}
@@ -110,9 +118,9 @@ async def test_choice_rejoins_at_one_common_job(flow, plant, expected):
 
 
 @pytest.mark.parametrize("finish", [{"connection_id": "history"}, {}])
-async def test_one_api_step_is_durable_resumable_and_not_a_decision(flow, finish):
+async def test_one_api_step_is_durable_resumable_and_not_a_decision(flow, finish, legacy_work):
     c, hits, definition = flow
-    run = await start(c, chain(definition))
+    run = await start(c, chain(definition), legacy_work=legacy_work)
     first = dict(run_id=run["id"], expected_revision=run["revision"], job_id="lookup")
     for key in ("history", "bogus", "", [], None):
         await send(c, "execute_job", **first, connection_id=key, status=400)
@@ -167,9 +175,9 @@ async def test_one_api_step_is_durable_resumable_and_not_a_decision(flow, finish
     assert (await change(c, run, "close_run"))["status"] == "completed"
 
 
-async def test_input_change_discards_checkpoint_and_empty_is_not_an_http_request(flow):
+async def test_input_change_discards_checkpoint_and_empty_is_not_an_http_request(flow, legacy_work):
     c, hits, definition = flow
-    run = await start(c, chain(definition))
+    run = await start(c, chain(definition), legacy_work=legacy_work)
     run = await read(c, run, "lookup", connection_id="state")
     run = await change(c, run, "save_inputs", inputs={"plant": "P03"})
     assert run["jobs"]["lookup"]["status"] == "review_required"
@@ -184,9 +192,9 @@ async def test_input_change_discards_checkpoint_and_empty_is_not_an_http_request
     assert last["result"]["count"] == 0 and last["result"]["completeness"] == "empty"
 
 
-async def test_hand_off_invalidates_unfinished_group(flow):
+async def test_hand_off_invalidates_unfinished_group(flow, legacy_work):
     c, hits, definition = flow
-    run = await start(c, chain(definition))
+    run = await start(c, chain(definition), legacy_work=legacy_work)
     run = await read(c, run, "lookup", connection_id="state")
     first = run["jobs"]["lookup"]["current_attempt"]
     run = await change(c, run, "release_task", job_id="lookup")
@@ -200,12 +208,12 @@ async def test_hand_off_invalidates_unfinished_group(flow):
     assert run["jobs"]["lookup"]["status"] == "waiting_confirmation"
 
 
-async def test_two_identical_operations_still_require_two_distinct_connections(flow):
+async def test_two_identical_operations_still_require_two_distinct_connections(flow, legacy_work):
     c, hits, definition = flow
     definition = chain(definition)
     job = definition["nodes"]["lookup"]
     job["api_connections"].insert(1, dict(deepcopy(job["api_connections"][0]), id="second_state"))
-    run = await start(c, definition)
+    run = await start(c, definition, legacy_work=legacy_work)
     run = await read(c, run, "lookup", connection_id="state")
     await read(c, run, "lookup", connection_id="history", status=400)
     assert len(hits) == 1
@@ -260,7 +268,7 @@ async def test_review_reference_only_follows_a_completed_pinned_use(flow):
     assert not checked["inputs"]
 
 
-async def test_separate_file_confirmation_only_for_the_selected_use(analysis_flow, monkeypatch):
+async def test_separate_file_confirmation_only_for_the_selected_use(analysis_flow, monkeypatch, legacy_work):
     c, hits, definition, grant, api = analysis_flow
     sid = api["service_id"]
     grant["file_read_paths"] = ["/analyze"]
@@ -286,7 +294,7 @@ async def test_separate_file_confirmation_only_for_the_selected_use(analysis_flo
     job = definition["nodes"]["lookup"]
     job["api_connections"].insert(0, read_link)
     definition = one_job(definition, "lookup", job)
-    draft = await send(c, "create_workflow", definition=definition, system_id="EMS")
+    draft = legacy_draft(legacy_work, definition)
     window = secrets.token_urlsafe()
     probe = (
         await send(
@@ -299,7 +307,7 @@ async def test_separate_file_confirmation_only_for_the_selected_use(analysis_flo
     )["run"]
     assert not probe["definition"]["nodes"]["lookup"].get("inputs")
     assert not hits
-    run = await start(c, definition, None)
+    run = await start(c, definition, None, legacy_work=legacy_work)
     attachment = await upload(c, run)
     run = await change(c, run, "save_inputs", inputs={"attachments": [attachment]})
     await read(c, run, "lookup", status=400, connection_id="log", confirm_file_send=True)

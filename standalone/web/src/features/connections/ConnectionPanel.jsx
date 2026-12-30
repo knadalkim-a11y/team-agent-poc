@@ -40,7 +40,7 @@ export function Panel({ node, catalog, steps, number, patch, register, initial, 
   const [editor, open] = useState(null)
   const required = !links.length || node.human_confirmation !== false
   useEffect(() => {
-    if (initial) open({ index: links.length, initial })
+    if (initial && !links.length && !node.api_binding) open({ index: 0, initial })
   }, [initial])
   const close = () => {
     open(null)
@@ -62,12 +62,6 @@ export function Panel({ node, catalog, steps, number, patch, register, initial, 
         <strong>
           연결된 API <span>{links.length}</span>
         </strong>
-        {!!links.length && (
-          <button type="button" className="c71-link" disabled={links.length >= 16} onClick={add}>
-            <Plus size={16} />
-            API 연결
-          </button>
-        )}
       </div>
       {links.length === 0 ? (
         <div className="c71-empty">
@@ -118,7 +112,7 @@ export function Panel({ node, catalog, steps, number, patch, register, initial, 
           })}
         </ol>
       )}
-      {links.length >= 16 && <small>한 작업에 API를 16개까지 연결할 수 있습니다.</small>}
+      {links.length > 1 && <small>기존 연결을 유지합니다. 다른 API는 새 작업에 연결하세요.</small>}
       <div className="c71-review">
         <div className="c71-head">
           <strong>

@@ -1,0 +1,98 @@
+.wb76 .app76 .direct109 .fileFields114 {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: var(--panel109);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  & h2 {
+    margin: 0 auto 0 0;
+    font-size: 15px;
+  }
+  & button {
+    background: var(--paper);
+    min-height: 36px;
+    border: var(--panel109);
+    border-radius: 8px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 10px;
+    color: var(--accent);
+    font-weight: 590;
+  }
+  & button[aria-expanded='true'],
+  & button.primary109 {
+    color: white;
+    background: var(--accent);
+  }
+  & .fileForm114,
+  & .rule114 {
+    flex-basis: 100%;
+    min-width: 0;
+    border: var(--panel109);
+    border-radius: 9px;
+    padding: 12px;
+    gap: 10px;
+  }
+  & .fileForm114 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    & .wide114 {
+      grid-column: 1/-1;
+    }
+    & label {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    & :is(select, input:not([type='checkbox'])) {
+      padding: 7px;
+      width: 100%;
+      min-width: 0;
+      min-height: 38px;
+      color: var(--text108);
+      background: var(--paper);
+      font: inherit;
+      border: var(--panel109);
+      border-radius: 7px;
+    }
+    & input[type='checkbox'] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+    & .flags114 label,
+    & .flags114,
+    & .fileActions114 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    & .flags114 {
+      gap: 20px;
+    }
+    & .fileActions114 {
+      justify-content: flex-end;
+    }
+  }
+  & .rule114 {
+    display: flex;
+    align-items: center;
+    padding-block: 7px;
+    & span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      flex: 1;
+    }
+  }
+  & small:not(.bodyWarning109) {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted108);
+  }
+}

@@ -45,6 +45,13 @@ def panel(page, selector=UNIT):
     return a
 
 
+def confirm_decision(panel, label):
+    # A fast click where the Start button was is intentionally treated as a double click.
+    decision = panel.get_by_role("button", name=label, exact=True)
+    expect(decision).to_be_enabled()
+    decision.press("Enter")
+
+
 def test_single_request_history_can_expand_and_collapse_six_rows(app):
     page, server = app
     login(page, ADMIN, server.password)
@@ -117,7 +124,7 @@ def test_stage_review_hold_resume_uses_one_target(app):
     expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
     page.get_by_label("담당자 판정", exact=True).select_option("unknown")
     page.get_by_label("보류 사유", exact=True).fill("교대 후 재확인")
-    button(page, "보류하고 메모 남기기", UNIT)
+    confirm_decision(a, "보류하고 메모 남기기")
     expect(a).to_contain_text("보류한 작업")
     page.reload()
     expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
@@ -213,6 +220,7 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
 def test_new_procedure_api_and_publication_from_blank(app):
     page = open_shift(app)
     button(page, "절차 등록", "main")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     for label, value in [
@@ -430,7 +438,7 @@ def test_static_native_choices_and_human_confirmation_in_scoped_execution(app):
     choice.select_option("night")
     button(page, "작업 실행", UNIT)
     expect(a).not_to_contain_text("이전 확인 항목")
-    button(page, "확인 완료", UNIT)
+    confirm_decision(a, "확인 완료")
     expect(a).to_contain_text("수행 완료")
     (row,) = inspect(page, "graph")["runs"]
     done = inspect(page, "workspace?run_id=" + row["id"])["run"]
@@ -456,7 +464,7 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
         api_connections=[check],
         route={**route, "connection_id": check["id"], "emptyMode": "verify", "fail": "", "empty": ""},
     )
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.reload()
     page.locator(".library .jump").filter(has_text=title).first.click()
     button(page, "편집", ".bar")

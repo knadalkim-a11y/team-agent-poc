@@ -160,7 +160,12 @@ export function preview109(draft, info, route, file, result) {
     content = body.format === 'text' ? observed.body : JSON.stringify(observed.body)
     if (observed.json_files) {
       try {
-        content = jsonFilePreview109(content, observed.json_files, observed.files)
+        content = jsonFilePreview109(
+          content,
+          observed.json_files,
+          observed.files,
+          result.op?.request_settings?.file_parts,
+        )
       } catch {
         // Keep only the server's redacted view, even when it cannot be mapped back to a JSON slot.
       }

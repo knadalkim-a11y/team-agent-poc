@@ -15,7 +15,7 @@ import { useConfirmation } from '../../shared/Confirmation'
 import { Message } from '../../shared/ActionUI.jsx'
 import { appendNode, outline, checkFlow, newId } from '../../domain/graph/actions.js'
 import { issuesFor, updateConnections } from '../../domain/graph/editConnections.js'
-import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
+import { inputRefs, linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
 import { Surface, Btn, IconBtn } from '../../shared/Controls.jsx'
 import { Rules } from './Rules.jsx'
 import { canRoute, canExecuteInline, project, validatePolicy } from '../../domain/graph/routing.js'
@@ -123,6 +123,15 @@ export default function Desk({
   const [draft, edit] = useState(null)
   const [cid, focus] = useState(typeof initialLink === 'string' ? initialLink : '')
   const [lastExecution, retain] = useState(null)
+  const [cards, setCards] = useState(
+    () =>
+      !sandbox &&
+      !initialLink &&
+      !initialPane &&
+      !startPicker &&
+      !newApi &&
+      (!flow.jobs.length || def.canvas100?.view === 'data'),
+  )
   const [records, remember] = useState(new Map())
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
   // Actual editor responses are display-only here. Never pass a run's file
@@ -234,13 +243,16 @@ export default function Desk({
         ops,
       )
     : []
-  const locked = new Set(
-    [...model.calls.values()].flatMap((c) =>
-      Object.values(c.l.inputs)
-        .filter((v) => v.result && v.result.job_id === node?.id && v.result.connection_id === link?.id)
-        .map((v) => v.result.field),
-    ),
-  )
+  const locked = new Set()
+  if (link && node) {
+    // A staged output is still referenced even before the receiving API is chosen.
+    for (const { node: consumer } of flow.jobs) {
+      const refs = linksOf(consumer).flatMap((c) => Object.values(c.inputs).flatMap(inputRefs))
+      for (const ref of [...refs, ...(consumer.flow_inputs || [])]) {
+        if (ref.job_id === node.id && ref.connection_id === link.id) locked.add(ref.field)
+      }
+    }
+  }
   if (link && node?.route?.connection_id === link.id && !node.route.judge) {
     for (const r of node.route.rules || []) if (r.field) locked.add(r.field)
   }
@@ -321,6 +333,14 @@ export default function Desk({
         request.setError('이 작업은 도구와 판정 설정에서 확인하세요.')
         return
       }
+      // A forwarded result edits the recipient's existing request, never a second call.
+      const existing = linksOf(n)[0]
+      if (existing) {
+        select(id, existing.id)
+        setForward(src)
+        expose()
+        return
+      }
       pick(id)
       setForward(src)
       switchTo('picker')
@@ -335,6 +355,10 @@ export default function Desk({
   }
   function choose(operation) {
     if (!target) return
+    if (links.length) {
+      request.setError('이미 연결된 API가 있습니다. 다른 API는 새 작업에 연결하세요.')
+      return
+    }
     const options = sourcesFor(flow.jobs.slice(0, idx), node, links.length, ops)
     if (node.inputs?.some((f) => f.purpose === 'evidence')) {
       request.setError(
@@ -360,8 +384,8 @@ export default function Desk({
   useEffect(() => {
     if (!newApi) return
     const op = allowed.find((o) => o.id === newApi.operation_id && o.version === newApi.version)
-    if (target && op && links.length < 16) choose(op)
-    else request.setNotice('API를 등록했습니다. 알맞은 작업에서 API 추가를 눌러 연결하세요.')
+    if (target && op && !links.length) choose(op)
+    else request.setNotice('API를 등록했습니다. 비어 있는 작업에서 API 연결을 눌러 선택하세요.')
     consume()
   }, [newApi])
   function linkReview(target, source) {
@@ -414,9 +438,11 @@ export default function Desk({
     })
   }
   function apply(result, confirmAtJob) {
-    const next = links.some((l) => l.id === link.id)
-      ? links.map((l) => (l.id === link.id ? link : l))
-      : [...links, link]
+    if (links.length && !links.some((l) => l.id === link.id)) {
+      request.setError('이미 연결된 API가 있습니다. 다른 API는 새 작업에 연결하세요.')
+      return
+    }
+    const next = links.length ? links.map((l) => (l.id === link.id ? link : l)) : [link]
     updateList(next, confirmAtJob)
     const key = makeKey(node.id, link.id)
     record(key, result)
@@ -666,9 +692,15 @@ export default function Desk({
     }
     return false
   }
+  const showCards = cards && !draft && !newApi && view === 'task' && !!def.canvas100
   return (
     <Surface title="업무 절차" back={back} register={running ? null : openRegistration}>
       <Board
+        workbench={
+          !sandbox && def.canvas100
+            ? { active: showCards, toggle: setCards, bridge, record, records, flow }
+            : null
+        }
         onList100={onList100}
         memoryKey={memoryKey}
         executionUnit={running ? unit : null}

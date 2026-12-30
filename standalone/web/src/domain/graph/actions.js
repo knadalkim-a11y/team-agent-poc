@@ -465,7 +465,9 @@ export function checkFlow(d) {
       if (
         !deps.includes(ref.job_id) ||
         !linksOf(d.nodes[ref.job_id]).some(
-          (c) => c.id === ref.connection_id && c.outputs.includes(ref.field),
+          (c) =>
+            c.id === ref.connection_id &&
+            (c.outputs.includes(ref.field) || c.file_outputs?.includes(ref.field)),
         )
       )
         errors.push({ id: node.id, message: node.name + '의 연결된 결과를 다시 선택하세요.' })

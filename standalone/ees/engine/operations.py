@@ -13,7 +13,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from .. import credentials
-from . import api_http, attachments
+from . import api_http, attachments, response_files
 from .authoring import WorkflowError
 from .connections import ReadGroup, check_read_outputs
 from .definition import TOOL_CONNECTION_MESSAGE, tool_connection_required
@@ -299,6 +299,7 @@ class OperationsRuntime:
                     "api_id": body["api_id"],
                     "version": body.get("version"),
                     "outputs": body.get("outputs"),
+                    "file_outputs": body.get("file_outputs", []),
                 },
                 upload=files,
             )
@@ -453,9 +454,13 @@ class OperationsRuntime:
                 or len(chosen) != len(set(chosen))
             ):
                 fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
+            capture = response_files.capture_for(operation, body.get("file_outputs", []))
+            if capture and inspection is None:
+                fail("command_invalid", "응답 파일은 일회성 조회에서만 확인할 수 있습니다.")
+            receiving = {"capture": capture} if capture else {}
             if upload:
                 result = await api_http.invoke_analysis(
-                    operation, arguments, actor, upload, chosen, inspection=inspection
+                    operation, arguments, actor, upload, chosen, inspection=inspection, **receiving
                 )
             else:
                 result = await api_http.invoke_http(
@@ -466,8 +471,11 @@ class OperationsRuntime:
                     trial=body.get("transient") is True,
                     outputs=chosen,
                     inspection=inspection,
+                    **receiving,
                 )
             outcome = self._test_outcome(clean(result), file=bool(upload))
+            if capture and outcome.get("ok") and result.get("status") == "succeeded":
+                inspection["files"] = [dict(file, path=path) for path, files in capture.items() for file in files]
         except WorkflowError as error:
             outcome = {"ok": False, "error": {"code": error.code, "message": error.message}}
         actor, _, groups = await self._actor(actor)
@@ -1713,6 +1721,15 @@ class OperationsRuntime:
                     and claim["worker"] == self.worker
                     and claim["lease"] >= self.clock()
                 ):
+                    if group and group.received and status in ("succeeded", "api_pending"):
+                        db.execute("SAVEPOINT response_files")
+                        try:
+                            group.save_received(db, actor, attempt["run_id"], result)
+                        except WorkflowError as error:
+                            db.execute("ROLLBACK TO response_files")
+                            status, result = "failed", {"status": "failed", "error": {"code": error.code}}
+                        finally:
+                            db.execute("RELEASE response_files")
                     self.service._work_finish_attempt(db, attempt["id"], status, clean(result))
                     db.execute(
                         "UPDATE work_job_claims SET state=?,worker=NULL,lease=NULL WHERE attempt_id=?",

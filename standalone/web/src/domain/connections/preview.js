@@ -1,4 +1,4 @@
-import { linksOf, pin, connName, screened, readMethod, nullableBody } from './plan.js'
+import { joinIssue, linksOf, pin, connName, screened, readMethod, nullableBody } from './plan.js'
 
 // Never call an endpoint from the editor. Preview only examples with explicit,
 // reproducible input semantics. Omit a count when a runtime value is missing.
@@ -83,6 +83,24 @@ function tupleValue(value) {
     )
   return value
 }
+export function joinedValue(p, source, lookup) {
+  const issue = joinIssue(p, source)
+  if (issue) throw Error(issue)
+  const text = source.join
+    .map((part) => {
+      if (Object.hasOwn(part, 'constant')) return part.constant
+      const items = lookup(part)?.items
+      if (items?.length !== 1) throw Error('텍스트로 합칠 앞 작업의 결과는 한 건이어야 합니다.')
+      const value = items[0].row[part.field]
+      if (!['string', 'boolean', 'number'].includes(typeof value) || !String(value).trim())
+        throw Error('텍스트로 합칠 값이 없거나 형식이 다릅니다.')
+      return String(value)
+    })
+    .join(source.separator)
+  if (text.includes('[가림]') || text.includes('\0')) throw Error('가려진 값은 합칠 수 없습니다.')
+  return text
+}
+
 // Pair multiple fields by their source row, never by Cartesian product.
 export function repeatPlan(link, lookup) {
   const refs = Object.values(link.inputs)
@@ -114,6 +132,17 @@ export function argumentsFor(inputs, lookup, remainder, per = 'row', fields = []
     size = 1,
     empty = false
   for (const [name, v] of Object.entries(inputs)) {
+    if (Object.hasOwn(v, 'join')) {
+      fixed.set(
+        name,
+        joinedValue(
+          fields.find((p) => p.name === name),
+          v,
+          lookup,
+        ),
+      )
+      continue
+    }
     if (Object.hasOwn(v, 'constant')) {
       if (v.constant === '' || v.constant === undefined) throw Error()
       if (v.constant === null && !fields.some((p) => p.name === name && nullableBody(p))) throw Error()

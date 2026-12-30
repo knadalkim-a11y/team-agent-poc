@@ -601,14 +601,14 @@ function Job101({ data }) {
             {user}
           </button>
         )}
-        {showGo && z.apis.length < 16 && (
+        {showGo && !z.apis.length && !z.step.node?.api_binding && (
           <button
             type="button"
             className="addApi101"
             aria-label={title + ' · API 연결'}
             onClick={hookAPI}
           >
-            <Plus size={13} /> API {z.apis.length ? '추가' : '연결'}
+            <Plus size={13} /> API 연결
           </button>
         )}
       </div>

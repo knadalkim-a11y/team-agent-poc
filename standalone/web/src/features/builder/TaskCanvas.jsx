@@ -523,7 +523,7 @@ function Card({ step, model, selected, select, openPicker, addTask, relocate, te
         {report.length > 0 && (
           <button
             className={cls('goal-line', gaps.length > 0 && 'incomplete')}
-            onClick={() => (gaps.length ? openPicker(t.id) : open())}
+            onClick={() => (gaps.length && manual ? openPicker(t.id) : open())}
           >
             {gaps.length ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
             <span>
@@ -535,7 +535,9 @@ function Card({ step, model, selected, select, openPicker, addTask, relocate, te
             </span>
             <b>
               {gaps.length
-                ? 'API 찾기'
+                ? manual
+                  ? 'API 찾기'
+                  : '결과 확인'
                 : byHand.length
                   ? '담당자 확인'
                   : '결과 ' + report.length + '개 연결'}

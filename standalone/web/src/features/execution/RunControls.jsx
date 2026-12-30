@@ -17,6 +17,7 @@ import { scopedInput, hasInputValue } from '../../domain/execution/scope.js'
 import { JobInput } from './RunInputs.jsx'
 import { editInput, optionValue } from '../../domain/graph/actions.js'
 import { runSelection, resumePacket } from './session.js'
+import { useConfirmation } from '../../shared/Confirmation'
 import { createPortal } from 'react-dom'
 import { RunTarget, AssignedValue } from '../../shared/RunTarget.jsx'
 import { PanelHeading, RunSteps, GroupTitle } from '../../shared/PanelSections.jsx'
@@ -59,6 +60,7 @@ import { verdictName } from '../../domain/graph/impact.js'
 import { unverified } from '../../domain/outcomes.js'
 
 export function useGraphRun({ proc, base, active, pick, reenter, resetFocus, reviewNotes }) {
+  const ask = useConfirmation()
   const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
   const editing = !!base.saveDraft
   const draftSession = useRef(null)
@@ -396,6 +398,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus, rev
             animate(frame)
           }
         },
+        ask,
       )
       if (!result.trial) {
         if (alive.current) replaceLive(result.run.status === 'open' ? result.run : null)

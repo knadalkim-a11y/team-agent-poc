@@ -254,9 +254,10 @@ def _json_template(raw, use_input, maximum):
         reserve_slot(link)
         use_input(link["input"], scalar=True)
     for link in list_of(raw.get("json_files", []), 3):
-        if not isinstance(link, dict) or set(link) != {"path"}:
-            invalid("Base64 파일을 넣을 JSON 위치만 지정하세요.")
-        reserve_slot(link)
+        if not isinstance(link, dict) or "path" not in link or link.keys() - {"path", "name_path", "type_path"}:
+            invalid("Base64 파일과 파일명, 미디어 형식을 넣을 JSON 위치를 확인하세요.")
+        for target in link.values():
+            reserve_slot({"path": target})
     return {k: raw[k] for k in ("json", "bindings", "json_fields", "json_files") if k in raw}
 
 
@@ -852,6 +853,7 @@ class ApiCatalog:
                     op,
                     can_use=self._allowed(op, groups),
                     can_delete=admin and not training.packaged_operation(op),
+                    **({"file_outputs": response_files.output_fields(op)} if op.get("response_files") else {}),
                     **training.catalog_properties(op),
                 )
                 for op in self._all(db)

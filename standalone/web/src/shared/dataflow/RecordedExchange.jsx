@@ -7,6 +7,7 @@ import { ApiExchange, CallHeading, RequestPicker, inputViews } from '../exchange
 import { Usage, ValueLink, ValueTable } from '../exchange/ValueTable.jsx'
 import { Transfer99 } from '../Inputs99.jsx'
 import { destinations } from './Fields.jsx'
+import { ReceivedFiles114 } from './ReceivedFiles114.jsx'
 import './recorded.css'
 
 // Do not infer a transfer, a branch match or a human review from identical values.
@@ -236,7 +237,8 @@ function RecordedPair({ ctx, call, group: g, keys, view, back, inline }) {
           </>
         }
       >
-        {!asJson && (
+        {reply && <ReceivedFiles114 unit={unit} call={call} />}
+        {!asJson && (!reply || fields.length > 0 || !call.actual.files) && (
           <ValueTable
             rows={rows}
             label={call.title + (reply ? ' 응답 결과' : ' 요청 입력')}

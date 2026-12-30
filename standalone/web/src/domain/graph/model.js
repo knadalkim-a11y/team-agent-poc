@@ -129,11 +129,14 @@ function operationForUse(api, contracts) {
   if (!api || api.restricted) return null
   const op = contracts.get(keyOf(api))
   if (!op || !api.output_labels) return op
+  const labelled = (fields) =>
+    fields.map((f) =>
+      Object.hasOwn(api.output_labels, f.path) ? { ...f, label: api.output_labels[f.path] } : f,
+    )
   return {
     ...op,
-    fields: op.fields.map((f) =>
-      Object.hasOwn(api.output_labels, f.path) ? { ...f, label: api.output_labels[f.path] } : f,
-    ),
+    fields: labelled(op.fields),
+    ...(op.file_outputs && { file_outputs: labelled(op.file_outputs) }),
   }
 }
 
@@ -192,13 +195,29 @@ function buildProcedure(def, contracts) {
     if (job.uses) {
       for (const call of job.uses) {
         if (!call.op) continue
-        for (const input of call.api.inputs) {
+        const inputs = call.api.inputs.flatMap((input) =>
+          input.kind === 'files'
+            ? input.files.map((ref) => ({ ...ref, name: input.name, kind: 'result', file: true }))
+            : input.kind === 'join'
+              ? input.join
+                  .filter((r) => r.job_id)
+                  .map((ref) => ({ ...ref, name: input.name, kind: 'result' }))
+              : [input],
+        )
+        for (const input of inputs) {
           if (input.kind !== 'result' || (input.job_id !== job.id && !job.deps.includes(input.job_id)))
             continue
           const prior = ports.get(JSON.stringify([input.job_id, input.connection_id]))
-          const origin = prior?.op?.fields.find((f) => f.path === input.field)
+          const outputs = input.file ? prior?.op?.file_outputs : prior?.op?.fields
+          const origin = outputs?.find((f) => f.path === input.field)
           const dest = call.op.inputs.find((f) => f.name === input.name)
-          if (!origin || !dest || !prior.api.outputs.includes(origin.path)) continue
+          const selected = input.file ? prior?.api.file_outputs : prior?.api.outputs
+          if (!origin || !dest || !selected?.includes(origin.path)) continue
+          if (
+            input.file &&
+            call.sources.some((s) => s.from === prior && s.origin === origin && s.dest === dest)
+          )
+            continue
           const edge = { from: prior, to: call, origin, dest }
           call.sources.push(edge)
           prior.targets.push(edge)

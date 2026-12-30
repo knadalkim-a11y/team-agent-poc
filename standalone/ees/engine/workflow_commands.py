@@ -144,7 +144,33 @@ def save_access(db, capabilities, body, groups_directory):
     return {"access_id": key, "revision": revision + 1}
 
 
-def create_or_copy(service, db, actor, groups, body, now):
+def _check_api_changes(definition, previous=None):
+    """Only a saved job can retain a chain. Never infer this from a client flag or a published version."""
+    before = previous["nodes"] if previous else {}
+    for key, job in definition["nodes"].items():
+        if job["type"] != "j":
+            if "api_connections" in job or "api_binding" in job:
+                _fail("invalid_definition", "API는 작업에만 연결할 수 있습니다.")
+            continue
+        links = job.get("api_connections", [])
+        # Structural validation already rejects mixing these with a single api_binding.
+        if len(links) <= 1:
+            continue
+        prior = before.get(key, {})
+        allowed = (
+            {(link["id"], link["operation_id"]) for link in prior.get("api_connections", [])}
+            if prior.get("type") == "j"
+            else set()
+        )
+        # Versions may advance. binding_errors still checks the new contract and access.
+        if any((link["id"], link["operation_id"]) not in allowed for link in links):
+            _fail(
+                "invalid_definition",
+                f"{job['name']} · 한 작업에는 API를 하나만 연결할 수 있습니다. 다른 API는 새 작업에 연결하세요.",
+            )
+
+
+def create_or_copy(service, db, actor, groups, body, now, *, legacy_starter=False):
     action = body["action"]
     actor_id = _value(actor, "id")
     system = body.get("system_id")
@@ -221,6 +247,8 @@ def create_or_copy(service, db, actor, groups, body, now):
             definition["description"] = description
     errors, _ = definition_check(definition, False)
     if not errors:
+        if not legacy_starter:
+            _check_api_changes(definition)
         errors.extend(binding_errors(service, db, groups, definition, for_new=True))
     if errors:
         _fail("invalid_definition", "\n".join(errors))
@@ -287,12 +315,12 @@ def update(service, db, actor, groups, body, now, publication_errors, publicatio
         return _delete(service, db, body, row, actor_id, now)
     definition = json.loads(row["draft"])
     if action == "save_draft":
+        previous = definition
         definition = body.get("definition")
         errors, _ = definition_check(definition, False)
         if not errors:
-            errors.extend(
-                binding_errors(service, db, groups, definition, previous=json.loads(row["draft"]), for_new=True)
-            )
+            _check_api_changes(definition, previous)
+            errors.extend(binding_errors(service, db, groups, definition, previous=previous, for_new=True))
         if errors:
             _fail("invalid_definition", "\n".join(errors))
         if definition["id"] != row["id"] or definition["system_id"] != row["system_id"]:

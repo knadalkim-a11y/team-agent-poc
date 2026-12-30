@@ -171,7 +171,10 @@ def procedures(apis):
 
 
 async def seed(work, actor, base):
-    """Register through the same authoring commands used by the application."""
+    """Install the fixed 71 chains, then exercise normal saving and publication."""
+    from ees.engine.authoring import _now
+    from ees.engine.workflow_commands import create_or_copy
+
     if base.split(":")[:2] != ["http", "//127.0.0.1"]:
         raise ValueError("연습 서비스는 이 PC에서만 시작할 수 있습니다.")
 
@@ -195,15 +198,16 @@ async def seed(work, actor, base):
         op.update(method="GET", url=base + op.pop("path"), service_id=services[system])
         apis[key] = (await invoke(ops, "api_save", api=op))["api"]
     for system, category, name, stage, job, calls, note, last, instructions, extra in procedures(apis):
-        created = await invoke(
-            write, "create_workflow", name=name, system_id=system, category=category, execution_scope="system"
+        root = "p-" + uuid4().hex[:12]
+        nodes = {root: dict(id=root, type="p", name=name, parent=None, children=["check", "finish"], deps=[])}
+        draft = dict(
+            name=name,
+            system_id=system,
+            category=category,
+            execution_scope="system",
+            job_order="sequential",
+            nodes=nodes,
         )
-        workflow_id = created["workflow_id"]
-        draft = created["workflow"]["draft"]
-        draft["job_order"] = "sequential"
-        nodes = draft["nodes"]
-        root = next(iter(nodes))
-        nodes[root]["children"] = ["check", "finish"]
 
         def node(key, title, parent, children=None, **args):
             nodes[key] = dict(
@@ -249,6 +253,12 @@ async def seed(work, actor, base):
             human_confirmation=True,
             instructions=instructions,
         )
+        cmd = dict(action="create_workflow", expected_revision=0, system_id=system, definition=draft)
+        owner, _, groups = await work._work_actor(actor)
+        with work._db(write=True) as db:
+            created = create_or_copy(work, db, owner, groups, cmd, _now(), legacy_starter=True)
+        workflow_id = created["workflow_id"]
+        draft = created["workflow"]["draft"]
         await invoke(write, "save_draft", workflow_id=workflow_id, definition=draft, expected_revision=1)
         await invoke(write, "publish_workflow", workflow_id=workflow_id, expected_revision=2)
     return list(services.values())

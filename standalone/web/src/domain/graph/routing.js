@@ -7,6 +7,7 @@ import { reviewSources, removeOrigin, apiRef, pointsTo, checkRefs, valueRef } fr
 import { newId } from './actions.js'
 import {
   linksOf,
+  valueRefs,
   pin,
   outputFields,
   withLinks,
@@ -100,13 +101,14 @@ export function project(flow, ops) {
   for (const step of steps) {
     stages[step.stage - 1]?.steps.push(step)
     for (const arg of step.inputs) {
-      const ref = arg.src.result
-      const producer = ref && jobOf(p, ref.job_id)
-      if (!producer || producer === step) continue
-      const port = producer.calls
-        .find((x) => x.l.id === ref.connection_id)
-        ?.fields.find((f) => f.path === ref.field)
-      producer.outgoing.push({ ...arg, to: step.key, field: port?.label || ref.field })
+      for (const ref of valueRefs(arg.src)) {
+        const producer = jobOf(p, ref.job_id)
+        if (!producer || producer === step) continue
+        const port = producer.calls
+          .find((x) => x.l.id === ref.connection_id)
+          ?.fields.find((f) => f.path === ref.field)
+        producer.outgoing.push({ ...arg, to: step.key, field: port?.label || ref.field })
+      }
     }
   }
   return p
@@ -161,8 +163,11 @@ export function publishedPaths(proc) {
       index,
       calls: uses.map(({ op, api }) => ({
         fields: op
-          ? api.outputs.map((path) => ({
-              label: labelOf(op.fields.find((f) => f.path === path)) || path,
+          ? [...api.outputs, ...(api.file_outputs || [])].map((path) => ({
+              label:
+                labelOf(
+                  op.fields.find((f) => f.path === path) || op.file_outputs?.find((f) => f.path === path),
+                ) || path,
             }))
           : [],
       })),

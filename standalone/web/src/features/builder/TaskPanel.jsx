@@ -634,14 +634,8 @@ function Job({ children, tools }) {
     (c) => c.input === node.context_input?.input && c.job_id === node.context_input?.job_id,
   )
   const missing = node.context_input && !assigned
-  const connect = (
-    <Btn
-      className="addApi80"
-      icon={Plus}
-      label="API 연결"
-      disabled={z.apis.length >= 16}
-      onClick={() => openPicker(id)}
-    >
+  const connect = !linked && !node.api_binding && (
+    <Btn className="addApi80" icon={Plus} label="API 연결" onClick={() => openPicker(id)}>
       API 연결
     </Btn>
   )

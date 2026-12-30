@@ -1,0 +1,198 @@
+"""Feed one member of an OpenAPI file list to the next HTTP task, entirely through the UI."""
+
+import base64
+import json
+from urllib.parse import urlsplit
+
+import pytest
+from playwright.sync_api import expect
+
+from .test_browser import ADMIN, CHROME, button, inspect, login, space
+from .test_browser import app as app
+from .test_browser_http109 import expect_http_tool_editor
+from .test_file_probe109 import receiver as receiver
+
+pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
+
+MIME = "application/pdf"
+SOURCE = "검토 자료 조회"
+TARGET = "검토 자료 분석"
+FILES = [
+    {
+        "name": f"{letter}.pdf",
+        "contentType": MIME,
+        "contentBase64": base64.b64encode(f"%PDF-1.5\nfile-{letter}\n%%EOF".encode()).decode(),
+    }
+    for letter in ("A", "B")
+]
+
+
+def _document(receiver, upload):
+    url = urlsplit(receiver.url)
+    array = {"type": "array", "items": {"$ref": "#/components/schemas/Report"}, "minItems": 1, "maxItems": 3}
+    body = {"reports": array} if upload else {"site": {"type": "string", "default": "north"}}
+    result = {"status": {"type": "string"}} if upload else {"reports": array, "count": {"type": "integer"}}
+
+    def content(properties):
+        schema = {"type": "object", "required": list(properties), "properties": properties}
+        return {"content": {"application/json": {"schema": schema}}}
+
+    return json.dumps(
+        {
+            "openapi": "3.1.0",
+            "info": {"title": "보고서", "version": "1.0"},
+            "servers": [{"url": f"{url.scheme}://{url.netloc}"}],
+            "paths": {
+                url.path: {
+                    "post": {
+                        "security": [{"service": []}],
+                        "requestBody": {"required": True, **content(body)},
+                        "responses": {"200": {"description": "완료", **content(result)}},
+                    }
+                }
+            },
+            "components": {
+                "securitySchemes": {"service": {"type": "http", "scheme": "bearer"}},
+                "schemas": {
+                    "Report": {
+                        "type": "object",
+                        "required": ["name", "contentType", "contentBase64"],
+                        "properties": {
+                            "name": {"type": "string"},
+                            "contentType": {"type": "string", "const": MIME},
+                            "contentBase64": {
+                                "type": "string",
+                                "contentMediaType": MIME,
+                                "contentEncoding": "base64",
+                            },
+                        },
+                    }
+                },
+            },
+        }
+    )
+
+
+def _register(page, receiver, *, upload):
+    name = TARGET if upload else SOURCE
+    button(page, "OpenAPI 붙여넣기")
+    page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, upload))
+    expect(page.locator(".found")).to_contain_text("Authorization")
+    button(page, "도구에 적용")
+    expect(page.get_by_label("HTTP 전체 주소", exact=True)).to_have_value(receiver.url)
+    if not upload:
+        button(page, "서비스 토큰 등록", ".authBlock109")
+        page.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
+        page.get_by_role("radio", name="조회 전용", exact=True).check()
+        button(page, "연결", ".authDialog109")
+    expect(page.locator(".authBlock109")).to_contain_text("연결됨")
+    if upload:
+        receiver.response_body = b'{"status":"ok"}'
+        page.get_by_label("시험 파일 선택 1").set_input_files(
+            {"name": "trial.pdf", "mimeType": MIME, "buffer": b"%PDF-1.5\ntrial\n%%EOF"}
+        )
+        button(page, "파일 시험 전송")
+        expect(page.locator(".inspector109")).to_contain_text("ok")
+    else:
+        receiver.response_body = json.dumps({"count": 2, "reports": FILES}).encode()
+        button(page, "시험 호출")
+        expect(page.locator(".recv113")).to_contain_text("B.pdf")
+    button(page, "도구로 저장")
+    page.get_by_label("도구 이름", exact=True).fill(name)
+    button(page, "저장", ".save108")
+    button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, name)
+
+
+def test_openapi_document_subset_to_next_task(app, receiver):
+    page, server = app
+    page.set_default_timeout(10000)
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    _register(page, receiver, upload=False)
+    button(page, "새 도구", ".toolLibrary")
+    _register(page, receiver, upload=True)
+    assert len(receiver.hits) == 2
+    assert json.loads(receiver.hits[1][-1])["reports"][0]["name"] == "trial.pdf"
+    tools = {t["name"]: t for t in inspect(page, "catalog")["api_catalog"]["apis"]}
+    assert tools[SOURCE]["file_outputs"][0]["path"] == "@file/0"
+    assert tools[TARGET]["request_settings"]["json_files"][0]["name_path"] == ["reports", 0, "name"]
+    assert all(doc["contentBase64"] not in str(tools) for doc in FILES)
+
+    space(page, "guide")
+    button(page, "절차 등록")
+    page.locator(".start114").get_by_label("절차 이름", exact=True).fill("보고서 한 건 검토")
+    cards = page.locator(".task114")
+    for index, name in enumerate([SOURCE, TARGET]):
+        button(page, "다음 작업 추가" if index else "첫 작업 추가")
+        card = cards.nth(index)
+        card.get_by_role("button", name="API 연결", exact=True).click()
+        page.locator("dialog.pop114 .choice114").filter(has_text=name).click()
+        expect(card.locator(".op114")).to_contain_text(name)
+
+    source, target = cards.first, cards.last
+    receiver.response_body = json.dumps({"count": 2, "reports": FILES}).encode()
+    source.get_by_role("button", name="API 실행", exact=True).click()
+    output = source.locator('[data-output="@file/0"]')
+    member = output.locator('[data-member="1"]')
+    expect(member).to_contain_text("B.pdf")
+    assert json.loads(receiver.hits[-1][-1]) == {"site": "north"}
+    receive = target.locator('[data-input="attachment109"]')
+    member.drag_to(receive)
+    mapping = page.locator("dialog.pop114")
+    expect(mapping.get_by_label("순서", exact=True)).to_have_value("2")
+    button(page, "파일명", "dialog.pop114")
+    expect(mapping.get_by_label("파일명", exact=True)).to_have_value("B.pdf")
+    button(page, "적용", "dialog.pop114")
+    expect(receive).to_contain_text("B.pdf")
+
+    # A mapped source cannot be detached, or hidden behind an unused upload control.
+    button(page, "전체 그래프")
+    page.locator('[data-job="1.1"] .nodeHeader79').click()
+    page.locator(".editCall85").first.click()
+    expect(page.get_by_role("button", name="작업에서 API 분리", exact=True)).to_be_disabled()
+    page.locator('[data-job="1.2"] .nodeHeader79').click()
+    page.locator(".editCall85").first.click()
+    expect(page.locator(".lookup-inputs")).to_contain_text("B.pdf")
+    expect(page.locator(".lookup-inputs input[type=file]")).to_have_count(0)
+    button(page, "요청 확인", ".lookup-inputs")
+    expect(page.locator(".confirmLookup86")).to_contain_text("B.pdf")
+    button(page, "취소", ".confirmLookup86")
+    button(page, "데이터 흐름")
+    assert len(receiver.hits) == 3
+
+    def expect_confirmation():
+        dialog = page.locator("dialog.confirmation")
+        expect(dialog).to_contain_text(TARGET)
+        expect(dialog).to_contain_text("B.pdf")
+        expect(dialog).not_to_contain_text("A.pdf")
+
+    receiver.response_body = b'{"status":"ok"}'
+    target.get_by_role("button", name="API 실행", exact=True).click()
+    expect_confirmation()
+    assert len(receiver.hits) == 3
+    button(page, "전송", ".confirmation")
+    expect(target).to_contain_text("실행 성공")
+    assert len(receiver.hits) == 4
+    assert json.loads(receiver.hits[-1][-1]) == {"reports": [FILES[1]]}
+
+    # The next run returns the files in reverse order. The binding must follow
+    # the chosen name and the exact bytes must come from the current run.
+    other = {**FILES[1], "contentBase64": base64.b64encode(b"%PDF-1.5\nnew-B\n%%EOF").decode()}
+    receiver.response_body = json.dumps({"count": 2, "reports": [other, FILES[0]]}).encode()
+    button(page, "전체 실행", ".tools114")
+    button(page, "전체 실행", ".whole89")
+    expect_confirmation()
+    button(page, "취소", ".confirmation")
+    expect(page.locator(".whole89")).to_contain_text("파일 전송을 취소했습니다")
+    assert len(receiver.hits) == 5
+    assert json.loads(receiver.hits[-1][-1]) == {"site": "north"}
+    receiver.response_body = b'{"status":"ok"}'
+    button(page, "계속 실행", ".whole89")
+    expect_confirmation()
+    assert len(receiver.hits) == 5
+    button(page, "원본 파일 전송", ".confirmation")
+    expect(page.locator(".whole89")).to_contain_text("초안 실행 결과입니다")
+    assert len(receiver.hits) == 6
+    assert json.loads(receiver.hits[-1][-1]) == {"reports": [other]}
+    assert not inspect(page, "graph")["runs"]

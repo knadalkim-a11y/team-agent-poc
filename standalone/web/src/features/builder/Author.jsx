@@ -149,7 +149,7 @@ export function FirstEntry({ def, patch, systems, text, setText, begin, request 
         )}
         <p className="u71-advice">
           <Braces size={18} />
-          작업마다 API를 여러 개 연결하고 담당자가 확인할 시점을 정할 수 있습니다.
+          작업마다 API를 하나까지 연결할 수 있습니다. 다른 API는 다음 작업에 연결하세요.
         </p>
       </aside>
     </div>
@@ -420,7 +420,7 @@ export function JobSettings({
               onClick={async () => {
                 if (
                   await ask(
-                    '여러 API를 연결할까요?',
+                    '작업 단위로 결과를 확인할까요?',
                     '단일 API의 입력을 유지하고 전체 결과를 작업 단위로 확인하게 됩니다. 기존 게시본은 유지됩니다.',
                     '연결 방식 전환',
                   )
@@ -429,7 +429,7 @@ export function JobSettings({
               }}
             >
               <Plus size={15} />
-              여러 API 연결로 전환
+              작업 단위 조회로 전환
             </button>
           )}
         </>

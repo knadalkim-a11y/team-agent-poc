@@ -1,0 +1,20 @@
+# 작업 카드와 파일 전달 114-10
+
+2026-12-31 · [구현 지정판](../docs/mockups/ees-work/unified-20261216/README.md#workspace-cards-114) · [제품 규칙](../docs/specs/workflow-knowledge.md#cards-114)
+
+Linux, Python 3.11, Chromium과 루프백 HTTP 서비스에서 합성 자료를 사용했다. 외부 서비스의 실제 명세, 사내 토큰, Windows 설치와 배포는 검사 대상에서 제외했다.
+
+| ID | 재현 경로와 판정 |
+|---|---|
+| S114-01 | [카드 작성](../standalone/tests/test_browser_cards114.py)에서 빈 화면과 즉시 추가, 직접 입력, 두 문자열 산출물로 같은 입력 덮어쓰기, 개별 호출, JSON 확인, 저장·게시·다시 편집, 전체 그래프 왕복과 단계 추가를 확인했다. 데이터는 다시 열리고 일회성 시험 결과는 남지 않았다. |
+| S114-02 | [파일 설정](../standalone/tests/test_browser_file_fields114.py)과 [파일 전달](../standalone/tests/test_browser_flow_files114.py)에서 OpenAPI 등록 후 수신 배열의 두 번째 파일을 끌어 파일명을 선택했다. 순서와 본문이 달라진 다음 회차에서 선택한 이름의 새 바이트만 전송했다. 취소하면 후속 호출은 발생하지 않았다. |
+| S114-03 | [서버 회차](../standalone/tests/test_response_flow114.py)와 [개별 실행](../standalone/tests/test_browser_file_send114.py)에서 전체·순서·이름 선택, 호출 승인, 소유권, 만료·손상·누락 및 부분 저장 방지를 검증했다. |
+| S114-04 | [게시 화면](../standalone/tests/test_browser_published_files114.py)에서 데이터 흐름과 그래프를 전환하고 CSV 미리보기와 원본 다운로드를 확인했다. [API 제한](../standalone/tests/test_single_api114.py)에서 기존 복수 연결 편집과 새 작업 제한을 확인했다. |
+| S114-05 | [카드 모델](../standalone/web/tests/cards114.test.mjs)에서 단계 번호, 원본 참조, 파일 수신 후 재실행, 이름 중복과 누락, 데이터와 파일을 함께 받는 호출, 반복 입력 덮어쓰기를 검사한다. [요청 형식](../standalone/tests/test_request_bodies109.py)에서는 기존 multipart 도구에서 두 파일을 순서대로 전송한다. [파일 항목](../standalone/web/tests/fileFields114.test.mjs)에서는 명세에 선언된 여러 파일 형식을 구분한다. |
+| S114-06 | [설비 점검 보고서](../standalone/tests/test_browser_reference114.py)에서 점검표를 분석한 뒤 세 파일 중 B설비.xlsx만 골라 보고서를 받았다. 다운로드한 PDF 원본과 요청의 JSON 본문, 비고 조합을 개별 실행과 전체 실행에서 대조했다. [문자열 연결](../standalone/tests/test_text_join114.py)에서는 복제·권한 변경·누락과 여러 행을 검증했다. |
+
+## 화면 대조
+
+1440 × 960에서 설비 EQ-0152의 점검표, 분석표 세 개와 점검 보고서를 같은 위치의 카드에서 비교했다. 1440 × 920에서 목업과 빌드의 빈 절차, 첫 카드, 두 카드 연결, 게시 전후 화면을 비교했다. 제품에는 좌측 업무 탐색과 실제 게시 검토가 남고, 기존 분기·배치 도구는 전체 그래프에서 열린다. 예시 업무의 정해진 응답을 사용하지 않고 등록한 도구의 결과를 표시한다. 390 × 844에서는 양쪽 패널을 접고 산출물을 아래로 배치했다. axe 검사에서 미리보기 버튼의 클릭 영역과 게시 파일 접근성 이름을 고친 뒤 다시 확인했다.
+
+저장소 루트에서 `python scripts/dev_ees.py check`를 실행한다. 브라우저 증거는 `EES_TEST_SHOTS`에 지정한 로컬 폴더에서 확인할 수 있다. 사내 주소나 파일은 사용하지 않는다.

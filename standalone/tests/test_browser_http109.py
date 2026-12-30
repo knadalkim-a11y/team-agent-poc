@@ -156,6 +156,7 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
     login(page, ADMIN, server.password)
     space(page, "guide")
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     page.get_by_label("절차 이름", exact=True).fill("설비 위치 확인")
     page.get_by_label("첫 작업 이름", exact=True).fill("장비 조회")
     button(page, "첫 작업에 새 API 연결")

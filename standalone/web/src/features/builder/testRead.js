@@ -1,6 +1,6 @@
-import { encodeFile, openOriginals } from '../../shared/files.js'
+import { decodeFile, encodeFile, openOriginals } from '../../shared/files.js'
 import { registrationView } from './exchange110.js'
-import { getAsset99, testWorkbook } from '../../shared/fileExchange99.js'
+import { register99, getAsset99, testWorkbook } from '../../shared/fileExchange99.js'
 import { newId } from '../../domain/graph/actions.js'
 import { trialPlan, signature } from '../../domain/graph/connectionPlan.js'
 import { screened, outputFields, connName } from '../../domain/connections/plan.js'
@@ -36,9 +36,14 @@ export function filterSample100(answer, link, lookup, trial) {
   if (exchanges.has(answer)) exchanges.set(next, exchanges.get(answer))
   return next
 }
-async function invoke(bridge, op, values, outputs, alive) {
+async function invoke(bridge, op, values, { outputs, file_outputs }, alive) {
   if (op.fileMode99) return testWorkbook(bridge, op, values, { outputs })
-  const ref = { api_id: op.id, version: op.version, outputs }
+  const ref = {
+    api_id: op.id,
+    version: op.version,
+    outputs,
+    ...(file_outputs?.length ? { file_outputs } : {}),
+  }
   const part = op.inputs.find((p) => p.in === 'file')
   if (part) {
     const { [part.name]: refs, ...args } = values
@@ -70,14 +75,22 @@ export async function testRead({ bridge, op, link, trial, lookup, remaining, exi
   const requests = trialPlan(op, link, trial, lookup, remaining, existing)
   const batch = readBatch(op, link, trial, lookup, requests)
   const observations = []
+  const files = {}
   for (const [i, req] of requests.entries()) {
     if (!alive()) throw Error('API 호출을 멈췄습니다.')
     notify(i + 1, requests.length)
     let inspection
     try {
-      const reply = await invoke(bridge, op, req.values, link.outputs, alive)
+      const reply = await invoke(bridge, op, req.values, link, alive)
       if (!alive()) throw Error('API 호출을 멈췄습니다.')
-      inspection = reply.inspection
+      const { files: received, ...view } = reply.inspection || {}
+      inspection = received ? view : reply.inspection
+      for (const f of received || []) {
+        if (!link.file_outputs?.includes(f.path)) continue
+        const file = new File([decodeFile(f.base64)], f.name, { type: f.media_type })
+        const asset = await register99(file, ['*'], true)
+        ;(files[f.path] ||= []).push({ ...asset, named: f.named, media_type: f.media_type })
+      }
       const { result } = reply
       if (result.status !== 'succeeded' || !['complete', 'empty'].includes(result.completeness))
         throw Error('전체 결과를 받지 못했습니다. 범위를 좁혀서 다시 조회하세요.')
@@ -85,7 +98,8 @@ export async function testRead({ bridge, op, link, trial, lookup, remaining, exi
       if (inspection) observations.push(inspection)
     } catch (error) {
       if (!alive()) throw error
-      const view = error.inspection || inspection
+      const view = { ...(error.inspection || inspection) }
+      delete view.files
       const message = error.message || '서비스와 연결을 확인하세요.'
       const failure = {
         ...view,
@@ -110,6 +124,7 @@ export async function testRead({ bridge, op, link, trial, lookup, remaining, exi
     }
   }
   const answer = batch.finish()
+  if (Object.keys(files).length) answer.files = files
   if (observations.length && observations.length === requests.length) exchanges.set(answer, observations)
   return answer
 }

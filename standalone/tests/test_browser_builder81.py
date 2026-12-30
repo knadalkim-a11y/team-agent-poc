@@ -79,7 +79,7 @@ def incident(page, service):
 def test_graph_edit_route_and_one_api_only(app, provider):
     page, server = app
     base, hits = provider
-    key = edit(page, incident(page, open_76(page, server, base)))
+    key = edit(page, incident(page, open_76(page, server, base)), legacy_server=server)
     page.set_viewport_size({"width": 1366, "height": 768})
     board = page.locator(".board79")
     expect(board.locator(".edgeChip100[data-from100=lookup]")).to_have_count(3)
@@ -148,7 +148,7 @@ def test_graph_edit_route_and_one_api_only(app, provider):
 def test_live_job_continues_at_next_api_and_rejoins(app, provider):
     page, server = app
     base, hits = provider
-    key = publish_definition(page, incident(page, open_76(page, server, base)))
+    key = publish_definition(page, incident(page, open_76(page, server, base)), legacy_server=server)
     page.goto(server.origin + f"/procedures?id={key}&v=1")
     published = page.locator(".publishedPaths")
     expect(published.locator('[data-task="record"]')).to_have_count(1)
@@ -260,7 +260,7 @@ def test_job_can_load_dependent_choices_before_query(app, provider):
         ),
         dict(id="eq", name="설비 ID", type="single", options=["EQ-0007"], depends_on=["system"], required=True),
     ]
-    edit(page, definition)
+    edit(page, definition, legacy_server=server)
     button(page, "1.1 설비 상태 조회 · 이 작업만 실행")
     panel = page.locator(".editorExecution .unitPanel84")
     expect(panel).to_contain_text("사업장")
@@ -291,7 +291,7 @@ def test_single_api_restart_is_still_one_read_after_edit_or_failure(app, provide
         op = next(a for a in apis if a["id"] == link["operation_id"])
         op.update(url="/unavailable", source_path="/unavailable")
         link["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
-    key = publish_definition(page, one_job(definition, "lookup", first))
+    key = publish_definition(page, one_job(definition, "lookup", first), legacy_server=server)
     page.goto(server.origin + f"/procedures?id={key}&v=1")
     manual_session(page)
     button(page, "업무 시작", ".aPrep")

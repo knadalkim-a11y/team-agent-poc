@@ -258,7 +258,15 @@ export function bodyLines109(r) {
   if (settings.body_type === 'text')
     return ['', settings.text_input ? r.values[settings.text_input] : settings.text]
   if (settings.json_files)
-    return ['', jsonFilePreview109(renderJson109(settings, r.values), settings.json_files, r.files)]
+    return [
+      '',
+      jsonFilePreview109(
+        renderJson109(settings, r.values),
+        settings.json_files,
+        r.files,
+        settings.file_parts,
+      ),
+    ]
   if (!r.file && settings.json) return ['', renderJson109(settings, r.values)]
   if (settings.body_type === 'multipart')
     return ['', ...form.map(({ key, value }) => key + ' = ' + value)]
@@ -315,7 +323,13 @@ export function bodyPreview109(draft, file) {
             if (!sent && !f.requiredBody) continue
             value = pretty109(sent || {})
           }
-        } else if (draft.bodyType === 'jsonfile') value = jsonFilePreview109(value, jsonFiles109(f), file)
+        } else if (draft.bodyType === 'jsonfile')
+          value = jsonFilePreview109(
+            value,
+            jsonFiles109(f),
+            file,
+            parts109(draft, 1 + draft.moreFiles.length),
+          )
         else if (f.specRows) readJson109(value, f.links)
         else bindJson109(f, [], {}, format === 'multi' ? 4096 : 64000)
         parts.push({ name, type: f.type, value })

@@ -97,12 +97,12 @@ async def test_unverified_needs_a_reason_and_does_not_approve(shift):
 
 
 async def test_required_review_fallback_and_copy(shift):
-    c, _, _ = shift
+    c, _, app = shift
     spec = _shift()
     spec["name"] = spec["nodes"]["root"]["name"] = "대체 메모 확인"
     spec["nodes"]["record"]["confirmation_note_required"] = False
     spec["nodes"]["record"]["review_source"]["whenMissing"] = "note"
-    pub = await publish(c, spec)
+    pub = await publish(c, spec, legacy_work=app.state.work)
     for eq in ("EQ-0001", "EQ-0007"):
         r = (await send(c, "start_run", **pub, inputs={"eq": eq}))["run"]
         r = await read(c, r, "lookup")
@@ -230,7 +230,7 @@ async def test_participant_probe_never_discloses_draft_or_another_window(shift):
 
 @pytest.mark.parametrize("policy", ["verify", "jump", "valid"])
 async def test_zero_row_gate_is_not_a_failure_or_an_approval(shift, policy):
-    c, _, _ = shift
+    c, _, app = shift
     spec = _shift()
     spec["name"] = spec["nodes"]["root"]["name"] = f"0건일 때 담당자 확인 {policy}"
     node = spec["nodes"]["lookup"]
@@ -244,7 +244,7 @@ async def test_zero_row_gate_is_not_a_failure_or_an_approval(shift, policy):
             "empty": "review",
         },
     )
-    pub = await publish(c, spec)
+    pub = await publish(c, spec, legacy_work=app.state.work)
     r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
     r = await read(c, r, "lookup")
     j = r["jobs"]["lookup"]
@@ -281,14 +281,14 @@ async def test_invalid_unit_and_stale_publication_do_not_persist(shift):
 
 
 async def test_checklist_cannot_be_bypassed_and_old_human_flags_are_supported(shift):
-    c, _, _ = shift
+    c, _, app = shift
     spec = _shift()
     spec["name"] = spec["nodes"]["root"]["name"] = "담당자 수동 작업과 연결 확인"
     spec["nodes"]["record"].pop("review_source")
     spec["nodes"]["record"].update(
         human_confirmation=False, confirmation_note_required=False, confirmation_items=[]
     )
-    pub = await publish(c, spec)
+    pub = await publish(c, spec, legacy_work=app.state.work)
     r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
     r = await read(c, r, "lookup")
     await answer(c, r, checks=["lamp"], status=400)
@@ -373,7 +373,7 @@ async def test_release_does_not_transfer_actor_private_api_evidence(shift):
         human_confirmation=True,
         route={**spec["nodes"]["review"]["route"], "connection_id": "state", "fail": "review", "empty": "review"},
     )
-    pub = await publish(c, spec)
+    pub = await publish(c, spec, legacy_work=app.state.work)
     async with client_for(app) as member:
         await activate(member, invitation)
         await send(
@@ -400,12 +400,12 @@ async def test_release_does_not_transfer_actor_private_api_evidence(shift):
 
 
 async def test_saved_human_whole_job_does_not_require_old_checklist_ids(shift):
-    c, _, _ = shift
+    c, _, app = shift
     definition = _shift()
     definition["name"] = definition["nodes"]["root"]["name"] = "작업 전체 확인으로 변경된 절차"
     definition["nodes"]["review"]["result_block"] = "human_confirm"
     assert definition["nodes"]["review"]["confirmation_items"]
-    pub = await publish(c, definition)
+    pub = await publish(c, definition, legacy_work=app.state.work)
     run = (await send(c, "start_run", **pub, inputs={"eq": "EQ-EMPTY"}))["run"]
     run = await read(c, run, "lookup")
     run = await answer(c, run, "unknown", note="점검 재개 예정")
@@ -419,7 +419,7 @@ async def test_saved_human_whole_job_does_not_require_old_checklist_ids(shift):
 
 
 async def test_inherited_run_input_invalidates_consumers_and_their_dependents(shift):
-    c, _, _ = shift
+    c, _, app = shift
     spec = _shift()
     spec["name"] = spec["nodes"]["root"]["name"] = "각자 수행하는 설비 점검"
     spec["job_order"] = "dependencies"
@@ -431,7 +431,7 @@ async def test_inherited_run_input_invalidates_consumers_and_their_dependents(sh
     nodes["record"].update(deps=["review"])
     del nodes["record"]["context_input"], nodes["record"]["review_source"]
     assert not definition_check({**spec, "id": "fixture"})[0]
-    pub = await publish(c, spec)
+    pub = await publish(c, spec, legacy_work=app.state.work)
     r = (await send(c, "start_run", **pub, inputs={"eq": "EQ-0007"}))["run"]
     assert "path" not in r
     for key in ("lookup", "collect"):

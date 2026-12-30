@@ -82,7 +82,28 @@ export function suggestedId(field) {
     [field.label, field.name].some((v) => /(?:^id$|\sID$|_id$|Id$|ID$|식별자$)/.test(v || ''))
   )
 }
+// Compare identities, not just counts. A pre-existing chain can be edited, reordered
+// or shortened, but never extended, recreated on another job or mixed with a binding.
+function checkLinks(node, links, binding) {
+  if (!links.length) return
+  if (
+    binding ||
+    (links.length > 1 &&
+      (new Set(links.map((l) => l.id)).size !== links.length ||
+        links.some(
+          (l) => !linksOf(node).some((old) => old.id === l.id && old.operation_id === l.operation_id),
+        )))
+  )
+    throw Error('한 작업에는 API를 하나만 연결할 수 있습니다. 다른 API는 새 작업에 연결하세요.')
+}
+export function checkApiChanges(previous, next) {
+  for (const node of Object.values(next.nodes)) {
+    if (node.type === 'j') checkLinks(previous.nodes[node.id], linksOf(node), node.api_binding)
+  }
+}
 export function updateConnections(node, change, catalog) {
+  if (change.api_connections || change.api_binding)
+    checkLinks(node, change.api_connections || linksOf(node), change.api_binding || node.api_binding)
   Object.assign(node, change)
   if (!change.api_connections) return
   const links = linksOf(node)

@@ -74,7 +74,7 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     page.locator("main .bar").wait_for()
     spec["name"] = spec["nodes"]["root"]["name"] = "담당자가 확인하는 점검표"
     spec["nodes"]["check"]["human_confirmation"] = True
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.goto(server.origin + "/procedures?id=" + key)
     button(page, "전체 실행", ".bar")
     panel = page.locator(".whole89")
@@ -321,6 +321,7 @@ def test_build_from_empty_graph_and_preserve_positions_in_published_version(app)
     page.emulate_media(reduced_motion="reduce")
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     title = "인수인계 작업 확인"
     page.get_by_label("절차 이름", exact=True).fill(title)
     page.get_by_label("시스템", exact=True).select_option("EMS")
@@ -385,6 +386,7 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
     page.emulate_media(reduced_motion="reduce")
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     title = "입고 검사와 출하 판정"
     page.get_by_label("절차 이름", exact=True).fill(title)
     page.get_by_label("시스템", exact=True).select_option("EMS")
@@ -446,9 +448,12 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
             expect(target).to_contain_text("확인 대기")
             if i < len(labels):
                 page.get_by_label("담당자 판정", exact=True).select_option(label=labels[i])
-                button(page, "판정 기록", ".whole89")
-            else:
-                button(page, "확인 완료", ".whole89")
+            # Successive decisions replace the button under the pointer. A rapid second
+            # click there is deliberately ignored to prevent accidental approvals.
+            action = "판정 기록" if i < len(labels) else "확인 완료"
+            decision = page.locator(".whole89").get_by_role("button", name=action, exact=True)
+            expect(decision).to_be_enabled()
+            decision.press("Enter")
         expect(page.locator(".whole89")).to_contain_text("수행 완료")
         expect(page.locator(".line100.lit100")).to_have_count(len(expected) - 1)
     runs = inspect(page, "graph")["runs"]
@@ -482,7 +487,7 @@ def test_legacy_factory_stage_cannot_be_ungrouped_in_the_editor(app):
     spec["name"] = spec["nodes"]["root"]["name"] = "조건 보호 확인"
     spec["execution_scope"] = "factory"
     spec["nodes"]["response"]["condition"] = {"field": "line", "op": "eq", "value": "A"}
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.goto(server.origin + "/procedures?id=" + key)
     expect(page.locator(".bookTitle")).to_have_text(spec["name"])
     button(page, "편집", ".bar")

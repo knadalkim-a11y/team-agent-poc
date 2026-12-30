@@ -338,6 +338,7 @@ export function drop100(d, keys) {
   }
   for (const n of keep) {
     const uses = [
+      ...(n.flow_inputs || []).map((r) => r.job_id),
       ...external(n).map((r) => r.job_id),
       ...linksOf(n).flatMap((l) => Object.values(l.inputs).map((v) => v.shared?.job_id)),
       ...reviewSources(n).map((r) => r.job_id),
