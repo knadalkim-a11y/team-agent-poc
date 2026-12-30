@@ -61,7 +61,7 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
               onClick={edit ? () => edit.map(step, row.param) : inspect}
             >
               <TypeIcon field={row.file ? { type: 'file' } : row.param} />
-              <span>{row.source}</span>
+              <span>{row.source.replace(/^직접 입력 · /, '')}</span>
               {edit && <ChevronDown />}
             </button>
             <ArrowRight className="arrowGC114" aria-hidden />
@@ -169,11 +169,13 @@ export function GraphCard114({ flow, card, heading, runJob }) {
     ? []
     : view
       ? projected.ports
-      : ports(call).sort((a, b) => Number(isFile(b)) - Number(isFile(a)))
+      : ports(call).sort((a, b) => Number(!!isFile(b)) - Number(!!isFile(a)))
   const params = op && card.open && requestParams(flow.p, op, call, edit?.trialFor(step) || {}, projected)
   const title = op && (view ? projected.title : call.title)
   const renaming = flow.rename?.key === z.id
   const canRunApi = op && !view?.reader && !trial?.scenarioCheck && (edit || (view && !unit.trialActive))
+  const externalFiles = projected?.params.some((param) => param.file && param.refs.length)
+  const runLabel = externalFiles ? '앞 작업부터 실행' : result ? 'API 다시 실행' : 'API 실행'
   const manualOutputs = !call ? step.node.manual_outputs || [] : []
   return (
     <>
@@ -217,14 +219,17 @@ export function GraphCard114({ flow, card, heading, runJob }) {
             <button
               type="button"
               className="iconGC114 nodrag nopan"
-              data-api84={call.l.id}
-              aria-label={no + ' ' + title + ' · API 실행'}
-              title={result ? 'API 다시 실행' : 'API 실행'}
+              data-api84={externalFiles ? undefined : call.l.id}
+              aria-label={no + ' ' + title + ' · ' + runLabel}
+              title={runLabel}
               disabled={!!unit?.busy}
               onClick={
                 edit
                   ? () => edit.run(step)
-                  : (e) => unit.open({ kind: 'api', key: z.id, connectionId: call.l.id }, e)
+                  : (e) =>
+                      externalFiles
+                        ? unit.openWhole(e)
+                        : unit.open({ kind: 'api', key: z.id, connectionId: call.l.id }, e)
               }
             >
               {result ? <CheckCircle2 /> : <Play />}
@@ -279,7 +284,6 @@ export function GraphCard114({ flow, card, heading, runJob }) {
               <Braces />
             </button>
           )}
-          {canRunApi && runJob}
         </div>
       )}
     </>

@@ -97,6 +97,10 @@ def test_tool_tab_starts_blank_and_switches_http_editors_without_losing_drafts(a
         expect(page.get_by_role("button", name="새 도구", exact=True)).to_have_count(1)
         left, right = library.bounding_box(), editor.bounding_box()
         assert left["x"] + left["width"] <= right["x"] + 1
+        save = page.get_by_role("button", name="도구로 저장", exact=True)
+        expect(save).to_be_disabled()
+        expect(save).to_be_in_viewport(ratio=1)
+        expect(page.locator(".saveBar114")).to_contain_text("API 경로")
         screenshot(page, "http-tools-blank")
 
         search = library.locator(".search input")
@@ -806,7 +810,7 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     base, hits = provider
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     button(page, "예시와 결과 열 설정")
     doc = inspection()
     doc["servers"] = [{"url": base}]
@@ -942,7 +946,7 @@ def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gatew
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     button(page, "예시와 결과 열 설정")
     doc = inspection()
     # The example.test domain is reserved for offline practice and never accepts credentials.

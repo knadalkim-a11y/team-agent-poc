@@ -203,7 +203,8 @@ function DataCard({ step, unit, selected, choose, job, reader }) {
           <>
             <button
               type="button"
-              className="runPublished114"
+              className={externalFiles ? 'runPublished114' : 'runPublished114 apiRun84'}
+              data-api84={externalFiles ? undefined : single.api}
               aria-label={step.no + ' ' + label}
               disabled={unit.busy}
               onClick={(e) =>

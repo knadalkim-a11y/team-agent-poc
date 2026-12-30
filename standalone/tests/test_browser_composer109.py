@@ -54,7 +54,7 @@ components:
 """
     if json_upload:
         spec = spec.replace("multipart/form-data:", "application/json:").replace("format: binary", "format: byte")
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(spec)
     expect(page.locator(".found")).to_contain_text(PORTAL)
     button(page, "도구에 적용")
@@ -112,7 +112,7 @@ def test_compose_service_and_personal_from_yaml(app, receiver):
     expect(preview).not_to_contain_text("synthetic-file-bytes")
     button(page, "항목별")
     expect(preview).to_contain_text("sample.pdf")
-    button(page, "JSON 보기")
+    button(page, "JSON 보기", ".inspector109")
     assert not receiver.hits
     button(page, "파일 시험 전송")
     expect(preview).to_contain_text("ACCEPTED")
@@ -275,7 +275,7 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
 
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     field("OpenAPI 3.x · JSON / YAML").fill(json.dumps(doc, ensure_ascii=False))
     button(page, "도구에 적용")
     expect(field("HTTP 전체 주소")).to_have_value(g.url)
