@@ -14,7 +14,7 @@ import {
   changeField109,
 } from './jsonBody109.js'
 
-export function Source109({ label, value, onChange, optional, onlyFixed, allowFile }) {
+export function Source109({ label, value, onChange, optional, onlyFixed, allowFile, dynamic }) {
   return (
     <Select109 label={label + ' 값의 출처'} value={value} onChange={onChange}>
       {value === 'review' && (
@@ -22,7 +22,7 @@ export function Source109({ label, value, onChange, optional, onlyFixed, allowFi
           출처 다시 선택
         </option>
       )}
-      <option value="fixed">고정값</option>
+      {(!dynamic || value === 'fixed') && <option value="fixed">고정값</option>}
       {!onlyFixed && <option value="user">사용자 입력</option>}
       {!onlyFixed && <option value="prior">이전 작업 결과</option>}
       {allowFile && <option value="file">파일 · Base64</option>}
@@ -31,7 +31,40 @@ export function Source109({ label, value, onChange, optional, onlyFixed, allowFi
   )
 }
 
+function ArrayValue({ row, patch }) {
+  const [text, setText] = useState(row.missing ? '' : row.raw)
+  let invalid = false
+  if (text) {
+    try {
+      invalid = !Array.isArray(JSON.parse(text)) || blocked108(text)
+    } catch {
+      invalid = true
+    }
+  }
+  return (
+    <input
+      aria-label={row.label + ' 값'}
+      aria-invalid={invalid}
+      data-focus="body"
+      placeholder='["값 1", "값 2"]'
+      autoComplete="off"
+      value={text}
+      onChange={(e) => {
+        const value = e.target.value
+        setText(value)
+        if (!value) return patch({ raw: 'null' })
+        try {
+          if (Array.isArray(JSON.parse(value)) && !blocked108(value)) patch({ raw: value })
+        } catch {
+          /* Keep an incomplete array local while editing. */
+        }
+      }}
+    />
+  )
+}
+
 function SpecValue({ row, patch }) {
+  if (row.type === 'array') return <ArrayValue {...{ row, patch }} />
   const label = row.label + ' 값'
   const hint = row.source === 'fixed' ? '고정값 입력' : '시험값 입력'
   if (row.type === 'null') return <code>null</code>
@@ -135,6 +168,7 @@ function SpecRow({ row, patch, pickFile }) {
               row.optionalParents.some((p) => p.length === row.path.length - 1))
           }
           onlyFixed={row.type === 'null'}
+          dynamic={row.base64 || row.type === 'array'}
           allowFile={pickFile && (row.type === 'string' || row.source === 'file')}
           onChange={(source) => patch({ source })}
         />

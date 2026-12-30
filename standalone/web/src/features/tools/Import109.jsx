@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Check, FileUp, KeyRound } from 'lucide-react'
 import { Modal, Select } from './PreviewControls109.jsx'
-import { inspectText, applySpec } from './import109.js'
+import { inspectText, registryDraft114 } from './import109.js'
 import { fileKind } from './responseFiles113.js'
 const formats = {
   multi: 'multipart/form-data',
@@ -70,7 +70,7 @@ export function ImportDialog({ close, apply, initial, advanced }) {
   function commit() {
     if (!op || !data) return
     try {
-      apply(applySpec(op, Number(body), serviceName))
+      apply(registryDraft114(op, Number(body), serviceName))
     } catch {
       warn('선택한 요청을 구성할 수 없습니다. 요청 명세를 확인하세요.')
     }
@@ -213,6 +213,19 @@ export function ImportDialog({ close, apply, initial, advanced }) {
                     <>
                       <dt>바디</dt>
                       <dd>{formats[data.format] || '없음'}</dd>
+                    </>
+                  )}
+                  {!!op.registry114?.outputs.length && (
+                    <>
+                      <dt>응답 항목</dt>
+                      <dd>
+                        {op.registry114.outputs
+                          .map(
+                            (f) =>
+                              f.label + (f.required ? ' *' : '') + (f.type === 'array' ? ' [ ]' : ''),
+                          )
+                          .join(', ')}
+                      </dd>
                     </>
                   )}
                   {!!op.responseFiles?.length && (

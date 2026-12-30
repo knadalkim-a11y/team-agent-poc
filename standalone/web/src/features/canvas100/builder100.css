@@ -2000,3 +2000,62 @@
 .workspace86 .quickGraph84 .free100 .graphCalls91 button.apiMore84 {
   min-height: 38px;
 }
+
+/* The data-flow card carries the input and output names. On a straight
+   connector expose controls only at the pointer or during keyboard focus. */
+.workspace86.edition94 .free100.cardFlow114 .edgeChip100.noTag100 {
+  border-radius: 7px;
+  opacity: 1;
+}
+.workspace86.edition94
+  .free100.cardFlow114
+  .edgeChip100.noTag100:not(.hover114, .selected100, :focus-within, :hover) {
+  opacity: 0;
+  pointer-events: none;
+}
+.workspace86.edition94 .free100.cardFlow114 .edgeChip100 :is(.adjust100, .send100, .plus100) {
+  padding: 0;
+  justify-content: center;
+  flex: none;
+  border-radius: 5px;
+  border: 0;
+}
+.workspace86.edition94 .free100.cardFlow114 .edgeChip100 button.send100:is(:hover, :focus-visible) {
+  background: var(--hint97);
+}
+.workspace86.edition94 .free100.cardFlow114 .task100 :is(.start100, .stopCap100) {
+  display: none;
+}
+.workspace86.edition94 .free100.cardFlow114 .dragDots100 {
+  opacity: 0.8;
+  top: 11px;
+  left: 1px;
+}
+.workspace86.edition94
+  .free100.cardFlow114:not(.connecting100)
+  .task100.can100
+  .out100:not(:hover, :focus-visible, .armed100) {
+  border-color: transparent;
+  color: transparent;
+  background: transparent;
+}
+.workspace86.edition94
+  .free100.cardFlow114:not(.connecting100)
+  .task100.can100
+  .out100:not(:hover, :focus-visible, .armed100)::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--line97);
+  background: var(--base97);
+  pointer-events: none;
+}
+.workspace86.edition94
+  .free100.cardFlow114
+  .task100
+  .out100:not(:hover, :focus-visible, .armed100)
+  .hintPort100 {
+  display: none;
+}

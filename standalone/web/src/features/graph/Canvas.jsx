@@ -24,6 +24,7 @@ import {
   Check,
   Link2,
   GitBranch,
+  Workflow,
   Table2,
   ArrowDown,
   Plus,
@@ -258,15 +259,50 @@ function LocateButton({ highlight }) {
 }
 
 function MapToolbar({ tracker, openList, toggleList, highlight }) {
-  const { publishedView, trial, phone, pop, f, wide, focusMap, panel, openPanel, wire, design } =
-    useFlow()
+  const {
+    publishedView,
+    trial,
+    phone,
+    pop,
+    f,
+    wide,
+    focusMap,
+    panel,
+    openPanel,
+    wire,
+    design,
+    workbench,
+    def,
+    guard,
+    free,
+  } = useFlow()
   if (wire) return <WireBar />
+  const tabs = !trial && workbench && def?.canvas100?.view === 'data'
   const tracking = f.stages[tracker]
   const showStage = tracking && f.stages.length >= 6
   return (
-    <header className={cx('pane79', showStage && 'tracking92')}>
+    <header className={cx('pane79', showStage && 'tracking92', tabs && 'paneTabs114')}>
       <TreeButton />
-      <h2>GSOP 작업 흐름</h2>
+      {tabs ? (
+        <nav className="graphTabs114" aria-label="초안 보기">
+          <button
+            type="button"
+            onClick={() => {
+              if (free?.check() || design?.checkForm()) return
+              guard(() => workbench.toggle(true))
+            }}
+          >
+            <GitBranch size={15} />
+            데이터 흐름
+          </button>
+          <span aria-current="page">
+            <Workflow size={15} />
+            전체 그래프
+          </span>
+        </nav>
+      ) : (
+        !publishedView?.cardIndex114 && <h2>GSOP 작업 흐름</h2>
+      )}
       {showStage && (
         <span
           className="nowStage92"

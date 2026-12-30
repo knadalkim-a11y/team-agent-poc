@@ -81,7 +81,9 @@ export default function Board(props) {
   const [tall, full] = useState(false),
     [zoom, setZoom] = useState(() => recallPosition(props.memoryKey)?.zoom || 1),
     [wide, focusMap] = useState(false)
-  const [cardMode, setCardMode] = useState(() => document.documentElement.dataset.layout101 !== 'sheet')
+  const [cardMode, setCardMode] = useState(
+    () => def.canvas100?.view === 'data' || document.documentElement.dataset.layout101 !== 'sheet',
+  )
   const [fold, setFold] = useState(() => new Set())
   const [jump, to] = useState(0),
     [rename, writing] = useState(null),
@@ -373,14 +375,10 @@ export default function Board(props) {
         }
       : {}),
   }
-  if (props.workbench?.active)
-    return (
-      <Flow.Provider value={context}>
-        <Workspace114 {...props} />
-      </Flow.Provider>
-    )
-  return (
-    <Flow.Provider value={context}>
+  const drawGraph = (cardActions) => (
+    <Flow.Provider
+      value={cardActions ? { ...context, workbench: { ...context.workbench, cardActions } } : context}
+    >
       <div
         className={cx(
           'desk79 edit80 flow81',
@@ -516,6 +514,19 @@ export default function Board(props) {
       </div>
     </Flow.Provider>
   )
+  // Keep attachment handles and in-progress trials in the same workbench
+  // while moving between the editable graph and the data view.
+  const mountCards =
+    props.workbench &&
+    (props.workbench.active ||
+      (props.def?.canvas100?.view === 'data' && !trial && !live && !props.readingView))
+  return mountCards ? (
+    <Flow.Provider value={context}>
+      <Workspace114 {...props} drawGraph={drawGraph} />
+    </Flow.Provider>
+  ) : (
+    drawGraph()
+  )
 }
 function EditingTools() {
   const {
@@ -606,7 +617,8 @@ function EditingTools() {
   )
 }
 function Actions() {
-  const { doc, select, back, dirty, saved, trial, closeRun, executionUnit, workbench, guard } = useFlow()
+  const { doc, select, back, dirty, saved, trial, closeRun, executionUnit, workbench, guard, def } =
+    useFlow()
   return (
     <div className={cx('toolbar79 action80', !trial && 'editing96')}>
       {!trial && (
@@ -617,7 +629,7 @@ function Actions() {
           <span className="divider79" />
         </>
       )}
-      {workbench && !trial && (
+      {workbench && !trial && def?.canvas100?.view !== 'data' && (
         <Btn kind="outline" onClick={() => guard(() => workbench.toggle(true))}>
           데이터 흐름
         </Btn>

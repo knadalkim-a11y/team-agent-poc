@@ -128,7 +128,10 @@ function RecordedPair({ ctx, call, group: g, keys, view, back, inline }) {
   const source = link?.origin === call.id
   const dest = link?.dest === call.id
   const [side, setSide] = useState(view.side || (dest ? 'request' : 'response'))
-  const [modes, setModes] = useState({ request: 'fields', response: 'table' })
+  const [modes, setModes] = useState({
+    request: view.json && side === 'request' ? 'json' : 'fields',
+    response: view.json && side === 'response' ? 'json' : 'table',
+  })
   const [choice, pick] = useState({})
   const uses = useMemo(() => usesOf(call, unit), [call, unit])
   const reply = side === 'response'
@@ -396,7 +399,16 @@ export function RecordedCalls({ ctx, list, keys = false, view = {}, inline = fal
         )}
       </CallHeading>
       <RecordedCall
-        key={JSON.stringify([seen.run.id, call.id, call.actual?.attempt, link, view.request, view.field])}
+        key={JSON.stringify([
+          seen.run.id,
+          call.id,
+          call.actual?.attempt,
+          link,
+          view.request,
+          view.field,
+          view.side,
+          view.json,
+        ])}
         {...{ ctx, call, view, keys, inline }}
       />
     </section>

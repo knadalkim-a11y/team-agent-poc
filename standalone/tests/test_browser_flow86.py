@@ -274,7 +274,8 @@ def test_path_and_source_inspection_are_inline(app):
     sender = page.get_by_role("button", name=re.compile("전달 보기$")).first
     sender.focus()
     expect(sender).to_be_in_viewport()
-    sender.click()
+    # Activate the focused sender without racing the canvas pan.
+    sender.press("Enter")
     expect(panel(page, ".infoTask84")).to_contain_text("이 경로로 전달되는 값")
     screenshot(page, "flow86-transfer")
     assert not inspect(page, "graph")["runs"]

@@ -390,6 +390,7 @@ export function Workspace114(props) {
   const selectedStep = p.byId.get(selected) || p.steps[0]
   const readOnly = !!executionUnit || readingView
   const close = () => open(null)
+  const graphMode = !workbench.active && !!props.drawGraph
   const graph = () => props.guard(() => workbench.toggle(false))
   function advanced(step) {
     choose(step.key)
@@ -400,7 +401,7 @@ export function Workspace114(props) {
       (el) => el.dataset.key === selected,
     )
     card?.scrollIntoView({ block: 'nearest' })
-  }, [selected, p.steps.length])
+  }, [selected, p.steps.length, graphMode])
   const add = (options) => change((d) => appendCard(d, options), true)
   const rename = (key, v) =>
     change((d) => {
@@ -481,6 +482,15 @@ export function Workspace114(props) {
   }
   function beginDrag(e, ref) {
     drag.current = ref
+    const root = e.currentTarget.closest('.desk79, .canvas114')
+    e.currentTarget.addEventListener(
+      'dragend',
+      () => {
+        drag.current = null
+        root?.querySelectorAll('.drop114').forEach((el) => el.classList.remove('drop114'))
+      },
+      { once: true },
+    )
     e.dataTransfer.setData('application/x-ees-port', 'output')
     e.dataTransfer.effectAllowed = 'copy'
   }
@@ -499,7 +509,9 @@ export function Workspace114(props) {
       onDrop: (e) => {
         e.stopPropagation()
         e.preventDefault()
-        canvas.current.querySelectorAll('.drop114').forEach((el) => el.classList.remove('drop114'))
+        ;(canvas.current || e.currentTarget.closest('.desk79'))
+          ?.querySelectorAll('.drop114')
+          .forEach((el) => el.classList.remove('drop114'))
         const r = drag.current
         drag.current = null
         if (!r) return
@@ -633,6 +645,136 @@ export function Workspace114(props) {
     inspect,
     isShown: (f) => filter === '전체' || isFile(f) === (filter === '파일'),
   }
+  const modal = dialog && (
+    <Dialog114 title={dialog.title} close={close}>
+      {request.error && <p role="alert">{request.error}</p>}
+      {dialog.kind === 'catalog' && (
+        <Catalog114
+          p={p}
+          step={dialog.step}
+          register={
+            openRegistrationPanel &&
+            (() => {
+              close()
+              openRegistrationPanel()
+            })
+          }
+          onConnect={(op, mapping) => update((d) => connectCard(d, p, dialog.step, op, mapping))}
+        />
+      )}
+      {dialog.kind === 'input' && (
+        <Mapping114
+          {...dialog}
+          p={p}
+          op={dialog.step.calls[0]?.op}
+          src={dialog.step.calls[0]?.l.inputs[dialog.param?.name]}
+          trial={trialFor(dialog.step)[dialog.param?.name]}
+          lookup={lookupFor(dialog.step)}
+          apply={(data) => bind(dialog.step, dialog.param, data, dialog.initial)}
+          clear={
+            dialog.param || dialog.initial
+              ? () => bind(dialog.step, dialog.param, {}, dialog.initial)
+              : null
+          }
+        />
+      )}
+      {dialog.kind === 'json' && <JSON114 value={dialog.value} />}
+      {dialog.kind === 'file' && <FilePreview asset={dialog.value} />}
+      {dialog.kind === 'table' && <ReviewTable mode={dialog.title} api={api} p={p} />}
+      {dialog.kind === 'output' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const value = new FormData(e.currentTarget).get('name').trim()
+            if (value) editOutput(value)
+          }}
+        >
+          <label>
+            산출물 이름
+            <input name="name" defaultValue={dialog.label} maxLength={64} required />
+          </label>
+          <small>담당자가 확인할 결과입니다. 자동 전달할 데이터와 파일은 API 응답에서 선택하세요.</small>
+          <footer>
+            {dialog.label && (
+              <button type="button" onClick={() => editOutput('')}>
+                삭제
+              </button>
+            )}
+            <button className="blue114" type="submit">
+              적용
+            </button>
+          </footer>
+        </form>
+      )}
+      {dialog.kind === 'task' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const input = new FormData(e.currentTarget)
+            update((d) => {
+              const t = d.nodes[dialog.step.key]
+              t.instructions = input.get('instructions').trim()
+              t.rule = input.get('rule').trim()
+            })
+          }}
+        >
+          <label>
+            수행 내용
+            <textarea
+              name="instructions"
+              className="field-input"
+              rows={4}
+              defaultValue={dialog.step.node.instructions}
+            />
+          </label>
+          <label>
+            판단 기준
+            <textarea name="rule" className="field-input" rows={3} defaultValue={dialog.step.node.rule} />
+          </label>
+          <footer>
+            <button className="blue114" type="submit">
+              적용
+            </button>
+          </footer>
+        </form>
+      )}
+      {dialog.kind === 'check' && (
+        <>
+          {!issues.length && <b>연결 오류가 없습니다.</b>}
+          {issues.map((issue, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                choose(issue.id)
+                close()
+              }}
+            >
+              {issue.message}
+            </button>
+          ))}
+          {p.steps.flatMap((s) =>
+            s.calls.flatMap(
+              (c) =>
+                c.op?.inputs
+                  .filter((t) => t.required && c.l.inputs[t.name]?.input)
+                  .map((t) => (
+                    <button key={s.key + c.l.id + t.name} onClick={() => map(s, t)}>
+                      {s.no} {labelOf(t)} · 실행 전 값 필요
+                    </button>
+                  )) || [],
+            ),
+          )}
+        </>
+      )}
+    </Dialog114>
+  )
+  if (graphMode)
+    return (
+      <>
+        {props.drawGraph(readOnly ? undefined : api)}
+        {modal}
+      </>
+    )
   if (!p.steps.length)
     return (
       <Start114
@@ -860,136 +1002,7 @@ export function Workspace114(props) {
             </aside>
           )
         )}
-        {dialog && (
-          <Dialog114 title={dialog.title} close={close}>
-            {request.error && <p role="alert">{request.error}</p>}
-            {dialog.kind === 'catalog' && (
-              <Catalog114
-                p={p}
-                step={dialog.step}
-                register={
-                  openRegistrationPanel &&
-                  (() => {
-                    close()
-                    openRegistrationPanel()
-                  })
-                }
-                onConnect={(op, mapping) => update((d) => connectCard(d, p, dialog.step, op, mapping))}
-              />
-            )}
-            {dialog.kind === 'input' && (
-              <Mapping114
-                {...dialog}
-                p={p}
-                op={dialog.step.calls[0]?.op}
-                src={dialog.step.calls[0]?.l.inputs[dialog.param?.name]}
-                trial={trialFor(dialog.step)[dialog.param?.name]}
-                lookup={lookupFor(dialog.step)}
-                apply={(data) => bind(dialog.step, dialog.param, data, dialog.initial)}
-                clear={
-                  dialog.param || dialog.initial
-                    ? () => bind(dialog.step, dialog.param, {}, dialog.initial)
-                    : null
-                }
-              />
-            )}
-            {dialog.kind === 'json' && <JSON114 value={dialog.value} />}
-            {dialog.kind === 'file' && <FilePreview asset={dialog.value} />}
-            {dialog.kind === 'table' && <ReviewTable mode={dialog.title} api={api} p={p} />}
-            {dialog.kind === 'output' && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const value = new FormData(e.currentTarget).get('name').trim()
-                  if (value) editOutput(value)
-                }}
-              >
-                <label>
-                  산출물 이름
-                  <input name="name" defaultValue={dialog.label} maxLength={64} required />
-                </label>
-                <small>
-                  담당자가 확인할 결과입니다. 자동 전달할 데이터와 파일은 API 응답에서 선택하세요.
-                </small>
-                <footer>
-                  {dialog.label && (
-                    <button type="button" onClick={() => editOutput('')}>
-                      삭제
-                    </button>
-                  )}
-                  <button className="blue114" type="submit">
-                    적용
-                  </button>
-                </footer>
-              </form>
-            )}
-            {dialog.kind === 'task' && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const input = new FormData(e.currentTarget)
-                  update((d) => {
-                    const t = d.nodes[dialog.step.key]
-                    t.instructions = input.get('instructions').trim()
-                    t.rule = input.get('rule').trim()
-                  })
-                }}
-              >
-                <label>
-                  수행 내용
-                  <textarea
-                    name="instructions"
-                    className="field-input"
-                    rows={4}
-                    defaultValue={dialog.step.node.instructions}
-                  />
-                </label>
-                <label>
-                  판단 기준
-                  <textarea
-                    name="rule"
-                    className="field-input"
-                    rows={3}
-                    defaultValue={dialog.step.node.rule}
-                  />
-                </label>
-                <footer>
-                  <button className="blue114" type="submit">
-                    적용
-                  </button>
-                </footer>
-              </form>
-            )}
-            {dialog.kind === 'check' && (
-              <>
-                {!issues.length && <b>연결 오류가 없습니다.</b>}
-                {issues.map((issue, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      choose(issue.id)
-                      close()
-                    }}
-                  >
-                    {issue.message}
-                  </button>
-                ))}
-                {p.steps.flatMap((s) =>
-                  s.calls.flatMap(
-                    (c) =>
-                      c.op?.inputs
-                        .filter((t) => t.required && c.l.inputs[t.name]?.input)
-                        .map((t) => (
-                          <button key={s.key + c.l.id + t.name} onClick={() => map(s, t)}>
-                            {s.no} {labelOf(t)} · 실행 전 값 필요
-                          </button>
-                        )) || [],
-                  ),
-                )}
-              </>
-            )}
-          </Dialog114>
-        )}
+        {modal}
       </div>
     </>
   )

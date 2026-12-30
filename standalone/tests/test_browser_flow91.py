@@ -429,7 +429,11 @@ def test_progressive_inputs_and_multi_request_provenance(app):
     button(page, "전체 실행", WHOLE)
     expect(panel).to_contain_text("입력 대기")
     panel.get_by_label("근무조", exact=True).select_option("day")
-    button(page, "계속 수행", WHOLE)
+    # The previous submit occupied the same position. Exercise a separate
+    # keyboard action, independent of the duplicate pointer-click guard.
+    resume = panel.get_by_role("button", name="계속 수행", exact=True)
+    expect(resume).to_be_enabled()
+    resume.press("Enter")
     expect(panel).to_contain_text("담당자 확인 대기")
     panel.locator(".review90 button").first.click()
     io = page.locator(IO)

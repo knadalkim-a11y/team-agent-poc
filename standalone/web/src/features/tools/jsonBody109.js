@@ -50,7 +50,7 @@ export function readJson109(text, previous = [], nodes) {
     // An object/array declared as one input must stay one value. Walk its
     // children first so duplicate keys are still rejected at every depth.
     if (raw === '{' || raw === '[') {
-      if (!old?.field) return
+      if (!old?.field && old?.type !== 'array') return
       rows.length = start
     }
     const literal = text.slice(token.index, tokens.lastIndex)
@@ -310,6 +310,9 @@ export function fieldRows109(field) {
       ...(spec.mediaTypes ? { mediaTypes: spec.mediaTypes } : {}),
       type,
       inferred: spec.inferred,
+      ...(spec.contract114 ? { contract114: true } : {}),
+      ...(spec.base64 ? { base64: true } : {}),
+      ...(spec.itemType ? { itemType: spec.itemType } : {}),
       required,
       source:
         source?.source ||
@@ -465,7 +468,17 @@ const missingTrial = (value) => value == null || (typeof value === 'string' && !
 export function newSlot109(inputs, values, field, value, index) {
   const label = field.alias?.trim() || field.label || field.key
   if (!label || label.length > 180 || blocked108(label)) problem('인증 정보 없이 표시 이름을 입력하세요.')
-  if (missingTrial(value)) problem(label + '에 이번 시험에 쓸 값을 입력하세요.')
+  const optional = field.contract114 && field.required === false && typeof field.path.at(-1) === 'string'
+  if (missingTrial(value) && !optional) problem(label + '에 이번 시험에 쓸 값을 입력하세요.')
+  if (
+    field.base64 &&
+    !(
+      typeof value === 'string' ||
+      (Array.isArray(value) && value.every((v) => typeof v === 'string')) ||
+      (optional && value == null)
+    )
+  )
+    problem(label + '의 Base64 입력에는 문자 또는 문자 배열을 사용하세요.')
   if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value))
     problem(label + '의 값이 너무 큽니다. 정확한 숫자를 보내려면 고정값으로 두세요.')
   let name = field.input || 'form109_' + (index ?? inputs.length + 1)
@@ -474,12 +487,19 @@ export function newSlot109(inputs, values, field, value, index) {
     name,
     wire_name: name,
     in: 'body',
-    type: field.type === 'number' && typeof value === 'number' ? 'number' : type109(value),
-    required: true,
+    type:
+      optional && missingTrial(value)
+        ? field.type
+        : field.type === 'number' && typeof value === 'number'
+          ? 'number'
+          : type109(value),
+    required: !optional,
+    ...(field.base64 && { base64: true }),
+    ...(field.itemType && field.type === 'array' && { constraints: { items: { type: field.itemType } } }),
     label,
     ...(field.source === 'prior' ? { prior: true } : {}),
   })
-  values[name] = value
+  if (!missingTrial(value)) values[name] = value
   return name
 }
 
@@ -531,6 +551,7 @@ export function bindJson109(f, inputs, values, limit) {
       }
       if (r.source === 'review') problem(r.label + ' 값의 출처를 항목별 입력에서 다시 선택하세요.')
       if (r.nullable && r.value === null && r.source === 'fixed') continue
+      if (r.contract114 && r.required === false && r.source !== 'fixed' && missingTrial(r.value)) continue
       // Required means present. Only dynamic inputs need a nonblank trial value.
       if (r.missing || (r.source !== 'fixed' && missingTrial(r.value)))
         problem(
@@ -611,4 +632,108 @@ export function indentParams(text) {
     else result += part
   })
   return result
+}
+
+// The registry and the advanced JSON editor edit the same document. Use token
+// boundaries so editing one row cannot round an unrelated numeric identifier.
+export function changeMember114(field, key, next, options = {}) {
+  const text = field.value.trim() || '{}'
+  const nodes = new Map()
+  const rows = readJson109(text, field.links, nodes)
+  if (nodes.get('[]')?.raw !== '{') problem('항목을 추가하려면 JSON 객체를 입력하세요.')
+  const old = nodes.get(JSON.stringify([key]))
+  const specRows = field.specRows || rows.map(({ path, type }) => ({ path, type, inferred: true }))
+  if (
+    next &&
+    next !== key &&
+    (nodes.has(JSON.stringify([next])) || specRows.some((s) => s.path[0] === next))
+  )
+    problem('이미 사용 중인 항목 키입니다.')
+  const keep = (r) => r.path[0] !== key
+  if (!next)
+    return {
+      ...field,
+      value: old ? omitMember(text, { id: JSON.stringify([key]) }) : text,
+      links: (field.links || []).filter(keep),
+      specRows: specRows.filter(keep),
+    }
+  const rename = (r) =>
+    keep(r)
+      ? r
+      : {
+          ...r,
+          path: [next, ...r.path.slice(1)],
+          ...(r.optionalParents && {
+            optionalParents: r.optionalParents.map((p) => [next, ...p.slice(1)]),
+          }),
+        }
+  if (options.file) {
+    const value =
+      old && key !== next
+        ? text.slice(0, old.member) + JSON.stringify(next) + ':' + text.slice(old.start)
+        : text
+    return {
+      ...field,
+      value,
+      links: field.links.map(rename),
+      specRows: specRows.map((r) =>
+        keep(r)
+          ? r
+          : {
+              ...rename(r),
+              mediaType: options.mediaType,
+              required: options.required,
+              ...(r.fileCount && { optionalParents: options.required ? [] : [[next]] }),
+            },
+      ),
+    }
+  }
+  const raw =
+    options.reset || !old ? (options.type === 'string' ? '""' : 'null') : text.slice(old.start, old.end)
+  const value = old
+    ? text.slice(0, old.member) + JSON.stringify(next) + ':' + raw + text.slice(old.end)
+    : addMember(text, [next], raw)
+  const prior = (field.links || []).find((l) => !keep(l))
+  const spec = specRows.find((r) => !keep(r))
+  const path = [next]
+  const entry = {
+    ...spec,
+    path,
+    nullable: options.type !== 'array' && spec?.nullable,
+    type: options.type,
+    required: options.required,
+    inferred: false,
+    contract114: true,
+    base64: options.base64,
+    itemType: options.itemType,
+  }
+  const link = {
+    ...prior,
+    path,
+    type: options.type,
+    alias: options.label,
+    source: prior?.source === 'prior' ? 'prior' : 'user',
+  }
+  const replaceEntry = (entries, r) =>
+    entries.some((v) => !keep(v)) ? entries.map((v) => (keep(v) ? v : r)) : [...entries, r]
+  return {
+    ...field,
+    value,
+    links: replaceEntry(field.links || [], link),
+    specRows: replaceEntry(specRows, entry),
+  }
+}
+
+// Work on literal spans in the preview only. Neither a trial argument nor the
+// registered template should contain the preview's Base64 representation.
+export function previewJson114(field, encode) {
+  if (!field.specRows?.some((s) => s.base64 || (s.contract114 && !s.required))) return field.value
+  const rows = fieldRows109(field).filter((r) => !r.absent && ['user', 'prior'].includes(r.source))
+  const omit = rows.filter((r) => r.contract114 && !r.required && missingTrial(r.value))
+  const encoded = rows.filter((r) => r.base64 && !missingTrial(r.value)).sort((a, b) => a.start - b.start)
+  let text = replace(field.value, encoded, (r) =>
+    JSON.stringify(Array.isArray(r.value) ? r.value.map(encode) : encode(r.value)),
+  )
+  for (const row of omit) text = omitMember(text, row)
+  return text
 }

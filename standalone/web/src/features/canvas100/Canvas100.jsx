@@ -40,7 +40,7 @@ import { GuideFooter } from '../graph/Details.jsx'
 import { draw100 } from './Outline100.jsx'
 import { nodes100, edges100 } from './Objects100.jsx'
 import { align100 } from './align100.js'
-import { geometry100, placeLines100, vacancy } from './geometry100.js'
+import { geometry100, placeLines100, vacancy, cardWidth114 } from './geometry100.js'
 
 const EMPTY = {}
 // A 34px hit area remains over 24 screen pixels down to this zoom.
@@ -332,11 +332,12 @@ function Empty100() {
 function View100({ Toolbar, Frame, flipLayout, camera }) {
   const flow = useFlow()
   const { p, f, free: a, trial, design, def, publishedView, zoom, setZoom, j, id, phone, select } = flow
+  const cardFlow = def?.canvas100?.view === 'data' || !!publishedView?.proc?.data_flow
   const graphKey = f.jobs.map((n) => n.job.id).join('|')
   const retain = camera.current?.key === graphKey && camera.current?.focus === j?.job.id
   // Use the same geometry in both modes. Show both ends of a short hand-off.
   const [expand, setExpand] = useState(() =>
-    retain ? camera.current.expand : !phone && p.steps.length <= 3 && f.apis.length <= 2,
+    retain ? camera.current.expand : cardFlow || (!phone && p.steps.length <= 3 && f.apis.length <= 2),
   )
   const [zoomed, displayZoom] = useState(zoom || 1)
   const [folded, hide] = useState([])
@@ -364,9 +365,11 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
   const groups = useMemo(() => a?.groups || stageGroups100(p), [p, a?.groups])
   const closed = a?.folded || folded
   const compact = phone
+  const insertWidth = cardFlow ? cardWidth114(compact) : 248
   const layout = useMemo(
-    () => geometry100({ f, groups, xy, sizes, expand, folded: closed, delta: pending, compact }),
-    [f, groups, xy, sizes, expand, closed, pending, compact],
+    () =>
+      geometry100({ f, groups, xy, sizes, expand, folded: closed, delta: pending, compact, cardFlow }),
+    [f, groups, xy, sizes, expand, closed, pending, compact, cardFlow],
   )
   useCanvasEdge(box)
   const view = useRef(null)
@@ -507,12 +510,12 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     if (!el) return null
     const vp = rf.getViewport()
     const center = {
-      x: (el.clientWidth / 2 - vp.x) / vp.zoom - 124,
+      x: (el.clientWidth / 2 - vp.x) / vp.zoom - insertWidth / 2,
       y: (el.clientHeight * 0.42 - vp.y) / vp.zoom - 34,
     }
     if (!r) return center
     if ((r.y + r.h) * vp.zoom + vp.y < 0 || r.y * vp.zoom + vp.y > el.clientHeight) return center
-    return { x: r.x + r.w / 2 - 124, y: r.y + r.h + 116 }
+    return { x: r.x + r.w / 2 - insertWidth / 2, y: r.y + r.h + (cardFlow ? 42 : 116) }
   }
   if (a)
     a.commands.current = {
@@ -523,14 +526,17 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
         const x = layout.rects[from],
           y = layout.rects[to]
         return x && y
-          ? { x: (x.x + x.w / 2 + y.x + y.w / 2) / 2 - 172, y: (x.y + x.h + y.y) / 2 - 42 }
+          ? {
+              x: (x.x + x.w / 2 + y.x + y.w / 2) / 2 - (cardFlow ? insertWidth / 2 : 172),
+              y: (x.y + x.h + y.y) / 2 - 42,
+            }
           : next(from)
       },
       positions: () =>
         Object.fromEntries(
           Object.entries(view.current.rects).map(([k, b]) => [k, { x: b.x, y: b.y, w: b.w }]),
         ),
-      place: (pos, except) => vacancy(view.current.rects, pos, except, 248),
+      place: (pos, except) => vacancy(view.current.rects, pos, except, insertWidth),
     }
   function jump() {
     if (runUnit) runUnit.followProgress.current = true
@@ -822,13 +828,13 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     const pos = rf.screenToFlowPosition(c)
     beforeClick.current = Date.now()
     intention.current = 'manual'
-    a.more(pending.from, undefined, { x: pos.x - 124, y: pos.y - 32 })
+    a.more(pending.from, undefined, { x: pos.x - insertWidth / 2, y: pos.y - 32 })
   }
   function insert(ev) {
     if (!can || !ev.target.closest('.react-flow__pane')) return
     const { x, y } = rf.screenToFlowPosition(client(ev))
     intention.current = 'manual'
-    a.add({ x: x - 124, y: y - 38 })
+    a.add({ x: x - insertWidth / 2, y: y - 38 })
   }
   const n = f.jobs.length
   // Keep help in the status bar. A floating bubble can obscure the last job's connection handle.
@@ -897,6 +903,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
       <div
         className={
           'canvas79 free100 ' +
+          (cardFlow ? 'cardFlow114 ' : '') +
           (long ? 'long100 ' : '') +
           (can ? 'builder100 ' : 'viewer100 ') +
           (overview ? 'compactView100 ' : '') +
@@ -961,7 +968,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
           e.preventDefault()
           intention.current = 'manual'
           const { x, y } = rf.screenToFlowPosition(client(e))
-          a.add({ x: x - 124, y: y - 38 })
+          a.add({ x: x - insertWidth / 2, y: y - 38 })
         }}
         onKeyDown={(e) => {
           if (
@@ -1084,8 +1091,11 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
 }
 export function FreeCanvas100(props) {
   const camera = useRef(null)
-  const [local, localMode] = useState(() => document.documentElement.dataset.layout101 !== 'sheet')
-  const { free: a, cardMode: free = local, setCardMode: active = localMode } = useFlow()
+  const flow = useFlow()
+  const [local, localMode] = useState(
+    () => !!flow.publishedView?.proc.data_flow || document.documentElement.dataset.layout101 !== 'sheet',
+  )
+  const { free: a, cardMode: free = local, setCardMode: active = localMode } = flow
   const toggle = () => {
     if (!a?.check()) {
       a?.dismiss()

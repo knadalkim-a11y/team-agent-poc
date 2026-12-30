@@ -45,6 +45,8 @@ import Http101, { GroupScope } from './Http101.jsx'
 import './direct108.css'
 import './universal109.css'
 import './composer109.css'
+import Registry114 from './Registry114.jsx'
+import { jsonMode114, registeredFields114 } from './registry114.js'
 
 const Icon = ({ as: Symbol, size = 17, ...props }) => (
   <Symbol aria-hidden="true" size={size} strokeWidth={1.85} {...props} />
@@ -157,7 +159,13 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
               aria-label={f.label + ' 값'}
               data-focus={'field-' + f.key}
               value={f.value}
-              placeholder={f.input?.required === false ? '선택 · 비우면 생략' : '조회할 값'}
+              placeholder={
+                f.input?.type === 'array'
+                  ? 'JSON 배열 [ ]'
+                  : f.input?.required === false
+                    ? '선택 · 비우면 생략'
+                    : '조회할 값'
+              }
               onChange={(e) => {
                 const value = e.target.value
                 if (f.type === 'query' && !f.variable) {
@@ -169,7 +177,9 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
                 } else update({ fills: { ...draft.fills, [f.key]: value } })
               }}
             />
-            {f.type === 'query' ? (
+            {f.added ? (
+              <span className="muted108">작업에서 지정</span>
+            ) : f.type === 'query' ? (
               <>
                 <Dropdown
                   label={f.label + ' 사용 방식'}
@@ -365,7 +375,16 @@ export default function Direct109(props) {
     (s) => !s.local && !s.managed_route && s.configured && !store.routes.some((r) => r.id === s.id),
   )
   const legacy = !route && unmanaged.find((s) => s.id === draft.service)
-  const hasDraft = !!(draft.raw || draft.headers.length || draft.bodyItems.length || legacy)
+  const hasDraft = !!(
+    draft.raw ||
+    draft.headers.length ||
+    draft.bodyItems.length ||
+    legacy ||
+    draft.query114.length ||
+    draft.output114.length ||
+    draft.responseFiles?.length ||
+    title
+  )
   const showAddresses = !route && (unmanaged.length > 0 || (!draft.raw && store.routes.length > 0))
   const post = draft.method === 'POST'
   const fileMode = post && withFile109(draft.bodyType)
@@ -429,7 +448,9 @@ export default function Direct109(props) {
       ('method' in change && change.method !== draft.method) ||
       ('raw' in change && change.raw.split('?')[0] !== draft.raw.split('?')[0])
     ) {
-      change = { responseFiles: [], offeredFiles: [], ...change }
+      if (!draft.contract114 || change.method === 'HEAD')
+        change = { responseFiles: [], offeredFiles: [], ...change }
+      if (change.method === 'HEAD') change = { output114: [], contract114: false, ...change }
     }
     setPane('request')
     if (change.method && change.method !== 'POST' && fileMode && !change.bodyType)
@@ -526,7 +547,9 @@ export default function Direct109(props) {
     )
   }
   function toggleToken(options = {}) {
-    const invalidField = root.current?.querySelector('.bodyValue109 [aria-invalid="true"]')
+    const invalidField = root.current?.querySelector(
+      ':is(.bodyValue109,.specValue109) [aria-invalid="true"]',
+    )
     if (invalidField) {
       invalidField.focus()
       return
@@ -558,7 +581,9 @@ export default function Direct109(props) {
       toggleToken({ personal: true })
       return
     }
-    const invalidField = root.current?.querySelector('.bodyValue109 [aria-invalid="true"]')
+    const invalidField = root.current?.querySelector(
+      ':is(.bodyValue109,.specValue109) [aria-invalid="true"]',
+    )
     if (invalidField) {
       invalidField.focus()
       report('표시된 입력값을 확인하세요.', invalidField.dataset.focus)
@@ -604,6 +629,10 @@ export default function Direct109(props) {
     request.run(async () => {
       const api = {
         ...result.op,
+        fields: registeredFields114(draft, result),
+        ...(draft.contract114 &&
+          !editing &&
+          !draft.output114.some((f) => f.path.includes('[]')) && { result_path: '' }),
         ...(draft.responseFiles?.length ||
         editing?.response_files?.length ||
         result.op.response_files?.length
@@ -670,7 +699,7 @@ export default function Direct109(props) {
     attach(undefined)
     update({ responseFiles: [], offeredFiles: next.responseFiles || [], ...next })
     openImport(null)
-    name('')
+    name(next.importedName114 || '')
   }
   const auth = {
     route,
@@ -750,10 +779,12 @@ export default function Direct109(props) {
                 type="button"
                 disabled={busy || !!tokenMode}
                 className="neutral108 openSpec109"
+                aria-label="OpenAPI 붙여넣기"
+                title="OpenAPI 파일 열기 또는 붙여넣기"
                 onClick={() => openImport('')}
               >
                 <Icon as={FileInput} />
-                OpenAPI 붙여넣기
+                OpenAPI 불러오기
               </button>
             )}
             {!tokenMode && !done && !naming && (
@@ -839,7 +870,31 @@ export default function Direct109(props) {
           >
             <fieldset disabled={busy || !!done}>
               <div className="bar108">
+                <label className="registryName114">
+                  API 이름
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    maxLength={80}
+                    aria-label="API 이름"
+                    value={toolTitle}
+                    placeholder="API 이름 입력"
+                    disabled={!!tokenMode || naming}
+                    onChange={(e) => {
+                      if (blocked108(e.target.value)) return report(blockText106, 'name')
+                      locks.dirty = true
+                      if (copy) renameCopy(e.target.value)
+                      else name(e.target.value)
+                    }}
+                  />
+                </label>
                 <div className="entry108">
+                  <span className="addressHead114" aria-hidden="true">
+                    요청 방식
+                  </span>
+                  <span className="addressHead114" aria-hidden="true">
+                    API 경로
+                  </span>
                   <Method
                     value={draft.method}
                     disabled={tokenMode || hasFileInput(current)}
@@ -934,6 +989,14 @@ export default function Direct109(props) {
             </fieldset>
             {!tokenMode && !done && (
               <div className="composeGrid109">
+                <Registry114
+                  key={'contract' + generation}
+                  {...{ draft, info, result, update, attach }}
+                  title={toolTitle}
+                  busy={busy || naming}
+                  bodyMode={jsonMode114(draft)}
+                />
+                <h2 className="trialHead114">시험값 및 호출 설정</h2>
                 <fieldset className="composeInputs109" disabled={busy} key={generation}>
                   <ServiceAuth109 {...auth} />
                   {post && legacy && !fileMode && (

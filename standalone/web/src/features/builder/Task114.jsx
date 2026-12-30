@@ -257,7 +257,7 @@ export function Task114({ step, api }) {
                     <small>
                       {[
                         parts.length ? parts.map((f) => f.label).join(' + ') : t.wire_name || t.name,
-                        parts.some((f) => f.base64) ? 'Base64' : '',
+                        t.base64 || parts.some((f) => f.base64) ? 'Base64' : '',
                         (t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array') ? '배열' : '',
                       ]
                         .filter(Boolean)

@@ -14,6 +14,26 @@ def connect(page, task, name):
     page.locator("dialog.pop114 .choice114").filter(has_text=name).first.click()
 
 
+def expect_alarm_graph(page):
+    """The editor and the published graph share one API heading and the same ports."""
+    cards = page.locator(".dataFace114")
+    expect(cards).to_have_count(2)
+    expect(cards.locator(".nodeApi91, .apiLine79, .summary114")).to_have_count(0)
+    for no, name in [("1.1", "알람 이력 조회"), ("1.2", "조치 방법 조회")]:
+        card = page.locator(f'.dataFace114[data-job="{no}"]')
+        expect(card).to_have_count(1)
+        expect(card.locator("[data-io-call]")).to_have_count(1)
+        expect(card.locator(".headGC114 .apiGC114")).to_contain_text(name)
+        expect(card.locator(".apiGC114 b")).to_have_text("GET")
+    source = page.locator('.dataFace114[data-job="1.1"]')
+    target = page.locator('.dataFace114[data-job="1.2"]')
+    expect(source.locator('[data-input="eq_id"]')).to_contain_text("EQ-0007")
+    expect(source.locator('[data-output="code"]')).to_contain_text("알람 코드")
+    expect(target.locator('[data-input="code"]')).to_contain_text("1.1 알람 코드")
+    expect(target.locator(".paramGC114")).to_contain_text("알람 코드")
+    expect(target.locator('[data-output="step"]')).to_contain_text("조치 방법")
+
+
 def test_create_map_debug_and_reedit(app):
     page, server = app
     login(page, ADMIN, server.password)
@@ -55,13 +75,51 @@ def test_create_map_debug_and_reedit(app):
     tasks.last.get_by_role("button", name="API 실행", exact=True).click()
     expect(tasks.last).to_contain_text("센서 연결 확인")
     screenshot(page, "114-flow")
+    button(page, "전체 그래프")
+    expect_alarm_graph(page)
+    source = page.locator('.dataFace114[data-job="1.1"]')
+    source.locator('[data-input="eq_id"]').click()
+    value = page.locator('dialog.pop114 [aria-label="설비 ID"]')
+    expect(value).to_have_value("EQ-0007")
+    value.fill("EQ-0008")
+    button(page, "적용", ".pop114")
+    expect(source.locator('[data-input="eq_id"]')).to_contain_text("EQ-0008")
+    source.locator('[data-input="eq_id"]').click()
+    value.fill("EQ-0007")
+    button(page, "적용", ".pop114")
+    expect_alarm_graph(page)
+    screenshot(page, "114-graph-draft")
+    button(page, "데이터 흐름")
     button(page, "초안 저장")
     expect(page.locator(".cardHeader114")).to_contain_text("저장됨")
     button(page, "게시", ".cardHeader114")
     button(page, "게시하기")
     expect(page.get_by_role("button", name="다시 편집", exact=True)).to_be_visible()
     expect(page.locator(".publishedPaths")).to_contain_text("조치 방법 조회")
+    flow = page.locator(".publishedFlow114")
+    cards = flow.locator(".publishedCard114")
+    expect(cards).to_have_count(2)
+    expect(flow.locator(".publishedLink114")).to_have_count(1)
+    expect(cards.first.locator(".publishedTitle114 .publishedApi114")).to_contain_text("알람 이력 조회")
+    expect(cards.first.locator('[data-input="eq_id"]')).to_contain_text("EQ-0007")
+    expect(cards.last.locator('[data-input="code"]')).to_contain_text("1.1 알람 코드")
+    expect(cards.last.locator('.publishedOutputs114 [data-output="step"]')).to_contain_text("조치 방법")
+    # Published data flow retains the wide three-column editing layout. Only the
+    # full graph uses compact nodes with outputs grouped below the request.
+    assert cards.first.evaluate("""el => {
+        const bounds = selector => el.querySelector(selector).getBoundingClientRect()
+        const inputs = bounds('.publishedRequest114')
+        const outputs = bounds('.publishedOutputs114')
+        return Math.abs(inputs.y - outputs.y) < 1 && outputs.left >= inputs.right - 1
+    }""")
     screenshot(page, "114-published")
+    button(page, "1.1 API 실행", ".publishedFlow114")
+    expect(page.locator(".unitPanel84")).to_have_attribute("data-scope84", "api")
+    button(page, "실행 패널 닫기", ".unitPanel84")
+    button(page, "전체 그래프", ".publishedTabs114")
+    expect_alarm_graph(page)
+    expect(page.locator('.dataFace114 [data-output][draggable="true"]')).to_have_count(0)
+    screenshot(page, "114-graph-published")
     button(page, "다시 편집")
     expect(tasks).to_have_count(2)
     expect(tasks.first).to_contain_text("EQ-0007")
@@ -143,8 +201,7 @@ def test_graph_protects_staged_and_composed_output_columns(app):
     expect(tasks.last).to_contain_text("1.1 심각도")
 
     button(page, "전체 그래프")
-    page.locator('[data-job="1.1"] .nodeHeader79').click()
-    page.locator(".editCall85").first.click()
+    page.locator('[data-job="1.1"] .headGC114 .apiGC114').click()
     expect(page.get_by_role("button", name="작업에서 API 분리", exact=True)).to_be_disabled()
     button(page, "열 선택")
     expect(page.get_by_label("알람 코드 결과에 포함", exact=True)).to_be_disabled()

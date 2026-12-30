@@ -199,6 +199,10 @@ export function editorData(action, ws, cat) {
       : action.kind === 'new' && action.exercise === 'receiving'
         ? receiving100(blank100(draft))
         : blank100(draft)
+  // Pick the presentation when a new procedure is created, including those
+  // started on the graph or from a tool. Opening a saved version is read-only
+  // with respect to the presentation flag.
+  if (!procedure && !action.exercise && initial.canvas100) initial.canvas100.view = 'data'
   return {
     procedure: procedure ? { ...procedure, draft: initial } : null,
     draft: initial,

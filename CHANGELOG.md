@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 · 게시본 데이터 흐름, 전체 그래프와 HTTP 도구 등록
+
+신규 절차는 초안과 게시본에서 같은 세 열의 데이터 흐름과 단계별 전체 그래프를 사용한다. HTTP 등록에 요청·응답 표와 업무 절차 미리보기를 추가했다. [사용법](standalone/README.md#cards-114) · [검증](evals/standalone-cards114.md)
+
 ## 2026-12-31 · 업무 절차 114-10
 
 [지정 목업](docs/mockups/ees-work/unified-20261216/README.md#workspace-cards-114)을 기준으로 작업 생성, 요청 연결과 개별 실행, 파일 배열 선택, 게시와 재편집을 연결했다. 기존 복수 API 절차를 보존하고 새 작업에는 API 하나만 허용한다. [사용법](standalone/README.md#cards-114) · [검증](evals/standalone-cards114.md)

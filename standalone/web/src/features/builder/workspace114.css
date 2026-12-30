@@ -926,33 +926,6 @@ html[data-theme='dark'] .wb76 :is(.flowDesk114, .bar114, .start114, .pop114) {
     height: 48px;
   }
 }
-.wb76 .summary114 {
-  display: grid;
-  gap: 4px;
-  padding: 6px 9px 10px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--text);
-  min-width: 0;
-}
-.summary114 > b {
-  color: var(--blue);
-}
-.summary114 > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  min-width: 0;
-}
-.summary114 span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.summary114 small {
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
-}
 @container (max-width:635px) {
   .tools114 {
     height: auto;
