@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 이번 [검증본 선택 명령](../standalone/README.md#windows-workflow)은 관리 도구를 `8c6ef056690f`로 갱신한 뒤 [기존 서버 확인 단계](../evals/standalone-71-20261220.md#workflow-process-mismatch)에서 멈췄다. 이어진 상태 조회도 같은 조건에서 실패했다. 기존 앱의 응답 여부와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [바탕화면 갱신과 알림](../evals/standalone-71-20261220.md#desktop-update)은 로컬에서 확인했으며 사내 3분 목표는 미측정이다.
+- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 이후 [검증본 선택 명령](../standalone/README.md#windows-workflow)은 관리 도구를 `8c6ef056690f`로 갱신한 뒤 [기존 서버 확인 단계](../evals/standalone-71-20261220.md#workflow-process-mismatch)에서 멈췄다. 이어진 상태 조회도 같은 조건에서 실패했다. 기존 앱의 응답 여부와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [`UpdateWorkflow`와 새 버전 알림](../evals/standalone-71-20261220.md#script-update)은 사내 적용 전이며 병합부터 알림까지 3분 목표는 미측정이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.

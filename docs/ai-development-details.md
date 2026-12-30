@@ -74,8 +74,9 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 ## 사내 배포와 복구
 
 - 같은 SHA의 유효한 배포본을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 [main에서 수동 실행](03-openwebui-native-agent.md#ci-scopes)합니다. `EES Workflow 71 ZIP`은 Windows 앱만 생성합니다. `EES delivery`의 `full`은 전체 검사를 거쳐 두 배포본을 생성합니다.
-- 전달 직전에 저장소·워크플로·main의 전체 커밋 SHA·실행 성공 여부와 파일의 만료 여부·크기·SHA-256을 대조합니다. 71번 전용 실행은 `ees-workflow-<SHA>` 하나를, 전체 실행은 같은 실행의 `ees-program-<SHA>`까지 확인합니다. 기존 71번 갱신은 성공한 실행 요약의 [바탕화면 파일](../EES-Update.cmd)과 대상 커밋 앞 12자리를 안내합니다. 첫 전환과 기존 Native 적용은 해당 실행 요약의 PowerShell 블록을 제공합니다. [71번 관리 도구](../standalone/README.md#windows-workflow)가 전용 ZIP을 지원하지 않으면 처음 한 번 `Update`가 필요합니다. 사내에서 새로 인증하거나 CI를 기다리는 스크립트를 덧붙이지 않습니다. 적용 중에는 같은 저장소의 main 갱신을 보류합니다. 실행 중인 `commit`과 개발 버전 `main`을 구분합니다.
-
+- 전달 직전에 저장소·워크플로·main의 전체 커밋 SHA·실행 성공 여부와 파일의 만료 여부·크기·SHA-256을 대조합니다. 71번 전용 실행은 `ees-workflow-<SHA>` 하나를, 전체 실행은 같은 실행의 `ees-program-<SHA>`까지 확인합니다. 적용 중에는 같은 저장소의 main 갱신을 보류합니다.
+- 기존 71번 서버에는 [`-Action UpdateWorkflow` 명령](../standalone/README.md#workflow-update)과 대상 커밋 앞 12자리를 안내합니다. 구형 도구가 이 동작을 지원하지 않으면 배포본 준비를 확인한 뒤 처음 한 번만 `-Action Update`로 도구를 갱신합니다. 종료 코드가 `2`라면 이전 성공본이 실행 중일 수 있으므로 `commit`을 대상과 대조합니다.
+- [첫 주소 전환](../standalone/README.md#workflow-handover)과 기존 Native 적용은 해당 실행 요약의 별도 PowerShell 블록을 제공합니다. 서버에 새 인증, CI 대기나 예약 실행을 추가하지 않습니다.
 - UI 변경 시 지정한 목업과 실제 제품의 시각·동작 비교를 마칩니다. [배포 절차](03-openwebui-native-agent.md#ees-wrapper-maintenance)에 따라 준비·적용·기동·사용자 확인을 구분합니다. 이전 커밋의 성공·부분 검사·캐시·단일 HTML로 대상 커밋의 배포 검증을 대신하지 않습니다. 시안 확인은 화면과 흐름에 대한 의견입니다. 사내 기능·권한·성능·실제 데이터는 제품을 적용할 때 확인합니다.
 - 사내에서는 검증된 배포 ZIP과 호환되는 기존 Python·의존성을 쓰고 래퍼로 적용·복구합니다. Node/npm 빌드, 별도 후보 환경, 의존성 전체 재설치, 자동 전환·복구, 공통 자산 API 동기화를 기본 절차에 추가하지 않습니다. 프로세스 식별·정상 종료·백업·복구, 데이터·키 보존, 대상 버전 확인과 중복 적용 방지를 유지합니다.
 - [짧은 적용 결과](03-openwebui-native-agent.md#ees-wrapper-apply)와 사내 상세 기록으로 실패 단계를 확인하고 필요하면 명시적인 Restore를 안내합니다. 진단 준비와 원인 확인, 실제 전환 성공을 구분합니다. 중단된 후보 환경의 Diagnose/Deploy나 과거 수동 진단 명령은 재개하지 않습니다. WebUI 반영 시 원본 커밋·대상·확인 날짜·증거를 STATUS에 연결하고 알 수 없는 부분은 미확인으로 남깁니다.

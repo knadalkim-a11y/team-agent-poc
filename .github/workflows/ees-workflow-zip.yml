@@ -50,8 +50,8 @@ jobs:
           with tempfile.TemporaryDirectory() as stage:
               digest = archive.unpack(outer, Path(stage), sha)
               archive.verify(Path(stage), sha, digest)
-      - name: Check the desktop launcher with a simulated Windows operator
-        run: python -B -m unittest discover -s tests -p test_ees_deploy_desktop.py
+      - name: Check the non-interactive update script with a simulated Windows operator
+        run: python -B -m unittest discover -s tests -p test_ees_deploy_script.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.ref == 'refs/heads/main'
         with:
@@ -66,14 +66,19 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
           ### 71번 앱 ZIP · 전체 CI 생략
 
-          **기존 71번 운영 PC** · 첫 사용 시 [EES-Update.cmd](https://github.com/${{ github.repository }}/raw/${{ github.sha }}/EES-Update.cmd)를 바탕화면에 저장하세요.
-          이 실행이 성공하면 작업을 저장한 뒤 기존 운영 계정으로 파일을 더블클릭하세요.
-          ZIP을 직접 받을 필요가 없습니다. 실행 창의 `commit`이 이번 배포의 `${{ github.sha }}` 앞 12자리와 같은지 확인하세요.
+          **기존 71번 앱 갱신** · 실행 성공 후 팀의 작업을 저장하고 기존 Windows 운영 계정으로 실행하세요.
 
-          파일 목록·해시와 모의 업데이트를 검사합니다. 실제 PC 적용과 전체 CI는 별도입니다.
+          `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:USERPROFILE\team-agent-poc\scripts\manage-ees.ps1" -Action UpdateWorkflow`
+
+          구형 도구라면 처음 한 번만 위 명령 끝을 `-Action Update`로 바꿔 도구를 갱신한 뒤 원래 명령을 실행하세요.
+          서버에서는 `-File` 뒤에 실제 절대 경로를 지정하세요. 운영 계정의 프로필과 저장된 인증을 사용합니다.
+          종료 코드 0은 main 일치, 2는 정상 기동했지만 main과 다름, 1은 실패입니다.
+          `commit`을 이번 배포의 `${{ github.sha }}` 앞 12자리와 대조하세요. `elapsed_ms`는 갱신 시간입니다.
+
+          파일 목록·해시와 무인 갱신 명령을 검사합니다. 실제 서버 적용과 전체 CI는 별도입니다.
 
           <details>
-          <summary>첫 주소 전환 또는 기존 PowerShell 명령 사용</summary>
+          <summary>Open WebUI에서 처음 전환할 때만 사용</summary>
 
           처음 한 번만 관리 도구를 갱신하고 이후에는 기존 deploy.ps1로 적용합니다.
 

@@ -21,6 +21,3 @@
 
 # Keep the React build, verifier and offline application files identical on Windows.
 /standalone/** text eol=lf
-
-# Preserve CRLF when downloading the Windows desktop launcher directly from GitHub.
-/EES-Update.cmd -text whitespace=cr-at-eol

@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-12-30 · 71번 PC 업데이트와 새 버전 알림
+## 2026-12-30 · 71번 서버 갱신 명령과 새 버전 알림
 
-기존 운영 PC에서 [바탕화면 파일](standalone/README.md#windows-workflow)로 갱신하면 실행 버전과 PC 작업 시간이 표시된다. 로그인한 팀원은 새 버전 안내에서 저장 후 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#desktop-update)
+기존 Windows 서버에서 [`-Action UpdateWorkflow`](standalone/README.md#workflow-update)를 한 번 호출하면 추가 입력 없이 71번 앱을 갱신한다. 실행 버전과 소요 시간을 출력하고, 종료 코드로 최신 반영·버전 차이·실패를 구분한다. 로그인한 팀원은 새 버전 안내에서 작업을 저장한 뒤 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#script-update)
 
 ## 2026-12-30 · 71번 Windows 앱 단독 배포
 
