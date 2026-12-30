@@ -55,6 +55,13 @@ def test_one_selection_restores_the_same_review_and_never_submits_it(app):
     page.locator(".liveJump").click()
     expect(panel.locator("textarea")).to_have_value("현장 조치 확인")
     screenshot(page, "resume-review")
+    page.set_viewport_size({"width": 820, "height": 770})
+    rail = page.locator(".footCanvas100")
+    expect(rail.locator(".count92")).to_be_hidden()
+    expect(rail.locator(".viewApis92")).to_be_in_viewport()
+    expect(rail.locator(".toggleLinks92")).to_be_in_viewport()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    expect(rail.locator(".count92")).to_be_visible()
     after = inspect(page, endpoint)["run"]
     assert not writes
     assert before["revision"] == after["revision"] and before["attempts"] == after["attempts"]
