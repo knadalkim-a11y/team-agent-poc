@@ -299,7 +299,6 @@ export default function Board(props) {
           editingDraft: true,
           p,
           busy: trial ? false : locked,
-          canTest: props.supported,
           marks: new Map(),
           calls: callRows.flatMap((c) => (c.open && c.actual ? [c.actual] : [])),
           ioCalls: callRows,
@@ -523,7 +522,7 @@ function EditingTools() {
     redo,
     issues,
     p,
-    supported,
+    inlineRun,
     blocked,
     startScope,
     j,
@@ -564,10 +563,14 @@ function EditingTools() {
       <Btn
         icon={Play}
         label="전체 실행"
-        tip="오른쪽에서 입력을 확인한 뒤 초안을 저장하고 실행합니다. 팀 기록에는 남지 않습니다."
+        tip={
+          inlineRun
+            ? '오른쪽에서 입력을 확인한 뒤 초안을 저장하고 실행합니다. 팀 기록에는 남지 않습니다.'
+            : '초안을 저장하고 기존 절차의 입력과 판정을 확인합니다. 팀 기록에는 남지 않습니다.'
+        }
         className="runDraft"
         kind="outline"
-        disabled={locked || !p.steps.length || (!supported && blocked)}
+        disabled={locked || !p.steps.length || (!inlineRun && blocked)}
         onClick={() => startScope('all', p.steps[0].key)}
       >
         <span>전체 실행</span>

@@ -14,6 +14,7 @@ import {
   writePolicy,
   targets,
   canRoute,
+  canExecuteInline,
 } from '../src/domain/graph/routing.js'
 import {
   evaluateCriteria,
@@ -243,6 +244,32 @@ test('An external many-row source becomes one paired table in a scoped run', () 
     { eqId: 'EQ-7', level: 0 },
     { eqId: 'EQ-7', level: 2 },
   ])
+})
+test('Sequential drafts can stay editable while using the original decision controls', () => {
+  const d = blank('EMS')
+  d.job_order = 'sequential'
+  const { jobs } = outline(d)
+  const job = jobs[0].node
+  assert.ok(canExecuteInline(d, jobs))
+  const custom = [{ id: 'yes', label: '검수 완료', status: 'completed' }]
+  d.judgments = custom
+  assert.ok(canRoute(d, jobs))
+  assert.equal(canExecuteInline(d, jobs), false)
+  job.judgments = []
+  assert.ok(canExecuteInline(d, jobs))
+  delete d.judgments
+  job.judgments = custom
+  assert.equal(canExecuteInline(d, jobs), false)
+  delete job.judgments
+  assert.equal(canExecuteInline({ ...d, mode: 'scheduled' }, jobs), false)
+  for (const patch of [
+    { schedule: { id: 'a' } },
+    { trigger: 'arrival' },
+    { completion: { kind: 'delivery' } },
+    { result_block: 'change_request' },
+  ]) {
+    assert.equal(canExecuteInline(d, [{ node: { ...job, ...patch } }]), false)
+  }
 })
 test('Long procedures use display order and stable IDs for both stage and job selection', () => {
   const d = blank('EMS')

@@ -352,6 +352,48 @@ def test_dependency_api_confirmations_keep_one_job_verdict(app):
     page.locator(".attempts").first.wait_for()
 
 
+def test_custom_judgments_stay_editable_and_keep_the_original_private_runner(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = _shift()
+    nodes = spec["nodes"]
+    spec["name"] = nodes["root"]["name"] = "현장 인수 판정"
+    nodes["root"]["children"] = ["initial"]
+    spec["nodes"] = {k: nodes[k] for k in ("root", "initial")}
+    spec["nodes"]["lookup"] = {
+        "id": "lookup",
+        "type": "j",
+        "parent": "initial",
+        "name": "담당자 판정",
+        "children": [],
+        "deps": [],
+        "mode": "human",
+        "result_block": "human_confirm",
+        "inputs": [],
+        "instructions": "확인 후 판정하세요.",
+        "judgments": [{"id": "accepted", "label": "인수 승인", "status": "completed"}],
+        "completion": {"rule": "인수 확인"},
+    }
+    key = publish_definition(page, spec)
+    page.goto(server.origin + "/procedures?id=" + key)
+    expect(page.locator(".bookTitle")).to_have_text(spec["name"])
+    button(page, "편집", ".bar")
+    expect(page.locator(".toolbar79")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("이 작업만 실행|이 단계만 실행"))).to_have_count(0)
+    button(page, "전체 실행", ".toolbar79")
+    button(page, "초안 실행")
+    button(page, "인수 승인", ".aChoices")
+    button(page, "판정 기록")
+    expect(page.locator("main")).to_contain_text("필수 작업을 모두 마쳤습니다.")
+    expect(page.locator("main")).to_contain_text("초안 실행 완료")
+    assert not inspect(page, "graph")["runs"]
+    assert (
+        inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["lookup"]["judgments"]
+        == spec["nodes"]["lookup"]["judgments"]
+    )
+
+
 def test_static_native_choices_and_human_confirmation_in_scoped_execution(app):
     page, server = app
     login(page, ADMIN, server.password)

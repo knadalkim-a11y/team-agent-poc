@@ -35,6 +35,18 @@ export const canRoute = (def, jobs) =>
       (linksOf(node).length || !node.mode || node.mode === 'human') &&
       node.result_block !== 'change_request',
   )
+// Mirror routing.graph_execution separately from the canvas rules. Older
+// procedures can be edited here but need the original per-task decision UI.
+export const canExecuteInline = (def, jobs) =>
+  (def.mode ?? 'on_demand') === 'on_demand' &&
+  jobs.every(
+    ({ node }) =>
+      ['checklist', 'human_confirm'].includes(node.result_block ?? 'human_confirm') &&
+      !(node.judgments ?? def.judgments)?.length &&
+      !node.schedule &&
+      !node.trigger &&
+      node.completion?.kind !== 'delivery',
+  )
 export function project(flow, ops) {
   // Index stages once. Repeatedly filtering every job for each stage made
   // opening a long procedure quadratic even when no API was attached.

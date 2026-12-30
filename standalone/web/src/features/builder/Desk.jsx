@@ -18,7 +18,7 @@ import { issuesFor, updateConnections } from '../../domain/graph/editConnections
 import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
 import { Surface, Btn, IconBtn } from '../../shared/Controls.jsx'
 import { Rules } from './Rules.jsx'
-import { canRoute, project, validatePolicy } from '../../domain/graph/routing.js'
+import { canRoute, canExecuteInline, project, validatePolicy } from '../../domain/graph/routing.js'
 import './paths.css'
 import { Lookup, ApiPicker } from './Lookup.jsx'
 import { EditWanted } from './Start.jsx'
@@ -130,6 +130,7 @@ export default function Desk({
   const recent = lastExecution?.definition === def ? lastExecution.responses : model.results
   const p = useMemo(() => withEntrances(project(flow, ops)), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
+  const inlineRun = supported && canExecuteInline(def, flow.jobs)
   const [ruleFocus, focusRule] = useState({ seq: 0 })
   const [pane, choosePane] = useState(
     initialLink ? 'api' : ['trial83', 'sim95'].includes(initialPane) ? 'main' : initialPane || 'main',
@@ -141,10 +142,10 @@ export default function Desk({
       version: 0,
       system_id: def.system_id,
       name: def.name,
-      graph_execution: supported,
+      graph_execution: inlineRun,
       byId: new Map(p.steps.map((s) => [s.key, s.node])),
     }),
-    [editorId, def, p, supported],
+    [editorId, def, p, inlineRun],
   )
   const unit = useGraphRun({
     proc,
@@ -187,7 +188,10 @@ export default function Desk({
   )
   function startScope(kind, key, connectionId) {
     if (unit.busy || sandbox) return
-    if (!supported) return request.run(() => trial())
+    if (!inlineRun) {
+      if (kind === 'all') guard(() => request.run(() => trial()))
+      return
+    }
     if (errors.length || (kind === 'all' && diagnostics.length)) {
       request.setError('실행 전에 확인해 주세요. ' + (errors[0] || diagnostics[0]).message)
       expose()
@@ -662,6 +666,7 @@ export default function Desk({
           ops,
           systems,
           supported,
+          inlineRun,
           saved,
           dirty,
           sandbox,
@@ -777,7 +782,7 @@ export default function Desk({
                     }}
                     apiTest={!!register && !sandbox}
                     runApi={
-                      supported && !draft && !sandbox && !register
+                      inlineRun && !draft && !sandbox && !register
                         ? () => startScope('api', node.id, link.id)
                         : undefined
                     }

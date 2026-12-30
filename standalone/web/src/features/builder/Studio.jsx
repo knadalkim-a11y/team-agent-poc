@@ -18,7 +18,7 @@ import {
   UserRound,
   Braces,
   SlidersHorizontal,
-  FlaskConical,
+  Play,
   Undo2,
   Pencil,
   FilePenLine,
@@ -705,7 +705,7 @@ export function Editor({
               onClick={() => request.run(trial)}
               title="초안 실행"
             >
-              <FlaskConical size={15} />
+              <Play size={15} />
               초안 실행
             </button>
             <button

@@ -19,11 +19,12 @@ import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
 import { jobName, targets } from '../../domain/graph/routing.js'
 
 export function RunButton({ kind, job, api, title }) {
-  const { startScope, editorPreview, trial, supported, live, locked } = useFlow()
+  const { startScope, editorPreview, trial, supported, inlineRun, live, locked } = useFlow()
   if (!supported || !job || (trial && !live)) return null
   const what = { stage: '이 단계만 실행', job: '이 작업만 실행', api: 'API 입출력' }[kind]
   const label = title + ' · ' + what
   if (live) return live.controls({ kind, job, api, title })
+  if (!inlineRun && !(kind === 'api' && editorPreview)) return null
   return (
     <button
       className={'play81 ' + kind + '81'}

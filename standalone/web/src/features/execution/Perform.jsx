@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Circle,
   CircleMinus,
-  FlaskConical,
   History,
   LockKeyhole,
   Play,
@@ -450,7 +449,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                 }
                 onClick={() => request.run(() => start())}
               >
-                {trial ? <FlaskConical size={16} /> : <Play size={16} />}
+                <Play size={16} />
                 {readOnly
                   ? '조회 전용'
                   : trial
@@ -795,7 +794,16 @@ function Run(props) {
           title={run.definition.name}
         >
           <div className="row">
-            {complete || finished ? <OutcomeStatus run={run} /> : <State value={run.status} />}
+            {trial && complete && !run.outcome ? (
+              <span className="status83 completed">
+                <CheckCircle2 size={14} />
+                초안 실행 완료
+              </span>
+            ) : complete || finished ? (
+              <OutcomeStatus run={run} />
+            ) : (
+              <State value={run.status} />
+            )}
             <Icon
               label="회차 새로고침"
               disabled={request.pending}

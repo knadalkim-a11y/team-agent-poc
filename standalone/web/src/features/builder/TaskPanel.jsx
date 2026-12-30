@@ -68,6 +68,7 @@ export function Panel({ children, extra }) {
     def,
     canCopy,
     supported,
+    inlineRun,
     startScope,
     moveApi,
     patchNode,
@@ -212,12 +213,16 @@ export function Panel({ children, extra }) {
           <Btn icon={Plus} kind="outline" label="다음 작업 추가" onClick={() => addJob(stage.id, id)}>
             다음 작업 추가
           </Btn>
-          {j.job.step.node.review_source ? (
+          {!inlineRun || j.job.step.node.review_source ? (
             <Btn
               icon={Play}
               kind="primary"
               onClick={() => startScope('all', j.job.id)}
-              title="첫 작업부터 실행해 이전 API 결과를 함께 봅니다"
+              title={
+                inlineRun
+                  ? '첫 작업부터 실행해 이전 API 결과를 함께 봅니다'
+                  : '저장한 초안에서 담당자 판정과 함께 실행합니다'
+              }
             >
               처음부터 실행
             </Btn>
@@ -238,7 +243,7 @@ export function Panel({ children, extra }) {
               실행 조건
             </Btn>
           )}
-          {supported && j && !locked && !activeApi && (
+          {inlineRun && j && !locked && !activeApi && (
             <Btn icon={Play} kind="primary" onClick={() => startScope('job', j.job.id)}>
               이 작업만 실행
             </Btn>

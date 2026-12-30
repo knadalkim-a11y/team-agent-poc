@@ -91,7 +91,7 @@ function Form100({ title, submit, label, disabled, danger, children, foot, feedb
   )
 }
 function Group100({ keys, group }) {
-  const { free: a, f, def, startScope } = useFlow()
+  const { free: a, f, def, startScope, inlineRun } = useFlow()
   const locked = protectedStages(def)
   const fixed = (key) => locked.has(def.nodes[key]?.parent)
   const keep = group && keys.some(fixed)
@@ -167,7 +167,7 @@ function Group100({ keys, group }) {
       )}
       {group && (
         <div className="stack100">
-          {group.parts.length === 1 && !changed && (
+          {inlineRun && group.parts.length === 1 && !changed && (
             <Button
               onClick={() => {
                 a.clear()
