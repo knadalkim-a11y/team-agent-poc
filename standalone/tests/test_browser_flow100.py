@@ -74,7 +74,7 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     page.locator("main .bar").wait_for()
     spec["name"] = spec["nodes"]["root"]["name"] = "담당자가 확인하는 점검표"
     spec["nodes"]["check"]["human_confirmation"] = True
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.goto(server.origin + "/procedures?id=" + key)
     button(page, "전체 실행", ".bar")
     panel = page.locator(".whole89")
@@ -321,6 +321,7 @@ def test_build_from_empty_graph_and_preserve_positions_in_published_version(app)
     page.emulate_media(reduced_motion="reduce")
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     title = "인수인계 작업 확인"
     page.get_by_label("절차 이름", exact=True).fill(title)
     page.get_by_label("시스템", exact=True).select_option("EMS")
@@ -385,6 +386,7 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
     page.emulate_media(reduced_motion="reduce")
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     title = "입고 검사와 출하 판정"
     page.get_by_label("절차 이름", exact=True).fill(title)
     page.get_by_label("시스템", exact=True).select_option("EMS")
@@ -482,7 +484,7 @@ def test_legacy_factory_stage_cannot_be_ungrouped_in_the_editor(app):
     spec["name"] = spec["nodes"]["root"]["name"] = "조건 보호 확인"
     spec["execution_scope"] = "factory"
     spec["nodes"]["response"]["condition"] = {"field": "line", "op": "eq", "value": "A"}
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.goto(server.origin + "/procedures?id=" + key)
     expect(page.locator(".bookTitle")).to_have_text(spec["name"])
     button(page, "편집", ".bar")

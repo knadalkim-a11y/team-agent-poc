@@ -57,6 +57,9 @@ def _result_bindings(node):
     bindings.extend((node.get("api_binding") or {}).get("inputs", {}).values())
     for link in node.get("api_connections", []):
         bindings.extend(link["inputs"].values())
+        for source in link["inputs"].values():
+            if isinstance(source, dict) and isinstance(source.get("files"), list):
+                yield from (ref for ref in source["files"] if isinstance(ref, dict))
     for binding in bindings:
         result = binding.get("result") if isinstance(binding, dict) else None
         if isinstance(result, dict):

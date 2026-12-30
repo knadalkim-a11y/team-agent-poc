@@ -6,6 +6,7 @@ import { runSelection, loadPublication, resumePacket } from '../src/features/exe
 import { presentRecord, presentRun } from '../src/domain/execution/receipts.js'
 import { openPlan, callsForRun } from '../src/domain/execution/scope.js'
 import { restoreWhole, pendingFields } from '../src/domain/execution/procedureRun.js'
+import { forwardedFiles } from '../src/domain/execution/fileSend.js'
 
 function fixture() {
   const definition = blank('EMS')
@@ -176,6 +177,160 @@ test('분석 파일은 현재 작업에서만 저장하고 확인한 회차에�
   run.path.current = first.id
   run.jobs[first.id].status = 'waiting_confirmation'
   assert.deepEqual(pendingFields(run), [])
+})
+
+function fileFlow() {
+  const { run, first, last, base, cmd, definition, op } = fixture()
+  const analysis = {
+    id: 'analyze',
+    name: '점검표 분석',
+    service: '설비',
+    url: '/analyze',
+    version: 2,
+    method: 'POST',
+    inputs: [{ name: 'reports', label: '점검표', type: 'files', in: 'file' }],
+    fields: [],
+  }
+  const origin = { job_id: first.id, connection_id: 'get', field: '@file/0' }
+  const refs = [
+    { ...origin, selection: { by: 'name', name: 'B.pdf' } },
+    { ...origin, selection: { by: 'position', index: 0 } },
+  ]
+  const link = {
+    id: 'send',
+    operation_id: analysis.id,
+    version: analysis.version,
+    inputs: { reports: { files: refs } },
+    outputs: [],
+  }
+  Object.assign(last, { mode: 'tool', api_connections: [link] })
+  base.p = openPlan(definition, [op, analysis])
+  run.path.current = last.id
+  run.jobs[first.id] = { status: 'completed', current_attempt: 'new' }
+  const files = ['A', 'B'].map((id) => ({
+    id,
+    run_id: run.id,
+    received: true,
+    named: true,
+    name: id + '.pdf',
+  }))
+  const attempt = (id, list) => ({
+    id,
+    job_id: first.id,
+    status: 'succeeded',
+    result: { connections: [{ id: 'get', files: { '@file/0': list } }] },
+  })
+  run.attempts.push(attempt('old', [{ ...files[0], name: 'old.pdf' }]), attempt('new', files))
+  const sent = []
+  const bridge = {
+    inspect: async () => ({ run }),
+    submit: async (body) => {
+      sent.push(body)
+      if (body.action === 'execute_job') run.path.current = ''
+      run.revision++
+      return { run }
+    },
+  }
+  const request = { ...cmd, run_id: run.id, revision: run.revision, resume: true }
+  return { run, first, last, bridge, base, request, files, refs, analysis, sent }
+}
+
+test('앞 작업 파일은 대상과 순서를 확인하고 매번 승인한 뒤에만 보낸다', async () => {
+  const { run, last, bridge, base, request, sent } = fileFlow()
+  const noPrompt = await runSelection(bridge, base, { ...request, confirm_file_send: true })
+  assert.equal(noPrompt.paused, true)
+  let count = 0
+  const answer = (choice) => async (title, detail, accept) => {
+    count++
+    assert.match(title, /원본 파일/)
+    assert.equal(detail, 'B.pdf, A.pdf → 설비 · 점검표 분석 · /analyze')
+    assert.equal(accept, '원본 파일 전송')
+    return choice
+  }
+  const stopped = await runSelection(bridge, base, request, undefined, answer(false))
+  assert.match(stopped.issue, /취소/)
+  assert.equal(stopped.inputKey, last.id)
+  assert.equal(run.revision, 1)
+  assert.deepEqual(sent, [])
+  const approved = await runSelection(bridge, base, request, undefined, answer(true))
+  assert.equal(count, 2)
+  assert.equal(approved.paused, false)
+  assert.deepEqual(
+    sent.map((s) => s.action),
+    ['execute_job', 'close_run'],
+  )
+  assert.equal(sent[0].job_id, last.id)
+  assert.equal(sent[0].expected_revision, 1)
+  assert.equal(sent[0].confirm_file_send, true)
+  assert.equal(sent[1].confirm_file_send, undefined)
+  assert.ok(!JSON.stringify(sent).includes('B.pdf'))
+})
+
+test('출처가 오래됐거나 모호하거나 전송 대상을 확인하지 못할 때 호출하지 않는다', async () => {
+  for (const invalidate of [
+    ({ run, first }) => {
+      run.jobs[first.id].result_stale = true
+    },
+    ({ files }) => {
+      files[0].run_id = 'other'
+    },
+    ({ files }) => {
+      files[1].named = false
+    },
+    ({ files }) => {
+      files[0].name = 'B.pdf'
+    },
+    ({ refs }) => {
+      refs[1].selection.index = 2
+    },
+    ({ refs }) => {
+      refs[1].selection.index = 1
+    },
+    ({ run }) => {
+      run.attempts[1].evidence_access = 'denied'
+    },
+    ({ analysis }) => {
+      analysis.version++
+    },
+  ]) {
+    const f = fileFlow()
+    invalidate(f)
+    let prompts = 0
+    const blocked = await runSelection(f.bridge, f.base, f.request, undefined, () => {
+      prompts++
+      return true
+    })
+    assert.ok(blocked.paused && blocked.issue)
+    assert.equal(prompts, 0)
+    assert.deepEqual(f.sent, [])
+  }
+})
+
+test('전체 파일 목록과 이미 수행한 API를 구분하며 실패 뒤에는 다시 승인받는다', async () => {
+  const { run, last, bridge, base, request, refs, analysis } = fileFlow()
+  refs.pop()
+  delete refs[0].selection
+  const send = last.api_connections[0]
+  last.api_connections.push({ id: 'next', inputs: {} })
+  assert.match(forwardedFiles(run, last, [analysis], send.id)[0], /^A.pdf, B.pdf/)
+  const failed = await runSelection(
+    {
+      ...bridge,
+      submit: async () => {
+        throw Error('전송 실패')
+      },
+    },
+    base,
+    request,
+    undefined,
+    () => true,
+  )
+  assert.equal(failed.issue, '전송 실패')
+  const retried = await runSelection(bridge, base, request, undefined, () => false)
+  assert.match(retried.issue, /취소/)
+  run.attempts.push({ id: 'partial', job_id: last.id, result: { next_connection_id: 'next' } })
+  run.jobs[last.id] = { status: 'api_pending', current_attempt: 'partial' }
+  assert.deepEqual(forwardedFiles(run, last, [analysis]), [])
 })
 
 test('게시된 판과 공장 권한을 확인하고 카탈로그 인증 오류와 단순 조회 실패를 구분한다', async () => {

@@ -1,6 +1,6 @@
 // Offline OpenAPI request reader. Never follow external references or server URLs.
 import { blocked108 } from './safe109.js'
-import { fileMediaType, responseFiles113 } from './responseFiles113.js'
+import { fileMediaType, fileObject114, responseFiles113 } from './responseFiles113.js'
 
 const object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
 const list = (v) => (Array.isArray(v) ? v : [])
@@ -134,22 +134,28 @@ export function inspectOpenApi(doc) {
       return ''
     }
     // A supplied example or default may be a complete encoded file. Never retain it.
-    if (row?.fileMethod && encodedFile(s)) {
+    const fileObject = row?.fileMethod && fileObject114(s, schema)
+    if (row?.fileMethod && (encodedFile(s) || fileObject)) {
       if (row.fileMethod !== 'POST') {
         warn('파일은 조회 전용 POST에만 첨부할 수 있습니다. Base64 예시값은 제외했습니다.')
         return ''
       }
+      if (fileObject?.inferred)
+        warn('요청의 contentBase64 이름에서 파일 형식을 추정했습니다. 인코딩을 확인하세요.')
+      const mime = fileObject?.mediaType || fileMediaType(s.contentMediaType)
       row.specRows.push({
-        path: row.path,
+        path: fileObject ? [...row.path, 'contentBase64'] : row.path,
         type: 'string',
         file: true,
+        ...(fileObject ? { fileObject: true } : {}),
+        ...(mime ? { mediaType: mime } : {}),
         required: row.required ?? true,
         ...(row.fileCount ? { fileCount: row.fileCount } : {}),
         ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
         ...(row.nullableParents.length ? { nullableParents: row.nullableParents } : {}),
         ...(row.omitted ? { omitted: true } : {}),
       })
-      return null
+      return fileObject ? { name: null, contentType: null, contentBase64: null } : null
     }
     const fallback = defaultOf(s) !== undefined ? defaultOf(s) : row?.fallback
     const explicit = supplied !== undefined ? supplied : example(s, !row)
@@ -164,7 +170,7 @@ export function inspectOpenApi(doc) {
       if (item.readOnly || item.format === 'password') return []
       let values = Array.isArray(v) ? v : [undefined]
       let fileCount
-      if (row?.fileMethod === 'POST' && encodedFile(item)) {
+      if (row?.fileMethod === 'POST' && (encodedFile(item) || fileObject114(item, schema))) {
         const min = Number.isSafeInteger(s.minItems) ? Math.max(1, s.minItems) : 1
         const max = Number.isSafeInteger(s.maxItems) ? Math.max(0, Math.min(3, s.maxItems)) : 3
         if (!max) return []
@@ -498,7 +504,7 @@ export function inspectOpenApi(doc) {
       const values = requestValues(item, op)
       const bodies = bodiesOf(op, method)
       const { responseFiles, accept } =
-        method === 'HEAD' ? { responseFiles: [] } : responseFiles113(op, resolve, schema)
+        method === 'HEAD' ? { responseFiles: [] } : responseFiles113(op, resolve, schema, warn)
       if (
         responseFiles.length &&
         accept &&

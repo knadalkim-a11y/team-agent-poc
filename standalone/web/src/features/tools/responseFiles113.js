@@ -18,7 +18,7 @@ export const fileMediaType = (value) => {
 export function ruleKey(rule) {
   return JSON.stringify([rule.kind, rule.path, rule.name_path, rule.media_type])
 }
-export function responseFiles113(op, resolve, schema) {
+export function responseFiles113(op, resolve, schema, warn = () => {}) {
   const rules = new Map()
   const types = new Set()
   let left = 1200
@@ -43,10 +43,20 @@ export function responseFiles113(op, resolve, schema) {
     if (s.items) walk(s.items, [...path, '*'])
     const props = object(s.properties)
     const keys = Object.keys(props).filter(publicKey)
-    const name = keys.find((k) => /^file[_.-]?name$/i.test(k) && !props[k]?.writeOnly)
+    const file = fileObject114(s, schema, true)
+    const name = keys.find((k) => /^file[_.-]?name$/i.test(k) && !schema(props[k]).writeOnly)
     for (const k of keys) {
       if (!left || rules.size >= 12) break
-      walk(props[k], [...path, k], name && k !== name ? [...path, name] : undefined)
+      if (file && k === 'contentBase64' && path.length < 12) {
+        if (file.inferred)
+          warn('응답의 contentBase64 이름에서 파일 형식을 추정했습니다. 인코딩을 확인하세요.')
+        add({
+          kind: 'base64',
+          path: [...path, k],
+          name_path: [...path, 'name'],
+          media_type: file.mediaType,
+        })
+      } else walk(props[k], [...path, k], name && k !== name ? [...path, name] : undefined)
     }
   }
   // No "default" response: it often documents an error instead of a successful download.
@@ -87,4 +97,66 @@ export function setResponseRule(rules = [], rule, checked) {
   const next = rules.filter((r) => ruleKey(r) !== key)
   if (checked) next.push(rule)
   return next
+}
+
+// Recognize the documented file object, never a generic {name, data} pair.
+// The name and media type travel with this file, including inside object arrays.
+export function fileObject114(s, schema, response = false) {
+  const props = object(s.properties)
+  if (!props.name || !props.contentType || !props.contentBase64 || props.fileId) return
+  if (!response && Object.keys(props).length !== 3) return
+  const name = schema(props.name)
+  const type = schema(props.contentType)
+  const body = schema(props.contentBase64)
+  if (
+    [name, type, body].some(
+      (p) =>
+        p[response ? 'writeOnly' : 'readOnly'] ||
+        (p.type && p.type !== 'string') ||
+        p.format === 'password',
+    )
+  )
+    return
+  if (body.format === 'binary' || (body.contentEncoding && !/^base64$/i.test(body.contentEncoding)))
+    return
+  const options = [
+    body.contentMediaType,
+    s.contentMediaType,
+    type.const,
+    type.enum?.length === 1 && type.enum[0],
+  ]
+    .map(media)
+    .filter(Boolean)
+  if (new Set(options).size > 1 || options[0]?.startsWith('multipart/')) return
+  return {
+    mediaType: options[0] || 'application/octet-stream',
+    inferred: body.format !== 'byte' && !body.contentEncoding,
+  }
+}
+
+export function ruleFromField114({ key, kind, array, fileObject, mediaType, nameKey }) {
+  if (kind === 'binary') return { kind, media_type: mediaType }
+  if (kind === 'multipart') return { kind, media_type: 'multipart/mixed' }
+  const parts = key === '$' ? [] : key.split('.')
+  if (
+    parts.length + Number(array) + Number(fileObject) > 12 ||
+    parts.some((k) => !publicKey(k) || !/^[\w가-힣-]+$/.test(k))
+  )
+    throw Error('인증 정보나 특수문자가 없는 항목 키를 입력하세요.')
+  const path = [...parts, ...(array ? ['*'] : [])]
+  const rule = { kind: 'base64', path, media_type: mediaType }
+  if (fileObject) {
+    rule.path = [...path, 'contentBase64']
+    rule.name_path = [...path, 'name']
+  } else if (nameKey && !array) {
+    if (
+      !parts.length ||
+      !publicKey(nameKey) ||
+      !/^[\w가-힣-]+$/.test(nameKey) ||
+      nameKey === parts.at(-1)
+    )
+      throw Error('같은 객체에 있는 파일 이름의 키를 확인하세요.')
+    rule.name_path = [...parts.slice(0, -1), nameKey]
+  }
+  return rule
 }

@@ -41,6 +41,7 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     configure(page, server, base)
     space(page, "guide")
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     name = "출하 전 상태 대조"
     label(page, "절차 이름").fill(name)
     label(page, "첫 작업 이름").fill("포장 설비 조회")

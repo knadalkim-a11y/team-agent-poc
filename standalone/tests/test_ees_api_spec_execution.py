@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ees.engine import api_http
 from ees.engine.authoring import WorkflowError
+from tests.legacy_connections import legacy_draft
 from tests.support import service
 
 
@@ -168,6 +169,10 @@ class RegisteredApiExecutionTests(unittest.IsolatedAsyncioTestCase):
         workflow_id = created["workflow_id"]
         if adjust:
             adjust(definition)
+        if len(definition["nodes"]["backup-job"].get("api_connections", [])) > 1:
+            legacy = legacy_draft(self.service, definition)
+            workflow_id = legacy["workflow_id"]
+            definition = legacy["workflow"]["draft"]
         await self.workspace("save_draft", workflow_id=workflow_id, expected_revision=1, definition=definition)
         saved = await self.service.workspace_state(self.users["admin"], workflow_id=workflow_id)
         self.assertTrue(saved["ok"], saved)

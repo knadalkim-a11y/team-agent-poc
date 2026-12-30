@@ -17,14 +17,17 @@ function Destination105({ caption, active, children }) {
     </label>
   )
 }
-function eligible(job) {
+function matches(node, item) {
+  return linksOf(node).filter((link) => link.operation_id === item.id && link.version === item.version)
+}
+function eligible(job, item) {
   const n = job.node
   return (
     !n.api_binding &&
     (!n.mode || ['human', 'tool'].includes(n.mode)) &&
     (!n.result_block || ['human_confirm', 'checklist'].includes(n.result_block)) &&
     !n.inputs?.some((i) => i.purpose === 'evidence') &&
-    linksOf(n).length < 16
+    (!linksOf(n).length || matches(n, item).length === 1)
   )
 }
 export default function ApiPlacement({
@@ -68,7 +71,7 @@ export default function ApiPlacement({
             .map((l) => pin(ops, l))
             .find(Boolean)
           if (linked && !!linked.local !== !!item.local) return []
-          const available = jobs.filter(eligible)
+          const available = jobs.filter((job) => eligible(job, item))
           return available.length ? [{ id: row.id, name: row.draft.name, jobs: available }] : []
         })
     },
@@ -76,10 +79,7 @@ export default function ApiPlacement({
   )
   const row = state.value?.find((w) => w.id === where)
   const chosen = row?.jobs.find((j) => j.node.id === job)
-  const existing = chosen
-    ? linksOf(chosen.node).filter((l) => l.operation_id === item.id && l.version === item.version)
-    : []
-  const reuse = existing.length === 1 ? existing[0].id : ''
+  const reuse = chosen ? matches(chosen.node, item)[0]?.id || '' : ''
   const place = () => {
     const apiTrial = { id: item.id, version: item.version, args: structuredClone(args || {}) }
     // Keep only the elected columns on this in-memory handoff. The transient
@@ -202,13 +202,7 @@ export default function ApiPlacement({
               disabled={!state.value || (where !== 'new' && !chosen)}
               onClick={place}
             >
-              {where === 'new'
-                ? '새 절차에서 사용'
-                : reuse
-                  ? '기존 연결 확인'
-                  : existing.length
-                    ? '추가 연결 설정'
-                    : '작업에서 연결 설정'}
+              {where === 'new' ? '새 절차에서 사용' : reuse ? '기존 연결 확인' : '작업에서 연결 설정'}
             </Btn>
           </div>
         </>

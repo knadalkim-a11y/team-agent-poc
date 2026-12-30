@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseWork, updateConnections, catalogForEditor } from '../src/domain/graph/editConnections.js'
+import {
+  parseWork,
+  updateConnections,
+  catalogForEditor,
+  checkApiChanges,
+} from '../src/domain/graph/editConnections.js'
 import {
   withLinks,
   validateLink,
@@ -73,6 +78,29 @@ const b = {
 const j = { id: 'j1', name: '작업', api_connections: [a, b], deps: [] }
 const steps = [{ node: j, no: '1.1' }]
 const ops = [head, child]
+test('A job can retain or reduce its existing chain, but may never gain a second API', () => {
+  const def = (links, id = j.id) => ({
+    nodes: { [id]: { ...j, id, type: 'j', api_connections: links } },
+  })
+  const single = def([a]),
+    old = def([a, b])
+  assert.doesNotThrow(() => checkApiChanges({ nodes: {} }, single))
+  assert.doesNotThrow(() => checkApiChanges(old, single))
+  assert.doesNotThrow(() => checkApiChanges(old, def([{ ...b, version: 3 }, a])))
+  for (const next of [
+    def([a, b], 'other'),
+    def([a, { ...b, id: 'new' }]),
+    def([a, { ...b, operation_id: a.operation_id }]),
+    def([a, b, a]),
+  ])
+    assert.throws(() => checkApiChanges(old, next), /하나만/)
+  assert.throws(() => checkApiChanges(single, old), /하나만/)
+  const original = structuredClone(single)
+  assert.throws(() => updateConnections(single.nodes.j1, { api_connections: [a, b] }, ops), /하나만/)
+  assert.deepEqual(single, original)
+  single.nodes.j1.api_binding = a
+  assert.throws(() => checkApiChanges(original, single), /하나만/)
+})
 test('Registers everyday text or spreadsheet rows in GSOP order', () => {
   const stages = parseWork(
     '단계\t작업\t수행 내용\t기준\n점검\t조회\t목록을 찾는다\t한 건 이상\n\t확인\n[조치]\n- 조치 기록',

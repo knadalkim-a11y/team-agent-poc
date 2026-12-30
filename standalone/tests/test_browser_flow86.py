@@ -213,6 +213,7 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
 def test_new_procedure_api_and_publication_from_blank(app):
     page = open_shift(app)
     button(page, "절차 등록", "main")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     for label, value in [
@@ -456,7 +457,7 @@ def test_unlink_last_read_and_republish_both_human_destinations(app):
         api_connections=[check],
         route={**route, "connection_id": check["id"], "emptyMode": "verify", "fail": "", "empty": ""},
     )
-    key = publish_definition(page, spec)
+    key = publish_definition(page, spec, legacy_server=server)
     page.reload()
     page.locator(".library .jump").filter(has_text=title).first.click()
     button(page, "편집", ".bar")

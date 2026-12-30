@@ -19,6 +19,9 @@ import httpx
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
+from ees.service import Work
+
+from .legacy_connections import legacy_draft
 from .test_api76 import plant_doc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -354,6 +357,7 @@ def register_tools(page, service, base):
 def author(page, apis):
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
@@ -615,6 +619,7 @@ def test_use_a_registered_provider_in_a_new_gsop(app, prompt):
     login(page, ADMIN, server.password)
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
@@ -786,6 +791,7 @@ def test_people_permissions_first_login_and_two_tabs(app):
     page.set_viewport_size({"width": 1440, "height": 960})
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     field(page, "절차 이름", "설비 일상점검")
     # Cancelling browser navigation must leave the editor and text intact.
@@ -859,6 +865,7 @@ def test_new_version_waits_for_draft_save_and_explicit_reload(app):
     with page.expect_response("**/api/health"):
         login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     title = "교대 전 인수인계"
     name = page.get_by_label("절차 이름", exact=True)
     name.fill(title)
@@ -908,6 +915,7 @@ def test_navigation_search_and_graph_controls(app):
     login(page, ADMIN, server.password)
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     button(page, "일괄 작성")
@@ -1045,8 +1053,12 @@ def submit_fixture(page, action, revision=0, **values):
     )
 
 
-def publish_definition(page, definition):
-    saved = submit_fixture(page, "create_workflow", definition=definition, system_id=definition["system_id"])
+def publish_definition(page, definition, *, legacy_server=None):
+    saved = (
+        legacy_draft(Work(legacy_server.data), definition)
+        if legacy_server
+        else submit_fixture(page, "create_workflow", definition=definition, system_id=definition["system_id"])
+    )
     key, revision = saved["workflow_id"], saved["revision"]
     submit_fixture(page, "validate_workflow", revision, workflow_id=key)
     submit_fixture(page, "publish_workflow", revision, workflow_id=key)
@@ -1391,6 +1403,7 @@ def test_author_review_and_confirm_in_browser(app, monkeypatch):
         login(page, ADMIN, server.password)
         space(page, "guide")
         procedure_action(page, "절차 등록")
+        button(page, "전체 그래프")
         button(page, "목록으로 입력", ".onboard101")
         page.get_by_label("시스템", exact=True).select_option("EMS")
         button(page, "일괄 작성")
@@ -1434,6 +1447,7 @@ def test_task_connections_and_personal_confirmation(app):
         names = register_tools(page, service, base)
         space(page, "guide")
         procedure_action(page, "절차 등록")
+        button(page, "전체 그래프")
         button(page, "목록으로 입력", ".onboard101")
         page.get_by_label("시스템", exact=True).select_option("EMS")
         button(page, "일괄 작성")
@@ -1455,16 +1469,14 @@ def test_task_connections_and_personal_confirmation(app):
         connect(names[0])
         field(page, "관리 번호", "230")
         button(page, "API 연결하기", "dialog")
-        connect(names[1])
-        button(page, "1번 API의 지그 코드 사용", "dialog")
-        screenshot(page, "gsop-source")
-        button(page, "API 연결하기", "dialog")
+        expect(page.locator(".c71-panel").get_by_role("button", name="API 연결", exact=True)).to_have_count(0)
         page.get_by_label("확인할 내용", exact=True).fill("보전 이력이 없는 지그를 현장 기록과 대조해 주세요.")
         page.get_by_label("확인할 때 메모 필수").check()
         screenshot(page, "gsop-edit")
         page.locator(".u71-card").nth(1).click()
         connect(names[1])
         button(page, "1.1 작업의 지그 코드 사용", "dialog")
+        screenshot(page, "gsop-source")
         button(page, "API 연결하기", "dialog")
         page.get_by_role("switch", name="담당자 확인").click()
         button(page, "초안 저장", ".bar")
@@ -1473,6 +1485,30 @@ def test_task_connections_and_personal_confirmation(app):
         button(page, "게시", ".bar")
         button(page, "게시하기", ".replace83")
         expect(page.locator(".bookTitle")).to_contain_text("검사 지그 예방 점검")
+        # A pre-114 procedure may also have a second use in the first job.
+        # Keep the original guide, wire, personal review and history coverage.
+        legacy = next(
+            w["draft"]
+            for w in inspect(page, "workspace")["workflows"]
+            if w.get("draft", {}).get("name") == "검사 지그 예방 점검"
+        )
+        linked = [n["api_connections"] for n in legacy["nodes"].values() if n.get("api_connections")]
+        first = next(links for links in linked if "no" in links[0]["inputs"])
+        second = next(links for links in linked if "id" in links[0]["inputs"])
+        assert len(first) == len(second) == 1
+        first.append(dict(second[0], id="legacy-check"))
+        legacy["name"] += " 이전 판"
+        next(n for n in legacy["nodes"].values() if n["type"] == "p")["name"] = legacy["name"]
+        key = publish_definition(page, legacy, legacy_server=server)
+        page.goto(server.origin + f"/procedures?id={key}&v=1")
+        expect(page.locator(".bookTitle")).to_contain_text(legacy["name"])
+        expand_outline(page)
+        procedure_action(page, "절차 복제")
+        notice = page.get_by_role("dialog", name="절차 복제")
+        expect(notice).to_contain_text("보전 이력 확인")
+        expect(notice).to_contain_text("복제할 수 없습니다")
+        expect(notice.get_by_role("button", name="복제하고 편집")).to_have_count(0)
+        button(page, "확인", "dialog")
         button(page, "API 연결", ".publishedPaths")
         page.locator(".chooseStep").first.click()
         switch = page.get_by_role("switch", name="API 펼치기")
@@ -1563,6 +1599,7 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
         expect(page.locator(".rail")).to_be_visible()
         expect(page.locator(".u71-scope")).to_contain_text("EMS")
         procedure_action(page, "절차 등록")
+        button(page, "전체 그래프")
         button(page, "목록으로 입력", ".onboard101")
         button(page, "일괄 작성")
         field(page, "절차 이름", "설비 조치 검토")
@@ -1866,6 +1903,7 @@ def downstream_apis(page, service):
 def start_76(page):
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "정비 설비 인계")
@@ -2081,6 +2119,7 @@ def connect_plant_from_task(app, provider):
     open_76(page, server, base)
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "설비 인계 준비")
@@ -2147,6 +2186,7 @@ def test_gap_can_be_saved_but_must_be_covered_before_publication(app, provider):
     open_76(page, server, base)
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "작업자 연락망 확인")

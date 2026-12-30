@@ -22,7 +22,7 @@
 
 ## 진행 중인 화면 일
 
-[통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 이번 개발·배포 도구 정리는 제품 화면을 변경하지 않는다.
+[통합 시안과 구현 범위](mockups/ees-work/unified-20261216/README.md)를 구분한다. [파일 입출력](../standalone/README.md#files-113), [공통 결과 패널](../standalone/README.md#exchange-111), [실행 중인 절차 열기](../standalone/README.md#resume-procedure)는 현재 앱에서 확인할 수 있다. 새 업무 절차는 [114-10 작업 카드](../standalone/README.md#cards-114)에서 시작한다. [합성 검증](../evals/standalone-cards114.md)과 사내 적용을 구분한다.
 
 ## 결정 필요
 

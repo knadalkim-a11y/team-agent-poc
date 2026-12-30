@@ -101,8 +101,8 @@ def branch(page, service):
     return definition
 
 
-def edit(page, definition):
-    key = publish_definition(page, definition)
+def edit(page, definition, *, legacy_server=None):
+    key = publish_definition(page, definition, legacy_server=legacy_server)
     page.reload()
     space(page, "guide")
     procedure_action(page, "저장한 초안")
@@ -286,6 +286,7 @@ def test_file_service_in_browser(app, provider):
     assert not hits
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "접수 문서 확인")
@@ -503,6 +504,7 @@ def test_gsop_from_empty_editor(app, provider):
     page.reload()
     space(page, "guide")
     procedure_action(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     field(page, "절차 이름", "설비별 보전 요청")

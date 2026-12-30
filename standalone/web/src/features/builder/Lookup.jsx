@@ -874,7 +874,6 @@ function Forward({
           label="받을 작업"
           options={[
             ...eligible.map((s) => [s.node.id, s.no + ' ' + s.node.name]),
-            ...(picked?.kind === 'human' ? [] : [[node.id, '현재 작업에 API 추가']]),
             ['new', '다음 작업 만들기'],
           ]}
           value={target}
@@ -927,7 +926,7 @@ function Forward({
             })
           }
         >
-          API 찾기
+          {recipient?.calls.length ? '연결된 API 입력 설정' : 'API 찾기'}
         </Btn>
       )}
     </div>
@@ -959,7 +958,6 @@ export function Lookup({
   bridge,
   record,
   choose,
-  openPicker,
   remove,
   navigate,
   deliver,
@@ -1250,7 +1248,7 @@ export function Lookup({
           </strong>
         )}
         <span className="fill" />
-        {changeApi ? (
+        {changeApi && !base ? (
           <button className="blue change87" disabled={request.pending} onClick={changeApi}>
             API 변경
           </button>
@@ -1682,21 +1680,11 @@ export function Lookup({
           </Btn>
         </div>
       ) : (
-        !isolated && (
+        !isolated &&
+        runApi && (
           <div className="horizontal">
-            {runApi && (
-              <Btn icon={Play} kind="outline" onClick={runApi} disabled={request.pending}>
-                이 API 실행
-              </Btn>
-            )}
-            <span className="fill" />
-            <Btn
-              className="flat tinted"
-              icon={Plus}
-              disabled={choices.length >= 16}
-              onClick={() => openPicker(node.id)}
-            >
-              API 추가
+            <Btn icon={Play} kind="outline" onClick={runApi} disabled={request.pending}>
+              이 API 실행
             </Btn>
           </div>
         )

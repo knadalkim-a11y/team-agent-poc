@@ -2,6 +2,7 @@
 // version and recomputes the path after every attempt or human decision.
 import { attachPrepared, available99 } from '../../shared/fileExchange99.js'
 import { stepPlan, pendingFields } from '../../domain/execution/procedureRun.js'
+import { approveFiles, cancelledSend, forwardedFiles } from '../../domain/execution/fileSend.js'
 import { canStartAt, newId, outline, entries } from '../../domain/graph/actions.js'
 import { catalogForEditor } from '../../domain/graph/editConnections.js'
 import { outcomeOf } from '../../domain/outcomes.js'
@@ -134,7 +135,7 @@ export function resumePacket(run) {
     issue: '',
   }
 }
-export async function runSelection(bridge, base, cmd, progress) {
+export async function runSelection(bridge, base, cmd, progress, ask) {
   // The surface owns the execution mode. A stale practice button must never
   // become a team command. A draft is always pinned to its saved revision.
   if (cmd.trial || cmd.from_live) throw Error(stateMessage)
@@ -394,7 +395,26 @@ export async function runSelection(bridge, base, cmd, progress) {
     if (unit.kind === 'api' && full && nextApi(r, key) !== unit.connectionId) throw Error(stateMessage)
     const revision = r.revision
     const next = unit.kind === 'api' ? unit.connectionId : nextApi(r, key)
-    const call = base.p.byId.get(key)?.calls.find((c) => c.l.id === next)
+    const calls = base.p.byId.get(key)?.calls || []
+    const call = calls.find((c) => c.l.id === next)
+    try {
+      const transfers = forwardedFiles(
+        r,
+        node,
+        calls.map((c) => c.op).filter(Boolean),
+        full && unit.kind === 'api' ? unit.connectionId : undefined,
+      )
+      if (transfers.length) {
+        if (!(await approveFiles(ask, transfers, editor))) {
+          issue = cancelledSend
+          break
+        }
+        confirmed = true
+      }
+    } catch (e) {
+      issue = e.message || '보낼 파일과 받는 API를 확인하세요.'
+      break
+    }
     progress?.({ run: r, unit, trial: !!editor, call: { key, id: next, name: call?.title || node.name } })
     let failed = ''
     try {

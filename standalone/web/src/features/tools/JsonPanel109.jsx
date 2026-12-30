@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { fileFormats } from '../../domain/connections/fileInputs.js'
 import { highlight } from './PreviewControls109.jsx'
-import { Braces, Copy, Link2, Maximize2, Pencil } from 'lucide-react'
+import { Braces, Copy, Link2, Maximize2, Pencil, Trash2 } from 'lucide-react'
 import { Modal } from '../../shared/WorkspaceUI.jsx'
 import { Select109 } from './Token109.jsx'
 import { blocked108, blockText106 } from './safe109.js'
@@ -66,6 +67,7 @@ function SpecValue({ row, patch }) {
 
 function SpecRow({ row, patch, pickFile }) {
   const [naming, rename] = useState(false)
+  const member = row.fileObject ? row.path.slice(0, -1) : row.path
   const skipped = row.absent && !row.required
   const variable = !skipped && ['user', 'prior'].includes(row.source)
   return (
@@ -77,8 +79,34 @@ function SpecRow({ row, patch, pickFile }) {
             {row.conditional ? '상위 선택 시 필수' : row.required ? '필수' : '선택'}
           </span>
         )}
+        {row.customFile && (
+          <button
+            type="button"
+            aria-label={row.path[0] + ' 요청 파일 삭제'}
+            title="요청 파일 삭제"
+            onClick={() => patch({ removeFile: true })}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
       </div>
-      {!row.path.length && row.source === 'file' ? (
+      {row.fileObject ? (
+        <div>
+          <span>
+            {fileFormats[row.mediaType] || '파일'} · Base64{row.fileCount && ' 배열'}
+          </span>
+          {!skipped &&
+            !row.savedSlot &&
+            ((row.required === false && !row.fileCount) ||
+              (row.fileCount &&
+                member.at(-1) === 0 &&
+                row.optionalParents.some((p) => p.length === member.length - 1))) && (
+              <button type="button" className="pickFile109" onClick={() => patch({ source: 'omit' })}>
+                보내지 않음
+              </button>
+            )}
+        </div>
+      ) : !row.path.length && row.source === 'file' ? (
         <span>파일 · Base64</span>
       ) : (
         <Source109

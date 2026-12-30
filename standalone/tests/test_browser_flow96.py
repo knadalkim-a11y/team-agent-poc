@@ -100,6 +100,7 @@ def test_from_blank_auto_saves_and_restarts_a_separate_draft_session(app):
     page, server = app
     login(page, ADMIN, server.password)
     button(page, "절차 등록")
+    button(page, "전체 그래프")
     button(page, "목록으로 입력", ".onboard101")
     page.get_by_label("시스템", exact=True).select_option("EMS")
     title = "작업 전 안전 확인"

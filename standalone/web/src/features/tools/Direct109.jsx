@@ -34,6 +34,7 @@ import { ruleKey, setResponseRule } from './responseFiles113.js'
 import RunPreview109 from './RunPreview109.jsx'
 import { Select109, useRoutes109 } from './Token109.jsx'
 import RequestBody109 from './RequestBody109.jsx'
+import { FileFields114 } from './FileFields114.jsx'
 import { withFile109, removeFiles109 } from './requestBody109.js'
 import { authNames109 } from './headers109.js'
 import { headerId109 } from './safe109.js'
@@ -970,6 +971,7 @@ export default function Direct109(props) {
                       }}
                     />
                   )}
+                  <FileFields114 key={draft.method} {...{ draft, update, attach }} />
                 </fieldset>
                 <Inspector109
                   {...{

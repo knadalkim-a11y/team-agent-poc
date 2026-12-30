@@ -15,6 +15,7 @@ from ees.engine import api_http, routing
 from ees.engine.workspace import _copy_definition_nodes, definition_check
 from ees.install import install
 
+from .legacy_connections import legacy_draft
 from .test_accounts import EMAIL, HOST, activate, add_user, client_for, send, sign_in
 from .test_accounts import site as site
 from .test_api76 import plant_doc
@@ -113,8 +114,12 @@ async def flow(tmp_path, monkeypatch, provider):
         yield client, hits, procedure(first["id"], second["id"])
 
 
-async def publish(client, definition):
-    draft = await send(client, "create_workflow", definition=definition, system_id="EMS")
+async def publish(client, definition, *, legacy_work=None):
+    draft = (
+        legacy_draft(legacy_work, definition)
+        if legacy_work is not None
+        else await send(client, "create_workflow", definition=definition, system_id="EMS")
+    )
     key = draft["workflow_id"]
     info = dict(workflow_id=key, expected_revision=draft["revision"])
     await send(client, "validate_workflow", **info)
@@ -122,8 +127,8 @@ async def publish(client, definition):
     return dict(workflow_id=key, expected_revision=published["revision"])
 
 
-async def start(client, definition, plant="P01"):
-    published = await publish(client, definition)
+async def start(client, definition, plant="P01", *, legacy_work=None):
+    published = await publish(client, definition, legacy_work=legacy_work)
     return (await send(client, "start_run", **published, version=1, inputs={"plant": plant} if plant else {}))[
         "run"
     ]

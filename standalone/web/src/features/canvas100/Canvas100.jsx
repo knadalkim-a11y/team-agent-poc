@@ -167,7 +167,7 @@ function Tools100() {
           </button>
           {cardMode && j && !rename && (
             <>
-              {j.job.apis.length < 16 && (
+              {!j.job.apis.length && !j.job.step.node?.api_binding && (
                 <button
                   className="apiAction102"
                   title={j.job.title + '에 API 연결'}
@@ -179,7 +179,7 @@ function Tools100() {
                   }}
                 >
                   <Braces size={15} />
-                  {j.job.apis.length ? 'API 추가' : 'API 연결'}
+                  API 연결
                 </button>
               )}
               <button

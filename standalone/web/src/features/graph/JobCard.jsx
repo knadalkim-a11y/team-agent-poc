@@ -1,3 +1,5 @@
+import { ports, displayRef } from '../../domain/graph/cards114.js'
+import { inputRefs, labelOf, valueText } from '../../domain/connections/plan.js'
 import { ReviewBadge, OutgoingReview } from '../review103/Review.jsx'
 import { PickTarget99 } from './Gestures99.jsx'
 import { useRef, useEffect } from 'react'
@@ -428,6 +430,42 @@ function jobPresentation({ publishedView, editorPreview, f, j, trial }, z, expan
   return { entry, unit, chosen, open, hasCalls, marked, runState }
 }
 
+function MappingSummary({ flow, step }) {
+  const [call] = step.calls
+  const op = call?.op
+  if (!op || step.calls.length !== 1) return null
+  return (
+    <div className="summary114">
+      <b>
+        {op.method} · {call.title}
+      </b>
+      {!!op.inputs.length && (
+        <div>
+          <b>작업 INPUT</b>
+          <b>API 요청 항목</b>
+        </div>
+      )}
+      {op.inputs.map((t) => {
+        const src = call.l.inputs[t.name]
+        const text =
+          inputRefs(src)
+            .map((r) => displayRef(flow.p, r))
+            .join(' + ') ||
+          (src && 'constant' in src ? valueText(src.constant) : src?.input ? '직접 입력' : '—')
+        return (
+          <div key={t.name}>
+            <span title={text}>{text}</span>
+            <span>
+              → {labelOf(t)}
+              {t.required ? ' *' : ''}
+            </span>
+          </div>
+        )
+      })}
+      <small>산출물　{ports(call).map(labelOf).join(' · ') || '없음'}</small>
+    </div>
+  )
+}
 export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) {
   const flow = useFlow()
   const { id, trial, phone, rename, wire, connect, publishedView } = flow
@@ -499,7 +537,11 @@ export function JobCard({ z, drag, expand, chooseHere, split, inLane, joined }) 
         ) : (
           !rename && <RunButton kind="job" job={z.id} title={no + ' ' + m.jobTitle(z)} />
         )}
-        {jobInputs(flow, z)}
+        {flow.def?.canvas100?.view === 'data' && !trial && z.apis.length === 1 ? (
+          <MappingSummary flow={flow} step={flow.p.byId.get(z.id)} />
+        ) : (
+          jobInputs(flow, z)
+        )}
         <OutgoingReview flow={flow} z={z} card={card}>
           {callsForJob(flow, card)}
         </OutgoingReview>

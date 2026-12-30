@@ -13,9 +13,10 @@ export const linksOf = (node) => node?.api_connections || []
 export const pin = (catalog, link) =>
   catalog.find((a) => a.id === link.operation_id && a.version === link.version)
 export const makeKey = (job, id) => JSON.stringify([job, id])
+export const inputRefs = (src) => src?.files || (src?.result ? [src.result] : [])
 export const external = (node) =>
   linksOf(node).flatMap((c) =>
-    Object.values(c.inputs).flatMap((v) => (v.result && v.result.job_id !== node.id ? [v.result] : [])),
+    Object.values(c.inputs).flatMap((v) => inputRefs(v).filter((r) => r.job_id !== node.id)),
   )
 export const labelOf = (f) => f?.label || f?.name || f?.path || ''
 export const connName = (link, op) => link.label || op?.name || 'API 확인 필요'
@@ -132,6 +133,7 @@ function sourceDetails({ node, no, link, index, op }, local) {
     name,
     title: (local ? '현재 작업' : no + ' ' + node.name) + ' · ' + (index + 1) + '. ' + name,
     fields: outputFields(link, op),
+    files: (op?.file_outputs || []).filter((f) => link.file_outputs?.includes(f.path)),
   }
 }
 const publishes = (node) => !node.local_result && node.route?.mode !== 'end'
@@ -154,8 +156,7 @@ export function sourcesFor(previous, node, index, catalog) {
 function selectedSources(inputs, previous, sameJob, id) {
   const sources = []
   const resolved = new Set()
-  for (const input of Object.values(inputs || {})) {
-    const ref = input?.result
+  for (const ref of Object.values(inputs || {}).flatMap(inputRefs)) {
     if (!ref) continue
     const local = ref.job_id === id
     const known = local ? sameJob : previous.get(ref.job_id)
@@ -243,6 +244,7 @@ export function newLink(op, id) {
     version: op.version,
     inputs,
     outputs: op.fields.map((f) => f.path),
+    ...(op.file_outputs?.length ? { file_outputs: op.file_outputs.map((f) => f.path) } : {}),
     filters: [],
     match: 'all',
   }
@@ -260,6 +262,16 @@ export function bodyRequirement(fields, values) {
   return missing ? '본문을 보낼 때 필요한 값입니다 · ' + (missing.label || missing.name) : ''
 }
 
+export function fileCallIssue(op, link) {
+  if (link.file_outputs?.length && link.filters?.length)
+    return '파일을 받는 조회에는 결과 선별을 적용할 수 없습니다.'
+  if (
+    (link.file_outputs?.length || fileAnalysis(op)) &&
+    Object.values(link.inputs).some((v) => (v.result || v.table)?.mode === 'each')
+  )
+    return '파일을 주고받는 요청은 반복할 수 없습니다. 한 건 또는 목록 전체를 선택하세요.'
+  return ''
+}
 export function validateLink(link, op, sources) {
   if (!op) return '연결한 API 버전을 찾을 수 없습니다. API를 다시 선택하세요.'
   if (!readMethod(op)) return '변경 요청은 별도 작업으로 등록하고 전송 전에 확인하세요.'
@@ -267,7 +279,7 @@ export function validateLink(link, op, sources) {
   if (fields.length !== link.outputs.length) return 'API에서 사용할 결과를 다시 선택하세요.'
   if (Object.keys(link.inputs).some((k) => !op.inputs.find((p) => p.name === k)))
     return 'API 입력 항목을 확인하세요.'
-  const issue = bodyRequirement(op.inputs, link.inputs)
+  const issue = fileCallIssue(op, link) || bodyRequirement(op.inputs, link.inputs)
   if (issue) return issue
   let group = ''
   for (const p of op.inputs) {
@@ -275,6 +287,16 @@ export function validateLink(link, op, sources) {
     if (!source && !p.required) continue
     const hint = labelOf(p)
     if (!source) return hint + ' 값을 설정하세요.'
+    if (source.files) {
+      if (p.in !== 'file' || op.fileMode99 || !source.files.length || source.files.length > 3)
+        return hint + '의 파일 연결을 확인하세요.'
+      for (const ref of source.files) {
+        const file = sourceFor(sources, ref)?.files?.find((f) => f.path === ref.field)
+        if (!file || (ref.selection && !file.array) || (ref.selection?.by === 'name' && !file.has_name))
+          return hint + '에 사용할 앞 작업 파일을 다시 선택하세요.'
+      }
+      continue
+    }
     if (p.in === 'file' && !source.input && (!op.fileMode99 || !source.result))
       return '원본 파일은 수행할 때 첨부하세요.'
     if (source.table) {
@@ -356,6 +378,11 @@ export function connectionSummary(link, op, sources) {
           : '결과 다시 선택',
       ]
     }
+    if (src.files)
+      return src.files.map((r) => {
+        const s = sourceFor(sources, r)
+        return (s?.no || '?') + ' 작업 · ' + labelOf(s?.files?.find((f) => f.path === r.field))
+      })
     if (src.table) return [labelOf(p) + ' · 엑셀/CSV']
     if (src.shared) return [labelOf(p) + ' · 처음 입력한 값 사용']
     if (src.input) return [labelOf(p) + (p.in === 'file' ? ' · 원본 파일' : ' 직접 입력')]
@@ -412,8 +439,8 @@ export function withLinks(node, links) {
 export function usedBy(node, id, steps) {
   return steps.flatMap(({ node: consumer, no }) =>
     linksOf(consumer).flatMap((link, index) =>
-      Object.values(link.inputs).some(
-        (src) => src.result?.job_id === node.id && src.result.connection_id === id,
+      Object.values(link.inputs).some((src) =>
+        inputRefs(src).some((r) => r.job_id === node.id && r.connection_id === id),
       )
         ? [no + ' 작업 ' + (index + 1) + '번 API']
         : [],

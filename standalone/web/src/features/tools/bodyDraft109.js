@@ -1,3 +1,4 @@
+import { validKey } from './parameters.js'
 import { pretty109, restore109 } from './payload109.js'
 import { importJson109, readJson109, restoreLinks109 } from './jsonBody109.js'
 import { invalid109 } from './safe109.js'
@@ -15,7 +16,18 @@ const item = (type, key = '', value = '') => ({ id: ++seq, type, key, value })
 const fileItem = (key = 'file', content_type = octets109) => ({ ...item('file', key), content_type })
 // Trial files are indexed by the same stable list of typed JSON paths used by the server.
 export function jsonFiles109(field) {
-  return (field?.links || []).filter((l) => l.source === 'file').map(({ path }) => ({ path }))
+  const objects = new Map(
+    field?.specRows?.filter((s) => s.fileObject).map((s) => [JSON.stringify(s.path), s]),
+  )
+  return (field?.links || [])
+    .filter((l) => l.source === 'file')
+    .map(({ path }) => {
+      const object = objects.get(JSON.stringify(path))
+      if (!object) return { path }
+      if (object.savedSlot) return object.savedSlot
+      const parent = path.slice(0, -1)
+      return { path, name_path: [...parent, 'name'], type_path: [...parent, 'contentType'] }
+    })
 }
 
 // The editor keeps a separate set of fields for each explicitly chosen media type.
@@ -23,7 +35,10 @@ export function jsonFiles109(field) {
 export function bodyPatch109(rows, format, bodyMode) {
   const jsonFiles = format === 'json' ? jsonFiles109(rows[0]) : []
   const parts = jsonFiles.length
-    ? jsonFiles.map(() => ({ key: 'file', content_type: octets109 }))
+    ? jsonFiles.map(({ path }) => {
+        const spec = rows[0].specRows?.find((s) => JSON.stringify(s.path) === JSON.stringify(path))
+        return { key: 'file', content_type: spec?.mediaType || octets109 }
+      })
     : rows.filter(isFile)
   const data = rows.find((f) => format === 'json' || (f.legacy && f.type === 'part' && parts.length))
   const raw = format === 'text' && rows[0]
@@ -92,24 +107,45 @@ export function initialBody109(current) {
         try {
           // Only the chosen file positions survive a save, so preserve that count on reopen.
           const template = f.json_files?.length ? JSON.parse(f.json) : null
-          row.specRows = readJson109(f.json, links).map(({ id, path, type, source }) => {
-            const saved = labels.get(id)
-            const count =
-              source === 'file' && Number.isInteger(path.at(-1))
-                ? path.slice(0, -1).reduce((node, key) => node[key], template).length
-                : 0
-            return {
-              path,
-              required: saved?.required,
-              type: source === 'file' ? 'string' : (saved?.nullable_type ?? saved?.schema_type ?? type),
-              inferred: source !== 'file' && !saved?.nullable_type && !saved?.schema_type,
-              ...(source === 'file' ? { file: true } : {}),
-              ...(count ? { fileCount: { min: count, max: count } } : {}),
-              nullable: !!saved?.nullable_type,
-              optionalParents: saved?.optional_parents?.map((length) => path.slice(0, length)),
-              nullableParents: saved?.nullable_parents?.map((length) => path.slice(0, length)),
-            }
-          })
+          const generated = new Set(
+            (f.json_files || []).flatMap((slot) =>
+              [slot.name_path, slot.type_path].filter(Boolean).map((path) => JSON.stringify(path)),
+            ),
+          )
+          row.specRows = readJson109(f.json, links)
+            .filter(({ id }) => !generated.has(id))
+            .map(({ id, path, type, source }) => {
+              const saved = labels.get(id)
+              const index = f.json_files?.findIndex((slot) => JSON.stringify(slot.path) === id)
+              const slot = f.json_files?.[index]
+              const fileObject = !!(slot?.name_path || slot?.type_path)
+              const mediaType = f.file_parts?.[index]?.content_type
+              const member = fileObject ? path.slice(0, -1) : path
+              const custom =
+                fileObject &&
+                (path.at(-1) !== 'contentBase64' ||
+                  JSON.stringify(slot.name_path) !== JSON.stringify([...member, 'name']) ||
+                  JSON.stringify(slot.type_path) !== JSON.stringify([...member, 'contentType']))
+              const count =
+                source === 'file' && Number.isInteger(member.at(-1))
+                  ? member.slice(0, -1).reduce((node, key) => node[key], template).length
+                  : 0
+              return {
+                path,
+                required: saved?.required,
+                type: source === 'file' ? 'string' : (saved?.nullable_type ?? saved?.schema_type ?? type),
+                inferred: source !== 'file' && !saved?.nullable_type && !saved?.schema_type,
+                ...(source === 'file' ? { file: true } : {}),
+                // A stored tool can use custom metadata keys or only one of the two paths.
+                ...(fileObject ? { fileObject } : {}),
+                ...(custom ? { savedSlot: slot } : {}),
+                ...(mediaType ? { mediaType } : {}),
+                ...(count ? { fileCount: { min: count, max: count } } : {}),
+                nullable: !!saved?.nullable_type,
+                optionalParents: saved?.optional_parents?.map((length) => path.slice(0, length)),
+                nullableParents: saved?.nullable_parents?.map((length) => path.slice(0, length)),
+              }
+            })
         } catch {
           // Older documents with unsupported paths remain accessible as raw JSON.
           row.specRows = f.json_fields
@@ -265,4 +301,43 @@ export function removeFiles109(d) {
   const rows = d.bodyItems.filter((f) => !isFile(f))
   const format = !rows.length ? 'none' : rows.some(isJson109) ? 'multi' : 'url'
   return bodyPatch109(rows, format, 'auto')
+}
+
+// Add only a new top-level key. Keep every pre-existing JSON literal byte-for-byte,
+// including large numeric IDs that would be rounded by a parse/stringify round trip.
+export function addJsonFile114(draft, { key, mediaType, array, fileObject, required }) {
+  const format = format109(draft.bodyType)
+  const old = draft.bodyItems[0]
+  if (draft.method !== 'POST' || !['none', 'json'].includes(format) || old?.legacy)
+    throw invalid109('파일 항목은 POST의 JSON 바디에 추가하세요.', 'body')
+  if (!validKey(key) || key.length > 120 || !/^[\w가-힣-]+$/.test(key) || /^x-user-proof$/i.test(key))
+    throw invalid109('인증 정보나 특수문자가 없는 항목 키를 입력하세요.', 'body')
+  const field = old || item('json')
+  const text = field.value.trim() || '{}'
+  const rows = readJson109(text, field.links)
+  const body = JSON.parse(text)
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw invalid109('항목을 추가하려면 JSON 객체를 입력하세요.', 'body')
+  if (Object.hasOwn(body, key) || field.specRows?.some((s) => s.path[0] === key))
+    throw invalid109('이미 사용 중인 항목 키입니다.', 'body')
+  if (jsonFiles109(field).length >= 3) throw invalid109('파일은 최대 3개입니다.', 'body')
+  const value = fileObject ? { name: null, contentType: null, contentBase64: null } : null
+  const path = [key, ...(array ? [0] : []), ...(fileObject ? ['contentBase64'] : [])]
+  const entry = JSON.stringify(key) + ':' + JSON.stringify(array ? [value] : value)
+  const next = text.slice(0, -1) + (Object.keys(body).length ? ',' : '') + entry + '}'
+  const links = [...(field.links || []), { path, type: 'string', source: 'file' }]
+  readJson109(next, links)
+  const specRows = field.specRows || rows.map(({ path, type }) => ({ path, type, inferred: true }))
+  const spec = {
+    path,
+    type: 'string',
+    file: true,
+    customFile: true,
+    required,
+    mediaType,
+    fileObject,
+    ...(array ? { fileCount: { min: 1, max: 3 } } : {}),
+    ...(!required && array ? { optionalParents: [[key]] } : {}),
+  }
+  return bodyPatch109([{ ...field, value: next, specRows: [...specRows, spec], links }], 'json', 'manual')
 }

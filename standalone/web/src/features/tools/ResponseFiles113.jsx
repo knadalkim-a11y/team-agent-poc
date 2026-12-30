@@ -59,10 +59,10 @@ function SheetPreview({ file }) {
 
 const isSheet = (file) => ['xlsx', 'csv'].includes(ext(file.name))
 const isImage = (file) => /^image\/(png|gif|jpeg|webp)$/.test(file.media_type)
-const canView = (file) =>
+export const canView = (file) =>
   isSheet(file) || isImage(file) || ['txt', 'log', 'json'].includes(ext(file.name))
 
-function Preview({ file, close }) {
+export function Preview({ file, close }) {
   return (
     <Modal title="파일 미리보기" close={close}>
       <div className="preview113">

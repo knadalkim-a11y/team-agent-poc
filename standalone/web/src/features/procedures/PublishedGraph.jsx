@@ -5,6 +5,8 @@ import { MapEditor } from '../graph/Canvas.jsx'
 import { graph } from '../../domain/graph/editor.js'
 import { canvasKey, recallPosition } from '../../shared/continuity.js'
 import { routeMarks, apiIdentity } from '../../domain/graph/markers.js'
+import { publishedData114 } from '../../domain/graph/publishedData114.js'
+import { PublishedTabs114, PublishedFlow114 } from './PublishedFlow114.jsx'
 
 // Inspect a previous call without changing the active execution or following a new edge.
 function inspectWhileRunning(unit, subject, api) {
@@ -30,6 +32,11 @@ export function PublishedGraph({
   onStage,
 }) {
   const p = unit.p
+  const [data, showData] = useState(true)
+  const index = useMemo(
+    () => (proc.data_flow ? publishedData114(unit) : null),
+    [proc.data_flow, p, unit.ioCalls],
+  )
   const f = useMemo(() => graph(p, proc), [p, proc])
   const memoryKey = canvasKey(proc.id, proc.version)
   const [previous] = useState(() => recallPosition(memoryKey))
@@ -96,12 +103,19 @@ export function PublishedGraph({
     nameHere: () => {},
   }
   return (
-    <article className={'publishedPaths common92' + (wide ? ' wideFlow' : '')}>
-      <Flow.Provider value={ctx}>
-        <div className={'desk79 edit80 flow81 continuous92' + (reader ? ' reading92' : '')}>
-          <MapEditor />
-        </div>
-      </Flow.Provider>
+    <article
+      className={'publishedPaths common92' + (wide ? ' wideFlow' : '') + (index ? ' published114' : '')}
+    >
+      {index && <PublishedTabs114 data={data} show={showData} ctx={ctx} />}
+      {index && data ? (
+        <PublishedFlow114 index={index} ctx={ctx} />
+      ) : (
+        <Flow.Provider value={ctx}>
+          <div className={'desk79 edit80 flow81 continuous92' + (reader ? ' reading92' : '')}>
+            <MapEditor />
+          </div>
+        </Flow.Provider>
+      )}
     </article>
   )
 }

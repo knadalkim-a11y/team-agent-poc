@@ -547,10 +547,13 @@ export default function RequestBody109({
       )
     if (i >= 3) return <small className="bodyWarning109">파일은 최대 3개입니다.</small>
     const selected = file?.[i]
-    const parent = JSON.stringify(row.path.slice(0, -1))
+    const member = row.fileObject ? row.path.slice(0, -1) : row.path
+    const parent = JSON.stringify(member.slice(0, -1))
     const count =
-      row.fileCount && row.path.at(-1) === 0
-        ? slots.filter(({ path }) => JSON.stringify(path.slice(0, -1)) === parent).length
+      row.fileCount && member.at(-1) === 0
+        ? slots.filter(
+            ({ path, name_path }) => JSON.stringify(path.slice(0, name_path ? -2 : -1)) === parent,
+          ).length
         : 0
     return (
       <div className="jsonFile109">
@@ -569,6 +572,13 @@ export default function RequestBody109({
                 </option>
               ))}
           </Select109>
+        )}
+        {row.fileObject && (
+          <small>
+            {row.savedSlot
+              ? '등록한 파일 정보 항목을 함께 보냅니다.'
+              : '파일 이름과 형식을 함께 보냅니다.'}
+          </small>
         )}
         {selected && (
           <div className="fileActions109">

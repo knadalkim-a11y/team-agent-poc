@@ -8,7 +8,7 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import attachments, connections, reviews, routing, tables
+from . import api_http, attachments, connections, reviews, routing, tables
 from .api_binding import binding_shape
 from .authoring import WorkflowError
 from .definition import CATEGORIES, SECRET_KEYS, SYSTEMS, _id, _result_bindings, tool_connection_required
@@ -187,14 +187,55 @@ def human_check_items(node):
     ]
 
 
+def _valid_flow_inputs(nodes, node):
+    """A card may stage literals or references. Staging never authorizes execution."""
+    refs = node["flow_inputs"]
+    if node["type"] != "j" or not isinstance(refs, list) or len(refs) > 50:
+        return False
+    for ref in refs:
+        if isinstance(ref, dict) and set(ref) == {"label", "constant"}:
+            label, value = ref["label"], ref["constant"]
+            if (
+                not isinstance(label, str)
+                or not 1 <= len(label.strip()) <= 64
+                or len(label) > 64
+                or SECRET_KEYS.search(label)
+                or not isinstance(value, str)
+                or not value.strip()
+                or len(value) > 1000
+                or api_http.contains_secret(value, assignments=True)
+            ):
+                return False
+            continue
+        if not isinstance(ref, dict) or not _id(ref.get("job_id")) or ref["job_id"] == node["id"]:
+            return False
+        source = nodes.get(ref["job_id"])
+        links = source.get("api_connections") if isinstance(source, dict) else None
+        if not isinstance(links, list):
+            return False
+        link = next((c for c in links if isinstance(c, dict) and c.get("id") == ref.get("connection_id")), None)
+        if not link:
+            return False
+        if connections.valid_file_ref(ref):
+            values = link.get("file_outputs")
+        elif set(ref) == {"job_id", "connection_id", "field"} and isinstance(ref["field"], str):
+            values = link.get("outputs")
+        else:
+            return False
+        if not isinstance(values, list) or ref["field"] not in values:
+            return False
+    return True
+
+
 def _valid_layout(nodes, layout):
     """Presentation only. A moved card never changes control flow or execution order."""
-    if not isinstance(layout, dict) or set(layout) - {"entry", "xy", "flat", "bends"}:
+    if not isinstance(layout, dict) or set(layout) - {"entry", "xy", "flat", "bends", "view"}:
         return False
     xy, start = layout.get("xy"), layout.get("entry")
     jobs = {k for k, n in nodes.items() if isinstance(n, dict) and n.get("type") == "j"}
     if (
-        not isinstance(xy, dict)
+        layout.get("view", "data") != "data"
+        or not isinstance(xy, dict)
         or not xy.keys() <= jobs
         or not isinstance(start, str)
         or (start not in jobs if jobs else start != "")
@@ -279,6 +320,8 @@ def definition_check(definition, complete=True):
         ):
             errors.append(f"{key}: 작업 ID와 종류를 확인해 주세요.")
             continue
+        if "flow_inputs" in node and not _valid_flow_inputs(nodes, node):
+            errors.append(f"{key}: 작업 입력에 담은 앞 작업의 산출물을 다시 선택하세요.")
         if not isinstance(node.get("name"), str) or not node["name"].strip():
             errors.append(f"{key}: 이름이 필요합니다.")
         if not _condition_valid(node.get("condition")):

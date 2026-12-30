@@ -914,6 +914,25 @@ function CopyProcedure({ proc, dismiss }) {
     close()
     launch({ kind: 'edit', systemId: proc.system_id, workflowId: result.workflow_id })
   }
+  const multiple = proc.jobs.find((job) => job.uses?.length > 1)
+  if (multiple)
+    return (
+      <Modal title="절차 복제" close={close}>
+        <div className="aStack">
+          <p>
+            ‘{multiple.name}’ 작업에 API가 여러 개 연결되어 이 판은 복제할 수 없습니다. 원본은 계속
+            실행하고 편집할 수 있습니다.
+          </p>
+          <p>새 절차에서는 작업마다 API를 하나씩 연결하세요.</p>
+          <div className="row">
+            <div className="grow" />
+            <button className="btn primary" type="button" onClick={close}>
+              확인
+            </button>
+          </div>
+        </div>
+      </Modal>
+    )
   return (
     <Modal title="절차 복제" close={close}>
       <form className="aStack" onSubmit={copy}>
@@ -1615,7 +1634,7 @@ export default function Guide() {
               <button
                 className="btn editProcedure"
                 disabled={activityInProgress}
-                title="절차 편집"
+                title={proc.data_flow ? '다시 편집' : '절차 편집'}
                 onPointerDown={prepareStudio}
                 onClick={() => {
                   const chosen = recalledJob(proc, job)
@@ -1628,7 +1647,7 @@ export default function Guide() {
                 }}
               >
                 <FilePenLine size={15} />
-                편집
+                {proc.data_flow ? '다시 편집' : '편집'}
               </button>
             )}
             {(!showRuns || runs.length > 1 || activityInProgress) && (

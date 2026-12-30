@@ -2,6 +2,8 @@ import { forLink } from './selection.js'
 import { newId, blank, outline } from './actions.js'
 import { appendWork } from './editConnections.js'
 import {
+  fileCallIssue,
+  inputRefs,
   makeKey,
   sendsNull,
   typed,
@@ -74,13 +76,13 @@ export function freshLink(op, prior, forward) {
     version: op.version,
     inputs: {},
     outputs: op.fields.map((f) => f.path),
+    ...(op.file_outputs?.length ? { file_outputs: op.file_outputs.map((f) => f.path) } : {}),
     filters: [],
     match: 'all',
   }
   for (const p of op.inputs) {
     if (p.in === 'file') {
-      // Only the built-in workbook service can consume another call's file.
-      // An external destination always needs a fresh, explicitly selected file.
+      // External file forwarding requires an explicit mapping.
       if (!op.fileMode99) {
         link.inputs[p.name] = { input: newId('v') }
         continue
@@ -117,7 +119,7 @@ export function freshLink(op, prior, forward) {
 // Trial replies are ephemeral, invalidated if any source, filter, selection or argument changes.
 export function signature(link, lookup, trial = {}) {
   const sources = Object.values(link.inputs).flatMap((x) =>
-    x.result ? [lookup(x.result)?.stamp ?? null] : [],
+    inputRefs(x).map((ref) => lookup(ref)?.stamp ?? null),
   )
   const { output_labels, label, ...contract } = link
   return JSON.stringify([contract, trial, sources])
@@ -154,20 +156,41 @@ export function plan(jobs, ops, records) {
         results.set(key, result)
         count += result.requests.length
       }
-      uses += Object.values(l.inputs).filter((x) => x.result).length
+      uses += Object.values(l.inputs).flatMap(inputRefs).length
       calls.set(key, { step, index, l, op, result })
     })
   }
   return { calls, results, steps: jobs, count, uses, lookup, ops }
 }
 
+export function selectFiles(files, selection) {
+  if (!files?.length) throw Error('파일을 만드는 앞 작업을 먼저 실행하세요.')
+  if (!selection) return files
+  const found =
+    selection.by === 'name'
+      ? files.filter((f) => f.named && f.name === selection.name)
+      : [files[selection.index]]
+  if (found.length !== 1 || !found[0])
+    throw Error('선택한 파일을 찾을 수 없거나 파일명이 중복됩니다. 파일을 다시 지정하세요.')
+  return found
+}
+
 export function trialPlan(op, link, trial, lookup, remaining = 100, existing = false) {
   if (!readMethod(op)) throw Error('조회 API만 호출할 수 있습니다.')
+  const problem = fileCallIssue(op, link)
+  if (problem) throw Error(problem)
   const inputs = {}
   for (const p of op.inputs) {
     const v = link.inputs[p.name]
     if (!v && p.required) throw Error((p.label || p.name) + ' 값을 설정하세요.')
     if (!v) continue
+    if (v.files) {
+      const files = v.files.flatMap((ref) => selectFiles(lookup(ref)?.files?.[ref.field], ref.selection))
+      if (files.length > 3 || (fixedFileCount(op) && fixedFileCount(op) !== files.length))
+        throw Error('요청 파일 수를 확인하세요.')
+      inputs[p.name] = { constant: files }
+      continue
+    }
     if (v.table || (p.in === 'file' && !op.fileMode99 && !v.input))
       throw Error('작업 설정을 적용한 후 실행할 때 파일을 선택하세요.')
     if (v.input) {

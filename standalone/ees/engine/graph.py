@@ -10,7 +10,7 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from .. import training
-from . import routing, views
+from . import response_files, routing, views
 from .authoring import WorkflowError, _value
 from .connections import source_key
 from .definition import SYSTEMS, TERMINAL
@@ -30,6 +30,7 @@ def _operation(op):
         **({"unit": op["unit"]} if op.get("unit") else {}),
         "inputs": [_pick(item, "name", "label", "type", "in", "required") for item in op["inputs"]],
         "fields": [_pick(item, "path", "label", "type") for item in op["fields"]],
+        **({"file_outputs": response_files.output_fields(op)} if op.get("response_files") else {}),
     }
 
 
@@ -117,6 +118,26 @@ class _Graph:
                     kind="input",
                     label="엑셀·CSV · " + (field.get("name") or field.get("label") or arg.get("label") or name),
                 )
+            elif "files" in source:
+                # The public map explains provenance, never a file name or original.
+                refs = []
+                for ref in source["files"]:
+                    prior = nodes.get(ref["job_id"]) if ref["job_id"] in deps else None
+                    link = next(
+                        (
+                            link
+                            for link in (prior or {}).get("api_connections", [])
+                            if link["id"] == ref["connection_id"]
+                        ),
+                        None,
+                    )
+                    if not link or ref["field"] not in link.get("file_outputs", []):
+                        break
+                    if not self._api(dict(prior, api_binding=link)):
+                        break
+                    refs.append(_pick(ref, "job_id", "connection_id", "field"))
+                else:
+                    item.update(kind="files", files=refs)
             elif "result" in source:
                 result = source["result"]
                 prior = nodes.get(result["job_id"]) if result["job_id"] in deps else None
@@ -149,6 +170,7 @@ class _Graph:
             "version": api["version"],
             "inputs": inputs,
             "outputs": [name for name in binding["outputs"] if name in fields],
+            **({"file_outputs": binding["file_outputs"]} if binding.get("file_outputs") else {}),
             **{k: binding[k] for k in ("per", "output_labels") if k in binding},
         }
 
@@ -209,6 +231,7 @@ class _Graph:
             "mode": definition.get("mode", "on_demand"),
             "scope": definition.get("execution_scope"),
             "graph_execution": routing.graph_execution(definition),
+            **({"data_flow": True} if definition.get("canvas100", {}).get("view") == "data" else {}),
             "stages": stages,
         }
 
@@ -331,10 +354,16 @@ class _Graph:
                 target = call["connection_id"]
                 if target not in actual:
                     continue
+                origins = []
                 for field in call.get("inputs", []):
-                    if field.get("kind") != "result" or field["job_id"] == job["id"]:
+                    if field.get("kind") == "files":
+                        origins.extend((dict(ref, name=field["name"]), i) for i, ref in enumerate(field["files"]))
+                    elif field.get("kind") == "result":
+                        origins.append((field, None))
+                for field, index in origins:
+                    if field["job_id"] == job["id"]:
                         continue
-                    ref = refs.get(source_key(target, field["name"]), {})
+                    ref = refs.get(source_key(target, field["name"], index), {})
                     source = attempts.get(ref.get("attempt_id"))
                     if (
                         source

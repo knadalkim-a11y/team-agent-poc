@@ -768,7 +768,9 @@ def prepare_request(operation, arguments, actor):
     return _target(operation, arguments, authorize_service(operation, actor), actor)
 
 
-async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=False, inspection=None):
+async def invoke_analysis(
+    operation, arguments, actor, files, outputs, *, trial=False, inspection=None, capture=None
+):
     # The editor only uses a pinned tool with a pre-existing file grant.
     probe = trial or inspection is not None
     if not attachments.analysis(operation) or not files or len(files) > 3:
@@ -795,7 +797,7 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
     elif settings.get("json_files"):
         # Ordinary input limits and secret checks apply to the rendered template.
         # Insert only confirmed originals into the wire copy after those checks.
-        body = await asyncio.to_thread(attachments.json_body, data, settings["json_files"], files)
+        body = await asyncio.to_thread(attachments.json_body, data, settings["json_files"], files, parts)
     else:
         headers["Content-Type"], body = attachments.multipart(
             operation, values, files, json_body=data if settings else None
@@ -826,6 +828,7 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
         discover=trial,
         trial=probe,
         inspection=inspection,
+        capture=capture,
     )
 
 
@@ -967,6 +970,7 @@ async def invoke_http(
     discover=False,
     trial=False,
     inspection=None,
+    capture=None,
 ):
     if inspection is not None and (not trial or not is_read(operation) or preview):
         fail("api_discovery_read_only", "편집 중에는 조회 전용 API만 호출할 수 있습니다.")
@@ -1045,10 +1049,11 @@ async def invoke_http(
         discover=discover,
         trial=trial,
         inspection=inspection,
+        capture=capture,
     )
 
 
-async def _send(operation, outputs, request, observation, *, discover, trial, inspection=None):
+async def _send(operation, outputs, request, observation, *, discover, trial, inspection=None, capture=None):
     """Both JSON and multipart requests share transport limits and response redaction."""
     origin, method, path, headers, data, secrets = request
     options = operation.get("request_settings", {})
@@ -1073,6 +1078,7 @@ async def _send(operation, outputs, request, observation, *, discover, trial, in
             discover=discover,
             inspection=inspection,
             response_headers=transport.get("response_headers"),
+            capture=capture,
         )
     else:
         result = _project_response(*args, discover=discover, inspection=inspection)
@@ -1169,7 +1175,7 @@ def _preview_fields(value, limit, depth=0):
     return value
 
 
-def _read_response(raw, headers, rules, secrets, detect):
+def _read_response(raw, headers, rules, secrets, detect, capture=None):
     """Keep the original file separate from public JSON and the workflow projection."""
     if headers is None:
         return _response_json(raw), []
@@ -1181,13 +1187,17 @@ def _read_response(raw, headers, rules, secrets, detect):
             if error.code != "api_response_invalid":
                 raise
             # The upstream may omit its MIME type. Require actual evidence of a file.
-            _, files = response_files.inspect_files(None, raw, headers, rules, secrets, detect=detect)
+            _, files = response_files.inspect_files(
+                None, raw, headers, rules, secrets, detect=detect, capture=capture
+            )
             if not files:
                 raise
             return None, files
         if parsed is None:
             return None, []
-    preview, files = response_files.inspect_files(parsed, raw, headers, rules, secrets, detect=detect)
+    preview, files = response_files.inspect_files(
+        parsed, raw, headers, rules, secrets, detect=detect, capture=capture
+    )
     if parsed is None and not files:
         fail("api_response_invalid", "응답 파일의 형식과 내용을 확인하세요.")
     return preview, files
@@ -1205,6 +1215,7 @@ def _project_response(
     discover=False,
     inspection=None,
     response_headers=None,
+    capture=None,
 ):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
@@ -1224,11 +1235,15 @@ def _project_response(
     if chosen - {field["path"] for field in fields}:
         fail("api_result_mapping_invalid", "연결한 결과 필드를 확인해 주세요.")
     if status == 204 or method == "HEAD" or not raw and not chosen:
+        if capture:
+            fail("api_result_mapping_invalid", "선택한 응답 파일이 없습니다.")
         return {**result, "status": "succeeded", "completeness": "empty"}
     rules = operation.get("response_files", [])
     parsed, files = _read_response(
-        raw, response_headers, rules, secrets, detect=discover and inspection is not None
+        raw, response_headers, rules, secrets, detect=discover and inspection is not None, capture=capture
     )
+    if capture and not all(capture.values()):
+        fail("api_result_mapping_invalid", "선택한 응답 파일을 모두 받지 못했습니다.")
     if files:
         # Only the admin's one-use registration probe can return original bytes.
         # They never enter observed, a command receipt, or a workflow result.

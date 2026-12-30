@@ -208,6 +208,15 @@ function checkInputs(p, s, known, warnings) {
   const sources = new Set()
   for (const a of s.inputs) {
     checkSharedInput(p, s, a, known, warnings)
+    for (const file of a.src.files || []) {
+      sources.add(file.job_id)
+      if (!known.done.has(file.job_id) && !known.data.has(file.job_id))
+        warnings.push({
+          id: s.key,
+          link: a.link.id,
+          message: s.no + '에 도착하는 일부 경로에서는 앞 작업의 파일을 얻을 수 없습니다.',
+        })
+    }
     const ref = a.src.result
     const source =
       ref &&
@@ -322,11 +331,13 @@ export function remapInputs(n, fieldId) {
   }
 }
 export function remapReferences(n, nodeId, fieldId) {
+  for (const ref of n.flow_inputs || []) if (ref.job_id) ref.job_id = nodeId(ref.job_id)
   for (const l of linksOf(n))
     for (const src of Object.values(l.inputs)) {
       if (src.input) src.input = fieldId(src.input)
       if (src.table) src.table.input = fieldId(src.table.input)
       if (src.result) src.result.job_id = nodeId(src.result.job_id)
+      for (const ref of src.files || []) ref.job_id = nodeId(ref.job_id)
       if (src.shared) src.shared.job_id = nodeId(src.shared.job_id)
       if (src.result?.fallback98) {
         src.result.fallback98.input = fieldId(src.result.fallback98.input)

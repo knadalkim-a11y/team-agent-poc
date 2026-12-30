@@ -110,6 +110,63 @@ def normalize_files(raw):
     return rules
 
 
+def output_fields(operation):
+    """File ports are version-local and disjoint from ordinary JSON paths."""
+    outputs = []
+    for index, rule in enumerate(operation.get("response_files", [])):
+        path = rule.get("path", [])
+        keys = [s for s in path if isinstance(s, str) and s != "*"]
+        if len(keys) > 1 and keys[-1].lower() in ("contentbase64", "base64", "data", "filedata"):
+            keys.pop()
+        outputs.append(
+            {
+                "path": f"@file/{index}",
+                "type": "file",
+                "label": ".".join(keys)[:180] or f"응답 파일 {index + 1}",
+                "array": "*" in path or rule["kind"] == "multipart",
+                "media_type": rule.get("media_type", _OCTETS),
+                "has_name": "name_path" in rule or rule["kind"] != "base64",
+            }
+        )
+    return outputs
+
+
+def capture_for(operation, paths):
+    """A per-call channel. Only explicit, pinned response slots may receive originals."""
+    available = {field["path"] for field in output_fields(operation)}
+    if (
+        not isinstance(paths, list)
+        or len(paths) > len(available)
+        or not all(isinstance(path, str) and path in available for path in paths)
+        or len(set(paths)) != len(paths)
+    ):
+        invalid("등록한 응답 파일 항목을 확인하세요.", "api_result_mapping_invalid")
+    return {path: [] for path in paths}
+
+
+def _expected(value, path):
+    # A hidden or malformed element must never shift the position of a later file.
+    if not path:
+        return 1
+    key, *tail = path
+    if key == "*" and isinstance(value, list) and len(value) <= MAX_FILES:
+        return sum(_expected(item, tail) for item in value)
+    if isinstance(value, dict) and key in value:
+        return _expected(value[key], tail)
+    if isinstance(value, list) and type(key) is int and key < len(value):
+        return _expected(value[key], tail)
+    invalid("응답 파일의 위치와 개수를 확인하세요.", "api_result_mapping_invalid")
+
+
+def _capture(capture, hints, files, root=None):
+    for path in capture:
+        hint = hints[int(path.split("/")[1])]
+        selected = [f for f in files if f["declared"] and f["rule"] == hint]
+        if not selected or hint["kind"] == "base64" and len(selected) != _expected(root, hint["path"]):
+            invalid("선택한 응답 파일을 모두 받지 못했습니다.", "api_result_mapping_invalid")
+        capture[path] = selected
+
+
 def _headers(headers):
     message = Message()
     for key in ("content-type", "content-disposition"):
@@ -208,7 +265,7 @@ def _rule_path(path):
     return ["*" if type(k) is int else k for k in path]
 
 
-def _append(files, data, rule, hint, name, mime, secrets, encoded=None):
+def _append(files, data, rule, hint, name, mime, secrets, encoded=None, *, capture=False):
     if not data:
         return
     if len(data) > workbooks.MAX_UPLOAD or len(files) >= MAX_FILES:
@@ -234,11 +291,12 @@ def _append(files, data, rule, hint, name, mime, secrets, encoded=None):
             "size": len(data),
             "base64": encoded or base64.b64encode(data).decode("ascii"),
             "declared": bool(hint),
+            **({"named": bool(name)} if capture else {}),
         }
     )
 
 
-def _json_files(root, hints, secrets, files, detect):
+def _json_files(root, hints, secrets, files, detect, capture):
     declared = [h for h in hints if h["kind"] == "base64"]
 
     def decode(value, path, name_key, name):
@@ -291,7 +349,7 @@ def _json_files(root, hints, secrets, files, detect):
             rule["media_type"] = mime
         if name_path and name:
             rule["name_path"] = name_path
-        _append(files, data, rule, hint, name, mime, secrets, value)
+        _append(files, data, rule, hint, name, mime, secrets, value, capture=bool(capture))
         return _HIDDEN
 
     def visit(value, path=(), name_key=None, name=""):
@@ -366,14 +424,17 @@ def _parts(raw, message):
     invalid("응답 파일을 끝까지 받지 못했습니다.", "api_response_invalid")
 
 
-def inspect_files(parsed, raw, headers, hints, secrets, *, detect=True):
+def inspect_files(parsed, raw, headers, hints, secrets, *, detect=True, capture=None):
     """Keep downloadable bytes out of JSON discovery, selected fields and stored tool definitions."""
     files = []
     secrets = {v for secret in secrets if secret.strip() for v in (secret, secret.split()[-1])}
     if parsed is not None:
         if not detect and not any(h["kind"] == "base64" for h in hints):
             return parsed, []
-        return _json_files(parsed, hints, secrets, files, detect), files
+        preview = _json_files(parsed, hints, secrets, files, detect, capture)
+        if capture:
+            _capture(capture, hints, files, parsed)
+        return preview, files
     message = _headers(headers)
     declared_type = _media(message.get_content_type()) if message.get("content-type") else ""
     multi = declared_type.startswith("multipart/")
@@ -391,6 +452,8 @@ def inspect_files(parsed, raw, headers, hints, secrets, *, detect=True):
         name = _filename(part.get_filename())
         field = part.get_param("name", header="content-disposition")
         if field and not _public(field):
+            if capture and (name or is_file_response(part) or _signature(data)):
+                invalid("응답 파일의 항목을 확인할 수 없습니다.", "api_response_invalid")
             continue
         detected = _TYPES.get(_signature(data))
         if not name and not detected and not is_file_response(part) and (multi or not expected):
@@ -402,5 +465,10 @@ def inspect_files(parsed, raw, headers, hints, secrets, *, detect=True):
         part_type = _media(part.get_content_type()) if part.get("content-type") else ""
         mime = detected or part_type or (not multi and hint and hint.get("media_type")) or _OCTETS
         rule = {"kind": kind, "media_type": declared_type if multi else mime}
-        _append(files, data, rule, hint, name, mime, secrets)
+        before = len(files)
+        _append(files, data, rule, hint, name, mime, secrets, capture=bool(capture))
+        if capture and len(files) == before:
+            invalid("응답 파일을 확인할 수 없습니다.", "api_response_invalid")
+    if capture:
+        _capture(capture, hints, files)
     return None, files

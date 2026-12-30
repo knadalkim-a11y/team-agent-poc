@@ -161,8 +161,11 @@ export function publishedPaths(proc) {
       index,
       calls: uses.map(({ op, api }) => ({
         fields: op
-          ? api.outputs.map((path) => ({
-              label: labelOf(op.fields.find((f) => f.path === path)) || path,
+          ? [...api.outputs, ...(api.file_outputs || [])].map((path) => ({
+              label:
+                labelOf(
+                  op.fields.find((f) => f.path === path) || op.file_outputs?.find((f) => f.path === path),
+                ) || path,
             }))
           : [],
       })),

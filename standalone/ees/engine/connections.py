@@ -10,7 +10,7 @@ import unicodedata
 from copy import deepcopy
 
 from .. import workbooks
-from . import api_http, attachments, routing, tables
+from . import api_http, attachments, response_files, routing, tables
 from .authoring import WorkflowError, _fail
 from .definition import IDENTIFIER, _dump
 
@@ -18,6 +18,7 @@ MAX_CONNECTIONS = 16
 MAX_REQUESTS = 100
 MAX_ITEMS = 1000
 MAX_EVIDENCE = 480_000
+FILE_PATHS = frozenset(f"@file/{i}" for i in range(response_files.MAX_FILES))
 
 
 def _tuple_value(value):
@@ -81,6 +82,35 @@ def gate_before(definition, job_id, conditions=None):
     return None
 
 
+def valid_file_ref(ref):
+    if not (
+        isinstance(ref, dict)
+        and ref.keys() - {"selection"} == {"job_id", "connection_id", "field"}
+        and _id(ref["job_id"])
+        and _id(ref["connection_id"])
+        and _text(ref["field"])
+        and ref["field"] in FILE_PATHS
+    ):
+        return False
+    if "selection" not in ref:
+        return True
+    choice = ref["selection"]
+    if not isinstance(choice, dict):
+        return False
+    if choice.get("by") == "position":
+        return (
+            set(choice) == {"by", "index"}
+            and type(choice["index"]) is int
+            and 0 <= choice["index"] < response_files.MAX_FILES
+        )
+    return (
+        choice.get("by") == "name"
+        and set(choice) == {"by", "name"}
+        and bool(response_files._filename(choice["name"]))
+        and not api_http.contains_secret(choice["name"], assignments=True)
+    )
+
+
 def _shape(job):
     links = job.get("api_connections")
     _require(
@@ -89,7 +119,7 @@ def _shape(job):
         and job.get("result_block") == "human_confirm"
         and isinstance(links, list)
         and 1 <= len(links) <= MAX_CONNECTIONS,
-        "조회 작업에는 1~16개의 API를 연결할 수 있습니다.",
+        "조회 작업의 API 연결 형식을 확인하세요.",
     )
     _require(
         not any(
@@ -125,6 +155,7 @@ def _shape(job):
                 "version",
                 "inputs",
                 "outputs",
+                "file_outputs",
                 "filters",
                 "match",
                 "label",
@@ -142,6 +173,7 @@ def _shape(job):
         )
         seen.add(link["id"])
         outputs = link.get("outputs")
+        files = link.get("file_outputs", [])
         inputs = link.get("inputs")
         rules = link.get("filters", [])
         _require(
@@ -149,6 +181,10 @@ def _shape(job):
             and len(outputs) <= 100
             and all(_text(p) for p in outputs)
             and len(outputs) == len(set(outputs))
+            and isinstance(files, list)
+            and len(files) <= response_files.MAX_FILES
+            and all(_text(path) and path in FILE_PATHS for path in files)
+            and len(files) == len(set(files))
             and isinstance(inputs, dict)
             and len(inputs) <= 100
             and isinstance(rules, list)
@@ -159,7 +195,7 @@ def _shape(job):
         labels = link.get("output_labels", {})
         _require(
             isinstance(labels, dict)
-            and set(labels) <= set(outputs)
+            and set(labels) <= set(outputs) | set(files)
             and all(_text(label, 180) for label in labels.values()),
             "사용할 결과의 표시 이름을 확인하세요.",
         )
@@ -183,9 +219,24 @@ def _shape(job):
                         and all(_text(source["shared"][k]) for k in ("name", "label"))
                     )
                 )
-                and ("constant" in source or _id(source.get("input")) or "result" in source or "table" in source),
+                and (
+                    "constant" in source
+                    or _id(source.get("input"))
+                    or "result" in source
+                    or "table" in source
+                    or "files" in source
+                ),
                 "입력별로 사용할 값을 하나씩 설정하세요.",
             )
+            if "files" in source:
+                refs = source["files"]
+                _require(
+                    isinstance(refs, list)
+                    and 1 <= len(refs) <= 3
+                    and all(valid_file_ref(ref) for ref in refs)
+                    and len({_dump(ref) for ref in refs}) == len(refs),
+                    "앞 작업에서 보낼 파일을 순서대로 1~3개 선택하세요.",
+                )
             if "table" in source:
                 ref = source["table"]
                 _require(
@@ -257,6 +308,14 @@ def _validate_fields(job, link, op, ports, eligible):
     )
     output = {f["path"]: f["type"] for f in op["fields"] if f["path"] in link["outputs"]}
     _require(len(output) == len(link["outputs"]), "API 버전에 없는 결과 항목입니다.")
+    requested = link.get("file_outputs", [])
+    for field in response_files.output_fields(op):
+        if field["path"] in requested:
+            ports[(job["id"], link["id"], field["path"])] = field
+    _require(
+        all((job["id"], link["id"], path) in ports for path in requested),
+        "API 버전에 없는 파일입니다. 응답 파일 설정을 확인하세요.",
+    )
     fields = {p["name"]: p for p in op["inputs"]}
     _require(
         set(link["inputs"]) <= set(fields)
@@ -268,7 +327,28 @@ def _validate_fields(job, link, op, ports, eligible):
     repeat = None
     for name, src in link["inputs"].items():
         target = fields[name]["type"]
-        if fields[name].get("in") == "file":
+        if "files" in src:
+            _require(
+                fields[name].get("in") == "file" and attachments.analysis(op) and not workbooks.registered(op),
+                "앞 작업의 응답 파일은 파일 분석 API의 첨부 항목에만 연결할 수 있습니다.",
+            )
+            variable = False
+            for ref in src["files"]:
+                field = ports.get((ref["job_id"], ref["connection_id"], ref["field"]))
+                _require(
+                    ref["job_id"] in eligible and ref["job_id"] != job["id"] and field,
+                    "앞 작업에서 받을 응답 파일을 먼저 선택하세요.",
+                )
+                if selection := ref.get("selection"):
+                    _require(
+                        field["array"] and (selection["by"] != "name" or field["has_name"]),
+                        "파일 목록에서 선택할 이름 또는 순서를 확인하세요.",
+                    )
+                else:
+                    variable |= field["array"]
+            parts = op.get("request_settings", {}).get("file_parts", [])
+            ok = not parts or len(parts) == len(src["files"]) or variable and len(parts) > len(src["files"])
+        elif fields[name].get("in") == "file":
             ok = any(
                 f.get("type") == "files" and f.get("purpose") == "analysis" and src.get("input") == f["id"]
                 for f in job.get("inputs", [])
@@ -339,6 +419,8 @@ def _validate_fields(job, link, op, ports, eligible):
         _require(ok, "입력과 결과의 자료형을 확인하세요.")
     if attachments.analysis(op):
         _require(repeat is None, "원본 파일은 분석 한 번에만 전달하세요.")
+    if requested:
+        _require(repeat is None and not link.get("filters"), "응답 파일은 한 번의 조회에서 선별 없이 받으세요.")
     for rule in link.get("filters", []):
         kind = output.get(rule["field"])
         op_name = rule["op"]
@@ -372,6 +454,10 @@ def _provided(link, operation):
         path = field["path"]
         if path in link["outputs"]:
             yield path, {_label(field["label"]), _label(link.get("output_labels", {}).get(path, field["label"]))}
+    for field in response_files.output_fields(operation):
+        path = field["path"]
+        if path in link.get("file_outputs", []):
+            yield path, {_label(field["label"]), _label(link.get("output_labels", {}).get(path, field["label"]))}
 
 
 def _needed(job):
@@ -403,6 +489,10 @@ def check_read_outputs(job, result, responses):
             continue
         for key, labels in _provided(link, op):
             if not needed.keys() & labels:
+                continue
+            if key in link.get("file_outputs", []):
+                # Selected originals are required on every successful HTTP capture.
+                provided.update(labels)
                 continue
             if any(item["row"].get(key) is None or not str(item["row"][key]).strip() for item in items):
                 incomplete.update(labels)
@@ -512,8 +602,8 @@ def _keep(link, row):
     return not rules or (any if link.get("match") == "any" else all)(_compare(rule, row) for rule in rules)
 
 
-def source_key(connection_id, name):
-    return _dump([connection_id, name])
+def source_key(connection_id, name, index=None):
+    return _dump([connection_id, name] if index is None else [connection_id, name, index])
 
 
 class ReadGroup:
@@ -526,6 +616,7 @@ class ReadGroup:
         self.records = []
         self.sources = {}
         self.previous = {}
+        self.received = {}
         self.criteria = {}
         self.criteria_inputs = {}
         self.prefix = []
@@ -556,13 +647,19 @@ class ReadGroup:
         records = {}
         self.criteria_inputs = json.loads(run["inputs"])
         sources = [
-            (link, name, src["result"])
+            (link, name, src["result"], None)
             for link in self.links
             for name, src in link["inputs"].items()
             if "result" in src and src["result"]["job_id"] != self.job["id"]
         ]
-        sources.extend((None, None, ref) for ref in routing.operands(self.job) if ref["kind"] == "previous")
-        for link, name, ref in sources:
+        sources.extend(
+            (link, name, ref, index)
+            for link in self.links
+            for name, src in link["inputs"].items()
+            for index, ref in enumerate(src.get("files", []))
+        )
+        sources.extend((None, None, ref, None) for ref in routing.operands(self.job) if ref["kind"] == "previous")
+        for link, name, ref, index in sources:
             job = ref["job_id"]
             _require(job in deps, "입력 출처가 선행 작업이 아닙니다.", "result_binding_invalid")
             if ref.get("fallback98") and job in snapshot.get("path", {}).get("handled", []):
@@ -601,7 +698,9 @@ class ReadGroup:
             link_id = ref["connection_id"]
             data = items.get(link_id)
             _require(
-                data and data["status"] in ("succeeded", "skipped") and ref["field"] in data["field_labels"],
+                data
+                and data["status"] in ("succeeded", "skipped")
+                and ref["field"] in (data.get("files", {}) if index is not None else data["field_labels"]),
                 "입력으로 사용할 결과를 찾을 수 없습니다.",
                 "result_binding_invalid",
             )
@@ -612,7 +711,7 @@ class ReadGroup:
             self.previous[(job, link_id)] = routing.selected(
                 json.loads(run["snapshot"]), job, link_id, self.job["id"], data
             )
-            self.sources[source_key(link["id"], name)] = {
+            self.sources[source_key(link["id"], name, index)] = {
                 **ref,
                 "name": name,
                 "target_id": link["id"],
@@ -676,7 +775,7 @@ class ReadGroup:
         }
         pending = self.links[len(self.prefix) :]
         return any(
-            source.get("input") in files
+            "files" in source or source.get("input") in files
             for link in (pending[:1] if self.single else pending)
             for source in link["inputs"].values()
         )
@@ -711,6 +810,19 @@ class ReadGroup:
         for name, src in link["inputs"].items():
             if "constant" in src:
                 fixed[name] = deepcopy(src["constant"])
+            elif "files" in src:
+                selected = []
+                for ref in src["files"]:
+                    source = available[(ref["job_id"], ref["connection_id"])]
+                    items = attachments.selected_response(ref, source["files"][ref["field"]])
+                    expected = attachments._response_field(ref["job_id"], ref["connection_id"], ref["field"])
+                    _require(
+                        all(item["field_id"] == expected for item in items),
+                        "응답 파일의 출처를 확인하세요.",
+                        "file_invalid",
+                    )
+                    selected.extend(items)
+                fixed[name] = selected
             elif "input" in src:
                 value = inputs.get(src["input"])
                 field = fields[name]
@@ -807,6 +919,17 @@ class ReadGroup:
             )
         return calls
 
+    def save_received(self, db, actor, run_id, result):
+        """Called only under the final claim, ACL and source checks in the completion transaction."""
+        for data in result["connections"]:
+            if capture := self.received.get(data["id"]):
+                data["files"] = attachments.save_response(db, actor, run_id, self.job["id"], data["id"], capture)
+        _require(
+            len(_dump(result).encode()) <= MAX_EVIDENCE,
+            "결과가 너무 많습니다. 조회 범위를 좁혀 주세요.",
+            "api_response_too_large",
+        )
+
     async def invoke(self, actor, attempt):
         from .operations import clean
 
@@ -859,6 +982,12 @@ class ReadGroup:
                 "input_labels": {f["name"]: f["label"] for f in op["inputs"]},
             }
             history.append(data)
+            if paths := link.get("file_outputs"):
+                data["file_labels"] = {
+                    field["path"]: link.get("output_labels", {}).get(field["path"], field["label"])
+                    for field in response_files.output_fields(op)
+                    if field["path"] in paths
+                }
             try:
                 calls = self.arguments(
                     link, op, available, attempt["snapshot"]["inputs"], MAX_REQUESTS - result["call_count"]
@@ -895,6 +1024,8 @@ class ReadGroup:
                 result["call_count"] += 1
                 data["requests"].append(meta)
                 try:
+                    capture = response_files.capture_for(op, link.get("file_outputs", []))
+                    receiving = {"capture": capture} if capture else {}
                     if workbooks.registered(op):
                         reply = clean(
                             await attachments.checklist(
@@ -903,15 +1034,24 @@ class ReadGroup:
                         )
                         meta["transfer99"] = reply.pop("transfer99")
                     elif file := attachments.file_field(op):
-                        field_id = link["inputs"][file["name"]]["input"]
-                        field = next(f for f in self.job["inputs"] if f["id"] == field_id)
+                        source = link["inputs"][file["name"]]
                         with self.service._db() as db:
-                            parts = attachments.for_send(
-                                db, actor, attempt["run_id"], field, values[file["name"]]
-                            )
-                        reply = clean(await api_http.invoke_analysis(op, values, actor, parts, link["outputs"]))
+                            if "files" in source:
+                                parts = attachments.response_parts(
+                                    db, actor, attempt["run_id"], values[file["name"]]
+                                )
+                            else:
+                                field = next(f for f in self.job["inputs"] if f["id"] == source["input"])
+                                parts = attachments.for_send(
+                                    db, actor, attempt["run_id"], field, values[file["name"]]
+                                )
+                        reply = clean(
+                            await api_http.invoke_analysis(op, values, actor, parts, link["outputs"], **receiving)
+                        )
                     else:
-                        reply = clean(await api_http.invoke_http(op, values, actor, outputs=link["outputs"]))
+                        reply = clean(
+                            await api_http.invoke_http(op, values, actor, outputs=link["outputs"], **receiving)
+                        )
                 except WorkflowError as exc:
                     reply = {
                         "status": "unknown" if exc.code == "api_io_unknown" else "failed",
@@ -934,6 +1074,13 @@ class ReadGroup:
                             or ("api_incomplete" if reply.get("status") == "partial" else "api_read_failed")
                         },
                     }
+                if capture:
+                    _require(all(capture.values()), "요청한 응답 파일을 받지 못했습니다.", "file_invalid")
+                    self.received[link["id"]] = capture
+                    # A binary response is a successful read even without a JSON row.
+                    if not reply["items"] and not link["outputs"]:
+                        reply["items"] = [{"id": "row-1", "row": {}}]
+                    result["completeness"] = "complete"
                 meta["received"] = len(reply["items"])
                 data["received"] += meta["received"]
                 for original in reply["items"]:

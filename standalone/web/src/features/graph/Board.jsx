@@ -33,6 +33,7 @@ import { categories } from '../../domain/graph/model.js'
 import { makeKey } from '../../domain/connections/plan.js'
 import './editor.css'
 
+import { Workspace114 } from '../builder/Workspace114.jsx'
 export default function Board(props) {
   const {
     p,
@@ -372,6 +373,12 @@ export default function Board(props) {
         }
       : {}),
   }
+  if (props.workbench?.active)
+    return (
+      <Flow.Provider value={context}>
+        <Workspace114 {...props} />
+      </Flow.Provider>
+    )
   return (
     <Flow.Provider value={context}>
       <div
@@ -599,7 +606,7 @@ function EditingTools() {
   )
 }
 function Actions() {
-  const { doc, select, back, dirty, saved, trial, closeRun, executionUnit } = useFlow()
+  const { doc, select, back, dirty, saved, trial, closeRun, executionUnit, workbench, guard } = useFlow()
   return (
     <div className={cx('toolbar79 action80', !trial && 'editing96')}>
       {!trial && (
@@ -609,6 +616,11 @@ function Actions() {
           </Btn>
           <span className="divider79" />
         </>
+      )}
+      {workbench && !trial && (
+        <Btn kind="outline" onClick={() => guard(() => workbench.toggle(true))}>
+          데이터 흐름
+        </Btn>
       )}
       <div className="pills79">
         <span>{doc.system}</span>

@@ -12,3 +12,44 @@ export function validateFile99(f, values) {
     return '파일을 다시 첨부해 주세요. 원본은 현재 탭에서만 사용할 수 있어요.'
   return ''
 }
+
+// HTTP tools keep upload bytes outside the definition. A single attachment input
+// owns the ordered slots, even when different members have the same wire name.
+export const workbookMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+export const fileFormats = {
+  'application/octet-stream': '파일',
+  [workbookMime]: 'XLSX',
+  'application/pdf': 'PDF',
+  'text/csv': 'CSV',
+}
+export function httpFileInputs(op) {
+  const input = op?.inputs?.find((p) => p.in === 'file')
+  if (!input || op.fileMode99) return []
+  const settings = op.request_settings || {}
+  return (settings.file_parts || [{ name: input.wire_name }]).map((part, index) => {
+    const slot = settings.json_files?.[index]
+    const name = slot?.name_path ? slot.path.slice(0, -1) : slot?.path
+    const label = name?.reduce(
+      (s, key) => s + (typeof key === 'number' ? '[' + key + ']' : (s ? '.' : '') + key),
+      '',
+    )
+    return {
+      name: input.name,
+      index,
+      label: label || part.name || input.label,
+      type: 'file',
+      required: input.required !== false,
+      array: !!slot?.path.some(Number.isInteger) || (!slot && (settings.file_parts?.length || 0) > 1),
+      base64: !!slot,
+      media_type: part.content_type || 'application/octet-stream',
+      ...(slot && { path: slot.path }),
+    }
+  })
+}
+
+export function httpFileOutputs(op) {
+  return (op?.file_outputs || []).map((field, i) => ({
+    ...field,
+    base64: op.response_files?.[i]?.kind === 'base64',
+  }))
+}

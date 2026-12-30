@@ -3,6 +3,7 @@ import '../builder/author.css'
 import { InlineStatus } from '../../shared/InlineStatus.jsx'
 import { OutcomeStatus, Outcome } from '../../shared/dataflow/Outcome.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
+import { approveFiles, cancelledSend, forwardedFiles } from '../../domain/execution/fileSend.js'
 import { planForRun, countHint } from '../../domain/graph/impact.js'
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import {
@@ -568,8 +569,22 @@ function Run(props) {
               return
             }
           }
+          const transfers = forwardedFiles(live, live.definition.nodes[item.id], [
+            ...data.contracts.values(),
+          ])
+          if (transfers.length && !(await approveFiles(ask, transfers, live.trial))) {
+            request.setNotice(cancelledSend)
+            return
+          }
           setSequence({ index: i + 1, total: plan.length })
-          const { attempt, current } = await send({ action: 'execute_job', job_id: item.id }, live)
+          const { attempt, current } = await send(
+            {
+              action: 'execute_job',
+              job_id: item.id,
+              ...(transfers.length ? { confirm_file_send: true } : {}),
+            },
+            live,
+          )
           const saved = current?.jobs?.[item.id]
           if (
             !attempt?.id ||

@@ -236,6 +236,94 @@ def _owned_result(db, actor, run_id, field_id, file_id):
     return row
 
 
+def _response_field(job_id, link_id, path):
+    return f"@response/{job_id}/{link_id}/{path}"
+
+
+def save_response(db, actor, run_id, job_id, link_id, capture):
+    """Persist only declared, selected originals in the run's existing bounded store."""
+    results = {}
+    for path, files in capture.items():
+        field_id = _response_field(job_id, link_id, path)
+        results[path] = []
+        for file in files:
+            raw = base64.b64decode(file["base64"], validate=True)
+            meta = _store(db, run_id, field_id, _value(actor, "id"), file["name"], raw)
+            results[path].append(
+                {
+                    **meta,
+                    "run_id": run_id,
+                    "field_id": field_id,
+                    "media_type": file["media_type"],
+                    "named": file["named"],
+                    "received": True,
+                }
+            )
+    return results
+
+
+def selected_response(ref, items):
+    if not items:
+        _fail("file_invalid", "앞 작업의 응답 파일을 찾지 못했습니다.")
+    choice = ref.get("selection")
+    if not choice:
+        return items
+    if choice["by"] == "name":
+        selected = [item for item in items if item["named"] and item["name"] == choice["name"]]
+    else:
+        index = choice["index"]
+        selected = items[index : index + 1]
+    if len(selected) != 1:
+        _fail("file_invalid", "파일 이름이 중복되거나 선택한 파일이 없습니다. 이름 또는 순서를 확인하세요.")
+    return selected
+
+
+def response_parts(db, actor, run_id, items):
+    # Items come exclusively from the confirmed predecessor, never from client input.
+    if not 1 <= len(items) <= 3 or len({item["id"] for item in items}) != len(items):
+        _fail("file_invalid", "중복 없이 1~3개 파일을 선택하세요.")
+    parts = []
+    for item in items:
+        row = _owned_result(db, actor, run_id, item["field_id"], item["id"])
+        if item["run_id"] != run_id or any(item[k] != v for k, v in _metadata(row).items()):
+            _fail("file_changed", "앞 작업의 파일이 변경되었습니다.")
+        parts.append((row["name"], _content(db, row)))
+    return parts
+
+
+def _download_response(service, db, actor, groups, run, field_id, file_id):
+    from .api_http import authorize_service
+
+    row = _owned_result(db, actor, run["id"], field_id, file_id)
+    job_id = field_id.split("/")[1]
+    attempt = db.execute(
+        """SELECT a.snapshot, a.result FROM work_jobs j JOIN work_attempts a
+           ON a.id=j.current_attempt AND a.run_id=j.run_id AND a.job_id=j.job_id
+           WHERE j.run_id=? AND j.job_id=? AND a.actor_id=? AND a.status='succeeded'""",
+        (run["id"], job_id, _value(actor, "id")),
+    ).fetchone()
+    if not attempt:
+        _fail("file_invalid", "현재 작업의 응답 파일을 선택하세요.")
+    snapshot = json.loads(attempt["snapshot"])
+    for reference in service._work_evidence_references(snapshot):
+        op = service.api_catalog.resolve(
+            db,
+            reference["tool_id"],
+            reference["version"],
+            groups=groups,
+            evidence=True,
+        )
+        authorize_service(op, actor)
+    for link in json.loads(attempt["result"]).get("connections", []):
+        for path, files in link.get("files", {}).items():
+            if field_id != _response_field(job_id, link["id"], path):
+                continue
+            for file in files:
+                if all(file[k] == v for k, v in _metadata(row).items()):
+                    return {**file, "content": base64.b64encode(_content(db, row)).decode("ascii")}
+    _fail("file_invalid", "현재 작업의 응답 파일을 선택하세요.")
+
+
 def _download_result(service, db, actor, groups, run, snapshot, field_id, file_id):
     source = next(
         (
@@ -367,6 +455,8 @@ def _exchange_file(service, actor, groups, body):
         field_id = body.get("field_id")
         if not upload and isinstance(field_id, str) and field_id.startswith("@result/"):
             return _download_result(service, db, actor, groups, run, snapshot, field_id, body.get("id"))
+        if not upload and isinstance(field_id, str) and field_id.startswith("@response/"):
+            return _download_response(service, db, actor, groups, run, field_id, body.get("id"))
         pair = next(
             (
                 (n, f)
@@ -423,17 +513,21 @@ def form_values(settings, arguments):
         yield pair["key"], value, pair.get("part", False)
 
 
-def json_body(template, links, files):
+def json_body(template, links, files, parts=None):
     """Write file bytes only to their declared Base64 slots, never into the saved template."""
     from .api_http import json_segments
 
     if len(links) != len(files) or sum(len(raw) for _, raw in files) > RUN_LIMIT:
         _fail("file_invalid", "전송할 파일의 수와 크기를 확인하세요.")
     pending = {}
-    for link, (name, raw) in zip(links, files, strict=True):
+    for index, (link, (name, raw)) in enumerate(zip(links, files, strict=True)):
         if not NAME.fullmatch(name) or not 0 < len(raw) <= workbooks.MAX_UPLOAD:
             _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
         pending[tuple(link["path"])] = raw
+        if "name_path" in link:
+            pending[tuple(link["name_path"])] = name
+        if "type_path" in link:
+            pending[tuple(link["type_path"])] = parts[index]["content_type"]
     # Keep other JSON tokens intact. Stream in multiples of three to avoid
     # intermediate padding or a second, full Base64 copy of large attachments.
     output = io.BytesIO()
@@ -445,7 +539,11 @@ def json_body(template, links, files):
         if path not in pending:
             output.write(b"null")
             continue
-        raw = memoryview(pending.pop(path))
+        item = pending.pop(path)
+        if isinstance(item, str):
+            output.write(json.dumps(item, ensure_ascii=False).encode())
+            continue
+        raw = memoryview(item)
         output.write(b'"')
         for start in range(0, len(raw), block):
             output.write(base64.b64encode(raw[start : start + block]))
