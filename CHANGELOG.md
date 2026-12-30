@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 내 계정에서 화면 버전과 배포 시각 확인
+
+[내 계정](standalone/README.md#deployment-info)에 화면 버전과 사내 배포 시각을 한국 시간으로 표시한다. 열린 탭이 이전 버전이면 현재 서버 버전을 함께 표시한다. 같은 버전의 재기동과 실제 교체를 구분한다. [검증 기록](evals/standalone-71-20261220.md#deployment-info)
+
 ## 2026-12-30 · 절차 편집 중 API 호출과 JSON 입출력
 
 [편집 화면의 입출력](standalone/README.md#editor-110)에서 관리자가 조회 API를 호출하고 요청과 응답 JSON을 함께 확인할 수 있다. 받은 항목을 다음 API, 담당자 확인 또는 분기 조건으로 연결한다. 원본 파일과 여러 건은 전송 전 확인한다. 모의 실행은 **흐름 연습**으로 구분한다. [검증 기록](evals/standalone-editor110-20261230.md)

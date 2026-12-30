@@ -791,6 +791,41 @@ def test_people_permissions_first_login_and_two_tabs(app):
     assert all(item["published_version"] == 1 for item in workflows)
 
 
+def test_account_displays_loaded_version_and_server_deployment(app):
+    page, server = app
+    loaded = "c7ca39d43210" + "a" * 28
+    page.locator('meta[name="ees-workflow-sha"]').evaluate("(tag, sha) => tag.content = sha", loaded)
+    headers = {"x-ees-workflow": loaded, "x-ees-deployed-at": "2026-12-30T09:18:42Z"}
+    page.route("**/api/health", lambda route: route.fulfill(json={"ok": True}, headers=headers))
+    with page.expect_response("**/api/health"):
+        login(page, ADMIN, server.password)
+    account = page.locator(".profile")
+    expect(account).to_have_attribute("title", re.compile(r"현재 버전  c7ca39d43210.*18:18:42 KST", re.S))
+    account.click()
+    info = page.locator(".profileMenu .deployment")
+    expect(info).to_contain_text("현재 버전")
+    expect(info.locator("dd")).to_have_text(["c7ca39d43210", "2026. 12. 30. 18:18:42 KST"])
+    screenshot(page, "account-deployment")
+
+    headers.update({"x-ees-workflow": "b" * 40, "x-ees-deployed-at": "2026-12-30T09:21:06Z"})
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(info.locator("dt")).to_have_text(["화면 버전", "서버 버전", "서버 배포 시각"])
+    expect(info.locator("dd")).to_have_text(["c7ca39d43210", "b" * 12, "2026. 12. 30. 18:21:06 KST"])
+    page.set_viewport_size({"width": 360, "height": 740})
+    expect(info).to_be_in_viewport(ratio=1)
+    assert info.evaluate("el => el.scrollWidth <= el.clientWidth")
+    screenshot(page, "account-deployment-mobile")
+
+    headers.clear()
+    headers["x-ees-workflow"] = loaded
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(info.locator("dd")).to_have_text(["c7ca39d43210", "기록 없음"])
+    button(page, "닫기", ".sheetHead")
+    button(page, "메뉴 펼치기")
+    page.locator(".profile").click()
+    expect(info).to_contain_text("기록 없음")
+
+
 def test_new_version_waits_for_draft_save_and_explicit_reload(app):
     page, server = app
     commit = os.environ.get("GITHUB_SHA") or "a" * 40

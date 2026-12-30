@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -345,7 +345,10 @@ def create_app(
         return response
 
     @app.get("/api/health")
-    def health():
+    def health(response: Response):
+        deployment_time = getattr(app.state, "deployment_time", None)
+        if deployment_time and (stamp := deployment_time()):
+            response.headers["x-ees-deployed-at"] = stamp
         return {"ok": True}
 
     @app.get("/api/session")
