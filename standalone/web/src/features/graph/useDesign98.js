@@ -11,7 +11,7 @@ import {
   duplicateJob,
   slideAlong,
 } from '../../domain/graph/edit98.js'
-import { simulatePath, changesBetween, suggestPath } from '../../domain/graph/sim98.js'
+import { previewPath, pathTo } from '../../domain/graph/routing.js'
 
 export function attempt(fn) {
   try {
@@ -27,8 +27,7 @@ export function useDesign98(flow, board) {
     [error, report] = useState(''),
     [drag, setDrag] = useState(null)
   const [staged, setStaged] = useState(false)
-  const [values, assume] = useState({})
-  const [baseline, remember] = useState(p)
+  const [branches, chooseBranch] = useState({})
   const [last, stamp] = useState(null)
   const [note, msg] = useState('')
   useEffect(() => {
@@ -37,11 +36,10 @@ export function useDesign98(flow, board) {
     return () => clearTimeout(id)
   }, [note])
   const cancelDrag = useRef(null)
-  const after = useMemo(
-    () => (view?.mode === 'preview' ? simulatePath(p, values) : null),
-    [view?.mode, p, values],
+  const path = useMemo(
+    () => (view?.mode === 'preview' ? previewPath(p, branches) : null),
+    [view?.mode, p, branches],
   )
-  const before = useMemo(() => (after ? simulatePath(baseline, values) : null), [after, baseline, values])
   const picks = useMemo(() => positions(f), [f])
   const mode = enabled && !flow.popup ? view?.mode : ''
   // Pointer and click/keyboard operations use the very same topology and checks.
@@ -244,11 +242,9 @@ export function useDesign98(flow, board) {
     return run(() => moveOrRemove(def, p, key, slot, { parent: sid }), '단계를 옮기고 앞뒤를 연결했어요.')
   }
   function preview(key) {
-    if (key) {
-      const v = suggestPath(p, key)
-      if (v) assume(v)
-      else return report('이 작업까지 가는 조건을 찾지 못했어요. 연결과 입력을 확인하세요.')
-    }
+    const chosen = key ? pathTo(p, key) : {}
+    if (!chosen) return request.setError('첫 작업부터 이 작업까지 연결된 경로가 없습니다.')
+    chooseBranch(chosen)
     show('preview', { target: key })
   }
   function movePlan(spec, zone) {
@@ -480,15 +476,10 @@ export function useDesign98(flow, board) {
     next,
     remove,
     duplicate,
-    caseTrace: mode === 'preview' ? after : null,
-    values,
-    assume,
+    caseTrace: mode === 'preview' ? path : null,
+    chooseBranch,
     last,
     preview,
-    before,
-    baseline,
-    changes: after ? changesBetween(before, after) : null,
-    remember: () => remember(p),
     picks,
     stage: (after) =>
       guard(() =>

@@ -114,7 +114,7 @@
 
 ### 검증 범위
 
-- **독립 실행판** — [시험과 실제 기록의 분리, 권한 변경, 이전 회차 이어하기](evals/standalone-91-20261224.md#checks)에 더해 [절차 변경 전후의 검증과 데이터 보존](evals/standalone-96-20261226.md#checks)을 확인했습니다.
+- **독립 실행판** — [편집 중 실제 조회와 팀 기록의 분리](evals/standalone-direct-execution-20261230.md)를 확인했습니다. 이전 검사는 [권한 변경과 이어서 수행](evals/standalone-91-20261224.md#checks), [검증 기준 보존](evals/standalone-96-20261226.md#checks)에서 볼 수 있습니다.
 - **AI 검토** — 고정 응답으로 수정 이력과 판정 처리를 확인했습니다. 실제 모델의 정확도는 측정하지 않았습니다.
 - **현업 사용성** — [처음 쓰는 사람이 혼자 끝낼 수 있는지](evals/workflow-usability-20261223.md), 무응답을 정상으로 오인하는지, 시간이 얼마나 걸리는지는 현장에서 확인해야 합니다.
 
@@ -127,7 +127,7 @@
 
 교대 전 설비 점검을 생각해 봅시다. 사람이 보던 설비 상태를 API로 조회하게 바꿔도 이상일 때만 알람을 확인합니다. 상태를 확인한 설비의 결과는 다음 교대자에게 한 번만 인계합니다. 끝내 상태를 확인하지 못했다면 미점검으로 남깁니다.
 
-편집에서 **시험 실행**으로 한 번 확인한 뒤 팀이 지킬 [검증 기준](standalone/README.md#workflow-96)을 저장합니다. 절차를 고치면 **시뮬레이션**으로 같은 상황을 게시본과 초안에 적용해 [처음 달라진 작업과 전달값](docs/specs/workflow-knowledge.md#workflow-simulation)을 확인합니다. 사람의 확인을 기다리는 경우에는 어디까지 검증했는지도 표시합니다.
+편집하면서 [초안을 실행](standalone/README.md#draft-execution)해 실제 조회 결과가 어느 분기로 이어지고 담당자에게 어떤 값이 도착하는지 확인합니다. 게시된 절차의 실행은 같은 그림에서 진행하며 팀 기록에 남습니다.
 
 <details>
 <summary><strong>교대 점검 흐름과 여덟 가지 설계 원칙</strong></summary>
@@ -143,7 +143,7 @@ flowchart LR
   D --> E
 ```
 
-한 절차만 등록해도 그래프에서 갈림길과 다시 만나는 작업을 파악할 수 있어야 합니다. 편집할 때는 **가능한 경로**, 시뮬레이션에서는 **가정한 상황과 예상 경로**, 수행할 때는 **지금 할 일과 그 이유**, 기록에서는 **그때 쓴 값과 판정**을 같은 작업에서 확인합니다. 여러 절차가 쌓이면 업무 지도에서 반복 조회와 API 변경의 영향을 살펴봅니다.
+한 절차만 등록해도 그래프에서 갈림길과 다시 만나는 작업을 파악할 수 있어야 합니다. 편집할 때는 **가능한 경로와 실제로 받은 결과**, 수행할 때는 **지금 할 일과 그 이유**, 기록에서는 **그때 쓴 값과 판정**을 같은 작업에서 확인합니다. 여러 절차가 쌓이면 업무 지도에서 반복 조회와 API 변경의 영향을 살펴봅니다.
 
 | 핵심 가치 | 제품을 설계할 때 지킬 약속 |
 |---|---|
@@ -151,9 +151,9 @@ flowchart LR
 | 직관성 | 긴 절차에서도 현재 위치, 다음 행동과 그 이유가 보입니다. 조회 후에는 판단에 필요한 결과와 주의할 항목을 먼저 보여 줍니다. |
 | 표준화 | 업무 절차(GSOP) → 단계 → 작업으로 한 번 작성합니다. 그래프와 수행 화면은 같은 판의 같은 작업을 가리킵니다. 사람이 하던 조회를 API로 바꿔도 판단 기준과 완료 조건은 유지합니다. |
 | 연결성 | 순서, 분기 조건, 값 전달을 구분합니다. 같은 API를 써도 목적이 다른 작업은 각각 유지합니다. 결과는 그 작업에서만 확인할 수도 있고, 필요한 항목을 골라 출처와 함께 전달할 수도 있습니다. |
-| 실행성 | GSOP 하나만으로 업무를 수행합니다. 같은 흐름에서 API 하나부터 작업, 단계, 절차 전체까지 시험합니다. 수행 중 사람의 판단이 필요한 곳에서는 확인을 기다립니다. |
-| 검증 가능성 | 담당자가 대표 상황에서 꼭 할 일과 하지 말아야 할 일을 정합니다. 실행 전에 예상 경로와 전달값을 그 기준에 대조하고, 달라진 지점과 확인하지 못한 부분을 찾습니다. |
-| 신뢰성 | 가정한 값과 실제 조회값, API가 안내한 조치와 사람이 확인한 사실을 구분합니다. 회차가 끝나도 업무 목적을 달성하지 못했다면 남은 일과 복구 방법을 알립니다. |
+| 실행성 | GSOP 하나만으로 업무를 수행합니다. 같은 흐름에서 API 하나부터 작업, 단계, 절차 전체까지 범위를 정해 실행합니다. 수행 중 사람의 판단이 필요한 곳에서는 확인을 기다립니다. |
+| 검증 가능성 | 담당자는 조건별 경로를 미리 보고 실제 입력, 응답, 다음 작업에 전달된 값을 대조합니다. 실행하지 않은 작업은 구분합니다. |
+| 신뢰성 | 연결 설정과 실제 조회값, API가 안내한 조치와 사람이 확인한 사실을 구분합니다. 회차가 끝나도 업무 목적을 달성하지 못했다면 남은 일과 복구 방법을 알립니다. |
 | 진화성 | 반복된 실패나 예외를 다음 판에서 다시 확인할 사례로 남깁니다. 절차와 기준을 바꿔도 이전 회차가 따랐던 판과 실제로 쓴 값, 담당자의 판정을 보존합니다. |
 
 **역할과 권한을 지킵니다.** 기술 담당자가 API 주소와 인증을 관리하면 현업 담당자는 권한이 있는 API에서 필요한 입력과 결과를 고릅니다. 향후 에이전트도 같은 게시본과 [권한·확인 기준](#설계에서-지킨-것)을 따릅니다.
@@ -164,9 +164,9 @@ flowchart LR
 
 ## 직접 시작하기
 
-[이전 96번 HTML 데모](docs/mockups/ees-work/design-mock-96-unified.html)를 내려받아 같은 업무를 수정하기 전과 후의 경로를 비교해 보세요. [독립 실행판](standalone/README.md#로컬에서-시작하기)에서 직접 절차와 검증 기준을 만들고 팀 기록을 남길 수 있습니다. 모델 없이도 [기본 절차 6개와 조회 API 11개](standalone/README.md#built-in-training)를 사용할 수 있습니다.
+[독립 실행판](standalone/README.md#로컬에서-시작하기)에서 절차를 만들고 결과를 확인한 뒤 게시하세요. [내장 절차와 조회 API](standalone/README.md#built-in-training)는 별도 모델이나 사내 연결 없이 사용할 수 있습니다.
 
-[검증 기준 만들기](standalone/README.md#workflow-96) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md) · [현재 제품 코드 찾기](#workflow-source)
+[초안 실행](standalone/README.md#draft-execution) · [입출력 따라가기](standalone/README.md#workflow-91) · [API 연결](standalone/README.md#live-api) · [AI 설정](standalone/README.md#선택-사항인-ai-검토) · [개발 현황](docs/STATUS.md) · [현재 제품 코드 찾기](#workflow-source)
 
 <details>
 <summary><strong>프로젝트 설계와 개발·운영 문서</strong></summary>
@@ -204,7 +204,7 @@ EES 팀의 업무 절차를 워크플로우로 등록해, 사람이 실행하며
 | 1. 워크플로우 등록·관리 | 관리자와 시스템 담당자가 업무 절차를 단계와 작업으로 만들고, 고치고, 게시한다 |
 | 2. API 호출과 결과 받기 | 워크플로우의 작업이 등록한 서비스 API를 호출하고, 받은 결과를 다음 작업과 판정에 쓴다 |
 | 3. 워크플로우를 API로 제공 | 다른 에이전트가 필요한 워크플로우를 찾고, 그 안의 단계·작업과 그때 호출되는 API를 알 수 있다. 다른 에이전트가 특정 워크플로우의 실행을 요청하면 실행한다 |
-| 4. 사람이 직접 실행하며 확인 | 작성자가 게시 전에 시험해 본다. 게시한 뒤에는 팀원이 실제 업무로 실행하고, 사람이 결과를 확정해 기록으로 남긴다 |
+| 4. 사람이 직접 실행하며 확인 | 작성자가 편집 중 연결한 API를 호출해 결과와 분기를 확인한다. 게시한 뒤에는 팀원이 실제 업무로 실행하고, 사람이 결과를 확정해 기록으로 남긴다 |
 | 5. 진행 현황 관리·모니터링 | 대시보드에서 공장·시스템별 진행과 장애대응을 살펴본다. 일정 관리는 현재 목업 범위에서 제외한다 |
 
 목표 번호는 각 기능을 가리키는 데 씁니다. [개발 우선순위](docs/STATUS.md#delivery-plan)와 [목표별 구현 현황](docs/STATUS.md#목표별-구현-현황)은 따로 관리합니다. 목표 3과 5는 구현 승인 전입니다. 사용자가 구현을 요청하면 [화면이 바뀌는 기능의 개발 순서](AGENTS.md#design-mock-first)와 [범위와 안전 경계](#범위와-안전-경계)에 따라 진행합니다.
@@ -227,7 +227,7 @@ EES 팀의 업무 절차를 워크플로우로 등록해, 사람이 실행하며
 
 ### 전체 구성과 화면의 역할
 
-**현재 제품**은 [독립 실행판](#workflow-source)입니다. 브라우저의 React 화면이 같은 주소의 FastAPI 서버에서 절차와 권한을 읽습니다. 게시한 절차의 작업 ID는 그래프와 API 입출력, 실행 기록을 연결합니다. 시험과 시뮬레이션은 [검증 기준](docs/specs/workflow-knowledge.md#workflow-simulation)을 따르고 실제 수행과 판정은 서버가 권한과 회차를 확인한 뒤 기록합니다.
+**현재 제품**은 [독립 실행판](#workflow-source)입니다. 브라우저의 React 화면이 같은 주소의 FastAPI 서버에서 절차와 권한을 읽습니다. 게시한 절차의 작업 ID는 그래프와 API 입출력, 실행 기록을 연결합니다. [초안 실행](docs/specs/workflow-knowledge.md#draft-execution)과 게시본의 수행은 모두 서버가 권한과 실행 범위를 확인합니다. 게시본의 수행과 판정은 팀 기록에 남습니다.
 
 <details>
 <summary>이전 제품의 Open WebUI 화면과 대화 연결</summary>
@@ -399,8 +399,8 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | 변경할 곳 | 먼저 읽을 원본 |
 |---|---|
 | 업무 지도·절차·도구·실행 기록 | [주소](standalone/web/src/app/routes.js) · [업무 지도](standalone/web/src/features/knowledge/Atlas.jsx) · [업무 절차](standalone/web/src/features/procedures/Guide.jsx) · [도구](standalone/web/src/features/tools/Tools.jsx) · [기록](standalone/web/src/features/history/Records.jsx) |
-| 절차 편집과 검증 | [편집](standalone/web/src/features/builder/Studio.jsx) · [시험](standalone/web/src/features/simulation/Trial.jsx) · [시뮬레이션](standalone/web/src/features/simulation/Simulation.jsx) · [검증 기준 저장](standalone/ees/criteria.py) |
-| 편집·시험·수행에 공통인 규칙 | [분기와 합류](standalone/web/src/domain/graph/routing.js) · [입력과 행 매핑](standalone/web/src/domain/graph/requestPlan.js) · [호출 계획](standalone/web/src/domain/graph/connectionPlan.js) |
+| 절차 편집과 실행 | [편집](standalone/web/src/features/builder/Studio.jsx) · [실행 흐름](standalone/web/src/features/execution/session.js) · [요청·결과 확인](standalone/web/src/shared/dataflow/Inspector.jsx) · [이전 검증 기준 보존](standalone/ees/criteria.py) |
+| 편집과 수행에 공통인 규칙 | [분기와 합류](standalone/web/src/domain/graph/routing.js) · [입력과 행 매핑](standalone/web/src/domain/graph/requestPlan.js) · [호출 계획](standalone/web/src/domain/graph/connectionPlan.js) |
 | API 등록·연결·수행 | [등록](standalone/web/src/features/tools/ToolForm.jsx) · [연결 규칙](standalone/web/src/domain/connections/plan.js) · [실제 호출](standalone/ees/engine/operations.py) |
 | 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [권한·트랜잭션](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
 | 서버에서 처리하는 업무 규칙 | [절차와 입력 검증](standalone/ees/engine/validation.py) · [절차 저장·게시](standalone/ees/engine/workflow_commands.py) · [실행과 변경](standalone/ees/engine/run_commands.py) · [사람의 판정](standalone/ees/engine/reviews.py) · [조회 결과 구성](standalone/ees/engine/views.py) |

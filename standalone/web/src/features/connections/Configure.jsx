@@ -330,7 +330,6 @@ export default function Configure({
   close,
   apply,
   register,
-  preview,
 }) {
   const links = linksOf(node),
     isNew = index === links.length
@@ -363,7 +362,6 @@ export default function Configure({
   }
   const issue = link && validateLink(link, op, previous)
   const next = link ? [...links.slice(0, index), link, ...links.slice(index + 1)] : links
-  const test = !issue && link && preview ? preview(next, index) : null
   function move(delta) {
     const i = index + delta
     const adjacent = next[i]
@@ -547,7 +545,6 @@ export default function Configure({
                 {index + 1}번 · {connName(link, op)}
               </b>
               <span>{connectionSummary(link, op, previous)}</span>
-              {test && <strong>{test}</strong>}
             </div>
           )}
           {!isNew && (

@@ -26,7 +26,10 @@ export const emptyLabel = (v) =>
           ? v.name || JSON.stringify(v)
           : String(v)
 export function openPlan(definition, ops) {
-  const p = project(outline(definition), ops)
+  return withEntrances(project(outline(definition), ops))
+}
+
+export function withEntrances(p) {
   p.entries = new Set([p.steps[0]?.key])
   for (const j of p.steps)
     for (const e of stepsOut(p, j.key))
@@ -35,19 +38,6 @@ export function openPlan(definition, ops) {
 }
 export const stageForJob = (p, key) => p.stages[p.byId.get(key).stage - 1]
 const getSource = (p, r) => p.byId.get(r?.job_id)?.calls.find((c) => c.l.id === r.connection_id)
-function example(call, a) {
-  const field = a.f
-  const v =
-    (call?.op?.local ? call.op.test_values?.[a.name] : undefined) ??
-    field?.enum?.[0] ??
-    field?.options?.[0]?.id ??
-    field?.value
-  if (v == null) return ''
-  if (field?.type === 'array' && !Array.isArray(v)) return [v]
-  if (['number', 'integer'].includes(field?.type)) return Number(v)
-  if (field?.type === 'boolean') return v === true || v === 'true'
-  return v
-}
 export function nextApi(r, key) {
   const j = r?.jobs[key]
   if (!j || j.status === 'waiting_confirmation') return ''
@@ -167,16 +157,10 @@ export function planScope(p, pick, ongoing = null) {
       else if (item.columns && f.trial_source) {
         item.sourceKeys = Object.fromEntries(args.map((a) => [a.name, a.src.result?.field]))
         item.name = f.columns.map((k) => k.label).join(' · ')
-        item.example = [
-          { line: 1, values: Object.fromEntries(args.map((q) => [q.name, example(call, q)])) },
-        ]
+        item.example = [{ line: 1, values: Object.fromEntries(args.map((q) => [q.name, ''])) }]
       } else if (item.columns || item.type === 'files') {
         item.example = []
-      } else
-        item.example =
-          ongoing?.inputs?.[f.id] ??
-          ((call?.op?.local && original?.example) ||
-            (a ? example(call, a) : (original?.default_value ?? '')))
+      } else item.example = ongoing?.inputs?.[f.id] ?? original?.default_value ?? ''
       fieldMap.set(f.id, item)
     }
     for (const c of job.calls) {
@@ -216,7 +200,6 @@ export function planScope(p, pick, ongoing = null) {
     const param = src?.node.inputs?.find((x) => x.id === ref.input)
     if (!param || ['file', 'files', 'list', 'password'].includes(param.type)) continue
     const a = src.inputs.find((x) => x.src.input === ref.input)
-    const call = src.calls.find((c) => c.l.id === a?.link.id)
     const name = param.label || a?.label || param.name || ref.input
     fieldMap.set(param.id, {
       ...param,
@@ -227,7 +210,7 @@ export function planScope(p, pick, ongoing = null) {
       sourceTitle: src.title,
       shared: true,
       required: true,
-      example: a ? example(call, a) : (param.default_value ?? ''),
+      example: param.default_value ?? '',
     })
   }
   const fields = [...fieldMap.values()].map((field) => {
@@ -320,7 +303,7 @@ export function scopedInput(f) {
   return (
     (f.type === 'files' && !f.prepareFile) ||
     (!f.columns && ['person', 'datetime', 'multi', 'list', 'json_object'].includes(f.type)) ||
-    (f.type === 'single' && f.options_source && f.options_source !== 'manual')
+    (f.type === 'single' && (f.depends_on?.length || (f.options_source && f.options_source !== 'manual')))
   )
 }
 // Browser file handles survive a trial in this tab. Uploaded references only

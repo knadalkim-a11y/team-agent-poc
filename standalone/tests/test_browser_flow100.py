@@ -6,6 +6,7 @@ from zipfile import ZipFile
 import pytest
 from playwright.sync_api import expect
 
+from ees import workbooks
 from ees.starters import _inspection, _procedures
 
 from .legacy_workbooks import upgrade_legacy_browser
@@ -17,24 +18,39 @@ from .test_file_probe109 import receiver as receiver
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 
 
-def test_trial_and_recorded_run_use_own_workbooks(app):
+def attach_book(panel, name="점검표.xlsx"):
+    rows = [["점검 항목", "판정"]] + [[str(i), "정상" if i < 4 else "이상"] for i in range(6)]
+    panel.locator(".fileSelector99").set_input_files(
+        dict(name=name, mimeType="application/octet-stream", buffer=workbooks._write([("점검", rows)]))
+    )
+
+
+def test_editor_and_recorded_run_use_own_workbooks(app):
     page, server = app
     upgrade_legacy_browser(page, server)
     login(page, ADMIN, server.password)
     page.locator(".library .jump").filter(has_text="설비 점검표 검토").click()
-    button(page, "전체 실행", ".bar")
+    button(page, "편집", ".bar")
+    button(page, "전체 실행", ".toolbar79")
     panel = page.locator(".whole89")
-    panel.get_by_label("설비 ID", exact=True).fill("EQ-0082")
-    button(page, "예시 엑셀 첨부", ".whole89")
+    panel.get_by_label("설비 ID", exact=True).fill("EQ-0081")
+    attach_book(panel, "작업용.xlsx")
     expect(panel.locator(".pickedFile99").first).to_be_visible()
-    button(page, "시험 실행", ".whole89")
-    expect(panel).to_contain_text("시험 완료")
+    button(page, "전체 실행", ".whole89")
+    expect(panel).to_contain_text("초안 실행 완료")
     expect(panel).to_contain_text("받은 파일을 그대로 전달")
     expect(panel).to_contain_text("점검 6건 · 이상 2건")
     assert not inspect(page, "graph")["runs"]
     expect(panel.locator(".download99")).to_have_count(2)
-    screenshot(page, "flow100-trial")
-    button(page, "실제 수행", ".whole89")
+    screenshot(page, "flow100-draft")
+    button(page, "편집으로 돌아가기", ".toolbar79")
+    button(page, "업무 절차로", ".toolbar79")
+    button(page, "전체 실행", ".bar")
+    expect(panel.locator(".pickedFile99")).to_have_count(0)
+    expect(panel.get_by_label("설비 ID", exact=True)).to_have_value("")
+    panel.get_by_label("설비 ID", exact=True).fill("EQ-0082")
+    attach_book(panel)
+    button(page, "전체 실행", ".whole89")
     expect(panel).to_contain_text("실행 기록에 저장")
     expect(panel).to_contain_text("받은 파일을 그대로 전달")
     expect(panel.locator(".download99")).to_have_count(2)
@@ -62,9 +78,9 @@ def test_reopen_uploaded_workbook_at_human_review(app):
     button(page, "전체 실행", ".bar")
     panel = page.locator(".whole89")
     panel.get_by_label("설비 ID", exact=True).fill("EQ-0083")
-    button(page, "예시 엑셀 첨부", ".whole89")
+    attach_book(panel)
     expect(panel.locator(".pickedFile99").first).to_be_visible()
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     expect(panel).to_contain_text("담당자 확인 대기")
     button(page, "나중에 이어서", ".whole89")
     (active,) = inspect(page, "graph")["runs"]
@@ -240,7 +256,7 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("문서 접수 검증")
     page.locator(".apiRun84").first.click()
-    button(page, "시험 실행", ".unitPanel84")
+    button(page, "API 호출", ".unitPanel84")
     panel = page.locator(".unitPanel84")
     expect(panel).to_contain_text("파일 첨부 대기")
     field = panel.locator(".fileField78")
@@ -264,7 +280,7 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     expect(panel.locator(".hold84").filter(has_text="문서.bin")).to_contain_text("/documents/read")
     assert not receiver.hits
     button(page, "원본 파일 전송", ".unitPanel84")
-    expect(panel).to_contain_text("시험 완료", timeout=30000)
+    expect(panel).to_contain_text("수행 완료", timeout=30000)
     ((path, auth, _, _, _, body),) = receiver.hits
     assert auth and path == "/documents/read" and original.read_bytes() in body
     assert b'name="file"' in body and body.count(b"Content-Disposition: form-data") == 1
@@ -408,7 +424,7 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
     for labels, expected in cases:
         page.reload()
         button(page, "전체 실행", ".bar")
-        button(page, "시험 실행", ".whole89")
+        button(page, "전체 실행", ".whole89")
         for i, step in enumerate(expected):
             target = page.locator(".task100").filter(has=page.get_by_text(step, exact=True))
             expect(target).to_contain_text("확인 대기")
@@ -417,12 +433,13 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
                 button(page, "판정 기록", ".whole89")
             else:
                 button(page, "확인 완료", ".whole89")
-        expect(page.locator(".whole89")).to_contain_text("시험 완료")
+        expect(page.locator(".whole89")).to_contain_text("수행 완료")
         expect(page.locator(".line100.lit100")).to_have_count(len(expected) - 1)
-    assert not inspect(page, "graph")["runs"]
+    runs = inspect(page, "graph")["runs"]
+    assert len(runs) == len(cases) and all(r["status"] == "completed" for r in runs)
 
 
-def test_empty_collection_preview_skips_query_and_returns_to_normal(app):
+def test_path_preview_is_only_a_map_and_never_produces_results(app):
     page, server = app
     page.emulate_media(reduced_motion="reduce")
     login(page, ADMIN, server.password)
@@ -430,15 +447,13 @@ def test_empty_collection_preview_skips_query_and_returns_to_normal(app):
     expect(page.locator(".bookTitle")).to_have_text("빈 회의실 찾기")
     button(page, "편집", ".bar")
     button(page, "경로 미리보기")
-    choices = page.locator('.predict98 select[aria-label$="API 결과"]')
-    expect(choices).to_have_count(2)
-    choices.first.select_option("empty")
-    expect(choices).to_have_count(1)
-    expect(page.locator(".trail98")).to_contain_text("0건")
-    expect(page.get_by_text("경로 확인 완료 · 입력 0건으로 API 호출 생략")).to_be_visible()
-    choices.first.select_option("ok")
-    expect(choices).to_have_count(2)
-    expect(page.locator(".trail98")).not_to_contain_text("호출 생략")
+    trail = page.locator(".trail98")
+    expect(trail).to_be_visible()
+    expect(trail.locator("button").first).to_be_visible()
+    preview = page.get_by_role("complementary", name="경로 미리보기")
+    expect(preview).to_contain_text("API를 호출하거나 결과를 만들지 않습니다")
+    expect(preview).not_to_contain_text("시험")
+    expect(page.locator(".predict98, .trial81")).to_have_count(0)
     assert not inspect(page, "graph")["runs"]
 
 

@@ -14,9 +14,9 @@
 
 ## 다음 하나
 
-**[109-6 HTTP 도구 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109-6)을 사내에서 확인한다.** 사용자가 지정한 구현 판은 109-6이다. 사내 적용·실제 API 결과는 미확인이다. [사용 방법](../standalone/README.md#http-109)에 따라 서비스 인증을 유지한 채 개인 포털 헤더를 추가하고, 명세의 접두사와 계정 권한을 확인한다. 루프백에서 두 인증의 동시 전송을 확인했다. 이전 401의 원인과 별도로 보고된 404의 조회 대상·서비스 권한은 외부 API에서 확인해야 한다.
+**[초안 실행과 게시본 수행](../standalone/README.md#draft-execution)을 사내에서 확인한다.** 조회가 허용된 [HTTP 도구](../standalone/README.md#http-109)로 초안에서 한 번 실행해 입력·응답과 분기·담당자 확인을 대조한다. 게시된 판에서 수행한 건만 팀 기록에 남는지 확인한다. [격리 환경 검증](../evals/standalone-direct-execution-20261230.md)과 사내 적용은 구분한다. 실제 주소, 토큰, 요청·응답 원문, 사내 업무 자료를 공유하지 않는다.
 
-[편집 중 호출](../standalone/README.md#editor-110)의 요청과 응답, 작업 입력 변경 및 전달 결과도 현장 확인이 남아 있다.
+연결할 도구는 [109-6 등록 화면](mockups/ees-work/unified-20261216/README.md#workspace-http-109-6)을 쓴다. 사내 적용·실제 API 결과는 미확인이다. [사용 방법](../standalone/README.md#http-109)에 따라 서비스 인증을 유지한 채 개인 포털 헤더를 추가하고, 명세의 접두사와 계정 권한을 확인한다. 루프백에서 두 인증의 동시 전송을 확인했다. 이전 401의 원인과 별도로 보고된 404의 조회 대상·서비스 권한은 외부 API에서 확인해야 한다.
 
 [109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
@@ -115,5 +115,5 @@
 | 1. 워크플로우 등록·관리 | 구현이 있다. 단계·작업 편집, 초안 저장, 게시와 게시 내림. 12-11: 절차·단계 시작 입력을 없애고 입력은 작업에서 받는다([PR #166](specs/shared-tools.md#api-tools-v11)) | 화면별 사내 확인 |
 | 2. API 호출과 결과 받기 | 구현이 있다. [API 명세 등록, 입력·결과 연결, 실행 때 호출](specs/shared-tools.md#api-tools-v11). 12-11: 서비스 추가·이름 변경([25번 2판](mockups/ees-work/TASK.md#tool-services-20261208)), 도구 상세(26번 2판, [대조](../evals/figma-product-parity-20261111.md#tool-api-detail-20261210)) | 실제 사내 업무 API(EMS/APC/FDC)에 연결해 확인한 기록이 없음 |
 | 3. 워크플로우를 API로 제공 | 없다. `/api/ees-work/*`는 로그인한 사용자의 화면용이다 | 정할 것 넷([README](../README.md#프로젝트-목표)) → 설계 |
-| 4. 사람이 직접 실행하며 확인 | 게시 전 [시험해 보기](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), 게시한 절차의 실행·판정·여럿이 이어받기. [40번](mockups/ees-work/gsop-40-20261214/README.md)에 API 연결 표시, [41번](mockups/ees-work/published-20261214/README.md)에서 진행 건 직접 선택 | 시험에서 끝낼 수 없는 작업 종류, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
+| 4. 사람이 직접 실행하며 확인 | [편집 중 실제 조회](../standalone/README.md#draft-execution), 게시한 절차의 실행·판정·여럿이 이어받기. 이전 [게시 전 확인](mockups/ees-work/TASK.md#try-before-publish-implementation-20261124), [40번](mockups/ees-work/gsop-40-20261214/README.md)에 API 연결 표시, [41번](mockups/ees-work/published-20261214/README.md)에서 진행 건 직접 선택 | 변경 승인 등 게시본 전용 작업, 24번 4판의 결정 필요, 사내와 실제 팀원 확인 |
 | 5. 진행 현황 관리·모니터링 | 업무 절차에서 현재 작업을 확인하고 이어서 수행한다. 실행 기록은 완료·취소 이력이다. 공장·시스템별 대시보드는 설계 중이다. 대시보드는 왼쪽 패널의 독립 모드(셋업·운영·장애대응 탭)로 하기로 했다([구조](mockups/ees-work/TASK.md#dashboard-20261209)). 12-11: 셋업 탭은 27번 3판, 장애대응 탭은 28번 2판, 운영 탭은 비워 둠. [대시보드 조회 범위](../README.md#프로젝트-목표)는 설계 단계 | 27·28번 의견 → 운영 탭 목업 → 구현할 판 지정 → 구현 계약(서버 조회, 권한, 화면) |

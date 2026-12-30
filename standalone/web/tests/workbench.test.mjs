@@ -86,7 +86,7 @@ test('the only exact source wins, a tie requires selection, and forward selects 
   assert.deepEqual(freshLink(op, [a]).inputs.key, { result: ref })
   const unresolved = freshLink(op, [a, b])
   assert.ok(unresolved.inputs.key.input)
-  assert.throws(() => trialPlan(op, unresolved, {}, lookup), /시험값/)
+  assert.throws(() => trialPlan(op, unresolved, {}, lookup), /값을 입력하세요/)
   assert.deepEqual(freshLink(op, [a, b], ref).inputs.key, { result: ref })
   assert.deepEqual(freshLink({ ...op, inputs: [{ ...op.inputs[0], required: false }] }, [a]).inputs, {})
   assert.throws(() => trialPlan(op, { inputs: {} }, {}, lookup), /설정/)

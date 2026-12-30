@@ -35,6 +35,18 @@ export const canRoute = (def, jobs) =>
       (linksOf(node).length || !node.mode || node.mode === 'human') &&
       node.result_block !== 'change_request',
   )
+// Mirror routing.graph_execution separately from the canvas rules. Older
+// procedures can be edited here but need the original per-task decision UI.
+export const canExecuteInline = (def, jobs) =>
+  (def.mode ?? 'on_demand') === 'on_demand' &&
+  jobs.every(
+    ({ node }) =>
+      ['checklist', 'human_confirm'].includes(node.result_block ?? 'human_confirm') &&
+      !(node.judgments ?? def.judgments)?.length &&
+      !node.schedule &&
+      !node.trigger &&
+      node.completion?.kind !== 'delivery',
+  )
 export function project(flow, ops) {
   // Index stages once. Repeatedly filtering every job for each stage made
   // opening a long procedure quadratic even when no API was attached.
@@ -437,6 +449,41 @@ export function stepsOut(p, k, editImplicit = false) {
     { id: 'fail', kind: 'fail', to: s.fail, text: '호출 실패' },
   ]
 }
+// Highlight a path using only the graph. No values, requests or decisions
+// are inferred, including at joins and at explicit terminal outcomes.
+export function previewPath(p, choices = {}) {
+  const order = []
+  const jobs = Object.create(null)
+  let key = p.steps[0]?.key
+  while (key && p.byId.has(key) && !jobs[key]) {
+    order.push(key)
+    const exits = stepsOut(p, key)
+    const edge = exits.find((e) => e.id === choices[key]) || exits[0]
+    jobs[key] = { key: edge?.id, to: edge?.to, edge, exits }
+    key = edge?.to
+  }
+  return { order, jobs }
+}
+
+export function pathTo(p, target) {
+  const first = p.steps[0]?.key
+  if (!first || !p.byId.has(target)) return null
+  const queue = [first]
+  const parents = new Map([[first, null]])
+  for (const from of queue) {
+    if (from === target) break
+    for (const edge of stepsOut(p, from)) {
+      if (!edge.to || !p.byId.has(edge.to) || parents.has(edge.to)) continue
+      parents.set(edge.to, { from, id: edge.id })
+      queue.push(edge.to)
+    }
+  }
+  if (!parents.has(target)) return null
+  const selected = Object.create(null)
+  for (let item = parents.get(target); item; item = parents.get(item.from)) selected[item.from] = item.id
+  return selected
+}
+
 export function grouped(p, k) {
   const groups = []
   for (const e of stepsOut(p, k)) {

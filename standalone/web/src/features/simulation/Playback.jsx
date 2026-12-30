@@ -3,7 +3,7 @@ import { reviewBrief, receipt } from '../review103/brief.js'
 import './playback.css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SkipBack, Play, Pause, SkipForward, RotateCcw, LocateFixed } from 'lucide-react'
-import { simulationNarrative, runNarrative, playbackDelay } from './narrative.js'
+import { runNarrative, playbackDelay } from './narrative.js'
 import { useMedia } from '../../shared/WorkspaceUI.jsx'
 
 // The transport has no reference to this player. It can only read snapshots,
@@ -307,26 +307,18 @@ export function ReplayPlayer({ container, beats, mode, pending, layout, reading,
     </div>
   )
 }
-export function ReplayExplanation({ container, unit, trial, p, layout, reader }) {
-  const snapshot = trial?.scenarioCheck || trial?.rehearsal95
+export function ReplayExplanation({ container, unit, layout, reader }) {
   const d = unit?.display
   const beats = useMemo(
-    () => (snapshot ? simulationNarrative(p, snapshot.result) : runNarrative(unit)),
-    [p, snapshot?.result, unit?.completed, d?.run, unit?.target, unit?.motion],
+    () => runNarrative(unit),
+    [unit?.p, unit?.completed, d?.run, unit?.target, unit?.motion],
   )
   const [showing, play] = useState(null)
   if (reader || !beats.length) return null
-  const id = snapshot ? 'case-' + snapshot.result.spec.id + '-' + snapshot.revision : 'run-' + d.run.id
-  const finished = unit?.packet && !unit.motion && receipt(d?.run)
-  const key =
-    snapshot?.result?.trace?.waiting ||
-    (!unit?.motion && unit?.packet?.waiting && d?.run?.path?.current) ||
-    finished?.key ||
-    null
-  const brief =
-    key &&
-    !trial?.scenarioCheck &&
-    reviewBrief(unit?.p || p, key, { run: d?.run, trace: snapshot?.result?.trace })
+  const id = 'run-' + d.run.id
+  const finished = unit.packet && !unit.motion && receipt(d.run)
+  const key = (!unit.motion && unit.packet?.waiting && d.run.path?.current) || finished?.key
+  const brief = key && reviewBrief(unit.p, key, { run: d.run })
   const token = key && id + '-' + key + '-' + (d?.run?.revision ?? '')
   if (brief && showing !== token)
     return (
@@ -344,8 +336,8 @@ export function ReplayExplanation({ container, unit, trial, p, layout, reader })
       container={container}
       layout={layout}
       pending={!!unit?.motion}
-      reading={!!(unit?.io || trial?.inspectingScenario)}
-      mode={trial?.scenarioCheck ? '가정 설명' : snapshot || d.trial ? '시험 설명' : '수행 설명'}
+      reading={!!unit.io}
+      mode={unit.editing ? '초안 실행 설명' : '수행 설명'}
     />
   )
 }

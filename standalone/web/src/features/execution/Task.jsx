@@ -314,9 +314,6 @@ export default function Task({
     return connectionRows([...flow.jobs.slice(0, position), { node }], available).at(-1)
   }, [flow.jobs, node, available])
   if (!job) return <div className="aWait">이 작업의 회차 정보를 확인할 수 없습니다.</div>
-  const caseKey = connections.find(
-    ({ link, op }) => link.inputs?.device?.input && op?.local && op?.url?.endsWith('/state'),
-  )?.link.inputs.device.input
   const binding = node.api_binding
   const op = binding && data.contracts.get(keyOf({ id: binding.operation_id, version: binding.version }))
   const attempts = run.attempts.filter((a) => a.job_id === node.id)
@@ -594,29 +591,6 @@ export default function Task({
           change={(v) => update(f.id, v)}
         />
       ))}
-      {caseKey && fields.some((x) => x.id === caseKey && x.type === 'text') && (
-        <div className="examples84">
-          <small>내장 조회 예시</small>
-          <div>
-            {[
-              ['EQ-0007', '이상'],
-              ['EQ-0001', '정상'],
-              ['EQ-EMPTY', '결과 없음'],
-              ['EQ-FAIL', '호출 실패'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                className="btn"
-                aria-pressed={(values[caseKey] ?? job.effective_inputs[caseKey]) === value}
-                type="button"
-                onClick={() => update(caseKey, value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   )
   function reviewNote(focus = false) {
@@ -991,7 +965,7 @@ export default function Task({
           {!past && change && (
             <div className="aStack">
               {trial ? (
-                <p>시험 회차에서는 변경 요청을 보내지 않습니다.</p>
+                <p>변경 요청은 게시된 절차에서만 보낼 수 있습니다.</p>
               ) : ongoing ? (
                 <>
                   <p>
@@ -1345,7 +1319,7 @@ export default function Task({
                             .join(' · ')
                           return files + ' → ' + destination
                         })
-                        .join(' / ') + (trial ? ' · 시험에서도 실제 API에 원본이 전송됩니다.' : ''),
+                        .join(' / ') + (trial ? ' · 연결된 API에 원본이 전송됩니다.' : ''),
                       '원본 파일 전송',
                     ))
                   )

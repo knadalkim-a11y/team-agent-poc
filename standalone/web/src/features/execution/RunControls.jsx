@@ -1,3 +1,4 @@
+import { newId } from '../../domain/graph/actions.js'
 import { ReviewActions, BriefResults } from '../review103/Brief.jsx'
 import { reviewBrief } from '../review103/brief.js'
 import { fromRun } from '../review103/result.js'
@@ -25,7 +26,6 @@ import {
   Check,
   ChevronRight,
   ChevronDown,
-  FlaskConical,
   GitBranch,
   History,
   Link2,
@@ -61,6 +61,8 @@ import { unverified } from '../../domain/outcomes.js'
 
 export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const { bridge, route, refresh, back, launch, resume: resumeWork, data } = useWork()
+  const editing = !!base.saveDraft
+  const draftSession = useRef(null)
   const [live, replaceLive] = useState(base.live || null)
   const [issue, warn] = useState('')
   const plan = base.p
@@ -85,6 +87,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const [target, setTarget] = useState(() => live?.unit84 || null)
   const [packet, put] = useState(() => (live?.unit84 ? resumePacket(live) : null))
   const [io, see] = useState(() => {
+    if (editing) return null
     const saved = readActivity(canvasKey(proc.id, proc.version))?.io
     return saved &&
       !live &&
@@ -96,7 +99,6 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
       : null
   })
   const [history, showHistory] = useState(null)
-  const pausedRun = useRef(null)
   const [motionLocal, animate] = useState(null)
   const sending = useActivity(bridge, proc.id)
   const motion = motionLocal || (sending?.version === proc.version ? sending.frame : null)
@@ -193,6 +195,8 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const decisionDrafts = useRef(new Map())
   function close() {
     if (busy) return
+    draftSession.current = null
+    warn('')
     see(null)
     setTarget(null)
     put(null)
@@ -227,11 +231,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     if (next.kind === 'all') {
       resetFocus()
       const resumeRun =
-        live?.path && !live.unit84 && live.version === proc.version
-          ? restoreWhole(plan, live)
-          : !live
-            ? pausedRun.current
-            : null
+        live?.path && !live.unit84 && live.version === proc.version ? restoreWhole(plan, live) : null
       setTarget(wholePick(plan))
       put(resumeRun)
       bump((n) => n + 1)
@@ -276,19 +276,20 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     )
   }
   useEffect(() => {
-    if (reenter?.id === proc.id) openWhole({ currentTarget: document.querySelector('.prepareProcedure') })
+    if (!editing && reenter?.id === proc.id)
+      openWhole({ currentTarget: document.querySelector('.prepareProcedure') })
   }, [reenter])
   useEffect(() => {
-    if (live && route.resume84 === live.id && reenter?.id !== proc.id) openWhole()
+    if (!editing && live && route.resume84 === live.id && reenter?.id !== proc.id) openWhole()
   }, [route.resume84])
-  function leaveTrial() {
-    pausedRun.current = null
+  function resetPacket() {
+    draftSession.current = null
     put(null)
   }
   const showCurrent = () => openWhole()
   async function send(command) {
     if (!canOpen.current || busy) return
-    const pendingActivity = beginActivity(bridge, proc, !!command.trial)
+    const pendingActivity = beginActivity(bridge, proc, editing)
     canOpen.current = false
     followProgress.current = true
     setBusy(true)
@@ -313,12 +314,21 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
       lastFrame = run
     }
     try {
+      if (editing && !command.run_id) {
+        const saved = await base.saveDraft()
+        if (!alive.current || !saved?.id || !saved.draft_hash) throw Error('먼저 초안을 저장하세요.')
+        const window = newId('editor')
+        bridge.memory.tryWindow = window
+        draftSession.current = { id: saved.id, revision: saved.revision, hash: saved.draft_hash, window }
+      }
+      const editor = draftSession.current
+      if (editing && !editor) throw Error('초안을 다시 열어 실행하세요.')
       const result = await runSelection(
         bridge,
-        base,
+        editing ? { ...base, editor, revision: editor.revision } : base,
         {
           action: 'scope84',
-          workflow_id: proc.id,
+          workflow_id: editing ? editor.id : proc.id,
           version: proc.version,
           ...command,
         },
@@ -331,7 +341,6 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
           }
         },
       )
-      if (result.whole) pausedRun.current = result.trial && result.run.status === 'open' ? result : null
       if (!result.trial) {
         if (alive.current) replaceLive(result.run.status === 'open' ? result.run : null)
         await refresh(true)
@@ -354,7 +363,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     } catch (e) {
       // A timed-out request may already have been committed. Refresh the
       // ledger before offering another action, never automatically replay it.
-      if (!command.trial) await refresh(true).catch(() => {})
+      if (!editing) await refresh(true).catch(() => {})
       throw e
     } finally {
       pendingActivity.end()
@@ -369,13 +378,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     (r) =>
       r.workflow_id === proc.id && r.version === proc.version && r.status === 'completed' && !r.unit84,
   )
-  const example =
-    !previous &&
-    base.canStart &&
-    proc.version === 1 &&
-    ['inspection', 'shift'].includes(proc.alias) &&
-    plan.steps.every((j) => j.calls.every((c) => c.op?.local && c.op.can_use !== false))
-  const source = !live && !target && !packet && proc.graph_execution && (previous || example)
+  const source = !editing && !live && !target && !packet && proc.graph_execution && previous
   async function toggleHistory() {
     if (!source || busy || !canOpen.current) return
     if (history) {
@@ -386,33 +389,19 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     setBusy(true)
     warn('')
     try {
-      let result
-      if (previous) {
-        const { run } = await bridge.inspect('state', { run_id: previous.id })
-        if (
-          !run?.path ||
-          run.unit84 ||
-          run.trial ||
-          run.workflow_id !== proc.id ||
-          run.version !== proc.version ||
-          run.status !== 'completed' ||
-          run.id !== previous.id
-        )
-          throw Error('같은 게시 판의 완료된 실행 기록을 확인하세요.')
-        result = { ...restoreWhole(plan, run), waiting: false, inputKey: '', history91: true }
-      } else {
-        // Only the two original built-in procedures have this explicit example.
-        // Use the normal isolated trial; never create an execution history entry.
-        result = await runSelection(bridge, base, {
-          pick: wholePick(plan),
-          trial: true,
-          workflow_id: proc.id,
-          version: proc.version,
-          inputs: { [proc.alias === 'inspection' ? 'device' : 'eq']: 'EQ-0007' },
-        })
-        if (result.issue) throw Error(result.issue)
-        result = { ...result, waiting: false, inputKey: '', example90: true }
-      }
+      if (!previous) return
+      const { run } = await bridge.inspect('state', { run_id: previous.id })
+      if (
+        !run?.path ||
+        run.unit84 ||
+        run.trial ||
+        run.workflow_id !== proc.id ||
+        run.version !== proc.version ||
+        run.status !== 'completed' ||
+        run.id !== previous.id
+      )
+        throw Error('같은 게시 판의 완료된 실행 기록을 확인하세요.')
+      const result = { ...restoreWhole(plan, run), waiting: false, inputKey: '', history91: true }
       if (alive.current) showHistory(result)
     } catch (e) {
       if (alive.current) warn(e.message)
@@ -424,8 +413,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
   const display = useMemo(() => {
     const view = motion || packet
     if (view) return view.run.version === proc.version ? view : null
-    if (source && history && (previous ? history.run.id === previous.id : history.example90))
-      return history
+    if (source && history && history.run.id === previous.id) return history
     if (target || !live?.path || live.version !== proc.version || !base.supported) return null
     if (live.unit84) return resumePacket(live)
     // Reading the graph must still work if access to a linked API has changed.
@@ -452,7 +440,7 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     watchRun: watchRun.current,
     guardRunClick,
     p: plan,
-    historyAction: source ? (previous ? '최근 결과' : '예시 보기') : null,
+    historyAction: source ? '최근 결과' : null,
     toggleHistory,
     version: proc.version,
     io,
@@ -465,7 +453,8 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     ioCalls,
     display,
     motion,
-    leaveTrial,
+    resetPacket,
+    editing,
     openWhole,
     back,
     source89: route.source89?.proc === proc.id ? route.source89 : null,
@@ -500,13 +489,6 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
 }
 
 export function RunParameters({ plan, pick, values, update, selectEntry, last, blocked, readOnly }) {
-  const tests = plan.calls.find((c) => c.op.local && c.op.url?.endsWith('/state'))
-  const cases = [
-    ['EQ-0001', '정상'],
-    ['EQ-0007', '이상'],
-    ['EQ-EMPTY', '결과 없음'],
-    ['EQ-FAIL', '호출 실패'],
-  ]
   const showEntry = pick.kind === 'stage' && plan.entries.length > 1 && selectEntry
   const items = plan.calls
   return (
@@ -538,11 +520,6 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
             const v = values[f.id],
               change = (value) => update(f.id, value)
             const latest = priorValue(f, last)
-            const allowed = f.enum?.length ? f.enum : f.options?.map(optionValue)
-            const examples =
-              !readOnly && tests?.l.inputs.device?.input === f.id && !scopedInput(f)
-                ? cases.filter(([id]) => !allowed?.length || allowed.includes(id))
-                : []
             if (
               !readOnly &&
               !scopedInput(f) &&
@@ -557,11 +534,10 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
                     onChange={change}
                     disabled={blocked}
                     receiver={f.forCall}
-                    samples={!!tests && tests.l.inputs.device?.input === f.id}
                   />
                   {f.sourceTitle && (
                     <small className="origin84">
-                      단독 시험용 · 전체 실행 시 {f.sourceTitle}에서 받아요.
+                      이번 실행에 직접 입력 · 전체 실행 시 {f.sourceTitle}에서 받아요.
                     </small>
                   )}
                 </div>
@@ -605,22 +581,6 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
                     {latest.label}
                   </button>
                 )}
-                {!!examples.length && (
-                  <div className="examples84" role="group" aria-label="설비 조회 예시">
-                    <span>예시</span>
-                    {examples.map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={id === v}
-                        disabled={blocked}
-                        onClick={() => change(id)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
             )
           })}
@@ -630,7 +590,7 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
         <section className="paramList84">
           <div className="line84">
             <b>고정 입력</b>
-            <small>게시된 설정</small>
+            <small>절차에 지정</small>
           </div>
           {plan.constants.map((f, i) => (
             <div className="line84 defined84" key={i}>
@@ -790,7 +750,7 @@ function RunReceipt({ packet, plan, unit }) {
               : r.outcome.state === 'recovered'
                 ? '대체 확인 완료'
                 : trial
-                  ? '시험 완료'
+                  ? '초안 실행 완료'
                   : '수행 완료'
   return (
     <>
@@ -815,7 +775,7 @@ function RunReceipt({ packet, plan, unit }) {
           </b>
           <span>
             {trial
-              ? '기록 안 함'
+              ? '팀 기록에 남지 않음'
               : full
                 ? '진행 중인 회차'
                 : waiting || pending
@@ -824,7 +784,7 @@ function RunReceipt({ packet, plan, unit }) {
           </span>
         </div>
         <small>
-          {scopeLabel[u.kind]} {full || packet.finishedWhole ? (trial ? '시험' : '수행') : '단독'} ·{' '}
+          {scopeLabel[u.kind]} {full || packet.finishedWhole ? (trial ? '초안 실행' : '수행') : '단독'} ·{' '}
           {u.kind !== 'api' &&
             '작업 ' +
               new Set([...trail.map((t) => t.job_id), ...(waiting ? [r.path.current] : [])]).size +
@@ -897,7 +857,7 @@ function RunReceipt({ packet, plan, unit }) {
             <b>{next.name}</b>
             {full && (
               <small>
-                {trial ? '시험에서 도달한 다음 작업입니다.' : '이 회차에서 이어서 수행할 수 있어요.'}
+                {trial ? '이 초안에서 이어지는 작업입니다.' : '이 회차에서 이어서 수행할 수 있어요.'}
               </small>
             )}
           </div>
@@ -947,9 +907,7 @@ function RunDecisionFields({
   const draftKey = JSON.stringify([r.id, d.node.id, r.revision])
   const initial = drafts.current.get(draftKey)
   const [ids, check] = useState(initial?.ids ?? (handover ? [] : held?.check_ids) ?? [])
-  const [note, write] = useState(
-    initial?.note ?? (handover ? null : held?.note) ?? (handover && trial ? handover.note : ''),
-  )
+  const [note, write] = useState(initial?.note ?? (handover ? null : held?.note) ?? '')
   const [draftNotes, keepNotes] = useState(
     initial?.draftNotes ?? (handover && held ? { unknown: held.note } : {}),
   )
@@ -962,7 +920,7 @@ function RunDecisionFields({
     // Waiting/declining has separate notes and can never keep a signed checklist.
     const firstAnswer = !verdict && ['completed', 'action_required'].includes(v)
     if (!firstAnswer) {
-      write(draftNotes[v] ?? (v === 'completed' && trial ? handover.note : ''))
+      write(draftNotes[v] ?? '')
       check([])
     }
     choose(v)
@@ -1168,7 +1126,7 @@ function RunDecisionFields({
                   : node.route?.judge
                     ? '판정 기록'
                     : handover?.caption
-                      ? handover.caption + (trial ? ' 연습 완료' : ' 확인 완료')
+                      ? handover.caption + ' 확인 완료'
                       : '확인 완료'}
             </button>
           </>,
@@ -1228,7 +1186,7 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
               </p>
             )
           })}
-          <p>{packet.trial && '시험에서도 실제 파일이 전송됩니다. '}파일과 받을 API를 확인하세요.</p>
+          <p>선택한 원본을 전송합니다. 파일과 받을 API를 확인하세요.</p>
         </div>
       )}
       {slot &&
@@ -1250,7 +1208,20 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
     </fieldset>
   )
 }
-import { useCriteriaCapture } from '../simulation/Capture.jsx'
+export function RunNotice({ editing, external, calls }) {
+  const effect = external
+    ? '연결된 API를 실제로 호출합니다.'
+    : calls
+      ? '내장 API의 고정 데이터를 조회합니다.'
+      : ''
+  return (
+    <>
+      {editing ? '초안을 저장한 뒤 실행합니다. ' : ''}
+      {effect} {editing ? '팀 실행 기록에는 남지 않습니다.' : '팀 실행 기록에 남습니다.'}
+    </>
+  )
+}
+
 export function RunPanel({ proc, unit }) {
   const { record } = useWork()
   const { target, p, packet, send, put, live, showCurrent, busy } = unit
@@ -1294,8 +1265,7 @@ export function RunPanel({ proc, unit }) {
         ? '수행할 공장을 선택하세요.'
         : validateScope(plan, values)
   const continuation = packet?.full && packet?.run.status === 'open'
-  const editable = !packet || (!stopping && trial)
-  const real = packet && !trial
+  const editable = !packet
   const resumeSame = packet?.run?.unit84 && packet.run.status === 'open'
   const enter = target.kind === 'stage' && !linkedPlan ? (entry) => unit.open({ ...target, entry }) : null
   function update(key, v) {
@@ -1312,14 +1282,12 @@ export function RunPanel({ proc, unit }) {
     frozen.current = null
     if (linkedPlan) set({ ...config.values })
   }
-  async function execute(test, action = {}) {
+  async function execute(action = {}) {
     if (busy) return
     warn('')
     const follow = !!(action.decision || action.cancel || action.resume || action.attach)
     const current = follow ? packet.run : connected ? live : null
     const args = {
-      trial: test,
-      from_live: !!(test && connected && !follow),
       pick: target,
       inputs: values,
       factory_id: factory,
@@ -1361,14 +1329,12 @@ export function RunPanel({ proc, unit }) {
       warn(e.message || '수행을 마치지 못했습니다.')
     }
   }
-  const action = (obj) => execute(trial, obj)
+  const action = execute
   const headerTitle = plan.title
   const backTo = () => {
     if (!live) return
     showCurrent()
   }
-  const captureCriteria = useCriteriaCapture(proc, unit, selectedPlan, target)
-  if (captureCriteria.panel) return captureCriteria.panel
   return (
     <aside
       className="wb76 wb77 unitPanel84 inspector85 execution85"
@@ -1455,7 +1421,6 @@ export function RunPanel({ proc, unit }) {
                 확인된 결과는 유지됩니다. 현재 작업부터 이어서 수행하거나 취소할 수 있습니다.
               </p>
             )}
-            {!waiting && captureCriteria.button}
             {waiting && (
               <div ref={waitRef}>
                 {helper && (
@@ -1475,11 +1440,10 @@ export function RunPanel({ proc, unit }) {
                 />
               </div>
             )}
-            {waiting && captureCriteria.button}
             {!packet && blocked && (
               <div className="hold84">
                 <b>진행 중인 수행이 있습니다</b>
-                <p>여기서 시험할 수 있어요. 실제 수행은 현재 순서에서 이어가세요.</p>
+                <p>진행 중인 회차에서 현재 작업을 선택하세요.</p>
                 {live.path?.current && (
                   <button type="button" className="subtle84" onClick={backTo}>
                     현재 작업 · {live.definition.nodes[live.path.current].name}
@@ -1565,13 +1529,8 @@ export function RunPanel({ proc, unit }) {
               </div>
             ) : (
               <div className="decideFoot86" ref={setDecisionSlot}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="submit84"
-                  onClick={trial ? reset : unit.close}
-                >
-                  {trial ? '시험 종료' : '나중에 이어서'}
+                <button type="button" disabled={busy} className="submit84" onClick={unit.close}>
+                  {trial ? '편집으로' : '나중에 이어서'}
                 </button>
                 {packet.paused && (
                   <button
@@ -1586,7 +1545,20 @@ export function RunPanel({ proc, unit }) {
               </div>
             )}
           </>
-        ) : real ? (
+        ) : trial ? (
+          <>
+            <p>초안 실행 결과입니다. 팀 실행 기록에는 남지 않습니다.</p>
+            <div className="buttons84">
+              <button type="button" className="submit84" onClick={reset}>
+                <RotateCcw size={15} />
+                입력으로
+              </button>
+              <button type="button" className="submit84 blue84" onClick={unit.close}>
+                편집으로
+              </button>
+            </div>
+          </>
+        ) : packet ? (
           <>
             <p>
               {packet.run.status === 'cancelled'
@@ -1634,49 +1606,23 @@ export function RunPanel({ proc, unit }) {
                   <LoaderCircle size={14} className="spin84" />
                   선택한 범위를 실행하고 있습니다.
                 </>
-              ) : external ? (
-                <>
-                  <span className="edition85">시험도 실제 API에 요청합니다.</span>
-                  <span>
-                    {blocked
-                      ? '실제 수행은 현재 순서에서 이어가세요.'
-                      : connected
-                        ? '실제 수행은 현재 회차에 반영합니다.'
-                        : '실제 수행만 실행 기록에 남습니다.'}
-                  </span>
-                </>
               ) : blocked ? (
-                '진행 중인 회차를 마친 뒤 단독 수행할 수 있어요.'
+                '진행 중인 회차에서 현재 작업을 선택하세요.'
               ) : connected ? (
-                '시험은 별도로 진행합니다. 실제 수행은 현재 회차에 반영합니다.'
+                '현재 회차에 이어서 수행합니다.'
               ) : (
-                <>
-                  <span className="edition85">
-                    {{ job: '이 작업만', stage: '이 단계만', api: '이 API만' }[target.kind]} · 조회 및
-                    확인
-                  </span>
-                  <span>실제 수행만 기록합니다.</span>
-                </>
+                <RunNotice editing={unit.editing} external={external} calls={plan.calls.length} />
               )}
             </p>
             <div className="buttons84">
               <button
                 type="button"
-                className="submit84"
-                disabled={!!invalid || busy}
-                onClick={() => execute(true)}
-              >
-                <FlaskConical size={16} />
-                {trial ? '다시 시험' : '시험 실행'}
-              </button>
-              <button
-                type="button"
                 className="submit84 blue84"
                 disabled={!!invalid || !!blocked || busy}
-                onClick={() => execute(false)}
+                onClick={() => execute()}
               >
                 <Play size={15} />
-                실제 수행
+                {target.kind === 'api' ? 'API 호출' : target.kind === 'stage' ? '단계 실행' : '작업 실행'}
               </button>
             </div>
           </>

@@ -278,7 +278,7 @@
 }
 
 /* One inspector for procedure, job, API and linked field. The form stays mounted. */
-.workspace86 .book .unitPanel84.readout91 {
+.workspace86 :is(.book, .editorExecution) .unitPanel84.readout91 {
   --ink: #142a47;
   --secondary: #51647e;
   --soft: #63728a;
@@ -868,7 +868,7 @@
     width: 218px;
     flex: none;
   }
-  .workspace86 .book .unitPanel84.readout91 {
+  .workspace86 :is(.book, .editorExecution) .unitPanel84.readout91 {
     --cap: min(620px, calc(100% - 610px));
   }
 }

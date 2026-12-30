@@ -265,13 +265,7 @@ export function CompletedHandover({ r, trial }) {
     <section className="doneBrief103" aria-label="담당자 확인 결과">
       <div>
         <CircleCheck size={18} />
-        <b>
-          {caption
-            ? caption + (trial ? ' 연습 완료' : ' 확인 완료')
-            : trial
-              ? '담당자 확인 시험 완료'
-              : '담당자 확인 완료'}
-        </b>
+        <b>{caption ? caption + ' 확인 완료' : trial ? '초안 확인 완료' : '담당자 확인 완료'}</b>
       </div>
       {event.checks?.length > 0 && (
         <ul>
@@ -282,7 +276,9 @@ export function CompletedHandover({ r, trial }) {
       )}
       {event.note && <p>{event.note}</p>}
       <small>
-        {trial ? '시험 결과는 팀 실행 기록에 남지 않습니다.' : '담당자 확인을 이번 수행에 기록했습니다.'}
+        {trial
+          ? '초안에서 확인한 내용은 팀 기록에 남지 않습니다.'
+          : '담당자 확인을 이번 수행에 기록했습니다.'}
       </small>
     </section>
   )
@@ -338,7 +334,7 @@ export function ReviewActions({
     : verdict === 'unknown'
       ? '보류 사유'
       : '확인 불가 사유'
-  const heading = caption ? caption + (trial ? ' 연습' : ' 확인') : '담당자가 확인할 일'
+  const heading = caption ? caption + ' 확인' : '담당자가 확인할 일'
   const text = node.confirmation_notes || node.instructions || node.completion?.rule
   const judge = node.route?.judge
   const noteRequired = required || !regular || brief.fallback
@@ -490,7 +486,9 @@ export function ReviewActions({
           </label>
         ))}
       {regular && trial && !preview && caption && (
-        <small className="exercise104">시험에서는 위 일을 수행했다고 가정하고 체크하세요.</small>
+        <small className="exercise104">
+          확인한 항목만 체크하세요. 초안 실행은 팀에 기록하지 않습니다.
+        </small>
       )}
     </div>
   )

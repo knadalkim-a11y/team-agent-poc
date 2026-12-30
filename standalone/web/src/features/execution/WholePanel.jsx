@@ -2,13 +2,11 @@ import { reviewBrief } from '../review103/brief.js'
 import { BriefResults, CompletedHandover } from '../review103/Brief.jsx'
 import { fromRun } from '../review103/result.js'
 import { Transfer99 } from '../../shared/Inputs99.jsx'
-import { useCriteriaCapture } from '../simulation/Capture.jsx'
 import { useMemo, useRef, useState, useLayoutEffect, useEffect } from 'react'
 import {
   CheckCircle2,
   CircleAlert,
   Play,
-  FlaskConical,
   ChevronDown,
   History,
   RotateCcw,
@@ -21,7 +19,7 @@ import { ReviewButton } from '../../shared/dataflow/Inspector.jsx'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { PanelHeading } from '../../shared/PanelSections.jsx'
 import { RunTarget } from '../../shared/RunTarget.jsx'
-import { RunRequests, RunDecision, RunParameters, ScopeInputs } from './RunControls.jsx'
+import { RunRequests, RunDecision, RunParameters, ScopeInputs, RunNotice } from './RunControls.jsx'
 import { wholePlan, stepPlan, wholePick } from '../../domain/execution/procedureRun.js'
 import {
   callsForRun,
@@ -98,7 +96,7 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
       : r.outcome.state === 'incomplete'
         ? r.outcome.label
         : packet.trial
-          ? '시험 완료'
+          ? '초안 실행 완료'
           : '수행 완료'
   const RunSymbol = waiting ? ClipboardCheck : caution ? CircleAlert : CheckCircle2
   return (
@@ -112,7 +110,7 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
             <RunSymbol size={17} aria-hidden />
             <strong>{status}</strong>
             <small>
-              {packet.trial ? '시험 · 기록 안 함' : waiting ? '실제 수행 중' : '실행 기록에 저장'}
+              {packet.trial ? '초안 · 팀 기록 제외' : waiting ? '실제 수행 중' : '실행 기록에 저장'}
             </small>
           </div>
           {route && (
@@ -282,7 +280,7 @@ export function ProcedureRunPanel({ proc, unit }) {
         first.fields.filter((f) => Object.hasOwn(values, f.id)).map((f) => [f.id, values[f.id]]),
       ),
     })
-    unit.leaveTrial()
+    unit.resetPacket()
   }
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
@@ -308,7 +306,7 @@ export function ProcedureRunPanel({ proc, unit }) {
     })
     return () => cancelAnimationFrame(handle)
   }, [r?.revision, r?.id, key, unit.runPosition])
-  async function send(test, extra = {}) {
+  async function send(extra = {}) {
     if (busy || pending.current) return
     const follow = ongoing
     const step = follow ? part : first
@@ -321,7 +319,6 @@ export function ProcedureRunPanel({ proc, unit }) {
     pending.current = true
     try {
       const result = await unit.send({
-        trial: test,
         factory_id: factory,
         pick: wholePick(base),
         version: follow ? r.version : proc.version,
@@ -343,26 +340,20 @@ export function ProcedureRunPanel({ proc, unit }) {
   const helper = brief?.info
   const handover = brief || null
   const view = { pick: unit.target, plan: part, values, update, blocked: busy, readOnly: false }
-  const leave = trial ? reset : unit.close
+  const leave = unit.close
   const startBtns = (
     <div className="buttons84">
-      <button type="button" className="submit84" disabled={busy || !!invalid} onClick={() => send(true)}>
-        <FlaskConical size={16} />
-        시험 실행
-      </button>
       <button
         type="button"
         className="submit84 blue84"
         disabled={busy || locked || !!invalid}
-        onClick={() => send(false)}
+        onClick={() => send()}
       >
         <Play size={16} />
-        실제 수행
+        전체 실행
       </button>
     </div>
   )
-  const captureCriteria = useCriteriaCapture(proc, unit, base, wholePick(base))
-  if (captureCriteria.panel) return captureCriteria.panel
   return (
     <aside
       className="wb76 wb77 unitPanel84 inspector85 execution85 whole89"
@@ -386,12 +377,10 @@ export function ProcedureRunPanel({ proc, unit }) {
           helper
             ? trial
               ? external
-                ? '시험 · 실제 API 호출'
-                : '시험 · 기록 안 함'
+                ? '초안 · 실제 API 호출'
+                : '초안 · 팀 기록 제외'
               : '전체 실행 · 수행 중'
-            : '게시 ' +
-              (r?.version || proc.version) +
-              '판 · ' +
+            : (unit.editing ? '초안 · ' : '게시 ' + (r?.version || proc.version) + '판 · ') +
               (base.stages.some((t) => t.loose100)
                 ? '작업 ' + base.steps.length + '개'
                 : base.stages.length + '단계')
@@ -433,7 +422,6 @@ export function ProcedureRunPanel({ proc, unit }) {
         {!motion && r && (
           <RunDetails packet={packet} plan={plan} unit={unit} helper={helper} handover={handover} />
         )}
-        {!motion && !waiting && captureCriteria.button}
         {!motion && key && part.job && (
           <div ref={current} className="inputPart89">
             <RunOrigin job={part.job} first={!packet} />
@@ -475,7 +463,7 @@ export function ProcedureRunPanel({ proc, unit }) {
               people={unit.base.people}
               key={r.id + r.path.current}
               {...{ packet, plan, busy, slot }}
-              submit={(obj) => send(trial, obj)}
+              submit={(obj) => send(obj)}
             />
           </div>
         )}
@@ -486,14 +474,13 @@ export function ProcedureRunPanel({ proc, unit }) {
               hasEvidence={!!helper}
               headingAbove={!!helper}
               packet={packet}
-              submit={(obj) => send(trial, obj)}
+              submit={(obj) => send(obj)}
               busy={busy}
               slot={busy || cancel ? null : slot}
               drafts={unit.decisionDrafts}
             />
           </div>
         )}
-        {!motion && waiting && !cancel && captureCriteria.button}
         {helper && !cancel && (
           <div className="extra103">
             <details>
@@ -524,7 +511,7 @@ export function ProcedureRunPanel({ proc, unit }) {
             <span>
               {motion
                 ? motion.trial
-                  ? '시험 결과는 실행 기록에 남지 않습니다.'
+                  ? '초안 실행은 팀 기록에 남지 않습니다.'
                   : '실제 수행 상태는 실행 기록과 별개로 즉시 반영됩니다.'
                 : '상태를 확인하고 있습니다.'}
             </span>
@@ -533,11 +520,7 @@ export function ProcedureRunPanel({ proc, unit }) {
           <>
             <p>진행 중인 수행을 취소하고 기록을 남길까요?</p>
             <div className="buttons84">
-              <button
-                type="button"
-                className="submit84 danger84"
-                onClick={() => send(false, { cancel: true })}
-              >
+              <button type="button" className="submit84 danger84" onClick={() => send({ cancel: true })}>
                 취소 기록
               </button>
               <button type="button" className="submit84" onClick={() => ask(false)}>
@@ -548,12 +531,8 @@ export function ProcedureRunPanel({ proc, unit }) {
         ) : !r ? (
           <>
             <p>
-              {invalid ||
-                (external
-                  ? '시험도 연결된 사내 API를 호출합니다. 실제 수행만 실행 기록에 남습니다.'
-                  : plan.calls.length
-                    ? '내장 API를 사용합니다. 실제 수행만 실행 기록에 남습니다.'
-                    : '실제 수행만 실행 기록에 남습니다.')}
+              {invalid && <span className="footError84">{invalid} </span>}
+              <RunNotice editing={unit.editing} external={external} calls={plan.calls.length} />
             </p>
             {startBtns}
           </>
@@ -561,7 +540,7 @@ export function ProcedureRunPanel({ proc, unit }) {
           <>
             <p>
               {trial
-                ? '시험은 기록에 남지 않습니다. 실제 수행은 처음부터 시작합니다.'
+                ? '초안 실행 결과입니다. 팀 실행 기록에는 남지 않습니다.'
                 : r.status === 'cancelled'
                   ? '취소된 수행을 실행 기록에 남겼습니다.'
                   : '실행 기록에서 결과를 다시 볼 수 있습니다.'}
@@ -572,14 +551,8 @@ export function ProcedureRunPanel({ proc, unit }) {
                 입력으로
               </button>
               {trial ? (
-                <button
-                  type="button"
-                  className="submit84 blue84"
-                  disabled={!!live || (!unit.base.canStart && !forPlant)}
-                  onClick={() => send(false)}
-                >
-                  <Play size={16} />
-                  실제 수행
+                <button type="button" className="submit84 blue84" onClick={leave}>
+                  편집으로
                 </button>
               ) : (
                 <button type="button" className="submit84 blue84" onClick={() => record(r.id)}>
@@ -592,7 +565,7 @@ export function ProcedureRunPanel({ proc, unit }) {
         ) : waiting || files ? (
           <div key="confirm93" className="decideFoot86" ref={setSlot}>
             <button type="button" className="submit84" onClick={leave}>
-              {trial ? '시험 종료' : '나중에 이어서'}
+              {trial ? '편집으로' : '나중에 이어서'}
             </button>
           </div>
         ) : (
@@ -600,15 +573,15 @@ export function ProcedureRunPanel({ proc, unit }) {
             {invalid && <p>{invalid}</p>}
             <div className="buttons84">
               <button type="button" className="submit84" onClick={leave}>
-                {trial ? '시험 종료' : '나중에 이어서'}
+                {trial ? '편집으로' : '나중에 이어서'}
               </button>
               <button
                 type="button"
                 disabled={!!invalid || locked}
                 className="submit84 blue84"
-                onClick={() => send(trial)}
+                onClick={() => send()}
               >
-                {key ? (trial ? '시험 계속' : '계속 수행') : '수행 마치기'}
+                {key ? (trial ? '계속 실행' : '계속 수행') : '수행 마치기'}
               </button>
             </div>
           </>

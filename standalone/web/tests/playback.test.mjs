@@ -129,7 +129,7 @@ test('단독 호출은 경로 이동이 없어도 한 번 표시하고 미확인
   unit.display.trial = true
   run.status = 'completed'
   assert.equal(runNarrative(unit).length, 1)
-  assert.equal(currentProgress(unit).status, '시험 완료')
+  assert.equal(currentProgress(unit).status, '초안 실행 완료')
   run.path.receipts = [
     { job_id: 'lookup', via: 'api' },
     { job_id: 'lookup', via: 'empty', problem: '결과 없음' },
@@ -229,14 +229,14 @@ test('과거 기록은 당시에 저장한 요청과 응답만 설명하고 시�
   assert.deepEqual(archivedNarrative({ ...record, status: 'open' }), [])
 })
 
-test('시험 준비, 경로 건너뜀, 확인 대기와 단일 API 완료를 작업 완료와 구별한다', () => {
+test('입력 확인, 경로 건너뜀, 확인 대기와 단일 API 완료를 작업 완료와 구별한다', () => {
   const p = view()
   const scope = { kind: 'all', entry: 'lookup', list: p.steps, keys: new Set(p.byId.keys()) }
   const call = { evidence: { id: 'get' }, rows: [] }
   const step = { key: 'lookup', calls: [call], state: 'empty', edge: { id: 'empty', to: 'review' } }
   const trace = { steps: [step, { key: 'review', wait: true, calls: [] }], waiting: 'review' }
   const project = (show) => trialBoard(p, scope, trace, show, step, '전체')
-  assert.equal(jobState(project(false), 'lookup'), '시험 준비')
+  assert.equal(jobState(project(false), 'lookup'), '입력 확인')
   const board = project(true)
   assert.equal(jobState(board, 'lookup'), '결과 없음')
   assert.equal(jobState(board, 'normal'), '건너뜀')

@@ -386,7 +386,7 @@ function MapFooter({ box, width }) {
       ) : trial ? (
         <strong className="trialFoot80">
           <Pic icon={Play} size={14} />
-          {trial.summary || '시험 중'}
+          {trial.summary || '실행 중'}
         </strong>
       ) : (
         <Btn
@@ -399,7 +399,7 @@ function MapFooter({ box, width }) {
           절차 정보
         </Btn>
       )}
-      {!trial && !!model?.count && <span className="previewCount81">시험 조회 {model.count}회</span>}
+      {!trial && !!model?.count && <span className="previewCount81">API 호출 {model.count}회</span>}
       {design?.note && !trial && (
         <button
           type="button"
@@ -572,7 +572,6 @@ function useMapPosition(box, expand) {
   const explained =
     runUnit?.target &&
     runUnit.completed?.length &&
-    !runUnit.display?.example90 &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const followStatus =
     !runUnit ||
@@ -601,12 +600,12 @@ function useMapPosition(box, expand) {
 // initial width measurement does not rebuild every job and API card.
 
 function MapFrame({ box, toolbar, expand, keptCount, children, tools100, bar100, canvasWidth }) {
-  const { publishedView, p, trial, zoom, fold, wide, panel } = useFlow()
+  const { publishedView, executionUnit, zoom, fold, wide, panel } = useFlow()
   const [measuredWidth] = useSize(canvasWidth === undefined ? box : null)
   const width = canvasWidth ?? measuredWidth
-  const runUnit = publishedView?.unit
+  const runUnit = publishedView?.unit || executionUnit
   const heldJob = () => {
-    if (runUnit?.busy && !publishedView.reader) runUnit.followProgress.current = false
+    if (runUnit?.busy && !publishedView?.reader) runUnit.followProgress.current = false
   }
 
   return (
@@ -628,10 +627,8 @@ function MapFrame({ box, toolbar, expand, keptCount, children, tools100, bar100,
       {toolbar}
       {tools100 || <DesignHint99 />}
       <ReplayExplanation
-        p={p}
         container={box}
         unit={runUnit}
-        trial={trial}
         reader={publishedView?.reader}
         layout={[width, zoom, expand, fold.size, wide, keptCount, panel].join('-')}
       />

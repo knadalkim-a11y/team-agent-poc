@@ -80,7 +80,7 @@
 .edit80 .action80 .problems80:hover {
   background: #ffebcf;
 }
-.edit80 .action80 .simulate80 {
+.edit80 .action80 .runDraft {
   color: var(--blue);
 }
 .edit80 .action80 .save80 {

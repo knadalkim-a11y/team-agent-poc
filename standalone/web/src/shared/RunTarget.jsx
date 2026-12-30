@@ -8,7 +8,7 @@ export function RunTarget({ run, fields, values, trial }) {
       <ScanLine size={16} aria-hidden="true" />
       <span>{item.name}</span>
       <strong title={item.value}>{item.value}</strong>
-      {trial !== undefined && <span className="kind86">{trial ? '시험' : '수행'}</span>}
+      {trial !== undefined && <span className="kind86">{trial ? '초안' : '수행'}</span>}
     </div>
   )
 }

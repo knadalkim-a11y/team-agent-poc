@@ -127,27 +127,16 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     collect.click()
     screenshot(page, "builder81-edit")
     button(page, "2.1 2번 조치 방법 조회 · API 입출력")
-    button(page, "이 API만 연습", ".lookup110")
-    panel = page.locator(".trial81")
-    expect(panel).to_contain_text("앞 API 대신 넣을 값")
-    page.get_by_label("알람 코드", exact=True).fill("E104")
-    button(page, "이 API만 시험", ".trial81")
-    expect(panel.locator(".runStats78")).to_contain_text("모의 호출 1회")
-    expect(panel.locator(".simEvidence")).to_have_count(1)
-    screenshot(page, "builder81-api-mock")
-    button(page, "편집으로 돌아가기", ".trial81")
-    assert not hits
-    button(page, "2.1 2번 조치 방법 조회 · API 입출력")
-    button(page, "이 API만 연습", ".lookup110")
-    page.locator(".draftWalk83 summary").click()
-    button(page, "실제 조회 준비", ".trial81")
-    button(page, "시험 시작")
-    field = page.get_by_label("알람 코드 *")
+    panel = page.locator(".lookup110")
+    expect(panel).not_to_contain_text("시험")
+    panel.get_by_label("보낼 값 출처", exact=True).select_option("manual")
+    field = panel.get_by_label("알람 코드 이번 호출에 입력할 값", exact=True)
     expect(field).to_have_value("")
     field.fill("E104")
-    button(page, "입력 저장")
-    button(page, "연결된 API 실행")
-    expect(page.locator(".c71-result")).to_contain_text("베어링 점검")
+    assert not hits
+    button(page, "API 호출", ".lookup110")
+    expect(panel.locator(".reply110")).to_contain_text("베어링 점검")
+    screenshot(page, "builder81-api-result")
     assert hits == ["/ems/action?code=E104"]
     saved = inspect(page, "workspace?workflow_id=" + key)["workflow"]
     assert len(saved["draft"]["nodes"]["collect"]["api_connections"]) == 2
@@ -219,17 +208,18 @@ def test_review_only_result_in_draft_and_run(app, provider):
     page.get_by_label("1.1 설비 상태 조회 · 진동값 표시").uncheck()
     expect(page.locator('[data-target="review"]')).to_contain_text("1.1 설비 상태 조회")
     expect(page.locator('[data-target="review"]')).to_contain_text("가동 상태 · 설비 ID")
-    page.locator(".toolbar79 .simulate80").click()
-    button(page, "전체 절차 시험", ".trial81")
-    facts = page.locator(".trial81 .results104")
+    button(page, "전체 실행", ".toolbar79")
+    expect(page.locator(".whole89")).to_contain_text("EQ-0007")
+    button(page, "전체 실행", ".whole89")
+    facts = page.locator(".whole89 .results104")
     expect(facts).to_contain_text("설비 ID")
     expect(facts).to_contain_text("가동 상태")
     expect(facts).not_to_contain_text("진동값")
-    button(page, "확인 완료", ".trial81")
-    button(page, "편집으로 돌아가기", ".trial81")
-    assert not hits
-    button(page, "초안 저장", ".toolbar79")
-    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    button(page, "확인 완료", ".whole89")
+    expect(page.locator(".whole89")).to_contain_text("초안 실행 완료")
+    button(page, "편집으로 돌아가기", ".toolbar79")
+    assert hits == ["/ems/state?eqId=EQ-0007"]
+    assert not inspect(page, "graph")["runs"]
     saved = inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["review"]
     assert saved["review_source"] == dict(
         job_id="lookup",
@@ -249,10 +239,10 @@ def test_review_only_result_in_draft_and_run(app, provider):
     expect(page.locator(".liveDetail81 .received86").last).to_contain_text("EQ-0007")
     screenshot(page, "builder81-review")
     end_selected(page, "직접 가동 상태 확인", manual=True)
-    assert hits == ["/ems/state?eqId=EQ-0007"]
+    assert hits == ["/ems/state?eqId=EQ-0007"] * 2
 
 
-def test_one_api_can_load_dependent_choices_before_query(app, provider):
+def test_job_can_load_dependent_choices_before_query(app, provider):
     page, server = app
     base, hits = provider
     definition = incident(page, open_76(page, server, base))
@@ -271,23 +261,19 @@ def test_one_api_can_load_dependent_choices_before_query(app, provider):
         dict(id="eq", name="설비 ID", type="single", options=["EQ-0007"], depends_on=["system"], required=True),
     ]
     edit(page, definition)
-    button(page, "1.1 1번 설비 상태 조회 · API 입출력")
-    button(page, "이 API만 연습", ".lookup110")
-    panel = page.locator(".trial81 .entryForm78")
+    button(page, "1.1 설비 상태 조회 · 이 작업만 실행")
+    panel = page.locator(".editorExecution .unitPanel84")
     expect(panel).to_contain_text("사업장")
     expect(panel).to_contain_text("설비 시스템")
-    expect(panel).not_to_contain_text("별도 작업 메모")
-    page.locator(".draftWalk83 summary").click()
-    button(page, "실제 조회 준비", ".trial81")
-    button(page, "시험 시작")
-    expect(page.get_by_label("별도 작업 메모 *")).to_have_count(0)
-    expect(page.get_by_label("설비 시스템", exact=True)).to_be_disabled()
-    page.get_by_label("사업장 *").fill("S1")
+    panel.get_by_label("사업장", exact=True).fill("S1")
+    panel.get_by_label("별도 작업 메모", exact=True).fill("A")
+    button(page, "작업 실행", ".unitPanel84")
+    assert not hits
     page.get_by_label("설비 시스템 *").select_option(label="EMS")
     page.get_by_label("설비 ID *").select_option(label="EQ-0007")
-    button(page, "입력 저장")
-    button(page, "연결된 API 실행")
-    expect(page.locator(".c71-result")).to_contain_text("EQ-0007")
+    button(page, "입력 확인 후 계속", ".unitPanel84")
+    expect(panel).to_contain_text("초안 실행 완료")
+    expect(panel).to_contain_text("EQ-0007")
     assert hits == ["/ems/state?eqId=EQ-0007"]
 
 

@@ -289,15 +289,13 @@ export function DataInspector({ unit, proc }) {
       unit.inspectData(e, { ...selection, back: link ? view.back : view })
     },
   }
-  const caption = seen?.example90
-    ? '예시 기록'
-    : seen?.history91
-      ? '최근 수행 결과'
-      : seen?.trial
-        ? '시험 결과'
-        : seen
-          ? '수행 결과'
-          : '실행 전'
+  const caption = seen?.history91
+    ? '최근 수행 결과'
+    : seen?.trial
+      ? '초안 실행 결과'
+      : seen
+        ? '수행 결과'
+        : '실행 전'
   const count = list.reduce((n, c) => n + (c.actual?.requests?.length || 0), 0)
   const groups = new Set(list.map((c) => c.jobKey))
   const back = view.back || {}
@@ -339,7 +337,6 @@ export function DataInspector({ unit, proc }) {
       ref={panel}
       aria-label="API 입출력 상세"
       style={unit.panelWidth ? { '--requested91': unit.panelWidth + 'px' } : undefined}
-      data-sample={seen?.example90 || undefined}
       data-mode={mode}
       data-keys={showNames || undefined}
     >
@@ -399,13 +396,7 @@ export function DataInspector({ unit, proc }) {
               type="button"
               className="switch91"
               disabled={unit.busy}
-              title={
-                seen
-                  ? '입출력 설정만 보기'
-                  : unit.historyAction === '예시 보기'
-                    ? '내장 API로 예시를 시험합니다. 실제 수행 기록은 남지 않습니다.'
-                    : '이 게시 판의 최근 전체 수행 결과를 불러옵니다.'
-              }
+              title={seen ? '입출력 설정만 보기' : '이 게시 판의 최근 전체 수행 결과를 불러옵니다.'}
               onClick={(e) => {
                 unit.inspectData(e, link ? back : view)
                 unit.toggleHistory()

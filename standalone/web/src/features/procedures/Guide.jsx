@@ -223,8 +223,8 @@ function Index({ proc, pick, table, selectOpen, activity, setBranch }) {
                         <span className="liveLabel">
                           {activity.get(item.id) === 'trial'
                             ? first
-                              ? '수행 중 · 개인 시험'
-                              : '시험 중'
+                              ? '수행 중 · 초안 실행'
+                              : '초안 실행 중'
                             : '수행 중'}
                         </span>
                       ) : first ? (
@@ -1600,7 +1600,7 @@ export default function Guide() {
               <button
                 className="btn editProcedure"
                 disabled={activityInProgress}
-                title="절차 편집 및 시험"
+                title="절차 편집"
                 onPointerDown={prepareStudio}
                 onClick={() => {
                   const chosen = recalledJob(proc, job)
@@ -1627,7 +1627,7 @@ export default function Guide() {
               }}
             >
               <Play size={15} />
-              {currentActivity === 'trial' ? '시험 중' : activityInProgress ? '수행 중' : startLabel}
+              {currentActivity === 'trial' ? '초안 실행 중' : activityInProgress ? '수행 중' : startLabel}
             </button>
           </div>
         )}

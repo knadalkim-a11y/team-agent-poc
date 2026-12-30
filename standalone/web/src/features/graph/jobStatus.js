@@ -4,7 +4,7 @@ import { graphChecks } from '../../domain/graph/actions.js'
 export function jobState(trial, id) {
   if (!trial) return '대기'
   if (trial.scope && !trial.scope.has(id)) return '범위 밖'
-  if (trial.status === 'ready') return '시험 준비'
+  if (trial.status === 'ready') return '입력 확인'
   if (trial.skipped?.has(id)) return '건너뜀'
   if (trial.other?.has(id)) return '다른 경로'
   const result = trial.jobs?.[id]

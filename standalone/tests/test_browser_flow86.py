@@ -57,7 +57,7 @@ def test_single_request_history_can_expand_and_collapse_six_rows(app):
     page.locator(".library .jump").filter(has_text=spec["name"]).click()
     page.locator('.apiRun84[data-api84="equipment"]').click()
     page.get_by_label("생산 라인", exact=True).select_option("A")
-    button(page, "실제 수행", UNIT)
+    button(page, "API 호출", UNIT)
     button(page, "실행 기록", UNIT)
     rows = page.get_by_role("region", name="조회 결과 6건").locator("tbody tr")
     expect(rows).to_have_count(5)
@@ -72,19 +72,16 @@ def test_independent_job_and_one_api_history(app):
     screenshot(page, "flow86-home")
     button(page, "2.2 알람 원인 확인 · 작업 실행")
     a = panel(page)
-    expect(a.get_by_role("button", name="실제 수행")).to_be_in_viewport()
-    expect(a.get_by_role("button", name="시험 실행")).to_be_in_viewport()
+    expect(a.get_by_role("button", name="작업 실행")).to_be_in_viewport()
+    expect(a.get_by_role("button", name="시험 실행")).to_have_count(0)
     page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
     screenshot(page, "flow86-job")
-    button(page, "시험 실행", UNIT)
-    expect(a).to_contain_text("시험 완료")
+    assert not inspect(page, "graph")["runs"]
+    button(page, "작업 실행", UNIT)
+    expect(a).to_contain_text("수행 완료")
     expect(a).to_contain_text("API 호출 2회")
     expect(a).to_contain_text("E104")
     expect(a).to_contain_text("다음 작업은 실행하지 않음")
-    assert not inspect(page, "graph")["runs"]
-    screenshot(page, "flow86-job-trial")
-    button(page, "실제 수행", UNIT)
-    expect(a).to_contain_text("수행 완료")
     expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
     expect(a).to_contain_text("센서 연결 확인")
     (job,) = inspect(page, "graph")["runs"]
@@ -92,7 +89,7 @@ def test_independent_job_and_one_api_history(app):
     page.locator('.apiRun84[data-api84="guide"]').click()
     expect(a).to_have_attribute("data-scope84", "api")
     page.get_by_label("알람 코드", exact=True).fill("E888")
-    button(page, "실제 수행", UNIT)
+    button(page, "API 호출", UNIT)
     expect(a).to_contain_text("설비 점검 이력 확인")
     expect(a).to_contain_text("API 호출 1회")
     button(page, "실행 기록", UNIT)
@@ -112,7 +109,7 @@ def test_stage_review_hold_resume_uses_one_target(app):
     button(page, "2단계 실행 · 상태별 대응", ".publishedPaths")
     a = panel(page)
     page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
-    button(page, "실제 수행", UNIT)
+    button(page, "단계 실행", UNIT)
     act = a.get_by_role("button", name="판정 기록")
     expect(act).to_be_disabled()
     expect(act).to_be_in_viewport()
@@ -198,9 +195,9 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
     expect(a).to_contain_text("센서 연결 확인")
     expect(a.get_by_role("button", name="API 호출", exact=True)).to_have_count(1)
     screenshot(page, "flow86-linked")
-    mode = page.get_by_label("시험값 출처", exact=True)
+    mode = page.get_by_label("보낼 값 출처", exact=True)
     mode.select_option("manual")
-    page.get_by_label("알람 코드 단독 시험값", exact=True).fill("E888")
+    page.get_by_label("알람 코드 이번 호출에 입력할 값", exact=True).fill("E888")
     button(page, "API 호출", ".inspector79")
     expect(a).to_contain_text("설비 점검 이력 확인")
     mode.select_option("linked")
@@ -241,10 +238,8 @@ def test_new_procedure_api_and_publication_from_blank(app):
     entry = page.locator(UNIT).get_by_label("설비 ID", exact=True)
     expect(entry).to_have_value("")
     entry.fill("EQ-0007")
-    button(page, "시험 실행", UNIT)
-    expect(page.locator(UNIT)).to_contain_text("시험 완료")
     assert not inspect(page, "graph")["runs"]
-    button(page, "실제 수행", UNIT)
+    button(page, "API 호출", UNIT)
     expect(page.locator(UNIT)).to_contain_text("수행 완료")
     (run,) = inspect(page, "graph")["runs"]
     assert run["unit84"]["kind"] == "api"
@@ -357,6 +352,48 @@ def test_dependency_api_confirmations_keep_one_job_verdict(app):
     page.locator(".attempts").first.wait_for()
 
 
+def test_custom_judgments_stay_editable_and_keep_the_original_private_runner(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    page.locator(".library .jump").first.wait_for()
+    spec = _shift()
+    nodes = spec["nodes"]
+    spec["name"] = nodes["root"]["name"] = "현장 인수 판정"
+    nodes["root"]["children"] = ["initial"]
+    spec["nodes"] = {k: nodes[k] for k in ("root", "initial")}
+    spec["nodes"]["lookup"] = {
+        "id": "lookup",
+        "type": "j",
+        "parent": "initial",
+        "name": "담당자 판정",
+        "children": [],
+        "deps": [],
+        "mode": "human",
+        "result_block": "human_confirm",
+        "inputs": [],
+        "instructions": "확인 후 판정하세요.",
+        "judgments": [{"id": "accepted", "label": "인수 승인", "status": "completed"}],
+        "completion": {"rule": "인수 확인"},
+    }
+    key = publish_definition(page, spec)
+    page.goto(server.origin + "/procedures?id=" + key)
+    expect(page.locator(".bookTitle")).to_have_text(spec["name"])
+    button(page, "편집", ".bar")
+    expect(page.locator(".toolbar79")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("이 작업만 실행|이 단계만 실행"))).to_have_count(0)
+    button(page, "전체 실행", ".toolbar79")
+    button(page, "초안 실행")
+    button(page, "인수 승인", ".aChoices")
+    button(page, "판정 기록")
+    expect(page.locator("main")).to_contain_text("필수 작업을 모두 마쳤습니다.")
+    expect(page.locator("main")).to_contain_text("초안 실행 완료")
+    assert not inspect(page, "graph")["runs"]
+    assert (
+        inspect(page, "workspace?workflow_id=" + key)["workflow"]["draft"]["nodes"]["lookup"]["judgments"]
+        == spec["nodes"]["lookup"]["judgments"]
+    )
+
+
 def test_static_native_choices_and_human_confirmation_in_scoped_execution(app):
     page, server = app
     login(page, ADMIN, server.password)
@@ -388,12 +425,8 @@ def test_static_native_choices_and_human_confirmation_in_scoped_execution(app):
     a = panel(page)
     choice = a.get_by_role("combobox", name="근무조")
     choice.select_option("night")
-    button(page, "시험 실행", UNIT)
+    button(page, "작업 실행", UNIT)
     expect(a).not_to_contain_text("이전 확인 항목")
-    button(page, "확인 완료", UNIT)
-    expect(a).to_contain_text("시험 완료")
-    assert not inspect(page, "graph")["runs"]
-    button(page, "실제 수행", UNIT)
     button(page, "확인 완료", UNIT)
     expect(a).to_contain_text("수행 완료")
     (row,) = inspect(page, "graph")["runs"]

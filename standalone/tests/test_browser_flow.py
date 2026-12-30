@@ -120,34 +120,21 @@ def test_job_scope_in_browser(app, provider):
     screenshot(page, "flow-branch")
     page.locator('[data-job="2.1"] .job81').click()
     screenshot(page, "flow-job")
-    expect(page.locator(".runRoot78")).to_contain_text("앞 작업 대신 넣을 값")
-    page.get_by_label("설비 ID", exact=True).fill("EQ-0007")
-    page.get_by_label("알람 코드 모의 결과 1행").fill("E104")
-    button(page, "이 작업만 시험", ".trial81")
-    expect(page.locator(".runRoot78")).to_contain_text("E104")
+    panel = page.locator(".editorExecution .unitPanel84")
+    expect(panel).to_contain_text("직접 입력")
+    field = panel.get_by_label("설비 ID", exact=True)
+    expect(field).to_have_value("")
+    field.fill("EQ-101")
+    expect(panel).not_to_contain_text("E104")
+    assert not hits
+    button(page, "작업 실행", ".unitPanel84")
+    expect(panel).to_contain_text("E104")
+    expect(panel).to_contain_text("다음 작업은 실행하지 않음")
     screenshot(page, "flow-job-result")
-    assert not hits
-    button(page, "편집으로 돌아가기", ".trial81")
-    button(page, "시험 기록")
-    expect(page.locator(".replace83")).to_contain_text("결과 전달 0개")
-    expect(page.locator(".replace83")).not_to_contain_text("E104")
-    expect(page.locator(".replace83")).not_to_contain_text("EQ-0007")
-    screenshot(page, "flow-history")
-    button(page, "닫기", ".replace83")
-    page.locator('[data-job="2.1"] .job81').click()
-    page.locator(".draftWalk83 summary").click()
-    button(page, "실제 조회 준비", ".trial81")
-    button(page, "시험 시작")
-    expect(page.get_by_label("설비 ID *")).to_have_value("")
-    screenshot(page, "flow-live")
-    assert not hits
-    page.get_by_label("설비 ID *").fill("EQ-101")
-    button(page, "입력 저장")
-    button(page, "연결된 API 실행")
-    expect(page.locator(".livePath78")).to_contain_text("조치 방법 조회 실행 안 함")
-    expect(page.locator("body")).to_contain_text("E104")
-    screenshot(page, "flow-live-result")
+    button(page, "편집으로 돌아가기", ".toolbar79")
+    expect(page.locator(".toolbar79")).not_to_contain_text("시험")
     assert hits == ["/ems/alarm?eqId=EQ-101"]
+    assert not inspect(page, "graph")["runs"]
 
 
 def test_editor_and_confirmation(app, provider):
@@ -194,15 +181,14 @@ def test_editor_and_confirmation(app, provider):
     button(page, "패널 닫기")
     page.locator('[data-job="1.1"] .job81').click()
     screenshot(page, "flow-mobile-job")
-    page.get_by_label("시험 범위", exact=True).select_option("all")
-    page.locator('.trial81 select[aria-label$="모의 응답"]').first.select_option("fail")
-    button(page, "전체 절차 시험", ".trial81")
-    screenshot(page, "flow-mobile-failure")
-    page.locator(".trial81").get_by_label("확인 메모", exact=True).fill("현장 직접 확인")
-    button(page, "확인 완료", ".trial81")
-    expect(page.locator(".runRoot78")).to_contain_text("호출 실패")
-    button(page, "편집으로 돌아가기", ".trial81")
-    assert not hits
+    expect(page.locator(".editorExecution .unitPanel84")).to_be_visible()
+    button(page, "작업 실행", ".unitPanel84")
+    expect(page.locator(".unitPanel84")).to_contain_text("초안 실행 완료")
+    expect(page.locator(".unitPanel84")).to_contain_text("이상")
+    screenshot(page, "flow-mobile-response")
+    button(page, "편집으로", ".unitPanel84")
+    assert hits == ["/ems/state?eqId=EQ-0007"]
+    assert not inspect(page, "graph")["runs"]
 
 
 def start_live(page, server, definition):
@@ -320,10 +306,10 @@ def test_file_service_in_browser(app, provider):
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("접수 문서 확인")
-    # The isolated read uses a new, private trial. No automatic file
+    # A single API call has its own receipt. No automatic file
     # transfer on selecting, uploading or starting the workflow afterwards.
     page.locator(".apiRun84").first.click()
-    button(page, "시험 실행", ".unitPanel84")
+    button(page, "API 호출", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("파일 첨부 대기")
     # Encrypt a synthetic sheet with the browser's standard library. The
     # application and the receiving test API never get a decryption key.
@@ -350,13 +336,14 @@ def test_file_service_in_browser(app, provider):
     assert not hits
     screenshot(page, "encrypted-file-confirm")
     button(page, "원본 파일 전송", ".unitPanel84")
-    expect(page.locator(".unitPanel84")).to_contain_text("시험 완료")
+    expect(page.locator(".unitPanel84")).to_contain_text("수행 완료")
     ((path, content_type, body),) = hits
     assert path == "/ems/analyze"
     parts = BytesParser(policy=policy.default).parsebytes(f"Content-Type: {content_type}\r\n\r\n".encode() + body)
     (received,) = parts.iter_parts()
     assert received.get_filename() == "보호문서.xlsx" and received.get_payload(decode=True) == opaque
-    assert not inspect(page, "graph")["runs"]
+    (run,) = inspect(page, "graph")["runs"]
+    assert run["unit84"]["kind"] == "api" and run["status"] == "completed"
     hits.clear()
     button(page, "실행 패널 닫기")
     manual_session(page)
@@ -545,23 +532,27 @@ def test_gsop_from_empty_editor(app, provider):
     screenshot(page, "flow-evidence")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
-    page.locator(".toolbar79 .simulate80").click()
-    page.locator(".trial81 .fileField78 input").filter(visible=False).first.set_input_files(
+    button(page, "전체 실행", ".toolbar79")
+    preview = page.locator(".editorExecution .whole89")
+    preview.locator(".fileField78 input[type=file]").first.set_input_files(
         {"name": "목록.csv", "mimeType": "text/csv", "buffer": "설비 ID\nEQ-0007\nEQ-0007\nEQ-0001".encode()}
     )
     button(page, "3행 사용")
-    if not page.locator(".moreMocks78[open]").count():
-        page.locator(".trial81 .moreMocks78 summary").first.click()
-    page.locator('.trial81 .fileField78 input[accept*="log"]').set_input_files(
+    assert not hits
+    button(page, "전체 실행", ".whole89")
+    expect(preview).to_contain_text("점검 기록")
+    preview.locator(".fileField78 input[type=file]").last.set_input_files(
         {"name": "점검.log", "mimeType": "text/plain", "buffer": b"manual proof"}
     )
-    expect(page.locator(".trial81 .trialInputs78")).to_contain_text("점검.log")
-    button(page, "전체 절차 시험", ".trial81")
-    expect(page.locator(".runRoot78")).to_contain_text("확인 대기")
-    button(page, "확인 완료", ".trial81")
-    expect(page.locator(".runRoot78")).to_contain_text("모의 호출 2회")
-    assert not hits
-    button(page, "편집으로 돌아가기", ".trial81")
+    button(page, "회차에 첨부", ".whole89")
+    expect(preview).to_contain_text("점검.log")
+    button(page, "첨부 확인", ".whole89")
+    button(page, "확인 완료", ".whole89")
+    expect(preview).to_contain_text("초안 실행 완료")
+    assert hits == ["/ems/state?eqId=EQ-0007", "/ems/state?eqId=EQ-0001"]
+    assert not inspect(page, "graph")["runs"]
+    hits.clear()
+    button(page, "편집으로 돌아가기", ".toolbar79")
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("설비별 보전 요청")
@@ -620,17 +611,24 @@ def test_stage_only_and_failure_path_in_published_reader(app, provider):
     op.update(url="/unavailable", source_path="/unavailable")
     first["version"] = submit_fixture(page, "api_save", op["revision"], api=op)["api"]["version"]
     key = edit(page, definition)
-    page.locator('[data-job="2.1"] .job81').click()
-    page.get_by_label("시험 범위", exact=True).select_option("stage")
-    page.get_by_label("설비 ID", exact=True).fill("EQ-0007")
-    page.get_by_label("알람 코드 모의 결과 1행").fill("E104")
-    button(page, "이 단계만 시험", ".trial81")
-    expect(page.locator(".runStats78")).to_contain_text("작업 2개 · 모의 호출 2회")
-    expect(page.locator(".timeline78")).not_to_contain_text("설비 상태 조회")
-    expect(page.locator(".timeline78")).to_contain_text("조치 방법 조회")
+    page.locator(".stage81").nth(1).click()
+    panel = page.locator(".editorExecution .unitPanel84")
+    panel.get_by_label("설비 ID", exact=True).fill("EQ-0007")
+    button(page, "단계 실행", ".unitPanel84")
+    expect(panel).to_contain_text("초안 실행 완료")
+    expect(panel).to_contain_text("API 호출 2회")
+    expect(panel).to_contain_text("베어링 점검")
     screenshot(page, "flow-stage")
-    button(page, "편집으로 돌아가기", ".trial81")
-    assert not hits
+    button(page, "편집으로 돌아가기", ".toolbar79")
+    assert hits == ["/ems/alarm?eqId=EQ-0007", "/ems/action?code=E104"]
+    hits.clear()
+    button(page, "전체 실행", ".toolbar79")
+    button(page, "전체 실행", ".whole89")
+    expect(page.locator(".whole89")).to_contain_text("담당자 확인 대기")
+    expect(page.locator(".whole89")).to_contain_text("호출 실패")
+    assert hits == ["/ems/unavailable?eqId=EQ-0007"]
+    hits.clear()
+    assert not inspect(page, "graph")["runs"]
     path = server.origin + f"/procedures?id={key}&v=1"
     page.goto(path)
     procedure_action(page, "GSOP 읽기")

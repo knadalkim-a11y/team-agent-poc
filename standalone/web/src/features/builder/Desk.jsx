@@ -1,6 +1,11 @@
 import { reviewSources, keysOf, addReviewValue } from '../../domain/reviewRefs.js'
-import { useCriteria } from '../simulation/useCriteria.js'
-import { useEffect, useMemo, useState, useRef } from 'react'
+import { useGraphRun, RunPanel } from '../execution/RunControls.jsx'
+import { ProcedureRunPanel } from '../execution/WholePanel.jsx'
+import { traceRun } from '../execution/RunMap.jsx'
+import { DataInspector } from '../../shared/dataflow/Inspector.jsx'
+import { withEntrances } from '../../domain/execution/scope.js'
+import { canStartAt } from '../../domain/graph/actions.js'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import Board from '../graph/Board.jsx'
 import { Panel } from './TaskPanel.jsx'
@@ -13,10 +18,7 @@ import { issuesFor, updateConnections } from '../../domain/graph/editConnections
 import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
 import { Surface, Btn, IconBtn } from '../../shared/Controls.jsx'
 import { Rules } from './Rules.jsx'
-import Simulation from '../simulation/Simulation.jsx'
-import { seedTrial } from '../../domain/simulation/criteria.js'
-import { Trial, TrialHistory } from '../simulation/Trial.jsx'
-import { canRoute, project, validatePolicy } from '../../domain/graph/routing.js'
+import { canRoute, canExecuteInline, project, validatePolicy } from '../../domain/graph/routing.js'
 import './paths.css'
 import { Lookup, ApiPicker } from './Lookup.jsx'
 import { EditWanted } from './Start.jsx'
@@ -110,107 +112,111 @@ export default function Desk({
   startPicker,
   initialLink,
   initialPane,
-  savedCheck96,
-  trialPick96,
+  execution,
   systems,
   sandbox = false,
   endGroup,
 }) {
   const [signal, bump] = useState(0)
-  const [viewNode, inspect] = useState(null)
-  const [trace, setTrace] = useState(null)
   const [view, switchTo] = useState(startPicker ? 'picker' : 'task')
   const [forward, setForward] = useState(null)
   const [draft, edit] = useState(null)
   const [cid, focus] = useState(typeof initialLink === 'string' ? initialLink : '')
+  const [lastExecution, retain] = useState(null)
   const [records, remember] = useState(new Map())
   const model = useMemo(() => plan(flow.jobs, ops, records), [flow, ops, records])
-  const p = useMemo(() => project(flow, ops), [flow, ops])
+  // Actual editor responses are display-only here. Never pass a run's file
+  // reference or a manually substituted scoped result to another API.
+  const recent = lastExecution?.definition === def ? lastExecution.responses : model.results
+  const p = useMemo(() => withEntrances(project(flow, ops)), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
+  const inlineRun = supported && canExecuteInline(def, flow.jobs)
   const [ruleFocus, focusRule] = useState({ seq: 0 })
-  const inputTrial105 = useRef(new Map())
   const [pane, choosePane] = useState(
     initialLink ? 'api' : ['trial83', 'sim95'].includes(initialPane) ? 'main' : initialPane || 'main',
   )
-  const [simulation, simulate] = useState(
-    initialPane === 'sim95' && supported
-      ? {
-          kind: 'check95',
-          key: p.steps[0].key,
-          id: savedCheck96,
-          notice: savedCheck96 ? '검증 기준을 저장했습니다.' : '',
-        }
-      : initialPane === 'trial83'
-        ? trialPick96 &&
-          p.byId.has(trialPick96.key) &&
-          (trialPick96.kind !== 'api' ||
-            p.byId.get(trialPick96.key).calls.some((c) => c.l.id === trialPick96.connectionId))
-          ? { kind: trialPick96.kind, key: trialPick96.key, connectionId: trialPick96.connectionId }
-          : { kind: 'all', key: p.steps[0]?.key }
-        : null,
+  const [editorId] = useState(() => newId('editor'))
+  const proc = useMemo(
+    () => ({
+      id: editorId,
+      version: 0,
+      system_id: def.system_id,
+      name: def.name,
+      graph_execution: inlineRun,
+      byId: new Map(p.steps.map((s) => [s.key, s.node])),
+    }),
+    [editorId, def, p, inlineRun],
   )
-  const [history, showHistory] = useState(false)
+  const unit = useGraphRun({
+    proc,
+    base: {
+      proc,
+      p,
+      ops,
+      definition: def,
+      supported,
+      canStart: !sandbox && canStartAt(execution?.access, def.system_id),
+      factories: (execution?.factories || []).filter((x) =>
+        canStartAt(execution.access, def.system_id, x.id),
+      ),
+      people: execution?.people || [],
+      saveDraft: async () => {
+        retain(null)
+        remember(new Map())
+        return save()
+      },
+    },
+    pick: (n) => n && pick(n.id),
+    resetFocus: expose,
+  })
   useEffect(() => {
-    if (reviewing || history) expose()
-  }, [!!reviewing, history])
-  const [localId] = useState(() => newId('trial'))
-  const recordKey = saved?.id || localId
-  const checks = useCriteria(bridge, saved, ops, supported && !sandbox)
-  const criterionCount = checks.cases.length
-  function openCriteria(notice = '', id = '') {
-    inspect(null)
-    setTrace(null)
-    simulate({ kind: 'check95', key: p.steps[0]?.key, notice, id })
-    expose()
-  }
-  function trialFromCriterion(spec, assumed) {
-    const seed = spec && seedTrial(p, spec, assumed)
-    inspect(null)
-    setTrace(null)
-    simulate({
-      ...seed?.pick,
-      kind: seed?.pick.kind || 'all',
-      key: seed?.pick.key || p.steps[0]?.key,
-      add96: !seed,
-      seed96: seed,
-      return96: true,
-    })
-    expose()
-  }
-  async function saveCriterion(spec) {
-    const w = await save()
-    if (!w?.id) throw Error('초안을 저장할 수 없습니다.')
-    request.setNotice('')
-    try {
-      await checks.persist(spec, { workflow: w })
-    } catch (e) {
-      throw Error('초안은 저장됐습니다. 기준은 저장하지 못했습니다. ' + e.message)
-    }
-    openCriteria('검증 기준을 저장했습니다.', spec.id)
-  }
-  function retain(item) {
-    bridge.memory.trials = [{ ...item, key: recordKey }, ...(bridge.memory.trials || [])].slice(0, 20)
-  }
-  function startScope(kind, key, scenario = '', connectionId, preview105) {
-    if (kind === 'all' && diagnostics.length) {
-      request.setError('전체 시험 전에 확인해 주세요. ' + diagnostics[0].message)
+    if (reviewing) expose()
+  }, [!!reviewing])
+  useEffect(() => {
+    if (unit.issue) request.setError(unit.issue)
+  }, [unit.issue])
+  const running = !!unit.target
+  const run = unit.display?.run
+  const trace = useMemo(
+    () =>
+      !running
+        ? null
+        : run
+          ? traceRun(run, flow, p)
+          : { status: 'ready', jobs: {}, answers: {}, summary: '입력 확인' },
+    [running, run, flow, p],
+  )
+  function startScope(kind, key, connectionId) {
+    if (unit.busy || sandbox) return
+    if (!inlineRun) {
+      if (kind === 'all') guard(() => request.run(() => trial()))
       return
     }
-    if (!supported) {
-      if (!sandbox) request.run(() => trial())
+    if (errors.length || (kind === 'all' && diagnostics.length)) {
+      request.setError('실행 전에 확인해 주세요. ' + (errors[0] || diagnostics[0]).message)
+      expose()
       return
     }
     guard(() => {
-      inspect(null)
-      setTrace(null)
-      simulate({ kind, key, scenario, connectionId, preview105 })
-      expose()
+      request.setError('')
+      request.setNotice('')
+      unit.open(kind === 'all' ? { kind, key: p.steps[0].key } : { kind, key, connectionId })
     })
   }
-  function closeTrial() {
-    simulate(null)
-    setTrace(null)
-    inspect(null)
+  function closeRun() {
+    if (unit.busy) return
+    if (unit.calls.length) {
+      const responses = new Map()
+      for (const call of unit.calls) {
+        if (call.status === 'succeeded') responses.set(makeKey(call.key, call.id), call)
+      }
+      retain({ definition: def, responses })
+    }
+    unit.close()
+    focus('')
+    choosePane('main')
+    switchTo('task')
+    expose()
   }
   const ask = useConfirmation()
   const stage = flow.stages.find((x) => x.node.id === selected)
@@ -254,6 +260,7 @@ export default function Desk({
         }
     }
   function record(key, data) {
+    retain(null)
     remember((prev) => {
       const next = new Map(prev)
       if (data) next.set(key, data)
@@ -284,8 +291,10 @@ export default function Desk({
     fn()
   }
   function select(id, linkId = '', page = 'main', ruleIndex) {
-    if (simulation) {
-      inspect({ key: id, linkId })
+    if (running) {
+      if (linkId || p.byId.get(id)?.calls.length) {
+        unit.inspectData(null, { job: id, ...(linkId ? { id: makeKey(id, linkId) } : {}) })
+      } else unit.returnToRun()
       return
     }
     focusRule((old) => ({ seq: old.seq + 1, index: ruleIndex }))
@@ -385,29 +394,12 @@ export default function Desk({
       if (!list.length) delete n.local_result
     })
   }
-  function apply(result, confirmAtJob, trial105) {
+  function apply(result, confirmAtJob) {
     const next = links.some((l) => l.id === link.id)
       ? links.map((l) => (l.id === link.id ? link : l))
       : [...links, link]
     updateList(next, confirmAtJob)
     const key = makeKey(node.id, link.id)
-    if (trial105 && op.http101) {
-      const trial = Object.fromEntries(
-        op.inputs
-          .filter(
-            (f) =>
-              f.in !== 'file' &&
-              !f.sensitive &&
-              !f.secret &&
-              link.inputs[f.name]?.input &&
-              trial105[f.name] !== undefined &&
-              trial105[f.name] !== '' &&
-              typeof trial105[f.name] !== 'object',
-          )
-          .map((f) => [f.name, trial105[f.name]]),
-      )
-      inputTrial105.current.set(key, { trial, id: op.id, version: op.version })
-    }
     record(key, result)
     focus(link.id)
     edit(null)
@@ -535,41 +527,39 @@ export default function Desk({
   const openRegistration = register ? () => guard(register) : undefined
   const pending = request.pending
   const blocked = pending || !!draft || !!errors.length
-  const feedback = (request.error ||
-    pending ||
-    request.notice ||
-    (errors.length > 0 && p.steps.length > 0 && simulation?.kind !== 'check95')) && (
-    <div className="live-feedback">
-      {request.error || pending || request.notice ? (
-        <Message state={request} />
-      ) : (
-        <button
-          className="amber"
-          onClick={() =>
-            errors[0].id &&
-            guard(() => {
-              select(errors[0].id)
-              expose()
-            })
-          }
-        >
-          <AlertCircle size={15} />
-          {errors[0].message}
-        </button>
-      )}
-      {!pending && (request.error || request.notice) && (
-        <IconBtn
-          small
-          icon={X}
-          label="안내 닫기"
-          onClick={() => {
-            request.setError('')
-            request.setNotice('')
-          }}
-        />
-      )}
-    </div>
-  )
+  const feedback = !running &&
+    (request.error || pending || request.notice || (errors.length > 0 && p.steps.length > 0)) && (
+      <div className="live-feedback">
+        {request.error || pending || request.notice ? (
+          <Message state={request} />
+        ) : (
+          <button
+            className="amber"
+            onClick={() =>
+              errors[0].id &&
+              guard(() => {
+                select(errors[0].id)
+                expose()
+              })
+            }
+          >
+            <AlertCircle size={15} />
+            {errors[0].message}
+          </button>
+        )}
+        {!pending && (request.error || request.notice) && (
+          <IconBtn
+            small
+            icon={X}
+            label="안내 닫기"
+            onClick={() => {
+              request.setError('')
+              request.setNotice('')
+            }}
+          />
+        )}
+      </div>
+    )
   const commit = (fn) => request.run(fn)
   const page = !step
     ? 'main'
@@ -645,17 +635,10 @@ export default function Desk({
       )}
     </div>
   ) : null
-  const trialView =
-    simulation && (trace || { status: 'ready', jobs: {}, answers: {}, summary: '시험 준비' })
-  const trialJob = trialView?.active
-  const trialApi = trace?.onlyApi
-    ? JSON.parse(trace.onlyApi)[1]
-    : viewNode && viewNode.key === trialJob
-      ? viewNode.linkId
-      : ''
   const cancelOrBack = () => {
-    if (simulation) {
-      closeTrial()
+    if (running) {
+      if (unit.io) unit.hideInspection()
+      else closeRun()
       return true
     }
     if (page !== 'main') {
@@ -665,20 +648,14 @@ export default function Desk({
     return false
   }
   return (
-    <Surface
-      title="업무 절차"
-      back={back}
-      register={simulation ? null : openRegistration}
-      history={supported && !simulation ? () => guard(() => showHistory(true)) : null}
-    >
+    <Surface title="업무 절차" back={back} register={running ? null : openRegistration}>
       <Board
         onList100={onList100}
         memoryKey={memoryKey}
-        criterionCount={criterionCount}
-        checkingCriterion={simulation?.kind === 'check95'}
-        openRegistrationPanel={simulation ? null : openRegistration}
-        openTrialHistory={supported && !simulation ? () => guard(() => showHistory(true)) : null}
-        readingView={!!(reviewing || history)}
+        executionUnit={running ? unit : null}
+        recent={recent}
+        openRegistrationPanel={running ? null : openRegistration}
+        readingView={!!reviewing}
         fromHistoryView={fromHistory}
         {...{
           p,
@@ -689,13 +666,14 @@ export default function Desk({
           ops,
           systems,
           supported,
+          inlineRun,
           saved,
           dirty,
           sandbox,
           blocked,
           request,
           startScope,
-          closeTrial,
+          closeRun,
           signal,
           page,
           change,
@@ -721,9 +699,9 @@ export default function Desk({
         canCopy={supported}
         locked={pending || !!draft}
         warnLocked={() => request.setError('API 설정을 먼저 적용하거나 취소하세요.')}
-        trial={trialView}
-        selected={trialJob || selected}
-        linkId={trialView ? trialApi : draft ? '' : link?.id}
+        trial={trace}
+        selected={unit.ioJob || unit.activeKey || selected}
+        linkId={running ? unit.motion?.call.id : draft ? '' : link?.id}
         choose={select}
         advanced={advancedMode}
         addJob={addTask}
@@ -733,63 +711,15 @@ export default function Desk({
         escape={cancelOrBack}
       >
         {reviewing ||
-          (history ? (
-            <TrialHistory
-              items={(bridge.memory.trials || []).filter((row) => row.key === recordKey)}
-              close={() => showHistory(false)}
-              start={() => {
-                showHistory(false)
-                startScope('all', step?.node.id || p.steps[0].key)
-              }}
-            />
-          ) : simulation?.kind === 'check95' ? (
-            <Simulation
-              {...{ p, saved, checks, change, inspect, undo, past, dirty }}
-              initial={simulation}
-              selected={viewNode}
-              onTrace={setTrace}
-              close={closeTrial}
-              advanced={trialFromCriterion}
-              edit={(key, linkId) => {
-                closeTrial()
-                pick(key)
-                focus(linkId || '')
-                choosePane(
-                  linkId ? 'api' : p.byId.get(key)?.node.route?.mode === 'branch' ? 'route' : 'main',
-                )
-                switchTo('task')
-                expose()
-              }}
-            />
-          ) : simulation ? (
-            <Trial
-              p={p}
-              remember={retain}
-              prior={model.results}
-              inputTrial105={inputTrial105.current}
-              reviewTrial={() => {
-                closeTrial()
-                commit(review)
-              }}
-              initial={simulation}
-              backToCriteria={() => openCriteria()}
-              criteriaDirty={dirty || !saved}
-              criterionSource={
-                saved?.published_version && !dirty && !saved?.unpublished_changes
-                  ? '게시 ' + saved.published_version + '판'
-                  : '초안'
-              }
-              saveCriterion={!sandbox ? saveCriterion : null}
-              close={closeTrial}
-              real={(scope) => {
-                closeTrial()
-                commit(() => trial(scope))
-              }}
-              errors={errors}
-              sandbox={sandbox}
-              selected={viewNode}
-              onTrace={setTrace}
-            />
+          (running ? (
+            <div className="editorExecution inspector79" data-inspecting={unit.io ? 'yes' : undefined}>
+              {unit.io && <DataInspector unit={unit} proc={proc} />}
+              {unit.target.kind === 'all' ? (
+                <ProcedureRunPanel key={unit.revision} proc={proc} unit={{ ...unit, close: closeRun }} />
+              ) : (
+                <RunPanel key={unit.revision} proc={proc} unit={{ ...unit, close: closeRun }} />
+              )}
+            </div>
           ) : (
             <Panel extra={extra}>
               {view === 'picker' && step ? (
@@ -851,8 +781,10 @@ export default function Desk({
                       openPicker,
                     }}
                     apiTest={!!register && !sandbox}
-                    rehearse={
-                      supported && !draft ? () => startScope('api', node.id, '', link.id) : undefined
+                    runApi={
+                      inlineRun && !draft && !sandbox && !register
+                        ? () => startScope('api', node.id, link.id)
+                        : undefined
                     }
                     trialSeed={trialSeed}
                     patch={patch}

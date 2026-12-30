@@ -15,7 +15,7 @@ from .authoring import WorkflowError, _fail, _now, _revision, _value
 from .definition import _dump, _id, _is_try
 from .validation import _factory_condition_results, definition_check, human_check_items, settings_errors
 
-TRY_NOT_SUPPORTED = "시험에서는 할 수 없어요."
+TRY_NOT_SUPPORTED = "게시한 절차에서 수행하세요."
 
 
 def start(service, db, actor, groups, body, now):

@@ -256,7 +256,6 @@ function Editor({
     <Modal title={'업무 설정 · ' + location} close={cancel}>
       <div className="aStack">
         <p className="aHint">
-          {trial && <strong>시험 중에도 실제 설정이 변경됩니다. </strong>}
           {factory
             ? '이 공장의 회차에만 적용합니다. 공통값을 사용하는 항목은 수정한 경우에만 따로 저장합니다.'
             : '이 절차의 여러 회차에 함께 적용합니다. 공장별로 따로 지정한 값은 유지됩니다.'}
@@ -330,6 +329,7 @@ export function JobSettings(props) {
     : '절차 공통'
   const enabled =
     editable &&
+    !props.trial &&
     job.can_manage_settings &&
     !offline &&
     fields.some((f) => f.scope === 'workflow' || run.factory_id)

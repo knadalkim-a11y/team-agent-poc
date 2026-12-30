@@ -71,11 +71,16 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     expect(page.locator(".board79")).to_contain_text("가동 상태 = 이상")
     screenshot(page, "flow105-live-created")
     button(page, "경로 미리보기", ".board79")
-    label(page, "01 API 결과").select_option(label="조회 성공")
-    label(page, "01 가동 상태").fill("이상")
-    panel = page.locator(".inspector79")
-    button(page, "시험 실행", ".inspector79")
-    button(page, "전체 절차 시험", ".inspector79")
+    path = page.locator(".trail98 select").first
+    path.select_option("other")
+    expect(page.locator(".trail98")).to_contain_text("출하 가능 기록")
+    assert hits == ["/ems/state?eqId=EQ-0007"]
+    button(page, "전체 실행", ".toolbar79")
+    panel = page.locator(".editorExecution .whole89")
+    field = panel.get_by_label("장비 번호", exact=True)
+    expect(field).to_have_value("")
+    field.fill("EQ-0007")
+    button(page, "전체 실행", ".whole89")
     expect(panel.locator(".results104")).to_contain_text("이상")
     # At this size the full four-card fork fits. Do not pan away from the
     # opposite branch when the human review becomes the focused job.
@@ -85,14 +90,14 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
         expect(card).to_be_in_viewport(ratio=0.98)
     expect(panel).to_contain_text("운전 일지에서 가동 상태를 확인했다")
     panel.locator(".handCheck103 input:visible").check()
-    button(page, "확인 완료", ".inspector79")
+    button(page, "확인 완료", ".whole89")
     expect(panel).to_contain_text("결과 인계")
-    button(page, "확인 완료", ".inspector79")
-    button(page, "편집으로 돌아가기", ".inspector79")
+    button(page, "확인 완료", ".whole89")
+    button(page, "편집으로 돌아가기", ".toolbar79")
     assert not inspect(page, "workspace")["runs"]
-    assert hits == ["/ems/state?eqId=EQ-0007"]
+    assert hits == ["/ems/state?eqId=EQ-0007"] * 2
 
-    button(page, "초안 저장", ".toolbar79")
+    expect(page.locator(".toolbar79").get_by_role("button", name="초안 저장")).to_be_disabled()
     button(page, "게시 검토", ".toolbar79")
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text(name)
@@ -106,12 +111,12 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
         and "practice-only-105" not in str(registered)
         and "synthetic" not in str(registered)
     )
-    assert hits == ["/ems/state?eqId=EQ-0007"]
+    assert hits == ["/ems/state?eqId=EQ-0007"] * 2
     page.reload()
     button(page, "전체 실행", ".bar")
     whole = page.locator(".whole89")
     label(page, "장비 번호").fill("EQ-0007")
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     expect(whole.locator(".results104")).to_contain_text("이상", timeout=9000)
     expect(whole).to_contain_text("운전 일지에서 가동 상태를 확인했다")
     checks = whole.locator(".handCheck103 input")
@@ -123,7 +128,7 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     expect(whole).to_contain_text("결과 인계")
     button(page, "확인 완료", ".whole89")
     expect(whole).to_contain_text("실행 기록에서", timeout=9000)
-    assert hits == ["/ems/state?eqId=EQ-0007"] * 2
+    assert len(hits) == 3 and set(hits) == {"/ems/state?eqId=EQ-0007"}
     (r,) = inspect(page, "workspace")["runs"]
     assert r["status"] == "completed"
 

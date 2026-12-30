@@ -202,7 +202,6 @@ export default function Bench({ op, trial, setTrial, allowed, testFile }) {
                 value={values[f.name]}
                 onChange={(v) => input(f.name, v)}
                 disabled={busy || !allowed}
-                samples={false}
                 compact
               />
             ))}

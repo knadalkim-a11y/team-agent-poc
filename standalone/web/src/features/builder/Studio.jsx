@@ -18,7 +18,7 @@ import {
   UserRound,
   Braces,
   SlidersHorizontal,
-  FlaskConical,
+  Play,
   Undo2,
   Pencil,
   FilePenLine,
@@ -158,6 +158,14 @@ function bindInitialApi(draft, action, catalog) {
 }
 
 // Use only the newly authorised workspace and catalog, never the read-only graph.
+function executionAccess(ws) {
+  return {
+    access: ws.capabilities.start_access,
+    factories: ws.factories || [],
+    people: ws.people || [],
+  }
+}
+
 export function editorData(action, ws, cat) {
   const { workflowId = '', systemId } = action
   if (!ws.capabilities.managed_systems.includes(systemId)) throw Error('절차 작성 권한이 없습니다.')
@@ -183,10 +191,12 @@ export function editorData(action, ws, cat) {
     procedure: procedure ? { ...procedure, draft: initial } : null,
     draft: initial,
     catalog: cat.api_catalog,
+    execution: executionAccess(ws),
   }
 }
 export function Editor({
   sandbox = false,
+  execution,
   procedure,
   draft,
   catalog,
@@ -201,6 +211,14 @@ export function Editor({
   const request = useAction(locks)
   const [saved, setSaved] = useState(procedure)
   const [def, setDef] = useState(draft)
+  const changedSystem = !sandbox && execution?.access?.system_id !== def.system_id
+  const refreshed = useLoad(
+    async (signal) =>
+      changedSystem
+        ? executionAccess(await bridge.inspect('state', { system_id: def.system_id }, signal))
+        : null,
+    [bridge, changedSystem, def.system_id],
+  )
   const [current, pick] = useState(() => {
     const { jobs } = outline(draft)
     return (jobs.find((j) => j.node.id === action.jobId) || jobs[0])?.node.id || ''
@@ -638,8 +656,7 @@ export function Editor({
           systems={data.managed_systems}
           initialLink={action.reuse || !!action.addApi}
           initialPane={action.initialPane}
-          savedCheck96={action.savedCheck96}
-          trialPick96={action.trialPick96}
+          execution={changedSystem ? refreshed.value : execution}
           selected={current}
           pick={select}
           consume={() => setNewApi(null)}
@@ -686,10 +703,10 @@ export function Editor({
               className="btn"
               disabled={!allowSave}
               onClick={() => request.run(trial)}
-              title="초안으로 시험해 보기"
+              title="초안 실행"
             >
-              <FlaskConical size={15} />
-              시험
+              <Play size={15} />
+              초안 실행
             </button>
             <button
               className="btn primary"
@@ -977,7 +994,7 @@ export function Editor({
                     </>
                   ) : (
                     <button className="link" disabled={!allowSave} onClick={() => request.run(trial)}>
-                      시험 실행
+                      초안 실행
                       <ArrowRight size={15} />
                     </button>
                   )}

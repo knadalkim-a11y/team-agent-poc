@@ -91,7 +91,7 @@ function Form100({ title, submit, label, disabled, danger, children, foot, feedb
   )
 }
 function Group100({ keys, group }) {
-  const { free: a, f, def, startScope } = useFlow()
+  const { free: a, f, def, startScope, inlineRun } = useFlow()
   const locked = protectedStages(def)
   const fixed = (key) => locked.has(def.nodes[key]?.parent)
   const keep = group && keys.some(fixed)
@@ -161,20 +161,20 @@ function Group100({ keys, group }) {
       </div>
       {split && (
         <Callout warn>
-          다른 작업이 사이에 있어 이 단계는 GSOP에서 구간별로 표시됩니다. 시험할 때는 전체 절차나 작업
+          다른 작업이 사이에 있어 이 단계는 GSOP에서 구간별로 표시됩니다. 실행할 때는 전체 절차나 작업
           하나를 선택하세요.
         </Callout>
       )}
       {group && (
         <div className="stack100">
-          {group.parts.length === 1 && !changed && (
+          {inlineRun && group.parts.length === 1 && !changed && (
             <Button
               onClick={() => {
                 a.clear()
                 startScope('stage', group.keys[0])
               }}
             >
-              단계 시험 실행
+              단계 실행
             </Button>
           )}
           <Button icon={Ungroup} disabled={keep} onClick={() => a.ungroup(group)}>

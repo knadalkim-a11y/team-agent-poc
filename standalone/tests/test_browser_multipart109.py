@@ -73,7 +73,7 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     button(page, "게시하기", ".replace83")
     expect(page.locator(".bookTitle")).to_contain_text("문서·표지 함께 보내기")
     page.locator(".apiRun84").first.click()
-    button(page, "시험 실행", ".unitPanel84")
+    button(page, "API 호출", ".unitPanel84")
     panel = page.locator(".unitPanel84")
     field = panel.locator(".fileField78")
     expect(field).to_contain_text("document → cover")
@@ -93,7 +93,7 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     expect(panel.locator(".hold84").filter(has_text="확인.pdf")).to_contain_text("/documents/read")
     assert len(receiver.hits) == 2
     button(page, "원본 파일 전송", ".unitPanel84")
-    expect(panel).to_contain_text("시험 완료")
+    expect(panel).to_contain_text("수행 완료")
     for hit, inputs in zip(receiver.hits, (samples, samples, selected), strict=True):
         assert hit[1]
         sent = parts(*hit[-2:])

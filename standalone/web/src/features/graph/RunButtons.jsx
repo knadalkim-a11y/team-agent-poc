@@ -32,7 +32,7 @@ export function RunJobButton({ unit, k }) {
     <button
       type="button"
       className="launch84 jobRun84"
-      title={j.no + ' ' + j.title + ' · 이 작업만 시험하거나 수행'}
+      title={j.no + ' ' + j.title + ' · 이 작업만 실행'}
       aria-label={j.no + ' ' + j.title + ' · 작업 실행'}
       aria-pressed={unit.target?.kind === 'job' && unit.target.key === k}
       disabled={unit.busy}

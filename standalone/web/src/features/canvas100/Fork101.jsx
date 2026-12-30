@@ -1,4 +1,4 @@
-import { sampleRows105 } from '../../domain/graph/assumptions105.js'
+import { makeKey } from '../../domain/connections/plan.js'
 import { Operand105 } from '../graph/Operand105.jsx'
 import { usableFields } from '../review103/result.js'
 import { sourceLabel, identify } from '../../domain/graph/operands105.js'
@@ -45,7 +45,7 @@ function ConfirmOnPath({ side, fields, enabled, change, missing }) {
 }
 
 export function Fork101({ from, Frame }) {
-  const { free: a, p, f, design } = useFlow()
+  const { free: a, p, f, design, recent } = useFlow()
   const item = f.byJob[from].job
   const hasApi = item.apis.length > 0
   const [by, basis] = useState(hasApi ? 'api' : 'person')
@@ -55,17 +55,16 @@ export function Fork101({ from, Frame }) {
   const [field, select] = useState(first.key)
   const target = fields.find((f) => f.key === field) || first
   const activeCall = selectedCall(p, from, { connection_id: api })
-  const operation = activeCall?.op
-  const knownStates =
-    target.key === 'state' && (operation?.lesson101 === 'status' || operation?.id === 'api-ees-v1-state')
-  const rawItems = activeCall ? sampleRows105(activeCall) : []
+  const response = activeCall && recent?.get(makeKey(from, activeCall.l.id))
+  const rawItems =
+    response && usableFields(activeCall).some((f) => f.path === target.key)
+      ? response.items.map((item) => item.row)
+      : []
   const samples =
     target.type === 'string' && target.key
       ? [
           ...new Set(
             [
-              ...(knownStates ? ['이상', '정상'] : []),
-              ...(target.values || []),
               ...(Array.isArray(rawItems) ? rawItems.slice(0, 6) : [rawItems]).map(
                 (row) => row?.[target.key],
               ),
@@ -93,7 +92,7 @@ export function Fork101({ from, Frame }) {
   const canSplit = !judge && !rhs && op === 'eq' && target.key && target.type !== 'boolean'
   const addCase = () => {
     const id = 'path' + ++serial.current
-    const value = samples.find((s) => s !== v && !additional.some((r) => r.value === s)) || ''
+    const value = ''
     paths([...additional, { id, name: '', value }])
     warn('')
     a.setEditing(true)
@@ -431,7 +430,7 @@ export function Fork101({ from, Frame }) {
           </div>
           {!rhs && !!samples.length && (
             <div className="choice102">
-              <span>결과 예시</span>
+              <span>최근 응답에서 선택</span>
               {samples.map((example) => (
                 <button
                   type="button"

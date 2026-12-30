@@ -218,7 +218,7 @@ export function exportSheets(groups, node, inputs = {}, previews = {}) {
   }
   return sheets
 }
-export function downloadResults(groups, node, inputs, previews, practice = false) {
+export function downloadResults(groups, node, inputs, previews) {
   const sheets = exportSheets(groups, node, inputs, previews)
-  download((practice ? '모의 시험' : '업무 조회') + ' 결과.xlsx', workbook(sheets))
+  download('업무 조회 결과.xlsx', workbook(sheets))
 }

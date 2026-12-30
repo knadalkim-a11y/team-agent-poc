@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Circle,
   CircleMinus,
-  FlaskConical,
   History,
   LockKeyhole,
   Play,
@@ -38,7 +37,7 @@ import { RunMap } from './RunMap.jsx'
 
 const titleOf = (action) =>
   action.kind === 'trial'
-    ? '초안 시험'
+    ? '초안 실행'
     : action.kind === 'record'
       ? '수행 결과'
       : action.runId
@@ -178,9 +177,9 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
     if (
       restart &&
       !(await ask(
-        '시험을 다시 시작할까요?',
-        '이 창의 시험 내역을 지우고 저장한 초안으로 시작합니다. 진행 중인 수행에는 영향이 없습니다.',
-        '시험 다시 시작',
+        '초안을 다시 실행할까요?',
+        '이 창의 이전 실행을 끝내고 저장한 초안으로 시작합니다. 진행 중인 수행에는 영향이 없습니다.',
+        '초안 다시 실행',
         true,
       ))
     )
@@ -359,7 +358,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
             <div className="row">
               <h3>
                 {action.trialScope
-                  ? '시험 범위 · ' +
+                  ? '실행 범위 · ' +
                     { api: '이 API만 조회', job: '이 작업만', stage: '이 단계만' }[action.trialScope.kind]
                   : '작업 순서'}
               </h3>
@@ -409,8 +408,8 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                   ? '공장을 선택하면 수행 권한을 확인할 수 있습니다.'
                   : trial
                     ? ws.workflow.draft_local
-                      ? '제품의 고정 데이터로 시험합니다. 본인만 볼 수 있으며 팀의 실행 기록에 남지 않습니다.'
-                      : '본인만 볼 수 있는 시험입니다. 조회 API를 호출하며 실행 기록에는 남지 않습니다.'
+                      ? '제품의 고정 데이터를 조회합니다. 본인만 볼 수 있으며 팀의 실행 기록에 남지 않습니다.'
+                      : '연결된 조회 API를 호출합니다. 초안 실행 결과는 팀 기록에 남지 않습니다.'
                     : ws.workflow.local
                       ? '내장 데이터를 조회합니다. 결과와 판정은 팀의 실행 기록에 남습니다.'
                       : '시작하면 새 회차가 기록됩니다. API 호출과 판정은 작업에서 진행합니다.'}
@@ -418,8 +417,8 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
           {existing && (
             <p className="aHint">
               {existing.try.draft_hash === action.draftHash
-                ? '이 창에서 수행한 시험이 있습니다.'
-                : '저장한 초안과 이전 시험의 판이 다릅니다.'}{' '}
+                ? '이 창에서 실행 중인 초안이 있습니다.'
+                : '저장한 초안과 이전 실행의 판이 다릅니다.'}{' '}
               {progressText(existing.progress)}
             </p>
           )}
@@ -436,7 +435,7 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                 disabled={request.pending}
                 onClick={() => request.run(() => start(true))}
               >
-                처음부터 시험
+                처음부터 실행
               </button>
             )}
             {!resumeOnly && (
@@ -450,13 +449,13 @@ function Session({ action, bridge, ws, locks, finish, replaceAction, back }) {
                 }
                 onClick={() => request.run(() => start())}
               >
-                {trial ? <FlaskConical size={16} /> : <Play size={16} />}
+                <Play size={16} />
                 {readOnly
                   ? '조회 전용'
                   : trial
                     ? existing
-                      ? '이전 시험 계속'
-                      : '시험 시작'
+                      ? '이전 실행 계속'
+                      : '초안 실행'
                     : '업무 시작'}
               </button>
             )}
@@ -745,7 +744,7 @@ function Run(props) {
     <>
       <Header
         surface
-        title={trial ? '초안 시험' : finished ? '수행 결과' : !run.can_write ? '회차 조회' : '업무 수행'}
+        title={trial ? '초안 실행' : finished ? '수행 결과' : !run.can_write ? '회차 조회' : '업무 수행'}
       >
         <button
           className="btn"
@@ -784,10 +783,10 @@ function Run(props) {
               ? run.trial_scope?.kind === 'api'
                 ? '이 API만 조회'
                 : run.trial_scope?.kind === 'job'
-                  ? '이 작업만 시험'
+                  ? '이 작업만 실행'
                   : run.trial_scope?.kind === 'stage'
-                    ? '이 단계만 시험'
-                    : '시험 회차'
+                    ? '이 단계만 실행'
+                    : '초안 실행'
               : '게시 ' + run.version + '판',
             categories[run.definition.category],
             date(run.created_at),
@@ -795,7 +794,16 @@ function Run(props) {
           title={run.definition.name}
         >
           <div className="row">
-            {complete || finished ? <OutcomeStatus run={run} /> : <State value={run.status} />}
+            {trial && complete && !run.outcome ? (
+              <span className="status83 completed">
+                <CheckCircle2 size={14} />
+                초안 실행 완료
+              </span>
+            ) : complete || finished ? (
+              <OutcomeStatus run={run} />
+            ) : (
+              <State value={run.status} />
+            )}
             <Icon
               label="회차 새로고침"
               disabled={request.pending}
@@ -819,7 +827,7 @@ function Run(props) {
         </Banner>
         {trial && run.try.draft_hash !== action.draftHash && (
           <div className="aMessage err" role="alert">
-            저장한 초안과 다른 판의 시험입니다. 편집으로 돌아가 처음부터 시험할 수 있습니다.
+            저장한 초안과 다른 판의 실행입니다. 편집으로 돌아가 처음부터 실행할 수 있습니다.
           </div>
         )}
         {run.path && (
@@ -860,7 +868,7 @@ function Run(props) {
                 현재 · {run.definition.nodes[run.path.current].name}
               </button>
             ) : run.path.boundary ? (
-              <span>시험 범위 밖 · {run.definition.nodes[run.path.boundary].name} 실행 안 함</span>
+              <span>실행 범위 밖 · {run.definition.nodes[run.path.boundary].name} 실행 안 함</span>
             ) : run.path.unavailable ? (
               <strong>선택한 작업의 공장 조건을 확인하세요.</strong>
             ) : (
@@ -868,7 +876,7 @@ function Run(props) {
                 {progress.remaining
                   ? '확인 필요'
                   : trial
-                    ? '시험 완료'
+                    ? '초안 실행 완료'
                     : run.outcome?.state === 'incomplete'
                       ? run.outcome.label + ' · 사유 확인'
                       : '수행 마치기 대기'}

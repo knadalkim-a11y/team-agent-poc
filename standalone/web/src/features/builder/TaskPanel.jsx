@@ -25,7 +25,7 @@ import {
   ClipboardPaste,
   BookOpen,
   FileText,
-  FlaskConical,
+  Play,
   Pencil,
 } from 'lucide-react'
 import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
@@ -68,6 +68,7 @@ export function Panel({ children, extra }) {
     def,
     canCopy,
     supported,
+    inlineRun,
     startScope,
     moveApi,
     patchNode,
@@ -212,18 +213,22 @@ export function Panel({ children, extra }) {
           <Btn icon={Plus} kind="outline" label="다음 작업 추가" onClick={() => addJob(stage.id, id)}>
             다음 작업 추가
           </Btn>
-          {j.job.step.node.review_source ? (
+          {!inlineRun || j.job.step.node.review_source ? (
             <Btn
-              icon={FlaskConical}
+              icon={Play}
               kind="primary"
               onClick={() => startScope('all', j.job.id)}
-              title="앞 작업의 API 결과까지 포함해 전체 절차를 시험합니다"
+              title={
+                inlineRun
+                  ? '첫 작업부터 실행해 이전 API 결과를 함께 봅니다'
+                  : '저장한 초안에서 담당자 판정과 함께 실행합니다'
+              }
             >
-              조회부터 시험
+              처음부터 실행
             </Btn>
           ) : (
-            <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
-              이 작업만 시험
+            <Btn icon={Play} kind="primary" onClick={() => startScope('job', j.job.id)}>
+              이 작업만 실행
             </Btn>
           )}
         </div>
@@ -238,9 +243,9 @@ export function Panel({ children, extra }) {
               실행 조건
             </Btn>
           )}
-          {supported && j && !locked && !activeApi && (
-            <Btn icon={FlaskConical} kind="primary" onClick={() => startScope('job', j.job.id)}>
-              이 작업만 시험
+          {inlineRun && j && !locked && !activeApi && (
+            <Btn icon={Play} kind="primary" onClick={() => startScope('job', j.job.id)}>
+              이 작업만 실행
             </Btn>
           )}
         </div>

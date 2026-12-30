@@ -228,7 +228,7 @@ class OperationsRuntime:
         # A try never sends an EES change request: the shared account cannot
         # approve its own request, and a sent one would leave a try nobody can clear.
         if run is not None and run["mode"] == "try":
-            fail("try_request_blocked", "시험에서는 변경 요청을 보내지 않아요.")
+            fail("try_request_blocked", "변경 요청은 게시한 절차에서만 보낼 수 있습니다.")
 
     def _save_request(self, db, request):
         db.execute(
@@ -534,7 +534,7 @@ class OperationsRuntime:
                 if action == "request_prepare":
                     self._refuse_try_request(run)
                 if action.startswith("request_"):
-                    fail("try_not_supported", "시험에서는 할 수 없어요.")
+                    fail("try_not_supported", "게시한 절차에서 수행하세요.")
         if action == "api_probe":
             return await self._api_probe(actor, groups, body)
         if action == "api_test":

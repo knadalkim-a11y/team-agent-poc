@@ -104,7 +104,7 @@ test('전체 수행은 서버의 다음 작업에서 담당자 판정을 기다�
   assert.equal(sent[0].graph_run, true)
 })
 
-test('전체 시험은 전용 시험 창만 쓰고 응답 완료 후 실수행 종료 요청을 보내지 않는다', async () => {
+test('초안 실행은 실제 호출을 격리하고 팀 회차를 시작하거나 종료하지 않는다', async () => {
   const { run, first, cmd, base } = fixture()
   const sent = []
   const bridge = {
@@ -123,12 +123,20 @@ test('전체 시험은 전용 시험 창만 쓰고 응답 완료 후 실수행 �
       return { run }
     },
   }
-  const result = await runSelection(bridge, base, { ...cmd, trial: true })
+  await assert.rejects(runSelection(bridge, base, { ...cmd, trial: true }))
+  assert.equal(sent.length, 0)
+  const editor = { window: 'window-only-for-draft', hash: 'current-definition' }
+  bridge.memory.tryWindow = editor.window
+  Object.assign(run, { trial: true, version: 0, try: { draft_hash: editor.hash } })
+  const result = await runSelection(bridge, { ...base, editor }, { ...cmd, version: 0 })
   assert.deepEqual(
     sent.map((m) => m.action),
-    ['start_scope', 'execute_job'],
+    ['try_open', 'execute_job'],
   )
-  assert.equal(sent[0].trial, true)
+  assert.deepEqual(sent[0].editor_pick, cmd.pick)
+  assert.equal(sent[0].draft_hash, editor.hash)
+  assert.equal(sent[0].expected_revision, base.revision)
+  assert.equal(result.trial, true)
   assert.ok(sent.every((m) => m.try_window && m.try_window === bridge.memory.tryWindow))
   assert.equal(result.run.status, 'completed')
   assert.equal(run.status, 'open')
@@ -374,4 +382,20 @@ test('변경 요청은 검증된 실제 처리 결과에만 판정을 열고 필
   assert.equal(reviewReminder(info, true, ''), '메모를 남기세요.')
   assert.equal(reviewReminder({ ...info, incomplete: true }, true, ''), '사유를 남기세요.')
   assert.equal(reviewReminder(info, true, '확인함'), '')
+})
+
+test('an older server or a different draft cannot silently execute a team run', async () => {
+  const { run, cmd, base } = fixture()
+  const sent = []
+  const bridge = {
+    submit: async (body) => {
+      sent.push(body.action)
+      return { run }
+    },
+  }
+  const editor = { window: 'draft-window', hash: 'new' }
+  await assert.rejects(runSelection(bridge, { ...base, editor }, cmd))
+  Object.assign(run, { trial: true, version: 0, try: { draft_hash: 'old' } })
+  await assert.rejects(runSelection(bridge, { ...base, editor }, cmd))
+  assert.deepEqual(sent, ['try_open', 'try_open'])
 })

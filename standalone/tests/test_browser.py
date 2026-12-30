@@ -368,8 +368,8 @@ def author(page, apis):
     screenshot(page, "binding")
     button(page, "초안 저장", ".bar")
     expect(page.locator(".aBanner small").first).to_contain_text("저장한 초안")
-    button(page, "시험", ".bar")
-    button(page, "시험 시작", ".aPrep")
+    button(page, "초안 실행", ".bar")
+    button(page, "초안 실행", ".aPrep")
     page.locator(".aPaper").wait_for()
     assert not inspect(page, "workspace")["runs"]
     button(page, "편집으로", ".bar")
@@ -1588,10 +1588,8 @@ def test_register_api_from_editor_and_run_until_confirmation(app):
                 page.get_by_label("확인할 내용", exact=True).fill(
                     "설비 2대에 같은 알람이 발생했는지 확인해 주세요."
                 )
-                expect(page.locator(".c71-sample")).to_contain_text("2건")
-                page.locator(".c71-sample").click()
-                expect(page.locator(".c71-table")).to_contain_text("EQ-02")
-                page.keyboard.press("Escape")
+                expect(page.locator(".c71-sample")).to_have_count(0)
+                expect(page.locator(".c71-panel")).not_to_contain_text("EQ-02")
         assert calls == []
         button(page, "게시", ".bar")
         button(page, "게시하기", ".replace83")
@@ -1951,9 +1949,9 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     page.locator(".allRequests110 summary").click()
     expect(page.locator(".inspector79 .pairTop87")).to_contain_text(f"{count}건")
     button(page, "작업에 연결", ".inspector79")
-    expect(page.locator(".mapBar79")).to_contain_text(f"시험 조회 {count + 3}회")
+    expect(page.locator(".mapBar79")).to_contain_text(f"API 호출 {count + 3}회")
     screenshot(page, "live-units-" + str(count))
-    # Editing a run-time trial value invalidates the entire downstream preview, not the saved wiring.
+    # Editing an input clears the downstream results while retaining the saved wiring.
     button(page, "API 펼치기")
     button(page, "API 접기")
     button(page, "API 펼치기")
@@ -1962,7 +1960,7 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     expect(api.first).to_be_in_viewport()
     api.first.click()
     page.get_by_label("공장 호출값", exact=True).select_option("P02")
-    expect(page.locator(".mapBar79")).not_to_contain_text("시험 조회")
+    expect(page.locator(".mapBar79")).not_to_contain_text("API 호출")
     api.nth(1).focus()
     expect(api.nth(1)).to_be_in_viewport()
     api.nth(1).click()
@@ -2198,7 +2196,7 @@ def test_first_service_setup_keeps_target_on_operator_pc(app):
     page.locator(".connectionHelp summary").click()
     expect(page.locator(".connectionHelp")).to_contain_text("EES_WORKFLOW_API_SERVICES")
     expect(page.locator(".connectionHelp code")).to_contain_text("connect-ees-api.ps1")
-    expect(page.locator(".request87").get_by_role("button", name="API 호출")).to_be_disabled()
+    expect(page.locator(".request87").get_by_role("button", name="시험 조회")).to_be_disabled()
     screenshot(page, "live-first-service")
     service = next(s for s in inspect(page, "admin")["services"] if s["name"] == "보전 시스템")
     assert not service["configured"]

@@ -649,26 +649,6 @@
   outline: 2px solid var(--accent97);
   outline-offset: 2px;
 }
-.edition94 .inputUnit99 .presets99 {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.edition94 .inputUnit99 .presets99 small {
-  padding-right: 2px;
-}
-.edition94 .inputUnit99 .presets99 button {
-  background: var(--base97);
-  color: var(--faint97);
-  border: 1px solid var(--border97);
-  min-height: 29px;
-  font-size: 12.5px;
-  white-space: nowrap;
-  padding: 4px 7px;
-  line-height: 1.25;
-}
-.edition94 .inputUnit99 .presets99 button[aria-pressed='true'],
 .edition94 .inputUnit99 button:not(:disabled):hover {
   background: var(--hint97);
   color: var(--accent97);
@@ -878,12 +858,6 @@
   color: var(--green97);
 }
 @container entry99 (max-width:281px) {
-  .edition94 .inputUnit99 .presets99 small {
-    display: none;
-  }
-  .edition94 .inputUnit99 .presets99 button {
-    padding: 4px 5px;
-  }
   .edition94 .upload99 button.drop99 svg:last-child {
     display: none;
   }
@@ -892,7 +866,6 @@
   .edition94 .inputUnit99 .typeSlot99 input.field-input {
     font-size: 16px;
   }
-  .edition94 .inputUnit99 .presets99 button,
   .edition94 .inputUnit99 .sampleLinks99 button {
     min-height: 36px;
   }

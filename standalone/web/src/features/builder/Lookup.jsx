@@ -174,7 +174,7 @@ function TrialPrompt100({ p, label, value, write, direct }) {
             checked={value === null}
             onChange={(e) => write(e.target.checked ? null : '')}
           />
-          시험값으로 null 보내기
+          이번 호출에 null 보내기
         </label>
       )}
       {!sendsNull(p, value) && (
@@ -194,7 +194,7 @@ function TrialPrompt100({ p, label, value, write, direct }) {
             set(!text)
           }}
         >
-          {text ? '예시에서 선택' : '직접 입력'}
+          {text ? '목록에서 선택' : '직접 입력'}
         </button>
       )}
     </>
@@ -204,7 +204,6 @@ function LookupInput({
   p,
   fileParts,
   workbook,
-  local,
   procedure,
   step,
   facts,
@@ -253,7 +252,6 @@ function LookupInput({
               })
             }
             compact
-            samples={false}
             withTitle={false}
           />
         ))}
@@ -351,9 +349,6 @@ function LookupInput({
   const flexible =
     suggestedId(p) &&
     !step.node.inputs?.some((f) => src?.input && f.id === src.input && !f.source?.api_connection_id)
-  const original = step.node.inputs?.find((f) => f.id === src?.input)
-  const initialExample =
-    src?.initialExample ?? !!(original?.example && !original?.quick99 && !original?.blank99)
   const direct =
     flexible &&
     (src?.inputStyle || step.node.inputs?.find((f) => f.id === src?.input)?.type || 'text') === 'text'
@@ -522,7 +517,7 @@ function LookupInput({
           <span>
             {name} 열 · {p.type === 'array' ? '목록으로 한 번' : '행마다 값 하나'}
           </span>
-          <small>시험·수행할 때 파일에서 시트와 열을 직접 고릅니다.</small>
+          <small>실행할 때 파일에서 시트와 열을 직접 고릅니다.</small>
         </div>
       ) : mode === 'source' ? (
         <div className="source-ref">
@@ -578,31 +573,10 @@ function LookupInput({
             write={(v) => write({ ...trial, [p.name]: v })}
             label={name + ' 호출값'}
           />
-          {p.example != null && p.example !== '' && (
-            <button
-              type="button"
-              className="trialExample101"
-              onClick={() => write({ ...trial, [p.name]: p.example })}
-            >
-              예시 {String(p.example)} 넣기
-            </button>
-          )}
-          {mode === 'run' && direct && local && (
-            <label className="initial100">
-              <input
-                type="checkbox"
-                checked={initialExample}
-                onChange={(ev) => change({ ...src, initialExample: ev.target.checked })}
-              />
-              수행 시 {p.options[0]?.id}로 미리 채우기
-            </label>
-          )}
           <small>
             {mode === 'common'
               ? '이번 호출에만 씁니다. 수행 중에는 처음 입력한 값을 씁니다.'
-              : direct && initialExample
-                ? '시작할 때 입력값을 바꿀 수 있습니다.'
-                : '이번 호출에만 씁니다. 수행할 때 다시 입력합니다.'}
+              : '이번 호출에만 씁니다. 수행할 때 다시 입력합니다.'}
           </small>
         </div>
       ) : null}
@@ -977,7 +951,7 @@ export function Lookup({
   draft,
   locked,
   apiTest,
-  rehearse,
+  runApi,
   trialSeed,
   request,
   bridge,
@@ -1171,9 +1145,7 @@ export function Lookup({
     try {
       preview = trialPlan(op, probeLink, testValues, model.lookup, isolated ? 100 : 100 - used, existing)
     } catch (error) {
-      details =
-        error.message?.replace('시험값을', '값을').replace('시험 조회', '조회') ||
-        '조회에 사용할 입력값을 확인하세요.'
+      details = error.message || '조회에 사용할 입력값을 확인하세요.'
       if (error.waitingFor && existing) {
         const before = model.calls.get(keyOf(error.waitingFor))
         if (before?.op && before.l?.id && before.step?.node?.id) prerequisite = before
@@ -1318,7 +1290,7 @@ export function Lookup({
           </h3>
           {canProbe && (
             <Select
-              label="시험값 출처"
+              label="보낼 값 출처"
               value={isolated ? 'manual' : 'linked'}
               options={[
                 ['linked', '연결값 사용'],
@@ -1351,7 +1323,7 @@ export function Lookup({
                   ) : (
                     <TrialPrompt100
                       p={f}
-                      label={(f.label || f.name) + ' 단독 시험값'}
+                      label={(f.label || f.name) + ' 이번 호출에 입력할 값'}
                       value={example[f.name]}
                       write={(v) => {
                         failed(null)
@@ -1377,7 +1349,6 @@ export function Lookup({
               <LookupInput
                 workbook={!!op.fileMode99}
                 fileParts={op.request_settings?.file_parts}
-                local={op.local}
                 procedure={procedure}
                 step={step}
                 facts={facts}
@@ -1419,7 +1390,9 @@ export function Lookup({
           </p>
         ) : !apiTest ? (
           <p className="unavailable110" role="status">
-            관리자 권한이 있어야 편집 중에 API를 호출할 수 있습니다. 설정은 확인할 수 있습니다.
+            {runApi
+              ? '작업에 연결한 뒤 실행 권한으로 조회할 수 있습니다.'
+              : '개별 API 호출에는 관리자 권한이 필요합니다.'}
           </p>
         ) : prerequisite ? (
           <div className="sourceHelp85">
@@ -1556,7 +1529,7 @@ export function Lookup({
           <div className="rescreen100" role="status">
             <Filter size={14} />
             <span>
-              시험 결과 {result.received}건 중 <b>{result.count}건 선택</b>
+              조회 결과 {result.received}건 중 <b>{result.count}건 선택</b>
             </span>
             <small>재호출 없이 반영</small>
           </div>
@@ -1714,7 +1687,7 @@ export function Lookup({
             icon={Check}
             primary={!!result || !!details || !apiTest}
             disabled={!!problem || request.pending}
-            onClick={() => apply(result, canChoose104 ? confirm104 : undefined, trial)}
+            onClick={() => apply(result, canChoose104 ? confirm104 : undefined)}
           >
             {base ? '변경 적용' : '작업에 연결'}
           </Btn>
@@ -1722,14 +1695,9 @@ export function Lookup({
       ) : (
         !isolated && (
           <div className="horizontal">
-            {rehearse && (
-              <Btn
-                className="flat"
-                onClick={rehearse}
-                disabled={request.pending}
-                title="외부 호출 없이 이 API의 결과를 가정합니다."
-              >
-                이 API만 연습
+            {runApi && (
+              <Btn icon={Play} kind="outline" onClick={runApi} disabled={request.pending}>
+                이 API 실행
               </Btn>
             )}
             <span className="fill" />

@@ -40,6 +40,17 @@ def inspection(app, width=1366, height=768):
     return page
 
 
+def finish_inspection(page):
+    button(page, "전체 실행", ".bar")
+    page.locator(WHOLE).get_by_label("설비 ID", exact=True).fill("EQ-0007")
+    button(page, "전체 실행", WHOLE)
+    expect(page.locator(WHOLE)).to_contain_text("담당자 확인 대기")
+    confirm(page, "설비 상태 확인")
+    button(page, "확인 완료", WHOLE)
+    expect(page.locator(WHOLE)).to_contain_text("실행 기록에 저장")
+    button(page, "실행 패널 닫기", WHOLE)
+
+
 def assert_transfer(page):
     panel = page.locator(IO)
     expect(panel.locator(".stepHead91 h3")).to_have_text(["알람 이력 조회", "조치 방법 조회"])
@@ -61,12 +72,22 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
     expect(panel).to_have_attribute("data-mode", "job")
     expect(panel).to_contain_text("실행 전")
     expect(panel).not_to_contain_text("E104")
-    button(page, "예시 보기", IO)
-    expect(panel).to_contain_text("예시 기록")
+    expect(panel.get_by_role("button", name="예시 보기")).to_have_count(0)
+    expect(panel.get_by_role("button", name="최근 결과")).to_have_count(0)
+    assert not inspect(page, "graph")["runs"]
+    button(page, "입출력 닫기", IO)
+    finish_inspection(page)
+    button(page, "화면에 맞추기", ".footCanvas100")
+    trigger.click()
+    button(page, "최근 결과", IO)
+    expect(panel).to_contain_text("최근 수행 결과")
     assert_transfer(page)
     assert graph.inner_text().count("E104") == 1
     expect(graph).not_to_contain_text("경고")
-    expect(graph).not_to_contain_text("설비 보전")
+    # Cards summarize one field. The completed human handover records both values.
+    expect(graph.locator("[data-task=collect]")).not_to_contain_text("설비 보전")
+    expect(graph.locator("[data-task=record]")).to_contain_text("설비 보전")
+    expect(graph.locator("[data-task=record]")).to_contain_text("표시 항목 2개")
     expect(graph).to_contain_text("센서 연결 확인")
     screenshot(page, "flow91-io")
     start_width = round(panel.bounding_box()["width"])
@@ -122,7 +143,7 @@ def test_graph_summarizes_and_the_panel_traces_the_same_two_calls(app):
     expect(panel).to_have_attribute("data-mode", "job")
     page.keyboard.press("Escape")
     expect(trigger).to_be_focused()
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 def confirm(page, note):
@@ -132,32 +153,26 @@ def confirm(page, note):
         item.check()
 
 
-def test_trial_then_live_without_preparation_page_or_duplicate_run(app):
+def test_only_one_live_execution_without_preparation_page_or_duplicate_run(app):
     page = inspection(app)
     panel = page.locator(WHOLE)
     button(page, "전체 실행", ".bar")
     expect(page.locator(".aPrep,dialog[open]")).to_have_count(0)
     device = page.get_by_label("설비 ID", exact=True)
     expect(device).to_have_value("")
-    expect(panel.locator(".presets99 button")).to_have_text(["정상", "이상", "결과 없음", "호출 실패"])
-    button(page, "이상", ".presets99")
-    expect(device).to_have_value("EQ-0007")
-    expect(panel.locator(".presets99 [aria-pressed=true]")).to_have_text("이상")
+    expect(page.get_by_role("group", name="설비 조회 예시")).to_have_count(0)
+    expect(panel).not_to_contain_text("시험")
+    expect(panel.get_by_role("button", name="전체 실행", exact=True)).to_be_disabled()
+    device.fill("EQ-0007")
     assert not inspect(page, "graph")["runs"]
-    button(page, "시험 실행", WHOLE)
+    button(page, "전체 실행", WHOLE)
     expect(panel).to_contain_text("담당자 확인 대기")
-    confirm(page, "시험 확인")
+    confirm(page, "인계 전 확인")
     button(page, "전체 입출력 보기", WHOLE)
-    expect(page.locator(IO)).to_contain_text("시험 결과")
+    expect(page.locator(IO)).to_contain_text("수행 결과")
     expect(page.locator(IO)).to_contain_text("E104")
     button(page, "담당자 확인으로 돌아가기", IO)
-    expect(panel.locator("textarea")).to_have_value("시험 확인")
-    button(page, "확인 완료", WHOLE)
-    expect(panel).to_contain_text("시험 완료")
-    assert not inspect(page, "graph")["runs"]
-    button(page, "실제 수행", WHOLE)
-    expect(panel).to_contain_text("담당자 확인 대기")
-    expect(panel.locator("textarea")).to_have_value("")
+    expect(panel.locator("textarea")).to_have_value("인계 전 확인")
     screenshot(page, "flow91-live")
     button(page, "나중에 이어서", WHOLE)
     (active,) = inspect(page, "graph")["runs"]
@@ -233,6 +248,7 @@ def test_resume_after_an_earlier_lookup_without_repeating_it_or_asking_for_new_v
 def test_io_phone_and_tablet_keep_names_and_navigation(app):
     page = inspection(app, 390, 844)
     panel = page.locator(IO)
+    finish_inspection(page)
     enlarge = page.locator(".zoomTask100")
     if enlarge.count():
         page.get_by_role("button", name=re.compile("알람 원인과 조치 방법 조회 확대$")).press("Enter")
@@ -240,7 +256,7 @@ def test_io_phone_and_tablet_keep_names_and_navigation(app):
     trigger = page.locator("[data-task=collect] .inspect91").first
     trigger.press("Enter")
     expect(panel).to_have_attribute("data-mode", "api")
-    button(page, "예시 보기", IO)
+    button(page, "최근 결과", IO)
     expect(panel).to_contain_text("E104")
     button(page, "2.1 작업", IO)
     assert_transfer(page)
@@ -254,7 +270,7 @@ def test_io_phone_and_tablet_keep_names_and_navigation(app):
     button(page, "입출력 닫기", IO)
     expect(panel).to_have_count(0)
     expect(trigger).to_be_focused()
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 def test_new_api_from_a_url_passes_only_transient_inputs_to_a_draft(app, provider):
@@ -305,7 +321,8 @@ def test_tool_location_highlights_the_api_and_returns_without_another_request(ap
     tool = page.locator(".tool88")
     expect(tool.locator(".protocol88")).to_contain_text("GET")
     expect(tool.locator(".protocol88")).to_contain_text("조회 조건")
-    expect(tool.locator(".whereRow88")).to_have_count(3)
+    expect(tool.locator(".whereRow88")).to_have_count(2)
+    expect(tool.locator(".whereRow88").filter(has_text="설비 이상 점검")).to_have_count(1)
     location = tool.locator(".whereRow88").filter(has_text="교대 전 설비 점검")
     expect(location).to_contain_text("가동 상태에 따라 분기")
     expect(location).to_contain_text("이상일 때")
@@ -383,10 +400,10 @@ def test_progressive_inputs_and_multi_request_provenance(app):
     button(page, "전체 실행", ".bar")
     panel.get_by_label("생산 라인", exact=True).select_option("A")
     expect(panel.get_by_label("근무조", exact=True)).to_have_count(0)
-    button(page, "시험 실행", WHOLE)
+    button(page, "전체 실행", WHOLE)
     expect(panel).to_contain_text("입력 대기")
     panel.get_by_label("근무조", exact=True).select_option("day")
-    button(page, "시험 계속", WHOLE)
+    button(page, "계속 수행", WHOLE)
     expect(panel).to_contain_text("담당자 확인 대기")
     panel.locator(".review90 button").first.click()
     io = page.locator(IO)
@@ -411,7 +428,7 @@ def test_progressive_inputs_and_multi_request_provenance(app):
     button(page, "이전 보기", IO)
     expect(chosen).to_be_focused()
     expect(receiver.locator(".request91")).to_have_count(4)
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 @pytest.mark.parametrize(
@@ -422,7 +439,7 @@ def test_branch_only_reports_actual_inputs_and_does_not_claim_a_transfer(app, va
     page = inspection(app, 1280, 720)
     button(page, "전체 실행", ".bar")
     page.get_by_label("설비 ID", exact=True).fill(value)
-    button(page, "시험 실행", WHOLE)
+    button(page, "전체 실행", WHOLE)
     page.locator(".whole89 :is(.reviewAction91, .briefLabel103 .inspect103)").first.click()
     box = page.locator(IO)
     expect(box).to_contain_text(answer)
@@ -430,16 +447,23 @@ def test_branch_only_reports_actual_inputs_and_does_not_claim_a_transfer(app, va
     expect(box.locator(".ioStep91")).to_have_count(1)
     expect(box.locator(".via91")).to_have_count(0)
     screenshot(page, "flow91-branch-" + value)
-    page.locator("[data-task=collect] [data-io-call=action]").click()
+    inspect_api = page.locator("[data-task=collect] [data-io-call=action]")
+    inspect_api.focus()
+    expect(inspect_api).to_be_in_viewport()
+    inspect_api.click()
     expect(box).to_contain_text("이번 실행에서 호출하지 않은 API")
     expect(box).not_to_contain_text("센서 연결 확인")
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 def test_api_detail_to_one_api_with_own_input(app):
     page = inspection(app, 1280, 720)
-    page.locator("[data-task=collect] [data-io-call=action]").click()
-    button(page, "예시 보기", IO)
+    finish_inspection(page)
+    inspect_api = page.locator("[data-task=collect] [data-io-call=action]")
+    inspect_api.focus()
+    expect(inspect_api).to_be_in_viewport()
+    inspect_api.click()
+    button(page, "최근 결과", IO)
     box = page.locator(IO)
     expect(box).to_contain_text("알람 이력 조회에서")
     expect(box).to_contain_text("정보 조회")
@@ -447,26 +471,26 @@ def test_api_detail_to_one_api_with_own_input(app):
     expect(box.get_by_role("button", name="이 API 실행")).to_be_in_viewport()
     button(page, "이 API 실행", IO)
     page.get_by_label("알람 코드", exact=True).fill("E205")
-    button(page, "시험 실행", ".unitPanel84")
+    button(page, "API 호출", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("전원 연결 확인")
     button(page, "API 1회 입출력 보기", ".unitPanel84")
     expect(box).to_have_attribute("data-mode", "api")
     expect(box.locator(".ioStep91")).to_have_count(1)
-    for text in ("E205", "직접 입력", "전원 연결 확인", "시험 결과"):
+    for text in ("E205", "직접 입력", "전원 연결 확인", "수행 결과"):
         expect(box).to_contain_text(text)
     expect(box).not_to_contain_text("E104")
     expect(box.locator(".via91")).to_have_count(0)
     screenshot(page, "flow91-alone")
     button(page, "실행 패널로 돌아가기", IO)
     expect(page.locator(".unitPanel84")).to_contain_text("전원 연결 확인")
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 2
 
 
 def test_handoff_to_a_person_is_distinct_from_an_api_transfer(app):
     page = open_shift(app, 1280, 720)
     button(page, "2.2 알람 원인 확인 · 작업 실행")
     page.get_by_label("설비 ID", exact=True).fill("EQ-0456")
-    button(page, "시험 실행", ".unitPanel84")
+    button(page, "작업 실행", ".unitPanel84")
     expect(page.locator(".unitPanel84")).to_contain_text("다음 작업은 실행하지 않음")
     handoff = page.get_by_role("button", name=re.compile("조치 방법.*전달 보기$")).first
     handoff.focus()
@@ -481,7 +505,7 @@ def test_handoff_to_a_person_is_distinct_from_an_api_transfer(app):
     screenshot(page, "flow91-human")
     button(page, "실행 패널로 돌아가기", IO)
     expect(page.locator(".unitPanel84")).to_contain_text("다음 작업은 실행하지 않음")
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 def test_same_wire_name_for_path_and_optional_query_in_openapi(app, provider):
@@ -557,14 +581,14 @@ def test_same_wire_name_for_path_and_optional_query_in_openapi(app, provider):
     button(page, "전체 실행", ".bar")
     expect(page.get_by_label("조회 구분", exact=True)).to_have_value("")
     page.get_by_label("설비 번호", exact=True).fill("EQ-104")
-    button(page, "시험 실행", WHOLE)
+    button(page, "전체 실행", WHOLE)
     panel = page.locator(WHOLE)
     expect(panel).to_contain_text("김보전")
     expect(panel.locator(".details89 summary")).to_contain_text("작업 1개")
     panel.locator(".details89 summary").click()
     expect(panel.locator(".details89 ol > li").first).to_contain_text("담당자 확인 대기")
     assert hits[-1] == "/ems/contact/EQ-104" and len(hits) == 3
-    assert not inspect(page, "graph")["runs"]
+    assert len(inspect(page, "graph")["runs"]) == 1
 
 
 @pytest.mark.parametrize("restriction", ["withdrawn", "group"])

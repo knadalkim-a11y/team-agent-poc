@@ -126,7 +126,7 @@ function ApiCallRow({ unit, job, call, c, index }) {
           }
           aria-pressed={!!running}
           disabled={unit.busy || unavailable || !call.open}
-          title={call.title + (editing ? ' · 요청과 응답 열기' : ' · 이 API만 시험하거나 수행')}
+          title={call.title + (editing ? ' · 요청과 응답 열기' : ' · 이 API만 실행')}
           onClick={(e) => unit.open({ kind: 'api', key: job.key, connectionId: call.api }, e)}
         >
           {editing ? (

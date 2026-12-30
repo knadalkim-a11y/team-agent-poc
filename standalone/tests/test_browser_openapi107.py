@@ -161,7 +161,7 @@ def test_new_workflow_from_pasted_spec_reuses_trial_then_calls_with_runtime_valu
     page.reload()
     button(page, "전체 실행", ".bar")
     page.get_by_label("검사 대상", exact=True).fill("EQ-0001")
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     expect(page.locator(".whole89")).to_contain_text("실행 기록에서", timeout=9000)
     assert hits == ["/ems/state?eqId=EQ-0007", "/ems/state?eqId=EQ-0001"]
 
@@ -347,7 +347,7 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     expect(page.locator(".bookTitle")).to_contain_text("출하 확인서 조회")
     page.reload()
     button(page, "전체 실행", ".bar")
-    button(page, "실제 수행", ".whole89")
+    button(page, "전체 실행", ".whole89")
     expect(page.locator(".whole89")).to_contain_text("실행 기록에서", timeout=9000)
     assert [json.loads(hit[2]) for hit in hits] == [expected, expected, expected]
     assert marker not in server.console.read_text(encoding="utf-8")

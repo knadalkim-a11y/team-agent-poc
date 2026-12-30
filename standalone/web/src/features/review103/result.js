@@ -152,7 +152,7 @@ export function fromRun(p, key, r, automatic = false, assigned) {
         info,
         [],
         r.unit84 && !r.unit84.keys?.includes(step.key)
-          ? '이 작업만 실행하면 이전 조회가 포함되지 않습니다. 전체 실행에서 시험해 보세요.'
+          ? '이 작업만 실행하면 이전 조회가 포함되지 않습니다. 전체 실행을 선택하세요.'
           : '이번 경로에서 이 API를 실행하지 않았습니다.',
       ),
       other: other?.rows.length ? other : null,
@@ -192,8 +192,8 @@ export function fromTrial(p, item, trace, automatic = false, assigned) {
       ? 'API 호출에 실패해 받은 값이 없습니다.'
       : !ref
         ? !prior.length
-          ? '이 작업만 시험하면 앞 작업의 결과가 없습니다. 전체 절차로 시험해 보세요.'
-          : '이번 시험에서는 이 API를 실행하지 않았습니다.'
+          ? '이 작업만 실행하면 앞 작업의 결과가 없습니다. 전체 절차를 실행하세요.'
+          : '이번 실행에서는 이 API를 실행하지 않았습니다.'
         : '')
   const other = !assigned && !automatic && !prev && prior.length ? fromTrial(p, item, trace, true) : null
   return {
