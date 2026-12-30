@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   describeTransfer,
+  copyTable,
   transferRows,
+  recordedObject,
   formatFieldValue,
   previewTransfer,
 } from '../src/domain/dataflow/describe.js'
@@ -511,4 +513,97 @@ test('그래프의 단건 요약은 실제 분기 필드를 우선하며 연동 
   )
   assert.equal(outcomeLabels([{ status: 'failed' }]), '호출 실패')
   assert.equal(outcomeLabels([{ status: 'skipped' }]), '호출 생략')
+})
+
+test('111 · 저장값은 선택한 호출에 실제로 포함된 항목과 타입만 복사한다', () => {
+  const { p, a, b } = scenario()
+  const step = p.steps[0]
+  const fields = [
+    { path: 'blank' },
+    { path: 'zero' },
+    { path: 'flags' },
+    { path: 'off' },
+    { path: 'missing' },
+    { path: 'download' },
+    { path: 'credentials' },
+    { path: 'content', sensitive: true },
+    { path: 'memo', writeOnly: true },
+    { path: 'user', label: 'X-User-Proof' },
+    { path: 'nest' },
+  ]
+  step.calls[0].fields.push(...fields)
+  Object.assign(a.items[0].row, {
+    zero: 0,
+    blank: null,
+    flags: [0, false, null, ''],
+    off: false,
+    notChosen: 'PRIVATE',
+    download: { file99: true, id: 'PRIVATE', name: 'case.txt', run_id: 'PRIVATE' },
+    credentials: 'PRIVATE',
+    content: 'PRIVATE',
+    memo: 'PRIVATE',
+    user: 'PRIVATE',
+    nest: { value: 'PRIVATE' },
+  })
+  const saved = structuredClone(a)
+  const [first, next] = describeTransfer(p, [a, b], {})
+  const source = transferRows(first)[0]
+  const record = recordedObject(source.rows[0])
+  assert.deepEqual(record, {
+    asset: 'EQ-01',
+    zero: 0,
+    blank: null,
+    flags: [0, false, null, ''],
+    off: false,
+    download: 'case.txt',
+    credentials: '숨김',
+    content: '숨김',
+    memo: '숨김',
+    user: '숨김',
+    nest: '숨김',
+  })
+  assert.ok(!JSON.stringify(record).includes('PRIVATE'))
+  assert.ok(!source.rows[0].some((f) => f.value.includes('PRIVATE')))
+  const paired = transferRows(next)
+  assert.deepEqual(
+    paired.map((g) => recordedObject(g.rows[0])),
+    [{ state: 0 }, { state: false }],
+  )
+  assert.deepEqual(
+    paired.map((g) => g.inputs[0].rows),
+    [['a'], ['b']],
+  )
+  assert.deepEqual(a, saved)
+})
+test('111 · 비밀 결과를 이름이 다른 입력에 연결해도 값과 복사본에 노출되지 않는다', () => {
+  const { p, a, b } = scenario()
+  p.steps[0].calls[0].fields[0].secret = true
+  const [from, to] = describeTransfer(p, [a, b], {})
+  assert.equal(from.outputs[0].value, '숨김')
+  assert.equal(to.inputs[0].value, '숨김')
+  assert.deepEqual(recordedObject(transferRows(to)[0].inputs), { id: '숨김' })
+  assert.deepEqual(recordedObject(transferRows(from)[0].rows[0]), { asset: '숨김' })
+})
+
+test('111 · 표 복사는 선택한 열만 담고, 민감값과 파일 참조는 복사하지 않는다', () => {
+  const fields = [
+    { path: 'a' },
+    { path: 'X-User-Proof' },
+    { path: 'upload' },
+    { path: 'optional' },
+    { path: 'missing' },
+  ]
+  const row = {
+    a: false,
+    'X-User-Proof': 'PRIVATE',
+    hidden: 'PRIVATE',
+    upload: { file99: true, name: 'note.txt', id: 'PRIVATE' },
+    optional: null,
+  }
+  const copy = copyTable(fields, [row])
+  assert.deepEqual(JSON.parse(copy.value()), [
+    { a: false, 'X-User-Proof': '숨김', upload: 'note.txt', optional: null },
+  ])
+  assert.equal(copyTable(fields, []), null)
+  assert.equal(copyTable([], [row]), null)
 })

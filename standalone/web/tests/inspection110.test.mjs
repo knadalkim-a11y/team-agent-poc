@@ -1,9 +1,11 @@
+import { editorLinks, reviewChoice } from '../src/features/builder/exchangeLinks.js'
+import { reviewSources } from '../src/domain/reviewRefs.js'
+import { linesForJson } from '../src/domain/dataflow/jsonLines.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register99 } from '../src/shared/fileExchange99.js'
 import {
   responseColumn,
-  linesForJson,
   requestView,
   bodyArgument,
   withRegistration,
@@ -348,4 +350,105 @@ test('110 · trial file calls require every declared original and send them in p
     { name: 'two.pdf', content: btoa('value1') },
   ])
   assert.deepEqual(sent[0][1].arguments, {})
+})
+
+function handover111() {
+  const first = { id: 'api1', inputs: {}, outputs: ['code', 'count'] }
+  const second = {
+    id: 'api2',
+    inputs: { alarm: { result: { job_id: 'start', connection_id: 'api1', field: 'code' } } },
+    outputs: ['team'],
+  }
+  const fields = first.outputs.map((path) => ({ path, label: path }))
+  const calls = [
+    { l: first, op: { name: '목록 조회', inputs: [] }, fields },
+    {
+      l: second,
+      op: { name: '조치 안내', inputs: [{ name: 'alarm', label: '점검 코드' }] },
+      fields: [{ path: 'team', label: '담당' }],
+    },
+  ]
+  const start = {
+    node: { id: 'start' },
+    no: '1',
+    key: 'start',
+    index: 0,
+    calls,
+    exits: [{ kind: 'next', to: 'review' }],
+  }
+  const review = {
+    node: { id: 'review' },
+    no: '2',
+    key: 'review',
+    title: '결과 확인',
+    index: 1,
+    calls: [],
+    exits: [],
+  }
+  const steps = [start, review]
+  const p = { published: true, steps, byId: new Map(steps.map((t) => [t.key, t])) }
+  const model = { calls: new Map(calls.map((c) => [c.l.id, { ...c, step: start }])) }
+  return {
+    first,
+    second,
+    review,
+    start,
+    fields,
+    p,
+    model,
+    links: () => editorLinks(p, model, 'start', first),
+  }
+}
+test('111 · 같은 작업의 다음 API와 담당자 확인을 함께 표시하고, 해제해도 다른 참조를 지킨다', () => {
+  const { links, review, fields, second } = handover111()
+  const x = links()
+  assert.deepEqual(
+    x.outputs.get('code').map((t) => [t.kind, t.api, t.label]),
+    [['api', second.id, '점검 코드 입력']],
+  )
+  const initial = reviewChoice(x.recipient, fields[0])
+  assert.ok(!initial.checked && !initial.needsFallback)
+  const original = structuredClone(second)
+  review.node.review_source = initial.update()
+  assert.deepEqual(
+    reviewSources(review.node).map((r) => r.connection_id),
+    ['api2', 'api1'],
+  )
+  assert.deepEqual(
+    links()
+      .outputs.get('code')
+      .map((t) => t.kind),
+    ['api', 'human'],
+  )
+  const added = reviewChoice(links().recipient, fields[1])
+  review.node.review_source = added.update()
+  const remove = reviewChoice(links().recipient, fields[0])
+  assert.equal(remove.checked, true)
+  review.node.review_source = remove.update()
+  assert.equal(reviewSources(review.node)[1].field, 'count')
+  assert.deepEqual(second, original)
+})
+test('111 · 경로 누락, 여러 담당자, 확인 근거를 단일 체크로 덮어쓰지 않는다', () => {
+  const { links, p, review, start, fields } = handover111()
+  start.exits.push({ kind: 'fail', to: 'review' })
+  const option = reviewChoice(links().recipient, fields[0])
+  assert.equal(option.needsFallback, true)
+  review.node.review_source = option.update('note')
+  assert.equal(reviewSources(review.node)[1].whenMissing, 'note')
+  review.node.confirmation_items = [{ basis: option.source }]
+  assert.ok(!reviewChoice(links().recipient, fields[0]))
+  const other = { ...review, node: { id: 'other' }, key: 'other', index: 2 }
+  p.steps.push(other)
+  p.byId.set(other.key, other)
+  start.exits.push({ kind: 'match', to: other.key })
+  assert.equal(links().recipient, null)
+})
+
+test('111 · 합류하는 다른 경로에 자동으로 넘어가는 항목을 단일 체크로 바꾸지 않는다', () => {
+  const { p, review, start, links } = handover111()
+  const other = { ...start, key: 'other', node: { id: 'other' }, index: 1 }
+  review.index = 2
+  p.steps.splice(1, 0, other)
+  p.byId.set('other', other)
+  assert.equal(links().recipient, null)
 })

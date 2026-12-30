@@ -982,9 +982,6 @@
   .workspace86 .inspector85 .unitScroll84 .banner84 {
     padding-block: 10px;
   }
-  .workspace86 .inspector85 .unitScroll84 .rel84 {
-    padding-block: 5px;
-  }
   .workspace86 .inspector85 .unitScroll84:has(.next84) {
     padding-top: 8px;
     gap: 8px;

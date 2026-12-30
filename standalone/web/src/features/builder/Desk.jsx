@@ -131,7 +131,7 @@ export default function Desk({
   const p = useMemo(() => withEntrances(project(flow, ops)), [flow, ops])
   const supported = !!p.steps.length && canRoute(def, flow.jobs)
   const inlineRun = supported && canExecuteInline(def, flow.jobs)
-  const [ruleFocus, focusRule] = useState({ seq: 0 })
+  const [panelFocus, focusPanel] = useState({ seq: 0 })
   const [pane, choosePane] = useState(
     initialLink ? 'api' : ['trial83', 'sim95'].includes(initialPane) ? 'main' : initialPane || 'main',
   )
@@ -290,14 +290,18 @@ export default function Desk({
     request.setError('')
     fn()
   }
-  function select(id, linkId = '', page = 'main', ruleIndex) {
+  function select(id, linkId = '', page = 'main', ruleIndex, exchange) {
     if (running) {
       if (linkId || p.byId.get(id)?.calls.length) {
         unit.inspectData(null, { job: id, ...(linkId ? { id: makeKey(id, linkId) } : {}) })
       } else unit.returnToRun()
       return
     }
-    focusRule((old) => ({ seq: old.seq + 1, index: ruleIndex }))
+    focusPanel((old) => ({
+      seq: old.seq + 1,
+      index: ruleIndex,
+      exchange: exchange && { ...exchange, key: makeKey(id, linkId) },
+    }))
     pick(id)
     choosePane(linkId ? 'api' : page)
     focus(linkId)
@@ -373,6 +377,21 @@ export default function Desk({
       if (!change((next) => linkReview(next.nodes[to], source))) return
       select(to)
       expose()
+    })
+  }
+  function setReviewFields(to, source) {
+    guard(() => {
+      if (!def.nodes[to]) return
+      change((next) => {
+        const target = next.nodes[to]
+        if (source) {
+          target.review_source = source
+          delete target.review_hidden
+        } else {
+          delete target.review_source
+          target.review_hidden = true
+        }
+      })
     })
   }
   function updateList(list, confirmAtJob) {
@@ -734,8 +753,8 @@ export default function Desk({
               ) : step && ['route', 'data'].includes(page) ? (
                 <div className="task-pane rules78">
                   <Rules
-                    key={ruleFocus.seq}
-                    initialIndex={ruleFocus.index}
+                    key={panelFocus.seq}
+                    initialIndex={panelFocus.index}
                     p={p}
                     k={node.id}
                     pane={page === 'route' ? 'path' : 'data'}
@@ -754,7 +773,8 @@ export default function Desk({
                       select(node.id, '', 'route', route.rules.length - 1)
                     }}
                     newHuman={(field) => addTask(node.parent, node.id, null, field)}
-                    key={link.id}
+                    key={makeKey(node.id, link.id)}
+                    initialExchange={panelFocus.exchange}
                     changeApi={
                       draft
                         ? () => {
@@ -788,9 +808,10 @@ export default function Desk({
                     }
                     trialSeed={trialSeed}
                     patch={patch}
-                    choose={select}
+                    choose={(id, api, exchange) => select(id, api, 'main', undefined, exchange)}
                     remove={disconnect}
                     deliver={showResult}
+                    setReviewFields={supported ? setReviewFields : undefined}
                     navigate={(id, src) =>
                       id === 'new' ? addTask(node.parent, node.id, src) : openPicker(id, src)
                     }

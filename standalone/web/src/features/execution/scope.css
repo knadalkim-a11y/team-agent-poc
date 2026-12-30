@@ -306,7 +306,6 @@
 .workspace86 .unitPanel84 .scopeList84,
 .workspace86 .unitPanel84 .paramList84,
 .workspace86 .unitPanel84 .field84,
-.workspace86 .unitPanel84 .receipt84,
 .workspace86 .unitPanel84 .decisionLog84 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -492,41 +491,10 @@
   font-size: 12.9px;
   margin-top: 4px;
 }
-.workspace86 .unitPanel84 .receipt84 {
-  gap: 7px;
-  line-height: 1.48;
-}
-.workspace86 .unitPanel84 .callTitle84 > span {
-  font-weight: 610;
-  color: var(--teal);
-  font-size: 13px;
-}
 .workspace86 .unitPanel84 .unitScroll84 .problem84,
-.workspace86 .unitPanel84 .callTitle84 > span.attention84,
 .workspace86 .unitPanel84 .mark84.attention84,
 .workspace86 :is(.dataList84, .scrollTable84) .attention84 {
   color: #a74a13;
-}
-.workspace86 .unitPanel84 .sent84 {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  color: #5a6e87;
-  font-size: 12.9px;
-}
-.workspace86 .unitPanel84 .sent84 b {
-  font-weight: 560;
-  color: #263f61;
-}
-.workspace86 .unitPanel84 .rel84 {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 550;
-  font-size: 12.8px;
-  color: #137562;
-  padding: 2px 4px 6px;
 }
 .workspace86 .dataList84 {
   padding: 8px 11px;

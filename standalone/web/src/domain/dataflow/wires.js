@@ -1,5 +1,5 @@
 export const sensitive =
-  /token|password|passwd|secret|api.?key|credential|비밀번호|비밀키|인증키|접근키|암호|토큰|authorization|cookie/i
+  /token|password|passwd|secret|api.?key|access.?key|user.?proof|credential|비밀번호|비밀키|인증키|접근키|암호|토큰|authorization|cookie/i
 export const readableValue = (name, value) => {
   if (!sensitive.test(name) && value?.file99) return value.name
   if (!sensitive.test(name) && Array.isArray(value) && value.length === 1 && value[0]?.file99)

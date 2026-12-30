@@ -25,17 +25,7 @@
 }
 .workspace86
   .inspector85
-  :is(
-    .head85,
-    .sequence85,
-    .fold85,
-    .pathPreview85,
-    .groupTitle85,
-    .tools85,
-    .receiptFold85,
-    .review85,
-    .nameEdit85
-  )
+  :is(.head85, .sequence85, .fold85, .pathPreview85, .groupTitle85, .tools85, .review85, .nameEdit85)
   * {
   min-width: 0;
   box-sizing: border-box;
@@ -349,8 +339,7 @@
   margin: 0;
   background: none;
 }
-.workspace86 .inspector85 :is(.fold85, .instruction85, .wanted85) > summary,
-.workspace86 .inspector85 .receiptFold85 > summary {
+.workspace86 .inspector85 :is(.fold85, .instruction85, .wanted85) > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -362,7 +351,7 @@
 }
 .workspace86
   .inspector85
-  :is(.fold85, .instruction85, .wanted85, .receiptFold85, .setup84)
+  :is(.fold85, .instruction85, .wanted85, .setup84)
   > summary::-webkit-details-marker {
   display: none;
 }
@@ -378,7 +367,7 @@
   color: var(--p-sub);
   text-align: right;
 }
-.workspace86 .inspector85 :is(.fold85, .setup84, .receiptFold85)[open] > summary > svg:last-child {
+.workspace86 .inspector85 :is(.fold85, .setup84)[open] > summary > svg:last-child {
   transform: rotate(180deg);
 }
 .workspace86 .inspector85 .fold85 > summary svg {
@@ -612,102 +601,6 @@
 }
 .workspace86 .inspector85 .results85 {
   margin-top: 20px;
-}
-.workspace86 .inspector85 .results85 .receipt84 {
-  border: 0;
-  margin: 10px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 9px;
-}
-.workspace86 .inspector85 .results85 .receipt84 + .receipt84 {
-  margin-top: 12px;
-}
-.workspace86 .inspector85 .results85 .receiptFold85 > summary {
-  list-style: none;
-  min-height: 35px;
-}
-.workspace86 .inspector85 .results85 .callTitle84 b {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 15px;
-  line-height: 1.55;
-  font-weight: 610;
-}
-.workspace86 .inspector85 .results85 .callTitle84 > span {
-  margin-left: auto;
-  color: var(--p-green);
-  font-size: 14px;
-  font-weight: 570;
-}
-.workspace86 .inspector85 .results85 .callTitle84 > span.attention84 {
-  color: #96470c;
-}
-.workspace86 .inspector85 .results85 .receiptFold85 > summary > svg {
-  color: var(--p-sub);
-}
-.workspace86 .inspector85 .results85 .receiptFold85[open] > * + * {
-  margin-top: 8px;
-}
-.workspace86 .inspector85 .results85 .receipt84 .sent84 {
-  display: flex;
-  gap: 5px 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: transparent;
-  padding: 0;
-  border: 0;
-  font-size: 14px;
-  color: var(--p-sub);
-}
-.workspace86 .inspector85 .results85 .sent84 b {
-  font-weight: 570;
-  color: var(--p-ink);
-}
-.workspace86 .inspector85 .results85 .receipt84 .rel84 {
-  margin: 0 0 0 12px;
-  background: transparent;
-  padding: 3px 0 3px 19px;
-  border: 0;
-  border-left: 2px solid #96cabe;
-  border-radius: 0;
-  display: flex;
-  gap: 7px;
-  font-size: 14px;
-  color: var(--p-green);
-}
-.workspace86 .inspector85 .results85 .dataList84 {
-  padding: 4px 13px;
-  margin: 0;
-  background: var(--p-soft);
-  border-radius: 9px;
-  gap: 0;
-}
-.workspace86 .inspector85 .results85 .dataList84 > div {
-  display: grid;
-  grid-template-columns: minmax(70px, 34%) 1fr;
-  gap: 10px;
-  align-items: baseline;
-  padding: 10px 0;
-  font-size: 14px;
-}
-.workspace86 .inspector85 .results85 .dataList84 > div + div {
-  border-top: 1px solid var(--p-edge);
-}
-.workspace86 .inspector85 .results85 .dataList84 dt {
-  color: var(--p-sub);
-  font-size: 14px;
-}
-.workspace86 .inspector85 .results85 .dataList84 dd {
-  text-align: left;
-  color: var(--p-ink);
-  font-size: 15px;
-  line-height: 1.47;
-  font-weight: 620;
-}
-.workspace86 .inspector85 .results85 .dataList84 dd.attention84 {
-  color: #a34617;
 }
 .workspace86 .inspector85 .unitScroll84 .next84 {
   background: transparent;
@@ -1157,7 +1050,7 @@
 /* Route configuration is read as a list of condition / destination pairs. */
 .workspace86
   .inspector85
-  details:is(.rule85, .exceptions85, .fold85, .receiptFold85, .wanted85, .deps81):not([open])
+  details:is(.rule85, .exceptions85, .fold85, .wanted85, .deps81):not([open])
   > :not(summary) {
   display: none;
 }

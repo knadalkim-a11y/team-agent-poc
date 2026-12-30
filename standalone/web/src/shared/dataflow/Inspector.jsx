@@ -1,6 +1,7 @@
 import { fromCall, describes } from '../../domain/reviewRefs.js'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { issueLabel } from '../../domain/dataflow/wires.js'
+import { RecordedCalls } from './RecordedExchange.jsx'
+import { CallInput99 } from '../Inputs99.jsx'
 import { meanings } from '../../domain/connections/methods.js'
 import {
   ArrowDown,
@@ -141,25 +142,8 @@ function InspectorSplitter({ panel, unit }) {
     </div>
   )
 }
-function RowCount({ call, filtered }) {
-  const r = call.actual
-  if (!r) return null
-  const n = r.requests?.length
-  const bad = issueLabel(r.status)
-  return (
-    <span className="count91" data-error={!!bad || undefined}>
-      {filtered ? '전체 ' : ''}
-      {r.status === 'skipped'
-        ? '호출 생략'
-        : bad
-          ? bad
-          : (n > 1 ? n + '회 · ' : '') +
-            (r.received > r.count ? r.received + '건 중 ' + r.count + '건 선별' : r.count + '건')}
-    </span>
-  )
-}
 function HumanReview({ call, ctx }) {
-  if (!call.open || (ctx.seen && !call.actual)) return null
+  if (!call.open) return null
   const assigned = [...ctx.byId.values()].flatMap((task) => {
     const r = fromCall(task.node, call.jobKey, call.api)
     const list = r ? call.outputs.filter((f) => describes(r, f.key)) : []
@@ -172,25 +156,13 @@ function HumanReview({ call, ctx }) {
           <b>담당자 확인</b> {task.no} {task.title}
         </p>
         <span>{list.map((f) => f.label).join(' · ')} 항목을 담당자에게 표시하도록 설정됨</span>
-        {call.actual && !issueLabel(call.actual.status) && !call.actual.count && (
-          <span>
-            {r.whenMissing === 'note'
-              ? '결과가 없으면 확인 메모를 남깁니다.'
-              : '이번에는 표시할 결과가 없습니다.'}
-          </span>
-        )}
       </div>
     )
   })
 }
-import { CallInput99, Transfer99 } from '../Inputs99.jsx'
 function InspectorStep({ ctx, call, seq, single, group, focus }) {
-  const actual = call.actual
-  const status = actual?.requests?.map((q) => q.http_status).filter(Boolean) || []
-  const key = call.id + (call.actual?.attempt || 'plan')
   return (
     <section
-      key={key}
       className="ioStep91"
       data-step-io={call.api}
       data-current={focus || undefined}
@@ -227,7 +199,6 @@ function InspectorStep({ ctx, call, seq, single, group, focus }) {
               {call.no} 작업
             </button>
           )}
-          <RowCount call={call} filtered={ctx.filtered && ctx.link.dest === call.id} />
         </div>
       )}
       {single && (
@@ -237,12 +208,9 @@ function InspectorStep({ ctx, call, seq, single, group, focus }) {
               {call.method} {meanings[call.method]?.[0]}
             </span>
           )}
-          {!!status.length && <span>HTTP {[...new Set(status)].join(', ')}</span>}
-          <RowCount call={call} filtered={ctx.filtered && ctx.link.dest === call.id} />
         </div>
       )}
       {!ctx.link && <CallInput99 unit={ctx.unit} call={call} />}
-      {actual && <Transfer99 calls={[actual]} single />}
       <div className="apiData91">
         <FieldPairs ctx={ctx} call={call} />
         <HumanReview ctx={ctx} call={call} />
@@ -260,7 +228,7 @@ export function DataInspector({ unit, proc }) {
   const link = view.link
   const api = !link && view.id
   const [keys, showKeys] = useState(null)
-  const showNames = keys ?? !!api
+  const showNames = keys ?? (!seen && !!api)
   const list = useMemo(() => callsInView(view, unit.ioCalls, seen), [view, unit.ioCalls, seen])
   const chosen = unit.p.byId.get(view.job)
   const mode = link ? 'link' : api ? 'api' : chosen ? 'job' : 'all'
@@ -284,9 +252,10 @@ export function DataInspector({ unit, proc }) {
     index: new Map(unit.ioCalls.map((c) => [c.id, c])),
     byId: unit.p.byId,
     open: unit.inspectData,
-    follow: (e, selection) => {
-      if (!link) bookmark.current = { view, scroll: body.current.scrollTop, trigger: e.currentTarget }
-      unit.inspectData(e, { ...selection, back: link ? view.back : view })
+    follow: (e, selection, back = view) => {
+      if (!link)
+        bookmark.current = { view: back, scroll: body.current.scrollTop, trigger: e.currentTarget }
+      unit.inspectData(e, { ...selection, back: link ? view.back : back })
     },
   }
   const caption = seen?.history91
@@ -307,7 +276,9 @@ export function DataInspector({ unit, proc }) {
     if (!link) bookmark.current = null
     if (resume?.view === view) {
       sc.scrollTop = resume.scroll
-      const trigger = resume.trigger
+      const trigger = resume.trigger?.isConnected
+        ? resume.trigger
+        : sc.querySelector('button[data-point]')
       if (trigger?.isConnected && sc.contains(trigger) && trigger.getClientRects().length) {
         trigger.focus({ preventScroll: true })
         return
@@ -338,6 +309,8 @@ export function DataInspector({ unit, proc }) {
       aria-label="API 입출력 상세"
       style={unit.panelWidth ? { '--requested91': unit.panelWidth + 'px' } : undefined}
       data-mode={mode}
+      data-recorded={!!seen || undefined}
+      data-wide111={unit.panelWidth > 500 || undefined}
       data-keys={showNames || undefined}
     >
       <InspectorSplitter panel={panel} unit={unit} />
@@ -367,13 +340,11 @@ export function DataInspector({ unit, proc }) {
             <X size={19} aria-hidden />
           </button>
         </div>
-        <h2 tabIndex={-1} ref={heading}>
+        <h2 className={seen ? 'sr111' : undefined} tabIndex={-1} ref={heading}>
           {title}
         </h2>
         <div className="context91">
-          <span className="scope91" data-record={!!seen || undefined}>
-            {caption}
-          </span>
+          <span className={seen ? 'sr111' : 'scope91'}>{caption}</span>
           <span className="scopeCount91">
             {filtered
               ? '요청 ' + picked.actual.requests.length + '회 중 ' + link.requests.length + '회'
@@ -415,19 +386,23 @@ export function DataInspector({ unit, proc }) {
         aria-label={title + ' 입출력'}
       >
         {!list.length && <p className="empty91">표시할 API가 없습니다.</p>}
-        {list.map((call, i) => (
-          <Fragment key={call.id + (call.actual?.attempt || 'plan')}>
-            {i > 0 && <InputJoin from={list[i - 1]} to={call} ctx={ctx} />}
-            <InspectorStep
-              ctx={ctx}
-              call={call}
-              seq={i + 1}
-              single={!!api}
-              group={groups.size > 1 || mode === 'all'}
-              focus={view.id === call.id}
-            />
-          </Fragment>
-        ))}
+        {seen ? (
+          <RecordedCalls ctx={ctx} list={list} view={view} keys={showNames} />
+        ) : (
+          list.map((call, i) => (
+            <Fragment key={call.id + (call.actual?.attempt || 'plan')}>
+              {i > 0 && <InputJoin from={list[i - 1]} to={call} ctx={ctx} />}
+              <InspectorStep
+                ctx={ctx}
+                call={call}
+                seq={i + 1}
+                single={!!api}
+                group={groups.size > 1 || mode === 'all'}
+                focus={view.id === call.id}
+              />
+            </Fragment>
+          ))
+        )}
       </div>
       {unit.target ? (
         <FollowCurrent unit={unit} />

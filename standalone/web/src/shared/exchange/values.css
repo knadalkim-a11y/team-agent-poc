@@ -1,0 +1,189 @@
+.workspace86 .exchange111 .cell111 {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--ink111);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px var(--pad111);
+  background: var(--paper111);
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--hair111);
+  box-shadow: none;
+}
+.workspace86 .exchange111 .cell111 svg {
+  color: var(--muted111);
+  flex: none;
+}
+.workspace86 .exchange111 .cell111[aria-pressed='true'] svg {
+  color: var(--blue111);
+}
+.workspace86 .exchange111 .name111 {
+  flex: 0 0 33%;
+  color: var(--muted111);
+  font-size: 13px;
+  min-width: 0;
+}
+.workspace86 .exchange111 .name111 code {
+  display: block;
+  color: var(--muted111);
+  font: 12px/1.55 var(--mono);
+  background: transparent;
+  padding: 0;
+}
+.workspace86 .exchange111 .cell111 strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 630;
+  user-select: text;
+  color: inherit;
+  font-size: 14px;
+}
+.workspace86 .exchange111 button.cell111:hover {
+  background: var(--wash111);
+  color: var(--blue111);
+}
+.workspace86 .exchange111 button.cell111[aria-pressed='true'] {
+  color: var(--blue111);
+  background: color-mix(in srgb, var(--tint111) 76%, var(--paper111));
+  box-shadow: inset 3px 0 var(--blue111);
+}
+.workspace86 .exchange111 .grid111 {
+  overflow: auto;
+  max-height: min(42vh, 430px);
+  overscroll-behavior: contain;
+}
+.workspace86 .exchange111 .grid111 table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  border: none;
+  font-size: 13px;
+}
+.workspace86 .exchange111 .grid111 :is(th, td) {
+  text-align: left;
+  vertical-align: middle;
+  padding: 0;
+  border: none;
+  min-width: 94px;
+  max-width: 226px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace86 .exchange111 .grid111 th {
+  padding: 8px 12px;
+  background: var(--wash111);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+}
+.workspace86 .exchange111 .grid111 td {
+  border-bottom: 1px solid var(--hair111);
+}
+.workspace86 .exchange111 .grid111 .cell111 {
+  padding: 7px 12px;
+  min-height: 40px;
+  border: none;
+}
+.workspace86 .exchange111 .grid111 .cell111 strong {
+  font-size: 13px;
+  font-weight: 560;
+}
+.workspace86 .exchange111 .more111 {
+  width: 100%;
+  font-size: 13px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  color: var(--blue111);
+  background: transparent;
+  border: none;
+}
+.workspace86 .exchange111 .usage111 {
+  display: grid;
+  gap: 8px;
+  padding: 14px var(--pad111) 3px;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  background: transparent;
+  min-width: 0;
+}
+.workspace86 .exchange111 .usage111:last-child {
+  padding-bottom: var(--pad111);
+}
+.workspace86 .exchange111 .usageHead111 {
+  color: var(--muted111);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.workspace86 .exchange111 .usage111 .valueLink111 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
+  gap: 8px;
+  min-height: 62px;
+  padding: 10px 12px;
+  color: var(--muted111);
+  background: var(--paper111);
+  border: 1px solid var(--line111);
+  border-radius: 10px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+.workspace86 .exchange111 .valueLink111 svg {
+  flex: none;
+}
+.workspace86 .exchange111 .valueLink111 span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  color: var(--ink111);
+}
+.workspace86 .exchange111 .valueLink111 span b {
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--ink111);
+}
+.workspace86 .exchange111 .valueLink111 small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted111);
+}
+.workspace86 .exchange111 .valueLink111 strong {
+  font-size: 13.5px;
+  font-weight: 630;
+  color: var(--blue111);
+  max-width: 35%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.workspace86 .exchange111 .usage111 button.valueLink111:hover {
+  border-color: var(--blue111);
+  background: var(--wash111);
+}

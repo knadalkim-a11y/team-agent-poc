@@ -261,6 +261,7 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     assert not receiver.hits
     button(page, "API 호출 1회", ".confirmLookup86")
     expect(probe.locator(".reply110")).to_contain_text("ACCEPTED")
+    button(page, "전송한 요청", ".reply110")
     expect(probe.locator(".request110")).to_contain_text("sealed.xlsx")
     ((_, auth, _, _, kind, body),) = receiver.hits
     assert auth and parts(kind, body)["file"].get_payload(decode=True) == opaque

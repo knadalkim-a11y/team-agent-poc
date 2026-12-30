@@ -17,8 +17,48 @@ export function formatFieldValue(name, value) {
 }
 const identity = (job, id) => JSON.stringify([job, id])
 const isPresent = (o, k) => Object.hasOwn(o || {}, k)
-function fieldValue(field, v) {
-  return formatFieldValue(field.key + ' ' + field.label, v)
+function privateField(f, key, label) {
+  return !!(
+    f?.secret ||
+    f?.sensitive ||
+    f?.writeOnly ||
+    sensitive.test([key, label, f?.label, f?.wire_name].join(' '))
+  )
+}
+
+// Workflow records contain selected columns, never a replayable HTTP exchange.
+// Copy the same allowlisted values as the table, not the evidence or file handles.
+function savedValue(v) {
+  if (Array.isArray(v)) return v.map(savedValue)
+  if (v && typeof v === 'object') return v.file99 && typeof v.name === 'string' ? v.name : '숨김'
+  return v
+}
+export function recordedValue(field, value) {
+  const hidden = field.hidden || privateField(field, field.key, field.label)
+  const json = hidden ? '숨김' : savedValue(value)
+  return { json, value: formatFieldValue('', json) }
+}
+export function recordedObject(row) {
+  return Object.fromEntries(row.filter((f) => f.json !== undefined).map((f) => [f.key, f.json]))
+}
+export function tableRow(fields, row) {
+  return fields.map((f) => {
+    const field = { ...f, key: f.path }
+    return { ...field, ...recordedValue(field, row[f.path]) }
+  })
+}
+export function copyTable(fields, rows) {
+  if (!fields.length || !rows.length) return null
+  // Only serialize projected columns on demand, even for a large response.
+  return {
+    label: '표 JSON',
+    value: () =>
+      JSON.stringify(
+        rows.map((row) => recordedObject(tableRow(fields, row))),
+        null,
+        2,
+      ),
+  }
 }
 
 function awaitingCall(display, key) {
@@ -39,6 +79,7 @@ function awaitingCall(display, key) {
 function inputDescription(a, actual) {
   const key = a.name
   const label = actual?.input_labels?.[key] || a.label || key
+  const hidden = privateField(a.f, key, label) || sensitive.test(a.src.result?.field || '')
   const isConstant = isPresent(a.src, 'constant')
   const requests = actual?.requests || []
   const values = requests.filter((q) => isPresent(q.values, key)).map((q) => q.values[key])
@@ -53,7 +94,8 @@ function inputDescription(a, actual) {
   return {
     key,
     label,
-    value,
+    hidden,
+    value: hidden && value ? '숨김' : value,
     required: a.f?.required,
     ref: a.src.result,
     field99: a.src.input,
@@ -86,7 +128,15 @@ function outputDescription(field, c, actual) {
     const compact = rows.map((it) => formatFieldValue(key + ' ' + label, it.row?.[key])).join(', ')
     if (compact.length < 26) value = compact
   }
-  return { key, label, value, file99: field.file99, targets: [] }
+  const hidden = privateField(field, key, label)
+  return {
+    key,
+    label,
+    hidden,
+    value: hidden && value ? '숨김' : value,
+    file99: field.file99,
+    targets: [],
+  }
 }
 
 function callLabel({ open, running, actual, pending, display }) {
@@ -151,6 +201,10 @@ function attachSource(dest, input, { index, display, inScope }) {
   if (!ref) return
   const source = index.get(identity(ref.job_id, ref.connection_id))
   const field = source?.outputs.find((f) => f.key === ref.field)
+  if (field?.hidden) {
+    input.hidden = true
+    if (input.value) input.value = '숨김'
+  }
   const separate = display?.unit?.kind === 'api' || (inScope && !inScope.has(ref.job_id))
   const unverified = separate ? '직접 입력' : '출처 미확인'
   if (!field) {
@@ -216,6 +270,7 @@ export function transferRows(call) {
     key: req.id,
     rows: [],
     status: req.status,
+    http: req.http_status,
     received: req.received,
     inputs: call.inputs
       .filter((f) => isPresent(req.values, f.key))
@@ -227,7 +282,7 @@ export function transferRows(call) {
           hint: f.origin && !rows.length ? '출처 미확인' : f.hint,
           request: req.id,
           rows,
-          value: fieldValue(f, req.values[f.key]),
+          ...recordedValue(f, req.values[f.key]),
         }
       }),
   }))
@@ -239,7 +294,7 @@ export function transferRows(call) {
       call.outputs.map((f) => ({
         ...f,
         row: item.id,
-        value: fieldValue(f, item.row?.[f.key]),
+        ...recordedValue(f, isPresent(item.row, f.key) ? item.row[f.key] : undefined),
         targets: f.targets
           .filter((t) => t.sentTo.has(item.id))
           .map((t) => ({ ...t, requests: t.sentTo.get(item.id) })),

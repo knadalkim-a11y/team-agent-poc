@@ -164,27 +164,6 @@
     overflow: hidden;
     align-self: start;
   }
-  & .inspectorTabs109 {
-    display: flex;
-    gap: 23px;
-    align-items: center;
-    padding: 0 20px;
-    border-bottom: var(--panel109);
-  }
-  & .responseStatus109 {
-    display: flex;
-    align-items: center;
-    margin-left: auto;
-    gap: 12px;
-    color: var(--ok);
-    font-weight: 560;
-    font-variant-numeric: tabular-nums;
-    font-size: 0.8rem;
-    white-space: nowrap;
-  }
-  & .responseStatus109 .sum108 {
-    color: var(--muted108);
-  }
   & .collection109 {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -217,7 +196,7 @@
   & .inspector109 .viewContent109 .footNote109 {
     padding: 10px 16px;
   }
-  & :is(.inspector109, .viewDialog109) button:not(.primary) {
+  & .viewDialog109 > header button:not(.primary) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -235,38 +214,6 @@
       background: var(--hover);
     }
   }
-  & .inspector109 .inspectorTabs109 button {
-    padding: 0;
-    min-height: 53px;
-    font-size: 0.95rem;
-    position: relative;
-    &[aria-pressed='true'] {
-      color: var(--accent);
-      background: transparent;
-    }
-    &[aria-pressed='true']::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--accent);
-      border-radius: 3px;
-    }
-  }
-  & .inspector109 .viewSwitch109 {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 10px 18px;
-    border-bottom: var(--panel109);
-  }
-  & .inspector109 .viewSwitch109 button {
-    border-radius: 8px;
-    padding: 0 10px;
-  }
   & .viewContent109 {
     min-height: 130px;
     max-height: clamp(210px, calc(100dvh - 300px), 860px);
@@ -279,7 +226,7 @@
     color: var(--muted108);
     font-size: 0.81rem;
   }
-  & .inspector109 .codeview {
+  & .inspector109 pre.codeview {
     background: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -502,7 +449,7 @@
   & .inspector109 .viewDialog109 {
     width: min(1060px, 94vw);
   }
-  & .viewDialog109 .viewContent109 {
+  & .viewDialog109 :is(.viewContent109, .codeLines110) {
     max-height: 75dvh;
   }
 }
@@ -582,28 +529,8 @@
       grid-column: 2;
       grid-row: 1;
     }
-    & .inspectorTabs109 {
-      padding: 0 12px;
-      gap: 14px;
-    }
-    & .inspector109 .inspectorTabs109 button {
-      min-height: 46px;
-      font-size: 0.86rem;
-    }
-    & .responseStatus109 {
-      font-size: 0.75rem;
-      gap: 7px;
-    }
     & .collection109 {
       padding: 8px 12px;
-    }
-    & .inspector109 .viewSwitch109 {
-      gap: 1px;
-      padding: 8px;
-    }
-    & .inspector109 .viewSwitch109 button {
-      font-size: 0.76rem;
-      padding: 0 7px;
     }
     & .viewDialog109 .specPanel {
       padding: 10px;

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { X, Copy, Check, ChevronDown } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { X, ChevronDown } from 'lucide-react'
 export function Select({ title, value, onChange, children, icon: Icon, styleName = '' }) {
   return (
     <div className={'select ' + styleName}>
@@ -39,53 +39,10 @@ export function Modal({ title, close, children }) {
     </dialog>
   )
 }
-export function Switch({ name, items, selected, choose }) {
-  return (
-    <div className="viewSwitch109" role="group" aria-label={name}>
-      {items.map(([v, label]) => (
-        <button key={v} type="button" onClick={() => choose(v)} aria-pressed={selected === v}>
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
 export function IconButton({ label, onClick, children }) {
   return (
     <button type="button" className="icon" title={label} aria-label={label} onClick={onClick}>
       {children}
-    </button>
-  )
-}
-export function CopyText({ text, name }) {
-  const [ok, mark] = useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      const area = document.createElement('textarea')
-      area.value = text
-      area.style.position = 'fixed'
-      area.style.opacity = 0
-      ;(document.querySelector('dialog[open]') || document.body).append(area)
-      area.select()
-      const copied = document.execCommand('copy')
-      area.remove()
-      if (!copied) return
-    }
-    mark(true)
-    setTimeout(() => mark(false), 1600)
-  }
-  return (
-    <button
-      className="link"
-      type="button"
-      onClick={copy}
-      title={name + ' 복사'}
-      aria-label={name + ' 복사'}
-    >
-      {ok ? <Check /> : <Copy />}
-      {ok ? '복사됨' : '복사'}
     </button>
   )
 }

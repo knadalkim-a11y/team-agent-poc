@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useLayoutEffect } from 'react'
 import { ChevronDown, ChevronRight, Check, Copy, Search, X } from 'lucide-react'
-import { linesForJson } from './exchange110.js'
-import './exchange110.css'
+import { linesForJson } from '../../domain/dataflow/jsonLines.js'
+import './json.css'
 
 const pretty = (value) => JSON.stringify(value, null, 2)
 function pathText(keys) {
@@ -19,9 +19,10 @@ function pathText(keys) {
   )
 }
 
-function CopyButton({ label, value }) {
+export function CopyButton({ label, value, caption = false }) {
   const [state, setState] = useState('')
   const fallback = useRef(null)
+  const text = () => (typeof value === 'function' ? value() : value)
   useLayoutEffect(() => {
     if (state === 'manual') fallback.current?.select()
     if (state !== 'copied') return
@@ -30,7 +31,7 @@ function CopyButton({ label, value }) {
   }, [state])
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value)
+      await navigator.clipboard.writeText(text())
       setState('copied')
     } catch {
       // On a private HTTP origin clipboard.writeText is usually unavailable.
@@ -39,8 +40,15 @@ function CopyButton({ label, value }) {
   }
   return (
     <>
-      <button type="button" aria-label={label + ' 복사'} title={label + ' 복사'} onClick={copy}>
+      <button
+        type="button"
+        className="copy111"
+        aria-label={label + ' 복사'}
+        title={label + ' 복사'}
+        onClick={copy}
+      >
         {state === 'copied' ? <Check size={15} /> : <Copy size={15} />}
+        {caption && <span>복사</span>}
       </button>
       {state === 'copied' && (
         <span role="status" className="copied110">
@@ -54,11 +62,12 @@ function CopyButton({ label, value }) {
             ref={fallback}
             aria-label={label + ' 복사할 내용'}
             readOnly
-            value={value}
+            value={text()}
             onFocus={(e) => e.target.select()}
             onBlur={() => setState('')}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
+                e.preventDefault()
                 e.stopPropagation()
                 setState('')
               }
@@ -71,7 +80,17 @@ function CopyButton({ label, value }) {
 }
 
 // Passive by default. A selectable scalar can point to a known field without writing to the draft.
-export function JsonInspector({ data, label, resolve, onSelect, selected, tools, compact = false }) {
+export function JsonInspector({
+  data,
+  label,
+  resolve,
+  onSelect,
+  selected,
+  tools,
+  formats,
+  notice,
+  compact = false,
+}) {
   const [closed, fold] = useState(new Set())
   const [search, setSearch] = useState(null)
   const [limit, show] = useState(135)
@@ -95,12 +114,18 @@ export function JsonInspector({ data, label, resolve, onSelect, selected, tools,
     scroll.current?.scrollTo(0, 0)
   }
   const json = useMemo(() => pretty(data), [data])
+  useLayoutEffect(() => {
+    pick(null)
+    setSearch(null)
+    fold(new Set())
+    show(135)
+    scroll.current?.scrollTo(0, 0)
+  }, [json, label])
   const value = picked?.value
   return (
     <section className={'json110' + (compact ? ' short110' : '')} aria-label={label}>
       <div className="codeTools110">
-        <span className="codeLabel110">{label}</span>
-        {tools}
+        {formats || <span className="codeLabel110">{label}</span>}
         <button
           type="button"
           aria-label={label + ' 검색'}
@@ -110,8 +135,10 @@ export function JsonInspector({ data, label, resolve, onSelect, selected, tools,
         >
           <Search size={15} />
         </button>
-        <CopyButton label={label} value={json} />
+        <CopyButton label={label} value={json} caption={!!formats} />
+        {tools}
       </div>
+      {notice}
       {search != null && (
         <div className="search110">
           <input
@@ -123,6 +150,7 @@ export function JsonInspector({ data, label, resolve, onSelect, selected, tools,
             onChange={(e) => find(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
+                e.preventDefault()
                 e.stopPropagation()
                 find(null)
               }
@@ -136,14 +164,22 @@ export function JsonInspector({ data, label, resolve, onSelect, selected, tools,
           </button>
         </div>
       )}
-      <div className="codeLines110" ref={scroll} tabIndex={0} role="region" aria-label={label + ' 내용'}>
+      <div
+        className="codeLines110 codeview"
+        ref={scroll}
+        tabIndex={0}
+        role="region"
+        aria-label={label + ' 내용'}
+      >
         {!!q && !lines.length && <div className="empty110">일치하는 값이 없습니다.</div>}
         {lines.slice(0, limit).map((line) => {
           const name = pathText(line.path)
           const leaf =
             !line.end && !line.foldable && (line.value === null || typeof line.value !== 'object')
           const ref = leaf && resolve?.(line.path)
-          const active = picked?.id === line.id && (!ref || selected === ref)
+          const active = ref
+            ? selected === ref && (!picked || picked.id === line.id)
+            : picked?.id === line.id
           const lineBody = (
             <>
               {q && <small>{name}</small>}
@@ -177,9 +213,9 @@ export function JsonInspector({ data, label, resolve, onSelect, selected, tools,
                   aria-description={name + ' 값 선택' + (ref?.label ? ' · ' + ref.label : '')}
                   title={ref ? (ref.label || name) + ' 사용' : name + ' 복사할 값 선택'}
                   onClick={() => {
-                    const next = active ? null : line
+                    const next = active && picked?.id === line.id ? null : line
                     pick(next)
-                    onSelect?.((next && ref) || null, next?.value)
+                    onSelect?.((next && ref) || null, next?.value, next?.path)
                   }}
                 >
                   {lineBody}

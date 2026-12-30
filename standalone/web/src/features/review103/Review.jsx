@@ -118,7 +118,10 @@ export function ReviewOverview({ unit, job }) {
   const tested = unit.display && reviewBrief(unit.p, job.id, { run: unit.display.run })
   if (tested)
     return (
-      <BriefResults brief={tested} inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })} />
+      <BriefResults
+        brief={tested}
+        inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id, field: v.ref?.field })}
+      />
     )
   return (
     <section className="expect103" aria-label="확인할 결과">
