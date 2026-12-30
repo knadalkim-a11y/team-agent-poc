@@ -109,30 +109,77 @@ def body_text(value, maximum):
     return value
 
 
-def json_slots(value, path=()):
-    """Enumerate null leaves in document order, including nulls intentionally kept fixed."""
+def json_slots(value, path=(), *, omit=None):
+    """Enumerate null leaves, and when rendering, object boundaries in document order."""
     if value is None:
         yield path
     elif isinstance(value, (dict, list)):
+        if omit is not None and isinstance(value, dict):
+            yield path
+            if path in omit:
+                return
         for key, item in value.items() if isinstance(value, dict) else enumerate(value):
-            yield from json_slots(item, (*path, key))
+            yield from json_slots(item, (*path, key), omit=omit)
 
 
-def json_segments(text, *, omit=()):
+def _optional_objects(value, fields, missing):
+    """Drop optional objects only if *all* their leaves are missing inputs."""
+    omitted = set(missing)
+
+    def absent(node, path):
+        if path in omitted:
+            return True
+        # A literal null, an empty object or an array is still a value.
+        return (
+            isinstance(node, dict)
+            and bool(node)
+            and all(absent(child, (*path, key)) for key, child in node.items())
+        )
+
+    checked = set()
+    for field in fields:
+        path = tuple(field["path"])
+        if path not in missing or not field.get("optional_parents"):
+            continue
+        for depth in field["optional_parents"]:
+            parent = path[:depth]
+            if parent not in checked and isinstance(parent[-1], str):
+                checked.add(parent)
+                node = value
+                for key in parent:
+                    node = node[key]
+                if absent(node, parent):
+                    omitted.add(parent)
+            if parent in omitted:
+                break
+        else:
+            if field["required"]:
+                fail("api_input_required", "상위 항목을 보낼 때 필요한 입력이 없습니다: " + str(path[-1]))
+    return omitted
+
+
+def json_segments(text, *, omit=(), fields=()):
     """Pair the original JSON text with the paths of its literal null slots."""
-    slots = iter(json_slots(json.loads(text)))
+    value = json.loads(text)
+    if omit and fields:
+        omit = _optional_objects(value, fields, omit)
+    slots = json_slots(value, omit=omit)
     # The catalog has already checked the JSON, duplicate keys and each path.
     # Preserve fixed number lexemes, ordering and whitespace. A quoted "null"
     # (including escaped quotes) is never a slot or a substitution instruction.
     start = key_start = 0
     kept = []
     separator = re.compile(r"\s*,")
-    for match in re.finditer(r'"(?:[^"\\]|\\.)*"|null', text):
-        if match[0] != "null":
+    for match in re.finditer(r'"(?:[^"\\]|\\.)*"|null|\{', text):
+        if match.start() < start:
+            continue  # Skipping the contents of an omitted object.
+        if match[0].startswith('"'):
             key_start = match.start()
             continue
         path = next(slots)
         if path not in omit:
+            if match[0] == "{":
+                continue
             kept.append(text[start : match.start()])
             yield "".join(kept), path
             kept.clear()
@@ -140,10 +187,10 @@ def json_segments(text, *, omit=()):
             continue
         if not path or not isinstance(path[-1], str):
             fail("api_input_required", "배열 항목을 지정하세요.")
-        # For a null object member the preceding string token is its key.
+        # For an object member the preceding string token is its key.
         # Remove the left comma, or the right comma for leading omissions.
         before = text[start:key_start].rstrip()
-        start = match.end()
+        start = match.end() if match[0] == "null" else json.JSONDecoder().raw_decode(text, match.start())[1]
         if before.endswith(","):
             kept.append(before[:-1])
         else:
@@ -162,7 +209,7 @@ def render_json(template, arguments, maximum):
     # A missing optional property is omitted. Array indexes are never shifted.
     missing = {path for path, name in names.items() if name not in arguments}
     chunks = []
-    for prefix, path in json_segments(text, omit=missing):
+    for prefix, path in json_segments(text, omit=missing, fields=template.get("json_fields", ())):
         chunks.append(prefix)
         if path is not None:
             value = arguments[names[path]] if path in names else None

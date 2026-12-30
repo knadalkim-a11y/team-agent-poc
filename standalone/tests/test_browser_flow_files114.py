@@ -7,9 +7,12 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
+from ees import workbooks
+
 from .test_browser import ADMIN, CHROME, button, inspect, login, screenshot, space
 from .test_browser import app as app
 from .test_browser_http109 import expect_http_tool_editor
+from .test_browser_reference114 import XLSX, _file
 from .test_file_probe109 import receiver as receiver
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -28,13 +31,18 @@ FILES = [
 
 
 def _document(receiver, upload):
-    url = urlsplit(receiver.url)
     array = {"type": "array", "items": {"$ref": "#/components/schemas/Report"}, "minItems": 1, "maxItems": 3}
     body = {"reports": array} if upload else {"site": {"type": "string", "default": "north"}}
     result = {"status": {"type": "string"}} if upload else {"reports": array, "count": {"type": "integer"}}
 
-    def content(properties):
-        schema = {"type": "object", "required": list(properties), "properties": properties}
+    return _report_api(receiver, body, result)
+
+
+def _report_api(receiver, body, result, *, required=None, mime=MIME):
+    url = urlsplit(receiver.url)
+
+    def content(properties, required=None):
+        schema = {"type": "object", "required": required or list(properties), "properties": properties}
         return {"content": {"application/json": {"schema": schema}}}
 
     return json.dumps(
@@ -46,7 +54,7 @@ def _document(receiver, upload):
                 url.path: {
                     "post": {
                         "security": [{"service": []}],
-                        "requestBody": {"required": True, **content(body)},
+                        "requestBody": {"required": True, **content(body, required)},
                         "responses": {"200": {"description": "완료", **content(result)}},
                     }
                 }
@@ -59,10 +67,10 @@ def _document(receiver, upload):
                         "required": ["name", "contentType", "contentBase64"],
                         "properties": {
                             "name": {"type": "string"},
-                            "contentType": {"type": "string", "const": MIME},
+                            "contentType": {"type": "string", "const": mime},
                             "contentBase64": {
                                 "type": "string",
-                                "contentMediaType": MIME,
+                                "contentMediaType": mime,
                                 "contentEncoding": "base64",
                             },
                         },
@@ -73,19 +81,23 @@ def _document(receiver, upload):
     )
 
 
-def _register(page, receiver, *, upload):
-    name = TARGET if upload else SOURCE
+def _apply(page, receiver, document, *, connect):
     button(page, "OpenAPI 불러오기")
-    page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, upload))
+    page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(document)
     expect(page.locator(".found")).to_contain_text("Authorization")
     button(page, "도구에 적용")
     expect(page.get_by_label("HTTP 전체 주소", exact=True)).to_have_value(receiver.url)
-    if not upload:
+    if connect:
         button(page, "서비스 토큰 등록", ".authBlock109")
         page.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
         page.get_by_role("radio", name="조회 전용", exact=True).check()
         button(page, "연결", ".authDialog109")
     expect(page.locator(".authBlock109")).to_contain_text("연결됨")
+
+
+def _register(page, receiver, *, upload):
+    name = TARGET if upload else SOURCE
+    _apply(page, receiver, _document(receiver, upload), connect=not upload)
     if upload:
         receiver.response_body = b'{"status":"ok"}'
         page.get_by_label("시험 파일 선택 1").set_input_files(
@@ -102,6 +114,83 @@ def _register(page, receiver, *, upload):
     button(page, "저장", ".save108")
     button(page, "도구 보기", ".saved108")
     expect_http_tool_editor(page, name)
+
+
+def test_openapi_nested_inputs_match_workflow(app, receiver):
+    """Nested keys stay protected while their source and the six task bindings remain editable."""
+    page, server = app
+    page.set_default_timeout(10000)
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    keys = ("site", "date", "team", "unit", "zone")
+    body = {
+        "params": {
+            "type": "object",
+            "required": ["site"],
+            "properties": {key: {"type": "string"} for key in keys},
+        },
+        "format": {"type": "string", "default": "xlsx"},
+    }
+    values = {f"field{i}": str(i) for i in range(16)}
+    result = {key: {"type": "string"} for key in values}
+    result["report"] = {"$ref": "#/components/schemas/Report"}
+    workbook = _file("report.xlsx", workbooks._write([("Report", [["Site"], ["A"]])]))
+    receiver.response_body = json.dumps({**values, "report": workbook}).encode()
+    document = _report_api(receiver, body, result, required=["format"], mime=XLSX)
+    _apply(page, receiver, document, connect=True)
+    name = "엑셀 보고서 조회"
+    page.get_by_label("API 이름", exact=True).fill(name)
+    table = page.locator(".registry114")
+    preview = table.locator(".workCard114 section")
+    requests = preview.first.locator(".workRow114")
+    expect(requests).to_have_count(6)
+    expect(preview.last.locator(".workRow114")).to_have_count(17)
+    for key in keys:
+        expect(table.get_by_label(f"요청 params.{key} 항목 키", exact=True)).to_be_disabled()
+        expect(table.get_by_label(f"params.{key} 연결 방식", exact=True)).to_have_value("user")
+    expect(table.get_by_label("요청 format 항목 키", exact=True)).to_be_enabled()
+    source = table.get_by_label("params.zone 연결 방식", exact=True)
+    source.select_option("fixed")
+    expect(page.get_by_label("params.zone 값의 출처", exact=True)).to_have_value("fixed")
+    expect(requests).to_have_count(5)
+    expect(preview.first).not_to_contain_text("params.zone")
+    page.get_by_label("params.zone 값의 출처", exact=True).select_option("user")
+    expect(source).to_have_value("user")
+    expect(requests).to_have_count(6)
+    table.evaluate("e => e.scrollIntoView({block: 'start'})")
+    screenshot(page, "114-http-nested-inputs")
+
+    page.get_by_label("params.site 값", exact=True).fill("trial-only")
+    button(page, "시험 호출")
+    expect(page.locator(".recv113")).to_contain_text("report.xlsx")
+    assert json.loads(receiver.hits[0][-1]) == {"params": {"site": "trial-only"}, "format": "xlsx"}
+    button(page, "도구로 저장")
+    button(page, "저장", ".save108")
+    button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, name)
+    expect(requests).to_have_count(6)
+    saved = next(api for api in inspect(page, "catalog")["api_catalog"]["apis"] if api["name"] == name)
+    assert len(saved["inputs"]) == 6 and "trial-only" not in str(saved)
+    assert workbook["contentBase64"] not in str(saved)
+
+    space(page, "guide")
+    button(page, "절차 등록")
+    page.locator(".start114").get_by_label("절차 이름", exact=True).fill("엑셀 예시")
+    button(page, "첫 작업 추가")
+    card = page.locator(".task114")
+    button(page, "API 연결", ".task114")
+    choice = page.locator("dialog.pop114 .choice114").filter(has_text=name)
+    expect(choice).to_contain_text("요청 6 · 산출물 17")
+    choice.click()
+    expect(card.locator(".input114")).to_have_count(6)
+    expect(card.locator(".target114")).to_have_count(6)
+    expect(card.locator(".input114").filter(has_text="format")).to_contain_text("xlsx")
+    expect(card).not_to_contain_text("trial-only")
+    screenshot(page, "114-workflow-nested-inputs")
+    # Required inside an optional parent applies only if the parent is sent.
+    button(page, "API 실행", ".task114")
+    expect(card.locator('[data-output="@file/0"]')).to_contain_text("report.xlsx")
+    assert len(receiver.hits) == 2 and json.loads(receiver.hits[-1][-1]) == {"format": "xlsx"}
 
 
 def test_openapi_document_subset_to_next_task(app, receiver):
@@ -131,6 +220,7 @@ def test_openapi_document_subset_to_next_task(app, receiver):
         expect(card.locator(".op114")).to_contain_text(name)
 
     source, target = cards.first, cards.last
+    expect(source.locator(".input114")).to_contain_text("north")
     receiver.response_body = json.dumps({"count": 2, "reports": FILES}).encode()
     source.get_by_role("button", name="API 실행", exact=True).click()
     output = source.locator('[data-output="@file/0"]')

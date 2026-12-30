@@ -313,6 +313,7 @@ export function fieldRows109(field) {
       ...(spec.contract114 ? { contract114: true } : {}),
       ...(spec.base64 ? { base64: true } : {}),
       ...(spec.itemType ? { itemType: spec.itemType } : {}),
+      ...(spec.workflowDefault !== undefined && { workflowDefault: spec.workflowDefault }),
       required,
       source:
         source?.source ||
@@ -328,7 +329,7 @@ export function fieldRows109(field) {
       nullable: spec.nullable,
       optionalParents,
       nullableParents,
-      conditional: absentParent && spec.required,
+      conditional: spec.required && (absentParent || (spec.contract114 && optionalParents.length > 0)),
       absent: !row,
       missing: !row || (row.value === null && type !== 'null' && !(spec.nullable && !source)),
       initial:
@@ -420,8 +421,17 @@ export function changeField109(field, row, patch) {
   const next = { ...row, ...patch }
   let value = field.value
   let specRows = field.specRows
+  if (
+    patch.contract114 &&
+    ['user', 'prior'].includes(patch.source) &&
+    (row.absent || row.source === 'fixed')
+  ) {
+    specRows = specRows?.map((s) => (JSON.stringify(s.path) === row.id ? { ...s, contract114: true } : s))
+  }
   if (next.source === 'omit') {
-    value = omitMember(value, row)
+    value = row.optionalParents?.length
+      ? omitInputs114(value, [jsonFieldMetadata(row)])
+      : omitMember(value, row)
     // Keep explicitly fixed values in this draft only. Never turn a trial into a fallback.
     if (row.source === 'fixed')
       specRows = specRows.map((s) =>
@@ -437,13 +447,57 @@ export function changeField109(field, row, patch) {
   return { ...field, value, links, specRows }
 }
 
-export function renderJson109({ json, bindings = [] }, values) {
+// Drop an optional object only if all its contents were omitted. Keep
+// explicit empty containers, nulls and array indices. Work on token spans
+// so unrelated large integer literals survive the request preview.
+function omitInputs114(text, missing) {
+  if (!missing.length) return text
+  const removals = new Map(missing.map((r) => [JSON.stringify(r.path), r.path]))
+  const parents = new Map()
+  for (const row of missing) {
+    for (const n of row.optional_parents || []) {
+      const path = row.path.slice(0, n)
+      if (typeof path.at(-1) === 'string') parents.set(JSON.stringify(path), path)
+    }
+  }
+  if (parents.size) {
+    const nodes = new Map()
+    readJson109(text, [], nodes)
+    const empty = new Map(removals)
+    const children = new Map()
+    for (const [id, node] of nodes) {
+      const path = JSON.parse(id)
+      const descendants = children.get(id)
+      if (node.raw === '{' && descendants?.every((key) => empty.has(key))) {
+        empty.set(id, path)
+        if (parents.has(id)) removals.set(id, path)
+      }
+      const parent = JSON.stringify(path.slice(0, -1))
+      if (!children.has(parent)) children.set(parent, [])
+      children.get(parent).push(id)
+    }
+  }
+  for (const [id, path] of removals) {
+    if (!path.some((_, i) => removals.has(JSON.stringify(path.slice(0, i)))))
+      text = omitMember(text, { id })
+  }
+  return text
+}
+
+export function renderJson109({ json, bindings = [], json_fields = [] }, values, inputs = []) {
   if (!bindings.length) return json
   const lookup = new Map(bindings.map((b) => [JSON.stringify(b.path), b.input]))
-  return replace(
+  const result = replace(
     json,
     readJson109(json).filter((row) => lookup.has(row.id)),
     (row) => JSON.stringify(values[lookup.get(row.id)] ?? null),
+  )
+  const optional = new Set(inputs.filter((p) => p.required === false).map((p) => p.name))
+  const fields = new Map(json_fields.map((f) => [JSON.stringify(f.path), f]))
+  const missing = bindings.filter((b) => optional.has(b.input) && !Object.hasOwn(values, b.input))
+  return omitInputs114(
+    result,
+    missing.map((b) => fields.get(JSON.stringify(b.path)) || b),
   )
 }
 
@@ -465,10 +519,15 @@ export function jsonFilePreview109(text, slots, files, parts) {
 
 const missingTrial = (value) => value == null || (typeof value === 'string' && !value.trim())
 
+export const optionalInput114 = (row) =>
+  !!row.contract114 &&
+  typeof row.path.at(-1) === 'string' &&
+  (row.required === false || (row.optionalParents?.length > 0 && !row.path.some(Number.isInteger)))
+
 export function newSlot109(inputs, values, field, value, index) {
   const label = field.alias?.trim() || field.label || field.key
   if (!label || label.length > 180 || blocked108(label)) problem('인증 정보 없이 표시 이름을 입력하세요.')
-  const optional = field.contract114 && field.required === false && typeof field.path.at(-1) === 'string'
+  const optional = optionalInput114(field)
   if (missingTrial(value) && !optional) problem(label + '에 이번 시험에 쓸 값을 입력하세요.')
   if (
     field.base64 &&
@@ -511,8 +570,13 @@ function jsonFieldMetadata({
   inferred,
   nullable,
   type,
+  workflowDefault,
+  source,
+  base64,
 }) {
   const saved = { path, required }
+  if (workflowDefault !== undefined && source === 'user' && !base64 && !inferred)
+    saved.initial = workflowDefault
   if (optionalParents?.length) saved.optional_parents = optionalParents.map((p) => p.length)
   if (nullableParents?.length) saved.nullable_parents = nullableParents.map((p) => p.length)
   if (!inferred) saved[nullable ? 'nullable_type' : 'schema_type'] = type
@@ -551,7 +615,7 @@ export function bindJson109(f, inputs, values, limit) {
       }
       if (r.source === 'review') problem(r.label + ' 값의 출처를 항목별 입력에서 다시 선택하세요.')
       if (r.nullable && r.value === null && r.source === 'fixed') continue
-      if (r.contract114 && r.required === false && r.source !== 'fixed' && missingTrial(r.value)) continue
+      if (!r.absent && optionalInput114(r) && r.source !== 'fixed' && missingTrial(r.value)) continue
       // Required means present. Only dynamic inputs need a nonblank trial value.
       if (r.missing || (r.source !== 'fixed' && missingTrial(r.value)))
         problem(
@@ -690,14 +754,18 @@ export function changeMember114(field, key, next, options = {}) {
   }
   const raw =
     options.reset || !old ? (options.type === 'string' ? '""' : 'null') : text.slice(old.start, old.end)
-  const value = old
-    ? text.slice(0, old.member) + JSON.stringify(next) + ':' + raw + text.slice(old.end)
-    : addMember(text, [next], raw)
+  const value =
+    options.source === 'omit'
+      ? text
+      : old
+        ? text.slice(0, old.member) + JSON.stringify(next) + ':' + raw + text.slice(old.end)
+        : addMember(text, [next], raw)
   const prior = (field.links || []).find((l) => !keep(l))
   const spec = specRows.find((r) => !keep(r))
   const path = [next]
   const entry = {
     ...spec,
+    ...(options.reset || key !== next ? { workflowDefault: undefined } : {}),
     path,
     nullable: options.type !== 'array' && spec?.nullable,
     type: options.type,
@@ -719,7 +787,10 @@ export function changeMember114(field, key, next, options = {}) {
   return {
     ...field,
     value,
-    links: replaceEntry(field.links || [], link),
+    links:
+      options.source === 'fixed' || options.source === 'omit'
+        ? (field.links || []).filter(keep)
+        : replaceEntry(field.links || [], link),
     specRows: replaceEntry(specRows, entry),
   }
 }
@@ -727,13 +798,12 @@ export function changeMember114(field, key, next, options = {}) {
 // Work on literal spans in the preview only. Neither a trial argument nor the
 // registered template should contain the preview's Base64 representation.
 export function previewJson114(field, encode) {
-  if (!field.specRows?.some((s) => s.base64 || (s.contract114 && !s.required))) return field.value
+  if (!field.specRows?.some((s) => s.base64 || optionalInput114(s))) return field.value
   const rows = fieldRows109(field).filter((r) => !r.absent && ['user', 'prior'].includes(r.source))
-  const omit = rows.filter((r) => r.contract114 && !r.required && missingTrial(r.value))
+  const omit = rows.filter((r) => optionalInput114(r) && missingTrial(r.value))
   const encoded = rows.filter((r) => r.base64 && !missingTrial(r.value)).sort((a, b) => a.start - b.start)
-  let text = replace(field.value, encoded, (r) =>
+  const text = replace(field.value, encoded, (r) =>
     JSON.stringify(Array.isArray(r.value) ? r.value.map(encode) : encode(r.value)),
   )
-  for (const row of omit) text = omitMember(text, row)
-  return text
+  return omitInputs114(text, omit.map(jsonFieldMetadata))
 }

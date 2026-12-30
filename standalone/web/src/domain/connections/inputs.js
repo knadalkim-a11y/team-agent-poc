@@ -1,5 +1,15 @@
 import { valueText, match, bodyRequirement, sendsNull } from './plan.js'
 
+// Declared defaults seed new connections and the editor, never a running request.
+export function initialInputs114(settings) {
+  const defaults = new Map(
+    (settings?.json_fields || [])
+      .filter((f) => f.initial !== undefined)
+      .map((f) => [JSON.stringify(f.path), f.initial]),
+  )
+  return new Map((settings?.bindings || []).map((b) => [b.input, defaults.get(JSON.stringify(b.path))]))
+}
+
 export const types = {
   string: '문자',
   integer: '정수',

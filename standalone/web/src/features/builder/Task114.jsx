@@ -17,6 +17,7 @@ import { labelOf, valueText, makeKey } from '../../domain/connections/plan.js'
 import { httpFileInputs } from '../../domain/connections/fileInputs.js'
 import { displayRef, ports, portRef, inputText } from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
+import { pathLabel } from '../tools/responseFiles113.js'
 
 export function outputValues(answer, f) {
   return answer?.items?.map((it) => it.row[f.key]).filter((v) => v !== undefined) || []
@@ -221,6 +222,8 @@ export function Task114({ step, api }) {
               const parts = t.in === 'file' ? httpFileInputs(op) : []
               const selected = src?.files?.length === 1 && src.files[0].selection
               const mapping = inputText(p, src, trial[t.name])
+              const jsonPath = op.request_settings?.bindings?.find((b) => b.input === t.name)?.path
+              const target = jsonPath ? pathLabel(jsonPath) : t.wire_name || t.name
               return (
                 <div key={t.name} className="twins114" {...dropProps(step, t)}>
                   <button
@@ -256,7 +259,11 @@ export function Task114({ step, api }) {
                     </b>
                     <small>
                       {[
-                        parts.length ? parts.map((f) => f.label).join(' + ') : t.wire_name || t.name,
+                        parts.length
+                          ? parts.map((f) => f.label).join(' + ')
+                          : target === inputName(op, t)
+                            ? ''
+                            : target,
                         t.base64 || parts.some((f) => f.base64) ? 'Base64' : '',
                         (t.in === 'file' ? parts.some((f) => f.array) : t.type === 'array') ? '배열' : '',
                       ]

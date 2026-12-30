@@ -1,5 +1,11 @@
 import { addJsonFile114, bodyPatch109, format109, octets109, switchBody109 } from './bodyDraft109.js'
-import { changeMember114, fieldRows109, readJson109 } from './jsonBody109.js'
+import {
+  changeField109,
+  changeMember114,
+  fieldRows109,
+  optionalInput114,
+  readJson109,
+} from './jsonBody109.js'
 import { safe101 } from './http101.js'
 import { blockText106, blocked108 } from './safe109.js'
 import { ruleFromField114, pathLabel } from './responseFiles113.js'
@@ -34,6 +40,33 @@ const defaultKey = (prefix, rows) => {
   return prefix + n
 }
 
+export function source114(row) {
+  if (row.field?.absent && !row.field.required) return 'omit'
+  if (row.file) return 'file'
+  return row.field?.source || row.source || 'user'
+}
+
+export function sourceOptions114(row) {
+  const f = row.field
+  if (!f || row.file || f.file || f.base64 || !Object.hasOwn(types114, f.type)) return []
+  const choices = ['user', 'prior', 'fixed']
+  if (f.required === false && typeof f.path.at(-1) === 'string') choices.push('omit')
+  return choices
+}
+
+export function workflowRows114(rows) {
+  // The HTTP runner accepts all attached files through one array input.
+  const order = (r) =>
+    r.entry ? -1 : r.location === '헤더' ? Number.MAX_SAFE_INTEGER : (r.field?.start ?? 0)
+  const connected = rows
+    .filter((r) => ['user', 'prior', 'file'].includes(source114(r)))
+    .sort((a, b) => order(a) - order(b))
+  const files = connected.filter((r) => r.file)
+  if (!files.length) return connected
+  const file = files.length === 1 ? files[0] : { ...files[0], label: '첨부 파일', array: true }
+  return [{ ...file, required: true }, ...connected.filter((r) => !r.file)]
+}
+
 export function requestRows114(draft, info) {
   const entries =
     info?.entries ||
@@ -61,6 +94,15 @@ export function requestRows114(draft, info) {
               Object.keys(e.input.constraints.items).length > 1)) ||
           !!e.input.enum),
     }))
+  for (const h of draft.headers || []) {
+    if (h.variable && h.key.trim())
+      rows.push({
+        ...signature(h.definition || { type: 'string', label: h.key, required: true }),
+        key: h.key,
+        locked: true,
+        location: '헤더',
+      })
+  }
   if (!jsonMode114(draft)) {
     if (['GET', 'HEAD', 'OPTIONS'].includes(draft.method)) return rows
     for (const f of draft.bodyItems) {
@@ -81,6 +123,7 @@ export function requestRows114(draft, info) {
           required: !f.optional,
           locked: true,
           label: f.alias || f.key || '본문',
+          source: f.source,
           location: '바디',
         })
       else
@@ -90,6 +133,7 @@ export function requestRows114(draft, info) {
             key: pathLabel(l.path),
             locked: true,
             label: l.alias || pathLabel(l.path),
+            source: l.source,
             location: '바디',
           })
     }
@@ -108,7 +152,7 @@ export function requestRows114(draft, info) {
     const required =
       file && f.fileCount
         ? !f.optionalParents.some((p) => p.length === keys.length)
-        : f.required !== false
+        : f.required !== false && !optionalInput114(f)
     rows.push({
       ...signature(f),
       key,
@@ -116,7 +160,7 @@ export function requestRows114(draft, info) {
       required,
       file,
       location: 'JSON',
-      label: (file ? draft.fileLabel114 : f.alias) || key,
+      label: (file ? draft.fileLabel114 : f.alias || f.label) || key,
       locked: nested || (!file && !types114[f.type] && f.type !== 'array'),
       ...(file && {
         type: f.mediaType || octets109,
@@ -181,6 +225,19 @@ export function responseRows114(draft, result) {
 }
 
 export function changeRequest114(draft, rows, row, patch) {
+  if (patch.source) {
+    if (!sourceOptions114(row).includes(patch.source)) throw Error('요청 항목의 연결 방식을 확인하세요.')
+    const field = changeField109(draft.bodyItems[0], row.field, {
+      source: patch.source,
+      contract114: true,
+    })
+    return bodyPatch109([field], 'json', 'manual')
+  }
+  if (row?.field && Object.hasOwn(patch, 'label') && Object.keys(patch).length === 1 && !row.file) {
+    if (blocked108(patch.label)) throw Error(blockText106)
+    const field = changeField109(draft.bodyItems[0], row.field, { alias: patch.label.trim() })
+    return bodyPatch109([field], 'json', 'manual')
+  }
   const fresh = !row
   if (fresh) row = { key: defaultKey('input', rows), label: '', required: true, type: 'string' }
   const next = { ...row, ...patch }
@@ -234,8 +291,14 @@ export function changeRequest114(draft, rows, row, patch) {
     )
     return { ...data, fileLabel114: rows.some((r) => r !== row && r.file) ? '' : next.label || next.key }
   }
+  const source = row.field && !removal ? source114(row) : 'user'
+  if (source === 'omit' && next.required)
+    throw Error('필수 항목으로 바꾸려면 먼저 연결 방식을 선택하세요.')
+  if (['fixed', 'omit'].includes(source) && (next.array || next.base64))
+    throw Error('배열이나 Base64를 설정하려면 먼저 사용자 입력 또는 이전 작업 결과를 선택하세요.')
   const updated = changeMember114(field, fresh || removal ? undefined : row.key, next.key, {
     ...next,
+    source,
     mediaType: next.type,
     itemType: next.array ? next.type : undefined,
     type: next.array ? 'array' : next.type,

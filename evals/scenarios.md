@@ -6,7 +6,7 @@
 
 합성 자료 통과
 
-- [S114-01~08 작업 카드와 회차별 파일 전달](standalone-cards114.md)
+- [S114-01~09 작업 카드와 회차별 파일 전달](standalone-cards114.md)
 
 - [진행 절차 열기](standalone-resume-20261230.md)
 - [절차 삭제](standalone-procedure-delete-20261230.md)

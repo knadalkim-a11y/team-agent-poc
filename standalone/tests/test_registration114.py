@@ -141,3 +141,99 @@ def test_optional_json_omissions_keep_fixed_tokens_whitespace_and_array_position
     with pytest.raises(WorkflowError) as exc:
         api_http.render_json(template, {"keep": "한글"}, 4096)
     assert exc.value.code == "api_input_required"
+
+
+@pytest.mark.anyio
+async def test_nested_optional_inputs_keep_schema_initials_separate_from_trial_and_wire(site, receiver):
+    app, _, password = site
+    async with client_for(app) as admin:
+        await sign_in(admin, EMAIL, password)
+        inputs = [
+            dict(FORM_INPUT, required=False),
+            dict(FORM_INPUT, name="form109_2", type="integer", required=False),
+            dict(FORM_INPUT, name="form109_3", type="boolean", required=False),
+        ]
+        fields = [
+            dict(path=["params", "site"], required=True, optional_parents=[1], schema_type="string", initial="A"),
+            dict(
+                path=["params", "limit"], required=False, optional_parents=[1], schema_type="integer", initial=0
+            ),
+            dict(path=["all"], required=False, schema_type="boolean", initial=False),
+        ]
+        settings = {
+            "json": '{"params":{"site":null,"limit":null},"all":null,"format":"xlsx"}',
+            "json_fields": fields,
+            "bindings": [
+                dict(path=row["path"], input=slot["name"]) for row, slot in zip(fields, inputs, strict=True)
+            ],
+        }
+        api = dict(
+            contract(await connect(admin, receiver), receiver.url),
+            read_only_post=True,
+            inputs=inputs,
+            request_settings=settings,
+            result_path="items",
+            fields=[{"path": "code", "label": "결과 코드"}],
+        )
+        trial = dict(form109_1="시험 전용", form109_2=0, form109_3=False)
+        await send(admin, "api_probe", api=api, arguments=trial, discover=True)
+        assert json.loads(receiver.hits[-1][-1]) == {
+            "params": {"site": "시험 전용", "limit": 0},
+            "all": False,
+            "format": "xlsx",
+        }
+        saved = (await send(admin, "api_save", api=api))["api"]
+        catalog = (await admin.get("/api/catalog")).json()["api_catalog"]["apis"]
+        reopened = next(op for op in catalog if op["id"] == saved["id"])
+        assert reopened["request_settings"]["json_fields"] == fields
+        assert "시험 전용" not in json.dumps(reopened["request_settings"], ensure_ascii=False)
+        call = dict(api_id=saved["id"], version=saved["version"])
+        await send(admin, "api_test", **call, arguments={})
+        assert json.loads(receiver.hits[-1][-1]) == {"format": "xlsx"}
+        bad = await send(admin, "api_test", **call, arguments={"form109_2": 7}, status=400)
+        assert bad["error"]["code"] == "api_input_required"
+        assert len(receiver.hits) == 2
+        await send(admin, "api_test", **call, arguments={"form109_1": "B"})
+        assert json.loads(receiver.hits[-1][-1]) == {"params": {"site": "B"}, "format": "xlsx"}
+
+
+def test_nested_omission_keeps_literals_and_only_removes_empty_optional_ancestors():
+    paths = [["outer", "inner", "site"], ["outer", "region"], ["last", "choice"]]
+    template = {
+        "json": r'{"outer":{"inner":{"site":null},"region":null},"literal":"{\"x\":null}",'
+        r'"exact":1.2300e+10,"fixed":null,"last":{"choice":null}}',
+        "bindings": [dict(path=p, input=p[-1]) for p in paths],
+        "json_fields": [
+            dict(path=p, required=p[-1] == "site", optional_parents=list(range(1, len(p)))) for p in paths
+        ],
+    }
+    expected = r'"literal":"{\"x\":null}","exact":1.2300e+10,"fixed":null}'
+    assert api_http.render_json(template, {}, 4096) == "{" + expected
+    assert api_http.render_json(template, {"region": "KR"}, 4096) == '{"outer":{"region":"KR"},' + expected
+    template["json"] = template["json"].replace('"site":null', '"site":null,"fixed":null')
+    with pytest.raises(WorkflowError) as exc:
+        api_http.render_json(template, {}, 4096)
+    assert exc.value.code == "api_input_required"
+
+
+def test_json_initial_is_a_validated_hint_on_a_typed_workflow_input_only():
+    api = dict(contract("service", "https://example.test/reports"), inputs=[FORM_INPUT])
+    slot = dict(path=["name"], required=True, schema_type="string", initial="A")
+    settings = dict(json='{"name":null}', bindings=[dict(path=["name"], input="form109_1")], json_fields=[slot])
+
+    def normalize(inputs, settings):
+        return api_catalog.normalize(dict(api, inputs=inputs, request_settings=settings), "service")
+
+    for value in (" ", "x" * 4097, "token=sensitive", "Bearer example", 1, None, [], {"x": 3}):
+        with pytest.raises(WorkflowError):
+            normalize([FORM_INPUT], dict(settings, json_fields=[dict(slot, initial=value)]))
+    for source in (dict(FORM_INPUT, prior=True), dict(FORM_INPUT, base64=True)):
+        with pytest.raises(WorkflowError):
+            normalize([source], settings)
+    with pytest.raises(WorkflowError):
+        normalize([], dict(settings, bindings=[]))
+    with pytest.raises(WorkflowError):
+        normalize(
+            [dict(FORM_INPUT, type="integer")],
+            dict(settings, json_fields=[dict(slot, schema_type="integer", initial=2**53)]),
+        )

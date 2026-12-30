@@ -25,7 +25,14 @@ test('OpenAPI 3.1에서 예시가 null이 아니거나 누락돼도 null 허용 
   })
   assert.deepEqual(field.specRows, [
     { path: ['name'], type: 'string', nullable: true, required: true },
-    { path: ['flag'], type: 'boolean', nullable: true, required: true, hasDefault: true },
+    {
+      path: ['flag'],
+      type: 'boolean',
+      nullable: true,
+      required: true,
+      hasDefault: true,
+      workflowDefault: false,
+    },
     { path: ['total'], type: 'number', nullable: true, required: true },
     { path: ['count'], type: 'integer', nullable: true, required: true, placeholder: true },
     {
@@ -139,9 +146,9 @@ test('불완전한 예시에서 필수 입력을 보완하고 생략된 선택�
   assert.deepEqual(field.specRows, [
     { path: ['code'], type: 'string', required: true },
     { path: ['extra'], inferred: true, type: 'boolean' },
-    { path: ['active'], type: 'boolean', required: true, hasDefault: true },
+    { path: ['active'], type: 'boolean', required: true, hasDefault: true, workflowDefault: false },
     { path: ['size'], type: 'integer', required: true, placeholder: true },
-    { path: ['rate'], type: 'number', required: true, hasDefault: true },
+    { path: ['rate'], type: 'number', required: true, hasDefault: true, workflowDefault: 0 },
     { path: ['note'], type: 'string', nullable: true, required: true, hasDefault: true },
     { path: ['label'], type: 'string', required: false, omitted: true, value: 'optional' },
     { path: ['count'], type: 'integer', required: false, omitted: true, value: 0, placeholder: true },

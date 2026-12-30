@@ -17,7 +17,10 @@ import {
   responseRows114,
   changeRequest114,
   changeResponse114,
+  source114,
+  sourceOptions114,
   types114,
+  workflowRows114,
 } from './registry114.js'
 import './registry114.css'
 
@@ -77,13 +80,17 @@ function Preview({ title, method, request, response }) {
                             ? '파일 원본'
                             : '일반 값'}
                       </small>
+                      {!i &&
+                        r.field?.workflowDefault !== undefined &&
+                        source114(r) === 'user' &&
+                        !r.base64 && <small>작업 기본값 · {String(r.field.workflowDefault)}</small>}
                     </div>
                     <span data-array={!!r.array}>{r.array ? '배열' : '단일'}</span>
                   </div>
                 )
               })
             ) : (
-              <p>등록된 항목이 없습니다.</p>
+              <p>{i ? '등록된 산출물이 없습니다.' : '작업에서 연결할 입력이 없습니다.'}</p>
             )}
           </section>
         ))}
@@ -99,6 +106,7 @@ function TextCell({ label, value, change, disabled, mono }) {
     <input
       type="text"
       aria-label={label}
+      title={disabled ? value : undefined}
       disabled={disabled}
       className={mono ? 'mono114' : undefined}
       spellCheck={false}
@@ -123,7 +131,41 @@ function TextCell({ label, value, change, disabled, mono }) {
   )
 }
 
-function Row({ r, response, change, files }) {
+const sourceNames = {
+  user: '사용자 입력',
+  prior: '이전 작업 결과',
+  fixed: '고정값',
+  omit: '보내지 않음',
+  file: '파일',
+  review: '출처 다시 선택',
+}
+
+function SourceCell({ row, change }) {
+  const options = sourceOptions114(row)
+  const source = source114(row)
+  if (!options.length) return <span className="source114">{sourceNames[source]}</span>
+  return (
+    <select
+      className="source114"
+      aria-label={row.key + ' 연결 방식'}
+      value={source}
+      onChange={(e) => change({ source: e.target.value })}
+    >
+      {!options.includes(source) && (
+        <option value={source} disabled>
+          {sourceNames[source]}
+        </option>
+      )}
+      {options.map((key) => (
+        <option key={key} value={key}>
+          {sourceNames[key]}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+function Row({ r, response, change, files, showSource }) {
   const side = response ? '응답' : '요청'
   const id = side + ' ' + r.key
   const path = r.entry?.type === 'path'
@@ -139,10 +181,13 @@ function Row({ r, response, change, files }) {
           disabled={r.fixedKey || r.locked}
           change={(key) => change({ key })}
         />
+        {showSource && <SourceCell row={r} change={change} />}
         <TextCell
           label={id + (response ? ' 산출물 이름' : ' 표시 이름')}
           value={r.label}
-          disabled={r.locked || r.groupedFile}
+          disabled={
+            r.groupedFile || (r.field && !r.file ? !['user', 'prior'].includes(source114(r)) : r.locked)
+          }
           change={(label) => change({ label })}
         />
         <select
@@ -235,15 +280,19 @@ function Row({ r, response, change, files }) {
   )
 }
 
-function ContractTable({ rows, response, change, files, disabled, hint }) {
+function ContractTable({ rows, response, change, files, disabled, hint, inputCount }) {
   const Icon = response ? ArrowDownLeft : ArrowUpRight
   const heading = (response ? '응답' : '요청') + ' 항목'
+  const showSource = !response && rows.some((r) => sourceOptions114(r).length)
   return (
     <section aria-label={heading}>
       <header>
         <Icon size={17} />
         {heading}
-        <span>{rows.length}</span>
+        <span>
+          {rows.length}
+          {!response && rows.length !== inputCount && ' · 작업 입력 ' + inputCount}
+        </span>
         <button
           type="button"
           disabled={disabled}
@@ -254,9 +303,10 @@ function ContractTable({ rows, response, change, files, disabled, hint }) {
           항목 추가
         </button>
       </header>
-      <div className="contractScroll114" tabIndex={0}>
+      <div className="contractScroll114" data-sources={showSource} tabIndex={0}>
         <div className="contractRow114 contractHead114" aria-hidden="true">
           <span>항목 키</span>
+          {showSource && <span>연결 방식</span>}
           <span>{response ? '산출물 이름' : '표시 이름'}</span>
           <span>데이터 타입</span>
           <span>필수</span>
@@ -265,7 +315,7 @@ function ContractTable({ rows, response, change, files, disabled, hint }) {
         </div>
         {rows.length ? (
           rows.map((r, i) => (
-            <Row key={i} {...{ r, response, files }} change={(patch) => change(r, patch)} />
+            <Row key={i} {...{ r, response, files, showSource }} change={(patch) => change(r, patch)} />
           ))
         ) : (
           <p className="emptyContract114">
@@ -299,6 +349,7 @@ export default function Registry114({
   } catch (e) {
     invalid = e.message
   }
+  const inputs = workflowRows114(request)
   const response = responseRows114(draft, result)
   function change(row, patch, out = false) {
     try {
@@ -323,13 +374,16 @@ export default function Registry114({
       <div className="contractTables114">
         <ContractTable
           rows={request}
+          inputCount={inputs.length}
           change={change}
           disabled={!!invalid}
           files={draft.method === 'POST'}
           hint={
-            bodyMode
-              ? '추가한 항목은 JSON 바디에 들어갑니다. 시험값과 파일은 아래에서 입력하세요.'
-              : '추가한 항목은 주소의 쿼리로 보냅니다. 파일은 POST 바디에서 설정하세요.'
+            request.some((r) => ['fixed', 'omit'].includes(source114(r)))
+              ? '고정값과 ‘보내지 않음’은 작업 입력에서 제외됩니다. 아래에서 고정값과 시험값을 입력하세요.'
+              : bodyMode
+                ? '추가한 항목은 JSON 바디에 들어갑니다. 시험값과 파일은 아래에서 입력하세요.'
+                : '추가한 항목은 주소의 쿼리로 보냅니다. 파일은 POST 바디에서 설정하세요.'
           }
         />
         <ContractTable
@@ -359,7 +413,12 @@ export default function Registry114({
           배열에는 여러 값을 연결할 수 있습니다. JSON 파일은 전송 직전에 Base64로 인코딩합니다.
         </p>
       </div>
-      <Preview {...{ title, method: draft.method, request, response }} />
+      <Preview
+        title={title}
+        method={draft.method}
+        request={inputs}
+        response={[...response].sort((a, b) => Number(!!b.file) - Number(!!a.file))}
+      />
     </fieldset>
   )
 }

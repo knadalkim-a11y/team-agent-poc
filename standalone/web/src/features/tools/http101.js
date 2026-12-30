@@ -326,17 +326,6 @@ export function base64Text114(value) {
 
 // Only the preview is encoded here. Probe arguments stay as logical values
 // until the server serializes the request and checks the destination.
-function previewBody114(settings, wire, inputs) {
-  const body = JSON.parse(renderJson109(settings, wire))
-  for (const b of settings.bindings || []) {
-    if (Object.hasOwn(wire, b.input) || !inputs.some((p) => p.name === b.input && p.required === false))
-      continue
-    const last = b.path.at(-1)
-    const parent = b.path.slice(0, -1).reduce((v, k) => v?.[k], body)
-    if (typeof last === 'string' && parent && Object.hasOwn(parent, last)) delete parent[last]
-  }
-  return body
-}
 export function request101(op, values = {}, safe = false) {
   let url = definition101(op)
   const settings = op.request_settings
@@ -405,7 +394,7 @@ export function request101(op, values = {}, safe = false) {
           ? wire[settings.text_input]
           : settings.text
         : settings?.json
-          ? previewBody114(settings, wire, op.inputs || [])
+          ? JSON.parse(renderJson109(settings, wire, op.inputs))
           : body,
     ...(settings?.form
       ? {

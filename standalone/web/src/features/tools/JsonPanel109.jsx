@@ -170,7 +170,7 @@ function SpecRow({ row, patch, pickFile }) {
           onlyFixed={row.type === 'null'}
           dynamic={row.base64 || row.type === 'array'}
           allowFile={pickFile && (row.type === 'string' || row.source === 'file')}
-          onChange={(source) => patch({ source })}
+          onChange={(source) => patch({ source, contract114: true })}
         />
       )}
       {skipped && row.file && pickFile && (

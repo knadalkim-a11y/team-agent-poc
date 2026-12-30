@@ -88,6 +88,53 @@ export function applySpec(op, index = 0, serviceName = '') {
   }
 }
 
+// Promote the schema's object members at registration only. Reopening an
+// existing tool must not silently reinterpret its fixed values as inputs.
+function workflowJson114(doc) {
+  if (!doc?.specRows || !doc.value) return doc
+  const data = JSON.parse(doc.value)
+  const links = new Map(doc.links.map((l) => [JSON.stringify(l.path), l]))
+  const eligible = (s) =>
+    !s.file &&
+    !s.constant &&
+    s.required != null &&
+    s.type !== 'null' &&
+    s.path.every((key) => typeof key === 'string')
+  // Do not create a missing object if doing so would require an attachment,
+  // a literal or an indexed group that the author hasn't selected.
+  const deferred = new Set()
+  for (const s of doc.specRows) {
+    if (!s.omitted || !s.required || eligible(s)) continue
+    const parent = s.optionalParents?.at(-1)
+    if (parent) deferred.add(JSON.stringify(parent))
+  }
+  const specRows = doc.specRows.map((s) => {
+    if (!eligible(s) || s.optionalParents?.some((p) => deferred.has(JSON.stringify(p)))) return s
+    let parent = data
+    for (const key of s.path.slice(0, -1)) {
+      if (!Object.hasOwn(parent, key)) parent[key] = Object.create(null)
+      parent = parent[key]
+      if (!parent || typeof parent !== 'object' || Array.isArray(parent)) return s
+    }
+    const key = s.path.at(-1)
+    if (!Object.hasOwn(parent, key)) {
+      parent[key] = s.workflowDefault ?? (s.type === 'string' ? '' : null)
+    } else if (
+      parent[key] === null &&
+      s.nullable &&
+      !s.placeholder &&
+      !s.contract114 &&
+      (s.required || !s.hasDefault)
+    ) {
+      // An intentional nullable literal is different from a missing trial.
+      return s
+    }
+    links.set(JSON.stringify(s.path), { path: s.path, type: s.type, source: 'user' })
+    return { ...s, contract114: true }
+  })
+  return { ...doc, value: JSON.stringify(data), links: [...links.values()], specRows }
+}
+
 // In the workflow editor a primitive list is one API input. Keep the low-level
 // spec reader's indexed controls for nested records and attachment slots.
 export function registryDraft114(op, index, service) {
@@ -98,12 +145,12 @@ export function registryDraft114(op, index, service) {
     draft.responseFiles = draft.responseFiles.map((rule) =>
       schema.requiredFiles.includes(rule.path?.[0]) ? { ...rule, required: true } : rule,
     )
-  if (schema.arrays.length && ['json', 'jsonfile'].includes(draft.bodyType)) {
+  if (['json', 'jsonfile'].includes(draft.bodyType)) {
     let doc = draft.bodyItems[0]
     for (const { key, type, required } of schema.arrays) {
       const rows = doc.specRows?.filter((r) => r.path[0] === key)
-      if (!rows?.length || rows.some((r) => r.file || r.path.length !== 2 || r.omitted || r.hasDefault))
-        continue
+      if (!rows || rows.some((r) => r.file || r.path.length !== 2 || r.constant)) continue
+      if (!rows.length && !Array.isArray(JSON.parse(doc.value)?.[key])) continue
       doc = {
         ...doc,
         links: [
@@ -116,7 +163,7 @@ export function registryDraft114(op, index, service) {
         ],
       }
     }
-    Object.assign(draft, bodyPatch109([doc], 'json', 'spec'))
+    Object.assign(draft, bodyPatch109([workflowJson114(doc)], 'json', 'spec'))
   }
   return draft
 }
