@@ -51,9 +51,9 @@ python scripts/dev_ees.py ready 174
 
 ## 설계와 구현이 함께 쓰는 예시
 
-[합성 셋업 5개 작업](../tests/fixtures/ees_progress_example.json)을 [제품 회귀 시험](../tests/test_ees_progress_example.py)과 다음 대시보드 설계에서 재사용한다. 한 작업은 적용 제외, 두 작업은 완료, 하나는 부분 결과 확인, 하나는 확인 대기다. 남은 작업 수는 사람이 부분 결과를 확인할 때 2에서 1로 줄고 완료 수는 2로 유지된다. 완료만 세면 50%, 확인한 부분 결과까지 세면 75%다. 두 값은 표시 후보이며 기존 목업과 집계 규칙은 유지한다.
+[합성 셋업 5개 작업](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/fixtures/ees_progress_example.json)을 [제품 회귀 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_progress_example.py)과 다음 대시보드 설계에서 재사용한다. 한 작업은 적용 제외, 두 작업은 완료, 하나는 부분 결과 확인, 하나는 확인 대기다. 남은 작업 수는 사람이 부분 결과를 확인할 때 2에서 1로 줄고 완료 수는 2로 유지된다. 완료만 세면 50%, 확인한 부분 결과까지 세면 75%다. 두 값은 표시 후보이며 기존 목업과 집계 규칙은 유지한다.
 
-[백업 이력 조회 예시](../tests/fixtures/ees_workflow_examples.json)를 [세 가지 시험](../tests/test_ees_workflow_examples.py)에서 임시 SQLite와 로컬 HTTP 서버로 재현한다.
+[백업 이력 조회 예시](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/fixtures/ees_workflow_examples.json)를 [세 가지 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_workflow_examples.py)에서 임시 SQLite와 로컬 HTTP 서버로 재현한다.
 
 | 상황 | 기대 결과 |
 |---|---|

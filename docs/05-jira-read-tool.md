@@ -2,13 +2,13 @@
 
 2026-10-02 원본 **v0.2.0**은 기존 읽기 기능에 실제 프로젝트·상태·날짜 필드 조회, 조건이 제한된 CR 목록, 필수 첨부 존재·접근 확인을 추가합니다. 기존 Native 도구 ID·ACL·개인 PAT를 사용하며 별도 도구나 전문 Assistant를 만들지 않습니다. Git 변경은 사내 등록 코드 적용을 뜻하지 않습니다. 실제 적용 여부는 [STATUS](STATUS.md)를 따릅니다.
 
-Jira 프로젝트를 시스템 구분으로 사용해 전체·미완료 건수를 비교하고, 최근 이슈를 좁혀 본 뒤 상세 내용과 원문을 확인합니다. 실행 원본은 [jira_tool.py](../agent-pack/skills/jira-read/scripts/jira_tool.py), 검증 근거는 [Jira 검증 기록](../evals/jira-offline.md), 실제 적용 여부는 [STATUS](STATUS.md)에서 관리합니다.
+Jira 프로젝트를 시스템 구분으로 사용해 전체·미완료 건수를 비교하고, 최근 이슈를 좁혀 본 뒤 상세 내용과 원문을 확인합니다. 실행 원본은 [jira_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py), 검증 근거는 [Jira 검증 기록](../evals/jira-offline.md), 실제 적용 여부는 [STATUS](STATUS.md)에서 관리합니다.
 
 ## 1. 기존 환경·인증 확인 이력
 
 사용자 보고 제품은 **Jira 8.5.12, build 805012, sha1:156decd**입니다. 2026-09-07 기존 개인 토큰으로 HTTP 계정 확인을 실행한 뒤 `HTTPStatus=200`, `BearerAuthenticated=True`를 보고받아 **해당 PC의 Bearer 인증 호환성을 확인**했습니다. Server/Data Center 구분과 토큰 발급 구현은 미확인입니다. 공식 내장 PAT의 지원 시작 버전과 현재 환경의 실제 성공을 구분합니다. [Atlassian PAT 안내](https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1026032365.html)
 
-2026-09-07 이후 기존 보고에서는 [등록·마스킹](../evals/scenarios.md#jira-registration)에 이어 [새 필드 DB 저장 검사와 실제 토큰으로 첫 대시보드 표시](../evals/scenarios.md#jira-first-dashboard)까지 확인됐습니다. 완료한 인증·등록·저장 확인은 반복하지 않고 전체 시스템 비교 흐름으로 진행합니다. 아래 비활성 등록·저장 절차는 새 환경을 준비할 때 사용하며 배포 원본의 기본값은 비활성입니다. 실제 토큰값·내부 주소·프로젝트명은 채팅이나 Git에 기록하지 않습니다. 인증 확인 때문에 업무용 토큰을 폐기·재발급하거나 Jira를 업그레이드하지 않습니다.
+2026-09-07 이후 기존 보고에서는 [등록·마스킹](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-registration)에 이어 [새 필드 DB 저장 검사와 실제 토큰으로 첫 대시보드 표시](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-first-dashboard)까지 확인됐습니다. 완료한 인증·등록·저장 확인은 반복하지 않고 전체 시스템 비교 흐름으로 진행합니다. 아래 비활성 등록·저장 절차는 새 환경을 준비할 때 사용하며 배포 원본의 기본값은 비활성입니다. 실제 토큰값·내부 주소·프로젝트명은 채팅이나 Git에 기록하지 않습니다. 인증 확인 때문에 업무용 토큰을 폐기·재발급하거나 Jira를 업그레이드하지 않습니다.
 
 ### 기존 토큰으로 한 번 연결 확인
 
@@ -52,7 +52,7 @@ $jiraScript | Set-Content -Encoding UTF8 $jiraCheck
 
 ## 3. 관리자 등록과 개인 설정
 
-1. 기존 `EES Jira Read`가 있으면 `Native 모델·도구 관리` → 도구에서 같은 ID의 코드를 검수한 [현재 Python 원본](../agent-pack/skills/jira-read/scripts/jira_tool.py)으로 갱신하는 적용안을 준비합니다. 신규 환경에서 도구가 없을 때만 등록하고, 새 개인 설정 확인까지 `ENABLED=false`로 유지합니다. 실제 사내 반영은 별도 승인 대상이며 Git 갱신만으로 WebUI에 적용되지 않습니다. 최초 등록·표시를 확인한 원본은 [ce982de5의 Tool](https://github.com/knadalkim-a11y/team-agent-poc/blob/ce982de5e83a26421297e502e7f780365d7a18d3/agent-pack/skills/jira-read/scripts/jira_tool.py)입니다.
+1. 기존 `EES Jira Read`가 있으면 `Native 모델·도구 관리` → 도구에서 같은 ID의 코드를 검수한 [현재 Python 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py)으로 갱신하는 적용안을 준비합니다. 신규 환경에서 도구가 없을 때만 등록하고, 새 개인 설정 확인까지 `ENABLED=false`로 유지합니다. 실제 사내 반영은 별도 승인 대상이며 Git 갱신만으로 WebUI에 적용되지 않습니다. 최초 등록·표시를 확인한 원본은 [ce982de5의 Tool](https://github.com/knadalkim-a11y/team-agent-poc/blob/ce982de5e83a26421297e502e7f780365d7a18d3/agent-pack/skills/jira-read/scripts/jira_tool.py)입니다.
 2. 아래 관리자 설정에 계정 확인에 성공한 사내 기본 주소와 **정확한 프로젝트 키 목록**을 입력합니다. HTTPS 인증서 검증을 유지하며 승인된 기존 접속 설정을 재사용합니다. `ALLOW_HTTP`는 기본 `false`이고, 별도로 승인된 HTTP 전용 환경에만 해당합니다. 키 접두사나 와일드카드로 프로젝트를 자동 허용하지 않습니다.
 3. 기존 WebUI의 버전·키·DB·암호화 경로가 같다면 이미 확인한 저장·재시작 증거를 재사용합니다. 새 Jira 개인 PAT 필드는 가짜 값으로 마스킹과 해당 Tool의 개인 설정 한 건의 암호화 저장을 확인합니다. 아래 [Jira 전용 확인](#새-jira-개인-입력칸-저장-확인)을 사용하고 기본 Confluence 모드의 결과를 Jira 검증으로 간주하지 않습니다. 저장 경로나 키가 바뀌었다면 영향받는 검증만 추가합니다. [기존 저장 검증 원칙](04-confluence-read-tool.md#3-실제-pat보다-먼저-암호화-검증)
 4. 확인 후 각 사용자가 Jira 도구의 **개인 설정**에 본인 토큰을 입력합니다. 관리자 공통 설정·채팅·HTML에 넣지 않습니다. 기존 Confluence PAT 설정은 그대로 유지합니다.
@@ -79,9 +79,9 @@ $jiraScript | Set-Content -Encoding UTF8 $jiraCheck
 
 ### 새 Jira 개인 입력칸 저장 확인
 
-현재 사용자 환경에서는 이 검사 통과와 실제 토큰 적용 후 대시보드 표시를 확인했습니다. 아래 절차를 반복하지 않으며 원본·출력·앞선 인증 실패 안내는 [실환경 기록](../evals/scenarios.md#jira-first-dashboard)에 보존합니다.
+현재 사용자 환경에서는 이 검사 통과와 실제 토큰 적용 후 대시보드 표시를 확인했습니다. 아래 절차를 반복하지 않으며 원본·출력·앞선 인증 실패 안내는 [실환경 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-first-dashboard)에 보존합니다.
 
-기존 [check_confluence_canary.py](../scripts/check_confluence_canary.py)에 `--jira`를 붙여 새 Jira 가짜 값만 검사합니다. 기존 파일명·기본 Confluence 동작을 유지하며 별도 검사기·암호화 구현을 만들지 않습니다. 도구 이름 `EES Jira Read`와 일치하는 항목이 정확히 하나일 때 그 내부 ID의 개인 설정에 저장된 가짜 값을 확인합니다. 다른 도구에만 저장되거나 중복된 값·도구, 평문 저장은 통과하지 않습니다. 사용자 ID나 실제 저장값을 출력하지 않으며 특정 사용자 계정의 식별·전체 계정 격리 시험을 대신하지 않습니다.
+기존 [check_confluence_canary.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/check_confluence_canary.py)에 `--jira`를 붙여 새 Jira 가짜 값만 검사합니다. 기존 파일명·기본 Confluence 동작을 유지하며 별도 검사기·암호화 구현을 만들지 않습니다. 도구 이름 `EES Jira Read`와 일치하는 항목이 정확히 하나일 때 그 내부 ID의 개인 설정에 저장된 가짜 값을 확인합니다. 다른 도구에만 저장되거나 중복된 값·도구, 평문 저장은 통과하지 않습니다. 사용자 ID나 실제 저장값을 출력하지 않으며 특정 사용자 계정의 식별·전체 계정 격리 시험을 대신하지 않습니다.
 
 서버·비활성 Jira Tool·저장한 가짜 값을 유지한 채 Git 저장소 폴더의 PowerShell에서 실행합니다. 기존 창의 `$gitProxy`를 재사용하고, 새 창이면 같은 사내 Git 프록시만 입력합니다. 아래 원본 SHA는 전달 시 검수한 커밋으로 고정합니다.
 
@@ -140,7 +140,7 @@ CR 검색은 코드가 고정한 JQL만 생성합니다. 임의 JQL·URL·HTTP �
 
 고정 REST v2의 읽기 경로 `/myself`, `/project`, `/project/{key}/statuses`, `/field`, `/search`, `/issue/{key}`, `/attachment/{id}`를 사용합니다. 메타데이터 계약은 [Jira 8.5.12 공식 REST 문서](https://docs.atlassian.com/software/jira/docs/api/REST/8.5.12/)와 대조했으며 실제 사내 신규 함수 호출 성공을 뜻하지 않습니다. 기존 TLS·추가 CA·개인 PAT·프로젝트 허용 목록 검사는 모든 새 함수에도 적용됩니다.
 
-검증은 [기존 Jira 시험](../tests/test_jira_read.py), [합성 서버 실제 HTTP 계약 시험](../tests/test_jira_work_contract.py), [작성부터 결과 기록까지의 통합 시험](../tests/test_ees_delivery_artifacts.py)을 구분합니다. 마지막 시험은 임시 DB와 합성 Jira HTTP·모델을 사용하며 사내 서비스 검증이 아닙니다. [시험 전용 미게시 절차 원본](../tests/ees_delivery_artifacts_fixture.py)은 실제 작성 명령으로만 사용하고 운영 기본 데이터로 등록하지 않습니다.
+검증은 [기존 Jira 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_jira_read.py), [합성 서버 실제 HTTP 계약 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_jira_work_contract.py), [작성부터 결과 기록까지의 통합 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_delivery_artifacts.py)을 구분합니다. 마지막 시험은 임시 DB와 합성 Jira HTTP·모델을 사용하며 사내 서비스 검증이 아닙니다. [시험 전용 미게시 절차 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_delivery_artifacts_fixture.py)은 실제 작성 명령으로만 사용하고 운영 기본 데이터로 등록하지 않습니다.
 
 기존 등록 도구의 업데이트·승인·검수는 별도 사내 적용 승인 후 진행합니다. 오류가 나면 해당 도구/계약을 사용 중지할 수 있지만 개인 설정이나 과거 기록을 삭제해 복구하지 않습니다. 쓰기·공용 PAT·운영 DB 우회는 제공하지 않습니다.
 
@@ -150,7 +150,7 @@ CR 검색은 코드가 고정한 JQL만 생성합니다. 임의 JQL·URL·HTTP �
 
 2026-09-09 사용자 요청에 따라 초기에 기능 확인용으로 만든 Rich UI를 제거했습니다. 프로젝트 차트·로컬 필터·펼치기·질문 넣기 버튼을 제공하지 않으며, `jira_dashboard` 함수 이름과 조회 인자는 기존 연결 호환성을 위해 유지합니다. 향후 필요한 업무 화면을 하나씩 별도로 설계하고 검토합니다.
 
-당시 v0.1.6 전환 절차는 기존 `EES Jira Read`의 코드 전체를 검수한 [jira_tool.py](../agent-pack/skills/jira-read/scripts/jira_tool.py)로 교체하고 `version: 0.1.6`을 확인하는 방식이었습니다. 현재 업데이트 대상은 상단 v0.2.0 계약이며 아래 당시 Prompt 반영 지시는 새로운 전문 Assistant 등록 지시가 아닙니다. 기존 도구 ID·관리자 Valves·개인 PAT·Assistant 연결을 유지하며 도구를 삭제하거나 재생성하지 않습니다. [공통 Prompt](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)의 카드/버튼 전제를 제거한 답변·Jira 조회 안내도 반영합니다. 기존 사내 지침을 보존하며 Git 갱신만으로 등록 코드/Prompt가 바뀌지는 않습니다.
+당시 v0.1.6 전환 절차는 기존 `EES Jira Read`의 코드 전체를 검수한 [jira_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/jira-read/scripts/jira_tool.py)로 교체하고 `version: 0.1.6`을 확인하는 방식이었습니다. 현재 업데이트 대상은 상단 v0.2.0 계약이며 아래 당시 Prompt 반영 지시는 새로운 전문 Assistant 등록 지시가 아닙니다. 기존 도구 ID·관리자 Valves·개인 PAT·Assistant 연결을 유지하며 도구를 삭제하거나 재생성하지 않습니다. [공통 Prompt](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)의 카드/버튼 전제를 제거한 답변·Jira 조회 안내도 반영합니다. 기존 사내 지침을 보존하며 Git 갱신만으로 등록 코드/Prompt가 바뀌지는 않습니다.
 
 저장 뒤 새 대화에서 평소 쓰는 프로젝트 현황을 한 번 요청해 일반 답변·표·원문 링크가 나오고 시험용 카드가 없는지만 확인합니다. 이전 대화에 저장된 카드나 대화 데이터를 삭제하지 않습니다. 기존 인증·암호화·전체 집계/계정 격리 검사를 반복하지 않으며, Open WebUI 프로그램 Apply·서버 재시작도 필요하지 않습니다. [이번 변경 검증](../evals/jira-offline.md#rich-ui-removed), [실제 적용 상태](STATUS.md).
 

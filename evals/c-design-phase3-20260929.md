@@ -173,7 +173,7 @@ C11 렌더에 사용한 wheel은 `open_webui-0.11.3+ees.12-py3-none-any.whl`, **
 
 준비 오류의 추가 원인은 부분 범위를 전체 통과로 기대한 시험, 최초 관리자 생성 후 가입 비활성 설정, 타인 case의 기존 `400/case_not_found`를403으로 기대한 시험이었다. 임시 가입 설정은 검사 뒤 원복했고 타인 chat401/case400에서 자료가 없음을 확인했다. 최종 완주본만 집계하며 초기9회 중단 기록은 첨부 JSON에 보존한다. 실제 Native composer 보내기 버튼은 미실행(실제 completion·chat 저장 API와 브라우저 표시/재접속 검증), fixture 채팅 클릭과 구분한다.
 
-**보존·재사용:** 기존 ees.10/11 wheel이 이 작업 위치에 없어 과거 버전 writer/물리 Restore를 새로 실행한 것으로 표시하지 않는다. 해당 backend/builder는 불변이므로 [#65의 TR21 및 물리 Apply/Restore 3건](scenarios.md#shared-native-runtime-20260925)과 [SA25 legacy fallback](scenarios.md#system-authoring-20260924)을 당시 버전의 유효 근거로 재사용한다. Native protocol에 구형 writer를 허용한다는 뜻이 아니다. 이번 실제 앱의 직전7d9f 패키지↔최종 패키지 교체는 같은 임시 DB/키/자산의 프로그램 호환 검사이며 DB rollback이 아니다.
+**보존·재사용:** 기존 ees.10/11 wheel이 이 작업 위치에 없어 과거 버전 writer/물리 Restore를 새로 실행한 것으로 표시하지 않는다. 해당 backend/builder는 불변이므로 [#65의 TR21 및 물리 Apply/Restore 3건](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#shared-native-runtime-20260925)과 [SA25 legacy fallback](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#system-authoring-20260924)을 당시 버전의 유효 근거로 재사용한다. Native protocol에 구형 writer를 허용한다는 뜻이 아니다. 이번 실제 앱의 직전7d9f 패키지↔최종 패키지 교체는 같은 임시 DB/키/자산의 프로그램 호환 검사이며 DB rollback이 아니다.
 
 **미실행·제외:** Windows·사내 설치/실서버·실 API/모델 품질·OP-01~04·비개발자 실제 사용자 수락은 미실행이다. 병합·배포·Draft 해제는 승인 범위 밖이며 하지 않는다. 09-30까지 지침대로 커밋은 `[skip ci]`, 원격 dispatch/재실행 없음. 검토용 PNG·핵심 JSON/로그·증거 ZIP은 Work 결과에 첨부하고 프로그램 wheel과 구분한다.
 
@@ -210,7 +210,7 @@ C11 렌더에 사용한 wheel은 `open_webui-0.11.3+ees.12-py3-none-any.whl`, **
 
 ## scenarios.md에서 옮긴 C안 1·2단계 원문 · 2026-10-20
 
-Windows CRLF 변환 시에도 `scenarios.md`가 1 MiB 문서 검사 한도 아래에 있도록, 아래 2026-09-28~29 근거를 원문 그대로 보존한다. 원래 날짜·환경·성공/실패 판정은 당시 기록이며 현재 상태로 갱신하지 않는다. 기존 진입 anchor는 [평가표](scenarios.md#c-design-phase2-20260929)에 유지한다.
+Windows CRLF 변환 시에도 `scenarios.md`가 1 MiB 문서 검사 한도 아래에 있도록, 아래 2026-09-28~29 근거를 원문 그대로 보존한다. 원래 날짜·환경·성공/실패 판정은 당시 기록이며 현재 상태로 갱신하지 않는다. 기존 진입 anchor는 [평가표](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase2-20260929)에 유지한다.
 
 <a id="c-design-phase2-20260929"></a>
 

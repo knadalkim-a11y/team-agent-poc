@@ -26,7 +26,7 @@
 | 합격 기준·시험 ID별 판정 | `evals/scenarios.md` |
 | 날짜·환경·명령·결과·검증 근거 | `evals/`의 해당 기록. 이슈와 PR에서 근거를 연결 |
 | 완료한 코드 변경·중요 결정과 이유 | `CHANGELOG.md`에 짧게 요약하고 커밋에 연결 |
-| 공통 배포 Assistant의 Prompt·정책·기능 | `agent-pack/` |
+| 이전 Open WebUI 원본·과거 패키지 제작 | [보존 태그](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final) |
 
 한 사실은 한 곳에서 고치고 다른 곳에서는 링크합니다. STATUS는 한 화면 분량으로 유지합니다. 상태가 바뀔 때 해당 칸과 최근 점검 요약·증거 링크를 교체하고 날짜별 기록을 쌓지 않습니다. [옛 STATUS](evals/status-history-20261211.md)와 [TASK.md](docs/mockups/ees-work/TASK.md)는 지난 기록입니다. TASK에 새 항목을 더하지 않습니다.
 
@@ -63,9 +63,9 @@
 
 ### CI 실행 비용 관리
 
-- GitHub Actions는 사용자가 요청한 경우에만 [수동으로 실행](docs/03-openwebui-native-agent.md#ci-scopes)합니다. PR 생성·수정, push, main 병합으로 CI를 시작하지 않습니다. 변경 범위에 맞는 로컬 검사는 유지합니다. 71번은 [변경별 검사](docs/development-plan.md#active-checks)를 적용합니다. 화면 변경은 해당 React 빌드와 실제 FastAPI 브라우저 시나리오로 검증합니다. 이전 Native 제품의 화면 흐름·첫 화면을 바꿀 때만 [기존 제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 실행합니다.
+- GitHub Actions는 요청한 경우에만 직접 실행합니다. PR 생성·수정과 push, main 병합으로 CI를 시작하지 않습니다. [변경별 로컬 검사](docs/development-plan.md#active-checks)를 실행합니다. 화면 변경은 실제 빌드와 관련 브라우저 시나리오를 확인합니다.
 - **병합 직전** PR의 최신 커밋과 리뷰 상태를 `python scripts/dev_ees.py ready <PR번호>` 또는 [동일한 직접 대조](docs/development-plan.md)로 점검합니다. 자동 리뷰가 걸린 PR은 같은 커밋의 리뷰가 끝난 뒤 지적을 처리합니다. 로컬 검사와 사용자가 요청한 수동 검사 결과는 별도로 확인합니다. 승인된 병합에는 확인한 커밋 SHA를 전달합니다.
-- 사내 배포본은 같은 SHA의 유효한 파일을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 main에서 71번 앱만 묶는 `EES Workflow 71 ZIP` 또는 전체 검사를 포함하는 `EES delivery`의 `full`을 직접 실행합니다. ZIP 단독 생성을 전체 검사 통과로 보고하지 않습니다. [전달 조건](docs/ai-development-details.md#delivery)을 확인한 뒤 실행 요약의 적용 블록을 제공합니다. 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다.
+- 현행 main에 유효한 ZIP이 있으면 재사용합니다. 배포 준비를 요청받았을 때만 main에서 `EES Workflow 71 ZIP`을 실행합니다. 별도 전체 검사 `EES Workflow 71 checks`는 수동 검증 전용입니다. [기존 갱신 명령](standalone/README.md#workflow-update)을 제공하고 배포 준비와 사내 적용을 구분합니다.
 
 <a id="failure-learning"></a>
 

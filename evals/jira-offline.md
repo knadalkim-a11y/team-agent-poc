@@ -67,7 +67,7 @@
 
 ## 인증 성공 반영과 등록 안내 — 2026-09-07
 
-- 변경 범위: STATUS·Jira 가이드·versions·J01/실환경 증거·이 기록만 갱신함. 사용자 보고 `200 / True`의 판정 원본은 [계정 확인 기록](scenarios.md#jira-bearer-check)이며 당시 사외 검사·미실행 기록은 보존함.
+- 변경 범위: STATUS·Jira 가이드·versions·J01/실환경 증거·이 기록만 갱신함. 사용자 보고 `200 / True`의 판정 원본은 [계정 확인 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-bearer-check)이며 당시 사외 검사·미실행 기록은 보존함.
 - 대조: Jira의 실제 관리자/개인 설정 필드·대시보드 내 인증 호출, 기존 Confluence 저장 검사기의 고정 canary와 전체 사용자/Tool 순회, 완료한 플랫폼 증거의 재사용 범위를 확인함. 독립 검토에서도 기존 검사기를 그대로 실행하면 새 Jira 필드의 증거가 되지 않음을 확인해 안내에 반영함. 새 Jira 필드 저장 확인은 후속 등록 흐름에 남김.
 - 검증: 문서 점검·diff 검사와 변경 파일 범위를 확인함. 인증 스크립트·Jira Tool·화면·자동 시험은 바뀌지 않아 기존 Jira 31개와 Confluence·저장·재시작 시험을 반복하지 않음.
 - 미실행: GPT의 사내 API/PC 직접 검사·WebUI 등록·개인 설정·프로젝트 조회·화면 검증. 사용자 보고 성공을 해당 PC 계정 확인 이외의 완료로 확대하지 않음.
@@ -76,9 +76,9 @@
 
 ## 새 Jira 입력칸의 저장 확인 준비 — 2026-09-07
 
-- 사용자 보고: Tool 등록·관리자 설정·Assistant 연결·합성 개인 PAT 저장/마스킹 완료. [실환경 관찰 원본](scenarios.md#jira-registration)을 갱신하며 DB 암호화 성공으로 확대하지 않음.
+- 사용자 보고: Tool 등록·관리자 설정·Assistant 연결·합성 개인 PAT 저장/마스킹 완료. [실환경 관찰 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-registration)을 갱신하며 DB 암호화 성공으로 확대하지 않음.
 - 사외 환경: Linux, Python 3.12.13, cryptography 46.0.0. Windows용 전달 명령과 실제 사내 DB는 실행하지 않음.
-- 변경: 기존 [check_confluence_canary.py](../scripts/check_confluence_canary.py)에 고정 `--jira` 모드와 관련 시험을 추가함. 기본 Confluence 동작·출력은 유지함. Jira 모드는 새 합성 값만 검사하고 정확히 하나인 `EES Jira Read`의 ID와 개인 설정 저장 키를 연결함. 전체 암호문 일치 1건·해당 Tool의 일치 1건·평문 부재가 함께 충족돼야 통과함.
+- 변경: 기존 [check_confluence_canary.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/check_confluence_canary.py)에 고정 `--jira` 모드와 관련 시험을 추가함. 기본 Confluence 동작·출력은 유지함. Jira 모드는 새 합성 값만 검사하고 정확히 하나인 `EES Jira Read`의 ID와 개인 설정 저장 키를 연결함. 전체 암호문 일치 1건·해당 Tool의 일치 1건·평문 부재가 함께 충족돼야 통과함.
 - 소스·검토: [Open WebUI v0.11.3 tools.py](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/models/tools.py)의 `tool.id`·`tool.name`과 `user.settings.tools.valves` 구조를 확인함. Tool 선택과 설정 순회는 같은 읽기 트랜잭션을 사용함. 기존 파일 키·읽기 전용 SQLite와 WAL/journal 검사를 재사용하고 앱 초기화·API·DB/키 쓰기·값/ID/예외 출력 경로를 추가하지 않음. 구현 후 독립 diff 대조에서도 확정 결함 없음.
 - 관련 합성 시험: `python -m unittest discover -s tests -p 'test_confluence_canary.py' -v`에서 21/21 PASS, 0.054초, 종료 코드 0. 새 값 정상/다른 Tool/이전 값/이름 누락·대소문자·중복/중복 저장/평문·WAL·journal/버전/출력 비노출과 기존 기본 동작을 확인함. 첫 실행의 시험 fixture에서 VACUUM 전 트랜잭션 종료 누락을 수정한 뒤 통과했으며 운영 코드 결함으로 기록하지 않음. Jira 업무 코드·화면 31개, Confluence 조회, 사내 인증·등록·재시작 검사는 변경 영향이 없어 반복하지 않음.
 - 문서·범위: Jira 가이드·STATUS·versions·J01/등록 보고·CHANGELOG와 검사 코드/시험을 대조하고 문서 점검·diff 검사를 수행함. 추가 검사기 파일·의존 패키지·업무 Tool 갱신 없이 기존 검사기를 확장함.
@@ -89,7 +89,7 @@
 ## 저장 통과·첫 화면 성공 반영 — 2026-09-07
 
 - 변경 범위: Jira 가이드·STATUS·versions·J01/J02/J04/J05/UX02·실환경 기록·이 문서. 실행 코드·시험·사내 설정을 변경하지 않음.
-- 대조: 사용자 보고 10개 출력값을 d24b47d 검사기의 딕셔너리 삽입 순서와 대조해 새 Jira 값의 DB/Tool 대상 검사 PASS를 확인함. 인증 실패 안내 후 실제 PAT로 정상 화면이 나왔다는 후속 보고를 반영함. [판정 원본](scenarios.md#jira-first-dashboard)은 사용자 보고 범위이며 GPT 직접 사내 실행이 아님.
+- 대조: 사용자 보고 10개 출력값을 d24b47d 검사기의 딕셔너리 삽입 순서와 대조해 새 Jira 값의 DB/Tool 대상 검사 PASS를 확인함. 인증 실패 안내 후 실제 PAT로 정상 화면이 나왔다는 후속 보고를 반영함. [판정 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-first-dashboard)은 사용자 보고 범위이며 GPT 직접 사내 실행이 아님.
 - 검토: 독립 검토에서도 로그/재시작 false를 재시험 사유로 삼지 않고, 실제 대시보드 표시와 전체 집계·건수 일치·화면 조작·계정 격리를 구분함. 개별 `jira_check_access` 재성공이나 HTTP 401을 추정하지 않음. 해결된 인증 오류의 진단은 종료함.
 - 사용자 화면 요구 검토: 현재 렌더러의 11~12px 보조 텍스트, 누적 전체 건수로 고정된 비교 축, 주요 목록 필드가 펼치기 뒤에 있는 구성, 받은 페이지 안의 필터·채팅으로만 새 조회하는 동선을 대조함. 기본 접근성 장치와 반응형/다크 대응의 존재를 확인하고 실제 접근성 측정 성공/실패로 확대하지 않음. [검토 방향과 v0.11.3 공식 근거](../docs/05-jira-read-tool.md#6-사용자-친화적인-화면과-유연성--개선-검토)에 현재 데이터만으로 가능한 개선과 Tool 검색 확장이 필요한 유연성을 구분함. 후속 채팅 이벤트는 확인 창·새 결과 메시지·완료 응답 부재라는 경계를 기록했으며 UI 코드는 변경하지 않음.
 - 검증: 관련 문서 점검·diff 검사와 변경 파일 범위를 확인함. 기존 Jira 업무/화면 31개·저장 검사기 21개·Confluence/재시작 시험은 관련 코드 변경이 없어 반복하지 않음. 전체 시스템 비교·값 대조·화면 조작·비개발자 사용성·공용 배포는 미확인으로 유지함.
@@ -105,14 +105,14 @@
 - 추가 범위: 명시적 건수 변동 경고를 보완한 뒤 `python -m unittest discover -s tests -p 'test_jira_dashboard_ui.py' -k count_drift -v` **1/1 PASS, 0.115초**. 220/221 합계 차이에서 전체 미완료·확인된 값·경고를 함께 유지함. 전체 15개를 다시 반복하지 않았으며 현재 파일의 시험 수는 16개임.
 - 수정 시각 보완 후 기존 메타데이터 검사만 강화해 `python -m unittest discover -s tests -p 'test_jira_dashboard_ui.py' -k compact_summary -v` **1/1 PASS, 0.105초**. 접힌 주요 정보·펼친 분/초·title 없이 시각 제공을 확인했고 전체 검사는 반복하지 않음.
 - 미리보기: 실제 개편 렌더러에 합성 프로젝트 8개·이슈 6개를 넣어 생성함. 대화 안의 표시에는 ID/CSS 범위와 테마를 맞추고 WebUI 높이 알림만 제거함. 실제 사내 주소·키·토큰은 넣지 않음. 엄격한 ID 조회를 둔 Node DOM 모형에서 미완료/전체 정렬 전환·프로젝트 선택·초기화·집계 값·외부 메시지 부재를 확인함. 스크린샷이나 실제 브라우저 검사로 간주하지 않음.
-- 문서·재사용: 변경 안내·버전·실제 적용 원본과 평가표의 미확인을 대조하고 문서 점검·diff 검사를 수행함. 기존 API 21개·저장 검사기 21개·Confluence·사내 인증/DB/재시작 검사는 변경 영향이 없어 반복하지 않음. [기존 사내 v0.1.0 성공 보고](scenarios.md#jira-first-dashboard)는 유지함.
+- 문서·재사용: 변경 안내·버전·실제 적용 원본과 평가표의 미확인을 대조하고 문서 점검·diff 검사를 수행함. 기존 API 21개·저장 검사기 21개·Confluence·사내 인증/DB/재시작 검사는 변경 영향이 없어 반복하지 않음. [기존 사내 v0.1.0 성공 보고](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-first-dashboard)는 유지함.
 - 미확인: 실행 가능한 브라우저가 없어 320/736/1024px 실제 배치·다크/밝은 화면·키보드/터치·iframe 호환성은 미실행. v0.1.1 사내 WebUI 반영·집계 대조·실제 사용자 조작성·공용 배포도 미확인. 합성 DOM 검사를 사용성 PASS로 확대하지 않음.
 
 <a id="dashboard-acceptance-followup"></a>
 
 ## 개편본 사내 확인 반영·다음 연동 준비 — 2026-09-07
 
-- [사용자 확인 원본](scenarios.md#jira-dashboard-acceptance)을 직전 적용 안내 SHA와 전체 표시·대표 건수 대조·화면 조작 세 항목에 연결함. 기본 흐름 정상 보고를 받아 디자인/반복 확인을 종료하고 다음 Git 읽기 준비로 이동함. 모든 권한·본문·오류·공용 사용성 완료로 확대하지 않음.
+- [사용자 확인 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-dashboard-acceptance)을 직전 적용 안내 SHA와 전체 표시·대표 건수 대조·화면 조작 세 항목에 연결함. 기본 흐름 정상 보고를 받아 디자인/반복 확인을 종료하고 다음 Git 읽기 준비로 이동함. 모든 권한·본문·오류·공용 사용성 완료로 확대하지 않음.
 - 변경은 Jira 가이드·STATUS·versions·평가/증거 문서에 한정함. 코드·설정·시험은 변경하지 않음. 문서 점검·diff 검사와 현재/과거 적용 원본 표현을 대조하며 기능·인증·저장·사내 검사는 반복하지 않음.
 - 사내 Git 제품·버전·개인 인증·허용 저장소는 아직 미확인임. 개발 원본 저장소의 GitHub.com 연결을 사내 서비스로 가정하지 않으며 제품 확인 후 작은 PR/이슈 읽기 흐름을 정함. 신규 연동 코드·사내 통신은 미실행.
 
@@ -138,7 +138,7 @@ python -m unittest discover -s tests -p 'test_jira*.py' -k partial_scope -k late
 
 확인 범위: 오류별 텍스트 안내·HTML처럼 보이는 오류 문자열의 비실행·정상 집계 보존, 부분 첫 페이지의 다음 위치 제거, 후속 페이지의 줄어든 범위 요청 차단, 회복 후 처음부터 조회, 정상 페이지 이동. 변경 코드·시험·Prompt·가이드 diff를 대조하고 공백 검사를 통과함.
 
-기존 전체 UI/기능 suite·인증·DB 저장·재시작·20회 안정성·Confluence·GitHub 검사를 반복하지 않음. 실제 사내 v0.1.2 등록·모델 선택·브라우저 표시·부분 실패는 미확인. 이전 v0.1.1 사용자 확인을 새 버전 성공으로 바꾸지 않음. [적용 범위](../docs/05-jira-read-tool.md#failure-followup-update), [통합 검토](scenarios.md#pr-stack-review).
+기존 전체 UI/기능 suite·인증·DB 저장·재시작·20회 안정성·Confluence·GitHub 검사를 반복하지 않음. 실제 사내 v0.1.2 등록·모델 선택·브라우저 표시·부분 실패는 미확인. 이전 v0.1.1 사용자 확인을 새 버전 성공으로 바꾸지 않음. [적용 범위](../docs/05-jira-read-tool.md#failure-followup-update), [통합 검토](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#pr-stack-review).
 
 
 <a id="followup-actions"></a>

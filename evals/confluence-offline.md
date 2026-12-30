@@ -1,6 +1,6 @@
 # Confluence·관리 작업 사외 검증 기록
 
-> Confluence Tool과 관련 관리 작업의 날짜별 사외 검증 증거를 보존합니다. 최신 준비 상태는 [STATUS](../docs/STATUS.md), 항목별 실환경 결과는 [C01~C09](scenarios.md#confluence-live)에서 확인합니다. 이후 코드 변경이나 배포에 이 결과가 자동으로 적용되는 것은 아닙니다.
+> Confluence Tool과 관련 관리 작업의 날짜별 사외 검증 증거를 보존합니다. 최신 준비 상태는 [STATUS](../docs/STATUS.md), 항목별 실환경 결과는 [C01~C09](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에서 확인합니다. 이후 코드 변경이나 배포에 이 결과가 자동으로 적용되는 것은 아닙니다.
 
 - 날짜: 2026-09-05
 - 범위: Confluence 읽기 Tool v0.1.0, Skill, 설치 안내
@@ -42,7 +42,7 @@ HTTP 응답은 전부 합성 mock입니다. 테스트 중 소켓 연결과 DNS �
 
 Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 아니며, 이 Tool의 제한은 다른 도구에 적용되지 않습니다. Python 테스트 통과를 운영 승인으로 취급하지 않습니다.
 
-사내 적용 절차는 [설치 안내](../docs/04-confluence-read-tool.md)를 따릅니다. 이 보고서 작성 당시 모든 실환경 항목은 **대기**였으며, 이후 C01~C09 판정과 증거는 [실환경 체크리스트](scenarios.md#confluence-live)에 기록합니다.
+사내 적용 절차는 [설치 안내](../docs/04-confluence-read-tool.md)를 따릅니다. 이 보고서 작성 당시 모든 실환경 항목은 **대기**였으며, 이후 C01~C09 판정과 증거는 [실환경 체크리스트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에 기록합니다.
 
 <a id="management-refactor"></a>
 
@@ -84,7 +84,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 - `python scripts/check_docs.py`: Markdown 20개, 내부 링크 98개, 오류 0·검토 후보 0. `git diff --check` 통과.
 - skill-creator의 `quick_validate.py agent-pack/skills/policy-grounded-answer`: 형식 검사 통과. 지침 간 일치·과설계·권한 범위에 대한 독립 정적 검토에서 수정 필수 문제 없음.
 - Python 전체 테스트·사내 모델·Windows·Open WebUI 실행은 미실행. 형식·정적 검토는 정책 준수와 실제 Tool 차단의 행동 검증을 대신하지 않음.
-- 아래 이전 실행 기록은 보존. 개정본의 사내 응답 검증은 [P02~P10](../evals/scenarios.md#instruction-revision)에서 관리하며, Tool 설정의 암호화·사용자 권한 검증은 기존 C01~C09를 따른다.
+- 아래 이전 실행 기록은 보존. 개정본의 사내 응답 검증은 [P02~P10](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#instruction-revision)에서 관리하며, Tool 설정의 암호화·사용자 권한 검증은 기존 C01~C09를 따른다.
 - 앱 프로젝트 지침은 기존 파일 참조 문구를 유지하며 앱 설정을 직접 변경하지 않음. 개정 Agent Pack도 WebUI에는 아직 반영하지 않음.
 
 ## 이전 Rich UI 사전 준비 검증 — 2026-09-05

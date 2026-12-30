@@ -56,7 +56,7 @@
 
 **실제 제품**은 예시 선택기 없이 새 요청에서 시작한다. 펼친 등록 화면에서 왼쪽 인증·헤더·바디와 오른쪽 요청·응답의 폭은 1.42 대 1이다. 1440px에서는 두 열, 390px에서는 한 열이다. 관리자와 각 호출자의 토큰 범위, 고정 POST 조회 허용, 원본 전송 확인, 시험 후 새 도구 저장과 버전 관리를 적용한다. 빈 입력·명세 가져오기·두 인증·파일 전송·성공·오류를 [제품 검사](../../../../evals/standalone-http109-20261229.md#composer-109-6)에서 확인한다.
 
-**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](../../../../scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
+**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
 
 **아래는 시안 전용 동작이다.**
 
@@ -77,7 +77,7 @@
 
 **실제 제품**은 예시 선택기 없이 새 요청에서 시작한다. 펼친 등록 화면에서 왼쪽 인증·헤더·바디와 오른쪽 요청·응답의 폭은 1.42 대 1이다. 1440px에서는 두 열, 390px에서는 한 열이다. 관리자와 각 호출자의 토큰 범위, 고정 POST 조회 허용, 원본 전송 확인, 시험 후 새 도구 저장과 버전 관리를 적용한다. 빈 입력·명세 가져오기·두 인증·파일 전송·성공·오류를 [제품 검사](../../../../evals/standalone-http109-20261229.md#composer-109-6)에서 확인한다.
 
-**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](../../../../scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
+**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
 
 **아래는 시안 전용 동작이다.**
 
@@ -97,7 +97,7 @@
 
 **실제 제품**은 예시 선택기 없이 새 요청에서 시작한다. 펼친 등록 화면에서 왼쪽 인증·헤더·바디와 오른쪽 요청·응답의 폭은 1.42 대 1이다. 1440px에서는 두 열, 390px에서는 한 열이다. 관리자와 각 호출자의 토큰 범위, 고정 POST 조회 허용, 원본 전송 확인, 시험 후 새 도구 저장과 버전 관리를 적용한다. 빈 입력·명세 가져오기·두 인증·파일 전송·성공·오류를 [제품 검사](../../../../evals/standalone-http109-20261229.md#composer-109-6)에서 확인한다.
 
-**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](../../../../scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
+**오프라인 HTML 다시 만들기** · 지정 시점 원본은 위 커밋에 보존한다. 현재 109-2~6 단일 HTML은 저장소의 제품 글꼴 검사에 맞춰 두 WOFF2만 포함한다. [공통 글꼴 처리](../design-mock-src/fonts109.py)는 [목업 빌더](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_design_mock.py)의 고정 해시 검증과 글꼴 추출을 사용한다. fontTools와 Brotli가 있는 Python에서 `EES_MOCK_WHEEL`에 공식 0.11.3 휠 경로 또는 `EES_MOCK_FONTS`에 검증할 두 원본 글꼴의 폴더를 지정한다. `standalone/web`과 `109-4-unified`에서 각각 `npm ci`를 실행한 뒤 원하는 판 폴더에서 `node build.mjs`를 실행한다.
 
 **아래는 시안 전용 동작이다.**
 
@@ -435,7 +435,7 @@
 
 - 지정 원본은 로컬 검토 커밋 `0c500779984644122d076fe288c4a0a2401f9502`의 [63번 오프라인 HTML](../design-mock-63-unified.html)과 [React 원본](../design-mock-src/63-unified/)이다. HTML SHA-256은 `57b9fbc65063925a68d8c9d3e06633e4ea8102bcc28c9adb42a184a80f9c43a5`이다. 모의 편집·수행까지 포함하는 설계 자료이고 제품 빌드에서 읽지 않는다.
 - 비교한 64번은 별도 로컬 시안 `aefce7b6205921d73d2f47b703f81621bb24a00d`에 보존한다. 제품 기준은 63번이다. 이전 지도, 다른 설계 PR, 시연 데이터의 배포를 함께 요청하지 않았다.
-- 첫 연결판 [#195](https://github.com/knadalkim-a11y/team-agent-poc/pull/195)은 기존 화면 상단에서 지도를 열고 편집·수행 시 기존 화면으로 이동했다. [사내 확인](../../../../evals/workspace-63-20261217.md#entry-63) 뒤 사용자가 **로그인 직후 63번을 기본으로 열고 절차·도구 등록과 수행도 그 안에서 처리**하도록 지정했다. **기존 업무 화면**은 별도의 복귀 경로로 남긴다. 업무와 채팅을 계속 쓸 수 있어야 한다. [제품 화면](../../../../frontend/workspace/src/) · [읽기 규칙](../../../specs/workflow-knowledge.md#workspace-63) · [제품 검증](../../../../evals/workspace-63-20261217.md)
+- 첫 연결판 [#195](https://github.com/knadalkim-a11y/team-agent-poc/pull/195)은 기존 화면 상단에서 지도를 열고 편집·수행 시 기존 화면으로 이동했다. [사내 확인](../../../../evals/workspace-63-20261217.md#entry-63) 뒤 사용자가 **로그인 직후 63번을 기본으로 열고 절차·도구 등록과 수행도 그 안에서 처리**하도록 지정했다. **기존 업무 화면**은 별도의 복귀 경로로 남긴다. 업무와 채팅을 계속 쓸 수 있어야 한다. [제품 화면](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/frontend/workspace/src) · [읽기 규칙](../../../specs/workflow-knowledge.md#workspace-63) · [제품 검증](../../../../evals/workspace-63-20261217.md)
 
 ## 독립 실행판
 

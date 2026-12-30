@@ -502,9 +502,9 @@ def start_server(python_exe, cwd, env, host, port, log_dir, *, program_path=None
             raise ProcessError("The selected program requires an existing absolute directory; no fallback was started.")
         # Original launch and the standalone stop helper need no builder import.
         try:
-            from . import build_ees_webui as branding
+            from . import ees_workflow_inventory as branding
         except ImportError:
-            import build_ees_webui as branding
+            import ees_workflow_inventory as branding
         version = branding.VERSION if program_version is None else program_version
         if type(version) is not str or version not in branding.PROGRAM_FRONTENDS:
             raise ProcessError("The selected program version is unsupported; no fallback was started.")

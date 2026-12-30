@@ -1,6 +1,6 @@
 # 업무 그래프 관점에서 본 현재 구현
 
-2026-12-15 · [기준 main 61578dd0de67](https://github.com/knadalkim-a11y/team-agent-poc/commit/61578dd0de67f4e88cbef28d6ad4241bf175e105) · [설계 결정](../docs/specs/workflow-knowledge.md#graph-contract) · [검증 기준 WG-01~07](scenarios.md#workflow-graph)
+2026-12-15 · [기준 main 61578dd0de67](https://github.com/knadalkim-a11y/team-agent-poc/commit/61578dd0de67f4e88cbef28d6ad4241bf175e105) · [설계 결정](../docs/specs/workflow-knowledge.md#graph-contract) · [검증 기준 WG-01~07](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph)
 
 **개별 업무를 추적할 기반은 갖춰져 있다.** 게시된 작업이 쓸 API와 입력 출처를 찾을 수 있고, 실제 회차에서는 수신 작업이 어느 시도의 결과를 썼는지 추적할 수 있다. **여러 업무를 한 장에 합치려면 관계의 종류와 버전을 보존하는 공통 조회가 먼저 필요하다.** 같은 API를 쓴다는 이유로 두 업무를 이어 그리면 실제로 없었던 데이터 흐름이 생긴다.
 
@@ -8,18 +8,18 @@
 
 | 영역 | 현재 확인한 근거 | 남은 차이와 영향 |
 |---|---|---|
-| 절차 등록·게시 · 기반 있음 | [정의와 저장](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `work_versions`, `work_runs.snapshot`, `_work_prerequisite_jobs`. 소속·표시 순서와 선행 관계를 분리할 수 있다. | 게시 여부만으로 실행 가능성을 알 수 없다. 단계가 반복 합류하면 같은 선행 경로를 여러 번 검사한다. |
-| 도구·필드 · 부분 충족 | [명세 조회](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_catalog.py)의 `resolve`와 [작업 연결](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_binding.py)의 `binding_errors`, `api_uses`가 버전·접근 범위·직접 입력을 다룬다. | 사용처 목록은 판별에 필요한 게시 버전·해시가 빠져 있다. 위임 예약도 활성 여부를 별도로 봐야 한다. 옛 공용 도구의 `execution.calls` 집계는 [ST-OPEN-5](../docs/specs/shared-tools.md)로 남아 있다. |
-| 실행·판정 · 기반 있음 | [실행 엔진](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py)의 `_api_arguments`가 원천 시도와 입력을 기록한다. 작업별 현재 시도, 이전 시도, 사람 판정을 따로 읽을 수 있다. | 입력 채택만으로 전송·접수·처리 성공을 입증할 수 없다. 같은 값 여러 건의 원본 행과 수신 위치 간 대응은 당시 선택 순서로 재구성한다. |
-| 절차·도구·업무 화면 · 부분 충족 | [절차 편집](../branding/ees/ui/ees-work-designer.js), [도구 사용처](../branding/ees/ui/ees-work-api-catalog.js), [업무 상세](../branding/ees/ui/ees-work-view.js)에서 개별 작업과 전달 근거를 탐색한다. [48·50번 제품 검증](flow-50-product-20261215.md)에 40단계 탐색과 실제 입력 비교가 있다. | `workRunLinks`는 겹친 관계를 화면에서 합쳐 보인다. `workFlowReceipt`는 해시 유무와 출처·값·순서를 대조하지만 해시를 다시 계산하지 않는다. 화면에 그린 선을 관계의 원본으로 쓰면 근거가 사라진다. |
+| 절차 등록·게시 · 기반 있음 | [정의와 저장](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `work_versions`, `work_runs.snapshot`, `_work_prerequisite_jobs`. 소속·표시 순서와 선행 관계를 분리할 수 있다. | 게시 여부만으로 실행 가능성을 알 수 없다. 단계가 반복 합류하면 같은 선행 경로를 여러 번 검사한다. |
+| 도구·필드 · 부분 충족 | [명세 조회](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_catalog.py)의 `resolve`와 [작업 연결](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_binding.py)의 `binding_errors`, `api_uses`가 버전·접근 범위·직접 입력을 다룬다. | 사용처 목록은 판별에 필요한 게시 버전·해시가 빠져 있다. 위임 예약도 활성 여부를 별도로 봐야 한다. 옛 공용 도구의 `execution.calls` 집계는 [ST-OPEN-5](../docs/specs/shared-tools.md)로 남아 있다. |
+| 실행·판정 · 기반 있음 | [실행 엔진](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py)의 `_api_arguments`가 원천 시도와 입력을 기록한다. 작업별 현재 시도, 이전 시도, 사람 판정을 따로 읽을 수 있다. | 입력 채택만으로 전송·접수·처리 성공을 입증할 수 없다. 같은 값 여러 건의 원본 행과 수신 위치 간 대응은 당시 선택 순서로 재구성한다. |
+| 절차·도구·업무 화면 · 부분 충족 | [절차 편집](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js), [도구 사용처](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-api-catalog.js), [업무 상세](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-view.js)에서 개별 작업과 전달 근거를 탐색한다. [48·50번 제품 검증](flow-50-product-20261215.md)에 40단계 탐색과 실제 입력 비교가 있다. | `workRunLinks`는 겹친 관계를 화면에서 합쳐 보인다. `workFlowReceipt`는 해시 유무와 출처·값·순서를 대조하지만 해시를 다시 계산하지 않는다. 화면에 그린 선을 관계의 원본으로 쓰면 근거가 사라진다. |
 | 전체 업무 지도·현황 · 미구현 | 하나의 업무 안에서 진행 상태를 확인할 수 있고 API별로 사용처를 찾을 수 있다. [현황 27·28번](../docs/STATUS.md#delivery-plan)은 시안이다. | 여러 업무의 연결·영향 범위를 함께 조회하는 기능은 없다. 절차별 집계, 직접 소비처, 실행 이력의 단위와 열람 범위를 따로 정해야 한다. |
-| 온톨로지·AI · 계획 | [기존 점검](workflow-knowledge-20261214.md)에서 수행 안내와 명세를 개념 추출의 근거로 확인했다. [대화용 도구 요약](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_native.py)의 `chat_api_summary`는 허용된 도구의 설명을 제공한다. | 대화용 요약에는 API ID·버전이 없다. 공통 개념 ID, 범위별 별칭, 후보의 검토 근거와 원본 버전을 연결하는 기능은 아직 없다. |
+| 온톨로지·AI · 계획 | [기존 점검](workflow-knowledge-20261214.md)에서 수행 안내와 명세를 개념 추출의 근거로 확인했다. [대화용 도구 요약](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_native.py)의 `chat_api_summary`는 허용된 도구의 설명을 제공한다. | 대화용 요약에는 API ID·버전이 없다. 공통 개념 ID, 범위별 별칭, 후보의 검토 근거와 원본 버전을 연결하는 기능은 아직 없다. |
 
 ## 합성 사례로 대조한 세 가지 위험
 
 ### 1. 작업 30개에서 선행 순환 검사 131,038회
 
-[정의 검사](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `definition_check`는 명시된 참조와 상속을 펼친 작업 그래프에서 각각 순환을 찾는다. 두 재귀 함수 모두 현재 경로만 기억한다. 앞 단계의 두 작업이 공유하는 선행 작업을 경로마다 다시 방문한다.
+[정의 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `definition_check`는 명시된 참조와 상속을 펼친 작업 그래프에서 각각 순환을 찾는다. 두 재귀 함수 모두 현재 경로만 기억한다. 앞 단계의 두 작업이 공유하는 선행 작업을 경로마다 다시 방문한다.
 
 | 구성 | 전체 노드 | 작업 | 단계 간 직접 조건 | 펼친 작업 간 조건 | `effective_cycle` 호출 |
 |---|---:|---:|---:|---:|---:|
@@ -71,7 +71,7 @@ for count, width, linked in [(40, 5, False), (4, 2, True), (8, 2, True),
 
 ### 2. 같은 API의 게시 사용처 2곳, 결과 입력 연결 1건
 
-[작업 연결 시험](../tests/test_ees_api_binding.py)의 `WorkflowApiBindingTests.prepare`로 절차 A를 게시하고 회차를 열었다. B는 같은 작업 ID와 같은 조회 API 1판을 사용하되 후속 작업에 선행 조건만 둔 수동 절차로 게시했다. 관리자 권한으로 `api_detail.uses`를 확인했다.
+[작업 연결 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_binding.py)의 `WorkflowApiBindingTests.prepare`로 절차 A를 게시하고 회차를 열었다. B는 같은 작업 ID와 같은 조회 API 1판을 사용하되 후속 작업에 선행 조건만 둔 수동 절차로 게시했다. 관리자 권한으로 `api_detail.uses`를 확인했다.
 
 | 확인 시점 | 결과 |
 |---|---|
@@ -83,7 +83,7 @@ for count, width, linked in [(40, 5, False), (4, 2, True), (8, 2, True),
 
 ### 3. 작업 시도 5건, 로컬 HTTP 요청 3건
 
-[명세 실행 시험](../tests/test_ees_api_spec_execution.py)의 `start_list_handoff`에 같은 값 두 개와 그 사이의 다른 값 하나를 넣었다. 가운데 행을 제외하고 목록을 확정한 뒤 후속 작업을 한 번 실행했다. 원천 작업을 다시 실행해 같은 선택으로 확정하고 같은 임시 DB로 서비스를 다시 열었다.
+[명세 실행 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_spec_execution.py)의 `start_list_handoff`에 같은 값 두 개와 그 사이의 다른 값 하나를 넣었다. 가운데 행을 제외하고 목록을 확정한 뒤 후속 작업을 한 번 실행했다. 원천 작업을 다시 실행해 같은 선택으로 확정하고 같은 임시 DB로 서비스를 다시 열었다.
 
 | 순서 | 근거 | 관찰한 GET 수 |
 |---|---|---:|
@@ -105,4 +105,4 @@ PYTHONPATH=".:tests:${PYTHONPATH:-}" python -B -m unittest -v \
 node --test --test-reporter=spec tests/test_ees_work_figma_runtime_ui.cjs tests/test_ees_work_authoring_ui.cjs
 ```
 
-Python 201건, 화면 로직 669건 통과. 전체 제품·브라우저 시험을 이번에 다시 실행하지 않았다. 운영 데이터 규모, 실제 사내 배포 성공, 현장 사용성, 미구현 지도의 권한 회수와 온톨로지 정확도는 미검증이다. [후속 검증 기준](scenarios.md#workflow-graph)에는 이번에 실행하지 않은 조건도 포함한다.
+Python 201건, 화면 로직 669건 통과. 전체 제품·브라우저 시험을 이번에 다시 실행하지 않았다. 운영 데이터 규모, 실제 사내 배포 성공, 현장 사용성, 미구현 지도의 권한 회수와 온톨로지 정확도는 미검증이다. [후속 검증 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph)에는 이번에 실행하지 않은 조건도 포함한다.

@@ -158,7 +158,7 @@ flowchart LR
 
 **역할과 권한을 지킵니다.** 기술 담당자가 API 주소와 인증을 관리하면 현업 담당자는 권한이 있는 API에서 필요한 입력과 결과를 고릅니다. 향후 에이전트도 같은 게시본과 [권한·확인 기준](#설계에서-지킨-것)을 따릅니다.
 
-**개발할 때는 [교대 점검 사례](evals/workflow-usability-20261223.md)와 [대표 과제](evals/scenarios.md#workflow-usability)로 원칙을 검증합니다.** 기능이 동작하는지와 처음 쓰는 사람이 혼자 해내는지를 따로 확인합니다. [한 절차의 등록·연결·수행과 현황 관리](docs/STATUS.md#delivery-plan)를 먼저 안정화합니다. [명시적인 인계에 따른 여러 절차의 연결 실행](docs/specs/workflow-knowledge.md#graph-roadmap)과 [지식그래프·AI 활용](docs/specs/workflow-knowledge.md#knowledge-plan)은 장기 방향입니다.
+**개발할 때는 [교대 점검 사례](evals/workflow-usability-20261223.md)와 [대표 과제](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability)로 원칙을 검증합니다.** 기능이 동작하는지와 처음 쓰는 사람이 혼자 해내는지를 따로 확인합니다. [한 절차의 등록·연결·수행과 현황 관리](docs/STATUS.md#delivery-plan)를 먼저 안정화합니다. [명시적인 인계에 따른 여러 절차의 연결 실행](docs/specs/workflow-knowledge.md#graph-roadmap)과 [지식그래프·AI 활용](docs/specs/workflow-knowledge.md#knowledge-plan)은 장기 방향입니다.
 
 </details>
 
@@ -197,7 +197,7 @@ flowchart LR
 
 ## 프로젝트 목표
 
-EES 팀의 업무 절차를 워크플로우로 등록해, 사람이 실행하며 확인하고, 진행을 한곳에서 보고, 다른 에이전트도 찾아 쓰게 하는 것이 목표입니다. 2026-11-30 사용자 결정으로 2026-09-07의 여섯 목표를 아래 다섯 가지로 다시 정했습니다. [결정 기록과 이전 목표와의 대응](evals/scenarios.md#five-project-goals-20261130)
+EES 팀의 업무 절차를 워크플로우로 등록해, 사람이 실행하며 확인하고, 진행을 한곳에서 보고, 다른 에이전트도 찾아 쓰게 하는 것이 목표입니다. 2026-11-30 사용자 결정으로 2026-09-07의 여섯 목표를 아래 다섯 가지로 다시 정했습니다. [결정 기록과 이전 목표와의 대응](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#five-project-goals-20261130)
 
 | 목표 | 할 수 있어야 하는 것 |
 |---|---|
@@ -273,7 +273,7 @@ flowchart TD
 
 GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 수행할 범위는 한 GSOP에서 명시적으로 연결한 여러 GSOP까지 확장합니다. 정의·지식 그래프에서 이번 목적에 맞는 실행 계획을 만들고, 실제로 밟은 경로와 판정은 실행 이력으로 남기는 것이 목표입니다.
 
-예를 들어 EMS의 설비 일상점검에서 이상을 확정한 경우에만 장애 분석으로 인계하고 조치 후 재점검합니다. 점검 절차를 마쳐도 설비 정상화 건은 재점검을 기다릴 수 있습니다. 현재 제품의 실행 단위는 게시한 절차 한 건입니다. [연결 규칙과 발전 순서](docs/specs/workflow-knowledge.md#graph-contract) · [그래프 검증 기준](evals/scenarios.md#workflow-graph) · [63번 검증](evals/workspace-63-20261217.md)
+예를 들어 EMS의 설비 일상점검에서 이상을 확정한 경우에만 장애 분석으로 인계하고 조치 후 재점검합니다. 점검 절차를 마쳐도 설비 정상화 건은 재점검을 기다릴 수 있습니다. 현재 제품의 실행 단위는 게시한 절차 한 건입니다. [연결 규칙과 발전 순서](docs/specs/workflow-knowledge.md#graph-contract) · [그래프 검증 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph) · [63번 검증](evals/workspace-63-20261217.md)
 
 ### 핵심 데이터와 변경 영향
 
@@ -295,7 +295,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 - **연결을 좁게 엽니다.** 운영 DB 직접 연결과 범용 SQL·Shell 도구를 두지 않습니다. 서비스 주소와 인증값은 API 명세가 아니라 서버 설정에 두고, 설정에 없거나 허용되지 않은 호출은 거절합니다. [서비스 연결 조건](docs/specs/shared-tools.md#api-tools-v11)
 - **없는 것을 있는 것처럼 답하지 않습니다.** 실제 연결이 없는 요청은 차단하고 성공 응답을 합성하지 않으며, 예시 데이터와 실제 실행 결과를 구별합니다.
 - **프로그램과 사용자 자료를 분리합니다.** 프로그램 갱신·복원은 계정·대화·첨부·개인 설정·키를 바꾸지 않습니다. [원본과 배포본](#원본과-배포본)
-- **화면 변경을 검토할 수 있게 둡니다.** 현재 화면은 [React 원본과 브라우저 시험](#workflow-source)을 함께 확인합니다. 이전 Open WebUI 화면은 고정한 소스 커밋에 대한 [패치](frontend/patches/)로 바꾸고 CI에서 빌드해 해시를 검사합니다. 사내에는 CI가 만든 ZIP만 전달합니다. [유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)
+- **화면 변경을 검토할 수 있게 둡니다.** 현재 화면은 [React 원본과 브라우저 시험](#workflow-source)을 함께 확인합니다. 이전 Open WebUI 화면은 고정한 소스 커밋에 대한 [패치](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/frontend/patches)로 바꾸고 CI에서 빌드해 해시를 검사합니다. 사내에는 CI가 만든 ZIP만 전달합니다. [유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)
 
 자세한 범위는 아래 [범위와 안전 경계](#범위와-안전-경계)에 있습니다.
 
@@ -332,9 +332,9 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 | 필요한 답 | 관리 원본 | 읽고 고치는 범위 |
 |---|---|---|
-| 제품이 사용자에게 어떤 가치를 주는가 | [제품 철학과 핵심 가치](#product-values)와 [대표 과제](evals/scenarios.md#workflow-usability) | 실제 업무에서 기존 원칙으로 판단하기 어려운 사례가 나오면 원칙과 확인 방법을 함께 검토하고, 바뀐 이유를 [변경 기록](CHANGELOG.md)에 남김 |
+| 제품이 사용자에게 어떤 가치를 주는가 | [제품 철학과 핵심 가치](#product-values)와 [대표 과제](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability) | 실제 업무에서 기존 원칙으로 판단하기 어려운 사례가 나오면 원칙과 확인 방법을 함께 검토하고, 바뀐 이유를 [변경 기록](CHANGELOG.md)에 남김 |
 | 무엇을 만들고 각 부분은 어떻게 연결되는가 | 이 README의 목표·실행 구조·코드 책임 표 | 기능 간 책임이나 데이터·권한 경계가 바뀔 때 갱신 |
-| 업무 사이의 관계와 실제 값 전달을 어떻게 구별하는가 | [업무 그래프 설계](docs/specs/workflow-knowledge.md#graph-contract)와 [검증 기준](evals/scenarios.md#workflow-graph) | 작업·도구 연결이나 과거 실행의 추적, 권한, 집계 범위를 바꿀 때 확인 |
+| 업무 사이의 관계와 실제 값 전달을 어떻게 구별하는가 | [업무 그래프 설계](docs/specs/workflow-knowledge.md#graph-contract)와 [검증 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph) | 작업·도구 연결이나 과거 실행의 추적, 권한, 집계 범위를 바꿀 때 확인 |
 | 어떤 화면과 문구를 보여 주는가 | 구현할 판으로 지정한 [디자인 목업](#figma-active-pages)의 고정 커밋(HTML·캡처) | 화면 배치·문구·상태·이동 |
 | 어떤 조건에서 저장·실행·완료되는가 | 대상 브랜치의 기능 명세가 있으면 그 명세, 없으면 그 목업 폴더 `README.md`의 구현 계약(2026-12-10까지 쓴 계약은 [TASK의 해당 기능 계약](docs/mockups/ees-work/TASK.md)) | 입력·권한·상태 변화·저장/반영·완료 조건 |
 | 어디까지 구현·검증·사내 적용됐는가 | [STATUS](docs/STATUS.md)와 거기서 연결한 PR·Checks·[평가 기록](evals/v4-ui-20260930.md) | 구현할 판 지정·코드 구현·CI 검증·사내 확인을 구분 |
@@ -359,8 +359,8 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 - **1단계 적용 이력·첫 실제 업무**: [소스 프런트엔드 적용·실패 대응](docs/03-openwebui-native-agent.md#source-frontend-apply-20261013) → [도구 등록·게시·팀원 완료](docs/07-team-quickstart.md#first-work-20261012). GitHub 토큰이 없으면 [브라우저 ZIP 적용](docs/03-openwebui-native-agent.md#source-frontend-local-zip-20261013)을 처음부터 사용합니다.
 - **권한별 메뉴와 Open WebUI 왕복**: [메뉴 사용 안내](docs/03-openwebui-native-agent.md#menu-integration-20261006) · [C18 PR 1 구현 계약](docs/mockups/ees-work/TASK.md#merge-ui-20261011). EES 작성 권한과 원래 Open WebUI 권한을 구분하며 작성 중인 내용을 같은 로그인 세션에서 보존합니다.
-- **시스템 담당자 작성·게시**: [v1.1 권한/보존 계약](docs/mockups/ees-work/TASK.md#system-authoring-20260924) → [가입·첫 이용·P 작성 안내](docs/07-team-quickstart.md#system-authoring-20260924) · [관리자 운영/복원/세션 경계](docs/03-openwebui-native-agent.md#system-authoring-20260924) · [SA/NU·사내 OP 평가](evals/scenarios.md#system-authoring-20260924). Native 개인 계정/그룹을 사용하고 담당 시스템의 선택 P만 저장·검사·게시합니다. 기존 업무 이용/실행/개인 자료 권한은 별도이며 A안 화면을 재사용합니다.
-- **공통 Native 도구·P/T 자동 실행**: [09-25 계약·두 예제](docs/mockups/ees-work/TASK.md#shared-native-runtime-20260925) → [승인·운영·복원 경계](docs/03-openwebui-native-agent.md#shared-native-runtime-20260925) · [사용 안내](docs/07-team-quickstart.md#shared-native-runtime-20260925) · [TR-01~24 근거](evals/scenarios.md#shared-native-runtime-20260925). 기존 등록본·ACL·개인 설정으로 실행하며 채팅과 패널이 같은 영속 서비스를 사용합니다. 기존 모의 진행과 새 실행 계약을 구분하고 Windows 셋업 자동화는 후속으로 유지합니다.
+- **시스템 담당자 작성·게시**: [v1.1 권한/보존 계약](docs/mockups/ees-work/TASK.md#system-authoring-20260924) → [가입·첫 이용·P 작성 안내](docs/07-team-quickstart.md#system-authoring-20260924) · [관리자 운영/복원/세션 경계](docs/03-openwebui-native-agent.md#system-authoring-20260924) · [SA/NU·사내 OP 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#system-authoring-20260924). Native 개인 계정/그룹을 사용하고 담당 시스템의 선택 P만 저장·검사·게시합니다. 기존 업무 이용/실행/개인 자료 권한은 별도이며 A안 화면을 재사용합니다.
+- **공통 Native 도구·P/T 자동 실행**: [09-25 계약·두 예제](docs/mockups/ees-work/TASK.md#shared-native-runtime-20260925) → [승인·운영·복원 경계](docs/03-openwebui-native-agent.md#shared-native-runtime-20260925) · [사용 안내](docs/07-team-quickstart.md#shared-native-runtime-20260925) · [TR-01~24 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#shared-native-runtime-20260925). 기존 등록본·ACL·개인 설정으로 실행하며 채팅과 패널이 같은 영속 서비스를 사용합니다. 기존 모의 진행과 새 실행 계약을 구분하고 Windows 셋업 자동화는 후속으로 유지합니다.
 - **이전 EES Work 4차 UI 구현 근거**: [v1.1 구현 범위·재사용](docs/mockups/ees-work/TASK.md#v4-ui-20260930) → [V4-01~15·실제 검증 경계](evals/v4-ui-20260930.md). 왼쪽은 공장/시스템 작업 공간과 업무 탐색, 중앙은 목록·입력/실행/결과와 상세 정보, 오른쪽은 실제 Native EES Assistant였습니다. [09-28 C안](docs/mockups/ees-work/TASK.md#c-design-phase1-20260928), [09-23 A안](docs/mockups/ees-work/TASK.md#a-design-20260923), [09-22 진행/기록](docs/mockups/ees-work/TASK.md#right-panel-20260922), [업무 패널·대화 계약](docs/mockups/ees-work/TASK.md#work-panel-chat-design-20260916)은 당시 기능/검사 근거로 보존합니다. 장기 [공동 진행과 개인 대화 분리](docs/mockups/ees-work/TASK.md#ees-work-shared-target)는 현재 사용자별 진행 건과 별개입니다.
 
 </details>
@@ -372,12 +372,12 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | [standalone/](standalone/README.md) | React + FastAPI 독립 실행판의 원본, 빌드·설치, 이관과 복구, 자동 시험 |
 | [AGENTS.md](AGENTS.md) | 이 프로젝트를 개발하는 AI의 작업 규칙 |
 | [docs/STATUS.md](docs/STATUS.md) | 현재 목표·다음 작업·미해결·Git 준비와 WebUI 적용 상태 |
-| [agent-pack/](agent-pack/README.md) | 기존 Native Assistant에 배포할 Prompt·정책·Skill·합성 Knowledge 원본 |
-| [agent-pack/skills/confluence-read/](agent-pack/skills/confluence-read/) | 기능 단위 묶음: 지침과 실행 코드를 함께 관리 |
+| [agent-pack/](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/README.md) | 기존 Native Assistant에 배포할 Prompt·정책·Skill·합성 Knowledge 원본 |
+| [agent-pack/skills/confluence-read/](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/agent-pack/skills/confluence-read) | 기능 단위 묶음: 지침과 실행 코드를 함께 관리 |
 | [scripts/](scripts/) | 개발·운영자의 시작·점검·배포물 생성 스크립트 |
-| [frontend/](frontend/) | 이전 Open WebUI 0.11.3의 소스 정보, Svelte 패치와 Native용 React 업무 화면 |
-| [branding/ees/](branding/ees/) | EES 이름·아이콘 배포 자산; [빌드·배포 안내](docs/03-openwebui-native-agent.md#release-delivery) |
-| [config/](config/) | 비밀값 없는 설정 예제 |
+| [frontend/](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/frontend) | 이전 Open WebUI 0.11.3의 소스 정보, Svelte 패치와 Native용 React 업무 화면 |
+| [branding/ees/](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/branding/ees) | EES 이름·아이콘 배포 자산; [빌드·배포 안내](docs/03-openwebui-native-agent.md#release-delivery) |
+| [config/](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/config) | 비밀값 없는 설정 예제 |
 | [tests/](tests/) | 저장소 공통 검사와 이전 Native 및 Windows 배포 시험. 독립 실행판의 시험은 [별도 경로](#workflow-source)에 있음 |
 | [.github/workflows/](.github/workflows/) | 71번 Windows 앱 패키징과 빌드·설치·복원·브라우저 검사 |
 | [evals/](evals/) | 합격 기준·실환경 판정·날짜별 검증 증거 |
@@ -416,7 +416,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 **공식 Open WebUI 패키지와 우리 프로젝트 래퍼** 두 구성으로 관리하며, 이 저장소는 사내 설정·Agent Pack과 Open WebUI 수정사항·빌드/적용 절차를 관리합니다. 기존 Python·호환 의존성을 재사용하고 데이터·키는 프로그램 변경과 분리합니다. [단순 유지보수 기준](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)과 실제 구현·적용 상태는 [STATUS](docs/STATUS.md)를 따릅니다.
 
-[63번 업무 지도](docs/07-team-quickstart.md#workspace-63)는 로그인 후 기본 경로에서 열리는 [React 화면](frontend/workspace/src/)입니다. Native 로그인과 Vite 빌드를 공유합니다. [조회 API](agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py)가 게시된 업무 절차와 실행 당시의 작업, API 명세와 시도를 [각각의 근거](docs/specs/workflow-knowledge.md#workspace-63)로 연결합니다. 절차 작성과 시험·게시, 도구 등록과 테스트, 한 절차의 수행과 판정도 이 화면에서 처리합니다. [기존 명령](agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)과 권한·이력을 그대로 사용합니다. 이전 화면과 대화는 **기존 업무 화면**에서 엽니다.
+[63번 업무 지도](docs/07-team-quickstart.md#workspace-63)는 로그인 후 기본 경로에서 열리는 [React 화면](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/frontend/workspace/src)입니다. Native 로그인과 Vite 빌드를 공유합니다. [조회 API](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py)가 게시된 업무 절차와 실행 당시의 작업, API 명세와 시도를 [각각의 근거](docs/specs/workflow-knowledge.md#workspace-63)로 연결합니다. 절차 작성과 시험·게시, 도구 등록과 테스트, 한 절차의 수행과 판정도 이 화면에서 처리합니다. [기존 명령](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)과 권한·이력을 그대로 사용합니다. 이전 화면과 대화는 **기존 업무 화면**에서 엽니다.
 
 Native 대화와 업무 서비스는 같은 Open WebUI 프로세스에 있다. 업무 SQLite는 초안·불변 게시본·진행 건·실행 시도·사람 판정·예약·외부 요청을 구분한다. 사용자 화면 상태와 개인 대화는 공동 업무 상태와 분리한다. AI는 조회·제안·안내만 하고 저장·게시·실행·확정은 인증된 사용자 명령이 검증한다. 실제 EES 연결이 없는 요청은 명시적으로 차단하며 성공 응답을 합성하지 않는다.
 
@@ -431,51 +431,51 @@ AI 개발을 위한 다음 내부 정리는 [제한적 리팩토링 설계](docs
 
 | 변경할 책임 | 원본 |
 |---|---|
-| 공개 인증 API·이전 기록 조회 | [ees_workflow.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow.py) |
-| 새 절차·게시 버전·진행 건·설정·판정·공유/개인 상태 | [ees_workflow_workspace.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py) |
-| 새 절차의 합성 예시·단계/작업 구조 | [workflow_procedure_examples.json](agent-pack/skills/ees-work-demo/scripts/workflow_procedure_examples.json), [작성 안내](docs/03-openwebui-native-agent.md#procedure-examples-20261006) |
-| 예약·실행 시도·도구 검토·서버 확인·EES 요청 추적 | [ees_workflow_operations.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py) |
-| 시스템 담당 인가·P별 초안/게시·legacy 보존·감사 | [ees_workflow_authoring.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_authoring.py) |
-| 정의 읽기·참조/입력/게시 검증 | [ees_workflow_definition.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_definition.py) |
-| 진행률·선행 대기·표시 상태 계산 | [ees_workflow_view.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_view.py) |
-| 영속 계획·실행·호출·중단/재개·worker | [ees_workflow_execution.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_execution.py) |
-| 서비스 API 명세 저장·버전, 작업의 입력·결과 연결, HTTP 호출, OpenAPI 읽기 | [ees_workflow_api_catalog.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_catalog.py), [ees_workflow_api_binding.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_binding.py), [ees_workflow_api_http.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_http.py), [ees_workflow_api_openapi.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_openapi.py), [명세](docs/specs/shared-tools.md#api-tools-v11) |
-| 기본 Confluence 가이드의 API 명세 | [workflow_confluence_guide.json](agent-pack/skills/ees-work-demo/scripts/workflow_confluence_guide.json), [가이드 규칙](docs/specs/shared-tools.md#confluence-starter) |
-| 공용 도구 확인·그룹·버전·현재 사용 가능 상태 | [ees_workflow_shared_tools.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_shared_tools.py) |
-| 기존 Native 등록본 승인·현재 권한·개인 설정·호출 | [ees_workflow_native.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_native.py) |
+| 공개 인증 API·이전 기록 조회 | [ees_workflow.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow.py) |
+| 새 절차·게시 버전·진행 건·설정·판정·공유/개인 상태 | [ees_workflow_workspace.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py) |
+| 새 절차의 합성 예시·단계/작업 구조 | [workflow_procedure_examples.json](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_procedure_examples.json), [작성 안내](docs/03-openwebui-native-agent.md#procedure-examples-20261006) |
+| 예약·실행 시도·도구 검토·서버 확인·EES 요청 추적 | [ees_workflow_operations.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py) |
+| 시스템 담당 인가·P별 초안/게시·legacy 보존·감사 | [ees_workflow_authoring.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_authoring.py) |
+| 정의 읽기·참조/입력/게시 검증 | [ees_workflow_definition.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_definition.py) |
+| 진행률·선행 대기·표시 상태 계산 | [ees_workflow_view.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_view.py) |
+| 영속 계획·실행·호출·중단/재개·worker | [ees_workflow_execution.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_execution.py) |
+| 서비스 API 명세 저장·버전, 작업의 입력·결과 연결, HTTP 호출, OpenAPI 읽기 | [ees_workflow_api_catalog.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_catalog.py), [ees_workflow_api_binding.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_binding.py), [ees_workflow_api_http.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_http.py), [ees_workflow_api_openapi.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_api_openapi.py), [명세](docs/specs/shared-tools.md#api-tools-v11) |
+| 기본 Confluence 가이드의 API 명세 | [workflow_confluence_guide.json](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_confluence_guide.json), [가이드 규칙](docs/specs/shared-tools.md#confluence-starter) |
+| 공용 도구 확인·그룹·버전·현재 사용 가능 상태 | [ees_workflow_shared_tools.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_shared_tools.py) |
+| 기존 Native 등록본 승인·현재 권한·개인 설정·호출 | [ees_workflow_native.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_native.py) |
 | 코드 도구의 초안·시험·사용 버전·격리 호출. 작성·승인 제공은 [종료](docs/specs/shared-tools.md#api-tools-v11) | `agent-pack/skills/ees-work-demo/scripts/`의 `ees_workflow_tool_*.py` |
-| 입력/결과 연결·완료 검증. 두 재사용 예제는 삭제되어 당시 원본으로 연결 | [ees_workflow_contract.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_contract.py), [ees_workflow_examples.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/skills/ees-work-demo/scripts/ees_workflow_examples.py) |
-| 제한된 근거 정리와 Native 모델 호출 | [ees_workflow_model.py](agent-pack/skills/ees-work-demo/scripts/ees_workflow_model.py) |
-| 공통 실행 정책 | [workflow_policy.json](agent-pack/skills/ees-work-demo/scripts/workflow_policy.json) |
+| 입력/결과 연결·완료 검증. 두 재사용 예제는 삭제되어 당시 원본으로 연결 | [ees_workflow_contract.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_contract.py), [ees_workflow_examples.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/skills/ees-work-demo/scripts/ees_workflow_examples.py) |
+| 제한된 근거 정리와 Native 모델 호출 | [ees_workflow_model.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_model.py) |
+| 공통 실행 정책 | [workflow_policy.json](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_policy.json) |
 | 참고 업무 절차·공장 예시(삭제됨, 당시 원본) | [workflow_seed.json](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/skills/ees-work-demo/scripts/workflow_seed.json) |
 
-정책과 예시의 분리는 현재 저장된 게시본·초안·진행 건을 재작성하지 않습니다. AI Tool의 [workflow_tool.py](agent-pack/skills/ees-work-demo/scripts/workflow_tool.py)와 UI는 같은 공개 서비스와 권한 판정을 사용합니다.
+정책과 예시의 분리는 현재 저장된 게시본·초안·진행 건을 재작성하지 않습니다. AI Tool의 [workflow_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_tool.py)와 UI는 같은 공개 서비스와 권한 판정을 사용합니다.
 
-업무 화면의 바깥 틀·탐색·Native 대화 연결은 [고정 소스 패치](frontend/patches/0001-ees-native-hooks.patch)의 Svelte 구성에서 시작합니다. 아래 `src/lib/...` 경로는 이 저장소의 별도 디렉터리가 아니라 패치가 고정 upstream 소스에 만드는 경로입니다. 기존 세 JS 소스는 명시적으로 제공된 패널·오버레이 host 안의 업무 제어·표시·편집을 담당하며 `assemble_work_launcher`에서 배포 JS로 조립됩니다.
+업무 화면의 바깥 틀·탐색·Native 대화 연결은 [고정 소스 패치](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/patches/0001-ees-native-hooks.patch)의 Svelte 구성에서 시작합니다. 아래 `src/lib/...` 경로는 이 저장소의 별도 디렉터리가 아니라 패치가 고정 upstream 소스에 만드는 경로입니다. 기존 세 JS 소스는 명시적으로 제공된 패널·오버레이 host 안의 업무 제어·표시·편집을 담당하며 `assemble_work_launcher`에서 배포 JS로 조립됩니다.
 
 | 변경할 책임 | 원본 |
 |---|---|
-| 화면 틀·Native 경로/대화·패널 크기/초점 | [소스 패치](frontend/patches/0001-ees-native-hooks.patch)의 `src/lib/components/ees/EesShell.svelte` |
+| 화면 틀·Native 경로/대화·패널 크기/초점 | [소스 패치](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/patches/0001-ees-native-hooks.patch)의 `src/lib/components/ees/EesShell.svelte` |
 | 왼쪽 탐색·범위 드롭다운 | 같은 패치의 `EesNavigation.svelte` · `EesScopeSelect.svelte` |
 | Svelte 공유 상태·현재 로그인 세션의 API 요청 | 같은 패치의 `src/lib/components/ees/state.ts` · `src/lib/apis/ees-work.ts` |
-| 작업 지침·참고 문서의 목록과 내용(표, 두 열 배치, 쓰는 곳, 접근 표시) | 같은 패치의 `src/lib/components/workspace/Skills.svelte` · `Knowledge.svelte` · `Skills/SkillEditor.svelte` · `Knowledge/KnowledgeBase.svelte`, 함께 쓰는 `ees/EesAssetUsage.svelte` · `ees/EesAccessTag.svelte` · `ees/assets.ts`. 시험은 [test_ees_source_shell_native.py](tests/test_ees_source_shell_native.py) |
-| 워크스페이스 네 메뉴에서 넓을 때 목록 옆에 내용을 두는 배치(가운데 1264px 기준) | 업무 절차는 [ees-work-designer.js](branding/ees/ui/ees-work-designer.js)(폭을 재는 곳), 도구는 [ees-work-api-catalog.js](branding/ees/ui/ees-work-api-catalog.js), 작업 지침·참고 문서는 같은 패치의 `src/routes/(app)/workspace/+layout.svelte`. [계약](docs/mockups/ees-work/TASK.md#workspace-product-step3-20261117) |
-| 서버 요청·대화 연결·개인 초안·응답 순서 | [ees-work-launcher.js](branding/ees/ui/ees-work-launcher.js) |
-| 공장 선택·단계별 진행·업무 패널·조건 탐색/복귀·읽기 전용 수행 상세·크기 | [ees-work-view.js](branding/ees/ui/ees-work-view.js) |
-| 시스템/P별 절차 편집·미저장 초안·권한 상태·Native 셸 복원 | [ees-work-designer.js](branding/ees/ui/ees-work-designer.js) |
-| 고정 소스 프런트엔드 빌드·검증 | [build_ees_frontend.py](scripts/build_ees_frontend.py) |
-| 소스 조립·wheel 파일 목록·해시 | [build_ees_webui.py](scripts/build_ees_webui.py) |
-| 사내 확인용 디자인 목업(제품 CSS·아이콘·글꼴로 만든 단일 HTML, 테마 시험 글꼴은 선택) | [build_design_mock.py](scripts/build_design_mock.py), 원본 `docs/mockups/ees-work/design-mock-src/`, [개발 순서](AGENTS.md#design-mock-first) |
+| 작업 지침·참고 문서의 목록과 내용(표, 두 열 배치, 쓰는 곳, 접근 표시) | 같은 패치의 `src/lib/components/workspace/Skills.svelte` · `Knowledge.svelte` · `Skills/SkillEditor.svelte` · `Knowledge/KnowledgeBase.svelte`, 함께 쓰는 `ees/EesAssetUsage.svelte` · `ees/EesAccessTag.svelte` · `ees/assets.ts`. 시험은 [test_ees_source_shell_native.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_source_shell_native.py) |
+| 워크스페이스 네 메뉴에서 넓을 때 목록 옆에 내용을 두는 배치(가운데 1264px 기준) | 업무 절차는 [ees-work-designer.js](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js)(폭을 재는 곳), 도구는 [ees-work-api-catalog.js](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-api-catalog.js), 작업 지침·참고 문서는 같은 패치의 `src/routes/(app)/workspace/+layout.svelte`. [계약](docs/mockups/ees-work/TASK.md#workspace-product-step3-20261117) |
+| 서버 요청·대화 연결·개인 초안·응답 순서 | [ees-work-launcher.js](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-launcher.js) |
+| 공장 선택·단계별 진행·업무 패널·조건 탐색/복귀·읽기 전용 수행 상세·크기 | [ees-work-view.js](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-view.js) |
+| 시스템/P별 절차 편집·미저장 초안·권한 상태·Native 셸 복원 | [ees-work-designer.js](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js) |
+| 고정 소스 프런트엔드 빌드·검증 | [build_ees_frontend.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_ees_frontend.py) |
+| 소스 조립·wheel 파일 목록·해시 | [build_ees_webui.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_ees_webui.py) |
+| 사내 확인용 디자인 목업(제품 CSS·아이콘·글꼴로 만든 단일 HTML, 테마 시험 글꼴은 선택) | [build_design_mock.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_design_mock.py), 원본 `docs/mockups/ees-work/design-mock-src/`, [개발 순서](AGENTS.md#design-mock-first) |
 
-factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 유지합니다. ees.11의 P별 작성 프로토콜·추가 메타데이터와 기존 전체 초안 호환은 [별도 계약](docs/mockups/ees-work/TASK.md#system-authoring-20260924)을 따릅니다. 화면 분리와 이전 프로그램 복원 검증의 실제 범위는 [R2/R3 기록](evals/scenarios.md#work-ui-refactor-20260915)을 따릅니다.
+factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 유지합니다. ees.11의 P별 작성 프로토콜·추가 메타데이터와 기존 전체 초안 호환은 [별도 계약](docs/mockups/ees-work/TASK.md#system-authoring-20260924)을 따릅니다. 화면 분리와 이전 프로그램 복원 검증의 실제 범위는 [R2/R3 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-ui-refactor-20260915)을 따릅니다.
 
 시험은 바꾸는 책임에서 시작합니다. 아래는 대표 진입점이며 전체 시험 목록과 통과 판정을 복제하지 않습니다. 실제 실행 명령·묶음은 [기존 CI](.github/workflows/ees-delivery.yml), 합격 기준·이력은 [평가표](evals/scenarios.md)에서 확인합니다.
 
 | 변경 범위 | 먼저 확인할 기존 시험 |
 |---|---|
-| 공통 화면 틀·탐색·반응형 | [소스 셸 Native](tests/test_ees_source_shell_native.py), [Figma 배치 Native](tests/test_ees_work_figma_layout_native.py), [Native 복귀 선택](tests/test_ees_native_return_selection.cjs) |
-| 서비스 API 명세·작업 연결·호출 | [API 명세](tests/test_ees_api_catalog.py), [작업 연결](tests/test_ees_api_binding.py), [HTTP 호출](tests/test_ees_api_http.py), [API 명세 Native](tests/test_ees_api_catalog_native.py) |
-| 공용 도구 조건·저장·실행 결과 | [공용 도구 Native](tests/test_ees_shared_tools_native.py), [workspace](tests/test_ees_work_workspace.py), [결과 계약](tests/test_ees_workflow_contract.py), [실행 UI](tests/test_ees_work_figma_runtime_ui.cjs) |
+| 공통 화면 틀·탐색·반응형 | [소스 셸 Native](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_source_shell_native.py), [Figma 배치 Native](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_layout_native.py), [Native 복귀 선택](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_native_return_selection.cjs) |
+| 서비스 API 명세·작업 연결·호출 | [API 명세](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_catalog.py), [작업 연결](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_binding.py), [HTTP 호출](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_http.py), [API 명세 Native](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_catalog_native.py) |
+| 공용 도구 조건·저장·실행 결과 | [공용 도구 Native](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_shared_tools_native.py), [workspace](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_workspace.py), [결과 계약](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_workflow_contract.py), [실행 UI](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_runtime_ui.cjs) |
 
 </details>
 
@@ -514,7 +514,7 @@ factory는 배포 JS 내부에만 존재하고 기존 runtime UI/Tool 연결을 
 | 초기 Rich UI 제거·일반 답변으로 전환 | [기존 Tool·Prompt 갱신](docs/03-openwebui-native-agent.md#plain-output-update) |
 | 수정·배포·원복 방식 | [배포 단위와 운영 명령](docs/03-openwebui-native-agent.md#release-delivery) |
 | 사내 명령 한 번으로 프로그램·래퍼 업데이트 | [Upgrade 최초 준비·실행·실패 시 확인](docs/03-openwebui-native-agent.md#ees-wrapper-upgrade) |
-| 업데이트·패치 반복 실패의 원인과 조치 확인 | [확인한 원인·보존 로그의 해석 범위](docs/03-openwebui-native-agent.md#ees-update-failure-causes), [날짜별 실패·수정·사내 결과](evals/scenarios.md#ees-update-failure-causes) |
+| 업데이트·패치 반복 실패의 원인과 조치 확인 | [확인한 원인·보존 로그의 해석 범위](docs/03-openwebui-native-agent.md#ees-update-failure-causes), [날짜별 실패·수정·사내 결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-update-failure-causes) |
 | 승인된 Upgrade 종료 실패 복구 | [대상 식별·보관 ZIP 재사용](docs/03-openwebui-native-agent.md#ees-stop-recovery) |
 | 과거 교차 분석 시연·일괄 등록 이력(현재 중지) | [ApplyDemo 당시 절차](docs/03-openwebui-native-agent.md#demo-assets-deployment). 현재 적용 지시로 사용하지 않음 |
 | 기존 AI 대화에서 업무 탐색·실행·절차 관리 | [EES Workflow 적용·사용](docs/03-openwebui-native-agent.md#ees-work-demo) |
@@ -590,7 +590,7 @@ python scripts/check_docs.py --root . --json
 
 </details>
 
-지난 정리 작업은 [2026-09-11 문서·브랜치 정리 기록](evals/scenarios.md#repository-maintenance-20260911)에 있습니다.
+지난 정리 작업은 [2026-09-11 문서·브랜치 정리 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#repository-maintenance-20260911)에 있습니다.
 
 ## 범위와 안전 경계
 

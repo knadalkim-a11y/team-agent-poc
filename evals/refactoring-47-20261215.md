@@ -11,11 +11,11 @@
 | 3 | 업무 조회의 반복 계산과 DB 접근 축소 | 같은 저장값에서 권한별 반환 내용과 실행 근거가 일치한다. 승인·재시도·부분 확정 규칙을 보존한다. |
 | 4 | 단계별 작업 분류와 화면 갱신 개선 | 화면 내용·순서와 입력 상태를 보존하고, 권한이 바뀐 내용은 다시 그린다. |
 
-각 단계의 변경을 나눠 검토할 수 있게 커밋했다. 권한 범위·저장 방식·실행 횟수가 다르면 시간 단축과 무관하게 실패로 판정한다. 자동 검사와 제품 조립, 사내 적용은 별도 절차다. [배포 요청](../.github/ees-release.txt)은 변경하지 않았다.
+각 단계의 변경을 나눠 검토할 수 있게 커밋했다. 권한 범위·저장 방식·실행 횟수가 다르면 시간 단축과 무관하게 실패로 판정한다. 자동 검사와 제품 조립, 사내 적용은 별도 절차다. [배포 요청](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/.github/ees-release.txt)은 변경하지 않았다.
 
 ## 검사 신뢰성과 대기 시간
 
-- `8c590258`, `28b5ccb9` · 로컬에서 선택한 Node 시험도 [CI 실행기](../tests/ees_delivery_suite.py)의 TAP 판정을 거친다. TAP는 시험 수와 성공·실패·생략 등을 기계가 읽는 출력 형식이다. 실제 임시 스크립트로 빈 파일·전부 생략·실패는 거부하고 1개 성공만 통과시켰다. 등록되지 않은 파일도 거부했다.
+- `8c590258`, `28b5ccb9` · 로컬에서 선택한 Node 시험도 [CI 실행기](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_delivery_suite.py)의 TAP 판정을 거친다. TAP는 시험 수와 성공·실패·생략 등을 기계가 읽는 출력 형식이다. 실제 임시 스크립트로 빈 파일·전부 생략·실패는 거부하고 1개 성공만 통과시켰다. 등록되지 않은 파일도 거부했다.
 - [사전 점검](../docs/development-plan.md)은 패키지를 설치하거나 제품을 띄우지 않는다. 고정 버전 불일치, 화면 원본 변경, 다른 업무 모듈, 손상된 압축 파일과 해시 불일치를 각각 검사한다. 별도 화면 빌드 자료가 없어도 조립한 제품을 검사할 수 있다.
 - `f9c82220` · `--quick --parallel`은 서비스 묶음과 플랫폼·추가 모듈 묶음만 동시에 실행한다. 명령 시작 오류, 각 묶음의 단독 실패와 양쪽 동시 실패를 재현했다. 실패 뒤에도 나머지 검사를 진행하고 결과를 고정 순서로 남기며 최종 판정은 실패다. 병합·배포 조건과 전체 검사의 범위는 유지했다.
 
@@ -30,7 +30,7 @@
 
 ## 업무 조회
 
-`48623d67` · [업무 서비스](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 같은 조회 안에서만 설정·권한·입력 형식과 선행 작업 근거를 재사용한다. 열람 가능한 실행에 한해 검토 이력을 일괄 조회한다. 실행·확정 명령은 최신 저장값을 확인하고, 닫힌 회차는 당시 입력을 쓴다. 저장 형식과 DB 스키마는 그대로다.
+`48623d67` · [업무 서비스](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 같은 조회 안에서만 설정·권한·입력 형식과 선행 작업 근거를 재사용한다. 열람 가능한 실행에 한해 검토 이력을 일괄 조회한다. 실행·확정 명령은 최신 저장값을 확인하고, 닫힌 회차는 당시 입력을 쓴다. 저장 형식과 DB 스키마는 그대로다.
 
 임시 SQLite의 합성 EMS 절차를 두 구현으로 읽었다. 같은 DB에서 `workspace_state`를 호출해 방식별 SQL 추적 1회, 예열 2회 뒤 순서를 번갈아 각 12회 측정했다. '연쇄'는 각 작업이 직전 작업에 의존하는 구조다. JSON 직렬화·통신·브라우저 시간은 제외했다. 모든 비교에서 응답 JSON 바이트와 조회 전후 DB 파일의 SHA-256이 같았다.
 
@@ -51,17 +51,17 @@
 
 첫 개선만 적용했을 때 완료된 연쇄 30개에서 SELECT가 1,841회에서 1,812회로만 줄었다. 선행 결과의 유효성 비교에도 같은 조회에서 얻은 근거를 사용하도록 보완했다. 외부 도구의 부분 결과는 여전히 현재 확정 조건을 따로 확인한다.
 
-- [입력·권한·재실행](../tests/test_ees_work_workspace.py), [부분 확정](../tests/test_ees_work_operations.py), [검토 이력](../tests/test_ees_work_figma_contracts.py) 등 9개 모듈 250건 통과. 선행 작업이 화면에서 뒤에 있는 경우와 재실행으로 무효가 되는 후속 결과, 공개 범위가 달라져도 보이지 않아야 하는 검토 본문을 포함했다.
+- [입력·권한·재실행](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_workspace.py), [부분 확정](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_operations.py), [검토 이력](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_contracts.py) 등 9개 모듈 250건 통과. 선행 작업이 화면에서 뒤에 있는 경우와 재실행으로 무효가 되는 후속 결과, 공개 범위가 달라져도 보이지 않아야 하는 검토 본문을 포함했다.
 - 그중 38개 시나리오는 한 트랜잭션에서 원본과 변경본의 반환값을 직접 대조했다. 회차 조회 163건, 실행 스냅샷 343건, 선행 근거 187건, 부분 확정 의존 목록 56건이 모두 일치했다. 별도 실행한 검사는 전체 통과 건수에 더하지 않는다.
 - 처음에는 일부 모듈을 직접 불러올 때 형제 모듈 경로가 없어 실패했다. 저장소 실행기를 사용했다. 새 재실행 시험은 오래된 응답에서 회차 번호를 읽어 실패해 현재 회차를 다시 읽은 뒤 재검증했다.
 
 ### 확정 목록 전달
 
-`9757610b` · [API 실행 시험](../tests/test_ees_api_spec_execution.py) 12건 통과. 설비 4건에서 세 번째 1건만 확정하고 임시 DB를 새 서비스에서 다시 열었다. 재조회만으로 추가 요청이 발생하지 않았고 다음 작업의 합성 HTTP 서버에는 `EQ-03`만 전달됐다. 이전 3건 중 2건을 전달하는 시험과 미확정 항목 거부 시험도 유지했다. [동료 사용성 과제](scenarios.md#workflow-usability)는 별도로 남아 있다.
+`9757610b` · [API 실행 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_spec_execution.py) 12건 통과. 설비 4건에서 세 번째 1건만 확정하고 임시 DB를 새 서비스에서 다시 열었다. 재조회만으로 추가 요청이 발생하지 않았고 다음 작업의 합성 HTTP 서버에는 `EQ-03`만 전달됐다. 이전 3건 중 2건을 전달하는 시험과 미확정 항목 거부 시험도 유지했다. [동료 사용성 과제](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability)는 별도로 남아 있다.
 
 ## 화면의 단계와 작업
 
-`095f89da` · [업무 화면](../branding/ees/ui/ees-work-view.js)과 [편집기 시험](../branding/ees/ui/ees-work-designer.js)이 한 번의 화면 생성에서 단계별 작업과 작업별 시도를 같이 찾는다. 기존에는 단계 3개에서 같은 작업의 상위 단계를 3회 읽었다. 새 시험에서 1회만 읽고, 순서·중첩·빈 단계·이전 저장 형식·다음 렌더에서 바뀐 권한과 시도를 확인했다.
+`095f89da` · [업무 화면](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-view.js)과 [편집기 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js)이 한 번의 화면 생성에서 단계별 작업과 작업별 시도를 같이 찾는다. 기존에는 단계 3개에서 같은 작업의 상위 단계를 3회 읽었다. 새 시험에서 1회만 읽고, 순서·중첩·빈 단계·이전 저장 형식·다음 렌더에서 바뀐 권한과 시도를 확인했다.
 
 행 전체가 현재 권한에 따른 새 표시 내용과 같을 때만 내부 요소 갱신을 건너뛴다. 입력·선택·편집 요소 및 열려 있는 상세 영역은 계속 갱신한다. 첫 시도에서 닫힌 설명도 제외해 도구 8개 조건에서 재사용 0건, 7.95 → 8.70 ms였다. 닫힌 설명만 있는 동일한 행도 재사용하도록 조정했다. 별도 브라우저 시험에서 권한을 회수한 내용 제거, 버튼 상태, 한글 선택 범위, 포커스, 열림 상태, 선택값과 행 삭제를 확인했다.
 
@@ -81,28 +81,28 @@ Node에서도 미리보기·진행·접기·기록·이력·권한·옛 구조�
 
 ### 기존 설치의 도구 실행
 
-1. 첫 [제품 통합 시험](../tests/ees_work_integrated_app.py)에서 새 설치 25단계 뒤 기존 설치의 일반 사용자 실행 결과를 기다리다가 12초에 실패했다. 작업 중이었고 결과가 없었다. 브라우저 오류는 없었다.
+1. 첫 [제품 통합 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_work_integrated_app.py)에서 새 설치 25단계 뒤 기존 설치의 일반 사용자 실행 결과를 기다리다가 12초에 실패했다. 작업 중이었고 결과가 없었다. 브라우저 오류는 없었다.
 2. 47차와 변경본을 따로 조립했다. 같은 합성 시나리오에서 한 번만 요청하고 원래 조건을 12초까지 확인한 뒤, 그대로 관찰을 이어갔다. 변경본은 12초에 여전히 조회 중이었고 16.399초에 결과를 표시했다. 47차는 11.718초였다. 동시 작업 부하가 달랐다. 이 두 값으로 속도 변화나 최초 요청의 최종 결과를 추정할 수 없다.
-3. `600a1725` · 도구 프로세스는 모듈을 불러오는 시간을 포함해 [최대 30초](../agent-pack/skills/ees-work-demo/scripts/ees_workflow_tool_native.py)를 사용한다. 이 도구의 화면 검사에 기존 시험 호출과 같은 40초 한도를 사용하고 결과가 나타나면 바로 끝낸다. 가상 시계로 일반 화면의 12초 제한, 16초 응답, 영구 미응답 시 40초 차단을 확인했다. 실행기와 제품 제한은 변경하지 않았다.
+3. `600a1725` · 도구 프로세스는 모듈을 불러오는 시간을 포함해 [최대 30초](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_tool_native.py)를 사용한다. 이 도구의 화면 검사에 기존 시험 호출과 같은 40초 한도를 사용하고 결과가 나타나면 바로 끝낸다. 가상 시계로 일반 화면의 12초 제한, 16초 응답, 영구 미응답 시 40초 차단을 확인했다. 실행기와 제품 제한은 변경하지 않았다.
 4. 새 임시 설치로 전체 시험을 다시 실행했다. 일반 사용자 결과 대기 14.671초, 실행 1회, 결과 3건, 승인 1건이었다. 다른 계정에 근거가 보이지 않았으며 재시작 뒤 저장된 판정과 이력이 유지됐다. 본 검사 26단계와 기존 설치 하위 검사 5단계 통과. 본 검사 마지막 단계는 하위 검사 성공을 기록한다.
 
 ### 편집기 메뉴
 
-첫 `native-compose`에서 [기존 재조회 정책 보존 시험](../tests/test_ees_work_figma_authoring_native.py)이 저장 뒤 메뉴 열림을 기다리다 실패했다. 저장된 초안은 7판이었고 메뉴는 닫혀 있었다. 원본에서도 두 번 중 한 번은 열린 것으로 판정한 뒤 검증 버튼을 누를 수 없었다. 변경을 관찰해 보니 입력란을 누른 직후 닫히는 애니메이션 중에도 `details.open`은 잠시 참이었다. 닫히는 도중에 저장을 시작한 기록과 실제로 닫힌 뒤 시작한 기록을 구분했다.
+첫 `native-compose`에서 [기존 재조회 정책 보존 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_authoring_native.py)이 저장 뒤 메뉴 열림을 기다리다 실패했다. 저장된 초안은 7판이었고 메뉴는 닫혀 있었다. 원본에서도 두 번 중 한 번은 열린 것으로 판정한 뒤 검증 버튼을 누를 수 없었다. 변경을 관찰해 보니 입력란을 누른 직후 닫히는 애니메이션 중에도 `details.open`은 잠시 참이었다. 닫히는 도중에 저장을 시작한 기록과 실제로 닫힌 뒤 시작한 기록을 구분했다.
 
 `ae57b436` · 편집기 시험이 닫힘 완료 → 저장 완료 → 메뉴 열림 및 검증 버튼 표시 순서를 확인하게 했다. 고정 지연이나 강제 클릭을 넣지 않았다. 수정한 시나리오를 별도 브라우저에서 세 번 실행해 통과했다. 저장된 재조회 횟수·기한, 실패와 성공의 별도 이력, 사람 확인 전 상태를 계속 확인한다.
 
 ### 이전 프로그램 복구와 재적용
 
-이전 프로그램을 지정하지 않으면 생략되는 [이전 프로그램 복구 시험](../tests/test_ees_webui_customization.py)에 실제 ees.8 파일을 제공했다. 첫 시도는 서로 다른 버전의 화면 응답 전체가 같다고 가정해 실패했다. 별도 진단에서 원본과 수정본 모두 옛 응답과 285개 경로에서 차이가 났고, 이어서 호출하던 예전 서비스의 쓰기 메서드도 없었다. [읽기 전용 계약](../tests/test_ees_work_routes.py)에 따라 옛 기록의 새 실행은 거부해야 한다.
+이전 프로그램을 지정하지 않으면 생략되는 [이전 프로그램 복구 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_webui_customization.py)에 실제 ees.8 파일을 제공했다. 첫 시도는 서로 다른 버전의 화면 응답 전체가 같다고 가정해 실패했다. 별도 진단에서 원본과 수정본 모두 옛 응답과 285개 경로에서 차이가 났고, 이어서 호출하던 예전 서비스의 쓰기 메서드도 없었다. [읽기 전용 계약](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_routes.py)에 따라 옛 기록의 새 실행은 거부해야 한다.
 
-`53309b76` · [독립 프로세스](../tests/ees_saved_workflow_probe.py)에서 버전별 저장과 열람을 나눴다. ees.8로 저장 → 현재 프로그램 적용과 옛 기록 열람 허용·변경 거부 확인 → 새 업무 저장·확정 → ees.8 복구와 기존 응답 전체 대조·추가 저장 → 현재 버전 재적용과 양쪽 이력 대조 순이다. 소유자가 아닌 계정의 열람을 거부하고 교체 시점마다 사용자 DB 바이트가 같아야 한다. 별도 모듈 대조에서 47차 저장 후 변경본으로 재열기와 그 반대 방향도 통과했다.
+`53309b76` · [독립 프로세스](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_saved_workflow_probe.py)에서 버전별 저장과 열람을 나눴다. ees.8로 저장 → 현재 프로그램 적용과 옛 기록 열람 허용·변경 거부 확인 → 새 업무 저장·확정 → ees.8 복구와 기존 응답 전체 대조·추가 저장 → 현재 버전 재적용과 양쪽 이력 대조 순이다. 소유자가 아닌 계정의 열람을 거부하고 교체 시점마다 사용자 DB 바이트가 같아야 한다. 별도 모듈 대조에서 47차 저장 후 변경본으로 재열기와 그 반대 방향도 통과했다.
 
 시험용 ees.8 파일은 보관된 [검증 기록](scenarios.md)의 SHA-256 `30f829064e74c022c2830f301ee5b6b5b50ac18e4b7c41afb2ec4e01197e52aa`와 일치했다. 사내에 설치한 프로그램이나 사용자 자료는 사용하지 않았다.
 
 ## 최종 검증 범위
 
-로컬 Linux에서 저장소가 정한 [검사 묶음](../tests/ees_delivery_suite.py) 11개를 각각 실행했다. 아래 표에는 수정 뒤의 결과를 적었다. 앞서 실패한 결과와 빠른 검사, 별도 비교 실행을 더하지 않았다.
+로컬 Linux에서 저장소가 정한 [검사 묶음](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_delivery_suite.py) 11개를 각각 실행했다. 아래 표에는 수정 뒤의 결과를 적었다. 앞서 실패한 결과와 빠른 검사, 별도 비교 실행을 더하지 않았다.
 
 | 검사 묶음 | Python 통과 | 생략 | 브라우저 PNG |
 |---|---:|---:|---:|
@@ -121,5 +121,5 @@ Node에서도 미리보기·진행·접기·기록·이력·권한·옛 구조�
 - Python 시험 고유 ID **1,973건** 중 **1,962건 통과**, 실패 0건, Windows 전용 11건 생략. 중복·누락 0건. 소스에 선언한 1,942개 중 공통 자산 시험 31개를 공유 세션과 독립 세션에서 각각 실행하므로 실제 ID가 31개 더 많다. Node 시험 11개 파일 925건도 통과했다.
 - Windows의 폴더 잠금, 콘솔 신호·프로세스 핸들, 사용자별 암호화와 Python 실행 환경은 해당 운영체제에서 확인해야 한다. Linux PowerShell 7.4.22에서 어댑터와 안내 명령 4건을 검증했다. 합성 계정과 임시 DB를 사용하고 외부 서비스의 응답을 모의했다. 사내 계정·업무 API·배포 서버에는 연결하지 않았다.
 - 고정한 Node 22.16.0과 npm 10.9.2로 화면 파일 5,599개를 빌드했다. 제품 시험 환경의 패키지 201개와 화면 입력, 업무 모듈, 제품 파일 해시가 일치했다. 제품 패키지 SHA-256은 `69ce26ec60519b3419345f55408b700609c8306e621b6131ad61bfbde635d4f6`이다. 47차와 비교해 변경된 Python 파일은 `ees_workflow_workspace.py` 하나였다.
-- 실제 제품 패키지의 [중앙 대화](../tests/ees_work_native_chat.py) 20단계에서도 제안·적용·저장 구분, 이전 대화의 근거 고정과 권한 회수를 확인했다. 제품 시험 PNG 42개, 중앙 대화 11개와 표에 기재한 화면을 합쳐 479개 모두 파일 지문과 PNG 무결성을 확인했다. 화면 비교 24쌍과는 별도다.
+- 실제 제품 패키지의 [중앙 대화](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_work_native_chat.py) 20단계에서도 제안·적용·저장 구분, 이전 대화의 근거 고정과 권한 회수를 확인했다. 제품 시험 PNG 42개, 중앙 대화 11개와 표에 기재한 화면을 합쳐 479개 모두 파일 지문과 PNG 무결성을 확인했다. 화면 비교 24쌍과는 별도다.
 - 현재 작업은 `codex/ees-47-refactor` 브랜치에서 검증했다. GitHub의 실제 실행 시간, 사내 설비의 응답 시간 및 동료 사용성은 미확인이다. 47차 적용 사실을 이 변경분의 적용이나 검증으로 간주하지 않는다.

@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-[71번 검사 전환](../evals/current-development.md)에서 배포 관리 도구를 분리했다. 다음은 [보존 기준](../evals/current-development.md#operator-71)을 확인한 뒤 옛 제품의 빌드·시험 경로를 걷어내는 것이다. 아래 사내 확인 사항은 유지한다.
+[71번 검사·운영 도구 전환](../evals/current-development.md)에서 과거 앱 빌드와 배포를 분리했다. 다음은 제품 문서와 [보존 태그](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final)의 경계를 맞춘다.
 
 [파일 송수신 도구](../standalone/README.md#files-113)의 등록 시험과 [업무 절차에서의 결과 확인 및 다음 작업 연결](mockups/ees-work/unified-20261216/README.md#workspace-files-113)을 구분한다. 다음 검토는 이전 API에서 받은 일반 값과 파일을 함께 표시하고 다음 작업에서 필요한 항목만 선택할 수 있는지 확인하는 것이다. 파일 보관과 전달은 시안 단계다.
 
@@ -42,9 +42,9 @@
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
 
-**[노코드 업무 빌더](specs/workflow-knowledge.md#builder-81)에서 만든 GSOP가 [실행 가능한 업무 그래프](../README.md#workflow-graph)의 기초다.** 한 GSOP의 직관적인 시각화와 독립 실행을 먼저 검증한다. [절차 간 인계 → 여러 절차의 실행 → 목표 기반 계획 → 이력에 따른 개선](specs/workflow-knowledge.md#graph-roadmap)은 확장 방향이다. [기존 원본과 권한](specs/workflow-knowledge.md#knowledge-sources)을 유지하고 [관계와 이력](../evals/scenarios.md#workflow-graph)을 대조한다.
+**[노코드 업무 빌더](specs/workflow-knowledge.md#builder-81)에서 만든 GSOP가 [실행 가능한 업무 그래프](../README.md#workflow-graph)의 기초다.** 한 GSOP의 직관적인 시각화와 독립 실행을 먼저 검증한다. [절차 간 인계 → 여러 절차의 실행 → 목표 기반 계획 → 이력에 따른 개선](specs/workflow-knowledge.md#graph-roadmap)은 확장 방향이다. [기존 원본과 권한](specs/workflow-knowledge.md#knowledge-sources)을 유지하고 [관계와 이력](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph)을 대조한다.
 
-현재 집중하는 단계에 필요한 선행 기능과 공통 결함은 함께 다룬다. 데이터 유실·권한 오류·실행 장애는 순서와 관계없이 대응한다. **1~4단계의 [대표 과제](../evals/scenarios.md#workflow-usability)로 핵심 업무가 안정화됐음을 확인한 뒤 5단계 신규 개발을 시작한다.**
+현재 집중하는 단계에 필요한 선행 기능과 공통 결함은 함께 다룬다. 데이터 유실·권한 오류·실행 장애는 순서와 관계없이 대응한다. **1~4단계의 [대표 과제](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability)로 핵심 업무가 안정화됐음을 확인한 뒤 5단계 신규 개발을 시작한다.**
 
 외부 에이전트에 워크플로우를 API로 제공하는 [목표 3](../README.md#프로젝트-목표)의 착수 시점은 미정이다. 우선순위만으로 구현·병합·배포하지 않는다.
 
@@ -73,7 +73,7 @@
 **대시보드(개발 4단계, 목표 5)**
 - 28번 2판에서 개발 AI가 정한 것(함께 여는 것, 값 없는 절차, 장애 수, 줄 순서, 예방을 왼쪽에)과 27번 3판의 모드 단추 칸 모양. [28번](mockups/ees-work/TASK.md#dashboard-incident-20261210) · [27번](mockups/ees-work/TASK.md#dashboard-20261209)
 - 예방과 운영의 경계는 운영 탭을 설계할 때 함께 정한다(사용자 2026-12-10 “나중에 생각하는게 좋겟다”). 대시보드가 셋업 탭으로 열려 진행 중인 장애가 처음에 안 보임. 워크스페이스 권한이 없는 관리자에게 대시보드를 어떻게 보일지(모드 단추는 `canWorkspace` 계정에만 보임). 28번이 그리지 않은 것(작성 화면에서 대응·예방 고르기, 못 불러왔을 때). [28번](mockups/ees-work/TASK.md#dashboard-incident-20261210)
-- 구현 전에 정할 것: ‘7일 넘게 움직임 없음’의 7일, 진행률에 [확인된 부분 결과](../tests/fixtures/ees_progress_example.json)를 포함할지, 결과 미확인·막힘 표시, 움직임 없음에서 뺄 기다림, 쌓이는 회차, 실제 공장 수와 동시 진행 업무 수. [기록](mockups/ees-work/TASK.md#progress-20261209)
+- 구현 전에 정할 것: ‘7일 넘게 움직임 없음’의 7일, 진행률에 [확인된 부분 결과](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/fixtures/ees_progress_example.json)를 포함할지, 결과 미확인·막힘 표시, 움직임 없음에서 뺄 기다림, 쌓이는 회차, 실제 공장 수와 동시 진행 업무 수. [기록](mockups/ees-work/TASK.md#progress-20261209)
 
 **업무 쪽 절차 화면(24번 4판, 사내에 들어감)**
 - 목업과 다른 곳 ①~⑥을 받아들일지 시안에 맞출지(먼저 ①: 문서 조회 카드). 사용자는 “병합해줘”만 했고 받아들인다고 하지 않았다. 판정·확정한 작업의 `다시 실행`이 묻지 않고 바로 실행되는 것, 4판 시안·2판 구현의 남은 결정 필요, `모두 실행`이 다 돌린 단계를 다시 돌리지 못하는 것. [구현 계약](mockups/ees-work/TASK.md#stage-list-implementation-20261206) · [4판 시안](mockups/ees-work/TASK.md#stage-list-20261206)

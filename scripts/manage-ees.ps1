@@ -1,29 +1,19 @@
 <#
 One operator entry point for the existing Windows EES instance.
-Settings and data stay outside Git. ApplyDemo is retired and cannot register demo assets.
+Settings and data stay outside Git. Start, Stop and Restore require an explicit -Workflow.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('InitWorkflow', 'Init', 'Update', 'UpdateWorkflow', 'Upgrade', 'ApplyDemo', 'Status', 'Diagnose', 'ProbeImports', 'Plan', 'Prepare', 'Deploy', 'Rollback', 'Start', 'Stop', 'Backup', 'Apply', 'Restore')]
+    [ValidateSet('InitWorkflow', 'Update', 'UpdateWorkflow', 'Upgrade', 'Status', 'Start', 'Stop', 'Restore')]
     [string]$Action,
     [string]$Config = (Join-Path $env:LOCALAPPDATA 'EES-Agent-POC\deployment\config.json'),
     [string]$SourcePython,
-    [string]$WorkingDirectory,
-    [string]$DataDirectory,
     [string]$ListenHost,
     [int]$Port,
-    [string]$UvPath,
-    [string]$Bundle,
     [string]$Commit,
-    [string]$TrialCommit,
-    [string]$ArtifactSha256,
-    [string]$Wheelhouse,
     [ValidateRange(1, 900)]
     [int]$HealthTimeout,
-    [switch]$UseWindowsCA,
-    [switch]$CheckOnly,
-    [switch]$Resume,
     [switch]$Summary,
     [switch]$Workflow,
     [switch]$LatestVerified,
@@ -32,10 +22,6 @@ param(
     [switch]$RecoverNativeStop,
     [switch]$ReturnToNative,
     [switch]$ResetUpdateToken,
-    [switch]$ResetDemoToken,
-    [string]$WebUIUrl,
-    [string]$EesModelId,
-    [string]$WebUICaFile,
     [string]$GitProxy
 )
 
@@ -87,7 +73,7 @@ if ($Workflow) {
         if (-not $LatestVerified -and $Commit -cnotmatch '\A[0-9a-f]{40}\z') {
             throw 'Workflow Upgrade requires LatestVerified or a full main SHA.'
         }
-        $allowed += @('Commit', 'LatestVerified', 'UseExistingAddress', 'TrustRegisteredIntranet', 'RecoverNativeStop')
+        $allowed += @('Commit', 'LatestVerified', 'UseExistingAddress', 'TrustRegisteredIntranet', 'RecoverNativeStop', 'ResetUpdateToken')
     }
     if ($Action -eq 'Restore') {
         $allowed += 'ReturnToNative'
@@ -96,36 +82,15 @@ if ($Workflow) {
         if ($key -notin $allowed) { throw 'This parameter is not supported with Workflow.' }
     }
 }
-if ($PSBoundParameters.ContainsKey('TrialCommit') -and
-    ($Action -notin @('Upgrade', 'ApplyDemo') -or $ResetUpdateToken -or $TrialCommit -cnotmatch '\A[0-9a-f]{40}\z')) {
-    throw 'TrialCommit requires a full lowercase SHA with Upgrade or ApplyDemo and cannot reset GitHub credentials.'
+if (!$Workflow -and $Action -notin @('Status','Update','UpdateWorkflow')) {
+    throw 'Use -Workflow to operate Workflow 71. Previous product operations are archived.'
 }
-if ($ResetUpdateToken -and $Action -notin @('Upgrade', 'ApplyDemo')) { throw 'ResetUpdateToken is supported only with Upgrade or ApplyDemo.' }
-if (($ResetDemoToken -or $WebUIUrl -or $EesModelId -or $WebUICaFile) -and $Action -ne 'ApplyDemo') {
-    throw 'Demo connection options are supported only with ApplyDemo.'
-}
-if ($Action -eq 'ApplyDemo' -and ($Bundle -or $Commit -or $Wheelhouse -or $GitProxy -or $HealthTimeout)) {
-    throw 'ApplyDemo reuses the saved environment and verified main checkout; omit program deployment options.'
-}
-if ($ArtifactSha256 -and $Action -ne 'Upgrade') { throw 'ArtifactSha256 requires Upgrade.' }
-if ($Action -eq 'Upgrade') {
-    if ($Wheelhouse -or $GitProxy) { throw 'Upgrade reuses the registered environment and saved Git proxy.' }
-    if ($Commit -and $Commit -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Upgrade Commit requires a full lowercase SHA.' }
-    if ($TrialCommit -and $Commit) { throw 'Use only TrialCommit or Commit.' }
-    if (($Bundle -or $ArtifactSha256) -and
-        (-not $Bundle -or $Commit -cnotmatch '\A[0-9a-f]{40}\z' -or
-         $ArtifactSha256 -cnotmatch '\A[0-9a-f]{64}\z' -or $TrialCommit -or $ResetUpdateToken)) {
-        throw 'Local Actions ZIP requires Bundle, full Commit and ArtifactSha256; omit TrialCommit/ResetUpdateToken.'
+if ($Action -eq 'Update' -or (!$Workflow -and $Action -eq 'Status')) {
+    $allowed = @('Action','Config')
+    if ($Action -eq 'Update') { $allowed += 'GitProxy' }
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin $allowed) { throw 'Unsupported operator arguments.' }
     }
-}
-if ($UseWindowsCA -and $Action -notin @('Deploy', 'Start')) {
-    throw 'UseWindowsCA is supported only with Deploy or Start.'
-}
-if ($CheckOnly -and $Action -notin @('Apply', 'Start')) { throw 'CheckOnly is supported only with Apply or Start.' }
-if ($CheckOnly -and $UseWindowsCA) { throw 'CheckOnly cannot change runtime trust.' }
-if ($Resume -and $Action -ne 'Apply') { throw 'Resume is supported only with Apply.' }
-if ($Summary -and $Action -notin @('Apply', 'Restore', 'Start', 'Stop', 'Backup', 'Status', 'Upgrade', 'ApplyDemo')) {
-    throw 'Summary is supported with Apply/Restore/Start/Stop/Backup/Status/Upgrade/ApplyDemo only.'
 }
 $repoPath = Split-Path $PSScriptRoot -Parent
 
@@ -157,20 +122,11 @@ if ($Action -eq 'Update') {
     return
 }
 
-if ($Action -eq 'Init') {
-    if (-not $SourcePython -or -not $WorkingDirectory -or -not $DataDirectory -or -not $ListenHost -or -not $Port) {
-        throw 'Init requires SourcePython, WorkingDirectory, DataDirectory, ListenHost and Port from the existing server.'
-    }
-    if (-not $UvPath) { $UvPath = (Get-Command uv -CommandType Application -ErrorAction Stop).Source }
-    $operatorPython = $SourcePython
-} else {
-    if (-not (Test-Path -LiteralPath $Config -PathType Leaf)) { throw 'Register the existing environment with Init first.' }
-    $localConfig = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
-    $operatorPython = $localConfig.source_python
-}
-
-if (-not $operatorPython -or -not (Test-Path -LiteralPath $operatorPython -PathType Leaf)) {
-    throw 'The registered Python environment is unavailable. Preserve its uv cache and inspect the existing installation.'
+if (-not (Test-Path -LiteralPath $Config -PathType Leaf)) { throw 'Missing registration. Check the operating account and config path.' }
+$localConfig = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
+$operatorPython = $localConfig.source_python
+if (!$operatorPython -or -not (Test-Path -LiteralPath $operatorPython -PathType Leaf)) {
+    throw 'Preserve the registered configuration and Python installation.'
 }
 $pythonOptions = @('-I', '-B')
 if ($updateWorkflow) {
@@ -199,6 +155,7 @@ if ($Workflow) {
     if ($LatestVerified) { $workflowArgs += '--latest-verified' }
     if ($UseExistingAddress) { $workflowArgs += '--use-existing-address' }
     if ($TrustRegisteredIntranet) { $workflowArgs += '--trust-registered-intranet' }
+    if ($ResetUpdateToken) { $workflowArgs += '--reset-update-token' }
     if ($RecoverNativeStop) { $workflowArgs += '--recover-native-stop' }
     if ($Commit) { $workflowArgs += @('--commit', $Commit) }
     if ($HealthTimeout) { $workflowArgs += @('--timeout', "$HealthTimeout") }
@@ -207,47 +164,7 @@ if ($Workflow) {
     if ($LASTEXITCODE -ne 0) { throw 'EES Workflow command failed; check the last EES summary.' }
     return
 }
-if ($Action -eq 'ApplyDemo') {
-    $demoArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'ees_apply_demo.py'), '--config', $Config)
-    if ($TrialCommit) { $demoArgs += @('--trial-commit', $TrialCommit) }
-    if ($ResetDemoToken) { $demoArgs += '--reset-token' }
-    if ($ResetUpdateToken) { $demoArgs += '--reset-update-token' }
-    if ($WebUIUrl) { $demoArgs += @('--webui-url', $WebUIUrl) }
-    if ($EesModelId) { $demoArgs += @('--ees-model-id', $EesModelId) }
-    if ($WebUICaFile) { $demoArgs += @('--ca-file', $WebUICaFile) }
-    & $operatorPython @demoArgs
-    if ($LASTEXITCODE -ne 0) { throw 'EES demo apply stopped; use the final EES summary.' }
-    return
-}
-if ($Action -eq 'Upgrade') {
-    $upgradeScript = if ($PSBoundParameters.ContainsKey('TrialCommit')) { 'ees_trial_upgrade.py' } else { 'ees_upgrade.py' }
-    $upgradeArgs = $pythonOptions + @((Join-Path $PSScriptRoot $upgradeScript), '--config', $Config)
-    if ($PSBoundParameters.ContainsKey('TrialCommit')) { $upgradeArgs += @('--trial-commit', $TrialCommit) }
-    if ($PSBoundParameters.ContainsKey('HealthTimeout')) { $upgradeArgs += @('--health-timeout', "$HealthTimeout") }
-    if ($ResetUpdateToken) { $upgradeArgs += '--reset-token' }
-    if ($Bundle) { $upgradeArgs += @('--local-artifact', $Bundle, '--artifact-commit', $Commit, '--artifact-sha256', $ArtifactSha256) }
-    elseif ($Commit) { $upgradeArgs += @('--expected-commit', $Commit) }
-    & $operatorPython @upgradeArgs
-    if ($LASTEXITCODE -ne 0) { throw 'EES upgrade stopped; use the final EES summary.' }
-    return
-}
-if ($Action -in @('Diagnose', 'ProbeImports')) { $pythonOptions += @('-S', '-B') }
-$pythonAction = $Action.ToLowerInvariant()
-if ($Action -eq 'ProbeImports') { $pythonAction = 'probe-imports' }
-$operationArgs = $pythonOptions + @((Join-Path $PSScriptRoot 'manage_ees.py'), $pythonAction, '--config', $Config)
-if ($Action -eq 'Init') {
-    $operationArgs += @('--source-python', $SourcePython, '--cwd', $WorkingDirectory,
-        '--data-dir', $DataDirectory, '--listen-host', $ListenHost, '--port', "$Port", '--uv', $UvPath)
-}
-if ($Bundle) { $operationArgs += @('--bundle', $Bundle) }
-if ($Commit) { $operationArgs += @('--commit', $Commit) }
-if ($Wheelhouse) { $operationArgs += @('--wheelhouse', $Wheelhouse) }
-if ($PSBoundParameters.ContainsKey('HealthTimeout')) {
-    $operationArgs += @('--health-timeout', "$HealthTimeout")
-}
-if ($UseWindowsCA) { $operationArgs += '--use-windows-ca' }
-if ($CheckOnly) { $operationArgs += '--check-only' }
-if ($Resume) { $operationArgs += '--resume' }
-if ($Summary) { $operationArgs += '--summary' }
-& $operatorPython @operationArgs
-if ($LASTEXITCODE -ne 0) { throw "EES operation stopped (exit $LASTEXITCODE)." }
+
+# Legacy deploy.ps1 reads these three values before the first handover.
+& $operatorPython -I -B (Join-Path $PSScriptRoot 'ees_workflow_control.py') operator-status --config $Config
+if ($LASTEXITCODE -ne 0) { throw 'EES operator status failed.' }

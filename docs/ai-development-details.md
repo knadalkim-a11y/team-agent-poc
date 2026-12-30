@@ -14,7 +14,7 @@
 | 공통 자산·권한·저장·배포 | [관리 원본과 배포본](../README.md#원본과-배포본)을 구분합니다. Git이 관리하는 공통 자산의 명시된 ID와 필드만 바꿉니다. 현장 수정과 동시 편집을 덮어쓰지 않습니다. 저장 형식을 바꾸면 기존 자료와 이전 프로그램의 호환 범위를 밝힙니다. |
 | 프런트엔드 | [유지보수 기준](03-openwebui-native-agent.md#ees-wrapper-maintenance)에 따라 고정한 Open WebUI 0.11.3 소스에 `frontend/patches/`를 적용하고 CI에서 공식 wheel·저장소 래퍼와 함께 빌드합니다. 컴파일된 JS·CSS·HTML을 바이트 치환하지 않습니다. |
 
-Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사내에 존재할 수 있습니다. 일괄 삭제·초기화·재등록·동기화하지 않습니다. 자산·저장·배포·공개 연결을 바꾸면 **Git에 없는 합성 사용자 자산**을 준비해 변경 뒤에도 보존되며 지원 인터페이스로 다시 쓸 수 있는지 검사합니다. [동시 편집 한계와 검토 근거](../evals/scenarios.md#ai-runtime-preservation-20260915)
+Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사내에 존재할 수 있습니다. 일괄 삭제·초기화·재등록·동기화하지 않습니다. 자산·저장·배포·공개 연결을 바꾸면 **Git에 없는 합성 사용자 자산**을 준비해 변경 뒤에도 보존되며 지원 인터페이스로 다시 쓸 수 있는지 검사합니다. [동시 편집 한계와 검토 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ai-runtime-preservation-20260915)
 
 <a id="ui"></a>
 
@@ -42,7 +42,7 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 ### 목업만 검토할 때
 
 - 합성 자료만 씁니다. 실제 서버·계정·저장·실행·도구에 연결하지 않습니다. 화면에 `시안 · 저장·실행 안 됨`과 화면 번호를 표시해 사용자가 짧게 의견을 줄 수 있게 합니다.
-- 원본은 `docs/mockups/ees-work/design-mock-src/`에 둡니다. [빌드 스크립트](../scripts/build_design_mock.py)로 제품 CSS·v4 아이콘·해시를 확인한 공식 wheel 글꼴을 포함한 `docs/mockups/ees-work/design-mock-<번호>-<화면>.html`을 만듭니다. 코드 검토는 편집 원본을 중심으로 하고 생성물은 빌드 결과와 브라우저로 대조합니다. 목업과 제품 검증에는 같은 합성 사례를 사용합니다.
+- 원본은 `docs/mockups/ees-work/design-mock-src/`에 둡니다. [빌드 스크립트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/build_design_mock.py)로 제품 CSS·v4 아이콘·해시를 확인한 공식 wheel 글꼴을 포함한 `docs/mockups/ees-work/design-mock-<번호>-<화면>.html`을 만듭니다. 코드 검토는 편집 원본을 중심으로 하고 생성물은 빌드 결과와 브라우저로 대조합니다. 목업과 제품 검증에는 같은 합성 사례를 사용합니다.
 - 사용자는 GitHub에서 단일 HTML을 내려받아 Apply·서버 정지 없이 브라우저로 엽니다. 사내 확인이 필요하면 해당 PC에서 열리는지 봅니다. 시안은 작은 미리보기에서도 처음부터 끝까지 눌러 봅니다. 두 판이 나란히 들어가지 않으면 한 쪽씩 보여 줍니다. [좁은 창 점검](../evals/figma-product-parity-20261111.md#tool-job-list-mock-20261126)에는 폭 400~1000px를 포함합니다.
 
 ### 구현할 판을 지정한 뒤
@@ -64,7 +64,7 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 
 - [독립 자동 시험 환경](../versions.md#독립-자동-시험-환경)에서 기존 환경을 먼저 확인합니다. 필요하면 요청 범위 안에서 저장소당 `.venv` 한 곳을 씁니다. Python 3.11과 고정 의존성은 [EES delivery](../.github/workflows/ees-delivery.yml)의 `Install fixed test dependencies`를 따릅니다. 환경 재사용에 재설치를 요구하거나 사내 Open WebUI·Hermes 환경을 바꾸지 않습니다. 누락 의존성은 제품 결함과 구분합니다.
 - 71번 독립 실행판은 [변경별 로컬 검사](development-plan.md#active-checks)를 사용합니다. 화면·API·배포 변경이 함께 있으면 검사 범위를 합치고, 데이터·권한·호출 횟수에 미치는 영향은 경로와 별도로 검토합니다.
-- 이전 Native 제품의 화면 흐름·첫 화면 변경은 커밋 전 [제품 통합](../tests/ees_work_integrated_app.py)과 [대화 통합](../tests/ees_work_native_chat.py)을 로컬에서 실행합니다. CI의 `Restore the already verified fixed product dependency inventory` 단계와 같은 고정 패키지 환경을 사용합니다. [첫 CI에서만 실패했던 사례](../evals/figma-product-parity-20261111.md#first-guide-product-20261120)
+- 이전 Native 제품의 화면 흐름·첫 화면 변경은 커밋 전 [제품 통합](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_work_integrated_app.py)과 [대화 통합](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_work_native_chat.py)을 로컬에서 실행합니다. CI의 `Restore the already verified fixed product dependency inventory` 단계와 같은 고정 패키지 환경을 사용합니다. [첫 CI에서만 실패했던 사례](../evals/figma-product-parity-20261111.md#first-guide-product-20261120)
 - UTF-8 원본·JSON을 읽고 쓰는 시험과 fixture에는 인코딩을 명시합니다. 관련 시험에서 기본 인코딩 경고를 오류로 처리하고 전역 UTF-8 모드로 누락을 숨기지 않습니다. 정책 변경은 Prompt의 거절과 실제 Tool 차단을 따로 검증합니다. 정확성·회귀·비밀정보·사용자 격리와 함께 과설계·파일 분산·중복도 봅니다.
 - [GitHub Actions 수동 검사](03-openwebui-native-agent.md#ci-scopes)는 요청한 경우에만 실행합니다. 작업 브랜치에서 검사할 범위와 묶음을 고릅니다. 별도로 실행되는 코드 리뷰는 해당 커밋에서 완료됐는지 확인합니다. [병합 뒤 리뷰 지적이 도착한 사례](../evals/figma-product-parity-20261111.md#stage-list-shared-value-20261207)
 - CI 변경 시 시험별 자료·준비 함수의 의존성을 확인합니다. 필요한 자료만 전달하되 누락으로 인한 건너뛰기·다른 버전 사용을 막습니다. 시험 ID 감사·Windows 실제 빌드·브라우저·설치/복구·최종 집계 조건을 유지합니다.

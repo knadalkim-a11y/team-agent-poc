@@ -288,7 +288,7 @@ flowchart TD
 | 범위 | 사용자에게 보여 줄 결과 | 현재 경계 |
 |---|---|---|
 | 1. GSOP 등록과 독립 실행 | 사람 작업부터 등록하고 게시한 판으로 한 회차를 수행한다. | 기존 서비스와 [값 전달 계약](shared-tools.md#published-gsop-40) 유지 |
-| 2. 한 절차의 시각화와 업무 지도 | 단계·작업·API·입력 출처를 양방향으로 따라가고 여러 업무의 사용처를 찾는다. | [63번 조회](#workspace-63). 긴 절차와 선행 합류의 [검증 기준](../../evals/scenarios.md#workflow-graph) 적용 |
+| 2. 한 절차의 시각화와 업무 지도 | 단계·작업·API·입력 출처를 양방향으로 따라가고 여러 업무의 사용처를 찾는다. | [63번 조회](#workspace-63). 긴 절차와 선행 합류의 [검증 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-graph) 적용 |
 | 3. 명시적인 절차 간 인계 | 이상 확정 후 담당자가 출처와 받을 값을 검토하고 장애 분석을 이어서 시작한다. | 다음 설계 단위. 두 절차 사이의 한 인계로 검증 |
 | 4. 여러 절차의 연결 실행 | 상위 목적과 각 회차의 진행·대기·실패를 같은 지도에서 확인하고 재개한다. | 인계·종료 조건 검증 후 확장 |
 | 5. 목표로 계획 구성 | 목적에 맞는 경로와 누락된 조건을 설명하고 사용자가 검토한 범위만 수행한다. | 후보 탐색과 실행 권한 분리 |
@@ -308,13 +308,13 @@ flowchart TD
 | 3 · 작업 관계 | 작업과 상위 단계의 `deps`, `api_binding.inputs`와 `outputs` | 선행 조건과 실제로 연결한 입력 출처. 앞 작업 결과를 쓰는 경우 `api_binding.inputs[입력명].result`의 `job_id`, `field`, `confirmed` | 앞에 보이는 작업이나 지침에서 언급한 작업을 선행 조건으로 간주하지 않는다. `confirmed: true`는 확정된 값만 쓰라는 설정이다. 특정 회차의 전달 성공은 별도 기록으로 확인한다. |
 | 4 · 실행 기록 | `work_runs`의 업무·버전과 고정한 `snapshot`, `work_jobs.current_attempt`와 `work_attempts`의 시도별 입력·출처·결과, `work_decisions`의 판정과 결과 버전 | 어느 회차·작업·시도에서 무엇을 확인했는지 | `mode=try`인 시험 건은 실제 실적에서 제외한다. 한 회차에서 두 대를 선택했다는 기록으로 다음 점검의 대상 수를 정할 수 없다. |
 
-기존 [업무 정의와 회차](../../agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py), [작업 안내 편집](../../branding/ees/ui/ees-work-designer.js), [API 명세와 입력 출처](shared-tools.md#api-tools-v11), [값 전달 규칙](shared-tools.md#published-gsop-40)을 따른다. 표의 저장 위치는 근거를 대조하는 용도다. 조회·추천은 기존 서비스의 권한과 공개 범위를 따른다.
+기존 [업무 정의와 회차](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py), [작업 안내 편집](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-designer.js), [API 명세와 입력 출처](shared-tools.md#api-tools-v11), [값 전달 규칙](shared-tools.md#published-gsop-40)을 따른다. 표의 저장 위치는 근거를 대조하는 용도다. 조회·추천은 기존 서비스의 권한과 공개 범위를 따른다.
 
 <a id="workspace-63"></a>
 
 ## 63번 업무 지도와 실행 기록
 
-[화면 계약](../mockups/ees-work/unified-20261216/README.md) · [서버 조회](../../agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py) · [관계 계산](../../frontend/workspace/src/model.js) · [사용 방법](../07-team-quickstart.md#workspace-63)
+[화면 계약](../mockups/ees-work/unified-20261216/README.md) · [서버 조회](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_graph.py) · [관계 계산](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/workspace/src/model.js) · [사용 방법](../07-team-quickstart.md#workspace-63)
 
 기존 Native 앱은 로그인 후 기본 경로(`/`)에서 63번 업무 지도를 연다. [독립 앱](#workflow-91)의 기본 화면은 업무 절차다. 대화·설정·관리 화면으로 연결된 주소는 요청한 화면을 유지한다. `GET /api/ees-work/workspace/graph`가 기존 SQLite에서 조회한다. 응답은 `no-store`다. 게시본이나 회차를 복제해 별도 그래프 저장소에 쓰지 않는다. 그리기·검색·드래그·GSOP 열람은 저장, 실행, 인계, 외부 업무 API 호출을 일으키지 않는다.
 
@@ -613,13 +613,13 @@ flowchart TD
 
 ## 제품 개발 5단계의 업무 지식 활용 순서
 
-[1~4단계 안정화 기준](../../evals/scenarios.md#workflow-usability)을 확인한 뒤 진행한다. 아래 순서는 업무 지식 관련 범위에 적용한다.
+[1~4단계 안정화 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability)을 확인한 뒤 진행한다. 아래 순서는 업무 지식 관련 범위에 적용한다.
 
 | 순서 | 개발할 기능 | 확인할 결과 |
 |---|---|---|
 | 5-1 · 지식 추출 | 이미 게시된 절차와 새 게시본을 같은 방식으로 읽는다. 코드는 구조와 설정을 읽고 AI는 문맥에서 대상·행위·정보를 추출한다. | 수동 작업과 API 작업 모두 원문 위치로 돌아갈 수 있다. 근거가 없으면 미확인으로 남긴다. |
 | 5-2 · 공통 온톨로지 | 공통 개념, 범위별 별칭과 관계를 연결한다. 명시한 사실과 AI가 제안한 후보를 구분한다. | 다른 업무에서 같은 개념을 찾아도 서로 다른 ID 체계는 유지한다. |
-| 5-3 · 검색과 추천 | 관련 절차를 찾고, 수동 작업에 맞는 API 후보와 필요한 입력, 확인할 차이를 제시한다. | [첫 실증](../../evals/scenarios.md#workflow-knowledge)에서 이미 연결한 작업과 새 추천을 구분한다. |
+| 5-3 · 검색과 추천 | 관련 절차를 찾고, 수동 작업에 맞는 API 후보와 필요한 입력, 확인할 차이를 제시한다. | [첫 실증](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-knowledge)에서 이미 연결한 작업과 새 추천을 구분한다. |
 | 5-4 · 업무 지능화 | 에이전트가 필요한 절차를 탐색·조합하고 허용된 수행을 기존 엔진에 요청한다. | 권한, 선행 조건, 입력 검증, 담당자 판정이 그대로 적용된다. |
 
 ### 원본과 실행을 보호하는 원칙

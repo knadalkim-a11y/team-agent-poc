@@ -723,7 +723,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host")
     parser.add_argument("--port", type=int)
-    parser.add_argument("action", choices=("init", "upgrade", "start", "status", "stop", "restore", "return-native"))
+    parser.add_argument("action", choices=("operator-status", "init", "upgrade", "start", "status", "stop", "restore", "return-native"))
     parser.add_argument("--use-existing-address", action="store_true")
     parser.add_argument("--trust-registered-intranet", action="store_true")
     parser.add_argument("--recover-native-stop", action="store_true")
@@ -731,12 +731,15 @@ def main():
     parser.add_argument("--commit")
     parser.add_argument("--latest-verified", action="store_true")
     parser.add_argument("--existing-only", action="store_true")
+    parser.add_argument("--reset-update-token", action="store_true")
     parser.add_argument("--prepared-release", help=argparse.SUPPRESS)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--summary", action="store_true")
     args = parser.parse_args()
     server = None
     try:
+        if args.reset_update_token and (args.existing_only or args.action != "upgrade"):
+            raise Error("invalid_action")
         if args.action == "init":
             if (not args.host or not args.port or args.existing_only or args.latest_verified or args.commit
                     or args.prepared_release or args.use_existing_address or args.recover_native_stop):
@@ -768,6 +771,12 @@ def main():
         config = manager.states.load_config(args.config, workflow=True)
         with manager.locked(config, track_owner=True):
             registry = manager.read_registry(config)
+            if args.action == "operator-status":
+                print(json.dumps({"phase": registry["phase"], "managed_process_running":
+                                  bool(registry.get("process") and manager.processes.verify_identity(registry["process"])),
+                                  "program_incomplete": bool(registry.get("pending") or registry.get("launch_uncertain")
+                                                             or registry.get("customization", {}).get("pending"))}))
+                return 0
             if registry["phase"] != "idle":
                 raise Error("operator_busy")
             if args.action != "status" and (registry.get("pending") or registry.get("launch_uncertain")):
@@ -776,6 +785,9 @@ def main():
                 raise Error("program_incomplete")
             server = Workflow(Path(config["state_root"]) / "workflow71", config["source_python"], args.timeout,
                               config=config)
+            if args.reset_update_token and not args.prepared_release:
+                upgrade.checkout()
+                upgrade.token_for(config, reset=True)
             if config.get("schema_version") == 2 and args.action == "upgrade" and not args.existing_only:
                 if args.recover_native_stop:
                     raise Error("native_not_registered")

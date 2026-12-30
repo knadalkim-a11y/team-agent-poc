@@ -1,6 +1,6 @@
 # 등록 미리보기와 게시 업무의 값 전달
 
-2026-12-15. 기준 main `f2935d31eff2`, [48번 3판](../docs/mockups/ees-work/registration-pair-20261215/README.md), [50번 1판](../docs/mockups/ees-work/flow-20261215/README.md#제품-적용-기준), [제품 명세](../docs/specs/shared-tools.md#published-gsop-40), [합격 기준](scenarios.md#workflow-usability). 개발 환경에서 만든 합성 데이터만 사용했다.
+2026-12-15. 기준 main `f2935d31eff2`, [48번 3판](../docs/mockups/ees-work/registration-pair-20261215/README.md), [50번 1판](../docs/mockups/ees-work/flow-20261215/README.md#제품-적용-기준), [제품 명세](../docs/specs/shared-tools.md#published-gsop-40), [합격 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability). 개발 환경에서 만든 합성 데이터만 사용했다.
 
 ## 실제 제품 화면
 
@@ -38,7 +38,7 @@
 
 ## 재현 경로
 
-[브라우저 회귀 시험](../tests/test_ees_api_catalog_native.py)의 `test_flow50_index_filters_and_traces_duplicate_values_in_a_long_published_procedure`와 `test_open_workflow_connect_apis_and_persist_handoff`, [업무 실행](../tests/test_ees_work_figma_runtime_ui.cjs)과 [업무 절차·도구 등록](../tests/test_ees_work_authoring_ui.cjs)의 `50 ·` 시험을 사용한다. 네 경로가 있는 인터락의 요청 순서와 화면 대조는 로컬 추가 검사다. 사내 설치·실계정·사내 API, 처음 사용하는 담당자의 관찰 시험은 수행하지 않았다.
+[브라우저 회귀 시험](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_catalog_native.py)의 `test_flow50_index_filters_and_traces_duplicate_values_in_a_long_published_procedure`와 `test_open_workflow_connect_apis_and_persist_handoff`, [업무 실행](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_runtime_ui.cjs)과 [업무 절차·도구 등록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_authoring_ui.cjs)의 `50 ·` 시험을 사용한다. 네 경로가 있는 인터락의 요청 순서와 화면 대조는 로컬 추가 검사다. 사내 설치·실계정·사내 API, 처음 사용하는 담당자의 관찰 시험은 수행하지 않았다.
 
 ## 제품 빌드와 자동 검사
 

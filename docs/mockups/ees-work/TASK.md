@@ -1550,7 +1550,7 @@
 | 선택한 줄·눌린 바탕 | `#EEF3F9`(푸른 기) | `#E7E8EB` |
 | 마우스를 올린 바탕 | `#F3F3F5` / `#ECECEF` | `#F8F9FA` / `#E7E8EB` |
 
-- **방법:** 공통 색 값 두 곳(`ees-work-launcher.css`의 `--ees-*`, `chat-theme.css`의 밝은 모드 값)을 바꿨다. 값을 직접 적어 둔 곳은 같은 공통 값을 쓰도록 고쳤다: 도구(API 명세) 화면, 공용 도구 카드, 절차 편집의 입력 상자와 안내 상자, 그리고 [소스 패치](../../../frontend/patches/0001-ees-native-hooks.patch)의 화면 틀(`EesShell.svelte`), 왼쪽 메뉴(`Sidebar.svelte`), 대화 머리줄(`Navbar.svelte`), 업무 안내(`EesProcedureIntro.svelte`, `EesHelperNotice.svelte`).
+- **방법:** 공통 색 값 두 곳(`ees-work-launcher.css`의 `--ees-*`, `chat-theme.css`의 밝은 모드 값)을 바꿨다. 값을 직접 적어 둔 곳은 같은 공통 값을 쓰도록 고쳤다: 도구(API 명세) 화면, 공용 도구 카드, 절차 편집의 입력 상자와 안내 상자, 그리고 [소스 패치](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/patches/0001-ees-native-hooks.patch)의 화면 틀(`EesShell.svelte`), 왼쪽 메뉴(`Sidebar.svelte`), 대화 머리줄(`Navbar.svelte`), 업무 안내(`EesProcedureIntro.svelte`, `EesHelperNotice.svelte`).
 - **바뀌지 않은 것:** 배치·크기·글꼴·문구·기능, 상태 색(실행 완료·판정 필요·실패·게시/미게시 표시와 오류·경고 상자), 그림자, 어두운 모드 값, 남색으로 그려진 아이콘 그림 파일 17개(왼쪽 메뉴의 업무 절차 아이콘 등. 목업 2판도 같은 그림을 쓴다), 서버·저장 형식·권한.
 - **공통 패널 기준 갱신:** [2026-11-05 공통 스타일](#shared-panel-style-20261105)의 색 값은 위 표의 ‘후’ 값으로 바뀐다(패널 바탕 `#FFFFFF`, 탭 글자 `#5E6573`, 선택 글자와 밑줄 `#1D2128`, 올린 바탕 `#E7E8EB`). 패널이 `--ees-surface-panel`과 공통 탭 규칙을 함께 쓴다는 원칙은 그대로다.
 - **명세 밖 결정:**
@@ -1577,7 +1577,7 @@
 | 도구 (WS3+WS4, WS3+WS5) | 목록 창은 찾기·건수·서비스 관리·API 명세 등록과 표(방식, 이름·용도)다. API 상세, 명세 편집, 시험 실행이 내용 쪽에 열린다. 상세의 ‘API 명세 목록’ 링크는 숨긴다(편집의 ‘API 상세’ 링크는 남는다). 편집의 저장 줄은 내용 쪽 아래에 붙는다. 서비스 관리를 닫으면 열어 둔 API로 돌아온다. |
 | 작업 지침 (WS6+WS7) · 참고 문서 (WS8+WS9) | 목록 창은 찾기·건수·보기 필터·만들기와 표(이름과 설명, 접근)다. 내용 위의 목록 링크는 숨긴다. 이름·설명·접근을 저장하면 목록 창의 그 줄에 바로 반영한다. |
 
-- **방법:** 업무 절차와 도구는 이 저장소의 화면 코드다. 작업 영역 폭을 재서 기준을 넘나들 때 다시 그리고(`ees-work-designer.js`), 도구는 그 값을 받아 목록과 내용을 한 구역 안에 나란히 그린다(`ees-work-api-catalog.js`). 작업 지침과 참고 문서는 Open WebUI 화면이라 [소스 패치](../../../frontend/patches/0001-ees-native-hooks.patch)를 고쳤다. 워크스페이스 틀(`workspace/+layout.svelte`)이 자기 폭을 재고, 2단계에서 만든 목록 부품(`Skills.svelte`, `Knowledge.svelte`)을 ‘내용 옆 목록’ 모드로 다시 쓴다. 새로 패치하는 파일은 없다.
+- **방법:** 업무 절차와 도구는 이 저장소의 화면 코드다. 작업 영역 폭을 재서 기준을 넘나들 때 다시 그리고(`ees-work-designer.js`), 도구는 그 값을 받아 목록과 내용을 한 구역 안에 나란히 그린다(`ees-work-api-catalog.js`). 작업 지침과 참고 문서는 Open WebUI 화면이라 [소스 패치](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/patches/0001-ees-native-hooks.patch)를 고쳤다. 워크스페이스 틀(`workspace/+layout.svelte`)이 자기 폭을 재고, 2단계에서 만든 목록 부품(`Skills.svelte`, `Knowledge.svelte`)을 ‘내용 옆 목록’ 모드로 다시 쓴다. 새로 패치하는 파일은 없다.
 - **바뀌지 않은 것:** 목록만 보는 화면, 1264px보다 좁을 때의 모든 화면, 각 내용 화면 안의 배치와 기능, 서버·저장 형식·권한. 업무 절차 내용 화면(WS2)은 다시 그리지 않았다. [1단계 계약](#workspace-product-step1-20261116)대로 WS2는 넓은 업무 화면 4판의 W5와 같은 배치라서 4판을 지정한 뒤에 다룬다.
 - **목업과 다른 점:**
   - 사용자가 권장안으로 받아들인 차이: 색·글꼴은 지금 제품 값이다(테마는 4단계). 연 줄의 표시 색도 제품의 선택 색이다.
@@ -1604,7 +1604,7 @@
   - 새로 만드는 작업 지침·참고 문서는 기본으로 팀 전체가 읽는다. 고치는 것은 만든 사람과 관리자다. 이미 있는 항목의 권한은 바꾸지 않는다.
   - 열린 [PR #142](https://github.com/knadalkim-a11y/team-agent-poc/pull/142)를 먼저 최신 main에 맞춰 병합하고, 2단계를 그 위에 맞춰 PR로 올려 CI가 끝나면 병합한다.
 - **구현 기준:** [목업 2판](design-mock-17-workspace.html), 커밋 `d6da045`. 비교 화면은 WS6·WS7·WS8·WS9이고 [고정 캡처](workspace-screens-20261116/metadata.json)를 쓴다. 창 1920×1080, 왼쪽 메뉴 256px 펼침, 채팅 560px 열림, 가운데 1104px. 시작 기준은 main `89247a7`이다. Figma 노드는 없다.
-- **방법:** 네 화면은 Open WebUI 화면이라 [소스 패치](../../../frontend/patches/0001-ees-native-hooks.patch)를 고쳤다. 내용 두 화면은 이미 패치하던 부품이고, 목록 두 화면(`Skills.svelte`, `Knowledge.svelte`)과 만들기 단추(`SplitCreateButton.svelte`)를 새로 패치한다. 접근 표시와 날짜 형식은 두 목록과 두 내용 화면이 함께 쓰는 부품(`ees/EesAccessTag.svelte`, `ees/assets.ts`)에 두었다. 1단계 계약에서 ‘결정·확인 필요’로 남긴 두 가지는 이렇게 정리됐다: 소스 패치로 고치는 방법은 사용자가 권장 순서를 받아들이며 정했고, 목록 열의 값(접근·만든 사람·수정한 날)은 지금 목록 조회 응답에 있다.
+- **방법:** 네 화면은 Open WebUI 화면이라 [소스 패치](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/frontend/patches/0001-ees-native-hooks.patch)를 고쳤다. 내용 두 화면은 이미 패치하던 부품이고, 목록 두 화면(`Skills.svelte`, `Knowledge.svelte`)과 만들기 단추(`SplitCreateButton.svelte`)를 새로 패치한다. 접근 표시와 날짜 형식은 두 목록과 두 내용 화면이 함께 쓰는 부품(`ees/EesAccessTag.svelte`, `ees/assets.ts`)에 두었다. 1단계 계약에서 ‘결정·확인 필요’로 남긴 두 가지는 이렇게 정리됐다: 소스 패치로 고치는 방법은 사용자가 권장 순서를 받아들이며 정했고, 목록 열의 값(접근·만든 사람·수정한 날)은 지금 목록 조회 응답에 있다.
 
 | 화면 | 제품에서 바뀐 것 |
 |---|---|
@@ -3176,7 +3176,7 @@ R9·A3·A4·A4a를 회차 대화 카드 이전의 완료 조건으로 둔다. A4
 
 **요청과 함께 묵시 저장하지 않는다.** [반영] → 개인 입력 초안 → [입력 저장] → [재시작 요청…] → 확인 창 → [요청 보내기]를 유지한다. dirty 상태에서 요청을 막고 저장 행동을 안내한다. #83 검토 댓글에서 이 결정을 수락했으며 #84 C38은 반영 후 장면 A4a `1264:2968`을 추가했다. 카드에는 ‘반영됨’, 입력 칸에는 ‘저장 전’·‘도우미’를 표시하고, [최신 값으로 돌아가기](`discard_inputs`)와 [입력 저장](`save_inputs`)을 둔다. 저장 전 되돌리기는 개인 초안을 최신 저장값으로 돌리며 요청을 보내지 않는다. 확인 창을 열거나 취소하는 일이 입력을 몰래 저장하거나 실행하지 않게 한다.
 
-기준 main에서 유지한 [`ees-work-launcher.js`](../../../branding/ees/ui/ees-work-launcher.js) `inputsSaved()`와 `requestIntent()`는 미저장 입력을 차단한다. `request_prepare`는 입력값 자체 대신 저장된 run revision을 사용한다. [`ees_workflow_operations.py`](../../../agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py)는 저장 snapshot으로 요청 입력을 만들고 서로 다른 입력을 `request_input_mismatch`, 뒤에 입력/도구/run revision이 바뀌면 `request_stale`로 거부한다. [`test_request_target_cannot_override_saved_inputs`](../../../tests/test_ees_work_operations.py)가 저장 입력 보호를 검증한다. 요청과 동시 저장은 이 계약을 바꾸는 별도 선택이며 이번 1단계 구현에 넣지 않는다.
+기준 main에서 유지한 [`ees-work-launcher.js`](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/ui/ees-work-launcher.js) `inputsSaved()`와 `requestIntent()`는 미저장 입력을 차단한다. `request_prepare`는 입력값 자체 대신 저장된 run revision을 사용한다. [`ees_workflow_operations.py`](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_operations.py)는 저장 snapshot으로 요청 입력을 만들고 서로 다른 입력을 `request_input_mismatch`, 뒤에 입력/도구/run revision이 바뀌면 `request_stale`로 거부한다. [`test_request_target_cannot_override_saved_inputs`](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_operations.py)가 저장 입력 보호를 검증한다. 요청과 동시 저장은 이 계약을 바꾸는 별도 선택이며 이번 1단계 구현에 넣지 않는다.
 
 ### 라이선스 원본과 확인된 표시 이름
 
@@ -3590,7 +3590,7 @@ H-01~H-06을 [평가의 적용표](../../../evals/v4-ui-20260930.md#handoff-rule
 | 재기동·자산·프로그램 교체 | 기존 worker restart/UNKNOWN, 실제 Native 임시 계정/자산 및 같은 DB로 프로그램 교체 | UNKNOWN 자동 실행/성공 없음; Git 밖 합성 자산과 기록 보존; 프로그램 Restore와 DB 복원을 구분 |
 | C안 시각·조작 | Figma 원본 읽기와 별도로 3개 크기·긴/좁은/다크·키보드 제품 검사 | 단일 행동·독립 스크롤·버튼/초점 접근; Native 계획 dialog·기본값·추가 상태 등 합의된 차이 유지 |
 
-시험 준비 후 제품 원본과 wheel을 고정하고 관련 suite·핵심 종단을 같은 패키지에서 실행한다. 결함 수정 시 새 고정본으로 영향 검사를 재실행하며 초기 제품 실패·시험/환경 오류·최종 판정을 분리한다. 필수 차단이나 미해결이 있으면 개발환경 검수를 미완료로 남긴다. 기존 유효 검사는 변경 영향과 재사용 이유를 표시하고 중복 합산하지 않는다. 합성 HTTP/모델과 실제 Native 경로를 구분하고 비개발자 자체 검토를 실제 사용자 수락으로 표시하지 않는다. [최종 판정·증거](../../../evals/scenarios.md#c-design-phase3-20260929)는 같은 관리 기록에 남긴다.
+시험 준비 후 제품 원본과 wheel을 고정하고 관련 suite·핵심 종단을 같은 패키지에서 실행한다. 결함 수정 시 새 고정본으로 영향 검사를 재실행하며 초기 제품 실패·시험/환경 오류·최종 판정을 분리한다. 필수 차단이나 미해결이 있으면 개발환경 검수를 미완료로 남긴다. 기존 유효 검사는 변경 영향과 재사용 이유를 표시하고 중복 합산하지 않는다. 합성 HTTP/모델과 실제 Native 경로를 구분하고 비개발자 자체 검토를 실제 사용자 수락으로 표시하지 않는다. [최종 판정·증거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase3-20260929)는 같은 관리 기록에 남긴다.
 
 <a id="c-design-phase2-20260929"></a>
 
@@ -3615,7 +3615,7 @@ PR #66의 `022cf239b038877efbc75dff7c6dd87f82317f51`에서 이어간다. 시작 
 
 구현 전 검토에서 Native J의 옛 조기 렌더 경로, P/T의 공통 행동 영역 누락, UNKNOWN에서 서버가 거절하는 취소 버튼 표시를 확인했다. C안 공통 렌더에 연결하고 서버가 허용하는 행동만 제공한다. 별도 실행기·입력 schema·저장소, 업무 이름별 분기, Figma의 타이머/합성 결과는 추가하지 않는다. Native 실행 계획 입력은 명시적 시작으로 접수하며, 대기 중 입력 반영과 재개를 분리한다.
 
-완료 조건은 위 모든 유형의 대응표 판정, 수정 영향 상태의 직접 재현·동일 조건 재검, 실제 제품 세 크기/긴 내용/좁은 패널/다크/키보드에서 행동·저장·호출·표시 확인이다. 영향받은 권한·동시 변경·기록 보존은 이번에 검사한다. 전체 광역 통합 회귀·최종 수락은 3단계이며 병합/배포·실서버 작업은 수행하지 않는다. Figma 조회/속성·렌더 대조와 제품 동작 검증, 합성 외부 응답과 실제 사내 검증을 분리해 [2단계 평가](../../../evals/scenarios.md#c-design-phase2-20260929)에 기록한다.
+완료 조건은 위 모든 유형의 대응표 판정, 수정 영향 상태의 직접 재현·동일 조건 재검, 실제 제품 세 크기/긴 내용/좁은 패널/다크/키보드에서 행동·저장·호출·표시 확인이다. 영향받은 권한·동시 변경·기록 보존은 이번에 검사한다. 전체 광역 통합 회귀·최종 수락은 3단계이며 병합/배포·실서버 작업은 수행하지 않는다. Figma 조회/속성·렌더 대조와 제품 동작 검증, 합성 외부 응답과 실제 사내 검증을 분리해 [2단계 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase2-20260929)에 기록한다.
 
 <a id="c-design-phase2-review-20260929"></a>
 
@@ -3628,7 +3628,7 @@ PR #66의 `022cf239b038877efbc75dff7c6dd87f82317f51`에서 이어간다. 시작 
 | 과거 Native 실행 | `run.node_id`의 실제 J/T/P 대상, 과거 진행 건에 고정된 definition/case, 읽기 전용 이력 | 실제 **더 보기 → 실행 이력 → 과거 진행 건**에서 저장된 J/범위 판정을 대조. T 성공을 P 완료로 만들지 않고 미기록·부분·UNKNOWN·접근 제한 유지 |
 | Native 활성 중 legacy draft | 같은 진행 건의 비종료 Native 실행과 기존 서버 `blocks_legacy` 조건 | 초안 글 보존, 버튼·폼/키보드 제출·controller가 일관되게 차단하고 POST/저장/완료 기록 불변. 종료 후에도 기존 실행 조건을 충족할 때만 반영 허용 |
 
-실패를 먼저 재현하고 같은 실제 패키지 브라우저 조건으로 재검한다. 완료 복귀·조회 실패 자료 숨김·현재 입력과 호출 snapshot의 영향 범위만 회귀 확인한다. 3단계 확대/통합 최종 수락·병합/배포는 포함하지 않으며 결과와 초기 시험 준비 오류를 [후속 평가](../../../evals/scenarios.md#c-design-phase2-review-20260929)에 구분한다.
+실패를 먼저 재현하고 같은 실제 패키지 브라우저 조건으로 재검한다. 완료 복귀·조회 실패 자료 숨김·현재 입력과 호출 snapshot의 영향 범위만 회귀 확인한다. 3단계 확대/통합 최종 수락·병합/배포는 포함하지 않으며 결과와 초기 시험 준비 오류를 [후속 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase2-review-20260929)에 구분한다.
 
 <a id="c-design-phase1-20260928"></a>
 
@@ -3651,7 +3651,7 @@ PR #66의 `022cf239b038877efbc75dff7c6dd87f82317f51`에서 이어간다. 시작 
 
 기존 #65 Native 업무의 계획·입력·접수/진행/결과 계약은 외형 수정과 분리해 보존하고 관련 선별 회귀를 확인한다. Native 대화·Workspace·개인 자산/권한·P별 작성·진행 snapshot은 변경하지 않는다. **2단계**의 전체 J/P/T 및 예외 상태 반영, **3단계**의 통합 회귀·PR 마무리는 후속 사용자 지시로 분리한다.
 
-Figma 조회/렌더 대조, 실제 조립 frontend와 실제 서비스 fixture의 제품 검사, 전체 Native 앱 기동·실제 외부 서비스/사내 검증을 구분한다. 구현/검증 결과와 미실행은 [1단계 평가](../../../evals/scenarios.md#c-design-phase1-20260928)가 원본이며 기존 A안 수락을 새 C안 PASS로 합산하지 않는다.
+Figma 조회/렌더 대조, 실제 조립 frontend와 실제 서비스 fixture의 제품 검사, 전체 Native 앱 기동·실제 외부 서비스/사내 검증을 구분한다. 구현/검증 결과와 미실행은 [1단계 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#c-design-phase1-20260928)가 원본이며 기존 A안 수락을 새 C안 PASS로 합산하지 않는다.
 
 <a id="shared-native-runtime-20260925"></a>
 
@@ -3677,13 +3677,13 @@ Figma 조회/렌더 대조, 실제 조립 frontend와 실제 서비스 fixture�
 
 `ees_workflow_examples.py`의 factory는 승인 참조와 모델 ID를 받아 정의를 만든다. 운영 ID를 추측하거나 도구/P를 자동 등록·게시하지 않는다. 기존 P별 작성 API로 초안을 저장·검사·게시하며 새 J 편집기는 기존 도구의 허용 함수를 선택한다. Windows 셋업은 추후 같은 입력/검증/근거/승인/재개 계약에 연결하고 이번 여섯 읽기 함수 범위를 쓰기나 Shell로 확장하지 않는다.
 
-제품/복원 경계는 [운영 가이드](../../03-openwebui-native-agent.md#shared-native-runtime-20260925), 시험별 판정·초기 실패는 [TR-01~24](../../../evals/scenarios.md#shared-native-runtime-20260925)가 원본이다.
+제품/복원 경계는 [운영 가이드](../../03-openwebui-native-agent.md#shared-native-runtime-20260925), 시험별 판정·초기 실패는 [TR-01~24](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#shared-native-runtime-20260925)가 원본이다.
 
 <a id="system-authoring-20260924"></a>
 
 ## 시스템 담당자의 P별 작성·게시 · 2026-09-24
 
-첨부 `EES_Work_System_Authoring_Design_Handoff_20260924_v1.1.md`를 구현 기준으로 삼는다. 1.0의 시스템별 권한·P별 저장/게시·보존 계약에 Native 회원 기능 재사용과 첫 이용 검수를 추가한 단일 기준이다. A안 #63 병합 main `a443d30c6694df0e1cbe082a0b99aa5f2d566917`에서 이어가며 [A안 표현](#a-design-20260923)을 다시 구현하지 않는다. 설계 Draft #53은 변경하지 않는다. 이번 범위는 구현·합성 환경 검증·문서·후속 PR이며 main 병합·사내 배포·실제 계정/그룹 변경은 아니다. 실제 결과는 [SA-01~28·NU-01~08 평가](../../../evals/scenarios.md#system-authoring-20260924), 운영/첫 이용은 [Native 가이드](../../03-openwebui-native-agent.md#system-authoring-20260924)·[팀 안내](../../07-team-quickstart.md#system-authoring-20260924)에서 관리한다.
+첨부 `EES_Work_System_Authoring_Design_Handoff_20260924_v1.1.md`를 구현 기준으로 삼는다. 1.0의 시스템별 권한·P별 저장/게시·보존 계약에 Native 회원 기능 재사용과 첫 이용 검수를 추가한 단일 기준이다. A안 #63 병합 main `a443d30c6694df0e1cbe082a0b99aa5f2d566917`에서 이어가며 [A안 표현](#a-design-20260923)을 다시 구현하지 않는다. 설계 Draft #53은 변경하지 않는다. 이번 범위는 구현·합성 환경 검증·문서·후속 PR이며 main 병합·사내 배포·실제 계정/그룹 변경은 아니다. 실제 결과는 [SA-01~28·NU-01~08 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#system-authoring-20260924), 운영/첫 이용은 [Native 가이드](../../03-openwebui-native-agent.md#system-authoring-20260924)·[팀 안내](../../07-team-quickstart.md#system-authoring-20260924)에서 관리한다.
 
 ### 관리·이용 권한의 분리
 
@@ -3743,7 +3743,7 @@ Native 현재 사용자와 비동기 `Groups.get_groups_by_member_id`를 매 요
 | 재시도 진행 | `515:904` | `514:1797` | `514:511` |
 | 재시도 완료 | `511:1497` | `511:1212` | `478:1016` |
 
-상세는 사용 구성/실행 이력/입력/출력/미기록/절차·근거 `516:701/766/811/876/947/990`, 조회 실패/접근 제한/미수행 `544:1111/1153/1195`를 대조한다. 상태별 추가 Dialog와 Prototype 복제본은 별도 제품 화면으로 만들지 않는다. 실제 조회 범위와 제품 수락 결과는 [A-01~A-11 평가](../../../evals/scenarios.md#a-design-20260923)에만 기록한다.
+상세는 사용 구성/실행 이력/입력/출력/미기록/절차·근거 `516:701/766/811/876/947/990`, 조회 실패/접근 제한/미수행 `544:1111/1153/1195`를 대조한다. 상태별 추가 Dialog와 Prototype 복제본은 별도 제품 화면으로 만들지 않는다. 실제 조회 범위와 제품 수락 결과는 [A-01~A-11 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#a-design-20260923)에만 기록한다.
 
 ### 표현과 기존 동작의 연결
 
@@ -3760,7 +3760,7 @@ Native 현재 사용자와 비동기 `Groups.get_groups_by_member_id`를 매 요
 
 ## 오른쪽 업무 내용·수행·결과 후속 · 2026-09-22
 
-사용자 첨부 `EES_Work_Right_Panel_Implementation_20260922.md`의 마지막 합의를 적용한다. 왼쪽 #61의 구현과 검수·배포 범위를 보존하고 오른쪽은 구분 가능한 후속 변경으로 관리한다. 첨부 작성 당시 main은 `b1c47643c7a5ab4fd85c50a000db3f92ceda82b2`, #61 head는 `0e9e17556be7c5f251105350f288544a9afe59ea`였다. 초기 구현 시도의 GitHub/Figma 읽기는 `HTTP 400: Invalid MCP request metadata`로 차단됐으나, 같은 날 재개 시 실제 조회가 정상화됐다. 사용자의 새 병합·배포 안내 요청에 따라 왼쪽 [PR #61](https://github.com/knadalkim-a11y/team-agent-poc/pull/61)은 main `cfe5e4d36ca902c8706aed4d07f0cd87ffa16a78`에 병합했으며 오른쪽은 별도 후속으로 검수한다. 실제 사내 적용 결과는 아직 수신하지 않았다. 새 조회와 실제 검사 결과는 [오른쪽 평가 기록](../../../evals/scenarios.md#right-panel-20260922), 현재 종료 상태는 [STATUS](../../STATUS.md)에 기록한다.
+사용자 첨부 `EES_Work_Right_Panel_Implementation_20260922.md`의 마지막 합의를 적용한다. 왼쪽 #61의 구현과 검수·배포 범위를 보존하고 오른쪽은 구분 가능한 후속 변경으로 관리한다. 첨부 작성 당시 main은 `b1c47643c7a5ab4fd85c50a000db3f92ceda82b2`, #61 head는 `0e9e17556be7c5f251105350f288544a9afe59ea`였다. 초기 구현 시도의 GitHub/Figma 읽기는 `HTTP 400: Invalid MCP request metadata`로 차단됐으나, 같은 날 재개 시 실제 조회가 정상화됐다. 사용자의 새 병합·배포 안내 요청에 따라 왼쪽 [PR #61](https://github.com/knadalkim-a11y/team-agent-poc/pull/61)은 main `cfe5e4d36ca902c8706aed4d07f0cd87ffa16a78`에 병합했으며 오른쪽은 별도 후속으로 검수한다. 실제 사내 적용 결과는 아직 수신하지 않았다. 새 조회와 실제 검사 결과는 [오른쪽 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#right-panel-20260922), 현재 종료 상태는 [STATUS](../../STATUS.md)에 기록한다.
 
 Figma 기준은 `XK2wTos6sEuxSHhIj7cqg6`, 페이지 `335:131`의 **검토안 · 업무 내용·수행·결과 09.22**다. 우선순위는 아래 마지막 사용자 합의 → 역할별 최신 목업 → 기존 업무·권한·저장 계약이다. 아래 지정 16개 노드의 design context·screenshot을 **2026-09-22 재개 시 실제 조회**했다. 초기 실패나 앞선 왼쪽 조회와 구분하며 Figma 원본은 수정하지 않는다.
 
@@ -3818,7 +3818,7 @@ P 집계/T 필터 일치, 0개·적용 제외·다량 작업, 조건 펼침/이�
 
 앞선 **진한 청색 선택·청회색 T 제목·J 구분선 없음** 기준은 왼쪽에서 위 합의로 대체한다. 밝은 테마의 흰색을 어두운 테마에 강제하지 않는다. 변경은 기존 `ees-work-launcher.css`의 `#ees-work-entry` 범위에 한정하고 전역 EES 토큰·오른쪽 업무 패널·Workspace·실행 버튼은 변경하지 않는다. 왼쪽 제목이나 J별 안내문을 복원하지 않으며 동작·권한·저장 계약·개인 인증을 바꾸지 않는다.
 
-실제 Native의 같은 P/T/J 선택에서 목업 왼쪽과 직접 대조하고, 마우스를 치운 선택/다른 행 hover/키보드 포커스/밝음·어두움/좁은 폭·긴 한글/0·1·여러 J의 경계를 확인한다. 대량 작업 접근·선택 유지와 기존 오른쪽·Workspace·Native 선택기의 스타일 보존도 확인한다. 새 검사·실패·보완·남은 차이는 [이번 평가 기록](../../../evals/scenarios.md#sidebar-final-20260922)이 원본이다. 이전 PR #60 적용 안내 뒤의 사용자 “응 확인했어”는 앞선 적용 확인으로만 기록하며 이번 후보의 설치·기동·새 화면 검증으로 확대하지 않는다. 최초 종료점은 구현·검증·문서·후속 PR·새 배포 준비였고, 이후 같은 날 사용자 병합 요청으로 PR #61을 main `cfe5e4d36ca902c8706aed4d07f0cd87ffa16a78`에 병합했다. 해당 변경의 실제 사내 적용 보고는 아직 없다.
+실제 Native의 같은 P/T/J 선택에서 목업 왼쪽과 직접 대조하고, 마우스를 치운 선택/다른 행 hover/키보드 포커스/밝음·어두움/좁은 폭·긴 한글/0·1·여러 J의 경계를 확인한다. 대량 작업 접근·선택 유지와 기존 오른쪽·Workspace·Native 선택기의 스타일 보존도 확인한다. 새 검사·실패·보완·남은 차이는 [이번 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-final-20260922)이 원본이다. 이전 PR #60 적용 안내 뒤의 사용자 “응 확인했어”는 앞선 적용 확인으로만 기록하며 이번 후보의 설치·기동·새 화면 검증으로 확대하지 않는다. 최초 종료점은 구현·검증·문서·후속 PR·새 배포 준비였고, 이후 같은 날 사용자 병합 요청으로 PR #61을 main `cfe5e4d36ca902c8706aed4d07f0cd87ffa16a78`에 병합했다. 해당 변경의 실제 사내 적용 보고는 아직 없다.
 
 <a id="visual-hierarchy-20260922"></a>
 
@@ -3839,7 +3839,7 @@ P 집계/T 필터 일치, 0개·적용 제외·다량 작업, 조건 펼침/이�
 
 ## 단계별 진행·무테 · 2026-09-22
 
-사용자가 첨부한 `EES_Work_UX_Implementation_Verification_20260922.md`의 확정 요구를 따른다. 우선순위는 **마지막 문구/행동 합의 → Figma 09-22 단계별 배치 → 기존 EES 토큰과 업무/권한/저장 계약**이다. Figma `XK2wTos6sEuxSHhIj7cqg6`, 페이지 `281:131`(수정안 · 단계별 진행·무테 09.22), 시작 `289:425`를 기준으로 한다. Runtime `281:132/289/458/601`, `286:146/311/476`; Workspace `287:155/283/422/835/974/1113`; 연결·개인 인증 제안 `287:561/698`과 같은 페이지의 닫기/재열기 경로를 대조한다. 실제 접근/대조 여부는 [이번 평가 기록](../../../evals/scenarios.md#step-progress-ux-20260922)을 따른다. 이전 223:131·182/188/193을 최신 배치로 혼용하지 않는다.
+사용자가 첨부한 `EES_Work_UX_Implementation_Verification_20260922.md`의 확정 요구를 따른다. 우선순위는 **마지막 문구/행동 합의 → Figma 09-22 단계별 배치 → 기존 EES 토큰과 업무/권한/저장 계약**이다. Figma `XK2wTos6sEuxSHhIj7cqg6`, 페이지 `281:131`(수정안 · 단계별 진행·무테 09.22), 시작 `289:425`를 기준으로 한다. Runtime `281:132/289/458/601`, `286:146/311/476`; Workspace `287:155/283/422/835/974/1113`; 연결·개인 인증 제안 `287:561/698`과 같은 페이지의 닫기/재열기 경로를 대조한다. 실제 접근/대조 여부는 [이번 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#step-progress-ux-20260922)을 따른다. 이전 223:131·182/188/193을 최신 배치로 혼용하지 않는다.
 
 - 왼쪽은 공장/시스템 → 셋업·운영·장애대응 가로 분류 → 선택 워크플로우 요약 → 모든 단계 이름·상태·완료 수를 표시한다. 선택 단계/선택 작업의 상위 단계에서 작은 작업 목록을 바로 보여준다. 많은 작업은 작은 요약과 전체 검색/필터/페이지로 모두 접근하며 다른 워크플로우·여러 진행 건 선택을 유지한다.
 - 왼쪽 **이 단계에서 할 일**, **지금 확인할 작업**, 작업 아래 안내문은 제거한다. 작업명과 실제 상태만 남기며 구체 입력·대기·실패 안내는 오른쪽에 둔다. 목업에 삭제 전 문구가 남아 있어도 이 합의를 우선하며 의도된 차이로 기록한다.
@@ -3851,7 +3851,7 @@ P 집계/T 필터 일치, 0개·적용 제외·다량 작업, 조건 펼침/이�
 
 완료 조건은 새 원본 Native 제품 화면의 단계 배치·100개 이상 탐색·연속 입력 방지·P/T/J 동작·보존 회귀, 동일 상태의 Figma 실물 대조, 문서/커밋/push/후속 PR 및 새 원본 묶음이다. 미실행 범위는 정확히 남기며 이전 PR #58 승인/검사를 새 변경에 확대하지 않는다. 세부 문구·간격은 이 범위 안에서 마무리하고 실제 업무 규칙·권한·저장 계약 변경만 영향을 분리한다.
 
-**09-22 재개 대조:** GitHub/Figma 플러그인 접근을 새로 확인하고 위 Runtime·Workspace·연결 프레임의 design context와 이미지를 실제 대조했다. 공장/시스템 가로 배치·선택 단계 강조·J 입력 주 버튼·결과/다음 행동 순서를 기존 view/CSS에서 보완했다. Native 주변 화면·반응형 폭과 편집 구조 tree는 유지한다. 연결 M2/M8의 다중 대상과 일정은 미지원이며 M7은 기존 전체 초안 게시 계약을 보존한다. 이 차이를 구현 누락이나 완료된 새 계약으로 바꾸지 않는다. 조회한 세부 노드·실행/실패/재검증은 [재개 평가](../../../evals/scenarios.md#step-progress-resume-20260922)에 기록한다.
+**09-22 재개 대조:** GitHub/Figma 플러그인 접근을 새로 확인하고 위 Runtime·Workspace·연결 프레임의 design context와 이미지를 실제 대조했다. 공장/시스템 가로 배치·선택 단계 강조·J 입력 주 버튼·결과/다음 행동 순서를 기존 view/CSS에서 보완했다. Native 주변 화면·반응형 폭과 편집 구조 tree는 유지한다. 연결 M2/M8의 다중 대상과 일정은 미지원이며 M7은 기존 전체 초안 게시 계약을 보존한다. 이 차이를 구현 누락이나 완료된 새 계약으로 바꾸지 않는다. 조회한 세부 노드·실행/실패/재검증은 [재개 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#step-progress-resume-20260922)에 기록한다.
 
 <a id="integrated-work-beta-20260921"></a>
 
@@ -3863,13 +3863,13 @@ P 집계/T 필터 일치, 0개·적용 제외·다량 작업, 조건 펼침/이�
 - 작업(J)은 입력 반영·모의 점검·사람의 명시적 확인·결과/재시도를 구분한다. Native 대화와 패널은 기존 대상·revision·권한·실행 경로를 공유하고 선택 이동/패널 닫기에서 대화·미저장 입력·결과를 보존한다.
 - Workspace는 같은 계층의 구성/입력/도구/스킬/안내를 편집하고, AI 수정은 미저장 안내에만 반영한다. 초안 저장·확인·전체 초안 게시를 구분하며 기존 진행 건은 시작 시 고정본을 유지한다.
 - 연결 화면은 접근 가능한 기존 Tool/Skill 참조와 원래 설정 진입만 제공한다. Valves/UserValves·주소·키를 복제하지 않는다. 도구 등록과 업무 실행 연결·개인 인증 검증은 별개다. 미지원 다중 대상·일정·공유 권한은 후속으로 남긴다.
-- 첫 베타의 완료 조건은 새 변경의 자동/Native 화면 검증, 사용자 자산·snapshot·이력 보존, 후속 PR과 정확한 원본의 묶음/적용/Restore 안내다. 병합·사내 적용은 별도 승인과 결과 확인을 필요로 한다. [이번 대조·검증 근거](../../../evals/scenarios.md#integrated-work-beta-20260921).
+- 첫 베타의 완료 조건은 새 변경의 자동/Native 화면 검증, 사용자 자산·snapshot·이력 보존, 후속 PR과 정확한 원본의 묶음/적용/Restore 안내다. 병합·사내 적용은 별도 승인과 결과 확인을 필요로 한다. [이번 대조·검증 근거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#integrated-work-beta-20260921).
 
 <a id="work-panel-chat-design-20260916"></a>
 
 ## 2026-09-16 업무 패널·대화 통합 상세 설계
 
-**09-16 당시 요청은 설계와 검토까지였다.** 사용자가 확인한 대화 목업의 방향을 이 절에 구체화했다. 이 절은 아래 09-15 패널의 표시 순서·기술 설정 노출·시작 진입·버튼 문구에 관한 후속 설계이며, 이전 구현·시험 증거는 보존한다. 후속 `구현배포도 진행하자` 승인으로 09-17에 아래 범위의 구현과 검토를 진행한다. 실제 구현·사내 적용 상태는 [STATUS](../../STATUS.md), 당시 [설계 검토](../../../evals/scenarios.md#work-panel-chat-review-20260916)와 이후 [구현 검사](../../../evals/scenarios.md#work-panel-chat-implementation-20260917)는 별도로 기록한다.
+**09-16 당시 요청은 설계와 검토까지였다.** 사용자가 확인한 대화 목업의 방향을 이 절에 구체화했다. 이 절은 아래 09-15 패널의 표시 순서·기술 설정 노출·시작 진입·버튼 문구에 관한 후속 설계이며, 이전 구현·시험 증거는 보존한다. 후속 `구현배포도 진행하자` 승인으로 09-17에 아래 범위의 구현과 검토를 진행한다. 실제 구현·사내 적용 상태는 [STATUS](../../STATUS.md), 당시 [설계 검토](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-review-20260916)와 이후 [구현 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)는 별도로 기록한다.
 
 ### 1. 목표와 화면의 책임
 
@@ -3995,7 +3995,7 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 
 ### 8. 2026-09-17 구현과 전달 계약
 
-프로그램 ees.10과 Agent Pack v0.2.11에서 위 설계를 같은 기존 업무 서비스·패널·Native 대화에 연결한다. 현재 제품 구현과 시험 범위는 [구현 평가 기록](../../../evals/scenarios.md#work-panel-chat-implementation-20260917)을 따른다.
+프로그램 ees.10과 Agent Pack v0.2.11에서 위 설계를 같은 기존 업무 서비스·패널·Native 대화에 연결한다. 현재 제품 구현과 시험 범위는 [구현 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-panel-chat-implementation-20260917)을 따른다.
 
 - P/T는 직속 하위 목록과 상태별 주요 행동을 표시하고, 부모의 가능한 점검은 실패한 J의 자동 재실행·사람 확인 완료와 분리한다. J는 저장된 결과·입력/초안·필요한 업무 안내를 보여주며 수행 내역은 펼쳐서 확인한다. 등록 도구·스킬 원문 등 설정은 기존 Workspace로 모은다.
 - 게시 절차의 선택 맥락은 공장·시스템·프로세스·노드·게시 버전으로 조회하며 진행 건을 만들거나 다른 건을 연결하지 않는다. 첫 저장/실행은 확정 범위와 요청 식별자를 받고, 같은 요청은 저장된 처리 결과로 복구한다. 같은 범위의 기존 건은 선택 후 이어가고, 완료된 기록만 있으면 명시적인 새 실행을 구분한다. 생성 뒤 업무 단계 실패는 생성된 건과 실패 결과를 남긴다.
@@ -4042,7 +4042,7 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 - 검사는 실제 서버가 만든 합성 진행 건으로 표시 결과/경계 조건을 확인하고, 기존 부모 실행·사람 확인·미연결·입력 변경/이력 시험과 배포 JS 조립/구문·문서 점검을 수행한다. 새 표시 검사는 문구만 복제하지 않고 입력 미충족/선행 대기/실패·재시도/완료 읽기 전용을 다룬다. 브라우저·Windows·사내 GLM 5.3은 실행한 범위만 기록한다.
 - 전체 목표의 후속 범위는 실제 업무 절차 확정 → 승인된 도구 연결과 잡의 실제 결과 검증 → 태스크/프로세스의 자동 수행 범위 확장이다. 기존 메인 채팅 조회/액션 경로를 계속 사용한다. 공동 작업·개인 대화 분리와 명시적인 프롬프트/지식기반 연결은 각각 현재 미구현 계약을 먼저 정한다.
 
-설계 검토 결과와 구현·시험 결과는 [기존 평가 기록](../../../evals/scenarios.md#workspace-native-design-20260915)에 이어서 남기며, 기록만으로 실제 사내 반영을 뜻하지 않는다.
+설계 검토 결과와 구현·시험 결과는 [기존 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workspace-native-design-20260915)에 이어서 남기며, 기록만으로 실제 사내 반영을 뜻하지 않는다.
 
 <a id="workspace-native-design-20260915"></a>
 
@@ -4054,7 +4054,7 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 - 현재 여러 프로세스와 연결 자산은 하나의 절차 초안으로 저장·검증·게시한다. 이 의미를 유지하며 처음부터 프로세스별 독립 자산·저장 단위로 바꾸지 않는다. 기존 업무 구조·도구 연결·스킬/지침·공장 조건의 편집 기능과 필드, 미저장 변경·검증 상태를 유지한다.
 - 외형 변경은 업무 절차 영역에 한정하고 Native 탭의 배치·복원·접근 권한과 개인 설정을 보존한다. 기존 사용자 자산과 사내 UI에 반영한 GLM 5.3 연결을 재등록하거나 덮어쓰지 않는다. 모델 기준은 [versions](../../../versions.md#사내-모델-운용-기준)를 따른다.
 - 사이드바 제목은 `업무 · 현재 진행`에서 `업무`로 줄인다. 각 진행 건·노드의 실제 상태와 실행 이력은 유지한다. 당시 Workspace 외형 변경에서 제외한 P/T/J 패널은 후속 사용자 지시에 따라 위 [목표 기반 설계](#work-panel-goal-design-20260915)로 검토 후 진행한다.
-- 확인 조건은 실제 조립 JS의 구문/포함, 기존 공개 action·폼 필드 보존, 다른 Workspace 탭과의 전환 및 미저장 초안 유지, 밝은/어두운 화면과 축소 창에서의 가독성이다. 브라우저·사내 확인을 수행하지 못하면 소스 검사와 구분해 기록한다. [검증 기록](../../../evals/scenarios.md#workspace-native-design-20260915).
+- 확인 조건은 실제 조립 JS의 구문/포함, 기존 공개 action·폼 필드 보존, 다른 Workspace 탭과의 전환 및 미저장 초안 유지, 밝은/어두운 화면과 축소 창에서의 가독성이다. 브라우저·사내 확인을 수행하지 못하면 소스 검사와 구분해 기록한다. [검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workspace-native-design-20260915).
 
 ## 2026-09-14 사이드바 후속 목업 승인
 
@@ -4066,11 +4066,11 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 - 기존 번들 Inter/Noto Sans KR를 채팅·사이드바·업무 패널·Workspace에서 일관되게 사용한다. 글꼴 이름뿐 아니라 메뉴의 크기·굵기·색상도 맞추며 코드·수식의 전용 글꼴은 유지한다. 사외 소스 대조만으로 사내 실효 폰트 로딩을 확정하지 않는다.
 - 이번 프로그램 후보는 `0.11.3+ees.8` / `/_ees8/`이다. Agent Pack v0.2.9는 새 프로그램에서 기존 전문 Tool의 정확한 버전 호환성을 유지한다. 업무 API·권한·저장 구조·실제 대화는 유지하며 공동 작업 기능을 추가하는 변경이 아니다.
 
-이 절의 최신 UI 기준이 아래 ees.7 당시 표현보다 우선한다. 목업의 예시 대화·ChatGPT 아이콘 런타임은 제품에 삽입하지 않는다. 구현·검사·사내 반영은 [현재 상태](../../STATUS.md)와 [검증 기록](../../../evals/scenarios.md#sidebar-refinement-20260914)에서 구분한다.
+이 절의 최신 UI 기준이 아래 ees.7 당시 표현보다 우선한다. 목업의 예시 대화·ChatGPT 아이콘 런타임은 제품에 삽입하지 않는다. 구현·검사·사내 반영은 [현재 상태](../../STATUS.md)와 [검증 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#sidebar-refinement-20260914)에서 구분한다.
 
 ## 2026-09-14 요구사항 정정
 
-최초 지시의 ‘EES Work 시연 버튼으로 별도 화면 열기’와 ‘가운데 AI 응답까지 모의 처리’는 사용자의 의도와 달랐다. 이 지시에 따라 ees.5에 별도 시연 창을 구현했고 사용자가 사내 화면에서 차이를 확인했다. 당시 구현·검사 기록은 [기존 평가 기록](../../../evals/scenarios.md#ees-work-demo-integration-20260914)에 보존한다. 해당 구현의 검사 통과는 아래 통합 요구 충족을 의미하지 않는다.
+최초 지시의 ‘EES Work 시연 버튼으로 별도 화면 열기’와 ‘가운데 AI 응답까지 모의 처리’는 사용자의 의도와 달랐다. 이 지시에 따라 ees.5에 별도 시연 창을 구현했고 사용자가 사내 화면에서 차이를 확인했다. 당시 구현·검사 기록은 [기존 평가 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-work-demo-integration-20260914)에 보존한다. 해당 구현의 검사 통과는 아래 통합 요구 충족을 의미하지 않는다.
 
 현재 승인된 목표는 **기존 Open WebUI의 사이드바·실제 AI 대화창·오른쪽 업무 패널·워크스페이스를 활용해 목업의 업무 구조를 구현하는 것**이다. 별도 데모 앱이나 모의 채팅으로 대체하지 않는다. 원본 HTML은 화면 구성과 업무 예시의 참고자료이고, 실행 구조가 충돌하면 이 정정된 지시와 후속 사용자 합의를 따른다. 구현·검증·문서·커밋·push·PR 생성 또는 갱신까지 수행하고, 실제 사내 반영 여부는 [STATUS](../../STATUS.md)에서 구분한다.
 
@@ -4127,11 +4127,11 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 - 사용자 목표에 맞는 프로세스와 접근 가능한 기존 진행 건을 찾고, 공장·시스템·대상 범위 중 빠진 값만 확인한다. 여러 후보가 있으면 선택 이유와 차이를 짧게 설명하고 필요한 구분을 묻는다. 임의의 최신 진행 건이나 예시 현장을 실제 대상으로 확정하지 않는다.
 - 단계·선행 조건·필수 입력·연결된 도구와 스킬의 유효한 지침을 읽어 수행 순서, 자동으로 가능한 일, 사람 확인과 미연결로 남는 일을 짧은 계획으로 제시한다. 실제 사내 절차가 정해지지 않은 부분을 새로 만들어 확정하지 않는다.
 - 대상이 정해지면 알맞은 진행 건을 이어가거나 새로 만들고, 기존 UI와 동일한 업무 액션·권한·revision·결과 저장 경로로 선택·입력·실행을 수행한다. 사람 확인이 필요한 단계와 미연결 도구에서 멈추고 필요한 다음 행동을 설명한다. 포괄적인 자동화 요청을 사람의 실제 확인·완료 응답으로 간주하지 않는다.
-- 현재 [업무 Tool](../../../agent-pack/skills/ees-work-demo/scripts/workflow_tool.py)의 `ees_workflow_view(include_navigation=true)`와 `ees_workflow_action`에 목록 탐색·생성·선택·입력·실행 기반이 있다. `process_id`로 게시 절차의 단계·참조 도구/스킬을 읽고 `case_id`로 기존 실행의 고정본을 읽도록 보강했다. 탐색·상세 조회는 선택 연결·진행 건 생성·쓰기 없이 수행하며 스킬 본문은 현재 접근 권한을 확인한다. 별도 모델·에이전트·계획 서버를 추가하지 않는다. 현행은 일반 저장 대화 하나에 본인 진행 건 하나를 연결하고 DB/AP 실행은 모의 어댑터이며, 이 경계를 공동 작업·실제 운영 연결 완료로 확대하지 않는다.
+- 현재 [업무 Tool](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/workflow_tool.py)의 `ees_workflow_view(include_navigation=true)`와 `ees_workflow_action`에 목록 탐색·생성·선택·입력·실행 기반이 있다. `process_id`로 게시 절차의 단계·참조 도구/스킬을 읽고 `case_id`로 기존 실행의 고정본을 읽도록 보강했다. 탐색·상세 조회는 선택 연결·진행 건 생성·쓰기 없이 수행하며 스킬 본문은 현재 접근 권한을 확인한다. 별도 모델·에이전트·계획 서버를 추가하지 않는다. 현행은 일반 저장 대화 하나에 본인 진행 건 하나를 연결하고 DB/AP 실행은 모의 어댑터이며, 이 경계를 공동 작업·실제 운영 연결 완료로 확대하지 않는다.
 
-구현의 로컬 검수는 읽기 무변경·절차 범위/고정본·권한·실행 보호·구서버 안내로 확인했다. 사내 후속 검수는 **사이드바 미선택 상태의 자연어 요청 → 후보 탐색·필수값 확인 → 짧은 계획 → 진행 건 연결 → 같은 상태의 실행 결과와 화면 반영** 한 흐름으로 정한다. 기존 Tool·합성 시험 통과와 사내 GLM의 자연어 호출 성공은 구분하며, 실제 모델의 이 흐름은 아직 미확인이다. [현재 코드 검토·리팩토링과의 경계](../../../evals/scenarios.md#work-ui-refactor-20260915).
+구현의 로컬 검수는 읽기 무변경·절차 범위/고정본·권한·실행 보호·구서버 안내로 확인했다. 사내 후속 검수는 **사이드바 미선택 상태의 자연어 요청 → 후보 탐색·필수값 확인 → 짧은 계획 → 진행 건 연결 → 같은 상태의 실행 결과와 화면 반영** 한 흐름으로 정한다. 기존 Tool·합성 시험 통과와 사내 GLM의 자연어 호출 성공은 구분하며, 실제 모델의 이 흐름은 아직 미확인이다. [현재 코드 검토·리팩토링과의 경계](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-ui-refactor-20260915).
 
-**AI 개발·현장 자산 보존 요구(2026-09-15):** 사용자는 모든 개발을 AI가 맡으며 이 환경에서 알 수 없는 사내 UI 작성 Skill·Tool도 훼손 없이 계속 사용할 수 있어야 한다고 명시했다. 기능별 지침·실행 코드 묶음, 기존 WebUI·래퍼·업무 저장소, 버튼/AI의 공통 서버 액션을 유지하는 방향을 권한다. 당시 필요성 검토를 구체화한 후속 원본은 아래 [제한적 리팩토링 설계](#refactoring-design)이며, 패널 크기/배치 공통화는 최종 범위에서 제외했다. 현재 단계는 설계·검토이고 코드 구현·배포와 구분한다. 사용자 자산은 WebUI를 관리 원본으로 두고 지정 공통 자산의 관리 필드만 Git 배포 대상으로 삼는다. 프로그램/자산 갱신·데이터 이관의 보존 기준과 지원 필드의 동시 편집 한계는 [검토 기록](../../../evals/scenarios.md#ai-runtime-preservation-20260915)을 따른다.
+**AI 개발·현장 자산 보존 요구(2026-09-15):** 사용자는 모든 개발을 AI가 맡으며 이 환경에서 알 수 없는 사내 UI 작성 Skill·Tool도 훼손 없이 계속 사용할 수 있어야 한다고 명시했다. 기능별 지침·실행 코드 묶음, 기존 WebUI·래퍼·업무 저장소, 버튼/AI의 공통 서버 액션을 유지하는 방향을 권한다. 당시 필요성 검토를 구체화한 후속 원본은 아래 [제한적 리팩토링 설계](#refactoring-design)이며, 패널 크기/배치 공통화는 최종 범위에서 제외했다. 현재 단계는 설계·검토이고 코드 구현·배포와 구분한다. 사용자 자산은 WebUI를 관리 원본으로 두고 지정 공통 자산의 관리 필드만 Git 배포 대상으로 삼는다. 프로그램/자산 갱신·데이터 이관의 보존 기준과 지원 필드의 동시 편집 한계는 [검토 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ai-runtime-preservation-20260915)을 따른다.
 
 **현황 표시의 단계적 범위 제안**
 
@@ -4145,13 +4145,13 @@ P/T의 `계속 진행`은 미완료·적용 대상 잡 중 현재 연결·입력
 
 첫 단위의 수락 기준은 A가 만든 지정 공유 건을 B가 이어서 처리하고 같은 결과·변경자를 확인하는 것, 각자의 대화·초안·선택 유지, 동시 변경의 덮어쓰기·중복 실행 방지, 권한 없는 계정의 접근 차단, 재접속 후 결과·이력 유지이다. 실제 자동 점검은 승인된 API가 연결된 범위만 판단하며 사람 확인 업무로 먼저 공동 사용을 검증할 수 있다. 공개할 기능의 계정·자산 권한·전송 보호·가동 조건은 [공용 파일럿 기준](../../../evals/scenarios.md#validation-timing)에 맞춰 확인한다. 전용 서버·새 DB 제품·공통 대시보드 프레임워크를 먼저 도입하지 않고 기존 WebUI·래퍼·업무 저장소의 재사용 가능 범위부터 구체화한다.
 
-위 우선순위는 현황판 시점에 대한 제안이며, 공동 작업 구현·일정 기능·팀 파일럿 성공은 아직 미완료다. [현재 근거와 검수 범위](../../../evals/scenarios.md#shared-pilot-priority-20260915).
+위 우선순위는 현황판 시점에 대한 제안이며, 공동 작업 구현·일정 기능·팀 파일럿 성공은 아직 미완료다. [현재 근거와 검수 범위](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#shared-pilot-priority-20260915).
 
 <a id="refactoring-design"></a>
 
 ## 제한적 리팩토링 구현 설계 (2026-09-15)
 
-목적은 AI가 한 기능의 변경 범위와 호환 조건을 파악하기 쉽게 만들고, 사내에서 작성한 자산을 보존하면서 공동 작업 기반을 추가할 준비를 하는 것이다. 현재 WebUI·Python 빌더·래퍼·업무 저장소를 유지한다. 이 절은 구현 기준 설계이며, R0의 후속 구현은 [조건부 자산 적용 기록](../../../evals/scenarios.md#conditional-assets-20260915)에 연결한다. R1 서버/정책 분리는 [구현·호환 검증](../../../evals/scenarios.md#workflow-refactor-20260915)에 연결하며, R2 화면 분리 구현과 R3 배포 호환 검증은 [후속 기록](../../../evals/scenarios.md#work-ui-refactor-20260915)에 연결한다. 원격 Windows/브라우저 통과와 사내 적용 여부는 해당 기록과 STATUS를 따르며 구현만으로 완료 처리하지 않는다. 설계 검토 결과와 실제 구현/시험 여부는 [설계 검토 기록](../../../evals/scenarios.md#refactoring-design-review-20260915)에서 구분한다.
+목적은 AI가 한 기능의 변경 범위와 호환 조건을 파악하기 쉽게 만들고, 사내에서 작성한 자산을 보존하면서 공동 작업 기반을 추가할 준비를 하는 것이다. 현재 WebUI·Python 빌더·래퍼·업무 저장소를 유지한다. 이 절은 구현 기준 설계이며, R0의 후속 구현은 [조건부 자산 적용 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#conditional-assets-20260915)에 연결한다. R1 서버/정책 분리는 [구현·호환 검증](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-refactor-20260915)에 연결하며, R2 화면 분리 구현과 R3 배포 호환 검증은 [후속 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#work-ui-refactor-20260915)에 연결한다. 원격 Windows/브라우저 통과와 사내 적용 여부는 해당 기록과 STATUS를 따르며 구현만으로 완료 처리하지 않는다. 설계 검토 결과와 실제 구현/시험 여부는 [설계 검토 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#refactoring-design-review-20260915)에서 구분한다.
 
 ### 범위와 작업 단위
 
@@ -4274,7 +4274,7 @@ controller → designer는 `acceptServer(result)`, `readDraft()`의 `{definition
 - 최신 main·관련 열린 PR·로컬 변경과 AGENTS.md·docs/STATUS.md를 확인한다. 기존 변경·승인·과거 증거를 보존한다.
 - 기존 로그인·모델 선택·실제 대화·스트리밍·첨부·대화 이력·문서 조회와 오른쪽 업무 패널을 유지한다. 별도 대화 입력창이나 가짜 AI 응답을 만들지 않는다.
 - 기존 프로그램·래퍼·Agent Pack 배포 경로와 Open WebUI Native Tool 호출을 사용한다. 별도 서비스·범용 오케스트레이터·의존성 전체 재설치를 추가하지 않는다.
-- [기능 폴더](../../../agent-pack/skills/ees-work-demo/)의 업무 상태·액션과 기존 UI를 연결한다. 참고 HTML을 저장하거나 단독 화면으로 띄우는 것만으로 통합 완료라고 보고하지 않는다.
+- [기능 폴더](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final/agent-pack/skills/ees-work-demo)의 업무 상태·액션과 기존 UI를 연결한다. 참고 HTML을 저장하거나 단독 화면으로 띄우는 것만으로 통합 완료라고 보고하지 않는다.
 
 ## 2. 업무 탐색과 실제 대화
 
@@ -4336,7 +4336,7 @@ controller → designer는 `acceptServer(result)`, `readDraft()`의 `{definition
 
 - 최초 HTML 원본은 87,747 bytes, SHA-256 `802a8943870e568e58f17976f2c478470b47a6a12b30b9caec486cf008687f67`이다. 당시 자료 식별값이며 현재 프로그램과 같은 바이트라고 주장하지 않는다.
 - 원본의 ChatGPT Lucide 초기화·독립 앱·모의 대화는 참고 구현이다. 실제 포털에서는 기존 인증·Native 채팅·도구·패널을 사용한다.
-- 원본 등록 당시 구문·모의 DOM 검사와 ees.5 브라우저 시연 검사는 과거 [참고 원본 기록](../../../evals/scenarios.md#ees-work-mockup-reference-20260914)·[배포 기록](../../../evals/scenarios.md#ees-work-demo-integration-20260914)에 보존한다. 현재 적용 방법은 [Native 가이드](../../03-openwebui-native-agent.md#ees-work-demo), 상태는 [STATUS](../../STATUS.md)가 원본이다.
+- 원본 등록 당시 구문·모의 DOM 검사와 ees.5 브라우저 시연 검사는 과거 [참고 원본 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-work-mockup-reference-20260914)·[배포 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#ees-work-demo-integration-20260914)에 보존한다. 현재 적용 방법은 [Native 가이드](../../03-openwebui-native-agent.md#ees-work-demo), 상태는 [STATUS](../../STATUS.md)가 원본이다.
 
 
 <a id="figma-followup-20261005"></a>

@@ -67,7 +67,7 @@ jobs:
       - name: Verify the ZIP with the same file and digest checks as the operator
         shell: python
         run: |
-          import io, os, sys, tempfile, zipfile
+          import io, os, subprocess, sys, tempfile, zipfile
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd() / "scripts"))
           import ees_workflow_archive as archive
@@ -82,6 +82,12 @@ jobs:
           with tempfile.TemporaryDirectory() as stage:
               digest = archive.unpack(outer, Path(stage), sha)
               archive.verify(Path(stage), sha, digest)
+              # Import the packaged server with its own dependencies before publishing.
+              # Do not start a server, open a database or contact a company service.
+              subprocess.run([
+                  sys.executable, "-I", "-B", "-S", "-c",
+                  "import sys; sys.path[:0] = ['app', 'lib']; from ees.app import create_app",
+              ], cwd=stage, timeout=45, check=True)
       - name: Check the non-interactive update script with a simulated Windows operator
         run: python -B -m unittest discover -s tests -p test_ees_deploy_script.py
       - name: Record fingerprints of freshly built components
