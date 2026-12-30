@@ -2463,22 +2463,26 @@ Resume은 정상 작업 잠금과 서버 종료·포트 검사를 유지합니�
 
 <a id="ci-scopes"></a>
 
-GitHub Actions의 [EES delivery](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-delivery.yml)에서 **Run workflow**를 눌러 실행합니다. PR을 만들거나 갱신할 때, main에 병합할 때, 이전 배포 요청 파일을 수정할 때도 자동으로 시작하지 않습니다.
+GitHub Actions의 두 워크플로는 **Run workflow**를 눌러 직접 실행합니다. PR을 만들거나 갱신할 때, main에 병합할 때, 이전 배포 요청 파일을 수정할 때도 자동으로 시작하지 않습니다.
+
+**기존 71번 Windows 앱만 배포할 때**는 [EES Workflow 71 ZIP](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-workflow-zip.yml)에서 `main`을 선택합니다. 추가 입력 없이 `ees-workflow-<SHA>` 하나를 만듭니다. 전체 CI는 실행하지 않습니다.
+
+**검사 범위를 고르거나 기존 프로그램까지 배포할 때**는 [EES delivery](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-delivery.yml)를 사용합니다.
 
 | 목적 | 브랜치 | 선택할 범위 |
 |---|---|---|
 | 빌드 없이 빠르게 확인 | 작업 브랜치 | `quick`으로 시험 ID, 문서, Python·Node 소스를 검사합니다. |
 | 특정 환경이나 기능만 확인 | 작업 브랜치 | `browser`, `linux`, `windows` 중 하나를 고릅니다. 필요한 경우 `suites`에 묶음 이름을 입력합니다. |
 | 병합 전에 전체 확인 | 작업 브랜치 | `full`을 고르고 `suites`를 비웁니다. |
-| 사내 배포본 생성 | main | 기본값인 `full`, 빈 `suites`, 프로그램 ZIP 포함을 유지합니다. |
+| 전체 검사와 두 배포본 생성 | main | 기본값인 `full`, 빈 `suites`, 프로그램 ZIP 포함을 유지합니다. |
 
 이미 같은 main 커밋에 유효한 배포 ZIP이 있으면 다시 빌드할 필요가 없습니다. 사내 PowerShell은 기존 배포본을 적용하며 GitHub 검사를 시작하지 않습니다.
 
-- **전달 조건**은 현재 main과 실행 SHA 일치, 전체 검사 성공, 해당 실행의 `ees-program-<SHA>` 업로드 성공입니다. 성공한 실행의 **Summary → EES Workflow 사내 배포**에서 고정된 블록을 가져옵니다. 브랜치 실행과 Agent Pack 전용 실행에는 이 블록이 없습니다. 실행 중이거나 결과가 아직 없다면 사내에 적용 명령을 먼저 전달하지 않습니다.
-- **71번**은 [기존 주소용 일반 적용](../standalone/README.md#windows-workflow)의 `-LatestVerified` 블록을 사용합니다. 전달 전에는 해당 main 전체 실행의 `ees-program-<SHA>`와 `ees-workflow-<SHA>`를 모두 확인합니다. 전달 뒤 main에 다른 코드가 추가돼도 운영자는 같은 블록을 쓸 수 있습니다. 실제 적용 버전은 `commit`으로 확인합니다. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
+- **기존 Native 전달 조건**은 현재 main과 실행 SHA 일치, 전체 검사 성공, 해당 실행의 `ees-program-<SHA>` 업로드 성공입니다. 성공한 실행의 **Summary → EES Workflow 사내 배포**에서 고정된 블록을 가져옵니다. 브랜치 실행과 Agent Pack 전용 실행에는 이 블록이 없습니다. 실행 중이거나 결과가 아직 없다면 사내에 적용 명령을 먼저 전달하지 않습니다.
+- **71번**은 성공한 main 실행의 SHA와 `ees-workflow-<SHA>`를 대조합니다. 전체 실행을 쓴다면 같은 실행의 `ees-program-<SHA>`도 확인합니다. [기존 주소용 배포 명령](../standalone/README.md#windows-workflow)은 전용 ZIP으로 전환할 때만 관리 도구를 한 번 갱신합니다. 이후에는 같은 `deploy.ps1`을 사용하며 실제 적용 버전은 `commit`으로 확인합니다. 기존 Native용 고정 SHA 명령은 main이 바뀌면 새로 준비합니다.
 - **수동 요청이 403으로 거절되면** 같은 요청을 반복하거나 서버의 토큰 권한을 늘리지 않습니다. 개발 담당자가 대상 SHA의 실행 여부와 권한을 확인합니다. 해당 검사 시작 요청만 실패했다면 서비스 교체는 시작하지 않았습니다.
 - 원본 Native와 EES 프런트엔드는 별도 환경에서 동시에 빌드합니다. 두 작업이 성공한 뒤 통합 검사를 진행합니다. 긴 시험 묶음은 서로 독립적인 모듈을 두 그룹으로 나눠 실행하고 한쪽이라도 실패하면 ZIP을 만들지 않습니다.
-- 기존 배포 도구는 main에서 성공한 실행의 두 ZIP을 함께 사용합니다. main에서 부분 범위를 고르거나 프로그램 ZIP 포함을 해제하면 계획 단계에서 중단합니다.
+- `EES delivery`는 main에서 부분 범위를 고르거나 프로그램 ZIP 포함을 해제하면 계획 단계에서 중단합니다.
 - 브랜치의 부분 실행은 그 브랜치의 최신 커밋을 검사하며 main과 합친 결과가 아닙니다. ZIP을 만들지 않고 배포 근거도 아닙니다.
 - 빠른 검사에서는 프로그램이 필요한 시험이 건너뛰어집니다. 그 시험은 전체 검사에서 필수입니다.
 - 범위별 작업과 묶음 이름은 `tests/ees_delivery_suite.py`의 `plan()`이 정합니다. `python tests/ees_delivery_suite.py --plan browser --suites native-compose`로 어떤 작업이 도는지 미리 볼 수 있습니다.

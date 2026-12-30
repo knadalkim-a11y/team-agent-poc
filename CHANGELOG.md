@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 Windows 앱 단독 배포
+
+[71번 ZIP](standalone/README.md#windows-workflow)을 수동으로 만들 수 있다. 전체 검사는 별도 선택으로 유지한다. 사내 PC에서는 처음 한 번만 관리 도구를 갱신하고 기존 명령으로 최신 71번 앱을 적용한다.
+
 ## 2026-12-30 · POST에서 파일 첨부와 시험 전송
 
 [HTTP 도구 등록](standalone/README.md#api에-원본-파일-보내기)에서 주소와 토큰을 유지한 채 파일을 첨부하고 실제 조회용 POST를 시험할 수 있다. 요청 설정에서만 파일 항목 이름과 선택적 JSON을 지정한다. 시험 파일은 절차에 전달하지 않으며 기존에 저장한 도구의 실행 방식을 보존한다. [검사 기록](evals/standalone-http109-20261229.md#inline-post-files)

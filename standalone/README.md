@@ -13,21 +13,31 @@
 
 <a id="windows-workflow"></a>
 
-## 사내 Windows에서 검증한 버전 배포
+## 사내 Windows에 71번 앱 배포
 
-**이미 71번을 쓰고 있다면 같은 명령으로 업데이트합니다.** 기존 주소, 계정과 업무 데이터를 그대로 씁니다. 설치 디렉터리는 `workflow71`, 관리 명령 결과는 `edition=71`로 유지됩니다. 실제 버전은 `commit`으로 확인하세요. 설치나 계정 발급을 다시 할 필요가 없습니다. 배포 전에 작성 중인 내용을 저장하세요.
+**이미 71번을 쓰고 있다면 재설치 없이 갱신합니다.** 기존 주소, 계정과 업무 데이터를 그대로 씁니다. 설치 디렉터리는 `workflow71`, 관리 명령 결과는 `edition=71`로 유지됩니다. 실제 버전은 `commit`으로 확인하세요. 설치나 계정 발급을 다시 할 필요가 없습니다. 배포 전에 작성 중인 내용을 저장하세요.
 
 처음 Open WebUI에서 전환하는 경우에만 별도 계정을 만듭니다. 전환 중 잠시 연결이 끊기므로 먼저 진행 중인 작업과 저장하지 않은 내용을 확인하세요.
 
 ### 기존 71번 앱을 한 번에 갱신
 
-작업을 저장한 뒤 기존 운영 계정으로 [deploy.ps1](../deploy.ps1)을 실행하세요. 설치를 마친 PC에서는 기존 사내 주소와 계정을 그대로 사용합니다. 앱이 응답하지 않아도 별도 상태 조회나 수동 종료를 먼저 할 필요가 없습니다.
+개발 담당자가 [EES Workflow 71 ZIP](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-workflow-zip.yml)에서 main의 Windows 앱을 준비하면, 작업을 저장한 뒤 기존 Windows 운영 계정으로 실행하세요. 사내 PC에 Node.js를 설치하거나 ZIP을 직접 내려받을 필요가 없습니다.
+
+**아래 블록은 다음 배포에도 그대로 사용할 수 있습니다.** 이전 관리 도구는 전체 검사를 거친 배포본만 찾습니다. 처음에만 `Update`로 도구를 갱신하고 이후에는 [deploy.ps1](../deploy.ps1)만 실행합니다.
 
 ```powershell
-& "$env:USERPROFILE\team-agent-poc\deploy.ps1"
+& {
+    $repo = Join-Path $env:USERPROFILE 'team-agent-poc'
+    if (-not (Test-Path (Join-Path $repo '.github\workflows\ees-workflow-zip.yml'))) {
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\scripts\manage-ees.ps1" -Action Update
+        if ($LASTEXITCODE -ne 0) { throw 'EES update failed.' }
+    }
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\deploy.ps1"
+    if ($LASTEXITCODE -ne 0) { throw 'EES deployment failed.' }
+}
 ```
 
-아직 이 파일이 없는 이전 버전에서는 아래 실행 요약의 일반 적용 블록을 사용합니다. 파일을 별도로 받았다면 다운로드 폴더에 두고 그 위치에서 `.\deploy.ps1`을 실행하세요. 관리 도구가 검증된 판으로 갱신되면서 저장소에도 같은 파일이 생깁니다.
+`-ExecutionPolicy Bypass`는 해당 PowerShell 프로세스에만 적용됩니다.
 
 - 이 명령은 기존 주소용 `Upgrade -Workflow -LatestVerified`를 한 번 호출합니다. 응답이 늦거나 연결이 끊기면 2초, 4초, 8초 순으로 확인합니다. 정상 응답하는 같은 버전은 그대로 둡니다.
 - 계속 응답이 없으면 설치 기록, 프로세스의 실행 파일·시작 시각, 접속 주소, 수신 포트 소유자를 대조합니다. 기존 서버가 정상 종료 신호를 받으면 계정·업무 자료의 백업을 검증하고 기동합니다. 같은 판도 복구하며 직전 복원 지점은 유지합니다.
@@ -38,8 +48,8 @@
 
 이미 첫 전환이 `stage=native_stop`에서 멈췄고 접속이 안 되면 아래 일반 적용을 반복하지 말고 [첫 전환 복구](#native-stop)를 확인하세요.
 
-1. 기존 프로그램을 관리하는 Windows 계정으로 [EES delivery](https://github.com/knadalkim-a11y/team-agent-poc/actions/workflows/ees-delivery.yml)의 성공한 전체 실행 요약에서 **71번 Windows 독립 앱을 기존 사내 주소에 적용** 블록을 실행합니다. `-LatestVerified`가 있는 블록은 이후에도 그대로 사용합니다. 예전 `EES main SHA mismatch.` 블록은 폐기하세요. 직접 커밋을 바꾸거나 서버를 미리 끌 필요가 없습니다.
-2. 관리 작업이 진행 중이거나 설치가 미완료이면 중단합니다. 구형 관리 도구만 최초 한 번 `Update`를 거칩니다. 이후 `Upgrade -Workflow -LatestVerified`가 main 이력에서 전체 검사를 통과한 가장 최근 버전을 찾아 같은 실행의 두 배포물과 대조합니다. Windows용 파일의 크기·해시·내부 목록을 검증하고 등록된 Python 3.11 x64와 기존 인증 설정을 사용합니다.
+1. 기존 프로그램을 관리하는 Windows 계정으로 [위의 PowerShell 블록](#기존-71번-앱을-한-번에-갱신)을 실행합니다. 예전 `EES main SHA mismatch.` 블록은 폐기하세요. 직접 커밋을 바꾸거나 서버를 미리 끌 필요가 없습니다.
+2. 관리 작업이 진행 중이거나 설치가 미완료이면 중단합니다. `Upgrade -Workflow -LatestVerified`가 main 이력에서 최근 배포본을 선택합니다. Windows용 파일의 크기·해시·내부 목록을 검증하고 등록된 Python 3.11 x64와 기존 인증 설정을 사용합니다.
 3. 기존 프로그램이 실행 중인 상태로 진행하세요. 특정 IPv4로 등록한 PC에서는 기존 주소를 자동으로 사용합니다. `0.0.0.0`으로 등록한 PC에서는 동료들이 쓰던 **PC의 사설 IPv4**를 첫 전환 때 입력합니다. 주소창의 `http://<IP>:<포트>/`도 입력할 수 있습니다. 포트는 등록값과 같아야 합니다. 주소는 관리 PC에서만 입력하세요.
 4. 처음이면 관리자 이메일과 이 앱에서만 쓸 새 비밀번호를 입력합니다. 길이나 문자 조합을 제한하지 않습니다. 빈 값과 공백만으로 된 값은 사용할 수 없습니다. 두 번 입력한 값이 다르면 그 자리에서 다시 입력합니다. 71번은 관리 폴더의 `workflow71/data`에 빈 업무 공간을 만듭니다. 기존 관리 명령으로 8071에서 쓰던 71번이 있으면 그 계정과 자료를 유지합니다. 실습판, 기존 Open WebUI의 계정·업무 DB·대화·파일·키를 자동으로 옮기지 않습니다. [자료 이관 범위](#migration)를 확인하세요.
 5. 검사가 끝난 뒤 등록된 기존 프로세스만 정상 종료하고 원래 자료와 설정을 백업·검증합니다. 71번이 기존 주소에서 정상 응답하고 판과 프로세스가 일치해야 성공입니다. 마지막 줄의 `result=ok edition=71`, 커밋 앞 12자리, `running=true address=existing`을 확인합니다.
@@ -53,11 +63,13 @@
 
 ### 다음 배포에도 같은 명령 사용
 
-일반 적용 블록을 한 번 실행하세요. `commit`은 실행 중인 프로그램, `main`은 이번에 가져온 개발 버전입니다. 새 코드가 아직 배포되지 않았다면 서로 달라도 정상입니다. 적용하려던 수정이 들어갔는지는 `commit`으로 확인하세요. `changed=false`는 같은 프로그램이 이미 정상 실행 중이었다는 뜻입니다. 관리 도구가 저장한 배포 파일 해시까지 같으면 다운로드를 생략하고 설치 파일 및 프로세스를 다시 검사합니다.
+`-LatestVerified`는 같은 저장소의 main에 게시한 71번 전용 실행과 전체 실행 중 성공한 배포본을 찾습니다. 실행 시각보다 main의 병합 순서를 우선합니다. 전용 실행은 앱 ZIP 하나를, 전체 실행은 같은 실행의 앱과 프로그램 ZIP을 모두 확인합니다. 전용 실행의 성공은 전체 CI 통과를 의미하지 않습니다.
+
+`commit`은 실행 중인 프로그램, `main`은 이번에 가져온 개발 버전입니다. 새 코드가 아직 배포되지 않았다면 서로 달라도 정상입니다. 적용하려던 수정이 들어갔는지는 `commit`으로 확인하세요. `changed=false`는 같은 프로그램이 이미 정상 실행 중이었다는 뜻입니다. 관리 도구가 저장한 배포 파일 해시까지 같으면 다운로드를 생략하고 설치 파일 및 프로세스를 다시 검사합니다.
 
 - 새 배포본이 준비되면 관리 도구도 검증된 버전까지만 앞으로 이동합니다. 이미 그보다 앞선 작업 폴더는 되돌리지 않습니다. 로컬 수정이나 갈라진 이력, 검증되지 않은 운영 코드 차이가 있으면 기존 서비스를 보호합니다.
-- `workflow_release_unavailable` 또는 `workflow_release_incomplete`는 사용할 전체 실행이나 일치하는 두 파일을 확인할 수 없을 때 표시됩니다. `workflow_downgrade_blocked`는 더 오래된 버전이 선택될 때, `workflow_operator_unverified`는 앞선 작업 폴더의 관리 도구가 검증본과 다를 때 표시됩니다. 개발 담당자가 배포 준비를 확인합니다. 사내 PC에서 검사를 요청하거나 Git을 강제로 되돌리지 마세요.
-- 정확한 커밋을 고정한 기존 `-Commit`은 여전히 로컬 main과 origin/main까지 일치해야 합니다. `-LatestVerified`와 함께 사용할 수 없습니다. 강제 종료가 필요한 첫 주소 전환 복구는 계속 별도 절차입니다.
+- `workflow_release_unavailable` 또는 `workflow_release_incomplete`는 성공한 실행을 찾지 못했거나 그 실행에 필요한 파일이 누락되거나 만료됐을 때 표시됩니다. `workflow_downgrade_blocked`는 더 오래된 버전이 선택될 때, `workflow_operator_unverified`는 앞선 작업 폴더의 관리 도구가 검증본과 다를 때 표시됩니다. 개발 담당자가 배포 준비를 확인합니다. 사내 PC에서 검사를 요청하거나 Git을 강제로 되돌리지 마세요.
+- 정확한 커밋을 고정한 기존 `-Commit`은 전체 실행용이며 로컬 main과 origin/main까지 일치해야 합니다. `-LatestVerified`와 함께 사용할 수 없습니다. 강제 종료가 필요한 첫 주소 전환 복구는 계속 별도 절차입니다.
 
 ### 사내망 범위 확인
 

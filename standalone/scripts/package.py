@@ -83,16 +83,15 @@ class PackageError(Exception):
     pass
 
 
-def build_web(project: Path, dist: Path) -> None:
+def build_web(project: Path, dist: Path, *, build_only: bool = False) -> None:
     npm = shutil.which("npm")
     if not npm:
         raise PackageError("빌드 PC에 Node.js와 npm이 필요합니다.")
-    for args in (
-        ["ci", "--no-audit", "--no-fund"],
-        ["run", "format:check"],
-        ["test"],
-        ["run", "build", "--", "--outDir", str(dist)],
-    ):
+    commands = [["ci", "--no-audit", "--no-fund"]]
+    if not build_only:
+        commands.extend([["run", "format:check"], ["test"]])
+    commands.append(["run", "build", "--", "--outDir", str(dist)])
+    for args in commands:
         subprocess.run([npm, *args], cwd=project / "web", check=True)
 
 
@@ -174,7 +173,10 @@ def main():
     args = parser.add_mutually_exclusive_group(required=True)
     args.add_argument("--out", type=Path, help="새 ZIP 파일 경로")
     args.add_argument("--verify", type=Path, help="묶음의 파일 목록과 각 파일의 SHA-256 검사")
+    parser.add_argument("--build-only", action="store_true", help="웹 포맷 검사와 단위 시험을 생략하고 빌드")
     opts = parser.parse_args()
+    if opts.build_only and not opts.out:
+        parser.error("--build-only requires --out")
     if opts.verify:
         print("프로그램 파일 확인 완료", verify(opts.verify))
         return
@@ -189,7 +191,7 @@ def main():
     # Produce a new build. Never pick up untracked files from a prior dist tree.
     with tempfile.TemporaryDirectory(prefix="ees-build-") as temp:
         dist = Path(temp) / "web"
-        build_web(ROOT, dist)
+        build_web(ROOT, dist, build_only=opts.build_only)
         contents = archive(collect(ROOT, dist))
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("xb") as out:

@@ -84,7 +84,7 @@
 | 찾는 내용 | 이슈·조치·확인 범위 |
 |---|---|
 | 71번 `verify_release` · `workflow_process_mismatch`, `preflight` · `workflow_health_mismatch` | [기존 앱 확인](standalone-71-20261220.md#workflow-process-mismatch) · [복구](standalone-71-20261220.md#workflow-auto-recovery) |
-| 71번 `EES main SHA mismatch` · `workflow_release_incomplete` · `workflow_downgrade_blocked` | [운영 명령의 고정 커밋과 개발 main이 달라진 경우](standalone-71-20261220.md#verified-upgrade) |
+| 71번 `EES main SHA mismatch` · `workflow_release_incomplete` · `workflow_downgrade_blocked` | [운영 명령의 고정 커밋과 개발 main이 달라진 경우](standalone-71-20261220.md#verified-upgrade) · [71번 ZIP 단독 생성과 선택 검사](standalone-71-20261220.md#zip-only) |
 | 71번 `native_stop` · `process_wait port_free=true` · `operation_failed` | [종료 지연과 신원 변경 구분, 고정 주소의 첫 전환 복구](standalone-71-20261220.md#native-stop) |
 | 71번 `workflow_init` · `workflow_init_failed` | [관리자 비밀번호 입력과 설치 재시도](standalone-71-20261220.md#account-input) |
 | 71번 `workflow_address` · `workflow_private_ipv4_required` | [기존 IP 확인과 실제 수신 상태, 중단·전환·복구 조건](standalone-71-20261220.md#registered-intranet) |

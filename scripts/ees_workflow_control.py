@@ -584,7 +584,8 @@ class Workflow:
             "scripts/manage_ees.py", "scripts/ees_webui_customization.py", "scripts/connect-ees-api.ps1",
             "scripts/allow-ees-api.ps1", "scripts/ees_allow_api.py", "standalone/ees/storage.py",
             "standalone/ees/route_grants.py", "standalone/ees/lan.py", "standalone/ees/__init__.py",
-            "deploy.ps1", ".github/workflows/ees-delivery.yml", optional=True,
+            "deploy.ps1", ".github/workflows/ees-delivery.yml", ".github/workflows/ees-workflow-zip.yml",
+            optional=True,
         )[0]:
             raise Error("workflow_operator_unverified")
         return client, artifact, before, main

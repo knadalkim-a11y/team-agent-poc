@@ -8,7 +8,22 @@ from pathlib import Path
 
 import pytest
 
-from scripts.package import BASE, PackageError, archive, manifest, verify
+from scripts.package import BASE, PackageError, archive, build_web, manifest, verify
+
+
+@pytest.mark.parametrize("build_only", [False, True])
+def test_build_only_keep_lockfile_and_bundle(tmp_path, monkeypatch, build_only):
+    calls = []
+    monkeypatch.setattr("shutil.which", lambda _: "npm")
+    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: calls.append(args))
+    dist = tmp_path / "out"
+    if build_only:
+        build_web(tmp_path, dist, build_only=True)
+    else:
+        build_web(tmp_path, dist)
+    assert calls[0] == ["npm", "ci", "--no-audit", "--no-fund"]
+    assert calls[-1] == ["npm", "run", "build", "--", "--outDir", str(dist)]
+    assert calls[1:-1] == ([] if build_only else [["npm", "run", "format:check"], ["npm", "test"]])
 
 
 @pytest.fixture

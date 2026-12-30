@@ -306,7 +306,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 - **규칙은 한 곳에 둡니다.** 작업 범위, 검증, 종료 절차는 [AGENTS.md](AGENTS.md)가 원본이고 현재 상태는 [STATUS](docs/STATUS.md)가 원본입니다.
 - **화면은 목업부터 만듭니다.** 눌러 볼 수 있는 HTML 목업을 먼저 확인하고, 사람이 구현할 판을 지정하면 제품을 그 판과 같은 창 크기·상태에서 대조합니다. [개발 순서](AGENTS.md#design-mock-first)
 - **실패를 지우지 않습니다.** 최초 실패, 재시도 이유, 원인 판단과 조치를 [평가 기록](evals/scenarios.md#evidence-index)에 남기고, 개발 환경의 자동 검증과 사내 실제 확인을 구분합니다.
-- **CI는 필요할 때 직접 실행합니다.** 작업 브랜치에서는 빠른 검사나 특정 환경을 선택할 수 있습니다. 사내 배포본을 만들 때는 main에서 전체 검사를 실행합니다. [EES delivery](.github/workflows/ees-delivery.yml) · [범위와 실행 방법](docs/03-openwebui-native-agent.md#ci-scopes)
+- **검사와 배포본 생성은 필요할 때 직접 실행합니다.** 사내 Windows용 71번 앱만 묶을 때는 main에서 [EES Workflow 71 ZIP](.github/workflows/ees-workflow-zip.yml)을 실행합니다. 전체 검사와 두 배포본이 필요하면 [EES delivery](.github/workflows/ees-delivery.yml)에서 `full`을 선택합니다. [범위와 실행 방법](docs/03-openwebui-native-agent.md#ci-scopes)
 
 ## 현재 단계
 
@@ -379,7 +379,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | [branding/ees/](branding/ees/) | EES 이름·아이콘 배포 자산; [빌드·배포 안내](docs/03-openwebui-native-agent.md#release-delivery) |
 | [config/](config/) | 비밀값 없는 설정 예제 |
 | [tests/](tests/) | 저장소 공통 검사와 이전 Native 및 Windows 배포 시험. 독립 실행판의 시험은 [별도 경로](#workflow-source)에 있음 |
-| [.github/workflows/](.github/workflows/ees-delivery.yml) | 빌드·설치·복원·브라우저 검사를 실행하는 CI |
+| [.github/workflows/](.github/workflows/) | 71번 Windows 앱 패키징과 빌드·설치·복원·브라우저 검사 |
 | [evals/](evals/) | 합격 기준·실환경 판정·날짜별 검증 증거 |
 | [docs/](docs/) | 설치·연동·장애 대응 방법 |
 | [docs/specs/](docs/specs/shared-tools.md) | 기능별 명세(시범): 입력 조건·상태 변화·권한·저장/반영 시점·완료 기준. 화면 배치·문구는 지정한 판의 디자인 목업 |
