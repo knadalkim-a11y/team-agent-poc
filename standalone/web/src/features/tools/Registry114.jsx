@@ -254,7 +254,7 @@ function ContractTable({ rows, response, change, files, disabled, hint }) {
           항목 추가
         </button>
       </header>
-      <div className="contractScroll114">
+      <div className="contractScroll114" tabIndex={0}>
         <div className="contractRow114 contractHead114" aria-hidden="true">
           <span>항목 키</span>
           <span>{response ? '산출물 이름' : '표시 이름'}</span>

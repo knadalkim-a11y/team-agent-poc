@@ -184,7 +184,7 @@ export function changeRequest114(draft, rows, row, patch) {
   const fresh = !row
   if (fresh) row = { key: defaultKey('input', rows), label: '', required: true, type: 'string' }
   const next = { ...row, ...patch }
-  if (patch.key && row.label === row.key) next.label = patch.key
+  if (patch.key && !Object.hasOwn(patch, 'label') && row.label === row.key) next.label = patch.key
   if (!patch.remove) {
     renameKey(next.key, row.key, rows)
     if (blocked108(next.label)) throw Error(blockText106)
@@ -252,7 +252,7 @@ export function changeResponse114(rows, row, patch) {
     ...(row || { key: defaultKey('output', rows), label: '', type: 'string', required: false }),
     ...patch,
   }
-  if (patch.key && row?.label === row?.key) next.label = patch.key
+  if (patch.key && !Object.hasOwn(patch, 'label') && row?.label === row?.key) next.label = patch.key
   if (!patch.remove) {
     if (next.key !== '$' || !row?.file) renameKey(next.key, row?.key, rows)
     if (blocked108(next.label)) throw Error(blockText106)

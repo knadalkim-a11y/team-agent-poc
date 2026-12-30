@@ -134,10 +134,9 @@
       display: grid;
       align-items: center;
       gap: 7px;
-      grid-template-columns: minmax(115px, 1.15fr) minmax(102px, 1fr) minmax(
-          86px,
-          0.56fr
-        ) 34px 34px 50px 24px;
+      grid-template-columns:
+        minmax(115px, 1.15fr) minmax(102px, 1fr) minmax(86px, 0.56fr)
+        34px 34px 50px 24px;
       padding: 10px;
     }
     & .contractLine114 {
@@ -378,4 +377,41 @@
       width: 100%;
     }
   }
+}
+
+.wb76 .app76 > .finish108.saveBar114 {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 10px clamp(12px, 2vw, 28px) max(10px, env(safe-area-inset-bottom));
+  background: var(--paper94, white);
+  border-top: 1px solid var(--line);
+}
+.wb76 .app76 .saveBar114 > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.wb76 .app76 .saveBar114 > button.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 15px;
+  background: var(--blue, #2256eb);
+  color: white;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.wb76 .app76 .saveBar114 > button.btn:disabled {
+  background: #e6edfd;
+  color: #415b95;
+  opacity: 1;
+  cursor: not-allowed;
 }

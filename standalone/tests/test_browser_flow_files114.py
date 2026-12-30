@@ -75,7 +75,7 @@ def _document(receiver, upload):
 
 def _register(page, receiver, *, upload):
     name = TARGET if upload else SOURCE
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, upload))
     expect(page.locator(".found")).to_contain_text("Authorization")
     button(page, "도구에 적용")
@@ -204,7 +204,7 @@ def test_registry_contract_preview_save_and_reopen(app, receiver):
     page.set_default_timeout(10000)
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "OpenAPI 붙여넣기")
+    button(page, "OpenAPI 불러오기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(_document(receiver, True))
     button(page, "도구에 적용")
     editor = page.locator(".direct109")
@@ -226,6 +226,10 @@ def test_registry_contract_preview_save_and_reopen(app, receiver):
     table.get_by_label("요청 memo 필수").uncheck()
     table.get_by_label("요청 memo Base64").click()
     expect(table.locator(".workCard114")).to_contain_text("처리 상태")
+    save = page.get_by_role("button", name="도구로 저장", exact=True)
+    expect(save).to_be_in_viewport(ratio=1)
+    expect(save).to_be_disabled()
+    expect(page.locator(".saveBar114")).to_contain_text("시험")
     screenshot(page, "114-http-registry")
     button(page, "JSON 보기", ".registry114")
     expect(table.locator(".workCard114")).to_contain_text("contentBase64")

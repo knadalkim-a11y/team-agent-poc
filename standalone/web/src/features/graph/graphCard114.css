@@ -354,3 +354,13 @@
     display: none;
   }
 }
+
+/* Keep the manual task button aligned with the title at every zoom level. */
+.workspace86.edition94 .desk79 .unified92 .nodeCell97 .card80.dataFace114 .headGC114 button.jobRun84 {
+  position: static;
+  flex: none;
+  width: var(--touchGC);
+  height: var(--touchGC);
+  min-width: var(--touchGC);
+  min-height: var(--touchGC);
+}

@@ -213,7 +213,7 @@ def button(page, label, scope="body"):
 
 
 def open_spec_editor(page):
-    button(page, "OpenAPI 붙여넣기", ".direct109")
+    button(page, "OpenAPI 불러오기", ".direct109")
     button(page, "예시와 결과 열 설정", "dialog.viewDialog109[open]")
 
 

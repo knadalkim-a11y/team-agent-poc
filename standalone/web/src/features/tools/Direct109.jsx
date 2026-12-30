@@ -310,6 +310,7 @@ function RequestSurface({ inline, children, saveAction, ...props }) {
     return (
       <Surface api {...props}>
         {children}
+        {saveAction}
       </Surface>
     )
   return (
@@ -720,14 +721,37 @@ export default function Direct109(props) {
   const exit = () => {
     if (!busy) close()
   }
-  // The workspace reserves space below its scroll pane. The procedure dialog
-  // keeps the same action in the document flow beside the naming step.
-  const saveAction = canSave && !done && !naming && (
-    <div className="finish108">
+  // Both entry points reserve the same footer outside the scrollable editor.
+  // Keep the action visible without sending a request on a save click.
+  const saveHint = busy
+    ? '확인 중입니다.'
+    : canSave
+      ? ''
+      : tokenMode
+        ? '인증 설정을 완료하세요.'
+        : !info
+          ? 'API 경로를 입력하세요.'
+          : result
+            ? '저장할 응답 항목이나 파일을 선택하세요.'
+            : needsRead
+              ? '파일 시험 전송을 위한 조회 권한을 확인하세요.'
+              : fileMode
+                ? missingFile
+                  ? '시험 파일을 첨부한 뒤 파일 시험 전송을 해주세요.'
+                  : '파일 시험 전송 후 저장할 수 있어요.'
+                : preview
+                  ? '미리보기에서 요청을 확인한 뒤 저장하세요.'
+                  : '시험 호출에 성공하면 저장할 수 있어요.'
+  const saveAction = !done && !naming && (
+    <div className="finish108 saveBar114">
+      <span id="saveHint114" role="status">
+        {saveHint}
+      </span>
       <button
         type="button"
-        className={props.inline ? 'btn primary' : 'primary108'}
-        disabled={busy}
+        className="btn primary"
+        aria-describedby={saveHint ? 'saveHint114' : undefined}
+        disabled={!canSave || busy || !!tokenMode}
         onClick={() => {
           report('')
           editName(true)
@@ -779,7 +803,6 @@ export default function Direct109(props) {
                 type="button"
                 disabled={busy || !!tokenMode}
                 className="neutral108 openSpec109"
-                aria-label="OpenAPI 붙여넣기"
                 title="OpenAPI 파일 열기 또는 붙여넣기"
                 onClick={() => openImport('')}
               >
@@ -1065,9 +1088,8 @@ export default function Direct109(props) {
                   ? '응답 ' + result.rows.length + '건'
                   : ''}
           </div>
-          {result && (!props.inline || naming || done) && (
+          {result && (naming || done) && (
             <div className="toolSave109">
-              {!props.inline && saveAction}
               {naming && (
                 <>
                   <GroupScope {...{ groups: props.groups, access, selectAccess, locks }} />

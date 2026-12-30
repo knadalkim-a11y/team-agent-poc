@@ -364,6 +364,7 @@ def test_build_from_empty_graph_and_preserve_positions_in_published_version(app)
     expect(page.locator(".bookTitle")).to_contain_text(title)
     entry = next(w for w in inspect(page, "graph")["workflows"] if w["name"] == title)
     doc = inspect(page, "workspace?workflow_id=" + entry["id"])["workflow"]["published"]
+    assert doc["canvas100"]["view"] == "data"
     points = doc["canvas100"]["xy"]
     assert set(points) == set(positions)
     first, last = sorted(points, key=lambda k: points[k]["y"])
@@ -371,6 +372,7 @@ def test_build_from_empty_graph_and_preserve_positions_in_published_version(app)
     assert positions[first][0] < positions[last][0]
     assert doc["canvas100"]["entry"] == first
     page.reload()
+    button(page, "전체 그래프", ".publishedTabs114")
     expect(area.locator(".lineInk100")).to_have_count(1)
     for key, xy in positions.items():
         assert center(area.locator(f'[data-key100="{key}"]'))[0] - rect["x"] == pytest.approx(
@@ -441,6 +443,7 @@ def test_nested_decisions_rejoin_once_and_follow_the_selected_gsop(app):
     expect(page.locator(".bookTitle")).to_contain_text(title)
     for labels, expected in cases:
         page.reload()
+        button(page, "전체 그래프", ".publishedTabs114")
         button(page, "전체 실행", ".bar")
         button(page, "전체 실행", ".whole89")
         for i, step in enumerate(expected):

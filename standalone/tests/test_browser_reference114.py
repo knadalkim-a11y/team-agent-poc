@@ -239,6 +239,13 @@ def test_three_step_inspection_report(app, inspection):
     expect(tasks.last).to_contain_text(SUMMARY)
     expect(page.locator(".task114 .status114")).to_have_count(3)
     screenshot(page, "reference114-flow")
+    button(page, "전체 그래프", ".tools114")
+    graph = page.locator(".dataFace114")
+    expect(graph).to_have_count(3)
+    expect(graph.last.locator("[data-input=attachment109]")).to_contain_text("B설비.xlsx")
+    screenshot(page, "reference114-graph")
+    button(page, "데이터 흐름", ".graphTabs114")
+    expect(tasks.last.locator(file_output)).to_contain_text(report["name"])
     tasks.last.locator(file_output + " .item114").click()
     with page.expect_download() as download:
         button(page, "내려받기", "dialog.pop114")
