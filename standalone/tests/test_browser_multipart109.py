@@ -52,6 +52,21 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     page.get_by_label("새 절차 이름", exact=True).fill("문서·표지 함께 보내기")
     button(page, "새 절차에서 사용", ".place108")
     expect(page.locator(".task-pane")).to_contain_text(name)
+    probe = page.locator(".lookup110")
+    pickers = probe.locator("input[type=file]")
+    expect(pickers).to_have_count(2)
+    pickers.nth(1).set_input_files(samples[1])
+    expect(probe).to_contain_text("파일 2개를 모두 첨부하세요.")
+    expect(probe.get_by_role("button", name="API 호출", exact=True)).to_be_disabled()
+    pickers.nth(0).set_input_files(samples[0])
+    preview = probe.locator(".request110")
+    expect(preview).to_contain_text("document · 시험 문서.pdf")
+    expect(preview).to_contain_text("cover · 시험 그림.png")
+    expect(preview).to_contain_text("작업 표준")
+    button(page, "요청 확인", ".lookup110")
+    assert len(receiver.hits) == 1
+    button(page, "API 호출 1회", ".confirmLookup86")
+    expect(probe.locator(".reply110")).to_contain_text("ACCEPTED")
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")
@@ -76,10 +91,10 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     screenshot(page, "workflow-parts-109")
     button(page, "회차에 첨부", ".unitPanel84")
     expect(panel.locator(".hold84").filter(has_text="확인.pdf")).to_contain_text("/documents/read")
-    assert len(receiver.hits) == 1
+    assert len(receiver.hits) == 2
     button(page, "원본 파일 전송", ".unitPanel84")
     expect(panel).to_contain_text("시험 완료")
-    for hit, inputs in zip(receiver.hits, (samples, selected), strict=True):
+    for hit, inputs in zip(receiver.hits, (samples, samples, selected), strict=True):
         assert hit[1]
         sent = parts(*hit[-2:])
         assert set(sent) == {"document", "cover", "category", "meta"}

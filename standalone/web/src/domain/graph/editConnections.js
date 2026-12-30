@@ -1,6 +1,7 @@
 import { runInputType, appendNode, outline, newId } from './actions.js'
 import {
   readMethod,
+  fixedFileCount,
   linksOf,
   pin,
   newLink,
@@ -146,8 +147,8 @@ export function updateConnections(node, change, catalog) {
         const existing = node.inputs?.find(
           (f) => f.id === id && f.type === 'files' && f.purpose === 'analysis',
         )
-        const count = op.request_settings?.file_parts?.length || 1
-        if (existing) return [op.request_settings ? { ...existing, max_files: count } : existing]
+        const count = fixedFileCount(op)
+        if (existing) return [count ? { ...existing, max_files: count } : existing]
         return [
           {
             id,
@@ -156,7 +157,7 @@ export function updateConnections(node, change, catalog) {
             scope: 'run',
             purpose: 'analysis',
             extensions: op.fileMode99 ? p.extensions || ['xlsx', 'csv'] : ['*'],
-            max_files: count,
+            max_files: count || 1,
             required: true,
             source: { api_operation_id: op.id, api_connection_id: link.id },
           },

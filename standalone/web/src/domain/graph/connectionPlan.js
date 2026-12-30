@@ -9,6 +9,7 @@ import {
   linksOf,
   outputFields,
   readMethod,
+  fixedFileCount,
   join,
   compatibleFields,
 } from '../connections/plan.js'
@@ -170,7 +171,13 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     if (v.table || (p.in === 'file' && !op.fileMode99 && !v.input))
       throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
-      if (p.in === 'file' && !trial[p.name]?.length) throw Error('파일을 첨부하세요.')
+      if (p.in === 'file') {
+        const files = trial[p.name]
+        if (!files?.length) throw Error('파일을 첨부하세요.')
+        const count = fixedFileCount(op)
+        if (count && (files.length !== count || files.filter(Boolean).length !== count))
+          throw Error('파일 ' + count + '개를 모두 첨부하세요.')
+      }
       if (!sendsNull(p, trial[p.name]) && (trial[p.name] == null || trial[p.name] === '')) {
         if (!p.required) continue
         throw Error(p.label + ' 시험값을 입력하세요.')

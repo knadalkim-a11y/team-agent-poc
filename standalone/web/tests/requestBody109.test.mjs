@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execute109, initial109, prepare109, read108, wire109 } from '../src/features/tools/request109.js'
 import { request101 } from '../src/features/tools/http101.js'
-import { attachFirst } from '../src/domain/graph/editConnections.js'
+import { attachFirst, updateConnections } from '../src/domain/graph/editConnections.js'
 
 const draft = { ...initial109(null, 'POST'), raw: 'https://assets.example.test/analyze' }
 const route = { ...read108(draft), id: 'sample-api', kind: 'none', ready: true, read: true }
@@ -66,6 +66,28 @@ test('Multipart preserves part order, repeated fields and JSON bindings without 
   const node = { id: 'review', inputs: [] }
   attachFirst(node, { ...api, id: 'analyze', version: 1 })
   assert.equal(node.inputs.find((p) => p.type === 'files').max_files, 2)
+})
+
+test('Resaving a file connection preserves its workflow limit unless the tool specifies a count', () => {
+  const op = { ...plan({ bodyType: 'multipart' }, samples.slice(0, 1)).op, id: 'upload', version: 1 }
+  assert.equal(op.request_settings.file_parts, undefined)
+  const node = { id: 'review', inputs: [] }
+  attachFirst(node, op)
+  assert.equal(node.inputs[0].max_files, 1)
+  const resave = (settings) => {
+    const api = { ...op, request_settings: { ...op.request_settings, ...settings } }
+    updateConnections(node, { api_connections: node.api_connections }, [api])
+    return node.inputs[0].max_files
+  }
+  for (const limit of [2, 3]) {
+    node.inputs[0].max_files = limit
+    assert.equal(resave({ timeout: 30 }), limit)
+  }
+  const part = { name: 'file', content_type: 'application/octet-stream' }
+  assert.equal(resave({ file_parts: [part, part] }), 2)
+  assert.equal(resave({ file_parts: [part] }), 1)
+  node.inputs[0].max_files = 3
+  assert.equal(resave({ body_type: 'binary' }), 1)
 })
 
 test('Form-only multipart, URL-encoded and raw text keep the selected body independent of hidden fields', () => {

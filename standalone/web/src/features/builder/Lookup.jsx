@@ -202,6 +202,7 @@ function TrialPrompt100({ p, label, value, write, direct }) {
 }
 function LookupInput({
   p,
+  fileParts,
   workbook,
   local,
   procedure,
@@ -233,14 +234,29 @@ function LookupInput({
     return (
       <div className="lookup-param">
         <b>{name} · 원본 파일</b>
-        <Field99
-          field={{ ...p, extensions: ['*'], original110: true }}
-          value={trial[p.name]}
-          onChange={(refs) => write({ ...trial, [p.name]: refs })}
-          compact
-          samples={false}
-          withTitle={false}
-        />
+        {(fileParts || [p]).map((part, index) => (
+          <Field99
+            key={index}
+            field={{
+              ...p,
+              label: fileParts?.length > 1 ? part.name + ' · ' + (index + 1) : name,
+              extensions: ['*'],
+              original110: true,
+            }}
+            value={trial[p.name]?.[index]}
+            onChange={(refs) =>
+              write((prev) => {
+                const files = Array.from({ length: fileParts?.length || 1 }, (_, i) =>
+                  i === index ? refs[0] : prev[p.name]?.[i],
+                )
+                return { ...prev, [p.name]: files.some(Boolean) ? files : [] }
+              })
+            }
+            compact
+            samples={false}
+            withTitle={false}
+          />
+        ))}
         <p className="input-note">이번 호출에만 사용합니다. 절차를 수행할 때는 다시 첨부하세요.</p>
       </div>
     )
@@ -1360,6 +1376,7 @@ export function Lookup({
             {op.inputs.map((p) => (
               <LookupInput
                 workbook={!!op.fileMode99}
+                fileParts={op.request_settings?.file_parts}
                 local={op.local}
                 procedure={procedure}
                 step={step}
