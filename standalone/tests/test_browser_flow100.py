@@ -108,11 +108,12 @@ def start_direct_post(app, receiver):
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     address = page.get_by_label("HTTP 전체 주소", exact=True)
     address.fill(receiver.url)
-    button(page, "토큰 등록")
-    page.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
-    page.get_by_role("radio", name="조회 전용", exact=True).check()
-    button(page, "연결", ".simpleToken")
-    expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
+    button(page, "서비스 토큰 등록")
+    dialog = page.locator(".authDialog109")
+    dialog.get_by_label("서비스 토큰", exact=True).fill(receiver.token)
+    dialog.get_by_role("radio", name="조회 전용", exact=True).check()
+    button(page, "연결", ".authDialog109")
+    expect(page.locator(".authBlock109")).to_contain_text("연결됨")
     return page, server, address
 
 
@@ -129,10 +130,12 @@ def test_add_file_to_existing_post_creates_new_version(app, receiver):
     (before,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
     assert before["version"] == 1 and all(p["in"] != "file" for p in before["inputs"])
     button(page, "명세 관리")
-    page.get_by_label("첨부할 파일", exact=True).set_input_files(
+    button(page, "파일 추가", ".composerBody109")
+    button(page, "형식 변경 후 추가", ".bodyModal109")
+    page.get_by_label("시험 파일 선택 1", exact=True).set_input_files(
         {"name": "자료.txt", "mimeType": "text/plain", "buffer": b"from file"}
     )
-    expect(page.locator(".fileTrial109")).to_contain_text("연결된 판을 유지")
+    expect(page.locator("#fileNotice109")).to_contain_text("연결된 판을 유지")
     expect(page.get_by_label("JSON 전송 이름", exact=True)).to_have_value("payload")
     expect(page.get_by_label("JSON 전송 형식 1", exact=True)).to_have_value("part")
     button(page, "파일 시험 전송")
@@ -151,17 +154,26 @@ def test_add_file_to_existing_post_creates_new_version(app, receiver):
 def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, tmp_path):
     page, server, address = start_direct_post(app, receiver)
     expect(page.get_by_role("button", name="파일 API 등록", exact=True)).to_have_count(0)
-    expect(page.get_by_role("button", name="파일 첨부", exact=True)).to_be_visible()
-    picker = page.get_by_label("첨부할 파일", exact=True)
+    expect(page.get_by_role("button", name="파일 첨부", exact=True)).to_have_count(0)
+    expect(page.get_by_label("첨부할 파일", exact=True)).to_have_count(0)
+    button(page, "파일 추가", ".composerBody109")
+    picker = page.get_by_label("시험 파일 선택 1", exact=True)
+    slot = page.locator(".composerBody109 .pickFile109")
+    send = page.get_by_role("button", name="파일 시험 전송", exact=True)
+    expect(send).to_be_disabled()
     opaque = b"\x00\xffopaque-file\r\n"
     sample = {"name": "문서.bin", "mimeType": "application/octet-stream", "buffer": opaque}
     picker.set_input_files(sample)
-    expect(page.locator(".fileTrial109")).to_contain_text("문서.bin")
-    button(page, "첨부 해제")
-    expect(page.get_by_role("button", name="시험 호출", exact=True)).to_be_visible()
+    expect(slot).to_contain_text("문서.bin")
+    expect(page.locator("#fileNotice109")).to_contain_text("원본 파일을 전송")
+    expect(page.locator("#fileNotice109")).not_to_contain_text("문서.bin")
+    button(page, "문서.bin 선택 해제")
+    expect(send).to_be_disabled()
+    expect(slot).to_contain_text("시험 파일 선택")
+    expect(page.get_by_label("파일 전송 이름", exact=True)).to_have_value("file")
     picker.set_input_files(sample)
     expect(address).to_have_value(receiver.url)
-    expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
+    expect(page.locator(".authBlock109")).to_contain_text("연결됨")
     assert not receiver.hits
     expect(page.get_by_label("파일 전송 이름", exact=True)).to_be_visible()
     expect(page.get_by_label("파일 전송 이름", exact=True)).to_have_value("file")
@@ -174,11 +186,12 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
             data.truncate(limit + 1)
         picker.set_input_files(original)
         expect(page.locator(".problem108")).to_contain_text("30 MB")
-        expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
+        expect(send).to_be_disabled()
+        expect(slot).not_to_contain_text("문서.bin")
         with original.open("r+b") as data:
             data.truncate(limit)
         picker.set_input_files(original)
-        expect(page.locator(".fileTrial109")).to_contain_text("30.0 MB")
+        expect(page.locator(".fileActions109")).to_contain_text("30.0 MB")
     field_name = "file" if direct else "sourceFile"
     metadata = {"params": {"team": "QA"}, "fields": ["a", "b"]}
     if not direct:
@@ -228,7 +241,8 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
         expect(page.locator(".toolPanel")).to_contain_text("sourceFile")
         button(page, "파일로 시험 호출", ".toolPanel")
         expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
-        expect(page.locator(".fileTrial109")).not_to_contain_text("문서.bin")
+        expect(slot).to_contain_text("시험 파일 선택")
+        expect(slot).not_to_contain_text("문서.bin")
         expect(address).to_have_value(receiver.url)
         assert len(receiver.hits) == 1
         return

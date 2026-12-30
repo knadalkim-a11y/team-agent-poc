@@ -654,7 +654,7 @@ export default function Http101({
           {importing && (
             <>
               {docButton}
-              <Btn icon={SquarePen} onClick={cc}>
+              <Btn icon={SquarePen} onClick={() => pickSource('')}>
                 {op.url ? '기존 설정으로' : '직접 입력'}
               </Btn>
             </>
@@ -907,7 +907,6 @@ export default function Http101({
                           <ConnectionStatus
                             route={connection}
                             canGrant={!!connections.can_grant}
-                            open={authOpen}
                             done={done}
                             toggle={() => editAuth(authKey)}
                           />

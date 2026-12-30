@@ -4,28 +4,6 @@ import { PersonalAdd109, PersonalHeaders109, personalRows109 } from './Auth109.j
 import { headerIssue109, needsSecure109 } from './headers109.js'
 import { Select109 } from './Token109.jsx'
 import { blocked108 } from './request109.js'
-export function QuickInputs109({ draft, info, update }) {
-  const params = info?.entries.filter((e) => e.variable) || []
-  if (!params.length) return null
-  return (
-    <div className="fast109" aria-label="이번 요청에 넣을 값">
-      {params.map((f) => (
-        <label key={'path' + f.key}>
-          <span>
-            {f.label}
-            <small>{f.type === 'path' ? '주소' : '조회 조건'}</small>
-          </span>
-          <input
-            aria-label={f.label + ' 값'}
-            data-focus={'field-' + f.key}
-            value={f.value}
-            onChange={(e) => update({ fills: { ...draft.fills, [f.key]: e.target.value } })}
-          />
-        </label>
-      ))}
-    </div>
-  )
-}
 export function More109({ draft, route, secureHeader, update, issue, auth }) {
   const [folded, fold] = useState(false)
   const rows = personalRows109(route, draft.personalHints)
@@ -180,13 +158,14 @@ export function More109({ draft, route, secureHeader, update, issue, auth }) {
   )
 }
 
-export function Timeout109({ draft, update }) {
+export function Timeout109({ draft, update, locked }) {
   return (
     <label className="timeout109">
       <Timer size={16} aria-hidden="true" />
       응답 대기 시간
       <input
         data-focus="timeout"
+        disabled={locked}
         type="number"
         aria-label="응답 대기 시간 초"
         min="1"

@@ -352,26 +352,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   border-radius: 10px;
   font-weight: 650;
 }
-.wb76 .direct108 .under108 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 2px 0;
-  min-height: 48px;
-}
-.wb76 .direct108 .under108 :is(.settings108, .light108) {
-  margin-right: -8px;
-  font-size: 0.875rem;
-  gap: 7px;
-}
-.wb76 .direct108 .under108 .settings108 svg:last-child {
-  transition: transform 0.18s;
-}
-.wb76 .direct108 .under108 .settings108[aria-expanded='true'] svg:last-child {
-  transform: rotate(180deg);
-}
-.wb76 .direct108 .connection108,
 .wb76 .direct108 .muted108,
 .wb76 .direct108 .detailNote108 {
   font-size: 0.875rem;
@@ -379,50 +359,16 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   font-weight: 480;
   line-height: 1.6;
 }
-.wb76 .direct108 .connection108 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  word-break: keep-all;
-}
-.wb76 .direct108 .connection108 svg {
-  color: var(--ok);
-}
-.wb76 .direct108 .attention108,
-.wb76 .direct108 .attention108 svg {
-  color: var(--caution);
-}
-.wb76 .direct108 :is(.more108, .missing108) {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 0 12px;
-  border-top: 1px solid var(--soft);
-  margin-top: 10px;
-}
-.wb76 .direct108 :is(.authRow108, .authControls108, .inline108, .missing108 label) {
+.wb76 .direct108 .inline108 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.wb76 .direct108 .authRow108 {
-  gap: 20px;
-}
-.wb76 .direct108 :is(.inline108, .authRow108, .body108) strong {
+.wb76 .direct108 .inline108 strong {
   color: var(--text108);
   font-size: 0.95rem;
   font-weight: 620;
-}
-.wb76 .direct108 .body108 {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 4px 0;
-}
-.wb76 .direct108 .more108 .body108 textarea {
-  font-family: var(--mono108);
-  resize: vertical;
 }
 .wb76 .direct108 .drop108 {
   position: relative;
@@ -448,8 +394,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border-top: 1px solid var(--soft);
-  padding-top: 8px;
 }
 .wb76 .direct108 .param108 {
   display: grid;
@@ -462,8 +406,7 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   font-weight: 570;
   overflow-wrap: anywhere;
 }
-.wb76 .direct108 .param108 small,
-.wb76 .direct108 .body108 small {
+.wb76 .direct108 .param108 small {
   color: var(--muted108);
   font-size: 0.84rem;
   margin-left: 8px;
@@ -471,15 +414,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
 }
 .wb76 .direct108 .remove108 {
   min-width: 44px;
-}
-.wb76 .direct108 .missing108 label {
-  font-size: 0.94rem;
-  font-weight: 550;
-}
-.wb76 .direct108 .request108 .missing108 input {
-  flex: 1;
-  max-width: 368px;
-  min-width: 0;
 }
 .wb76 .direct108 .protect108 {
   display: flex;
@@ -780,10 +714,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   .wb76 .direct108 .bar108 .call108 {
     min-height: 48px;
   }
-  .wb76 .direct108 .under108 {
-    padding: 4px 0 0;
-    gap: 6px;
-  }
   .wb76 .direct108 .method108 {
     min-width: 76px;
     padding-inline: 8px;
@@ -791,14 +721,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   }
   .wb76 .direct108 .method108 strong {
     font-size: 0.88rem;
-  }
-  .wb76 .direct108 .under108 :is(.settings108, .light108) {
-    font-size: 0.87rem;
-    gap: 5px;
-  }
-  .wb76 .direct108 .connection108 {
-    font-size: 0.858rem;
-    gap: 5px;
   }
   .wb76 .direct108 .table108 {
     max-height: min(44vh, 360px);
@@ -872,15 +794,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   .wb76 .direct108 .param108 input {
     grid-column: 1/-1;
   }
-  .wb76 .direct108 .authControls108 {
-    flex-basis: 100%;
-  }
-  .wb76 .direct108 .authRow108 {
-    gap: 8px;
-  }
-  .wb76 .direct108 .authControls108 .drop108 {
-    flex: 1 1 180px;
-  }
   .wb76 .direct108 .place108 {
     padding: 12px;
   }
@@ -889,7 +802,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   }
 }
 @media (max-width: 360px) {
-  .wb76 .direct108 .settings108 > svg:first-child,
   .wb76 .direct108 .titleLine108 .title106 {
     font-size: 1.15rem;
   }

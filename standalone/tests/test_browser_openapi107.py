@@ -7,7 +7,18 @@ import pytest
 import yaml
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, audit, button, configure, inspect, login, screenshot, space
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    audit,
+    button,
+    configure,
+    inspect,
+    login,
+    open_spec_editor,
+    screenshot,
+    space,
+)
 from .test_browser import app as app
 from .test_openapi107 import inspection, media, post
 
@@ -34,8 +45,7 @@ def test_platform_example_zero_and_error_are_not_results(app):
     button(page, "HTTP 도구 등록", ".bar")
     commands = []
     page.on("request", lambda req: commands.append(req.post_data) if req.url.endswith("/api/command") else None)
-    button(page, "OpenAPI 붙여넣기")
-    button(page, "상세 명세 등록")
+    open_spec_editor(page)
     paste(page, '{"openapi":"3.0.3","Authorization":"Bearer unsafe-synthetic-value"}')
     expect(page.locator(".issue107")).to_contain_text("인증값")
     expect(page.get_by_label("API 명세 전체")).to_have_value("")
@@ -81,8 +91,7 @@ def test_new_workflow_from_pasted_spec_reuses_trial_then_calls_with_runtime_valu
     page.get_by_label("절차 이름", exact=True).fill("출하 장비 확인")
     page.get_by_label("첫 작업 이름", exact=True).fill("작업 전 가동 점검")
     button(page, "첫 작업에 새 API 연결")
-    button(page, "OpenAPI 붙여넣기")
-    button(page, "상세 명세 등록")
+    open_spec_editor(page)
     operation = {
         "summary": "출하 장비 가동 확인",
         "parameters": [
@@ -176,8 +185,7 @@ def test_upload_yaml_body_omission_null_and_invalid_edits(app, provider):
     page.reload()
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "OpenAPI 붙여넣기")
-    button(page, "상세 명세 등록")
+    open_spec_editor(page)
     doc = inspection()
     doc["openapi"] = "3.2.0"
     doc["servers"] = [{"url": base}]
@@ -238,8 +246,7 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
     assert page.locator(".direct109").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    button(page, "OpenAPI 붙여넣기")
-    button(page, "상세 명세 등록")
+    open_spec_editor(page)
     assert page.locator(".reg-bar").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     button(page, "가상 예시로 연습")
     card = page.locator(".details107")
@@ -299,8 +306,7 @@ def test_workflow_preserves_selected_nulls_after_publish_and_reopen(app, provide
     page.get_by_label("절차 이름", exact=True).fill("출하 확인서 조회")
     page.get_by_label("첫 작업 이름", exact=True).fill("담당자 미지정 건 확인")
     button(page, "첫 작업에 새 API 연결")
-    button(page, "OpenAPI 붙여넣기")
-    button(page, "상세 명세 등록")
+    open_spec_editor(page)
     doc = inspection()
     doc["servers"] = [{"url": base}]
     op = post(doc)

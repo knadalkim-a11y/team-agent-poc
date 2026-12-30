@@ -158,7 +158,12 @@ export function addBodyItem109(d, type) {
   if (changed && current === 'none' && !grouped109(next)) return patch
   const rows = [...(patch.bodyItems || d.bodyItems)]
   if (changed && next === 'multi') {
-    for (const f of d.bodyItems) {
+    for (const original of d.bodyItems) {
+      // When adding a file to an existing JSON tool, preserve its application/json payload.
+      const f =
+        current === 'json' && type === 'file' && d.bodyMode === 'manual'
+          ? { ...original, key: d.jsonKey, type: 'part' }
+          : original
       const index = rows.findIndex((row) => row.id === f.id)
       if (index < 0) rows.push(f)
       else rows[index] = { ...f, key: f.key || rows[index].key }
@@ -181,17 +186,13 @@ export function removeBodyItem109(d, id) {
   return bodyPatch109(rows, format, format === 'none' ? 'auto' : d.bodyMode)
 }
 
+// A multi-selection fills the declared upload slots first. Preserve part names,
+// media types and the position of text and JSON fields when more slots are needed.
 export function attachFiles109(d, count) {
-  if (d.bodyType === 'binary') return {}
-  const rows = d.bodyItems
-    .filter((f) => !isFile(f))
-    .map((f) => (d.bodyType === 'json' ? { ...f, key: d.jsonKey, type: 'part' } : f))
-  const parts = d.bodyItems.filter(isFile)
-  const files = Array.from(
-    { length: Math.max(Math.min(count, 3), parts.length) },
-    (_, i) => parts[i] || fileItem(d.fileKey),
-  )
-  return bodyPatch109([...files, ...rows], 'multi', d.bodyMode)
+  if (d.bodyType !== 'multipart') return {}
+  const rows = [...d.bodyItems]
+  for (let n = rows.filter(isFile).length; n < Math.min(count, 3); n++) rows.push(fileItem(d.fileKey))
+  return bodyPatch109(rows, 'multi', d.bodyMode)
 }
 export function removeFiles109(d) {
   const rows = d.bodyItems.filter((f) => !isFile(f))

@@ -5,13 +5,11 @@ import {
   Play,
   Check,
   LoaderCircle,
-  SlidersHorizontal,
   FileInput,
   Plus,
   X,
   Braces,
   AlertCircle,
-  FileUp,
   Link2,
   RotateCcw,
   Bookmark,
@@ -19,7 +17,6 @@ import {
 } from 'lucide-react'
 import { Surface } from '../../shared/Controls.jsx'
 import { meanings, hasFileInput } from '../../domain/connections/methods.js'
-import { openOriginals } from '../../shared/files.js'
 import {
   splitPrefix108,
   blocked108,
@@ -34,12 +31,12 @@ import { AuthDialog109, ServiceAuth109 } from './Auth109.jsx'
 import { ImportDialog } from './Import109.jsx'
 import Inspector109 from './Inspector109.jsx'
 import RunPreview109 from './RunPreview109.jsx'
-import { Select109, ConnectionStatus, useRoutes109 } from './Token109.jsx'
-import RequestBody109, { FileNotice109 } from './RequestBody109.jsx'
-import { withFile109, attachFiles109, removeFiles109 } from './requestBody109.js'
+import { Select109, useRoutes109 } from './Token109.jsx'
+import RequestBody109 from './RequestBody109.jsx'
+import { withFile109, removeFiles109 } from './requestBody109.js'
 import { authNames109 } from './headers109.js'
 import { headerId109 } from './safe109.js'
-import { More109, QuickInputs109, Timeout109 } from './Fields109.jsx'
+import { More109 } from './Fields109.jsx'
 import { saveOperation } from './registration.js'
 import ApiPlacement from './Placement.jsx'
 import Http101, { GroupScope } from './Http101.jsx'
@@ -112,7 +109,7 @@ function Address108({ value, ...props }) {
     />
   )
 }
-function Details({ draft, parsed, update, report, changeURL }) {
+function AddressParams({ draft, parsed, update, report, changeURL }) {
   const [append, adding] = useState(false)
   const [key, label] = useState('')
   const [value, type] = useState('')
@@ -128,11 +125,11 @@ function Details({ draft, parsed, update, report, changeURL }) {
     }
   }
   return (
-    <div className="more108" id="more108">
+    <section className="more108" aria-label="주소 매개변수">
       <div className="paramarea108">
         <div className="inline108">
-          <strong>조회 조건</strong>
-          {parsed && !append && (
+          <strong>{parsed.entries.some((e) => e.type === 'path') ? '주소 변수' : '조회 조건'}</strong>
+          {!append && (
             <button
               className="light108"
               type="button"
@@ -146,7 +143,7 @@ function Details({ draft, parsed, update, report, changeURL }) {
             </button>
           )}
         </div>
-        {parsed?.entries.map((f) => (
+        {parsed.entries.map((f) => (
           <div className="param108" key={f.key}>
             <label htmlFor={'p108' + f.key}>
               {f.label}
@@ -195,7 +192,7 @@ function Details({ draft, parsed, update, report, changeURL }) {
                 </button>
               </>
             ) : (
-              <span className="muted108">작업에서 지정</span>
+              <span className="muted108">경로 변수</span>
             )}
           </div>
         ))}
@@ -239,15 +236,14 @@ function Details({ draft, parsed, update, report, changeURL }) {
             </button>
           </div>
         )}
-        {parsed?.entries.some((f) => f.variable) && (
+        {parsed.entries.some((f) => f.variable) && (
           <p className="detailNote108">
             ‘작업에서 지정’한 값은 이번에만 사용해요. 절차에서 고정값, 직접 입력, 앞선 API 결과를 선택할
             수 있어요.
           </p>
         )}
       </div>
-      <Timeout109 {...{ draft, update }} />
-    </div>
+    </section>
   )
 }
 
@@ -320,9 +316,7 @@ export default function Direct109(props) {
   const [source, openImport] = useState(null)
   const [previous, remember] = useState(null)
   const [pane, setPane] = useState('request')
-  const picker = useRef(null)
-  const [mode, legacyMode] = useState('')
-  const [details, expand] = useState(false)
+  const [specEditor, showSpecEditor] = useState(false)
   const [tokenMode, manage] = useState(false)
   const [issue, setIssue] = useState(null)
   const [result, show] = useState(null)
@@ -347,6 +341,8 @@ export default function Direct109(props) {
     (s) => !s.local && !s.managed_route && s.configured && !store.routes.some((r) => r.id === s.id),
   )
   const legacy = !route && unmanaged.find((s) => s.id === draft.service)
+  const hasDraft = !!(draft.raw || draft.headers.length || draft.bodyItems.length || legacy)
+  const showAddresses = !route && (unmanaged.length > 0 || (!draft.raw && store.routes.length > 0))
   const post = draft.method === 'POST'
   const fileMode = post && withFile109(draft.bodyType)
   const supportsBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(draft.method)
@@ -374,7 +370,10 @@ export default function Direct109(props) {
   useLayoutEffect(() => {
     if (issue?.field === 'body')
       requestAnimationFrame(() => root.current?.querySelector('.jsonRaw109')?.focus())
-    if (['response', 'parts', 'auth', 'file', 'body'].includes(issue?.field))
+    if (issue?.field === 'timeout') {
+      requestAnimationFrame(() => root.current?.querySelector('[data-focus="timeout"]')?.focus())
+    }
+    if (['response', 'parts', 'auth', 'file', 'body', 'query'].includes(issue?.field))
       problem.current?.scrollIntoView({ block: 'nearest' })
     if (issue?.field === 'headers') {
       const target = root.current?.querySelector('.headerRow109 [aria-invalid="true"]') || problem.current
@@ -409,27 +408,6 @@ export default function Direct109(props) {
     editName(false)
     report('')
   }
-  async function pickFile(event) {
-    const chosen = Array.from(event.target.files || [])
-    event.target.value = ''
-    if (!chosen.length || busy || done) return
-    const binary = draft.bodyType === 'binary'
-    update(attachFiles109(draft, chosen.length))
-    // A failed replacement cannot silently reuse the old file or switch to a normal POST.
-    attach(null)
-    try {
-      await openOriginals(chosen, ['*'], binary ? 1 : 3, { forward: true })
-      attach(chosen)
-    } catch (e) {
-      report(e.message, 'file')
-    }
-  }
-  function reorder(i) {
-    const next = [...file]
-    next.splice(i - 1, 2, file[i], file[i - 1])
-    attach(next)
-    update({})
-  }
   function changeURL(text, key, clear = false) {
     const { raw, method } = splitPrefix108(text)
     if (blocked108(text)) {
@@ -453,17 +431,13 @@ export default function Direct109(props) {
   async function choose(id) {
     if (busy) return
     const chosen = store.routes.find((r) => r.id === id)
-    if (hasFileInput(current) && chosen && (chosen.method !== 'POST' || !chosen.read)) {
-      report('파일을 받을 조회 전용 POST 주소를 선택하세요.', 'auth')
-      return
-    }
-    if (!chosen && !route) {
+    if (!chosen) {
       update({ service: id, read: false })
       return
     }
     if (
       locks.dirty &&
-      draft.raw &&
+      hasDraft &&
       !(await confirm(
         '다른 요청으로 바꿀까요?',
         '작성 중인 요청만 초기화합니다. 등록한 토큰은 유지됩니다.',
@@ -479,10 +453,9 @@ export default function Direct109(props) {
         service: id,
         read: chosen.read,
       })
-    else if (id) next.service = id
+
     manage(false)
     reset((i) => i + 1)
-    expand(false)
     update(next)
     locks.dirty = false
   }
@@ -524,7 +497,6 @@ export default function Direct109(props) {
     if (info && !route && !legacy) {
       if (unmanaged.length && !store.can_grant) {
         report('사용할 연결 서비스를 선택하세요.', 'auth')
-        expand(true)
       } else toggleToken({})
       return
     }
@@ -552,7 +524,6 @@ export default function Direct109(props) {
         show(got)
         setPane(got.preview ? 'request' : 'json')
         if (file && route && !route.file_read) store.reload()
-        expand(false)
         if (copy && !copyTitle) renameCopy(current.name.slice(0, 74) + ' · 파일')
         if (!current && !title) name(got.op.name)
         requestAnimationFrame(() =>
@@ -561,7 +532,6 @@ export default function Direct109(props) {
       } catch (e) {
         report(e.message, e.field || 'response')
         if (file && e.field === 'file') attach(null)
-        if (['query', 'timeout'].includes(e.field) || e.field?.startsWith('field-')) expand(true)
         if (e.code === 'api_auth_required' || e.code === 'api_service_unconfigured') store.reload()
       }
     })
@@ -613,18 +583,11 @@ export default function Direct109(props) {
     locks.pending = v
     wait(v)
   }
-  const changeMode = (next) => {
-    if (fileMode) {
-      attach(undefined)
-      update({})
-    }
-    legacyMode(next)
-  }
   const returnToDirect = () => {
-    legacyMode('')
+    showSpecEditor(false)
     request.setError('')
   }
-  if (mode)
+  if (specEditor)
     return (
       <Http101
         {...props}
@@ -632,13 +595,12 @@ export default function Direct109(props) {
         connections={store}
         onTokenPending={tokenPending}
         tokenBusy={sending}
-        action={{ ...action, import109: mode === 'spec' }}
+        action={{ ...action, import109: true }}
       />
     )
   function replaceDraft(next) {
     reset((i) => i + 1)
     attach(undefined)
-    expand(!!next.raw.includes('?') || next.raw.includes('{'))
     update(next)
     openImport(null)
     name('')
@@ -667,9 +629,7 @@ export default function Direct109(props) {
       <section
         aria-label="주소로 호출"
         ref={root}
-        className={
-          'direct108 direct109' + (result ? ' got108' : '') + (details || tokenMode ? ' expanded108' : '')
-        }
+        className={'direct108 direct109' + (result ? ' got108' : '') + (tokenMode ? ' expanded108' : '')}
       >
         <div className="wrap108">
           {source !== null && (
@@ -678,10 +638,14 @@ export default function Direct109(props) {
               close={() => openImport(null)}
               advanced={() => {
                 openImport(null)
-                changeMode('spec')
+                if (fileMode) {
+                  attach(undefined)
+                  update({})
+                }
+                showSpecEditor(true)
               }}
               apply={(next) => {
-                remember({ draft, title })
+                remember(hasDraft ? { draft, title } : null)
                 replaceDraft(next)
               }}
             />
@@ -721,21 +685,19 @@ export default function Direct109(props) {
                   </button>
                 )}
                 <div className="pick109">
-                  {(store.routes.length > 0 || unmanaged.length > 0) && (
+                  {showAddresses && (
                     <Select109
                       label="허용된 API 주소 선택"
-                      value={route?.id || legacy?.id || ''}
+                      value={legacy?.id || ''}
                       disabled={busy || tokenMode}
                       onChange={choose}
                     >
                       <option value="">허용 주소 선택</option>
-                      {store.routes
-                        .filter((r) => !hasFileInput(current) || (r.method === 'POST' && r.read))
-                        .map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.method} {r.path} · {r.name || new URL(r.origin).host}
-                          </option>
-                        ))}
+                      {store.routes.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.method} {r.path} · {r.name || new URL(r.origin).host}
+                        </option>
+                      ))}
                       {unmanaged.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
@@ -743,7 +705,7 @@ export default function Direct109(props) {
                       ))}
                     </Select109>
                   )}
-                  {draft.raw && (
+                  {hasDraft && (
                     <button
                       type="button"
                       className="light108"
@@ -766,14 +728,6 @@ export default function Direct109(props) {
                       새로 작성
                     </button>
                   )}
-                  <button
-                    className="light108"
-                    type="button"
-                    disabled={busy || tokenMode}
-                    onClick={() => changeMode('advanced')}
-                  >
-                    상세 등록
-                  </button>
                 </div>
               </>
             )}
@@ -797,7 +751,6 @@ export default function Direct109(props) {
                     disabled={tokenMode || hasFileInput(current)}
                     onChange={(method) => {
                       update({ method, read: false, service: legacy?.id || '' })
-                      expand(false)
                       reset((i) => i + 1)
                     }}
                   />
@@ -848,114 +801,6 @@ export default function Direct109(props) {
                   </button>
                 )}
               </div>
-              {!tokenMode && (
-                <div className="under108">
-                  <ConnectionStatus
-                    {...{
-                      route,
-                      legacy,
-                      done,
-                      open: tokenMode,
-                      toggle: () => toggleToken({ legacyEditor: true }),
-                    }}
-                    editPersonal={() => toggleToken({ personal: true, legacyEditor: true })}
-                    canGrant={info && !store.pending ? !!store.can_grant : undefined}
-                  />
-                  <div className="right109">
-                    {post && route && !fileMode && (
-                      <span className="summary109">
-                        {route.read ? '조회용 POST' : '변경 요청 · 미리보기만'}
-                      </span>
-                    )}
-
-                    {post && draft.bodyType !== 'text' && !done && (
-                      <>
-                        <input
-                          ref={picker}
-                          type="file"
-                          hidden
-                          multiple={draft.bodyType !== 'binary'}
-                          aria-label="첨부할 파일"
-                          onChange={pickFile}
-                        />
-                        <button
-                          type="button"
-                          className="light108 attach109"
-                          onClick={() => picker.current.click()}
-                          title={
-                            draft.bodyType === 'binary'
-                              ? '파일 한 개 · 최대 30 MB'
-                              : '파일 최대 3개 · 파일당 30 MB, 합계 60 MB'
-                          }
-                        >
-                          <Icon as={FileUp} />
-                          {file ? '파일 바꾸기' : '파일 첨부'}
-                        </button>
-                      </>
-                    )}
-                    {!done && (
-                      <button
-                        type="button"
-                        className="light108 settings108"
-                        aria-expanded={details && !tokenMode}
-                        aria-controls="more108"
-                        disabled={tokenMode}
-                        onClick={() => {
-                          const invalidField = root.current?.querySelector(
-                            '.bodyValue109 [aria-invalid="true"]',
-                          )
-                          if (invalidField) invalidField.focus()
-                          else expand(!details)
-                        }}
-                      >
-                        <Icon as={SlidersHorizontal} />
-                        요청 설정
-                        <Icon as={ChevronDown} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-              {fileMode && !tokenMode && !done && (
-                <div className="fileTrial109" id="fileNotice109">
-                  <div className="line109">
-                    <div role="status">
-                      <FileNotice109 {...{ draft, file, reorder }} />
-                    </div>
-                    {(file || !hasFileInput(current)) && (
-                      <button
-                        type="button"
-                        className="light108"
-                        onClick={() => {
-                          attach(undefined)
-                          update(hasFileInput(current) ? {} : removeFiles109(draft))
-                        }}
-                      >
-                        <Icon as={X} size={16} />
-                        첨부 해제
-                      </button>
-                    )}
-                  </div>
-                  {file && (
-                    <p className="hint109">
-                      {result?.file
-                        ? '시험에 사용한 원본은 도구에 저장되지 않아요.'
-                        : needsRead
-                          ? '변경 요청에는 파일을 보낼 수 없어요. 조회 전용 POST 주소를 선택하세요.'
-                          : legacy || route?.file_read
-                            ? '시험 시 위 주소로 원본 파일을 전송합니다.'
-                            : '시험 시 위 주소로 원본을 전송합니다. 성공하면 이 연결에 권한이 있는 사용자도 같은 주소로 파일을 보낼 수 있어요.'}
-                    </p>
-                  )}
-                  {addingFile && file && (
-                    <p className="hint109">
-                      {copy
-                        ? '기존 도구는 유지하고 파일을 받는 새 도구로 저장합니다.'
-                        : '저장하면 파일을 받는 새 판이 생깁니다. 기존 절차는 연결된 판을 유지합니다.'}
-                    </p>
-                  )}
-                </div>
-              )}
               {tokenMode && info ? (
                 <AuthDialog109
                   key={route?.id || info.method + ' ' + info.origin + info.path}
@@ -981,37 +826,6 @@ export default function Direct109(props) {
               ) : (
                 <div id="tokenArea109" hidden />
               )}
-              {!tokenMode && !details && !done && <QuickInputs109 {...{ draft, info, update }} />}
-              {!tokenMode && details && !done ? (
-                <div>
-                  {post && legacy && !fileMode && (
-                    <label className="protect108">
-                      <input
-                        type="checkbox"
-                        checked={draft.read}
-                        onChange={(e) => update({ read: e.target.checked })}
-                      />
-                      운영자가 허용한 조회용 POST로 시험
-                    </label>
-                  )}
-                  <Details
-                    key={generation}
-                    {...{ route, secureHeader }}
-                    {...{
-                      draft,
-                      parsed: info,
-                      update,
-                      issue,
-                      report,
-                      changeURL,
-                      file,
-                      lockedFile: hasFileInput(current),
-                    }}
-                  />
-                </div>
-              ) : (
-                <div id="more108" hidden />
-              )}
               {!tokenMode && store.error && (
                 <p className="problem108" role="alert">
                   {store.error}
@@ -1028,8 +842,22 @@ export default function Direct109(props) {
               <div className="composeGrid109">
                 <fieldset className="composeInputs109" disabled={busy} key={generation}>
                   <ServiceAuth109 {...auth} />
+                  {post && legacy && !fileMode && (
+                    <label className="protect108">
+                      <input
+                        type="checkbox"
+                        checked={draft.read}
+                        onChange={(e) => update({ read: e.target.checked })}
+                      />
+                      운영자가 허용한 조회용 POST로 시험
+                    </label>
+                  )}
+                  {info &&
+                    (info.entries.length > 0 || draft.raw.includes('?') || draft.method === 'GET') && (
+                      <AddressParams {...{ draft, parsed: info, update, report, changeURL }} />
+                    )}
                   <More109 {...{ auth, draft, route, secureHeader, update, issue }} />
-                  {supportsBody ? (
+                  {supportsBody && (
                     <RequestBody109
                       {...{
                         draft,
@@ -1039,21 +867,19 @@ export default function Direct109(props) {
                         update,
                         file,
                         attach,
+                        needsRead,
+                        addingFile,
+                        copy,
+                        route,
+                        legacy,
+                        result,
                         lockedFile: hasFileInput(current),
                       }}
                     />
-                  ) : (
-                    <div className="getBody109">
-                      <h2>바디</h2>
-                      <p>
-                        {draft.method} 요청은 주소와 헤더로 보냅니다. 파일이나 바디가 필요하면 명세에서
-                        POST 등 요청 방식을 확인하세요.
-                      </p>
-                    </div>
                   )}
                 </fieldset>
                 <Inspector109
-                  {...{ draft, info, file, route, result, pane, setPane }}
+                  {...{ draft, info, file, route, result, pane, setPane, update, issue }}
                   locked={naming || busy}
                   onChange={show}
                 />

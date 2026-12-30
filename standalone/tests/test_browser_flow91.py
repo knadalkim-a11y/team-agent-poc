@@ -16,6 +16,7 @@ from .test_browser import (
     inspect,
     login,
     open_76,
+    open_manual_registration,
     screenshot,
     signup_form,
     space,
@@ -278,7 +279,7 @@ def test_new_api_from_a_url_passes_only_transient_inputs_to_a_draft(app, provide
     base, hits = provider
     open_76(page, server, base)
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     path = page.get_by_label("요청 경로", exact=True)
     path.fill("GET https://docs.example.test/equipment?plantCd=P01")
@@ -550,7 +551,7 @@ def test_same_wire_name_for_path_and_optional_query_in_openapi(app, provider):
         "paths": {"/contact/{id}": {"get": operation}},
     }
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
@@ -646,7 +647,7 @@ def test_status_probe_can_be_registered_without_a_response_body(app, provider, m
     base, hits = provider
     open_76(page, server, base)
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("요청 방식", exact=True).select_option(method)
     path = page.get_by_label("요청 경로", exact=True)
@@ -689,7 +690,7 @@ def test_null_in_a_declared_column_survives_a_root_service_query(app, provider):
     op = {"summary": "설비 확인", "responses": {"200": {"description": "설비 정보", "content": content}}}
     doc = {"openapi": "3.0.3", "info": {"title": "EMS", "version": "1.0"}, "paths": {"/": {"get": op}}}
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
         {"name": "root.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}

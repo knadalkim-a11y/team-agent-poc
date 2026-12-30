@@ -44,7 +44,8 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     expect(page.locator(".headerItem109").last).to_contain_text("중복")
     field("헤더 이름 2").fill("Accept-Language")
     field("헤더 값 2").fill("ko-KR")
-    field("첨부할 파일").set_input_files(
+    button(page, "파일 추가", ".composerBody109")
+    field("시험 파일 선택 1").set_input_files(
         [
             {"name": "one.txt", "mimeType": "text/plain", "buffer": b"alpha"},
             {"name": "two.bin", "mimeType": "application/octet-stream", "buffer": b"beta"},
@@ -95,7 +96,6 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     assert api["request_settings"]["extra"] == [{"key": "Accept-Language", "value": "ko-KR"}]
     assert [r["header"] for r in api["auth_requirements"][0]] == ["Authorization", PORTAL]
     button(page, "명세 관리")
-    button(page, "요청 설정")
     expect(field("파일 전송 이름 2")).to_have_value("evidence")
     expect(field("헤더 이름 2")).to_have_value("X-Source")
     expect(field("헤더 값 2")).to_have_value("")
@@ -109,10 +109,6 @@ def test_switch_between_form_raw_and_binary_without_stale_attachments(app, recei
     def field(name):
         return page.get_by_label(name, exact=True)
 
-    def reopen():
-        expect_response109(page)
-        button(page, "요청 설정")
-
     def switch(kind):
         button(page, "전송 형식 변경")
         page.locator(f'.bodyModal109 input[value="{kind}"]').check()
@@ -122,28 +118,31 @@ def test_switch_between_form_raw_and_binary_without_stale_attachments(app, recei
     field("폼 이름 1").fill("query")
     field("폼 값 1").fill("한 글 +")
     button(page, "시험 호출")
-    reopen()
+    expect_response109(page)
     assert parse_qsl(receiver.hits[-1][-1].decode()) == [("query", "한 글 +")]
     switch("multi")
     button(page, "시험 호출")
-    reopen()
+    expect_response109(page)
     assert parts(*receiver.hits[-1][-2:])["query"].get_payload(decode=True).decode() == "한 글 +"
     switch("text")
     page.locator(".partMedia109 summary").first.click()
     field("본문 Content-Type").fill("application/xml")
     field("요청 본문 텍스트").fill("<record>가</record>")
     button(page, "시험 호출")
-    reopen()
+    expect_response109(page)
     assert receiver.hits[-1][-2:] == ("application/xml", "<record>가</record>".encode())
     switch("binary")
     page.locator(".partMedia109 summary").first.click()
     field("파일 Content-Type").fill("image/png")
-    field("첨부할 파일").set_input_files({"name": "image.png", "mimeType": "image/png", "buffer": b"\x00binary"})
+    binary = field("시험 파일 선택 1")
+    assert not binary.evaluate("el => el.multiple")
+    binary.set_input_files({"name": "image.png", "mimeType": "image/png", "buffer": b"\x00binary"})
     button(page, "파일 시험 전송")
-    reopen()
+    expect_response109(page)
     assert receiver.hits[-1][-2:] == ("image/png", b"\x00binary")
     switch("json")
-    expect(page.locator(".fileTrial109")).to_have_count(0)
+    expect(page.locator("#fileNotice109")).to_have_count(0)
+    expect(binary).to_have_count(0)
     assert len(receiver.hits) == 4
 
 

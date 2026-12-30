@@ -238,7 +238,7 @@ export function ImportDialog({ close, apply, initial, advanced }) {
       </div>
       <footer>
         <button type="button" className="link" onClick={advanced}>
-          상세 명세 등록
+          예시와 결과 열 설정
         </button>
         <button type="button" className="link" onClick={close}>
           취소

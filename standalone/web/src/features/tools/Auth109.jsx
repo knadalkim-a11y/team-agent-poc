@@ -55,10 +55,12 @@ function SecretAction({ ready, title, disabled, onClick }) {
   )
 }
 
-export function ServiceAuth109({ route, legacy, serviceHint, toggleToken, done, store }) {
+export function ServiceAuth109({ route, legacy, info, serviceHint, toggleToken, done, store }) {
   const personal = route?.kind === 'personal'
   const external = legacy || route?.kind === 'none'
   const ready = !external && !!route?.ready
+  const needsPermission = info && !route && !legacy && !store.pending && !store.can_grant
+  const needsAdmin = route && !external && !ready && !route.can_edit
   const service = ready ? route : serviceHint
   const title = personal ? '개인 토큰' : '서비스 토큰'
   const edit = () => toggleToken(personal ? { legacyEditor: true } : {})
@@ -69,7 +71,15 @@ export function ServiceAuth109({ route, legacy, serviceHint, toggleToken, done, 
           <ShieldCheck size={18} aria-hidden="true" />
           인증
         </h2>
-        {ready ? (
+        {needsPermission ? (
+          <button type="button" className="light108 authAdd109" onClick={edit}>
+            호출 허용 안내
+          </button>
+        ) : needsAdmin ? (
+          <small>관리자 확인 필요</small>
+        ) : ready && route.personal_ready === false ? (
+          <small>개인 인증 헤더 필요</small>
+        ) : ready ? (
           <span className="authReady109">
             <CircleCheck size={15} aria-hidden="true" />
             연결됨
@@ -85,7 +95,13 @@ export function ServiceAuth109({ route, legacy, serviceHint, toggleToken, done, 
           )
         )}
       </div>
-      {external ? (
+      {needsPermission || needsAdmin ? (
+        <p>
+          {needsAdmin
+            ? '관리자에게 서비스 토큰 등록을 요청하세요.'
+            : '관리자에게 이 주소와 요청 방식의 호출 허용을 요청하세요.'}
+        </p>
+      ) : external ? (
         <p>{legacy ? '서버에서 관리하는 연결을 사용합니다.' : '인증 없이 허용된 요청입니다.'}</p>
       ) : service ? (
         <div className="authService109">
@@ -104,6 +120,7 @@ export function ServiceAuth109({ route, legacy, serviceHint, toggleToken, done, 
             <span>인증 방식</span>
             <strong>{schemes[service.scheme]}</strong>
             {service.scheme === 'apikey' && <small>{service.header}</small>}
+            {route?.proof && <small>사용자 증명 포함</small>}
           </div>
           <div>
             <span>{title}</span>
@@ -115,12 +132,11 @@ export function ServiceAuth109({ route, legacy, serviceHint, toggleToken, done, 
             />
           </div>
         </div>
-      ) : (
-        <p>
-          {personal
-            ? '이 요청에 사용할 본인의 토큰을 등록하세요.'
-            : '서비스 토큰이 필요한 API라면 여기에 등록하세요.'}
-        </p>
+      ) : route ? (
+        <p>인증 필요 · {personal ? '본인의 토큰' : '서비스 토큰'}을 등록하세요.</p>
+      ) : null}
+      {ready && route.origin.startsWith('http:') && (
+        <p className="authWarning109">HTTP는 토큰을 암호화하지 않아요.</p>
       )}
       {ready &&
         serviceHint &&
@@ -198,6 +214,7 @@ export function AuthDialog109(props) {
   const { mode, route, info } = props
   if (!mode || !(route || info)) return null
   if (
+    (!route && !props.store.can_grant) ||
     mode.legacyEditor ||
     (mode.personal && !mode.header && !mode.add) ||
     (!mode.personal && route?.kind === 'personal')
@@ -210,6 +227,8 @@ export function AuthDialog109(props) {
         removeHeader={mode.drop}
         proofOnly={!!mode.personal && route?.kind === 'service'}
         defaultKind={mode.defaultKind}
+        advanced={mode.advanced}
+        defaultPurpose={mode.purpose}
       />
     )
   }
@@ -469,6 +488,22 @@ function CredentialDialog({
           <small>
             {target.method} {url}
           </small>
+          {!personal && (
+            <div className="authOther109">
+              <button
+                type="button"
+                className="light108"
+                disabled={pending}
+                onClick={() => {
+                  reset()
+                  toggleToken({ legacyEditor: true, advanced: true, purpose })
+                }}
+              >
+                다른 인증 방식
+              </button>
+              <small>{granting ? '개인별 · 인증 없음 · 추가 헤더' : '추가 헤더 · 연결 이름'}</small>
+            </div>
+          )}
           {classifyPost && (
             <div className="postPurpose109" role="radiogroup" aria-label="POST 용도">
               <b>POST 용도</b>

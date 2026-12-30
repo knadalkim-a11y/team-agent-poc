@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react'
 import {
+  ArrowUp,
   Braces,
   ChevronDown,
   ChevronRight,
@@ -16,7 +17,7 @@ import {
 import { Modal } from '../../shared/WorkspaceUI.jsx'
 import { Select109 } from './Token109.jsx'
 import {
-  parts109,
+  attachFiles109,
   format109,
   formatFor109,
   bodyPatch109,
@@ -111,13 +112,14 @@ function BodyDialog({ draft, lockedFile, dialog, close, apply, add }) {
   )
 }
 
-function FilePick({ n, selected, pick }) {
+function FilePick({ n, selected, pick, binary }) {
   const input = useRef()
   return (
     <>
       <input
         hidden
         type="file"
+        multiple={!binary}
         ref={input}
         aria-label={'시험 파일 선택 ' + n}
         onChange={(e) => {
@@ -128,11 +130,13 @@ function FilePick({ n, selected, pick }) {
       <button
         type="button"
         className="pickFile109"
+        title={selected?.name}
+        aria-describedby="fileNotice109"
         onClick={() => input.current.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
-          pick(e.dataTransfer.files)
+          if (!e.currentTarget.matches(':disabled')) pick(e.dataTransfer.files)
         }}
       >
         {selected ? <FileText size={16} /> : <Upload size={16} />}
@@ -188,7 +192,7 @@ function PlainInput({ f, n, change, big, report }) {
   )
 }
 
-function BodyItem({ f, n, format, selected, pick, change, remove, report, required }) {
+function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, report, required }) {
   const file = f.type === 'file',
     json = isJson109(f),
     grouped = grouped109(format)
@@ -217,7 +221,7 @@ function BodyItem({ f, n, format, selected, pick, change, remove, report, requir
     </button>
   )
   const value = file ? (
-    <FilePick n={n} selected={selected} pick={pick} />
+    <FilePick n={n} selected={selected} pick={pick} binary={format === 'binary'} />
   ) : json ? (
     <button
       type="button"
@@ -293,76 +297,98 @@ function BodyItem({ f, n, format, selected, pick, change, remove, report, requir
         </>
       )}
       {(file || format === 'text') && (
-        <details
-          className="partMedia109"
-          open={showMedia}
-          onToggle={(e) => setShowMedia(e.currentTarget.open)}
-        >
-          <summary>
-            {file ? '파일 형식' : '본문 형식'} · {f.content_type ?? 'text/plain'}
-          </summary>
-          <label>
-            Content-Type
-            <input
-              aria-label={file ? '파일 Content-Type' + suffix(n) : '본문 Content-Type'}
-              value={f.content_type ?? 'text/plain'}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={128}
-              onChange={(e) => change({ content_type: e.target.value })}
-            />
-          </label>
-        </details>
+        <div className="mediaLine109">
+          <details
+            className="partMedia109"
+            open={showMedia}
+            onToggle={(e) => setShowMedia(e.currentTarget.open)}
+          >
+            <summary>
+              {file ? '파일 형식' : '본문 형식'} · {f.content_type ?? 'text/plain'}
+            </summary>
+            <label>
+              Content-Type
+              <input
+                aria-label={file ? '파일 Content-Type' + suffix(n) : '본문 Content-Type'}
+                value={f.content_type ?? 'text/plain'}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={128}
+                onChange={(e) => change({ content_type: e.target.value })}
+              />
+            </label>
+          </details>
+          {file && selected && (
+            <div className="fileActions109">
+              <span>{sizeLabel(selected.size)}</span>
+              {n > 1 && (
+                <button type="button" aria-label={selected.name + ' 위로 이동'} onClick={move}>
+                  <ArrowUp size={14} /> 위로 이동
+                </button>
+              )}
+              <button type="button" aria-label={selected.name + ' 선택 해제'} onClick={clear}>
+                선택 해제
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   )
 }
 
-export function FileNotice109({ draft, file, reorder }) {
-  if (!file?.length)
-    return draft.bodyType === 'binary'
-      ? '시험할 파일 1개를 첨부하세요. 최대 30 MB입니다.'
-      : '시험 파일은 최대 3개, 파일당 30 MB, 합계 60 MB까지 첨부할 수 있습니다.'
-  const parts = parts109(draft, file.length)
+function FileNotice({ binary, selected, needsRead, addingFile, copy, route, legacy, result }) {
   return (
-    <>
-      {file.map((f, i) => (
-        <div key={i}>
-          {f ? (
-            <>
-              <b>{f.name}</b> · {sizeLabel(f.size)}
-            </>
-          ) : (
-            '시험 파일을 선택하세요.'
-          )}
-          <small>{draft.bodyType === 'binary' ? draft.fileType : parts[i].name}</small>
-          {i > 0 && f && file[i - 1] && reorder && (
-            <button
-              type="button"
-              className="light108"
-              onClick={() => reorder(i)}
-              aria-label={f.name + ' 위로 이동'}
-            >
-              위로
-            </button>
-          )}
-        </div>
-      ))}
-      {draft.bodyType === 'multipart' && draft.body.trim() && <div>JSON · {draft.jsonKey}</div>}
-      {draft.bodyType === 'multipart' && draft.form.some((f) => f.key) && (
-        <div>
-          폼 ·{' '}
-          {draft.form
-            .map((f) => f.key)
-            .filter(Boolean)
-            .join(', ')}
-        </div>
+    <div id="fileNotice109" className="fileHint109" role="status">
+      {!selected && (
+        <p>
+          {binary
+            ? '시험 파일 한 개를 선택하거나 끌어다 놓으세요. 최대 30 MB입니다.'
+            : '파일을 선택하거나 끌어다 놓으세요. 최대 3개, 파일당 30 MB, 합계 60 MB까지 가능합니다.'}
+        </p>
       )}
-    </>
+      {needsRead ? (
+        <p className="bodyWarning109">
+          변경 요청에는 파일을 보낼 수 없습니다. 조회 전용 POST 주소를 선택하세요.
+        </p>
+      ) : (
+        selected &&
+        !result?.file && (
+          <p>
+            시험 시 위 주소로 원본 파일을 전송합니다.
+            {!legacy &&
+              !route?.file_read &&
+              ' 성공하면 이 연결에 권한이 있는 사용자도 같은 주소로 파일을 보낼 수 있습니다.'}
+          </p>
+        )
+      )}
+      <p>시험 파일은 저장되지 않습니다. 실행할 때 다시 선택하세요.</p>
+      {addingFile && selected && (
+        <p>
+          {copy
+            ? '기존 도구는 유지하고 파일을 받는 새 도구로 저장합니다.'
+            : '저장하면 파일을 받는 새 판이 생깁니다. 기존 절차는 연결된 판을 유지합니다.'}
+        </p>
+      )}
+    </div>
   )
 }
 
-export default function RequestBody109({ draft, file, lockedFile, update, report, issue, attach }) {
+export default function RequestBody109({
+  draft,
+  file,
+  lockedFile,
+  update,
+  report,
+  issue,
+  attach,
+  needsRead,
+  addingFile,
+  copy,
+  route,
+  legacy,
+  result,
+}) {
   const [dialog, open] = useState('')
   const [collapsed, collapse] = useState(false)
   const format = format109(draft.bodyType)
@@ -412,15 +438,30 @@ export default function RequestBody109({ draft, file, lockedFile, update, report
       attach(next.some(Boolean) ? [...next] : undefined)
     }
   }
-  async function choose(n, list) {
-    const next = files.map((_, i) => file?.[i])
-    next[n] = undefined
+  function clear(n, count = 1) {
+    // Clear only the affected slots before validating replacements. Never leave an
+    // old trial file ready to send when the replacement is invalid.
+    const next = files.map((_, i) => (i >= n && i < n + count ? undefined : file?.[i]))
     update({})
-    attach(next.some(Boolean) ? [...next] : undefined)
+    attach(next.some(Boolean) ? next : undefined)
+    return next
+  }
+  function move(n) {
+    const next = [...file]
+    next.splice(n - 1, 2, file[n], file[n - 1])
+    update({})
+    attach(next)
+  }
+  async function choose(n, list) {
+    if (!list.length) return
+    const limit = format === 'binary' ? 1 : 3
+    const next = [...clear(n, list.length)]
     try {
-      if (list.length !== 1) throw Error('한 항목에 파일 한 개를 선택하세요.')
-      next[n] = list[0]
-      await openOriginals(next.filter(Boolean), ['*'], 3, { forward: true })
+      if (n + list.length > limit)
+        throw Error('이 항목부터 최대 ' + (limit - n) + '개의 파일을 선택할 수 있습니다.')
+      next.splice(n, list.length, ...list)
+      await openOriginals(next.filter(Boolean), ['*'], limit, { forward: true })
+      if (next.length > files.length) update(attachFiles109(draft, next.length))
       attach(next)
     } catch (e) {
       report(e.message, 'file')
@@ -455,6 +496,8 @@ export default function RequestBody109({ draft, file, lockedFile, update, report
               {...{ f, n, format, report }}
               selected={file?.[n - 1]}
               pick={(list) => choose(n - 1, list)}
+              clear={() => clear(n - 1)}
+              move={() => move(n - 1)}
               change={(v) => change(f, v)}
               remove={() => remove(f)}
               required={lockedFile && f.type === 'file' && files.length === 1}
@@ -462,9 +505,11 @@ export default function RequestBody109({ draft, file, lockedFile, update, report
           )
         })}
         {!!files.length && (
-          <small className="fileHint109">
-            시험 파일은 저장되지 않습니다. 실행할 때 사용자가 파일을 선택합니다.
-          </small>
+          <FileNotice
+            binary={format === 'binary'}
+            selected={!!file?.some(Boolean)}
+            {...{ needsRead, addingFile, copy, route, legacy, result }}
+          />
         )}
         <div className="addItems109">
           {additions.map(
