@@ -14,10 +14,17 @@ from zipfile import BadZipFile, ZipFile
 from zlib import error as CompressionError
 
 if __package__:
-    from . import build_ees_frontend as frontend, build_ees_webui as branding
+    from . import ees_scope as app
 else:
-    import build_ees_frontend as frontend
-    import build_ees_webui as branding
+    import ees_scope as app
+
+
+def native_build():
+    if __package__:
+        from . import build_ees_frontend, build_ees_webui
+    else:
+        import build_ees_frontend, build_ees_webui
+    return build_ees_frontend, build_ees_webui
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = "agent-pack/skills/ees-work-demo/scripts/"
@@ -154,6 +161,7 @@ def selection(paths):
 
 def product_inputs():
     """Advisory only. Never install or launch a product during check --plan."""
+    frontend, _ = native_build()
     inventory = ROOT / "evals/assets/restructure-step0b-20261001/venv-final-inventory.json"
     try:
         packages = json.loads(inventory.read_text(encoding="utf-8"))["packages"]
@@ -192,6 +200,7 @@ def product_inputs():
 
 
 def wheel_status(directory, inputs):
+    frontend, branding = native_build()
     wheel = directory / branding.WHEEL_FILENAME
     if not wheel.is_file():
         return "없음, EES_TEST_BRANDING_DIR 확인 필요"
@@ -210,9 +219,13 @@ def wheel_status(directory, inputs):
 
 def run_checks(args):
     base, paths = changes(args.base)
-    areas, tests, fallback = selection(paths)
+    active, app_commands = app.plan(paths, ROOT)
+    legacy = [path for path in paths if not app.group(path)]
+    areas, tests, fallback = selection(legacy)
+    if active:
+        print("71번 · " + ", ".join(active))
     print(f"기준 {base[:12]} · 변경 {len(paths)}개 · 기능 {', '.join(areas) or '-'}")
-    if args.plan and (not paths or "frontend" in areas or any(p.endswith("_native.py") for p in paths)):
+    if args.plan and ("frontend" in areas or any(p.endswith("_native.py") for p in paths)):
         print("제품 통합 시험 사전 점검 (설치·실행 없음)")
         for item in product_inputs():
             print("  " + item)
@@ -221,7 +234,9 @@ def run_checks(args):
         return 0
     py = [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning"]
     commands = [["git", "diff", "--check", base, "--"], ["git", "diff", "--cached", "--check", base, "--"],
-                [*py, "scripts/check_docs.py"], [*py, SUITE, "--audit"]]
+                [*py, "scripts/check_docs.py"]]
+    if legacy:
+        commands.append([*py, SUITE, "--audit"])
     if fallback:
         print("공통·미분류 변경 → quick:", ", ".join(fallback[:5]))
         commands.append([*py, SUITE, "--quick", "--parallel"])
@@ -235,7 +250,9 @@ def run_checks(args):
     for path in paths:
         if path.startswith("tests/") and path.endswith("_native.py"):
             print(f"별도 제품 검사 필요 · {path}")
-    print("실제 제품 빌드·제품 브라우저 시험·사내 검증은 별도입니다.")
+    if legacy:
+        print("Native 제품 빌드·브라우저 시험과 현장 검증은 별도입니다.")
+    commands = [(".", cmd) for cmd in commands] + app_commands
     for path in paths:
         source = ROOT / path
         if path.endswith(".md") and source.is_file() and not source.is_symlink():
@@ -244,8 +261,8 @@ def run_checks(args):
             if left < 50 * 1024:
                 print(f"문서 한도 주의 · {path} · CRLF 여유 {left}바이트")
     if args.plan:
-        for command in commands:
-            print(" ".join(command + (["--output", "<dist>"] if SUITE in command else [])))
+        for directory, command in commands:
+            print(f"[{directory}]", " ".join(command + (["--output", "<dist>"] if SUITE in command else [])))
         return 0
 
     output = ROOT / "dist"
@@ -256,20 +273,26 @@ def run_checks(args):
     print(f"결과 {report.relative_to(ROOT)}", flush=True)
     head = git("rev-parse", "HEAD").strip()
     results = []
-    for command in commands:
+    for directory, command in commands:
         if SUITE in command:
             command.extend(["--output", str(report)])
         started = time.monotonic()
         with (report / f"{len(results)}.log").open("wb") as log:
             try:
-                status = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
+                if directory == app.APP and any(s.startswith("tests/test_browser") for s in command):
+                    if not shutil.which(os.environ.get("EES_CHROMIUM") or "chromium"):
+                        raise OSError("EES_CHROMIUM 설정 필요. 브라우저 검사를 건너뛰지 않습니다.")
+                status = subprocess.run(command, cwd=ROOT / directory, stdout=log, stderr=subprocess.STDOUT).returncode
             except OSError as exc:
                 log.write(str(exc).encode("utf-8"))
                 status = 1
         elapsed = round(time.monotonic() - started, 2)
         label = " ".join(command[len(py):] if command[0] == sys.executable else command)
         print(f"{'FAIL' if status else 'OK'} · {elapsed}s · {len(results)}.log · {label}", flush=True)
-        results.append(dict(command=command, seconds=elapsed, exit_code=status))
+        results.append(dict(directory=directory, command=command, seconds=elapsed, exit_code=status))
+        if directory == app.WEB and status and "build" in command:
+            print("빌드 실패. 이전 화면으로 브라우저 검사를 진행하지 않습니다.")
+            break
     # --quick deliberately skips tests needing a built product.
     skipped = 0
     for record in report.rglob("test_*.json"):
@@ -280,7 +303,7 @@ def run_checks(args):
     moved = head != git("rev-parse", "HEAD").strip()
     if moved:
         print("검사 도중 HEAD가 변경되었습니다. 다시 검사하세요.")
-    summary = dict(skipped=skipped, head=head, head_changed=moved, base=base, areas=areas, changed=paths,
+    summary = dict(skipped=skipped, head=head, head_changed=moved, base=base, areas=areas + active, changed=paths,
                    fallback=fallback, checks=results)
     (report / "checks.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return int(moved or any(r["exit_code"] for r in results))

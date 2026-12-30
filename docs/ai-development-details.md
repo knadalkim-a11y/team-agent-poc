@@ -63,7 +63,8 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 | Python 자동 시험 전체 탐색 | `python -m unittest discover -s tests -v` |
 
 - [독립 자동 시험 환경](../versions.md#독립-자동-시험-환경)에서 기존 환경을 먼저 확인합니다. 필요하면 요청 범위 안에서 저장소당 `.venv` 한 곳을 씁니다. Python 3.11과 고정 의존성은 [EES delivery](../.github/workflows/ees-delivery.yml)의 `Install fixed test dependencies`를 따릅니다. 환경 재사용에 재설치를 요구하거나 사내 Open WebUI·Hermes 환경을 바꾸지 않습니다. 누락 의존성은 제품 결함과 구분합니다.
-- 화면 흐름·첫 화면 변경은 커밋 전 [제품 통합](../tests/ees_work_integrated_app.py)과 [대화 통합](../tests/ees_work_native_chat.py)을 로컬에서 실행합니다. CI의 `Restore the already verified fixed product dependency inventory` 단계와 같은 고정 패키지 환경을 사용합니다. [첫 CI에서만 실패했던 사례](../evals/figma-product-parity-20261111.md#first-guide-product-20261120)
+- 71번 독립 실행판은 [변경별 로컬 검사](development-plan.md#active-checks)를 사용합니다. 화면·API·배포 변경이 함께 있으면 검사 범위를 합치고, 데이터·권한·호출 횟수에 미치는 영향은 경로와 별도로 검토합니다.
+- 이전 Native 제품의 화면 흐름·첫 화면 변경은 커밋 전 [제품 통합](../tests/ees_work_integrated_app.py)과 [대화 통합](../tests/ees_work_native_chat.py)을 로컬에서 실행합니다. CI의 `Restore the already verified fixed product dependency inventory` 단계와 같은 고정 패키지 환경을 사용합니다. [첫 CI에서만 실패했던 사례](../evals/figma-product-parity-20261111.md#first-guide-product-20261120)
 - UTF-8 원본·JSON을 읽고 쓰는 시험과 fixture에는 인코딩을 명시합니다. 관련 시험에서 기본 인코딩 경고를 오류로 처리하고 전역 UTF-8 모드로 누락을 숨기지 않습니다. 정책 변경은 Prompt의 거절과 실제 Tool 차단을 따로 검증합니다. 정확성·회귀·비밀정보·사용자 격리와 함께 과설계·파일 분산·중복도 봅니다.
 - [GitHub Actions 수동 검사](03-openwebui-native-agent.md#ci-scopes)는 요청한 경우에만 실행합니다. 작업 브랜치에서 검사할 범위와 묶음을 고릅니다. 별도로 실행되는 코드 리뷰는 해당 커밋에서 완료됐는지 확인합니다. [병합 뒤 리뷰 지적이 도착한 사례](../evals/figma-product-parity-20261111.md#stage-list-shared-value-20261207)
 - CI 변경 시 시험별 자료·준비 함수의 의존성을 확인합니다. 필요한 자료만 전달하되 누락으로 인한 건너뛰기·다른 버전 사용을 막습니다. 시험 ID 감사·Windows 실제 빌드·브라우저·설치/복구·최종 집계 조건을 유지합니다.
