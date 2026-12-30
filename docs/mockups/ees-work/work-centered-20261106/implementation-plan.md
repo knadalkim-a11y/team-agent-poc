@@ -45,7 +45,7 @@
 ### 개인 표시 설정과 기존 자료
 
 1. 기존 `selection.panel_open`·`panel_width`는 업무 패널 설정이다. **채팅 열림·폭 설정으로 재해석하지 않는다.** 예전 `panel_open=false` 때문에 가운데 업무가 사라지거나 새 채팅이 의도치 않게 닫히면 안 된다.
-2. 새 채팅 표시 설정은 별도 필드로 관리한다. 구체적 필드명·기본값·저장 범위는 공통 셸 착수 전에 메인과 A가 한 곳에서 정한다. [ees_workflow_workspace.py](../../../../agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `action == 'save_ui'` 분기는 상태 dict를 `work_ui`에 JSON으로 저장하므로 새 표시 필드에 DB 스키마 변경은 필요하지 않다. 기존 `_revision(body, revision)` 동시 편집 보호와 `len(_dump(state)) > 40000` 크기 제한을 유지한다.
+2. 새 채팅 표시 설정은 별도 필드로 관리한다. 구체적 필드명·기본값·저장 범위는 공통 셸 착수 전에 메인과 A가 한 곳에서 정한다. [ees_workflow_workspace.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/ees-work-demo/scripts/ees_workflow_workspace.py)의 `action == 'save_ui'` 분기는 상태 dict를 `work_ui`에 JSON으로 저장하므로 새 표시 필드에 DB 스키마 변경은 필요하지 않다. 기존 `_revision(body, revision)` 동시 편집 보호와 `len(_dump(state)) > 40000` 크기 제한을 유지한다.
 3. 대화 표시 상태 변경은 업무 저장·게시·실행 명령을 발생시키지 않는다. 기존 개인 초안·판정 선택·동시 탭의 변경을 통째로 덮어쓰지 않는다.
 4. 기존 대화의 입력 텍스트·서식·첨부·진행 중 업로드·응답 스트리밍을 보존한다. 업무 실행·작성 화면의 미저장 값과 스크롤도 별도로 보존한다.
 

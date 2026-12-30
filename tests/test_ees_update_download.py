@@ -2,17 +2,13 @@
 
 import hashlib
 import io
-import json
 from pathlib import Path
 import socket
 import ssl
-import stat
 import tempfile
 import unittest
 from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError, URLError
-import warnings
-import zipfile
 
 from scripts import ees_update_download as download
 
@@ -38,125 +34,11 @@ def artifact(commit=HEAD, artifact_id=100, run_id=10):
                              "repository_id": 123, "head_repository_id": 123}}
 
 
-class Api:
-    def __init__(self, artifacts=None, head_run=None, runs=None):
-        self.artifacts = [artifact()] if artifacts is None else artifacts
-        self.head_run = run() if head_run is None else head_run
-        self.runs = {10: run()} if runs is None else runs
-        self.paths = []
-
-    def json(self, path):
-        self.paths.append(path)
-        if path.endswith("/workflows/ees-delivery.yml"):
-            return {"id": 25, "path": download.WORKFLOW_PATH}
-        if "/workflows/ees-delivery.yml/runs?" in path:
-            return {"workflow_runs": [self.head_run]}
-        if "/actions/artifacts?" in path:
-            page = int(path.rsplit("=", 1)[1])
-            return {"artifacts": self.artifacts[(page - 1) * 100:page * 100]}
-        return self.runs[int(path.rsplit("/", 1)[1])]
-
-
 class Response(io.BytesIO):
     def __init__(self, content=b"", status=200, headers=None):
         super().__init__(content)
         self.status = status
         self.headers = headers or {}
-
-
-def inner_zip(commit=HEAD, branding=True):
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("manifest.json", json.dumps({"source_commit": commit,
-                         "source_dirty": False, "branding": {} if branding else None}))
-        if branding:
-            archive.writestr("branding/manifest.json", "{}")
-    return buffer.getvalue()
-
-
-def outer_zip(inner=None, filename=None, mode=None, duplicate=False):
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        entry = zipfile.ZipInfo(filename or "EES-demo-" + HEAD[:12] + ".zip")
-        if mode is not None:
-            entry.create_system = 3
-            entry.external_attr = mode << 16
-        archive.writestr(entry, inner if inner is not None else inner_zip())
-        if duplicate:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", UserWarning)
-                archive.writestr(entry, inner_zip())
-    return buffer.getvalue()
-
-
-class SelectionTests(unittest.TestCase):
-    def test_selects_newest_compatible_trusted_main_program(self):
-        recent = artifact(HEAD, 200, 10)
-        old = artifact(OLDER, 150, 11)
-        client = Api([old, recent], runs={10: run(), 11: run(OLDER, 11)})
-        checked = []
-        selected = download.select_program(client, HEAD, lambda sha: checked.append(sha) or sha == OLDER)
-        self.assertEqual(selected["source_commit"], OLDER)
-        self.assertEqual(checked, [HEAD, OLDER])
-
-    def test_requires_successful_main_head_before_artifact_search(self):
-        for field, value in (("status", "in_progress"), ("conclusion", "failure"),
-                             ("event", "pull_request"), ("head_branch", "topic"),
-                             ("head_sha", OLDER), ("workflow_id", 999),
-                             ("path", ".github/workflows/untrusted.yml")):
-            with self.subTest(field=field):
-                bad = run()
-                bad[field] = value
-                client = Api(head_run=bad)
-                with self.assertRaisesRegex(download.DownloadError, "main_checks_not_successful"):
-                    download.select_program(client, HEAD, lambda _: True)
-                self.assertFalse(any("/artifacts?" in p for p in client.paths))
-
-    def test_head_repository_and_workflow_repository_must_match_fixed_repository(self):
-        for field in ("repository", "head_repository"):
-            for changed in ({"id": 321}, {"full_name": "fork/team-agent-poc"}):
-                with self.subTest(field=field, changed=changed):
-                    bad = run()
-                    bad[field].update(changed)
-                    with self.assertRaises(download.DownloadError):
-                        download.require_successful_head(Api(head_run=bad), HEAD)
-
-    def test_skips_expired_incompatible_and_untrusted_artifacts(self):
-        variations = []
-        for key, value in (("expired", True), ("name", "ees-demo-" + HEAD[:12]),
-                           ("name", "ees-program-" + HEAD[:12])):
-            row = artifact()
-            row[key] = value
-            variations.append(row)
-        for key, value in (("head_branch", "topic"), ("head_sha", OLDER),
-                           ("head_repository_id", 999), ("repository_id", 999)):
-            row = artifact()
-            row["workflow_run"][key] = value
-            variations.append(row)
-        for row in variations:
-            with self.subTest(row=row):
-                compatible = Mock(return_value=True)
-                with self.assertRaisesRegex(download.DownloadError, "program_artifact_missing"):
-                    download.select_program(Api([row]), HEAD, compatible)
-                compatible.assert_not_called()
-        with self.assertRaisesRegex(download.DownloadError, "program_artifact_missing"):
-            download.select_program(Api(), HEAD, lambda _: False)
-
-    def test_artifact_full_run_validated_not_only_list_summary(self):
-        for key, value in (("event", "pull_request"), ("conclusion", "failure"),
-                           ("workflow_id", 22), ("id", 55)):
-            with self.subTest(key=key):
-                bad = run()
-                bad[key] = value
-                with self.assertRaisesRegex(download.DownloadError, "program_artifact_missing"):
-                    download.select_program(Api(runs={10: bad}), HEAD, lambda _: True)
-
-    def test_search_bounded_to_three_pages(self):
-        rows = [dict(artifact(artifact_id=n + 1), expired=True) for n in range(400)]
-        client = Api(rows)
-        with self.assertRaisesRegex(download.DownloadError, "program_artifact_missing"):
-            download.select_program(client, HEAD, lambda _: True)
-        self.assertEqual(sum("/artifacts?" in p for p in client.paths), 3)
 
 
 class DownloadTests(unittest.TestCase):
@@ -167,19 +49,23 @@ class DownloadTests(unittest.TestCase):
         self.client = download.GithubClient(TOKEN)
         self.client._opener = Mock()
 
+    def receive(self, row):
+        target = self.root / "workflow.zip"
+        self.client.download_workflow(row, target)
+        return target
+
     def prepare(self, content=None):
-        content = outer_zip() if content is None else content
-        row = dict(artifact(), source_commit=HEAD, size_in_bytes=len(content),
+        content = b"synthetic workflow ZIP" if content is None else content
+        row = dict(artifact(), name="ees-workflow-" + HEAD, source_commit=HEAD, size_in_bytes=len(content),
                    digest="sha256:" + hashlib.sha256(content).hexdigest())
         self.client._opener.open.side_effect = [Response(status=302, headers={"Location": STORAGE}),
                                                  Response(content)]
         return row
 
     def test_download_verifies_digest_and_strips_api_auth_on_redirect(self):
-        expected = inner_zip()
-        row = self.prepare(outer_zip(expected))
-        result = self.client.download_artifact(row, self.root)
-        self.assertEqual(result.name, "EES-demo-" + HEAD[:12] + ".zip")
+        expected = b"synthetic workflow ZIP"
+        row = self.prepare(expected)
+        result = self.receive(row)
         self.assertEqual(result.read_bytes(), expected)
         calls = self.client._opener.open.call_args_list
         first, second = calls[0].args[0], calls[1].args[0]
@@ -197,14 +83,14 @@ class DownloadTests(unittest.TestCase):
 
     @patch.object(download.time, "sleep")
     def test_transient_get_retries_do_not_forward_api_credentials(self, sleep):
-        expected = inner_zip()
-        content = outer_zip(expected)
+        expected = b"synthetic workflow ZIP"
+        content = expected
         row = self.prepare(content)
         busy = HTTPError(STORAGE, 503, TOKEN, {}, io.BytesIO())
         self.client._opener.open.side_effect = [
             Response(status=302, headers={"Location": STORAGE}), URLError(TimeoutError()),
             busy, Response(content)]
-        self.assertEqual(self.client.download_artifact(row, self.root).read_bytes(), expected)
+        self.assertEqual(self.receive(row).read_bytes(), expected)
         self.assertTrue(busy.closed)
         self.assertEqual(sleep.call_args_list, [call(1), call(2)])
         requests = [c.args[0] for c in self.client._opener.open.call_args_list]
@@ -242,7 +128,7 @@ class DownloadTests(unittest.TestCase):
         response.read1 = Mock(side_effect=[b"partial", ConnectionResetError(TOKEN)])
         self.client._opener.open.side_effect = [response]
         with self.assertRaisesRegex(download.DownloadError, "artifact_download_failed"):
-            self.client.download_artifact(row, self.root)
+            self.receive(row)
         self.client._opener.open.assert_called_once()
         self.assertEqual(list(self.root.iterdir()), [])
 
@@ -257,7 +143,7 @@ class DownloadTests(unittest.TestCase):
                 self.client._opener.open.reset_mock()
                 self.client._opener.open.side_effect = [Response(status=302, headers={"Location": url})]
                 with self.assertRaisesRegex(download.DownloadError, "download_host_blocked"):
-                    self.client.download_artifact(row, self.root)
+                    self.receive(row)
                 self.assertEqual(self.client._opener.open.call_count, 1)
                 self.assertEqual(list(self.root.iterdir()), [])
 
@@ -267,38 +153,27 @@ class DownloadTests(unittest.TestCase):
                 row = self.prepare()
                 row["digest"] = digest
                 with self.assertRaises(download.DownloadError):
-                    self.client.download_artifact(row, self.root)
-                self.assertEqual(list(self.root.iterdir()), [])
-
-    def test_zip_shape_traversal_links_duplicates_and_invalid_manifest_rejected(self):
-        invalid = [b"not a zip", outer_zip(filename="../EES-demo-" + HEAD[:12] + ".zip"),
-                   outer_zip(mode=stat.S_IFLNK | 0o777), outer_zip(duplicate=True),
-                   outer_zip(inner=inner_zip(OLDER)), outer_zip(inner=inner_zip(branding=False))]
-        for content in invalid:
-            with self.subTest(size=len(content)):
-                row = self.prepare(content)
-                with self.assertRaises(download.DownloadError):
-                    self.client.download_artifact(row, self.root)
+                    self.receive(row)
                 self.assertEqual(list(self.root.iterdir()), [])
 
     def test_size_bound_checked_before_and_during_download(self):
         row = self.prepare()
         row["size_in_bytes"] = download.MAX_DOWNLOAD_BYTES + 1
         with self.assertRaisesRegex(download.DownloadError, "invalid_artifact"):
-            self.client.download_artifact(row, self.root)
+            self.receive(row)
         self.client._opener.open.assert_not_called()
         row = self.prepare()
         row["size_in_bytes"] -= 1
         with self.assertRaisesRegex(download.DownloadError, "artifact_too_large"):
-            self.client.download_artifact(row, self.root)
+            self.receive(row)
         self.assertEqual(list(self.root.iterdir()), [])
 
     def test_existing_destination_not_replaced(self):
-        expected = self.root / ("EES-demo-" + HEAD[:12] + ".zip")
+        expected = self.root / "workflow.zip"
         expected.write_bytes(b"existing bundle")
         row = self.prepare()
         with self.assertRaises(download.DownloadError):
-            self.client.download_artifact(row, self.root)
+            self.receive(row)
         self.assertEqual(expected.read_bytes(), b"existing bundle")
 
     def test_http_and_network_error_messages_do_not_contain_credentials_or_url(self):

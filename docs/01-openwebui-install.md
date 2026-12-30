@@ -127,9 +127,9 @@ EES Portal (Open WebUI)
 |---|---|
 | EES 선택 시 모델 이름·소개·빠른 제안 | 기존 Model의 메타데이터 편집. [첫 화면 적용 안내](03-openwebui-native-agent.md#first-use-entry) |
 | 서비스 표시 이름 | EES 패키지의 기본값은 `EES Portal`, 자동 접미사는 제거함. 기존 `EES Assistant` 이름은 Portal로 호환 처리하고 다른 사용자 지정 이름은 유지함. [이름 변경 안내](03-openwebui-native-agent.md#ees-portal-name) |
-| 로그인·사이드바·시작 로고·favicon·제목 | [EES 아이콘](../branding/ees/assets/favicon.svg)과 이름을 넣은 프로그램. 배포물 버전은 [환경 기준](../versions.md#open-webui-대상-환경), 적용은 기존 Python·의존성을 사용하는 [래퍼 방식](03-openwebui-native-agent.md#ees-wrapper-maintenance)을 따름 |
+| 로그인·사이드바·시작 로고·favicon·제목 | [EES 아이콘](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.svg)과 이름을 넣은 프로그램. 배포물 버전은 [환경 기준](../versions.md#open-webui-대상-환경), 적용은 기존 Python·의존성을 사용하는 [래퍼 방식](03-openwebui-native-agent.md#ees-wrapper-maintenance)을 따름 |
 
-첫 화면의 모델 이름·프로필 이미지와 서비스 전체 로고는 서로 다른 위치입니다. 기존 모델의 프로필도 바꾸려면 편집 화면에 [favicon.png](../branding/ees/assets/favicon.png)를 올립니다. 도움말·라이선스·출처 링크나 CLI의 upstream 이름까지 전부 지우는 패키지는 아닙니다. 사내망에서 외부 메타데이터를 조회하는 legacy `CUSTOM_NAME`은 사용하지 않습니다. uvx 캐시나 설치된 파일을 직접 덮어쓰는 대신 [Upgrade 업데이트](03-openwebui-native-agent.md#ees-wrapper-upgrade) 또는 [수동 Apply·Restore](03-openwebui-native-agent.md#ees-wrapper-apply)를 따릅니다. 현재 사내 적용본과 준비된 변경은 [STATUS](STATUS.md)에서 구분합니다.
+첫 화면의 모델 이름·프로필 이미지와 서비스 전체 로고는 서로 다른 위치입니다. 기존 모델의 프로필도 바꾸려면 편집 화면에 [favicon.png](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/branding/ees/assets/favicon.png)를 올립니다. 도움말·라이선스·출처 링크나 CLI의 upstream 이름까지 전부 지우는 패키지는 아닙니다. 사내망에서 외부 메타데이터를 조회하는 legacy `CUSTOM_NAME`은 사용하지 않습니다. uvx 캐시나 설치된 파일을 직접 덮어쓰는 대신 [Upgrade 업데이트](03-openwebui-native-agent.md#ees-wrapper-upgrade) 또는 [수동 Apply·Restore](03-openwebui-native-agent.md#ees-wrapper-apply)를 따릅니다. 현재 사내 적용본과 준비된 변경은 [STATUS](STATUS.md)에서 구분합니다.
 
 저장소의 `start-openwebui.ps1`는 초기 loopback 설치용이며 위 값을 기본 적용합니다. 현재 정상인 LAN 수동 실행을 이 스크립트로 교체하지 않습니다. 초기 설치에서 다른 이름으로 시험하려면 다음처럼 실행할 수 있습니다.
 
@@ -222,7 +222,7 @@ Open WebUI  = 내 PC의 127.0.0.1:8080에서 수신
 
 ## 8. 현재 Windows PC에서 소규모 팀 파일럿
 
-2026-09-07 사용자가 현재 설치해 사용하는 Windows PC를 팀원도 접속할 호스트로 선택했습니다. 위 최초 설치를 다시 실행하지 않습니다. 같은 작업 폴더·`DATA_DIR`·DB·키·버전·수동 기동과 확인한 Tool을 유지합니다. 전용 서버 이전·서비스 등록·자동 시작은 이후 운영 필요에 따라 정합니다. 이번 선택은 기존의 새 서버 우선 계획을 대체하며 [현재 단계와 증거](../evals/scenarios.md#local-pc-pilot-plan)를 따릅니다.
+2026-09-07 사용자가 현재 설치해 사용하는 Windows PC를 팀원도 접속할 호스트로 선택했습니다. 위 최초 설치를 다시 실행하지 않습니다. 같은 작업 폴더·`DATA_DIR`·DB·키·버전·수동 기동과 확인한 Tool을 유지합니다. 전용 서버 이전·서비스 등록·자동 시작은 이후 운영 필요에 따라 정합니다. 이번 선택은 기존의 새 서버 우선 계획을 대체하며 [현재 단계와 증거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#local-pc-pilot-plan)를 따릅니다.
 
 ### 먼저 계정과 접속 경로 준비
 
@@ -230,7 +230,7 @@ Open WebUI  = 내 PC의 127.0.0.1:8080에서 수신
 
 현재는 사용자가 팀원만 사용할 환경의 **기존 Skill·Tool·모델을 모두 Public으로 변경**했다고 보고했습니다. [그룹별 읽기 권한 설정](03-openwebui-native-agent.md#assistant-resource-access)은 사용 대상 확대나 자산별 제한이 필요할 때 적용하며 지금 다시 요구하지 않습니다. Knowledge 공개 여부·Read/Write 세부 값은 보고되지 않았습니다. 기존 [Model not found 복구](troubleshooting.md#user-model-not-found)를 반복하지 않고 일반 사용자 업무 흐름에서 실제 필요한 자산 접근을 확인합니다. 사용을 위한 공개 설정과 Python Tool 등록·수정 권한은 구분합니다.
 
-현재 PC는 사용자 보고로 **Public 프로필**이며 우선 IP·포트 직접 접속을 선택했습니다. 방화벽은 사용자가 지정한 **사내 관리 시스템**을 통해 처리합니다. [최신 접속 경로 결정](../evals/scenarios.md#managed-firewall-access)을 따르며 아래 프로필 확인을 반복하거나 Private으로 바꾸지 않습니다. Public은 Windows 네트워크 프로필 이름이며 인터넷 공개 여부나 공인 IP를 뜻하지 않습니다.
+현재 PC는 사용자 보고로 **Public 프로필**이며 우선 IP·포트 직접 접속을 선택했습니다. 방화벽은 사용자가 지정한 **사내 관리 시스템**을 통해 처리합니다. [최신 접속 경로 결정](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#managed-firewall-access)을 따르며 아래 프로필 확인을 반복하거나 Private으로 바꾸지 않습니다. Public은 Windows 네트워크 프로필 이름이며 인터넷 공개 여부나 공인 IP를 뜻하지 않습니다.
 
 다른 환경에서는 WebUI를 실행한 창을 유지하고 **별도 PowerShell**에서 다음 읽기 전용 명령으로 사내 연결의 네트워크 프로필을 확인합니다. 어댑터가 여러 개라면 실제 사내망 연결을 골라 확인하며 VPN·가상 어댑터를 자동 선택하지 않습니다. 공유할 정보는 해당 연결의 `NetworkCategory`뿐입니다.
 
@@ -281,7 +281,7 @@ Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
 }
 ```
 
-특정 사내 IP로만 수신하면 기존 loopback URL은 열리지 않으므로 본인과 팀원 모두 `http://<PC_LAN_IPV4>:8080`을 사용합니다. 현재 개인 PC 파일럿의 팀원 로그인 화면 도달성은 [사용자 보고로 확인](../evals/scenarios.md#assistant-resource-access-followup)했으므로 이 접속 확인을 반복하지 않습니다. 아래 진단은 다른 환경이나 재발한 오류에 사용합니다. HTTPS 앞단 경로를 선택했다면 위 직접 HTTP 수신 변경을 그대로 적용하지 않고 그 경로의 바인딩·포트를 사용합니다. `0.0.0.0`은 접속 URL이 아니며 모든 인터페이스 수신을 기본안으로 사용하지 않습니다.
+특정 사내 IP로만 수신하면 기존 loopback URL은 열리지 않으므로 본인과 팀원 모두 `http://<PC_LAN_IPV4>:8080`을 사용합니다. 현재 개인 PC 파일럿의 팀원 로그인 화면 도달성은 [사용자 보고로 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#assistant-resource-access-followup)했으므로 이 접속 확인을 반복하지 않습니다. 아래 진단은 다른 환경이나 재발한 오류에 사용합니다. HTTPS 앞단 경로를 선택했다면 위 직접 HTTP 수신 변경을 그대로 적용하지 않고 그 경로의 바인딩·포트를 사용합니다. `0.0.0.0`은 접속 URL이 아니며 모든 인터페이스 수신을 기본안으로 사용하지 않습니다.
 
 연결이 막히면 먼저 WebUI 실행창과 이 문서의 listener 확인 명령으로 호스트가 지정한 사내 IP의 8080에서 수신하는지 확인합니다. 수신 중인데 팀원 PC에서 접속되지 않으면 위 출발지·목적지·포트의 허용 상태와 팀원 PC 경로를 사내 관리 시스템·담당 절차로 확인합니다. 로컬 방화벽 변경으로 우회하거나 Git 프록시를 팀원 브라우저·내부 API 설정으로 복제하지 않습니다. 오류를 공유할 때는 실제 주소·계정·토큰을 제외합니다. 일반 사용자 로그인·EES Assistant 접근·개인 PAT/조회 권한과 HTTP 전송 보호 한계는 후속 공개 구성에 맞춰 확인합니다.
 

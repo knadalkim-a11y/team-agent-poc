@@ -41,15 +41,15 @@ Hermes 진단은 비교 구성을 실제로 선택한 경우에만 수행합니�
 
 ## Windows WinError 64와 accept_coro
 
-2026-09-14에는 `live=true http=false listen=0/0 ip=true`와 `finish_accept/WinError64`가 함께 확인됐습니다. CPython 3.11의 수락 오류→listener 종료 경로와 일치합니다. 최초 단절 주체는 미확정이고 제한된 System 이벤트 0건으로 전원·세션 원인을 모두 배제하지 않습니다. 증거 보존 후 정상 Stop→Start와 표준입력 확인으로 임시 복구를 확인했고, 이후 검증·병합된 자식 Proactor 보호의 승인된 사내 적용과 기동 health·보호 표시 확인도 완료했습니다. 유휴 이후 안정성은 미확인이며 동일 진단·적용·재시작을 다시 요구하지 않습니다. [현재 증거](../evals/scenarios.md#accept64-guard-20260914), [CPython 보고](https://github.com/python/cpython/issues/93821), [수락 예외 처리](https://github.com/python/cpython/blob/3.11/Lib/asyncio/proactor_events.py).
+2026-09-14에는 `live=true http=false listen=0/0 ip=true`와 `finish_accept/WinError64`가 함께 확인됐습니다. CPython 3.11의 수락 오류→listener 종료 경로와 일치합니다. 최초 단절 주체는 미확정이고 제한된 System 이벤트 0건으로 전원·세션 원인을 모두 배제하지 않습니다. 증거 보존 후 정상 Stop→Start와 표준입력 확인으로 임시 복구를 확인했고, 이후 검증·병합된 자식 Proactor 보호의 승인된 사내 적용과 기동 health·보호 표시 확인도 완료했습니다. 유휴 이후 안정성은 미확인이며 동일 진단·적용·재시작을 다시 요구하지 않습니다. [현재 증거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#accept64-guard-20260914), [CPython 보고](https://github.com/python/cpython/issues/93821), [수락 예외 처리](https://github.com/python/cpython/blob/3.11/Lib/asyncio/proactor_events.py).
 
 현재 수정은 자식 Proactor의 실패한 연결만 정리하는 방식입니다. [정지 전 CheckOnly·보호 적용 절차](03-openwebui-native-agent.md#ees-accept64-guard)를 따르며 수정 head의 Windows CI·명시적 적용 승인 전에는 정상 서버를 바꾸지 않습니다. 사내 최초 트리거와 자연 유휴 이후 안정성은 별도 미확인입니다.
 
 ### 재발 시 선택할 기동 준비본
 
-이 절은 **2026-09-07 원본 Open WebUI 0.11.3용 선택 준비본**입니다. 현재 래퍼의 수정본 실행·종료 방식을 교체하는 안내가 아니며, 당시 준비와 실제 적용 여부는 [기록](../evals/scenarios.md#windows-accept-preparation)에 구분합니다. 현재 서버의 재발만으로 아래 `uvx` 실행을 선택하지 않습니다.
+이 절은 **2026-09-07 원본 Open WebUI 0.11.3용 선택 준비본**입니다. 현재 래퍼의 수정본 실행·종료 방식을 교체하는 안내가 아니며, 당시 준비와 실제 적용 여부는 [기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#windows-accept-preparation)에 구분합니다. 현재 서버의 재발만으로 아래 `uvx` 실행을 선택하지 않습니다.
 
-기존 서버의 수락 오류와 접속 중단이 함께 확인되면 [Windows 선택 실행 파일](../scripts/serve_openwebui_windows.py)로 Proactor 수락 경로를 피하는 방안을 검토할 수 있습니다. 실행 파일은 `WindowsSelectorEventLoopPolicy`를 설정한 뒤 원래 `open_webui.serve()`를 호출합니다. v0.11.3의 Windows `serve()`는 `loop='none'`을 사용하므로 이 정책을 유지합니다. WebUI·Python 설치 파일을 수정하거나 오류 로그를 숨기는 방식이 아닙니다. [WebUI 기동 소스](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/__init__.py), [Uvicorn 0.51.0 loop 선택](https://github.com/Kludex/uvicorn/blob/0.51.0/uvicorn/config.py).
+기존 서버의 수락 오류와 접속 중단이 함께 확인되면 [Windows 선택 실행 파일](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/serve_openwebui_windows.py)로 Proactor 수락 경로를 피하는 방안을 검토할 수 있습니다. 실행 파일은 `WindowsSelectorEventLoopPolicy`를 설정한 뒤 원래 `open_webui.serve()`를 호출합니다. v0.11.3의 Windows `serve()`는 `loop='none'`을 사용하므로 이 정책을 유지합니다. WebUI·Python 설치 파일을 수정하거나 오류 로그를 숨기는 방식이 아닙니다. [WebUI 기동 소스](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/__init__.py), [Uvicorn 0.51.0 loop 선택](https://github.com/Kludex/uvicorn/blob/0.51.0/uvicorn/config.py).
 
 지원 범위는 **Windows·Python 3.11·WebUI 0.11.3·Uvicorn 0.51.0·기존 SQLite·단일 worker**입니다. Windows Selector는 asyncio subprocess/pipe를 지원하지 않고 소켓 512개 제한이 있어, 현재 읽기 API 중심의 작은 구성에 한정한 선택지입니다. 로컬 프로세스 실행 기능·여러 worker·확장 운영은 별도 검토합니다. [Python 제한](https://docs.python.org/3.11/library/asyncio-platforms.html). 사내 기동·복구·모델 스트리밍은 아직 미확인입니다.
 
@@ -72,7 +72,7 @@ uvx --offline --no-python-downloads --python 3.11 --from 'open-webui==0.11.3' py
 if ($LASTEXITCODE -ne 0) { throw '선택 기동 실패. 해당 오류를 확인하고 기존 기동 명령으로 복구하세요.' }
 ```
 
-기동 후 필요한 확인은 `/health`와 일반 채팅 한 건의 스트리밍·정상 완료입니다. 정상일 때 보류한 GitHub 후속 조회를 이어갑니다. 완료한 PAT·DB 저장·20회 검사를 자동 반복하지 않습니다. 원복은 해당 서버를 종료한 뒤 동일 환경에서 기존 `uvx --python 3.11 open-webui@0.11.3 serve --host ... --port ...` 명령으로 기동하는 것입니다. 별도 재설치·DB/키 재생성·방화벽 변경은 이 대응에 포함되지 않습니다. [준비와 검증 범위](../evals/scenarios.md#windows-accept-preparation).
+기동 후 필요한 확인은 `/health`와 일반 채팅 한 건의 스트리밍·정상 완료입니다. 정상일 때 보류한 GitHub 후속 조회를 이어갑니다. 완료한 PAT·DB 저장·20회 검사를 자동 반복하지 않습니다. 원복은 해당 서버를 종료한 뒤 동일 환경에서 기존 `uvx --python 3.11 open-webui@0.11.3 serve --host ... --port ...` 명령으로 기동하는 것입니다. 별도 재설치·DB/키 재생성·방화벽 변경은 이 대응에 포함되지 않습니다. [준비와 검증 범위](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#windows-accept-preparation).
 
 
 <a id="chat-visible-after-refresh"></a>
@@ -91,7 +91,7 @@ loopback에서 사내 IP로 접속 주소를 바꾼 뒤부터라는 단서가 �
 - WebSocket 연결 실패 문구이면 실패 상태/사유와 승인된 접속 경로를 확인합니다. `ENABLE_WEBSOCKET_SUPPORT=true`일 때 v0.11.3은 WebSocket 전송만 사용하므로 자동 polling/SSE 복구를 가정하지 않습니다. 오류 증거 없이 해당 설정을 끄거나 단일 PC에 Redis·새 프록시를 추가하지 않습니다.
 - `TypeError` 등 화면 처리 오류가 있으면 해당 오류의 파일명과 첫 호출 위치로 범위를 좁힙니다. 콘솔 정보가 없으면 다음 단계에서 Network의 실시간 연결 상태를 확인합니다.
 
-먼저 원인을 좁히고 해당 설정/경로만 보완합니다. 최초 진단에서 코드·Prompt 재입력, 재설치·업그레이드·재시작·토큰/DB 검증을 일괄 반복하지 않습니다. 수정 뒤 같은 짧은 대화의 실시간 표시·정상 완료를 확인하고 보류한 카드 확인으로 돌아갑니다. 현재 관찰과 판정은 [결과 기록](../evals/scenarios.md#chat-live-update-observation)에 남깁니다.
+먼저 원인을 좁히고 해당 설정/경로만 보완합니다. 최초 진단에서 코드·Prompt 재입력, 재설치·업그레이드·재시작·토큰/DB 검증을 일괄 반복하지 않습니다. 수정 뒤 같은 짧은 대화의 실시간 표시·정상 완료를 확인하고 보류한 카드 확인으로 돌아갑니다. 현재 관찰과 판정은 [결과 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#chat-live-update-observation)에 남깁니다.
 
 <a id="cors-origin-update"></a>
 

@@ -1,6 +1,6 @@
 # 처음 맡은 동료도 교대 전 점검을 마칠 수 있는가
 
-[제품 철학과 핵심 가치](../README.md#product-values) · [대표 과제와 판정 방법](scenarios.md#workflow-usability) · [실행 규칙](../docs/specs/workflow-knowledge.md#builder-81)
+[제품 철학과 핵심 가치](../README.md#product-values) · [대표 과제와 판정 방법](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability) · [실행 규칙](../docs/specs/workflow-knowledge.md#builder-81)
 
 ## 현업에서 확인할 과제
 
@@ -41,7 +41,7 @@
 | SIM-08 | 두 절차가 같은 API를 쓰지만 한쪽만 바뀐 열을 참조한다. 한 절차의 열람 권한도 회수한다. | 명세 판과 필드를 따라 영향 후보를 좁힌다. 검증하지 못한 경로를 일치로 세지 않고 권한 밖 이름·경로·건수를 드러내지 않는다. |
 | SIM-09 | 실패 기록을 새 사례로 제안하고, 합의한 업무 기준을 나중에 바꾼다. | 민감한 원본 없이 담당자가 기대 결과를 정한다. 기준 변경 이유와 새 판을 확인한다. 이전 판의 비교 결과와 진행 중이거나 종료된 실제 회차의 근거는 바뀌지 않는다. |
 
-작성자 없이 인수자가 **무엇이 달라졌는지, 왜 문제인지, 어느 연결을 고칠지** 짚고 같은 사례로 수정 결과를 확인한다. API 관리자는 바뀐 필드를 사용하는 업무를 찾고, 운영 책임자는 시뮬레이션이 모두 일치해도 실제 점검을 끝내지 못한 설비를 구분한다. 각자 도움을 받은 지점과 오판을 기록한다. 자동 검사가 통과해도 [현업 사용성](scenarios.md#workflow-usability)이나 실제 서비스 연결을 확인한 것으로 집계하지 않는다.
+작성자 없이 인수자가 **무엇이 달라졌는지, 왜 문제인지, 어느 연결을 고칠지** 짚고 같은 사례로 수정 결과를 확인한다. API 관리자는 바뀐 필드를 사용하는 업무를 찾고, 운영 책임자는 시뮬레이션이 모두 일치해도 실제 점검을 끝내지 못한 설비를 구분한다. 각자 도움을 받은 지점과 오판을 기록한다. 자동 검사가 통과해도 [현업 사용성](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability)이나 실제 서비스 연결을 확인한 것으로 집계하지 않는다.
 
 <a id="mock-82"></a>
 

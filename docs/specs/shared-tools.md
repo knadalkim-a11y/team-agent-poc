@@ -247,7 +247,7 @@ check.errors = `[{code,message,field?,line?}]`, functions = `[{name,input_schema
 
 저장 자료는 UTF-8 JSON 1MiB, 코드 저장은 262,144자까지다. 정적 검사는 코드 200,000자·함수 32개·함수당 인자 32개·선택지 64개·선택지 문자열 512자·식별자 128자, 누적 schema 48KiB·최종 검사 응답 128KiB 이내로 제한한다. 정적 정의 한도 초과는 `definition_limit`과 빈 schema로 진단하며 사용자 코드를 실행하지 않는다. 코드 저장 한도 안의 검사 불가 코드는 수정본으로 보존할 수 있다.
 
-대표 자료는 [공통 fixture](../../tests/fixtures/tools_phase1_contract.json). 실제 API를 호출하지 않는 합성 코드로 list_documents/doc_types, Literal 세 값, documents의 네 필드를 고정한다.
+대표 자료는 [공통 fixture](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/fixtures/tools_phase1_contract.json). 실제 API를 호출하지 않는 합성 코드로 list_documents/doc_types, Literal 세 값, documents의 네 필드를 고정한다.
 
 ### 화면 기준과 병렬 담당
 

@@ -1,10 +1,10 @@
 # GitHub Enterprise PR 읽기
 
-허용 저장소 한 곳의 PR 목록·본문을 일반 채팅의 표·요약과 원문 링크로 확인하는 읽기 흐름입니다. 실행 원본은 [github_tool.py](../agent-pack/skills/github-read/scripts/github_tool.py), 환경은 [versions](../versions.md#github-확인-환경), 준비·반영 상태는 [STATUS](STATUS.md), 검증은 [GitHub 기록](../evals/github-offline.md)에서 관리합니다.
+허용 저장소 한 곳의 PR 목록·본문을 일반 채팅의 표·요약과 원문 링크로 확인하는 읽기 흐름입니다. 실행 원본은 [github_tool.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/github-read/scripts/github_tool.py), 환경은 [versions](../versions.md#github-확인-환경), 준비·반영 상태는 [STATUS](STATUS.md), 검증은 [GitHub 기록](../evals/github-offline.md)에서 관리합니다.
 
 ## 1. 확인한 제품과 범위
 
-2026-09-07 사용자가 **GitHub Enterprise Server 3.17.15**와 기존 개인 PAT 보유를 확인했습니다. 후속 `--github` 출력 보고로 새 개인 PAT 필드의 [DB 저장 확인](../evals/scenarios.md#github-storage-check)을 통과했고, 허용 저장소를 정확한 `owner/repo`로 보완한 뒤 [열린 PR 목록 정상 조회](../evals/scenarios.md#github-first-list)를 보고했습니다. 이어 선택한 한 PR의 본문 요약·원문 링크도 맞게 표시된다는 보고로 [개인 환경의 기본 읽기 흐름](../evals/scenarios.md#github-read-acceptance)을 확인했습니다. 목록·상세 호출 전 계정 확인 경로를 근거로 해당 개인 환경의 인증·조회 성공으로 판정합니다. 전체 목록 정확성·페이지 처리·사용자 격리는 미확인입니다. 토큰 종류·전체 권한·사내 주소/프로토콜은 미확인이며 실제 주소·허용 저장소 값은 사내 설정에서만 관리합니다.
+2026-09-07 사용자가 **GitHub Enterprise Server 3.17.15**와 기존 개인 PAT 보유를 확인했습니다. 후속 `--github` 출력 보고로 새 개인 PAT 필드의 [DB 저장 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-storage-check)을 통과했고, 허용 저장소를 정확한 `owner/repo`로 보완한 뒤 [열린 PR 목록 정상 조회](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-first-list)를 보고했습니다. 이어 선택한 한 PR의 본문 요약·원문 링크도 맞게 표시된다는 보고로 [개인 환경의 기본 읽기 흐름](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-read-acceptance)을 확인했습니다. 목록·상세 호출 전 계정 확인 경로를 근거로 해당 개인 환경의 인증·조회 성공으로 판정합니다. 전체 목록 정확성·페이지 처리·사용자 격리는 미확인입니다. 토큰 종류·전체 권한·사내 주소/프로토콜은 미확인이며 실제 주소·허용 저장소 값은 사내 설정에서만 관리합니다.
 
 [GHES 3.17 PR API](https://docs.github.com/en/enterprise-server@3.17/rest/pulls/pulls)에 맞춰 고정 서버의 `/api/v3` 아래에서 `GET /user`, `GET /repos/{owner}/{repo}/pulls`, `GET /repos/{owner}/{repo}/pulls/{number}`만 사용합니다. Bearer 개인 인증, GitHub JSON, API 버전 `2022-11-28` 헤더를 고정합니다. 기본 주소에는 **서버 주소와 필요한 포트만** 입력하며 `/api/v3`, 저장소 경로·`.git` URL은 넣지 않습니다.
 
@@ -52,9 +52,9 @@ UserValves는 비밀번호형 개인 `PAT` 한 필드입니다. 관리자 공통
 
 ## 4. 새 GitHub 입력칸 저장 확인
 
-현재 개인 환경에서는 2026-09-07 [4b058996의 등록·검사 안내](https://github.com/knadalkim-a11y/team-agent-poc/commit/4b058996d1e3f360ee670da553e2f9bc7a9046a1) 후 사용자가 보고한 출력으로 **DB 범위 PASS**를 확인했습니다. [출력과 확인 범위](../evals/scenarios.md#github-storage-check)를 보존하며 관련 저장 경로 변경이 없으면 아래 검사를 반복하지 않습니다. 이후 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](../evals/scenarios.md#github-read-acceptance)도 사용자 보고로 완료했습니다. DB 출력 자체를 마스킹 화면의 별도 관찰·Prompt 저장·실제 API 인증·사용자 격리 증거로 확대하지 않습니다.
+현재 개인 환경에서는 2026-09-07 [4b058996의 등록·검사 안내](https://github.com/knadalkim-a11y/team-agent-poc/commit/4b058996d1e3f360ee670da553e2f9bc7a9046a1) 후 사용자가 보고한 출력으로 **DB 범위 PASS**를 확인했습니다. [출력과 확인 범위](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-storage-check)를 보존하며 관련 저장 경로 변경이 없으면 아래 검사를 반복하지 않습니다. 이후 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-read-acceptance)도 사용자 보고로 완료했습니다. DB 출력 자체를 마스킹 화면의 별도 관찰·Prompt 저장·실제 API 인증·사용자 격리 증거로 확대하지 않습니다.
 
-GitHub에서만 쓰는 합성 값은 **`EES-GITHUB-CANARY-20260907-C43D8E`**입니다. 기존 [check_confluence_canary.py](../scripts/check_confluence_canary.py)의 `--github` 모드로 검사합니다. 파일명·기본 Confluence 모드·`--jira`를 유지하며 새 도구 이름과 정확히 하나인 내부 ID의 저장값을 연결합니다.
+GitHub에서만 쓰는 합성 값은 **`EES-GITHUB-CANARY-20260907-C43D8E`**입니다. 기존 [check_confluence_canary.py](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/scripts/check_confluence_canary.py)의 `--github` 모드로 검사합니다. 파일명·기본 Confluence 모드·`--jira`를 유지하며 새 도구 이름과 정확히 하나인 내부 ID의 저장값을 연결합니다.
 
 아래 명령은 main을 가져온 뒤 검수한 커밋의 검사기만 임시 파일에 기록합니다. 현재 작업 브랜치나 다른 파일을 덮어쓰지 않습니다. 전달할 때 `<REVIEWED_COMMIT_SHA>`는 검수한 고정 커밋으로 바꿉니다. Tool 코드는 같은 커밋의 `agent-pack/skills/github-read/scripts/github_tool.py`를 사용합니다.
 
@@ -79,13 +79,13 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 
 ## 5. 작은 사내 확인 묶음과 복구
 
-현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](../evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](../evals/status-history-20261211.md#delivery-plan)에 유지합니다.
+현재 개인 환경은 [목록 → 한 PR의 본문 요약 → 원문 링크 확인](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-read-acceptance)을 사용자 보고로 완료했습니다. 이번 시험용 화면 제거는 아래 [변경 범위 확인](#followup-update)만 수행하며 기존 저장·인증·기본 조회 완료 항목을 다시 시작하지 않습니다. 공용 사용의 남은 조건은 [실행 계획](../evals/status-history-20261211.md#delivery-plan)에 유지합니다.
 
 새 환경에서는 저장 확인 통과 후 한 저장소의 열린 PR 목록 → 하나의 본문 요약 → 원문을 한 흐름으로 확인합니다. 같은 개인 계정의 GitHub 화면과 제목·상태·본문·링크를 대조합니다. 빈 목록이면 정상 빈 결과를 확인하고 PR이 있는 다른 허용 저장소로 대표 상세를 확인합니다. 필요할 때만 다음 페이지나 닫힌 PR을 확인합니다.
 
 오류는 고정 코드·안내로 확인합니다. `authentication_failed`는 토큰/인증, `permission_denied`는 저장소·토큰·조직 정책, `not_found_or_denied`는 대상 부재 또는 권한, `connection_failed`는 주소·네트워크·인증서, `redirect_blocked`는 기본 주소를 확인합니다. 403만으로 정확한 정책 원인을 추정하지 않습니다. 오류 응답 원문·토큰은 공유하지 않습니다.
 
-공용 공개 전에는 GitHub 도구의 다른 사용자 개인 설정·저장소 권한·대표 차단·자료 속 지시를 확인합니다. 기존 Jira/Confluence PASS를 새 API 권한 PASS로 복제하지 않지만 이미 끝난 플랫폼 검증도 반복하지 않습니다. 실제 적용 커밋·날짜·성공/오류 요지만 [평가표](../evals/scenarios.md#github-live)에 남깁니다.
+공용 공개 전에는 GitHub 도구의 다른 사용자 개인 설정·저장소 권한·대표 차단·자료 속 지시를 확인합니다. 기존 Jira/Confluence PASS를 새 API 권한 PASS로 복제하지 않지만 이미 끝난 플랫폼 검증도 반복하지 않습니다. 실제 적용 커밋·날짜·성공/오류 요지만 [평가표](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-live)에 남깁니다.
 
 문제가 있으면 `ENABLED=false` 또는 Assistant 연결 해제로 중단합니다. 기존 PAT·DB·키·Jira/Confluence 설정을 삭제해 복구하지 않습니다.
 
@@ -93,9 +93,9 @@ uvx --offline --no-python-downloads --python 3.11 --from "open-webui==0.11.3" py
 
 ## 6. 기존 등록본의 시험용 화면 제거 적용
 
-2026-09-09 사용자가 EES 수정본에서 GitHub를 포함한 기존 조회·대화 유지와 이름·아이콘 변경을 확인하고, 초기 시험용 Rich UI를 모두 제거한 뒤 필요한 화면을 하나씩 다시 만들도록 요청했습니다. v0.1.4의 코드 준비·검증과 실제 WebUI 등록 결과는 [STATUS](STATUS.md)에서 구분합니다. 과거 카드 표시·후속 조회의 당시 증거는 [기존 기록](../evals/scenarios.md#github-rich-ui-acceptance)에 보존합니다.
+2026-09-09 사용자가 EES 수정본에서 GitHub를 포함한 기존 조회·대화 유지와 이름·아이콘 변경을 확인하고, 초기 시험용 Rich UI를 모두 제거한 뒤 필요한 화면을 하나씩 다시 만들도록 요청했습니다. v0.1.4의 코드 준비·검증과 실제 WebUI 등록 결과는 [STATUS](STATUS.md)에서 구분합니다. 과거 카드 표시·후속 조회의 당시 증거는 [기존 기록](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-rich-ui-acceptance)에 보존합니다.
 
-Workspace → 도구에서 **기존 `EES GitHub Read` 항목을 편집**해 검수한 커밋의 [Python 코드](../agent-pack/skills/github-read/scripts/github_tool.py) 전체로 교체하고 저장합니다. 기존 Tool ID·관리자 설정·개인 PAT·Assistant 연결을 유지하며 항목을 삭제하거나 새로 만들지 않습니다. 개인 필드·저장·인증·전송 코드가 같으므로 이미 완료한 DB/재시작/인증 검사를 반복하지 않습니다. 서버 재시작이나 프로그램 Apply도 필요하지 않습니다.
+Workspace → 도구에서 **기존 `EES GitHub Read` 항목을 편집**해 검수한 커밋의 [Python 코드](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/agent-pack/skills/github-read/scripts/github_tool.py) 전체로 교체하고 저장합니다. 기존 Tool ID·관리자 설정·개인 PAT·Assistant 연결을 유지하며 항목을 삭제하거나 새로 만들지 않습니다. 개인 필드·저장·인증·전송 코드가 같으므로 이미 완료한 DB/재시작/인증 검사를 반복하지 않습니다. 서버 재시작이나 프로그램 Apply도 필요하지 않습니다.
 
 기존 [System Prompt](https://github.com/knadalkim-a11y/team-agent-poc/blob/b41e23917273e1d2d0ead1ddadfea75b2dda1e32/agent-pack/system-prompts/ees-integrated-assistant.md)의 Rich UI 표시 지침도 현재 원본에 맞춰 갱신합니다. 사용자 추가 지침은 보존합니다. GitHub 결과는 일반 채팅의 간단한 목록·표·요약과 원문 링크로 답하고 카드·버튼이 표시된다고 안내하지 않습니다. 본문 속 HTML·외부 이미지 링크는 자료 문자열이며 별도 화면으로 실행하거나 추가 조회하지 않습니다.
 

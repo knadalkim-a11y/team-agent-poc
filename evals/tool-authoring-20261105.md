@@ -6,7 +6,7 @@
 
 이전 화면을 열어 둔 Chromium에 `d0f205874936` 배포본을 제공한 상태에서 `/workspace/skills`와 `/workspace/knowledge`로 이동했다. 이전 화면 모듈의 요청이 404였고, 두 배포본의 SvelteKit 버전이 같아 열린 탭에서 500이 표시됐다. 동일한 배포본의 새 문서에서 두 주소를 직접 열면 목록이 표시됐다. 배포본의 화면 버전이 달라지면 열린 탭도 새 문서를 요청해 목록을 표시한다. 실제 사내 요청 로그는 확인하지 않았다.
 
-운영 상태 조회 중 모델 목록에서 오류를 발생시키면 같은 응답에 담던 API 목록도 받을 수 없었다. [HTTP 회귀 검사](../tests/test_confluence_workflow_sample.py)는 모델 조회 실패, 연결 설정이 없는 기본 가이드, 그룹별 권한을 검사한다. [실제 배포 패키지의 브라우저 검사](../tests/ees_work_integrated_app.py)는 두 자료 메뉴 클릭과 주소 직접 열기, 예시 API 두 건과 게시된 절차의 화면 표시를 검사한다. 사내 문서 조회에는 해당 서버의 연결 설정과 읽기 권한이 필요하다.
+운영 상태 조회 중 모델 목록에서 오류를 발생시키면 같은 응답에 담던 API 목록도 받을 수 없었다. [HTTP 회귀 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_confluence_workflow_sample.py)는 모델 조회 실패, 연결 설정이 없는 기본 가이드, 그룹별 권한을 검사한다. [실제 배포 패키지의 브라우저 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/ees_work_integrated_app.py)는 두 자료 메뉴 클릭과 주소 직접 열기, 예시 API 두 건과 게시된 절차의 화면 표시를 검사한다. 사내 문서 조회에는 해당 서버의 연결 설정과 읽기 권한이 필요하다.
 
 **병합 전 CI(2026-11-17):** 사용자 지시로 [PR #142](https://github.com/knadalkim-a11y/team-agent-poc/pull/142)에 main(1단계 병합 뒤)을 합친 `e4a8e9e`의 [실행 567](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/44014693399) 첫 시도에서 Windows `platform`의 `test_another_process_can_stop_saved_identity` 한 건이 실패했다. 다른 프로세스가 저장된 식별 정보로 서버를 종료하려 할 때 `process_inspect`가 0.17초 만에 `identity_unavailable`, `winerror 5`(접근 거부)로 끝났다. 이 시험과 `scripts/ees_deploy_process.py`는 CI를 통과했던 `a23bb62`와 같고, 합친 내용은 화면 코드와 기록 문서뿐이다. 실패한 작업만 한 번 다시 돌려 통과했고 `5efd0a1`로 병합했다. 원인은 확인하지 못했다. 다시 돌려 통과한 것을 해결로 보지 않으며, 같은 실패가 다시 나오면 그 실행에서 대상 프로세스가 살아 있었는지와 같은 작업의 다른 시험이 남긴 프로세스가 있었는지부터 본다.
 
@@ -20,9 +20,9 @@
 
 도우미가 미분류·서비스 지정 API를 함께 반환하는지, 사용자 그룹과 사용 중단 상태에 따라 목록을 제한하는지 SQLite에서 검사했다. 단계의 ‘지금 실행’과 작업 실행은 회차에 고정한 버전과 현재 도구가 일치하고 권한이 있을 때 활성화된다. 버전 불일치·접근 거부·연결 불가 상태의 차단과, 명시적으로 확인한 새 버전만 해당 회차에 저장되는 것도 검사했다.
 
-수정 전에는 미분류 API 목록, 단계 실행 단추, 새 버전 확인 명령의 회귀 검사가 각 증상을 재현했다. [API 목록 검사](../tests/test_ees_api_catalog.py), [단계·작업 UI 검사](../tests/test_ees_work_figma_runtime_ui.cjs), [회차 버전과 설정 종료 검사](../tests/test_confluence_workflow_sample.py)에 보존했다.
+수정 전에는 미분류 API 목록, 단계 실행 단추, 새 버전 확인 명령의 회귀 검사가 각 증상을 재현했다. [API 목록 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_catalog.py), [단계·작업 UI 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_runtime_ui.cjs), [회차 버전과 설정 종료 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_confluence_workflow_sample.py)에 보존했다.
 
-로컬에서 Python 26건과 Node 495건이 통과했다. [Native 브라우저 검사](../tests/test_ees_work_figma_runtime_native.py)의 `test_upgraded_shared_run_accepts_new_version_and_executes_from_stage`는 실제 제품에서 이전 회차를 열어 새 버전을 확인하고 단계 화면에서 작업을 실행한다.
+로컬에서 Python 26건과 Node 495건이 통과했다. [Native 브라우저 검사](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_work_figma_runtime_native.py)의 `test_upgraded_shared_run_accepts_new_version_and_executes_from_stage`는 실제 제품에서 이전 회차를 열어 새 버전을 확인하고 단계 화면에서 작업을 실행한다.
 
 <a id="tools-work-location-20261106"></a>
 

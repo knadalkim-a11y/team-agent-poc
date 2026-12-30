@@ -33,4 +33,4 @@
 
 기존 Open WebUI 0.11.3+ees.14에서 빌드한 Svelte 셸에 이번 제품의 조립된 JS·CSS와 현재 Python 서비스 코드를 사용했다. Headless Chromium 153으로 제품 메뉴를 조작했고, 테스트 계정과 격리된 SQLite DB를 사용했다. 전체 소스에서 다시 빌드한 셸과 배포 wheel의 검증은 해당 커밋 EES delivery의 Native 결과에서 확인한다. 사내 서비스 인증·호출 및 사내 설치 결과는 미확인이다.
 
-[Native 테스트](../../../tests/test_ees_api_catalog_native.py)는 위 여섯 화면과 DOM을 촬영하고, API 등록·편집·재열기, 작업 입력·결과 매핑, 실 HTTP 테스트 서비스의 응답 표시 및 회차 이력 재열기를 검사한다. CI의 `ees-work-browser-evidence-native-compose` 아티팩트에서 `ees-results/api-v11/index.html`을 열면 해당 실행의 Figma와 제품 원본을 나란히 비교할 수 있다.
+[Native 테스트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/tests/test_ees_api_catalog_native.py)는 위 여섯 화면과 DOM을 촬영하고, API 등록·편집·재열기, 작업 입력·결과 매핑, 실 HTTP 테스트 서비스의 응답 표시 및 회차 이력 재열기를 검사한다. CI의 `ees-work-browser-evidence-native-compose` 아티팩트에서 `ees-results/api-v11/index.html`을 열면 해당 실행의 Figma와 제품 원본을 나란히 비교할 수 있다.

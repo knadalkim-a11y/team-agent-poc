@@ -16,7 +16,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import MagicMock, Mock, patch
 
-from scripts import build_ees_webui as branding
+from scripts import ees_workflow_inventory as branding
 
 
 MODULE = Path(__file__).resolve().parents[1] / 'scripts' / 'ees_deploy_process.py'
@@ -1359,12 +1359,12 @@ import json
 import os
 from pathlib import Path
 import sys
-import cryptography
+import yaml
 Path('imported.txt').write_text('selected', encoding='utf-8')
 def serve(*, host, port):
     Path('observed.json').write_text(json.dumps({
         'code': __file__, 'metadata_root': str(metadata.distribution('open-webui').locate_file('')),
-        'version': metadata.version('open-webui'), 'dependency': cryptography.__file__,
+        'version': metadata.version('open-webui'), 'dependency': yaml.__file__,
         'static': (Path(__file__).parent / 'frontend' / 'index.html').read_text(encoding='utf-8'),
         'prefix': sys.prefix, 'executable': sys.executable, 'cwd': str(Path.cwd()),
         'data': os.environ['DATA_DIR'], 'path_type': type(sys.path[0]).__name__,
@@ -1404,14 +1404,14 @@ def serve(*, host, port):
         self.assertFalse((self.cwd / 'imported.txt').exists())
 
     def test_actual_child_selects_code_metadata_static_and_existing_dependency(self):
-        import cryptography
+        import yaml
         result = self.run_child()
         self.assertEqual(result.returncode, 0, result.stderr)
         observation = json.loads((self.cwd / 'observed.json').read_text(encoding='utf-8'))
         self.assertEqual(Path(observation['code']), self.package / '__init__.py')
         self.assertEqual(Path(observation['metadata_root']), self.program)
         self.assertEqual(observation['version'], self.version)
-        self.assertEqual(Path(observation['dependency']), Path(cryptography.__file__))
+        self.assertEqual(Path(observation['dependency']), Path(yaml.__file__))
         self.assertEqual(observation['static'], 'synthetic-selected-frontend')
         self.assertEqual(observation['prefix'], sys.prefix)
         self.assertEqual(Path(observation['executable']).absolute(), Path(sys.executable).absolute())

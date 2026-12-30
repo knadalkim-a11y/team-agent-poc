@@ -20,24 +20,13 @@ import yaml
 from scripts import ees_update_download as download
 from scripts import ees_workflow_archive as archive
 from scripts import ees_workflow_control as control
-from tests.test_ees_update_download import Api, HEAD, OLDER, artifact, run
+from tests.test_ees_update_download import HEAD, OLDER, artifact, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def workflow(sha=HEAD, run_id=10, **changes):
     return dict(artifact(commit=sha, artifact_id=127, run_id=run_id), name="ees-workflow-" + sha, **changes)
-
-
-class Response(Api):
-    def __init__(self, apps, **kwargs):
-        super().__init__(**kwargs)
-        self.apps = apps
-
-    def json(self, path):
-        if "/actions/runs/10/artifacts?" in path:
-            return {"artifacts": self.apps}
-        return super().json(path)
 
 
 def standalone_run(sha=HEAD, run_id=20):
@@ -142,21 +131,18 @@ class SelectionTests(unittest.TestCase):
                 download.latest_workflow(api, [HEAD, OLDER])
             self.assertEqual(len(api.requests), 5)
 
-    def test_commit_run_repository_and_single_live_artifact_required(self):
-        result = download.select_workflow(Response([workflow()]), HEAD)
-        self.assertEqual(result["source_commit"], HEAD)
-        self.assertEqual(result["id"], 127)
-        for data in ([], [workflow(OLDER)], [workflow(expired=True)], [workflow(), workflow()],
-                     [workflow(workflow_run=dict(workflow()["workflow_run"], head_branch="feature"))],
-                     [workflow(workflow_run=dict(workflow()["workflow_run"], id=11))],
-                     [workflow(workflow_run=dict(workflow()["workflow_run"], repository_id=789))]):
-            with self.subTest(payload=data), self.assertRaises(download.DownloadError):
-                download.select_workflow(Response(data), HEAD)
-        for kwargs in ({"artifacts": [artifact(OLDER)]},
-                       {"head_run": dict(run(), status="in_progress")},
-                       {"artifacts": [dict(artifact(), expired=True)]}):
-            with self.subTest(keys=kwargs), self.assertRaises(download.DownloadError):
-                download.select_workflow(Response([workflow()], **kwargs), HEAD)
+    def test_pin_uses_one_exact_release_for_first_install_without_any_program_artifact(self):
+        api = ReleaseHistory(run(OLDER, 42), builds=(standalone_run(),))
+        item = download.select_workflow(api, HEAD)
+        self.assertEqual((item["source_commit"], item["workflow_run"]["id"]), (HEAD, 20))
+        self.assertEqual(download.select_workflow(api, OLDER)["workflow_run"]["id"], 42)
+        for bad in ("", HEAD[:12], "c" * 40, None):
+            with self.subTest(sha=bad), self.assertRaises(download.DownloadError):
+                download.select_workflow(api, bad)
+        for changes in (dict(repository={"id": 5}), dict(head_repository={}),
+                        dict(head_branch="branch"), dict(event="workflow_call")):
+            with self.subTest(keys=changes), self.assertRaises(download.DownloadError):
+                download.select_workflow(ReleaseHistory(dict(run(), **changes)), HEAD)
 
     def test_download_checks_expected_artifact_name_and_exact_digest(self):
         client = download.GithubClient("test-only-placeholder")
@@ -171,8 +157,9 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(call.call_count, 1)
 
 
-def outer(sha=HEAD, *, commit=HEAD, name=None, corrupt=False, link=False, platform=None, launch=None):
+def outer(sha=HEAD, *, commit=HEAD, name=None, corrupt=False, link=False, platform=None, launch=None, runtime_files=None):
     files = {p: b"unit test only" for p in archive.REQUIRED}
+    files.update(runtime_files or {})
     if launch is not None:
         files["launch.py"] = launch
     if name:
@@ -565,32 +552,27 @@ class VerifiedUpdateTests(unittest.TestCase):
 
 
 class WorkflowCommandTests(unittest.TestCase):
-    def test_release_gate_and_short_copy_block(self):
-        jobs = yaml.load((ROOT / ".github/workflows/ees-delivery.yml").read_text(encoding="utf-8"),
-                         Loader=yaml.BaseLoader)["jobs"]
-        app = jobs["workflow-71"]
-        self.assertIn("needs.check.result == 'success'", app["if"])
-        self.assertEqual(app["runs-on"], "windows-2022")
-        steps = app["steps"]
-        upload = steps[-2]
-        self.assertIn("check_ees_workflow.py", steps[-3]["run"])
-        self.assertIn("actions/upload-artifact@", upload["uses"])
-        self.assertIn("needs.plan.outputs.package == 'true'", upload["if"])
-        self.assertIn("refs/heads/main", upload["if"])
-        self.assertEqual(upload["with"]["name"], "ees-workflow-" + "$" + "{{ github.sha }}")
-        normal, recovery = re.findall(r"```powershell\n(.*?)```", steps[-1]["run"], re.S)
-        self.assertEqual((ROOT / "deploy.ps1").read_text(encoding="ascii"), normal)
+    def test_legacy_workflow_is_callable_only_and_cannot_publish_a_partial_delivery(self):
+        full = yaml.load((ROOT / ".github/workflows/ees-delivery.yml").read_text(encoding="utf-8"),
+                         Loader=yaml.BaseLoader)
+        caller = yaml.load((ROOT / ".github/workflows/ees-workflow-checks.yml").read_text(encoding="utf-8"),
+                           Loader=yaml.BaseLoader)
+        self.assertEqual(caller["on"], {"workflow_dispatch": ""})
+        self.assertEqual(caller["jobs"]["windows"]["uses"], "./.github/workflows/ees-delivery.yml")
+        self.assertEqual(full["on"], {"workflow_call": ""})
+        self.assertEqual(full["jobs"]["workflow-71"]["runs-on"], "windows-2022")
+        self.assertIn("check_ees_workflow.py", str(full["jobs"]["workflow-71"]["steps"]))
+        self.assertNotIn("upload-artifact", str(full))
+        self.assertNotIn("upload-artifact", str(caller))
+        normal = (ROOT / "deploy.ps1").read_text(encoding="ascii")
         self.assertNotIn("RecoverNativeStop", normal)
-        self.assertEqual(recovery, normal.replace("-HealthTimeout", "-RecoverNativeStop -HealthTimeout"))
+        recovery = normal.replace("-HealthTimeout", "-RecoverNativeStop -HealthTimeout")
         for block in (normal, recovery):
             self.check_command(block)
 
     @unittest.skipUnless(os.name == "nt" or shutil.which("pwsh"), "PowerShell not installed")
     def test_actual_summary_bootstraps_only_the_old_operator(self):
-        jobs = yaml.load((ROOT / ".github/workflows/ees-delivery.yml").read_text(encoding="utf-8"),
-                         Loader=yaml.BaseLoader)["jobs"]
-        summary = jobs["workflow-71"]["steps"][-1]["run"]
-        block = re.findall(r"```powershell\n(.*?)```", summary, re.S)[0]
+        block = (ROOT / "deploy.ps1").read_text(encoding="ascii")
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         manager = root / "team-agent-poc" / "scripts" / "manage-ees.ps1"
         manager.parent.mkdir(parents=True)
@@ -1271,3 +1253,43 @@ import ees_workflow_git
             else:
                 with self.assertRaisesRegex(download.DownloadError, reason):
                     download.latest_workflow(api, [HEAD])
+
+
+class LegacyReceiptTests(unittest.TestCase):
+    def test_return_checks_the_registered_interpreter_and_directory(self):
+        import ees_workflow_legacy as legacy
+        config = {"source_python": "registered.exe"}
+        selected = {"kind": "original", "python": "registered.exe"}
+        self.assertEqual(legacy.selected_environment(config, selected, {"KEEP": "ok"}),
+                         ("registered.exe", {"KEEP": "ok"}))
+        with self.assertRaises(legacy.DeploymentError):
+            legacy.selected_environment(config, dict(selected, python="other.exe"), {})
+        self.assertIsNone(legacy.selected_program(config, {"schema_version": 1}))
+        self.assertEqual(legacy.target_for({"releases_dir": "."}, HEAD), Path(HEAD))
+        with self.assertRaises(legacy.DeploymentError):
+            legacy.target_for({"releases_dir": "."}, "../elsewhere")
+
+    def test_old_inventory_requires_all_files_and_refuses_cross_version_assets(self):
+        import ees_workflow_legacy as legacy
+        catalog = legacy.branding
+        for version in ("0.11.3+ees.1", "0.11.3+ees.13", catalog.VERSION):
+            info, app = legacy._version_paths(version)
+            required = {info + "WHEEL", info + "METADATA", "open_webui/__init__.py",
+                        "open_webui/env.py", "open_webui/main.py", "open_webui/frontend/index.html",
+                        app + "version.json"}
+            if version != "0.11.3+ees.1":
+                required.update(catalog.ASSET_GUARD_FILES)
+                required.update(app + name for name in catalog.THEME_FILES)
+                inventory = catalog.WORK_FILES if version == catalog.VERSION else catalog.WORK_FILES_V13
+                required.update(name.replace(catalog.TARGET_APP, app) for name in inventory)
+
+            def record(names):
+                lines = [info + "RECORD,,"]
+                lines.extend(name + ",sha256=" + "a" * 43 + ",0" for name in sorted(names))
+                return legacy._record_rows("\n".join(lines).encode(), version=version, allow_legacy_inventory=True)
+
+            self.assertIn(info + "RECORD", record(required))
+            for invalid in (required - {"open_webui/env.py"}, required | {catalog.SOURCE_APP + "x.js"},
+                            required | {"../extra.py"}):
+                with self.subTest(version=version), self.assertRaises(legacy.CustomizationError):
+                    record(invalid)

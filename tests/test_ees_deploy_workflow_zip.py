@@ -43,7 +43,11 @@ class WorkflowZipTests(unittest.TestCase):
         self.assertEqual(node["uses"], reference[2]["uses"])
         self.assertEqual(node["with"]["node-version"], "${{ env.EES_NODE_VERSION }}")
         self.assertEqual(JOB["env"]["EES_NODE_VERSION"], reference[2]["with"]["node-version"])
-        self.assertEqual(upload, dict(reference[-1], **{"if": "github.ref == 'refs/heads/main'"}))
+        self.assertEqual(upload["uses"], "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+        self.assertEqual(upload["if"], "github.ref == 'refs/heads/main'")
+        self.assertEqual(upload["with"]["name"], "ees-workflow-"+'${{ github.sha }}')
+        self.assertEqual(upload["with"]["path"], "dist/workflow/delivery/EES-Workflow-*.zip")
+        self.assertEqual(upload["with"]["if-no-files-found"], "error")
         self.assertEqual(STEPS[-2], upload)
         self.assertEqual((web, vendor), (BY_ID["web"], BY_ID["vendor"]))
         for part in ("web", "vendor"):
@@ -71,10 +75,10 @@ class WorkflowZipTests(unittest.TestCase):
         self.assertEqual(STEPS[1:9], [checkout, python, BY_ID["keys"], web, vendor, BY_ID["reuse"], node, app])
         command = (r'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File '
                    r'"$env:USERPROFILE\team-agent-poc\scripts\manage-ees.ps1" -Action UpdateWorkflow')
-        for summary in (STEPS[-1]["run"], FULL["jobs"]["workflow-71"]["steps"][-1]["run"]):
-            self.assertIn(command, summary)
-            self.assertIn("${{ github.sha }}", summary)
-            self.assertNotIn(".cmd", summary)
+        summary = STEPS[-1]["run"]
+        self.assertIn(command, summary)
+        self.assertIn("${{ github.sha }}", summary)
+        self.assertNotIn(".cmd", summary)
         self.assertIn("-Action Update", STEPS[-1]["run"])
         self.assertIn("deploy.ps1", STEPS[-1]["run"])
 
@@ -85,16 +89,23 @@ class WorkflowZipTests(unittest.TestCase):
             shutil.copy(ROOT / "scripts/ees_workflow_archive.py", root / "scripts")
             dest = root / "dist/workflow/delivery"
             dest.mkdir(parents=True)
-            for corrupt, extra in ((False, False), (True, False), (False, True)):
-                with self.subTest(corrupt=corrupt, extra=extra):
-                    with zipfile.ZipFile(outer(corrupt=corrupt)) as source:
+            for corrupt, extra, missing in ((False, False, False), (False, False, True),
+                                             (True, False, False), (False, True, False)):
+                with self.subTest(corrupt=corrupt, extra=extra, missing=missing):
+                    modules = {"app/ees/__init__.py": b"# test",
+                               "app/ees/app.py": b"from packaged_lib import create_app"}
+                    if not missing:
+                        modules["lib/packaged_lib.py"] = b"def create_app(): pass"
+                    with zipfile.ZipFile(outer(corrupt=corrupt, runtime_files=modules)) as source:
                         source.extractall(dest)
                     if extra:
                         (dest / "EES-Workflow-other.zip").write_bytes(b"other")
                     result = subprocess.run([sys.executable, "-I", "-B", "-c", VERIFY["run"]],
                                             env=dict(os.environ, GITHUB_SHA=HEAD), cwd=root,
                                             capture_output=True, timeout=15, check=False)
-                    self.assertEqual(result.returncode == 0, not corrupt and not extra, result.stderr)
+                    self.assertEqual(result.returncode == 0, not (corrupt or extra or missing), result.stderr)
+                    if missing:
+                        self.assertIn(b"ModuleNotFoundError", result.stderr)
                     if corrupt or extra:
                         self.assertIn(b"InvalidRelease", result.stderr)
 

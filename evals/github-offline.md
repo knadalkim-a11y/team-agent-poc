@@ -1,6 +1,6 @@
 # GitHub PR 읽기 사외 검증
 
-이 문서는 코드·합성 데이터 검증 기록입니다. 실제 사내 GitHub API·WebUI 등록·개인 PAT 저장·사용성 판정은 [실환경 평가](scenarios.md#github-live)에 별도로 둡니다. 제품·버전·토큰 보유는 사용자 보고이며 실제 주소·저장소·토큰은 수집하지 않습니다.
+이 문서는 코드·합성 데이터 검증 기록입니다. 실제 사내 GitHub API·WebUI 등록·개인 PAT 저장·사용성 판정은 [실환경 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-live)에 별도로 둡니다. 제품·버전·토큰 보유는 사용자 보고이며 실제 주소·저장소·토큰은 수집하지 않습니다.
 
 <a id="initial-implementation"></a>
 
@@ -45,7 +45,7 @@
 
 ## 새 개인 필드 저장 확인 후속 — 2026-09-07
 
-- [4b058996](https://github.com/knadalkim-a11y/team-agent-poc/commit/4b058996d1e3f360ee670da553e2f9bc7a9046a1)의 등록·검사 안내 뒤 받은 사용자 출력 10개를 `--github` 필드 순서와 대조함. 새 개인 PAT 필드의 DB 범위 PASS를 [실환경 증거](scenarios.md#github-storage-check)에 기록하고 STATUS·가이드·환경 기준의 다음 작업을 실제 PAT 적용·PR 조회로 갱신함. 최초 구현 당시의 미실행 기록은 당시 상태로 보존함.
+- [4b058996](https://github.com/knadalkim-a11y/team-agent-poc/commit/4b058996d1e3f360ee670da553e2f9bc7a9046a1)의 등록·검사 안내 뒤 받은 사용자 출력 10개를 `--github` 필드 순서와 대조함. 새 개인 PAT 필드의 DB 범위 PASS를 [실환경 증거](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-storage-check)에 기록하고 STATUS·가이드·환경 기준의 다음 작업을 실제 PAT 적용·PR 조회로 갱신함. 최초 구현 당시의 미실행 기록은 당시 상태로 보존함.
 - 이번 변경은 문서뿐이며 Tool·Prompt·저장 검사기는 그대로임. 문서·내부 링크 및 diff만 점검하고 기존 GitHub 27개·저장 검사기 34개 시험과 사내 저장/재시작·Jira/Confluence 검증은 반복하지 않음.
 - 실제 GHES API 인증·PR 정확성·사용자 격리·Prompt UI 저장은 아직 미확인. DB 출력의 로그/재시작 미검사를 실패로 해석하거나 GH01 전체 PASS로 확대하지 않음. 다음 한 저장소의 목록/상세 조회 자체가 인증을 포함하므로 별도 연결 사전검사를 추가하지 않음.
 
@@ -94,7 +94,7 @@ test_github_tool.GitHubReadTests.test_case_insensitive_repository_and_single_def
 ### 미실행·후속
 
 - WebUI 수동 코드·GitHub Prompt 절 적용, 사내 모델의 직접 번호/“두 번째 PR”/“다음 목록” 선택, 실제 페이지 정확성·오류 안내 사용성은 미확인. 사내 적용은 [기존 항목 갱신 안내](../docs/06-github-read-tool.md#followup-update)의 변경 범위만 확인함. 전체 System Prompt 교체·온보딩 적용을 요구하지 않음.
-- 인증·개인 필드·저장·전송·Jira/Confluence·화면·시작 스크립트는 변경하지 않음. 완료한 저장/재시작/인증·기본 조회·20회 안정성 검사는 반복하지 않음. 기존 성공·실패·미확인 판정은 [실환경 평가](scenarios.md#github-live)에 보존함.
+- 인증·개인 필드·저장·전송·Jira/Confluence·화면·시작 스크립트는 변경하지 않음. 완료한 저장/재시작/인증·기본 조회·20회 안정성 검사는 반복하지 않음. 기존 성공·실패·미확인 판정은 [실환경 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-live)에 보존함.
 - 별도 Jira 검토에서 목록 오류의 안전한 `listing.error.message`를 화면이 버리고 재조회만 안내하는 점, 부분 프로젝트 실패의 회복에 따라 다음 목록 범위가 바뀔 수 있는 점을 확인함. 이번 GitHub 흐름에는 섞지 않고 [다음 작업](../docs/STATUS.md)에 남김. Jira 코드·시험은 수정·실행하지 않음.
 
 <a id="rich-ui-results"></a>

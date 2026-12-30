@@ -212,17 +212,17 @@ def stop_registered(config, registry, *, progress=None, upgrading=False):
 
 # Only the explicit first handover and return path need the original operator.
 def selected_program(config, registry):
-    from manage_ees import selected_program as verify
+    from ees_workflow_legacy import selected_program as verify
     return verify(config, registry)
 
 
 def selected_environment(config, selected, env):
-    from manage_ees import selected_environment as verify
+    from ees_workflow_legacy import selected_environment as verify
     return verify(config, selected, env)
 
 
 def start_selected(config, selected, env, registry, **options):
-    from manage_ees import start_selected as start
+    from ees_workflow_legacy import start_selected as start
     return start(config, selected, env, registry, **options)
 
 

@@ -44,6 +44,7 @@ MODULES = (
     "engine/definition",
     "engine/graph",
     "engine/operations",
+    "engine/response_files",
     "engine/reviews",
     "engine/routing",
     "engine/run_commands",

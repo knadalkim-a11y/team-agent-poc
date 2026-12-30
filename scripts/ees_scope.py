@@ -27,7 +27,9 @@ DEV = ("scripts/dev_ees.py", "scripts/ees_changes.py", "scripts/ees_scope.py", "
        "scripts/ees_pr_ready.py", "scripts/check_docs.py")
 DEV_TESTS = ("test_dev_ees", "test_ees_changes", "test_ees_measure", "test_ees_pr_ready", "test_check_docs")
 DEPLOY_TESTS = ("test_ees_deploy_workflow", "test_ees_deploy_workflow_health", "test_ees_deploy_workflow_zip",
-                "test_ees_deploy_script", "test_ees_update_download", "test_ees_deploy_state")
+                "test_ees_deploy_script", "test_ees_update_download", "test_ees_deploy_state",
+                "test_ees_deploy_accept", "test_ees_deploy_process", "test_ees_deploy_stop_target",
+                "test_ees_deploy_port")
 
 
 def group(path):
@@ -35,14 +37,17 @@ def group(path):
         return "docs"
     if path in DEV or path in {"tests/" + name + ".py" for name in DEV_TESTS}:
         return "development"
-    if path in {"scripts/manage-ees.ps1", "scripts/ees_update_download.py", "scripts/ees_deploy_state.py",
-                "tests/test_ees_deploy_script.py", "tests/test_ees_update_download.py", "tests/test_ees_deploy_state.py"}:
+    if path in {"deploy.ps1", "scripts/manage-ees.ps1", "scripts/ees_update_download.py",
+                "scripts/allow-ees-api.ps1", "scripts/connect-ees-api.ps1", "scripts/ees_allow_api.py",
+                "scripts/check_ees_workflow.py"} or path.startswith((
+                    "scripts/ees_workflow_", "scripts/ees_deploy_", ".github/workflows/ees-")):
         return "delivery"
-    if path.startswith(("scripts/ees_workflow_", "scripts/check_ees_workflow.py",
-                        "tests/test_ees_deploy_workflow", ".github/workflows/ees-workflow-zip.yml")):
+    if path in {"tests/" + name + ".py" for name in DEPLOY_TESTS}:
         return "delivery"
+    if path.startswith("docs/mockups/"):
+        return "mock"
     if not path.startswith("standalone/"):
-        return None
+        return "unclassified"
     if path.startswith("standalone/web/"):
         return "web"
     if path.startswith("standalone/tests/test_"):
@@ -60,17 +65,26 @@ def browser_case(case):
 def plan(paths, root):
     """Return a union. Unknown app inputs include the server suite and browser smoke."""
     groups = {group(p) for p in paths}
-    groups.discard(None)
     commands, flows, selected = [], set(), set()
     suites = set()
     if "development" in groups:
         suites.update(DEV_TESTS)
     if "delivery" in groups:
         suites.update(DEPLOY_TESTS)
-    if suites:
+    if "unclassified" in groups:
+        commands.append((".", [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
+                               "-m", "unittest", "discover", "-s", "tests"]))
+        flows.add("core")
+    elif suites:
         commands.append((".", [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning",
                                "-m", "unittest", *("tests." + name for name in sorted(suites))]))
-    server = bool(groups & {"api", "application"})
+    if "mock" in groups:
+        folders = {Path(p).parent for p in paths if group(p) == "mock"}
+        tests = sorted(p.relative_to(root).as_posix() for folder in folders
+                       for p in (root / folder).glob("*.test.mjs") if p.is_file())
+        if tests:
+            commands.append((".", ["node", "--test", *tests]))
+    server = bool(groups & {"api", "application", "unclassified"})
     web = "web" in groups
     for path in paths:
         kind = group(path)
