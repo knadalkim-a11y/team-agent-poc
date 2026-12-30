@@ -1,6 +1,7 @@
 import { blocked108, invalid109 } from './safe109.js'
 import { safe101 } from './http101.js'
-import { pretty109, bind109, parsePayload109 } from './payload109.js'
+import { pretty109, bind109, parsePayload109, write109, isRecord109 } from './payload109.js'
+import { wireValues } from '../../domain/connections/inputs.js'
 import { bindJson109, newSlot109, readJson109, renderJson109 } from './jsonBody109.js'
 import { octets109, withFile109, withJson109, format109, isJson109 } from './bodyDraft109.js'
 export * from './bodyDraft109.js'
@@ -55,6 +56,57 @@ export function parts109(draft, count) {
   )
 }
 
+function withoutInputs(f, body, fields) {
+  for (const input of fields) body = write109(body, input.wire_name, undefined, true, f.fixed || {})
+  return f.fixed !== undefined || Object.keys(body).length ? body : undefined
+}
+
+// Named document inputs can have aliases, conditional requirements and types
+// that cannot be inferred from a single new example. Retain that contract.
+function bindNamedBody(f, body, rows, settings, inputs, values) {
+  const named = f.links
+    .filter((link) => link.field)
+    .map((link) => rows.find((r) => r.field === link.field) || link)
+  const fresh = rows.filter((r) => !r.field)
+  if (fresh.some((r) => r.path.some((key) => typeof key !== 'string' || key.includes('.'))))
+    throw invalid109(
+      '기존 입력과 함께 연결할 항목에는 배열 인덱스나 점이 포함된 이름을 쓸 수 없습니다.',
+      'body',
+    )
+  const fields = named.map(({ field, source, alias }) => {
+    const { prior, ...input } = field
+    if (inputs.some((p) => p.name === field.name))
+      throw invalid109(field.label + ' 항목의 입력 이름이 겹칩니다.', 'body')
+    if (blocked108(alias)) throw invalid109('인증 정보 없이 표시 이름을 입력하세요.', 'body')
+    return { ...input, label: alias?.trim() || field.label, ...(source === 'prior' && { prior: true }) }
+  })
+  const samples = Object.fromEntries(named.map((r) => [r.field.name, r.value]))
+  try {
+    Object.assign(values, wireValues(fields, samples))
+  } catch (error) {
+    throw invalid109(error.message, 'body')
+  }
+  inputs.push(...fields)
+  if (fields[0]?.whole_body) return values[fields[0].name]
+  const sent = withoutInputs(
+    f,
+    body,
+    fields.filter((input) => !Object.hasOwn(values, input.name)),
+  )
+  const fixed = bind109(
+    withoutInputs(f, body, fields) || {},
+    fresh.map((r) => r.label),
+    Object.fromEntries(fresh.map((r) => [r.label, r.alias])),
+    inputs,
+    values,
+  )
+  for (const row of fresh)
+    if (row.source === 'prior')
+      inputs.find((p) => p.in === 'body' && p.wire_name === row.label).prior = true
+  if (f.fixed !== undefined || Object.keys(fixed).length || f.type === 'part') settings.body = fixed
+  return f.requiredBody ? sent || {} : sent
+}
+
 export function bindBody109(kind, draft, settings, inputs, values) {
   if (!withJson109(kind)) return
   const f = draft.bodyItems?.find(
@@ -66,9 +118,15 @@ export function bindBody109(kind, draft, settings, inputs, values) {
     return JSON.parse(f.value)
   }
   const body = parsePayload109(draft.body)
-  if (body === undefined) return
-  if (f?.legacy && f.links && body && typeof body === 'object') {
+  const named = f?.links?.find((r) => r.field)
+  if (named?.field.whole_body) {
+    if (kind !== 'json') throw invalid109('전체 본문 입력은 JSON 형식으로 보내세요.', 'body')
+  } else if (named && !isRecord109(body))
+    throw invalid109('기존 본문 입력이 있는 JSON 객체를 입력하세요.', 'body')
+  if (body === undefined && !named) return
+  if (f?.legacy && f.links && (named || (body && typeof body === 'object'))) {
     const rows = readJson109(f.value, f.links).filter((row) => row.source !== 'fixed')
+    if (named) return bindNamedBody(f, body, rows, settings, inputs, values)
     if (rows.some((row) => row.missing))
       throw invalid109('JSON 원문에 이번 시험에 쓸 값을 입력하세요.', 'body')
     if (
@@ -93,7 +151,13 @@ export function bindBody109(kind, draft, settings, inputs, values) {
 export function setBody109(kind, draft, settings, headers, count, inputs, values) {
   if (kind === 'none') return
   if (kind === 'json') {
-    if (settings.json || Object.hasOwn(settings, 'body')) headers['Content-Type'] = 'application/json'
+    if (
+      settings.json ||
+      Object.hasOwn(settings, 'body') ||
+      draft.bodyItems?.[0]?.requiredBody ||
+      inputs.some((p) => p.in === 'body' && Object.hasOwn(values, p.name))
+    )
+      headers['Content-Type'] = 'application/json'
     return
   }
   if (kind !== 'multipart') settings.body_type = kind === 'fields' ? 'multipart' : kind
@@ -217,10 +281,22 @@ export function bodyPreview109(draft, file) {
         if (!chosen || blocked108(chosen.name)) continue
         parts.push({ type: 'file', name, value: chosen.name, content_type: mediaType(f.content_type) })
       } else if (isJson109(f)) {
-        if (f.legacy) parsePayload109(f.value)
-        else if (f.specRows) readJson109(f.value)
+        let value = f.value
+        if (f.legacy) {
+          const body = parsePayload109(f.value)
+          if (f.links?.some((l) => l.field?.whole_body)) {
+            if (body === undefined || (body === null && !f.links[0].field.constraints?.nullable)) continue
+          } else if (f.links?.some((l) => l.field && !l.field.required)) {
+            const missing = readJson109(value, f.links)
+              .filter((r) => r.missing && r.field && !r.field.required)
+              .map((r) => r.field)
+            const sent = withoutInputs(f, body, missing)
+            if (!sent && !f.requiredBody) continue
+            value = pretty109(sent || {})
+          }
+        } else if (f.specRows) readJson109(value)
         else bindJson109(f, [], {}, format === 'multi' ? 4096 : 64000)
-        parts.push({ name, type: f.type, value: f.value })
+        parts.push({ name, type: f.type, value })
       } else {
         if (f.variable && !f.value.trim()) continue
         parts.push({ name, type: 'text', value: fixedText(f.value, format === 'text' ? 64000 : 4096) })

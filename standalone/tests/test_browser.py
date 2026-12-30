@@ -322,8 +322,9 @@ def register_tools(page, service, base):
             "assessment",
         ),
     ]
-    for name, path, desc, label, key, output, result in apis:
-        button(page, "HTTP 도구 등록", ".bar")
+    for i, (name, path, desc, label, key, output, result) in enumerate(apis):
+        if i:
+            button(page, "새 도구", ".toolLibrary")
         open_manual_registration(page)
         button(page, "서비스 경로로 등록", ".reg-bar")
         page.locator(".other87 summary").click()
@@ -449,6 +450,7 @@ def verify_data_flow_views(page):
     audit(page, "small-api-detail")
     page.set_viewport_size({"width": 1440, "height": 960})
     space(page, "tools")
+    page.locator(".toolLibrary .jump").filter(has_text="지그 정보 조회").click()
     button(page, "도구 관계도")
     screenshot(page, "tool-graph")
     button(page, "도구 정보")
@@ -772,7 +774,14 @@ def test_people_permissions_first_login_and_two_tabs(app):
     assert inspect(page, "graph")["managed_systems"] == ["EMS"]
     expect(page.get_by_role("button", name="관리 설정")).to_have_count(0)
     space(page, "tools")
-    expect(page.get_by_role("button", name="HTTP 도구 등록")).to_have_count(0)
+    expect(page.locator(".toolLibrary")).to_be_visible()
+    for width in (1440, 800):
+        page.set_viewport_size({"width": width, "height": 960})
+        if width == 800:
+            expect(page.get_by_role("button", name="도구 검색", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="새 도구", exact=True)).to_have_count(0)
+        expect(page.locator(".toolWorkspaceEditor")).to_have_count(0)
+    page.set_viewport_size({"width": 1440, "height": 960})
     space(page, "guide")
     procedure_action(page, "절차 등록")
     button(page, "목록으로 입력", ".onboard101")
@@ -1768,13 +1777,11 @@ def open_76(page, server, base):
     return service
 
 
-def register_plant(page, *, in_task=False, devices=False):
+def register_plant(page, *, devices=False):
     doc = plant_doc()
     if devices:
         doc["paths"]["/devices"] = doc["paths"].pop("/equipment")
         doc["paths"]["/devices"]["get"]["summary"] = "설비 목록 조회"
-    if not in_task:
-        button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     page.get_by_label("OpenAPI 문서 선택").set_input_files(
@@ -2027,7 +2034,6 @@ def test_manual_registration_detects_and_pins_selected_columns(app, provider):
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     screenshot(page, "live-register")
@@ -2086,7 +2092,7 @@ def connect_plant_from_task(app, provider):
     expect(page.locator(".mapInner79 .chosen79")).to_contain_text("결과 필요")
     screenshot(page, "live-choose")
     button(page, "새 API 등록", ".pickHead104")
-    register_plant(page, in_task=True)
+    register_plant(page)
     button(page, "시험 조회", ".register-work")
     button(page, "목록에 등록", ".register-work")
     button(page, "이 작업 연결 설정", ".register-work")
@@ -2169,7 +2175,6 @@ def test_table_only_infers_columns_and_a_write_is_never_sent_by_a_trial(app, pro
     page, server = app
     base, hits = provider
     open_76(page, server, base)
-    button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     button(page, "표 붙여넣기")
@@ -2198,7 +2203,6 @@ def test_first_service_setup_keeps_target_on_operator_pc(app):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     field(page, "서비스 이름", "보전 시스템")

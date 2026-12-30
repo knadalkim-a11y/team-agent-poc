@@ -1,4 +1,5 @@
 import Direct109 from './Direct109.jsx'
+import { canEditDirect109 } from './request109.js'
 import Http101 from './Http101.jsx'
 import FileRegistration99 from './FileRegistration99.jsx'
 import ApiRegistration from './Registration.jsx'
@@ -113,6 +114,9 @@ export default function ApiEditor({
   inspectSample,
   advanced,
   context,
+  inline,
+  previewHost,
+  onSaved,
 }) {
   const request = useAction(locks)
   const confirm = useConfirmation()
@@ -287,7 +291,7 @@ export default function ApiEditor({
     )
   }
   if (!relative && (!testing || (file && current?.request_settings)) && (!current || current?.http101)) {
-    const Register = (!current || current.request_settings) && !action.demo101 ? Direct109 : Http101
+    const Register = !action.demo101 && canEditDirect109(current) ? Direct109 : Http101
     return (
       <Register
         {...{
@@ -302,7 +306,12 @@ export default function ApiEditor({
           close,
           context,
           confirm,
-          saved,
+          saved: (item) => {
+            saved(item)
+            onSaved?.(item)
+          },
+          inline,
+          previewHost,
           done,
           advanced,
           groups,

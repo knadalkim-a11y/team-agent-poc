@@ -20,6 +20,12 @@
 .deleteNotice[role='alert'] {
   color: #aa3327;
 }
+.deleteNotice > span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-height: 30vh;
+  overflow: auto;
+}
 .deleteNotice:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;

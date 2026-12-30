@@ -18,12 +18,19 @@ const labelOf = (path) =>
 // null nor indenting a JSON string should round a large ID or reorder numeric keys.
 export function readJson109(text, previous = [], nodes) {
   const data = parsePayload109(text)
-  if (data == null || typeof data !== 'object') problem('JSON 객체 { } 또는 배열 [ ]을 입력하세요.')
+  const whole = previous.find((p) => p.field?.whole_body)
+  if (!whole && (data == null || typeof data !== 'object'))
+    problem('JSON 객체 { } 또는 배열 [ ]을 입력하세요.')
+  if (whole && data === undefined)
+    return [{ ...whole, id: '[]', label: whole.field.wire_name, start: 0, end: 0, missing: true }]
   const tokens = /"(?:\\.|[^"\\])*"|[{}\[\]]|[^\s,:{}\[\]"]+/g
   const prior = new Map(previous.map((p) => [JSON.stringify(p.path), p]))
   const rows = []
   function visit(token, path, member = token.index) {
     const raw = token[0]
+    const id = JSON.stringify(path)
+    const old = prior.get(id)
+    const start = rows.length
     if (raw === '{') {
       const seen = new Set()
       for (let k = tokens.exec(text); k[0] !== '}'; k = tokens.exec(text)) {
@@ -35,42 +42,56 @@ export function readJson109(text, previous = [], nodes) {
     } else if (raw === '[') {
       let index = 0
       for (let v = tokens.exec(text); v[0] !== ']'; v = tokens.exec(text)) visit(v, [...path, index++])
-    } else {
-      const id = JSON.stringify(path)
-      const value = JSON.parse(raw)
-      const old = prior.get(id)
-      // A whole-number sample such as 0 is also valid for a decimal input. Keep
-      // the binding when replacing a trial value or reopening a saved template.
-      const type = old?.type === 'number' && typeof value === 'number' ? 'number' : type109(value)
-      const retain =
-        old &&
-        (type === old.type ||
-          !old.type ||
-          (old.type === 'integer' && type === 'number') ||
-          (old.missing && (value == null || value === '')))
-      const row = {
-        path,
-        id,
-        raw,
-        value,
-        type,
-        label: labelOf(path),
-        start: token.index,
-        end: tokens.lastIndex,
-        source: 'fixed',
-      }
-      if (retain) {
-        row.source = old.source
-        row.input = old.input
-        row.alias = old.alias
-        if (old.missing && (value == null || value === '')) {
-          row.type = old.type
-          row.missing = true
-        }
-      }
-      rows.push(row)
     }
-    if (nodes) nodes.set(JSON.stringify(path), { member, start: token.index, end: tokens.lastIndex, raw })
+    // Spec fields also need container spans to distinguish absent parents
+    // from empty or explicitly null parents, and to insert optional members.
+    nodes?.set(id, { member, start: token.index, end: tokens.lastIndex, raw })
+    // An object/array declared as one input must stay one value. Walk its
+    // children first so duplicate keys are still rejected at every depth.
+    if (raw === '{' || raw === '[') {
+      if (!old?.field) return
+      rows.length = start
+    }
+    const literal = text.slice(token.index, tokens.lastIndex)
+    const value = JSON.parse(literal)
+    // A whole-number sample such as 0 is also valid for a decimal input. Keep
+    // the binding when replacing a trial value or reopening a saved template.
+    const type = old?.type === 'number' && typeof value === 'number' ? 'number' : type109(value)
+    const retain =
+      old &&
+      (old.field ||
+        type === old.type ||
+        !old.type ||
+        (old.type === 'integer' && type === 'number') ||
+        (old.missing && (value == null || value === '')))
+    const row = {
+      path,
+      id,
+      raw: literal,
+      value,
+      type,
+      label: labelOf(path) || old?.field?.wire_name,
+      start: token.index,
+      end: tokens.lastIndex,
+      source: 'fixed',
+    }
+    if (retain) {
+      row.source = old.source
+      row.input = old.input
+      row.alias = old.alias
+      if (old.field) {
+        // A mistyped trial value must never become a stored constant.
+        row.field = old.field
+        row.type = old.field.type
+        row.missing =
+          (typeof value === 'string' && !value.trim()) ||
+          (value === null && !old.field.constraints?.nullable)
+      } else if (old.missing && (value == null || value === '')) {
+        row.type = old.type
+        row.missing = true
+      }
+    }
+    rows.push(row)
   }
   visit(tokens.exec(text), [])
   return rows
@@ -79,13 +100,14 @@ export function readJson109(text, previous = [], nodes) {
 export function links109(rows) {
   return rows
     .filter((row) => row.source !== 'fixed')
-    .map(({ path, source, type, alias, input, missing }) => ({
+    .map(({ path, source, type, alias, input, missing, field }) => ({
       path,
       source,
       type,
       alias,
       input,
       missing,
+      ...(field && { field }),
     }))
 }
 
@@ -148,10 +170,13 @@ function syncSpecRows(field, rows) {
 export function editJson109(f, value) {
   const next = { ...f, value }
   try {
-    if (!f.specRows) next.links = links109(readJson109(value, f.links))
+    const rows = readJson109(value, f.links)
+    if (f.specRows) Object.assign(next, syncSpecRows(f, rows))
     else {
-      // A partial edit must not turn a marked trial value into a saved constant.
-      Object.assign(next, syncSpecRows(f, readJson109(value, f.links)))
+      next.links = links109(rows)
+      // Keep a named input when its key temporarily disappears in the raw editor.
+      for (const link of f.links || [])
+        if (link.field && !rows.some((row) => row.id === JSON.stringify(link.path))) next.links.push(link)
     }
   } catch {
     /* The editor shows the parse issue when a binding or call is attempted. */

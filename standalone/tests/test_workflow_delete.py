@@ -272,7 +272,9 @@ async def test_custom_http_tools_remain_callable_and_shared_pins_protected(flow)
     sibling = await publish(client, dict(definition, name="새로운 절차"))
     await send(client, "delete_workflow", **target(await workflow(client, key)))
     assert await source(client, definition) == operation
-    await blocked(client, operation, definition)
+    message = await blocked(client, operation)
+    assert "새로운 절차" in message and definition["name"] not in message
+    assert "볼 수 없는 업무" not in message
     stored = (await get(client, "workspace?run_id=" + run["id"]))["run"]
     assert stored["attempts"] == finished["attempts"]
     assert "EQ-104" in str(stored["attempts"])

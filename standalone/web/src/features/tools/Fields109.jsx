@@ -80,6 +80,7 @@ export function More109({ draft, route, secureHeader, update, issue, auth }) {
                         patch(i, {
                           key,
                           input: undefined,
+                          definition: undefined,
                           secure: false,
                           ...(protect ? { value: '' } : {}),
                         })
@@ -127,7 +128,13 @@ export function More109({ draft, route, secureHeader, update, issue, auth }) {
                         value={h.value}
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder={h.variable ? '시험에만 사용' : '모든 실행에 사용'}
+                        placeholder={
+                          h.variable
+                            ? h.definition?.required === false
+                              ? '선택 · 비우면 생략'
+                              : '시험에만 사용'
+                            : '모든 실행에 사용'
+                        }
                         onChange={(e) => {
                           const value = e.target.value
                           patch(i, blocked108(value) ? { value: '', secure: true } : { value })

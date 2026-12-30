@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30 · 도구 탭에서 HTTP 요청 바로 편집
+
+관리자가 [도구](standalone/README.md#http-109)를 열면 왼쪽 목록 옆에서 새 HTTP 요청을 작성할 수 있다. 목록에서 기존 HTTP 도구를 선택하면 같은 자리에서 수정하고 시험한다. 저장하지 않고 도구를 바꾸려면 먼저 확인을 받는다. 새 도구는 목록 위에, 저장은 편집기 하단에 둔다. 좁은 화면에서 헤더 값·토큰 변경·파일 전송 이름을 읽기 쉽게 배치했다. [OpenAPI 실행 미리보기](evals/standalone-http109-20261229.md#http-layout-243)도 명세의 자료형과 값의 출처를 따른다. [화면 전환](evals/standalone-http109-20261229.md#tools-workspace) · [화면 크기별 검사](evals/standalone-http109-20261229.md#http-layout)
+
+## 2026-12-30 · 기존 HTTP 도구 수정과 삭제 안내
+
+이전에 등록한 HTTP 도구를 삭제하지 않고 [등록 화면에서 수정·시험](standalone/README.md#http-109)할 수 있다. [삭제](standalone/README.md#tool-delete)가 막히면 실제 사유와 확인 가능한 절차·작업을 표시한다. [검증 기록](evals/standalone-http109-20261229.md#edit-legacy-http)
+
 ## 2026-12-30 · 업무 절차와 미게시 초안 삭제
 
 시스템 관리자가 [업무 절차에서 게시본과 저장한 초안을 함께 삭제](standalone/README.md#procedure-delete)할 수 있다. 미게시 절차는 **저장한 초안**에서 삭제한다. 실행 기록과 API 도구는 유지하며, 진행 중이거나 실행 예약이 남아 있으면 삭제를 막는다.

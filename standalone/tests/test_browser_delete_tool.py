@@ -107,7 +107,7 @@ def test_delete_tool_refuses_a_saved_draft_and_stale_revision(app):
     page, server = open_list(app)
     service = submit_fixture(page, "api_service_save", service={"name": "연결 시험 서비스"})["service"]
     workflow = branch(page, service["id"])
-    workflow["name"] = workflow["nodes"]["root"]["name"] = "비공개 초안 검증"
+    workflow["name"] = workflow["nodes"]["root"]["name"] = "저장한 초안 연결 검증"
     submit_fixture(page, "create_workflow", definition=workflow, system_id=workflow["system_id"])
     attached = workflow["nodes"]["lookup"]["api_connections"][0]["operation_id"]
     another = register(page, "C")
@@ -117,8 +117,12 @@ def test_delete_tool_refuses_a_saved_draft_and_stale_revision(app):
     button(page, "삭제", ".confirmation")
     error = page.locator(".deleteNotice[role=alert]")
     expect(error).to_contain_text("삭제할 수 없습니다")
-    expect(error).to_contain_text("초안·게시본·예약")
-    expect(error).not_to_contain_text(workflow["name"])
+    expect(error).to_contain_text("업무 절차 → 저장한 초안")
+    expect(error).to_contain_text(workflow["name"])
+    expect(error).to_contain_text(workflow["nodes"]["lookup"]["name"])
+    expect(error).not_to_contain_text("예약")
+    expect(error).not_to_contain_text("EQ-0007")
+    screenshot(page, "delete-tool-draft-location")
     assert attached in {op["id"] for op in inspect(page, "catalog")["api_catalog"]["apis"]}
     assert parse_qs(urlsplit(page.url).query)["tool"] == [attached]
     page.locator(".toolLibrary .jump").filter(has_text=another["name"]).click()

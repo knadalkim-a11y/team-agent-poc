@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  canEditDirect109,
   initial109,
   read108,
   prepare109,
@@ -13,6 +14,7 @@ import {
 } from '../src/features/tools/request109.js'
 import { restore109, parsePayload109, matrix109, write109 } from '../src/features/tools/payload109.js'
 import { request101 } from '../src/features/tools/http101.js'
+import { preview109 } from '../src/features/tools/views109.js'
 
 const base = 'https://assets.example.test'
 const draft = (raw = base + '/assets', method = 'GET') => ({ ...initial109(null, method), raw })
@@ -33,6 +35,90 @@ const approval = (d, extra = {}) => {
 const plan = (d, extra = {}) => prepare109(d, null, approval(d, extra))
 const receive = (prepared, observed, current) =>
   receive109(prepared, { http_status: 200, status: 'succeeded', observed }, current, { apis: [] })
+
+test('Existing HTTP definitions use the composer unless the stored contract needs a specialized editor', () => {
+  const original = { http101: true, inputs: [], url: base + '/assets', method: 'POST' }
+  assert.ok(canEditDirect109(null))
+  assert.ok(canEditDirect109(original))
+  assert.ok(canEditDirect109({ ...original, request_settings: { timeout: 60 } }))
+  const body = { name: 'payload', wire_name: 'payload', in: 'body', whole_body: true, type: 'array' }
+  assert.ok(canEditDirect109({ ...original, inputs: [body] }))
+  for (const patch of [
+    { local: true },
+    { example: { value: 1 } },
+    { url: '/assets' },
+    { inputs: [{ ...body, type: 'string' }] },
+    { inputs: [{ ...body, in: 'file' }] },
+    { inputs: [{ ...body, wire_name: 'constructor' }] },
+    { inputs: [{ ...body, wire_name: 'x-user-proof' }] },
+  ])
+    assert.equal(canEditDirect109({ ...original, ...patch }), false)
+})
+
+test('Editing keeps typed URL and header inputs, optional omissions, usage limits and authorization', () => {
+  const op = {
+    http101: true,
+    method: 'GET',
+    url: base + '/assets/{line}?mode=live',
+    service_id: 'svc-test',
+    group_ids: ['inspection'],
+    unit: '설비',
+    state: 'deprecated',
+    auth_requirements: [[{ scheme: 'apiKey', header: 'X-Service-Key' }]],
+    inputs: [
+      {
+        in: 'path',
+        name: 'lineId',
+        wire_name: 'line',
+        label: '라인 번호',
+        type: 'integer',
+        required: true,
+      },
+      {
+        in: 'query',
+        name: 'activeOnly',
+        wire_name: 'active',
+        label: '가동 중',
+        type: 'boolean',
+        required: false,
+      },
+      { in: 'query', name: 'devices', wire_name: 'ids', label: '대상', type: 'array', required: false },
+      {
+        in: 'header',
+        name: 'seq',
+        wire_name: 'X-Sequence',
+        label: '순서',
+        type: 'integer',
+        required: false,
+        constraints: { minimum: 0 },
+      },
+    ],
+  }
+  const d = initial109(op)
+  d.fills = { line: '5' }
+  const route = approval(d)
+  const empty = prepare109(d, op, route)
+  assert.deepEqual(empty.values, { lineId: 5 })
+  assert.equal(empty.full, base + '/assets/5?mode=live')
+  assert.equal(preview109(d, read108(d), route).address, empty.full)
+  assert.equal(empty.headers['X-Sequence'], undefined)
+  for (const field of ['inputs', 'unit', 'group_ids', 'state', 'auth_requirements', 'url'])
+    assert.deepEqual(empty.op[field], op[field])
+  d.fills.active = 'false'
+  d.fills.ids = '["TRIAL-X","TRIAL-Y"]'
+  d.headers[0].value = '7'
+  const full = prepare109(d, op, route)
+  assert.deepEqual(full.values, { lineId: 5, activeOnly: false, devices: ['TRIAL-X', 'TRIAL-Y'], seq: 7 })
+  assert.equal(full.full, base + '/assets/5?mode=live&active=false&ids=TRIAL-X&ids=TRIAL-Y')
+  assert.equal(preview109(d, read108(d), route).address, full.full)
+  assert.deepEqual(full.op, empty.op)
+  assert.deepEqual(initial109(full.op).fills, {})
+  assert.equal(initial109(full.op).headers[0].value, '')
+  d.headers[0].value = '-1'
+  assert.throws(() => prepare109(d, op, route), /순서/)
+  d.fills.line = '1.5'
+  assert.throws(() => prepare109(d, op, route), /라인 번호/)
+})
 test('A literal GET needs no input, body or credentials. An exact service has priority.', () => {
   const d = draft()
   const plain = plan(d)

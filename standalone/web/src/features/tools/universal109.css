@@ -246,10 +246,6 @@
 .wb76 .direct109 .newLine109 {
   grid-template-columns: 1.2fr minmax(96px, 0.68fr) minmax(110px, 1.3fr) auto 44px;
 }
-.wb76 .direct109 .headerRow109 {
-  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.6fr) minmax(0, 1.3fr) 44px;
-  align-items: end;
-}
 .wb76 .direct109 .headerItem109 {
   display: grid;
   min-width: 0;
@@ -417,17 +413,14 @@
     grid-column: 1/-1;
   }
   .wb76 .direct109 .field109,
-  .wb76 .direct109 .newLine109,
-  .wb76 .direct109 .headerRow109 {
+  .wb76 .direct109 .newLine109 {
     grid-template-columns: minmax(0, 1fr) 44px;
     gap: 6px;
   }
-  .wb76 .direct109 .field109 > :not(.mini109),
-  .wb76 .direct109 .headerRow109 > :not(.mini109) {
+  .wb76 .direct109 .field109 > :not(.mini109) {
     grid-column: 1;
   }
-  .wb76 .direct109 .field109 .mini109,
-  .wb76 .direct109 .headerRow109 .mini109 {
+  .wb76 .direct109 .field109 .mini109 {
     grid-row: 1;
     grid-column: 2;
   }

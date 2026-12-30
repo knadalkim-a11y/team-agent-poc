@@ -8,7 +8,7 @@
 - [S111-01~05 API 결과](standalone-exchange111-20261230.md)
 - [초안 실행](standalone-direct-execution-20261230.md)
 - [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
-- <a id="standalone-http109"></a>[S109-01~18 HTTP·OpenAPI 등록·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
+- <a id="standalone-http109"></a>[S109-01~22 HTTP·OpenAPI 등록·수정·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
 - <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 등록·인증](standalone-openapi-20261229.md) · 2026-12-29
 - <a id="standalone-105"></a>[S105-01~07 절차·HTTP·분기·확인](standalone-105-20261229.md) · 2026-12-29
 - <a id="standalone-100"></a>[S100-01~07 GSOP·자유 배치·분기·보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
@@ -84,10 +84,11 @@
 
 ## 기록 찾기
 
-시험별 판정은 아래 A~J와 [결과 기록](#결과-기록), 발생한 이슈는 다음 근거에서 확인합니다. 날짜별 실패·관찰은 당시 상태이며 현재 실행 지시가 아닙니다.
+판정은 A~J와 [결과 기록](#결과-기록) 참고. 당시 기록은 실행 지시가 아닙니다.
 
 | 찾는 내용 | 이슈·조치·확인 범위 |
 |---|---|
+| 71번 `api_in_use` | [삭제 차단·수정](standalone-http109-20261229.md#edit-legacy-http) |
 | 71번 `verify_release` · `workflow_process_mismatch`, `preflight` · `workflow_health_mismatch` | [기존 앱 확인](standalone-71-20261220.md#workflow-process-mismatch) · [복구](standalone-71-20261220.md#workflow-auto-recovery) |
 | 71번 `EES main SHA mismatch` · `workflow_release_incomplete` · `workflow_downgrade_blocked` | [운영 명령의 고정 커밋과 개발 main이 달라진 경우](standalone-71-20261220.md#verified-upgrade) · [71번 ZIP 단독 생성과 선택 검사](standalone-71-20261220.md#zip-only) |
 | 71번 `native_stop` · `process_wait port_free=true` · `operation_failed` | [종료 지연과 신원 변경 구분, 고정 주소의 첫 전환 복구](standalone-71-20261220.md#native-stop) |

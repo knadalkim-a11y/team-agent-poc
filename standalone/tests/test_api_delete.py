@@ -10,6 +10,7 @@ from ees import training, workbooks
 from ees.engine import api_http
 from ees.engine.api_catalog import normalize
 from ees.engine.authoring import WorkflowError
+from ees.engine.workspace import WorkspaceMixin
 from ees.storage import WORK, transaction
 
 from .legacy_workbooks import install_legacy_workbooks
@@ -196,10 +197,10 @@ async def replace_source(client, published, original):
     return dict(workflow_id=key, expected_revision=changed["revision"])
 
 
-async def blocked(client, op, definition):
+async def blocked(client, op):
     refusal = await send(client, "api_delete", **target(op), status=409)
     assert refusal["error"]["code"] == "api_in_use"
-    assert definition["name"] not in str(refusal)
+    return refusal["error"]["message"]
 
 
 async def test_same_endpoint_sibling_can_be_deleted_without_breaking_published_tool(flow):
@@ -209,7 +210,7 @@ async def test_same_endpoint_sibling_can_be_deleted_without_breaking_published_t
     sibling = (await send(client, "api_save", api=dict(original, id="", name="같은 주소 개발용")))["api"]
     assert sibling["id"] != original["id"]
     await send(client, "api_delete", **target(sibling))
-    await blocked(client, original, definition)
+    assert "현재 게시본" in await blocked(client, original)
     assert await source(client, definition) == original
     run = (await send(client, "start_run", version=1, inputs={"plant": "P01"}, **published))["run"]
     await read(client, run, "lookup")
@@ -222,10 +223,14 @@ async def test_old_pin_in_publication_then_run_blocks_deletion_and_history_survi
     published = await publish(client, definition)
     current = (await send(client, "api_save", api=dict(original, name="둘째 판"), expected_revision=1))["api"]
     modified = await replace_source(client, published, original)
-    await blocked(client, current, definition)  # Only the published version still references v1.
+    message = await blocked(client, current)
+    assert "현재 게시본" in message and "초안" not in message and "예약" not in message
+    assert definition["name"] in message and definition["nodes"]["lookup"]["name"] in message
     run = (await send(client, "start_run", version=1, inputs={"plant": "P01"}, **modified))["run"]
     newer = await send(client, "publish_workflow", **modified)
-    await blocked(client, current, definition)  # Only the open run still references v1.
+    message = await blocked(client, current)
+    assert "진행 중인 업무" in message and "게시본" not in message
+    assert definition["name"] not in message and run["id"] not in message and "P01" not in message
     run = await read(client, run, "lookup")
     run = await read(client, run, "collect")
     done = await change(client, run, "close_run")
@@ -252,11 +257,61 @@ async def test_draft_and_cancelled_status_private_try_keep_their_pin(flow):
     original = await source(client, definition)
     created = await send(client, "create_workflow", definition=definition, system_id="EMS")
     key = created["workflow_id"]
-    await blocked(client, original, definition)
+    message = await blocked(client, original)
+    assert "저장한 초안" in message and "게시본" not in message and "시험 실행" not in message
+    assert definition["name"] in message and definition["nodes"]["lookup"]["name"] in message
     trial = {"workflow_id": key, "try_window": secrets.token_urlsafe()}
-    await send(client, "try_open", **trial)
+    opened = await send(client, "try_open", **trial)
+    both = await blocked(client, original)
+    assert "저장한 초안" in both and "시험 실행" in both
     await replace_source(client, dict(workflow_id=key, expected_revision=created["revision"]), original)
-    await blocked(client, original, definition)
+    message = await blocked(client, original)
+    assert "시험 실행" in message and "24시간" in message and "저장한 초안" not in message
+    assert all(value not in message for value in [definition["name"], key, trial["try_window"], opened["run_id"]])
+    assert not hits
+
+
+async def test_deletion_hides_unreadable_draft_and_publication_names(flow, monkeypatch):
+    client, hits, definition = flow
+    original = await source(client, definition)
+    published = await publish(client, definition)
+    key = published["workflow_id"]
+    draft = (await workflow(client, key))["draft"]
+    draft["name"] = draft["nodes"]["root"]["name"] = "열 수 없는 초안"
+    draft["nodes"]["lookup"]["name"] = "숨긴 작업"
+    await send(client, "save_draft", definition=draft, **published)
+    read = WorkspaceMixin._work_definition
+    hide_publication = False
+
+    def restricted(self, db, actor, groups, workflow_id, manage=False, **kwargs):
+        if workflow_id == key and (manage or hide_publication):
+            raise WorkflowError("scope_forbidden", "접근 불가")
+        return read(self, db, actor, groups, workflow_id, manage, **kwargs)
+
+    monkeypatch.setattr(WorkspaceMixin, "_work_definition", restricted)
+    message = await blocked(client, original)
+    assert "볼 수 없는 업무" in message and definition["name"] in message
+    assert draft["name"] not in message and "숨긴 작업" not in message and key not in message
+    hide_publication = True
+    message = await blocked(client, original)
+    assert "볼 수 없는 업무" in message
+    for hidden in (definition, draft):
+        assert hidden["name"] not in message and hidden["nodes"]["lookup"]["name"] not in message
+    assert not hits
+
+
+async def test_deletion_summary_bounds_visible_names_and_omits_input_values(flow):
+    client, hits, definition = flow
+    original = await source(client, definition)
+    job = definition["nodes"]["lookup"]
+    job["name"] = "token=synthetic-example"
+    job["api_connections"][0]["inputs"]["plantCd"] = {"constant": "P04"}
+    for i in range(4):
+        definition["name"] = definition["nodes"]["root"]["name"] = f"설비 {i}"
+        await send(client, "create_workflow", definition=definition, system_id="EMS")
+    message = await blocked(client, original)
+    assert "외 1곳" in message and message.count("이름 숨김") == 3
+    assert "P04" not in message and "synthetic-example" not in message
     assert not hits
 
 
@@ -272,7 +327,7 @@ async def test_single_legacy_binding_is_also_protected(flow):
     nodes["root"]["children"] = ["inspect"]
     definition["nodes"] = {key: nodes[key] for key in ("root", "inspect", "lookup")}
     await send(client, "create_workflow", definition=definition, system_id="EMS")
-    await blocked(client, original, definition)
+    assert "저장한 초안" in await blocked(client, original)
     assert not hits
 
 
@@ -292,14 +347,16 @@ async def test_scheduled_old_publication_and_pending_slot_block_but_old_criteria
             "INSERT INTO work_schedules VALUES('old',?,'*','operator',1,1,0,?)",
             (key, json.dumps({"version": 1, "delegated": True})),
         )
-    await blocked(client, op, definition)
+    message = await blocked(client, op)
+    assert "활성 예약" in message and "예약 작업" not in message and definition["name"] not in message
     with transaction(store, write=True) as db:
         db.execute("UPDATE work_schedules SET enabled=0")
         db.execute(
             "INSERT INTO work_schedule_slots VALUES('slot','old',?,'*',0,'queued',NULL,NULL,?)",
             (key, json.dumps({"schedule": {"version": 1}})),
         )
-    await blocked(client, op, definition)
+    message = await blocked(client, op)
+    assert "예약 작업" in message and "활성 예약" not in message and definition["name"] not in message
     saved = json.dumps({"answers": [{"api": op["id"], "version": 1}]})
     with transaction(store, write=True) as db:
         db.execute("UPDATE work_schedule_slots SET status='blocked'")

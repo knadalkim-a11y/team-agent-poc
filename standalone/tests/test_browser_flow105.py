@@ -153,7 +153,6 @@ def test_author_read_only_post_with_nested_json(app, provider):
     server.start()
     page.reload()
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     label(page, "HTTP 요청 방식").select_option("POST")
     label(page, "HTTP 전체 주소").fill(base + "/analyze")
@@ -209,7 +208,6 @@ def test_document_post_preserves_structured_search_values_in_default_editor(app,
         "servers": [{"url": base}],
         "paths": {"/analyze": {"post": op}},
     }
-    button(page, "HTTP 도구 등록", ".bar")
     open_manual_registration(page)
     label(page, "OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}

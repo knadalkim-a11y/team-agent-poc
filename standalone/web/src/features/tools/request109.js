@@ -14,6 +14,8 @@ import { detectResponse, selectResponseFields } from './discovery.js'
 import { newId } from '../../domain/graph/actions.js'
 import { encodeFile, openOriginals } from '../../shared/files.js'
 import { metadataOnly, previewOnly, hasFileInput } from '../../domain/connections/methods.js'
+import { typed } from '../../domain/connections/plan.js'
+import { validateValue } from '../../domain/connections/inputs.js'
 
 export { blocked108, blockText106 } from './safe109.js'
 export const MAX_TIMEOUT109 = 600
@@ -56,7 +58,16 @@ export function read108(draft) {
     const a = type === 'path' || !v.trim() || /^(?:\{[^{}]+\}|:[\w-]+)$/.test(v)
     const variable = type === 'path' || draft.variables.includes(key) || /^\{[^}]+\}$/.test(v)
     const value = Object.hasOwn(draft.fills, key) ? draft.fills[key] : a ? '' : v
-    return { key, type, value: String(value), variable, label: parameterName(key), blank: a }
+    const input = variable && draft.addressInputs?.find((p) => p.in === type && p.wire_name === key)
+    return {
+      key,
+      type,
+      value: String(value),
+      variable,
+      label: input?.label || parameterName(key),
+      blank: a,
+      input,
+    }
   })
 
   return { entries, origin, path: address.url, method }
@@ -72,10 +83,60 @@ export function fieldURL108(raw, key, value, remove = false, insert = false) {
   return url.href.replace(/%7B/gi, '{').replace(/%7D/gi, '}')
 }
 
+// The older HTTP editor stored query fields separately from the URL. Show the
+// same variable controls as new requests, without changing the saved address.
+function editAddress(current) {
+  let raw = current?.url || ''
+  const addressInputs = (current?.inputs || []).filter((p) => p.in === 'path' || p.in === 'query')
+  const separate = []
+  if (addressInputs.some((p) => p.in === 'query')) {
+    const query = new URL(raw).searchParams
+    for (const p of addressInputs) {
+      if (p.in !== 'query' || query.has(p.wire_name)) continue
+      separate.push(p.wire_name)
+      raw += (raw.includes('?') ? '&' : '?') + encodeURIComponent(p.wire_name) + '={' + p.wire_name + '}'
+    }
+  }
+  return { raw, addressInputs, separate }
+}
+
+export function canEditDirect109(current) {
+  if (!current || current.request_settings) return true
+  // Keep specialized editors for contracts the composer cannot round-trip.
+  if (current.local || !current.http101 || current.example != null || hasFileInput(current)) return false
+  const paths = current.inputs.filter((p) => p.in === 'body').map((p) => p.wire_name)
+  for (const p of current.inputs) {
+    if (!safe101(p.name) || !safe101(p.wire_name) || p.sample_match) return false
+    if (
+      p.in === 'body' &&
+      ((p.whole_body && !['object', 'array'].includes(p.type)) ||
+        p.body_path ||
+        p.wire_name.split('.').some((part) => /^x-user-proof$/i.test(part)) ||
+        paths.some((other) => other.startsWith(p.wire_name + '.')))
+    )
+      return false
+  }
+  try {
+    const query = new URL(current.url).searchParams
+    // A separate input can override a literal default. Do not discard that
+    // default when an optional input is omitted.
+    if (
+      current.inputs.some(
+        (p) => p.in === 'query' && query.has(p.wire_name) && !/^\{[^{}]+\}$/.test(query.get(p.wire_name)),
+      )
+    )
+      return false
+    read108({ ...editAddress(current), method: current.method, variables: [], fills: {} })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function initial109(current, method = 'GET') {
   const settings = current?.request_settings
   return {
-    raw: current?.url || '',
+    ...editAddress(current),
     method: current?.method || method,
     service: current?.service_id || '',
     serviceHint: null,
@@ -92,6 +153,13 @@ export function initial109(current, method = 'GET') {
 
 export const matchRoute = (routes, info) =>
   info && routes.find((r) => r.origin === info.origin && r.path === info.path && r.method === info.method)
+
+function trialValue(input, value, field) {
+  const parsed = typed(value, input.type)
+  const issue = validateValue({ ...input, required: true }, parsed)
+  if (issue) throw invalid109(issue, field)
+  return parsed
+}
 export function prepare109(draft, current, route, legacy, file) {
   const info = read108(draft)
   if (!route && !legacy)
@@ -140,6 +208,11 @@ export function prepare109(draft, current, route, legacy, file) {
     throw invalid109('시험에 사용할 파일을 다시 첨부하세요.', 'file')
   if (file && !withFile109(kind)) throw invalid109('파일 전송 방식을 확인하세요.', 'file')
   if (file) {
+    if (current && !current.request_settings)
+      throw invalid109(
+        '기존 도구를 파일 없이 먼저 시험하고 수정 내용을 저장한 뒤 파일을 추가하세요.',
+        'file',
+      )
     if (method !== 'POST' || !/^\/[A-Za-z0-9_.~/-]*$/.test(path) || path.includes('//'))
       throw invalid109('파일은 고정 경로의 POST 주소로만 보낼 수 있어요.')
     if (route && (!route.read || !matchRoute([route], info)))
@@ -156,27 +229,41 @@ export function prepare109(draft, current, route, legacy, file) {
   let actual = path
   for (const f of entries) {
     if (blocked108(f.value)) throw invalid109(blockText106, 'field-' + f.key)
-    if (!f.value.trim() && f.variable) throw invalid109(f.label + ' 값을 입력하세요.', 'field-' + f.key)
+    const omitted = f.input?.required === false && !f.value.trim()
+    if (!omitted && !f.value.trim() && f.variable)
+      throw invalid109(f.label + ' 값을 입력하세요.', 'field-' + f.key)
+    let value = f.value
     if (f.variable) {
       if (file && f.key === 'attachment109')
         throw invalid109(
           'attachment109는 파일에 사용하는 이름입니다. 조회 조건 이름을 바꿔 주세요.',
           'query',
         )
-      inputs.push({
+      const input = f.input || {
         name: f.key,
         wire_name: f.key,
         label: f.label,
         in: f.type,
         type: 'string',
         required: true,
-      })
-      values[f.key] = f.value
+      }
+      if (inputs.some((p) => p.name === input.name))
+        throw invalid109(f.label + ' 입력 이름이 겹칩니다.', 'query')
+      inputs.push(input)
+      if (omitted) continue
+      if (f.input) value = trialValue(input, f.value, 'field-' + f.key)
+      values[input.name] = value
     }
     if (f.type === 'query') {
-      fixed.append(f.key, f.variable ? '{' + f.key + '}' : f.value)
-      query.append(f.key, f.value)
-    } else actual = actual.replace('{' + f.key + '}', encodeURIComponent(f.value))
+      if (!f.variable || !draft.separate?.includes(f.key))
+        fixed.append(f.key, f.variable ? '{' + f.key + '}' : f.value)
+      for (const part of Array.isArray(value) ? value : [value])
+        query.append(f.key, typeof part === 'string' ? part : JSON.stringify(part))
+    } else
+      actual = actual.replace(
+        '{' + f.key + '}',
+        encodeURIComponent(typeof value === 'string' ? value : JSON.stringify(value)),
+      )
   }
   const timeout = typeof draft.timeout === 'string' ? Number(draft.timeout) : draft.timeout
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > MAX_TIMEOUT109)
@@ -188,6 +275,10 @@ export function prepare109(draft, current, route, legacy, file) {
   const hdr = auth ? route.header : ''
   const headers = { Accept: 'application/json' }
   applyHeaders109(draft.headers, route, headers, settings, inputs, values)
+  for (const input of inputs) {
+    if (input.in === 'header' && Object.hasOwn(values, input.name))
+      values[input.name] = trialValue(input, values[input.name], 'headers')
+  }
   if (hasBody) setBody109(kind, draft, settings, headers, files.length, inputs, values)
   const fileInfo = files.map(({ name, size }) => ({ name, size }))
   if (auth) {
@@ -211,12 +302,17 @@ export function prepare109(draft, current, route, legacy, file) {
     result_path: '',
     request_settings: settings,
     state: current?.state || 'active',
+    ...(current?.unit ? { unit: current.unit } : {}),
+    ...(hasBody && current?.body_required ? { body_required: true } : {}),
     group_ids: current?.group_ids || [],
     read_only_post: !file && method === 'POST' && (route ? route.read : draft.read),
     auth_requirements: auth
       ? [
           [
-            { header: hdr, scheme: ['bearer', 'basic'].includes(route.scheme) ? route.scheme : 'apiKey' },
+            {
+              header: hdr,
+              scheme: ['bearer', 'basic'].includes(route.scheme) ? route.scheme : 'apiKey',
+            },
             ...(route.extra_headers || []).map((header) => ({
               header,
               scheme:
@@ -228,6 +324,8 @@ export function prepare109(draft, current, route, legacy, file) {
         ]
       : [],
   }
+  if (current?.auth_requirements?.length && current.service_id === op.service_id)
+    op.auth_requirements = current.auth_requirements
   return {
     op,
     values,

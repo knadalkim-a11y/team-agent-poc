@@ -922,38 +922,91 @@ class ApiCatalog:
             invalid("같은 이름의 서비스가 있습니다.", "api_service_duplicate")
         return {"ok": True, "service": self._service(db, key)}
 
-    @staticmethod
-    def _in_use(db, api_id):
+    def _delete_blockers(self, db, actor, groups, api_id):
         # api_uses is scoped to the caller. Deletion must also protect hidden
         # workflows, older scheduled versions and unfinished runs. A draft try
         # is stored as cancelled for compatibility but can still execute.
         definitions = db.execute("""
-            SELECT draft FROM work_definitions
+            SELECT 'draft', id, draft FROM work_definitions
               WHERE id NOT IN (SELECT workflow_id FROM work_deleted_workflows)
             UNION ALL
-            SELECT v.definition FROM work_definitions d JOIN work_versions v
+            SELECT 'published', d.id, v.definition FROM work_definitions d JOIN work_versions v
               ON v.workflow_id=d.id AND v.version=d.published_version
             UNION ALL
-            SELECT v.definition FROM work_schedules s JOIN work_versions v
+            SELECT 'schedule', NULL, v.definition FROM work_schedules s JOIN work_versions v
               ON v.workflow_id=s.workflow_id AND v.version=json_extract(s.data,'$.version')
               WHERE s.enabled=1
             UNION ALL
-            SELECT v.definition FROM work_schedule_slots slot JOIN work_versions v
+            SELECT 'slot', NULL, v.definition FROM work_schedule_slots slot JOIN work_versions v
               ON v.workflow_id=slot.workflow_id AND v.version=json_extract(slot.data,'$.schedule.version')
               WHERE slot.status IN ('queued','running','waiting')
             UNION ALL
-            SELECT json_extract(snapshot,'$.definition') FROM work_runs
+            SELECT CASE WHEN mode='try' THEN 'trial' ELSE 'run' END, NULL,
+                   json_extract(snapshot,'$.definition') FROM work_runs
               WHERE (mode='try' AND workflow_id NOT IN (SELECT workflow_id FROM work_deleted_workflows))
                  OR status NOT IN ('completed','cancelled')
         """)
-        return any(
-            (node.get("api_binding") or {}).get("operation_id") == api_id
-            or any(link["operation_id"] == api_id for link in node.get("api_connections", []))
-            for (definition,) in definitions
-            for node in json.loads(definition)["nodes"].values()
-        )
 
-    def _delete(self, db, actor, body):
+        def label(name):
+            text = " ".join(name.split())
+            if api_http.contains_secret(text, assignments=True):
+                return "이름 숨김"
+            return text if len(text) <= 64 else text[:63] + "…"
+
+        locations = {"draft": [], "published": []}
+        reasons = set()
+        for kind, key, raw in definitions:
+            if kind in reasons:
+                continue
+            definition = json.loads(raw)
+            jobs = [
+                node
+                for node in definition["nodes"].values()
+                if (node.get("api_binding") or {}).get("operation_id") == api_id
+                or any(link["operation_id"] == api_id for link in node.get("api_connections", []))
+            ]
+            if not jobs:
+                continue
+            # Never return a name from a private trial, an older pin or a hidden
+            # definition. Only the currently readable procedure can be named.
+            if kind not in locations:
+                reasons.add(kind)
+                continue
+            try:
+                row = self.service._work_definition(db, actor, groups, key, manage=kind == "draft")
+            except WorkflowError:
+                reasons.add("hidden")
+                continue
+            procedure = f"{row['system_id']} · {label(definition['name'])}"
+            for job in jobs:
+                locations[kind].append(f"{procedure} → {label(job['name'])}")
+
+        def examples(items):
+            return ", ".join(items[:3]) + (f" 외 {len(items) - 3}곳" if len(items) > 3 else "")
+
+        hints = []
+        if locations["draft"]:
+            hints.append(f"업무 절차 → 저장한 초안에서 연결을 해제하세요. ({examples(locations['draft'])})")
+        if locations["published"]:
+            hints.append(
+                f"현재 게시본은 도구 연결을 해제한 뒤 다시 게시하세요. ({examples(locations['published'])})"
+            )
+        if "hidden" in reasons:
+            hints.append("볼 수 없는 업무에 연결돼 있습니다. 담당자에게 확인하세요.")
+        if "schedule" in reasons:
+            hints.append("활성 예약에 연결돼 있습니다. 운영자에게 예약 해제를 요청하세요.")
+        if "slot" in reasons:
+            hints.append("대기 중이거나 처리 중인 예약 작업이 끝난 뒤 다시 시도하세요.")
+        if "run" in reasons:
+            hints.append("업무 절차에서 진행 중인 업무를 확인하고 수행을 마쳐 주세요.")
+        if "trial" in reasons:
+            hints.append(
+                "팀 실행 기록에는 보이지 않는 시험 실행이 남아 있습니다. "
+                "마지막 활동 후 24시간이 지나고 처리 중인 작업이 없으면 다음 시험 실행 때 정리 대상이 됩니다."
+            )
+        return hints
+
+    def _delete(self, db, actor, groups, body):
         op = self._get(db, body.get("api_id"))
         runtime = self.service.operations
         runtime._revision(body, op["revision"])
@@ -961,11 +1014,9 @@ class ApiCatalog:
             invalid("API 버전이 변경되었습니다. 최신 내용을 다시 확인해 주세요.", "api_version_changed")
         if training.packaged_operation(op):
             invalid("기본 제공 도구는 삭제할 수 없습니다.", "api_provider_managed")
-        if self._in_use(db, op["id"]):
-            invalid(
-                "사용 중인 도구입니다. 초안·게시본·예약의 연결을 해제하고 진행 중인 실행을 마친 뒤 삭제하세요.",
-                "api_in_use",
-            )
+        blockers = self._delete_blockers(db, actor, groups, op["id"])
+        if blockers:
+            invalid("사용 중인 도구는 삭제할 수 없습니다. " + "\n".join(blockers), "api_in_use")
         # Remove just the catalog entry. A subsequent import gets a fresh ID,
         # while the immutable pins, credentials and past executions stay intact.
         db.execute("DELETE FROM work_api_operations WHERE id=?", (op["id"],))
@@ -1320,7 +1371,7 @@ class ApiCatalog:
             if action in ("api_service_save", "api_service_delete"):
                 result = self._service_command(db, body)
             elif action == "api_delete":
-                result = self._delete(db, actor, body)
+                result = self._delete(db, actor, groups, body)
             elif parsed is not None:
                 result = self._import(db, actor, groups, body, parsed, url, preview)
             else:

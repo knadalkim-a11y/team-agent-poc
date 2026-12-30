@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 from .test_browser import CHROME, button, inspect, screenshot
 from .test_browser import app as app
 from .test_browser_flow100 import start_direct_post
-from .test_browser_http109 import expect_response109, sent_http109
+from .test_browser_http109 import expect_http_tool_editor, expect_response109, sent_http109
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 from .test_secret_headers109 import PORTAL
@@ -95,7 +95,7 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     assert all(v not in str(api) for v in (receiver.proof, receiver.token, "one.txt", "two.bin", "local-trial"))
     assert api["request_settings"]["extra"] == [{"key": "Accept-Language", "value": "ko-KR"}]
     assert [r["header"] for r in api["auth_requirements"][0]] == ["Authorization", PORTAL]
-    button(page, "명세 관리")
+    expect_http_tool_editor(page, "조사 자료 조회")
     expect(field("파일 전송 이름 2")).to_have_value("evidence")
     expect(field("헤더 이름 2")).to_have_value("X-Source")
     expect(field("헤더 값 2")).to_have_value("")

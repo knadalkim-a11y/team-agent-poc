@@ -17,7 +17,6 @@ def test_multi_header_enrollment_on_existing_service(app, dual_gateway):
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     button(page, "서비스 토큰 등록", ".authBlock109")
     page.get_by_label("서비스 토큰", exact=True).fill(gw.service)
@@ -87,7 +86,8 @@ def test_multi_header_enrollment_on_existing_service(app, dual_gateway):
     page.get_by_label("도구 이름", exact=True).fill("두 헤더 조회")
     button(page, "저장", ".save108")
     button(page, "도구 보기", ".saved108")
-    expect(page.locator(".edit88")).to_be_visible()
+    expect(page.locator(".toolWorkspaceName")).to_contain_text("두 헤더 조회")
+    expect(page.locator(".toolWorkspace .direct109")).to_be_visible()
     page.locator("button.profile:visible,button.topAccount:visible").first.click()
     page.locator(".members109 summary").click()
     page.locator(".members109>button").first.click()
@@ -111,11 +111,35 @@ def test_secure_header_handoff_from_ordinary_settings(app, dual_gateway):
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     button(page, "헤더 추가")
-    page.get_by_label("헤더 이름 1", exact=True).fill(PORTAL)
-    expect(page.get_by_label("헤더 값 1", exact=True)).to_have_count(0)
+    name = page.get_by_label("헤더 이름 1", exact=True)
+    value = page.get_by_label("헤더 값 1", exact=True)
+    name.fill("X-Source")
+    value.fill("plant-one")
+    # At the former competing breakpoints the value/control could land in the 30px delete column.
+    widths = (680, 681, 700, 701)
+    for width in widths:
+        page.set_viewport_size({"width": width, "height": 920})
+        expect(value).to_have_value("plant-one")
+        assert value.evaluate("e => e.clientWidth >= 100 && e.scrollWidth <= e.clientWidth + 1"), width
+        if width == 681:
+            value.scroll_into_view_if_needed()
+            screenshot(page, "http-header-value-681")
+    name.fill(PORTAL)
+    expect(value).to_have_count(0)
+    secure = page.get_by_role("button", name="보안 등록", exact=True)
+    for width in widths:
+        page.set_viewport_size({"width": width, "height": 920})
+        expect(secure).to_be_visible()
+        assert secure.evaluate(
+            "e => e.clientWidth >= 80 && e.scrollWidth <= e.clientWidth + 1 && e.clientHeight <= 52"
+        ), width
+        if width == 700:
+            secure.scroll_into_view_if_needed()
+            screenshot(page, "http-header-secure-700")
+    page.set_viewport_size({"width": 1440, "height": 960})
+    assert not gw.hits
     button(page, "보안 등록")
     expect(page.get_by_label("인증 방식", exact=True)).to_have_value("apikey")
     expect(page.get_by_label("사용 범위", exact=True)).to_have_value("personal")
@@ -163,7 +187,6 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     gw = dual_gateway
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gw.url)
     modal = page.locator("dialog.authDialog109")
     button(page, "개인 토큰 추가")
@@ -206,6 +229,22 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     assert page.locator(".direct109").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
     page.locator(".authPersonal109").scroll_into_view_if_needed()
     screenshot(page, "private-connected109")
+    for width in (1024, 800):
+        page.set_viewport_size({"width": width, "height": 900})
+        controls = page.locator(".direct109 button.authManage109")
+        expect(controls).to_have_count(2)
+        for label in ("서비스 토큰 변경", change):
+            control = page.get_by_role("button", name=label, exact=True)
+            expect(control).to_be_visible()
+            assert control.evaluate("""e => {
+                const center = node => {
+                    const rect = node.getBoundingClientRect()
+                    return rect.y + rect.height / 2
+                }
+                return e.clientHeight <= 52 && e.scrollWidth <= e.clientWidth + 1 &&
+                    Math.abs(center(e.querySelector('svg')) - center(e.querySelector('b'))) <= 2
+            }"""), (width, label)
+        screenshot(page, f"http-token-controls-{width}")
     page.set_viewport_size({"width": 1280, "height": 900})
     button(page, "시험 호출")
     expect_response109(page)

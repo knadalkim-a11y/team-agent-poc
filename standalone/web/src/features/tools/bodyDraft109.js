@@ -110,13 +110,20 @@ export function initialBody109(current) {
     rows.push(file ? { ...f, key: s.json_part, type: 'part', legacy: true } : f)
   }
   if (Object.hasOwn(s, 'body') || fields.length) {
-    const text = pretty109(restore109({ ...current, inputs: fields }, {}, true))
+    const text = fields[0]?.whole_body
+      ? ''
+      : pretty109(restore109({ ...current, inputs: fields }, {}, true))
     rows.push({
       ...item(file ? 'part' : 'json', s.json_part, text),
       legacy: true,
+      // Older HTTP tools have only named inputs. Missing optional inputs must
+      // not cause an empty fixed body to be sent when reopening such a tool.
+      fixed: s.body,
+      requiredBody: !!current?.body_required,
       links: fields.map((p) => ({
         source: p.prior ? 'prior' : 'user',
-        path: p.wire_name.split('.'),
+        path: p.whole_body ? [] : p.wire_name.split('.'),
+        field: p,
         type: p.type,
         alias: p.label,
         missing: true,

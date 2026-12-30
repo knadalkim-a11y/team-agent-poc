@@ -1,27 +1,43 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Eye, ArrowRight } from 'lucide-react'
 import { Modal, Code } from './PreviewControls109.jsx'
-import { readJson109 } from './jsonBody109.js'
+import { changeField109, fieldRows109, readJson109 } from './jsonBody109.js'
 import { bodyPatch109, format109, isJson109 } from './requestBody109.js'
 import { preview109, requestJSON } from './views109.js'
 import { prepare109, read108, blocked108, blockText106 } from './request109.js'
+
+const asksForPart = (item) => item.type === 'file' || (item.variable && item.source !== 'prior')
 
 // Offer an isolated execution rehearsal. It must not reuse test files or make a bridge call.
 function fieldsOf(draft, info) {
   const fields = []
   for (const p of info.entries)
-    if (p.variable) fields.push({ label: p.label, place: 'query', key: p.key })
+    if (p.variable)
+      fields.push({ label: p.label, place: 'query', key: p.key, field: p.input, type: p.input?.type })
   draft.headers.forEach((h, i) => {
-    if (h.variable) fields.push({ label: h.key, place: 'header', key: i })
+    if (h.variable)
+      fields.push({
+        label: h.definition?.label || h.key,
+        place: 'header',
+        key: i,
+        field: h.definition,
+        type: h.definition?.type,
+      })
   })
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(draft.method)) return fields
   draft.bodyItems.forEach((item, i) => {
-    if (isJson109(item) && item.value.trim()) {
-      for (const row of readJson109(item.value, item.links)) {
-        if (row.source === 'user')
+    if (isJson109(item) && (item.value.trim() || item.links?.some((l) => l.field?.whole_body))) {
+      // A null placeholder can be a required number or boolean. The schema
+      // supplies its type, while the current raw document determines offsets.
+      const rows = item.specRows
+        ? fieldRows109(item).sort((a, b) => (a.start ?? -1) - (b.start ?? -1))
+        : readJson109(item.value, item.links)
+      for (const row of rows) {
+        if (row.source === 'user' && (!row.absent || row.required))
           fields.push({ ...row, label: row.alias || row.label, place: 'json', key: i })
       }
-    } else if (item.type === 'file' || item.variable)
+    } else if (asksForPart(item))
       fields.push({ label: item.key || '바디', type: item.type, key: i, place: 'part' })
   })
   return fields
@@ -47,7 +63,8 @@ function Runner({ draft, route, legacy, close, fields }) {
             files.unshift({ name: value.name, size: value.size })
             return
           }
-          if (!value.trim() || blocked108(value)) throw Error(blockText106)
+          const omit = f.field?.required === false && !value.trim()
+          if ((!omit && !value.trim()) || blocked108(value)) throw Error(blockText106)
           if (f.place === 'query') d.fills[key] = value
           else if (f.place === 'header') d.headers[key].value = value
           else if (f.place === 'part') d.bodyItems[key].value = value
@@ -55,8 +72,15 @@ function Runner({ draft, route, legacy, close, fields }) {
             const item = d.bodyItems[key]
             if (f.type === 'integer' && !Number.isSafeInteger(Number(value)))
               throw Error('정확한 정수를 입력하세요.')
-            const text = ['number', 'integer', 'boolean'].includes(f.type) ? value : JSON.stringify(value)
-            item.value = item.value.slice(0, f.start) + text + item.value.slice(f.end)
+            const text = omit
+              ? f.field.whole_body
+                ? ''
+                : '""'
+              : ['number', 'integer', 'boolean', 'object', 'array'].includes(f.type)
+                ? value
+                : JSON.stringify(value)
+            if (f.absent) d.bodyItems[key] = changeField109(item, f, { raw: text })
+            else item.value = item.value.slice(0, f.start) + text + item.value.slice(f.end)
           }
         })
       Object.assign(d, bodyPatch109(d.bodyItems, format109(d.bodyType), d.bodyMode))
@@ -90,15 +114,15 @@ function Runner({ draft, route, legacy, close, fields }) {
           <small>
             실행할 때 필요한 입력을 확인합니다. 이 창의 값과 파일은 저장하거나 전송하지 않습니다.
           </small>
-          {draft.bodyItems.some((item) => item.links?.some((link) => link.source === 'prior')) && (
-            <small>이전 작업 결과에는 원문에 입력한 시험값을 사용합니다.</small>
-          )}
+          {draft.bodyItems.some(
+            (item) => item.source === 'prior' || item.links?.some((link) => link.source === 'prior'),
+          ) && <small>이전 작업 결과에는 바디에 입력한 시험값을 사용합니다.</small>}
           {!fields.length && <p>직접 입력할 항목이 없습니다.</p>}
           {fields.map((f, i) => (
             <label key={i} className="stack109">
               {f.label}
               {f.type === 'boolean' ? (
-                <select name={String(i)} required>
+                <select name={String(i)} required={f.field?.required !== false}>
                   <option value="">선택</option>
                   <option value="true">예</option>
                   <option value="false">아니요</option>
@@ -114,7 +138,8 @@ function Runner({ draft, route, legacy, close, fields }) {
                         : 'text'
                   }
                   step={f.type === 'number' ? 'any' : undefined}
-                  required
+                  placeholder={f.field?.required === false ? '선택 · 비우면 생략' : undefined}
+                  required={f.field?.required !== false}
                 />
               )}
             </label>
@@ -134,7 +159,7 @@ function Runner({ draft, route, legacy, close, fields }) {
     </Modal>
   )
 }
-export default function RunPreview109({ draft, route, legacy, info, busy, report }) {
+export default function RunPreview109({ draft, route, legacy, info, busy, report, previewHost }) {
   const [fields, show] = useState(null)
   if (
     !info ||
@@ -143,8 +168,7 @@ export default function RunPreview109({ draft, route, legacy, info, busy, report
       draft.headers.some((h) => h.variable) ||
       (['POST', 'PUT', 'PATCH', 'DELETE'].includes(draft.method) &&
         draft.bodyItems.some(
-          (item) =>
-            item.type === 'file' || item.variable || item.links?.some((link) => link.source === 'user'),
+          (item) => asksForPart(item) || item.links?.some((link) => link.source === 'user'),
         ))
     )
   )
@@ -156,12 +180,24 @@ export default function RunPreview109({ draft, route, legacy, info, busy, report
       report(e.message, e.field)
     }
   }
+  // Only move the trigger. The dialog belongs to the current request and keeps its editor styles.
+  const trigger = (
+    <button
+      className={previewHost ? 'btn' : 'light108'}
+      type="button"
+      onClick={open}
+      disabled={busy}
+      aria-label="실행 화면 미리보기"
+    >
+      <Eye size={previewHost ? 15 : 17} aria-hidden="true" />
+      <span>
+        <span className="previewPrefix">실행 화면 </span>미리보기
+      </span>
+    </button>
+  )
   return (
     <div className="runPreview109">
-      <button className="light108" type="button" onClick={open} disabled={busy}>
-        <Eye size={17} />
-        실행 화면 미리보기
-      </button>
+      {previewHost ? createPortal(trigger, previewHost) : trigger}
       {fields && <Runner {...{ draft, route, legacy, fields, close: () => show(null) }} />}
     </div>
   )

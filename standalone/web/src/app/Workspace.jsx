@@ -520,7 +520,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
           setFailure(false)
         }
       } catch {
-        if (!ctrl.signal.aborted && !inAction) {
+        if (!ctrl.signal.aborted && !inAction && !locks.current.dirty && !locks.current.pending) {
           setSnapshot(null)
           setFailure(true)
         }
@@ -559,8 +559,9 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
     const proc = unfiltered.workflows.find((item) => item.alias === route.alias)
     patch({ alias: undefined, id: proc?.id, version: proc?.version, list: !proc })
   }, [route.alias, unfiltered])
-  function chooseSystems(items) {
+  async function chooseSystems(items) {
     if (locks.current.pending || action) return
+    if (nav.unsaved() && !(await nav.leaveEditor())) return
     memory.systems = items
     bridge.persistSystems(items)
     setSystems(items)
@@ -711,6 +712,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
         initial,
         route,
         patch,
+        leaveEditor: nav.leaveEditor,
         go,
         guide,
         tools,
@@ -797,7 +799,9 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             ) : ready ? (
               <>
                 <React.Suspense fallback={<OpeningSpace />}>
-                  {!liveBookmark && <Screen key={route.space} />}
+                  {!liveBookmark && (
+                    <Screen key={route.space === 'tools' ? JSON.stringify(chosenSystems) : route.space} />
+                  )}
                   {toolForm && <ToolForm key={action.key} {...editor} />}
                 </React.Suspense>
               </>

@@ -116,7 +116,7 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
   function add() {
     try {
       if (!key.trim() || !value.trim()) throw Error('조건 이름과 값을 모두 입력하세요.')
-      changeURL(fieldURL108(draft.raw, key.trim(), value.trim(), false, true))
+      changeURL(fieldURL108(draft.raw, key.trim(), value.trim(), false, true), key.trim())
       adding(false)
       label('')
       type('')
@@ -155,7 +155,7 @@ function AddressParams({ draft, parsed, update, report, changeURL }) {
               aria-label={f.label + ' 값'}
               data-focus={'field-' + f.key}
               value={f.value}
-              placeholder="조회할 값"
+              placeholder={f.input?.required === false ? '선택 · 비우면 생략' : '조회할 값'}
               onChange={(e) => {
                 const value = e.target.value
                 if (f.type === 'query' && !f.variable) {
@@ -293,6 +293,23 @@ function InlineSave({ result, current, title, setTitle, onSave, cancel, busy, is
   )
 }
 
+function RequestSurface({ inline, children, saveAction, ...props }) {
+  if (!inline)
+    return (
+      <Surface api {...props}>
+        {children}
+      </Surface>
+    )
+  return (
+    <div className="toolWorkspaceEditor wb76">
+      <div className="app76">
+        {children}
+        {saveAction}
+      </div>
+    </div>
+  )
+}
+
 export default function Direct109(props) {
   const {
     current,
@@ -336,7 +353,10 @@ export default function Direct109(props) {
   } catch {
     info = null
   }
-  const route = matchRoute(store.routes, info)
+  const route = matchRoute(
+    store.routes.filter((r) => !draft.service || r.id === draft.service),
+    info,
+  )
   const unmanaged = catalog.services.filter(
     (s) => !s.local && !s.managed_route && s.configured && !store.routes.some((r) => r.id === s.id),
   )
@@ -624,8 +644,32 @@ export default function Direct109(props) {
   const exit = () => {
     if (!busy) close()
   }
+  // The workspace reserves space below its scroll pane. The procedure dialog
+  // keeps the same action in the document flow beside the naming step.
+  const saveAction = canSave && !done && !naming && (
+    <div className="finish108">
+      <button
+        type="button"
+        className={props.inline ? 'btn primary' : 'primary108'}
+        disabled={busy}
+        onClick={() => {
+          report('')
+          editName(true)
+        }}
+      >
+        <Icon as={Bookmark} />
+        {copy ? '새 도구로 저장' : current ? '수정 내용 저장' : '도구로 저장'}
+      </button>
+    </div>
+  )
   return (
-    <Surface api register={onRegistered ? exit : undefined} title={heading} back={exit}>
+    <RequestSurface
+      inline={props.inline}
+      saveAction={saveAction}
+      register={onRegistered ? exit : undefined}
+      title={heading}
+      back={exit}
+    >
       <section
         aria-label="주소로 호출"
         ref={root}
@@ -651,7 +695,7 @@ export default function Direct109(props) {
             />
           )}
           <div className="titleLine108">
-            <h1 tabIndex={-1} className="title106">
+            <h1 tabIndex={-1} className={props.inline && current ? 'sr108' : 'title106'}>
               {heading}
             </h1>
             {!current && !done && (
@@ -666,7 +710,10 @@ export default function Direct109(props) {
               </button>
             )}
             {!tokenMode && !done && !naming && (
-              <RunPreview109 {...{ draft, route, legacy, info, busy, report }} />
+              <RunPreview109
+                {...{ draft, route, legacy, info, busy, report }}
+                previewHost={props.previewHost}
+              />
             )}
             {!current && !done && (
               <>
@@ -705,7 +752,7 @@ export default function Direct109(props) {
                       ))}
                     </Select109>
                   )}
-                  {hasDraft && (
+                  {hasDraft && !props.inline && (
                     <button
                       type="button"
                       className="light108"
@@ -895,23 +942,9 @@ export default function Direct109(props) {
                   ? '응답 ' + result.rows.length + '건'
                   : ''}
           </div>
-          {result && (
+          {result && (!props.inline || naming || done) && (
             <div className="toolSave109">
-              {canSave && !done && !naming && (
-                <div className="finish108">
-                  <button
-                    type="button"
-                    className="primary108"
-                    onClick={() => {
-                      report('')
-                      editName(true)
-                    }}
-                  >
-                    <Icon as={Bookmark} />
-                    {copy ? '새 도구로 저장' : current ? '수정 내용 저장' : '도구로 저장'}
-                  </button>
-                </div>
-              )}
+              {!props.inline && saveAction}
               {naming && (
                 <>
                   <GroupScope {...{ groups: props.groups, access, selectAccess, locks }} />
@@ -919,6 +952,7 @@ export default function Direct109(props) {
                     {...{ result, current: editing, title: toolTitle, busy, issue }}
                     setTitle={(value) => {
                       if (blocked108(value)) return report(blockText106, 'name')
+                      locks.dirty = true
                       if (copy) renameCopy(value)
                       else name(value)
                       report('')
@@ -983,6 +1017,6 @@ export default function Direct109(props) {
           )}
         </div>
       </section>
-    </Surface>
+    </RequestSurface>
   )
 }

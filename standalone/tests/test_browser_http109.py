@@ -5,7 +5,18 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, audit, button, inspect, login, screenshot, space
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    audit,
+    button,
+    inspect,
+    login,
+    screenshot,
+    space,
+    submit_fixture,
+    transport,
+)
 from .test_browser import app as app
 from .test_http109 import gateway109 as gateway109
 from .test_http109 import grant
@@ -28,6 +39,114 @@ def sent_http109(page):
     button(page, "전송한 요청", ".inspector109")
     button(page, "HTTP 원문", ".inspector109")
     return page.locator(".inspector109 .codeview")
+
+
+def expect_http_tool_editor(page, name):
+    expect(page.locator(".toolLibrary .jump[aria-current=true]")).to_contain_text(name)
+    expect(page.locator(".toolWorkspaceName strong")).to_have_text(name)
+    expect(page.locator(".direct109")).to_be_visible()
+    expect(page.locator(".saved108")).to_have_count(0)
+
+
+def expect_save_in_view(page, label):
+    # A click would automatically scroll a misplaced action into view.
+    save = page.locator(".toolWorkspaceEditor .finish108 button")
+    expect(save).to_have_text(label)
+    expect(save).to_be_enabled()
+    expect(save).to_be_in_viewport(ratio=1)
+    assert save.evaluate("""button => {
+        const r = button.getBoundingClientRect()
+        return [r.top + 2, r.bottom - 2].every(y =>
+            button.contains(document.elementFromPoint(r.x + r.width / 2, y)))
+    }""")
+
+
+def test_tool_tab_starts_blank_and_switches_http_editors_without_losing_drafts(app):
+    page, server = app
+    with transport() as (base, hits):
+        url = base + "/checks"
+        assert grant(server.data, url, method="GET", scope="none").returncode == 0
+        login(page, ADMIN, server.password)
+        page.locator("main .bar").wait_for()
+        (route,) = inspect(page, "connections")["routes"]
+
+        def register(area):
+            api = dict(
+                name="구역 점검 " + area,
+                service_id=route["id"],
+                purpose="구역별 점검 결과를 조회합니다.",
+                method="GET",
+                url=url + "?area=" + area,
+                http101=True,
+                request_settings={"timeout": 30},
+                fields=[{"path": "assessment", "label": "점검 결과"}],
+            )
+            return submit_fixture(page, "api_save", api=api)["api"]
+
+        west, north = register("west"), register("north")
+        page.reload()
+        space(page, "tools")
+        library = page.locator(".toolLibrary")
+        editor = page.locator(".direct109")
+        address = editor.get_by_label("HTTP 전체 주소", exact=True)
+        expect(library).to_be_visible()
+        expect(address).to_have_value("")
+        expect(library.locator(".jump[aria-current=true]")).to_have_count(0)
+        create = library.get_by_role("button", name="새 도구", exact=True)
+        expect(create).to_be_visible()
+        expect(page.get_by_role("button", name="새 도구", exact=True)).to_have_count(1)
+        left, right = library.bounding_box(), editor.bounding_box()
+        assert left["x"] + left["width"] <= right["x"] + 1
+        screenshot(page, "http-tools-blank")
+
+        search = library.locator(".search input")
+        assert create.bounding_box()["y"] < search.bounding_box()["y"]
+        search.fill("구역 점검")
+        rows = library.locator(".jump")
+        expect(rows).to_have_count(2)
+        first, second = (rows.filter(has_text=op["name"]) for op in (west, north))
+        first.click()
+        expect_http_tool_editor(page, west["name"])
+        expect(address).to_have_value(west["url"])
+        area = editor.get_by_label("area 값", exact=True)
+        area.fill("east")
+        second.click()
+        button(page, "취소", ".confirmation")
+        expect_http_tool_editor(page, west["name"])
+        expect(area).to_have_value("east")
+        second.click()
+        button(page, "이동", ".confirmation")
+        expect_http_tool_editor(page, north["name"])
+        expect(address).to_have_value(north["url"])
+        expect(search).to_have_value("구역 점검")
+        assert not hits
+
+        create.click()
+        expect(address).to_have_value("")
+        expect(library.locator(".jump[aria-current=true]")).to_have_count(0)
+        first.click()
+        expect(area).to_have_value("west")
+        area.fill("east")
+        button(page, "시험 호출")
+        expect(expect_response109(page).locator(".codeview")).to_contain_text("보전 완료")
+        screenshot(page, "http-tools-edit")
+        button(page, "수정 내용 저장")
+        button(page, "변경 저장", ".save108")
+        button(page, "도구 보기", ".saved108")
+        expect_http_tool_editor(page, west["name"])
+        expect(area).to_have_value("east")
+        saved = {op["id"]: op for op in inspect(page, "catalog")["api_catalog"]["apis"]}
+        assert saved[west["id"]]["version"] == 2 and saved[west["id"]]["url"] == url + "?area=east"
+        assert saved[north["id"]]["version"] == 1 and saved[north["id"]]["url"] == north["url"]
+        create.click()
+        page.set_viewport_size({"width": 320, "height": 640})
+        expect(editor.get_by_role("button", name="헤더 추가", exact=True)).to_be_visible()
+        page.set_viewport_size({"width": 1366, "height": 768})
+        address.fill(url + "?plantId=K01&area=west")
+        expect(editor.get_by_text("인증", exact=True)).to_be_visible()
+        button(page, "헤더 추가")
+        expect(editor.get_by_label("헤더 값 1", exact=True)).to_be_visible()
+        assert hits == [("/checks", {"area": ["east"]})]
 
 
 def test_enroll_post_from_new_task_and_publish(app, gateway109):
@@ -153,6 +272,7 @@ def test_enroll_post_from_new_task_and_publish(app, gateway109):
 
 def test_response_list_selection_in_inspector_is_saved_without_another_call(app, gateway109):
     page, server = app
+    page.set_viewport_size({"width": 1366, "height": 768})
     g = gateway109
     g.failure = (
         200,
@@ -163,7 +283,6 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     )
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
     button(page, "서비스 토큰 등록", ".authBlock109")
@@ -177,8 +296,7 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     expect(panel.locator(".codeview")).to_contain_text("EVENT-02")
     expect(panel).to_contain_text("결과 위치")
     expect(page.get_by_role("region", name="호출 결과", exact=True)).to_have_count(0)
-    expect(page.locator(".finish108")).to_have_text("도구로 저장")
-    expect(page.locator(".finish108 button")).to_have_count(1)
+    expect_save_in_view(page, "도구로 저장")
     page.set_viewport_size({"width": 1440, "height": 1130})
     page.locator(".direct109").evaluate("el => {el.scrollTop=0}")
     screenshot(page, "inspector-response109")
@@ -209,7 +327,7 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     expect(expanded.locator(".table108")).to_contain_text("EVENT-02")
     page.keyboard.press("Escape")
     expect(expanded).to_have_count(0)
-    page.set_viewport_size({"width": 390, "height": 850})
+    page.set_viewport_size({"width": 390, "height": 844})
     page.emulate_media(color_scheme="dark")
     panel.scroll_into_view_if_needed()
     assert page.locator(".direct109").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
@@ -218,6 +336,7 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     button(page, "원본 JSON", ".inspector109")
     expect(choices).to_have_value("events[]")
     expect(panel.locator(".codeview")).to_contain_text("EQ-01")
+    expect_save_in_view(page, "도구로 저장")
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("이벤트 조회")
     button(page, "저장", ".save108")
@@ -232,7 +351,6 @@ def test_compact_https_token_enter_and_exact_route(app, gateway109):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     address = page.get_by_label("HTTP 전체 주소", exact=True)
     method = page.get_by_label("HTTP 요청 방식", exact=True)
     url = gateway109.url.replace("http://", "https://")
@@ -277,7 +395,6 @@ def test_direct_screen_small_window(app, gateway109):
     assert grant(server.data, g.url).returncode == 0
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.set_viewport_size({"width": 390, "height": 820})
     for width in (320, 360, 390):
         page.set_viewport_size({"width": width, "height": 820})
@@ -309,7 +426,6 @@ def test_probe_shows_safe_provider_error_and_clears_it_on_retry(app, gateway109)
     g = gateway109
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(g.url)
     button(page, "서비스 토큰 등록", ".authBlock109")
@@ -355,7 +471,6 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert grant(server.data, g.url).returncode == 0
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("허용된 API 주소 선택", exact=True).select_option(index=1)
     button(page, "서비스 토큰 등록", ".authBlock109")
     page.get_by_label("서비스 토큰", exact=True).fill("rejected-temporary-value")
@@ -377,11 +492,9 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     page.get_by_label("도구 이름", exact=True).fill("재호출 검증")
     button(page, "저장", ".save108")
     button(page, "도구 보기", ".saved108")
-    expect(page.locator(".edit88")).to_be_visible()
+    expect_http_tool_editor(page, "재호출 검증")
     api = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == "재호출 검증")
     assert api["version"] == 1
-    button(page, "명세 관리")
-    expect(page.locator(".direct109")).to_have_count(1)
     expect(body).to_be_visible()
     assert json.loads(body.input_value()) == {"params": {"ids": "U"}, "limit": 5}
     body.fill('{"params":{"ids":"V"},"limit":invalid}')
@@ -399,6 +512,7 @@ def test_fix_unauthorized_rotate_and_edit_without_a_duplicate_tool(app, gateway1
     assert len(same) == 1 and same[0]["id"] == api["id"] and same[0]["version"] == 2
     assert len(g.hits) == 3 and g.hits[-1][-1] == {"params": {"ids": "V"}, "limit": 7}
     button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, "재호출 검증")
     page.locator("button.profile:visible,button.topAccount:visible").first.click()
     page.locator(".members109 summary").click()
     page.locator(".members109>button").first.click()
@@ -426,7 +540,6 @@ def test_same_post_address_creates_separate_tools_and_edits_only_the_selected_on
         }
 
     def save_new(name, machine, enroll=False):
-        button(page, "HTTP 도구 등록", ".bar")
         page.get_by_label("허용된 API 주소 선택", exact=True).select_option(index=1)
         if enroll:
             button(page, "서비스 토큰 등록", ".authBlock109")
@@ -441,17 +554,22 @@ def test_same_post_address_creates_separate_tools_and_edits_only_the_selected_on
         page.get_by_label("도구 이름", exact=True).fill(name)
         button(page, "저장", ".save108")
         button(page, "도구 보기", ".saved108")
-        expect(page.locator(".tool88 .toolIntro")).to_contain_text(name)
+        expect_http_tool_editor(page, name)
 
     save_new("설비 A 조회", "A", enroll=True)
     (first,) = tools().values()
     assert first["version"] == 1 and json.loads(first["request_settings"]["json"]) == {"params": {"ids": "A"}}
+    button(page, "새 도구", ".toolLibrary")
     save_new("설비 B 조회", "B")
     before = tools()
     assert before[first["id"]] == first
     (second_id,) = before.keys() - {first["id"]}
     assert before[second_id]["version"] == 1 and before[second_id]["service_id"] == first["service_id"]
-    button(page, "명세 관리")
+    for name, machine in [("설비 A 조회", "A"), ("설비 B 조회", "B")]:
+        page.locator(".toolLibrary .jump").filter(has_text=name).click()
+        expect_http_tool_editor(page, name)
+        assert json.loads(body.input_value()) == {"params": {"ids": machine}}
+    assert len(g.hits) == 2
     expect(body).to_be_visible()
     assert json.loads(body.input_value()) == {"params": {"ids": "B"}}
     body.fill('{"params":{"ids":"C"}}')
@@ -467,6 +585,218 @@ def test_same_post_address_creates_separate_tools_and_edits_only_the_selected_on
     assert [hit[-1]["params"]["ids"] for hit in g.hits] == ["A", "B", "C"]
 
 
+def open_legacy_http(page, server, method, url, **contract):
+    assert grant(server.data, url.partition("?")[0], method=method, scope="none").returncode == 0
+    login(page, ADMIN, server.password)
+    space(page, "tools")
+    (route,) = inspect(page, "connections")["routes"]
+    api = dict(service_id=route["id"], method=method, url=url, http101=True, **contract)
+    created = submit_fixture(page, "api_save", api=api)["api"]
+    original = only_route_tool(page, created)
+    assert original["version"] == 1 and "request_settings" not in original
+    page.goto(server.origin + "/tools?tool=" + original["id"])
+    expect_http_tool_editor(page, original["name"])
+    expect(page.locator(".authBlock109")).to_contain_text("인증 없이 허용")
+    expect(page.get_by_label("HTTP 요청 방식", exact=True)).to_have_value(method)
+    assert only_route_tool(page, original) == original
+    return original
+
+
+def only_route_tool(page, original):
+    apis = inspect(page, "catalog")["api_catalog"]["apis"]
+    (tool,) = [op for op in apis if op["service_id"] == original["service_id"]]
+    assert tool["id"] == original["id"]
+    return tool
+
+
+def save_and_reopen_legacy_http(page, original):
+    button(page, "수정 내용 저장")
+    expect(page.locator(".save108")).to_be_visible()
+    assert only_route_tool(page, original) == original
+    button(page, "변경 저장", ".save108")
+    expect(page.locator(".saved108")).to_contain_text(original["name"])
+    button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, original["name"])
+    saved = only_route_tool(page, original)
+    assert saved["version"] == saved["revision"] == 2
+    assert saved["request_settings"] and saved["purpose"] == original["purpose"]
+    return saved
+
+
+def test_tool_workspace_preserves_edits_across_usage_mobile_and_revision_changes(app):
+    page, server = app
+    with transport() as (base, hits):
+        original = open_legacy_http(
+            page,
+            server,
+            "GET",
+            base + "/checks?area=west",
+            name="설비 작업장 정기 점검 결과 조회",
+            purpose="선택한 구역의 점검 결과를 확인합니다.",
+            inputs=[{"name": "plant", "label": "공장", "in": "query", "required": True}],
+            fields=[{"path": "assessment", "label": "점검 결과"}],
+        )
+        editor = page.locator(".toolWorkspace")
+        area = editor.get_by_label("area 값", exact=True)
+        plant = editor.get_by_label("공장 값", exact=True)
+        area.fill("east")
+        plant.fill("P03")
+        toolbar = editor.locator(".toolWorkspaceBar")
+        preview = toolbar.get_by_role("button", name="실행 화면 미리보기", exact=True)
+        expect(preview).to_be_visible()
+        expect(editor.locator(".direct109").get_by_role("button", name="실행 화면 미리보기")).to_have_count(0)
+        preview.click()
+        dialog = page.get_by_role("dialog", name="도구 실행 미리보기")
+        dialog.get_by_label("공장", exact=True).fill("P07")
+        button(page, "요청 확인", ".runPreview109")
+        expect(dialog).to_contain_text("P07")
+        button(page, "도구 등록으로", ".runPreview109")
+        expect(plant).to_have_value("P03")
+        assert not hits
+        button(page, "사용 위치", ".toolWorkspaceBar")
+        locations = page.get_by_role("dialog", name=original["name"] + " · 사용 위치")
+        expect(locations).to_contain_text("0개 절차")
+        expect(locations).to_contain_text("업무절차에 연결")
+        locations.locator("summary").filter(has_text="입출력 명세").click()
+        expect(locations.locator(".apiSpec")).to_contain_text("공장")
+        button(page, "닫기", ".sheetHead")
+        expect(plant).to_have_value("P03")
+        for width in (1280, 1024, 801, 800, 390, 320):
+            page.set_viewport_size({"width": width, "height": 850})
+            host = page.locator(".toolLibrary" if width > 800 else "main .bar")
+            expect(host.get_by_role("button", name="새 도구", exact=True)).to_be_visible()
+            expect(page.get_by_role("button", name="새 도구", exact=True)).to_have_count(1)
+            expect(preview).to_be_visible()
+            assert editor.evaluate(
+                """node => [node, node.querySelector('.toolWorkspaceBar'), node.querySelector('.direct109'),
+                document.querySelector('main .bar')].every(e => e.scrollWidth <= e.clientWidth + 1)"""
+            ), width
+            if width in (390, 320):
+                name = toolbar.locator(".toolWorkspaceName")
+                expect(name.locator("strong")).to_have_attribute("title", original["name"])
+                assert name.bounding_box()["width"] >= width * 0.8, width
+                assert name.bounding_box()["y"] + name.bounding_box()["height"] <= preview.bounding_box()["y"] + 1
+            if width == 390:
+                screenshot(page, "http-tools-mobile")
+        button(page, "새 도구", ".bar")
+        button(page, "취소", ".confirmation")
+        expect(plant).to_have_value("P03")
+        button(page, "도구 검색", ".bar")
+        page.locator(".toolLibrary .jump").filter(has_text="설비 상태 조회").first.click()
+        button(page, "취소", ".confirmation")
+        page.keyboard.press("Escape")
+        expect(area).to_have_value("east")
+        page.set_viewport_size({"width": 1440, "height": 960})
+        changed = submit_fixture(
+            page, "api_save", original["revision"], api={**original, "name": "다른 창에서 저장한 이름"}
+        )["api"]
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(editor).to_contain_text("최신판 열기")
+        expect(plant).to_have_value("P03")
+        expect(area).to_have_value("east")
+        button(page, "최신판 열기")
+        button(page, "이동", ".confirmation")
+        expect(editor.locator(".toolWorkspaceName")).to_contain_text(changed["name"])
+        expect(plant).to_have_value("")
+        expect(area).to_have_value("west")
+        button(page, "삭제", ".toolWorkspaceBar")
+        button(page, "취소", ".confirmation")
+        expect(area).to_have_value("west")
+        button(page, "삭제", ".toolWorkspaceBar")
+        button(page, "삭제", ".confirmation")
+        expect(page.locator(".deleteNotice")).to_contain_text("삭제했습니다")
+        expect(page.locator(".toolLibrary")).not_to_contain_text(changed["name"])
+        assert not hits
+
+
+def test_legacy_http_get_preserves_the_separate_query_input_in_the_direct_editor(app):
+    page, server = app
+    with transport() as (base, hits):
+        original = open_legacy_http(
+            page,
+            server,
+            "GET",
+            base + "/checks?area=west",
+            name="기존 점검 조회",
+            purpose="공장별 점검 결과를 조회합니다.",
+            inputs=[
+                {"name": "plantId", "wire_name": "plant", "label": "대상 공장", "in": "query", "required": True}
+            ],
+            fields=[{"path": "assessment", "label": "점검 결과"}],
+        )
+        # The original URL holds only a fixed condition. The input lives in the specification.
+        area = page.get_by_label("area 값", exact=True)
+        plant = page.get_by_label("대상 공장 값", exact=True)
+        source = page.get_by_label("대상 공장 사용 방식", exact=True)
+        expect(area).to_have_value("west")
+        expect(source).to_have_value("variable")
+        expect(plant).to_have_value("")
+        area.fill("east")
+        plant.fill("D1")
+        assert not hits
+        button(page, "시험 호출")
+        expect(expect_response109(page).locator(".codeview")).to_contain_text("보전 완료")
+        assert hits == [("/checks", {"area": ["east"], "plant": ["D1"]})]
+        screenshot(page, "legacy-http-get-response")
+        saved = save_and_reopen_legacy_http(page, original)
+        assert saved["url"] == base + "/checks?area=east"
+        assert saved["inputs"] == original["inputs"]
+        expect(area).to_have_value("east")
+        expect(source).to_have_value("variable")
+        expect(plant).to_have_value("")
+        assert len(hits) == 1
+
+
+@pytest.mark.parametrize(("width", "height"), [(1366, 768), (390, 844)])
+def test_legacy_http_post_keeps_nested_input_dynamic_after_edit_and_reopen(app, provider, width, height):
+    page, server = app
+    base, hits = provider
+    original = open_legacy_http(
+        page,
+        server,
+        "POST",
+        base + "/analyze",
+        name="기존 설비 분석",
+        purpose="선택한 설비를 분석합니다.",
+        read_only_post=True,
+        inputs=[
+            {"name": "deviceIds", "wire_name": "params.ids", "label": "설비 번호", "in": "body", "required": True}
+        ],
+        result_path="items[]",
+        fields=[{"path": "items[].code", "label": "분석 코드"}],
+    )
+    page.set_viewport_size({"width": width, "height": height})
+    body = page.get_by_label("요청 본문 JSON", exact=True)
+    expect(body).to_be_visible()
+    assert "ids" in json.loads(body.input_value())["params"]
+    sample = {"params": {"ids": "EQ-104,EQ-107"}, "limit": 5}
+    body.fill(json.dumps(sample))
+    button(page, "값 연결 1", ".composerBody109")
+    source = page.get_by_label("params.ids 값의 출처", exact=True)
+    alias = page.get_by_label("params.ids 표시 이름", exact=True)
+    expect(source).to_have_value("user")
+    expect(alias).to_have_value("설비 번호")
+    assert not hits
+    button(page, "시험 호출")
+    expect(expect_response109(page).locator(".codeview")).to_contain_text("E104")
+    expect_save_in_view(page, "수정 내용 저장")
+    ((path, content_type, raw),) = hits
+    assert path == "/ems/analyze" and content_type == "application/json" and json.loads(raw) == sample
+    screenshot(page, "legacy-http-post-response" if width == 1366 else "legacy-http-post-mobile")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    saved = save_and_reopen_legacy_http(page, original)
+    (slot,) = saved["inputs"]
+    assert slot["name"] == "deviceIds" and slot["label"] == "설비 번호"
+    assert "EQ-104" not in str(saved)
+    expect(body).to_be_visible()
+    restored = json.loads(body.input_value())
+    assert restored["limit"] == 5 and restored["params"]["ids"] in ("", None)
+    button(page, "값 연결 1", ".composerBody109")
+    expect(source).to_have_value("user")
+    expect(alias).to_have_value("설비 번호")
+    assert len(hits) == 1
+
+
 def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     from .test_browser_openapi107 import paste
     from .test_openapi107 import inspection, post
@@ -475,7 +805,6 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
     base, hits = provider
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     button(page, "OpenAPI 붙여넣기")
     button(page, "예시와 결과 열 설정")
     doc = inspection()
@@ -496,13 +825,10 @@ def test_pasted_openapi_can_enroll_the_exact_same_service(app, provider):
 
 
 def test_literal_address_needs_no_variables_or_authentication(app):
-    from .test_browser import transport
-
     page, server = app
     with transport() as (base, hits):
         login(page, ADMIN, server.password)
         space(page, "tools")
-        button(page, "HTTP 도구 등록", ".bar")
         editor = page.locator(".direct109")
         expect(editor.locator(".under108, .fileTrial109, .getBody109, .composerBody109")).to_have_count(0)
         for label in ("요청 설정", "파일 첨부", "연결 관리", "내 인증 헤더", "상세 등록", "실행 화면 미리보기"):
@@ -531,9 +857,11 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         source = page.get_by_label("plant 사용 방식", exact=True)
         source.select_option("variable")
         expect(editor.get_by_role("button", name="실행 화면 미리보기", exact=True)).to_be_visible()
+        expect(editor.get_by_role("button", name="새로 작성", exact=True)).to_have_count(0)
         source.select_option("fixed")
         button(page, "항목별", ".inspector109")
         timeout = page.get_by_label("응답 대기 시간 초", exact=True)
+        expect(timeout).to_have_value("75")
         expect(timeout).to_have_attribute("max", "600")
         timeout.fill("601")
         button(page, "JSON 보기", ".inspector109")
@@ -554,13 +882,17 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         op = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == "고정 주소 조회")
         assert op["request_settings"]["timeout"] == 600
         assert op["inputs"] == [] and op["url"].endswith("/checks?plant=C3") and len(hits) == 1
+        button(page, "도구 보기", ".saved108")
+        expect_http_tool_editor(page, "고정 주소 조회")
+        button(page, "항목별", ".inspector109")
+        expect(timeout).to_have_value("600")
+        assert len(hits) == 1
 
 
 def test_approval_never_reuses_a_personal_secret_or_sends_a_write_on_save(app, gateway109):
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     page.get_by_label("HTTP 전체 주소", exact=True).fill(gateway109.url)
     button(page, "서비스 토큰 등록", ".authBlock109")
@@ -609,7 +941,6 @@ def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gatew
     page, server = app
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     button(page, "OpenAPI 붙여넣기")
     button(page, "예시와 결과 열 설정")
     doc = inspection()

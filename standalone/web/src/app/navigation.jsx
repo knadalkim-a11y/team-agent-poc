@@ -23,12 +23,15 @@ export function useNavigation(locks, resetChrome) {
   const ask = useConfirmation()
   async function leaveEditor() {
     if (busy()) return false
+    const tools = !action && route.space === 'tools'
     if (
       unsaved() &&
       !(await ask(
         '저장하지 않고 이동할까요?',
-        '작성 중인 입력이 사라집니다. 저장한 초안과 기존 실행 기록은 유지됩니다.',
-        '입력 버리고 이동',
+        tools
+          ? '작성 중인 요청과 시험 결과가 사라집니다. 저장한 도구와 등록한 인증 정보는 유지됩니다.'
+          : '작성 중인 입력이 사라집니다. 저장한 초안과 기존 실행 기록은 유지됩니다.',
+        tools ? '이동' : '입력 버리고 이동',
         true,
       ))
     )
@@ -95,6 +98,8 @@ export function useNavigation(locks, resetChrome) {
     }
   })
   async function go(next, root = false) {
+    if (!action && next.space === 'tools' && hrefFor(current.current) === hrefFor(next) && unsaved())
+      return resetChrome()
     if (busy() || (unsaved() && !(await leaveEditor()))) return
     setAction(null)
     resetChrome()
@@ -126,5 +131,18 @@ export function useNavigation(locks, resetChrome) {
     if (next) write(next, true, false, depth + 1)
     else if (pos.current) window.history.back()
   }
-  return { action, route, depth, back, go, patch, finish, open, replaceAction, busy, unsaved }
+  return {
+    action,
+    route,
+    depth,
+    back,
+    go,
+    patch,
+    finish,
+    open,
+    replaceAction,
+    busy,
+    unsaved,
+    leaveEditor,
+  }
 }
