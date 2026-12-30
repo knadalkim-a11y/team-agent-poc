@@ -2,12 +2,12 @@ import { newId } from '../../domain/graph/actions.js'
 import { ReviewActions, BriefResults } from '../review103/Brief.jsx'
 import { reviewBrief } from '../review103/brief.js'
 import { fromRun } from '../review103/result.js'
-import { DataRows, RequestWire, RequestRows } from '../../shared/dataflow/Trace.jsx'
-import { issueLabel, sensitive } from '../../domain/dataflow/wires.js'
+import { issueLabel } from '../../domain/dataflow/wires.js'
 import { useActivity, beginActivity, readActivity } from '../../shared/activity.js'
 import { canvasKey } from '../../shared/continuity.js'
 import { completedSteps, readableCalls, executionMarks } from '../../shared/dataflow/progress.js'
 import { RunProgress } from '../../shared/dataflow/Progress.jsx'
+import { RecordedResults } from '../../shared/dataflow/RecordedExchange.jsx'
 import { ReviewButton } from '../../shared/dataflow/Inspector.jsx'
 import { selectLink, selectedJob } from '../../domain/dataflow/view.js'
 import { describeTransfer } from '../../domain/dataflow/describe.js'
@@ -19,7 +19,6 @@ import { editInput, optionValue } from '../../domain/graph/actions.js'
 import { runSelection, resumePacket } from './session.js'
 import { createPortal } from 'react-dom'
 import { RunTarget, AssignedValue } from '../../shared/RunTarget.jsx'
-import { portTransfers } from '../../domain/dataflow/ports.js'
 import { PanelHeading, RunSteps, GroupTitle } from '../../shared/PanelSections.jsx'
 import { useState, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
 import {
@@ -447,6 +446,21 @@ export function useGraphRun({ proc, base, active, pick, reenter, resetFocus }) {
     inspectData,
     inspectLink,
     ioJob: selectedJob(io, ioCalls) || io?.heldJob,
+    reviewDetails(step) {
+      const brief = reviewBrief(plan, step.key, { run: display.run })
+      return (
+        brief && (
+          <>
+            {step.node.instructions && <p>{step.node.instructions}</p>}
+            <BriefResults
+              brief={brief}
+              inspect={(e, v) => inspectData(e, { job: v.job, id: v.id, field: v.ref?.field })}
+            />
+          </>
+        )
+      )
+    },
+    reviewFor: (key, ref) => fromRun(plan, key, display?.run, false, ref),
     panelWidth,
     resizePanel,
     hideInspection,
@@ -622,98 +636,6 @@ export function RunParameters({ plan, pick, values, update, selectEntry, last, b
     </>
   )
 }
-export function RunRequests({ rows, def }) {
-  const transfers = portTransfers(rows, def)
-  return rows.map((c, i) => {
-    const first = c.requests[0]
-    const inputs = Object.entries(first?.values || {})
-    const fail = issueLabel(c.status)
-    const content =
-      c.requests.length > 1 ? (
-        <RequestRows call={c} compact />
-      ) : (
-        <>
-          {inputs.length > 0 && (
-            <div className="sent84">
-              <small>보낸 값</small>
-              {inputs.map(([k, v]) => (
-                <span key={k}>
-                  {c.input_labels[k] || k}{' '}
-                  <b>{sensitive.test(k + ' ' + c.input_labels[k]) ? '숨김' : emptyLabel(v)}</b>
-                </span>
-              ))}
-            </div>
-          )}
-          {fail ? (
-            <p className="problem84">
-              {fail === '호출 실패'
-                ? '조회에 실패했습니다. 입력값과 연결 상태를 확인하세요.'
-                : '전체 응답을 확인하지 못했습니다. 실행 기록에서 처리 상태를 확인하세요.'}
-            </p>
-          ) : !c.count ? (
-            <p className="neutral84">
-              {c.status === 'skipped'
-                ? '전달할 값이 없어 조회하지 않았습니다.'
-                : '조건에 맞는 결과가 없습니다.'}
-            </p>
-          ) : (
-            <DataRows items={c.items} labels={c.field_labels} />
-          )}
-          {c.received > c.count && (
-            <small>
-              받은 {c.received}건 중 {c.count}건을 선별했습니다.
-            </small>
-          )}
-        </>
-      )
-    const summary = (
-      <>
-        <b>
-          {rows.length > 1 && <span className="seqNum85">{i + 1}</span>}
-          {c.name}
-        </b>
-        <span className={fail ? 'attention84' : ''}>
-          {fail
-            ? fail
-            : c.status === 'skipped'
-              ? '호출 생략'
-              : (c.requests.length > 1 ? c.requests.length + '회 → ' : '') + c.count + '건'}
-        </span>
-      </>
-    )
-    const expanded = fail || !c.count || i === rows.length - 1
-    return (
-      <section
-        key={c.key + '~' + c.id}
-        className="receipt84"
-        data-log-job={c.key}
-        data-log-api={c.id}
-        tabIndex={-1}
-      >
-        {expanded ? (
-          <>
-            <div className="line84 callTitle84">{summary}</div>
-            {content}
-          </>
-        ) : (
-          <details className="receiptFold85">
-            <summary className="line84 callTitle84">
-              {summary}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            {content}
-          </details>
-        )}
-        {transfers[i].map(({ field, values, dest }, k) => (
-          <p key={k} className="rel84">
-            <Link2 size={15} aria-hidden="true" />
-            <RequestWire {...{ field, values, dest }} />
-          </p>
-        ))}
-      </section>
-    )
-  })
-}
 function RunReceipt({ packet, plan, unit }) {
   const { run: r, unit: u, trial, waiting, full } = packet
   const related = callsForRun(r).filter(
@@ -802,7 +724,7 @@ function RunReceipt({ packet, plan, unit }) {
       {previous.length > 0 && (
         <details className="fold84" open={waiting}>
           <summary>이미 실행한 API {previous.length}개 · 재호출 안 함</summary>
-          <RunRequests rows={previous} def={r.definition} />
+          <RecordedResults unit={unit} rows={previous} latest />
         </details>
       )}
       {rows.length > 0 && (
@@ -824,7 +746,7 @@ function RunReceipt({ packet, plan, unit }) {
           >
             조회 결과
           </GroupTitle>
-          <RunRequests rows={rows} def={r.definition} />
+          <RecordedResults unit={unit} rows={rows} />
         </div>
       )}
       {u.keys.map((key) => {
@@ -1426,7 +1348,7 @@ export function RunPanel({ proc, unit }) {
                 {helper && (
                   <BriefResults
                     brief={helper}
-                    inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })}
+                    inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id, field: v.ref?.field })}
                   />
                 )}
                 <RunDecision

@@ -1,0 +1,40 @@
+.workspace86 .readout91[data-recorded] .ioBody91 {
+  padding: 0;
+}
+.workspace86 .readout91[data-recorded] .scopeCount91::before {
+  display: none;
+}
+.workspace86 .readout91[data-recorded] .panelHead91 {
+  padding-top: 7px;
+}
+.workspace86 .readout91[data-recorded] .context91 {
+  padding-bottom: 6px;
+}
+.workspace86 .readout91 .ioStep91.call111 {
+  padding: 0 0 14px;
+}
+.workspace86 .execution85 .call111 {
+  border: 1px solid var(--line111);
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.workspace86 .call111 > .empty91 {
+  display: block;
+  color: var(--muted111);
+  padding: 12px var(--pad111);
+}
+.workspace86 .call111 .fileTrace99 {
+  margin: 8px var(--pad111);
+}
+@container work (max-width:970px) {
+  .workspace86 .book.openUnit84 .readout91[data-recorded][data-wide111] {
+    width: min(62cqw, 580px);
+  }
+}
+@container work (max-width:743px) {
+  .workspace86 .book.openUnit84 > .readout91[data-recorded][data-wide111] {
+    width: 100%;
+    flex: 0 0 96%;
+  }
+}

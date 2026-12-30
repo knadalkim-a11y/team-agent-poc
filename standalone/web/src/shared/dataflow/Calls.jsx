@@ -54,7 +54,7 @@ function TransferWire({ unit, k, call }) {
 }
 
 function ApiCallRow({ unit, job, call, c, index }) {
-  const selected = unit.io?.id === call.id,
+  const selected = (unit.io?.id || unit.io?.focus) === call.id,
     crossed = unit.io?.link
   const linked = crossed && (call.id === crossed.origin || call.id === crossed.dest)
   const running =

@@ -194,6 +194,15 @@ def test_response_list_selection_in_inspector_is_saved_without_another_call(app,
     expect(table.locator("tbody tr")).to_have_count(2)
     expect(table).to_contain_text("EVENT-02")
     expect(table).not_to_contain_text("EQ-01")
+    page.evaluate("() => Object.defineProperty(navigator,'clipboard',{value: undefined})")
+    button(page, "표 JSON 복사", ".inspector109")
+    copied = panel.locator(".manual110 textarea")
+    # Table keys preserve the registered field path. The sibling list is not copied.
+    assert json.loads(copied.input_value()) == [
+        {"events[].code": "EVENT-01"},
+        {"events[].code": "EVENT-02"},
+    ]
+    copied.press("Escape")
     screenshot(page, "inspector-table109")
     button(page, "응답 크게 보기", ".inspector109")
     expanded = page.get_by_role("dialog", name="응답", exact=True)

@@ -575,7 +575,11 @@
     display: none;
   }
   .edition94 .desk79.peek79:not(.tall79):has(.board79 .actions100) .inspector79:not(.trial81) {
-    height: min(50dvh, max(210px, calc(100% - 231px)));
+    height: min(var(--phone-panel-height, 50dvh), max(210px, calc(100% - 231px)));
+  }
+  /* Keep the linked value and its recipient visible above the fixed action bar. */
+  .edition94 .inspector79:has(.lookup110 .usage111) {
+    --phone-panel-height: 55dvh;
   }
 }
 @media (max-width: 379px) {

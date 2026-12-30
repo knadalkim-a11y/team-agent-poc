@@ -1,46 +1,25 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { Cable, GitBranch, UserRoundCheck, Maximize2, Minimize2, Paperclip } from 'lucide-react'
 import {
-  Cable,
-  ChevronLeft,
-  ChevronRight,
-  GitBranch,
-  UserRoundCheck,
-  Maximize2,
-  Minimize2,
-  CircleAlert,
-  CircleCheck,
-  Paperclip,
-} from 'lucide-react'
-import { JsonInspector } from './JsonInspector.jsx'
+  ApiExchange,
+  RequestPicker,
+  CallHeading,
+  responseViews,
+  inputViews,
+} from '../../shared/exchange/ApiExchange.jsx'
+import { Usage, ValueLink, ValueTable } from '../../shared/exchange/ValueTable.jsx'
+import { recordedObject, recordedValue, tableRow, copyTable } from '../../domain/dataflow/describe.js'
+import { apiRef } from '../../domain/reviewRefs.js'
+import { editorLinks, reviewChoice } from './exchangeLinks.js'
+import { FallbackInput } from './Delivery.jsx'
+import { JsonInspector } from '../../shared/exchange/JsonInspector.jsx'
+import './exchange110.css'
 import { bodyArgument, responseColumn, has } from './exchange110.js'
+import { Transfer99 } from '../../shared/Inputs99.jsx'
 import { Results } from '../../shared/PreviewTable.jsx'
 import { definition101 } from '../tools/http101.js'
 import { policy, targets, makeCondition, operators, multiRows } from '../../domain/graph/routing.js'
 
-function Stepper({ index, total, move, done }) {
-  return (
-    <div className="stepper110">
-      <button type="button" aria-label="이전 요청" disabled={!index} onClick={() => move(index - 1)}>
-        <ChevronLeft size={15} />
-      </button>
-      <select aria-label="요청과 응답 선택" value={index} onChange={(e) => move(Number(e.target.value))}>
-        {Array.from({ length: total }, (_, i) => (
-          <option key={i} value={i}>
-            {done ? '호출' : '요청'} {i + 1} / {total}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        aria-label="다음 요청"
-        disabled={index >= total - 1}
-        onClick={() => move(index + 1)}
-      >
-        <ChevronRight size={15} />
-      </button>
-    </div>
-  )
-}
 export function ExchangeHeader({ op, sent, pending, exchange, index, total, move, wide, expand }) {
   const view = exchange?.request || pending
   return (
@@ -69,7 +48,7 @@ export function ExchangeHeader({ op, sent, pending, exchange, index, total, move
           ))}
         </details>
       )}
-      {total > 1 && <Stepper {...{ index, total, move }} done={sent} />}
+      {!sent && <RequestPicker {...{ index, total, move }} done={false} />}
     </div>
   )
 }
@@ -84,9 +63,9 @@ export function RequestJson({ op, pending, exchange, ready, index }) {
   function jump(p) {
     setPicked(p)
     if (!p) return
-    const block = Array.from(
-      host.current.closest('.lookup-inputs').querySelectorAll('[data-input110]'),
-    ).find((el) => el.dataset.input110 === p.name)
+    const block = Array.from(host.current.closest('.lookup110').querySelectorAll('[data-input110]')).find(
+      (el) => el.dataset.input110 === p.name,
+    )
     if (!block) return
     block.scrollIntoView({ block: 'nearest' })
     const target =
@@ -271,6 +250,196 @@ function BranchForm({ procedure: p, node, link, field, create, close }) {
   )
 }
 
+// Inputs are the typed arguments used by this particular request. Static JSON
+// and filenames come only from the masked inspection, never a rebuilt payload.
+function requestFields(op, request, model, link, isolated) {
+  return op.inputs.flatMap((f) => {
+    if (!has(request?.values, f.name)) return []
+    const field = { ...f, key: f.name, label: f.label || f.name }
+    const ref = !isolated && link.inputs[f.name]?.result
+    const candidate = ref && model.calls.get(apiRef(ref))
+    const origin =
+      candidate?.op &&
+      !candidate.l.restricted &&
+      !candidate.op.restricted &&
+      candidate.op.can_use !== false
+        ? candidate
+        : null
+    return [{ ...field, ...recordedValue(field, request.values[f.name]), ref, origin }]
+  })
+}
+
+function EditorRequest({ op, observation, inputs, choose, link, isolated, index, arrival }) {
+  const [selected, pick] = useState(arrival?.field)
+  const sent = observation.request
+  const field = inputs.find((i) => i.key === selected) || inputs.find((i) => i.origin) || inputs[0]
+  const source = field?.origin
+  const origin = source?.op?.fields.find((f) => f.path === field.ref?.field)
+  return (
+    <>
+      {!!inputs.length && (
+        <ValueTable
+          label="전송한 입력값"
+          rows={[inputs]}
+          input
+          selected={field}
+          choose={(f) => pick(f.key)}
+          kinds={(f) => (f.origin ? ['origin'] : [])}
+        />
+      )}
+      {source && origin && (
+        <Usage heading="입력값 출처" kind="origin">
+          <ValueLink
+            back
+            value={field.value}
+            hint={source.step.no + ' 작업 · ' + (source.l.label || source.op.name)}
+            name={origin.label || origin.path}
+            onClick={() =>
+              choose(source.step.node.id, source.l.id, { side: 'response', field: field.ref.field })
+            }
+          />
+        </Usage>
+      )}
+      {field && !source && (
+        <p className="note111">
+          {field.label} ·{' '}
+          {has(link.inputs[field.key], 'constant') && !isolated
+            ? '고정값'
+            : field.in === 'file'
+              ? '파일 첨부'
+              : field.ref
+                ? '이전 작업 결과'
+                : '직접 입력'}
+        </p>
+      )}
+      {sent ? (
+        <RequestJson op={op} exchange={observation} index={index} ready />
+      ) : (
+        !inputs.length && (
+          <p className="note111">
+            {observation.builtin ? '입력 없음' : '요청 상세가 남아 있지 않습니다.'}
+          </p>
+        )
+      )}
+    </>
+  )
+}
+
+function ShowToPerson({ option, change, p }) {
+  const [open, setOpen] = useState(false)
+  if (!option || !change) return null
+  const { source, checked, needsFallback, to, title } = option
+  const apply = (mode) => {
+    setOpen(false)
+    change(to, option.update(mode))
+  }
+  return (
+    <div className="show111">
+      <label>
+        <input
+          type="checkbox"
+          checked={checked || open}
+          onChange={() => {
+            if (needsFallback) setOpen(!open)
+            else apply()
+          }}
+        />
+        <span>
+          {source.label} 항목을 담당자에게 표시<small>{title}</small>
+        </span>
+      </label>
+      {open && <FallbackInput p={p} source={source} to={to} choose={(r) => apply(r.whenMissing)} />}
+    </div>
+  )
+}
+
+function Selection({
+  p,
+  node,
+  link,
+  field,
+  found,
+  value,
+  links,
+  disabledReason,
+  choose,
+  forward,
+  setReviewFields,
+  create,
+  explicit,
+}) {
+  const [branch, setBranch] = useState(false)
+  const selection = useRef()
+  useEffect(() => {
+    if (explicit) selection.current?.scrollIntoView({ block: 'nearest' })
+  }, [explicit])
+  const destinations = links?.outputs.get(field.path) || []
+  const option = found && !disabledReason && reviewChoice(links?.recipient, found)
+  return (
+    <>
+      {!disabledReason &&
+        destinations.map(({ kind, step, api, input, title, label }, i) => (
+          <Usage
+            kind={kind}
+            key={i}
+            heading={
+              { api: '다음 API 입력에 연결', human: '담당자에게 표시할 값', branch: '분기 조건' }[kind]
+            }
+          >
+            <ValueLink
+              value={value}
+              hint={step.no + ' 작업 · ' + label}
+              name={title}
+              onClick={() =>
+                choose(step.node.id, api, input ? { side: 'request', field: input } : undefined)
+              }
+            />
+          </Usage>
+        ))}
+      {!disabledReason && found && !destinations.length && (
+        <Usage kind="end" heading={(found.label || found.path) + ' · 이 작업에서 끝'} />
+      )}
+      <ShowToPerson option={option} p={p} change={setReviewFields} />
+      {explicit && (
+        <div className="selection110" ref={selection}>
+          <b>{field.label || field.path}</b>
+          <small>
+            {!found
+              ? '열 선택에서 이 항목을 포함하면 연결할 수 있습니다.'
+              : disabledReason || '실행할 때마다 이 항목의 새 값을 가져옵니다.'}
+          </small>
+          {found &&
+            !disabledReason &&
+            (branch ? (
+              <BranchForm
+                procedure={p}
+                {...{ node, link, field, create }}
+                close={() => setBranch(false)}
+              />
+            ) : (
+              <div className="actions110">
+                <button type="button" onClick={() => forward(found, 'api')}>
+                  <Cable size={14} />
+                  다음 API
+                </button>
+                <button type="button" onClick={() => forward(found, 'human')}>
+                  <UserRoundCheck size={14} />
+                  담당자 확인
+                </button>
+                <button type="button" onClick={() => setBranch(true)}>
+                  <GitBranch size={14} />
+                  분기 조건
+                </button>
+              </div>
+            ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+const columnsOnly = { notice: '이 호출에 남은 결과 항목만 표시합니다.' }
+
 export function ExchangeReply({
   op,
   result,
@@ -287,159 +456,203 @@ export function ExchangeReply({
   wide,
   expand,
   children,
+  model,
+  choose,
+  step,
+  setReviewFields,
+  isolated,
+  arrival,
 }) {
   const [mode, setMode] = useState('json')
-  const [field, selectField] = useState(null)
-  const [branch, setBranch] = useState(false)
-  const selection = useRef()
-  useEffect(() => {
-    if (field) selection.current?.scrollIntoView({ block: 'nearest' })
-  }, [field])
-  const observation = exchanges?.[index]
+  const [side, setSide] = useState(arrival?.side || 'response')
+  const [selection, select] = useState()
+  const [requestFormat, setRequestFormat] = useState('fields')
   const request = result?.requests?.[index]
+  const total = exchanges?.length || result?.requests?.length || 0
+  // File transfers and older calls may only supply selected columns.
+  const observation = exchanges?.[index] || (request ? columnsOnly : null)
+  const links = useMemo(
+    () =>
+      !disabledReason && observation && !observation.error
+        ? editorLinks(procedure, model, node.id, link)
+        : null,
+    [procedure, model.calls, node.id, link, disabledReason, observation],
+  )
   const subset = useMemo(() => {
-    if (!request || exchanges?.length <= 1) return result
+    if (!request || total <= 1) return result
     const items = result.items.filter((item) => item.request_id === request.id)
     return { ...result, items, count: items.length, received: request.received, requests: [request] }
-  }, [result, request, exchanges])
+  }, [result, request, total])
   if (!observation) return children
+  const reply = side === 'response'
   const raw = has(observation, 'response')
-  const showJson = raw && (mode === 'json' || !!observation.error)
   const error = observation.error
+  const direct = !!request || !!observation.http_status || !!observation.request || !!observation.builtin
+  const showJson = raw && (mode === 'json' || !!error)
+  const items = subset?.items || []
+  const one = items.length === 1 && items[0]
+  const all = one ? tableRow(fields, one.row) : []
+  const initial =
+    one &&
+    subset.received === 1 &&
+    (all.find((f) => f.path === arrival?.field) || all.find((f) => links?.outputs.has(f.path)))
+  const picked = selection === undefined ? initial : selection
+  const field = picked && op.fields.find((f) => f.path === picked.path)
   const found = field && fields.find((f) => f.path === field.path)
-  function select(f) {
-    selectField(f)
-    setBranch(false)
+  const inputs = requestFields(op, request, model, link, isolated)
+  const response = raw ? observation.response : undefined
+  const inputJSON = requestFormat === 'json' && !!inputs.length
+  const status = {
+    failed: !!error,
+    ms: observation.elapsed_ms,
+    count: error ? null : subset?.count,
+    text:
+      (observation.builtin ? '내장 ' : '') +
+      (observation.http_status ? 'HTTP ' + observation.http_status : request ? '호출 완료' : '응답 없음'),
   }
-  const state = error ? 'error' : 'ok'
+  const formats = reply
+    ? error
+      ? raw
+        ? [['json', '오류 JSON']]
+        : []
+      : raw
+        ? responseViews
+        : [responseViews[0]]
+    : inputs.length
+      ? inputViews
+      : []
+  const json = reply
+    ? showJson && {
+        data: response,
+        label: '응답 JSON',
+        resolve: (path) => !error && responseColumn(op, response, path),
+        selected: field,
+        onSelect: (f, v) =>
+          select(f ? { path: f.path, value: recordedValue({ ...f, key: f.path }, v).value } : null),
+      }
+    : inputJSON && { data: recordedObject(inputs), label: '입력값 JSON' }
+  const copy = reply
+    ? copyTable(
+        fields,
+        items.map((item) => item.row),
+      )
+    : inputs.length
+      ? { label: '입력값 JSON', value: () => JSON.stringify(recordedObject(inputs), null, 2) }
+      : null
+  const restricted = disabledReason || (!items.length ? '이 요청에서 선별된 결과가 없습니다.' : '')
   return (
-    <section className="reply110" aria-label="호출 상세">
-      <div className="http110" data-state={state} role="status">
-        {error ? <CircleAlert size={15} /> : <CircleCheck size={15} />}
-        <strong>
-          {observation.builtin ? '내장 ' : ''}
-          {observation.http_status ? 'HTTP ' + observation.http_status : '응답 없음'}
-        </strong>
-        {observation.elapsed_ms != null && <span>{observation.elapsed_ms} ms</span>}
-        {exchanges.length > 1 && <Stepper {...{ index, move }} done total={exchanges.length} />}
-        {raw && !error && (
-          <div className="switch110" role="group" aria-label="응답 표시 형식">
-            <button type="button" aria-pressed={showJson} onClick={() => setMode('json')}>
-              JSON
-            </button>
-            <button
-              type="button"
-              aria-pressed={!showJson}
-              onClick={() => {
-                select(null)
-                setMode('table')
-              }}
-            >
-              표
-            </button>
-          </div>
+    <section className="reply110 call111" aria-label="호출 상세">
+      <CallHeading
+        caption={
+          step.no +
+          ' 작업 · ' +
+          (result?.fromRegistration
+            ? '도구 등록 시 호출'
+            : isolated
+              ? '편집 중 단독 조회'
+              : '편집 중 직접 호출')
+        }
+        method={op.method}
+      >
+        <h3>{link.label || op.name}</h3>
+      </CallHeading>
+      <RequestPicker {...{ index, move, total }} />
+      {request?.transfer99 && <Transfer99 calls={[subset]} single />}
+      <ApiExchange
+        {...{ side, status, formats, json, copy }}
+        onSide={setSide}
+        requestLabel={direct ? '전송한 요청' : '요청 정보'}
+        format={reply ? (showJson ? 'json' : 'table') : requestFormat}
+        onFormat={reply ? setMode : setRequestFormat}
+        zoom={{
+          label: (reply ? '응답' : '요청') + (wide ? ' 기본 너비' : ' 넓게 보기'),
+          wide,
+          toggle: expand,
+        }}
+        before={
+          total > 1 &&
+          !error && (
+            <div className="correlate110">
+              <span>보낸 값</span>
+              <code>{inputs.map((f) => f.label + ' · ' + f.value).join(' / ')}</code>
+            </div>
+          )
+        }
+        notice={
+          reply && (
+            <>
+              {error && (
+                <div role="alert" className="problem110">
+                  <b>{error.summary}</b>
+                  <p>{error.message}</p>
+                </div>
+              )}
+              {observation.notice && <p className="note111">{observation.notice}</p>}
+              {!raw && !error && !observation.notice && <p className="note111">응답 본문이 없습니다.</p>}
+              {showJson && subset?.received > subset?.count && (
+                <p className="note111">선별 전 응답입니다. 표에는 {subset.count}건이 남습니다.</p>
+              )}
+            </>
+          )
+        }
+      >
+        {!reply && !inputJSON && (
+          <EditorRequest {...{ op, observation, inputs, choose, link, isolated, index, arrival }} />
         )}
-      </div>
-      {error && (
-        <div role="alert" className="problem110">
-          <b>{error.summary}</b>
-          <p>{error.message}</p>
-        </div>
-      )}
-      {observation.notice && <small>{observation.notice}</small>}
-      {!raw && !error && !observation.notice && <small>응답 본문이 없습니다.</small>}
-      {exchanges.length > 1 && !error && !showJson && (
-        <details className="allRequests110">
-          <summary>전체 호출 결과 · {result.count}건</summary>
-          {children}
-        </details>
-      )}
-      {exchanges.length > 1 && !error && (
-        <div className="correlate110">
-          <span>보낸 값</span>
-          <code>
-            {Object.entries(request?.values || {})
-              .map(
-                ([k, v]) =>
-                  (op.inputs.find((p) => p.name === k)?.label || k) +
-                  ' · ' +
-                  (typeof v === 'object' ? '첨부 또는 목록' : String(v)),
-              )
-              .join(' / ')}
-          </code>
-          <strong>{request?.count || 0}건</strong>
-        </div>
-      )}
-      {showJson ? (
-        <>
-          <JsonInspector
-            data={observation.response}
-            label="응답 JSON"
-            resolve={(path) => !error && responseColumn(op, observation.response, path)}
-            selected={field}
-            onSelect={select}
-            tools={
-              <button
-                type="button"
-                className="wide110"
-                aria-pressed={wide}
-                aria-label={wide ? '응답 기본 너비' : '응답 넓게 보기'}
-                title={wide ? '기본 너비' : '넓게 보기'}
-                onClick={expand}
-              >
-                {wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              </button>
-            }
-          />
-          {field ? (
-            <div className="selection110" ref={selection}>
-              <b>{field.label || field.path}</b>
-              <small>
-                {!found
-                  ? '열 선택에서 이 항목을 포함하면 연결할 수 있습니다.'
-                  : disabledReason || '실행할 때마다 이 항목의 새 값을 가져옵니다.'}
-              </small>
-              {found &&
-                !disabledReason &&
-                (branch ? (
-                  <BranchForm
-                    {...{ procedure, node, link, field, create }}
-                    close={() => setBranch(false)}
+        {reply && !error && (
+          <>
+            {!showJson && (
+              <>
+                {total > 1 && (
+                  <details className="allRequests110">
+                    <summary>전체 호출 결과 · {result.count}건</summary>
+                    {children}
+                  </details>
+                )}
+                {one ? (
+                  <ValueTable
+                    label={op.name + ' 응답'}
+                    rows={[all]}
+                    selected={all.find((f) => f.path === field?.path)}
+                    choose={(f) => select({ path: f.path, value: f.value })}
+                    kinds={(f) => [...new Set(links?.outputs.get(f.path)?.map((t) => t.kind))]}
                   />
                 ) : (
-                  <div className="actions110">
-                    <button type="button" onClick={() => forward(field, 'api')}>
-                      <Cable size={14} />
-                      다음 API
-                    </button>
-                    <button type="button" onClick={() => forward(field, 'human')}>
-                      <UserRoundCheck size={14} />
-                      담당자 확인
-                    </button>
-                    <button type="button" onClick={() => setBranch(true)}>
-                      <GitBranch size={14} />
-                      분기 조건
-                    </button>
-                  </div>
-                ))}
-            </div>
-          ) : (
-            !error &&
-            !!fields.length && (
-              <small className="hint110">
-                {disabledReason || '밑줄 친 값을 선택해 다음 작업에 연결하세요.'}
-              </small>
-            )
-          )}
-        </>
-      ) : (
-        !error &&
-        (exchanges.length > 1 ? (
-          <Results {...{ op, fields }} result={subset} empty="이 요청의 결과가 없습니다." />
-        ) : (
-          children
-        ))
-      )}
+                  <Results
+                    {...{ op, fields }}
+                    result={subset}
+                    mode="table"
+                    empty="이 요청의 결과가 없습니다."
+                    onValue={(f, v) =>
+                      select({ path: f.path, value: recordedValue({ ...f, key: f.path }, v).value })
+                    }
+                  />
+                )}
+              </>
+            )}
+            {field ? (
+              <Selection
+                key={field.path}
+                p={procedure}
+                field={found || field}
+                value={picked.value}
+                explicit={!!selection}
+                {...{ node, link, found, links, choose, forward, setReviewFields, create }}
+                disabledReason={restricted}
+              />
+            ) : (
+              !!fields.length && (
+                <p className="hint110">
+                  {restricted ||
+                    (showJson
+                      ? '밑줄 친 값을 선택해 다음 작업에 연결하세요.'
+                      : '값을 선택해 다음 작업에 연결하세요.')}
+                </p>
+              )
+            )}
+          </>
+        )}
+      </ApiExchange>
     </section>
   )
 }

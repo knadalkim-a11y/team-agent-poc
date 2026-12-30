@@ -372,13 +372,11 @@
     .keys91,
     .scope91,
     .stepHead91,
-    .tableHead91,
     .footer91,
     .return91,
     .via91,
     .singleMeta91,
-    .callTitle91,
-    .reqLabel91
+    .callTitle91
   ) {
   display: flex;
   align-items: center;
@@ -484,7 +482,7 @@
   color: var(--accent);
   font-weight: 590;
 }
-.workspace86 .readout91 :is(.switch91, .back91, .callTitle91, .jobLink91, .more91):hover {
+.workspace86 .readout91 :is(.switch91, .back91, .callTitle91, .jobLink91):hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -568,18 +566,6 @@
   color: #506580;
   flex: none;
 }
-.workspace86 .readout91 .count91 {
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  margin-left: auto;
-  color: #21634f;
-  flex: none;
-  font-weight: 570;
-  letter-spacing: -0.01em;
-}
-.workspace86 .readout91 .count91[data-error] {
-  color: #a34b23;
-}
 .workspace86 .readout91 .singleMeta91 {
   flex-wrap: wrap;
   font-size: 0.8125rem;
@@ -650,12 +636,10 @@
   padding-block: 1px;
   align-items: center;
 }
-.workspace86 .readout91 .fieldRow91[data-glance],
-.workspace86 .readout91 .responseTable91 tr[data-glance] td {
+.workspace86 .readout91 .fieldRow91[data-glance] {
   background: #f0f6ff;
 }
-.workspace86 .readout91 .fieldRow91[data-point],
-.workspace86 .readout91 .responseTable91 tr[data-point] td {
+.workspace86 .readout91 .fieldRow91[data-point] {
   background: #edf4ff;
 }
 .workspace86 .readout91 .fieldRow91 .name91 {
@@ -747,99 +731,6 @@
 .workspace86 .readout91[data-keys] .fieldRow91 {
   padding-block: 4px;
 }
-.workspace86 .readout91 .request91 {
-  margin: 10px 0 12px;
-  padding: 10px 11px 12px;
-  background: #f6f8fc;
-  border: 1px solid #e7edf5;
-  border-radius: 8px;
-}
-.workspace86 .readout91 .request91:last-child {
-  margin-bottom: 0;
-}
-.workspace86 .readout91 .request91[data-hit] {
-  background: #f5f9ff;
-  border-color: #bdd3fe;
-}
-.workspace86 .readout91 .reqLabel91 {
-  justify-content: space-between;
-  color: var(--secondary);
-  font-size: 0.8125rem;
-  font-weight: 545;
-}
-.workspace86 .readout91 .request91 .fieldGroup91 {
-  margin-top: 4px;
-}
-.workspace86 .readout91 .tableHead91 {
-  padding: 6px 0 7px;
-  font-size: 0.8125rem;
-  line-height: 1.46;
-  color: var(--secondary);
-  flex-wrap: wrap;
-  gap: 5px 9px;
-}
-.workspace86 .readout91 .tableHead91 .kind91 {
-  margin-top: 0;
-}
-.workspace86 .readout91 .tableLegend91 {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #2d5594;
-  font-size: 0.8rem;
-  min-width: 0;
-}
-.workspace86 .readout91 .responseTable91 table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 0.85rem;
-  background: white;
-  line-height: 1.4;
-}
-.workspace86 .readout91 .responseTable91 :is(th, td) {
-  padding: 6px 7px;
-  overflow-wrap: anywhere;
-  word-break: keep-all;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid #e1e8f1;
-  font-variant-numeric: tabular-nums;
-}
-.workspace86 .readout91 .responseTable91 td {
-  font-weight: 550;
-}
-.workspace86 .readout91 .responseTable91 th {
-  background: #f1f5fa;
-  font-size: 0.81rem;
-  color: #4b617c;
-  font-weight: 550;
-}
-.workspace86 .readout91 .responseTable91 tr[data-point] td[data-cell] {
-  box-shadow: inset 3px 0 #487be2;
-}
-.workspace86 .readout91 .record91 {
-  padding-block: 6px;
-  border-top: 1px solid var(--line);
-}
-.workspace86 .readout91 .recordIndex91 {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--secondary);
-  text-align: right;
-}
-.workspace86 .readout91 button.more91 {
-  font-size: 0.8625rem;
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 35px;
-  width: 100%;
-  gap: 6px;
-  margin-top: 6px;
-}
 .workspace86 .readout91 .footer91 {
   flex: none;
   padding: 10px var(--space) max(10px, env(safe-area-inset-bottom));
@@ -928,9 +819,6 @@
   }
   .workspace86 .readout91 .fieldRow91 .name91 {
     min-width: 62px;
-  }
-  .workspace86 .readout91 .request91 {
-    padding: 8px;
   }
 }
 @media (max-height: 800px) {

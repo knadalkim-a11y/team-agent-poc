@@ -3,7 +3,7 @@ import { issueLabel } from './wires.js'
 import { transferRows } from './describe.js'
 export function selectedJob(view, calls) {
   if (!view) return null
-  return calls.find((c) => c.id === view.id)?.jobKey || view.job || null
+  return calls.find((c) => c.id === (view.id || view.focus))?.jobKey || view.job || null
 }
 export function callsInView(view, calls, display) {
   if (!view) return []

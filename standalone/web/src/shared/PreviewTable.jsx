@@ -204,7 +204,7 @@ function ScrollableTable({ children }) {
     </>
   )
 }
-export function Results({ op, fields, result, outputs, toggle, limit = 6, mode, empty }) {
+export function Results({ op, fields, result, outputs, toggle, limit = 6, mode, empty, onValue }) {
   const [page, toPage] = useState(0)
   const [order, sort] = useState(null)
   const [chart, graph] = useState(false)
@@ -342,6 +342,19 @@ export function Results({ op, fields, result, outputs, toggle, limit = 6, mode, 
                             toggle && !outputs.includes(f.path) && 'cell-muted',
                           )}
                         >
+                          {onValue && (
+                            <button
+                              type="button"
+                              className="pickValue111"
+                              aria-description={f.label + ' 사용'}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onValue(f, val)
+                              }}
+                            >
+                              {text(val)}
+                            </button>
+                          )}
                           {details && ix === 0 ? (
                             <button
                               type="button"
@@ -349,11 +362,11 @@ export function Results({ op, fields, result, outputs, toggle, limit = 6, mode, 
                               className="row-detail"
                               aria-label={text(val) + ' · ' + (current * limit + i + 1) + '행 상세'}
                             >
-                              {text(val)}
+                              {!onValue && text(val)}
                               <ChevronDown size={12} />
                             </button>
                           ) : (
-                            text(val)
+                            !onValue && text(val)
                           )}
                         </td>
                       )

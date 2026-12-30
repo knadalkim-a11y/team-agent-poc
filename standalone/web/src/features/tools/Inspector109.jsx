@@ -1,7 +1,9 @@
 import { useLayoutEffect, useState } from 'react'
-import { Maximize2, ShieldCheck } from 'lucide-react'
-import { Code, CopyText, IconButton, Modal, Switch } from './PreviewControls109.jsx'
+import { ShieldCheck } from 'lucide-react'
+import { copyTable } from '../../domain/dataflow/describe.js'
+import { ApiExchange, responseViews } from '../../shared/exchange/ApiExchange.jsx'
 import { Timeout109 } from './Fields109.jsx'
+import { Code, Modal } from './PreviewControls109.jsx'
 import { ResultLocation109, ResultTable109 } from './Report109.jsx'
 import { preview109, requestHTTP, requestJSON } from './views109.js'
 
@@ -76,9 +78,8 @@ export default function Inspector109({
         ? '미리보기만 실행했습니다. 서버 응답이 없습니다.'
         : '시험 호출 후 응답이 여기에 표시됩니다.'
     else {
-      if (!table) text = JSON.stringify(raw, null, 2) ?? ''
       note = [result.inspection?.notice, result.emptyMessage].filter(Boolean).join(' ')
-      if (!note && !table && !text) note = '응답 바디가 없습니다.'
+      if (!note && !table && raw === undefined) note = '응답 바디가 없습니다.'
     }
   } else if (!req.address) note = '주소를 입력하면 보낼 요청이 표시됩니다.'
   else {
@@ -97,64 +98,61 @@ export default function Inspector109({
       note = '요청 주소와 바디를 확인하세요.'
     }
   }
+  const showJson = reply && received && !table && raw !== undefined
+  const formats = reply ? (received ? responseViews : []) : tabs
   const content = (
-    <>
-      {reply && received && (
-        <>
-          <Switch
-            name="응답 보기 형식"
-            items={[
-              ['json', '원본 JSON'],
-              ['table', '표로 보기'],
-            ]}
-            selected={pane}
-            choose={setPane}
-          />
-          {result.groups.length > 1 && <ResultLocation109 {...{ result, onChange, locked }} />}
-        </>
+    <ApiExchange
+      requestLabel={actual ? '전송한 요청' : '보낼 요청'}
+      side={reply ? 'response' : 'request'}
+      onSide={(side) => setPane(side === 'request' ? 'request' : reply ? pane : 'json')}
+      status={
+        received
+          ? {
+              count: result.unmapped ? null : result.rows.length,
+              text: result.status ? 'HTTP ' + result.status : '',
+              failed: result.status >= 400,
+            }
+          : null
+      }
+      formats={formats}
+      format={reply ? pane : active}
+      onFormat={reply ? setPane : choose}
+      before={
+        reply &&
+        received &&
+        result.groups.length > 1 && <ResultLocation109 {...{ result, onChange, locked }} />
+      }
+      notice={note && <p className="note111">{note}</p>}
+      copy={
+        table && received ? copyTable(result.fields, result.rows) : text ? { label, value: text } : null
+      }
+      zoom={!big && { label: label + ' 크게 보기', toggle: () => zoom(true) }}
+      json={showJson && { data: raw, label: '응답' }}
+      footer={
+        <footer>
+          <span>
+            <ShieldCheck size={15} />
+            토큰 값 가림
+          </span>
+        </footer>
+      }
+    >
+      {!showJson && (
+        <div className="viewContent109" key={reply ? 'reply-' + pane : 'request-' + active}>
+          {!reply && result?.preview && (
+            <p>외부에 전송하지 않았습니다. 변경 요청은 업무 절차에서 승인을 거쳐 실행하세요.</p>
+          )}
+          {table && received && !result.emptyMessage && (
+            <ResultTable109 key={result.op.result_path} result={result} />
+          )}
+          {text && <Code text={text} />}
+          {!reply && active === 'items' && req.address && <Details {...{ req, draft, update, locked }} />}
+        </div>
       )}
-      {!reply && <Switch name="요청 보기 형식" items={tabs} selected={active} choose={choose} />}
-      <div className="viewContent109" key={reply ? 'reply-' + pane : 'request-' + active}>
-        {!reply && result?.preview && (
-          <p>외부에 전송하지 않았습니다. 변경 요청은 업무 절차에서 승인을 거쳐 실행하세요.</p>
-        )}
-        {note && <p>{note}</p>}
-        {table && received && !result.emptyMessage && (
-          <ResultTable109 key={result.op.result_path} result={result} />
-        )}
-        {text && <Code text={text} />}
-        {!reply && active === 'items' && req.address && <Details {...{ req, draft, update, locked }} />}
-      </div>
-      <footer>
-        <span>
-          <ShieldCheck size={15} />
-          토큰 값 가림
-        </span>
-        {text && <CopyText name={label} text={text} />}
-        {!big && (
-          <IconButton label={label + ' 크게 보기'} onClick={() => zoom(true)}>
-            <Maximize2 size={16} />
-          </IconButton>
-        )}
-      </footer>
-    </>
+    </ApiExchange>
   )
   return (
     <aside className="inspector109" aria-label="요청과 응답">
-      <div className="inspectorTabs109">
-        <button type="button" aria-pressed={!reply} onClick={() => setPane('request')}>
-          {actual ? '전송한 요청' : '보낼 요청'}
-        </button>
-        <button type="button" aria-pressed={reply} onClick={() => setPane(reply ? pane : 'json')}>
-          응답
-        </button>
-        {received && (
-          <div className="responseStatus109">
-            {reply && !result.unmapped && <span className="sum108">{result.rows.length}건</span>}
-            {result.status && <span>HTTP {result.status}</span>}
-          </div>
-        )}
-      </div>
       {content}
       {big && (
         <Modal title={label} close={() => zoom(false)}>

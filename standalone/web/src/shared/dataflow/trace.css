@@ -153,40 +153,8 @@
   font-weight: 610;
 }
 
-@media (max-height: 800px) {
-  .receipt84 .pair87 .pairArea87 :is(th, td) {
-    padding-block: 5px;
-  }
-  .receipt84 .pair87 .pairArea87 {
-    margin-top: 9px;
-  }
-}
 @media (max-width: 405px) {
   .pair87 .pairArea87 :is(th, td) {
     padding: 6px;
-  }
-}
-
-/* Fit the input disclosure as well as the last returned row at laptop height. */
-@media (max-height: 800px) {
-  .workspace86 .execution85 .unitScroll84:has(.pair87) .banner84 {
-    margin-top: 9px;
-    padding-block: 8px;
-  }
-  .workspace86 .execution85 .unitScroll84 .results85:has(.pair87) {
-    margin-top: 10px;
-  }
-  .workspace86 .execution85 .results85:has(.pair87) .receipt84 {
-    margin-top: 6px;
-    gap: 4px;
-  }
-  .workspace86 .execution85 .results85:has(.pair87) .pairArea87 {
-    margin-top: 3px;
-  }
-  .workspace86 .execution85 .results85:has(.pair87) + .setup84 {
-    padding-top: 2px;
-  }
-  .workspace86 .execution85 .results85:has(.pair87) + .setup84 summary {
-    min-height: 36px;
   }
 }

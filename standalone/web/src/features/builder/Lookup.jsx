@@ -935,9 +935,11 @@ function Forward({
 }
 
 export function Lookup({
+  initialExchange,
   createBranch,
   newHuman,
   changeApi,
+  setReviewFields,
   procedure,
   model: rawModel,
   link,
@@ -1057,9 +1059,12 @@ export function Lookup({
     )
   }, [stamp, local, old, matchingPreview, isolated])
   const result = isolated ? probe : matchingPreview || rescreen
-  // A frame can arrive before React replaces the shorter pending row.
-  // Reveal only the response requested here, never a cached result on revisit.
-  const reveal = useRef(null)
+  // A value link can reveal its counterpart in an already completed call.
+  // Normal navigation and later calls should not inherit the request view.
+  const [arrival] = useState(() =>
+    result && initialExchange?.key === key ? { ...initialExchange, stamp: result.stamp } : null,
+  )
+  const reveal = useRef(arrival?.stamp)
   useLayoutEffect(() => {
     if (request.pending || !result?.stamp || result.stamp !== reveal.current) return
     reveal.current = null
@@ -1067,13 +1072,12 @@ export function Lookup({
     // is taller than the panel, leave its status and first rows in view.
     const reply = anchor.current
     if (!reply) return
-    const next = reply.parentElement?.querySelector('.nextQuery85')
-    if (next && window.matchMedia('(max-width: 760px)').matches) {
-      reply.scrollIntoView({ block: 'start' })
-    } else {
-      next?.scrollIntoView({ block: 'nearest' })
-      reply.scrollIntoView({ block: 'nearest' })
-    }
+    reply.scrollIntoView({
+      block:
+        reply.offsetHeight > (reply.closest('.inspector79')?.clientHeight || Infinity)
+          ? 'start'
+          : 'nearest',
+    })
   }, [result?.stamp, request.pending])
   const resetMode = (v) => {
     failed(null)
@@ -1160,7 +1164,7 @@ export function Lookup({
   const errors =
     failure?.signature === (isolated ? JSON.stringify([stamp, example]) : stamp) ? failure.data : null
   const exchanges = observation || errors
-  const total = exchanges?.length || preview?.length || 0
+  const total = exchanges?.length || result?.requests?.length || preview?.length || 0
   const index = Math.min(cursor, Math.max(total - 1, 0))
   const pending = requestView(op, preview?.[index]?.values || {})
   const exchange = exchanges?.[index]
@@ -1216,20 +1220,6 @@ export function Lookup({
   const toggle = (part) => set((prev) => (prev === part ? '' : part))
   const inputs = Object.values(link.inputs)
   const choices = linksOf(node)
-  const nextCall =
-    existing && !isolated && result?.count
-      ? [...model.calls.values()].find(
-          (c) => c.op && Object.values(c.l.inputs || {}).some((v) => v.result && keyOf(v.result) === key),
-        )
-      : null
-  const recipient = nextCall?.l
-  const usedFields =
-    recipient &&
-    fields.filter((f) =>
-      Object.values(recipient.inputs || {}).some(
-        (v) => v.result && keyOf(v.result) === key && v.result.field === f.path,
-      ),
-    )
   const responseGap = result?.items
     ?.map((item, i) => ({ i, field: fields.find((f) => !String(item.row[f.path] ?? '').trim()) }))
     .find((g) => g.field)
@@ -1280,7 +1270,7 @@ export function Lookup({
       <div className="lookup-inputs" inert={!!request.pending}>
         <ExchangeHeader
           {...{ op, exchange, pending, total, index, move, wide }}
-          sent={!!exchange}
+          sent={!!exchange || !!result?.requests?.length}
           expand={() => setWide(!wide)}
         />
         <div className="testBar86">
@@ -1383,7 +1373,7 @@ export function Lookup({
             ) : null}
           </>
         )}
-        <RequestJson {...{ op, pending, exchange, index }} ready={!!preview?.length} />
+        {!exchange && <RequestJson {...{ op, pending, index }} ready={!!preview?.length} />}
         {!inspectable ? (
           <p className="unavailable110">
             데이터를 변경할 수 있어 편집 중에는 전송하지 않습니다. 게시한 절차에서 수행하세요.
@@ -1537,8 +1527,25 @@ export function Lookup({
         <div className="live-result" ref={anchor}>
           <ExchangeReply
             key={(result?.stamp || 'no-result') + ':' + index}
-            {...{ op, result, exchanges, index, move, fields, procedure, node, link, wide }}
+            {...{
+              op,
+              result,
+              exchanges,
+              index,
+              move,
+              fields,
+              procedure,
+              node,
+              link,
+              wide,
+              model,
+              choose,
+              step,
+              setReviewFields,
+              isolated,
+            }}
             expand={() => setWide(!wide)}
+            arrival={arrival && index === 0 && arrival.stamp === result?.stamp ? arrival : null}
             disabledReason={
               isolated
                 ? '직접 입력한 단독 조회입니다. 연결값으로 조회해 주세요.'
@@ -1595,26 +1602,6 @@ export function Lookup({
             선택하면 제외할 수 있습니다.
           </p>
         )}
-        {nextCall?.op && usedFields?.length > 0 && (
-          <button
-            type="button"
-            className="nextQuery85"
-            onClick={() => choose(nextCall.step.node.id, recipient.id)}
-            disabled={request.pending}
-          >
-            <Link2 size={16} aria-hidden="true" />
-            <span>
-              <small>
-                {nextCall.step.node.id !== node.id
-                  ? nextCall.step.no + ' ' + nextCall.step.node.name + ' · '
-                  : ''}
-                {usedFields.map((f) => f.label).join(' · ')} 사용
-              </small>
-              <b>{recipient.label || nextCall.op.name} 설정</b>
-            </span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        )}
         <div className="output-links">
           <span className="fill" />
           {!errors && existing && !isolated && !node.local_result && fields.length > 0 && (
@@ -1634,6 +1621,8 @@ export function Lookup({
           <small className="hint85">‘이 작업에서만 확인’이 켜져 있어 결과를 전달하지 않습니다.</small>
         )}
         {section !== 'forward' &&
+          !exchange &&
+          !result?.requests?.length &&
           !isolated &&
           existing &&
           procedure.steps

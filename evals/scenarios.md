@@ -4,12 +4,13 @@
 
 합성 자료 통과
 
+- [S111-01~05 API 결과](standalone-exchange111-20261230.md)
 - [초안 실행](standalone-direct-execution-20261230.md)
 - [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
-- <a id="standalone-http109"></a>[S109-01~17 HTTP 등록·인증·파일 전송·응답 확인·도구 삭제](standalone-http109-20261229.md) · 2026-12-30
-- <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 붙여넣기·파일·시험값·HTTP와 HTTPS 인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
-- <a id="standalone-105"></a>[S105-01~07 새 절차·HTTP 도구·조건과 합류·담당자 근거·회차 보존](standalone-105-20261229.md) · 2026-12-29
-- <a id="standalone-100"></a>[S100-01~07 자유 배치·GSOP·중첩 분기·파일 전달·기존 자료 보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
+- <a id="standalone-http109"></a>[S109-01~17 HTTP 등록·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
+- <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI·시험값·인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
+- <a id="standalone-105"></a>[S105-01~07 절차·HTTP·분기와 합류·확인·회차](standalone-105-20261229.md) · 2026-12-29
+- <a id="standalone-100"></a>[S100-01~07 자유 배치·GSOP·중첩 분기·파일·보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
 - <a id="standalone-96"></a>[S96-01~10 공통 그래프·검증 기준·시뮬레이션·보존](standalone-96-20261226.md#checks)
 - <a id="standalone-91"></a>[S91-01~09 수행·입출력·도구](standalone-91-20261224.md#checks)
 - <a id="standalone-86"></a>[S86-01~09 실행·편집·인계·보존](standalone-86-20261223.md#checks)

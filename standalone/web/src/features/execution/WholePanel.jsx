@@ -15,34 +15,16 @@ import {
   CircleDot,
   ClipboardCheck,
 } from 'lucide-react'
+import { RecordedResults } from '../../shared/dataflow/RecordedExchange.jsx'
 import { ReviewButton } from '../../shared/dataflow/Inspector.jsx'
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { PanelHeading } from '../../shared/PanelSections.jsx'
 import { RunTarget } from '../../shared/RunTarget.jsx'
-import { RunRequests, RunDecision, RunParameters, ScopeInputs, RunNotice } from './RunControls.jsx'
+import { RunDecision, RunParameters, ScopeInputs, RunNotice } from './RunControls.jsx'
 import { wholePlan, stepPlan, wholePick } from '../../domain/execution/procedureRun.js'
-import {
-  callsForRun,
-  emptyLabel,
-  preparedValues,
-  validateScope,
-  openPlan,
-} from '../../domain/execution/scope.js'
+import { callsForRun, preparedValues, validateScope, openPlan } from '../../domain/execution/scope.js'
 
-import { readableValue, issueLabel } from '../../domain/dataflow/wires.js'
 import { RunProgress } from '../../shared/dataflow/Progress.jsx'
-
-function callInput(call) {
-  const first = call?.requests?.[0]
-  if (!first) return ''
-  const refs = Object.keys(first.source_rows || {})
-  const key = refs[0]
-  if (!key) return ''
-  const field = call.input_labels?.[key] || key
-  const inputs = call.requests.flatMap((q) => [q.values[key]].flat())
-  const value = inputs.length === 1 ? readableValue(key + ' ' + field, inputs[0]) : inputs.length + '건'
-  return value ? field + ' ' + value + (refs.length > 1 ? ' 외 ' + (refs.length - 1) + '개' : '') : ''
-}
 
 function RunOrigin({ job, first }) {
   return (
@@ -67,7 +49,6 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
     r.definition.nodes?.[r.path.current]?.review_hidden &&
     calls.at(-1)?.key !== r.path.current
   const last = helper || hidden ? null : calls.at(-1)
-  const incoming = callInput(last)
   const waiting = r.status === 'open'
   // A read may already have returned while its first receipt awaits a person.
   const reviewing = waiting && packet.waiting && plan.list.find((j) => j.key === r.path.current)
@@ -75,12 +56,6 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
   const route = history
     .filter((e) => e.via !== 'next' && e.via !== 'end' && e.caption && e.caption !== '성공')
     .at(-1)
-  const row = last?.items?.[0]?.row
-  const shown =
-    row &&
-    Object.entries(row)
-      .filter(([k, v]) => readableValue(k + ' ' + (last.field_labels[k] || ''), v))
-      .slice(0, 2)
   const cancelled = r.status === 'cancelled'
   const caution = r.outcome.state === 'incomplete' || cancelled
   const status = cancelled
@@ -138,53 +113,11 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
         <BriefResults
           brief={handover}
           inspectAll={(e) => unit.inspectData(e)}
-          inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id })}
+          inspect={(e, v) => unit.inspectData(e, { job: v.job, id: v.id, field: v.ref?.field })}
         />
       )}
       {!helper && !hidden && <Transfer99 calls={calls} />}
-      {last && !last.requests?.some((q) => q.transfer99) && (
-        <div className="latest89">
-          <div className="line84">
-            <b>
-              {incoming && <span className="incoming89">{incoming} → </span>}
-              {last.name}
-            </b>
-            <small>
-              {issueLabel(last.status)
-                ? issueLabel(last.status)
-                : last.status === 'skipped'
-                  ? '호출 생략'
-                  : last.received > last.count
-                    ? last.received + '건 중 ' + last.count + '건 선별'
-                    : last.count + '건'}
-            </small>
-          </div>
-          {last.count === 1 &&
-            shown?.map(([key, v]) => (
-              <div className="pair89" key={key}>
-                <span>{last.field_labels[key] || key}</span>
-                <strong>{emptyLabel(v)}</strong>
-              </div>
-            ))}
-          {last.count > 1 && (
-            <p>
-              {last.requests.length > 1 ? last.requests.length + '회 조회 · ' : ''}
-              {Object.values(last.field_labels).slice(0, 3).join(' · ')}
-            </p>
-          )}
-          {!last.count && (
-            <p>
-              {issueLabel(last.status)
-                ? '온전한 응답을 확인할 수 없습니다.'
-                : last.status === 'skipped'
-                  ? '전달할 값이 없어 생략했습니다.'
-                  : last.received > 0
-                    ? '선별 조건에 맞는 결과가 없습니다.'
-                    : '조건에 맞는 결과가 없습니다.'}
-            </p>
-          )}
-        </div>
-      )}
+      {last && <RecordedResults unit={unit} rows={calls} latest />}
       {!helper && (history.length > 0 || last) && (
         <div className="review90">
           {last && <ReviewButton unit={unit} count={count} />}
@@ -217,11 +150,6 @@ function RunDetails({ packet, plan, unit, helper, handover }) {
                 </li>
               )}
             </ol>
-            {last && (
-              <div className="results85">
-                <RunRequests rows={calls} def={r.definition} />
-              </div>
-            )}
           </details>
         </div>
       )}

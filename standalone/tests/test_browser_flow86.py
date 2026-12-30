@@ -83,6 +83,7 @@ def test_independent_job_and_one_api_history(app):
     expect(a).to_contain_text("E104")
     expect(a).to_contain_text("다음 작업은 실행하지 않음")
     expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
+    a.get_by_label("API 선택", exact=True).select_option(index=1)
     expect(a).to_contain_text("센서 연결 확인")
     (job,) = inspect(page, "graph")["runs"]
     assert job["unit84"]["kind"] == "job" and job["status"] == "completed"
@@ -133,6 +134,7 @@ def test_stage_review_hold_resume_uses_one_target(app):
     act.click()
     expect(a).to_contain_text("수행 완료")
     expect(a).to_contain_text("API 호출 2회")
+    a.get_by_label("API 선택", exact=True).select_option(index=1)
     expect(a).to_contain_text("센서 연결 확인")
     expect(a).to_contain_text("교대자에게 결과 인계")
     expect(a.locator(".ref86 strong")).to_have_text("EQ-0456")
@@ -185,7 +187,7 @@ def test_linked_inputs_manual_probe_and_branch_editor(app):
     a.locator(".prior85").click()
     page.get_by_label("설비 ID 호출값", exact=True).fill("EQ-0007")
     button(page, "API 호출", ".inspector79")
-    a.locator(".nextQuery85").click()
+    a.locator("[data-usage=api] button").click()
     button(page, "API 호출", ".inspector79")
     expect(a.locator(".source-values")).to_contain_text("E104")
     # The first lookup must retain the compact inspector layout, even
@@ -498,10 +500,10 @@ def test_mobile_linked_result_reveals_receiver_after_render(app):
     try:
         device.send("Emulation.setCPUThrottlingRate", {"rate": 4})
         button(page, "API 호출", ".inspector79")
-        a.locator(".nextQuery85").click()
+        a.locator("[data-usage=api] button").click()
         button(page, "API 호출", ".inspector79")
         expect(a.locator(".live-result")).to_contain_text("센서 연결 확인")
-        target = a.locator(".nextQuery85 b")
+        target = a.locator("[data-usage=human] b")
         expect(target).to_contain_text("교대자에게 결과 인계")
         expect(target).to_be_in_viewport(ratio=0.95)
         expect(a.locator(".live-result")).to_be_in_viewport(ratio=0.95)
