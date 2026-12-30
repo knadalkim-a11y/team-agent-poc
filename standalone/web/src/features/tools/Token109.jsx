@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { createRef, useEffect, useState, useRef } from 'react'
 import {
   LockOpen,
   ChevronDown,
@@ -10,13 +10,14 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react'
-import { blocked108 } from './safe109.js'
+import { blocked108, headerId109, reservedHeader109, validHeaderName109 } from './safe109.js'
+import './credentialHeaders109.css'
 
 const schemes = {
   bearer: 'Bearer Token',
   basic: 'Basic · 계정과 API 토큰',
   apikey: 'API Key · 헤더',
-  raw: 'Authorization · 접두사 없음',
+  raw: 'Authorization · 직접 입력',
 }
 export function Select109({ label, value, onChange, children, ...rest }) {
   return (
@@ -57,7 +58,7 @@ export function useRoutes109(bridge) {
   }
 }
 
-export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }) {
+export function ConnectionStatus({ route, open, toggle, editPersonal, done, legacy, canGrant }) {
   const needsGrant = !route && !legacy && canGrant != null
   const linked = route?.ready && route.kind !== 'none'
   return (
@@ -65,18 +66,26 @@ export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }
       {linked ? <ShieldCheck aria-hidden="true" size={17} /> : <KeyRound aria-hidden="true" size={17} />}
       <span
         className={
-          linked ? 'stReady' : (needsGrant && !canGrant) || (route && !route.ready) ? 'required109' : ''
+          route?.personal_ready === false
+            ? 'required109'
+            : linked
+              ? 'stReady'
+              : (needsGrant && !canGrant) || (route && !route.ready)
+                ? 'required109'
+                : ''
         }
       >
         {needsGrant && !canGrant
           ? '관리자 확인 필요'
-          : linked
-            ? '토큰 연결됨'
-            : route && !route.ready
-              ? '인증 필요'
-              : legacy?.credential_scope
-                ? '서버 인증 사용'
-                : '인증 없음'}
+          : route?.personal_ready === false
+            ? '개인 인증 헤더 필요'
+            : linked
+              ? '토큰 연결됨'
+              : route && !route.ready
+                ? '인증 필요'
+                : legacy?.credential_scope
+                  ? '서버 인증 사용'
+                  : '인증 없음'}
       </span>
       {!done && route?.kind !== 'none' && !legacy && (
         <button
@@ -96,10 +105,26 @@ export function ConnectionStatus({ route, open, toggle, done, legacy, canGrant }
           )}
         </button>
       )}
+      {!done &&
+        editPersonal &&
+        linked &&
+        route.kind === 'service' &&
+        !!route.personal_headers?.length && (
+          <button
+            type="button"
+            className="light108 connect109"
+            onClick={editPersonal}
+            aria-controls="tokenArea109"
+          >
+            내 인증 헤더
+          </button>
+        )}
       {linked && (
         <small className="scheme109">
           {route.name} · {route.kind === 'service' ? '서비스 공용' : '내 계정'} ·{' '}
           {route.scheme === 'bearer' ? 'Bearer' : schemes[route.scheme]}
+          {route.scheme === 'apikey' && ' · ' + route.header}
+          {!!route.extra_headers?.length && ' + ' + route.extra_headers.join(', ')}
           {route.proof ? ' · 사용자 증명' : ''}
           {route.origin.startsWith('http:') ? ' · HTTP 평문' : ''}
         </small>
@@ -135,14 +160,140 @@ function PermitHelp({ store, cancel }) {
   )
 }
 
-export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = false, onPending }) {
+const validKeyHeader = (s) =>
+  validHeaderName109(s) && !reservedHeader109(s) && s.toLowerCase() !== 'authorization'
+
+// Keep the values only in password controls, outside the editable tool and React state.
+function secretRow(id, header = '', personal = true) {
+  return { id, header, personal, input: createRef(), value: createRef() }
+}
+
+function SecretHeaders({ rows, setRows, service, proofOnly, sending, editing }) {
+  const nextId = useRef(rows.length)
+  if (proofOnly && !rows.length) return null
+  return (
+    <section className="secretHeaders109" aria-label="추가 인증 헤더">
+      <div className="line109">
+        <strong>{proofOnly ? '내 인증 헤더' : '추가 인증 헤더'}</strong>
+        {!proofOnly && (
+          <button
+            type="button"
+            className="light108"
+            disabled={sending || rows.length >= 8}
+            onClick={() => setRows([...rows, secretRow(nextId.current++)])}
+          >
+            <Plus size={16} aria-hidden="true" /> 인증 헤더 추가
+          </button>
+        )}
+      </div>
+      <small>
+        {proofOnly
+          ? '내 계정으로 호출할 때만 전송해요.'
+          : '기본 인증과 함께 보내요. 접두사가 필요하면 값에 포함하세요.'}
+        {editing && !!rows.length && ' 추가 헤더 값은 모두 다시 입력하세요.'}
+      </small>
+      {rows.map((row, index) => (
+        <div key={row.id} className="secretRow109">
+          <label className="stack109">
+            헤더 이름
+            <input
+              aria-label={'추가 인증 헤더 이름 ' + (index + 1)}
+              ref={row.input}
+              defaultValue={row.header}
+              placeholder="X-Access-Token"
+              autoComplete="off"
+              autoCapitalize="off"
+              readOnly={proofOnly}
+              disabled={sending}
+              spellCheck={false}
+            />
+          </label>
+          <label className="stack109">
+            헤더 값
+            <input
+              key={String(row.personal)}
+              type="password"
+              aria-label={'추가 인증 헤더 값 ' + (index + 1)}
+              ref={row.value}
+              autoComplete="new-password"
+              autoCapitalize="off"
+              placeholder="발급받은 값"
+              spellCheck={false}
+              disabled={sending}
+            />
+          </label>
+          {service && !proofOnly && (
+            <label className="stack109">
+              사용 범위
+              <Select109
+                label={'추가 인증 헤더 사용 범위 ' + (index + 1)}
+                disabled={sending}
+                value={row.personal ? 'personal' : 'service'}
+                onChange={(value) =>
+                  setRows(rows.map((r) => (r === row ? { ...r, personal: value === 'personal' } : r)))
+                }
+              >
+                <option value="personal">개인별</option>
+                <option value="service">서비스 공용</option>
+              </Select109>
+            </label>
+          )}
+          {!proofOnly && (
+            <button
+              className="light108 mini109"
+              type="button"
+              disabled={sending}
+              aria-label={'추가 인증 헤더 삭제 ' + (index + 1)}
+              onClick={() => setRows(rows.filter((r) => r !== row))}
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ))}
+      {service && !proofOnly && !!rows.length && (
+        <small>
+          개인별 값은 각자 내 계정 → 내 API 인증에서 등록해요. 서비스 공용 값은 허용된 모든 계정의 호출에
+          쓰여요.
+        </small>
+      )}
+    </section>
+  )
+}
+
+export function TokenEditor({
+  route,
+  store,
+  bridge,
+  cancel,
+  finish,
+  proofOnly = false,
+  onPending,
+  suggestedHeader = '',
+}) {
   const granting = !route.id
   const edit = route.ready
-  const [kind, setKind] = useState(route.kind || 'service')
-  const [scheme, select] = useState(route.scheme || 'bearer')
+  const suggest = validKeyHeader(suggestedHeader) ? suggestedHeader : ''
+  const [kind, setKind] = useState(route.kind || (suggest && !edit ? 'personal' : 'service'))
+  const [scheme, select] = useState(suggest && !edit ? 'apikey' : route.scheme || 'bearer')
+  const [rows, setRows] = useState(() => {
+    const personal = route.personal_headers || []
+    const names = proofOnly ? personal : route.extra_headers || []
+    const list = names.map((h, i) => secretRow(i, h, personal.includes(h)))
+    if (
+      edit &&
+      suggest &&
+      !proofOnly &&
+      list.length < 8 &&
+      ![route.header, ...names].some((h) => headerId109(h) === headerId109(suggest))
+    ) {
+      list.push(secretRow(list.length, suggest))
+    }
+    return list
+  })
   const [name, rename] = useState(route.name || new URL(route.origin).hostname.slice(0, 60))
   const [visible, reveal] = useState(false)
-  const [more, expand] = useState(!proofOnly && scheme === 'apikey')
+  const [more, expand] = useState(!proofOnly && (scheme === 'apikey' || !!rows.length))
   const [purpose, setPurpose] = useState('')
   const [error, warn] = useState('')
   const [confirmRemove, ask] = useState(false)
@@ -159,6 +310,9 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
   const auth = kind !== 'none'
   const http = auth && route.origin.startsWith('http:')
   const withProof = kind === 'service' && scheme === 'bearer'
+  const keepAllowed = edit && !proofOnly && scheme === route.scheme
+  const replacingAuthorization = edit && route.header === 'Authorization' && scheme === 'apikey'
+  const hasPrivate = route.proof || (route.personal_ready && route.personal_headers?.length > 0)
   const classify = granting && route.method === 'POST' && !/[{}]/.test(route.path)
   function resetSecret() {
     ask(false)
@@ -166,12 +320,15 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
     warn('')
   }
   useEffect(() => {
-    const t = proofOnly ? privateProof.current : login.current || secret.current
+    const t = proofOnly ? rows[0]?.value.current || privateProof.current : login.current || secret.current
     t?.focus({ preventScroll: true })
     root.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   async function send(remove = false) {
     if (inFlight.current) return
+    const extraHeaders = []
+    const primary = keyName.current?.value.trim() ?? 'Authorization'
+    const keepPrimary = keepAllowed && !secret.current?.value.trim() && primary === route.header
     if (granting && !emails.current.validity.valid) {
       expand(true)
       return warn('추가 사용자의 이메일을 쉼표로 구분해 입력하세요.')
@@ -181,22 +338,58 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
         expand(true)
         return warn('인증 정보 없이 연결 이름을 지정하세요.')
       }
-      if (proofOnly && !privateProof.current?.value.trim()) return warn('사용자 증명을 입력하세요.')
+      if (proofOnly && !rows.length && !privateProof.current?.value.trim())
+        return warn('사용자 증명을 입력하세요.')
       if (!proofOnly) {
         const input = secret.current.value.trim()
         const value = scheme === 'bearer' ? input.replace(/^Bearer(?: +|$)/i, '') : input
-        if (!value || /\s/.test(value) || value.length > 8000) {
+        if (
+          !keepPrimary &&
+          (!value || (!['apikey', 'raw'].includes(scheme) && /\s/.test(value)) || value.length > 8000)
+        ) {
           secret.current.focus()
-          return warn('토큰 값 하나를 입력해 주세요.')
+          return warn(
+            '토큰 값을 입력해 주세요. 인증 방식을 바꾸거나 헤더 이름을 변경하면 새 값이 필요해요.',
+          )
         }
-        if (scheme === 'apikey' && !keyName.current.value.trim()) {
+        if (
+          keepPrimary &&
+          !rows.length &&
+          !route.extra_headers?.length &&
+          !privateProof.current?.value.trim()
+        ) {
+          return warn('교체할 토큰을 입력하거나 고급 설정에서 인증 헤더를 추가하세요.')
+        }
+        if (scheme === 'apikey' && !validKeyHeader(primary)) {
           expand(true)
-          return warn('API 키 헤더 이름을 입력하세요.')
+          return warn('API 키 헤더 이름을 확인하세요. Authorization은 별도 인증 방식에서 선택하세요.')
         }
-        if (scheme === 'basic' && !login.current.value.trim()) {
+        if (scheme === 'basic' && keepPrimary && login.current.value.trim()) {
+          secret.current.focus()
+          return warn('계정을 바꾸려면 토큰도 다시 입력하세요.')
+        }
+        if (scheme === 'basic' && !keepPrimary && !login.current.value.trim()) {
           login.current.focus()
           return warn('계정 또는 이메일을 입력하세요.')
         }
+      }
+      const used = new Set([headerId109(primary)])
+      for (const [i, row] of rows.entries()) {
+        const header = row.input.current.value.trim()
+        const token = row.value.current.value.trim()
+        const problem = !validKeyHeader(header)
+          ? '이름에 사용할 수 없는 형식 또는 예약된 이름입니다.'
+          : used.has(headerId109(header))
+            ? '같은 이름의 인증 헤더가 있어요.'
+            : !/^[ -~]{1,8000}$/.test(token)
+              ? '값을 영문, 숫자, 기호와 공백으로 입력하세요.'
+              : ''
+        if (problem) {
+          expand(true)
+          return warn('추가 인증 헤더 ' + (i + 1) + '번 · ' + problem)
+        }
+        used.add(headerId109(header))
+        extraHeaders.push({ header, token, personal: row.personal })
       }
     }
     if (classify && !purpose) {
@@ -229,17 +422,20 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
           Object.assign(payload, {
             name: name.trim() || new URL(route.origin).hostname.slice(0, 60),
             scheme,
-            header: keyName.current?.value,
+            header: keyName.current?.value.trim(),
             account: login.current?.value,
             token: secret.current.value,
+            ...(keepPrimary ? { keepPrimary: true, token: '' } : {}),
           })
         }
+        if (auth) payload.extraHeaders = extraHeaders
         if (withProof && privateProof.current?.value.trim())
           payload.userProof = privateProof.current.value.trim()
       }
       const { route: updated } = await bridge.call('connections', payload)
       if (secret.current) secret.current.value = ''
       if (privateProof.current) privateProof.current.value = ''
+      for (const row of rows) if (row.value.current) row.value.current.value = ''
       store.save(updated)
       finish(updated)
     } catch (e) {
@@ -253,7 +449,9 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
     }
   }
   const [lead, action] = proofOnly
-    ? ['내 사용자 증명', '증명 저장']
+    ? rows.length
+      ? ['내 인증 헤더', '인증 저장']
+      : ['내 사용자 증명', '증명 저장']
     : edit
       ? ['토큰 교체', '교체']
       : ['토큰 등록', '연결']
@@ -322,7 +520,7 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
         }}
       >
         <div className="stHeader">
-          <label htmlFor={auth ? 'credential109' : undefined}>
+          <label htmlFor={auth && (!proofOnly || withProof) ? 'credential109' : undefined}>
             <KeyRound size={17} aria-hidden="true" />
             {auth ? lead : '인증 없이 연결'}
           </label>
@@ -336,14 +534,14 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        {auth && scheme === 'basic' && (
+        {auth && !proofOnly && scheme === 'basic' && (
           <label className="stack109" key={kind}>
             계정 또는 이메일
             <input ref={login} autoComplete="off" placeholder="API 발급 계정" />
           </label>
         )}
         <div className="stEntry">
-          {auth && (
+          {auth && (!proofOnly || withProof) && (
             <div className="stInput" key={kind + scheme}>
               <input
                 id="credential109"
@@ -351,7 +549,15 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
                 type={visible ? 'text' : 'password'}
                 aria-label={label}
                 placeholder={
-                  proofOnly ? '발급받은 사용자 증명을 붙여넣으세요' : '발급받은 토큰을 붙여넣으세요'
+                  proofOnly
+                    ? rows.length
+                      ? route.proof
+                        ? '비우면 기존 사용자 증명 유지'
+                        : 'X-User-Proof (선택)'
+                      : '발급받은 사용자 증명을 붙여넣으세요'
+                    : keepAllowed
+                      ? '비우면 기존 기본 인증 유지'
+                      : '발급받은 토큰을 붙여넣으세요'
                 }
                 aria-describedby="tokenHint"
                 autoComplete="new-password"
@@ -398,7 +604,14 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
             {proofOnly ? (
               <span>내 계정으로 실행할 때만 함께 보내요.</span>
             ) : (
-              auth && scheme === 'bearer' && <span>Bearer는 자동으로 붙어요.</span>
+              auth &&
+              (scheme === 'bearer' ? (
+                <span>Bearer는 자동으로 붙어요.</span>
+              ) : (
+                scheme === 'raw' && (
+                  <span>접두사를 자동으로 붙이지 않아요. 필요한 경우 Token 등 접두사도 입력하세요.</span>
+                )
+              ))
             )}
             {http && (
               <span className="stRisk">
@@ -422,12 +635,32 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
             </button>
           )}
         </div>
+        {replacingAuthorization && (
+          <div className="stExplain" role="status">
+            <span className="stRisk">
+              <TriangleAlert size={16} aria-hidden="true" />
+              교체하면 기존 Authorization은 전송되지 않아요. 두 값이 모두 필요하면 기존 인증 방식을
+              선택하고 인증 헤더 추가를 누르세요.
+            </span>
+          </div>
+        )}
+        {edit && route.scheme === 'apikey' && scheme !== 'apikey' && (
+          <div className="stExplain" role="status">
+            <span className="stRisk">
+              <TriangleAlert size={16} aria-hidden="true" />
+              기존 {route.header}도 필요하면 인증 헤더 추가를 누르고 이름과 값을 다시 입력하세요.
+            </span>
+          </div>
+        )}
         {edit && !proofOnly && (
           <small>
             {kind === 'service'
-              ? '교체하면 허용된 모든 사용자에게 적용돼요. 기존 사용자 증명은 다시 등록하세요.'
+              ? '교체하면 허용된 모든 사용자에게 적용돼요. 개인별 인증 헤더와 사용자 증명은 다시 등록하세요.'
               : '교체하면 내 계정으로 실행하는 작업에 바로 적용돼요.'}
           </small>
+        )}
+        {proofOnly && (
+          <SecretHeaders {...{ rows, setRows, proofOnly, sending }} service editing={!!hasPrivate} />
         )}
         {!proofOnly && (
           <div className="stOptions" id="tokenOptions" hidden={!more}>
@@ -452,6 +685,12 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
                     value={kind}
                     onChange={(value) => {
                       setKind(value)
+                      // Carry over names only. Recreate password controls on every scope change.
+                      setRows(
+                        value === 'none'
+                          ? []
+                          : rows.map((row, i) => secretRow(i, row.input.current.value)),
+                      )
                       resetSecret()
                     }}
                   >
@@ -484,13 +723,28 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
               )}
             </div>
             {auth && scheme === 'apikey' && (
-              <label key={kind} className="stack109">
+              <label className="stack109">
                 API 키 헤더 이름
                 <input
+                  aria-label="API 키 헤더 이름"
                   ref={keyName}
-                  defaultValue={route.scheme === 'apikey' && route.header ? route.header : 'X-API-Key'}
+                  defaultValue={
+                    (!edit && suggest) || (route.scheme === 'apikey' && route.header) || 'X-API-Key'
+                  }
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                 />
+                <small>입력한 값 그대로 전송해요. 개인 토큰을 공용으로 등록하지 마세요.</small>
               </label>
+            )}
+            {auth && (
+              <SecretHeaders
+                key={kind}
+                {...{ rows, setRows, proofOnly, sending }}
+                service={kind === 'service'}
+                editing={edit}
+              />
             )}
             {withProof && (
               <label className="stack109">
@@ -539,14 +793,20 @@ export function TokenEditor({ route, store, bridge, cancel, finish, proofOnly = 
             )}
           </div>
         )}
-        {(proofOnly ? route.proof : edit && more) && (
+        {(proofOnly ? hasPrivate : edit && more) && (
           <button
             type="button"
             className="light108 stRemove"
             disabled={sending}
             onClick={() => (confirmRemove ? send(true) : ask(true))}
           >
-            {confirmRemove ? '연결 해제 확인' : proofOnly ? '증명 해제' : '연결 해제'}
+            {confirmRemove
+              ? '연결 해제 확인'
+              : proofOnly
+                ? rows.length
+                  ? '내 인증 해제'
+                  : '증명 해제'
+                : '연결 해제'}
           </button>
         )}
       </section>

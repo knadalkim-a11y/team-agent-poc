@@ -218,6 +218,21 @@ async def validate_body(request: Request):
                 if not isinstance(body["content"], str) or not body["content"].isascii():
                     raise ValueError
                 body = {k: v for k, v in body.items() if k != "content"}
+            if request.url.path == "/api/file-probe" and isinstance(body, dict) and "files" in body:
+                entries = body["files"]
+                if not isinstance(entries, list) or not 1 <= len(entries) <= 3:
+                    raise ValueError
+                names = []
+                for entry in entries:
+                    if (
+                        not isinstance(entry, dict)
+                        or set(entry) != {"name", "content"}
+                        or not isinstance(entry["content"], str)
+                        or not entry["content"].isascii()
+                    ):
+                        raise ValueError
+                    names.append(entry["name"])
+                body = {**body, "files": names}
             metadata = json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
             if request.url.path == "/api/file-probe" and len(metadata) > MAX_BODY:
                 raise AccountError("request_size", "시험 요청 설정의 크기를 줄여 주세요.", 413)
@@ -269,7 +284,7 @@ def create_app(
                 size = request.headers.get("content-length", "")
                 limit = attachments.UPLOAD_BODY if path == "/api/files" else MAX_BODY
                 if path == "/api/file-probe":
-                    limit += attachments.UPLOAD_BODY
+                    limit += attachments.PROBE_BODY
                 if not size.isdecimal() or len(size) > 8 or int(size) > limit:
                     return _error("request_size", "요청 크기를 확인해 주세요.", 413)
             public = (request.method, path) in {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Braces, Check, ChevronDown, List, Plus, X, Timer } from 'lucide-react'
+import { Braces, Check, ChevronDown, List, Plus, X, Timer, LockKeyhole } from 'lucide-react'
+import { authNames109, headerIssue109, needsSecure109 } from './headers109.js'
 import { Select109 } from './Token109.jsx'
 import { parsePayload109, pretty109, leaves109, write109, isRecord109 } from './payload109.js'
 import { blocked108, blockText106 } from './request109.js'
@@ -374,8 +375,9 @@ export function Body109({ draft, info, issue, update, report }) {
     </div>
   )
 }
-export function More109({ draft, info, update, report, issue }) {
-  const [extra, setExtra] = useState(!!draft.headers.length)
+export function More109({ draft, route, secureHeader, update, report, issue }) {
+  const names = authNames109(route)
+  const [extra, setExtra] = useState(!!draft.headers.length || !!route?.extra_headers?.length)
   const open = extra || ['headers', 'timeout'].includes(issue?.field)
   const patch = (index, changes) =>
     update({ headers: draft.headers.map((h, i) => (i === index ? { ...h, ...changes } : h)) })
@@ -406,32 +408,110 @@ export function More109({ draft, info, update, report, issue }) {
               헤더 추가
             </button>
           </div>
-          {draft.headers.map((h, i) => (
-            <div key={i} className="headerRow109">
-              <input
-                aria-label={'헤더 이름 ' + (i + 1)}
-                value={h.key}
-                placeholder="헤더 이름"
-                onChange={(e) => patch(i, { key: e.target.value })}
-              />
-              <input
-                aria-label={'헤더 값 ' + (i + 1)}
-                value={h.value}
-                placeholder="헤더 값"
-                onChange={(e) => patch(i, { value: e.target.value })}
-              />
-              <button
-                type="button"
-                aria-label={'헤더 삭제 ' + (i + 1)}
-                className="light108 mini109"
-                onClick={() => update({ headers: draft.headers.filter((h, k) => k !== i) })}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
+          {names.length > 0 && (
+            <div className="connectedHeaders109">
+              <LockKeyhole size={16} aria-hidden="true" />
+              <span>연결에서 전송</span>
+              {names.map((name) => (
+                <code key={name}>{name}</code>
+              ))}
             </div>
-          ))}
+          )}
+          {draft.headers.map((h, i) => {
+            const problem = headerIssue109(draft.headers, i, route)
+            const secure = needsSecure109(h, route)
+            const explain = problem && (!problem.value || issue?.field === 'headers' || h.value)
+            const hint = explain ? 'headerHint109-' + i : undefined
+            return (
+              <div key={i} className="headerItem109">
+                <div className="headerRow109">
+                  <label className="stack109">
+                    헤더 이름
+                    <input
+                      aria-label={'헤더 이름 ' + (i + 1)}
+                      aria-invalid={!!explain && !problem.value && !secure}
+                      aria-describedby={hint}
+                      value={h.key}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="X-Request-Id"
+                      onChange={(e) => {
+                        const key = e.target.value
+                        const row = { ...h, key }
+                        const protect = needsSecure109(row, route)
+                        patch(i, { key, input: undefined, ...(protect ? { value: '' } : {}) })
+                      }}
+                    />
+                  </label>
+                  <label className="stack109">
+                    값의 출처
+                    <Select109
+                      label={'헤더 사용 방식 ' + (i + 1)}
+                      value={secure ? 'secure' : h.variable ? 'variable' : 'fixed'}
+                      onChange={(source) =>
+                        patch(i, {
+                          variable: source === 'variable',
+                          secure: source === 'secure',
+                          value: '',
+                        })
+                      }
+                    >
+                      <option value="fixed" disabled={secure && !h.secure}>
+                        고정값
+                      </option>
+                      <option value="variable" disabled={secure && !h.secure}>
+                        작업에서 지정
+                      </option>
+                      <option value="secure">보안값</option>
+                    </Select109>
+                  </label>
+                  {secure ? (
+                    <button
+                      type="button"
+                      className="light108 registerHeader109"
+                      disabled={!problem?.auth}
+                      onClick={() => secureHeader(h.key.trim())}
+                    >
+                      <LockKeyhole size={16} aria-hidden="true" />
+                      보안 등록
+                    </button>
+                  ) : (
+                    <label className="stack109">
+                      {h.variable ? '시험값' : '헤더 값'}
+                      <input
+                        aria-label={'헤더 값 ' + (i + 1)}
+                        aria-invalid={!!explain && !!problem.value}
+                        aria-describedby={hint}
+                        value={h.value}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={h.variable ? '시험에만 사용' : '도구에 저장'}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          patch(i, blocked108(value) ? { value: '', secure: true } : { value })
+                        }}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={'헤더 삭제 ' + (i + 1)}
+                    className="light108 mini109"
+                    onClick={() => update({ headers: draft.headers.filter((h, k) => k !== i) })}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                {explain && (
+                  <p id={hint} className={'hint109' + (problem.auth ? '' : ' bad109')}>
+                    {problem.message}
+                  </p>
+                )}
+              </div>
+            )
+          })}
           <p className="hint109">
-            인증 헤더는 연결에서 가져와요. JSON을 보내면 Content-Type도 자동으로 설정해요.
+            비밀 키와 토큰은 보안값으로 등록하세요. Content-Type은 본문 형식에 맞춰 설정됩니다.
           </p>
           <label className="timeout109">
             <Timer size={16} aria-hidden="true" />

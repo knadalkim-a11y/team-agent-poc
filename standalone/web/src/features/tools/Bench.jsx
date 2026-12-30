@@ -26,6 +26,17 @@ import {
   hasFileInput,
 } from '../../domain/connections/methods.js'
 
+function FormHint({ op, field, children }) {
+  const row = op.request_settings?.form?.find((f) => f.input === field.name)
+  return row ? (
+    <>
+      <code>{row.key}</code> · 폼 항목
+    </>
+  ) : (
+    children
+  )
+}
+
 export function ShowRows({ op, rows }) {
   const fields = op.fields
   const list = rows.length > 1 || listResult(op)
@@ -280,7 +291,9 @@ export default function Bench({ op, trial, setTrial, allowed, testFile }) {
           <section className="input88" aria-label="보낼 값">
             <header>
               <h3>보낼 값</h3>
-              <span>multipart/form-data</span>
+              <span>
+                {op.request_settings?.body_type === 'binary' ? '바이너리' : 'multipart/form-data'}
+              </span>
             </header>
             {op.inputs.map((p) => (
               <div className="field88" key={p.name}>
@@ -288,14 +301,25 @@ export default function Bench({ op, trial, setTrial, allowed, testFile }) {
                   <b>{p.label || p.name}</b> <small>{p.required ? '필수' : '선택'}</small>
                 </div>
                 <div className="paramHint101">
-                  <code>{p.wire_name || p.name}</code> ·{' '}
-                  {p.in === 'file'
-                    ? '원본 파일'
-                    : p.in === 'query'
-                      ? '주소 조건'
-                      : op.request_settings
-                        ? 'JSON 본문'
-                        : '폼 본문'}
+                  {p.in === 'file' && op.request_settings?.file_parts ? (
+                    op.request_settings.file_parts.map(({ name, content_type }, i) => (
+                      <div key={i}>
+                        {op.request_settings.body_type !== 'binary' && <code>{name} · </code>}
+                        {content_type}
+                      </div>
+                    ))
+                  ) : (
+                    <FormHint op={op} field={p}>
+                      <code>{p.wire_name || p.name}</code> ·{' '}
+                      {p.in === 'file'
+                        ? '원본 파일'
+                        : p.in === 'body'
+                          ? op.request_settings
+                            ? 'JSON 본문'
+                            : '폼 본문'
+                          : places101[p.in]}
+                    </FormHint>
+                  )}
                 </div>
               </div>
             ))}
@@ -347,7 +371,9 @@ export default function Bench({ op, trial, setTrial, allowed, testFile }) {
                   label={(p.label || p.name) + ' 시험값'}
                 />
                 <div className="paramHint101">
-                  <code>{p.wire_name || p.name}</code> · {places101[p.in] || '입력값'}
+                  <FormHint op={op} field={p}>
+                    <code>{p.wire_name || p.name}</code> · {places101[p.in] || '입력값'}
+                  </FormHint>
                   {p.format === 'date' ? ' · 연-월-일' : ''}
                 </div>
                 {p.hint && <small>{p.hint}</small>}

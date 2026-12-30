@@ -387,7 +387,8 @@ def test_approval_never_reuses_a_personal_secret_or_sends_a_write_on_save(app, g
     expect(page.locator(".call108")).to_contain_text("미리보기")
 
 
-def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gateway109):
+@pytest.mark.parametrize("combined", [False, True])
+def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gateway109, combined):
     from .test_browser_openapi107 import paste
     from .test_openapi107 import inspection, post
 
@@ -400,12 +401,17 @@ def test_import_header_key_selects_scheme_without_submitting_a_secret(app, gatew
     # The example.test domain is reserved for offline practice and never accepts credentials.
     doc["servers"] = [{"url": gateway109.url.split("/api/", 1)[0]}]
     doc["components"]["securitySchemes"]["headerKey"] = {"type": "apiKey", "in": "header", "name": "X-Auth"}
-    post(doc)["security"] = [{"headerKey": []}]
+    post(doc)["security"] = [{"headerKey": [], "bearerAuth": []} if combined else {"headerKey": []}]
     paste(page, json.dumps(doc, ensure_ascii=False))
     button(page, "도구 설정에 적용")
     button(page, "토큰 등록", ".imported109")
-    expect(page.get_by_label("인증 방식", exact=True)).to_have_value("apikey")
-    expect(page.get_by_label("API 키 헤더 이름")).to_have_value("X-Auth")
+    if combined:
+        expect(page.get_by_label("인증 방식", exact=True)).to_have_value("bearer")
+        expect(page.get_by_label("추가 인증 헤더 이름 1", exact=True)).to_have_value("X-Auth")
+        expect(page.get_by_label("추가 인증 헤더 값 1", exact=True)).to_have_value("")
+    else:
+        expect(page.get_by_label("인증 방식", exact=True)).to_have_value("apikey")
+        expect(page.get_by_label("API 키 헤더 이름")).to_have_value("X-Auth")
     expect(page.locator("#credential109")).to_have_value("")
     button(page, "토큰 등록 닫기", ".simpleToken")
     assert not inspect(page, "connections")["routes"] and not gateway109.hits

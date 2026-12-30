@@ -193,11 +193,10 @@ export default function Http101({
   const serviceId = chosenService || matching?.id || ''
   const service = services.find((s) => s.id === serviceId)
   const connection = service?.route
-  // Only infer a single unambiguous authentication method, never a credential or account.
-  const hint =
-    op.auth_requirements?.length === 1 && op.auth_requirements[0].length === 1
-      ? op.auth_requirements[0][0]
-      : null
+  // A single OpenAPI security group is an AND. Never combine alternatives.
+  const rules = op.auth_requirements?.length === 1 ? op.auth_requirements[0] : []
+  const hint = rules.find((r) => r.header.toLowerCase() === 'authorization') || rules[0]
+  const additionalNames = rules.filter((r) => r !== hint).map((r) => r.header)
   const suggestedScheme =
     hint?.scheme === 'apiKey'
       ? hint.header.toLowerCase() === 'authorization'
@@ -219,6 +218,8 @@ export default function Http101({
           path: op.url,
           scheme: suggestedScheme,
           header: hint?.header,
+          extra_headers: additionalNames,
+          personal_headers: additionalNames,
         }
       : null
   const authTarget =

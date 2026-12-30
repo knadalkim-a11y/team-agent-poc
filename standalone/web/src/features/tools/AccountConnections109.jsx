@@ -9,7 +9,9 @@ export default function AccountConnections109({ bridge }) {
   const [selected, select] = useState('')
   const [notice, say] = useState('')
   const routes = store.routes.filter(
-    (r) => r.kind === 'personal' || (r.kind === 'service' && r.ready && r.scheme === 'bearer'),
+    (r) =>
+      r.kind === 'personal' ||
+      (r.kind === 'service' && r.ready && (r.scheme === 'bearer' || r.personal_headers?.length)),
   )
   const active = routes.find((r) => r.id === selected)
   if (store.error)
@@ -41,9 +43,13 @@ export default function AccountConnections109({ bridge }) {
                   select('')
                   say(
                     next.kind === 'service'
-                      ? next.proof
-                        ? '내 사용자 증명을 저장했습니다.'
-                        : '내 사용자 증명을 해제했습니다.'
+                      ? next.personal_headers?.length
+                        ? next.personal_ready
+                          ? '내 인증 헤더를 저장했습니다.'
+                          : '내 인증 헤더를 해제했습니다.'
+                        : next.proof
+                          ? '내 사용자 증명을 저장했습니다.'
+                          : '내 사용자 증명을 해제했습니다.'
                       : next.ready
                         ? '개인 토큰을 저장했습니다.'
                         : '개인 토큰을 해제했습니다.',
@@ -56,7 +62,8 @@ export default function AccountConnections109({ bridge }) {
       ) : (
         routes.map((route) => {
           const personal = route.kind === 'personal'
-          const ready = personal ? route.ready : route.proof
+          const required = !!route.personal_headers?.length
+          const ready = personal ? route.ready : required ? route.personal_ready : route.proof
           return (
             <button
               key={route.id}
@@ -67,7 +74,8 @@ export default function AccountConnections109({ bridge }) {
               }}
             >
               <b>
-                {personal ? '개인 토큰' : '내 사용자 증명 · 선택'} {ready ? '관리' : '등록'}
+                {personal ? '개인 토큰' : required ? '내 인증 헤더' : '내 사용자 증명 · 선택'}{' '}
+                {ready ? '관리' : '등록'}
               </b>
               <small>
                 {route.name ? route.name + ' · ' : ''}

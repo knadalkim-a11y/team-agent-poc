@@ -21,8 +21,55 @@ from .storage import ACCOUNTS, WORK, transaction
 
 current: ContextVar[Vault | None] = ContextVar("api_credentials", default=None)
 SERVICE = re.compile(r"svc-route-[0-9a-f]{32}")
-HEADER = re.compile(r"(?:X-[A-Za-z0-9-]{1,60}|Api-Key|Private-Token)", re.I)
-UNSAFE = re.compile(r"x-(?:forwarded|original|rewrite|http-method|method-override|user-proof|ees-|proxy)", re.I)
+HEADER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+UNSAFE = re.compile(r"x-(?:forwarded|original|rewrite|http-method|method-override|user-proof|ees-|proxy)")
+
+
+def reserved_header(name):
+    # Some gateways treat underscores as hyphens. Never allow an alias for a control header.
+    key = name.lower().replace("_", "-")
+    return (
+        key
+        in {
+            "host",
+            "connection",
+            "content-length",
+            "content-type",
+            "transfer-encoding",
+            "expect",
+            "te",
+            "trailer",
+            "upgrade",
+            "forwarded",
+            "accept-encoding",
+            "keep-alive",
+            "cookie",
+            "set-cookie",
+            "accept",
+            "origin",
+            "referer",
+            "via",
+            "x-real-ip",
+            "content-encoding",
+            "true-client-ip",
+            "client-ip",
+            "cf-connecting-ip",
+            "http2-settings",
+            "access-control-request-method",
+        }
+        or key.startswith(("proxy", "sec-"))
+        or bool(UNSAFE.match(key))
+    )
+
+
+def _key_header(name):
+    if not isinstance(name, str) or not HEADER.fullmatch(name):
+        raise WorkflowError("api_credential_invalid", "인증 헤더 이름에 영문, 숫자, 점, - 또는 _를 사용하세요.")
+    if reserved_header(name) or name.lower() == "authorization":
+        raise WorkflowError(
+            "api_credential_invalid", "전송 제어 헤더나 예약된 인증 헤더는 API 키로 쓸 수 없습니다."
+        )
+    return name
 
 
 def denied():
@@ -76,7 +123,12 @@ def make_header(body):
     secret = value.strip()
     if scheme == "bearer":
         secret = re.sub(r"^Bearer +", "", secret, count=1, flags=re.I)
-    if not re.fullmatch(r"[!-~]{1,8000}", secret) or secret.startswith(("demo-", "proof-")):
+    pattern = r"[ -~]{1,8000}" if scheme in ("apikey", "raw") else r"[!-~]{1,8000}"
+    if (
+        not re.fullmatch(pattern, secret)
+        or secret.startswith(("demo-", "proof-"))
+        or re.search(r"[\x00-\x1f\x7f]", value)
+    ):
         invalid()
     if scheme == "basic":
         login = body.get("account")
@@ -88,13 +140,50 @@ def make_header(body):
     elif scheme == "raw":
         value = secret
     elif scheme == "apikey":
-        name = body.get("header")
-        if not isinstance(name, str) or not HEADER.fullmatch(name) or UNSAFE.match(name):
-            invalid()
-        return {"header": name, "value": secret, "scheme": scheme}
+        return {"header": _key_header(body.get("header")), "value": secret, "scheme": scheme}
     else:
         invalid()
     return {"header": "Authorization", "value": value, "scheme": scheme}
+
+
+def _extra_headers(rows, primary, service):
+    if not isinstance(rows, list) or len(rows) > 8:
+        raise WorkflowError("api_credential_invalid", "인증 헤더는 최대 8개까지 추가할 수 있습니다.")
+    common, personal = {}, {}
+    names = {primary.lower().replace("_", "-")}
+    for row in rows:
+        if not isinstance(row, dict) or set(row) - {"header", "token", "personal"}:
+            invalid()
+        individual = row.get("personal", False)
+        if type(individual) is not bool:
+            invalid()
+        entry = make_header(dict(row, scheme="apikey"))
+        header = entry["header"]
+        key = header.lower().replace("_", "-")
+        if key in names:
+            raise WorkflowError("api_credential_invalid", "인증 헤더 이름을 중복 없이 입력하세요.")
+        names.add(key)
+        destination = personal if service and individual else common
+        destination[header] = entry["value"]
+    return common, personal
+
+
+def _protected_values(item):
+    value = item["value"]
+    secrets = [value, *item.get("extra", {}).values()]
+    if item["scheme"] == "basic":
+        raw = base64.b64decode(value.split()[1]).decode()
+        secrets.extend([raw, raw.split(":", 1)[1]])
+    return secrets
+
+
+def _mask_fragments(values):
+    # Providers can echo just the part after a custom scheme (e.g. "Token ...").
+    pieces = set(values)
+    for value in values:
+        if " " in value:
+            pieces.update((value.split(maxsplit=1)[1], value.split()[-1]))
+    return sorted(pieces, key=len, reverse=True)
 
 
 class Route(dict):
@@ -137,20 +226,26 @@ class Route(dict):
             item = self.vault.get(self.slot(uid))
             if not item:
                 raise WorkflowError("api_auth_required", "먼저 이 요청에 사용할 토큰을 등록하세요.")
-            values = {item["header"]: item["value"]}
-            mask = [item["value"]]
-            if item["scheme"] == "basic":
-                raw = base64.b64decode(item["value"].split()[1]).decode()
-                mask.extend([raw, raw.split(":", 1)[1]])
-            proof = (
-                self.vault.get(self.slot(uid, "proof"))
-                if self.scope == "service" and item["scheme"] == "bearer"
-                else {}
-            )
-            if proof and proof["parent"] == item["revision"]:
+            values = {item["header"]: item["value"], **item.get("extra", {})}
+            mask = _protected_values(item)
+            proof = self._current_proof(uid, item)
+            if set(item.get("personal_headers", [])) != proof.get("extra", {}).keys():
+                raise WorkflowError(
+                    "api_auth_required", "내 계정 → 내 API 인증에서 이 요청의 개인 인증 헤더를 등록하세요."
+                )
+            values.update(proof.get("extra", {}))
+            mask.extend(proof.get("extra", {}).values())
+            if proof.get("value") and item["scheme"] == "bearer":
                 values["X-User-Proof"] = proof["value"]
                 mask.append(proof["value"])
-            return values, tuple(mask)
+            return values, tuple(_mask_fragments(mask))
+
+    def _current_proof(self, uid, info):
+        if self.scope == "service" and info:
+            proof = self.vault.get(self.slot(uid, "proof"))
+            if proof.get("parent") == info["revision"]:
+                return proof
+        return {}
 
     def public(self, actor):
         uid = actor["id"]
@@ -158,7 +253,8 @@ class Route(dict):
             denied()
         with self.vault.lock:
             info = self.vault.get(self.slot(uid))
-            proof = self.vault.get(self.slot(uid, "proof"))
+            proof = self._current_proof(uid, info)
+            personal = info.get("personal_headers", [])
         return dict(
             id=self.sid,
             origin=self["base_url"],
@@ -172,8 +268,11 @@ class Route(dict):
             name=info.get("name", ""),
             scheme=info.get("scheme", "bearer"),
             header=info.get("header", ""),
+            extra_headers=[*info.get("extra", {}), *personal],
+            personal_headers=personal,
+            personal_ready=set(personal) == proof.get("extra", {}).keys(),
             revision=info.get("revision", ""),
-            proof=bool(proof and info and proof["parent"] == info["revision"]),
+            proof=bool(proof.get("value")),
         )
 
 
@@ -232,6 +331,8 @@ class Vault:
                 (self.files / key).unlink(missing_ok=True)
                 return
             encrypted = protect(json.dumps(record).encode(), key.encode())
+            if len(encrypted) > 65536:
+                raise WorkflowError("api_credential_invalid", "인증 헤더 값의 전체 길이를 줄여 주세요.")
             tmp = self.files / (uuid4().hex + ".tmp")
             try:
                 with tmp.open("xb") as out:
@@ -261,7 +362,7 @@ class Vault:
             raise WorkflowError("api_grant_invalid", "요청 방식, 조회 여부와 허용할 사용자를 확인하세요.")
         fields = {"grant", "approve_http"}
         if scope != "none":
-            fields.update(("name", "scheme", "token", "header", "account", "userProof"))
+            fields.update(("name", "scheme", "token", "header", "account", "userProof", "extraHeaders"))
         if set(body) - fields:
             invalid()
         try:
@@ -358,6 +459,8 @@ class Vault:
             "approve_http",
             "remove",
             "proof_only",
+            "extraHeaders",
+            "keepPrimary",
         }:
             invalid()
         uid = actor["id"]
@@ -384,22 +487,45 @@ class Vault:
             if route["base_url"].startswith("http:") and body.get("approve_http") is not True:
                 raise WorkflowError("api_http_confirmation", "HTTP 평문 전송 대상과 경로를 확인하세요.")
             if only_proof:
-                if not previous["ready"] or previous["scheme"] != "bearer" or route.scope != "service":
+                if not previous["ready"] or route.scope != "service":
+                    denied()
+                common, individual = _extra_headers(body.get("extraHeaders", []), previous["header"], True)
+                # The administrator defines the names. Members can supply only their own values.
+                if common or individual.keys() != set(previous["personal_headers"]):
                     denied()
                 record = previous
             else:
-                record = make_header(body)
+                if previous["extra_headers"] and "extraHeaders" not in body:
+                    raise WorkflowError("api_credential_changed", "기존 인증 헤더를 확인하고 다시 저장하세요.")
+                if body.get("keepPrimary") is True:
+                    if (
+                        not previous["ready"]
+                        or body.get("token")
+                        or body.get("account")
+                        or previous["scheme"] != body.get("scheme")
+                        or previous["header"] != body.get("header", "Authorization")
+                    ):
+                        invalid()
+                    stored = self.get(route.slot(uid))
+                    record = {key: stored[key] for key in ("scheme", "header", "value")}
+                else:
+                    record = make_header(body)
+                common, individual = _extra_headers(
+                    body.get("extraHeaders", []), record["header"], route.scope == "service"
+                )
+                record.update(extra=common, personal_headers=list(individual))
                 name = body.get("name")
                 if (
                     not isinstance(name, str)
                     or not name.strip()
                     or len(name) > 60
-                    or re.sub(r"^Bearer +", "", body["token"].strip(), count=1, flags=re.I) in name
                     or re.search(r"[\x00-\x1f]|(?:bearer |basic |sdgp_|sdup_|ghp_|github_pat_)", name, re.I)
                 ):
                     raise WorkflowError("api_credential_name", "토큰과 구분되는 연결 이름을 입력하세요.")
                 record.update(name=name.strip(), revision=uuid4().hex)
             proof = body.get("userProof", "")
+            if only_proof and individual and "userProof" not in body:
+                proof = route._current_proof(uid, previous).get("value", "")
             if not isinstance(proof, str):
                 invalid()
             if proof and (
@@ -409,9 +535,28 @@ class Vault:
                 or proof in record["name"]
             ):
                 invalid()
-            if only_proof and not proof:
+            if only_proof and not (proof or individual):
                 invalid()
-            self.put(route.slot(uid, "proof"), {"value": proof, "parent": record["revision"]} if proof else None)
+            metadata = [route["base_url"] + route.path, record["header"], *common, *individual]
+            values = [*individual.values()]
+            if proof:
+                values.append(proof)
             if not only_proof:
-                self.put(route.slot(uid), record)
+                values.extend(_protected_values(record))
+            if sum(map(len, values)) > 48000:
+                raise WorkflowError("api_credential_invalid", "인증 헤더 값의 전체 길이를 줄여 주세요.")
+            for value in _mask_fragments(values):
+                if value in record["name"]:
+                    raise WorkflowError("api_credential_name", "토큰과 구분되는 연결 이름을 입력하세요.")
+                if any(value in label for label in metadata):
+                    raise WorkflowError("api_credential_invalid", "주소와 헤더 이름에서 인증값을 제거하세요.")
+            slot = route.slot(uid, "proof")
+            old = self.get(slot)
+            private = {"value": proof, "extra": individual, "parent": record["revision"]}
+            with ExitStack() as rollback:
+                self.put(slot, private if proof or individual else None)
+                rollback.callback(self.put, slot, old)
+                if not only_proof:
+                    self.put(route.slot(uid), record)
+                rollback.pop_all()
             return route.public(actor)

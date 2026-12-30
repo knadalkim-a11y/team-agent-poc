@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { Surface } from '../../shared/Controls.jsx'
 import { meanings, hasFileInput } from '../../domain/connections/methods.js'
-import { openOriginals, sizeLabel } from '../../shared/files.js'
+import { openOriginals } from '../../shared/files.js'
 import {
   splitPrefix108,
   blocked108,
@@ -30,7 +30,11 @@ import {
   matchRoute,
 } from './request109.js'
 import { TokenEditor, Select109, ConnectionStatus, useRoutes109 } from './Token109.jsx'
-import { Body109, More109, QuickInputs109 } from './Fields109.jsx'
+import RequestBody109, { FileNotice109 } from './RequestBody109.jsx'
+import { withFile109, withJson109 } from './requestBody109.js'
+import { authNames109 } from './headers109.js'
+import { headerId109 } from './safe109.js'
+import { More109, QuickInputs109 } from './Fields109.jsx'
 import { Report109 } from './Report109.jsx'
 import { saveOperation } from './registration.js'
 import ApiPlacement from './Placement.jsx'
@@ -103,7 +107,18 @@ function Address108({ value, ...props }) {
     />
   )
 }
-function Details({ draft, parsed, update, issue, report, changeURL, fileMode }) {
+function Details({
+  route,
+  secureHeader,
+  draft,
+  parsed,
+  update,
+  issue,
+  report,
+  changeURL,
+  file,
+  lockedFile,
+}) {
   const [append, adding] = useState(false)
   const [key, label] = useState('')
   const [value, type] = useState('')
@@ -122,34 +137,7 @@ function Details({ draft, parsed, update, issue, report, changeURL, fileMode }) 
   return (
     <div className="more108" id="more108">
       {['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && (
-        <Body109 {...{ draft, info: parsed, issue, report, update }} />
-      )}
-      {fileMode && (
-        <div className="parts109">
-          <label>
-            파일 전송 이름
-            <input
-              aria-label="파일 전송 이름"
-              maxLength={80}
-              spellCheck={false}
-              value={draft.fileKey}
-              onChange={(e) => update({ fileKey: e.target.value })}
-            />
-          </label>
-          {!!draft.body.trim() && (
-            <label>
-              JSON 전송 이름
-              <input
-                aria-label="JSON 전송 이름"
-                maxLength={80}
-                spellCheck={false}
-                value={draft.jsonKey}
-                onChange={(e) => update({ jsonKey: e.target.value })}
-              />
-            </label>
-          )}
-          <small>API 문서에서 다른 이름을 지정한 경우에만 바꾸세요.</small>
-        </div>
+        <RequestBody109 {...{ draft, info: parsed, issue, report, update, file, lockedFile }} />
       )}
       <div className="paramarea108">
         <div className="inline108">
@@ -268,7 +256,7 @@ function Details({ draft, parsed, update, issue, report, changeURL, fileMode }) 
           </p>
         )}
       </div>
-      <More109 {...{ draft, info: parsed, issue, report, update }} />
+      <More109 {...{ draft, route, secureHeader, issue, report, update }} />
     </div>
   )
 }
@@ -337,7 +325,7 @@ export default function Direct109(props) {
   } = props
   const store = useRoutes109(bridge)
   const [draft, set] = useState(() => initial109(current, action.method88))
-  // Keep the File only in this editor, never in a reusable definition or trial handoff.
+  // Keep Files only in this editor, never in a reusable definition or trial handoff.
   const [file, attach] = useState()
   const picker = useRef(null)
   const [mode, legacyMode] = useState('')
@@ -367,7 +355,15 @@ export default function Direct109(props) {
   )
   const legacy = !route && unmanaged.find((s) => s.id === draft.service)
   const post = draft.method === 'POST'
-  const fileMode = post && (hasFileInput(current) || file !== undefined)
+  const fileMode = post && withFile109(draft.bodyType)
+  const supportsBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(draft.method)
+  const jsonActive = supportsBody && withJson109(draft.bodyType)
+  const bodySummary = {
+    json: draft.body.trim() && 'JSON 본문',
+    text: draft.textType,
+    fields: 'multipart/form-data',
+    urlencoded: 'URL 인코딩 폼',
+  }[draft.bodyType]
   const addingFile = fileMode && !!current && !hasFileInput(current)
   const copy =
     addingFile &&
@@ -385,7 +381,13 @@ export default function Direct109(props) {
   const err = issue?.message || request.error
   const problem = useRef(null)
   useLayoutEffect(() => {
-    if (issue?.field === 'response') problem.current?.scrollIntoView({ block: 'nearest' })
+    if (['response', 'parts'].includes(issue?.field))
+      problem.current?.scrollIntoView({ block: 'nearest' })
+    if (issue?.field === 'headers') {
+      const target = root.current?.querySelector('.headerRow109 [aria-invalid="true"]') || problem.current
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'center' })
+    }
   }, [issue])
   function report(message, field = 'address') {
     setIssue(message ? { message, field } : null)
@@ -397,7 +399,14 @@ export default function Direct109(props) {
   }
   function update(change) {
     if (busy || done) return
-    if (['raw', 'method', 'service'].some((key) => key in change && change[key] !== draft[key])) {
+    if (change.method && change.method !== 'POST' && fileMode && !change.bodyType) {
+      change = { ...change, bodyType: 'json' }
+    }
+    if (
+      ['raw', 'method', 'service'].some((key) => key in change && change[key] !== draft[key]) ||
+      (change.bodyType &&
+        (!withFile109(change.bodyType) || (change.bodyType === 'binary' && file?.length > 1)))
+    ) {
       attach(undefined)
     }
     set((d) => ({ ...d, ...change }))
@@ -407,19 +416,28 @@ export default function Direct109(props) {
     report('')
   }
   async function pickFile(event) {
-    const chosen = event.target.files?.[0]
+    const chosen = Array.from(event.target.files || [])
     event.target.value = ''
-    if (!chosen || busy || done) return
-    update({})
+    if (!chosen.length || busy || done) return
+    const binary = draft.bodyType === 'binary'
+    update({ bodyType: binary ? 'binary' : 'multipart' })
     // A failed replacement cannot silently reuse the old file or switch to a normal POST.
     attach(null)
     try {
-      await openOriginals([chosen], ['*'], 1, { forward: true })
+      await openOriginals(chosen, ['*'], binary ? 1 : 3, { forward: true })
       attach(chosen)
-      if (!fileMode && !draft.body.trim() && !info?.entries.length && !draft.headers.length) expand(false)
+      if (chosen.length > 1 || draft.form.length) expand(true)
+      else if (!fileMode && !draft.body.trim() && !info?.entries.length && !draft.headers.length)
+        expand(false)
     } catch (e) {
       report(e.message, 'file')
     }
+  }
+  function reorder(i) {
+    const next = [...file]
+    next.splice(i - 1, 2, file[i], file[i - 1])
+    attach(next)
+    update({})
   }
   function changeURL(text, key, clear = false) {
     const { raw, method } = splitPrefix108(text)
@@ -477,7 +495,19 @@ export default function Direct109(props) {
     update(next)
     locks.dirty = false
   }
-  function toggleToken() {
+  function secureHeader(key) {
+    if (route?.kind === 'none' || legacy) {
+      report(
+        legacy
+          ? '이 서비스의 인증은 서버 연결 설정에서 관리하세요.'
+          : '이 주소는 인증 없이 허용되어 있습니다. 운영자가 인증을 쓰는 연결로 변경해야 합니다.',
+        'headers',
+      )
+      return
+    }
+    toggleToken({ header: key })
+  }
+  function toggleToken(options = {}) {
     const invalidField = root.current?.querySelector('.bodyValue109 [aria-invalid="true"]')
     if (invalidField) {
       invalidField.focus()
@@ -488,7 +518,8 @@ export default function Direct109(props) {
       root.current?.querySelector('.address108')?.focus()
       return
     }
-    manage((v) => !v)
+    // A handoff carries the name only. Never copy a value from a public field.
+    manage(options)
     report('')
     show(null)
     editName(false)
@@ -499,11 +530,15 @@ export default function Direct109(props) {
       if (unmanaged.length && !store.can_grant) {
         report('사용할 연결 서비스를 선택하세요.', 'auth')
         expand(true)
-      } else manage(true)
+      } else manage({})
       return
     }
     if (route && !route.ready) {
-      manage(true)
+      manage({})
+      return
+    }
+    if (route?.kind === 'service' && route.personal_ready === false) {
+      toggleToken({ personal: true })
       return
     }
     const invalidField = root.current?.querySelector('.bodyValue109 [aria-invalid="true"]')
@@ -722,7 +757,8 @@ export default function Direct109(props) {
               {!tokenMode && (
                 <div className="under108">
                   <ConnectionStatus
-                    {...{ route, legacy, done, open: tokenMode, toggle: toggleToken }}
+                    {...{ route, legacy, done, open: tokenMode, toggle: () => toggleToken() }}
+                    editPersonal={() => toggleToken({ personal: true })}
                     canGrant={info && !store.pending ? !!store.can_grant : undefined}
                   />
                   <div className="right109">
@@ -731,13 +767,14 @@ export default function Direct109(props) {
                         {route.read ? '조회용 POST' : '변경 요청 · 미리보기만'}
                       </span>
                     )}
-                    {draft.body.trim() && !fileMode && <span className="summary109">JSON 본문</span>}
-                    {post && !done && (
+                    {supportsBody && bodySummary && <span className="summary109">{bodySummary}</span>}
+                    {post && draft.bodyType !== 'text' && !done && (
                       <>
                         <input
                           ref={picker}
                           type="file"
                           hidden
+                          multiple={draft.bodyType !== 'binary'}
                           aria-label="첨부할 파일"
                           onChange={pickFile}
                         />
@@ -745,7 +782,11 @@ export default function Direct109(props) {
                           type="button"
                           className="light108 attach109"
                           onClick={() => picker.current.click()}
-                          title="파일 한 개 · 최대 30 MB"
+                          title={
+                            draft.bodyType === 'binary'
+                              ? '파일 한 개 · 최대 30 MB'
+                              : '파일 최대 3개 · 파일당 30 MB, 합계 60 MB'
+                          }
                         >
                           <Icon as={FileUp} />
                           {file ? '파일 바꾸기' : '파일 첨부'}
@@ -779,17 +820,7 @@ export default function Direct109(props) {
                 <div className="fileTrial109" id="fileNotice109">
                   <div className="line109">
                     <div role="status">
-                      {file ? (
-                        <>
-                          <b>{file.name}</b> · {sizeLabel(file.size)}
-                          <small>
-                            {draft.fileKey}
-                            {draft.body.trim() ? ' + ' + draft.jsonKey + ' (JSON)' : ''}
-                          </small>
-                        </>
-                      ) : (
-                        '시험할 파일을 첨부하세요. 파일당 최대 30 MB입니다.'
-                      )}
+                      <FileNotice109 {...{ draft, file, reorder }} />
                     </div>
                     {(file || !hasFileInput(current)) && (
                       <button
@@ -797,7 +828,11 @@ export default function Direct109(props) {
                         className="light108"
                         onClick={() => {
                           attach(undefined)
-                          update({})
+                          update(
+                            hasFileInput(current)
+                              ? {}
+                              : { bodyType: draft.form.length && !draft.body.trim() ? 'fields' : 'json' },
+                          )
                         }}
                       >
                         <Icon as={X} size={16} />
@@ -829,9 +864,22 @@ export default function Direct109(props) {
                 <TokenEditor
                   key={route?.id || info.method + ' ' + info.origin + info.path}
                   route={route || info}
+                  suggestedHeader={tokenMode.header || ''}
+                  proofOnly={!!tokenMode.personal}
                   {...{ store, bridge, onPending: tokenPending }}
                   cancel={() => manage(false)}
                   finish={(next) => {
+                    if (
+                      tokenMode.header &&
+                      authNames109(next).some((h) => headerId109(h) === headerId109(tokenMode.header))
+                    ) {
+                      set((d) => ({
+                        ...d,
+                        headers: d.headers.filter(
+                          (h) => headerId109(h.key.trim()) !== headerId109(tokenMode.header),
+                        ),
+                      }))
+                    }
                     manage(false)
                     report('')
                     if (next.ready && post && !fileMode && !draft.body.trim()) expand(true)
@@ -840,7 +888,11 @@ export default function Direct109(props) {
               ) : (
                 <div id="tokenArea109" hidden />
               )}
-              {!tokenMode && !details && !done && <QuickInputs109 {...{ draft, info, update, report }} />}
+              {!tokenMode && !details && !done && (
+                <QuickInputs109
+                  {...{ draft: jsonActive ? draft : { ...draft, body: '' }, info, update, report }}
+                />
+              )}
               {!tokenMode && details && !done ? (
                 <div>
                   {post && legacy && !fileMode && (
@@ -855,7 +907,17 @@ export default function Direct109(props) {
                   )}
                   <Details
                     key={generation}
-                    {...{ draft, parsed: info, update, issue, report, changeURL, fileMode }}
+                    {...{ route, secureHeader }}
+                    {...{
+                      draft,
+                      parsed: info,
+                      update,
+                      issue,
+                      report,
+                      changeURL,
+                      file,
+                      lockedFile: hasFileInput(current),
+                    }}
                   />
                 </div>
               ) : (
@@ -867,6 +929,7 @@ export default function Direct109(props) {
                 !details &&
                 post &&
                 route?.read &&
+                jsonActive &&
                 !draft.body.trim() && (
                   <button type="button" className="light108" onClick={() => expand(true)}>
                     <Icon as={Braces} />

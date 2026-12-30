@@ -143,15 +143,20 @@ export function updateConnections(node, change, catalog) {
       }
       if (p.in === 'file' && id) {
         if (keep.some((f) => f.id === id)) return []
+        const existing = node.inputs?.find(
+          (f) => f.id === id && f.type === 'files' && f.purpose === 'analysis',
+        )
+        const count = op.request_settings?.file_parts?.length || 1
+        if (existing) return [op.request_settings ? { ...existing, max_files: count } : existing]
         return [
-          node.inputs?.find((f) => f.id === id && f.type === 'files' && f.purpose === 'analysis') || {
+          {
             id,
             name: p.label || '첨부 파일',
             type: 'files',
             scope: 'run',
             purpose: 'analysis',
             extensions: op.fileMode99 ? p.extensions || ['xlsx', 'csv'] : ['*'],
-            max_files: 1,
+            max_files: count,
             required: true,
             source: { api_operation_id: op.id, api_connection_id: link.id },
           },

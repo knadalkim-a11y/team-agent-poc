@@ -343,6 +343,7 @@ export function request101(op, values = {}, safe = false) {
       if (p.type === 'boolean' && ['true', 'false'].includes(String(raw))) val = String(raw) === 'true'
     }
     args[p.name] = val
+    if (p.in === 'body' && settings?.form?.some((row) => row.input === p.name)) continue
     if (p.in === 'path') url = url.replaceAll('{' + k + '}', encodeURIComponent(wireValue(val)))
     else if (p.in === 'body' && p.whole_body) body = val
     else if (p.in === 'body') {
@@ -365,7 +366,15 @@ export function request101(op, values = {}, safe = false) {
   }
   return {
     url: url + (query.size ? (url.includes('?') ? '&' : '?') + query.toString() : ''),
-    body,
+    body: settings?.body_type === 'text' ? settings.text : body,
+    ...(settings?.form
+      ? {
+          form: settings.form.map(({ key, input, value }) => ({
+            key,
+            value: input ? args[input] : value,
+          })),
+        }
+      : {}),
     headers,
     args,
   }
