@@ -137,7 +137,7 @@ C11 렌더에 사용한 wheel은 `open_webui-0.11.3+ees.12-py3-none-any.whl`, **
 
 최신 C12 wheel `c5687ca97f0cd041c14b932fdb6110cb99a353de0effade52608ec0546337dc8`/152,031,411 bytes와 동결 원본88개를 현재 Git blob과 다시 대조해 불일치0이었다. 이 후속은 승인·적용 안내 기록만 바꾸며 제품 코드는 변경하지 않는다. 병합 tree의 제품 원본이 같은지 확인한 뒤 기존 기능/시각 근거와 wheel을 재사용한다. 최종 깨끗한 병합 원본에서 기존 묶음 빌더로 ZIP의 `source_commit`·`source_dirty=false`·전체 파일 hash를 확인하며 실제 merged/main SHA와 준비 결과는 [같은 PR #67의 병합/배포 준비 기록](https://github.com/knadalkim-a11y/team-agent-poc/pull/67)에 연결한다.
 
-회사 PC에서는 검증한 최종 main SHA의 기존 Update → Upgrade -TrialCommit 한 블록을 사용한다. 준비 검사 뒤 Stop → Backup → Apply → Start/최대120초 health → 같은 원본 ApplyDemo가 진행되며 별도 ZIP 다운로드·새 환경·자산 재등록·ApplyDemo 반복은 필요 없다. 앞 단계 실패 시 중단하고 `stage/code/next` 요약만 확인한다. 정상 적용 뒤 프로그램 Restore는 현재 DB·대화·업무 이력·사용자 자산의 되돌리기가 아니다. 상세 절차는 [기존 적용/복구 안내](../docs/03-openwebui-native-agent.md#c-design-trial-20260929)를 재사용하되 #66의 과거 SHA 대신 #67의 실제 병합 SHA를 쓴다.
+회사 PC에서는 검증한 최종 main SHA의 기존 Update → Upgrade -TrialCommit 한 블록을 사용한다. 준비 검사 뒤 Stop → Backup → Apply → Start/최대120초 health → 같은 원본 ApplyDemo가 진행되며 별도 ZIP 다운로드·새 환경·자산 재등록·ApplyDemo 반복은 필요 없다. 앞 단계 실패 시 중단하고 `stage/code/next` 요약만 확인한다. 정상 적용 뒤 프로그램 Restore는 현재 DB·대화·업무 이력·사용자 자산의 되돌리기가 아니다. 상세 절차는 [기존 적용/복구 안내](../docs/legacy/03-openwebui-native-agent.md#c-design-trial-20260929)를 재사용하되 #66의 과거 SHA 대신 #67의 실제 병합 SHA를 쓴다.
 
 이번 승인은 전체 시각 일치 PASS나 사내 적용 성공을 뜻하지 않는다. J 입력 전/완료, P/T 목록/검색, 상세/닫기와 실제 Native 보내기·기존 대화/저장/이력을 사용자가 확인하고 마지막 적용 요약과 정상/문제 1~2줄만 전달한다. 사내 화면·파일 반출은 요구하지 않으며 Windows·실제 모델/API·사내 적용·시각 수락은 결과 수신 전까지 미실행/미완료다. 기존 실패와 미수락 차이는 위 기록 그대로 유지한다.
 
@@ -206,7 +206,7 @@ C11 렌더에 사용한 wheel은 `open_webui-0.11.3+ees.12-py3-none-any.whl`, **
 
 **Git·준비 종료 조건:** 로컬 HTTPS Git fetch는 자격증명이 없어 사용할 수 없었으나 인증된 GitHub 앱으로 조회·동일 PR 반영 경로를 사용한다. 초기 main은 unprotected/필수 status 없음, #66 clean·review/thread 없음이었다. rulesets 조회는 유료 기능 제한403으로 재호출하지 않았고 최종 원격 head/병합 가능 상태를 다시 확인한다. 09-30까지 각 커밋/병합 메시지 `[skip ci]`, 원격 dispatch/재실행 없음. 병합된 tree가 검증 제품과 같을 때만 wheel을 재사용하며 깨끗한 정확한 병합 checkout에서 기존 bundle builder로 새 ZIP의 `source_commit/source_dirty=false`·파일별 해시를 확인한다. 실제 merged 상태·병합 SHA·main과 최종 ZIP/hash는 [같은 PR #66의 병합/배포 준비 기록](https://github.com/knadalkim-a11y/team-agent-poc/pull/66)에 기록한다. 당시 준비 중 상태를 병합 완료로 추정하지 않는다.
 
-**사내 경계:** [적용·복구 안내](../docs/03-openwebui-native-agent.md#c-design-trial-20260929)에 따라 현재 원본을 기존 Status 한 줄로 먼저 확인한다. #65→C안 Agent Pack 변경은 없고 기존 Upgrade의 자동 ApplyDemo는 지정 관리 필드 보호/불변 no-op·충돌 중단을 유지한다. 별도 초기화·재등록·사용자 전체 동기화는 하지 않는다. Stop 전 준비 검사, Stop/Backup/Apply/health, 프로그램 Restore와 DB/자산 복원을 구분한다. Windows·사내 기동/보내기/C안/업무 저장·이력, 실 API/모델·OP·실사용 수락은 결과 수신 전까지 미실행이다.
+**사내 경계:** [적용·복구 안내](../docs/legacy/03-openwebui-native-agent.md#c-design-trial-20260929)에 따라 현재 원본을 기존 Status 한 줄로 먼저 확인한다. #65→C안 Agent Pack 변경은 없고 기존 Upgrade의 자동 ApplyDemo는 지정 관리 필드 보호/불변 no-op·충돌 중단을 유지한다. 별도 초기화·재등록·사용자 전체 동기화는 하지 않는다. Stop 전 준비 검사, Stop/Backup/Apply/health, 프로그램 Restore와 DB/자산 복원을 구분한다. Windows·사내 기동/보내기/C안/업무 저장·이력, 실 API/모델·OP·실사용 수락은 결과 수신 전까지 미실행이다.
 
 ## scenarios.md에서 옮긴 C안 1·2단계 원문 · 2026-10-20
 

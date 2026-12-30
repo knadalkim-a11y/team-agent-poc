@@ -1,6 +1,6 @@
 # 49번 2판 · 업무
 
-[단일 HTML](../design-mock-49-work.html) · [편집 원본](../design-mock-src/49-work.html) · [점검 기록](../../../../evals/work-49-20261215.md) · [제품의 업무 규칙](../../../specs/shared-tools.md#published-gsop-40)
+[단일 HTML](../design-mock-49-work.html) · [편집 원본](../design-mock-src/49-work.html) · [점검 기록](../../../../evals/work-49-20261215.md) · [제품의 업무 규칙](../../../legacy/shared-tools.md#published-gsop-40)
 
 **시안 · 저장·실행 안 됨.** 2026-12-15, main `f2935d31` 기준. 모든 값은 예시다. 그래프는 이 사례에서 송신 시각과 수신 기록을 대조할 수 있는 328건 전체를 사용한다고 가정한다. 제품 API의 목록 한도와 조회 권한이 바뀐 것은 아니다. 실제 제품에서 전체 내역을 읽지 못하는 경우 이 그래프를 그대로 쓸 수 없다.
 

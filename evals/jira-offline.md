@@ -1,6 +1,6 @@
 # Jira 읽기·시스템별 현황 검증 기록
 
-이 파일은 Jira 기능의 사외 검사 근거를 보존합니다. 현재 실환경 판정은 [평가표](scenarios.md), 적용 여부는 [STATUS](../docs/STATUS.md), 설치·사용은 [Jira 가이드](../docs/05-jira-read-tool.md)가 원본입니다. 코드·합성 데이터 시험은 실제 Jira 접속·WebUI 렌더링·사용자 권한의 성공을 뜻하지 않습니다.
+이 파일은 Jira 기능의 사외 검사 근거를 보존합니다. 현재 실환경 판정은 [평가표](scenarios.md), 적용 여부는 [STATUS](../docs/STATUS.md), 설치·사용은 [Jira 가이드](../docs/legacy/05-jira-read-tool.md)가 원본입니다. 코드·합성 데이터 시험은 실제 Jira 접속·WebUI 렌더링·사용자 권한의 성공을 뜻하지 않습니다.
 
 <a id="initial-implementation"></a>
 
@@ -50,7 +50,7 @@
 - 호출 수·지연은 **미측정**입니다. 프로젝트 P개의 정상 경로 예상은 인증 1회 + 집계 2P회 + 목록 1회, 집계 동시 실행 최대 4개입니다. 합성 응답 처리 속도를 사내 성능으로 보고하지 않습니다.
 - 각 수치는 호출 시점의 현재 사용자 가시 범위입니다. 여러 검색 응답의 시각 차이, 갱신 중 페이지 변화, 서버가 숨긴 이슈의 존재 여부를 추정하지 않습니다.
 
-사내 확인은 [가이드의 짧은 확인 묶음](../docs/05-jira-read-tool.md#4-작은-사내-확인-묶음)에 따라 인증 형식 → 정상 프로젝트 한 흐름 → 대표 차단·실제 화면 순으로 진행합니다. 기존 업무용 토큰 폐기·재발급이나 관련 없는 저장·재시작 검사를 선행조건으로 추가하지 않습니다.
+사내 확인은 [가이드의 짧은 확인 묶음](../docs/legacy/05-jira-read-tool.md#4-작은-사내-확인-묶음)에 따라 인증 형식 → 정상 프로젝트 한 흐름 → 대표 차단·실제 화면 순으로 진행합니다. 기존 업무용 토큰 폐기·재발급이나 관련 없는 저장·재시작 검사를 선행조건으로 추가하지 않습니다.
 
 <a id="bearer-check-preparation"></a>
 
@@ -82,7 +82,7 @@
 - 소스·검토: [Open WebUI v0.11.3 tools.py](https://github.com/open-webui/open-webui/blob/v0.11.3/backend/open_webui/models/tools.py)의 `tool.id`·`tool.name`과 `user.settings.tools.valves` 구조를 확인함. Tool 선택과 설정 순회는 같은 읽기 트랜잭션을 사용함. 기존 파일 키·읽기 전용 SQLite와 WAL/journal 검사를 재사용하고 앱 초기화·API·DB/키 쓰기·값/ID/예외 출력 경로를 추가하지 않음. 구현 후 독립 diff 대조에서도 확정 결함 없음.
 - 관련 합성 시험: `python -m unittest discover -s tests -p 'test_confluence_canary.py' -v`에서 21/21 PASS, 0.054초, 종료 코드 0. 새 값 정상/다른 Tool/이전 값/이름 누락·대소문자·중복/중복 저장/평문·WAL·journal/버전/출력 비노출과 기존 기본 동작을 확인함. 첫 실행의 시험 fixture에서 VACUUM 전 트랜잭션 종료 누락을 수정한 뒤 통과했으며 운영 코드 결함으로 기록하지 않음. Jira 업무 코드·화면 31개, Confluence 조회, 사내 인증·등록·재시작 검사는 변경 영향이 없어 반복하지 않음.
 - 문서·범위: Jira 가이드·STATUS·versions·J01/등록 보고·CHANGELOG와 검사 코드/시험을 대조하고 문서 점검·diff 검사를 수행함. 추가 검사기 파일·의존 패키지·업무 Tool 갱신 없이 기존 검사기를 확장함.
-- 미실행: 실제 사내 DB·키·Windows/uvx 실행, 새 필드 암호화·로그·사용자 격리·Jira 조회·화면. 통과 기준과 전달 명령은 [Jira 저장 확인](../docs/05-jira-read-tool.md#새-jira-개인-입력칸-저장-확인)을 따름. DB 검사 성공도 로그인 사용자 식별·모든 계정의 접근 격리나 물리 파일의 고정 시점 전체 스냅샷을 뜻하지 않음.
+- 미실행: 실제 사내 DB·키·Windows/uvx 실행, 새 필드 암호화·로그·사용자 격리·Jira 조회·화면. 통과 기준과 전달 명령은 [Jira 저장 확인](../docs/legacy/05-jira-read-tool.md#새-jira-개인-입력칸-저장-확인)을 따름. DB 검사 성공도 로그인 사용자 식별·모든 계정의 접근 격리나 물리 파일의 고정 시점 전체 스냅샷을 뜻하지 않음.
 
 <a id="first-dashboard-followup"></a>
 
@@ -91,7 +91,7 @@
 - 변경 범위: Jira 가이드·STATUS·versions·J01/J02/J04/J05/UX02·실환경 기록·이 문서. 실행 코드·시험·사내 설정을 변경하지 않음.
 - 대조: 사용자 보고 10개 출력값을 d24b47d 검사기의 딕셔너리 삽입 순서와 대조해 새 Jira 값의 DB/Tool 대상 검사 PASS를 확인함. 인증 실패 안내 후 실제 PAT로 정상 화면이 나왔다는 후속 보고를 반영함. [판정 원본](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#jira-first-dashboard)은 사용자 보고 범위이며 GPT 직접 사내 실행이 아님.
 - 검토: 독립 검토에서도 로그/재시작 false를 재시험 사유로 삼지 않고, 실제 대시보드 표시와 전체 집계·건수 일치·화면 조작·계정 격리를 구분함. 개별 `jira_check_access` 재성공이나 HTTP 401을 추정하지 않음. 해결된 인증 오류의 진단은 종료함.
-- 사용자 화면 요구 검토: 현재 렌더러의 11~12px 보조 텍스트, 누적 전체 건수로 고정된 비교 축, 주요 목록 필드가 펼치기 뒤에 있는 구성, 받은 페이지 안의 필터·채팅으로만 새 조회하는 동선을 대조함. 기본 접근성 장치와 반응형/다크 대응의 존재를 확인하고 실제 접근성 측정 성공/실패로 확대하지 않음. [검토 방향과 v0.11.3 공식 근거](../docs/05-jira-read-tool.md#6-사용자-친화적인-화면과-유연성--개선-검토)에 현재 데이터만으로 가능한 개선과 Tool 검색 확장이 필요한 유연성을 구분함. 후속 채팅 이벤트는 확인 창·새 결과 메시지·완료 응답 부재라는 경계를 기록했으며 UI 코드는 변경하지 않음.
+- 사용자 화면 요구 검토: 현재 렌더러의 11~12px 보조 텍스트, 누적 전체 건수로 고정된 비교 축, 주요 목록 필드가 펼치기 뒤에 있는 구성, 받은 페이지 안의 필터·채팅으로만 새 조회하는 동선을 대조함. 기본 접근성 장치와 반응형/다크 대응의 존재를 확인하고 실제 접근성 측정 성공/실패로 확대하지 않음. [검토 방향과 v0.11.3 공식 근거](../docs/legacy/05-jira-read-tool.md#6-사용자-친화적인-화면과-유연성--개선-검토)에 현재 데이터만으로 가능한 개선과 Tool 검색 확장이 필요한 유연성을 구분함. 후속 채팅 이벤트는 확인 창·새 결과 메시지·완료 응답 부재라는 경계를 기록했으며 UI 코드는 변경하지 않음.
 - 검증: 관련 문서 점검·diff 검사와 변경 파일 범위를 확인함. 기존 Jira 업무/화면 31개·저장 검사기 21개·Confluence/재시작 시험은 관련 코드 변경이 없어 반복하지 않음. 전체 시스템 비교·값 대조·화면 조작·비개발자 사용성·공용 배포는 미확인으로 유지함.
 
 <a id="dashboard-design"></a>
@@ -138,7 +138,7 @@ python -m unittest discover -s tests -p 'test_jira*.py' -k partial_scope -k late
 
 확인 범위: 오류별 텍스트 안내·HTML처럼 보이는 오류 문자열의 비실행·정상 집계 보존, 부분 첫 페이지의 다음 위치 제거, 후속 페이지의 줄어든 범위 요청 차단, 회복 후 처음부터 조회, 정상 페이지 이동. 변경 코드·시험·Prompt·가이드 diff를 대조하고 공백 검사를 통과함.
 
-기존 전체 UI/기능 suite·인증·DB 저장·재시작·20회 안정성·Confluence·GitHub 검사를 반복하지 않음. 실제 사내 v0.1.2 등록·모델 선택·브라우저 표시·부분 실패는 미확인. 이전 v0.1.1 사용자 확인을 새 버전 성공으로 바꾸지 않음. [적용 범위](../docs/05-jira-read-tool.md#failure-followup-update), [통합 검토](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#pr-stack-review).
+기존 전체 UI/기능 suite·인증·DB 저장·재시작·20회 안정성·Confluence·GitHub 검사를 반복하지 않음. 실제 사내 v0.1.2 등록·모델 선택·브라우저 표시·부분 실패는 미확인. 이전 v0.1.1 사용자 확인을 새 버전 성공으로 바꾸지 않음. [적용 범위](../docs/legacy/05-jira-read-tool.md#failure-followup-update), [통합 검토](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#pr-stack-review).
 
 
 <a id="followup-actions"></a>
@@ -176,7 +176,7 @@ Linux / Python 3.12.13 / Pydantic 2.13.4 / Node 24.19.0의 합성 HTML·DOM stub
 
 ### 적용 경계
 
-현재 사내 저장 보고는 v0.1.2·이전 Jira 지침까지이며 v0.1.3·이번 지침은 Git 준비본이다. 사내 접속 복구 후 기존 Tool 코드·Jira 절을 한 번에 반영하고 [변경된 흐름](../docs/05-jira-read-tool.md#jira-followup-actions)만 확인한다. 키·DB·연동 설정·완료한 기본 화면/조회·20회 검사는 반복하지 않는다. 실제 입력 반영과 보내기 후 모델의 후속 조회는 **미실행**으로 남긴다.
+현재 사내 저장 보고는 v0.1.2·이전 Jira 지침까지이며 v0.1.3·이번 지침은 Git 준비본이다. 사내 접속 복구 후 기존 Tool 코드·Jira 절을 한 번에 반영하고 [변경된 흐름](../docs/legacy/05-jira-read-tool.md#jira-followup-actions)만 확인한다. 키·DB·연동 설정·완료한 기본 화면/조회·20회 검사는 반복하지 않는다. 실제 입력 반영과 보내기 후 모델의 후속 조회는 **미실행**으로 남긴다.
 
 
 <a id="mvp-usability"></a>
@@ -185,7 +185,7 @@ Linux / Python 3.12.13 / Pydantic 2.13.4 / Node 24.19.0의 합성 HTML·DOM stub
 
 ### 범위와 검토
 
-최신 main `f71c737be8b1037fda48a490bde581e14c390d6a`의 AGENTS·STATUS와 열린 PR 0개를 확인함. 사용자가 레퍼런스 활용을 승인하면서 유지보수·MVP를 우선하도록 요청함. 현재 실제 Rich UI가 있는 Jira 한 흐름만 선택하고, 이미 있는 반응형 카드·테마·집계·후속 질문은 유지함. 새 프레임워크·라이브러리·빌드·추가 서버·모델 호출은 도입하지 않음. 참고한 디자인 출처와 적용 방법은 [사용 가이드](../docs/05-jira-read-tool.md#jira-mvp-usability)에 함께 둠.
+최신 main `f71c737be8b1037fda48a490bde581e14c390d6a`의 AGENTS·STATUS와 열린 PR 0개를 확인함. 사용자가 레퍼런스 활용을 승인하면서 유지보수·MVP를 우선하도록 요청함. 현재 실제 Rich UI가 있는 Jira 한 흐름만 선택하고, 이미 있는 반응형 카드·테마·집계·후속 질문은 유지함. 새 프레임워크·라이브러리·빌드·추가 서버·모델 호출은 도입하지 않음. 참고한 디자인 출처와 적용 방법은 [사용 가이드](../docs/legacy/05-jira-read-tool.md#jira-mvp-usability)에 함께 둠.
 
 - Jira v0.1.4: 원문 링크와 질문 버튼의 스타일·이슈별 접근성 이름, 잘못된 링크 안내, 빈 필터 결과 안의 초기화·초점 복귀, 실패 프로젝트와 오류 설명의 연결을 보완함. 목록 실패의 빈 상태 색과 조회 시각·자동 갱신 안 됨 안내도 적용함.
 - 원문은 상세 영역 안의 기존 위치에 두고, 필터 초기화는 하나의 `resetFilters` 함수를 재사용함. 새로운 조회나 입력 초안 발송을 추가하지 않음. 소스상 최소 높이는 44px이며 실제 터치 영역 실측과 구분함.
@@ -215,7 +215,7 @@ PYTHONPATH=tests python -m unittest -v \
   test_jira_dashboard_ui.JiraDashboardDOMTests.test_zero_counts_and_failures_have_stable_distinct_comparison_rows
 ```
 
-사내 마지막 저장 보고는 v0.1.2·이전 Jira 지침임. 이번 v0.1.4는 앞선 v0.1.3 후속 질문 준비와 함께 한 번에 적용하며, 실제 확인은 [변경 조작](../docs/05-jira-read-tool.md#jira-mvp-usability)에 묶음. 이전 기록·실환경 판정은 유지하고 별도 검수 문서나 PR은 추가하지 않음.
+사내 마지막 저장 보고는 v0.1.2·이전 Jira 지침임. 이번 v0.1.4는 앞선 v0.1.3 후속 질문 준비와 함께 한 번에 적용하며, 실제 확인은 [변경 조작](../docs/legacy/05-jira-read-tool.md#jira-mvp-usability)에 묶음. 이전 기록·실환경 판정은 유지하고 별도 검수 문서나 PR은 추가하지 않음.
 
 
 <a id="rich-ui-removed"></a>

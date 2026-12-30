@@ -1,6 +1,6 @@
 # 등록 미리보기와 게시 업무의 값 전달
 
-2026-12-15. 기준 main `f2935d31eff2`, [48번 3판](../docs/mockups/ees-work/registration-pair-20261215/README.md), [50번 1판](../docs/mockups/ees-work/flow-20261215/README.md#제품-적용-기준), [제품 명세](../docs/specs/shared-tools.md#published-gsop-40), [합격 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability). 개발 환경에서 만든 합성 데이터만 사용했다.
+2026-12-15. 기준 main `f2935d31eff2`, [48번 3판](../docs/mockups/ees-work/registration-pair-20261215/README.md), [50번 1판](../docs/mockups/ees-work/flow-20261215/README.md#제품-적용-기준), [제품 명세](../docs/legacy/shared-tools.md#published-gsop-40), [합격 기준](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#workflow-usability). 개발 환경에서 만든 합성 데이터만 사용했다.
 
 ## 실제 제품 화면
 

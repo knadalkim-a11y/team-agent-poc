@@ -39,7 +39,7 @@
 - 저장 검사기의 공통 대상 선택 경로가 바뀌었으므로 해당 파일의 기존 사례까지 재검증함. Jira/Confluence 업무 Tool·화면·플랫폼 인증·재시작 시험은 변경 영향이 없어 반복하지 않음. 기존 Jira v0.1.1 사용자 확인은 유지함.
 - 실제 GHES 인증·토큰 scope/조직 정책·접근 가능한 저장소·PR 정확성·권한 격리·새 GitHub 필드의 DB 저장·WebUI 모델 호출·비개발자 사용성·사내 성능은 **미실행**임. PowerShell/uvx 전달 명령은 사외에서 실행하지 않음. 외부 GitHub.com 개발 연결을 내부 API 성공으로 간주하지 않음.
 - 정상 요청 예상은 연결 확인 1회, 목록 또는 상세 한 작업당 계정 확인 1회 + PR API 1회임. 실제 지연·호출 수는 미측정이며 자동 재시도·전체 페이지 수집·CI/리뷰 추가 조회는 하지 않음.
-- 다음은 [등록·새 필드 저장·대표 PR 확인](../docs/06-github-read-tool.md)임. 신규 필드 확인과 기존 플랫폼 전수 검증을 구분하며, 저장 확인 통과 후 기존 실제 PAT를 입력하도록 안내함.
+- 다음은 [등록·새 필드 저장·대표 PR 확인](../docs/legacy/06-github-read-tool.md)임. 신규 필드 확인과 기존 플랫폼 전수 검증을 구분하며, 저장 확인 통과 후 기존 실제 PAT를 입력하도록 안내함.
 
 <a id="storage-success-followup"></a>
 
@@ -93,7 +93,7 @@ test_github_tool.GitHubReadTests.test_case_insensitive_repository_and_single_def
 
 ### 미실행·후속
 
-- WebUI 수동 코드·GitHub Prompt 절 적용, 사내 모델의 직접 번호/“두 번째 PR”/“다음 목록” 선택, 실제 페이지 정확성·오류 안내 사용성은 미확인. 사내 적용은 [기존 항목 갱신 안내](../docs/06-github-read-tool.md#followup-update)의 변경 범위만 확인함. 전체 System Prompt 교체·온보딩 적용을 요구하지 않음.
+- WebUI 수동 코드·GitHub Prompt 절 적용, 사내 모델의 직접 번호/“두 번째 PR”/“다음 목록” 선택, 실제 페이지 정확성·오류 안내 사용성은 미확인. 사내 적용은 [기존 항목 갱신 안내](../docs/legacy/06-github-read-tool.md#followup-update)의 변경 범위만 확인함. 전체 System Prompt 교체·온보딩 적용을 요구하지 않음.
 - 인증·개인 필드·저장·전송·Jira/Confluence·화면·시작 스크립트는 변경하지 않음. 완료한 저장/재시작/인증·기본 조회·20회 안정성 검사는 반복하지 않음. 기존 성공·실패·미확인 판정은 [실환경 평가](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#github-live)에 보존함.
 - 별도 Jira 검토에서 목록 오류의 안전한 `listing.error.message`를 화면이 버리고 재조회만 안내하는 점, 부분 프로젝트 실패의 회복에 따라 다음 목록 범위가 바뀔 수 있는 점을 확인함. 이번 GitHub 흐름에는 섞지 않고 [다음 작업](../docs/STATUS.md)에 남김. Jira 코드·시험은 수정·실행하지 않음.
 
@@ -123,7 +123,7 @@ test_github_tool.GitHubReadTests.test_case_insensitive_repository_and_single_def
 | 독립 읽기 전용 검토 | 범위·페이지·병합/본문 미확인·복사 초안·안전한 링크·fallback·추가 호출/과설계 검토. 공통 Prompt의 본문 미조회 문구를 목록 카드로 한정하고 Node 미설치 시 DOM만 skip하도록 보완 |
 | Node 미설치 경로 | `shutil.which`를 None으로 모킹해 DOM 진입 시 SkipTest를 확인함. Python wrapper 검사는 Node 없이도 남음 |
 
-최종 전체 변경에서 `python scripts/check_docs.py`는 25개 파일·421개 링크·오류 0·검토 후보 0이며 `git diff --check`도 통과함. 실제 브라우저 배치는 미실행: 앞선 로컬 HTML 탐색의 URL 보안 정책 차단을 우회하거나 반복하지 않음. 사내 WebUI 등록·iframe/입력 반영·모델 자연어 선택·GHES·Windows 복구·실제 사용성은 미실행. 기존 저장/인증/안정성 시험을 반복하지 않고 [사내 변경 범위](../docs/06-github-read-tool.md#followup-update)에 남김.
+최종 전체 변경에서 `python scripts/check_docs.py`는 25개 파일·421개 링크·오류 0·검토 후보 0이며 `git diff --check`도 통과함. 실제 브라우저 배치는 미실행: 앞선 로컬 HTML 탐색의 URL 보안 정책 차단을 우회하거나 반복하지 않음. 사내 WebUI 등록·iframe/입력 반영·모델 자연어 선택·GHES·Windows 복구·실제 사용성은 미실행. 기존 저장/인증/안정성 시험을 반복하지 않고 [사내 변경 범위](../docs/legacy/06-github-read-tool.md#followup-update)에 남김.
 
 
 <a id="rich-ui-removed"></a>
@@ -135,6 +135,6 @@ test_github_tool.GitHubReadTests.test_case_insensitive_repository_and_single_def
 - UI만 확인하던 `tests/test_github_ui.py`를 삭제하고 기존 `test_github_tool.py`가 모든 공개 응답에서 JSON 문자열·PAT 비노출·표시 전용 필드 부재를 검사하도록 맞춤. 본문의 한글·HTML처럼 생긴 문자열은 원래 자료로 보존하되 반사된 PAT만 가려지는지 기존 본문 검사에서 대조함. 새 테스트 모듈·표시 옵션·라이브러리·서버·자동 수집을 추가하지 않음.
 - 사외 Linux / Python 3.12.13 / Pydantic 2.13.4에서 `python -m unittest discover -s tests -p 'test_github_tool.py' -v`: **34 PASS, 0.491초**. HTTP는 기존 합성 응답으로 대체하고 DNS·소켓 접속을 금지함. 성공/빈 결과/오류·직접 상세·페이지·원문 URL·본문 잘림·사용자별 토큰 격리/비노출을 확인함. FastAPI나 Node는 필요하지 않음.
 - 변경 전후 23개 비동기 반환부 외 정의의 AST가 동일함: 기존 `_run`·API 요청·권한/허용 저장소·리디렉션/TLS·개인 필드/저장 전제·Valves/UserValves를 그대로 유지함. 소스 컴파일과 HTML 응답 import 제거도 확인함.
-- [기존 항목 갱신 안내](../docs/06-github-read-tool.md#followup-update)는 같은 Tool ID의 코드 교체와 현재 Prompt 반영, 기존 설정/PAT/대화 보존, 새 채팅의 일반 답변·원문 확인으로 갱신함. 기존 대화에 저장된 과거 카드 기록은 삭제하지 않음. 실제 사내 제거본 등록·모델 응답·사용성은 미실행이며 사용자 보고 1~2줄로 확인함. 기존 저장/인증/재시작·장기 안정성 검사를 다시 요구하지 않음.
+- [기존 항목 갱신 안내](../docs/legacy/06-github-read-tool.md#followup-update)는 같은 Tool ID의 코드 교체와 현재 Prompt 반영, 기존 설정/PAT/대화 보존, 새 채팅의 일반 답변·원문 확인으로 갱신함. 기존 대화에 저장된 과거 카드 기록은 삭제하지 않음. 실제 사내 제거본 등록·모델 응답·사용성은 미실행이며 사용자 보고 1~2줄로 확인함. 기존 저장/인증/재시작·장기 안정성 검사를 다시 요구하지 않음.
 
 - Windows 시험 보완: 2차 CI에서 Jira의 새 asyncio.run 루프 생성이 테스트 socket.connect 가드에 막힌 실제 실패를 확인하고 같은 구조의 GitHub도 함께 수정함. setUp에서 asyncio.Runner/get_loop를 가드 전에 준비하고 cleanup을 등록함. 공개 함수는 준비한 Runner에서 실행하고, 동시 사용자 검사는 asyncio.gather로 같은 루프의 두 요청을 시작해 기존 to_thread/Barrier(2)와 PAT 격리 검증을 유지함. 생산 코드·DNS/socket 차단·API 전송 가로채기는 바꾸지 않음. Linux Python3.12.13의 기존 환경에서 34/34 재검사 PASS(0.301초), diff 검사 통과. 실제 사내 반영/Windows 성공을 로컬 결과로 대신하지 않음.

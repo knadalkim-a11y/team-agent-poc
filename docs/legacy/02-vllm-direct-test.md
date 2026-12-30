@@ -1,10 +1,12 @@
+> **이전 환경 보관 문서** · 현재 제품의 [설치와 운영](../../standalone/README.md#windows-workflow) 및 [개발 명령](../development-plan.md)은 별도 안내를 따르세요.
+
 # 02. Open WebUI → 사내 vLLM 직접 연결
 
 > 문서 역할: 사내 모델 직접 연결·기준선 시험 절차
 >
 > 선행 조건: Open WebUI 기동 Gate가 PASS여야 한다.
 
-최신 적용 상태는 [STATUS](STATUS.md), 시험 ID·판정·근거는 [평가표 B](../evals/scenarios.md)에서 관리합니다.
+최신 적용 상태는 [STATUS](../STATUS.md), 시험 ID·판정·근거는 [평가표 B](../../evals/scenarios.md)에서 관리합니다.
 
 ## 목적
 
@@ -174,7 +176,7 @@ Open WebUI v0.11.3의 내장 구현은 `search_chats`와 `view_chat` 조회에 �
 
 ## 4. 최소 테스트
 
-D01~D07의 시험 정의와 판정은 [평가표 B](../evals/scenarios.md)를 사용하며 이 문서에는 상태표를 중복 작성하지 않습니다. D06은 반복 안정성, D07은 재시작 시험입니다.
+D01~D07의 시험 정의와 판정은 [평가표 B](../../evals/scenarios.md)를 사용하며 이 문서에는 상태표를 중복 작성하지 않습니다. D06은 반복 안정성, D07은 재시작 시험입니다.
 
 2026-09-03 사용자 보고로 승인된 Chat 모델 2종의 기본 응답을 확인했습니다. 실제 모델 ID·URL·Key는 기록하지 않습니다.
 
@@ -221,4 +223,4 @@ uvx --python 3.11 open-webui@0.11.3 serve --host 127.0.0.1 --port 8080
 
 ## 통과 판정
 
-직접 경로 전체를 PASS로 판정하려면 단일 응답·스트리밍·대화 분리·재시작·20회 호출을 모두 확인하고, Hermes가 중지된 상태에서도 동작해야 합니다. 일부 기본 응답 성공만으로 팀 파일럿의 안정성·격리 검증이 끝났다고 보지 않습니다. 로컬 기능 준비는 [Native Assistant 절차](03-openwebui-native-agent.md)로 이어가되, 공개·배포 전에는 [평가표](../evals/scenarios.md)의 해당 Gate를 별도로 충족합니다.
+직접 경로 전체를 PASS로 판정하려면 단일 응답·스트리밍·대화 분리·재시작·20회 호출을 모두 확인하고, Hermes가 중지된 상태에서도 동작해야 합니다. 일부 기본 응답 성공만으로 팀 파일럿의 안정성·격리 검증이 끝났다고 보지 않습니다. 로컬 기능 준비는 [Native Assistant 절차](03-openwebui-native-agent.md)로 이어가되, 공개·배포 전에는 [평가표](../../evals/scenarios.md)의 해당 Gate를 별도로 충족합니다.

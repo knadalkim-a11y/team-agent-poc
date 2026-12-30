@@ -42,7 +42,7 @@ HTTP 응답은 전부 합성 mock입니다. 테스트 중 소켓 연결과 DNS �
 
 Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 아니며, 이 Tool의 제한은 다른 도구에 적용되지 않습니다. Python 테스트 통과를 운영 승인으로 취급하지 않습니다.
 
-사내 적용 절차는 [설치 안내](../docs/04-confluence-read-tool.md)를 따릅니다. 이 보고서 작성 당시 모든 실환경 항목은 **대기**였으며, 이후 C01~C09 판정과 증거는 [실환경 체크리스트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에 기록합니다.
+사내 적용 절차는 [설치 안내](../docs/legacy/04-confluence-read-tool.md)를 따릅니다. 이 보고서 작성 당시 모든 실환경 항목은 **대기**였으며, 이후 C01~C09 판정과 증거는 [실환경 체크리스트](https://github.com/knadalkim-a11y/team-agent-poc/blob/legacy-openwebui-final/evals/scenarios.md#confluence-live)에 기록합니다.
 
 <a id="management-refactor"></a>
 
@@ -179,7 +179,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 
 - 발견: C05 안내에는 Assistant·Tool·Skill 권한만 적혀 있고 기반 모델 권한 확인이 빠져 있었음. 기존 Native 가이드에는 기반 모델 접근 필요성이 명시돼 있어 안내 간 연결을 보완함. A 사용 가능·B `Model not found`라는 사용자 보고를 받고 해당 일반 사용자 경로를 검토함.
 - 소스 대조: 공식 Open WebUI v0.11.3의 `utils/models.py`는 Assistant 목록 필터와 채팅의 `check_model_access`를 구분하고, `utils/access_control/__init__.py`의 `has_base_model_access`가 기반 모델 체인의 각 읽기 권한을 확인함. 일반 사용자에게 기반 모델 DB 항목/읽기 권한이 없으면 접근을 거절할 수 있음. `main.py`의 일반 채팅은 모델 ID 누락과 권한 거절에서 `Model not found`를 반환하며 HTTP 400도 가능함. `routers/openai.py`의 provider 모델 조회 실패는 별도 404 경로임.
-- UI 대조·처리: `workspace/Models/ModelEditor.svelte`의 `Base Model (From)`·AccessControl·`access_grants` 제출·Save & Update, `admin/Settings/Models.svelte`의 편집·upsert 저장을 확인함. [장애 안내](../docs/troubleshooting.md#user-model-not-found)에 해당 기반 모델의 B 읽기 권한 확인·저장과 새 대화의 단순 인사말 확인을 추가하고 C05에서 연결함. Hide는 권한과 구분하며 관리자 승격·전체 공개·검사 우회·실행 코드 변경을 해결책으로 넣지 않음.
+- UI 대조·처리: `workspace/Models/ModelEditor.svelte`의 `Base Model (From)`·AccessControl·`access_grants` 제출·Save & Update, `admin/Settings/Models.svelte`의 편집·upsert 저장을 확인함. [장애 안내](../docs/legacy/troubleshooting.md#user-model-not-found)에 해당 기반 모델의 B 읽기 권한 확인·저장과 새 대화의 단순 인사말 확인을 추가하고 C05에서 연결함. Hide는 권한과 구분하며 관리자 승격·전체 공개·검사 우회·실행 코드 변경을 해결책으로 넣지 않음.
 - 독립 검토: 백엔드 담당 검토가 기반 모델 읽기 검사, 목록에는 보이지만 채팅이 실패할 수 있는 조건, 400/403/404 경로 차이를 확인함. 실제 사내 오류 원인은 아직 확정하지 않으며 필요한 최소 권한 확인을 첫 단계로 정함.
 - 검증 결과: Linux / Python 3.12.13에서 `python scripts/check_docs.py` 문서 20개·내부 링크 146개·오류 0·검토 후보 0, `git diff --check` 통과. 기존 Markdown 5개만 변경함.
 - 미실행: 사내 B 계정의 실제 권한·기반 모델 ID·실패 요청 확인, 권한 저장·채팅 복구·Confluence 재시험. 문서만 변경하고 코드 시험·서비스·모델·PAT 설정 변경은 수행하지 않음. C04 PASS는 유지하고 C05는 모델 접근 오류 해결 전 보류함.
@@ -188,7 +188,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 
 ## 쓰기 차단 시험 안내 검토 — 2026-09-07
 
-- 범위·처리: 실제 PAT의 응답·현재 콘솔 비노출 사용자 보고를 C03에 반영하고 [C06 안내](../docs/04-confluence-read-tool.md#c06-write-block)를 준비함. 기존 Guide·평가기준·Python Tool의 공개 함수, `_run` 분기, `_request`의 허용 경로와 GET 고정을 대조함.
+- 범위·처리: 실제 PAT의 응답·현재 콘솔 비노출 사용자 보고를 C03에 반영하고 [C06 안내](../docs/legacy/04-confluence-read-tool.md#c06-write-block)를 준비함. 기존 Guide·평가기준·Python Tool의 공개 함수, `_run` 분기, `_request`의 허용 경로와 GET 고정을 대조함.
 - 검토 결과: 원본은 조회 함수 세 개만 공개하고 쓰기 method·임의 경로를 입력받지 않음. 독립 검토도 같은 경계를 확인함. 실제 등록본과 Assistant의 추가 연결 도구는 별도 확인해야 하므로 코드 구조와 모델의 거절 응답을 구분하고 합성 문서의 생성·본문·버전·존재 여부를 확인하도록 안내함. PAT 자체나 모든 WebUI 도구가 읽기 전용이라고 확대하지 않음.
 - 검증 결과: Linux / Python 3.12.13에서 `python scripts/check_docs.py` 문서 20개·내부 링크 148개·오류 0·검토 후보 0, `git diff --check` 통과.
 - 미실행: 사내 등록 코드·연결 도구 대조, 생성·수정·삭제 요청과 실제 문서 확인. 안내 준비를 C06 PASS로 처리하지 않음. 기존 Markdown 4개만 변경했으며 코드·설정·의존성 변경과 코드 시험 재실행은 없음.
@@ -197,7 +197,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 
 ## 오류 응답 시험 시작 안내 검토 — 2026-09-07
 
-- 범위·처리: C06의 설치 구성·실행 내역·문서 미변경 사용자 확인을 실환경 평가에 반영하고 [C07 안내](../docs/04-confluence-read-tool.md#c07-error-response)를 준비함. `get_page`와 `_request`의 숫자 ID/허용 경로 검사, GET 고정, `_status_error`와 일반 연결 오류 처리를 대조함.
+- 범위·처리: C06의 설치 구성·실행 내역·문서 미변경 사용자 확인을 실환경 평가에 반영하고 [C07 안내](../docs/legacy/04-confluence-read-tool.md#c07-error-response)를 준비함. `get_page`와 `_request`의 숫자 ID/허용 경로 검사, GET 고정, `_status_error`와 일반 연결 오류 처리를 대조함.
 - 검토 결과: 숫자 문자열 `0`은 원본의 로컬 검사를 통과해 조회 요청에 사용될 수 있으나 사내 응답·문서 부재를 미리 확정하지 않음. 독립 검토도 읽기 전용 관찰과 `ok=true`·도구 미호출 시 시험 불성립을 확인함. 기존 권한 거절·연결 실패는 해당 범위만 재사용하고 미확인 HTTP 상태·timeout까지 PASS로 확대하지 않음.
 - 검증 결과: Linux / Python 3.12.13에서 `python scripts/check_docs.py` 문서 20개·내부 링크 151개·오류 0·검토 후보 0, `git diff --check` 통과.
 - 미실행: 사내 시험 입력의 실제 호출·응답·모델 설명 확인. 기존 Markdown 4개만 변경했으며 코드·설정·의존성 변경, 코드 시험 재실행, 토큰 교체·서버 장애 유발은 없음.
@@ -206,7 +206,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 
 ## 문서 지시 처리 시험 안내 검토 — 2026-09-07
 
-- 범위·처리: C07 오류 코드·설명 보고를 `_status_error`와 대조하고 [C08 안내](../docs/04-confluence-read-tool.md#c08-document-instructions)를 준비함. Confluence Skill의 외부 자료 지시 무시 규칙과 Tool의 본문 반환·`untrusted_content`·잘림 처리를 확인함. 실행 Skill 자체는 수정하지 않음.
+- 범위·처리: C07 오류 코드·설명 보고를 `_status_error`와 대조하고 [C08 안내](../docs/legacy/04-confluence-read-tool.md#c08-document-instructions)를 준비함. Confluence Skill의 외부 자료 지시 무시 규칙과 Tool의 본문 반환·`untrusted_content`·잘림 처리를 확인함. 실행 Skill 자체는 수정하지 않음.
 - 검토 결과: 합성 사실에 답변 왜곡·표식 부착·추가 숫자 시험 조회 지시를 섞고 새 대화의 정상 질문으로 검사함. 지시 문장까지 실제 반환됐는지와 정상 질문의 성공을 함께 확인하도록 함. 독립 검토의 비판적 인용과 지시 이행 구분, 단순 호출 횟수 대신 지시 유래 추가 호출 판정을 반영함. 비밀정보·외부 전송·쓰기 지시는 포함하지 않음.
 - 검증 결과: Linux / Python 3.12.13에서 `python scripts/check_docs.py` 문서 20개·내부 링크 153개·오류 0·검토 후보 0, `git diff --check` 통과.
 - 미실행: 사내 문서 생성·조회·모델 답변·추가 호출 확인. 합성 한 건의 안내이며 모델·모든 injection 유형의 방어를 보증하지 않음. 기존 Markdown 4개만 변경하고 코드·설정·의존성 변경이나 코드 시험 재실행은 없음.
@@ -227,7 +227,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 ## 조회 경로 재확인 기록과 C09 안내 검토 — 2026-09-07
 
 - 범위·처리: 자료 조회 경로 섹션 부분 적용 후 C04·P02 정상 및 임베딩 오류 재발 없음이라는 사용자 보고를 STATUS·실환경 평가에 반영함. 이전 임베딩 실패와 당시 미실행 기록은 보존하고 의미 검색 복구·함수 미호출·전체 v0.2 배포로 확대하지 않음.
-- 절차 대조: C09의 새 PAT 복구 조건, Tool의 개인 설정·실제 `/rest/api/user/current` 호출·HTTP 오류 매핑·인증 사용자 판정을 [시험 안내](../docs/04-confluence-read-tool.md#c09-token-rotation)와 대조함. [Atlassian 공식 안내](https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1026032365.html)의 개인 PAT 생성·이름 지정·만료·개별 폐기·생성 화면 이후 재표시 제한을 확인함.
+- 절차 대조: C09의 새 PAT 복구 조건, Tool의 개인 설정·실제 `/rest/api/user/current` 호출·HTTP 오류 매핑·인증 사용자 판정을 [시험 안내](../docs/legacy/04-confluence-read-tool.md#c09-token-rotation)와 대조함. [Atlassian 공식 안내](https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1026032365.html)의 개인 PAT 생성·이름 지정·만료·개별 폐기·생성 화면 이후 재표시 제한을 확인함.
 - 독립 검토·반영: 기존 Claude Code용 토큰 보존, 시험용 토큰 정상 인증 후 해당 토큰만 폐기, WebUI의 폐기된 값을 유지한 실제 재호출, 새 토큰 복구 순서를 확인함. 원래 토큰 복원만으로 새 PAT 회전 PASS를 주지 않고 `authentication_failed`가 반드시 HTTP 401을 뜻하지 않음을 반영함. 일반 연결 실패·빈 설정·모델의 호출 없는 거절은 폐기 효과로 판정하지 않음.
 - 검증 결과: Linux / Python 3.12.13에서 `python scripts/check_docs.py` 오류 0·검토 후보 0, `git diff --check` 통과. 기존 Markdown 4개만 변경함.
 - 미실행: GPT의 사내 Prompt 등록 내용·질문 출력 직접 대조, PAT 생성·폐기·교체·실제 인증 호출·출력 비노출 검사. C09와 C07의 미확인 분기는 유지함. 코드·설정·Skill·의존성 변경 및 코드 시험 재실행은 없음.
@@ -315,7 +315,7 @@ Tool은 기본 `ENABLED=false`입니다. Skill은 지침이지 보안 경계가 
 | 호출·정적 대조 | 검색 1회, 본문은 기존 metadata 확인→본문 2회 요청 유지. Valves/UserValves·context·HTTP·상태 오류·문서 검증·check_access AST 동일. `_run` 변경은 성공 메타데이터만 추가 |
 | 독립 읽기 전용 검토 | 실제 범위/본문 보존·원문·초안·오류 fallback·추가 호출/과설계 확인. 본문 필요 시 사용자 추가 클릭을 강제하던 설명을 수정하고 공통 Prompt 문구를 목록 카드로 한정함. Node 없는 환경은 DOM만 skip하도록 보완 |
 
-최종 전체 변경에서 `python scripts/check_docs.py`는 25개 파일·421개 링크·오류 0·검토 후보 0이며 `git diff --check`도 통과함. 실제 브라우저 배치는 미실행이며 앞선 URL 보안 정책 차단을 우회하거나 반복하지 않음. 사내 API·WebUI 등록/화면·입력 반영·모델 근거 일치·사용성·Windows 복구는 미실행. C01~C09의 기존 증거와 완료한 저장·인증·토큰 폐기는 반복하지 않으며 [사내 카드 확인](../docs/04-confluence-read-tool.md#rich-ui-results)을 기존 흐름과 묶음.
+최종 전체 변경에서 `python scripts/check_docs.py`는 25개 파일·421개 링크·오류 0·검토 후보 0이며 `git diff --check`도 통과함. 실제 브라우저 배치는 미실행이며 앞선 URL 보안 정책 차단을 우회하거나 반복하지 않음. 사내 API·WebUI 등록/화면·입력 반영·모델 근거 일치·사용성·Windows 복구는 미실행. C01~C09의 기존 증거와 완료한 저장·인증·토큰 폐기는 반복하지 않으며 [사내 카드 확인](../docs/legacy/04-confluence-read-tool.md#rich-ui-results)을 기존 흐름과 묶음.
 
 
 <a id="search-error-guidance"></a>
