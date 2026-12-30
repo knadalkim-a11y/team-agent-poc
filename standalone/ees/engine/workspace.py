@@ -250,7 +250,10 @@ class WorkspaceMixin:
         return False
 
     def _work_definition(self, db, actor, groups, workflow_id, manage=False, *, read=None):
-        row = db.execute("SELECT * FROM work_definitions WHERE id=?", (workflow_id,)).fetchone()
+        row = db.execute(
+            "SELECT * FROM work_definitions WHERE id=? AND id NOT IN (SELECT workflow_id FROM work_deleted_workflows)",
+            (workflow_id,),
+        ).fetchone()
         if not row:
             _fail("workflow_not_found", "접근할 수 있는 절차가 없습니다.")
         try:
@@ -275,7 +278,13 @@ class WorkspaceMixin:
         return row
 
     def _work_run(self, db, actor, groups, run_id, write=False, *, read=None):
-        row = db.execute("SELECT * FROM work_runs WHERE id=?", (run_id,)).fetchone()
+        # Even cancelled private probes can execute again. Old windows and
+        # workers must not resume a deleted draft. Real history is independent.
+        row = db.execute(
+            "SELECT * FROM work_runs WHERE id=? AND "
+            "(mode<>'try' OR workflow_id NOT IN (SELECT workflow_id FROM work_deleted_workflows))",
+            (run_id,),
+        ).fetchone()
         return self._work_check_run(db, actor, groups, row, write=write, read=read)
 
     def _work_check_run(self, db, actor, groups, row, write=False, *, read=None):
@@ -317,7 +326,12 @@ class WorkspaceMixin:
             if not isinstance(stored, str) or not supplied or not hmac.compare_digest(stored, supplied):
                 _run_not_found()
             if json.loads(row["snapshot"])["try"].get("published"):
-                if row["owner"] != _value(actor, "id"):
+                if (
+                    row["owner"] != _value(actor, "id")
+                    or db.execute(
+                        "SELECT 1 FROM work_deleted_workflows WHERE workflow_id=?", (row["workflow_id"],)
+                    ).fetchone()
+                ):
                     _run_not_found()
                 self._work_authorize_scope(db, actor, groups, row["system_id"], row["factory_id"], "participant")
             else:
@@ -1255,14 +1269,21 @@ class WorkspaceMixin:
                 )
                 selected_workflow = None
                 historical_run = bool(
-                    self.has_archived_definitions
-                    and run_id
+                    run_id
                     and workflow_id
-                    and db.execute(
-                        "SELECT 1 FROM work_guide_archive_definitions d JOIN work_runs r ON r.workflow_id=d.id "
-                        "WHERE d.id=? AND r.id=? AND r.mode<>'try'",
-                        (workflow_id, run_id),
-                    ).fetchone()
+                    and (
+                        db.execute(
+                            "SELECT 1 FROM work_deleted_workflows d JOIN work_runs r ON r.workflow_id=d.workflow_id "
+                            "WHERE d.workflow_id=? AND r.id=? AND r.mode<>'try'",
+                            (workflow_id, run_id),
+                        ).fetchone()
+                        or self.has_archived_definitions
+                        and db.execute(
+                            "SELECT 1 FROM work_guide_archive_definitions d JOIN work_runs r ON r.workflow_id=d.id "
+                            "WHERE d.id=? AND r.id=? AND r.mode<>'try'",
+                            (workflow_id, run_id),
+                        ).fetchone()
+                    )
                 )
                 if workflow_id and not historical_run:
                     row = self._work_definition(db, actor, groups, workflow_id, read=read)
@@ -1435,7 +1456,16 @@ class WorkspaceMixin:
             )
             if response.get("run"):
                 response["run"] = views.run(self, db, actor, groups, run, evidence_access)
-        if response.get("workflow_id"):
+        if body.get("action") == "delete_workflow":
+            # Only replay the deletion receipt, never the old definition.
+            removed = db.execute(
+                "SELECT d.system_id FROM work_definitions d JOIN work_deleted_workflows x ON x.workflow_id=d.id WHERE d.id=?",
+                (response["workflow_id"],),
+            ).fetchone()
+            if not removed:
+                _fail("workflow_not_found", "접근할 수 있는 절차가 없습니다.")
+            self._work_authorize_scope(db, actor, groups, removed["system_id"], "", "manager")
+        elif response.get("workflow_id"):
             self._work_definition(
                 db,
                 actor,
@@ -1701,6 +1731,7 @@ class WorkspaceMixin:
             "validate_workflow",
             "publish_workflow",
             "unpublish_workflow",
+            "delete_workflow",
             "save_settings",
         ):
             return workflow_commands.update(

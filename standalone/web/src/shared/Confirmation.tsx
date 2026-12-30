@@ -46,15 +46,17 @@ function Question({ request, finish }: { request: Open; finish: (yes: boolean) =
         <p id={description}>{request.detail}</p>
         <footer>
           <button type="button" className="btn" onClick={() => finish(false)}>
-            취소
+            {request.accept ? '취소' : '닫기'}
           </button>
-          <button
-            type="button"
-            className={'btn primary' + (request.destructive ? ' destructive' : '')}
-            onClick={() => finish(true)}
-          >
-            {request.accept}
-          </button>
+          {request.accept && (
+            <button
+              type="button"
+              className={'btn primary' + (request.destructive ? ' destructive' : '')}
+              onClick={() => finish(true)}
+            >
+              {request.accept}
+            </button>
+          )}
         </footer>
       </div>
     </dialog>

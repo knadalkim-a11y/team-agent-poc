@@ -214,13 +214,13 @@ class _Graph:
 
     def publications(self, systems):
         rows = self.db.execute(
-            "SELECT d.id,d.system_id,v.version,v.published_at,v.definition FROM work_definitions d "
+            "SELECT d.id,d.system_id,d.revision,v.version,v.published_at,v.definition FROM work_definitions d "
             "JOIN work_versions v ON d.id=v.workflow_id AND d.published_version=v.version "
             "ORDER BY v.published_at DESC,d.id"
         )
         return [
             {
-                **_pick(row, "id", "system_id", "version", "published_at"),
+                **_pick(row, "id", "system_id", "revision", "version", "published_at"),
                 **self.procedure(json.loads(row["definition"])),
             }
             for row in rows

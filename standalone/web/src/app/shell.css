@@ -620,6 +620,7 @@ body {
 }
 .confirmation p {
   margin: 11px 0 25px;
+  overflow-wrap: anywhere;
   line-height: 1.75;
   font-size: 14px;
   color: var(--text);

@@ -1,17 +1,18 @@
 # MVP 검증 시나리오
 
-버전별로 재검증한 결과만 기록. 키·사내 URL·업무 자료 제외. [배포](../docs/STATUS.md)
+재검증 결과만 기록. 키·사내 URL·업무 자료 제외. [배포](../docs/STATUS.md)
 
 합성 자료 통과
 
+- [절차 삭제](standalone-procedure-delete-20261230.md)
 - [S111-01~05 API 결과](standalone-exchange111-20261230.md)
 - [초안 실행](standalone-direct-execution-20261230.md)
 - [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
 - <a id="standalone-http109"></a>[S109-01~22 HTTP·OpenAPI 등록·수정·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
-- <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI·시험값·인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
-- <a id="standalone-105"></a>[S105-01~07 절차·HTTP·분기와 합류·확인·회차](standalone-105-20261229.md) · 2026-12-29
-- <a id="standalone-100"></a>[S100-01~07 자유 배치·GSOP·중첩 분기·파일·보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
-- <a id="standalone-96"></a>[S96-01~10 공통 그래프·검증 기준·시뮬레이션·보존](standalone-96-20261226.md#checks)
+- <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 등록·인증](standalone-openapi-20261229.md) · 2026-12-29
+- <a id="standalone-105"></a>[S105-01~07 절차·HTTP·분기·확인](standalone-105-20261229.md) · 2026-12-29
+- <a id="standalone-100"></a>[S100-01~07 GSOP·자유 배치·분기·보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전
+- <a id="standalone-96"></a>[S96-01~10 그래프·기준·시뮬레이션](standalone-96-20261226.md#checks)
 - <a id="standalone-91"></a>[S91-01~09 수행·입출력·도구](standalone-91-20261224.md#checks)
 - <a id="standalone-86"></a>[S86-01~09 실행·편집·인계·보존](standalone-86-20261223.md#checks)
 - <a id="standalone-81"></a>[S81-01~12 통합 화면·빌더](standalone-81-20261222.md#checks)

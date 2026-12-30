@@ -928,6 +928,7 @@ class ApiCatalog:
         # is stored as cancelled for compatibility but can still execute.
         definitions = db.execute("""
             SELECT 'draft', id, draft FROM work_definitions
+              WHERE id NOT IN (SELECT workflow_id FROM work_deleted_workflows)
             UNION ALL
             SELECT 'published', d.id, v.definition FROM work_definitions d JOIN work_versions v
               ON v.workflow_id=d.id AND v.version=d.published_version
@@ -942,7 +943,8 @@ class ApiCatalog:
             UNION ALL
             SELECT CASE WHEN mode='try' THEN 'trial' ELSE 'run' END, NULL,
                    json_extract(snapshot,'$.definition') FROM work_runs
-              WHERE mode='try' OR status NOT IN ('completed','cancelled')
+              WHERE (mode='try' AND workflow_id NOT IN (SELECT workflow_id FROM work_deleted_workflows))
+                 OR status NOT IN ('completed','cancelled')
         """)
 
         def label(name):

@@ -14,7 +14,9 @@
 
 ## 다음 하나
 
-**[111번 API 결과](../standalone/README.md#exchange-111)를 기존 사내 서버에서 확인한다.** 허용된 조회 한 건으로 도구 등록·편집에서 받은 응답과 수행에 저장된 값을 대조한다. 전달된 값을 눌러 다음 API의 입력과 담당자 확인까지 따라간다. [합성 자료 검증](../evals/standalone-exchange111-20261230.md)과 사내 적용은 구분한다.
+**[업무 절차 삭제](../standalone/README.md#procedure-delete)는 검증용으로 새로 만든 절차에서만 확인한다.** 실행을 마치고 삭제한 뒤 기존 기록의 입출력과 연결한 API 도구가 남는지 확인한다.
+
+[111번 API 결과](../standalone/README.md#exchange-111)도 기존 사내 서버에서 확인한다. 허용된 조회 한 건으로 도구 등록·편집에서 받은 응답과 수행에 저장된 값을 대조한다. 전달된 값을 눌러 다음 API의 입력과 담당자 확인까지 따라간다. [합성 자료 검증](../evals/standalone-exchange111-20261230.md)과 사내 적용은 구분한다.
 
 [초안 실행과 게시본 수행](../standalone/README.md#draft-execution)의 기록 범위도 확인한다. 게시된 판에서 수행한 건만 팀 기록에 남는지 확인한다. [격리 환경 검증](../evals/standalone-direct-execution-20261230.md)과 사내 적용은 구분한다. 실제 주소, 토큰, 요청·응답 원문, 사내 업무 자료를 공유하지 않는다.
 
@@ -102,11 +104,11 @@
 - **실제 연결:** 사내 Confluence 연결과 응답, 실제 사내 업무 API(EMS/APC/FDC), 시스템 토큰으로 도구·API 작업이 성공하는지, 실제 모델 답변 품질. [Confluence](specs/shared-tools.md#confluence-starter) · [공용 계정](../evals/figma-product-parity-20261111.md#shared-account-20261120)
 - **실제 팀원:** 관리자가 아닌 팀원이 진행 건을 끝까지 마치는지, 여러 PC·시간 간격 사용. 사용성 검증 완료로 적지 않는다.
 - 사내 WebUI에 남은 폐기 데모 자산을 지웠는지([절차](03-openwebui-native-agent.md#자산-정리-미리보기와-데이터-복구)), 일반 사용자의 공개 공유 권한([기록](mockups/ees-work/TASK.md#workspace-product-step2-20261117)), 공개 전 판정 대기 정책·시험([검증 시점](../evals/scenarios.md#validation-timing)), 사내 모델 GLM 5.3 비교([기준](../versions.md#사내-모델-운용-기준)).
-- 26판에서 남긴 계약, C44의 영속 카드·되돌리기, 절차 삭제·이동의 참조 보존이 지금도 필요한지 미확인이다. [지난 기록](../evals/status-history-20261211.md)
+- 26판에서 남긴 계약, C44의 영속 카드·되돌리기, 절차 이동의 참조 보존이 지금도 필요한지 미확인이다. [지난 기록](../evals/status-history-20261211.md)
 
 ## 최근 점검
 
-2026-12-30 [도구 목록과 OpenAPI 편집기 통합](../evals/standalone-http109-20261229.md#http-layout-243), [OpenAPI 바디 항목과 응답 대기 시간](../evals/standalone-http109-20261229.md#openapi-body), [서비스·개인 헤더 동시 전송과 여러 파일의 업무 수행](../evals/standalone-http109-20261229.md#request-formats)을 가상 서비스로 확인했다. 구형 Native 통합의 로컬 재기동 제한, 스크롤과 도우미 단추는 미확인이다. 직전 [107번 명세 등록](../evals/standalone-openapi-20261229.md#credentials)과 [105번 신규 작성](../evals/standalone-105-20261229.md)도 사내 확인이 남아 있다.
+2026-12-30 [절차 삭제와 실행 기록·도구 보존](../evals/standalone-procedure-delete-20261230.md)을 격리 환경에서 확인했다. [도구 목록과 OpenAPI 편집기 통합](../evals/standalone-http109-20261229.md#http-layout-243), [OpenAPI 바디 항목과 응답 대기 시간](../evals/standalone-http109-20261229.md#openapi-body), [서비스·개인 헤더 동시 전송과 여러 파일의 업무 수행](../evals/standalone-http109-20261229.md#request-formats)을 가상 서비스로 확인했다. 구형 Native 통합의 로컬 재기동 제한, 스크롤과 도우미 단추는 미확인이다. 직전 [107번 명세 등록](../evals/standalone-openapi-20261229.md#credentials)과 [105번 신규 작성](../evals/standalone-105-20261229.md)도 사내 확인이 남아 있다.
 
 ## 목표별 구현 현황
 

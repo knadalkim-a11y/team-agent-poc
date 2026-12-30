@@ -237,14 +237,55 @@ def create_or_copy(service, db, actor, groups, body, now):
     }
 
 
+def _delete(service, db, body, row, actor_id, now):
+    # Check the exact publication (including an explicitly unpublished draft)
+    # and its revision in the same write transaction as starts and saves.
+    version = body.get("version")
+    if (
+        "version" not in body
+        or (version is not None and type(version) is not int)
+        or version != row["published_version"]
+    ):
+        _fail("publication_changed", "게시 상태가 바뀌었습니다. 절차를 다시 확인해 주세요.")
+    key = row["id"]
+    if db.execute(
+        "SELECT 1 FROM work_runs WHERE workflow_id=? AND mode<>'try' AND status NOT IN ('completed','cancelled') LIMIT 1",
+        (key,),
+    ).fetchone() or any(
+        service._work_try_busy(db, trial["id"])
+        for trial in db.execute("SELECT id FROM work_runs WHERE workflow_id=? AND mode='try'", (key,))
+    ):
+        _fail("workflow_running_conflict", "진행 중인 절차입니다. 실행을 마치거나 중단한 뒤 삭제하세요.")
+    if db.execute(
+        "SELECT 1 FROM work_schedules WHERE workflow_id=? AND enabled=1 "
+        "UNION ALL SELECT 1 FROM work_schedule_slots WHERE workflow_id=? AND status IN ('queued','running','waiting') LIMIT 1",
+        (key, key),
+    ).fetchone():
+        _fail(
+            "workflow_schedule_conflict",
+            "예약된 실행이 있습니다. 예약을 해제하고 대기 중인 실행을 마친 뒤 삭제하세요.",
+        )
+    db.execute(
+        "INSERT INTO work_deleted_workflows(workflow_id,deleted_at,deleted_by) VALUES(?,?,?)",
+        (key, now, actor_id),
+    )
+    db.execute(
+        "UPDATE work_definitions SET published_version=NULL,revision=revision+1,validation=NULL,updated_at=? WHERE id=?",
+        (now, key),
+    )
+    return {"workflow_id": key, "revision": row["revision"] + 1}
+
+
 def update(service, db, actor, groups, body, now, publication_errors, publication_resources):
     action = body["action"]
     actor_id = _value(actor, "id")
     row = service._work_definition(db, actor, groups, body.get("workflow_id"), action != "save_settings")
-    definition = json.loads(row["draft"])
     if action == "save_settings":
-        return _save_settings(service, db, actor, groups, body, row, definition, now)
+        return _save_settings(service, db, actor, groups, body, row, json.loads(row["draft"]), now)
     _revision(body, row["revision"])
+    if action == "delete_workflow":
+        return _delete(service, db, body, row, actor_id, now)
+    definition = json.loads(row["draft"])
     if action == "save_draft":
         definition = body.get("definition")
         errors, _ = definition_check(definition, False)

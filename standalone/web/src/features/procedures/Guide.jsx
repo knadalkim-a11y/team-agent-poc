@@ -2,6 +2,7 @@ import { reviewSources, apiRef } from '../../domain/reviewRefs.js'
 import { graph as project100 } from '../../domain/graph/editor.js'
 import { useGuidePath100, PathSwitch100, GuideExit100 } from '../canvas100/Outline100.jsx'
 import { Comparison, firstPair } from './Compare.jsx'
+import { DeleteProcedure, DeletionNotice, useProcedureDeletion } from './DeleteProcedure.jsx'
 import { Columns2 } from 'lucide-react'
 import { prepareStudio } from './StudioEntry.jsx'
 import { loadPublication } from '../execution/session.js'
@@ -1350,7 +1351,8 @@ export default function Guide() {
     data.workflows[0]
   // Keep the open page in place when another person starts a different procedure.
   const [firstId] = useState(() => data.byId.get(initial.workflow)?.id || first?.id)
-  const proc = route.id ? data.byId.get(route.id) : data.byId.get(firstId) || first
+  const removed = route.removed && !route.id
+  const proc = route.id ? data.byId.get(route.id) : removed ? null : data.byId.get(firstId) || first
   const stale = route.id && (!proc || (route.version != null && proc.version !== route.version))
   const reader = !!route.reader
   const currentActivity = activity.get(proc?.id)
@@ -1382,12 +1384,32 @@ export default function Guide() {
   const active = runs?.length === 1 ? runs[0] : null
   const title = available ? proc.name : showRuns ? runs[0].name : listOnly ? '절차 목록' : '업무 절차'
 
+  const removal = useProcedureDeletion({
+    onRemoved() {
+      reopen(null)
+      dropReturn(null)
+      discardRestore(null)
+      openSheet('')
+      toggle(false)
+      if (slim) revealTemporarily(true)
+      patch({
+        id: undefined,
+        version: undefined,
+        job: undefined,
+        reader: undefined,
+        detail: undefined,
+        compare: undefined,
+        resume84: undefined,
+        removed: true,
+      })
+    },
+  })
   function pickProc(p) {
     reopen(null)
     if (slim) revealTemporarily(false)
     dropReturn(null)
     discardRestore(null)
-    const next = { space: 'guide', id: p.id, version: p.version }
+    const next = { space: 'guide', id: p.id, version: p.version, removed: undefined }
     if (listOnly) go(next)
     else patch({ ...next, job: '', reader: undefined, detail: undefined, list: undefined })
     openSheet('')
@@ -1552,7 +1574,7 @@ export default function Guide() {
         }
       >
         {(available || showRuns) && (
-          <div className="procedureActions">
+          <div className="procedureActions" inert={removal.state.pending}>
             {candidate97 && (
               <button
                 type="button"
@@ -1596,6 +1618,9 @@ export default function Guide() {
               </button>
             )}
             <span className="grow" />
+            {manage && (
+              <DeleteProcedure item={proc} removal={removal} busy={showRuns || activityInProgress} />
+            )}
             {manage && (
               <button
                 className="btn editProcedure"
@@ -1651,12 +1676,30 @@ export default function Guide() {
           {!data.workflows.length && <Empty title="게시된 절차가 없습니다" />}
         </div>
       ) : (
-        <div className={'guideBody' + (listOnly ? ' listOnly' : '')}>
+        <div className={'guideBody' + (listOnly ? ' listOnly' : '')} inert={removal.state.pending}>
           {showIndex && index}
           {!listOnly && (
             <div className="procedurePane">
               {showRuns && <Progress runs={runs} proc={available ? proc : null} pick={pick} />}
-              {!available ? (
+              {removed ? (
+                <Empty
+                  title="절차를 목록에서 삭제했습니다"
+                  action={
+                    !showIndex && (
+                      <button
+                        className="btn"
+                        onClick={() => (slim ? revealTemporarily(true) : toggle(false))}
+                      >
+                        절차 목록 펼치기
+                      </button>
+                    )
+                  }
+                >
+                  {data.workflows.length
+                    ? '새로 선택할 절차는 왼쪽 목록에서 확인할 수 있어요.'
+                    : '게시된 업무 절차가 없습니다.'}
+                </Empty>
+              ) : !available ? (
                 <Empty
                   title={
                     stale ? '선택한 판은 현재 게시되어 있지 않습니다' : '게시된 업무 절차가 없습니다'
@@ -1701,6 +1744,7 @@ export default function Guide() {
           )}
         </div>
       )}
+      <DeletionNotice removal={removal} />
       {sheet === 'index' && compact && (
         <Modal title="업무 절차 찾기" close={() => openSheet('')} className="procedureDrawer">
           {index}
