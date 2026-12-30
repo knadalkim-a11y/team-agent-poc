@@ -208,13 +208,19 @@ async def validate_body(request: Request):
             # Starlette caches the parsed body. Reject out-of-range numbers and invalid Unicode
             # before dispatch (including external actions with a result to persist).
             body = await request.json()
-            if request.url.path == "/api/files" and isinstance(body, dict) and "content" in body:
+            if (
+                request.url.path in ("/api/files", "/api/file-probe")
+                and isinstance(body, dict)
+                and "content" in body
+            ):
                 # Avoid serializing another 40 MiB just to check UTF-8. _decode
-                # checks the exact Base64 payload and per-format byte limit.
+                # checks the exact Base64 payload and per-file byte limit.
                 if not isinstance(body["content"], str) or not body["content"].isascii():
                     raise ValueError
                 body = {k: v for k, v in body.items() if k != "content"}
-            json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
+            metadata = json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
+            if request.url.path == "/api/file-probe" and len(metadata) > MAX_BODY:
+                raise AccountError("request_size", "시험 요청 설정의 크기를 줄여 주세요.", 413)
         except (ValueError, OverflowError, RecursionError):
             raise AccountError("invalid_json", "JSON 값과 문자 인코딩을 확인해 주세요.", 422) from None
 
@@ -262,6 +268,8 @@ def create_app(
                     return _error("json_required", "JSON 요청이 필요합니다.", 415)
                 size = request.headers.get("content-length", "")
                 limit = attachments.UPLOAD_BODY if path == "/api/files" else MAX_BODY
+                if path == "/api/file-probe":
+                    limit += attachments.UPLOAD_BODY
                 if not size.isdecimal() or len(size) > 8 or int(size) > limit:
                     return _error("request_size", "요청 크기를 확인해 주세요.", 413)
             public = (request.method, path) in {
@@ -512,6 +520,14 @@ def create_app(
     @app.post("/api/files")
     async def run_files(body: dict, user=Depends(current)):
         return await attachments.exchange(work, user, body)
+
+    @app.post("/api/file-probe")
+    async def file_probe(request: Request, body: dict, user=Depends(current)):
+        # The file is transient. Keep it out of run attachments and command payloads.
+        try:
+            return result(await work.operations.probe_file(user, body, may_grant=local_enrollment(request)))
+        except (TypeError, KeyError, ValueError, OverflowError, RecursionError):
+            return _error("invalid_command", "파일과 시험 요청 설정을 확인하세요.", 400)
 
     @app.post("/api/trial")
     async def trial(body: dict, user=Depends(current)):

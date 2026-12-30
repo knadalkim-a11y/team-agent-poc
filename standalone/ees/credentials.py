@@ -103,6 +103,7 @@ class Route(dict):
     def __init__(self, vault, sid, spec):
         self.vault = vault
         self.sid = sid
+        self.file_read = spec.get("file_read") is True
         self.method, self.path, self.scope, self.read = (spec[k] for k in ("method", "path", "scope", "read"))
         if (
             self.scope not in ("personal", "service", "none")
@@ -164,6 +165,7 @@ class Route(dict):
             path=self.path,
             method=self.method,
             read=self.read,
+            file_read=self.file_read,
             kind=self.scope,
             can_edit=self.scope == "personal" or (self.scope == "service" and actor["role"] == "admin"),
             ready=bool(info) or self.scope == "none",
@@ -316,6 +318,30 @@ class Vault:
             raise WorkflowError(
                 "api_grant_failed", "호출 허용을 저장할 수 없습니다. 저장소를 확인하세요."
             ) from None
+
+    def enable_files(self, actor, tested):
+        """Extend only the exact read route an administrator just tested. Never recreate a revoked grant."""
+        uid = actor["id"]
+        if tested.method != "POST" or not tested.read or uid not in tested["actor_ids"]:
+            denied()
+        data = self.grants.parent
+        try:
+            with ExitStack() as rollback:
+                with transaction(data / ACCOUNTS, write=True, work=data / WORK) as db:
+                    _check_admin(db, uid)
+                    file = self.grants / (tested.sid + ".json")
+                    current = self.routes().get(tested.sid)
+                    if not current or current != tested or current.scope != tested.scope or not current.read:
+                        raise WorkflowError("api_service_changed", "요청 권한이 변경되었습니다. 다시 확인하세요.")
+                    if current.file_read:
+                        return
+                    spec = json.loads(file.read_text(encoding="utf-8"))
+                    _audit(db, uid, "grant_file_read", tested.sid)
+                    route_grants.write_entry(file, dict(spec, file_read=True))
+                    rollback.callback(route_grants.write_entry, file, spec)
+                rollback.pop_all()
+        except (OSError, ValueError):
+            raise WorkflowError("api_grant_failed", "파일 전송 허용을 저장하지 못했습니다.") from None
 
     def enroll(self, actor, body):
         if "grant" in body:

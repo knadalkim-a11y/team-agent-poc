@@ -390,19 +390,23 @@ def analysis(op):
     return op.get("method") == "POST" and file_field(op) is not None
 
 
-def multipart(op, arguments, files):
-    """Names are validated at registration and file upload. Never forward a path."""
+def multipart(op, arguments, files, *, json_body=None):
+    """Use the rendered JSON once or the legacy scalar form fields, never both."""
     from .api_http import _wire
 
     boundary = "ees-" + secrets.token_hex(24)
     data = bytearray()
     for field in op["inputs"]:
-        if field["name"] not in arguments:
+        if field["in"] != "file" and (
+            "request_settings" in op or field["in"] != "body" or field["name"] not in arguments
+        ):
             continue
         name = field["wire_name"]
         prefix = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
         if field["in"] == "file":
             for filename, raw in files:
+                if not NAME.fullmatch(filename) or not 0 < len(raw) <= workbooks.MAX_UPLOAD:
+                    _fail("file_invalid", "파일 크기와 이름을 확인하세요.")
                 data.extend(
                     f'{prefix}; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode()
                 )
@@ -412,5 +416,12 @@ def multipart(op, arguments, files):
             data.extend(f"{prefix}\r\n\r\n".encode())
             data.extend(_wire(arguments[field["name"]]).encode())
             data.extend(b"\r\n")
+    if json_body is not None:
+        name = op["request_settings"]["json_part"]
+        data.extend(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\nContent-Type: application/json\r\n\r\n'.encode()
+        )
+        data.extend(json_body)
+        data.extend(b"\r\n")
     data.extend(f"--{boundary}--\r\n".encode())
     return f"multipart/form-data; boundary={boundary}", bytes(data)

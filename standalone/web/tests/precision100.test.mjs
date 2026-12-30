@@ -16,7 +16,7 @@ import { outline } from '../src/domain/graph/actions.js'
 import { project } from '../src/domain/graph/routing.js'
 import { init100, compile100, stageGroups100, next100 } from '../src/domain/graph/free100.js'
 import { freshLink } from '../src/domain/graph/connectionPlan.js'
-import { fileRequest, prepare } from '../src/features/tools/registration.js'
+import { prepare } from '../src/features/tools/registration.js'
 import { makeKey, validateLink, newLink, join } from '../src/domain/connections/plan.js'
 import { choices98 } from '../src/domain/graph/data98.js'
 import { openPlan, validateScope } from '../src/domain/execution/scope.js'
@@ -428,9 +428,10 @@ test('A saved HTTP receipt only primes the same, direct, in-memory lookup', () =
   assert.equal(get({ seed: { ...seed, args: { ...seed.args, optional: 1 } } }), null)
 })
 
-test('New file tools take one original without preset inputs or mandatory response mapping', () => {
+test('Existing relative file tools take one original without preset inputs or mandatory response mapping', () => {
   const contract = {
-    ...fileRequest(),
+    method: 'POST',
+    inputs: [{ name: 'file', label: '첨부 파일', in: 'file', type: 'array', required: true }],
     name: '문서 접수 확인',
     service_id: 'custom',
     purpose: '',

@@ -2,7 +2,9 @@ import { blockText106, blocked108, invalid109, safeHeader109 } from './safe109.j
 import { parse101, safe101 } from './http101.js'
 import { pretty109, parsePayload109, restore109, bind109, matrix109 } from './payload109.js'
 import { detectResponse, selectResponseFields } from './discovery.js'
-import { metadataOnly, previewOnly } from '../../domain/connections/methods.js'
+import { newId } from '../../domain/graph/actions.js'
+import { encodeFile, openOriginals, sizeLabel } from '../../shared/files.js'
+import { metadataOnly, previewOnly, hasFileInput } from '../../domain/connections/methods.js'
 
 export { blocked108, blockText106 } from './safe109.js'
 const labels = {
@@ -76,12 +78,20 @@ export function initial109(current, method = 'GET') {
     headers: settings?.extra || [],
     timeout: settings?.timeout || 75,
     read: !!current?.read_only_post,
+    fileKey: current?.inputs.find((p) => p.in === 'file')?.wire_name || 'file',
+    jsonKey: settings?.json_part || 'payload',
   }
 }
 
 export const matchRoute = (routes, info) =>
   info && routes.find((r) => r.origin === info.origin && r.path === info.path && r.method === info.method)
-export function prepare109(draft, current, route, legacy) {
+function partName(value) {
+  const name = value.trim()
+  if (!/^[A-Za-z_][A-Za-z0-9_-]{0,79}$/.test(name) || !safe101(name) || /^x-user-proof$/i.test(name))
+    throw invalid109('전송 이름은 영문이나 _로 시작하고 영문, 숫자, _, -로 80자까지 입력하세요.', 'parts')
+  return name
+}
+export function prepare109(draft, current, route, legacy, file) {
   const info = read108(draft)
   if (!route && !legacy)
     throw invalid109('먼저 이 주소와 요청 방식의 호출을 허용하거나 허용된 서비스를 선택하세요.', 'auth')
@@ -91,11 +101,31 @@ export function prepare109(draft, current, route, legacy) {
     values = {},
     fixed = new URLSearchParams(),
     query = new URLSearchParams()
+  if (hasFileInput(current) && !file) throw invalid109('시험에 사용할 파일을 다시 첨부하세요.', 'file')
+  if (file) {
+    if (method !== 'POST' || !/^\/[A-Za-z0-9_.~/-]*$/.test(path) || path.includes('//'))
+      throw invalid109('파일은 고정 경로의 POST 주소로만 보낼 수 있어요.')
+    if (route && (!route.read || !matchRoute([route], info)))
+      throw invalid109('파일은 이 주소의 조회 전용 POST 연결로만 보낼 수 있어요.', 'auth')
+    inputs.push({
+      in: 'file',
+      type: 'array',
+      name: 'attachment109',
+      wire_name: partName(draft.fileKey),
+      label: '첨부 파일',
+      required: true,
+    })
+  }
   let actual = path
   for (const f of entries) {
     if (blocked108(f.value)) throw invalid109(blockText106, 'field-' + f.key)
     if (!f.value.trim() && f.variable) throw invalid109(f.label + ' 값을 입력하세요.', 'field-' + f.key)
     if (f.variable) {
+      if (file && f.key === 'attachment109')
+        throw invalid109(
+          'attachment109는 파일에 사용하는 이름입니다. 조회 조건 이름을 바꿔 주세요.',
+          'query',
+        )
       inputs.push({
         name: f.key,
         wire_name: f.key,
@@ -145,7 +175,14 @@ export function prepare109(draft, current, route, legacy) {
     headers[field] = value
     ;(settings.extra ??= []).push({ key: field, value })
   }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (file) {
+    headers['Content-Type'] = 'multipart/form-data'
+    if (body !== undefined) {
+      settings.json_part = partName(draft.jsonKey)
+      if (settings.json_part.toLowerCase() === inputs[0].wire_name.toLowerCase())
+        throw invalid109('파일과 JSON의 전송 이름을 다르게 지정하세요.', 'parts')
+    }
+  } else if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (auth) {
     headers[hdr] = ({ bearer: 'Bearer ', basic: 'Basic ' }[route.scheme] || '') + '••••••••'
     if (route.proof) headers['X-User-Proof'] = '••••••••'
@@ -166,7 +203,7 @@ export function prepare109(draft, current, route, legacy) {
     request_settings: settings,
     state: current?.state || 'active',
     group_ids: current?.group_ids || [],
-    read_only_post: method === 'POST' && (route ? route.read : draft.read),
+    read_only_post: !file && method === 'POST' && (route ? route.read : draft.read),
     auth_requirements: auth
       ? [[{ header: hdr, scheme: ['bearer', 'basic'].includes(route.scheme) ? route.scheme : 'apiKey' }]]
       : [],
@@ -176,6 +213,7 @@ export function prepare109(draft, current, route, legacy) {
     values,
     headers,
     body,
+    ...(file ? { file: { name: file.name, size: file.size } } : {}),
     protected: !!auth || !!legacy?.credential_scope,
     timeout,
     full: origin + actual + (query.size ? '?' + query : ''),
@@ -188,7 +226,21 @@ export function wire109(r) {
     r.op.method + ' ' + r.full,
     ...Object.entries(r.headers).map(([k, v]) => k + ': ' + v),
     ...(r.legacyAuth ? ['서비스 인증 · 서버에서 적용'] : []),
-    ...(r.body === undefined ? [] : ['', pretty109(r.body)]),
+    ...(r.file
+      ? [
+          '',
+          r.op.inputs.find((p) => p.in === 'file').wire_name +
+            ' · ' +
+            r.file.name +
+            ' · ' +
+            sizeLabel(r.file.size),
+          ...(r.op.request_settings.json_part
+            ? [r.op.request_settings.json_part + ' · application/json', pretty109(r.body)]
+            : []),
+        ]
+      : r.body === undefined
+        ? []
+        : ['', pretty109(r.body)]),
   ].join('\n')
 }
 
@@ -259,8 +311,27 @@ export function receive109(planned, response, current, catalog) {
   if (!observed.groups.length) return empty('공통 결과 항목이 없습니다. 다른 조건으로 시험하세요.')
   return project109({ ...r, observed, previous, groups: observed.groups }, path)
 }
-export async function execute109(draft, current, route, legacy, bridge, catalog) {
-  const plan = prepare109(draft, current, route, legacy)
+export async function execute109(draft, current, route, legacy, bridge, catalog, file) {
+  const plan = prepare109(draft, current, route, legacy, file)
+  if (file) {
+    // Use a one-use request. The command client's retry fingerprint must never hold file bytes.
+    await openOriginals([file], ['*'], 1, { forward: true })
+    let content
+    try {
+      content = await encodeFile(file)
+    } catch {
+      throw invalid109('파일을 읽지 못했어요. 접근 권한을 확인하고 다시 첨부하세요.', 'file')
+    }
+    const { result } = await bridge.call('file-probe', {
+      api: plan.op,
+      arguments: plan.values,
+      request_id: newId('req'),
+      name: file.name,
+      content,
+      confirm_file: true,
+    })
+    return receive109(plan, result, current, catalog)
+  }
   const { result } = await bridge.submit({
     action: 'api_probe',
     api: plan.op,

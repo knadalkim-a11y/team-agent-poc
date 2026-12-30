@@ -70,6 +70,7 @@ export function Report109({ result: r, onChange, locked, report }) {
           </pre>
           <p className="hint109">
             응답 대기 {r.timeout}초{r.protected ? ' · 인증값 가림' : ''}
+            {r.file && ' · 첨부 파일은 이름과 크기만 표시합니다.'}
           </p>
         </div>
       ) : view === 'raw' ? (

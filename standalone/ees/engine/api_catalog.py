@@ -54,6 +54,7 @@ RESERVED_HEADERS = {
     "set-cookie",
 }
 WIRE_NAME = re.compile(r"^[^\s{}?&#=/\\\x00-\x1f]{1,120}$")
+PART_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{0,79}")
 SEGMENT = r"[^\s.\[\]/\\\x00-\x1f]+(?:\[\])?"
 FIELD_PATH = re.compile(rf"^{SEGMENT}(?:\.{SEGMENT})*$")
 
@@ -139,7 +140,7 @@ def _auth_requirements(requirements):
 
 def _settings(raw, method, inputs, auth):
     """Fixed, non-secret values are a versioned part of the HTTP contract."""
-    if not isinstance(raw, dict) or raw.keys() - {"timeout", "extra", "body", "matrix"}:
+    if not isinstance(raw, dict) or raw.keys() - {"timeout", "extra", "body", "matrix", "json_part"}:
         invalid("요청 설정 항목을 확인하세요.")
     timeout = raw.get("timeout", 75)
     if type(timeout) is not int or not 1 <= timeout <= 90 or type(raw.get("matrix", False)) is not bool:
@@ -147,6 +148,19 @@ def _settings(raw, method, inputs, auth):
     values = {"timeout": timeout}
     if raw.get("matrix"):
         values["matrix"] = True
+    file = next((f for f in inputs if f["in"] == "file"), None)
+    if file and ("body" in raw or any(f["in"] == "body" for f in inputs)):
+        part = string(raw.get("json_part"), 80, required=True)
+        if (
+            not PART_NAME.fullmatch(part)
+            or SENSITIVE.search(part)
+            or api_http.SECRET_NAME.search(part)
+            or part.lower() == file["wire_name"].lower()
+        ):
+            invalid("JSON 전송 이름은 파일과 다른 영문 항목 이름으로 지정하세요.")
+        values["json_part"] = part
+    elif "json_part" in raw:
+        invalid("파일과 JSON 본문을 함께 보낼 때만 JSON 전송 이름을 지정하세요.")
     if "body" in raw:
         value = raw["body"]
         if method not in api_http.WRITE_METHODS or any(f.get("whole_body") for f in inputs):
@@ -212,6 +226,42 @@ def _settings(raw, method, inputs, auth):
     return values
 
 
+def _file_contract(method, url, inputs, files, *, direct):
+    if (
+        method != "POST"
+        or len(files) != 1
+        or not files[0]["required"]
+        or files[0]["type"] != "array"
+        or not PART_NAME.fullmatch(files[0]["wire_name"])
+    ):
+        invalid("파일 전송은 POST와 필수 파일 항목 하나를 사용하세요. 파일 전송 이름을 확인하세요.")
+    # Existing service-relative readers send named scalar form fields. A
+    # direct HTTP tool sends a single JSON part and keeps queries in the URL.
+    endpoint = (urlsplit(url).path or "/") if direct else url
+    if (
+        not re.fullmatch(r"/[A-Za-z0-9_.~/-]*", endpoint)
+        or "//" in endpoint
+        or any(segment in (".", "..") for segment in endpoint.split("/"))
+        or any(i.get("whole_body") or i.get("body_path") for i in inputs)
+    ):
+        invalid("파일을 전송할 고정 요청 경로와 본문 입력을 확인하세요.")
+    if direct:
+        if any(i["in"] not in ("file", "body", "query") for i in inputs):
+            invalid("파일과 함께 보낼 값은 조회 조건이나 JSON 본문에서 지정하세요.")
+    elif (
+        endpoint == "/"
+        or len({i["wire_name"] for i in inputs}) != len(inputs)
+        or any(
+            i["in"] not in ("file", "body")
+            or not PART_NAME.fullmatch(i["wire_name"])
+            or i["in"] == "body"
+            and i["type"] not in ("string", "integer", "number", "boolean")
+            for i in inputs
+        )
+    ):
+        invalid("파일 전송은 서비스 상대 경로와 일반 본문 값을 사용하세요.")
+
+
 def normalize(api, service_id, old=None):
     if not isinstance(api, dict):
         invalid("API 명세를 입력하세요.")
@@ -262,28 +312,8 @@ def normalize(api, service_id, old=None):
                 invalid("전체 JSON 본문은 하나의 본문 입력으로 지정하세요.")
             inputs[-1]["whole_body"] = True
     file_parts = [item for item in inputs if item["in"] == "file"]
-    if file_parts and (
-        len(file_parts) != 1
-        or not file_parts[0]["required"]
-        or file_parts[0]["type"] != "array"
-        or method != "POST"
-        or not re.fullmatch(r"/[A-Za-z0-9_.~/\-]+", url)
-        or "//" in url
-        or any(segment in (".", "..") for segment in url.split("/"))
-        or len({i["wire_name"] for i in inputs}) != len(inputs)
-        or any(
-            i["in"] not in ("file", "body")
-            or i.get("whole_body")
-            or i.get("body_path")
-            or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]{0,79}", i["wire_name"])
-            or i["in"] == "body"
-            and i["type"] not in ("string", "integer", "number", "boolean")
-            for i in inputs
-        )
-    ):
-        invalid(
-            "파일 전송은 POST와 서비스 상대 경로, 필수 파일 한 항목을 사용하세요. 필요한 경우 일반 값을 추가하세요."
-        )
+    if file_parts:
+        _file_contract(method, url, inputs, file_parts, direct="request_settings" in values)
     body_inputs = [item for item in inputs if item["in"] == "body"]
     if (
         body_inputs
@@ -378,7 +408,6 @@ def normalize(api, service_id, old=None):
     if "request_settings" in values:
         if (
             not service_id
-            or file_parts
             or service_id in (*training.SERVICES, training.PRACTICE_SERVICE, workbooks.SERVICE)
             or not options.get("http101")
             or api_http.contains_secret(url)
@@ -678,7 +707,17 @@ class ApiCatalog:
             if any(old[k] != data[k] for k in ("service_id", "method", "url", "inputs", "result_path", "fields")):
                 invalid("이 API의 호출 경로와 입출력은 서비스에서 관리합니다.", "api_provider_managed")
         elif old and bool(attachments.file_field(old)) != bool(attachments.file_field(data)):
-            invalid("일반 API와 파일 전송 API는 따로 등록하세요.")
+            # An explicitly saved new version can add a file to a direct POST.
+            # Existing workflows stay pinned to their original request format.
+            if not (
+                attachments.file_field(data)
+                and old.get("request_settings")
+                and data.get("request_settings")
+                and old["method"] == "POST"
+                and old["service_id"] == data["service_id"]
+                and old["url"].partition("?")[0] == data["url"].partition("?")[0]
+            ):
+                invalid("일반 API와 파일 전송 API는 따로 등록하세요.")
         elif data["service_id"] in training.SERVICES:
             invalid("등록할 API의 서비스 연결을 선택하세요.", "api_provider_managed")
 
