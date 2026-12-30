@@ -21,7 +21,7 @@ function change(draft, label, change) {
   Object.assign(draft, bodyPatch109([changeField109(field, row, change)], 'json', draft.bodyMode))
 }
 
-function spec(optional = false) {
+function spec(optional = false, contentType = { const: mediaType }) {
   const schema = {
     type: 'object',
     required: optional ? [] : ['reports'],
@@ -46,10 +46,10 @@ function spec(optional = false) {
           required: ['name', 'contentType', 'contentBase64'],
           properties: {
             name: { type: 'string', example: 'SAMPLE.pdf' },
-            contentType: { type: 'string', const: mediaType },
+            contentType: { type: 'string', ...contentType },
             contentBase64: {
               type: 'string',
-              contentMediaType: mediaType,
+              contentMediaType: contentType.const,
               contentEncoding: 'base64',
               example: 'DO_NOT_IMPORT',
             },
@@ -104,6 +104,41 @@ test('OpenAPI의 파일 객체 배열과 수신 파일 이름을 각 방향에 �
   )
 })
 
+test('파일 객체 배열의 각 Content-Type은 명세가 허용한 값 중 선택한다', () => {
+  const choices = ['application/pdf', 'text/csv']
+  const draft = spec(false, { enum: choices, default: 'text/csv' })
+  assert.equal(draft.fileType, 'text/csv')
+  assert.equal(draft.responseFiles[0].media_type, 'application/octet-stream')
+  change(draft, 'reports[0]', { fileCount: 2 })
+  const rows = fieldRows109(draft.bodyItems[0])
+  assert.deepEqual(
+    rows.map((row) => row.mediaTypes),
+    [choices, choices],
+  )
+  assert.throws(() => change(draft, 'reports[1]', { mediaType: 'image/png' }), /명세서/)
+  change(draft, 'reports[0]', { mediaType: 'application/pdf' })
+  const files = [file, { ...file, name: '추가.csv' }]
+  const { op } = plan(draft, files)
+  assert.deepEqual(
+    op.request_settings.file_parts.map((p) => p.content_type),
+    choices,
+  )
+  assert.deepEqual(plan(initial109(op), files).op.request_settings, op.request_settings)
+  const view = preview109(draft, read108(draft), route(draft), files)
+  const { reports } = JSON.parse(requestJSON(view)).body
+  assert.deepEqual(
+    reports.map((r) => [r.name, r.contentType]),
+    [
+      ['검토.pdf', 'application/pdf'],
+      ['추가.csv', 'text/csv'],
+    ],
+  )
+  assert.equal(spec(false, { enum: choices, example: 'text/csv' }).fileType, 'text/csv')
+  assert.equal(spec(false, { enum: choices, default: 'image/png' }).fileType, 'application/pdf')
+  assert.equal(spec(false, { enum: ['text/csv'] }).fileType, 'text/csv')
+  assert.equal(spec(false, {}).fileType, 'application/octet-stream')
+})
+
 test('선택 파일 객체 배열의 첨부와 생략을 바꾸어도 다른 값은 남는다', () => {
   const draft = spec(true)
   assert.deepEqual(JSON.parse(draft.body), {})
@@ -112,6 +147,26 @@ test('선택 파일 객체 배열의 첨부와 생략을 바꾸어도 다른 값
   change(draft, 'reports[0]', { source: 'omit' })
   assert.equal(plan(draft, null).op.request_settings.json_files, undefined)
   assert.deepEqual(JSON.parse(draft.body), {})
+})
+
+test('생략했던 파일 객체의 원문을 다시 붙여도 파일 내용을 고정값으로 저장하지 않는다', () => {
+  const single = empty()
+  Object.assign(single, addJsonFile114(single, { ...request, array: false, required: false }))
+  change(single, 'reports', { source: 'omit' })
+  for (const [draft, array] of [
+    [single, false],
+    [spec(true), true],
+  ]) {
+    const restore = (value) => {
+      const raw = JSON.stringify({ reports: array ? [value] : value })
+      return { ...draft, ...bodyPatch109([editJson109(draft.bodyItems[0], raw)], 'json', draft.bodyMode) }
+    }
+    const metadata = { name: null, contentType: null }
+    assert.throws(() => plan(restore({ ...metadata, contentBase64: 'AQID' }), null), /null/)
+    assert.throws(() => plan(restore(metadata), null), /null/)
+    const { op } = plan(restore({ ...metadata, contentBase64: null }))
+    assert.equal(op.request_settings.json_files.length, 1)
+  }
 })
 
 test('직접 등록은 기존 숫자와 이름을 보존하고 서로 다른 파일의 전송 형식을 구분한다', () => {

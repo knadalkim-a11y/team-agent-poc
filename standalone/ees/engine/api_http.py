@@ -778,8 +778,9 @@ async def invoke_analysis(
     settings = operation.get("request_settings", {})
     binary = settings.get("body_type") == "binary"
     parts = settings.get("file_parts")
-    # Historical workflow versions can send a variable number of originals under one name.
-    expected = len(parts) if parts else (1 if probe or binary else None)
+    # A saved multipart tool without fixed parts repeats one name in both
+    # card and workflow runs. Registration and binary payloads still use one file.
+    expected = len(parts) if parts else (1 if trial or binary else None)
     if expected and len(files) != expected:
         fail("file_invalid", f"등록된 순서대로 파일 {expected}개를 첨부하세요.")
     config = authorize_service(operation, actor, file_trial=trial)

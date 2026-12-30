@@ -228,3 +228,23 @@ test('114 · joined inputs use one typed row, invalidate downstream, and remap o
   assert.equal(link.inputs.memo.join[1].job_id, id + '-copy')
   assert.deepEqual(link.inputs.memo.join[0], { constant: '점검' })
 })
+test('114 · switching the last repeating input to a literal, join or empty slot removes per', () => {
+  const arg = { name: 'name', type: 'string', in: 'query', required: true }
+  const destination = { ...op, id: 'lookup', inputs: [arg], file_outputs: [] }
+  for (const per of ['row', 'unique']) {
+    for (const source of [{ constant: 'value' }, { join: [{ constant: '점검' }], separator: '' }, null]) {
+      const { d, ref } = start()
+      const to = appendCard(d)
+      const p = project(outline(d), [op, destination])
+      connectCard(d, p, p.steps[1], destination, { name: [{ ...ref, field: 'name' }] })
+      const link = d.nodes[to].api_connections[0]
+      assert.equal(link.inputs.name.result.mode, 'each')
+      link.per = per
+      setMapping(d, p, to, arg, source)
+      const updated = d.nodes[to].api_connections[0]
+      assert.equal(Object.hasOwn(updated, 'per'), false)
+      assert.deepEqual(d.nodes[to].deps, [])
+      assert.equal(validateLink(updated, destination, []), '')
+    }
+  }
+})

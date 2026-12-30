@@ -148,6 +148,7 @@ export function inspectOpenApi(doc) {
         type: 'string',
         file: true,
         ...(fileObject ? { fileObject: true } : {}),
+        ...(fileObject?.mediaTypes ? { mediaTypes: fileObject.mediaTypes } : {}),
         ...(mime ? { mediaType: mime } : {}),
         required: row.required ?? true,
         ...(row.fileCount ? { fileCount: row.fileCount } : {}),

@@ -124,3 +124,29 @@ def test_empty_card_stages_a_value_and_manual_result(app):
     expect(page.locator(".task114").last).to_contain_text("안전 점검 기록")
     button(page, "초안 저장")
     expect(page.locator(".cardHeader114")).to_contain_text("저장됨")
+
+
+def test_graph_protects_staged_and_composed_output_columns(app):
+    page, server = app
+    login(page, ADMIN, server.password)
+    procedure_action(page, "절차 등록")
+    button(page, "첫 작업 추가")
+    tasks = page.locator(".task114")
+    connect(page, tasks.first, "알람 이력 조회")
+    button(page, "다음 작업 추가")
+    connect(page, tasks.last, "조치 방법 조회")
+    tasks.last.locator(".input114").click()
+    button(page, "조합", ".pop114")
+    page.locator(".pop114 .choice114").filter(has_text="1.1 알람 코드").click()
+    button(page, "적용", ".pop114")
+    button(page, "심각도 다음 작업", ".task114")
+    expect(tasks.last).to_contain_text("1.1 심각도")
+
+    button(page, "전체 그래프")
+    page.locator('[data-job="1.1"] .nodeHeader79').click()
+    page.locator(".editCall85").first.click()
+    expect(page.get_by_role("button", name="작업에서 API 분리", exact=True)).to_be_disabled()
+    button(page, "열 선택")
+    expect(page.get_by_label("알람 코드 결과에 포함", exact=True)).to_be_disabled()
+    expect(page.get_by_label("심각도 결과에 포함", exact=True)).to_be_disabled()
+    expect(page.get_by_label("발생 횟수 결과에 포함", exact=True)).to_be_enabled()

@@ -128,8 +128,22 @@ export function fileObject114(s, schema, response = false) {
     .map(media)
     .filter(Boolean)
   if (new Set(options).size > 1 || options[0]?.startsWith('multipart/')) return
+  // A request must send an allowed value. The response can contain a
+  // different type per member, so leave a multi-type response unpinned.
+  let mediaTypes
+  if (!response && Array.isArray(type.enum) && type.enum.length > 1) {
+    const allowed = [
+      ...new Set(type.enum.map(media).filter((m) => m && !m.startsWith('multipart/') && !blocked108(m))),
+    ]
+    if (!allowed.length || (options.length && !allowed.includes(options[0]))) return
+    if (!options.length) {
+      mediaTypes = allowed
+      options.push([type.default, type.example].map(media).find((m) => allowed.includes(m)) || allowed[0])
+    }
+  }
   return {
     mediaType: options[0] || 'application/octet-stream',
+    ...(mediaTypes?.length > 1 ? { mediaTypes } : {}),
     inferred: body.format !== 'byte' && !body.contentEncoding,
   }
 }

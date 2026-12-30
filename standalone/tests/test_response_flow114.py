@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from ees.engine import api_catalog, attachments, connections, response_files
+from ees.engine import api_binding, api_catalog, attachments, connections, response_files
 from ees.engine.authoring import WorkflowError
 from ees.engine.workflow_commands import _copy_definition_nodes
 from ees.storage import WORK, transaction
@@ -46,6 +46,27 @@ def flow(source, target, refs):
     second.pop("per")
     second.update(inputs={"attachment109": {"files": refs}}, outputs=[], file_outputs=["@file/0"])
     return definition
+
+
+def test_usage_lists_each_dependent_file_port_once_without_disclosing_selectors():
+    definition = flow({"id": "source"}, {"id": "target"}, [BY_NAME, BY_POSITION])
+    row = {"id": "procedure", "revision": 1}
+    (source,) = api_binding._uses_in(definition, "source", "draft", row, include_sources=True)
+    (target,) = api_binding._uses_in(definition, "target", "draft", row, include_sources=True)
+    consumer = definition["nodes"]["collect"]
+    assert source["dependent_inputs"] == [
+        {
+            "job_id": "collect",
+            "job_name": consumer["name"],
+            "input": "attachment109",
+            "field": "@file/0",
+            "connection_id": consumer["api_connections"][0]["id"],
+        }
+    ]
+    assert "나.pdf" not in str([source, target])
+    assert "selection" not in str([source, target])
+    (limited,) = api_binding._uses_in(definition, "source", "schedule", row, selected=["lookup"])
+    assert not limited["dependent_inputs"]
 
 
 def analysis(service, url):

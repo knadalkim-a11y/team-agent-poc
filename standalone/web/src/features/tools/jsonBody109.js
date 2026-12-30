@@ -171,6 +171,7 @@ function syncSpecRows(field, rows) {
         ...(template.file ? { file: true } : {}),
         ...(template.fileObject ? { fileObject: true } : {}),
         ...(template.mediaType ? { mediaType: template.mediaType } : {}),
+        ...(template.mediaTypes ? { mediaTypes: template.mediaTypes } : {}),
         ...(template.fileCount ? { fileCount: template.fileCount } : {}),
       })
       row.source = sources.get(shape) || (template.file ? 'file' : row.source)
@@ -260,6 +261,10 @@ export function fieldRows109(field) {
     const member = spec.fileObject ? path.slice(0, -1) : path
     if (absentParent && spec.fileCount && member.at(-1) > 0) continue
     if (spec.fileObject && nodes.has(JSON.stringify(member))) {
+      // Restoring an omitted object in the raw editor must not turn a pasted
+      // file into a fixed literal that is saved and sent without an attachment.
+      if (row?.raw !== 'null' || sources.get(id)?.source !== 'file')
+        problem(labelOf(path) + ' 파일 위치에는 JSON 원문에서 null을 입력하세요.')
       const metadata = spec.savedSlot
         ? [spec.savedSlot.name_path, spec.savedSlot.type_path].filter(Boolean)
         : [
@@ -302,6 +307,7 @@ export function fieldRows109(field) {
       ...(spec.savedSlot ? { savedSlot: spec.savedSlot } : {}),
       ...(spec.customFile ? { customFile: true } : {}),
       ...(spec.mediaType ? { mediaType: spec.mediaType } : {}),
+      ...(spec.mediaTypes ? { mediaTypes: spec.mediaTypes } : {}),
       type,
       inferred: spec.inferred,
       required,
@@ -363,6 +369,15 @@ function omitMember(text, row) {
 export function changeField109(field, row, patch) {
   const member = row.fileObject ? row.path.slice(0, -1) : row.path
   const container = row.fileCount ? member.slice(0, -1) : member
+  if (Object.hasOwn(patch, 'mediaType')) {
+    if (!row.mediaTypes?.includes(patch.mediaType))
+      problem(row.label + ' 파일 형식을 명세서와 맞춰 주세요.')
+    // Keep the order of the linked slots and their selected trial files unchanged.
+    const specRows = field.specRows.map((s) =>
+      JSON.stringify(s.path) === row.id ? { ...s, mediaType: patch.mediaType } : s,
+    )
+    return { ...field, specRows }
+  }
   if (patch.removeFile && row.customFile) {
     const keep = (entry) => entry.path[0] !== container[0]
     return {

@@ -146,6 +146,21 @@ def test_openapi_document_subset_to_next_task(app, receiver):
     button(page, "적용", "dialog.pop114")
     expect(receive).to_contain_text("B.pdf")
 
+    # A mapped source cannot be detached, or hidden behind an unused upload control.
+    button(page, "전체 그래프")
+    page.locator('[data-job="1.1"] .nodeHeader79').click()
+    page.locator(".editCall85").first.click()
+    expect(page.get_by_role("button", name="작업에서 API 분리", exact=True)).to_be_disabled()
+    page.locator('[data-job="1.2"] .nodeHeader79').click()
+    page.locator(".editCall85").first.click()
+    expect(page.locator(".lookup-inputs")).to_contain_text("B.pdf")
+    expect(page.locator(".lookup-inputs input[type=file]")).to_have_count(0)
+    button(page, "요청 확인", ".lookup-inputs")
+    expect(page.locator(".confirmLookup86")).to_contain_text("B.pdf")
+    button(page, "취소", ".confirmLookup86")
+    button(page, "데이터 흐름")
+    assert len(receiver.hits) == 3
+
     def expect_confirmation():
         dialog = page.locator("dialog.confirmation")
         expect(dialog).to_contain_text(TARGET)

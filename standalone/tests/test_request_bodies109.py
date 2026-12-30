@@ -39,6 +39,31 @@ def multiple(api, originals, arguments):
 
 
 @pytest.mark.anyio
+async def test_saved_variable_multipart_card_accepts_repeated_files_after_registration(site, receiver):
+    app, _, password = site
+    async with client_for(app) as admin:
+        await sign_in(admin, EMAIL, password)
+        api = contract(await connect(admin, receiver), receiver.url)
+        originals = [("first.xlsx", RAW), ("second.xlsx", RAW[::-1])]
+        # Registration still needs one explicit probe before granting file transfer.
+        assert (await admin.post(PROBE, json=multiple(api, originals, {}))).status_code == 400
+        assert not receiver.hits
+        assert (await admin.post(PROBE, json=trial(api))).status_code == 200
+        api.update(result_path="items", fields=[{"path": "code", "label": "결과 코드"}])
+        saved = (await send(admin, "api_save", api=api))["api"]
+        packet = multiple(api, originals, {})
+        del packet["api"]
+        packet.update(api_id=saved["id"], version=saved["version"])
+        reply = await admin.post(PROBE, json=packet)
+        assert reply.status_code == 200, reply.text[:180]
+        assert len(receiver.hits) == 2
+        assert decoded(*receiver.hits[-1][-2:]) == [
+            ("file", name, "application/octet-stream", raw) for name, raw in originals
+        ]
+        assert [f["key"] for f in reply.json()["inspection"]["request"]["files"]] == ["file", "file"]
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("binary", [True, False])
 async def test_file_formats_preserve_raw_bytes_and_attachment_order_in_workflow(site, receiver, binary):
     app, root, password = site

@@ -318,6 +318,18 @@ export function bodyRequirement(fields, values) {
   return missing ? '본문을 보낼 때 필요한 값입니다 · ' + (missing.label || missing.name) : ''
 }
 
+// Both the graph and the card editor must clear an old row/unique
+// policy when a change removes or replaces the iteration source.
+export function withInputMapping(link, name, value) {
+  const previous = link.inputs[name]
+  const next = { ...link, inputs: { ...link.inputs, [name]: value } }
+  if (!value) delete next.inputs[name]
+  if (!Object.values(next.inputs).some((x) => (x.result || x.table)?.mode === 'each')) delete next.per
+  else if (value?.table?.mode === 'each' && !next.per) next.per = 'unique'
+  else if (previous?.result?.mode === 'each' || value?.result?.mode === 'each') delete next.per
+  return next
+}
+
 export function fileCallIssue(op, link) {
   if (link.file_outputs?.length && link.filters?.length)
     return '파일을 받는 조회에는 결과 선별을 적용할 수 없습니다.'

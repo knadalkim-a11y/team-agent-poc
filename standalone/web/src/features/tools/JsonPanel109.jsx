@@ -93,7 +93,22 @@ function SpecRow({ row, patch, pickFile }) {
       {row.fileObject ? (
         <div>
           <span>
-            {fileFormats[row.mediaType] || '파일'} · Base64{row.fileCount && ' 배열'}
+            {row.mediaTypes ? (
+              <Select109
+                label={row.label + ' 파일 형식'}
+                value={row.mediaType}
+                onChange={(mediaType) => patch({ mediaType })}
+              >
+                {row.mediaTypes.map((m) => (
+                  <option key={m} value={m}>
+                    {fileFormats[m] || m}
+                  </option>
+                ))}
+              </Select109>
+            ) : (
+              fileFormats[row.mediaType] || '파일'
+            )}{' '}
+            · Base64{row.fileCount && ' 배열'}
           </span>
           {!skipped &&
             !row.savedSlot &&

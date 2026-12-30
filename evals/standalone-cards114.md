@@ -10,7 +10,7 @@ Linux, Python 3.11, Chromium과 루프백 HTTP 서비스에서 합성 자료를 
 | S114-02 | [파일 설정](../standalone/tests/test_browser_file_fields114.py)과 [파일 전달](../standalone/tests/test_browser_flow_files114.py)에서 OpenAPI 등록 후 수신 배열의 두 번째 파일을 끌어 파일명을 선택했다. 순서와 본문이 달라진 다음 회차에서 선택한 이름의 새 바이트만 전송했다. 취소하면 후속 호출은 발생하지 않았다. |
 | S114-03 | [서버 회차](../standalone/tests/test_response_flow114.py)와 [개별 실행](../standalone/tests/test_browser_file_send114.py)에서 전체·순서·이름 선택, 호출 승인, 소유권, 만료·손상·누락 및 부분 저장 방지를 검증했다. |
 | S114-04 | [게시 화면](../standalone/tests/test_browser_published_files114.py)에서 데이터 흐름과 그래프를 전환하고 CSV 미리보기와 원본 다운로드를 확인했다. [API 제한](../standalone/tests/test_single_api114.py)에서 기존 복수 연결 편집과 새 작업 제한을 확인했다. |
-| S114-05 | [카드 모델](../standalone/web/tests/cards114.test.mjs)에서 단계 번호, 원본 참조, 파일 수신 후 재실행, 이름 중복과 누락, 데이터와 파일을 함께 받는 호출을 검사한다. |
+| S114-05 | [카드 모델](../standalone/web/tests/cards114.test.mjs)에서 단계 번호, 원본 참조, 파일 수신 후 재실행, 이름 중복과 누락, 데이터와 파일을 함께 받는 호출, 반복 입력 덮어쓰기를 검사한다. [요청 형식](../standalone/tests/test_request_bodies109.py)에서는 기존 multipart 도구에서 두 파일을 순서대로 전송한다. [파일 항목](../standalone/web/tests/fileFields114.test.mjs)에서는 명세에 선언된 여러 파일 형식을 구분한다. |
 | S114-06 | [설비 점검 보고서](../standalone/tests/test_browser_reference114.py)에서 점검표를 분석한 뒤 세 파일 중 B설비.xlsx만 골라 보고서를 받았다. 다운로드한 PDF 원본과 요청의 JSON 본문, 비고 조합을 개별 실행과 전체 실행에서 대조했다. [문자열 연결](../standalone/tests/test_text_join114.py)에서는 복제·권한 변경·누락과 여러 행을 검증했다. |
 
 ## 화면 대조

@@ -15,7 +15,7 @@ import { useConfirmation } from '../../shared/Confirmation'
 import { Message } from '../../shared/ActionUI.jsx'
 import { appendNode, outline, checkFlow, newId } from '../../domain/graph/actions.js'
 import { issuesFor, updateConnections } from '../../domain/graph/editConnections.js'
-import { linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
+import { inputRefs, linksOf, makeKey, pin, sourcesFor, withLinks } from '../../domain/connections/plan.js'
 import { Surface, Btn, IconBtn } from '../../shared/Controls.jsx'
 import { Rules } from './Rules.jsx'
 import { canRoute, canExecuteInline, project, validatePolicy } from '../../domain/graph/routing.js'
@@ -243,13 +243,16 @@ export default function Desk({
         ops,
       )
     : []
-  const locked = new Set(
-    [...model.calls.values()].flatMap((c) =>
-      Object.values(c.l.inputs)
-        .filter((v) => v.result && v.result.job_id === node?.id && v.result.connection_id === link?.id)
-        .map((v) => v.result.field),
-    ),
-  )
+  const locked = new Set()
+  if (link && node) {
+    // A staged output is still referenced even before the receiving API is chosen.
+    for (const { node: consumer } of flow.jobs) {
+      const refs = linksOf(consumer).flatMap((c) => Object.values(c.inputs).flatMap(inputRefs))
+      for (const ref of [...refs, ...(consumer.flow_inputs || [])]) {
+        if (ref.job_id === node.id && ref.connection_id === link.id) locked.add(ref.field)
+      }
+    }
+  }
   if (link && node?.route?.connection_id === link.id && !node.route.judge) {
     for (const r of node.route.rules || []) if (r.field) locked.add(r.field)
   }

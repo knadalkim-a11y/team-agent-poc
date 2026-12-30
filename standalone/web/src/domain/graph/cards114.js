@@ -12,6 +12,7 @@ import {
   linksOf,
   labelOf,
   withLinks,
+  withInputMapping,
   usedBy,
   pin,
   inputRefs,
@@ -131,12 +132,10 @@ export function setMapping(d, p, key, param, source) {
   const n = d.nodes[key]
   const [link] = linksOf(n)
   if (!link || linksOf(n).length !== 1) throw Error('먼저 API를 연결하세요.')
-  if (source) {
-    link.inputs[param.name] = source
-    removeUsed(n, inputRefs(source))
-  } else if (param.required && !param.prior) link.inputs[param.name] = { input: newId('v') }
-  else delete link.inputs[param.name]
-  updateConnections(n, withLinks(n, [link]), p.ops)
+  const value = source || (param.required && !param.prior ? { input: newId('v') } : null)
+  if (source) removeUsed(n, inputRefs(source))
+  const updated = withInputMapping(link, param.name, value)
+  updateConnections(n, withLinks(n, [updated]), p.ops)
 }
 export function compatibleService(p, step, op) {
   const matches = (api) => !!api && !!api.local === !!op.local

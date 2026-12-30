@@ -1,4 +1,5 @@
 import { requestView } from './exchange110.js'
+import { inputText } from './Task114.jsx'
 import { ExchangeHeader, ExchangeReply, RequestJson } from './ExchangePanel.jsx'
 import { AfterLookup104 } from '../tools/AfterLookup104.jsx'
 import { fromCall } from '../../domain/reviewRefs.js'
@@ -29,6 +30,7 @@ import {
 import { newId } from '../../domain/graph/actions.js'
 import {
   compatibleFields,
+  withInputMapping,
   outputFields,
   join,
   linksOf,
@@ -229,6 +231,18 @@ function LookupInput({
     ref.job_id !== step.node.id &&
     !facts.get(step.node.id)?.data.has(ref.job_id) &&
     receivesResult100(procedure, facts.get(step.node.id), ref)
+  // Do not offer a direct attachment here. A mapped file always comes from
+  // the earlier call, regardless of the probe's free-form trial values.
+  if (src?.files || src?.join)
+    return (
+      <div className="lookup-param">
+        <b>
+          {name} · {src.files ? '앞 작업 파일' : '텍스트 조합'}
+        </b>
+        <span>{inputText(procedure, src)}</span>
+        <p className="input-note">연결을 바꾸려면 데이터 흐름에서 작업 INPUT을 선택하세요.</p>
+      </div>
+    )
   if (p.in === 'file' && !workbook)
     return (
       <div className="lookup-param">
@@ -354,12 +368,7 @@ function LookupInput({
     (src?.inputStyle || step.node.inputs?.find((f) => f.id === src?.input)?.type || 'text') === 'text'
   const vals = ref ? model.lookup(ref)?.items.map((i) => i.row[ref.field]) : null
   function change(value) {
-    const next = { ...link, inputs: { ...link.inputs, [p.name]: value } }
-    if (!value) delete next.inputs[p.name]
-    if (!Object.values(next.inputs).some((x) => (x.result || x.table)?.mode === 'each')) delete next.per
-    else if (value?.table?.mode === 'each' && !next.per) next.per = 'unique'
-    else if (ref?.mode === 'each' || value?.result?.mode === 'each') delete next.per
-    patch(next)
+    patch(withInputMapping(link, p.name, value))
   }
   const switchTo = (key) => {
     if (key === 'null' && nullableBody(p)) return change({ constant: null })
@@ -1155,9 +1164,9 @@ export function Lookup({
     }
   }
   const [confirmation, setConfirmation] = useState(null)
-  const file = op.inputs.some((f) => f.in === 'file')
+  const file = op.inputs.find((f) => f.in === 'file')
   const inspectable = readMethod(op)
-  const multiple = !!preview?.length && (preview.length > 1 || file)
+  const multiple = !!preview?.length && (preview.length > 1 || !!file)
   const observation = exchangeFor(result)
   const errors =
     failure?.signature === (isolated ? JSON.stringify([stamp, example]) : stamp) ? failure.data : null
@@ -1405,7 +1414,11 @@ export function Lookup({
                   {file
                     ? op.fileMode99
                       ? '내장 도구에서 선택한 파일을 확인합니다.'
-                      : op.name + '에 선택한 원본 파일을 ' + preview.length + '회 전송합니다.'
+                      : op.name +
+                        '에 선택한 원본 파일을 ' +
+                        preview.length +
+                        '회 전송합니다. ' +
+                        preview[0].values[file.name].map((f) => f.name).join(', ')
                     : op.name +
                       ' · ' +
                       preview.length +
