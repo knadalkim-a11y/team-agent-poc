@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · CI 수동 실행
+
+PR·push·main 병합에 따른 자동 검사를 종료했다. [EES delivery](docs/03-openwebui-native-agent.md#ci-scopes)에서 검사 범위를 직접 고른다. 병합 전 PR과 리뷰 상태를 확인하고, 요청한 수동 검사 결과는 별도로 대조한다.
+
 ## 2026-12-30 · 범용 파일 API
 
 [파일 API 등록](standalone/README.md#api에-원본-파일-보내기)에서 수신 항목 이름만으로 파일을 연결할 수 있다. 암호화된 파일도 원본 그대로 전달하고 모든 형식의 첨부 한도를 파일당 30 MB로 통일했다. 설비 점검표의 신규 등록과 기본 설치를 종료하고 기존 자료와 실행 경로를 보존한다. [검사 기록](evals/standalone-http109-20261229.md#original-files)

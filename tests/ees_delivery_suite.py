@@ -7,7 +7,7 @@ to an existing test and explain the retired behavior/protection carried over.
 
 The workflow asks --plan which jobs a scope runs, so the suite list, each
 suite's fixtures and the release-gate rule stay in this one file. --quick is
-the pull-request check: the source-only modules, without the built program.
+the source-only check, without the built program.
 """
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ WINDOWS_FIXTURES = {"platform": "upstream legacy"}
 NATIVE_SUITES = ("native-account", "native-work", "native-compose", "native-execution")
 PRODUCT = "native-product"
 LINUX, WINDOWS = "ubuntu-24.04", "windows-2022"
-# quick: pull requests. browser: the real browser suites. linux/windows: every
+# quick: source only. browser: the real browser suites. linux/windows: every
 # suite of that system. full: both systems; the only scope that may package.
 SCOPES = {"quick": (), "browser": (LINUX,), "linux": (LINUX,), "windows": (WINDOWS,), "full": (LINUX, WINDOWS)}
 JOBS = ("quick", "audit", "source-frontend", "upstream-fixture", "historical-fixtures", "fixtures",
@@ -142,8 +142,8 @@ class PlanError(ValueError):
 
 def plan(scope, suites="", event="workflow_dispatch", ref=""):
     """Return the jobs one run executes and the result each job must report."""
-    if event == "pull_request":
-        scope, suites = "quick", ""
+    if event != "workflow_dispatch":
+        raise PlanError("EES delivery runs only on manual dispatch")
     if scope not in SCOPES:
         raise PlanError("Unknown scope: " + scope)
     names = suites.split()
@@ -156,7 +156,7 @@ def plan(scope, suites="", event="workflow_dispatch", ref=""):
     complete = scope == "full" and not names
     # The in-house update trusts any successful run on main. A partial run
     # there would look like a passed release gate, so main only runs it whole.
-    if ref == "refs/heads/main" and event != "pull_request" and not complete:
+    if ref == "refs/heads/main" and not complete:
         raise PlanError("On main only the complete full scope runs; choose a branch for partial runs")
     systems = SCOPES[scope]
     wanted = (lambda name: name in names) if names else (lambda name: True)
@@ -180,7 +180,7 @@ def plan(scope, suites="", event="workflow_dispatch", ref=""):
             "expected": {job: "success" if runs[job] else "skipped" for job in JOBS},
             "service": {"include": service}, "native": {"suite": native}, "audit": {"os": audit},
             "check": {"os": [LINUX, WINDOWS] if complete else [LINUX]},
-            "package": complete and event != "pull_request"}
+            "package": complete}
 
 
 # A skipped job never runs its matrix, but an empty list is not a valid
@@ -497,7 +497,7 @@ def main():
     parser.add_argument("--module", help="one Python test module or registered Node test script")
     parser.add_argument("--partition", choices=SUITES)
     parser.add_argument("--audit", action="store_true")
-    parser.add_argument("--quick", action="store_true", help="run the pull-request source checks")
+    parser.add_argument("--quick", action="store_true", help="run the source checks")
     parser.add_argument("--plan", metavar="SCOPE", help="print the jobs this scope runs as workflow outputs")
     parser.add_argument("--suites", default="", help="with --plan: only these suites, separated by spaces")
     parser.add_argument("--event", default="workflow_dispatch")
