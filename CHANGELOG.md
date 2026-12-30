@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 로컬 검사와 PR 검토
+
+브라우저 시험에서 공통 함수의 직접·간접 호출을 추적하고, 입력과 산출물이 일치하면 로컬 웹 빌드를 재사용한다. [같은 커밋의 검사와 리뷰 대조](docs/development-plan.md#parallel-review)를 추가했다. [변경 전후 비교](evals/current-development.md#focused-checks)
+
 ## 2026-12-30 · 업무 절차 제품 문서 정리
 
 [React와 FastAPI 원본](README.md#workflow-source), [기존 PC 갱신](standalone/README.md#workflow-update), [개발 검사](docs/development-plan.md)로 안내를 모았다. 이전 설치와 모델 가이드 10개는 [이전 환경 문서](docs/legacy/)에서 확인할 수 있다. [정리 전후 비교](evals/current-development.md#post-review)

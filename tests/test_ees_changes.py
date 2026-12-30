@@ -1,14 +1,15 @@
 """Local change selection must never narrow a PR or release check."""
-from argparse import Namespace
-from contextlib import redirect_stdout
 import io
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from argparse import Namespace
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
+
 from scripts import ees_changes as changes
 
 
@@ -66,6 +67,7 @@ class ChangeTests(unittest.TestCase):
                 patch.object(changes, "changes", return_value=("a"*40, ["new.py"])), \
                 patch.object(changes, "git", return_value="b"*40), \
                 patch.object(changes.shutil, "which", side_effect=lambda name: name), \
+                patch.object(changes.ees_web_build, "build", return_value=(0, False)), \
                 patch.object(changes.subprocess, "run") as run, redirect_stdout(io.StringIO()) as log:
             args = Namespace(base="main", plan=True)
             self.assertEqual(changes.run_checks(args), 0)
@@ -91,7 +93,8 @@ class ChangeTests(unittest.TestCase):
 
 class IndependentPlanTests(unittest.TestCase):
     def plan(self, *paths):
-        with patch.object(changes, "changes", return_value=("a"*40, paths)), \
+        with patch.object(changes, "previous_sources", return_value={}), patch.object(
+                changes, "changes", return_value=("a"*40, paths)), \
                 patch.object(changes.subprocess, "run") as run, redirect_stdout(io.StringIO()) as log:
             self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
         run.assert_not_called()
@@ -131,3 +134,83 @@ class IndependentPlanTests(unittest.TestCase):
                 path, _, test = changes.app.browser_case(case).partition("::")
                 contents = (changes.ROOT / changes.app.APP / path).read_text(encoding="utf-8")
                 self.assertIn("def " + test, contents)
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.object(changes, "ROOT", self.root))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        changes.git("init", "--quiet")
+        (self.root / ".gitignore").write_bytes(b"/dist/\n")
+        script = self.root / "scripts/check_docs.py"
+        script.parent.mkdir(exist_ok=True)
+        script.write_bytes(b"pass\n")
+        self.base = self.commit()
+        (self.root / "README.md").write_bytes(b"checked in\n")
+        self.head = self.commit()
+
+    def commit(self):
+        changes.git("add", ".")
+        changes.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "example")
+        return changes.git("rev-parse", "HEAD").strip()
+
+    def run_local(self):
+        self.assertEqual(changes.run_checks(Namespace(plan=False, base=self.base)), 0)
+        return next((self.root / "dist").glob("change-*"))
+
+    def test_only_a_complete_clean_and_current_result_can_finish_review(self):
+        report = self.run_local()
+        verify = changes.verified_report
+        self.assertTrue(verify(report, self.head, self.base))
+        self.assertFalse(verify(report, self.base, self.base))
+        self.assertFalse(verify(report, self.head, self.head))
+        self.assertFalse(verify(self.root, self.head, self.base))
+        path = report / "checks.json"
+        data = json.loads(path.read_bytes())
+        for update in (dict(clean=False), dict(head_changed=True), dict(changed=[]), dict(checks=[]),
+                       dict(checks=data["checks"][:-1]), dict(checks=data["checks"][::-1]),
+                       dict(checks=[dict(c, exit_code=1) for c in data["checks"]])):
+            path.write_text(json.dumps(dict(data, **update)), encoding="utf-8")
+            self.assertFalse(verify(report, self.head, self.base))
+        path.write_text(json.dumps(data), encoding="utf-8")
+        (self.root / "new.py").touch()
+        self.assertFalse(verify(report, self.head, self.base))
+        self.commit()
+        self.assertFalse(verify(report, self.head, self.base))
+
+    def test_dirty_check_does_not_become_review_evidence_after_cleanup(self):
+        (self.root / "README.md").write_bytes(b"edited\n")
+        with patch.object(changes, "plan_for", return_value=(self.base, ["README.md"], ["docs"],
+                                                             [(".", ["git", "status"])])):
+            self.assertEqual(changes.run_checks(Namespace(plan=False, base=self.base)), 0)
+        report = next((self.root / "dist").glob("change-*"))
+        self.assertFalse(json.loads((report / "checks.json").read_bytes())["clean"])
+
+    def test_git_baseline_for_browser_edits_new_files_and_partial_staging(self):
+        path = "standalone/tests/test_browser.py"
+        file = self.root / path
+        file.parent.mkdir(parents=True)
+        file.write_bytes(b"def test_x(): pass\n")
+        self.assertEqual(changes.previous_sources(self.base, [path]), {})
+        base = self.commit()
+        file.write_bytes(b"def test_x(): return 1\n")
+        self.assertEqual(changes.previous_sources(base, [path]), {path: b"def test_x(): pass\n"})
+        changes.git("add", path)
+        file.write_bytes(b"def test_x(): return 2\n")
+        self.assertEqual(changes.previous_sources(base, [path]), {})
+
+    def test_web_reuse_keeps_unit_and_browser_checks_and_failure_stops_the_browser(self):
+        plan = [("standalone/web", ["npm", "test"]), ("standalone/web", ["npm", "run", "build"]),
+                ("standalone", ["python", "-m", "pytest", "tests/test_browser.py::test_one"])]
+        for status in (1, 0):
+            with (patch.object(changes, "plan_for", return_value=(self.base, ["web"], ["web"], plan)),
+                  patch.object(changes, "git", return_value=""),
+                  patch.object(changes.shutil, "which", return_value="chromium"),
+                  patch.object(changes.ees_web_build, "build", return_value=(status, not status)) as build,
+                  patch.object(changes.subprocess, "run", return_value=Namespace(returncode=0)) as run):
+                self.assertEqual(changes.run_checks(Namespace(plan=False, base=self.base)), status)
+                self.assertEqual(build.call_count, 1)
+                self.assertEqual([call.args[0] for call in run.call_args_list],
+                                 [plan[0][1]] if status else [plan[0][1], plan[-1][1]])
