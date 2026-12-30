@@ -65,6 +65,7 @@ class ChangeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch.object(changes, "ROOT", Path(temp).resolve()), \
                 patch.object(changes, "changes", return_value=("a"*40, ["new.py"])), \
                 patch.object(changes, "git", return_value="b"*40), \
+                patch.object(changes.shutil, "which", side_effect=lambda name: name), \
                 patch.object(changes.subprocess, "run") as run, redirect_stdout(io.StringIO()) as log:
             args = Namespace(base="main", plan=True)
             self.assertEqual(changes.run_checks(args), 0)
