@@ -1,4 +1,4 @@
-"""Read-only, point-in-time PR check. No merge, approval, review or CI requests."""
+"""Read-only PR and review snapshot. Check manual CI runs separately."""
 
 import argparse
 import json
@@ -57,7 +57,7 @@ def _nodes(connection):
     return nodes
 
 
-def blockers(pr, comments, runs, final_sha):
+def blockers(pr, comments, final_sha):
     """Evaluate a GitHub snapshot without using gh or the network."""
     reasons = []
     sha = pr["headRefOid"]
@@ -78,20 +78,6 @@ def blockers(pr, comments, runs, final_sha):
     if problem:
         reasons.append(problem)
 
-    # The workflow-specific endpoint excludes other workflows. pull_request
-    # forces quick and the delivery job checks its result (ees_delivery_suite.py).
-    # An unassociated run for this SHA cannot safely be discarded in favour of
-    # an older green run. Ignore only runs known to belong to other PRs.
-    candidates = []
-    for run in runs:
-        if run["name"] != "EES delivery" or run["event"] != "pull_request" or run["head_sha"] != sha:
-            continue
-        if not run["pull_requests"] or any(p["number"] == pr["number"] for p in run["pull_requests"]):
-            candidates.append(run)
-    latest = max(candidates, key=lambda run: run["id"], default=None)
-    if (not latest or not latest["pull_requests"] or latest["status"] != "completed"
-            or latest["conclusion"] != "success"):
-        reasons.append("현재 PR HEAD에 대한 최신 EES delivery 빠른 검사 성공을 확인하지 못했습니다.")
     return reasons
 
 
@@ -113,19 +99,14 @@ def check(number):
     comments = _api(f"{endpoint}/issues/{number}/comments?per_page=100")
     if not isinstance(comments, list) or len(comments) >= 100:
         raise ValueError("cannot establish complete comment history")
-    data = _api(f"{endpoint}/actions/workflows/ees-delivery.yml/runs"
-                f"?event=pull_request&head_sha={sha}&per_page=100")
-    runs = data["workflow_runs"]
-    if len(runs) != data["total_count"]:
-        raise ValueError("incomplete workflow data")
     last = _api(f"{endpoint}/pulls/{number}")
     if last["state"] != "open" or last["draft"] is not False:
         pr = dict(pr, state="CLOSED")
-    return sha, blockers(pr, comments, runs, last["head"]["sha"])
+    return sha, blockers(pr, comments, last["head"]["sha"])
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="EES PR 병합 준비 상태만 조회합니다. 병합하지 않습니다.")
+    parser = argparse.ArgumentParser(description="EES PR 상태와 리뷰를 조회합니다. 수동 CI 결과는 별도로 확인하세요.")
     parser.add_argument("pr", type=int)
     args = parser.parse_args(argv)
     if args.pr < 1:
@@ -137,6 +118,8 @@ def main(argv=None):
         print("CHECK_FAILED · gh 로그인, GitHub 조회 권한 및 응답 누락·목록 한도를 확인하세요.", file=sys.stderr)
         return 2
     print(f"{'HOLD' if reasons else 'READY'} · PR #{args.pr} · HEAD {sha}")
+    if not reasons:
+        print("수동 CI 실행 결과는 별도로 확인하세요.")
     for reason in reasons:
         print(f"- {reason}")
     return int(bool(reasons))

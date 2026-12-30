@@ -28,22 +28,38 @@ class DeliveryWorkflowTests(unittest.TestCase):
         self.assertEqual(steps[-1]["with"]["path"], "dist/ees-results")
         self.assertIn("always()", steps[-1]["if"])
 
-    def test_only_a_release_request_on_main_adds_an_automatic_full_run(self):
-        triggers = WORKFLOW["on"]
-        self.assertEqual(set(triggers), {"pull_request", "push", "workflow_dispatch"})
-        self.assertEqual(triggers["push"], {"branches": ["main"], "paths": [".github/ees-release.txt"]})
-        self.assertTrue((ROOT / ".github/ees-release.txt").is_file())
+    def test_only_manual_runs_are_enabled(self):
+        self.assertEqual(set(WORKFLOW["on"]), {"workflow_dispatch"})
+        inputs = WORKFLOW["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(set(inputs["scope"]["options"]), set(suite.SCOPES))
+        self.assertEqual(inputs["scope"]["default"], "full")
+        self.assertEqual(inputs["include_branding"]["default"], "true")
         self.assertEqual(WORKFLOW["permissions"], {"contents": "read"})
         self.assertTrue(all("write" not in job.get("permissions", {}).values() for job in JOBS.values()))
         plan = JOBS["plan"]["steps"][-1]
-        self.assertEqual(plan["env"]["SCOPE"], "${{ inputs.scope || 'full' }}")
+        self.assertEqual(plan["env"]["SCOPE"], "${{ inputs.scope }}")
         self.assertEqual(plan["env"]["SUITES"], "${{ inputs.suites }}")
+        self.assertEqual(plan["env"]["INCLUDE_BRANDING"], "${{ inputs.include_branding }}")
         self.assertIn('--event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF"', plan["run"])
-        self.assertEqual(suite.plan("full", event="push", ref="refs/heads/main"),
-                         suite.plan("full", event="workflow_dispatch", ref="refs/heads/main"))
-        self.assertFalse(suite.plan("full", event="pull_request")["package"])
-        with self.assertRaises(suite.PlanError):
-            suite.plan("quick", event="push", ref="refs/heads/main")
+
+    @unittest.skipIf(os.name == "nt", "The plan runs under bash on Linux")
+    def test_manual_plan_requires_a_complete_release_on_main(self):
+        command = JOBS["plan"]["steps"][-1]["run"]
+        for ref, scope, branding, ok in (
+            ("main", "full", "true", True), ("main", "full", "false", False),
+            ("main", "quick", "true", False), ("topic", "quick", "false", True),
+            ("topic", "windows", "true", True),
+        ):
+            with self.subTest(ref=ref, scope=scope, branding=branding), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "out"
+                env = dict(os.environ, SCOPE=scope, SUITES="", INCLUDE_BRANDING=branding,
+                           GITHUB_REF="refs/heads/" + ref, GITHUB_EVENT_NAME="workflow_dispatch",
+                           RUNNER_TEMP=tmp, GITHUB_OUTPUT=str(output))
+                run = subprocess.run(["bash", "-eu", "-c", command], cwd=ROOT, env=env, capture_output=True)
+                self.assertEqual(run.returncode == 0, ok, run.stderr)
+                self.assertEqual(output.exists(), ok)
+                if ok:
+                    self.assertIn("scope=" + scope, output.read_text(encoding="utf-8").splitlines())
 
     def test_both_builds_must_pass_and_only_one_publishes_each_artifact(self):
         build = JOBS["source-frontend"]

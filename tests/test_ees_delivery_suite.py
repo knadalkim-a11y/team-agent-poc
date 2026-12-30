@@ -350,8 +350,13 @@ class NodeContractTests(unittest.TestCase):
 class DeliveryPlanTests(unittest.TestCase):
     """Which jobs a run executes, and when a run may count as the release gate."""
 
-    def test_pull_request_runs_only_the_quick_source_checks(self):
-        result = runner.plan("full", "native-compose", event="pull_request", ref="refs/pull/7/merge")
+    def test_automatic_events_are_refused_before_scheduling_any_jobs(self):
+        for event in ("pull_request", "pull_request_target", "push", "schedule", "workflow_run", ""):
+            with self.subTest(event=event), self.assertRaises(runner.PlanError):
+                runner.plan("full", event=event, ref="refs/heads/main")
+
+    def test_manual_quick_runs_only_the_source_checks(self):
+        result = runner.plan("quick", ref="refs/heads/topic")
         self.assertEqual(result["scope"], "quick")
         self.assertEqual([job for job, value in result["runs"].items() if value], ["quick"])
         self.assertEqual(result["expected"]["quick"], "success")
