@@ -34,6 +34,7 @@ WORK_COMMANDS = {
     "validate_workflow",
     "publish_workflow",
     "unpublish_workflow",
+    "delete_workflow",
     "start_run",
     "start_scope",
     "try_open",

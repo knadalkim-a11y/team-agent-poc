@@ -4,6 +4,7 @@ import { receiving100 } from './receiving100.js'
 import { InlineStatus, PublicationVersion } from '../../shared/InlineStatus.jsx'
 import { HandoffReview } from '../knowledge/Clarity.jsx'
 import { useConfirmation } from '../../shared/Confirmation'
+import { DeleteProcedure, DeletionNotice, useProcedureDeletion } from '../procedures/DeleteProcedure.jsx'
 import { init100, blank100, compile100, workSize100 } from '../../domain/graph/free100.js'
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import {
@@ -74,6 +75,7 @@ export function Drafts({ bridge, action, replaceAction }) {
     },
     [system],
   )
+  const removal = useProcedureDeletion({ reload: state.reload })
   const matches = state.value?.filter((w) =>
     w.draft.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
@@ -85,7 +87,8 @@ export function Drafts({ bridge, action, replaceAction }) {
           절차 등록
         </button>
       </Header>
-      <div className="aDrafts">
+      <DeletionNotice removal={removal} />
+      <div className="aDrafts" inert={removal.state.pending}>
         <div className="row">
           <select aria-label="관리 시스템" value={system} onChange={(e) => setSystem(e.target.value)}>
             {data.managed_systems.map((s) => (
@@ -98,24 +101,31 @@ export function Drafts({ bridge, action, replaceAction }) {
           <Wait state={state} inline />
         ) : matches.length ? (
           matches.map((w) => (
-            <button
-              key={w.id}
-              className="jump"
-              onClick={() => replaceAction({ kind: 'edit', workflowId: w.id, systemId: system })}
-            >
-              <FilePenLine size={19} />
-              <span>
-                <strong>{w.draft.name}</strong>
-                <small>
-                  {categories[w.draft.category]} ·{' '}
-                  {w.published_version
-                    ? '게시 ' + w.published_version + '판' + (w.unpublished_changes ? ' · 변경 있음' : '')
-                    : '미게시'}{' '}
-                  · {new Date(w.updated_at).toLocaleString('ko-KR')}
-                </small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
+            <div className="draftEntry" key={w.id}>
+              <button
+                className="jump"
+                onClick={() => replaceAction({ kind: 'edit', workflowId: w.id, systemId: system })}
+              >
+                <FilePenLine size={19} />
+                <span>
+                  <strong>{w.draft.name}</strong>
+                  <small>
+                    {categories[w.draft.category]} ·{' '}
+                    {w.published_version
+                      ? '게시 ' +
+                        w.published_version +
+                        '판' +
+                        (w.unpublished_changes ? ' · 변경 있음' : '')
+                      : '미게시'}{' '}
+                    · {new Date(w.updated_at).toLocaleString('ko-KR')}
+                  </small>
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              {w.published_version === null && (
+                <DeleteProcedure item={w} removal={removal} draft busy={data.ongoing.has(w.id)} />
+              )}
+            </div>
           ))
         ) : (
           <Empty title={query ? '일치하는 초안이 없습니다' : '이 시스템에는 저장한 초안이 없습니다'} />
