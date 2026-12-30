@@ -14,7 +14,9 @@
 
 ## 다음 하나
 
-**[109번 HTTP 도구](../standalone/README.md#http-109)의 조회 대상과 서비스 계정 권한을 확인한다.** 사내 시험과 별도 호출 모두 404였다. 서버는 대상이 없거나 권한이 없다고 알렸다. 어느 조건인지는 아직 확인되지 않았다. 원인을 해결한 뒤 시험과 업무 수행 결과를 대조한다.
+**[109번 HTTP 도구](../standalone/README.md#http-109)에서 401이 발생한 API의 인증 요건을 확인한다.** 개인 토큰 헤더로 기본 인증을 교체한 뒤 401이 발생했다. 명세에서 기본 인증도 함께 요구하는지, 토큰 종류와 접두사, 권한을 확인한다. [모의 서버에서 확인한 동작](../evals/standalone-http109-20261229.md#request-formats)만으로 사내 원인을 확정할 수 없다.
+
+이전에 사내 시험과 별도 호출에서 보고한 404는 별개다. 조회 대상의 존재와 서비스 계정 권한은 미확인이다.
 
 [109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
@@ -25,7 +27,7 @@
 | 개발 우선순위 | 집중할 업무 | 현재 상태 |
 |---|---|---|
 | 1. 워크플로우 등록 | 단계와 작업, 필요한 결과, 직접 확인과 게시 | [S105-01~07](../evals/scenarios.md#standalone-105) 처음부터 직접 구성 · [S100-01~07](../evals/scenarios.md#standalone-100) 작업 자유 배치와 경로·단계 구성 · [S86-01~02](../evals/scenarios.md#standalone-86) 입력·결과와 다음 경로를 그래프에서 편집 |
-| 2. 도구 등록 및 사용 | 허용 서비스, OpenAPI·직접 설정, 시험 응답과 결과 선택 | [S109-01~06](../evals/scenarios.md#standalone-http109) 직접 등록과 인증 · [S107-01~08](../evals/scenarios.md#standalone-openapi-107) 플랫폼 명세와 시험값 · [S91-06~07](../evals/scenarios.md#standalone-91) 보낼 값과 응답, 사용 위치 및 연결 · [모든 형식 파일당 30 MB 원본 전송과 점검표 호환](../evals/standalone-http109-20261229.md#original-files) · [POST에서 파일 첨부와 시험 전송](../evals/standalone-http109-20261229.md#inline-post-files) · 로컬 검증 |
+| 2. 도구 등록 및 사용 | 허용 서비스, OpenAPI·직접 설정, 시험 응답과 결과 선택 | [S109-01~12](../evals/scenarios.md#standalone-http109) 직접 등록과 인증 · [S107-01~08](../evals/scenarios.md#standalone-openapi-107) 플랫폼 명세와 시험값 · [S91-06~07](../evals/scenarios.md#standalone-91) 보낼 값과 응답, 사용 위치 및 연결 · [모든 형식 파일당 30 MB 원본 전송과 점검표 호환](../evals/standalone-http109-20261229.md#original-files) · [POST에서 파일 첨부와 시험 전송](../evals/standalone-http109-20261229.md#inline-post-files) · 로컬 검증 |
 | 3. 도구 연결 및 테스트 | 선별, 입력 조합·행별 조회, 작업별 판정과 실행 근거 | [S91-01~05](../evals/scenarios.md#standalone-91) 전체 수행과 전달된 행 추적 · [S96-01~10](../evals/scenarios.md#standalone-96) 시험 결과를 고정한 [변경 전후 비교](specs/workflow-knowledge.md#workflow-simulation)까지 로컬 확인 |
 | 4. 대시보드 | 공장·시스템별 셋업·운영·장애대응 현황과 문제 확인 | 27·28번 시안과 미결 사항 보존 |
 | 5. AI 대화 및 에이전트 기능 | 업무 맥락을 활용한 대화, 작성·연결 보조, 결과 분석과 자율 수행 | 기존 기능 유지, [업무 지식 자동 추출·공통 온톨로지 구축·활용](specs/workflow-knowledge.md#knowledge-plan) 등 신규 개발 보류 |
@@ -40,7 +42,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 간편 토큰 지정 · 절차 편집기 보류 | [대상별 HTTP 허용과 인증](specs/workflow-knowledge.md#http-109) | [오류 안내 검증](../evals/standalone-http109-20261229.md#trial-error) · 사내 반영 전 |
+| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 헤더·본문 설정 확장 · [109-6 서비스·개인 인증과 요청·응답 원문 시안 검토](mockups/ees-work/unified-20261216/README.md#workspace-http-109-6) · 절차 편집기 보류 | [대상별 HTTP 허용과 인증](specs/workflow-knowledge.md#http-109) | [복수 인증·파일 전송](../evals/standalone-http109-20261229.md#request-formats) · 사내 반영 전 |
 | [HTTP 도구 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107) | 107번 붙여넣기·파일 열기 지정 | [가져오기와 수행](specs/workflow-knowledge.md#openapi-107) | [로컬 검증](../evals/standalone-openapi-20261229.md) · 사내 미확인 |
 | [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [105번 지정본](mockups/ees-work/unified-20261216/README.md#workspace-105) | [GSOP·HTTP 도구·확인 근거](specs/workflow-knowledge.md#graph-105) · [검증 기준](specs/workflow-knowledge.md#workflow-simulation) | [구현 대조·보존](../evals/standalone-105-20261229.md) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |
@@ -101,7 +103,7 @@
 
 ## 최근 점검
 
-2026-12-29 [간편 토큰 연결과 POST](../evals/standalone-http109-20261229.md#compact-token)를 가상 서비스로 확인했다. 구형 Native 통합의 로컬 재기동 제한, 스크롤과 도우미 단추는 미확인이다. 직전 [107번 명세 등록](../evals/standalone-openapi-20261229.md#credentials)과 [105번 신규 작성](../evals/standalone-105-20261229.md)도 사내 확인이 남아 있다.
+2026-12-30 [서비스·개인 헤더 동시 전송과 여러 파일의 업무 수행](../evals/standalone-http109-20261229.md#request-formats)을 가상 서비스로 확인했다. 구형 Native 통합의 로컬 재기동 제한, 스크롤과 도우미 단추는 미확인이다. 직전 [107번 명세 등록](../evals/standalone-openapi-20261229.md#credentials)과 [105번 신규 작성](../evals/standalone-105-20261229.md)도 사내 확인이 남아 있다.
 
 ## 목표별 구현 현황
 
