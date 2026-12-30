@@ -1,0 +1,441 @@
+.wb76 .direct109 .composerBody109 {
+  container-type: inline-size;
+  background: var(--paper);
+  box-shadow: var(--softShadow);
+  color: var(--text108);
+  border: 1px solid var(--line108);
+  border-radius: 14px;
+  min-width: 0;
+  font-size: 14px;
+}
+.wb76 .direct109 .composerBody109 h2 {
+  margin: 0;
+  min-height: 53px;
+  display: flex;
+  padding-inline: 20px;
+  align-items: center;
+}
+.wb76 .direct109 .composerBody109 button:not(.btn),
+.wb76 .direct109 .bodyModal109 .bodyActions109 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 560;
+  padding: 5px 8px;
+  min-height: 34px;
+  color: var(--muted108);
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wb76 .direct109 .composerBody109 h2 button:not(.btn) {
+  color: var(--text108);
+  font-size: 17px;
+  padding-inline: 0;
+  font-weight: 660;
+}
+.wb76 .direct109 .composerBody109 button:not(.btn):hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.wb76 .direct109 .composerBody109 h2 button svg:first-child,
+.wb76 .direct109 .composerBody109 .addItems109 button svg,
+.wb76 .direct109 .composerBody109 .formatLine109 button:not(.btn) {
+  color: var(--accent);
+}
+.wb76 .direct109 .composerBody109 h2 svg:last-child {
+  color: var(--muted108);
+}
+.wb76 .direct109 .composerBody109 h2 b,
+.wb76 .direct109 .formatLine109 b {
+  color: var(--accent);
+  background: var(--hover);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.wb76 .direct109 .bodyContent109 {
+  border-top: 1px solid var(--line108);
+  padding: 16px 20px;
+  min-width: 0;
+}
+.wb76 .direct109 .bodyContent109 :is(p, small, summary),
+.wb76 .direct109 .bodyModal109 p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  color: var(--muted108);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.wb76 .direct109 .bodyContent109 small {
+  display: block;
+  font-size: 12.5px;
+  margin-top: 7px;
+}
+.wb76 .direct109 .bodyContent109 .bodyWarning109 {
+  color: var(--fail);
+}
+.wb76
+  .direct109
+  .bodyContent109
+  :is(
+    .addItems109,
+    .formatLine109,
+    .dataKind109,
+    .soloTop109,
+    .bodyActions109,
+    .jsonTools109,
+    .jsonTools109 > div,
+    .partMedia109 label,
+    .literal109 > div
+  ) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.wb76 .direct109 .addItems109 {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.wb76 .direct109 .composerBody109 .addItems109 button:not(.btn) {
+  min-height: 38px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--paper));
+  color: var(--accent);
+  padding: 0 11px;
+  font-size: 13px;
+}
+.wb76 .direct109 .bodyContent109 > p + .addItems109 button:not(.btn) {
+  min-height: 54px;
+  padding: 0 14px;
+  flex: 1;
+  font-size: 14px;
+}
+.wb76 .direct109 .bodyContent109 > p + .addItems109 button svg:last-child {
+  margin-left: auto;
+}
+.wb76 .direct109 .bodyContent109 .formatLine109 {
+  border-top: 1px solid var(--line108);
+  margin-top: 16px;
+  padding-top: 10px;
+  color: var(--muted108);
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.wb76 .direct109 .formatLine109 span {
+  color: var(--text108);
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 100px;
+  line-height: 1.75;
+}
+.wb76 .direct109 .formatLine109 b {
+  margin-left: 9px;
+  white-space: nowrap;
+}
+.wb76 .direct109 .bodyRow109,
+.wb76 .direct109 .binding109 {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.93fr) minmax(0, 1.45fr) 34px;
+}
+.wb76 .direct109 .bodyRow109[data-format='url'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 34px;
+}
+.wb76 .direct109 .bodyRow109 > * {
+  min-width: 0;
+}
+.wb76
+  .direct109
+  .composerBody109
+  :is(input:not([type='radio']), .select109 select:not([type='checkbox']), textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+.wb76 .direct109 .composerBody109 input[hidden] {
+  display: none;
+}
+.wb76 .direct109 .composerBody109 .select109 {
+  width: 100%;
+}
+.wb76 .direct109 .composerBody109 .literal109 > div {
+  position: relative;
+}
+.wb76 .direct109 .composerBody109 .literal109 :is(input:not([type='radio']), textarea) {
+  padding-right: 37px;
+}
+.wb76 .direct109 .composerBody109 .literal109 .select109 {
+  margin-top: 6px;
+}
+.wb76 .direct109 .composerBody109 .literal109 button {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+}
+.wb76 .direct109 .composerBody109 .rowLabels109 {
+  font-size: 12.5px;
+  color: var(--muted108);
+  font-weight: 550;
+  margin-bottom: 7px;
+}
+.wb76 .direct109 .composerBody109 .bodyItem109 + .bodyItem109 {
+  margin-top: 10px;
+}
+.wb76 .direct109 .dataKind109 {
+  font-size: 13.5px;
+  color: var(--muted108);
+  padding-left: 8px;
+}
+.wb76 .direct109 .soloTop109 {
+  font-size: 13px;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.wb76 .direct109 .composerBody109 button:is(.pickFile109, .jsonTrigger109):not(.btn) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: space-between;
+  border: 1px solid var(--line108);
+  padding-inline: 10px;
+  color: var(--text108);
+}
+.wb76 .direct109 .composerBody109 button:is(.pickFile109, .jsonTrigger109) span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb76 .direct109 .composerBody109 button.pickFile109:not(.btn):not(:has(b)) {
+  justify-content: center;
+  color: var(--accent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--paper));
+  background: color-mix(in srgb, var(--accent) 3%, var(--paper));
+}
+.wb76 .direct109 .composerBody109 button svg {
+  flex-shrink: 0;
+}
+.wb76 .direct109 .composerBody109 button.jsonTrigger109 span {
+  margin-right: auto;
+}
+.wb76 .direct109 .composerBody109 button.jsonTrigger109[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.wb76 .direct109 .partMedia109 {
+  margin-top: 5px;
+}
+.wb76 .direct109 .partMedia109 summary {
+  font-size: 12px;
+  cursor: pointer;
+}
+.wb76 .direct109 .partMedia109 label {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.wb76 .direct109 .jsonEditor109 {
+  min-width: 0;
+}
+.wb76 .direct109 .jsonTools109 {
+  border-bottom: 1px solid var(--line108);
+  margin: 7px 0 10px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.wb76 .direct109 .jsonTools109 > div {
+  margin-left: auto;
+  gap: 0;
+}
+.wb76 .direct109 .composerBody109 .jsonTools109 button:not(.btn) {
+  font-size: 13px;
+  padding: 6px 7px;
+  border-radius: 0;
+  min-height: 38px;
+  gap: 5px;
+}
+.wb76 .direct109 .composerBody109 .jsonTools109 button[aria-pressed='true'] {
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+}
+.wb76 .direct109 .composerBody109 textarea.jsonRaw109 {
+  font-family: var(--mono108);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 13px 15px;
+  resize: vertical;
+  background: color-mix(in srgb, var(--shade) 60%, var(--paper));
+  tab-size: 2;
+}
+.wb76 .direct109 .binding109 {
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.8fr) minmax(0, 1fr);
+  margin: 7px 0;
+  font-size: 13px;
+}
+.wb76 .direct109 .binding109 code {
+  overflow-wrap: anywhere;
+  color: var(--text108);
+  font-family: var(--mono108);
+  font-size: 13px;
+  max-height: 76px;
+  overflow: auto;
+}
+.wb76 .direct109 .bodyFormatPanel109 label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 8px 14px;
+  border: 1px solid var(--line108);
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.wb76 .direct109 .bodyFormatPanel109 label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--hover);
+}
+.wb76 .direct109 .bodyFormatPanel109 label small {
+  margin: 0;
+}
+.wb76 .direct109 .bodyFormatPanel109 input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.wb76 .direct109 .bodyModal109 .bodyActions109 {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.wb76 .direct109 .bodyModal109 .bodyActions109 button.primary109 {
+  background: var(--accent);
+  color: white;
+  min-height: 40px;
+  padding-inline: 16px;
+}
+.wb76 .direct109 .bodyModal109 .bodyActions109 button.primary109:hover {
+  background: var(--accent);
+  color: white;
+  filter: brightness(0.94);
+}
+@container (max-width:530px) {
+  .wb76 .direct109 .bodyContent109 {
+    padding: 14px;
+  }
+  .wb76 .direct109 .bodyContent109 .bodyRow109,
+  .wb76 .direct109 .bodyContent109 .bodyRow109[data-format='url'] {
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 0.85fr) 34px;
+    gap: 6px;
+  }
+  .wb76 .direct109 .bodyContent109 .rowLabels109 {
+    display: none;
+  }
+  .wb76 .direct109 .bodyContent109 .bodyRow109[data-format='url'] > input {
+    grid-column: span 2;
+  }
+  .wb76 .direct109 .bodyRow109 .removeItem109 {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .wb76 .direct109 .bodyRow109 .itemValue109 {
+    grid-column: 1/-1;
+  }
+  .wb76 .direct109 .composerBody109 .bodyItem109 + .bodyItem109 {
+    border-top: 1px solid var(--line108);
+    padding-top: 10px;
+  }
+  .wb76 .direct109 .binding109 {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 1fr);
+  }
+  .wb76 .direct109 .binding109 > :last-child {
+    grid-column: 1/-1;
+  }
+  .wb76 .direct109 .bodyContent109 .addItems109 button:not(.btn) {
+    padding: 0 8px;
+    min-height: 40px;
+    font-size: 12.5px;
+    gap: 4px;
+    flex: 1;
+  }
+  .wb76 .direct109 .bodyContent109 .addItems109 button svg:last-child {
+    display: none;
+  }
+}
+@container (max-width:365px) {
+  .wb76 .direct109 .composerBody109 .jsonTools109 button:not(.btn) {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .wb76 .direct109 .composerBody109 .jsonTools109 button svg.lucide-braces {
+    display: none;
+  }
+}
+
+.wb76 .direct109 .jsonEditWrap109 {
+  position: relative;
+  min-width: 0;
+  background: color-mix(in srgb, var(--shade) 60%, var(--paper));
+  border-radius: 8px;
+}
+.wb76 .direct109 .composerBody109 .jsonEditWrap109 :is(textarea.jsonRaw109, pre) {
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  border-width: 1px;
+  padding: 13px 15px;
+  white-space: pre;
+  tab-size: 2;
+  word-break: normal;
+  font: 13.5px/1.65 var(--mono108);
+  letter-spacing: normal;
+  background: transparent;
+}
+.wb76 .direct109 .jsonEditWrap109 pre {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  color: var(--text108);
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+.wb76 .direct109 .jsonEditWrap109 .key {
+  color: var(--accent);
+}
+.wb76 .direct109 .jsonEditWrap109 .string {
+  color: var(--ok);
+}
+.wb76 .direct109 .jsonEditWrap109 .number {
+  color: var(--caution);
+}
+.wb76 .direct109 .composerBody109 .jsonEditWrap109 pre + textarea.jsonRaw109 {
+  color: transparent;
+  caret-color: var(--text108);
+  -webkit-text-fill-color: transparent;
+}
+.wb76 .direct109 .composerBody109 .jsonEditWrap109 textarea.jsonRaw109::placeholder {
+  color: var(--muted108);
+  -webkit-text-fill-color: var(--muted108);
+}
+@media (forced-colors: active) {
+  .wb76 .direct109 .jsonEditWrap109 pre {
+    display: none;
+  }
+  .wb76 .direct109 .composerBody109 .jsonEditWrap109 pre + textarea.jsonRaw109 {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { register99 } from '../src/shared/fileExchange99.js'
 import {
   responseColumn,
   linesForJson,
@@ -210,4 +211,141 @@ test('110 · partial and failed calls never provide preceding rows as a complete
     )
     assert.deepEqual(calls, ['A', 'B'])
   }
+})
+
+test('110 · fixed JSON and text bodies keep their value and media type before a call', () => {
+  const op = { method: 'POST', url: 'https://example.test/action', inputs: [] }
+  const json = requestView(
+    { ...op, request_settings: { json: '{"params":{"enabled":false},"page":0}' } },
+    {},
+  )
+  assert.deepEqual(json.body, { params: { enabled: false }, page: 0 })
+  assert.equal(json.headers['Content-Type'], 'application/json')
+  const text = requestView(
+    {
+      ...op,
+      request_settings: { body_type: 'text', text: '<ticket/>', content_type: 'application/xml' },
+    },
+    {},
+  )
+  assert.equal(text.body, '<ticket/>')
+  assert.equal(text.headers['Content-Type'], 'application/xml')
+  const linked = {
+    ...op,
+    inputs: [{ in: 'body', name: 'slot', type: 'integer' }],
+    request_settings: { json: '{"params":[null]}', bindings: [{ path: ['params', 0], input: 'slot' }] },
+  }
+  assert.deepEqual(requestView(linked, { slot: 4 }).body, { params: [4] })
+  assert.equal(bodyArgument(linked, ['params', 0]).name, 'slot')
+  assert.equal(bodyArgument(linked, ['params']), undefined)
+})
+
+test('110 · forms preserve order, JSON strings and JSON parts without creating an empty JSON body', () => {
+  const op = { method: 'POST', url: 'https://example.test/action', inputs: [] }
+  const form = [
+    { key: 'tag', value: 'A B' },
+    { key: 'tag', value: '' },
+  ]
+  const url = requestView({ ...op, request_settings: { body_type: 'urlencoded', form } }, {})
+  assert.deepEqual(url.form, form)
+  assert.equal(url.headers['Content-Type'], 'application/x-www-form-urlencoded')
+  assert.ok(!Object.hasOwn(url, 'body'))
+  const fields = requestView(
+    {
+      ...op,
+      request_settings: {
+        body_type: 'multipart',
+        form: [
+          { key: 'params', json: '{"n":1}' },
+          { key: 'context', json: '{"n":1}', part: true },
+        ],
+      },
+    },
+    {},
+  )
+  assert.deepEqual(fields.form, [
+    { key: 'params', value: '{"n":1}' },
+    { key: 'context', value: { n: 1 }, part: true },
+  ])
+  assert.equal(fields.headers['Content-Type'], 'multipart/form-data')
+  assert.ok(!Object.hasOwn(fields, 'body'))
+})
+
+test('110 · named uploads with bound fields and binary files use the registered media type', () => {
+  const file = { in: 'file', name: 'asset', wire_name: 'first' }
+  const op = { method: 'POST', url: 'https://example.test/file', inputs: [file] }
+  const file_parts = [
+    { name: 'first', content_type: 'application/pdf' },
+    { name: 'second', content_type: 'text/csv' },
+  ]
+  const files = [
+    { name: 'report.pdf', size: 4 },
+    { name: 'rows.csv', size: 7 },
+  ]
+  const v = requestView(
+    {
+      ...op,
+      inputs: [file, { in: 'body', name: 'slot', type: 'string' }],
+      request_settings: {
+        file_parts,
+        form: [{ key: 'params', json: '{"id":null}', bindings: [{ path: ['id'], input: 'slot' }] }],
+      },
+    },
+    { asset: files, slot: 'A' },
+  )
+  assert.deepEqual(v.form, [{ key: 'params', value: '{"id":"A"}' }])
+  assert.deepEqual(
+    v.files.map((f) => f.key),
+    ['first', 'second'],
+  )
+  assert.equal(v.headers['Content-Type'], 'multipart/form-data')
+  assert.ok(!Object.hasOwn(v, 'body'))
+  const binary = requestView(
+    { ...op, request_settings: { body_type: 'binary', file_parts: file_parts.slice(0, 1) } },
+    { asset: files[0] },
+  )
+  assert.equal(binary.headers['Content-Type'], 'application/pdf')
+  assert.ok(!Object.hasOwn(binary, 'body'))
+})
+
+test('110 · trial file calls require every declared original and send them in part order', async () => {
+  const input = { name: 'asset', type: 'array', in: 'file', required: true, wire_name: 'first' }
+  const upload = {
+    ...op,
+    method: 'POST',
+    inputs: [input],
+    request_settings: { file_parts: [{ name: 'first' }, { name: 'second' }] },
+  }
+  const attachments = await Promise.all(
+    ['one.pdf', 'two.pdf'].map((n, i) => register99(new File(['value' + i], n), ['*'], true)),
+  )
+  const sent = []
+  const bridge = {
+    call: async (path, payload) => {
+      sent.push([path, payload])
+      return { result: { status: 'succeeded', completeness: 'complete', items: [{ row: { count: 1 } }] } }
+    },
+  }
+  const invoke = (asset) =>
+    testRead({
+      bridge,
+      op: upload,
+      link: { ...link, inputs: { asset: { input: 'files' } } },
+      trial: { asset },
+      lookup,
+      alive: () => true,
+      notify: () => {},
+    })
+  await assert.rejects(invoke([undefined, attachments[1]]), /2개/)
+  await assert.rejects(invoke([attachments[0]]), /2개/)
+  assert.equal(sent.length, 0)
+  await invoke(attachments)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0][0], 'file-probe')
+  assert.equal(sent[0][1].confirm_file, true)
+  assert.deepEqual(sent[0][1].files, [
+    { name: 'one.pdf', content: btoa('value0') },
+    { name: 'two.pdf', content: btoa('value1') },
+  ])
+  assert.deepEqual(sent[0][1].arguments, {})
 })

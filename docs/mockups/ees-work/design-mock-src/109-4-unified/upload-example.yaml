@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: 파일 업로드 예시
+  version: "1.0"
+servers:
+  - url: https://api.example.test
+paths:
+  /upload:
+    post:
+      summary: 파일과 옵션 보내기
+      security:
+        - portal: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, params]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                params:
+                  type: string
+                  description: JSON 문자열
+                  example: '{}'
+                timeoutSeconds:
+                  type: integer
+                  example: 60
+      responses:
+        '200':
+          description: 처리 완료
+components:
+  securitySchemes:
+    portal:
+      type: apiKey
+      in: header
+      name: X-Pygw-Secret-Dbgw

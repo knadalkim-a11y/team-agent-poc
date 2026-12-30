@@ -272,39 +272,40 @@ class OperationsRuntime:
             fail("admin_required", "관리자만 파일 시험 전송을 할 수 있습니다.")
         if body.get("confirm_file") is not True:
             fail("file_confirmation_required", "보낼 파일과 수신 주소를 확인하세요.")
-        name, content = attachments._decode(body, ["*"], original=True)
+        files = attachments.probe_files(body)
+        # Hash originals for replay protection. Never include their bytes in a command or receipt.
+        if len(files) == 1:
+            name, content = files[0]
+            fingerprint = dict(file_name=name, file_digest=hashlib.sha256(content).hexdigest())
+        else:
+            fingerprint = {"files": [(name, hashlib.sha256(raw).hexdigest()) for name, raw in files]}
+        probe = {
+            **fingerprint,
+            "arguments": body.get("arguments", {}),
+            "request_id": body.get("request_id"),
+        }
         if "api_id" in body:
             if "api" in body:
                 fail("api_binding_required", "등록한 파일 API 하나를 선택하세요.")
-            # Do not include base64 content in a command, receipt or event. Never
-            # create file permission through the workflow editor.
+            # A saved tool can use an existing file grant, never create one.
             return await self._api_test(
                 actor,
                 groups,
                 {
+                    **probe,
                     "action": "api_test",
                     "transient": True,
                     "inspect": True,
                     "api_id": body["api_id"],
                     "version": body.get("version"),
-                    "arguments": body.get("arguments", {}),
                     "outputs": body.get("outputs"),
-                    "request_id": body.get("request_id"),
-                    "file_name": name,
-                    "file_digest": hashlib.sha256(content).hexdigest(),
                 },
-                upload=(name, content),
+                upload=files,
             )
-        probe = {
-            "action": "file_probe",
-            "api": body.get("api"),
-            "arguments": body.get("arguments", {}),
-            "request_id": body.get("request_id"),
-            "discover": True,
-            "file_name": name,
-            "file_digest": hashlib.sha256(content).hexdigest(),
-        }
-        return await self._api_probe(actor, groups, probe, upload=(name, content), may_grant=may_grant)
+        probe.update(action="file_probe", api=body.get("api"), discover=True)
+        if body.get("inspect") is True:
+            probe["inspect"] = True
+        return await self._api_probe(actor, groups, probe, upload=files, may_grant=may_grant)
 
     async def _api_probe(self, actor, groups, body, *, upload=None, may_grant=False):
         """Test an unsaved contract once, under an explicit service identity."""
@@ -323,7 +324,7 @@ class OperationsRuntime:
             fail("api_forbidden", "이 API를 사용할 그룹 권한을 확인하세요.")
         arguments = clean(body.get("arguments", {}))
         discover = body.get("discover") is True
-        inspection = {} if discover and body.get("inspect") is True and not upload else None
+        inspection = {} if discover and body.get("inspect") is True else None
         if service_id not in api_http._registry():
             fail("api_service_unconfigured", "관리 설정에서 이 서비스의 허용 주소를 먼저 연결하세요.")
         if upload and not (attachments.analysis(operation) and operation.get("request_settings")):
@@ -341,7 +342,9 @@ class OperationsRuntime:
                 db, service_id, actor, body["action"], {"method": operation["method"], "discover": discover}
             )
         if upload:
-            reply = await api_http.invoke_analysis(operation, arguments, actor, [upload], [], trial=True)
+            reply = await api_http.invoke_analysis(
+                operation, arguments, actor, upload, [], trial=True, inspection=inspection
+            )
         else:
             reply = await api_http.invoke_http(
                 operation,
@@ -388,9 +391,9 @@ class OperationsRuntime:
             message = "명세에 표시된 요청 방식과 주소를 확인하세요. GET과 POST는 서로 다른 요청입니다."
         elif status == 415:
             message = (
-                "API가 multipart/form-data와 파일 항목 이름을 지원하는지 확인하세요."
+                "API 명세의 파일 전송 형식, 항목 이름과 Content-Type을 확인하세요."
                 if file
-                else "API가 받는 본문 형식을 확인하세요. JSON 본문은 application/json으로 보냅니다."
+                else "API 명세의 본문 형식과 요청 설정의 Content-Type을 비교하세요."
             )
         elif status == 404:
             message = "요청 경로와 대상 이름, 호출 계정의 접근 권한을 확인하세요."
@@ -399,6 +402,11 @@ class OperationsRuntime:
             title = "API 응답" + (f" · {provider['code']}" if provider["code"] else "")
             guidance = f"\n{message}" if status in (401, 403) else ""
             message = f"{title}\n{provider['message']}{guidance}"
+        names = result.get("error", {}).get("sent_auth_names")
+        if status in (401, 403) and names is not None:
+            message += "\n전송한 인증 헤더 · " + (", ".join(names) or "없음")
+            if status == 401:
+                message += "\n명세에 인증 헤더가 여러 개라면 고급 설정에서 함께 등록하세요."
         if status:
             message = f"HTTP {status} · {message}"
         return {
@@ -447,7 +455,7 @@ class OperationsRuntime:
                 fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
             if upload:
                 result = await api_http.invoke_analysis(
-                    operation, arguments, actor, [upload], chosen, inspection=inspection
+                    operation, arguments, actor, upload, chosen, inspection=inspection
                 )
             else:
                 result = await api_http.invoke_http(

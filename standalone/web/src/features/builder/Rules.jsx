@@ -43,7 +43,7 @@ import {
   writePolicy,
   disconnectPorts,
 } from '../../domain/graph/routing.js'
-import { typed, valueText } from '../../domain/connections/plan.js'
+import { fixedFileCount, typed, valueText } from '../../domain/connections/plan.js'
 import { newId } from '../../domain/graph/actions.js'
 function Target({ p, k, value, onChange, label, exception = false }) {
   return (
@@ -502,6 +502,7 @@ export function RuleTabs({ pane, setPane, api }) {
 const attachmentTypes = ['xlsx', 'csv', 'log', 'txt']
 function FileSettings({ node, field, patch, calls = [] }) {
   const receiver = fileReceiver(field, calls)
+  const count = fixedFileCount(receiver?.op)
   const legacy = !!receiver?.op?.fileMode99
   const external = !!receiver && !legacy && !receiver.op.local
   const anyType = field.extensions.includes('*')
@@ -549,15 +550,21 @@ function FileSettings({ node, field, patch, calls = [] }) {
             </label>
           ))}
       </div>
-      <label>
-        {fileLimits(field.extensions)}
-        <Select
-          label="첨부 가능 개수"
-          options={(legacy ? [1] : [1, 2, 3]).map((v) => [v, '최대 ' + v + '개'])}
-          value={field.max_files}
-          onChange={(v) => change({ max_files: Number(v) })}
-        />
-      </label>
+      {count ? (
+        <small>
+          {fileLimits(field.extensions)} · API 지정 {count}개
+        </small>
+      ) : (
+        <label>
+          {fileLimits(field.extensions)}
+          <Select
+            label="첨부 가능 개수"
+            options={(legacy ? [1] : [1, 2, 3]).map((v) => [v, '최대 ' + v + '개'])}
+            value={field.max_files}
+            onChange={(v) => change({ max_files: Number(v) })}
+          />
+        </label>
+      )}
     </div>
   )
 }

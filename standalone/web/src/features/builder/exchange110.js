@@ -17,16 +17,23 @@ export const has = (obj, key) => obj != null && Object.hasOwn(obj, key)
 export function requestView(op, values) {
   const clean = request101(op, values)
   const settings = op.request_settings
+  const kind = settings?.body_type
+  const fileInputs = op.inputs.filter((p) => p.in === 'file')
+  const multipart = kind === 'multipart' || (kind !== 'binary' && !!fileInputs.length)
   const withBody =
-    op.body_required ||
-    has(settings, 'body') ||
-    op.inputs.some((p) => p.in === 'body' && has(values, p.name))
-  const attachments = op.inputs
-    .filter((p) => p.in === 'file' && values?.[p.name])
+    kind === 'text'
+      ? clean.body !== undefined
+      : !kind &&
+        (has(settings, 'json') ||
+          has(settings, 'body') ||
+          (!clean.form &&
+            (op.body_required || op.inputs.some((p) => p.in === 'body' && has(values, p.name)))))
+  const attachments = fileInputs
+    .filter((p) => values?.[p.name])
     .flatMap((p) => {
       const list = values[p.name]
-      return (Array.isArray(list) ? list : [list]).map((v) => ({
-        key: p.wire_name || p.name,
+      return (Array.isArray(list) ? list : [list]).map((v, i) => ({
+        key: settings?.file_parts?.[i]?.name || p.wire_name || p.name,
         name: v.name || v.file?.name || v.filename || '첨부 파일',
         size: v.size || v.file?.size,
       }))
@@ -39,14 +46,21 @@ export function requestView(op, values) {
         ? (/^Bearer /i.test(val) ? 'Bearer ' : '') + '••••••'
         : val
   }
-  if (withBody) headers['Content-Type'] = 'application/json'
-  if (attachments.length) headers['Content-Type'] = 'multipart/form-data'
+  if (kind === 'binary')
+    headers['Content-Type'] = settings.file_parts?.[0]?.content_type || 'application/octet-stream'
+  else if (kind === 'text') headers['Content-Type'] = settings.content_type
+  else if (kind === 'urlencoded') headers['Content-Type'] = 'application/x-www-form-urlencoded'
+  else if (multipart || clean.form) headers['Content-Type'] = 'multipart/form-data'
+  else if (withBody) headers['Content-Type'] = 'application/json'
   return {
     url: clean.url || definition101(op),
     method: op.method,
     headers,
     ...(withBody ? { body: clean.body } : {}),
-    ...(attachments.length && withBody && settings?.json_part ? { json_part: settings.json_part } : {}),
+    ...(clean.form && {
+      form: clean.form.map((f) => (f.part ? { ...f, value: JSON.parse(f.value) } : f)),
+    }),
+    ...(multipart && withBody && settings?.json_part ? { json_part: settings.json_part } : {}),
     files: attachments,
   }
 }
@@ -90,6 +104,13 @@ export function bodyArgument(op, path) {
   return op.inputs.find((p) => {
     if (p.in !== 'body' || p.secret) return false
     if (p.whole_body) return true
+    const settings = op.request_settings
+    if (settings?.text_input === p.name) return !path.length
+    if (settings?.json)
+      return settings.bindings?.some(
+        (b) =>
+          b.input === p.name && b.path.length === path.length && b.path.every((k, i) => k === path[i]),
+      )
     const keys = p.body_path || (p.wire_name || p.name).split('.')
     return keys.length > 0 && keys.length <= path.length && keys.every((key, i) => key === path[i])
   })

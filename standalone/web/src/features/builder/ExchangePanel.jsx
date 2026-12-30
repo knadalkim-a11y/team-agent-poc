@@ -79,6 +79,7 @@ export function RequestJson({ op, pending, exchange, ready, index }) {
   const [picked, setPicked] = useState()
   const host = useRef()
   const body = has(request, 'body')
+  const format = op.request_settings?.body_type === 'text' ? '텍스트' : 'JSON'
   const fixed = !op.inputs.some((f) => f.in === 'body')
   function jump(p) {
     setPicked(p)
@@ -115,10 +116,8 @@ export function RequestJson({ op, pending, exchange, ready, index }) {
           compact
           label={
             exchange?.request && exchange.http_status
-              ? '보낸 JSON'
-              : ready
-                ? '요청 JSON'
-                : '요청 JSON · 입력 전'
+              ? '보낸 ' + format
+              : '요청 ' + format + (ready ? '' : ' · 입력 전')
           }
           data={request.body}
           resolve={(path) => bodyArgument(op, path)}
@@ -127,10 +126,10 @@ export function RequestJson({ op, pending, exchange, ready, index }) {
         />
       )}
       {body && fixed && !exchange && <small>도구에 등록된 본문을 그대로 보냅니다.</small>}
-      {!op.inputs.length && !body && !request?.notice && (
+      {!op.inputs.length && !body && !request?.form && !request?.notice && (
         <small>주소만 사용합니다. 추가 입력은 없습니다.</small>
       )}
-      {body && !fixed && !exchange && <small>위에서 입력을 바꾸면 요청 JSON도 바뀝니다.</small>}
+      {body && !fixed && !exchange && <small>위에서 입력을 바꾸면 요청 본문도 바뀝니다.</small>}
     </div>
   )
 }

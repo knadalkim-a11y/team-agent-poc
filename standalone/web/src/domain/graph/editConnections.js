@@ -1,6 +1,7 @@
 import { runInputType, appendNode, outline, newId } from './actions.js'
 import {
   readMethod,
+  fixedFileCount,
   linksOf,
   pin,
   newLink,
@@ -143,15 +144,20 @@ export function updateConnections(node, change, catalog) {
       }
       if (p.in === 'file' && id) {
         if (keep.some((f) => f.id === id)) return []
+        const existing = node.inputs?.find(
+          (f) => f.id === id && f.type === 'files' && f.purpose === 'analysis',
+        )
+        const count = fixedFileCount(op)
+        if (existing) return [count ? { ...existing, max_files: count } : existing]
         return [
-          node.inputs?.find((f) => f.id === id && f.type === 'files' && f.purpose === 'analysis') || {
+          {
             id,
             name: p.label || '첨부 파일',
             type: 'files',
             scope: 'run',
             purpose: 'analysis',
             extensions: op.fileMode99 ? p.extensions || ['xlsx', 'csv'] : ['*'],
-            max_files: 1,
+            max_files: count || 1,
             required: true,
             source: { api_operation_id: op.id, api_connection_id: link.id },
           },
@@ -218,7 +224,8 @@ export function updateConnections(node, change, catalog) {
 export function attachFirst(node, op, used = []) {
   const link = newLink(op, newId('link'))
   for (const field of op.inputs)
-    if (field.required || used.includes(field.name)) link.inputs[field.name] = { input: newId('v') }
+    if (!field.prior && (field.required || used.includes(field.name)))
+      link.inputs[field.name] = { input: newId('v') }
   updateConnections(node, withLinks(node, [link]), [op])
 }
 // Keep the existing single-binding contract on older publications, writes, lists

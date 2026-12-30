@@ -1,0 +1,63 @@
+import { checkDocument } from './openapi.js'
+import { readSpec } from './readSpec109.js'
+import { inspectOpenApi } from './openapi109.js'
+import { initial109 } from './request109.js'
+import { importBody109 } from './requestBody109.js'
+import { blocked108, blockText106 } from './safe109.js'
+import { needsSecure109 } from './headers109.js'
+
+export function inspectText(text) {
+  checkDocument(text)
+  const result = inspectOpenApi(readSpec(text))
+  if (result.operations.length > 500) throw Error('요청이 500개를 넘습니다. 필요한 경로만 남겨 주세요.')
+  for (const op of result.operations) {
+    if (blocked108(op.url)) throw Error(blockText106)
+    for (const h of op.headers) {
+      if (h.token || needsSecure109({ key: h.name, value: h.value })) {
+        h.token = true
+        h.value = ''
+      }
+    }
+  }
+  return result
+}
+
+// Never import a token or grant a network permission from a specification.
+export function applySpec(op, index = 0, serviceName = '') {
+  const draft = initial109(null, op.method)
+  const qs = new URLSearchParams()
+  const fills = new Map()
+  for (const p of op.parameters) {
+    const value = blocked108(p.value) ? '' : p.value
+    if (p.in === 'path') fills.set(p.name, value)
+    else if (p.required || value) qs.set(p.name, value || '{' + p.name + '}')
+  }
+  draft.raw = op.url + (qs.size ? '?' + qs.toString().replace(/%7B/gi, '{').replace(/%7D/gi, '}') : '')
+  draft.fills = Object.fromEntries(fills)
+  for (const h of op.headers) {
+    if (h.token) {
+      if (h.name === serviceName)
+        draft.serviceHint = {
+          header: h.name,
+          scheme: h.bearer ? 'bearer' : h.name.toLowerCase() === 'authorization' ? 'raw' : 'apikey',
+        }
+      else {
+        draft.personalHints.push(h.name)
+        if (h.bearer) draft.personalBearer.push(h.name)
+      }
+    } else draft.headers.push({ key: h.name, value: h.value, variable: !h.value, optional: !h.required })
+  }
+  const first = op.bodies[index]
+  if (!first) throw Error('바디 형식을 선택하세요.')
+  const fields = { format: first.format }
+  for (const b of [first, ...op.bodies]) {
+    const key = b.format === 'url' ? 'urlform' : b.format
+    if (Object.hasOwn(fields, key)) continue
+    fields[key] = b.fields.map((f) => ({
+      ...f,
+      optional: !f.required,
+      value: blocked108(f.value) ? '' : f.value,
+    }))
+  }
+  return { ...draft, ...importBody109(fields) }
+}

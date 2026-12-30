@@ -54,6 +54,7 @@ MODULES = (
     "engine/workspace",
 )
 LICENSES = (
+    "yaml",
     "react",
     "react-dom",
     "scheduler",

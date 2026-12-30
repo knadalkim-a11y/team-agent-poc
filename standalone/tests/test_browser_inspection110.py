@@ -28,9 +28,10 @@ def new_tool(page, server, g):
     button(page, "연결", ".simpleToken")
     expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
     content = {"params": {"ids": "L-05"}, "limit": 100, "include": False}
+    button(page, "JSON 추가")
     page.get_by_label("요청 본문 JSON", exact=True).fill(json.dumps(content))
-    button(page, "항목으로 보기")
-    page.get_by_label("params.ids 사용 방식", exact=True).select_option("variable")
+    button(page, "값 연결")
+    page.get_by_label("params.ids 값의 출처", exact=True).select_option("user")
     page.get_by_label("params.ids 표시 이름", exact=True).fill("조회 라인")
     g.failure = 200, {"requestId": "REQ-502", "state": "점검 필요", "pending": 2, "owner": {"team": "운영 2조"}}
     assert not g.hits

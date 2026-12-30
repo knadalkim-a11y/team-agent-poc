@@ -101,6 +101,7 @@ def start_direct_post(app, receiver):
 
 def test_add_file_to_existing_post_creates_new_version(app, receiver):
     page, _, _ = start_direct_post(app, receiver)
+    button(page, "JSON 추가")
     page.get_by_label("요청 본문 JSON", exact=True).fill('{"count":3}')
     button(page, "시험 호출")
     button(page, "도구로 저장")
@@ -115,6 +116,8 @@ def test_add_file_to_existing_post_creates_new_version(app, receiver):
         {"name": "자료.txt", "mimeType": "text/plain", "buffer": b"from file"}
     )
     expect(page.locator(".fileTrial109")).to_contain_text("연결된 판을 유지")
+    expect(page.get_by_label("JSON 전송 이름", exact=True)).to_have_value("payload")
+    expect(page.get_by_label("JSON 전송 형식 1", exact=True)).to_have_value("part")
     button(page, "파일 시험 전송")
     button(page, "수정 내용 저장")
     button(page, "변경 저장", ".save108")
@@ -143,7 +146,8 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     expect(address).to_have_value(receiver.url)
     expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
     assert not receiver.hits
-    expect(page.get_by_label("파일 전송 이름", exact=True)).not_to_be_visible()
+    expect(page.get_by_label("파일 전송 이름", exact=True)).to_be_visible()
+    expect(page.get_by_label("파일 전송 이름", exact=True)).to_have_value("file")
     screenshot(page, "inline-file")
     limit = 30 * 1024 * 1024
     if direct:
@@ -161,11 +165,11 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     field_name = "file" if direct else "sourceFile"
     metadata = {"params": {"team": "QA"}, "fields": ["a", "b"]}
     if not direct:
-        if not page.get_by_label("파일 전송 이름", exact=True).is_visible():
-            button(page, "요청 설정")
         page.get_by_label("파일 전송 이름", exact=True).fill(field_name)
+        button(page, "JSON 추가")
         page.get_by_label("요청 본문 JSON", exact=True).fill(json.dumps(metadata))
         page.get_by_label("JSON 전송 이름", exact=True).fill("info")
+        page.get_by_label("JSON 전송 형식 1", exact=True).select_option("part")
         screenshot(page, "inline-file-json")
     assert not receiver.hits
     button(page, "파일 시험 전송")
@@ -179,6 +183,7 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     else:
         sent = parts(kind, body)
         assert sent[field_name].get_payload(decode=True) == opaque
+        assert sent["info"].get_content_type() == "application/json"
         assert json.loads(sent["info"].get_payload(decode=True)) == metadata
         button(page, "보낸 요청")
         expect(page.locator(".requestWire109")).to_contain_text("QA")
