@@ -126,7 +126,8 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     expect(collect).to_be_in_viewport()
     collect.click()
     screenshot(page, "builder81-edit")
-    button(page, "2.1 2번 조치 방법 조회 · 시험 조회")
+    button(page, "2.1 2번 조치 방법 조회 · API 입출력")
+    button(page, "이 API만 연습", ".lookup110")
     panel = page.locator(".trial81")
     expect(panel).to_contain_text("앞 API 대신 넣을 값")
     page.get_by_label("알람 코드", exact=True).fill("E104")
@@ -136,7 +137,8 @@ def test_graph_edit_route_and_one_api_only(app, provider):
     screenshot(page, "builder81-api-mock")
     button(page, "편집으로 돌아가기", ".trial81")
     assert not hits
-    button(page, "2.1 2번 조치 방법 조회 · 시험 조회")
+    button(page, "2.1 2번 조치 방법 조회 · API 입출력")
+    button(page, "이 API만 연습", ".lookup110")
     page.locator(".draftWalk83 summary").click()
     button(page, "실제 조회 준비", ".trial81")
     button(page, "시험 시작")
@@ -269,7 +271,8 @@ def test_one_api_can_load_dependent_choices_before_query(app, provider):
         dict(id="eq", name="설비 ID", type="single", options=["EQ-0007"], depends_on=["system"], required=True),
     ]
     edit(page, definition)
-    button(page, "1.1 1번 설비 상태 조회 · 시험 조회")
+    button(page, "1.1 1번 설비 상태 조회 · API 입출력")
+    button(page, "이 API만 연습", ".lookup110")
     panel = page.locator(".trial81 .entryForm78")
     expect(panel).to_contain_text("사업장")
     expect(panel).to_contain_text("설비 시스템")

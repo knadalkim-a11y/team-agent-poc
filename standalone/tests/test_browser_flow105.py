@@ -54,7 +54,7 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     button(page, "도구 등록", ".desk101")
     expect(page.locator(".receipt105")).to_contain_text("EQ-0007")
     button(page, "이 작업 연결 설정", ".confirmation101")
-    expect(page.locator(".inspector79")).to_contain_text("등록할 때 받은 조회 결과")
+    expect(page.locator(".inspector79")).to_contain_text("등록 시 받은 값")
     expect(page.locator(".inspector79 .live-result")).to_contain_text("이상")
     assert hits == ["/ems/state?eqId=EQ-0007"]
     label(page, "바로 진행").check()

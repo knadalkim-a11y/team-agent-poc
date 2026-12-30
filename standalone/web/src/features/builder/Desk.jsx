@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import Board from '../graph/Board.jsx'
 import { Panel } from './TaskPanel.jsx'
+import { insertRecipient } from '../../domain/graph/free100.js'
 import { pathIssues, insertAfter } from '../../domain/graph/editor.js'
 import { useConfirmation } from '../../shared/Confirmation'
 import { Message } from '../../shared/ActionUI.jsx'
@@ -350,16 +351,17 @@ export default function Desk({
     else request.setNotice('API를 등록했습니다. 알맞은 작업에서 API 추가를 눌러 연결하세요.')
     consume()
   }, [newApi])
+  function linkReview(target, source) {
+    const call = p.byId.get(source.job_id)?.calls?.find((c) => c.l.id === source.connection_id)
+    target.review_source = addReviewValue(target, source, call)
+    delete target.review_hidden
+    target.human_confirmation = true
+  }
   function showResult(to, source) {
     guard(() => {
       const n = def.nodes[to]
       if (!n || !source || !p.byId.has(source.job_id)) return
-      change((next) => {
-        const call = p.byId.get(source.job_id)?.calls?.find((c) => c.l.id === source.connection_id)
-        next.nodes[to].review_source = addReviewValue(next.nodes[to], source, call)
-        delete next.nodes[to].review_hidden
-        next.nodes[to].human_confirmation = true
-      })
+      if (!change((next) => linkReview(next.nodes[to], source))) return
       select(to)
       expose()
     })
@@ -434,13 +436,27 @@ export default function Desk({
     record(makeKey(node.id, link.id), null)
     cancel()
   }
-  function addTask(stageId, after, source) {
+  function addTask(stageId, after, source, review) {
     guard(() => {
       if (Object.keys(def.nodes).length >= 250) {
         request.setError('단계와 작업은 합쳐서 249개까지 등록할 수 있습니다.')
         return
       }
-      change((d) => {
+      const added = change((d) => {
+        if (after && (source || review)) {
+          const id = insertRecipient(d, p, after)
+          if (review) {
+            const next = d.nodes[id]
+            next.name = (review.label || review.path).slice(0, 76) + ' 확인'
+            linkReview(next, {
+              job_id: after,
+              connection_id: link.id,
+              field: review.path,
+              label: review.label,
+            })
+          }
+          return id
+        }
         if (!stageId) return appendNode(d, flow.root.id)
         const id = appendNode(d, stageId)
         if (after) {
@@ -451,6 +467,7 @@ export default function Desk({
         }
         return id
       }, true)
+      if (!added) return
       focus('')
       setForward(source || null)
       choosePane('main')
@@ -802,6 +819,11 @@ export default function Desk({
               ) : step && link && op ? (
                 <div className="task-pane">
                   <Lookup
+                    createBranch={(route) => {
+                      patchNode({ route })
+                      select(node.id, '', 'route', route.rules.length - 1)
+                    }}
+                    newHuman={(field) => addTask(node.parent, node.id, null, field)}
                     key={link.id}
                     changeApi={
                       draft
@@ -829,6 +851,9 @@ export default function Desk({
                       openPicker,
                     }}
                     apiTest={!!register && !sandbox}
+                    rehearse={
+                      supported && !draft ? () => startScope('api', node.id, '', link.id) : undefined
+                    }
                     trialSeed={trialSeed}
                     patch={patch}
                     choose={select}

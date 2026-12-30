@@ -14,7 +14,7 @@
 
 ## 다음 하나
 
-**[109번 HTTP 도구](../standalone/README.md#http-109)의 조회 대상과 서비스 계정 권한을 확인한다.** 사내 시험과 별도 호출 모두 404였다. 서버는 대상이 없거나 권한이 없다고 알렸다. 어느 조건인지는 아직 확인되지 않았다. 원인을 해결한 뒤 시험과 업무 수행 결과를 대조한다.
+**[편집 중 호출](../standalone/README.md#editor-110)을 사내에서 확인한다.** 허용된 조회로 요청과 응답 JSON을 대조하고, 수정한 입력과 담당자에게 전달할 결과를 확인한다. [109번 HTTP 도구](../standalone/README.md#http-109)의 기존 조회 대상과 서비스 계정 권한도 확인한다. 사내 시험과 별도 호출 모두 404였다. 서버는 대상이 없거나 권한이 없다고 알렸다. 어느 조건인지는 아직 확인되지 않았다. 원인을 해결한 뒤 시험과 업무 수행 결과를 대조한다.
 
 [109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
@@ -40,7 +40,8 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
-| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 간편 토큰 지정 · 절차 편집기 보류 | [대상별 HTTP 허용과 인증](specs/workflow-knowledge.md#http-109) | [오류 안내 검증](../evals/standalone-http109-20261229.md#trial-error) · 사내 반영 전 |
+| [편집 중 API 호출](mockups/ees-work/unified-20261216/README.md#workspace-editor-110) | 110번 지정 | [요청·응답 JSON과 다음 작업 연결](specs/workflow-knowledge.md#editor-110) | [합성 자료 대조](../evals/standalone-editor110-20261230.md) · 사내 미확인 |
+| [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 간편 토큰 지정 | [대상별 HTTP 허용과 인증](specs/workflow-knowledge.md#http-109) | [오류 안내 검증](../evals/standalone-http109-20261229.md#trial-error) · 사내 반영 전 |
 | [HTTP 도구 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107) | 107번 붙여넣기·파일 열기 지정 | [가져오기와 수행](specs/workflow-knowledge.md#openapi-107) | [로컬 검증](../evals/standalone-openapi-20261229.md) · 사내 미확인 |
 | [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [105번 지정본](mockups/ees-work/unified-20261216/README.md#workspace-105) | [GSOP·HTTP 도구·확인 근거](specs/workflow-knowledge.md#graph-105) · [검증 기준](specs/workflow-knowledge.md#workflow-simulation) | [구현 대조·보존](../evals/standalone-105-20261229.md) · 사내 적용 전 |
 | [50번](mockups/ees-work/flow-20261215/README.md) 업무 · 데이터 흐름 | [1판](mockups/ees-work/design-mock-50-flow.html) | 1판 지정·구현 | [제품 검증](../evals/flow-50-product-20261215.md) · [시안 점검](../evals/flow-50-20261215.md) · 단계 안의 작업과 API 입력 출처, 재실행 전후 비교 · [49번 2판](mockups/ees-work/work-20261215/README.md) |

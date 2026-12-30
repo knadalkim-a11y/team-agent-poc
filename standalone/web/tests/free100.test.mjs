@@ -14,6 +14,7 @@ import {
   copy100,
   drop100,
   insert100,
+  insertRecipient,
   judge100,
   membership100,
   renameGroup100,
@@ -527,4 +528,47 @@ test('An unfinished legacy stage stays in the structured editor until it has a t
   }
   assert.equal(canRoute(d, outline(d).jobs), false)
   assert.equal(canRoute(blank100(d), []), true)
+})
+
+test('110 · a new recipient follows success only, including the last task', () => {
+  const {
+    d,
+    ids: [start, next, failed],
+  } = prep(3)
+  const p = plan(d)
+  d.nodes[start].route = { mode: 'next', next, empty: next, fail: failed, connection_id: 'source' }
+  const consumer = insertRecipient(d, p, start)
+  assert.deepEqual(d.nodes[start].route, {
+    mode: 'next',
+    next: consumer,
+    empty: next,
+    fail: failed,
+    connection_id: 'source',
+  })
+  assert.equal(d.nodes[consumer].route.next, next)
+  const atEnd = insertRecipient(d, p, next)
+  assert.equal(d.nodes[next].route.next, atEnd)
+  assert.equal(d.nodes[atEnd].route.mode, 'end')
+  compile100(d)
+  assert.equal(d.nodes[start].route.empty, next)
+  assert.equal(d.nodes[next].route.next, atEnd)
+})
+
+test('110 · forwarding to a new task never guesses a branch or drops a fallback', () => {
+  const {
+    d,
+    ids: [start, yes, no],
+  } = prep(3)
+  judge100(d.nodes[start], yes, no)
+  const p = plan(d)
+  const before = structuredClone(d)
+  assert.throws(() => insertRecipient(d, p, start), /분기/)
+  assert.deepEqual(d, before)
+  const legacy = blank('EMS')
+  const model = project(outline(legacy), [])
+  const id = model.steps[0].key
+  legacy.nodes[id].route = { mode: 'end' }
+  const added = insertRecipient(legacy, model, id)
+  assert.equal(legacy.nodes[id].route.next, added)
+  assert.equal(legacy.nodes[added].route.mode, 'end')
 })

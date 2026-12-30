@@ -539,10 +539,11 @@ export default function Http101({
       if (!practice) {
         show(null)
         const api = contract(true)
-        const { result: response } = await bridge.submit({
+        const { result: response, inspection } = await bridge.submit({
           action: 'api_probe',
           api,
           arguments: args,
+          inspect: true,
           discover: true,
           expected_revision: 0,
         })
@@ -553,6 +554,7 @@ export default function Http101({
           { ...api, fields, result_path: op.result_path },
           catalog,
         )
+        observed.registration = { status: response.http_status, raw: response.observed, inspection }
       } else
         try {
           const rawResult = op.lesson101 ? answer101(op, args) : parseJson101(sample)
@@ -755,6 +757,7 @@ export default function Http101({
                         testing
                         args={result.args}
                         rows={practice || metadata || current ? undefined : result.rows}
+                        registration={result.observed?.registration}
                       />
                     ) : (
                       <button className="solid101" onClick={close}>

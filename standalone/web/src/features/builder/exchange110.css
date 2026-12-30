@@ -1,0 +1,610 @@
+.workspace86 .json110 {
+  color: var(--p-ink, var(--ink));
+  background: #f7f9fc;
+  border: 1px solid var(--p-edge, var(--line));
+  border-radius: 9px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  text-align: left;
+}
+.workspace86 .json110 :is(.codeTools110, .search110, .copyPicked110) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 12px;
+  flex-wrap: wrap;
+  min-height: 38px;
+}
+.workspace86 .json110 :is(.codeTools110, .search110) {
+  border-bottom: 1px solid var(--p-edge, var(--line));
+}
+.workspace86 .json110 .copyPicked110 {
+  border-top: 1px solid var(--p-edge, var(--line));
+  color: var(--blue);
+}
+.workspace86 .json110 :is(.codeLabel110, .copyPicked110 code) {
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.workspace86 .json110 button {
+  color: var(--muted);
+  cursor: pointer;
+  min-width: 28px;
+  min-height: 28px;
+  background: transparent;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 5px;
+}
+.workspace86 .json110 button:hover,
+.workspace86 .json110 button[aria-pressed='true'] {
+  background: #e5edff;
+  color: var(--blue);
+}
+.workspace86 .json110 button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+}
+.workspace86 .json110 .search110 input {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  padding: 5px 8px;
+}
+.workspace86 .json110 .manual110 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.workspace86 .json110 .manual110 textarea {
+  height: 62px;
+  resize: vertical;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.workspace86 .json110 .copied110 {
+  font-size: 12px;
+  color: var(--ok110);
+}
+.workspace86 .json110 .codeLines110 {
+  padding: 9px 10px 9px 5px;
+  max-height: clamp(220px, 34dvh, 480px);
+  overflow: auto;
+  font:
+    13px/1.65 ui-monospace,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  font-variant-ligatures: none;
+  scroll-padding-block: 7px;
+}
+.workspace86 .json110.short110 .codeLines110 {
+  max-height: clamp(145px, 22dvh, 250px);
+}
+.workspace86 .json110 .codeLine110 {
+  position: relative;
+  padding-left: calc(23px + min(23%, var(--indent110) * 1.05em));
+  min-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace86 .json110 .codeLine110 .fold110 {
+  position: absolute;
+  left: min(23%, var(--indent110) * 1.05em);
+  top: -1px;
+  min-width: 24px;
+  min-height: 24px;
+}
+.workspace86 .json110 .codeLine110 .value110 {
+  display: block;
+  margin: 0;
+  padding: 0 2px;
+  min-height: 24px;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.workspace86 .json110 .codeKey110 {
+  color: #244685;
+}
+.workspace86 .json110 [data-type='string'] {
+  color: #006955;
+}
+.workspace86 .json110 :is([data-type='number'], [data-type='boolean'], [data-type='object']) {
+  color: #7142ad;
+}
+.workspace86 .json110 .field110 [data-type] {
+  text-decoration: underline dotted #8b9cb1 1px;
+  text-underline-offset: 4px;
+}
+.workspace86 .json110 .codeLine110 small {
+  display: block;
+  font:
+    12px/1.6 ui-sans-serif,
+    sans-serif;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.workspace86 .json110 .more110 {
+  margin: 6px 0 0 22px;
+  color: var(--blue);
+  font-family: inherit;
+}
+.workspace86 .json110 .empty110 {
+  padding: 8px 12px;
+}
+.workspace86 .lookup110 {
+  --panel110: #fff;
+  --ok110: #036355;
+  --alert110: #9c331b;
+  --code110: #f7f9fc;
+  --control110: #d6deeb;
+  --ink110: #182236;
+}
+html[data-theme='dark'] .workspace86 .lookup110 {
+  --panel110: #182231;
+  --alert110: #ffb5a7;
+  --ok110: #63dec4;
+  --code110: #131c29;
+  --control110: #384a64;
+  --ink110: #dce6f6;
+}
+.workspace86 .lookup110 .json110 {
+  background: var(--code110);
+  color: var(--ink110);
+  border-color: var(--control110);
+}
+.workspace86 .lookup110 .tag110 {
+  font:
+    600 10.5px/1.4 'Inter Variable',
+    sans-serif;
+  letter-spacing: 0.055em;
+  color: var(--quiet);
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.workspace86 .lookup110 .operation-bar > small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace86 .lookup110 .endpoint110 {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  box-shadow: none;
+}
+.workspace86 .lookup110 .endpoint110 > div:first-child {
+  display: flex;
+  gap: 7px;
+  padding: 8px 9px;
+  align-items: baseline;
+  background: var(--code110);
+  border-radius: 7px;
+  min-width: 0;
+}
+.workspace86 .lookup110 .endpoint110 > div:first-child code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  font:
+    12.5px/1.52 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+}
+.workspace86 .lookup110 .endpoint110 > div:first-child b {
+  color: var(--ok110);
+  font:
+    700 12px/1.5 'Inter Variable',
+    sans-serif;
+}
+.workspace86 .lookup110 .endpoint110 > div:first-child b[data-method='POST'] {
+  color: var(--blue);
+}
+.workspace86 .lookup110 :is(.wide110, .stepper110 button) {
+  color: var(--muted);
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  border: 0;
+  background: transparent;
+  border-radius: 5px;
+  align-self: center;
+}
+.workspace86 .lookup110 :is(.wide110, .stepper110 button):hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+.workspace86 .lookup110 :is(.request110, .reply110, .selection110, .branch110) {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+}
+.workspace86 .lookup110 .request110:empty {
+  display: none;
+}
+.workspace86 .lookup110 :is(.request110, .reply110, .selection110, .branch110) > small,
+.workspace86 .lookup110 .unavailable110 {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.workspace86 .lookup110 .http110 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  flex-wrap: wrap;
+  color: var(--ok110);
+  font-size: 12.5px;
+}
+.workspace86 .lookup110 .http110 strong {
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.workspace86 .lookup110 .http110 > span {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.workspace86 .lookup110 .http110[data-state='error'] {
+  color: var(--alert110);
+}
+.workspace86 .lookup110 .problem110 {
+  border: 1px solid color-mix(in srgb, var(--alert110) 30%, transparent);
+  background: color-mix(in srgb, var(--alert110) 5%, transparent);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--alert110);
+}
+.workspace86 .lookup110 .problem110 p {
+  margin: 3px 0 0;
+}
+.workspace86 .lookup110 .switch110 {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  border-radius: 7px;
+  background: var(--hover);
+  padding: 3px;
+}
+.workspace86 .lookup110 .switch110 button {
+  font-size: 12px;
+  line-height: 1.4;
+  min-height: 27px;
+  min-width: 40px;
+  padding: 3px 10px;
+  display: block;
+  border-radius: 5px;
+  color: var(--muted);
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+}
+.workspace86 .lookup110 .switch110 button[aria-pressed='true'] {
+  background: var(--panel110);
+  box-shadow: 0 1px 3px #20386b22;
+  color: var(--blue);
+}
+.workspace86 .lookup110 .stepper110 {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  justify-self: start;
+}
+.workspace86 .lookup110 .stepper110 select {
+  padding: 3px 22px 3px 7px;
+  font-size: 12px;
+  min-height: 30px;
+  max-width: 148px;
+  border: 1px solid var(--control110);
+  background-color: var(--panel110);
+  color: var(--ink110);
+  border-radius: 6px;
+  appearance: auto;
+  width: auto;
+}
+.workspace86 .lookup110 .actions110 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.workspace86 .lookup110 .actions110 button {
+  background: var(--panel110);
+  border: 1px solid var(--control110);
+  font-size: 12.5px;
+  min-height: 34px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 8px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.workspace86 .lookup110 .actions110 button:is(:hover, :focus-visible) {
+  background: var(--tint);
+  border-color: var(--blue);
+}
+.workspace86 .lookup110 .actions110 .solid110 {
+  background: #2154ce;
+  color: white;
+  border-color: transparent;
+}
+.workspace86 .lookup110 .actions110 .solid110:not(:disabled):hover {
+  background: #1b47b2;
+  color: white;
+}
+.workspace86 .lookup110 .selection110 {
+  padding: 10px 0 6px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.workspace86 .lookup110 .branch110 {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.workspace86 .lookup110 .branch110 .two110 {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.workspace86 .lookup110 .branch110 label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.workspace86 .lookup110 .branch110 :is(select, input) {
+  min-width: 0;
+  border-radius: 6px;
+  appearance: auto;
+  width: 100%;
+  background: var(--panel110);
+  color: var(--ink110);
+  border: 1px solid var(--control110);
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.workspace86 .lookup110 .branch110 .actions110 {
+  justify-content: flex-end;
+}
+.workspace86 .lookup110 .live-result:has(.reply110) {
+  display: block;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+.workspace86 .lookup110 .file110 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.workspace86
+  .lookup110
+  :is(.json110 button, .actions110 button, .switch110 button, .stepper110 button, .wide110):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+html[data-theme='dark'] .workspace86 .lookup110 .json110 .codeKey110 {
+  color: #a4c8ff;
+}
+html[data-theme='dark'] .workspace86 .lookup110 .json110 [data-type='string'] {
+  color: #89dfc8;
+}
+html[data-theme='dark']
+  .workspace86
+  .lookup110
+  .json110
+  :is([data-type='number'], [data-type='boolean'], [data-type='object']) {
+  color: #cfacff;
+}
+html[data-theme='dark'] .workspace86 .lookup110 .json110 button:is([aria-pressed='true'], :hover) {
+  background: #243a57;
+}
+@media (min-width: 1100px) {
+  .workspace86 .desk79 .inspector79:has([data-expanded110]) {
+    width: clamp(430px, 38vw, 650px) !important;
+  }
+}
+@media (max-width: 1099px) {
+  .workspace86 .lookup110 .wide110 {
+    display: none;
+  }
+}
+.workspace86 .lookup110 .intent110 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font-size: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.workspace86 .lookup110 .intent110 span {
+  color: var(--blue);
+}
+.workspace86.edition94 .lookup85.lookup110 .endpoint110 {
+  padding: 0;
+  gap: 0;
+  margin: 0 0 12px;
+  background: var(--code110);
+  border-radius: 8px;
+  border-color: var(--control110);
+}
+.workspace86.edition94 .lookup85.lookup110 .endpoint110 .headers110 {
+  margin: 0;
+  padding: 0 10px 8px;
+}
+.workspace86.edition94 .lookup85.lookup110 .endpoint110 .headers110 summary {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.workspace86.edition94 .lookup110 .headers110 code {
+  font:
+    12px/1.6 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.workspace86.edition94 .lookup110 .endpoint110 .stepper110 {
+  padding: 2px 8px 8px;
+}
+.workspace86 .lookup110 .json110 .codeLines110 {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.workspace86 .lookup110 .json110 :is(.codeLabel110, .copyPicked110 code),
+.workspace86 .lookup110 .actions110 button,
+.workspace86 .lookup110 .http110 strong {
+  font-size: 0.875rem;
+}
+.workspace86 .lookup110 .tag110 {
+  font-size: 0.75rem;
+}
+.workspace86 .lookup110 .actions110 button {
+  flex: 1 0 auto;
+}
+.workspace86 .lookup110 .branch110 .actions110 button {
+  flex: none;
+}
+.workspace86 .lookup110 .lookup-inputs .testBar86 {
+  margin: 0;
+  min-height: 30px;
+}
+.workspace86 .lookup110 .lookup-inputs .lookup-param {
+  padding: 6px 0 10px;
+}
+.workspace86 .lookup110 .lookup-inputs .fieldKey101 {
+  margin: 4px 0 7px;
+}
+.workspace86 .lookup110 .lookup-inputs .sample-only small {
+  font-size: 12px;
+}
+.workspace86 .lookup110 .lookup-output {
+  scroll-margin-top: 0;
+}
+.workspace86 .lookup110 .lookup-output .return-head {
+  min-height: 32px;
+}
+.workspace86 .lookup110 .lookup-output .live-result {
+  margin-top: 8px;
+}
+.workspace86 .lookup110 .json110 .codeLines110 {
+  scrollbar-gutter: stable;
+}
+.workspace86 .lookup110 .stepper110 select,
+.workspace86 .lookup110 .branch110 select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%237b8fae' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  padding-right: 26px;
+}
+@media (max-height: 840px) {
+  .workspace86 .lookup110 .lookup-inputs {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+  .workspace86 .lookup110 .lookup-output {
+    padding-top: 10px;
+  }
+  .workspace86 .lookup110 .json110.short110 .codeLines110 {
+    max-height: 149px;
+  }
+  .workspace86 .lookup110 .json110.short110 .codeLine110 {
+    min-height: 24px;
+    line-height: 21px;
+  }
+  .workspace86 .lookup110 .json110.short110 .value110 {
+    line-height: 21px;
+    min-height: 24px;
+  }
+  .workspace86 .lookup110 .lookup-inputs .run-line {
+    margin-top: 10px;
+  }
+}
+.workspace86 .lookup110 .correlate110 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.workspace86 .lookup110 .correlate110 code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: var(--ink110);
+}
+.workspace86 .lookup110 .correlate110 strong {
+  color: var(--ok110);
+}
+@media (max-width: 1099px) {
+  .workspace86 .lookup110 .json110 button.wide110 {
+    display: none;
+  }
+}
+
+/* Show the linked job together with its source in the compact phone panel.
+   Expanding the inspector restores the full viewer. */
+@media (max-width: 760px) {
+  .workspace86 .desk79:not(.tall79) .lookup110 .lookup-output:has(.nextQuery85) .reply110 .codeLines110 {
+    max-height: clamp(95px, calc(50dvh - 326px), 200px);
+  }
+  .workspace86 .desk79:not(.tall79) .lookup110 .lookup-output:has(.output-links + .nextQuery85) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .workspace86 .desk79:not(.tall79) .lookup110 .lookup-output .output-links:has(+ .nextQuery85) {
+    order: 1;
+  }
+  .workspace86 .desk79:not(.tall79) .editor85 .lookup110 .lookup-output .nextQuery85 {
+    margin-top: 3px;
+    padding-block: 6px;
+  }
+  .workspace86 .desk79:not(.tall79) .lookup110 .lookup-output:has(.nextQuery85) .reply110 > .hint110 {
+    display: none;
+  }
+}
