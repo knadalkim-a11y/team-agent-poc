@@ -117,14 +117,26 @@ function usePlaybackFrame(container, beat, paused, reduced, duration, epoch, lay
     layout,
   ])
 }
-export function ReplayPlayer({ container, beats, mode, pending, layout, reading, archive, onBack }) {
+export function ReplayPlayer({
+  container,
+  beats,
+  mode,
+  pending,
+  layout,
+  reading,
+  archive,
+  onBack,
+  restored,
+}) {
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
-  const [cursor, move] = useState(0)
+  // A reopened run starts at the end of its confirmed prefix. The user
+  // can replay it explicitly, and newly arriving events can still advance.
+  const [cursor, move] = useState(restored ? beats.length - 1 : 0)
   const [held, hold] = useState(reduced)
   const [hidden, hide] = useState(() => document.hidden)
   const [rate, speed] = useState(1)
   const [repeat, again] = useState(0)
-  const [stopped, stop] = useState('')
+  const [stopped, stop] = useState(restored ? beats.at(-1)?.id : '')
   const index = Math.min(cursor, beats.length - 1)
   const beat = beats[index]
   const last = index === beats.length - 1
@@ -173,7 +185,7 @@ export function ReplayPlayer({ container, beats, mode, pending, layout, reading,
   }, [container])
   useLayoutEffect(() => {
     if (archive || reading) following.current = false
-    if (!following.current || !beat || hidden || reduced) return
+    if (!following.current || !beat || hidden || reduced || (restored && !repeat)) return
     const box = container.current
     if (!box) return
     const id = requestAnimationFrame(() => {
@@ -182,7 +194,7 @@ export function ReplayPlayer({ container, beats, mode, pending, layout, reading,
       if (from) within(box, from.offsetHeight < box.clientHeight - 30 ? from : call || from, index > 0)
     })
     return () => cancelAnimationFrame(id)
-  }, [container, index, beat?.id, hidden, reading, reduced, repeat])
+  }, [container, index, beat?.id, hidden, reading, reduced, repeat, restored])
   usePlaybackFrame(container, beat, frozen, reduced, duration, repeat, layout)
   if (!beat) return null
   const go = (i) => {
@@ -331,6 +343,7 @@ export function ReplayExplanation({ container, unit, layout, reader }) {
   return (
     <ReplayPlayer
       key={id}
+      restored={!brief && !unit.motion && unit.packet?.restored}
       onBack={brief ? () => play(null) : null}
       beats={beats}
       container={container}

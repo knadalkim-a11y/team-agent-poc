@@ -490,7 +490,7 @@ function View100({ Toolbar, Frame, flipLayout, camera }) {
     }
     const frame = requestAnimationFrame(() => locate(focus, true))
     return () => cancelAnimationFrame(frame)
-  }, [focus, key, ready])
+  }, [focus, key, ready, runUnit?.runPosition])
   const panelSize = useRef('')
   useEffect(() => {
     if (!ready || !canvasWidth || !canvasHeight) return

@@ -109,6 +109,12 @@
   line-height: 1.3;
   min-height: 44px;
 }
+.workspace86 .inspector85 .decideFoot86:not(:has(.submit84 + .submit84)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace86 .inspector85 .unitFoot84:has(> .decideFoot86:only-child:empty) {
+  display: none;
+}
 .workspace86 .inspector85 .decideFoot86 .reason86 {
   grid-row: 1;
   grid-column: 1/-1;

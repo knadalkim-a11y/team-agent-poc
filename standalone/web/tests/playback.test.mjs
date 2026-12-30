@@ -87,6 +87,10 @@ test('재시도 전 기록과 범위 밖 작업을 제외하고 현재 확인을
   unit.display.inputKey = 'review'
   assert.match(runNarrative(unit).at(-1).detail, /입력/)
   assert.equal(currentProgress(unit).status, '입력 대기')
+  unit.display.ready = true
+  assert.equal(runNarrative(unit).at(-1).detail, '입력값이 준비되었습니다.')
+  assert.equal(currentProgress(unit).status, '수행 대기')
+  delete unit.display.ready
   unit.display.run.status = 'cancelled'
   assert.equal(executionMarks(unit.display).size, 0)
   assert.deepEqual(runNarrative(unit), [])

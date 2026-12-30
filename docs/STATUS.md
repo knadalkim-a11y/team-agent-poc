@@ -16,7 +16,9 @@
 
 [파일 송수신 도구](../standalone/README.md#files-113)의 등록 시험과 [업무 절차에서의 결과 확인 및 다음 작업 연결](mockups/ees-work/unified-20261216/README.md#workspace-files-113)을 구분한다. 다음 검토는 이전 API에서 받은 일반 값과 파일을 함께 표시하고 다음 작업에서 필요한 항목만 선택할 수 있는지 확인하는 것이다. 파일 보관과 전달은 시안 단계다.
 
-**[업무 절차 삭제](../standalone/README.md#procedure-delete)는 검증용으로 새로 만든 절차에서만 확인한다.** 실행을 마치고 삭제한 뒤 기존 기록의 입출력과 연결한 API 도구가 남는지 확인한다.
+**[진행 중인 절차 이름](../standalone/README.md#resume-procedure)을 한 번 눌러 현재 작업과 이전 결과가 열리는지 확인한다.** 사내 적용 후 검증용 절차에서 다른 절차로 이동했다가 돌아온다. 확인을 제출하기 전까지 회차와 API 호출 건수는 그대로여야 한다. [격리 환경 검증](../evals/standalone-resume-20261230.md)과 사내 적용은 구분한다.
+
+[업무 절차 삭제](../standalone/README.md#procedure-delete)는 검증용으로 새로 만든 절차에서만 확인한다. 실행을 마치고 삭제한 뒤 기존 기록의 입출력과 연결한 API 도구가 남는지 확인한다.
 
 [111번 API 결과](../standalone/README.md#exchange-111)도 기존 사내 서버에서 확인한다. 허용된 조회 한 건으로 도구 등록·편집에서 받은 응답과 수행에 저장된 값을 대조한다. 전달된 값을 눌러 다음 API의 입력과 담당자 확인까지 따라간다. [합성 자료 검증](../evals/standalone-exchange111-20261230.md)과 사내 적용은 구분한다.
 

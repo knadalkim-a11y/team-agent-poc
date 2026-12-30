@@ -225,12 +225,15 @@ def manual_session(page, *, resume=False):
     header.wait_for()
     read = header.get_by_role("button", name="GSOP 읽기", exact=True)
     if not read.count():
-        button(page, "이어서 수행" if resume else "전체 실행", ".procedureActions")
+        if resume:
+            page.locator(".liveJump").click()
+        else:
+            button(page, "전체 실행", ".procedureActions")
         return
     if read.get_attribute("aria-expanded") != "true":
         read.click()
     expect(page.locator(".reader")).to_be_visible()
-    button(page, "한 작업씩 이어서" if resume else "한 작업씩 수행", ".reader")
+    button(page, "한 작업씩 수행", ".reader")
 
 
 def expand_outline(page):
@@ -559,8 +562,7 @@ def test_installed_catalog_uses_the_normal_map_editor_and_ledger(app):
     screenshot(page, "workspace-guide")
 
     button(page, "절차 목록 펼치기")
-    if page.locator(".library .jump[aria-expanded=false]").count():
-        page.locator(".library .jump[aria-expanded=false]").click()
+    expand_outline(page)
     procedure_action(page, "절차 복제")
     field(page, "새 절차 이름", "주간 설비 점검")
     screenshot(page, "workspace-copy")
@@ -2328,7 +2330,8 @@ def test_previous_publication_and_view_only_live_procedure(app):
     page.goto(path)
     expect(page.locator(".liveStrip")).to_contain_text("게시 1판으로 진행 중 · 현재 2판")
     expect(page.locator(".taskStep[data-live], .jobRow .jobState")).to_have_count(0)
-    expect(page.get_by_role("button", name="이어서 수행")).to_be_visible()
+    expect(page.get_by_role("button", name="이어서 수행")).to_have_count(0)
+    expect(page.locator(".liveJump")).to_be_visible()
     expect(page.get_by_role("button", name="수행 준비")).to_have_count(0)
     expect(page.locator(".rail")).to_be_visible()
     button(page, "관리 설정")
@@ -2364,11 +2367,12 @@ def test_previous_publication_and_view_only_live_procedure(app):
         viewer.goto(path)
         expect(viewer.locator(".liveStrip")).to_contain_text("현재 2판")
         expect(viewer.locator(".editProcedure")).to_have_count(0)
-        button(viewer, "진행 보기")
+        viewer.locator(".library .jump").filter(has_text=title).click()
         expect(viewer.locator(".bar")).to_contain_text("회차 조회")
         expect(viewer.locator(".aCancel")).to_have_count(0)
         button(viewer, "업무 절차", ".bar")
-        expect(viewer.get_by_role("button", name="진행 보기")).to_be_visible()
+        expect(viewer.locator(".liveJump")).to_be_visible()
+        expect(viewer.get_by_role("button", name="진행 보기")).to_have_count(0)
         submit_fixture(page, "unpublish_workflow", posted["revision"], workflow_id=key)
         viewer.goto(server.origin + "/procedures")
         old = viewer.locator(".library .jump").filter(has_text=title)
@@ -2377,6 +2381,21 @@ def test_previous_publication_and_view_only_live_procedure(app):
         expect(viewer.locator(".bar")).to_contain_text("회차 조회")
         expect(viewer.locator(".aCancel")).to_have_count(0)
         assert inspect(viewer, "graph")["runs"][0]["id"] == run_id
+
+        # The current publication also opens directly for a viewer, without
+        # exposing a continuation, the input form or cancellation as actions.
+        current = next(w for w in inspect(page, "graph")["workflows"] if w["name"] == "교대 전 설비 점검")
+        active = submit_fixture(
+            page, "start_run", workflow_id=current["id"], version=current["version"], inputs={"eq": "EQ-0007"}
+        )["run"]
+        submit_fixture(page, "execute_job", active["revision"], run_id=active["id"], job_id="lookup")
+        viewer.goto(server.origin + "/procedures")
+        viewer.locator(".library .jump").filter(has_text=current["name"]).click()
+        panel = viewer.locator(".whole89")
+        expect(panel).to_contain_text("조회 권한으로 열었습니다")
+        expect(panel.get_by_role("button", name="계속 수행")).to_have_count(0)
+        expect(panel.get_by_role("button", name="수행 취소")).to_have_count(0)
+        assert len(inspect(page, "workspace?run_id=" + active["id"])["run"]["attempts"]) == 1
     finally:
         viewer.close()
     page.goto(server.origin + "/procedures")

@@ -8,6 +8,10 @@
 
 [시험 호출과 업무 수행](standalone/README.md#response-size)에서 받는 JSON 응답의 상한을 1 MiB에서 30 MiB로 높였다. 파일 하나를 Base64로 받으면 인코딩으로 늘어난 크기도 허용한다. 큰 문자열은 등록 미리보기에서 생략한다. [수신 한도와 기존 결과 제한 검증](evals/standalone-http109-20261229.md#response-size)
 
+## 2026-12-30 · 진행 중인 절차에서 현재 작업 바로 열기
+
+[절차 이름](standalone/README.md#resume-procedure)을 누르면 진행 중인 작업과 이전 결과가 바로 열린다. 이름 옆 화살표는 목차를 펼치고 접는다. 이전 작업을 살펴본 뒤에는 진행 표시줄의 작업 이름으로 돌아온다. 선택만으로 API를 실행하거나 판정·기록을 변경하지 않는다.
+
 ## 2026-12-30 · 도구 탭에서 HTTP 요청 바로 편집
 
 관리자가 [도구](standalone/README.md#http-109)를 열면 왼쪽 목록 옆에서 새 HTTP 요청을 작성할 수 있다. 목록에서 기존 HTTP 도구를 선택하면 같은 자리에서 수정하고 시험한다. 저장하지 않고 도구를 바꾸려면 먼저 확인을 받는다. 새 도구는 목록 위에, 저장은 편집기 하단에 둔다. 좁은 화면에서 헤더 값·토큰 변경·파일 전송 이름을 읽기 쉽게 배치했다. [OpenAPI 실행 미리보기](evals/standalone-http109-20261229.md#http-layout-243)도 명세의 자료형과 값의 출처를 따른다. [화면 전환](evals/standalone-http109-20261229.md#tools-workspace) · [화면 크기별 검사](evals/standalone-http109-20261229.md#http-layout)

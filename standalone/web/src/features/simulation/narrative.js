@@ -157,7 +157,7 @@ function describeWaiting(unit, beats, describeJob) {
         active.key,
         active.key + '-wait',
         active.no + ' ' + active.title,
-        d.inputKey ? '입력이 필요한 작업입니다.' : how(active),
+        d.ready ? '입력값이 준비되었습니다.' : d.inputKey ? '입력이 필요한 작업입니다.' : how(active),
         { tone: 'wait' },
       ),
     )

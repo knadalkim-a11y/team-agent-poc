@@ -51,7 +51,7 @@ function NextSteps({ human, job, next, proc, unit, choose }) {
   )
 }
 
-export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
+export function ProcedureOverview({ proc, job, unit, choose, detail, inProgress }) {
   const steps = unit.ioCalls.filter((c) => c.jobKey === job.id)
   const inputs = steps.flatMap((c) => c.inputs.map((input) => ({ input, call: c })))
   const external = inputs.filter(({ input }) => input.ref?.job_id !== job.id)
@@ -190,28 +190,32 @@ export function ProcedureOverview({ proc, job, unit, choose, detail, resume }) {
           작업 상세 보기
         </button>
       </div>
-      <footer>
-        {!!steps.length && (
-          <button
-            type="button"
-            className="btn plain"
-            disabled={unit.busy && !steps.some((c) => c.actual)}
-            onClick={(e) => unit.inspectData(e, { job: job.id })}
-          >
-            <ArrowRightLeft size={14} />
-            입출력 보기
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn"
-          disabled={unit.busy}
-          onClick={resume || ((e) => unit.open({ kind: 'job', key: job.id }, e))}
-        >
-          <Play size={14} />
-          {unit.busy ? '실행 중' : resume ? '진행 보기' : '이 작업 실행'}
-        </button>
-      </footer>
+      {(!inProgress || steps.length > 0) && (
+        <footer>
+          {!!steps.length && (
+            <button
+              type="button"
+              className="btn plain"
+              disabled={unit.busy && !steps.some((c) => c.actual)}
+              onClick={(e) => unit.inspectData(e, { job: job.id })}
+            >
+              <ArrowRightLeft size={14} />
+              입출력 보기
+            </button>
+          )}
+          {!inProgress && (
+            <button
+              type="button"
+              className="btn"
+              disabled={unit.busy}
+              onClick={(e) => unit.open({ kind: 'job', key: job.id }, e)}
+            >
+              <Play size={14} />
+              {unit.busy ? '실행 중' : '이 작업 실행'}
+            </button>
+          )}
+        </footer>
+      )}
     </aside>
   )
 }

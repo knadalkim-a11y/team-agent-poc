@@ -418,6 +418,9 @@
   }
 }
 @container board (max-width:587px) {
+  .workspace86 .unified92 .footCanvas100 .count92 {
+    display: none;
+  }
   .workspace86 .desk79 .unified92 .map79 {
     padding-inline: 15px;
   }
