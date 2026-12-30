@@ -1,4 +1,6 @@
 // Offline OpenAPI request reader. Never follow external references or server URLs.
+import { blocked108 } from './safe109.js'
+
 const object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
 const list = (v) => (Array.isArray(v) ? v : [])
 const own = (v, k) => (v && Object.hasOwn(v, k) ? v[k] : undefined)
@@ -15,6 +17,17 @@ const risky = (s) =>
 const jsonMime = (s) => /^(?:application|text)\/(?:[\w.-]+\+)?json$/i.test(str(s).split(';')[0].trim())
 const fileSchema = (s) => s.format === 'binary' || s.contentMediaType === 'application/octet-stream'
 const asString = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
+const defaultOf = (s) => (s.default !== undefined ? s.default : s.const)
+function decodedJson(v) {
+  if (typeof v !== 'string') return v
+  if (/^\s*[[{]/.test(v)) {
+    try {
+      return JSON.parse(v)
+    } catch {
+      return undefined
+    }
+  }
+}
 const methods = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
 
 export function inspectOpenApi(doc) {
@@ -69,41 +82,32 @@ export function inspectOpenApi(doc) {
     if (Array.isArray(s.type)) s.type = s.type.find((t) => t !== 'null')
     return s
   }
-  function clean(v, depth = 0) {
+  function clean(v) {
     protect()
-    if (depth > 16) {
-      warn('깊게 중첩된 예시를 생략했습니다.')
-      return null
-    }
-    if (Array.isArray(v)) return v.map((x) => clean(x, depth + 1))
-    if (v && typeof v === 'object') {
-      return Object.fromEntries(
-        entries(v)
-          .filter(([k]) => {
-            if (!confidential(k)) return true
-            warn('민감한 인증 예시값은 가져오지 않았습니다.')
-            return false
-          })
-          .map(([k, x]) => [k, clean(x, depth + 1)]),
-      )
-    }
-    if (typeof v === 'string' && risky(v)) {
+    if (typeof v === 'string' && (risky(v) || blocked108(v))) {
       warn('민감한 인증 예시값은 가져오지 않았습니다.')
       return ''
     }
     return v
   }
-  function example(v) {
+  function example(v, useEnum = true) {
     if (v.example !== undefined) return v.example
-    if (Array.isArray(v.examples)) return v.examples[0]
+    if (Array.isArray(v.examples) && v.examples.length) return v.examples[0]
     for (const [, item] of entries(v.examples)) {
       const e = resolve(item)
       if (e.externalValue) warn('외부 예시 파일은 불러오지 않습니다.')
       if (e.value !== undefined) return e.value
     }
-    return v.default ?? v.const ?? list(v.enum)[0]
+    if (defaultOf(v) !== undefined) return defaultOf(v)
+    if (useEnum) return list(v.enum)[0]
   }
-  function sample(s, supplied, depth = 0) {
+  function jsonField(s, supplied) {
+    const specRows = []
+    const value = sample(s, supplied, 1, { specRows, path: [], optionalParents: [] })
+    return { value: JSON.stringify(value), specRows }
+  }
+  // Only JSON fields collect paths. Headers and plain form values still use the plain sample.
+  function sample(s, supplied, depth = 0, row) {
     protect()
     if (depth > 9) {
       warn('순환하거나 깊은 스키마의 일부 값을 생략했습니다.')
@@ -113,33 +117,106 @@ export function inspectOpenApi(doc) {
       warn('비밀번호 예시는 가져오지 않았습니다.')
       return ''
     }
-    const v = supplied !== undefined ? supplied : example(s)
-    if (s.type === 'array' || s.items || Array.isArray(v)) {
+    const fallback = defaultOf(s) !== undefined ? defaultOf(s) : row?.fallback
+    const explicit = supplied !== undefined ? supplied : example(s, !row)
+    const placeholder = explicit === undefined && fallback === undefined
+    const v = explicit !== undefined ? explicit : placeholder ? list(s.enum)[0] : fallback
+    const parents = row?.required === false ? [...row.optionalParents, row.path] : row?.optionalParents
+    if (v !== null && (s.type === 'array' || s.items || Array.isArray(v))) {
       const item = schema(s.items)
-      return (Array.isArray(v) ? v : [undefined]).map((x) => sample(item, x, depth + 1))
+      if (item.readOnly || item.format === 'password') return []
+      return (Array.isArray(v) ? v : [undefined]).map((x, i) =>
+        sample(
+          item,
+          x,
+          depth + 1,
+          row && {
+            ...row,
+            path: [...row.path, i],
+            required: s.items ? true : undefined,
+            optionalParents: parents,
+            fallback: own(fallback, i),
+          },
+        ),
+      )
     }
-    if (s.type === 'object' || s.properties || (v && typeof v === 'object')) {
+    if (
+      v !== null &&
+      (s.type === 'object' || s.properties || s.required?.length || (v && typeof v === 'object'))
+    ) {
       const props = object(s.properties)
-      const source = v && typeof v === 'object' ? v : props
+      const source = v && typeof v === 'object' ? v : undefined
+      const keys = new Set(Object.keys(source || props))
+      const required = new Set(list(s.required).filter((key) => typeof key === 'string'))
+      if (row) {
+        for (const key of Object.keys(props)) keys.add(key)
+        for (const key of required) keys.add(key)
+      }
       const result = Object.create(null)
-      for (const [k, x] of entries(source)) {
+      for (const k of keys) {
         const p = schema(own(props, k))
         if (p.readOnly) continue
-        if (confidential(k) || p.format === 'password') {
+        if (
+          confidential(k) ||
+          p.format === 'password' ||
+          ['__proto__', 'prototype', 'constructor'].includes(k)
+        ) {
           warn('민감한 인증 예시값은 가져오지 않았습니다.')
           continue
         }
-        result[k] = sample(p, source === props ? undefined : x, depth + 1)
+        const provided = own(source, k)
+        const value = provided === undefined ? example(p, !row) : provided
+        // Missing optional keys remain available in the editor, never injected into a supplied example.
+        const needed = required.has(k) ? true : Object.hasOwn(props, k) ? false : undefined
+        const omitted =
+          row &&
+          (row.omitted ||
+            (needed === false && provided === undefined && (!!source || value === undefined)))
+        const child = sample(
+          p,
+          value,
+          depth + 1,
+          row && {
+            specRows: row.specRows,
+            path: [...row.path, k],
+            required: needed,
+            omitted,
+            optionalParents: parents,
+            fallback: own(fallback, k),
+          },
+        )
+        if (!omitted) result[k] = child
       }
       return result
     }
-    if (v !== undefined) return clean(v)
-    if (!depth) return ''
-    warn('JSON 예시가 없는 항목은 스키마에 따라 임시 값으로 채웠습니다. 실제 값을 확인하세요.')
-    if (s.type === 'integer' || s.type === 'number') return typeof s.minimum === 'number' ? s.minimum : 0
-    if (s.type === 'boolean') return false
-    if (s.type === 'null') return null
-    return ''
+    let value = v === undefined ? '' : clean(v)
+    if (depth && placeholder && !row?.omitted) warn('예시가 없는 필수 항목은 값을 직접 입력하세요.')
+    if (depth && v === undefined) {
+      if (s.type === 'integer' || s.type === 'number')
+        value = typeof s.minimum === 'number' ? s.minimum : 0
+      if (s.type === 'boolean') value = false
+      if (s.type === 'null') value = null
+    }
+    if (row?.path.length) {
+      const nullable = value === null && ['integer', 'number', 'boolean', 'string'].includes(s.type)
+      const type =
+        value === null
+          ? 'null'
+          : Number.isInteger(value) && s.type !== 'number'
+            ? 'integer'
+            : typeof value
+      row.specRows.push({
+        path: row.path,
+        type: nullable ? s.type : type,
+        ...(nullable ? { nullable: true } : {}),
+        ...(row.required !== undefined ? { required: row.required } : {}),
+        ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
+        ...(fallback !== undefined ? { hasDefault: true } : {}),
+        ...(placeholder ? { placeholder: true } : {}),
+        ...(row.omitted ? { omitted: true, value } : {}),
+      })
+    }
+    return value
   }
   function address(servers, path) {
     const server = object(list(servers)[0])
@@ -254,35 +331,47 @@ export function inspectOpenApi(doc) {
         })
         continue
       }
-      let val = sample(p, own(values, name))
-      const structured = p.type === 'object' || p.type === 'array' || p.properties || p.items
-      let parsed
-      if (typeof val === 'string' && /^\s*[[{]/.test(val)) {
-        try {
-          parsed = clean(JSON.parse(val))
-        } catch {}
-      }
+      const provided = own(values, name)
+      const val = provided === undefined ? example(p) : provided
+      const structured =
+        p.type === 'object' || p.type === 'array' || p.properties || p.items || p.required?.length
+      const data = isMulti ? decodedJson(val) : undefined
       const isString = p.type === 'string' || !structured
-      const hint = jsonMime(p.contentMediaType) || p.format === 'json' || /json/i.test(str(p.description))
+      const hint =
+        p.contentSchema ||
+        jsonMime(p.contentMediaType) ||
+        p.format === 'json' ||
+        /json/i.test(str(p.description))
       const part = isMulti && (jsonMime(enc?.contentType) || (structured && !enc?.contentType))
-      const json =
-        isMulti && isString && (hint || parsed !== undefined || (typeof val === 'object' && val !== null))
+      const json = isMulti && isString && (hint || (data && typeof data === 'object'))
       const type = part ? 'part' : json ? 'json' : 'text'
-      if (type !== 'text') {
-        if (parsed !== undefined) val = parsed
-        else if (json && !val) {
-          warn('JSON 문자열의 예시가 없어 기본 구조를 만들었습니다. 내용을 확인하세요.')
-          val = p.contentSchema ? sample(schema(p.contentSchema), undefined, 1) : {}
-        } else if (json && typeof val === 'string') {
-          try {
-            val = clean(JSON.parse(val))
-          } catch {
-            warn('JSON 문자열 예시를 확인하세요.')
-            val = {}
-          }
-        }
-      } else if (structured) warn('중첩 폼 항목의 직렬화 방식은 직접 확인하세요.')
-      fields.push({ type, name, value: type === 'text' ? asString(val) : JSON.stringify(val), required })
+      if (type === 'text') {
+        if (structured) warn('중첩 폼 항목의 직렬화 방식은 직접 확인하세요.')
+        fields.push({
+          type,
+          name,
+          value: asString(sample(p, val)),
+          required,
+          ...(defaultOf(p) !== undefined ? { hasDefault: true } : {}),
+        })
+        continue
+      }
+      // A JSON string's schema describes its envelope. Use contentSchema for its decoded leaves.
+      const inner = structured ? p : schema(p.contentSchema)
+      if (!structured && defaultOf(p) !== undefined)
+        inner.default = val === defaultOf(p) ? data : decodedJson(defaultOf(p))
+      if (!structured && data === undefined)
+        warn(
+          val
+            ? 'JSON 문자열 예시를 확인하세요.'
+            : 'JSON 문자열의 예시가 없어 기본 구조를 만들었습니다. 내용을 확인하세요.',
+        )
+      fields.push({
+        type,
+        name,
+        required,
+        ...jsonField(inner, !structured && !p.contentSchema && data === undefined ? {} : data),
+      })
     }
     if (!fields.length) warn('폼 스키마에서 항목을 찾지 못했습니다. 직접 추가하세요.')
     return fields
@@ -306,7 +395,12 @@ export function inspectOpenApi(doc) {
         } else if (jsonMime(mime)) {
           if (mime !== 'application/json')
             warn('JSON 바디는 application/json으로 설정합니다. 원래 형식을 확인하세요.')
-          single('json', 'json', JSON.stringify(sample(s, example(media), 1)))
+          bodies.push({
+            format: 'json',
+            fields: [
+              { type: 'json', name: '', ...jsonField(s, example(media)), required, content_type: mime },
+            ],
+          })
         } else if (mime === 'application/octet-stream' || fileSchema(s)) {
           single('binary', 'file', '')
         } else if (mime.startsWith('text/')) single('text', 'text', asString(sample(s, example(media))))

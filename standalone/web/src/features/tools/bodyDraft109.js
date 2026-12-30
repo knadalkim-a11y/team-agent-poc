@@ -1,5 +1,5 @@
 import { pretty109, restore109 } from './payload109.js'
-import { restoreLinks109 } from './jsonBody109.js'
+import { importJson109, readJson109, restoreLinks109 } from './jsonBody109.js'
 import { invalid109 } from './safe109.js'
 
 export const octets109 = 'application/octet-stream'
@@ -67,10 +67,38 @@ export function initialBody109(current) {
     for (const part of s.file_parts || [{ name: file.wire_name || 'file' }])
       rows.push(fileItem(part.name, part.content_type))
   }
-  const load = (f) =>
-    f.json != null
-      ? { ...item(f.part ? 'part' : 'json', f.key, f.json), links: restoreLinks109(f, inputs) }
-      : { ...item('text', f.key, f.value), input: f.input, variable: !!f.input }
+  function load(f) {
+    if (f.json != null) {
+      const links = restoreLinks109(f, inputs)
+      const row = { ...item(f.part ? 'part' : 'json', f.key, f.json), links }
+      if (f.json_fields) {
+        const labels = new Map(f.json_fields.map((s) => [JSON.stringify(s.path), s]))
+        // Infer fixed types once on open, so clearing a numeric input doesn't
+        // change its editor into a fixed null while the author is typing.
+        try {
+          row.specRows = readJson109(f.json, links).map(({ id, path, type }) => {
+            const saved = labels.get(id)
+            return {
+              path,
+              required: saved?.required,
+              type: saved?.nullable_type ?? type,
+              nullable: !!saved?.nullable_type,
+            }
+          })
+        } catch {
+          // Older documents with unsupported paths remain accessible as raw JSON.
+          row.specRows = f.json_fields
+        }
+      }
+      return row
+    }
+    return {
+      ...item('text', f.key, f.value),
+      input: f.input,
+      variable: !!f.input,
+      source: inputs.find((p) => p.name === f.input)?.prior ? 'prior' : f.input ? 'user' : 'fixed',
+    }
+  }
   const loadedForm = (s.form || []).map(load)
   rows.push(...loadedForm)
   if (s.body_type === 'text')
@@ -98,7 +126,11 @@ export function initialBody109(current) {
     bodyCache: {},
     // Preserve the old single JSON part and flat form contract when reopening a tool.
     form: (s.form || []).map((f, i) =>
-      f.json != null ? loadedForm[i] : f.input ? { ...f, variable: true, value: '' } : f,
+      f.json != null || loadedForm[i].source === 'prior'
+        ? loadedForm[i]
+        : f.input
+          ? { ...f, variable: true, value: '' }
+          : f,
     ),
     bodyKeys: fields.map((p) => p.wire_name),
     fieldLabels: Object.fromEntries(fields.map((p) => [p.wire_name, p.label])),
@@ -114,6 +146,8 @@ export function importBody109(d) {
     cache[format] = fields.map((f) => ({
       ...(isFile(f) ? fileItem(f.name, f.content_type) : item(f.type, f.name, f.value)),
       optional: !!f.optional,
+      ...(f.specRows && isJson109(f) ? importJson109(f) : {}),
+      ...(f.type === 'text' && f.required && !f.hasDefault ? { variable: true, source: 'user' } : {}),
       ...(format === 'text' && f.content_type ? { content_type: f.content_type } : {}),
     }))
   }

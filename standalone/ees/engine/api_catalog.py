@@ -199,6 +199,30 @@ def _json_template(raw, use_input, maximum):
         invalid("요청 JSON은 객체 또는 배열로 입력하세요.")
     validate_json(value, maximum=6000, scrub=True)
     _check_json(value)
+    # OpenAPI labels survive editing, but never supply values or change input requirements.
+    marked = set()
+    for field in list_of(raw.get("json_fields", []), 6000):
+        if (
+            not isinstance(field, dict)
+            or field.keys() - {"path", "required", "nullable_type"}
+            or "path" not in field
+            or type(field.get("required")) is not bool
+            or "nullable_type" in field
+            and field["nullable_type"] not in ("integer", "number", "boolean", "string")
+        ):
+            invalid("JSON 항목의 위치, 필수 여부와 자료형을 확인하세요.")
+        target = tuple(list_of(field["path"], 12))
+        leaf = value
+        for key in target:
+            if isinstance(leaf, dict) and isinstance(key, str) and key in leaf:
+                leaf = leaf[key]
+            elif isinstance(leaf, list) and type(key) is int and 0 <= key < len(leaf):
+                leaf = leaf[key]
+            else:
+                invalid("필수 여부를 표시할 JSON 항목의 위치를 확인하세요.")
+        if isinstance(leaf, (dict, list)) or target in marked:
+            invalid("JSON의 개별 값마다 필수 여부를 한 번만 지정하세요.")
+        marked.add(target)
     available = set(api_http.json_slots(value))
     for link in list_of(raw.get("bindings", [])):
         if not isinstance(link, dict) or set(link) != {"path", "input"}:
@@ -208,7 +232,7 @@ def _json_template(raw, use_input, maximum):
             invalid("JSON 연결 위치에는 고정값 없이 null을 한 번만 지정하세요.")
         available.remove(tuple(target))
         use_input(link["input"], scalar=True)
-    return {k: raw[k] for k in ("json", "bindings") if k in raw}
+    return {k: raw[k] for k in ("json", "bindings", "json_fields") if k in raw}
 
 
 def _form_fields(raw, use_input):
@@ -218,7 +242,8 @@ def _form_fields(raw, use_input):
             invalid("폼 항목마다 이름과 값 또는 작업 입력을 지정하세요.")
         key = _part_name(field.get("key"))
         if "json" in field:
-            if field.keys() - {"key", "json", "bindings", "part"} or type(field.get("part", False)) is not bool:
+            extra = field.keys() - {"key", "json", "bindings", "json_fields", "part"}
+            if extra or type(field.get("part", False)) is not bool:
                 invalid("폼의 JSON 항목과 전송 형식을 확인하세요.")
             if field.get("part") and raw.get("body_type") == "urlencoded":
                 invalid("JSON 파트는 multipart에서만 보낼 수 있습니다.")
@@ -268,7 +293,7 @@ def _body_settings(raw, method, inputs):
         values.update(_json_template(raw, use_input, 64000))
         if method not in api_http.WRITE_METHODS or "body" in raw or by_name.keys() - variables:
             invalid("JSON 원문과 별도의 본문 설정을 함께 사용할 수 없습니다.")
-    elif "bindings" in raw:
+    elif "bindings" in raw or "json_fields" in raw:
         invalid("JSON 원문과 연결 위치를 함께 지정하세요.")
     has_json = "body" in raw or "json" in raw or bool(by_name.keys() - variables)
     if "body_type" in raw:
@@ -321,13 +346,13 @@ def _body_settings(raw, method, inputs):
 
 def _settings(raw, method, inputs, auth):
     """Fixed, non-secret values are a versioned part of the HTTP contract."""
-    allowed = {"timeout", "extra", "body", "matrix", "json_part", "json", "bindings", "text_input"}
-    allowed.update({"body_type", "text", "content_type", "file_parts", "form"})
-    if not isinstance(raw, dict) or raw.keys() - allowed:
+    allowed = {"timeout", "extra", "body", "matrix", "json_part", "json", "bindings", "json_fields"}
+    allowed.update({"body_type", "text", "text_input", "content_type", "file_parts", "form"})
+    if not isinstance(raw, dict) or raw.keys() - allowed or type(raw.get("matrix", False)) is not bool:
         invalid("요청 설정 항목을 확인하세요.")
     timeout = raw.get("timeout", 75)
-    if type(timeout) is not int or not 1 <= timeout <= 90 or type(raw.get("matrix", False)) is not bool:
-        invalid("응답 대기 시간을 1~90초로 설정하세요.")
+    if not api_http.valid_timeout(timeout):
+        invalid(api_http.TIMEOUT_MESSAGE)
     values, variables = _body_settings(raw, method, inputs)
     values["timeout"] = timeout
     if raw.get("matrix"):

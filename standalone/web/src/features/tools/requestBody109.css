@@ -324,6 +324,53 @@
   max-height: 76px;
   overflow: auto;
 }
+.wb76 .direct109 .specFields109 .binding109 {
+  grid-template-columns: minmax(0, 1.15fr) minmax(145px, 0.92fr) minmax(0, 1fr);
+  margin: 0;
+  padding: 7px 0;
+  gap: 6px 12px;
+}
+.wb76 .direct109 .specFields109 .specLabels109 {
+  font-size: 12px;
+  font-weight: 580;
+  padding: 2px 0 6px;
+  color: var(--muted108);
+}
+.wb76 .direct109 .specRow109 {
+  border-top: 1px solid var(--line108);
+}
+.wb76 .direct109 :is(.specName109, .specValue109, .partName109, .soloTop109 strong) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wb76 .direct109 .specName109 {
+  flex-wrap: wrap;
+}
+.wb76 .direct109 .specName109 code {
+  min-width: 0;
+  line-height: 1.5;
+}
+.wb76 .direct109 .composerBody109 [data-required] {
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--muted108);
+  flex: none;
+  white-space: nowrap;
+}
+.wb76 .direct109 .composerBody109 [data-required='true'] {
+  color: var(--accent);
+}
+.wb76 .direct109 .composerBody109 .specValue109 button:not(.btn) {
+  padding-inline: 5px;
+}
+.wb76 .direct109 .specAlias109 {
+  grid-column: 2 / -1;
+}
+.wb76 .direct109 .composerBody109 .specLiteral109 :is(input:not([type='radio']), textarea) {
+  padding-right: 10px;
+}
 .wb76 .direct109 .bodyFormatPanel109 label {
   display: flex;
   align-items: center;
@@ -377,7 +424,7 @@
   .wb76 .direct109 .bodyContent109 .rowLabels109 {
     display: none;
   }
-  .wb76 .direct109 .bodyContent109 .bodyRow109[data-format='url'] > input {
+  .wb76 .direct109 .bodyContent109 .bodyRow109[data-format='url'] > .partName109 {
     grid-column: span 2;
   }
   .wb76 .direct109 .bodyRow109 .removeItem109 {
@@ -396,6 +443,19 @@
   }
   .wb76 .direct109 .binding109 > :last-child {
     grid-column: 1/-1;
+  }
+  .wb76 .direct109 .specFields109 .specLabels109 {
+    display: none;
+  }
+  .wb76 .direct109 .specFields109 .specRow109 {
+    grid-template-columns: minmax(0, 1fr) 146px;
+    padding-block: 10px;
+  }
+  .wb76 .direct109 .specFields109 .specRow109 > .select109 {
+    grid-column: 2;
+  }
+  .wb76 .direct109 .specFields109 .specValue109 {
+    grid-column: 1 / -1;
   }
   .wb76 .direct109 .bodyContent109 .addItems109 button:not(.btn) {
     padding: 0 8px;

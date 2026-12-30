@@ -1,8 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applySpec, inspectText } from '../src/features/tools/import109.js'
-import { read108, prepare109 } from '../src/features/tools/request109.js'
+import { read108, prepare109, initial109 } from '../src/features/tools/request109.js'
 import { preview109, requestJSON, requestHTTP } from '../src/features/tools/views109.js'
+
+import {
+  fieldRows109,
+  editJson109,
+  changeField109,
+  renderJson109,
+} from '../src/features/tools/jsonBody109.js'
+import { bodyPatch109, format109 } from '../src/features/tools/requestBody109.js'
 
 const source = {
   openapi: '3.1.0',
@@ -131,4 +139,186 @@ test('a supplied API path and required query become editable execution parameter
     ],
   )
   assert.throws(() => prepare109(d, null, grant(d)), /값을 입력/)
+})
+
+const jsonDraft = (schema, example) => {
+  const post = { requestBody: { required: true, content: { 'application/json': { schema, example } } } }
+  return applySpec(
+    inspectText(
+      JSON.stringify({ openapi: '3.1.0', servers: source.servers, paths: { '/submit': { post } } }),
+    ).operations[0],
+  )
+}
+const submit = (d) =>
+  prepare109(d, null, { ...read108(d), ready: true, read: true, id: 'example', kind: 'none' })
+function changeBody(d, fn, index = 0) {
+  const rows = d.bodyItems.map((f, i) => (i === index ? fn(f) : f))
+  Object.assign(d, bodyPatch109(rows, format109(d.bodyType), d.bodyMode))
+}
+const edit = (d, label, patch, index = 0) =>
+  changeBody(
+    d,
+    (f) =>
+      changeField109(
+        f,
+        fieldRows109(f).find((r) => r.label === label),
+        patch,
+      ),
+    index,
+  )
+test('명세상 필수 입력은 별도 시험값을 요구하고 0과 false는 그대로 전송한다', () => {
+  const d = jsonDraft(
+    {
+      type: 'object',
+      required: ['params', 'use', 'limit'],
+      properties: {
+        params: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+        use: { type: 'boolean' },
+        limit: { type: 'integer' },
+        note: { type: 'string' },
+      },
+    },
+    { note: '보존' },
+  )
+  assert.throws(() => submit(d), /params.id/)
+  edit(d, 'params.id', { raw: '"TEST-ID"', source: 'prior', alias: '대상 번호' })
+  assert.throws(() => submit(d), /use/)
+  edit(d, 'use', { raw: 'false' })
+  assert.throws(() => submit(d), /limit/)
+  edit(d, 'limit', { source: 'fixed', raw: '0' })
+  const { op, values } = submit(d)
+  assert.deepEqual(JSON.parse(renderJson109(op.request_settings, values)), {
+    params: { id: 'TEST-ID' },
+    use: false,
+    limit: 0,
+    note: '보존',
+  })
+  assert.equal(op.inputs.find((p) => p.label === '대상 번호').prior, true)
+  assert.ok(!JSON.stringify(op).includes('TEST-ID'))
+  const reopened = initial109(op)
+  const rows = fieldRows109(reopened.bodyItems[0])
+  assert.deepEqual(
+    rows.map((r) => [r.label, r.required, r.source]),
+    [
+      ['note', false, 'fixed'],
+      ['params.id', true, 'prior'],
+      ['use', true, 'user'],
+      ['limit', true, 'fixed'],
+    ],
+  )
+  assert.throws(() => submit(reopened), /시험/)
+  edit(reopened, 'limit', { raw: 'null' })
+  assert.equal(fieldRows109(reopened.bodyItems[0]).find((r) => r.label === 'limit').type, 'integer')
+  edit(reopened, 'limit', { raw: '0' })
+  changeBody(reopened, (f) =>
+    editJson109(f, '{"use":true, "limit":0, "note":"그대로", "params":{"id":"다른 값"}}'),
+  )
+  const next = submit(reopened)
+  assert.deepEqual(JSON.parse(next.op.request_settings.json), {
+    use: null,
+    limit: 0,
+    note: '그대로',
+    params: { id: null },
+  })
+  assert.equal(next.op.inputs.find((p) => p.label === '대상 번호').prior, true)
+})
+test('선택 항목 포함/제외 및 원문 편집은 다른 값의 숫자 표기와 연결을 보존한다', () => {
+  const d = jsonDraft(
+    {
+      type: 'object',
+      properties: {
+        extra: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } },
+        amount: { type: 'number' },
+        'a.b': { type: 'boolean' },
+        last: { type: 'integer' },
+      },
+    },
+    { amount: 12, 'a.b': true, last: 0 },
+  )
+  changeBody(d, (f) => editJson109(f, '{"amount":1.2e1, "a.b":true, "last":0}'))
+  edit(d, '["a.b"]', { source: 'omit' })
+  edit(d, 'last', { source: 'omit' })
+  assert.equal(submit(d).op.request_settings.json, '{"amount":1.2e1}')
+  edit(d, 'extra.code', { source: 'user' })
+  assert.throws(() => submit(d), /extra.code/)
+  edit(d, 'extra.code', { raw: '"CODE-A"' })
+  changeBody(d, (f) => editJson109(f, '{"extra":{'))
+  assert.throws(() => submit(d), /JSON/)
+  changeBody(d, (f) => editJson109(f, '{"extra":{"code":"CODE-B"},"amount":1.2e1}'))
+  assert.equal(submit(d).op.request_settings.json, '{"extra":{"code":null},"amount":1.2e1}')
+  edit(d, 'amount', { source: 'omit' })
+  assert.deepEqual(JSON.parse(submit(d).op.request_settings.json), { extra: { code: null } })
+})
+test('multipart JSON 문자열과 JSON 파트 및 일반값이 서로 다른 출처로 전송된다', () => {
+  const d = draft()
+  const find = (key) => d.bodyItems.findIndex((f) => f.key === key)
+  edit(d, 'flag', { source: 'user' }, find('params'))
+  edit(d, 'region', { source: 'prior' }, find('metadata'))
+  changeBody(d, (f) => ({ ...f, variable: true, source: 'prior' }), find('wait'))
+  const { op, values } = prepare109(d, null, grant(d), null, file)
+  const [params, metadata, wait] = op.request_settings.form
+  assert.equal(renderJson109(params, values), '{"flag":true}')
+  assert.equal(renderJson109(metadata, values), '{"region":"seoul"}')
+  assert.ok(metadata.part && !params.part)
+  assert.equal(op.inputs.find((p) => p.name === wait.input).prior, true)
+  assert.ok(!JSON.stringify(op).includes('seoul'))
+  const re = initial109(op)
+  assert.equal(re.bodyItems.find((f) => f.key === 'wait').source, 'prior')
+})
+
+test('원문에 배열 항목을 삽입해도 기존 시험값을 고정값으로 저장하지 않는다', () => {
+  const d = jsonDraft({
+    required: ['items'],
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: { type: 'string', example: 'TRIAL-1' } },
+        },
+      },
+    },
+  })
+  changeBody(d, (f) => editJson109(f, '{"items":[{"id":"NEW"},{"id":"TRIAL-1"}]}'))
+  const { op, values } = submit(d)
+  assert.deepEqual(
+    op.inputs.map((p) => p.label),
+    ['items[0].id', 'items[1].id'],
+  )
+  assert.equal(op.request_settings.json, '{"items":[{"id":null},{"id":null}]}')
+  assert.deepEqual(Object.values(values), ['NEW', 'TRIAL-1'])
+  assert.deepEqual(
+    op.request_settings.json_fields.map((r) => r.required),
+    [true, true],
+  )
+  assert.ok(!JSON.stringify(op).includes('TRIAL-1'))
+})
+test('선택 항목을 다시 포함하면 고정값만 돌아오고 null의 원래 자료형도 복원된다', () => {
+  const d = jsonDraft({
+    properties: { title: { type: 'string', default: 'Hello' }, use: { type: 'boolean', default: null } },
+  })
+  edit(d, 'title', { source: 'omit' })
+  assert.deepEqual(JSON.parse(submit(d).op.request_settings.json), { use: null })
+  edit(d, 'title', { source: 'fixed' })
+  assert.equal(JSON.parse(submit(d).op.request_settings.json).title, 'Hello')
+  const reopened = initial109(submit(d).op)
+  assert.equal(fieldRows109(reopened.bodyItems[0]).find((r) => r.label === 'use').type, 'boolean')
+  edit(reopened, 'use', { source: 'user', raw: 'false' })
+  assert.equal(submit(reopened).op.inputs[0].type, 'boolean')
+})
+
+test('원문에서 입력과 고정값이 혼합된 배열의 순서를 바꾸면 고정값을 다시 선택한다', () => {
+  const d = jsonDraft(
+    {
+      type: 'array',
+      items: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+    },
+    [{ id: 'TEST' }, { id: 'FIXED' }],
+  )
+  edit(d, '[1].id', { source: 'fixed' })
+  changeBody(d, (f) => editJson109(f, '[{"id":"FIXED"},{"id":"TEST"}]'))
+  assert.throws(() => submit(d), /출처/)
+  edit(d, '[1].id', { source: 'prior' })
+  assert.doesNotMatch(JSON.stringify(submit(d).op), /TEST/)
 })

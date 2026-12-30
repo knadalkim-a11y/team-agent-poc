@@ -16,13 +16,13 @@ const labelOf = (path) =>
 
 // Validate first, then walk the source tokens. Neither replacing selected leaves with
 // null nor indenting a JSON string should round a large ID or reorder numeric keys.
-export function readJson109(text, previous = []) {
+export function readJson109(text, previous = [], nodes) {
   const data = parsePayload109(text)
   if (data == null || typeof data !== 'object') problem('JSON 객체 { } 또는 배열 [ ]을 입력하세요.')
   const tokens = /"(?:\\.|[^"\\])*"|[{}\[\]]|[^\s,:{}\[\]"]+/g
   const prior = new Map(previous.map((p) => [JSON.stringify(p.path), p]))
   const rows = []
-  function visit(token, path) {
+  function visit(token, path, member = token.index) {
     const raw = token[0]
     if (raw === '{') {
       const seen = new Set()
@@ -30,7 +30,7 @@ export function readJson109(text, previous = []) {
         const key = JSON.parse(k[0])
         if (seen.has(key)) problem('같은 객체에 중복된 항목 이름이 있습니다. ' + key)
         seen.add(key)
-        visit(tokens.exec(text), [...path, key])
+        visit(tokens.exec(text), [...path, key], k.index)
       }
     } else if (raw === '[') {
       let index = 0
@@ -70,6 +70,7 @@ export function readJson109(text, previous = []) {
       }
       rows.push(row)
     }
+    if (nodes) nodes.set(JSON.stringify(path), { member, start: token.index, end: tokens.lastIndex, raw })
   }
   visit(tokens.exec(text), [])
   return rows
@@ -88,11 +89,65 @@ export function links109(rows) {
     }))
 }
 
+const arrayShape = (path) => JSON.stringify(path.map((key) => (typeof key === 'number' ? null : key)))
+// Bindings address individual array positions. Extend a repeated schema when the
+// author pastes a longer list, without sharing an input id or storing a shifted trial value.
+function syncSpecRows(field, rows) {
+  const known = new Map(field.specRows.map((s) => [JSON.stringify(s.path), s]))
+  const templates = new Map(field.specRows.map((s) => [arrayShape(s.path), s]))
+  const sources = new Map(
+    field.links.filter((l) => l.path.some(Number.isInteger)).map((l) => [arrayShape(l.path), l.source]),
+  )
+  const links = field.links.filter((l) => known.has(JSON.stringify(l.path)))
+  const bound = new Set(links.map((l) => JSON.stringify(l.path)))
+  let previous
+  const added = []
+  for (const row of rows) {
+    const shape = arrayShape(row.path)
+    if (known.has(row.id)) {
+      // Mixed fixed/dynamic positions can change meaning after a raw insert or reorder.
+      // Require an explicit choice before a moved value can be persisted as a constant.
+      if (sources.has(shape) && !bound.has(row.id)) {
+        if (!previous) {
+          previous = new Map()
+          try {
+            for (const old of readJson109(field.value)) previous.set(old.id, old.raw)
+          } catch {
+            // The previous keystroke may have left an incomplete document.
+          }
+        }
+        if (previous.get(row.id) !== row.raw)
+          links.push({ path: row.path, type: row.type, source: 'review' })
+      }
+      continue
+    }
+    const template = templates.get(shape)
+    if (template && row.path.some(Number.isInteger)) {
+      const { required, type, nullable, optionalParents, hasDefault } = template
+      added.push({
+        path: row.path,
+        required,
+        type,
+        nullable,
+        hasDefault,
+        optionalParents: optionalParents?.map((p) => row.path.slice(0, p.length)),
+      })
+      row.source = sources.get(shape) || row.source
+    }
+    links.push(...links109([row]))
+  }
+  return { specRows: [...field.specRows, ...added], links }
+}
+
 // Preserve the last valid connections while the author is editing incomplete JSON.
 export function editJson109(f, value) {
   const next = { ...f, value }
   try {
-    next.links = links109(readJson109(value, f.links))
+    if (!f.specRows) next.links = links109(readJson109(value, f.links))
+    else {
+      // A partial edit must not turn a marked trial value into a saved constant.
+      Object.assign(next, syncSpecRows(f, readJson109(value, f.links)))
+    }
   } catch {
     /* The editor shows the parse issue when a binding or call is attempted. */
   }
@@ -107,6 +162,121 @@ function replace(text, rows, toLiteral) {
     pos = row.end
   }
   return result + text.slice(pos)
+}
+
+export function importJson109({ value, specRows }) {
+  const links = specRows
+    .filter((s) => s.required && !s.hasDefault && !s.omitted && !s.nullable && s.type !== 'null')
+    .map(({ path, type }) => ({ path, type, source: 'user' }))
+  // A generated 0 or false is not an example supplied by the API owner.
+  const placeholders = new Set(
+    specRows
+      .filter((r) => r.placeholder && !r.omitted && r.type !== 'string')
+      .map((s) => JSON.stringify(s.path)),
+  )
+  if (placeholders.size && value) {
+    const rows = readJson109(value).filter((r) => placeholders.has(r.id))
+    value = replace(value, rows, () => 'null')
+  }
+  return { value, specRows, links }
+}
+
+// The actual JSON remains authoritative, including newly added keys, order and literal precision.
+// Metadata contains typed paths, so a property "a.b" is different from a nested a.b.
+export function fieldRows109(field) {
+  const nodes = new Map()
+  const rows = readJson109(field.value, field.links, nodes)
+  const byPath = new Map(rows.map((r) => [r.id, r]))
+  const sources = new Map(field.links.map((l) => [JSON.stringify(l.path), l]))
+  const result = []
+  for (const spec of field.specRows) {
+    const { path, optionalParents = [] } = spec
+    const id = JSON.stringify(path)
+    const row = byPath.get(id)
+    byPath.delete(id)
+    const absentParent = optionalParents.some((p) => !nodes.has(JSON.stringify(p)))
+    const required = spec.required && !absentParent
+    if (!row && nodes.has(id)) problem(labelOf(path) + '의 자료형을 확인하세요.')
+    // Removing an array element in the raw editor removes all its child inputs.
+    if (
+      !row &&
+      !absentParent &&
+      path.some((k, i) => typeof k === 'number' && !nodes.has(JSON.stringify(path.slice(0, i + 1))))
+    )
+      continue
+    const source = sources.get(id)
+    const type = spec.type ?? source?.type ?? row?.type ?? 'string'
+    result.push({
+      ...row,
+      path,
+      id,
+      label: labelOf(path),
+      type,
+      required,
+      source: source?.source || (required && !row && !spec.hasDefault ? 'user' : 'fixed'),
+      alias: source?.alias,
+      input: source?.input,
+      nullable: spec.nullable,
+      conditional: absentParent && spec.required,
+      absent: !row,
+      missing: !row || (row.value === null && type !== 'null' && !(spec.nullable && !source)),
+      initial:
+        spec.initial ??
+        (spec.placeholder || spec.value === undefined ? undefined : JSON.stringify(spec.value)),
+    })
+  }
+  return [...result, ...byPath.values()]
+}
+
+function addMember(text, path, raw) {
+  const nodes = new Map()
+  readJson109(text, [], nodes)
+  for (let i = 0; i < path.length; i++) {
+    const parent = nodes.get(JSON.stringify(path.slice(0, i)))
+    if (nodes.has(JSON.stringify(path.slice(0, i + 1)))) continue
+    if (parent?.raw !== '{' || typeof path[i] !== 'string')
+      problem(labelOf(path) + '의 상위 구조를 JSON 원문에서 확인하세요.')
+    for (let n = path.length - 1; n > i; n--) {
+      const k = path[n]
+      if (typeof k === 'number' && k !== 0) problem('배열 항목은 JSON 원문에서 추가하세요.')
+      raw = k === 0 ? '[' + raw + ']' : '{' + JSON.stringify(k) + ':' + raw + '}'
+    }
+    const end = parent.end - 1
+    const comma = text.slice(parent.start + 1, end).trim() ? ',' : ''
+    return text.slice(0, end) + comma + JSON.stringify(path[i]) + ':' + raw + text.slice(end)
+  }
+}
+
+function omitMember(text, row) {
+  const nodes = new Map()
+  readJson109(text, [], nodes)
+  const { member, end } = nodes.get(row.id)
+  const before = text.slice(0, member),
+    after = text.slice(end)
+  return /^\s*,/.test(after)
+    ? before + after.replace(/^\s*,\s*/, '')
+    : before.replace(/,\s*$/, '') + after
+}
+
+export function changeField109(field, row, patch) {
+  const next = { ...row, ...patch }
+  let value = field.value
+  let specRows = field.specRows
+  if (next.source === 'omit') {
+    value = omitMember(value, row)
+    // Keep explicitly fixed values in this draft only. Never turn a trial into a fallback.
+    if (row.source === 'fixed')
+      specRows = specRows.map((s) =>
+        JSON.stringify(s.path) === row.id ? { ...s, initial: row.raw, type: row.type } : s,
+      )
+  } else if (row.absent || Object.hasOwn(patch, 'raw')) {
+    const raw = patch.raw ?? row.initial ?? (row.type === 'string' ? '""' : 'null')
+    value = row.absent ? addMember(value, row.path, raw) : replace(value, [row], () => raw)
+  }
+  readJson109(value)
+  const links = field.links.filter((l) => JSON.stringify(l.path) !== row.id)
+  if (next.source !== 'omit') links.push(...links109([{ ...next, missing: false }]))
+  return { ...field, value, links, specRows }
 }
 
 export function renderJson109({ json, bindings = [] }, values) {
@@ -143,13 +313,43 @@ export function newSlot109(inputs, values, field, value, index) {
 
 export function bindJson109(f, inputs, values, limit) {
   if (f.value.length > limit) problem('JSON을 ' + limit.toLocaleString('ko-KR') + '자 이내로 입력하세요.')
-  const rows = readJson109(f.value, f.links).filter((row) => row.source !== 'fixed')
+  const fields = f.specRows ? fieldRows109(f) : readJson109(f.value, f.links)
+  if (f.specRows) {
+    for (const r of fields) {
+      if (r.absent && !r.required) continue
+      if (r.source === 'review') problem(r.label + ' 값의 출처를 항목별 입력에서 다시 선택하세요.')
+      if (r.nullable && r.value === null && r.source === 'fixed') continue
+      if (
+        r.missing ||
+        (r.required && r.type === 'string' && typeof r.value === 'string' && !r.value.trim())
+      )
+        problem(
+          r.label + (r.source === 'fixed' ? ' 값을 입력하세요.' : '에 이번 시험에 쓸 값을 입력하세요.'),
+        )
+      if (r.type !== type109(r.value) && !(r.type === 'number' && typeof r.value === 'number'))
+        problem(r.label + '의 자료형을 확인하세요.')
+    }
+  }
+  const rows = fields
+    .filter((row) => !row.absent && row.source !== 'fixed')
+    .sort((a, b) => a.start - b.start)
   const bindings = rows.map((row) => {
     const input = newSlot109(inputs, values, row, row.missing ? null : row.value)
     return { path: row.path, input }
   })
   return {
     json: replace(f.value, rows, () => 'null'),
+    ...(f.specRows
+      ? {
+          json_fields: fields
+            .filter((r) => !r.absent && r.required != null)
+            .map(({ path, required, nullable, type }) => ({
+              path,
+              required,
+              ...(nullable ? { nullable_type: type } : {}),
+            })),
+        }
+      : {}),
     ...(bindings.length ? { bindings } : {}),
   }
 }

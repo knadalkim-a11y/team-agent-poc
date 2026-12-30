@@ -248,6 +248,11 @@ async def test_dual_auth_and_multipart_json_across_probe_saved_and_prior_result(
                         {"path": ["filter", 0, "code"], "input": "form109_2"},
                         {"path": ["id"], "input": "form109_3"},
                     ],
+                    "json_fields": [
+                        {"path": ["filter", 0, "code"], "required": False},
+                        {"path": ["id"], "required": True},
+                        {"path": ["note"], "required": False},
+                    ],
                 },
                 {"key": "timeoutSeconds", "value": "60"},
                 {
@@ -255,6 +260,7 @@ async def test_dual_auth_and_multipart_json_across_probe_saved_and_prior_result(
                     "part": True,
                     "json": "[null,9007199254740993,1.2300e+10]",
                     "bindings": [{"path": [0], "input": "form109_4"}],
+                    "json_fields": [{"path": [0], "required": True}, {"path": [1], "required": False}],
                 },
                 {"key": "label", "input": "form109_5"},
             ],
@@ -372,6 +378,7 @@ async def test_json_text_and_ordered_fields_with_request_inspection(site, receiv
         template = {
             "json": r'[{"s":"null","a":"\"null\"","v":null}, null, {"0":null}, 1.0000000000000001]',
             "bindings": [{"path": [2, "0"], "input": "form109_1"}],
+            "json_fields": [{"path": [2, "0"], "required": False}, {"path": [3], "required": True}],
         }
         value = 'x" }, "escape":"한글\n'
         trial_args = dict(arguments={"form109_1": value}, discover=True, inspect=True)
@@ -380,6 +387,14 @@ async def test_json_text_and_ordered_fields_with_request_inspection(site, receiv
         res = await send(admin, "api_probe", api=api, **trial_args)
         assert receiver.hits[-1][-2:] == ("application/json", expected.encode())
         assert res["inspection"]["request"]["body"] == json.loads(expected)
+        saved = (await send(admin, "api_save", api=api))["api"]
+        catalog = (await admin.get("/api/catalog")).json()["api_catalog"]
+        reopened = next(row for row in catalog["apis"] if row["id"] == saved["id"])
+        assert reopened["request_settings"] == dict(template, timeout=75)
+        assert reopened["inputs"][0]["required"] is True
+        missing = await send(admin, "api_test", api_id=saved["id"], version=1, arguments={}, status=400)
+        assert missing["error"]["code"] == "api_input_required"
+        assert len(receiver.hits) == 1
 
         api["request_settings"] = {"body_type": "text", "text_input": "form109_1"}
         res = await send(admin, "api_probe", api=api, **trial_args)
@@ -437,3 +452,64 @@ def test_json_bindings_require_unique_typed_locations_and_no_embedded_credential
     bad(body_type="multipart", form=[dict(base, key="a", part="true")])
     bad(body_type="urlencoded", form=[dict(base, key="a", part=True)])
     bad(body_type="multipart", form=[dict(base, key="a", json=base["json"] + " " * 4096)])
+
+
+def test_json_fields_only_mark_existing_scalar_paths_once():
+    api = dict(contract("service", "https://example.test/upload"), inputs=[])
+    text = '{"a":[null,{"0":false},[],{}],"a.b":"x","num":0}'
+    first = {"path": ["a", 0], "required": True}
+    valid = [
+        dict(first, nullable_type="boolean"),
+        {"path": ["a", 1, "0"], "required": False},
+        {"path": ["a.b"], "required": True},
+        {"path": ["num"], "required": False},
+    ]
+
+    def normalize(**settings):
+        return api_catalog.normalize(dict(api, request_settings=settings), "service")["request_settings"]
+
+    assert normalize(json=text, json_fields=valid)["json_fields"] == valid
+    assert "json_fields" not in normalize(json=text)
+    for bad in (
+        None,
+        first,
+        [None],
+        [first, dict(first, required=False)],
+        [dict(first, required=1)],
+        [dict(first, required="true")],
+        [dict(first, example="discard")],
+        [dict(first, nullable_type="object")],
+        [dict(first, nullable_type=None)],
+        [dict(first, label="other")],
+        [{"path": ["a", 0]}],
+        [{"required": True}],
+        [first] * 6001,
+    ):
+        with pytest.raises(WorkflowError):
+            normalize(json=text, json_fields=bad)
+        with pytest.raises(WorkflowError):
+            normalize(body_type="multipart", form=[{"key": "p", "json": text, "json_fields": bad}])
+    for path in (
+        [],
+        ["a"],
+        ["a", 1],
+        ["a", 2],
+        ["a", 3],
+        ["a", 1, 0],
+        ["a", False],
+        ["a", "0"],
+        ["a", 0.0],
+        ["a", -1],
+        ["a", 4],
+        ["a", {}],
+        ["a", []],
+        ["missing"],
+        ["a", "b"],
+        "a.0",
+    ):
+        with pytest.raises(WorkflowError):
+            normalize(json=text, json_fields=[dict(first, path=path)])
+    with pytest.raises(WorkflowError):
+        normalize(body={"a": [None]}, json_fields=[first])
+    with pytest.raises(WorkflowError):
+        normalize(body_type="multipart", form=[{"key": "p", "value": text, "json_fields": valid}])

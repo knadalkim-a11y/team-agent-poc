@@ -16,6 +16,7 @@ import { encodeFile, openOriginals } from '../../shared/files.js'
 import { metadataOnly, previewOnly, hasFileInput } from '../../domain/connections/methods.js'
 
 export { blocked108, blockText106 } from './safe109.js'
+export const MAX_TIMEOUT109 = 600
 const labels = {
   eqId: '설비 ID',
   id: 'ID',
@@ -177,9 +178,9 @@ export function prepare109(draft, current, route, legacy, file) {
       query.append(f.key, f.value)
     } else actual = actual.replace('{' + f.key + '}', encodeURIComponent(f.value))
   }
-  const timeout = Number(draft.timeout)
-  if (!Number.isInteger(timeout) || timeout < 1 || timeout > 90)
-    throw invalid109('응답 대기 시간을 1~90초로 설정하세요.', 'timeout')
+  const timeout = typeof draft.timeout === 'string' ? Number(draft.timeout) : draft.timeout
+  if (!Number.isInteger(timeout) || timeout < 1 || timeout > MAX_TIMEOUT109)
+    throw invalid109(`응답 대기 시간을 1~${MAX_TIMEOUT109}초로 설정하세요.`, 'timeout')
   const settings = { timeout }
   const hasBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
   const body = hasBody ? bindBody109(kind, draft, settings, inputs, values) : undefined
