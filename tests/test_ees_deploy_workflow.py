@@ -25,8 +25,8 @@ from tests.test_ees_update_download import Api, HEAD, OLDER, artifact, run
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def workflow(sha=HEAD, **changes):
-    return dict(artifact(commit=sha, artifact_id=127), name="ees-workflow-" + sha, **changes)
+def workflow(sha=HEAD, run_id=10, **changes):
+    return dict(artifact(commit=sha, artifact_id=127, run_id=run_id), name="ees-workflow-" + sha, **changes)
 
 
 class Response(Api):
@@ -40,9 +40,15 @@ class Response(Api):
         return super().json(path)
 
 
+def standalone_run(sha=HEAD, run_id=20):
+    return dict(run(sha, run_id), workflow_id=36, path=".github/workflows/ees-workflow-zip.yml",
+                event="workflow_dispatch")
+
+
 class ReleaseHistory:
-    def __init__(self, *runs, files=None):
+    def __init__(self, *runs, files=None, builds=()):
         self.runs = runs
+        self.builds = builds
         self.files = files
         self.requests = []
         self.downloaded = []
@@ -53,12 +59,17 @@ class ReleaseHistory:
             return {"id": 25, "path": download.WORKFLOW_PATH}
         if path.endswith("/workflows/ees-delivery.yml/runs?branch=main&status=success&per_page=100"):
             return {"workflow_runs": list(self.runs)}
-        for item in self.runs:
+        if path.endswith("/workflows/ees-workflow-zip.yml"):
+            return {"id": 36, "path": ".github/workflows/ees-workflow-zip.yml"}
+        if path.endswith("/workflows/ees-workflow-zip.yml/runs?branch=main&status=success&per_page=100"):
+            return {"workflow_runs": list(self.builds)}
+        for item in self.runs + self.builds:
             if path.endswith(f"/actions/runs/{item['id']}/artifacts?per_page=100"):
                 sha = item["head_sha"]
-                return {"artifacts": self.files if self.files is not None else
-                        [artifact(sha, run_id=item["id"]),
-                         dict(artifact(sha, 127, item["id"]), name="ees-workflow-" + sha)]}
+                files = [workflow(sha, run_id=item["id"])]
+                if item in self.runs:
+                    files.insert(0, artifact(sha, run_id=item["id"]))
+                return {"artifacts": self.files if self.files is not None else files}
         raise AssertionError(path)
 
     def download_workflow(self, item, path):
@@ -75,8 +86,41 @@ class SelectionTests(unittest.TestCase):
         selected = download.latest_workflow(api, [pending, HEAD, OLDER])
         self.assertEqual(selected["source_commit"], HEAD)
         self.assertEqual(selected["workflow_run"]["id"], 74)
-        self.assertEqual(len(api.requests), 3)
+        self.assertEqual(len(api.requests), 5)
         self.assertNotIn("/actions/runs/86/", api.requests[-1])
+
+    def test_release_order_across_independent_zip_and_full_runs(self):
+        for full, build, expected_id in (
+            (run(OLDER, 90), standalone_run(HEAD, 30), 30),
+            (run(HEAD, 30), standalone_run(OLDER, 90), 30),
+            (run(HEAD, 50), standalone_run(HEAD, 51), 51),
+            (run(HEAD, 51), standalone_run(HEAD, 50), 51),
+        ):
+            api = ReleaseHistory(full, builds=(build,))
+            selected = download.latest_workflow(api, [HEAD, OLDER])
+            self.assertEqual(selected["source_commit"], HEAD)
+            self.assertEqual(selected["workflow_run"]["id"], expected_id)
+            self.assertEqual(selected["name"], "ees-workflow-" + HEAD)
+
+    def test_only_manual_zip_from_the_expected_workflow_and_repository(self):
+        for edit in (dict(head_branch="feature"), dict(event="push"), dict(conclusion="failure"),
+                     dict(path=download.WORKFLOW_PATH), dict(workflow_id=25), dict(status="in_progress"),
+                     dict(head_repository={"id": 789, "full_name": download.REPOSITORY})):
+            api = ReleaseHistory(builds=(dict(standalone_run(), **edit),))
+            with self.subTest(edit=edit), self.assertRaisesRegex(download.DownloadError, "unavailable"):
+                download.latest_workflow(api, [HEAD])
+        with self.assertRaisesRegex(download.DownloadError, "unavailable"):
+            download.latest_workflow(ReleaseHistory(standalone_run()), [HEAD])
+
+    def test_standalone_requires_exactly_one_valid_zip_from_this_run_without_fallback(self):
+        valid = workflow(run_id=20)
+        for rows in ([], [workflow()], [workflow(OLDER, 20)], [valid, valid], [valid, artifact()],
+                     [dict(valid, digest="bad")], [dict(valid, expired=True)], [dict(valid, size_in_bytes=0)],
+                     [dict(valid, workflow_run=dict(valid["workflow_run"], repository_id=456))]):
+            api = ReleaseHistory(run(OLDER, 21), files=rows, builds=(standalone_run(),))
+            with self.subTest(rows=rows), self.assertRaises(download.DownloadError):
+                download.latest_workflow(api, [HEAD, OLDER])
+            self.assertIn("/actions/runs/20/", api.requests[-1])
 
     def test_no_verified_main_run_never_downloads(self):
         for edit in (dict(head_branch="feature"), dict(event="pull_request"), dict(status="queued"),
@@ -85,7 +129,7 @@ class SelectionTests(unittest.TestCase):
             api = ReleaseHistory(dict(run(), **edit))
             with self.subTest(keys=edit.keys()), self.assertRaisesRegex(download.DownloadError, "unavailable"):
                 download.latest_workflow(api, [HEAD, OLDER])
-            self.assertEqual(len(api.requests), 2)
+            self.assertEqual(len(api.requests), 4)
 
     def test_missing_expired_mixed_or_invalid_release_never_silently_uses_older_zip(self):
         for rows in ([], [workflow()], [artifact()], [artifact(), workflow(), workflow()],
@@ -96,7 +140,7 @@ class SelectionTests(unittest.TestCase):
             api = ReleaseHistory(run(), run(OLDER, 9), files=rows)
             with self.subTest(files=len(rows)), self.assertRaises(download.DownloadError):
                 download.latest_workflow(api, [HEAD, OLDER])
-            self.assertEqual(len(api.requests), 3)
+            self.assertEqual(len(api.requests), 5)
 
     def test_commit_run_repository_and_single_live_artifact_required(self):
         result = download.select_workflow(Response([workflow()]), HEAD)
@@ -405,6 +449,27 @@ class VerifiedUpdateTests(unittest.TestCase):
             with self.assertRaises(control.archive.InvalidRelease):
                 self.server.run("upgrade", self.config, None, latest_verified=True)
         self.assertEqual(self.client.downloaded, [self.release])
+
+    def test_zip_only_advances_operator_and_revalidates_after_reload(self):
+        new = self.publish("app", "just the app")
+        self.client.builds = (standalone_run(new, 80),)
+        with self.assertRaises(control.ReloadOperator) as reload:
+            self.server.run("upgrade", self.config, None, latest_verified=True)
+        self.assertEqual(reload.exception.args, (new,))
+        self.assertEqual(control.upgrade.checkout(), new)
+        self.assertFalse(self.client.downloaded)
+
+        def activate(target, **kwargs):
+            self.server.publish(target, None)
+            return True
+
+        with patch.object(self.server, "apply", side_effect=activate), \
+                patch.object(self.server, "inspect", return_value={"commit": new}), \
+                patch.object(control.health, "probe", return_value=None):
+            result = self.server.run("upgrade", self.config, None, latest_verified=True, prepared=new)
+        self.assertEqual(result["commit"], new)
+        self.assertTrue(result["changed"])
+        self.assertEqual(self.client.downloaded, [new])
 
     def test_advance_to_verified_release_only_then_recheck_in_a_new_process(self):
         target = self.publish("app", "approved")

@@ -1,0 +1,85 @@
+name: EES Workflow 71 ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-71:
+    name: Package the Windows app only
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: throw 'Select main to package Workflow 71.'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.16.0'
+      - name: Build the React app from the lock file
+        run: python -I -B -X utf8 standalone/scripts/package.py --build-only --out dist/workflow/application.zip
+      - name: Stage pinned Windows dependencies with no source builds
+        run: >-
+          python -I -m pip install --disable-pip-version-check --no-compile --only-binary=:all: -r standalone/requirements.txt --target dist/workflow/vendor
+      - name: Pin program and dependencies to the full main SHA
+        run: python -I -B -X utf8 scripts/ees_workflow_archive.py --program dist/workflow/application.zip --vendor dist/workflow/vendor --output dist/workflow/delivery --commit "$env:GITHUB_SHA"
+      - name: Verify the ZIP with the same file and digest checks as the operator
+        shell: python
+        run: |
+          import io, os, sys, tempfile, zipfile
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd() / "scripts"))
+          import ees_workflow_archive as archive
+
+          sha = os.environ["GITHUB_SHA"]
+          folder = Path("dist/workflow/delivery")
+          package = folder / archive.archive_name(sha)
+          archive.require(list(folder.glob("EES-Workflow-*.zip")) == [package])
+          outer = io.BytesIO()
+          with zipfile.ZipFile(outer, "w") as actions:
+              actions.write(package, package.name)
+          with tempfile.TemporaryDirectory() as stage:
+              digest = archive.unpack(outer, Path(stage), sha)
+              archive.verify(Path(stage), sha, digest)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: ees-workflow-${{ github.sha }}
+          path: dist/workflow/delivery/EES-Workflow-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Show the Windows deployment command
+        shell: bash
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EES'
+          ### 71번 앱 ZIP · 전체 CI 생략
+
+          이 실행은 Windows 앱 ZIP만 만들고 파일 목록과 해시를 확인합니다.
+          성공 후 기존 사내 PC에서 작업을 저장하고 배포 계정으로 아래 명령을 실행하세요.
+          처음 한 번만 관리 도구를 갱신하고 이후에는 기존 deploy.ps1로 적용합니다.
+
+          ```powershell
+          & {
+              $repo = Join-Path $env:USERPROFILE 'team-agent-poc'
+              if (-not (Test-Path (Join-Path $repo '.github\workflows\ees-workflow-zip.yml'))) {
+                  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\scripts\manage-ees.ps1" -Action Update
+                  if ($LASTEXITCODE -ne 0) { throw 'EES update failed.' }
+              }
+              powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\deploy.ps1"
+              if ($LASTEXITCODE -ne 0) { throw 'EES deployment failed.' }
+          }
+          ```
+
+          배포 시점에 main에서 준비된 최신 71번 앱을 적용합니다. 기존 주소에서 잠시 연결이 끊길 수 있습니다.
+          마지막 줄의 `result=ok`, `running=true`, `address=existing`과 실제 적용된 `commit`을 확인하세요.
+          EES

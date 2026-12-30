@@ -28,6 +28,7 @@ import zlib
 REPOSITORY = "knadalkim-a11y/team-agent-poc"
 API_PREFIX = "/repos/" + REPOSITORY
 WORKFLOW = "ees-delivery.yml"
+ZIP_WORKFLOW = "ees-workflow-zip.yml"
 WORKFLOW_PATH = ".github/workflows/" + WORKFLOW
 MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 MAX_JSON_BYTES = 4 * 1024 * 1024
@@ -246,47 +247,49 @@ def _extract_inner(outer, destination, commit):
             raise DownloadError("invalid_inner_manifest")
 
 
-def _trusted_run(run, commit, workflow_id):
+def _trusted_run(run, commit, workflow_id, workflow=WORKFLOW):
     if not isinstance(run, dict):
         return False
     repository = run.get("repository") or {}
     head_repository = run.get("head_repository") or {}
     return (isinstance(repository, dict) and isinstance(head_repository, dict)
             and _positive_id(run.get("id")) and run.get("workflow_id") == workflow_id
-            and run.get("path") == WORKFLOW_PATH and run.get("head_sha") == commit
-            and run.get("head_branch") == "main" and run.get("event") in ("push", "workflow_dispatch")
+            and run.get("path") == ".github/workflows/" + workflow and run.get("head_sha") == commit
+            and run.get("head_branch") == "main"
+            and (run.get("event") == "workflow_dispatch" or workflow == WORKFLOW and run.get("event") == "push")
             and run.get("status") == "completed" and run.get("conclusion") == "success"
             and repository.get("full_name") == REPOSITORY and head_repository.get("full_name") == REPOSITORY
             and _positive_id(repository.get("id")) and repository.get("id") == head_repository.get("id"))
 
 
-def _delivery_id(client):
-    workflow = client.json(API_PREFIX + "/actions/workflows/" + WORKFLOW)
+def _delivery_id(client, filename=WORKFLOW):
+    workflow = client.json(API_PREFIX + "/actions/workflows/" + filename)
     workflow_id = workflow.get("id")
-    if not _positive_id(workflow_id) or workflow.get("path") != WORKFLOW_PATH:
+    if not _positive_id(workflow_id) or workflow.get("path") != ".github/workflows/" + filename:
         raise DownloadError("invalid_workflow")
     return workflow_id
 
 
 def latest_workflow(client, main_history):
     """Use main's first-parent order, never upload time or the newest rerun of an old release."""
-    workflow_id = _delivery_id(client)
-    runs = client.json(API_PREFIX + "/actions/workflows/" + WORKFLOW
-                       + "/runs?branch=main&status=success&per_page=100").get("workflow_runs")
-    if not isinstance(runs, list):
-        raise DownloadError("invalid_api_response")
     successful = {}
-    for run in runs:
-        sha = run.get("head_sha") if isinstance(run, dict) else None
-        if isinstance(sha, str) and HEX40.fullmatch(sha) and _trusted_run(run, sha, workflow_id):
-            if sha not in successful or successful[sha]["id"] < run["id"]:
-                successful[sha] = run
+    for filename in (WORKFLOW, ZIP_WORKFLOW):
+        workflow_id = _delivery_id(client, filename)
+        runs = client.json(API_PREFIX + "/actions/workflows/" + filename
+                           + "/runs?branch=main&status=success&per_page=100").get("workflow_runs")
+        if not isinstance(runs, list):
+            raise DownloadError("invalid_api_response")
+        for run in runs:
+            sha = run.get("head_sha") if isinstance(run, dict) else None
+            if isinstance(sha, str) and HEX40.fullmatch(sha) and _trusted_run(run, sha, workflow_id, filename):
+                if sha not in successful or successful[sha]["id"] < run["id"]:
+                    successful[sha] = run
     release = next((successful[sha] for sha in main_history if sha in successful), None)
     if not release:
         raise DownloadError("workflow_release_unavailable")
 
-    # A successful full run publishes both files. Never substitute an older ZIP
-    # if this run's artifacts are missing, inconsistent or expired.
+    # The trusted workflow path decides what must be present. Missing files
+    # must never turn a broken full delivery into a standalone release.
     sha = release["head_sha"]
     rows = client.json(API_PREFIX + f"/actions/runs/{release['id']}/artifacts?per_page=100").get("artifacts")
     if not isinstance(rows, list):
@@ -307,7 +310,10 @@ def latest_workflow(client, main_history):
             raise DownloadError("workflow_run_mismatch")
         return artifact
 
-    checked("ees-program-")
+    if release["path"] == WORKFLOW_PATH:
+        checked("ees-program-")
+    elif len(rows) != 1:
+        raise DownloadError("workflow_release_incomplete")
     return checked("ees-workflow-")
 
 

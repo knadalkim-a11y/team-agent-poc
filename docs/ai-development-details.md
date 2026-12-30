@@ -73,11 +73,11 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 
 ## 사내 배포와 복구
 
-- 새 배포본이 필요할 때만 [EES delivery](03-openwebui-native-agent.md#ci-scopes)에서 main을 선택하고 전체 검사를 직접 실행합니다. 이미 준비한 같은 SHA의 배포본은 재사용합니다.
-- 전달 직전에 main과 실행의 전체 커밋 SHA, 성공 상태, 같은 실행의 만료되지 않은 `ees-program-<SHA>`와 크기·SHA-256을 대조합니다. 준비가 끝나면 해당 실행 요약의 PowerShell 블록을 대화에 그대로 제공합니다. 사내에서 새로 인증하거나 CI를 기다리는 스크립트를 덧붙이지 않습니다. 적용 중에는 같은 저장소의 main 갱신을 보류합니다. [71번의 `-LatestVerified`](../standalone/README.md#windows-workflow)는 같은 실행의 `ees-workflow-<SHA>`도 확인하고, 운영 결과에서 실행 중인 `commit`과 개발 버전 `main`을 구분합니다.
+- 같은 SHA의 유효한 배포본을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 [main에서 수동 실행](03-openwebui-native-agent.md#ci-scopes)합니다. `EES Workflow 71 ZIP`은 Windows 앱만 생성합니다. `EES delivery`의 `full`은 전체 검사를 거쳐 두 배포본을 생성합니다.
+- 전달 직전에 저장소·워크플로·main의 전체 커밋 SHA·실행 성공 여부와 파일의 만료 여부·크기·SHA-256을 대조합니다. 71번 전용 실행은 `ees-workflow-<SHA>` 하나를, 전체 실행은 같은 실행의 `ees-program-<SHA>`까지 확인합니다. 준비가 끝나면 해당 실행 요약의 PowerShell 블록을 제공합니다. [71번 관리 도구](../standalone/README.md#windows-workflow)가 전용 ZIP을 지원하지 않으면 처음 한 번 `Update`가 필요합니다. 사내에서 새로 인증하거나 CI를 기다리는 스크립트를 덧붙이지 않습니다. 적용 중에는 같은 저장소의 main 갱신을 보류합니다. 실행 중인 `commit`과 개발 버전 `main`을 구분합니다.
 
 - UI 변경 시 지정한 목업과 실제 제품의 시각·동작 비교를 마칩니다. [배포 절차](03-openwebui-native-agent.md#ees-wrapper-maintenance)에 따라 준비·적용·기동·사용자 확인을 구분합니다. 이전 커밋의 성공·부분 검사·캐시·단일 HTML로 대상 커밋의 배포 검증을 대신하지 않습니다. 시안 확인은 화면과 흐름에 대한 의견입니다. 사내 기능·권한·성능·실제 데이터는 제품을 적용할 때 확인합니다.
-- 사내에서는 검증된 CI ZIP과 호환되는 기존 Python·의존성을 쓰고 래퍼로 적용·복구합니다. Node/npm 빌드, 별도 후보 환경, 의존성 전체 재설치, 자동 전환·복구, 공통 자산 API 동기화를 기본 절차에 추가하지 않습니다. 프로세스 식별·정상 종료·백업·복구, 데이터·키 보존, 대상 버전 확인과 중복 적용 방지를 유지합니다.
+- 사내에서는 검증된 배포 ZIP과 호환되는 기존 Python·의존성을 쓰고 래퍼로 적용·복구합니다. Node/npm 빌드, 별도 후보 환경, 의존성 전체 재설치, 자동 전환·복구, 공통 자산 API 동기화를 기본 절차에 추가하지 않습니다. 프로세스 식별·정상 종료·백업·복구, 데이터·키 보존, 대상 버전 확인과 중복 적용 방지를 유지합니다.
 - [짧은 적용 결과](03-openwebui-native-agent.md#ees-wrapper-apply)와 사내 상세 기록으로 실패 단계를 확인하고 필요하면 명시적인 Restore를 안내합니다. 진단 준비와 원인 확인, 실제 전환 성공을 구분합니다. 중단된 후보 환경의 Diagnose/Deploy나 과거 수동 진단 명령은 재개하지 않습니다. WebUI 반영 시 원본 커밋·대상·확인 날짜·증거를 STATUS에 연결하고 알 수 없는 부분은 미확인으로 남깁니다.
 
 <a id="onsite"></a>

@@ -65,7 +65,7 @@
 
 - GitHub Actions는 사용자가 요청한 경우에만 [수동으로 실행](docs/03-openwebui-native-agent.md#ci-scopes)합니다. PR 생성·수정, push, main 병합으로 CI를 시작하지 않습니다. 변경 범위에 맞는 로컬 검사는 유지합니다. 화면 흐름·첫 화면 변경 시 [제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 로컬에서도 실행합니다.
 - **병합 직전** PR의 최신 커밋과 리뷰 상태를 `python scripts/dev_ees.py ready <PR번호>` 또는 [동일한 직접 대조](docs/development-plan.md)로 점검합니다. 자동 리뷰가 걸린 PR은 같은 커밋의 리뷰가 끝난 뒤 지적을 처리합니다. 로컬 검사와 사용자가 요청한 수동 검사 결과는 별도로 확인합니다. 승인된 병합에는 확인한 커밋 SHA를 전달합니다.
-- 사내 배포본을 새로 만들 때는 사용자 요청에 따라 main에서 `full`을 수동 실행합니다. 기존에 같은 SHA로 준비된 유효한 배포본이 있으면 재사용합니다. [전달 조건](docs/ai-development-details.md#delivery)을 확인한 뒤 실행 요약의 적용 블록을 제공합니다. 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다.
+- 사내 배포본은 같은 SHA의 유효한 파일을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 main에서 71번 앱만 묶는 `EES Workflow 71 ZIP` 또는 전체 검사를 포함하는 `EES delivery`의 `full`을 직접 실행합니다. ZIP 단독 생성을 전체 검사 통과로 보고하지 않습니다. [전달 조건](docs/ai-development-details.md#delivery)을 확인한 뒤 실행 요약의 적용 블록을 제공합니다. 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다.
 
 <a id="failure-learning"></a>
 
