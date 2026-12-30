@@ -63,9 +63,24 @@
 
 ### CI 실행 비용 관리
 
-- GitHub Actions는 사용자가 요청한 경우에만 [수동으로 실행](docs/03-openwebui-native-agent.md#ci-scopes)합니다. PR 생성·수정, push, main 병합으로 CI를 시작하지 않습니다. 변경 범위에 맞는 로컬 검사는 유지합니다. 화면 흐름·첫 화면 변경 시 [제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 로컬에서도 실행합니다.
+- GitHub Actions는 사용자가 요청한 경우에만 [수동으로 실행](docs/03-openwebui-native-agent.md#ci-scopes)합니다. PR 생성·수정, push, main 병합만으로 CI를 시작하지 않습니다. 변경 범위에 맞는 로컬 검사는 유지합니다. 화면 흐름·첫 화면 변경 시 [제품 통합 검사](docs/ai-development-details.md#checks)를 커밋 전에 로컬에서도 실행합니다.
 - **병합 직전** PR의 최신 커밋과 리뷰 상태를 `python scripts/dev_ees.py ready <PR번호>` 또는 [동일한 직접 대조](docs/development-plan.md)로 점검합니다. 자동 리뷰가 걸린 PR은 같은 커밋의 리뷰가 끝난 뒤 지적을 처리합니다. 로컬 검사와 사용자가 요청한 수동 검사 결과는 별도로 확인합니다. 승인된 병합에는 확인한 커밋 SHA를 전달합니다.
-- 사내 배포본은 같은 SHA의 유효한 파일을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 main에서 71번 앱만 묶는 `EES Workflow 71 ZIP` 또는 전체 검사를 포함하는 `EES delivery`의 `full`을 직접 실행합니다. ZIP 단독 생성을 전체 검사 통과로 보고하지 않습니다. [전달 조건](docs/ai-development-details.md#delivery)을 확인한 뒤 실행 요약의 적용 블록을 제공합니다. 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다.
+- 사내 PC에서 검사를 시작하거나 쓰기 권한을 요구하지 않습니다. 적용 대기 중인 커밋을 바꾸지 않습니다. 첫 주소 전환과 기존 Native 적용에는 [별도 절차](docs/ai-development-details.md#delivery)를 따릅니다.
+
+<a id="workflow-delivery"></a>
+
+### EES Workflow 71번 사내 배포 준비
+
+**“메인에 머지하고 사내 배포 준비해줘”** 또는 같은 뜻의 요청은 대상 PR의 병합과 배포본 준비에 필요한 GitHub Actions 수동 실행을 포함합니다. 사내 서버 적용은 운영자가 실행합니다.
+
+1. 위 병합 전 검사를 마친 뒤 확인한 PR을 `main`에 병합하고, 원격 `main`의 전체 SHA가 병합 결과와 일치하는지 확인합니다.
+2. 해당 SHA의 유효한 배포본을 재사용합니다. 없으면 즉시 `main`에서 `EES Workflow 71 ZIP`을 수동 실행하고 완료까지 확인합니다. 전체 검사를 요청한 경우에는 `EES delivery`의 `full`을 사용합니다. ZIP 단독 생성은 전체 검사 통과로 보고하지 않습니다.
+3. 전달 직전 [배포본 검증 조건](docs/ai-development-details.md#delivery)에 따라 실행 성공, 저장소·워크플로·브랜치·전체 SHA, 파일 만료 여부·크기·SHA-256을 대조합니다. 전용 실행에는 `ees-workflow-<SHA>` 하나만 필요합니다. 스크립트가 자동으로 받으므로 운영자에게 ZIP 다운로드나 이전 ZIP 보관을 요청하지 않습니다. 준비 실패·미완료 또는 대상 불일치 시에는 적용 명령을 제공하지 않고 원인을 알립니다.
+4. 준비 완료 시 병합한 PR, Actions 실행 링크, 대상 커밋 앞 12자리와 사내 적용 전임을 짧게 알립니다. 구형 관리 도구의 최초 갱신이 필요하면 [최초 적용 방법](standalone/README.md#workflow-update)을 먼저 안내합니다. **답변 마지막에는 아래 PowerShell 한 줄만 코드 블록으로 제공하고 이후에 설명을 붙이지 않습니다.**
+
+```powershell
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:USERPROFILE\team-agent-poc\scripts\manage-ees.ps1" -Action UpdateWorkflow
+```
 
 <a id="failure-learning"></a>
 
