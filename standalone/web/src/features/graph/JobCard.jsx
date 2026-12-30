@@ -1,5 +1,5 @@
-import { ports, displayRef } from '../../domain/graph/cards114.js'
-import { inputRefs, labelOf, valueText } from '../../domain/connections/plan.js'
+import { ports, inputText } from '../../domain/graph/cards114.js'
+import { labelOf } from '../../domain/connections/plan.js'
 import { ReviewBadge, OutgoingReview } from '../review103/Review.jsx'
 import { PickTarget99 } from './Gestures99.jsx'
 import { useRef, useEffect } from 'react'
@@ -447,11 +447,7 @@ function MappingSummary({ flow, step }) {
       )}
       {op.inputs.map((t) => {
         const src = call.l.inputs[t.name]
-        const text =
-          inputRefs(src)
-            .map((r) => displayRef(flow.p, r))
-            .join(' + ') ||
-          (src && 'constant' in src ? valueText(src.constant) : src?.input ? '직접 입력' : '—')
+        const text = inputText(flow.p, src)
         return (
           <div key={t.name}>
             <span title={text}>{text}</span>

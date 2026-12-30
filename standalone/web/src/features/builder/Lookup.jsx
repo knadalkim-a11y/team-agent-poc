@@ -1,5 +1,5 @@
 import { requestView } from './exchange110.js'
-import { inputText } from './Task114.jsx'
+import { inputText } from '../../domain/graph/cards114.js'
 import { ExchangeHeader, ExchangeReply, RequestJson } from './ExchangePanel.jsx'
 import { AfterLookup104 } from '../tools/AfterLookup104.jsx'
 import { fromCall } from '../../domain/reviewRefs.js'

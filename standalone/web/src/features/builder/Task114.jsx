@@ -13,26 +13,11 @@ import {
   UserRound,
 } from 'lucide-react'
 import { Editable } from '../../shared/Controls.jsx'
-import { inputRefs, labelOf, valueText, makeKey } from '../../domain/connections/plan.js'
+import { labelOf, valueText, makeKey } from '../../domain/connections/plan.js'
 import { httpFileInputs } from '../../domain/connections/fileInputs.js'
-import { displayRef, ports, portRef } from '../../domain/graph/cards114.js'
+import { displayRef, ports, portRef, inputText } from '../../domain/graph/cards114.js'
 import { TypeIcon, inputName } from './CardDialogs114.jsx'
 
-export function inputText(p, src, trial) {
-  if (src?.join)
-    return (
-      '조합 · ' +
-      src.join.map((r) => ('constant' in r ? r.constant : displayRef(p, r))).join(src.separator)
-    )
-  if (src?.files || src?.result)
-    return inputRefs(src)
-      .map((r) => displayRef(p, r))
-      .join(' + ')
-  if (src?.table) return '입력 표 · ' + src.table.field
-  if (trial?.length) return trial.map((f) => f.name).join(', ')
-  if (src && Object.hasOwn(src, 'constant')) return '직접 입력 · ' + valueText(src.constant)
-  return src?.input ? '값 입력' : '선택 안 함'
-}
 export function outputValues(answer, f) {
   return answer?.items?.map((it) => it.row[f.key]).filter((v) => v !== undefined) || []
 }

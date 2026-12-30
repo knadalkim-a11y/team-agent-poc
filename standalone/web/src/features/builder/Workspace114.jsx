@@ -28,6 +28,7 @@ import {
   compatibleService,
   accepts,
   bindRefs,
+  inputText,
   connectCard,
   displayRef,
   fieldFor,
@@ -42,7 +43,7 @@ import { drop100 } from '../../domain/graph/free100.js'
 import { trialPlan } from '../../domain/graph/connectionPlan.js'
 import { testRead, exchangeFor } from './testRead.js'
 import { requestView } from './exchange110.js'
-import { Task114, outputValues, inputText } from './Task114.jsx'
+import { Task114, outputValues } from './Task114.jsx'
 import {
   Catalog114,
   Mapping114,

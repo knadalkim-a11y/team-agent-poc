@@ -9,6 +9,7 @@ import {
   bindRefs,
   connectCard,
   displayRef,
+  inputText,
   ports,
   portRef,
   setMapping,
@@ -205,6 +206,11 @@ test('114 · joined inputs use one typed row, invalidate downstream, and remap o
   assert.equal(usedBy(d.nodes[id], ref.connection_id, view(d).steps).length, 1)
   const lookup = (value) => () => ({ items: [{ row: { name: value } }] })
   const values = (v) => trialPlan(consumer, link, {}, lookup(v))[0].values.memo
+  assert.equal(inputText(p, join), '조합 · 점검 · 1.1 설비명')
+  assert.equal(
+    inputText(p, { join: [{ constant: '보고' }, { constant: '완료' }], separator: ', ' }),
+    '조합 · 보고, 완료',
+  )
   assert.equal(values('EQ-0152'), '점검 · EQ-0152')
   assert.equal(values(0), '점검 · 0')
   assert.equal(values(false), '점검 · false')

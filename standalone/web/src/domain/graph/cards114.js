@@ -5,6 +5,7 @@ import { put100, protectedStages } from './free100.js'
 import { updateConnections } from './editConnections.js'
 import { httpFileOutputs } from '../connections/fileInputs.js'
 import {
+  valueText,
   typed,
   match,
   compatibleFields,
@@ -76,6 +77,21 @@ export const displayRef = (p, r) => {
     (labelOf(fieldFor(p, r)) || r.field) +
     (s ? (s.by === 'name' ? ' · ' + s.name : ' · ' + (s.index + 1) + '번째') : '')
   )
+}
+export function inputText(p, src, trial) {
+  if (src?.join)
+    return (
+      '조합 · ' +
+      src.join.map((r) => (r.job_id ? displayRef(p, r) : (r.constant ?? '직접 입력'))).join(src.separator)
+    )
+  if (src?.files || src?.result)
+    return inputRefs(src)
+      .map((r) => displayRef(p, r))
+      .join(' + ')
+  if (src?.table) return '입력 표 · ' + src.table.field
+  if (trial?.length) return trial.map((f) => f.name).join(', ')
+  if (src && Object.hasOwn(src, 'constant')) return '직접 입력 · ' + valueText(src.constant)
+  return src?.input ? '값 입력' : '선택 안 함'
 }
 export function candidates(p, step) {
   return p.steps
