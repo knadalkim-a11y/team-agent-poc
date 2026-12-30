@@ -442,6 +442,14 @@ export default function Direct109(props) {
       editName(false)
     }
   }
+  // Renaming an output changes only presentation, never the tested request.
+  // Keep the inspector, response files and authorization tied to that trial.
+  function renameResponse(change) {
+    if (busy || done || naming) return
+    set((d) => ({ ...d, ...change }))
+    locks.dirty = true
+    report('')
+  }
   function update(change) {
     if (busy || done) return
     setReceivedFiles([])
@@ -1014,7 +1022,7 @@ export default function Direct109(props) {
               <div className="composeGrid109">
                 <Registry114
                   key={'contract' + generation}
-                  {...{ draft, info, result, update, attach }}
+                  {...{ draft, info, result, update, attach, renameResponse }}
                   title={toolTitle}
                   busy={busy || naming}
                   bodyMode={jsonMode114(draft)}
