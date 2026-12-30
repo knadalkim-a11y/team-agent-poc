@@ -322,3 +322,25 @@ test('원문에서 입력과 고정값이 혼합된 배열의 순서를 바꾸�
   edit(d, '[1].id', { source: 'prior' })
   assert.doesNotMatch(JSON.stringify(submit(d).op), /TEST/)
 })
+
+test('An example is an editor hint, only declared scalar types constrain raw edits', () => {
+  for (const schema of [undefined, { properties: { amount: {} } }]) {
+    const d = jsonDraft(schema, { amount: 1 })
+    changeBody(d, (f) => editJson109(f, '{"amount":1.5}'))
+    assert.equal(submit(d).op.request_settings.json, '{"amount":1.5}')
+    const again = initial109(submit(d).op)
+    changeBody(again, (f) => editJson109(f, '{"amount":"a"}'))
+    assert.equal(fieldRows109(again.bodyItems[0])[0].type, 'string')
+    edit(again, 'amount', { source: 'user' })
+    changeBody(again, (f) => editJson109(f, '{"amount":false}'))
+    const plan = submit(again)
+    assert.equal(plan.op.inputs[0].type, 'boolean')
+    assert.equal(plan.op.request_settings.json, '{"amount":null}')
+  }
+  const declared = jsonDraft({ properties: { amount: { type: 'integer' } } }, { amount: 1 })
+  const reopened = initial109(submit(declared).op)
+  for (const draft of [declared, reopened]) {
+    changeBody(draft, (f) => editJson109(f, '{"amount":1.5}'))
+    assert.throws(() => submit(draft), /amount.*자료형/)
+  }
+})

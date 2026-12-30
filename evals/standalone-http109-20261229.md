@@ -270,3 +270,5 @@ Python 3.11에서 카탈로그·삭제·이관·HTTP·OpenAPI·기본 도구 관
 - [서버의 계약 검사](../standalone/tests/test_request_bodies109.py)는 저장한 필수 표시와 실제 JSON 위치를 대조한다. 중복·잘못된 경로와 허용하지 않은 예시는 거부한다. [시간 경계](../standalone/tests/test_http109.py)는 새 상한을 모의 HTTP 연결에 전달해 확인한다. [브라우저](../standalone/tests/test_browser_http109.py)에서 601초는 호출 전에 거부하고 600초는 시험과 저장을 허용한다. 실제 10분 대기와 사내 서비스는 확인하지 않았다.
 
 Node 24의 빌드와 웹 단위 시험 338건, Python 3.11의 HTTP·OpenAPI·파일·인증 관련 서버 시험 61건과 Chromium 브라우저 시험 8건을 통과했다. 파일과 JSON 문자열이 함께 있는 도구를 저장 후 다시 열어 필수 여부, 출처, 고정값과 시험값 제거를 재확인했다. Ruff, Prettier와 시험 ID 감사를 통과했다. 문서 검사에서 시나리오 색인이 CRLF 기준 1 MiB를 넘어서 링크 제목을 줄이고 다시 검사했다. 별도 Open WebUI wheel을 사용하는 구형 Native 앱과 대화 통합 검사는 실행하지 않았다.
+
+[PR #243](https://github.com/knadalkim-a11y/team-agent-poc/pull/243)에서 111번 공통 결과 패널을 함께 적용한 뒤 등록·저장·절차 연결, 파일, 대기 시간, 응답 표의 브라우저 시험 5건을 재확인했다. 리뷰에서 예시의 정수 1을 1.5로 바꾸면 선언이 없어도 거부되는 문제를 재현했다. [회귀 시험](../standalone/web/tests/import109.test.mjs)은 예시만 있는 경우와 정수로 명시한 경우를 분리해 저장 후 재편집까지 검사한다.

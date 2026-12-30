@@ -204,11 +204,18 @@ def _json_template(raw, use_input, maximum):
     for field in list_of(raw.get("json_fields", []), 6000):
         if (
             not isinstance(field, dict)
-            or field.keys() - {"path", "required", "nullable_type"}
+            or field.keys() - {"path", "required", "nullable_type", "schema_type"}
             or "path" not in field
             or type(field.get("required")) is not bool
-            or "nullable_type" in field
-            and field["nullable_type"] not in ("integer", "number", "boolean", "string")
+            or ("nullable_type" in field and "schema_type" in field)
+            or (
+                "nullable_type" in field
+                and field["nullable_type"] not in ("integer", "number", "boolean", "string")
+            )
+            or (
+                "schema_type" in field
+                and field["schema_type"] not in ("integer", "number", "boolean", "string", "null")
+            )
         ):
             invalid("JSON 항목의 위치, 필수 여부와 자료형을 확인하세요.")
         target = tuple(list_of(field["path"], 12))

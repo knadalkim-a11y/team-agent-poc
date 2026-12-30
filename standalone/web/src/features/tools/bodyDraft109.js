@@ -73,15 +73,15 @@ export function initialBody109(current) {
       const row = { ...item(f.part ? 'part' : 'json', f.key, f.json), links }
       if (f.json_fields) {
         const labels = new Map(f.json_fields.map((s) => [JSON.stringify(s.path), s]))
-        // Infer fixed types once on open, so clearing a numeric input doesn't
-        // change its editor into a fixed null while the author is typing.
+        // Only an explicit OpenAPI type constrains later edits to this field.
         try {
           row.specRows = readJson109(f.json, links).map(({ id, path, type }) => {
             const saved = labels.get(id)
             return {
               path,
               required: saved?.required,
-              type: saved?.nullable_type ?? type,
+              type: saved?.nullable_type ?? saved?.schema_type ?? type,
+              inferred: !saved?.nullable_type && !saved?.schema_type,
               nullable: !!saved?.nullable_type,
             }
           })

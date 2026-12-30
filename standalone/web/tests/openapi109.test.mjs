@@ -38,7 +38,7 @@ test('불완전한 예시에서 필수 입력을 보완하고 생략된 선택�
   })
   assert.deepEqual(field.specRows, [
     { path: ['code'], type: 'string', required: true },
-    { path: ['extra'], type: 'boolean' },
+    { path: ['extra'], inferred: true, type: 'boolean' },
     { path: ['active'], type: 'boolean', required: true, hasDefault: true },
     { path: ['size'], type: 'integer', required: true, placeholder: true },
     { path: ['rate'], type: 'number', required: true, hasDefault: true },
@@ -90,9 +90,9 @@ test('중첩 선택 객체와 배열은 필수 자식이 있어도 임의로 보
 test('예시만 있는 필드는 필수 여부를 추측하지 않고 배열 인덱스와 숫자 키를 구분한다', () => {
   const field = json(undefined, [{ 0: { rows: [false, 0, null] } }])
   assert.deepEqual(field.specRows, [
-    { path: [0, '0', 'rows', 0], type: 'boolean' },
-    { path: [0, '0', 'rows', 1], type: 'integer' },
-    { path: [0, '0', 'rows', 2], type: 'null' },
+    { path: [0, '0', 'rows', 0], inferred: true, type: 'boolean' },
+    { path: [0, '0', 'rows', 1], inferred: true, type: 'integer' },
+    { path: [0, '0', 'rows', 2], inferred: true, type: 'null' },
   ])
 })
 
@@ -186,7 +186,7 @@ test('multipart JSON 문자열과 파트는 내부 스키마와 예시를 함께
     value: '',
   })
   assert.deepEqual(metadata.specRows[3].path, [1, 'count'])
-  assert.deepEqual(plain.specRows, [{ path: ['flag'], type: 'boolean' }])
+  assert.deepEqual(plain.specRows, [{ path: ['flag'], inferred: true, type: 'boolean' }])
 })
 
 test('읽기 전용, 인증 정보와 외부 참조는 요청과 생략 항목에 유입되지 않는다', () => {

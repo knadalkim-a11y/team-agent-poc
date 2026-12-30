@@ -105,6 +105,9 @@ function syncSpecRows(field, rows) {
   for (const row of rows) {
     const shape = arrayShape(row.path)
     if (known.has(row.id)) {
+      const spec = known.get(row.id)
+      if (spec.inferred && (row.value !== null || !bound.has(row.id)))
+        known.set(row.id, { ...spec, type: row.type })
       // Mixed fixed/dynamic positions can change meaning after a raw insert or reorder.
       // Require an explicit choice before a moved value can be persisted as a constant.
       if (sources.has(shape) && !bound.has(row.id)) {
@@ -123,11 +126,12 @@ function syncSpecRows(field, rows) {
     }
     const template = templates.get(shape)
     if (template && row.path.some(Number.isInteger)) {
-      const { required, type, nullable, optionalParents, hasDefault } = template
+      const { required, inferred, nullable, optionalParents, hasDefault } = template
       added.push({
         path: row.path,
         required,
-        type,
+        type: inferred ? row.type : template.type,
+        inferred,
         nullable,
         hasDefault,
         optionalParents: optionalParents?.map((p) => row.path.slice(0, p.length)),
@@ -136,7 +140,7 @@ function syncSpecRows(field, rows) {
     }
     links.push(...links109([row]))
   }
-  return { specRows: [...field.specRows, ...added], links }
+  return { specRows: [...known.values(), ...added], links }
 }
 
 // Preserve the last valid connections while the author is editing incomplete JSON.
@@ -196,7 +200,12 @@ export function fieldRows109(field) {
     byPath.delete(id)
     const absentParent = optionalParents.some((p) => !nodes.has(JSON.stringify(p)))
     const required = spec.required && !absentParent
-    if (!row && nodes.has(id)) problem(labelOf(path) + '의 자료형을 확인하세요.')
+    const source = sources.get(id)
+    if (!row && nodes.has(id)) {
+      if (spec.inferred && !source) continue
+      problem(labelOf(path) + '의 자료형을 확인하세요.')
+    }
+    if (!row && spec.inferred && spec.required == null) continue
     // Removing an array element in the raw editor removes all its child inputs.
     if (
       !row &&
@@ -204,14 +213,19 @@ export function fieldRows109(field) {
       path.some((k, i) => typeof k === 'number' && !nodes.has(JSON.stringify(path.slice(0, i + 1))))
     )
       continue
-    const source = sources.get(id)
-    const type = spec.type ?? source?.type ?? row?.type ?? 'string'
+    // Examples suggest a control, not a schema restriction. Keep a trial slot
+    // editable when its value is cleared instead of converting it to fixed null.
+    const type =
+      spec.inferred && row && row.value !== null
+        ? row.type
+        : (spec.type ?? source?.type ?? row?.type ?? 'string')
     result.push({
       ...row,
       path,
       id,
       label: labelOf(path),
       type,
+      inferred: spec.inferred,
       required,
       source: source?.source || (required && !row && !spec.hasDefault ? 'user' : 'fixed'),
       alias: source?.alias,
@@ -326,7 +340,11 @@ export function bindJson109(f, inputs, values, limit) {
         problem(
           r.label + (r.source === 'fixed' ? ' 값을 입력하세요.' : '에 이번 시험에 쓸 값을 입력하세요.'),
         )
-      if (r.type !== type109(r.value) && !(r.type === 'number' && typeof r.value === 'number'))
+      if (
+        !r.inferred &&
+        r.type !== type109(r.value) &&
+        !(r.type === 'number' && typeof r.value === 'number')
+      )
         problem(r.label + '의 자료형을 확인하세요.')
     }
   }
@@ -343,10 +361,10 @@ export function bindJson109(f, inputs, values, limit) {
       ? {
           json_fields: fields
             .filter((r) => !r.absent && r.required != null)
-            .map(({ path, required, nullable, type }) => ({
+            .map(({ path, required, nullable, type, inferred }) => ({
               path,
               required,
-              ...(nullable ? { nullable_type: type } : {}),
+              ...(inferred ? {} : nullable ? { nullable_type: type } : { schema_type: type }),
             })),
         }
       : {}),

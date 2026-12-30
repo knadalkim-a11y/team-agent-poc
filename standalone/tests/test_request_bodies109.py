@@ -462,7 +462,7 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
         dict(first, nullable_type="boolean"),
         {"path": ["a", 1, "0"], "required": False},
         {"path": ["a.b"], "required": True},
-        {"path": ["num"], "required": False},
+        {"path": ["num"], "required": False, "schema_type": "number"},
     ]
 
     def normalize(**settings):
@@ -480,6 +480,8 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
         [dict(first, example="discard")],
         [dict(first, nullable_type="object")],
         [dict(first, nullable_type=None)],
+        [dict(first, schema_type="example")],
+        [dict(first, nullable_type="integer", schema_type="integer")],
         [dict(first, label="other")],
         [{"path": ["a", 0]}],
         [{"required": True}],

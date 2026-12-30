@@ -198,7 +198,8 @@ export function inspectOpenApi(doc) {
       if (s.type === 'null') value = null
     }
     if (row?.path.length) {
-      const nullable = value === null && ['integer', 'number', 'boolean', 'string'].includes(s.type)
+      const declared = ['integer', 'number', 'boolean', 'string', 'null'].includes(s.type)
+      const nullable = value === null && declared && s.type !== 'null'
       const type =
         value === null
           ? 'null'
@@ -207,7 +208,8 @@ export function inspectOpenApi(doc) {
             : typeof value
       row.specRows.push({
         path: row.path,
-        type: nullable ? s.type : type,
+        type: declared ? s.type : type,
+        ...(!declared ? { inferred: true } : {}),
         ...(nullable ? { nullable: true } : {}),
         ...(row.required !== undefined ? { required: row.required } : {}),
         ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
