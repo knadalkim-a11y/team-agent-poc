@@ -1,4 +1,6 @@
-import { testWorkbook } from '../../shared/fileExchange99.js'
+import { encodeFile } from '../../shared/files.js'
+import { registrationView } from './exchange110.js'
+import { getAsset99, testWorkbook } from '../../shared/fileExchange99.js'
 import { newId } from '../../domain/graph/actions.js'
 import { trialPlan, signature } from '../../domain/graph/connectionPlan.js'
 import { screened, outputFields, connName } from '../../domain/connections/plan.js'
@@ -6,6 +8,8 @@ import { screened, outputFields, connName } from '../../domain/connections/plan.
 // A response belongs to the editor's current trial only. Store unfiltered rows
 // out of band so they never enter a procedure, run record or download.
 const samples = new WeakMap()
+const exchanges = new WeakMap()
+export const exchangeFor = (answer) => exchanges.get(answer)
 const sampleKey = (link, lookup, trial) => {
   const { filters, match, ...request } = link
   return signature(request, lookup, trial)
@@ -29,31 +33,85 @@ export function filterSample100(answer, link, lookup, trial) {
     signature: signature(link, lookup, trial),
   }
   samples.set(next, cached)
+  if (exchanges.has(answer)) exchanges.set(next, exchanges.get(answer))
   return next
 }
+async function invoke(bridge, op, values, outputs, alive) {
+  if (op.fileMode99) return testWorkbook(bridge, op, values, { outputs })
+  const ref = { api_id: op.id, version: op.version, outputs }
+  const part = op.inputs.find((p) => p.in === 'file')
+  if (part) {
+    const { [part.name]: refs, ...args } = values
+    const file = getAsset99(refs?.[0])
+    if (!file || !refs[0].original || refs.length !== 1)
+      throw Error('전송할 원본 파일을 다시 선택하세요.')
+    const content = await encodeFile(file)
+    if (!alive()) throw Error('파일 전송을 취소했습니다.')
+    return bridge.call('file-probe', {
+      ...ref,
+      request_id: newId('req'),
+      name: file.name,
+      content,
+      arguments: args,
+      confirm_file: true,
+    })
+  }
+  return bridge.submit({
+    ...ref,
+    action: 'api_test',
+    transient: true,
+    inspect: true,
+    expected_revision: op.revision ?? op.version,
+    arguments: values,
+  })
+}
+
 export async function testRead({ bridge, op, link, trial, lookup, remaining, existing, notify, alive }) {
   const requests = trialPlan(op, link, trial, lookup, remaining, existing)
   const batch = readBatch(op, link, trial, lookup, requests)
+  const observations = []
   for (const [i, req] of requests.entries()) {
-    if (!alive()) throw Error('시험 조회를 멈췄습니다.')
+    if (!alive()) throw Error('API 호출을 멈췄습니다.')
     notify(i + 1, requests.length)
-    const { result } = op.fileMode99
-      ? await testWorkbook(bridge, op, req.values, { outputs: link.outputs })
-      : await bridge.submit({
-          action: 'api_test',
-          transient: true,
-          api_id: op.id,
-          version: op.version,
-          expected_revision: op.revision ?? op.version,
-          arguments: req.values,
-          outputs: link.outputs,
-        })
-    if (!alive()) throw Error('시험 조회를 멈췄습니다.')
-    if (result.status !== 'succeeded' || !['complete', 'empty'].includes(result.completeness))
-      throw Error('전체 결과를 받지 못했습니다. 범위를 좁혀서 다시 조회하세요.')
-    batch.accept(i, result)
+    let inspection
+    try {
+      const reply = await invoke(bridge, op, req.values, link.outputs, alive)
+      if (!alive()) throw Error('API 호출을 멈췄습니다.')
+      inspection = reply.inspection
+      const { result } = reply
+      if (result.status !== 'succeeded' || !['complete', 'empty'].includes(result.completeness))
+        throw Error('전체 결과를 받지 못했습니다. 범위를 좁혀서 다시 조회하세요.')
+      batch.accept(i, result)
+      if (inspection) observations.push(inspection)
+    } catch (error) {
+      if (!alive()) throw error
+      const view = error.inspection || inspection
+      const message = error.message || '서비스와 연결을 확인하세요.'
+      const failure = {
+        ...view,
+        error: {
+          summary:
+            view?.http_status >= 200 && view?.http_status < 300
+              ? '응답을 받았지만 결과를 사용할 수 없습니다.'
+              : view?.http_status
+                ? 'API 호출에 실패했습니다.'
+                : '호출을 완료하지 못했습니다.',
+          message,
+        },
+      }
+      if (requests.length > 1)
+        failure.notice = [
+          i + 1 + '번째 요청에서 중지했습니다. 일부 결과는 전달하지 않습니다.',
+          failure.notice,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      throw Object.assign(Error(message), { data110: [failure] })
+    }
   }
-  return batch.finish()
+  const answer = batch.finish()
+  if (observations.length && observations.length === requests.length) exchanges.set(answer, observations)
+  return answer
 }
 
 // A new HTTP tool can reuse its one complete discovery response, but
@@ -90,6 +148,8 @@ export function registrationTrial({ seed, op, link, trial, lookup }) {
       })),
     })
     const answer = batch.finish()
+    const view = registrationView.get(seed)
+    if (view) exchanges.set(answer, [view])
     answer.fromRegistration = true
     return answer
   } catch {

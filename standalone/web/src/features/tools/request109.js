@@ -305,12 +305,13 @@ export async function execute109(draft, current, route, legacy, bridge, catalog,
     })
     return receive109(plan, result, current, catalog)
   }
-  const { result } = await bridge.submit({
+  const { result, inspection } = await bridge.submit({
     action: 'api_probe',
+    inspect: true,
     api: plan.op,
     arguments: plan.values,
     discover: !previewOnly(plan.op) && !metadataOnly(plan.op),
     expected_revision: 0,
   })
-  return receive109(plan, result, current, catalog)
+  return { ...receive109(plan, result, current, catalog), inspection }
 }

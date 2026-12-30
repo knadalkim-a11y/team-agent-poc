@@ -10,6 +10,7 @@ import {
   Square,
   X,
   Play,
+  Braces,
   Check,
 } from 'lucide-react'
 import { useFlow } from '../../shared/FlowContext.jsx'
@@ -18,9 +19,9 @@ import { Btn, Pic, cx } from '../../shared/GraphControls.jsx'
 import { jobName, targets } from '../../domain/graph/routing.js'
 
 export function RunButton({ kind, job, api, title }) {
-  const { startScope, trial, supported, live, locked } = useFlow()
+  const { startScope, editorPreview, trial, supported, live, locked } = useFlow()
   if (!supported || !job || (trial && !live)) return null
-  const what = { stage: '이 단계만 시험', job: '이 작업만 시험', api: '이 API만 조회' }[kind]
+  const what = { stage: '이 단계만 시험', job: '이 작업만 시험', api: 'API 입출력' }[kind]
   const label = title + ' · ' + what
   if (live) return live.controls({ kind, job, api, title })
   return (
@@ -29,9 +30,13 @@ export function RunButton({ kind, job, api, title }) {
       title={label}
       aria-label={label}
       disabled={locked}
-      onClick={() => startScope(kind, job, '', api)}
+      onClick={() =>
+        kind === 'api' && editorPreview
+          ? editorPreview.open({ key: job, connectionId: api })
+          : startScope(kind, job, '', api)
+      }
     >
-      <Pic icon={Play} size={kind === 'api' ? 13 : 15} />
+      <Pic icon={kind === 'api' ? Braces : Play} size={kind === 'api' ? 13 : 15} />
     </button>
   )
 }

@@ -35,6 +35,7 @@ export class APIError extends Error {
     message: string,
     public status: number,
     public code: string,
+    public inspection?: Record<string, unknown>,
   ) {
     super(message)
   }
@@ -68,6 +69,7 @@ export async function request<T>(
       problem?.message || '서버 응답을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.',
       response.status,
       problem?.code || 'invalid_response',
+      data?.inspection,
     )
   }
   return data as T

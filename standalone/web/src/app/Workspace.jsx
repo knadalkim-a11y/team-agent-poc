@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScopeControl, ScopePicker } from './SystemPicker.jsx'
 import { scopedGraph, selectedSystems } from '../domain/graph/systems.js'
 import { useNavigation } from './navigation.jsx'
+import { watchVersion } from './version.js'
 import { useScreen } from './useScreen'
 import { destination, home, hrefFor } from './routes.js'
 import logo from '../logo.svg'
@@ -391,6 +392,42 @@ function Header({ children, tabs, title, onRefresh, procedureTitle, surface }) {
   )
 }
 
+function VersionNotice({ nav }) {
+  const [version, setVersion] = useState('')
+  const [dismissed, dismiss] = useState('')
+  const [warning, warn] = useState('')
+  useEffect(() => {
+    const build = document.head.querySelector('meta[name="ees-workflow-sha"]')?.content
+    return watchVersion(build, setVersion)
+  }, [])
+  useEffect(() => {
+    if (!warning) return
+    const timer = setTimeout(() => warn(''), 5000)
+    return () => clearTimeout(timer)
+  }, [warning])
+  if (!version || version === dismissed) return null
+
+  function reload() {
+    if (nav.busy()) return warn('진행 중인 작업이 끝나면 다시 시도해 주세요.')
+    if (nav.unsaved()) return warn('작성 중인 내용을 먼저 저장해 주세요.')
+    window.location.reload()
+  }
+  return (
+    <div className="notice versionNotice" role="status" aria-label="버전 안내">
+      <div>
+        새 버전이 준비됐습니다.
+        {warning && <p>{warning}</p>}
+      </div>
+      <button type="button" className="btn primary" onClick={reload}>
+        새로고침
+      </button>
+      <Icon label="버전 안내 닫기" onClick={() => dismiss(version)}>
+        <X size={15} />
+      </Icon>
+    </div>
+  )
+}
+
 function App({ bridge, session, ready: onSession, logout, issue }) {
   useEffect(
     () => () => {
@@ -698,6 +735,7 @@ function App({ bridge, session, ready: onSession, logout, issue }) {
             />
           )}
           <main inert={narrow && drawer} aria-busy={loading}>
+            <VersionNotice nav={nav} />
             {(!showNav || narrow) && (
               <nav className="spaceStrip" aria-label="화면 바로가기">
                 <WorkspaceLinks editor={!!action} />

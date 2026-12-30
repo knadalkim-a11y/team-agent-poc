@@ -3,12 +3,14 @@
 import argparse
 import hashlib
 import io
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,18 +103,56 @@ def checked_bytes(root: Path, path: Path) -> bytes:
     return path.read_bytes()
 
 
-def collect(project: Path, dist: Path) -> dict[str, bytes]:
-    files = {}
-    for name in BASE - {"THIRD-PARTY.txt", "web/dist/index.html"}:
-        files[name] = checked_bytes(project, project / name)
+def prepare_web(project: Path, dist: Path, *, build_only: bool) -> None:
+    build_web(project, dist, build_only=build_only)
     licenses = []
     for package in LICENSES:
         license_path = (
             project / "web" / "node_modules" / package / ("LICENSE.md" if package == "classcat" else "LICENSE")
         )
         licenses.append(package + "\n\n" + checked_bytes(project, license_path).decode("utf-8").strip())
-    files["THIRD-PARTY.txt"] = ("\n\n" + "\n\n".join(licenses) + "\n").lstrip().encode()
-    files["web/dist/index.html"] = checked_bytes(dist, dist / "index.html")
+    (dist / "THIRD-PARTY.txt").write_bytes(("\n\n".join(licenses) + "\n").encode())
+
+
+class _VersionFields(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_head = False
+        self.fields = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "head":
+            self.in_head = True
+        if tag == "meta" and ("name", "ees-workflow-sha") in attrs:
+            self.fields.append((self.in_head, [value for name, value in attrs if name == "content"]))
+
+    def handle_endtag(self, tag):
+        if tag == "head":
+            self.in_head = False
+
+
+def version_matches(page: bytes, expected: str) -> bool:
+    parser = _VersionFields()
+    parser.feed(page.decode("utf-8"))
+    parser.close()
+    return parser.fields == [(True, [expected])]
+
+
+def entry_page(template: bytes, commit: str) -> bytes:
+    # Only this explicit HTML template field varies across releases. Vite assets stay immutable.
+    if commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise PackageError("배포 커밋을 확인해 주세요.")
+    if template.count(b"$EES_WORKFLOW_SHA") != 1 or not version_matches(template, "$EES_WORKFLOW_SHA"):
+        raise PackageError("화면의 배포 버전 필드를 확인해 주세요.")
+    return template.replace(b"$EES_WORKFLOW_SHA", commit.encode("ascii"))
+
+
+def collect(project: Path, dist: Path, commit: str) -> dict[str, bytes]:
+    files = {}
+    for name in BASE - {"THIRD-PARTY.txt", "web/dist/index.html"}:
+        files[name] = checked_bytes(project, project / name)
+    files["THIRD-PARTY.txt"] = checked_bytes(dist, dist / "THIRD-PARTY.txt")
+    files["web/dist/index.html"] = entry_page(checked_bytes(dist, dist / "index.html"), commit)
     for asset in (dist / "assets").iterdir():
         name = "web/dist/assets/" + asset.name
         if not ASSET.fullmatch(name):
@@ -174,9 +214,12 @@ def main():
     args.add_argument("--out", type=Path, help="새 ZIP 파일 경로")
     args.add_argument("--verify", type=Path, help="묶음의 파일 목록과 각 파일의 SHA-256 검사")
     parser.add_argument("--build-only", action="store_true", help="웹 포맷 검사와 단위 시험을 생략하고 빌드")
+    parser.add_argument("--web-cache", type=Path, help="ZIP 전용 작업에서 검증한 웹 빌드 경로")
     opts = parser.parse_args()
     if opts.build_only and not opts.out:
         parser.error("--build-only requires --out")
+    if opts.web_cache and not opts.build_only:
+        parser.error("--web-cache requires --build-only")
     if opts.verify:
         print("프로그램 파일 확인 완료", verify(opts.verify))
         return
@@ -188,11 +231,12 @@ def main():
         or target.resolve().is_relative_to((ROOT / "web").resolve())
     ):
         raise PackageError("웹 폴더 외부에 새 ZIP 파일 이름을 지정해 주세요.")
-    # Produce a new build. Never pick up untracked files from a prior dist tree.
+    # Full CI and ordinary local builds never read a previous dist tree.
     with tempfile.TemporaryDirectory(prefix="ees-build-") as temp:
-        dist = Path(temp) / "web"
-        build_web(ROOT, dist, build_only=opts.build_only)
-        contents = archive(collect(ROOT, dist))
+        dist = opts.web_cache.absolute() if opts.web_cache else Path(temp) / "web"
+        if not dist.exists():
+            prepare_web(ROOT, dist, build_only=opts.build_only)
+        contents = archive(collect(ROOT, dist, os.environ.get("GITHUB_SHA", "")))
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("xb") as out:
         out.write(contents)

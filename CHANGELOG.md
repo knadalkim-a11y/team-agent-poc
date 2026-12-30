@@ -4,6 +4,18 @@
 
 [도구 등록](standalone/README.md#http-109)에서 고정값과 작업 입력을 구분하고 기본 인증에 공용·개인별 인증 헤더를 추가할 수 있다. 401·403 시험 오류에 전송한 인증 헤더 이름을 표시한다. 파일별 항목 이름과 형식, 함께 보낼 폼과 JSON을 지정할 수 있다. 파일 원본, URL 인코딩 폼과 텍스트도 지원한다. [로컬 검증](evals/standalone-http109-20261229.md#request-formats) · 사내 401 원인은 미확인이다.
 
+## 2026-12-30 · 절차 편집 중 API 호출과 JSON 입출력
+
+[편집 화면의 입출력](standalone/README.md#editor-110)에서 관리자가 조회 API를 호출하고 요청과 응답 JSON을 함께 확인할 수 있다. 받은 항목을 다음 API, 담당자 확인 또는 분기 조건으로 연결한다. 원본 파일과 여러 건은 전송 전 확인한다. 모의 실행은 **흐름 연습**으로 구분한다. [검증 기록](evals/standalone-editor110-20261230.md)
+
+## 2026-12-30 · 71번 Windows ZIP 빌드 캐시
+
+`EES Workflow 71 ZIP`은 필요한 경로만 가져오고 React 화면과 라이선스, Windows용 Python 의존성을 두 묶음으로 나눠 재사용한다. 새 ZIP에는 현재 Python 코드와 병합 커밋 SHA를 넣는다. [서버 갱신 명령](standalone/README.md#workflow-update)과 전체 배포 절차는 그대로다. [검증 기록](evals/standalone-71-20261220.md#zip-cache)
+
+## 2026-12-30 · 71번 서버 갱신 명령과 새 버전 알림
+
+기존 Windows 서버에서 [`-Action UpdateWorkflow`](standalone/README.md#workflow-update)를 한 번 호출하면 추가 입력 없이 71번 앱을 갱신한다. 실행 버전과 소요 시간을 출력하고, 종료 코드로 최신 반영·버전 차이·실패를 구분한다. 로그인한 팀원은 새 버전 안내에서 작업을 저장한 뒤 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#script-update)
+
 ## 2026-12-30 · 71번 Windows 앱 단독 배포
 
 [71번 ZIP](standalone/README.md#windows-workflow)을 수동으로 만들 수 있다. 전체 검사는 별도 선택으로 유지한다. 사내 PC에서는 처음 한 번만 관리 도구를 갱신하고 기존 명령으로 최신 71번 앱을 적용한다.

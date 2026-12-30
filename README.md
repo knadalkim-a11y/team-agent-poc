@@ -175,7 +175,7 @@ flowchart LR
 
 [제품 철학과 핵심 가치](#product-values) · [업무 절차 시작하기](standalone/README.md#procedure-flow) · [업무 그래프 설계](#workflow-graph) · [현재 구현과 현장 확인](docs/STATUS.md)
 
-**[105번 독립 실행판](standalone/README.md#workflow-105)**에 로그인하면 업무 절차가 열립니다. 절차와 첫 작업을 쓰고, 카드와 GSOP 표를 오가며 다음 작업을 연결하세요. 한 작업에서 여러 API를 호출하고, 결과에 따라 분기하거나 공통 작업에서 합류할 수 있습니다. 담당자가 볼 값과 확인할 일을 함께 지정하면 이번 회차의 결과가 해당 작업에 표시됩니다. 오른쪽에서 실제로 보낸 값과 받은 결과를 대조하고, 진행 중인 절차를 이어서 수행하세요. 관리자는 [사내 HTTP 도구를 등록하고 시험 조회](standalone/README.md#live-api)할 수 있습니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
+**[독립 실행판](standalone/README.md#workflow-105)**에 로그인하면 업무 절차가 열립니다. 절차와 첫 작업을 쓰고, 카드와 GSOP 표를 오가며 다음 작업을 연결하세요. 한 작업에서 여러 API를 호출하고, 결과에 따라 분기하거나 공통 작업에서 합류할 수 있습니다. 담당자가 볼 값과 확인할 일을 함께 지정하면 이번 회차의 결과가 해당 작업에 표시됩니다. 오른쪽에서 실제로 보낸 값과 받은 결과를 대조하고, 진행 중인 절차를 이어서 수행하세요. 관리자는 [사내 HTTP 도구를 등록](standalone/README.md#live-api)한 뒤 [편집 화면에서 API를 호출](standalone/README.md#editor-110)하고 요청과 응답 JSON을 대조할 수 있습니다. React 화면과 FastAPI 서버는 `standalone/`만으로 빌드합니다.
 
 **[업무 절차에서 바로 시작하기](standalone/README.md#built-in-training)** · 새로 시작하면 절차 6개와 조회 API 11개가 등록됩니다. **교대 전 설비 점검**을 열어 그래프에서 **전체 실행**을 누르거나 단계, 작업 또는 API 하나를 고르세요. 입력한 설비와 그 작업의 결과를 확인한 뒤 같은 화면에서 수행하거나 담당자 판단을 보류할 수 있습니다. 내장 조회는 제품에서 제공하는 고정 데이터를 씁니다. **설비 점검표 검토**에서는 직접 첨부한 XLSX·CSV로 분석표와 보고서를 만듭니다. 실제 수행의 입력과 결과, 담당자 판정은 팀 업무 공간에 저장됩니다.
 
@@ -344,7 +344,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 
 ## 어디부터 읽나
 
-현재 제품은 [팀원 안내](standalone/README.md#procedure-flow), [기존 PC에서 갱신](standalone/README.md#windows-workflow), [개발과 검증](standalone/README.md#개발과-검증)에서 시작합니다.
+현재 제품은 [팀원 안내](standalone/README.md#procedure-flow), [기존 Windows 서버 갱신](standalone/README.md#workflow-update), [개발과 검증](standalone/README.md#개발과-검증)에서 시작합니다.
 
 - **개발을 이어갈 AI**: [AGENTS.md](AGENTS.md) → [현재 상태](docs/STATUS.md) → [개발 개선 계획과 명령](docs/development-plan.md)에서 필요한 기능의 원본과 시험을 찾습니다.
 - **이전 Native 설치·운영** · [환경 기준](versions.md)을 읽고, 최초 설치는 [설치·기동](docs/01-openwebui-install.md), 기존 EES 환경의 업데이트는 [래퍼 운영](docs/03-openwebui-native-agent.md#ees-wrapper-maintenance)에서 시작합니다.
@@ -405,7 +405,7 @@ GSOP는 **업무를 정의하고 재사용하는 단위**입니다. 한 번에 �
 | 서버 요청과 데이터 | [기동](standalone/ees/__main__.py) · [HTTP와 세션](standalone/ees/app.py) · [업무 서비스](standalone/ees/service.py) · [권한·트랜잭션](standalone/ees/engine/workspace.py) · [백업과 복원](standalone/ees/install.py) |
 | 서버에서 처리하는 업무 규칙 | [절차와 입력 검증](standalone/ees/engine/validation.py) · [절차 저장·게시](standalone/ees/engine/workflow_commands.py) · [실행과 변경](standalone/ees/engine/run_commands.py) · [사람의 판정](standalone/ees/engine/reviews.py) · [조회 결과 구성](standalone/ees/engine/views.py) |
 | 검증 | [개발 명령](standalone/README.md#개발과-검증) · [화면 로직](standalone/web/tests/) · [서버와 브라우저](standalone/tests/) |
-| 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [PC 갱신](deploy.ps1) |
+| 배포 | [앱 ZIP](standalone/scripts/package.py) · [Windows 전달 파일](scripts/ees_workflow_archive.py) · [서버 갱신 명령](standalone/README.md#workflow-update) · [관리 스크립트](scripts/manage-ees.ps1) · [첫 주소 전환](standalone/README.md#workflow-handover) · [복구](standalone/README.md#운영과-복구) |
 
 [화면별 기능](standalone/web/src/features/)과 [공통 UI](standalone/web/src/shared/)에서 [업무 규칙](standalone/web/src/domain/)을 가져옵니다. 업무 규칙은 화면이나 네트워크에 의존하지 않습니다.
 

@@ -5,7 +5,7 @@ import { reviewSources } from '../reviewRefs.js'
 // a stable topological list. Never infer a link from distance or drag order.
 import { appendNode, newId, outline } from './actions.js'
 import { linksOf, external } from '../connections/plan.js'
-import { graphReachable, validatePolicy, project, joinedVerdictRoute } from './routing.js'
+import { graphReachable, validatePolicy, project, joinedVerdictRoute, following } from './routing.js'
 import { pathIssues, remapInputs, remapReferences } from './editor.js'
 
 export const rawJobs = (d) => outline(d).jobs.map((j) => j.node)
@@ -416,6 +416,24 @@ export function insert100(d, from, ids, to, name, pt) {
   if (to) d.nodes[key].route = next100(d.nodes[key], to)
   control100(d, from, key, ids)
   return key
+}
+// Insert a consumer on the success path only. Never choose a branch on the author's behalf.
+export function insertRecipient(d, p, from) {
+  const node = d.nodes[from]
+  const route = node.route
+  if (route?.mode === 'branch' || route?.judge)
+    throw Error('분기에서 받을 작업을 먼저 연결한 뒤, 전달할 작업을 선택하세요.')
+  const to = route?.mode === 'end' ? '' : (route?.next ?? following(p, from))
+  if (d.canvas100) return insert100(d, from, ['ok'], to)
+  const siblings = d.nodes[node.parent].children
+  const id = appendNode(d, node.parent)
+  siblings.pop()
+  siblings.splice(siblings.indexOf(from) + 1, 0, id)
+  if (route) {
+    put100(node, 'ok', id)
+    d.nodes[id].route = next100(d.nodes[id], to)
+  }
+  return id
 }
 export function copy100(d, id, pt) {
   const n = d.nodes[id]

@@ -1,3 +1,4 @@
+import { withRegistration } from '../builder/exchange110.js'
 import { AfterLookup104 } from './AfterLookup104.jsx'
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
@@ -37,6 +38,7 @@ export default function ApiPlacement({
   inline88,
   args,
   rows,
+  registration,
 }) {
   const { data, initial } = useWork()
   const [name101, setName101] = useState('')
@@ -90,6 +92,7 @@ export default function ApiPlacement({
             .map((f) => [f.path, structuredClone(row[f.path])]),
         ),
       )
+    withRegistration(apiTrial, registration)
     if (onRegistered) return onRegistered(item, false, apiTrial)
     if (where === 'new')
       return replaceAction({

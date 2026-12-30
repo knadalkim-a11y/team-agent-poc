@@ -137,7 +137,11 @@ function store99(file, attrs) {
   }
   return v
 }
-export async function register99(file, types = ['xlsx', 'csv']) {
+export async function register99(file, types = ['xlsx', 'csv'], original = false) {
+  if (original) {
+    await openOriginals([file], ['*'], 1, { forward: true })
+    return store99(file, { original: true })
+  }
   if (!file || file.size <= 0) throw Error('비어 있는 파일이에요. 내용이 있는 파일을 선택하세요.')
   if (!types.includes(file.name.toLowerCase().split('.').pop()))
     throw Error(types.map((t) => '.' + t).join(', ') + ' 형식의 파일을 선택하세요.')

@@ -273,6 +273,31 @@ class OperationsRuntime:
         if body.get("confirm_file") is not True:
             fail("file_confirmation_required", "보낼 파일과 수신 주소를 확인하세요.")
         files = attachments.probe_files(body)
+        if "api_id" in body:
+            if len(files) != 1:
+                fail("file_invalid", "편집기에서는 파일 한 개를 선택하세요.")
+            name, content = files[0]
+            if "api" in body:
+                fail("api_binding_required", "등록한 파일 API 하나를 선택하세요.")
+            # Do not include base64 content in a command, receipt or event. Never
+            # create file permission through the workflow editor.
+            return await self._api_test(
+                actor,
+                groups,
+                {
+                    "action": "api_test",
+                    "transient": True,
+                    "inspect": True,
+                    "api_id": body["api_id"],
+                    "version": body.get("version"),
+                    "arguments": body.get("arguments", {}),
+                    "outputs": body.get("outputs"),
+                    "request_id": body.get("request_id"),
+                    "file_name": name,
+                    "file_digest": hashlib.sha256(content).hexdigest(),
+                },
+                upload=(name, content),
+            )
         probe = {
             "action": "file_probe",
             "api": body.get("api"),
@@ -305,6 +330,7 @@ class OperationsRuntime:
             fail("api_forbidden", "이 API를 사용할 그룹 권한을 확인하세요.")
         arguments = clean(body.get("arguments", {}))
         discover = body.get("discover") is True
+        inspection = {} if discover and body.get("inspect") is True and not upload else None
         if service_id not in api_http._registry():
             fail("api_service_unconfigured", "관리 설정에서 이 서비스의 허용 주소를 먼저 연결하세요.")
         if upload and not (attachments.analysis(operation) and operation.get("request_settings")):
@@ -331,6 +357,7 @@ class OperationsRuntime:
                 discover=discover,
                 trial=True,
                 preview=not api_http.is_read(operation),
+                inspection=inspection,
             )
         reply = clean(reply)
         actor, caps, groups = await self._actor(actor)
@@ -342,7 +369,12 @@ class OperationsRuntime:
         api_http.authorize_service(operation, actor, file_trial=bool(upload))
         if grant and reply["status"] == "succeeded":
             config.vault.enable_files(actor, config)
-        return self._test_outcome(reply, token_scope=getattr(config, "scope", None), file=bool(upload))
+        outcome = self._test_outcome(reply, token_scope=getattr(config, "scope", None), file=bool(upload))
+        if inspection and outcome["ok"]:
+            # Discovery already carries the redacted JSON as result.observed.
+            inspection.pop("response", None)
+            outcome["inspection"] = inspection
+        return outcome
 
     @staticmethod
     def _test_outcome(result, *, token_scope=None, file=False):
@@ -387,15 +419,20 @@ class OperationsRuntime:
             "result": result,
         }
 
-    async def _api_test(self, actor, groups, body):
+    async def _api_test(self, actor, groups, body, *, upload=None):
         if value(actor, "role") != "admin":
             fail("admin_required", "관리자만 API 시험을 실행할 수 있습니다.")
         ref = {"tool_id": identifier(body.get("api_id")), "version": body.get("version")}
         if type(ref["version"]) is not int:
             fail("api_version_invalid")
         arguments = clean(body.get("arguments", {}))
+        inspection = {} if body.get("inspect") is True else None
+        if inspection is not None and body.get("transient") is not True:
+            fail("command_invalid", "요청과 응답은 일회성 호출에서만 볼 수 있습니다.")
         with self.service._db(write=True) as db:
             operation = self._api_operation(db, ref, groups)
+            if upload and (not attachments.analysis(operation) or operation.get("fileMode99")):
+                fail("file_invalid", "원본 파일을 받을 API를 확인하세요.")
             existing = self._receipt(db, actor, body)
             if existing is not None:
                 api_http.authorize_service(operation, actor)
@@ -420,15 +457,21 @@ class OperationsRuntime:
                 or len(chosen) != len(set(chosen))
             ):
                 fail("api_result_mapping_invalid", "조회할 항목을 확인하세요.")
-            result = await api_http.invoke_http(
-                operation,
-                arguments,
-                actor,
-                preview=not api_http.is_read(operation),
-                trial=body.get("transient") is True,
-                **({"outputs": chosen} if chosen is not None else {}),
-            )
-            outcome = self._test_outcome(clean(result))
+            if upload:
+                result = await api_http.invoke_analysis(
+                    operation, arguments, actor, [upload], chosen, inspection=inspection
+                )
+            else:
+                result = await api_http.invoke_http(
+                    operation,
+                    arguments,
+                    actor,
+                    preview=not api_http.is_read(operation),
+                    trial=body.get("transient") is True,
+                    outputs=chosen,
+                    inspection=inspection,
+                )
+            outcome = self._test_outcome(clean(result), file=bool(upload))
         except WorkflowError as error:
             outcome = {"ok": False, "error": {"code": error.code, "message": error.message}}
         actor, _, groups = await self._actor(actor)
@@ -436,7 +479,7 @@ class OperationsRuntime:
             if value(actor, "role") != "admin":
                 fail("admin_required")
             self._api_operation(db, ref, groups)
-            if outcome.get("result"):
+            if outcome.get("result") or inspection:
                 api_http.authorize_service(operation, actor)
             self._event(
                 db,
@@ -461,6 +504,9 @@ class OperationsRuntime:
                 "UPDATE work_operation_receipts SET outcome=? WHERE actor=? AND request_id=? AND payload_hash=?",
                 (dump(receipt), value(actor, "id"), body["request_id"], digest(body)),
             )
+        # Attach the private, redacted view only after the recheck and receipt commit.
+        if inspection:
+            outcome["inspection"] = inspection
         return outcome
 
     async def _inspect_reference(self, actor, reference, kind):

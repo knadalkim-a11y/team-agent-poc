@@ -4,6 +4,7 @@
 
 합성 자료 통과
 
+- [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
 - <a id="standalone-http109"></a>[S109-01~12 HTTP 허용·복수 인증·업무 수행과 본문 형식·여러 파일 전송](standalone-http109-20261229.md) · 2026-12-30
 - <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI 붙여넣기·파일·시험값·HTTP와 HTTPS 인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
 - <a id="standalone-105"></a>[S105-01~07 새 절차·HTTP 도구·조건과 합류·담당자 근거·회차 보존](standalone-105-20261229.md) · 2026-12-29
@@ -42,8 +43,9 @@
 | S71-12 | [#204 별도 화면](standalone-71-20261220.md#built-in-training)에서 로그인 뒤 네 업무를 연다. 당시 실습 결과는 화면에서만 유지했다. | 사용자 진입 버튼 확인 · 후속 기준은 S71-13 |
 | S71-13 | [71번의 첫 등록](standalone-71-20261220.md#workspace-starters)에서 신규·기존 설치에 4개 절차와 8개 API를 한 번 등록했다. 설비 이상 점검 추가는 S81-12를 본다. 이름 충돌·실패 복구·게시 중지·백업 복원·복제·그룹 권한을 확인한다. 기존 편집기와 실행기에서 선별·반복·사람 판정·기록을 확인하고 외부 호출을 차단한다. | 로컬 합성 자료 확인 · 사내 적용 전 |
 | S71-14 | [게시 절차의 작업 흐름](standalone-71-20261220.md#procedure-flow)은 등록 순서를 유지한다. [API 펼치기](standalone-71-20261220.md#procedure-api-flow)에서 호출을 선택하면 같은 작업과 다른 작업의 직접 입출력만 상대 호출 행에 연결한다. 필드 선택, 권한 제한, 만료된 판, 끌기·키보드·터치와 기존 수행 경로를 확인한다. | 로컬 합성 자료 확인 · 사내 적용 전 |
-| S71-15 | [검증본 선택](standalone-71-20261220.md#verified-upgrade)은 main 이력 순서와 같은 실행의 두 배포물을 대조한다. | Git·PowerShell 시험 통과 · 사내 교체 전 중단 |
+| S71-15 | main 이력순으로 [검증본 선택](standalone-71-20261220.md#verified-upgrade) · 전체 ZIP 2개, [전용](standalone-71-20261220.md#zip-only) 1개 · [화면·Python 캐시 검증](standalone-71-20261220.md#zip-cache) | Git·PowerShell 시험 통과 · 사내 교체 전 중단 |
 | S71-16 | [71번 자동 복구](standalone-71-20261220.md#workflow-auto-recovery)는 무응답인 등록 앱만 종료·백업·재기동한다. | 합성 시험 · 사내 미확인 |
+| S71-17 | [`UpdateWorkflow`와 버전 안내](standalone-71-20261220.md#script-update)에서 미저장 입력 보호 | 사내 3분 미측정 |
 
 <a id="standalone-63"></a>
 

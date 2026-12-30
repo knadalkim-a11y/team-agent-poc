@@ -4,7 +4,7 @@
 
 ## 사내 적용본
 
-- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 이번 [검증본 선택 명령](../standalone/README.md#windows-workflow)은 관리 도구를 `8c6ef056690f`로 갱신한 뒤 [기존 서버 확인 단계](../evals/standalone-71-20261220.md#workflow-process-mismatch)에서 멈췄다. 이어진 상태 조회도 같은 조건에서 실패했다. 기존 앱의 응답 여부와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다.
+- **71번 적용 보고** — [첫 전환 복구](../evals/standalone-71-20261220.md#native-stop) 후 사용자가 [#204의 버튼](../evals/standalone-71-20261220.md#built-in-training)을 확인했다. #205 적용은 #206 병합 이후 [고정 SHA 불일치](../evals/standalone-71-20261220.md#verified-upgrade)로 프로그램 교체 전에 중단됐다. 이후 [검증본 선택 명령](../standalone/README.md#windows-workflow)은 관리 도구를 `8c6ef056690f`로 갱신한 뒤 [기존 서버 확인 단계](../evals/standalone-71-20261220.md#workflow-process-mismatch)에서 멈췄다. 이어진 상태 조회도 같은 조건에서 실패했다. 기존 앱의 응답 여부와 [직원 가입·승인](../evals/standalone-71-20261220.md#signup-approval)은 미확인이다. [`UpdateWorkflow`와 새 버전 알림](../evals/standalone-71-20261220.md#script-update)은 사내 적용 전이며 병합부터 알림까지 3분 목표는 미측정이다.
 
 - **#195 사내 화면 확인** — 사용자는 배포 후 새 지도와 기존 등록·수행 화면을 확인했다. [#195 병합본](https://github.com/knadalkim-a11y/team-agent-poc/pull/195) `a515222627a8`의 [배포물](https://github.com/knadalkim-a11y/team-agent-poc/actions/runs/49943301464)과 같은 화면 전환이다. [보고와 구현 대조](../evals/workspace-63-20261217.md#entry-63) · 현장 전체 SHA 미확인.
 - **48·50번** — [#192](https://github.com/knadalkim-a11y/team-agent-poc/pull/192) 배포 명령 실행 보고. 당시 기동 결과는 미확인이다.
@@ -17,6 +17,8 @@
 **[109번 HTTP 도구](../standalone/README.md#http-109)에서 401이 발생한 API의 인증 요건을 확인한다.** 개인 토큰 헤더로 기본 인증을 교체한 뒤 401이 발생했다. 명세에서 기본 인증도 함께 요구하는지, 토큰 종류와 접두사, 권한을 확인한다. [모의 서버에서 확인한 동작](../evals/standalone-http109-20261229.md#request-formats)만으로 사내 원인을 확정할 수 없다.
 
 이전에 사내 시험과 별도 호출에서 보고한 404는 별개다. 조회 대상의 존재와 서비스 계정 권한은 미확인이다.
+
+**[편집 중 호출](../standalone/README.md#editor-110)을 사내에서 확인한다.** 허용된 조회로 요청과 응답 JSON을 대조하고, 수정한 입력과 담당자에게 전달할 결과를 확인한다. [109번 HTTP 도구](../standalone/README.md#http-109)의 기존 조회 대상과 서비스 계정 권한도 확인한다. 사내 시험과 별도 호출 모두 404였다. 서버는 대상이 없거나 권한이 없다고 알렸다. 어느 조건인지는 아직 확인되지 않았다. 원인을 해결한 뒤 시험과 업무 수행 결과를 대조한다.
 
 [109번 검증](../evals/standalone-http109-20261229.md)은 합성 자료를 사용한다. [107번 명세 등록](../evals/standalone-openapi-20261229.md)과 [105번 새 절차 작성](../evals/standalone-105-20261229.md)의 현장 확인도 남아 있다.
 
@@ -42,6 +44,7 @@
 
 | 목업·화면 | 최신 판 | 구현한 판 / 구현 대상 판 | 기다리는 것 |
 |---|---|---|---|
+| [편집 중 API 호출](mockups/ees-work/unified-20261216/README.md#workspace-editor-110) | 110번 지정 | [요청·응답 JSON과 다음 작업 연결](specs/workflow-knowledge.md#editor-110) | [합성 자료 대조](../evals/standalone-editor110-20261230.md) · 사내 미확인 |
 | [HTTP 도구 직접 등록](mockups/ees-work/unified-20261216/README.md#workspace-http-109) | 109번 헤더·본문 설정 확장 · [109-6 서비스·개인 인증과 요청·응답 원문 시안 검토](mockups/ees-work/unified-20261216/README.md#workspace-http-109-6) · 절차 편집기 보류 | [대상별 HTTP 허용과 인증](specs/workflow-knowledge.md#http-109) | [복수 인증·파일 전송](../evals/standalone-http109-20261229.md#request-formats) · 사내 반영 전 |
 | [HTTP 도구 명세 등록](mockups/ees-work/unified-20261216/README.md#workspace-openapi-107) | 107번 붙여넣기·파일 열기 지정 | [가져오기와 수행](specs/workflow-knowledge.md#openapi-107) | [로컬 검증](../evals/standalone-openapi-20261229.md) · 사내 미확인 |
 | [통합 업무 화면](mockups/ees-work/unified-20261216/README.md) | [105번 지정본](mockups/ees-work/unified-20261216/README.md#workspace-105) | [GSOP·HTTP 도구·확인 근거](specs/workflow-knowledge.md#graph-105) · [검증 기준](specs/workflow-knowledge.md#workflow-simulation) | [구현 대조·보존](../evals/standalone-105-20261229.md) · 사내 적용 전 |

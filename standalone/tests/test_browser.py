@@ -791,6 +791,62 @@ def test_people_permissions_first_login_and_two_tabs(app):
     assert all(item["published_version"] == 1 for item in workflows)
 
 
+def test_new_version_waits_for_draft_save_and_explicit_reload(app):
+    page, server = app
+    commit = os.environ.get("GITHUB_SHA") or "a" * 40
+
+    def health(route):
+        route.fulfill(json={"ok": True}, headers={"x-ees-workflow": commit})
+
+    # The local test server lacks the commit header added by the Windows launcher.
+    page.route("**/api/health", health)
+    with page.expect_response("**/api/health"):
+        login(page, ADMIN, server.password)
+    button(page, "절차 등록")
+    title = "교대 전 인수인계"
+    name = page.get_by_label("절차 이름", exact=True)
+    name.fill(title)
+    notice = page.get_by_role("status", name="버전 안내")
+    expect(notice).not_to_be_visible()
+
+    commit = "b" * 40
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(notice).to_contain_text("새 버전이 준비됐습니다.")
+    notice.get_by_role("button", name="버전 안내 닫기").click()
+    with page.expect_response("**/api/health"):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(notice).not_to_be_visible()
+    commit = "c" * 40
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(notice).to_be_visible()
+    expect(name).to_have_value(title)
+    reload_button = notice.get_by_role("button", name="새로고침", exact=True)
+    reload_button.click()
+    expect(notice).to_contain_text("작성 중인 내용을 먼저 저장해 주세요.")
+    expect(name).to_have_value(title)
+    screenshot(page, "workflow-version-notice")
+    # The phone layout adds a second row of controls below the graph.
+    desktop = page.viewport_size
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(notice).to_be_in_viewport(ratio=1)
+    screenshot(page, "workflow-version-notice-mobile")
+    assert notice.evaluate(
+        "el => el.getBoundingClientRect().top >= document.querySelector('.footCanvas100').getBoundingClientRect().bottom"
+    )
+    page.set_viewport_size(desktop)
+
+    page.get_by_label("시스템", exact=True).select_option("EMS")
+    task = page.get_by_label("첫 작업 이름", exact=True)
+    task.fill("점검 기록 확인")
+    task.press("Enter")
+    button(page, "초안 저장", ".toolbar79")
+    expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
+    with page.expect_event("load"):
+        reload_button.click()
+    page.locator("main .bar").wait_for()
+    assert any(w.get("draft", {}).get("name") == title for w in inspect(page, "workspace")["workflows"])
+
+
 def test_navigation_search_and_graph_controls(app):
     page, server = app
     login(page, ADMIN, server.password)
@@ -1789,14 +1845,16 @@ def start_76(page):
     screenshot(page, "live-first")
     button(page, "API 연결", ".inspector79")
     page.locator(".pick-name").filter(has_text="설비 목록 조회").filter(has_text="EMS").click()
-    page.get_by_label("공장 시험값", exact=True).select_option("P01")
+    page.get_by_label("공장 호출값", exact=True).select_option("P01")
     button(page, "선별", ".inspector79")
     button(page, "조건 추가", ".inspector79")
     page.get_by_label("선별 1 항목", exact=True).select_option(label="가동 상태")
     field(page, "가동 상태 비교값", "정비")
     button(page, "선별", ".inspector79")
-    button(page, "시험 조회", ".inspector79")
+    button(page, "API 호출", ".inspector79")
     expect(page.locator(".live-result")).to_contain_text("EQ-104")
+    expect(page.locator(".live-result")).to_contain_text("EQ-101")
+    button(page, "표", ".reply110")
     expect(page.locator(".live-result")).not_to_contain_text("EQ-101")
     screenshot(page, "live-filter")
     button(page, "작업에 연결", ".inspector79")
@@ -1823,10 +1881,24 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     button(page, "도구 목록으로", ".received87")
     page.locator(".toolLibrary").filter(has_text="설비 목록 조회").wait_for()
     start_76(page)
-    forward_76(page, "설비별 보전 기록 조회")
+    if unique:
+        button(page, "JSON", ".reply110")
+        page.locator('.reply110 .field110[title="설비 ID 사용"]').filter(has_text="EQ-104").first.click()
+        button(page, "다음 API", ".selection110")
+        expect(page.locator(".intent110")).to_contain_text("설비 ID")
+        button(page, "API 찾기", ".forward")
+        page.locator(".pick-name").filter(has_text="설비별 보전 기록 조회").click()
+    else:
+        forward_76(page, "설비별 보전 기록 조회")
     screenshot(page, "live-history")
-    button(page, "시험 조회", ".inspector79")
-    button(page, "조회 2회", ".confirmLookup86")
+    button(page, "요청 확인", ".inspector79")
+    button(page, "API 호출 2회", ".confirmLookup86")
+    expect(page.locator(".reply110 .correlate110")).to_contain_text("EQ-104")
+    button(page, "다음 요청", ".reply110")
+    expect(page.locator(".reply110 .correlate110")).to_contain_text("EQ-107")
+    expect(page.locator(".endpoint110")).to_contain_text("EQ-107")
+    button(page, "표", ".reply110")
+    page.locator(".allRequests110 summary").click()
     expect(page.locator(".inspector79 .pairTop87")).to_contain_text("5건")
     expect(page.locator(".inspector79 .pairArea87 tbody tr")).to_have_count(5)
     expect(page.locator(".inspector79 .pairArea87 th[scope=rowgroup]").first).to_contain_text("EQ-104")
@@ -1834,12 +1906,14 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     button(page, "작업에 연결", ".inspector79")
     forward_76(page, "보전 담당자 연락처 조회")
     expect(page.locator(".repeat-choice")).to_contain_text("보전 기록 5건 · 설비 2대")
-    expect(page.locator(".inspector79").get_by_role("button", name="시험 조회")).to_be_disabled()
+    expect(page.locator(".inspector79").get_by_role("button", name="API 호출")).to_be_disabled()
     screenshot(page, "live-units")
     count = 2 if unique else 5
     page.get_by_role("radio", name=re.compile("설비별로" if unique else "보전 기록마다")).check()
-    button(page, "시험 조회", ".inspector79")
-    button(page, f"조회 {count}회", ".confirmLookup86")
+    button(page, "요청 확인", ".inspector79")
+    button(page, f"API 호출 {count}회", ".confirmLookup86")
+    button(page, "표", ".reply110")
+    page.locator(".allRequests110 summary").click()
     expect(page.locator(".inspector79 .pairTop87")).to_contain_text(f"{count}건")
     button(page, "작업에 연결", ".inspector79")
     expect(page.locator(".mapBar79")).to_contain_text(f"시험 조회 {count + 3}회")
@@ -1852,16 +1926,16 @@ def test_76_multiple_reads_and_manual_handoff(app, provider, unique):
     api.first.focus()
     expect(api.first).to_be_in_viewport()
     api.first.click()
-    page.get_by_label("공장 시험값", exact=True).select_option("P02")
+    page.get_by_label("공장 호출값", exact=True).select_option("P02")
     expect(page.locator(".mapBar79")).not_to_contain_text("시험 조회")
     api.nth(1).focus()
     expect(api.nth(1)).to_be_in_viewport()
     api.nth(1).click()
     expect(page.locator(".inspector79 .sourceHelp85")).to_contain_text(
-        "연결된 값으로 시험하려면 아래 API부터 조회하세요."
+        "연결된 값을 쓰려면 아래 API부터 조회하세요."
     )
     expect(page.locator(".inspector79 .prior85")).to_be_enabled()
-    expect(page.get_by_role("button", name="시험 조회", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="API 호출", exact=True)).to_have_count(0)
     button(page, "초안 저장", ".toolbar79")
     expect(page.locator(".live-feedback")).to_contain_text("저장했습니다")
     button(page, "게시 검토", ".toolbar79")
@@ -1974,9 +2048,9 @@ def connect_plant_from_task(app, provider):
     button(page, "목록에 등록", ".register-work")
     button(page, "이 작업 연결 설정", ".register-work")
     expect(page.locator(".inspector79")).to_contain_text("공장별 정비 설비 조회")
-    expect(page.get_by_label("공장 시험값", exact=True)).to_have_value("P01")
-    page.get_by_label("공장 시험값", exact=True).select_option("P02")
-    button(page, "시험 조회", ".inspector79")
+    expect(page.get_by_label("공장 호출값", exact=True)).to_have_value("P01")
+    page.get_by_label("공장 호출값", exact=True).select_option("P02")
+    button(page, "API 호출", ".inspector79")
     expect(page.locator(".live-result")).to_contain_text("EQ-302")
     button(page, "작업에 연결", ".inspector79")
     expect(page.locator(".mapInner79 .chosen79")).to_contain_text("결과 2개 연결")
@@ -2066,7 +2140,7 @@ def test_table_only_infers_columns_and_a_write_is_never_sent_by_a_trial(app, pro
     page.get_by_label("요청 방식", exact=True).select_option("POST")
     button(page, "요청 미리보기")
     expect(page.locator(".received87")).to_contain_text("POST")
-    expect(page.locator(".request87").get_by_role("button", name="시험 조회")).to_have_count(0)
+    expect(page.locator(".request87").get_by_role("button", name="API 호출")).to_have_count(0)
     screenshot(page, "live-no-send")
     button(page, "목록에 등록")
     button(page, "도구 목록으로", ".received87")
@@ -2089,7 +2163,7 @@ def test_first_service_setup_keeps_target_on_operator_pc(app):
     page.locator(".connectionHelp summary").click()
     expect(page.locator(".connectionHelp")).to_contain_text("EES_WORKFLOW_API_SERVICES")
     expect(page.locator(".connectionHelp code")).to_contain_text("connect-ees-api.ps1")
-    expect(page.locator(".request87").get_by_role("button", name="시험 조회")).to_be_disabled()
+    expect(page.locator(".request87").get_by_role("button", name="API 호출")).to_be_disabled()
     screenshot(page, "live-first-service")
     service = next(s for s in inspect(page, "admin")["services"] if s["name"] == "보전 시스템")
     assert not service["configured"]

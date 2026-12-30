@@ -347,12 +347,12 @@ export function request101(op, values = {}, safe = false) {
     if (p.in === 'path') url = url.replaceAll('{' + k + '}', encodeURIComponent(wireValue(val)))
     else if (p.in === 'body' && p.whole_body) body = val
     else if (p.in === 'body') {
-      if (typeof body !== 'object' || Array.isArray(body)) continue
-      const parts = k.split('.')
+      if (!body || typeof body !== 'object' || Array.isArray(body)) continue
+      const parts = p.body_path || k.split('.')
       let target = body
       for (const segment of parts.slice(0, -1)) {
         if (!Object.hasOwn(target, segment)) target[segment] = {}
-        if (typeof target[segment] !== 'object') {
+        if (!target[segment] || typeof target[segment] !== 'object') {
           target = null
           break
         }

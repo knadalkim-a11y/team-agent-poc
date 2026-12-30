@@ -281,7 +281,7 @@ def test_new_api_from_a_url_passes_only_transient_inputs_to_a_draft(app, provide
     button(page, "새 절차에서 사용", ".received87")
     target = page.locator(".task-pane")
     expect(target).to_contain_text("설비 가동 현황")
-    expect(target.get_by_label("공장 코드 시험값", exact=True)).to_have_value("P01")
+    expect(target.get_by_label("공장 코드 호출값", exact=True)).to_have_value("P01")
     screenshot(page, "flow91-from-api")
     page.locator(".toolbar79 h1 button").click()
     page.get_by_label("절차 이름", exact=True).fill("교대 전 가동 확인")

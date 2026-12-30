@@ -1,6 +1,8 @@
+import { requestView } from './exchange110.js'
+import { ExchangeHeader, ExchangeReply, RequestJson } from './ExchangePanel.jsx'
 import { AfterLookup104 } from '../tools/AfterLookup104.jsx'
 import { fromCall } from '../../domain/reviewRefs.js'
-import { definition101, places101, request101 } from '../tools/http101.js'
+import { definition101, places101 } from '../tools/http101.js'
 import { Field99, Transfer99 } from '../../shared/Inputs99.jsx'
 import { RequestRows } from '../../shared/dataflow/Trace.jsx'
 import { describeInputs } from '../tools/discovery.js'
@@ -45,7 +47,7 @@ import { cls, Btn, Select, IconBtn, Editable, SearchBox } from '../../shared/Con
 import { Results } from '../../shared/PreviewTable.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { keyOf, signature, trialPlan } from '../../domain/graph/connectionPlan.js'
-import { filterSample100, registrationTrial, testRead } from './testRead.js'
+import { exchangeFor, filterSample100, registrationTrial, testRead } from './testRead.js'
 import { same, clean, validateValue } from '../../domain/connections/inputs.js'
 
 export function ApiPicker({ node, ops, forward, choose, register, advanced }) {
@@ -231,9 +233,15 @@ function LookupInput({
     return (
       <div className="lookup-param">
         <b>{name} · 원본 파일</b>
-        <p className="input-note">
-          실행할 때 파일을 첨부하세요. 받을 API를 확인한 뒤 원본을 그대로 보냅니다.
-        </p>
+        <Field99
+          field={{ ...p, extensions: ['*'], original110: true }}
+          value={trial[p.name]}
+          onChange={(refs) => write({ ...trial, [p.name]: refs })}
+          compact
+          samples={false}
+          withTitle={false}
+        />
+        <p className="input-note">이번 호출에만 사용합니다. 절차를 수행할 때는 다시 첨부하세요.</p>
       </div>
     )
   if (p.in === 'file')
@@ -281,7 +289,7 @@ function LookupInput({
         </p>
         {!ref && src?.input && (
           <div className="trialAttach99">
-            <small>시험용 파일 · 절차에 저장되지 않아요</small>
+            <small>이번 호출용 파일 · 절차에 저장되지 않습니다.</small>
             <Field99
               field={p}
               value={trial[p.name]}
@@ -395,7 +403,7 @@ function LookupInput({
     ...(!p.required ? [['none', '보내지 않음']] : []),
   ]
   return (
-    <div className="lookup-param">
+    <div data-input110={p.name} className="lookup-param">
       <div className="horizontal param-label">
         <b>{name}</b>
         <small className={p.required ? 'must101' : ''}>{p.required ? '필수' : '선택'}</small>
@@ -545,7 +553,7 @@ function LookupInput({
             direct={mode === 'run' && direct}
             value={trial[p.name]}
             write={(v) => write({ ...trial, [p.name]: v })}
-            label={name + ' 시험값'}
+            label={name + ' 호출값'}
           />
           {p.example != null && p.example !== '' && (
             <button
@@ -568,10 +576,10 @@ function LookupInput({
           )}
           <small>
             {mode === 'common'
-              ? '이 값은 단독 시험용입니다. 수행 중에는 처음 입력한 값을 씁니다.'
+              ? '이번 호출에만 씁니다. 수행 중에는 처음 입력한 값을 씁니다.'
               : direct && initialExample
                 ? '시작할 때 입력값을 바꿀 수 있습니다.'
-                : '시험에만 사용합니다. 수행할 때 다시 입력합니다.'}
+                : '이번 호출에만 씁니다. 수행할 때 다시 입력합니다.'}
           </small>
         </div>
       ) : null}
@@ -803,18 +811,31 @@ function RepeatChoice({ plan, cfg, patch, model, prior }) {
   )
 }
 
-function Forward({ fields, node, link, step, model, result, navigate, deliver, procedure }) {
-  const [key, choose] = useState(fields[0]?.path)
+function Forward({
+  picked,
+  newHuman,
+  fields,
+  node,
+  link,
+  step,
+  model,
+  result,
+  navigate,
+  deliver,
+  procedure,
+}) {
+  const [key, choose] = useState(picked?.field.path || fields[0]?.path)
   const choices = model.steps
     .slice(model.steps.indexOf(step) + 1)
     .filter((x) => !x.node.api_binding && ['human', 'tool'].includes(x.node.mode || 'human'))
-  const [target, pick] = useState(choices[0]?.node.id || 'new')
+  const eligible = choices.filter((c) => picked?.kind !== 'human' || c.node.human_confirmation !== false)
+  const [target, pick] = useState(eligible[0]?.node.id || 'new')
   const recipient = procedure.byId.get(target)
-  const [kind, setKind] = useState('')
-  const person = recipient && target !== node.id
+  const [kind, setKind] = useState(picked?.kind || '')
+  const person = (recipient || (target === 'new' && picked?.kind === 'human')) && target !== node.id
   const showPerson =
     person &&
-    (kind ? kind === 'human' : !recipient.calls.length || recipient.node.human_confirmation !== false)
+    (kind ? kind === 'human' : !recipient?.calls.length || recipient.node.human_confirmation !== false)
   const forwardRef = useRef()
   useEffect(() => {
     const element = forwardRef.current
@@ -826,15 +847,22 @@ function Forward({ fields, node, link, step, model, result, navigate, deliver, p
   const missing = values.some((v) => v == null || v === '')
   return (
     <div className="forward send86" ref={forwardRef}>
-      <label>
-        보낼 결과
-        <Select
-          label="보낼 결과"
-          options={fields.map((f) => [f.path, f.label])}
-          value={field.path}
-          onChange={choose}
-        />
-      </label>
+      {picked ? (
+        <div className="intent110">
+          <strong>{picked.kind === 'human' ? '담당자에게 표시' : '다음 API에 입력'}</strong>
+          <span>{field.label}</span>
+        </div>
+      ) : (
+        <label>
+          보낼 결과
+          <Select
+            label="보낼 결과"
+            options={fields.map((f) => [f.path, f.label])}
+            value={field.path}
+            onChange={choose}
+          />
+        </label>
+      )}
       {values.length > 0 && (
         <p className="forward-values">
           {values.length}건 · {[...new Set(values.map(valueText))].slice(0, 4).join(' · ')}
@@ -848,18 +876,18 @@ function Forward({ fields, node, link, step, model, result, navigate, deliver, p
         <Select
           label="받을 작업"
           options={[
-            ...choices.map((s) => [s.node.id, s.no + ' ' + s.node.name]),
-            [node.id, '현재 작업에 API 추가'],
+            ...eligible.map((s) => [s.node.id, s.no + ' ' + s.node.name]),
+            ...(picked?.kind === 'human' ? [] : [[node.id, '현재 작업에 API 추가']]),
             ['new', '다음 작업 만들기'],
           ]}
           value={target}
           onChange={(v) => {
             pick(v)
-            setKind('')
+            setKind(picked?.kind || '')
           }}
         />
       </label>
-      {person && (
+      {person && !picked && (
         <label>
           사용 방법
           <Select
@@ -873,7 +901,11 @@ function Forward({ fields, node, link, step, model, result, navigate, deliver, p
           />
         </label>
       )}
-      {showPerson ? (
+      {showPerson && target === 'new' ? (
+        <Btn primary onClick={() => newHuman(field)}>
+          확인 작업 만들기
+        </Btn>
+      ) : showPerson ? (
         <ManualDelivery
           key={target + ':' + field.path}
           p={procedure}
@@ -906,6 +938,8 @@ function Forward({ fields, node, link, step, model, result, navigate, deliver, p
 }
 
 export function Lookup({
+  createBranch,
+  newHuman,
   changeApi,
   procedure,
   model: rawModel,
@@ -920,6 +954,7 @@ export function Lookup({
   draft,
   locked,
   apiTest,
+  rehearse,
   trialSeed,
   request,
   bridge,
@@ -957,6 +992,12 @@ export function Lookup({
     return Object.fromEntries(Object.entries(recent).filter(([name]) => link.inputs[name]?.input))
   })
   const [section, set] = useState('')
+  const [picked, pickField] = useState(null)
+  const [cursor, move] = useState(0)
+  const [wide, setWide] = useState(false)
+  const [failure, failed] = useState(null)
+  const [outdated, markOutdated] = useState(false)
+
   const [local, update] = useState(() =>
     !old && apiTest
       ? registrationTrial({ seed: trialSeed?.current, op, link, trial, lookup: model.lookup })
@@ -974,6 +1015,12 @@ export function Lookup({
     }
   }, [])
   function write(values) {
+    if (result || errors) markOutdated(true)
+    failed(null)
+    setConfirmation(null)
+    move(0)
+    pickField(null)
+    set('')
     setTrial(values)
     update(null)
     // Other panels share these rows through plan(). A trial edit is not a workflow edit.
@@ -1017,12 +1064,27 @@ export function Lookup({
   // Reveal only the response requested here, never a cached result on revisit.
   const reveal = useRef(null)
   useLayoutEffect(() => {
-    if (!result?.stamp || result.stamp !== reveal.current) return
+    if (request.pending || !result?.stamp || result.stamp !== reveal.current) return
     reveal.current = null
-    anchor.current?.scrollIntoView({ block: 'nearest' })
-  }, [result?.stamp])
+    // Keep the first linked receiver in sight when both fit. If the answer
+    // is taller than the panel, leave its status and first rows in view.
+    const reply = anchor.current
+    if (!reply) return
+    const next = reply.parentElement?.querySelector('.nextQuery85')
+    if (next && window.matchMedia('(max-width: 760px)').matches) {
+      reply.scrollIntoView({ block: 'start' })
+    } else {
+      next?.scrollIntoView({ block: 'nearest' })
+      reply.scrollIntoView({ block: 'nearest' })
+    }
+  }, [result?.stamp, request.pending])
   const resetMode = (v) => {
+    failed(null)
+    setConfirmation(null)
+    move(0)
     setDirect(v === 'manual')
+    markOutdated(false)
+    pickField(null)
     set('')
     request.setError('')
     probeSet(null)
@@ -1086,7 +1148,9 @@ export function Lookup({
     try {
       preview = trialPlan(op, probeLink, testValues, model.lookup, isolated ? 100 : 100 - used, existing)
     } catch (error) {
-      details = error.message || '조회에 사용할 입력값을 확인하세요.'
+      details =
+        error.message?.replace('시험값을', '값을').replace('시험 조회', '조회') ||
+        '조회에 사용할 입력값을 확인하세요.'
       if (error.waitingFor && existing) {
         const before = model.calls.get(keyOf(error.waitingFor))
         if (before?.op && before.l?.id && before.step?.node?.id) prerequisite = before
@@ -1094,8 +1158,19 @@ export function Lookup({
     }
   }
   const [confirmation, setConfirmation] = useState(null)
-  const multiple = !op.local && preview?.length > 1
-  const previewKey = multiple ? JSON.stringify([op.id, op.version, preview]) : null
+  const file = op.inputs.some((f) => f.in === 'file')
+  const inspectable = readMethod(op)
+  const multiple = !!preview?.length && (preview.length > 1 || file)
+  const observation = exchangeFor(result)
+  const errors =
+    failure?.signature === (isolated ? JSON.stringify([stamp, example]) : stamp) ? failure.data : null
+  const exchanges = observation || errors
+  const total = exchanges?.length || preview?.length || 0
+  const index = Math.min(cursor, Math.max(total - 1, 0))
+  const pending = requestView(op, preview?.[index]?.values || {})
+  const exchange = exchanges?.[index]
+
+  const previewKey = multiple ? JSON.stringify([op.id, op.version, preview, isolated]) : null
   const reviewing = multiple && confirmation === previewKey
   async function test() {
     if (details) throw Error(details)
@@ -1104,7 +1179,12 @@ export function Lookup({
       return
     }
     setConfirmation(null)
-    if (!mounted.current) return
+    set('')
+    pickField(null)
+    move(0)
+    failed(null)
+    if (!mounted.current || !apiTest || !inspectable || !preview?.length) return
+    markOutdated(false)
     if (isolated) probeSet(null)
     else {
       update(null)
@@ -1129,6 +1209,11 @@ export function Lookup({
         update(answer)
         if (existing) record(key, answer)
       }
+    } catch (error) {
+      if (!mounted.current) return
+      if (!error.data110) throw error
+      failed({ signature: isolated ? JSON.stringify([stamp, example]) : stamp, data: error.data110 })
+      requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'nearest' }))
     } finally {
       if (mounted.current) count('')
     }
@@ -1154,7 +1239,10 @@ export function Lookup({
     ?.map((item, i) => ({ i, field: fields.find((f) => !String(item.row[f.path] ?? '').trim()) }))
     .find((g) => g.field)
   return (
-    <div className="lookup lookup85 lookup87">
+    <div
+      data-expanded110={wide || undefined}
+      className={'lookup lookup85 lookup87 lookup110' + (result?.fromRegistration ? ' received106' : '')}
+    >
       <div className={'operation-bar' + (choices.length <= 1 && base && !draft ? ' single87' : '')}>
         <Braces size={18} className="blue" />
         {choices.length > 1 && base ? (
@@ -1182,7 +1270,7 @@ export function Lookup({
             API 변경
           </button>
         ) : (
-          <small>{op.service}</small>
+          <small title={op.service}>{op.service}</small>
         )}
         {existing && (
           <IconBtn
@@ -1195,30 +1283,23 @@ export function Lookup({
         )}
       </div>
       <div className="lookup-inputs" inert={!!request.pending}>
-        <div className="operationUrl101">
-          <div>
-            <b data-method={op.method}>{op.method}</b>
-            <code>{definition101(op)}</code>
-          </div>
-          {preview?.length > 0 && (
-            <details>
-              <summary>시험 요청 보기{preview.length > 1 ? ' · 첫 번째 요청' : ''}</summary>
-              <code>{request101(op, preview[0].values, true).url}</code>
-              {op.inputs.some((v) => v.in === 'body') && (
-                <pre>{JSON.stringify(request101(op, preview[0].values, true).body, null, 2)}</pre>
-              )}
-            </details>
-          )}
-        </div>
+        <ExchangeHeader
+          {...{ op, exchange, pending, total, index, move, wide }}
+          sent={!!exchange}
+          expand={() => setWide(!wide)}
+        />
         <div className="testBar86">
-          <h3 className="lookupTitle85">보낼 값</h3>
+          <h3 className="lookupTitle85">
+            <small className="tag110">INPUT</small>
+            {exchange?.http_status ? '보낸 값' : '보낼 값'}
+          </h3>
           {canProbe && (
             <Select
               label="시험값 출처"
               value={isolated ? 'manual' : 'linked'}
               options={[
                 ['linked', '연결값 사용'],
-                ['manual', '직접 입력해 시험'],
+                ['manual', '이번만 직접 입력'],
               ]}
               onChange={resetMode}
             />
@@ -1230,7 +1311,7 @@ export function Lookup({
             {op.inputs
               .filter((f) => link.inputs[f.name])
               .map((f) => (
-                <div key={f.name} className="probeField86">
+                <div key={f.name} data-input110={f.name} className="probeField86">
                   <b>{f.label || f.name}</b>
                   {f.in === 'file' ? (
                     <Field99
@@ -1250,6 +1331,8 @@ export function Lookup({
                       label={(f.label || f.name) + ' 단독 시험값'}
                       value={example[f.name]}
                       write={(v) => {
+                        failed(null)
+                        if (probe || errors) markOutdated(true)
                         exampleChange((a) => ({ ...a, [f.name]: v }))
                         probeSet(null)
                         request.setError('')
@@ -1278,7 +1361,7 @@ export function Lookup({
                 {...{ p, link, prior, patch, model, trial, write, repeats, forward }}
               />
             ))}
-            {!op.inputs.length && <small>입력 없이 한 번 조회합니다.</small>}
+
             {repeats ? (
               <RepeatChoice
                 plan={plan}
@@ -1305,9 +1388,18 @@ export function Lookup({
             ) : null}
           </>
         )}
-        {prerequisite && apiTest ? (
+        <RequestJson {...{ op, pending, exchange, index }} ready={!!preview?.length} />
+        {!inspectable ? (
+          <p className="unavailable110">
+            데이터를 변경할 수 있어 편집 중에는 전송하지 않습니다. 게시한 절차에서 수행하세요.
+          </p>
+        ) : !apiTest ? (
+          <p className="unavailable110" role="status">
+            관리자 권한이 있어야 편집 중에 API를 호출할 수 있습니다. 설정은 확인할 수 있습니다.
+          </p>
+        ) : prerequisite ? (
           <div className="sourceHelp85">
-            <p>연결된 값으로 시험하려면 아래 API부터 조회하세요.</p>
+            <p>연결된 값을 쓰려면 아래 API부터 조회하세요.</p>
             <button
               type="button"
               disabled={request.pending}
@@ -1318,14 +1410,21 @@ export function Lookup({
               <span>{prerequisite.l.label || prerequisite.op.name}</span>
               <ChevronRight size={15} aria-hidden="true" />
             </button>
-            <small>값을 알고 있다면 위에서 ‘직접 입력해 시험’을 고르세요.</small>
+            <small>값을 알고 있다면 위에서 ‘이번만 직접 입력’을 고르세요.</small>
           </div>
         ) : (
           <div className={'run-line' + (reviewing ? ' confirmLookup86' : '')}>
             {reviewing ? (
               <>
                 <span role="status">
-                  {op.name}에 실제 요청을 {preview.length}회 보냅니다.
+                  {file
+                    ? op.fileMode99
+                      ? '내장 도구에서 선택한 파일을 확인합니다.'
+                      : op.name + '에 선택한 원본 파일을 ' + preview.length + '회 전송합니다.'
+                    : op.name +
+                      ' · ' +
+                      preview.length +
+                      (op.local ? '회 내장 조회합니다.' : '회 실제 호출합니다.')}
                 </span>
                 <Btn onClick={() => setConfirmation(null)}>취소</Btn>
               </>
@@ -1333,25 +1432,31 @@ export function Lookup({
               <span>
                 {progress ||
                   details ||
-                  (!apiTest
-                    ? '초안을 저장하고 시험 실행하세요.'
-                    : preview?.length === 0
-                      ? '전달할 결과가 없어 조회를 건너뜁니다.'
-                      : (op.local ? '내장 조회' : '시험 조회') +
-                        ' ' +
-                        preview?.length +
-                        '회' +
-                        (preview?.length > 1 ? ' · 결과 취합' : ''))}
+                  (preview?.length === 0
+                    ? '전달할 결과가 없어 조회를 건너뜁니다.'
+                    : preview?.length > 1
+                      ? '요청 ' + preview.length + '건 · 결과 취합'
+                      : op.local || op.fileMode99
+                        ? '내장 조회 · 외부 전송 없음'
+                        : file
+                          ? '원본 파일 전송 전 확인'
+                          : '등록된 주소로 실제 전송')}
               </span>
             )}
             {apiTest && (
               <Btn
                 primary={!result || !draft}
                 icon={Play}
-                disabled={!!details || request.pending}
+                disabled={!!details || !preview?.length || request.pending}
                 onClick={() => request.run(test)}
               >
-                {reviewing ? '조회 ' + preview.length + '회' : '시험 조회'}
+                {request.pending
+                  ? '조회 중…'
+                  : reviewing
+                    ? 'API 호출 ' + preview.length + '회'
+                    : multiple
+                      ? '요청 확인'
+                      : 'API 호출'}
               </Btn>
             )}
           </div>
@@ -1360,13 +1465,16 @@ export function Lookup({
       <div className="lookup-output">
         <div className="horizontal return-head">
           <h3>
-            {result
-              ? isolated
-                ? '단독 시험 결과'
-                : result.fromRegistration
-                  ? '등록할 때 받은 조회 결과'
-                  : '조회 결과'
-              : '가져올 결과'}
+            <small className="tag110">OUTPUT</small>
+            {errors
+              ? '호출 결과'
+              : result
+                ? isolated
+                  ? '단독 조회 결과'
+                  : result.fromRegistration
+                    ? '등록 시 받은 값'
+                    : '받은 값'
+                : '받을 값'}
           </h3>
           {result && !rescreen && result.requests?.length <= 1 && (
             <span className="return-num">
@@ -1430,35 +1538,59 @@ export function Lookup({
           </div>
         )}
         <div className="live-result" ref={anchor}>
-          {result?.requests?.some((r) => r.transfer99) ? (
-            <Transfer99 calls={[result]} />
-          ) : result?.requests?.length > 1 ? (
-            <RequestRows call={result} />
-          ) : result?.status === 'skipped' ? (
-            <p className="skip87">앞 결과가 0건이라 이 API는 호출하지 않았습니다.</p>
-          ) : result ? (
-            <>
-              <div className="sentHint87">
-                보낸 값 · {describeInputs(op.inputs, result.requests[0]?.values)}
+          <ExchangeReply
+            key={(result?.stamp || 'no-result') + ':' + index}
+            {...{ op, result, exchanges, index, move, fields, procedure, node, link, wide }}
+            expand={() => setWide(!wide)}
+            disabledReason={
+              isolated
+                ? '직접 입력한 단독 조회입니다. 연결값으로 조회해 주세요.'
+                : !existing
+                  ? '작업에 연결한 뒤 사용할 수 있습니다.'
+                  : node.local_result
+                    ? '이 작업에서만 확인하도록 설정했습니다.'
+                    : !result?.count
+                      ? '선별된 결과가 없습니다.'
+                      : ''
+            }
+            forward={(field, kind) => {
+              pickField({ field, kind })
+              set('forward')
+            }}
+            create={createBranch}
+          >
+            {result?.requests?.some((r) => r.transfer99) ? (
+              <Transfer99 calls={[result]} />
+            ) : result?.requests?.length > 1 ? (
+              <RequestRows call={result} />
+            ) : result?.status === 'skipped' ? (
+              <p className="skip87">앞 결과가 0건이라 이 API는 호출하지 않았습니다.</p>
+            ) : result ? (
+              <>
+                {!exchange && (
+                  <div className="sentHint87">
+                    보낸 값 · {describeInputs(op.inputs, result.requests[0]?.values)}
+                  </div>
+                )}
+                <Results
+                  key={result.stamp}
+                  {...{ op, result, fields }}
+                  empty="조회 결과가 없습니다. 조건을 확인하세요."
+                />
+              </>
+            ) : (
+              <div className="pending-fields">
+                <div>
+                  {fields.length ? fields.map((f) => <span key={f.path}>{f.label}</span>) : '항목 선택'}
+                </div>
+                <p>
+                  {outdated
+                    ? '입력이 바뀌었습니다. 다시 호출해 새 결과를 확인하세요.'
+                    : '호출하면 여기에 응답이 표시됩니다.'}
+                </p>
               </div>
-              <Results
-                key={result.stamp}
-                {...{ op, result, fields }}
-                empty="조회 결과가 없습니다. 조건을 확인하세요."
-              />
-            </>
-          ) : (
-            <div className="pending-fields">
-              <div>
-                {fields.length ? fields.map((f) => <span key={f.path}>{f.label}</span>) : '항목 선택'}
-              </div>
-              <p>
-                {base
-                  ? '설정을 확인한 뒤 시험 조회하세요.'
-                  : '시험 조회하면 각 입력에 맞는 결과가 표시됩니다.'}
-              </p>
-            </div>
-          )}
+            )}
+          </ExchangeReply>
         </div>
         {responseGap && !isolated && section !== 'filters' && (
           <p className="emptyWarn87">
@@ -1488,13 +1620,16 @@ export function Lookup({
         )}
         <div className="output-links">
           <span className="fill" />
-          {existing && !isolated && !node.local_result && fields.length > 0 && (
+          {!errors && existing && !isolated && !node.local_result && fields.length > 0 && (
             <button
               className="blue"
               aria-expanded={section === 'forward'}
-              onClick={() => toggle('forward')}
+              onClick={() => {
+                pickField(null)
+                toggle('forward')
+              }}
             >
-              다음 작업에 전달 <Link2 size={14} />
+              {section === 'forward' ? '전달 설정 닫기' : '다음 작업에 전달'} <Link2 size={14} />
             </button>
           )}
         </div>
@@ -1520,9 +1655,29 @@ export function Lookup({
                 <ChevronRight size={14} />
               </button>
             ))}
-        {section === 'forward' && existing && !isolated && !node.local_result && fields.length > 0 && (
-          <Forward {...{ fields, node, link, step, model, result, navigate, deliver, procedure }} />
-        )}
+        {!errors &&
+          section === 'forward' &&
+          existing &&
+          !isolated &&
+          !node.local_result &&
+          fields.length > 0 && (
+            <Forward
+              key={picked?.kind + ':' + picked?.field.path}
+              {...{
+                picked,
+                newHuman,
+                fields,
+                node,
+                link,
+                step,
+                model,
+                result,
+                navigate,
+                deliver,
+                procedure,
+              }}
+            />
+          )}
       </div>
       {draft ? (
         <div className={'commit-bar' + (canChoose104 ? ' commit105' : '')}>
@@ -1542,14 +1697,27 @@ export function Lookup({
         </div>
       ) : (
         !isolated && (
-          <Btn
-            className="flat tinted"
-            icon={Plus}
-            disabled={choices.length >= 16}
-            onClick={() => openPicker(node.id)}
-          >
-            API 추가
-          </Btn>
+          <div className="horizontal">
+            {rehearse && (
+              <Btn
+                className="flat"
+                onClick={rehearse}
+                disabled={request.pending}
+                title="외부 호출 없이 이 API의 결과를 가정합니다."
+              >
+                이 API만 연습
+              </Btn>
+            )}
+            <span className="fill" />
+            <Btn
+              className="flat tinted"
+              icon={Plus}
+              disabled={choices.length >= 16}
+              onClick={() => openPicker(node.id)}
+            >
+              API 추가
+            </Btn>
+          </div>
         )
       )}
     </div>

@@ -79,7 +79,7 @@ export function freshLink(op, prior, forward) {
   for (const p of op.inputs) {
     if (p.in === 'file') {
       // Only the built-in workbook service can consume another call's file.
-      // An external destination requires an explicit, run-bound upload.
+      // An external destination always needs a fresh, explicitly selected file.
       if (!op.fileMode99) {
         link.inputs[p.name] = { input: newId('v') }
         continue
@@ -164,10 +164,10 @@ export function trialPlan(op, link, trial, lookup, remaining = 100, existing = f
     const v = link.inputs[p.name]
     if (!v && p.required) throw Error((p.label || p.name) + ' 값을 설정하세요.')
     if (!v) continue
-    if (v.table || (p.in === 'file' && !op.fileMode99))
+    if (v.table || (p.in === 'file' && !op.fileMode99 && !v.input))
       throw Error('작업 설정을 적용한 후 시험 실행에서 파일을 선택하세요.')
     if (v.input) {
-      if (p.in === 'file' && !trial[p.name]?.length) throw Error('시험용 파일을 첨부하세요.')
+      if (p.in === 'file' && !trial[p.name]?.length) throw Error('파일을 첨부하세요.')
       if (!sendsNull(p, trial[p.name]) && (trial[p.name] == null || trial[p.name] === '')) {
         if (!p.required) continue
         throw Error(p.label + ' 시험값을 입력하세요.')
