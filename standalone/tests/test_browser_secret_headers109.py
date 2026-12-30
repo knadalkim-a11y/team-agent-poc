@@ -5,6 +5,7 @@ from playwright.sync_api import expect
 
 from .test_browser import ADMIN, CHROME, button, inspect, login, screenshot, space
 from .test_browser import app as app
+from .test_browser_http109 import expect_response109, sent_http109
 from .test_secret_headers109 import PORTAL
 from .test_secret_headers109 import dual_gateway as dual_gateway
 
@@ -54,12 +55,12 @@ def test_multi_header_enrollment_on_existing_service(app, dual_gateway):
     button(page, "교체", ".simpleToken")
     expect(page.locator(".identity109")).to_contain_text(PORTAL)
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits == [(True, False), (True, True)]
-    button(page, "보낸 요청")
-    wire = page.locator(".requestWire109")
+    wire = sent_http109(page)
     expect(wire).to_contain_text("Authorization: Bearer •")
     expect(wire).to_contain_text(PORTAL + ": •")
+    assert gw.service not in page.content() and gw.personal not in page.content()
     (route,) = inspect(page, "connections")["routes"]
     assert route["personal_headers"] == [PORTAL] and route["personal_ready"]
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -77,7 +78,7 @@ def test_multi_header_enrollment_on_existing_service(app, dual_gateway):
     button(page, "인증 저장", ".simpleToken")
     expect(page.locator(".identity109")).to_contain_text("토큰 연결됨")
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits[-1] == (True, True)
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("두 헤더 조회")
@@ -150,7 +151,7 @@ def test_secure_header_handoff_from_ordinary_settings(app, dual_gateway):
     extra_value.fill(gw.personal)
     button(page, "교체", ".simpleToken")
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits == [(False, True), (True, True)]
 
 
@@ -204,7 +205,7 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     screenshot(page, "private-connected109")
     page.set_viewport_size({"width": 1280, "height": 900})
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits == [(True, True)]
     button(page, change)
     expect(value).to_have_value("")
@@ -213,7 +214,7 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     button(page, "변경", "dialog.authDialog109")
     expect(modal).to_have_count(0)
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits == [(True, True)] * 2
     button(page, "서비스 토큰 변경")
     expect(modal).to_contain_text("다시 등록")
@@ -226,7 +227,7 @@ def test_service_then_private_token_dialogs_preserve_identity(app, dual_gateway)
     button(page, "연결", "dialog.authDialog109")
     expect(modal).to_have_count(0)
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     assert gw.hits == [(True, True)] * 3
     (route,) = inspect(page, "connections")["routes"]
     assert route["scheme"] == "bearer" and route["personal_registered"] == [PORTAL]

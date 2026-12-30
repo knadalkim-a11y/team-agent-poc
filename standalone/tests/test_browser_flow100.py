@@ -12,6 +12,7 @@ from ees.starters import _inspection, _procedures
 from .legacy_workbooks import upgrade_legacy_browser
 from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
+from .test_browser_http109 import expect_response109, sent_http109
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 
@@ -189,7 +190,7 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
         screenshot(page, "inline-file-json")
     assert not receiver.hits
     button(page, "파일 시험 전송")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK", timeout=30000)
+    expect_response109(page, timeout=30000)
     assert len(receiver.hits) == 1
     _, auth, _, _, kind, body = receiver.hits[0]
     assert auth
@@ -201,10 +202,12 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
         assert sent[field_name].get_payload(decode=True) == opaque
         assert sent["info"].get_content_type() == "application/json"
         assert json.loads(sent["info"].get_payload(decode=True)) == metadata
-        button(page, "보낸 요청")
-        expect(page.locator(".requestWire109")).to_contain_text("QA")
-        expect(page.locator(".requestWire109")).not_to_contain_text(receiver.token)
-        button(page, "표로 보기")
+        wire = sent_http109(page)
+        expect(wire).to_contain_text("QA")
+        expect(wire).not_to_contain_text(receiver.token)
+        button(page, "응답", ".inspector109")
+        button(page, "표로 보기", ".inspector109")
+        expect(page.locator(".inspector109 .table108")).to_contain_text("ACCEPTED")
     screenshot(page, "inline-file-result")
     name = "문서 접수 확인"
     button(page, "도구로 저장")

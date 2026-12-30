@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 from .test_browser import CHROME, button, inspect, screenshot
 from .test_browser import app as app
 from .test_browser_flow100 import start_direct_post
+from .test_browser_http109 import expect_response109, sent_http109
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 from .test_secret_headers109 import PORTAL
@@ -69,7 +70,7 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     screenshot(page, "headers-small109")
     page.set_viewport_size({"width": 1366, "height": 870})
     button(page, "파일 시험 전송")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     (hit,) = receiver.hits
     assert hit[1] and hit[3] == "local-trial"
     sent = parts(hit[-2], hit[-1])
@@ -78,10 +79,13 @@ def test_custom_header_handoff_and_multipart_save(app, receiver):
     assert sent["evidence"].get_payload(decode=True) == b"beta"
     assert sent["category"].get_payload(decode=True).decode() == "검토"
     assert json.loads(sent["meta"].get_payload(decode=True)) == {"max": 5}
-    button(page, "보낸 요청")
-    expect(page.locator(".requestWire109")).to_contain_text(PORTAL + ": •")
-    expect(page.locator(".requestWire109")).to_contain_text("X-Source: local-trial")
-    button(page, "표로 보기")
+    wire = sent_http109(page)
+    expect(wire).to_contain_text(PORTAL + ": •")
+    expect(wire).to_contain_text("X-Source: local-trial")
+    assert receiver.token not in page.content() and receiver.proof not in page.content()
+    button(page, "응답", ".inspector109")
+    button(page, "표로 보기", ".inspector109")
+    expect(page.locator(".inspector109 .table108")).to_contain_text("ACCEPTED")
     button(page, "도구로 저장")
     field("도구 이름").fill("조사 자료 조회")
     button(page, "저장", ".save108")
@@ -106,7 +110,7 @@ def test_switch_between_form_raw_and_binary_without_stale_attachments(app, recei
         return page.get_by_label(name, exact=True)
 
     def reopen():
-        expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+        expect_response109(page)
         button(page, "요청 설정")
 
     def switch(kind):
@@ -168,7 +172,7 @@ def test_files_and_json_string_with_bound_array_and_prior_value(app, receiver):
     field("폼 값 1").fill("60")
     assert not receiver.hits
     button(page, "파일 시험 전송")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK")
+    expect_response109(page)
     (hit,) = receiver.hits
     sent = parts(*hit[-2:])
     assert sent["file"].get_payload(decode=True) == b"synthetic"

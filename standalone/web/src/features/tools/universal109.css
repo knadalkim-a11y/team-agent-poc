@@ -5,7 +5,6 @@
     .identity109,
     .line109,
     .pick109,
-    .lineTools109,
     .right109,
     .replace109,
     .partial109,
@@ -23,7 +22,7 @@
 .wb76 .direct109 :is(.line109, .partial109) {
   justify-content: space-between;
 }
-.wb76 .direct109 :is(.titleLine108, .under108, .reportHead108) {
+.wb76 .direct109 :is(.titleLine108, .under108) {
   flex-wrap: wrap;
 }
 .wb76 .direct109 .titleLine108 {
@@ -128,9 +127,6 @@
 }
 .wb76 .direct109 button:disabled:not(.btn) {
   opacity: 0.5;
-}
-.wb76 .direct109 .lineTools109 {
-  gap: 2px;
 }
 .wb76 .direct109 .right109 {
   gap: 12px;
@@ -440,7 +436,6 @@
   min-height: 36px;
 }
 .wb76 .direct109 .footNote109,
-.wb76 .direct109 .requestWire109 .hint109,
 .wb76 .direct109 .partial109 {
   padding: 12px 20px;
   border-top: 1px solid var(--soft);
@@ -460,21 +455,8 @@
 .wb76 .direct109 .reveal109 {
   margin: 6px 12px;
 }
-.wb76 .direct109 .requestWire109 pre {
-  margin-bottom: 0;
-}
 .wb76 .direct109 .table108 table:has(th:nth-child(7)) {
   min-width: max-content;
-}
-.wb76 .direct109 .reportHead108 .lineTools109 button {
-  font-size: 0.9rem;
-}
-.wb76 .direct109 .reportHead108 .lineTools109 button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--hover);
-}
-.wb76 .direct109 .reportHead108 .lineTools109 button.json108 {
-  margin-right: 0;
 }
 @media (max-width: 850px) {
   .wb76 .direct109 .enrollFields109 {
@@ -589,12 +571,6 @@
   }
   .wb76 .direct109 .body109 .line109 {
     gap: 2px;
-  }
-  .wb76 .direct109 .reportHead108 .lineTools109 {
-    gap: 0;
-  }
-  .wb76 .direct109 .reportHead108 .lineTools109 button {
-    padding-inline: 6px;
   }
   .wb76 .direct109 .footNote109,
   .wb76 .direct109 .partial109 {

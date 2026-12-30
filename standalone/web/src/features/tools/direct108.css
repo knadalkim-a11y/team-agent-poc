@@ -512,45 +512,12 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   font-size: 0.94rem;
   margin: 8px 0 10px;
 }
-.wb76 .direct108 .report108 {
-  display: block;
-  min-width: 0;
-  margin-top: 20px;
-  animation: appear108 0.26s ease both;
-}
-.wb76 .direct108 .response108 {
-  overflow: hidden;
-}
-.wb76 .direct108 .reportHead108,
-.wb76 .direct108 .count108,
 .wb76 .direct108 .savedTitle108,
 .wb76 .direct108 .actions108 {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-.wb76 .direct108 .reportHead108 {
-  justify-content: space-between;
-  padding: 12px 22px;
-  min-height: 66px;
-}
-.wb76 .direct108 .reportHead108 .json108 {
-  margin-right: -10px;
-}
-.wb76 .direct108 .sum108 {
-  color: var(--muted108);
-  font-weight: 520;
-  font-size: 0.94rem;
-}
-.wb76 .direct108 .ok108 {
-  color: var(--ok);
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 0.867rem;
-  font-weight: 560;
-  margin-left: 3px;
 }
 .wb76 .direct108 .table108 {
   overflow: auto;
@@ -637,20 +604,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
 }
 .wb76 .direct108 .state108.off108 {
   color: var(--fail);
-}
-.wb76 .direct108 .code108 {
-  margin: 0;
-  max-height: clamp(220px, 41vh, 420px);
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: var(--shade);
-  padding: 18px 22px;
-  color: var(--text108);
-  font-family: var(--mono108);
-  font-size: 0.9rem;
-  border-top: 1px solid var(--soft);
-  line-height: 1.65;
 }
 .wb76 .direct108 .none108 {
   padding: 34px 14px;
@@ -754,15 +707,8 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   .wb76 .direct108.got108 .wrap108 {
     margin-top: 20px;
   }
-  .wb76 .direct108 .report108 {
-    margin-top: 14px;
-  }
   .wb76 .direct108 .table108 {
     max-height: clamp(206px, 37vh, 320px);
-  }
-  .wb76 .direct108 .reportHead108 {
-    padding-block: 6px;
-    min-height: 54px;
   }
   .wb76 .direct108 .titleLine108 {
     margin-bottom: 10px;
@@ -854,31 +800,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
     font-size: 0.858rem;
     gap: 5px;
   }
-  .wb76 .direct108 .report108 {
-    margin-top: 14px;
-  }
-  .wb76 .direct108 .reportHead108 {
-    padding: 7px 14px;
-    min-height: 58px;
-    gap: 7px;
-  }
-  .wb76 .direct108 .reportHead108 .json108 {
-    font-size: 0.835rem;
-    gap: 4px;
-  }
-  .wb76 .direct108 .count108 {
-    gap: 8px;
-  }
-  .wb76 .direct108 .ok108 {
-    margin: 0;
-    font-size: 0.8rem;
-  }
-  .wb76 .direct108 .sum108 {
-    font-size: 0.875rem;
-  }
-  .wb76 .direct108 .reportHead108 h2 {
-    font-size: 1rem;
-  }
   .wb76 .direct108 .table108 {
     max-height: min(44vh, 360px);
   }
@@ -927,9 +848,6 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
   .wb76 .direct108 .finish108 {
     gap: 8px;
   }
-  .wb76 .direct108 .finish108 span:empty {
-    display: none;
-  }
   .wb76 .direct108 .finish108 .primary108 {
     width: 100%;
     min-height: 48px;
@@ -972,17 +890,8 @@ html[data-theme='dark'] .wb76 .app76 .direct108 {
 }
 @media (max-width: 360px) {
   .wb76 .direct108 .settings108 > svg:first-child,
-  .wb76 .direct108 .ok108 svg {
-    display: none;
-  }
   .wb76 .direct108 .titleLine108 .title106 {
     font-size: 1.15rem;
-  }
-  .wb76 .direct108 .count108 {
-    gap: 5px;
-  }
-  .wb76 .direct108 .reportHead108 {
-    padding-inline: 10px;
   }
   .wb76 .direct108 .request108 {
     padding-inline: 10px;

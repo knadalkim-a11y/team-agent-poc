@@ -169,10 +169,51 @@
     padding: 0 20px;
     border-bottom: var(--panel109);
   }
-  & .inspectorTabs109 span {
+  & .responseStatus109 {
+    display: flex;
+    align-items: center;
     margin-left: auto;
+    gap: 12px;
     color: var(--ok);
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
     font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  & .responseStatus109 .sum108 {
+    color: var(--muted108);
+  }
+  & .collection109 {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 18px;
+    margin: 0;
+    font-size: 0.84rem;
+    border-bottom: var(--panel109);
+  }
+  & .collection109 .select109 select:not([type='checkbox']) {
+    width: 100%;
+    font-size: inherit;
+    text-overflow: ellipsis;
+  }
+  & .toolSave109 .finish108 {
+    justify-content: flex-end;
+  }
+  & .inspector109 .viewContent109:has(.table108) {
+    background: var(--paper);
+    min-height: 0;
+  }
+  & .inspector109 .table108 {
+    max-height: none;
+    overflow: visible;
+    border-top: 0;
+  }
+  & .inspector109 .table108 table {
+    font-size: 0.845rem;
+  }
+  & .inspector109 .viewContent109 .footNote109 {
+    padding: 10px 16px;
   }
   & :is(.inspector109, .viewDialog109) button:not(.primary) {
     display: inline-flex;
@@ -516,6 +557,21 @@
       grid-column: 2;
       grid-row: 1;
     }
+    & .inspectorTabs109 {
+      padding: 0 12px;
+      gap: 14px;
+    }
+    & .inspector109 .inspectorTabs109 button {
+      min-height: 46px;
+      font-size: 0.86rem;
+    }
+    & .responseStatus109 {
+      font-size: 0.75rem;
+      gap: 7px;
+    }
+    & .collection109 {
+      padding: 8px 12px;
+    }
     & .inspector109 .viewSwitch109 {
       gap: 1px;
       padding: 8px;
@@ -532,15 +588,18 @@
     }
   }
 }
-.wb76 .direct109 .runPreview109 {
-  display: flex;
-  justify-content: flex-end;
-  margin: 14px 0;
+@media (min-width: 761px) {
+  .wb76 .app76 .direct109 .inspector109 .table108 :is(th, td) {
+    min-width: 76px;
+    padding: 8px 12px;
+    height: 39px;
+    word-break: keep-all;
+  }
 }
-.wb76 .direct109 .runPreview109 .neutral108 {
-  font-size: 0.87rem;
-  color: var(--accent);
-  background: var(--paper);
+.wb76 .direct109 .runPreview109 .light108 {
+  font-size: 0.83rem;
+  min-height: 38px;
+  padding: 0 8px;
 }
 .wb76 .direct109 .runPreview109 .codeview {
   white-space: pre-wrap;

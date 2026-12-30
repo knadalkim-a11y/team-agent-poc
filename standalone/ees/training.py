@@ -468,6 +468,12 @@ def local_operation(operation):
     return practice(operation) or workbooks.registered(operation) or bool(provider_for(operation))
 
 
+def packaged_operation(operation):
+    """Only installer-owned IDs are fixed. User-created local tools have their own IDs."""
+    key = operation["id"]
+    return key in OPERATIONS or key in (workbooks.PREFIX + "analyze", workbooks.PREFIX + "report")
+
+
 def data_sources(definition):
     """Classify the actual connections, never a user-supplied workflow flag."""
     sources = set()
@@ -495,7 +501,7 @@ def catalog_properties(operation):
         return {
             "local": True,
             "test_values": {},
-            "customFile99": operation["id"] not in (workbooks.PREFIX + "analyze", workbooks.PREFIX + "report"),
+            "customFile99": not packaged_operation(operation),
         }
     provider = provider_for(operation)
     if provider is None:

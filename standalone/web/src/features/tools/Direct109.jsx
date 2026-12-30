@@ -40,7 +40,6 @@ import { withFile109, attachFiles109, removeFiles109 } from './requestBody109.js
 import { authNames109 } from './headers109.js'
 import { headerId109 } from './safe109.js'
 import { More109, QuickInputs109, Timeout109 } from './Fields109.jsx'
-import { Report109 } from './Report109.jsx'
 import { saveOperation } from './registration.js'
 import ApiPlacement from './Placement.jsx'
 import Http101, { GroupScope } from './Http101.jsx'
@@ -320,7 +319,7 @@ export default function Direct109(props) {
   const [file, attach] = useState()
   const [source, openImport] = useState(null)
   const [previous, remember] = useState(null)
-  const [reply, setReply] = useState(false)
+  const [pane, setPane] = useState('request')
   const picker = useRef(null)
   const [mode, legacyMode] = useState('')
   const [details, expand] = useState(false)
@@ -387,13 +386,14 @@ export default function Direct109(props) {
     setIssue(message ? { message, field } : null)
     request.setError('')
     if (message && field !== 'name') {
+      setPane('request')
       show(null)
       editName(false)
     }
   }
   function update(change) {
     if (busy || done) return
-    setReply(false)
+    setPane('request')
     if (change.method && change.method !== 'POST' && fileMode && !change.bodyType)
       change = { ...removeFiles109(draft), ...change }
     if (
@@ -543,13 +543,14 @@ export default function Direct109(props) {
       return
     }
     request.run(async () => {
+      setPane('request')
       show(null)
       editName(false)
       report('')
       try {
         const got = await execute109(draft, editing, route, legacy, bridge, catalog, file)
         show(got)
-        setReply(!got.preview)
+        setPane(got.preview ? 'request' : 'json')
         if (file && route && !route.file_read) store.reload()
         expand(false)
         if (copy && !copyTitle) renameCopy(current.name.slice(0, 74) + ' · 파일')
@@ -690,16 +691,21 @@ export default function Direct109(props) {
               {heading}
             </h1>
             {!current && !done && (
+              <button
+                type="button"
+                disabled={busy || !!tokenMode}
+                className="neutral108 openSpec109"
+                onClick={() => openImport('')}
+              >
+                <Icon as={FileInput} />
+                OpenAPI 붙여넣기
+              </button>
+            )}
+            {!tokenMode && !done && !naming && (
+              <RunPreview109 {...{ draft, route, legacy, info, busy, report }} />
+            )}
+            {!current && !done && (
               <>
-                <button
-                  type="button"
-                  disabled={busy || !!tokenMode}
-                  className="neutral108 openSpec109"
-                  onClick={() => openImport('')}
-                >
-                  <Icon as={FileInput} />
-                  OpenAPI 붙여넣기
-                </button>
                 {previous && (
                   <button
                     type="button"
@@ -1046,13 +1052,14 @@ export default function Direct109(props) {
                     </div>
                   )}
                 </fieldset>
-                <Inspector109 {...{ draft, info, file, route, result, reply, setReply }} />
+                <Inspector109
+                  {...{ draft, info, file, route, result, pane, setPane }}
+                  locked={naming || busy}
+                  onChange={show}
+                />
               </div>
             )}
           </form>
-          {!tokenMode && !done && !result && (
-            <RunPreview109 {...{ draft, route, legacy, info, busy, report }} />
-          )}
           <div role="status" className="sr108">
             {busy
               ? '확인 중'
@@ -1063,34 +1070,9 @@ export default function Direct109(props) {
                   : ''}
           </div>
           {result && (
-            <section className="report108" aria-label="호출 결과">
-              <div className="box108 response108">
-                <Report109
-                  result={result}
-                  locked={!!done || naming}
-                  report={report}
-                  onChange={(next) => {
-                    show(next)
-                    report('')
-                  }}
-                />
-                {result.preview && (
-                  <p className="hint109">
-                    외부에 전송하지 않았습니다. 변경 요청은 업무 절차에서 승인을 거쳐 실행하세요.
-                  </p>
-                )}
-              </div>
+            <div className="toolSave109">
               {canSave && !done && !naming && (
                 <div className="finish108">
-                  <span className="muted108">
-                    {result.file
-                      ? '업무를 수행할 때 파일을 새로 선택합니다.'
-                      : result.op.inputs.length
-                        ? '실행할 때 지정할 값 ' + result.op.inputs.length + '개'
-                        : info?.entries?.length
-                          ? '주소의 조회 조건을 그대로 사용해요.'
-                          : ''}
-                  </span>
                   <button
                     type="button"
                     className="primary108"
@@ -1171,7 +1153,7 @@ export default function Direct109(props) {
                   />
                 </div>
               )}
-            </section>
+            </div>
           )}
         </div>
       </section>

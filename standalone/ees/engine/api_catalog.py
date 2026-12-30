@@ -713,11 +713,26 @@ class ApiCatalog:
             for row in db.execute("SELECT data FROM work_api_operations ORDER BY service_id,id")
         ]
 
-    def _get(self, db, key, *, pinned=False):
+    def _get(self, db, key, *, pinned=False, evidence=False):
         key = string(key, 160, required=True)
         row = db.execute("SELECT data FROM work_api_operations WHERE id=?", (key,)).fetchone()
-        if not row and pinned and self.service.has_archived_apis:
-            row = db.execute("SELECT data FROM work_guide_archive_api_operations WHERE id=?", (key,)).fetchone()
+        if not row and pinned:
+            deleted = db.execute(
+                "SELECT data FROM work_operation_events WHERE target=? AND kind='api_delete' ORDER BY id DESC LIMIT 1",
+                (key,),
+            ).fetchone()
+            if deleted:
+                # Only evidence may consult a deleted contract. Check access against
+                # the final ACL, never the potentially broader one on the run's pin.
+                if evidence:
+                    row = db.execute(
+                        "SELECT data FROM work_api_versions WHERE api_id=? AND version=?",
+                        (key, json.loads(deleted[0])["version"]),
+                    ).fetchone()
+            elif self.service.has_archived_apis:
+                row = db.execute(
+                    "SELECT data FROM work_guide_archive_api_operations WHERE id=?", (key,)
+                ).fetchone()
         if not row:
             invalid("API를 찾을 수 없습니다.", "api_not_found")
         return json.loads(row[0])
@@ -727,7 +742,7 @@ class ApiCatalog:
         return not op["group_ids"] or bool(set(op["group_ids"]).intersection(groups))
 
     def resolve(self, db, api_id, version=None, *, groups, for_new=False, evidence=False):
-        current = self._get(db, api_id, pinned=version is not None and not for_new)
+        current = self._get(db, api_id, pinned=version is not None and not for_new, evidence=evidence)
         if not self._allowed(current, groups):
             invalid("이 API를 사용할 권한이 없습니다.", "api_forbidden")
         if not evidence and (current["state"] == "withdrawn" or for_new and current["state"] != "active"):
@@ -748,7 +763,12 @@ class ApiCatalog:
         admin = caps["is_admin"]
         with self.service._db() as db:
             apis = [
-                dict(op, can_use=self._allowed(op, groups), **training.catalog_properties(op))
+                dict(
+                    op,
+                    can_use=self._allowed(op, groups),
+                    can_delete=admin and not training.packaged_operation(op),
+                    **training.catalog_properties(op),
+                )
                 for op in self._all(db)
                 if admin or self._allowed(op, groups)
             ]
@@ -841,6 +861,54 @@ class ApiCatalog:
         return {"ok": True, "service": self._service(db, key)}
 
     @staticmethod
+    def _in_use(db, api_id):
+        # api_uses is scoped to the caller. Deletion must also protect hidden
+        # workflows, older scheduled versions and unfinished runs. A draft try
+        # is stored as cancelled for compatibility but can still execute.
+        definitions = db.execute("""
+            SELECT draft FROM work_definitions
+            UNION ALL
+            SELECT v.definition FROM work_definitions d JOIN work_versions v
+              ON v.workflow_id=d.id AND v.version=d.published_version
+            UNION ALL
+            SELECT v.definition FROM work_schedules s JOIN work_versions v
+              ON v.workflow_id=s.workflow_id AND v.version=json_extract(s.data,'$.version')
+              WHERE s.enabled=1
+            UNION ALL
+            SELECT v.definition FROM work_schedule_slots slot JOIN work_versions v
+              ON v.workflow_id=slot.workflow_id AND v.version=json_extract(slot.data,'$.schedule.version')
+              WHERE slot.status IN ('queued','running','waiting')
+            UNION ALL
+            SELECT json_extract(snapshot,'$.definition') FROM work_runs
+              WHERE mode='try' OR status NOT IN ('completed','cancelled')
+        """)
+        return any(
+            (node.get("api_binding") or {}).get("operation_id") == api_id
+            or any(link["operation_id"] == api_id for link in node.get("api_connections", []))
+            for (definition,) in definitions
+            for node in json.loads(definition)["nodes"].values()
+        )
+
+    def _delete(self, db, actor, body):
+        op = self._get(db, body.get("api_id"))
+        runtime = self.service.operations
+        runtime._revision(body, op["revision"])
+        if type(body.get("version")) is not int or body["version"] != op["version"]:
+            invalid("API 버전이 변경되었습니다. 최신 내용을 다시 확인해 주세요.", "api_version_changed")
+        if training.packaged_operation(op):
+            invalid("기본 제공 도구는 삭제할 수 없습니다.", "api_provider_managed")
+        if self._in_use(db, op["id"]):
+            invalid(
+                "사용 중인 도구입니다. 초안·게시본·예약의 연결을 해제하고 진행 중인 실행을 마친 뒤 삭제하세요.",
+                "api_in_use",
+            )
+        # Remove just the catalog entry. A subsequent import gets a fresh ID,
+        # while the immutable pins, credentials and past executions stay intact.
+        db.execute("DELETE FROM work_api_operations WHERE id=?", (op["id"],))
+        runtime._event(db, op["id"], actor, "api_delete", {"version": op["version"]})
+        return {"ok": True, "api_id": op["id"], "version": op["version"]}
+
+    @staticmethod
     def _check_provider(old, data, new_id=None):
         # A normal catalog edit/import cannot attach a provider, redirect a
         # packaged operation, or send its prepared inputs to an external URL.
@@ -854,7 +922,7 @@ class ApiCatalog:
                 invalid("내장 점검표와 일반 API 간 변경은 지원하지 않습니다.", "api_provider_managed")
             if (
                 old
-                and old["id"] in (workbooks.PREFIX + "analyze", workbooks.PREFIX + "report")
+                and training.packaged_operation(old)
                 and any(
                     old[k] != data[k] for k in ("method", "url", "inputs", "result_path", "fields", "fileMode99")
                 )
@@ -966,7 +1034,12 @@ class ApiCatalog:
         record = self._persist(db, actor, old, data)
         if old and old["version"] != record["version"]:
             self._repair(db, actor, groups, old, record, body.get("repairs", []))
-        return {"ok": True, "api": dict(record, **training.catalog_properties(record))}
+        return {
+            "ok": True,
+            "api": dict(
+                record, can_delete=not training.packaged_operation(record), **training.catalog_properties(record)
+            ),
+        }
 
     @staticmethod
     def _source_id(op):
@@ -1123,7 +1196,11 @@ class ApiCatalog:
                     invalid("이 API를 볼 권한이 없습니다.", "api_forbidden")
                 return {
                     "ok": True,
-                    "api": dict(item, can_use=allowed),
+                    "api": dict(
+                        item,
+                        can_use=allowed,
+                        can_delete=caps["is_admin"] and not training.packaged_operation(item),
+                    ),
                     "uses": api_uses(self.service, db, actor, groups, item["id"], include_sources=True),
                 }
         if not caps["is_admin"]:
@@ -1132,6 +1209,7 @@ class ApiCatalog:
             "api_service_save",
             "api_service_delete",
             "api_save",
+            "api_delete",
             "api_change_preview",
             "api_import_preview",
             "api_import_apply",
@@ -1184,6 +1262,8 @@ class ApiCatalog:
                     return cached
             if action in ("api_service_save", "api_service_delete"):
                 result = self._service_command(db, body)
+            elif action == "api_delete":
+                result = self._delete(db, actor, body)
             elif parsed is not None:
                 result = self._import(db, actor, groups, body, parsed, url, preview)
             else:

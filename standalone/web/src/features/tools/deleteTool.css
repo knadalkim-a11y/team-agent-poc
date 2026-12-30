@@ -1,0 +1,35 @@
+.tool88 .toolIntro .btn.deleteTool {
+  color: #aa3327;
+  border-color: #e5c6c4;
+}
+.tool88 .toolIntro .btn.deleteTool:hover {
+  background: #fff1ef;
+}
+.deleteNotice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 20px;
+  font-size: 14px;
+  color: var(--teal);
+  background: var(--wash);
+  border-block-end: 1px solid var(--line);
+}
+.deleteNotice[role='alert'] {
+  color: #aa3327;
+}
+.deleteNotice:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+@container tool (max-width: 510px) {
+  .tool88 .toolIntro:has(.deleteTool) > div {
+    flex: 1 1 100%;
+  }
+  .tool88 .toolIntro .btn.deleteTool {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+}

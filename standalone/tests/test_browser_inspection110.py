@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 
 from .test_browser import ADMIN, CHROME, audit, button, inspect, login, screenshot, space
 from .test_browser import app as app
+from .test_browser_http109 import expect_response109
 from .test_http109 import gateway109 as gateway109
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -36,7 +37,7 @@ def new_tool(page, server, g):
     g.failure = 200, {"requestId": "REQ-502", "state": "점검 필요", "pending": 2, "owner": {"team": "운영 2조"}}
     assert not g.hits
     button(page, "시험 호출")
-    expect(page.locator(".reportHead108")).to_contain_text("200 OK", timeout=12000)
+    expect_response109(page, timeout=12000)
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("점검 요청 조회")
     button(page, "저장", ".save108")
