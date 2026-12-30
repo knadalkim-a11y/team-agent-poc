@@ -14,6 +14,9 @@
   & .titleLine108 h1 {
     font-size: 1.72rem;
   }
+  & .titleLine108 .pick109:empty {
+    display: none;
+  }
   & .titleLine108 .pick109 {
     margin-left: auto;
   }
@@ -31,19 +34,6 @@
   & .bar108 .call108 {
     min-height: 52px;
   }
-  & .under108 {
-    min-height: 40px;
-    padding: 2px 0;
-    flex-wrap: wrap;
-  }
-  & .under108 .light108 {
-    min-height: 36px;
-    font-size: 0.82rem;
-  }
-  & .under108 .scheme109 {
-    font-size: 0.78rem;
-    overflow-wrap: anywhere;
-  }
   & .identity109 {
     min-width: 0;
     max-width: 100%;
@@ -54,7 +44,7 @@
     grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
     gap: 20px;
     align-items: start;
-    margin-top: 6px;
+    margin-top: 18px;
   }
   & fieldset.composeInputs109 {
     display: grid;
@@ -62,23 +52,35 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  & :is(.getBody109, .headersBlock109, .inspector109, .more108, .fast109, .fileTrial109) {
+  & :is(.headersBlock109, .inspector109, .more108) {
     background: var(--paper);
     border: var(--panel109);
     border-radius: 14px;
     box-shadow: var(--softShadow);
     min-width: 0;
   }
-  & :is(.getBody109, .more108, .fast109, .fileTrial109) {
-    padding: 16px 20px;
-    margin: 0 0 14px;
+  & .more108 {
+    padding: 8px 18px;
   }
-  & .getBody109 p {
-    font-size: 0.86rem;
-    margin-top: 8px;
+  & .more108 .inline108 {
+    justify-content: space-between;
+    min-height: 37px;
   }
-  & .more108 .timeout109 {
-    margin-top: 12px;
+  & .more108 .light108 {
+    font-size: 0.84rem;
+    color: var(--accent);
+    min-height: 36px;
+  }
+  & .more108 .paramarea108:has(.param108) {
+    padding-bottom: 8px;
+  }
+  & .more108 .param108 {
+    grid-template-columns: minmax(75px, 1fr) minmax(95px, 1.55fr) minmax(140px, 1fr) 34px;
+    gap: 8px;
+  }
+  & .more108 .remove108 {
+    min-width: 32px;
+    padding: 0;
   }
   & .headerTitle109 {
     min-height: 53px;
@@ -525,12 +527,35 @@
       font-size: 1.25rem;
     }
     & .titleLine108 .pick109 {
-      margin: 0;
+      margin: 0 0 0 auto;
+      width: auto;
+    }
+    & .titleLine108 .pick109:has(.select109) {
       width: 100%;
     }
     & .titleLine108 .openSpec109 {
       font-size: 0.79rem;
       padding: 0 7px;
+    }
+    & .more108 .inline108 {
+      justify-content: space-between;
+      min-height: 37px;
+    }
+    & .more108 .light108 {
+      font-size: 0.84rem;
+      color: var(--accent);
+      min-height: 36px;
+    }
+    & .more108 .paramarea108:has(.param108) {
+      padding-bottom: 8px;
+    }
+    & .more108 .param108 {
+      grid-template-columns: minmax(75px, 1fr) minmax(95px, 1.55fr) minmax(140px, 1fr) 34px;
+      gap: 8px;
+    }
+    & .more108 .remove108 {
+      min-width: 32px;
+      padding: 0;
     }
     & .headerTitle109 {
       padding: 7px 12px;
@@ -609,25 +634,6 @@
 }
 
 .wb76 .app76 .direct109 {
-  & .fileTrial109 {
-    margin: 0 0 10px;
-    padding: 8px 14px;
-    font-size: 0.83rem;
-  }
-  & .fileTrial109 .light108 {
-    min-height: 30px;
-    font-size: 0.8rem;
-  }
-  & .fileTrial109 p.hint109 {
-    font-size: 0.8rem;
-    margin: 0;
-  }
-  & .fileTrial109 [role='status'] {
-    display: flex;
-    align-items: center;
-    gap: 6px 14px;
-    flex-wrap: wrap;
-  }
   & .headersList109 .authPersonal109 {
     padding: 0;
   }
@@ -655,18 +661,6 @@
     & .authService109 {
       grid-template-columns: minmax(0, 1fr) minmax(126px, 0.73fr) minmax(0, 1fr) 28px;
       gap: 10px;
-    }
-    & .fileTrial109 {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    & .fileTrial109 .line109 {
-      flex: 1 1 370px;
-    }
-    & .fileTrial109 p.hint109 {
-      flex: 1 1 440px;
     }
   }
 }

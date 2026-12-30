@@ -136,9 +136,22 @@ function Runner({ draft, route, legacy, close, fields }) {
 }
 export default function RunPreview109({ draft, route, legacy, info, busy, report }) {
   const [fields, show] = useState(null)
+  if (
+    !info ||
+    !(
+      info.entries.some((p) => p.variable) ||
+      draft.headers.some((h) => h.variable) ||
+      (['POST', 'PUT', 'PATCH', 'DELETE'].includes(draft.method) &&
+        draft.bodyItems.some(
+          (item) =>
+            item.type === 'file' || item.variable || item.links?.some((link) => link.source === 'user'),
+        ))
+    )
+  )
+    return null
   function open() {
     try {
-      show(fieldsOf(draft, info || read108(draft)))
+      show(fieldsOf(draft, info))
     } catch (e) {
       report(e.message, e.field)
     }

@@ -159,6 +159,25 @@ test('OpenAPI alternatives and explicit attachment replacement preserve part nam
   assert.equal(hidden.format, 'none')
 })
 
+test('Selecting more files preserves interleaved fields and fills declared slots first', () => {
+  const d = draft()
+  add(d, 'file')
+  change(d, 0, { key: 'upload', content_type: 'application/pdf' })
+  add(d, 'json')
+  change(d, 1, { key: 'params', value: '{"page":1}' })
+  add(d, 'file')
+  change(d, 2, { key: 'report', content_type: 'text/plain' })
+  const fields = structuredClone(d.bodyItems)
+  Object.assign(d, attachFiles109(d, 2))
+  assert.deepEqual(d.bodyItems, fields)
+  Object.assign(d, attachFiles109(d, 3))
+  assert.deepEqual(d.bodyItems.slice(0, 3), fields)
+  assert.equal(d.bodyItems[3].key, 'upload')
+  assert.equal(d.moreFiles[0].content_type, 'text/plain')
+  switchTo(d, 'binary')
+  assert.deepEqual(attachFiles109(d, 2), {})
+})
+
 test('Reformatting and rendering preserve numeric tokens, and invalid or sensitive JSON never enters a preview', () => {
   assert.match(indentParams('{"a":1e7, "b":90071992547409939999}'), /1e7[\s\S]*90071992547409939999/)
   const d = draft()

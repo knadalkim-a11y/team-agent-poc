@@ -308,7 +308,7 @@ export function receive109(planned, response, current, catalog) {
     return {
       ...r,
       unmapped: true,
-      emptyMessage: '결과를 표로 바꾸지 못했어요. 원본 JSON에서 구조를 확인하고 상세 등록을 사용하세요.',
+      emptyMessage: '표로 표시할 결과를 찾지 못했습니다. 원본 JSON에서 응답 구조를 확인하세요.',
     }
   }
   const lists = observed.groups.filter((g) => g.path.includes('[]'))

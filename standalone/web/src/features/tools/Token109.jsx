@@ -61,8 +61,8 @@ export function useRoutes109(bridge) {
   }
 }
 
-export function ConnectionStatus({ route, open, toggle, editPersonal, done, legacy, canGrant }) {
-  const needsGrant = !route && !legacy && canGrant != null
+export function ConnectionStatus({ route, toggle, done, canGrant }) {
+  const needsGrant = !route && canGrant != null
   const linked = route?.ready && route.kind !== 'none'
   return (
     <div className="identity109">
@@ -86,20 +86,17 @@ export function ConnectionStatus({ route, open, toggle, editPersonal, done, lega
               ? '토큰 연결됨'
               : route && !route.ready
                 ? '인증 필요'
-                : legacy?.credential_scope
-                  ? '서버 인증 사용'
-                  : '인증 없음'}
+                : '인증 없음'}
       </span>
-      {!done && route?.kind !== 'none' && !legacy && (
+      {!done && route?.kind !== 'none' && (
         <button
           type="button"
           className="light108 connect109"
-          aria-expanded={open}
           aria-controls="tokenArea109"
           onClick={toggle}
         >
           {linked ? (
-            '연결 관리'
+            '인증 변경'
           ) : (
             <>
               <Plus size={15} />
@@ -108,20 +105,6 @@ export function ConnectionStatus({ route, open, toggle, editPersonal, done, lega
           )}
         </button>
       )}
-      {!done &&
-        editPersonal &&
-        linked &&
-        route.kind === 'service' &&
-        !!route.personal_headers?.length && (
-          <button
-            type="button"
-            className="light108 connect109"
-            onClick={editPersonal}
-            aria-controls="tokenArea109"
-          >
-            내 인증 헤더
-          </button>
-        )}
       {linked && (
         <small className="scheme109">
           {route.name} · {route.kind === 'service' ? '서비스 공용' : '내 계정'} ·{' '}
@@ -295,6 +278,8 @@ export function TokenEditor({
   onPending,
   suggestedHeader = '',
   defaultKind,
+  defaultPurpose = '',
+  advanced = false,
   removeHeader,
 }) {
   const granting = !route.id
@@ -321,8 +306,10 @@ export function TokenEditor({
   })
   const [name, rename] = useState(route.name || new URL(route.origin).hostname.slice(0, 60))
   const [visible, reveal] = useState(false)
-  const [more, expand] = useState(!proofOnly && (scheme === 'apikey' || !!rows.length || !!removeHeader))
-  const [purpose, setPurpose] = useState('')
+  const [more, expand] = useState(
+    !proofOnly && (advanced || scheme === 'apikey' || !!rows.length || !!removeHeader),
+  )
+  const [purpose, setPurpose] = useState(defaultPurpose)
   const [error, warn] = useState('')
   const [confirmRemove, ask] = useState(false)
   const [sending, wait] = useState(false)

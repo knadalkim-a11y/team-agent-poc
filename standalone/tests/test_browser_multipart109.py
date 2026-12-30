@@ -21,12 +21,35 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
         dict(name="시험 문서.pdf", mimeType="application/pdf", buffer=b"trial-PDF"),
         dict(name="시험 그림.png", mimeType="image/png", buffer=b"trial-PNG"),
     ]
-    page.get_by_label("첨부할 파일", exact=True).set_input_files(samples)
+    button(page, "파일 추가", ".composerBody109")
+    picker = page.get_by_label("시험 파일 선택 1", exact=True)
+    assert picker.evaluate("el => el.multiple")
+    picker.set_input_files(samples * 2)
+    expect(page.locator(".problem108")).to_contain_text("최대 3개")
+    expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
+    picker.set_input_files(samples[::-1])
+    slots = page.locator(".composerBody109 .pickFile109")
+    expect(slots).to_have_count(2)
+    expect(slots.first).to_contain_text("시험 그림.png")
+    button(page, "시험 문서.pdf 위로 이동")
+    expect(slots.first).to_contain_text("시험 문서.pdf")
+    expect(slots.last).to_contain_text("시험 그림.png")
     for i, (field_name, sample) in enumerate(zip(("document", "cover"), samples, strict=True)):
         suffix = " 2" if i else ""
         page.get_by_label("파일 전송 이름" + suffix, exact=True).fill(field_name)
         page.locator(".partMedia109 summary").nth(i).click()
         page.get_by_label("파일 Content-Type" + suffix, exact=True).fill(sample["mimeType"])
+    button(page, "시험 문서.pdf 선택 해제")
+    expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
+    expect(slots.last).to_contain_text("시험 그림.png")
+    expect(page.get_by_label("파일 전송 이름", exact=True)).to_have_value("document")
+    expect(page.get_by_label("파일 Content-Type", exact=True)).to_have_value("application/pdf")
+    slots.first.evaluate("""el => {
+        const files = new DataTransfer()
+        files.items.add(new File(['trial-PDF'], '시험 문서.pdf', {type:'application/pdf'}))
+        el.dispatchEvent(new DragEvent('drop', {dataTransfer:files, bubbles:true, cancelable:true}))
+    }""")
+    expect(slots.first).to_contain_text("시험 문서.pdf")
     button(page, "일반값 추가")
     page.get_by_label("폼 이름 1", exact=True).fill("category")
     page.get_by_label("폼 값 1", exact=True).fill("작업 표준")
@@ -38,6 +61,9 @@ def test_multiple_files_survive_link_publish_and_reordering(app, receiver):
     screenshot(page, "request-parts-109")
     button(page, "파일 시험 전송")
     expect_response109(page)
+    sent = parts(*receiver.hits[0][-2:])
+    assert sent["document"].get_payload(decode=True) == b"trial-PDF"
+    assert sent["cover"].get_payload(decode=True) == b"trial-PNG"
     button(page, "도구로 저장")
     name = "문서와 표지 조회"
     page.get_by_label("도구 이름", exact=True).fill(name)

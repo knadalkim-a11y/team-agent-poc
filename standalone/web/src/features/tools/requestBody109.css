@@ -233,8 +233,42 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-.wb76 .direct109 .partMedia109 {
+.wb76 .direct109 .mediaLine109,
+.wb76 .direct109 .fileActions109 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+.wb76 .direct109 .mediaLine109 {
   margin-top: 5px;
+}
+.wb76 .direct109 .partMedia109 {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.wb76 .direct109 .partMedia109[open] {
+  flex-basis: 100%;
+}
+.wb76 .direct109 .fileActions109 {
+  margin-left: auto;
+  color: var(--muted108);
+  font-size: 12px;
+}
+.wb76 .direct109 .composerBody109 .fileActions109 button:not(.btn) {
+  font-size: 12.5px;
+  min-height: 30px;
+  padding: 2px 4px;
+  gap: 3px;
+}
+.wb76 .direct109 .bodyContent109 .fileHint109 {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--hover);
+}
+.wb76 .direct109 .bodyContent109 .fileHint109 p {
+  font-size: 12.5px;
 }
 .wb76 .direct109 .partMedia109 summary {
   font-size: 12px;

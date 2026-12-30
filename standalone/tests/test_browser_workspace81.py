@@ -6,7 +6,17 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, end_selected, inspect, login, manual_session, screenshot
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    end_selected,
+    inspect,
+    login,
+    manual_session,
+    open_manual_registration,
+    screenshot,
+)
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -144,7 +154,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     menu.get_by_role("button", name="API 등록").click()
     dialog = page.locator("dialog.wb76[open]")
     destinations(dialog.locator(".spaceNav"), "도구")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     dialog.locator(".shortcuts87 button").filter(has_text="설비 상태 조회").click()
     expect(page.get_by_label("설비 ID 시험값", exact=True)).to_have_value("EQ-0007")
@@ -156,7 +166,7 @@ def test_workspace_menu_in_editor_and_nested_api_registration(app):
     dialog.get_by_role("link", name="업무 절차").click()
     expect(dialog).to_have_count(0)
     menu.get_by_role("button", name="API 등록").click()
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     button(page, "서비스 경로로 등록", ".reg-bar")
     dialog.locator(".shortcuts87 button").filter(has_text="설비 상태 조회").click()
     button(page, "API 등록", ".reg-bar")

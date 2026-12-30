@@ -48,7 +48,7 @@ export function headerIssue109(rows, i, route) {
   if (id === 'content-type' || id === 'content-length')
     return { message: '본문 형식과 크기에 따라 자동으로 설정됩니다. 이 행을 삭제하세요.' }
   if (id === 'x-user-proof')
-    return { message: '연결 관리에서 서비스 Bearer의 내 사용자 증명을 등록하세요.' }
+    return { message: '서비스 Bearer의 사용자 증명은 내 계정 → 내 API 인증에서 등록하세요.' }
   if (reservedHeader109(key) && id !== 'accept')
     return { message: '전송을 제어하는 예약 헤더입니다. 이 행을 삭제하세요.' }
   if (authNames109(route).some((name) => headerId109(name) === id))

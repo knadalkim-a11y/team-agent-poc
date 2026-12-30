@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Maximize2, ShieldCheck } from 'lucide-react'
 import { Code, CopyText, IconButton, Modal, Switch } from './PreviewControls109.jsx'
+import { Timeout109 } from './Fields109.jsx'
 import { ResultLocation109, ResultTable109 } from './Report109.jsx'
 import { preview109, requestHTTP, requestJSON } from './views109.js'
 
-function Details({ req }) {
+function Details({ req, draft, update, locked }) {
   return (
     <div className="itemView109">
       <b>{req.method}</b>
       <code>{req.address}</code>
+      <Timeout109 {...{ draft, update, locked }} />
       <h3>헤더</h3>
       {req.headers.map((h) => (
         <div key={h.name}>
@@ -39,6 +41,8 @@ export default function Inspector109({
   setPane,
   locked,
   onChange,
+  update,
+  issue,
 }) {
   const reply = pane !== 'request'
   const received = result && !result.preview
@@ -46,6 +50,9 @@ export default function Inspector109({
 
   const [view, choose] = useState('json')
   const [big, zoom] = useState(false)
+  useLayoutEffect(() => {
+    if (issue?.field === 'timeout') choose('items')
+  }, [issue])
   const req = preview109(draft, info, route, file, result)
   const actual = !!result?.inspection?.request
   const multi = req.format === 'multi'
@@ -116,7 +123,7 @@ export default function Inspector109({
           <ResultTable109 key={result.op.result_path} result={result} />
         )}
         {text && <Code text={text} />}
-        {!reply && active === 'items' && req.address && <Details req={req} />}
+        {!reply && active === 'items' && req.address && <Details {...{ req, draft, update, locked }} />}
       </div>
       <footer>
         <span>

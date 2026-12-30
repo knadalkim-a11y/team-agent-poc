@@ -5,7 +5,17 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from .test_browser import ADMIN, CHROME, button, configure, inspect, login, screenshot, space
+from .test_browser import (
+    ADMIN,
+    CHROME,
+    button,
+    configure,
+    inspect,
+    login,
+    open_manual_registration,
+    screenshot,
+    space,
+)
 from .test_browser import app as app
 
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
@@ -35,7 +45,7 @@ def test_register_live_query_new_branch_handoff_publish_and_perform(app, provide
     label(page, "절차 이름").fill(name)
     label(page, "첫 작업 이름").fill("포장 설비 조회")
     button(page, "첫 작업에 새 API 연결")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     sketch = page.get_by_role("region", name="받을 값 설정")
     expect(sketch).to_be_visible()
     label(page, "결과 1 표시 이름").fill("가상 값")
@@ -144,7 +154,7 @@ def test_author_read_only_post_with_nested_json(app, provider):
     page.reload()
     space(page, "tools")
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     label(page, "HTTP 요청 방식").select_option("POST")
     label(page, "HTTP 전체 주소").fill(base + "/analyze")
     button(page, "입력값 찾기", ".desk101")
@@ -200,7 +210,7 @@ def test_document_post_preserves_structured_search_values_in_default_editor(app,
         "paths": {"/analyze": {"post": op}},
     }
     button(page, "HTTP 도구 등록", ".bar")
-    button(page, "상세 등록", ".direct109")
+    open_manual_registration(page)
     label(page, "OpenAPI 문서 선택").set_input_files(
         {"name": "ems.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()}
     )
