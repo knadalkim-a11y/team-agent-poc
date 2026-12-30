@@ -69,9 +69,10 @@ export function inspectOpenApi(doc) {
       return {}
     }
     const { allOf, oneOf, anyOf, ...base } = resolve(input)
-    const choices = list(oneOf || anyOf).filter((option) => option?.type !== 'null')
+    const alternatives = list(oneOf || anyOf).map((option) => (option?.$ref ? resolve(option) : option))
+    const choices = alternatives.filter((option) => option?.type !== 'null')
     if (choices.length > 1) warn('여러 스키마 중 첫 번째를 적용했습니다. 요청 구조를 확인하세요.')
-    const parts = [...list(allOf), ...choices.slice(0, 1)]
+    const parts = [...list(allOf), ...(choices.length ? choices : alternatives).slice(0, 1)]
     let s = {}
     for (const item of [...parts, base]) {
       const p = item === base ? item : schema(item, depth + 1)
@@ -79,7 +80,9 @@ export function inspectOpenApi(doc) {
         s.properties || p.properties ? { ...object(s.properties), ...object(p.properties) } : undefined
       s = { ...s, ...p, properties, required: [...list(s.required), ...list(p.required)] }
     }
-    if (Array.isArray(s.type)) s.type = s.type.find((t) => t !== 'null')
+    // Retain nullability before reducing a union to its editable scalar type.
+    if (choices.length < alternatives.length || list(s.type).includes('null')) s.nullable = true
+    if (Array.isArray(s.type)) s.type = s.type.find((t) => t !== 'null') ?? s.type[0]
     return s
   }
   function clean(v) {
@@ -199,7 +202,7 @@ export function inspectOpenApi(doc) {
     }
     if (row?.path.length) {
       const declared = ['integer', 'number', 'boolean', 'string', 'null'].includes(s.type)
-      const nullable = value === null && declared && s.type !== 'null'
+      const nullable = declared && s.type !== 'null' && (s.nullable === true || value === null)
       const type =
         value === null
           ? 'null'

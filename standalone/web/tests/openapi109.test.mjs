@@ -2,14 +2,68 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inspectOpenApi } from '../src/features/tools/openapi109.js'
 
-function request(content, schemas = {}) {
+function request(content, schemas = {}, openapi = '3.1.0') {
   return inspectOpenApi({
-    openapi: '3.1.0',
+    openapi,
     paths: { '/search': { post: { requestBody: { content } } } },
     components: { schemas },
   }).operations[0]
 }
 const json = (schema, example) => request({ 'application/json': { schema, example } }).bodies[0].fields[0]
+
+test('OpenAPI 3.1에서 예시가 null이 아니거나 누락돼도 null 허용 선언이 유지된다', () => {
+  const field = json({
+    required: ['name', 'flag', 'total', 'count'],
+    properties: {
+      name: { type: ['string', 'null'], example: 'sample' },
+      flag: { type: ['null', 'boolean'], default: false },
+      total: { anyOf: [{ type: 'null' }, { type: 'number' }], example: 0 },
+      count: { oneOf: [{ type: 'integer' }, { type: 'null' }] },
+      label: { type: ['string', 'null'] },
+      plain: { type: 'string', example: 'sample' },
+    },
+  })
+  assert.deepEqual(field.specRows, [
+    { path: ['name'], type: 'string', nullable: true, required: true },
+    { path: ['flag'], type: 'boolean', nullable: true, required: true, hasDefault: true },
+    { path: ['total'], type: 'number', nullable: true, required: true },
+    { path: ['count'], type: 'integer', nullable: true, required: true, placeholder: true },
+    {
+      path: ['label'],
+      type: 'string',
+      nullable: true,
+      required: false,
+      omitted: true,
+      placeholder: true,
+      value: '',
+    },
+    { path: ['plain'], type: 'string', required: false },
+  ])
+})
+
+test('OpenAPI 3.0 multipart JSON 파트의 참조 스키마에서 nullable 선언을 구분한다', () => {
+  const op = request(
+    {
+      'multipart/form-data': {
+        schema: { properties: { payload: { $ref: '#/components/schemas/Payload' } } },
+      },
+    },
+    {
+      Payload: {
+        required: ['enabled', 'limit'],
+        properties: {
+          enabled: { type: 'boolean', nullable: true, example: false },
+          limit: { type: 'integer', nullable: false, example: 0 },
+        },
+      },
+    },
+    '3.0.3',
+  )
+  assert.deepEqual(op.bodies[0].fields[0].specRows, [
+    { path: ['enabled'], type: 'boolean', nullable: true, required: true },
+    { path: ['limit'], type: 'integer', required: true },
+  ])
+})
 
 test('불완전한 예시에서 필수 입력을 보완하고 생략된 선택값은 요청과 구분한다', () => {
   const field = json(

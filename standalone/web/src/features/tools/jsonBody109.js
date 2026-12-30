@@ -169,8 +169,24 @@ function replace(text, rows, toLiteral) {
 }
 
 export function importJson109({ value, specRows }) {
+  // A nullable example is still a trial input unless the example itself is null.
+  const nullable = specRows.some((s) => s.nullable && s.required)
+  const nulls = new Set(
+    nullable && value
+      ? readJson109(value)
+          .filter((r) => r.value === null)
+          .map((r) => r.id)
+      : [],
+  )
   const links = specRows
-    .filter((s) => s.required && !s.hasDefault && !s.omitted && !s.nullable && s.type !== 'null')
+    .filter(
+      (s) =>
+        s.required &&
+        !s.hasDefault &&
+        !s.omitted &&
+        s.type !== 'null' &&
+        !(s.nullable && nulls.has(JSON.stringify(s.path))),
+    )
     .map(({ path, type }) => ({ path, type, source: 'user' }))
   // A generated 0 or false is not an example supplied by the API owner.
   const placeholders = new Set(
@@ -231,6 +247,7 @@ export function fieldRows109(field) {
       alias: source?.alias,
       input: source?.input,
       nullable: spec.nullable,
+      optionalParents,
       conditional: absentParent && spec.required,
       absent: !row,
       missing: !row || (row.value === null && type !== 'null' && !(spec.nullable && !source)),
@@ -340,6 +357,9 @@ export function bindJson109(f, inputs, values, limit) {
         problem(
           r.label + (r.source === 'fixed' ? ' 값을 입력하세요.' : '에 이번 시험에 쓸 값을 입력하세요.'),
         )
+      // An integer token can be sent exactly as written. Dynamic values still
+      // pass through newSlot109, which rejects unsafe JavaScript integers.
+      if (r.type === 'integer' && /^-?\d+$/.test(r.raw)) continue
       if (
         !r.inferred &&
         r.type !== type109(r.value) &&
@@ -361,9 +381,12 @@ export function bindJson109(f, inputs, values, limit) {
       ? {
           json_fields: fields
             .filter((r) => !r.absent && r.required != null)
-            .map(({ path, required, nullable, type, inferred }) => ({
+            .map(({ path, required, nullable, type, inferred, optionalParents }) => ({
               path,
               required,
+              ...(optionalParents?.length
+                ? { optional_parents: optionalParents.map((p) => p.length) }
+                : {}),
               ...(inferred ? {} : nullable ? { nullable_type: type } : { schema_type: type }),
             })),
         }

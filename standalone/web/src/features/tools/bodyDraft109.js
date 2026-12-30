@@ -83,6 +83,7 @@ export function initialBody109(current) {
               type: saved?.nullable_type ?? saved?.schema_type ?? type,
               inferred: !saved?.nullable_type && !saved?.schema_type,
               nullable: !!saved?.nullable_type,
+              optionalParents: saved?.optional_parents?.map((length) => path.slice(0, length)),
             }
           })
         } catch {

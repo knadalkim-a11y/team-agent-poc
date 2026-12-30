@@ -204,7 +204,7 @@ def _json_template(raw, use_input, maximum):
     for field in list_of(raw.get("json_fields", []), 6000):
         if (
             not isinstance(field, dict)
-            or field.keys() - {"path", "required", "nullable_type", "schema_type"}
+            or field.keys() - {"path", "required", "nullable_type", "schema_type", "optional_parents"}
             or "path" not in field
             or type(field.get("required")) is not bool
             or ("nullable_type" in field and "schema_type" in field)
@@ -219,6 +219,11 @@ def _json_template(raw, use_input, maximum):
         ):
             invalid("JSON 항목의 위치, 필수 여부와 자료형을 확인하세요.")
         target = tuple(list_of(field["path"], 12))
+        previous = 0
+        for depth in list_of(field.get("optional_parents", []), 11):
+            if type(depth) is not int or not previous < depth < len(target):
+                invalid("JSON의 선택 항목인 상위 경로를 짧은 순서로 한 번씩 지정하세요.")
+            previous = depth
         leaf = value
         for key in target:
             if isinstance(leaf, dict) and isinstance(key, str) and key in leaf:

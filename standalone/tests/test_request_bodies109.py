@@ -249,7 +249,7 @@ async def test_dual_auth_and_multipart_json_across_probe_saved_and_prior_result(
                         {"path": ["id"], "input": "form109_3"},
                     ],
                     "json_fields": [
-                        {"path": ["filter", 0, "code"], "required": False},
+                        {"path": ["filter", 0, "code"], "required": True, "optional_parents": [1, 2]},
                         {"path": ["id"], "required": True},
                         {"path": ["note"], "required": False},
                     ],
@@ -378,7 +378,10 @@ async def test_json_text_and_ordered_fields_with_request_inspection(site, receiv
         template = {
             "json": r'[{"s":"null","a":"\"null\"","v":null}, null, {"0":null}, 1.0000000000000001]',
             "bindings": [{"path": [2, "0"], "input": "form109_1"}],
-            "json_fields": [{"path": [2, "0"], "required": False}, {"path": [3], "required": True}],
+            "json_fields": [
+                {"path": [2, "0"], "required": False, "optional_parents": [1]},
+                {"path": [3], "required": True},
+            ],
         }
         value = 'x" }, "escape":"한글\n'
         trial_args = dict(arguments={"form109_1": value}, discover=True, inspect=True)
@@ -459,8 +462,8 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
     text = '{"a":[null,{"0":false},[],{}],"a.b":"x","num":0}'
     first = {"path": ["a", 0], "required": True}
     valid = [
-        dict(first, nullable_type="boolean"),
-        {"path": ["a", 1, "0"], "required": False},
+        dict(first, nullable_type="boolean", optional_parents=[1]),
+        {"path": ["a", 1, "0"], "required": True, "schema_type": "boolean", "optional_parents": [1, 2]},
         {"path": ["a.b"], "required": True},
         {"path": ["num"], "required": False, "schema_type": "number"},
     ]
@@ -482,6 +485,17 @@ def test_json_fields_only_mark_existing_scalar_paths_once():
         [dict(first, nullable_type=None)],
         [dict(first, schema_type="example")],
         [dict(first, nullable_type="integer", schema_type="integer")],
+        [dict(first, optional_parents=None)],
+        [dict(first, optional_parents=1)],
+        [dict(first, optional_parents=[True])],
+        [dict(first, optional_parents=[1.0])],
+        [dict(first, optional_parents=["1"])],
+        [dict(first, optional_parents=[0])],
+        [dict(first, optional_parents=[-1])],
+        [dict(first, optional_parents=[2])],
+        [dict(first, optional_parents=[3])],
+        [dict(valid[1], optional_parents=[1, 1])],
+        [dict(valid[1], optional_parents=[2, 1])],
         [dict(first, label="other")],
         [{"path": ["a", 0]}],
         [{"required": True}],

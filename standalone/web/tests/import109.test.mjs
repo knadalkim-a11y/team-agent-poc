@@ -344,3 +344,62 @@ test('An example is an editor hint, only declared scalar types constrain raw edi
     assert.throws(() => submit(draft), /amount.*자료형/)
   }
 })
+
+test('선택 객체의 필수 자식은 저장 후에도 상위 객체가 있을 때만 필요하다', () => {
+  const d = jsonDraft(
+    {
+      properties: {
+        extra: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } },
+      },
+    },
+    { extra: { code: 'A' } },
+  )
+  const { op } = submit(d)
+  assert.deepEqual(op.request_settings.json_fields[0].optional_parents, [1])
+  for (const draft of [d, initial109(op)]) {
+    changeBody(draft, (f) => editJson109(f, '{}'))
+    assert.equal(fieldRows109(draft.bodyItems[0])[0].conditional, true)
+    assert.equal(submit(draft).op.request_settings.json, '{}')
+    changeBody(draft, (f) => editJson109(f, '{"extra":{}}'))
+    assert.throws(() => submit(draft), /extra.code/)
+    changeBody(draft, (f) => editJson109(f, '{"extra":{"code":"B"}}'))
+    assert.equal(submit(draft).op.request_settings.json, '{"extra":{"code":null}}')
+  }
+})
+test('null 허용은 예시와 무관하며 다시 열어도 유지된다', () => {
+  for (const schema of [{ type: ['string', 'null'] }, { type: 'string', nullable: true }]) {
+    const d = jsonDraft({ properties: { note: schema } }, { note: 'hello' })
+    const again = initial109(submit(d).op)
+    for (const draft of [d, again]) {
+      changeBody(draft, (f) => editJson109(f, '{"note":null}'))
+      const settings = submit(draft).op.request_settings
+      assert.equal(settings.json, '{"note":null}')
+      assert.equal(settings.json_fields[0].nullable_type, 'string')
+      edit(draft, 'note', { source: 'user' })
+      assert.throws(() => submit(draft), /시험/)
+    }
+    const required = { required: ['note'], properties: { note: schema } }
+    const sample = submit(jsonDraft(required, { note: 'trial' }))
+    assert.equal(sample.op.request_settings.json, '{"note":null}')
+    assert.deepEqual(Object.values(sample.values), ['trial'])
+    assert.equal(submit(jsonDraft(required, { note: null })).op.inputs.length, 0)
+    assert.throws(() => submit(jsonDraft(required)), /시험/)
+  }
+})
+test('고정 int64는 원문을 유지하고 사용자 입력과 이전 결과는 안전한 정수만 허용한다', () => {
+  const d = jsonDraft({ properties: { id: { type: 'integer', format: 'int64' } } }, { id: 1 })
+  const raw = '{"id":9007199254740993}'
+  changeBody(d, (f) => editJson109(f, raw))
+  const { op } = submit(d)
+  assert.equal(op.request_settings.json, raw)
+  const again = initial109(op)
+  assert.equal(submit(again).op.request_settings.json, raw)
+  for (const source of ['user', 'prior']) {
+    edit(again, 'id', { source })
+    assert.throws(() => submit(again), /고정값/)
+  }
+  edit(again, 'id', { source: 'fixed', raw: '-9223372036854775808' })
+  assert.equal(submit(again).op.request_settings.json, '{"id":-9223372036854775808}')
+  edit(again, 'id', { raw: '9007199254740993.5' })
+  assert.throws(() => submit(again), /자료형/)
+})
