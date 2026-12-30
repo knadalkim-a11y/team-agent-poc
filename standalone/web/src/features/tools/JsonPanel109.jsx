@@ -1,10 +1,153 @@
 import { useState } from 'react'
 import { highlight } from './PreviewControls109.jsx'
-import { Braces, Copy, Link2, Maximize2 } from 'lucide-react'
+import { Braces, Copy, Link2, Maximize2, Pencil } from 'lucide-react'
 import { Modal } from '../../shared/WorkspaceUI.jsx'
 import { Select109 } from './Token109.jsx'
 import { blocked108, blockText106 } from './safe109.js'
-import { readJson109, links109, editJson109, indentParams } from './jsonBody109.js'
+import {
+  readJson109,
+  links109,
+  editJson109,
+  indentParams,
+  fieldRows109,
+  changeField109,
+} from './jsonBody109.js'
+
+export function Source109({ label, value, onChange, optional, onlyFixed }) {
+  return (
+    <Select109 label={label + ' 값의 출처'} value={value} onChange={onChange}>
+      {value === 'review' && (
+        <option value="review" disabled>
+          출처 다시 선택
+        </option>
+      )}
+      <option value="fixed">고정값</option>
+      {!onlyFixed && <option value="user">사용자 입력</option>}
+      {!onlyFixed && <option value="prior">이전 작업 결과</option>}
+      {optional && <option value="omit">보내지 않음</option>}
+    </Select109>
+  )
+}
+
+function SpecValue({ row, patch }) {
+  const label = row.label + ' 값'
+  const hint = row.source === 'fixed' ? '고정값 입력' : '시험값 입력'
+  if (row.type === 'null') return <code>null</code>
+  if (row.type === 'boolean')
+    return (
+      <Select109
+        label={label}
+        value={row.value == null ? '' : String(row.value)}
+        onChange={(raw) => patch({ raw: raw || 'null' })}
+      >
+        <option value="">{hint}</option>
+        <option value="true">true</option>
+        <option value="false">false</option>
+      </Select109>
+    )
+  const numeric = row.type === 'integer' || row.type === 'number'
+  return (
+    <input
+      aria-label={label}
+      autoComplete="off"
+      spellCheck={false}
+      type={numeric ? 'number' : 'text'}
+      step={numeric ? (row.type === 'integer' ? 1 : 'any') : undefined}
+      value={row.missing ? '' : numeric ? row.raw : (row.value ?? '')}
+      placeholder={hint}
+      onChange={(e) => {
+        const value = e.target.value
+        patch({ raw: numeric ? value || 'null' : JSON.stringify(value) })
+      }}
+    />
+  )
+}
+
+function SpecRow({ row, patch }) {
+  const [naming, rename] = useState(false)
+  const skipped = row.absent && !row.required
+  const variable = !skipped && ['user', 'prior'].includes(row.source)
+  return (
+    <div className="binding109 specRow109">
+      <div className="specName109">
+        <code title={row.label}>{row.label}</code>
+        {row.required != null && (
+          <span data-required={row.required}>
+            {row.conditional ? '상위 선택 시 필수' : row.required ? '필수' : '선택'}
+          </span>
+        )}
+      </div>
+      <Source109
+        label={row.label}
+        value={skipped ? 'omit' : row.source}
+        optional={skipped || (row.required === false && typeof row.path.at(-1) === 'string')}
+        onlyFixed={row.type === 'null'}
+        onChange={(source) => patch({ source })}
+      />
+      {!skipped && (
+        <div className="specValue109">
+          <SpecValue {...{ row, patch }} />
+          {variable && (
+            <button
+              type="button"
+              aria-label={row.label + ' 표시 이름 변경'}
+              title="표시 이름 변경"
+              aria-expanded={naming}
+              onClick={() => rename(!naming)}
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+        </div>
+      )}
+      {variable && naming && (
+        <input
+          className="specAlias109"
+          aria-label={row.label + ' 표시 이름'}
+          placeholder={'표시 이름 · ' + row.label}
+          value={row.alias || ''}
+          autoComplete="off"
+          maxLength={180}
+          onChange={(e) => patch({ alias: e.target.value })}
+        />
+      )}
+    </div>
+  )
+}
+
+function SpecFields({ rows, field, change, warn, limit }) {
+  if (!rows.length) return <small>JSON 원문에 항목을 추가하면 여기에 표시됩니다.</small>
+  function patch(row, value) {
+    try {
+      const next = changeField109(field, row, value)
+      if (next.value.length > limit)
+        return warn('JSON을 ' + limit.toLocaleString('ko-KR') + '자 이내로 입력하세요.')
+      if (blocked108(next.value) || blocked108(value.alias)) return warn(blockText106)
+      warn('')
+      change(next)
+    } catch (error) {
+      warn(error.message)
+    }
+  }
+  return (
+    <div className="bodyLinks109 specFields109">
+      <div className="binding109 specLabels109">
+        <span>항목</span>
+        <span>값의 출처</span>
+        <span>고정값 / 시험값</span>
+      </div>
+      {rows.map((row) => (
+        <SpecRow key={row.id} row={row} patch={(v) => patch(row, v)} />
+      ))}
+      {rows.some((r) => !r.absent && r.source === 'review') && (
+        <small className="bodyWarning109">배열이 바뀌었습니다. 바뀐 항목의 출처를 다시 선택하세요.</small>
+      )}
+      {rows.some((r) => !r.absent && r.source !== 'fixed') && (
+        <small>사용자 입력과 이전 작업 결과에는 시험값을 넣으세요. 시험값은 저장되지 않습니다.</small>
+      )}
+    </div>
+  )
+}
 
 function Connections({ rows, change }) {
   if (!rows.length) return <small>JSON 원문에 항목을 입력하면 여기에 표시됩니다.</small>
@@ -57,7 +200,8 @@ function Connections({ rows, change }) {
 
 export default function JsonPanel109({ field, change, report, grouped, label }) {
   const [wide, enlarge] = useState(false)
-  const [mapping, map] = useState(false)
+  const spec = !!field.specRows
+  const [mapping, map] = useState(spec && (field.specRows.length > 0 || !!field.links?.length))
   const [warning, warn] = useState('')
   const [copied, copy] = useState(false)
   const limit = grouped && !field.legacy ? 4096 : 64000
@@ -65,7 +209,7 @@ export default function JsonPanel109({ field, change, report, grouped, label }) 
   let rows = [],
     issue = ''
   try {
-    rows = readJson109(text, field.links)
+    rows = spec ? fieldRows109(field) : readJson109(text, field.links)
   } catch (e) {
     issue = e.message
   }
@@ -132,7 +276,7 @@ export default function JsonPanel109({ field, change, report, grouped, label }) 
       <div className="jsonTools109">
         <button
           type="button"
-          aria-pressed={!mapping}
+          aria-pressed={!mapping || !!issue}
           onClick={() => {
             map(false)
             warn('')
@@ -142,14 +286,15 @@ export default function JsonPanel109({ field, change, report, grouped, label }) 
         </button>
         <button
           type="button"
-          aria-pressed={mapping}
+          aria-pressed={mapping && !issue}
           onClick={() => {
             if (issue) return warn(issue)
             map(true)
             warn('')
           }}
         >
-          <Link2 size={15} />값 연결{total ? ' ' + total : ''}
+          <Link2 size={15} />
+          {spec ? '항목별 입력' : '값 연결' + (total ? ' ' + total : '')}
         </button>
         {!mapping && (
           <div>
@@ -161,11 +306,15 @@ export default function JsonPanel109({ field, change, report, grouped, label }) 
         )}
       </div>
       {mapping && !issue ? (
-        <Connections rows={rows} change={(links) => change({ ...field, links })} />
+        spec ? (
+          <SpecFields {...{ rows, field, change, warn, limit }} />
+        ) : (
+          <Connections rows={rows} change={(links) => change({ ...field, links })} />
+        )
       ) : (
         editor(false)
       )}
-      {rows.some((r) => r.missing) && (
+      {!spec && rows.some((r) => r.missing) && (
         <small>연결 항목의 시험값은 저장되지 않습니다. JSON 원문에서 값을 다시 입력하세요.</small>
       )}
       {!!warning && (

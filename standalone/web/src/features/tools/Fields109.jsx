@@ -3,7 +3,7 @@ import { ChevronDown, Plus, Timer, LockKeyhole, ClipboardList, Trash2 } from 'lu
 import { PersonalAdd109, PersonalHeaders109, personalRows109 } from './Auth109.jsx'
 import { headerIssue109, needsSecure109 } from './headers109.js'
 import { Select109 } from './Token109.jsx'
-import { blocked108 } from './request109.js'
+import { blocked108, MAX_TIMEOUT109 } from './request109.js'
 export function More109({ draft, route, secureHeader, update, issue, auth }) {
   const [folded, fold] = useState(false)
   const rows = personalRows109(route, draft.personalHints)
@@ -169,7 +169,7 @@ export function Timeout109({ draft, update, locked }) {
         type="number"
         aria-label="응답 대기 시간 초"
         min="1"
-        max="90"
+        max={MAX_TIMEOUT109}
         value={draft.timeout}
         onChange={(e) => update({ timeout: e.target.value })}
       />

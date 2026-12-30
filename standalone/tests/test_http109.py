@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -351,11 +352,49 @@ def test_personal_scope_and_service_switch(tmp_path):
     assert not vault.enroll(actor, dict(id=entry.sid, revision=public["revision"], remove=True))["ready"]
 
 
+@pytest.mark.anyio
+async def test_response_timeout_reaches_http_and_file_transport(monkeypatch):
+    base = "http://127.0.0.1:8100"
+    grant = dict(base_url=base, post_read_paths=["/a"], file_read_paths=["/a"])
+    monkeypatch.setenv("EES_WORK_API_SERVICES", json.dumps({"srv": grant}))
+    connection = Mock()
+    response = connection.return_value.getresponse.return_value
+    response.status = 204
+    response.read1.return_value = b""
+    monkeypatch.setattr(api_http.http.client, "HTTPConnection", connection)
+    actor = {"id": "reader", "role": "admin"}
+    api = dict(contract("srv", base + "/a"), inputs=[], auth_requirements=[])
+
+    for settings, seconds in (({}, 75), ({"timeout": 1}, 1), ({"timeout": 91}, 91), ({"timeout": 600}, 600)):
+        op = normalize(dict(api, request_settings=settings), "srv")
+        assert op["request_settings"]["timeout"] == seconds
+        await api_http.invoke_http(op, {}, actor)
+        assert connection.call_args.kwargs["timeout"] == seconds
+
+    # The original transport default is for older contracts without request settings.
+    del api["request_settings"]
+    await api_http.invoke_http(normalize(api, "srv"), {}, actor)
+    assert connection.call_args.kwargs["timeout"] == 12
+
+    upload = {"in": "file", "name": "file", "type": "array", "required": True}
+    file_api = dict(api, inputs=[upload], read_only_post=False, request_settings={"timeout": 600})
+    op = normalize(file_api, "srv")
+    await api_http.invoke_analysis(op, {}, actor, [("test.txt", b"test")], [], trial=True)
+    assert connection.call_args.kwargs["timeout"] == 600
+
+    for bad in (0, -1, 601, 2.4, True, "600", None):
+        altered = dict(api, request_settings={"timeout": bad})
+        with pytest.raises(WorkflowError, match="1~600"):
+            normalize(altered, "srv")
+        with pytest.raises(WorkflowError) as error:
+            await api_http.invoke_http(altered, {}, actor)
+        assert error.value.code == "api_timeout_invalid"
+    assert connection.call_count == 6
+
+
 def test_untrusted_constants_and_matrix():
     form = contract("srv", "https://service.example.test/a")
     for bad in (
-        {"timeout": 91},
-        {"timeout": True},
         {"body": {"authorization": "hidden"}},
         {"body": {"params": {"ids": ""}}},
         {"body": {"nested": [{"k": "Bearer example-key"}]}},

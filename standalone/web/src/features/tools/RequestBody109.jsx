@@ -30,7 +30,7 @@ import {
 } from './requestBody109.js'
 import { blocked108, blockText106 } from './safe109.js'
 import { sizeLabel, openOriginals } from '../../shared/files.js'
-import JsonPanel109 from './JsonPanel109.jsx'
+import JsonPanel109, { Source109 } from './JsonPanel109.jsx'
 import './requestBody109.css'
 
 const types = {
@@ -151,8 +151,10 @@ function PlainInput({ f, n, change, big, report }) {
   const [open, toggle] = useState(false)
   const Tag = big ? 'textarea' : 'input'
   const label = big ? '본문' : '폼'
+  const spec = f.optional != null
+  const source = f.variable ? f.source || 'user' : 'fixed'
   return (
-    <div className="literal109">
+    <div className={spec ? 'literal109 specLiteral109' : 'literal109'}>
       <div>
         <Tag
           aria-label={big ? '요청 본문 텍스트' : '폼 값 ' + n}
@@ -165,28 +167,43 @@ function PlainInput({ f, n, change, big, report }) {
             blocked108(e.target.value) ? report(blockText106, 'parts') : change({ value: e.target.value })
           }
         />
-        <button
-          type="button"
-          aria-label={label + ' 값의 출처 ' + n}
-          title={f.variable ? '실행 시 입력' : '항상 같은 값'}
-          aria-expanded={open}
-          onClick={() => toggle(!open)}
-        >
-          {f.variable ? <TextCursorInput size={16} /> : <Settings2 size={16} />}
-        </button>
+        {!spec && (
+          <button
+            type="button"
+            aria-label={label + ' 값의 출처 ' + n}
+            title={source === 'prior' ? '이전 작업 결과' : f.variable ? '실행 시 입력' : '항상 같은 값'}
+            aria-expanded={open}
+            onClick={() => toggle(!open)}
+          >
+            {f.variable ? <TextCursorInput size={16} /> : <Settings2 size={16} />}
+          </button>
+        )}
       </div>
-      {open && (
-        <Select109
-          label={label + ' 사용 방식 ' + n}
-          value={f.variable ? 'variable' : 'fixed'}
-          onChange={(mode) => {
-            change({ variable: mode === 'variable', value: '' })
-            toggle(false)
-          }}
-        >
-          <option value="fixed">항상 같은 값</option>
-          <option value="variable">실행 시 입력</option>
-        </Select109>
+      {spec ? (
+        <Source109
+          label={f.key || label}
+          value={source}
+          onChange={(source) => change({ source, variable: source !== 'fixed' })}
+        />
+      ) : (
+        open && (
+          <Select109
+            label={label + ' 사용 방식 ' + n}
+            value={source === 'user' ? 'variable' : source}
+            onChange={(mode) => {
+              change({
+                variable: mode !== 'fixed',
+                source: mode === 'variable' ? 'user' : mode,
+                value: '',
+              })
+              toggle(false)
+            }}
+          >
+            <option value="fixed">항상 같은 값</option>
+            <option value="variable">실행 시 입력</option>
+            <option value="prior">이전 작업 결과</option>
+          </Select109>
+        )
       )}
     </div>
   )
@@ -196,12 +213,19 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
   const file = f.type === 'file',
     json = isJson109(f),
     grouped = grouped109(format)
-  const [open, toggle] = useState(json && !f.value)
+  const [open, toggle] = useState(
+    json && (!f.value || !!f.specRows?.length || (f.specRows && !!f.links?.length)),
+  )
   const [showMedia, setShowMedia] = useState(
     !!f.content_type && f.content_type !== (file ? octets109 : 'text/plain'),
   )
   const label = file ? '파일 전송 이름' + suffix(n) : json ? 'JSON 전송 이름' + suffix(n) : '폼 이름 ' + n
   const total = f.links?.length
+  const badge = f.optional != null && (
+    <span className="partRequired109" data-required={!f.optional}>
+      {f.optional ? '선택' : '필수'}
+    </span>
+  )
   const preview =
     !json || !f.value.trim() || f.value.trim() === '{}'
       ? 'JSON 입력'
@@ -241,16 +265,25 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
     <div className="bodyItem109" id={'bodyField109-' + f.id}>
       {grouped ? (
         <div className="bodyRow109" data-format={format}>
-          <input
-            aria-label={label}
-            autoComplete="off"
-            spellCheck={false}
-            value={f.key}
-            placeholder={
-              file ? '예) file' : json ? '예) params' : format === 'url' ? '필드명' : '예) timeoutSeconds'
-            }
-            onChange={(e) => change({ key: e.target.value })}
-          />
+          <div className="partName109">
+            <input
+              aria-label={label}
+              autoComplete="off"
+              spellCheck={false}
+              value={f.key}
+              placeholder={
+                file
+                  ? '예) file'
+                  : json
+                    ? '예) params'
+                    : format === 'url'
+                      ? '필드명'
+                      : '예) timeoutSeconds'
+              }
+              onChange={(e) => change({ key: e.target.value })}
+            />
+            {badge}
+          </div>
           {format === 'multi' &&
             (json ? (
               <Select109
@@ -274,7 +307,14 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
         <>
           <div className="soloTop109">
             <strong>
-              {file ? '파일 원본' : json ? '명세서의 JSON 예시를 붙여 넣으세요.' : '텍스트'}
+              {file
+                ? '파일 원본'
+                : json
+                  ? f.specRows
+                    ? 'JSON'
+                    : '명세서의 JSON 예시를 붙여 넣으세요.'
+                  : '텍스트'}
+              {badge}
             </strong>
             {del}
           </div>
@@ -286,7 +326,7 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
       )}
       {json && (!grouped || open) && (
         <>
-          {grouped && (
+          {grouped && !f.specRows?.length && (
             <small>
               {f.type === 'json'
                 ? 'JSON을 그대로 붙여 넣으세요. 보낼 때 문자열로 변환합니다.'
@@ -475,7 +515,7 @@ export default function RequestBody109({
       <h2>
         <button type="button" aria-expanded={!collapsed} onClick={() => collapse(!collapsed)}>
           <Layers3 size={19} />
-          바디{!!rows.length && <b>{rows.length}</b>}
+          바디{!!rows.length && !(format === 'json' && rows[0].specRows) && <b>{rows.length}</b>}
           {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
         </button>
       </h2>

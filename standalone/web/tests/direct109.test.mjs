@@ -197,7 +197,18 @@ test('A direct edit keeps the selected root and its own column hints on a shared
   assert.deepEqual(result.rows, [{ note: null }])
   assert.equal(Object.hasOwn(r.op, 'id'), false)
 })
-test('No credentials, unsafe object paths, reserved headers, or invalid timeouts in the tool', () => {
+test('Response timeout accepts 1–600 integer seconds and survives editing', () => {
+  assert.equal(draft().timeout, 75)
+  for (const timeout of [1, '91', '600']) {
+    const { op } = plan({ ...draft(), timeout })
+    assert.equal(op.request_settings.timeout, Number(timeout))
+    assert.equal(initial109(op).timeout, Number(timeout))
+  }
+  for (const timeout of [-1, 0, 2.4, '', '601', true]) {
+    assert.throws(() => plan({ ...draft(), timeout }), { field: 'timeout', message: /1~600/ })
+  }
+})
+test('No credentials, unsafe object paths or reserved headers in the tool', () => {
   for (const body of [
     '{"headers":{"Authorization":"anything"}}',
     '{"X-User-Proof":"value"}',
@@ -217,7 +228,6 @@ test('No credentials, unsafe object paths, reserved headers, or invalid timeouts
     'Host',
   ])
     assert.throws(() => plan({ ...draft(), headers: [{ key, value: 'invalid' }] }))
-  for (const timeout of [-1, 0, 2.4, 91]) assert.throws(() => plan({ ...draft(), timeout }), /90/)
   assert.throws(() => read108(draft(base + '?access_token=hidden')))
   assert.throws(() => write109({}, 'x.__proto__.bad', 1))
   assert.equal({}.bad, undefined)

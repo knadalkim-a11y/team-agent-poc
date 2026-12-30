@@ -7,7 +7,7 @@
 - [S111-01~05 API 결과](standalone-exchange111-20261230.md)
 - [초안 실행](standalone-direct-execution-20261230.md)
 - [S110-01~06 편집 중 API 호출](standalone-editor110-20261230.md)
-- <a id="standalone-http109"></a>[S109-01~17 HTTP 등록·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
+- <a id="standalone-http109"></a>[S109-01~18 HTTP·OpenAPI 등록·인증·파일·응답·삭제](standalone-http109-20261229.md) · 2026-12-30
 - <a id="standalone-openapi-107"></a>[S107-01~08 OpenAPI·시험값·인증·새 절차](standalone-openapi-20261229.md) · 2026-12-29
 - <a id="standalone-105"></a>[S105-01~07 절차·HTTP·분기와 합류·확인·회차](standalone-105-20261229.md) · 2026-12-29
 - <a id="standalone-100"></a>[S100-01~07 자유 배치·GSOP·중첩 분기·파일·보존](standalone-100-20261228.md) · 2026-12-28, 사내 PC 적용 전

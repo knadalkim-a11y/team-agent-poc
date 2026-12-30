@@ -21,6 +21,8 @@ READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LIMIT = 1024 * 1024
 TIMEOUT = 12
+MAX_REQUEST_TIMEOUT = 600
+TIMEOUT_MESSAGE = f"응답 대기 시간을 1~{MAX_REQUEST_TIMEOUT}초로 설정하세요."
 SECRET_NAME = re.compile(
     r"x[-_]user[-_]proof|authorization|cookie|password|passwd|secret|token|credential|(?:api|private)[-_]?key|(^|_)pat($|_)",
     re.I,
@@ -47,6 +49,10 @@ TRANSPORT_HEADERS = {
 
 def fail(code, message):
     raise WorkflowError(code, message)
+
+
+def valid_timeout(seconds):
+    return type(seconds) is int and 1 <= seconds <= MAX_REQUEST_TIMEOUT
 
 
 def _registry():
@@ -981,8 +987,8 @@ async def _send(operation, outputs, request, observation, *, discover, trial, in
     origin, method, path, headers, data, secrets = request
     options = operation.get("request_settings", {})
     timeout = options.get("timeout")
-    if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= 90):
-        fail("api_timeout_invalid", "응답 대기 시간을 1~90초로 설정하세요.")
+    if "timeout" in options and not valid_timeout(timeout):
+        fail("api_timeout_invalid", TIMEOUT_MESSAGE)
     started = time.monotonic()
     status, raw = await asyncio.to_thread(
         _exchange, origin, method, path, headers, data, **({"timeout": timeout} if timeout else {})

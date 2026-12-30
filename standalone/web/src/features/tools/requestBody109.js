@@ -150,6 +150,8 @@ export function setBody109(kind, draft, settings, headers, count, inputs, values
         }
       }
       const value = fixedText(f.value, 4096)
+      if (f.optional === false && !value.trim() && !f.variable)
+        throw invalid109(key + ' 값을 입력하세요.', 'parts')
       if (!f.variable) return { key, value }
       if (!value.trim()) throw invalid109(key + '에 이번 시험에 쓸 값을 입력하세요.', 'parts')
       const input = newSlot109(inputs, values, { ...f, key }, value, index + 1)
@@ -216,6 +218,7 @@ export function bodyPreview109(draft, file) {
         parts.push({ type: 'file', name, value: chosen.name, content_type: mediaType(f.content_type) })
       } else if (isJson109(f)) {
         if (f.legacy) parsePayload109(f.value)
+        else if (f.specRows) readJson109(f.value)
         else bindJson109(f, [], {}, format === 'multi' ? 4096 : 64000)
         parts.push({ name, type: f.type, value: f.value })
       } else {

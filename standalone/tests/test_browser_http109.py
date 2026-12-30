@@ -534,12 +534,13 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         source.select_option("fixed")
         button(page, "항목별", ".inspector109")
         timeout = page.get_by_label("응답 대기 시간 초", exact=True)
-        timeout.fill("91")
+        expect(timeout).to_have_attribute("max", "600")
+        timeout.fill("601")
         button(page, "JSON 보기", ".inspector109")
         button(page, "시험 호출")
         expect(timeout).to_be_focused()
         assert not hits
-        timeout.fill("30")
+        timeout.fill("600")
         button(page, "시험 호출")
         panel = expect_response109(page)
         expect(panel.locator(".codeview")).to_contain_text("보전 완료")
@@ -551,7 +552,7 @@ def test_literal_address_needs_no_variables_or_authentication(app):
         button(page, "저장", ".save108")
         expect(page.locator(".saved108")).to_contain_text("고정 주소 조회")
         op = next(t for t in inspect(page, "catalog")["api_catalog"]["apis"] if t["name"] == "고정 주소 조회")
-        assert op["request_settings"]["timeout"] == 30
+        assert op["request_settings"]["timeout"] == 600
         assert op["inputs"] == [] and op["url"].endswith("/checks?plant=C3") and len(hits) == 1
 
 
