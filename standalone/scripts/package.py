@@ -55,6 +55,7 @@ MODULES = (
     "engine/workspace",
 )
 LICENSES = (
+    "tweetnacl",
     "yaml",
     "react",
     "react-dom",

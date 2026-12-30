@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleCheck, KeyRound, LockKeyhole, Plus, ShieldCheck, UserRound, X } from 'lucide-react'
 import { blocked108, headerId109 } from './safe109.js'
+import { enroll109 } from './enroll109.js'
 import {
+  EnrollmentNotice109,
   Select109,
   TokenEditor,
   schemes,
@@ -291,7 +293,7 @@ function CredentialDialog({
     legacy || route?.kind === 'none'
       ? '기존 호출 허용 범위에서는 인증을 추가할 수 없습니다. 관리자에게 문의하세요.'
       : store.error ||
-        (!store.local
+        (!store.local && !store.sealed_required
           ? '토큰 등록은 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.'
           : granting && !store.can_grant
             ? '관리자에게 이 주소와 요청 방식의 호출 허용을 요청하세요.'
@@ -381,7 +383,7 @@ function CredentialDialog({
     onPending?.(true)
     warn('')
     try {
-      const { route: next } = await bridge.call('connections', payload)
+      const { route: next } = await enroll109(bridge, store, payload)
       reset()
       store.save(next)
       finish(next)
@@ -436,6 +438,7 @@ function CredentialDialog({
           <X size={18} aria-hidden="true" />
         </button>
       </div>
+      {store.sealed_required && <EnrollmentNotice109 />}
       {restriction ? (
         <p role="alert">{restriction}</p>
       ) : needBase ? (

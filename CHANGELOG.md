@@ -4,6 +4,10 @@
 
 JSON의 중첩 항목과 선택 항목이 작업에서 사라지던 문제를 수정했다. 요청 표에서 연결 방식을 바꾸고 작업 미리보기에서 실제 입력 수를 확인할 수 있다. 새 작업은 명세의 기본값으로 직접 입력을 채운다. [기존 도구 수정](standalone/README.md#http-109) · [검증](evals/standalone-cards114.md)
 
+## 2026-12-31 · 팀 서버의 도구 등록
+
+다른 PC에서도 관리자가 도구를 등록하고 최초 파일 시험을 할 수 있다. 팀 서버에 HTTP로 원격 접속하면 인증 등록 내용을 암호화해 전송한다. 계정과 API 실행 권한은 유지한다. [접속 안내](standalone/README.md#http-109) · [검증 기준](evals/standalone-http109-20261229.md#team-registration)
+
 ## 2026-12-31 · 게시본 데이터 흐름, 전체 그래프와 HTTP 도구 등록
 
 신규 절차는 초안과 게시본에서 같은 세 열의 데이터 흐름과 단계별 전체 그래프를 사용한다. HTTP 등록에 요청·응답 표와 업무 절차 미리보기를 추가했다. [사용법](standalone/README.md#cards-114) · [검증](evals/standalone-cards114.md)

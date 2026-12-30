@@ -2,8 +2,8 @@
 
 | 대상 | 기준 | 관리 원본 |
 | --- | --- | --- |
-| 서버 | CPython 3.11 x64, FastAPI 0.168.1, Uvicorn 0.58.0, SQLite | [요청 목록](standalone/requirements.in) · [고정 판](standalone/requirements.txt) |
-| 웹 | Node.js 22.16.0으로 빌드, React 19.2.4, React Flow 12.12.1 | [선언](standalone/web/package.json) · [잠금 파일](standalone/web/package-lock.json) |
+| 서버 | CPython 3.11 x64, FastAPI 0.168.1, Uvicorn 0.58.0, SQLite, PyNaCl 1.6.2 | [요청 목록](standalone/requirements.in) · [고정 판](standalone/requirements.txt) |
+| 웹 | Node.js 22.16.0으로 빌드, React 19.2.4, React Flow 12.12.1, TweetNaCl 1.0.3 | [선언](standalone/web/package.json) · [잠금 파일](standalone/web/package-lock.json) |
 | 개발 | Python 검증 도구, Chromium 및 브라우저 시험 | [개발 의존성](standalone/requirements-dev.txt) · [검사 범위](docs/development-plan.md) |
 | 사내 PC | Windows와 등록된 Python, Git, 사용자별 인증 | [기존 PC 갱신](standalone/README.md#workflow-update) · [새 PC](standalone/README.md#workflow-first-install) |
 | 배포본 | 대상 운영체제 정보와 고정 의존성을 담은 SHA별 ZIP | [Windows 제작 환경](.github/workflows/ees-workflow-zip.yml) · [보호 검사](scripts/ees_workflow_archive.py) |

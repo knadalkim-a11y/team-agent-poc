@@ -11,6 +11,7 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { blocked108, headerId109, reservedHeader109, validHeaderName109 } from './safe109.js'
+import { enroll109 } from './enroll109.js'
 import './credentialHeaders109.css'
 
 export const schemes = {
@@ -119,13 +120,21 @@ export function ConnectionStatus({ route, toggle, done, canGrant }) {
   )
 }
 
+export function EnrollmentNotice109() {
+  return (
+    <small className="hint109">
+      등록할 토큰은 암호화해 보냅니다. HTTP로 접속 중이므로 신뢰하는 사내망에서만 사용하세요.
+    </small>
+  )
+}
+
 function PermitHelp({ store, cancel }) {
   return (
     <section className="enroll109" id="tokenArea109" aria-label="호출 허용 안내">
       <strong>{store.error || '관리자에게 이 주소와 요청 방식의 호출 허용을 요청하세요.'}</strong>
       <p className="hint109">
-        관리자는 서버를 실행하는 PC에서 열거나 HTTPS로 접속해 호출을 허용할 수 있어요. 이미 허용했다면
-        요청 방식과 주소를 확인한 뒤 목록을 새로고침하세요.
+        관리자는 팀 서버에 접속한 PC에서 호출을 허용할 수 있어요. 이미 허용했다면 요청 방식과 주소를
+        확인한 뒤 목록을 새로고침하세요.
       </p>
       <div className="line109">
         <button className="light108" type="button" onClick={cancel}>
@@ -454,7 +463,7 @@ export function TokenEditor({
         if (withProof && privateProof.current?.value.trim())
           payload.userProof = privateProof.current.value.trim()
       }
-      const { route: updated } = await bridge.call('connections', payload)
+      const { route: updated } = await enroll109(bridge, store, payload)
       if (secret.current) secret.current.value = ''
       if (privateProof.current) privateProof.current.value = ''
       for (const row of rows) if (row.value.current) row.value.current.value = ''
@@ -481,7 +490,7 @@ export function TokenEditor({
   const restriction =
     granting && blocked108(url)
       ? '주소에서 인증 정보를 제거한 뒤 다시 시도하세요.'
-      : !store.local
+      : !store.local && !store.sealed_required
         ? '토큰 등록은 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.'
         : !granting && !proofOnly && !route.can_edit
           ? '이 서비스 토큰은 허용된 관리자만 변경할 수 있어요.'
@@ -556,6 +565,7 @@ export function TokenEditor({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+        {auth && store.sealed_required && <EnrollmentNotice109 />}
         {removeHeader && (
           <p role="status" className="authWarning109">
             교체를 누르면 {kind === 'service' ? '모든 사용자의 요청' : '내 계정의 요청'}에서{' '}

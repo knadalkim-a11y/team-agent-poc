@@ -15,7 +15,7 @@
 | 우선순위 | 실제 확인할 흐름 | 로컬 근거 |
 | --- | --- | --- |
 | 1. GSOP 작성 | 새 작업을 배치하고 조건·합류·담당자 확인 설정 | [등록](../evals/standalone-105-20261229.md) |
-| 2. 도구 등록 | HTTP 요청, 인증, 파일 송수신과 오류 안내 | [도구](../evals/standalone-http109-20261229.md) |
+| 2. 도구 등록 | 다른 PC에서 호출 허용, 개인 인증과 최초 파일 시험 | [팀 서버 검증 기준](../evals/standalone-http109-20261229.md#team-registration) |
 | 3. 연결과 수행 | 실제 API 응답을 다음 작업과 연결하고 기록 보존 | [초안](../evals/standalone-direct-execution-20261230.md) · [이어서 수행](../evals/standalone-resume-20261230.md) · [삭제](../evals/standalone-procedure-delete-20261230.md) |
 | 4. 현황 | 공장·시스템과 표준 절차의 관계, 셋업·운영·장애대응 | 범위 결정 전 |
 | 5. AI와 절차 간 실행 | 사람이 검토하는 초안과 여러 GSOP의 인계 규칙 | [장기 설계](specs/workflow-knowledge.md#graph-execution) |
