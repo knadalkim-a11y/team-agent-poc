@@ -11,7 +11,7 @@ import subprocess
 import time
 
 import ees_deploy_stop_target as targets
-from ees_upgrade import UpgradeError as Error, manager
+from ees_workflow_git import UpgradeError as Error, manager
 
 
 SILENT = {"workflow_health_timeout", "workflow_connection_refused", "workflow_connection_lost"}

@@ -15,7 +15,7 @@
 
 ## 사내 Windows에 71번 앱 배포
 
-**기존 71번 앱**은 [서버 갱신 명령](#workflow-update)으로 주소·계정·업무 자료를 유지하며 업데이트합니다. **처음 Open WebUI의 주소를 넘길 때**는 [첫 전환 절차](#workflow-handover)에서 별도 관리자 계정을 만듭니다. 설치 폴더는 `workflow71`, 관리 명령 결과는 `edition=71`로 유지됩니다.
+[새 Windows PC](#workflow-first-install)에서 처음 설치하거나 **기존 71번 앱**은 [서버 갱신 명령](#workflow-update)으로 주소·계정·업무 자료를 유지하며 업데이트합니다. **처음 Open WebUI의 주소를 넘길 때**는 [첫 전환 절차](#workflow-handover)에서 별도 관리자 계정을 만듭니다. 설치 폴더는 `workflow71`, 관리 명령 결과는 `edition=71`로 유지됩니다.
 
 <a id="workflow-update"></a>
 
@@ -53,6 +53,27 @@ PowerShell에서 `$LASTEXITCODE`로 종료 코드를 확인할 수 있습니다.
 **3분 목표** · 일반 변경의 `main` 병합부터 열려 있는 업무 화면에 안내가 뜰 때까지 180초가 목표입니다. 배포 요청을 받으면 병합 직후 전용 ZIP 생성을 시작하고 성공 직후 서버 명령을 실행합니다. 실행 대기와 호출 전 지연, 버전 확인 주기까지 포함합니다. 팀원이 작업을 저장하고 새로고침하는 시간은 별도입니다. 사내 소요 시간은 아직 측정하지 않았습니다.
 
 **ZIP 준비 시간 줄이기** · 전용 실행은 화면과 Windows용 Python 의존성을 따로 캐시합니다. 예를 들어 Python 앱 코드만 바뀌면 두 묶음을 모두 재사용할 수 있습니다. 매번 현재 코드와 실제 병합 버전을 담은 새 ZIP을 만듭니다. 이전 ZIP은 필요 없으며 서버에서는 같은 `UpdateWorkflow` 명령을 사용합니다. [캐시 확인과 재빌드 기준](../evals/standalone-71-20261220.md#zip-cache)
+
+<a id="workflow-first-install"></a>
+
+### 새 Windows PC에 처음 설치
+
+기존 71번 PC는 [갱신 명령](#workflow-update)을 사용하세요. 이 절차는 기존 등록이나 데이터가 없는 새 PC 전용입니다. Windows에 Git과 Python 3.11을 설치하고 운영 계정으로 기본 폴더에 이 저장소의 main을 복제합니다. 검증한 ZIP이 있는 main에서 시작하세요. 기존 제품, Node.js, 로컬 빌드는 필요하지 않습니다.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $scriptPath = Join-Path $env:USERPROFILE 'team-agent-poc\scripts\manage-ees.ps1'
+    $python = py -3.11 -c "import sys; print(sys.executable)"
+    if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 required.' }
+    $address = Read-Host 'PC IPv4'
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -Action InitWorkflow -SourcePython $python -ListenHost $address -Port 8080
+    if ($LASTEXITCODE -ne 0) { throw 'Check the existing registration first.' }
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -Action Upgrade -Workflow -LatestVerified -UseExistingAddress -TrustRegisteredIntranet -Summary
+}
+```
+
+PC에 실제 할당된 사설 IPv4 하나를 등록합니다. 사내에서 고정 할당한 비사설 주소는 사내 전용임을 확인한 경우에만 첫 명령의 `-Port 8080` 뒤에 `-TrustRegisteredIntranet`을 추가하세요. 다른 프로세스가 사용 중인 포트는 넘겨받지 않습니다. 첫 등록은 비어 있는 관리 폴더에만 기록합니다. 설치 중 해당 저장소 Actions 읽기 토큰과 첫 관리자 정보를 입력합니다. 토큰은 운영 계정의 Windows DPAPI로 보호됩니다. 등록 후 설치만 중단됐다면 위 블록의 `$scriptPath` 지정과 마지막 `Upgrade` 명령만 다시 실행하고 최초 등록은 반복하지 마세요.
 
 <a id="workflow-handover"></a>
 

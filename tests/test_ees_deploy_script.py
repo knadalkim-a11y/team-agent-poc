@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,6 +73,21 @@ class UpdateScriptTests(unittest.TestCase):
                 self.assertEqual(self.log.read_text(encoding="ascii").splitlines(), ["upgrade"])
                 self.assertIn(expected, result.stdout)
                 self.assertRegex(result.stdout.strip(), rb"^EES result=(ok|pending|failed) edition=71 .* elapsed_ms=[0-9]+$")
+
+    @unittest.skipUnless(os.name == "nt", "Windows CurrentUser DPAPI and Windows PowerShell")
+    def test_real_fresh_registration_round_trip_and_status(self):
+        # Use the job account's DPAPI, an empty profile location, no GitHub credentials or service.
+        from scripts import ees_workflow_control as controller
+        config = self.appdata / "clean" / "config.json"
+        with patch.dict(os.environ, LOCALAPPDATA=str(self.appdata)):
+            settings = controller.manager.states.init_workflow(config, sys.executable, "10.2.3.4", 8080)
+            self.assertEqual(controller.manager.states.load_config(config, workflow=True), settings)
+            result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                     "-File", str(ROOT / "scripts/manage-ees.ps1"), "-Action", "Status",
+                                     "-Workflow", "-Config", str(config)], cwd=self.root, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(json.loads(result.stdout)["running"])
+        self.assertFalse((config.parent / "workflow71/data").exists())
 
     def test_explicit_operator_config_works_from_an_unrelated_directory(self):
         other = self.config.with_name("other.json")

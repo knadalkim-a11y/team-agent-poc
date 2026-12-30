@@ -27,7 +27,7 @@ DEV = ("scripts/dev_ees.py", "scripts/ees_changes.py", "scripts/ees_scope.py", "
        "scripts/ees_pr_ready.py", "scripts/check_docs.py")
 DEV_TESTS = ("test_dev_ees", "test_ees_changes", "test_ees_measure", "test_ees_pr_ready", "test_check_docs")
 DEPLOY_TESTS = ("test_ees_deploy_workflow", "test_ees_deploy_workflow_health", "test_ees_deploy_workflow_zip",
-                "test_ees_deploy_script", "test_ees_update_download")
+                "test_ees_deploy_script", "test_ees_update_download", "test_ees_deploy_state")
 
 
 def group(path):
@@ -35,6 +35,9 @@ def group(path):
         return "docs"
     if path in DEV or path in {"tests/" + name + ".py" for name in DEV_TESTS}:
         return "development"
+    if path in {"scripts/manage-ees.ps1", "scripts/ees_update_download.py", "scripts/ees_deploy_state.py",
+                "tests/test_ees_deploy_script.py", "tests/test_ees_update_download.py", "tests/test_ees_deploy_state.py"}:
+        return "delivery"
     if path.startswith(("scripts/ees_workflow_", "scripts/check_ees_workflow.py",
                         "tests/test_ees_deploy_workflow", ".github/workflows/ees-workflow-zip.yml")):
         return "delivery"

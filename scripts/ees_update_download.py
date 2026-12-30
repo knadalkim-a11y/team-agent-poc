@@ -274,7 +274,14 @@ def latest_workflow(client, main_history):
     """Use main's first-parent order, never upload time or the newest rerun of an old release."""
     successful = {}
     for filename in (WORKFLOW, ZIP_WORKFLOW):
-        workflow_id = _delivery_id(client, filename)
+        try:
+            workflow_id = _delivery_id(client, filename)
+        except DownloadError as error:
+            # Only the retired full workflow may be absent. Never suppress invalid metadata,
+            # authorization failures, a failed artifact check or a missing 71 ZIP workflow.
+            if filename == WORKFLOW and error.code == "artifact_unavailable":
+                continue
+            raise
         runs = client.json(API_PREFIX + "/actions/workflows/" + filename
                            + "/runs?branch=main&status=success&per_page=100").get("workflow_runs")
         if not isinstance(runs, list):

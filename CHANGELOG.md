@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 갱신과 첫 등록 분리
+
+[기존 한 줄 갱신](standalone/README.md#workflow-update)에서 과거 앱 DB·빌드 모듈 의존성을 없앴다. [새 PC 등록](standalone/README.md#workflow-first-install)은 별도 앱을 먼저 설치할 필요가 없다. 주소·설정·이전 자료 보존 검사는 [운영 도구 검증](evals/current-development.md#operator-71)에 기록했다.
+
 ## 2026-12-30 · 71번 로컬 검사 분리
 
 React와 FastAPI 변경을 [기능별로 분류](docs/development-plan.md#active-checks)하고 변경한 시험을 합친다. [직전 12건 대조](evals/current-development.md)에서 독립 제품과 문서만 바뀐 9건 모두 이전 제품 검사를 제외했다.
