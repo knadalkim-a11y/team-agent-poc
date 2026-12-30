@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, urlsplit
 from uuid import uuid4
 
 from .. import credentials, training, workbooks
-from . import api_http, attachments
+from . import api_http, attachments, response_files
 from .api_constraints import TYPES, constraints
 from .api_openapi import SENSITIVE, VERBS, _unique, http_url, invalid, parse_document, string, validate_json
 from .authoring import WorkflowError
@@ -34,6 +34,7 @@ CORE = (
     "auth_requirements",
     "body_required",
     "request_settings",
+    "response_files",
 )
 ORIGIN = (
     "source_url",
@@ -195,7 +196,7 @@ def _json_template(raw, use_input, maximum):
         dump(value).encode()
     except (ValueError, RecursionError):
         invalid("요청 JSON의 형식과 숫자, 문자를 확인하세요.")
-    if not isinstance(value, (list, dict)):
+    if not isinstance(value, (list, dict)) and not (value is None and raw.get("json_files")):
         invalid("요청 JSON은 객체 또는 배열로 입력하세요.")
     validate_json(value, maximum=6000, scrub=True)
     _check_json(value)
@@ -240,15 +241,23 @@ def _json_template(raw, use_input, maximum):
             invalid("JSON의 개별 값마다 필수 여부를 한 번만 지정하세요.")
         marked.add(target)
     available = set(api_http.json_slots(value))
-    for link in list_of(raw.get("bindings", [])):
-        if not isinstance(link, dict) or set(link) != {"path", "input"}:
-            invalid("JSON 값에 연결할 입력과 위치를 확인하세요.")
+
+    def reserve_slot(link):
         target = list_of(link["path"], 12)
         if any(type(k) not in (str, int) for k in target) or tuple(target) not in available:
             invalid("JSON 연결 위치에는 고정값 없이 null을 한 번만 지정하세요.")
         available.remove(tuple(target))
+
+    for link in list_of(raw.get("bindings", [])):
+        if not isinstance(link, dict) or set(link) != {"path", "input"}:
+            invalid("JSON 값에 연결할 입력과 위치를 확인하세요.")
+        reserve_slot(link)
         use_input(link["input"], scalar=True)
-    return {k: raw[k] for k in ("json", "bindings", "json_fields") if k in raw}
+    for link in list_of(raw.get("json_files", []), 3):
+        if not isinstance(link, dict) or set(link) != {"path"}:
+            invalid("Base64 파일을 넣을 JSON 위치만 지정하세요.")
+        reserve_slot(link)
+    return {k: raw[k] for k in ("json", "bindings", "json_fields", "json_files") if k in raw}
 
 
 def _form_fields(raw, use_input):
@@ -342,7 +351,16 @@ def _body_settings(raw, method, inputs):
             names.add(name.lower())
         if file["wire_name"] != values["file_parts"][0]["name"]:
             invalid("첨부 입력과 첫 번째 파일의 전송 이름이 일치해야 합니다.")
-    if file and has_json:
+    if "json_files" in raw:
+        if (
+            "json" not in raw
+            or not values.get("json_files")
+            or len(values["json_files"]) != len(values.get("file_parts", []))
+            or "form" in raw
+            or "json_part" in raw
+        ):
+            invalid("JSON으로 보낼 파일마다 서로 다른 Base64 위치를 지정하세요.")
+    elif file and has_json:
         part = _part_name(raw.get("json_part"))
         if part.lower() in names:
             invalid("JSON 전송 이름은 파일과 다른 영문 항목 이름으로 지정하세요.")
@@ -363,7 +381,7 @@ def _body_settings(raw, method, inputs):
 def _settings(raw, method, inputs, auth):
     """Fixed, non-secret values are a versioned part of the HTTP contract."""
     allowed = {"timeout", "extra", "body", "matrix", "json_part", "json", "bindings", "json_fields"}
-    allowed.update({"body_type", "text", "text_input", "content_type", "file_parts", "form"})
+    allowed.update({"body_type", "text", "text_input", "content_type", "file_parts", "form", "json_files"})
     if not isinstance(raw, dict) or raw.keys() - allowed or type(raw.get("matrix", False)) is not bool:
         invalid("요청 설정 항목을 확인하세요.")
     timeout = raw.get("timeout", 75)
@@ -619,6 +637,10 @@ def normalize(api, service_id, old=None):
             invalid("필수 JSON 본문과 다른 본문 형식을 함께 쓸 수 없습니다.")
         if options["request_settings"].get("matrix") and result_path != "$[]":
             invalid("열 이름과 행으로 구성된 응답은 표 전체를 사용하세요.")
+    if "response_files" in values and values["response_files"] != []:
+        if "request_settings" not in options or method == "HEAD":
+            invalid("본문을 받는 HTTP 도구에서만 응답 파일을 설정하세요.")
+        options["response_files"] = response_files.normalize_files(values["response_files"])
     if values.get("read_only_post"):
         if values["read_only_post"] is not True or method != "POST" or file_parts:
             invalid("조회용 POST는 파일이 없는 POST 요청에만 적용하세요.")
@@ -726,6 +748,7 @@ def changes(old, new):
         "auth_requirements",
         "body_required",
         "request_settings",
+        "response_files",
     ):
         difference("state" if k == "state" else "operation", k, old.get(k), new.get(k))
     return result

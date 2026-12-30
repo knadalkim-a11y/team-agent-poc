@@ -26,6 +26,7 @@ import {
   switchBody109,
   isJson109,
   grouped109,
+  jsonFiles109,
   octets109,
 } from './requestBody109.js'
 import { blocked108, blockText106 } from './safe109.js'
@@ -59,7 +60,7 @@ function BodyDialog({ draft, lockedFile, dialog, close, apply, add }) {
           <p>명세서에 지정된 Content-Type이 있다면 같은 형식을 선택하세요.</p>
           {Object.entries(types).map(([key, [title, mime]]) => {
             if (
-              (lockedFile && !['multi', 'binary'].includes(key)) ||
+              (lockedFile && !['multi', 'binary', 'json'].includes(key)) ||
               (key === 'binary' && draft.method !== 'POST')
             )
               return null
@@ -209,7 +210,20 @@ function PlainInput({ f, n, change, big, report }) {
   )
 }
 
-function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, report, required }) {
+function BodyItem({
+  f,
+  n,
+  format,
+  selected,
+  pick,
+  clear,
+  move,
+  change,
+  remove,
+  report,
+  required,
+  pickFile,
+}) {
   const file = f.type === 'file',
     json = isJson109(f),
     grouped = grouped109(format)
@@ -333,7 +347,11 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
                 : '이 항목을 application/json 형식으로 보냅니다.'}
             </small>
           )}
-          <JsonPanel109 field={f} label={'요청 본문 JSON' + suffix(n)} {...{ grouped, report, change }} />
+          <JsonPanel109
+            field={f}
+            label={'요청 본문 JSON' + suffix(n)}
+            {...{ grouped, report, change, pickFile }}
+          />
         </>
       )}
       {(file || format === 'text') && (
@@ -377,14 +395,16 @@ function BodyItem({ f, n, format, selected, pick, clear, move, change, remove, r
   )
 }
 
-function FileNotice({ binary, selected, needsRead, addingFile, copy, route, legacy, result }) {
+function FileNotice({ binary, selected, needsRead, addingFile, copy, route, legacy, result, jsonCount }) {
   return (
     <div id="fileNotice109" className="fileHint109" role="status">
       {!selected && (
         <p>
-          {binary
-            ? '시험 파일 한 개를 선택하거나 끌어다 놓으세요. 최대 30 MB입니다.'
-            : '파일을 선택하거나 끌어다 놓으세요. 최대 3개, 파일당 30 MB, 합계 60 MB까지 가능합니다.'}
+          {jsonCount
+            ? '각 항목에 파일을 하나씩 선택하세요. 파일당 30 MB, 합계 60 MB까지 가능합니다.'
+            : binary
+              ? '시험 파일 한 개를 선택하거나 끌어다 놓으세요. 최대 30 MB입니다.'
+              : '파일을 선택하거나 끌어다 놓으세요. 최대 3개, 파일당 30 MB, 합계 60 MB까지 가능합니다.'}
         </p>
       )}
       {needsRead ? (
@@ -395,7 +415,9 @@ function FileNotice({ binary, selected, needsRead, addingFile, copy, route, lega
         selected &&
         !result?.file && (
           <p>
-            시험 시 위 주소로 원본 파일을 전송합니다.
+            {jsonCount
+              ? '시험 시 파일을 Base64로 변환해 위 주소로 전송합니다.'
+              : '시험 시 위 주소로 원본 파일을 전송합니다.'}
             {!legacy &&
               !route?.file_read &&
               ' 성공하면 이 연결에 권한이 있는 사용자도 같은 주소로 파일을 보낼 수 있습니다.'}
@@ -433,7 +455,8 @@ export default function RequestBody109({
   const [collapsed, collapse] = useState(false)
   const format = format109(draft.bodyType)
   const rows = draft.bodyItems
-  const files = rows.filter((f) => f.type === 'file')
+  const slots = format === 'json' ? jsonFiles109(rows[0]) : []
+  const files = slots.length ? slots : rows.filter((f) => f.type === 'file')
   const origin =
     draft.bodyMode === 'spec' ? 'OpenAPI 명세' : draft.bodyMode === 'manual' ? '직접 지정' : '자동'
   useEffect(() => {
@@ -468,6 +491,12 @@ export default function RequestBody109({
   }
   function change(f, v) {
     const items = rows.map((row) => (row === f ? { ...f, ...v } : row))
+    if (format === 'json' && file) {
+      // The same path keeps its trial file when a different optional slot is added or removed.
+      const selected = new Map(slots.map(({ path }, i) => [JSON.stringify(path), file[i]]))
+      const next = jsonFiles109(items[0]).map(({ path }) => selected.get(JSON.stringify(path)))
+      attach(next.some(Boolean) ? next : undefined)
+    }
     update(bodyPatch109(items, format, draft.bodyMode))
   }
   function remove(f) {
@@ -497,6 +526,7 @@ export default function RequestBody109({
     const limit = format === 'binary' ? 1 : 3
     const next = [...clear(n, list.length)]
     try {
+      if (slots.length && list.length !== 1) throw Error('항목 하나에 시험 파일 하나를 선택하세요.')
       if (n + list.length > limit)
         throw Error('이 항목부터 최대 ' + (limit - n) + '개의 파일을 선택할 수 있습니다.')
       next.splice(n, list.length, ...list)
@@ -506,6 +536,50 @@ export default function RequestBody109({
     } catch (e) {
       report(e.message, 'file')
     }
+  }
+  function pickFile(row, patch) {
+    const i = slots.findIndex(({ path }) => JSON.stringify(path) === row.id)
+    if (row.absent || row.value !== null || i < 0)
+      return (
+        <button type="button" className="pickFile109" onClick={() => patch({ source: 'file' })}>
+          파일 위치 복원
+        </button>
+      )
+    if (i >= 3) return <small className="bodyWarning109">파일은 최대 3개입니다.</small>
+    const selected = file?.[i]
+    const parent = JSON.stringify(row.path.slice(0, -1))
+    const count =
+      row.fileCount && row.path.at(-1) === 0
+        ? slots.filter(({ path }) => JSON.stringify(path.slice(0, -1)) === parent).length
+        : 0
+    return (
+      <div className="jsonFile109">
+        <FilePick n={i + 1} selected={selected} pick={(list) => choose(i, list)} binary />
+        {count > 0 && row.fileCount.max > row.fileCount.min && (
+          <Select109
+            label={row.label + ' 파일 개수'}
+            value={String(count)}
+            onChange={(n) => patch({ fileCount: Number(n) })}
+          >
+            {[1, 2, 3]
+              .filter((n) => n >= row.fileCount.min && n <= row.fileCount.max)
+              .map((n) => (
+                <option key={n} value={String(n)} disabled={slots.length - count + n > 3}>
+                  파일 {n}개
+                </option>
+              ))}
+          </Select109>
+        )}
+        {selected && (
+          <div className="fileActions109">
+            <span>{sizeLabel(selected.size)}</span>
+            <button type="button" aria-label={selected.name + ' 선택 해제'} onClick={() => clear(i)}>
+              선택 해제
+            </button>
+          </div>
+        )}
+      </div>
+    )
   }
   let fileCount = 0,
     jsonCount = 0,
@@ -534,40 +608,44 @@ export default function RequestBody109({
             <BodyItem
               key={f.id}
               {...{ f, n, format, report }}
+              pickFile={format === 'json' && draft.method === 'POST' ? pickFile : undefined}
               selected={file?.[n - 1]}
               pick={(list) => choose(n - 1, list)}
               clear={() => clear(n - 1)}
               move={() => move(n - 1)}
               change={(v) => change(f, v)}
               remove={() => remove(f)}
-              required={lockedFile && f.type === 'file' && files.length === 1}
+              required={lockedFile && ((f.type === 'file' && files.length === 1) || !!slots.length)}
             />
           )
         })}
         {!!files.length && (
           <FileNotice
             binary={format === 'binary'}
+            jsonCount={slots.length}
             selected={!!file?.some(Boolean)}
             {...{ needsRead, addingFile, copy, route, legacy, result }}
           />
         )}
-        <div className="addItems109">
-          {additions.map(
-            ([type, label, Icon]) =>
-              (type !== 'file' || draft.method === 'POST') && (
-                <button
-                  key={type}
-                  type="button"
-                  disabled={type === 'file' && files.length >= 3}
-                  onClick={() => prepare(type)}
-                >
-                  <Icon size={17} />
-                  {label}
-                  <Plus size={14} />
-                </button>
-              ),
-          )}
-        </div>
+        {!slots.length && (
+          <div className="addItems109">
+            {additions.map(
+              ([type, label, Icon]) =>
+                (type !== 'file' || draft.method === 'POST') && (
+                  <button
+                    key={type}
+                    type="button"
+                    disabled={type === 'file' && files.length >= 3}
+                    onClick={() => prepare(type)}
+                  >
+                    <Icon size={17} />
+                    {label}
+                    <Plus size={14} />
+                  </button>
+                ),
+            )}
+          </div>
+        )}
         <div className="formatLine109">
           전송 형식
           <span aria-live="polite">

@@ -13,7 +13,7 @@ import {
   changeField109,
 } from './jsonBody109.js'
 
-export function Source109({ label, value, onChange, optional, onlyFixed }) {
+export function Source109({ label, value, onChange, optional, onlyFixed, allowFile }) {
   return (
     <Select109 label={label + ' 값의 출처'} value={value} onChange={onChange}>
       {value === 'review' && (
@@ -24,6 +24,7 @@ export function Source109({ label, value, onChange, optional, onlyFixed }) {
       <option value="fixed">고정값</option>
       {!onlyFixed && <option value="user">사용자 입력</option>}
       {!onlyFixed && <option value="prior">이전 작업 결과</option>}
+      {allowFile && <option value="file">파일 · Base64</option>}
       {optional && <option value="omit">보내지 않음</option>}
     </Select109>
   )
@@ -63,7 +64,7 @@ function SpecValue({ row, patch }) {
   )
 }
 
-function SpecRow({ row, patch }) {
+function SpecRow({ row, patch, pickFile }) {
   const [naming, rename] = useState(false)
   const skipped = row.absent && !row.required
   const variable = !skipped && ['user', 'prior'].includes(row.source)
@@ -77,16 +78,32 @@ function SpecRow({ row, patch }) {
           </span>
         )}
       </div>
-      <Source109
-        label={row.label}
-        value={skipped ? 'omit' : row.source}
-        optional={skipped || (row.required === false && typeof row.path.at(-1) === 'string')}
-        onlyFixed={row.type === 'null'}
-        onChange={(source) => patch({ source })}
-      />
+      {!row.path.length && row.source === 'file' ? (
+        <span>파일 · Base64</span>
+      ) : (
+        <Source109
+          label={row.label}
+          value={skipped ? 'omit' : row.source}
+          optional={
+            skipped ||
+            (row.required === false && typeof row.path.at(-1) === 'string') ||
+            (row.fileCount &&
+              row.path.at(-1) === 0 &&
+              row.optionalParents.some((p) => p.length === row.path.length - 1))
+          }
+          onlyFixed={row.type === 'null'}
+          allowFile={pickFile && (row.type === 'string' || row.source === 'file')}
+          onChange={(source) => patch({ source })}
+        />
+      )}
+      {skipped && row.file && pickFile && (
+        <button className="pickFile109" type="button" onClick={() => patch({ source: 'file' })}>
+          파일 첨부
+        </button>
+      )}
       {!skipped && (
         <div className="specValue109">
-          <SpecValue {...{ row, patch }} />
+          {row.source === 'file' && pickFile ? pickFile(row, patch) : <SpecValue {...{ row, patch }} />}
           {variable && (
             <button
               type="button"
@@ -115,7 +132,7 @@ function SpecRow({ row, patch }) {
   )
 }
 
-function SpecFields({ rows, field, change, warn, limit }) {
+function SpecFields({ rows, field, change, warn, limit, pickFile }) {
   if (!rows.length) return <small>JSON 원문에 항목을 추가하면 여기에 표시됩니다.</small>
   function patch(row, value) {
     try {
@@ -137,19 +154,19 @@ function SpecFields({ rows, field, change, warn, limit }) {
         <span>고정값 / 시험값</span>
       </div>
       {rows.map((row) => (
-        <SpecRow key={row.id} row={row} patch={(v) => patch(row, v)} />
+        <SpecRow key={row.id} row={row} patch={(v) => patch(row, v)} pickFile={pickFile} />
       ))}
       {rows.some((r) => !r.absent && r.source === 'review') && (
         <small className="bodyWarning109">배열이 바뀌었습니다. 바뀐 항목의 출처를 다시 선택하세요.</small>
       )}
-      {rows.some((r) => !r.absent && r.source !== 'fixed') && (
+      {rows.some((r) => !r.absent && ['user', 'prior'].includes(r.source)) && (
         <small>사용자 입력과 이전 작업 결과에는 시험값을 넣으세요. 시험값은 저장되지 않습니다.</small>
       )}
     </div>
   )
 }
 
-function Connections({ rows, change }) {
+function Connections({ rows, change, toFile }) {
   if (!rows.length) return <small>JSON 원문에 항목을 입력하면 여기에 표시됩니다.</small>
   return (
     <div className="bodyLinks109">
@@ -164,11 +181,12 @@ function Connections({ rows, change }) {
               <Select109
                 label={row.label + ' 값의 출처'}
                 value={row.source}
-                onChange={(source) => patch({ source })}
+                onChange={(source) => (source === 'file' ? toFile(row) : patch({ source }))}
               >
                 <option value="fixed">항상 같은 값</option>
                 <option value="user">실행 시 입력</option>
                 <option value="prior">이전 작업 결과</option>
+                {toFile && row.type === 'string' && <option value="file">파일 · Base64</option>}
               </Select109>
             )}
             {row.source === 'fixed' ? (
@@ -198,7 +216,7 @@ function Connections({ rows, change }) {
   )
 }
 
-export default function JsonPanel109({ field, change, report, grouped, label }) {
+export default function JsonPanel109({ field, change, report, grouped, label, pickFile }) {
   const [wide, enlarge] = useState(false)
   const spec = !!field.specRows
   const [mapping, map] = useState(spec && (field.specRows.length > 0 || !!field.links?.length))
@@ -307,12 +325,30 @@ export default function JsonPanel109({ field, change, report, grouped, label }) 
       </div>
       {mapping && !issue ? (
         spec ? (
-          <SpecFields {...{ rows, field, change, warn, limit }} />
+          <SpecFields {...{ rows, field, change, warn, limit, pickFile }} />
         ) : (
-          <Connections rows={rows} change={(links) => change({ ...field, links })} />
+          <Connections
+            rows={rows}
+            change={(links) => change({ ...field, links })}
+            toFile={
+              pickFile && !field.legacy
+                ? (row) => {
+                    const specRows = rows.map(({ path, type }) => ({ path, type, inferred: true }))
+                    change(
+                      changeField109({ ...field, specRows, links: field.links || [] }, row, {
+                        source: 'file',
+                      }),
+                    )
+                  }
+                : undefined
+            }
+          />
         )
       ) : (
         editor(false)
+      )}
+      {(!mapping || issue) && field.links?.some((l) => l.source === 'file') && (
+        <small>파일 자리는 null로 표시합니다. 항목별 입력에서 시험 파일을 선택하세요.</small>
       )}
       {!spec && rows.some((r) => r.missing) && (
         <small>연결 항목의 시험값은 저장되지 않습니다. JSON 원문에서 값을 다시 입력하세요.</small>

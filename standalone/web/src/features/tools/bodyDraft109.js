@@ -3,21 +3,28 @@ import { importJson109, readJson109, restoreLinks109 } from './jsonBody109.js'
 import { invalid109 } from './safe109.js'
 
 export const octets109 = 'application/octet-stream'
-export const withFile109 = (kind) => ['multipart', 'binary'].includes(kind)
-export const withJson109 = (kind) => ['json', 'multipart'].includes(kind)
+export const withFile109 = (kind) => ['multipart', 'binary', 'jsonfile'].includes(kind)
+export const withJson109 = (kind) => ['json', 'multipart', 'jsonfile'].includes(kind)
 export const isJson109 = (f) => f.type === 'json' || f.type === 'part'
 const isFile = (f) => f.type === 'file'
 export const format109 = (kind) =>
-  ({ multipart: 'multi', fields: 'multi', urlencoded: 'url' })[kind] || kind
+  ({ multipart: 'multi', fields: 'multi', urlencoded: 'url', jsonfile: 'json' })[kind] || kind
 export const grouped109 = (format) => format === 'multi' || format === 'url'
 let seq = 0
 const item = (type, key = '', value = '') => ({ id: ++seq, type, key, value })
 const fileItem = (key = 'file', content_type = octets109) => ({ ...item('file', key), content_type })
+// Trial files are indexed by the same stable list of typed JSON paths used by the server.
+export function jsonFiles109(field) {
+  return (field?.links || []).filter((l) => l.source === 'file').map(({ path }) => ({ path }))
+}
 
 // The editor keeps a separate set of fields for each explicitly chosen media type.
 // File contents are never part of the draft. Only the active fields enter a request.
 export function bodyPatch109(rows, format, bodyMode) {
-  const parts = rows.filter(isFile)
+  const jsonFiles = format === 'json' ? jsonFiles109(rows[0]) : []
+  const parts = jsonFiles.length
+    ? jsonFiles.map(() => ({ key: 'file', content_type: octets109 }))
+    : rows.filter(isFile)
   const data = rows.find((f) => format === 'json' || (f.legacy && f.type === 'part' && parts.length))
   const raw = format === 'text' && rows[0]
   const form = grouped109(format) ? rows.filter((f) => !isFile(f) && f !== data) : []
@@ -28,7 +35,9 @@ export function bodyPatch109(rows, format, bodyMode) {
         : 'fields'
       : format === 'url'
         ? 'urlencoded'
-        : format
+        : jsonFiles.length
+          ? 'jsonfile'
+          : format
   return {
     bodyItems: rows,
     bodyType,
@@ -61,9 +70,15 @@ export function initialBody109(current) {
   const rows = []
   const format = format109(
     s.body_type ||
-      (file ? 'multipart' : s.json || Object.hasOwn(s, 'body') || fields.length ? 'json' : 'none'),
+      (s.json_files?.length
+        ? 'json'
+        : file
+          ? 'multipart'
+          : s.json || Object.hasOwn(s, 'body') || fields.length
+            ? 'json'
+            : 'none'),
   )
-  if (file) {
+  if (file && !s.json_files) {
     for (const part of s.file_parts || [{ name: file.wire_name || 'file' }])
       rows.push(fileItem(part.name, part.content_type))
   }
@@ -71,17 +86,25 @@ export function initialBody109(current) {
     if (f.json != null) {
       const links = restoreLinks109(f, inputs)
       const row = { ...item(f.part ? 'part' : 'json', f.key, f.json), links }
-      if (f.json_fields) {
-        const labels = new Map(f.json_fields.map((s) => [JSON.stringify(s.path), s]))
+      if (f.json_fields || f.json_files) {
+        const labels = new Map((f.json_fields || []).map((s) => [JSON.stringify(s.path), s]))
         // Only an explicit OpenAPI type constrains later edits to this field.
         try {
-          row.specRows = readJson109(f.json, links).map(({ id, path, type }) => {
+          // Only the chosen file positions survive a save, so preserve that count on reopen.
+          const template = f.json_files?.length ? JSON.parse(f.json) : null
+          row.specRows = readJson109(f.json, links).map(({ id, path, type, source }) => {
             const saved = labels.get(id)
+            const count =
+              source === 'file' && Number.isInteger(path.at(-1))
+                ? path.slice(0, -1).reduce((node, key) => node[key], template).length
+                : 0
             return {
               path,
               required: saved?.required,
-              type: saved?.nullable_type ?? saved?.schema_type ?? type,
-              inferred: !saved?.nullable_type && !saved?.schema_type,
+              type: source === 'file' ? 'string' : (saved?.nullable_type ?? saved?.schema_type ?? type),
+              inferred: source !== 'file' && !saved?.nullable_type && !saved?.schema_type,
+              ...(source === 'file' ? { file: true } : {}),
+              ...(count ? { fileCount: { min: count, max: count } } : {}),
               nullable: !!saved?.nullable_type,
               optionalParents: saved?.optional_parents?.map((length) => path.slice(0, length)),
               nullableParents: saved?.nullable_parents?.map((length) => path.slice(0, length)),
@@ -107,7 +130,7 @@ export function initialBody109(current) {
     rows.push({ ...load({ value: s.text, input: s.text_input }), content_type: s.content_type })
   if (s.json != null) {
     const f = load(s)
-    rows.push(file ? { ...f, key: s.json_part, type: 'part', legacy: true } : f)
+    rows.push(file && !s.json_files ? { ...f, key: s.json_part, type: 'part', legacy: true } : f)
   }
   if (Object.hasOwn(s, 'body') || fields.length) {
     const text = fields[0]?.whole_body
@@ -179,7 +202,7 @@ export function switchBody109(d, format) {
   const cache = { ...d.bodyCache, [old]: d.bodyItems }
   let rows = cache[format]
   if (!rows) {
-    const items = d.bodyItems
+    const items = d.bodyType === 'jsonfile' ? [] : d.bodyItems
     const solo = items.length === 1 && items[0]
     if (format === 'none') rows = []
     else if (format === 'multi')
@@ -238,6 +261,7 @@ export function attachFiles109(d, count) {
   return bodyPatch109(rows, 'multi', d.bodyMode)
 }
 export function removeFiles109(d) {
+  if (d.bodyType === 'jsonfile') return bodyPatch109([], 'none', 'auto')
   const rows = d.bodyItems.filter((f) => !isFile(f))
   const format = !rows.length ? 'none' : rows.some(isJson109) ? 'multi' : 'url'
   return bodyPatch109(rows, format, 'auto')

@@ -67,7 +67,7 @@ function csvSeparator(data) {
   }
   return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a))[0]
 }
-export function parseCSV(input) {
+export function parseCSV(input, { preview = false } = {}) {
   const data = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
   const sep = csvSeparator(data)
   const rows = []
@@ -93,6 +93,7 @@ export function parseCSV(input) {
       need(row.length <= MAXCOL, tooLarge)
       if (c !== sep) {
         if (c !== undefined || data[i - 1] !== '\n') rows.push(row)
+        if (preview && rows.length === 100) break
         need(rows.length <= LIMIT + 1, tooLarge)
         row = []
       }
@@ -242,7 +243,7 @@ function formatExcel(n, fmt, epoch1904) {
   }
   return n
 }
-export async function unbook(bytes, { preview = false, firstOnly = false } = {}) {
+export async function unbook(bytes, { preview = false, firstOnly = false, tablePreview = false } = {}) {
   const read = await unzipBook(bytes)
   const wb = xml(await read('xl/workbook.xml')),
     rel = xml(await read('xl/_rels/workbook.xml.rels'))
@@ -281,7 +282,8 @@ export async function unbook(bytes, { preview = false, firstOnly = false } = {})
   if (!preview && !firstOnly) need(visible.length <= 8, '표시된 시트가 1~8개인 파일을 선택해 주세요.')
   // An attachment retains its original bytes. Bound only the visible sample,
   // keeping ZIP, XML and macro checks common to both operations.
-  for (const sheet of preview || firstOnly ? visible.slice(0, 1) : visible) {
+  const sheetLimit = firstOnly ? 1 : preview ? (tablePreview ? 8 : 1) : 8
+  for (const sheet of visible.slice(0, sheetLimit)) {
     const target = rels.get(
       sheet.getAttribute('r:id') ||
         sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'),
@@ -294,7 +296,7 @@ export async function unbook(bytes, { preview = false, firstOnly = false } = {})
       formulas = []
     for (const r of nodes(doc, 'row')) {
       const i = Number(r.getAttribute('r') || rows.length + 1) - 1
-      if (preview && i >= 20) break
+      if (preview && i >= (tablePreview ? 100 : 20)) break
       const cells = nodes(r, 'c')
       if (!cells.length) continue
       need(Number.isInteger(i) && i >= 0 && i <= LIMIT, tooLarge)
@@ -325,7 +327,7 @@ export async function unbook(bytes, { preview = false, firstOnly = false } = {})
   }
   return sheets
 }
-export async function openTable(file, { firstOnly = false } = {}) {
+export async function openTable(file, { firstOnly = false, preview = false } = {}) {
   checkSize(file)
   const type = ext(file.name)
   need(['xlsx', 'csv'].includes(type), '표는 .xlsx 또는 .csv 파일로 받을 수 있습니다.')
@@ -334,15 +336,15 @@ export async function openTable(file, { firstOnly = false } = {}) {
   try {
     sheets =
       type === 'csv'
-        ? [{ name: 'CSV', rows: parseCSV(textBytes(bytes)), formulas: [] }]
-        : await unbook(bytes, { firstOnly })
+        ? [{ name: 'CSV', rows: parseCSV(textBytes(bytes), { preview }), formulas: [] }]
+        : await unbook(bytes, { firstOnly, preview, tablePreview: preview })
   } catch (e) {
     if (!/[가-힣]/.test(e.message))
       throw Error('파일 구조를 읽지 못했습니다. 암호와 매크로가 없는 XLSX나 CSV로 다시 저장해 주세요.')
     throw e
   }
   need(
-    sheets.some((s) => s.rows.length >= 2),
+    sheets?.some((s) => s.rows.length >= (preview ? 1 : 2)),
     '열 이름과 데이터가 각각 한 줄 이상 있어야 합니다.',
   )
   return { name: file.name, size: file.size, sheets }

@@ -1,5 +1,5 @@
 // Only accept a compiled request. Its credentials are already masked and no file contents are present.
-import { indentParams } from './jsonBody109.js'
+import { indentParams, jsonFilePreview109 } from './jsonBody109.js'
 import { bodyPreview109 } from './requestBody109.js'
 import { authNames109, headerIssue109 } from './headers109.js'
 import { blocked108, headerId109 } from './safe109.js'
@@ -143,7 +143,7 @@ export function preview109(draft, info, route, file, result) {
       value: typeof masked === 'string' && masked.endsWith('••••••••') ? masked : value,
     }
   })
-  const parts = (observed.files || []).map(({ key, name }, i) => ({
+  const parts = (observed.json_files ? [] : observed.files || []).map(({ key, name }, i) => ({
     type: 'file',
     name: key,
     value: name,
@@ -158,6 +158,13 @@ export function preview109(draft, info, route, file, result) {
   let content = ''
   if (Object.hasOwn(observed, 'body')) {
     content = body.format === 'text' ? observed.body : JSON.stringify(observed.body)
+    if (observed.json_files) {
+      try {
+        content = jsonFilePreview109(content, observed.json_files, observed.files)
+      } catch {
+        // Keep only the server's redacted view, even when it cannot be mapped back to a JSON slot.
+      }
+    }
     parts.push({
       name: observed.json_part || draft.jsonKey,
       type: body.format === 'multi' ? 'part' : body.format,

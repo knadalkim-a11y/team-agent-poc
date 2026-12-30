@@ -1,11 +1,29 @@
 """HTTP wire contract, trust boundaries and independent mutation observations."""
 
+import base64
+import io
 import json
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from ees.engine import api_http as http
+
+MIB = 1024 * 1024
+FILE_LIMIT = 30 * MIB
+WIRE_LIMIT = 40 * MIB + 8192
+
+
+def connection(data, length=None):
+    conn = MagicMock()
+    response = conn.getresponse.return_value
+    response.status = 200
+    response.headers = http.http.client.HTTPMessage()
+    if length is not None:
+        response.headers["Content-Length"] = str(length)
+    response.getheader.side_effect = response.headers.get
+    response.read1.side_effect = io.BytesIO(data).read1
+    return conn
 
 
 class ApiHttpTests(unittest.IsolatedAsyncioTestCase):
@@ -203,9 +221,169 @@ class ApiHttpTests(unittest.IsolatedAsyncioTestCase):
                 await http.invoke_http(self.op, self.args, self.actor)
         self.assertEqual(caught.exception.code, "api_result_mapping_invalid")
 
-    async def test_redirects_are_never_followed_and_specs_use_same_deployment_registry(self):
-        from unittest.mock import MagicMock
+    def test_api_response_reads_thirty_mib_even_without_content_length(self):
+        origin = ("http", "service.test", 80)
+        payload = b'{"status":"ok"}'.ljust(FILE_LIMIT)
+        conn = connection(payload)
+        with patch.object(http.http.client, "HTTPConnection", return_value=conn):
+            status, raw = http._exchange(origin, "GET", "/api", {}, None)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(raw), FILE_LIMIT)
+        self.assertTrue(raw == payload)
+        conn.close.assert_called_once()
+        op = {"fields": [{"path": "status", "type": "string"}]}
+        result = http._project_response(op, None, "GET", status, raw, (), {})
+        self.assertEqual(result["items"][0]["row"], {"status": "ok"})
 
+    def test_api_wire_limit_checks_declared_and_actual_bytes(self):
+        over = WIRE_LIMIT + 1
+        oversized = b"x" * over
+        for length, data, expected in (
+            (over, b"{}", "api_response_too_large"),
+            (None, oversized, "api_response_too_large"),
+            (1, oversized, "api_response_too_large"),
+            (90, b"{}", "api_io_unknown"),
+            (-1, b"{}", "api_response_invalid"),
+            ("invalid", b"{}", "api_response_invalid"),
+        ):
+            with self.subTest(length=length):
+                conn = connection(data, length)
+                with (
+                    patch.object(http.http.client, "HTTPConnection", return_value=conn),
+                    self.assertRaises(http.WorkflowError) as caught,
+                ):
+                    http._exchange(("http", "service.test", 80), "GET", "/api", {}, None)
+                self.assertEqual(caught.exception.code, expected)
+                if data is not oversized and expected != "api_io_unknown":
+                    conn.getresponse.return_value.read1.assert_not_called()
+                conn.close.assert_called_once()
+
+    def test_no_body_responses_ignore_advertised_size_and_errors_keep_small_limit(self):
+        origin = ("http", "service.test", 80)
+        for method, status in [("HEAD", 200), ("GET", 204)]:
+            conn = connection(b"", WIRE_LIMIT + 1)
+            conn.getresponse.return_value.status = status
+            with self.subTest(method=method), patch.object(http.http.client, "HTTPConnection", return_value=conn):
+                self.assertEqual(http._exchange(origin, method, "/api", {}, None), (status, b""))
+        conn = connection(b"!" * (MIB + 1))
+        conn.getresponse.return_value.status = 500
+        with (
+            patch.object(http.http.client, "HTTPConnection", return_value=conn),
+            self.assertRaises(http.WorkflowError) as caught,
+        ):
+            http._exchange(origin, "GET", "/api", {}, None)
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+
+    def test_ordinary_json_limit_counts_utf8_bytes(self):
+        # One byte over the limit, with a character count below it.
+        payload = '{"label":"한글'.encode().ljust(FILE_LIMIT - 1, b"!") + b'"}'
+        with self.assertRaises(http.WorkflowError) as caught:
+            http._project_response({}, None, "GET", 200, payload, (), {})
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+
+    def test_base64_file_limit_and_discovery_do_not_copy_the_file_into_inspection(self):
+        def response(size):
+            encoded = base64.b64encode(bytes(size))
+            return b'{"status":"ok","fileName":"test.xlsx","fileData":"' + encoded + b'","token":"private"}'
+
+        inspection = {}
+        result = http._project_response(
+            {},
+            None,
+            "POST",
+            200,
+            response(FILE_LIMIT).ljust(WIRE_LIMIT),
+            (),
+            {},
+            discover=True,
+            inspection=inspection,
+        )
+        self.assertEqual(result["status"], "succeeded")
+        for view in (result["observed"], inspection["response"]):
+            self.assertEqual(view["status"], "ok")
+            self.assertEqual(view["fileName"], "test.xlsx")
+            self.assertNotIn("token", view)
+            self.assertLess(len(json.dumps(view).encode()), 96_000)
+        self.assertTrue(inspection["notice"])
+        too_large = response(FILE_LIMIT + 1)
+        self.assertLess(len(too_large), WIRE_LIMIT)
+        with self.assertRaises(http.WorkflowError) as caught:
+            http._project_response({}, None, "POST", 200, too_large, (), {})
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+
+    async def test_larger_responses_do_not_raise_spec_request_or_stored_result_limits(self):
+        conn = connection(b" " * (MIB + 1))
+        with (
+            patch.object(http.http.client, "HTTPSConnection", return_value=conn),
+            self.assertRaises(http.WorkflowError) as caught,
+        ):
+            await http.fetch_spec(self.base + "/spec", "svc", self.actor)
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+        op = dict(
+            self.op,
+            method="POST",
+            url=self.base + "/post",
+            inputs=[],
+            request_settings={"body": {"x": "z" * MIB}},
+        )
+        with self.assertRaises(http.WorkflowError) as caught:
+            http.prepare_request(op, {}, self.actor)
+        self.assertEqual(caught.exception.code, "api_input_too_large")
+        op = {"fields": [{"path": "note", "type": "string"}]}
+        with self.assertRaises(http.WorkflowError) as caught:
+            http._project_response(op, None, "GET", 200, b'{"note":"' + b"!" * 256_001 + b'"}', (), {})
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+
+    async def test_trial_and_execution_use_the_same_large_response_without_storing_raw_data(self):
+        payload = json.dumps(
+            {
+                "page": {"results": [{"meta": {"name": "test.xlsx"}, "fileData": "A" * (2 * MIB)}]},
+            }
+        ).encode()
+        inspection = {}
+        with patch.object(http, "_exchange", return_value=(200, payload)):
+            trial = await http.invoke_http(
+                self.op, self.args, self.actor, discover=True, trial=True, inspection=inspection
+            )
+            result = await http.invoke_http(self.op, self.args, self.actor)
+        self.assertEqual(trial["observed"]["page"]["results"], [{"meta": {"name": "test.xlsx"}}])
+        self.assertEqual(result["items"][0]["row"], {"meta.name": "test.xlsx"})
+        self.assertNotIn("fileData", json.dumps([trial, result, inspection]))
+        self.assertIn("생략", inspection["notice"])
+
+    def test_normal_trial_inspection_keeps_fields_larger_than_discovery_limit(self):
+        payload = {"note": "b" * 99_000}
+        inspection = {}
+        op = {"fields": [{"path": "note", "type": "string"}]}
+        result = http._project_response(
+            op, None, "GET", 200, json.dumps(payload).encode(), (), {}, inspection=inspection
+        )
+        self.assertEqual(result["items"][0]["row"], payload)
+        self.assertEqual(inspection["response"], payload)
+        self.assertNotIn("notice", inspection)
+
+    def test_selected_parent_objects_share_a_budget_before_serialization(self):
+        op = {
+            "result_path": "groups[].rows[]",
+            "fields": [{"path": "groups[].metadata", "type": "object"}],
+        }
+        raw = json.dumps({"groups": [{"metadata": {"note": "a" * 90_000}, "rows": [{}] * 500}]}).encode()
+        with patch.object(http, "_wire") as encode, self.assertRaises(http.WorkflowError) as caught:
+            http._project_response(op, None, "GET", 200, raw, (), {})
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+        encode.assert_not_called()
+
+    def test_large_json_structure_guard_ignores_delimiters_inside_strings(self):
+        op = {"fields": [{"path": "ok", "type": "boolean"}]}
+        payload = json.dumps({"ok": True, "data": '[,{"' * 260_000}).encode()
+        result = http._project_response(op, None, "GET", 200, payload, (), {})
+        self.assertTrue(result["items"][0]["row"]["ok"])
+        dense = b'{"ok":true,"data":[' + b"0," * 250_000 + b"0]}"
+        with self.assertRaises(http.WorkflowError) as caught:
+            http._project_response(op, None, "GET", 200, dense.ljust(MIB + 1), (), {})
+        self.assertEqual(caught.exception.code, "api_response_too_large")
+
+    async def test_redirects_are_never_followed_and_specs_use_same_deployment_registry(self):
         conn = MagicMock()
         conn.getresponse.return_value.status = 307
         with patch.object(http.http.client, "HTTPSConnection", return_value=conn):

@@ -17,7 +17,7 @@ from .test_secret_headers109 import PORTAL
 pytestmark = pytest.mark.skipif(not CHROME, reason="Set EES_CHROMIUM to a Chromium executable")
 
 
-def _upload_from_yaml(app, receiver, params):
+def _upload_from_yaml(app, receiver, params, response="{description: 완료}", *, json_upload=False):
     page, server = app
     page.set_default_timeout(18000)
     login(page, ADMIN, server.password)
@@ -46,12 +46,14 @@ paths:
                 params: {params}
                 timeoutSeconds: {{type: integer, example: 60}}
       responses:
-        '200': {{description: 완료}}
+        '200': {response}
 components:
   securitySchemes:
     service: {{type: http, scheme: bearer}}
     portal: {{type: apiKey, in: header, name: {PORTAL}}}
 """
+    if json_upload:
+        spec = spec.replace("multipart/form-data:", "application/json:").replace("format: binary", "format: byte")
     button(page, "OpenAPI 붙여넣기")
     page.get_by_label("OpenAPI 3.x · JSON / YAML").fill(spec)
     expect(page.locator(".found")).to_contain_text(PORTAL)

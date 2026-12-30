@@ -1,5 +1,6 @@
 // Offline OpenAPI request reader. Never follow external references or server URLs.
 import { blocked108 } from './safe109.js'
+import { fileMediaType, responseFiles113 } from './responseFiles113.js'
 
 const object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
 const list = (v) => (Array.isArray(v) ? v : [])
@@ -15,7 +16,11 @@ const risky = (s) =>
     s,
   )
 const jsonMime = (s) => /^(?:application|text)\/(?:[\w.-]+\+)?json$/i.test(str(s).split(';')[0].trim())
-const fileSchema = (s) => s.format === 'binary' || s.contentMediaType === 'application/octet-stream'
+const fileSchema = (s) =>
+  s.format === 'binary' || (!s.contentEncoding && fileMediaType(s.contentMediaType))
+const encodedFile = (s) =>
+  (!s.type || s.type === 'string') &&
+  (s.format === 'byte' || str(s.contentEncoding).toLowerCase() === 'base64')
 const asString = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 const defaultOf = (s) => (s.default !== undefined ? s.default : s.const)
 function decodedJson(v) {
@@ -104,9 +109,17 @@ export function inspectOpenApi(doc) {
     if (defaultOf(v) !== undefined) return defaultOf(v)
     if (useEnum) return list(v.enum)[0]
   }
-  function jsonField(s, supplied) {
+  function jsonField(s, supplied, fileMethod) {
     const specRows = []
-    const value = sample(s, supplied, 1, { specRows, path: [], optionalParents: [], nullableParents: [] })
+    const value = sample(s, supplied, 1, {
+      specRows,
+      path: [],
+      optionalParents: [],
+      nullableParents: [],
+      fileMethod,
+    })
+    if (specRows.filter((r) => r.file && !r.omitted).length > 3)
+      warn('파일은 한 번에 최대 3개까지 보낼 수 있습니다. 전송할 항목을 확인하세요.')
     return { value: JSON.stringify(value), specRows }
   }
   // Only JSON fields collect paths. Headers and plain form values still use the plain sample.
@@ -120,6 +133,24 @@ export function inspectOpenApi(doc) {
       warn('비밀번호 예시는 가져오지 않았습니다.')
       return ''
     }
+    // A supplied example or default may be a complete encoded file. Never retain it.
+    if (row?.fileMethod && encodedFile(s)) {
+      if (row.fileMethod !== 'POST') {
+        warn('파일은 조회 전용 POST에만 첨부할 수 있습니다. Base64 예시값은 제외했습니다.')
+        return ''
+      }
+      row.specRows.push({
+        path: row.path,
+        type: 'string',
+        file: true,
+        required: row.required ?? true,
+        ...(row.fileCount ? { fileCount: row.fileCount } : {}),
+        ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
+        ...(row.nullableParents.length ? { nullableParents: row.nullableParents } : {}),
+        ...(row.omitted ? { omitted: true } : {}),
+      })
+      return null
+    }
     const fallback = defaultOf(s) !== undefined ? defaultOf(s) : row?.fallback
     const explicit = supplied !== undefined ? supplied : example(s, !row)
     const placeholder = explicit === undefined && fallback === undefined
@@ -131,7 +162,18 @@ export function inspectOpenApi(doc) {
     if (v !== null && (s.type === 'array' || s.items || Array.isArray(v))) {
       const item = schema(s.items)
       if (item.readOnly || item.format === 'password') return []
-      return (Array.isArray(v) ? v : [undefined]).map((x, i) =>
+      let values = Array.isArray(v) ? v : [undefined]
+      let fileCount
+      if (row?.fileMethod === 'POST' && encodedFile(item)) {
+        const min = Number.isSafeInteger(s.minItems) ? Math.max(1, s.minItems) : 1
+        const max = Number.isSafeInteger(s.maxItems) ? Math.max(0, Math.min(3, s.maxItems)) : 3
+        if (!max) return []
+        fileCount = { min, max }
+        if (min > max) warn('명세서의 최소 파일 개수를 확인하세요. 최대 3개까지 가능합니다.')
+        // Do not expand untrusted minItems into an unbounded array, or import actual file examples.
+        values = Array(Math.min(max, Math.max(min, values.length))).fill(undefined)
+      }
+      return values.map((x, i) =>
         sample(
           item,
           x,
@@ -140,6 +182,7 @@ export function inspectOpenApi(doc) {
             ...row,
             path: [...row.path, i],
             required: s.items ? true : undefined,
+            fileCount,
             optionalParents,
             nullableParents,
             fallback: own(fallback, i),
@@ -185,6 +228,7 @@ export function inspectOpenApi(doc) {
           depth + 1,
           row && {
             specRows: row.specRows,
+            fileMethod: row.fileMethod,
             path: [...row.path, k],
             required: needed,
             omitted,
@@ -322,7 +366,13 @@ export function inspectOpenApi(doc) {
       }
       const item = p.items ? schema(p.items) : {}
       const enc = own(media.encoding, name)
-      if (fileSchema(p) || fileSchema(item)) {
+      const partType = str(enc?.contentType)
+      const partFile = fileMediaType(partType || p.contentMediaType || item.contentMediaType)
+      if (
+        fileSchema(p) ||
+        fileSchema(item) ||
+        (isMulti && partFile && !encodedFile(p) && !encodedFile(item))
+      ) {
         if (!isMulti) {
           warn('폼 URL 인코딩에서는 파일을 보낼 수 없습니다.')
           continue
@@ -338,7 +388,7 @@ export function inspectOpenApi(doc) {
           name,
           value: '',
           required,
-          content_type: str(enc?.contentType) || undefined,
+          content_type: partType || partFile || undefined,
         })
         continue
       }
@@ -409,10 +459,19 @@ export function inspectOpenApi(doc) {
           bodies.push({
             format: 'json',
             fields: [
-              { type: 'json', name: '', ...jsonField(s, example(media)), required, content_type: mime },
+              {
+                type: 'json',
+                name: '',
+                ...jsonField(s, example(media), method),
+                required,
+                content_type: mime,
+              },
             ],
           })
-        } else if (mime === 'application/octet-stream' || fileSchema(s)) {
+        } else if (
+          fileSchema(s) ||
+          (fileMediaType(mime) && (!mime.startsWith('text/') || !media.schema))
+        ) {
           single('binary', 'file', '')
         } else if (mime.startsWith('text/')) single('text', 'text', asString(sample(s, example(media))))
         else warn('지원하지 않는 요청 바디 형식이 있습니다. 직접 확인하세요.')
@@ -438,7 +497,27 @@ export function inspectOpenApi(doc) {
       const url = address(op.servers ?? item.servers ?? doc.servers, path)
       const values = requestValues(item, op)
       const bodies = bodiesOf(op, method)
-      operations.push({ id, summary, method, url, ...values, bodies, warnings: [...warnings] })
+      const { responseFiles, accept } =
+        method === 'HEAD' ? { responseFiles: [] } : responseFiles113(op, resolve, schema)
+      if (
+        responseFiles.length &&
+        accept &&
+        accept !== 'application/json' &&
+        accept.length <= 1024 &&
+        !values.headers.some((h) => h.name.toLowerCase() === 'accept')
+      ) {
+        values.headers.push({ name: 'Accept', value: accept, required: true })
+      }
+      operations.push({
+        id,
+        summary,
+        method,
+        url,
+        ...values,
+        bodies,
+        ...(responseFiles.length ? { responseFiles } : {}),
+        warnings: [...warnings],
+      })
     }
   }
   if (!operations.length)

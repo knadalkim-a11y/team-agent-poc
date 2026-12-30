@@ -348,6 +348,16 @@
 .wb76 .direct109 .specName109 {
   flex-wrap: wrap;
 }
+.wb76 .direct109 .jsonFile109 {
+  min-width: 0;
+  width: 100%;
+}
+.wb76 .direct109 .jsonFile109 .fileActions109 {
+  justify-content: space-between;
+}
+.wb76 .direct109 .jsonFile109 .select109 {
+  margin-top: 5px;
+}
 .wb76 .direct109 .specName109 code {
   min-width: 0;
   line-height: 1.5;

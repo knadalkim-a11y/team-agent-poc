@@ -11,15 +11,21 @@ import time
 from copy import deepcopy
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
-from .. import credentials, training
-from . import attachments
+from .. import credentials, training, workbooks
+from . import attachments, response_files
 from .api_constraints import accepts as valid_input
 from .api_constraints import matches as _matches
 from .authoring import WorkflowError, _value
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-LIMIT = 1024 * 1024
+LIMIT = 1024 * 1024  # Request, OpenAPI document and inspection limits stay independent of responses.
+RESPONSE_LIMIT = workbooks.MAX_UPLOAD
+# Match the existing single-file upload envelope, including a small JSON wrapper.
+RESPONSE_WIRE_LIMIT = attachments.UPLOAD_BODY
+DISCOVERY_LIMIT = 96_000
+RESULT_LIMIT = 256_000
+MAX_JSON_ITEMS = 250_000
 TIMEOUT = 12
 MAX_REQUEST_TIMEOUT = 600
 TIMEOUT_MESSAGE = f"응답 대기 시간을 1~{MAX_REQUEST_TIMEOUT}초로 설정하세요."
@@ -111,25 +117,33 @@ def json_slots(value, path=()):
             yield from json_slots(item, (*path, key))
 
 
+def json_segments(text):
+    """Pair the original JSON text with the paths of its literal null slots."""
+    slots = iter(json_slots(json.loads(text)))
+    # The catalog has already checked the JSON, duplicate keys and each path.
+    # Preserve fixed number lexemes, ordering and whitespace. A quoted "null"
+    # (including escaped quotes) is never a slot or a substitution instruction.
+    start = 0
+    for match in re.finditer(r'"(?:[^"\\]|\\.)*"|null', text):
+        if match[0] == "null":
+            yield text[start : match.start()], next(slots)
+            start = match.end()
+    yield text[start:], None
+
+
 def render_json(template, arguments, maximum):
     text = template["json"]
     if not template.get("bindings"):
         return text
     names = {tuple(link["path"]): link["input"] for link in template["bindings"]}
-    slots = iter(json_slots(json.loads(text)))
+    chunks = []
+    for prefix, path in json_segments(text):
+        chunks.append(prefix)
+        if path is not None:
+            value = arguments[names[path]] if path in names else None
+            chunks.append(json.dumps(value, ensure_ascii=False, allow_nan=False))
 
-    # The catalog has already checked the JSON, duplicate keys and each path.
-    # Preserve fixed number lexemes, ordering and whitespace. A quoted "null"
-    # (including escaped quotes) is never a slot or a substitution instruction.
-    def fill(match):
-        if match[0] != "null":
-            return match[0]
-        name = names.get(next(slots))
-        if name is None:
-            return "null"
-        return json.dumps(arguments[name], ensure_ascii=False, allow_nan=False)
-
-    return body_text(re.sub(r'"(?:[^"\\]|\\.)*"|null', fill, text), maximum)
+    return body_text("".join(chunks), maximum)
 
 
 def _parts(address, *, allow_query=False):
@@ -346,19 +360,33 @@ def _field_in_row(row, lineage, field):
     return _path(lineage[key[:pos]], key[pos + 1 :])
 
 
-def _safe_output(value, secrets, depth=0):
+def _output_budget(limit):
+    """Bound work before redaction and encoding, including parent values repeated across rows."""
+
+    def reserve(value):
+        nonlocal limit
+        limit -= len(value) if isinstance(value, str) else 1
+        if limit < 0:
+            fail("api_response_too_large", "표시할 결과 크기가 허용 범위를 초과했습니다.")
+
+    return reserve
+
+
+def _safe_output(value, secrets, depth=0, reserve=None):
+    if reserve:
+        reserve(value)
     if depth > 12:
         fail("api_response_too_large", "응답 구조나 크기가 허용 범위를 초과했습니다.")
     if isinstance(value, dict):
         return {
-            key: _safe_output(child, secrets, depth + 1)
+            key: _safe_output(child, secrets, depth + 1, reserve)
             for key, child in value.items()
-            if not SECRET_NAME.search(key) and _safe_output(key, secrets, depth + 1) == key
+            if not SECRET_NAME.search(key) and _safe_output(key, secrets, depth + 1, reserve) == key
         }
     if isinstance(value, list):
         if len(value) > 500:
             fail("api_response_too_large", "응답 항목 수가 허용 범위를 초과했습니다.")
-        return [_safe_output(child, secrets, depth + 1) for child in value]
+        return [_safe_output(child, secrets, depth + 1, reserve) for child in value]
     if isinstance(value, str):
         for secret in secrets:
             value = value.replace(secret, "[가림]")
@@ -545,7 +573,17 @@ def _target(operation, arguments, config, actor):
     return origin, method, path, headers, data, secrets
 
 
-def _exchange(origin, method, path, headers, body, *, timeout=None):
+def _exchange(
+    origin,
+    method,
+    path,
+    headers,
+    body,
+    *,
+    timeout=None,
+    response_limit=RESPONSE_WIRE_LIMIT,
+    response_headers=None,
+):
     timeout = TIMEOUT if timeout is None else timeout
     deadline = time.monotonic() + timeout
     scheme, host, port = origin
@@ -559,6 +597,26 @@ def _exchange(origin, method, path, headers, body, *, timeout=None):
         response = conn.getresponse()
         if 300 <= response.status < 400:
             fail("api_redirect_refused", "서비스가 다른 주소로 이동을 요청했습니다. 등록된 주소를 확인해 주세요.")
+        if not 200 <= response.status < 300:
+            response_limit = min(response_limit, LIMIT)
+        elif response_headers is not None:
+            # Never copy authentication or cookie headers to the registration response.
+            for key in ("content-type", "content-disposition"):
+                value = response.getheader(key)
+                if isinstance(value, str) and len(value) <= 2048:
+                    response_headers[key] = value
+        size = None
+        length = response.getheader("Content-Length")
+        # HEAD advertises the size of a GET but returns no body. Always bound actual reads too.
+        if method != "HEAD" and response.status != 204 and length is not None:
+            try:
+                size = int(length)
+            except ValueError:
+                size = -1
+            if size < 0:
+                fail("api_response_invalid", "응답 크기 정보를 확인해 주세요.")
+            if size > response_limit:
+                fail("api_response_too_large", "응답 크기가 허용 범위를 초과했습니다.")
         raw = bytearray()
         while True:
             remaining = deadline - time.monotonic()
@@ -566,12 +624,14 @@ def _exchange(origin, method, path, headers, body, *, timeout=None):
                 fail("api_io_unknown", "서비스 응답 제한 시간을 초과했습니다.")
             if conn.sock:
                 conn.sock.settimeout(remaining)
-            chunk = response.read1(min(64 * 1024, LIMIT + 1 - len(raw)))
+            chunk = response.read1(min(64 * 1024, response_limit + 1 - len(raw)))
             if not chunk:
                 break
             raw.extend(chunk)
-            if len(raw) > LIMIT:
+            if len(raw) > response_limit:
                 fail("api_response_too_large", "응답 크기가 허용 범위를 초과했습니다.")
+        if size is not None and len(raw) != size:
+            fail("api_io_unknown", "응답 본문 크기가 예상과 다릅니다. 서비스 처리 결과를 확인해 주세요.")
         return response.status, bytes(raw)
     except TimeoutError as error:
         raise WorkflowError(
@@ -632,7 +692,7 @@ async def fetch_spec(url, service_id=None, actor=None):
     target, origin = _parts(address)
     headers, _ = _headers(config, actor, target)
     status, data = await asyncio.to_thread(
-        _exchange, origin, "GET", quote(target.path or "/", safe="/%:@-._~"), headers, None
+        _exchange, origin, "GET", quote(target.path or "/", safe="/%:@-._~"), headers, None, response_limit=LIMIT
     )
     if not 200 <= status < 300:
         fail("api_spec_fetch_failed", "서비스에서 명세를 읽지 못했습니다.")
@@ -732,6 +792,10 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
     if binary:
         headers["Content-Type"] = parts[0]["content_type"] if parts else "application/octet-stream"
         body = files[0][1]
+    elif settings.get("json_files"):
+        # Ordinary input limits and secret checks apply to the rendered template.
+        # Insert only confirmed originals into the wire copy after those checks.
+        body = await asyncio.to_thread(attachments.json_body, data, settings["json_files"], files)
     else:
         headers["Content-Type"], body = attachments.multipart(
             operation, values, files, json_body=data if settings else None
@@ -747,7 +811,9 @@ async def invoke_analysis(operation, arguments, actor, files, outputs, *, trial=
             }
             for i, (name, raw) in enumerate(files)
         ]
-        if data and settings.get("json_part"):
+        if settings.get("json_files"):
+            view["json_files"] = settings["json_files"]
+        elif data and settings.get("json_part"):
             view["json_part"] = operation["request_settings"]["json_part"]
         elif "body" in view:
             # Older readers use individual form fields, not a JSON part.
@@ -841,7 +907,7 @@ def _inspect_json(inspection, key, payload, secrets):
                                 row[i] = "[가림]"
 
     try:
-        safe = mask(_safe_output(payload, secrets))
+        safe = mask(_safe_output(payload, secrets, reserve=_output_budget(LIMIT)))
         mask_columns(safe)
         if len(json.dumps(safe, ensure_ascii=False, allow_nan=False).encode()) <= LIMIT:
             inspection[key] = safe
@@ -989,15 +1055,27 @@ async def _send(operation, outputs, request, observation, *, discover, trial, in
     timeout = options.get("timeout")
     if "timeout" in options and not valid_timeout(timeout):
         fail("api_timeout_invalid", TIMEOUT_MESSAGE)
-    started = time.monotonic()
-    status, raw = await asyncio.to_thread(
-        _exchange, origin, method, path, headers, data, **({"timeout": timeout} if timeout else {})
+    inspect_files = operation.get("response_files") or (
+        discover and inspection is not None and operation.get("http101")
     )
+    transport = {"timeout": timeout} if timeout else {}
+    if inspect_files:
+        transport["response_headers"] = {}
+    started = time.monotonic()
+    status, raw = await asyncio.to_thread(_exchange, origin, method, path, headers, data, **transport)
     if inspection is not None:
         inspection.update(http_status=status, elapsed_ms=round((time.monotonic() - started) * 1000))
-    result = _project_response(
-        operation, outputs, method, status, raw, secrets, observation, discover=discover, inspection=inspection
-    )
+    args = (operation, outputs, method, status, raw, secrets, observation)
+    if len(raw) > LIMIT or inspect_files:
+        result = await asyncio.to_thread(
+            _project_response,
+            *args,
+            discover=discover,
+            inspection=inspection,
+            response_headers=transport.get("response_headers"),
+        )
+    else:
+        result = _project_response(*args, discover=discover, inspection=inspection)
     if trial and 400 <= status < 600:
         if status in (401, 403) and isinstance(headers, _OutboundHeaders):
             result["error"]["sent_auth_names"] = headers.auth_names
@@ -1036,8 +1114,97 @@ def _matrix_rows(parsed, secrets):
     return [dict(zip(columns, row)) for row in rows]
 
 
+def _file_envelope(value, wire_size, depth=0):
+    """Only a single standard Base64 string earns the extra wire allowance."""
+    if isinstance(value, str):
+        # The decoded size cannot exceed MAX_UPLOAD, even with no final padding.
+        return (
+            wire_size - len(value) <= 8192
+            and len(value) % 4 == 0
+            and len(value) <= RESPONSE_LIMIT * 4 // 3
+            and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", value) is not None
+        )
+    if depth >= 12 or not isinstance(value, (dict, list)):
+        return False
+    items = value.values() if isinstance(value, dict) else value
+    return any(_file_envelope(item, wire_size, depth + 1) for item in items)
+
+
+def _response_json(raw):
+    if len(raw) > RESPONSE_WIRE_LIMIT:
+        fail("api_response_too_large", "응답 크기가 허용 범위를 초과했습니다.")
+    # Keep a densely packed array or object from multiplying the larger byte budget
+    # into millions of Python objects. Ignore delimiters inside quoted strings.
+    if len(raw) > LIMIT and sum(raw.count(mark) for mark in (b",", b"[", b"{")) > MAX_JSON_ITEMS:
+        quoted = False
+        count = 0
+        for match in re.finditer(rb'\\.|"|[,\[{]', raw):
+            if match[0] == b'"':
+                quoted = not quoted
+            elif not quoted:
+                count += 1
+                if count > MAX_JSON_ITEMS:
+                    fail("api_response_too_large", "응답 항목 수가 허용 범위를 초과했습니다.")
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, RecursionError):
+        fail("api_response_invalid", "서비스 응답을 JSON으로 읽을 수 없습니다.")
+    if len(raw) > RESPONSE_LIMIT and not _file_envelope(parsed, len(raw)):
+        fail("api_response_too_large", "API 응답은 30 MB까지 받을 수 있습니다.")
+    return parsed
+
+
+def _preview_fields(value, limit, depth=0):
+    """Omit oversized string fields only from the transient registration/inspection copy."""
+    if depth > 12 or isinstance(value, list) and len(value) > 500:
+        return value  # _safe_output enforces the depth limit and redaction.
+    if isinstance(value, dict):
+        return {
+            key: _preview_fields(item, limit, depth + 1)
+            for key, item in value.items()
+            if not (isinstance(item, str) and len(item) > limit)
+        }
+    if isinstance(value, list):
+        return [_preview_fields(item, limit, depth + 1) for item in value]
+    return value
+
+
+def _read_response(raw, headers, rules, secrets, detect):
+    """Keep the original file separate from public JSON and the workflow projection."""
+    if headers is None:
+        return _response_json(raw), []
+    parsed = None
+    if not response_files.is_file_response(headers, rules):
+        try:
+            parsed = _response_json(raw)
+        except WorkflowError as error:
+            if error.code != "api_response_invalid":
+                raise
+            # The upstream may omit its MIME type. Require actual evidence of a file.
+            _, files = response_files.inspect_files(None, raw, headers, rules, secrets, detect=detect)
+            if not files:
+                raise
+            return None, files
+        if parsed is None:
+            return None, []
+    preview, files = response_files.inspect_files(parsed, raw, headers, rules, secrets, detect=detect)
+    if parsed is None and not files:
+        fail("api_response_invalid", "응답 파일의 형식과 내용을 확인하세요.")
+    return preview, files
+
+
 def _project_response(
-    operation, outputs, method, status, raw, secrets, observation, *, discover=False, inspection=None
+    operation,
+    outputs,
+    method,
+    status,
+    raw,
+    secrets,
+    observation,
+    *,
+    discover=False,
+    inspection=None,
+    response_headers=None,
 ):
     result = {"source": "api", "http_status": status, "count": 0, "items": [], "completeness": "unknown"}
     if not 200 <= status < 300:
@@ -1058,12 +1225,28 @@ def _project_response(
         fail("api_result_mapping_invalid", "연결한 결과 필드를 확인해 주세요.")
     if status == 204 or method == "HEAD" or not raw and not chosen:
         return {**result, "status": "succeeded", "completeness": "empty"}
-    try:
-        parsed = json.loads(raw)
-    except (ValueError, UnicodeError, RecursionError):
-        fail("api_response_invalid", "서비스 응답을 JSON으로 읽을 수 없습니다.")
+    rules = operation.get("response_files", [])
+    parsed, files = _read_response(
+        raw, response_headers, rules, secrets, detect=discover and inspection is not None
+    )
+    if files:
+        # Only the admin's one-use registration probe can return original bytes.
+        # They never enter observed, a command receipt, or a workflow result.
+        if discover and inspection is not None:
+            inspection["files"] = files
+        if parsed is None:
+            if chosen:
+                fail("api_result_mapping_invalid", "파일 응답에 연결한 JSON 결과가 없습니다.")
+            return {**result, "status": "succeeded", "completeness": "complete"}
+    preview = parsed
+    preview_limit = DISCOVERY_LIMIT if discover else LIMIT
+    if len(raw) > preview_limit and (discover or inspection is not None):
+        preview = _preview_fields(parsed, preview_limit)
     if inspection is not None:
-        _inspect_json(inspection, "response", parsed, secrets)
+        _inspect_json(inspection, "response", preview, secrets)
+        if preview != parsed:
+            note = "큰 문자열은 미리보기에서 생략했습니다."
+            inspection["notice"] = (inspection.get("notice", "") + " " + note).strip()
     partial = isinstance(parsed, dict) and any(
         parsed.get(key) is True for key in ("has_more", "partial", "truncated")
     )
@@ -1086,8 +1269,12 @@ def _project_response(
             fail("api_incomplete", "일부만 받은 응답입니다. 조회 범위를 좁혀 주세요.")
         if inspection is not None and "response" not in inspection:
             fail("api_response_too_large", "시험 응답의 크기와 구조를 확인하세요.")
-        observed = inspection["response"] if inspection is not None else _safe_output(parsed, secrets)
-        if len(_wire(observed).encode()) > 96_000:
+        observed = (
+            inspection["response"]
+            if inspection is not None
+            else _safe_output(preview, secrets, reserve=_output_budget(DISCOVERY_LIMIT))
+        )
+        if len(_wire(observed).encode()) > DISCOVERY_LIMIT:
             fail("api_response_too_large", "항목을 찾을 수 있도록 조회 범위를 96 KB 이내로 좁혀 주세요.")
         return {**result, "observed": observed, "status": "succeeded", "completeness": "complete"}
     if observation.get("job_number_field"):
@@ -1099,6 +1286,7 @@ def _project_response(
     if len(rows) > 500:
         fail("api_response_too_large", "결과 항목 수가 허용 범위를 초과했습니다.")
     items = []
+    reserve = _output_budget(RESULT_LIMIT)
     for i, (row, lineage) in enumerate(rows):
         projected = {}
         for field in fields:
@@ -1110,7 +1298,7 @@ def _project_response(
             val = _field_in_row(row, lineage, field)
             if not (val is None and field.get("nullable")) and not _matches(val, field.get("type", "any")):
                 fail("api_result_mapping_invalid", "실제 응답이 연결한 결과 자료형과 다릅니다.")
-            projected[key] = _safe_output(val, secrets)
+            projected[key] = _safe_output(val, secrets, reserve=reserve)
         items.append(
             {
                 "id": "row-" + str(i + 1),
@@ -1125,7 +1313,7 @@ def _project_response(
         "count": len(items),
         "items": items,
     }
-    if len(_wire(projection).encode()) > 256_000:
+    if len(_wire(projection).encode()) > RESULT_LIMIT:
         fail("api_response_too_large", "표시할 결과 크기가 허용 범위를 초과했습니다.")
     return projection
 

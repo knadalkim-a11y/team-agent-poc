@@ -50,9 +50,11 @@ def receiver():
             result = {"items": [{"code": "ACCEPTED"}], "echo": auth, "proof": proof}
             if state.status != 200:
                 result = {"code": "INVALID_FILE", "message": "문서 분류를 확인하세요.", "debug": auth}
-            raw = json.dumps(result).encode()
+            raw = getattr(state, "response_body", json.dumps(result).encode())
             self.send_response(state.status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", getattr(state, "response_type", "application/json"))
+            if hasattr(state, "disposition"):
+                self.send_header("Content-Disposition", state.disposition)
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)

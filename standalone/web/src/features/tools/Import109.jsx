@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Check, FileUp, KeyRound } from 'lucide-react'
 import { Modal, Select } from './PreviewControls109.jsx'
 import { inspectText, applySpec } from './import109.js'
+import { fileKind } from './responseFiles113.js'
 const formats = {
   multi: 'multipart/form-data',
   url: 'application/x-www-form-urlencoded',
@@ -212,6 +213,12 @@ export function ImportDialog({ close, apply, initial, advanced }) {
                     <>
                       <dt>바디</dt>
                       <dd>{formats[data.format] || '없음'}</dd>
+                    </>
+                  )}
+                  {!!op.responseFiles?.length && (
+                    <>
+                      <dt>파일 받기</dt>
+                      <dd>{[...new Set(op.responseFiles.map(fileKind))].join(', ')} · 자동 설정</dd>
                     </>
                   )}
                 </dl>

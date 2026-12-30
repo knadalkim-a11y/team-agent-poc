@@ -146,6 +146,7 @@ export function initial109(current, method = 'GET') {
     fills: {},
     headers: restoredHeaders109(current),
     timeout: settings?.timeout || 75,
+    ...(current?.response_files?.length ? { responseFiles: current.response_files } : {}),
     read: !!current?.read_only_post,
     ...initialBody109(current),
   }
@@ -301,6 +302,7 @@ export function prepare109(draft, current, route, legacy, file) {
     fields: [],
     result_path: '',
     request_settings: settings,
+    ...(draft.responseFiles?.length ? { response_files: draft.responseFiles } : {}),
     state: current?.state || 'active',
     ...(current?.unit ? { unit: current.unit } : {}),
     ...(hasBody && current?.body_required ? { body_required: true } : {}),
