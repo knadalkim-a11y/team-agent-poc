@@ -64,7 +64,8 @@ EES Workflow 개발을 위한 공통 지침입니다. 사용자 요청과 실제
 ### CI 실행 비용 관리
 
 - GitHub Actions는 요청한 경우에만 직접 실행합니다. PR 생성·수정과 push, main 병합으로 CI를 시작하지 않습니다. [변경별 로컬 검사](docs/development-plan.md#active-checks)를 실행합니다. 화면 변경은 실제 빌드와 관련 브라우저 시나리오를 확인합니다.
-- **병합 직전** PR의 최신 커밋과 리뷰 상태를 `python scripts/dev_ees.py ready <PR번호>` 또는 [동일한 직접 대조](docs/development-plan.md)로 점검합니다. 자동 리뷰가 걸린 PR은 같은 커밋의 리뷰가 끝난 뒤 지적을 처리합니다. 로컬 검사와 사용자가 요청한 수동 검사 결과는 별도로 확인합니다. 승인된 병합에는 확인한 커밋 SHA를 전달합니다.
+- 같은 목적의 작은 변경은 한 PR에 모읍니다. PR 생성이 승인되면 검토할 커밋을 올리고 자동 리뷰가 진행되는 동안 독립적인 로컬 검사를 실행합니다. 변경한 커밋은 다시 검증합니다.
+- **병합 직전** `python scripts/dev_ees.py ready <PR번호> --checks <검사결과폴더>` 또는 [동일한 직접 대조](docs/development-plan.md#parallel-review)로 기준 main·PR 커밋·전체 변경 검사·리뷰 일치를 확인합니다. 자동 리뷰가 끝나면 지적을 처리하고 요청한 수동 CI 결과도 확인합니다. 승인된 병합에는 확인한 커밋 SHA를 전달합니다.
 - 현행 main에 유효한 ZIP이 있으면 재사용합니다. 배포 준비를 요청받았을 때만 main에서 `EES Workflow 71 ZIP`을 실행합니다. 별도 전체 검사 `EES Workflow 71 checks`는 수동 검증 전용입니다. [기존 갱신 명령](standalone/README.md#workflow-update)을 제공하고 배포 준비와 사내 적용을 구분합니다.
 
 <a id="failure-learning"></a>

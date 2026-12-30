@@ -38,4 +38,4 @@
 
 ## 최근 점검
 
-[개발 검사와 배포 검증](../evals/current-development.md) · [제품 검증 기록](../evals/scenarios.md) · [이전 설치의 보존 지점](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final)
+[변경별 검사와 빌드 재사용](../evals/current-development.md#focused-checks) · [배포 검증](../evals/current-development.md#operator-71) · [제품 검증 기록](../evals/scenarios.md) · [이전 설치의 보존 지점](https://github.com/knadalkim-a11y/team-agent-poc/tree/legacy-openwebui-final)

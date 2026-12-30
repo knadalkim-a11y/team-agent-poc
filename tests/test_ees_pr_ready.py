@@ -1,14 +1,13 @@
 """Offline PR snapshots. Neither credentials nor a live GitHub repository are needed."""
 
-from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
 import json
 import subprocess
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 
 from scripts import ees_pr_ready as ready
-
 
 HEAD = "a" * 40
 OLD = "b" * 40
@@ -103,3 +102,18 @@ class ReadinessTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("CHECK_FAILED", output)
             self.assertNotIn("private-response", output)
+
+    def test_parallel_local_results_never_replace_review_or_allow_moved_main(self):
+        pr = dict(self.pr, baseRefOid=OLD, baseRefName="main")
+        first = {"data": {"repository": {"pullRequest": pr}}}
+        for reviewed, local, final_base, success in [
+            (True, True, OLD, True), (False, True, OLD, False),
+            (True, False, OLD, False), (True, True, HEAD, False),
+        ]:
+            last = {"state": "open", "draft": False, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": final_base}}
+            with (patch.object(ready, "_api", side_effect=[first, [summary()] if reviewed else [], last]),
+                  patch.object(ready.ees_changes, "verified_report", return_value=local) as verified,
+                  redirect_stdout(StringIO()) as output):
+                self.assertEqual(ready.main(["42", "--checks", "dist/change-a"]), 0 if success else 1)
+                verified.assert_called_once_with("dist/change-a", HEAD, OLD)
+                self.assertIn("READY" if success else "HOLD", output.getvalue())

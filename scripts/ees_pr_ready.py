@@ -6,6 +6,11 @@ import re
 import subprocess
 import sys
 
+if __package__:
+    from . import ees_changes
+else:
+    import ees_changes
+
 
 REPO = "knadalkim-a11y/team-agent-poc"
 BOT = "chatgpt-codex-connector[bot]"
@@ -14,7 +19,7 @@ QUERY = """
 query($number: Int!) {
   repository(owner: "knadalkim-a11y", name: "team-agent-poc") {
     pullRequest(number: $number) {
-      number headRefOid state isDraft mergeable mergeStateStatus reviewDecision
+      number headRefOid baseRefName baseRefOid state isDraft mergeable mergeStateStatus reviewDecision
       reviewThreads(first: 100) { totalCount nodes { isResolved } }
       latestOpinionatedReviews(first: 100) { totalCount nodes { state } }
     }
@@ -87,7 +92,7 @@ def _api(*args):
     return json.loads(result.stdout.decode("utf-8"))
 
 
-def check(number):
+def check(number, checks=None):
     endpoint = f"repos/{REPO}"
     first = _api("graphql", "-f", f"query={QUERY}", "-F", f"number={number}")
     if first.get("errors"):
@@ -99,26 +104,37 @@ def check(number):
     comments = _api(f"{endpoint}/issues/{number}/comments?per_page=100")
     if not isinstance(comments, list) or len(comments) >= 100:
         raise ValueError("cannot establish complete comment history")
+    local = []
+    if checks is not None:
+        base = pr["baseRefOid"]
+        if (pr["baseRefName"] != "main" or not re.fullmatch("[0-9a-f]{40}", base)
+                or not ees_changes.verified_report(checks, sha, base)):
+            local.append("현재 main과 PR 커밋에 일치하는 깨끗한 작업 트리의 전체 변경 검사 결과가 필요합니다.")
     last = _api(f"{endpoint}/pulls/{number}")
+    if checks is not None and (last["base"]["ref"] != "main" or last["base"]["sha"] != base):
+        local.append("확인 중 병합 기준이 변경되었습니다.")
     if last["state"] != "open" or last["draft"] is not False:
         pr = dict(pr, state="CLOSED")
-    return sha, blockers(pr, comments, last["head"]["sha"])
+    return sha, blockers(pr, comments, last["head"]["sha"]) + local
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="EES PR 상태와 리뷰를 조회합니다. 수동 CI 결과는 별도로 확인하세요.")
     parser.add_argument("pr", type=int)
+    parser.add_argument("--checks", metavar="DIR", help="같은 커밋에서 완료한 dist/change-... 결과도 대조")
     args = parser.parse_args(argv)
     if args.pr < 1:
         parser.error("PR 번호는 양수여야 합니다.")
     try:
-        sha, reasons = check(args.pr)
+        sha, reasons = check(args.pr, args.checks)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
         # Never echo raw API bodies, review text, or gh diagnostics.
-        print("CHECK_FAILED · gh 로그인, GitHub 조회 권한 및 응답 누락·목록 한도를 확인하세요.", file=sys.stderr)
+        print("CHECK_FAILED · 로컬 결과, gh 로그인, GitHub 조회 권한 및 응답 누락·목록 한도를 확인하세요.", file=sys.stderr)
         return 2
     print(f"{'HOLD' if reasons else 'READY'} · PR #{args.pr} · HEAD {sha}")
     if not reasons:
+        if args.checks is not None:
+            print("동일 커밋의 변경별 로컬 검사 통과")
         print("수동 CI 실행 결과는 별도로 확인하세요.")
     for reason in reasons:
         print(f"- {reason}")

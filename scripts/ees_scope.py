@@ -1,11 +1,16 @@
 """Plan local checks for the deployed React/FastAPI application without starting a server."""
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
+
+if __package__:
+    from . import ees_browser_scope
+else:
+    import ees_browser_scope
 
 APP = "standalone"
 WEB = APP + "/web"
-# Keep representative browser flows small. Always include changed test modules.
+# Keep representative browser flows small. Add impacted tests separately.
 FLOWS = {
     "tools": ("http109::test_enroll_post_from_new_task_and_publish",),
     "files": ("receive113::test_json_file_request_receives_workbook_and_reopens_without_originals",),
@@ -24,8 +29,9 @@ FEATURES = {
     "knowledge": "navigation", "history": "navigation",
 }
 DEV = ("scripts/dev_ees.py", "scripts/ees_changes.py", "scripts/ees_scope.py", "scripts/ees_measure.py",
-       "scripts/ees_pr_ready.py", "scripts/check_docs.py")
-DEV_TESTS = ("test_dev_ees", "test_ees_changes", "test_ees_measure", "test_ees_pr_ready", "test_check_docs")
+       "scripts/ees_pr_ready.py", "scripts/check_docs.py", "scripts/ees_browser_scope.py", "scripts/ees_web_build.py")
+DEV_TESTS = ("test_dev_ees", "test_ees_changes", "test_ees_measure", "test_ees_pr_ready", "test_check_docs",
+             "test_ees_browser_scope", "test_ees_web_build")
 DEPLOY_TESTS = ("test_ees_deploy_workflow", "test_ees_deploy_workflow_health", "test_ees_deploy_workflow_zip",
                 "test_ees_deploy_script", "test_ees_update_download", "test_ees_deploy_state",
                 "test_ees_deploy_accept", "test_ees_deploy_process", "test_ees_deploy_stop_target",
@@ -62,7 +68,11 @@ def browser_case(case):
     return "tests/test_browser" + ("_" + name if name else "") + ".py" + sep + test
 
 
-def plan(paths, root):
+def needs_browser(items):
+    return any(Path(item.split("::")[0]).name.startswith("test_browser") for item in items)
+
+
+def plan(paths, root, *, previous=None):
     """Return a union. Unknown app inputs include the server suite and browser smoke."""
     groups = {group(p) for p in paths}
     commands, flows, selected = [], set(), set()
@@ -86,6 +96,11 @@ def plan(paths, root):
             commands.append((".", ["node", "--test", *tests]))
     server = bool(groups & {"api", "application", "unclassified"})
     web = "web" in groups
+    test_paths = {p for p in paths if p.startswith(APP + "/tests/") and p.endswith(".py")}
+    if APP + "/pyproject.toml" in paths or APP + "/conftest.py" in paths:
+        test_paths.add(APP + "/tests/conftest.py")
+    if test_paths:
+        selected.update(ees_browser_scope.select(test_paths, root, previous or {}))
     for path in paths:
         kind = group(path)
         if kind == "web" and not path.startswith(WEB + "/tests/"):
@@ -96,10 +111,7 @@ def plan(paths, root):
             else:
                 flows.add("core")
         elif kind == "tests":
-            test = path.removeprefix(APP + "/")
-            if (root / path).is_file() and path.endswith(".py"):
-                selected.add(test)
-            else:
+            if not (root / path).is_file() or not path.endswith(".py"):
                 server = True
                 flows.add("core")
         elif kind in {"api", "application"}:
@@ -123,7 +135,7 @@ def plan(paths, root):
                         if not p.name.startswith("test_browser"))
     # A whole module subsumes an individual scenario. Give pytest each item once.
     selected = {s for s in selected if "::" not in s or s.split("::")[0] not in selected}
-    browser = any(s.startswith("tests/test_browser") for s in selected)
+    browser = needs_browser(selected)
     if web or browser:
         npm = shutil.which("npm") or "npm"
         commands.append((WEB, [npm, "test"]))
