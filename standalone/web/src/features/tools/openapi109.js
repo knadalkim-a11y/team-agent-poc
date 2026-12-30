@@ -23,6 +23,22 @@ const encodedFile = (s) =>
   (s.format === 'byte' || str(s.contentEncoding).toLowerCase() === 'base64')
 const asString = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 const defaultOf = (s) => (s.default !== undefined ? s.default : s.const)
+// Only a declared scalar default may seed a new task. Examples and edited
+// trial values never enter this metadata, even when they have the same type.
+function workflowDefault(type, value) {
+  if (type === 'string')
+    return (
+      typeof value === 'string' &&
+      value.trim() &&
+      value.length <= 4096 &&
+      !/[\0\ud800-\udfff]/u.test(value) &&
+      !risky(value) &&
+      !blocked108(value)
+    )
+  if (type === 'boolean') return typeof value === 'boolean'
+  if (type === 'integer') return Number.isSafeInteger(value)
+  return type === 'number' && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+}
 function decodedJson(v) {
   if (typeof v !== 'string') return v
   if (/^\s*[[{]/.test(v)) {
@@ -274,6 +290,11 @@ export function inspectOpenApi(doc) {
         ...(row.optionalParents.length ? { optionalParents: row.optionalParents } : {}),
         ...(row.nullableParents.length ? { nullableParents: row.nullableParents } : {}),
         ...(fallback !== undefined ? { hasDefault: true } : {}),
+        ...(s.const !== undefined
+          ? { constant: true }
+          : row.fileMethod &&
+            !row.path.some(Number.isInteger) &&
+            workflowDefault(s.type, fallback) && { workflowDefault: fallback }),
         ...(placeholder ? { placeholder: true } : {}),
         ...(row.omitted ? { omitted: true, value } : {}),
       })

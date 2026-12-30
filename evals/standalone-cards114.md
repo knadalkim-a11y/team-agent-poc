@@ -14,6 +14,7 @@ Linux, Python 3.11, Chromium과 루프백 HTTP 서비스에서 합성 자료를 
 | S114-06 | [설비 점검 보고서](../standalone/tests/test_browser_reference114.py)에서 점검표를 분석한 뒤 세 파일 중 B설비.xlsx만 골라 보고서를 받았다. 다운로드한 PDF 원본과 요청의 JSON 본문, 비고 조합을 개별 실행과 전체 실행에서 대조했다. [문자열 연결](../standalone/tests/test_text_join114.py)에서는 복제·권한 변경·누락과 여러 행을 검증했다. |
 | S114-07 | [두 보기 전환](../standalone/tests/test_browser_cards114.py)에서 초안과 게시본의 3열 데이터 흐름, 전체 그래프의 작업별 API 한 줄 및 입출력 연결, 게시본 편집 제한을 확인한다. |
 | S114-08 | [HTTP 등록](../standalone/web/tests/registry114.test.mjs)과 [실제 송수신](../standalone/tests/test_registration114.py)에서 요청과 응답의 필수, 배열, Base64, 한글 표시명과 선택 입력 생략을 확인한다. |
+| S114-09 | [중첩 요청과 엑셀 수신](../standalone/tests/test_browser_flow_files114.py)의 합성 API로 2026-12-31 Linux Chromium에서 확인했다. 기존 `ae902789`는 요청 6개와 산출물 17개를 표시한 뒤 입력 0개를 저장했다. 수정 후 연결 방식 전환 시 6→5→6개로 바뀌었다. 저장·재열기·작업 연결 후에도 요청 6개와 산출물 17개를 유지했다. 실행할 때 시험용 값과 빈 선택 객체가 빠지고 명세 기본값으로 XLSX를 받았다. 사내 API는 호출하지 않았다. |
 
 ## 화면 대조
 

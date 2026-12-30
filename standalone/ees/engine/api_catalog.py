@@ -199,6 +199,26 @@ def _check_json(data, depth=0):
         invalid("인증 정보는 본문에서 제거하고 토큰 등록에서 설정하세요.")
 
 
+def _check_initial(field, source):
+    """A declared starting value is a UI hint, never a request fallback."""
+    value = field["initial"]
+    kind = field.get("schema_type", field.get("nullable_type"))
+    if (
+        kind not in ("string", "boolean", "integer", "number")
+        or kind != source["type"]
+        or source.get("prior")
+        or source.get("base64")
+        or not api_http.valid_input(source, value)
+        or (type(value) in (int, float) and abs(value) > 9007199254740991)
+    ):
+        invalid("작업 입력의 기본값과 자료형을 확인하세요.")
+    if isinstance(value, str):
+        if not value.strip() or len(value) > 4096 or re.search(r"[\0\ud800-\udfff]", value):
+            invalid("작업 입력의 기본 문자열을 확인하세요.")
+        _check_json(value)
+    validate_json({k: value for k in field["path"] if isinstance(k, str)}, scrub=True)
+
+
 def _json_template(raw, use_input, maximum):
     """Only declared null leaves can be filled. Never store a trial argument as a fallback."""
     text = api_http.body_text(raw["json"], maximum)
@@ -212,10 +232,11 @@ def _json_template(raw, use_input, maximum):
         invalid("요청 JSON은 객체 또는 배열로 입력하세요.")
     validate_json(value, maximum=6000, scrub=True)
     _check_json(value)
-    # OpenAPI labels survive editing, but never supply values or change input requirements.
+    # Only typed, connected inputs can carry an initial value from the specification.
     marked = set()
+    initials = {}
     parent_keys = ("optional_parents", "nullable_parents")
-    allowed = {"path", "required", "nullable_type", "schema_type", *parent_keys}
+    allowed = {"path", "required", "nullable_type", "schema_type", "initial", *parent_keys}
     for field in list_of(raw.get("json_fields", []), 6000):
         if (
             not isinstance(field, dict)
@@ -252,6 +273,8 @@ def _json_template(raw, use_input, maximum):
         if isinstance(leaf, (dict, list)) or target in marked:
             invalid("JSON의 개별 값마다 필수 여부를 한 번만 지정하세요.")
         marked.add(target)
+        if "initial" in field:
+            initials[target] = field
     available = set(api_http.json_slots(value))
 
     def reserve_slot(link):
@@ -264,9 +287,13 @@ def _json_template(raw, use_input, maximum):
         if not isinstance(link, dict) or set(link) != {"path", "input"}:
             invalid("JSON 값에 연결할 입력과 위치를 확인하세요.")
         reserve_slot(link)
-        use_input(
+        source = use_input(
             link["input"], scalar=True, property_slot=bool(link["path"] and isinstance(link["path"][-1], str))
         )
+        if initial := initials.pop(tuple(link["path"]), None):
+            _check_initial(initial, source)
+    if initials:
+        invalid("작업 입력에 연결한 JSON 항목에만 기본값을 지정하세요.")
     for link in list_of(raw.get("json_files", []), 3):
         if not isinstance(link, dict) or "path" not in link or link.keys() - {"path", "name_path", "type_path"}:
             invalid("Base64 파일과 파일명, 미디어 형식을 넣을 JSON 위치를 확인하세요.")
@@ -322,6 +349,7 @@ def _body_settings(raw, method, inputs):
         ):
             invalid("본문 항목마다 자료형에 맞는 서로 다른 필수 입력을 연결하세요.")
         variables.add(name)
+        return source
 
     kind = raw.get("body_type")
     fields = _form_fields(raw, use_input)

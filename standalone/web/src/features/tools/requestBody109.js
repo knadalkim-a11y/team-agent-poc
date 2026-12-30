@@ -268,13 +268,13 @@ export function bodyLines109(r) {
     return [
       '',
       jsonFilePreview109(
-        renderJson109(settings, r.values),
+        renderJson109(settings, r.values, r.op.inputs),
         settings.json_files,
         r.files,
         settings.file_parts,
       ),
     ]
-  if (!r.file && settings.json) return ['', renderJson109(settings, r.values)]
+  if (!r.file && settings.json) return ['', renderJson109(settings, r.values, r.op.inputs)]
   if (settings.body_type === 'multipart')
     return ['', ...form.map(({ key, value }) => key + ' = ' + value)]
   if (!r.file) return r.body === undefined ? [] : ['', pretty109(r.body)]
@@ -295,7 +295,7 @@ export function bodyLines109(r) {
     ...(settings.json_part
       ? [
           settings.json_part + ' · application/json',
-          settings.json ? renderJson109(settings, r.values) : pretty109(r.body),
+          settings.json ? renderJson109(settings, r.values, r.op.inputs) : pretty109(r.body),
         ]
       : []),
   ]

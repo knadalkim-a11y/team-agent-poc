@@ -284,6 +284,8 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
     expect(field("params.ids 값")).to_have_value("LINE-1")
     expect(field("params.ids 값의 출처")).to_have_value("user")
     expect(field("limit 값")).to_have_value("30")
+    expect(field("limit 값의 출처")).to_have_value("user")
+    field("limit 연결 방식").select_option("fixed")
     expect(field("limit 값의 출처")).to_have_value("fixed")
     expect(body).to_contain_text("필수")
     expect(body).to_contain_text("선택")

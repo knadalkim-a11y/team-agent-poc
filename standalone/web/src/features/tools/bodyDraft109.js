@@ -1,6 +1,7 @@
 import { validKey } from './parameters.js'
 import { pretty109, restore109 } from './payload109.js'
-import { importJson109, readJson109, restoreLinks109 } from './jsonBody109.js'
+import { initialInputs114 } from '../../domain/connections/inputs.js'
+import { importJson109, readJson109, restoreLinks109, renderJson109 } from './jsonBody109.js'
 import { invalid109 } from './safe109.js'
 
 export const octets109 = 'application/octet-stream'
@@ -100,7 +101,10 @@ export function initialBody109(current) {
   function load(f) {
     if (f.json != null) {
       const links = restoreLinks109(f, inputs)
-      const row = { ...item(f.part ? 'part' : 'json', f.key, f.json), links }
+      const initial = f.json_fields?.some((s) => s.initial !== undefined)
+        ? renderJson109(f, Object.fromEntries(initialInputs114(f)))
+        : f.json
+      const row = { ...item(f.part ? 'part' : 'json', f.key, initial), links }
       if (f.json_fields || f.json_files) {
         const labels = new Map((f.json_fields || []).map((s) => [JSON.stringify(s.path), s]))
         // Only an explicit OpenAPI type constrains later edits to this field.
@@ -134,6 +138,7 @@ export function initialBody109(current) {
               return {
                 path,
                 required: saved?.required,
+                ...(saved?.initial !== undefined && { workflowDefault: saved.initial }),
                 ...(slotInput?.base64 && { base64: true }),
                 ...(slotInput?.constraints?.items && { itemType: slotInput.constraints.items.type }),
                 ...(slotInput?.required === false && { contract114: true }),

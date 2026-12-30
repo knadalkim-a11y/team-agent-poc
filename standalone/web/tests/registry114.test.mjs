@@ -192,3 +192,111 @@ test('Workflow request previews encode UTF-8 once and preserve logical API input
     name: Buffer.from('보고서').toString('base64'),
   })
 })
+
+import { freshLink } from '../src/domain/graph/connectionPlan.js'
+import { editJson109 } from '../src/features/tools/jsonBody109.js'
+import { source114, workflowRows114 } from '../src/features/tools/registry114.js'
+
+function fromSpec(properties, required = []) {
+  const schema = { type: 'object', properties, required }
+  const requestBody = { content: { 'application/json': { schema } } }
+  const spec = {
+    openapi: '3.1.0',
+    servers: [{ url: 'https://api.example.test' }],
+    paths: { '/report': { post: { requestBody, responses: { 200: { description: 'ok' } } } } },
+  }
+  return registryDraft114(inspectText(JSON.stringify(spec)).operations[0], 0, '')
+}
+const previewInputs = (d) => workflowRows114(requestRows114(d, read108(d)))
+const planFor = (d) => prepare109(d, null, route(d))
+
+test('JSON 중첩 필드와 기본값은 작업에 연결하고 시험값은 제거한다', () => {
+  const d = fromSpec(
+    {
+      params: {
+        type: 'object',
+        properties: {
+          site: { type: 'string', default: 'north', example: 'trial-only' },
+          count: { type: 'integer', default: 0 },
+          active: { type: 'boolean', default: false },
+          zone: { type: ['string', 'null'], default: null },
+          note: { type: 'string' },
+        },
+      },
+      format: { type: 'string', default: 'xlsx' },
+    },
+    ['params', 'format'],
+  )
+  const rows = requestRows114(d, read108(d))
+  assert.equal(rows.filter((r) => r.locked).length, 5)
+  assert.equal(previewInputs(d).length, 6)
+  request(d, 'params.note', { source: 'prior' })
+  request(d, 'params.note', { label: '앞 작업 비고' })
+  fill(d, 'params.site', 'private-trial')
+  const { op } = planFor(d)
+  assert.deepEqual(
+    op.inputs.map((f) => f.label),
+    previewInputs(d).map((r) => r.label),
+  )
+  assert.doesNotMatch(JSON.stringify(op), /private-trial|trial-only/)
+  const link = freshLink(op, [])
+  assert.deepEqual(
+    Object.values(link.inputs).map((x) => x.constant),
+    ['north', 0, false, 'xlsx'],
+  )
+  assert.equal(op.inputs.find((x) => x.label === '앞 작업 비고').prior, true)
+  const restored = initial109(op)
+  assert.equal(previewInputs(restored).length, 6)
+  assert.deepEqual(planFor(restored).op.request_settings, op.request_settings)
+  request(restored, 'params.site', { source: 'fixed' })
+  request(restored, 'params.zone', { source: 'omit' })
+  assert.equal(previewInputs(restored).length, 4)
+  const again = initial109(planFor(restored).op)
+  assert.equal(previewInputs(again).length, 4)
+  request(again, 'params.site', { source: 'user' })
+  assert.equal(planFor(again).op.inputs.length, 5)
+  assert.equal(planFor(again).op.inputs.find((p) => p.label === 'params.site').required, false)
+})
+
+test('선택 부모를 생략할 때 등록 미리보기와 작업 요청이 일치하고 필수 자식은 유지한다', () => {
+  const d = fromSpec({
+    params: {
+      type: 'object',
+      required: ['site'],
+      properties: { site: { type: 'string' }, other: { type: 'number' } },
+    },
+    flags: { type: 'array', items: { type: 'boolean' } },
+  })
+  const { op } = planFor(d)
+  assert.equal(op.inputs.length, 3)
+  assert.ok(op.inputs.every((p) => !p.required))
+  assert.deepEqual(request101(op, {}).body, {})
+  assert.deepEqual(JSON.parse(requestJSON(preview109(d, read108(d), route(d)))).body, {})
+  fill(d, 'params.site', 'Seoul')
+  assert.deepEqual(request101(op, planFor(d).values).body, { params: { site: 'Seoul' } })
+  const field = editJson109(d.bodyItems[0], '{"params":{"other":1}}')
+  Object.assign(d, bodyPatch109([field], 'json', 'manual'))
+  assert.throws(() => planFor(d), /params.site/)
+})
+
+test('고정과 생략 선택을 편집 중 보존하고 생략한 파일 그룹을 활성화하지 않는다', () => {
+  const d = fromSpec({
+    params: { type: 'object', properties: { other: { type: 'string' } } },
+    download: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'byte' }, memo: { type: 'string' } },
+    },
+    format: { type: 'string', default: 'xlsx' },
+  })
+  request(d, 'format', { source: 'fixed' })
+  fill(d, 'format', 'csv')
+  request(d, 'format', { required: true })
+  request(d, 'params.other', { source: 'omit' })
+  assert.equal(previewInputs(d).length, 0)
+  assert.equal(source114(requestRows114(d, read108(d)).find((r) => r.key === 'format')), 'fixed')
+  assert.deepEqual(JSON.parse(planFor(d).op.request_settings.json), { format: 'csv' })
+  assert.equal(planFor(d).op.inputs.length, 0)
+  request(d, 'params.other', { source: 'user' })
+  assert.deepEqual(request101(planFor(d).op, {}).body, { format: 'csv' })
+})

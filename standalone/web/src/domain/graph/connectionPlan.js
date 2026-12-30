@@ -17,7 +17,7 @@ import {
   compatibleFields,
 } from '../connections/plan.js'
 import { argumentsFor, repeatPlan } from '../connections/preview.js'
-import { wireValues, same } from '../connections/inputs.js'
+import { wireValues, same, initialInputs114 } from '../connections/inputs.js'
 
 export function fromStart(form, targetId) {
   const d = blank(form.system)
@@ -81,6 +81,7 @@ export function coverage(node, model) {
 }
 
 export function freshLink(op, prior, forward) {
+  const initial = initialInputs114(op.request_settings)
   const link = {
     id: newId('c'),
     operation_id: op.id,
@@ -121,6 +122,8 @@ export function freshLink(op, prior, forward) {
         .map((f) => [src, f]),
     )
     if (exact.length === 1 && (p.required || forward)) link.inputs[p.name] = join(...exact[0], p)
+    else if (!p.prior && initial.get(p.name) !== undefined)
+      link.inputs[p.name] = { constant: initial.get(p.name) }
     else if (p.required && !p.prior) link.inputs[p.name] = { input: newId('v') }
   }
   return link
