@@ -1,10 +1,34 @@
 """Private entry point shipped with the isolated Windows Workflow program."""
 import argparse
 import asyncio
+import hashlib
 import json
-from pathlib import Path
 import re
+import stat
 import sys
+from datetime import datetime
+from pathlib import Path
+
+
+def deployment_time(path, commit, inventory):
+    # The first health probe precedes publication. Only expose the active release's UTC time.
+    try:
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 16384
+                or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            return None
+        active = json.loads(path.read_bytes())
+        if (not isinstance(active, dict) or active.get("commit") != commit
+                or active.get("inventory") != inventory):
+            return None
+        value = active.get("deployed_at")
+        if isinstance(value, str) and len(value) == 20:
+            parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+            if parsed.isoformat() + "Z" == value:
+                return value
+    except (OSError, ValueError, RecursionError):
+        pass  # Optional display metadata must not affect health or recovery.
+    return None
 
 
 def main():
@@ -54,7 +78,9 @@ def main():
         assert args.command == "serve"
         if not re.fullmatch(r"[0-9a-f]{32}", args.instance or "") or not 1 <= args.port <= 65535:
             raise ValueError("Invalid instance or port.")
-        commit = json.loads((release / "workflow.json").read_bytes())["commit"]
+        manifest = (release / "workflow.json").read_bytes()
+        commit = json.loads(manifest)["commit"]
+        inventory = hashlib.sha256(manifest).hexdigest()
         if args.team_ip is not None or args.registered_ip is not None:
             from ees.lan import team_origin
             registered = args.registered_ip is not None
@@ -64,6 +90,7 @@ def main():
         else:
             host = "127.0.0.1"
             app = create_app(data, f"http://{host}:{args.port}")
+        app.state.deployment_time = lambda: deployment_time(root / "active.json", commit, inventory)
         stop = root / ("stop-" + args.instance)
 
         class Server(uvicorn.Server):

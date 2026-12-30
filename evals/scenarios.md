@@ -45,7 +45,7 @@
 | S71-14 | [게시 절차의 작업 흐름](standalone-71-20261220.md#procedure-flow)은 등록 순서를 유지한다. [API 펼치기](standalone-71-20261220.md#procedure-api-flow)에서 호출을 선택하면 같은 작업과 다른 작업의 직접 입출력만 상대 호출 행에 연결한다. 필드 선택, 권한 제한, 만료된 판, 끌기·키보드·터치와 기존 수행 경로를 확인한다. | 로컬 합성 자료 확인 · 사내 적용 전 |
 | S71-15 | main 이력순으로 [검증본 선택](standalone-71-20261220.md#verified-upgrade) · 전체 ZIP 2개, [전용](standalone-71-20261220.md#zip-only) 1개 · [화면·Python 캐시 검증](standalone-71-20261220.md#zip-cache) | Git·PowerShell 시험 통과 · 사내 교체 전 중단 |
 | S71-16 | [71번 자동 복구](standalone-71-20261220.md#workflow-auto-recovery)는 무응답인 등록 앱만 종료·백업·재기동한다. | 합성 시험 · 사내 미확인 |
-| S71-17 | [`UpdateWorkflow`와 버전 안내](standalone-71-20261220.md#script-update)에서 미저장 입력 보호 | 사내 3분 미측정 |
+| S71-17 | [버전·배포 시각 표시와 갱신 시 입력 보호](standalone-71-20261220.md#script-update) | 사내 3분 미측정 |
 
 <a id="standalone-63"></a>
 

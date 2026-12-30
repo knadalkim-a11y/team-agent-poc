@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
-import { watchVersion } from '../src/app/version.js'
+import { versionInfo, watchVersion } from '../src/app/version.js'
 
 const original = 'a'.repeat(40)
 const next = 'b'.repeat(40)
@@ -13,7 +13,11 @@ function tab(t, build, fetch) {
   const doc = (globalThis.document = new EventTarget())
   const request = t.mock.method(globalThis, 'fetch', fetch)
   const updates = []
-  const stop = watchVersion(build, (version) => updates.push(version))
+  const reports = []
+  const stop = watchVersion(build, (version) => {
+    reports.push(version)
+    updates.push(version.update)
+  })
   t.after(() => {
     stop()
     delete globalThis.document
@@ -23,8 +27,46 @@ function tab(t, build, fetch) {
     doc.dispatchEvent(new Event('visibilitychange'))
     await setImmediate()
   }
-  return { request, updates, visible, stop }
+  return { request, updates, reports, visible, stop }
 }
+
+test('a deployment reports the version of this page separately from the server and its time in Korea', async (t) => {
+  const deployed = (sha, stamp) =>
+    Response.json({ ok: true }, { headers: { 'x-ees-workflow': sha, 'x-ees-deployed-at': stamp } })
+  const replies = [
+    deployed(next, '2026-12-31T15:00:00Z'),
+    deployed(original, '2026-12-31T15:03:04Z'),
+    deployed(original, '2026-12-31T15:04:00Z'),
+    health(next),
+  ]
+  const { reports, visible } = tab(t, original, () => replies.shift())
+  await setImmediate()
+  while (replies.length) await visible()
+  assert.deepEqual(reports, [
+    { loaded: original, update: next, deployedAt: '2027. 01. 01. 00:00:00 KST' },
+    { loaded: original, update: '', deployedAt: '2027. 01. 01. 00:03:04 KST' },
+    { loaded: original, update: '', deployedAt: '2027. 01. 01. 00:04:00 KST' },
+    { loaded: original, update: next, deployedAt: '' },
+  ])
+})
+
+test('invalid metadata never appears as a deployment or a made-up date', () => {
+  assert.equal(versionInfo('$EES_WORKFLOW_SHA').loaded, '')
+  for (const stamp of [
+    null,
+    '',
+    'invalid',
+    '2026-02-30T04:01:00Z',
+    '2026-01-01T04:01:00',
+    '2026-05-08T99:15:00Z',
+  ]) {
+    assert.deepEqual(versionInfo(original, original, stamp), {
+      loaded: original,
+      update: '',
+      deployedAt: '',
+    })
+  }
+})
 
 test('a managed build sees a deployment even before its first health check, then clears on rollback', async (t) => {
   let reply = health(next)
