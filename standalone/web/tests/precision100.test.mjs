@@ -6,11 +6,17 @@ import { contextChoices, pathIssues, receivesResult100, graph } from '../src/dom
 import { geometry100, overlaps, placeLines100 } from '../src/features/canvas100/geometry100.js'
 import { visibleInput, runTarget } from '../src/domain/fields.js'
 import { bundledDeviceInput } from '../src/domain/simulation/inspectionSamples.js'
-import { updateConnections, suggestedId } from '../src/domain/graph/editConnections.js'
+import {
+  updateConnections,
+  suggestedId,
+  catalogForEditor,
+  attachFirst,
+} from '../src/domain/graph/editConnections.js'
 import { outline } from '../src/domain/graph/actions.js'
 import { project } from '../src/domain/graph/routing.js'
 import { init100, compile100, stageGroups100, next100 } from '../src/domain/graph/free100.js'
 import { freshLink } from '../src/domain/graph/connectionPlan.js'
+import { fileRequest, prepare } from '../src/features/tools/registration.js'
 import { makeKey, validateLink, newLink, join } from '../src/domain/connections/plan.js'
 import { choices98 } from '../src/domain/graph/data98.js'
 import { openPlan, validateScope } from '../src/domain/execution/scope.js'
@@ -420,4 +426,41 @@ test('A saved HTTP receipt only primes the same, direct, in-memory lookup', () =
   assert.equal(get({ link: { ...link, inputs: { device: { constant: 'EQ-0007' } } } }), null)
   assert.equal(get({ link: { ...link, inputs: { device: { input: 'other', shared: true } } } }), null)
   assert.equal(get({ seed: { ...seed, args: { ...seed.args, optional: 1 } } }), null)
+})
+
+test('New file tools take one original without preset inputs or mandatory response mapping', () => {
+  const contract = {
+    ...fileRequest(),
+    name: '문서 접수 확인',
+    service_id: 'custom',
+    purpose: '',
+    url: '/upload',
+    fields: [],
+  }
+  const external = { ...prepare(contract, false), id: 'post', version: 1, can_use: true, state: 'active' }
+  assert.deepEqual(
+    external.inputs.map((p) => p.name),
+    ['file'],
+  )
+  const workbook = ops.find((o) => o.fileMode99 === 'analyze')
+  const items = catalogForEditor({ apis: [workbook, external] })
+  assert.deepEqual(
+    items.filter((o) => o.selectable).map((o) => o.id),
+    ['post'],
+  )
+  assert.equal(items.find((o) => o.id === workbook.id).fileMode99, 'analyze')
+  const node = { id: 'check', inputs: [] }
+  attachFirst(node, external)
+  assert.equal(node.inputs.length, 1)
+  assert.deepEqual(node.inputs[0].extensions, ['*'])
+  assert.equal(node.inputs[0].max_files, 1)
+  assert.deepEqual(node.api_connections[0].outputs, [])
+  assert.equal(validateLink(node.api_connections[0], external, []), '')
+  node.inputs[0].extensions = ['log']
+  updateConnections(node, { api_connections: node.api_connections }, items)
+  assert.deepEqual(node.inputs[0].extensions, ['log'])
+  for (const url of ['https://example.test/upload', '/upload?a=b', '/upload/../other'])
+    assert.throws(() => prepare({ ...contract, url }, false), /고정 경로/)
+  const extra = { name: 'category', in: 'body', type: 'string', wire_name: 'file' }
+  assert.throws(() => prepare({ ...contract, inputs: [...contract.inputs, extra] }, false), /다르게/)
 })

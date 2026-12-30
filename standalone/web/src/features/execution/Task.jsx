@@ -24,7 +24,7 @@ import { Field, Message } from '../../shared/ActionUI.jsx'
 import { JobInput, JobSettings } from './RunInputs.jsx'
 import { FileField } from '../../shared/FileField.jsx'
 import { downloadResults } from '../../shared/sheet.js'
-import { download } from '../../shared/files.js'
+import { download, fileReceiver } from '../../shared/files.js'
 import {
   asText,
   entries,
@@ -589,6 +589,7 @@ export default function Task({
             sheets.current[f.id] = rows
           }}
           field={f}
+          fileOperation={fileReceiver(f, connections)?.op}
           people={ws.people || []}
           change={(v) => update(f.id, v)}
         />
@@ -816,7 +817,7 @@ export default function Task({
                   className="btn"
                   onClick={() =>
                     download(
-                      '분석 보고서.txt',
+                      'API 조회 결과.txt',
                       item.result.connections
                         .flatMap((c) =>
                           c.items.map((row) =>
@@ -829,7 +830,7 @@ export default function Task({
                     )
                   }
                 >
-                  분석 보고서 받기
+                  결과를 텍스트로 받기
                 </button>
               )}
             </div>
@@ -1334,23 +1335,18 @@ export default function Task({
                   if (
                     uploads.length &&
                     !(await ask(
-                      '원본 파일을 분석 API로 보낼까요?',
+                      '원본 파일을 API로 보낼까요?',
                       uploads
                         .map((f) => {
-                          const op = pin(
-                            available,
-                            linked.find((l) => l.id === f.source?.api_connection_id) || linked[0],
-                          )
-                          return (
-                            (op?.name || node.name) +
-                            ' · ' +
-                            (op?.url || '') +
-                            ' · ' +
-                            (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
-                          )
+                          const op = fileReceiver(f, connections)?.op
+                          const files = (job.effective_inputs[f.id] || []).map((x) => x.name).join(', ')
+                          const destination = [op?.service, op?.name || node.name, op?.url]
+                            .filter(Boolean)
+                            .join(' · ')
+                          return files + ' → ' + destination
                         })
-                        .join(' / ') + ' · 실제 API로 변경 요청이 전송됩니다.',
-                      '파일 전송 및 분석',
+                        .join(' / ') + (trial ? ' · 시험에서도 실제 API에 원본이 전송됩니다.' : ''),
+                      '원본 파일 전송',
                     ))
                   )
                     return

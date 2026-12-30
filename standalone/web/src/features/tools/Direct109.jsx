@@ -33,7 +33,7 @@ import { Body109, More109, QuickInputs109 } from './Fields109.jsx'
 import { Report109 } from './Report109.jsx'
 import { saveOperation } from './registration.js'
 import ApiPlacement from './Placement.jsx'
-import Http101, { blank101, GroupScope } from './Http101.jsx'
+import Http101, { GroupScope } from './Http101.jsx'
 import './direct108.css'
 import './universal109.css'
 
@@ -697,9 +697,10 @@ export default function Direct109(props) {
                       !current
                         ? () =>
                             props.file({
-                              ...blank101('POST'),
+                              name: title,
+                              service_id: legacy?.id,
+                              group_ids: access,
                               url: info?.path || '',
-                              origin101: info?.origin || '',
                             })
                         : null
                     }

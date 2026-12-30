@@ -1,8 +1,26 @@
+// Multipart uses a separate, operator-approved service path. Never carry a
+// JSON body, authentication values, or inferred request parameters into it.
+export function fileRequest() {
+  return {
+    method: 'POST',
+    inputs: [{ name: 'file', label: '첨부 파일', in: 'file', type: 'array', required: true }],
+  }
+}
+
 export function prepare(form, discover) {
   if (!form.service_id) throw Error('허용된 서비스를 선택하세요.')
   if (!form.name.trim()) throw Error('API 이름을 입력하세요.')
   if (!form.url.trim()) throw Error('서비스의 요청 경로를 입력하세요.')
   if (form.inputs.some((p) => !p.name.trim())) throw Error('입력 설정에서 전송할 항목 이름을 입력하세요.')
+  if (!form.fileMode99 && form.inputs.some((p) => p.in === 'file')) {
+    const path = form.url.trim()
+    if (!/^\/[A-Za-z0-9_.~/-]+$/.test(path) || path.includes('//') || /\/\.{1,2}(\/|$)/.test(path))
+      throw Error('파일 전송은 서비스 기본 주소 뒤의 고정 경로만 입력하세요. 예) /upload')
+    const keys = form.inputs.map((p) => (p.wire_name ?? p.name).trim())
+    if (keys.some((k) => !/^[A-Za-z_][A-Za-z0-9_-]{0,79}$/.test(k)))
+      throw Error('전송 이름은 영문 또는 _로 시작하고 영문, 숫자, _, -로 80자까지 입력하세요.')
+    if (new Set(keys).size !== keys.length) throw Error('파일과 각 입력의 전송 이름을 다르게 지정하세요.')
+  }
   const fields = discover
     ? []
     : form.fields.filter((f) => f.selected !== false).map(({ manual, selected, ...f }) => f)

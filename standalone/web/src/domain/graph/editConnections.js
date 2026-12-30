@@ -65,7 +65,7 @@ export function catalogForEditor(catalog, contracts) {
     services = new Map((catalog?.services || []).map((s) => [s.id, s.name]))
   const current = ops
     .filter((a) => a.can_use && a.state === 'active')
-    .map((a) => ({ ...a, service: services.get(a.service_id) || a.service, selectable: true }))
+    .map((a) => ({ ...a, service: services.get(a.service_id) || a.service, selectable: !a.fileMode99 }))
   const pinned = [...(contracts?.values() || [])]
     .filter((old) => !current.some((a) => a.id === old.id && a.version === old.version))
     .map((a) => ({ ...a, selectable: false }))
@@ -146,11 +146,11 @@ export function updateConnections(node, change, catalog) {
         return [
           node.inputs?.find((f) => f.id === id && f.type === 'files' && f.purpose === 'analysis') || {
             id,
-            name: p.label || '분석할 파일',
+            name: p.label || '첨부 파일',
             type: 'files',
             scope: 'run',
             purpose: 'analysis',
-            extensions: p.extensions || ['log', 'txt', 'csv', 'xlsx'],
+            extensions: op.fileMode99 ? p.extensions || ['xlsx', 'csv'] : ['*'],
             max_files: 1,
             required: true,
             source: { api_operation_id: op.id, api_connection_id: link.id },

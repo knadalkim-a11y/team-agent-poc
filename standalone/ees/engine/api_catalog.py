@@ -281,7 +281,9 @@ def normalize(api, service_id, old=None):
             for i in inputs
         )
     ):
-        invalid("파일 분석은 서비스 상대 경로와 필수 파일 한 항목, 일반 본문 값을 사용하세요.")
+        invalid(
+            "파일 전송은 POST와 서비스 상대 경로, 필수 파일 한 항목을 사용하세요. 필요한 경우 일반 값을 추가하세요."
+        )
     body_inputs = [item for item in inputs if item["in"] == "body"]
     if (
         body_inputs
@@ -658,6 +660,8 @@ class ApiCatalog:
             if data["service_id"] != training.PRACTICE_SERVICE or (old and not training.practice(old)) or new_id:
                 invalid("연습용 API와 실제 API는 따로 등록하세요.", "api_provider_managed")
         elif data["service_id"] == workbooks.SERVICE or old and workbooks.registered(old):
+            if not old and not new_id:
+                invalid("새 파일 API는 원본 파일을 받을 서비스에 등록하세요.", "api_provider_managed")
             if not data.get("fileMode99") or (old and not workbooks.registered(old)):
                 invalid("내장 점검표와 일반 API 간 변경은 지원하지 않습니다.", "api_provider_managed")
             if (
@@ -674,7 +678,7 @@ class ApiCatalog:
             if any(old[k] != data[k] for k in ("service_id", "method", "url", "inputs", "result_path", "fields")):
                 invalid("이 API의 호출 경로와 입출력은 서비스에서 관리합니다.", "api_provider_managed")
         elif old and bool(attachments.file_field(old)) != bool(attachments.file_field(data)):
-            invalid("일반 API와 파일 분석 API는 따로 등록하세요.")
+            invalid("일반 API와 파일 전송 API는 따로 등록하세요.")
         elif data["service_id"] in training.SERVICES:
             invalid("등록할 API의 서비스 연결을 선택하세요.", "api_provider_managed")
 
@@ -692,8 +696,6 @@ class ApiCatalog:
                 if db.execute("SELECT 1 FROM work_api_services WHERE name=? COLLATE NOCASE", (name,)).fetchone():
                     name += " " + uuid4().hex[:8]
                 db.execute("INSERT INTO work_api_services VALUES(?,?,1)", (training.PRACTICE_SERVICE, name))
-        if data["service_id"] == workbooks.SERVICE and not old:
-            new_id = new_id or workbooks.PREFIX + uuid4().hex
         record = dict(
             data, id=old["id"] if old else (new_id or "api-" + uuid4().hex), version=version, revision=version
         )

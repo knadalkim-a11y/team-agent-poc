@@ -7,9 +7,8 @@ import { wireValues } from '../../domain/connections/inputs.js'
 import { prepare, saveOperation } from './registration.js'
 import ApiPlacement from './Placement.jsx'
 
-// The built-in processor supports two workbook responses and a count-only response.
-// The request specification never contains test data, the file, or its id.
-export function fileSpec99(conf, current) {
+// Only for previously saved local processors. Never promote one to an external upload.
+function fileSpec99(conf, current) {
   const inName = conf.source.trim() || '점검표'
   const outName = conf.output.trim() || '분석표'
   const path = conf.url.trim() || '/api/practice/files/analyze'
@@ -22,13 +21,11 @@ export function fileSpec99(conf, current) {
   ]
   return {
     ...current,
-    service_id: current?.service_id || 'svc-ees-workbooks-v1',
     name: conf.name.trim(),
     url: path,
     source_path: path,
     method: 'POST',
     state: 'active',
-    group_ids: current?.group_ids || [],
     purpose:
       inName +
       ' 파일을 받아 ' +
@@ -84,15 +81,14 @@ export default function FileRegistration99({
   confirm,
   saved,
   done,
-  returnToForm,
 }) {
   const [conf, configure] = useState(() => ({
     name: form.name || '',
     url: form.url?.startsWith('/') ? form.url : '/api/practice/files/analyze',
-    source: current?.inputs?.find((p) => p.in === 'file')?.label || '설비 점검표',
-    equipment: current ? current.inputs.some((p) => p.name === 'eqId') : true,
-    mode: current?.fileMode99 || 'analyze',
-    output: current?.fields?.find((f) => f.file99)?.label || '분석표',
+    source: current.inputs.find((p) => p.in === 'file')?.label || '첨부 파일',
+    equipment: current.inputs.some((p) => p.name === 'eqId'),
+    mode: current.fileMode99,
+    output: current.fields.find((f) => f.file99)?.label || '분석표',
   }))
   const [values, write] = useState(current?.test_values || {})
   const [result, show] = useState(null)
@@ -162,23 +158,11 @@ export default function FileRegistration99({
     <Surface api register={onRegistered ? close : undefined} title="파일 API" back={close}>
       <div className="screen76 register-work read87">
         <div className="workbar reg-bar">
-          <Btn
-            className="flat back"
-            icon={ChevronLeft}
-            onClick={!current && !done ? returnToForm : close}
-          >
-            {!current && !done ? 'API 등록' : onRegistered ? '업무 절차' : '도구'}
+          <Btn className="flat back" icon={ChevronLeft} onClick={close}>
+            {onRegistered ? '업무 절차' : '도구'}
           </Btn>
           <div className="vline" />
-          <h1>
-            {testing
-              ? '파일 API 시험'
-              : done
-                ? '파일 API 등록 완료'
-                : current
-                  ? '파일 API 수정'
-                  : '파일 API 등록'}
-          </h1>
+          <h1>{testing ? '파일 API 시험' : done ? '파일 API 변경 완료' : '파일 API 수정'}</h1>
           <span className="fill" />
           <span className="fileLocal99">EES 내장 처리 · 외부 전송 없음</span>
         </div>
@@ -194,7 +178,7 @@ export default function FileRegistration99({
                   <b>보낼 내용</b>
                   <span>multipart/form-data</span>
                 </div>
-                {field('source', '보낼 파일의 표시 이름', '예) 설비 점검표')}
+                {field('source', '보낼 파일의 표시 이름')}
                 <div className="row99">
                   설비 ID 함께 보내기
                   <Toggle
@@ -286,7 +270,7 @@ export default function FileRegistration99({
                     />
                     {!testing && !done && (
                       <Btn primary icon={Save} onClick={save}>
-                        {current ? '변경 저장' : 'API 등록'}
+                        변경 저장
                       </Btn>
                     )}
                     {(done || testing) && (

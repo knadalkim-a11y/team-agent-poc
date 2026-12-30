@@ -230,6 +230,7 @@ export function FileField({
   run,
   bridge,
   field,
+  fileOperation,
   value,
   change,
   tablePreview,
@@ -245,6 +246,10 @@ export function FileField({
   const items = Array.isArray(value) ? value : []
   const table = !!field.columns
   const types = table ? ['xlsx', 'csv'] : field.extensions
+  const forward =
+    !table &&
+    field.purpose === 'analysis' &&
+    (run ? !!fileOperation && !fileOperation.fileMode99 && !fileOperation.local : types.includes('*'))
   const params = run
     ? {
         run_id: run.id,
@@ -273,7 +278,9 @@ export function FileField({
         set(await openTable(files[0]))
         return
       }
-      const info = await openOriginals(files, field.extensions, field.max_files)
+      // Replacing a file must not leave a previous selection ready to send.
+      if (forward && items.length) change([])
+      const info = await openOriginals(files, types, field.max_files, { forward })
       if (!params) {
         change(info)
         return
@@ -390,7 +397,7 @@ export function FileField({
             type="file"
             ref={input}
             aria-label={(field.name || field.label) + ' 파일 선택'}
-            accept={types.map((x) => '.' + x).join(',')}
+            accept={types.includes('*') ? undefined : types.map((x) => '.' + x).join(',')}
             multiple={!table && field.max_files > 1}
             onChange={(e) => {
               take(Array.from(e.target.files))
@@ -412,7 +419,7 @@ export function FileField({
             {table
               ? '엑셀·CSV에서 값 읽기'
               : field.purpose === 'analysis'
-                ? '분석용 원본 선택'
+                ? '전송할 파일 선택'
                 : '확인용 파일 선택'}
             <small>{fileLimits(types)}</small>
           </button>
@@ -423,28 +430,41 @@ export function FileField({
           )}
           {!table && (
             <p>
-              {field.purpose === 'analysis'
-                ? '실행 전 전송할 파일과 API를 확인합니다.'
-                : '담당자가 확인하는 첨부입니다. API로 전송하지 않습니다.'}
+              {forward
+                ? run
+                  ? '암호화된 파일도 열지 않고 원본 그대로 보냅니다. 전송 전에 받을 API를 확인하세요.'
+                  : '모의 시험에는 파일 이름과 크기만 사용합니다. 실제 파일은 전송하지 않습니다.'
+                : field.purpose === 'analysis'
+                  ? '실행 전 전송할 파일과 API를 확인합니다.'
+                  : '담당자가 확인하는 첨부입니다. API로 전송하지 않습니다.'}
             </p>
           )}
           {staged && (
             <div className="staged78">
-              {staged.info.map((f) => (
-                <details key={f.name}>
-                  <summary>
-                    {f.name} · {sizeLabel(f.size)}
-                  </summary>
-                  {f.preview && (
-                    <small>첫 시트의 20행·50열까지만 표시합니다. 원본 전체가 첨부됩니다.</small>
-                  )}
-                  {f.preview === null ? (
-                    <small>큰 엑셀 파일은 미리보기를 생략하고 원본을 첨부합니다.</small>
-                  ) : (
-                    <pre>{f.excerpt || f.preview?.[0].rows.map((r) => r.join(' · ')).join('\n')}</pre>
-                  )}
-                </details>
-              ))}
+              {staged.info.map((f) =>
+                forward ? (
+                  <div className="fileBar" key={f.name}>
+                    <Paperclip size={16} />
+                    <span>
+                      {f.name} · {sizeLabel(f.size)}
+                    </span>
+                  </div>
+                ) : (
+                  <details key={f.name}>
+                    <summary>
+                      {f.name} · {sizeLabel(f.size)}
+                    </summary>
+                    {f.preview && (
+                      <small>첫 시트의 20행·50열까지만 표시합니다. 원본 전체가 첨부됩니다.</small>
+                    )}
+                    {f.preview === null ? (
+                      <small>큰 엑셀 파일은 미리보기를 생략하고 원본을 첨부합니다.</small>
+                    ) : (
+                      <pre>{f.excerpt || f.preview?.[0].rows.map((r) => r.join(' · ')).join('\n')}</pre>
+                    )}
+                  </details>
+                ),
+              )}
               <p>회차에 첨부한 원본은 서버에 저장됩니다. 민감한 정보가 없는지 확인하세요.</p>
               <button type="button" className="btn" disabled={pending} onClick={upload}>
                 회차에 첨부

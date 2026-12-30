@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { IconBtn, Select, Toggle, cls } from '../../shared/Controls.jsx'
 import { TextBtn, Cap } from '../../shared/Parts.jsx'
-import { fileLimits } from '../../shared/files.js'
+import { fileLimits, fileReceiver } from '../../shared/files.js'
 import {
   jobOf,
   jobName,
@@ -499,7 +499,12 @@ export function RuleTabs({ pane, setPane, api }) {
   )
 }
 
-function FileSettings({ node, field, patch }) {
+const attachmentTypes = ['xlsx', 'csv', 'log', 'txt']
+function FileSettings({ node, field, patch, calls = [] }) {
+  const receiver = fileReceiver(field, calls)
+  const legacy = !!receiver?.op?.fileMode99
+  const external = !!receiver && !legacy && !receiver.op.local
+  const anyType = field.extensions.includes('*')
   const change = (updates) =>
     patch({ inputs: (node.inputs || []).map((f) => (f.id === field.id ? { ...f, ...updates } : f)) })
   return (
@@ -515,29 +520,40 @@ function FileSettings({ node, field, patch }) {
         />
       </label>
       <div className="fileTypes">
-        {['xlsx', 'csv', 'log', 'txt'].map((t) => (
-          <label key={t}>
+        {external && (
+          <label>
             <input
               type="checkbox"
-              checked={field.extensions.includes(t)}
-              disabled={field.extensions.length === 1 && field.extensions.includes(t)}
-              onChange={(e) =>
-                change({
-                  extensions: e.target.checked
-                    ? [...field.extensions, t]
-                    : field.extensions.filter((v) => v !== t),
-                })
-              }
+              checked={anyType}
+              onChange={(e) => change({ extensions: e.target.checked ? ['*'] : attachmentTypes })}
             />
-            {t.toUpperCase()}
+            모든 파일 형식
           </label>
-        ))}
+        )}
+        {!anyType &&
+          (legacy ? ['xlsx', 'csv'] : attachmentTypes).map((t) => (
+            <label key={t}>
+              <input
+                type="checkbox"
+                checked={field.extensions.includes(t)}
+                disabled={field.extensions.length === 1 && field.extensions.includes(t)}
+                onChange={(e) =>
+                  change({
+                    extensions: e.target.checked
+                      ? [...field.extensions, t]
+                      : field.extensions.filter((v) => v !== t),
+                  })
+                }
+              />
+              {t.toUpperCase()}
+            </label>
+          ))}
       </div>
       <label>
         {fileLimits(field.extensions)}
         <Select
           label="첨부 가능 개수"
-          options={[1, 2, 3].map((v) => [v, '최대 ' + v + '개'])}
+          options={(legacy ? [1] : [1, 2, 3]).map((v) => [v, '최대 ' + v + '개'])}
           value={field.max_files}
           onChange={(v) => change({ max_files: Number(v) })}
         />
@@ -626,7 +642,7 @@ function DataPanel({ p, k, write, s, change, select, patch, api }) {
         ))}
         {!j.inputs.length && <p className="note77">입력 없이 조회합니다.</p>}
         {files.map((field) => (
-          <FileSettings key={field.id} {...{ field, node, patch }} />
+          <FileSettings key={field.id} calls={j.calls} {...{ field, node, patch }} />
         ))}
         <TextBtn icon={FileSpreadsheet} onClick={() => api()}>
           API 입력과 파일 열 설정

@@ -5,6 +5,7 @@ import filecmp
 import pytest
 from playwright.sync_api import expect
 
+from .legacy_workbooks import upgrade_legacy_browser
 from .test_browser import ADMIN, CHROME, button, login, screenshot
 from .test_browser import app as app
 from .test_browser_flow import start_live
@@ -25,7 +26,7 @@ def test_workflow_evidence_xlsx_at_limit_round_trips_unchanged(app, xlsx_boundar
     start_live(page, server, one_job(definition, "review", task))
     field = page.locator(".fileField78")
     picker = field.locator("input[type=file]")
-    expect(field).to_contain_text("XLSX 30 MB")
+    expect(field).to_contain_text("XLSX · 파일당 30 MB 이하")
     picker.set_input_files(oversized)
     expect(field.get_by_role("alert")).to_contain_text("30 MB")
     expect(field.get_by_role("button", name="회차에 첨부")).to_have_count(0)
@@ -50,14 +51,15 @@ def test_workflow_evidence_xlsx_at_limit_round_trips_unchanged(app, xlsx_boundar
 def test_checklist_accepts_30_mib_and_rejects_one_more_byte(app, xlsx_boundary_books):
     page, server = app
     original, oversized = xlsx_boundary_books
+
+    upgrade_legacy_browser(page, server)
     login(page, ADMIN, server.password)
     page.locator(".library .jump").filter(has_text="설비 점검표 검토").click()
     button(page, "전체 실행", ".bar")
     panel = page.locator(".whole89")
     panel.get_by_label("설비 ID", exact=True).fill("EQ-0030")
     picker = panel.locator(".fileSelector99")
-    expect(panel.locator(".drop99")).to_contain_text("XLSX 30 MB")
-    expect(panel.locator(".drop99")).to_contain_text("CSV 3 MB")
+    expect(panel.locator(".drop99")).to_contain_text("XLSX·CSV · 파일당 30 MB 이하")
     picker.set_input_files(oversized)
     expect(panel.get_by_role("alert")).to_contain_text("30 MB")
     expect(panel.locator(".pickedFile99")).to_have_count(0)

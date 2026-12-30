@@ -3,25 +3,18 @@
 const utf = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
 const MiB = 1024 * 1024
-export const MAX = 3 * MiB,
-  RUN_LIMIT = 60 * MiB,
+const UPLOAD_LIMIT = 30 * MiB
+export const RUN_LIMIT = 60 * MiB,
   LIMIT = 500,
   MAXCOL = 50
-const MAX_XLSX = 30 * MiB
-const uploadLimit = (type) => (type === 'xlsx' ? MAX_XLSX : MAX)
+const sizeHint = '파일당 ' + UPLOAD_LIMIT / MiB + ' MB 이하'
 export function fileLimits(types) {
-  const groups = new Map()
-  for (const type of types) {
-    const limit = uploadLimit(type)
-    if (!groups.has(limit)) groups.set(limit, [])
-    groups.get(limit).push(type.toUpperCase())
-  }
-  return [...groups].map(([bytes, names]) => names.join('·') + ' ' + bytes / MiB + ' MB 이하').join(' · ')
+  const formats = types.includes('*') ? '모든 형식' : types.join('·').toUpperCase()
+  return formats + ' · ' + sizeHint
 }
 function checkSize(file) {
   need(file && file.size > 0, '빈 파일은 사용할 수 없습니다. 내용이 있는 파일을 선택하세요.')
-  const type = ext(file.name)
-  need(file.size <= uploadLimit(type), fileLimits([type]) + '인 파일을 선택해 주세요.')
+  need(file.size <= UPLOAD_LIMIT, sizeHint + '인 파일을 선택해 주세요.')
 }
 function need(v, reason = '파일을 읽을 수 없습니다. 일반 XLSX 또는 CSV로 다시 저장해 주세요.') {
   if (!v) throw new Error(reason)
@@ -34,7 +27,7 @@ export function letter(i) {
   } while (i >= 0)
   return s
 }
-export const ext = (name) => name.split('.').pop().toLowerCase()
+export const ext = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '')
 export function sizeLabel(n) {
   return n < 1024 ? n + ' B' : n < MiB ? (n / 1024).toFixed(1) + ' KB' : (n / MiB).toFixed(1) + ' MB'
 }
@@ -354,7 +347,20 @@ export async function openTable(file, { firstOnly = false } = {}) {
   )
   return { name: file.name, size: file.size, sheets }
 }
-export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx'], limit = 3) {
+// The input binding, not a display label or optional source hint, identifies the recipient.
+export function fileReceiver(field, calls) {
+  if (field.type !== 'files' || field.purpose !== 'analysis') return
+  return calls.find(({ op, link, l }) =>
+    op?.inputs?.some((p) => p.in === 'file' && (link || l).inputs[p.name]?.input === field.id),
+  )
+}
+
+export async function openOriginals(
+  files,
+  types = ['log', 'txt', 'csv', 'xlsx'],
+  limit = 3,
+  { forward = false } = {},
+) {
   need(files.length > 0 && files.length <= limit, '파일을 1~' + limit + '개 선택해 주세요.')
   need(
     new Set(files.map((f) => f.name)).size === files.length,
@@ -368,15 +374,32 @@ export async function openOriginals(files, types = ['log', 'txt', 'csv', 'xlsx']
   const all = []
   for (const f of files) {
     const t = ext(f.name)
-    need(types.includes(t), '허용 형식을 확인해 주세요. ' + types.join(', '))
-    const bytes = new Uint8Array(await f.arrayBuffer())
+    need(
+      (forward && types.length === 1 && types[0] === '*') || types.includes(t),
+      '허용 형식을 확인해 주세요. ' + types.join(', '),
+    )
     const info = { name: f.name, size: f.size }
+    if (forward) {
+      need(
+        f.name.trim() &&
+          [...f.name].length <= 160 &&
+          !/^[.]|[. ]$|[/\\:\x00-\x1f\x7f<>*?"|]/.test(f.name),
+        '파일 이름을 확인하세요. 경로나 특수문자 없이 160자까지 사용할 수 있습니다.',
+      )
+      all.push(info)
+      continue
+    }
+    const bytes = new Uint8Array(await f.arrayBuffer())
     if (t === 'xlsx') info.preview = await unbook(bytes, { preview: true })
     else {
       const str = textBytes(bytes)
-      info.codes = [...new Set(str.match(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi) || [])]
-        .map((s) => s.toUpperCase())
-        .slice(0, 20)
+      // Do not materialize every match in a large log for a 20-code preview.
+      const codes = new Set()
+      for (const [code] of str.matchAll(/\b(?:E|ALM)[-_]?\d{2,6}\b/gi)) {
+        codes.add(code.toUpperCase())
+        if (codes.size === 20) break
+      }
+      info.codes = [...codes]
       info.excerpt = str.slice(0, 1600)
       info.truncated = str.length > 1600
     }

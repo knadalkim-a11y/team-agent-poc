@@ -668,7 +668,23 @@ export default function Http101({
               <Btn icon={Table2} className="fromSheet101" onClick={() => pickSource('sheet')}>
                 표 붙여넣기
               </Btn>
-              <Btn icon={Paperclip} onClick={() => file(op)}>
+              <Btn
+                icon={Paperclip}
+                onClick={() => {
+                  try {
+                    const next = editingAddress && raw.trim() ? parse101(raw, method) : op
+                    file({
+                      ...(next.lesson101 ? {} : next),
+                      url: next.lesson101 || (editingAddress && !raw.trim()) ? '' : next.url,
+                      service_id: serviceId,
+                      group_ids: access,
+                    })
+                  } catch (e) {
+                    setFormError(e.message)
+                    address.current?.focus()
+                  }
+                }}
+              >
                 파일 API
               </Btn>
             </>

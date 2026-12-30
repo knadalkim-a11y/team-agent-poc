@@ -271,6 +271,44 @@ export default function Bench({ op, trial, setTrial, allowed }) {
       </>
     )
   }
+  // An external upload needs a run, an uploader and a confirmed destination.
+  // A text/JSON trial input here cannot meet those requirements.
+  if (hasFileInput(op))
+    return (
+      <>
+        <Method op={op} />
+        <div className="io88">
+          <section className="input88" aria-label="보낼 값">
+            <header>
+              <h3>보낼 값</h3>
+              <span>multipart/form-data</span>
+            </header>
+            {op.inputs.map((p) => (
+              <div className="field88" key={p.name}>
+                <div>
+                  <b>{p.label || p.name}</b> <small>{p.required ? '필수' : '선택'}</small>
+                </div>
+                <div className="paramHint101">
+                  <code>{p.wire_name || p.name}</code> · {p.in === 'file' ? '원본 파일' : '폼 본문'}
+                </div>
+              </div>
+            ))}
+            <p>업무 절차에 연결한 뒤 시험 실행이나 실제 수행에서 파일을 첨부하고 전송을 확인하세요.</p>
+          </section>
+          <div className="connect88" aria-hidden="true">
+            <i>
+              <ArrowRight size={19} />
+            </i>
+          </div>
+          <section className="out88" aria-label="받는 결과">
+            <header>
+              <h3>받는 결과</h3>
+            </header>
+            <ResponseColumns op={op} />
+          </section>
+        </div>
+      </>
+    )
   return (
     <>
       <Method op={op} args={allowed ? values : {}} />

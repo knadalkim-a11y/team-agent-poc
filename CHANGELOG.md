@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 범용 파일 API
+
+[파일 API 등록](standalone/README.md#api에-원본-파일-보내기)에서 수신 항목 이름만으로 파일을 연결할 수 있다. 암호화된 파일도 원본 그대로 전달하고 모든 형식의 첨부 한도를 파일당 30 MB로 통일했다. 설비 점검표의 신규 등록과 기본 설치를 종료하고 기존 자료와 실행 경로를 보존한다. [검사 기록](evals/standalone-http109-20261229.md#original-files)
+
 ## 2026-12-30 · API 시험 호출 오류 안내
 
 [도구 시험](standalone/README.md#http-109)이 실패하면 HTTP 상태와 함께 외부 API의 짧은 오류 코드와 설명을 표시한다. 404만으로 경로 오류를 단정하지 않는다. [검사 기록](evals/standalone-http109-20261229.md#trial-error)

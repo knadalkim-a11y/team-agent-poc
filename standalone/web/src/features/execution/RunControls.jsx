@@ -41,6 +41,7 @@ import {
 import { useWork } from '../../shared/WorkspaceUI.jsx'
 import { ParamValue } from '../../shared/ParameterInput.jsx'
 import { FileField } from '../../shared/FileField.jsx'
+import { fileReceiver } from '../../shared/files.js'
 import {
   callsForRun,
   canJoin,
@@ -1199,6 +1200,7 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
   if (!job.can_execute) return <p className="hold84">배정된 담당자가 입력해야 합니다.</p>
   const disabled = busy || !run.can_write || files.some((f) => f.required && !hasInputValue(items[f.id]))
   const sends = files.filter((f) => f.purpose === 'analysis')
+  const receivers = plan.calls.filter((c) => c.key === key)
   return (
     <fieldset className="form84 scopeFiles86" disabled={busy || !run.can_write}>
       <legend>{run.definition.nodes[key].name}</legend>
@@ -1207,6 +1209,7 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
           key={field.id}
           inlineGrid
           {...{ run, bridge, field, node, people, loadOptions }}
+          fileOperation={fileReceiver(field, receivers)?.op}
           values={items}
           change={(value) => set((prev) => editInput(files, prev, field.id, value))}
         />
@@ -1215,15 +1218,17 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
         <div className="hold84">
           <b>원본 파일을 받을 API</b>
           {sends.map((f) => {
-            const target = plan.calls.find((c) => c.key === key && c.l.id === f.source?.api_connection_id)
+            const target = fileReceiver(f, receivers)
             return (
               <p key={f.id}>
-                {items[f.id]?.map((v) => v.name).join(', ') || f.label} → {target?.title || plan.title} ·{' '}
-                {target?.op?.url}
+                {items[f.id]?.map((v) => v.name).join(', ') || f.name || f.label} →{' '}
+                {[target?.op?.service, target?.title || plan.title, target?.op?.url]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             )
           })}
-          <p>시험에서도 실제 파일이 전송됩니다. 내용을 확인한 뒤 진행하세요.</p>
+          <p>{packet.trial && '시험에서도 실제 파일이 전송됩니다. '}파일과 받을 API를 확인하세요.</p>
         </div>
       )}
       {slot &&
@@ -1235,7 +1240,7 @@ export function ScopeInputs({ packet, plan, submit, busy, slot, people }) {
             onClick={() => submit({ attach: { key, files: items } })}
           >
             {sends.length
-              ? '파일 전송 및 분석'
+              ? '원본 파일 전송'
               : files.every((f) => f.type === 'files')
                 ? '첨부 확인'
                 : '입력 확인 후 계속'}

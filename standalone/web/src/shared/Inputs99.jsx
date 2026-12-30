@@ -287,7 +287,9 @@ export function Field99({
           {receiver}
         </div>
       )}
-      {file ? (
+      {file && f.procedureInput99 && f.purpose === 'analysis' && !f.prepareFile ? (
+        <small className="safe99">작업을 시작한 뒤 전송할 파일을 첨부하세요.</small>
+      ) : file ? (
         <Upload99 field={f} {...{ value, onChange, disabled, receiver, compact }} />
       ) : f.columns ? (
         <FileField inlineGrid field={f} value={value} change={onChange} tablePreview={() => {}} />
@@ -497,7 +499,7 @@ export function CallBadge99({ call, c, unit }) {
     return (
       <small className={'graphFile99 ' + (selected ? 'good99' : 'need99')}>
         <Paperclip size={13} aria-hidden />
-        {selected ? '첨부 완료' : '파일 첨부'}
+        {selected ? '첨부 완료' : item?.prepareFile ? '파일 첨부' : '시작 후 첨부'}
       </small>
     )
   }
