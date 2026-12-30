@@ -1,5 +1,6 @@
 """109 · Real HTTP to a throwaway provider. No tokens or responses in the tool contract."""
 
+import base64
 import json
 import os
 import secrets
@@ -13,6 +14,7 @@ from unittest.mock import Mock
 
 import httpx
 import pytest
+from nacl.public import Box, PrivateKey, PublicKey
 
 from ees.app import create_app
 from ees.credentials import Vault, protect
@@ -295,33 +297,69 @@ async def test_provider_message_is_transient_and_never_changes_the_error_contrac
             assert reason not in records and "NOT_FOUND" not in records and g.secret not in records
 
 
+async def sealed_enrollment(client, body):
+    begin = await client.post("/api/connections", json={"begin_enrollment": True})
+    assert begin.status_code == 200
+    key = begin.json()["key"]
+    sender = PrivateKey.generate()
+    box = Box(sender, PublicKey(base64.b64decode(key, validate=True)))
+    encrypted = box.encrypt(json.dumps(body, ensure_ascii=False).encode())
+    return {
+        "key": key,
+        "client_key": base64.b64encode(bytes(sender.public_key)).decode(),
+        "box": base64.b64encode(encrypted).decode(),
+    }
+
+
 @pytest.mark.anyio
-async def test_remote_plain_http_cannot_enroll(tmp_path):
+async def test_team_enrollment_from_other_pc_is_sealed_and_bound_to_one_session(tmp_path, gateway109):
     root = tmp_path / "data"
     pwd = secrets.token_urlsafe()
     install(root, EMAIL, pwd)
     host = "http://192.168.7.6:8080"
     app = create_app(root, host, team=True)
-    for source, allowed in [("192.168.7.5", False), ("192.168.7.6", True)]:
-        async with httpx.AsyncClient(
-            base_url=host, headers=HEADERS, transport=httpx.ASGITransport(app=app, client=(source, 4321))
-        ) as c:
-            await sign_in(c, EMAIL, pwd)
-            capability = (await c.get("/api/connections")).json()
-            assert capability["local"] is allowed and capability["can_grant"] is allowed
-            attempt = await c.post(
-                "/api/connections",
-                headers={"X-Forwarded-For": "192.168.7.6"},
-                json={
-                    "grant": dict(url="https://service.example.test/team", method="GET", read=True, scope="none")
-                },
-            )
-            assert attempt.status_code == (200 if allowed else 403)
-            if not allowed:
-                result = await c.post(
-                    "/api/connections", json={"token": "not-sent"}, headers={"X-Forwarded-For": "192.168.7.6"}
-                )
-                assert result.status_code == 403 and "not-sent" not in result.text
+
+    def client(source="192.168.7.5"):
+        transport = httpx.ASGITransport(app=app, client=(source, 4321))
+        return httpx.AsyncClient(transport=transport, base_url=host, headers=HEADERS)
+
+    g = gateway109
+    endpoint = "/api/connections"
+    async with client("192.168.7.6") as local, client() as remote, client() as other, client() as staff:
+        for admin in (local, remote, other):
+            await sign_in(admin, EMAIL, pwd)
+            capability = (await admin.get(endpoint)).json()
+            assert capability["can_grant"] is True
+            assert capability["local"] is (admin is local)
+            assert capability["sealed_required"] is (admin is not local)
+        await activate(staff, await add_user(local))
+        assert not (await staff.get(endpoint)).json()["can_grant"]
+        public = dict(grant=dict(url="https://service.example.test/team", method="GET", read=True, scope="none"))
+        assert (await staff.post(endpoint, json=public)).status_code == 403
+        assert (await remote.post(endpoint, json=public)).json()["route"]["kind"] == "none"
+        permission = dict(url=g.url, method="POST", read=True, scope="service")
+        request = dict(grant=permission, name="공용 조회", scheme="bearer", token=g.secret, approve_http=True)
+        staff_envelope = await sealed_enrollment(staff, request)
+        assert (await staff.post(endpoint, json=staff_envelope)).status_code == 403
+        for body in (request, dict(public, token=g.secret)):
+            raw = await remote.post(endpoint, headers={"X-Forwarded-For": "192.168.7.6"}, json=body)
+            assert raw.status_code == 403 and g.secret not in raw.text
+        # A second browser logged in with the same account does not own the challenge.
+        first = await sealed_enrollment(remote, request)
+        assert (await other.post(endpoint, json=first)).status_code == 403
+        assert (await remote.post(endpoint, json=dict(first, box="invalid"))).status_code == 403
+        assert (await remote.post(endpoint, json=first)).status_code == 403
+        envelope = await sealed_enrollment(remote, request)
+        assert envelope["key"] != first["key"] and g.secret not in str(envelope)
+        saved = await remote.post(endpoint, json=envelope)
+        assert saved.status_code == 200 and g.secret not in saved.text and not g.hits
+        assert (await remote.post(endpoint, json=envelope)).status_code == 403
+        assert (await staff.get(endpoint)).json()["routes"] == []
+        route = saved.json()["route"]
+        assert route["ready"] and route["kind"] == "service"
+        api = contract(route["id"], g.url)
+        result = await send(remote, "api_probe", api=api, arguments={"params_ids": "S3"}, discover=True)
+        assert len(g.hits) == 1 and g.hits[0][0] and g.secret not in str(result)
 
 
 def test_personal_scope_and_service_switch(tmp_path):

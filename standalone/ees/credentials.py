@@ -8,11 +8,15 @@ import json
 import os
 import re
 import threading
+import time
 from contextlib import ExitStack
 from contextvars import ContextVar
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
+
+from nacl.exceptions import CryptoError
+from nacl.public import Box, PrivateKey, PublicKey
 
 from . import route_grants
 from .accounts import _audit, _check_admin
@@ -81,6 +85,48 @@ def denied():
 
 def invalid():
     raise WorkflowError("api_credential_invalid", "토큰 값과 인증 방식, 헤더 이름을 확인하세요.")
+
+
+class EnrollmentKeys:
+    """One-use, in-memory keys for credential submissions on the managed team HTTP listener.
+
+    This protects submitted secrets against passive observation, not an active replacement
+    of the HTTP page or key. The usual login, CSRF and vault checks remain authoritative.
+    """
+
+    def __init__(self):
+        self._pending = {}
+        self._lock = threading.Lock()
+
+    def issue(self, session):
+        key = PrivateKey.generate()
+        public = base64.b64encode(bytes(key.public_key)).decode("ascii")
+        with self._lock:
+            now = time.monotonic()
+            self._pending = {k: v for k, v in self._pending.items() if v[0] > now}
+            if len(self._pending) >= 256:
+                del self._pending[next(iter(self._pending))]
+            self._pending[public] = (now + 60, session, key)
+        return {"key": public}
+
+    def open(self, session, packet):
+        if set(packet) != {"key", "client_key", "box"} or not all(isinstance(v, str) for v in packet.values()):
+            denied()
+        with self._lock:
+            entry = self._pending.get(packet["key"])
+            if not entry or entry[1] != session or entry[0] <= time.monotonic():
+                denied()
+            del self._pending[packet["key"]]
+        try:
+            peer = PublicKey(base64.b64decode(packet["client_key"], validate=True))
+            plaintext = Box(entry[2], peer).decrypt(base64.b64decode(packet["box"], validate=True))
+            body = json.loads(plaintext.decode("utf-8"))
+            if not isinstance(body, dict):
+                denied()
+            json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            return body
+        except (CryptoError, ValueError, RuntimeError, OverflowError, RecursionError):
+            denied()
 
 
 def protect(data: bytes, binding: bytes, *, decrypt=False) -> bytes:

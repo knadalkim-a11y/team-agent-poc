@@ -234,7 +234,7 @@ async def test_file_probe_requires_confirmation_and_success_before_grant(site, r
         assert set(parts(*receiver.hits[-1][-2:])) == {"file"}
 
 
-async def test_file_probe_cannot_grant_a_write_route_or_enable_files_remotely_over_http(site, receiver):
+async def test_team_file_probe_allows_remote_admin_only_for_confirmed_read_route(site, receiver):
     _, root, password = site
     host = "http://192.168.7.6:8080"
     app = create_app(root, host, team=True)
@@ -243,18 +243,27 @@ async def test_file_probe_cannot_grant_a_write_route_or_enable_files_remotely_ov
         transport = httpx.ASGITransport(app=app, client=(source, 4321))
         return httpx.AsyncClient(transport=transport, base_url=host, headers=HEADERS)
 
-    async with client("192.168.7.6") as local, client("192.168.7.5") as remote:
+    async with client("192.168.7.6") as local, client("192.168.7.5") as remote, client("192.168.7.4") as staff:
         await sign_in(local, EMAIL, password)
         await sign_in(remote, EMAIL, password)
-        sid = await connect(local, receiver)
+        await activate(staff, await add_user(local))
+        sid = await connect(local, receiver, emails=[MEMBER])
         request = trial(contract(sid, receiver.url))
-        blocked = await remote.post(PROBE, json=request, headers={"X-Forwarded-For": "192.168.7.6"})
-        assert blocked.status_code == 403
+        assert (await staff.post(PROBE, json=request)).status_code == 403
+        assert (await remote.post(PROBE, json=dict(request, confirm_file=False))).status_code == 400
+        assert not receiver.hits
+        assert not (await remote.get("/api/connections")).json()["routes"][0]["file_read"]
+        result = await remote.post(PROBE, json=request)
+        assert result.status_code == 200 and receiver.token not in result.text
+        assert (await local.get("/api/connections")).json()["routes"][0]["file_read"]
+        (hit,) = receiver.hits
+        assert hit[1] and parts(*hit[-2:])["file"].get_payload(decode=True) == RAW
         receiver.url += "/change"
         write = await connect(local, receiver, read_only=False)
-        denied = await local.post(PROBE, json=trial(contract(write, receiver.url)))
-        assert denied.status_code == 403 and denied.json()["error"]["code"] == "post_read_forbidden"
-        assert not receiver.hits
+        for admin in (local, remote):
+            denied = await admin.post(PROBE, json=trial(contract(write, receiver.url)))
+            assert denied.status_code == 403 and denied.json()["error"]["code"] == "post_read_forbidden"
+        assert len(receiver.hits) == 1
 
 
 async def test_file_probe_respects_legacy_file_read_paths(site, provider, monkeypatch):

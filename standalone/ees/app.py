@@ -266,6 +266,7 @@ def create_app(
     )
     app.state.work = work
     vault = credentials.Vault(data)
+    enrollment_keys = credentials.EnrollmentKeys()
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -498,7 +499,7 @@ def create_app(
 
     def local_enrollment(request):
         # The managed listener has one exact host and disables proxy headers.
-        # An EES login from another PC over plaintext must not submit credentials.
+        # Other team PCs use a one-time encrypted submission for credentials.
         return secure or (
             request.client is not None
             and (
@@ -512,8 +513,9 @@ def create_app(
     def connections(request: Request, user=Depends(current)):
         local = local_enrollment(request)
         return {
-            "can_grant": local and user["role"] == "admin",
+            "can_grant": (local or team) and user["role"] == "admin",
             "local": local,
+            "sealed_required": team and not local,
             "persistent": vault.persistent,
             "routes": [
                 route.public(user) for route in vault.routes().values() if user["id"] in route["actor_ids"]
@@ -523,10 +525,19 @@ def create_app(
     @app.post("/api/connections")
     def enroll(request: Request, body: dict, user=Depends(current)):
         if not local_enrollment(request):
-            raise WorkflowError(
-                "api_credential_denied",
-                "호출 허용과 토큰 등록은 서버를 실행하는 PC에서 진행하거나 HTTPS로 접속하세요.",
+            if not team:
+                credentials.denied()
+            session = csrf(request.cookies[cookie])
+            if body == {"begin_enrollment": True}:
+                return enrollment_keys.issue(session)
+            # The vault validates the exact grant fields and administrator role again.
+            no_auth = (
+                set(body) <= {"grant", "approve_http"}
+                and isinstance(body.get("grant"), dict)
+                and body["grant"].get("scope") == "none"
             )
+            if not no_auth:
+                body = enrollment_keys.open(session, body)
         # This separate channel has no retry fingerprints, request receipts or command audit bodies.
         return {"route": vault.enroll(user, body)}
 
@@ -546,7 +557,9 @@ def create_app(
     async def file_probe(request: Request, body: dict, user=Depends(current)):
         # The file is transient. Keep it out of run attachments and command payloads.
         try:
-            return result(await work.operations.probe_file(user, body, may_grant=local_enrollment(request)))
+            return result(
+                await work.operations.probe_file(user, body, may_grant=team or local_enrollment(request))
+            )
         except (TypeError, KeyError, ValueError, OverflowError, RecursionError):
             return _error("invalid_command", "파일과 시험 요청 설정을 확인하세요.", 400)
 
