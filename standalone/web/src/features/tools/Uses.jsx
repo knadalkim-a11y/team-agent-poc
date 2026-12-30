@@ -67,7 +67,7 @@ export default function Locations({ tool, entry, focus, onConnect, allow, trial,
   return (
     <section className="locations88" aria-label="사용 위치">
       <header>
-        <h3>사용 위치</h3>
+        <h3>게시본 사용 위치</h3>
         <span>
           {total}개 절차 · {rows.length}곳
         </span>

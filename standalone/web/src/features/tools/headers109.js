@@ -11,6 +11,7 @@ export function restoredHeaders109(op) {
         value: '',
         variable: true,
         input: f.name,
+        definition: f,
       })),
   ]
 }
@@ -58,6 +59,7 @@ export function headerIssue109(rows, i, route) {
   if (id === 'accept' && secure) return { message: 'Accept는 일반 헤더로 지정하세요.' }
   if (secure || privateName109(key) || blocked108(value))
     return { message: '인증값은 도구에 저장하지 않습니다. 보안 등록에서 값을 입력하세요.', auth: true }
+  if (!value.trim() && variable && rows[i].definition?.required === false) return null
   if (!value.trim())
     return { message: variable ? '시험에 쓸 값을 입력하세요.' : '헤더 값을 입력하세요.', value: true }
   if (value.trim().length > 2048 || !/^[ -~]+$/.test(value))
@@ -73,7 +75,7 @@ export function applyHeaders109(rows, route, headers, settings, inputs, values) 
     if (!row.key.trim()) continue
     const field = row.key.trim().toLowerCase() === 'accept' ? 'Accept' : row.key.trim()
     const value = row.value.trim()
-    headers[field] = value
+    if (value) headers[field] = value
     if (!row.variable) {
       if (settings.extra?.length >= 20)
         throw invalid109('고정 헤더는 20개까지 등록할 수 있습니다.', 'headers')
@@ -83,7 +85,16 @@ export function applyHeaders109(rows, route, headers, settings, inputs, values) 
     const name = row.input || 'header_' + field
     if (inputs.some((f) => f.name === name))
       throw invalid109('요청 헤더 ' + (i + 1) + '행의 입력 이름이 다른 입력과 겹칩니다.', 'headers')
-    inputs.push({ name, wire_name: field, in: 'header', label: field, type: 'string', required: true })
-    values[name] = value
+    inputs.push(
+      row.definition || {
+        name,
+        wire_name: field,
+        in: 'header',
+        label: field,
+        type: 'string',
+        required: true,
+      },
+    )
+    if (value) values[name] = value
   }
 }

@@ -47,6 +47,8 @@
     margin-top: 18px;
   }
   & fieldset.composeInputs109 {
+    --request-columns109: minmax(0, 1fr) minmax(126px, 0.73fr) minmax(164px, 1fr) 44px;
+    container: requestFields109 / inline-size;
     display: grid;
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
@@ -139,7 +141,7 @@
   }
   & .headersList109 :is(.headerLabels109, .headerRow109) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(126px, 0.73fr) minmax(0, 1fr) 28px;
+    grid-template-columns: var(--request-columns109);
     align-items: center;
     gap: 10px;
   }
@@ -148,11 +150,6 @@
     font-size: 0.79rem;
     font-weight: 540;
     overflow-wrap: anywhere;
-  }
-  & .headersList109 .headerRow109 .mini109 {
-    min-height: 36px;
-    width: 28px;
-    padding: 0;
   }
   & .headersList109 .headerRow109 :is(input, select):not([type='checkbox']) {
     min-height: 41px;
@@ -504,6 +501,19 @@
       min-width: 32px;
       padding: 0;
     }
+    & .collection109 {
+      padding: 8px 12px;
+    }
+    & .viewDialog109 .specPanel {
+      padding: 10px;
+    }
+    & .viewDialog109 footer {
+      padding: 8px;
+    }
+  }
+}
+@container requestFields109 (max-width: 530px) {
+  .wb76 .app76 .direct109 {
     & .headerTitle109 {
       padding: 7px 12px;
       gap: 0;
@@ -519,24 +529,21 @@
     & .headersList109 {
       padding: 12px;
     }
-    & .headersList109 .headerLabels109 {
+    & .headersList109 .headerLabels109[aria-hidden='true'] {
       display: none;
     }
+    & .headersList109 .headerLabels109 {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
     & .headersList109 .headerRow109 {
-      grid-template-columns: minmax(0, 1fr) 30px;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      gap: 6px;
+    }
+    & .headersList109 .headerRow109 > :not(:first-child, .mini109) {
+      grid-column: 1 / -1;
     }
     & .headersList109 .headerRow109 .mini109 {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    & .collection109 {
-      padding: 8px 12px;
-    }
-    & .viewDialog109 .specPanel {
-      padding: 10px;
-    }
-    & .viewDialog109 footer {
-      padding: 8px;
+      grid-area: 1 / 2;
     }
   }
 }
@@ -582,12 +589,9 @@
     min-height: 41px;
   }
 }
-@media (min-width: 751px) {
-  .wb76 .app76 .direct109 {
-    & .bodyRow109[data-format='multi'],
-    & .authService109 {
-      grid-template-columns: minmax(0, 1fr) minmax(126px, 0.73fr) minmax(0, 1fr) 28px;
-      gap: 10px;
-    }
+@container (width > 570px) {
+  .wb76 .app76 .direct109 .bodyRow109[data-format='multi'] {
+    grid-template-columns: var(--request-columns109);
+    gap: 10px;
   }
 }

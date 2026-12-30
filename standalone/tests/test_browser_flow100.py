@@ -12,7 +12,7 @@ from ees.starters import _inspection, _procedures
 from .legacy_workbooks import upgrade_legacy_browser
 from .test_browser import ADMIN, CHROME, button, inspect, login, publish_definition, screenshot, space
 from .test_browser import app as app
-from .test_browser_http109 import expect_response109, sent_http109
+from .test_browser_http109 import expect_http_tool_editor, expect_response109, sent_http109
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 
@@ -104,7 +104,6 @@ def start_direct_post(app, receiver):
     page.set_viewport_size({"width": 1366, "height": 820})
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     page.get_by_label("HTTP 요청 방식", exact=True).select_option("POST")
     address = page.get_by_label("HTTP 전체 주소", exact=True)
     address.fill(receiver.url)
@@ -129,7 +128,7 @@ def test_add_file_to_existing_post_creates_new_version(app, receiver):
     button(page, "도구 보기", ".saved108")
     (before,) = [a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == name]
     assert before["version"] == 1 and all(p["in"] != "file" for p in before["inputs"])
-    button(page, "명세 관리")
+    expect_http_tool_editor(page, name)
     button(page, "파일 추가", ".composerBody109")
     button(page, "형식 변경 후 추가", ".bodyModal109")
     page.get_by_label("시험 파일 선택 1", exact=True).set_input_files(
@@ -238,8 +237,8 @@ def test_file_registration_needs_only_a_multipart_field(app, receiver, direct, t
     assert len(receiver.hits) == 1 and not inspect(page, "graph")["runs"]
     if not direct:
         button(page, "도구 보기", ".saved108")
-        expect(page.locator(".toolPanel")).to_contain_text("sourceFile")
-        button(page, "파일로 시험 호출", ".toolPanel")
+        expect_http_tool_editor(page, name)
+        expect(page.get_by_label("파일 전송 이름", exact=True)).to_have_value("sourceFile")
         expect(page.get_by_role("button", name="파일 시험 전송", exact=True)).to_be_disabled()
         expect(slot).to_contain_text("시험 파일 선택")
         expect(slot).not_to_contain_text("문서.bin")

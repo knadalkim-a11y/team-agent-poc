@@ -2,8 +2,9 @@ import { definition101 } from './http101.js'
 import '../knowledge/atlas.css'
 import './tools.css'
 import './deleteTool.css'
+import './toolWorkspace.css'
 import React, { useMemo, useState } from 'react'
-import { Braces, FilePenLine, Network as Tree, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { Braces, FilePenLine, MapPin, Network as Tree, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { affectedJobs, endpoints, findText } from '../../domain/graph/model.js'
 import {
   Empty,
@@ -26,7 +27,10 @@ import { benchState, benchKey, rememberBench, forgetBench } from './benchState.j
 import Bench from './Bench.jsx'
 import Locations from './Uses.jsx'
 import ApiPlacement from './Placement.jsx'
+import { canEditDirect109 } from './request109.js'
 import { meanings, previewOnly, operationPurpose, queryKind } from '../../domain/connections/methods.js'
+
+const ToolForm = React.lazy(() => import('./ToolForm.jsx'))
 
 function filteredTools(data, pins, { query = '', service = '', favorites = false }) {
   return data.tools.filter(
@@ -47,7 +51,7 @@ function filteredTools(data, pins, { query = '', service = '', favorites = false
   )
 }
 
-function Catalog({ active, select, list, filters, setFilters }) {
+function Catalog({ active, select, list, filters, setFilters, newTool }) {
   const { data } = useWork()
   const { query = '', service = '', favorites = false } = filters
   React.useLayoutEffect(() => {
@@ -55,10 +59,12 @@ function Catalog({ active, select, list, filters, setFilters }) {
   }, [active?.id])
   return (
     <aside className="library toolLibrary">
+      {newTool}
       <SearchBox
         primary
         value={query}
         placeholder="API, 주소, 입력 항목 검색"
+        shortHint="도구 검색"
         change={(query) => setFilters({ ...filters, query })}
       />
       <div className="row">
@@ -80,7 +86,7 @@ function Catalog({ active, select, list, filters, setFilters }) {
       <div className="row libraryCount">
         <span>API {list.length}개</span>
         <span className="grow" />
-        사용 위치
+        게시본 사용 위치
       </div>
       <div className="indexRows">
         {list.map((tool) => (
@@ -99,9 +105,8 @@ function Catalog({ active, select, list, filters, setFilters }) {
                 {(tool.inputs || []).length
                   ? '입력 ' +
                     tool.inputs.length +
-                    '개 · 필수 ' +
-                    tool.inputs.filter((p) => p.required).length +
-                    '개'
+                    ' · 필수 ' +
+                    tool.inputs.filter((p) => p.required).length
                   : '입력 없음'}
               </small>
             </span>
@@ -218,10 +223,10 @@ function Impact({ tool }) {
   )
 }
 
-function deleteProblem(code) {
+function deleteProblem(code, detail) {
   switch (code) {
     case 'api_in_use':
-      return '사용 중인 도구는 삭제할 수 없습니다. 초안·게시본·예약의 연결과 진행 중인 실행을 확인하세요.'
+      return detail || '사용 중인 도구는 삭제할 수 없습니다.'
     case 'revision_conflict':
     case 'api_version_changed':
       return '다른 변경이 있어 삭제하지 않았습니다. 최신 명세를 확인하세요.'
@@ -237,7 +242,8 @@ function deleteProblem(code) {
 }
 
 export default function Tools() {
-  const { Header, data, route, patch, launch, bridge, pins, togglePin, locks, refresh } = useWork()
+  const { Header, data, route, patch, launch, bridge, pins, togglePin, locks, refresh, leaveEditor } =
+    useWork()
   const [filters, setFilters] = useState(() => bridge.memory.toolFilter || {})
   React.useLayoutEffect(() => {
     bridge.memory.toolFilter = filters
@@ -254,9 +260,11 @@ export default function Tools() {
   }
   const narrow = useMedia('(max-width: 800px)')
   const [picker, open] = useState(false)
-  const tool = route.tool ? data.toolById.get(route.tool) : data.tools[0]
   const admin = data.is_admin
   const tab = route.tab || 'uses'
+  const targeted = !!(route.id || route.detail || tab !== 'uses')
+  const tool = route.tool ? data.toolById.get(route.tool) : admin && !targeted ? null : data.tools[0]
+  const [generation, resetForm] = useState(0)
   const graph = useMemo(() => tool && usage(tool), [tool])
   const entry = route.id
     ? tool?.uses.find(
@@ -270,16 +278,45 @@ export default function Tools() {
   const linked = entry?.job.op
   const [pin, setPin] = useState(false)
   const op = pin && linked ? linked : tool
-  function select(item) {
+  function showTool(id) {
+    locks.dirty = false
     clearNotice()
     open(false)
     setPin(false)
-    patch({ tool: item?.id || '', tab: 'uses', id: '', version: null, job: '', diagram: false })
+    resetForm((n) => n + 1)
+    patch({
+      tool: id,
+      tab: 'uses',
+      id: '',
+      version: null,
+      job: '',
+      detail: undefined,
+      diagram: undefined,
+      savedFrom: undefined,
+    })
+  }
+  async function select(item) {
+    if (item && item.id === tool?.id && !targeted && !route.diagram && route.savedFrom == null) {
+      open(false)
+      return
+    }
+    if (await leaveEditor()) showTool(item?.id)
+  }
+  function saved(item) {
+    // Keep the editor's result and its procedure handoff mounted until the
+    // author leaves the receipt. Only the saved ID goes into browser history.
+    patch({ tool: item.id, savedFrom: route.tool || '' })
+    refresh(true)
+  }
+  function finish(next) {
+    showTool(next.tool)
+    refresh(true)
   }
 
   function remove(item) {
     removal.run(async () => {
       let problem = ''
+      let detail = ''
       try {
         const result = await bridge.submit({
           action: 'api_delete',
@@ -292,17 +329,18 @@ export default function Tools() {
         }
       } catch (e) {
         problem = e.code || 'unknown'
+        detail = e.message
       }
       // Never remove a row on an ambiguous response. The graph is authoritative.
       if (!problem || problem === 'api_not_found') {
         const index = list.findIndex((t) => t.id === item.id)
         const next = list[index + 1] || list[index - 1]
         if (!next) setFilters({})
-        select(next)
+        showTool(next?.id)
         if (pins.includes('api:' + item.id)) togglePin('api:' + item.id)
         forgetBench(bridge, item)
       }
-      if (problem) removal.setError(deleteProblem(problem))
+      if (problem) removal.setError(deleteProblem(problem, detail))
       else removal.setNotice('‘' + item.name + '’ 도구를 삭제했습니다.')
       await refresh(true)
     })
@@ -312,7 +350,14 @@ export default function Tools() {
     setPin(false)
   }
   const edit = () => launch({ kind: 'api', apiId: tool.id, version: tool.version })
-  const library = <Catalog active={tool} {...{ select, list, filters, setFilters }} />
+  const newTool = admin && (
+    <button className="btn newHttpTool" disabled={removal.pending} onClick={() => select()}>
+      <Plus size={16} aria-hidden="true" />새 도구
+    </button>
+  )
+  const library = (
+    <Catalog active={tool} newTool={!narrow && newTool} {...{ select, list, filters, setFilters }} />
+  )
   return (
     <>
       <Header>
@@ -326,7 +371,9 @@ export default function Tools() {
             className="btn"
             aria-label={route.diagram ? '도구 정보' : '도구 관계도'}
             disabled={removal.pending}
-            onClick={() => patch({ diagram: !route.diagram })}
+            onClick={async () => {
+              if (await leaveEditor()) patch({ diagram: !route.diagram, savedFrom: undefined })
+            }}
           >
             <Tree size={16} />
             <span className="wide">{route.diagram ? '도구 정보' : '도구 관계도'}</span>
@@ -335,16 +382,7 @@ export default function Tools() {
         {!admin && !!data.managed_systems.length && !narrow && (
           <span className="roleHint87">API 등록은 관리자에게 요청하세요.</span>
         )}
-        {admin && (
-          <button
-            className="btn primary"
-            disabled={removal.pending}
-            onClick={() => launch({ kind: 'register' })}
-          >
-            <Plus size={16} />
-            HTTP 도구 등록
-          </button>
-        )}
+        {narrow && newTool}
       </Header>
       {(removal.pending || removal.error || removal.notice) && (
         <div
@@ -371,12 +409,12 @@ export default function Tools() {
       )}
       <div className="guideBody" inert={removal.pending} aria-busy={removal.pending}>
         {!narrow && library}
-        {!tool ? (
+        {!tool && !(admin && (!route.tool || route.savedFrom != null)) ? (
           <Empty
             title="열람할 수 있는 API가 없습니다"
             action={
               route.tool ? (
-                <button className="link" onClick={() => patch({ tool: '' })}>
+                <button className="link" onClick={() => select()}>
                   목록으로
                 </button>
               ) : null
@@ -384,7 +422,7 @@ export default function Tools() {
           >
             권한이 있는 서비스의 명세만 표시됩니다.
           </Empty>
-        ) : route.diagram && graph.nodes.length ? (
+        ) : route.diagram && graph?.nodes.length ? (
           <div className="drawing">
             <Network
               graph={graph}
@@ -398,14 +436,18 @@ export default function Tools() {
           </div>
         ) : (
           <ToolDetail
-            key={JSON.stringify([data.actor_id, admin, benchKey(tool)])}
+            key={JSON.stringify([data.actor_id, admin, route.savedFrom ?? tool?.id ?? '', generation])}
             {...{
               tool,
               tab,
               stale,
               admin,
+              targeted,
               edit,
               remove,
+              saved,
+              finish,
+              back: () => select(),
               entry: route.id ? entry : null,
               linked,
               pin,
@@ -424,25 +466,110 @@ export default function Tools() {
   )
 }
 
-function ToolDetail({ tool, ...rest }) {
-  // The graph refreshes in the background. Keep the same published tool mounted
-  // while editing. A new actor, permission, version or withdrawal changes its key.
-  const { bridge } = useWork()
+function ToolDetail(props) {
+  const { locks, route } = useWork()
+  const { tool } = props
+  // A refresh can report a new revision while the author is typing. Keep
+  // the original expected_revision until they explicitly reopen the tool.
+  const [origin, setOrigin] = useState(tool)
+  const changed = origin?.version !== tool?.version
+  const accessChanged = origin?.can_use !== tool?.can_use || origin?.state !== tool?.state
+  const receipt = route.savedFrom != null
+  if (!receipt && (accessChanged || (changed && !locks.dirty && !locks.pending))) setOrigin(tool)
+  return (
+    <ToolContent key={origin ? benchKey(origin) : 'new'} {...props} origin={origin} receipt={receipt} />
+  )
+}
+
+function ToolContent({ tool, origin, receipt, targeted, saved, finish, back, ...rest }) {
+  const { bridge, locks, launch, leaveEditor } = useWork()
+  const [details, showDetails] = useState(false)
+  const [previewHost, setPreviewHost] = useState(null)
+  const confirm = useConfirmation()
   const catalog = useLoad(
     async (signal) => (await bridge.inspect('catalog', {}, signal)).api_catalog,
-    [bridge, tool.id, tool.version],
+    [bridge],
   )
   if (!catalog.value) return <Wait state={catalog} inline title="도구" />
-  const item = catalog.value.apis.find((op) => op.id === tool.id && op.version === tool.version)
-  if (!item) return <Empty title="API 명세가 바뀌었습니다. 목록을 다시 열어 주세요." />
-  return (
-    <ToolOverview
-      key={benchKey(item)}
-      {...rest}
-      tool={{ ...tool, ...item }}
-      canDelete={rest.admin && catalog.value.can_manage && item.can_delete}
-    />
-  )
+  const item =
+    origin && catalog.value.apis.find((op) => op.id === origin.id && op.version === origin.version)
+  if (origin && !item) return <Empty title="API 명세가 바뀌었습니다. 목록을 다시 열어 주세요." />
+  const manage = rest.admin && catalog.value.can_manage
+  const canDelete = manage && item?.can_delete
+  const selected = item && { ...tool, ...item }
+  const direct = manage && !targeted && canEditDirect109(item)
+  const changed = !receipt && item && tool?.version !== item.version
+  async function confirmRemoval() {
+    if (locks.pending) return
+    if (
+      await confirm(
+        '도구를 삭제할까요?',
+        `‘${item.name}’ (${tool.service} · ${item.version}판)을 목록에서 삭제합니다. 인증 정보와 실행 기록은 유지됩니다. 업무에 연결된 도구는 삭제할 수 없습니다.` +
+          (locks.dirty ? ' 삭제하면 작성 중인 변경 사항도 사라집니다.' : ''),
+        '삭제',
+        true,
+      )
+    )
+      rest.remove(selected)
+  }
+  if (direct) {
+    return (
+      <section className="toolWorkspace" aria-label={item?.name || '새 HTTP 요청'}>
+        {item && !receipt && (
+          <div className="toolWorkspaceBar">
+            <div className="toolWorkspaceName">
+              <strong title={item.name}>{item.name}</strong>
+              <small title={tool.service}>
+                {tool.service} · {item.version}판
+              </small>
+              <Favorite item={tool} api />
+            </div>
+            <span className="toolPreview" ref={setPreviewHost} />
+            <button className="btn" onClick={() => showDetails(true)}>
+              <MapPin size={15} aria-hidden="true" />
+              사용 위치
+            </button>
+            {canDelete && !changed && (
+              <button className="btn deleteTool" onClick={confirmRemoval}>
+                <Trash2 size={15} aria-hidden="true" />
+                삭제
+              </button>
+            )}
+          </div>
+        )}
+        {changed && (
+          <div className="deleteNotice" role="alert">
+            다른 곳에서 명세가 변경됐습니다. 현재 입력은 그대로 유지됩니다.
+            <button
+              className="btn"
+              onClick={async () => {
+                if (await leaveEditor()) finish({ tool: tool.id })
+              }}
+            >
+              최신판 열기
+            </button>
+          </div>
+        )}
+        <React.Suspense fallback={<div role="status">HTTP 도구를 여는 중입니다.</div>}>
+          <ToolForm
+            inline
+            catalog={catalog.value}
+            action={item ? { kind: 'api', apiId: item.id, version: item.version } : { kind: 'register' }}
+            {...{ bridge, locks, back, finish, previewHost }}
+            onSaved={saved}
+            replaceAction={launch}
+          />
+        </React.Suspense>
+        {details && (
+          <Modal title={item.name + ' · 사용 위치'} large close={() => showDetails(false)}>
+            <ToolOverview {...rest} tool={selected} detailsOnly />
+          </Modal>
+        )}
+      </section>
+    )
+  }
+  if (!item) return <Empty title="도구를 등록할 권한이 없습니다." />
+  return <ToolOverview {...rest} tool={selected} canDelete={canDelete} confirmRemoval={confirmRemoval} />
 }
 
 function ToolOverview({
@@ -457,20 +584,9 @@ function ToolOverview({
   edit,
   stale,
   canDelete,
-  remove,
+  confirmRemoval,
+  detailsOnly,
 }) {
-  const confirm = useConfirmation()
-  async function confirmRemoval() {
-    if (
-      await confirm(
-        '도구를 삭제할까요?',
-        `‘${tool.name}’ (${tool.service} · ${tool.version}판)을 목록에서 삭제합니다. 인증 정보와 실행 기록은 유지됩니다. 업무에 연결된 도구는 삭제할 수 없습니다.`,
-        '삭제',
-        true,
-      )
-    )
-      remove(tool)
-  }
   const { launch, bridge, data } = useWork()
   const [joining, connect] = useState(false)
   const usable = tool.can_use && tool.state === 'active'
@@ -509,41 +625,45 @@ function ToolOverview({
   }, [joining])
   return (
     <section ref={plate} className="toolPanel tool88" aria-label={tool.name}>
-      <div className="intro88">
-        <div className="toolIntro">
-          <span className="mark">
-            <Braces size={22} />
-          </span>
-          <div>
-            <small>
-              {tool.service} · {tool.version}판
-            </small>
-            <div className="row">
-              <h2>{tool.name}</h2>
-              <Favorite item={tool} api />
+      {!detailsOnly && (
+        <>
+          <div className="intro88">
+            <div className="toolIntro">
+              <span className="mark">
+                <Braces size={22} />
+              </span>
+              <div>
+                <small>
+                  {tool.service} · {tool.version}판
+                </small>
+                <div className="row">
+                  <h2>{tool.name}</h2>
+                  <Favorite item={tool} api />
+                </div>
+              </div>
+              <span className="grow" />
+              {admin && (!tool.local || tool.http101 || tool.customFile99) && (
+                <button type="button" className="btn edit88" onClick={edit}>
+                  <FilePenLine size={15} />
+                  명세 관리
+                </button>
+              )}
+              {canDelete && op.version === tool.version && (
+                <button type="button" className="btn deleteTool" onClick={confirmRemoval}>
+                  <Trash2 size={15} aria-hidden="true" />
+                  삭제
+                </button>
+              )}
             </div>
+            {info && <p className="introText88">{info}</p>}
           </div>
-          <span className="grow" />
-          {admin && (!tool.local || tool.http101 || tool.customFile99) && (
-            <button type="button" className="btn edit88" onClick={edit}>
-              <FilePenLine size={15} />
-              명세 관리
-            </button>
-          )}
-          {canDelete && op.version === tool.version && (
-            <button type="button" className="btn deleteTool" onClick={confirmRemoval}>
-              <Trash2 size={15} aria-hidden="true" />
-              삭제
-            </button>
-          )}
-        </div>
-        {info && <p className="introText88">{info}</p>}
-      </div>
-      <Bench
-        op={tool}
-        {...{ trial, setTrial, allowed: allow }}
-        testFile={admin && tool.request_settings ? edit : undefined}
-      />
+          <Bench
+            op={tool}
+            {...{ trial, setTrial, allowed: allow }}
+            testFile={admin && tool.request_settings ? edit : undefined}
+          />
+        </>
+      )}
       {stale && <p>선택했던 사용 위치가 변경됐습니다. 아래에서 현재 연결을 확인하세요.</p>}
       <Locations
         tool={tool}

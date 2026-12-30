@@ -47,14 +47,21 @@ const empty = {
 }
 
 export default function ToolForm(props) {
-  const { bridge, action, back } = props
+  const { bridge, action, back, inline, locks } = props
   const { data } = useWork()
   const [legacy, setLegacy] = useState(false)
   const [preview, setPreview] = useState(false)
   const confirm = useConfirmation()
+  // Losing the selected tool or its access must also release its unsaved-input guard.
+  React.useLayoutEffect(() => {
+    if (inline)
+      return () => {
+        locks.dirty = false
+      }
+  }, [inline, locks])
   const info = useLoad(async (signal) => {
     const [{ api_catalog: catalog }, state] = await Promise.all([
-      bridge.inspect('catalog', {}, signal),
+      props.catalog ? { api_catalog: props.catalog } : bridge.inspect('catalog', {}, signal),
       bridge.inspect('state', {}, signal),
     ])
     if (!catalog?.can_manage) throw Error('도구 등록 권한이 없습니다.')
@@ -63,6 +70,7 @@ export default function ToolForm(props) {
       throw Error('도구 명세가 변경되었습니다. 목록에서 다시 선택하세요.')
     return { catalog, current, groups: state.groups_directory || [] }
   }, [])
+  if (inline && !info.value) return <Wait state={info} inline title="HTTP 도구" />
   if (
     info.value &&
     !legacy &&

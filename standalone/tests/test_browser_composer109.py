@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 
 from .test_browser import ADMIN, CHROME, button, inspect, login, screenshot, space
 from .test_browser import app as app
-from .test_browser_http109 import expect_response109
+from .test_browser_http109 import expect_http_tool_editor, expect_response109, expect_save_in_view
 from .test_file_probe109 import parts
 from .test_file_probe109 import receiver as receiver
 from .test_http109 import gateway109 as gateway109
@@ -22,7 +22,6 @@ def _upload_from_yaml(app, receiver, params):
     page.set_default_timeout(18000)
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     receiver.proof_header = PORTAL
     url = urlsplit(receiver.url)
     spec = f"""
@@ -177,19 +176,65 @@ def test_required_value_in_multipart_json_string(app, receiver):
     }
     assert sent["timeoutSeconds"].get_payload(decode=True) == b"60"
     assert sent["file"].get_payload(decode=True) == b"synthetic-file-bytes"
+    expect_save_in_view(page, "도구로 저장")
     button(page, "도구로 저장")
     page.get_by_label("도구 이름", exact=True).fill("문서 항목 조회")
     button(page, "저장", ".save108")
     button(page, "도구 보기", ".saved108")
-    button(page, "명세 관리")
+    expect_http_tool_editor(page, "문서 항목 조회")
     expect(page.get_by_label("line 값", exact=True)).to_have_value("")
     expect(page.get_by_label("line 값의 출처", exact=True)).to_have_value("user")
+    expect(page.get_by_label("active 값의 출처", exact=True)).to_have_value("fixed")
     expect(page.get_by_label("active 값", exact=True)).to_have_value("false")
     expect(note).to_have_value("prior")
     expect(page.get_by_label("note 값", exact=True)).to_have_value("")
+    expect(page.get_by_label("폼 이름 1", exact=True)).to_have_value("timeoutSeconds")
+    expect(page.get_by_label("폼 값 1", exact=True)).to_have_value("")
+    button(page, "폼 값의 출처 1")
+    expect(page.get_by_label("폼 사용 방식 1", exact=True)).to_have_value("variable")
     expect(body.locator(".specRow109").filter(has_text="line")).to_contain_text("필수")
     expect(body.locator(".specRow109").filter(has_text="note")).to_contain_text("선택")
     assert len(receiver.hits) == 1
+
+    # Re-select the saved OpenAPI tool in the library and edit it in place.
+    def saved_tool():
+        return next(a for a in inspect(page, "catalog")["api_catalog"]["apis"] if a["name"] == "문서 항목 조회")
+
+    first = saved_tool()
+    button(page, "새 도구")
+    page.locator(".toolLibrary .jump").filter(has_text="문서 항목 조회").click()
+    expect_http_tool_editor(page, "문서 항목 조회")
+    page.get_by_label("시험 파일 선택 1").set_input_files(
+        {"name": "again.pdf", "mimeType": "application/pdf", "buffer": b"second-file"}
+    )
+    page.get_by_label("line 값", exact=True).fill("LINE-SECOND")
+    page.get_by_label("active 값", exact=True).select_option("true")
+    page.get_by_label("note 값", exact=True).fill("SECOND-PRIOR")
+    page.get_by_label("폼 값 1", exact=True).fill("48")
+    body.evaluate("el => el.scrollIntoView({block: 'center'})")
+    screenshot(page, "composer109-existing-tool")
+    button(page, "파일 시험 전송")
+    expect_response109(page)
+    expect_save_in_view(page, "수정 내용 저장")
+    sent = parts(*receiver.hits[-1][-2:])
+    assert sent["timeoutSeconds"].get_payload(decode=True) == b"48"
+    assert json.loads(sent["params"].get_payload(decode=True)) == {
+        "line": "LINE-SECOND",
+        "active": True,
+        "note": "SECOND-PRIOR",
+    }
+    button(page, "수정 내용 저장")
+    button(page, "변경 저장", ".save108")
+    button(page, "도구 보기", ".saved108")
+    expect_http_tool_editor(page, "문서 항목 조회")
+    second = saved_tool()
+    assert second["id"] == first["id"] and second["version"] == first["version"] + 1
+    assert all(v not in str(second) for v in ("LINE-SECOND", "SECOND-PRIOR", "again.pdf"))
+    expect(page.get_by_label("line 값", exact=True)).to_have_value("")
+    expect(page.get_by_label("active 값", exact=True)).to_have_value("true")
+    expect(note).to_have_value("prior")
+    expect(page.get_by_label("note 값", exact=True)).to_have_value("")
+    assert len(receiver.hits) == 2
 
 
 def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway109):
@@ -228,7 +273,6 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
 
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     button(page, "OpenAPI 붙여넣기")
     field("OpenAPI 3.x · JSON / YAML").fill(json.dumps(doc, ensure_ascii=False))
     button(page, "도구에 적용")
@@ -279,6 +323,11 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
     (saved,) = [op for op in inspect(page, "catalog")["api_catalog"]["apis"] if op["name"] == name]
     settings = saved["request_settings"]
     assert json.loads(settings["json"]) == {"params": {"ids": None}, "limit": 30, "flag": None}
+    assert {tuple(f["path"]): (f["required"], f["schema_type"]) for f in settings["json_fields"]} == {
+        ("params", "ids"): (True, "string"),
+        ("limit",): (False, "integer"),
+        ("flag",): (False, "boolean"),
+    }
     slots = {p["name"]: p for p in saved["inputs"]}
     sources = {tuple(b["path"]): slots[b["input"]] for b in settings["bindings"]}
     assert len(slots) == 2 and not sources["params", "ids"].get("prior")
@@ -294,3 +343,51 @@ def test_openapi_json_fields_to_saved_tool_and_prior_workflow_input(app, gateway
     expect(previous.locator(".mode-choice select")).to_have_value("source")
     expect(previous).to_contain_text("연결할 결과가 없습니다")
     assert len(g.hits) == 1 and not inspect(page, "graph")["runs"]
+
+
+def test_execution_preview_uses_openapi_types_and_excludes_prior_values(app, receiver):
+    params = {
+        "type": "string",
+        "contentMediaType": "application/json",
+        "contentSchema": {
+            "type": "object",
+            "required": ["count", "active"],
+            "properties": {"count": {"type": "integer"}, "active": {"type": "boolean"}},
+        },
+    }
+    page = _upload_from_yaml(app, receiver, json.dumps(params))
+    page.get_by_label("timeoutSeconds 값의 출처", exact=True).select_option("prior")
+    body = page.locator(".composerBody109")
+    for width in (320, 360, 390, 1024, 1280, 1366):
+        page.set_viewport_size({"width": width, "height": 920})
+        body.locator(".specFields109").evaluate("e => e.scrollIntoView({block: 'center'})")
+        assert body.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        screenshot(page, f"composer109-preview-fields-{width}")
+        name = body.get_by_label("폼 이름 1", exact=True)
+        expect(name).to_have_value("timeoutSeconds")
+        assert name.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), width
+        assert body.get_by_label("JSON 전송 형식 1", exact=True).bounding_box()["width"] >= 125, width
+    # A raw edit can put keys in a different order than the schema.
+    body.get_by_text("JSON 원문", exact=True).click()
+    raw = page.get_by_label("요청 본문 JSON", exact=True)
+    source = '{"active":null,"count":null}'
+    raw.fill(source)
+    button(page, "실행 화면 미리보기")
+    runner = page.get_by_role("dialog", name="도구 실행 미리보기")
+    expect(runner.get_by_label("count", exact=True)).to_have_attribute("type", "number")
+    expect(runner.get_by_label("timeoutSeconds", exact=True)).to_have_count(0)
+    runner.locator("input[type=file]").set_input_files(
+        {"name": "preview.pdf", "mimeType": "application/pdf", "buffer": b"preview-only"}
+    )
+    runner.get_by_label("count", exact=True).fill("123456")
+    runner.locator("select").select_option("true")
+    button(page, "요청 확인", ".runPreview109")
+    preview = runner.locator(".codeview")
+    expect(preview).to_be_visible()
+    sent = json.loads(preview.text_content())["body"]
+    assert json.loads(sent["params"]) == {"active": True, "count": 123456}
+    assert sent["timeoutSeconds"] == "60"
+    assert sent["file"]["filename"] == "preview.pdf"
+    button(page, "도구 등록으로", ".runPreview109")
+    expect(raw).to_have_value(source)
+    assert not receiver.hits

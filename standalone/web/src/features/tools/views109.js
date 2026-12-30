@@ -3,6 +3,7 @@ import { indentParams } from './jsonBody109.js'
 import { bodyPreview109 } from './requestBody109.js'
 import { authNames109, headerIssue109 } from './headers109.js'
 import { blocked108, headerId109 } from './safe109.js'
+import { typed } from '../../domain/connections/plan.js'
 
 const quote = JSON.stringify
 function record(entries) {
@@ -110,7 +111,8 @@ export function preview109(draft, info, route, file, result) {
     )
   }
   for (const [i, row] of draft.headers.entries()) {
-    if (row.key.trim() && !headerIssue109(draft.headers, i, route)) put(row.key.trim(), row.value.trim())
+    if (row.key.trim() && row.value.trim() && !headerIssue109(draft.headers, i, route))
+      put(row.key.trim(), row.value.trim())
   }
   if (!headers.has('accept')) put('Accept', 'application/json')
   if (body.mime && (body.format !== 'json' || body.parts.length)) put('Content-Type', body.mime, true)
@@ -118,10 +120,13 @@ export function preview109(draft, info, route, file, result) {
   if (info) {
     let path = info.path
     const query = new URLSearchParams()
-    for (const { key, value, type } of info.entries) {
+    for (const { key, value, type, input } of info.entries) {
+      if (input?.required === false && !value.trim()) continue
       const safe = value && !blocked108(value) ? value : '{' + key + '}'
-      if (type === 'path') path = path.replace('{' + key + '}', () => encodeURIComponent(safe))
-      else query.append(key, safe)
+      const parsed = input && safe === value ? typed(safe, input.type) : safe
+      const wire = (v) => (typeof v === 'string' ? v : JSON.stringify(v))
+      if (type === 'path') path = path.replace('{' + key + '}', () => encodeURIComponent(wire(parsed)))
+      else for (const item of Array.isArray(parsed) ? parsed : [parsed]) query.append(key, wire(item))
     }
     address = info.origin + path + (query.size ? '?' + query : '')
   }

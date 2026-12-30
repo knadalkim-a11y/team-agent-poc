@@ -1,0 +1,233 @@
+/* The embedded HTTP editor shares the full-screen editor's controls. Keep the
+   workspace navigation in view and let only the request pane scroll. */
+.app:has(.toolWorkspaceEditor.wb76) > .rail,
+.app main:has(.toolWorkspaceEditor.wb76) > .spaceStrip {
+  display: flex;
+}
+.toolLibrary > .newHttpTool {
+  flex: none;
+  justify-content: center;
+  color: var(--blue);
+  min-height: 40px;
+}
+.toolLibrary .indexRows .jump > span small {
+  text-wrap: balance;
+}
+.toolWorkspace {
+  container: toolWorkspace / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.toolWorkspaceEditor.wb76 {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+}
+.toolWorkspaceEditor.wb76 > .app76 {
+  height: 100%;
+  min-height: 0;
+  background: var(--panel94);
+}
+.toolWorkspaceEditor.wb76 .app76 > .finish108 {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding: 10px max(14px, 2cqw, (100cqw - 1260px) / 2) max(10px, env(safe-area-inset-bottom));
+  background: var(--paper94);
+}
+.toolWorkspaceEditor.wb76 .finish108 .btn.primary {
+  min-height: 44px;
+  font-size: 0.94rem;
+}
+.toolWorkspaceBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px max(clamp(14px, 2cqw, 28px), (100cqw - 1260px) / 2);
+  background: var(--paper94);
+  border-bottom: 1px solid var(--line);
+}
+.toolWorkspaceName {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.toolWorkspaceName > :is(strong, small) {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolWorkspaceName > strong {
+  font-size: 1.04rem;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+.toolWorkspaceName > small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.toolWorkspaceName > .favorite {
+  grid-area: 1 / 2 / 3;
+}
+.toolPreview {
+  display: contents;
+}
+.toolWorkspaceBar .btn.deleteTool {
+  color: #aa3327;
+  border-color: #e5c6c4;
+}
+.toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
+  color: #aa3327;
+  background: #fff1ef;
+}
+html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool {
+  color: #ffacb8;
+  border-color: #754751;
+}
+html[data-theme='dark'] .toolWorkspaceBar .btn.deleteTool:hover:not(:disabled) {
+  color: #ffacb8;
+  background: #472633;
+}
+
+.toolWorkspaceEditor.wb76 .app76 .direct109 {
+  container: requestPane / size;
+  padding-inline: max(14px, 2cqw, env(safe-area-inset-left)) max(14px, 2cqw, env(safe-area-inset-right));
+  scrollbar-gutter: stable;
+  & .wrap108,
+  &:is(.got108, .expanded108) .wrap108 {
+    margin-top: clamp(12px, 2cqw, 24px);
+  }
+  & .titleLine108:has(> .sr108) {
+    margin: 0;
+  }
+  & .composeGrid109 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  & .inspector109 {
+    position: static;
+  }
+  & .inspector109 > .exchange111 :is(.codeLines110, .viewContent109) {
+    max-height: clamp(140px, 100cqh - 200px, 860px);
+  }
+  & .inspector109 > .exchange111 {
+    & .sides111 {
+      gap: clamp(14px, 5cqw, 21px);
+    }
+    & .formats111 {
+      gap: 3px;
+    }
+    & :is(.exchangeBar111, .codeTools110) {
+      justify-content: flex-end;
+    }
+    & :is(.manual110, .copied110) {
+      order: 1;
+    }
+    @container exchange111 (max-width: 420px) {
+      & .exchangeBar111 .formats111 button {
+        padding-inline: 6px;
+      }
+    }
+    @container exchange111 (max-width: 380px) {
+      & .exchangeBar111 {
+        --pad111: 10px;
+        & .copy111 span {
+          display: none;
+        }
+      }
+    }
+    /* Keep copy and expand together when the body adds a fourth format. */
+    @container exchange111 (max-width: 336px) {
+      & .exchangeBar111 .formats111:has(> :nth-child(4)) {
+        flex-basis: 100%;
+      }
+    }
+  }
+}
+
+/* Size the two panes from their available width after both sidebars. */
+@container toolWorkspace (min-width: 780px) {
+  .toolWorkspaceEditor.wb76 .app76 .direct109 {
+    & .composeGrid109 {
+      grid-template-columns: minmax(0, 1.42fr) minmax(304px, 1fr);
+      gap: clamp(14px, 1.7cqw, 20px);
+    }
+    @container requestPane (min-height: 460px) {
+      & .inspector109 {
+        position: sticky;
+      }
+    }
+  }
+}
+@container toolWorkspace (max-width: 960px) {
+  .toolWorkspaceEditor.wb76 .app76 .direct109 {
+    & .titleLine108 h1 {
+      font-size: 1.35rem;
+    }
+  }
+}
+@container toolWorkspace (max-width: 640px) {
+  .toolWorkspaceBar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .toolWorkspaceName {
+    flex: 1 0 100%;
+  }
+  .toolWorkspaceName > strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .toolWorkspaceEditor.wb76 .finish108 .btn.primary {
+    width: 100%;
+  }
+  .toolWorkspaceEditor.wb76 .app76 .direct109 .more108 .param108 {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    & > :is(label, input) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+@container toolWorkspace (max-width: 490px) {
+  .toolWorkspaceBar {
+    gap: 5px;
+    padding: 8px 12px;
+  }
+  .toolWorkspaceBar .btn {
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 0.8rem;
+    min-height: 40px;
+  }
+  .toolPreview .previewPrefix {
+    display: none;
+  }
+  .toolWorkspaceName {
+    column-gap: 2px;
+  }
+  .toolWorkspaceName > strong {
+    font-size: 0.95rem;
+  }
+  .toolWorkspaceEditor.wb76 .app76 .direct109 {
+    scrollbar-gutter: auto;
+    & .titleLine108 h1 {
+      font-size: 1.16rem;
+    }
+  }
+}

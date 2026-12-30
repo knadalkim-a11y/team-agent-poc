@@ -42,7 +42,6 @@ def test_platform_example_zero_and_error_are_not_results(app):
     page.set_viewport_size({"width": 1366, "height": 768})
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     commands = []
     page.on("request", lambda req: commands.append(req.post_data) if req.url.endswith("/api/command") else None)
     open_spec_editor(page)
@@ -184,7 +183,6 @@ def test_upload_yaml_body_omission_null_and_invalid_edits(app, provider):
     server.start()
     page.reload()
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     open_spec_editor(page)
     doc = inspection()
     doc["openapi"] = "3.2.0"
@@ -244,7 +242,6 @@ def test_replacing_a_selected_document_never_applies_the_previous_request(app):
     page.set_viewport_size({"width": 390, "height": 844})
     login(page, ADMIN, server.password)
     space(page, "tools")
-    button(page, "HTTP 도구 등록", ".bar")
     assert page.locator(".direct109").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     open_spec_editor(page)
     assert page.locator(".reg-bar").evaluate("el=>el.scrollWidth<=el.clientWidth+1")

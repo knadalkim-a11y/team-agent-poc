@@ -65,20 +65,30 @@ export function leaves109(body) {
   walk(body, [])
   return items
 }
-export function write109(source, path, value, remove = false) {
+export function write109(source, path, value, remove = false, original) {
   const body = source === undefined ? {} : structuredClone(source)
   const parts = path.split('.')
   if (!parts.every((k) => validKey(k) && !/^x-user-proof$/i.test(k)))
     throw invalid109('인증값을 제외하고 필드 이름을 확인하세요.', 'body')
   let node = body
+  const parents = []
   for (const k of parts.slice(0, -1)) {
     if (!isRecord109(node)) throw invalid109('겹치는 항목 이름이 있어요. 이름을 바꿔 주세요.', 'body')
     if (!Object.hasOwn(node, k)) node[k] = {}
+    if (original) {
+      parents.push([node, k, Object.hasOwn(original, k)])
+      original = original[k] || {}
+    }
     node = node[k]
   }
   if (!isRecord109(node)) throw invalid109('필드 경로와 값이 겹쳐요. 항목 이름을 확인하세요.', 'body')
-  if (remove) delete node[parts.at(-1)]
-  else node[parts.at(-1)] = value
+  if (remove) {
+    delete node[parts.at(-1)]
+    for (const [parent, key, keep] of parents.reverse()) {
+      if (keep || Object.keys(parent[key]).length) break
+      delete parent[key]
+    }
+  } else node[parts.at(-1)] = value
   return body
 }
 export function bind109(body, paths, labels, inputs, values) {
