@@ -9,12 +9,12 @@ import hashlib
 import importlib.metadata
 import json
 import os
-from pathlib import Path, PureWindowsPath
 import re
 import stat
 import sys
 import sysconfig
 import zipfile
+from pathlib import Path, PureWindowsPath
 
 HERE = Path(__file__).resolve().parent
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -136,12 +136,15 @@ def build(program, vendor, sha, output):
     package.verify(program)
     with zipfile.ZipFile(program) as source:
         files = {"app/" + name: source.read(name) for name in source.namelist()}
+    # New builds must advertise this release even when the React bundle was reused.
+    # Keep verification of earlier installed releases unchanged for rollback.
+    require(package.version_matches(files["app/web/dist/index.html"], sha))
 
     def canonical(name):
         return re.sub(r"[-_.]+", "-", name).lower()
 
     expected = {canonical(k): v for k, v in re.findall(
-        r"^([\w.-]+)==([^\s;]+)", files["app/requirements.txt"].decode(), re.M)}
+        r"^([\w.-]+)==([^\s;]+)", files["app/requirements.txt"].decode(), re.MULTILINE)}
     packages = list(importlib.metadata.distributions(path=[str(vendor)]))
     require(len(packages) == len(expected) and
             {canonical(d.metadata["Name"]): d.version for d in packages} == expected)
@@ -157,8 +160,8 @@ def build(program, vendor, sha, output):
     # New launchers carry their own hash-checked copy. Existing 71 archives
     # must still verify and start during rollback without a checkout import.
     files["lib/ees_deploy_accept.py"] = (HERE / "ees_deploy_accept.py").read_bytes()
-    raw = json.dumps(dict(edition=71, commit=sha, runtime=runtime(),
-                          files={key: digest(value) for key, value in files.items()}),
+    raw = json.dumps({"edition": 71, "commit": sha, "runtime": runtime(),
+                      "files": {key: digest(value) for key, value in files.items()}},
                      sort_keys=True, separators=(",", ":")).encode()
     inventory(raw, sha)
     output.mkdir(parents=True, exist_ok=True)

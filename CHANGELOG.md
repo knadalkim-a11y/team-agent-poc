@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 Windows ZIP 빌드 캐시
+
+`EES Workflow 71 ZIP`은 필요한 경로만 가져오고 React 화면과 라이선스, Windows용 Python 의존성을 두 묶음으로 나눠 재사용한다. 새 ZIP에는 현재 Python 코드와 병합 커밋 SHA를 넣는다. [서버 갱신 명령](standalone/README.md#workflow-update)과 전체 배포 절차는 그대로다. [검증 기록](evals/standalone-71-20261220.md#zip-cache)
+
 ## 2026-12-30 · 71번 서버 갱신 명령과 새 버전 알림
 
 기존 Windows 서버에서 [`-Action UpdateWorkflow`](standalone/README.md#workflow-update)를 한 번 호출하면 추가 입력 없이 71번 앱을 갱신한다. 실행 버전과 소요 시간을 출력하고, 종료 코드로 최신 반영·버전 차이·실패를 구분한다. 로그인한 팀원은 새 버전 안내에서 작업을 저장한 뒤 화면을 갱신할 수 있다. [점검 결과와 시간 측정 범위](evals/standalone-71-20261220.md#script-update)

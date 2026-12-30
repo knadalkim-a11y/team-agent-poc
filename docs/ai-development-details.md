@@ -73,7 +73,9 @@ Git에 없는 Skill·Tool·Prompt·모델, 연결·권한·개인 설정이 사�
 
 ## 사내 배포와 복구
 
-- 같은 SHA의 유효한 배포본을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 [main에서 수동 실행](03-openwebui-native-agent.md#ci-scopes)합니다. `EES Workflow 71 ZIP`은 Windows 앱만 생성합니다. `EES delivery`의 `full`은 전체 검사를 거쳐 두 배포본을 생성합니다.
+- 같은 SHA의 유효한 배포본을 재사용합니다. 새로 만들 때는 사용자 요청에 따라 [main에서 수동 실행](03-openwebui-native-agent.md#ci-scopes)합니다. `EES Workflow 71 ZIP`은 Windows 앱만 생성합니다. `EES delivery`의 `full`은 71번 앱을 새로 빌드하고 전체 검사를 거쳐 두 배포본을 생성합니다.
+- **71번 전용 실행**만 sparse checkout으로 필요한 경로를 가져옵니다. GitHub Actions는 커밋 SHA를 넣기 전의 React 빌드 결과와 웹 의존성 라이선스를 한 묶음으로, 버전을 고정한 Windows용 Python 의존성을 별도 묶음으로 캐시합니다. 각 묶음의 키가 정확히 일치하고 파일 검증을 통과해야 재사용합니다. 캐시가 없거나 손상되면 해당 묶음만 다시 만듭니다.
+- 이전 ZIP 없이 현재 Python 앱 코드와 실제 병합 SHA를 넣은 `index.html`로 새 ZIP을 만듭니다. 업로드 전 파일 목록과 해시를 검증하고 모의 환경에서 무인 갱신 명령을 시험합니다. [캐시 검증 기록](../evals/standalone-71-20261220.md#zip-cache)
 - 전달 직전에 저장소·워크플로·main의 전체 커밋 SHA·실행 성공 여부와 파일의 만료 여부·크기·SHA-256을 대조합니다. 71번 전용 실행은 `ees-workflow-<SHA>` 하나를, 전체 실행은 같은 실행의 `ees-program-<SHA>`까지 확인합니다. 적용 중에는 같은 저장소의 main 갱신을 보류합니다.
 - 기존 71번 서버에는 [`-Action UpdateWorkflow` 명령](../standalone/README.md#workflow-update)과 대상 커밋 앞 12자리를 안내합니다. 구형 도구가 이 동작을 지원하지 않으면 배포본 준비를 확인한 뒤 처음 한 번만 `-Action Update`로 도구를 갱신합니다. 종료 코드가 `2`라면 이전 성공본이 실행 중일 수 있으므로 `commit`을 대상과 대조합니다.
 - [첫 주소 전환](../standalone/README.md#workflow-handover)과 기존 Native 적용은 해당 실행 요약의 별도 PowerShell 블록을 제공합니다. 서버에 새 인증, CI 대기나 예약 실행을 추가하지 않습니다.
