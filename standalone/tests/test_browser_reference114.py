@@ -45,7 +45,10 @@ def _file(name, raw, mime=XLSX):
 def inspection():
     rows = [["점검 항목", "판정"]] + [[str(i + 1), "정상" if i < 4 else "이상"] for i in range(6)]
     checklist = _file("점검표.xlsx", workbooks._write([("점검표", rows)]))
-    analyses = [_file(k + "설비.xlsx", workbooks._write([(k + "설비", [rows[0], *rows[-2:]])])) for k in "ABC"]
+    analyses = [
+        _file(k + "설비.xlsx", workbooks._write([(k + "설비", [rows[0], *rows[-2:]]), ("전체 점검", rows)]))
+        for k in "ABC"
+    ]
     report = _file("점검 보고서.pdf", b"%PDF-1.7\nEQ-0152 synthetic report\n%%EOF", "application/pdf")
     responses = {
         "/inspection": dict(점검표=checklist, equipment_id=ID),
@@ -238,12 +241,43 @@ def test_three_step_inspection_report(app, inspection):
     expect(tasks.last.locator(file_output)).to_contain_text(report["name"])
     expect(tasks.last).to_contain_text(SUMMARY)
     expect(page.locator(".task114 .status114")).to_have_count(3)
+    expect(equipment).to_have_attribute("data-used", "true")
+    expect(source.locator(file_output)).to_have_attribute("data-used", "true")
+    expect(tasks.last.locator(file_output)).to_have_attribute("data-used", "false")
+    members = tasks.nth(1).locator("[data-member]")
+    for i, state in enumerate(["false", "true", "false"]):
+        expect(members.nth(i)).to_have_attribute("data-used", state)
     screenshot(page, "reference114-flow")
+    members.nth(1).get_by_role("button", name="B설비.xlsx 미리보기").click()
+    preview = page.locator("dialog.pop114")
+    expect(preview.locator(".fileStrip114")).to_contain_text("Base64 복원 완료")
+    expect(preview.get_by_role("columnheader", name="점검 항목")).to_be_visible()
+    expect(preview.locator('[data-verdict="이상"]')).to_have_count(2)
+    button(page, "전체 점검", ".sheetTabs114")
+    expect(preview.locator('[data-verdict="정상"]')).to_have_count(4)
+    button(page, "B설비", ".sheetTabs114")
+    expect(preview.locator('[data-verdict="정상"]')).to_have_count(0)
+    expect(preview.locator(".receivedBy114")).to_contain_text("2.1 보고서 생성")
+    button(page, "파일 정보 JSON", "dialog.pop114")
+    expect(preview.locator("pre")).to_contain_text("B설비.xlsx")
+    expect(preview).not_to_contain_text(analyses[1]["contentBase64"][:48])
+    preview.get_by_label("미리 볼 파일").select_option("0")
+    expect(preview.locator(".receivedBy114")).to_have_count(0)
+    button(page, "미리보기", "dialog.pop114")
+    expect(preview.locator(".fileStrip114")).to_contain_text("A설비.xlsx")
+    button(page, "전체 응답", "dialog.pop114")
+    expect(preview).to_contain_text("응답 JSON")
+    expect(preview).not_to_contain_text(analyses[1]["contentBase64"][:48])
+    button(page, "닫기", "dialog.pop114")
+    assert len(hits) == 3
     button(page, "전체 그래프", ".tools114")
     graph = page.locator(".dataFace114")
     expect(graph).to_have_count(3)
-    expect(graph.last.locator("[data-input=attachment109]")).to_contain_text("B설비.xlsx")
+    chosen = graph.last.locator("[data-input=attachment109]")
+    expect(chosen).to_contain_text("B설비.xlsx")
     screenshot(page, "reference114-graph")
+    expect(chosen).to_be_in_viewport()
+    chosen.click(trial=True)
     button(page, "데이터 흐름", ".graphTabs114")
     expect(tasks.last.locator(file_output)).to_contain_text(report["name"])
     tasks.last.locator(file_output + " .item114").click()

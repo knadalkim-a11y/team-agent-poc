@@ -3,13 +3,13 @@
 .workspace86.edition94 .desk79 .board79 .lanes98 .task100 .node79.card80.dataFace114 {
   padding: 0 10px calc(var(--touchGC) / 2 + 2px);
   row-gap: 0;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--base97);
 }
 .edition94 .task100 .dataFace114 {
   --touchGC: max(26px, var(--tap100, 25px));
-  --mintGC: color-mix(in srgb, var(--green97) 10%, var(--base97));
-  --accentGC: var(--green97);
+  /* Use the canvas's bounded hit-target compensation at fit-to-screen zoom. */
+  --bodyGC: calc(8px + var(--touchGC) * 0.2);
   color: var(--text97);
 }
 .edition94 .dataFace114 .headGC114 {
@@ -18,14 +18,23 @@
   min-width: 0;
   gap: 5px;
   margin: 0 -10px;
-  padding: 3px 7px 3px 13px;
+  padding: 4px 8px;
   min-height: 38px;
   background: color-mix(in srgb, var(--hint97) 43%, var(--base97));
   border-bottom: 1px solid var(--borderSoft97);
-  border-radius: 10px 10px 0 0;
+  border-radius: 11px 11px 0 0;
 }
 .edition94 .task100.on100 .dataFace114 .headGC114 {
   background: var(--hint97);
+  color: var(--blue97);
+}
+.edition94 .dataFace114 .headGC114[data-editable] .nodeHeader79:not(.inline80)::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 12px;
+  background: radial-gradient(circle, var(--track97) 1px, transparent 1.3px) 0 0 / 4px 4px;
+  margin-right: 4px;
 }
 /* The generic heading normally takes the entire first row, including space
    for an icon. Share it with the API name without changing the drag handle. */
@@ -39,7 +48,7 @@
   .nodeHeader79:not(.inline80) {
   width: auto;
   min-width: 0;
-  flex: 1 1 48%;
+  flex: 1 1 44%;
   flex-flow: row nowrap;
   align-items: center;
   gap: 3px;
@@ -80,7 +89,7 @@
   .headGC114
   .number79 {
   color: var(--blue97);
-  font-size: 12px;
+  font-size: var(--bodyGC);
   font-weight: 700;
 }
 .workspace86.edition94
@@ -95,7 +104,8 @@
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 14px;
+  font-size: calc(var(--bodyGC) + 2.5px);
+  font-weight: 710;
   line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -119,11 +129,11 @@
   margin: 0;
   gap: 3px;
   letter-spacing: -0.2px;
-  font-size: 12px;
-  font-weight: 580;
+  font-size: var(--bodyGC);
+  font-weight: 610;
   line-height: 1.35;
-  border-radius: 5px;
-  padding: 3px 4px;
+  border-radius: 6px;
+  padding: 3px 5px;
 }
 .edition94
   .task100
@@ -140,35 +150,41 @@
   border: 1px solid var(--borderSoft97);
 }
 .edition94 .task100 .dataFace114 .apiGC114 {
-  flex: 1 1 45%;
-  color: var(--faint97);
-  box-shadow: -1px 0 var(--border97);
+  flex: 1 1 51%;
+  color: color-mix(in srgb, var(--faint97) 65%, var(--text97));
+  border-left: 1px solid var(--border97);
   border-radius: 0;
   text-align: left;
 }
 .edition94 .task100 .dataFace114 .apiGC114 b {
   flex: none;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: calc(var(--bodyGC) - 2px);
   font-weight: 750;
   padding: 2px 4px;
-  background: var(--hint97);
+  background: color-mix(in srgb, var(--blue97) 8%, var(--hint97));
   color: var(--blue97);
+}
+.edition94 .task100 .dataFace114 .headGC114 .iconGC114[data-rerun] {
+  border-color: var(--mintEdge97);
+  background: var(--mint97);
+  color: var(--green97);
 }
 .edition94 .task100 .dataFace114 .apiGC114 b[data-get],
 .edition94 .task100 .dataFace114 .chipGC114[data-file] {
-  background: var(--mintGC);
-  color: var(--accentGC);
+  background: var(--mint97);
+  color: var(--green97);
 }
 .edition94 .task100 .dataFace114 .apiGC114 span {
   flex: 1;
+  font-size: calc(var(--bodyGC) - 0.75px);
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 .edition94 .dataFace114 .hintGC114 {
   color: var(--faint97);
-  font-size: 12px;
+  font-size: var(--bodyGC);
 }
 .edition94 .task100 .dataFace114 .linkGC114 {
   color: var(--blue97);
@@ -176,8 +192,8 @@
   background: var(--base97);
 }
 .edition94 .dataFace114 :is(.linkGC114, .hintGC114, .iconGC114, .chipGC114, .sourceGC114) svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .edition94 .dataFace114 .rowsGC114 {
@@ -189,14 +205,14 @@
 }
 .edition94 .dataFace114 .rowGC114 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
   min-width: 0;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--bodyGC);
 }
 .edition94 .dataFace114 .labelsGC114,
 .edition94 .dataFace114 .chipsGC114 > small {
-  font-size: 11.5px;
+  font-size: calc(var(--bodyGC) - 1px);
   line-height: 1.45;
   font-weight: 620;
   color: var(--faint97);
@@ -226,39 +242,50 @@
   color: var(--blue97);
   border-radius: 3px;
   box-sizing: border-box;
-  height: 18px;
-  width: 18px;
+  height: 21px;
+  width: 21px;
   padding: 2px;
 }
 .edition94 .dataFace114 .sourceGC114[data-file] svg:first-child {
-  color: var(--accentGC);
-  background: var(--mintGC);
+  color: var(--green97);
+  background: var(--mint97);
 }
 .edition94 .dataFace114 .sourceGC114 svg:last-child:not(:first-child) {
-  width: 12px;
+  width: 14px;
   color: var(--faint97);
 }
 .edition94 .dataFace114 .arrowGC114 {
   justify-self: center;
-  width: 18px;
-  height: 16px;
-  stroke-width: 1.6;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.4;
   color: var(--blue97);
+}
+.edition94 .task100 .dataFace114 .rowGC114[data-empty] .sourceGC114 {
+  color: var(--faint97);
+  background: var(--wash97);
+  font-weight: 500;
+}
+.edition94 .dataFace114 .rowGC114[data-empty] .arrowGC114 {
+  color: var(--track97);
+  stroke-dasharray: 3 2;
 }
 .edition94 .dataFace114 .paramGC114 {
   display: flex;
   align-items: center;
   gap: 3px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--bodyGC);
   font-weight: 600;
 }
 .edition94 .dataFace114 .paramGC114 b {
   color: var(--danger, #c93630);
 }
 .edition94 .dataFace114 .paramGC114 small {
-  background: var(--hint97);
-  color: var(--blue97);
+  background: var(--lilac97);
+  color: var(--purple97);
+  font-size: calc(var(--bodyGC) - 2px);
+  font-weight: 680;
   padding: 1px 4px;
   border-radius: 4px;
   margin-left: auto;
@@ -287,14 +314,14 @@
   cursor: grab;
 }
 .edition94 .task100 .dataFace114 .chipGC114 .handleGC114 {
-  width: 10px;
+  width: 12px;
 }
 .edition94 .dataFace114 .emptyGC114 {
   color: var(--faint97);
-  font-size: 12px;
+  font-size: var(--bodyGC);
   padding: 5px;
 }
-.edition94 .task100 .dataFace114 .chipsGC114 .iconGC114 {
+.edition94 .task100 .dataFace114 .chipsGC114 button.iconGC114:not(.nodeHeader79) {
   margin-left: auto;
   border-color: transparent;
 }
@@ -316,6 +343,9 @@
   }
   .edition94 .dataFace114 .rowGC114 {
     grid-template-columns: minmax(0, 1.1fr) 18px minmax(0, 1fr);
+  }
+  .edition94 .dataFace114 .arrowGC114 {
+    width: 16px;
   }
 }
 

@@ -1,0 +1,178 @@
+.wb76 .pop114:has(.filePreview114) {
+  width: min(740px, 95vw);
+}
+.wb76 .filePreview114 {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 13px;
+  overflow-wrap: anywhere;
+  &
+    :is(
+      .fileStrip114,
+      .fileInfo114,
+      .fileInfo114 b,
+      .sheetHeading114,
+      .sheetHeading114 b,
+      .sheetBar114,
+      .sheetTabs114
+    ) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & :is(.sheetHeading114, .fileInfo114, .sheetBar114) {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  & :is(.sheetHeading114, .fileInfo114) small {
+    margin-left: auto;
+    text-align: right;
+  }
+  & .fileStrip114 {
+    --border-file: color-mix(in srgb, var(--green114) 28%, var(--mint114));
+    background: var(--mint114);
+    border: 1px solid var(--border-file);
+    color: var(--green114);
+    border-radius: 9px;
+    padding: 11px 12px;
+    & small {
+      color: inherit;
+      margin-top: 2px;
+    }
+    & > svg {
+      width: 18px;
+      height: 18px;
+    }
+    & button {
+      margin-left: auto;
+      flex: none;
+      min-height: 35px;
+      padding: 6px 10px;
+      background: var(--surface114);
+      border: 1px solid var(--border-file);
+      color: inherit;
+    }
+  }
+  & .fileInfo114 svg {
+    background: var(--mint114);
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    border-radius: 6px;
+    color: var(--green114);
+  }
+  & .book114 {
+    border: 1px solid var(--edge114);
+    border-radius: 10px;
+    overflow: hidden;
+    & > small {
+      padding: 10px 14px;
+    }
+  }
+  & .sheetHeading114 {
+    color: var(--green114);
+    background: var(--mint114);
+    min-height: 46px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--edge114);
+  }
+  & .table114 {
+    max-height: min(44dvh, 420px);
+    outline-offset: -2px;
+    & table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    & :is(th, td) {
+      height: 40px;
+      min-width: 76px;
+      max-width: 280px;
+      padding: 8px 12px;
+      border: none;
+      border-bottom: 1px solid var(--edge114);
+      color: var(--ink114);
+      background: var(--surface114);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: pre-wrap;
+      word-break: keep-all;
+    }
+    & tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    & [data-number='true'] {
+      text-align: right;
+    }
+    & th,
+    & tr > :first-child {
+      color: var(--dim114);
+      background: var(--bg114);
+      font-size: 12px;
+    }
+    & th {
+      position: sticky;
+      top: 0;
+      font-weight: 650;
+    }
+    & tr > :first-child {
+      min-width: 46px;
+      text-align: center;
+    }
+    & tr:hover td {
+      background: var(--tint114);
+    }
+    & [data-verdict] {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--mint114);
+      color: var(--green114);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    & [data-verdict='이상'] {
+      background: #fff1e3;
+      color: #a53c0b;
+    }
+  }
+  & .sheetBar114 {
+    background: var(--bg114);
+    border-top: 1px solid var(--edge114);
+    padding: 0 14px;
+    gap: 0 12px;
+    & small {
+      padding: 9px 0;
+      margin-left: auto;
+    }
+  }
+  & .sheetTabs114 {
+    overflow: auto;
+    max-width: 100%;
+    & button {
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 0;
+      flex: none;
+      color: var(--dim114);
+      outline-offset: -2px;
+    }
+    & button[aria-pressed='true'] {
+      background: var(--surface114);
+      color: var(--green114);
+      box-shadow: inset 0 -3px currentColor;
+    }
+  }
+}
+@media (max-width: 520px) {
+  .wb76 .pop114:has(.filePreview114) .popbody114 {
+    padding: 14px 12px;
+  }
+  .wb76 .filePreview114 .fileStrip114 {
+    flex-wrap: wrap;
+    & > div {
+      flex: 1 1 110px;
+    }
+  }
+}

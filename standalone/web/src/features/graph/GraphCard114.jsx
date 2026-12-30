@@ -1,17 +1,19 @@
 import {
-  ArrowRight,
   Braces,
-  CheckCircle2,
   ChevronDown,
+  FileSpreadsheet,
   FileText,
   GripVertical,
+  MoveRight,
   Play,
   Plus,
+  RotateCw,
+  SlidersHorizontal,
   UserRoundCheck,
 } from 'lucide-react'
 import { displayRef, fieldFor, inputText, isFile, ports, portRef } from '../../domain/graph/cards114.js'
 import { labelOf } from '../../domain/connections/plan.js'
-import { httpFileInputs } from '../../domain/connections/fileInputs.js'
+import { httpFileInputs, workbookMime } from '../../domain/connections/fileInputs.js'
 import { inputName, TypeIcon } from '../builder/CardDialogs114.jsx'
 import './graphCard114.css'
 
@@ -21,6 +23,7 @@ function requestParams(p, op, call, trial, projected) {
   const slots = httpFileInputs(op)
   return op.inputs.map((param, index) => {
     const file = param.in === 'file'
+    const files = file && !projected ? call.l.inputs[param.name]?.files : null
     const input = projected
       ? projected.params[index]
       : {
@@ -32,6 +35,7 @@ function requestParams(p, op, call, trial, projected) {
         }
     return {
       ...input,
+      selection: files?.length === 1 && files[0].selection,
       array: file ? slots.some((s) => s.array) : param.type === 'array',
       param,
     }
@@ -47,9 +51,20 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
         <span>API 요청 항목</span>
       </div>
       {rows.map((row) => {
+        const empty = row.source === '선택 안 함'
         const label = row.label + ' · ' + row.source
+        const source = row.selection
+          ? row.selection.by === 'name'
+            ? row.selection.name
+            : row.selection.index + 1 + '번째 파일'
+          : row.source.replace(/^직접 입력 · /, '')
         return (
-          <div className="rowGC114" key={row.key} {...edit?.dropProps(step, row.param)}>
+          <div
+            className="rowGC114"
+            data-empty={empty || undefined}
+            key={row.key}
+            {...edit?.dropProps(step, row.param)}
+          >
             <button
               type="button"
               className="sourceGC114"
@@ -60,15 +75,15 @@ function RequestRows({ step, rows, edit, inspect, disabled }) {
               title={label}
               onClick={edit ? () => edit.map(step, row.param) : inspect}
             >
-              <TypeIcon field={row.file ? { type: 'file' } : row.param} />
-              <span>{row.source.replace(/^직접 입력 · /, '')}</span>
-              {edit && <ChevronDown />}
+              {!empty && <TypeIcon field={row.file ? { type: 'file' } : row.param} />}
+              <span>{source}</span>
+              {edit && (row.selection ? <SlidersHorizontal /> : <ChevronDown />)}
             </button>
-            <ArrowRight className="arrowGC114" aria-hidden />
+            <MoveRight className="arrowGC114" aria-hidden />
             <span className="paramGC114" title={row.label + ' · ' + row.key}>
               <span>{row.label}</span>
               {row.required && <b>*</b>}
-              {row.array && <small>배열</small>}
+              {row.array && <small>{row.selection ? '배열 1' : '배열'}</small>}
             </span>
           </div>
         )
@@ -116,6 +131,11 @@ function Product({ field, step, call, edit, result, inspect, disabled }) {
     file && files.length === 1 && !field.array
       ? files[0].name
       : labelOf(field) + (field.array ? (files.length ? ' × ' + files.length : ' [ ]') : '')
+  const Icon = !file
+    ? Braces
+    : field.media_type === workbookMime || field.type === 'XLSX' || /\.xlsx?$/i.test(title)
+      ? FileSpreadsheet
+      : FileText
   const draggable = !!edit && !step.node.local_result
   return (
     <button
@@ -137,7 +157,7 @@ function Product({ field, step, call, edit, result, inspect, disabled }) {
       onClick={edit && result ? () => edit.inspect(step, call, field, files[0]) : inspect}
     >
       {draggable && <GripVertical className="handleGC114" aria-hidden />}
-      {file ? <FileText /> : <Braces />}
+      <Icon aria-hidden />
       <span>{title}</span>
     </button>
   )
@@ -179,7 +199,7 @@ export function GraphCard114({ flow, card, heading, runJob }) {
   const manualOutputs = !call ? step.node.manual_outputs || [] : []
   return (
     <>
-      <div className="headGC114">
+      <div className="headGC114" data-editable={!!edit || undefined}>
         {heading}
         {!renaming &&
           (op ? (
@@ -222,6 +242,7 @@ export function GraphCard114({ flow, card, heading, runJob }) {
               data-api84={externalFiles ? undefined : call.l.id}
               aria-label={no + ' ' + title + ' · ' + runLabel}
               title={runLabel}
+              data-rerun={!!result || undefined}
               disabled={!!unit?.busy}
               onClick={
                 edit
@@ -232,7 +253,7 @@ export function GraphCard114({ flow, card, heading, runJob }) {
                         : unit.open({ kind: 'api', key: z.id, connectionId: call.l.id }, e)
               }
             >
-              {result ? <CheckCircle2 /> : <Play />}
+              {result ? <RotateCw /> : <Play />}
             </button>
           ) : (
             runJob
