@@ -100,15 +100,15 @@ class ChangeTests(unittest.TestCase):
 
     def test_wheel_preflight_catches_stale_ui_backend_and_corruption(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.enterContext(patch.multiple(changes.branding, WORK_DIR=root, WORK_ASSETS={"a.py": "app/a.py"}))
+        self.enterContext(patch.multiple(changes.native_build()[1], WORK_DIR=root, WORK_ASSETS={"a.py": "app/a.py"}))
         module = root / "a.py"
         module.write_bytes(b"x = 1")
-        wheel = root / changes.branding.WHEEL_FILENAME
+        wheel = root / changes.native_build()[1].WHEEL_FILENAME
         with ZipFile(wheel, "w") as archive:
             archive.write(module, "app/a.py")
         inputs = {"view.js": "123"}
         manifest = {"source_frontend": {"source_inputs": inputs}, "wheel": {
-            "filename": wheel.name, "size": wheel.stat().st_size, "sha256": changes.branding.sha256_file(wheel)}}
+            "filename": wheel.name, "size": wheel.stat().st_size, "sha256": changes.native_build()[1].sha256_file(wheel)}}
         (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         self.assertIn("파일 해시 일치", changes.wheel_status(root, inputs))
         self.assertIn("화면 소스 불일치", changes.wheel_status(root, {"view.js": "456"}))
@@ -232,3 +232,45 @@ class ChangeTests(unittest.TestCase):
     def test_initial_instructions_fit_default_limit_even_with_windows_line_endings(self):
         text = (changes.ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertLessEqual(len(text.replace("\n", "\r\n").encode("utf-8")), 32768)
+
+class IndependentPlanTests(unittest.TestCase):
+    def plan(self, *paths):
+        with patch.object(changes, "changes", return_value=("a"*40, paths)), \
+                patch.object(changes.subprocess, "run") as run, redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(changes.run_checks(Namespace(plan=True, base="main")), 0)
+        run.assert_not_called()
+        return log.getvalue()
+
+    def test_resume_unions_targets_once_and_avoids_native_suite(self):
+        plan = self.plan("standalone/README.md", "docs/STATUS.md", "standalone/web/tests/playback.test.mjs",
+                         "standalone/tests/test_browser_resume.py", "standalone/web/src/features/execution/RunControls.jsx",
+                         "standalone/web/src/features/procedures/Overview.jsx")
+        self.assertNotIn("ees_delivery_suite", plan)
+        self.assertEqual(plan.count("test_browser_resume.py"), 1)
+        self.assertEqual(plan.count("run build"), 1)
+        self.assertIn("test_browser_workflow_delete", plan)
+        self.assertNotIn("test_migration.py", plan)
+
+    def test_coverage_for_web_and_api_and_unknown_files(self):
+        plan = self.plan("standalone/ees/credentials.py", "standalone/web/src/features/tools/ResponseFiles113.jsx")
+        self.assertIn("test_accounts.py", plan)
+        self.assertIn("test_migration.py", plan)
+        self.assertIn("test_people_permissions", plan)
+        self.assertIn("test_browser_receive113", plan)
+        self.assertIn("test_browser_http109", plan)
+        self.assertNotIn("--quick", plan)
+        self.assertIn("test_end_to_end_workflow", self.plan("standalone/future.unknown"))
+        self.assertNotIn("pytest", self.plan("standalone/README.md"))
+        self.assertIn("test_ees_deploy_workflow", self.plan("scripts/ees_workflow_control.py"))
+
+    def test_mixed_unknown_retains_both(self):
+        plan = self.plan("standalone/web/src/features/builder/Some.jsx", "unknown.py")
+        self.assertIn("test_browser_builder81", plan)
+        self.assertIn("--quick", plan)
+
+    def test_cases_resolve_to_real_files_and_tests(self):
+        for cases in changes.app.FLOWS.values():
+            for case in cases:
+                path, _, test = changes.app.browser_case(case).partition("::")
+                contents = (changes.ROOT / changes.app.APP / path).read_text(encoding="utf-8")
+                self.assertIn("def " + test, contents)

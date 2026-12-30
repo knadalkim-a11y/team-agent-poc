@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 · 71번 로컬 검사 분리
+
+React와 FastAPI 변경을 [기능별로 분류](docs/development-plan.md#active-checks)하고 변경한 시험을 합친다. [직전 12건 대조](evals/current-development.md)에서 독립 제품과 문서만 바뀐 9건 모두 이전 제품 검사를 제외했다.
+
 ## 2026-12-30 · OpenAPI 파일 송수신 설정과 시험 응답 파일 감지
 
 [도구 등록](standalone/README.md#files-113)에서 JSON 파일 입력과 응답 파일 경로를 읽는다. 명세에서 빠진 파일은 시험 결과에서 확인한 뒤 선택해 저장한다. 파일 원본을 도구나 실행 기록으로 복사하지 않는다. [검증](evals/standalone-http109-20261229.md#files-113)

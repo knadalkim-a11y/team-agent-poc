@@ -11,6 +11,17 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+ROOT = Path(__file__).resolve().parents[1]
+
+if __name__ == "__main__":
+    # Keep offline development commands independent of the Windows server venv.
+    helpers = {"context": "ees_changes.py", "check": "ees_changes.py",
+               "ready": "ees_pr_ready.py", "mock": "ees_mock_check.py", "measure": "ees_measure.py"}
+    if len(sys.argv) > 1 and sys.argv[1] in helpers:
+        name = sys.argv[1]
+        args = sys.argv[1:] if name in ("context", "check") else sys.argv[2:]
+        raise SystemExit(subprocess.call([sys.executable, str(ROOT / "scripts" / helpers[name]), *args]))
+
 try:
     from . import build_ees_frontend as frontend
     from . import build_ees_webui as branding
@@ -21,7 +32,6 @@ except ImportError:
     import ees_deploy_process as processes
 
 
-ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "runtime" / "local-dev"
 RECEIPT = STATE / "installed.json"
 PROCESS = STATE / "process.json"
@@ -136,13 +146,6 @@ def start(health_timeout=600):
 
 
 def main():
-    # Keep offline development commands independent of the Windows server venv.
-    helpers = {"context": "ees_changes.py", "check": "ees_changes.py",
-               "ready": "ees_pr_ready.py", "mock": "ees_mock_check.py", "measure": "ees_measure.py"}
-    if len(sys.argv) > 1 and sys.argv[1] in helpers:
-        name = sys.argv[1]
-        args = sys.argv[1:] if name in ("context", "check") else sys.argv[2:]
-        raise SystemExit(subprocess.call([sys.executable, str(ROOT / "scripts" / helpers[name]), *args]))
     parser = argparse.ArgumentParser(description=__doc__,
         epilog="추가 명령  context <기능> | check [--plan] [--base REF] | mock <화면> | ready <PR 번호> | measure {start,finish,report}")
     parser.add_argument("action", choices=("start", "stop", "status", "build", "install-main"))
